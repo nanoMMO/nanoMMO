@@ -57,6 +57,7 @@ TEST(Parts, SplitsAWorldIntoDatagrams) {
   you.set_respawn(4'000'000'000);
   you.mutable_crafting()->set_recipe(4'000'000'000);
   you.mutable_crafting()->set_done(4'000'000'000);
+  you.mutable_battle()->set_left(4'000'000'000);
   for (uint32_t skill = 1; skill <= 9; ++skill) {
     (*you.mutable_cooldowns())[skill] = 4'000'000'000;
   }
@@ -183,6 +184,18 @@ TEST(Parts, TakesWhatYoureMakingFromTheNewestWorld) {
   // Made, or stopped, it's nothing.
   assembled.Add(MakeWorld(1, 2));
   EXPECT_EQ(assembled.world().crafting().recipe(), 0u);
+}
+
+TEST(Parts, TakesCampusMartiussTimeLeftFromTheNewestWorld) {
+  nanommo::protocol::World open = MakeWorld(1, 1);
+  open.mutable_battle()->set_left(600);
+  nanommo::Parts assembled;
+  assembled.Add(open);
+  EXPECT_EQ(assembled.world().battle().left(), 600u);
+
+  // Closed, it's none.
+  assembled.Add(MakeWorld(1, 2));
+  EXPECT_EQ(assembled.world().battle().left(), 0u);
 }
 
 TEST(Parts, TakesTheSkyFromTheNewestWorld) {

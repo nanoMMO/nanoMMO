@@ -819,6 +819,38 @@ TEST(World, SwearsPlayersToAHeraldsFactionForGood) {
             "You're sworn to Concordia already.");
 }
 
+TEST(World, AHeraldSendsTheirOwnToCampusMartius) {
+  nanommo::Content content = *nanommo::testing::With(nanommo::testing::Sword());
+  content.factions = *nanommo::ParseFactions(R"pb(
+    factions { id: 1 name: "Concordia" color: 0x4A90E2FF herald: 7 }
+    factions { id: 2 name: "Fortuna" color: 0xE8C547FF herald: 8 }
+  )pb");
+  nanommo::World world(
+      1, nanommo::Terrain(),
+      std::make_shared<const nanommo::Content>(std::move(content)));
+  const uint32_t concordia = world.Spawn(
+      nanommo::Npc{.name = "Herald of Concordia", .kind = 7, .x = 2.5f});
+  const uint32_t guard =
+      world.Spawn(nanommo::Npc{.name = "Guard", .kind = 1, .z = 2.0f});
+  world.Join(1, {.faction = 1});
+  world.Join(2, {.faction = 2, .x = 1.0f});
+  world.Join(3, {.x = 1.5f});
+  world.Join(4, {.faction = 1, .x = -4.0f});
+
+  // Concordia's herald sends those sworn to Concordia, within reach.
+  EXPECT_TRUE(world.MayMarch(1, concordia).ok());
+  EXPECT_EQ(world.MayMarch(2, concordia).message(),
+            "Only those sworn to Concordia go to Campus Martius with the "
+            "Herald of Concordia.");
+  EXPECT_EQ(world.MayMarch(3, concordia).message(),
+            "Only those sworn to Concordia go to Campus Martius with the "
+            "Herald of Concordia.");
+  EXPECT_EQ(world.MayMarch(4, concordia).message(),
+            "You're too far away to talk to the Herald of Concordia.");
+  EXPECT_EQ(world.MayMarch(1, guard).message(),
+            "Nobody here sends players to Campus Martius.");
+}
+
 TEST(World, MonstersKillPlayersWhoComeBackInTheMiddleWhenTheyAsk) {
   nanommo::World world;
   world.Join(1, {.x = 2.0f});

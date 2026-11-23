@@ -1397,6 +1397,14 @@ msgstr "Serverul n-a putut face asta. Se poate încerca din nou mai târziu."
 msgid "The server couldn't list the worlds. Try again later."
 msgstr "Serverul n-a putut afla lumile. Se poate încerca din nou mai târziu."
 
+# To check: "își trimite oamenii", sends its people, for "its own".
+#: server/server.cc
+msgid "Campus Martius is open for $0 minute. Each faction's herald in the Meadows sends its own there."
+msgid_plural "Campus Martius is open for $0 minutes. Each faction's herald in the Meadows sends its own there."
+msgstr[0] "Câmpul lui Marte e deschis timp de $0 minut. Vestitorul fiecărei facțiuni din Pajiști își trimite acolo oamenii."
+msgstr[1] "Câmpul lui Marte e deschis timp de $0 minute. Vestitorul fiecărei facțiuni din Pajiști își trimite acolo oamenii."
+msgstr[2] "Câmpul lui Marte e deschis timp de $0 de minute. Vestitorul fiecărei facțiuni din Pajiști își trimite acolo oamenii."
+
 #: server/server.cc
 msgid "You're talking too fast, so nobody heard that."
 msgstr "Mesajele vin prea repede, așa că pe acesta nu l-a auzit nimeni."
@@ -1414,6 +1422,18 @@ msgstr "$0 are nevoie de o clipă până la următoarea poveste."
 #: server/server.cc
 msgid "I can't think of a story right now."
 msgstr "Acum nu-mi vine în minte nicio poveste."
+
+#: server/server.cc
+msgid "Campus Martius is closed."
+msgstr "Câmpul lui Marte e închis."
+
+#: server/server.cc
+msgid "Campus Martius closes in under a minute."
+msgstr "Câmpul lui Marte se închide în mai puțin de un minut."
+
+#: server/server.cc server/world.cc
+msgid "$0 has gone, so the duel's off."
+msgstr "$0 a plecat, așa că duelul se anulează."
 
 #: server/server.cc
 msgid "You're moving things too fast."
@@ -1586,10 +1606,6 @@ msgid "$0 has gone, so the trade's off."
 msgstr "$0 a plecat, așa că schimbul se anulează."
 
 #: server/world.cc
-msgid "$0 has gone, so the duel's off."
-msgstr "$0 a plecat, așa că duelul se anulează."
-
-#: server/world.cc
 msgid "There's nobody to move it."
 msgstr "Nu e nimeni care să-l mute."
 
@@ -1748,6 +1764,16 @@ msgstr "Nimeni de aici nu înrolează într-o facțiune."
 #: server/world.cc
 msgid "You've joined $0."
 msgstr "Intrare în facțiunea $0."
+
+#: server/world.cc
+msgid "Nobody here sends players to Campus Martius."
+msgstr "Nimeni de aici nu trimite jucători pe Câmpul lui Marte."
+
+# To check: "pe Câmpul lui Marte", onto the field; or "la"?
+#. $0 is a faction, as "Concordia", and $1 its herald.
+#: server/world.cc
+msgid "Only those sworn to $0 go to Campus Martius with the $1."
+msgstr "Doar cei care au jurat credință facțiunii $0 pleacă pe Câmpul lui Marte cu $1."
 
 #: server/world.cc
 msgid "You're not on that quest."

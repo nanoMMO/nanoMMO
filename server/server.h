@@ -26,6 +26,7 @@
 #include "protocol/messages.h"
 #include "protocol/nanommo.pb.h"
 #include "server/battles.h"
+#include "server/consul.h"
 #include "server/copies.h"
 #include "server/events.h"
 #include "server/guilds.h"
@@ -41,6 +42,14 @@
 #include "server/world.h"
 
 namespace nanommo {
+
+/// Where a player came into Campus Martius from, which is where they're saved,
+/// and where they go back to.
+struct Return {
+  int land = 0;
+  float x = 0.0f;
+  float z = 0.0f;
+};
 
 class Server {
  public:
@@ -59,14 +68,20 @@ class Server {
   /// In all its lands.
   int players() const;
 
-  /// As Campus Martius, when it closes, in seconds since the epoch, while it's
-  /// open, or 0.
-  int64_t closes() const { return closes_.value_or(0); }
+  /// When its world's Campus Martius closes, in seconds since the epoch, while
+  /// it's open, or 0: as Campus Martius, its own, and as a world, as Consul
+  /// has it.
+  int64_t closes() const;
+
+  /// As a world, where its Campus Martius is, and until when it's open, as
+  /// Consul has it, or nothing while Consul has none. As it opens, each of the
+  /// world's sworn players here hears.
+  void SetCampus(std::optional<CampusListing> campus);
 
   /// Hands the players over to the world's next instance, at the host and port
   /// players reach it at: saves them, stops ticking and taking players, hands
-  /// their leases to it, and tells each client where to go. Returns how many
-  /// it told.
+  /// their leases to it, and tells each client where to go, as Move does.
+  /// Returns how many it told.
   int HandOver(const std::string& host, uint16_t port);
 
   /// The port it listens on, over TCP and UDP. Given port zero, Create has the
@@ -93,6 +108,16 @@ class Server {
   void TurnIn(uint32_t id, const protocol::Quest& quest);
   void GiveUp(uint32_t id, uint32_t quest);
   void Enlist(uint32_t id, uint32_t npc);
+  /// The herald sends the player to their base in Campus Martius, while it's
+  /// open, with over a minute left.
+  void March(uint32_t id, uint32_t npc);
+  /// Sends the players to another instance of the world, at the host and port
+  /// players reach it at: saves them, hands their leases to it, and tells each
+  /// client where to go, with a token to enter with. Returns how many it told.
+  int Move(const std::vector<uint32_t>& ids, const std::string& host,
+           uint16_t port);
+  /// Where the player came into Campus Martius from, or nullptr.
+  const Return* ReturnOf(uint32_t id) const;
   void Item(uint32_t id, const protocol::ItemAction& action);
   void Trade(uint32_t id, const protocol::TradeAction& action);
   void Duel(uint32_t id, const protocol::DuelAction& action);
@@ -164,7 +189,9 @@ class Server {
   /// that a client getting the world over TCP has the units it's about first.
   void ShowEvents(const std::vector<Event>& happened);
   void Broadcast();
-  void BroadcastCopy(const Copy& copy, bool full);
+  /// With how long Campus Martius has left, while it's open.
+  void BroadcastCopy(const Copy& copy, bool full,
+                     const protocol::Battle& battle);
   /// What goes to the player's client in this world: the pieces of the
   /// players and monsters in view that have changed since the world it has
   /// whole, and the rest by their ids, in still, which is one more piece. It
@@ -215,6 +242,10 @@ class Server {
   Battles* battles_;
   std::optional<int64_t> closes_;
   std::chrono::steady_clock::time_point window_read_;
+  /// As Campus Martius, where each player came from.
+  std::map<uint32_t, Return> returns_;
+  /// As a world, its Campus Martius.
+  std::optional<CampusListing> campus_;
   std::map<uint32_t, std::shared_ptr<Session>> sessions_;
   std::map<std::string, uint32_t> udp_tokens_;
   std::map<uint32_t, asio::ip::udp::endpoint> udp_clients_;

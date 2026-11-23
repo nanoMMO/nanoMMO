@@ -399,6 +399,11 @@ class World {
   /// player: one who's sworn to a faction stays with it.
   absl::Status Enlist(uint32_t id, uint32_t npc);
 
+  /// Whether the NPC, a herald in this land within talking reach, may send the
+  /// player to Campus Martius: they're alive, and sworn to the herald's
+  /// faction. Or the error says why not, in words for the player.
+  absl::Status MayMarch(uint32_t id, uint32_t npc) const;
+
   /// Gives up a quest the player's on, wherever they are, with what they've
   /// killed for it, so that its giver gives it again. A NotFound error says
   /// they're not on it.

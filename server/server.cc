@@ -93,7 +93,11 @@ constexpr std::chrono::seconds kReadWarsEvery{5};
 // effect within one.
 constexpr std::chrono::seconds kReadWindowEvery{1};
 
-Progress ProgressOf(const Player& player) {
+// A march that would arrive as Campus Martius closes isn't worth the loading
+// screen.
+constexpr int64_t kLastMinute = 60;
+
+Progress ProgressOf(const Player& player, const Return* back) {
   Progress progress{.x = player.x,
                     .z = player.z,
                     .experience = player.experience,
@@ -120,6 +124,13 @@ Progress ProgressOf(const Player& player) {
     progress.x = outside.x;
     progress.z = outside.z;
     progress.land = out.to;
+  }
+  // Campus Martius saves them where they came from, for the same reason, so
+  // nothing in Redis or MySQL ever has them in it.
+  if (kLands[player.land].battle && back != nullptr) {
+    progress.land = back->land;
+    progress.x = back->x;
+    progress.z = back->z;
   }
   return progress;
 }
@@ -164,6 +175,38 @@ Server::Server(asio::io_context& io, asio::ssl::context& tls,
       battles_(battles) {}
 
 int Server::players() const { return copies_.players(); }
+
+int64_t Server::closes() const {
+  if (battles_ != nullptr) {
+    return closes_.value_or(0);
+  }
+  return campus_ ? campus_->closes : 0;
+}
+
+void Server::SetCampus(std::optional<CampusListing> campus) {
+  const int64_t now = UnixMs() / 1000;
+  const bool was_open = closes() > now;
+  campus_ = std::move(campus);
+  if (was_open || !campus_ || campus_->closes <= now) {
+    return;
+  }
+  std::cout << "Campus Martius is open, at " << campus_->host << ":"
+            << campus_->port << std::endl;
+  const uint64_t minutes = (campus_->closes - now + 59) / 60;
+  const Sentence open = MsgN(
+      "Campus Martius is open for $0 minute. Each faction's herald in "
+      "the Meadows sends its own there.",
+      "Campus Martius is open for $0 minutes. Each faction's herald in "
+      "the Meadows sends its own there.",
+      minutes, minutes);
+  for (const auto& [copy_id, copy] : copies_.all()) {
+    for (const auto& [id, player] : copy.world.players()) {
+      if (player.faction != 0 && leases_.contains(id)) {
+        Notify(id, open);
+      }
+    }
+  }
+}
 
 uint16_t Server::port() const {
   std::error_code ignored;
@@ -211,6 +254,11 @@ void Server::Accept() {
           *id = HandleHello(session, bytes);
           return;
         }
+        // One who's moved to another instance, and hasn't left yet, plays
+        // there.
+        if (!leases_.contains(*id)) {
+          return;
+        }
         protocol::Input input;
         World* land = WorldOf(*id);
         if (land != nullptr && input.ParseFromString(bytes)) {
@@ -247,6 +295,9 @@ void Server::Accept() {
           }
           if (input.enlist() != 0) {
             Enlist(*id, input.enlist());
+          }
+          if (input.march() != 0) {
+            March(*id, input.march());
           }
           if (input.has_item()) {
             Item(*id, input.item());
@@ -320,7 +371,7 @@ uint32_t Server::HandleHello(Session& session, const std::string& bytes) {
     session.Close();
     return 0;
   }
-  const absl::StatusOr<Player> player = players_.Load(name_, *id);
+  absl::StatusOr<Player> player = players_.Load(name_, *id);
   if (!player.ok()) {
     std::cerr << "couldn't load player " << *id << ": " << player.status()
               << TraceField() << "\n";
@@ -328,6 +379,24 @@ uint32_t Server::HandleHello(Session& session, const std::string& bytes) {
     players_.Release(name_, *id, *lease).IgnoreError();
     session.Close();
     return 0;
+  }
+  // Campus Martius takes those sworn to a faction, at its base, and keeps
+  // where they came from.
+  if (battles_ != nullptr) {
+    const std::optional<Place> base =
+        BaseOf(copies_.content().campus, player->faction);
+    if (!base) {
+      std::cout << "refused player " << *id << ": sworn to no faction"
+                << TraceField() << std::endl;
+      span.SetAttribute("nanommo.refused", "sworn to no faction");
+      players_.Release(name_, *id, *lease).IgnoreError();
+      session.Close();
+      return 0;
+    }
+    returns_[*id] = {.land = player->land, .x = player->x, .z = player->z};
+    player->land = BattleLand();
+    player->x = base->x;
+    player->z = base->z;
   }
   copies_.Join(*id, *player);
   // Their guild is in MySQL, as others change it too, and they get it, or
@@ -347,7 +416,7 @@ uint32_t Server::HandleHello(Session& session, const std::string& bytes) {
   // full one, and a player who's just joined, say from another instance,
   // gets them in their first world.
   broadcasts_ = 0;
-  saved_[*id] = ProgressOf(*player);
+  saved_[*id] = ProgressOf(*player, ReturnOf(*id));
   leases_[*id] = *lease;
   sessions_[*id] = session.shared_from_this();
   chat_limits_.emplace(*id, TokenBucket(kChatBurst, kChatRefill));
@@ -381,6 +450,7 @@ void Server::Leave(uint32_t id) {
   }
   copies_.Leave(id);
   saved_.erase(id);
+  returns_.erase(id);
   sessions_.erase(id);
   chat_limits_.erase(id);
   story_limits_.erase(id);
@@ -541,6 +611,94 @@ void Server::Enlist(uint32_t id, uint32_t npc) {
   }
   const Player& player = land.players().at(id);
   std::cout << player.name << " joined faction " << player.faction << std::endl;
+}
+
+void Server::March(uint32_t id, uint32_t npc) {
+  World& land = *WorldOf(id);
+  if (const absl::Status may = land.MayMarch(id, npc); !may.ok()) {
+    Notify(id, SentenceOf(may));
+    return;
+  }
+  // Where it is, as Consul has it, while it's open.
+  const std::optional<CampusListing> campus = campus_;
+  const int64_t now = UnixMs() / 1000;
+  if (!campus || campus->closes <= now) {
+    Notify(id, Msg("Campus Martius is closed."));
+    return;
+  }
+  if (campus->closes - now <= kLastMinute) {
+    Notify(id, Msg("Campus Martius closes in under a minute."));
+    return;
+  }
+  // Campus Martius has none of this instance's trades or duels, and the other
+  // side of one hears they've gone.
+  land.CancelTrade(id);
+  const Player& player = land.players().at(id);
+  if (const uint32_t other = land.CallOffDuel(id); other != 0) {
+    Notify(other, Msg("$0 has gone, so the duel's off.", Name(player.name)));
+  }
+  if (Move({id}, campus->host, campus->port) == 1) {
+    std::cout << player.name << " went to Campus Martius" << std::endl;
+  }
+}
+
+int Server::Move(const std::vector<uint32_t>& ids, const std::string& host,
+                 uint16_t port) {
+  // The instance they go to loads them from Redis, so what's changed since the
+  // last tick goes in first.
+  if (!Save(ids).ok()) {
+    return 0;
+  }
+  // Tokens are one-time, and each player's own is used, so each move gets a
+  // token of its own, before their lease goes, so that one Redis couldn't
+  // issue leaves them here, with their lease.
+  std::map<uint32_t, std::string> tokens;
+  std::map<uint32_t, std::string> leases;
+  for (const uint32_t id : ids) {
+    const auto lease = leases_.find(id);
+    if (lease == leases_.end()) {
+      continue;
+    }
+    absl::StatusOr<std::string> token = tokens_.Issue(id);
+    if (!token.ok()) {
+      std::cerr << "couldn't move player " << id << ": " << token.status()
+                << "\n";
+      continue;
+    }
+    tokens[id] = *std::move(token);
+    leases[id] = lease->second;
+  }
+  // The instance turns away a player whose lease this one has, so their
+  // leases go to it first, with newer fencing numbers. It's named as in
+  // Consul, by its world and its port.
+  const absl::StatusOr<std::set<uint32_t>> passed =
+      players_.Pass(name_, leases, InstanceId({.name = name_, .port = port}));
+  if (!passed.ok()) {
+    std::cerr << "couldn't pass the leases on: " << passed.status() << "\n";
+    return 0;
+  }
+  int told = 0;
+  for (const auto& [id, token] : tokens) {
+    if (!passed->contains(id)) {
+      std::cerr << "couldn't move player " << id
+                << ": their lease isn't this instance's\n";
+      continue;
+    }
+    // It's the other instance's now, which leaving here leaves alone.
+    leases_.erase(id);
+    protocol::World move;
+    move.mutable_move()->set_host(host);
+    move.mutable_move()->set_port(port);
+    move.mutable_move()->set_token(token);
+    sessions_.at(id)->Send(Frame(move));
+    ++told;
+  }
+  return told;
+}
+
+const Return* Server::ReturnOf(uint32_t id) const {
+  const auto back = returns_.find(id);
+  return back != returns_.end() ? &back->second : nullptr;
 }
 
 void Server::Item(uint32_t id, const protocol::ItemAction& action) {
@@ -1121,40 +1279,12 @@ int Server::HandOver(const std::string& host, uint16_t port) {
     }
   }
   SendDuels();
-  // The next instance turns away a player whose lease this one has, so their
-  // leases go to it first, with newer fencing numbers. It's named as in
-  // Consul, by its world and its port.
-  const absl::StatusOr<std::set<uint32_t>> passed =
-      players_.Pass(name_, leases_, InstanceId({.name = name_, .port = port}));
-  if (!passed.ok()) {
-    std::cerr << "couldn't hand the leases over: " << passed.status() << "\n";
-    span.SetError(passed.status().ToString());
-    return 0;
-  }
-  int told = 0;
+  std::vector<uint32_t> everyone;
+  everyone.reserve(sessions_.size());
   for (const auto& [id, session] : sessions_) {
-    if (!passed->contains(id)) {
-      std::cerr << "couldn't hand player " << id
-                << " over: their lease isn't this instance's\n";
-      continue;
-    }
-    // It's the next instance's now, which leaving here leaves alone.
-    leases_.erase(id);
-    // Tokens are one-time, and the player's own is used, so each move gets a
-    // token of its own.
-    const absl::StatusOr<std::string> token = tokens_.Issue(id);
-    if (!token.ok()) {
-      std::cerr << "couldn't hand player " << id << " over: " << token.status()
-                << "\n";
-      continue;
-    }
-    protocol::World move;
-    move.mutable_move()->set_host(host);
-    move.mutable_move()->set_port(port);
-    move.mutable_move()->set_token(*token);
-    session->Send(Frame(move));
-    ++told;
+    everyone.push_back(id);
   }
+  const int told = Move(everyone, host, port);
   span.SetAttribute("nanommo.players", told);
   return told;
 }
@@ -1292,7 +1422,7 @@ absl::StatusOr<std::set<uint32_t>> Server::Save(
       continue;
     }
     const Player& player = WorldOf(id)->players().at(id);
-    const Progress progress = ProgressOf(player);
+    const Progress progress = ProgressOf(player, ReturnOf(id));
     if (progress != saved_[id]) {
       // The bag goes too only when its revision has moved.
       if (progress.items_revision != saved_[id].items_revision) {
@@ -1391,12 +1521,18 @@ void Server::Broadcast() {
   // and the clients keep them in between.
   const bool full = broadcasts_ == 0;
   broadcasts_ = (broadcasts_ + 1) % kFullEvery;
+  // How long Campus Martius has left, the same for everyone.
+  protocol::Battle battle;
+  if (const int64_t left = closes() - UnixMs() / 1000; left > 0) {
+    battle.set_left(static_cast<uint32_t>(left));
+  }
   for (const auto& [id, copy] : copies_.all()) {
-    BroadcastCopy(copy, full);
+    BroadcastCopy(copy, full, battle);
   }
 }
 
-void Server::BroadcastCopy(const Copy& copy, bool full) {
+void Server::BroadcastCopy(const Copy& copy, bool full,
+                           const protocol::Battle& battle) {
   const World& land = copy.world;
   // A dungeon's copy waits for its player with nobody to send it to.
   if (land.players().empty()) {
@@ -1464,6 +1600,9 @@ void Server::BroadcastCopy(const Copy& copy, bool full) {
           YouIn(id, land.players().at(id), seed_ + kLands[copy.land].seed,
                 copy.land, inputs_.acked(id));
       *you.mutable_sky() = sky;
+      if (battle.left() > 0) {
+        *you.mutable_battle() = battle;
+      }
       std::string own = you.SerializeAsString();
       const auto udp = udp_clients_.find(id);
       if (udp != udp_clients_.end()) {

@@ -1367,6 +1367,12 @@ msgid "The server couldn't list the worlds. Try again later."
 msgstr ""
 
 #: server/server.cc
+msgid "Campus Martius is open for $0 minute. Each faction's herald in the Meadows sends its own there."
+msgid_plural "Campus Martius is open for $0 minutes. Each faction's herald in the Meadows sends its own there."
+msgstr[0] ""
+msgstr[1] ""
+
+#: server/server.cc
 msgid "You're talking too fast, so nobody heard that."
 msgstr ""
 
@@ -1382,6 +1388,18 @@ msgstr ""
 
 #: server/server.cc
 msgid "I can't think of a story right now."
+msgstr ""
+
+#: server/server.cc
+msgid "Campus Martius is closed."
+msgstr ""
+
+#: server/server.cc
+msgid "Campus Martius closes in under a minute."
+msgstr ""
+
+#: server/server.cc server/world.cc
+msgid "$0 has gone, so the duel's off."
 msgstr ""
 
 #: server/server.cc
@@ -1549,10 +1567,6 @@ msgid "$0 has gone, so the trade's off."
 msgstr ""
 
 #: server/world.cc
-msgid "$0 has gone, so the duel's off."
-msgstr ""
-
-#: server/world.cc
 msgid "There's nobody to move it."
 msgstr ""
 
@@ -1710,6 +1724,15 @@ msgstr ""
 #. $0 is a faction, as "Concordia".
 #: server/world.cc
 msgid "You've joined $0."
+msgstr ""
+
+#: server/world.cc
+msgid "Nobody here sends players to Campus Martius."
+msgstr ""
+
+#. $0 is a faction, as "Concordia", and $1 its herald.
+#: server/world.cc
+msgid "Only those sworn to $0 go to Campus Martius with the $1."
 msgstr ""
 
 #: server/world.cc

@@ -17,9 +17,9 @@ namespace {
 // respawn, acked and steered, whose field numbers take two bytes, its
 // cooldowns, up to ten bytes each for the nine skills a hotbar holds, the
 // skills it knows, a byte each, after two for the field, its own player,
-// without its name, up to 60 bytes, the sky, up to 25, and what it's making,
-// up to 15.
-constexpr std::size_t kRoom = 65 + 9 * 10 + 2 + 9 + 60 + 25 + 15;
+// without its name, up to 60 bytes, the sky, up to 25, what it's making, up
+// to 15, and Campus Martius's time left, up to 10.
+constexpr std::size_t kRoom = 65 + 9 * 10 + 2 + 9 + 60 + 25 + 15 + 10;
 
 // Names, kinds, levels, weapons and looks come once a second, and protobuf
 // leaves out a field that's empty or zero, which no name, level or kind is,
@@ -124,6 +124,7 @@ void Parts::Add(const protocol::World& part) {
   steered_ = part.steered();
   sky_ = part.sky();
   crafting_ = part.crafting();
+  battle_ = part.battle();
   cooldowns_ = {part.cooldowns().begin(), part.cooldowns().end()};
   skills_ = {part.skills().begin(), part.skills().end()};
   arrived_.insert(part.part());
@@ -169,6 +170,7 @@ protocol::World Parts::world() const {
   world.set_steered(steered_);
   *world.mutable_sky() = sky_;
   *world.mutable_crafting() = crafting_;
+  *world.mutable_battle() = battle_;
   world.mutable_cooldowns()->insert(cooldowns_.begin(), cooldowns_.end());
   world.mutable_skills()->Add(skills_.begin(), skills_.end());
   world.set_sent(sent_);

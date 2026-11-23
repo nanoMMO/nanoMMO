@@ -203,6 +203,22 @@ int main(int argc, char* argv[]) {
   // The players, and when Campus Martius closes, as Consul has them.
   std::optional<std::pair<int, int64_t>> listed;
   std::string said;
+  // A world finds its Campus Martius, on Consul's thread too, a look at a
+  // time, and tells the server on the server's. Without an answer, it keeps
+  // what it had.
+  std::atomic<bool> looking = false;
+  auto look = [&consul, &io, &server, &looking, campus, &name] {
+    if (!campus) {
+      if (absl::StatusOr<std::optional<nanommo::CampusListing>> field =
+              consul.Campus(name);
+          field.ok()) {
+        asio::post(io, [&server, field = *std::move(field)] {
+          server->SetCampus(field);
+        });
+      }
+    }
+    looking = false;
+  };
   constexpr std::chrono::seconds kHeartbeat{2};
   asio::steady_timer heartbeat(io);
   // The lambda gets its own object as its first parameter, self, so that it
@@ -245,6 +261,9 @@ int main(int argc, char* argv[]) {
             }
             waiting = false;
           });
+    }
+    if (!looking.exchange(true)) {
+      asio::post(consul_thread, look);
     }
     heartbeat.expires_after(kHeartbeat);
     heartbeat.async_wait(self);

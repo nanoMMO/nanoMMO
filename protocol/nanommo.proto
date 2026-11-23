@@ -106,6 +106,9 @@ message Input {
   // A herald to swear to its faction at, by the NPC's id, sent once. It's for
   // good.
   uint32 enlist = 24;
+  // A herald to go to Campus Martius with, by the NPC's id, sent once, while
+  // it's open: they send those sworn to their faction to its base there.
+  uint32 march = 25;
 }
 
 // A place in a land, in metres from its middle.
@@ -375,6 +378,9 @@ message World {
   // While you're making something, what, and how far it's got, in every
   // datagram, as how long until you can come back is.
   Crafting crafting = 29;
+  // While your world's Campus Martius is open, in every datagram, as the sky
+  // is, in your world and in it.
+  Battle battle = 30;
 }
 
 // What's falling, or hanging in the air. Each land has its own: rain and
@@ -654,4 +660,9 @@ message CraftAction {
 message Crafting {
   uint32 recipe = 1;
   uint32 done = 2;
+}
+
+// Campus Martius, while it's open: how many seconds it has left.
+message Battle {
+  uint32 left = 1;
 }

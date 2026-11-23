@@ -861,6 +861,37 @@ absl::Status World::Enlist(uint32_t id, uint32_t npc) {
   return absl::OkStatus();
 }
 
+absl::Status World::MayMarch(uint32_t id, uint32_t npc) const {
+  const auto player = players_.find(id);
+  const auto herald = npcs_.find(npc);
+  const factions::Faction* faction =
+      herald != npcs_.end() ? HeraldOf(content_->factions, herald->second.kind)
+                            : nullptr;
+  if (player == players_.end() || faction == nullptr) {
+    return Refusal(absl::StatusCode::kNotFound,
+                   Msg("Nobody here sends players to Campus Martius."));
+  }
+  if (std::hypot(herald->second.x - player->second.x,
+                 herald->second.z - player->second.z) > kTalkReach) {
+    return Refusal(
+        absl::StatusCode::kOutOfRange,
+        Msg("You're too far away to talk to the $0.", Of(herald->second)));
+  }
+  if (player->second.motion == Motion::kDead) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("You can't, while you're dead."));
+  }
+  // Each herald sends their own, who fight for their faction there.
+  if (player->second.faction != faction->id()) {
+    // Translators: $0 is a faction, as "Concordia", and $1 its herald.
+    return Refusal(
+        absl::StatusCode::kPermissionDenied,
+        Msg("Only those sworn to $0 go to Campus Martius with the $1.",
+            Of(*faction), Of(herald->second)));
+  }
+  return absl::OkStatus();
+}
+
 absl::Status World::GiveUp(uint32_t id, uint32_t quest) {
   const auto player = players_.find(id);
   if (player == players_.end() || !player->second.quests.contains(quest)) {

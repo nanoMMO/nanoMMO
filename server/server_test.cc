@@ -105,6 +105,9 @@ class TestPlayer {
   /// The player's duel, as the server last sent it, once it has.
   const std::optional<nanommo::protocol::Duel>& duel() const { return duel_; }
 
+  /// Where the server last told the player to go, once it has.
+  const std::optional<nanommo::protocol::Move>& move() const { return move_; }
+
   /// What the server told the player, which nobody said.
   const std::vector<std::string>& notices() const { return notices_; }
 
@@ -188,6 +191,8 @@ class TestPlayer {
               trade_ = world.trade();
             } else if (world.has_duel()) {
               duel_ = world.duel();
+            } else if (world.has_move()) {
+              move_ = world.move();
             } else if (!world.events().empty()) {
               events_.insert(events_.end(), world.events().begin(),
                              world.events().end());
@@ -219,11 +224,48 @@ class TestPlayer {
   std::optional<nanommo::protocol::GuildInvite> invite_;
   std::optional<nanommo::protocol::Trade> trade_;
   std::optional<nanommo::protocol::Duel> duel_;
+  std::optional<nanommo::protocol::Move> move_;
   std::vector<std::string> notices_;
   std::vector<nanommo::protocol::Chat> heard_;
   std::vector<nanommo::protocol::Event> events_;
   bool closed_ = false;
 };
+
+// Concordia's herald a metre east of where new players start, and Concordia's
+// base in Campus Martius, which opens when it's called, as it has no hours.
+nanommo::Content Heralded() {
+  nanommo::Content content;
+  content.npcs = *nanommo::ParseNpcs(R"pb(
+    kinds {
+      id: 7
+      name: "Herald of Concordia"
+      look { skin: 0xF1C49CFF }
+    }
+    spawns { kind: 7 land: "Meadows" x: 1 z: 0 }
+  )pb");
+  content.factions = *nanommo::ParseFactions(R"pb(
+    factions { id: 1 name: "Concordia" color: 0x4A90E2FF herald: 7 }
+  )pb");
+  nanommo::campus::Base* base = content.campus.add_bases();
+  base->set_faction(1);
+  base->set_z(-40.0f);
+  return content;
+}
+
+// Where Redis has alice before she goes: by Concordia's herald.
+constexpr nanommo::Place kByTheHerald{.x = 1.5f, .z = 0.5f};
+
+int64_t Now() { return absl::ToUnixSeconds(absl::Now()); }
+
+// Where the world has the player, in the last world it sent.
+std::optional<nanommo::Place> PlaceOf(const TestPlayer& player, uint32_t id) {
+  for (const nanommo::protocol::Player& seen : player.world().players()) {
+    if (seen.id() == id) {
+      return nanommo::Place{.x = seen.x(), .z = seen.z()};
+    }
+  }
+  return std::nullopt;
+}
 
 class ServerTest : public ::testing::Test {
  protected:
@@ -374,6 +416,61 @@ class ServerTest : public ::testing::Test {
     return true;
   }
 
+  // Another instance of this world, with the content, which with battles is
+  // its Campus Martius.
+  std::unique_ptr<nanommo::Server> Start(const nanommo::Content& content,
+                                         nanommo::Battles* battles = nullptr) {
+    absl::StatusOr<std::unique_ptr<nanommo::Server>> server =
+        nanommo::Server::Create(io_, 0, *server_tls_,
+                                std::chrono::milliseconds(50), world_, 1,
+                                content, metrics_, *tokens_, *players_,
+                                *guilds_, *events_, *storyteller_, battles);
+    EXPECT_TRUE(server.ok()) << server.status();
+    return server.ok() ? *std::move(server) : nullptr;
+  }
+
+  // The player, sworn to Concordia, as Redis has them, in the Meadows.
+  void Sworn(uint32_t id, nanommo::Place at, std::string_view faction = "1") {
+    ASSERT_TRUE(
+        redis_
+            ->Pipeline(
+                {{"HSET", absl::StrCat("player:", world_, ":", id), "x",
+                  absl::StrCat(at.x), "z", absl::StrCat(at.z), "experience",
+                  "0", "health", "", "land", "Meadows", "weapon", "", "skills",
+                  "", "faction", std::string(faction)}})
+            .ok());
+  }
+
+  // alice, sworn to Concordia, plays in the world by its herald, the world's
+  // first NPC, and goes with them to the campus, open until closes, which the
+  // world hears from Consul. Returns her there, once she's arrived, and the
+  // world has let her go.
+  std::unique_ptr<TestPlayer> MarchAlice(nanommo::Server& world,
+                                         nanommo::Server& campus,
+                                         const nanommo::Content& content,
+                                         int64_t closes) {
+    world.SetCampus(nanommo::CampusListing{
+        .host = "localhost", .port = campus.port(), .closes = closes});
+    Sworn(alice_, kByTheHerald);
+    TestPlayer& alice = *left_.emplace_back(std::make_unique<TestPlayer>(
+        io_, *client_tls_, world.port(), Token(alice_), content));
+    EXPECT_TRUE(RunUntil([&] { return alice.Sees(alice_); }));
+    nanommo::protocol::Input march;
+    march.set_march(1);
+    alice.Send(march);
+    EXPECT_TRUE(RunUntil([&] { return alice.move().has_value(); }));
+    if (!alice.move()) {
+      return nullptr;
+    }
+    auto there = std::make_unique<TestPlayer>(
+        io_, *client_tls_, static_cast<uint16_t>(alice.move()->port()),
+        alice.move()->token(), content);
+    EXPECT_TRUE(RunUntil([&] { return there->Sees(alice_); }));
+    alice.Leave();
+    EXPECT_TRUE(RunUntil([&] { return world.players() == 0; }));
+    return there;
+  }
+
   // First, so that it's destroyed last, as the server's sockets and timers
   // need it while they close.
   asio::io_context io_;
@@ -396,6 +493,9 @@ class ServerTest : public ::testing::Test {
   absl::StatusOr<asio::ssl::context> server_tls_;
   absl::StatusOr<asio::ssl::context> client_tls_;
   std::unique_ptr<nanommo::Server> server_;
+  // Players who've left an instance for another, until the test's over, as
+  // the io's handlers may still be waiting on their sockets.
+  std::vector<std::unique_ptr<TestPlayer>> left_;
 };
 
 }  // namespace
@@ -431,8 +531,8 @@ TEST_F(ServerTest, HandsItsPlayersOverToTheNextInstance) {
   // Her lease goes to the next instance before she's told to move there.
   EXPECT_EQ(server_->HandOver("localhost", (*next)->port()), 1);
   EXPECT_EQ(LeasedTo(alice_), Instance(**next));
-  ASSERT_TRUE(RunUntil([&] { return alice.world().has_move(); }));
-  const nanommo::protocol::Move move = alice.world().move();
+  ASSERT_TRUE(RunUntil([&] { return alice.move().has_value(); }));
+  const nanommo::protocol::Move move = *alice.move();
   EXPECT_EQ(move.port(), (*next)->port());
 
   // With the move's token, alice plays on in the next instance, and the one
@@ -466,6 +566,121 @@ TEST_F(ServerTest, CampusMartiusOpensWhenAnAdminCallsIt) {
   // Once the call's over, it's closed again.
   ASSERT_TRUE(battles.Call(world_, closes - 601).ok());
   EXPECT_TRUE(RunUntil([&] { return (*campus)->closes() == 0; }));
+}
+
+TEST_F(ServerTest, AHeraldSendsASwornPlayerToTheirBase) {
+  const nanommo::Content content = Heralded();
+  nanommo::Battles battles(*redis_);
+  const std::unique_ptr<nanommo::Server> world = Start(content);
+  const std::unique_ptr<nanommo::Server> campus = Start(content, &battles);
+  const int64_t closes = Now() + 600;
+  ASSERT_TRUE(battles.Call(world_, closes).ok());
+
+  // She's at Concordia's base in Campus Martius, which has her lease, and
+  // ten minutes left.
+  const std::unique_ptr<TestPlayer> alice =
+      MarchAlice(*world, *campus, content, closes);
+  ASSERT_NE(alice, nullptr);
+  EXPECT_EQ(alice->world().land(), nanommo::BattleLand());
+  const std::optional<nanommo::Place> at = PlaceOf(*alice, alice_);
+  ASSERT_TRUE(at.has_value());
+  EXPECT_FLOAT_EQ(at->x, 0.0f);
+  EXPECT_FLOAT_EQ(at->z, -40.0f);
+  EXPECT_EQ(LeasedTo(alice_), Instance(*campus));
+  EXPECT_TRUE(RunUntil([&] { return alice->world().battle().left() > 590; }));
+}
+
+TEST_F(ServerTest, LeavingCampusMartiusSavesWhereTheyCameFrom) {
+  const nanommo::Content content = Heralded();
+  nanommo::Battles battles(*redis_);
+  const std::unique_ptr<nanommo::Server> world = Start(content);
+  const std::unique_ptr<nanommo::Server> campus = Start(content, &battles);
+  ASSERT_TRUE(battles.Call(world_, Now() + 600).ok());
+  const std::unique_ptr<TestPlayer> alice =
+      MarchAlice(*world, *campus, content, Now() + 600);
+  ASSERT_NE(alice, nullptr);
+
+  // Redis has her by the herald, where she came from, and not in the field.
+  const auto saved = [&] {
+    return redis_
+        ->Pipeline({{"HMGET", absl::StrCat("player:", world_, ":", alice_),
+                     "land", "x", "z"}})
+        .value_or(std::vector<std::vector<std::string>>{{}})
+        .front();
+  };
+  const std::vector<std::string> by_the_herald = {
+      "Meadows", absl::StrCat(kByTheHerald.x), absl::StrCat(kByTheHerald.z)};
+  EXPECT_EQ(saved(), by_the_herald);
+
+  // She logs out there, and her next login finds her by the herald, at once.
+  alice->Leave();
+  ASSERT_TRUE(RunUntil([&] { return campus->players() == 0; }));
+  EXPECT_EQ(saved(), by_the_herald);
+  TestPlayer later(io_, *client_tls_, world->port(), Token(alice_), content);
+  ASSERT_TRUE(RunUntil([&] { return later.Sees(alice_); }));
+  EXPECT_EQ(later.world().land(), 0u);
+  EXPECT_FLOAT_EQ(PlaceOf(later, alice_)->x, kByTheHerald.x);
+}
+
+TEST_F(ServerTest, NobodyMarchesWhileItsClosed) {
+  const nanommo::Content content = Heralded();
+  const std::unique_ptr<nanommo::Server> world = Start(content);
+  Sworn(alice_, kByTheHerald);
+  TestPlayer alice(io_, *client_tls_, world->port(), Token(alice_), content);
+  ASSERT_TRUE(RunUntil([&] { return alice.Sees(alice_); }));
+  nanommo::protocol::Input march;
+  march.set_march(1);
+
+  // Closed, she stays.
+  alice.Send(march);
+  ASSERT_TRUE(RunUntil([&] { return alice.notices().size() == 1; }));
+  EXPECT_EQ(alice.notices().back(), "Campus Martius is closed.");
+
+  // As it opens, for ten minutes, she hears, as she's sworn.
+  world->SetCampus(nanommo::CampusListing{
+      .host = "localhost", .port = 7779, .closes = Now() + 600});
+  ASSERT_TRUE(RunUntil([&] { return alice.notices().size() == 2; }));
+  EXPECT_EQ(alice.notices().back(),
+            "Campus Martius is open for 10 minutes. Each faction's herald in "
+            "the Meadows sends its own there.");
+
+  // With under a minute left, she stays too.
+  world->SetCampus(nanommo::CampusListing{
+      .host = "localhost", .port = 7779, .closes = Now() + 30});
+  alice.Send(march);
+  ASSERT_TRUE(RunUntil([&] { return alice.notices().size() == 3; }));
+  EXPECT_EQ(alice.notices().back(), "Campus Martius closes in under a minute.");
+  EXPECT_EQ(LeasedTo(alice_), Instance(*world));
+}
+
+TEST_F(ServerTest, ItTurnsAwayThoseSwornToNone) {
+  const nanommo::Content content = Heralded();
+  nanommo::Battles battles(*redis_);
+  const std::unique_ptr<nanommo::Server> world = Start(content);
+  const std::unique_ptr<nanommo::Server> campus = Start(content, &battles);
+  ASSERT_TRUE(battles.Call(world_, Now() + 600).ok());
+  world->SetCampus(nanommo::CampusListing{
+      .host = "localhost", .port = campus->port(), .closes = Now() + 600});
+
+  // bob, sworn to none, by the herald, isn't sent.
+  TestPlayer bob(io_, *client_tls_, world->port(), Token(bob_), content);
+  ASSERT_TRUE(RunUntil([&] { return bob.Sees(bob_); }));
+  nanommo::protocol::Input march;
+  march.set_march(1);
+  bob.Send(march);
+  ASSERT_TRUE(RunUntil([&] { return !bob.notices().empty(); }));
+  EXPECT_EQ(bob.notices().back(),
+            "Only those sworn to Concordia go to Campus Martius with the "
+            "Herald of Concordia.");
+  bob.Leave();
+  ASSERT_TRUE(RunUntil([&] { return world->players() == 0; }));
+
+  // Nor does Campus Martius take him, with a token of his own, and his lease
+  // goes again.
+  TestPlayer straight(io_, *client_tls_, campus->port(), Token(bob_), content);
+  EXPECT_TRUE(RunUntil([&] { return straight.closed(); }));
+  EXPECT_EQ(campus->players(), 0);
+  EXPECT_EQ(LeasedTo(bob_), "");
 }
 
 TEST_F(ServerTest, ACharacterPlaysOnOneInstanceAtATime) {
@@ -1376,7 +1591,7 @@ TEST_F(ServerTest, HandingPlayersOverCallsTheirDuelOff) {
   // before they're told to move.
   EXPECT_EQ(server_->HandOver("localhost", (*next)->port()), 2);
   ASSERT_TRUE(RunUntil(
-      [&] { return alice.world().has_move() && bob.world().has_move(); }));
+      [&] { return alice.move().has_value() && bob.move().has_value(); }));
   const std::string off =
       "The duel's off, as the world moves to its next instance.";
   EXPECT_EQ(alice.notices().back(), off);
