@@ -136,7 +136,8 @@ class Swarm {
   Swarm(asio::io_context& io, asio::ssl::context& tls, std::string login,
         std::string host, asio::ip::tcp::resolver::results_type server,
         int count, std::chrono::milliseconds ramp, int first, bool udp,
-        bool war, nanommo::BotMetrics& metrics, const nanommo::Content& content)
+        bool war, bool campus, nanommo::BotMetrics& metrics,
+        const nanommo::Content& content)
       : io_(io),
         tls_(tls),
         login_(std::move(login)),
@@ -146,6 +147,7 @@ class Swarm {
         first_(first),
         udp_(udp),
         war_(war),
+        campus_(campus),
         gap_(count > 0 ? ramp / count : ramp),
         metrics_(metrics),
         content_(content),
@@ -195,7 +197,7 @@ class Swarm {
     const int number = first_ + static_cast<int>(bots_.size());
     auto bot =
         std::make_unique<nanommo::Bot>(io_, tls_, static_cast<uint32_t>(number),
-                                       udp_, content_, SideOf(number));
+                                       udp_, content_, SideOf(number), campus_);
     const auto start = std::chrono::steady_clock::now();
     const absl::StatusOr<std::string> token = LogIn(login_, tls_, number);
     const auto now = std::chrono::steady_clock::now();
@@ -243,9 +245,9 @@ class Swarm {
       // on its sockets.
       bots_[i]->Leave();
       left_.push_back(std::move(bots_[i]));
-      bots_[i] = std::make_unique<nanommo::Bot>(io_, tls_,
-                                                static_cast<uint32_t>(number),
-                                                udp_, content_, SideOf(number));
+      bots_[i] = std::make_unique<nanommo::Bot>(
+          io_, tls_, static_cast<uint32_t>(number), udp_, content_,
+          SideOf(number), campus_);
       bots_[i]->Start(next, token);
       ++moved;
     }
@@ -288,9 +290,9 @@ class Swarm {
       // on its sockets.
       bots_[i]->Leave();
       left_.push_back(std::move(bots_[i]));
-      bots_[i] = std::make_unique<nanommo::Bot>(io_, tls_,
-                                                static_cast<uint32_t>(number),
-                                                udp_, content_, SideOf(number));
+      bots_[i] = std::make_unique<nanommo::Bot>(
+          io_, tls_, static_cast<uint32_t>(number), udp_, content_,
+          SideOf(number), campus_);
       bots_[i]->Start(server_, *token);
       retry.next = now + kGrace;
       ++rejoined;
@@ -352,6 +354,7 @@ class Swarm {
   int first_;
   bool udp_;
   bool war_;
+  bool campus_;
   std::chrono::milliseconds gap_;
   nanommo::BotMetrics& metrics_;
   const nanommo::Content& content_;
@@ -388,8 +391,10 @@ int main(int argc, char* argv[]) {
   }
   const auto ramp = std::chrono::seconds(ramp_seconds);
   const std::string transport = argc > 6 ? argv[6] : "udp";
-  // war sends the bots to war, in two guilds.
+  // war sends the bots to war, in two guilds, and campus to Campus Martius,
+  // each with its faction, while it's open.
   const bool war = argc > 7 && std::string_view(argv[7]) == "war";
+  const bool campus = argc > 7 && std::string_view(argv[7]) == "campus";
 
   absl::StatusOr<asio::ssl::context> tls =
       nanommo::ClientTls(nanommo::FileSetting("NANOMMO_TLS_CA", "tls/ca.crt"));
@@ -422,9 +427,10 @@ int main(int argc, char* argv[]) {
   std::cout << "nanommo bot: starting " << count << " bots against " << host
             << ", logging in on " << login << ", over " << ramp.count()
             << " s, from bot" << first << ", worlds over " << transport
-            << (war ? ", at war" : "") << std::endl;
+            << (war ? ", at war" : "") << (campus ? ", to Campus Martius" : "")
+            << std::endl;
   Swarm swarm(io, *tls, login, host, server, count, ramp, first,
-              transport == "udp", war, metrics, *content);
+              transport == "udp", war, campus, metrics, *content);
 
   asio::signal_set signals(io, SIGINT, SIGTERM);
   signals.async_wait([&io](std::error_code, int) { io.stop(); });

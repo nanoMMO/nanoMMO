@@ -11,9 +11,9 @@ namespace nanommo {
 
 /// A trip a bot makes for its quests: to a monster a quest asks for, to hit
 /// it, or to an NPC, to take a quest or turn one in. Or to a herald, to swear
-/// to their faction.
+/// to their faction, or to go to Campus Martius with them.
 struct Errand {
-  enum class Kind { kHunt, kTake, kTurnIn, kSwear };
+  enum class Kind { kHunt, kTake, kTurnIn, kSwear, kMarch };
   Kind kind = Kind::kHunt;
   float x = 0.0f;
   float z = 0.0f;
@@ -22,8 +22,8 @@ struct Errand {
   uint32_t monster = 0;
   /// Who to, and which quest, for a quest.
   protocol::Quest quest;
-  /// The herald to swear at, by the NPC's id, for an oath, or 0 on the way
-  /// to where they stand, before the bot sees them.
+  /// The herald to swear at, or to march with, by the NPC's id, or 0 on the
+  /// way to where they stand, before the bot sees them.
   uint32_t herald = 0;
 };
 

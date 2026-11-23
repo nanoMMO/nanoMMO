@@ -39,7 +39,11 @@ Place RandomGate(std::mt19937& random, int land) {
       gates.push_back(gate.place);
     }
   }
-  // Each land has a gate, as the way back to the land before.
+  // Each land but Campus Martius has a gate, as the way back to the land
+  // before. There, the middle of the field will do.
+  if (gates.empty()) {
+    return Place{};
+  }
   return gates[std::uniform_int_distribution<std::size_t>(
       0, gates.size() - 1)(random)];
 }

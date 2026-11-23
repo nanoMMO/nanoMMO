@@ -32,9 +32,11 @@ class Bot {
  public:
   /// Finds the NPCs that talk through their kinds in the content, and what
   /// its items do through the items. A bot with a side is at war. Its seed
-  /// picks the faction it swears to.
+  /// picks the faction it swears to. With campus, it goes to Campus Martius
+  /// while it's open, and fights its faction's rivals there.
   Bot(asio::io_context& io, asio::ssl::context& tls, uint32_t seed, bool udp,
-      const Content& content, std::optional<Side> side = std::nullopt);
+      const Content& content, std::optional<Side> side = std::nullopt,
+      bool campus = false);
 
   Bot(const Bot&) = delete;
   Bot& operator=(const Bot&) = delete;
@@ -104,7 +106,7 @@ class Bot {
   std::vector<uint32_t> skills_;
   int health_ = 0;
   int max_health_ = 0;
-  /// At war, the enemy it's after, by their id.
+  /// At war, or in Campus Martius, the enemy it's after, by their id.
   uint32_t enemy_ = 0;
   /// Whether the bot's dead, and if so, whether its wait is over.
   bool dead_ = false;
@@ -132,6 +134,8 @@ class Bot {
   /// charge, which it does once.
   std::optional<std::chrono::steady_clock::time_point> joined_;
   bool charged_ = false;
+  /// Whether it goes to Campus Martius while it's open, to fight there.
+  bool campus_ = false;
   /// Whether it's sworn to its faction, or given up, as its herald isn't
   /// where they stand, and which that is, by its id.
   bool swore_ = false;

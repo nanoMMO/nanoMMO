@@ -20,6 +20,7 @@
 #include "asio/ssl/stream_base.hpp"
 #include "asio/write.hpp"
 #include "bot/bag.h"
+#include "bot/campus.h"
 #include "bot/factions.h"
 #include "protocol/nanommo.pb.h"
 #include "terrain/lands.h"
@@ -76,7 +77,7 @@ std::string RandomWords(std::mt19937& random) {
 }  // namespace
 
 Bot::Bot(asio::io_context& io, asio::ssl::context& tls, uint32_t seed, bool udp,
-         const Content& content, std::optional<Side> side)
+         const Content& content, std::optional<Side> side, bool campus)
     : stream_(io, tls),
       udp_socket_(io),
       timer_(io),
@@ -86,6 +87,7 @@ Bot::Bot(asio::io_context& io, asio::ssl::context& tls, uint32_t seed, bool udp,
       udp_(udp),
       content_(content),
       side_(std::move(side)),
+      campus_(campus),
       faction_(FactionFor(content, seed)) {}
 
 void Bot::Start(const asio::ip::tcp::resolver::results_type& server,
@@ -352,6 +354,12 @@ void Bot::Wander() {
   if (side_ && guild_.name() == side_->guild) {
     enemy_ = NearestEnemy(*side_, parts_.world(), x_, z_);
   }
+  // In Campus Martius, it goes for the nearest rival it can see.
+  const bool fighting = campus_ && kLands[land_].battle;
+  if (fighting) {
+    const protocol::World seen = parts_.world();
+    enemy_ = NearestRival(FactionOf(seen), seen, x_, z_);
+  }
   if (enemy_ != 0) {
     trip_.reset();
     errand_.reset();
@@ -359,6 +367,14 @@ void Bot::Wander() {
     attack.set_attack(true);
     attack.set_target_player(enemy_);
     Send(attack);
+    WanderIn(std::chrono::seconds(1));
+    return;
+  }
+  // And with none in sight, it makes for the middle of the field, where the
+  // charges from the three bases meet.
+  if (fighting) {
+    Trip middle{.to_x = 0.0f, .to_z = 0.0f};
+    Send(Travel(middle, x_, z_).value_or(RandomDirection(random_)));
     WanderIn(std::chrono::seconds(1));
     return;
   }
@@ -372,6 +388,10 @@ void Bot::Wander() {
     errand_ = !swore_ && !Sworn(seen)
                   ? Oath(content_, faction_, seen, static_cast<int>(land_))
                   : std::nullopt;
+    // Sworn, it goes to Campus Martius with its herald while it's open.
+    if (!errand_ && campus_) {
+      errand_ = March(content_, seen, static_cast<int>(land_));
+    }
     if (!errand_) {
       errand_ = NextErrand(content_, quests_, seen, x_, z_);
     }
@@ -421,6 +441,15 @@ void Bot::Wander() {
             input->set_enlist(oath->herald);
           }
           swore_ = true;
+        } else if (errand_->kind == Errand::Kind::kMarch) {
+          // As for an oath, whoever it sees there.
+          const std::optional<Errand> march =
+              errand_->herald != 0
+                  ? errand_
+                  : March(content_, parts_.world(), static_cast<int>(land_));
+          if (march && march->herald != 0) {
+            input->set_march(march->herald);
+          }
         } else {
           *input->mutable_turn_in() = errand_->quest;
         }
