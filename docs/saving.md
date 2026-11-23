@@ -86,6 +86,12 @@ saved.faction)`, and nothing, not a hash with none, from before factions, nor on
 switches it. A world reads MySQL's as the player enters, or Redis's, while the saver hasn't taken it
 there yet.
 
+A player in Campus Martius is saved where they came from, by their herald in the Meadows, as a
+player in a dungeon is saved outside it, and with the rest of them as it is, their experience,
+health, bag and skills: so `land`, `x` and `z`, in Redis and MySQL, never say Campus Martius, and a
+player who logs out there, or whose Campus Martius crashes, logs in by their herald. The dead there
+are saved healed, as anywhere.
+
 A character's looks, `players.build`, `skin`, `hair_color` and `hair`, from V16, are in MySQL
 alone: the login server writes them as it makes the character (see
 [Characters](accounts.md#characters)), they never change, and the game server reads them with the
@@ -146,9 +152,14 @@ plays on one instance of its world at a time, the one that has their lease:
   letting go, keeps its players for ten seconds at most.
 - A player who leaves is saved, and lets go of their lease, with a script that deletes it only if
   it's still this instance's, so that they can play on another at once.
-- In a handover, the instance saves its players, hands each lease to the next instance, with a new
-  number, in one script, and only then tells the clients where to go. The next instance takes a
-  lease that's been handed to it as its own.
+- In a handover, the instance saves its players, issues each a token, hands each lease to the next
+  instance, with a new number, in one script, and only then tells the clients where to go. The next
+  instance takes a lease that's been handed to it as its own. A player who goes to their world's
+  Campus Martius, or back, moves the same way (`Server::Move`), so their lease goes back and forth
+  between the world's instance and its Campus Martius, `Ember-7777` and `Ember-7779`. A token comes
+  before the lease goes, so that a player whose token Redis couldn't issue stays where they are,
+  with their lease. What a player who's moved sends, before they've gone, is the other instance's
+  to play, so it's dropped.
 
 A lease runs out if its instance stops renewing it, as one that stalls for ten seconds does, a
 process stopped or a machine that's swapping, and then another instance can take the player, with a

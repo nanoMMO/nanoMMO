@@ -148,10 +148,10 @@ anything else there. It takes this machine's clock, so that has to be the server
 opens it, or keeps it open for longer: the hours stay, and a call doesn't close it in them. Consul's
 UI shows each Campus Martius as `Ember-7779`, with `campus` and `closes` in its Meta.
 
-A deploy starts each Campus Martius again with everything else, before the worlds' handovers:
-stopping it hands anyone in it over to their world's newest instance, as any instance's stopping
-does. A world's own handover leaves Campus Martius alone. On a server, Compose publishes its ports
-as the worlds', TCP and UDP.
+A deploy starts each Campus Martius again with everything else, before the worlds' handovers, which
+sends those in it home early: stopping it hands them over to their world, by their herald, as a
+close does. A world's own handover leaves Campus Martius alone. On a server, Compose publishes its
+ports as the worlds', TCP and UDP.
 
 ## Deploying on push
 

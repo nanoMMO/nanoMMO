@@ -89,7 +89,7 @@ and anything else that runs a world can too, the same rules for each: the client
 Each world has four lands, each an island of its own: the Meadows, where players start, the
 Ashlands, where ash and charred trees stand around lava, under a red haze, the Crypt, a dungeon
 of grey stone around a green ooze, and Campus Martius, a field of trodden grass and dust under a
-bronze light, for the factions. `terrain/lands.h` lists them for the server, the client and
+bronze light, where the factions meet. `terrain/lands.h` lists them for the server, the client and
 the bots, in one order, as the server tells a client which land it's in by its place in the list,
 and lists the gates between them:
 
@@ -98,7 +98,7 @@ and lists the gates between them:
 | Meadows | the world's seed | 10 metres north of the middle, to the Ashlands; 12 metres east, to the Crypt |
 | Ashlands | the world's seed + 1000 | 10 metres north of the middle, to the Meadows |
 | Crypt | the world's seed + 2000 | 10 metres north of the middle, to the Meadows |
-| Campus Martius | the world's seed + 3000 | None, as it runs on a server of its own (see [Campus Martius](#campus-martius)) |
+| Campus Martius | the world's seed + 3000 | None: players come in at their faction's base, from their herald |
 
 The world server runs its lands as copies, in its one tick loop, each a `World` with its own players
 and monsters (`server/copies.h`). Each open land has one copy, which everyone in the world shares. A
@@ -151,7 +151,9 @@ Each world's Campus Martius is another instance of it: the same `nanommo_server`
 name and seed, on a port two above the world's, and `NANOMMO_CAMPUS=1`, which makes it run the
 battle land alone (`Copies`' `battle`), as the world's own instances run every other land. Its
 players are the world's characters, with their rows, Redis hashes and leases, as a deploy's next
-instance's are. Nothing sends players there yet.
+instance's are, so a player goes there, and back, as a handover moves them (`Server::Move`): the
+instance they leave saves them, issues each a token, passes their lease on, and sends a `Move`,
+which the client follows behind the loading screen.
 
 - It's open on its hours, from `content/campus.txtpb`, every day at 19:00 UTC for 30 minutes, and
   whenever an admin calls it open, until a time, in Redis's `campus:<world>`, which Redis drops as
@@ -161,19 +163,29 @@ instance's are. Nothing sends players there yet.
 - It registers with Consul as its world's instance, `Ember-7779`, with `campus`, `1`, and
   `closes`, when it closes, in seconds since the epoch, or 0 while it's closed, in its Meta, and
   registers again as `closes` changes. `Consul::Worlds` leaves it out, so the login server lists the
-  world at its own newest instance, and a world that stops hands its players over to that, and
-  `Consul::Campus` finds it by the world's name, for the world's instances. The gateway lets a page
-  reach it, as it does any instance.
-- A world that finds a player saved in a land it doesn't run, as nothing should save, puts them in
-  the middle of the Meadows, and Campus Martius, which runs its field alone, in the middle of the
-  field.
+  world at its own newest instance, and a world that stops hands its players over to that, and each
+  of the world's instances finds it by the world's name, `Consul::Campus`, every two seconds, on its
+  heartbeat's thread. The gateway lets a page reach it, as it does any instance.
+- A world sends a sworn player there as they ask their faction's herald, while Consul has it open
+  with over a minute left (see [Gameplay](gameplay.md#campus-martius)). It takes only those sworn to
+  a faction with a base, at that base, and turns anyone else away, with their lease released.
+- It saves its players where they came from, by their herald, as a dungeon's are saved outside it,
+  so nothing in Redis or MySQL ever has anyone in Campus Martius, and a player who logs out there
+  logs in again in their world. A world that finds a player saved in a land it doesn't run, as
+  nothing should save, puts them in the middle of the Meadows.
+- Each second while it's closed, it sends everyone there back to its world's newest instance, as
+  Consul has it, those who come in as it closes too, and without one, closes their sessions, which
+  saves them by their herald.
 - Stopping it, as a deploy does, hands its players over to its world's newest instance, as any
-  instance's stopping does. A deploy of the world itself leaves Campus Martius alone.
-- A crash loses what any instance's does: their leases run out in ten seconds, and Redis has them
-  from its last tick.
+  instance's stopping does, and their time there's over. A deploy of the world itself leaves Campus
+  Martius alone, and its players go back to whichever instance is newest as it closes.
+- A crash loses what any instance's does: their leases run out in ten seconds, and Redis has them by
+  their herald, from its last tick.
 
 Why Campus Martius is its world's instance, on a server of its own, open on a schedule, is
-[decision 48](decisions/0048-campus-martius-is-its-worlds-instance-with-one-land-open-on-a-schedule.md).
+[decision 48](decisions/0048-campus-martius-is-its-worlds-instance-with-one-land-open-on-a-schedule.md),
+and why players go there by their herald, with a `Move`, are saved by them, and are sent home as it
+closes, [decision 49](decisions/0049-players-go-to-campus-martius-by-their-herald-are-saved-by-them-and-sent-home-as-it-closes.md).
 
 ## Walking by yourself
 

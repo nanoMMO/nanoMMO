@@ -15,7 +15,7 @@ Skeleton and the Crypt Skeleton, the last two with a skill each, and a boss, the
 with four (see [The world boss](gameplay.md#the-world-boss)), nine kinds of NPC, three quests (see [Quests](gameplay.md#quests)), four
 skills (see [Skills](gameplay.md#skills)), three recipes (see [Crafting](gameplay.md#crafting)) and
 three factions (see [Factions](gameplay.md#factions)), with their hours and bases in Campus
-Martius (see [Campus Martius](worlds.md#campus-martius)).
+Martius (see [Campus Martius](gameplay.md#campus-martius)).
 
 - An item, or a kind of monster or NPC, has an id and a name, and parts that each side reads what it
   needs from. A weapon's `weapon` and a monster's `fight` are the server's: reach, swing and hit
@@ -61,8 +61,8 @@ Martius (see [Campus Martius](worlds.md#campus-martius)).
   `minute` in UTC, for how many `minutes` each time, every day at 19:00 for 30 now, and its
   `bases`, each a `faction`, by id, and where its players come into the field, and back to life,
   `x` and `z` in metres from its middle. `ClosesAt`, `NextOpening` and `BaseOf`, in
-  `content/campus.h`, read it: when it closes, if it's open, when it next opens, and where a
-  faction's base is.
+  `content/campus.h`, read it, for the servers and for the herald's window, which says when it
+  opens.
 - The figures file's skins, hair colours and ways to wear the hair, its `hairs`, and the rig's
   `builds` are what a player chooses from as they make their character (see
   [Making a character](gameplay.md#making-a-character)). A `Hair`'s `name` and a `Build`'s are
@@ -128,7 +128,7 @@ world works out its `ClientHash`, a 64-bit FNV-1a of the figures and the rig, wh
 draw the players from, so that a character's looks draw the same on each, and of the ids, names
 and looks, what the bag shows of each item, which is all of it but its weapon, the skills' levels
 and cooldowns, the monsters'
-skills but for their damage, cooldowns and ranges, where each boss's phases start, what each trainer teaches, and all of each quest, each recipe and each faction, serialized deterministically, registers it with Consul, and the login server
+skills but for their damage, cooldowns and ranges, where each boss's phases start, what each trainer teaches, and all of each quest, each recipe and each faction, and Campus Martius's hours and bases, serialized deterministically, registers it with Consul, and the login server
 lists it with the world. The fights and the skills' effects stay out of it, so that changing a
 sword's damage or a skeleton's leash needs no new client.
 A client lists a world with other content than its own as such, and doesn't log in to it. The servers

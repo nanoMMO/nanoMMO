@@ -258,6 +258,25 @@ What's refused is a line from nobody: "Nobody here swears players to a faction."
 away to talk to the Herald of Concordia." or "You're sworn to Concordia already.". A faction is a
 byte or two in each player's piece of a full world, and nothing in the worlds between.
 
+## Campus Martius's messages
+
+A sworn player goes to their world's Campus Martius with their faction's herald
+([Gameplay](gameplay.md#campus-martius)), which is another instance of the world, so they go there,
+and back, with a `Move`, as in a handover ([Worlds](worlds.md#campus-martius)).
+
+| Message | Field | What |
+|---|---|---|
+| `Input` | `march`, 25 | A herald, by the NPC's id, once, over TCP. The world checks it as it does an oath: an NPC in your land, within talking reach, who's a herald, and you alive and sworn to their faction, and then that Campus Martius is open, as Consul has it, with over a minute left. Zero, the default, goes nowhere |
+| `World` | `move`, 15 | Where to go, a host, a port and a token, as a handover sends: to Campus Martius from the herald, and back to the world as it closes, or as Campus Martius stops |
+| `World` | `battle`, 30 | While Campus Martius is open, a `Battle`, in your own part of every world, as the sky is, in the world and in Campus Martius: `left`, the seconds it has left. Up to 10 bytes, which each datagram leaves room for. Nothing while it's closed |
+
+What's refused is a line from nobody: "Only those sworn to Concordia go to Campus Martius with the
+Herald of Concordia.", "Campus Martius is closed." or "Campus Martius closes in under a minute.". A
+modified client gets nothing from saying hello to Campus Martius with a token of its own, as from
+the login server: it's turned away unless it's sworn, with its lease released, and then it's at its
+faction's base, as a march would have it, and saved by its herald as anyone there is. What a player
+sends after their `Move`, before they've gone, is dropped, as it's the other instance's to play.
+
 ## Blows where the attacker saw them
 
 A client draws everyone else 100 milliseconds in the past (above), and its keys reach the server a

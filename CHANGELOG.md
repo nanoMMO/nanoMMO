@@ -7,6 +7,33 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.99.0 (2026-11-23)
+
+- As Campus Martius opens, each sworn player hears "Campus Martius is open for 30 minutes. Each
+  faction's herald in the Meadows sends its own there." Your own herald's window has To Campus
+  Martius while it's open with over a minute left, and says when it opens while it's closed. You
+  arrive at your faction's base, behind the loading screen, as in a handover, and go back by your
+  herald as it closes, which you hear a minute before, or when you log out, as that's where you're
+  saved: nothing saved ever has anyone in Campus Martius. Those sworn to none can't go.
+- The chat carries over a move between instances, a handover's too, so the line that says Campus
+  Martius has closed is still there when you're back by your herald.
+- There, the three factions meet, and still mean nothing in a fight: as anywhere, only duellists
+  and guilds at war can hurt each other, and whoever dies there comes back at their faction's base.
+- Each world finds its Campus Martius in Consul every two seconds, and Campus Martius its world's
+  newest instance, which it sends its players back to, or with none, closes their sessions, which
+  saves them by their herald.
+- `Input` has `march`, 25, a herald's id; `World` has `battle`, 30, a `Battle`, in every datagram
+  while it's open: `left`, its seconds left. This changes what the client and the servers say to
+  each other, so the login server turns a 0.98.0 client away.
+- Moving players to another instance is `Server::Move` now, which a handover goes through too, and
+  which issues each player's token before their lease goes, so that one Redis couldn't issue a token
+  for stays, with their lease. What a player sends after their `Move` is dropped.
+- Campus Martius's hours and bases are in `ClientHash`, as the herald's window says when it opens.
+- The Romanian has Campus Martius's lines. The template has 536 strings, and `ro.po` translates them
+  all.
+- Decision record 49 says why players go to Campus Martius by their herald, with a `Move`, are
+  saved by them, and are sent home as it closes.
+
 ## 0.98.0 (2026-11-23)
 
 - Campus Martius, a field for the factions, open for half an hour every day at 19:00 UTC: a fourth

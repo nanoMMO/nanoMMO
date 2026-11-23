@@ -669,10 +669,11 @@ herald's id, and the world says "You've joined Concordia." in the chat.
 - A sworn player has a diamond in their faction's colour before their level and name, over their
   head, while their name shows (see [Names over heads](#names-over-heads)), and their faction's
   name, in its colour, under their frame in the top left. It comes with their name, once a second.
-- Factions mean nothing in a fight yet. A faction's players can't hurt another's, and nobody's
-  friend or foe by their faction: the only players who can hurt each other are still duellists and
-  guilds at war. Guilds have no faction, so guildmates can be in different ones, and a war is
-  between guilds, whatever their players' factions.
+- Factions mean nothing in a fight yet, in [Campus Martius](#campus-martius) too, where they
+  meet. A faction's players can't hurt another's, and nobody's friend or foe by their faction: the
+  only players who can hurt each other are still duellists and guilds at war. Guilds have no
+  faction, so guildmates can be in different ones, and a war is between guilds, whatever their
+  players' factions.
 - The faction's name is the same in each language, as it's Latin. The heralds' names are
   translated, as the other NPCs' are.
 
@@ -682,6 +683,40 @@ their skills are, and the saver writes it to `players.faction`, from V18, only w
 yet ([Saving players](saving.md)). Why a faction is chosen at a herald, once, why guilds have
 none, and why factions aren't hostile yet is
 [decision 47](decisions/0047-a-faction-is-sworn-to-once-at-its-herald-and-means-nothing-in-a-fight-yet.md).
+
+### Campus Martius
+
+Every day at 19:00 UTC, for half an hour, each world opens Campus Martius, a field for the
+factions, on a server of its own ([Worlds](worlds.md#campus-martius)). As it opens, each
+sworn player in the world hears "Campus Martius is open for 30 minutes. Each faction's herald in
+the Meadows sends its own there." Your own faction's herald's window has the minutes it has left,
+"Campus Martius is open for 12 more minutes.", and To Campus Martius, which takes you there, behind
+the loading screen, to your faction's base, forty metres out from the middle of the field:
+Concordia's to the north, Fortuna's to the south-east, and Victoria's to the south-west. While it's
+closed, the window says when it opens: "Campus Martius opens every day at 19:00 UTC."
+
+- There, the three factions meet, and mean nothing in a fight yet, as anywhere: nobody's anyone's
+  enemy by their faction, and duels and guild wars go on as they do elsewhere. Whoever dies there,
+  in a war, comes back at their faction's base, at full health, after ten seconds.
+- A minute before it closes, everyone there hears "Campus Martius closes in a minute.", and as it
+  closes, "Campus Martius has closed." Then everyone goes back to their world, behind the loading
+  screen, by the herald they went from, the dead healed.
+- Logging out there, or losing the connection, saves you by your herald, which is where you log in
+  again.
+- Each herald sends their own faction's players alone: "Only those sworn to Concordia go to Campus
+  Martius with the Herald of Concordia.", and those sworn to none can't go. Nobody goes while it's
+  closed, "Campus Martius is closed.", or with a minute or less left, "Campus Martius closes in
+  under a minute."
+- An admin can open it out of its hours (see [Deployment](deployment.md#campus-martius)).
+- Offline, there's no Campus Martius, and a herald's window says when it opens.
+
+The field is a land of its own, `Campus Martius` in `terrain/lands.h`, from the world's seed and
+3000, with a clearing of 56 metres, and its hours and bases are in the content, in
+`content/campus.txtpb` (see [Content](content.md)). Why Campus Martius is open on a schedule, on a
+server of its own, is
+[decision 48](decisions/0048-campus-martius-is-its-worlds-instance-with-one-land-open-on-a-schedule.md),
+and why you go there by your herald, are saved by them, and are sent home as it closes,
+[decision 49](decisions/0049-players-go-to-campus-martius-by-their-herald-are-saved-by-them-and-sent-home-as-it-closes.md).
 
 ## Names over heads
 
