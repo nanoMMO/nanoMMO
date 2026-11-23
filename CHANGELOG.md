@@ -7,6 +7,28 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.100.0 (2026-11-23)
+
+- In Campus Martius, players of the other two factions are enemies: their names are red, a click
+  picks one, and a blow kills, as in a guild war. Each kill is a line for everyone there, and counts
+  for the killer's faction, on the board across the top of the screen, under the target's frame,
+  with the time left. As it closes, everyone hears which faction was ahead. The kills are kept while
+  it's open, and win nothing yet. Elsewhere, factions are friends, as before.
+- `World::Hostile` has rivals, two players sworn to different factions in Campus Martius
+  (`Rivals`), besides a duel's opponents and enemies at war, and a rival's kill counts for the
+  killer's faction (`BattleKill`). A kill counts for a war only where there's a war between the two
+  now. The client's `Enemy` takes the player's faction while they're there, for picking and red
+  names.
+- `Battle` has `kills`, 2, each faction's since it opened, by its id, in Campus Martius. This
+  changes what the client and the servers say to each other, so the login server turns a 0.99.0
+  client away.
+- The kill line now reads for a man or a woman in Romanian. The template has 538 strings, and
+  `ro.po` translates them all.
+- The bots take `campus`, as they take `war`: sworn, they go to Campus Martius with their heralds
+  while it's open, and fight the nearest rival there, or charge the middle.
+- Decision record 50 says why factions are enemies in Campus Martius alone, and why its kills are
+  kept in memory.
+
 ## 0.99.0 (2026-11-23)
 
 - As Campus Martius opens, each sworn player hears "Campus Martius is open for 30 minutes. Each

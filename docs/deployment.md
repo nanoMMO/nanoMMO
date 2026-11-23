@@ -149,9 +149,9 @@ opens it, or keeps it open for longer: the hours stay, and a call doesn't close 
 UI shows each Campus Martius as `Ember-7779`, with `campus` and `closes` in its Meta.
 
 A deploy starts each Campus Martius again with everything else, before the worlds' handovers, which
-sends those in it home early: stopping it hands them over to their world, by their herald, as a
-close does. A world's own handover leaves Campus Martius alone. On a server, Compose publishes its
-ports as the worlds', TCP and UDP.
+ends the battle for those in it: stopping it hands them over to their world, by their herald, as a
+close does, and its kills are gone. A world's own handover leaves Campus Martius alone. On a server,
+Compose publishes its ports as the worlds', TCP and UDP.
 
 ## Deploying on push
 

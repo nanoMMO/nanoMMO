@@ -124,6 +124,7 @@ The records by what they're about, each group in the order they were written.
 | [0047](0047-a-faction-is-sworn-to-once-at-its-herald-and-means-nothing-in-a-fight-yet.md) | A faction is sworn to once, at its herald, guilds have none, and it means nothing in a fight yet | Accepted | 97 |
 | [0048](0048-campus-martius-is-its-worlds-instance-with-one-land-open-on-a-schedule.md) | Campus Martius is its world's instance, with one land, open on a schedule | Accepted | 98 |
 | [0049](0049-players-go-to-campus-martius-by-their-herald-are-saved-by-them-and-sent-home-as-it-closes.md) | Players go to Campus Martius by their herald, with a Move, are saved by them, and are sent home as it closes | Accepted | 99 |
+| [0050](0050-factions-are-enemies-in-campus-martius-alone-and-its-kills-are-kept-in-memory.md) | Factions are enemies in Campus Martius alone, and its kills are kept in memory | Accepted | 100 |
 
 ### Deployment and monitoring
 

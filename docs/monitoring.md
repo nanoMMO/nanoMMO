@@ -61,12 +61,18 @@ numbers are in Red, and the even ones in Blue, whose first bots found them, take
 the rest in, by name. Until all its side is in, each bot waits at its side's camp, in lines of five
 8 metres west (Red) or east (Blue) of where new players come in, or for a minute and a half after
 it joined, and then, in their guild, a bot goes for the nearest enemy it can see, before monsters
-and quests (`bot/war.h`), so the two sides charge each other in lines:
+and quests (`bot/war.h`), so the two sides charge each other in lines. Or `campus`, in its place,
+which sends the swarm to Campus Martius while it's open with over a minute left: each sworn bot
+goes to its faction's herald, before its quests, and asks to go, and there it goes for the nearest
+rival it can see, and with none in sight makes for the middle of the field, so that the three
+bases' charges meet there (`bot/campus.h`). It follows the `Move` there and back as it follows a
+handover's:
 
 ```bash
 ./build/bin/nanommo_bot localhost localhost 100 10
 ./build/bin/nanommo_bot localhost localhost 100 10 101 tcp
 ./build/bin/nanommo_bot localhost localhost 100 30 1 udp war
+./build/bin/nanommo_bot localhost localhost 60 10 1 udp campus
 ```
 
 About sixty times a second, like a client's frames, the bots look at how old their newest world is,

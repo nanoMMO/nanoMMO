@@ -89,7 +89,7 @@ and anything else that runs a world can too, the same rules for each: the client
 Each world has four lands, each an island of its own: the Meadows, where players start, the
 Ashlands, where ash and charred trees stand around lava, under a red haze, the Crypt, a dungeon
 of grey stone around a green ooze, and Campus Martius, a field of trodden grass and dust under a
-bronze light, where the factions meet. `terrain/lands.h` lists them for the server, the client and
+bronze light, where the factions fight. `terrain/lands.h` lists them for the server, the client and
 the bots, in one order, as the server tells a client which land it's in by its place in the list,
 and lists the gates between them:
 
@@ -177,10 +177,10 @@ which the client follows behind the loading screen.
   Consul has it, those who come in as it closes too, and without one, closes their sessions, which
   saves them by their herald.
 - Stopping it, as a deploy does, hands its players over to its world's newest instance, as any
-  instance's stopping does, and their time there's over. A deploy of the world itself leaves Campus
+  instance's stopping does, and their battle's over. A deploy of the world itself leaves Campus
   Martius alone, and its players go back to whichever instance is newest as it closes.
 - A crash loses what any instance's does: their leases run out in ten seconds, and Redis has them by
-  their herald, from its last tick.
+  their herald, from its last tick. The kills it counted go with it, as they're kept in memory.
 
 Why Campus Martius is its world's instance, on a server of its own, open on a schedule, is
 [decision 48](decisions/0048-campus-martius-is-its-worlds-instance-with-one-land-open-on-a-schedule.md),

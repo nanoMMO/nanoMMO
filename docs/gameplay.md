@@ -558,7 +558,8 @@ analytics, `craft`, with the item and how many. The recipes are in `content/reci
 ## Duels
 
 Two players in the same land fight each other in a duel, once both have said yes to it, and
-nobody hurts another player otherwise, but in a [guild war](#guild-wars). `/duel` and a name in the chat asks that player, whatever
+nobody hurts another player otherwise, but in a [guild war](#guild-wars) or in
+[Campus Martius](#campus-martius). `/duel` and a name in the chat asks that player, whatever
 its case, within ten metres (`Duels::kReach`). They hear it as a line in the chat, and a question on
 their screen: Duel says yes, and Not now, or closing it, says no, as `/duel yes` and `/duel no` do,
 and asking back the one who asked is a yes too. An ask waits thirty seconds, and then it's gone,
@@ -617,7 +618,7 @@ at war, for 30 minutes."
   duel opponent: a red ring at their feet, their frame beside yours, and the hotbar's skills for
   one target ready to use on them. A skill that hits all around hits every enemy it reaches, with
   the monsters, and never your guildmates or anyone else. Nobody else can hurt a player, but a duel
-  opponent.
+  opponent, or in Campus Martius, a rival.
 - Your blows on an enemy are checked where your screen drew them, up to a fifth of a second back,
   as in a duel ([Networking](networking.md#blows-where-the-attacker-saw-them)), and a blow doesn't
   push or throw a player.
@@ -669,25 +670,24 @@ herald's id, and the world says "You've joined Concordia." in the chat.
 - A sworn player has a diamond in their faction's colour before their level and name, over their
   head, while their name shows (see [Names over heads](#names-over-heads)), and their faction's
   name, in its colour, under their frame in the top left. It comes with their name, once a second.
-- Factions mean nothing in a fight yet, in [Campus Martius](#campus-martius) too, where they
-  meet. A faction's players can't hurt another's, and nobody's friend or foe by their faction: the
-  only players who can hurt each other are still duellists and guilds at war. Guilds have no
-  faction, so guildmates can be in different ones, and a war is between guilds, whatever their
-  players' factions.
+- Factions are enemies in Campus Martius alone (below). Everywhere else, a faction's players can't
+  hurt another's, and the only players who can hurt each other are duellists and guilds at war.
+  Guilds have no faction, so guildmates can be in different ones, and a war is between guilds,
+  whatever their players' factions.
 - The faction's name is the same in each language, as it's Latin. The heralds' names are
   translated, as the other NPCs' are.
 
 The factions are in the content, in `content/factions.txtpb`, each with its colour and its
 herald, a kind of NPC (see [Content](content.md)). A player's faction is in the tick's save, as
 their skills are, and the saver writes it to `players.faction`, from V18, only where there's none
-yet ([Saving players](saving.md)). Why a faction is chosen at a herald, once, why guilds have
-none, and why factions aren't hostile yet is
+yet ([Saving players](saving.md)). Why a faction is chosen at a herald, once, and why guilds have
+none, is
 [decision 47](decisions/0047-a-faction-is-sworn-to-once-at-its-herald-and-means-nothing-in-a-fight-yet.md).
 
 ### Campus Martius
 
-Every day at 19:00 UTC, for half an hour, each world opens Campus Martius, a field for the
-factions, on a server of its own ([Worlds](worlds.md#campus-martius)). As it opens, each
+Every day at 19:00 UTC, for half an hour, each world opens Campus Martius, a field where the
+factions fight, on a server of its own ([Worlds](worlds.md#campus-martius)). As it opens, each
 sworn player in the world hears "Campus Martius is open for 30 minutes. Each faction's herald in
 the Meadows sends its own there." Your own faction's herald's window has the minutes it has left,
 "Campus Martius is open for 12 more minutes.", and To Campus Martius, which takes you there, behind
@@ -695,36 +695,48 @@ the loading screen, to your faction's base, forty metres out from the middle of 
 Concordia's to the north, Fortuna's to the south-east, and Victoria's to the south-west. While it's
 closed, the window says when it opens: "Campus Martius opens every day at 19:00 UTC."
 
-- There, the three factions meet, and mean nothing in a fight yet, as anywhere: nobody's anyone's
-  enemy by their faction, and duels and guild wars go on as they do elsewhere. Whoever dies there,
-  in a war, comes back at their faction's base, at full health, after ten seconds.
+- There, those sworn to the other two factions are your enemies, and you theirs: their names are
+  red, and a click on one picks them as it picks a monster or an enemy at war. A blow kills, as a
+  war's does, for no experience or loot, and the dead come back at their base, at full health,
+  after ten seconds. Your own faction's players are never hurt, and duels and guild wars go on as
+  anywhere.
+- Each kill is a line in the chat of everyone there, "arthur killed mordred.", and counts for the
+  killer's faction. The board across the top of the screen, under your target's frame, has the
+  field's name, the time it has left, and each faction's diamond, name and kills, the most first.
 - A minute before it closes, everyone there hears "Campus Martius closes in a minute.", and as it
-  closes, "Campus Martius has closed." Then everyone goes back to their world, behind the loading
-  screen, by the herald they went from, the dead healed.
+  closes, which faction was ahead: "Campus Martius has closed, with Victoria ahead, on 12 kills."
+  Then everyone goes back to their world, behind the loading screen, by the herald they went from,
+  the dead healed.
 - Logging out there, or losing the connection, saves you by your herald, which is where you log in
   again.
 - Each herald sends their own faction's players alone: "Only those sworn to Concordia go to Campus
   Martius with the Herald of Concordia.", and those sworn to none can't go. Nobody goes while it's
   closed, "Campus Martius is closed.", or with a minute or less left, "Campus Martius closes in
   under a minute."
+- The kills count for nothing yet, and Campus Martius keeps them while it's open: each opening
+  starts from none.
 - An admin can open it out of its hours (see [Deployment](deployment.md#campus-martius)).
 - Offline, there's no Campus Martius, and a herald's window says when it opens.
 
 The field is a land of its own, `Campus Martius` in `terrain/lands.h`, from the world's seed and
 3000, with a clearing of 56 metres, and its hours and bases are in the content, in
-`content/campus.txtpb` (see [Content](content.md)). Why Campus Martius is open on a schedule, on a
-server of its own, is
-[decision 48](decisions/0048-campus-martius-is-its-worlds-instance-with-one-land-open-on-a-schedule.md),
-and why you go there by your herald, are saved by them, and are sent home as it closes,
-[decision 49](decisions/0049-players-go-to-campus-martius-by-their-herald-are-saved-by-them-and-sent-home-as-it-closes.md).
+`content/campus.txtpb` (see [Content](content.md)). `World::Hostile` has rivals there, two players
+sworn to different factions in a battle land (`Rivals`), besides duellists and enemies at war, and
+the client's `Enemy` takes your faction while you're there. Why factions fight in Campus Martius
+alone, and its kills are kept in memory, is
+[decision 50](decisions/0050-factions-are-enemies-in-campus-martius-alone-and-its-kills-are-kept-in-memory.md),
+why you go there by your herald, are saved by them, and are sent home as it closes,
+[decision 49](decisions/0049-players-go-to-campus-martius-by-their-herald-are-saved-by-them-and-sent-home-as-it-closes.md),
+and why it's open on a schedule, on a server of its own,
+[decision 48](decisions/0048-campus-martius-is-its-worlds-instance-with-one-land-open-on-a-schedule.md).
 
 ## Names over heads
 
 A name shows over someone's head while the pointer's on them, or you've picked them, and not
 otherwise, so that a crowd of players and monsters doesn't hide the land under its names. The
 pointer's on whoever's nearest along it, but you, of any kind (`PickAnyone`, in
-`client/picking.h`), and what you've picked is the monster, the duel opponent or the enemy at war
-you clicked. An NPC with a quest for you shows its mark anyway, without its name, so that it can be
+`client/picking.h`), and what you've picked is the monster, the duel opponent or the enemy, at war
+or in Campus Martius, you clicked. An NPC with a quest for you shows its mark anyway, without its name, so that it can be
 found.
 
 The settings' Interface page, on O, has the rest, under "Names over heads":
@@ -736,7 +748,8 @@ The settings' Interface page, on O, has the rest, under "Names over heads":
 | With them: Levels | The level before each name, but an NPC's | On |
 | With them: Guilds | A player's guild under their name, in angle brackets | On |
 
-- A name shows within 50 metres, in front of the camera, as before, in red for an enemy at war.
+- A name shows within 50 metres, in front of the camera, as before, in red for an enemy at war,
+  and in Campus Martius, for one of another faction.
 - A sworn player's faction, and a herald's, is a diamond in its colour before the name, half as
   wide as the name is high (see [Factions](#factions)).
 - A monster's skill on its way shows under its health while its name does, and its shape on the

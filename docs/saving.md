@@ -90,7 +90,8 @@ A player in Campus Martius is saved where they came from, by their herald in the
 player in a dungeon is saved outside it, and with the rest of them as it is, their experience,
 health, bag and skills: so `land`, `x` and `z`, in Redis and MySQL, never say Campus Martius, and a
 player who logs out there, or whose Campus Martius crashes, logs in by their herald. The dead there
-are saved healed, as anywhere.
+are saved healed, as anywhere. Its kills are kept in its memory alone, and aren't saved
+([Worlds](worlds.md#campus-martius)).
 
 A character's looks, `players.build`, `skin`, `hair_color` and `hair`, from V16, are in MySQL
 alone: the login server writes them as it makes the character (see
