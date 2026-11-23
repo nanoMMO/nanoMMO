@@ -13,8 +13,8 @@ goes over the network.
   start, it's gentle and above the sea.
 - A player stands on the triangles, as the client draws them, not on the noise between the corners.
 - The trees grow on a grid of four-metre squares, at most one in each, between the beach and the
-  rock, and not within sixteen metres of the middle: in woods where the noise is high, and a few on
-  their own elsewhere.
+  rock, and not within sixteen metres of the middle, the clearing, or 56 in Campus Martius's field:
+  in woods where the noise is high, and a few on their own elsewhere.
   Each square's hash says where in the square its tree stands, which way it faces and how big it is.
 - The server lets players and monsters walk anywhere on the island, and into the sea up to their
   knees, 40 centimetres, but not through a trunk. Running into the sea or a tree, they slide along
@@ -45,7 +45,8 @@ are lighter, and the ground shows through them, and the line where the sea meets
 colour of its own. Past 40 metres the waves calm down, as cells a few pixels big only flicker, and
 towards the edge of the square the sea fades into the sky. Each land's look gives its sea a liquid:
 the Meadows' water, with foam at the shore and the sun's glint, the Ashlands' lava, thick and slow,
-which cools to a crust at the shore and whose crests glow, and the Crypt's green ooze.
+which cools to a crust at the shore and whose crests glow, the Crypt's green ooze, and Campus
+Martius's water, under its bronze light.
 
 The colours are the land's look, in `client/atmosphere.h`: those of the ground, the sea and the
 trees, which go into the meshes, and an atmosphere, which the shaders read each frame. The

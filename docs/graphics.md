@@ -295,7 +295,8 @@ starts, in about a third of a second, so there are no files for them in the repo
   there's a recording of a teleport in `assets/sounds/`, that plays, as loud as the sound it
   replaces at its loudest. Coming out,
   and entering the world, the land's chord is struck like a glockenspiel's bars: C major in the
-  Meadows, A minor in the Ashlands, and a diminished chord in the Crypt.
+  Meadows, A minor in the Ashlands, a diminished chord in the Crypt, and D minor on Campus
+  Martius's field, whose steps sound of grass and sand.
 - `client/soundboard.h` makes eight takes of each step and three of each skill, and plays a take at a time on
   raylib's sound aliases, which share the take's samples, so that a sound can play again before it's
   over. A take doesn't follow itself, and each plays a little higher or lower, and a little quieter

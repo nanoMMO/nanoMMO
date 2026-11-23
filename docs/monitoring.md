@@ -19,8 +19,10 @@ names, `saver` and `login`. Those are what the objectives in [Reliability](relia
 from.
 
 `compose.yaml` starts the servers, MySQL and Redis together with Prometheus, which finds the worlds
-in Consul and scrapes each of them every two seconds, with its name as the `world` label, and
-Grafana, with a dashboard of those metrics, world by world. The dashboard and Grafana's data source are files in
+in Consul and scrapes each of them every two seconds, with its name as the `world` label, and a
+world's Campus Martius with `campus="1"` too, from its registration (see
+[Worlds](worlds.md#campus-martius)), and Grafana, with a dashboard of those metrics, world by world,
+where a world's players add up across its instances, its Campus Martius's too. The dashboard and Grafana's data source are files in
 `monitoring/`, so they're set up the same way on any machine.
 
 ```bash
@@ -92,10 +94,14 @@ Prometheus checks the rules in `monitoring/alerts.yml` every five seconds, the o
 http://localhost:9090/alerts, shows each one as inactive, pending or firing:
 
 - `WorldFallingBehind`, when a world has run fewer than 19 ticks a second, out of its 20, for a
-  minute. A world that keeps up runs a little either side of 20.
+  minute. A world that keeps up runs a little either side of 20. Its instances' ticks add up, as two
+  run during a handover, and its Campus Martius's go apart, by the `campus` label, as Ember's adding
+  up with its Campus Martius's 20 would hide Ember falling behind.
 - `WorldDown`, when a world that was one of Prometheus's targets in the last day hasn't been up for a
   minute. A world that stops leaves Consul, and Prometheus stops scraping it, so `up == 0` would miss
   it. A world whose tick is stuck stops its heartbeat too, so Consul drops it, and `WorldDown` fires.
+  A Campus Martius is down apart from its world, "Ember's Campus Martius is down", as is its
+  objective's error budget for ticks.
 - `TicksBurningBudget`, `TicksDrainingBudget`, `LoginsBurningBudget` and `SavesBurningBudget`, when
   an objective's error budget is going fast enough to be gone long before the month is, a page, or
   steadily, a ticket, as [Reliability](reliability.md#alerts-on-how-fast-a-budget-burns) explains.

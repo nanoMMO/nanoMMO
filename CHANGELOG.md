@@ -7,6 +7,29 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.98.0 (2026-11-23)
+
+- Campus Martius, a field for the factions, open for half an hour every day at 19:00 UTC: a fourth
+  land, from the world's seed and 3000, with a clearing of 56 metres, a base for each faction forty
+  metres out from its middle, and no gate. Its look is a dusty field under a bronze light, and it
+  greets a player in D minor.
+- Each world's Campus Martius is another instance of it, on a server of its own, two ports above
+  the world's: `campus` on 7779 and `frost-campus` on 7789 in Compose, the world's server with
+  `NANOMMO_CAMPUS=1`, which runs the field alone, while the world's instances run the other lands.
+  It registers with Consul as `Ember-7779`, with `campus` and `closes` in its Meta; the login
+  server's list and a world's handover leave it out, and `Consul::Campus` finds it by its world's
+  name. An admin opens it out of its hours with `scripts/campus.sh Ember 10`, a key in Redis
+  that runs out as the call ends. Nothing sends players there yet.
+- `content/campus.txtpb`, with `campus.proto`, has its hours and its bases, which `ParseCampus` and
+  `CheckContent` check: a base for each faction, on the field. Each faction `FIGHTS_IN` it in the
+  content graph.
+- Prometheus labels a Campus Martius `campus="1"`, and `WorldFallingBehind`, `WorldDown` and the
+  ticks' error budget keep it apart from its world, which its ticks would otherwise hide.
+- The Romanian has the land, Câmpul lui Marte. The template has 526 strings, and `ro.po`
+  translates them all.
+- Decision record 48 says why Campus Martius is its world's instance, on a server of its own, open
+  on a schedule.
+
 ## 0.97.0 (2026-11-23)
 
 - Factions: Concordia, in sky blue, Fortuna, in gold, and Victoria, in crimson, named in Latin

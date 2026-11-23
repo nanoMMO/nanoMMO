@@ -83,12 +83,12 @@ How each part of the game works is in `docs/`, a page each, which the
 - [Gameplay](docs/gameplay.md): making a character, monsters, health and levels, fighting, skills,
   items and gold, quests, chat, guilds, trading, crafting, duels and guild wars, factions, the
   names over heads, and the help and the settings.
-- [Content](docs/content.md): the items, monsters, NPCs, quests, skills, recipes and factions, as data the servers, the client and the bots read, checked as a graph in smollerGraph.
+- [Content](docs/content.md): the items, monsters, NPCs, quests, skills, recipes, factions and Campus Martius's hours, as data the servers, the client and the bots read, checked as a graph in smollerGraph.
 - [NPCs](docs/npcs.md): who stands where, the heralds, and the storyteller, which tells stories with mvGPT.
 - [Graphics and sound](docs/graphics.md): the characters, the interface, the map, the sky, day and night, the weather, the music, the sound effects and the weather's, made from numbers, and the post-processing: bloom, cel shading and anti-aliasing.
 - [Cinema](docs/cinema.md): filming the game frame by frame, in slow motion, with a stage of players and monsters, for the trailer.
 - [The island](docs/island.md): the ground, the trees and the sea, made from a seed, and drawing them fast.
-- [Worlds and lands](docs/worlds.md): the game servers, which Consul lists, and each world's lands and dungeons.
+- [Worlds and lands](docs/worlds.md): the game servers, which Consul lists, each world's lands and dungeons, and its Campus Martius, on a server of its own.
 - [Networking](docs/networking.md): TCP and UDP when packets are lost, what each player gets, and what happens near them.
 - [Accounts, logins and TLS](docs/accounts.md): the login server, the tokens, and TLS with an authority of our own.
 - [Saving players and migrations](docs/saving.md): the players in Redis, the saver that takes them on to MySQL, and Flyway's migrations.
@@ -96,7 +96,7 @@ How each part of the game works is in `docs/`, a page each, which the
 - [Monitoring, logs, traces and analytics](docs/monitoring.md): Prometheus and Grafana, the bots, alerts, logs in Loki, traces in Tempo, and analytics in ClickHouse.
 - [Benchmarking and profiling](docs/benchmarking.md): the load test, flame graphs, Pyroscope and Tracy, and chaos experiments.
 - [Reliability](docs/reliability.md): the objectives and their error budgets, the alerts on how fast those burn, what breaking things on purpose found, and [postmortems](docs/postmortems/README.md).
-- [Deployment](docs/deployment.md): a server with Docker Compose, handing players over without downtime, and deploying on push.
+- [Deployment](docs/deployment.md): a server with Docker Compose, handing players over without downtime, opening Campus Martius, and deploying on push.
 - [The client in a browser](docs/web.md): the client built with Emscripten, drawing with WebGL 2 in a page, what differs there, playing offline, and online through the gateway.
 - [Translations](docs/translations.md): the client in English and Romanian, gettext's PO files, plurals, the content's names, the servers' sentences as messages the client translates, pseudo-localisation, adding a language, and what stays English.
 - [Code style and checks](docs/checks.md): clang-format and cpplint, the sanitizers, the fuzzers, clang-tidy and the coverage report.

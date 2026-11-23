@@ -4,7 +4,8 @@ A world is a game server, `nanommo_server`, with players, monsters and lands of 
 registers with [Consul](https://developer.hashicorp.com/consul), HashiCorp's service registry, and
 the login server asks Consul for the worlds that are up, so a new world needs no change to the
 client, the login server or Prometheus. Compose runs two: Ember on port 7777, and Frost on 7787,
-on an island from another seed. Consul's UI is at http://localhost:8500.
+on an island from another seed, and each world's Campus Martius, two ports above it, on 7779 and
+7789 (see [Campus Martius](#campus-martius)). Consul's UI is at http://localhost:8500.
 
 A world takes its port as its first argument (7777 by default), and the rest from settings:
 
@@ -16,6 +17,7 @@ A world takes its port as its first argument (7777 by default), and the rest fro
 | `NANOMMO_METRICS_PORT` | `9464` | Where Prometheus reaches its metrics, which a second world on the machine needs another of |
 | `NANOMMO_CONSUL_HOST` | `127.0.0.1` | Where Consul is, on port 8500 |
 | `NANOMMO_CONTENT` | `content` | The content folder, in the repository it was built from (see [Content](content.md)); the image has its own |
+| `NANOMMO_CAMPUS` | none | `1` makes it its world's Campus Martius, which runs the battle land alone |
 
 - A world registers with its name, its address, the public host and port, the metrics port, how
   many players it has and when it started, and a health check that turns critical ten seconds
@@ -84,17 +86,19 @@ and anything else that runs a world can too, the same rules for each: the client
 
 ## Lands
 
-Each world has three lands, each an island of its own: the Meadows, where players start, the
-Ashlands, where ash and charred trees stand around lava, under a red haze, and the Crypt, a dungeon
-of grey stone around a green ooze. `terrain/lands.h` lists them for the server, the client and the
-bots, in one order, as the server tells a client which land it's in by its place in the list, and
-lists the gates between them:
+Each world has four lands, each an island of its own: the Meadows, where players start, the
+Ashlands, where ash and charred trees stand around lava, under a red haze, the Crypt, a dungeon
+of grey stone around a green ooze, and Campus Martius, a field of trodden grass and dust under a
+bronze light, for the factions. `terrain/lands.h` lists them for the server, the client and
+the bots, in one order, as the server tells a client which land it's in by its place in the list,
+and lists the gates between them:
 
 | Land | Seed | Gates |
 |---|---|---|
 | Meadows | the world's seed | 10 metres north of the middle, to the Ashlands; 12 metres east, to the Crypt |
 | Ashlands | the world's seed + 1000 | 10 metres north of the middle, to the Meadows |
 | Crypt | the world's seed + 2000 | 10 metres north of the middle, to the Meadows |
+| Campus Martius | the world's seed + 3000 | None, as it runs on a server of its own (see [Campus Martius](#campus-martius)) |
 
 The world server runs its lands as copies, in its one tick loop, each a `World` with its own players
 and monsters (`server/copies.h`). Each open land has one copy, which everyone in the world shares. A
@@ -112,6 +116,10 @@ monsters, so that nobody else is in it:
 
 - Players wade into the Meadows' sea up to their knees, and not into the Ashlands' lava: each land
   says how deep its sea can be waded, and its `Terrain` takes that.
+- Each land has a clearing in its middle, where no tree grows and the slopes are gentle: sixteen
+  metres out (`Terrain::kClearing`), and in Campus Martius, a field of 56, with room for the
+  factions' bases forty metres out. The land says how far, and its `Terrain` takes that too, and
+  the slopes start to rise four metres inside it.
 - A gate is a round platform, a rim of the land's stone with a disc in the colour of the sky of the
   land it leads to set into it, in a ring of six standing stones, each on a flat base and coming to a
   point. The client draws them as cubes in the shapes `client/cube.h` has, a box, a disc and a
@@ -134,7 +142,38 @@ monsters, so that nobody else is in it:
 Running a world's copies in one process makes a trip through a gate a move from one `World` to
 another, within a tick. With a server for each land, each land could have a machine of its own, and
 a trip would hand the player over from one server to the other, with a save and a token, like a
-login.
+login. Campus Martius is the one land that does, as it's open for half an hour a day, and what
+happens there shouldn't slow the rest of the world (see below).
+
+## Campus Martius
+
+Each world's Campus Martius is another instance of it: the same `nanommo_server`, with the world's
+name and seed, on a port two above the world's, and `NANOMMO_CAMPUS=1`, which makes it run the
+battle land alone (`Copies`' `battle`), as the world's own instances run every other land. Its
+players are the world's characters, with their rows, Redis hashes and leases, as a deploy's next
+instance's are. Nothing sends players there yet.
+
+- It's open on its hours, from `content/campus.txtpb`, every day at 19:00 UTC for 30 minutes, and
+  whenever an admin calls it open, until a time, in Redis's `campus:<world>`, which Redis drops as
+  the call ends (`server/battles.h`, `scripts/campus.sh`). It works out which once a second, in its
+  tick (`ClosesAt`, in `content/campus.h`), and says so as it changes: "Campus Martius is open
+  until 19:30 UTC", and "Campus Martius has closed". The clock is the servers', in UTC.
+- It registers with Consul as its world's instance, `Ember-7779`, with `campus`, `1`, and
+  `closes`, when it closes, in seconds since the epoch, or 0 while it's closed, in its Meta, and
+  registers again as `closes` changes. `Consul::Worlds` leaves it out, so the login server lists the
+  world at its own newest instance, and a world that stops hands its players over to that, and
+  `Consul::Campus` finds it by the world's name, for the world's instances. The gateway lets a page
+  reach it, as it does any instance.
+- A world that finds a player saved in a land it doesn't run, as nothing should save, puts them in
+  the middle of the Meadows, and Campus Martius, which runs its field alone, in the middle of the
+  field.
+- Stopping it, as a deploy does, hands its players over to its world's newest instance, as any
+  instance's stopping does. A deploy of the world itself leaves Campus Martius alone.
+- A crash loses what any instance's does: their leases run out in ten seconds, and Redis has them
+  from its last tick.
+
+Why Campus Martius is its world's instance, on a server of its own, open on a schedule, is
+[decision 48](decisions/0048-campus-martius-is-its-worlds-instance-with-one-land-open-on-a-schedule.md).
 
 ## Walking by yourself
 

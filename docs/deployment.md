@@ -5,7 +5,8 @@ The game runs on any Linux server with Docker and Docker Compose, such as a VPS,
 `COMPOSE_FILE=compose.yaml:compose.prod.yaml`, so each `docker compose` command there reads both.
 
 - The internet reaches the login server on TCP port 7778, the worlds on ports 7777 and 7787, TCP and
-  UDP, and their next instances on 7877 and 7887, and the website on port 8080, and nothing else. MySQL, Redis, the storyteller and the worlds'
+  UDP, their Campus Martius on 7779 and 7789, and their next instances on 7877 and 7887, and the
+  website on port 8080, and nothing else. MySQL, Redis, the storyteller and the worlds'
   metrics stay on Compose's own network. Docker publishes a port past a firewall such as ufw, so leaving a port out of
   the file is what keeps it off the internet.
 - Prometheus, Grafana, Loki, Tempo, Alertmanager, Mailpit and Consul listen on the server's localhost. Reach
@@ -126,6 +127,31 @@ most, and the dashboard adds a world's players up across its instances.
 gives a world 15 seconds to stop before it kills it, which leaves the ten seconds the handover waits
 for. On a server, Compose publishes the next instances' ports like the worlds', TCP and UDP, so they're
 open to the internet too.
+
+## Campus Martius
+
+Each world's Campus Martius is a service of its own, `campus` for Ember, on port 7779, and
+`frost-campus` for Frost, on 7789, each its world's server with `NANOMMO_CAMPUS=1`, which
+`docker compose up` starts with the rest ([Worlds](worlds.md#campus-martius)). It's open on its
+hours, from the content, every day at 19:00 UTC for 30 minutes. An admin opens it out of them, for
+so many minutes from now, or ends that, from the machine the stack runs on:
+
+```bash
+scripts/campus.sh Ember 10    # open for ten minutes
+scripts/campus.sh Ember 0     # back to its hours
+docker compose logs campus    # "Campus Martius is open until 19:40 UTC"
+```
+
+The call is a key in Redis, `campus:Ember`, until when, in seconds since the epoch, which Redis
+drops as the call ends, so anyone who can reach the servers' Redis can open it, as they can change
+anything else there. It takes this machine's clock, so that has to be the servers'. A call only
+opens it, or keeps it open for longer: the hours stay, and a call doesn't close it in them. Consul's
+UI shows each Campus Martius as `Ember-7779`, with `campus` and `closes` in its Meta.
+
+A deploy starts each Campus Martius again with everything else, before the worlds' handovers:
+stopping it hands anyone in it over to their world's newest instance, as any instance's stopping
+does. A world's own handover leaves Campus Martius alone. On a server, Compose publishes its ports
+as the worlds', TCP and UDP.
 
 ## Deploying on push
 

@@ -1,11 +1,11 @@
 # Content
 
 The game's content is data, in the `content` folder, which the world servers, the client and the
-bots read, so that there's one place to change it: `factions.txtpb`, `figures.txtpb`,
-`items.txtpb`, `monsters.txtpb`, `npcs.txtpb`, `quests.txtpb`, `recipes.txtpb`, `rig.txtpb` and
-`skills.txtpb`, in protobuf's text format, each with its schema next to it, in `factions.proto`,
-`figures.proto`, `items.proto`, `monsters.proto`, `npcs.proto`, `quests.proto`, `recipes.proto`,
-`rig.proto` and `skills.proto`. The figures are the players' bodies and
+bots read, so that there's one place to change it: `campus.txtpb`, `factions.txtpb`,
+`figures.txtpb`, `items.txtpb`, `monsters.txtpb`, `npcs.txtpb`, `quests.txtpb`, `recipes.txtpb`,
+`rig.txtpb` and `skills.txtpb`, in protobuf's text format, each with its schema next to it, in
+`campus.proto`, `factions.proto`, `figures.proto`, `items.proto`, `monsters.proto`, `npcs.proto`,
+`quests.proto`, `recipes.proto`, `rig.proto` and `skills.proto`. The figures are the players' bodies and
 hair, and the rig is the skeleton they're built on, and how it stands, idles, walks, runs and dies
 (see [Characters](graphics.md#characters)). There are thirteen items: the sword, a health potion, a bone, a leather
 cap and tunic, the Ashlands' blade and buckler, the clothes a new player starts in, a linen shirt,
@@ -14,7 +14,8 @@ make, four kinds of monster, the skeleton, the Ash
 Skeleton and the Crypt Skeleton, the last two with a skill each, and a boss, the Bone Colossus,
 with four (see [The world boss](gameplay.md#the-world-boss)), nine kinds of NPC, three quests (see [Quests](gameplay.md#quests)), four
 skills (see [Skills](gameplay.md#skills)), three recipes (see [Crafting](gameplay.md#crafting)) and
-three factions (see [Factions](gameplay.md#factions)).
+three factions (see [Factions](gameplay.md#factions)), with their hours and bases in Campus
+Martius (see [Campus Martius](worlds.md#campus-martius)).
 
 - An item, or a kind of monster or NPC, has an id and a name, and parts that each side reads what it
   needs from. A weapon's `weapon` and a monster's `fight` are the server's: reach, swing and hit
@@ -56,6 +57,12 @@ three factions (see [Factions](gameplay.md#factions)).
   players to it, by id. A herald is a kind of NPC like any other, dressed in its faction's colour
   in the NPCs file, so a faction with no herald standing anywhere can't be joined. A player's
   faction is saved by its id.
+- The campus file is when each world's Campus Martius opens, its `openings`, each an `hour` and a
+  `minute` in UTC, for how many `minutes` each time, every day at 19:00 for 30 now, and its
+  `bases`, each a `faction`, by id, and where its players come into the field, and back to life,
+  `x` and `z` in metres from its middle. `ClosesAt`, `NextOpening` and `BaseOf`, in
+  `content/campus.h`, read it: when it closes, if it's open, when it next opens, and where a
+  faction's base is.
 - The figures file's skins, hair colours and ways to wear the hair, its `hairs`, and the rig's
   `builds` are what a player chooses from as they make their character (see
   [Making a character](gameplay.md#making-a-character)). A `Hair`'s `name` and a `Build`'s are
@@ -90,14 +97,17 @@ three factions (see [Factions](gameplay.md#factions)).
   drop has a chance from nothing to one, and goes from fewer to more, as a monster's gold goes from
   less to more, each kind of NPC has a skin, each quest has a giver, asks for some kills, and
   gives some of each of its prizes, and each recipe has a level, takes some time and something,
-  and takes and makes some of each of its items, and each faction has a colour and a herald, which
-  no other has. Once every
+  and takes and makes some of each of its items, each faction has a colour and a herald, which
+  no other has, and Campus Martius opens at least once a day, at times of day, for some minutes and
+  no more than a day, with no base for no faction, nor two for one. Once every
   file is read, `CheckContent` checks what no file can on its own: that each item a monster drops is
   in the items file, each skill a trainer teaches is in the skills file, each NPC's hair is in the
   figures file and its clothes in the items file, each quest's giver, monster and prizes are in
   theirs, each item a recipe takes or makes is in the items file, no more of it than go in a slot,
-  each part of a figure, a way to wear the hair or an item is on a joint of the rig, and each
-  faction's herald is in the NPCs file. The server, the client and the bots don't start without good content.
+  each part of a figure, a way to wear the hair or an item is on a joint of the rig, each
+  faction's herald is in the NPCs file, each faction has a base in Campus Martius, and each base is
+  for a faction in the factions file and on the field, inside its clearing. The server, the client
+  and the bots don't start without good content.
 - Ids start at one, and an item or a kind keeps its id for good, as they're saved and sent by id.
   Protobuf leaves a zero out, so the client takes a missing weapon or kind as one it already knows.
 - Each player's bag holds its items by their ids (see [Items](gameplay.md#items)), saved with the rest of the
@@ -142,8 +152,9 @@ the graph database from its own series, which the build fetches at a version
   monster and NPC, quest, item, skill, recipe and faction, labelled `Player`, `Land`, `Monster`,
   `Npc`, `Quest`, `Item`, `Skill`, `Recipe` and `Faction`, and a relationship for each way a player
   gets from one to the next: `STARTS_IN`, `STARTS_WITH`, `KNOWS`, `GATE`, `SPAWNS`, `STANDS`,
-  `DROPS`, `SUMMONS`, `GIVES`, `REWARDS`, `TEACHES`, `NEXT`, `CRAFTS`, `MAKES` and `ENLISTS`, from a
-  herald to their faction. A quest `ASKS_FOR` its monster, which is what finishing it takes.
+  `DROPS`, `SUMMONS`, `GIVES`, `REWARDS`, `TEACHES`, `NEXT`, `CRAFTS`, `MAKES`, `ENLISTS`, from a
+  herald to their faction, and `FIGHTS_IN`, from each faction with a base there to Campus Martius,
+  which has no gate. A quest `ASKS_FOR` its monster, which is what finishing it takes.
 - Each item a recipe takes goes `INTO` it, which isn't a way, as a path reaches a node through any
   one way in, and a recipe needs all it takes. So `AddContentGraph` ends in rounds: each asks for
   the items a new player reaches, by the shortest paths `Unreachable` asks for, and adds a `CRAFTS`

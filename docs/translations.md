@@ -171,7 +171,8 @@ noun, such as "Ștergere" or "Înrolare", and a sentence impersonal, with "se", 
 "Ieșire din breasla $0." An item's or a skill's name that would need an article goes in quotes,
 „$0”, and so many of an item takes "de" from 20 on, "20 de Oase". The factions' names are Latin,
 and stay as they are, after "facțiunea" where Romanian would decline them: "Intrare în facțiunea
-Concordia." It has ș and ț with their commas below. Why
+Concordia." Campus Martius, a land, is Câmpul lui Marte, as Romanian names the field in Rome. It
+has ș and ț with their commas below. Why
 translations are PO files read by the client, and why the content stays English, is
 [decision 45](decisions/0045-translate-the-client-with-gettext-po-files-at-display-and-keep-the-content-english.md),
 and why the servers send their sentences as their English and args is
