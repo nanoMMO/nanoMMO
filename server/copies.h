@@ -87,6 +87,9 @@ class Copies {
   /// time.
   std::vector<WarKill> TakeWarKills();
 
+  /// The players killed by a rival, in any of them, since the last time.
+  std::vector<BattleKill> TakeBattleKills();
+
   /// In all the copies.
   int players() const;
 

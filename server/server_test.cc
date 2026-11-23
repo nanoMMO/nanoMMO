@@ -623,6 +623,72 @@ TEST_F(ServerTest, CampusMartiusSendsEveryoneBackAsItCloses) {
   EXPECT_FLOAT_EQ(at->z, kByTheHerald.z);
 }
 
+TEST_F(ServerTest, CampusMartiusCountsEachFactionsKills) {
+  // Concordia's base and Fortuna's, a metre apart, and a sword in each hand,
+  // which Space swings. alice is sworn to Concordia, and bob to Fortuna, with
+  // ten health, which her first blow takes.
+  nanommo::Content content{.items = nanommo::testing::Sword(),
+                           .skills = nanommo::testing::WithStrike({})};
+  content.factions = *nanommo::ParseFactions(R"pb(
+    factions { id: 1 name: "Concordia" color: 0x4A90E2FF herald: 7 }
+    factions { id: 2 name: "Fortuna" color: 0xE8C547FF herald: 8 }
+  )pb");
+  for (const uint32_t faction : {1, 2}) {
+    nanommo::campus::Base* base = content.campus.add_bases();
+    base->set_faction(faction);
+    base->set_x(static_cast<float>(faction));
+  }
+  ASSERT_TRUE(players_
+                  ->Save(world_, {{alice_, {.faction = 1}},
+                                  {bob_, {.health = 10, .faction = 2}}})
+                  .ok());
+  nanommo::Battles battles(*redis_);
+  ASSERT_TRUE(battles.Call(world_, Now() + 600).ok());
+  const std::unique_ptr<nanommo::Server> world = Start(content);
+  const std::unique_ptr<nanommo::Server> campus = Start(content, &battles);
+  nanommo::protocol::WorldListing home;
+  home.set_host("localhost");
+  home.set_port(world->port());
+  campus->SetHome(home);
+  ASSERT_TRUE(RunUntil([&] { return campus->closes() > 0; }));
+  TestPlayer alice(io_, *client_tls_, campus->port(), Token(alice_), content);
+  TestPlayer bob(io_, *client_tls_, campus->port(), Token(bob_), content);
+  ASSERT_TRUE(RunUntil([&] { return alice.Sees(bob_) && bob.Sees(alice_); }));
+
+  // She picks him and swings, and her blow kills him, which both hear, and
+  // which counts for Concordia.
+  nanommo::protocol::Input swing;
+  swing.set_attack(true);
+  swing.set_target_player(bob_);
+  alice.Send(swing);
+  const std::string killed =
+      absl::StrCat(names_[alice_], " killed ", names_[bob_], ".");
+  ASSERT_TRUE(RunUntil([&] {
+    return !bob.notices().empty() && bob.notices().back() == killed &&
+           !alice.notices().empty() && alice.notices().back() == killed;
+  }));
+  ASSERT_TRUE(RunUntil([&] { return bob.world().battle().kills_size() == 1; }));
+  EXPECT_EQ(bob.world().battle().kills().at(1), 1u);
+
+  // As it closes, both hear Concordia was ahead, and go back to the world.
+  ASSERT_TRUE(battles.Call(world_, Now() - 1).ok());
+  ASSERT_TRUE(RunUntil(
+      [&] { return alice.move().has_value() && bob.move().has_value(); }));
+  const std::string closed =
+      "Campus Martius has closed, with Concordia ahead, on 1 kill.";
+  EXPECT_EQ(alice.notices().back(), closed);
+  EXPECT_EQ(bob.notices().back(), closed);
+
+  // Opened again, the factions start from no kills.
+  ASSERT_TRUE(battles.Call(world_, Now() + 600).ok());
+  ASSERT_TRUE(RunUntil([&] { return campus->closes() > 0; }));
+  const uint32_t carol = NewAccount();
+  ASSERT_TRUE(players_->Save(world_, {{carol, {.faction = 2}}}).ok());
+  TestPlayer later(io_, *client_tls_, campus->port(), Token(carol), content);
+  ASSERT_TRUE(RunUntil([&] { return later.world().battle().left() > 0; }));
+  EXPECT_EQ(later.world().battle().kills_size(), 0);
+}
+
 TEST_F(ServerTest, LeavingCampusMartiusSavesWhereTheyCameFrom) {
   const nanommo::Content content = Heralded();
   nanommo::Battles battles(*redis_);

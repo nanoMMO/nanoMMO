@@ -46,11 +46,13 @@ bool ShowsName(const Figure& figure, const Noticed& noticed);
 /// for an NPC's, as the settings say. Under a monster's health, its skill on
 /// its way, if it has one: a bar that fills as its shape does, in its colour,
 /// and its name. The names of the players in the guild at war with yours, by
-/// its name, are red, and a player's faction, or a herald's, is a diamond of
-/// its colour before the name.
+/// its name, and in Campus Martius, of those sworn to a faction other than
+/// rival_of, yours there, are red, and a player's faction, or a herald's, is a
+/// diamond of its colour before the name.
 void DrawNameplates(const std::vector<Figure>& figures, const Camera3D& camera,
                     const std::map<uint32_t, Telegraph>& telegraphs = {},
-                    std::string_view enemy = {}, const Noticed& noticed = {});
+                    std::string_view enemy = {}, uint32_t rival_of = 0,
+                    const Noticed& noticed = {});
 
 }  // namespace nanommo
 

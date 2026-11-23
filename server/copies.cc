@@ -106,6 +106,14 @@ std::vector<WarKill> Copies::TakeWarKills() {
   return kills;
 }
 
+std::vector<BattleKill> Copies::TakeBattleKills() {
+  std::vector<BattleKill> kills;
+  for (auto& [id, copy] : copies_) {
+    std::ranges::move(copy.world.TakeBattleKills(), std::back_inserter(kills));
+  }
+  return kills;
+}
+
 int Copies::players() const {
   int count = 0;
   for (const auto& [id, copy] : copies_) {

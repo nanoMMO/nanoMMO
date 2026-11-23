@@ -662,7 +662,9 @@ message Crafting {
   uint32 done = 2;
 }
 
-// Campus Martius, while it's open: how many seconds it has left.
+// Campus Martius, while it's open: how many seconds it has left, and in it,
+// each faction's kills since it opened, by the faction's id.
 message Battle {
   uint32 left = 1;
+  map<uint32, uint32> kills = 2;
 }

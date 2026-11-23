@@ -156,3 +156,29 @@ TEST(Picking, PicksAPlayerInTheGuildAtWarWithYoursAsAMonster) {
   figures[1].to = nanommo::protocol::MOTION_DEAD;
   EXPECT_EQ(nanommo::PickMonster(figures, ahead, 0, "Stone Bears"), nullptr);
 }
+
+TEST(Picking, PicksARivalInCampusMartiusAsAMonster) {
+  // One of Concordia ahead, then one of Victoria, and one sworn to none.
+  std::vector<nanommo::Figure> figures(3);
+  figures[0].id = 7;
+  figures[0].faction = 1;
+  figures[0].position = {0.0f, 0.0f, -4.0f};
+  figures[1].id = 8;
+  figures[1].faction = 3;
+  figures[1].position = {0.0f, 0.0f, -6.0f};
+  figures[2].id = 9;
+  figures[2].position = {0.0f, 0.0f, -8.0f};
+  const Ray ahead{.position = {0.0f, 0.5f, 0.0f},
+                  .direction = {0.0f, 0.0f, -1.0f}};
+
+  // Outside Campus Martius, nobody's a rival. In it, for one of Concordia,
+  // Victoria's is, past their own in front of them, and nobody else is.
+  EXPECT_EQ(nanommo::PickMonster(figures, ahead), nullptr);
+  EXPECT_FALSE(nanommo::Enemy(figures[0], "", 1));
+  EXPECT_TRUE(nanommo::Enemy(figures[1], "", 1));
+  EXPECT_FALSE(nanommo::Enemy(figures[2], "", 1));
+  EXPECT_EQ(nanommo::PickMonster(figures, ahead, 0, "", 1), &figures[1]);
+  // Nor is anyone you, whatever your faction.
+  figures[1].you = true;
+  EXPECT_FALSE(nanommo::Enemy(figures[1], "", 1));
+}

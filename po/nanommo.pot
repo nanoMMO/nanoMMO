@@ -1504,7 +1504,7 @@ msgstr[1] ""
 msgid "The war between $0 and $1 is over."
 msgstr ""
 
-#: server/server.cc
+#: server/server.cc server/world.cc
 msgid "$0 killed $1."
 msgstr ""
 
@@ -1515,6 +1515,19 @@ msgstr ""
 #: server/server.cc
 msgid "Campus Martius has closed."
 msgstr ""
+
+#: server/server.cc
+msgid "Campus Martius has closed, with the lead shared, on $0 kill."
+msgid_plural "Campus Martius has closed, with the lead shared, on $0 kills."
+msgstr[0] ""
+msgstr[1] ""
+
+#. $0 is a faction, as "Concordia".
+#: server/server.cc
+msgid "Campus Martius has closed, with $0 ahead, on $1 kill."
+msgid_plural "Campus Martius has closed, with $0 ahead, on $1 kills."
+msgstr[0] ""
+msgstr[1] ""
 
 #: server/server.cc
 msgid "That didn't work. Try again."

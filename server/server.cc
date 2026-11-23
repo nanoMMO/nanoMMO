@@ -1148,6 +1148,10 @@ void Server::ReadWindow() {
   const std::optional<int64_t> closes =
       ClosesAt(copies_.content().campus, unix_now, called.value_or(0));
   if (closes != closes_) {
+    // Each time it opens, the factions start again from no kills.
+    if (!closes_) {
+      kills_.clear();
+    }
     closes_ = closes;
     if (closes) {
       std::cout << "Campus Martius is open until "
@@ -1180,7 +1184,7 @@ void Server::SendHome() {
   if (going.empty()) {
     return;
   }
-  TellEveryone(Msg("Campus Martius has closed."));
+  TellEveryone(Closed());
   if (!home_) {
     std::cout << "no instance of " << name_ << " to send " << going.size()
               << " players back to, so they leave" << std::endl;
@@ -1199,6 +1203,34 @@ void Server::TellEveryone(const Sentence& said) {
   for (const auto& [id, lease] : leases_) {
     Notify(id, said);
   }
+}
+
+Sentence Server::Closed() const {
+  uint32_t most = 0;
+  uint32_t ahead = 0;
+  bool shared = false;
+  for (const auto& [faction, kills] : kills_) {
+    if (kills > most) {
+      most = kills;
+      ahead = faction;
+      shared = false;
+    } else if (kills == most) {
+      shared = true;
+    }
+  }
+  const auto faction = copies_.content().factions.find(ahead);
+  if (most == 0 || faction == copies_.content().factions.end()) {
+    return Msg("Campus Martius has closed.");
+  }
+  if (shared) {
+    return MsgN("Campus Martius has closed, with the lead shared, on $0 kill.",
+                "Campus Martius has closed, with the lead shared, on $0 kills.",
+                most, most);
+  }
+  // Translators: $0 is a faction, as "Concordia".
+  return MsgN("Campus Martius has closed, with $0 ahead, on $1 kill.",
+              "Campus Martius has closed, with $0 ahead, on $1 kills.", most,
+              Of(faction->second), most);
 }
 
 const War* Server::WarOf(uint32_t guild) const {
@@ -1351,6 +1383,14 @@ void Server::Tick() {
   }
   std::vector<WarKill> kills = copies_.TakeWarKills();
   TellKills(kills);
+  // In Campus Martius, each kill counts for the killer's faction.
+  for (const BattleKill& kill : copies_.TakeBattleKills()) {
+    ++kills_[kill.faction];
+    std::cout << WorldOf(kill.killer)->players().at(kill.killer).name
+              << " killed "
+              << WorldOf(kill.victim)->players().at(kill.victim).name
+              << ", for faction " << kill.faction << std::endl;
+  }
   // A victim scores for a war once every five minutes at most: the kill
   // happened, and both guilds heard, but it goes no further.
   std::erase_if(kills, [this, start](const WarKill& kill) {
@@ -1566,10 +1606,12 @@ void Server::Broadcast() {
   // and the clients keep them in between.
   const bool full = broadcasts_ == 0;
   broadcasts_ = (broadcasts_ + 1) % kFullEvery;
-  // How long Campus Martius has left, the same for everyone.
+  // How long Campus Martius has left, the same for everyone, and in it, each
+  // faction's kills.
   protocol::Battle battle;
   if (const int64_t left = closes() - UnixMs() / 1000; left > 0) {
     battle.set_left(static_cast<uint32_t>(left));
+    battle.mutable_kills()->insert(kills_.begin(), kills_.end());
   }
   for (const auto& [id, copy] : copies_.all()) {
     BroadcastCopy(copy, full, battle);

@@ -58,6 +58,9 @@ TEST(Parts, SplitsAWorldIntoDatagrams) {
   you.mutable_crafting()->set_recipe(4'000'000'000);
   you.mutable_crafting()->set_done(4'000'000'000);
   you.mutable_battle()->set_left(4'000'000'000);
+  for (uint32_t faction = 1; faction <= 3; ++faction) {
+    (*you.mutable_battle()->mutable_kills())[faction] = 4'000'000'000;
+  }
   for (uint32_t skill = 1; skill <= 9; ++skill) {
     (*you.mutable_cooldowns())[skill] = 4'000'000'000;
   }

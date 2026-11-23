@@ -9,6 +9,7 @@
 #include "gtest/gtest.h"
 #include "server/test_content.h"
 #include "server/world.h"
+#include "terrain/lands.h"
 #include "terrain/terrain.h"
 
 namespace {
@@ -227,4 +228,62 @@ TEST(Wars, AVictimScoresOnceEveryFiveMinutes) {
                              start + minutes(9)));
   EXPECT_TRUE(scoring.Scores({.war = 8, .killer = 1, .victim = 2, .guild = 1},
                              start + minutes(9)));
+}
+
+TEST(Rivals, FactionsFightInCampusMartiusAlone) {
+  const int field = nanommo::BattleLand();
+  nanommo::World world(1, nanommo::Terrain(), Swords());
+  world.Join(1, {.name = "alice", .faction = 1, .land = field});
+  world.Join(2, {.name = "bob", .faction = 2, .x = 1.0f, .land = field});
+  world.Join(3, {.name = "carol", .faction = 1, .z = 1.0f, .land = field});
+  world.Join(4, {.name = "dave", .x = -1.0f, .land = field});
+
+  // There, those sworn to two factions may hurt each other, and nobody may
+  // hurt their own, or someone sworn to none.
+  EXPECT_TRUE(world.Hostile(1, 2));
+  EXPECT_TRUE(world.Hostile(2, 3));
+  EXPECT_FALSE(world.Hostile(1, 3));
+  EXPECT_FALSE(world.Hostile(1, 4));
+  EXPECT_FALSE(world.Hostile(4, 2));
+  world.Pick(1, 0, 2);
+  EXPECT_EQ(world.players().at(1).target_player, 2u);
+
+  // In the Meadows, factions are friends.
+  nanommo::World meadows(1, nanommo::Terrain(), Swords());
+  meadows.Join(1, {.name = "alice", .faction = 1});
+  meadows.Join(2, {.name = "bob", .faction = 2, .x = 1.0f});
+  EXPECT_FALSE(meadows.Hostile(1, 2));
+  meadows.Pick(1, 0, 2);
+  EXPECT_EQ(meadows.players().at(1).target_player, 0u);
+}
+
+TEST(Rivals, AKillThereCountsForTheKillersFaction) {
+  const int field = nanommo::BattleLand();
+  nanommo::World world(1, nanommo::Terrain(), Swords());
+  world.Join(1, {.name = "alice", .faction = 1, .land = field});
+  world.Join(
+      2, {.name = "bob", .faction = 2, .x = 1.0f, .health = 10, .land = field});
+  world.Join(3, {.name = "carol", .faction = 3, .z = 4.0f, .land = field});
+
+  // Her sword's blow, for fifteen, kills him, for Concordia, and no war.
+  world.Pick(1, 0, 2);
+  world.SetInput(1, 0.0f, 0.0f, false, true);
+  Wait(world, std::chrono::seconds(1));
+  EXPECT_EQ(world.players().at(2).motion, nanommo::Motion::kDead);
+  const std::vector<nanommo::BattleKill> kills = world.TakeBattleKills();
+  ASSERT_EQ(kills.size(), 1u);
+  EXPECT_EQ(kills[0].killer, 1u);
+  EXPECT_EQ(kills[0].victim, 2u);
+  EXPECT_EQ(kills[0].faction, 1u);
+  EXPECT_TRUE(world.TakeWarKills().empty());
+
+  // Everyone there hears it.
+  std::vector<uint32_t> heard;
+  for (const nanommo::Notice& notice : world.TakeNotices()) {
+    if (notice.text == "alice killed bob.") {
+      EXPECT_EQ(notice.channel, nanommo::protocol::CHANNEL_LAND);
+      heard.push_back(notice.player);
+    }
+  }
+  EXPECT_EQ(heard, (std::vector<uint32_t>{1, 2, 3}));
 }

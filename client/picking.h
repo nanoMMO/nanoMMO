@@ -20,14 +20,16 @@ const Figure* PickNpc(const std::vector<Figure>& figures, const Ray& ray,
                       Vector3 you);
 
 /// Whether the figure is another player in the guild at war with yours, by
-/// its name, or none for no war.
-bool Enemy(const Figure& figure, std::string_view enemy);
+/// its name, or none for no war, or, while you're in Campus Martius, sworn to
+/// a faction other than yours, rival_of, which is 0 elsewhere.
+bool Enemy(const Figure& figure, std::string_view enemy, uint32_t rival_of = 0);
 
 /// The nearest living monster along the ray, or in a duel, the opponent, by
-/// their id, or a player in the guild at war with yours, whom the player
-/// picks as they would a monster. Or nullptr, if there's none of them.
+/// their id, or an enemy, at war or in Campus Martius, whom the player picks
+/// as they would a monster. Or nullptr, if there's none of them.
 const Figure* PickMonster(const std::vector<Figure>& figures, const Ray& ray,
-                          uint32_t opponent = 0, std::string_view enemy = {});
+                          uint32_t opponent = 0, std::string_view enemy = {},
+                          uint32_t rival_of = 0);
 
 /// The nearest figure along the ray but you, of any kind, alive or not, such
 /// as the one under the mouse, whose name shows while it's there: or nullptr.

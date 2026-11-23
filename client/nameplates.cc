@@ -71,11 +71,12 @@ void DrawFactionMark(ImDrawList* draw, Color color, ImVec2 at, float height) {
 
 // Yours stands out from the other players', so that you can find yourself in
 // a crowd, and an enemy's is red, as they can hurt you.
-ImU32 NameColor(const Figure& figure, std::string_view enemy) {
+ImU32 NameColor(const Figure& figure, std::string_view enemy,
+                uint32_t rival_of) {
   if (figure.monster) {
     return kMonsterName;
   }
-  if (Enemy(figure, enemy)) {
+  if (Enemy(figure, enemy, rival_of)) {
     return kEnemyName;
   }
   return figure.you ? kYourName : IM_COL32_WHITE;
@@ -119,7 +120,8 @@ bool ShowsName(const Figure& figure, const Noticed& noticed) {
 
 void DrawNameplates(const std::vector<Figure>& figures, const Camera3D& camera,
                     const std::map<uint32_t, Telegraph>& telegraphs,
-                    std::string_view enemy, const Noticed& noticed) {
+                    std::string_view enemy, uint32_t rival_of,
+                    const Noticed& noticed) {
   const NameplateSettings& with = noticed.settings;
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   ImFont* font = ImGui::GetFont();
@@ -229,7 +231,7 @@ void DrawNameplates(const std::vector<Figure>& figures, const Camera3D& camera,
     }
     DrawShadowedText(draw, font_size, {left + marked, top}, kLevel, level);
     DrawShadowedText(draw, font_size, {left + marked + level_width, top},
-                     NameColor(figure, enemy), figure.name);
+                     NameColor(figure, enemy, rival_of), figure.name);
   }
 }
 

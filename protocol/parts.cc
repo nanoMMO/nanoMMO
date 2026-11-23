@@ -18,8 +18,9 @@ namespace {
 // cooldowns, up to ten bytes each for the nine skills a hotbar holds, the
 // skills it knows, a byte each, after two for the field, its own player,
 // without its name, up to 60 bytes, the sky, up to 25, what it's making, up
-// to 15, and Campus Martius's time left, up to 10.
-constexpr std::size_t kRoom = 65 + 9 * 10 + 2 + 9 + 60 + 25 + 15 + 10;
+// to 15, and Campus Martius's time left, up to 10, and its three factions'
+// kills, up to 14 each.
+constexpr std::size_t kRoom = 65 + 9 * 10 + 2 + 9 + 60 + 25 + 15 + 10 + 3 * 14;
 
 // Names, kinds, levels, weapons and looks come once a second, and protobuf
 // leaves out a field that's empty or zero, which no name, level or kind is,

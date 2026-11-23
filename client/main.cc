@@ -23,6 +23,7 @@
 #include "client/atmosphere.h"
 #include "client/audio.h"
 #include "client/bag_window.h"
+#include "client/battle_board.h"
 #include "client/boss_bar.h"
 #include "client/camera.h"
 #include "client/character_screen.h"
@@ -328,6 +329,9 @@ int main(int argc, char* argv[]) {
     nanommo::Pointing pointing = nanommo::Pointing::kNothing;
     // Whoever the pointer's on, by Who, whose name shows while it's there.
     std::optional<uint64_t> pointed;
+    // Our faction, while we're in Campus Martius, where the others are our
+    // rivals, or 0.
+    uint32_t rival_of = 0;
     if (connection) {
       const Vector3 direction = camera.Relative(nanommo::Movement());
       const bool run = nanommo::Running();
@@ -449,6 +453,9 @@ int main(int argc, char* argv[]) {
       }
       const auto you = std::ranges::find_if(figures, &nanommo::Figure::you);
       dead = you != figures.end() && you->to == nanommo::protocol::MOTION_DEAD;
+      if (you != figures.end() && nanommo::kLands[land].battle) {
+        rival_of = you->faction;
+      }
       if (you != figures.end()) {
         camera.Update(you->position, nanommo::CameraTurn(GetFrameTime()),
                       nanommo::CameraTilt(), nanommo::CameraZoom(), *terrain);
@@ -482,7 +489,7 @@ int main(int argc, char* argv[]) {
         target = 0;
       }
       // And the player, while we're duelling them, or they're alive in the
-      // guild at war with ours.
+      // guild at war with ours, or a rival in Campus Martius.
       const nanommo::protocol::Duel& duel = connection->duel();
       const uint32_t opponent = duel.state() == nanommo::protocol::DUEL_FIGHTING
                                     ? duel.opponent_id()
@@ -490,7 +497,8 @@ int main(int argc, char* argv[]) {
       const std::string enemy = connection->guild().war().enemy();
       if (target_player != opponent &&
           std::ranges::none_of(figures, [&](const nanommo::Figure& f) {
-            return f.id == target_player && nanommo::Enemy(f, enemy) &&
+            return f.id == target_player &&
+                   nanommo::Enemy(f, enemy, rival_of) &&
                    f.to != nanommo::protocol::MOTION_DEAD;
           })) {
         target_player = 0;
@@ -549,18 +557,18 @@ int main(int argc, char* argv[]) {
         }
       }
       // A click on someone to talk to opens their window, one on a monster,
-      // or on our opponent in a duel or an enemy at war, picks it, and one on
-      // neither lets go of what we'd picked. The cursor says which a click
-      // would do.
+      // or on our opponent in a duel or an enemy, at war or in Campus Martius,
+      // picks it, and one on neither lets go of what we'd picked. The cursor
+      // says which a click would do.
       if (!ImGui::GetIO().WantCaptureMouse && !dead) {
         const Ray ray =
             GetScreenToWorldRay(GetMousePosition(), camera.camera());
         const nanommo::Figure* npc =
             nanommo::PickNpc(renderer.figures(), ray, here);
         const nanommo::Figure* monster =
-            npc == nullptr
-                ? nanommo::PickMonster(renderer.figures(), ray, opponent, enemy)
-                : nullptr;
+            npc == nullptr ? nanommo::PickMonster(renderer.figures(), ray,
+                                                  opponent, enemy, rival_of)
+                           : nullptr;
         if (npc != nullptr) {
           pointing = nanommo::Pointing::kNpc;
         } else if (monster != nullptr) {
@@ -699,7 +707,7 @@ int main(int argc, char* argv[]) {
     if (in_world) {
       nanommo::DrawNameplates(renderer.figures(), renderer.camera(),
                               telegraphs.shown(),
-                              connection->guild().war().enemy(),
+                              connection->guild().war().enemy(), rival_of,
                               {.settings = settings.ui.nameplates,
                                .pointed = pointed,
                                .target = target,
@@ -720,6 +728,11 @@ int main(int argc, char* argv[]) {
       if (const nanommo::Figure* boss =
               nanommo::ShownBoss(renderer.figures(), target)) {
         nanommo::DrawBossBar(*boss, content->monsters);
+      }
+      if (nanommo::kLands[land].battle &&
+          connection->world().battle().left() > 0) {
+        nanommo::DrawBattleBoard(connection->world().battle(),
+                                 content->factions);
       }
       if (const std::optional<uint32_t> skill = hotbar.Build(
               renderer.figures(), connection->world(), target, target_player)) {

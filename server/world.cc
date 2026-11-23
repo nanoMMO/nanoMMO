@@ -622,6 +622,12 @@ void World::SetWars(const std::vector<War>& wars) {
   }
 }
 
+bool Rivals(const Player& player, const Player& other) {
+  // Outside it, factions are friends.
+  return kLands[player.land].battle && player.faction != 0 &&
+         other.faction != 0 && player.faction != other.faction;
+}
+
 bool World::Hostile(uint32_t id, uint32_t other) const {
   const auto player = players_.find(id);
   const auto them = players_.find(other);
@@ -629,7 +635,8 @@ bool World::Hostile(uint32_t id, uint32_t other) const {
     return false;
   }
   return other == duels_.Opponent(id) ||
-         WarBetween(player->second, them->second) != nullptr;
+         WarBetween(player->second, them->second) != nullptr ||
+         Rivals(player->second, them->second);
 }
 
 const War* World::WarBetween(const Player& player, const Player& other) const {
@@ -643,6 +650,10 @@ const War* World::WarBetween(const Player& player, const Player& other) const {
 
 std::vector<WarKill> World::TakeWarKills() {
   return std::exchange(war_kills_, {});
+}
+
+std::vector<BattleKill> World::TakeBattleKills() {
+  return std::exchange(battle_kills_, {});
 }
 
 void World::Dress(Player& player) const {
@@ -1306,9 +1317,10 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
   // drew them, a moment in the past. A monster's hit where it is, above, as
   // it's pushed and thrown from there: it stands still to swing, and comes to
   // whoever hurt it, so where a client drew it a moment ago is near enough.
-  // Most blows are by players in neither a duel nor a war, who can't hurt a
-  // player.
-  if (duels_.Opponent(id) == 0 && !wars_.contains(player.guild)) {
+  // Most blows are by players in neither a duel nor a war, nor in Campus
+  // Martius, who can't hurt a player.
+  if (duels_.Opponent(id) == 0 && !wars_.contains(player.guild) &&
+      !kLands[player.land].battle) {
     return;
   }
   for (auto& [other, them] : players_) {
@@ -1495,8 +1507,8 @@ void World::Reward(uint32_t id, Player& player, const Monster& monster) {
 void World::Hurt(uint32_t from, uint32_t id, Player& player, int damage) {
   // A blow stops what they're making, as moving does.
   Interrupt(id, player);
-  // At war, a blow kills, as a monster's does, but gives no experience, and
-  // nothing drops. The kill counts for the killer's side.
+  // At war, or in Campus Martius, a blow kills, as a monster's does, but gives
+  // no experience, and nothing drops. The kill counts for the killer's side.
   if (from != duels_.Opponent(id)) {
     const int taken = std::min(damage, player.health);
     player.health -= taken;
@@ -1510,10 +1522,21 @@ void World::Hurt(uint32_t from, uint32_t id, Player& player, int damage) {
     player.way.clear();
     Record(Event::Kind::kDeath, id, player);
     const Player& killer = players_.at(from);
-    war_kills_.push_back({.war = WarBetween(killer, player)->id,
-                          .killer = from,
-                          .victim = id,
-                          .guild = killer.guild});
+    if (const War* war = WarBetween(killer, player); war != nullptr) {
+      war_kills_.push_back({.war = war->id,
+                            .killer = from,
+                            .victim = id,
+                            .guild = killer.guild});
+    }
+    if (Rivals(killer, player)) {
+      battle_kills_.push_back(
+          {.killer = from, .victim = id, .faction = killer.faction});
+      const Sentence killed =
+          Msg("$0 killed $1.", Name(killer.name), Name(player.name));
+      for (const auto& [other, them] : players_) {
+        Tell(other, killed, protocol::CHANNEL_LAND);
+      }
+    }
     return;
   }
   // Nobody dies in a duel: the blow that would leave them nothing leaves them

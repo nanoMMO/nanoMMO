@@ -259,6 +259,19 @@ struct Notice {
 /// An NPC, by its kind, for a sentence, with its English name.
 Part Of(const Npc& npc);
 
+/// A player killed in Campus Martius by one of another faction: the killer and
+/// the one they killed, by their ids, and the killer's faction, which it
+/// counts for.
+struct BattleKill {
+  uint32_t killer = 0;
+  uint32_t victim = 0;
+  uint32_t faction = 0;
+};
+
+/// Whether the two players fight for their factions: they're in a land where
+/// the factions fight, sworn to two of them.
+bool Rivals(const Player& player, const Player& other);
+
 /// Something a player did, or that happened to them, for the game's
 /// analytics and for the players near them to see: what, who and where, and
 /// what it was about, by its ids in the content.
@@ -491,12 +504,17 @@ class World {
   void SetWars(const std::vector<War>& wars);
 
   /// Whether the player may hurt the other: their opponent in a duel that's
-  /// started, or a member of the guild at war with theirs.
+  /// started, a member of the guild at war with theirs, or, in Campus Martius,
+  /// one sworn to another faction.
   bool Hostile(uint32_t id, uint32_t other) const;
 
   /// The players killed by an enemy at war since the last time, which it
   /// hands over.
   std::vector<WarKill> TakeWarKills();
+
+  /// The players killed in Campus Martius by a rival since the last time,
+  /// which it hands over.
+  std::vector<BattleKill> TakeBattleKills();
 
   uint32_t Spawn(Monster monster);
 
@@ -568,9 +586,9 @@ class World {
   void Hurt(uint32_t id, Player& player, uint32_t monster_id, Monster& monster,
             int damage);
   /// A blow on the player from another who may hurt them, by their id. From
-  /// an enemy at war, it can kill them, as a monster's can. From their
-  /// opponent in a duel, one that would leave them no health leaves them one,
-  /// and they've lost.
+  /// an enemy at war, or a rival in Campus Martius, it can kill them, as a
+  /// monster's can, which everyone there hears. From their opponent in a duel,
+  /// one that would leave them no health leaves them one, and they've lost.
   void Hurt(uint32_t from, uint32_t id, Player& player, int damage);
   /// The war between the two players' guilds, or nullptr.
   const War* WarBetween(const Player& player, const Player& other) const;
@@ -646,6 +664,7 @@ class World {
   /// is in one at a time.
   std::map<uint32_t, War> wars_;
   std::vector<WarKill> war_kills_;
+  std::vector<BattleKill> battle_kills_;
   /// How long the world's run, a step at a time, which its history goes by.
   std::chrono::nanoseconds clock_{0};
   /// Where each player here has been, after each step, for the last second.

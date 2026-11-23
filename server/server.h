@@ -128,6 +128,9 @@ class Server {
   const Return* ReturnOf(uint32_t id) const;
   /// A line to each player on this instance.
   void TellEveryone(const Sentence& said);
+  /// As Campus Martius, what everyone hears as it closes: that it has, and
+  /// which faction had the most kills, if one did.
+  Sentence Closed() const;
   void Item(uint32_t id, const protocol::ItemAction& action);
   void Trade(uint32_t id, const protocol::TradeAction& action);
   void Duel(uint32_t id, const protocol::DuelAction& action);
@@ -258,6 +261,8 @@ class Server {
   /// came from.
   std::optional<protocol::WorldListing> home_;
   std::map<uint32_t, Return> returns_;
+  /// As Campus Martius, each faction's kills since it last opened, by its id.
+  std::map<uint32_t, uint32_t> kills_;
   /// As a world, its Campus Martius.
   std::optional<CampusListing> campus_;
   std::map<uint32_t, std::shared_ptr<Session>> sessions_;
