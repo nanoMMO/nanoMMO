@@ -19,6 +19,7 @@
 
 #include "absl/strings/match.h"
 #include "absl/strings/str_cat.h"
+#include "content/campus.h"
 #include "content/factions.h"
 #include "protocol/messages.h"
 #include "server/levels.h"
@@ -746,8 +747,13 @@ void World::Respawn(uint32_t id) {
       player.respawn > std::chrono::nanoseconds::zero()) {
     return;
   }
-  player.x = 0.0f;
-  player.z = 0.0f;
+  // In Campus Martius, at their faction's base, among their own.
+  const Place back =
+      kLands[player.land].battle
+          ? BaseOf(content_->campus, player.faction).value_or(Place{})
+          : Place{};
+  player.x = back.x;
+  player.z = back.z;
   player.motion = Motion::kIdle;
   player.health = MaxHealthOf(player);
 }

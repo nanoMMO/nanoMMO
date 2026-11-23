@@ -28,6 +28,10 @@ class Link {
   /// The newest lines said in the world, oldest first.
   virtual const std::deque<protocol::Chat>& chat() const = 0;
 
+  /// Puts the lines said on the instance we're moving from ahead of this
+  /// one's, so the chat carries over a move.
+  virtual void KeepChat(const std::deque<protocol::Chat>& earlier) = 0;
+
   /// The newest world that's come whole, by when it was sent, for the server
   /// to leave out what hasn't changed since.
   virtual int64_t whole() const = 0;

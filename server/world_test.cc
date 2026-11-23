@@ -851,6 +851,31 @@ TEST(World, AHeraldSendsTheirOwnToCampusMartius) {
             "Nobody here sends players to Campus Martius.");
 }
 
+TEST(World, PlayersComeBackAtTheirBaseInCampusMartius) {
+  nanommo::Content content;
+  content.campus = *nanommo::ParseCampus(R"pb(
+    openings { hour: 19 }
+    minutes: 30
+    bases { faction: 1 x: 0 z: -4 }
+  )pb");
+  nanommo::World world(
+      1, nanommo::Terrain(),
+      std::make_shared<const nanommo::Content>(std::move(content)));
+  // Dead in Campus Martius, and in the Meadows, their wait over.
+  world.Join(1, {.faction = 1,
+                 .x = 2.0f,
+                 .motion = nanommo::Motion::kDead,
+                 .land = nanommo::BattleLand()});
+  world.Join(2, {.faction = 1, .x = 2.0f, .motion = nanommo::Motion::kDead});
+
+  world.Respawn(1);
+  world.Respawn(2);
+  EXPECT_EQ(world.players().at(1).x, 0.0f);
+  EXPECT_EQ(world.players().at(1).z, -4.0f);
+  EXPECT_EQ(world.players().at(1).health, 100);
+  EXPECT_EQ(world.players().at(2).z, 0.0f);
+}
+
 TEST(World, MonstersKillPlayersWhoComeBackInTheMiddleWhenTheyAsk) {
   nanommo::World world;
   world.Join(1, {.x = 2.0f});

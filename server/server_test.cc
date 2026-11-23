@@ -590,6 +590,39 @@ TEST_F(ServerTest, AHeraldSendsASwornPlayerToTheirBase) {
   EXPECT_TRUE(RunUntil([&] { return alice->world().battle().left() > 590; }));
 }
 
+TEST_F(ServerTest, CampusMartiusSendsEveryoneBackAsItCloses) {
+  const nanommo::Content content = Heralded();
+  nanommo::Battles battles(*redis_);
+  const std::unique_ptr<nanommo::Server> world = Start(content);
+  const std::unique_ptr<nanommo::Server> campus = Start(content, &battles);
+  ASSERT_TRUE(battles.Call(world_, Now() + 600).ok());
+  const std::unique_ptr<TestPlayer> alice =
+      MarchAlice(*world, *campus, content, Now() + 600);
+  ASSERT_NE(alice, nullptr);
+  nanommo::protocol::WorldListing home;
+  home.set_name(world_);
+  home.set_host("localhost");
+  home.set_port(world->port());
+  campus->SetHome(home);
+
+  // The call's over: she hears it's closed, and goes back to the world.
+  ASSERT_TRUE(battles.Call(world_, Now() - 1).ok());
+  ASSERT_TRUE(RunUntil([&] { return alice->move().has_value(); }));
+  EXPECT_EQ(alice->notices().back(), "Campus Martius has closed.");
+  EXPECT_EQ(alice->move()->port(), world->port());
+  EXPECT_EQ(LeasedTo(alice_), Instance(*world));
+
+  // By the herald, where she came from.
+  TestPlayer back(io_, *client_tls_, world->port(), alice->move()->token(),
+                  content);
+  ASSERT_TRUE(RunUntil([&] { return back.Sees(alice_); }));
+  EXPECT_EQ(back.world().land(), 0u);
+  const std::optional<nanommo::Place> at = PlaceOf(back, alice_);
+  ASSERT_TRUE(at.has_value());
+  EXPECT_FLOAT_EQ(at->x, kByTheHerald.x);
+  EXPECT_FLOAT_EQ(at->z, kByTheHerald.z);
+}
+
 TEST_F(ServerTest, LeavingCampusMartiusSavesWhereTheyCameFrom) {
   const nanommo::Content content = Heralded();
   nanommo::Battles battles(*redis_);

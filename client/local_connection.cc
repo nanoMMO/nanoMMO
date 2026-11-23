@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
+#include <deque>
 #include <iostream>
 #include <memory>
 #include <optional>
@@ -51,6 +52,13 @@ LocalConnection::LocalConnection(const Content& content, std::string name)
   Notify(
       Tr("You're playing offline: the world is yours alone, and nothing is "
          "saved."));
+}
+
+void LocalConnection::KeepChat(const std::deque<protocol::Chat>& earlier) {
+  chat_.insert(chat_.begin(), earlier.begin(), earlier.end());
+  while (chat_.size() > kChatLines) {
+    chat_.pop_front();
+  }
 }
 
 void LocalConnection::Poll() {

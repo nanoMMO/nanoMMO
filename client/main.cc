@@ -188,7 +188,7 @@ int main(int argc, char* argv[]) {
   nanommo::ChatWindow chat_window;
   nanommo::TalkWindow talk_window;
   nanommo::TrainerWindow trainer_window(content->skills);
-  nanommo::HeraldWindow herald_window(content->factions);
+  nanommo::HeraldWindow herald_window(content->factions, content->campus);
   nanommo::QuestWindow quest_window(*content);
   nanommo::QuestLog quest_log(*content);
   nanommo::CraftWindow craft_window(*content);
@@ -303,6 +303,9 @@ int main(int argc, char* argv[]) {
       if (next) {
         next->Poll();
         if (next->world().you() != 0) {
+          // What the instance we're leaving said as it sent us, such as why,
+          // stays in the chat.
+          next->KeepChat(connection->chat());
           connection = std::exchange(next, nullptr);
           sent.Clear();
         } else if (!next->connected()) {
@@ -780,10 +783,12 @@ int main(int argc, char* argv[]) {
         *ask.mutable_learn() = *learn;
         connection->Send(ask);
       }
-      if (const std::optional<uint32_t> herald =
-              herald_window.Build(renderer.figures())) {
+      if (const std::optional<nanommo::protocol::Input> herald =
+              herald_window.Build(renderer.figures(),
+                                  connection->world().battle(),
+                                  static_cast<int64_t>(std::time(nullptr)))) {
         nanommo::protocol::Input ask = sent;
-        ask.set_enlist(*herald);
+        ask.MergeFrom(*herald);
         connection->Send(ask);
       }
       if (const std::optional<nanommo::protocol::Input> quest =

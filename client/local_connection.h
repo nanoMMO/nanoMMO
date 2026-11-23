@@ -31,6 +31,7 @@ class LocalConnection final : public Link {
   bool connected() const override { return true; }
   const protocol::World& world() const override { return shown_; }
   const std::deque<protocol::Chat>& chat() const override { return chat_; }
+  void KeepChat(const std::deque<protocol::Chat>& earlier) override;
   int64_t whole() const override { return parts_.whole(); }
   const std::optional<protocol::Move>& move() const override { return move_; }
   const protocol::Inventory& inventory() const override { return inventory_; }

@@ -300,10 +300,11 @@ uint64_t ClientHash(const Content& content) {
     Add(hash, recipe);
   }
   // The clients mark each player's name in their faction's colour, and open
-  // a herald's window on a click.
+  // a herald's window on a click, which says when Campus Martius opens.
   for (const auto& [id, faction] : content.factions) {
     Add(hash, faction);
   }
+  Add(hash, content.campus);
   // The clients show each skill's level and cooldown, and the effect is the
   // server's alone.
   for (const auto& [id, skill] : content.skills.by_id) {

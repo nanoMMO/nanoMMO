@@ -94,7 +94,7 @@ constexpr std::chrono::seconds kReadWarsEvery{5};
 constexpr std::chrono::seconds kReadWindowEvery{1};
 
 // A march that would arrive as Campus Martius closes isn't worth the loading
-// screen.
+// screen, and its players hear a minute before it does.
 constexpr int64_t kLastMinute = 60;
 
 Progress ProgressOf(const Player& player, const Return* back) {
@@ -206,6 +206,10 @@ void Server::SetCampus(std::optional<CampusListing> campus) {
       }
     }
   }
+}
+
+void Server::SetHome(std::optional<protocol::WorldListing> home) {
+  home_ = std::move(home);
 }
 
 uint16_t Server::port() const {
@@ -1140,19 +1144,60 @@ void Server::ReadWindow() {
     std::cerr << "couldn't read whether Campus Martius was called open: "
               << called.status() << "\n";
   }
+  const int64_t unix_now = UnixMs() / 1000;
   const std::optional<int64_t> closes =
-      ClosesAt(copies_.content().campus, UnixMs() / 1000, called.value_or(0));
-  if (closes == closes_) {
+      ClosesAt(copies_.content().campus, unix_now, called.value_or(0));
+  if (closes != closes_) {
+    closes_ = closes;
+    if (closes) {
+      std::cout << "Campus Martius is open until "
+                << absl::FormatTime("%H:%M UTC", absl::FromUnixSeconds(*closes),
+                                    absl::UTCTimeZone())
+                << std::endl;
+    } else {
+      std::cout << "Campus Martius has closed" << std::endl;
+    }
+  }
+  // Those who came as it closed go back too.
+  if (!closes_) {
+    SendHome();
     return;
   }
-  closes_ = closes;
-  if (closes) {
-    std::cout << "Campus Martius is open until "
-              << absl::FormatTime("%H:%M UTC", absl::FromUnixSeconds(*closes),
-                                  absl::UTCTimeZone())
-              << std::endl;
-  } else {
-    std::cout << "Campus Martius has closed" << std::endl;
+  if (*closes_ - unix_now > kLastMinute) {
+    warned_ = false;
+  } else if (!warned_) {
+    warned_ = true;
+    TellEveryone(Msg("Campus Martius closes in a minute."));
+  }
+}
+
+void Server::SendHome() {
+  std::vector<uint32_t> going;
+  going.reserve(leases_.size());
+  for (const auto& [id, lease] : leases_) {
+    going.push_back(id);
+  }
+  if (going.empty()) {
+    return;
+  }
+  TellEveryone(Msg("Campus Martius has closed."));
+  if (!home_) {
+    std::cout << "no instance of " << name_ << " to send " << going.size()
+              << " players back to, so they leave" << std::endl;
+    for (const uint32_t id : going) {
+      sessions_.at(id)->Close();
+    }
+    return;
+  }
+  const protocol::WorldListing& home = *home_;
+  const int told = Move(going, home.host(), static_cast<uint16_t>(home.port()));
+  std::cout << "sent " << told << " of " << going.size() << " players back to "
+            << home.host() << ":" << home.port() << std::endl;
+}
+
+void Server::TellEveryone(const Sentence& said) {
+  for (const auto& [id, lease] : leases_) {
+    Notify(id, said);
   }
 }
 

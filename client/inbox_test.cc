@@ -1,5 +1,6 @@
 #include "client/inbox.h"
 
+#include <deque>
 #include <string>
 
 #include "gtest/gtest.h"
@@ -32,6 +33,25 @@ TEST(Inbox, FilesEachKindOfMessageWhereTheGameReadsIt) {
   ASSERT_TRUE(inbox.move().has_value());
   EXPECT_EQ(inbox.move()->port(), 7778u);
   EXPECT_EQ(inbox.duel().opponent(), "bob");
+}
+
+TEST(Inbox, KeepsTheChatFromBeforeAMove) {
+  Inbox inbox;
+  protocol::World here;
+  here.add_chat()->set_text("Welcome back.");
+  ASSERT_TRUE(inbox.Take(here.SerializeAsString()).ok());
+  std::deque<protocol::Chat> earlier(2);
+  earlier[0].set_text("Campus Martius closes in a minute.");
+  earlier[1].set_text("Campus Martius has closed.");
+  inbox.KeepChat(earlier);
+  ASSERT_EQ(inbox.chat().size(), 3u);
+  EXPECT_EQ(inbox.chat()[0].text(), "Campus Martius closes in a minute.");
+  EXPECT_EQ(inbox.chat()[1].text(), "Campus Martius has closed.");
+  EXPECT_EQ(inbox.chat()[2].text(), "Welcome back.");
+  // However long the chat before, it keeps the newest hundred lines.
+  inbox.KeepChat(std::deque<protocol::Chat>(200));
+  EXPECT_EQ(inbox.chat().size(), 100u);
+  EXPECT_EQ(inbox.chat().back().text(), "Welcome back.");
 }
 
 TEST(Inbox, RefusesWhatIsntAMessage) {

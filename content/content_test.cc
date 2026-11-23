@@ -133,6 +133,11 @@ TEST(Content, HashesWhatTheClientsRead) {
   nanommo::Content factions = *nanommo::ReadContent(NANOMMO_CONTENT);
   factions.factions.at(1).set_color(0x00FF00FF);
   EXPECT_NE(nanommo::ClientHash(factions), hash);
+
+  // And say when Campus Martius opens.
+  nanommo::Content campus = *nanommo::ReadContent(NANOMMO_CONTENT);
+  campus.campus.mutable_openings(0)->set_hour(20);
+  EXPECT_NE(nanommo::ClientHash(campus), hash);
 }
 
 TEST(Content, RefusesFiguresThatDontAddUp) {

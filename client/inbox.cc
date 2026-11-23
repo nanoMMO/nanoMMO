@@ -1,6 +1,7 @@
 #include "client/inbox.h"
 
 #include <cstddef>
+#include <deque>
 #include <optional>
 #include <string_view>
 #include <utility>
@@ -46,6 +47,13 @@ absl::Status Inbox::Take(std::string_view message) {
     }
   }
   return absl::OkStatus();
+}
+
+void Inbox::KeepChat(const std::deque<protocol::Chat>& earlier) {
+  chat_.insert(chat_.begin(), earlier.begin(), earlier.end());
+  while (chat_.size() > kChatLines) {
+    chat_.pop_front();
+  }
 }
 
 void Inbox::Add(const protocol::World& part) {

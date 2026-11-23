@@ -26,6 +26,9 @@ class Inbox {
   /// A part of the world that came on its own, as a datagram brings it.
   void Add(const protocol::World& part);
 
+  /// Puts the lines said on the instance we're moving from ahead of ours.
+  void KeepChat(const std::deque<protocol::Chat>& earlier);
+
   const protocol::World& world() const { return world_; }
   /// The newest lines said in the world, oldest first.
   const std::deque<protocol::Chat>& chat() const { return chat_; }

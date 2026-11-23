@@ -369,8 +369,8 @@ class World {
   /// Inputs believes Inputs::kMostRewind of what a client says, at most.
   void SetBehind(uint32_t id, std::chrono::nanoseconds behind);
 
-  /// A dead player comes back in the middle of their land, at full health,
-  /// once their wait is over.
+  /// A dead player comes back in the middle of their land, or in Campus
+  /// Martius at their faction's base, at full health, once their wait is over.
   void Respawn(uint32_t id);
 
   /// The player walks there by themselves, around what's in the way, or as

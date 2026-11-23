@@ -472,6 +472,24 @@ msgstr ""
 msgid "/trade, /duel or /war and a name asks for a trade, a duel or a war."
 msgstr ""
 
+#: client/herald_window.cc
+msgid "Campus Martius is open for $0 more minute."
+msgid_plural "Campus Martius is open for $0 more minutes."
+msgstr[0] ""
+msgstr[1] ""
+
+#: client/herald_window.cc
+msgid "To Campus Martius"
+msgstr ""
+
+#: client/herald_window.cc server/server.cc
+msgid "Campus Martius closes in under a minute."
+msgstr ""
+
+#: client/herald_window.cc
+msgid "Campus Martius opens every day at $0 UTC."
+msgstr ""
+
 #. $0 is a faction, as "Concordia".
 #: client/herald_window.cc server/world.cc
 msgid "You're sworn to $0 already."
@@ -1394,10 +1412,6 @@ msgstr ""
 msgid "Campus Martius is closed."
 msgstr ""
 
-#: server/server.cc
-msgid "Campus Martius closes in under a minute."
-msgstr ""
-
 #: server/server.cc server/world.cc
 msgid "$0 has gone, so the duel's off."
 msgstr ""
@@ -1492,6 +1506,14 @@ msgstr ""
 
 #: server/server.cc
 msgid "$0 killed $1."
+msgstr ""
+
+#: server/server.cc
+msgid "Campus Martius closes in a minute."
+msgstr ""
+
+#: server/server.cc
+msgid "Campus Martius has closed."
 msgstr ""
 
 #: server/server.cc

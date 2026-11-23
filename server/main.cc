@@ -203,19 +203,29 @@ int main(int argc, char* argv[]) {
   // The players, and when Campus Martius closes, as Consul has them.
   std::optional<std::pair<int, int64_t>> listed;
   std::string said;
-  // A world finds its Campus Martius, on Consul's thread too, a look at a
-  // time, and tells the server on the server's. Without an answer, it keeps
-  // what it had.
+  // Campus Martius finds its world, which it sends its players back to, and a
+  // world its Campus Martius, on Consul's thread too, a look at a time, and
+  // tells the server on the server's. Without an answer, it keeps what it had.
   std::atomic<bool> looking = false;
   auto look = [&consul, &io, &server, &looking, campus, &name] {
-    if (!campus) {
-      if (absl::StatusOr<std::optional<nanommo::CampusListing>> field =
-              consul.Campus(name);
-          field.ok()) {
-        asio::post(io, [&server, field = *std::move(field)] {
-          server->SetCampus(field);
-        });
+    if (campus) {
+      const absl::StatusOr<std::vector<nanommo::protocol::WorldListing>>
+          worlds = consul.Worlds();
+      if (worlds.ok()) {
+        std::optional<nanommo::protocol::WorldListing> home;
+        if (const auto found = std::ranges::find(
+                *worlds, name, &nanommo::protocol::WorldListing::name);
+            found != worlds->end()) {
+          home = *found;
+        }
+        asio::post(io, [&server, home] { server->SetHome(home); });
       }
+    } else if (absl::StatusOr<std::optional<nanommo::CampusListing>> field =
+                   consul.Campus(name);
+               field.ok()) {
+      asio::post(io, [&server, field = *std::move(field)] {
+        server->SetCampus(field);
+      });
     }
     looking = false;
   };

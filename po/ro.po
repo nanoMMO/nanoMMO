@@ -484,6 +484,25 @@ msgstr "Cu /g și un spațiu la început, mesajul ajunge la breaslă."
 msgid "/trade, /duel or /war and a name asks for a trade, a duel or a war."
 msgstr "/trade, /duel sau /war și un nume cer un schimb, un duel sau un război."
 
+#: client/herald_window.cc
+msgid "Campus Martius is open for $0 more minute."
+msgid_plural "Campus Martius is open for $0 more minutes."
+msgstr[0] "Câmpul lui Marte mai e deschis $0 minut."
+msgstr[1] "Câmpul lui Marte mai e deschis $0 minute."
+msgstr[2] "Câmpul lui Marte mai e deschis $0 de minute."
+
+#: client/herald_window.cc
+msgid "To Campus Martius"
+msgstr "Spre Câmpul lui Marte"
+
+#: client/herald_window.cc server/server.cc
+msgid "Campus Martius closes in under a minute."
+msgstr "Câmpul lui Marte se închide în mai puțin de un minut."
+
+#: client/herald_window.cc
+msgid "Campus Martius opens every day at $0 UTC."
+msgstr "Câmpul lui Marte se deschide zilnic la ora $0 UTC."
+
 # To check: "a jurat credință", swore allegiance, with the faction's name as it is.
 #. $0 is a faction, as "Concordia".
 #: client/herald_window.cc server/world.cc
@@ -1427,10 +1446,6 @@ msgstr "Acum nu-mi vine în minte nicio poveste."
 msgid "Campus Martius is closed."
 msgstr "Câmpul lui Marte e închis."
 
-#: server/server.cc
-msgid "Campus Martius closes in under a minute."
-msgstr "Câmpul lui Marte se închide în mai puțin de un minut."
-
 #: server/server.cc server/world.cc
 msgid "$0 has gone, so the duel's off."
 msgstr "$0 a plecat, așa că duelul se anulează."
@@ -1529,6 +1544,14 @@ msgstr "Războiul dintre $0 și $1 s-a încheiat."
 #: server/server.cc
 msgid "$0 killed $1."
 msgstr "$0 l-a ucis pe $1."
+
+#: server/server.cc
+msgid "Campus Martius closes in a minute."
+msgstr "Câmpul lui Marte se închide într-un minut."
+
+#: server/server.cc
+msgid "Campus Martius has closed."
+msgstr "Câmpul lui Marte s-a închis."
 
 #: server/server.cc
 msgid "That didn't work. Try again."

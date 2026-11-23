@@ -78,6 +78,10 @@ class Server {
   /// world's sworn players here hears.
   void SetCampus(std::optional<CampusListing> campus);
 
+  /// As Campus Martius, its world's newest instance, which its players go back
+  /// to as it closes, or nothing while Consul has none.
+  void SetHome(std::optional<protocol::WorldListing> home);
+
   /// Hands the players over to the world's next instance, at the host and port
   /// players reach it at: saves them, stops ticking and taking players, hands
   /// their leases to it, and tells each client where to go, as Move does.
@@ -116,8 +120,14 @@ class Server {
   /// client where to go, with a token to enter with. Returns how many it told.
   int Move(const std::vector<uint32_t>& ids, const std::string& host,
            uint16_t port);
+  /// As Campus Martius, once it's closed, sends everyone here back to their
+  /// world's newest instance, or, while Consul has none, saves them where they
+  /// came from, and closes their sessions.
+  void SendHome();
   /// Where the player came into Campus Martius from, or nullptr.
   const Return* ReturnOf(uint32_t id) const;
+  /// A line to each player on this instance.
+  void TellEveryone(const Sentence& said);
   void Item(uint32_t id, const protocol::ItemAction& action);
   void Trade(uint32_t id, const protocol::TradeAction& action);
   void Duel(uint32_t id, const protocol::DuelAction& action);
@@ -242,7 +252,11 @@ class Server {
   Battles* battles_;
   std::optional<int64_t> closes_;
   std::chrono::steady_clock::time_point window_read_;
-  /// As Campus Martius, where each player came from.
+  /// Whether everyone here heard that it closes in a minute.
+  bool warned_ = false;
+  /// As Campus Martius, its world's newest instance, and where each player
+  /// came from.
+  std::optional<protocol::WorldListing> home_;
   std::map<uint32_t, Return> returns_;
   /// As a world, its Campus Martius.
   std::optional<CampusListing> campus_;
