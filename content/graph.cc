@@ -26,7 +26,7 @@ namespace {
 // player CRAFTS it once they reach them all.
 constexpr std::string_view kWays =
     "STARTS_IN|STARTS_WITH|KNOWS|GATE|SPAWNS|STANDS|DROPS|SUMMONS|GIVES|"
-    "REWARDS|TEACHES|NEXT|CRAFTS|MAKES|ENLISTS";
+    "REWARDS|TEACHES|NEXT|CRAFTS|MAKES|ENLISTS|FIGHTS_IN";
 
 // Each label, and what it's called in a line of Unreachable's.
 struct Kind {
@@ -212,7 +212,8 @@ absl::Status AddContentGraph(const Content& content,
   }
 
   // What each NPC teaches and gives, the faction each herald swears players
-  // to, what each quest pays and asks for, and the swing each skill goes on
+  // to, and the land each faction fights in, which has no gate, from its base
+  // there, what each quest pays and asks for, and the swing each skill goes on
   // into.
   for (const auto& [id, kind] : content.npcs.kinds) {
     for (const uint32_t skill : kind.teaches()) {
@@ -223,6 +224,10 @@ absl::Status AddContentGraph(const Content& content,
   for (const auto& [id, faction] : content.factions) {
     add.Relationship(content.npcs.kinds.at(faction.herald()).name(), "ENLISTS",
                      faction.name());
+  }
+  for (const campus::Base& base : content.campus.bases()) {
+    add.Relationship(content.factions.at(base.faction()).name(), "FIGHTS_IN",
+                     kLands[BattleLand()].name);
   }
   for (const auto& [id, quest] : content.quests) {
     add.Relationship(content.npcs.kinds.at(quest.giver()).name(), "GIVES",

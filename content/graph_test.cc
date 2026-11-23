@@ -66,6 +66,16 @@ TEST(ContentGraph, FindsAFactionNobodyCanJoin) {
                                }));
 }
 
+TEST(ContentGraph, FindsALandNobodyFightsIn) {
+  // Campus Martius has no gate, and players come into it from their bases.
+  Content content = GamesContent();
+  content.campus.clear_bases();
+  content.factions.clear();
+  EXPECT_EQ(Problems(content), (std::vector<std::string>{
+                                   "Campus Martius, a land",
+                               }));
+}
+
 TEST(ContentGraph, FindsAQuestNobodyCanFinish) {
   // The Crypt's skeletons live in camps there and nowhere else.
   Content content = GamesContent();

@@ -29,8 +29,9 @@ struct LandSound {
 };
 
 /// In the order of the lands: the Meadows in C major, the Ashlands in A
-/// minor, and the Crypt on a diminished chord, which doesn't settle.
-constexpr std::array<LandSound, 3> kLandSounds = {{
+/// minor, the Crypt on a diminished chord, which doesn't settle, and Campus
+/// Martius in D minor.
+constexpr std::array<LandSound, 4> kLandSounds = {{
     {.sand = Ground::kSand,
      .grass = Ground::kGrass,
      .rock = Ground::kRock,
@@ -46,6 +47,11 @@ constexpr std::array<LandSound, 3> kLandSounds = {{
      .rock = Ground::kStone,
      .snow = Ground::kStone,
      .chord = {196.0f, 233.08f, 277.18f}},
+    {.sand = Ground::kSand,
+     .grass = Ground::kGrass,
+     .rock = Ground::kRock,
+     .snow = Ground::kSand,
+     .chord = {293.66f, 349.23f, 440.0f}},
 }};
 static_assert(kLandSounds.size() == kLands.size(), "each land needs its sound");
 

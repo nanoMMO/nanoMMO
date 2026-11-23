@@ -17,20 +17,26 @@
 
 namespace nanommo {
 
-Copies::Copies(uint32_t seed, Content content)
-    : content_(std::make_shared<const Content>(std::move(content))) {
+Copies::Copies(uint32_t seed, Content content, bool battle)
+    : content_(std::make_shared<const Content>(std::move(content))),
+      battle_(battle) {
   for (const Land& land : kLands) {
-    terrains_.emplace_back(seed + land.seed, land.wading);
+    terrains_.emplace_back(seed + land.seed, land.wading, land.clearing);
     paths_.push_back(std::make_shared<Paths>(terrains_.back()));
   }
   for (int land = 0; land < std::ssize(kLands); ++land) {
-    if (!kLands[land].dungeon) {
+    if (!kLands[land].dungeon && kLands[land].battle == battle_) {
       For(land, 0);
     }
   }
 }
 
 void Copies::Join(uint32_t id, Player player) {
+  if (kLands[player.land].battle != battle_) {
+    player.land = battle_ ? BattleLand() : 0;
+    player.x = 0.0f;
+    player.z = 0.0f;
+  }
   const uint32_t copy = For(player.land, id);
   copies_.at(copy).world.Join(id, std::move(player));
   where_[id] = copy;

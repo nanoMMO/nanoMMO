@@ -18,6 +18,7 @@ constexpr std::chrono::milliseconds kTick(50);
 constexpr int kMeadows = 0;
 constexpr int kAshlands = 1;
 constexpr int kCrypt = 2;
+constexpr int kCampus = 3;
 
 // The first gate that leads to the land, which for the others is the
 // Meadows' one.
@@ -71,11 +72,30 @@ nanommo::Content CryptWithASkeleton() {
 TEST(Copies, StartWithACopyOfEachOpenLand) {
   const nanommo::Copies copies(1, {});
 
+  // The Meadows and the Ashlands, and not Campus Martius, which runs apart.
   ASSERT_EQ(copies.all().size(), 2);
   for (const auto& [id, copy] : copies.all()) {
     EXPECT_FALSE(nanommo::kLands[copy.land].dungeon);
+    EXPECT_FALSE(nanommo::kLands[copy.land].battle);
     EXPECT_EQ(copy.owner, 0);
   }
+}
+
+TEST(Copies, CampusMartiusRunsItsFieldAlone) {
+  nanommo::Copies campus(1, {}, true);
+  ASSERT_EQ(campus.all().size(), 1);
+  EXPECT_EQ(campus.all().begin()->second.land, kCampus);
+
+  // Someone saved in a land it doesn't run starts in the middle of the field,
+  // and someone saved in the field starts in the Meadows' middle in the world.
+  campus.Join(7, {.name = "alice", .x = 3.0f, .z = 4.0f, .land = kMeadows});
+  EXPECT_EQ(campus.Of(7)->land, kCampus);
+  EXPECT_EQ(campus.Of(7)->world.players().at(7).land, kCampus);
+  EXPECT_EQ(campus.Of(7)->world.players().at(7).x, 0.0f);
+  nanommo::Copies world(1, {});
+  world.Join(7, {.name = "alice", .x = 3.0f, .z = 4.0f, .land = kCampus});
+  EXPECT_EQ(world.Of(7)->land, kMeadows);
+  EXPECT_EQ(world.Of(7)->world.players().at(7).z, 0.0f);
 }
 
 TEST(Copies, ShareAnOpenLand) {

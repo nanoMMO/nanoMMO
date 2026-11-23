@@ -6,6 +6,7 @@
 #include <string>
 
 #include "absl/status/statusor.h"
+#include "content/campus.h"
 #include "content/factions.h"
 #include "content/figures.h"
 #include "content/items.h"
@@ -21,6 +22,8 @@ namespace nanommo {
 /// What the game is made of, which the world servers and the clients both
 /// read from the content folder.
 struct Content {
+  /// When each world's Campus Martius opens, and the factions' bases in it.
+  campus::Campus campus;
   /// By id.
   std::map<uint32_t, factions::Faction> factions;
   figures::Figures figures;
@@ -44,7 +47,9 @@ absl::StatusOr<Content> ReadContent(const std::string& folder);
 /// skill the skills file doesn't have, a quest whose giver, monster or prize
 /// isn't in its file, a recipe that takes or makes an item that isn't, or more
 /// of one than go in a slot, a part of a figure or of an item on a joint the
-/// rig doesn't have, or a faction whose herald isn't in the NPCs file.
+/// rig doesn't have, a faction whose herald isn't in the NPCs file, or without
+/// a base in Campus Martius, or a base there for a faction that isn't in the
+/// factions file, or out of the field's clearing.
 absl::Status CheckContent(const Content& content);
 
 /// A fingerprint of what the clients read, so that a client can tell whether

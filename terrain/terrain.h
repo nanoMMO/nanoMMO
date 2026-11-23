@@ -58,12 +58,18 @@ class Terrain {
   /// How close to the middle of a trunk a player can stand.
   static constexpr float kTrunk = 0.5f;
 
+  /// In metres from the middle, where players start: no tree grows there, and
+  /// the slopes are gentle a little way past it.
+  static constexpr float kClearing = 16.0f;
+
   /// The board we had: flat, twelve metres across, for the tests.
   Terrain();
 
   /// An island, 512 metres across, with the sea all around it, which players
-  /// can wade into as deep as wading, in metres.
-  explicit Terrain(uint32_t seed, float wading = kWading);
+  /// can wade into as deep as wading, and a clearing in the middle, as far out
+  /// as clearing, in metres.
+  explicit Terrain(uint32_t seed, float wading = kWading,
+                   float clearing = kClearing);
 
   /// On the triangles between the grid's corners, as the client draws them.
   float Height(float x, float z) const;
@@ -96,6 +102,7 @@ class Terrain {
 
   uint32_t seed_ = 0;
   float wading_ = kWading;
+  float clearing_ = kClearing;
   int cells_ = 0;
   std::vector<float> corners_;
   std::vector<Tree> trees_;

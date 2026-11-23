@@ -1,13 +1,14 @@
 add_library(nanommo_content
   figures.proto items.proto monsters.proto npcs.proto quests.proto rig.proto
-  skills.proto recipes.proto factions.proto
+  skills.proto recipes.proto factions.proto campus.proto
   text.cc figures.cc items.cc monsters.cc npcs.cc quests.cc rig.cc skills.cc
-  recipes.cc factions.cc content.cc
+  recipes.cc factions.cc campus.cc content.cc
 )
 protobuf_generate(TARGET nanommo_content
   IMPORT_DIRS ${PROJECT_SOURCE_DIR} PROTOC_OUT_DIR ${PROJECT_BINARY_DIR}
 )
 set_source_files_properties(
+  ${CMAKE_CURRENT_BINARY_DIR}/campus.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/factions.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/figures.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/items.pb.cc
@@ -24,7 +25,7 @@ target_link_libraries(nanommo_content PUBLIC
   nanommo_terrain protobuf::libprotobuf absl::status absl::statusor absl::strings
 )
 
-add_executable(nanommo_content_tests content_test.cc)
+add_executable(nanommo_content_tests content_test.cc campus_test.cc)
 target_link_libraries(nanommo_content_tests PRIVATE nanommo_content GTest::gtest_main)
 target_compile_definitions(nanommo_content_tests PRIVATE
   NANOMMO_CONTENT="${CMAKE_CURRENT_SOURCE_DIR}"

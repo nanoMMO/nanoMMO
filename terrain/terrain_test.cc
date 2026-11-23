@@ -1,6 +1,8 @@
 #include "terrain/terrain.h"
 
+#include <algorithm>
 #include <bit>
+#include <cmath>
 #include <cstdint>
 #include <vector>
 
@@ -63,6 +65,26 @@ TEST(Terrain, HasLandInTheMiddleAndSeaAtTheEdge) {
   ASSERT_FALSE(island.trees().empty());
   const nanommo::Tree& tree = island.trees().front();
   EXPECT_FALSE(island.Walkable(tree.x, tree.z));
+}
+
+TEST(Terrain, GrowsNoTreeInTheClearing) {
+  // The lands' sixteen metres, and Campus Martius's field.
+  const nanommo::Land& field = nanommo::kLands[nanommo::BattleLand()];
+  for (const uint32_t seed : {1, 2}) {
+    const nanommo::Terrain island(seed);
+    const nanommo::Terrain campus(seed + field.seed, field.wading,
+                                  field.clearing);
+    EXPECT_FLOAT_EQ(field.clearing, 56.0f);
+    EXPECT_TRUE(std::ranges::none_of(island.trees(), [](const auto& tree) {
+      return std::hypot(tree.x, tree.z) < nanommo::Terrain::kClearing;
+    }));
+    EXPECT_TRUE(std::ranges::any_of(island.trees(), [&](const auto& tree) {
+      return std::hypot(tree.x, tree.z) < field.clearing;
+    }));
+    EXPECT_TRUE(std::ranges::none_of(campus.trees(), [&](const auto& tree) {
+      return std::hypot(tree.x, tree.z) < field.clearing;
+    }));
+  }
 }
 
 TEST(Terrain, StandsOnTheTrianglesBetweenTheCorners) {

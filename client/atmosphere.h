@@ -160,8 +160,35 @@ constexpr Look kCrypt = {
     .trees = {70, 64, 80, 255},
 };
 
+// Trodden grass and dust under a bronze light, where the factions meet.
+constexpr Look kCampus = {
+    .atmosphere = {.sky = {0.8f, 0.68f, 0.5f},
+                   .fog_near = 55.0f,
+                   .fog_far = 170.0f,
+                   .sun = {-0.5f, 0.6f, 0.45f},
+                   .sunlight = {1.0f, 0.8f, 0.52f},
+                   .ambient = {0.42f, 0.38f, 0.34f},
+                   .zenith = {0.36f, 0.46f, 0.66f},
+                   .disc = {4.0f, 3.2f, 2.2f},
+                   .disc_size = 3.5f,
+                   .clouds = {1.0f, 0.9f, 0.76f},
+                   .cloudiness = 0.35f},
+    .sand = {200, 172, 124, 255},
+    .grass = {148, 150, 82, 255},
+    .rock = {142, 118, 94, 255},
+    .snow = {236, 228, 210, 255},
+    .sea = {.deep = {52, 108, 150, 210},
+            .shallow = {104, 160, 170, 116},
+            .edge = {240, 236, 222, 242},
+            .height = 0.4f,
+            .wavelength = 10.0f,
+            .pace = 1.0f,
+            .glint = 0.6f},
+    .trees = {206, 196, 160, 255},
+};
+
 /// In the order of the lands.
-constexpr std::array<Look, 3> kLooks = {kMeadows, kAshlands, kCrypt};
+constexpr std::array<Look, 4> kLooks = {kMeadows, kAshlands, kCrypt, kCampus};
 static_assert(kLooks.size() == kLands.size(), "each land needs its look");
 
 }  // namespace nanommo

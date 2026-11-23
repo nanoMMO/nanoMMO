@@ -1881,6 +1881,13 @@ msgctxt "land"
 msgid "Crypt"
 msgstr "Cripta"
 
+# The field of Mars, as Romanian has it for Rome's Campus Martius.
+#. A land's name, which "The $0" makes a title.
+#: terrain/lands.h
+msgctxt "land"
+msgid "Campus Martius"
+msgstr "Câmpul lui Marte"
+
 #. An item's name.
 #: content/items.txtpb
 msgctxt "item 1"

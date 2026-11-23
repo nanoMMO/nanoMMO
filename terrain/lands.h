@@ -21,18 +21,36 @@ struct Land {
   uint32_t seed = 0;
   /// How deep into its sea players can wade, in metres.
   float wading = Terrain::kWading;
+  /// How far its treeless middle goes, in metres.
+  float clearing = Terrain::kClearing;
   /// Whether each player who goes in gets a copy of the land of their own,
   /// rather than the one copy that everyone in the world shares.
   bool dungeon = false;
+  /// Whether the factions fight there, on a server of its own, its world's
+  /// Campus Martius, while it's open.
+  bool battle = false;
 };
 
 /// Each world has these lands. The server tells a client which one it's in by
 /// its place in the list, so the server and the client list them in one order.
-constexpr std::array<Land, 3> kLands = {{
+constexpr std::array<Land, 4> kLands = {{
     {.name = "Meadows", .seed = 0, .wading = Terrain::kWading},
     {.name = "Ashlands", .seed = 1000, .wading = 0.0f},
     {.name = "Crypt", .seed = 2000, .wading = 0.0f, .dungeon = true},
+    // A field, with room for three bases around its middle, and no gate.
+    {.name = "Campus Martius", .seed = 3000, .clearing = 56.0f, .battle = true},
 }};
+
+/// Where the factions fight, by its place in kLands.
+constexpr int BattleLand() {
+  for (int land = 0; land < static_cast<int>(kLands.size()); ++land) {
+    if (kLands[land].battle) {
+      return land;
+    }
+  }
+  return -1;
+}
+static_assert(BattleLand() >= 0, "the factions need a land to fight in");
 
 /// A ring of stones in a land, which takes players to another.
 struct Gate {

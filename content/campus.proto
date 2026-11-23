@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package nanommo.campus;
+
+// A time of day, in UTC.
+message Time {
+  uint32 hour = 1;
+  uint32 minute = 2;
+}
+
+// Where a faction's players come into Campus Martius, and back to life.
+message Base {
+  // By its id in the factions file.
+  uint32 faction = 1;
+  // In metres from the field's middle.
+  float x = 2;
+  float z = 3;
+}
+
+// When each world's Campus Martius opens, for how long, and the factions'
+// bases in it. An admin can open it at other times too, for as long as they
+// like.
+message Campus {
+  repeated Time openings = 1;
+  uint32 minutes = 2;
+  repeated Base bases = 3;
+}

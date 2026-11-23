@@ -1,5 +1,6 @@
 #include "content/content.h"
 
+#include <cmath>
 #include <cstdint>
 #include <set>
 #include <string>
@@ -11,6 +12,7 @@
 #include "content/text.h"
 #include "google/protobuf/io/coded_stream.h"
 #include "google/protobuf/io/zero_copy_stream_impl_lite.h"
+#include "terrain/lands.h"
 
 namespace nanommo {
 
@@ -63,8 +65,10 @@ void Add(uint64_t& hash, const google::protobuf::Message& message) {
 
 absl::StatusOr<Content> ReadContent(const std::string& folder) {
   Content content;
-  absl::Status read =
-      Read(folder, "factions.txtpb", ParseFactions, content.factions);
+  absl::Status read = Read(folder, "campus.txtpb", ParseCampus, content.campus);
+  if (read.ok()) {
+    read = Read(folder, "factions.txtpb", ParseFactions, content.factions);
+  }
   if (read.ok()) {
     read = Read(folder, "figures.txtpb", ParseFigures, content.figures);
   }
@@ -224,6 +228,23 @@ absl::Status CheckContent(const Content& content) {
       return absl::InvalidArgumentError(
           absl::StrCat(faction.name(), " has a herald ", faction.herald(),
                        " that isn't in the NPCs file"));
+    }
+    if (!BaseOf(content.campus, id)) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(faction.name(), " has no base in Campus Martius"));
+    }
+  }
+  // Each base is on the field, where no tree grows.
+  for (const campus::Base& base : content.campus.bases()) {
+    if (!content.factions.contains(base.faction())) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("Campus Martius has a base for a faction ",
+                       base.faction(), " that isn't in the factions file"));
+    }
+    if (std::hypot(base.x(), base.z()) >= kLands[BattleLand()].clearing) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(content.factions.at(base.faction()).name(),
+                       "'s base in Campus Martius is past its field"));
     }
   }
   return absl::OkStatus();

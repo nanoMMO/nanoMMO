@@ -9,6 +9,8 @@
 
 #include "absl/strings/str_cat.h"
 #include "gtest/gtest.h"
+#include "terrain/lands.h"
+#include "terrain/terrain.h"
 
 TEST(Content, ReadsTheGamesContent) {
   const absl::StatusOr<nanommo::Content> content =
@@ -72,6 +74,15 @@ TEST(Content, ReadsTheGamesContent) {
     EXPECT_EQ(nanommo::HeraldOf(content->factions, faction.herald()), &faction);
   }
   EXPECT_EQ(nanommo::HeraldOf(content->factions, 1), nullptr);
+  // Campus Martius opens every day at seven in the evening, UTC, for half an
+  // hour, with a base for each faction.
+  ASSERT_EQ(content->campus.openings_size(), 1);
+  EXPECT_EQ(content->campus.openings(0).hour(), 19u);
+  EXPECT_EQ(content->campus.minutes(), 30u);
+  for (const auto& [id, faction] : content->factions) {
+    EXPECT_TRUE(nanommo::BaseOf(content->campus, id).has_value())
+        << faction.name();
+  }
 }
 
 TEST(Content, HashesWhatTheClientsRead) {
@@ -581,6 +592,40 @@ TEST(Content, RefusesFactionsThatDontAddUp) {
   content.factions.at(1).set_herald(99);
   EXPECT_EQ(nanommo::CheckContent(content).message(),
             "Concordia has a herald 99 that isn't in the NPCs file");
+}
+
+TEST(Content, PutsEachBaseOnTheFieldInEveryWorld) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const nanommo::Land& field = nanommo::kLands[nanommo::BattleLand()];
+  // Ember's seed, and Frost's.
+  for (const uint32_t seed : {1, 2}) {
+    const nanommo::Terrain campus(seed + field.seed, field.wading,
+                                  field.clearing);
+    for (const nanommo::campus::Base& base : content.campus.bases()) {
+      EXPECT_TRUE(campus.Walkable(base.x(), base.z()))
+          << "faction " << base.faction() << " on seed " << seed;
+    }
+  }
+}
+
+TEST(Content, RefusesBasesThatDontAddUp) {
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  ASSERT_TRUE(nanommo::CheckContent(content).ok());
+
+  // Each faction has a base, for a faction in the factions file, on the field.
+  nanommo::Content baseless = content;
+  baseless.campus.mutable_bases()->RemoveLast();
+  EXPECT_EQ(nanommo::CheckContent(baseless).message(),
+            "Victoria has no base in Campus Martius");
+  nanommo::Content stranger = content;
+  stranger.campus.add_bases()->set_faction(4);
+  EXPECT_EQ(nanommo::CheckContent(stranger).message(),
+            "Campus Martius has a base for a faction 4 that isn't in the "
+            "factions file");
+  nanommo::Content woods = content;
+  woods.campus.mutable_bases(0)->set_z(-60.0f);
+  EXPECT_EQ(nanommo::CheckContent(woods).message(),
+            "Concordia's base in Campus Martius is past its field");
 }
 
 TEST(Content, RefusesQuestsThatDontAddUp) {

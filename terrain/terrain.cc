@@ -14,9 +14,6 @@ namespace {
 constexpr int kBoardCells = 6;
 constexpr int kIslandCells = 256;
 
-// The players start in a clearing.
-constexpr float kClearing = 16.0f;
-
 // Above the beach, and below the rock.
 constexpr float kLowestTree = 1.0f;
 constexpr float kHighestTree = 11.0f;
@@ -31,7 +28,8 @@ float Smooth(float t) {
   return clamped * clamped * (3.0f - 2.0f * clamped);
 }
 
-float IslandHeight(uint32_t seed, float x, float z, float half_size) {
+float IslandHeight(uint32_t seed, float x, float z, float half_size,
+                   float clearing) {
   const float from_middle = std::sqrt(x * x + z * z);
   const float hills = Fractal(seed, x / 90.0f, z / 90.0f, 5);
   const float peaks =
@@ -40,9 +38,9 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size) {
   // The land sinks into the sea towards the edge.
   const float coast = Smooth((from_middle / half_size - 0.55f) / 0.4f);
   height = height * (1.0f - coast) - 12.0f * coast;
-  // Gentle slopes in the middle, where the players start, and never under the
-  // sea.
-  const float meadow = Smooth((from_middle - 12.0f) / 24.0f);
+  // Gentle slopes in the middle, where the players start, from a little
+  // inside the clearing's edge, and never under the sea.
+  const float meadow = Smooth((from_middle - (clearing - 4.0f)) / 24.0f);
   return 2.0f + (height - 2.0f) * (0.15f + 0.85f * meadow);
 }
 
@@ -51,9 +49,10 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size) {
 Terrain::Terrain()
     : cells_(kBoardCells), corners_((kBoardCells + 1) * (kBoardCells + 1)) {}
 
-Terrain::Terrain(uint32_t seed, float wading)
+Terrain::Terrain(uint32_t seed, float wading, float clearing)
     : seed_(seed),
       wading_(wading),
+      clearing_(clearing),
       cells_(kIslandCells),
       corners_((kIslandCells + 1) * (kIslandCells + 1)) {
   const Grid<float> corners(corners_.data(), cells_ + 1, cells_ + 1);
@@ -61,7 +60,7 @@ Terrain::Terrain(uint32_t seed, float wading)
     for (int i = 0; i <= cells_; ++i) {
       const float x = i * kCell - half_size();
       const float z = j * kCell - half_size();
-      corners[j, i] = IslandHeight(seed, x, z, half_size());
+      corners[j, i] = IslandHeight(seed, x, z, half_size(), clearing);
     }
   }
   Plant();
@@ -87,7 +86,7 @@ void Terrain::Plant() {
       const float chance = std::clamp(0.5f + 3.0f * woods, 0.05f, 0.95f);
       const float height = Height(x, z);
       if (roll(2) >= chance || height < kLowestTree || height > kHighestTree ||
-          std::sqrt(x * x + z * z) < kClearing) {
+          std::sqrt(x * x + z * z) < clearing_) {
         continue;
       }
       squares[j, i] = static_cast<int>(trees_.size());

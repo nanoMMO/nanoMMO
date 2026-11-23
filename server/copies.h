@@ -30,7 +30,8 @@ struct Copy {
 };
 
 /// The world's lands, as copies. Each open land has one from the start, and a
-/// dungeon has one for each player who goes in, from when they do.
+/// dungeon has one for each player who goes in, from when they do. A world's
+/// process runs all but its battle land, which its Campus Martius runs alone.
 class Copies {
  public:
   /// After its last player leaves, a dungeon's copy stops, and waits this long
@@ -39,9 +40,12 @@ class Copies {
   static constexpr std::chrono::minutes kEmptyLife{5};
 
   /// The world's seed makes each land's terrain, and the content fills them.
-  Copies(uint32_t seed, Content content);
+  /// With battle, they're the battle lands, and without, the rest.
+  Copies(uint32_t seed, Content content, bool battle = false);
 
-  /// Into their land's copy: the open land's, or for a dungeon, their own.
+  /// Into their land's copy: the open land's, or for a dungeon, their own. One
+  /// saved in a land these copies don't run, which nothing should save, starts
+  /// in the middle of the first land they do.
   void Join(uint32_t id, Player player);
 
   void Leave(uint32_t id);
@@ -103,6 +107,7 @@ class Copies {
   /// The copy each player's in, by their ids.
   std::map<uint32_t, uint32_t> where_;
   std::vector<War> wars_;
+  bool battle_;
 };
 
 }  // namespace nanommo

@@ -1838,6 +1838,12 @@ msgctxt "land"
 msgid "Crypt"
 msgstr ""
 
+#. A land's name, which "The $0" makes a title.
+#: terrain/lands.h
+msgctxt "land"
+msgid "Campus Martius"
+msgstr ""
+
 #. An item's name.
 #: content/items.txtpb
 msgctxt "item 1"

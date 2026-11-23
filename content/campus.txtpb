@@ -1,0 +1,14 @@
+# proto-file: content/campus.proto
+# proto-message: nanommo.campus.Campus
+
+# Every day at seven in the evening, UTC, for half an hour, as long as a guild
+# war.
+openings { hour: 19 minute: 0 }
+minutes: 30
+
+# Forty metres out from the middle of the field, a third of the way round from
+# each other: Concordia's to the north, Fortuna's to the south-east and
+# Victoria's to the south-west.
+bases { faction: 1 x: 0 z: -40 }
+bases { faction: 2 x: 34.6 z: 20 }
+bases { faction: 3 x: -34.6 z: 20 }
