@@ -1,19 +1,23 @@
 groups:
   - name: nanommo
     rules:
+      # A world's instances tick together while one hands its players over to
+      # the other, so their ticks add up. Its Campus Martius ticks apart, with
+      # campus="1", as adding its ticks to the world's would hide a world that
+      # falls behind.
       - alert: WorldFallingBehind
-        expr: sum by (world) (rate(nanommo_tick_duration_seconds_count[30s])) < 19
+        expr: sum by (world, campus) (rate(nanommo_tick_duration_seconds_count[30s])) < 19
         for: 1m
         annotations:
-          summary: '{{ $labels.world }} runs {{ $value | printf "%.1f" }} ticks a second, out of 20'
+          summary: '{{ $labels.world }}{{ if $labels.campus }}''s Campus Martius{{ end }} runs {{ $value | printf "%.1f" }} ticks a second, out of 20'
 
       - alert: WorldDown
         expr: >-
-          max by (world) (max_over_time(up{job="nanommo-server"}[1d]))
-          unless on (world) up{job="nanommo-server"} == 1
+          max by (world, campus) (max_over_time(up{job="nanommo-server"}[1d]))
+          unless on (world, campus) up{job="nanommo-server"} == 1
         for: 1m
         annotations:
-          summary: "{{ $labels.world }} is down, or gone from Prometheus's targets"
+          summary: "{{ $labels.world }}{{ if $labels.campus }}'s Campus Martius{{ end }} is down, or gone from Prometheus's targets"
 
       - alert: ItemsDuplicated
         expr: max(nanommo_duplicate_items) > 0
@@ -40,17 +44,17 @@ groups:
       # ticks: one counts once it has a minute's samples, at 2 seconds a scrape,
       # or all but one. A world that's down, or gone from Prometheus's targets,
       # though it was there in the last day, misses every tick, as WorldDown has
-      # it.
+      # it. Its Campus Martius has its own, as for WorldFallingBehind.
       - record: world:nanommo_tick_errors:ratio_rate1m
         expr: >-
           1 - clamp_max(
-            sum by (world) (
+            sum by (world, campus) (
               rate(nanommo_tick_duration_seconds_bucket{job="nanommo-server", le="0.05"}[1m])
               and count_over_time(nanommo_tick_duration_seconds_bucket{job="nanommo-server", le="0.05"}[1m]) >= 29
             ) / 20, 1)
-          or on (world) (
-            1 + 0 * max by (world) (max_over_time(up{job="nanommo-server"}[1d]))
-            unless on (world) max by (world) (up{job="nanommo-server"}) == 1
+          or on (world, campus) (
+            1 + 0 * max by (world, campus) (max_over_time(up{job="nanommo-server"}[1d]))
+            unless on (world, campus) max by (world, campus) (up{job="nanommo-server"}) == 1
           )
       # The longer windows the alerts compare, from those minutes, each once
       # Prometheus has watched for half of it: a few minutes' samples, as a

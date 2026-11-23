@@ -522,7 +522,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (service) (count_over_time({service=~\"server|frost|server-next|frost-next|login|saver\", stream=\"stderr\"}[1m]))",
+          "expr": "sum by (service) (count_over_time({service=~\"server|frost|server-next|frost-next|campus|frost-campus|login|saver\", stream=\"stderr\"}[1m]))",
           "legendFormat": "{{service}}"
         }
       ]
@@ -550,7 +550,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "{service=~\"server|frost|server-next|frost-next|login|saver\"}"
+          "expr": "{service=~\"server|frost|server-next|frost-next|campus|frost-campus|login|saver\"}"
         }
       ]
     },
@@ -573,7 +573,7 @@
           "refId": "A",
           "queryType": "profile",
           "profileTypeId": "process_cpu:cpu:nanoseconds:cpu:nanoseconds",
-          "labelSelector": "{service_name=~\"server|frost|server-next|frost-next\"}",
+          "labelSelector": "{service_name=~\"server|frost|server-next|frost-next|campus|frost-campus\"}",
           "groupBy": []
         }
       ]

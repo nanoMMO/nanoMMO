@@ -25,6 +25,7 @@
 #include "content/content.h"
 #include "protocol/messages.h"
 #include "protocol/nanommo.pb.h"
+#include "server/battles.h"
 #include "server/copies.h"
 #include "server/events.h"
 #include "server/guilds.h"
@@ -46,16 +47,21 @@ class Server {
   /// Starts the server, or returns why it couldn't, such as the port
   /// being taken. Clients connect over TLS, with the context. The name keeps
   /// the world's players apart from other worlds', and the seed makes the
-  /// terrain.
+  /// terrain. With battles, it's the world's Campus Martius, which runs its
+  /// battle land alone, and is open on its hours or when an admin calls it.
   static absl::StatusOr<std::unique_ptr<Server>> Create(
       asio::io_context& io, uint16_t port, asio::ssl::context& tls,
       std::chrono::nanoseconds interval, std::string name, uint32_t seed,
       const Content& content, Metrics& metrics, Tokens& tokens,
       Players& players, Guilds& guilds, Events& events,
-      Storyteller& storyteller);
+      Storyteller& storyteller, Battles* battles = nullptr);
 
   /// In all its lands.
   int players() const;
+
+  /// As Campus Martius, when it closes, in seconds since the epoch, while it's
+  /// open, or 0.
+  int64_t closes() const { return closes_.value_or(0); }
 
   /// Hands the players over to the world's next instance, at the host and port
   /// players reach it at: saves them, stops ticking and taking players, hands
@@ -72,7 +78,7 @@ class Server {
          std::chrono::nanoseconds interval, std::string name, uint32_t seed,
          const Content& content, Metrics& metrics, Tokens& tokens,
          Players& players, Guilds& guilds, Events& events,
-         Storyteller& storyteller);
+         Storyteller& storyteller, Battles* battles);
 
   absl::Status Start(uint16_t port);
   /// The World of the copy the player's in, or nullptr.
@@ -107,6 +113,9 @@ class Server {
   void ReadWars();
   /// Both guilds hear of each kill in their war.
   void TellKills(const std::vector<WarKill>& kills);
+  /// As Campus Martius, whether it's open, and until when, once a second:
+  /// from its hours, and from Redis, should an admin have called it open.
+  void ReadWindow();
   /// The war the guild's in, or nullptr.
   const War* WarOf(uint32_t guild) const;
   /// To the guild's players in this world, at once, over TCP.
@@ -201,6 +210,11 @@ class Server {
   Guilds& guilds_;
   Events& events_;
   Storyteller& storyteller_;
+  /// As Campus Martius, when an admin's called it open until, or nullptr for
+  /// a world.
+  Battles* battles_;
+  std::optional<int64_t> closes_;
+  std::chrono::steady_clock::time_point window_read_;
   std::map<uint32_t, std::shared_ptr<Session>> sessions_;
   std::map<std::string, uint32_t> udp_tokens_;
   std::map<uint32_t, asio::ip::udp::endpoint> udp_clients_;

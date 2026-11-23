@@ -29,6 +29,7 @@
 #include "protocol/settings.h"
 #include "protocol/tls.h"
 #include "protocol/version.h"
+#include "server/battles.h"
 #include "server/consul.h"
 #include "server/database.h"
 #include "server/metrics.h"
@@ -95,6 +96,8 @@ int main(int argc, char* argv[]) {
               << seed_setting << "\n";
     return 1;
   }
+  // As its world's Campus Martius, it runs the battle land alone.
+  const bool campus = nanommo::Setting("NANOMMO_CAMPUS", "") == "1";
   const absl::StatusOr<nanommo::Content> content =
       nanommo::ReadContent(nanommo::FileSetting("NANOMMO_CONTENT", "content"));
   if (!content.ok()) {
@@ -146,6 +149,7 @@ int main(int argc, char* argv[]) {
   nanommo::Players players(*database, *redis);
   nanommo::Guilds guilds(*database, *redis);
   nanommo::Events events(*redis);
+  nanommo::Battles battles(*redis);
 
   asio::io_context io;
   nanommo::Storyteller storyteller(
@@ -153,7 +157,7 @@ int main(int argc, char* argv[]) {
   absl::StatusOr<std::unique_ptr<nanommo::Server>> server_or =
       nanommo::Server::Create(io, *port, *tls, *interval, name, seed, *content,
                               metrics, tokens, players, guilds, events,
-                              storyteller);
+                              storyteller, campus ? &battles : nullptr);
   if (!server_or.ok()) {
     std::cerr << "nanommo server: " << server_or.status() << "\n";
     return 1;
@@ -163,6 +167,9 @@ int main(int argc, char* argv[]) {
             << ", " << kTicksPerSecond << " ticks/s, "
             << absl::FormatDuration(absl::FromChrono(*interval)) << " per tick"
             << ", world seed " << seed << std::endl;
+  if (campus) {
+    std::cout << "nanommo server: " << name << "'s Campus Martius" << std::endl;
+  }
   const uint64_t content_hash = nanommo::ClientHash(*content);
   std::cout << "nanommo server: content "
             << absl::StrCat(absl::Hex(content_hash, absl::kZeroPad16))
@@ -178,6 +185,7 @@ int main(int argc, char* argv[]) {
       .metrics_port = *metrics_port,
       .content = content_hash,
       .started = absl::ToUnixSeconds(absl::Now()),
+      .campus = campus,
   };
   const std::string instance = nanommo::InstanceId(registration);
   // As the instance, as two of a world's can run at once, to an OpenTelemetry
@@ -192,7 +200,8 @@ int main(int argc, char* argv[]) {
   asio::thread_pool consul_thread(1);
   // A beat still waiting on Consul is enough, so that beats can't pile up.
   std::atomic<bool> waiting = false;
-  std::optional<int> listed;
+  // The players, and when Campus Martius closes, as Consul has them.
+  std::optional<std::pair<int, int64_t>> listed;
   std::string said;
   constexpr std::chrono::seconds kHeartbeat{2};
   asio::steady_timer heartbeat(io);
@@ -204,11 +213,13 @@ int main(int argc, char* argv[]) {
       return;
     }
     registration.players = server->players();
+    registration.closes = server->closes();
     if (!waiting.exchange(true)) {
       asio::post(
           consul_thread, [&consul, &listed, &said, &waiting, registration] {
             absl::Status status = absl::OkStatus();
-            if (listed != registration.players) {
+            const std::pair shown{registration.players, registration.closes};
+            if (listed != shown) {
               status = consul.Register(registration);
             }
             // Registering again keeps a critical check critical, so each beat
@@ -217,7 +228,7 @@ int main(int argc, char* argv[]) {
               status = consul.Pass(nanommo::InstanceId(registration));
             }
             if (status.ok()) {
-              listed = registration.players;
+              listed = shown;
             } else {
               // Consul forgets the worlds when it restarts, so the next beat
               // registers ours again.

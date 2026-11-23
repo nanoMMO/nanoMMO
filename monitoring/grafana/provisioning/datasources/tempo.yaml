@@ -21,4 +21,4 @@ datasources:
         spanStartTimeShift: -1m
         spanEndTimeShift: 1m
         customQuery: true
-        query: '{service=~"login|server|frost|server-next|frost-next|saver"} |= "trace_id=$${__trace.traceId}"'
+        query: '{service=~"login|server|frost|server-next|frost-next|campus|frost-campus|saver"} |= "trace_id=$${__trace.traceId}"'

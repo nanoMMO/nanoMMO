@@ -51,6 +51,7 @@ add_library(nanommo_server_core
   server.cc metrics.cc password.cc database.cc events.cc
   accounts.cc characters.cc guilds.cc players.cc redis.cc tokens.cc
   login_server.cc consul.cc token_bucket.cc stories.cc storyteller.cc recorder.cc
+  battles.cc
 )
 target_include_directories(nanommo_server_core PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(nanommo_server_core PUBLIC
@@ -77,7 +78,7 @@ add_executable(nanommo_server_tests
   levels_test.cc inputs_test.cc shown_test.cc weather_test.cc metrics_test.cc password_test.cc
   database_test.cc accounts_test.cc guilds_test.cc players_test.cc redis_test.cc tokens_test.cc
   login_server_test.cc consul_test.cc token_bucket_test.cc stories_test.cc
-  events_test.cc recorder_test.cc tracing_test.cc
+  events_test.cc recorder_test.cc tracing_test.cc battles_test.cc
   server_test.cc
 )
 target_link_libraries(nanommo_server_tests PRIVATE nanommo_server_core GTest::gtest_main)

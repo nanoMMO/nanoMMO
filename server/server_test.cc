@@ -22,6 +22,8 @@
 #include "absl/strings/ascii.h"
 #include "absl/strings/match.h"
 #include "absl/strings/str_cat.h"
+#include "absl/time/clock.h"
+#include "absl/time/time.h"
 #include "asio/buffer.hpp"
 #include "asio/ip/address.hpp"
 #include "asio/ssl/host_name_verification.hpp"
@@ -31,6 +33,7 @@
 #include "prometheus/text_serializer.h"
 #include "protocol/messages.h"
 #include "server/accounts.h"
+#include "server/battles.h"
 #include "server/characters.h"
 #include "server/guilds.h"
 #include "server/inventory.h"
@@ -268,6 +271,8 @@ class ServerTest : public ::testing::Test {
     }
     if (redis_) {
       EXPECT_TRUE(redis_->Command({"DEL", "fencing:" + world_}).ok());
+      // And an admin's call that opened its Campus Martius.
+      EXPECT_TRUE(redis_->Command({"DEL", "campus:" + world_}).ok());
       // And recorded their trades, for the saver.
       for (const nanommo::Redis::Entry& trade : Trades()) {
         EXPECT_TRUE(redis_->Command({"XDEL", "trades", trade.id}).ok());
@@ -438,6 +443,29 @@ TEST_F(ServerTest, HandsItsPlayersOverToTheNextInstance) {
   alice.Leave();
   EXPECT_TRUE(RunUntil([&] { return server_->players() == 0; }));
   EXPECT_EQ(LeasedTo(alice_), Instance(**next));
+}
+
+TEST_F(ServerTest, CampusMartiusOpensWhenAnAdminCallsIt) {
+  // The world's Campus Martius, whose content has no hours, so it opens only
+  // when it's called.
+  nanommo::Battles battles(*redis_);
+  absl::StatusOr<std::unique_ptr<nanommo::Server>> campus =
+      nanommo::Server::Create(io_, 0, *server_tls_,
+                              std::chrono::milliseconds(50), world_, 1,
+                              content_, metrics_, *tokens_, *players_, *guilds_,
+                              *events_, *storyteller_, &battles);
+  ASSERT_TRUE(campus.ok()) << campus.status();
+  EXPECT_EQ((*campus)->closes(), 0);
+
+  // Called for ten minutes, it says so within a second, and the world doesn't.
+  const int64_t closes = absl::ToUnixSeconds(absl::Now()) + 600;
+  ASSERT_TRUE(battles.Call(world_, closes).ok());
+  EXPECT_TRUE(RunUntil([&] { return (*campus)->closes() == closes; }));
+  EXPECT_EQ(server_->closes(), 0);
+
+  // Once the call's over, it's closed again.
+  ASSERT_TRUE(battles.Call(world_, closes - 601).ok());
+  EXPECT_TRUE(RunUntil([&] { return (*campus)->closes() == 0; }));
 }
 
 TEST_F(ServerTest, ACharacterPlaysOnOneInstanceAtATime) {

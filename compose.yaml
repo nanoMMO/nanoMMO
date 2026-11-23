@@ -179,6 +179,42 @@ services:
     healthcheck:
       test: ["CMD", "curl", "-fso", "/dev/null", "consul:8500/v1/agent/health/service/id/Frost-7787"]
 
+  # Each world's Campus Martius, where its factions fight, on a server of its
+  # own: the world's, as another of its instances, which runs the battle land
+  # alone, and is open on its hours or when scripts/campus.sh calls it. Bots
+  # reach it by the world's name, as they do its next instance.
+  campus:
+    extends:
+      service: server
+    command: ["7779"]
+    environment:
+      NANOMMO_CAMPUS: 1
+    ports: !override
+      - "7779:7779"
+      - "7779:7779/udp"
+    healthcheck:
+      test: ["CMD", "curl", "-fso", "/dev/null", "consul:8500/v1/agent/health/service/id/Ember-7779"]
+    networks:
+      default:
+        aliases:
+          - server
+
+  frost-campus:
+    extends:
+      service: frost
+    command: ["7789"]
+    environment:
+      NANOMMO_CAMPUS: 1
+    ports: !override
+      - "7789:7789"
+      - "7789:7789/udp"
+    healthcheck:
+      test: ["CMD", "curl", "-fso", "/dev/null", "consul:8500/v1/agent/health/service/id/Frost-7789"]
+    networks:
+      default:
+        aliases:
+          - frost
+
   server-next:
     extends:
       service: server

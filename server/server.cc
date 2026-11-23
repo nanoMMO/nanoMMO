@@ -21,6 +21,7 @@
 #include "absl/time/time.h"
 #include "asio/buffer.hpp"
 #include "asio/socket_base.hpp"
+#include "content/campus.h"
 #include "protocol/chat.h"
 #include "protocol/clock.h"
 #include "protocol/framing.h"
@@ -88,6 +89,10 @@ constexpr std::chrono::seconds kRenewEvery{1};
 // the other instance during a handover, or whose time is up, takes effect.
 constexpr std::chrono::seconds kReadWarsEvery{5};
 
+// Campus Martius opens and closes to the second, and an admin's call takes
+// effect within one.
+constexpr std::chrono::seconds kReadWindowEvery{1};
+
 Progress ProgressOf(const Player& player) {
   Progress progress{.x = player.x,
                     .z = player.z,
@@ -125,10 +130,11 @@ absl::StatusOr<std::unique_ptr<Server>> Server::Create(
     asio::io_context& io, uint16_t port, asio::ssl::context& tls,
     std::chrono::nanoseconds interval, std::string name, uint32_t seed,
     const Content& content, Metrics& metrics, Tokens& tokens, Players& players,
-    Guilds& guilds, Events& events, Storyteller& storyteller) {
+    Guilds& guilds, Events& events, Storyteller& storyteller,
+    Battles* battles) {
   std::unique_ptr<Server> server = absl::WrapUnique(
       new Server(io, tls, interval, std::move(name), seed, content, metrics,
-                 tokens, players, guilds, events, storyteller));
+                 tokens, players, guilds, events, storyteller, battles));
   const absl::Status started = server->Start(port);
   if (!started.ok()) {
     return started;
@@ -140,7 +146,7 @@ Server::Server(asio::io_context& io, asio::ssl::context& tls,
                std::chrono::nanoseconds interval, std::string name,
                uint32_t seed, const Content& content, Metrics& metrics,
                Tokens& tokens, Players& players, Guilds& guilds, Events& events,
-               Storyteller& storyteller)
+               Storyteller& storyteller, Battles* battles)
     : acceptor_(io),
       tls_(tls),
       udp_(io),
@@ -148,13 +154,14 @@ Server::Server(asio::io_context& io, asio::ssl::context& tls,
       interval_(interval),
       name_(std::move(name)),
       seed_(seed),
-      copies_(seed, content),
+      copies_(seed, content, battles != nullptr),
       metrics_(metrics),
       tokens_(tokens),
       players_(players),
       guilds_(guilds),
       events_(events),
-      storyteller_(storyteller) {}
+      storyteller_(storyteller),
+      battles_(battles) {}
 
 int Server::players() const { return copies_.players(); }
 
@@ -963,6 +970,34 @@ void Server::TellKills(const std::vector<WarKill>& kills) {
   }
 }
 
+void Server::ReadWindow() {
+  const auto now = std::chrono::steady_clock::now();
+  if (battles_ == nullptr || now - window_read_ < kReadWindowEvery) {
+    return;
+  }
+  window_read_ = now;
+  // Without Redis, it keeps to its hours.
+  const absl::StatusOr<int64_t> called = battles_->Called(name_);
+  if (!called.ok()) {
+    std::cerr << "couldn't read whether Campus Martius was called open: "
+              << called.status() << "\n";
+  }
+  const std::optional<int64_t> closes =
+      ClosesAt(copies_.content().campus, UnixMs() / 1000, called.value_or(0));
+  if (closes == closes_) {
+    return;
+  }
+  closes_ = closes;
+  if (closes) {
+    std::cout << "Campus Martius is open until "
+              << absl::FormatTime("%H:%M UTC", absl::FromUnixSeconds(*closes),
+                                  absl::UTCTimeZone())
+              << std::endl;
+  } else {
+    std::cout << "Campus Martius has closed" << std::endl;
+  }
+}
+
 const War* Server::WarOf(uint32_t guild) const {
   const auto war = std::ranges::find_if(wars_, [guild](const War& war) {
     return war.challenger == guild || war.challenged == guild;
@@ -1132,6 +1167,7 @@ void Server::Tick() {
   const auto start = std::chrono::steady_clock::now();
   ApplyInputs();
   ReadWars();
+  ReadWindow();
   copies_.Step(interval_);
   for (const Notice& notice : copies_.TakeNotices()) {
     if (sessions_.contains(notice.player)) {

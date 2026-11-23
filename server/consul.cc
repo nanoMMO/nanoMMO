@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -82,7 +83,7 @@ absl::Status Consul::Register(const WorldRegistration& world) const {
   if (!address.ok()) {
     return address.status();
   }
-  const nlohmann::json service = {
+  nlohmann::json service = {
       {"ID", InstanceId(world)},
       {"Name", kService},
       {"Address", *address},
@@ -100,6 +101,12 @@ absl::Status Consul::Register(const WorldRegistration& world) const {
         {"Status", "passing"},
         {"DeregisterCriticalServiceAfter", "1m"}}},
   };
+  // Campus Martius says so, and until when it's open, which the world's
+  // servers read, and Prometheus labels its metrics with.
+  if (world.campus) {
+    service["Meta"]["campus"] = "1";
+    service["Meta"]["closes"] = absl::StrCat(world.closes);
+  }
   return Put("/v1/agent/service/register", service.dump());
 }
 
@@ -136,8 +143,10 @@ absl::StatusOr<std::vector<protocol::WorldListing>> Consul::Worlds() const {
     uint64_t hash = 0;
     int64_t since = 0;
     // Something under our name that isn't a world we could reach stays out,
-    // so that the other worlds still make the list.
-    if (!name || !host || !port || *port == 0 || *port > 65535 || !players ||
+    // so that the other worlds still make the list, and so does each world's
+    // Campus Martius, which players go to from their world.
+    if (Find<std::string>(entry, "/Service/Meta/campus") != nullptr || !name ||
+        !host || !port || *port == 0 || *port > 65535 || !players ||
         !absl::SimpleAtoi(*players, &count) || !started ||
         !absl::SimpleAtoi(*started, &since)) {
       continue;
@@ -163,6 +172,43 @@ absl::StatusOr<std::vector<protocol::WorldListing>> Consul::Worlds() const {
     worlds.push_back(std::move(instance.second));
   }
   return worlds;
+}
+
+absl::StatusOr<std::optional<CampusListing>> Consul::Campus(
+    std::string_view world) const {
+  const absl::StatusOr<std::string> body =
+      Get(absl::StrCat("/v1/health/service/", kService, "?passing"));
+  if (!body.ok()) {
+    return body.status();
+  }
+  const nlohmann::json entries = nlohmann::json::parse(*body, nullptr, false);
+  if (!entries.is_array()) {
+    return absl::DataLossError("Consul's list of worlds isn't a list");
+  }
+  std::optional<CampusListing> newest;
+  int64_t newest_since = 0;
+  for (const nlohmann::json& entry : entries) {
+    const auto* name = Find<std::string>(entry, "/Service/Meta/world");
+    const auto* host =
+        Find<std::string>(entry, "/Service/TaggedAddresses/wan/Address");
+    const auto* port =
+        Find<uint64_t>(entry, "/Service/TaggedAddresses/wan/Port");
+    const auto* started = Find<std::string>(entry, "/Service/Meta/started");
+    const auto* closes = Find<std::string>(entry, "/Service/Meta/closes");
+    int64_t since = 0;
+    int64_t until = 0;
+    if (Find<std::string>(entry, "/Service/Meta/campus") == nullptr || !name ||
+        *name != world || !host || !port || *port == 0 || *port > 65535 ||
+        !started || !absl::SimpleAtoi(*started, &since) || !closes ||
+        !absl::SimpleAtoi(*closes, &until) ||
+        (newest && newest_since > since)) {
+      continue;
+    }
+    newest = CampusListing{
+        .host = *host, .port = static_cast<uint16_t>(*port), .closes = until};
+    newest_since = since;
+  }
+  return newest;
 }
 
 absl::StatusOr<std::vector<WorldInstance>> Consul::Instances() const {
