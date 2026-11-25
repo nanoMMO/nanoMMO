@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <map>
+#include <set>
 #include <vector>
 
 #include "gtest/gtest.h"
@@ -41,4 +42,28 @@ TEST(Interest, ShowsWhatHappensToThePlayersWhoGetItsCell) {
   EXPECT_TRUE(nanommo::Near(here, here));
   EXPECT_TRUE(nanommo::Near(here, nanommo::CellOf(60.0f, -40.0f)));
   EXPECT_FALSE(nanommo::Near(here, nanommo::CellOf(200.0f, 5.0f)));
+}
+
+TEST(Interest, WatchesTheCellsThePlayersGet) {
+  const std::map<uint32_t, nanommo::Player> players = {
+      {1, {.x = 5.0f, .z = 5.0f}},
+      {2, {.x = 10.0f, .z = 20.0f}},
+  };
+  const std::set<nanommo::Cell> watched = nanommo::Watched(players);
+
+  // The cell they share, and two each way round it.
+  EXPECT_EQ(watched.size(), 25);
+  EXPECT_TRUE(watched.contains(nanommo::CellOf(5.0f, 5.0f)));
+  EXPECT_TRUE(watched.contains(nanommo::CellOf(-60.0f, 90.0f)));
+  EXPECT_FALSE(watched.contains(nanommo::CellOf(100.0f, 5.0f)));
+  // What's in a cell that's watched is in a player's view, as the rest isn't.
+  const std::map<uint32_t, nanommo::Monster> monsters = {
+      {7, {.x = -60.0f, .z = 90.0f}},
+      {8, {.x = 100.0f, .z = 5.0f}},
+  };
+  const std::map<nanommo::Cell, nanommo::View> views =
+      nanommo::Views(players, monsters, {});
+  EXPECT_EQ(views.at(nanommo::CellOf(5.0f, 5.0f)).monsters,
+            (std::vector<uint32_t>{7}));
+  EXPECT_TRUE(nanommo::Watched({}).empty());
 }

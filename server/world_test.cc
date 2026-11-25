@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cmath>
 #include <limits>
+#include <map>
 #include <memory>
 #include <numbers>
 #include <set>
@@ -1673,4 +1674,116 @@ TEST(World, SaysWhenItMovesAPlayerItself) {
   world.WalkTo(1, {4.0f, 3.0f});
   world.Step(kTick);
   EXPECT_TRUE(world.players().at(1).steered);
+}
+
+// A player in the middle gets the cells within two of theirs, as far as 64
+// metres from the middle's cells, and a monster 200 metres off is in none.
+TEST(World, AMonsterNobodysNearThinksOnceASecondWithTheTimeItMissed) {
+  nanommo::World world;
+  world.Join(1, {});
+  const uint32_t id = world.Spawn(
+      nanommo::MonsterOf(nanommo::testing::Skeleton(), 200.0f, 0.0f));
+  // It rests for two seconds at least, and its rest runs down as it thinks.
+  const std::chrono::nanoseconds rest = world.monsters().at(id).rest;
+
+  int thought = 0;
+  for (int tick = 0; tick < 20; ++tick) {
+    const std::chrono::nanoseconds before = world.monsters().at(id).rest;
+    world.Step(kTick);
+    thought += world.monsters().at(id).rest != before ? 1 : 0;
+  }
+  EXPECT_EQ(thought, 1);
+  EXPECT_EQ(world.monsters().at(id).rest, rest - std::chrono::seconds(1));
+}
+
+TEST(World, AMonsterNearAPlayerThinksEveryTick) {
+  nanommo::World world;
+  world.Join(1, {});
+  // Out of its sight, two cells from the player's: as far as they get.
+  const uint32_t id = world.Spawn(
+      nanommo::MonsterOf(nanommo::testing::Skeleton(), 70.0f, 0.0f));
+
+  for (int tick = 0; tick < 20; ++tick) {
+    const std::chrono::nanoseconds before = world.monsters().at(id).rest;
+    world.Step(kTick);
+    EXPECT_EQ(world.monsters().at(id).rest, before - kTick);
+  }
+}
+
+TEST(World, AMonsterCatchesUpAsSoonAsAPlayerComesNear) {
+  nanommo::World world;
+  const uint32_t id = world.Spawn(
+      nanommo::MonsterOf(nanommo::testing::Skeleton(), 70.0f, 0.0f));
+  const std::chrono::nanoseconds rest = world.monsters().at(id).rest;
+
+  // With nobody in the world, its tick to think on is the twentieth.
+  for (int tick = 0; tick < 5; ++tick) {
+    world.Step(kTick);
+  }
+  EXPECT_EQ(world.monsters().at(id).rest, rest);
+
+  // In the tick a player comes, it thinks, with the time it missed.
+  world.Join(1, {});
+  world.Step(kTick);
+  EXPECT_EQ(world.monsters().at(id).rest, rest - 6 * kTick);
+}
+
+TEST(World, MonstersNobodysNearTakeTurns) {
+  nanommo::World world;
+  for (int monster = 0; monster < 40; ++monster) {
+    world.Spawn(nanommo::MonsterOf(nanommo::testing::Skeleton(), 200.0f, 0.0f));
+  }
+  RunOneSecond(world);
+  std::map<uint32_t, std::chrono::nanoseconds> rests;
+  for (const auto& [id, monster] : world.monsters()) {
+    rests[id] = monster.rest;
+  }
+
+  // Two think each tick, and each of them once in the second, with all of it.
+  for (int tick = 0; tick < 20; ++tick) {
+    world.Step(kTick);
+    EXPECT_EQ(world.thinking().monsters, 2);
+  }
+  for (const auto& [id, monster] : world.monsters()) {
+    EXPECT_EQ(monster.rest, rests.at(id) - std::chrono::seconds(1));
+  }
+}
+
+TEST(World, ABossThinksEveryTickNearOrNot) {
+  nanommo::World world;
+  nanommo::Monster boss =
+      nanommo::MonsterOf(nanommo::testing::Skeleton(), 200.0f, 0.0f);
+  boss.phases.resize(1);
+  const uint32_t id = world.Spawn(boss);
+
+  for (int tick = 0; tick < 20; ++tick) {
+    const std::chrono::nanoseconds before = world.monsters().at(id).rest;
+    world.Step(kTick);
+    EXPECT_EQ(world.monsters().at(id).rest, before - kTick);
+  }
+}
+
+TEST(World, AMonsterNobodysNearStillComesBack) {
+  nanommo::World world(1, nanommo::Terrain(),
+                       nanommo::testing::With(nanommo::testing::Sword()));
+  world.Join(1, {});
+  nanommo::Monster weak =
+      nanommo::MonsterOf(nanommo::testing::Skeleton(), 1.0f, 0.0f);
+  weak.max_health = 10;
+  const uint32_t id = world.Spawn(weak);
+  world.Pick(1, id);
+  world.SetInput(1, 0.0f, 0.0f, false, true);
+  RunOneSecond(world);
+  ASSERT_EQ(world.monsters().at(id).motion, nanommo::Motion::kDead);
+
+  // With its killer gone, it comes back within a second of its time.
+  world.Leave(1);
+  for (int second = 1; second < nanommo::World::kRespawnTime.count();
+       ++second) {
+    RunOneSecond(world);
+  }
+  EXPECT_EQ(world.monsters().at(id).motion, nanommo::Motion::kDead);
+  RunOneSecond(world);
+  RunOneSecond(world);
+  EXPECT_NE(world.monsters().at(id).motion, nanommo::Motion::kDead);
 }
