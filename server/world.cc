@@ -22,6 +22,7 @@
 #include "content/campus.h"
 #include "content/factions.h"
 #include "protocol/messages.h"
+#include "server/interest.h"
 #include "server/levels.h"
 #include "server/monsters.h"
 #include "tracy/Tracy.hpp"
@@ -1001,12 +1002,23 @@ void World::Step(std::chrono::nanoseconds time) {
   {
     ZoneScopedN("monsters");
     const auto start = std::chrono::steady_clock::now();
+    // Nobody's sent what's outside the cells near the players, and a monster
+    // there has nobody in its sight or its leash. So it thinks once in
+    // kFarTicks ticks, on a tick of its own, with all the time it's missed. A
+    // boss thinks every tick, as its whole land hears it rise.
+    const std::set<Cell> watched = Watched(players_);
+    thinking_ = {};
     for (auto& [id, monster] : monsters_) {
-      Act(monster, time);
+      monster.missed += time;
+      const bool near = watched.contains(CellOf(monster.x, monster.z));
+      if (near || monster.boss() || (steps_ + id) % kFarTicks == 0) {
+        Act(monster, std::exchange(monster.missed, {}));
+        ++thinking_.monsters;
+      }
     }
-    thinking_ = {.monsters = monsters_.size(),
-                 .took = std::chrono::steady_clock::now() - start};
+    thinking_.took = std::chrono::steady_clock::now() - start;
   }
+  ++steps_;
   // An add goes once its boss is back in its first phase, at home or alive
   // again, so that the next fight starts without it.
   std::erase_if(monsters_, [this](const auto& entry) {

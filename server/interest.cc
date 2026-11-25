@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <map>
+#include <set>
 #include <vector>
 
 namespace nanommo {
@@ -25,6 +26,18 @@ Cell CellOf(float x, float z) {
 bool Near(Cell from, Cell to) {
   return std::abs(from.x - to.x) <= kInterestCells &&
          std::abs(from.z - to.z) <= kInterestCells;
+}
+
+std::set<Cell> Watched(const std::map<uint32_t, Player>& players) {
+  std::set<Cell> watched;
+  for (const auto& [cell, here] : CellsOf(players)) {
+    for (int dz = -kInterestCells; dz <= kInterestCells; ++dz) {
+      for (int dx = -kInterestCells; dx <= kInterestCells; ++dx) {
+        watched.insert({.x = cell.x + dx, .z = cell.z + dz});
+      }
+    }
+  }
+  return watched;
 }
 
 std::map<Cell, View> Views(const std::map<uint32_t, Player>& players,

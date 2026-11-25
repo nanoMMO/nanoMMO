@@ -224,6 +224,8 @@ struct Monster {
   /// it's down, how long until it can be thrown again.
   std::chrono::nanoseconds in_air{0};
   std::chrono::nanoseconds steady{0};
+  /// The time since it last thought, which it gets when it next does.
+  std::chrono::nanoseconds missed{0};
 
   /// A monster with phases is a boss.
   bool boss() const { return !phases.empty(); }
@@ -362,6 +364,10 @@ class World {
 
   /// Two players trade within talking reach, as close as they'd stand to talk.
   static constexpr float kTradeReach = kTalkReach;
+
+  /// A monster that no player's near thinks once in this many ticks, a second
+  /// at the server's 20 ticks a second.
+  static constexpr uint64_t kFarTicks = 20;
 
   /// Players fight with the content's weapons and skills, so in a world
   /// without content, nobody can. Content doesn't change as the game runs, so
@@ -679,6 +685,9 @@ class World {
   std::chrono::nanoseconds clock_{0};
   /// Where each player here has been, after each step, for the last second.
   History history_;
+  /// How many steps the world's taken, which gives each monster far from the
+  /// players a tick of its own to think on.
+  uint64_t steps_ = 0;
   Thinking thinking_;
 };
 

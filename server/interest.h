@@ -4,6 +4,7 @@
 #include <compare>
 #include <cstdint>
 #include <map>
+#include <set>
 #include <vector>
 
 #include "server/world.h"
@@ -40,6 +41,10 @@ Cells CellsOf(const std::map<uint32_t, Unit>& units) {
   }
   return cells;
 }
+
+/// The cells whose units a player gets: each player's own, and those within
+/// kInterestCells of it. What's in any other, nobody's sent.
+std::set<Cell> Watched(const std::map<uint32_t, Player>& players);
 
 /// What the players in a cell get: the players, monsters and NPCs near it.
 struct View {
