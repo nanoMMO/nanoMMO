@@ -272,7 +272,7 @@ void Bot::Receive(std::string_view bytes) {
   // a boss's skills come one after another.
   if (const std::optional<protocol::Input> out =
           dead_ ? std::nullopt
-                : StepOut(content_.monsters, parts_.world(), x_, z_)) {
+                : StepOut(content_.monsters, parts_.monsters(), x_, z_)) {
     if (!stepping_out_) {
       hunting_ = 0;
       trip_.reset();

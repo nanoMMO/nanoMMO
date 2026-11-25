@@ -1,6 +1,8 @@
 #include "bot/wander.h"
 
 #include <chrono>
+#include <cstdint>
+#include <map>
 #include <optional>
 #include <random>
 #include <set>
@@ -91,8 +93,8 @@ TEST(Wander, StepsOutOfAMonstersSkillOnItsWay) {
       }
     }
   )pb");
-  nanommo::protocol::World world;
-  nanommo::protocol::Monster* skeleton = world.add_monsters();
+  std::map<uint32_t, nanommo::protocol::Monster> monsters;
+  nanommo::protocol::Monster* skeleton = &monsters[1];
   skeleton->set_kind(2);
   skeleton->set_x(10.0f);
   skeleton->set_motion(nanommo::protocol::MOTION_SKILL);
@@ -100,19 +102,19 @@ TEST(Wander, StepsOutOfAMonstersSkillOnItsWay) {
 
   // A metre to its left, the bot runs left, out of the three metres round it.
   const std::optional<nanommo::protocol::Input> out =
-      nanommo::StepOut(table, world, 9.0f, 0.0f);
+      nanommo::StepOut(table, monsters, 9.0f, 0.0f);
   ASSERT_TRUE(out.has_value());
   EXPECT_FLOAT_EQ(out->x(), -1.0f);
   EXPECT_FLOAT_EQ(out->z(), 0.0f);
   EXPECT_TRUE(out->run());
   EXPECT_FALSE(out->attack());
   // Just out, it goes on for a metre more, and then it's clear.
-  EXPECT_TRUE(nanommo::StepOut(table, world, 6.5f, 0.0f).has_value());
-  EXPECT_FALSE(nanommo::StepOut(table, world, 5.5f, 0.0f).has_value());
+  EXPECT_TRUE(nanommo::StepOut(table, monsters, 6.5f, 0.0f).has_value());
+  EXPECT_FALSE(nanommo::StepOut(table, monsters, 5.5f, 0.0f).has_value());
 
   // Once it's landed, there's nothing to step out of.
   skeleton->set_motion(nanommo::protocol::MOTION_ATTACK);
-  EXPECT_FALSE(nanommo::StepOut(table, world, 9.0f, 0.0f).has_value());
+  EXPECT_FALSE(nanommo::StepOut(table, monsters, 9.0f, 0.0f).has_value());
 }
 
 TEST(Wander, StepsOutOfTheNearerSideOfANarrowCone) {
@@ -141,8 +143,8 @@ TEST(Wander, StepsOutOfTheNearerSideOfANarrowCone) {
       }
     }
   )pb");
-  nanommo::protocol::World world;
-  nanommo::protocol::Monster* colossus = world.add_monsters();
+  std::map<uint32_t, nanommo::protocol::Monster> monsters;
+  nanommo::protocol::Monster* colossus = &monsters[1];
   colossus->set_kind(4);
   colossus->set_motion(nanommo::protocol::MOTION_SKILL);
   colossus->set_skill(1);
@@ -150,14 +152,14 @@ TEST(Wander, StepsOutOfTheNearerSideOfANarrowCone) {
   // In front of it, a little off to the side x goes, the bot runs that way,
   // out of the lance's side, and not fourteen metres to its end.
   std::optional<nanommo::protocol::Input> out =
-      nanommo::StepOut(table, world, 0.2f, 2.0f);
+      nanommo::StepOut(table, monsters, 0.2f, 2.0f);
   ASSERT_TRUE(out.has_value());
   EXPECT_FLOAT_EQ(out->x(), 1.0f);
   EXPECT_NEAR(out->z(), 0.0f, 1e-6f);
 
   // Near the end of a wide sweep, it runs on out of the end.
   colossus->set_skill(2);
-  out = nanommo::StepOut(table, world, 0.2f, 6.5f);
+  out = nanommo::StepOut(table, monsters, 0.2f, 6.5f);
   ASSERT_TRUE(out.has_value());
   EXPECT_GT(out->z(), 0.99f);
 }

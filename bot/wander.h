@@ -2,7 +2,9 @@
 #define NANOMMO_BOT_WANDER_H_
 
 #include <chrono>
+#include <cstdint>
 #include <limits>
+#include <map>
 #include <optional>
 #include <random>
 
@@ -46,9 +48,10 @@ inline constexpr float kClear = 1.0f;
 /// x and z is in it, or within kClear of its end, as players learn to:
 /// straight away from the monster, or out of a cone's side, where that's
 /// nearer, as it is in a narrow one. Or nothing, while it's clear of them all.
-std::optional<protocol::Input> StepOut(const MonsterTable& table,
-                                       const protocol::World& world, float x,
-                                       float z);
+/// The monsters by their ids, as a bot's parts of the world have them.
+std::optional<protocol::Input> StepOut(
+    const MonsterTable& table,
+    const std::map<uint32_t, protocol::Monster>& monsters, float x, float z);
 
 }  // namespace nanommo
 

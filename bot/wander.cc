@@ -3,8 +3,11 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
+#include <map>
 #include <numbers>
 #include <optional>
+#include <ranges>
 #include <vector>
 
 namespace nanommo {
@@ -81,10 +84,10 @@ std::optional<protocol::Input> Travel(Trip& trip, float x, float z) {
   return input;
 }
 
-std::optional<protocol::Input> StepOut(const MonsterTable& table,
-                                       const protocol::World& world, float x,
-                                       float z) {
-  for (const protocol::Monster& monster : world.monsters()) {
+std::optional<protocol::Input> StepOut(
+    const MonsterTable& table,
+    const std::map<uint32_t, protocol::Monster>& monsters, float x, float z) {
+  for (const protocol::Monster& monster : std::views::values(monsters)) {
     const auto kind = table.kinds.find(monster.kind());
     if (monster.motion() != protocol::MOTION_SKILL ||
         kind == table.kinds.end()) {

@@ -41,6 +41,12 @@ class Parts {
 
   protocol::World world() const;
 
+  /// The monsters world() has, by their ids, without copying them, or the
+  /// rest of the world.
+  const std::map<uint32_t, protocol::Monster>& monsters() const {
+    return monsters_;
+  }
+
   /// The newest world that's come whole, every part of it, by when it was
   /// sent, or 0: the server leaves out of the next ones what hasn't changed
   /// since.

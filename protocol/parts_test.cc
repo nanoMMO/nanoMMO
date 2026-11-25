@@ -252,3 +252,26 @@ TEST(Parts, KeepsTheStillAsTheyWereAndSaysWhichWorldCameWhole) {
   EXPECT_EQ(result.players(1).x(), first.players(1).x());
   EXPECT_EQ(assembled.whole(), 2);
 }
+
+TEST(Parts, HasItsMonstersWithoutCopyingTheWorld) {
+  nanommo::Parts assembled;
+  nanommo::protocol::World world = MakeWorld(2, 1);
+  for (uint32_t id : {7u, 3u}) {
+    nanommo::protocol::Monster* monster = world.add_monsters();
+    monster->set_id(id);
+    monster->set_x(static_cast<float>(id));
+    monster->set_motion(nanommo::protocol::MOTION_SKILL);
+  }
+  assembled.Add(world);
+
+  // The same monsters as its world has, by their ids.
+  const auto& monsters = assembled.monsters();
+  const nanommo::protocol::World whole = assembled.world();
+  ASSERT_EQ(monsters.size(), 2u);
+  ASSERT_EQ(whole.monsters_size(), 2);
+  for (const nanommo::protocol::Monster& monster : whole.monsters()) {
+    ASSERT_TRUE(monsters.contains(monster.id()));
+    EXPECT_EQ(monsters.at(monster.id()).x(), monster.x());
+    EXPECT_EQ(monsters.at(monster.id()).motion(), monster.motion());
+  }
+}
