@@ -13,6 +13,12 @@ prometheus::Histogram::BucketBoundaries TimeBuckets() {
           0.03,   0.04,    0.05,   0.075, 0.1,    0.25,  0.5,  1};
 }
 
+// The monsters take a share of a tick, from a few microseconds.
+prometheus::Histogram::BucketBoundaries MonsterBuckets() {
+  return {0.00001, 0.000025, 0.00005, 0.0001, 0.00025, 0.0005,
+          0.001,   0.0025,   0.005,   0.01,   0.025,   0.05};
+}
+
 // A story takes seconds, where a tick takes milliseconds.
 prometheus::Histogram::BucketBoundaries StoryBuckets() {
   return {0.25, 0.5, 1, 1.5, 2, 3, 4, 5, 7.5, 10};
@@ -41,6 +47,16 @@ Metrics::Metrics()
                         .Help("Time spent in each tick")
                         .Register(*registry_)
                         .Add({}, TimeBuckets())),
+      monsters_thinking_(prometheus::BuildGauge()
+                             .Name("nanommo_monsters_thinking")
+                             .Help("Monsters that thought in the last tick")
+                             .Register(*registry_)
+                             .Add({})),
+      monsters_seconds_(prometheus::BuildHistogram()
+                            .Name("nanommo_monsters_duration_seconds")
+                            .Help("Time spent on the monsters, in each tick")
+                            .Register(*registry_)
+                            .Add({}, MonsterBuckets())),
       save_seconds_(prometheus::BuildHistogram()
                         .Name("nanommo_save_duration_seconds")
                         .Help("Time spent saving players, in each tick")
@@ -104,6 +120,12 @@ void Metrics::SetCopies(const char* land, std::size_t count) {
 
 void Metrics::ObserveTick(std::chrono::nanoseconds time) {
   tick_seconds_.Observe(std::chrono::duration<double>(time).count());
+}
+
+void Metrics::ObserveMonsters(std::size_t thinking,
+                              std::chrono::nanoseconds time) {
+  monsters_thinking_.Set(static_cast<double>(thinking));
+  monsters_seconds_.Observe(std::chrono::duration<double>(time).count());
 }
 
 void Metrics::ObserveSave(std::chrono::nanoseconds time) {

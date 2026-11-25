@@ -998,8 +998,14 @@ void World::Step(std::chrono::nanoseconds time) {
   for (const auto& [boss, phase] : std::exchange(calls_, {})) {
     CallAdds(boss, phase);
   }
-  for (auto& [id, monster] : monsters_) {
-    Act(monster, time);
+  {
+    ZoneScopedN("monsters");
+    const auto start = std::chrono::steady_clock::now();
+    for (auto& [id, monster] : monsters_) {
+      Act(monster, time);
+    }
+    thinking_ = {.monsters = monsters_.size(),
+                 .took = std::chrono::steady_clock::now() - start};
   }
   // An add goes once its boss is back in its first phase, at home or alive
   // again, so that the next fight starts without it.

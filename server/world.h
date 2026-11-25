@@ -326,6 +326,13 @@ uint32_t MainHandOf(const Player& player);
 /// has something in it, by its ids in the items file.
 std::vector<uint32_t> WornOf(const Player& player);
 
+/// What the monsters cost a step: how many thought, and how long they took,
+/// on the clock on the wall.
+struct Thinking {
+  std::size_t monsters = 0;
+  std::chrono::nanoseconds took{0};
+};
+
 class World {
  public:
   /// As walking.h has them, which the monsters go at too.
@@ -534,6 +541,9 @@ class World {
   const std::map<uint32_t, Npc>& npcs() const { return npcs_; }
   const Terrain& terrain() const { return terrain_; }
 
+  /// What the monsters cost in the last step.
+  const Thinking& thinking() const { return thinking_; }
+
  private:
   /// After what the player wears has changed: works out their stats again.
   void Dress(Player& player) const;
@@ -669,6 +679,7 @@ class World {
   std::chrono::nanoseconds clock_{0};
   /// Where each player here has been, after each step, for the last second.
   History history_;
+  Thinking thinking_;
 };
 
 }  // namespace nanommo

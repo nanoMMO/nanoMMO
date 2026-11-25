@@ -164,6 +164,11 @@
           "refId": "B",
           "expr": "histogram_quantile(0.99, sum by (le, world) (rate(nanommo_tick_duration_seconds_bucket[15s])))",
           "legendFormat": "p99 {{world}}"
+        },
+        {
+          "refId": "C",
+          "expr": "sum by (world) (rate(nanommo_monsters_duration_seconds_sum[15s])) / sum by (world) (rate(nanommo_monsters_duration_seconds_count[15s]))",
+          "legendFormat": "monsters {{world}}"
         }
       ]
     },

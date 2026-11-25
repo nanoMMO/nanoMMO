@@ -181,3 +181,25 @@ TEST(Copies, StopADungeonWithNobodyInIt) {
   EXPECT_EQ(skeleton.x, left_x);
   EXPECT_EQ(skeleton.z, left_z);
 }
+
+TEST(Copies, AddUpTheMonstersInTheCopiesTheyStep) {
+  nanommo::Copies copies(1, CryptWithASkeleton());
+  const nanommo::Place gate = GateTo(kCrypt);
+  copies.Join(7, {.name = "alice", .x = gate.x, .z = gate.z, .land = kMeadows});
+  copies.Step(kTick);
+
+  // In her copy of the Crypt, the skeleton thinks, and the time is all the
+  // copies' time.
+  copies.Step(kTick);
+  EXPECT_EQ(copies.thinking().monsters, 1);
+  std::chrono::nanoseconds took{0};
+  for (const auto& [id, copy] : copies.all()) {
+    took += copy.world.thinking().took;
+  }
+  EXPECT_EQ(copies.thinking().took, took);
+
+  // With nobody in it, the copy stops, and so does its skeleton.
+  copies.Leave(7);
+  copies.Step(kTick);
+  EXPECT_EQ(copies.thinking().monsters, 0);
+}

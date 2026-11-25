@@ -123,11 +123,14 @@ int Copies::players() const {
 }
 
 void Copies::Step(std::chrono::nanoseconds time) {
+  thinking_ = {};
   for (auto it = copies_.begin(); it != copies_.end();) {
     Copy& copy = it->second;
     if (!kLands[copy.land].dungeon || !copy.world.players().empty()) {
       copy.empty = std::chrono::nanoseconds::zero();
       copy.world.Step(time);
+      thinking_.monsters += copy.world.thinking().monsters;
+      thinking_.took += copy.world.thinking().took;
       ++it;
       continue;
     }

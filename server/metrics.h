@@ -24,6 +24,10 @@ class Metrics {
 
   void ObserveTick(std::chrono::nanoseconds time);
 
+  /// How many monsters thought in a tick, in all the copies, and how long
+  /// they took.
+  void ObserveMonsters(std::size_t thinking, std::chrono::nanoseconds time);
+
   void ObserveSave(std::chrono::nanoseconds time);
 
   void AddBytesSent(std::size_t bytes);
@@ -56,6 +60,8 @@ class Metrics {
   prometheus::Family<prometheus::Gauge>& players_;
   prometheus::Family<prometheus::Gauge>& copies_;
   prometheus::Histogram& tick_seconds_;
+  prometheus::Gauge& monsters_thinking_;
+  prometheus::Histogram& monsters_seconds_;
   prometheus::Histogram& save_seconds_;
   prometheus::Counter& bytes_sent_;
   prometheus::Counter& messages_received_;

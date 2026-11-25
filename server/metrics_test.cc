@@ -43,6 +43,19 @@ TEST(Metrics, KeepsTicksOverTheBudgetApart) {
   EXPECT_TRUE(Has(text, R"(nanommo_tick_duration_seconds_bucket{le="0.5"} 2)"));
 }
 
+TEST(Metrics, KeepsHowManyMonstersThoughtAndHowLongTheyTook) {
+  nanommo::Metrics metrics;
+  metrics.ObserveMonsters(247, std::chrono::microseconds(300));
+  const std::string text = Scrape(metrics);
+
+  EXPECT_TRUE(Has(text, "nanommo_monsters_thinking 247"));
+  EXPECT_TRUE(Has(text, "nanommo_monsters_duration_seconds_count 1"));
+  EXPECT_TRUE(
+      Has(text, R"(nanommo_monsters_duration_seconds_bucket{le="0.00025"} 0)"));
+  EXPECT_TRUE(
+      Has(text, R"(nanommo_monsters_duration_seconds_bucket{le="0.0005"} 1)"));
+}
+
 TEST(Metrics, CountsThePlayersDroppedByWhy) {
   nanommo::Metrics metrics;
   // Both are there before anyone's dropped, at zero.

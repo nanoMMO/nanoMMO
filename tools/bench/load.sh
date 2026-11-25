@@ -23,6 +23,9 @@ window="$((hold - 5))s"
 ember='world="Ember"'
 quantile="sum by (le) (rate(nanommo_tick_duration_seconds_bucket{$ember}[$window]))"
 saves="sum by (le) (rate(nanommo_save_duration_seconds_bucket{$ember}[$window]))"
+# The monsters' share of a tick: their mean time in one, and how many thought.
+monsters="rate(nanommo_monsters_duration_seconds_sum{$ember}[$window])
+  / rate(nanommo_monsters_duration_seconds_count{$ember}[$window])"
 
 for step in $(seq 1 "$steps"); do
   first=$(( (step - 1) * per_step + 1 ))
@@ -37,10 +40,13 @@ for step in $(seq 1 "$steps"); do
     --argjson p99 "$(query "histogram_quantile(0.99, $quantile) * 1000")" \
     --argjson sent "$(query "rate(nanommo_bytes_sent_total{$ember}[$window]) / 1e6")" \
     --argjson save "$(query "histogram_quantile(0.99, $saves) * 1000")" \
+    --argjson monsters "$(query "($monsters) * 1e6")" \
+    --argjson thinking "$(query "avg_over_time(nanommo_monsters_thinking{$ember}[$window])")" \
     '{players: $players, ticks_per_second: $ticks, p50_ms: $p50,
-      p99_ms: $p99, sent_mb_per_second: $sent, save_p99_ms: $save}
+      p99_ms: $p99, sent_mb_per_second: $sent, save_p99_ms: $save,
+      monsters_us: $monsters, monsters_thinking: $thinking}
      | map_values(. * 10 | round / 10)')
-  jq -r '"\(.players) players: \(.ticks_per_second) ticks/s, p99 \(.p99_ms) ms, saving p99 \(.save_p99_ms) ms"' \
+  jq -r '"\(.players) players: \(.ticks_per_second) ticks/s, p99 \(.p99_ms) ms, saving p99 \(.save_p99_ms) ms, \(.monsters_thinking) monsters in \(.monsters_us) µs"' \
     <<< "$result" >&2
   echo "$result"
 done | jq -s .

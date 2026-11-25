@@ -1376,6 +1376,8 @@ void Server::Tick() {
   ReadWars();
   ReadWindow();
   copies_.Step(interval_);
+  metrics_.ObserveMonsters(copies_.thinking().monsters,
+                           copies_.thinking().took);
   for (const Notice& notice : copies_.TakeNotices()) {
     if (sessions_.contains(notice.player)) {
       Notify(notice.player, notice.message, notice.channel);

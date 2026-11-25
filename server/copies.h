@@ -93,6 +93,9 @@ class Copies {
   /// In all the copies.
   int players() const;
 
+  /// What the monsters in the copies it stepped cost, in the last step.
+  const Thinking& thinking() const { return thinking_; }
+
  private:
   /// The copy of the land for the player, which for a dungeon it makes if
   /// they haven't one.
@@ -111,6 +114,7 @@ class Copies {
   std::map<uint32_t, uint32_t> where_;
   std::vector<War> wars_;
   bool battle_;
+  Thinking thinking_;
 };
 
 }  // namespace nanommo
