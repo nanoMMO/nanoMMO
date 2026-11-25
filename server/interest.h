@@ -42,9 +42,14 @@ Cells CellsOf(const std::map<uint32_t, Unit>& units) {
   return cells;
 }
 
-/// The cells whose units a player gets: each player's own, and those within
-/// kInterestCells of it. What's in any other, nobody's sent.
-std::set<Cell> Watched(const std::map<uint32_t, Player>& players);
+/// The cells whose units a player gets, from the cells the players are in:
+/// those, and the cells within kInterestCells of them. What's in any other,
+/// nobody's sent.
+std::set<Cell> Watched(const Cells& players);
+
+/// The ids in the cell and the eight round it: everyone within a cell's
+/// width of anywhere in it.
+std::vector<uint32_t> Around(const Cells& cells, Cell cell);
 
 /// What the players in a cell get: the players, monsters and NPCs near it.
 struct View {

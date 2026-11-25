@@ -1006,13 +1006,19 @@ void World::Step(std::chrono::nanoseconds time) {
     // there has nobody in its sight or its leash. So it thinks once in
     // kFarTicks ticks, on a tick of its own, with all the time it's missed. A
     // boss thinks every tick, as its whole land hears it rise.
-    const std::set<Cell> watched = Watched(players_);
+    const Cells players_in = CellsOf(players_);
+    const std::set<Cell> watched = Watched(players_in);
     thinking_ = {};
     for (auto& [id, monster] : monsters_) {
       monster.missed += time;
-      const bool near = watched.contains(CellOf(monster.x, monster.z));
-      if (near || monster.boss() || (steps_ + id) % kFarTicks == 0) {
-        Act(monster, std::exchange(monster.missed, {}));
+      const Cell cell = CellOf(monster.x, monster.z);
+      if (watched.contains(cell) || monster.boss() ||
+          (steps_ + id) % kFarTicks == 0) {
+        // Its sight is metres, so whoever it can see is in its cell or one
+        // round it: those are the players it looks at, not everyone in the
+        // land.
+        Act(monster, Around(players_in, cell),
+            std::exchange(monster.missed, {}));
         ++thinking_.monsters;
       }
     }
@@ -1825,7 +1831,8 @@ void World::Lose(uint32_t id) {
   Tell(winner, Msg("You won the duel against $0.", Name(players_.at(id).name)));
 }
 
-void World::Act(Monster& monster, std::chrono::nanoseconds time) {
+void World::Act(Monster& monster, const std::vector<uint32_t>& around,
+                std::chrono::nanoseconds time) {
   // As a player's, its cooldowns run down whatever it's doing.
   RunDown(monster.cooldowns, time);
   if (monster.motion == Motion::kDead) {
@@ -1883,7 +1890,7 @@ void World::Act(Monster& monster, std::chrono::nanoseconds time) {
     monster.motion = Motion::kIdle;
     return;
   }
-  Hunt(monster, players_, terrain_, time, random_);
+  Hunt(monster, players_, around, terrain_, time, random_);
 }
 
 void World::CallAdds(uint32_t id, std::size_t phase) {

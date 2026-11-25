@@ -191,8 +191,8 @@ void Wander(Monster& monster, const Terrain& terrain,
   }
 }
 
-uint32_t Spot(const Monster& monster,
-              const std::map<uint32_t, Player>& players) {
+uint32_t Spot(const Monster& monster, const std::map<uint32_t, Player>& players,
+              const std::vector<uint32_t>& around) {
   const auto in_leash = [&monster](const Player& player) {
     return player.motion != Motion::kDead &&
            std::hypot(player.x - monster.home_x, player.z - monster.home_z) <=
@@ -215,7 +215,8 @@ uint32_t Spot(const Monster& monster,
   }
   uint32_t nearest = 0;
   float closest = monster.sight;
-  for (const auto& [id, player] : players) {
+  for (const uint32_t id : around) {
+    const Player& player = players.at(id);
     const float away = std::hypot(player.x - monster.x, player.z - monster.z);
     if (in_leash(player) && away <= closest) {
       nearest = id;
@@ -226,13 +227,13 @@ uint32_t Spot(const Monster& monster,
 }
 
 void Hunt(Monster& monster, const std::map<uint32_t, Player>& players,
-          const Terrain& terrain, std::chrono::nanoseconds time,
-          std::mt19937& random) {
+          const std::vector<uint32_t>& around, const Terrain& terrain,
+          std::chrono::nanoseconds time, std::mt19937& random) {
   if (monster.evading) {
     GoHome(monster, terrain, time, random);
     return;
   }
-  monster.prey = Spot(monster, players);
+  monster.prey = Spot(monster, players, around);
   // Once everyone who's hurt it has died, left or got past its leash, it
   // forgets them. A boss goes home to start again, healed, so that a fight
   // that's lost doesn't leave it weaker for the next.

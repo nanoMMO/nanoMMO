@@ -57,12 +57,12 @@ TEST(Monsters, RunsAtPlayersItSeesThenSwings) {
   const std::map<uint32_t, nanommo::Player> players = {{1, {.x = 2.5f}}};
 
   const nanommo::Terrain board;
-  nanommo::Hunt(monster, players, board, kTick, random);
+  nanommo::Hunt(monster, players, {1}, board, kTick, random);
   EXPECT_EQ(monster.prey, 1u);
   EXPECT_EQ(monster.motion, nanommo::Motion::kRun);
 
   for (int tick = 0; tick < 10; ++tick) {
-    nanommo::Hunt(monster, players, board, kTick, random);
+    nanommo::Hunt(monster, players, {1}, board, kTick, random);
   }
   EXPECT_FLOAT_EQ(monster.x, 2.5f - monster.reach);
   EXPECT_EQ(monster.motion, nanommo::Motion::kAttack);
@@ -73,13 +73,31 @@ TEST(Monsters, SpotsLivingPlayersInSightAndNearHome) {
       nanommo::MonsterOf(nanommo::testing::Skeleton(), -3.0f, 0.0f);
   monster.home_x = -3.0f;
 
-  EXPECT_EQ(nanommo::Spot(monster, {{1, {.x = 0.5f}}}), 0u);
-  EXPECT_EQ(nanommo::Spot(
-                monster, {{1, {.x = -1.0f, .motion = nanommo::Motion::kDead}}}),
-            0u);
+  EXPECT_EQ(nanommo::Spot(monster, {{1, {.x = 0.5f}}}, {1}), 0u);
+  EXPECT_EQ(
+      nanommo::Spot(monster,
+                    {{1, {.x = -1.0f, .motion = nanommo::Motion::kDead}}}, {1}),
+      0u);
   monster.x = 0.0f;
-  EXPECT_EQ(nanommo::Spot(monster, {{1, {.x = 1.5f}}}), 0u);
-  EXPECT_EQ(nanommo::Spot(monster, {{1, {.x = -1.0f}}, {2, {.x = 0.5f}}}), 2u);
+  EXPECT_EQ(nanommo::Spot(monster, {{1, {.x = 1.5f}}}, {1}), 0u);
+  EXPECT_EQ(
+      nanommo::Spot(monster, {{1, {.x = -1.0f}}, {2, {.x = 0.5f}}}, {1, 2}),
+      2u);
+}
+
+TEST(Monsters, SpotsOnlyThePlayersAroundIt) {
+  nanommo::Monster monster =
+      nanommo::MonsterOf(nanommo::testing::Skeleton(), 0.0f, 0.0f);
+  const std::map<uint32_t, nanommo::Player> players = {{1, {.x = 1.0f}},
+                                                       {2, {.x = 2.0f}}};
+
+  EXPECT_EQ(nanommo::Spot(monster, players, {1, 2}), 1u);
+  // Whoever isn't around it, it doesn't look at.
+  EXPECT_EQ(nanommo::Spot(monster, players, {2}), 2u);
+  EXPECT_EQ(nanommo::Spot(monster, players, {}), 0u);
+  // Someone who's hurt it, it goes for, around it or not.
+  monster.threat[1] = 10;
+  EXPECT_EQ(nanommo::Spot(monster, players, {}), 1u);
 }
 
 TEST(Monsters, CampsAboveTheBeachAwayFromTheMiddle) {

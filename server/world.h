@@ -632,7 +632,9 @@ class World {
   /// The monster the player's just killed, for each of their quests that
   /// asks for its kind, until they've killed as many as it asks.
   void Count(uint32_t id, Player& player, const Monster& monster);
-  void Act(Monster& monster, std::chrono::nanoseconds time);
+  /// The monster thinks, of the players around it, by their ids.
+  void Act(Monster& monster, const std::vector<uint32_t>& around,
+           std::chrono::nanoseconds time);
   /// The adds of the boss's phase, by their places among its phases, round
   /// it, unless it's died since.
   void CallAdds(uint32_t id, std::size_t phase);

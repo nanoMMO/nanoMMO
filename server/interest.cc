@@ -28,9 +28,9 @@ bool Near(Cell from, Cell to) {
          std::abs(from.z - to.z) <= kInterestCells;
 }
 
-std::set<Cell> Watched(const std::map<uint32_t, Player>& players) {
+std::set<Cell> Watched(const Cells& players) {
   std::set<Cell> watched;
-  for (const auto& [cell, here] : CellsOf(players)) {
+  for (const auto& [cell, here] : players) {
     for (int dz = -kInterestCells; dz <= kInterestCells; ++dz) {
       for (int dx = -kInterestCells; dx <= kInterestCells; ++dx) {
         watched.insert({.x = cell.x + dx, .z = cell.z + dz});
@@ -38,6 +38,16 @@ std::set<Cell> Watched(const std::map<uint32_t, Player>& players) {
     }
   }
   return watched;
+}
+
+std::vector<uint32_t> Around(const Cells& cells, Cell cell) {
+  std::vector<uint32_t> ids;
+  for (int dz = -1; dz <= 1; ++dz) {
+    for (int dx = -1; dx <= 1; ++dx) {
+      Gather(cells, {.x = cell.x + dx, .z = cell.z + dz}, ids);
+    }
+  }
+  return ids;
 }
 
 std::map<Cell, View> Views(const std::map<uint32_t, Player>& players,
