@@ -169,6 +169,16 @@
           "refId": "C",
           "expr": "sum by (world) (rate(nanommo_monsters_duration_seconds_sum[15s])) / sum by (world) (rate(nanommo_monsters_duration_seconds_count[15s]))",
           "legendFormat": "monsters {{world}}"
+        },
+        {
+          "refId": "D",
+          "expr": "sum by (world) (rate(nanommo_broadcast_duration_seconds_sum[15s])) / sum by (world) (rate(nanommo_broadcast_duration_seconds_count[15s]))",
+          "legendFormat": "worlds {{world}}"
+        },
+        {
+          "refId": "E",
+          "expr": "sum by (world) (rate(nanommo_delta_duration_seconds_sum[15s])) / sum by (world) (rate(nanommo_delta_duration_seconds_count[15s]))",
+          "legendFormat": "delta {{world}}"
         }
       ]
     },

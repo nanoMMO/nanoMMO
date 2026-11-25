@@ -57,6 +57,18 @@ Metrics::Metrics()
                             .Help("Time spent on the monsters, in each tick")
                             .Register(*registry_)
                             .Add({}, MonsterBuckets())),
+      broadcast_seconds_(prometheus::BuildHistogram()
+                             .Name("nanommo_broadcast_duration_seconds")
+                             .Help("Time spent putting the worlds together and "
+                                   "sending them, in each tick")
+                             .Register(*registry_)
+                             .Add({}, TimeBuckets())),
+      delta_seconds_(prometheus::BuildHistogram()
+                         .Name("nanommo_delta_duration_seconds")
+                         .Help("Time spent finding what each client has of its "
+                               "world already, in each tick")
+                         .Register(*registry_)
+                         .Add({}, TimeBuckets())),
       save_seconds_(prometheus::BuildHistogram()
                         .Name("nanommo_save_duration_seconds")
                         .Help("Time spent saving players, in each tick")
@@ -126,6 +138,12 @@ void Metrics::ObserveMonsters(std::size_t thinking,
                               std::chrono::nanoseconds time) {
   monsters_thinking_.Set(static_cast<double>(thinking));
   monsters_seconds_.Observe(std::chrono::duration<double>(time).count());
+}
+
+void Metrics::ObserveBroadcast(std::chrono::nanoseconds time,
+                               std::chrono::nanoseconds delta) {
+  broadcast_seconds_.Observe(std::chrono::duration<double>(time).count());
+  delta_seconds_.Observe(std::chrono::duration<double>(delta).count());
 }
 
 void Metrics::ObserveSave(std::chrono::nanoseconds time) {

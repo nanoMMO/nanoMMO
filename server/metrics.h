@@ -28,6 +28,11 @@ class Metrics {
   /// they took.
   void ObserveMonsters(std::size_t thinking, std::chrono::nanoseconds time);
 
+  /// How long putting the worlds together and sending them took in a tick,
+  /// and the part of that spent finding what each client has already.
+  void ObserveBroadcast(std::chrono::nanoseconds time,
+                        std::chrono::nanoseconds delta);
+
   void ObserveSave(std::chrono::nanoseconds time);
 
   void AddBytesSent(std::size_t bytes);
@@ -62,6 +67,8 @@ class Metrics {
   prometheus::Histogram& tick_seconds_;
   prometheus::Gauge& monsters_thinking_;
   prometheus::Histogram& monsters_seconds_;
+  prometheus::Histogram& broadcast_seconds_;
+  prometheus::Histogram& delta_seconds_;
   prometheus::Histogram& save_seconds_;
   prometheus::Counter& bytes_sent_;
   prometheus::Counter& messages_received_;

@@ -56,6 +56,24 @@ TEST(Metrics, KeepsHowManyMonstersThoughtAndHowLongTheyTook) {
       Has(text, R"(nanommo_monsters_duration_seconds_bucket{le="0.0005"} 1)"));
 }
 
+TEST(Metrics, KeepsTheBroadcastsTimeAndTheDeltasPartOfIt) {
+  nanommo::Metrics metrics;
+  metrics.ObserveBroadcast(std::chrono::milliseconds(25),
+                           std::chrono::milliseconds(15));
+  const std::string text = Scrape(metrics);
+
+  EXPECT_TRUE(Has(text, "nanommo_broadcast_duration_seconds_count 1"));
+  EXPECT_TRUE(
+      Has(text, R"(nanommo_broadcast_duration_seconds_bucket{le="0.02"} 0)"));
+  EXPECT_TRUE(
+      Has(text, R"(nanommo_broadcast_duration_seconds_bucket{le="0.03"} 1)"));
+  EXPECT_TRUE(Has(text, "nanommo_delta_duration_seconds_count 1"));
+  EXPECT_TRUE(
+      Has(text, R"(nanommo_delta_duration_seconds_bucket{le="0.01"} 0)"));
+  EXPECT_TRUE(
+      Has(text, R"(nanommo_delta_duration_seconds_bucket{le="0.02"} 1)"));
+}
+
 TEST(Metrics, CountsThePlayersDroppedByWhy) {
   nanommo::Metrics metrics;
   // Both are there before anyone's dropped, at zero.

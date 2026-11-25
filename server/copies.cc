@@ -14,6 +14,7 @@
 #include "server/monsters.h"
 #include "server/npcs.h"
 #include "terrain/lands.h"
+#include "tracy/Tracy.hpp"
 
 namespace nanommo {
 
@@ -123,6 +124,7 @@ int Copies::players() const {
 }
 
 void Copies::Step(std::chrono::nanoseconds time) {
+  ZoneScoped;
   thinking_ = {};
   for (auto it = copies_.begin(); it != copies_.end();) {
     Copy& copy = it->second;

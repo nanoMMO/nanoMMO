@@ -253,6 +253,7 @@ void Server::Accept() {
 
       const auto on_message = [this, id](Session& session,
                                          const std::string& bytes) {
+        ZoneScopedN("message");
         metrics_.AddMessageReceived();
         if (*id == 0) {
           *id = HandleHello(session, bytes);
@@ -1080,6 +1081,7 @@ void Server::AskToWar(uint32_t id, const std::string& name) {
 }
 
 void Server::ReadWars() {
+  ZoneScoped;
   const auto now = std::chrono::steady_clock::now();
   if (now - wars_read_ < kReadWarsEvery) {
     return;
@@ -1133,6 +1135,7 @@ void Server::TellKills(const std::vector<WarKill>& kills) {
 }
 
 void Server::ReadWindow() {
+  ZoneScoped;
   const auto now = std::chrono::steady_clock::now();
   if (battles_ == nullptr || now - window_read_ < kReadWindowEvery) {
     return;
@@ -1446,6 +1449,7 @@ void Server::Tick() {
 }
 
 void Server::ApplyInputs() {
+  ZoneScoped;
   inputs_.Apply([this](uint32_t id) { return WorldOf(id); });
 }
 
@@ -1474,6 +1478,7 @@ void Server::SaveChanged(const std::vector<WarKill>& kills) {
 }
 
 void Server::RenewLeases() {
+  ZoneScoped;
   const auto now = std::chrono::steady_clock::now();
   if (now - renewed_ < kRenewEvery) {
     return;
@@ -1603,6 +1608,7 @@ void Server::ShowEvents(const std::vector<Event>& happened) {
 
 void Server::Broadcast() {
   ZoneScoped;
+  const auto start = std::chrono::steady_clock::now();
   // Names, kinds, levels, weapons and the most health a unit can have change
   // now and then, and looks and NPCs never do, so they go out once a second,
   // and the clients keep them in between.
@@ -1615,18 +1621,21 @@ void Server::Broadcast() {
     battle.set_left(static_cast<uint32_t>(left));
     battle.mutable_kills()->insert(kills_.begin(), kills_.end());
   }
+  std::chrono::nanoseconds delta{0};
   for (const auto& [id, copy] : copies_.all()) {
-    BroadcastCopy(copy, full, battle);
+    delta += BroadcastCopy(copy, full, battle);
   }
+  metrics_.ObserveBroadcast(std::chrono::steady_clock::now() - start, delta);
 }
 
-void Server::BroadcastCopy(const Copy& copy, bool full,
-                           const protocol::Battle& battle) {
+std::chrono::nanoseconds Server::BroadcastCopy(const Copy& copy, bool full,
+                                               const protocol::Battle& battle) {
   const World& land = copy.world;
   // A dungeon's copy waits for its player with nobody to send it to.
   if (land.players().empty()) {
-    return;
+    return {};
   }
+  ZoneScoped;
   // Each player and monster is serialized once a tick, and what each cell
   // gets is put together from those pieces.
   std::map<uint32_t, std::string> players;
@@ -1668,9 +1677,15 @@ void Server::BroadcastCopy(const Copy& copy, bool full,
   const int64_t sent = NowMicros();
   // The same for everyone in the land, from the wall clock.
   const protocol::Sky sky = SkyAt(copy.land, UnixMs());
-  for (const auto& [cell, view] :
-       Views(land.players(), land.monsters(), copy.npc_cells)) {
+  std::chrono::nanoseconds delta{0};
+  std::map<Cell, View> views;
+  {
+    ZoneScopedN("views");
+    views = Views(land.players(), land.monsters(), copy.npc_cells);
+  }
+  for (const auto& [cell, view] : views) {
     for (const uint32_t id : view.here) {
+      ZoneScopedN("client");
       const auto session = sessions_.find(id);
       if (session == sessions_.end()) {
         continue;
@@ -1678,8 +1693,10 @@ void Server::BroadcastCopy(const Copy& copy, bool full,
       // Each client's world is its own now, as each has a world of its own
       // whole, and what's changed since differs.
       std::string still;
+      const auto found = std::chrono::steady_clock::now();
       std::vector<std::string_view> pieces =
           Delta(id, copy, view, players, monsters, sent, still);
+      delta += std::chrono::steady_clock::now() - found;
       if (full) {
         for (const uint32_t npc : view.npcs) {
           pieces.push_back(npcs.at(npc));
@@ -1695,14 +1712,21 @@ void Server::BroadcastCopy(const Copy& copy, bool full,
       std::string own = you.SerializeAsString();
       const auto udp = udp_clients_.find(id);
       if (udp != udp_clients_.end()) {
+        std::vector<std::string> parts;
+        {
+          ZoneScopedN("split");
+          parts = Split(pieces, sent);
+        }
+        ZoneScopedN("send");
         // A datagram arrives whole or not at all, so it needs no size in front.
-        for (std::string& part : Split(pieces, sent)) {
+        for (std::string& part : parts) {
           const auto bytes =
               std::make_shared<const std::string>(std::move(part));
           metrics_.AddBytesSent(bytes->size() + own.size());
           SendTo(udp->second, bytes, own);
         }
       } else {
+        ZoneScopedN("send");
         protocol::World stamp;
         stamp.set_sent(sent);
         std::string bytes = stamp.SerializeAsString();
@@ -1716,6 +1740,7 @@ void Server::BroadcastCopy(const Copy& copy, bool full,
       }
     }
   }
+  return delta;
 }
 
 std::vector<std::string_view> Server::Delta(
@@ -1723,6 +1748,7 @@ std::vector<std::string_view> Server::Delta(
     const std::map<uint32_t, std::string>& players,
     const std::map<uint32_t, std::string>& monsters, int64_t sent,
     std::string& still) {
+  ZoneScoped;
   std::map<int64_t, Sent>& history = history_[id];
   // The world the client has whole, if we still have what we sent in it,
   // and it was in this copy of the land.
@@ -1786,6 +1812,7 @@ std::vector<std::string_view> Server::Delta(
 }
 
 void Server::SendChat() {
+  ZoneScoped;
   if (chat_.chat().empty()) {
     return;
   }
@@ -1801,6 +1828,7 @@ void Server::SendChat() {
 }
 
 void Server::SendBags() {
+  ZoneScoped;
   for (const auto& [copy_id, copy] : copies_.all()) {
     for (const auto& [id, player] : copy.world.players()) {
       const uint32_t revision = player.inventory.revision();
@@ -1819,6 +1847,7 @@ void Server::SendBags() {
 }
 
 void Server::SendQuests() {
+  ZoneScoped;
   for (const auto& [copy_id, copy] : copies_.all()) {
     for (const auto& [id, player] : copy.world.players()) {
       const auto session = sessions_.find(id);
@@ -1839,6 +1868,7 @@ void Server::SendQuests() {
 }
 
 void Server::SendGuilds() {
+  ZoneScoped;
   // Each guild's roster is read once, for all its players who get news.
   std::map<uint32_t, std::vector<protocol::GuildMember>> rosters;
   for (const uint32_t id : guild_news_) {
@@ -1881,6 +1911,7 @@ void Server::SendGuilds() {
 }
 
 void Server::SendTrades() {
+  ZoneScoped;
   // A trade has to arrive, as a bag does, so it goes on its own, over TCP, to
   // each side, and with nobody in it once it's over.
   for (const uint32_t id : copies_.TakeTradeNews()) {
@@ -1898,6 +1929,7 @@ void Server::SendTrades() {
 }
 
 void Server::SendDuels() {
+  ZoneScoped;
   // Like a trade, on its own, over TCP, to each side, and with nobody in it
   // once it's over.
   for (const uint32_t id : copies_.TakeDuelNews()) {

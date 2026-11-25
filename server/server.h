@@ -202,9 +202,10 @@ class Server {
   /// that a client getting the world over TCP has the units it's about first.
   void ShowEvents(const std::vector<Event>& happened);
   void Broadcast();
-  /// With how long Campus Martius has left, while it's open.
-  void BroadcastCopy(const Copy& copy, bool full,
-                     const protocol::Battle& battle);
+  /// With how long Campus Martius has left, while it's open. Returns how
+  /// long finding what its clients have already took.
+  std::chrono::nanoseconds BroadcastCopy(const Copy& copy, bool full,
+                                         const protocol::Battle& battle);
   /// What goes to the player's client in this world: the pieces of the
   /// players and monsters in view that have changed since the world it has
   /// whole, and the rest by their ids, in still, which is one more piece. It
