@@ -62,10 +62,6 @@ constexpr std::chrono::seconds kStoryRefill{10};
 constexpr int kItemBurst = 10;
 constexpr std::chrono::milliseconds kItemRefill{100};
 
-// A second of the worlds each client was sent, to leave out of the next what
-// hasn't changed since the one it has.
-constexpr std::size_t kMostRemembered = 20;
-
 // Each guild action is a transaction in MySQL, which the tick waits for, so a
 // player gets three at once, and then one a second.
 constexpr int kGuildBurst = 3;
@@ -464,7 +460,7 @@ void Server::Leave(uint32_t id) {
   duel_limits_.erase(id);
   craft_limits_.erase(id);
   inputs_.Leave(id);
-  history_.erase(id);
+  remembered_.erase(id);
   seen_.erase(id);
   if (const auto member = members_.find(id); member != members_.end()) {
     const uint32_t guild = member->second.guild;
@@ -1623,12 +1619,13 @@ void Server::Broadcast() {
   }
   std::chrono::nanoseconds delta{0};
   for (const auto& [id, copy] : copies_.all()) {
-    delta += BroadcastCopy(copy, full, battle);
+    delta += BroadcastCopy(id, copy, full, battle);
   }
   metrics_.ObserveBroadcast(std::chrono::steady_clock::now() - start, delta);
 }
 
-std::chrono::nanoseconds Server::BroadcastCopy(const Copy& copy, bool full,
+std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
+                                               const Copy& copy, bool full,
                                                const protocol::Battle& battle) {
   const World& land = copy.world;
   // A dungeon's copy waits for its player with nobody to send it to.
@@ -1636,11 +1633,14 @@ std::chrono::nanoseconds Server::BroadcastCopy(const Copy& copy, bool full,
     return {};
   }
   ZoneScoped;
-  // Each player and monster is serialized once a tick, and what each cell
-  // gets is put together from those pieces.
-  std::map<uint32_t, std::string> players;
-  std::map<uint32_t, std::string> monsters;
+  // Each player and monster is serialized once a tick, and hashed once, for
+  // each client's world to be checked against, and what each client gets is
+  // put together from those pieces.
+  absl::flat_hash_map<uint32_t, Serialized> players;
+  absl::flat_hash_map<uint32_t, Serialized> monsters;
   std::map<uint32_t, std::string> npcs;
+  players.reserve(land.players().size());
+  monsters.reserve(land.monsters().size());
   {
     ZoneScopedN("serialize");
     for (const auto& [id, player] : land.players()) {
@@ -1657,7 +1657,7 @@ std::chrono::nanoseconds Server::BroadcastCopy(const Copy& copy, bool full,
         // Their guild goes with their name, once a second.
         entry.set_guild(member->second.name);
       }
-      players[id] = Piece(entry);
+      players.emplace(id, Serialized(Piece(entry)));
     }
     for (const auto& [id, monster] : land.monsters()) {
       protocol::Monster entry = ToProtocol(id, monster);
@@ -1666,7 +1666,7 @@ std::chrono::nanoseconds Server::BroadcastCopy(const Copy& copy, bool full,
         entry.clear_level();
         entry.clear_max_health();
       }
-      monsters[id] = Piece(entry);
+      monsters.emplace(id, Serialized(Piece(entry)));
     }
     if (full) {
       for (const auto& [id, npc] : land.npcs()) {
@@ -1695,7 +1695,7 @@ std::chrono::nanoseconds Server::BroadcastCopy(const Copy& copy, bool full,
       std::string still;
       const auto found = std::chrono::steady_clock::now();
       std::vector<std::string_view> pieces =
-          Delta(id, copy, view, players, monsters, sent, still);
+          Delta(id, copy_id, view, players, monsters, sent, still);
       delta += std::chrono::steady_clock::now() - found;
       if (full) {
         for (const uint32_t npc : view.npcs) {
@@ -1744,69 +1744,39 @@ std::chrono::nanoseconds Server::BroadcastCopy(const Copy& copy, bool full,
 }
 
 std::vector<std::string_view> Server::Delta(
-    uint32_t id, const Copy& copy, const View& view,
-    const std::map<uint32_t, std::string>& players,
-    const std::map<uint32_t, std::string>& monsters, int64_t sent,
+    uint32_t id, uint32_t copy_id, const View& view,
+    const absl::flat_hash_map<uint32_t, Serialized>& players,
+    const absl::flat_hash_map<uint32_t, Serialized>& monsters, int64_t sent,
     std::string& still) {
   ZoneScoped;
-  std::map<int64_t, Sent>& history = history_[id];
-  // The world the client has whole, if we still have what we sent in it,
-  // and it was in this copy of the land.
+  Remembered& remembered = remembered_[id];
   const auto seen = seen_.find(id);
-  auto baseline = history.end();
-  if (seen != seen_.end()) {
-    const auto found = history.find(seen->second);
-    if (found != history.end() && found->second.copy == &copy) {
-      baseline = found;
-    }
-  }
-  Sent& now = history[sent];
-  now.copy = &copy;
+  remembered.Start(sent, copy_id, seen != seen_.end() ? seen->second : 0);
   std::vector<std::string_view> pieces;
-  // Whether the piece has changed since the world the client has, which it
-  // then needs. Either way, this world has it. Each world sent since has to
-  // have had it the same too, as the client may have had those: one that
-  // changed and changed back would leave it with the change.
-  const auto changed = [&](uint64_t key, std::string_view piece) {
-    const std::size_t hash = std::hash<std::string_view>{}(piece);
-    now.pieces[key] = hash;
-    bool same = baseline != history.end();
-    // The end too, should the clock have stepped back past the client's.
-    for (auto world = baseline;
-         same && world != history.end() && world->first != sent; ++world) {
-      const auto before = world->second.pieces.find(key);
-      same = world->second.copy == &copy &&
-             before != world->second.pieces.end() && before->second == hash;
-    }
-    if (same) {
-      return false;
-    }
-    pieces.push_back(piece);
-    return true;
-  };
+  pieces.reserve(view.players.size() + view.monsters.size() + 1);
+  // Each piece the client has as it is goes by its id alone, and the rest
+  // whole.
   protocol::World unchanged;
   for (const uint32_t player : view.players) {
-    if (!changed(player, players.at(player))) {
+    const Serialized& serialized = players.at(player);
+    if (remembered.Has(player, serialized.hash)) {
       unchanged.add_still_players(player);
+    } else {
+      pieces.push_back(serialized.piece);
     }
   }
   // A monster's id goes above a player's, as the two count apart.
   for (const uint32_t monster : view.monsters) {
-    if (!changed(uint64_t{1} << 32 | monster, monsters.at(monster))) {
+    const Serialized& serialized = monsters.at(monster);
+    if (remembered.Has(uint64_t{1} << 32 | monster, serialized.hash)) {
       unchanged.add_still_monsters(monster);
+    } else {
+      pieces.push_back(serialized.piece);
     }
   }
   if (unchanged.still_players_size() + unchanged.still_monsters_size() > 0) {
     still = unchanged.SerializeAsString();
     pieces.push_back(still);
-  }
-  // The client never asks for one older than the world it has, and a second
-  // of them is plenty.
-  if (seen != seen_.end()) {
-    history.erase(history.begin(), history.lower_bound(seen->second));
-  }
-  while (history.size() > kMostRemembered) {
-    history.erase(history.begin());
   }
   return pieces;
 }

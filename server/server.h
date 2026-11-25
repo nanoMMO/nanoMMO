@@ -15,6 +15,7 @@
 #include <string_view>
 #include <vector>
 
+#include "absl/container/flat_hash_map.h"
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
 #include "asio/io_context.hpp"
@@ -34,6 +35,7 @@
 #include "server/interest.h"
 #include "server/metrics.h"
 #include "server/players.h"
+#include "server/remembered.h"
 #include "server/session.h"
 #include "server/storyteller.h"
 #include "server/token_bucket.h"
@@ -202,18 +204,19 @@ class Server {
   /// that a client getting the world over TCP has the units it's about first.
   void ShowEvents(const std::vector<Event>& happened);
   void Broadcast();
-  /// With how long Campus Martius has left, while it's open. Returns how
-  /// long finding what its clients have already took.
-  std::chrono::nanoseconds BroadcastCopy(const Copy& copy, bool full,
+  /// The copy, by its id, with how long Campus Martius has left, while it's
+  /// open. Returns how long finding what its clients have already took.
+  std::chrono::nanoseconds BroadcastCopy(uint32_t copy_id, const Copy& copy,
+                                         bool full,
                                          const protocol::Battle& battle);
   /// What goes to the player's client in this world: the pieces of the
   /// players and monsters in view that have changed since the world it has
   /// whole, and the rest by their ids, in still, which is one more piece. It
   /// remembers what it sent, for the next.
   std::vector<std::string_view> Delta(
-      uint32_t id, const Copy& copy, const View& view,
-      const std::map<uint32_t, std::string>& players,
-      const std::map<uint32_t, std::string>& monsters, int64_t sent,
+      uint32_t id, uint32_t copy_id, const View& view,
+      const absl::flat_hash_map<uint32_t, Serialized>& players,
+      const absl::flat_hash_map<uint32_t, Serialized>& monsters, int64_t sent,
       std::string& still);
   void SendChat();
   /// To each player whose bag has changed since we last sent it.
@@ -296,14 +299,9 @@ class Server {
   /// Each player's numbered inputs that haven't been applied yet, and the
   /// last one that has.
   Inputs inputs_;
-  /// What each client was sent in its last worlds, by when each was sent:
-  /// the copy of the land it was in, as ids are a land's own, and each
-  /// player's and monster's piece, by its hash.
-  struct Sent {
-    const Copy* copy = nullptr;
-    std::map<uint64_t, std::size_t> pieces;
-  };
-  std::map<uint32_t, std::map<int64_t, Sent>> history_;
+  /// What each client was sent in its last worlds, to leave out of the next
+  /// what it has.
+  std::map<uint32_t, Remembered> remembered_;
   /// The newest world each client has whole, by when it was sent.
   std::map<uint32_t, int64_t> seen_;
   /// The revision of each player's bag we sent them last.

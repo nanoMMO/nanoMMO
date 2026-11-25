@@ -51,7 +51,7 @@ add_library(nanommo_server_core
   server.cc metrics.cc password.cc database.cc events.cc
   accounts.cc characters.cc guilds.cc players.cc redis.cc tokens.cc
   login_server.cc consul.cc token_bucket.cc stories.cc storyteller.cc recorder.cc
-  battles.cc
+  battles.cc remembered.cc
 )
 target_include_directories(nanommo_server_core PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(nanommo_server_core PUBLIC
@@ -59,6 +59,7 @@ target_link_libraries(nanommo_server_core PUBLIC
   PkgConfig::sodium PkgConfig::mysqlclient hiredis
   httplib::httplib nlohmann_json::nlohmann_json
   absl::memory absl::status absl::statusor absl::strings absl::time absl::absl_check
+  absl::flat_hash_map
 )
 
 add_executable(nanommo_server main.cc)
