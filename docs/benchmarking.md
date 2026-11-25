@@ -3,8 +3,9 @@
 `tools/bench/load.sh` measures how the server copes as players arrive. With the stack from
 `compose.yaml` running, it adds bots in steps, 250 at a time by default, and after each step it asks
 Prometheus about the last 25 seconds: the players online, the ticks the server managed each second,
-the tick's p50 and p99, the megabytes it sent each second, and the p99 of saving the players. It
-needs `curl` and `jq`.
+the tick's p50 and p99, the megabytes it sent each second, the p99 of saving the players, and what
+the monsters cost: their mean time in a tick, in microseconds (`monsters_us`), and how many thought
+in each (`monsters_thinking`). It needs `curl` and `jq`.
 
 ```bash
 docker compose up -d --build
@@ -50,7 +51,7 @@ server's own system call, under `udp_sendmsg`. Players on other machines cost th
 sending.
 
 [Tracy](https://github.com/wolfpld/tracy) shows each tick as a frame, with the time spent in the
-step, the broadcast, and each client's serialize and send. Its client is in the profile image only,
+step, the monsters' part of it, the broadcast, and each client's serialize and send. Its client is in the profile image only,
 and records nothing until the profiler connects. The profiler has to be the release the server is
 built with, 0.14.1: on a Mac, `brew install tracy`, then connect to `localhost`, port 8086.
 
@@ -59,6 +60,42 @@ of the players. Now it serializes each player and monster once a tick, and the s
 bytes, followed by each client's own id. Most of the tick goes on the kernel sending the bytes, packet
 by packet, which is why each player gets what's near them, and no more (see
 [What each player gets](networking.md#what-each-player-gets)).
+
+## What the monsters cost
+
+Each world times its monsters in each tick, on the clock on the wall, and counts those that
+thought (`Thinking`, in `server/world.h`), for Prometheus. Episode 101 measured them on the Apple
+M4 Pro, with the bots on the same machine, and only the servers the bots need and Prometheus
+running: before, as every monster thought every tick and looked at every player in its land, and
+after the monsters far from every player think once a second, and each looks for players in the
+cells round it
+([decision 51](decisions/0051-monsters-think-once-a-second-far-from-every-player-and-look-for-players-in-the-cells-round-them.md)):
+
+| Bots | Monsters that think in a tick | Their time in a tick | Their share of the tick | The tick (mean) |
+|---|---|---|---|---|
+| 10, spread over the island | 242 → 93 | 84 → 96 µs | 6.0% → 6.9% | 1.4 → 1.4 ms |
+| 100 at war in the middle of the Meadows, three runs of each | 845 → 211 | 315 → 220 µs | 5.1% → 3.4% | 6.2 → 6.5 ms |
+| 400, spread (`load.sh 100 12`), the most at 20 ticks a second | 444 → 152 | 247 → 149 µs | 0.7% → 0.5% | 34.1 → 28.1 ms |
+| 1,200, spread, at 2.5 ticks a second | 3,077 → 630 | 1.58 → 0.81 ms | 0.5% → 0.2% | 343 → 365 ms |
+
+- Each change does a part. Thinking less alone, measured the same way earlier that day, took the
+  war's monsters from 326 µs a tick to 241, and left 400 spread bots' at 241, from 214: the monsters
+  that slept were the cheap ones, in lands with one player or none, and those near the players each
+  still looked at every player in the land. Looking only in the cells round it took those to 149.
+- Apart from the network, with players standing in the Meadows, the monsters' time in a tick, before,
+  thinking less, and both: 100 players within 20 metres of the middle, 54, 26 and 18 µs, and 400,
+  200, 92 and 56. Spread within 170 metres, 100 players, 56, 75 and 45 µs, 400, 197, 231 and 100,
+  and 1,000, 683, 744 and 187. Finding which cells are watched (`Watched`) takes 20 to 50 µs with
+  the players spread over many cells.
+- With 10 bots, the monsters cost what they did: a monster that rests costs next to nothing, and ten
+  players are few to look at.
+- The tick's mean didn't get faster. With 100 at war it was 0.1 to 0.5 ms higher after, in each of
+  three pairs of runs, one of them started after three idle minutes, while the monsters took 0.1 ms
+  less. The bots never play quite the same way twice, and the more of them wander into a Crypt copy
+  of their own, the lighter the war in the Meadows. With 400 spread it was 6 ms lower. Neither is
+  the monsters'.
+- The server kept its 20 ticks a second up to 400 bots, before and after, and fell behind from 500.
+  Each 100 bots took a core of their own.
 
 ## Chaos experiments
 

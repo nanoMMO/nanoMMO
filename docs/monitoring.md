@@ -3,11 +3,13 @@
 ## Monitoring and load
 
 Each world serves its metrics for Prometheus at http://localhost:9464/metrics: the players online in each land,
-how long each tick takes, how long saving the players takes in each tick, the bytes it sends, the
-messages it receives, the lines of chat, said or refused, and the stories asked for, told, refused
-or failed, with how long each one took, the players it dropped without saving them, by why
-(`nanommo_players_dropped_total`), and the war kills it handed the saver, for their wars' scores
-(`nanommo_war_kills_total`), which the scores in MySQL should add up to. The bots serve theirs on
+how long each tick takes, how many monsters thought in the last tick (`nanommo_monsters_thinking`)
+and how long they took in each (`nanommo_monsters_duration_seconds`), how long saving the players
+takes in each tick, the bytes it sends, the messages it receives, the lines of chat, said or
+refused, and the stories asked for, told, refused or failed, with how long each one took, the
+players it dropped without saving them, by why (`nanommo_players_dropped_total`), and the war
+kills it handed the saver, for their wars' scores (`nanommo_war_kills_total`), which the scores in
+MySQL should add up to. The bots serve theirs on
 port 9465: how old the world on a player's screen would be, by transport, and how long each bot's
 login took, by what came of it, timeouts too (`nanommo_bot_login_duration_seconds`). The saver
 serves its on port 9466: `nanommo_duplicate_items`, the serials that more than one item in MySQL
@@ -22,8 +24,9 @@ from.
 in Consul and scrapes each of them every two seconds, with its name as the `world` label, and a
 world's Campus Martius with `campus="1"` too, from its registration (see
 [Worlds](worlds.md#campus-martius)), and Grafana, with a dashboard of those metrics, world by world,
-where a world's players add up across its instances, its Campus Martius's too. The dashboard and Grafana's data source are files in
-`monitoring/`, so they're set up the same way on any machine.
+where a world's players add up across its instances, its Campus Martius's too, and the tick's
+duration has the monsters' mean time in a tick beside its p50 and p99. The dashboard and Grafana's
+data source are files in `monitoring/`, so they're set up the same way on any machine.
 
 ```bash
 docker compose up -d --build

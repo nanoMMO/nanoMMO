@@ -7,6 +7,33 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.101.0 (2026-11-25)
+
+- Monsters that no player's near think once a second, where every monster thought every tick. A
+  monster in a cell whose units a player gets, their own and two each way, thinks every tick, as
+  before; any other, once in 20 ticks (`World::kFarTicks`), on the tick its id gives it, so a
+  twentieth of them think in each. It's given all the time it missed when it next thinks, and at
+  once when a player comes near, in that tick, so it's sent caught up. A boss thinks every tick.
+- A monster that thinks looks for a player to go for among those in its cell and the eight round
+  it (`Around`), rather than among everyone in its land, as its sight is metres and a cell 32.
+  With 100 bots at war in the middle of the Meadows, 211 monsters think in a tick where 845 did, in
+  220 microseconds where they took 315, and with 400 spread over the island, in 149 where they took
+  247. The tick itself is no faster: the monsters were 7% of it at most.
+- The worlds count the monsters that thought in each tick, `nanommo_monsters_thinking`, and time
+  them, `nanommo_monsters_duration_seconds`. `tools/bench/load.sh` reports both after each step,
+  Tracy shows them as a zone, `monsters`, and the server dashboard's Tick duration has their mean.
+- Nothing changes in what the client and the servers say to each other, but the login server turns
+  a 0.100.0 client away, as it does any client of another minor version.
+- The client builds for a browser again, as in 0.97.1: since 0.90.0, Emscripten's CMake stopped at
+  the content graph, which needs smollerGraph, and the graph stays out of a browser's build now.
+- The repo's root is tidier, as in 0.97.2: cheat, cinema, bench, fuzz, runner and patches are in
+  `tools/`, the scripts run by hand and `certificates.sh` in `scripts/`, and ClickHouse's table is
+  `monitoring/clickhouse/events.sql`.
+- Flyway 13.13.0, ClickHouse 26.10.9.12 and Pyroscope 2.4.4 in `compose.yaml`, and FrankenPHP 1.13.6
+  for the website.
+- Decision record 51 says why monsters think once a second far from every player, and look for
+  players in the cells round them.
+
 ## 0.100.0 (2026-11-23)
 
 - In Campus Martius, players of the other two factions are enemies: their names are red, a click

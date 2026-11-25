@@ -65,6 +65,7 @@ The records by what they're about, each group in the order they were written.
 | [0018](0018-find-the-worlds-through-consul.md) | Find the worlds through Consul | Accepted | 21 |
 | [0031](0031-a-character-is-leased-to-one-instance-at-a-time.md) | A character is leased to one instance at a time | Accepted | 79 |
 | [0037](0037-the-server-owns-the-sky.md) | The server owns the sky: the time of day and the weather, from the clock | Accepted | 85 |
+| [0051](0051-monsters-think-once-a-second-far-from-every-player-and-look-for-players-in-the-cells-round-them.md) | Monsters think once a second far from every player, and look for players in the cells round them | Accepted | 101 |
 
 ### Networking
 

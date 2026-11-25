@@ -58,7 +58,9 @@ would be hidden in the fog anyway.
   the NPCs once, as they stand still. A player gets their own cell and the two cells each way around
   it, so everyone within 64 metres, and some further out. A player who comes into view does that
   past the nameplates, which show within 50 metres, and partly in the fog. `kInterestCells` sets how
-  far that is.
+  far that is. A monster in a cell that nobody gets thinks once a second, rather than each tick
+  (`Watched`), and a monster looks for players in its cell and the eight round it (`Around`, see
+  [Monsters, health and levels](gameplay.md#monsters-health-and-levels)).
 - The players in a cell get the same world, so the server puts it together once a cell. Each player
   and monster is serialized once a tick, into a piece, and a cell's world is its pieces, one after
   another, which protobuf reads as one message (`protocol/parts.h`). Over UDP, the pieces are packed

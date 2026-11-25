@@ -53,10 +53,30 @@ around the middle of each land, and up to three more at each of its camps, forty
 the Ashlands and twenty-four in the Crypt, which the land's seed places between the beach and the
 rock, at least thirty metres from the middle. The camps are darts thrown at the land: a place too
 near a camp already there (`kCampSpacing`, thirty metres) is thrown again, like one in the sea, so
-they spread over the land evenly, where places picked at random bunch up and leave gaps. It runs their AI each
-tick: a monster rests for two to six seconds, walks to a random place within its kind's wander of where
+they spread over the land evenly, where places picked at random bunch up and leave gaps. It runs their AI:
+a monster rests for two to six seconds, walks to a random place within its kind's wander of where
 it spawned, at 1.8 metres a second, and rests again. If the sea or a tree stops it, it rests, and
 picks another place. The world's random generator takes a seed, so the tests pick theirs.
+
+A monster thinks every tick while a player's near it: in the cells whose units they're sent, their
+own and two each way, so within 64 metres of them and some further (see
+[What each player gets](networking.md#what-each-player-gets)). Further out, nobody's within its
+sight or its leash, which are metres, and nobody's sent it, so all it does is rest, wander, cool
+down and wait to come back. It thinks once a second then (`World::kFarTicks`, 20 ticks), on the tick
+its id gives it, so that a twentieth of the far monsters think in each tick, not all of them at
+once ([decision 51](decisions/0051-monsters-think-once-a-second-far-from-every-player-and-look-for-players-in-the-cells-round-them.md)).
+
+- Each monster keeps the time it's missed since it last thought (`Monster.missed`), and gets all of
+  it when it next does, so its rest, its cooldowns and its wait to come back keep the world's time.
+- The players move before the monsters in each tick, so a player who comes near wakes a monster in
+  that tick, and it's sent to them caught up.
+- A boss thinks every tick, near or not, as its whole land hears it rise.
+- Far away, a monster takes a second in one step: it can walk up to 1.8 metres at once, past a
+  tree's trunk, and it comes back up to a second after its wait is over. Nobody's there to see it.
+- Near or far, a monster that thinks looks for someone to go for among the players in its cell and
+  the eight round it (`Around`, in `server/interest.h`), as its sight is a few metres and a cell 32,
+  rather than among everyone in its land. Someone who's hurt it, it goes for wherever they are
+  within its leash, from its threat table.
 
 ## Fighting
 
