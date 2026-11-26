@@ -2,10 +2,12 @@
 
 `tools/bench/load.sh` measures how the server copes as players arrive. With the stack from
 `compose.yaml` running, it adds bots in steps, 250 at a time by default, and after each step it asks
-Prometheus about the last 25 seconds: the players online, the ticks the server managed each second,
-the tick's p50 and p99, the megabytes it sent each second, the p99 of saving the players, and what
-the monsters cost: their mean time in a tick, in microseconds (`monsters_us`), and how many thought
-in each (`monsters_thinking`). It needs `curl` and `jq`.
+Prometheus about the last 25 seconds. It reports the players online, the ticks the server managed
+each second, the tick's p50 and p99, the megabytes it sent each second and the p99 of saving the
+players. For the monsters, it reports their mean time in a tick in microseconds (`monsters_us`) and
+how many thought in each (`monsters_thinking`). For the worlds, it reports the mean time a tick took
+to put them together and send them (`broadcast_ms`) and the part of that spent finding what each
+client has already (`delta_ms`), both in milliseconds. It needs `curl` and `jq`.
 
 ```bash
 docker compose up -d --build
@@ -50,10 +52,17 @@ cost: sending a datagram over Docker's network, the kernel delivers it to the bo
 server's own system call, under `udp_sendmsg`. Players on other machines cost the server only the
 sending.
 
-[Tracy](https://github.com/wolfpld/tracy) shows each tick as a frame, with the time spent in the
-step, the monsters' part of it, the broadcast, and each client's serialize and send. Its client is in the profile image only,
-and records nothing until the profiler connects. The profiler has to be the release the server is
-built with, 0.14.1: on a Mac, `brew install tracy`, then connect to `localhost`, port 8086.
+[Tracy](https://github.com/wolfpld/tracy) shows each tick as a frame, with a zone for each part
+of it. Those are the inputs, the wars' and Campus Martius's hours, the copies' step with the
+monsters' part of it, saving, the leases, the worlds, the events, and the chat, bags, quests,
+guilds, trades and duels. Within the worlds there's a zone for each copy's serializing and views,
+and for each client one for `Delta`, which finds what it has already, one for `split`, which cuts
+its world into datagrams, and one for `send`. Between the ticks, each message a client sends is a
+zone too. Tracy's client is in the profile image only, and records nothing until the profiler
+connects. The profiler has to be the release the server is built with, 0.15.0. On a Mac, install it
+with `brew install tracy` and connect to `localhost`, port 8086. Tracy's own `capture` and
+`csvexport`, built from its source, record from the command line and read each zone's times out as
+a table.
 
 The broadcast used to serialize the whole world once for each client, so its work grew with the square
 of the players. Now it serializes each player and monster once a tick, and the sessions write those
@@ -96,6 +105,39 @@ cells round it
   the monsters'.
 - The server kept its 20 ticks a second up to 400 bots, before and after, and fell behind from 500.
   Each 100 bots took a core of their own.
+
+## What finding what each client has costs
+
+Each world times putting the worlds together and sending them in each tick, and the part of that
+spent finding what each client has already, for Prometheus and `load.sh`. Episode 102 measured them
+the way episode 101 measured the monsters, on the same Mac. The first number in each column is
+episode 101's code, where the server looked for each player and monster in every world since the
+one the client has. The second has the server's change alone, one lookup a piece with
+`Remembered`. The third has the bots' change too, where they stopped copying the whole world they
+had for each datagram.
+
+| Bots | Ticks a second | The tick (mean) | The worlds in a tick | Finding what each client has | Sent a second |
+|---|---|---|---|---|---|
+| 100 at war in the middle of the Meadows | 20 → 20 → 20 | 6.4 → 3.6 → 4.4 ms | 4.8 → 2.0 → 2.3 ms | 3.0 → 0.39 → 0.47 ms | 2.0 → 2.0 → 1.9 MB |
+| 400, spread (`load.sh 100 12`) | 20 → 20 → 20 | 35 → 11 → 17 ms | 31 → 7.9 → 13 ms | 20 → 0.96 → 1.4 ms | 58 → 37 → 69 MB |
+| 800, spread | 6.5 → 17.6 → 20 | 139 → 49 → 34 ms | 125 → 38 → 26 ms | 86 → 3.9 → 3.3 ms | 61 → 178 → 134 MB |
+| 1,200, spread | 2.6 → 6.0 → 12.3 | 328 → 136 → 70 ms | 299 → 110 → 56 ms | 172 → 11 → 6.6 ms | 79 → 119 → 186 MB |
+
+- The server kept its 20 ticks a second to 400 bots with episode 101's code, to 700 with its own
+  change, and to 900 with both. Episodes 20 and 46 measured it to 1,200, before the delta worlds of
+  episode 70.
+- The bots, on the same machine, fell behind as the players grew, and a bot behind says it has an
+  older world, which made the server look further back for each piece. With their change, a bot
+  keeps up, and the server sends less at 800 bots than with its change alone.
+- At 400 the tick was higher with both changes than with the server's alone, and the server sent
+  69 MB a second where it sent 37. Two runs of episode 101's code differed by more at 400, 31 and
+  47 ms, though another job shared the Mac in one of them.
+- In Tracy, at 1,200 bots with both changes, sending the datagrams takes 39 ms of a 72 ms tick, and
+  finding what each client has under 1 ms of it.
+- Each version from episode 46 to this one, built and run the way its own compose file does it and
+  loaded to 600 bots, had a mean tick at 400 bots of 9.6 ms at episode 46, 12 at episode 69, 29 at
+  episode 70's delta worlds, 21 at the end of episode 70, 21 to 22 at episodes 82, 83 and 90, and
+  24 at episode 101. With this episode's server change it's 14, and with both 16.
 
 ## Chaos experiments
 

@@ -7,6 +7,27 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.102.0 (2026-11-25)
+
+- The server finds what each client has of its world already in one lookup a player or monster,
+  where it looked for each in every world since the one the client has. It keeps, for each client,
+  when its last twenty worlds were sent, and for each piece in the last, its hash and since which
+  world it's been the same (`Remembered`, in `server/remembered.h`), and hashes each piece once a
+  tick, as it's serialized, where it hashed it again for each client. What each client is sent is
+  the same as before. With 1,200 bots on one Mac, finding what the clients have takes 6.6 ms a
+  tick, where it took 172 ms, and the server keeps 20 ticks a second to 700 bots, where it kept them
+  to 400.
+- The bots look at the monsters they have to step out of a skill on its way, where each datagram
+  of a world copied the whole world they had (since 0.83.0). Bots that keep up say they have a
+  newer world, so the server leaves more out, and with both changes it keeps 20 ticks a second to
+  900 bots (`tools/bench/load.sh 100 12`).
+- Tracy has a zone for each part of the tick, each client's world and its parts, and each message
+  between the ticks. The worlds time their broadcast each tick, and the part of it spent finding
+  what each client has, `nanommo_broadcast_duration_seconds` and `nanommo_delta_duration_seconds`.
+  `tools/bench/load.sh` reports both, and the server dashboard's Tick duration has their means.
+- Nothing changes in what the client and the servers say to each other, but the login server turns
+  a 0.101.0 client away, as it does any client of another minor version.
+
 ## 0.101.0 (2026-11-25)
 
 - Monsters that no player's near think once a second, where every monster thought every tick. A

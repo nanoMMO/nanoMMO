@@ -61,10 +61,10 @@ would be hidden in the fog anyway.
   far that is. A monster in a cell that nobody gets thinks once a second, rather than each tick
   (`Watched`), and a monster looks for players in its cell and the eight round it (`Around`, see
   [Monsters, health and levels](gameplay.md#monsters-health-and-levels)).
-- The players in a cell get the same world, so the server puts it together once a cell. Each player
-  and monster is serialized once a tick, into a piece, and a cell's world is its pieces, one after
+- Each player and monster is serialized once a tick, into a piece, and a world is pieces, one after
   another, which protobuf reads as one message (`protocol/parts.h`). Over UDP, the pieces are packed
-  into the parts.
+  into the parts. The players in a cell are sent the same players and monsters, and each client's
+  world leaves out what it has already (see [Only what's changed](#only-whats-changed)).
 - Names, levels and the most health a unit can have go out once a second, with every twentieth world
   (`kFullEvery`), and the client keeps the last ones it had in between. Protobuf leaves out a field
   that's empty or zero, and no name or level is. A player's looks go with their name, as they never
@@ -169,6 +169,12 @@ the newest world your client has.
 - A player or monster whose piece is the same as in the world the client has goes by its id alone,
   in `still_players` or `still_monsters`. The client keeps those as it has them, and as still near
   it. Anyone in neither, in a world that came whole, is gone, as before.
+- For each client, the server keeps when its last worlds were sent, and in which copy of the land,
+  and for each piece in the last of them, its hash and since which world it's been the same in each
+  (`Remembered`, in `server/remembered.h`). A piece goes by its id when that's no later than the
+  world the client has, so it's one lookup, however far behind the client is, and each piece is
+  hashed once a tick, as it's serialized. Until episode 102, the server kept each world's hashes,
+  and looked for each piece in every world since the client's, a lookup each.
 - A world the server no longer remembers, or from another copy of a land, whose ids are its own, is
   no help, and everything goes whole, as before. So does a world to a client that says nothing.
 - Each client's world is its own now, so the clients in a cell no longer share their datagrams.
