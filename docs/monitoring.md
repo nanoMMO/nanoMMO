@@ -6,7 +6,11 @@ Each world serves its metrics for Prometheus at http://localhost:9464/metrics: t
 how long each tick takes, how many monsters thought in the last tick (`nanommo_monsters_thinking`)
 and how long they took in each (`nanommo_monsters_duration_seconds`), how long putting the worlds
 together and sending them took in each (`nanommo_broadcast_duration_seconds`), and the part of that
-spent finding what each client has already (`nanommo_delta_duration_seconds`), how long saving the players
+spent finding what each client has already (`nanommo_delta_duration_seconds`), the bytes of each
+client's world in each tick, its datagrams with the client's own part in each, as a histogram
+(`nanommo_world_bytes`), the players and monsters in those worlds by how each went, whole, by its id
+as the client has it, or held back by the budget (`nanommo_world_pieces_total`, by `how`, `whole`,
+`still` or `held`), how long saving the players
 takes in each tick, the bytes it sends, the messages it receives, the lines of chat, said or
 refused, and the stories asked for, told, refused or failed, with how long each one took, the
 players it dropped without saving them, by why (`nanommo_players_dropped_total`), and the war
@@ -28,7 +32,8 @@ world's Campus Martius with `campus="1"` too, from its registration (see
 [Worlds](worlds.md#campus-martius)), and Grafana, with a dashboard of those metrics, world by world,
 where a world's players add up across its instances, its Campus Martius's too, and the tick's
 duration has the monsters' mean time in a tick beside its p50 and p99, and the worlds' and the
-delta's. The dashboard and Grafana's
+delta's. Under what's sent, it has each client's world a tick, its p50 and p99, and the players and
+monsters in the worlds each second, by how they went. The dashboard and Grafana's
 data source are files in `monitoring/`, so they're set up the same way on any machine.
 
 ```bash

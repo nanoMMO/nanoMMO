@@ -7,7 +7,10 @@ each second, the tick's p50 and p99, the megabytes it sent each second and the p
 players. For the monsters, it reports their mean time in a tick in microseconds (`monsters_us`) and
 how many thought in each (`monsters_thinking`). For the worlds, it reports the mean time a tick took
 to put them together and send them (`broadcast_ms`) and the part of that spent finding what each
-client has already (`delta_ms`), both in milliseconds. It needs `curl` and `jq`.
+client has already (`delta_ms`), both in milliseconds. For each client's world, it reports its mean
+bytes a tick (`world_bytes`) and its p99 (`world_p99_bytes`), the kilobytes of worlds a second each
+player gets (`client_kb_per_second`), and the share of the players and monsters in them that the
+budget held back (`held_percent`). It needs `curl` and `jq`.
 
 ```bash
 docker compose up -d --build
@@ -56,7 +59,8 @@ sending.
 of it. Those are the inputs, the wars' and Campus Martius's hours, the copies' step with the
 monsters' part of it, saving, the leases, the worlds, the events, and the chat, bags, quests,
 guilds, trades and duels. Within the worlds there's a zone for each copy's serializing and views,
-and for each client one for `Delta`, which finds what it has already, one for `split`, which cuts
+and for each client one for `Delta`, which finds what it has already and what goes under its
+budget, with one for `budget` in it, where the most owed are put first, one for `split`, which cuts
 its world into datagrams, and one for `send`. Between the ticks, each message a client sends is a
 zone too. Tracy's client is in the profile image only, and records nothing until the profiler
 connects. The profiler has to be the release the server is built with, 0.15.0. On a Mac, install it
@@ -133,12 +137,48 @@ had for each datagram.
   69 MB a second where it sent 37. Two runs of episode 101's code differed by more at 400, 31 and
   47 ms, though another job shared the Mac in one of them.
 - In Tracy, at 1,200 bots with both changes, sending the datagrams takes 39 ms of a 72 ms tick, and
-  finding what each client has under 1 ms of it.
+  finding what each client has 6.6 ms of it.
 - Each version from episode 46 to this one, built and run the way its own compose file does it and
   loaded to 600 bots, had a mean tick at 400 bots of 9.6 ms at episode 46, 12 at episode 69, 29 at
   episode 70's delta worlds, 21 at the end of episode 70, 21 to 22 at episodes 82, 83 and 90, and
   24 at episode 101. With this episode's server change it's 14, and with both 16.
 
+## What the budget saves
+
+Each world measures each client's world in each tick, and counts the players and monsters in them
+by how each went, for Prometheus and `load.sh`. Episode 103 measured them the way episodes 101 and
+102 measured theirs, on the same Mac. The first number in each column is episode 102's code, where
+each client got everything near it that had changed, whole. The second has each client's world
+under its budget, 2,400 bytes of players and monsters whole a tick, the most owed first
+([Networking](networking.md#a-budget-for-each-client)).
+
+| Bots | Ticks a second | The tick (mean) | Its p99 | Each client's world a second | Held back | Sent a second |
+|---|---|---|---|---|---|---|
+| 10, spread over the island | 20 → 20 | 1.2 → 1.2 ms | 2.5 → 2.6 ms | 10 → 11 KB | none | 0.1 → 0.1 MB |
+| 100 at war in the middle of the Meadows, two runs of each | 20 → 20 | 4.8 → 5.4 ms | 15 → 10 ms | 19 → 17 KB | under 1% | 2.0 → 1.8 MB |
+| 100, spread (`load.sh 100 12`) | 20 → 20 | 4.7 → 5.3 ms | 10 → 18 ms | 57 → 46 KB | 8% | 5.7 → 4.6 MB |
+| 400, spread | 20 → 20 | 14.7 → 16.1 ms | 26 → 20 ms | 124 → 59 KB | 65% | 50 → 24 MB |
+| 500, spread | 20 → 20 | 20.3 → 20.6 ms | 36 → 30 ms | 170 → 63 KB | 65% | 85 → 31 MB |
+| 800, spread | 20 → 20 | 34.4 → 33.9 ms | 68 → 40 ms | 175 → 63 KB | 65% | 140 → 51 MB |
+| 1,200, spread | 12.4 → 15.6 | 69 → 57 ms | 192 → 75 ms | 147 → 50 KB | 70% | 177 → 61 MB |
+
+- With 500 bots, each client gets 63 KB a second, where it got 170. Decision 17 measured 94 at 500
+  in episode 20, counting everything sent, before each client's world was its own. Counted the same
+  way, it's 63 now, as a world is nearly all of it.
+- A world with 1,200 bots is 3.2 KB a tick, where it was 11.9, three datagrams or four where it was
+  ten or more, and the server sends 61 MB a second, where it sent 177.
+- At 1,200 the server manages 15.6 ticks a second, where it managed 12.4, and the tick's p99 is 75
+  ms, where it was 192. From 400 bots up, the p99 is lower at each step.
+- It keeps its 20 ticks a second up to 900 bots, before and after, as choosing what goes costs
+  nearly what sending the rest would have. Finding what each client has, with the budget's choice
+  in it, takes 22 ms of the tick at 1,200, where it took 6.5.
+- In Tracy, at 1,200 bots, sending the datagrams takes 16 ms of a 60 ms tick, where it took 31, and
+  splitting the worlds into them 2.3, where it took 5.3. `Delta` takes 23 ms, where it took 5.5, and
+  6.1 of them are `budget`, ordering what's owed by its priority. The rest goes on each piece before
+  that, its priority and whether its name's due, and on those held back after it.
+- With 10 bots nothing's held back, and nothing changes. With 100, at war or spread, the budget
+  holds back under 1% and 8% of the players and monsters, and the tick is 0.6 ms higher, nearly all
+  of it in choosing what goes, which costs more than it saves while most of each world still goes.
 ## Chaos experiments
 
 `tools/bench/chaos.sh` breaks one thing on purpose, while bots play, and reports what the game did:

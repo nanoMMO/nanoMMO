@@ -65,11 +65,13 @@ would be hidden in the fog anyway.
   another, which protobuf reads as one message (`protocol/parts.h`). Over UDP, the pieces are packed
   into the parts. The players in a cell are sent the same players and monsters, and each client's
   world leaves out what it has already (see [Only what's changed](#only-whats-changed)).
-- Names, levels and the most health a unit can have go out once a second, with every twentieth world
-  (`kFullEvery`), and the client keeps the last ones it had in between. Protobuf leaves out a field
-  that's empty or zero, and no name or level is. A player's looks go with their name, as they never
-  change (see [A character's looks](#a-characters-looks)), and so does their faction, which changes
-  once at most (see [A faction's messages](#a-factions-messages)).
+- Names, levels and the most health a unit can have go out once a second, and the client keeps the
+  last ones it had in between. Each player and monster goes with them in the first world it goes
+  whole in after every twentieth (`kFullEvery`), and in the first that has it at all, as it comes
+  into view, so the budget (below) can't keep them back. Protobuf leaves out a field that's empty or
+  zero, and no name or level is. A player's looks go with their name, as they never change (see
+  [A character's looks](#a-characters-looks)), and so does their faction, which changes once at
+  most (see [A faction's messages](#a-factions-messages)).
 
 With bots that spread over the island, `tools/bench/load.sh 100 12` on an Apple M4 Pro, with the
 bots on the same machine as the server:
@@ -153,8 +155,15 @@ it already has (`client/interpolation.h`).
   between the two worlds on either side of then. Two ticks is enough for a world up to a tick late.
 - With no world after then, as when the next one is lost, the last two carry them on the way they
   were going, two ticks at most, and then they wait for it.
-- You're the prediction's (above), so you're drawn now, and everyone else 100 milliseconds ago:
-  that's the price of seeing them move smoothly.
+- You're the prediction's (above), so you're drawn now, and everyone else 100 milliseconds ago.
+  That's the price of seeing them move smoothly.
+- Each player and monster is drawn between the last world it came in at or before then and the
+  first after, so one the server held back from a few worlds for its budget (below) walks on
+  between the worlds it came in, its path straight. The client leaves out of each world's snapshot
+  those it held back, as where the client has them isn't where they are. With no world after then,
+  one held back is carried on the way it was going for up to half a second past its last world
+  (`kMostHeld`), and then it waits, as its next world can be a while. One the client has as it is
+  stands where it is in every world.
 
 ## Only what's changed
 
@@ -168,7 +177,9 @@ the newest world your client has.
   hash of each player's and monster's piece (`Server::Delta`).
 - A player or monster whose piece is the same as in the world the client has goes by its id alone,
   in `still_players` or `still_monsters`. The client keeps those as it has them, and as still near
-  it. Anyone in neither, in a world that came whole, is gone, as before.
+  it. Anyone in neither, nor held back by the budget (below), in a world that came whole, is gone,
+  as before. The ids come first in the world, in pieces of 128 at most (`kMostIds`), so that each
+  fits in a datagram however many there are.
 - For each client, the server keeps when its last worlds were sent, and in which copy of the land,
   and for each piece in the last of them, its hash and since which world it's been the same in each
   (`Remembered`, in `server/remembered.h`). A piece goes by its id when that's no later than the
@@ -182,6 +193,46 @@ the newest world your client has.
 With forty bots on one machine (`nanommo_bot localhost localhost 40 5 1 udp`), the server sent
 16.8 KB a second to each before, and 7.6 KB after, from `nanommo_bytes_sent_total`. Those who
 move still go whole each tick: a player walking changes where they are, and so their piece.
+
+## A budget for each client
+
+Leaving out what hasn't changed saves little in a crowd that moves. Spread bots walk all the time,
+and the monsters they meet fight, so nearly every piece changed every tick, and a client got all of
+them whole, however many datagrams that came to, a player 90 metres off as often as one beside them.
+With 500 bots, each client got 170 KB a second, and at 1,200 the server spent 31 of its 59
+milliseconds a tick sending datagrams. Ryzom Core's frontend works to a budget instead, and so does
+each client's world now ([decision 52](decisions/0052-each-clients-world-takes-its-nearest-first-under-a-budget-of-bytes-a-tick.md)).
+
+- Each client's world takes at most 2,400 bytes of players and monsters whole a tick (`kBudget`, in
+  `server/budget.h`), two datagrams' worth, 48 KB a second. The ids, the client's own part in each
+  datagram and the NPCs, once a second, don't count.
+- Each tick a piece waits, one the client doesn't have as it is, or whose name is due, its priority
+  grows by ten thousand over its distance from the player in millimetres, from a tenth of a metre
+  (`Growth`), as in Olivier Cado's design of Ryzom's frontend, from 2002. The most owed go whole
+  first, until the budget's spent, and the last of them can take it over, so that no piece is too
+  big ever to go. A piece that goes, or that the client has as it is, starts again from nothing. So
+  one twice as near goes twice as often, up to every tick.
+- What's in the player's fight goes whatever the budget, and counts against it first. That's their
+  own unit, the monster and the player they've picked, a monster coming for them and a player
+  who's picked them, and a monster using a skill whose shape reaches them, so they see it in time
+  to step out.
+- What the budget holds back goes by its id, in `held_players` or `held_monsters`. The client keeps
+  those as it has them, as it does the still ones, so nobody's taken for gone, and draws them
+  walking on (see [Everyone else, a moment in the past](#everyone-else-a-moment-in-the-past)).
+- A piece held back isn't counted as sent. `Remembered` marks it held, and the client doesn't have
+  it until it next goes whole, as it kept what it had.
+- With room for all of them, they all go, as before, and the most owed come first only once there
+  isn't.
+
+| Message | Field | What |
+|---|---|---|
+| `World` | `held_players`, 31, and `held_monsters`, 32 | The players and monsters near you that have changed, which the server held back from this world for its budget, by their ids alone. Your client keeps them as it has them, and as still near you |
+
+With 500 bots spread over the island, on an Apple M4 Pro, each client gets 63 KB a second, where it
+got 170, and with 1,200 the server sends 61 MB a second, where it sent 177
+([Benchmarking](benchmarking.md#what-the-budget-saves)). There the budget holds back about two
+thirds of the players and monsters in each world. With 10 bots, or 100 at war, it holds back next
+to nothing.
 
 ## A duel's messages
 

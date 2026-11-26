@@ -78,6 +78,7 @@ The records by what they're about, each group in the order they were written.
 | [0024](0024-leave-out-what-has-not-changed.md) | Leave out of each world what hasn't changed, by its pieces' hashes | Accepted | 70 |
 | [0032](0032-the-browser-reaches-the-servers-through-a-gateway.md) | A browser reaches the servers through a WebSocket gateway | Accepted | 80 |
 | [0046](0046-the-servers-send-their-sentences-as-their-english-and-args-for-the-client-to-translate.md) | The servers send their sentences as their English and args, which the client translates | Accepted | 96 |
+| [0052](0052-each-clients-world-takes-its-nearest-first-under-a-budget-of-bytes-a-tick.md) | Each client's world takes its nearest first, under a budget of bytes a tick | Accepted | 103 |
 
 ### Saving
 

@@ -7,6 +7,33 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.103.0 (2026-11-26)
+
+- Each client's world takes at most 2,400 bytes of players and monsters whole a tick, the most owed
+  first, the way Ryzom Core's frontend fills its datagrams (`kBudget`, in `server/budget.h`). Each
+  tick a piece waits, its priority grows by ten thousand over its distance from the player in
+  millimetres, and once it goes it starts again from nothing, so one twice as near goes twice as
+  often. What's in the player's fight goes whatever the budget, their own unit, the monster and the
+  player they've picked, who's fighting them, and a monster whose skill can reach them. With 500
+  bots on one Mac, each client gets 63 KB a second, where it got 170, and with 1,200 the server sends
+  61 MB a second, where it sent 177, and keeps 15.6 ticks a second, where it kept 12.4. It keeps 20
+  ticks a second up to 900 bots, as before, as choosing what goes costs about what it saves.
+- What the budget holds back goes by its id, in `World`'s new `held_players` and `held_monsters`, and
+  the client keeps it as it has it. The server doesn't count it as sent, so it goes whole the next
+  time it goes, whatever world the client says it has. The ids come first in each world, in pieces of 128 at most.
+- Names, levels, looks and kinds go with each player and monster the first time it goes whole after
+  each full world, once a second, and the first time it goes to a client at all, where they went
+  with every twentieth world for everyone.
+- The client draws each player and monster between the worlds it came in, and carries one the
+  server held back on the way it was going for up to half a second (`Interpolation::kMostHeld`).
+- The worlds measure each client's world, `nanommo_world_bytes`, and count the players and monsters
+  in them by how each went, `nanommo_world_pieces_total`. `tools/bench/load.sh` reports a world's
+  mean and p99 bytes, the kilobytes a second each player gets and the share held back, and the
+  server dashboard has both.
+- The login server turns a 0.102.0 client away, as it does any client of another minor version, and
+  a 0.102.0 client would take those held back for gone.
+- Decision record 52 says why each client's world takes its nearest first under a budget.
+
 ## 0.102.0 (2026-11-25)
 
 - The server finds what each client has of its world already in one lookup a player or monster,
