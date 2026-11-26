@@ -275,11 +275,15 @@ TEST(Parts, KeepsThoseTheServerHeldBackAsTheyWere) {
   ASSERT_EQ(result.monsters_size(), 1);
   EXPECT_EQ(result.monsters(0).x(), 4.0f);
   EXPECT_EQ(assembled.whole(), 2);
+  // And it says which, as where it has them isn't where they are.
+  EXPECT_EQ(result.held_players_size(), 2);
+  EXPECT_EQ(result.held_monsters_size(), 1);
 
   // In the next, nobody's held or still but player 1: the rest have gone.
   assembled.Add(MakeWorld(1, 3, 6.0f));
   EXPECT_EQ(assembled.world().players_size(), 1);
   EXPECT_EQ(assembled.world().monsters_size(), 0);
+  EXPECT_EQ(assembled.world().held_players_size(), 0);
 }
 
 TEST(Parts, HasItsMonstersWithoutCopyingTheWorld) {

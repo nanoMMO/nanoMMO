@@ -110,6 +110,8 @@ void Parts::Add(const protocol::World& part) {
     arrived_.clear();
     seen_.clear();
     seen_monsters_.clear();
+    held_.clear();
+    held_monsters_.clear();
   }
   // Each land has NPCs of its own, which may have the last one's ids.
   if (part.land() != land_) {
@@ -144,6 +146,9 @@ void Parts::Add(const protocol::World& part) {
                         part.still_monsters().end());
   seen_.insert(part.held_players().begin(), part.held_players().end());
   seen_monsters_.insert(part.held_monsters().begin(),
+                        part.held_monsters().end());
+  held_.insert(part.held_players().begin(), part.held_players().end());
+  held_monsters_.insert(part.held_monsters().begin(),
                         part.held_monsters().end());
   for (const protocol::Npc& npc : part.npcs()) {
     npcs_[npc.id()] = {.npc = npc, .sent = part.sent()};
@@ -187,6 +192,9 @@ protocol::World Parts::world() const {
   for (const auto& [id, heard] : npcs_) {
     *world.add_npcs() = heard.npc;
   }
+  world.mutable_held_players()->Add(held_.begin(), held_.end());
+  world.mutable_held_monsters()->Add(held_monsters_.begin(),
+                                     held_monsters_.end());
   return world;
 }
 

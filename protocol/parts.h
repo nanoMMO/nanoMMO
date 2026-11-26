@@ -39,6 +39,10 @@ class Parts {
  public:
   void Add(const protocol::World& part);
 
+  /// The world as we have it: everyone in it as they last came, and the
+  /// players and monsters the newest world held back, by their ids, in
+  /// held_players and held_monsters, as where we have them isn't where they
+  /// are.
   protocol::World world() const;
 
   /// The monsters world() has, by their ids, without copying them, or the
@@ -80,6 +84,8 @@ class Parts {
   std::set<uint32_t> arrived_;
   std::set<uint32_t> seen_;
   std::set<uint32_t> seen_monsters_;
+  std::set<uint32_t> held_;
+  std::set<uint32_t> held_monsters_;
 };
 
 }  // namespace nanommo

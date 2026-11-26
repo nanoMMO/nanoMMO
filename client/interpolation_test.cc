@@ -85,3 +85,57 @@ TEST(Interpolation, CarriesThemOnAWhileWhenAWorldIsLost) {
   // And stop kMostAhead past the newest, at 5.20, to wait.
   EXPECT_NEAR(interpolation.Shown(newest, 1005.43).players(0).x(), 4.0f, 1e-4f);
 }
+
+// As At, with player 1, the one the server holds back, in held_players.
+nanommo::protocol::World Held(double sent, float x) {
+  nanommo::protocol::World world = At(sent, x);
+  world.add_held_players(1);
+  return world;
+}
+
+TEST(Interpolation, DrawsOneHeldBackBetweenTheWorldsItCameIn) {
+  nanommo::Interpolation interpolation;
+  interpolation.Add(At(5.00, 0.0f), 1005.03);
+  // Held back from the next two worlds, where the client keeps it where it
+  // was, and back in the third, three metres on.
+  interpolation.Add(Held(5.05, 0.0f), 1005.08);
+  interpolation.Add(Held(5.10, 0.0f), 1005.13);
+  const nanommo::protocol::World newest = At(5.15, 3.0f);
+  interpolation.Add(newest, 1005.18);
+
+  // At 5.075 on the server's clock, halfway: it walked on all the while.
+  EXPECT_NEAR(interpolation.Shown(newest, 1005.205).players(0).x(), 1.5f,
+              1e-4f);
+}
+
+TEST(Interpolation, CarriesOnOneHeldBackForUpToHalfASecond) {
+  nanommo::Interpolation interpolation;
+  interpolation.Add(At(5.00, 0.0f), 1005.03);
+  interpolation.Add(At(5.05, 1.0f), 1005.08);
+  nanommo::protocol::World newest;
+  for (int world = 2; world <= 12; ++world) {
+    newest = Held(5.00 + 0.05 * world, 1.0f);
+    interpolation.Add(newest, 1005.03 + 0.05 * world);
+  }
+
+  // At 5.30, a quarter of a second past its last world, on the way it was
+  // going, where one in the worlds it came in would wait at 5.15.
+  EXPECT_NEAR(interpolation.Shown(newest, 1005.43).players(0).x(), 6.0f, 1e-3f);
+  // And it waits half a second past its last, at 5.55.
+  EXPECT_NEAR(interpolation.Shown(newest, 1005.73).players(0).x(), 11.0f,
+              1e-3f);
+}
+
+TEST(Interpolation, LeavesOneStandingStillWhereItStands) {
+  nanommo::Interpolation interpolation;
+  interpolation.Add(At(5.00, 0.0f), 1005.03);
+  interpolation.Add(At(5.05, 1.0f), 1005.08);
+  // It stops at 1, and the next worlds have it still, as the client has it,
+  // rather than held back.
+  interpolation.Add(At(5.10, 1.0f), 1005.13);
+  const nanommo::protocol::World newest = At(5.15, 1.0f);
+  interpolation.Add(newest, 1005.18);
+
+  EXPECT_NEAR(interpolation.Shown(newest, 1005.255).players(0).x(), 1.0f,
+              1e-4f);
+}
