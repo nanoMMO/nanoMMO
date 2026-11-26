@@ -138,10 +138,13 @@ void Parts::Add(const protocol::World& part) {
     seen_monsters_.insert(monster.id());
   }
   // Those that haven't changed since the world we have whole are as we have
-  // them, and still here.
+  // them, and still here, and so are those the server held back.
   seen_.insert(part.still_players().begin(), part.still_players().end());
   seen_monsters_.insert(part.still_monsters().begin(),
                         part.still_monsters().end());
+  seen_.insert(part.held_players().begin(), part.held_players().end());
+  seen_monsters_.insert(part.held_monsters().begin(),
+                        part.held_monsters().end());
   for (const protocol::Npc& npc : part.npcs()) {
     npcs_[npc.id()] = {.npc = npc, .sent = part.sent()};
   }

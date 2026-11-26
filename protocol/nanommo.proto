@@ -381,6 +381,11 @@ message World {
   // While your world's Campus Martius is open, in every datagram, as the sky
   // is, in your world and in it.
   Battle battle = 30;
+  // The players and monsters near you that have changed, which the server
+  // held back from this world for its budget, by their ids alone: your client
+  // keeps them as it has them, and as still near you.
+  repeated uint32 held_players = 31;
+  repeated uint32 held_monsters = 32;
 }
 
 // What's falling, or hanging in the air. Each land has its own: rain and

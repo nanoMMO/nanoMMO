@@ -1607,7 +1607,8 @@ void Server::Broadcast() {
   const auto start = std::chrono::steady_clock::now();
   // Names, kinds, levels, weapons and the most health a unit can have change
   // now and then, and looks and NPCs never do, so they go out once a second,
-  // and the clients keep them in between.
+  // each player's and monster's in the first world it goes whole in from
+  // then, and the clients keep them in between.
   const bool full = broadcasts_ == 0;
   broadcasts_ = (broadcasts_ + 1) % kFullEvery;
   // How long Campus Martius has left, the same for everyone, and in it, each
@@ -1636,9 +1637,9 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
     return {};
   }
   ZoneScoped;
-  // Each player and monster is serialized once a tick, and hashed once, for
-  // each client's world to be checked against, and what each client gets is
-  // put together from those pieces.
+  // Each player and monster is serialized once a tick, with its name and
+  // without, and hashed once, without, for each client's world to be checked
+  // against, and what each client gets is put together from those pieces.
   absl::flat_hash_map<uint32_t, Serialized> players;
   absl::flat_hash_map<uint32_t, Serialized> monsters;
   std::map<uint32_t, std::string> npcs;
@@ -1648,28 +1649,40 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
     ZoneScopedN("serialize");
     for (const auto& [id, player] : land.players()) {
       protocol::Player entry = ToProtocol(id, player);
-      if (!full) {
-        entry.clear_name();
-        entry.clear_looks();
-        entry.clear_level();
-        entry.clear_max_health();
-        entry.clear_weapon();
-        entry.clear_faction();
-      } else if (const auto member = members_.find(id);
-                 member != members_.end()) {
-        // Their guild goes with their name, once a second.
+      if (const auto member = members_.find(id); member != members_.end()) {
+        // Their guild goes with their name.
         entry.set_guild(member->second.name);
       }
-      players.emplace(id, Serialized(Piece(entry)));
+      std::string named = Piece(entry);
+      entry.clear_name();
+      entry.clear_looks();
+      entry.clear_level();
+      entry.clear_max_health();
+      entry.clear_weapon();
+      entry.clear_faction();
+      entry.clear_guild();
+      Serialized& serialized =
+          players.emplace(id, Serialized(Piece(entry), std::move(named)))
+              .first->second;
+      serialized.x = player.x;
+      serialized.z = player.z;
+      serialized.after = player.target_player;
     }
     for (const auto& [id, monster] : land.monsters()) {
       protocol::Monster entry = ToProtocol(id, monster);
-      if (!full) {
-        entry.clear_kind();
-        entry.clear_level();
-        entry.clear_max_health();
+      std::string named = Piece(entry);
+      entry.clear_kind();
+      entry.clear_level();
+      entry.clear_max_health();
+      Serialized& serialized =
+          monsters.emplace(id, Serialized(Piece(entry), std::move(named)))
+              .first->second;
+      serialized.x = monster.x;
+      serialized.z = monster.z;
+      serialized.after = monster.prey;
+      if (monster.motion == Motion::kSkill) {
+        serialized.reach = monster.casting.size();
       }
-      monsters.emplace(id, Serialized(Piece(entry)));
     }
     if (full) {
       for (const auto& [id, npc] : land.npcs()) {
@@ -1695,10 +1708,11 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
       }
       // Each client's world is its own now, as each has a world of its own
       // whole, and what's changed since differs.
-      std::string still;
+      std::vector<std::string> ids;
       const auto found = std::chrono::steady_clock::now();
       std::vector<std::string_view> pieces =
-          Delta(id, copy_id, view, players, monsters, sent, still, tally);
+          Delta(id, copy_id, view, land.players().at(id), players, monsters,
+                sent, full, ids, tally);
       delta += std::chrono::steady_clock::now() - found;
       if (full) {
         for (const uint32_t npc : view.npcs) {
@@ -1751,44 +1765,17 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
 }
 
 std::vector<std::string_view> Server::Delta(
-    uint32_t id, uint32_t copy_id, const View& view,
+    uint32_t id, uint32_t copy_id, const View& view, const Player& player,
     const absl::flat_hash_map<uint32_t, Serialized>& players,
     const absl::flat_hash_map<uint32_t, Serialized>& monsters, int64_t sent,
-    std::string& still, Tally& tally) {
+    bool full, std::vector<std::string>& ids, Tally& tally) {
   ZoneScoped;
   Remembered& remembered = remembered_[id];
   const auto seen = seen_.find(id);
-  remembered.Start(sent, copy_id, seen != seen_.end() ? seen->second : 0);
-  std::vector<std::string_view> pieces;
-  pieces.reserve(view.players.size() + view.monsters.size() + 1);
-  // Each piece the client has as it is goes by its id alone, and the rest
-  // whole.
-  protocol::World unchanged;
-  for (const uint32_t player : view.players) {
-    const Serialized& serialized = players.at(player);
-    if (remembered.Has(player, serialized.hash)) {
-      unchanged.add_still_players(player);
-    } else {
-      pieces.push_back(serialized.piece);
-    }
-  }
-  // A monster's id goes above a player's, as the two count apart.
-  for (const uint32_t monster : view.monsters) {
-    const Serialized& serialized = monsters.at(monster);
-    if (remembered.Has(uint64_t{1} << 32 | monster, serialized.hash)) {
-      unchanged.add_still_monsters(monster);
-    } else {
-      pieces.push_back(serialized.piece);
-    }
-  }
-  tally.whole += pieces.size();
-  tally.still +=
-      unchanged.still_players_size() + unchanged.still_monsters_size();
-  if (unchanged.still_players_size() + unchanged.still_monsters_size() > 0) {
-    still = unchanged.SerializeAsString();
-    pieces.push_back(still);
-  }
-  return pieces;
+  remembered.Start(sent, copy_id, seen != seen_.end() ? seen->second : 0, full,
+                   view.players.size() + view.monsters.size());
+  return Choose(remembered, view, id, player, players, monsters, kBudget, ids,
+                tally);
 }
 
 void Server::SendChat() {

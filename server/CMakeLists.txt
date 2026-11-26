@@ -51,7 +51,7 @@ add_library(nanommo_server_core
   server.cc metrics.cc password.cc database.cc events.cc
   accounts.cc characters.cc guilds.cc players.cc redis.cc tokens.cc
   login_server.cc consul.cc token_bucket.cc stories.cc storyteller.cc recorder.cc
-  battles.cc remembered.cc
+  battles.cc remembered.cc budget.cc
 )
 target_include_directories(nanommo_server_core PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(nanommo_server_core PUBLIC
