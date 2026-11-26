@@ -253,6 +253,35 @@ TEST(Parts, KeepsTheStillAsTheyWereAndSaysWhichWorldCameWhole) {
   EXPECT_EQ(assembled.whole(), 2);
 }
 
+TEST(Parts, KeepsThoseTheServerHeldBackAsTheyWere) {
+  nanommo::Parts assembled;
+  nanommo::protocol::World first = MakeWorld(3, 1);
+  nanommo::protocol::Monster* monster = first.add_monsters();
+  monster->set_id(7);
+  monster->set_x(4.0f);
+  assembled.Add(first);
+
+  // A whole world with player 1 in it, and the others and the monster held
+  // back: none of them go, and each is where it was.
+  nanommo::protocol::World next = MakeWorld(1, 2, 5.0f);
+  next.add_held_players(next.players(0).id() + 1);
+  next.add_held_players(next.players(0).id() + 2);
+  next.add_held_monsters(7);
+  assembled.Add(next);
+  const nanommo::protocol::World result = assembled.world();
+  ASSERT_EQ(result.players_size(), 3);
+  EXPECT_EQ(result.players(1).x(), first.players(1).x());
+  EXPECT_EQ(result.players(2).x(), first.players(2).x());
+  ASSERT_EQ(result.monsters_size(), 1);
+  EXPECT_EQ(result.monsters(0).x(), 4.0f);
+  EXPECT_EQ(assembled.whole(), 2);
+
+  // In the next, nobody's held or still but player 1: the rest have gone.
+  assembled.Add(MakeWorld(1, 3, 6.0f));
+  EXPECT_EQ(assembled.world().players_size(), 1);
+  EXPECT_EQ(assembled.world().monsters_size(), 0);
+}
+
 TEST(Parts, HasItsMonstersWithoutCopyingTheWorld) {
   nanommo::Parts assembled;
   nanommo::protocol::World world = MakeWorld(2, 1);

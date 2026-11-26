@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <map>
 #include <random>
+#include <utility>
 #include <vector>
 
 #include "gtest/gtest.h"
@@ -108,11 +109,102 @@ TEST(Remembered, AClockThatStepsBackStartsAgain) {
   EXPECT_FALSE(remembered.Has(7, 70));
 }
 
+TEST(Remembered, AHeldPieceIsntHadUntilItNextGoesWhole) {
+  Remembered held;
+  Remembered sent;
+  for (Remembered* remembered : {&held, &sent}) {
+    remembered->Start(100, 1, 0);
+    remembered->Sent(remembered->Note(7, 70), false);
+    // 7 changes, and the client has 100.
+    remembered->Start(150, 1, 100);
+    Remembered::Piece& piece = remembered->Note(7, 71);
+    ASSERT_FALSE(remembered->Has(piece));
+    if (remembered == &held) {
+      remembered->Hold(piece);
+    } else {
+      remembered->Sent(piece, false);
+    }
+  }
+  // The client has 150 whole, and 7 the same since. Held, 150 had it by its
+  // id, so the client kept 70: it needs 7 whole.
+  held.Start(200, 1, 150);
+  EXPECT_FALSE(held.Has(7, 71));
+  // Sent whole in 150, the client has it as it is.
+  sent.Start(200, 1, 150);
+  EXPECT_TRUE(sent.Has(7, 71));
+  // Once it's gone whole, and the client has that world, it has it too.
+  held.Start(250, 1, 200);
+  EXPECT_TRUE(held.Has(7, 71));
+}
+
+TEST(Remembered, HoldingAPieceTheClientHasChangesNothing) {
+  Remembered remembered;
+  remembered.Start(100, 1, 0);
+  remembered.Note(7, 70);
+  remembered.Start(150, 1, 100);
+  Remembered::Piece& piece = remembered.Note(7, 70);
+  ASSERT_TRUE(remembered.Has(piece));
+  // Its name was due, say, and the budget held it back: by its id is what
+  // it would have gone as anyway.
+  remembered.Hold(piece);
+  remembered.Start(200, 1, 150);
+  EXPECT_TRUE(remembered.Has(7, 70));
+}
+
+TEST(Remembered, ANamesDueUntilItGoesWithItAndAgainEachFullWorld) {
+  Remembered remembered;
+  remembered.Start(100, 1, 0, true);
+  Remembered::Piece* piece = &remembered.Note(7, 70);
+  EXPECT_TRUE(remembered.Due(*piece));
+  // Whole without it, it's still due.
+  remembered.Sent(*piece, false);
+  remembered.Start(150, 1, 0);
+  piece = &remembered.Note(7, 70);
+  EXPECT_TRUE(remembered.Due(*piece));
+  // Held back, too.
+  remembered.Hold(*piece);
+  remembered.Start(200, 1, 0);
+  piece = &remembered.Note(7, 70);
+  EXPECT_TRUE(remembered.Due(*piece));
+  remembered.Sent(*piece, true);
+  remembered.Start(250, 1, 0);
+  piece = &remembered.Note(7, 70);
+  EXPECT_FALSE(remembered.Due(*piece));
+  // A piece new to the client's view is due in any world.
+  EXPECT_TRUE(remembered.Due(remembered.Note(8, 80)));
+  // And each full world makes them all due again.
+  remembered.Start(300, 1, 0, true);
+  EXPECT_TRUE(remembered.Due(remembered.Note(7, 70)));
+}
+
+TEST(Remembered, WhatNoteGivesStaysWhereItIsUntilTheNextWorld) {
+  Remembered remembered;
+  remembered.Start(100, 1, 0, false, 10);
+  for (uint64_t key = 1; key <= 10; ++key) {
+    remembered.Note(key, key * 10);
+  }
+  // Ten in the last world, and a view of 500, most of them new.
+  remembered.Start(150, 1, 0, false, 500);
+  std::vector<Remembered::Piece*> pieces;
+  for (uint64_t key = 1; key <= 500; ++key) {
+    pieces.push_back(&remembered.Note(key, key * 10));
+  }
+  for (uint64_t key = 1; key <= 500; ++key) {
+    EXPECT_EQ(pieces[key - 1]->hash, key * 10);
+  }
+}
+
 TEST(Serialized, HashesItsPiece) {
   const Serialized one("abc");
   EXPECT_EQ(one.piece, "abc");
   EXPECT_EQ(one.hash, Serialized("abc").hash);
   EXPECT_NE(one.hash, Serialized("abd").hash);
+}
+
+TEST(Serialized, HashesItsPieceWithoutItsName) {
+  const Serialized one("abc", "abc and its name");
+  EXPECT_EQ(one.named, "abc and its name");
+  EXPECT_EQ(one.hash, Serialized("abc").hash);
 }
 
 // What the server did before Remembered: kept each world's hashes, and
@@ -201,6 +293,80 @@ TEST(Remembered, AnswersAsLookingAtEachWorldSinceTheClientsDid) {
             << "run " << run << ", world " << world << ", key " << key;
       }
       each.End();
+    }
+  }
+}
+
+TEST(Remembered, NeverTakesAPieceHeldBackForOneTheClientHas) {
+  std::mt19937 random(103);
+  for (int run = 0; run < 50; ++run) {
+    Remembered remembered;
+    // Each world as the server sent it: each piece's hash, and whether it
+    // went whole, or by its id, which the client keeps as it has it.
+    struct Sent {
+      int64_t at = 0;
+      uint32_t copy = 0;
+      std::map<uint64_t, std::size_t> whole;
+      std::vector<uint64_t> by_id;
+    };
+    std::vector<Sent> worlds;
+    // The client: the hash it has of each piece, and the newest world it has
+    // whole, which it says some worlds late.
+    std::map<uint64_t, std::size_t> client;
+    std::size_t delivered = 0;
+    int64_t seen = 0;
+    std::map<uint64_t, std::size_t> hashes;
+    uint32_t copy = 1;
+    for (int world = 1; world <= 300; ++world) {
+      if (random() % 40 == 0) {
+        copy = copy == 1 ? 2 : 1;
+      }
+      Sent sent{.at = world * 50, .copy = copy};
+      remembered.Start(sent.at, copy, seen);
+      for (uint64_t key = 1; key <= 20; ++key) {
+        if (random() % 10 == 0) {
+          continue;
+        }
+        if (random() % 3 == 0) {
+          hashes[key] = random() % 4;
+        }
+        // Ids are a copy's own, so the same key is another piece there.
+        const std::size_t hash = hashes[key] + 10 * copy;
+        Remembered::Piece& piece = remembered.Note(key, hash);
+        if (remembered.Has(piece)) {
+          ASSERT_TRUE(client.contains(key) && client.at(key) == hash)
+              << "run " << run << ", world " << world << ", key " << key;
+          sent.by_id.push_back(key);
+        } else if (random() % 2 == 0) {
+          // The budget holds it back.
+          remembered.Hold(piece);
+          sent.by_id.push_back(key);
+        } else {
+          remembered.Sent(piece, false);
+          sent.whole[key] = hash;
+        }
+      }
+      worlds.push_back(std::move(sent));
+      // The worlds come in order, and some are lost; one that comes takes
+      // the client's pieces from it, keeps those by id it has, and drops
+      // the rest.
+      for (; delivered < worlds.size(); ++delivered) {
+        if (random() % 4 == 0) {
+          continue;
+        }
+        const Sent& got = worlds[delivered];
+        std::map<uint64_t, std::size_t> kept = got.whole;
+        for (const uint64_t key : got.by_id) {
+          if (client.contains(key)) {
+            kept[key] = client.at(key);
+          }
+        }
+        client = std::move(kept);
+        // It says so up to five worlds later.
+        if (random() % 5 == 0) {
+          seen = got.at;
+        }
+      }
     }
   }
 }
