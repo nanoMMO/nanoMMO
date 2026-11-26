@@ -37,6 +37,15 @@ class Metrics {
 
   void AddBytesSent(std::size_t bytes);
 
+  /// The bytes of a client's world in a tick: its datagrams, each with the
+  /// client's own part, or its message over TCP.
+  void ObserveWorld(std::size_t bytes);
+
+  /// The players and monsters in the worlds of a tick, by how each went:
+  /// whole, by its id as the client has it, or by its id as the budget held
+  /// it back.
+  void AddPieces(std::size_t whole, std::size_t still, std::size_t held);
+
   void AddMessageReceived();
 
   /// A line of chat, by what became of it: said, or refused.
@@ -71,6 +80,8 @@ class Metrics {
   prometheus::Histogram& delta_seconds_;
   prometheus::Histogram& save_seconds_;
   prometheus::Counter& bytes_sent_;
+  prometheus::Histogram& world_bytes_;
+  prometheus::Family<prometheus::Counter>& pieces_;
   prometheus::Counter& messages_received_;
   prometheus::Family<prometheus::Counter>& chat_lines_;
   prometheus::Family<prometheus::Counter>& stories_;

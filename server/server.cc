@@ -1618,15 +1618,18 @@ void Server::Broadcast() {
     battle.mutable_kills()->insert(kills_.begin(), kills_.end());
   }
   std::chrono::nanoseconds delta{0};
+  Tally tally;
   for (const auto& [id, copy] : copies_.all()) {
-    delta += BroadcastCopy(id, copy, full, battle);
+    delta += BroadcastCopy(id, copy, full, battle, tally);
   }
   metrics_.ObserveBroadcast(std::chrono::steady_clock::now() - start, delta);
+  metrics_.AddPieces(tally.whole, tally.still, tally.held);
 }
 
 std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
                                                const Copy& copy, bool full,
-                                               const protocol::Battle& battle) {
+                                               const protocol::Battle& battle,
+                                               Tally& tally) {
   const World& land = copy.world;
   // A dungeon's copy waits for its player with nobody to send it to.
   if (land.players().empty()) {
@@ -1695,7 +1698,7 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
       std::string still;
       const auto found = std::chrono::steady_clock::now();
       std::vector<std::string_view> pieces =
-          Delta(id, copy_id, view, players, monsters, sent, still);
+          Delta(id, copy_id, view, players, monsters, sent, still, tally);
       delta += std::chrono::steady_clock::now() - found;
       if (full) {
         for (const uint32_t npc : view.npcs) {
@@ -1710,6 +1713,8 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
         *you.mutable_battle() = battle;
       }
       std::string own = you.SerializeAsString();
+      // What the client's world comes to, the own part in each datagram too.
+      std::size_t world = 0;
       const auto udp = udp_clients_.find(id);
       if (udp != udp_clients_.end()) {
         std::vector<std::string> parts;
@@ -1722,7 +1727,7 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
         for (std::string& part : parts) {
           const auto bytes =
               std::make_shared<const std::string>(std::move(part));
-          metrics_.AddBytesSent(bytes->size() + own.size());
+          world += bytes->size() + own.size();
           SendTo(udp->second, bytes, own);
         }
       } else {
@@ -1735,9 +1740,11 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
         }
         const auto whole =
             std::make_shared<const std::string>(std::move(bytes));
-        metrics_.AddBytesSent(kHeaderSize + whole->size() + own.size());
+        world = kHeaderSize + whole->size() + own.size();
         session->second->Send(whole, std::move(own));
       }
+      metrics_.AddBytesSent(world);
+      metrics_.ObserveWorld(world);
     }
   }
   return delta;
@@ -1747,7 +1754,7 @@ std::vector<std::string_view> Server::Delta(
     uint32_t id, uint32_t copy_id, const View& view,
     const absl::flat_hash_map<uint32_t, Serialized>& players,
     const absl::flat_hash_map<uint32_t, Serialized>& monsters, int64_t sent,
-    std::string& still) {
+    std::string& still, Tally& tally) {
   ZoneScoped;
   Remembered& remembered = remembered_[id];
   const auto seen = seen_.find(id);
@@ -1774,6 +1781,9 @@ std::vector<std::string_view> Server::Delta(
       pieces.push_back(serialized.piece);
     }
   }
+  tally.whole += pieces.size();
+  tally.still +=
+      unchanged.still_players_size() + unchanged.still_monsters_size();
   if (unchanged.still_players_size() + unchanged.still_monsters_size() > 0) {
     still = unchanged.SerializeAsString();
     pieces.push_back(still);

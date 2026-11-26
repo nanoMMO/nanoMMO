@@ -89,6 +89,34 @@ TEST(Metrics, CountsThePlayersDroppedByWhy) {
   EXPECT_TRUE(Has(text, R"(nanommo_players_dropped_total{why="trade"} 1)"));
 }
 
+TEST(Metrics, PutsEachClientsWorldInItsBucket) {
+  nanommo::Metrics metrics;
+  metrics.ObserveWorld(2300);
+  metrics.ObserveWorld(9000);
+  const std::string text = Scrape(metrics);
+
+  EXPECT_TRUE(Has(text, "nanommo_world_bytes_count 2"));
+  EXPECT_TRUE(Has(text, "nanommo_world_bytes_sum 11300"));
+  EXPECT_TRUE(Has(text, R"(nanommo_world_bytes_bucket{le="2000"} 0)"));
+  EXPECT_TRUE(Has(text, R"(nanommo_world_bytes_bucket{le="2500"} 1)"));
+  EXPECT_TRUE(Has(text, R"(nanommo_world_bytes_bucket{le="8000"} 1)"));
+  EXPECT_TRUE(Has(text, R"(nanommo_world_bytes_bucket{le="10000"} 2)"));
+}
+
+TEST(Metrics, CountsThePiecesByHowTheyWent) {
+  nanommo::Metrics metrics;
+  // Each is there before a world's gone, at zero.
+  const std::string before = Scrape(metrics);
+  EXPECT_TRUE(Has(before, R"(nanommo_world_pieces_total{how="held"} 0)"));
+  metrics.AddPieces(250, 17, 0);
+  metrics.AddPieces(80, 20, 150);
+  const std::string text = Scrape(metrics);
+
+  EXPECT_TRUE(Has(text, R"(nanommo_world_pieces_total{how="whole"} 330)"));
+  EXPECT_TRUE(Has(text, R"(nanommo_world_pieces_total{how="still"} 37)"));
+  EXPECT_TRUE(Has(text, R"(nanommo_world_pieces_total{how="held"} 150)"));
+}
+
 TEST(LoginMetrics, PutsEachRequestInItsBucketByWhatCameOfIt) {
   nanommo::LoginMetrics metrics;
   metrics.ObserveRequest("ok", std::chrono::milliseconds(60));

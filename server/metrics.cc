@@ -24,6 +24,12 @@ prometheus::Histogram::BucketBoundaries StoryBuckets() {
   return {0.25, 0.5, 1, 1.5, 2, 3, 4, 5, 7.5, 10};
 }
 
+// A client's world is a few datagrams of up to 1,200 bytes each, a tick.
+prometheus::Histogram::BucketBoundaries WorldBuckets() {
+  return {250,  500,  1000, 1500,  2000,  2500,  3000,  4000,
+          5000, 6000, 8000, 10000, 12000, 16000, 24000, 32000};
+}
+
 // A login takes tens of milliseconds, most of it hashing the password, and
 // one that takes over five seconds is one the player's given up on.
 prometheus::Histogram::BucketBoundaries LoginBuckets() {
@@ -79,6 +85,16 @@ Metrics::Metrics()
                       .Help("Bytes queued to send to clients")
                       .Register(*registry_)
                       .Add({})),
+      world_bytes_(prometheus::BuildHistogram()
+                       .Name("nanommo_world_bytes")
+                       .Help("Bytes in each client's world, each tick")
+                       .Register(*registry_)
+                       .Add({}, WorldBuckets())),
+      pieces_(prometheus::BuildCounter()
+                  .Name("nanommo_world_pieces_total")
+                  .Help("Players and monsters in the worlds sent, by how "
+                        "each went: whole, still or held")
+                  .Register(*registry_)),
       messages_received_(prometheus::BuildCounter()
                              .Name("nanommo_messages_received_total")
                              .Help("Messages received from clients")
@@ -119,6 +135,9 @@ Metrics::Metrics()
   for (const char* why : {"lease", "trade"}) {
     dropped_.Add({{"why", why}});
   }
+  for (const char* how : {"whole", "still", "held"}) {
+    pieces_.Add({{"how", how}});
+  }
 }
 
 void Metrics::SetPlayers(const char* land, std::size_t count) {
@@ -152,6 +171,17 @@ void Metrics::ObserveSave(std::chrono::nanoseconds time) {
 
 void Metrics::AddBytesSent(std::size_t bytes) {
   bytes_sent_.Increment(static_cast<double>(bytes));
+}
+
+void Metrics::ObserveWorld(std::size_t bytes) {
+  world_bytes_.Observe(static_cast<double>(bytes));
+}
+
+void Metrics::AddPieces(std::size_t whole, std::size_t still,
+                        std::size_t held) {
+  pieces_.Add({{"how", "whole"}}).Increment(static_cast<double>(whole));
+  pieces_.Add({{"how", "still"}}).Increment(static_cast<double>(still));
+  pieces_.Add({{"how", "held"}}).Increment(static_cast<double>(held));
 }
 
 void Metrics::AddMessageReceived() { messages_received_.Increment(); }

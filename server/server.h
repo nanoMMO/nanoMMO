@@ -203,21 +203,30 @@ class Server {
   /// To each player near what happened, in their copy, after the world, so
   /// that a client getting the world over TCP has the units it's about first.
   void ShowEvents(const std::vector<Event>& happened);
+  /// The players and monsters in the worlds of a tick, by how each went:
+  /// whole, by its id as the client has it, or held back.
+  struct Tally {
+    std::size_t whole = 0;
+    std::size_t still = 0;
+    std::size_t held = 0;
+  };
   void Broadcast();
   /// The copy, by its id, with how long Campus Martius has left, while it's
-  /// open. Returns how long finding what its clients have already took.
+  /// open. Returns how long finding what its clients have already took, and
+  /// counts their pieces in the tally.
   std::chrono::nanoseconds BroadcastCopy(uint32_t copy_id, const Copy& copy,
                                          bool full,
-                                         const protocol::Battle& battle);
+                                         const protocol::Battle& battle,
+                                         Tally& tally);
   /// What goes to the player's client in this world: the pieces of the
   /// players and monsters in view that have changed since the world it has
   /// whole, and the rest by their ids, in still, which is one more piece. It
-  /// remembers what it sent, for the next.
+  /// remembers what it sent, for the next, and counts each in the tally.
   std::vector<std::string_view> Delta(
       uint32_t id, uint32_t copy_id, const View& view,
       const absl::flat_hash_map<uint32_t, Serialized>& players,
       const absl::flat_hash_map<uint32_t, Serialized>& monsters, int64_t sent,
-      std::string& still);
+      std::string& still, Tally& tally);
   void SendChat();
   /// To each player whose bag has changed since we last sent it.
   void SendBags();
