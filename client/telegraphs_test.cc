@@ -103,3 +103,18 @@ TEST(Telegraphs, TheNextSkillStartsAfresh) {
   telegraphs.Update(newer, 0.05f);
   EXPECT_TRUE(telegraphs.shown().empty());
 }
+
+TEST(Telegraphs, LeaveOutTheSkillsOfThoseOnYourSide) {
+  // The skeleton fights for Fortuna, as a guardian in Campus Martius does.
+  nanommo::protocol::World world = Slamming(2.0f, 1500);
+  world.mutable_monsters(0)->set_faction(2);
+  nanommo::Telegraphs telegraphs(AshSkeleton());
+
+  // For one of Fortuna, it can't hurt them, and for anyone else, it can.
+  telegraphs.Update(world, 0.05f, 2);
+  EXPECT_TRUE(telegraphs.shown().empty());
+  telegraphs.Update(world, 0.05f, 1);
+  EXPECT_EQ(telegraphs.shown().size(), 1u);
+  telegraphs.Update(world, 0.05f);
+  EXPECT_EQ(telegraphs.shown().size(), 1u);
+}

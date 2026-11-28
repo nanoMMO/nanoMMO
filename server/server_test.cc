@@ -730,12 +730,11 @@ nanommo::Content Standards() {
   return content;
 }
 
-// The boss of the kind the player's world has, if it has one: the Eagle's
-// warden, 1, or its guardian, 2.
+// The boss the player's world has fighting for the faction, if it has one.
 const nanommo::protocol::Monster* BossOf(const TestPlayer& player,
-                                         uint32_t kind) {
+                                         uint32_t faction) {
   for (const nanommo::protocol::Monster& monster : player.world().monsters()) {
-    if (monster.kind() == kind) {
+    if (monster.faction() == faction) {
       return &monster;
     }
   }
@@ -751,11 +750,11 @@ TEST_F(ServerTest, CampusMartiusShowsWhoHoldsEachStandard) {
   ASSERT_TRUE(RunUntil([&] { return campus->closes() > 0; }));
   TestPlayer alice(io_, *client_tls_, campus->port(), Token(alice_), content);
   ASSERT_TRUE(RunUntil([&] {
-    return alice.world().battle().left() > 0 && BossOf(alice, 1) != nullptr;
+    return alice.world().battle().left() > 0 && BossOf(alice, 0) != nullptr;
   }));
 
   // As it opens, the Eagle's warden holds it, for no faction.
-  const uint32_t warden = BossOf(alice, 1)->id();
+  const uint32_t warden = BossOf(alice, 0)->id();
   EXPECT_EQ(alice.world().battle().points_size(), 0);
 
   // She picks it and swings, and her blows take it for Concordia, which the
@@ -774,9 +773,10 @@ TEST_F(ServerTest, CampusMartiusShowsWhoHoldsEachStandard) {
 
   // Once the warden's lain five seconds, Concordia's guardian holds it, by an
   // id of its own.
-  const auto guarded = [&] { return BossOf(alice, 2) != nullptr; };
+  const auto guarded = [&] { return BossOf(alice, 1) != nullptr; };
   ASSERT_TRUE(RunUntil(guarded) || RunUntil(guarded));
-  EXPECT_NE(BossOf(alice, 2)->id(), warden);
+  EXPECT_NE(BossOf(alice, 1)->id(), warden);
+  EXPECT_EQ(BossOf(alice, 1)->kind(), 2u);
 }
 
 TEST_F(ServerTest, EachOpeningStartsTheFieldAgain) {
@@ -789,10 +789,10 @@ TEST_F(ServerTest, EachOpeningStartsTheFieldAgain) {
   const std::unique_ptr<nanommo::Server> campus = Start(content, &battles);
   ASSERT_TRUE(RunUntil([&] { return campus->closes() > 0; }));
   TestPlayer alice(io_, *client_tls_, campus->port(), Token(alice_), content);
-  ASSERT_TRUE(RunUntil([&] { return BossOf(alice, 1) != nullptr; }));
+  ASSERT_TRUE(RunUntil([&] { return BossOf(alice, 0) != nullptr; }));
   nanommo::protocol::Input swing;
   swing.set_attack(true);
-  swing.set_target(BossOf(alice, 1)->id());
+  swing.set_target(BossOf(alice, 0)->id());
   alice.Send(swing);
   ASSERT_TRUE(
       RunUntil([&] { return alice.world().battle().points_size() == 1; }));
@@ -805,10 +805,10 @@ TEST_F(ServerTest, EachOpeningStartsTheFieldAgain) {
   ASSERT_TRUE(RunUntil([&] { return campus->closes() > 0; }));
   TestPlayer bob(io_, *client_tls_, campus->port(), Token(bob_), content);
   ASSERT_TRUE(RunUntil([&] {
-    return bob.world().battle().left() > 0 && BossOf(bob, 1) != nullptr;
+    return bob.world().battle().left() > 0 && BossOf(bob, 0) != nullptr;
   }));
   EXPECT_EQ(bob.world().battle().points_size(), 0);
-  EXPECT_EQ(BossOf(bob, 2), nullptr);
+  EXPECT_EQ(BossOf(bob, 1), nullptr);
 }
 
 TEST_F(ServerTest, LeavingCampusMartiusSavesWhereTheyCameFrom) {

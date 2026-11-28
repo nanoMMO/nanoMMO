@@ -145,6 +145,39 @@ TEST(Animator, MarksPlayersAndHeraldsWithTheirFactions) {
   EXPECT_EQ(figures[3].faction, 0u);
 }
 
+TEST(Animator, DrawsAGuardianInItsFactionsColours) {
+  nanommo::protocol::World world =
+      WorldWith(0, 0, 0, nanommo::protocol::MOTION_IDLE);
+  nanommo::protocol::Monster* guardian = world.add_monsters();
+  guardian->set_id(9);
+  guardian->set_kind(1);
+  guardian->set_faction(2);
+  nanommo::protocol::Monster* warden = world.add_monsters();
+  warden->set_id(10);
+  warden->set_kind(1);
+  nanommo::Content content;
+  content.factions = *nanommo::ParseFactions(R"pb(
+    factions { id: 2 name: "Fortuna" color: 0xE8C547FF herald: 8 }
+  )pb");
+  content.monsters = *nanommo::ParseMonsters(R"pb(
+    kinds {
+      id: 1
+      name: "Warden"
+      look { tint: 0xC8924EFF }
+    }
+  )pb");
+
+  // The guardian fights for Fortuna, in its gold, and the warden for nobody,
+  // in its kind's bronze.
+  const auto figures = nanommo::Animator(content).Update(world, 0.1f);
+  ASSERT_EQ(figures.size(), 3u);
+  EXPECT_EQ(figures[1].faction, 2u);
+  EXPECT_EQ(figures[1].color.r, 0xE8);
+  EXPECT_EQ(figures[1].color.b, 0x47);
+  EXPECT_EQ(figures[2].faction, 0u);
+  EXPECT_EQ(figures[2].color.r, 0xC8);
+}
+
 TEST(Animator, KnowsWhichQuestsAnNpcGives) {
   nanommo::protocol::World world;
   nanommo::protocol::Npc* npc = world.add_npcs();

@@ -24,3 +24,20 @@ TEST(BattleBoard, RanksTheFactionsByTheirKills) {
   EXPECT_EQ(nanommo::Ranked(battle, content.factions),
             (Ranking{{3, 5}, {1, 2}, {2, 2}}));
 }
+
+TEST(BattleBoard, HasEachStandardWithWhoeverHoldsIt) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  nanommo::protocol::Battle battle;
+  battle.set_left(600);
+  using Held = std::vector<std::pair<uint32_t, uint32_t>>;
+
+  // As Campus Martius opens, its wardens hold all four.
+  EXPECT_EQ(nanommo::Standards(battle, content.campus),
+            (Held{{1, 0}, {2, 0}, {3, 0}, {4, 0}}));
+
+  // Fortuna's taken the Eagle, and Victoria the Boar.
+  (*battle.mutable_points())[1] = 2;
+  (*battle.mutable_points())[4] = 3;
+  EXPECT_EQ(nanommo::Standards(battle, content.campus),
+            (Held{{1, 2}, {2, 0}, {3, 0}, {4, 3}}));
+}

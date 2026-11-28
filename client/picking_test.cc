@@ -182,3 +182,27 @@ TEST(Picking, PicksARivalInCampusMartiusAsAMonster) {
   figures[1].you = true;
   EXPECT_FALSE(nanommo::Enemy(figures[1], "", 1));
 }
+
+TEST(Picking, LeavesOutAGuardianOfYourOwnInCampusMartius) {
+  // Concordia's guardian ahead, then Victoria's, and a warden, none's.
+  std::vector<nanommo::Figure> figures(3);
+  for (std::size_t i = 0; i < figures.size(); ++i) {
+    figures[i].id = static_cast<uint32_t>(i + 1);
+    figures[i].monster = true;
+    figures[i].position = {0.0f, 0.0f, -4.0f - 2.0f * static_cast<float>(i)};
+  }
+  figures[0].faction = 1;
+  figures[1].faction = 3;
+  const Ray ahead{.position = {0.0f, 0.5f, 0.0f},
+                  .direction = {0.0f, 0.0f, -1.0f}};
+
+  // For one of Concordia, theirs is past, and Victoria's is picked.
+  EXPECT_TRUE(nanommo::Ours(figures[0], 1));
+  EXPECT_FALSE(nanommo::Ours(figures[1], 1));
+  EXPECT_FALSE(nanommo::Ours(figures[2], 1));
+  EXPECT_EQ(nanommo::PickMonster(figures, ahead, 0, "", 1), &figures[1]);
+  // Outside Campus Martius, or for one of Victoria, the first is.
+  EXPECT_FALSE(nanommo::Ours(figures[0], 0));
+  EXPECT_EQ(nanommo::PickMonster(figures, ahead), &figures[0]);
+  EXPECT_EQ(nanommo::PickMonster(figures, ahead, 0, "", 3), &figures[0]);
+}
