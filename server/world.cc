@@ -1732,6 +1732,7 @@ void World::Settle(std::chrono::nanoseconds time) {
       continue;
     }
     field_->Hold(point, to);
+    field_->Score(to, Field::kStandardScore);
     captures_.push_back({.point = point, .from = from, .to = to});
     const campus::Point* standard = PointOf(content_->campus, point);
     const auto taker = content_->factions.find(to);
@@ -1811,6 +1812,9 @@ void World::Raze() {
     const uint32_t to = Taker(contest);
     const bool last = field_->Standing()[from] == 0;
     razings_.push_back({.from = from, .to = to, .last = last});
+    if (to != 0) {
+      field_->Score(to, Field::kTowerScore + (last ? Field::kBaseScore : 0));
+    }
     const auto taker = content_->factions.find(to);
     const auto held = content_->factions.find(from);
     if (taker == content_->factions.end() || held == content_->factions.end()) {
@@ -1892,6 +1896,9 @@ void World::Hurt(uint32_t from, uint32_t id, Player& player, int damage) {
     if (Rivals(killer, player)) {
       battle_kills_.push_back(
           {.killer = from, .victim = id, .faction = killer.faction});
+      if (field_ != nullptr) {
+        field_->Score(killer.faction, Field::kKillScore);
+      }
       const Sentence killed =
           Msg("$0 killed $1.", Name(killer.name), Name(player.name));
       for (const auto& [other, them] : players_) {

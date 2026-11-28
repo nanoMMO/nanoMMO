@@ -1516,18 +1516,15 @@ msgstr ""
 msgid "Campus Martius has closed."
 msgstr ""
 
+#. $0 is the score the factions ahead have.
 #: server/server.cc
-msgid "Campus Martius has closed, with the lead shared, on $0 kill."
-msgid_plural "Campus Martius has closed, with the lead shared, on $0 kills."
-msgstr[0] ""
-msgstr[1] ""
+msgid "Campus Martius has closed, with the lead shared, on a score of $0."
+msgstr ""
 
-#. $0 is a faction, as "Concordia".
+#. $0 is a faction, as "Concordia", and $1 its score.
 #: server/server.cc
-msgid "Campus Martius has closed, with $0 ahead, on $1 kill."
-msgid_plural "Campus Martius has closed, with $0 ahead, on $1 kills."
-msgstr[0] ""
-msgstr[1] ""
+msgid "Campus Martius has closed, with $0 ahead, on a score of $1."
+msgstr ""
 
 #: server/server.cc
 msgid "That didn't work. Try again."

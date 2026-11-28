@@ -670,12 +670,13 @@ TEST_F(ServerTest, CampusMartiusCountsEachFactionsKills) {
   ASSERT_TRUE(RunUntil([&] { return bob.world().battle().kills_size() == 1; }));
   EXPECT_EQ(bob.world().battle().kills().at(1), 1u);
 
-  // As it closes, both hear Concordia was ahead, and go back to the world.
+  // As it closes, both hear Concordia was ahead, on the kill's score, and
+  // go back to the world.
   ASSERT_TRUE(battles.Call(world_, Now() - 1).ok());
   ASSERT_TRUE(RunUntil(
       [&] { return alice.move().has_value() && bob.move().has_value(); }));
   const std::string closed =
-      "Campus Martius has closed, with Concordia ahead, on 1 kill.";
+      "Campus Martius has closed, with Concordia ahead, on a score of 1.";
   EXPECT_EQ(alice.notices().back(), closed);
   EXPECT_EQ(bob.notices().back(), closed);
 

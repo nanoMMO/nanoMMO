@@ -1229,13 +1229,15 @@ Sentence Server::Closed() const {
   uint32_t most = 0;
   uint32_t ahead = 0;
   bool shared = false;
-  for (const auto& [faction, kills] : kills_) {
-    if (kills > most) {
-      most = kills;
-      ahead = faction;
-      shared = false;
-    } else if (kills == most) {
-      shared = true;
+  if (const Field* field = copies_.field(); field != nullptr) {
+    for (const auto& [faction, score] : field->score()) {
+      if (score > most) {
+        most = score;
+        ahead = faction;
+        shared = false;
+      } else if (score == most) {
+        shared = true;
+      }
     }
   }
   const auto faction = copies_.content().factions.find(ahead);
@@ -1243,14 +1245,15 @@ Sentence Server::Closed() const {
     return Msg("Campus Martius has closed.");
   }
   if (shared) {
-    return MsgN("Campus Martius has closed, with the lead shared, on $0 kill.",
-                "Campus Martius has closed, with the lead shared, on $0 kills.",
-                most, most);
+    // Translators: $0 is the score the factions ahead have.
+    return Msg(
+        "Campus Martius has closed, with the lead shared, on a score of "
+        "$0.",
+        most);
   }
-  // Translators: $0 is a faction, as "Concordia".
-  return MsgN("Campus Martius has closed, with $0 ahead, on $1 kill.",
-              "Campus Martius has closed, with $0 ahead, on $1 kills.", most,
-              Of(faction->second), most);
+  // Translators: $0 is a faction, as "Concordia", and $1 its score.
+  return Msg("Campus Martius has closed, with $0 ahead, on a score of $1.",
+             Of(faction->second), most);
 }
 
 const War* Server::WarOf(uint32_t guild) const {
@@ -1649,13 +1652,20 @@ void Server::Broadcast() {
   const bool full = broadcasts_ == 0;
   broadcasts_ = (broadcasts_ + 1) % kFullEvery;
   // How long Campus Martius has left, the same for everyone, and in it, each
-  // faction's kills, and who holds each standard.
+  // faction's kills, who holds each standard, and each faction's score and
+  // towers standing.
   protocol::Battle battle;
   if (const int64_t left = closes() - UnixMs() / 1000; left > 0) {
     battle.set_left(static_cast<uint32_t>(left));
     battle.mutable_kills()->insert(kills_.begin(), kills_.end());
-    const std::map<uint32_t, uint32_t> holders = copies_.Holders();
-    battle.mutable_points()->insert(holders.begin(), holders.end());
+    if (const Field* field = copies_.field(); field != nullptr) {
+      battle.mutable_points()->insert(field->holders().begin(),
+                                      field->holders().end());
+      battle.mutable_score()->insert(field->score().begin(),
+                                     field->score().end());
+      const std::map<uint32_t, uint32_t> towers = field->Standing();
+      battle.mutable_towers()->insert(towers.begin(), towers.end());
+    }
   }
   std::chrono::nanoseconds delta{0};
   Tally tally;

@@ -90,8 +90,8 @@ struct Razed {};
 protocol::Monster ToProtocol(uint32_t id, const Tower& tower, bool razed);
 
 /// The field's units, as EnTT entities in a registry of their own, each
-/// one's entity by the id the clients know it by, and who holds each of its
-/// standards.
+/// one's entity by the id the clients know it by, who holds each of its
+/// standards, and each faction's score.
 class Field {
  public:
   /// A fallen unit lies dead this long before its standard's next boss
@@ -101,6 +101,14 @@ class Field {
   /// A tower mends this long after its last blow, as a boss heals once its
   /// fight is over, so that blows struck far apart don't add up.
   static constexpr std::chrono::seconds kMends{60};
+
+  /// What each thing taken adds to its taker's score: a rival killed, a
+  /// standard, a tower, and the last tower of a base, which breaks it, that
+  /// much more, so that going for them is worth several kills.
+  static constexpr uint32_t kKillScore = 1;
+  static constexpr uint32_t kStandardScore = 10;
+  static constexpr uint32_t kTowerScore = 25;
+  static constexpr uint32_t kBaseScore = 50;
 
   entt::registry& units() { return units_; }
   const entt::registry& units() const { return units_; }
@@ -124,10 +132,15 @@ class Field {
   /// How many towers each faction with any has standing, by its id.
   std::map<uint32_t, uint32_t> Standing() const;
 
+  /// Each faction's score since Campus Martius opened, by its id.
+  const std::map<uint32_t, uint32_t>& score() const { return score_; }
+  void Score(uint32_t faction, uint32_t points) { score_[faction] += points; }
+
  private:
   entt::registry units_;
   absl::flat_hash_map<uint32_t, entt::entity> by_id_;
   std::map<uint32_t, uint32_t> holders_;
+  std::map<uint32_t, uint32_t> score_;
 };
 
 }  // namespace nanommo

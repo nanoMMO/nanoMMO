@@ -1554,22 +1554,19 @@ msgstr "Câmpul lui Marte se închide într-un minut."
 msgid "Campus Martius has closed."
 msgstr "Câmpul lui Marte s-a închis."
 
-# To check: "uciși" as the war's "Uciși: $0 la $1" counts kills.
+# To check: "cu scorul $0", on a score of, as the line before it has "cu
+# conducerea împărțită".
+#. $0 is the score the factions ahead have.
 #: server/server.cc
-msgid "Campus Martius has closed, with the lead shared, on $0 kill."
-msgid_plural "Campus Martius has closed, with the lead shared, on $0 kills."
-msgstr[0] "Câmpul lui Marte s-a închis, cu conducerea împărțită, la $0 ucis."
-msgstr[1] "Câmpul lui Marte s-a închis, cu conducerea împărțită, la $0 uciși."
-msgstr[2] "Câmpul lui Marte s-a închis, cu conducerea împărțită, la $0 de uciși."
+msgid "Campus Martius has closed, with the lead shared, on a score of $0."
+msgstr "Câmpul lui Marte s-a închis, cu conducerea împărțită, cu scorul $0."
 
-# To check: "uciși" as the war's "Uciși: $0 la $1" counts kills.
-#. $0 is a faction, as "Concordia".
+# To check: "cu scorul $1" after "cu facțiunea $0 în frunte", two "cu" in a
+# row; or "la scorul de $1"?
+#. $0 is a faction, as "Concordia", and $1 its score.
 #: server/server.cc
-msgid "Campus Martius has closed, with $0 ahead, on $1 kill."
-msgid_plural "Campus Martius has closed, with $0 ahead, on $1 kills."
-msgstr[0] "Câmpul lui Marte s-a închis, cu facțiunea $0 în frunte, la $1 ucis."
-msgstr[1] "Câmpul lui Marte s-a închis, cu facțiunea $0 în frunte, la $1 uciși."
-msgstr[2] "Câmpul lui Marte s-a închis, cu facțiunea $0 în frunte, la $1 de uciși."
+msgid "Campus Martius has closed, with $0 ahead, on a score of $1."
+msgstr "Câmpul lui Marte s-a închis, cu facțiunea $0 în frunte, cu scorul $1."
 
 #: server/server.cc
 msgid "That didn't work. Try again."
@@ -2617,3 +2614,17 @@ msgstr "Zvelt"
 msgctxt "build"
 msgid "Broad"
 msgstr "Robust"
+
+# To check: "uciși" as the war's "Uciși: $0 la $1" counts kills.
+#~ msgid "Campus Martius has closed, with the lead shared, on $0 kill."
+#~ msgid_plural "Campus Martius has closed, with the lead shared, on $0 kills."
+#~ msgstr[0] "Câmpul lui Marte s-a închis, cu conducerea împărțită, la $0 ucis."
+#~ msgstr[1] "Câmpul lui Marte s-a închis, cu conducerea împărțită, la $0 uciși."
+#~ msgstr[2] "Câmpul lui Marte s-a închis, cu conducerea împărțită, la $0 de uciși."
+
+# To check: "uciși" as the war's "Uciși: $0 la $1" counts kills.
+#~ msgid "Campus Martius has closed, with $0 ahead, on $1 kill."
+#~ msgid_plural "Campus Martius has closed, with $0 ahead, on $1 kills."
+#~ msgstr[0] "Câmpul lui Marte s-a închis, cu facțiunea $0 în frunte, la $1 ucis."
+#~ msgstr[1] "Câmpul lui Marte s-a închis, cu facțiunea $0 în frunte, la $1 uciși."
+#~ msgstr[2] "Câmpul lui Marte s-a închis, cu facțiunea $0 în frunte, la $1 de uciși."

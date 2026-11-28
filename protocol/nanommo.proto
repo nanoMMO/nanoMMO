@@ -674,11 +674,14 @@ message Crafting {
 }
 
 // Campus Martius, while it's open: how many seconds it has left, and in it,
-// each faction's kills since it opened, by the faction's id, and the faction
+// each faction's kills since it opened, by the faction's id, the faction
 // that holds each standard, by the standard's id in the campus file, with
-// none for one its warden holds still.
+// none for one its warden holds still, and each faction's score, from its
+// kills, standards and towers taken, and its towers standing.
 message Battle {
   uint32 left = 1;
   map<uint32, uint32> kills = 2;
   map<uint32, uint32> points = 3;
+  map<uint32, uint32> score = 4;
+  map<uint32, uint32> towers = 5;
 }

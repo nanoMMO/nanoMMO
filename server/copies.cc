@@ -140,13 +140,13 @@ void Copies::ResetField() {
   }
 }
 
-std::map<uint32_t, uint32_t> Copies::Holders() const {
+const Field* Copies::field() const {
   for (const auto& [id, copy] : copies_) {
     if (const Field* field = copy.world.field(); field != nullptr) {
-      return field->holders();
+      return field;
     }
   }
-  return {};
+  return nullptr;
 }
 
 int Copies::players() const {

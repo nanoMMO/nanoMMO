@@ -132,7 +132,7 @@ class Server {
   /// A line to each player on this instance.
   void TellEveryone(const Sentence& said);
   /// As Campus Martius, what everyone hears as it closes: that it has, and
-  /// which faction had the most kills, if one did.
+  /// which faction had the highest score, if one did.
   Sentence Closed() const;
   void Item(uint32_t id, const protocol::ItemAction& action);
   void Trade(uint32_t id, const protocol::TradeAction& action);

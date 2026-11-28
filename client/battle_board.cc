@@ -15,6 +15,7 @@
 #include "client/guild_window.h"
 #include "client/names.h"
 #include "client/theme.h"
+#include "extras/IconsFontAwesome6.h"
 #include "terrain/lands.h"
 
 namespace nanommo {
@@ -24,23 +25,32 @@ namespace {
 // In points at the interface's scale: under the target's frame, where a
 // boss's bar goes elsewhere, which goes under the board here.
 constexpr float kTop = 146.0f;
-constexpr float kHeight = 92.0f;
+constexpr float kHeight = 114.0f;
 // Each faction's place on the board's second line.
 constexpr float kFactionWidth = 150.0f;
 
+// The count the map has for the faction, or 0 for one it hasn't got.
+uint32_t CountOf(const google::protobuf::Map<uint32_t, uint32_t>& counts,
+                 uint32_t faction) {
+  const auto found = counts.find(faction);
+  return found != counts.end() ? found->second : 0;
+}
+
 }  // namespace
 
-std::vector<std::pair<uint32_t, uint32_t>> Ranked(
+std::vector<Rank> Ranked(
     const protocol::Battle& battle,
     const std::map<uint32_t, factions::Faction>& factions) {
-  std::vector<std::pair<uint32_t, uint32_t>> ranked;
+  std::vector<Rank> ranked;
+  ranked.reserve(factions.size());
   for (const auto& [id, faction] : factions) {
-    const auto kills = battle.kills().find(id);
-    ranked.emplace_back(id, kills != battle.kills().end() ? kills->second : 0);
+    ranked.push_back({.faction = id,
+                      .score = CountOf(battle.score(), id),
+                      .kills = CountOf(battle.kills(), id),
+                      .towers = CountOf(battle.towers(), id)});
   }
   // Stable, so that those level stay in the order of their ids.
-  std::ranges::stable_sort(ranked, std::ranges::greater(),
-                           &std::pair<uint32_t, uint32_t>::second);
+  std::ranges::stable_sort(ranked, std::ranges::greater(), &Rank::score);
   return ranked;
 }
 
@@ -59,8 +69,7 @@ float DrawBattleBoard(const protocol::Battle& battle, const Content& content) {
   const std::map<uint32_t, factions::Faction>& factions = content.factions;
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   const Fonts& fonts = GetFonts();
-  const std::vector<std::pair<uint32_t, uint32_t>> ranked =
-      Ranked(battle, factions);
+  const std::vector<Rank> ranked = Ranked(battle, factions);
   const float width =
       Ui(kFactionWidth) *
       static_cast<float>(std::max<std::size_t>(ranked.size(), 2));
@@ -74,21 +83,28 @@ float DrawBattleBoard(const protocol::Battle& battle, const Content& content) {
   DrawTitle(draw, {(min.x + max.x) / 2.0f, min.y + Ui(6.0f)}, Ui(18.0f),
             title.c_str());
 
-  // Each faction in its own place, its mark in its colour.
+  // Each faction in its own place, its mark in its colour, and its score,
+  // and under them, its kills and its towers standing, each by its icon.
   const float size = Ui(17.0f);
   const float line = min.y + Ui(36.0f);
   float left =
       min.x +
       (width - Ui(kFactionWidth) * static_cast<float>(ranked.size())) / 2.0f;
-  for (const auto& [id, kills] : ranked) {
-    const factions::Faction& faction = factions.at(id);
+  for (const Rank& rank : ranked) {
+    const factions::Faction& faction = factions.at(rank.faction);
     const Color color = GetColor(faction.color());
     const float radius = size * 0.3f;
     DrawDiamond(draw, {left + Ui(14.0f), line + size / 2.0f}, radius,
                 IM_COL32(color.r, color.g, color.b, 255), colors::kShadow);
-    const std::string text = absl::StrCat(NameOf(faction), "  ", kills);
+    const std::string text = absl::StrCat(NameOf(faction), "  ", rank.score);
     DrawShadowedText(draw, fonts.bold, size, {left + Ui(26.0f), line},
                      colors::kPaper, text.c_str());
+    const std::string under =
+        absl::StrCat(ICON_FA_SKULL " ", rank.kills,
+                     "    " ICON_FA_CHESS_ROOK " ", rank.towers);
+    DrawShadowedText(draw, fonts.text, Ui(13.0f),
+                     {left + Ui(26.0f), line + Ui(22.0f)}, colors::kMuted,
+                     under.c_str());
     left += Ui(kFactionWidth);
   }
 
@@ -98,7 +114,7 @@ float DrawBattleBoard(const protocol::Battle& battle, const Content& content) {
       Standards(battle, content.campus);
   if (!standards.empty()) {
     const float small = Ui(14.0f);
-    const float under = min.y + Ui(64.0f);
+    const float under = min.y + Ui(86.0f);
     const float each = width / static_cast<float>(standards.size());
     float at = min.x;
     for (const auto& [id, holder] : standards) {

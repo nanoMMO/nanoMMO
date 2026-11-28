@@ -100,9 +100,10 @@ class Copies {
   /// copy, with a warden at each standard and none held.
   void ResetField();
 
-  /// The faction that holds each of Campus Martius's standards, by its id,
-  /// or none for those wardens hold, or that aren't run here.
-  std::map<uint32_t, uint32_t> Holders() const;
+  /// Campus Martius's field, in the battle land's copy, with who holds each
+  /// standard, the towers standing and the score, or nullptr where it isn't
+  /// run.
+  const Field* field() const;
 
   /// In all the copies.
   int players() const;
