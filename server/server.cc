@@ -131,6 +131,14 @@ Progress ProgressOf(const Player& player, const Return* back) {
   return progress;
 }
 
+// A faction's name, as Prometheus labels its kills and captures by, or its id
+// for one the content hasn't got.
+std::string FactionName(const Content& content, uint32_t faction) {
+  const auto found = content.factions.find(faction);
+  return found != content.factions.end() ? found->second.name()
+                                         : absl::StrCat(faction);
+}
+
 }  // namespace
 
 absl::StatusOr<std::unique_ptr<Server>> Server::Create(
@@ -168,7 +176,17 @@ Server::Server(asio::io_context& io, asio::ssl::context& tls,
       guilds_(guilds),
       events_(events),
       storyteller_(storyteller),
-      battles_(battles) {}
+      battles_(battles) {
+  // Each faction's kills and captures count from zero, so that a rate sees
+  // the first.
+  if (battles_ != nullptr) {
+    std::vector<std::string> factions;
+    for (const auto& [id, faction] : copies_.content().factions) {
+      factions.push_back(faction.name());
+    }
+    metrics_.CountFactions(factions);
+  }
+}
 
 int Server::players() const { return copies_.players(); }
 
@@ -1387,6 +1405,7 @@ void Server::Tick() {
   // In Campus Martius, each kill counts for the killer's faction.
   for (const BattleKill& kill : copies_.TakeBattleKills()) {
     ++kills_[kill.faction];
+    metrics_.AddBattleKill(FactionName(copies_.content(), kill.faction));
     std::cout << WorldOf(kill.killer)->players().at(kill.killer).name
               << " killed "
               << WorldOf(kill.victim)->players().at(kill.victim).name

@@ -352,6 +352,114 @@
       ]
     },
     {
+      "id": 16,
+      "type": "timeseries",
+      "title": "Campus Martius, a minute",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 12,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "60 * sum by (world, faction) (rate(nanommo_battle_kills_total[1m]))",
+          "legendFormat": "{{faction}}'s kills, {{world}}"
+        },
+        {
+          "refId": "B",
+          "expr": "60 * sum by (world, faction) (rate(nanommo_captures_total[1m]))",
+          "legendFormat": "{{faction}}'s standards taken, {{world}}"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "Campus Martius's field, a tick",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 27,
+        "w": 12,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0.05
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.5, sum by (le, world) (rate(nanommo_field_duration_seconds_bucket[15s])))",
+          "legendFormat": "p50 {{world}}"
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.99, sum by (le, world) (rate(nanommo_field_duration_seconds_bucket[15s])))",
+          "legendFormat": "p99 {{world}}"
+        }
+      ]
+    },
+    {
       "id": 6,
       "type": "timeseries",
       "title": "World age at the bots",
@@ -361,7 +469,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 27,
+        "y": 36,
         "w": 12,
         "h": 9
       },
@@ -408,7 +516,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 27,
+        "y": 36,
         "w": 12,
         "h": 9
       },
@@ -470,7 +578,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 36,
+        "y": 45,
         "w": 12,
         "h": 9
       },
@@ -511,7 +619,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 36,
+        "y": 45,
         "w": 12,
         "h": 9
       },
@@ -552,7 +660,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 45,
+        "y": 54,
         "w": 12,
         "h": 9
       },
@@ -598,7 +706,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 45,
+        "y": 54,
         "w": 12,
         "h": 9
       },
@@ -639,7 +747,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 54,
+        "y": 63,
         "w": 24,
         "h": 12
       },
@@ -666,7 +774,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 66,
+        "y": 75,
         "w": 24,
         "h": 16
       },

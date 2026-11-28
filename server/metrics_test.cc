@@ -117,6 +117,38 @@ TEST(Metrics, CountsThePiecesByHowTheyWent) {
   EXPECT_TRUE(Has(text, R"(nanommo_world_pieces_total{how="held"} 150)"));
 }
 
+TEST(Metrics, CountsCampusMartiussKillsAndCapturesByFaction) {
+  nanommo::Metrics metrics;
+  metrics.CountFactions({"Concordia", "Fortuna"});
+  // Each faction is there before it's killed or taken anything, at zero.
+  const std::string before = Scrape(metrics);
+  EXPECT_TRUE(
+      Has(before, R"(nanommo_battle_kills_total{faction="Fortuna"} 0)"));
+  EXPECT_TRUE(Has(before, R"(nanommo_captures_total{faction="Fortuna"} 0)"));
+  metrics.AddBattleKill("Concordia");
+  metrics.AddBattleKill("Concordia");
+  metrics.AddCapture("Fortuna");
+  const std::string text = Scrape(metrics);
+
+  EXPECT_TRUE(
+      Has(text, R"(nanommo_battle_kills_total{faction="Concordia"} 2)"));
+  EXPECT_TRUE(Has(text, R"(nanommo_battle_kills_total{faction="Fortuna"} 0)"));
+  EXPECT_TRUE(Has(text, R"(nanommo_captures_total{faction="Concordia"} 0)"));
+  EXPECT_TRUE(Has(text, R"(nanommo_captures_total{faction="Fortuna"} 1)"));
+}
+
+TEST(Metrics, KeepsHowLongTheFieldTook) {
+  nanommo::Metrics metrics;
+  metrics.ObserveField(std::chrono::microseconds(40));
+  const std::string text = Scrape(metrics);
+
+  EXPECT_TRUE(Has(text, "nanommo_field_duration_seconds_count 1"));
+  EXPECT_TRUE(
+      Has(text, R"(nanommo_field_duration_seconds_bucket{le="2.5e-05"} 0)"));
+  EXPECT_TRUE(
+      Has(text, R"(nanommo_field_duration_seconds_bucket{le="5e-05"} 1)"));
+}
+
 TEST(LoginMetrics, PutsEachRequestInItsBucketByWhatCameOfIt) {
   nanommo::LoginMetrics metrics;
   metrics.ObserveRequest("ok", std::chrono::milliseconds(60));

@@ -4,6 +4,8 @@
 #include <chrono>
 #include <cstddef>
 #include <memory>
+#include <string>
+#include <vector>
 
 #include "prometheus/counter.h"
 #include "prometheus/family.h"
@@ -65,6 +67,20 @@ class Metrics {
   /// Kills in a guild war, which go to the saver, for their wars' scores.
   void AddWarKills(std::size_t count);
 
+  /// The factions that fight in Campus Martius, by their names, whose kills
+  /// and captures are counted from zero from now.
+  void CountFactions(const std::vector<std::string>& factions);
+
+  /// A kill in Campus Martius, for the killer's faction.
+  void AddBattleKill(const std::string& faction);
+
+  /// A standard in Campus Martius taken, by the faction that took it.
+  void AddCapture(const std::string& faction);
+
+  /// How long Campus Martius's field took in a tick: its wardens, its
+  /// guardians, and who holds each standard.
+  void ObserveField(std::chrono::nanoseconds time);
+
   const std::shared_ptr<prometheus::Registry>& registry() const {
     return registry_;
   }
@@ -88,6 +104,9 @@ class Metrics {
   prometheus::Histogram& story_seconds_;
   prometheus::Family<prometheus::Counter>& dropped_;
   prometheus::Counter& war_kills_;
+  prometheus::Family<prometheus::Counter>& battle_kills_;
+  prometheus::Family<prometheus::Counter>& captures_;
+  prometheus::Histogram& field_seconds_;
 };
 
 /// The login server's: how long it took to answer each request, by what came

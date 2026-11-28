@@ -1,6 +1,7 @@
 #include "server/metrics.h"
 
 #include <string>
+#include <vector>
 
 #include "protocol/version.h"
 
@@ -121,7 +122,23 @@ Metrics::Metrics()
                      .Name("nanommo_war_kills_total")
                      .Help("Kills in guild wars, handed to the saver")
                      .Register(*registry_)
-                     .Add({})) {
+                     .Add({})),
+      battle_kills_(
+          prometheus::BuildCounter()
+              .Name("nanommo_battle_kills_total")
+              .Help("Kills in Campus Martius, by the killer's faction")
+              .Register(*registry_)),
+      captures_(prometheus::BuildCounter()
+                    .Name("nanommo_captures_total")
+                    .Help("Standards taken in Campus Martius, by the faction "
+                          "that took them")
+                    .Register(*registry_)),
+      field_seconds_(prometheus::BuildHistogram()
+                         .Name("nanommo_field_duration_seconds")
+                         .Help("Time spent on Campus Martius's field, in each "
+                               "tick")
+                         .Register(*registry_)
+                         .Add({}, MonsterBuckets())) {
   // The version goes in a label, the way Prometheus gives its own, so that
   // a query can tell the worlds a deploy has reached from the others.
   prometheus::BuildGauge()
@@ -204,6 +221,25 @@ void Metrics::AddDropped(const char* why) {
 
 void Metrics::AddWarKills(std::size_t count) {
   war_kills_.Increment(static_cast<double>(count));
+}
+
+void Metrics::CountFactions(const std::vector<std::string>& factions) {
+  for (const std::string& faction : factions) {
+    battle_kills_.Add({{"faction", faction}});
+    captures_.Add({{"faction", faction}});
+  }
+}
+
+void Metrics::AddBattleKill(const std::string& faction) {
+  battle_kills_.Add({{"faction", faction}}).Increment();
+}
+
+void Metrics::AddCapture(const std::string& faction) {
+  captures_.Add({{"faction", faction}}).Increment();
+}
+
+void Metrics::ObserveField(std::chrono::nanoseconds time) {
+  field_seconds_.Observe(std::chrono::duration<double>(time).count());
 }
 
 LoginMetrics::LoginMetrics()
