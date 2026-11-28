@@ -4,6 +4,7 @@
 #include <optional>
 #include <string_view>
 
+#include "absl/strings/str_cat.h"
 #include "gtest/gtest.h"
 
 namespace {
@@ -115,4 +116,35 @@ TEST(Campus, HasABaseForEachFactionInIt) {
   EXPECT_FLOAT_EQ(nanommo::BaseOf(campus, 2)->x, 34.6f);
   EXPECT_EQ(nanommo::BaseOf(campus, 3), std::nullopt);
   EXPECT_EQ(nanommo::BaseOf(campus, 0), std::nullopt);
+}
+
+TEST(Campus, RefusesStandardsThatDontAddUp) {
+  const auto campus = [](std::string_view points) {
+    return nanommo::ParseCampus(
+               absl::StrCat("openings { hour: 19 } minutes: 30 ", points))
+        .status();
+  };
+  EXPECT_TRUE(campus("points { id: 1 name: \"Eagle\" } "
+                     "points { id: 2 name: \"Wolf\" }")
+                  .ok());
+  EXPECT_EQ(campus("points { name: \"Eagle\" }").message(),
+            "Campus Martius has a standard without an id or a name");
+  EXPECT_EQ(campus("points { id: 1 }").message(),
+            "Campus Martius has a standard without an id or a name");
+  EXPECT_EQ(campus("points { id: 1 name: \"Eagle\" } "
+                   "points { id: 1 name: \"Wolf\" }")
+                .message(),
+            "Campus Martius has two standards with the id 1");
+}
+
+TEST(Campus, FindsEachStandardByItsId) {
+  const nanommo::campus::Campus campus = Parsed(
+      "openings { hour: 19 } minutes: 30 "
+      "points { id: 1 name: \"Eagle\" } "
+      "points { id: 4 name: \"Boar\" x: -24.2 }");
+
+  ASSERT_NE(nanommo::PointOf(campus, 4), nullptr);
+  EXPECT_EQ(nanommo::PointOf(campus, 4)->name(), "Boar");
+  EXPECT_FLOAT_EQ(nanommo::PointOf(campus, 4)->x(), -24.2f);
+  EXPECT_EQ(nanommo::PointOf(campus, 2), nullptr);
 }

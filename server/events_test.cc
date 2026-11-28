@@ -46,12 +46,24 @@ TEST(Events, MakesARowForClickHouse) {
       crafted, content, "Ember", absl::FromUnixMillis(1'793'318'400'123)));
   EXPECT_EQ(made["kind"], "craft");
   EXPECT_EQ(made["what"], "Bone Sword");
+
+  // A standard taken in Campus Martius, by the faction that took it.
+  const nanommo::Event captured{.kind = nanommo::Event::Kind::kCapture,
+                                .player = "alice",
+                                .monster = 5,
+                                .faction = 2};
+  const nlohmann::json taken = nlohmann::json::parse(nanommo::Row(
+      captured, content, "Ember", absl::FromUnixMillis(1'793'318'400'123)));
+  EXPECT_EQ(taken["kind"], "capture");
+  EXPECT_EQ(taken["what"], "Fortuna");
+  EXPECT_EQ(taken["monster"], 5);
 }
 
 TEST(Events, KeepsTheKillsForTheAnalyticsAndNotTheBlows) {
   EXPECT_TRUE(nanommo::ForAnalytics(nanommo::Event::Kind::kKill));
   EXPECT_TRUE(nanommo::ForAnalytics(nanommo::Event::Kind::kUse));
   EXPECT_TRUE(nanommo::ForAnalytics(nanommo::Event::Kind::kCraft));
+  EXPECT_TRUE(nanommo::ForAnalytics(nanommo::Event::Kind::kCapture));
   EXPECT_FALSE(nanommo::ForAnalytics(nanommo::Event::Kind::kHit));
   EXPECT_FALSE(nanommo::ForAnalytics(nanommo::Event::Kind::kHeal));
 }

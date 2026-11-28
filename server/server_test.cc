@@ -689,6 +689,128 @@ TEST_F(ServerTest, CampusMartiusCountsEachFactionsKills) {
   EXPECT_EQ(later.world().battle().kills_size(), 0);
 }
 
+// Concordia's base and Fortuna's, a metre either side of the field's middle,
+// where a warden of 20 health holds the Eagle, for a guardian of 30 to hold
+// it for whichever faction takes it, and a sword in each hand.
+nanommo::Content Standards() {
+  nanommo::Content content{.items = nanommo::testing::Sword(),
+                           .skills = nanommo::testing::WithStrike({})};
+  content.factions = *nanommo::ParseFactions(R"pb(
+    factions { id: 1 name: "Concordia" color: 0x4A90E2FF herald: 7 }
+    factions { id: 2 name: "Fortuna" color: 0xE8C547FF herald: 8 }
+  )pb");
+  for (const uint32_t faction : {1, 2}) {
+    nanommo::campus::Base* base = content.campus.add_bases();
+    base->set_faction(faction);
+    base->set_x(faction == 1 ? 1.0f : -1.0f);
+  }
+  content.monsters = *nanommo::ParseMonsters(R"pb(
+    kinds {
+      id: 1
+      name: "Warden"
+      level: 10
+      max_health: 20
+      fight { damage: 1 swing_ms: 900 hit_ms: 650 reach: 1.2 sight: 3 leash: 5 }
+      phases { health: 100 }
+    }
+    kinds {
+      id: 2
+      name: "Guardian"
+      level: 10
+      max_health: 30
+      fight { damage: 1 swing_ms: 900 hit_ms: 650 reach: 1.2 sight: 3 leash: 5 }
+      phases { health: 100 }
+    }
+  )pb");
+  nanommo::campus::Point* eagle = content.campus.add_points();
+  eagle->set_id(1);
+  eagle->set_name("Eagle");
+  eagle->set_warden(1);
+  eagle->set_guardian(2);
+  return content;
+}
+
+// The boss of the kind the player's world has, if it has one: the Eagle's
+// warden, 1, or its guardian, 2.
+const nanommo::protocol::Monster* BossOf(const TestPlayer& player,
+                                         uint32_t kind) {
+  for (const nanommo::protocol::Monster& monster : player.world().monsters()) {
+    if (monster.kind() == kind) {
+      return &monster;
+    }
+  }
+  return nullptr;
+}
+
+TEST_F(ServerTest, CampusMartiusShowsWhoHoldsEachStandard) {
+  const nanommo::Content content = Standards();
+  ASSERT_TRUE(players_->Save(world_, {{alice_, {.faction = 1}}}).ok());
+  nanommo::Battles battles(*redis_);
+  ASSERT_TRUE(battles.Call(world_, Now() + 600).ok());
+  const std::unique_ptr<nanommo::Server> campus = Start(content, &battles);
+  ASSERT_TRUE(RunUntil([&] { return campus->closes() > 0; }));
+  TestPlayer alice(io_, *client_tls_, campus->port(), Token(alice_), content);
+  ASSERT_TRUE(RunUntil([&] {
+    return alice.world().battle().left() > 0 && BossOf(alice, 1) != nullptr;
+  }));
+
+  // As it opens, the Eagle's warden holds it, for no faction.
+  const uint32_t warden = BossOf(alice, 1)->id();
+  EXPECT_EQ(alice.world().battle().points_size(), 0);
+
+  // She picks it and swings, and her blows take it for Concordia, which the
+  // worlds say, and she hears.
+  nanommo::protocol::Input swing;
+  swing.set_attack(true);
+  swing.set_target(warden);
+  alice.Send(swing);
+  ASSERT_TRUE(
+      RunUntil([&] { return alice.world().battle().points_size() == 1; }));
+  EXPECT_EQ(alice.world().battle().points().at(1), 1u);
+  EXPECT_TRUE(RunUntil([&] {
+    return !alice.notices().empty() &&
+           alice.notices().back() == "Concordia has taken the Eagle.";
+  }));
+
+  // Once the warden's lain five seconds, Concordia's guardian holds it, by an
+  // id of its own.
+  const auto guarded = [&] { return BossOf(alice, 2) != nullptr; };
+  ASSERT_TRUE(RunUntil(guarded) || RunUntil(guarded));
+  EXPECT_NE(BossOf(alice, 2)->id(), warden);
+}
+
+TEST_F(ServerTest, EachOpeningStartsTheFieldAgain) {
+  const nanommo::Content content = Standards();
+  ASSERT_TRUE(
+      players_->Save(world_, {{alice_, {.faction = 1}}, {bob_, {.faction = 2}}})
+          .ok());
+  nanommo::Battles battles(*redis_);
+  ASSERT_TRUE(battles.Call(world_, Now() + 600).ok());
+  const std::unique_ptr<nanommo::Server> campus = Start(content, &battles);
+  ASSERT_TRUE(RunUntil([&] { return campus->closes() > 0; }));
+  TestPlayer alice(io_, *client_tls_, campus->port(), Token(alice_), content);
+  ASSERT_TRUE(RunUntil([&] { return BossOf(alice, 1) != nullptr; }));
+  nanommo::protocol::Input swing;
+  swing.set_attack(true);
+  swing.set_target(BossOf(alice, 1)->id());
+  alice.Send(swing);
+  ASSERT_TRUE(
+      RunUntil([&] { return alice.world().battle().points_size() == 1; }));
+
+  // It closes, and opens again: the Eagle's warden is back, and nobody holds
+  // it.
+  ASSERT_TRUE(battles.Call(world_, Now() - 1).ok());
+  ASSERT_TRUE(RunUntil([&] { return campus->closes() == 0; }));
+  ASSERT_TRUE(battles.Call(world_, Now() + 600).ok());
+  ASSERT_TRUE(RunUntil([&] { return campus->closes() > 0; }));
+  TestPlayer bob(io_, *client_tls_, campus->port(), Token(bob_), content);
+  ASSERT_TRUE(RunUntil([&] {
+    return bob.world().battle().left() > 0 && BossOf(bob, 1) != nullptr;
+  }));
+  EXPECT_EQ(bob.world().battle().points_size(), 0);
+  EXPECT_EQ(BossOf(bob, 2), nullptr);
+}
+
 TEST_F(ServerTest, LeavingCampusMartiusSavesWhereTheyCameFrom) {
   const nanommo::Content content = Heralded();
   nanommo::Battles battles(*redis_);

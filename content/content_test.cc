@@ -633,6 +633,48 @@ TEST(Content, RefusesBasesThatDontAddUp) {
             "Concordia's base in Campus Martius is past its field");
 }
 
+TEST(Content, PutsEachStandardOnTheFieldInEveryWorld) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const nanommo::Land& field = nanommo::kLands[nanommo::BattleLand()];
+  EXPECT_EQ(content.campus.points_size(), 4);
+  // Ember's seed, and Frost's.
+  for (const uint32_t seed : {1, 2}) {
+    const nanommo::Terrain campus(seed + field.seed, field.wading,
+                                  field.clearing);
+    for (const nanommo::campus::Point& point : content.campus.points()) {
+      EXPECT_TRUE(campus.Walkable(point.x(), point.z()))
+          << "the " << point.name() << " on seed " << seed;
+    }
+  }
+}
+
+TEST(Content, RefusesStandardsThatDontAddUp) {
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  ASSERT_TRUE(nanommo::CheckContent(content).ok());
+
+  // Each is on the field, held by a warden and a guardian in the monsters
+  // file, each a boss, which calls up no adds.
+  nanommo::Content woods = content;
+  woods.campus.mutable_points(0)->set_x(60.0f);
+  EXPECT_EQ(nanommo::CheckContent(woods).message(),
+            "Campus Martius's Eagle is past its field");
+  nanommo::Content unknown = content;
+  unknown.campus.mutable_points(1)->set_warden(99);
+  EXPECT_EQ(nanommo::CheckContent(unknown).message(),
+            "Campus Martius's Wolf has a warden 99 that isn't in the monsters "
+            "file");
+  nanommo::Content small = content;
+  small.campus.mutable_points(2)->set_guardian(1);
+  EXPECT_EQ(nanommo::CheckContent(small).message(),
+            "Campus Martius's Horse has a guardian, the Skeleton, that isn't a "
+            "boss");
+  nanommo::Content crowded = content;
+  crowded.campus.mutable_points(3)->set_guardian(4);
+  EXPECT_EQ(nanommo::CheckContent(crowded).message(),
+            "Campus Martius's Boar has a guardian, the Bone Colossus, that "
+            "calls up adds");
+}
+
 TEST(Content, RefusesQuestsThatDontAddUp) {
   EXPECT_TRUE(nanommo::ParseQuests(R"pb(quests {
                                           id: 1
