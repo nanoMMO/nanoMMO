@@ -7,7 +7,9 @@
 #include <vector>
 
 #include "client/animator.h"
+#include "client/standards.h"
 #include "gtest/gtest.h"
+#include "terrain/lands.h"
 
 namespace {
 
@@ -76,4 +78,19 @@ TEST(Compass, MarksThePickedMonsterAndTheQuestGivers) {
   // The one picked, and not the other monster.
   EXPECT_EQ(targets, 1);
   EXPECT_EQ(quests, 1);
+}
+
+TEST(Compass, MarksEachStandardInItsHoldersColour) {
+  nanommo::Figure you{.id = 1, .you = true, .position = {0.0f, 0.0f, 0.0f}};
+  const std::vector<nanommo::Banner> standards = {
+      {.point = 1, .x = 0.0f, .z = -10.0f, .color = {74, 144, 226, 255}},
+      {.point = 2, .x = 6.0f, .z = 8.0f, .color = {181, 162, 151, 255}}};
+  const std::vector<nanommo::CompassMark> marks = nanommo::CompassMarks(
+      {you}, nanommo::BattleLand(), 0, std::nullopt, standards);
+  ASSERT_EQ(marks.size(), 2u);
+  EXPECT_EQ(marks[0].kind, nanommo::CompassMark::Kind::kStandard);
+  EXPECT_NEAR(marks[0].bearing, 0.0f, 1e-5f);
+  EXPECT_NEAR(marks[0].distance, 10.0f, 1e-4f);
+  EXPECT_EQ(marks[0].color, IM_COL32(74, 144, 226, 255));
+  EXPECT_NEAR(marks[1].distance, 10.0f, 1e-4f);
 }

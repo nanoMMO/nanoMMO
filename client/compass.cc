@@ -99,6 +99,11 @@ void DrawMark(ImDrawList* draw, const CompassMark& mark, ImVec2 at,
       DrawCentred(draw, fonts.text, Ui(15.0f), at, Faded(mark.color, alpha),
                   ICON_FA_LOCATION_DOT);
       break;
+    case CompassMark::Kind::kStandard:
+      // As the board has it, in the colour of whoever holds it.
+      DrawDiamond(draw, at, Ui(6.5f), Faded(mark.color, alpha),
+                  Faded(colors::kShadow, alpha));
+      break;
   }
 }
 
@@ -124,7 +129,8 @@ std::optional<float> CompassAt(float heading, float bearing, float span) {
 
 std::vector<CompassMark> CompassMarks(const std::vector<Figure>& figures,
                                       int land, uint32_t target,
-                                      std::optional<Vector3> destination) {
+                                      std::optional<Vector3> destination,
+                                      const std::vector<Banner>& standards) {
   const auto you = std::ranges::find_if(figures, &Figure::you);
   if (you == figures.end()) {
     return {};
@@ -142,6 +148,10 @@ std::vector<CompassMark> CompassMarks(const std::vector<Figure>& figures,
       add(CompassMark::Kind::kGate, {gate.place.x, 0.0f, gate.place.z},
           SkyOf(gate.to));
     }
+  }
+  for (const Banner& standard : standards) {
+    add(CompassMark::Kind::kStandard, {standard.x, 0.0f, standard.z},
+        IM_COL32(standard.color.r, standard.color.g, standard.color.b, 255));
   }
   for (const Figure& figure : figures) {
     if (figure.npc && figure.mark == '!') {

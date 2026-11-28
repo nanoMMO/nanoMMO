@@ -113,13 +113,14 @@ std::optional<ImVec2> OnDisc(ImVec2 at, const View& view, float radius,
                 view.origin.y + dy / distance * radius};
 }
 
-// The land's gates, its NPCs, monsters and players, the way you're walking,
-// and you, last, on top, as an arrow the way you face. On a round map, of the
-// radius, what's past its rim is left out, but for the monster you picked and
-// the quests, which wait on the rim.
+// The land's gates, Campus Martius's standards, its NPCs, monsters and
+// players, the way you're walking, and you, last, on top, as an arrow the way
+// you face. On a round map, of the radius, what's past its rim is left out,
+// but for the monster you picked and the quests, which wait on the rim.
 void DrawMarkers(ImDrawList* draw, const View& view, int land,
                  const std::vector<Figure>& figures, uint32_t target,
-                 std::optional<Vector3> destination, float radius = 0.0f) {
+                 std::optional<Vector3> destination,
+                 const std::vector<Banner>& standards, float radius = 0.0f) {
   const float rim = radius > 0.0f ? radius - Ui(6.0f) : 0.0f;
   for (const Gate& gate : kGates) {
     if (gate.land == land) {
@@ -128,6 +129,13 @@ void DrawMarkers(ImDrawList* draw, const View& view, int land,
         draw->AddCircle(*at, Ui(6.0f), kOutline, 0, Ui(4.0f));
         draw->AddCircle(*at, Ui(6.0f), Sky(gate.to), 0, Ui(2.0f));
       }
+    }
+  }
+  // Each standard as the board has it, in the colour of whoever holds it.
+  for (const Banner& standard : standards) {
+    if (const std::optional<ImVec2> at =
+            OnDisc(view(standard.x, standard.z), view, rim, false)) {
+      DrawDiamond(draw, *at, Ui(6.0f), Opaque(standard.color), kOutline);
     }
   }
   const Figure* you = nullptr;
@@ -341,7 +349,8 @@ void LandMap::set_zoom(int zoom) {
 
 bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
                           std::optional<Vector3> destination, float heading,
-                          MinimapTurn turn) {
+                          MinimapTurn turn,
+                          const std::vector<Banner>& standards) {
   const auto you = std::ranges::find_if(figures, &Figure::you);
   if (texture_.id == 0 || you == figures.end()) {
     bottom_ = 0.0f;
@@ -381,7 +390,8 @@ bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
     draw->AddCircle(centre, radius - Ui(2.0f + 2.5f * i),
                     Faded(IM_COL32_BLACK, 0.22f - 0.05f * i), 0, Ui(3.0f));
   }
-  DrawMarkers(draw, view, land_, figures, target, destination, radius);
+  DrawMarkers(draw, view, land_, figures, target, destination, standards,
+              radius);
 
   // The ring: brass, dark at its edges, lit from the top left.
   draw->AddCircle(centre, radius + ring / 2.0f, colors::kBrass, 0, ring);
@@ -450,10 +460,10 @@ bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
   return map;
 }
 
-std::optional<Place> LandMap::DrawMap(const std::vector<Figure>& figures,
-                                      uint32_t target,
-                                      std::optional<Vector3> destination,
-                                      bool* open) const {
+std::optional<Place> LandMap::DrawMap(
+    const std::vector<Figure>& figures, uint32_t target,
+    std::optional<Vector3> destination, bool* open,
+    const std::vector<Banner>& standards) const {
   if (texture_.id == 0 || !*open) {
     return std::nullopt;
   }
@@ -485,7 +495,7 @@ std::optional<Place> LandMap::DrawMap(const std::vector<Figure>& figures,
   ImDrawList* draw = ImGui::GetWindowDrawList();
   draw->AddRect(min, max, colors::kBrass, 0.0f, 0, Ui(1.5f));
   draw->PushClipRect(min, max, true);
-  DrawMarkers(draw, view, land_, figures, target, destination);
+  DrawMarkers(draw, view, land_, figures, target, destination, standards);
   draw->PopClipRect();
   EndPanel();
   return clicked;

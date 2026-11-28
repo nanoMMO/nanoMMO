@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "client/animator.h"
+#include "client/standards.h"
 
 namespace nanommo {
 
@@ -27,7 +28,7 @@ std::optional<float> CompassAt(float heading, float bearing, float span);
 
 /// Something the compass shows the way to.
 struct CompassMark {
-  enum class Kind { kTarget, kQuest, kTurnIn, kGate, kDestination };
+  enum class Kind { kTarget, kQuest, kTurnIn, kGate, kDestination, kStandard };
   Kind kind = Kind::kTarget;
   float bearing = 0.0f;
   /// In metres.
@@ -37,10 +38,12 @@ struct CompassMark {
 
 /// What the compass shows the way to, from you: the monster you picked, the
 /// NPCs with a quest for you, the land's gates, each in the sky of the land it
-/// goes to, and where you're walking to.
-std::vector<CompassMark> CompassMarks(const std::vector<Figure>& figures,
-                                      int land, uint32_t target,
-                                      std::optional<Vector3> destination);
+/// goes to, Campus Martius's standards, each in its holder's colour, and where
+/// you're walking to.
+std::vector<CompassMark> CompassMarks(
+    const std::vector<Figure>& figures, int land, uint32_t target,
+    std::optional<Vector3> destination,
+    const std::vector<Banner>& standards = {});
 
 /// The compass along the top of the screen: the half of the world in front of
 /// the camera, with its points, and the marks on it. The monster you picked

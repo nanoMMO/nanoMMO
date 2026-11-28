@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "client/animator.h"
+#include "client/standards.h"
 #include "terrain/lands.h"
 #include "terrain/terrain.h"
 
@@ -41,13 +42,14 @@ class LandMap {
   /// Draws the land into the texture, in place of the last one.
   void Build(const Terrain& terrain, int land);
 
-  /// The minimap, with the monster you picked, by its id, and where you're
-  /// walking to, if you are, turned to the heading the camera looks along if
-  /// the player chose that. Scrolling over it, or its
-  /// buttons, zoom in and out. Returns true when its map button's clicked.
+  /// The minimap, with the monster you picked, by its id, where you're
+  /// walking to, if you are, and Campus Martius's standards, in their
+  /// holders' colours, turned to the heading the camera looks along if the
+  /// player chose that. Scrolling over it, or its buttons, zoom in and out.
+  /// Returns true when its map button's clicked.
   bool DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
                    std::optional<Vector3> destination, float heading,
-                   MinimapTurn turn);
+                   MinimapTurn turn, const std::vector<Banner>& standards = {});
 
   /// How far down the screen the minimap reaches, in points, for what goes
   /// under it.
@@ -60,8 +62,8 @@ class LandMap {
   /// sets it to false. Returns the place you clicked on, to walk to.
   std::optional<Place> DrawMap(const std::vector<Figure>& figures,
                                uint32_t target,
-                               std::optional<Vector3> destination,
-                               bool* open) const;
+                               std::optional<Vector3> destination, bool* open,
+                               const std::vector<Banner>& standards = {}) const;
 
  private:
   Texture2D texture_{};

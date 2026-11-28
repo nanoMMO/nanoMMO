@@ -65,6 +65,7 @@
 #include "client/sound.h"
 #include "client/soundboard.h"
 #include "client/soundscape.h"
+#include "client/standards.h"
 #include "client/talk_window.h"
 #include "client/telegraphs.h"
 #include "client/trade_window.h"
@@ -330,8 +331,9 @@ int main(int argc, char* argv[]) {
     // Whoever the pointer's on, by Who, whose name shows while it's there.
     std::optional<uint64_t> pointed;
     // Our faction, while we're in Campus Martius, where the others are our
-    // rivals, or 0.
+    // rivals, or 0, and its standards, each in its holder's colour.
     uint32_t rival_of = 0;
+    std::vector<nanommo::Banner> standards;
     if (connection) {
       const Vector3 direction = camera.Relative(nanommo::Movement());
       const bool run = nanommo::Running();
@@ -504,6 +506,13 @@ int main(int argc, char* argv[]) {
         target_player = 0;
       }
       renderer.set_figures(std::move(figures));
+      // Campus Martius has no gates, and its standards change colour as
+      // they're taken, so they're built again from the world each frame.
+      if (nanommo::kLands[land].battle) {
+        standards = nanommo::Banners(content->campus, world.battle(),
+                                     content->factions);
+        renderer.set_cubes(nanommo::StandardCubes(*terrain, standards));
+      }
       // The sky the server sent, as much of it as the player wants.
       renderer.set_sky(world.sky(), {.day_night = settings.graphics.day_night,
                                      .weather = settings.graphics.weather});
@@ -722,7 +731,8 @@ int main(int argc, char* argv[]) {
       }
       nanommo::DrawCompass(
           nanommo::Heading(renderer.camera()),
-          nanommo::CompassMarks(renderer.figures(), land, target, destination));
+          nanommo::CompassMarks(renderer.figures(), land, target, destination,
+                                standards));
       player_frame.Draw(renderer.figures(), connection->world());
       nanommo::DrawTargetFrame(renderer.figures(), target, target_player);
       // In Campus Martius, a boss's bar goes under the board, where it
@@ -751,7 +761,8 @@ int main(int argc, char* argv[]) {
                                nanommo::Heading(renderer.camera()),
                                settings.ui.minimap_turns
                                    ? nanommo::MinimapTurn::kWithCamera
-                                   : nanommo::MinimapTurn::kNorthUp)) {
+                                   : nanommo::MinimapTurn::kNorthUp,
+                               standards)) {
         map_open = !map_open;
       }
       // Without the minimap, what goes under it goes up into the corner.
@@ -761,7 +772,7 @@ int main(int argc, char* argv[]) {
           *content, connection->quests(),
           under + nanommo::DrawRoundTrip(round_trip.milliseconds(), under));
       if (const std::optional<nanommo::Place> place = land_map.DrawMap(
-              renderer.figures(), target, destination, &map_open);
+              renderer.figures(), target, destination, &map_open, standards);
           place && terrain->Walkable(place->x, place->z)) {
         walk_to(place->x, place->z);
       }
