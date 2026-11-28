@@ -74,6 +74,7 @@ TEST(ContentGraph, FindsALandNobodyFightsIn) {
   content.factions.clear();
   EXPECT_EQ(Problems(content), (std::vector<std::string>{
                                    "Campus Martius, a land",
+                                   "Guardian, a monster",
                                    "Warden of Mars, a monster",
                                }));
 }

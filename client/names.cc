@@ -39,6 +39,10 @@ const char* NameOf(const factions::Faction& faction) {
   return Tr(absl::StrCat("faction ", faction.id()), faction.name().c_str());
 }
 
+const char* NameOf(const campus::Point& point) {
+  return Tr(absl::StrCat("point ", point.id()), point.name().c_str());
+}
+
 const char* NameOf(const figures::Hair& hair) {
   return Tr("hair", hair.name().c_str());
 }

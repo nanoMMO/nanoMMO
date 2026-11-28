@@ -76,6 +76,10 @@ std::string EnglishOf(const protocol::Arg& arg, const Content& content) {
       const auto* faction = Find(content.factions, arg.faction());
       return faction != nullptr ? Of(*faction).english : something;
     }
+    case protocol::Arg::kPoint: {
+      const campus::Point* point = PointOf(content.campus, arg.point());
+      return point != nullptr ? Of(*point).english : something;
+    }
     case protocol::Arg::VALUE_NOT_SET:
       break;
   }
@@ -179,6 +183,12 @@ Part Of(const factions::Faction& faction) {
   protocol::Arg arg;
   arg.set_faction(faction.id());
   return Made(std::move(arg), faction.name());
+}
+
+Part Of(const campus::Point& point) {
+  protocol::Arg arg;
+  arg.set_point(point.id());
+  return Made(std::move(arg), point.name());
 }
 
 Part Of(items::Slot slot) {

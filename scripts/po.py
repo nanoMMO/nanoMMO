@@ -64,6 +64,8 @@ CONTENT = [
     ("content/recipes.txtpb", "recipes", "recipe", "A recipe's name."),
     ("content/factions.txtpb", "factions", "faction",
      "A faction's name, in Latin, which may stay as it is."),
+    ("content/campus.txtpb", "points", "point",
+     "A standard's name, in Campus Martius, which the chat has with \"the\"."),
     ("content/figures.txtpb", "hairs", "hair", "A way to wear the hair."),
     ("content/rig.txtpb", "builds", "build", "A build, a character's shape."),
 ]

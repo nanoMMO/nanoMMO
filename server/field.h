@@ -1,7 +1,9 @@
 #ifndef NANOMMO_SERVER_FIELD_H_
 #define NANOMMO_SERVER_FIELD_H_
 
+#include <chrono>
 #include <cstdint>
+#include <map>
 
 #include "absl/container/flat_hash_map.h"
 #include "entt/entity/registry.hpp"
@@ -11,8 +13,10 @@ namespace nanommo {
 // Campus Martius's field: the bosses at its standards, as entities, each made
 // of the components it needs, beside the world's players and monsters. A
 // warden is a Monster, the boss its kind makes, as a component, with the
-// standard it Holds and the id the clients know it by. Nothing of a unit
-// goes to the clients but its id, as a monster's.
+// standard it Holds, the Side it fights for, which is none of the factions',
+// what each faction's blows have taken from it, its Contest, and the id the
+// clients know it by. A guardian is the same, with a faction's Side. Nothing
+// of a unit goes to the clients but its id, as a monster's.
 
 /// The id the clients know a unit by, which is from the world's monsters' ids,
 /// so that it goes to them as a monster, and is none of theirs.
@@ -25,10 +29,51 @@ struct Holds {
   uint32_t point = 0;
 };
 
-/// The field's units, as EnTT entities in a registry of their own, and each
-/// one's entity by the id the clients know it by.
+/// The faction a unit fights for, by its id, or 0 for the field's own, which
+/// fights everyone.
+struct Side {
+  uint32_t faction = 0;
+};
+
+/// Whether a unit on the side fights a player sworn to the faction: the
+/// field's own fights any, and a faction's the others'.
+inline bool Fights(uint32_t side, uint32_t faction) {
+  return side == 0 || faction != side;
+}
+
+/// What a faction's blows have taken from a unit, and the step of its last.
+struct Taken {
+  int health = 0;
+  uint64_t last = 0;
+};
+
+/// What each faction's blows have taken from a unit since it was last whole,
+/// by the faction's id: the threat table, summed for each faction as the
+/// blows land, so that a player who's gone still counts for theirs.
+struct Contest {
+  std::map<uint32_t, Taken> by_faction;
+};
+
+/// The faction that took the most from the unit, which takes its standard
+/// as it falls, or on a tie, whichever of them struck last, or 0 for none.
+uint32_t Taker(const Contest& contest);
+
+/// A unit whose health has run out: the faction it fell to, and how long
+/// it's lain since.
+struct Fallen {
+  uint32_t faction = 0;
+  std::chrono::nanoseconds lain{0};
+};
+
+/// The field's units, as EnTT entities in a registry of their own, each
+/// one's entity by the id the clients know it by, and who holds each of its
+/// standards.
 class Field {
  public:
+  /// A fallen unit lies dead this long before its standard's next boss
+  /// rises, so that its fall plays out on everyone's screen.
+  static constexpr std::chrono::seconds kLies{5};
+
   entt::registry& units() { return units_; }
   const entt::registry& units() const { return units_; }
 
@@ -38,9 +83,20 @@ class Field {
   /// The unit the clients know by the id, or entt::null.
   entt::entity Find(uint32_t id) const;
 
+  /// The unit goes, and its id with it.
+  void Destroy(entt::entity unit);
+
+  /// The faction that holds the standard, by its id, or 0 while its warden
+  /// holds it still.
+  uint32_t Holder(uint32_t point) const;
+  void Hold(uint32_t point, uint32_t faction) { holders_[point] = faction; }
+  /// The standards factions hold, by their ids.
+  const std::map<uint32_t, uint32_t>& holders() const { return holders_; }
+
  private:
   entt::registry units_;
   absl::flat_hash_map<uint32_t, entt::entity> by_id_;
+  std::map<uint32_t, uint32_t> holders_;
 };
 
 }  // namespace nanommo

@@ -60,6 +60,11 @@ std::optional<std::string> NameIn(const protocol::Arg& arg,
         return NameOf(*faction);
       }
       break;
+    case protocol::Arg::kPoint:
+      if (const campus::Point* point = PointOf(content.campus, arg.point())) {
+        return NameOf(*point);
+      }
+      break;
     default:
       break;
   }

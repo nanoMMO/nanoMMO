@@ -717,22 +717,33 @@ void World::ResetField() {
   // What was on the field before goes, with each unit, and the new ones have
   // new ids, so that no client takes one for another.
   field_ = std::make_unique<Field>();
-  entt::registry& units = field_->units();
   for (const campus::Point& point : content_->campus.points()) {
-    const auto kind = content_->monsters.kinds.find(point.warden());
-    if (kind == content_->monsters.kinds.end()) {
-      continue;
-    }
-    // A boss, made as the world's monsters are, at home at its standard.
-    Monster warden = MonsterOf(kind->second, point.x(), point.z());
-    warden.home_x = warden.x;
-    warden.home_z = warden.z;
-    warden.health = warden.max_health;
-    warden.rest = RandomRest(random_);
-    const entt::entity unit = field_->Make(NextId());
-    units.emplace<Monster>(unit, std::move(warden));
-    units.emplace<Holds>(unit, point.id());
+    Raise(point, 0);
   }
+}
+
+void World::Raise(const campus::Point& point, uint32_t faction) {
+  const auto kind = content_->monsters.kinds.find(
+      faction == 0 ? point.warden() : point.guardian());
+  if (kind == content_->monsters.kinds.end()) {
+    return;
+  }
+  // A boss, made as the world's monsters are, at home at its standard.
+  Monster boss = MonsterOf(kind->second, point.x(), point.z());
+  boss.home_x = boss.x;
+  boss.home_z = boss.z;
+  boss.health = boss.max_health;
+  boss.rest = RandomRest(random_);
+  entt::registry& units = field_->units();
+  const entt::entity unit = field_->Make(NextId());
+  units.emplace<Monster>(unit, std::move(boss));
+  units.emplace<Holds>(unit, point.id());
+  units.emplace<Side>(unit, faction);
+  units.emplace<Contest>(unit);
+}
+
+std::vector<Capture> World::TakeCaptures() {
+  return std::exchange(captures_, {});
 }
 
 uint32_t World::Spawn(Npc npc) {
@@ -1028,6 +1039,11 @@ void World::Step(std::chrono::nanoseconds time) {
   for (const auto& [boss, phase] : std::exchange(calls_, {})) {
     CallAdds(boss, phase);
   }
+  // A standard whose boss fell changes hands now, after all the blows, so
+  // that its next boss isn't hit by the blow that took it.
+  if (field_ != nullptr) {
+    Settle(time);
+  }
   // Who's in each cell, for the monsters, and the field's units, to look
   // round.
   Cells players_in;
@@ -1057,13 +1073,28 @@ void World::Step(std::chrono::nanoseconds time) {
     thinking_.took = std::chrono::steady_clock::now() - start;
   }
   // Each of the field's units is a boss, and thinks every tick, as one does,
-  // of the players in its cell and those round it.
+  // of the players in its cell and those round it that it fights: a
+  // guardian, those who aren't its faction's. One that's fallen is Settle's.
+  // A boss that's gone home has forgotten whoever hurt it, and its contest
+  // starts again too.
   if (field_ != nullptr) {
     ZoneScopedN("field");
     const auto start = std::chrono::steady_clock::now();
-    field_->units().view<Monster>().each([&](Monster& warden) {
-      Act(warden, Around(players_in, CellOf(warden.x, warden.z)), time);
-    });
+    field_->units().view<Monster, const Side, Contest>().each(
+        [&](Monster& boss, const Side& side, Contest& contest) {
+          if (boss.motion == Motion::kDead) {
+            return;
+          }
+          std::vector<uint32_t> around =
+              Around(players_in, CellOf(boss.x, boss.z));
+          std::erase_if(around, [&](uint32_t id) {
+            return !Fights(side.faction, players_.at(id).faction);
+          });
+          Act(boss, around, time, side.faction);
+          if (boss.threat.empty()) {
+            contest.by_faction.clear();
+          }
+        });
     thinking_.field = std::chrono::steady_clock::now() - start;
   }
   ++steps_;
@@ -1247,17 +1278,19 @@ std::optional<Place> World::Target(const Player& player, float reach) const {
     return Within(monsters_, player.target, player, reach);
   }
   // Or a unit of the field, which is picked as a monster is, by the id the
-  // clients know it by.
+  // clients know it by, if it's one the player fights: a guardian of their
+  // own faction is nobody to them.
   if (player.target_player == 0) {
     const entt::entity unit = field_->Find(player.target);
-    if (unit == entt::null) {
+    if (unit == entt::null ||
+        !Fights(field_->units().get<Side>(unit).faction, player.faction)) {
       return std::nullopt;
     }
-    const Monster& warden = field_->units().get<Monster>(unit);
-    if (warden.motion == Motion::kDead || Distance(player, warden) > reach) {
+    const Monster& boss = field_->units().get<Monster>(unit);
+    if (boss.motion == Motion::kDead || Distance(player, boss) > reach) {
       return std::nullopt;
     }
-    return Place{.x = warden.x, .z = warden.z};
+    return Place{.x = boss.x, .z = boss.z};
   }
   // A player is where the player saw them, as for their blows, so that's
   // what they aim at, and run up to.
@@ -1390,16 +1423,18 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
       Hurt(id, player, monster_id, monster, damage);
     }
   }
-  // And the field's units, as they're picked by the id the clients know them
-  // by, which stand their ground, as a boss does.
+  // And the field's units the player fights, as they're picked by the id
+  // the clients know them by, which stand their ground, as a boss does.
   if (field_ != nullptr) {
-    field_->units().view<const Unit, Monster>().each(
-        [&](const Unit& unit, Monster& warden) {
+    field_->units().view<const Unit, Monster, const Side, Contest>().each(
+        [&](const Unit& unit, Monster& boss, const Side& side,
+            Contest& contest) {
           if ((effect.all() || unit.id == player.target) &&
-              warden.motion != Motion::kDead && !warden.evading &&
-              Distance(player, warden) <= effect.reach() &&
-              InArc(player, warden, effect.arc())) {
-            Wound(id, player, unit.id, warden, damage);
+              Fights(side.faction, player.faction) &&
+              boss.motion != Motion::kDead && !boss.evading &&
+              Distance(player, boss) <= effect.reach() &&
+              InArc(player, boss, effect.arc())) {
+            Wound(id, player, unit.id, boss, contest, damage);
           }
         });
   }
@@ -1587,29 +1622,109 @@ void World::Hurt(uint32_t id, Player& player, uint32_t monster_id,
   });
 }
 
-void World::Wound(uint32_t id, Player& player, uint32_t unit, Monster& warden,
-                  int damage) {
-  const int taken = std::min(damage, warden.health);
-  warden.threat[id] += taken;
-  warden.health -= taken;
+void World::Wound(uint32_t id, Player& player, uint32_t unit, Monster& boss,
+                  Contest& contest, int damage) {
+  // As on a monster, what the blow takes is the player's threat, and it's
+  // their faction's too, for its standard.
+  const int taken = std::min(damage, boss.health);
+  boss.threat[id] += taken;
+  boss.health -= taken;
+  Taken& faction = contest.by_faction[player.faction];
+  faction.health += taken;
+  faction.last = steps_;
   Event& hit = Record(Event::Kind::kHit, id, player);
-  hit.monster = warden.kind;
+  hit.monster = boss.kind;
   hit.monster_id = unit;
   hit.amount = static_cast<uint32_t>(damage);
-  if (warden.health > 0) {
-    while (warden.phase + 1 < warden.phases.size() &&
-           FallenTo(warden, warden.phases[warden.phase + 1])) {
-      ++warden.phase;
+  if (boss.health > 0) {
+    while (boss.phase + 1 < boss.phases.size() &&
+           FallenTo(boss, boss.phases[boss.phase + 1])) {
+      ++boss.phase;
     }
     return;
   }
-  warden.motion = Motion::kDead;
-  warden.respawn = warden.respawn_time;
-  const Sentence again = InWords(warden.respawn_time);
-  Announce(warden, [&](Part boss) {
-    return Msg("The $0 has fallen. It rises again in $1.", std::move(boss),
-               again);
+  boss.motion = Motion::kDead;
+}
+
+void World::Settle(std::chrono::nanoseconds time) {
+  entt::registry& units = field_->units();
+  // Those that fell this step, which haven't yet: their standards go to the
+  // factions that took the most from them, from whoever held them.
+  std::vector<entt::entity> fell;
+  units.view<const Monster>(entt::exclude<Fallen>)
+      .each([&](entt::entity unit, const Monster& boss) {
+        if (boss.motion == Motion::kDead) {
+          fell.push_back(unit);
+        }
+      });
+  for (const entt::entity unit : fell) {
+    const Monster& boss = units.get<Monster>(unit);
+    const uint32_t point = units.get<Holds>(unit).point;
+    const uint32_t from = field_->Holder(point);
+    const uint32_t to = Taker(units.get<Contest>(unit));
+    units.emplace<Fallen>(unit, to);
+    if (to == 0) {
+      continue;
+    }
+    field_->Hold(point, to);
+    captures_.push_back({.point = point, .from = from, .to = to});
+    const campus::Point* standard = PointOf(content_->campus, point);
+    const auto taker = content_->factions.find(to);
+    if (standard == nullptr || taker == content_->factions.end()) {
+      continue;
+    }
+    // For the analytics, by whoever of the faction took the most.
+    uint32_t most = 0;
+    int took = 0;
+    for (const auto& [helper, threat] : boss.threat) {
+      const auto found = players_.find(helper);
+      if (found != players_.end() && found->second.faction == to &&
+          threat > took) {
+        most = helper;
+        took = threat;
+      }
+    }
+    if (most != 0) {
+      Event& captured = Record(Event::Kind::kCapture, most, players_.at(most));
+      captured.monster = boss.kind;
+      captured.faction = to;
+      captured.x = standard->x();
+      captured.z = standard->z();
+    }
+    const auto held = content_->factions.find(from);
+    Sentence taken;
+    if (held == content_->factions.end()) {
+      // Translators: $0 is the faction that took it, as "Concordia", and $1
+      // a standard in Campus Martius, as "Eagle".
+      taken = Msg("$0 has taken the $1.", Of(taker->second), Of(*standard));
+    } else {
+      // Translators: $0 is the faction that took it, as "Fortuna", $1 a
+      // standard in Campus Martius, as "Eagle", and $2 the faction that held
+      // it, as "Concordia".
+      taken = Msg("$0 has taken the $1 from $2.", Of(taker->second),
+                  Of(*standard), Of(held->second));
+    }
+    for (const auto& [id, player] : players_) {
+      Tell(id, taken, protocol::CHANNEL_LAND);
+    }
+  }
+  // Those that have lain long enough: the standard's next boss rises, the
+  // faction's that holds it, or a warden again where no faction took it.
+  std::vector<entt::entity> lain;
+  units.view<Fallen>().each([&](entt::entity unit, Fallen& fallen) {
+    fallen.lain += time;
+    if (fallen.lain >= Field::kLies) {
+      lain.push_back(unit);
+    }
   });
+  for (const entt::entity unit : lain) {
+    const uint32_t point = units.get<Holds>(unit).point;
+    const uint32_t faction = units.get<Fallen>(unit).faction;
+    field_->Destroy(unit);
+    if (const campus::Point* standard = PointOf(content_->campus, point)) {
+      Raise(*standard, faction);
+    }
+  }
 }
 
 void World::Reward(uint32_t id, Player& player, const Monster& monster) {
@@ -1926,7 +2041,7 @@ void World::Lose(uint32_t id) {
 }
 
 void World::Act(Monster& monster, const std::vector<uint32_t>& around,
-                std::chrono::nanoseconds time) {
+                std::chrono::nanoseconds time, uint32_t side) {
   // As a player's, its cooldowns run down whatever it's doing.
   RunDown(monster.cooldowns, time);
   if (monster.motion == Motion::kDead) {
@@ -1977,7 +2092,7 @@ void World::Act(Monster& monster, const std::vector<uint32_t>& around,
         std::chrono::milliseconds(monster.casting.telegraph_ms())) {
       return;
     }
-    LandSkill(monster);
+    LandSkill(monster, side);
     monster.motion = Motion::kIdle;
   }
   if (pushed) {
@@ -2061,10 +2176,10 @@ void World::Hit(uint32_t id, Player& player, const Monster& monster, int blow) {
   Record(Event::Kind::kDeath, id, player).monster = monster.kind;
 }
 
-void World::LandSkill(const Monster& monster) {
+void World::LandSkill(const Monster& monster, uint32_t side) {
   const Place aimed{.x = monster.cast_x, .z = monster.cast_z};
   for (auto& [id, player] : players_) {
-    if (player.motion != Motion::kDead &&
+    if (player.motion != Motion::kDead && Fights(side, player.faction) &&
         InShape(monster.casting, aimed, monster.yaw,
                 {.x = player.x, .z = player.z})) {
       Hit(id, player, monster, static_cast<int>(monster.casting.damage()));

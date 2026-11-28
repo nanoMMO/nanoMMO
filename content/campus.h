@@ -28,6 +28,9 @@ std::optional<int64_t> ClosesAt(const campus::Campus& campus, int64_t now,
 /// When it next opens on its hours, after now, in seconds since the epoch.
 int64_t NextOpening(const campus::Campus& campus, int64_t now);
 
+/// The standard, by its id, or nullptr.
+const campus::Point* PointOf(const campus::Campus& campus, uint32_t id);
+
 /// Where the faction's players come into Campus Martius, and back to life, or
 /// nothing for a faction without a base.
 std::optional<Place> BaseOf(const campus::Campus& campus, uint32_t faction);

@@ -11,6 +11,7 @@
 #include <utility>
 #include <vector>
 
+#include "server/field.h"
 #include "server/monsters.h"
 #include "server/npcs.h"
 #include "terrain/lands.h"
@@ -113,6 +114,31 @@ std::vector<BattleKill> Copies::TakeBattleKills() {
     std::ranges::move(copy.world.TakeBattleKills(), std::back_inserter(kills));
   }
   return kills;
+}
+
+std::vector<Capture> Copies::TakeCaptures() {
+  std::vector<Capture> captures;
+  for (auto& [id, copy] : copies_) {
+    std::ranges::move(copy.world.TakeCaptures(), std::back_inserter(captures));
+  }
+  return captures;
+}
+
+void Copies::ResetField() {
+  for (auto& [id, copy] : copies_) {
+    if (kLands[copy.land].battle) {
+      copy.world.ResetField();
+    }
+  }
+}
+
+std::map<uint32_t, uint32_t> Copies::Holders() const {
+  for (const auto& [id, copy] : copies_) {
+    if (const Field* field = copy.world.field(); field != nullptr) {
+      return field->holders();
+    }
+  }
+  return {};
 }
 
 int Copies::players() const {

@@ -90,6 +90,17 @@ class Copies {
   /// The players killed by a rival, in any of them, since the last time.
   std::vector<BattleKill> TakeBattleKills();
 
+  /// The standards taken in Campus Martius since the last time.
+  std::vector<Capture> TakeCaptures();
+
+  /// Campus Martius's field as it is when it opens, in the battle land's
+  /// copy, with a warden at each standard and none held.
+  void ResetField();
+
+  /// The faction that holds each of Campus Martius's standards, by its id,
+  /// or none for those wardens hold, or that aren't run here.
+  std::map<uint32_t, uint32_t> Holders() const;
+
   /// In all the copies.
   int players() const;
 

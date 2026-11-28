@@ -34,6 +34,7 @@
 namespace nanommo {
 
 class Field;
+struct Contest;
 
 enum class Motion { kIdle, kWalk, kRun, kAttack, kDead, kSkill };
 
@@ -276,6 +277,15 @@ struct BattleKill {
 /// the factions fight, sworn to two of them.
 bool Rivals(const Player& player, const Player& other);
 
+/// A standard in Campus Martius taken, as its boss fell: the standard, by its
+/// id in the campus file, the faction that held it, or 0 for its warden, and
+/// the faction that took it.
+struct Capture {
+  uint32_t point = 0;
+  uint32_t from = 0;
+  uint32_t to = 0;
+};
+
 /// Something a player did, or that happened to them, for the game's
 /// analytics and for the players near them to see: what, who and where, and
 /// what it was about, by its ids in the content.
@@ -292,7 +302,8 @@ struct Event {
     kHit,
     kHurt,
     kHeal,
-    kCraft
+    kCraft,
+    kCapture
   };
   Kind kind = Kind::kKill;
   std::string player;
@@ -316,6 +327,8 @@ struct Event {
   uint32_t level = 0;
   /// The health a hit took, or that a potion or a skill gave back.
   uint32_t amount = 0;
+  /// The faction that took a standard in Campus Martius.
+  uint32_t faction = 0;
 };
 
 /// The most health the player can have: their level's, and what they wear
@@ -535,14 +548,18 @@ class World {
   /// which it hands over.
   std::vector<BattleKill> TakeBattleKills();
 
+  /// The standards taken in Campus Martius since the last time, which it
+  /// hands over.
+  std::vector<Capture> TakeCaptures();
+
   uint32_t Spawn(Monster monster);
 
   /// NPCs have ids of their own, apart from the monsters'.
   uint32_t Spawn(Npc npc);
 
   /// Campus Martius's field, from the content's standards, as it is when it
-  /// opens: a warden at each, at full health. Only the battle land's world
-  /// has one.
+  /// opens: a warden at each, at full health, and none held by a faction.
+  /// Only the battle land's world has one.
   void ResetField();
 
   void Step(std::chrono::nanoseconds time);
@@ -615,10 +632,18 @@ class World {
   void Hurt(uint32_t id, Player& player, uint32_t monster_id, Monster& monster,
             int damage);
   /// A player's blow on a unit of the field, by its id, as on a boss: what it
-  /// takes is their threat, and it goes into each phase it falls to. It
-  /// calls up no adds, and gives nobody anything.
+  /// takes is their threat, and their faction's in its contest, and it goes
+  /// into each phase it falls to. It calls up no adds, and gives nobody
+  /// anything.
   void Wound(uint32_t id, Player& player, uint32_t unit, Monster& warden,
-             int damage);
+             Contest& contest, int damage);
+  /// After the blows: each standard whose boss fell goes to the faction that
+  /// took the most from it, which everyone in the land hears, and once it's
+  /// lain Field::kLies, its standard's next boss rises in its place.
+  void Settle(std::chrono::nanoseconds time);
+  /// A boss for the standard, which fights for the faction, or with none,
+  /// its warden, at home there, at full health.
+  void Raise(const campus::Point& point, uint32_t faction);
   /// A blow on the player from another who may hurt them, by their id. From
   /// an enemy at war, or a rival in Campus Martius, it can kill them, as a
   /// monster's can, which everyone there hears. From their opponent in a duel,
@@ -650,9 +675,11 @@ class World {
   /// The monster the player's just killed, for each of their quests that
   /// asks for its kind, until they've killed as many as it asks.
   void Count(uint32_t id, Player& player, const Monster& monster);
-  /// The monster thinks, of the players around it, by their ids.
+  /// The monster thinks, of the players around it, by their ids. A unit of
+  /// Campus Martius's field fights for its side, a faction, or with none, for
+  /// itself.
   void Act(Monster& monster, const std::vector<uint32_t>& around,
-           std::chrono::nanoseconds time);
+           std::chrono::nanoseconds time, uint32_t side = 0);
   /// The adds of the boss's phase, by their places among its phases, round
   /// it, unless it's died since.
   void CallAdds(uint32_t id, std::size_t phase);
@@ -672,8 +699,9 @@ class World {
   /// takes some of it, down to one, and with no health left, they die.
   void Hit(uint32_t id, Player& player, const Monster& monster, int blow);
   /// The monster's skill, once its shape has shown for long enough: on each
-  /// living player in the shape where it was aimed, where they stand now.
-  void LandSkill(const Monster& monster);
+  /// living player in the shape where it was aimed, where they stand now,
+  /// but those its side spares, a guardian's own.
+  void LandSkill(const Monster& monster, uint32_t side = 0);
   /// An event of the kind, for the player, by their id, where they are.
   Event& Record(Event::Kind kind, uint32_t id, const Player& player);
   /// After everyone's acted: the duels' asks and countdowns run down, and a
@@ -706,6 +734,7 @@ class World {
   std::map<uint32_t, War> wars_;
   std::vector<WarKill> war_kills_;
   std::vector<BattleKill> battle_kills_;
+  std::vector<Capture> captures_;
   /// How long the world's run, a step at a time, which its history goes by.
   std::chrono::nanoseconds clock_{0};
   /// Where each player here has been, after each step, for the last second.

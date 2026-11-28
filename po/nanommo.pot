@@ -1812,6 +1812,16 @@ msgid_plural "The $0 has fallen to $1 and $2 others. It rises again in $3."
 msgstr[0] ""
 msgstr[1] ""
 
+#. $0 is the faction that took it, as "Concordia", and $1 a standard in Campus Martius, as "Eagle".
+#: server/world.cc
+msgid "$0 has taken the $1."
+msgstr ""
+
+#. $0 is the faction that took it, as "Fortuna", $1 a standard in Campus Martius, as "Eagle", and $2 the faction that held it, as "Concordia".
+#: server/world.cc
+msgid "$0 has taken the $1 from $2."
+msgstr ""
+
 #. $0 is a monster, and $1 what it dropped, as "2 Bones and 5 gold".
 #: server/world.cc
 msgid "The $0 dropped $1."
@@ -2282,6 +2292,30 @@ msgctxt "monster 5 skill 2"
 msgid "Grave Sweep"
 msgstr ""
 
+#. A kind of monster's name.
+#: content/monsters.txtpb
+msgctxt "monster 6"
+msgid "Guardian"
+msgstr ""
+
+#. A monster's skill.
+#: content/monsters.txtpb
+msgctxt "monster 6 skill 1"
+msgid "Colossal Slam"
+msgstr ""
+
+#. A monster's skill.
+#: content/monsters.txtpb
+msgctxt "monster 6 skill 2"
+msgid "Grave Sweep"
+msgstr ""
+
+#. A monster's skill.
+#: content/monsters.txtpb
+msgctxt "monster 6 skill 3"
+msgid "Bone Lance"
+msgstr ""
+
 #. An NPC's name.
 #: content/npcs.txtpb
 msgctxt "npc 1"
@@ -2406,6 +2440,30 @@ msgstr ""
 #: content/factions.txtpb
 msgctxt "faction 3"
 msgid "Victoria"
+msgstr ""
+
+#. A standard's name, in Campus Martius, which the chat has with "the".
+#: content/campus.txtpb
+msgctxt "point 1"
+msgid "Eagle"
+msgstr ""
+
+#. A standard's name, in Campus Martius, which the chat has with "the".
+#: content/campus.txtpb
+msgctxt "point 2"
+msgid "Wolf"
+msgstr ""
+
+#. A standard's name, in Campus Martius, which the chat has with "the".
+#: content/campus.txtpb
+msgctxt "point 3"
+msgid "Horse"
+msgstr ""
+
+#. A standard's name, in Campus Martius, which the chat has with "the".
+#: content/campus.txtpb
+msgctxt "point 4"
+msgid "Boar"
 msgstr ""
 
 #. A way to wear the hair.

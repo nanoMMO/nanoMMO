@@ -17,7 +17,9 @@ message Base {
   float z = 3;
 }
 
-// A standard on the field, which a boss holds.
+// A standard on the field, which a boss holds: one of the field's own as
+// Campus Martius opens, and then one for the faction that beats it, which
+// another takes by beating that one.
 message Point {
   // From one.
   uint32 id = 1;
@@ -25,9 +27,10 @@ message Point {
   // In metres from the field's middle.
   float x = 3;
   float z = 4;
-  // The boss that holds it as Campus Martius opens, by its id in the monsters
-  // file.
+  // The boss that holds it as Campus Martius opens, and the one that holds it
+  // for a faction, by their ids in the monsters file.
   uint32 warden = 5;
+  uint32 guardian = 6;
 }
 
 // When each world's Campus Martius opens, for how long, the factions' bases in

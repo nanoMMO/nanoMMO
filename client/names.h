@@ -21,6 +21,8 @@ const char* NameOf(const npcs::Kind& kind);
 const char* NameOf(const quests::Quest& quest);
 const char* NameOf(const recipes::Recipe& recipe);
 const char* NameOf(const factions::Faction& faction);
+/// A standard in Campus Martius, "point 1".
+const char* NameOf(const campus::Point& point);
 const char* NameOf(const figures::Hair& hair);
 const char* NameOf(const rig::Build& build);
 

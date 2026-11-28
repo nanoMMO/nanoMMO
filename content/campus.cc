@@ -106,6 +106,15 @@ int64_t NextOpening(const campus::Campus& campus, int64_t now) {
   return next;
 }
 
+const campus::Point* PointOf(const campus::Campus& campus, uint32_t id) {
+  for (const campus::Point& point : campus.points()) {
+    if (point.id() == id) {
+      return &point;
+    }
+  }
+  return nullptr;
+}
+
 std::optional<Place> BaseOf(const campus::Campus& campus, uint32_t faction) {
   for (const campus::Base& base : campus.bases()) {
     if (base.faction() == faction) {

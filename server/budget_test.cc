@@ -54,9 +54,9 @@ Serialized MonsterAt(uint32_t id, float x, float z, uint32_t health) {
   return serialized;
 }
 
-// A datagram has room for 882 bytes of pieces, past the room its header and
+// A datagram has room for 850 bytes of pieces, past the room its header and
 // the client's own part take (kRoom, in protocol/parts.cc).
-constexpr std::size_t kRoomForPieces = kMaxDatagramSize - 318;
+constexpr std::size_t kRoomForPieces = kMaxDatagramSize - 350;
 
 // What a world's pieces carried.
 struct Went {

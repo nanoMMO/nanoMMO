@@ -38,12 +38,15 @@ std::string_view Name(Event::Kind kind) {
       return "heal";
     case Event::Kind::kCraft:
       return "craft";
+    case Event::Kind::kCapture:
+      return "capture";
   }
   return "";
 }
 
 // The name of what the event's about: the monster killed, or that killed the
-// player, the item, such as one made, or the quest.
+// player, the item, such as one made, the quest, or the faction that took a
+// standard.
 std::string What(const Event& event, const Content& content) {
   switch (event.kind) {
     case Event::Kind::kKill:
@@ -64,6 +67,10 @@ std::string What(const Event& event, const Content& content) {
     case Event::Kind::kTurnIn: {
       const auto quest = content.quests.find(event.quest);
       return quest != content.quests.end() ? quest->second.name() : "";
+    }
+    case Event::Kind::kCapture: {
+      const auto faction = content.factions.find(event.faction);
+      return faction != content.factions.end() ? faction->second.name() : "";
     }
     case Event::Kind::kLevel:
     case Event::Kind::kHeal:
@@ -109,6 +116,7 @@ bool ForAnalytics(Event::Kind kind) {
     case Event::Kind::kTurnIn:
     case Event::Kind::kUse:
     case Event::Kind::kCraft:
+    case Event::Kind::kCapture:
       return true;
     case Event::Kind::kHit:
     case Event::Kind::kHurt:

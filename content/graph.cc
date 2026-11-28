@@ -195,6 +195,8 @@ absl::Status AddContentGraph(const Content& content,
   for (const campus::Point& point : content.campus.points()) {
     add.Relationship(kLands[BattleLand()].name, "SPAWNS",
                      content.monsters.kinds.at(point.warden()).name());
+    add.Relationship(kLands[BattleLand()].name, "SPAWNS",
+                     content.monsters.kinds.at(point.guardian()).name());
   }
   for (const npcs::Spawn& spawn : content.npcs.spawns) {
     add.Relationship(spawn.land(), "STANDS",

@@ -278,6 +278,8 @@ message Arg {
     items.Slot slot = 9;
     // 10 is count's, below.
     uint32 faction = 11;
+    // A standard in Campus Martius, by its id in the campus file.
+    uint32 point = 12;
   }
   // With an item, so many of it, "a Bone" or "3 Bones", and with a monster,
   // "3 Skeletons". With none, its name alone.
@@ -668,8 +670,11 @@ message Crafting {
 }
 
 // Campus Martius, while it's open: how many seconds it has left, and in it,
-// each faction's kills since it opened, by the faction's id.
+// each faction's kills since it opened, by the faction's id, and the faction
+// that holds each standard, by the standard's id in the campus file, with
+// none for one its warden holds still.
 message Battle {
   uint32 left = 1;
   map<uint32, uint32> kills = 2;
+  map<uint32, uint32> points = 3;
 }

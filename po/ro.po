@@ -1861,6 +1861,19 @@ msgstr[0] "$0 a căzut, învins de $1 și încă $2 jucător. Se ridică din nou
 msgstr[1] "$0 a căzut, învins de $1 și încă $2 jucători. Se ridică din nou peste $3."
 msgstr[2] "$0 a căzut, învins de $1 și încă $2 de jucători. Se ridică din nou peste $3."
 
+# To check: "Facțiunea $0", as the close line has "cu facțiunea $0 în
+# frunte", and "a cucerit" for taken.
+#. $0 is the faction that took it, as "Concordia", and $1 a standard in Campus Martius, as "Eagle".
+#: server/world.cc
+msgid "$0 has taken the $1."
+msgstr "Facțiunea $0 a cucerit $1."
+
+# To check: "de la facțiunea $2", from the faction that held it.
+#. $0 is the faction that took it, as "Fortuna", $1 a standard in Campus Martius, as "Eagle", and $2 the faction that held it, as "Concordia".
+#: server/world.cc
+msgid "$0 has taken the $1 from $2."
+msgstr "Facțiunea $0 a cucerit $1 de la facțiunea $2."
+
 # The monster without an article, as "De la Schelet:", which needs none.
 #. $0 is a monster, and $1 what it dropped, as "2 Bones and 5 gold".
 #: server/world.cc
@@ -2358,6 +2371,31 @@ msgctxt "monster 5 skill 2"
 msgid "Grave Sweep"
 msgstr "Seceriș de morminte"
 
+# To check: "Păzitorul", who keeps a standard for a faction.
+#. A kind of monster's name.
+#: content/monsters.txtpb
+msgctxt "monster 6"
+msgid "Guardian"
+msgstr "Păzitorul"
+
+#. A monster's skill.
+#: content/monsters.txtpb
+msgctxt "monster 6 skill 1"
+msgid "Colossal Slam"
+msgstr "Izbitură colosală"
+
+#. A monster's skill.
+#: content/monsters.txtpb
+msgctxt "monster 6 skill 2"
+msgid "Grave Sweep"
+msgstr "Seceriș de morminte"
+
+#. A monster's skill.
+#: content/monsters.txtpb
+msgctxt "monster 6 skill 3"
+msgid "Bone Lance"
+msgstr "Lance de os"
+
 #. An NPC's name.
 #: content/npcs.txtpb
 msgctxt "npc 1"
@@ -2484,6 +2522,32 @@ msgstr "Fortuna"
 msgctxt "faction 3"
 msgid "Victoria"
 msgstr "Victoria"
+
+# To check: the standards' names with their articles, as the lands have
+# them, "Cripta", so that "a cucerit $1" reads.
+#. A standard's name, in Campus Martius, which the chat has with "the".
+#: content/campus.txtpb
+msgctxt "point 1"
+msgid "Eagle"
+msgstr "Vulturul"
+
+#. A standard's name, in Campus Martius, which the chat has with "the".
+#: content/campus.txtpb
+msgctxt "point 2"
+msgid "Wolf"
+msgstr "Lupul"
+
+#. A standard's name, in Campus Martius, which the chat has with "the".
+#: content/campus.txtpb
+msgctxt "point 3"
+msgid "Horse"
+msgstr "Calul"
+
+#. A standard's name, in Campus Martius, which the chat has with "the".
+#: content/campus.txtpb
+msgctxt "point 4"
+msgid "Boar"
+msgstr "Mistrețul"
 
 #. A way to wear the hair.
 #: content/figures.txtpb

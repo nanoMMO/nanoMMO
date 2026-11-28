@@ -247,30 +247,33 @@ absl::Status CheckContent(const Content& content) {
                        "'s base in Campus Martius is past its field"));
     }
   }
-  // Each standard is on the field, and held by a boss in the monsters file
-  // that calls up no adds, as the adds are the world's monsters and the
+  // Each standard is on the field, and held by bosses in the monsters file
+  // that call up no adds, as the adds are the world's monsters and the
   // standards' bosses aren't.
   for (const campus::Point& point : content.campus.points()) {
     if (std::hypot(point.x(), point.z()) >= kLands[BattleLand()].clearing) {
       return absl::InvalidArgumentError(absl::StrCat(
           "Campus Martius's ", point.name(), " is past its field"));
     }
-    const auto warden = content.monsters.kinds.find(point.warden());
-    if (warden == content.monsters.kinds.end()) {
-      return absl::InvalidArgumentError(
-          absl::StrCat("Campus Martius's ", point.name(), " has a warden ",
-                       point.warden(), " that isn't in the monsters file"));
-    }
-    if (warden->second.phases().empty()) {
-      return absl::InvalidArgumentError(
-          absl::StrCat("Campus Martius's ", point.name(), " has a warden, the ",
-                       warden->second.name(), ", that isn't a boss"));
-    }
-    for (const monsters::Phase& phase : warden->second.phases()) {
-      if (!phase.adds().empty()) {
-        return absl::InvalidArgumentError(absl::StrCat(
-            "Campus Martius's ", point.name(), " has a warden, the ",
-            warden->second.name(), ", that calls up adds"));
+    for (const auto& [role, id] : {std::pair{"warden", point.warden()},
+                                   std::pair{"guardian", point.guardian()}}) {
+      const auto boss = content.monsters.kinds.find(id);
+      if (boss == content.monsters.kinds.end()) {
+        return absl::InvalidArgumentError(
+            absl::StrCat("Campus Martius's ", point.name(), " has a ", role,
+                         " ", id, " that isn't in the monsters file"));
+      }
+      if (boss->second.phases().empty()) {
+        return absl::InvalidArgumentError(
+            absl::StrCat("Campus Martius's ", point.name(), " has a ", role,
+                         ", the ", boss->second.name(), ", that isn't a boss"));
+      }
+      for (const monsters::Phase& phase : boss->second.phases()) {
+        if (!phase.adds().empty()) {
+          return absl::InvalidArgumentError(absl::StrCat(
+              "Campus Martius's ", point.name(), " has a ", role, ", the ",
+              boss->second.name(), ", that calls up adds"));
+        }
       }
     }
   }

@@ -1166,9 +1166,11 @@ void Server::ReadWindow() {
   const std::optional<int64_t> closes =
       ClosesAt(copies_.content().campus, unix_now, called.value_or(0));
   if (closes != closes_) {
-    // Each time it opens, the factions start again from no kills.
+    // Each time it opens, the factions start again from no kills,
+    // and the field's standards from their wardens.
     if (!closes_) {
       kills_.clear();
+      copies_.ResetField();
     }
     closes_ = closes;
     if (closes) {
@@ -1415,6 +1417,12 @@ void Server::Tick() {
               << WorldOf(kill.victim)->players().at(kill.victim).name
               << ", for faction " << kill.faction << std::endl;
   }
+  // And each standard taken counts for the faction that took it.
+  for (const Capture& capture : copies_.TakeCaptures()) {
+    metrics_.AddCapture(FactionName(copies_.content(), capture.to));
+    std::cout << "faction " << capture.to << " took standard " << capture.point
+              << " from faction " << capture.from << std::endl;
+  }
   // A victim scores for a war once every five minutes at most: the kill
   // happened, and both guilds heard, but it goes no further.
   std::erase_if(kills, [this, start](const WarKill& kill) {
@@ -1635,11 +1643,13 @@ void Server::Broadcast() {
   const bool full = broadcasts_ == 0;
   broadcasts_ = (broadcasts_ + 1) % kFullEvery;
   // How long Campus Martius has left, the same for everyone, and in it, each
-  // faction's kills.
+  // faction's kills, and who holds each standard.
   protocol::Battle battle;
   if (const int64_t left = closes() - UnixMs() / 1000; left > 0) {
     battle.set_left(static_cast<uint32_t>(left));
     battle.mutable_kills()->insert(kills_.begin(), kills_.end());
+    const std::map<uint32_t, uint32_t> holders = copies_.Holders();
+    battle.mutable_points()->insert(holders.begin(), holders.end());
   }
   std::chrono::nanoseconds delta{0};
   Tally tally;
