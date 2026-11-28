@@ -129,6 +129,7 @@ The records by what they're about, each group in the order they were written.
 | [0049](0049-players-go-to-campus-martius-by-their-herald-are-saved-by-them-and-sent-home-as-it-closes.md) | Players go to Campus Martius by their herald, with a Move, are saved by them, and are sent home as it closes | Accepted | 99 |
 | [0050](0050-factions-are-enemies-in-campus-martius-alone-and-its-kills-are-kept-in-memory.md) | Factions are enemies in Campus Martius alone, and its kills are kept in memory | Accepted | 100 |
 | [0054](0054-a-standard-goes-to-the-faction-that-hurt-its-boss-most-and-a-guardian-holds-it-for-them.md) | A standard goes to the faction that hurt its boss most, and a guardian holds it for them | Accepted | 104 |
+| [0055](0055-towers-fall-to-the-faction-that-hurt-them-most-and-the-board-ranks-by-a-score.md) | Towers fall to the faction that hurt them most, and the board ranks by a score | Accepted | 106 |
 
 ### Deployment and monitoring
 

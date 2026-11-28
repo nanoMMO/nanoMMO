@@ -189,9 +189,14 @@ which the client follows behind the loading screen.
   tick, after the players' blows, `Settle` gives a standard whose boss fell to the faction that took
   the most from it, and raises its next boss once the fallen one has lain five seconds, and then
   each boss thinks as the world's bosses do, every tick, through the monsters' own `Act`, among the
-  players its side fights. The world's other lands have no field. Each time Campus Martius opens, its
-  field starts again from the campus file, with a warden at each standard and none held, and a
-  deploy or a crash loses who held what, as it does the kills. EnTT is fetched at its version 4.0.0,
+  players its side fights. A tower is a `Tower`, its kind, place and health, with its faction's
+  `Side` and a `Contest`, and nothing that thinks. `Raze` gives a tower that fell to the faction
+  that took the most from it, and marks it `Razed`, so it stays down, and `Mend` makes a tower whole
+  again a minute after its last blow. The field keeps each faction's score too, from the kills, the
+  standards and the towers taken. The world's other lands have no field. Each time Campus Martius
+  opens, its field starts again from the campus file, with a warden at each standard, none held,
+  every tower standing and no score, and a deploy or a crash loses all of it, as it does the
+  kills. EnTT is fetched at its version 4.0.0,
   pinned by its hash, and the world's rules take it, headers alone, so the browser's build does too.
 
 Why Campus Martius is its world's instance, on a server of its own, open on a schedule, is

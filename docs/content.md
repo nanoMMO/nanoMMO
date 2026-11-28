@@ -21,7 +21,8 @@ Martius (see [Campus Martius](gameplay.md#campus-martius)).
   needs from. A weapon's `weapon` and a monster's `fight` are the server's: reach, swing and hit
   times, damage, and for a monster, its sight, its leash and how far it wanders. A `look` is the
   client's: an item's or a monster's model, its length or height, where a weapon is held, an
-  item's icon and tint, a monster's tint, and an NPC's skin, hair colour, way to wear its hair,
+  item's icon and tint, a monster's tint, or that it's a `tower`, which the client draws in stones
+  rather than from a model, and an NPC's skin, hair colour, way to wear its hair,
   weapon and clothes, and the colour of what it wears that's dyed. A monster's level, health,
   experience, loot and gold are the server's too.
 - A kind of monster's `skills` are big blows it telegraphs (see
@@ -63,9 +64,11 @@ Martius (see [Campus Martius](gameplay.md#campus-martius)).
   `x` and `z` in metres from its middle, and its `points`, the standards on the field, each with an
   `id`, a `name`, where it stands, `x` and `z`, and two kinds of monster by their ids, its `warden`,
   the boss that holds it as Campus Martius opens, and its `guardian`, the boss that holds it for a
-  faction that takes it (see [Campus Martius](gameplay.md#campus-martius)). `ClosesAt`,
-  `NextOpening`, `BaseOf` and `PointOf`, in `content/campus.h`, read it, for the servers, for the
-  herald's window, which says when it opens, and for the clients, which name each standard.
+  faction that takes it, and its `towers`, each a `faction`, by id, where it stands, `x` and `z`, and
+  its `kind` of monster, the Tower, which has no `fight`, as it does nothing back (see
+  [Campus Martius](gameplay.md#campus-martius)). `ClosesAt`, `NextOpening`, `BaseOf` and `PointOf`,
+  in `content/campus.h`, read it, for the servers, for the herald's window, which says when it
+  opens, and for the clients, which name each standard.
 - The figures file's skins, hair colours and ways to wear the hair, its `hairs`, and the rig's
   `builds` are what a player chooses from as they make their character (see
   [Making a character](gameplay.md#making-a-character)). A `Hair`'s `name` and a `Build`'s are
@@ -112,8 +115,10 @@ Martius (see [Campus Martius](gameplay.md#campus-martius)).
   faction's herald is in the NPCs file, each faction has a base in Campus Martius, and each base is
   for a faction in the factions file and on the field, inside its clearing, and each standard is on
   the field too, and its warden and guardian are kinds of monster in the monsters file that are
-  bosses and call up no adds, as adds are the world's own monsters and the standards' bosses aren't.
-  The server, the client and the bots don't start without good content.
+  bosses and call up no adds, as adds are the world's own monsters and the standards' bosses aren't,
+  and each tower is for a faction in the factions file, on the field, and of a kind in the monsters
+  file whose look is a tower. The server, the client and the bots don't start without good
+  content.
 - Ids start at one, and an item or a kind keeps its id for good, as they're saved and sent by id.
   Protobuf leaves a zero out, so the client takes a missing weapon or kind as one it already knows.
 - Each player's bag holds its items by their ids (see [Items](gameplay.md#items)), saved with the rest of the
@@ -134,7 +139,7 @@ world works out its `ClientHash`, a 64-bit FNV-1a of the figures and the rig, wh
 draw the players from, so that a character's looks draw the same on each, and of the ids, names
 and looks, what the bag shows of each item, which is all of it but its weapon, the skills' levels
 and cooldowns, the monsters'
-skills but for their damage, cooldowns and ranges, where each boss's phases start, what each trainer teaches, and all of each quest, each recipe and each faction, and Campus Martius's hours, bases and standards, serialized deterministically, registers it with Consul, and the login server
+skills but for their damage, cooldowns and ranges, where each boss's phases start, what each trainer teaches, and all of each quest, each recipe and each faction, and Campus Martius's hours, bases, standards and towers, serialized deterministically, registers it with Consul, and the login server
 lists it with the world. The fights and the skills' effects stay out of it, so that changing a
 sword's damage or a skeleton's leash needs no new client.
 A client lists a world with other content than its own as such, and doesn't log in to it. The servers
@@ -160,7 +165,7 @@ the graph database from its own series, which the build fetches at a version
   gets from one to the next: `STARTS_IN`, `STARTS_WITH`, `KNOWS`, `GATE`, `SPAWNS`, `STANDS`,
   `DROPS`, `SUMMONS`, `GIVES`, `REWARDS`, `TEACHES`, `NEXT`, `CRAFTS`, `MAKES`, `ENLISTS`, from a
   herald to their faction, and `FIGHTS_IN`, from each faction with a base there to Campus Martius,
-  which has no gate. Campus Martius `SPAWNS` each standard's warden and guardian, which no spawn in
+  which has no gate. Campus Martius `SPAWNS` each standard's warden and guardian, and its towers' kind, which no spawn in
   the monsters file has. A quest `ASKS_FOR` its monster, which is what finishing it takes.
 - Each item a recipe takes goes `INTO` it, which isn't a way, as a path reaches a node through any
   one way in, and a recipe needs all it takes. So `AddContentGraph` ends in rounds: each asks for

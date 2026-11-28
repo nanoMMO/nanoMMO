@@ -722,9 +722,11 @@ closed, the window says when it opens: "Campus Martius opens every day at 19:00 
   anywhere.
 - Each kill is a line in the chat of everyone there, "arthur killed mordred.", and counts for the
   killer's faction. The board across the top of the screen, under your target's frame, has the
-  field's name, the time it has left, and each faction's diamond, name and kills, the most first.
+  field's name, the time it has left, and each faction's diamond, name and score, the highest
+  first, with its kills and its towers standing under them, by a skull and a tower.
 - A minute before it closes, everyone there hears "Campus Martius closes in a minute.", and as it
-  closes, which faction was ahead: "Campus Martius has closed, with Victoria ahead, on 12 kills."
+  closes, which faction was ahead on its score, "Campus Martius has closed, with Victoria ahead, on
+  a score of 112.", or that the lead was shared.
   Then everyone goes back to their world, behind the loading screen, by the herald they went from,
   the dead healed.
 - Logging out there, or losing the connection, saves you by your herald, which is where you log in
@@ -733,12 +735,17 @@ closed, the window says when it opens: "Campus Martius opens every day at 19:00 
   Martius with the Herald of Concordia.", and those sworn to none can't go. Nobody goes while it's
   closed, "Campus Martius is closed.", or with a minute or less left, "Campus Martius closes in
   under a minute."
-- The kills count for nothing yet, and Campus Martius keeps them while it's open: each opening
-  starts from none.
+- Each faction's score is what it's taken since Campus Martius opened. A rival killed is 1, a
+  standard 10, a tower 25, and the last tower of a base 50 more, so going for the field's standards
+  and towers is worth several kills. A guardian's kills are nobody's. Campus Martius keeps the
+  score and the kills while it's open, and each opening starts from none. Nothing is won with the
+  score yet.
 - Four standards stand on the field, each held by a boss. The Eagle is in the middle, 40 metres
   from each base, and the Wolf, the Horse and the Boar are each between two bases, 28 metres out,
   the Wolf between Concordia's and Fortuna's, the Horse between Fortuna's and Victoria's, and the
-  Boar between Victoria's and Concordia's.
+  Boar between Victoria's and Concordia's. Each is a ring of low stones round a pole, from whose top
+  a cloth hangs in the colour of the faction that holds it, or in the board's muted grey while its
+  warden does. The compass, the map and the minimap have a diamond for each, in the same colour.
 - As Campus Martius opens, a Warden of Mars holds each standard, a boss of 2,000 health with the
   Bone Colossus's slam and, from half its health, its sweep, which fights anyone who comes within 8
   metres of it, and goes home healed once nobody who hurt it is within 12 metres of its standard.
@@ -753,8 +760,22 @@ closed, the window says when it opens: "Campus Martius opens every day at 19:00 
   see them on the ground. Another faction's guardian has a red name.
 - Another faction takes the standard by beating the guardian the same way, which everyone hears,
   "Fortuna has taken the Eagle from Concordia.", and then its own guardian rises there.
-- The standards' bosses give no experience and drop nothing. The standards count for nothing yet,
-  as the kills don't, and each opening starts again with a warden at each and none held.
+- The standards' bosses give no experience and drop nothing. Each standard taken is 10 to its
+  taker's score, and each opening starts again with a warden at each and none held.
+- Three towers stand by each base, 8 metres from it towards the middle of the field and 50 degrees
+  apart, so that its dead come back beside them to defend them. A tower has 3,000 health and does
+  nothing back. Only another faction's players hurt it, with a swing at one they've picked or a
+  skill that takes it in. Your own faction's towers can't be picked or hurt by you, and another
+  faction's have a red name. A minute after its last blow, a tower is whole again, so blows struck
+  far apart don't add up.
+- A tower whose health runs out falls to the faction whose players took the most of it since it was
+  last whole, with a standard's tie, and stays down, a stump, until Campus Martius opens again.
+  Everyone there hears it, "Fortuna has taken a tower of Concordia.", and it's 25 to the taker's
+  score. The last of a base's towers breaks the base, which everyone hears, "Fortuna has taken the
+  last tower of Concordia.", and it's 50 more. A broken base's players still come back at it, and
+  nothing else changes. The map and the minimap have each tower as a square in its faction's
+  colour, and a fallen one as its edge alone.
+- Players walk through the towers and the standards' stones, as through a gate's.
 - The board has a third line, under the factions, with each standard's mark in the colour of the
   faction that holds it, or muted while its warden does, and its name. A boss's bar goes under the
   board there, rather than over it.
@@ -762,14 +783,16 @@ closed, the window says when it opens: "Campus Martius opens every day at 19:00 
 - Offline, there's no Campus Martius, and a herald's window says when it opens.
 
 The field is a land of its own, `Campus Martius` in `terrain/lands.h`, from the world's seed and
-3000, with a clearing of 56 metres, and its hours, bases and standards are in the content, in
-`content/campus.txtpb` (see [Content](content.md)). The standards' bosses are entities in EnTT, in
-the battle land's world's `Field` (`server/field.h`), beside its players and monsters, and the
-clients get them as monsters (see [Networking](networking.md#campus-martiuss-messages)). Why they're
-entities is
+3000, with a clearing of 56 metres, and its hours, bases, standards and towers are in the content,
+in `content/campus.txtpb` (see [Content](content.md)). The standards' bosses and the towers are
+entities in EnTT, in the battle land's world's `Field` (`server/field.h`), beside its players and
+monsters, which keeps the score too, and the clients get them as monsters (see
+[Networking](networking.md#campus-martiuss-messages)). Why they're entities is
 [decision 53](decisions/0053-campus-martiuss-standards-bosses-are-entt-entities-with-the-monsters-ids.md),
-and why a standard goes to the faction that hurt its boss most, and a guardian holds it for them,
-[decision 54](decisions/0054-a-standard-goes-to-the-faction-that-hurt-its-boss-most-and-a-guardian-holds-it-for-them.md). `World::Hostile` has rivals there, two players
+why a standard goes to the faction that hurt its boss most, and a guardian holds it for them,
+[decision 54](decisions/0054-a-standard-goes-to-the-faction-that-hurt-its-boss-most-and-a-guardian-holds-it-for-them.md),
+and why towers fall to the faction that hurt them most, and the board ranks by a score,
+[decision 55](decisions/0055-towers-fall-to-the-faction-that-hurt-them-most-and-the-board-ranks-by-a-score.md). `World::Hostile` has rivals there, two players
 sworn to different factions in a battle land (`Rivals`), besides duellists and enemies at war, and
 the client's `Enemy` takes your faction while you're there. Why factions fight in Campus Martius
 alone, and its kills are kept in memory, is

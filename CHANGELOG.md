@@ -7,6 +7,37 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.106.0 (2026-11-28)
+
+- Each of Campus Martius's standards stands on the field as a ring of low stones round a pole, from
+  whose top a cloth hangs in the colour of the faction that holds it, or grey while its warden
+  does. The compass, the map and the minimap have a diamond for each, in the same colour.
+- Each base has three towers, 8 metres from it towards the field's middle, in the campus file's
+  new `towers`, each a Tower, a new kind of monster of 3,000 health, which does nothing back and is
+  drawn in stones in its faction's colours. Only another faction's players hurt it, and a minute
+  after its last blow it's whole again. It falls to the faction that took the most of it, with a
+  standard's tie, which everyone there hears, "Fortuna has taken a tower of Concordia.", and stays
+  down, a stump, until Campus Martius opens again. The last of a base's towers breaks the base,
+  "Fortuna has taken the last tower of Concordia.".
+- The towers are the field's second kind of entity in EnTT, a `Tower` with a `Side` and a `Contest`
+  and no `Monster`, which go to the clients as monsters of their kind, dead once they've fallen. The
+  content's checks refuse a tower for a faction that isn't there, one past the field, and one of a
+  kind that isn't a tower.
+- Each faction has a score, 1 a rival killed, 10 a standard taken, 25 a tower, and 50 more for a
+  base's last, which the field keeps and `Battle`'s new `score` and `towers` carry, with each
+  faction's towers standing, in each client's own part, which has 66 bytes more room for them. The
+  board ranks the factions by their score, with their kills and towers standing under them, and as
+  Campus Martius closes, everyone hears who was ahead by it, "Campus Martius has closed, with
+  Concordia ahead, on a score of 75.".
+- Campus Martius counts the towers taken, `nanommo_towers_taken_total`, by faction, which the
+  dashboard and `tools/bench/load.sh` have too, and a tower taken goes to the analytics as a
+  `tower`. With 300 bots there, on one Mac, the field takes 37 microseconds of an 11.4 ms tick,
+  and the server keeps its 20 ticks a second.
+- In Campus Martius, a bot whose faction holds two standards goes for the nearest tower of another
+  faction first.
+- The Romanian has the Tower, the two lines of a tower taken and the two lines of the close by
+  score, in place of those by kills.
+
 ## 0.105.0 (2026-11-28)
 
 - Each monster in a world says which faction it fights for, in `Monster`'s new `faction`, in every

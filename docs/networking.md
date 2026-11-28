@@ -328,17 +328,20 @@ and back, with a `Move`, as in a handover ([Worlds](worlds.md#campus-martius)).
 |---|---|---|
 | `Input` | `march`, 25 | A herald, by the NPC's id, once, over TCP. The world checks it as it does an oath: an NPC in your land, within talking reach, who's a herald, and you alive and sworn to their faction, and then that Campus Martius is open, as Consul has it, with over a minute left. Zero, the default, goes nowhere |
 | `World` | `move`, 15 | Where to go, a host, a port and a token, as a handover sends: to Campus Martius from the herald, and back to the world as it closes, or as Campus Martius stops |
-| `World` | `battle`, 30 | While Campus Martius is open, a `Battle`, in your own part of every world, as the sky is, in the world and in Campus Martius: `left`, the seconds it has left, and in Campus Martius, `kills`, each faction's, by its id, and `points`, 3, the faction that holds each of its standards, by the standard's id in the campus file, with none for one its warden holds still. Up to 84 bytes, which each datagram leaves room for. Nothing while it's closed |
-| `Monster` | `faction`, 15 | The faction a boss of Campus Martius's field fights for, a standard's guardian, by its id, and none for a warden or any other monster. In every piece, as it's two bytes on the few that have one |
+| `World` | `battle`, 30 | While Campus Martius is open, a `Battle`, in your own part of every world, as the sky is, in the world and in Campus Martius: `left`, the seconds it has left, and in Campus Martius, `kills`, each faction's, by its id, `points`, 3, the faction that holds each of its standards, by the standard's id in the campus file, with none for one its warden holds still, `score`, 4, each faction's score, and `towers`, 5, each faction's towers standing. Up to 150 bytes, which each datagram leaves room for. Nothing while it's closed |
+| `Monster` | `faction`, 15 | The faction a unit of Campus Martius's field fights for, a standard's guardian or a tower, by its id, and none for a warden or any other monster. In every piece, as it's two bytes on the few that have one |
 | `Arg` | `point`, 12 | A standard in Campus Martius, by its id in the campus file, in a sentence such as "$0 has taken the $1.", which the client names in its player's language |
 
-The standards' bosses go to the clients as monsters, with the monsters' ids, as the field takes its
+The standards' bosses and the towers go to the clients as monsters, with the monsters' ids, as the field takes its
 ids from the same count as its world's monsters, so none of them has a monster's id, and with the
 monsters' key in what the server remembers each client has, `1 << 32` and the id. So the budget
 sends them as it sends monsters, and the client draws, picks and frames them, shows their skills
 and puts up their bars as it does a boss's, with nothing of their own in the protocol but their
-faction. Their entities never go to the clients, as EnTT gives a destroyed entity's index to the
-next it makes, and a guardian that rises in a warden's place has an id of its own.
+faction. A tower goes as a monster of its kind, the Tower, at its place, with its health, and as
+dead once it's fallen, so the client draws its stump and doesn't pick it. It fights nobody and
+reaches nobody, so it's in nobody's fight but whoever has picked it. Their entities never go to the
+clients, as EnTT gives a destroyed entity's index to the next it makes, and a guardian that rises in
+a warden's place has an id of its own.
 
 What's refused is a line from nobody: "Only those sworn to Concordia go to Campus Martius with the
 Herald of Concordia.", "Campus Martius is closed." or "Campus Martius closes in under a minute.". A

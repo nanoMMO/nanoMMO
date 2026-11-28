@@ -21,8 +21,8 @@ tools/bench/load.sh 250 10 > tools/bench/results/before.json
 With `campus` after the steps, its bots go to Ember's Campus Martius, which has to be open, and
 fight there, and it measures Campus Martius alone, by its `campus="1"`. Each step waits for its bots
 to swear at their heralds and march in, two minutes at most, and it reports the field's mean time a
-tick in microseconds (`field_us`), and the kills and the standards taken a minute
-(`kills_per_minute` and `captures_per_minute`), which are none outside it.
+tick in microseconds (`field_us`), and the kills, the standards taken and the towers taken a minute
+(`kills_per_minute`, `captures_per_minute` and `towers_per_minute`), which are none outside it.
 
 ```bash
 scripts/campus.sh Ember 30
@@ -219,6 +219,27 @@ from Prometheus's series over the last 25 seconds the field had each step's play
   a guardian, so the whole of a standard's life ran, guardians rising and falling with the bots
   round them. Over half the kills went with 200 and 300 bots, and over a quarter with 100, as half
   the bots go for the bosses rather than for each other.
+
+Episode 106 measured it again, the same way, the first number in each column episode 105's game and
+the second with the towers by each base, the score, and the bots that storm the nearest rival tower
+once their faction holds two standards.
+
+| Bots in Campus Martius | Ticks a second | The tick (mean) | Its p50 | The field a tick | Each client's world a second | Held back | Kills a minute | Towers taken a minute |
+|---|---|---|---|---|---|---|---|---|
+| 100 | 20 → 20 | 3.63 → 4.09 ms | 3.6 → 4.2 ms | 18 → 17 µs | 31 → 34 KB | 1.5% → 1.5% | 85 → 70 | none → 0 |
+| 200 | 20 → 20 | 6.50 → 7.32 ms | 7.2 → 7.5 ms | 33 → 31 µs | 61 → 64 KB | 18.4% → 18.8% | 123 → 123 | none → 0 |
+| 300 | 20 → 20 | 11.31 → 11.39 ms | 14.6 → 14.7 ms | 50 → 37 µs | 66 → 69 KB | 31.3% → 26.5% | 216 → 232 | none → 2.6 |
+
+- The nine towers and their mending add little to the field. With 300 bots it takes 37
+  microseconds a tick, under half a percent of the tick, where it took 50 before, as the field's
+  time grows with the players round its bosses, and some of the bots were at the towers instead.
+- The tick is 0.1 ms higher at 300 bots, and 0.8 ms at 200, and the server keeps its 20 ticks a
+  second at each step. Each client's world is a little bigger, with nine more units in the field's
+  views. The budget held back about as much at 200 bots and less at 300, which moves with where the
+  crowds happen to be in a run of three minutes.
+- Three towers fell in the after's three steps, two to Victoria and one to Concordia, once a
+  faction held two standards and its bots went for the bases. Five standards changed hands in the
+  before's run, and four in the after's.
 
 ## Chaos experiments
 
