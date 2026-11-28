@@ -1702,9 +1702,12 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
       serialized.z = player.z;
       serialized.after = player.target_player;
     }
-    // A monster, or a unit of the field, which goes as one.
-    const auto serialize = [&monsters](uint32_t id, const Monster& monster) {
+    // A monster, or a unit of the field, which goes as one, with the faction
+    // it fights for.
+    const auto serialize = [&monsters](uint32_t id, const Monster& monster,
+                                       uint32_t faction = 0) {
       protocol::Monster entry = ToProtocol(id, monster);
+      entry.set_faction(faction);
       std::string named = Piece(entry);
       entry.clear_kind();
       entry.clear_level();
@@ -1726,10 +1729,10 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
     // monsters', from cells of their own, which the views take with the
     // monsters'.
     if (const Field* field = land.field(); field != nullptr) {
-      field->units().view<const Unit, const Monster>().each(
-          [&](const Unit& unit, const Monster& warden) {
-            serialize(unit.id, warden);
-            field_cells[CellOf(warden.x, warden.z)].push_back(unit.id);
+      field->units().view<const Unit, const Monster, const Side>().each(
+          [&](const Unit& unit, const Monster& boss, const Side& side) {
+            serialize(unit.id, boss, side.faction);
+            field_cells[CellOf(boss.x, boss.z)].push_back(unit.id);
           });
     }
     if (full) {

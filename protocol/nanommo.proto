@@ -199,6 +199,10 @@ message Monster {
   uint32 lands_in = 13;
   // A boss's phase, from one, which its bar at the top of the screen shows.
   uint32 phase = 14;
+  // A boss of Campus Martius's field that fights for a faction, a standard's
+  // guardian, by the faction's id, or none for any other. It's in every
+  // piece, as it's so small and so few have one.
+  uint32 faction = 15;
 }
 
 // Someone who stands in one place, and doesn't fight. Each comes once a

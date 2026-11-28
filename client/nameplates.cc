@@ -70,11 +70,14 @@ void DrawFactionMark(ImDrawList* draw, Color color, ImVec2 at, float height) {
 }
 
 // Yours stands out from the other players', so that you can find yourself in
-// a crowd, and an enemy's is red, as they can hurt you.
+// a crowd, and an enemy's is red, as they can hurt you, as is a guardian of
+// another faction's in Campus Martius.
 ImU32 NameColor(const Figure& figure, std::string_view enemy,
                 uint32_t rival_of) {
   if (figure.monster) {
-    return kMonsterName;
+    return rival_of != 0 && figure.faction != 0 && !Ours(figure, rival_of)
+               ? kEnemyName
+               : kMonsterName;
   }
   if (Enemy(figure, enemy, rival_of)) {
     return kEnemyName;
@@ -90,7 +93,7 @@ float Above(const Figure& figure) {
 }
 
 std::optional<Color> FactionMark(const Figure& figure) {
-  if (figure.monster || figure.faction == 0 || figure.faction_color.a == 0) {
+  if (figure.faction == 0 || figure.faction_color.a == 0) {
     return std::nullopt;
   }
   return figure.faction_color;

@@ -12,11 +12,13 @@ float Telegraph::Filled() const {
   return shows > 0.0f ? std::clamp(1.0f - left / shows, 0.0f, 1.0f) : 1.0f;
 }
 
-void Telegraphs::Update(const protocol::World& world, float seconds) {
+void Telegraphs::Update(const protocol::World& world, float seconds,
+                        uint32_t spared) {
   std::map<uint32_t, Telegraph> shown;
   for (const protocol::Monster& monster : world.monsters()) {
     const auto kind = kinds_.find(monster.kind());
-    if (monster.motion() != protocol::MOTION_SKILL || kind == kinds_.end()) {
+    if (monster.motion() != protocol::MOTION_SKILL || kind == kinds_.end() ||
+        (spared != 0 && monster.faction() == spared)) {
       continue;
     }
     const auto skill = std::ranges::find(kind->second.skills(), monster.skill(),

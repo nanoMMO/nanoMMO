@@ -177,12 +177,18 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
     figure.monster = true;
     figure.kind = monster.kind();
     figure.phase = monster.phase();
+    figure.faction = monster.faction();
+    figure.faction_color = ColorOf(content_.factions, monster.faction());
     const auto kind = content_.monsters.kinds.find(monster.kind());
     if (kind != content_.monsters.kinds.end()) {
       figure.name = NameOf(kind->second);
       const monsters::Look& look = kind->second.look();
       figure.color = look.has_tint() ? GetColor(look.tint()) : WHITE;
       figure.height = look.height();
+    }
+    // A guardian in Campus Martius is in its faction's colours.
+    if (figure.faction_color.a != 0) {
+      figure.color = figure.faction_color;
     }
     monsters[monster.id()] = figure;
     figures.push_back(std::move(figure));

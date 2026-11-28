@@ -19,6 +19,11 @@ namespace nanommo {
 const Figure* PickNpc(const std::vector<Figure>& figures, const Ray& ray,
                       Vector3 you);
 
+/// Whether the figure is a monster that fights for your faction, rival_of,
+/// while you're in Campus Martius, as its guardians do, which you can't hurt
+/// and it won't hurt you.
+bool Ours(const Figure& figure, uint32_t rival_of);
+
 /// Whether the figure is another player in the guild at war with yours, by
 /// its name, or none for no war, or, while you're in Campus Martius, sworn to
 /// a faction other than yours, rival_of, which is 0 elsewhere.

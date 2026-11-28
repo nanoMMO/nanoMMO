@@ -51,11 +51,11 @@ const Figure* ShownBoss(const std::vector<Figure>& figures, uint32_t target) {
   return shown;
 }
 
-void DrawBossBar(const Figure& boss, const MonsterTable& monsters) {
+void DrawBossBar(const Figure& boss, const MonsterTable& monsters, float from) {
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   const float width = Ui(kWidth);
   const float left = (ImGui::GetIO().DisplaySize.x - width) / 2.0f;
-  const float top = Ui(kTop);
+  const float top = from > 0.0f ? from : Ui(kTop);
   DrawTitle(draw, {left + width / 2.0f, top}, Ui(20.0f), boss.name.c_str());
 
   const ImVec2 min{left, top + Ui(28.0f)};

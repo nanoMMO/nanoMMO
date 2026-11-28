@@ -651,7 +651,7 @@ int main(int argc, char* argv[]) {
       }
       renderer.set_flag(flag);
       // The monsters' skills on their way, each where it was aimed.
-      telegraphs.Update(world, GetFrameTime());
+      telegraphs.Update(world, GetFrameTime(), rival_of);
       renderer.set_telegraphs(telegraphs.shown());
       if (IsKeyPressed(KEY_C) && !nanommo::Typing()) {
         character_screen.Toggle();
@@ -725,14 +725,16 @@ int main(int argc, char* argv[]) {
           nanommo::CompassMarks(renderer.figures(), land, target, destination));
       player_frame.Draw(renderer.figures(), connection->world());
       nanommo::DrawTargetFrame(renderer.figures(), target, target_player);
-      if (const nanommo::Figure* boss =
-              nanommo::ShownBoss(renderer.figures(), target)) {
-        nanommo::DrawBossBar(*boss, content->monsters);
-      }
+      // In Campus Martius, a boss's bar goes under the board, where it
+      // would go elsewhere.
+      float bar = 0.0f;
       if (nanommo::kLands[land].battle &&
           connection->world().battle().left() > 0) {
-        nanommo::DrawBattleBoard(connection->world().battle(),
-                                 content->factions);
+        bar = nanommo::DrawBattleBoard(connection->world().battle(), *content);
+      }
+      if (const nanommo::Figure* boss =
+              nanommo::ShownBoss(renderer.figures(), target)) {
+        nanommo::DrawBossBar(*boss, content->monsters, bar);
       }
       if (const std::optional<uint32_t> skill = hotbar.Build(
               renderer.figures(), connection->world(), target, target_player)) {

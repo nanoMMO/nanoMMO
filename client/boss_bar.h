@@ -19,8 +19,10 @@ const Figure* ShownBoss(const std::vector<Figure>& figures, uint32_t target);
 
 /// The boss's bar, across the top of the screen, under the target's frame:
 /// its name, its health, with a mark where each phase after the first starts,
-/// and the phase it's in.
-void DrawBossBar(const Figure& boss, const MonsterTable& monsters);
+/// and the phase it's in. Or from top, in pixels from the top of the screen,
+/// as under Campus Martius's board.
+void DrawBossBar(const Figure& boss, const MonsterTable& monsters,
+                 float top = 0.0f);
 
 }  // namespace nanommo
 

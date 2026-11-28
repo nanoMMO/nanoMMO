@@ -35,8 +35,10 @@ class Telegraphs {
   /// Follows the newest world, the seconds since the last frame on. A skill
   /// that's new shows where its monster stands, the way it faces, and stays
   /// there however the monster moves. Between worlds, each counts down by
-  /// itself. One goes once it's landed, or its monster dies or goes.
-  void Update(const protocol::World& world, float seconds);
+  /// itself. One goes once it's landed, or its monster dies or goes. A
+  /// monster that fights for the faction spared, yours in Campus Martius,
+  /// can't hurt you, so its skills don't show.
+  void Update(const protocol::World& world, float seconds, uint32_t spared = 0);
 
   /// By the monster's id.
   const std::map<uint32_t, Telegraph>& shown() const { return shown_; }

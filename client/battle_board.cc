@@ -4,6 +4,7 @@
 #include <raylib.h>
 
 #include <algorithm>
+#include <cfloat>
 #include <cstdint>
 #include <map>
 #include <string>
@@ -21,9 +22,9 @@ namespace nanommo {
 namespace {
 
 // In points at the interface's scale: under the target's frame, where a
-// boss's bar goes, as Campus Martius has no bosses.
+// boss's bar goes elsewhere, which goes under the board here.
 constexpr float kTop = 146.0f;
-constexpr float kHeight = 66.0f;
+constexpr float kHeight = 92.0f;
 // Each faction's place on the board's second line.
 constexpr float kFactionWidth = 150.0f;
 
@@ -43,8 +44,19 @@ std::vector<std::pair<uint32_t, uint32_t>> Ranked(
   return ranked;
 }
 
-void DrawBattleBoard(const protocol::Battle& battle,
-                     const std::map<uint32_t, factions::Faction>& factions) {
+std::vector<std::pair<uint32_t, uint32_t>> Standards(
+    const protocol::Battle& battle, const campus::Campus& campus) {
+  std::vector<std::pair<uint32_t, uint32_t>> standards;
+  for (const campus::Point& point : campus.points()) {
+    const auto held = battle.points().find(point.id());
+    standards.emplace_back(point.id(),
+                           held != battle.points().end() ? held->second : 0);
+  }
+  return standards;
+}
+
+float DrawBattleBoard(const protocol::Battle& battle, const Content& content) {
+  const std::map<uint32_t, factions::Faction>& factions = content.factions;
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   const Fonts& fonts = GetFonts();
   const std::vector<std::pair<uint32_t, uint32_t>> ranked =
@@ -79,6 +91,38 @@ void DrawBattleBoard(const protocol::Battle& battle,
                      colors::kPaper, text.c_str());
     left += Ui(kFactionWidth);
   }
+
+  // And each standard, its mark in the colour of the faction that holds it,
+  // or muted while its warden does, in the width the factions take.
+  const std::vector<std::pair<uint32_t, uint32_t>> standards =
+      Standards(battle, content.campus);
+  if (!standards.empty()) {
+    const float small = Ui(14.0f);
+    const float under = min.y + Ui(64.0f);
+    const float each = width / static_cast<float>(standards.size());
+    float at = min.x;
+    for (const auto& [id, holder] : standards) {
+      const campus::Point* point = PointOf(content.campus, id);
+      const auto faction = factions.find(holder);
+      ImU32 mark = colors::kMuted;
+      if (faction != factions.end()) {
+        const Color color = GetColor(faction->second.color());
+        mark = IM_COL32(color.r, color.g, color.b, 255);
+      }
+      const char* name = NameOf(*point);
+      const float named =
+          small * 0.6f + Ui(8.0f) +
+          fonts.bold->CalcTextSizeA(small, FLT_MAX, 0.0f, name).x;
+      const float from = at + (each - named) / 2.0f;
+      DrawDiamond(draw, {from + small * 0.3f, under + small / 2.0f},
+                  small * 0.3f, mark, colors::kShadow);
+      DrawShadowedText(draw, fonts.bold, small,
+                       {from + small * 0.6f + Ui(8.0f), under}, colors::kPaper,
+                       name);
+      at += each;
+    }
+  }
+  return max.y + Ui(10.0f);
 }
 
 }  // namespace nanommo
