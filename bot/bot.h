@@ -134,8 +134,10 @@ class Bot {
   /// charge, which it does once.
   std::optional<std::chrono::steady_clock::time_point> joined_;
   bool charged_ = false;
-  /// Whether it goes to Campus Martius while it's open, to fight there.
+  /// Whether it goes to Campus Martius while it's open, to fight there, and
+  /// its number, which picks the standard it goes for there.
   bool campus_ = false;
+  uint32_t number_ = 0;
   /// Whether it's sworn to its faction, or given up, as its herald isn't
   /// where they stand, and which that is, by its id.
   bool swore_ = false;

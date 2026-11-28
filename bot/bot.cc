@@ -88,6 +88,7 @@ Bot::Bot(asio::io_context& io, asio::ssl::context& tls, uint32_t seed, bool udp,
       content_(content),
       side_(std::move(side)),
       campus_(campus),
+      number_(seed),
       faction_(FactionFor(content, seed)) {}
 
 void Bot::Start(const asio::ip::tcp::resolver::results_type& server,
@@ -354,11 +355,29 @@ void Bot::Wander() {
   if (side_ && guild_.name() == side_->guild) {
     enemy_ = NearestEnemy(*side_, parts_.world(), x_, z_);
   }
-  // In Campus Martius, it goes for the nearest rival it can see.
+  // In Campus Martius, one that defends fights a rival who comes near first.
+  // Otherwise it goes for a standard's boss that isn't its faction's, and the
+  // server runs it up to it, and with none, for the nearest rival it can see.
   const bool fighting = campus_ && kLands[land_].battle;
   if (fighting) {
     const protocol::World seen = parts_.world();
-    enemy_ = NearestRival(FactionOf(seen), seen, x_, z_);
+    const uint32_t faction = FactionOf(seen);
+    enemy_ =
+        Defends(number_) ? NearestRival(faction, seen, x_, z_, kDefend) : 0;
+    if (const uint32_t boss = Objective(faction, seen, number_);
+        enemy_ == 0 && boss != 0) {
+      trip_.reset();
+      errand_.reset();
+      protocol::Input attack;
+      attack.set_attack(true);
+      attack.set_target(boss);
+      Send(attack);
+      WanderIn(std::chrono::seconds(1));
+      return;
+    }
+    if (enemy_ == 0) {
+      enemy_ = NearestRival(faction, seen, x_, z_);
+    }
   }
   if (enemy_ != 0) {
     trip_.reset();

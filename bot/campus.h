@@ -2,6 +2,7 @@
 #define NANOMMO_BOT_CAMPUS_H_
 
 #include <cstdint>
+#include <limits>
 #include <optional>
 
 #include "bot/quests.h"
@@ -13,6 +14,18 @@ namespace nanommo {
 /// In seconds: with this long left, or less, the heralds send nobody to
 /// Campus Martius.
 inline constexpr uint32_t kLastMarch = 60;
+
+/// In metres: anywhere the bot can see.
+inline constexpr float kAnywhere = std::numeric_limits<float>::infinity();
+
+/// In metres: a rival this near, a bot that defends fights first, before a
+/// standard's boss.
+inline constexpr float kDefend = 6.0f;
+
+/// Whether the bot fights a rival near it before a standard's boss: one in
+/// two, by its number, so that a standard has some who fight for it, and some
+/// who fight those round it.
+inline bool Defends(uint32_t number) { return number % 2 == 1; }
 
 /// The faction the world shows the bot sworn to, which comes with its name,
 /// once a second, or 0 for none.
@@ -26,10 +39,19 @@ std::optional<Errand> March(const Content& content, const protocol::World& seen,
                             int land);
 
 /// The nearest player but itself the bot at x and z can see, alive, sworn to
-/// a faction other than the one given, by their id, or 0 for none. A bot whose
-/// own faction it doesn't know yet, 0, has no rivals.
+/// a faction other than the one given, by their id, within so many metres if
+/// it's given, or 0 for none. A bot whose own faction it doesn't know yet, 0,
+/// has no rivals.
 uint32_t NearestRival(uint32_t faction, const protocol::World& seen, float x,
-                      float z);
+                      float z, float within = kAnywhere);
+
+/// One of the standards' bosses the bot can see, alive, that doesn't fight
+/// for its faction, a warden or a rival's guardian, by its id, or 0 for none:
+/// by its number among them, in the order of their ids, two numbers in a row
+/// to each, one that defends and one that doesn't, so that a faction's bots
+/// spread over them, and each has some of both.
+uint32_t Objective(uint32_t faction, const protocol::World& seen,
+                   uint32_t number);
 
 }  // namespace nanommo
 

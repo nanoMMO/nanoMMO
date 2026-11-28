@@ -15,6 +15,11 @@ services:
     image: nanommo-server-sanitize
     entrypoint: ["build-${PRESET:-asan}/bin/nanommo_server"]
 
+  campus:
+    <<: *sanitize
+    image: nanommo-server-sanitize
+    entrypoint: ["build-${PRESET:-asan}/bin/nanommo_server"]
+
   saver:
     <<: *sanitize
     image: nanommo-saver-sanitize

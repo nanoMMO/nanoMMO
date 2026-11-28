@@ -2,7 +2,9 @@
 
 #include <cstdint>
 #include <optional>
+#include <set>
 
+#include "bot/factions.h"
 #include "content/content.h"
 #include "gtest/gtest.h"
 #include "terrain/lands.h"
@@ -87,4 +89,83 @@ TEST(Campus, GoesForTheNearestRivalAlive) {
   EXPECT_EQ(nanommo::NearestRival(kVictoria, seen, 0.0f, 0.0f), 4u);
   // Before the world says which faction it's in, nobody is its rival.
   EXPECT_EQ(nanommo::NearestRival(0, seen, 0.0f, 0.0f), 0u);
+}
+
+TEST(Campus, OneBotInTwoDefendsItself) {
+  EXPECT_TRUE(nanommo::Defends(1));
+  EXPECT_FALSE(nanommo::Defends(2));
+  EXPECT_TRUE(nanommo::Defends(301));
+}
+
+TEST(Campus, FightsARivalNearFirst) {
+  nanommo::protocol::World seen = Seen(kConcordia, 600);
+  nanommo::protocol::Player* rival = seen.add_players();
+  rival->set_id(7);
+  rival->set_faction(kVictoria);
+  rival->set_x(9.0f);
+  EXPECT_EQ(
+      nanommo::NearestRival(kConcordia, seen, 0.0f, 0.0f, nanommo::kDefend),
+      0u);
+  rival->set_x(nanommo::kDefend);
+  EXPECT_EQ(
+      nanommo::NearestRival(kConcordia, seen, 0.0f, 0.0f, nanommo::kDefend),
+      7u);
+}
+
+TEST(Campus, GoesForAStandardsBossThatIsntItsFactions) {
+  nanommo::protocol::World seen = Seen(kConcordia, 600);
+  const auto add = [&seen](uint32_t id, uint32_t faction, uint32_t phase) {
+    nanommo::protocol::Monster* monster = seen.add_monsters();
+    monster->set_id(id);
+    monster->set_faction(faction);
+    monster->set_phase(phase);
+    return monster;
+  };
+  // Nothing to go for yet.
+  EXPECT_EQ(nanommo::Objective(kConcordia, seen, 0), 0u);
+
+  // A warden, a guardian of its own, a guardian of Victoria's that's dead and
+  // one that isn't, and a monster that's no boss.
+  add(13, kVictoria, 1);
+  add(10, 0, 1);
+  add(11, kConcordia, 1);
+  add(12, kVictoria, 1)->set_motion(nanommo::protocol::MOTION_DEAD);
+  add(14, 0, 0);
+  // By its number, among the warden and Victoria's living guardian, two
+  // numbers in a row to each.
+  EXPECT_EQ(nanommo::Objective(kConcordia, seen, 0), 10u);
+  EXPECT_EQ(nanommo::Objective(kConcordia, seen, 1), 10u);
+  EXPECT_EQ(nanommo::Objective(kConcordia, seen, 2), 13u);
+  EXPECT_EQ(nanommo::Objective(kConcordia, seen, 4), 10u);
+  // Victoria's bots go for Concordia's guardian and the warden.
+  EXPECT_EQ(nanommo::Objective(kVictoria, seen, 2), 11u);
+  // Before the world says which faction it's in, nothing.
+  EXPECT_EQ(nanommo::Objective(0, seen, 0), 0u);
+}
+
+TEST(Campus, EachStandardHasBotsWhoDefendItAndBotsWhoDont) {
+  const nanommo::Content content = Content();
+  for (const auto& entry : content.factions) {
+    const uint32_t faction = entry.first;
+    // The four wardens, as Campus Martius opens.
+    nanommo::protocol::World seen = Seen(faction, 600);
+    for (uint32_t id = 10; id < 14; ++id) {
+      nanommo::protocol::Monster* warden = seen.add_monsters();
+      warden->set_id(id);
+      warden->set_phase(1);
+    }
+    // The faction's bots of the first hundred, as load.sh numbers them, by
+    // the standard each goes for.
+    std::set<uint32_t> defended;
+    std::set<uint32_t> attacked;
+    for (uint32_t number = 1; number <= 100; ++number) {
+      if (nanommo::FactionFor(content, number) == faction) {
+        (nanommo::Defends(number) ? defended : attacked)
+            .insert(nanommo::Objective(faction, seen, number));
+      }
+    }
+    const std::set<uint32_t> all = {10, 11, 12, 13};
+    EXPECT_EQ(defended, all) << "faction " << faction;
+    EXPECT_EQ(attacked, all) << "faction " << faction;
+  }
 }

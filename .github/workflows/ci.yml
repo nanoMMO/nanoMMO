@@ -223,13 +223,18 @@ jobs:
       - name: Run the tests against MySQL and Redis with the sanitizers
         run: docker compose run --rm tests
 
+      # And 30 more who march to Ember's Campus Martius, called open, and
+      # fight for its standards, as its field's entities come and go.
       - name: Play with bots against the servers with the sanitizers
         run: |
-          docker compose up -d --build --wait login server saver
+          docker compose up -d --build --wait login server saver campus
+          docker compose exec -T redis redis-cli SET campus:Ember "$(( $(date +%s) + 600 ))" > /dev/null
           BOTS=50 RAMP=20 docker compose up -d bots
+          docker compose run -d --rm --name campus-bots bots login server 30 10 101 udp campus
           sleep 60
-          docker compose stop bots login server saver
-          if docker compose logs login server saver bots | grep -E 'Sanitizer|runtime error'; then
+          docker stop campus-bots
+          docker compose stop bots login server saver campus
+          if docker compose logs login server saver campus bots | grep -E 'Sanitizer|runtime error'; then
             exit 1
           fi
 
