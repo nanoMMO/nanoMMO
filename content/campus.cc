@@ -48,6 +48,17 @@ absl::StatusOr<campus::Campus> ParseCampus(std::string_view text) {
     return absl::InvalidArgumentError(
         "Campus Martius is open for no minutes, or for more than a day");
   }
+  std::set<uint32_t> points;
+  for (const campus::Point& point : campus.points()) {
+    if (point.id() == 0 || point.name().empty()) {
+      return absl::InvalidArgumentError(
+          "Campus Martius has a standard without an id or a name");
+    }
+    if (!points.insert(point.id()).second) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          "Campus Martius has two standards with the id ", point.id()));
+    }
+  }
   std::set<uint32_t> factions;
   for (const campus::Base& base : campus.bases()) {
     if (base.faction() == 0) {

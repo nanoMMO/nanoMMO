@@ -2264,6 +2264,24 @@ msgctxt "monster 4 skill 4"
 msgid "Bone Lance"
 msgstr ""
 
+#. A kind of monster's name.
+#: content/monsters.txtpb
+msgctxt "monster 5"
+msgid "Warden of Mars"
+msgstr ""
+
+#. A monster's skill.
+#: content/monsters.txtpb
+msgctxt "monster 5 skill 1"
+msgid "Colossal Slam"
+msgstr ""
+
+#. A monster's skill.
+#: content/monsters.txtpb
+msgctxt "monster 5 skill 2"
+msgid "Grave Sweep"
+msgstr ""
+
 #. An NPC's name.
 #: content/npcs.txtpb
 msgctxt "npc 1"

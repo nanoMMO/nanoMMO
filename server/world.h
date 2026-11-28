@@ -33,6 +33,8 @@
 
 namespace nanommo {
 
+class Field;
+
 enum class Motion { kIdle, kWalk, kRun, kAttack, kDead, kSkill };
 
 /// What a player's worn items add up to, worked out as what they wear
@@ -329,10 +331,11 @@ uint32_t MainHandOf(const Player& player);
 std::vector<uint32_t> WornOf(const Player& player);
 
 /// What the monsters cost a step: how many thought, and how long they took,
-/// on the clock on the wall.
+/// on the clock on the wall, and how long Campus Martius's field took.
 struct Thinking {
   std::size_t monsters = 0;
   std::chrono::nanoseconds took{0};
+  std::chrono::nanoseconds field{0};
 };
 
 class World {
@@ -378,6 +381,9 @@ class World {
       uint32_t seed = std::mt19937::default_seed, Terrain terrain = Terrain(),
       std::shared_ptr<const Content> content = std::make_shared<Content>(),
       std::shared_ptr<Paths> paths = nullptr);
+  ~World();
+  World(World&&) noexcept;
+  World& operator=(World&&) noexcept;
 
   void Join(uint32_t id, Player player);
 
@@ -534,6 +540,11 @@ class World {
   /// NPCs have ids of their own, apart from the monsters'.
   uint32_t Spawn(Npc npc);
 
+  /// Campus Martius's field, from the content's standards, as it is when it
+  /// opens: a warden at each, at full health. Only the battle land's world
+  /// has one.
+  void ResetField();
+
   void Step(std::chrono::nanoseconds time);
 
   /// The lines for players since the last time, which it hands over.
@@ -546,6 +557,8 @@ class World {
   const std::map<uint32_t, Monster>& monsters() const { return monsters_; }
   const std::map<uint32_t, Npc>& npcs() const { return npcs_; }
   const Terrain& terrain() const { return terrain_; }
+  /// Campus Martius's field, or nullptr in any other land.
+  const Field* field() const { return field_.get(); }
 
   /// What the monsters cost in the last step.
   const Thinking& thinking() const { return thinking_; }
@@ -601,6 +614,11 @@ class World {
   static bool Fly(Monster& monster, std::chrono::nanoseconds time);
   void Hurt(uint32_t id, Player& player, uint32_t monster_id, Monster& monster,
             int damage);
+  /// A player's blow on a unit of the field, by its id, as on a boss: what it
+  /// takes is their threat, and it goes into each phase it falls to. It
+  /// calls up no adds, and gives nobody anything.
+  void Wound(uint32_t id, Player& player, uint32_t unit, Monster& warden,
+             int damage);
   /// A blow on the player from another who may hurt them, by their id. From
   /// an enemy at war, or a rival in Campus Martius, it can kill them, as a
   /// monster's can, which everyone there hears. From their opponent in a duel,
@@ -638,6 +656,9 @@ class World {
   /// The adds of the boss's phase, by their places among its phases, round
   /// it, unless it's died since.
   void CallAdds(uint32_t id, std::size_t phase);
+  /// The next id for a monster, or a unit of the field, which share them, as
+  /// the clients know both as monsters.
+  uint32_t NextId();
   /// A line everyone in the land hears about the boss, with its name in it,
   /// such as "The Bone Colossus has risen.", unless the content hasn't got its
   /// kind.
@@ -667,6 +688,8 @@ class World {
   std::map<uint32_t, Player> players_;
   std::map<uint32_t, Monster> monsters_;
   uint32_t next_monster_ = 1;
+  /// In Campus Martius, its field's units.
+  std::unique_ptr<Field> field_;
   std::map<uint32_t, Npc> npcs_;
   uint32_t next_npc_ = 1;
   std::mt19937 random_;

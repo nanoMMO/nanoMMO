@@ -2338,6 +2338,26 @@ msgctxt "monster 4 skill 4"
 msgid "Bone Lance"
 msgstr "Lance de os"
 
+# To check: "Străjerul lui Marte", the warden of the field of Mars, as the
+# Ash Warden is "Paznicul cenușii"; or "Paznicul lui Marte"?
+#. A kind of monster's name.
+#: content/monsters.txtpb
+msgctxt "monster 5"
+msgid "Warden of Mars"
+msgstr "Străjerul lui Marte"
+
+#. A monster's skill.
+#: content/monsters.txtpb
+msgctxt "monster 5 skill 1"
+msgid "Colossal Slam"
+msgstr "Izbitură colosală"
+
+#. A monster's skill.
+#: content/monsters.txtpb
+msgctxt "monster 5 skill 2"
+msgid "Grave Sweep"
+msgstr "Seceriș de morminte"
+
 #. An NPC's name.
 #: content/npcs.txtpb
 msgctxt "npc 1"

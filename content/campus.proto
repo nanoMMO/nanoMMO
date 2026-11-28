@@ -17,11 +17,25 @@ message Base {
   float z = 3;
 }
 
-// When each world's Campus Martius opens, for how long, and the factions'
-// bases in it. An admin can open it at other times too, for as long as they
-// like.
+// A standard on the field, which a boss holds.
+message Point {
+  // From one.
+  uint32 id = 1;
+  string name = 2;
+  // In metres from the field's middle.
+  float x = 3;
+  float z = 4;
+  // The boss that holds it as Campus Martius opens, by its id in the monsters
+  // file.
+  uint32 warden = 5;
+}
+
+// When each world's Campus Martius opens, for how long, the factions' bases in
+// it, and its standards. An admin can open it at other times too, for as long
+// as they like.
 message Campus {
   repeated Time openings = 1;
   uint32 minutes = 2;
   repeated Base bases = 3;
+  repeated Point points = 4;
 }

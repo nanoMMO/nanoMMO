@@ -190,6 +190,58 @@ kinds {
     adds { kind: 2 count: 3 }
   }
 }
+kinds {
+  id: 5
+  name: "Warden of Mars"
+  level: 10
+  max_health: 2000
+  # Campus Martius's standards are fought over for themselves: their bosses
+  # give no experience and drop nothing.
+  experience: 0
+  respawn_ms: 120000
+  fight {
+    damage: 14
+    swing_ms: 1600
+    hit_ms: 1000
+    reach: 3
+    sight: 8
+    # Its standard's 28 metres from the next, so it keeps to its own.
+    leash: 12
+    wander: 1
+  }
+  look {
+    model: "skeleton.glb"
+    height: 3.6
+    tint: 0xC8924EFF
+  }
+  # The Bone Colossus's slam and sweep, without its storm, whose nine metres
+  # would reach across a standard's crowd.
+  skills {
+    id: 1
+    name: "Colossal Slam"
+    shape: CIRCLE
+    size: 5
+    telegraph_ms: 2000
+    damage: 40
+    cooldown_ms: 9000
+    range: 3
+    color: 0xFF6A2AFF
+  }
+  skills {
+    id: 2
+    name: "Grave Sweep"
+    shape: CONE
+    size: 7
+    arc: 120
+    telegraph_ms: 1800
+    damage: 35
+    cooldown_ms: 7000
+    range: 4
+    color: 0xB48CFFFF
+  }
+  phases { health: 100 skills: [ 1 ] }
+  phases { health: 50 skills: [ 1, 2 ] }
+}
 
 spawns { kind: 1 land: "Meadows" x: -3.5 z: -3 }
 spawns { kind: 1 land: "Meadows" x: 3.5 z: -2.5 }

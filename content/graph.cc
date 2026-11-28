@@ -182,8 +182,8 @@ absl::Status AddContentGraph(const Content& content,
     add.Relationship(kLands[gate.land].name, "GATE", kLands[gate.to].name);
   }
 
-  // Who's in each land: the monsters that spawn there, alone or in camps,
-  // and the NPCs that stand there.
+  // Who's in each land: the monsters that spawn there, alone or in camps, or
+  // hold Campus Martius's standards, and the NPCs that stand there.
   for (const monsters::Spawn& spawn : content.monsters.spawns) {
     add.Relationship(spawn.land(), "SPAWNS",
                      content.monsters.kinds.at(spawn.kind()).name());
@@ -191,6 +191,10 @@ absl::Status AddContentGraph(const Content& content,
   for (const monsters::Camps& camps : content.monsters.camps) {
     add.Relationship(camps.land(), "SPAWNS",
                      content.monsters.kinds.at(camps.kind()).name());
+  }
+  for (const campus::Point& point : content.campus.points()) {
+    add.Relationship(kLands[BattleLand()].name, "SPAWNS",
+                     content.monsters.kinds.at(point.warden()).name());
   }
   for (const npcs::Spawn& spawn : content.npcs.spawns) {
     add.Relationship(spawn.land(), "STANDS",

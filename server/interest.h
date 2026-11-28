@@ -61,9 +61,11 @@ struct View {
 
 /// Players and monsters move, so they go into their cells each time. NPCs
 /// stand still, so the server puts them in theirs once, when they spawn.
+/// Campus Martius's field's units go with the monsters, as the clients know
+/// them as monsters, from their cells.
 std::map<Cell, View> Views(const std::map<uint32_t, Player>& players,
                            const std::map<uint32_t, Monster>& monsters,
-                           const Cells& npcs);
+                           const Cells& npcs, const Cells& field = {});
 
 }  // namespace nanommo
 

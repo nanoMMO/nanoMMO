@@ -52,7 +52,7 @@ std::vector<uint32_t> Around(const Cells& cells, Cell cell) {
 
 std::map<Cell, View> Views(const std::map<uint32_t, Player>& players,
                            const std::map<uint32_t, Monster>& monsters,
-                           const Cells& npcs) {
+                           const Cells& npcs, const Cells& field) {
   const Cells players_in = CellsOf(players);
   const Cells monsters_in = CellsOf(monsters);
 
@@ -65,6 +65,7 @@ std::map<Cell, View> Views(const std::map<uint32_t, Player>& players,
         const Cell near{.x = cell.x + dx, .z = cell.z + dz};
         Gather(players_in, near, view.players);
         Gather(monsters_in, near, view.monsters);
+        Gather(field, near, view.monsters);
         Gather(npcs, near, view.npcs);
       }
     }

@@ -16,16 +16,16 @@ target_compile_options(nanommo_walking PRIVATE -ffp-contract=off)
 
 # The world's rules: its players, monsters and NPCs, their levels and skills,
 # their trades, duels and wars, where its players have been, and who's near
-# whom.
+# whom, and Campus Martius's field, whose units are EnTT's entities.
 # They need no database or network, so the client can run them too.
 add_library(nanommo_world
   world.cc trades.cc duels.cc history.cc monsters.cc npcs.cc levels.cc interest.cc inputs.cc shown.cc
-  weather.cc
+  weather.cc field.cc
 )
 target_include_directories(nanommo_world PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(nanommo_world PUBLIC
   nanommo_inventory nanommo_walking nanommo_protocol nanommo_content nanommo_terrain
-  absl::status absl::strings
+  absl::status absl::strings absl::flat_hash_map EnTT::EnTT
 )
 
 # The rest are the servers, which a browser doesn't run. Tracy's zones compile

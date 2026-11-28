@@ -13,6 +13,7 @@
 #include "content/content.h"
 #include "server/monsters.h"
 #include "server/npcs.h"
+#include "terrain/paths.h"
 #include "terrain/terrain.h"
 
 // A client can send any input, so the fuzzer plays with any input, and checks
@@ -20,13 +21,11 @@
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, std::size_t size) {
   static const auto content = std::make_shared<const nanommo::Content>(
       *nanommo::ReadContent(NANOMMO_CONTENT_FOLDER));
-  // Making the island takes a while, so each input plays on a copy of one.
-  static const nanommo::World* const island = [] {
-    auto* world = new nanommo::World(1, nanommo::Terrain(1), content);
-    nanommo::SpawnMonsters(*world, 0, content->monsters);
-    nanommo::SpawnNpcs(*world, 0, content->npcs);
-    return world;
-  }();
+  // Making the island takes a while, so each input plays in a world of the
+  // same one, made once with its paths. A world can't be copied, as Campus
+  // Martius's field's entities can't.
+  static const nanommo::Terrain* const island = new nanommo::Terrain(1);
+  static const auto paths = std::make_shared<nanommo::Paths>(*island);
   FuzzedDataProvider input(data, size);
   // Any 32 bits make a float, NaNs and infinities too, as a client could send.
   const auto any_float = [&input] {
@@ -40,7 +39,9 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, std::size_t size) {
                : nanommo::Worn(static_cast<nanommo::items::Slot>(
                      input.ConsumeIntegralInRange(0, 7)));
   };
-  nanommo::World world = *island;
+  nanommo::World world(1, *island, content, paths);
+  nanommo::SpawnMonsters(world, 0, content->monsters);
+  nanommo::SpawnNpcs(world, 0, content->npcs);
   while (input.remaining_bytes() > 0) {
     const uint32_t id = input.ConsumeIntegralInRange<uint32_t>(1, 3);
     const bool playing = world.players().contains(id);

@@ -121,6 +121,17 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(tracy)
 
+# EnTT, whose entities Campus Martius's field is made of (server/field.h). It's
+# headers alone, and the world's rules take it, so the browser's build does
+# too.
+FetchContent_Declare(
+  entt
+  URL https://github.com/skypjack/entt/archive/refs/tags/v4.0.0.tar.gz
+  URL_HASH SHA256=32a2ff2c72cb047dfd57306006ef238820b70da7c6ce4e7e8a507ac63365212e
+  SYSTEM
+)
+FetchContent_MakeAvailable(entt)
+
 # The rest are the servers' and the tools', which a browser doesn't run.
 if(NOT EMSCRIPTEN)
 

@@ -49,7 +49,8 @@ absl::StatusOr<Content> ReadContent(const std::string& folder);
 /// of one than go in a slot, a part of a figure or of an item on a joint the
 /// rig doesn't have, a faction whose herald isn't in the NPCs file, or without
 /// a base in Campus Martius, or a base there for a faction that isn't in the
-/// factions file, or out of the field's clearing.
+/// factions file, or out of the field's clearing, or a standard out of it, or
+/// held by a boss the monsters file hasn't got, or that calls up adds.
 absl::Status CheckContent(const Content& content);
 
 /// A fingerprint of what the clients read, so that a client can tell whether

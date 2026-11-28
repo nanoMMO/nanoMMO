@@ -29,6 +29,7 @@
 #include "protocol/nanommo.pb.h"
 #include "protocol/parts.h"
 #include "server/consul.h"
+#include "server/field.h"
 #include "server/inputs.h"
 #include "server/interest.h"
 #include "server/levels.h"
@@ -1395,6 +1396,9 @@ void Server::Tick() {
   copies_.Step(interval_);
   metrics_.ObserveMonsters(copies_.thinking().monsters,
                            copies_.thinking().took);
+  if (battles_ != nullptr) {
+    metrics_.ObserveField(copies_.thinking().field);
+  }
   for (const Notice& notice : copies_.TakeNotices()) {
     if (sessions_.contains(notice.player)) {
       Notify(notice.player, notice.message, notice.channel);
@@ -1662,6 +1666,7 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
   absl::flat_hash_map<uint32_t, Serialized> players;
   absl::flat_hash_map<uint32_t, Serialized> monsters;
   std::map<uint32_t, std::string> npcs;
+  Cells field_cells;
   players.reserve(land.players().size());
   monsters.reserve(land.monsters().size());
   {
@@ -1687,7 +1692,8 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
       serialized.z = player.z;
       serialized.after = player.target_player;
     }
-    for (const auto& [id, monster] : land.monsters()) {
+    // A monster, or a unit of the field, which goes as one.
+    const auto serialize = [&monsters](uint32_t id, const Monster& monster) {
       protocol::Monster entry = ToProtocol(id, monster);
       std::string named = Piece(entry);
       entry.clear_kind();
@@ -1702,6 +1708,19 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
       if (monster.motion == Motion::kSkill) {
         serialized.reach = monster.casting.size();
       }
+    };
+    for (const auto& [id, monster] : land.monsters()) {
+      serialize(id, monster);
+    }
+    // The field's units go as monsters, by their ids, which are none of the
+    // monsters', from cells of their own, which the views take with the
+    // monsters'.
+    if (const Field* field = land.field(); field != nullptr) {
+      field->units().view<const Unit, const Monster>().each(
+          [&](const Unit& unit, const Monster& warden) {
+            serialize(unit.id, warden);
+            field_cells[CellOf(warden.x, warden.z)].push_back(unit.id);
+          });
     }
     if (full) {
       for (const auto& [id, npc] : land.npcs()) {
@@ -1716,7 +1735,7 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
   std::map<Cell, View> views;
   {
     ZoneScopedN("views");
-    views = Views(land.players(), land.monsters(), copy.npc_cells);
+    views = Views(land.players(), land.monsters(), copy.npc_cells, field_cells);
   }
   for (const auto& [cell, view] : views) {
     for (const uint32_t id : view.here) {

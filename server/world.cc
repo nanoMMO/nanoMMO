@@ -22,6 +22,7 @@
 #include "content/campus.h"
 #include "content/factions.h"
 #include "protocol/messages.h"
+#include "server/field.h"
 #include "server/interest.h"
 #include "server/levels.h"
 #include "server/monsters.h"
@@ -213,6 +214,10 @@ World::World(uint32_t seed, Terrain terrain,
       paths_(paths != nullptr ? std::move(paths)
                               : std::make_shared<Paths>(terrain_)),
       random_(seed) {}
+
+World::~World() = default;
+World::World(World&&) noexcept = default;
+World& World::operator=(World&&) noexcept = default;
 
 void World::Join(uint32_t id, Player player) {
   // What they picked, the way they walked, and what they were making, were
@@ -701,9 +706,33 @@ uint32_t World::Spawn(Monster monster) {
   monster.health = monster.max_health;
   // A rest of its own, so that the monsters don't all set off together.
   monster.rest = RandomRest(random_);
-  const uint32_t id = next_monster_++;
+  const uint32_t id = NextId();
   monsters_[id] = monster;
   return id;
+}
+
+uint32_t World::NextId() { return next_monster_++; }
+
+void World::ResetField() {
+  // What was on the field before goes, with each unit, and the new ones have
+  // new ids, so that no client takes one for another.
+  field_ = std::make_unique<Field>();
+  entt::registry& units = field_->units();
+  for (const campus::Point& point : content_->campus.points()) {
+    const auto kind = content_->monsters.kinds.find(point.warden());
+    if (kind == content_->monsters.kinds.end()) {
+      continue;
+    }
+    // A boss, made as the world's monsters are, at home at its standard.
+    Monster warden = MonsterOf(kind->second, point.x(), point.z());
+    warden.home_x = warden.x;
+    warden.home_z = warden.z;
+    warden.health = warden.max_health;
+    warden.rest = RandomRest(random_);
+    const entt::entity unit = field_->Make(NextId());
+    units.emplace<Monster>(unit, std::move(warden));
+    units.emplace<Holds>(unit, point.id());
+  }
 }
 
 uint32_t World::Spawn(Npc npc) {
@@ -999,6 +1028,9 @@ void World::Step(std::chrono::nanoseconds time) {
   for (const auto& [boss, phase] : std::exchange(calls_, {})) {
     CallAdds(boss, phase);
   }
+  // Who's in each cell, for the monsters, and the field's units, to look
+  // round.
+  Cells players_in;
   {
     ZoneScopedN("monsters");
     const auto start = std::chrono::steady_clock::now();
@@ -1006,7 +1038,7 @@ void World::Step(std::chrono::nanoseconds time) {
     // there has nobody in its sight or its leash. So it thinks once in
     // kFarTicks ticks, on a tick of its own, with all the time it's missed. A
     // boss thinks every tick, as its whole land hears it rise.
-    const Cells players_in = CellsOf(players_);
+    players_in = CellsOf(players_);
     const std::set<Cell> watched = Watched(players_in);
     thinking_ = {};
     for (auto& [id, monster] : monsters_) {
@@ -1023,6 +1055,16 @@ void World::Step(std::chrono::nanoseconds time) {
       }
     }
     thinking_.took = std::chrono::steady_clock::now() - start;
+  }
+  // Each of the field's units is a boss, and thinks every tick, as one does,
+  // of the players in its cell and those round it.
+  if (field_ != nullptr) {
+    ZoneScopedN("field");
+    const auto start = std::chrono::steady_clock::now();
+    field_->units().view<Monster>().each([&](Monster& warden) {
+      Act(warden, Around(players_in, CellOf(warden.x, warden.z)), time);
+    });
+    thinking_.field = std::chrono::steady_clock::now() - start;
   }
   ++steps_;
   // An add goes once its boss is back in its first phase, at home or alive
@@ -1200,8 +1242,22 @@ void World::Approach(Player& player, float reach,
 }
 
 std::optional<Place> World::Target(const Player& player, float reach) const {
-  if (player.target_player == 0) {
+  if (player.target_player == 0 &&
+      (field_ == nullptr || monsters_.contains(player.target))) {
     return Within(monsters_, player.target, player, reach);
+  }
+  // Or a unit of the field, which is picked as a monster is, by the id the
+  // clients know it by.
+  if (player.target_player == 0) {
+    const entt::entity unit = field_->Find(player.target);
+    if (unit == entt::null) {
+      return std::nullopt;
+    }
+    const Monster& warden = field_->units().get<Monster>(unit);
+    if (warden.motion == Motion::kDead || Distance(player, warden) > reach) {
+      return std::nullopt;
+    }
+    return Place{.x = warden.x, .z = warden.z};
   }
   // A player is where the player saw them, as for their blows, so that's
   // what they aim at, and run up to.
@@ -1333,6 +1389,19 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
       }
       Hurt(id, player, monster_id, monster, damage);
     }
+  }
+  // And the field's units, as they're picked by the id the clients know them
+  // by, which stand their ground, as a boss does.
+  if (field_ != nullptr) {
+    field_->units().view<const Unit, Monster>().each(
+        [&](const Unit& unit, Monster& warden) {
+          if ((effect.all() || unit.id == player.target) &&
+              warden.motion != Motion::kDead && !warden.evading &&
+              Distance(player, warden) <= effect.reach() &&
+              InArc(player, warden, effect.arc())) {
+            Wound(id, player, unit.id, warden, damage);
+          }
+        });
   }
   // The players they may hurt too, their opponent in a duel and enemies at
   // war, each when it's for them or all around, but a player isn't pushed or
@@ -1515,6 +1584,31 @@ void World::Hurt(uint32_t id, Player& player, uint32_t monster_id,
                 "The $0 has fallen to $1 and $2 others. It rises again in $3.",
                 static_cast<uint64_t>(helped - 1), std::move(boss),
                 Name(most->name), helped - 1, again);
+  });
+}
+
+void World::Wound(uint32_t id, Player& player, uint32_t unit, Monster& warden,
+                  int damage) {
+  const int taken = std::min(damage, warden.health);
+  warden.threat[id] += taken;
+  warden.health -= taken;
+  Event& hit = Record(Event::Kind::kHit, id, player);
+  hit.monster = warden.kind;
+  hit.monster_id = unit;
+  hit.amount = static_cast<uint32_t>(damage);
+  if (warden.health > 0) {
+    while (warden.phase + 1 < warden.phases.size() &&
+           FallenTo(warden, warden.phases[warden.phase + 1])) {
+      ++warden.phase;
+    }
+    return;
+  }
+  warden.motion = Motion::kDead;
+  warden.respawn = warden.respawn_time;
+  const Sentence again = InWords(warden.respawn_time);
+  Announce(warden, [&](Part boss) {
+    return Msg("The $0 has fallen. It rises again in $1.", std::move(boss),
+               again);
   });
 }
 

@@ -93,7 +93,8 @@ class Copies {
   /// In all the copies.
   int players() const;
 
-  /// What the monsters in the copies it stepped cost, in the last step.
+  /// What the monsters in the copies it stepped cost, in the last step, and
+  /// Campus Martius's field.
   const Thinking& thinking() const { return thinking_; }
 
  private:

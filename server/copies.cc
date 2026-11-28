@@ -133,6 +133,7 @@ void Copies::Step(std::chrono::nanoseconds time) {
       copy.world.Step(time);
       thinking_.monsters += copy.world.thinking().monsters;
       thinking_.took += copy.world.thinking().took;
+      thinking_.field += copy.world.thinking().field;
       ++it;
       continue;
     }
@@ -166,6 +167,10 @@ uint32_t Copies::For(int land, uint32_t id) {
   copy.world.SetWars(wars_);
   SpawnMonsters(copy.world, land, content_->monsters);
   SpawnNpcs(copy.world, land, content_->npcs);
+  // Where the factions fight, the field has its standards.
+  if (kLands[land].battle) {
+    copy.world.ResetField();
+  }
   copy.npc_cells = CellsOf(copy.world.npcs());
   if (owner != 0) {
     std::cout << "made player " << owner << " a copy of the "
