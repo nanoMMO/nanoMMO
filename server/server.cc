@@ -1417,11 +1417,17 @@ void Server::Tick() {
               << WorldOf(kill.victim)->players().at(kill.victim).name
               << ", for faction " << kill.faction << std::endl;
   }
-  // And each standard taken counts for the faction that took it.
+  // And each standard taken counts for the faction that took it, and each
+  // tower.
   for (const Capture& capture : copies_.TakeCaptures()) {
     metrics_.AddCapture(FactionName(copies_.content(), capture.to));
     std::cout << "faction " << capture.to << " took standard " << capture.point
               << " from faction " << capture.from << std::endl;
+  }
+  for (const Razing& razing : copies_.TakeRazings()) {
+    metrics_.AddTowerTaken(FactionName(copies_.content(), razing.to));
+    std::cout << "faction " << razing.to << " took a tower of faction "
+              << razing.from << (razing.last ? ", its last" : "") << std::endl;
   }
   // A victim scores for a war once every five minutes at most: the kill
   // happened, and both guilds heard, but it goes no further.
@@ -1702,12 +1708,11 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
       serialized.z = player.z;
       serialized.after = player.target_player;
     }
-    // A monster, or a unit of the field, which goes as one, with the faction
-    // it fights for.
-    const auto serialize = [&monsters](uint32_t id, const Monster& monster,
-                                       uint32_t faction = 0) {
-      protocol::Monster entry = ToProtocol(id, monster);
-      entry.set_faction(faction);
+    // A monster, or a unit of the field, which goes as one: with its name
+    // and without, where it is, whom it fights, and how far its skill goes.
+    const auto serialize = [&monsters](protocol::Monster entry, uint32_t after,
+                                       float reach) {
+      const uint32_t id = entry.id();
       std::string named = Piece(entry);
       entry.clear_kind();
       entry.clear_level();
@@ -1715,24 +1720,42 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
       Serialized& serialized =
           monsters.emplace(id, Serialized(Piece(entry), std::move(named)))
               .first->second;
-      serialized.x = monster.x;
-      serialized.z = monster.z;
-      serialized.after = monster.prey;
-      if (monster.motion == Motion::kSkill) {
-        serialized.reach = monster.casting.size();
-      }
+      serialized.x = entry.x();
+      serialized.z = entry.z();
+      serialized.after = after;
+      serialized.reach = reach;
+    };
+    // With the faction it fights for, a guardian's.
+    const auto serialize_monster = [&serialize](uint32_t id,
+                                                const Monster& monster,
+                                                uint32_t faction = 0) {
+      protocol::Monster entry = ToProtocol(id, monster);
+      entry.set_faction(faction);
+      serialize(
+          std::move(entry), monster.prey,
+          monster.motion == Motion::kSkill ? monster.casting.size() : 0.0f);
     };
     for (const auto& [id, monster] : land.monsters()) {
-      serialize(id, monster);
+      serialize_monster(id, monster);
     }
     // The field's units go as monsters, by their ids, which are none of the
     // monsters', from cells of their own, which the views take with the
-    // monsters'.
+    // monsters'. A tower fights nobody, and reaches nobody.
     if (const Field* field = land.field(); field != nullptr) {
-      field->units().view<const Unit, const Monster, const Side>().each(
+      const entt::registry& units = field->units();
+      units.view<const Unit, const Monster, const Side>().each(
           [&](const Unit& unit, const Monster& boss, const Side& side) {
-            serialize(unit.id, boss, side.faction);
+            serialize_monster(unit.id, boss, side.faction);
             field_cells[CellOf(boss.x, boss.z)].push_back(unit.id);
+          });
+      units.view<const Unit, const Tower, const Side>().each(
+          [&](entt::entity entity, const Unit& unit, const Tower& tower,
+              const Side& side) {
+            protocol::Monster entry =
+                ToProtocol(unit.id, tower, units.all_of<Razed>(entity));
+            entry.set_faction(side.faction);
+            serialize(std::move(entry), 0, 0.0f);
+            field_cells[CellOf(tower.x, tower.z)].push_back(unit.id);
           });
     }
     if (full) {

@@ -185,8 +185,9 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
       const monsters::Look& look = kind->second.look();
       figure.color = look.has_tint() ? GetColor(look.tint()) : WHITE;
       figure.height = look.height();
+      figure.tower = look.tower();
     }
-    // A guardian in Campus Martius is in its faction's colours.
+    // A guardian or a tower in Campus Martius is in its faction's colours.
     if (figure.faction_color.a != 0) {
       figure.color = figure.faction_color;
     }

@@ -720,6 +720,26 @@ void World::ResetField() {
   for (const campus::Point& point : content_->campus.points()) {
     Raise(point, 0);
   }
+  // And each base's towers, whole, which stand where they are and fight
+  // nobody, so they're no monsters.
+  entt::registry& units = field_->units();
+  for (const campus::Tower& tower : content_->campus.towers()) {
+    const auto kind = content_->monsters.kinds.find(tower.kind());
+    if (kind == content_->monsters.kinds.end()) {
+      continue;
+    }
+    const auto health = static_cast<int>(kind->second.max_health());
+    const entt::entity unit = field_->Make(NextId());
+    units.emplace<Tower>(unit,
+                         Tower{.kind = tower.kind(),
+                               .level = static_cast<int>(kind->second.level()),
+                               .x = tower.x(),
+                               .z = tower.z(),
+                               .health = health,
+                               .max_health = health});
+    units.emplace<Side>(unit, tower.faction());
+    units.emplace<Contest>(unit);
+  }
 }
 
 void World::Raise(const campus::Point& point, uint32_t faction) {
@@ -745,6 +765,8 @@ void World::Raise(const campus::Point& point, uint32_t faction) {
 std::vector<Capture> World::TakeCaptures() {
   return std::exchange(captures_, {});
 }
+
+std::vector<Razing> World::TakeRazings() { return std::exchange(razings_, {}); }
 
 uint32_t World::Spawn(Npc npc) {
   const uint32_t id = next_npc_++;
@@ -1040,9 +1062,11 @@ void World::Step(std::chrono::nanoseconds time) {
     CallAdds(boss, phase);
   }
   // A standard whose boss fell changes hands now, after all the blows, so
-  // that its next boss isn't hit by the blow that took it.
+  // that its next boss isn't hit by the blow that took it, and a tower that
+  // fell is taken.
   if (field_ != nullptr) {
     Settle(time);
+    Raze();
   }
   // Who's in each cell, for the monsters, and the field's units, to look
   // round.
@@ -1095,6 +1119,8 @@ void World::Step(std::chrono::nanoseconds time) {
             contest.by_faction.clear();
           }
         });
+    // And its towers, which think of nothing, mend.
+    Mend(time);
     thinking_.field = std::chrono::steady_clock::now() - start;
   }
   ++steps_;
@@ -1281,16 +1307,26 @@ std::optional<Place> World::Target(const Player& player, float reach) const {
   // clients know it by, if it's one the player fights: a guardian of their
   // own faction is nobody to them.
   if (player.target_player == 0) {
+    const entt::registry& units = field_->units();
     const entt::entity unit = field_->Find(player.target);
     if (unit == entt::null ||
-        !Fights(field_->units().get<Side>(unit).faction, player.faction)) {
+        !Fights(units.get<Side>(unit).faction, player.faction)) {
       return std::nullopt;
     }
-    const Monster& boss = field_->units().get<Monster>(unit);
-    if (boss.motion == Motion::kDead || Distance(player, boss) > reach) {
+    // A boss, or a tower that stands.
+    std::optional<Place> at;
+    if (const Monster* boss = units.try_get<Monster>(unit)) {
+      if (boss->motion != Motion::kDead) {
+        at = Place{.x = boss->x, .z = boss->z};
+      }
+    } else if (const Tower* tower = units.try_get<Tower>(unit);
+               tower != nullptr && !units.all_of<Razed>(unit)) {
+      at = Place{.x = tower->x, .z = tower->z};
+    }
+    if (!at || Distance(player, *at) > reach) {
       return std::nullopt;
     }
-    return Place{.x = boss.x, .z = boss.z};
+    return at;
   }
   // A player is where the player saw them, as for their blows, so that's
   // what they aim at, and run up to.
@@ -1435,6 +1471,19 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
               Distance(player, boss) <= effect.reach() &&
               InArc(player, boss, effect.arc())) {
             Wound(id, player, unit.id, boss, contest, damage);
+          }
+        });
+    // And the towers that stand, which nobody of their own faction hurts.
+    field_->units()
+        .view<const Unit, Tower, const Side, Contest>(entt::exclude<Razed>)
+        .each([&](const Unit& unit, Tower& tower, const Side& side,
+                  Contest& contest) {
+          const Place at{.x = tower.x, .z = tower.z};
+          if ((effect.all() || unit.id == player.target) &&
+              Fights(side.faction, player.faction) && tower.health > 0 &&
+              Distance(player, at) <= effect.reach() &&
+              InArc(player, at, effect.arc())) {
+            Wound(id, player, unit.id, tower, contest, damage);
           }
         });
   }
@@ -1629,13 +1678,7 @@ void World::Wound(uint32_t id, Player& player, uint32_t unit, Monster& boss,
   const int taken = std::min(damage, boss.health);
   boss.threat[id] += taken;
   boss.health -= taken;
-  Taken& faction = contest.by_faction[player.faction];
-  faction.health += taken;
-  faction.last = steps_;
-  Event& hit = Record(Event::Kind::kHit, id, player);
-  hit.monster = boss.kind;
-  hit.monster_id = unit;
-  hit.amount = static_cast<uint32_t>(damage);
+  Credit(id, player, unit, boss.kind, contest, taken, damage);
   if (boss.health > 0) {
     while (boss.phase + 1 < boss.phases.size() &&
            FallenTo(boss, boss.phases[boss.phase + 1])) {
@@ -1644,6 +1687,28 @@ void World::Wound(uint32_t id, Player& player, uint32_t unit, Monster& boss,
     return;
   }
   boss.motion = Motion::kDead;
+}
+
+void World::Wound(uint32_t id, Player& player, uint32_t unit, Tower& tower,
+                  Contest& contest, int damage) {
+  // What it takes is the player's faction's, for the tower, which starts to
+  // wait for its mending again.
+  const int taken = std::min(damage, tower.health);
+  tower.health -= taken;
+  tower.quiet = {};
+  Credit(id, player, unit, tower.kind, contest, taken, damage);
+}
+
+void World::Credit(uint32_t id, const Player& player, uint32_t unit,
+                   uint32_t kind, Contest& contest, int taken, int damage) {
+  Taken& faction = contest.by_faction[player.faction];
+  faction.health += taken;
+  faction.last = steps_;
+  faction.player = id;
+  Event& hit = Record(Event::Kind::kHit, id, player);
+  hit.monster = kind;
+  hit.monster_id = unit;
+  hit.amount = static_cast<uint32_t>(damage);
 }
 
 void World::Settle(std::chrono::nanoseconds time) {
@@ -1725,6 +1790,69 @@ void World::Settle(std::chrono::nanoseconds time) {
       Raise(*standard, faction);
     }
   }
+}
+
+void World::Raze() {
+  entt::registry& units = field_->units();
+  // Those that fell this step, which haven't yet: each stays down, and goes
+  // to the faction that took the most from it.
+  std::vector<entt::entity> fell;
+  units.view<const Tower>(entt::exclude<Razed>)
+      .each([&](entt::entity unit, const Tower& tower) {
+        if (tower.health <= 0) {
+          fell.push_back(unit);
+        }
+      });
+  for (const entt::entity unit : fell) {
+    units.emplace<Razed>(unit);
+    const Tower& tower = units.get<Tower>(unit);
+    const uint32_t from = units.get<Side>(unit).faction;
+    const Contest& contest = units.get<Contest>(unit);
+    const uint32_t to = Taker(contest);
+    const bool last = field_->Standing()[from] == 0;
+    razings_.push_back({.from = from, .to = to, .last = last});
+    const auto taker = content_->factions.find(to);
+    const auto held = content_->factions.find(from);
+    if (taker == content_->factions.end() || held == content_->factions.end()) {
+      continue;
+    }
+    // For the analytics, by whoever of the faction struck it last.
+    const auto struck = players_.find(contest.by_faction.at(to).player);
+    if (struck != players_.end()) {
+      Event& taken = Record(Event::Kind::kTower, struck->first, struck->second);
+      taken.monster = tower.kind;
+      taken.faction = to;
+      taken.x = tower.x;
+      taken.z = tower.z;
+    }
+    Sentence said;
+    if (last) {
+      // Translators: $0 is the faction that took it, as "Fortuna", and $1 the
+      // faction whose base it was the last of, as "Concordia".
+      said = Msg("$0 has taken the last tower of $1.", Of(taker->second),
+                 Of(held->second));
+    } else {
+      // Translators: $0 is the faction that took it, as "Fortuna", and $1 the
+      // faction whose base it stood by, as "Concordia".
+      said = Msg("$0 has taken a tower of $1.", Of(taker->second),
+                 Of(held->second));
+    }
+    for (const auto& [id, player] : players_) {
+      Tell(id, said, protocol::CHANNEL_LAND);
+    }
+  }
+}
+
+void World::Mend(std::chrono::nanoseconds time) {
+  field_->units()
+      .view<Tower, Contest>(entt::exclude<Razed>)
+      .each([time](Tower& tower, Contest& contest) {
+        tower.quiet += time;
+        if (tower.quiet >= Field::kMends && tower.health < tower.max_health) {
+          tower.health = tower.max_health;
+          contest.by_faction.clear();
+        }
+      });
 }
 
 void World::Reward(uint32_t id, Player& player, const Monster& monster) {

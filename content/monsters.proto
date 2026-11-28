@@ -26,6 +26,9 @@ message Look {
   float height = 2;
   // As 0xRRGGBBAA. Without one, the model keeps its own colours.
   optional uint32 tint = 3;
+  // A tower of stones, as a gate's are, which the client draws in its
+  // faction's colours, with no model, and as a stump once it's fallen.
+  bool tower = 4;
 }
 
 // What a kind of monster can drop, which goes into its killer's bag: the

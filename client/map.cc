@@ -79,6 +79,22 @@ void DrawDot(ImDrawList* draw, ImVec2 at, float radius, ImU32 color) {
   draw->AddCircleFilled(at, radius, color);
 }
 
+// A tower, as a square in its faction's colour, or that square's edge alone
+// once it's fallen.
+void DrawTower(ImDrawList* draw, ImVec2 at, float half, Color color,
+               bool fallen) {
+  const float edge = Ui(1.2f);
+  draw->AddRectFilled({at.x - half - edge, at.y - half - edge},
+                      {at.x + half + edge, at.y + half + edge}, kOutline);
+  if (fallen) {
+    draw->AddRect({at.x - half, at.y - half}, {at.x + half, at.y + half},
+                  Opaque(color), 0.0f, 0, edge);
+  } else {
+    draw->AddRectFilled({at.x - half, at.y - half}, {at.x + half, at.y + half},
+                        Opaque(color));
+  }
+}
+
 void DrawGlyph(ImDrawList* draw, ImVec2 at, float size, ImU32 color,
                const char* glyph) {
   ImFont* font = GetFonts().title;
@@ -113,9 +129,9 @@ std::optional<ImVec2> OnDisc(ImVec2 at, const View& view, float radius,
                 view.origin.y + dy / distance * radius};
 }
 
-// The land's gates, Campus Martius's standards, its NPCs, monsters and
-// players, the way you're walking, and you, last, on top, as an arrow the way
-// you face. On a round map, of the radius, what's past its rim is left out,
+// The land's gates, Campus Martius's standards, its NPCs, monsters, towers
+// and players, the way you're walking, and you, last, on top, as an arrow the
+// way you face. On a round map, of the radius, what's past its rim is left out,
 // but for the monster you picked and the quests, which wait on the rim.
 void DrawMarkers(ImDrawList* draw, const View& view, int land,
                  const std::vector<Figure>& figures, uint32_t target,
@@ -161,7 +177,10 @@ void DrawMarkers(ImDrawList* draw, const View& view, int land,
       if (!at) {
         continue;
       }
-      if (figure.to != protocol::MOTION_DEAD) {
+      if (figure.tower) {
+        DrawTower(draw, *at, Ui(3.2f), figure.color,
+                  figure.to == protocol::MOTION_DEAD);
+      } else if (figure.to != protocol::MOTION_DEAD) {
         DrawDot(draw, *at, Ui(2.4f), kMonster);
       }
       if (picked) {

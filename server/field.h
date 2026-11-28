@@ -7,6 +7,7 @@
 
 #include "absl/container/flat_hash_map.h"
 #include "entt/entity/registry.hpp"
+#include "protocol/nanommo.pb.h"
 
 namespace nanommo {
 
@@ -15,8 +16,9 @@ namespace nanommo {
 // warden is a Monster, the boss its kind makes, as a component, with the
 // standard it Holds, the Side it fights for, which is none of the factions',
 // what each faction's blows have taken from it, its Contest, and the id the
-// clients know it by. A guardian is the same, with a faction's Side. Nothing
-// of a unit goes to the clients but its id, as a monster's.
+// clients know it by. A guardian is the same, with a faction's Side. A tower
+// is a Tower, with its faction's Side and a Contest, and nothing that thinks.
+// Nothing of a unit goes to the clients but its id, as a monster's.
 
 /// The id the clients know a unit by, which is from the world's monsters' ids,
 /// so that it goes to them as a monster, and is none of theirs.
@@ -41,10 +43,12 @@ inline bool Fights(uint32_t side, uint32_t faction) {
   return side == 0 || faction != side;
 }
 
-/// What a faction's blows have taken from a unit, and the step of its last.
+/// What a faction's blows have taken from a unit, the step of its last, and
+/// who of the faction struck it, by their id.
 struct Taken {
   int health = 0;
   uint64_t last = 0;
+  uint32_t player = 0;
 };
 
 /// What each faction's blows have taken from a unit since it was last whole,
@@ -65,6 +69,26 @@ struct Fallen {
   std::chrono::nanoseconds lain{0};
 };
 
+/// A tower by a faction's base: its kind in the monsters file and its level,
+/// where it stands, its health, and how long it's been since its last blow.
+/// It doesn't move, think or fight back, so it's no Monster.
+struct Tower {
+  uint32_t kind = 0;
+  int level = 0;
+  float x = 0.0f;
+  float z = 0.0f;
+  int health = 0;
+  int max_health = 0;
+  std::chrono::nanoseconds quiet{0};
+};
+
+/// A tower that's fallen, which stays down until Campus Martius opens again.
+struct Razed {};
+
+/// The tower as the clients know it, a monster of its kind, by the id, at
+/// full health or with none left, and as dead once it's razed.
+protocol::Monster ToProtocol(uint32_t id, const Tower& tower, bool razed);
+
 /// The field's units, as EnTT entities in a registry of their own, each
 /// one's entity by the id the clients know it by, and who holds each of its
 /// standards.
@@ -73,6 +97,10 @@ class Field {
   /// A fallen unit lies dead this long before its standard's next boss
   /// rises, so that its fall plays out on everyone's screen.
   static constexpr std::chrono::seconds kLies{5};
+
+  /// A tower mends this long after its last blow, as a boss heals once its
+  /// fight is over, so that blows struck far apart don't add up.
+  static constexpr std::chrono::seconds kMends{60};
 
   entt::registry& units() { return units_; }
   const entt::registry& units() const { return units_; }
@@ -92,6 +120,9 @@ class Field {
   void Hold(uint32_t point, uint32_t faction) { holders_[point] = faction; }
   /// The standards factions hold, by their ids.
   const std::map<uint32_t, uint32_t>& holders() const { return holders_; }
+
+  /// How many towers each faction with any has standing, by its id.
+  std::map<uint32_t, uint32_t> Standing() const;
 
  private:
   entt::registry units_;

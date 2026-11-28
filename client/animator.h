@@ -53,6 +53,8 @@ struct Figure {
   uint32_t phase = 0;
   /// A monster's height, in metres, from its kind's look.
   float height = 0.0f;
+  /// Whether its kind's look is a tower's, of stones and with no model.
+  bool tower = false;
   /// What a player holds, by its id in the items file.
   uint32_t weapon = 0;
   /// What else a player wears, by its ids in the items file.

@@ -277,6 +277,33 @@ absl::Status CheckContent(const Content& content) {
       }
     }
   }
+  // Each tower is on the field, for a faction there is, and of a kind the
+  // monsters file has drawn as a tower, which stands still and fights back
+  // with nothing.
+  for (const campus::Tower& tower : content.campus.towers()) {
+    const auto faction = content.factions.find(tower.faction());
+    if (faction == content.factions.end()) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("Campus Martius has a tower for a faction ",
+                       tower.faction(), " that isn't in the factions file"));
+    }
+    const std::string where = absl::StrCat(
+        faction->second.name(), "'s tower at ", tower.x(), ", ", tower.z());
+    if (std::hypot(tower.x(), tower.z()) >= kLands[BattleLand()].clearing) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(where, " is past Campus Martius's field"));
+    }
+    const auto kind = content.monsters.kinds.find(tower.kind());
+    if (kind == content.monsters.kinds.end()) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(where, " is a kind ", tower.kind(),
+                       " that isn't in the monsters file"));
+    }
+    if (!kind->second.look().tower()) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          where, " is a ", kind->second.name(), ", which isn't a tower"));
+    }
+  }
   return absl::OkStatus();
 }
 

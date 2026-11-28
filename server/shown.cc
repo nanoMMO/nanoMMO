@@ -176,6 +176,7 @@ std::optional<protocol::Event> ForPlayers(const Event& event) {
     case Event::Kind::kUse:
     case Event::Kind::kCraft:
     case Event::Kind::kCapture:
+    case Event::Kind::kTower:
       return std::nullopt;
   }
   return std::nullopt;

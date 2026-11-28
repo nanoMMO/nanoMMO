@@ -124,6 +124,14 @@ std::vector<Capture> Copies::TakeCaptures() {
   return captures;
 }
 
+std::vector<Razing> Copies::TakeRazings() {
+  std::vector<Razing> razings;
+  for (auto& [id, copy] : copies_) {
+    std::ranges::move(copy.world.TakeRazings(), std::back_inserter(razings));
+  }
+  return razings;
+}
+
 void Copies::ResetField() {
   for (auto& [id, copy] : copies_) {
     if (kLands[copy.land].battle) {

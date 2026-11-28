@@ -67,8 +67,8 @@ class Metrics {
   /// Kills in a guild war, which go to the saver, for their wars' scores.
   void AddWarKills(std::size_t count);
 
-  /// The factions that fight in Campus Martius, by their names, whose kills
-  /// and captures are counted from zero from now.
+  /// The factions that fight in Campus Martius, by their names, whose kills,
+  /// captures and towers taken are counted from zero from now.
   void CountFactions(const std::vector<std::string>& factions);
 
   /// A kill in Campus Martius, for the killer's faction.
@@ -77,8 +77,11 @@ class Metrics {
   /// A standard in Campus Martius taken, by the faction that took it.
   void AddCapture(const std::string& faction);
 
+  /// A tower in Campus Martius taken, by the faction that took it.
+  void AddTowerTaken(const std::string& faction);
+
   /// How long Campus Martius's field took in a tick: its wardens, its
-  /// guardians, and who holds each standard.
+  /// guardians, its towers, and who holds each standard.
   void ObserveField(std::chrono::nanoseconds time);
 
   const std::shared_ptr<prometheus::Registry>& registry() const {
@@ -106,6 +109,7 @@ class Metrics {
   prometheus::Counter& war_kills_;
   prometheus::Family<prometheus::Counter>& battle_kills_;
   prometheus::Family<prometheus::Counter>& captures_;
+  prometheus::Family<prometheus::Counter>& towers_taken_;
   prometheus::Histogram& field_seconds_;
 };
 

@@ -68,13 +68,15 @@ TEST(ContentGraph, FindsAFactionNobodyCanJoin) {
 
 TEST(ContentGraph, FindsALandNobodyFightsIn) {
   // Campus Martius has no gate, and players come into it from their bases,
-  // so without them, nobody reaches its standards' wardens either.
+  // so without them, nobody reaches its standards' wardens or its towers
+  // either.
   Content content = GamesContent();
   content.campus.clear_bases();
   content.factions.clear();
   EXPECT_EQ(Problems(content), (std::vector<std::string>{
                                    "Campus Martius, a land",
                                    "Guardian, a monster",
+                                   "Tower, a monster",
                                    "Warden of Mars, a monster",
                                }));
 }

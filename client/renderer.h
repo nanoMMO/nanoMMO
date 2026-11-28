@@ -145,6 +145,7 @@ class Renderer {
   void UnloadTerrain();
   void DrawCounted(const Mesh& mesh, const Material& material,
                    const Matrix& transform) const;
+  void DrawCube(const Cube& cube) const;
   void DrawFigure(const Figure& figure) const;
 
   Atmosphere atmosphere_ = kMeadows.atmosphere;

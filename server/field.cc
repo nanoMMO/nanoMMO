@@ -27,6 +27,28 @@ uint32_t Field::Holder(uint32_t point) const {
   return found != holders_.end() ? found->second : 0;
 }
 
+std::map<uint32_t, uint32_t> Field::Standing() const {
+  std::map<uint32_t, uint32_t> standing;
+  units_.view<const Tower, const Side>().each(
+      [&](entt::entity unit, const Tower&, const Side& side) {
+        standing[side.faction] += units_.all_of<Razed>(unit) ? 0 : 1;
+      });
+  return standing;
+}
+
+protocol::Monster ToProtocol(uint32_t id, const Tower& tower, bool razed) {
+  protocol::Monster sent;
+  sent.set_id(id);
+  sent.set_kind(tower.kind);
+  sent.set_x(tower.x);
+  sent.set_z(tower.z);
+  sent.set_motion(razed ? protocol::MOTION_DEAD : protocol::MOTION_IDLE);
+  sent.set_level(static_cast<uint32_t>(tower.level));
+  sent.set_health(static_cast<uint32_t>(tower.health));
+  sent.set_max_health(static_cast<uint32_t>(tower.max_health));
+  return sent;
+}
+
 uint32_t Taker(const Contest& contest) {
   uint32_t taker = 0;
   Taken most;

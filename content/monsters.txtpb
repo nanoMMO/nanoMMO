@@ -300,6 +300,20 @@ kinds {
   phases { health: 100 skills: [ 1, 2 ] }
   phases { health: 40 skills: [ 1, 2, 3 ] }
 }
+kinds {
+  id: 7
+  name: "Tower"
+  level: 10
+  max_health: 3000
+  # Taken for itself, as the standards are.
+  experience: 0
+  # It stands, and does nothing back, so it has no fight. The clients draw it
+  # in stones, in its faction's colours.
+  look {
+    tower: true
+    height: 6
+  }
+}
 
 spawns { kind: 1 land: "Meadows" x: -3.5 z: -3 }
 spawns { kind: 1 land: "Meadows" x: 3.5 z: -2.5 }

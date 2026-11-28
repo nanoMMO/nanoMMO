@@ -1874,6 +1874,19 @@ msgstr "Facțiunea $0 a cucerit $1."
 msgid "$0 has taken the $1 from $2."
 msgstr "Facțiunea $0 a cucerit $1 de la facțiunea $2."
 
+# To check: "ultimul turn al facțiunii $1", the last tower of the faction,
+# as the standards' lines have "Facțiunea $0 a cucerit".
+#. $0 is the faction that took it, as "Fortuna", and $1 the faction whose base it was the last of, as "Concordia".
+#: server/world.cc
+msgid "$0 has taken the last tower of $1."
+msgstr "Facțiunea $0 a cucerit ultimul turn al facțiunii $1."
+
+# To check: "un turn al facțiunii $1", a tower of the faction.
+#. $0 is the faction that took it, as "Fortuna", and $1 the faction whose base it stood by, as "Concordia".
+#: server/world.cc
+msgid "$0 has taken a tower of $1."
+msgstr "Facțiunea $0 a cucerit un turn al facțiunii $1."
+
 # The monster without an article, as "De la Schelet:", which needs none.
 #. $0 is a monster, and $1 what it dropped, as "2 Bones and 5 gold".
 #: server/world.cc
@@ -2395,6 +2408,14 @@ msgstr "Seceriș de morminte"
 msgctxt "monster 6 skill 3"
 msgid "Bone Lance"
 msgstr "Lance de os"
+
+# To check: "Turn", without an article, as "Schelet", as each base has
+# three.
+#. A kind of monster's name.
+#: content/monsters.txtpb
+msgctxt "monster 7"
+msgid "Tower"
+msgstr "Turn"
 
 #. An NPC's name.
 #: content/npcs.txtpb

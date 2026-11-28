@@ -1822,6 +1822,16 @@ msgstr ""
 msgid "$0 has taken the $1 from $2."
 msgstr ""
 
+#. $0 is the faction that took it, as "Fortuna", and $1 the faction whose base it was the last of, as "Concordia".
+#: server/world.cc
+msgid "$0 has taken the last tower of $1."
+msgstr ""
+
+#. $0 is the faction that took it, as "Fortuna", and $1 the faction whose base it stood by, as "Concordia".
+#: server/world.cc
+msgid "$0 has taken a tower of $1."
+msgstr ""
+
 #. $0 is a monster, and $1 what it dropped, as "2 Bones and 5 gold".
 #: server/world.cc
 msgid "The $0 dropped $1."
@@ -2314,6 +2324,12 @@ msgstr ""
 #: content/monsters.txtpb
 msgctxt "monster 6 skill 3"
 msgid "Bone Lance"
+msgstr ""
+
+#. A kind of monster's name.
+#: content/monsters.txtpb
+msgctxt "monster 7"
+msgid "Tower"
 msgstr ""
 
 #. An NPC's name.

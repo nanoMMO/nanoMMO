@@ -133,6 +133,11 @@ Metrics::Metrics()
                     .Help("Standards taken in Campus Martius, by the faction "
                           "that took them")
                     .Register(*registry_)),
+      towers_taken_(prometheus::BuildCounter()
+                        .Name("nanommo_towers_taken_total")
+                        .Help("Towers taken in Campus Martius, by the faction "
+                              "that took them")
+                        .Register(*registry_)),
       field_seconds_(prometheus::BuildHistogram()
                          .Name("nanommo_field_duration_seconds")
                          .Help("Time spent on Campus Martius's field, in each "
@@ -227,6 +232,7 @@ void Metrics::CountFactions(const std::vector<std::string>& factions) {
   for (const std::string& faction : factions) {
     battle_kills_.Add({{"faction", faction}});
     captures_.Add({{"faction", faction}});
+    towers_taken_.Add({{"faction", faction}});
   }
 }
 
@@ -236,6 +242,10 @@ void Metrics::AddBattleKill(const std::string& faction) {
 
 void Metrics::AddCapture(const std::string& faction) {
   captures_.Add({{"faction", faction}}).Increment();
+}
+
+void Metrics::AddTowerTaken(const std::string& faction) {
+  towers_taken_.Add({{"faction", faction}}).Increment();
 }
 
 void Metrics::ObserveField(std::chrono::nanoseconds time) {

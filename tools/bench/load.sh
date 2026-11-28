@@ -51,12 +51,13 @@ client="sum(rate(nanommo_world_bytes_sum{$ember}[$window]))
   / sum(nanommo_players_online{$ember})"
 held="sum(rate(nanommo_world_pieces_total{$ember,how=\"held\"}[$window]))
   / sum(rate(nanommo_world_pieces_total{$ember}[$window]))"
-# In Campus Martius: its field's mean time a tick, and its kills and the
-# standards taken, a minute. Elsewhere, none.
+# In Campus Martius: its field's mean time a tick, and its kills, the
+# standards taken and the towers taken, a minute. Elsewhere, none.
 field="(sum(rate(nanommo_field_duration_seconds_sum{$ember}[$window]))
   / sum(rate(nanommo_field_duration_seconds_count{$ember}[$window])) > 0) or vector(0)"
 kills="(60 * sum(rate(nanommo_battle_kills_total{$ember}[$window]))) or vector(0)"
 captures="(60 * sum(rate(nanommo_captures_total{$ember}[$window]))) or vector(0)"
+towers="(60 * sum(rate(nanommo_towers_taken_total{$ember}[$window]))) or vector(0)"
 
 for step in $(seq 1 "$steps"); do
   first=$(( (step - 1) * per_step + 1 ))
@@ -91,15 +92,16 @@ for step in $(seq 1 "$steps"); do
     --argjson field "$(query "($field) * 1e6")" \
     --argjson kills "$(query "$kills")" \
     --argjson captures "$(query "$captures")" \
+    --argjson towers "$(query "$towers")" \
     '{players: $players, ticks_per_second: $ticks, p50_ms: $p50,
       p99_ms: $p99, sent_mb_per_second: $sent, save_p99_ms: $save,
       monsters_us: $monsters, monsters_thinking: $thinking,
       broadcast_ms: $broadcast, delta_ms: $delta, world_bytes: $world,
       world_p99_bytes: $world_p99, client_kb_per_second: $client,
       held_percent: $held, field_us: $field, kills_per_minute: $kills,
-      captures_per_minute: $captures}
+      captures_per_minute: $captures, towers_per_minute: $towers}
      | map_values(. * 10 | round / 10)')
-  jq -r '"\(.players) players: \(.ticks_per_second) ticks/s, p99 \(.p99_ms) ms, saving p99 \(.save_p99_ms) ms, \(.monsters_thinking) monsters in \(.monsters_us) µs, worlds \(.broadcast_ms) ms, delta \(.delta_ms) ms, \(.world_bytes) bytes a world, \(.client_kb_per_second) KB/s a player, \(.held_percent)% held, field \(.field_us) µs, \(.kills_per_minute) kills and \(.captures_per_minute) standards a minute"' \
+  jq -r '"\(.players) players: \(.ticks_per_second) ticks/s, p99 \(.p99_ms) ms, saving p99 \(.save_p99_ms) ms, \(.monsters_thinking) monsters in \(.monsters_us) µs, worlds \(.broadcast_ms) ms, delta \(.delta_ms) ms, \(.world_bytes) bytes a world, \(.client_kb_per_second) KB/s a player, \(.held_percent)% held, field \(.field_us) µs, \(.kills_per_minute) kills, \(.captures_per_minute) standards and \(.towers_per_minute) towers a minute"' \
     <<< "$result" >&2
   echo "$result"
 done | jq -s .

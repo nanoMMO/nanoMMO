@@ -93,6 +93,9 @@ class Copies {
   /// The standards taken in Campus Martius since the last time.
   std::vector<Capture> TakeCaptures();
 
+  /// The towers taken in Campus Martius since the last time.
+  std::vector<Razing> TakeRazings();
+
   /// Campus Martius's field as it is when it opens, in the battle land's
   /// copy, with a warden at each standard and none held.
   void ResetField();

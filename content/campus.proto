@@ -33,12 +33,25 @@ message Point {
   uint32 guardian = 6;
 }
 
+// A tower by a faction's base, which another faction takes by beating it,
+// and which stays down once it's fallen, until Campus Martius opens again.
+message Tower {
+  // By its id in the factions file.
+  uint32 faction = 1;
+  // In metres from the field's middle.
+  float x = 2;
+  float z = 3;
+  // By its id in the monsters file, a kind whose look is a tower.
+  uint32 kind = 4;
+}
+
 // When each world's Campus Martius opens, for how long, the factions' bases in
-// it, and its standards. An admin can open it at other times too, for as long
-// as they like.
+// it, its standards, and the towers by the bases. An admin can open it at
+// other times too, for as long as they like.
 message Campus {
   repeated Time openings = 1;
   uint32 minutes = 2;
   repeated Base bases = 3;
   repeated Point points = 4;
+  repeated Tower towers = 5;
 }

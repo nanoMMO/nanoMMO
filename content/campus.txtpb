@@ -23,3 +23,17 @@ points { id: 1 name: "Eagle" x: 0 z: 0 warden: 5 guardian: 6 }
 points { id: 2 name: "Wolf" x: 24.2 z: -14 warden: 5 guardian: 6 }
 points { id: 3 name: "Horse" x: 0 z: 28 warden: 5 guardian: 6 }
 points { id: 4 name: "Boar" x: -24.2 z: -14 warden: 5 guardian: 6 }
+
+# Three towers by each base, 8 metres from it towards the field's middle and
+# 50 degrees apart, so that its dead come back beside them to defend them.
+# Another faction takes one by beating it, and a base whose towers have all
+# fallen is broken.
+towers { faction: 1 x: 0 z: -32 kind: 7 }
+towers { faction: 1 x: 6.1 z: -34.9 kind: 7 }
+towers { faction: 1 x: -6.1 z: -34.9 kind: 7 }
+towers { faction: 2 x: 27.7 z: 16 kind: 7 }
+towers { faction: 2 x: 27.1 z: 22.7 kind: 7 }
+towers { faction: 2 x: 33.2 z: 12.1 kind: 7 }
+towers { faction: 3 x: -27.7 z: 16 kind: 7 }
+towers { faction: 3 x: -33.2 z: 12.1 kind: 7 }
+towers { faction: 3 x: -27.1 z: 22.7 kind: 7 }

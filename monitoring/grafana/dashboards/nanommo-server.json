@@ -394,6 +394,11 @@
           "refId": "B",
           "expr": "60 * sum by (world, faction) (rate(nanommo_captures_total[1m]))",
           "legendFormat": "{{faction}}'s standards taken, {{world}}"
+        },
+        {
+          "refId": "C",
+          "expr": "60 * sum by (world, faction) (rate(nanommo_towers_taken_total[1m]))",
+          "legendFormat": "{{faction}}'s towers taken, {{world}}"
         }
       ]
     },

@@ -15,6 +15,7 @@
 #include "client/picking.h"
 #include "client/scene.h"
 #include "client/sky.h"
+#include "client/towers.h"
 #include "server/duels.h"
 
 namespace nanommo {
@@ -384,7 +385,11 @@ Renderer::Renderer(const Content& content)
     characters_.Learn(id, skill.look());
   }
   // Two kinds with one model load it twice, which is fine for a few kinds.
+  // A tower is stones, and has none.
   for (const auto& [id, kind] : content.monsters.kinds) {
+    if (kind.look().tower()) {
+      continue;
+    }
     monsters_[id] = std::make_unique<Characters>(
         MonstersFolder(), std::vector<std::string>{kind.look().model()},
         kind.look().height(), character_shader_);
@@ -516,11 +521,7 @@ void Renderer::Draw() const {
     }
   }
   for (const Cube& cube : cubes_) {
-    const Model& model = cube.shape == Shape::kDisc    ? disc_
-                         : cube.shape == Shape::kSpire ? spire_
-                                                       : cube_;
-    DrawModelEx(model, cube.position, {0.0f, 1.0f, 0.0f}, 0.0f, cube.size,
-                cube.color);
+    DrawCube(cube);
   }
   if (flag_) {
     DrawModelEx(spire_, {flag_->x, flag_->y + kPole.y / 2.0f, flag_->z},
@@ -615,7 +616,23 @@ std::optional<Gait> Renderer::GaitOf(const Figure& figure) const {
   return characters_.GaitOf(figure);
 }
 
+void Renderer::DrawCube(const Cube& cube) const {
+  const Model& model = cube.shape == Shape::kDisc    ? disc_
+                       : cube.shape == Shape::kSpire ? spire_
+                                                     : cube_;
+  DrawModelEx(model, cube.position, {0.0f, 1.0f, 0.0f}, 0.0f, cube.size,
+              cube.color);
+}
+
 void Renderer::DrawFigure(const Figure& figure) const {
+  if (figure.tower) {
+    for (const Cube& cube : TowerCubes(
+             figure,
+             kLooks[static_cast<std::size_t>(land_) % kLooks.size()].rock)) {
+      DrawCube(cube);
+    }
+    return;
+  }
   const Characters* looks = &characters_;
   if (figure.monster) {
     const auto kind = monsters_.find(figure.kind);

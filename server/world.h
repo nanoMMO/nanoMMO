@@ -35,6 +35,7 @@ namespace nanommo {
 
 class Field;
 struct Contest;
+struct Tower;
 
 enum class Motion { kIdle, kWalk, kRun, kAttack, kDead, kSkill };
 
@@ -286,6 +287,15 @@ struct Capture {
   uint32_t to = 0;
 };
 
+/// A tower in Campus Martius taken, as it fell: the faction whose it was, the
+/// faction that took it, and whether it was the last of their base's, which
+/// breaks the base.
+struct Razing {
+  uint32_t from = 0;
+  uint32_t to = 0;
+  bool last = false;
+};
+
 /// Something a player did, or that happened to them, for the game's
 /// analytics and for the players near them to see: what, who and where, and
 /// what it was about, by its ids in the content.
@@ -303,7 +313,8 @@ struct Event {
     kHurt,
     kHeal,
     kCraft,
-    kCapture
+    kCapture,
+    kTower
   };
   Kind kind = Kind::kKill;
   std::string player;
@@ -327,7 +338,7 @@ struct Event {
   uint32_t level = 0;
   /// The health a hit took, or that a potion or a skill gave back.
   uint32_t amount = 0;
-  /// The faction that took a standard in Campus Martius.
+  /// The faction that took a standard or a tower in Campus Martius.
   uint32_t faction = 0;
 };
 
@@ -552,14 +563,19 @@ class World {
   /// hands over.
   std::vector<Capture> TakeCaptures();
 
+  /// The towers taken in Campus Martius since the last time, which it hands
+  /// over.
+  std::vector<Razing> TakeRazings();
+
   uint32_t Spawn(Monster monster);
 
   /// NPCs have ids of their own, apart from the monsters'.
   uint32_t Spawn(Npc npc);
 
-  /// Campus Martius's field, from the content's standards, as it is when it
-  /// opens: a warden at each, at full health, and none held by a faction.
-  /// Only the battle land's world has one.
+  /// Campus Martius's field, from the content's standards and towers, as it
+  /// is when it opens: a warden at each standard, at full health, none held
+  /// by a faction, and every tower standing, whole. Only the battle land's
+  /// world has one.
   void ResetField();
 
   void Step(std::chrono::nanoseconds time);
@@ -637,10 +653,25 @@ class World {
   /// anything.
   void Wound(uint32_t id, Player& player, uint32_t unit, Monster& warden,
              Contest& contest, int damage);
+  /// The same on a tower, which mends from its last blow on, and has no
+  /// threat table, as it fights nobody.
+  void Wound(uint32_t id, Player& player, uint32_t unit, Tower& tower,
+             Contest& contest, int damage);
+  /// What a blow on a unit of the field took, which goes to the player's
+  /// faction in its contest, and the blow, for those near to see.
+  void Credit(uint32_t id, const Player& player, uint32_t unit, uint32_t kind,
+              Contest& contest, int taken, int damage);
   /// After the blows: each standard whose boss fell goes to the faction that
   /// took the most from it, which everyone in the land hears, and once it's
   /// lain Field::kLies, its standard's next boss rises in its place.
   void Settle(std::chrono::nanoseconds time);
+  /// Each tower that fell this step stays down, and goes to the faction that
+  /// took the most from it, which everyone in the land hears, and if it was
+  /// its base's last, that the base is broken.
+  void Raze();
+  /// A tower that's had no blow for Field::kMends is whole again, and its
+  /// contest starts again.
+  void Mend(std::chrono::nanoseconds time);
   /// A boss for the standard, which fights for the faction, or with none,
   /// its warden, at home there, at full health.
   void Raise(const campus::Point& point, uint32_t faction);
@@ -735,6 +766,7 @@ class World {
   std::vector<WarKill> war_kills_;
   std::vector<BattleKill> battle_kills_;
   std::vector<Capture> captures_;
+  std::vector<Razing> razings_;
   /// How long the world's run, a step at a time, which its history goes by.
   std::chrono::nanoseconds clock_{0};
   /// Where each player here has been, after each step, for the last second.
