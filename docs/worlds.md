@@ -181,11 +181,25 @@ which the client follows behind the loading screen.
   Martius alone, and its players go back to whichever instance is newest as it closes.
 - A crash loses what any instance's does: their leases run out in ten seconds, and Redis has them by
   their herald, from its last tick. The kills it counted go with it, as they're kept in memory.
+- Its battle land's world has the field, `Field` in `server/field.h`, whose standards' bosses are
+  entities in a registry of EnTT's, made of components. A warden is the `Monster` its kind makes,
+  the world's own boss, with the standard it `Holds`, the `Side` it fights for, none for a warden, a
+  faction's for a guardian, its `Contest`, what each faction's blows have taken from it, and its
+  `Unit`, the id the clients know it by, from the same count as the world's monsters' ids. Each
+  tick, after the players' blows, `Settle` gives a standard whose boss fell to the faction that took
+  the most from it, and raises its next boss once the fallen one has lain five seconds, and then
+  each boss thinks as the world's bosses do, every tick, through the monsters' own `Act`, among the
+  players its side fights. The world's other lands have no field. Each time Campus Martius opens, its
+  field starts again from the campus file, with a warden at each standard and none held, and a
+  deploy or a crash loses who held what, as it does the kills. EnTT is fetched at its version 4.0.0,
+  pinned by its hash, and the world's rules take it, headers alone, so the browser's build does too.
 
 Why Campus Martius is its world's instance, on a server of its own, open on a schedule, is
 [decision 48](decisions/0048-campus-martius-is-its-worlds-instance-with-one-land-open-on-a-schedule.md),
 and why players go there by their herald, with a `Move`, are saved by them, and are sent home as it
-closes, [decision 49](decisions/0049-players-go-to-campus-martius-by-their-herald-are-saved-by-them-and-sent-home-as-it-closes.md).
+closes, [decision 49](decisions/0049-players-go-to-campus-martius-by-their-herald-are-saved-by-them-and-sent-home-as-it-closes.md),
+and why its standards' bosses are entities in EnTT, with the monsters' ids,
+[decision 53](decisions/0053-campus-martiuss-standards-bosses-are-entt-entities-with-the-monsters-ids.md).
 
 ## Walking by yourself
 

@@ -15,7 +15,7 @@
 namespace nanommo {
 
 /// The bytes of players and monsters that go whole in a client's world each
-/// tick, past those in the player's fight, the most owed first, as Ryzom's
+/// tick, those in the player's fight first, and then the most owed, as Ryzom's
 /// frontend fills its 332: two datagrams' worth, 48 KB a second.
 constexpr std::size_t kBudget = 2400;
 

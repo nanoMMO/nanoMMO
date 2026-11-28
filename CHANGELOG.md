@@ -7,6 +7,31 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.104.0 (2026-11-28)
+
+- Campus Martius has four standards on its field, in `content/campus.txtpb`, the Eagle in the
+  middle, and the Wolf, the Horse and the Boar, each between two bases, 28 metres out. As it opens,
+  a Warden of Mars holds each, a boss of 2,000 health with the Bone Colossus's slam and sweep, which
+  fights anyone, and gives no experience or loot.
+- A standard goes to the faction whose players took the most of its boss's health over the fight,
+  and not to the killing blow's, or on a tie, to whichever of them struck last, which everyone
+  there hears, "Concordia has taken the Eagle.". Five seconds later a Guardian rises there for that
+  faction, at full health, which fights its rivals and spares its own, and another faction takes
+  the standard by beating it the same way. Each opening starts again from the wardens.
+- The standards' bosses are the game's first entities in EnTT, version 4.0.0, which CMake fetches,
+  pinned by its hash, in a registry the battle land's world alone has (`server/field.h`). They go to
+  the clients as monsters, by ids from the monsters' count, and `Battle`'s new `points` says who
+  holds each standard, in each client's own part, which has 32 bytes more room for it. The servers
+  name a standard in their sentences by `Arg`'s new `point`.
+- Campus Martius counts its kills, `nanommo_battle_kills_total`, and the standards taken,
+  `nanommo_captures_total`, by faction, and times its field, `nanommo_field_duration_seconds`, and a
+  standard taken goes to the analytics as a `capture`. `tools/bench/load.sh` takes `campus`, to
+  measure Campus Martius with its bots fighting there.
+- The Romanian has the standards, the Warden of Mars, the Guardian, and the two lines of a standard
+  taken.
+- A world can't be copied, as its field's registry can't, so the world's fuzzer makes a world for
+  each input.
+
 ## 0.103.0 (2026-11-26)
 
 - Each client's world takes at most 2,400 bytes of players and monsters whole a tick, the most owed

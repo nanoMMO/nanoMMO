@@ -735,12 +735,37 @@ closed, the window says when it opens: "Campus Martius opens every day at 19:00 
   under a minute."
 - The kills count for nothing yet, and Campus Martius keeps them while it's open: each opening
   starts from none.
+- Four standards stand on the field, each held by a boss. The Eagle is in the middle, 40 metres
+  from each base, and the Wolf, the Horse and the Boar are each between two bases, 28 metres out,
+  the Wolf between Concordia's and Fortuna's, the Horse between Fortuna's and Victoria's, and the
+  Boar between Victoria's and Concordia's.
+- As Campus Martius opens, a Warden of Mars holds each standard, a boss of 2,000 health with the
+  Bone Colossus's slam and, from half its health, its sweep, which fights anyone who comes within 8
+  metres of it, and goes home healed once nobody who hurt it is within 12 metres of its standard.
+- A standard goes to the faction whose players took the most of its boss's health over the fight,
+  and not to whoever landed the last blow. On a tie, it goes to whichever of the tied factions
+  struck last, and a player who leaves Campus Martius in the middle of the fight still counts for
+  their faction. Everyone there hears it, "Concordia has taken the Eagle.".
+- Five seconds after the warden falls, a Guardian rises at the standard for the faction that took
+  it, at its full 3,000 health, with the slam and the sweep and, from 40% of its health, the Bone
+  Lance. It fights the faction's rivals and spares its own. Your own faction's guardian can't be
+  hurt by you, and its skills don't land on you.
+- Another faction takes the standard by beating the guardian the same way, which everyone hears,
+  "Fortuna has taken the Eagle from Concordia.", and then its own guardian rises there.
+- The standards' bosses give no experience and drop nothing. The standards count for nothing yet,
+  as the kills don't, and each opening starts again with a warden at each and none held.
 - An admin can open it out of its hours (see [Deployment](deployment.md#campus-martius)).
 - Offline, there's no Campus Martius, and a herald's window says when it opens.
 
 The field is a land of its own, `Campus Martius` in `terrain/lands.h`, from the world's seed and
-3000, with a clearing of 56 metres, and its hours and bases are in the content, in
-`content/campus.txtpb` (see [Content](content.md)). `World::Hostile` has rivals there, two players
+3000, with a clearing of 56 metres, and its hours, bases and standards are in the content, in
+`content/campus.txtpb` (see [Content](content.md)). The standards' bosses are entities in EnTT, in
+the battle land's world's `Field` (`server/field.h`), beside its players and monsters, and the
+clients get them as monsters (see [Networking](networking.md#campus-martiuss-messages)). Why they're
+entities is
+[decision 53](decisions/0053-campus-martiuss-standards-bosses-are-entt-entities-with-the-monsters-ids.md),
+and why a standard goes to the faction that hurt its boss most, and a guardian holds it for them,
+[decision 54](decisions/0054-a-standard-goes-to-the-faction-that-hurt-its-boss-most-and-a-guardian-holds-it-for-them.md). `World::Hostile` has rivals there, two players
 sworn to different factions in a battle land (`Rivals`), besides duellists and enemies at war, and
 the client's `Enemy` takes your faction while you're there. Why factions fight in Campus Martius
 alone, and its kills are kept in memory, is

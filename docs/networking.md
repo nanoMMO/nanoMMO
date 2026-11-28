@@ -162,8 +162,9 @@ it already has (`client/interpolation.h`).
   between the worlds it came in, its path straight. The client leaves out of each world's snapshot
   those it held back, as where the client has them isn't where they are. With no world after then,
   one held back is carried on the way it was going for up to half a second past its last world
-  (`kMostHeld`), and then it waits, as its next world can be a while. One the client has as it is
-  stands where it is in every world.
+  (`kMostHeld`), and then it waits, as its next world can be a while. When that world comes, it's
+  drawn between its own worlds again, so one that turned or stopped while it was carried on jumps
+  back to where it is, in one frame. One the client has as it is stands where it is in every world.
 
 ## Only what's changed
 
@@ -327,7 +328,15 @@ and back, with a `Move`, as in a handover ([Worlds](worlds.md#campus-martius)).
 |---|---|---|
 | `Input` | `march`, 25 | A herald, by the NPC's id, once, over TCP. The world checks it as it does an oath: an NPC in your land, within talking reach, who's a herald, and you alive and sworn to their faction, and then that Campus Martius is open, as Consul has it, with over a minute left. Zero, the default, goes nowhere |
 | `World` | `move`, 15 | Where to go, a host, a port and a token, as a handover sends: to Campus Martius from the herald, and back to the world as it closes, or as Campus Martius stops |
-| `World` | `battle`, 30 | While Campus Martius is open, a `Battle`, in your own part of every world, as the sky is, in the world and in Campus Martius: `left`, the seconds it has left, and in Campus Martius, `kills`, each faction's, by its id. Up to 52 bytes, which each datagram leaves room for. Nothing while it's closed |
+| `World` | `battle`, 30 | While Campus Martius is open, a `Battle`, in your own part of every world, as the sky is, in the world and in Campus Martius: `left`, the seconds it has left, and in Campus Martius, `kills`, each faction's, by its id, and `points`, 3, the faction that holds each of its standards, by the standard's id in the campus file, with none for one its warden holds still. Up to 84 bytes, which each datagram leaves room for. Nothing while it's closed |
+| `Arg` | `point`, 12 | A standard in Campus Martius, by its id in the campus file, in a sentence such as "$0 has taken the $1.", which the client names in its player's language |
+
+The standards' bosses go to the clients as monsters, with the monsters' ids, as the field takes its
+ids from the same count as its world's monsters, so none of them has a monster's id, and with the
+monsters' key in what the server remembers each client has, `1 << 32` and the id. So the budget
+sends them as it sends monsters, and the client draws, picks and frames them, shows their skills
+and puts up their bars as it does a boss's, with nothing of their own in the protocol. Their entities never go to the clients, as EnTT gives a destroyed entity's index to the
+next it makes, and a guardian that rises in a warden's place has an id of its own.
 
 What's refused is a line from nobody: "Only those sworn to Concordia go to Campus Martius with the
 Herald of Concordia.", "Campus Martius is closed." or "Campus Martius closes in under a minute.". A

@@ -15,7 +15,10 @@ takes in each tick, the bytes it sends, the messages it receives, the lines of c
 refused, and the stories asked for, told, refused or failed, with how long each one took, the
 players it dropped without saving them, by why (`nanommo_players_dropped_total`), and the war
 kills it handed the saver, for their wars' scores (`nanommo_war_kills_total`), which the scores in
-MySQL should add up to. The bots serve theirs on
+MySQL should add up to. A world's Campus Martius counts its kills and the standards taken, each by
+its faction's name (`nanommo_battle_kills_total` and `nanommo_captures_total`, by `faction`), each
+faction's from zero as it starts, and times its field's bosses in each tick
+(`nanommo_field_duration_seconds`). The bots serve theirs on
 port 9465: how old the world on a player's screen would be, by transport, and how long each bot's
 login took, by what came of it, timeouts too (`nanommo_bot_login_duration_seconds`). The saver
 serves its on port 9466: `nanommo_duplicate_items`, the serials that more than one item in MySQL
@@ -33,7 +36,8 @@ world's Campus Martius with `campus="1"` too, from its registration (see
 where a world's players add up across its instances, its Campus Martius's too, and the tick's
 duration has the monsters' mean time in a tick beside its p50 and p99, and the worlds' and the
 delta's. Under what's sent, it has each client's world a tick, its p50 and p99, and the players and
-monsters in the worlds each second, by how they went. The dashboard and Grafana's
+monsters in the worlds each second, by how they went, and under those, Campus Martius's kills and
+standards taken a minute, by faction, and its field's time a tick, its p50 and p99. The dashboard and Grafana's
 data source are files in `monitoring/`, so they're set up the same way on any machine.
 
 ```bash

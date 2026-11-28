@@ -7,7 +7,7 @@ none for English, `ro` for Romanian, and `pseudo`.
 
 What's translated is the client's own words, each window's and each button's, the content's names,
 as they're shown: the items, the skills, the monsters and their skills, the NPCs, the quests and
-what their givers say, the recipes, the factions, the ways to wear the hair, the builds and the
+what their givers say, the recipes, the factions, Campus Martius's standards, the ways to wear the hair, the builds and the
 lands, and what the servers say: a login server's errors, such as a name that's taken, and a
 world's lines in the chat, such as a bag that's full, a guild's news or what a monster dropped,
 which come as messages the client translates (see [The servers' sentences](#the-servers-sentences)).
@@ -52,7 +52,8 @@ The code is in English, and asks for each string in the player's language as it 
 - The content's names are English in the content files, as `ClientHash` hashes them and the
   servers say them, so each is translated as it's shown, in a context that says what it names:
   its kind and its id, `item 8`, `skill 3`, `monster 4`, `monster 4 skill 1`, `npc 2`, `quest 1`,
-  `recipe 3` and `faction 1`, or, for those without an id, its kind alone, `hair`, `build` and `land`
+  `recipe 3`, `faction 1` and `point 1`, a standard in Campus Martius, or, for those without an id,
+  its kind alone, `hair`, `build` and `land`
   (`client/names.h`). Translating them changes nothing that two sides have to agree on. "3
   Skeletons", for a quest, is a plural of its own, as the English has it, the name with an s.
 - Cinzel, the titles' and the buttons' face, has no ș, ț or ă, so the client merges Alegreya Sans
@@ -72,7 +73,7 @@ the login screen as the reply comes.
 | `number` | A number | As it is |
 | `name` | A name a player gave, a character's, a guild's or a world's, or a version | As it is, in every language |
 | `phrase` | A sentence of its own inside the other, such as so much gold, or the rest of a list | Translated on its own |
-| `item`, `monster`, `npc`, `quest`, `skill`, `slot`, `faction` | The content's, by its id, or a slot of the bag | `NameOf`, in its context, such as `item 8` |
+| `item`, `monster`, `npc`, `quest`, `skill`, `slot`, `faction`, `point` | The content's, by its id, or a slot of the bag | `NameOf`, in its context, such as `item 8` |
 | `count`, with an `item` or a `monster` | So many of it | A plural of each item's own, "a Bone" and "$0 Bones", or of the monster's, "$0 Skeletons" |
 
 - On the servers, `Msg` makes a sentence, and `MsgN` a plural, from its English and a part for each

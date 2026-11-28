@@ -65,7 +65,7 @@ the rest of [the checks](checks.md), each in a folder of its own.
 
 | You see | It means |
 |---|---|
-| The first build takes minutes | CMake fetches the libraries a system doesn't have, and builds them: GoogleTest, raylib, Dear ImGui, rlImGui, abseil, protobuf, Asio, prometheus-cpp, hiredis, nlohmann/json and cpp-httplib |
+| The first build takes minutes | CMake fetches the libraries a system doesn't have, and builds them: GoogleTest, raylib, Dear ImGui, rlImGui, abseil, protobuf, Asio, Tracy, EnTT, prometheus-cpp, hiredis, nlohmann/json, cpp-httplib and smollerGraph |
 | Warnings from `_deps/` | They're the libraries', built as they come: the game's own code builds without one |
 | `100% tests passed`, and some `(Skipped)` | It's built. The skipped tests need MySQL, Redis and Consul, as in the last row above |
 | `Can't connect to local MySQL server through socket` | MySQL's library takes `localhost` to mean its socket file: use `127.0.0.1` |

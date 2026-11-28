@@ -18,6 +18,17 @@ mkdir -p tools/bench/results
 tools/bench/load.sh 250 10 > tools/bench/results/before.json
 ```
 
+With `campus` after the steps, its bots go to Ember's Campus Martius, which has to be open, and
+fight there, and it measures Campus Martius alone, by its `campus="1"`. Each step waits for its bots
+to swear at their heralds and march in, two minutes at most, and it reports the field's mean time a
+tick in microseconds (`field_us`), and the kills and the standards taken a minute
+(`kills_per_minute` and `captures_per_minute`), which are none outside it.
+
+```bash
+scripts/campus.sh Ember 30
+tools/bench/load.sh 100 3 campus > tools/bench/results/campus.json
+```
+
 The server keeps up while it manages 20 ticks a second. Once a tick takes longer than its 50
 milliseconds, the next one starts late, and the world runs slower than real time. The numbers depend
 on the machine, so compare runs on one machine, with nothing else busy.
@@ -168,7 +179,8 @@ under its budget, 2,400 bytes of players and monsters whole a tick, the most owe
 - A world with 1,200 bots is 3.2 KB a tick, where it was 11.9, three datagrams or four where it was
   ten or more, and the server sends 61 MB a second, where it sent 177.
 - At 1,200 the server manages 15.6 ticks a second, where it managed 12.4, and the tick's p99 is 75
-  ms, where it was 192. From 400 bots up, the p99 is lower at each step.
+  ms, where it was 192. From 400 bots up, the p99 is lower at each step but 1,000's, where it's 73.2
+  ms against 71.9.
 - It keeps its 20 ticks a second up to 900 bots, before and after, as choosing what goes costs
   nearly what sending the rest would have. Finding what each client has, with the budget's choice
   in it, takes 22 ms of the tick at 1,200, where it took 6.5.

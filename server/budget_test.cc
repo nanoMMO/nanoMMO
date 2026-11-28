@@ -261,7 +261,7 @@ TEST_F(Budget, EachGoesInItsTurnTheNearerTheMoreOften) {
   for (uint32_t id = 2; id <= 21; ++id) {
     EXPECT_LE(std::max(longest[id], 201 - last[id]), 20) << "player " << id;
   }
-  // Twice as far, half as often or less.
+  // Twice as far, no more often.
   for (uint32_t id = 2; 2 * id - 1 <= 21; ++id) {
     EXPECT_GE(sends[id], sends[2 * id - 1]) << "player " << id;
   }

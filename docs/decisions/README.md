@@ -66,6 +66,7 @@ The records by what they're about, each group in the order they were written.
 | [0031](0031-a-character-is-leased-to-one-instance-at-a-time.md) | A character is leased to one instance at a time | Accepted | 79 |
 | [0037](0037-the-server-owns-the-sky.md) | The server owns the sky: the time of day and the weather, from the clock | Accepted | 85 |
 | [0051](0051-monsters-think-once-a-second-far-from-every-player-and-look-for-players-in-the-cells-round-them.md) | Monsters think once a second far from every player, and look for players in the cells round them | Accepted | 101 |
+| [0053](0053-campus-martiuss-standards-bosses-are-entt-entities-with-the-monsters-ids.md) | Campus Martius's standards' bosses are EnTT entities, with the monsters' ids | Accepted | 104 |
 
 ### Networking
 
@@ -127,6 +128,7 @@ The records by what they're about, each group in the order they were written.
 | [0048](0048-campus-martius-is-its-worlds-instance-with-one-land-open-on-a-schedule.md) | Campus Martius is its world's instance, with one land, open on a schedule | Accepted | 98 |
 | [0049](0049-players-go-to-campus-martius-by-their-herald-are-saved-by-them-and-sent-home-as-it-closes.md) | Players go to Campus Martius by their herald, with a Move, are saved by them, and are sent home as it closes | Accepted | 99 |
 | [0050](0050-factions-are-enemies-in-campus-martius-alone-and-its-kills-are-kept-in-memory.md) | Factions are enemies in Campus Martius alone, and its kills are kept in memory | Accepted | 100 |
+| [0054](0054-a-standard-goes-to-the-faction-that-hurt-its-boss-most-and-a-guardian-holds-it-for-them.md) | A standard goes to the faction that hurt its boss most, and a guardian holds it for them | Accepted | 104 |
 
 ### Deployment and monitoring
 
