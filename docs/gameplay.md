@@ -747,13 +747,17 @@ closed, the window says when it opens: "Campus Martius opens every day at 19:00 
   struck last, and a player who leaves Campus Martius in the middle of the fight still counts for
   their faction. Everyone there hears it, "Concordia has taken the Eagle.".
 - Five seconds after the warden falls, a Guardian rises at the standard for the faction that took
-  it, at its full 3,000 health, with the slam and the sweep and, from 40% of its health, the Bone
-  Lance. It fights the faction's rivals and spares its own. Your own faction's guardian can't be
-  hurt by you, and its skills don't land on you.
+  it, in that faction's colours, at its full 3,000 health, with the slam and the sweep and, from
+  40% of its health, the Bone Lance. It fights the faction's rivals and spares its own. Your own
+  faction's guardian can't be picked or hurt by you, its skills don't land on you, and you don't
+  see them on the ground. Another faction's guardian has a red name.
 - Another faction takes the standard by beating the guardian the same way, which everyone hears,
   "Fortuna has taken the Eagle from Concordia.", and then its own guardian rises there.
 - The standards' bosses give no experience and drop nothing. The standards count for nothing yet,
   as the kills don't, and each opening starts again with a warden at each and none held.
+- The board has a third line, under the factions, with each standard's mark in the colour of the
+  faction that holds it, or muted while its warden does, and its name. A boss's bar goes under the
+  board there, rather than over it.
 - An admin can open it out of its hours (see [Deployment](deployment.md#campus-martius)).
 - Offline, there's no Campus Martius, and a herald's window says when it opens.
 

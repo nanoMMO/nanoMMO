@@ -191,6 +191,35 @@ under its budget, 2,400 bytes of players and monsters whole a tick, the most owe
 - With 10 bots nothing's held back, and nothing changes. With 100, at war or spread, the budget
   holds back under 1% and 8% of the players and monsters, and the tick is 0.6 ms higher, nearly all
   of it in choosing what goes, which costs more than it saves while most of each world still goes.
+## What Campus Martius's field costs
+
+Episodes 104 and 105 measured Campus Martius with its bots fighting there, on the same Mac, with the
+bots on the same machine, each build on a fresh stack, with `load.sh 100 3 campus`, a third of the
+bots to each faction, marching in from Ember by their heralds. The first number in each column is
+episode 103's game, with episode 104's metrics, where the bots fight each other in the middle of the
+field. The second has episode 104's four standards, their wardens and guardians, and episode 105's
+bots that go for them, one in two of them fighting a rival who comes near first. The tick's mean is
+from Prometheus's series over the last 25 seconds the field had each step's players.
+
+| Bots in Campus Martius | Ticks a second | The tick (mean) | Its p50 | The field a tick | Each client's world a second | Held back | Kills a minute | Standards taken a minute |
+|---|---|---|---|---|---|---|---|---|
+| 100 | 20 → 20 | 3.76 → 4.01 ms | 3.8 → 4.0 ms | none → 17 µs | 27 → 29 KB | 1.4% → 1.4% | 120 → 87 | none → 0 |
+| 200 | 20 → 20 | 6.29 → 7.05 ms | 7.0 → 7.4 ms | none → 37 µs | 50 → 61 KB | 6.2% → 21.6% | 240 → 98 | none → 2.7 |
+| 300 | 20 → 20 | 10.56 → 11.04 ms | 13.4 → 14.1 ms | none → 49 µs | 63 → 66 KB | 20.7% → 32.6% | 313 → 134 | none → 2.7 |
+
+- The field's systems, the four bosses thinking, the blows on them and who holds each standard,
+  take 49 microseconds a tick with 300 bots, under half a percent of it, and grow with the players
+  round the bosses, as each boss looks at those in its cell and the eight round it.
+- The tick is 0.5 ms higher at 300, and 0.8 ms at 200, with the players in four crowds at the
+  standards rather than one in the middle, which puts more of them in each other's views, so each
+  client's world is bigger and, from 200 bots, the budget holds back more. The server keeps its 20
+  ticks a second at each step, and the tick's p99 falls in the same buckets of its histogram as
+  before, to 10 ms with 200 bots and to 20 with 300.
+- Seven standards changed hands in the after's three steps, four from their wardens and three from
+  a guardian, so the whole of a standard's life ran, guardians rising and falling with the bots
+  round them. Over half the kills went with 200 and 300 bots, and over a quarter with 100, as half
+  the bots go for the bosses rather than for each other.
+
 ## Chaos experiments
 
 `tools/bench/chaos.sh` breaks one thing on purpose, while bots play, and reports what the game did:

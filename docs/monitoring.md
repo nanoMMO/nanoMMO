@@ -78,9 +78,12 @@ the rest in, by name. Until all its side is in, each bot waits at its side's cam
 it joined, and then, in their guild, a bot goes for the nearest enemy it can see, before monsters
 and quests (`bot/war.h`), so the two sides charge each other in lines. Or `campus`, in its place,
 which sends the swarm to Campus Martius while it's open with over a minute left: each sworn bot
-goes to its faction's herald, before its quests, and asks to go, and there it goes for the nearest
-rival it can see, and with none in sight makes for the middle of the field, so that the three
-bases' charges meet there (`bot/campus.h`). It follows the `Move` there and back as it follows a
+goes to its faction's herald, before its quests, and asks to go. There, one bot in two, by its
+number, fights a rival who comes within 6 metres of it first, and the rest go straight for a
+standard's boss that doesn't fight for their faction, which one by the bot's number among them, so
+that a faction's bots spread over the standards, and each has some who fight for it and some who
+fight those round it. With none left, a bot goes for the nearest rival it can see, or the middle of
+the field (`bot/campus.h`). It follows the `Move` there and back as it follows a
 handover's:
 
 ```bash

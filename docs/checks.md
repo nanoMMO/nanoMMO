@@ -66,15 +66,19 @@ looks names up without the thread glibc starts for that, and `tsan.supp` leaves 
 library does with its threads, as Mesa draws the client's tests in Docker and orders its threads in
 code ThreadSanitizer can't follow.
 
-`compose.sanitize.yaml` runs the login server, the world server, the saver, the bots and the tests
-from the `sanitize` stage, so that the bots play against servers built with the sanitizers. What the
-sanitizers find goes to their logs:
+`compose.sanitize.yaml` runs the login server, the world server, its Campus Martius, the saver,
+the bots and the tests from the `sanitize` stage, so that the bots play against servers built with
+the sanitizers. CI calls Campus Martius open and sends 30 of the bots there, in `campus` mode,
+beside the 50 in the Meadows, so that its field's entities are made and destroyed under the
+sanitizers as its standards change hands. What the sanitizers find goes to their logs:
 
 ```bash
 export COMPOSE_FILE=compose.yaml:compose.sanitize.yaml
-docker compose up -d --build login server saver
+docker compose up -d --build login server saver campus
+docker compose exec -T redis redis-cli SET campus:Ember "$(( $(date +%s) + 600 ))"
 docker compose up -d bots
-docker compose logs server bots
+docker compose run -d --rm bots login server 30 10 101 udp campus
+docker compose logs server campus bots
 ```
 
 `PRESET=tsan` in front of the `up` builds them with ThreadSanitizer, and `docker compose run --rm

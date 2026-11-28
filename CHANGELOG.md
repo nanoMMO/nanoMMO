@@ -7,6 +7,20 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.105.0 (2026-11-28)
+
+- Each monster in a world says which faction it fights for, in `Monster`'s new `faction`, in every
+  piece, a standard's guardian's faction, and none for the rest.
+- The client draws a guardian in its faction's colours, with its mark, and another faction's with
+  a red name. In Campus Martius your own faction's guardian isn't picked by a click, nor are its
+  skills drawn. The board has a line of the standards, each in the colour of the faction that holds
+  it, and a boss's bar goes under the board there, where it went over it.
+- In Campus Martius, one bot in two fights a rival who comes within 6 metres first, and the rest
+  go straight for a standard's boss that isn't their faction's, spread over the standards by their
+  numbers. CI's bots against the servers with the sanitizers have 30 in Campus Martius.
+- With 300 bots there, on one Mac, the field takes 49 microseconds of an 11.0 ms tick, and the
+  server keeps its 20 ticks a second.
+
 ## 0.104.0 (2026-11-28)
 
 - Campus Martius has four standards on its field, in `content/campus.txtpb`, the Eagle in the
