@@ -61,9 +61,14 @@ TEST(Parts, SplitsAWorldIntoDatagrams) {
   for (uint32_t faction = 1; faction <= 3; ++faction) {
     (*you.mutable_battle()->mutable_kills())[faction] = 4'000'000'000;
   }
-  // And the four standards, each held by a faction, whose ids are small.
+  // And the four standards, each held by a faction, whose ids are small, and
+  // each faction's score and its three towers standing.
   for (uint32_t point = 1; point <= 4; ++point) {
     (*you.mutable_battle()->mutable_points())[point] = 3;
+  }
+  for (uint32_t faction = 1; faction <= 3; ++faction) {
+    (*you.mutable_battle()->mutable_score())[faction] = 4'000'000'000;
+    (*you.mutable_battle()->mutable_towers())[faction] = 3;
   }
   for (uint32_t skill = 1; skill <= 9; ++skill) {
     (*you.mutable_cooldowns())[skill] = 4'000'000'000;

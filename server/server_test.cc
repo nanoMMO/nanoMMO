@@ -812,6 +812,78 @@ TEST_F(ServerTest, EachOpeningStartsTheFieldAgain) {
   EXPECT_EQ(BossOf(bob, 1), nullptr);
 }
 
+// The standards' bases, and in place of the Eagle, a tower of Fortuna's of
+// 20 health, a metre past its base, and three from Concordia's.
+nanommo::Content Towers() {
+  nanommo::Content content = Standards();
+  content.campus.clear_points();
+  content.monsters.kinds[3] = nanommo::ParseMonsters(R"pb(
+                                kinds {
+                                  id: 3
+                                  name: "Tower"
+                                  level: 10
+                                  max_health: 20
+                                  look { tower: true height: 6 }
+                                }
+                              )pb")
+                                  ->kinds.at(3);
+  nanommo::campus::Tower* tower = content.campus.add_towers();
+  tower->set_faction(2);
+  tower->set_x(-2.0f);
+  tower->set_kind(3);
+  return content;
+}
+
+TEST_F(ServerTest, CampusMartiusNamesTheFactionAheadByItsScore) {
+  const nanommo::Content content = Towers();
+  ASSERT_TRUE(players_->Save(world_, {{alice_, {.faction = 1}}}).ok());
+  nanommo::Battles battles(*redis_);
+  ASSERT_TRUE(battles.Call(world_, Now() + 600).ok());
+  const std::unique_ptr<nanommo::Server> world = Start(content);
+  const std::unique_ptr<nanommo::Server> campus = Start(content, &battles);
+  nanommo::protocol::WorldListing home;
+  home.set_host("localhost");
+  home.set_port(world->port());
+  campus->SetHome(home);
+  ASSERT_TRUE(RunUntil([&] { return campus->closes() > 0; }));
+  TestPlayer alice(io_, *client_tls_, campus->port(), Token(alice_), content);
+  ASSERT_TRUE(RunUntil([&] {
+    return alice.world().battle().towers_size() > 0 &&
+           BossOf(alice, 2) != nullptr;
+  }));
+
+  // As it opens, Fortuna's tower stands, and nobody's scored.
+  EXPECT_EQ(alice.world().battle().towers().at(2), 1u);
+  EXPECT_EQ(alice.world().battle().score_size(), 0);
+
+  // She picks it and swings, and her blows take it, Fortuna's last, which
+  // she hears, for a tower and a base broken.
+  nanommo::protocol::Input swing;
+  swing.set_attack(true);
+  swing.set_target(BossOf(alice, 2)->id());
+  alice.Send(swing);
+  ASSERT_TRUE(
+      RunUntil([&] { return alice.world().battle().score_size() == 1; }));
+  EXPECT_EQ(alice.world().battle().score().at(1), 75u);
+  EXPECT_EQ(alice.world().battle().towers().at(2), 0u);
+  EXPECT_TRUE(RunUntil([&] {
+    return !alice.notices().empty() &&
+           alice.notices().back() ==
+               "Concordia has taken the last tower of Fortuna.";
+  }));
+  ASSERT_TRUE(RunUntil([&] {
+    return BossOf(alice, 2) != nullptr &&
+           BossOf(alice, 2)->motion() == nanommo::protocol::MOTION_DEAD;
+  }));
+
+  // As it closes, she hears Concordia was ahead on it, and goes back.
+  ASSERT_TRUE(battles.Call(world_, Now() - 1).ok());
+  ASSERT_TRUE(RunUntil([&] { return alice.move().has_value(); }));
+  EXPECT_EQ(
+      alice.notices().back(),
+      "Campus Martius has closed, with Concordia ahead, on a score of 75.");
+}
+
 TEST_F(ServerTest, LeavingCampusMartiusSavesWhereTheyCameFrom) {
   const nanommo::Content content = Heralded();
   nanommo::Battles battles(*redis_);

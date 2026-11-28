@@ -1,7 +1,9 @@
 #include "content/content.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
+#include <map>
 #include <set>
 #include <string>
 #include <string_view>
@@ -673,6 +675,57 @@ TEST(Content, RefusesStandardsThatDontAddUp) {
   EXPECT_EQ(nanommo::CheckContent(crowded).message(),
             "Campus Martius's Boar has a guardian, the Bone Colossus, that "
             "calls up adds");
+}
+
+TEST(Content, PutsThreeTowersByEachBaseOnTheFieldInEveryWorld) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const nanommo::Land& field = nanommo::kLands[nanommo::BattleLand()];
+  // Eight metres from their base, towards the field's middle.
+  std::map<uint32_t, int> by_faction;
+  for (const nanommo::campus::Tower& tower : content.campus.towers()) {
+    ++by_faction[tower.faction()];
+    const nanommo::Place base =
+        *nanommo::BaseOf(content.campus, tower.faction());
+    EXPECT_NEAR(std::hypot(tower.x() - base.x, tower.z() - base.z), 8.0f, 0.1f);
+    EXPECT_LT(std::hypot(tower.x(), tower.z()), std::hypot(base.x, base.z));
+  }
+  EXPECT_EQ(by_faction, (std::map<uint32_t, int>{{1, 3}, {2, 3}, {3, 3}}));
+  // Ember's seed, and Frost's.
+  for (const uint32_t seed : {1, 2}) {
+    const nanommo::Terrain campus(seed + field.seed, field.wading,
+                                  field.clearing);
+    for (const nanommo::campus::Tower& tower : content.campus.towers()) {
+      EXPECT_TRUE(campus.Walkable(tower.x(), tower.z()))
+          << "the tower at " << tower.x() << ", " << tower.z() << " on seed "
+          << seed;
+    }
+  }
+}
+
+TEST(Content, RefusesTowersThatDontAddUp) {
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  ASSERT_TRUE(nanommo::CheckContent(content).ok());
+
+  // Each is for a faction there is, on the field, and of a kind in the
+  // monsters file that's drawn as a tower.
+  nanommo::Content nobodys = content;
+  nobodys.campus.mutable_towers(0)->set_faction(9);
+  EXPECT_EQ(nanommo::CheckContent(nobodys).message(),
+            "Campus Martius has a tower for a faction 9 that isn't in the "
+            "factions file");
+  nanommo::Content woods = content;
+  woods.campus.mutable_towers(0)->set_z(-60.0f);
+  EXPECT_EQ(nanommo::CheckContent(woods).message(),
+            "Concordia's tower at 0, -60 is past Campus Martius's field");
+  nanommo::Content unknown = content;
+  unknown.campus.mutable_towers(0)->set_kind(99);
+  EXPECT_EQ(nanommo::CheckContent(unknown).message(),
+            "Concordia's tower at 0, -32 is a kind 99 that isn't in the "
+            "monsters file");
+  nanommo::Content skeleton = content;
+  skeleton.campus.mutable_towers(0)->set_kind(1);
+  EXPECT_EQ(nanommo::CheckContent(skeleton).message(),
+            "Concordia's tower at 0, -32 is a Skeleton, which isn't a tower");
 }
 
 TEST(Content, RefusesQuestsThatDontAddUp) {

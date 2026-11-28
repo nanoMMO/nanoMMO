@@ -170,3 +170,44 @@ TEST(Campus, EachStandardHasBotsWhoDefendItAndBotsWhoDont) {
     EXPECT_EQ(attacked, all) << "faction " << faction;
   }
 }
+
+TEST(Campus, StormsTheTowersOnceItsFactionHoldsTwoStandards) {
+  const nanommo::Content content = Content();
+  nanommo::protocol::World seen = Seen(kConcordia, 600);
+  // The game's Tower is kind 7. A warden, Victoria's tower near and its
+  // tower nearer that's down, Fortuna's tower further, and one of
+  // Concordia's own, nearest.
+  const auto add = [&seen](uint32_t id, uint32_t kind, uint32_t faction,
+                           float x) {
+    nanommo::protocol::Monster* monster = seen.add_monsters();
+    monster->set_id(id);
+    monster->set_kind(kind);
+    monster->set_faction(faction);
+    monster->set_x(x);
+    return monster;
+  };
+  add(10, 5, 0, 0.0f)->set_phase(1);
+  add(20, 7, kVictoria, 12.0f);
+  add(21, 7, kVictoria, 8.0f)->set_motion(nanommo::protocol::MOTION_DEAD);
+  add(22, 7, 2, 20.0f);
+  add(23, 7, kConcordia, 1.0f);
+
+  // Holding one standard, it goes for the warden.
+  (*seen.mutable_battle()->mutable_points())[1] = kConcordia;
+  (*seen.mutable_battle()->mutable_points())[2] = kVictoria;
+  EXPECT_EQ(nanommo::Held(kConcordia, seen), 1u);
+  EXPECT_EQ(nanommo::Objective(content, kConcordia, seen, 0, 0, 0), 10u);
+
+  // Holding two, for the nearest tower standing that isn't its own.
+  (*seen.mutable_battle()->mutable_points())[3] = kConcordia;
+  EXPECT_EQ(nanommo::Held(kConcordia, seen), 2u);
+  EXPECT_EQ(nanommo::NearestTower(content, kConcordia, seen, 0, 0), 20u);
+  EXPECT_EQ(nanommo::Objective(content, kConcordia, seen, 0, 0, 0), 20u);
+  EXPECT_EQ(nanommo::Objective(content, kConcordia, seen, 0, 19.0f, 0), 22u);
+
+  // With none of the others' left standing, the warden again.
+  seen.mutable_monsters(1)->set_motion(nanommo::protocol::MOTION_DEAD);
+  seen.mutable_monsters(3)->set_motion(nanommo::protocol::MOTION_DEAD);
+  EXPECT_EQ(nanommo::NearestTower(content, kConcordia, seen, 0, 0), 0u);
+  EXPECT_EQ(nanommo::Objective(content, kConcordia, seen, 0, 0, 0), 10u);
+}

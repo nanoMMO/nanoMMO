@@ -113,7 +113,7 @@ add_executable(nanommo_client_tests
   jukebox_test.cc sound_test.cc settings_test.cc bag_window_test.cc
   quest_window_test.cc combat_text_test.cc nameplates_test.cc boss_bar_test.cc
   login_screen_test.cc
-  loading_test.cc death_screen_test.cc gate_test.cc standards_test.cc map_test.cc
+  loading_test.cc death_screen_test.cc gate_test.cc standards_test.cc towers_test.cc map_test.cc
   theme_test.cc translations_test.cc compass_test.cc predicted_bag_test.cc chat_window_test.cc
   guild_window_test.cc trade_window_test.cc duel_window_test.cc craft_window_test.cc inbox_test.cc
   round_trip_test.cc prediction_test.cc interpolation_test.cc messages_test.cc

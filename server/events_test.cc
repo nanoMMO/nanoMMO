@@ -57,6 +57,17 @@ TEST(Events, MakesARowForClickHouse) {
   EXPECT_EQ(taken["kind"], "capture");
   EXPECT_EQ(taken["what"], "Fortuna");
   EXPECT_EQ(taken["monster"], 5);
+
+  // And a tower, the same way.
+  const nanommo::Event razed{.kind = nanommo::Event::Kind::kTower,
+                             .player = "alice",
+                             .monster = 7,
+                             .faction = 3};
+  const nlohmann::json tower = nlohmann::json::parse(nanommo::Row(
+      razed, content, "Ember", absl::FromUnixMillis(1'793'318'400'123)));
+  EXPECT_EQ(tower["kind"], "tower");
+  EXPECT_EQ(tower["what"], "Victoria");
+  EXPECT_EQ(tower["monster"], 7);
 }
 
 TEST(Events, KeepsTheKillsForTheAnalyticsAndNotTheBlows) {
@@ -64,6 +75,7 @@ TEST(Events, KeepsTheKillsForTheAnalyticsAndNotTheBlows) {
   EXPECT_TRUE(nanommo::ForAnalytics(nanommo::Event::Kind::kUse));
   EXPECT_TRUE(nanommo::ForAnalytics(nanommo::Event::Kind::kCraft));
   EXPECT_TRUE(nanommo::ForAnalytics(nanommo::Event::Kind::kCapture));
+  EXPECT_TRUE(nanommo::ForAnalytics(nanommo::Event::Kind::kTower));
   EXPECT_FALSE(nanommo::ForAnalytics(nanommo::Event::Kind::kHit));
   EXPECT_FALSE(nanommo::ForAnalytics(nanommo::Event::Kind::kHeal));
 }

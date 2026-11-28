@@ -178,6 +178,34 @@ TEST(Animator, DrawsAGuardianInItsFactionsColours) {
   EXPECT_EQ(figures[2].color.r, 0xC8);
 }
 
+TEST(Animator, DrawsATowerInItsFactionsColours) {
+  nanommo::protocol::World world =
+      WorldWith(0, 0, 0, nanommo::protocol::MOTION_IDLE);
+  nanommo::protocol::Monster* tower = world.add_monsters();
+  tower->set_id(9);
+  tower->set_kind(7);
+  tower->set_faction(2);
+  nanommo::Content content;
+  content.factions = *nanommo::ParseFactions(R"pb(
+    factions { id: 2 name: "Fortuna" color: 0xE8C547FF herald: 8 }
+  )pb");
+  content.monsters = *nanommo::ParseMonsters(R"pb(
+    kinds {
+      id: 7
+      name: "Tower"
+      look { tower: true height: 6 }
+    }
+  )pb");
+
+  // Of stones, with no model, as tall as its look, in Fortuna's gold.
+  const auto figures = nanommo::Animator(content).Update(world, 0.1f);
+  ASSERT_EQ(figures.size(), 2u);
+  EXPECT_TRUE(figures[1].tower);
+  EXPECT_FALSE(figures[0].tower);
+  EXPECT_FLOAT_EQ(figures[1].height, 6.0f);
+  EXPECT_EQ(figures[1].color.r, 0xE8);
+}
+
 TEST(Animator, KnowsWhichQuestsAnNpcGives) {
   nanommo::protocol::World world;
   nanommo::protocol::Npc* npc = world.add_npcs();

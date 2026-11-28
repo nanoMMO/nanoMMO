@@ -137,6 +137,20 @@ TEST(Metrics, CountsCampusMartiussKillsAndCapturesByFaction) {
   EXPECT_TRUE(Has(text, R"(nanommo_captures_total{faction="Fortuna"} 1)"));
 }
 
+TEST(Metrics, CountsTheTowersTakenByFaction) {
+  nanommo::Metrics metrics;
+  metrics.CountFactions({"Concordia", "Fortuna"});
+  EXPECT_TRUE(Has(Scrape(metrics),
+                  R"(nanommo_towers_taken_total{faction="Concordia"} 0)"));
+  metrics.AddTowerTaken("Fortuna");
+  metrics.AddTowerTaken("Fortuna");
+  const std::string text = Scrape(metrics);
+
+  EXPECT_TRUE(
+      Has(text, R"(nanommo_towers_taken_total{faction="Concordia"} 0)"));
+  EXPECT_TRUE(Has(text, R"(nanommo_towers_taken_total{faction="Fortuna"} 2)"));
+}
+
 TEST(Metrics, KeepsHowLongTheFieldTook) {
   nanommo::Metrics metrics;
   metrics.ObserveField(std::chrono::microseconds(40));
