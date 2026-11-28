@@ -356,15 +356,17 @@ void Bot::Wander() {
     enemy_ = NearestEnemy(*side_, parts_.world(), x_, z_);
   }
   // In Campus Martius, one that defends fights a rival who comes near first.
-  // Otherwise it goes for a standard's boss that isn't its faction's, and the
-  // server runs it up to it, and with none, for the nearest rival it can see.
+  // Otherwise it goes for a standard's boss that isn't its faction's, or once
+  // its faction holds two, a rival's tower, and the server runs it up to it,
+  // and with none, for the nearest rival it can see.
   const bool fighting = campus_ && kLands[land_].battle;
   if (fighting) {
     const protocol::World seen = parts_.world();
     const uint32_t faction = FactionOf(seen);
     enemy_ =
         Defends(number_) ? NearestRival(faction, seen, x_, z_, kDefend) : 0;
-    if (const uint32_t boss = Objective(faction, seen, number_);
+    if (const uint32_t boss =
+            Objective(content_, faction, seen, number_, x_, z_);
         enemy_ == 0 && boss != 0) {
       trip_.reset();
       errand_.reset();

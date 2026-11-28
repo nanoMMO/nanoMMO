@@ -27,6 +27,11 @@ inline constexpr float kDefend = 6.0f;
 /// who fight those round it.
 inline bool Defends(uint32_t number) { return number % 2 == 1; }
 
+/// Once its faction holds this many standards, a bot storms the towers by
+/// the other bases before the standards, so that a faction that's won the
+/// field's middle charges.
+inline constexpr uint32_t kStorm = 2;
+
 /// The faction the world shows the bot sworn to, which comes with its name,
 /// once a second, or 0 for none.
 uint32_t FactionOf(const protocol::World& seen);
@@ -45,13 +50,26 @@ std::optional<Errand> March(const Content& content, const protocol::World& seen,
 uint32_t NearestRival(uint32_t faction, const protocol::World& seen, float x,
                       float z, float within = kAnywhere);
 
-/// One of the standards' bosses the bot can see, alive, that doesn't fight
-/// for its faction, a warden or a rival's guardian, by its id, or 0 for none:
-/// by its number among them, in the order of their ids, two numbers in a row
-/// to each, one that defends and one that doesn't, so that a faction's bots
+/// How many of Campus Martius's standards the world shows the faction
+/// holding.
+uint32_t Held(uint32_t faction, const protocol::World& seen);
+
+/// The nearest tower standing that the bot at x and z can see, of a faction
+/// other than its own, by its id, or 0 for none. A tower is a monster whose
+/// kind's look is one.
+uint32_t NearestTower(const Content& content, uint32_t faction,
+                      const protocol::World& seen, float x, float z);
+
+/// What the bot at x and z goes for, by its id, or 0 for nothing. Once its
+/// faction holds kStorm standards, the nearest rival tower it can see.
+/// Otherwise, or with none, one of the standards' bosses it can see, alive,
+/// that doesn't fight for its faction, a warden or a rival's guardian, by its
+/// number among them, in the order of their ids, two numbers in a row to
+/// each, one that defends and one that doesn't, so that a faction's bots
 /// spread over them, and each has some of both.
-uint32_t Objective(uint32_t faction, const protocol::World& seen,
-                   uint32_t number);
+uint32_t Objective(const Content& content, uint32_t faction,
+                   const protocol::World& seen, uint32_t number, float x,
+                   float z);
 
 }  // namespace nanommo
 

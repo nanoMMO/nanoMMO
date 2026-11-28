@@ -113,6 +113,7 @@ TEST(Campus, FightsARivalNearFirst) {
 }
 
 TEST(Campus, GoesForAStandardsBossThatIsntItsFactions) {
+  const nanommo::Content content = Content();
   nanommo::protocol::World seen = Seen(kConcordia, 600);
   const auto add = [&seen](uint32_t id, uint32_t faction, uint32_t phase) {
     nanommo::protocol::Monster* monster = seen.add_monsters();
@@ -122,7 +123,7 @@ TEST(Campus, GoesForAStandardsBossThatIsntItsFactions) {
     return monster;
   };
   // Nothing to go for yet.
-  EXPECT_EQ(nanommo::Objective(kConcordia, seen, 0), 0u);
+  EXPECT_EQ(nanommo::Objective(content, kConcordia, seen, 0, 0, 0), 0u);
 
   // A warden, a guardian of its own, a guardian of Victoria's that's dead and
   // one that isn't, and a monster that's no boss.
@@ -133,14 +134,14 @@ TEST(Campus, GoesForAStandardsBossThatIsntItsFactions) {
   add(14, 0, 0);
   // By its number, among the warden and Victoria's living guardian, two
   // numbers in a row to each.
-  EXPECT_EQ(nanommo::Objective(kConcordia, seen, 0), 10u);
-  EXPECT_EQ(nanommo::Objective(kConcordia, seen, 1), 10u);
-  EXPECT_EQ(nanommo::Objective(kConcordia, seen, 2), 13u);
-  EXPECT_EQ(nanommo::Objective(kConcordia, seen, 4), 10u);
+  EXPECT_EQ(nanommo::Objective(content, kConcordia, seen, 0, 0, 0), 10u);
+  EXPECT_EQ(nanommo::Objective(content, kConcordia, seen, 1, 0, 0), 10u);
+  EXPECT_EQ(nanommo::Objective(content, kConcordia, seen, 2, 0, 0), 13u);
+  EXPECT_EQ(nanommo::Objective(content, kConcordia, seen, 4, 0, 0), 10u);
   // Victoria's bots go for Concordia's guardian and the warden.
-  EXPECT_EQ(nanommo::Objective(kVictoria, seen, 2), 11u);
+  EXPECT_EQ(nanommo::Objective(content, kVictoria, seen, 2, 0, 0), 11u);
   // Before the world says which faction it's in, nothing.
-  EXPECT_EQ(nanommo::Objective(0, seen, 0), 0u);
+  EXPECT_EQ(nanommo::Objective(content, 0, seen, 0, 0, 0), 0u);
 }
 
 TEST(Campus, EachStandardHasBotsWhoDefendItAndBotsWhoDont) {
@@ -161,7 +162,7 @@ TEST(Campus, EachStandardHasBotsWhoDefendItAndBotsWhoDont) {
     for (uint32_t number = 1; number <= 100; ++number) {
       if (nanommo::FactionFor(content, number) == faction) {
         (nanommo::Defends(number) ? defended : attacked)
-            .insert(nanommo::Objective(faction, seen, number));
+            .insert(nanommo::Objective(content, faction, seen, number, 0, 0));
       }
     }
     const std::set<uint32_t> all = {10, 11, 12, 13};

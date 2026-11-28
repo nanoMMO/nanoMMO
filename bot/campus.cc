@@ -51,10 +51,41 @@ uint32_t NearestRival(uint32_t faction, const protocol::World& seen, float x,
   return nearest;
 }
 
-uint32_t Objective(uint32_t faction, const protocol::World& seen,
-                   uint32_t number) {
+uint32_t Held(uint32_t faction, const protocol::World& seen) {
+  return static_cast<uint32_t>(std::ranges::count_if(
+      seen.battle().points(), [faction](const auto& held) {
+        return faction != 0 && held.second == faction;
+      }));
+}
+
+uint32_t NearestTower(const Content& content, uint32_t faction,
+                      const protocol::World& seen, float x, float z) {
+  uint32_t nearest = 0;
+  float best = kAnywhere;
+  for (const protocol::Monster& monster : seen.monsters()) {
+    const auto kind = content.monsters.kinds.find(monster.kind());
+    const float away = std::hypot(monster.x() - x, monster.z() - z);
+    if (kind != content.monsters.kinds.end() && kind->second.look().tower() &&
+        monster.faction() != faction &&
+        monster.motion() != protocol::MOTION_DEAD && away < best) {
+      best = away;
+      nearest = monster.id();
+    }
+  }
+  return nearest;
+}
+
+uint32_t Objective(const Content& content, uint32_t faction,
+                   const protocol::World& seen, uint32_t number, float x,
+                   float z) {
   if (faction == 0) {
     return 0;
+  }
+  if (Held(faction, seen) >= kStorm) {
+    if (const uint32_t tower = NearestTower(content, faction, seen, x, z);
+        tower != 0) {
+      return tower;
+    }
   }
   std::vector<uint32_t> bosses;
   for (const protocol::Monster& monster : seen.monsters()) {
