@@ -170,10 +170,10 @@ ENTRYPOINT ["nanommo_server"]
 # so the sources are where the compiler saw them and gdb can show each line.
 # It's several GB and never deployed. gdbserver lets a debugger elsewhere drive
 # a program here, and libc6-dbg names the C library's frames, which would show
-# as ?? without it.
+# as ?? without it. xdotool presses keys in the client, on xvfb-run's display.
 FROM build AS debug
 RUN apt-get update \
- && apt-get install -y --no-install-recommends gdb gdbserver libc6-dbg \
+ && apt-get install -y --no-install-recommends gdb gdbserver libc6-dbg xdotool \
  && rm -rf /var/lib/apt/lists/*
 # gdb reads a .gdbinit in the folder it starts in only from a folder it's been
 # told is safe.

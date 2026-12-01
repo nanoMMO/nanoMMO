@@ -5,7 +5,11 @@
 #   docker compose up -d --wait server
 #   docker compose exec server gdb -q -p 1
 #
-# One image for every service here, so Compose builds the stage once.
+# One image for every service here, so Compose builds the stage once. The
+# client runs offline under gdb, on a virtual display:
+#
+#   docker compose run --rm client
+#
 services:
   server:
     image: nanommo-debug
@@ -44,3 +48,27 @@ services:
       core: -1
     volumes:
       - ./cores:/src/cores
+
+  # The client in its own world, offline, under gdb, drawn on xvfb-run's
+  # display, where xdotool can press its keys. gdbserver listens on 2345, for
+  # a debugger elsewhere.
+  client:
+    image: nanommo-debug
+    build:
+      context: .
+      target: debug
+    profiles:
+      - debug
+    # xvfb-run as a container's first process waits for its X server forever,
+    # so Docker's init comes first.
+    init: true
+    entrypoint: ["xvfb-run", "-a"]
+    command: ["gdb", "-q", "--args", "build-debug/bin/nanommo_client", "--offline"]
+    stdin_open: true
+    tty: true
+    cap_add:
+      - SYS_PTRACE
+    security_opt:
+      - seccomp=unconfined
+    ports:
+      - "127.0.0.1:2345:2345"
