@@ -11,9 +11,9 @@ each translation is one the client can show (see [Translations](translations.md#
 ## Checking the code
 
 `CMakePresets.json` names each way the game is built: `release`, the one it ships as, in `build/`,
-and `asan`, `tsan`, `fuzz`, `tidy`, `coverage` and `profile`, each in a `build-<name>/` folder of
-its own, so going from one to another doesn't build the other again. `cmake --list-presets=all`
-lists them, and the Dockerfile's stages and CI build with them. The checks below build with Clang,
+and `asan`, `tsan`, `fuzz`, `tidy`, `coverage`, `profile` and `debug` (see
+[Debugging](debugging.md)), each in a `build-<name>/` folder of its own, so going from one to
+another doesn't build the other again. `cmake --list-presets=all` lists them, and the Dockerfile's stages and CI build with them. The checks below build with Clang,
 which their presets ask for, version 19 or newer: on Ubuntu 26.04, `sudo apt install clang`. Ubuntu
 24.04's is Clang 18, which crashes generating the code for the timers' lambdas, so run the checks in
 Docker there, where the stages build with Clang 21, Ubuntu 26.04's own.

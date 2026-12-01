@@ -7,6 +7,24 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.107.0 (2026-12-01)
+
+- A `debug` preset builds the server and its tests for a debugger, in `build-debug/`, at `-O0`
+  with `-g3` and `-gz`. Its server is 75 MB, where the release one is 8.5 MB.
+- The Dockerfile's `debug` stage builds it on top of the `build` stage, with gdb, gdbserver and
+  `libc6-dbg`, through a ccache of its own. CI builds it with the slow checks.
+- `.gdbinit` has gdb's settings for the game, which the debug image lets it read, and
+  `scripts/gdb/nanommo.py` prints a player, a monster and a world as a line each, and a protobuf
+  message as its name. `pb` prints a message as text, and `$monster` and `$player` find one in a
+  world by its id. As the image is built, gdb runs one of the world's tests and checks what they
+  say (`GdbPrinters.Server`).
+- `compose.debug.yaml` runs the worlds from the debug image, which gdb can attach to, with
+  `SYS_PTRACE`, seccomp turned off and no limit on cores, which go in `cores/`.
+- The server names its threads, `consul`, `tracer` and the storyteller's sixteen `storyteller`,
+  which gdb, `top -H` and perf show.
+- [Debugging](docs/debugging.md) is a new page, and decision 56 says why we debug with gdb in Linux
+  containers, on a debug build of its own.
+
 ## 0.106.0 (2026-11-28)
 
 - Each of Campus Martius's standards stands on the field as a ring of low stones round a pole, from

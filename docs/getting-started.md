@@ -193,3 +193,6 @@ NANOMMO_TLS_CA=tls/their-ca.crt ./build/bin/nanommo_client 192.168.1.20
 | `No route to host`, on macOS | The terminal may not use the local network | System Settings, Privacy & Security, Local Network |
 | The storyteller says it can't think of a story | It isn't running | `docker compose up -d --build storyteller` |
 | `couldn't load ... background.mp3` | The music isn't in git, for its licence | The game plays without it: [assets/music](../assets/music/README.md) |
+
+When a server or the client does something its logs don't explain, [Debugging](debugging.md) has
+gdb on a debug build of the game, attached to a running server, and reading a core.

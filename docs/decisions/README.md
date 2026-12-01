@@ -54,6 +54,7 @@ The records by what they're about, each group in the order they were written.
 | [0005](0005-the-history-is-the-curriculum.md) | The repository's history is the curriculum | Accepted | 1 |
 | [0020](0020-one-version-for-the-whole-game.md) | One version for the whole game, and the login server's rule | Accepted | 59 |
 | [0026](0026-cpp23-for-the-servers-and-the-client.md) | C++23 for the servers and the client, with each build named in a preset | Accepted | 73 |
+| [0056](0056-debug-with-gdb-in-linux-containers-on-a-debug-build-of-its-own.md) | Debug with gdb in Linux containers, on a debug build of its own | Accepted | 107 |
 
 ### The servers
 
