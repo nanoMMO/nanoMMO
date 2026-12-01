@@ -1,0 +1,46 @@
+# The servers built for gdb, from the Dockerfile's debug stage, on top of
+# compose.yaml, for debugging on your own machine, never on a server:
+#
+#   export COMPOSE_FILE=compose.yaml:compose.debug.yaml
+#   docker compose up -d --wait server
+#   docker compose exec server gdb -q -p 1
+#
+# One image for every service here, so Compose builds the stage once.
+services:
+  server:
+    image: nanommo-debug
+    build:
+      target: debug
+    entrypoint: ["/src/build-debug/bin/nanommo_server"]
+    environment:
+      NANOMMO_CONTENT: /src/content
+    # gdb attaching to a process it didn't start. Ubuntu's kernel lets it only
+    # with this capability, while Docker Desktop's needs none.
+    cap_add:
+      - SYS_PTRACE
+    # Docker's seccomp profile refuses the call gdb's run makes to turn off
+    # address randomisation, so that each run has the same addresses.
+    security_opt:
+      - seccomp=unconfined
+    # A core as big as the process, where a crash leaves one, and the folder
+    # for them on this machine.
+    ulimits:
+      core: -1
+    volumes:
+      - ./cores:/src/cores
+
+  campus:
+    image: nanommo-debug
+    build:
+      target: debug
+    entrypoint: ["/src/build-debug/bin/nanommo_server"]
+    environment:
+      NANOMMO_CONTENT: /src/content
+    cap_add:
+      - SYS_PTRACE
+    security_opt:
+      - seccomp=unconfined
+    ulimits:
+      core: -1
+    volumes:
+      - ./cores:/src/cores

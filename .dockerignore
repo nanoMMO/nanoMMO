@@ -18,3 +18,5 @@ storyteller/
 tls/*
 .env
 .gdb_history
+compose.debug.yaml
+cores/
