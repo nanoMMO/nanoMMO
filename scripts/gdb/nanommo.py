@@ -1,10 +1,11 @@
 """nanoMMO's own types in gdb, which .gdbinit loads.
 
 A player, a monster and a world print as a line each, where the structs would
-fill the screen, and print/r prints the struct. A protobuf message prints as
-its name, and pb prints it as text. $monster and $player find one in a world
-by its id. The printers read memory and call nothing in the program, so they
-work on a core too.
+fill the screen, and so do the client's interpolation, its snapshots and the
+figures it draws. print/r prints the struct. A protobuf message prints as its
+name, and pb prints it as text. $monster and $player find one in a world by its
+id. The printers read memory and don't call into the program, so they work on
+a core too.
 """
 
 import gdb
@@ -83,6 +84,57 @@ class WorldPrinter:
                 f"step {int(world['steps_'])} at {seconds:.2f} s")
 
 
+def items(container):
+    """What a standard container holds, through libstdc++'s printer for it."""
+    shown = gdb.default_visualizer(container)
+    if shown is None:
+        raise gdb.GdbError("libstdc++'s printers aren't loaded yet.")
+    return [item for _, item in shown.children()]
+
+
+class InterpolationPrinter:
+    """14 snapshots, from 1734.10 to 1734.75 s"""
+
+    def __init__(self, interpolation):
+        self.interpolation = interpolation
+
+    def to_string(self):
+        snapshots = items(self.interpolation["snapshots_"])
+        if not snapshots:
+            return "no snapshots yet"
+        return (f"{count(len(snapshots), 'snapshot')}, "
+                f"from {float(snapshots[0]['sent']):.2f} "
+                f"to {float(snapshots[-1]['sent']):.2f} s")
+
+
+class SnapshotPrinter:
+    """at 1734.75 s, 12 players, 30 monsters"""
+
+    def __init__(self, snapshot):
+        self.snapshot = snapshot
+
+    def to_string(self):
+        snapshot = self.snapshot
+        return (f"at {float(snapshot['sent']):.2f} s, "
+                f"{count(size(snapshot['players']), 'player')}, "
+                f"{count(size(snapshot['monsters']), 'monster')}")
+
+
+class FigurePrinter:
+    """you (14), MOTION_WALK at (3.1, 0.4, -7.2), as the client draws one"""
+
+    def __init__(self, figure):
+        self.figure = figure
+
+    def to_string(self):
+        figure = self.figure
+        who = "you" if figure["you"] else text(figure["name"]) or "nameless"
+        at = figure["position"]
+        return (f"{who} ({int(figure['id'])}), {name_of(figure['to'])} at "
+                f"({float(at['x']):.1f}, {float(at['y']):.1f}, "
+                f"{float(at['z']):.1f})")
+
+
 class MessagePrinter:
     """<nanommo.protocol.World, pb to see it>, for any protobuf message."""
 
@@ -97,6 +149,9 @@ OURS = {
     "nanommo::Player": PlayerPrinter,
     "nanommo::Monster": MonsterPrinter,
     "nanommo::World": WorldPrinter,
+    "nanommo::Interpolation": InterpolationPrinter,
+    "nanommo::Interpolation::Snapshot": SnapshotPrinter,
+    "nanommo::Figure": FigurePrinter,
 }
 
 MESSAGES = {"google::protobuf::Message", "google::protobuf::MessageLite"}

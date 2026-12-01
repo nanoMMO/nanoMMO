@@ -5,7 +5,7 @@ ctest runs it in a debug build, where gdb is installed, as
   gdb -batch -nx -x scripts/gdb/check.py --args <tests> --gtest_filter=<test>
 
 and it stops in the test, prints what it made, and quits with 1 if the
-printers say otherwise.
+printers say otherwise, for the server's tests and the client's.
 """
 
 import os
@@ -56,7 +56,17 @@ def server():
     expect("player", r"nameless, 120 health, .*")
 
 
-CHECKS = {"nanommo_server_tests": server}
+def client():
+    # Interpolation.DrawsOthersBetweenTheWorldsAMomentAgo: three worlds, sent
+    # 50 ms apart from 5 s on the server's clock, each with two players.
+    gdb.execute("break nanommo::Interpolation::Shown")
+    gdb.execute("run")
+    expect("*this", r"3 snapshots, from 5\.00 to 5\.10 s")
+    expect("snapshots_.back()", r"at 5\.10 s, 2 players, 0 monsters")
+    expect("snapshots_.size()", r"3")
+
+
+CHECKS = {"nanommo_server_tests": server, "nanommo_client_tests": client}
 
 CHECKS[os.path.basename(gdb.current_progspace().filename)]()
 gdb.execute("kill")

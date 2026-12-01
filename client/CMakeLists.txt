@@ -128,3 +128,12 @@ target_compile_definitions(nanommo_client_tests PRIVATE
 
 include(GoogleTest)
 gtest_discover_tests(nanommo_client_tests)
+
+# The printers' check of the client's interpolation, in a debug build, with
+# the gdb the server's CMakeLists.txt found.
+if(GDB AND CMAKE_BUILD_TYPE STREQUAL "Debug")
+  add_test(NAME GdbPrinters.Client
+    COMMAND ${GDB} -batch -nx -x ${PROJECT_SOURCE_DIR}/scripts/gdb/check.py
+      --args $<TARGET_FILE:nanommo_client_tests>
+      --gtest_filter=Interpolation.DrawsOthersBetweenTheWorldsAMomentAgo)
+endif()
