@@ -4,13 +4,14 @@ The logs say what the code chose to say, and the metrics, the traces and Tracy s
 took. A debugger stops a process and shows it as it is at that moment, with its threads, each
 thread's stack of calls and the variables in them, and lets it go on a line or a function at a
 time. The servers ship in Linux containers, built with GCC, so we debug them with gdb, in a Linux
-container with the same build. gdb doesn't run on a Mac with Apple's chips, and the Docker image is
-the same on a Mac and on Ubuntu.
+container with the same build, and the client too, on a display of its own there. gdb doesn't run
+on a Mac with Apple's chips, and the Docker image is the same on a Mac and on Ubuntu. On a Mac,
+LLDB debugs the client built there.
 
 ## The debug build
 
 The release build, which the servers and the client ship as, has no debug information. The
-`debug` preset builds the server and its tests for a debugger, in `build-debug/`.
+`debug` preset builds the server, the client and their tests for a debugger, in `build-debug/`.
 
 ```bash
 cmake --preset debug
@@ -35,12 +36,13 @@ docker build --target debug -t nanommo-debug .
 docker run --rm -it nanommo-debug gdb -q --args build-debug/bin/nanommo_server_tests --gtest_filter='World.Kills*'
 ```
 
-It has gdb, gdbserver, which lets a debugger elsewhere drive a program here, and `libc6-dbg`, which
-names the C library's frames, which show as `??` without it. The debug build compiles through a
+It has gdb, gdbserver, which lets a debugger elsewhere drive a program here, `libc6-dbg`, which
+names the C library's frames, which show as `??` without it, and xdotool, which presses keys on
+a virtual display. The debug build compiles through a
 ccache mount of its own, as its objects would push the release build's out of the one they share.
 As the image is built, gdb runs one of the world's tests to a blow and checks what the printers
-below say about the player, the monster and the world (`GdbPrinters.Server`, from
-`scripts/gdb/check.py`). CI builds the image with the slow checks, at night in a private
+below say about the player, the monster and the world, and one of the client's interpolation's
+tests (`GdbPrinters.Server` and `GdbPrinters.Client`, from `scripts/gdb/check.py`). CI builds the image with the slow checks, at night in a private
 repository.
 
 ## gdb's settings
@@ -69,6 +71,9 @@ show in full. `scripts/gdb/nanommo.py`, which `.gdbinit` loads, prints each as a
 | `nanommo::Player` | `bot1, 65 health, kRun at (4.0, -37.2), target 4` |
 | `nanommo::Monster` | `kind 4, 5878 of 6000 health, kAttack at (9.4, -44.7), prey 20` |
 | `nanommo::World` | `30 players, 122 monsters, 8 NPCs, step 1998 at 99.90 s` |
+| `nanommo::Interpolation` | `20 snapshots, from 1796158529.23 to 1796158530.43 s` |
+| `nanommo::Interpolation::Snapshot` | `at 5.10 s, 2 players, 0 monsters` |
+| `nanommo::Figure` | `you (1), MOTION_IDLE at (0.0, 1.8, 0.0)` |
 | A protobuf message | `<nanommo.items.Weapon, pb to see it>` |
 
 `print/r` prints the struct as it is. `pb` prints a message as text, with the program's own
@@ -160,3 +165,105 @@ container, and keep the core there (`coredumpctl list`).
 A crash in production would leave a core of the release build, which has no debug information, and
 gdb could say little more than the functions' names. Reading one would need the release build's
 debug information kept apart, with `objcopy --only-keep-debug`, which we don't do yet.
+
+## The client
+
+`compose.debug.yaml`'s `client` service runs gdb on the debug client, offline, so that it has the
+world's rules too and needs no servers, under `xvfb-run`, which gives it a display that nobody sees.
+Docker's init runs first, as `xvfb-run` as a container's first process waits for its X server
+forever. Mesa draws it on the CPU, with a thread for each core, and the `-O0` client draws about
+16 frames a second there.
+
+```bash
+docker compose run --rm client
+(gdb) run
+```
+
+`^C` stops it wherever the main thread is, often inside Mesa, so `thread 1` and
+`frame function main` find the frame loop. A breakpoint in the loop, or in something it calls each
+frame, stops each frame. `break nanommo::HotbarKey` stops each time the hotbar asks for a key,
+pressed or not, and `break client/input.cc:62` when a key is pressed. xdotool presses one on the
+display, held longer than a frame, as raylib misses a press that comes and goes between two.
+
+```bash
+xdotool keydown 1 sleep 0.4 keyup 1
+```
+
+`finish` out of `HotbarKey` gets back to `Hotbar::Build`, and can't show the `std::optional<int>`
+it returned, "Cannot access memory at address 0x101010101010101", with this build on Arm. `next`,
+then `print key`, shows it. `tbreak` stops once and goes, and `start` is a `tbreak main` and a
+`run`.
+
+The interpolation has its own lines. `break client/interpolation.cc:123` stops in `Shown` once it
+knows `then`, the time on the server's clock it draws at, kDelay behind the newest world.
+Line 121 has a second place, in the lambda, where `snapshots_` isn't there to print.
+
+```
+dprintf client/interpolation.cc:123,"then %.3f, newest %.3f, %lu snapshots\n", then, snapshots_.back().sent, snapshots_.size()
+```
+
+The client handles no signals, where the server has its `signal_set`. gdb keeps SIGINT from it by
+default (`info signals SIGINT`), and after `handle SIGINT nostop noprint pass`, `^C` ends it.
+`catch signal SIGTERM` stops as one arrives, and `signal 0` goes on without it.
+
+## gdbserver
+
+gdbserver runs a program for a debugger elsewhere, which has the symbols and talks to it over a
+port. It's the way to debug the client on a phone, or a server on another machine.
+
+```bash
+docker compose run -d --service-ports --name client-remote client gdbserver :2345 build-debug/bin/nanommo_client --offline
+docker compose run --rm client gdb -q -ex 'target remote client-remote:2345' build-debug/bin/nanommo_client
+```
+
+gdb warns that reading the program's libraries over the port is slow, which `set sysroot` would
+save, and `^C` goes over the wire to stop it. `detach` lets it go on, and
+`docker rm -f client-remote` ends it.
+
+## LLDB on a Mac
+
+On a Mac, the debugger is LLDB, from Xcode's Command Line Tools. The client built on the Mac, with
+Apple's Clang and libc++, is LLDB's own ground, and its commands are much like gdb's.
+
+```bash
+cmake --preset debug
+cmake --build --preset debug --target nanommo_client
+lldb build-debug/bin/nanommo_client -- --offline
+```
+
+`.lldbinit` gives LLDB a line for a player, a monster and one of the client's snapshots, as gdb's
+printers do, as summary strings of their fields, without Python. LLDB reads a `.lldbinit` in the
+folder it starts in once `~/.lldbinit` allows it, with this line.
+
+```
+settings set target.load-cwd-lldbinit true
+```
+
+Starting a program under LLDB asks for the developer tools' permission in a dialog until developer
+mode is on, which `sudo DevToolsSecurity -enable` turns on once.
+
+LLDB can drive the Linux client through gdbserver, as it speaks the same protocol, with the Linux
+binary copied out for its symbols. `.lldbinit` maps `/src`, where the Linux build has its sources,
+to the repository's folder on the Mac. On GCC's debug information, LLDB's breakpoint on a
+function's name can stop before the function has stored its arguments, and print them wrong, so
+give it a line, such as `b interpolation.cc:123`. It can't read GCC 15's `std::string` either.
+
+```bash
+mkdir -p build-linux
+docker cp client-remote:/src/build-debug/bin/nanommo_client build-linux/
+lldb build-linux/nanommo_client
+(lldb) gdb-remote 2345
+```
+
+| gdb | LLDB |
+|---|---|
+| `break input.cc:62` | `b input.cc:62` |
+| `run` | `r` |
+| `bt` | `bt` |
+| `info locals` | `v` |
+| `print slot` | `p slot` |
+| `finish` | `finish` |
+| `watch -l monster.health` | `watchpoint set expression -- &monster.health` |
+| `info threads` | `thread list` |
+| `continue` | `c` |
+| `target remote :2345` | `gdb-remote 2345` |

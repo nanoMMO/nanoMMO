@@ -7,6 +7,20 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.108.0 (2026-12-01)
+
+- The `debug` preset builds the client and its tests too, and the debug image has xdotool.
+  `compose.debug.yaml` has a `client` service, in the `debug` profile, which runs gdb on the debug
+  client, offline, under `xvfb-run`, with Docker's init first, and publishes 2345 on this machine
+  for gdbserver.
+- gdb's printers have the client's interpolation, its snapshots and the figures it draws, and
+  their check a case for the client (`GdbPrinters.Client`).
+- `.lldbinit` has LLDB's summaries of a player, a monster and a snapshot, and maps `/src` to the
+  repository, for LLDB on a Mac.
+- [Debugging](docs/debugging.md) has the client under gdb, breakpoints in a frame loop and on a key
+  press, the interpolation's lines, signals, gdbserver, and LLDB on a Mac, with gdb's commands
+  beside LLDB's.
+
 ## 0.107.0 (2026-12-01)
 
 - A `debug` preset builds the server and its tests for a debugger, in `build-debug/`, at `-O0`
