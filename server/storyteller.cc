@@ -2,12 +2,15 @@
 
 #include <httplib.h>
 
+#include <latch>
+#include <memory>
 #include <string>
 #include <utility>
 
 #include "absl/strings/str_cat.h"
 #include "asio/post.hpp"
 #include "nlohmann/json.hpp"
+#include "server/threads.h"
 
 namespace nanommo {
 
@@ -28,7 +31,18 @@ constexpr int kTimeoutSeconds = 10;
 }  // namespace
 
 Storyteller::Storyteller(asio::io_context& io, std::string host)
-    : io_(io), host_(std::move(host)), threads_(kThreads) {}
+    : io_(io), host_(std::move(host)), threads_(kThreads) {
+  // A task for each of the pool's threads, which waits until they all have
+  // one, so that each thread takes one, and names itself.
+  const auto named = std::make_shared<std::latch>(kThreads);
+  for (int thread = 0; thread < kThreads; ++thread) {
+    asio::post(threads_, [named] {
+      NameThisThread("storyteller");
+      named->arrive_and_wait();
+    });
+  }
+  named->wait();
+}
 
 void Storyteller::Tell(std::string prompt, Told told) {
   asio::post(threads_, [this, prompt = std::move(prompt),

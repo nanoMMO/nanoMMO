@@ -37,6 +37,7 @@
 #include "server/redis.h"
 #include "server/server.h"
 #include "server/storyteller.h"
+#include "server/threads.h"
 #include "server/tick.h"
 #include "server/tokens.h"
 #include "server/tracing.h"
@@ -198,6 +199,7 @@ int main(int argc, char* argv[]) {
   }
   // Consul gets its own thread, so that a slow answer can't hold up a tick.
   asio::thread_pool consul_thread(1);
+  asio::post(consul_thread, [] { nanommo::NameThisThread("consul"); });
   // A beat still waiting on Consul is enough, so that beats can't pile up.
   std::atomic<bool> waiting = false;
   // The players, and when Campus Martius closes, as Consul has them.

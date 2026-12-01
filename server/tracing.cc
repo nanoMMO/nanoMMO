@@ -27,6 +27,7 @@
 #include "absl/time/time.h"
 #include "nlohmann/json.hpp"
 #include "prometheus/counter.h"
+#include "server/threads.h"
 
 namespace nanommo {
 
@@ -142,7 +143,10 @@ class Exporter {
       : service_(std::move(service)),
         send_(std::move(send)),
         dropped_(dropped),
-        thread_([this] { Run(); }) {}
+        thread_([this] {
+          NameThisThread("tracer");
+          Run();
+        }) {}
 
   ~Exporter() {
     {
