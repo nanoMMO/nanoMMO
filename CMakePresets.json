@@ -63,6 +63,17 @@
       "cacheVariables": { "TRACY_ENABLE": "ON" }
     },
     {
+      "name": "debug",
+      "displayName": "For a debugger, at -O0 with -g3, and the frame pointers CMakeLists.txt gives every build",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build-${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_CXX_FLAGS_DEBUG": "-O0 -g3 -gz",
+        "CMAKE_C_FLAGS_DEBUG": "-O0 -g3 -gz"
+      }
+    },
+    {
       "name": "web",
       "displayName": "The client in a browser, with Emscripten's emcmake",
       "generator": "Ninja",
@@ -93,12 +104,23 @@
       "configurePreset": "profile",
       "targets": ["nanommo_server"]
     },
+    {
+      "name": "debug",
+      "configurePreset": "debug",
+      "targets": ["nanommo_server", "nanommo_server_tests"]
+    },
     { "name": "web", "configurePreset": "web", "targets": ["nanommo_client"] }
   ],
   "testPresets": [
     { "name": "tests", "hidden": true, "output": { "outputOnFailure": true } },
     { "name": "release", "inherits": "tests", "configurePreset": "release" },
     { "name": "asan", "inherits": "tests", "configurePreset": "asan" },
+    {
+      "name": "debug",
+      "inherits": "tests",
+      "configurePreset": "debug",
+      "filter": { "exclude": { "name": "_NOT_BUILT$" } }
+    },
     {
       "name": "tsan",
       "inherits": "tests",
