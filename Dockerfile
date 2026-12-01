@@ -166,6 +166,27 @@ COPY tools/bench/profile.sh /usr/local/bin/
 EXPOSE 7777 7777/udp 9464 8086
 ENTRYPOINT ["nanommo_server"]
 
+# The game built for a debugger, beside the release build, in the build image,
+# so the sources are where the compiler saw them and gdb can show each line.
+# It's several GB and never deployed. gdbserver lets a debugger elsewhere drive
+# a program here, and libc6-dbg names the C library's frames, which would show
+# as ?? without it.
+FROM build AS debug
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends gdb gdbserver libc6-dbg \
+ && rm -rf /var/lib/apt/lists/*
+# gdb reads a .gdbinit in the folder it starts in only from a folder it's been
+# told is safe.
+RUN mkdir -p /root/.config/gdb \
+ && echo 'add-auto-load-safe-path /src/.gdbinit' > /root/.config/gdb/gdbinit
+# A cache of its own, as the objects with -g3 are big enough to push the
+# release build's out of the shared one.
+RUN --mount=type=cache,id=ccache-debug,target=/root/.cache/ccache \
+    ccache --zero-stats \
+ && cmake --preset debug \
+ && cmake --build --preset debug \
+ && ccache --show-stats
+
 FROM build AS docs-build
 RUN cmake --build build --target docs
 

@@ -25,6 +25,7 @@ jobs:
       tidy: ${{ steps.scope.outputs.checks == 'all' && steps.tidy.outputs.cache-hit != 'true' }}
       sanitize: ${{ steps.scope.outputs.checks == 'all' && (steps.asan.outputs.cache-hit != 'true' || steps.tsan.outputs.cache-hit != 'true') }}
       fuzz: ${{ steps.scope.outputs.checks == 'all' && steps.fuzz.outputs.cache-hit != 'true' }}
+      debug: ${{ steps.scope.outputs.checks == 'all' && steps.debug.outputs.cache-hit != 'true' }}
     steps:
       - id: scope
         env:
@@ -64,6 +65,10 @@ jobs:
         if: github.event_name != 'workflow_dispatch'
         uses: actions/cache/restore@v6
         with: { path: .passed, key: "passed-fuzz-${{ steps.scope.outputs.tree }}", lookup-only: true }
+      - id: debug
+        if: github.event_name != 'workflow_dispatch'
+        uses: actions/cache/restore@v6
+        with: { path: .passed, key: "passed-debug-${{ steps.scope.outputs.tree }}", lookup-only: true }
 
   build:
     needs: gate
@@ -182,6 +187,49 @@ jobs:
       - run: touch .passed
       - uses: actions/cache/save@v6
         with: { path: .passed, key: "passed-tidy-${{ needs.gate.outputs.tree }}" }
+
+  # The debug image is a second build of the game, at -O0 with all the debug
+  # information, so it's built with the slow checks.
+  debug:
+    needs: gate
+    if: needs.gate.outputs.debug == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}-debug
+      cancel-in-progress: true
+    steps:
+      - name: Make room on the disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: actions/checkout@v7
+
+      # The release build's ccache and the debug build's, which has a cache
+      # mount of its own.
+      - id: ccache
+        uses: actions/cache@v6
+        with:
+          path: |
+            ${{ runner.temp }}/ccache
+            ${{ runner.temp }}/ccache-debug
+          key: ccache-debug-${{ github.sha }}
+          restore-keys: ccache-debug-
+      - uses: reproducible-containers/buildkit-cache-dance@v3.4.0
+        with:
+          cache-map: >-
+            {"${{ runner.temp }}/ccache": "/root/.cache/ccache",
+            "${{ runner.temp }}/ccache-debug": {"target": "/root/.cache/ccache", "id": "ccache-debug"}}
+          scratch-dir: ${{ runner.temp }}/ccache-dance
+          skip-extraction: ${{ steps.ccache.outputs.cache-hit }}
+
+      - name: Build the debug image
+        run: docker build --target debug .
+
+      - run: touch .passed
+      - uses: actions/cache/save@v6
+        with: { path: .passed, key: "passed-debug-${{ needs.gate.outputs.tree }}" }
 
   sanitize:
     needs: gate
