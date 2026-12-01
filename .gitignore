@@ -10,3 +10,4 @@ assets/sounds/*.ogg
 tls/*
 !tls/.gitkeep
 .env
+.gdb_history
