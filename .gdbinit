@@ -17,3 +17,6 @@ set history save on
 # the libraries FetchContent fetched, such as std::min's.
 skip -gfi /usr/include/c++/*
 skip -gfi */_deps/*
+
+# Printers for our own types, pb, and $monster and $player.
+source scripts/gdb/nanommo.py

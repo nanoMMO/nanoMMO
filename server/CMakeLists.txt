@@ -92,3 +92,13 @@ target_compile_definitions(nanommo_server_tests PRIVATE
 
 include(GoogleTest)
 gtest_discover_tests(nanommo_server_tests)
+
+# In a debug build, with gdb there, gdb runs a test of the world to a blow and
+# checks what scripts/gdb's printers say about the player and the monster.
+find_program(GDB gdb)
+if(GDB AND CMAKE_BUILD_TYPE STREQUAL "Debug")
+  add_test(NAME GdbPrinters.Server
+    COMMAND ${GDB} -batch -nx -x ${PROJECT_SOURCE_DIR}/scripts/gdb/check.py
+      --args $<TARGET_FILE:nanommo_server_tests>
+      --gtest_filter=World.KillsMonstersForTheirExperienceAndTheyComeBack)
+endif()

@@ -186,6 +186,8 @@ RUN --mount=type=cache,id=ccache-debug,target=/root/.cache/ccache \
  && cmake --preset debug \
  && cmake --build --preset debug \
  && ccache --show-stats
+# gdb runs a test of the world, and checks what the printers say.
+RUN ctest --preset debug -R GdbPrinters
 
 FROM build AS docs-build
 RUN cmake --build build --target docs
