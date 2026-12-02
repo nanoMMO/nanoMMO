@@ -1,9 +1,14 @@
 #include "client/input.h"
 
 #include <imgui.h>
+#include <imgui_internal.h>
 
 #include <numbers>
 #include <optional>
+#include <vector>
+
+#include "client/device.h"
+#include "client/touch.h"
 
 namespace nanommo {
 
@@ -17,7 +22,40 @@ constexpr float kDragTurn = 0.005f;
 
 constexpr float kZoomStep = 0.1f;
 
+Fingers fingers;
+
+// The GUI's windows, as they were last frame, where a finger that lands is
+// the GUI's, apart from those the mouse goes through, such as a tooltip.
+// NoInputs would leave out the HUD's too, as it has NoNav's bits.
+std::vector<Box> Windows() {
+  std::vector<Box> windows;
+  for (const ImGuiWindow* window : ImGui::GetCurrentContext()->Windows) {
+    if (window->Active && !window->Hidden &&
+        (window->Flags & ImGuiWindowFlags_NoMouseInputs) == 0) {
+      windows.push_back({.min = {window->Pos.x, window->Pos.y},
+                         .max = {window->Pos.x + window->Size.x,
+                                 window->Pos.y + window->Size.y}});
+    }
+  }
+  return windows;
+}
+
 }  // namespace
+
+void ReadTouch() {
+  std::vector<TouchPoint> points;
+  if (TouchScreen()) {
+    for (int i = 0; i < GetTouchPointCount(); ++i) {
+      points.push_back({.id = GetTouchPointId(i), .at = GetTouchPosition(i)});
+    }
+  }
+  const Vector2 display{static_cast<float>(GetScreenWidth()),
+                        static_cast<float>(GetScreenHeight())};
+  fingers.Update(points, {.windows = Windows(), .stick = StickZone(display)},
+                 GetFrameTime());
+}
+
+const Fingers& TouchFingers() { return fingers; }
 
 bool Typing() { return ImGui::GetIO().WantTextInput; }
 
@@ -27,6 +65,10 @@ Vector3 Movement() {
   };
 
   Vector3 direction{0.0f, 0.0f, 0.0f};
+  // A thumb on the stick walks the way it's pushed.
+  if (const Finger* thumb = fingers.Owned(Owner::kStick)) {
+    direction = StickMovement(thumb->landed, thumb->at);
+  }
   if (Typing()) {
     return direction;
   }
@@ -46,6 +88,10 @@ Vector3 Movement() {
 }
 
 bool Running() {
+  if (const Finger* thumb = fingers.Owned(Owner::kStick);
+      thumb != nullptr && StickRunning(thumb->landed, thumb->at)) {
+    return true;
+  }
   return !Typing() && (IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT));
 }
 

@@ -5,15 +5,26 @@
 
 #include <optional>
 
+#include "client/touch.h"
+
 namespace nanommo {
+
+/// Reads the fingers on a touch screen for this frame, with what's under each
+/// as it lands. Once a frame, before the rest of the input is read.
+void ReadTouch();
+
+/// The fingers, as this frame's ReadTouch found them.
+const Fingers& TouchFingers();
 
 /// Whether the player is typing into a text field, such as the chat's, which
 /// takes the keys from the game.
 bool Typing();
 
-/// x is to the right and z is towards the camera, each -1, 0 or 1.
+/// x is to the right and z is towards the camera, each -1, 0 or 1, from the
+/// keys, and on a touch screen, the stick's way at full length.
 Vector3 Movement();
 
+/// With Shift, or the stick pushed far.
 bool Running();
 
 bool Attacking();

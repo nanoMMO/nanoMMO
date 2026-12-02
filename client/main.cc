@@ -244,6 +244,7 @@ int main(int argc, char* argv[]) {
   int nearby = 0;
 
   while (!window->ShouldClose()) {
+    nanommo::ReadTouch();
     if (settings.ui.language != language) {
       if (const absl::Status used = nanommo::UseLanguage(
               settings.ui.language, nanommo::LanguageFolder());
@@ -714,6 +715,7 @@ int main(int argc, char* argv[]) {
     }
     gui.Begin(settings.ui.scale);
     if (in_world) {
+      nanommo::DrawStick(nanommo::TouchFingers());
       nanommo::DrawNameplates(renderer.figures(), renderer.camera(),
                               telegraphs.shown(),
                               connection->guild().war().enemy(), rival_of,
