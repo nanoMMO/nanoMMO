@@ -131,7 +131,19 @@ Then, in another terminal:
 | Enter | The chat, and `/g` and a space before a line for your guild |
 | Escape | Closes what's open, or opens the menu, with Settings and Log out |
 
-More in [Gameplay](gameplay.md).
+On a phone, or in a page opened with `?touch=1`, fingers play it.
+
+| Touch | Does |
+|---|---|
+| The stick, in the bottom left | Walks, and pushed far, runs |
+| A tap on the ground | Walks there |
+| A tap on a monster | Picks it, and a tap on its frame lets go |
+| The big button, in the bottom right | Strikes the monster picked, running up to it first |
+| The buttons round it | The skills, a page at a time |
+| A finger dragged across the world, or two pinched | Turn the camera, or zoom |
+| The bag's button, and the menu's | The bag, and the other windows |
+
+More in [Gameplay](gameplay.md), and on a phone, in [Phones](phones.md).
 
 Without the servers, `./build/bin/nanommo_client --offline` plays a world of the client's own: the
 Meadows, for you alone, with nothing saved, as a browser plays it ([Offline](web.md#offline)).

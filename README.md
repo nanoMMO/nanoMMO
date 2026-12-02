@@ -98,6 +98,7 @@ How each part of the game works is in `docs/`, a page each, which the
 - [Reliability](docs/reliability.md): the objectives and their error budgets, the alerts on how fast those burn, what breaking things on purpose found, and [postmortems](docs/postmortems/README.md).
 - [Deployment](docs/deployment.md): a server with Docker Compose, handing players over without downtime, opening Campus Martius, and deploying on push.
 - [The client in a browser](docs/web.md): the client built with Emscripten, drawing with WebGL 2 in a page, what differs there, playing offline, and online through the gateway.
+- [Phones](docs/phones.md) has the touch controls, which are the stick, taps that pick and walk, the attack button with the skills round it, the camera with a finger or two, and the windows with a finger.
 - [Translations](docs/translations.md): the client in English and Romanian, gettext's PO files, plurals, the content's names, the servers' sentences as messages the client translates, pseudo-localisation, adding a language, and what stays English.
 - [Code style and checks](docs/checks.md): clang-format and cpplint, the sanitizers, the fuzzers, clang-tidy and the coverage report.
 - [Debugging](docs/debugging.md) has the debug build and its image, gdb's settings and printers for our own types, attaching to a running server, cores, the client under gdb on a virtual display, gdbserver, and LLDB on a Mac.

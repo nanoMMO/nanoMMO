@@ -213,8 +213,11 @@ port. It's the way to debug the client on a phone, or a server on another machin
 
 ```bash
 docker compose run -d --service-ports --name client-remote client gdbserver :2345 build-debug/bin/nanommo_client --offline
-docker compose run --rm client gdb -q -ex 'target remote client-remote:2345' build-debug/bin/nanommo_client
+docker compose run --rm --entrypoint gdb client -q -ex 'target remote client-remote:2345' build-debug/bin/nanommo_client
 ```
+
+The second runs gdb as the container's first process, with `--entrypoint gdb`, so that `^C` goes to
+gdb and not to the shell of `xvfb-run`, which the service starts otherwise.
 
 gdb warns that reading the program's libraries over the port is slow, which `set sysroot` would
 save, and `^C` goes over the wire to stop it. `detach` lets it go on, and

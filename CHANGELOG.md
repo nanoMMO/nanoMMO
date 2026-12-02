@@ -7,6 +7,26 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.110.0 (2026-12-02)
+
+- The client plays by touch in a phone's browser. `TouchScreen()` is on in a page opened with
+  `?touch=1`, on a screen whose pointer is a finger, or once a finger touches it, and off on a
+  computer and with `?touch=0`.
+- The client keeps track of each finger, by what it landed on (`client/touch.h`). A floating stick
+  in the bottom left walks at full length and runs past 75% of its reach, a tap on the ground walks
+  there and keeps what's picked, a tap on a monster picks it, and a tap on the target's frame lets
+  go. A finger dragged across the world turns the camera, and two pinch it.
+- The swing is a button in the bottom right, with the other skills on two arcs round it, seven at a
+  time, and a button to turn their page. `Hotbar` keeps its state apart from its drawings, the bar
+  and the arcs.
+- The GUI takes a finger as a touch screen, with a long press for the right button and the mouse
+  taken off the screen after a lift. The bag's menu has Split, crafting has a round button, and on
+  a phone the menu lists the windows.
+- On a touch screen the bag's and the menu's buttons sit along the bottom, in the middle, the chat
+  starts closed, and the quests and the round trip under the minimap stay off the skills' arcs.
+- [Phones](docs/phones.md) is new, with decision 57, and [Debugging](docs/debugging.md)'s gdbserver
+  runs gdb with `--entrypoint gdb`, so `^C` reaches it.
+
 ## 0.108.0 (2026-12-01)
 
 - The `debug` preset builds the client and its tests too, and the debug image has xdotool.
