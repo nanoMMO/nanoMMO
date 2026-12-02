@@ -5,7 +5,10 @@
 #include <raymath.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstddef>
+#include <optional>
 #include <span>
 #include <utility>
 #include <vector>
@@ -20,15 +23,41 @@ namespace {
 constexpr float kDeadZone = 0.12f;
 constexpr float kRun = 0.75f;
 
-Owner OwnerAt(Vector2 point, const Zones& zones) {
-  if (std::ranges::any_of(
-          zones.windows, [&](const Box& box) { return box.Contains(point); })) {
-    return Owner::kWindow;
+// The touch controls, in points. A disc 52 across is past the 44 a finger
+// needs, and the arcs leave room between their discs.
+constexpr float kEdge = 16.0f;
+constexpr float kAttackRadius = 36.0f;
+constexpr float kSkillRadius = 26.0f;
+constexpr float kInnerArc = kAttackRadius + kSkillRadius + 8.0f;
+constexpr float kOuterArc = kInnerArc + 2.0f * kSkillRadius + 6.0f;
+// Where each disc is on its arc, in degrees from straight up towards the
+// left, round the attack button. The arcs go a little past up and left, as
+// far as they can without leaving the screen.
+constexpr std::array<float, 3> kInner = {92.2f, 45.0f, -2.2f};
+constexpr std::array<float, 5> kOuter = {99.0f, 72.0f, 45.0f, 18.0f, -9.0f};
+
+void Own(Finger& finger, const Zones& zones) {
+  if (std::ranges::any_of(zones.windows, [&](const Box& box) {
+        return box.Contains(finger.landed);
+      })) {
+    finger.owner = Owner::kWindow;
+    return;
   }
-  if (zones.stick.Contains(point)) {
-    return Owner::kStick;
+  for (std::size_t i = 0; i < zones.buttons.size(); ++i) {
+    if (zones.buttons[i].Contains(finger.landed)) {
+      finger.owner = Owner::kButton;
+      finger.button = static_cast<int>(i);
+      return;
+    }
   }
-  return Owner::kWorld;
+  finger.owner =
+      zones.stick.Contains(finger.landed) ? Owner::kStick : Owner::kWorld;
+}
+
+Vector2 OnArc(Vector2 centre, float radius, float degrees) {
+  const float angle = degrees * DEG2RAD;
+  return {centre.x - radius * std::sin(angle),
+          centre.y - radius * std::cos(angle)};
 }
 
 ImVec2 Im(Vector2 point) { return {point.x, point.y}; }
@@ -45,32 +74,47 @@ bool Box::Contains(Vector2 point) const {
          point.y < max.y;
 }
 
+bool Circle::Contains(Vector2 point) const {
+  return Vector2Distance(centre, point) < radius;
+}
+
 void Fingers::Update(std::span<const TouchPoint> points, const Zones& zones,
                      float seconds) {
   std::vector<Finger> down;
+  std::optional<Vector2> long_press;
   for (const TouchPoint& point : points) {
     const auto known = std::ranges::find(down_, point.id, &Finger::id);
     if (known == down_.end()) {
-      down.push_back({.id = point.id,
-                      .owner = OwnerAt(point.at, zones),
-                      .landed = point.at,
-                      .at = point.at,
-                      .was = point.at});
+      Finger finger{
+          .id = point.id, .landed = point.at, .at = point.at, .was = point.at};
+      Own(finger, zones);
+      down.push_back(finger);
       continue;
     }
     Finger finger = *known;
+    finger.landing = false;
     finger.was = finger.at;
     finger.at = point.at;
     finger.held += seconds;
     finger.strayed =
         std::max(finger.strayed, Vector2Distance(finger.landed, point.at));
+    // Once, as it passes half a second, held still on a window.
+    if (finger.owner == Owner::kWindow && finger.strayed < kStill &&
+        finger.held >= kLongPress && known->held < kLongPress) {
+      long_press = finger.at;
+    }
     down.push_back(finger);
   }
+  long_press_ = long_press;
   // Those that lifted, of which a quick one, nearly where it landed, taps.
   tap_.reset();
+  lifted_ = false;
   for (const Finger& finger : down_) {
-    if (std::ranges::find(down, finger.id, &Finger::id) == down.end() &&
-        Tapped(finger)) {
+    if (std::ranges::find(down, finger.id, &Finger::id) != down.end()) {
+      continue;
+    }
+    lifted_ = true;
+    if (Tapped(finger)) {
       tap_ = finger.landed;
     }
   }
@@ -103,6 +147,18 @@ const Finger* Fingers::Owned(Owner owner) const {
   return found != down_.end() ? &*found : nullptr;
 }
 
+bool Fingers::Pressed(int button) const {
+  return std::ranges::any_of(down_, [button](const Finger& finger) {
+    return finger.button == button && finger.landing;
+  });
+}
+
+bool Fingers::Held(int button) const {
+  return std::ranges::any_of(down_, [button](const Finger& finger) {
+    return finger.button == button;
+  });
+}
+
 Vector2 StickKnob(Vector2 base, Vector2 thumb) {
   return Vector2Add(
       base, Vector2ClampValue(Vector2Subtract(thumb, base), 0.0f, kStickReach));
@@ -122,9 +178,34 @@ bool StickRunning(Vector2 base, Vector2 thumb) {
   return Vector2Distance(base, thumb) > kRun * kStickReach;
 }
 
-Box StickZone(Vector2 display) {
-  return {.min = {0.0f, display.y * 0.25f},
-          .max = {display.x * 0.4f, display.y}};
+std::vector<Circle> TouchControls::Buttons() const {
+  std::vector<Circle> buttons = {attack, page};
+  buttons.insert(buttons.end(), skills.begin(), skills.end());
+  return buttons;
+}
+
+TouchControls TouchControlsIn(Box screen) {
+  TouchControls controls;
+  const Vector2 corner{screen.max.x - kEdge - kAttackRadius,
+                       screen.max.y - kEdge - kAttackRadius};
+  controls.attack = {.centre = corner, .radius = kAttackRadius};
+  // The inner arc first, nearest the thumb, from the bottom up, then the
+  // outer, whose last place is the page's.
+  for (const float degrees : kInner) {
+    controls.skills.push_back(
+        {.centre = OnArc(corner, kInnerArc, degrees), .radius = kSkillRadius});
+  }
+  for (const float degrees : kOuter) {
+    controls.skills.push_back(
+        {.centre = OnArc(corner, kOuterArc, degrees), .radius = kSkillRadius});
+  }
+  controls.page = controls.skills.back();
+  controls.skills.pop_back();
+  const float width = screen.max.x - screen.min.x;
+  const float height = screen.max.y - screen.min.y;
+  controls.stick = {.min = {screen.min.x, screen.min.y + height * 0.25f},
+                    .max = {screen.min.x + width * 0.4f, screen.max.y}};
+  return controls;
 }
 
 void DrawStick(const Fingers& fingers) {

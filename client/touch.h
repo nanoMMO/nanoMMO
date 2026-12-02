@@ -24,14 +24,24 @@ struct Box {
   bool Contains(Vector2 point) const;
 };
 
+/// A disc on the screen, in points, as our own buttons are.
+struct Circle {
+  Vector2 centre{};
+  float radius = 0.0f;
+
+  bool Contains(Vector2 point) const;
+};
+
 /// What a finger is for, from where it landed. It keeps it until it lifts, so
 /// a thumb that walks off the stick into the world keeps walking.
-enum class Owner { kWindow, kStick, kWorld };
+enum class Owner { kWindow, kButton, kStick, kWorld };
 
 /// What's on the screen where a finger lands, which is the GUI's windows, as
-/// they were last frame, and the stick's zone. The rest is the world's.
+/// they were last frame, our own buttons, by their place in the list, and the
+/// stick's zone. The rest is the world's.
 struct Zones {
   std::vector<Box> windows;
+  std::vector<Circle> buttons;
   Box stick;
 };
 
@@ -39,6 +49,10 @@ struct Zones {
 struct Finger {
   int id = 0;
   Owner owner = Owner::kWorld;
+  /// Which of the buttons it landed on, or -1.
+  int button = -1;
+  /// Whether it landed this frame.
+  bool landing = true;
   Vector2 landed{};
   Vector2 at{};
   /// Where it was last frame.
@@ -57,6 +71,9 @@ inline constexpr float kTapSeconds = 0.3f;
 /// one the world owns drags.
 inline constexpr float kStill = 12.0f;
 
+/// A finger held still this long, in seconds, is a long press.
+inline constexpr float kLongPress = 0.5f;
+
 /// Each finger on the screen, by its id, from frame to frame, with what it's
 /// for. We keep them ourselves, as a page tells the GUI of the first finger
 /// alone, and raylib calls a second one the right button.
@@ -71,6 +88,19 @@ class Fingers {
   /// The first finger down with the owner, or null.
   const Finger* Owned(Owner owner) const;
 
+  /// Whether a finger landed on the button this frame.
+  bool Pressed(int button) const;
+
+  /// Whether a finger that landed on the button is still down.
+  bool Held(int button) const;
+
+  /// Whether a finger lifted this frame.
+  bool lifted() const { return lifted_; }
+
+  /// Where a finger on one of the GUI's windows is, the frame it's been held
+  /// still for half a second.
+  std::optional<Vector2> long_press() const { return long_press_; }
+
   /// Where the world was tapped this frame, if it was.
   std::optional<Vector2> tap() const { return tap_; }
 
@@ -84,6 +114,8 @@ class Fingers {
 
  private:
   std::vector<Finger> down_;
+  bool lifted_ = false;
+  std::optional<Vector2> long_press_;
   std::optional<Vector2> tap_;
   Vector2 drag_{};
   float pinch_ = 1.0f;
@@ -104,9 +136,28 @@ Vector3 StickMovement(Vector2 base, Vector2 thumb);
 /// Whether it's pushed past 75% of its reach, which runs.
 bool StickRunning(Vector2 base, Vector2 thumb);
 
-/// Where a thumb lands to walk, which is the left 40% of the screen, below its
-/// top quarter. The stick floats, with its base where the thumb landed.
-Box StickZone(Vector2 display);
+/// The buttons a thumb fights with and where it walks, on a touch screen, in
+/// its own points. The attack button is in the bottom right corner, with the
+/// skills in two arcs round it and a button for their next page, and the
+/// stick's zone is the left 40% of the screen, below its top quarter.
+struct TouchControls {
+  Circle attack;
+  Circle page;
+  std::vector<Circle> skills;
+  Box stick;
+
+  /// The buttons, as Zones has them, with the attack button first, the page's
+  /// next, and the skills after them.
+  std::vector<Circle> Buttons() const;
+};
+
+inline constexpr int kAttackButton = 0;
+inline constexpr int kPageButton = 1;
+/// The skill's button, by its place on the arcs.
+inline constexpr int SkillButton(int skill) { return 2 + skill; }
+
+/// The touch controls inside the screen's rectangle, in points.
+TouchControls TouchControlsIn(Box screen);
 
 /// The stick, while a thumb holds it, with its base, a ring as far as it
 /// reaches, and its knob.

@@ -11,6 +11,7 @@
 #include <utility>
 
 #include "absl/strings/str_cat.h"
+#include "client/device.h"
 #include "client/theme.h"
 #include "client/translations.h"
 #include "extras/IconsFontAwesome6.h"
@@ -95,22 +96,50 @@ void BuildKeys() {
   }
 }
 
-Menu::Choice Menu::Build(Settings& settings, bool* reset_hotbar) {
+Menu::Choice Menu::Build(Settings& settings, bool* reset_hotbar,
+                         const OpenWindows& windows) {
   Choice choice = Choice::kNothing;
   if (open_) {
     // The world, dimmed behind it.
     ImGui::GetBackgroundDrawList()->AddRectFilled(
         {0.0f, 0.0f}, ImGui::GetIO().DisplaySize, Faded(IM_COL32_BLACK, 0.45f));
     const ImVec2 display = ImGui::GetIO().DisplaySize;
+    const bool touch = TouchScreen();
     ImGui::SetNextWindowPos({display.x / 2.0f, display.y * 0.45f},
                             ImGuiCond_Always, {0.5f, 0.5f});
-    ImGui::SetNextWindowSize({Ui(300.0f), 0.0f});
+    ImGui::SetNextWindowSize({Ui(touch ? 440.0f : 300.0f), 0.0f});
     BeginPanel("Menu", &open_,
                ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
                    ImGuiWindowFlags_NoSavedSettings);
     const ImVec2 button{-1.0f, Ui(40.0f)};
     if (GameButton("Back to the game", button, true)) {
       open_ = false;
+    }
+    // The windows, two to a row, as the keys open them on a computer.
+    if (touch) {
+      const std::array<std::pair<const char*, bool*>, 7> listed = {{
+          {N_("Character"), windows.character},
+          {N_("Bag"), windows.bag},
+          {N_("Quests"), windows.quests},
+          {N_("Guild"), windows.guild},
+          {N_("Crafting"), windows.crafting},
+          {N_("Map"), windows.map},
+          {N_("Help"), windows.help},
+      }};
+      const float half =
+          (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) /
+          2.0f;
+      for (std::size_t i = 0; i < listed.size(); ++i) {
+        if (i % 2 == 1) {
+          ImGui::SameLine();
+        }
+        const auto& [name, shown] = listed[i];
+        if (GameButton(name, {half, Ui(40.0f)})) {
+          *shown = true;
+          open_ = false;
+        }
+      }
+      ImGui::SameLine();
     }
     if (GameButton("Settings", button)) {
       settings_ = true;
@@ -120,7 +149,8 @@ Menu::Choice Menu::Build(Settings& settings, bool* reset_hotbar) {
       choice = Choice::kLogOut;
       open_ = false;
     }
-    if (GameButton("Quit", button)) {
+    // A page or an app isn't quit from inside.
+    if (!touch && GameButton("Quit", button)) {
       choice = Choice::kQuit;
     }
     ImGui::Spacing();
@@ -260,15 +290,18 @@ void Menu::BuildSettings(Settings& settings, bool* reset_hotbar) {
   EndPanel();
 }
 
-void Menu::BuildButtons(bool* character, bool* bag, bool* quests, bool* guild,
-                        bool* map, bool* help) {
+void Menu::BuildButtons(const OpenWindows& windows) {
   const ImVec2 display = ImGui::GetIO().DisplaySize;
   // As far in from the corner as the chat's button is from its own, with room
-  // round them for their rims, and nothing behind them.
+  // round them for their rims, and nothing behind them. A touch screen's
+  // corner is the attack button's, so there they're along the bottom, in the
+  // middle.
+  const bool touch = TouchScreen();
   const float room = Ui(kRimRoom);
   ImGui::SetNextWindowPos(
-      {display.x - Ui(18.0f) + room, display.y - Ui(18.0f) + room},
-      ImGuiCond_Always, {1.0f, 1.0f});
+      {touch ? display.x / 2.0f : display.x - Ui(18.0f) + room,
+       display.y - Ui(18.0f) + room},
+      ImGuiCond_Always, {touch ? 0.5f : 1.0f, 1.0f});
   ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {room, room});
   ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, Ui(ImVec2{10.0f, 10.0f}));
   ImGui::Begin("Buttons", nullptr,
@@ -277,30 +310,25 @@ void Menu::BuildButtons(bool* character, bool* bag, bool* quests, bool* guild,
                    ImGuiWindowFlags_AlwaysAutoResize |
                    ImGuiWindowFlags_NoFocusOnAppearing |
                    ImGuiWindowFlags_NoSavedSettings);
-  if (BarButton("##character", ICON_FA_USER, *character, "Character (C)")) {
-    *character = !*character;
+  // A touch screen has the bag's alone, and the menu lists the rest.
+  const auto button = [](const char* id, const char* icon, bool* open,
+                         const char* tip) {
+    if (BarButton(id, icon, *open, tip)) {
+      *open = !*open;
+    }
+    ImGui::SameLine();
+  };
+  if (!touch) {
+    button("##character", ICON_FA_USER, windows.character, N_("Character (C)"));
   }
-  ImGui::SameLine();
-  if (BarButton("##bag", ICON_FA_BAG_SHOPPING, *bag, "Bag (I)")) {
-    *bag = !*bag;
+  button("##bag", ICON_FA_BAG_SHOPPING, windows.bag, N_("Bag (I)"));
+  if (!touch) {
+    button("##quests", ICON_FA_SCROLL, windows.quests, N_("Quests (T)"));
+    button("##guild", ICON_FA_SHIELD_HALVED, windows.guild, N_("Guild (G)"));
+    button("##crafting", ICON_FA_HAMMER, windows.crafting, N_("Crafting (K)"));
+    button("##map", ICON_FA_MAP, windows.map, N_("Map (M)"));
+    button("##help", ICON_FA_CIRCLE_QUESTION, windows.help, N_("Help (H)"));
   }
-  ImGui::SameLine();
-  if (BarButton("##quests", ICON_FA_SCROLL, *quests, "Quests (T)")) {
-    *quests = !*quests;
-  }
-  ImGui::SameLine();
-  if (BarButton("##guild", ICON_FA_SHIELD_HALVED, *guild, "Guild (G)")) {
-    *guild = !*guild;
-  }
-  ImGui::SameLine();
-  if (BarButton("##map", ICON_FA_MAP, *map, "Map (M)")) {
-    *map = !*map;
-  }
-  ImGui::SameLine();
-  if (BarButton("##help", ICON_FA_CIRCLE_QUESTION, *help, "Help (H)")) {
-    *help = !*help;
-  }
-  ImGui::SameLine();
   if (BarButton("##menu", ICON_FA_BARS, open_ || settings_, "Menu (Escape)")) {
     open_ = !open_;
   }

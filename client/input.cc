@@ -42,16 +42,17 @@ std::vector<Box> Windows() {
 
 }  // namespace
 
-void ReadTouch() {
+void ReadTouch(const TouchControls& controls) {
   std::vector<TouchPoint> points;
   if (TouchScreen()) {
     for (int i = 0; i < GetTouchPointCount(); ++i) {
       points.push_back({.id = GetTouchPointId(i), .at = GetTouchPosition(i)});
     }
   }
-  const Vector2 display{static_cast<float>(GetScreenWidth()),
-                        static_cast<float>(GetScreenHeight())};
-  fingers.Update(points, {.windows = Windows(), .stick = StickZone(display)},
+  fingers.Update(points,
+                 {.windows = Windows(),
+                  .buttons = controls.Buttons(),
+                  .stick = controls.stick},
                  GetFrameTime());
 }
 
@@ -95,7 +96,9 @@ bool Running() {
   return !Typing() && (IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT));
 }
 
-bool Attacking() { return !Typing() && IsKeyDown(KEY_SPACE); }
+bool Attacking() {
+  return fingers.Held(kAttackButton) || (!Typing() && IsKeyDown(KEY_SPACE));
+}
 
 std::optional<int> HotbarKey() {
   if (Typing()) {

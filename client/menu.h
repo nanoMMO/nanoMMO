@@ -9,6 +9,17 @@ namespace nanommo {
 /// help.
 void BuildKeys();
 
+/// Whether each of the windows the menu and its buttons open is open.
+struct OpenWindows {
+  bool* character = nullptr;
+  bool* bag = nullptr;
+  bool* quests = nullptr;
+  bool* guild = nullptr;
+  bool* crafting = nullptr;
+  bool* map = nullptr;
+  bool* help = nullptr;
+};
+
 /// The game's menu, which Escape opens over the world when nothing else is
 /// open, and the settings it leads to, which O opens too: the interface,
 /// sound, graphics, and the keys. The sky is the server's, so there's nothing
@@ -26,14 +37,16 @@ class Menu {
   enum class Choice { kNothing, kLogOut, kQuit };
 
   /// Returns what the player picked, to log out or quit, if either. The
-  /// settings window edits the player's settings; reset_hotbar is set when
-  /// they ask for the hotbar's own order back.
-  Choice Build(Settings& settings, bool* reset_hotbar);
+  /// settings window edits the player's settings, and reset_hotbar is set
+  /// when they ask for the hotbar's own order back. On a touch screen, which
+  /// has no keys to open them, the menu lists the windows too.
+  Choice Build(Settings& settings, bool* reset_hotbar,
+               const OpenWindows& windows);
 
   /// The row of round buttons in the bottom right, for the windows the keys
-  /// open, with their keys in their tooltips, and this menu's.
-  void BuildButtons(bool* character, bool* bag, bool* quests, bool* guild,
-                    bool* map, bool* help);
+  /// open, with their keys in their tooltips, and this menu's. On a touch
+  /// screen there are two, for the bag and this menu, which lists the rest.
+  void BuildButtons(const OpenWindows& windows);
 
  private:
   enum class Page { kInterface, kSound, kGraphics, kKeys };

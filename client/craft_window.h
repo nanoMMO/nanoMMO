@@ -36,6 +36,7 @@ class CraftWindow {
   explicit CraftWindow(Content content) : content_(std::move(content)) {}
 
   bool visible() const { return visible_; }
+  bool* mutable_visible() { return &visible_; }
   void Toggle() { visible_ = !visible_; }
 
   /// Draws the bar, while the player's making something, and the window,

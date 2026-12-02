@@ -10,8 +10,9 @@
 namespace nanommo {
 
 /// Reads the fingers on a touch screen for this frame, with what's under each
-/// as it lands. Once a frame, before the rest of the input is read.
-void ReadTouch();
+/// as it lands, of the GUI's windows and the touch controls. Once a frame,
+/// before the rest of the input is read.
+void ReadTouch(const TouchControls& controls);
 
 /// The fingers, as this frame's ReadTouch found them.
 const Fingers& TouchFingers();
@@ -27,6 +28,7 @@ Vector3 Movement();
 /// With Shift, or the stick pushed far.
 bool Running();
 
+/// With Space, or the attack button held.
 bool Attacking();
 
 /// Which of the number keys, from 1 to 9, went down this frame, as a slot

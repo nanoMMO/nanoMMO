@@ -74,10 +74,14 @@ msgid "Take off"
 msgstr "Scoatere"
 
 #: client/bag_window.cc
+msgid "Split"
+msgstr "Împărțire"
+
+#: client/bag_window.cc
 msgid "Throw away"
 msgstr "Aruncare"
 
-#: client/bag_window.cc
+#: client/bag_window.cc client/menu.cc
 msgid "Bag"
 msgstr "Rucsac"
 
@@ -113,7 +117,7 @@ msgstr "Păstrare"
 msgid "Phase $0 of $1"
 msgstr "Faza $0 din $1"
 
-#: client/character_screen.cc
+#: client/character_screen.cc client/menu.cc
 msgid "Character"
 msgstr "Personaj"
 
@@ -259,7 +263,7 @@ msgstr "Ofițer"
 msgid "Member"
 msgstr "Membru"
 
-#: client/guild_window.cc
+#: client/guild_window.cc client/menu.cc
 msgid "Guild"
 msgstr "Breaslă"
 
@@ -376,7 +380,7 @@ msgstr "Luptă"
 msgid "Items"
 msgstr "Obiecte"
 
-#: client/help_window.cc client/quest_window.cc
+#: client/help_window.cc client/menu.cc client/quest_window.cc
 msgid "Quests"
 msgstr "Misiuni"
 
@@ -526,14 +530,6 @@ msgstr "E pentru totdeauna: fără ieșire din $0 și fără jurământ față d
 msgid "Swear"
 msgstr "Jurământ"
 
-#: client/hotbar.cc
-msgid "A swing of what you hold."
-msgstr "O lovitură cu ce e în mână."
-
-#: client/hotbar.cc
-msgid "From a trainer, at level $0. Ready again after $1 s."
-msgstr "De la un antrenor, la nivelul $0. Gata din nou după $1 s."
-
 #: client/hotbar.cc client/trainer_window.cc
 msgid "Learn"
 msgstr "Învățare"
@@ -541,6 +537,14 @@ msgstr "Învățare"
 #: client/hotbar.cc
 msgid "Lv $0"
 msgstr "Nv. $0"
+
+#: client/hotbar.cc
+msgid "A swing of what you hold."
+msgstr "O lovitură cu ce e în mână."
+
+#: client/hotbar.cc
+msgid "From a trainer, at level $0. Ready again after $1 s."
+msgstr "De la un antrenor, la nivelul $0. Gata din nou după $1 s."
 
 #: client/hotbar.cc client/menu.cc
 msgid "Space"
@@ -876,6 +880,10 @@ msgid "Back to the game"
 msgstr "Înapoi în joc"
 
 #: client/menu.cc
+msgid "Map"
+msgstr "Hartă"
+
+#: client/menu.cc
 msgid "Quit"
 msgstr "Ieșire din joc"
 
@@ -1026,6 +1034,11 @@ msgstr "Misiuni (T)"
 #: client/menu.cc
 msgid "Guild (G)"
 msgstr "Breaslă (G)"
+
+# To check: or "Făurire"?
+#: client/menu.cc
+msgid "Crafting (K)"
+msgstr "Meșteșug (K)"
 
 #: client/menu.cc
 msgid "Help (H)"

@@ -1,6 +1,8 @@
 #ifndef NANOMMO_CLIENT_GUI_H_
 #define NANOMMO_CLIENT_GUI_H_
 
+#include "client/touch.h"
+
 namespace nanommo {
 
 class Gui {
@@ -18,7 +20,13 @@ class Gui {
   void End();
 
  private:
+  /// Hands the GUI what fingers do, before rlImGui hands it the page's first
+  /// one as the mouse.
+  void Touch(const Fingers& fingers);
+
   float applied_ = 0.0f;
+  /// Whether a finger lifted last frame, which the GUI has had since.
+  bool lifted_ = false;
 };
 
 }  // namespace nanommo

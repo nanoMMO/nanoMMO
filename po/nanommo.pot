@@ -68,10 +68,14 @@ msgid "Take off"
 msgstr ""
 
 #: client/bag_window.cc
-msgid "Throw away"
+msgid "Split"
 msgstr ""
 
 #: client/bag_window.cc
+msgid "Throw away"
+msgstr ""
+
+#: client/bag_window.cc client/menu.cc
 msgid "Bag"
 msgstr ""
 
@@ -103,7 +107,7 @@ msgstr ""
 msgid "Phase $0 of $1"
 msgstr ""
 
-#: client/character_screen.cc
+#: client/character_screen.cc client/menu.cc
 msgid "Character"
 msgstr ""
 
@@ -247,7 +251,7 @@ msgstr ""
 msgid "Member"
 msgstr ""
 
-#: client/guild_window.cc
+#: client/guild_window.cc client/menu.cc
 msgid "Guild"
 msgstr ""
 
@@ -364,7 +368,7 @@ msgstr ""
 msgid "Items"
 msgstr ""
 
-#: client/help_window.cc client/quest_window.cc
+#: client/help_window.cc client/menu.cc client/quest_window.cc
 msgid "Quests"
 msgstr ""
 
@@ -511,20 +515,20 @@ msgstr ""
 msgid "Swear"
 msgstr ""
 
-#: client/hotbar.cc
-msgid "A swing of what you hold."
-msgstr ""
-
-#: client/hotbar.cc
-msgid "From a trainer, at level $0. Ready again after $1 s."
-msgstr ""
-
 #: client/hotbar.cc client/trainer_window.cc
 msgid "Learn"
 msgstr ""
 
 #: client/hotbar.cc
 msgid "Lv $0"
+msgstr ""
+
+#: client/hotbar.cc
+msgid "A swing of what you hold."
+msgstr ""
+
+#: client/hotbar.cc
+msgid "From a trainer, at level $0. Ready again after $1 s."
 msgstr ""
 
 #: client/hotbar.cc client/menu.cc
@@ -858,6 +862,10 @@ msgid "Back to the game"
 msgstr ""
 
 #: client/menu.cc
+msgid "Map"
+msgstr ""
+
+#: client/menu.cc
 msgid "Quit"
 msgstr ""
 
@@ -1003,6 +1011,10 @@ msgstr ""
 
 #: client/menu.cc
 msgid "Guild (G)"
+msgstr ""
+
+#: client/menu.cc
+msgid "Crafting (K)"
 msgstr ""
 
 #: client/menu.cc

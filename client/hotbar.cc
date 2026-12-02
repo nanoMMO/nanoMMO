@@ -15,13 +15,16 @@
 #include <utility>
 #include <vector>
 
+#include "absl/strings/str_cat.h"
 #include "absl/strings/substitute.h"
 #include "client/icon.h"
 #include "client/input.h"
 #include "client/names.h"
 #include "client/picking.h"
 #include "client/theme.h"
+#include "client/touch.h"
 #include "client/translations.h"
+#include "extras/IconsFontAwesome6.h"
 
 namespace nanommo {
 
@@ -85,6 +88,47 @@ void DrawCooldown(ImDrawList* draw, ImVec2 min, ImVec2 max, float share,
                    std::ceil(static_cast<float>(milliseconds) / 1000.0f))));
 }
 
+// A skill on a disc, as the arcs and the attack button show it, with its icon
+// in its colour, a slice for the time it has left, and Learn or the level it
+// needs while the player doesn't know it. Its rim is lit while a finger's on
+// it.
+void DrawDisc(ImDrawList* draw, const Circle& disc, const HotbarSlot& slot,
+              bool held) {
+  const ImVec2 centre{disc.centre.x, disc.centre.y};
+  const float radius = disc.radius;
+  draw->AddCircleFilled(centre, radius, Faded(colors::kNight, 0.8f));
+  const ImVec2 min{centre.x - radius, centre.y - radius};
+  const ImVec2 max{centre.x + radius, centre.y + radius};
+  DrawSlotIcon(draw, min, max, Icon(slot.skill->look().icon()).c_str(),
+               slot.no_target ? kNoTarget : SkillColor(*slot.skill),
+               slot.known ? 1.0f : 0.3f);
+  if (slot.cooling > 0) {
+    constexpr float kTop = -std::numbers::pi_v<float> / 2;
+    constexpr float kTurn = 2 * std::numbers::pi_v<float>;
+    const float share =
+        std::min(static_cast<float>(slot.cooling) /
+                     static_cast<float>(slot.skill->cooldown_ms()),
+                 1.0f);
+    draw->PathLineTo(centre);
+    draw->PathArcTo(centre, radius, kTop + kTurn * (1.0f - share), kTop + kTurn,
+                    32);
+    draw->PathFillConcave(IM_COL32(0, 0, 0, 175));
+    DrawCentered(draw, GetFonts().bold, centre, radius * 0.7f,
+                 colors::kGoldLight,
+                 std::to_string(static_cast<int>(
+                     std::ceil(static_cast<float>(slot.cooling) / 1000.0f))));
+  }
+  if (!slot.known) {
+    DrawCentered(draw, GetFonts().bold, {centre.x, max.y - radius * 0.35f},
+                 radius * 0.42f, slot.reached ? colors::kGold : colors::kMuted,
+                 slot.reached
+                     ? Tr("Learn")
+                     : absl::Substitute(Tr("Lv $0"), slot.skill->level()));
+  }
+  draw->AddCircle(centre, radius, held ? colors::kEmber : colors::kBrass, 0,
+                  2.5f);
+}
+
 // Which slot a payload came from. ImGui copies it byte for byte.
 struct Dragged {
   int slot = 0;
@@ -138,17 +182,46 @@ void Hotbar::Arrange(const std::vector<uint32_t>& order) {
 
 bool Hotbar::TakeRearranged() { return std::exchange(rearranged_, false); }
 
-std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
+std::vector<HotbarSlot> Hotbar::Slots(const std::vector<Figure>& figures,
                                       const protocol::World& world,
-                                      uint32_t target, uint32_t target_player) {
+                                      uint32_t target,
+                                      uint32_t target_player) const {
   const auto you = std::ranges::find_if(figures, &Figure::you);
   // Our level comes with our name, once a second, so the bar waits for it.
-  if (you == figures.end() || you->level == 0 || slots_.empty()) {
-    return std::nullopt;
+  if (you == figures.end() || you->level == 0) {
+    return {};
   }
   const bool picked = std::ranges::any_of(figures, [&](const Figure& f) {
     return Picked(f, target, target_player) && f.to != protocol::MOTION_DEAD;
   });
+  std::vector<HotbarSlot> slots;
+  for (std::size_t slot = 0; slot < slots_.size(); ++slot) {
+    const skills::Skill& skill = slots_[slot];
+    const bool known =
+        std::ranges::find(world.skills(), skill.id()) != world.skills().end();
+    const skills::Effect& effect = skill.effect();
+    const auto left = world.cooldowns().find(skill.id());
+    const bool cooling =
+        known && left != world.cooldowns().end() && skill.cooldown_ms() > 0;
+    slots.push_back(
+        {.skill = &skill,
+         .swing = swing_ && slot == 0,
+         .known = known,
+         .reached = you->level >= static_cast<int>(skill.level()),
+         .no_target = known && effect.damage() > 0 && !effect.all() && !picked,
+         .cooling = cooling ? left->second : 0});
+  }
+  return slots;
+}
+
+std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
+                                      const protocol::World& world,
+                                      uint32_t target, uint32_t target_player) {
+  const std::vector<HotbarSlot> shown =
+      Slots(figures, world, target, target_player);
+  if (shown.empty()) {
+    return std::nullopt;
+  }
   const float slot_size = Ui(kSlot);
   const float gap = Ui(kGap);
   const float padding = Ui(kPadding);
@@ -186,16 +259,11 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
   if (dragging) {
     std::memcpy(&from, payload->Data, sizeof(from));
   }
-  for (std::size_t slot = 0; slot < slots_.size(); ++slot) {
+  for (std::size_t slot = 0; slot < shown.size(); ++slot) {
     const skills::Skill& skill = slots_[slot];
-    const bool reached = you->level >= static_cast<int>(skill.level());
-    const bool known =
-        std::ranges::find(world.skills(), skill.id()) != world.skills().end();
-    const skills::Effect& effect = skill.effect();
-    const bool no_target =
-        known && effect.damage() > 0 && !effect.all() && !picked;
+    const bool known = shown[slot].known;
     // The swing stays on Space, at the front.
-    const bool swing = swing_ && slot == 0;
+    const bool swing = shown[slot].swing;
     const bool above = slot >= first + kRow;
     const std::size_t column = above ? slot - kRow : slot;
     const float row = above || !two_rows ? 0.0f : 1.0f;
@@ -239,7 +307,7 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
     }
 
     DrawSlot(draw, min, max, edge);
-    const ImU32 color = no_target ? kNoTarget : SkillColor(skill);
+    const ImU32 color = shown[slot].no_target ? kNoTarget : SkillColor(skill);
     const float alpha = !known ? 0.3f : (source ? 0.25f : 1.0f);
     DrawSlotIcon(draw, min, max, Icon(skill.look().icon()).c_str(), color,
                  alpha);
@@ -248,7 +316,7 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
                   from.grab);
     }
     if (hovered && !dragging) {
-      if (effect.weapon()) {
+      if (skill.effect().weapon()) {
         ImGui::SetTooltip("%s\n%s", NameOf(skill),
                           Tr("A swing of what you hold."));
       } else {
@@ -260,18 +328,19 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
                 .c_str());
       }
     }
-    const auto left = world.cooldowns().find(skill.id());
+    const uint32_t cooling = shown[slot].cooling;
     if (!known) {
+      const bool reached = shown[slot].reached;
       DrawCentered(
           draw, GetFonts().bold, {(min.x + max.x) / 2, max.y - Ui(11.0f)},
           Ui(13.0f), reached ? colors::kGold : colors::kMuted,
           reached ? Tr("Learn") : absl::Substitute(Tr("Lv $0"), skill.level()));
-    } else if (left != world.cooldowns().end() && skill.cooldown_ms() > 0) {
+    } else if (cooling > 0) {
       DrawCooldown(draw, min, max,
-                   std::min(static_cast<float>(left->second) /
+                   std::min(static_cast<float>(cooling) /
                                 static_cast<float>(skill.cooldown_ms()),
                             1.0f),
-                   left->second);
+                   cooling);
     }
     // The swing's on Space, and the number keys count from the next, with
     // Shift for the row above.
@@ -288,6 +357,55 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
     ImGui::PopID();
   }
   ImGui::End();
+  return used;
+}
+
+std::optional<uint32_t> Hotbar::BuildArcs(const std::vector<Figure>& figures,
+                                          const protocol::World& world,
+                                          uint32_t target,
+                                          uint32_t target_player,
+                                          const TouchControls& controls) {
+  const std::vector<HotbarSlot> shown =
+      Slots(figures, world, target, target_player);
+  if (shown.empty() || controls.skills.empty()) {
+    return std::nullopt;
+  }
+  const Fingers& fingers = TouchFingers();
+  // Under the windows, so that one over them takes the finger, as it does.
+  ImDrawList* draw = ImGui::GetBackgroundDrawList();
+  const std::size_t first = swing_ ? 1 : 0;
+  if (swing_) {
+    DrawDisc(draw, controls.attack, shown.front(), fingers.Held(kAttackButton));
+  }
+  // The other skills, as many as the arcs have room for at a time, a page
+  // each, which the page's button turns.
+  const std::size_t room = controls.skills.size();
+  const std::size_t pages = (shown.size() - first + room - 1) / room;
+  if (pages > 1 && fingers.Pressed(kPageButton)) {
+    page_ = (page_ + 1) % pages;
+  }
+  page_ = std::min(page_, pages > 0 ? pages - 1 : 0);
+  std::optional<uint32_t> used;
+  for (std::size_t place = 0; place < room; ++place) {
+    const std::size_t slot = first + page_ * room + place;
+    if (slot >= shown.size()) {
+      break;
+    }
+    const int button = SkillButton(static_cast<int>(place));
+    DrawDisc(draw, controls.skills[place], shown[slot], fingers.Held(button));
+    if (shown[slot].known && fingers.Pressed(button)) {
+      used = shown[slot].skill->id();
+    }
+  }
+  if (pages > 1) {
+    const ImVec2 centre{controls.page.centre.x, controls.page.centre.y};
+    DrawRoundButton(draw, centre, controls.page.radius, ICON_FA_ROTATE,
+                    fingers.Held(kPageButton));
+    DrawCentered(draw, GetFonts().bold,
+                 {centre.x, centre.y + controls.page.radius * 0.62f},
+                 controls.page.radius * 0.42f, colors::kGoldLight,
+                 absl::StrCat(page_ + 1, "/", pages));
+  }
   return used;
 }
 

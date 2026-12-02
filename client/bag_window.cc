@@ -344,6 +344,13 @@ std::optional<protocol::ItemAction> ItemSlot(const ItemTable& items,
         empty) {
       action = MoveTo(place, InBag(*empty));
     }
+    // Half a stack, into the bag's first empty slot, as a drag with Shift
+    // does, which a finger can't.
+    if (place.has_bag() && stack->count() > 1 &&
+        ImGui::MenuItem(TrLabel("Split"), nullptr, false, empty.has_value()) &&
+        empty) {
+      action = MoveTo(place, InBag(*empty), stack->count() / 2);
+    }
     if (ImGui::MenuItem(TrLabel("Throw away"))) {
       *action.emplace().mutable_destroy() = place;
     }
