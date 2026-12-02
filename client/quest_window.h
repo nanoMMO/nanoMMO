@@ -1,6 +1,8 @@
 #ifndef NANOMMO_CLIENT_QUEST_WINDOW_H_
 #define NANOMMO_CLIENT_QUEST_WINDOW_H_
 
+#include <raylib.h>
+
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -66,10 +68,11 @@ class QuestLog {
 void MarkQuestGivers(std::vector<Figure>& figures, const Content& content,
                      const protocol::Quests& yours);
 
-/// The quests the player's on, on the right, from top down, under the
-/// minimap, with how many they've killed for each.
+/// The quests the player's on, from top down, with how many they've killed
+/// for each. On a computer they're right-aligned to at, under the minimap. A
+/// touch screen has room for one, which goes from at to the right.
 void DrawQuestTracker(const Content& content, const protocol::Quests& yours,
-                      float top);
+                      Vector2 at, bool touch);
 
 }  // namespace nanommo
 

@@ -28,11 +28,6 @@ constexpr float kPi = std::numbers::pi_v<float>;
 // Half the world, a quarter turn to each side of the way the camera looks.
 constexpr float kSpan = kPi;
 
-// In points, at a scale of one.
-constexpr float kWidth = 620.0f;
-constexpr float kHeight = 36.0f;
-constexpr float kTop = 14.0f;
-
 // Nearer the middle than this share of each half, a mark says how far it is.
 constexpr float kNear = 0.12f;
 
@@ -173,14 +168,14 @@ std::vector<CompassMark> CompassMarks(const std::vector<Figure>& figures,
   return marks;
 }
 
-void DrawCompass(float heading, const std::vector<CompassMark>& marks) {
+void DrawCompass(float heading, const std::vector<CompassMark>& marks,
+                 const Box& place) {
   // Under the windows, so that one dragged over it covers it.
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   const Fonts& fonts = GetFonts();
-  const ImVec2 screen = ImGui::GetIO().DisplaySize;
-  const float width = std::min(Ui(kWidth), screen.x * 0.6f);
-  const float height = Ui(kHeight);
-  const ImVec2 min{(screen.x - width) / 2.0f, Ui(kTop)};
+  const float width = place.max.x - place.min.x;
+  const float height = place.max.y - place.min.y;
+  const ImVec2 min{place.min.x, place.min.y};
   const ImVec2 max{min.x + width, min.y + height};
   const float middle = (min.x + max.x) / 2.0f;
   const float half = width / 2.0f;

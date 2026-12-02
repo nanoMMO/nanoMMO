@@ -45,11 +45,13 @@ class LandMap {
   /// The minimap, with the monster you picked, by its id, where you're
   /// walking to, if you are, and Campus Martius's standards, in their
   /// holders' colours, turned to the heading the camera looks along if the
-  /// player chose that. Scrolling over it, or its buttons, zoom in and out.
-  /// Returns true when its map button's clicked.
+  /// player chose that. Its window's top left corner is at top_left, and its
+  /// disc's radius is in points at a scale of one. Scrolling over it, or its
+  /// buttons, zoom in and out. Returns true when its map button's clicked.
   bool DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
                    std::optional<Vector3> destination, float heading,
-                   MinimapTurn turn, const std::vector<Banner>& standards = {});
+                   MinimapTurn turn, Vector2 top_left, float radius,
+                   const std::vector<Banner>& standards = {});
 
   /// How far down the screen the minimap reaches, in points, for what goes
   /// under it.

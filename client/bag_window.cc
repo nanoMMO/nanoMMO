@@ -16,6 +16,7 @@
 #include "absl/strings/substitute.h"
 #include "client/icon.h"
 #include "client/names.h"
+#include "client/safe_area.h"
 #include "client/theme.h"
 #include "client/translations.h"
 #include "extras/IconsFontAwesome6.h"
@@ -430,8 +431,10 @@ std::optional<protocol::ItemAction> BagWindow::Build(
     return action;
   }
   const ImVec2 display = ImGui::GetIO().DisplaySize;
-  ImGui::SetNextWindowPos({display.x - Ui(18.0f), display.y * 0.55f},
-                          ImGuiCond_FirstUseEver, {1.0f, 0.5f});
+  // On the right, inside the screen's safe area.
+  ImGui::SetNextWindowPos(
+      {display.x - ScreenSafeArea().right - Ui(18.0f), display.y * 0.55f},
+      ImGuiCond_FirstUseEver, {1.0f, 0.5f});
   if (BeginPanel("Bag", &visible_,
                  ImGuiWindowFlags_AlwaysAutoResize |
                      ImGuiWindowFlags_NoSavedSettings)) {

@@ -36,7 +36,7 @@ void RoundTrip::Acked(uint32_t acked, double now) {
   sent_.erase(sent_.begin(), std::next(sent));
 }
 
-float DrawRoundTrip(float milliseconds, float top) {
+float DrawRoundTrip(float milliseconds, float top, float right) {
   if (milliseconds == 0.0f) {
     return 0.0f;
   }
@@ -45,7 +45,6 @@ float DrawRoundTrip(float milliseconds, float top) {
   ImFont* font = GetFonts().bold;
   const float size = Ui(13.0f);
   const ImVec2 extent = font->CalcTextSizeA(size, FLT_MAX, 0.0f, text.c_str());
-  const float right = ImGui::GetIO().DisplaySize.x - Ui(24.0f);
   DrawShadowedText(ImGui::GetBackgroundDrawList(), font, size,
                    {right - extent.x, top + Ui(6.0f)}, colors::kMuted,
                    text.c_str());

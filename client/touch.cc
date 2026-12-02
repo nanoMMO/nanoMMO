@@ -119,6 +119,9 @@ void Fingers::Update(std::span<const TouchPoint> points, const Zones& zones,
     }
   }
   down_ = std::move(down);
+  if (const Finger* thumb = Owned(Owner::kStick)) {
+    last_stick_ = thumb->landed;
+  }
 
   // The world's fingers turn the camera, one by dragging, and zoom it, two by
   // pinching.
@@ -205,16 +208,22 @@ TouchControls TouchControlsIn(Box screen) {
   const float height = screen.max.y - screen.min.y;
   controls.stick = {.min = {screen.min.x, screen.min.y + height * 0.25f},
                     .max = {screen.min.x + width * 0.4f, screen.max.y}};
+  constexpr float kRest = kEdge + kStickReach + 28.0f;
+  controls.stick_rest = {.centre = {screen.min.x + kRest, screen.max.y - kRest},
+                         .radius = kStickReach};
   return controls;
 }
 
-void DrawStick(const Fingers& fingers) {
-  const Finger* thumb = fingers.Owned(Owner::kStick);
-  if (thumb == nullptr) {
-    return;
-  }
+void DrawStick(const Fingers& fingers, const TouchControls& controls) {
   // Under the windows, as the compass is.
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
+  const Finger* thumb = fingers.Owned(Owner::kStick);
+  if (thumb == nullptr) {
+    const ImVec2 rest =
+        Im(fingers.last_stick().value_or(controls.stick_rest.centre));
+    draw->AddCircle(rest, kStickReach, Faded(colors::kBrass, 0.35f), 0, 2.0f);
+    return;
+  }
   const ImVec2 base = Im(thumb->landed);
   draw->AddCircleFilled(base, kStickReach, Faded(colors::kNight, 0.35f));
   draw->AddCircle(base, kStickReach, Faded(colors::kBrass, 0.8f), 0, 2.0f);

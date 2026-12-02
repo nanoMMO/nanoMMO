@@ -20,14 +20,11 @@ namespace nanommo {
 
 namespace {
 
-// In points, at a scale of one: from the corner of the screen, the portrait's
-// radius, and the plate beside it.
-constexpr float kMargin = 18.0f;
+// The portrait's radius, and the plate beside it, in points at a scale of
+// one.
 constexpr float kPortrait = 40.0f;
 constexpr float kPlateWidth = 300.0f;
 constexpr float kPlateHeight = 66.0f;
-// The target's frame, from the top of the screen.
-constexpr float kTargetTop = 70.0f;
 
 // Close up on the face, a little from one side, as portraits are.
 constexpr Camera3D kPortraitCamera{
@@ -87,22 +84,22 @@ void PlayerFrame::Render(const Renderer& renderer) {
 }
 
 void PlayerFrame::Draw(const std::vector<Figure>& figures,
-                       const protocol::World& world) const {
+                       const protocol::World& world, Vector2 corner) const {
   const auto you = std::ranges::find_if(figures, &Figure::you);
   // Our level comes with our name, once a second, so the frame waits for it.
   if (you == figures.end() || you->level == 0) {
     return;
   }
   const float radius = Ui(kPortrait);
-  const ImVec2 centre{Ui(kMargin) + radius + Ui(4.0f),
-                      Ui(kMargin) + radius + Ui(4.0f)};
+  const ImVec2 centre{corner.x + radius + Ui(4.0f),
+                      corner.y + radius + Ui(4.0f)};
   const ImVec2 plate_min{centre.x, centre.y - Ui(kPlateHeight) / 2.0f};
   const ImVec2 plate_max{centre.x + Ui(kPlateWidth),
                          centre.y + Ui(kPlateHeight) / 2.0f};
   // Your faction goes under the plate, once you've sworn to one.
   const auto faction = factions_.find(you->faction);
   const bool sworn = faction != factions_.end();
-  BeginFrame("You", {Ui(kMargin), Ui(kMargin)},
+  BeginFrame("You", {corner.x, corner.y},
              {plate_max.x,
               sworn ? plate_max.y + Ui(30.0f) : centre.y + radius + Ui(8.0f)});
   ImDrawList* draw = ImGui::GetWindowDrawList();
@@ -180,7 +177,7 @@ void PlayerFrame::Draw(const std::vector<Figure>& figures,
 }
 
 bool DrawTargetFrame(const std::vector<Figure>& figures, uint32_t target,
-                     uint32_t target_player) {
+                     uint32_t target_player, Vector2 corner) {
   const auto picked = std::ranges::find_if(figures, [&](const Figure& f) {
     return Picked(f, target, target_player);
   });
@@ -188,11 +185,10 @@ bool DrawTargetFrame(const std::vector<Figure>& figures, uint32_t target,
     return false;
   }
   const float radius = Ui(26.0f);
-  // Under the compass, and the distance under it.
-  const float middle = Ui(kTargetTop) + Ui(kPlateHeight) / 2.0f;
-  const float width = radius + Ui(250.0f);
-  const ImVec2 centre{(ImGui::GetIO().DisplaySize.x - width) / 2.0f + radius,
-                      middle};
+  // The plate starts at the ring's centre. The box keeps 6 points on the left
+  // for the ring's rim, and 4 over the plate.
+  const float middle = corner.y + Ui(4.0f) + Ui(kPlateHeight) / 2.0f - Ui(6.0f);
+  const ImVec2 centre{corner.x + Ui(6.0f) + radius, middle};
   const ImVec2 plate_min{centre.x, middle - Ui(kPlateHeight) / 2.0f + Ui(6.0f)};
   const ImVec2 plate_max{centre.x + Ui(250.0f),
                          middle + Ui(kPlateHeight) / 2.0f - Ui(6.0f)};

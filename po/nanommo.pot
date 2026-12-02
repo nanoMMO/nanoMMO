@@ -381,6 +381,22 @@ msgid "Keys"
 msgstr ""
 
 #: client/help_window.cc
+msgid "The stick in the bottom left walks, and pushed far, it runs."
+msgstr ""
+
+#: client/help_window.cc
+msgid "Tap the ground, or a place on the map, and you walk there, round what's in the way."
+msgstr ""
+
+#: client/help_window.cc
+msgid "Drag across the world to turn the camera, and pinch to zoom in and out."
+msgstr ""
+
+#: client/help_window.cc
+msgid "A gate takes you to another land."
+msgstr ""
+
+#: client/help_window.cc
 msgid "W A S D, or the arrows, walk, and Shift runs."
 msgstr ""
 
@@ -393,7 +409,23 @@ msgid "Q and E, or the right button held down, turn the camera, and the mouse wh
 msgstr ""
 
 #: client/help_window.cc
-msgid "A gate takes you to another land."
+msgid "Tap a monster to pick it. Its name and health show over it, and in the frame at the top, which a tap lets go of."
+msgstr ""
+
+#: client/help_window.cc
+msgid "The big button in the bottom right swings what you hold at the monster you picked. Too far away, you run up to it first."
+msgstr ""
+
+#: client/help_window.cc
+msgid "The buttons round it use your skills, a page at a time, which the last one turns. Trainers teach you more of them."
+msgstr ""
+
+#: client/help_window.cc
+msgid "A monster's attack shows on the ground before it lands, filling as it comes: step out of its shape."
+msgstr ""
+
+#: client/help_window.cc
+msgid "When you die, wait for the count, then tap Respawn."
 msgstr ""
 
 #: client/help_window.cc
@@ -409,15 +441,15 @@ msgid "1 to 9 use the skills on the hotbar, and with Shift, those on its second 
 msgstr ""
 
 #: client/help_window.cc
-msgid "A monster's attack shows on the ground before it lands, filling as it comes: step out of its shape."
-msgstr ""
-
-#: client/help_window.cc
 msgid "When you die, wait for the count, then click Respawn."
 msgstr ""
 
 #: client/help_window.cc
 msgid "What a monster drops goes into your bag (I)."
+msgstr ""
+
+#: client/help_window.cc
+msgid "Tap an item twice to use it, wear it, or take it off. Hold it for its menu, where Split moves half a stack."
 msgstr ""
 
 #: client/help_window.cc
@@ -533,6 +565,14 @@ msgstr ""
 
 #: client/hotbar.cc client/menu.cc
 msgid "Space"
+msgstr ""
+
+#: client/layout.cc
+msgid "Turn the phone"
+msgstr ""
+
+#: client/layout.cc
+msgid "nanoMMO is played with the phone on its side."
 msgstr ""
 
 #: client/local_connection.cc
@@ -851,6 +891,82 @@ msgstr ""
 
 #: client/menu.cc
 msgid "Throw it away"
+msgstr ""
+
+#: client/menu.cc
+msgid "The stick, bottom left"
+msgstr ""
+
+#: client/menu.cc
+msgid "Walk, and pushed far, run"
+msgstr ""
+
+#: client/menu.cc
+msgid "Tap the ground"
+msgstr ""
+
+#: client/menu.cc
+msgid "Tap a monster"
+msgstr ""
+
+#: client/menu.cc
+msgid "Tap someone"
+msgstr ""
+
+#: client/menu.cc
+msgid "Tap the target's frame"
+msgstr ""
+
+#: client/menu.cc
+msgid "Let go of it"
+msgstr ""
+
+#: client/menu.cc
+msgid "The big button, bottom right"
+msgstr ""
+
+#: client/menu.cc
+msgid "The buttons round it"
+msgstr ""
+
+#: client/menu.cc
+msgid "Skills, and the next page of them"
+msgstr ""
+
+#: client/menu.cc
+msgid "Drag across the world"
+msgstr ""
+
+#: client/menu.cc
+msgid "Pinch"
+msgstr ""
+
+#: client/menu.cc
+msgid "The bag's button"
+msgstr ""
+
+#: client/menu.cc
+msgid "The menu's button"
+msgstr ""
+
+#: client/menu.cc
+msgid "The other windows, and the settings"
+msgstr ""
+
+#: client/menu.cc
+msgid "Tap an item twice"
+msgstr ""
+
+#: client/menu.cc
+msgid "Use it, or wear it"
+msgstr ""
+
+#: client/menu.cc
+msgid "Hold an item"
+msgstr ""
+
+#: client/menu.cc
+msgid "Its menu, with Split for half a stack"
 msgstr ""
 
 #: client/menu.cc

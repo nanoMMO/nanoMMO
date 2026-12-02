@@ -22,8 +22,6 @@ namespace nanommo {
 namespace {
 
 // In points, at a scale of one.
-constexpr float kMargin = 18.0f;
-constexpr ImVec2 kSize{440.0f, 240.0f};
 constexpr float kButton = 23.0f;
 constexpr float kRim = 4.0f;
 
@@ -108,8 +106,8 @@ std::size_t ChatWindow::Unread(const std::deque<protocol::Chat>& lines,
 }
 
 std::optional<std::string> ChatWindow::Build(
-    const std::deque<protocol::Chat>& lines, const Content& content) {
-  const ImVec2 display = ImGui::GetIO().DisplaySize;
+    const std::deque<protocol::Chat>& lines, const Content& content,
+    const Box& place, const Box& button) {
   const bool enter = !ImGui::GetIO().WantTextInput &&
                      ImGui::IsKeyPressed(ImGuiKey_Enter, false);
   if (!open_) {
@@ -119,11 +117,9 @@ std::optional<std::string> ChatWindow::Build(
     // as the disc stays in the corner, and above and to the right of it for
     // the count of new lines.
     const float room = Ui(kRim);
-    ImGui::SetNextWindowPos(
-        {Ui(kMargin) - room, display.y - Ui(kMargin) + room}, ImGuiCond_Always,
-        {0.0f, 1.0f});
+    ImGui::SetNextWindowPos({button.min.x, button.min.y}, ImGuiCond_Always);
     ImGui::SetNextWindowSize(
-        {room + radius * 2.0f + Ui(14.0f), Ui(6.0f) + radius * 2.0f + room});
+        {button.max.x - button.min.x, button.max.y - button.min.y});
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.0f, 0.0f});
     ImGui::Begin("Chat closed", nullptr,
                  ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
@@ -166,15 +162,14 @@ std::optional<std::string> ChatWindow::Build(
     return std::nullopt;
   }
 
-  ImGui::SetNextWindowPos({Ui(kMargin), display.y - Ui(kMargin)},
-                          ImGuiCond_Always, {0.0f, 1.0f});
-  ImGui::SetNextWindowSize(Ui(kSize));
+  ImGui::SetNextWindowPos({place.min.x, place.min.y}, ImGuiCond_Always);
+  ImGui::SetNextWindowSize(
+      {place.max.x - place.min.x, place.max.y - place.min.y});
   // Quieter while nobody's using it, so that it doesn't hide the world.
   const bool using_it =
       ImGui::GetIO().WantTextInput ||
-      ImGui::IsMouseHoveringRect(
-          {Ui(kMargin), display.y - Ui(kMargin) - Ui(kSize.y)},
-          {Ui(kMargin) + Ui(kSize.x), display.y - Ui(kMargin)}, false);
+      ImGui::IsMouseHoveringRect({place.min.x, place.min.y},
+                                 {place.max.x, place.max.y}, false);
   // Space presses the widget that ImGui's keyboard navigation is on, which
   // would open the field again after each line.
   bool open = true;

@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "client/animator.h"
+#include "client/touch.h"
 #include "content/monsters.h"
 
 namespace nanommo {
@@ -17,12 +18,12 @@ inline constexpr float kBossBarReach = 30.0f;
 /// the nearest boss within kBossBarReach, while it's alive. Or nullptr.
 const Figure* ShownBoss(const std::vector<Figure>& figures, uint32_t target);
 
-/// The boss's bar, across the top of the screen, under the target's frame:
-/// its name, its health, with a mark where each phase after the first starts,
-/// and the phase it's in. Or from top, in pixels from the top of the screen,
-/// as under Campus Martius's board.
+/// The boss's bar, under the target's frame, with its name, its health, a
+/// mark where each phase after the first starts, and the phase it's in. It's
+/// in the middle of its place, no wider, or from top, in pixels from the top
+/// of the screen, as under Campus Martius's board on a computer.
 void DrawBossBar(const Figure& boss, const MonsterTable& monsters,
-                 float top = 0.0f);
+                 const Box& place, float top = 0.0f);
 
 }  // namespace nanommo
 

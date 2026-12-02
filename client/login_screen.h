@@ -72,8 +72,9 @@ class LoginScreen {
   std::optional<protocol::LoginRequest> BuildCharacters();
   std::optional<protocol::LoginRequest> BuildCreate();
   /// The character on its stage, in the middle, to turn and look at, with its
-  /// name and a line under it.
-  void DrawStage(const std::string& name, const std::string& line);
+  /// name and a line under it, no lower than bottom.
+  void DrawStage(const std::string& name, const std::string& line,
+                 float bottom);
   /// To the screen that makes a character, which starts with looks picked at
   /// random, so that no two players start out alike.
   void StartCreating();

@@ -10,6 +10,7 @@
 
 #include "client/animator.h"
 #include "client/standards.h"
+#include "client/touch.h"
 
 namespace nanommo {
 
@@ -49,7 +50,8 @@ std::vector<CompassMark> CompassMarks(
 /// the camera, with its points, and the marks on it. The monster you picked
 /// and the quests stay at its ends while they're behind you, so that you
 /// know which way to turn.
-void DrawCompass(float heading, const std::vector<CompassMark>& marks);
+void DrawCompass(float heading, const std::vector<CompassMark>& marks,
+                 const Box& place);
 
 }  // namespace nanommo
 

@@ -22,11 +22,8 @@ namespace nanommo {
 
 namespace {
 
-// In points at the interface's scale: under the target's frame, where a
-// boss's bar goes elsewhere, which goes under the board here.
-constexpr float kTop = 146.0f;
-constexpr float kHeight = 114.0f;
-// Each faction's place on the board's second line.
+// Each faction's place on the board's second line, in points at the
+// interface's scale, when there's room for it.
 constexpr float kFactionWidth = 150.0f;
 
 // The count the map has for the faction, or 0 for one it hasn't got.
@@ -65,16 +62,20 @@ std::vector<std::pair<uint32_t, uint32_t>> Standards(
   return standards;
 }
 
-float DrawBattleBoard(const protocol::Battle& battle, const Content& content) {
+float DrawBattleBoard(const protocol::Battle& battle, const Content& content,
+                      const Box& place) {
   const std::map<uint32_t, factions::Faction>& factions = content.factions;
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   const Fonts& fonts = GetFonts();
   const std::vector<Rank> ranked = Ranked(battle, factions);
-  const float width =
-      Ui(kFactionWidth) *
+  // As wide as the factions, or the place, if it's narrower.
+  const float factions_across =
       static_cast<float>(std::max<std::size_t>(ranked.size(), 2));
-  const ImVec2 min{(ImGui::GetIO().DisplaySize.x - width) / 2.0f, Ui(kTop)};
-  const ImVec2 max{min.x + width, min.y + Ui(kHeight)};
+  const float faction_width = std::min(
+      Ui(kFactionWidth), (place.max.x - place.min.x) / factions_across);
+  const float width = faction_width * factions_across;
+  const ImVec2 min{(place.min.x + place.max.x - width) / 2.0f, place.min.y};
+  const ImVec2 max{min.x + width, place.max.y};
   DrawPanel(draw, min, max, 0.85f);
 
   // Its name, as the land's, and the time it has left, as a war's is.
@@ -89,7 +90,7 @@ float DrawBattleBoard(const protocol::Battle& battle, const Content& content) {
   const float line = min.y + Ui(36.0f);
   float left =
       min.x +
-      (width - Ui(kFactionWidth) * static_cast<float>(ranked.size())) / 2.0f;
+      (width - faction_width * static_cast<float>(ranked.size())) / 2.0f;
   for (const Rank& rank : ranked) {
     const factions::Faction& faction = factions.at(rank.faction);
     const Color color = GetColor(faction.color());
@@ -105,7 +106,7 @@ float DrawBattleBoard(const protocol::Battle& battle, const Content& content) {
     DrawShadowedText(draw, fonts.text, Ui(13.0f),
                      {left + Ui(26.0f), line + Ui(22.0f)}, colors::kMuted,
                      under.c_str());
-    left += Ui(kFactionWidth);
+    left += faction_width;
   }
 
   // And each standard, its mark in the colour of the faction that holds it,

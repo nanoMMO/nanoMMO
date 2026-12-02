@@ -101,6 +101,9 @@ class Fingers {
   /// still for half a second.
   std::optional<Vector2> long_press() const { return long_press_; }
 
+  /// Where the stick's base was last, once a thumb has held it.
+  std::optional<Vector2> last_stick() const { return last_stick_; }
+
   /// Where the world was tapped this frame, if it was.
   std::optional<Vector2> tap() const { return tap_; }
 
@@ -116,6 +119,7 @@ class Fingers {
   std::vector<Finger> down_;
   bool lifted_ = false;
   std::optional<Vector2> long_press_;
+  std::optional<Vector2> last_stick_;
   std::optional<Vector2> tap_;
   Vector2 drag_{};
   float pinch_ = 1.0f;
@@ -145,6 +149,8 @@ struct TouchControls {
   Circle page;
   std::vector<Circle> skills;
   Box stick;
+  /// Where the stick's ring shows before a thumb has held it.
+  Circle stick_rest;
 
   /// The buttons, as Zones has them, with the attack button first, the page's
   /// next, and the skills after them.
@@ -160,8 +166,8 @@ inline constexpr int SkillButton(int skill) { return 2 + skill; }
 TouchControls TouchControlsIn(Box screen);
 
 /// The stick, while a thumb holds it, with its base, a ring as far as it
-/// reaches, and its knob.
-void DrawStick(const Fingers& fingers);
+/// reaches, and its knob, and otherwise a faint ring where it was last.
+void DrawStick(const Fingers& fingers, const TouchControls& controls);
 
 }  // namespace nanommo
 

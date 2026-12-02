@@ -18,9 +18,7 @@ namespace nanommo {
 
 namespace {
 
-// In points, at a scale of one: from the top of the screen, under the
-// target's frame, and the bar's size.
-constexpr float kTop = 146.0f;
+// The bar's size, in points at a scale of one, when there's room for it.
 constexpr float kWidth = 520.0f;
 constexpr float kHeight = 18.0f;
 
@@ -51,11 +49,12 @@ const Figure* ShownBoss(const std::vector<Figure>& figures, uint32_t target) {
   return shown;
 }
 
-void DrawBossBar(const Figure& boss, const MonsterTable& monsters, float from) {
+void DrawBossBar(const Figure& boss, const MonsterTable& monsters,
+                 const Box& place, float from) {
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
-  const float width = Ui(kWidth);
-  const float left = (ImGui::GetIO().DisplaySize.x - width) / 2.0f;
-  const float top = from > 0.0f ? from : Ui(kTop);
+  const float width = std::min(Ui(kWidth), place.max.x - place.min.x);
+  const float left = (place.min.x + place.max.x - width) / 2.0f;
+  const float top = from > 0.0f ? from : place.min.y;
   DrawTitle(draw, {left + width / 2.0f, top}, Ui(20.0f), boss.name.c_str());
 
   const ImVec2 min{left, top + Ui(28.0f)};

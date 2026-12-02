@@ -7,6 +7,7 @@
 #include <cfloat>
 #include <cmath>
 #include <cstddef>
+#include <span>
 #include <string>
 #include <utility>
 
@@ -57,6 +58,23 @@ constexpr std::array<std::pair<const char*, const char*>, 21> kKeys = {{
     {N_("Drag an item out of the bag"), N_("Throw it away")},
 }};
 
+// The same, for a touch screen.
+constexpr std::array<std::pair<const char*, const char*>, 13> kTouch = {{
+    {N_("The stick, bottom left"), N_("Walk, and pushed far, run")},
+    {N_("Tap the ground"), N_("Walk there")},
+    {N_("Tap a monster"), N_("Pick it, to fight")},
+    {N_("Tap someone"), N_("Talk, learn or take a quest")},
+    {N_("Tap the target's frame"), N_("Let go of it")},
+    {N_("The big button, bottom right"), N_("Swing what you hold")},
+    {N_("The buttons round it"), N_("Skills, and the next page of them")},
+    {N_("Drag across the world"), N_("Turn the camera")},
+    {N_("Pinch"), N_("Zoom in and out")},
+    {N_("The bag's button"), N_("Your bag")},
+    {N_("The menu's button"), N_("The other windows, and the settings")},
+    {N_("Tap an item twice"), N_("Use it, or wear it")},
+    {N_("Hold an item"), N_("Its menu, with Split for half a stack")},
+}};
+
 // In points: a round button's radius, as the chat's is, and the room round
 // the row for the buttons' rims, which the window would cut.
 constexpr float kRound = 23.0f;
@@ -81,8 +99,10 @@ bool BarButton(const char* id, const char* icon, bool on, const char* tip) {
 }  // namespace
 
 void BuildKeys() {
+  using Keys = std::span<const std::pair<const char*, const char*>>;
+  const Keys keys = TouchScreen() ? Keys(kTouch) : Keys(kKeys);
   if (ImGui::BeginTable("Keys", 2, ImGuiTableFlags_RowBg)) {
-    for (const auto& [key, does] : kKeys) {
+    for (const auto& [key, does] : keys) {
       ImGui::TableNextRow();
       ImGui::TableNextColumn();
       ImGui::PushFont(GetFonts().bold, 0.0f);
@@ -290,18 +310,11 @@ void Menu::BuildSettings(Settings& settings, bool* reset_hotbar) {
   EndPanel();
 }
 
-void Menu::BuildButtons(const OpenWindows& windows) {
-  const ImVec2 display = ImGui::GetIO().DisplaySize;
-  // As far in from the corner as the chat's button is from its own, with room
-  // round them for their rims, and nothing behind them. A touch screen's
-  // corner is the attack button's, so there they're along the bottom, in the
-  // middle.
-  const bool touch = TouchScreen();
+void Menu::BuildButtons(const OpenWindows& windows, const Box& place) {
+  // From their place's bottom right, with room round them for their rims.
   const float room = Ui(kRimRoom);
-  ImGui::SetNextWindowPos(
-      {touch ? display.x / 2.0f : display.x - Ui(18.0f) + room,
-       display.y - Ui(18.0f) + room},
-      ImGuiCond_Always, {touch ? 0.5f : 1.0f, 1.0f});
+  ImGui::SetNextWindowPos({place.max.x, place.max.y}, ImGuiCond_Always,
+                          {1.0f, 1.0f});
   ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {room, room});
   ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, Ui(ImVec2{10.0f, 10.0f}));
   ImGui::Begin("Buttons", nullptr,
@@ -311,6 +324,7 @@ void Menu::BuildButtons(const OpenWindows& windows) {
                    ImGuiWindowFlags_NoFocusOnAppearing |
                    ImGuiWindowFlags_NoSavedSettings);
   // A touch screen has the bag's alone, and the menu lists the rest.
+  const bool touch = TouchScreen();
   const auto button = [](const char* id, const char* icon, bool* open,
                          const char* tip) {
     if (BarButton(id, icon, *open, tip)) {

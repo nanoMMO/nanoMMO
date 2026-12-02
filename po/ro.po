@@ -393,6 +393,22 @@ msgid "Keys"
 msgstr "Taste"
 
 #: client/help_window.cc
+msgid "The stick in the bottom left walks, and pushed far, it runs."
+msgstr "Joystickul din stânga jos mută personajul, iar împins mult, îl face să alerge."
+
+#: client/help_window.cc
+msgid "Tap the ground, or a place on the map, and you walk there, round what's in the way."
+msgstr "O atingere pe pământ sau pe un loc de pe hartă duce personajul până acolo, ocolind ce-i stă în cale."
+
+#: client/help_window.cc
+msgid "Drag across the world to turn the camera, and pinch to zoom in and out."
+msgstr "Un deget tras peste lume rotește camera, iar două degete strânse sau desfăcute apropie și depărtează."
+
+#: client/help_window.cc
+msgid "A gate takes you to another land."
+msgstr "O poartă duce într-un alt ținut."
+
+#: client/help_window.cc
 msgid "W A S D, or the arrows, walk, and Shift runs."
 msgstr "Cu W A S D sau cu săgețile se merge, iar cu Shift se aleargă."
 
@@ -405,8 +421,24 @@ msgid "Q and E, or the right button held down, turn the camera, and the mouse wh
 msgstr "Q și E, sau butonul din dreapta ținut apăsat, rotesc camera, iar rotița mouse-ului apropie și depărtează."
 
 #: client/help_window.cc
-msgid "A gate takes you to another land."
-msgstr "O poartă duce într-un alt ținut."
+msgid "Tap a monster to pick it. Its name and health show over it, and in the frame at the top, which a tap lets go of."
+msgstr "Un monstru se alege atingându-l. Numele și viața lui apar deasupra lui și în chenarul de sus, iar o atingere pe chenar renunță la el."
+
+#: client/help_window.cc
+msgid "The big button in the bottom right swings what you hold at the monster you picked. Too far away, you run up to it first."
+msgstr "Butonul mare din dreapta jos lovește monstrul ales cu ce e în mână. Dacă e prea departe, personajul aleargă întâi până la el."
+
+#: client/help_window.cc
+msgid "The buttons round it use your skills, a page at a time, which the last one turns. Trainers teach you more of them."
+msgstr "Butoanele din jurul lui folosesc abilitățile, câte o pagină, pe care o schimbă ultimul buton. De la antrenori se învață mai multe."
+
+#: client/help_window.cc
+msgid "A monster's attack shows on the ground before it lands, filling as it comes: step out of its shape."
+msgstr "Atacul unui monstru apare pe pământ înainte să lovească și se umple pe măsură ce vine: din forma lui trebuie ieșit la timp."
+
+#: client/help_window.cc
+msgid "When you die, wait for the count, then tap Respawn."
+msgstr "După moarte, se așteaptă numărătoarea, apoi se atinge Renaștere."
 
 #: client/help_window.cc
 msgid "Click a monster to pick it. Its name and health show over it, and in the frame at the top."
@@ -421,16 +453,16 @@ msgid "1 to 9 use the skills on the hotbar, and with Shift, those on its second 
 msgstr "Tastele de la 1 la 9 folosesc abilitățile din bara de abilități, iar cu Shift, pe cele de pe al doilea rând. De la antrenori se învață mai multe."
 
 #: client/help_window.cc
-msgid "A monster's attack shows on the ground before it lands, filling as it comes: step out of its shape."
-msgstr "Atacul unui monstru apare pe pământ înainte să lovească și se umple pe măsură ce vine: din forma lui trebuie ieșit la timp."
-
-#: client/help_window.cc
 msgid "When you die, wait for the count, then click Respawn."
 msgstr "După moarte, se așteaptă numărătoarea, apoi se dă clic pe Renaștere."
 
 #: client/help_window.cc
 msgid "What a monster drops goes into your bag (I)."
 msgstr "Ce lasă în urmă un monstru ajunge în rucsac (I)."
+
+#: client/help_window.cc
+msgid "Tap an item twice to use it, wear it, or take it off. Hold it for its menu, where Split moves half a stack."
+msgstr "Cu două atingeri, un obiect se folosește, se îmbracă sau se scoate. Ținut apăsat, își deschide meniul, unde Împărțire mută jumătate din stivă."
 
 #: client/help_window.cc
 msgid "Double-click an item to use it, wear it, or take it off. Or drag it onto your character (C)."
@@ -549,6 +581,14 @@ msgstr "De la un antrenor, la nivelul $0. Gata din nou după $1 s."
 #: client/hotbar.cc client/menu.cc
 msgid "Space"
 msgstr "Space"
+
+#: client/layout.cc
+msgid "Turn the phone"
+msgstr "Rotirea telefonului"
+
+#: client/layout.cc
+msgid "nanoMMO is played with the phone on its side."
+msgstr "nanoMMO se joacă cu telefonul ținut pe o parte."
 
 #: client/local_connection.cc
 msgid "You're playing offline: the world is yours alone, and nothing is saved."
@@ -870,6 +910,82 @@ msgstr "Un obiect tras afară din rucsac"
 #: client/menu.cc
 msgid "Throw it away"
 msgstr "Aruncarea lui"
+
+#: client/menu.cc
+msgid "The stick, bottom left"
+msgstr "Joystickul, stânga jos"
+
+#: client/menu.cc
+msgid "Walk, and pushed far, run"
+msgstr "Mers, iar împins mult, alergare"
+
+#: client/menu.cc
+msgid "Tap the ground"
+msgstr "Atingere pe pământ"
+
+#: client/menu.cc
+msgid "Tap a monster"
+msgstr "Atingere pe un monstru"
+
+#: client/menu.cc
+msgid "Tap someone"
+msgstr "Atingere pe cineva"
+
+#: client/menu.cc
+msgid "Tap the target's frame"
+msgstr "Atingere pe chenarul țintei"
+
+#: client/menu.cc
+msgid "Let go of it"
+msgstr "Renunțare la țintă"
+
+#: client/menu.cc
+msgid "The big button, bottom right"
+msgstr "Butonul mare, dreapta jos"
+
+#: client/menu.cc
+msgid "The buttons round it"
+msgstr "Butoanele din jurul lui"
+
+#: client/menu.cc
+msgid "Skills, and the next page of them"
+msgstr "Abilitățile și pagina lor următoare"
+
+#: client/menu.cc
+msgid "Drag across the world"
+msgstr "Un deget tras peste lume"
+
+#: client/menu.cc
+msgid "Pinch"
+msgstr "Două degete strânse sau desfăcute"
+
+#: client/menu.cc
+msgid "The bag's button"
+msgstr "Butonul rucsacului"
+
+#: client/menu.cc
+msgid "The menu's button"
+msgstr "Butonul meniului"
+
+#: client/menu.cc
+msgid "The other windows, and the settings"
+msgstr "Celelalte ferestre și setările"
+
+#: client/menu.cc
+msgid "Tap an item twice"
+msgstr "Două atingeri pe un obiect"
+
+#: client/menu.cc
+msgid "Use it, or wear it"
+msgstr "Folosire sau îmbrăcare"
+
+#: client/menu.cc
+msgid "Hold an item"
+msgstr "Un obiect ținut apăsat"
+
+#: client/menu.cc
+msgid "Its menu, with Split for half a stack"
+msgstr "Meniul lui, cu Împărțire pentru jumătate din stivă"
 
 #: client/menu.cc
 msgid "Menu"

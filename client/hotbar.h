@@ -51,13 +51,13 @@ class Hotbar {
                                 const protocol::World& world, uint32_t target,
                                 uint32_t target_player = 0) const;
 
-  /// Draws the bar, with each skill's icon and its key, and how long until
-  /// it's ready, or, while the player doesn't know it, the level it needs, or
-  /// Learn once they've reached it. Returns the skill the player used, with
-  /// its key or a click.
+  /// Draws the bar, up from its bottom middle, with each skill's icon and its
+  /// key, and how long until it's ready, or, while the player doesn't know it,
+  /// the level it needs, or Learn once they've reached it. Returns the skill
+  /// the player used, with its key or a click.
   std::optional<uint32_t> Build(const std::vector<Figure>& figures,
                                 const protocol::World& world, uint32_t target,
-                                uint32_t target_player = 0);
+                                uint32_t target_player, Vector2 bottom_middle);
 
   /// Draws the swing on the attack button, and the other skills on the arcs
   /// round it, a page at a time, as the bar draws them, and the page's button

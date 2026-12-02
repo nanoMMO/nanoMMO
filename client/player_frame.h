@@ -1,6 +1,8 @@
 #ifndef NANOMMO_CLIENT_PLAYER_FRAME_H_
 #define NANOMMO_CLIENT_PLAYER_FRAME_H_
 
+#include <raylib.h>
+
 #include <cstdint>
 #include <map>
 #include <utility>
@@ -29,8 +31,9 @@ class PlayerFrame {
   /// you look now.
   void Render(const Renderer& renderer);
 
-  void Draw(const std::vector<Figure>& figures,
-            const protocol::World& world) const;
+  /// Draws the frame, from its top left corner.
+  void Draw(const std::vector<Figure>& figures, const protocol::World& world,
+            Vector2 corner) const;
 
  private:
   std::map<uint32_t, factions::Faction> factions_;
@@ -39,10 +42,10 @@ class PlayerFrame {
 };
 
 /// The monster you picked, by its id, or in a duel, the player, by theirs,
-/// with its name, level and health, at the top in the middle, under the
+/// with its name, level and health, from its top left corner, under the
 /// compass, while there's one. Returns whether it was clicked.
 bool DrawTargetFrame(const std::vector<Figure>& figures, uint32_t target,
-                     uint32_t target_player = 0);
+                     uint32_t target_player, Vector2 corner);
 
 }  // namespace nanommo
 

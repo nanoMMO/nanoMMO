@@ -34,11 +34,8 @@ constexpr float kShallow = 1.5f;
 // How much the slopes' light and shade show.
 constexpr float kRelief = 1.6f;
 
-// In points, at a scale of one: the minimap's radius, inside its ring, the
-// ring's width, and its margin from the screen's corner.
-constexpr float kRadius = 100.0f;
+// How wide the minimap's ring is, in points at a scale of one.
 constexpr float kRing = 7.0f;
-constexpr float kMargin = 18.0f;
 
 constexpr ImU32 kOutline = IM_COL32(0, 0, 0, 210);
 constexpr ImU32 kPlayer = IM_COL32(150, 200, 255, 255);
@@ -368,20 +365,19 @@ void LandMap::set_zoom(int zoom) {
 
 bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
                           std::optional<Vector3> destination, float heading,
-                          MinimapTurn turn,
+                          MinimapTurn turn, Vector2 top_left,
+                          float radius_points,
                           const std::vector<Banner>& standards) {
   const auto you = std::ranges::find_if(figures, &Figure::you);
   if (texture_.id == 0 || you == figures.end()) {
     bottom_ = 0.0f;
     return false;
   }
-  const ImVec2 screen = ImGui::GetIO().DisplaySize;
-  const float radius = Ui(kRadius);
+  const float radius = Ui(radius_points);
   const float ring = Ui(kRing);
   const float outer = radius + ring;
   const ImVec2 size{2.0f * outer + Ui(8.0f), 2.0f * outer + Ui(36.0f)};
-  ImGui::SetNextWindowPos({screen.x - Ui(kMargin), Ui(kMargin)},
-                          ImGuiCond_Always, {1.0f, 0.0f});
+  ImGui::SetNextWindowPos({top_left.x, top_left.y}, ImGuiCond_Always);
   ImGui::SetNextWindowSize(size);
   ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.0f, 0.0f});
   ImGui::Begin("Minimap", nullptr,

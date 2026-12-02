@@ -4,11 +4,19 @@
   the page can't scroll, so a Space, an arrow or a Page Down has nothing to move,
   and reaches the game alone. Emscripten puts the client's script where SCRIPT is.
   A gateway to the servers goes in the address: ?gateway=ws://localhost:8090.
+  On a phone the canvas goes under the notch (viewport-fit=cover), fingers neither
+  scroll nor zoom it, and the keyboard covers the game rather than shrinking it, so
+  the HUD keeps its places while the player types. #safe-area's padding is the
+  phone's safe area, which the client reads (client/safe_area.cc). ?touch=1 or
+  ?touch=0 turns the touch controls on or off.
 -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=overlays-content"
+    />
     <title>nanoMMO</title>
     <style>
       html,
@@ -21,6 +29,18 @@
       canvas {
         display: block;
         outline: none;
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+      }
+      #safe-area {
+        position: fixed;
+        inset: 0;
+        padding: env(safe-area-inset-top) env(safe-area-inset-right)
+          env(safe-area-inset-bottom) env(safe-area-inset-left);
+        visibility: hidden;
+        pointer-events: none;
       }
       #status {
         position: fixed;
@@ -36,6 +56,7 @@
   <body>
     <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
     <div id="status">Loading…</div>
+    <div id="safe-area"></div>
     <script>
       var statusLine = document.getElementById('status');
       var Module = {

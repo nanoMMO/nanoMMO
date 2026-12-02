@@ -17,6 +17,7 @@
 #include "absl/strings/substitute.h"
 #include "client/messages.h"
 #include "client/names.h"
+#include "client/safe_area.h"
 #include "client/scene.h"
 #include "client/theme.h"
 #include "client/translations.h"
@@ -47,6 +48,27 @@ constexpr float kZoomStep = 0.3f;
 
 // In points, from the corner of the window to the version.
 constexpr float kCornerMargin = 14.0f;
+
+// Under this height, in points at the interface's scale, as on a phone on its
+// side, the panels on the right have their rows closer together, so they fit.
+constexpr float kShortScreen = 560.0f;
+
+// Places the next panel on the right, as the characters' and a new one's
+// are, halfway down the screen's safe area, with its rows closer together on
+// a short screen. PopStyleVar after its EndPanel.
+void PlaceRightPanel(float width) {
+  const ImVec2 screen = ImGui::GetIO().DisplaySize;
+  const SafeArea safe = ScreenSafeArea();
+  ImGui::SetNextWindowPos(
+      {screen.x - safe.right - Ui(48.0f),
+       safe.top + (screen.y - safe.top - safe.bottom) * 0.48f},
+      ImGuiCond_Always, {1.0f, 0.5f});
+  ImGui::SetNextWindowSize({Ui(width), 0.0f});
+  const ImVec2 spacing = ImGui::GetStyle().ItemSpacing;
+  ImGui::PushStyleVar(
+      ImGuiStyleVar_ItemSpacing,
+      {spacing.x, screen.y < Ui(kShortScreen) ? spacing.y * 0.4f : spacing.y});
+}
 
 // In points: the buttons that do something, such as entering the world or
 // making a character, which are all one height, and side by side, one width.
@@ -271,14 +293,16 @@ std::optional<protocol::LoginRequest> LoginScreen::Build() {
 
   // The version, in the corner, as most other games show it, so a player can
   // tell which one they have.
+  // Clear of a phone's rounded corner.
+  const SafeArea safe = ScreenSafeArea();
   const std::string version = absl::StrCat("nanoMMO ", kVersion);
   ImFont* font = GetFonts().text;
   const float size = Ui(14.0f);
   const ImVec2 extent =
       font->CalcTextSizeA(size, FLT_MAX, 0.0f, version.c_str());
   back->AddText(font, size,
-                {screen.x - extent.x - Ui(kCornerMargin),
-                 screen.y - extent.y - Ui(kCornerMargin)},
+                {screen.x - safe.right - extent.x - Ui(kCornerMargin),
+                 screen.y - safe.bottom - extent.y - Ui(kCornerMargin)},
                 colors::kFaint, version.c_str());
 
   switch (step_) {
@@ -515,22 +539,25 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCharacters() {
   }
 
   // Back to the worlds, in the top left.
-  ImGui::SetNextWindowPos({Ui(24.0f), Ui(24.0f)});
+  ImGui::SetNextWindowPos({ScreenSafeArea().left + Ui(24.0f), Ui(24.0f)});
   ImGui::Begin("##back", nullptr, kBare | ImGuiWindowFlags_AlwaysAutoResize);
   const bool back = GameButton("«  Worlds", {0.0f, 0.0f});
   ImGui::End();
 
+  // Its buttons to enter the world, at the bottom, under the stage.
+  const float buttons = screen.y - ScreenSafeArea().bottom -
+                        Ui(36.0f + kActionHeight) -
+                        2.0f * ImGui::GetStyle().WindowPadding.y;
   if (character != nullptr) {
     // Translators: $0 is their level, and $1 the land they're in.
     DrawStage(character->name(),
               absl::Substitute(Tr("Level $0, in the $1"), character->level(),
-                               LandName(character->land())));
+                               LandName(character->land())),
+              buttons);
   }
 
   // The characters, and a way to make a new one, on the right.
-  ImGui::SetNextWindowPos({screen.x - Ui(48.0f), screen.y * 0.48f},
-                          ImGuiCond_Always, {1.0f, 0.5f});
-  ImGui::SetNextWindowSize({Ui(360.0f), 0.0f});
+  PlaceRightPanel(360.0f);
   BeginPanel((world.name() + "###characters").c_str(), nullptr,
              kWindowFlags | ImGuiWindowFlags_NoNav);
   // Back from the world, or in from the worlds: the list as it is now.
@@ -563,13 +590,15 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCharacters() {
   }
   ShowErrorText(error_);
   EndPanel();
+  ImGui::PopStyleVar();
 
   // Into the world, at the bottom, with a way to delete the one picked.
   bool enter = false;
   bool delete_it = false;
   if (character != nullptr) {
-    ImGui::SetNextWindowPos({screen.x * 0.42f, screen.y - Ui(36.0f)},
-                            ImGuiCond_Always, {0.5f, 1.0f});
+    ImGui::SetNextWindowPos(
+        {screen.x * 0.42f, screen.y - ScreenSafeArea().bottom - Ui(36.0f)},
+        ImGuiCond_Always, {0.5f, 1.0f});
     ImGui::Begin("##enter", nullptr, kBare | ImGuiWindowFlags_AlwaysAutoResize);
     const ImVec2 action = Ui(ImVec2{kActionWidth, kActionHeight});
     if (!deleting_) {
@@ -620,22 +649,20 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
   if (!world_) {
     return std::nullopt;
   }
-  const ImVec2 screen = ImGui::GetIO().DisplaySize;
 
   // Back to the characters, in the top left.
-  ImGui::SetNextWindowPos({Ui(24.0f), Ui(24.0f)});
+  ImGui::SetNextWindowPos({ScreenSafeArea().left + Ui(24.0f), Ui(24.0f)});
   ImGui::Begin("##back", nullptr, kBare | ImGuiWindowFlags_AlwaysAutoResize);
   const bool back = GameButton("«  Characters", {0.0f, 0.0f});
   ImGui::End();
 
   DrawStage(new_name_[0] != '\0' ? new_name_.data() : Tr("A new character"),
-            absl::Substitute(Tr("Level 1, new to $0"), world_->name()));
+            absl::Substitute(Tr("Level 1, new to $0"), world_->name()),
+            ImGui::GetIO().DisplaySize.y - ScreenSafeArea().bottom);
 
   // Their name, and how they look, on the right. Each change shows on the
   // stage straight away.
-  ImGui::SetNextWindowPos({screen.x - Ui(48.0f), screen.y * 0.48f},
-                          ImGuiCond_Always, {1.0f, 0.5f});
-  ImGui::SetNextWindowSize({Ui(380.0f), 0.0f});
+  PlaceRightPanel(380.0f);
   BeginPanel("A new character###create", nullptr,
              kWindowFlags | ImGuiWindowFlags_NoNav);
   ImGui::TextDisabled("%s", Tr("Name"));
@@ -676,6 +703,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
   const bool create = GameButton("Create", {half, height}, true) || named;
   ShowErrorText(error_);
   EndPanel();
+  ImGui::PopStyleVar();
 
   if (back) {
     step_ = Step::kCharacters;
@@ -697,14 +725,20 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
   return request;
 }
 
-void LoginScreen::DrawStage(const std::string& name, const std::string& line) {
+void LoginScreen::DrawStage(const std::string& name, const std::string& line,
+                            float bottom) {
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
-  const ImVec2 stage{Ui(380.0f), Ui(506.0f)};
-  const ImVec2 stage_min{screen.x * 0.42f - stage.x / 2.0f,
-                         screen.y * 0.5f - stage.y / 2.0f};
+  // As tall as it can be, with its name and line under it, so a phone on its
+  // side has a smaller one, higher up.
+  const float under = Ui(90.0f);
+  const float tall = std::min(Ui(506.0f), bottom - under - Ui(kCornerMargin));
+  const ImVec2 stage{tall * 380.0f / 506.0f, tall};
+  const ImVec2 stage_min{
+      screen.x * 0.42f - stage.x / 2.0f,
+      std::min(screen.y * 0.5f - stage.y / 2.0f, bottom - under - stage.y)};
   const ImVec2 stage_max{stage_min.x + stage.x, stage_min.y + stage.y};
   ImGui::SetNextWindowPos(stage_min);
-  ImGui::SetNextWindowSize({stage.x, stage.y + Ui(90.0f)});
+  ImGui::SetNextWindowSize({stage.x, stage.y + under});
   ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.0f, 0.0f});
   ImGui::Begin("##stage", nullptr, kBare);
   ImGui::PopStyleVar();

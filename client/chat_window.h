@@ -8,6 +8,7 @@
 #include <string>
 #include <string_view>
 
+#include "client/touch.h"
 #include "content/content.h"
 #include "protocol/chat.h"
 #include "protocol/nanommo.pb.h"
@@ -40,11 +41,15 @@ class ChatWindow {
   /// Open at first, or closed, as on a touch screen, which has little room.
   explicit ChatWindow(bool open = true) : open_(open) {}
 
-  /// Draws the lines, or the button while it's closed, with the servers'
-  /// sentences in the language in use, which names the content's by the
-  /// content. Returns what the player says, once Enter sends it.
+  bool open() const { return open_; }
+
+  /// Draws the lines in their place, or the button in its own while it's
+  /// closed, with the servers' sentences in the language in use, which names
+  /// the content's by the content. Returns what the player says, once Enter
+  /// sends it.
   std::optional<std::string> Build(const std::deque<protocol::Chat>& lines,
-                                   const Content& content);
+                                   const Content& content, const Box& place,
+                                   const Box& button);
 
   /// How many of the lines came after the last one seen while it was open.
   static std::size_t Unread(const std::deque<protocol::Chat>& lines,

@@ -6,6 +6,7 @@
 #include <utility>
 #include <vector>
 
+#include "client/touch.h"
 #include "content/content.h"
 #include "protocol/nanommo.pb.h"
 
@@ -39,7 +40,8 @@ std::vector<std::pair<uint32_t, uint32_t>> Standards(
 /// under them, and under those each standard's mark, in the colour of the
 /// faction that holds it, and its name. Returns where what goes under it
 /// starts, in pixels from the top of the screen.
-float DrawBattleBoard(const protocol::Battle& battle, const Content& content);
+float DrawBattleBoard(const protocol::Battle& battle, const Content& content,
+                      const Box& place);
 
 }  // namespace nanommo
 

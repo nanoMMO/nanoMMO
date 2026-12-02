@@ -33,7 +33,6 @@ namespace {
 // In points, at a scale of one.
 constexpr float kSlot = 54.0f;
 constexpr float kGap = 6.0f;
-constexpr float kMargin = 14.0f;
 constexpr float kPadding = 12.0f;
 
 constexpr char kPayload[] = "SKILL";
@@ -216,7 +215,8 @@ std::vector<HotbarSlot> Hotbar::Slots(const std::vector<Figure>& figures,
 
 std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
                                       const protocol::World& world,
-                                      uint32_t target, uint32_t target_player) {
+                                      uint32_t target, uint32_t target_player,
+                                      Vector2 bottom_middle) {
   const std::vector<HotbarSlot> shown =
       Slots(figures, world, target, target_player);
   if (shown.empty()) {
@@ -236,9 +236,8 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
   const ImVec2 size{
       columns * slot_size + (columns - 1.0f) * gap + 2.0f * padding,
       rows * slot_size + (rows - 1.0f) * gap + 2.0f * padding};
-  const ImVec2 screen = ImGui::GetIO().DisplaySize;
-  ImGui::SetNextWindowPos({screen.x / 2, screen.y - Ui(kMargin)},
-                          ImGuiCond_Always, {0.5f, 1.0f});
+  ImGui::SetNextWindowPos({bottom_middle.x, bottom_middle.y}, ImGuiCond_Always,
+                          {0.5f, 1.0f});
   ImGui::SetNextWindowSize(size);
   ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.0f, 0.0f});
   ImGui::Begin("Hotbar", nullptr,

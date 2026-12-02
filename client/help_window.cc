@@ -6,6 +6,7 @@
 #include <string>
 
 #include "absl/strings/str_cat.h"
+#include "client/device.h"
 #include "client/menu.h"
 #include "client/theme.h"
 #include "client/translations.h"
@@ -65,9 +66,22 @@ void HelpWindow::Build() {
   ImGui::EndChild();
   ImGui::SameLine(0.0f, Ui(16.0f));
   ImGui::BeginChild("Page");
+  // A touch screen has no keys, so its pages say what fingers do.
+  const bool touch = TouchScreen();
   switch (page_) {
     case Page::kMoving:
       ImGui::SeparatorText(Tr("Moving"));
+      if (touch) {
+        Line("The stick in the bottom left walks, and pushed far, it runs.");
+        Line(
+            "Tap the ground, or a place on the map, and you walk there, round "
+            "what's in the way.");
+        Line(
+            "Drag across the world to turn the camera, and pinch to zoom in "
+            "and out.");
+        Line("A gate takes you to another land.");
+        break;
+      }
       Line("W A S D, or the arrows, walk, and Shift runs.");
       Line(
           "Double-click the ground, or click a place on the map (M), and you "
@@ -79,6 +93,22 @@ void HelpWindow::Build() {
       break;
     case Page::kFighting:
       ImGui::SeparatorText(Tr("Fighting"));
+      if (touch) {
+        Line(
+            "Tap a monster to pick it. Its name and health show over it, and "
+            "in the frame at the top, which a tap lets go of.");
+        Line(
+            "The big button in the bottom right swings what you hold at the "
+            "monster you picked. Too far away, you run up to it first.");
+        Line(
+            "The buttons round it use your skills, a page at a time, which "
+            "the last one turns. Trainers teach you more of them.");
+        Line(
+            "A monster's attack shows on the ground before it lands, filling "
+            "as it comes: step out of its shape.");
+        Line("When you die, wait for the count, then tap Respawn.");
+        break;
+      }
       Line(
           "Click a monster to pick it. Its name and health show over it, and "
           "in the frame at the top.");
@@ -96,9 +126,15 @@ void HelpWindow::Build() {
     case Page::kItems:
       ImGui::SeparatorText(Tr("Items"));
       Line("What a monster drops goes into your bag (I).");
-      Line(
-          "Double-click an item to use it, wear it, or take it off. Or drag "
-          "it onto your character (C).");
+      if (touch) {
+        Line(
+            "Tap an item twice to use it, wear it, or take it off. Hold it "
+            "for its menu, where Split moves half a stack.");
+      } else {
+        Line(
+            "Double-click an item to use it, wear it, or take it off. Or drag "
+            "it onto your character (C).");
+      }
       Line("Drag an item out of the bag to throw it away.");
       Line(
           "Crafting (K) makes something from what's in your bag, over a few "

@@ -45,6 +45,7 @@
 #include "client/input.h"
 #include "client/interpolation.h"
 #include "client/jukebox.h"
+#include "client/layout.h"
 #include "client/link.h"
 #include "client/loading.h"
 #include "client/local_connection.h"
@@ -61,6 +62,7 @@
 #include "client/quest_window.h"
 #include "client/renderer.h"
 #include "client/round_trip.h"
+#include "client/safe_area.h"
 #include "client/servers.h"
 #include "client/settings.h"
 #include "client/sound.h"
@@ -69,6 +71,8 @@
 #include "client/standards.h"
 #include "client/talk_window.h"
 #include "client/telegraphs.h"
+#include "client/theme.h"
+#include "client/touch.h"
 #include "client/trade_window.h"
 #include "client/trainer_window.h"
 #include "client/translations.h"
@@ -246,11 +250,16 @@ int main(int argc, char* argv[]) {
   int nearby = 0;
 
   while (!window->ShouldClose()) {
-    // The touch controls, on the screen as it is now.
-    const nanommo::TouchControls controls = nanommo::TouchControlsIn(
-        {.max = {static_cast<float>(GetScreenWidth()),
-                 static_cast<float>(GetScreenHeight())}});
-    nanommo::ReadTouch(controls);
+    // Where the HUD and the touch controls go, on the screen as it is now,
+    // and in Campus Martius, with its board.
+    const bool board = connection && nanommo::kLands[land].battle &&
+                       connection->world().battle().left() > 0;
+    const float height = static_cast<float>(GetScreenHeight());
+    const nanommo::Layout layout = nanommo::LayOut(
+        {static_cast<float>(GetScreenWidth()), height},
+        nanommo::ScreenSafeArea(), nanommo::TouchScreen(),
+        nanommo::InterfaceScale(height, settings.ui.scale), board);
+    nanommo::ReadTouch(layout.controls);
     if (settings.ui.language != language) {
       if (const absl::Status used = nanommo::UseLanguage(
               settings.ui.language, nanommo::LanguageFolder());
@@ -725,7 +734,9 @@ int main(int argc, char* argv[]) {
     }
     gui.Begin(settings.ui.scale);
     if (in_world) {
-      nanommo::DrawStick(nanommo::TouchFingers());
+      if (layout.touch) {
+        nanommo::DrawStick(nanommo::TouchFingers(), layout.controls);
+      }
       nanommo::DrawNameplates(renderer.figures(), renderer.camera(),
                               telegraphs.shown(),
                               connection->guild().war().enemy(), rival_of,
@@ -741,37 +752,43 @@ int main(int argc, char* argv[]) {
         respawn.set_respawn(true);
         connection->Send(respawn);
       }
-      nanommo::DrawCompass(
-          nanommo::Heading(renderer.camera()),
-          nanommo::CompassMarks(renderer.figures(), land, target, destination,
-                                standards));
-      player_frame.Draw(renderer.figures(), connection->world());
+      if (layout.compass_shown) {
+        nanommo::DrawCompass(
+            nanommo::Heading(renderer.camera()),
+            nanommo::CompassMarks(renderer.figures(), land, target, destination,
+                                  standards),
+            layout.compass);
+      }
+      player_frame.Draw(renderer.figures(), connection->world(),
+                        layout.player_frame.min);
       // A touch screen has no Escape, so a tap on the target's frame lets go
       // of it.
-      if (nanommo::DrawTargetFrame(renderer.figures(), target, target_player) &&
-          nanommo::TouchScreen()) {
+      if (nanommo::DrawTargetFrame(renderer.figures(), target, target_player,
+                                   layout.target_frame.min) &&
+          layout.touch) {
         target = 0;
         target_player = 0;
       }
-      // In Campus Martius, a boss's bar goes under the board, where it
-      // would go elsewhere.
+      // In Campus Martius on a computer, a boss's bar goes under the board,
+      // where it would go elsewhere. On a touch screen the board's at the top.
       float bar = 0.0f;
-      if (nanommo::kLands[land].battle &&
-          connection->world().battle().left() > 0) {
-        bar = nanommo::DrawBattleBoard(connection->world().battle(), *content);
+      if (board) {
+        bar = nanommo::DrawBattleBoard(connection->world().battle(), *content,
+                                       layout.board);
       }
       if (const nanommo::Figure* boss =
               nanommo::ShownBoss(renderer.figures(), target)) {
-        nanommo::DrawBossBar(*boss, content->monsters, bar);
+        nanommo::DrawBossBar(*boss, content->monsters, layout.boss_bar,
+                             layout.touch ? 0.0f : bar);
       }
       // Along the bottom on a computer, and round the attack button on a
       // touch screen.
       if (const std::optional<uint32_t> skill =
-              nanommo::TouchScreen()
+              layout.touch
                   ? hotbar.BuildArcs(renderer.figures(), connection->world(),
-                                     target, target_player, controls)
+                                     target, target_player, layout.controls)
                   : hotbar.Build(renderer.figures(), connection->world(),
-                                 target, target_player)) {
+                                 target, target_player, layout.hotbar)) {
         nanommo::protocol::Input use = sent;
         use.set_skill(*skill);
         connection->Send(use);
@@ -781,30 +798,36 @@ int main(int argc, char* argv[]) {
         settings.ui.hotbar = hotbar.Order();
       }
       if (settings.ui.minimap &&
-          land_map.DrawMinimap(renderer.figures(), target, destination,
-                               nanommo::Heading(renderer.camera()),
-                               settings.ui.minimap_turns
-                                   ? nanommo::MinimapTurn::kWithCamera
-                                   : nanommo::MinimapTurn::kNorthUp,
-                               standards)) {
+          land_map.DrawMinimap(
+              renderer.figures(), target, destination,
+              nanommo::Heading(renderer.camera()),
+              settings.ui.minimap_turns ? nanommo::MinimapTurn::kWithCamera
+                                        : nanommo::MinimapTurn::kNorthUp,
+              layout.minimap.min, layout.minimap_radius, standards)) {
         map_open = !map_open;
       }
-      // Without the minimap, what goes under it goes up into the corner. On a
-      // touch screen the skills' arcs are there, so it stays off.
+      // Without the minimap, what goes under it goes up into the corner.
       const float under =
           settings.ui.minimap ? land_map.minimap_bottom() : 0.0f;
-      if (!nanommo::TouchScreen()) {
-        nanommo::DrawQuestTracker(
-            *content, connection->quests(),
-            under + nanommo::DrawRoundTrip(round_trip.milliseconds(), under));
+      const float right = layout.minimap.max.x - nanommo::Ui(6.0f);
+      const float trip =
+          nanommo::DrawRoundTrip(round_trip.milliseconds(), under, right);
+      // A touch screen has room for the first quest, under the buttons,
+      // while the chat's closed.
+      if (!layout.touch) {
+        nanommo::DrawQuestTracker(*content, connection->quests(),
+                                  {right, under + trip}, false);
+      } else if (!chat_window.open()) {
+        nanommo::DrawQuestTracker(*content, connection->quests(), layout.quests,
+                                  true);
       }
       if (const std::optional<nanommo::Place> place = land_map.DrawMap(
               renderer.figures(), target, destination, &map_open, standards);
           place && terrain->Walkable(place->x, place->z)) {
         walk_to(place->x, place->z);
       }
-      if (const std::optional<std::string> line =
-              chat_window.Build(connection->chat(), *content)) {
+      if (const std::optional<std::string> line = chat_window.Build(
+              connection->chat(), *content, layout.chat, layout.chat_button)) {
         // With what we sent last, so that we keep moving as we were.
         nanommo::protocol::Input say = sent;
         if (const std::optional<std::string> to_guild =
@@ -917,7 +940,7 @@ int main(int argc, char* argv[]) {
           .crafting = craft_window.mutable_visible(),
           .map = &map_open,
           .help = help_window.mutable_visible()};
-      menu.BuildButtons(windows);
+      menu.BuildButtons(windows, layout.buttons);
       bool reset_hotbar = false;
       switch (menu.Build(settings, &reset_hotbar, windows)) {
         case nanommo::Menu::Choice::kLogOut:
@@ -989,6 +1012,10 @@ int main(int argc, char* argv[]) {
         std::cerr << "nanommo client: " << written << "\n";
       }
       saved = settings;
+    }
+    // Held upright, a phone gets a card asking for it on its side.
+    if (layout.portrait) {
+      nanommo::DrawSideways(static_cast<float>(GetTime()));
     }
     gui.End();
     EndDrawing();

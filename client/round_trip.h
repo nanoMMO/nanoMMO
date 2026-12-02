@@ -24,9 +24,10 @@ class RoundTrip {
   float milliseconds_ = 0.0f;
 };
 
-/// The round trip, in the top right, at the top given, right-aligned, under
-/// the minimap. Returns how tall it is, for what goes under it.
-float DrawRoundTrip(float milliseconds, float top);
+/// The round trip, in the top right, at the top given, right-aligned to the
+/// right given, under the minimap. Returns how tall it is, for what goes
+/// under it.
+float DrawRoundTrip(float milliseconds, float top, float right);
 
 }  // namespace nanommo
 

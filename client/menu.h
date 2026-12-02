@@ -2,6 +2,7 @@
 #define NANOMMO_CLIENT_MENU_H_
 
 #include "client/settings.h"
+#include "client/touch.h"
 
 namespace nanommo {
 
@@ -46,7 +47,7 @@ class Menu {
   /// The row of round buttons in the bottom right, for the windows the keys
   /// open, with their keys in their tooltips, and this menu's. On a touch
   /// screen there are two, for the bag and this menu, which lists the rest.
-  void BuildButtons(const OpenWindows& windows);
+  void BuildButtons(const OpenWindows& windows, const Box& place);
 
  private:
   enum class Page { kInterface, kSound, kGraphics, kKeys };

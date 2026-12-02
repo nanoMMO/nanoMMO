@@ -287,7 +287,7 @@ void MarkQuestGivers(std::vector<Figure>& figures, const Content& content,
 }
 
 void DrawQuestTracker(const Content& content, const protocol::Quests& yours,
-                      float top) {
+                      Vector2 at, bool touch) {
   if (yours.on().empty()) {
     return;
   }
@@ -295,14 +295,13 @@ void DrawQuestTracker(const Content& content, const protocol::Quests& yours,
   // they read on any ground, and hide as little of it as they can.
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   const Fonts& fonts = GetFonts();
-  const float right = ImGui::GetIO().DisplaySize.x - Ui(24.0f);
-  float y = top + Ui(10.0f);
+  float y = at.y + Ui(10.0f);
   const auto line = [&](ImFont* font, float size, ImU32 color,
                         const std::string& text) {
     const ImVec2 extent =
         font->CalcTextSizeA(size, FLT_MAX, 0.0f, text.c_str());
-    DrawShadowedText(draw, font, size, {right - extent.x, y}, color,
-                     text.c_str());
+    DrawShadowedText(draw, font, size, {touch ? at.x : at.x - extent.x, y},
+                     color, text.c_str());
     y += extent.y + Ui(2.0f);
   };
   line(fonts.title, Ui(16.0f), colors::kGold, Tr("Quests"));
@@ -328,6 +327,9 @@ void DrawQuestTracker(const Content& content, const protocol::Quests& yours,
            absl::StrCat(kills, " / ", wanted));
     }
     y += Ui(6.0f);
+    if (touch) {
+      break;
+    }
   }
 }
 
