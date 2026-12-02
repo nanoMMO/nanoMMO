@@ -106,6 +106,9 @@ TEST(Fingers, LettingGoOfTheStickStopsIt) {
   fingers.Update({}, Zones(), kFrame);
   EXPECT_EQ(fingers.Owned(nanommo::Owner::kStick), nullptr);
   EXPECT_TRUE(fingers.lifted());
+  // Its ring stays where it was.
+  ASSERT_TRUE(fingers.last_stick().has_value());
+  EXPECT_FLOAT_EQ(fingers.last_stick()->x, kThumb.x);
 }
 
 TEST(Fingers, TheStickAndTheAttackButtonHeldAtOnceBothAct) {
