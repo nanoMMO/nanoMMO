@@ -112,7 +112,8 @@ class Fingers {
   Vector2 drag() const { return drag_; }
 
   /// How far apart the world's two fingers are, over how far apart they were
-  /// last frame, which is over one as they spread, or one.
+  /// last frame, which is over one as they spread, under one as they close,
+  /// and one otherwise.
   float pinch() const { return pinch_; }
 
  private:

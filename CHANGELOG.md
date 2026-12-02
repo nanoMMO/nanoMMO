@@ -7,6 +7,21 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.111.0 (2026-12-02)
+
+- `LayOut` (`client/layout.h`) places each piece of the HUD, where it was on a computer and in a
+  phone's own places on a touch screen, inside the safe area the page reads from
+  `env(safe-area-inset-*)`, which the bag's window opens inside too. On a phone the chat's, the
+  bag's and the menu's buttons are in a row under you, with the chat under them and the first quest
+  there while it's closed. A phone held upright gets a card asking for it on its side, and the
+  screens before the world fit a phone on its side.
+- On a touch screen the text fields type through a bar of the page's own, which a tap on a field
+  focuses there and then, so a phone's keyboard comes up (`client/text_field.h`,
+  `client/web/library_nanommo.js`).
+- The keys' table and the help have the touch controls on a touch screen, in English and Romanian.
+- [Phones](docs/phones.md) has a phone's layout, its safe areas, typing through the page's text bar,
+  playing from a phone on the same Wi-Fi and what can go wrong, with decision 58.
+
 ## 0.110.0 (2026-12-02)
 
 - The client plays by touch in a phone's browser. `TouchScreen()` is on in a page opened with

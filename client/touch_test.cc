@@ -141,7 +141,7 @@ TEST(Fingers, AFingerThatLandsOnAWindowIsTheWindowsAndMovesNothing) {
   EXPECT_FALSE(fingers.tap().has_value());
 }
 
-TEST(Fingers, AQuickTouchOfTheWorldIsATapAndOneThatStraysIsADrag) {
+TEST(Fingers, ATapIsToldFromATouchThatStraysOrStaysTooLong) {
   const auto lifted_after = [](float strayed, float seconds) {
     nanommo::Fingers fingers;
     fingers.Update(Points{{.id = 7, .at = kWorld}}, Zones(), 0.0f);

@@ -75,7 +75,7 @@ certificate, such as Caddy's or Let's Encrypt's, takes `wss://` on 443 and passe
 |---|---|---|
 | The servers | `Servers` and `Connection`, over TLS, TCP and UDP | Through the gateway, over a WebSocket, with `WebSocketLink`, the world on the same stream; without one, offline, with `LocalConnection` |
 | The page | A window | The game's own, `client/web/shell.html`, in place of Emscripten's: the canvas fills the window, and the page can't scroll, so Space and the arrows reach the game |
-| Input | The keys and the mouse | Those, and on a touch screen, fingers, with a stick, taps, and the skills round an attack button ([Phones](phones.md)) |
+| Input | The keys and the mouse | Those, and on a touch screen, fingers, with touch controls, a phone's layout and a text bar of the page's own, in `client/web/library_nanommo.js` ([Phones](phones.md)) |
 | Drawing | OpenGL 3.3, and GLSL 3.30 | WebGL 2, and GLSL ES 3.00: `LoadGlsl` gives each shader its version line and precisions |
 | The frame | Our loop, with raylib waiting for the next frame in `WindowShouldClose` | Asyncify turns that wait into one that hands back to the browser, which draws the page |
 | Files | Read from beside the program | Preloaded into the page's own file system, at the same paths: the content, the fonts, the translations and the models |
