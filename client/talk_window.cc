@@ -7,6 +7,7 @@
 #include <string>
 #include <utility>
 
+#include "client/text_field.h"
 #include "client/theme.h"
 #include "client/translations.h"
 
@@ -37,9 +38,8 @@ std::optional<protocol::Talk> TalkWindow::Build() {
     focus_ = false;
   }
   ImGui::SetNextItemWidth(-FLT_MIN);
-  const bool entered = ImGui::InputTextWithHint(
-      "##words", Tr("dragon, castle, gold"), words_.data(), words_.size(),
-      ImGuiInputTextFlags_EnterReturnsTrue);
+  const bool entered = TextField("##words", Tr("dragon, castle, gold"), words_,
+                                 ImGuiInputTextFlags_EnterReturnsTrue);
   const bool asked = GameButton("Tell me a story", {-1.0f, 0.0f}, true);
   std::optional<protocol::Talk> talk;
   if ((entered || asked) && words_[0] != '\0') {

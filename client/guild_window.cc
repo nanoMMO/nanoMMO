@@ -9,6 +9,7 @@
 
 #include "absl/strings/str_cat.h"
 #include "absl/strings/substitute.h"
+#include "client/text_field.h"
 #include "client/theme.h"
 #include "client/translations.h"
 
@@ -70,9 +71,8 @@ std::optional<protocol::GuildAction> GuildWindow::Build(
       ImGui::TextDisabled("%s",
                           Tr("3 to 24 letters, one space between words."));
       ImGui::SetNextItemWidth(width);
-      const bool entered = ImGui::InputTextWithHint(
-          "##name", Tr("Its name"), name_.data(), name_.size(),
-          ImGuiInputTextFlags_EnterReturnsTrue);
+      const bool entered = TextField("##name", Tr("Its name"), name_,
+                                     ImGuiInputTextFlags_EnterReturnsTrue);
       if ((GameButton("Found the guild", {width, 0.0f}, true, named) ||
            entered) &&
           named) {
@@ -157,9 +157,9 @@ std::optional<protocol::GuildAction> GuildWindow::Build(
       if (yours.rank() != protocol::RANK_MEMBER) {
         ImGui::Spacing();
         ImGui::SetNextItemWidth(width);
-        const bool entered = ImGui::InputTextWithHint(
-            "##player", Tr("Someone playing here"), player_.data(),
-            player_.size(), ImGuiInputTextFlags_EnterReturnsTrue);
+        const bool entered =
+            TextField("##player", Tr("Someone playing here"), player_,
+                      ImGuiInputTextFlags_EnterReturnsTrue);
         const bool someone = player_[0] != '\0';
         if ((GameButton("Ask them in", {width, 0.0f}, false, someone) ||
              entered) &&

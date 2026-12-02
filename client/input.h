@@ -17,8 +17,8 @@ void ReadTouch(const TouchControls& controls);
 /// The fingers, as this frame's ReadTouch found them.
 const Fingers& TouchFingers();
 
-/// Whether the player is typing into a text field, such as the chat's, which
-/// takes the keys from the game.
+/// Whether the player is typing into a text field, such as the chat's, or the
+/// page's bar on a touch screen, which takes the keys from the game.
 bool Typing();
 
 /// x is to the right and z is towards the camera, each -1, 0 or 1, from the

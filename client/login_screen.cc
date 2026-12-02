@@ -19,6 +19,7 @@
 #include "client/names.h"
 #include "client/safe_area.h"
 #include "client/scene.h"
+#include "client/text_field.h"
 #include "client/theme.h"
 #include "client/translations.h"
 #include "extras/IconsFontAwesome6.h"
@@ -398,11 +399,11 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
     ImGui::SetKeyboardFocusHere();
   }
   ImGui::SetNextItemWidth(-FLT_MIN);
-  ImGui::InputText("##name", username_.data(), username_.size());
+  TextField("##name", "", username_);
   ImGui::TextDisabled("%s", Tr("Password"));
   ImGui::SetNextItemWidth(-FLT_MIN);
-  const bool enter = ImGui::InputText(
-      "##password", password_.data(), password_.size(),
+  const bool enter = TextField(
+      "##password", "", password_,
       ImGuiInputTextFlags_Password | ImGuiInputTextFlags_EnterReturnsTrue);
   ImGui::Spacing();
   const bool log_in = GameButton("Log in", {-1.0f, 0.0f}, true) || enter;
@@ -670,9 +671,8 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
     ImGui::SetKeyboardFocusHere();
   }
   ImGui::SetNextItemWidth(-FLT_MIN);
-  const bool named = ImGui::InputTextWithHint(
-      "##name", Tr("Their name"), new_name_.data(), new_name_.size(),
-      ImGuiInputTextFlags_EnterReturnsTrue);
+  const bool named = TextField("##name", Tr("Their name"), new_name_,
+                               ImGuiInputTextFlags_EnterReturnsTrue);
   ImGui::Spacing();
   uint32_t build = looks_.build();
   uint32_t skin = looks_.skin();

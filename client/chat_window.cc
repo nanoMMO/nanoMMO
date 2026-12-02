@@ -13,6 +13,7 @@
 #include "absl/strings/substitute.h"
 #include "client/messages.h"
 #include "client/names.h"
+#include "client/text_field.h"
 #include "client/theme.h"
 #include "client/translations.h"
 #include "extras/IconsFontAwesome6.h"
@@ -243,9 +244,8 @@ std::optional<std::string> ChatWindow::Build(
   }
   ImGui::SetNextItemWidth(-FLT_MIN);
   std::optional<std::string> said;
-  if (ImGui::InputTextWithHint(
-          "##say", Tr("Press Enter to chat, /g for your guild"), typing_.data(),
-          typing_.size(), ImGuiInputTextFlags_EnterReturnsTrue) &&
+  if (TextField("##say", Tr("Press Enter to chat, /g for your guild"), typing_,
+                ImGuiInputTextFlags_EnterReturnsTrue) &&
       typing_[0] != '\0') {
     said = typing_.data();
     typing_.fill('\0');

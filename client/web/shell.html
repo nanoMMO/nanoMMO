@@ -8,7 +8,9 @@
   scroll nor zoom it, and the keyboard covers the game rather than shrinking it, so
   the HUD keeps its places while the player types. #safe-area's padding is the
   phone's safe area, which the client reads (client/safe_area.cc). ?touch=1 or
-  ?touch=0 turns the touch controls on or off.
+  ?touch=0 turns the touch controls on or off. On a touch screen #text-bar is what
+  the player types in, across the top, above the keyboard (client/text_field.h and
+  web/library_nanommo.js).
 -->
 <html lang="en">
   <head>
@@ -42,6 +44,27 @@
         visibility: hidden;
         pointer-events: none;
       }
+      #text-bar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        box-sizing: border-box;
+        height: 44px;
+        padding: 0 max(12px, env(safe-area-inset-right)) 0
+          max(12px, env(safe-area-inset-left));
+        border: 0;
+        border-bottom: 2px solid #8a6226;
+        outline: none;
+        background: #1e0e11;
+        color: #f3e9dc;
+        caret-color: #ffd34d;
+        /* 16 pixels, or a phone zooms the page in as it's focused. */
+        font: 16px system-ui, -apple-system, sans-serif;
+      }
+      #text-bar::placeholder {
+        color: #8f7b70;
+      }
       #status {
         position: fixed;
         inset: 0;
@@ -57,6 +80,15 @@
     <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
     <div id="status">Loading…</div>
     <div id="safe-area"></div>
+    <input
+      id="text-bar"
+      hidden
+      autocomplete="off"
+      autocapitalize="off"
+      autocorrect="off"
+      spellcheck="false"
+      enterkeyhint="done"
+    />
     <script>
       var statusLine = document.getElementById('status');
       var Module = {

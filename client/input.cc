@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "client/device.h"
+#include "client/text_field.h"
 #include "client/touch.h"
 
 namespace nanommo {
@@ -58,7 +59,9 @@ void ReadTouch(const TouchControls& controls) {
 
 const Fingers& TouchFingers() { return fingers; }
 
-bool Typing() { return ImGui::GetIO().WantTextInput; }
+bool Typing() {
+  return ImGui::GetIO().WantTextInput || PageFields().editing().has_value();
+}
 
 Vector3 Movement() {
   const auto down = [](int key, int arrow) {

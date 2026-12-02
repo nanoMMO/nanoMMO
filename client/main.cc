@@ -71,6 +71,7 @@
 #include "client/standards.h"
 #include "client/talk_window.h"
 #include "client/telegraphs.h"
+#include "client/text_field.h"
 #include "client/theme.h"
 #include "client/touch.h"
 #include "client/trade_window.h"
@@ -260,6 +261,7 @@ int main(int argc, char* argv[]) {
         nanommo::ScreenSafeArea(), nanommo::TouchScreen(),
         nanommo::InterfaceScale(height, settings.ui.scale), board);
     nanommo::ReadTouch(layout.controls);
+    nanommo::ReadTextFields();
     if (settings.ui.language != language) {
       if (const absl::Status used = nanommo::UseLanguage(
               settings.ui.language, nanommo::LanguageFolder());

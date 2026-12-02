@@ -4,7 +4,7 @@ add_library(nanommo_client_core
   ambience.cc daylight.cc weather.cc
   settings.cc gui.cc menu.cc help_window.cc names.cc messages.cc renderer.cc
   offscreen.cc postprocess.cc outline.cc
-  camera.cc scene.cc input.cc device.cc touch.cc layout.cc safe_area.cc glsl.cc local_connection.cc inbox.cc
+  camera.cc scene.cc input.cc device.cc touch.cc layout.cc safe_area.cc text_field.cc glsl.cc local_connection.cc inbox.cc
   login_screen.cc nameplates.cc combat_text.cc player_frame.cc boss_bar.cc battle_board.cc hotbar.cc
   bag_window.cc guild_window.cc trade_window.cc duel_window.cc craft_window.cc round_trip.cc prediction.cc
   interpolation.cc
@@ -90,10 +90,13 @@ if(EMSCRIPTEN)
     -sASYNCIFY -sASYNCIFY_STACK_SIZE=65536 -lwebsocket.js
     -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=1048576 ${preloads}
     --shell-file ${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html
+    --js-library ${CMAKE_CURRENT_SOURCE_DIR}/web/library_nanommo.js
   )
-  # The page around the canvas is the game's own (web/shell.html).
+  # The page around the canvas is the game's own (web/shell.html), with its
+  # side of the text fields (web/library_nanommo.js).
   set_property(TARGET nanommo_client APPEND PROPERTY
-    LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html)
+    LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html
+    ${CMAKE_CURRENT_SOURCE_DIR}/web/library_nanommo.js)
   # The sound player, the benchmark and the tests run on this machine.
   return()
 endif()
