@@ -3,6 +3,8 @@
 #include <imgui.h>
 #include <raylib.h>
 
+#include "client/device.h"
+
 namespace nanommo {
 
 namespace {
@@ -33,6 +35,10 @@ int GuiCursor() {
 }  // namespace
 
 void UpdateCursor(Pointing pointing) {
+  // A finger has no cursor.
+  if (TouchScreen()) {
+    return;
+  }
   int cursor = MOUSE_CURSOR_DEFAULT;
   if (ImGui::GetIO().WantCaptureMouse) {
     cursor = GuiCursor();

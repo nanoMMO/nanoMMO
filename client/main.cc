@@ -33,6 +33,7 @@
 #include "client/craft_window.h"
 #include "client/cursor.h"
 #include "client/death_screen.h"
+#include "client/device.h"
 #include "client/duel_window.h"
 #include "client/foley.h"
 #include "client/gate.h"
@@ -569,10 +570,10 @@ int main(int argc, char* argv[]) {
       // A click on someone to talk to opens their window, one on a monster,
       // or on our opponent in a duel or an enemy, at war or in Campus Martius,
       // picks it, and one on neither lets go of what we'd picked. The cursor
-      // says which a click would do.
-      if (!ImGui::GetIO().WantCaptureMouse && !dead) {
-        const Ray ray =
-            GetScreenToWorldRay(GetMousePosition(), camera.camera());
+      // says which a click would do. On a touch screen a tap is the click.
+      if (const std::optional<Vector2> pointer = nanommo::PointerPosition();
+          pointer && !dead) {
+        const Ray ray = GetScreenToWorldRay(*pointer, camera.camera());
         const nanommo::Figure* npc =
             nanommo::PickNpc(renderer.figures(), ray, here);
         const nanommo::Figure* monster =
@@ -590,9 +591,13 @@ int main(int argc, char* argv[]) {
         }
         if (nanommo::ClickedWorld()) {
           if (npc == nullptr) {
-            const bool player = monster != nullptr && !monster->monster;
-            target = monster != nullptr && !player ? monster->id : 0;
-            target_player = player ? monster->id : 0;
+            // A tap on the ground walks there, so on a touch screen it keeps
+            // what's picked.
+            if (monster != nullptr || !nanommo::TouchScreen()) {
+              const bool player = monster != nullptr && !monster->monster;
+              target = monster != nullptr && !player ? monster->id : 0;
+              target_player = player ? monster->id : 0;
+            }
           } else if (npc->talks) {
             talk_window.Open(npc->id, npc->name);
           } else if (npc->faction != 0) {
@@ -603,9 +608,9 @@ int main(int argc, char* argv[]) {
             trainer_window.Open(npc->id, npc->name, npc->teaches);
           }
         }
-        // A double click on the ground walks there, around what's in the way.
-        if (npc == nullptr && monster == nullptr &&
-            ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+        // A double click on the ground, or a tap, walks there, around what's
+        // in the way.
+        if (npc == nullptr && monster == nullptr && nanommo::WalkHere()) {
           if (const std::optional<Vector3> ground =
                   nanommo::PickGround(*terrain, ray);
               ground && terrain->Walkable(ground->x, ground->z)) {
@@ -736,7 +741,13 @@ int main(int argc, char* argv[]) {
           nanommo::CompassMarks(renderer.figures(), land, target, destination,
                                 standards));
       player_frame.Draw(renderer.figures(), connection->world());
-      nanommo::DrawTargetFrame(renderer.figures(), target, target_player);
+      // A touch screen has no Escape, so a tap on the target's frame lets go
+      // of it.
+      if (nanommo::DrawTargetFrame(renderer.figures(), target, target_player) &&
+          nanommo::TouchScreen()) {
+        target = 0;
+        target_player = 0;
+      }
       // In Campus Martius, a boss's bar goes under the board, where it
       // would go elsewhere.
       float bar = 0.0f;

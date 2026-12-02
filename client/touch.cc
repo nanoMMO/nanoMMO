@@ -33,6 +33,11 @@ Owner OwnerAt(Vector2 point, const Zones& zones) {
 
 ImVec2 Im(Vector2 point) { return {point.x, point.y}; }
 
+bool Tapped(const Finger& finger) {
+  return finger.owner == Owner::kWorld && finger.held <= kTapSeconds &&
+         finger.strayed < kStill;
+}
+
 }  // namespace
 
 bool Box::Contains(Vector2 point) const {
@@ -49,17 +54,48 @@ void Fingers::Update(std::span<const TouchPoint> points, const Zones& zones,
       down.push_back({.id = point.id,
                       .owner = OwnerAt(point.at, zones),
                       .landed = point.at,
-                      .at = point.at});
+                      .at = point.at,
+                      .was = point.at});
       continue;
     }
     Finger finger = *known;
+    finger.was = finger.at;
     finger.at = point.at;
     finger.held += seconds;
     finger.strayed =
         std::max(finger.strayed, Vector2Distance(finger.landed, point.at));
     down.push_back(finger);
   }
+  // Those that lifted, of which a quick one, nearly where it landed, taps.
+  tap_.reset();
+  for (const Finger& finger : down_) {
+    if (std::ranges::find(down, finger.id, &Finger::id) == down.end() &&
+        Tapped(finger)) {
+      tap_ = finger.landed;
+    }
+  }
   down_ = std::move(down);
+
+  // The world's fingers turn the camera, one by dragging, and zoom it, two by
+  // pinching.
+  std::vector<const Finger*> world;
+  for (const Finger& finger : down_) {
+    if (finger.owner == Owner::kWorld) {
+      world.push_back(&finger);
+    }
+  }
+  drag_ = {0.0f, 0.0f};
+  pinch_ = 1.0f;
+  if (world.size() == 1 && world[0]->strayed >= kStill) {
+    drag_ = Vector2Subtract(world[0]->at, world[0]->was);
+  }
+  if (world.size() == 2) {
+    const float was = Vector2Distance(world[0]->was, world[1]->was);
+    const float now = Vector2Distance(world[0]->at, world[1]->at);
+    if (was > 0.0f && now > 0.0f) {
+      pinch_ = now / was;
+    }
+  }
 }
 
 const Finger* Fingers::Owned(Owner owner) const {

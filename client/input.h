@@ -34,20 +34,30 @@ bool Attacking();
 std::optional<int> HotbarKey();
 
 /// Whether the left button went down this frame on the world, and not on one
-/// of the GUI's windows.
+/// of the GUI's windows, or on a touch screen, whether the world was tapped.
 bool ClickedWorld();
 
-/// How far to turn the camera this frame, in radians: with Q and E, or the
-/// mouse, dragged with the right button down.
+/// Where the player points at the world, which is the mouse while it's off the
+/// GUI's windows, and on a touch screen, a finger the world owns, or where it
+/// was tapped.
+std::optional<Vector2> PointerPosition();
+
+/// Whether the player asked to walk to where they point, with a double click,
+/// or a tap on a touch screen.
+bool WalkHere();
+
+/// How far to turn the camera this frame, in radians, with Q and E, or the
+/// mouse, dragged with the right button down, or a finger dragged across the
+/// world.
 float CameraTurn(float seconds);
 
 /// How far to tilt the camera this frame, in radians, up over the player or
-/// down towards the ground: with the mouse, dragged with the right button
-/// down.
+/// down towards the ground, with the mouse, dragged with the right button
+/// down, or a finger dragged across the world.
 float CameraTilt();
 
 /// How much closer to bring the camera this frame, as a share of its
-/// distance, from the mouse wheel.
+/// distance, from the mouse wheel, or two fingers pinched apart.
 float CameraZoom();
 
 }  // namespace nanommo

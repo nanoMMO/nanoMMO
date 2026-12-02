@@ -3,6 +3,7 @@
 
 #include <raylib.h>
 
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -40,11 +41,21 @@ struct Finger {
   Owner owner = Owner::kWorld;
   Vector2 landed{};
   Vector2 at{};
+  /// Where it was last frame.
+  Vector2 was{};
   /// How long it's been down, in seconds.
   float held = 0.0f;
   /// The farthest it's been from where it landed, in points.
   float strayed = 0.0f;
 };
+
+/// A finger the world owns that lifted within this many seconds, and within
+/// kStill points of where it landed, is a tap.
+inline constexpr float kTapSeconds = 0.3f;
+
+/// How far a finger can wobble, in points, and still be held still. Past it,
+/// one the world owns drags.
+inline constexpr float kStill = 12.0f;
 
 /// Each finger on the screen, by its id, from frame to frame, with what it's
 /// for. We keep them ourselves, as a page tells the GUI of the first finger
@@ -60,8 +71,22 @@ class Fingers {
   /// The first finger down with the owner, or null.
   const Finger* Owned(Owner owner) const;
 
+  /// Where the world was tapped this frame, if it was.
+  std::optional<Vector2> tap() const { return tap_; }
+
+  /// How far the world's finger moved this frame, in points, while it's the
+  /// world's one finger and it's dragging.
+  Vector2 drag() const { return drag_; }
+
+  /// How far apart the world's two fingers are, over how far apart they were
+  /// last frame, which is over one as they spread, or one.
+  float pinch() const { return pinch_; }
+
  private:
   std::vector<Finger> down_;
+  std::optional<Vector2> tap_;
+  Vector2 drag_{};
+  float pinch_ = 1.0f;
 };
 
 /// How far the stick's knob goes from its base, in the screen's own points.

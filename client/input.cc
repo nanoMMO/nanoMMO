@@ -112,8 +112,35 @@ std::optional<int> HotbarKey() {
 }
 
 bool ClickedWorld() {
+  if (TouchScreen()) {
+    return fingers.tap().has_value();
+  }
   return !ImGui::GetIO().WantCaptureMouse &&
          IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+}
+
+std::optional<Vector2> PointerPosition() {
+  if (TouchScreen()) {
+    if (const std::optional<Vector2> tapped = fingers.tap()) {
+      return tapped;
+    }
+    if (const Finger* finger = fingers.Owned(Owner::kWorld)) {
+      return finger->at;
+    }
+    return std::nullopt;
+  }
+  if (ImGui::GetIO().WantCaptureMouse) {
+    return std::nullopt;
+  }
+  return GetMousePosition();
+}
+
+bool WalkHere() {
+  if (TouchScreen()) {
+    return fingers.tap().has_value();
+  }
+  return !ImGui::GetIO().WantCaptureMouse &&
+         ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
 }
 
 float CameraTurn(float seconds) {
@@ -124,6 +151,11 @@ float CameraTurn(float seconds) {
   if (!Typing() && IsKeyDown(KEY_E)) {
     turn -= kTurnSpeed * seconds;
   }
+  // A page calls a second finger the right button, so on a touch screen the
+  // world's finger drags the camera round in its place.
+  if (TouchScreen()) {
+    return turn - fingers.drag().x * kDragTurn;
+  }
   // The mouse is the GUI's while it's over one of its windows.
   if (!ImGui::GetIO().WantCaptureMouse &&
       IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
@@ -133,6 +165,9 @@ float CameraTurn(float seconds) {
 }
 
 float CameraTilt() {
+  if (TouchScreen()) {
+    return fingers.drag().y * kDragTurn;
+  }
   if (ImGui::GetIO().WantCaptureMouse ||
       !IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
     return 0.0f;
@@ -141,6 +176,10 @@ float CameraTilt() {
 }
 
 float CameraZoom() {
+  // Two fingers spread twice as far apart bring it twice as close.
+  if (TouchScreen()) {
+    return 1.0f - 1.0f / fingers.pinch();
+  }
   if (ImGui::GetIO().WantCaptureMouse) {
     return 0.0f;
   }

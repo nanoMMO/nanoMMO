@@ -179,13 +179,13 @@ void PlayerFrame::Draw(const std::vector<Figure>& figures,
   ImGui::End();
 }
 
-void DrawTargetFrame(const std::vector<Figure>& figures, uint32_t target,
+bool DrawTargetFrame(const std::vector<Figure>& figures, uint32_t target,
                      uint32_t target_player) {
   const auto picked = std::ranges::find_if(figures, [&](const Figure& f) {
     return Picked(f, target, target_player);
   });
   if (picked == figures.end() || picked->name.empty()) {
-    return;
+    return false;
   }
   const float radius = Ui(26.0f);
   // Under the compass, and the distance under it.
@@ -230,7 +230,12 @@ void DrawTargetFrame(const std::vector<Figure>& figures, uint32_t target,
           {right, plate_min.y + Ui(42.0f)},
           Share(picked->health, picked->max_health), colors::kHealth,
           colors::kHealthDark, health.c_str());
+  // The whole frame is a button.
+  ImGui::SetCursorScreenPos(ImGui::GetWindowPos());
+  const bool clicked =
+      ImGui::InvisibleButton("##frame", ImGui::GetWindowSize());
   ImGui::End();
+  return clicked;
 }
 
 }  // namespace nanommo
