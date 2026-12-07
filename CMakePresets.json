@@ -74,13 +74,23 @@
       }
     },
     {
+      "name": "protoc",
+      "displayName": "protobuf's compiler alone, for this machine, which the web and Android builds run",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build-${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "NANOMMO_PROTOC_ONLY": "ON"
+      }
+    },
+    {
       "name": "web",
       "displayName": "The client in a browser, with Emscripten's emcmake",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build-${presetName}",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
-        "NANOMMO_HOST_PROTOC": "${sourceDir}/build/bin/protoc"
+        "NANOMMO_HOST_PROTOC": "${sourceDir}/build-protoc/bin/protoc"
       }
     }
   ],
@@ -114,6 +124,7 @@
         "nanommo_client_tests"
       ]
     },
+    { "name": "protoc", "configurePreset": "protoc", "targets": ["protoc"] },
     { "name": "web", "configurePreset": "web", "targets": ["nanommo_client"] }
   ],
   "testPresets": [

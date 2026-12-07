@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(nanommo VERSION 0.111.0 LANGUAGES CXX)
+project(nanommo VERSION 0.112.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -10,6 +10,12 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
 add_compile_options(-fno-omit-frame-pointer)
+
+# A browser and a phone run the client alone, which leaves out the servers, the
+# bots and the tools with their libraries, and the tests.
+if(EMSCRIPTEN OR ANDROID)
+  set(NANOMMO_CLIENT_ONLY ON)
+endif()
 
 # address,undefined, or thread, which can't go with address.
 set(NANOMMO_SANITIZE "" CACHE STRING "Sanitizers to build with")
@@ -28,6 +34,41 @@ FetchContent_Declare(
   EXCLUDE_FROM_ALL
 )
 FetchContent_MakeAvailable(abseil)
+
+set(protobuf_INSTALL OFF)
+# Built for a browser or a phone, protoc couldn't run on this machine.
+if(NANOMMO_CLIENT_ONLY)
+  set(protobuf_BUILD_PROTOC_BINARIES OFF)
+  set(protobuf_BUILD_LIBUPB OFF)
+  set(protobuf_BUILD_TESTS OFF)
+endif()
+set(protobuf_WITH_ZLIB OFF)
+FetchContent_Declare(
+  protobuf
+  URL https://github.com/protocolbuffers/protobuf/archive/refs/tags/v36.2.tar.gz
+  URL_HASH SHA256=7e7eaf580ec77f1a392ff1ab1013c13d3b04a6716f002f697f67f3c1113f0530
+  SYSTEM
+)
+FetchContent_MakeAvailable(protobuf)
+include(${protobuf_SOURCE_DIR}/cmake/protobuf-generate.cmake)
+# The protoc preset builds protobuf's compiler for this machine and stops
+# here, before the libraries a computer's build needs installed. The web and
+# Android builds run that protoc, which is of the same version as their
+# protobuf.
+option(NANOMMO_PROTOC_ONLY "Build protoc alone, for this machine" OFF)
+if(NANOMMO_PROTOC_ONLY)
+  return()
+endif()
+if(NANOMMO_CLIENT_ONLY)
+  set(NANOMMO_HOST_PROTOC "" CACHE FILEPATH "protoc, built for this machine")
+  if(NOT EXISTS "${NANOMMO_HOST_PROTOC}")
+    message(FATAL_ERROR "This build runs protoc from NANOMMO_HOST_PROTOC, "
+      "\"${NANOMMO_HOST_PROTOC}\", so build the protoc preset first")
+  endif()
+  add_executable(protobuf::protoc IMPORTED)
+  set_target_properties(protobuf::protoc PROPERTIES
+    IMPORTED_LOCATION ${NANOMMO_HOST_PROTOC})
+endif()
 
 FetchContent_Declare(
   googletest
@@ -72,35 +113,6 @@ if(EMSCRIPTEN)
   target_compile_definitions(raylib PRIVATE FBO_READ_TEXTURE_AS_RGBA)
 endif()
 
-set(protobuf_INSTALL OFF)
-# Built with Emscripten, protoc would be WebAssembly, which can't run here.
-if(EMSCRIPTEN)
-  set(protobuf_BUILD_PROTOC_BINARIES OFF)
-  set(protobuf_BUILD_LIBUPB OFF)
-  set(protobuf_BUILD_TESTS OFF)
-endif()
-set(protobuf_WITH_ZLIB OFF)
-FetchContent_Declare(
-  protobuf
-  URL https://github.com/protocolbuffers/protobuf/archive/refs/tags/v36.2.tar.gz
-  URL_HASH SHA256=7e7eaf580ec77f1a392ff1ab1013c13d3b04a6716f002f697f67f3c1113f0530
-  SYSTEM
-)
-FetchContent_MakeAvailable(protobuf)
-include(${protobuf_SOURCE_DIR}/cmake/protobuf-generate.cmake)
-# So the web build runs a protoc built for this machine, of the same version:
-# the release preset's.
-if(EMSCRIPTEN)
-  set(NANOMMO_HOST_PROTOC "" CACHE FILEPATH "protoc, built for this machine")
-  if(NOT EXISTS "${NANOMMO_HOST_PROTOC}")
-    message(FATAL_ERROR "The web build runs protoc from NANOMMO_HOST_PROTOC, "
-      "\"${NANOMMO_HOST_PROTOC}\": build the release preset first")
-  endif()
-  add_executable(protobuf::protoc IMPORTED)
-  set_target_properties(protobuf::protoc PROPERTIES
-    IMPORTED_LOCATION ${NANOMMO_HOST_PROTOC})
-endif()
-
 FetchContent_Declare(
   asio
   URL https://github.com/chriskohlhoff/asio/archive/refs/tags/asio-1-39-0.tar.gz
@@ -132,8 +144,9 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(entt)
 
-# The rest are the servers' and the tools', which a browser doesn't run.
-if(NOT EMSCRIPTEN)
+# The rest are the servers' and the tools', which a browser and a phone don't
+# run.
+if(NOT NANOMMO_CLIENT_ONLY)
 
 set(ENABLE_PUSH OFF)
 set(ENABLE_COMPRESSION OFF)
@@ -256,7 +269,7 @@ add_subdirectory(content)
 add_subdirectory(terrain)
 add_subdirectory(server)
 add_subdirectory(client)
-if(NOT EMSCRIPTEN)
+if(NOT NANOMMO_CLIENT_ONLY)
   add_subdirectory(gateway)
   add_subdirectory(bot)
   add_subdirectory(tools/cheat)
@@ -267,7 +280,7 @@ if(NANOMMO_FUZZ)
 endif()
 
 find_package(Doxygen)
-if(DOXYGEN_FOUND AND NOT EMSCRIPTEN)
+if(DOXYGEN_FOUND AND NOT NANOMMO_CLIENT_ONLY)
   FetchContent_Declare(
     doxygen_awesome
     URL https://github.com/jothepro/doxygen-awesome-css/archive/refs/tags/v2.5.0.tar.gz

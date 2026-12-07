@@ -28,9 +28,10 @@ target_link_libraries(nanommo_world PUBLIC
   absl::status absl::strings absl::flat_hash_map EnTT::EnTT
 )
 
-# The rest are the servers, which a browser doesn't run. Tracy's zones compile
-# to nothing without TRACY_ENABLE, so there, the world takes its header alone.
-if(EMSCRIPTEN)
+# The rest are the servers, which a browser and a phone don't run. Tracy's
+# zones compile to nothing without TRACY_ENABLE, so there, the world takes its
+# header alone.
+if(NANOMMO_CLIENT_ONLY)
   target_include_directories(nanommo_world SYSTEM PUBLIC ${tracy_SOURCE_DIR}/public)
   return()
 endif()

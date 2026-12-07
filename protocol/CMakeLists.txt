@@ -24,8 +24,8 @@ target_link_libraries(nanommo_protocol PUBLIC
   asio
 )
 
-# The tests run on this machine, not in a browser.
-if(EMSCRIPTEN)
+# The tests run on this machine, not in a browser or on a phone.
+if(NANOMMO_CLIENT_ONLY)
   return()
 endif()
 
