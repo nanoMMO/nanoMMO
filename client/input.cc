@@ -160,7 +160,7 @@ float CameraTurn(float seconds) {
   // A page calls a second finger the right button, so on a touch screen the
   // world's finger drags the camera round in its place.
   if (TouchScreen()) {
-    return turn - fingers.drag().x * kDragTurn;
+    return turn - fingers.drag().x / PixelsPerPoint() * kDragTurn;
   }
   // The mouse is the GUI's while it's over one of its windows.
   if (!ImGui::GetIO().WantCaptureMouse &&
@@ -172,7 +172,7 @@ float CameraTurn(float seconds) {
 
 float CameraTilt() {
   if (TouchScreen()) {
-    return fingers.drag().y * kDragTurn;
+    return fingers.drag().y / PixelsPerPoint() * kDragTurn;
   }
   if (ImGui::GetIO().WantCaptureMouse ||
       !IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {

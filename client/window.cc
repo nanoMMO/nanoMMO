@@ -7,6 +7,7 @@
 
 #include "absl/memory/memory.h"
 #include "absl/status/status.h"
+#include "client/device.h"
 
 namespace nanommo {
 
@@ -37,6 +38,11 @@ absl::StatusOr<std::unique_ptr<Window>> Window::Create(const std::string& title,
   if (!IsWindowReady()) {
     return absl::UnavailableError("couldn't open the window");
   }
+#ifdef __ANDROID__
+  // raylib's sizes are the screen's pixels here, and the client is told how
+  // many of them make a point, which is the screen's density over 160.
+  SetPixelsPerPoint(GetWindowScaleDPI().y);
+#endif
   // raylib closes the window on Escape. In a game, Escape closes menus.
   SetExitKey(KEY_NULL);
   SetTargetFPS(60);

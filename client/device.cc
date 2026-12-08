@@ -29,6 +29,9 @@ std::optional<bool> PageAsked() {
 }
 #endif
 
+// One, until the window says otherwise.
+float pixels_per_point = 1.0f;
+
 }  // namespace
 
 bool TouchFrom(std::optional<bool> asked, bool coarse, bool touched) {
@@ -47,9 +50,15 @@ bool TouchScreen() {
   static bool touched = false;
   touched = touched || GetTouchPointCount() > 0;
   return TouchFrom(asked, coarse, touched);
+#elif defined(__ANDROID__)
+  return true;
 #else
   return false;
 #endif
 }
+
+float PixelsPerPoint() { return pixels_per_point; }
+
+void SetPixelsPerPoint(float pixels) { pixels_per_point = pixels; }
 
 }  // namespace nanommo

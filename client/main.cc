@@ -270,10 +270,12 @@ int main(int argc, char* argv[]) {
     const bool board = connection && nanommo::kLands[land].battle &&
                        connection->world().battle().left() > 0;
     const float height = static_cast<float>(GetScreenHeight());
-    const nanommo::Layout layout = nanommo::LayOut(
-        {static_cast<float>(GetScreenWidth()), height},
-        nanommo::ScreenSafeArea(), nanommo::TouchScreen(),
-        nanommo::InterfaceScale(height, settings.ui.scale), board);
+    const nanommo::Layout layout =
+        nanommo::LayOut({static_cast<float>(GetScreenWidth()), height},
+                        nanommo::ScreenSafeArea(), nanommo::TouchScreen(),
+                        nanommo::InterfaceScale(height, settings.ui.scale,
+                                                nanommo::PixelsPerPoint()),
+                        board);
     nanommo::ReadTouch(layout.controls);
     nanommo::ReadTextFields();
     if (settings.ui.language != language) {

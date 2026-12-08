@@ -13,6 +13,7 @@
 #include <utility>
 #include <vector>
 
+#include "client/device.h"
 #include "client/theme.h"
 
 namespace nanommo {
@@ -35,6 +36,10 @@ constexpr float kOuterArc = kInnerArc + 2.0f * kSkillRadius + 6.0f;
 // far as they can without leaving the screen.
 constexpr std::array<float, 3> kInner = {92.2f, 45.0f, -2.2f};
 constexpr std::array<float, 5> kOuter = {99.0f, 72.0f, 45.0f, 18.0f, -9.0f};
+
+// A length in points, in what the screen is measured in, which on Android is
+// its pixels.
+float OnScreen(float points) { return points * PixelsPerPoint(); }
 
 void Own(Finger& finger, const Zones& zones) {
   if (std::ranges::any_of(zones.windows, [&](const Box& box) {
@@ -64,7 +69,7 @@ ImVec2 Im(Vector2 point) { return {point.x, point.y}; }
 
 bool Tapped(const Finger& finger) {
   return finger.owner == Owner::kWorld && finger.held <= kTapSeconds &&
-         finger.strayed < kStill;
+         finger.strayed < OnScreen(kStill);
 }
 
 }  // namespace
@@ -99,7 +104,7 @@ void Fingers::Update(std::span<const TouchPoint> points, const Zones& zones,
     finger.strayed =
         std::max(finger.strayed, Vector2Distance(finger.landed, point.at));
     // Once, as it passes half a second, held still on a window.
-    if (finger.owner == Owner::kWindow && finger.strayed < kStill &&
+    if (finger.owner == Owner::kWindow && finger.strayed < OnScreen(kStill) &&
         finger.held >= kLongPress && known->held < kLongPress) {
       long_press = finger.at;
     }
@@ -133,7 +138,7 @@ void Fingers::Update(std::span<const TouchPoint> points, const Zones& zones,
   }
   drag_ = {0.0f, 0.0f};
   pinch_ = 1.0f;
-  if (world.size() == 1 && world[0]->strayed >= kStill) {
+  if (world.size() == 1 && world[0]->strayed >= OnScreen(kStill)) {
     drag_ = Vector2Subtract(world[0]->at, world[0]->was);
   }
   if (world.size() == 2) {
@@ -163,13 +168,13 @@ bool Fingers::Held(int button) const {
 }
 
 Vector2 StickKnob(Vector2 base, Vector2 thumb) {
-  return Vector2Add(
-      base, Vector2ClampValue(Vector2Subtract(thumb, base), 0.0f, kStickReach));
+  return Vector2Add(base, Vector2ClampValue(Vector2Subtract(thumb, base), 0.0f,
+                                            OnScreen(kStickReach)));
 }
 
 Vector3 StickMovement(Vector2 base, Vector2 thumb) {
   const Vector2 pushed = Vector2Subtract(thumb, base);
-  if (Vector2Length(pushed) < kDeadZone * kStickReach) {
+  if (Vector2Length(pushed) < kDeadZone * OnScreen(kStickReach)) {
     return {0.0f, 0.0f, 0.0f};
   }
   // Down the screen is towards the camera.
@@ -178,7 +183,7 @@ Vector3 StickMovement(Vector2 base, Vector2 thumb) {
 }
 
 bool StickRunning(Vector2 base, Vector2 thumb) {
-  return Vector2Distance(base, thumb) > kRun * kStickReach;
+  return Vector2Distance(base, thumb) > kRun * OnScreen(kStickReach);
 }
 
 std::vector<Circle> TouchControls::Buttons() const {
@@ -189,18 +194,22 @@ std::vector<Circle> TouchControls::Buttons() const {
 
 TouchControls TouchControlsIn(Box screen) {
   TouchControls controls;
-  const Vector2 corner{screen.max.x - kEdge - kAttackRadius,
-                       screen.max.y - kEdge - kAttackRadius};
-  controls.attack = {.centre = corner, .radius = kAttackRadius};
+  const float attack = OnScreen(kAttackRadius);
+  const float skill = OnScreen(kSkillRadius);
+  const Vector2 corner{screen.max.x - OnScreen(kEdge) - attack,
+                       screen.max.y - OnScreen(kEdge) - attack};
+  controls.attack = {.centre = corner, .radius = attack};
   // The inner arc first, nearest the thumb, from the bottom up, then the
   // outer, whose last place is the page's.
   for (const float degrees : kInner) {
     controls.skills.push_back(
-        {.centre = OnArc(corner, kInnerArc, degrees), .radius = kSkillRadius});
+        {.centre = OnArc(corner, OnScreen(kInnerArc), degrees),
+         .radius = skill});
   }
   for (const float degrees : kOuter) {
     controls.skills.push_back(
-        {.centre = OnArc(corner, kOuterArc, degrees), .radius = kSkillRadius});
+        {.centre = OnArc(corner, OnScreen(kOuterArc), degrees),
+         .radius = skill});
   }
   controls.page = controls.skills.back();
   controls.skills.pop_back();
@@ -208,9 +217,9 @@ TouchControls TouchControlsIn(Box screen) {
   const float height = screen.max.y - screen.min.y;
   controls.stick = {.min = {screen.min.x, screen.min.y + height * 0.25f},
                     .max = {screen.min.x + width * 0.4f, screen.max.y}};
-  constexpr float kRest = kEdge + kStickReach + 28.0f;
-  controls.stick_rest = {.centre = {screen.min.x + kRest, screen.max.y - kRest},
-                         .radius = kStickReach};
+  const float rest = OnScreen(kEdge + kStickReach + 28.0f);
+  controls.stick_rest = {.centre = {screen.min.x + rest, screen.max.y - rest},
+                         .radius = OnScreen(kStickReach)};
   return controls;
 }
 
@@ -218,23 +227,25 @@ void DrawStick(const Fingers& fingers, const TouchControls& controls) {
   // Under the windows, as the compass is.
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   const Finger* thumb = fingers.Owned(Owner::kStick);
+  const float reach = OnScreen(kStickReach);
+  const float line = OnScreen(2.0f);
   if (thumb == nullptr) {
     const ImVec2 rest =
         Im(fingers.last_stick().value_or(controls.stick_rest.centre));
-    draw->AddCircle(rest, kStickReach, Faded(colors::kBrass, 0.35f), 0, 2.0f);
+    draw->AddCircle(rest, reach, Faded(colors::kBrass, 0.35f), 0, line);
     return;
   }
   const ImVec2 base = Im(thumb->landed);
-  draw->AddCircleFilled(base, kStickReach, Faded(colors::kNight, 0.35f));
-  draw->AddCircle(base, kStickReach, Faded(colors::kBrass, 0.8f), 0, 2.0f);
-  draw->AddCircle(base, kDeadZone * kStickReach, Faded(colors::kBrass, 0.5f), 0,
-                  1.5f);
+  draw->AddCircleFilled(base, reach, Faded(colors::kNight, 0.35f));
+  draw->AddCircle(base, reach, Faded(colors::kBrass, 0.8f), 0, line);
+  draw->AddCircle(base, kDeadZone * reach, Faded(colors::kBrass, 0.5f), 0,
+                  OnScreen(1.5f));
   const ImVec2 knob = Im(StickKnob(thumb->landed, thumb->at));
-  const float radius = kStickReach * 0.45f;
+  const float radius = reach * 0.45f;
   const bool running = StickRunning(thumb->landed, thumb->at);
   draw->AddCircleFilled(
       knob, radius, Faded(running ? colors::kCrimson : colors::kWine, 0.9f));
-  draw->AddCircle(knob, radius, colors::kGold, 0, 2.0f);
+  draw->AddCircle(knob, radius, colors::kGold, 0, line);
 }
 
 }  // namespace nanommo

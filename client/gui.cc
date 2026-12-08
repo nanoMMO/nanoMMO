@@ -35,8 +35,8 @@ Gui::~Gui() { rlImGuiShutdown(); }
 void Gui::Begin(float player_scale) {
   // In points, as ImGui lays out in, so a Retina screen counts as half its
   // pixels.
-  const float scale =
-      InterfaceScale(static_cast<float>(GetScreenHeight()), player_scale);
+  const float scale = InterfaceScale(static_cast<float>(GetScreenHeight()),
+                                     player_scale, PixelsPerPoint());
   if (scale != applied_) {
     ApplyTheme(scale);
     applied_ = scale;
@@ -53,8 +53,8 @@ void Gui::Touch(const Fingers& fingers) {
   // further on, and a double tap can land further from the first.
   io.AddMouseSourceEvent(ImGuiMouseSource_TouchScreen);
   io.ConfigFlags |= ImGuiConfigFlags_IsTouchScreen;
-  io.MouseDragThreshold = kStill;
-  io.MouseDoubleClickMaxDist = 2.0f * kStill;
+  io.MouseDragThreshold = kStill * PixelsPerPoint();
+  io.MouseDoubleClickMaxDist = 2.0f * kStill * PixelsPerPoint();
   io.MouseDoubleClickTime = 0.4f;
   // A long press is the right button, which opens an item's menu in the bag.
   if (fingers.long_press()) {

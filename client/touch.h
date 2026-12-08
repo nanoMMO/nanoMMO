@@ -68,7 +68,9 @@ struct Finger {
 inline constexpr float kTapSeconds = 0.3f;
 
 /// How far a finger can wobble, in points, and still be held still. Past it,
-/// one the world owns drags.
+/// one the world owns drags. Where the screen is measured in pixels, as on
+/// Android, this and the other lengths here are PixelsPerPoint() times as
+/// many.
 inline constexpr float kStill = 12.0f;
 
 /// A finger held still this long, in seconds, is a long press.

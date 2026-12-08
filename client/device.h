@@ -12,8 +12,17 @@ namespace nanommo {
 bool TouchFrom(std::optional<bool> asked, bool coarse, bool touched);
 
 /// Whether this screen is played by touch, with the touch controls and a
-/// phone's layout. A computer's isn't, and a page's is as TouchFrom says.
+/// phone's layout. A computer's isn't, a page's is as TouchFrom says, and an
+/// Android app's is.
 bool TouchScreen();
+
+/// How many of the screen's pixels a point takes. The client lays out in
+/// points, which a computer's window and a page's canvas are measured in, so
+/// there it's one. On Android raylib measures in the screen's pixels, and the
+/// window sets this to the screen's density, 2.625 on a 420 dpi phone, so that
+/// a thumb's button is as big in the hand on each phone.
+float PixelsPerPoint();
+void SetPixelsPerPoint(float pixels);
 
 }  // namespace nanommo
 

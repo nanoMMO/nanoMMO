@@ -89,11 +89,13 @@ void LoadFonts(const std::string& folder) {
 
 std::string FontFolder() { return AppFolder() + "fonts"; }
 
-float InterfaceScale(float height, float player) {
+float InterfaceScale(float height, float player, float pixels_per_point) {
   constexpr float kReference = 1080.0f;
   constexpr float kSmallest = 0.75f;
-  const float screen = std::max(height / kReference, kSmallest);
-  return std::clamp(screen * std::clamp(player, 0.5f, 2.0f), 0.5f, 4.0f);
+  const float screen =
+      std::max(height / pixels_per_point / kReference, kSmallest);
+  return std::clamp(screen * std::clamp(player, 0.5f, 2.0f), 0.5f, 4.0f) *
+         pixels_per_point;
 }
 
 float UiScale() { return scale; }

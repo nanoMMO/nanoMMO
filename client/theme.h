@@ -58,8 +58,11 @@ inline constexpr float kTextSize = 18.0f;
 /// How much bigger than on a screen 1080 points high the interface is drawn,
 /// for a screen this high, times the player's own scale: twice as big on a
 /// 4K screen, so that it's the same share of the screen on each, but never
-/// so small that it can't be read.
-float InterfaceScale(float height, float player);
+/// so small that it can't be read. Where the height is in pixels, as on
+/// Android, it takes how many of them make a point, counts the height in
+/// points, and gives the scale in pixels, 1.97 on a phone 1080 pixels high at
+/// 2.625 pixels a point.
+float InterfaceScale(float height, float player, float pixels_per_point = 1.0f);
 
 /// The scale the theme was last applied at, which points in the interface's
 /// layouts are multiplied by.
