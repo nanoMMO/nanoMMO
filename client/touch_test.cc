@@ -159,6 +159,31 @@ TEST(Fingers, ATapIsToldFromATouchThatStraysOrStaysTooLong) {
   EXPECT_FALSE(lifted_after(0.0f, 0.31f).has_value());
 }
 
+TEST(Fingers, AFingerAndroidTakesForBackNeitherLiftsNorTaps) {
+  // Where a swipe for Back can start, at the screen's left edge, above the
+  // stick's zone.
+  constexpr Vector2 kEdge{2.0f, 60.0f};
+  const auto after = [&](bool taken) {
+    nanommo::Fingers fingers;
+    fingers.Update(Points{{.id = 7, .at = kEdge}}, Zones(), kFrame);
+    if (taken) {
+      fingers.Cancel();
+    }
+    fingers.Update({}, Zones(), kFrame);
+    return fingers;
+  };
+  // Lifted there, it's a tap, where it landed.
+  const nanommo::Fingers lifted = after(false);
+  EXPECT_TRUE(lifted.lifted());
+  ASSERT_TRUE(lifted.tap().has_value());
+  EXPECT_FLOAT_EQ(lifted.tap()->x, kEdge.x);
+  // Taken by Android, it's forgotten, and neither lifts nor taps.
+  const nanommo::Fingers taken = after(true);
+  EXPECT_TRUE(taken.down().empty());
+  EXPECT_FALSE(taken.lifted());
+  EXPECT_FALSE(taken.tap().has_value());
+}
+
 TEST(Fingers, AFingerDraggedAcrossTheWorldMovesByItsFrame) {
   nanommo::Fingers fingers;
   fingers.Update(Points{{.id = 7, .at = kWorld}}, Zones(), kFrame);

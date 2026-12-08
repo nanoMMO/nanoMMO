@@ -113,12 +113,12 @@ void Fingers::Update(std::span<const TouchPoint> points, const Zones& zones,
   long_press_ = long_press;
   // Those that lifted, of which a quick one, nearly where it landed, taps.
   tap_.reset();
-  lifted_ = false;
+  lifted_.reset();
   for (const Finger& finger : down_) {
     if (std::ranges::find(down, finger.id, &Finger::id) != down.end()) {
       continue;
     }
-    lifted_ = true;
+    lifted_ = finger.at;
     if (Tapped(finger)) {
       tap_ = finger.landed;
     }

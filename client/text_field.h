@@ -65,8 +65,14 @@ class TextFields {
 TextFields& PageFields();
 
 /// Hands the page the fields shown last frame, and takes what its bar typed
-/// since. Once a frame, before the GUI is built.
+/// since. Once a frame, before the GUI is built, and after the frame's fingers
+/// are read. An app on Android has no page, so there the game keeps the bar,
+/// brings the phone's keyboard up for it, and takes its keys (text_bar.h).
 void ReadTextFields();
+
+/// Draws the app's bar on Android while it's open. Once a frame, as the GUI is
+/// built. A page draws its own.
+void DrawTyping();
 
 /// A field to type in, with its text in text, as ImGui::InputTextWithHint has
 /// it, on a computer. On a touch screen ImGui's field shows the text without

@@ -11,6 +11,10 @@
 #include "client/text_field.h"
 #include "client/touch.h"
 
+#ifdef __ANDROID__
+#include "client/android/keyboard.h"
+#endif
+
 namespace nanommo {
 
 namespace {
@@ -44,6 +48,11 @@ std::vector<Box> Windows() {
 }  // namespace
 
 void ReadTouch(const TouchControls& controls) {
+#ifdef __ANDROID__
+  if (android::TakeCancelled()) {
+    fingers.Cancel();
+  }
+#endif
   std::vector<TouchPoint> points;
   if (TouchScreen()) {
     for (int i = 0; i < GetTouchPointCount(); ++i) {

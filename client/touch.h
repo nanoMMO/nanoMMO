@@ -85,6 +85,11 @@ class Fingers {
   void Update(std::span<const TouchPoint> points, const Zones& zones,
               float seconds);
 
+  /// Forgets the fingers that are down, which Android has taken for a gesture
+  /// of its own, such as Back from the screen's edge, and none of them lifts
+  /// or taps.
+  void Cancel() { down_.clear(); }
+
   const std::vector<Finger>& down() const { return down_; }
 
   /// The first finger down with the owner, or null.
@@ -96,8 +101,9 @@ class Fingers {
   /// Whether a finger that landed on the button is still down.
   bool Held(int button) const;
 
-  /// Whether a finger lifted this frame.
-  bool lifted() const { return lifted_; }
+  /// Whether a finger lifted this frame, and where it was.
+  bool lifted() const { return lifted_.has_value(); }
+  std::optional<Vector2> lifted_at() const { return lifted_; }
 
   /// Where a finger on one of the GUI's windows is, the frame it's been held
   /// still for half a second.
@@ -120,7 +126,7 @@ class Fingers {
 
  private:
   std::vector<Finger> down_;
-  bool lifted_ = false;
+  std::optional<Vector2> lifted_;
   std::optional<Vector2> long_press_;
   std::optional<Vector2> last_stick_;
   std::optional<Vector2> tap_;

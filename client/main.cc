@@ -1031,6 +1031,8 @@ int main(int argc, char* argv[]) {
       }
       saved = settings;
     }
+    // The bar a text field types through goes over the HUD.
+    nanommo::DrawTyping();
     // Held upright, a phone gets a card asking for it on its side.
     if (layout.portrait) {
       nanommo::DrawSideways(static_cast<float>(GetTime()));

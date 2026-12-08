@@ -5,7 +5,7 @@ add_library(nanommo_client_core
   settings.cc gui.cc menu.cc help_window.cc names.cc messages.cc renderer.cc
   offscreen.cc postprocess.cc outline.cc
   args.cc files.cc
-  camera.cc scene.cc input.cc device.cc touch.cc layout.cc safe_area.cc text_field.cc glsl.cc local_connection.cc inbox.cc
+  camera.cc scene.cc input.cc device.cc touch.cc layout.cc safe_area.cc text_field.cc text_bar.cc glsl.cc local_connection.cc inbox.cc
   login_screen.cc nameplates.cc combat_text.cc player_frame.cc boss_bar.cc battle_board.cc hotbar.cc
   bag_window.cc guild_window.cc trade_window.cc duel_window.cc craft_window.cc round_trip.cc prediction.cc
   interpolation.cc
@@ -42,7 +42,7 @@ endif()
 # which raylib compiles in and whose header is in the NDK.
 if(ANDROID)
   target_sources(nanommo_client_core PRIVATE
-    android/activity.cc android/intent.cc android/log.cc
+    android/activity.cc android/intent.cc android/keyboard.cc android/log.cc
   )
   target_include_directories(nanommo_client_core PRIVATE
     ${ANDROID_NDK}/sources/android/native_app_glue)

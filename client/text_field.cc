@@ -12,6 +12,16 @@
 
 #include "client/device.h"
 
+#ifdef __ANDROID__
+#include <raylib.h>
+
+#include "client/android/keyboard.h"
+#include "client/input.h"
+#include "client/safe_area.h"
+#include "client/text_bar.h"
+#include "client/theme.h"
+#endif
+
 #ifdef __EMSCRIPTEN__
 // The page's side, in web/library_nanommo.js. Ids go as ints, which is what
 // JavaScript's numbers hold of them.
@@ -27,6 +37,24 @@ int nanommo_text_take_enter();
 #endif
 
 namespace nanommo {
+
+#ifdef __ANDROID__
+namespace {
+
+// The app's bar, and its place on the screen as it is now.
+TextBar& Bar() {
+  static TextBar bar;
+  return bar;
+}
+
+Box BarBox() {
+  return TextBarBox({static_cast<float>(GetScreenWidth()),
+                     static_cast<float>(GetScreenHeight())},
+                    ScreenSafeArea(), UiScale());
+}
+
+}  // namespace
+#endif
 
 void TextFields::Typed(ImGuiID id, std::string text) {
   typed_[id] = std::move(text);
@@ -76,8 +104,28 @@ void ReadTextFields() {
       fields.Entered(static_cast<ImGuiID>(id));
     }
   }
+#elif defined(__ANDROID__)
+  switch (Bar().Update(fields, TouchFingers().lifted_at(), BarBox(),
+                       android::TakeTyped())) {
+    case TextBar::Keyboard::kShow:
+      android::ShowKeyboard();
+      break;
+    case TextBar::Keyboard::kHide:
+      android::HideKeyboard();
+      break;
+    case TextBar::Keyboard::kStay:
+      break;
+  }
+  // While the bar is open the keys are its own, and otherwise the game's.
+  android::TypeWithKeys(Bar().open());
 #endif
   fields.Clear();
+}
+
+void DrawTyping() {
+#ifdef __ANDROID__
+  DrawTextBar(Bar(), BarBox(), static_cast<float>(GetTime()));
+#endif
 }
 
 bool TextField(const char* label, const char* hint, std::span<char> text,
