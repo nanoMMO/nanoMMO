@@ -9,7 +9,9 @@
 #include <utility>
 #include <vector>
 
+#include "client/device.h"
 #include "client/safe_area.h"
+#include "client/theme.h"
 #include "client/touch.h"
 #include "gtest/gtest.h"
 
@@ -140,6 +142,42 @@ TEST(Layout, TellsAPhoneHeldUprightApart) {
   // A computer's window can be a tall one.
   EXPECT_FALSE(
       nanommo::LayOut({720.0f, 1280.0f}, {}, false, 1.0f, false).portrait);
+}
+
+// A Pixel 6 on Android, on its side. Its screen is measured in pixels, 2.625
+// of them to a point, with 128 under the camera's cutout on the left and 63
+// under the bar a swipe goes home from.
+TEST(Layout, InAndroidsPixelsEachPieceIsWhereItIsInPoints) {
+  constexpr float kPixels = 2.625f;
+  const Vector2 size{2400.0f, 1080.0f};
+  const nanommo::SafeArea safe{.left = 128.0f, .bottom = 63.0f};
+  for (const bool battle : {false, true}) {
+    nanommo::SetPixelsPerPoint(kPixels);
+    const auto pixels = Pieces(
+        nanommo::LayOut(size, safe, true,
+                        nanommo::InterfaceScale(size.y, 1.0f, kPixels), battle),
+        battle);
+    nanommo::SetPixelsPerPoint(1.0f);
+    // The same phone as a page would have it, in points.
+    const auto points = Pieces(
+        nanommo::LayOut(
+            {size.x / kPixels, size.y / kPixels},
+            {.left = safe.left / kPixels, .bottom = safe.bottom / kPixels},
+            true, kPhoneScale, battle),
+        battle);
+    ASSERT_EQ(pixels.size(), points.size());
+    for (std::size_t i = 0; i < pixels.size(); ++i) {
+      const auto& [name, box] = pixels[i];
+      const nanommo::Box& point = points[i].second;
+      EXPECT_NEAR(box.min.x, point.min.x * kPixels, 0.01f) << name;
+      EXPECT_NEAR(box.min.y, point.min.y * kPixels, 0.01f) << name;
+      EXPECT_NEAR(box.max.x, point.max.x * kPixels, 0.01f) << name;
+      EXPECT_NEAR(box.max.y, point.max.y * kPixels, 0.01f) << name;
+      // And clear of the cutout and the bar.
+      EXPECT_GE(box.min.x, safe.left) << name;
+      EXPECT_LE(box.max.y, size.y - safe.bottom) << name;
+    }
+  }
 }
 
 // Where each piece went before the layout, from its own constants, as the

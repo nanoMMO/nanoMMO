@@ -249,6 +249,36 @@ TEST(TouchControls, FitTheScreenWithDiscsAFingerCanHit) {
   }
 }
 
+// On Android the screen is measured in pixels, 2.625 of them to a point on a
+// Pixel 6, and a thumb is as big as it is elsewhere.
+TEST(TouchControls, AreAsBigInTheHandWhereTheScreenIsMeasuredInPixels) {
+  constexpr float kPixels = 2.625f;
+  nanommo::SetPixelsPerPoint(kPixels);
+  const nanommo::TouchControls pixels =
+      nanommo::TouchControlsIn({.max = {852.0f * kPixels, 393.0f * kPixels}});
+  // A finger 20 pixels from where it landed is under 8 points from it, and
+  // still taps, and the stick runs past 42 points, which is 110 pixels.
+  nanommo::Fingers fingers;
+  fingers.Update(Points{{.id = 7, .at = kWorld}}, Zones(), 0.0f);
+  fingers.Update(Points{{.id = 7, .at = Plus(kWorld, 20.0f, 0)}}, Zones(),
+                 kFrame);
+  fingers.Update({}, Zones(), kFrame);
+  const bool tapped = fingers.tap().has_value();
+  const bool walking = nanommo::StickRunning(kThumb, Plus(kThumb, 0, -100.0f));
+  const bool running = nanommo::StickRunning(kThumb, Plus(kThumb, 0, -112.0f));
+  nanommo::SetPixelsPerPoint(1.0f);
+
+  EXPECT_FLOAT_EQ(pixels.attack.radius, kControls.attack.radius * kPixels);
+  EXPECT_FLOAT_EQ(pixels.attack.centre.x, kControls.attack.centre.x * kPixels);
+  EXPECT_FLOAT_EQ(pixels.skills[0].centre.y,
+                  kControls.skills[0].centre.y * kPixels);
+  EXPECT_FLOAT_EQ(pixels.stick_rest.radius,
+                  kControls.stick_rest.radius * kPixels);
+  EXPECT_TRUE(tapped);
+  EXPECT_FALSE(walking);
+  EXPECT_TRUE(running);
+}
+
 TEST(TouchScreen, IsAsThePageAsksAndOtherwiseAsTheScreenIs) {
   EXPECT_TRUE(nanommo::TouchFrom(true, false, false));
   EXPECT_FALSE(nanommo::TouchFrom(false, true, true));

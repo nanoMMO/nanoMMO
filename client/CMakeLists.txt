@@ -153,7 +153,7 @@ add_executable(nanommo_client_tests
   round_trip_test.cc prediction_test.cc interpolation_test.cc messages_test.cc
   daylight_test.cc ambience_test.cc herald_window_test.cc battle_board_test.cc
   touch_test.cc layout_test.cc text_field_test.cc
-  files_test.cc
+  args_test.cc files_test.cc text_bar_test.cc
 )
 target_link_libraries(nanommo_client_tests PRIVATE nanommo_client_core GTest::gtest_main)
 add_dependencies(nanommo_client_tests nanommo_client_assets)

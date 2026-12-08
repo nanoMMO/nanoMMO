@@ -21,6 +21,19 @@ TEST(Theme, ScalesTheInterfaceWithTheScreen) {
   EXPECT_FLOAT_EQ(nanommo::InterfaceScale(1080.0f, 10.0f), 2.0f);
 }
 
+TEST(Theme, ScalesTheInterfaceByAScreensPointsWhereItsMeasuredInPixels) {
+  // A phone on Android, 1080 pixels high at 2.625 pixels a point, is 411
+  // points high, which is the smallest scale, and that's 1.97 in pixels.
+  EXPECT_FLOAT_EQ(nanommo::InterfaceScale(1080.0f, 1.0f, 2.625f),
+                  0.75f * 2.625f);
+  // A tablet 1800 pixels high at 2 pixels a point is 900 points high.
+  EXPECT_FLOAT_EQ(nanommo::InterfaceScale(1800.0f, 1.0f, 2.0f),
+                  900.0f / 1080.0f * 2.0f);
+  // The player's own scale is on top here too.
+  EXPECT_FLOAT_EQ(nanommo::InterfaceScale(1080.0f, 2.0f, 2.625f),
+                  1.5f * 2.625f);
+}
+
 TEST(Theme, FadesAColour) {
   EXPECT_EQ(nanommo::Faded(IM_COL32(10, 20, 30, 200), 0.5f),
             IM_COL32(10, 20, 30, 100));
