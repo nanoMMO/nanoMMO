@@ -20,6 +20,7 @@
 #include "absl/strings/substitute.h"
 #include "client/ambience.h"
 #include "client/animator.h"
+#include "client/args.h"
 #include "client/atmosphere.h"
 #include "client/audio.h"
 #include "client/bag_window.h"
@@ -111,8 +112,8 @@ int main(int argc, char* argv[]) {
   // Offline, the world is the client's own, which --offline asks for, as do
   // a page opened without a gateway to the servers and an Android app whose
   // APK was packed without their certificate authority.
-  const bool offline = !nanommo::CanReachServers() ||
-                       (argc > 1 && std::string_view(argv[1]) == "--offline");
+  const nanommo::Args args = nanommo::StartedWith(argc, argv);
+  const bool offline = !nanommo::CanReachServers() || args.offline;
 #ifdef __ANDROID__
   if (!nanommo::CanReachServers()) {
     std::cout << "nanommo client: this APK has no tls/ca.crt, so it plays "
@@ -121,10 +122,8 @@ int main(int argc, char* argv[]) {
 #endif
   std::unique_ptr<nanommo::Servers> servers;
   if (!offline) {
-    const std::string host = argc > 1 ? argv[1] : "localhost";
-    const std::string transport = argc > 2 ? argv[2] : "udp";
     absl::StatusOr<std::unique_ptr<nanommo::Servers>> created =
-        nanommo::Servers::Create(host, transport == "udp");
+        nanommo::Servers::Create(args.host, args.udp);
     if (!created.ok()) {
       std::cerr << "nanommo client: " << created.status() << "\n";
       return 1;
