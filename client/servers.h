@@ -10,7 +10,9 @@
 
 namespace nanommo {
 
-/// Whether this build can reach the servers at all: a browser's can't.
+/// Whether this build can reach the servers at all. A page can through a
+/// gateway, and an Android app can when its APK has the servers' certificate
+/// authority.
 bool CanReachServers();
 
 /// The login server and the worlds it lists, over the network. In a browser,

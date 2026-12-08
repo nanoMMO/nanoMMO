@@ -20,6 +20,7 @@
 #include "absl/status/statusor.h"
 #include "absl/strings/numbers.h"
 #include "absl/strings/str_cat.h"
+#include "client/files.h"
 #include "content/text.h"
 
 namespace nanommo {
@@ -567,9 +568,7 @@ InUse& Current() {
 
 }  // namespace
 
-std::string LanguageFolder() {
-  return std::string(GetApplicationDirectory()) + "po";
-}
+std::string LanguageFolder() { return AppFolder() + "po"; }
 
 absl::Status UseLanguage(std::string_view code, const std::string& folder) {
   Current() = InUse();

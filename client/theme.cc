@@ -11,6 +11,7 @@
 #include <string>
 #include <utility>
 
+#include "client/files.h"
 #include "client/translations.h"
 
 namespace nanommo {
@@ -33,7 +34,7 @@ ImVec4 Float4(ImU32 color, float alpha) {
 ImFont* AddFont(const std::string& folder, const char* file,
                 bool merge = false) {
   const std::string path = folder + "/" + file;
-  if (!FileExists(path.c_str())) {
+  if (!Readable(path)) {
     return nullptr;
   }
   ImFontConfig config;
@@ -86,9 +87,7 @@ void LoadFonts(const std::string& folder) {
   ImGui::GetIO().FontDefault = fonts.text;
 }
 
-std::string FontFolder() {
-  return std::string(GetApplicationDirectory()) + "fonts";
-}
+std::string FontFolder() { return AppFolder() + "fonts"; }
 
 float InterfaceScale(float height, float player) {
   constexpr float kReference = 1080.0f;

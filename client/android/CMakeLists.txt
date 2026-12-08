@@ -38,19 +38,26 @@ endif()
 
 # The client's files go in as assets, at the paths it reads them by, without
 # the music and the recordings, whose licences don't let us hand them out. The
-# library goes in under its ABI, where Android looks for it, without the
-# debugging information the NDK's toolchain always compiles in, which is nine
-# tenths of it. aapt2 packs the manifest, the theme and the assets, zipalign
-# lines the files up, and apksigner signs the result.
+# authority's certificate goes with them when the repository has one, as the
+# client trusts the servers by it, and its key stays behind. The library goes
+# in under its ABI, where Android looks for it, without the debugging
+# information the NDK's toolchain always compiles in, which is nine tenths of
+# it. aapt2 packs the manifest, the theme and the assets, zipalign lines the
+# files up, and apksigner signs the result.
+#
+# It's made again on each build, which takes seconds, so that it has the
+# certificate as it is now.
 set(assets "")
 foreach(folder content fonts po monsters weapons trees)
   list(APPEND assets
     COMMAND ${CMAKE_COMMAND} -E copy_directory
       ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${folder} ${apk}/assets/${folder})
 endforeach()
+set(authority ${PROJECT_SOURCE_DIR}/tls/ca.crt)
 add_custom_target(nanommo_apk ALL
   COMMAND ${CMAKE_COMMAND} -E rm -rf ${apk}/assets ${apk}/lib
   ${assets}
+  COMMAND sh -c "if [ -f '${authority}' ]; then mkdir -p '${apk}/assets/tls' && cp '${authority}' '${apk}/assets/tls/'; else echo 'nanommo_apk: no tls/ca.crt, so this APK plays offline'; fi"
   COMMAND ${CMAKE_COMMAND} -E make_directory ${apk}/lib/${ANDROID_ABI}
   COMMAND ${CMAKE_STRIP} --strip-unneeded
     -o ${apk}/lib/${ANDROID_ABI}/libmain.so $<TARGET_FILE:nanommo_client>

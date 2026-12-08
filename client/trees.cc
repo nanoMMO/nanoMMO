@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 
+#include "client/files.h"
+
 namespace nanommo {
 
 namespace {
@@ -23,12 +25,10 @@ Color ColorAt(const Image& texture, float u, float v) {
 
 }  // namespace
 
-std::string TreesFolder() {
-  return std::string(GetApplicationDirectory()) + "trees";
-}
+std::string TreesFolder() { return AppFolder() + "trees"; }
 
 std::vector<Face> LoadFaces(const std::string& path) {
-  if (!FileExists(path.c_str())) {
+  if (!Readable(path)) {
     return {};
   }
   Model model = LoadModel(path.c_str());

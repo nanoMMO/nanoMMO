@@ -9,6 +9,7 @@
 #include "absl/strings/str_cat.h"
 #include "asio/ssl/context.hpp"
 #include "client/connection.h"
+#include "client/files.h"
 #include "protocol/login_client.h"
 #include "protocol/settings.h"
 #include "protocol/tls.h"
@@ -70,7 +71,16 @@ class NetworkServers final : public Servers {
 
 }  // namespace
 
-bool CanReachServers() { return true; }
+bool CanReachServers() {
+#ifdef __ANDROID__
+  // An APK is packed with the servers' certificate authority when the
+  // repository had one, and an APK packed without it plays offline, as a page
+  // without a gateway does.
+  return Readable(FileSetting("NANOMMO_TLS_CA", "tls/ca.crt"));
+#else
+  return true;
+#endif
+}
 
 absl::StatusOr<std::unique_ptr<Servers>> Servers::Create(std::string host,
                                                          bool udp) {

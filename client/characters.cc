@@ -13,6 +13,7 @@
 
 #include "absl/strings/str_cat.h"
 #include "client/figures.h"
+#include "client/files.h"
 #include "client/rig.h"
 #include "content/figures.h"
 #include "content/rig.h"
@@ -103,17 +104,11 @@ void ReadBindPose(const std::string& path, Model& model) {
 
 }  // namespace
 
-std::string MonstersFolder() {
-  return std::string(GetApplicationDirectory()) + "monsters";
-}
+std::string MonstersFolder() { return AppFolder() + "monsters"; }
 
-std::string WeaponsFolder() {
-  return std::string(GetApplicationDirectory()) + "weapons";
-}
+std::string WeaponsFolder() { return AppFolder() + "weapons"; }
 
-std::string ContentFolder() {
-  return std::string(GetApplicationDirectory()) + "content";
-}
+std::string ContentFolder() { return AppFolder() + "content"; }
 
 Characters::Characters(const rig::Rig& rig, Shader shader,
                        const figures::Figures& figures)
@@ -149,7 +144,7 @@ Characters::Characters(const std::string& folder,
     : shader_(shader), emission_(GetShaderLocation(shader, "emission")) {
   for (const std::string& file : files) {
     const std::string path = absl::StrCat(folder, "/", file);
-    if (!FileExists(path.c_str())) {
+    if (!Readable(path)) {
       continue;
     }
     Character character{.model = LoadModel(path.c_str())};
@@ -279,7 +274,7 @@ void Characters::Unload(Character& character) {
 
 void Characters::Hold(uint32_t id, const items::Look& look, Shader shader) {
   const std::string path = WeaponsFolder() + "/" + look.model();
-  if (look.model().empty() || !FileExists(path.c_str())) {
+  if (look.model().empty() || !Readable(path)) {
     return;
   }
   Model weapon = LoadModel(path.c_str());

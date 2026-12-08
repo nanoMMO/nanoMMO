@@ -15,12 +15,11 @@
 #include "absl/status/status.h"
 #include "absl/strings/str_cat.h"
 #include "client/ambience.h"
+#include "client/files.h"
 
 namespace nanommo {
 
-std::string MusicFolder() {
-  return std::string(GetApplicationDirectory()) + "music";
-}
+std::string MusicFolder() { return AppFolder() + "music"; }
 
 std::optional<Samples> LoadMono(const std::string& path) {
   std::optional<std::pair<Samples, Samples>> both = LoadStereo(path);
@@ -46,12 +45,10 @@ void UseRecordings(Ambience& ambience) {
   }
 }
 
-std::string SoundsFolder() {
-  return std::string(GetApplicationDirectory()) + "sounds";
-}
+std::string SoundsFolder() { return AppFolder() + "sounds"; }
 
 std::optional<std::pair<Samples, Samples>> LoadStereo(const std::string& path) {
-  if (!FileExists(path.c_str())) {
+  if (!Readable(path)) {
     return std::nullopt;
   }
   Wave wave = LoadWave(path.c_str());

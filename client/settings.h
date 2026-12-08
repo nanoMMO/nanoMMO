@@ -59,8 +59,9 @@ struct Settings {
   bool operator==(const Settings&) const = default;
 };
 
-/// Where the player's settings go: in Application Support on macOS, and in
-/// the XDG config folder elsewhere, which is ~/.config unless set.
+/// Where the player's settings go, which is Application Support on macOS, the
+/// folder Android gives the app, and the XDG config folder elsewhere, which is
+/// ~/.config unless set.
 std::string SettingsPath();
 
 /// The settings in the file, with the defaults for what it doesn't have. With

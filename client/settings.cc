@@ -12,12 +12,18 @@
 #include <string>
 
 #include "absl/strings/str_cat.h"
+#include "client/files.h"
 #include "client/settings.pb.h"
 #include "content/text.h"
 #include "google/protobuf/text_format.h"
 
+#ifdef __ANDROID__
+#include "client/android/activity.h"
+#endif
+
 namespace nanommo {
 
+#ifndef __ANDROID__
 namespace {
 
 std::string Environment(const char* name, const std::string& otherwise) {
@@ -26,20 +32,25 @@ std::string Environment(const char* name, const std::string& otherwise) {
 }
 
 }  // namespace
+#endif
 
 std::string SettingsPath() {
-  const std::string home = Environment("HOME", ".");
-#if defined(__APPLE__)
-  return home + "/Library/Application Support/nanoMMO/settings.txtpb";
+#if defined(__ANDROID__)
+  // An app has no home folder, and Android gives it one of its own to write
+  // in.
+  return android::DataFolder() + "/settings.txtpb";
+#elif defined(__APPLE__)
+  return Environment("HOME", ".") +
+         "/Library/Application Support/nanoMMO/settings.txtpb";
 #else
-  return Environment("XDG_CONFIG_HOME", home + "/.config") +
+  return Environment("XDG_CONFIG_HOME", Environment("HOME", ".") + "/.config") +
          "/nanommo/settings.txtpb";
 #endif
 }
 
 absl::StatusOr<Settings> LoadSettings(const std::string& path) {
   Settings loaded;
-  if (!FileExists(path.c_str())) {
+  if (!Readable(path)) {
     return loaded;
   }
   const absl::StatusOr<std::string> text = ReadFile(path);
