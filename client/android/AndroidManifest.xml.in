@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The game on Android. Its one activity is the platform's own
+     NativeActivity, which loads libmain.so, so the APK has no Java of ours
+     (hasCode="false"). It's played on its side, across the whole screen
+     (res/values/styles.xml), and a turn or a keyboard plugged in doesn't start
+     it again. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.nenuadrian.nanommo"
+    android:versionCode="@version_code@"
+    android:versionName="@PROJECT_VERSION@">
+  <uses-sdk
+      android:minSdkVersion="@ANDROID_PLATFORM_LEVEL@"
+      android:targetSdkVersion="@NANOMMO_ANDROID_TARGET@" />
+  <!-- The servers are over the network, and the shaders are OpenGL ES 3.0's. -->
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-feature android:glEsVersion="0x00030000" android:required="true" />
+  <application android:label="nanoMMO" android:hasCode="false">
+    <activity
+        android:name="android.app.NativeActivity"
+        android:exported="true"
+        android:screenOrientation="sensorLandscape"
+        android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden"
+        android:theme="@style/Game">
+      <meta-data android:name="android.app.lib_name" android:value="main" />
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

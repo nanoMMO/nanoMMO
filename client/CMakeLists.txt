@@ -119,8 +119,9 @@ if(EMSCRIPTEN)
   return()
 endif()
 
-# On Android too, the rest runs on this machine.
+# On Android the APK comes next, and the rest runs on this machine too.
 if(ANDROID)
+  add_subdirectory(android)
   return()
 endif()
 

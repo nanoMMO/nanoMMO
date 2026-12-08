@@ -143,7 +143,7 @@
     {
       "name": "android",
       "configurePreset": "android",
-      "targets": ["nanommo_client"]
+      "targets": ["nanommo_apk"]
     }
   ],
   "testPresets": [

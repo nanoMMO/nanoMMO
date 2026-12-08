@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The game's window, across the whole screen without a title or the status
+     bar, and on into the short edges where the camera's cutout is. Without
+     the last, Android keeps a window on its side clear of the cutout, with a
+     black band where the world would be. -->
+<resources>
+  <style name="Game" parent="@android:style/Theme.NoTitleBar.Fullscreen">
+    <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+  </style>
+</resources>
