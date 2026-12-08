@@ -2,9 +2,8 @@
 
 The client builds for Android with the NDK, as a native library in an APK that the SDK's
 command-line tools pack and sign, without Gradle. It's the C++ that runs on a computer and in a
-browser. In this version the app plays offline, laid out as on a computer in the display's pixels,
-which makes its windows small on a phone, while the servers, the touch controls and typing come
-with the next version.
+browser, with the touch controls, the layout and the text bar that [Phones](phones.md) describes,
+and it reaches the servers as a computer's client does, over TLS, TCP and UDP.
 
 ## What it takes
 
@@ -55,7 +54,7 @@ SDK's build tools.
 
 | Tool | What it does here |
 |---|---|
-| `aapt2 compile` | Compiles the one resource, a theme that lets the game draw under a phone's cutout. On the Android 13 that the emulator runs, a window on its side keeps clear of the cutout by default, with a black band where the world would be |
+| `aapt2 compile` | Compiles the one resource, a theme that lets the game draw under a phone's cutout. On the Android 13 that the emulator runs, a window on its side keeps clear of the cutout by default, with a black band where the world would be. Android 16 sets the cutout mode to `always` for this app, which targets 36, whatever the theme says, and there the window goes under the cutout either way |
 | `aapt2 link` | Packs the manifest, the theme and the assets against the platform's `android.jar` |
 | `zip` | Adds `lib/arm64-v8a/libmain.so`, stripped of the debugging information that the NDK's toolchain compiles in, which takes it from a little over 105 MB to 14 MB, and the APK holds it compressed |
 | `zipalign` | Lines the stored files up on four bytes, which has to come before the signature |
@@ -65,7 +64,31 @@ The manifest (`client/android/AndroidManifest.xml.in`) names Android's own `Nati
 `android:hasCode="false"`, since all of the app's code is in the library. It asks for the internet,
 for OpenGL ES 3.0, for a screen on its side whichever way round, and for Android 10 (API 29) or
 newer. The version's name is the project's, and Android's version code is
-major × 1,000,000 + minor × 1,000 + patch, which makes 112000 for 0.112.0.
+major × 1,000,000 + minor × 1,000 + patch, which makes 113000 for 0.113.0.
+
+The manifest leaves the window's soft-input mode to `NativeActivity`, which sets
+`SOFT_INPUT_ADJUST_RESIZE` on its window as it's created (`onCreate`, lines 136 to 138 of
+`android/app/NativeActivity.java` in the SDK's sources for android-36.1). That call comes after
+`Activity.attach` has handed the window the manifest's `android:windowSoftInputMode` (lines 9173 to
+9175 of `Activity.java`), which it replaces. On the emulator, `adb shell dumpsys window windows`
+shows the game's window with `sim={adjust=resize forwardNavigation}` whether the manifest carries
+the attribute or leaves it out. Android leaves a window with `FLAG_FULLSCREEN` at its size when the
+mode asks for a resize, as the framework's note on `SOFT_INPUT_ADJUST_RESIZE` says, which is why the
+phone's keyboard comes up over the game without moving it, and with the keyboard up the window's
+frame is still the whole display.
+
+The manifest turns Android's predictive back off, with `android:enableOnBackInvokedCallback="false"`
+on the application. Android 16 turns it on for an app that targets 36, and with it on, the Back key
+and the swipe from the screen's edge took the player to the home screen with the game's process
+still running, while the game didn't get the key. With it off, both reach the game as
+`KEYCODE_BACK`, on Android 16 as on Android 13.
+
+A swipe from the screen's edge reaches the game first as a finger landing, which Android cancels
+once it takes the swipe for Back. raylib counts the cancel as the finger lifting, which would make
+the swipe a tap at the edge as well, closing the bar or sending the player walking there. The
+handler in front of raylib's notes the cancel, and the client's fingers forget those that are down
+(`Fingers::Cancel()` in `client/touch.h`), which leaves the bar open and the player where they
+stood.
 
 The assets are the content, the fonts, the translations and the models, at the paths the client
 reads them by on a computer, with `tls/ca.crt` when the repository has one. The music and the
@@ -83,41 +106,90 @@ avdmanager create avd -n nanommo -k "system-images;android-33;google_apis;arm64-
 emulator -avd nanommo -gpu host &
 adb wait-for-device
 adb install -r build-android/bin/nanommo.apk
-adb shell am start -n com.nenuadrian.nanommo/android.app.NativeActivity
+adb shell am start -n com.nenuadrian.nanommo/android.app.NativeActivity --ez offline true
 adb logcat -s nanommo
 ```
 
-A clone that has no certificates yet builds an APK without `tls/ca.crt`, which plays offline in the
-Meadows ([Offline](web.md#offline)) and says so in the log. With the certificate in it the app
-opens at the login screen towards `localhost`, which on a phone is the phone, and it has no keyboard
-to type with yet.
+An app has a launching intent where a program has a command line, and what `nanommo_client` takes as
+arguments the app takes as that intent's extras (`client/args.h`, `client/android/intent.h`).
+
+| Extra | On a computer | What it sets |
+|---|---|---|
+| `--es host <address>` | The first argument | Where the login server is, which without it is 10.0.2.2, the emulator's name for the computer it runs on |
+| `--es transport tcp` | The second argument, `tcp` | The worlds over TCP, for a network that blocks UDP |
+| `--ez offline true` | `--offline` | A world of the client's own in the Meadows ([Offline](web.md#offline)) |
 
 The client's lines go to Android's log under the tag `nanommo`, which `adb logcat -s nanommo`
 follows, and raylib's go under `raylib`.
+
+`scripts/android-smoke.sh` installs the APK, starts it offline, waits for `in the Meadows` in the
+log, starts it again towards the servers, and saves a screenshot of both. It's run by hand, since CI
+builds the client for computers and for a browser.
+
+## The servers
+
+From the emulator, `localhost` is the emulator, and the computer it runs on is 10.0.2.2, which the
+certificate, the world and the APK all have to agree on.
+
+```bash
+scripts/certificates.sh tls 10.0.2.2
+NANOMMO_PUBLIC_HOST=10.0.2.2 docker compose up -d login server
+cmake --build --preset android
+adb install -r build-android/bin/nanommo.apk
+adb shell am start -n com.nenuadrian.nanommo/android.app.NativeActivity
+```
+
+The servers' certificate has to name the address the client dials, which
+`scripts/certificates.sh tls 10.0.2.2` adds to it, signed by the same authority. The login server
+hands the client the address that a world lists as its own, which is `localhost` until
+`NANOMMO_PUBLIC_HOST` says otherwise. The APK carries the authority's `ca.crt`, because the client trusts our own authority alone
+([decision 14](decisions/0014-tls-with-an-authority-of-our-own.md)) through OpenSSL, which leaves
+Android's trust store and its network security config out of it, while `ca.key` and the servers'
+key stay in the repository's `tls` folder. The APK is packed again on each build with the
+certificate as it is then. Since a copy of the repository has an authority of its own, an APK plays
+on the stack it was built beside.
+
+An APK packed without `tls/ca.crt` plays offline and says so in the log. The servers have to come
+from the same version as the APK, since the login server lets in a client of its own major and
+minor version.
+
+A phone with its developer options on takes the same APK over USB. It reaches the servers at the
+computer's address on the Wi-Fi, with that address on the certificate, in `NANOMMO_PUBLIC_HOST` and
+in `--es host`, as [Phones](phones.md#from-a-phone-on-the-same-wi-fi) does for a browser. So far the
+app has run on the emulator, on arm64 images of Android 13 and Android 16.
 
 ## What's different on Android
 
 | | On a computer | On Android |
 |---|---|---|
 | The program | An executable with `main` | `libmain.so`, which `NativeActivity` loads, with raylib's `android_main` calling our `main` |
+| Arguments | The command line | The launching intent's extras |
 | The log | Standard output and error | Android's log, through `client/android/log.h` |
 | Drawing | OpenGL 3.3 and GLSL 3.30 | OpenGL ES 3.0 and GLSL ES 3.00 through `LoadGlsl`, as in a browser |
 | The window | 1280 by 720, and resizable | The whole display in pixels, 2400 by 1080 on a Pixel 6 |
+| Sizes | A point is a pixel | `PixelsPerPoint()` is the display's density over 160, which is 2.625 on a Pixel 6, and the interface, the touch controls and the distances that tell a tap from a drag scale by it |
 | Files | Read from beside the program | Read from the APK's assets by the same paths, which raylib's `fopen` does for a relative path. That is why `AppFolder()` is empty there and `Readable()` asks `fopen` (`client/files.h`) |
 | The settings | In the user's settings folder | `files/settings.txtpb` in the folder Android gives the app |
+| Input | The keys and the mouse | Fingers, with the touch controls and a phone's layout on from the start |
+| Typing | The keyboard | A bar across the top (`client/text_bar.h`) that a tap on a field opens with Android's keyboard, which `InputMethodManager` shows when asked over JNI. A handler of ours in front of raylib's turns the keys into characters with Android's `KeyCharacterMap` (`client/android/keyboard.h`) |
+| Escape | The Escape key | Back, which hides the keyboard, then closes the bar, then does what Escape does |
+| The safe area | The whole window | The display inside Android's insets, which are the cutout and the bars that show, read again once a second, since Android tells an app little when a phone is turned end over end (`client/android/insets.h`) |
 | A texture read back | In its own format | As RGBA bytes, as in a browser (`FBO_READ_TEXTURE_AS_RGBA`) |
 | The music and the weather's recordings | In `assets`, when they're there | Left out of the APK, and the weather's sounds are made from numbers |
 
-The world the client runs offline is the same as on a computer.
+The servers, the protocol and the world the client runs offline are the same as on a computer.
 
 ## What it leaves for later
 
-- The servers, the touch controls, a phone's layout and typing, which the next version brings.
+- The bar reads keys. Letters that a keyboard sends as text, such as ș, ț, an emoji or a swiped
+  word, don't reach it yet.
+- Android's gesture bar stays along the bottom edge, with the layout clear of it. Hiding it takes a
+  call into the window's insets controller.
 - The app has Android's default icon and a debug signature, and an APK holds one ABI. The preset's
   `arm64-v8a` is what has run, on the emulator. In a new `build-android`,
   `cmake --preset android -DANDROID_ABI=x86_64` builds and packs an APK for x86_64, which hasn't
   been run here.
-- CI builds the client for computers and for a browser, and this build is run by hand.
+- The smoke script stands in for CI here, which builds the client for computers and for a browser.
 
 ## When something goes wrong
 
@@ -130,4 +202,9 @@ The world the client runs offline is the same as on a computer.
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | The emulator has an APK signed with another computer's debug key | `adb uninstall com.nenuadrian.nanommo`, then install |
 | `INSTALL_FAILED_NO_MATCHING_ABIS` | An x86_64 emulator, or a 32-bit phone | Use an arm64 image, which is what the app has run on. For an x86_64 emulator, `cmake --preset android -DANDROID_ABI=x86_64` in a new `build-android` builds an APK, which hasn't been run here |
 | The app closes as it opens | The log says why | `adb logcat -s nanommo`, and `adb logcat -b crash` for a crash |
+| `nanommo_apk: no tls/ca.crt, so this APK plays offline` | The repository has no certificates yet | `scripts/certificates.sh tls 10.0.2.2`, then build and install again |
+| Logging in fails over the servers' certificate | The APK has another authority's `ca.crt`, or the certificate doesn't name the address | Run `scripts/certificates.sh tls <address>`, build, install, and restart the servers |
+| A world says it's at `localhost` | Its server started without `NANOMMO_PUBLIC_HOST` | Start it with `NANOMMO_PUBLIC_HOST=10.0.2.2` |
+| The login server turns the client away for its version | The servers were built from another version | Build the servers from this one |
+| `adb shell input tap` is sometimes missed | That tap lands and lifts inside one frame, and raylib reads the screen once a frame. A finger stays down for longer | `adb shell input swipe X Y X Y 100`, which holds for 100 ms |
 | `couldn't load music/background.mp3` in the log | The music isn't in the APK | The game plays without it |

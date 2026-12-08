@@ -3,7 +3,8 @@
 The client in a browser ([The client in a browser](web.md)) plays on a phone too. It has touch
 controls, a layout for a phone held on its side, and a text bar of the page's own for typing. The
 same C++ draws the game on a computer and on a phone, and a few places ask `TouchScreen()` which one
-it's on.
+it's on. The Android app has the same controls and layout, with a text bar that the client draws
+([The client on Android](android.md)).
 
 ## Telling a phone
 
@@ -89,7 +90,8 @@ A phone's notch, its rounded corners and its home bar cover the screen's edges. 
 goes under them, with `viewport-fit=cover` in its viewport, which lets the world fill the screen,
 and the HUD keeps clear of them by the safe area (`client/safe_area.h`). The page has a probe,
 `#safe-area`, whose padding is CSS's `env(safe-area-inset-*)`, and the client reads it at the start
-and each time the screen changes size, as when a phone turns.
+and each time the screen changes size, as when a phone turns. In the Android app the safe area
+comes from Android's insets (`client/android/insets.h`).
 
 The page also turns off the browser's own handling of fingers on the canvas (`touch-action: none`),
 and the zoom a pinch would give the page, and has the keyboard cover the game
@@ -112,6 +114,9 @@ keys stop, as they do while ImGui has a field.
 
 The bar's text arrives through the page's events, and a key that comes and goes between two of the
 game's frames still counts, which is how a browser driven by a script types into the game.
+
+The Android app takes the same path from `TextField` on, with a bar that the client draws
+(`client/text_bar.h`) where the page has its `<input>`, and Android's keyboard under it.
 
 ## From a phone on the same Wi-Fi
 

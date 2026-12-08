@@ -7,6 +7,26 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.113.0 (2026-12-08)
+
+- The Android app reaches the servers. The host, the transport and `--offline` come from the
+  launching intent's extras (`client/args.h`), which `adb shell am start` gives as `--es host`,
+  `--es transport` and `--ez offline`, with 10.0.2.2 as the host from an emulator.
+- On Android the touch controls and a phone's layout are on, sized by the display's density
+  (`PixelsPerPoint()`).
+- A tap on a text field opens a bar of the client's own (`client/text_bar.h`) with Android's
+  keyboard, which `InputMethodManager` shows when asked over JNI, and the keys become characters
+  through Android's `KeyCharacterMap` (`client/android/keyboard.h`).
+- Back does what Escape does, and the safe area is the display inside Android's insets
+  (`client/android/insets.h`). The manifest turns Android's predictive back off, which Android 16
+  turns on for an app that targets 36 and which kept Back from the game. A finger that Android
+  cancels, as it does when it takes a swipe from the screen's edge for Back, is one the client
+  forgets, which leaves the bar open and the player where they stood.
+- `scripts/android-smoke.sh` installs the APK on an emulator, starts it offline and towards the
+  servers, and saves a screenshot of both.
+- [The client on Android](docs/android.md) has the servers, the extras and what differs in input,
+  with decision 60.
+
 ## 0.112.0 (2026-12-07)
 
 - The client builds for Android. `cmake --preset android` compiles it with the NDK for `arm64-v8a`,
