@@ -7,6 +7,24 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.112.0 (2026-12-07)
+
+- The client builds for Android. `cmake --preset android` compiles it with the NDK for `arm64-v8a`,
+  with raylib's Android platform on OpenGL ES 3.0 and OpenSSL 3.5.10 built from source
+  (`cmake/openssl-android.cmake`), and its build packs and signs `build-android/bin/nanommo.apk` with
+  the SDK's `aapt2`, `zipalign` and `apksigner`, without Gradle (`client/android/CMakeLists.txt`).
+- `NANOMMO_CLIENT_ONLY` builds the client alone, for Android and for Emscripten, and the new `protoc`
+  preset builds protobuf's compiler for this computer in `build-protoc`, which the `web` preset now
+  runs too, where it ran the release build's.
+- The app reads its files from the APK's assets by the paths a computer's client reads them by
+  (`client/files.h`), keeps its settings in the folder Android gives it, and writes its lines to
+  Android's log.
+- The APK carries `tls/ca.crt` when the repository has one, and an APK packed without it plays
+  offline, laid out as on a computer.
+- The APK's library holds paths from the repository's top, where it would hold the folders of the
+  machine that built it (`-ffile-prefix-map`).
+- [The client on Android](docs/android.md) is new, with decision 59.
+
 ## 0.111.0 (2026-12-02)
 
 - `LayOut` (`client/layout.h`) places each piece of the HUD, where it was on a computer and in a

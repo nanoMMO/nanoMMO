@@ -113,6 +113,7 @@ The records by what they're about, each group in the order they were written.
 | [0045](0045-translate-the-client-with-gettext-po-files-at-display-and-keep-the-content-english.md) | The client translates with gettext's PO files, as it shows each string, and the content stays English | Accepted | 95 |
 | [0057](0057-phones-play-the-browsers-client-with-a-floating-stick-taps-and-an-attack-button.md) | Phones play the browser's client with a floating stick, taps and an attack button | Accepted | 110 |
 | [0058](0058-phones-lay-the-hud-out-in-landscape-and-type-through-the-pages-own-text-field.md) | Phones lay the HUD out in landscape, and type through the page's own text field | Accepted | 111 |
+| [0059](0059-the-android-client-is-the-desktop-client-built-with-the-ndk-in-an-apk-made-without-gradle.md) | The Android client is the desktop client built with the NDK, in an APK made without Gradle | Accepted | 112 |
 
 ### Gameplay and content
 

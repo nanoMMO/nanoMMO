@@ -7,11 +7,12 @@ page can't reach the servers, so it plays offline, in a world of its own.
 ## Build it
 
 It takes Emscripten, which it was built with at 7.0 (`brew install emscripten` on macOS, or the
-[emsdk](https://emscripten.org/docs/getting_started/downloads.html) elsewhere), and the release
-build first, whose `protoc` the web build runs:
+[emsdk](https://emscripten.org/docs/getting_started/downloads.html) elsewhere), with protobuf's
+compiler built for this computer first, which the `protoc` preset does in `build-protoc`, as it
+does for the Android build ([The client on Android](android.md)).
 
 ```bash
-cmake --preset release && cmake --build --preset release
+cmake --preset protoc && cmake --build --preset protoc
 emcmake cmake --preset web
 cmake --build --preset web
 cd build-web/bin && python3 -m http.server 8000
@@ -90,7 +91,7 @@ The protocol's login and TLS code, the servers, the bots and the tools aren't in
 
 | You see | Why | Do |
 |---|---|---|
-| `The web build runs protoc from NANOMMO_HOST_PROTOC` | There's no release build yet | Build the release preset first |
+| `This build runs protoc from NANOMMO_HOST_PROTOC` | `build-protoc` has no `protoc` yet | Build the `protoc` preset first |
 | A black page, and `Please compile your program with async support` | A build without `-sASYNCIFY` | Build with the preset, whose link options have it |
 | `invalid version directive` for a shader | A shader loaded without `LoadGlsl` | Load it through `LoadGlsl` |
 | The page doesn't load the client's files | It was opened as a file | Serve the folder, as above |

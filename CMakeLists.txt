@@ -365,7 +365,8 @@ if(DOXYGEN_FOUND AND NOT NANOMMO_CLIENT_ONLY)
     docs/island.md docs/worlds.md docs/networking.md docs/accounts.md
     docs/saving.md docs/website.md docs/monitoring.md docs/benchmarking.md
     docs/reliability.md docs/postmortems/README.md docs/postmortems
-    docs/deployment.md docs/web.md docs/phones.md docs/translations.md docs/checks.md
+    docs/deployment.md docs/web.md docs/phones.md docs/android.md
+    docs/translations.md docs/checks.md
     docs/debugging.md
     docs/releases.md
     docs/decisions/README.md docs/decisions

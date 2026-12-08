@@ -143,7 +143,8 @@ On a phone, or in a page opened with `?touch=1`, fingers play it.
 | A finger dragged across the world, or two pinched | Turn the camera, or zoom |
 | The bag's button, and the menu's | The bag, and the other windows |
 
-More in [Gameplay](gameplay.md), and on a phone, in [Phones](phones.md).
+More in [Gameplay](gameplay.md), on a phone in [Phones](phones.md), and as an Android app in
+[The client on Android](android.md).
 
 Without the servers, `./build/bin/nanommo_client --offline` plays a world of the client's own: the
 Meadows, for you alone, with nothing saved, as a browser plays it ([Offline](web.md#offline)).
