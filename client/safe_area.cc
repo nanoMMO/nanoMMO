@@ -2,6 +2,10 @@
 
 #include <raylib.h>
 
+#ifdef __ANDROID__
+#include "client/android/insets.h"
+#endif
+
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
 
@@ -32,6 +36,17 @@ SafeArea ScreenSafeArea() {
             .top = static_cast<float>(nanommo_safe_inset("paddingTop")),
             .right = static_cast<float>(nanommo_safe_inset("paddingRight")),
             .bottom = static_cast<float>(nanommo_safe_inset("paddingBottom"))};
+  }
+  return safe;
+#elif defined(__ANDROID__)
+  // Asked once a second, and not as the screen changes size, as a phone
+  // turned end over end keeps its size and moves its cutout to the other
+  // side, which Android tells an app nothing of.
+  static double asked = -1.0;
+  static SafeArea safe;
+  if (asked < 0.0 || GetTime() - asked >= 1.0) {
+    asked = GetTime();
+    safe = android::Insets();
   }
   return safe;
 #else

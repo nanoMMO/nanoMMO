@@ -42,7 +42,8 @@ endif()
 # which raylib compiles in and whose header is in the NDK.
 if(ANDROID)
   target_sources(nanommo_client_core PRIVATE
-    android/activity.cc android/intent.cc android/keyboard.cc android/log.cc
+    android/activity.cc android/insets.cc android/intent.cc android/keyboard.cc
+    android/log.cc
   )
   target_include_directories(nanommo_client_core PRIVATE
     ${ANDROID_NDK}/sources/android/native_app_glue)

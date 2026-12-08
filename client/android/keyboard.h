@@ -25,6 +25,11 @@ std::u32string TakeTyped();
 /// has handed the game the finger's landing.
 bool TakeCancelled();
 
+/// Whether Back was pressed since it was last asked, outside a text field. A
+/// swipe from the screen's edge presses and lets go of it at once, which
+/// raylib, asked once a frame whether the key is down, can miss.
+bool TakeBack();
+
 }  // namespace nanommo::android
 
 #endif  // NANOMMO_CLIENT_ANDROID_KEYBOARD_H_

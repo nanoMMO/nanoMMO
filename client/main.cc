@@ -278,6 +278,7 @@ int main(int argc, char* argv[]) {
                         board);
     nanommo::ReadTouch(layout.controls);
     nanommo::ReadTextFields();
+    const bool escape = nanommo::EscapePressed();
     if (settings.ui.language != language) {
       if (const absl::Status used = nanommo::UseLanguage(
               settings.ui.language, nanommo::LanguageFolder());
@@ -652,7 +653,7 @@ int main(int argc, char* argv[]) {
       }
       // Escape closes what's on top, then lets go of the monster picked, and
       // then opens the menu.
-      if (IsKeyPressed(KEY_ESCAPE) && !nanommo::Typing()) {
+      if (escape && !nanommo::Typing()) {
         if (menu.settings_open()) {
           menu.CloseSettings();
         } else if (menu.open()) {

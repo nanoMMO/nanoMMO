@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The game's window, across the whole screen without a title or the status
      bar, and on into the short edges where the camera's cutout is. Without
-     the last, Android keeps a window on its side clear of the cutout, with a
-     black band where the world would be. -->
+     the last, Android 13 keeps a window on its side clear of the cutout, with
+     a black band where the world would be. Android 16 sets the cutout mode to
+     always for this app, which targets 36, whatever the theme says, and on
+     its side the window goes under the cutout either way. The HUD keeps clear
+     by the window's insets (client/android/insets.cc). -->
 <resources>
   <style name="Game" parent="@android:style/Theme.NoTitleBar.Fullscreen">
     <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>

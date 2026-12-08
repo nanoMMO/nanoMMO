@@ -23,6 +23,7 @@ constexpr jint kCombiningAccent = INT32_MIN;
 bool typing = false;
 std::u32string typed;
 bool cancelled = false;
+bool back = false;
 // raylib's handler, which ours stands in front of.
 int32_t (*raylibs)(android_app*, AInputEvent*) = nullptr;
 
@@ -63,6 +64,8 @@ int32_t OnInput(android_app* app, AInputEvent* event) {
   }
   const int32_t key = AKeyEvent_getKeyCode(event);
   if (!typing) {
+    back = back || (key == AKEYCODE_BACK &&
+                    AKeyEvent_getAction(event) == AKEY_EVENT_ACTION_DOWN);
     return raylibs(app, event);
   }
   // The volume is the phone's.
@@ -149,6 +152,11 @@ std::u32string TakeTyped() { return std::exchange(typed, {}); }
 bool TakeCancelled() {
   Listen();
   return std::exchange(cancelled, false);
+}
+
+bool TakeBack() {
+  Listen();
+  return std::exchange(back, false);
 }
 
 }  // namespace nanommo::android

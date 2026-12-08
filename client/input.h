@@ -21,6 +21,10 @@ const Fingers& TouchFingers();
 /// page's bar on a touch screen, which takes the keys from the game.
 bool Typing();
 
+/// Whether Escape went down since this was last asked, which is once a frame.
+/// On Android, Back is its Escape.
+bool EscapePressed();
+
 /// x is to the right and z is towards the camera, each -1, 0 or 1, from the
 /// keys, and on a touch screen, the stick's way at full length.
 Vector3 Movement();

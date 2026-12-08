@@ -72,6 +72,15 @@ bool Typing() {
   return ImGui::GetIO().WantTextInput || PageFields().editing().has_value();
 }
 
+bool EscapePressed() {
+#ifdef __ANDROID__
+  if (android::TakeBack()) {
+    return true;
+  }
+#endif
+  return IsKeyPressed(KEY_ESCAPE);
+}
+
 Vector3 Movement() {
   const auto down = [](int key, int arrow) {
     return IsKeyDown(key) || IsKeyDown(arrow);
