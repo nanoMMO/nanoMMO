@@ -17,6 +17,18 @@ if(EMSCRIPTEN OR ANDROID)
   set(NANOMMO_CLIENT_ONLY ON)
 endif()
 
+# A build for Android is handed out, and a status's trace and the debugging
+# information would carry the folders of the machine that built it. On Android
+# the compiler writes paths from the repository's top in their place, such as
+# client/audio.cc, with the build's own folder as build and the NDK's as ndk.
+if(ANDROID)
+  add_compile_options(
+    -ffile-prefix-map=${ANDROID_NDK}/=ndk/
+    -ffile-prefix-map=${CMAKE_SOURCE_DIR}/=
+    -ffile-prefix-map=${CMAKE_BINARY_DIR}/=build/
+  )
+endif()
+
 # address,undefined, or thread, which can't go with address.
 set(NANOMMO_SANITIZE "" CACHE STRING "Sanitizers to build with")
 if(NANOMMO_SANITIZE)
@@ -98,18 +110,29 @@ FetchContent_Declare(
   rlimgui
   URL https://github.com/raylib-extras/rlImGui/archive/5c17e70e98ae9f50ca94bdcad0e3b3536b46a203.tar.gz
   URL_HASH SHA256=008e1f8012549c561ae00fce52a5b2c81e3d52604f270cd8ade9ee6d299a166d
+  # On Android, raylib's window counts as full screen, and rlImGui sizes a
+  # full screen's GUI by the monitor, which raylib's Android platform gives as
+  # 0 by 0, with a warning for each of the two a frame. The patch takes the
+  # screen's size there. raylib's sizes are in pixels on Android too, so the
+  # patch leaves the icons' font at its size, as in a browser, where rlImGui
+  # would scale it by the screen's density.
+  PATCH_COMMAND patch -p1 -i ${PROJECT_SOURCE_DIR}/tools/patches/rlimgui-android-display.patch
 )
-# In a browser, raylib draws with WebGL 2, which is OpenGL ES 3.0.
+# In a browser, raylib draws with WebGL 2, which is OpenGL ES 3.0, and a
+# phone has OpenGL ES 3.0 of its own, where raylib would pick ES 2.0.
 if(EMSCRIPTEN)
   set(PLATFORM Web CACHE STRING "raylib's platform" FORCE)
+  set(OPENGL_VERSION "ES 3.0" CACHE STRING "raylib's OpenGL" FORCE)
+elseif(ANDROID)
+  set(PLATFORM Android CACHE STRING "raylib's platform" FORCE)
   set(OPENGL_VERSION "ES 3.0" CACHE STRING "raylib's OpenGL" FORCE)
 endif()
 FetchContent_MakeAvailable(raylib imgui rlimgui)
 # By default, raylib skins on the CPU. This leaves it to our vertex shader.
 target_compile_definitions(raylib PRIVATE SUPPORT_GPU_SKINNING=1)
-# WebGL 2 reads a texture back as RGBA bytes and no other way, as when the
-# trees' colours are read from theirs, so raylib reads them so.
-if(EMSCRIPTEN)
+# OpenGL ES reads a texture back as RGBA bytes, which is the one way it
+# promises, and raylib reads the trees' colours from their textures that way.
+if(EMSCRIPTEN OR ANDROID)
   target_compile_definitions(raylib PRIVATE FBO_READ_TEXTURE_AS_RGBA)
 endif()
 
@@ -232,6 +255,11 @@ endif()
 pkg_check_modules(mysqlclient REQUIRED IMPORTED_TARGET mysqlclient)
 pkg_check_modules(sodium REQUIRED IMPORTED_TARGET libsodium)
 find_package(OpenSSL 3 REQUIRED)
+endif()
+# Android has no OpenSSL for apps, so the client's TLS gets one built with the
+# NDK.
+if(ANDROID)
+  include(cmake/openssl-android.cmake)
 endif()
 
 add_library(imgui

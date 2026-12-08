@@ -5,10 +5,11 @@
 
 namespace nanommo {
 
-/// A shader from our GLSL 3.30 sources. WebGL 2 takes GLSL ES 3.00, which
-/// has a version line of its own and needs a precision for floats and ints,
-/// so in a browser, each source gets those first. A null source is raylib's
-/// own, as with LoadShaderFromMemory.
+/// A shader from our GLSL 3.30 sources. WebGL 2 and a phone's OpenGL ES 3.0
+/// take GLSL ES 3.00, which has a version line of its own and needs a
+/// precision for floats and ints, so in a browser and on Android, each source
+/// gets those first. A null source is raylib's own, as with
+/// LoadShaderFromMemory.
 Shader LoadGlsl(const char* vertex, const char* fragment);
 
 }  // namespace nanommo

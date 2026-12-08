@@ -37,6 +37,10 @@ if(EMSCRIPTEN)
 else()
   target_sources(nanommo_client_core PRIVATE connection.cc servers.cc)
 endif()
+# What's Android's own, behind android/.
+if(ANDROID)
+  target_sources(nanommo_client_core PRIVATE android/log.cc)
+endif()
 
 file(GLOB content_files CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/content/*.txtpb)
 add_custom_target(nanommo_client_assets ALL
@@ -65,9 +69,23 @@ add_custom_target(nanommo_client_assets ALL
     ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/content
   COMMAND ${CMAKE_COMMAND} -E copy_if_different
     ${content_files} ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/content
+  COMMENT "Copying the client's files to bin"
 )
 
-add_executable(nanommo_client main.cc)
+# On Android the client is a library, libmain.so, which the platform's own
+# NativeActivity loads. The activity starts at ANativeActivity_onCreate, in the
+# NDK's glue, which our code doesn't call, so the linker is told to keep it.
+# From there raylib's android_main calls our main.
+if(ANDROID)
+  add_library(nanommo_client SHARED main.cc)
+  set_target_properties(nanommo_client PROPERTIES OUTPUT_NAME main)
+  target_link_options(nanommo_client PRIVATE -u ANativeActivity_onCreate)
+  # raylib links OpenGL ES 2.0's library, and the 3.0 calls it makes for us
+  # are in GLESv3.
+  target_link_libraries(nanommo_client PRIVATE GLESv3)
+else()
+  add_executable(nanommo_client main.cc)
+endif()
 target_link_libraries(nanommo_client PRIVATE nanommo_client_core)
 add_dependencies(nanommo_client nanommo_client_assets)
 
@@ -98,6 +116,11 @@ if(EMSCRIPTEN)
     LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html
     ${CMAKE_CURRENT_SOURCE_DIR}/web/library_nanommo.js)
   # The sound player, the benchmark and the tests run on this machine.
+  return()
+endif()
+
+# On Android too, the rest runs on this machine.
+if(ANDROID)
   return()
 endif()
 

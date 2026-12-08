@@ -84,6 +84,10 @@
 #include "terrain/lands.h"
 #include "terrain/terrain.h"
 
+#ifdef __ANDROID__
+#include "client/android/log.h"
+#endif
+
 namespace {
 
 // The server's tick, 20 a second, which the keys go out at.
@@ -99,6 +103,10 @@ constexpr float kSetOff = 0.5f;
 }  // namespace
 
 int main(int argc, char* argv[]) {
+#ifdef __ANDROID__
+  // An app's standard output goes nowhere, so its lines go to Android's log.
+  nanommo::LogToLogcat();
+#endif
   std::cout << "nanommo client: version " << nanommo::kVersion << '\n';
   // Offline, the world is the client's own: with --offline, and in a
   // browser opened without a gateway to the servers.

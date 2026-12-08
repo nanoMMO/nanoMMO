@@ -15,7 +15,7 @@ std::optional<std::string> ForThisGpu(const char* source) {
     return std::nullopt;
   }
   std::string glsl(source);
-#if defined(__EMSCRIPTEN__)
+#if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
   constexpr std::string_view kDesktop = "#version 330";
   if (glsl.starts_with(kDesktop)) {
     glsl.replace(0, kDesktop.size(),
