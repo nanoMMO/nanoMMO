@@ -30,6 +30,10 @@ scripts/deploy.sh debian@203.0.113.7 tls/vps            # this commit, or name o
 NANOMMO_TLS_CA=tls/vps/ca.crt ./build/bin/nanommo_client 203.0.113.7
 ```
 
+A downloaded client takes the address in its Server row, and trusts the authority once its player
+has compared the fingerprint it shows with the one `scripts/certificates.sh` printed
+([decision 63](decisions/0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md)).
+
 `scripts/deploy.sh` sends the commit with `git archive`, so the server needs no git or access to the
 repo, with the certificates added under `tls/`, all in one SSH connection, so that a deploy right
 after other SSH commands isn't refused: ufw's `limit` on SSH refuses a sixth connection within 30
@@ -223,8 +227,8 @@ Compose file.
 
 ```bash
 mkdir nanommo && cd nanommo
-curl -fLO https://github.com/nenuadrian/nanoMMO/releases/download/v0.115.0/compose.yaml
-curl -fLO https://github.com/nenuadrian/nanoMMO/releases/download/v0.115.0/env.example
+curl -fLO https://github.com/nenuadrian/nanoMMO/releases/download/v0.116.0/compose.yaml
+curl -fLO https://github.com/nenuadrian/nanoMMO/releases/download/v0.116.0/env.example
 cp env.example .env
 ```
 
@@ -250,18 +254,32 @@ reach the gateway on 8090. MySQL, Redis and Consul stay on Compose's network.
 The `certificates` service makes an authority of the stack's own, and the servers' certificate
 signed for `NANOMMO_PUBLIC_HOST`, in the `tls` volume, since a client checks that the certificate
 names the address it dialled. With `NANOMMO_PUBLIC_HOST` set to another address, it signs a new
-certificate from the same authority the next time the stack starts. A client trusts the servers once it has the authority's
-certificate, which `docker compose cp` takes out of the volume.
+certificate from the same authority the next time the stack starts. The service's log ends with the
+authority's SHA-256 fingerprint, which a player's client at the release's version shows at its
+first login to `NANOMMO_PUBLIC_HOST`, and the player trusts the servers once the two match
+([decision 63](decisions/0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md)).
+
+```bash
+docker compose logs certificates
+```
+
+A careful player can have the authority's certificate in place of the comparison, which the owner
+takes out of the volume with `docker compose cp`. The player copies it into the client's
+authorities folder, beside its settings, named for the address, and the client trusts it for that
+address alone, without asking.
 
 ```bash
 docker compose cp certificates:/tls/ca.crt nanommo-ca.crt
 ```
 
-A player's client, at the release's version, reads it from the file that `NANOMMO_TLS_CA` names.
-
 ```bash
-NANOMMO_TLS_CA=nanommo-ca.crt ./build/bin/nanommo_client 203.0.113.7
+mkdir -p ~/.config/nanommo/authorities
+cp nanommo-ca.crt ~/.config/nanommo/authorities/server-203.0.113.7_7778.pem
 ```
+
+The certificates of a stack made from scratch, as after `docker compose down -v`, come from a new
+authority, which a client that trusted the old one refuses, with the fingerprint it trusted beside
+the new one, until its player compares the new one and trusts it.
 
 The storyteller, the website, ClickHouse with the recorder, and the monitoring stay in the
 repository's own `compose.yaml`, as the storyteller downloads a model and the rest are tools for

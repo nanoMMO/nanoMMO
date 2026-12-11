@@ -16,6 +16,32 @@ From a clone to playing, on macOS or Ubuntu 24.04.
 | Windows | Visual Studio 2026 and [vcpkg](https://vcpkg.io), with `VCPKG_ROOT` set to vcpkg's folder: `cmake --workflow --preset windows` from a Developer PowerShell for VS builds it all and runs the tests, as CI does |
 | Other Linux | Not tested |
 
+## Download it
+
+A release on GitHub has the client for Linux, for amd64 and arm64, and the client for a browser,
+beside the servers ([GitHub releases](releases.md#github-releases)), which play without building
+the game. The client for Linux is built on Ubuntu 24.04, and it runs on a Linux with glibc 2.38 or
+newer, such as Ubuntu 24.04 and Debian 13, with OpenGL, X11 and OpenSSL 3 from the system.
+
+```bash
+tar -xzf nanommo-0.116.0-linux-amd64.tar.gz
+cd nanommo-0.116.0-linux-amd64
+./nanommo_client
+```
+
+The login screen's Server row takes the servers' address, such as `192.168.1.20`, or
+`play.example.com:7800` with its port, and Play offline under the login plays the Meadows without
+them. The first login at an address shows the SHA-256 fingerprint of the authority the server
+sent, which its owner reads in `docker compose logs certificates`, or at the end of what
+`scripts/certificates.sh` prints, and Trust keeps it once the two match
+([decision 63](decisions/0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md)).
+A login to a server whose authority has changed since is refused, and the login screen shows the
+fingerprint trusted beside the new one, with Trust for the new one once its owner says it's theirs.
+
+The browser's `nanommo-0.116.0-web.zip` is served from the machine with the servers
+([The client in a browser](web.md#the-release-zip)). The downloads for Windows, macOS and Android
+are still to come, and until then those build from the code, as below.
+
 ## 1. Get the code
 
 ```bash
@@ -107,7 +133,7 @@ Then, in another terminal:
 
 | Screen | Do |
 |---|---|
-| Login | A name and a password: Make an account the first time, Log in after |
+| Login | The server, `localhost` here, then a name and a password: Make an account the first time, Log in after |
 | Worlds | Ember, with the arrow keys and Enter, or a click |
 | Characters | New character, or straight there with nobody yet: a name, a build, a skin and hair, and Create. Then Enter the world |
 
@@ -147,8 +173,9 @@ On a phone, or in a page opened with `?touch=1`, fingers play it.
 More in [Gameplay](gameplay.md), on a phone in [Phones](phones.md), and as an Android app in
 [The client on Android](android.md).
 
-Without the servers, `./build/bin/nanommo_client --offline` plays a world of the client's own: the
-Meadows, for you alone, with nothing saved, as a browser plays it ([Offline](web.md#offline)).
+Without the servers, `./build/bin/nanommo_client --offline`, or Play offline on the login screen,
+plays a world of the client's own, the Meadows, for you alone, without saving, as a browser
+plays it ([Offline](web.md#offline)).
 
 ## 6. Play from another computer
 
@@ -160,18 +187,26 @@ scripts/certificates.sh tls 192.168.1.20
 NANOMMO_PUBLIC_HOST=192.168.1.20 ./build/bin/nanommo_server
 ```
 
-On the other computer, with the game built at the same version:
+`scripts/certificates.sh` ends with the SHA-256 fingerprint of the authority it made. On the other
+computer, a client downloaded at the same version takes `192.168.1.20` in the login screen's Server
+row, and at the first login it shows the fingerprint of the authority the server sent, with Trust
+for when the two match. A copy of the repository built there checks a server it hasn't trusted
+with its own `tls/ca.crt`, which isn't this server's, and takes the server's authority copied into
+its authorities folder for the address, which comes first. The folder is beside the settings, in
+`~/.config/nanommo/authorities` on Linux and `~/Library/Application Support/nanoMMO/authorities`
+on macOS.
 
 ```bash
-scp you@192.168.1.20:nanoMMO/tls/ca.crt tls/their-ca.crt
-NANOMMO_TLS_CA=tls/their-ca.crt ./build/bin/nanommo_client 192.168.1.20
+mkdir -p ~/.config/nanommo/authorities
+scp you@192.168.1.20:nanoMMO/tls/ca.crt ~/.config/nanommo/authorities/server-192.168.1.20_7778.pem
+./build/bin/nanommo_client 192.168.1.20
 ```
 
 | Why | |
 |---|---|
 | `scripts/certificates.sh tls 192.168.1.20` | The certificate has to name the address the client asks for |
 | `NANOMMO_PUBLIC_HOST` | A world tells players where to find it, and it's `localhost` without this |
-| `tls/their-ca.crt` | The client trusts only the authority that signed the servers' certificate |
+| The fingerprint, or the copied file | The client trusts the authority that signed the servers' certificate once its player compared its fingerprint, or once its file is in the authorities folder for the address |
 | The same version | The login server turns away a client of another minor version |
 | A firewall | Let in 7778 over TCP and 7777 over TCP and UDP: `sudo ufw allow 7778/tcp && sudo ufw allow 7777` |
 | macOS | Give the terminal Local Network access: System Settings, Privacy & Security, Local Network |
@@ -200,7 +235,10 @@ NANOMMO_TLS_CA=tls/their-ca.crt ./build/bin/nanommo_client 192.168.1.20
 | `No worlds are up.` | No world has registered with Consul | Start `nanommo_server`, then Refresh |
 | `its certificate doesn't name 192.168.1.20` | The certificate lacks the address you asked for | `scripts/certificates.sh tls 192.168.1.20` on the server, then start the servers again |
 | `its certificate has expired` | The servers' certificate lasts 825 days | `scripts/certificates.sh` on the server, then start the servers again |
-| `its certificate isn't from the authority we trust` | The client has another copy's `ca.crt` | Copy the server's `tls/ca.crt`, and point `NANOMMO_TLS_CA` at it |
+| `its certificate isn't from the authority we trust` | The client has another copy's `ca.crt` | Copy the server's `tls/ca.crt` into the authorities folder as `server-<address>_7778.pem`, as in step 6 |
+| Another authority, with two fingerprints | The server sent a certificate from an authority other than the one trusted for its address, as after its certificates were made from scratch | Ask the server's owner, and Trust the new one once its fingerprint is theirs |
+| Another authority, whose file holds no certificate | The saved file was cut short or garbled | Compare the new fingerprint with the owner's, and Trust it |
+| `the server sends its certificate without its authority` | The servers' certificate was made before 0.116.0 | `scripts/certificates.sh` on the server, then start the servers again |
 | `Ember says it's at localhost` | The world was started without its address | `NANOMMO_PUBLIC_HOST=<its address> ./build/bin/nanommo_server` |
 | `couldn't serve metrics on port 9464` | Another world runs on this machine | Give this one its own port and `NANOMMO_METRICS_PORT` |
 | `This client is 0.64.0, and the servers are 0.65.0` | The client and the servers were built at different versions | Build both at the same tag |

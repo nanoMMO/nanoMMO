@@ -133,7 +133,14 @@ cd build-web/bin && python3 -m http.server 8000 --bind 0.0.0.0
 
 Then on the phone, open `http://<the computer's address>:8000/nanommo_client.html?gateway=ws://<the
 computer's address>:8090`, with its address on the network, such as `192.168.1.20`. A page over
-HTTP may open `ws://`. Without `?gateway=` it plays offline.
+HTTP may open `ws://`, which carries the password as plain text, as the login screen says beside the
+Server label. Without `?gateway=` it plays offline. The login screen's Server row starts
+with the gateway, which the phone's keyboard can change, and on a phone on its side the login's
+panel sits under the game's name at the bottom of the screen, with its rows closer together, which
+keeps the Server row and Play offline on the screen.
+
+The [release zip](web.md#the-release-zip) has an `index.html` that fills in the gateway, which lets
+`http://<the computer's address>:8000` open the game with the gateway on the same computer.
 
 ## The iPhone app
 

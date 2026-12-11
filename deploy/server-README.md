@@ -34,6 +34,8 @@ NANOMMO_PUBLIC_HOST=203.0.113.7 bin/nanommo_server &
 bin/nanommo_saver &
 ```
 
-The servers read their certificate and key from `tls/` in the folder they start in. A client trusts
-them once it has `tls/ca.crt`, the authority's certificate, as `docs/deployment.md` in the
-repository describes, at the version of these programs.
+The servers read their certificate and key from `tls/` in the folder they start in, and
+`scripts/certificates.sh` ends with the SHA-256 fingerprint of the authority that signed them. A
+client at the version of these programs shows the same fingerprint at its first login, and trusts
+the servers once its player has compared the two, as `docs/deployment.md` in the repository
+describes.

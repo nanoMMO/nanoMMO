@@ -90,7 +90,8 @@ the input and, over TCP, the world. Both ends are ours, so they speak TLS 1.3 an
 The certificates come from a certificate authority of our own. `scripts/certificates.sh` makes its
 key, `tls/ca.key`, and its certificate, `tls/ca.crt`. Then a key for the servers, `tls/server.key`,
 and a certificate the authority signs for it, `tls/server.crt`, for `localhost`, `127.0.0.1`, and
-`login` and `server`, their names in Docker Compose. The keys are ECDSA, on the P-256 curve. Names
+`login` and `server`, their names in Docker Compose, with the authority's certificate after it in
+`server.crt`, which the servers send as their chain. The keys are ECDSA, on the P-256 curve. Names
 after the folder go on the certificate too, such as a server's domain, or its address, which goes on
 as an IP name:
 
@@ -100,22 +101,31 @@ scripts/certificates.sh tls play.example.com 203.0.113.7
 
 Run again, it keeps what's there. Given a name the certificate lacks, or once the certificate has
 expired, it signs a new one for the servers, with every name, from the same authority, so the clients' `ca.crt` still trusts it, and the servers
-use it once they start again. Delete `tls/*.crt` and `tls/*.key` for a new authority. Git ignores
+use it once they start again. A `server.crt` from before 0.116.0 gets the authority's certificate
+after it, once `openssl verify` says the authority signed it, and the script ends with the SHA-256
+fingerprint of the authority at the end of `server.crt` either way, which players compare with the
+one their client shows before they trust it. Delete `tls/*.crt` and `tls/*.key`
+for a new authority. Git ignores
 them, so each copy of the repo has an authority of its own. Its first argument is the folder, so it
 refuses an address or a domain there, which would have made a folder of that name.
 
 - The servers load their certificate and key from `NANOMMO_TLS_CERTIFICATE` and `NANOMMO_TLS_KEY`
   (default: `tls/server.crt` and `tls/server.key`, in the repository they were built from, or else
   in the folder they run in, as in Docker).
-- The client and the bots trust the certificates the authority in `NANOMMO_TLS_CA` signed (default:
-  `tls/ca.crt`), and no others, and check that the server's name is on the certificate. OpenSSL
-  checks the name, so a refused handshake says why: the name the certificate lacks, an authority
-  of another copy of the repo, or a certificate that's expired.
+- The bots trust the certificates the authority in `NANOMMO_TLS_CA` signed (default: `tls/ca.crt`),
+  and check that the server's name is on the certificate, as the client does. The client trusts the
+  authority its player trusted for the server's address first, once they compared its fingerprint,
+  which it keeps in `authorities/` beside its settings, and otherwise the one in `NANOMMO_TLS_CA`,
+  or `tls/ca.crt` in a developer's build
+  ([decision 63](decisions/0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md)).
+  OpenSSL checks the name, and a refused handshake says why, with the name the certificate lacks,
+  an authority of another copy of the repo, or a certificate that's expired.
 - In Docker Compose, the `certificates` service makes them, the first time, before the servers start,
   and the servers and the bots get `tls/` read-only.
 
-Only the authority's key can sign certificates the clients trust, so on a real server, keep it
-somewhere else: the servers need `server.crt` and `server.key`, and the players' clients `ca.crt`.
+Only the authority's key can sign certificates the clients trust, which is why a real server's
+belongs somewhere else, since the servers need `server.crt` and `server.key`, and the players'
+clients need `ca.crt` or its fingerprint.
 
 The world over UDP isn't encrypted: it holds what each player sees in the game anyway. Its first
 datagram, the hello, carries the login token, which the game server took out of Redis by then, so it

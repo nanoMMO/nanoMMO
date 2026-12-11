@@ -70,6 +70,38 @@ served over HTTPS, as a website is, may only open `wss://`, with a certificate t
 which our own authority's isn't (decision 14): in a deployment, a reverse proxy with a public
 certificate, such as Caddy's or Let's Encrypt's, takes `wss://` on 443 and passes it to the gateway.
 
+The login screen's Server row starts with the page's gateway, and takes another that starts with
+`ws://` or `wss://`, which the page's WebSockets go to from the next login on. A page leaves TLS to
+the browser, which checks a `wss://` gateway's certificate with the authorities it trusts, while the
+gateway checks the servers' with ours, which keeps the trust panel of a client on a computer
+([decision 63](decisions/0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md))
+out of a page.
+
+## The release zip
+
+A release has the client for a browser as `nanommo-0.116.0-web.zip`, from the Dockerfile's
+`web-package` stage, which builds it with Emscripten 7.0.0 in the `emscripten/emsdk` image, as
+[GitHub releases](releases.md#github-releases) describes.
+
+```bash
+docker build --target web-package --output dist/web .
+```
+
+The zip holds the page, its module and its data, with a README and `index.html`
+(`client/web/index.html`), which opens the page with the gateway on the machine it came from. An
+`http://` page gets `ws://` at port 8090, and an `https://` page `wss://` at its own host and port.
+Served from the machine whose release stack runs the gateway, as `deploy/compose.yaml` does, the
+folder plays at `http://<its address>:8000`. That page reaches the gateway at `ws://`, which carries
+the login, password included, as plain text, and the login screen says so while the gateway is on
+another machine. For players across the Internet, a reverse proxy with HTTPS goes in front, serving
+the folder and passing the page's WebSockets, at `/login` and under `/world/`, on to the gateway,
+which the README shows with a Caddyfile.
+
+```bash
+unzip nanommo-0.116.0-web.zip && cd nanommo-0.116.0-web
+python3 -m http.server 8000 --bind 0.0.0.0
+```
+
 ## What's different in a browser
 
 | | On a computer | In a browser |
@@ -95,6 +127,7 @@ The protocol's login and TLS code, the servers, the bots and the tools aren't in
 | A black page, and `Please compile your program with async support` | A build without `-sASYNCIFY` | Build with the preset, whose link options have it |
 | `invalid version directive` for a shader | A shader loaded without `LoadGlsl` | Load it through `LoadGlsl` |
 | The page doesn't load the client's files | It was opened as a file | Serve the folder, as above |
-| `couldn't reach the gateway` on the login screen | The gateway isn't up, or the address is wrong | `docker compose up -d gateway`, and check `?gateway=` |
+| `couldn't reach the gateway` on the login screen | The gateway isn't up, or the address is wrong | `docker compose up -d gateway`, and check the Server row |
+| `A gateway's address starts with ws:// or wss://` | The Server row has a server's address, as a computer's client takes | Type the gateway's, such as `ws://192.168.1.20:8090` |
 | The gateway's log says it turned a page down | A path or a world it doesn't know: the world's host and port have to be the ones Consul lists | Check the world list's address |
 | Tall spindles stand by each person | raylib without `tools/patches/raylib-webgl-bone-matrices.patch` | Delete `build-web/_deps/raylib-*` and configure again, which fetches and patches raylib |

@@ -7,6 +7,53 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.116.0 (2026-12-11)
+
+- The client for Linux is a download, built on Ubuntu 24.04 with GCC 14 in the Dockerfile's
+  `client-package` stage, with its C++ library linked in, its folders beside it and a README
+  (`deploy/client-README.md`). A release has it for amd64 and arm64, as
+  `nanommo-0.116.0-linux-arm64.tar.gz`, and the arm64 build asks for glibc 2.38, as `objdump -T`
+  lists it, which Ubuntu 24.04 and Debian 13 have.
+- The login screen has a Server row above the name, which takes a name or an IPv4 address, with a
+  port after a colon and 7778 without one (`client/server_address.h`). It starts with the host the
+  command line gave, or Android's intent before a login has succeeded, then the last address a login
+  succeeded at, which the settings keep, then `localhost`. The client makes the servers at a login, and again for another
+  address, and Play offline under the login plays the Meadows, as `--offline` does.
+- `scripts/certificates.sh` puts the authority's certificate after the servers' in `server.crt`,
+  which the servers send as their chain, adds it to a `server.crt` made before once `openssl
+  verify` says the authority signed it, and ends with the SHA-256 fingerprint of the authority at
+  the end of `server.crt`, which `docker compose logs certificates` shows, with a warning when
+  `ca.crt` isn't that authority.
+- A client meets a server whose authority it lacks with a handshake that checks the server holds the
+  key of the certificate it sends and closes before a login goes on it (`LearnAuthority` in
+  `protocol/tls.h`). After it, the chain has to be the servers' certificate, which names the
+  address, and an authority's that signed its own and the servers', and no other. The login screen
+  shows the fingerprint with Cancel and Trust, without the authority's name, which the server picks,
+  and Trust keeps it in `authorities/server-<host>_<port>.pem` beside the settings
+  (`client/authorities.h`), in a file the player alone can read, which the logins and worlds that
+  follow check the servers with. A world's host is checked as a typed address is, and the client
+  refuses to check a certificate for a name that's empty or holds a NUL.
+- A server whose certificate comes from an authority other than the one trusted for its address is
+  refused, and the login screen shows the day it was trusted, with the fingerprint trusted and the
+  one sent now, and Trust, which puts the new one in the old one's place, or Cancel, which keeps
+  the old one. A saved file without a certificate gets the same panel. The authority trusted for an
+  address comes before `NANOMMO_TLS_CA`, which the login screen names while it's set, as a refused
+  handshake does when its authority came from there, and a download, built with `NANOMMO_PACKAGE`,
+  leaves a `tls/ca.crt` in the folder it starts in alone.
+- An APK packed without `tls/ca.crt` asks for its server's authority as a download does, in place
+  of playing offline, and on a phone on its side the login's panel sits under the game's name.
+- A release has the client for a browser as `nanommo-0.116.0-web.zip`, from the Dockerfile's
+  `web-package` stage, with an `index.html` that opens the page with the gateway on the machine it
+  came from, at `ws://` and port 8090 from an `http://` page, and at `wss://` on the page's own host
+  and port from an `https://` one, where the README's reverse proxy passes it on. In a page, the
+  Server row holds the gateway's address, and a gateway at `ws://` on another machine gets the
+  password as plain text, which the login screen says.
+- Tests of the Server row's addresses, the trusted authorities' files and `LearnAuthority`.
+- [Getting started](docs/getting-started.md#download-it) has the downloads, the Server row and the
+  fingerprint, as [a release of your own](docs/deployment.md#from-a-release),
+  [the release zip](docs/web.md#the-release-zip) and [the client on Android](docs/android.md) do,
+  with decision 63.
+
 ## 0.115.0 (2026-12-11)
 
 - A version's tag builds its release on GitHub (`.github/workflows/release.yml`), once the tag is

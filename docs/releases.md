@@ -46,8 +46,10 @@ scripts/release-notes.sh 0.115.0
 
 The `linux` job builds the servers' images for both processors on GitHub's runners, on
 `ubuntu-24.04` for amd64 and `ubuntu-24.04-arm` for arm64, from the Dockerfile's stages, once the
-tests pass there, and pushes them to GitHub's container registry. The `images` job joins the two
-builds of an image in a manifest list, from which Docker pulls the one for its own processor.
+tests pass there, and pushes them to GitHub's container registry. It packs the servers' programs
+and the client for Linux on the same runners, while the `web` job builds the client for a browser.
+The `images` job joins the two builds of an image in a manifest list, from which Docker pulls the
+one for its own processor.
 
 | Image | What it runs |
 |---|---|
@@ -70,7 +72,9 @@ The release holds these files, with the source's archives, which GitHub adds.
 | File | What it holds |
 |---|---|
 | `compose.yaml`, `env.example` | The game from the release's images, on a machine of your own ([From a release](deployment.md#from-a-release)) |
-| `nanommo-server-0.115.0-linux-amd64.tar.gz`, `nanommo-server-0.115.0-linux-arm64.tar.gz` | The servers' programs for a Linux machine without Docker, built on Ubuntu 26.04, with the content, the migrations, `scripts/certificates.sh` and a README |
+| `nanommo-server-0.116.0-linux-amd64.tar.gz`, `nanommo-server-0.116.0-linux-arm64.tar.gz` | The servers' programs for a Linux machine without Docker, built on Ubuntu 26.04, with the content, the migrations, `scripts/certificates.sh` and a README |
+| `nanommo-0.116.0-linux-amd64.tar.gz`, `nanommo-0.116.0-linux-arm64.tar.gz` | The client for Linux, built on Ubuntu 24.04, with the folders it reads and a README ([Download it](getting-started.md#download-it)) |
+| `nanommo-0.116.0-web.zip` | The client for a browser, with `index.html` and a README ([The release zip](web.md#the-release-zip)) |
 | `SHA256SUMS` | The SHA-256 of the files above |
 
 ### Checking a download

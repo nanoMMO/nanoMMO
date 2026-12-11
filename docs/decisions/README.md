@@ -99,8 +99,9 @@ The records by what they're about, each group in the order they were written.
 | Number | Title | Status | Episode |
 |---|---|---|---|
 | [0011](0011-a-login-server-of-its-own.md) | A login server of its own, with Argon2id and one-time tokens | Accepted | 5, 6 |
-| [0014](0014-tls-with-an-authority-of-our-own.md) | TLS 1.3 between the clients and the servers, with an authority of our own | Accepted | 14 |
+| [0014](0014-tls-with-an-authority-of-our-own.md) | TLS 1.3 between the clients and the servers, with an authority of our own | Accepted, amended by [0063](0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md) | 14 |
 | [0025](0025-the-server-checks-what-a-client-asks-for.md) | The server checks what a client asks for, and a red-team client tries it | Accepted | 72 |
+| [0063](0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md) | A downloaded client asks for its server, and trusts a server's authority once its player has compared its fingerprint | Accepted | 116 |
 
 ### The client
 

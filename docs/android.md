@@ -115,7 +115,7 @@ arguments the app takes as that intent's extras (`client/args.h`, `client/androi
 
 | Extra | On a computer | What it sets |
 |---|---|---|
-| `--es host <address>` | The first argument | Where the login server is, which without it is 10.0.2.2, the emulator's name for the computer it runs on |
+| `--es host <address>` | The first argument | The login screen's Server row until a login succeeds, since another app can start the game with one, and after that the row starts with the last address a login succeeded at. Without either, it's 10.0.2.2, the emulator's name for the computer it runs on |
 | `--es transport tcp` | The second argument, `tcp` | The worlds over TCP, for a network that blocks UDP |
 | `--ez offline true` | `--offline` | A world of the client's own in the Meadows ([Offline](web.md#offline)) |
 
@@ -142,16 +142,19 @@ adb shell am start -n com.nenuadrian.nanommo/android.app.NativeActivity
 The servers' certificate has to name the address the client dials, which
 `scripts/certificates.sh tls 10.0.2.2` adds to it, signed by the same authority. The login server
 hands the client the address that a world lists as its own, which is `localhost` until
-`NANOMMO_PUBLIC_HOST` says otherwise. The APK carries the authority's `ca.crt`, because the client trusts our own authority alone
+`NANOMMO_PUBLIC_HOST` says otherwise. The APK carries the authority's `ca.crt` when the repository
+has one, which the client trusts ahead of a server's authority that its player trusted
 ([decision 14](decisions/0014-tls-with-an-authority-of-our-own.md)) through OpenSSL, which leaves
 Android's trust store and its network security config out of it, while `ca.key` and the servers'
 key stay in the repository's `tls` folder. The APK is packed again on each build with the
 certificate as it is then. Since a copy of the repository has an authority of its own, an APK plays
 on the stack it was built beside.
 
-An APK packed without `tls/ca.crt` plays offline and says so in the log. The servers have to come
-from the same version as the APK, since the login server lets in a client of its own major and
-minor version.
+An APK packed without `tls/ca.crt` says so as it's built, and at its first login to a server it
+shows the fingerprint of the authority the server sent, with Trust, as a downloaded client does
+([decision 63](decisions/0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md)),
+and keeps it in the app's own folder. The servers have to come from the same version as the APK,
+since the login server lets in a client of its own major and minor version.
 
 A phone with its developer options on takes the same APK over USB. It reaches the servers at the
 computer's address on the Wi-Fi, with that address on the certificate, in `NANOMMO_PUBLIC_HOST` and
@@ -202,7 +205,7 @@ The servers, the protocol and the world the client runs offline are the same as 
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | The emulator has an APK signed with another computer's debug key | `adb uninstall com.nenuadrian.nanommo`, then install |
 | `INSTALL_FAILED_NO_MATCHING_ABIS` | An x86_64 emulator, or a 32-bit phone | Use an arm64 image, which is what the app has run on. For an x86_64 emulator, `cmake --preset android -DANDROID_ABI=x86_64` in a new `build-android` builds an APK, which hasn't been run here |
 | The app closes as it opens | The log says why | `adb logcat -s nanommo`, and `adb logcat -b crash` for a crash |
-| `nanommo_apk: no tls/ca.crt, so this APK plays offline` | The repository has no certificates yet | `scripts/certificates.sh tls 10.0.2.2`, then build and install again |
+| `nanommo_apk: no tls/ca.crt, so this APK learns the authority of a server its player trusts` | The repository has no certificates yet | Compare the fingerprint at the first login with the one `scripts/certificates.sh tls 10.0.2.2` prints, or make the certificates first, then build and install again |
 | Logging in fails over the servers' certificate | The APK has another authority's `ca.crt`, or the certificate doesn't name the address | Run `scripts/certificates.sh tls <address>`, build, install, and restart the servers |
 | A world says it's at `localhost` | Its server started without `NANOMMO_PUBLIC_HOST` | Start it with `NANOMMO_PUBLIC_HOST=10.0.2.2` |
 | The login server turns the client away for its version | The servers were built from another version | Build the servers from this one |
