@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <span>
+#include <vector>
 
 #include "absl/status/status.h"
 #include "asio/ip/tcp.hpp"
@@ -23,6 +24,12 @@ absl::Status Bind(asio::ip::udp::socket& socket, uint16_t port);
 absl::Status ListenAndBind(asio::ip::tcp::acceptor& acceptor,
                            asio::ip::udp::socket& socket,
                            std::span<const uint16_t> ports);
+
+/// The ports a server on `port` tries in turn, which is that port alone, or
+/// for 0, the system's pick and then ports at random from the dynamic range,
+/// 49152 to 65535. Asking the system again can hand out the next number, and
+/// on Windows a block of numbers can be reserved for UDP, where they all fail.
+std::vector<uint16_t> PortsToTry(uint16_t port);
 
 }  // namespace nanommo
 

@@ -1,7 +1,9 @@
 #include "server/listen.h"
 
 #include <cstdint>
+#include <random>
 #include <system_error>
+#include <vector>
 
 #include "absl/strings/str_cat.h"
 #include "asio/socket_base.hpp"
@@ -61,6 +63,21 @@ absl::Status ListenAndBind(asio::ip::tcp::acceptor& acceptor,
     socket.close(ignored);
   }
   return status;
+}
+
+std::vector<uint16_t> PortsToTry(uint16_t port) {
+  if (port != 0) {
+    return {port};
+  }
+  constexpr int kAtRandom = 15;
+  std::vector<uint16_t> ports = {0};
+  std::random_device seed;
+  std::mt19937 random(seed());
+  std::uniform_int_distribution<int> dynamic(49152, 65535);
+  for (int i = 0; i < kAtRandom; ++i) {
+    ports.push_back(static_cast<uint16_t>(dynamic(random)));
+  }
+  return ports;
 }
 
 }  // namespace nanommo

@@ -1,8 +1,10 @@
 #include "server/listen.h"
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <system_error>
+#include <vector>
 
 #include "absl/status/status.h"
 #include "absl/strings/match.h"
@@ -31,13 +33,14 @@ asio::ip::udp::socket TakenForUdp(asio::io_context& io) {
   }
 }
 
-// Port 0 a few times, as Server::Start asks: the number the system gives TCP
-// can be one taken for UDP, now and then on Windows as in Docker.
-TEST(ListenAndBind, ListensAndBindsOnePortTheSystemPicks) {
+// The ports a server on port 0 tries, as Server::Start asks for them, since
+// the number the system gives TCP can be one taken for UDP, now and then on
+// Windows as in Docker.
+TEST(ListenAndBind, ListensAndBindsOnePortForPortZero) {
   asio::io_context io;
   asio::ip::tcp::acceptor acceptor(io);
   asio::ip::udp::socket socket(io);
-  const std::array<uint16_t, 8> ports = {};
+  const std::vector<uint16_t> ports = nanommo::PortsToTry(0);
   const absl::Status status = nanommo::ListenAndBind(acceptor, socket, ports);
   ASSERT_TRUE(status.ok()) << status;
   EXPECT_NE(acceptor.local_endpoint().port(), 0);
@@ -69,11 +72,29 @@ TEST(ListenAndBind, MovesOnFromAPortTakenForUdp) {
   const uint16_t port = taken.local_endpoint().port();
   asio::ip::tcp::acceptor acceptor(io);
   asio::ip::udp::socket socket(io);
-  const std::array<uint16_t, 8> ports = {port, 0, 0, 0, 0, 0, 0, 0};
+  std::vector<uint16_t> ports = {port};
+  const std::vector<uint16_t> others = nanommo::PortsToTry(0);
+  ports.insert(ports.end(), others.begin(), others.end());
   const absl::Status status = nanommo::ListenAndBind(acceptor, socket, ports);
   ASSERT_TRUE(status.ok()) << status;
   EXPECT_NE(acceptor.local_endpoint().port(), port);
   EXPECT_EQ(socket.local_endpoint().port(), acceptor.local_endpoint().port());
+}
+
+TEST(PortsToTry, TriesAGivenPortAlone) {
+  EXPECT_EQ(nanommo::PortsToTry(7777), std::vector<uint16_t>{7777});
+}
+
+// The system's pick first, and then ports at random from the dynamic range,
+// since asking the system again can hand out the next number, in the block
+// Windows reserves for UDP.
+TEST(PortsToTry, TriesTheSystemsPickAndThenOthersAtRandom) {
+  const std::vector<uint16_t> ports = nanommo::PortsToTry(0);
+  ASSERT_GT(ports.size(), 1u);
+  EXPECT_EQ(ports.front(), 0);
+  for (std::size_t i = 1; i < ports.size(); ++i) {
+    EXPECT_GE(ports[i], 49152) << i;
+  }
 }
 
 }  // namespace
