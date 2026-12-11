@@ -33,10 +33,13 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
   }
 }
 
-final class GameViewController: UIViewController {
+final class GameViewController: UIViewController, WKNavigationDelegate {
   private lazy var webView: WKWebView = {
     let configuration = WKWebViewConfiguration()
     configuration.setURLSchemeHandler(GameFiles(), forURLScheme: GameFiles.scheme)
+    // The game's sound starts with the game, as an app's own would, where a
+    // page waits for the player's first tap.
+    configuration.mediaTypesRequiringUserActionForPlayback = []
     // The page's console.log and console.warn, which carry the client's own
     // lines, go to the app's standard output as well, which
     // xcrun simctl launch --console shows.
@@ -53,10 +56,27 @@ final class GameViewController: UIViewController {
           """,
         injectionTime: .atDocumentStart, forMainFrameOnly: true))
     configuration.userContentController.add(ConsoleLines(), name: "console")
-    return WKWebView(frame: .zero, configuration: configuration)
+    let webView = WKWebView(frame: .zero, configuration: configuration)
+    // The page is the whole screen, under the cutout and the home indicator,
+    // as it is in Safari with viewport-fit=cover, and its own safe area keeps
+    // the HUD clear of them. A web view's scroll view would otherwise inset
+    // the page by the safe area, which left black bars at its side and bottom.
+    // It doesn't scroll, bounce or zoom, and it's black before the page draws,
+    // where a web view is white.
+    webView.scrollView.contentInsetAdjustmentBehavior = .never
+    webView.scrollView.isScrollEnabled = false
+    webView.scrollView.bounces = false
+    webView.scrollView.bouncesZoom = false
+    webView.isOpaque = false
+    webView.backgroundColor = .black
+    webView.scrollView.backgroundColor = .black
+    // Safari's Web Inspector attaches to the page, from Develop's menu.
+    webView.isInspectable = true
+    return webView
   }()
 
   override func loadView() {
+    webView.navigationDelegate = self
     view = webView
   }
 
@@ -75,8 +95,18 @@ final class GameViewController: UIViewController {
     webView.load(URLRequest(url: page.url!))
   }
 
-  // The game is laid out for a phone on its side.
+  // The page focuses its text bar inside a tap that the game's touch
+  // handlers keep from WebKit, which then doesn't make the web view the first
+  // responder, and iOS shows a field's keyboard for the first responder alone.
+  // The web view takes it as the page loads, as Safari's does.
+  func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+    webView.becomeFirstResponder()
+  }
+
+  // The game is laid out for a phone on its side, and has the whole screen.
   override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .landscape }
+  override var prefersStatusBarHidden: Bool { true }
+  override var prefersHomeIndicatorAutoHidden: Bool { true }
 }
 
 // Serves the app's web/ folder at nanommo://game/, with the type of each file,

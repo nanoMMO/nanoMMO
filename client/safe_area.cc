@@ -25,13 +25,17 @@ namespace nanommo {
 SafeArea ScreenSafeArea() {
 #ifdef __EMSCRIPTEN__
   // getComputedStyle lays the page out, so it's asked again when the screen
-  // changes size, and not each frame.
+  // changes size and once a second, and not each frame. A page in the iPhone
+  // app learns its insets a moment after its first frames, at the same size.
   static int width = -1;
   static int height = -1;
+  static double asked = -1.0;
   static SafeArea safe;
-  if (GetScreenWidth() != width || GetScreenHeight() != height) {
+  if (GetScreenWidth() != width || GetScreenHeight() != height ||
+      GetTime() - asked >= 1.0) {
     width = GetScreenWidth();
     height = GetScreenHeight();
+    asked = GetTime();
     safe = {.left = static_cast<float>(nanommo_safe_inset("paddingLeft")),
             .top = static_cast<float>(nanommo_safe_inset("paddingTop")),
             .right = static_cast<float>(nanommo_safe_inset("paddingRight")),
