@@ -1,0 +1,214 @@
+# nanoMMO's servers from a release's images, on a Linux machine of your own
+# with Docker and Docker Compose. A release has this file and env.example
+# among its files, and "From a release" in docs/deployment.md has the steps,
+# from cp env.example .env to docker compose up -d --wait.
+#
+# Players reach the login server on port 7778, the worlds on 7777 and 7787,
+# with their Campus Martius on 7779 and 7789, over TCP and UDP, and browsers
+# the gateway on 8090. MySQL, Redis and Consul stay on Compose's network.
+name: nanommo
+
+services:
+  mysql:
+    image: mysql:26.10.0
+    environment:
+      MYSQL_DATABASE: nanommo
+      MYSQL_USER: nanommo
+      MYSQL_PASSWORD: ${NANOMMO_MYSQL_PASSWORD:?set it in .env}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 2s
+      retries: 30
+    restart: unless-stopped
+
+  flyway:
+    image: flyway/flyway:13.13.0
+    command: ["migrate"]
+    environment:
+      FLYWAY_URL: jdbc:mysql://mysql:3306/nanommo?useSsl=true&trustServerCertificate=true
+      FLYWAY_USER: nanommo
+      FLYWAY_PASSWORD: ${NANOMMO_MYSQL_PASSWORD:?set it in .env}
+      FLYWAY_LOCATIONS: filesystem:/flyway/migrations
+      FLYWAY_VALIDATE_MIGRATION_NAMING: "true"
+    volumes:
+      - ./db:/flyway/migrations:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  redis:
+    image: redis:8.10.3
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 30
+    restart: unless-stopped
+
+  consul:
+    image: hashicorp/consul:2.1.0
+    command: ["agent", "-dev", "-client=0.0.0.0", "-log-level=warn"]
+    healthcheck:
+      test: ["CMD", "consul", "members"]
+      interval: 2s
+      retries: 30
+    restart: unless-stopped
+
+  # The authority and the servers' certificate, in a volume, signed for the
+  # address players reach this machine at, which the certificate has to name.
+  # Run again with another address, it signs a new certificate from the same
+  # authority.
+  certificates:
+    image: ${NANOMMO_IMAGES:?set it in .env}/certificates:${NANOMMO_VERSION:?set it in .env}
+    command: ["/tls", "${NANOMMO_PUBLIC_HOST:?set it in .env}"]
+    volumes:
+      - tls:/tls
+
+  login:
+    image: ${NANOMMO_IMAGES:?set it in .env}/login:${NANOMMO_VERSION:?set it in .env}
+    environment:
+      NANOMMO_MYSQL_HOST: mysql
+      NANOMMO_MYSQL_PASSWORD: ${NANOMMO_MYSQL_PASSWORD:?set it in .env}
+      NANOMMO_REDIS_HOST: redis
+      NANOMMO_CONSUL_HOST: consul
+      NANOMMO_TLS_CERTIFICATE: /tls/server.crt
+      NANOMMO_TLS_KEY: /tls/server.key
+    volumes:
+      - tls:/tls:ro
+    ports:
+      - "7778:7778"
+    depends_on:
+      consul:
+        condition: service_healthy
+      certificates:
+        condition: service_completed_successfully
+      flyway:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # A browser's page reaches the login server and the worlds through it, over
+  # WebSocket, at ws://<this machine>:8090.
+  gateway:
+    image: ${NANOMMO_IMAGES:?set it in .env}/gateway:${NANOMMO_VERSION:?set it in .env}
+    environment:
+      NANOMMO_LOGIN_HOST: login
+      NANOMMO_CONSUL_HOST: consul
+      NANOMMO_TLS_CA: /tls/ca.crt
+    volumes:
+      - tls:/tls:ro
+    ports:
+      - "8090:8090"
+    depends_on:
+      consul:
+        condition: service_healthy
+      certificates:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # The storyteller is in the repository's own compose.yaml, which this file
+  # leaves out, as it downloads a model. Without it, an NPC asked for a story
+  # answers that it can't think of one right now.
+  server:
+    image: ${NANOMMO_IMAGES:?set it in .env}/server:${NANOMMO_VERSION:?set it in .env}
+    environment:
+      NANOMMO_MYSQL_HOST: mysql
+      NANOMMO_MYSQL_PASSWORD: ${NANOMMO_MYSQL_PASSWORD:?set it in .env}
+      NANOMMO_REDIS_HOST: redis
+      NANOMMO_CONSUL_HOST: consul
+      NANOMMO_PUBLIC_HOST: ${NANOMMO_PUBLIC_HOST:?set it in .env}
+      NANOMMO_TLS_CERTIFICATE: /tls/server.crt
+      NANOMMO_TLS_KEY: /tls/server.key
+      NANOMMO_WORLD: Ember
+      NANOMMO_WORLD_SEED: 1
+    volumes:
+      - tls:/tls:ro
+    ports:
+      - "7777:7777"
+      - "7777:7777/udp"
+    healthcheck:
+      test: ["CMD", "curl", "-fso", "/dev/null", "consul:8500/v1/agent/health/service/id/Ember-7777"]
+      interval: 2s
+      retries: 30
+    stop_grace_period: 15s
+    depends_on:
+      consul:
+        condition: service_healthy
+      certificates:
+        condition: service_completed_successfully
+      flyway:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frost:
+    extends:
+      service: server
+    command: ["7787"]
+    environment:
+      NANOMMO_WORLD: Frost
+      NANOMMO_WORLD_SEED: 2
+    ports: !override
+      - "7787:7787"
+      - "7787:7787/udp"
+    healthcheck:
+      test: ["CMD", "curl", "-fso", "/dev/null", "consul:8500/v1/agent/health/service/id/Frost-7787"]
+
+  # Each world's Campus Martius, its world's server as another of its
+  # instances, which runs the battle land alone.
+  campus:
+    extends:
+      service: server
+    command: ["7779"]
+    environment:
+      NANOMMO_CAMPUS: 1
+    ports: !override
+      - "7779:7779"
+      - "7779:7779/udp"
+    healthcheck:
+      test: ["CMD", "curl", "-fso", "/dev/null", "consul:8500/v1/agent/health/service/id/Ember-7779"]
+    networks:
+      default:
+        aliases:
+          - server
+
+  frost-campus:
+    extends:
+      service: frost
+    command: ["7789"]
+    environment:
+      NANOMMO_CAMPUS: 1
+    ports: !override
+      - "7789:7789"
+      - "7789:7789/udp"
+    healthcheck:
+      test: ["CMD", "curl", "-fso", "/dev/null", "consul:8500/v1/agent/health/service/id/Frost-7789"]
+    networks:
+      default:
+        aliases:
+          - frost
+
+  saver:
+    image: ${NANOMMO_IMAGES:?set it in .env}/saver:${NANOMMO_VERSION:?set it in .env}
+    environment:
+      NANOMMO_MYSQL_HOST: mysql
+      NANOMMO_MYSQL_PASSWORD: ${NANOMMO_MYSQL_PASSWORD:?set it in .env}
+      NANOMMO_REDIS_HOST: redis
+    depends_on:
+      flyway:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  mysql:
+  redis:
+  tls:

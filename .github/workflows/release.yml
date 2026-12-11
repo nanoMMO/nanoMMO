@@ -2,9 +2,10 @@ name: Release
 
 # A version's tag, such as v0.115.0, builds the servers' images for amd64 and
 # arm64 on GitHub's runners, pushes them to GitHub's container registry, and
-# makes the version's release on GitHub, with its notes from CHANGELOG.md. Run
-# by hand, on a branch or a step's tag, it makes a draft, which the
-# repository's collaborators see and the public doesn't.
+# makes the version's release on GitHub, with its notes from CHANGELOG.md and a
+# Compose file that runs the images on a machine of your own. Run by hand, on
+# a branch or a step's tag, it makes a draft, which the repository's
+# collaborators see and the public doesn't.
 on:
   push:
     tags: ['v*']
@@ -42,10 +43,11 @@ jobs:
           fi
           # The images are named after the repository, as
           # ghcr.io/nenuadrian/nanommo/server, which keeps the private
-          # repository's rehearsals apart from the public's releases.
+          # repository's rehearsals apart from the public's releases. GHCR
+          # takes names in lower case, and bash's ,, lowers the repository's.
           {
             echo "version=$version"
-            echo "images=ghcr.io/$GITHUB_REPOSITORY"
+            echo "images=ghcr.io/${GITHUB_REPOSITORY,,}"
           } >> "$GITHUB_OUTPUT"
 
   # The servers' images, built natively for both processors on two runners, as
@@ -151,8 +153,22 @@ jobs:
       contents: write
     env:
       VERSION: ${{ needs.version.outputs.version }}
+      IMAGES: ${{ needs.version.outputs.images }}
     steps:
       - uses: actions/checkout@v7
+
+      # The Compose file that runs the release's images on a machine of your
+      # own, and the settings it reads, with the release's version and
+      # images. The settings' file is env.example, as GitHub may rename a
+      # file whose name starts with a dot.
+      - name: Add the files for self-hosting
+        run: |
+          mkdir -p dist
+          cp deploy/compose.yaml dist/
+          sed -e "s|^NANOMMO_VERSION=.*|NANOMMO_VERSION=$VERSION|" \
+            -e "s|^NANOMMO_IMAGES=.*|NANOMMO_IMAGES=$IMAGES|" \
+            deploy/env.example > dist/env.example
+
       # A tag's release is published, on the tag. A run by hand makes a draft
       # on the commit it ran on, which can be a version whose changelog isn't
       # written yet, as an episode writes it last.
@@ -169,4 +185,4 @@ jobs:
               echo "A draft of $VERSION from $GITHUB_REF_NAME, before its changelog." > notes.md
           fi
           gh release create "v$VERSION" "${how[@]}" \
-            --title "nanoMMO $VERSION" --notes-file notes.md
+            --title "nanoMMO $VERSION" --notes-file notes.md dist/*
