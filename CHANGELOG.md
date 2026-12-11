@@ -347,6 +347,59 @@ its own major and minor version, and turns any other away.
 - Decision record 48 says why Campus Martius is its world's instance, on a server of its own, open
   on a schedule.
 
+## 0.97.11 (2026-12-07)
+
+- The tests of a world server's ports ask the system for a port a few times, as a server on port 0
+  does, and say why when they can't bind one. On Windows, as in Docker, the number the system gives
+  TCP is now and then one taken for UDP already, and Windows' CI failed on it with a single try.
+- The README shows its GIF of the game under the introduction, from `docs/screens/`, in place of
+  its two screens. 0.97.10 moved the GIF there and took the screens out, while the README, the API
+  docs and the version still had the old places, which left the README's three pictures broken.
+
+## 0.97.9 (2026-12-01)
+
+- The README opens with a GIF of the game as it is now, from the login screen to Campus Martius,
+  where the cover image was, and the API docs' main page shows it too.
+- The README's list of the docs is gone. The pages are in `docs/`, and in the API docs' menu.
+
+## 0.97.8 (2026-11-25)
+
+- A world server on port 0, as the tests start them, listens on a TCP port the system picks and
+  binds UDP on the same number, which could be one taken for UDP already. In Docker, the network's
+  DNS holds a UDP port of its own, at random, so now and then a test's server didn't start, as in
+  CI for Dependabot's pull request #18. On port 0, it now closes both and asks for another, up to
+  eight times. A port it's given is tried once, as before.
+- The coverage report is in the API docs' look, light and dark. Its first page has the totals, a
+  trend across versions of the share of lines run and of the lines there are, and each folder with
+  a bar, which opens to its files. Each file links to its code, as llvm-cov draws it, in the same
+  colours now, under `coverage/files/`, so a link to one of llvm-cov's pages from before, under
+  `coverage/coverage/`, is gone. CI keeps the trend's history, `history.json`, with the report,
+  and adds each version it measures to the one it published last. Its first points, in
+  `scripts/coverage/history.json`, are episodes 28 and 29, 0.73.0, 0.80.0, 0.86.1 and 0.97.2.
+- The README has a coverage badge beside the builds' badges, which shields.io draws from the
+  report's `badge.json`.
+
+## 0.97.7 (2026-11-25)
+
+- The docs say what they mean in full sentences, without a colon to set up what follows, in every
+  page, the decision records, the postmortem, their indexes and templates, and the README. A colon
+  stays only in code, in the game's own lines where they're quoted, and in other people's titles.
+  The postmortem and its template have a heading for each part, such as Impact and Root causes,
+  where they had a label. An accepted record and a written postmortem still never change what they
+  say, and their indexes now allow a change to their wording.
+- The island is a page under Worlds and lands, and the client in a browser one under Deployment,
+  in the README's list and in the API docs' menu, where `docs/doxygen/filter.sh` files each under
+  its parent. Worlds and lands links the island from its lands.
+- Deployment lists the gateway, on port 8090, among what the internet reaches on a server, as
+  the deploy starts it with the rest, and has a section on the client in a browser. Offline, a
+  page needs a web server and nothing else. Online, it needs the gateway behind a reverse proxy
+  with a public certificate, which the deploy doesn't set up. On a server, the gateway starts again
+  after a crash or a reboot, as the other services do, and Deployment lists Pyroscope and
+  ClickHouse among what listens on the server's localhost.
+- The client in a browser's page no longer says a page can't reach the servers. It reaches them
+  through the gateway, and plays offline without one. Content counts sixteen skills, as
+  `content/skills.txtpb` has, where it said four.
+
 ## 0.97.6 (2026-11-25)
 
 - On Windows, the build takes `patch` and `sh` from Git for Windows, from beside the `git` it
