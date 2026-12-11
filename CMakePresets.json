@@ -63,6 +63,20 @@
       "cacheVariables": { "TRACY_ENABLE": "ON" }
     },
     {
+      "name": "windows",
+      "displayName": "Windows, with MSVC from a Developer PowerShell, and vcpkg's libraries",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_C_COMPILER": "cl",
+        "CMAKE_CXX_COMPILER": "cl",
+        "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+        "VCPKG_TARGET_TRIPLET": "x64-windows"
+      },
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" }
+    },
+    {
       "name": "debug",
       "displayName": "For a debugger, at -O0 with -g3, and the frame pointers CMakeLists.txt gives every build",
       "generator": "Ninja",
@@ -144,11 +158,13 @@
       "name": "android",
       "configurePreset": "android",
       "targets": ["nanommo_apk"]
-    }
+    },
+    { "name": "windows", "configurePreset": "windows" }
   ],
   "testPresets": [
     { "name": "tests", "hidden": true, "output": { "outputOnFailure": true } },
     { "name": "release", "inherits": "tests", "configurePreset": "release" },
+    { "name": "windows", "inherits": "tests", "configurePreset": "windows" },
     { "name": "asan", "inherits": "tests", "configurePreset": "asan" },
     {
       "name": "debug",
@@ -178,6 +194,14 @@
         { "type": "configure", "name": "release" },
         { "type": "build", "name": "release" },
         { "type": "test", "name": "release" }
+      ]
+    },
+    {
+      "name": "windows",
+      "steps": [
+        { "type": "configure", "name": "windows" },
+        { "type": "build", "name": "windows" },
+        { "type": "test", "name": "windows" }
       ]
     },
     {
