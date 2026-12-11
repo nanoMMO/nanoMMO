@@ -38,8 +38,9 @@ gtest_discover_tests(nanommo_content_tests)
 # player to each thing in the game, and a tool that writes it out for sg to
 # serve. The game's own programs don't link it, and a build of the client
 # alone has no smollerGraph (the top CMakeLists.txt fetches it for the servers
-# and tools).
-if(NOT NANOMMO_CLIENT_ONLY)
+# and tools). Nor does Windows, since smollerGraph reads and writes its pages
+# with POSIX's pread and pwrite.
+if(NOT NANOMMO_CLIENT_ONLY AND NOT WIN32)
 add_library(nanommo_content_graph graph.cc)
 target_link_libraries(nanommo_content_graph PUBLIC
   nanommo_content smollergraph::smollergraph absl::status absl::statusor
