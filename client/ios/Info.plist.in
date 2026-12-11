@@ -4,7 +4,9 @@
   The app's Info.plist, which client/ios/build.sh fills in with the version from
   CMakeLists.txt and the oldest iOS it's built for. The phone is held on its
   side, as the game's layout is, and UILaunchScreen, empty as it is, has iOS run
-  the app at the screen's own size.
+  the app at the screen's own size. App Transport Security lets the page reach a
+  gateway on this network without TLS, at a name such as localhost or mac.local
+  or at an address, as ws://, while the internet's stay behind https and wss.
 -->
 <plist version="1.0">
 <dict>
@@ -39,6 +41,11 @@
   </array>
   <key>UILaunchScreen</key>
   <dict/>
+  <key>NSAppTransportSecurity</key>
+  <dict>
+    <key>NSAllowsLocalNetworking</key>
+    <true/>
+  </dict>
   <key>UIApplicationSceneManifest</key>
   <dict>
     <key>UIApplicationSupportsMultipleScenes</key>
