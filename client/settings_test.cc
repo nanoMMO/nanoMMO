@@ -70,3 +70,18 @@ TEST(Settings, KeepsTheVolumesBetweenNothingAndFull) {
   ASSERT_TRUE(odd.ok()) << odd.status();
   EXPECT_EQ(odd->sound.music, nanommo::SoundSettings().music);
 }
+
+// The Server row starts with the last address a login succeeded at, and
+// with none before the first.
+TEST(Settings, KeepsTheLastAddressALoginSucceededAt) {
+  const std::string path = TestPath("servers.txtpb");
+  ASSERT_TRUE(nanommo::SaveSettings(path, nanommo::Settings()).ok());
+  EXPECT_EQ(nanommo::LoadSettings(path)->servers.last, "");
+
+  nanommo::Settings settings;
+  settings.servers.last = "play.example.com:7800";
+  ASSERT_TRUE(nanommo::SaveSettings(path, settings).ok());
+  const absl::StatusOr<nanommo::Settings> loaded = nanommo::LoadSettings(path);
+  ASSERT_TRUE(loaded.ok()) << loaded.status();
+  EXPECT_EQ(loaded->servers.last, "play.example.com:7800");
+}
