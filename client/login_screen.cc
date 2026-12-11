@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -69,6 +70,26 @@ void PlaceRightPanel(float width) {
   ImGui::PushStyleVar(
       ImGuiStyleVar_ItemSpacing,
       {spacing.x, screen.y < Ui(kShortScreen) ? spacing.y * 0.4f : spacing.y});
+}
+
+// Places the next panel in the middle, a little below halfway, as the login's
+// is, or on a short screen at the bottom of the safe area, under the logo,
+// with its rows closer together. PopStyleVar after its EndPanel.
+void PlaceMiddlePanel(float width) {
+  const ImVec2 screen = ImGui::GetIO().DisplaySize;
+  const bool short_screen = screen.y < Ui(kShortScreen);
+  if (short_screen) {
+    ImGui::SetNextWindowPos(
+        {screen.x / 2.0f, screen.y - ScreenSafeArea().bottom - Ui(8.0f)},
+        ImGuiCond_Always, {0.5f, 1.0f});
+  } else {
+    ImGui::SetNextWindowPos({screen.x / 2.0f, screen.y * 0.55f},
+                            ImGuiCond_Always, {0.5f, 0.5f});
+  }
+  ImGui::SetNextWindowSize({Ui(width), 0.0f});
+  const ImVec2 spacing = ImGui::GetStyle().ItemSpacing;
+  ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing,
+                      {spacing.x, short_screen ? spacing.y * 0.4f : spacing.y});
 }
 
 // In points: the buttons that do something, such as entering the world or
@@ -361,6 +382,13 @@ void LoginScreen::Show(const protocol::LoginReply& reply) {
   }
 }
 
+void LoginScreen::set_server(const std::string& address, std::string hint) {
+  const std::size_t length = std::min(address.size(), server_.size() - 1);
+  std::copy_n(address.begin(), length, server_.begin());
+  server_[length] = '\0';
+  server_hint_ = std::move(hint);
+}
+
 std::string LoginScreen::character_name() const {
   const auto found = std::ranges::find_if(
       characters_, [&](const auto& c) { return c.id() == picked_; });
@@ -389,11 +417,18 @@ int LoginScreen::CountIn(const std::string& world) const {
 }
 
 std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
-  const ImVec2 screen = ImGui::GetIO().DisplaySize;
-  ImGui::SetNextWindowPos({screen.x / 2.0f, screen.y * 0.55f}, ImGuiCond_Always,
-                          {0.5f, 0.5f});
-  ImGui::SetNextWindowSize({Ui(380.0f), 0.0f});
+  // With the Server row and Play offline, a phone on its side has room for
+  // the panel under the logo at the bottom alone.
+  PlaceMiddlePanel(380.0f);
   BeginPanel("Your account", nullptr, kWindowFlags);
+  // The server's address comes first, and the name keeps the first focus,
+  // which keeps Tab's order from the name on, with Shift and Tab back up to
+  // the address.
+  if (server_hint_) {
+    ImGui::TextDisabled("%s", Tr("Server"));
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    TextField("##server", server_hint_->c_str(), server_);
+  }
   ImGui::TextDisabled("%s", Tr("Name"));
   if (ImGui::IsWindowAppearing()) {
     ImGui::SetKeyboardFocusHere();
@@ -408,8 +443,14 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
   ImGui::Spacing();
   const bool log_in = GameButton("Log in", {-1.0f, 0.0f}, true) || enter;
   const bool create = GameButton("Make an account", {-1.0f, 0.0f});
+  // A world of the client's own, for a download without a server, in a
+  // smaller button in the middle.
+  const float half = ImGui::GetContentRegionAvail().x / 2.0f;
+  ImGui::SetCursorPosX(ImGui::GetCursorPosX() + half / 2.0f);
+  offline_ = GameButton("Play offline", {half, Ui(28.0f)});
   ShowErrorText(error_);
   EndPanel();
+  ImGui::PopStyleVar();
 
   if (!log_in && !create) {
     return std::nullopt;

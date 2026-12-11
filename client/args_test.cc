@@ -10,9 +10,9 @@ namespace {
 
 using nanommo::Args;
 
-TEST(Args, ACommandLineWithoutWordsIsThisComputerOverUdp) {
+TEST(Args, ACommandLineWithoutWordsNamesNoHostAndUsesUdp) {
   EXPECT_EQ(nanommo::ArgsFromCommandLine({}),
-            (Args{.host = "localhost", .udp = true, .offline = false}));
+            (Args{.host = std::nullopt, .udp = true, .offline = false}));
 }
 
 TEST(Args, ACommandLinesFirstWordIsTheHostAndItsSecondTheTransport) {
@@ -31,12 +31,12 @@ TEST(Args, ACommandLinesOfflineNamesNoHost) {
   const std::array offline = {"--offline"};
   const Args args = nanommo::ArgsFromCommandLine(offline);
   EXPECT_TRUE(args.offline);
-  EXPECT_EQ(args.host, "localhost");
+  EXPECT_EQ(args.host, std::nullopt);
 }
 
-TEST(Args, AnIntentWithoutExtrasIsTheEmulatorsComputerOverUdp) {
+TEST(Args, AnIntentWithoutExtrasNamesNoHostAndUsesUdp) {
   EXPECT_EQ(nanommo::ArgsFromExtras(std::nullopt, std::nullopt, false),
-            (Args{.host = "10.0.2.2", .udp = true, .offline = false}));
+            (Args{.host = std::nullopt, .udp = true, .offline = false}));
 }
 
 TEST(Args, AnIntentsExtrasAreTheHostTheTransportAndOffline) {
@@ -44,9 +44,8 @@ TEST(Args, AnIntentsExtrasAreTheHostTheTransportAndOffline) {
             (Args{.host = "192.168.1.20", .udp = false}));
   EXPECT_EQ(nanommo::ArgsFromExtras("192.168.1.20", "udp", false),
             (Args{.host = "192.168.1.20", .udp = true}));
-  // Offline keeps the host it would have had, and plays without it.
   EXPECT_EQ(nanommo::ArgsFromExtras(std::nullopt, std::nullopt, true),
-            (Args{.host = "10.0.2.2", .udp = true, .offline = true}));
+            (Args{.host = std::nullopt, .udp = true, .offline = true}));
 }
 
 }  // namespace

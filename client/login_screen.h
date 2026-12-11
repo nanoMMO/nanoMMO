@@ -52,6 +52,15 @@ class LoginScreen {
   void Show(const protocol::LoginReply& reply);
   void ShowError(std::string error) { error_ = std::move(error); }
 
+  /// Puts a Server row above the name, which starts with the address and
+  /// shows the hint while it's empty.
+  void set_server(const std::string& address, std::string hint);
+  /// The address in the Server row, as it's typed.
+  std::string server() const { return server_.data(); }
+
+  /// Whether the player asked to play offline, once.
+  bool TakeOffline() { return std::exchange(offline_, false); }
+
   /// The world picked, which a token from an enter request is for.
   const std::optional<protocol::WorldListing>& world() const { return world_; }
   /// The name of the character picked, once it's entering.
@@ -103,6 +112,10 @@ class LoginScreen {
   float turn_ = 0.0f;
   float distance_ = 3.6f;
   bool deleting_ = false;
+  // Longer than an address can be, so the parser sees one that's too long.
+  std::array<char, 300> server_{};
+  std::optional<std::string> server_hint_;
+  bool offline_ = false;
   std::array<char, 17> username_{};
   std::array<char, 129> password_{};
   std::array<char, 17> new_name_{};

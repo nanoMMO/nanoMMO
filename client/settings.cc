@@ -123,6 +123,9 @@ absl::StatusOr<Settings> LoadSettings(const std::string& path) {
   shown.health = plates.has_health() ? plates.health() : shown.health;
   shown.levels = plates.has_levels() ? plates.levels() : shown.levels;
   shown.guilds = plates.has_guilds() ? plates.guilds() : shown.guilds;
+  if (file.servers().has_last()) {
+    loaded.servers.last = file.servers().last();
+  }
   return loaded;
 }
 
@@ -153,6 +156,9 @@ absl::Status SaveSettings(const std::string& path, const Settings& player) {
   plates.set_health(shown.health);
   plates.set_levels(shown.levels);
   plates.set_guilds(shown.guilds);
+  if (!player.servers.last.empty()) {
+    file.mutable_servers()->set_last(player.servers.last);
+  }
   std::string text;
   if (!google::protobuf::TextFormat::PrintToString(file, &text)) {
     return absl::InternalError("couldn't print the settings");

@@ -619,6 +619,10 @@ msgid "Your account"
 msgstr "Cont"
 
 #: client/login_screen.cc
+msgid "Server"
+msgstr "Server"
+
+#: client/login_screen.cc
 msgid "Password"
 msgstr "Parolă"
 
@@ -629,6 +633,10 @@ msgstr "Conectare"
 #: client/login_screen.cc
 msgid "Make an account"
 msgstr "Cont nou"
+
+#: client/login_screen.cc
+msgid "Play offline"
+msgstr "Joc offline"
 
 #: client/login_screen.cc
 msgid "Choose a world"
@@ -1282,6 +1290,30 @@ msgstr "$0 / $1, gata"
 #: client/round_trip.cc
 msgid "$0 ms"
 msgstr "$0 ms"
+
+#: client/server_address.cc
+msgid "Type the server's address, such as 192.168.1.20."
+msgstr "Lipsește adresa serverului, de exemplu 192.168.1.20."
+
+#: client/server_address.cc
+msgid "A server's address has no spaces in it."
+msgstr "Adresa unui server nu conține spații."
+
+#: client/server_address.cc
+msgid "The servers listen on IPv4, so type an IPv4 address or a name."
+msgstr "Serverele ascultă pe IPv4, deci e nevoie de o adresă IPv4 sau de un nume."
+
+#: client/server_address.cc
+msgid "A port is a number from 1 to 65535."
+msgstr "Portul este un număr între 1 și 65535."
+
+#: client/server_address.cc
+msgid "That's longer than a server's name can be."
+msgstr "Textul e mai lung decât poate fi numele unui server."
+
+#: client/server_address.cc
+msgid "A server's address is letters, digits, dots and dashes, with a colon before its port."
+msgstr "Adresa unui server conține litere, cifre, puncte și cratime, cu două puncte înaintea portului."
 
 #: client/talk_window.cc
 msgid "Give me a few words, and I'll tell you a story."

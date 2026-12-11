@@ -1,6 +1,7 @@
 #include <emscripten.h>
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -87,7 +88,13 @@ class NoServers final : public Servers {
 
 bool CanReachServers() { return !PageGateway().empty(); }
 
-absl::StatusOr<std::unique_ptr<Servers>> Servers::Create(std::string, bool) {
+std::optional<ServerRow> FirstServerRow(const std::optional<std::string>&,
+                                        const std::string&) {
+  return std::nullopt;
+}
+
+absl::StatusOr<std::unique_ptr<Servers>> Servers::Create(const std::string&,
+                                                         bool) {
   std::string gateway = PageGateway();
   if (gateway.empty()) {
     return std::make_unique<NoServers>();

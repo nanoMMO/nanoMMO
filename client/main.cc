@@ -15,6 +15,7 @@
 #include <utility>
 #include <vector>
 
+#include "absl/status/status.h"
 #include "absl/status/statusor.h"
 #include "absl/strings/str_cat.h"
 #include "absl/strings/substitute.h"
@@ -111,25 +112,21 @@ int main(int argc, char* argv[]) {
   std::cout << "nanommo client: version " << nanommo::kVersion << '\n';
   // Offline, the world is the client's own, which --offline asks for, as do
   // a page opened without a gateway to the servers and an Android app whose
-  // APK was packed without their certificate authority.
+  // APK was packed without their certificate authority. Play offline on the
+  // login screen asks for it too, until the player logs out.
   const nanommo::Args args = nanommo::StartedWith(argc, argv);
-  const bool offline = !nanommo::CanReachServers() || args.offline;
+  const bool started_offline = !nanommo::CanReachServers() || args.offline;
+  bool offline = started_offline;
 #ifdef __ANDROID__
   if (!nanommo::CanReachServers()) {
     std::cout << "nanommo client: this APK has no tls/ca.crt, so it plays "
                  "offline\n";
   }
 #endif
+  // The servers at the address in the login screen's Server row, made as a
+  // login first asks for them there.
   std::unique_ptr<nanommo::Servers> servers;
-  if (!offline) {
-    absl::StatusOr<std::unique_ptr<nanommo::Servers>> created =
-        nanommo::Servers::Create(args.host, args.udp);
-    if (!created.ok()) {
-      std::cerr << "nanommo client: " << created.status() << "\n";
-      return 1;
-    }
-    servers = *std::move(created);
-  }
+  std::string servers_at;
 
   const absl::StatusOr<nanommo::Content> content =
       nanommo::ReadContent(nanommo::ContentFolder());
@@ -221,6 +218,10 @@ int main(int argc, char* argv[]) {
   nanommo::PredictedBag predicted_bag(content->items);
   nanommo::LoginScreen login_screen(content_hash, content->items,
                                     content->figures, content->rig);
+  if (const std::optional<nanommo::ServerRow> row =
+          nanommo::FirstServerRow(args.host, settings.servers.last)) {
+    login_screen.set_server(row->address, row->hint);
+  }
   nanommo::Renderer renderer(*content);
   nanommo::PostProcess post;
   nanommo::Animator animator(*content);
@@ -964,6 +965,7 @@ int main(int argc, char* argv[]) {
       switch (menu.Build(settings, &reset_hotbar, windows)) {
         case nanommo::Menu::Choice::kLogOut:
           connection.reset();
+          offline = started_offline;
           break;
         case nanommo::Menu::Choice::kQuit:
           window->Close();
@@ -975,7 +977,29 @@ int main(int argc, char* argv[]) {
         hotbar = nanommo::Hotbar(content->skills);
       }
     } else if (!connection && !entering && !offline) {
-      if (const auto request = login_screen.Build()) {
+      std::optional<nanommo::protocol::LoginRequest> request =
+          login_screen.Build();
+      offline = login_screen.TakeOffline();
+      // The servers are made again for another address, and an address that
+      // isn't one is the player's to put right.
+      if (request && (!servers || login_screen.server() != servers_at)) {
+        absl::StatusOr<std::unique_ptr<nanommo::Servers>> created =
+            nanommo::Servers::Create(login_screen.server(), args.udp);
+        if (created.ok()) {
+          servers = *std::move(created);
+          servers_at = login_screen.server();
+        } else {
+          servers.reset();
+          request.reset();
+          login_screen.ShowError(
+              absl::IsInvalidArgument(created.status())
+                  ? std::string(created.status().message())
+                  : absl::Substitute(
+                        nanommo::Tr("Couldn't reach the server: $0"),
+                        created.status().message()));
+        }
+      }
+      if (request) {
         absl::StatusOr<nanommo::protocol::LoginReply> reply =
             servers->Ask(*request);
         if (!reply.ok()) {
@@ -983,6 +1007,11 @@ int main(int argc, char* argv[]) {
               absl::Substitute(nanommo::Tr("Couldn't reach the server: $0"),
                                reply.status().message()));
         } else {
+          // The Server row starts with the address of the last login that
+          // succeeded, once the settings are saved.
+          if (!request->username().empty() && reply->ok()) {
+            settings.servers.last = servers_at;
+          }
           // A token for the character picked: into its world, behind the
           // loading screen. Anything else, the screen shows.
           if (request->enter() && reply->ok()) {

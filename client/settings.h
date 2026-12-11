@@ -50,11 +50,21 @@ struct InterfaceSettings {
   bool operator==(const InterfaceSettings&) const = default;
 };
 
+/// The servers the client logs in to.
+struct ServerSettings {
+  /// The address of the last login that succeeded, which the login screen's
+  /// Server row starts with, and empty before the first.
+  std::string last;
+
+  bool operator==(const ServerSettings&) const = default;
+};
+
 /// What the player sets, which the client keeps between runs.
 struct Settings {
   SoundSettings sound;
   GraphicsSettings graphics;
   InterfaceSettings ui;
+  ServerSettings servers;
 
   bool operator==(const Settings&) const = default;
 };

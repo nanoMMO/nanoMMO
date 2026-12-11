@@ -8,19 +8,19 @@
 
 namespace nanommo {
 
-/// What the client is started with, which is the login server's host, whether
-/// it talks to the worlds over UDP or over TCP, and whether it plays offline,
-/// in a world of its own.
+/// What the client is started with, which is the login server's host, if it's
+/// given one, whether it talks to the worlds over UDP or over TCP, and whether
+/// it plays offline, in a world of its own.
 struct Args {
-  std::string host;
+  std::optional<std::string> host;
   bool udp = true;
   bool offline = false;
 
   bool operator==(const Args&) const = default;
 };
 
-/// The name a computer reaches its own ports by, which is where the servers
-/// are when the command line gives no host.
+/// The name a computer reaches its own ports by, where the servers are until
+/// the player types another address.
 inline constexpr std::string_view kThisComputer = "localhost";
 
 /// The Android emulator's name for the computer it runs on. Its own localhost

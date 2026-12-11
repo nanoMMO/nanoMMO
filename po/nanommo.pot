@@ -604,6 +604,10 @@ msgid "Your account"
 msgstr ""
 
 #: client/login_screen.cc
+msgid "Server"
+msgstr ""
+
+#: client/login_screen.cc
 msgid "Password"
 msgstr ""
 
@@ -613,6 +617,10 @@ msgstr ""
 
 #: client/login_screen.cc
 msgid "Make an account"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Play offline"
 msgstr ""
 
 #: client/login_screen.cc
@@ -1253,6 +1261,30 @@ msgstr ""
 
 #: client/round_trip.cc
 msgid "$0 ms"
+msgstr ""
+
+#: client/server_address.cc
+msgid "Type the server's address, such as 192.168.1.20."
+msgstr ""
+
+#: client/server_address.cc
+msgid "A server's address has no spaces in it."
+msgstr ""
+
+#: client/server_address.cc
+msgid "The servers listen on IPv4, so type an IPv4 address or a name."
+msgstr ""
+
+#: client/server_address.cc
+msgid "A port is a number from 1 to 65535."
+msgstr ""
+
+#: client/server_address.cc
+msgid "That's longer than a server's name can be."
+msgstr ""
+
+#: client/server_address.cc
+msgid "A server's address is letters, digits, dots and dashes, with a colon before its port."
 msgstr ""
 
 #: client/talk_window.cc

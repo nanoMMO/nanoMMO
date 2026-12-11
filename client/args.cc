@@ -20,7 +20,7 @@ bool Udp(std::string_view transport) { return transport == "udp"; }
 }  // namespace
 
 Args ArgsFromCommandLine(std::span<const char* const> words) {
-  Args args{.host = std::string(kThisComputer)};
+  Args args;
   if (words.empty()) {
     return args;
   }
@@ -35,7 +35,7 @@ Args ArgsFromCommandLine(std::span<const char* const> words) {
 
 Args ArgsFromExtras(std::optional<std::string> host,
                     std::optional<std::string> transport, bool offline) {
-  return {.host = std::move(host).value_or(std::string(kEmulatorsComputer)),
+  return {.host = std::move(host),
           .udp = !transport || Udp(*transport),
           .offline = offline};
 }
