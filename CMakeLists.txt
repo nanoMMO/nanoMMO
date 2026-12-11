@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(nanommo VERSION 0.115.0 LANGUAGES CXX)
+project(nanommo VERSION 0.116.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -23,16 +23,20 @@ if(EMSCRIPTEN OR ANDROID)
   set(NANOMMO_CLIENT_ONLY ON)
 endif()
 
-# A build for Android is handed out, and a status's trace and the debugging
-# information would carry the folders of the machine that built it. On Android
-# the compiler writes paths from the repository's top in their place, such as
-# client/audio.cc, with the build's own folder as build and the NDK's as ndk.
-if(ANDROID)
+# A build for Android is handed out, as is a client packed for a release's
+# download, and a status's trace and the debugging information would carry the
+# folders of the machine that built it. There the compiler writes paths from
+# the repository's top in their place, such as client/audio.cc, with the
+# build's own folder as build, and on Android the NDK's as ndk.
+option(NANOMMO_PACKAGE "Build the client for a release's download" OFF)
+if(ANDROID OR NANOMMO_PACKAGE)
   add_compile_options(
-    -ffile-prefix-map=${ANDROID_NDK}/=ndk/
     -ffile-prefix-map=${CMAKE_SOURCE_DIR}/=
     -ffile-prefix-map=${CMAKE_BINARY_DIR}/=build/
   )
+endif()
+if(ANDROID)
+  add_compile_options(-ffile-prefix-map=${ANDROID_NDK}/=ndk/)
 endif()
 
 # address,undefined, or thread, which can't go with address.

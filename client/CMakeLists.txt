@@ -132,6 +132,41 @@ if(ANDROID)
   return()
 endif()
 
+# A download brings its own C++ runtime, as the system's may be older than the
+# compiler's, and takes the C library, OpenGL, X11 and OpenSSL from the system.
+if(NANOMMO_PACKAGE AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+  target_link_options(nanommo_client PRIVATE -static-libstdc++ -static-libgcc)
+endif()
+
+# The client as a download, which cmake --install puts in a folder and CPack
+# packs as nanommo-<version>-<system>.tar.gz, as
+# cpack --config build/CPackConfig.cmake does, with the program, the folders it
+# reads beside it, a README and the licence. The folders are named one by one,
+# which leaves out the music and the weather's recordings, which are licensed.
+install(TARGETS nanommo_client RUNTIME DESTINATION . COMPONENT client)
+foreach(folder content fonts po monsters weapons trees)
+  install(DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${folder}
+    DESTINATION . COMPONENT client)
+endforeach()
+install(FILES ${PROJECT_SOURCE_DIR}/deploy/client-README.md
+  DESTINATION . RENAME README.md COMPONENT client)
+install(FILES ${PROJECT_SOURCE_DIR}/LICENSE DESTINATION . COMPONENT client)
+# The system and the processor end the name, as linux-x86_64, unless it's
+# given one, as the release names them as Docker does, linux-amd64.
+if(NOT CPACK_SYSTEM_NAME)
+  string(TOLOWER "${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}"
+    CPACK_SYSTEM_NAME)
+endif()
+set(CPACK_PACKAGE_NAME nanommo)
+set(CPACK_GENERATOR TGZ)
+# The client's component alone, in a folder of its name, which leaves out the
+# install rules of the libraries we fetch.
+set(CPACK_ARCHIVE_COMPONENT_INSTALL ON)
+set(CPACK_COMPONENTS_ALL client)
+set(CPACK_COMPONENTS_GROUPING ALL_COMPONENTS_IN_ONE)
+set(CPACK_COMPONENT_INCLUDE_TOPLEVEL_DIRECTORY ON)
+include(CPack)
+
 add_executable(nanommo_sounds sounds_main.cc)
 target_link_libraries(nanommo_sounds PRIVATE nanommo_client_core)
 add_dependencies(nanommo_sounds nanommo_client_assets)

@@ -4,9 +4,9 @@ name: Release
 # arm64 on GitHub's runners, pushes them to GitHub's container registry, and
 # makes the version's release on GitHub, with its notes from CHANGELOG.md, a
 # Compose file that runs the images on a machine of your own, the servers'
-# programs for both processors, and their checksums. Run by hand, on a branch
-# or a step's tag, it makes a draft, which the repository's collaborators see
-# and the public doesn't.
+# programs and the client for Linux on both processors, and their checksums.
+# Run by hand, on a branch or a step's tag, it makes a draft, which the
+# repository's collaborators see and the public doesn't.
 on:
   push:
     tags: ['v*']
@@ -135,9 +135,13 @@ jobs:
           cp db/*.sql "dist/$package/db/"
           cp deploy/server-README.md "dist/$package/README.md"
           tar -czf "dist/$package.tar.gz" --owner=0 --group=0 -C dist "$package"
+      # The client, as nanommo-0.116.0-linux-arm64.tar.gz, built on Ubuntu
+      # 24.04 for its C library, which the Dockerfile's stage explains.
+      - name: Pack the client
+        run: docker build --target client-package --output dist .
       - uses: actions/upload-artifact@v7
         with:
-          name: server-${{ matrix.arch }}
+          name: linux-${{ matrix.arch }}
           path: dist/*.tar.gz
 
   # An image's two builds joined under its version, and under latest on a tag,
@@ -219,7 +223,7 @@ jobs:
 
       - name: Write the checksums
         working-directory: dist
-        run: sha256sum nanommo-server-*.tar.gz compose.yaml env.example > SHA256SUMS
+        run: sha256sum nanommo-*.tar.gz compose.yaml env.example > SHA256SUMS
 
       # One statement of the files' provenance, which names them by their
       # SHA-256, signed with Sigstore, in a public repository as for the
@@ -228,7 +232,7 @@ jobs:
         uses: actions/attest-build-provenance@v4
         with:
           subject-path: |
-            dist/nanommo-server-*.tar.gz
+            dist/nanommo-*.tar.gz
             dist/compose.yaml
             dist/env.example
 

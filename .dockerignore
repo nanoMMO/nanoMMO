@@ -21,4 +21,5 @@ tls/*
 .gdb_history
 compose.debug.yaml
 deploy/
+!deploy/client-README.md
 cores/

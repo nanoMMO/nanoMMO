@@ -144,6 +144,32 @@ COPY --from=test /src/build/bin/nanommo_server /src/build/bin/nanommo_login \
 COPY content/*.txtpb /content/
 COPY scripts/certificates.sh /scripts/
 
+# The client for Linux, as a release's download, which
+# docker build --target client-package --output <folder> . writes out. It's
+# built on Ubuntu 24.04, the oldest system it's for, as a program asks for the
+# C library it was built against, and one from 26.04 wouldn't start on 24.04
+# or Debian 13. 24.04's GCC 13 is too old for our C++23, so it's GCC 14.
+FROM ubuntu:24.04 AS client-package-build
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      g++-14 cmake ninja-build ccache ca-certificates pkg-config patch \
+      xorg-dev libgl1-mesa-dev libmysqlclient-dev libsodium-dev libssl-dev \
+ && rm -rf /var/lib/apt/lists/*
+ENV CC=gcc-14 CXX=g++-14 CCACHE_DIR=/root/.cache/ccache \
+    CMAKE_C_COMPILER_LAUNCHER=ccache CMAKE_CXX_COMPILER_LAUNCHER=ccache
+# Docker names the processor amd64 or arm64, as the release's files are named.
+ARG TARGETARCH
+WORKDIR /src
+COPY . .
+RUN --mount=type=cache,target=/root/.cache/ccache \
+    cmake --preset release -DNANOMMO_PACKAGE=ON \
+      -DCPACK_SYSTEM_NAME=linux-${TARGETARCH} \
+ && cmake --build --preset release --target nanommo_client \
+ && cpack --config build/CPackConfig.cmake -B /packages
+
+FROM scratch AS client-package
+COPY --from=client-package-build /packages/*.tar.gz /
+
 FROM ubuntu:26.04 AS netem
 RUN apt-get update \
  && apt-get install -y --no-install-recommends iproute2 ethtool \
