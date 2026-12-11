@@ -639,6 +639,58 @@ msgid "Play offline"
 msgstr "Joc offline"
 
 #: client/login_screen.cc
+msgid "Another authority"
+msgstr "Altă autoritate"
+
+#: client/login_screen.cc
+msgid "A new server"
+msgstr "Server nou"
+
+#: client/login_screen.cc
+msgid "The server at $0 sent a certificate from an authority other than the one trusted for it."
+msgstr "Serverul de la $0 a trimis certificatul altei autorități decât cea acceptată pentru el."
+
+#: client/login_screen.cc
+msgid "The server at $0 sent a certificate from an authority other than the one trusted for it on $1."
+msgstr "Serverul de la $0 a trimis certificatul altei autorități decât cea acceptată pentru el la data de $1."
+
+#: client/login_screen.cc
+msgid "Trusted"
+msgstr "Acceptată"
+
+#: client/login_screen.cc
+msgid "Its file holds no certificate."
+msgstr "Fișierul autorității nu conține niciun certificat."
+
+#: client/login_screen.cc
+msgid "Sent now"
+msgstr "Trimisă acum"
+
+#: client/login_screen.cc
+msgid "New certificates on the server bring a new authority, and so would someone between this client and the server. Trust the new one if its fingerprint is the one the server's owner gave you."
+msgstr "Certificatele noi de pe server aduc o autoritate nouă, la fel ca cineva aflat între acest client și server. Încrederea în cea nouă se acordă doar dacă amprenta ei este cea primită de la proprietarul serverului."
+
+#: client/login_screen.cc
+msgid "This client hasn't met the server at $0 before."
+msgstr "Acest client nu a mai întâlnit serverul de la $0."
+
+#: client/login_screen.cc
+msgid "SHA-256 fingerprint"
+msgstr "Amprentă SHA-256"
+
+#: client/login_screen.cc
+msgid "Trust it if the fingerprint is the one the server's owner gave you."
+msgstr "Încrederea se acordă doar dacă amprenta este cea primită de la proprietarul serverului."
+
+#: client/login_screen.cc
+msgid "Cancel"
+msgstr "Anulare"
+
+#: client/login_screen.cc
+msgid "Trust"
+msgstr "Încredere"
+
+#: client/login_screen.cc
 msgid "Choose a world"
 msgstr "Alegerea lumii"
 
@@ -1314,6 +1366,10 @@ msgstr "Textul e mai lung decât poate fi numele unui server."
 #: client/server_address.cc
 msgid "A server's address is letters, digits, dots and dashes, with a colon before its port."
 msgstr "Adresa unui server conține litere, cifre, puncte și cratime, cu două puncte înaintea portului."
+
+#: client/servers.cc
+msgid "A server you haven't trusted is checked with $0, from NANOMMO_TLS_CA."
+msgstr "Un server fără autoritate acceptată se verifică cu $0, din NANOMMO_TLS_CA."
 
 #: client/talk_window.cc
 msgid "Give me a few words, and I'll tell you a story."

@@ -19,7 +19,8 @@ inline constexpr std::chrono::seconds kLoginDeadline{5};
 
 /// Sends the request to the login server over TLS, and waits for its reply,
 /// or returns why it couldn't: DeadlineExceeded when the reply didn't come
-/// within the deadline, as from a login server that's hung.
+/// within the deadline, as from a login server that's hung. Unauthenticated
+/// is a certificate from an authority other than the one tls trusts.
 absl::StatusOr<protocol::LoginReply> LogIn(
     const std::string& host, uint16_t port, asio::ssl::context& tls,
     const protocol::LoginRequest& request,

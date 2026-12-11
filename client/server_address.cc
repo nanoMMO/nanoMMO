@@ -3,11 +3,13 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <string>
 #include <string_view>
 
 #include "absl/status/status.h"
 #include "absl/strings/ascii.h"
 #include "absl/strings/numbers.h"
+#include "absl/strings/str_cat.h"
 #include "absl/strings/str_split.h"
 #include "client/translations.h"
 
@@ -24,6 +26,10 @@ absl::Status Refused(const char* why) {
 }
 
 }  // namespace
+
+std::string ServerAddress::Text() const {
+  return port == kLoginPort ? host : absl::StrCat(host, ":", port);
+}
 
 absl::StatusOr<ServerAddress> ParseServerAddress(std::string_view text) {
   if (text.empty()) {

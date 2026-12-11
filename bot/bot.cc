@@ -13,6 +13,7 @@
 #include <utility>
 #include <vector>
 
+#include "absl/status/status.h"
 #include "absl/strings/str_join.h"
 #include "asio/buffer.hpp"
 #include "asio/connect.hpp"
@@ -95,7 +96,10 @@ void Bot::Start(const asio::ip::tcp::resolver::results_type& server,
                 const std::string& token) {
   // The resolver keeps the name we looked up, which the certificate must have.
   const std::string host = server.begin()->host_name();
-  ExpectName(stream_, host);
+  if (const absl::Status expected = ExpectName(stream_, host); !expected.ok()) {
+    std::cerr << "nanommo bot: " << expected.message() << '\n';
+    return;
+  }
   asio::async_connect(
       stream_.lowest_layer(), server,
       [this, token, host](std::error_code error, const auto&) {

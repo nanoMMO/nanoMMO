@@ -57,9 +57,28 @@ class LoginScreen {
   void set_server(const std::string& address, std::string hint);
   /// The address in the Server row, as it's typed.
   std::string server() const { return server_.data(); }
+  /// A line under the Server row, such as how the client checks the servers
+  /// there, while it isn't empty.
+  void set_server_note(std::string note) { server_note_ = std::move(note); }
 
   /// Whether the player asked to play offline, once.
   bool TakeOffline() { return std::exchange(offline_, false); }
+
+  /// In place of the login, asks whether to trust the authority of the server
+  /// at the address, which the client hasn't met, with its SHA-256
+  /// fingerprint, until the player answers with Trust or Cancel.
+  void AskTrust(const std::string& address, const std::string& fingerprint);
+  /// In place of the login, says the server at the address sent a certificate
+  /// from an authority other than the one trusted for it on the day, with the
+  /// fingerprints of both, the one trusted empty for a file that holds none,
+  /// until the player answers with Trust, for the new one in its place, or
+  /// Cancel.
+  void ShowChanged(const std::string& address, const std::string& day,
+                   const std::string& trusted, const std::string& fingerprint);
+
+  enum class Answer { kNone, kTrust, kCancel };
+  /// The player's answer to either, once.
+  Answer TakeAnswer() { return std::exchange(answer_, Answer::kNone); }
 
   /// The world picked, which a token from an enter request is for.
   const std::optional<protocol::WorldListing>& world() const { return world_; }
@@ -77,6 +96,7 @@ class LoginScreen {
   enum class Step { kAccount, kWorlds, kCharacters, kCreate };
 
   std::optional<protocol::LoginRequest> BuildAccount();
+  void BuildQuestion();
   std::optional<protocol::LoginRequest> BuildWorlds();
   std::optional<protocol::LoginRequest> BuildCharacters();
   std::optional<protocol::LoginRequest> BuildCreate();
@@ -115,7 +135,19 @@ class LoginScreen {
   // Longer than an address can be, so the parser sees one that's too long.
   std::array<char, 300> server_{};
   std::optional<std::string> server_hint_;
+  std::string server_note_;
   bool offline_ = false;
+  // A question about a server's authority, which the login waits on, with the
+  // fingerprint of the one trusted before, when it changed.
+  struct Question {
+    bool changed = false;
+    std::string address;
+    std::string fingerprint;
+    std::string day;
+    std::string trusted;
+  };
+  std::optional<Question> question_;
+  Answer answer_ = Answer::kNone;
   std::array<char, 17> username_{};
   std::array<char, 129> password_{};
   std::array<char, 17> new_name_{};

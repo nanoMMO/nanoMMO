@@ -36,7 +36,7 @@ target_link_libraries(nanommo_client_core PUBLIC
 if(EMSCRIPTEN)
   target_sources(nanommo_client_core PRIVATE servers_web.cc websocket_link.cc)
 else()
-  target_sources(nanommo_client_core PRIVATE connection.cc servers.cc)
+  target_sources(nanommo_client_core PRIVATE authorities.cc connection.cc servers.cc)
 endif()
 # What's Android's own, behind android/. Its activity is the NDK's glue's,
 # which raylib compiles in and whose header is in the NDK.

@@ -624,6 +624,58 @@ msgid "Play offline"
 msgstr ""
 
 #: client/login_screen.cc
+msgid "Another authority"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "A new server"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "The server at $0 sent a certificate from an authority other than the one trusted for it."
+msgstr ""
+
+#: client/login_screen.cc
+msgid "The server at $0 sent a certificate from an authority other than the one trusted for it on $1."
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Trusted"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Its file holds no certificate."
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Sent now"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "New certificates on the server bring a new authority, and so would someone between this client and the server. Trust the new one if its fingerprint is the one the server's owner gave you."
+msgstr ""
+
+#: client/login_screen.cc
+msgid "This client hasn't met the server at $0 before."
+msgstr ""
+
+#: client/login_screen.cc
+msgid "SHA-256 fingerprint"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Trust it if the fingerprint is the one the server's owner gave you."
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Cancel"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Trust"
+msgstr ""
+
+#: client/login_screen.cc
 msgid "Choose a world"
 msgstr ""
 
@@ -1285,6 +1337,10 @@ msgstr ""
 
 #: client/server_address.cc
 msgid "A server's address is letters, digits, dots and dashes, with a colon before its port."
+msgstr ""
+
+#: client/servers.cc
+msgid "A server you haven't trusted is checked with $0, from NANOMMO_TLS_CA."
 msgstr ""
 
 #: client/talk_window.cc

@@ -93,6 +93,22 @@ std::optional<ServerRow> FirstServerRow(const std::optional<std::string>&,
   return std::nullopt;
 }
 
+// The browser checks the gateway's certificate with the authorities it
+// trusts, and the gateway checks the servers' with ours.
+absl::StatusOr<ServerAuthority> LearnServerAuthority(const std::string&) {
+  return absl::UnimplementedError("a page trusts the browser's authorities");
+}
+
+absl::Status TrustServerAuthority(const std::string&, const ServerAuthority&) {
+  return absl::UnimplementedError("a page trusts the browser's authorities");
+}
+
+std::optional<SavedAuthority> TrustedFor(const std::string&) {
+  return std::nullopt;
+}
+
+std::string ServerNote(const std::string&) { return ""; }
+
 absl::StatusOr<std::unique_ptr<Servers>> Servers::Create(const std::string&,
                                                          bool) {
   std::string gateway = PageGateway();

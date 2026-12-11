@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "absl/memory/memory.h"
+#include "absl/status/status.h"
 #include "absl/strings/str_cat.h"
 #include "asio/buffer.hpp"
 #include "asio/connect.hpp"
@@ -47,7 +48,9 @@ absl::Status Connection::Start(const std::string& host, uint16_t port,
   }
   std::error_code ignored;
   stream_.lowest_layer().set_option(asio::ip::tcp::no_delay(true), ignored);
-  ExpectName(stream_, host);
+  if (absl::Status expected = ExpectName(stream_, host); !expected.ok()) {
+    return expected;
+  }
   stream_.handshake(asio::ssl::stream_base::client, error);
   if (error) {
     return absl::UnavailableError(

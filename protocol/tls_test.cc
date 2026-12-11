@@ -28,7 +28,7 @@ std::string Refusal(asio::ssl::context& server_tls,
                                    {asio::ip::make_address("127.0.0.1"), 0});
   nanommo::TlsStream server(io, server_tls);
   nanommo::TlsStream client(io, client_tls);
-  nanommo::ExpectName(client, host);
+  EXPECT_TRUE(nanommo::ExpectName(client, host).ok());
 
   acceptor.async_accept(server.lowest_layer(), [&](std::error_code error) {
     if (!error) {

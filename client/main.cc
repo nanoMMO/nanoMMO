@@ -110,23 +110,25 @@ int main(int argc, char* argv[]) {
   nanommo::LogToLogcat();
 #endif
   std::cout << "nanommo client: version " << nanommo::kVersion << '\n';
-  // Offline, the world is the client's own, which --offline asks for, as do
-  // a page opened without a gateway to the servers and an Android app whose
-  // APK was packed without their certificate authority. Play offline on the
+  // Offline, the world is the client's own, which --offline asks for, as
+  // does a page opened without a gateway to the servers. Play offline on the
   // login screen asks for it too, until the player logs out.
   const nanommo::Args args = nanommo::StartedWith(argc, argv);
   const bool started_offline = !nanommo::CanReachServers() || args.offline;
   bool offline = started_offline;
-#ifdef __ANDROID__
-  if (!nanommo::CanReachServers()) {
-    std::cout << "nanommo client: this APK has no tls/ca.crt, so it plays "
-                 "offline\n";
-  }
-#endif
   // The servers at the address in the login screen's Server row, made as a
   // login first asks for them there.
   std::unique_ptr<nanommo::Servers> servers;
   std::string servers_at;
+  // A login that waits on the player's answer about the authority of the
+  // server at the address, with the one the client learned there, which
+  // Trust keeps.
+  struct Waiting {
+    nanommo::protocol::LoginRequest request;
+    std::string address;
+    nanommo::ServerAuthority learned;
+  };
+  std::optional<Waiting> waiting;
 
   const absl::StatusOr<nanommo::Content> content =
       nanommo::ReadContent(nanommo::ContentFolder());
@@ -977,9 +979,58 @@ int main(int argc, char* argv[]) {
         hotbar = nanommo::Hotbar(content->skills);
       }
     } else if (!connection && !entering && !offline) {
+      login_screen.set_server_note(nanommo::ServerNote(login_screen.server()));
       std::optional<nanommo::protocol::LoginRequest> request =
           login_screen.Build();
       offline = login_screen.TakeOffline();
+      // The login that waited goes on once the player trusts the authority
+      // they compared, which replaces one trusted before, with servers made
+      // again to check with it.
+      absl::Status answered;
+      switch (login_screen.TakeAnswer()) {
+        case nanommo::LoginScreen::Answer::kTrust:
+          if (waiting) {
+            answered = nanommo::TrustServerAuthority(waiting->address,
+                                                     waiting->learned);
+            servers.reset();
+            request = std::move(waiting->request);
+          }
+          waiting.reset();
+          break;
+        case nanommo::LoginScreen::Answer::kCancel:
+          waiting.reset();
+          break;
+        case nanommo::LoginScreen::Answer::kNone:
+          break;
+      }
+      if (!answered.ok()) {
+        request.reset();
+        login_screen.ShowError(std::string(answered.message()));
+      }
+      // The authority the server at the address sends now, for the player to
+      // compare with what its owner hands out, beside the one they trusted
+      // before, if there's one, while the login waits.
+      const auto ask =
+          [&](nanommo::protocol::LoginRequest asked, const std::string& address,
+              const std::optional<nanommo::SavedAuthority>& trusted) {
+            absl::StatusOr<nanommo::ServerAuthority> met =
+                nanommo::LearnServerAuthority(address);
+            if (!met.ok()) {
+              login_screen.ShowError(
+                  absl::Substitute(nanommo::Tr("Couldn't reach the server: $0"),
+                                   met.status().message()));
+              return;
+            }
+            if (trusted) {
+              login_screen.ShowChanged(address, trusted->day,
+                                       trusted->fingerprint, met->fingerprint);
+            } else {
+              login_screen.AskTrust(address, met->fingerprint);
+            }
+            waiting = Waiting{.request = std::move(asked),
+                              .address = address,
+                              .learned = *std::move(met)};
+          };
       // The servers are made again for another address, and an address that
       // isn't one is the player's to put right.
       if (request && (!servers || login_screen.server() != servers_at)) {
@@ -988,6 +1039,13 @@ int main(int argc, char* argv[]) {
         if (created.ok()) {
           servers = *std::move(created);
           servers_at = login_screen.server();
+        } else if (absl::IsNotFound(created.status()) ||
+                   absl::IsDataLoss(created.status())) {
+          // A server the client hasn't met, or one whose saved authority
+          // holds no certificate, which the player is asked about again.
+          ask(*std::move(request), login_screen.server(),
+              nanommo::TrustedFor(login_screen.server()));
+          request.reset();
         } else {
           servers.reset();
           request.reset();
@@ -1002,7 +1060,15 @@ int main(int argc, char* argv[]) {
       if (request) {
         absl::StatusOr<nanommo::protocol::LoginReply> reply =
             servers->Ask(*request);
-        if (!reply.ok()) {
+        const std::optional<nanommo::SavedAuthority> trusted =
+            absl::IsUnauthenticated(reply.status())
+                ? nanommo::TrustedFor(servers_at)
+                : std::nullopt;
+        if (trusted) {
+          // Another authority than the one the player trusted, which is
+          // theirs to decide on, with the server's owner.
+          ask(*std::move(request), servers_at, trusted);
+        } else if (!reply.ok()) {
           login_screen.ShowError(
               absl::Substitute(nanommo::Tr("Couldn't reach the server: $0"),
                                reply.status().message()));

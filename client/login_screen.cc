@@ -10,11 +10,13 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
 #include "absl/strings/str_cat.h"
 #include "absl/strings/str_join.h"
+#include "absl/strings/str_split.h"
 #include "absl/strings/substitute.h"
 #include "client/messages.h"
 #include "client/names.h"
@@ -90,6 +92,17 @@ void PlaceMiddlePanel(float width) {
   const ImVec2 spacing = ImGui::GetStyle().ItemSpacing;
   ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing,
                       {spacing.x, short_screen ? spacing.y * 0.4f : spacing.y});
+}
+
+// A fingerprint in four lines of eight bytes, as scripts/certificates.sh
+// prints it.
+void FourLines(const std::string& fingerprint) {
+  const std::vector<std::string_view> pairs = absl::StrSplit(fingerprint, ':');
+  for (std::size_t i = 0; i < pairs.size(); i += 8) {
+    const std::size_t end = std::min(pairs.size(), i + 8);
+    ImGui::TextUnformatted(
+        absl::StrJoin(pairs.begin() + i, pairs.begin() + end, ":").c_str());
+  }
 }
 
 // In points: the buttons that do something, such as entering the world or
@@ -308,8 +321,9 @@ std::optional<protocol::LoginRequest> LoginScreen::Build() {
   ImDrawList* back = ImGui::GetBackgroundDrawList();
   DrawBackdrop(back, screen, static_cast<float>(ImGui::GetTime()));
   // The game's name, high up, over the login only: once in, the worlds and
-  // the characters have the screen.
-  if (step_ == Step::kAccount) {
+  // the characters have the screen, as a question about a server's authority
+  // has it.
+  if (step_ == Step::kAccount && !question_) {
     DrawLogo(back, {screen.x / 2.0f, screen.y * 0.14f}, Ui(92.0f));
   }
 
@@ -329,6 +343,10 @@ std::optional<protocol::LoginRequest> LoginScreen::Build() {
 
   switch (step_) {
     case Step::kAccount:
+      if (question_) {
+        BuildQuestion();
+        return std::nullopt;
+      }
       return BuildAccount();
     case Step::kWorlds:
       return BuildWorlds();
@@ -389,6 +407,24 @@ void LoginScreen::set_server(const std::string& address, std::string hint) {
   server_hint_ = std::move(hint);
 }
 
+void LoginScreen::AskTrust(const std::string& address,
+                           const std::string& fingerprint) {
+  question_ = Question{.address = address, .fingerprint = fingerprint};
+  error_.clear();
+}
+
+void LoginScreen::ShowChanged(const std::string& address,
+                              const std::string& day,
+                              const std::string& trusted,
+                              const std::string& fingerprint) {
+  question_ = Question{.changed = true,
+                       .address = address,
+                       .fingerprint = fingerprint,
+                       .day = day,
+                       .trusted = trusted};
+  error_.clear();
+}
+
 std::string LoginScreen::character_name() const {
   const auto found = std::ranges::find_if(
       characters_, [&](const auto& c) { return c.id() == picked_; });
@@ -426,6 +462,20 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
   // the address.
   if (server_hint_) {
     ImGui::TextDisabled("%s", Tr("Server"));
+    if (!server_note_.empty()) {
+      // A note that fits beside the label goes there, which keeps the panel
+      // as tall as it was, under the logo on a phone on its side.
+      const std::string note =
+          absl::StrCat(ICON_FA_TRIANGLE_EXCLAMATION " ", server_note_);
+      ImGui::SameLine();
+      if (ImGui::CalcTextSize(note.c_str()).x >
+          ImGui::GetContentRegionAvail().x) {
+        ImGui::NewLine();
+      }
+      ImGui::PushStyleColor(ImGuiCol_Text, colors::kFlame);
+      ImGui::TextWrapped("%s", note.c_str());
+      ImGui::PopStyleColor();
+    }
     ImGui::SetNextItemWidth(-FLT_MIN);
     TextField("##server", server_hint_->c_str(), server_);
   }
@@ -465,6 +515,78 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
   password_.fill('\0');
   error_.clear();
   return request;
+}
+
+void LoginScreen::BuildQuestion() {
+  if (!question_) {
+    return;
+  }
+  const Question question = *question_;
+  PlaceMiddlePanel(420.0f);
+  const bool changed = question.changed;
+  if (changed) {
+    BeginPanel("Another authority###question", nullptr, kWindowFlags);
+  } else {
+    BeginPanel("A new server###question", nullptr, kWindowFlags);
+  }
+  ImGui::PushTextWrapPos(0.0f);
+  if (changed) {
+    // A server whose certificates were made again sends a new authority, as
+    // would someone between the client and the server, and the player tells
+    // the two apart by asking the server's owner. The one trusted stays until
+    // the player trusts the new one.
+    ImGui::TextUnformatted(
+        (question.day.empty()
+             ? absl::Substitute(Tr("The server at $0 sent a certificate from "
+                                   "an authority other than the one trusted "
+                                   "for it."),
+                                question.address)
+             : absl::Substitute(Tr("The server at $0 sent a certificate from "
+                                   "an authority other than the one trusted "
+                                   "for it on $1."),
+                                question.address, question.day))
+            .c_str());
+    ImGui::TextDisabled("%s", Tr("Trusted"));
+    if (question.trusted.empty()) {
+      ImGui::TextUnformatted(Tr("Its file holds no certificate."));
+    } else {
+      FourLines(question.trusted);
+    }
+    ImGui::TextDisabled("%s", Tr("Sent now"));
+    FourLines(question.fingerprint);
+    ImGui::TextDisabled(
+        "%s", Tr("New certificates on the server bring a new authority, and "
+                 "so would someone between this client and the server. Trust "
+                 "the new one if its fingerprint is the one the server's "
+                 "owner gave you."));
+  } else {
+    ImGui::TextUnformatted(
+        absl::Substitute(Tr("This client hasn't met the server at $0 before."),
+                         question.address)
+            .c_str());
+    ImGui::TextDisabled("%s", Tr("SHA-256 fingerprint"));
+    FourLines(question.fingerprint);
+    ImGui::TextDisabled("%s", Tr("Trust it if the fingerprint is the one the "
+                                 "server's owner gave you."));
+  }
+  ImGui::PopTextWrapPos();
+  ImGui::Spacing();
+  // Cancel comes first, which a keyboard reaches before Trust.
+  const float half =
+      (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) /
+      2.0f;
+  const bool cancel = GameButton("Cancel", {half, 0.0f});
+  ImGui::SameLine();
+  // A changed authority stopped the login, which is what its panel is for, so
+  // its Trust is a plain button.
+  const bool trust = GameButton("Trust", {half, 0.0f}, !changed);
+  EndPanel();
+  ImGui::PopStyleVar();
+
+  if (cancel || trust) {
+    answer_ = cancel ? Answer::kCancel : Answer::kTrust;
+    question_.reset();
+  }
 }
 
 std::optional<protocol::LoginRequest> LoginScreen::BuildWorlds() {

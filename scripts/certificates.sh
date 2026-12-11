@@ -4,7 +4,8 @@
 # folder go on the certificate too, such as a server's domain or address. Run
 # again with a name the certificate lacks, or once it's expired, it signs a new
 # one with every name, from the same authority, so the clients' ca.crt still
-# trusts it.
+# trusts it. server.crt has the authority's certificate after the servers', and
+# the script ends with the authority's fingerprint, for players to compare.
 set -eu
 # Git for Windows' sh would take /CN=... for a path, and turn it into one.
 export MSYS_NO_PATHCONV=1
@@ -31,6 +32,31 @@ esac
 mkdir -p "$dir"
 cd "$dir"
 
+# The SHA-256 of the certificate that comes in.
+sha256() {
+  openssl x509 -noout -fingerprint -sha256 | sed 's/.*=//'
+}
+
+# The SHA-256 of the authority at the end of server.crt, which the servers
+# send, in four lines of eight bytes, as a client that hasn't met them shows
+# it before its player trusts them.
+fingerprint() {
+  [ "$(grep -c 'BEGIN CERTIFICATE' server.crt)" -ge 2 ] || return 0
+  sent=$(awk '/BEGIN CERTIFICATE/ { last = "" } { last = last $0 "\n" }
+    END { printf "%s", last }' server.crt | sha256)
+  if [ -f ca.crt ] && [ "$(sha256 < ca.crt)" != "$sent" ]; then
+    echo "certificates: ca.crt isn't the authority at the end of server.crt," \
+      "which is the one players see" >&2
+  fi
+  echo "certificates: players compare the authority's SHA-256 fingerprint" \
+    "with the one their client shows, before they trust it."
+  echo "$sent" | awk -F: '{ for (i = 1; i <= NF; i += 8) {
+      line = $i
+      for (j = i + 1; j < i + 8 && j <= NF; j++) line = line ":" $j
+      print "  " line
+    } }'
+}
+
 names="DNS:localhost, IP:127.0.0.1, DNS:login, DNS:server"
 for name in "$@"; do
   # An address goes on as an IP, which clients check apart from domain names.
@@ -56,6 +82,19 @@ if [ -f server.crt ]; then
   openssl x509 -in server.crt -noout -checkend 0 > /dev/null || expired=yes
   if [ -z "$lacking" ] && [ -z "$expired" ]; then
     echo "certificates: $dir has them already, for $have"
+    # One from before 0.116.0 came without its authority after it, which goes
+    # on once it's checked that it signed it.
+    if [ "$(grep -c 'BEGIN CERTIFICATE' server.crt)" = 1 ] && [ -f ca.crt ]; then
+      if ! openssl verify -CAfile ca.crt server.crt > /dev/null; then
+        echo "certificates: ca.crt didn't sign server.crt, which stays as" \
+          "it is" >&2
+        exit 1
+      fi
+      cat ca.crt >> server.crt
+      echo "certificates: server.crt has its authority after it now," \
+        "which the servers send once they start again"
+    fi
+    fingerprint
     exit 0
   fi
   if [ ! -f ca.key ]; then
@@ -99,6 +138,10 @@ openssl req -new -key server.key -subj "/CN=nanoMMO servers" \
 openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key \
   -set_serial "0x$(openssl rand -hex 16)" -days 825 \
   -extfile openssl.cnf -extensions servers -out server.crt
+# The servers send the chain in the file, which ends with the authority, so a
+# client that hasn't met them can learn it.
+cat ca.crt >> server.crt
 
 rm openssl.cnf server.csr
 echo "certificates: made $made in $dir, for $names${again:-}"
+fingerprint

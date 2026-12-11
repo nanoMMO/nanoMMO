@@ -18,6 +18,9 @@ struct ServerAddress {
   std::string host;
   uint16_t port = kLoginPort;
 
+  /// As it's typed, with its port when it isn't the login server's own.
+  std::string Text() const;
+
   bool operator==(const ServerAddress&) const = default;
 };
 

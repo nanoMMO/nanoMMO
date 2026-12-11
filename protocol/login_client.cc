@@ -82,13 +82,22 @@ absl::StatusOr<protocol::LoginReply> LogIn(
                 unreachable(error);
                 return;
               }
-              ExpectName(stream, host);
+              if (absl::Status expected = ExpectName(stream, host);
+                  !expected.ok()) {
+                answer = std::move(expected);
+                return;
+              }
               stream.async_handshake(
                   asio::ssl::stream_base::client, [&](std::error_code error) {
                     if (error) {
-                      answer = absl::UnavailableError(absl::StrCat(
+                      const std::string why = absl::StrCat(
                           "couldn't shake hands with the login server: ",
-                          HandshakeError(stream, host, error)));
+                          HandshakeError(stream, host, error));
+                      // Another authority is the player's to decide on,
+                      // where a server that can't be reached isn't.
+                      answer = AnotherAuthority(stream)
+                                   ? absl::UnauthenticatedError(why)
+                                   : absl::UnavailableError(why);
                       return;
                     }
                     asio::async_write(stream, asio::buffer(frame),

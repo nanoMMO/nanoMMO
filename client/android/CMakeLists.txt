@@ -57,7 +57,7 @@ set(authority ${PROJECT_SOURCE_DIR}/tls/ca.crt)
 add_custom_target(nanommo_apk ALL
   COMMAND ${CMAKE_COMMAND} -E rm -rf ${apk}/assets ${apk}/lib
   ${assets}
-  COMMAND sh -c "if [ -f '${authority}' ]; then mkdir -p '${apk}/assets/tls' && cp '${authority}' '${apk}/assets/tls/'; else echo 'nanommo_apk: no tls/ca.crt, so this APK plays offline'; fi"
+  COMMAND sh -c "if [ -f '${authority}' ]; then mkdir -p '${apk}/assets/tls' && cp '${authority}' '${apk}/assets/tls/'; else echo 'nanommo_apk: no tls/ca.crt, so this APK learns the authority of a server its player trusts'; fi"
   COMMAND ${CMAKE_COMMAND} -E make_directory ${apk}/lib/${ANDROID_ABI}
   COMMAND ${CMAKE_STRIP} --strip-unneeded
     -o ${apk}/lib/${ANDROID_ABI}/libmain.so $<TARGET_FILE:nanommo_client>

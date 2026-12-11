@@ -19,6 +19,12 @@ target_include_directories(nanommo_protocol PUBLIC ${PROJECT_SOURCE_DIR} ${PROJE
 set_source_files_properties(settings.cc PROPERTIES
   COMPILE_DEFINITIONS NANOMMO_SOURCE_DIR="${PROJECT_SOURCE_DIR}"
 )
+# A download's client trusts the authorities its player compared, and the one
+# in NANOMMO_TLS_CA, and leaves a tls/ca.crt in the repository it was built
+# from, or in the folder it starts in, alone.
+if(NANOMMO_PACKAGE)
+  target_compile_definitions(nanommo_protocol PUBLIC NANOMMO_PACKAGE)
+endif()
 target_link_libraries(nanommo_protocol PUBLIC
   nanommo_content protobuf::libprotobuf absl::status absl::statusor absl::strings
   asio

@@ -77,7 +77,7 @@ sleep 2
 echo "android-smoke: offline, it's in the Meadows ($out/offline.png)"
 
 # Towards the servers, it stays at the login screen until someone logs in, so
-# the check is that it's up there with the certificate it was packed with.
+# the check is that it's up there.
 "$adb" shell am force-stop "$app"
 "$adb" logcat -c
 "$adb" shell am start -n "$activity" --es host "$host" > /dev/null
@@ -87,9 +87,6 @@ fi
 sleep 5
 if [ -z "$("$adb" shell pidof "$app")" ]; then
   fail "the client closed while it started towards $host"
-fi
-if lines | grep -q "plays offline"; then
-  fail "this APK has no tls/ca.crt, so make the certificates and build again"
 fi
 "$adb" exec-out screencap -p > "$out/online.png"
 echo "android-smoke: towards $host, it's at the login screen ($out/online.png)"

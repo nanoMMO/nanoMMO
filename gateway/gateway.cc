@@ -145,7 +145,12 @@ class Session : public std::enable_shared_from_this<Session> {
   }
 
   void ShakeHands(const Upstream& upstream, const std::string& key) {
-    ExpectName(upstream_, upstream.name);
+    // A page names the world, with a name a certificate can be checked for.
+    if (const absl::Status expected = ExpectName(upstream_, upstream.name);
+        !expected.ok()) {
+      TurnDown(expected);
+      return;
+    }
     upstream_.async_handshake(
         asio::ssl::stream_base::client, [this, self = shared_from_this(),
                                          upstream, key](std::error_code error) {
