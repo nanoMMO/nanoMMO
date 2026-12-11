@@ -7,6 +7,37 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.115.0 (2026-12-11)
+
+- A version's tag builds its release on GitHub (`.github/workflows/release.yml`), once the tag is
+  found to name the version in `CMakeLists.txt`, with the version's section of this changelog as
+  its notes (`scripts/release-notes.sh`). A run by hand makes a draft.
+- The servers' images, `server`, `login`, `saver`, `gateway`, `certificates` and `migrations`, are
+  built for amd64 and arm64 on GitHub's runners and joined in a manifest list per version at
+  `ghcr.io/nenuadrian/nanommo/<name>`.
+- `deploy/compose.yaml` and `deploy/env.example`, which a release carries, run the game from its
+  images on a machine of your own, with the certificates signed for `NANOMMO_PUBLIC_HOST`. The
+  migrations are Flyway with `db/` in it (`db/Dockerfile`).
+- A release holds the servers' programs for Linux on both processors, from the Dockerfile's
+  `server-package` stage, with `SHA256SUMS`, and in the public repository the attestations of the
+  files' provenance and the images'.
+- The episodes' code builds and runs on Windows, as `released` has done since 0.97.3, with the
+  port of 0.97.3 to 0.97.6 and the ports' fixes of 0.97.8 and 0.97.11, whose sections are below
+  0.98.0, and CI's `windows` job. The code since 0.97.0 compiles with Visual Studio 2026's MSVC as
+  well. `server/threads.h` names a thread with `SetThreadDescription` on Windows, CMake applies
+  rlImGui's patch with Git for Windows' `patch`, as it applies raylib's and prometheus-cpp's, and
+  the test of the client's folder takes the backslash that ends it on Windows.
+- A world server on port 0, as the tests start them, tries the port the system picks and then 15
+  ports at random from the dynamic range, 49152 to 65535, which `PortsToTry` lists. Windows refused
+  UDP on a port it had just given TCP, in a block it keeps for UDP, and asking it again handed out
+  a number from the same block. A port the server is given is tried once, as before.
+- CI's jobs have the time that a private repository's runners take, with two processors and empty
+  caches on a branch's first run, which is 180 minutes for `build`, 120 for `debug` and the
+  sanitizers, 90 for clang-tidy and 150 for Windows. The sanitizers' job makes room on the disk
+  first, as `build` and `debug` do.
+- [GitHub releases](docs/releases.md#github-releases) and running
+  [a release of your own](docs/deployment.md#from-a-release) are in the docs, with decision 62.
+
 ## 0.114.0 (2026-12-11)
 
 - An iPhone app plays the browser's client in a `WKWebView` over the whole screen

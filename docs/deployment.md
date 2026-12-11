@@ -213,3 +213,66 @@ in it runs.
 GITHUB_EVENT_NAME=pull_request GITHUB_REF=refs/pull/7/merge tools/runner/job-started.sh   # refused
 GITHUB_EVENT_NAME=push GITHUB_REF=refs/heads/main tools/runner/job-started.sh             # taken
 ```
+
+## From a release
+
+A release on GitHub runs on a Linux machine with Docker and Docker Compose from its images, without
+the repository or a build. It has `compose.yaml` and `env.example` among its files
+([GitHub releases](releases.md#github-releases)), and `env.example` becomes `.env` beside the
+Compose file.
+
+```bash
+mkdir nanommo && cd nanommo
+curl -fLO https://github.com/nenuadrian/nanoMMO/releases/download/v0.115.0/compose.yaml
+curl -fLO https://github.com/nenuadrian/nanoMMO/releases/download/v0.115.0/env.example
+cp env.example .env
+```
+
+`.env` names the release and its images, as `NANOMMO_VERSION` and `NANOMMO_IMAGES`, which the
+release's `env.example` holds already, and two settings of your own, which Compose won't start the
+game without.
+
+| Setting | What it is |
+|---|---|
+| `NANOMMO_PUBLIC_HOST` | The address players reach the machine at, such as `203.0.113.7`, which goes on the servers' certificate, and which the worlds hand to players |
+| `NANOMMO_MYSQL_PASSWORD` | The game's password for MySQL, such as one from `openssl rand -hex 16` |
+
+```bash
+docker compose up -d --wait
+```
+
+Compose starts MySQL, Redis and Consul, migrates the database and makes the certificates, and then
+starts the login server, Ember and Frost with their Campus Martius, the saver and the gateway, which
+start again after a crash or a reboot. Players reach the login server on TCP port 7778, the worlds
+on 7777 and 7787 and their Campus Martius on 7779 and 7789, over TCP and UDP, and browsers' pages
+reach the gateway on 8090. MySQL, Redis and Consul stay on Compose's network.
+
+The `certificates` service makes an authority of the stack's own, and the servers' certificate
+signed for `NANOMMO_PUBLIC_HOST`, in the `tls` volume, since a client checks that the certificate
+names the address it dialled. With `NANOMMO_PUBLIC_HOST` set to another address, it signs a new
+certificate from the same authority the next time the stack starts. A client trusts the servers once it has the authority's
+certificate, which `docker compose cp` takes out of the volume.
+
+```bash
+docker compose cp certificates:/tls/ca.crt nanommo-ca.crt
+```
+
+A player's client, at the release's version, reads it from the file that `NANOMMO_TLS_CA` names.
+
+```bash
+NANOMMO_TLS_CA=nanommo-ca.crt ./build/bin/nanommo_client 203.0.113.7
+```
+
+The storyteller, the website, ClickHouse with the recorder, and the monitoring stay in the
+repository's own `compose.yaml`, as the storyteller downloads a model and the rest are tools for
+whoever runs the game. Without the storyteller, an NPC asked for a story answers that it can't
+think of one right now, and the world logs why.
+
+A newer release runs once `.env` names its version, with its `compose.yaml` in place of the old
+one. The volumes keep the accounts and the players, and the migrations run before the servers
+start. The worlds start again too, which sends their players back to the login screen, as this
+file has no next instances to hand them over to.
+
+```bash
+docker compose pull && docker compose up -d --wait
+```

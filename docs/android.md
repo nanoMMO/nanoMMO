@@ -123,8 +123,8 @@ The client's lines go to Android's log under the tag `nanommo`, which `adb logca
 follows, and raylib's go under `raylib`.
 
 `scripts/android-smoke.sh` installs the APK, starts it offline, waits for `in the Meadows` in the
-log, starts it again towards the servers, and saves a screenshot of both. It's run by hand, since CI
-builds the client for computers and for a browser.
+log, starts it again towards the servers, and saves a screenshot of both. It's run by hand, as CI
+builds and tests the client on Linux and Windows.
 
 ## The servers
 
@@ -189,7 +189,7 @@ The servers, the protocol and the world the client runs offline are the same as 
   `arm64-v8a` is what has run, on the emulator. In a new `build-android`,
   `cmake --preset android -DANDROID_ABI=x86_64` builds and packs an APK for x86_64, which hasn't
   been run here.
-- The smoke script stands in for CI here, which builds the client for computers and for a browser.
+- The smoke script stands in for CI here, which builds and tests the client on Linux and Windows.
 
 ## When something goes wrong
 

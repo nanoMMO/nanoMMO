@@ -30,6 +30,91 @@ clients built before it, at their next login.
 A release changes the version in `CMakeLists.txt`, adds it to `CHANGELOG.md`, with its date and
 what changed, and tags its commit `v` and the version, such as `v0.59.0`.
 
+## GitHub releases
+
+A version's tag, pushed to the public repository, builds the version's release on GitHub Actions
+(`.github/workflows/release.yml`). It's a different thing from `scripts/release.sh`, which deploys
+a commit to a server from its source ([Deployment](deployment.md)). The workflow checks first that
+the tag names the version in `CMakeLists.txt`, as `v0.115.0` names 0.115.0, which stops a tag on
+the wrong commit before it builds. The release's notes are the version's section of `CHANGELOG.md`,
+with its links pointing at the docs at the tag, which `scripts/release-notes.sh` prints on a laptop
+as it does in the workflow.
+
+```bash
+scripts/release-notes.sh 0.115.0
+```
+
+The `linux` job builds the servers' images for both processors on GitHub's runners, on
+`ubuntu-24.04` for amd64 and `ubuntu-24.04-arm` for arm64, from the Dockerfile's stages, once the
+tests pass there, and pushes them to GitHub's container registry. The `images` job joins the two
+builds of an image in a manifest list, from which Docker pulls the one for its own processor.
+
+| Image | What it runs |
+|---|---|
+| `ghcr.io/nenuadrian/nanommo/server` | A world, or its Campus Martius |
+| `ghcr.io/nenuadrian/nanommo/login` | The login server |
+| `ghcr.io/nenuadrian/nanommo/saver` | The saver |
+| `ghcr.io/nenuadrian/nanommo/gateway` | The gateway that takes browsers' pages to the servers |
+| `ghcr.io/nenuadrian/nanommo/certificates` | `scripts/certificates.sh`, which makes the authority and the servers' certificate |
+| `ghcr.io/nenuadrian/nanommo/migrations` | Flyway with `db/` in it (`db/Dockerfile`) |
+
+An image's tags are its version, such as `0.115.0`, `latest` for the newest release, and
+`0.115.0-amd64` and `0.115.0-arm64` for one processor's build.
+
+```bash
+docker buildx imagetools inspect ghcr.io/nenuadrian/nanommo/server:0.115.0
+```
+
+The release holds these files, with the source's archives, which GitHub adds.
+
+| File | What it holds |
+|---|---|
+| `compose.yaml`, `env.example` | The game from the release's images, on a machine of your own ([From a release](deployment.md#from-a-release)) |
+| `nanommo-server-0.115.0-linux-amd64.tar.gz`, `nanommo-server-0.115.0-linux-arm64.tar.gz` | The servers' programs for a Linux machine without Docker, built on Ubuntu 26.04, with the content, the migrations, `scripts/certificates.sh` and a README |
+| `SHA256SUMS` | The SHA-256 of the files above |
+
+### Checking a download
+
+`SHA256SUMS` shows that a file arrived as it was built, and an attestation shows that this
+repository's workflow built it. The release has an attestation of the files' provenance, which
+names the workflow, the commit and the repository that built them, signed with Sigstore, and GHCR
+keeps one beside each image. GitHub's CLI checks them.
+
+```bash
+sha256sum --ignore-missing -c SHA256SUMS
+gh attestation verify nanommo-server-0.115.0-linux-arm64.tar.gz -R nenuadrian/nanoMMO
+gh attestation verify oci://ghcr.io/nenuadrian/nanommo/server:0.115.0 -R nenuadrian/nanoMMO
+```
+
+GitHub stores attestations for public repositories, and for private ones on GitHub Enterprise
+Cloud alone. The workflow makes them in the public repository, and a rehearsal in the private one
+releases without them.
+
+### Making one
+
+The private repository gets the same tags as the public one, and a tag builds in the public one
+alone, where Actions' minutes are free. A run by hand builds in either and makes a draft release on
+the commit it ran on, which the repository's collaborators see and the public doesn't. Its images
+go to the repository's own names, `ghcr.io/nenuadrian/nanommo-dev/*` from the private one, apart
+from the public's. GitHub runs a workflow by hand once its file is on the repository's default
+branch.
+
+```bash
+gh workflow run release.yml --ref ep115/end -R nenuadrian/nanoMMO-dev
+```
+
+GitHub starts no workflow for a push of more than three tags, while releasing an episode pushes
+its steps' tags with `--follow-tags`. The version's tag is made once the episode is pushed, and
+goes in a push of its own.
+
+```bash
+git push --follow-tags public
+git tag -a v0.115.0 -m "nanoMMO 0.115.0" && git push public v0.115.0
+```
+
+GHCR starts a user's new packages private, which leaves the images of the first release private
+until their packages are made public in their settings, once.
+
 ## Dependencies
 
 Each dependency is pinned, so that a build is the same from one day to the next: the C++ libraries

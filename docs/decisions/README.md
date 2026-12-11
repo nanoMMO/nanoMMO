@@ -55,6 +55,7 @@ The records by what they're about, each group in the order they were written.
 | [0020](0020-one-version-for-the-whole-game.md) | One version for the whole game, and the login server's rule | Accepted | 59 |
 | [0026](0026-cpp23-for-the-servers-and-the-client.md) | C++23 for the servers and the client, with each build named in a preset | Accepted | 73 |
 | [0056](0056-debug-with-gdb-in-linux-containers-on-a-debug-build-of-its-own.md) | Debug with gdb in Linux containers, on a debug build of its own | Accepted | 107 |
+| [0062](0062-a-version-tag-builds-the-release-on-github-actions-with-the-servers-as-images-for-amd64-and-arm64.md) | A version tag builds the release on GitHub Actions, with the servers as images for amd64 and arm64 | Accepted | 115 |
 
 ### The servers
 

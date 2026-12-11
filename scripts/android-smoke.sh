@@ -5,8 +5,8 @@
 # screenshot of both goes in the folder given (default build-android/smoke),
 # and the host after it is where the servers are (default 10.0.2.2, which is
 # the emulator's name for this computer). It's run by hand after
-# cmake --build --preset android, since CI builds the client for computers and
-# for a browser. With more than one device, ANDROID_SERIAL names which.
+# cmake --build --preset android, as CI builds and tests the client on Linux and
+# Windows. With more than one device, ANDROID_SERIAL names which.
 #   scripts/android-smoke.sh [folder] [host]
 set -eu
 
