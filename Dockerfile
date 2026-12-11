@@ -170,6 +170,27 @@ RUN --mount=type=cache,target=/root/.cache/ccache \
 FROM scratch AS client-package
 COPY --from=client-package-build /packages/*.tar.gz /
 
+# The client for a browser, which
+# docker build --target web-package --output <folder> . writes out, built with
+# Emscripten 7.0.0 as docs/web.md builds it, with the page that opens it with
+# the gateway on the machine it comes from. The release adds a README and the
+# licence, and zips it.
+FROM emscripten/emsdk:7.0.0 AS web-package-build
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ninja-build \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+COPY . .
+RUN cmake --preset protoc \
+ && cmake --build --preset protoc \
+ && emcmake cmake --preset web \
+ && cmake --build --preset web --target nanommo_client
+
+FROM scratch AS web-package
+COPY --from=web-package-build /src/build-web/bin/nanommo_client.html \
+     /src/build-web/bin/nanommo_client.js /src/build-web/bin/nanommo_client.wasm \
+     /src/build-web/bin/nanommo_client.data /src/client/web/index.html /
+
 FROM ubuntu:26.04 AS netem
 RUN apt-get update \
  && apt-get install -y --no-install-recommends iproute2 ethtool \

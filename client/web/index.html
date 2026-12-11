@@ -1,0 +1,28 @@
+<!doctype html>
+<!--
+  The zip's first page, which opens the game with the gateway on the machine
+  the page comes from. An http:// page has it as ws:// at port 8090, where the
+  release's compose.yaml runs it. An https:// page, which a browser lets open
+  wss:// alone, has it at the page's own host and port, where the README's
+  reverse proxy passes /login and /world/ on to the gateway.
+  The login screen's Server row starts with it, and a gateway elsewhere goes in
+  the row, or in the address, as nanommo_client.html?gateway=ws://192.168.1.20:8090.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>nanoMMO</title>
+    <script>
+      const gateway =
+        location.protocol === "https:"
+          ? `wss://${location.host}`
+          : `ws://${location.hostname}:8090`;
+      location.replace(
+        `nanommo_client.html?gateway=${encodeURIComponent(gateway)}`,
+      );
+    </script>
+  </head>
+  <body>
+    <a href="nanommo_client.html">nanoMMO</a>
+  </body>
+</html>

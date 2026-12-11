@@ -1343,6 +1343,14 @@ msgstr ""
 msgid "A server you haven't trusted is checked with $0, from NANOMMO_TLS_CA."
 msgstr ""
 
+#: client/servers_web.cc
+msgid "ws:// carries the password as plain text."
+msgstr ""
+
+#: client/servers_web.cc
+msgid "A gateway's address starts with ws:// or wss://, as ws://localhost:8090 does."
+msgstr ""
+
 #: client/talk_window.cc
 msgid "Give me a few words, and I'll tell you a story."
 msgstr ""

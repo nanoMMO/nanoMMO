@@ -4,7 +4,8 @@ name: Release
 # arm64 on GitHub's runners, pushes them to GitHub's container registry, and
 # makes the version's release on GitHub, with its notes from CHANGELOG.md, a
 # Compose file that runs the images on a machine of your own, the servers'
-# programs and the client for Linux on both processors, and their checksums.
+# programs and the client for Linux on both processors, the client for a
+# browser, and their checksums.
 # Run by hand, on a branch or a step's tag, it makes a draft, which the
 # repository's collaborators see and the public doesn't.
 on:
@@ -144,6 +145,30 @@ jobs:
           name: linux-${{ matrix.arch }}
           path: dist/*.tar.gz
 
+  # The client for a browser, as nanommo-0.116.0-web.zip, which is the same on
+  # both processors, so it's built once.
+  web:
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Pack the client for a browser
+        run: |
+          package=nanommo-$VERSION-web
+          docker build --target web-package --output "dist/$package" .
+          # docker build makes the folder for its own user alone.
+          chmod 755 "dist/$package"
+          cp deploy/web-README.md "dist/$package/README.md"
+          cp LICENSE "dist/$package/"
+          (cd dist && zip -qr "$package.zip" "$package")
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web
+          path: dist/*.zip
+
   # An image's two builds joined under its version, and under latest on a tag,
   # in a manifest list, the index Docker reads to pull the build for its own
   # processor.
@@ -192,7 +217,7 @@ jobs:
           push-to-registry: true
 
   release:
-    needs: [version, linux, images]
+    needs: [version, linux, web, images]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -223,7 +248,7 @@ jobs:
 
       - name: Write the checksums
         working-directory: dist
-        run: sha256sum nanommo-*.tar.gz compose.yaml env.example > SHA256SUMS
+        run: sha256sum nanommo-*.tar.gz nanommo-*.zip compose.yaml env.example > SHA256SUMS
 
       # One statement of the files' provenance, which names them by their
       # SHA-256, signed with Sigstore, in a public repository as for the
@@ -233,6 +258,7 @@ jobs:
         with:
           subject-path: |
             dist/nanommo-*.tar.gz
+            dist/nanommo-*.zip
             dist/compose.yaml
             dist/env.example
 

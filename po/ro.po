@@ -1371,6 +1371,14 @@ msgstr "Adresa unui server conține litere, cifre, puncte și cratime, cu două 
 msgid "A server you haven't trusted is checked with $0, from NANOMMO_TLS_CA."
 msgstr "Un server fără autoritate acceptată se verifică cu $0, din NANOMMO_TLS_CA."
 
+#: client/servers_web.cc
+msgid "ws:// carries the password as plain text."
+msgstr "ws:// transmite parola ca text simplu."
+
+#: client/servers_web.cc
+msgid "A gateway's address starts with ws:// or wss://, as ws://localhost:8090 does."
+msgstr "Adresa unui gateway începe cu ws:// sau wss://, ca ws://localhost:8090."
+
 #: client/talk_window.cc
 msgid "Give me a few words, and I'll tell you a story."
 msgstr "Câteva cuvinte, și din ele fac o poveste."

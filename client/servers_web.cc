@@ -3,11 +3,13 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 
 #include "absl/status/status.h"
 #include "absl/strings/str_cat.h"
 #include "client/servers.h"
+#include "client/translations.h"
 #include "client/websocket_link.h"
 
 namespace nanommo {
@@ -59,38 +61,20 @@ class GatewayServers final : public Servers {
   std::string gateway_;
 };
 
-// Without a gateway, there's no server to reach from a page, so it plays
-// offline, and nothing asks these.
-class NoServers final : public Servers {
- public:
-  absl::StatusOr<protocol::LoginReply> Ask(
-      const protocol::LoginRequest&) override {
-    return Unreachable();
-  }
-
-  absl::StatusOr<std::unique_ptr<Link>> Enter(const protocol::WorldListing&,
-                                              const std::string&) override {
-    return Unreachable();
-  }
-
-  absl::StatusOr<std::unique_ptr<Link>> Move(const protocol::Move&) override {
-    return Unreachable();
-  }
-
- private:
-  static absl::Status Unreachable() {
-    return absl::UnavailableError(
-        "the page was opened without a gateway to the servers");
-  }
-};
-
 }  // namespace
 
 bool CanReachServers() { return !PageGateway().empty(); }
 
+// A page opened with a gateway has it in the Server row, and a page opened
+// without one plays offline from the start.
 std::optional<ServerRow> FirstServerRow(const std::optional<std::string>&,
                                         const std::string&) {
-  return std::nullopt;
+  std::string gateway = PageGateway();
+  if (gateway.empty()) {
+    return std::nullopt;
+  }
+  return ServerRow{.address = std::move(gateway),
+                   .hint = "ws://localhost:8090"};
 }
 
 // The browser checks the gateway's certificate with the authorities it
@@ -107,15 +91,33 @@ std::optional<SavedAuthority> TrustedFor(const std::string&) {
   return std::nullopt;
 }
 
-std::string ServerNote(const std::string&) { return ""; }
-
-absl::StatusOr<std::unique_ptr<Servers>> Servers::Create(const std::string&,
-                                                         bool) {
-  std::string gateway = PageGateway();
-  if (gateway.empty()) {
-    return std::make_unique<NoServers>();
+// A gateway at ws:// gets the password as the page sends it, which those on
+// the network between can read, where wss:// keeps it private. One on this
+// machine keeps it off the network, at localhost or 127.0.0.1, without a name
+// and an @ before them, which would send the page elsewhere.
+std::string ServerNote(const std::string& address) {
+  constexpr std::string_view kPlain = "ws://";
+  if (!address.starts_with(kPlain)) {
+    return "";
   }
-  return std::make_unique<GatewayServers>(std::move(gateway));
+  const std::string_view rest = std::string_view(address).substr(kPlain.size());
+  const std::string_view authority = rest.substr(0, rest.find_first_of("/?#"));
+  const std::string_view host = authority.substr(0, authority.find(':'));
+  const bool here = (host == "localhost" || host == "127.0.0.1") &&
+                    authority.find('@') == std::string_view::npos;
+  return here ? "" : Tr("ws:// carries the password as plain text.");
+}
+
+// The Server row has the gateway's address, which the page opens its
+// WebSockets to.
+absl::StatusOr<std::unique_ptr<Servers>> Servers::Create(
+    const std::string& address, bool) {
+  if (!address.starts_with("ws://") && !address.starts_with("wss://")) {
+    return absl::InvalidArgumentError(
+        Tr("A gateway's address starts with ws:// or wss://, as "
+           "ws://localhost:8090 does."));
+  }
+  return std::make_unique<GatewayServers>(address);
 }
 
 }  // namespace nanommo
