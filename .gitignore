@@ -1,6 +1,7 @@
 .DS_Store
 build/
 build-*/
+dist/
 CMakeUserPresets.json
 profile/
 tools/bench/results/

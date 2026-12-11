@@ -24,17 +24,14 @@ services:
       retries: 30
     restart: unless-stopped
 
-  flyway:
-    image: flyway/flyway:13.13.0
-    command: ["migrate"]
+  # The release's migrations, in an image of Flyway with db/ inside, as a
+  # machine that runs a release has no db/ folder to mount.
+  migrations:
+    image: ${NANOMMO_IMAGES:?set it in .env}/migrations:${NANOMMO_VERSION:?set it in .env}
     environment:
       FLYWAY_URL: jdbc:mysql://mysql:3306/nanommo?useSsl=true&trustServerCertificate=true
       FLYWAY_USER: nanommo
       FLYWAY_PASSWORD: ${NANOMMO_MYSQL_PASSWORD:?set it in .env}
-      FLYWAY_LOCATIONS: filesystem:/flyway/migrations
-      FLYWAY_VALIDATE_MIGRATION_NAMING: "true"
-    volumes:
-      - ./db:/flyway/migrations:ro
     depends_on:
       mysql:
         condition: service_healthy
@@ -87,7 +84,7 @@ services:
         condition: service_healthy
       certificates:
         condition: service_completed_successfully
-      flyway:
+      migrations:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
@@ -142,7 +139,7 @@ services:
         condition: service_healthy
       certificates:
         condition: service_completed_successfully
-      flyway:
+      migrations:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
@@ -202,7 +199,7 @@ services:
       NANOMMO_MYSQL_PASSWORD: ${NANOMMO_MYSQL_PASSWORD:?set it in .env}
       NANOMMO_REDIS_HOST: redis
     depends_on:
-      flyway:
+      migrations:
         condition: service_completed_successfully
       redis:
         condition: service_healthy

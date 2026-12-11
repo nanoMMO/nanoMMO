@@ -2,10 +2,11 @@ name: Release
 
 # A version's tag, such as v0.115.0, builds the servers' images for amd64 and
 # arm64 on GitHub's runners, pushes them to GitHub's container registry, and
-# makes the version's release on GitHub, with its notes from CHANGELOG.md and a
-# Compose file that runs the images on a machine of your own. Run by hand, on
-# a branch or a step's tag, it makes a draft, which the repository's
-# collaborators see and the public doesn't.
+# makes the version's release on GitHub, with its notes from CHANGELOG.md, a
+# Compose file that runs the images on a machine of your own, the servers'
+# programs for both processors, and their checksums. Run by hand, on a branch
+# or a step's tag, it makes a draft, which the repository's collaborators see
+# and the public doesn't.
 on:
   push:
     tags: ['v*']
@@ -113,6 +114,31 @@ jobs:
               --tag "$IMAGES/$name:$VERSION-$ARCH" .
             docker push "$IMAGES/$name:$VERSION-$ARCH"
           done
+          # The migrations are Flyway with db/ in it, built from a context of
+          # their own, as the game's leaves db/ out.
+          docker build \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --tag "$IMAGES/migrations:$VERSION-$ARCH" db
+          docker push "$IMAGES/migrations:$VERSION-$ARCH"
+
+      # The servers' programs from the same build, for a machine without
+      # Docker, with the migrations and a README beside them.
+      - name: Pack the servers' programs
+        run: |
+          package=nanommo-server-$VERSION-linux-$ARCH
+          docker build --target server-package --output "dist/$package" .
+          # docker build makes the folder for its own user alone.
+          chmod 755 "dist/$package"
+          mkdir "dist/$package/db"
+          cp db/*.sql "dist/$package/db/"
+          cp deploy/server-README.md "dist/$package/README.md"
+          tar -czf "dist/$package.tar.gz" --owner=0 --group=0 -C dist "$package"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: server-${{ matrix.arch }}
+          path: dist/*.tar.gz
 
   # An image's two builds joined under its version, and under latest on a tag,
   # in a manifest list, the index Docker reads to pull the build for its own
@@ -121,11 +147,13 @@ jobs:
     needs: [version, linux]
     strategy:
       matrix:
-        name: [server, login, saver, gateway, certificates]
+        name: [server, login, saver, gateway, certificates, migrations]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       packages: write
+      id-token: write
+      attestations: write
     env:
       IMAGE: ${{ needs.version.outputs.images }}/${{ matrix.name }}
       VERSION: ${{ needs.version.outputs.version }}
@@ -136,6 +164,7 @@ jobs:
         run: echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
 
       - name: Join the images for amd64 and arm64
+        id: join
         run: |
           tags=(--tag "$IMAGE:$VERSION")
           if [ "$GITHUB_EVENT_NAME" = push ]; then
@@ -144,18 +173,37 @@ jobs:
           docker buildx imagetools create "${tags[@]}" \
             "$IMAGE:$VERSION-amd64" "$IMAGE:$VERSION-arm64"
           docker buildx imagetools inspect "$IMAGE:$VERSION"
+          digest=$(docker buildx imagetools inspect "$IMAGE:$VERSION" --format '{{json .Manifest}}' | jq -r .digest)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      # The index's provenance, which says which workflow, commit and
+      # repository built it, signed with Sigstore and pushed beside it in
+      # GHCR. GitHub stores a private repository's attestations on Enterprise
+      # Cloud alone, which leaves the rehearsals in ours without them.
+      - if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.join.outputs.digest }}
+          push-to-registry: true
 
   release:
-    needs: [version, images]
+    needs: [version, linux, images]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     env:
       VERSION: ${{ needs.version.outputs.version }}
       IMAGES: ${{ needs.version.outputs.images }}
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
 
       # The Compose file that runs the release's images on a machine of your
       # own, and the settings it reads, with the release's version and
@@ -168,6 +216,21 @@ jobs:
           sed -e "s|^NANOMMO_VERSION=.*|NANOMMO_VERSION=$VERSION|" \
             -e "s|^NANOMMO_IMAGES=.*|NANOMMO_IMAGES=$IMAGES|" \
             deploy/env.example > dist/env.example
+
+      - name: Write the checksums
+        working-directory: dist
+        run: sha256sum nanommo-server-*.tar.gz compose.yaml env.example > SHA256SUMS
+
+      # One statement of the files' provenance, which names them by their
+      # SHA-256, signed with Sigstore, in a public repository as for the
+      # images.
+      - if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            dist/nanommo-server-*.tar.gz
+            dist/compose.yaml
+            dist/env.example
 
       # A tag's release is published, on the tag. A run by hand makes a draft
       # on the commit it ran on, which can be a version whose changelog isn't

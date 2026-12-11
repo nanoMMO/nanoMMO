@@ -15,7 +15,7 @@ updates:
         patterns: ["*"]
         update-types: [minor, patch]
   - package-ecosystem: docker
-    directories: [/, /web, /storyteller, /tools/runner]
+    directories: [/, /db, /web, /storyteller, /tools/runner]
     schedule:
       interval: weekly
     groups:

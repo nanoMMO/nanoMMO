@@ -134,6 +134,16 @@ RUN apt-get update \
 COPY scripts/certificates.sh /usr/local/bin/
 ENTRYPOINT ["certificates.sh"]
 
+# The servers' programs for a Linux machine that runs them without Docker,
+# from the build the images take theirs from, which
+# docker build --target server-package --output <folder> . writes out. The
+# release adds the migrations, which this context leaves out, and a README.
+FROM scratch AS server-package
+COPY --from=test /src/build/bin/nanommo_server /src/build/bin/nanommo_login \
+     /src/build/bin/nanommo_saver /src/build/bin/nanommo_gateway /bin/
+COPY content/*.txtpb /content/
+COPY scripts/certificates.sh /scripts/
+
 FROM ubuntu:26.04 AS netem
 RUN apt-get update \
  && apt-get install -y --no-install-recommends iproute2 ethtool \

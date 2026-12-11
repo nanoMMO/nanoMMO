@@ -1,6 +1,7 @@
 .git/
 build/
 build-*/
+dist/
 profile/
 tools/bench/results/
 site/
