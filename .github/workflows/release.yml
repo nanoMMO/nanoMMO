@@ -1,0 +1,69 @@
+name: Release
+
+# A version's tag, such as v0.115.0, makes the version's release on GitHub,
+# with its notes from CHANGELOG.md. Run by hand, on a branch or a step's tag,
+# it makes a draft, which the repository's collaborators see and the public
+# doesn't.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # The version, from project() in CMakeLists.txt, which a tag has to name,
+  # as v0.115.0 for 0.115.0, so that a tag on the wrong commit stops here.
+  version:
+    # A tag builds in the public repository alone, as the private one gets the
+    # same tags and spends its own Actions minutes.
+    if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: version
+        run: |
+          version=$(sed -nE 's/^project\(nanommo VERSION ([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' CMakeLists.txt)
+          test -n "$version"
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+              echo "::error::The tag is $GITHUB_REF_NAME, and CMakeLists.txt has $version, which wants v$version"
+              exit 1
+            fi
+            # Its notes, before the build, as a version without them isn't
+            # one to release.
+            scripts/release-notes.sh "$version" > /dev/null
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      # A tag's release is published, on the tag. A run by hand makes a draft
+      # on the commit it ran on, which can be a version whose changelog isn't
+      # written yet, as an episode writes it last.
+      - name: Make the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            how=(--verify-tag)
+            scripts/release-notes.sh "$VERSION" > notes.md
+          else
+            how=(--draft --target "$GITHUB_SHA")
+            scripts/release-notes.sh "$VERSION" > notes.md ||
+              echo "A draft of $VERSION from $GITHUB_REF_NAME, before its changelog." > notes.md
+          fi
+          gh release create "v$VERSION" "${how[@]}" \
+            --title "nanoMMO $VERSION" --notes-file notes.md
