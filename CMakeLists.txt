@@ -43,12 +43,12 @@ if(NANOMMO_SANITIZE)
 endif()
 
 include(FetchContent)
-# raylib and prometheus-cpp take patches of ours, from tools/patches, and the
-# build makes the tests' certificates with scripts/certificates.sh. Windows has
-# no patch or sh, so there they're Git for Windows', from beside the git we
-# find, and never another on the PATH: GitHub's runners have Strawberry Perl's
-# patch 2.5.9, which can't apply ours. Git's sh, from its bin, puts Git's tools
-# on the PATH for the script.
+# raylib, rlImGui and prometheus-cpp take patches of ours, from tools/patches,
+# and the build makes the tests' certificates with scripts/certificates.sh.
+# Windows has no patch or sh, so there they're Git for Windows', from beside the
+# git we find, and never another on the PATH: GitHub's runners have Strawberry
+# Perl's patch 2.5.9, which can't apply ours. Git's sh, from its bin, puts Git's
+# tools on the PATH for the script.
 if(WIN32)
   find_package(Git REQUIRED)
   # git is in Git's cmd or bin, or in its mingw64/bin.
@@ -144,7 +144,7 @@ FetchContent_Declare(
   # screen's size there. raylib's sizes are in pixels on Android too, so the
   # patch leaves the icons' font at its size, as in a browser, where rlImGui
   # would scale it by the screen's density.
-  PATCH_COMMAND patch -p1 -i ${PROJECT_SOURCE_DIR}/tools/patches/rlimgui-android-display.patch
+  PATCH_COMMAND ${NANOMMO_PATCH} -p1 -i ${PROJECT_SOURCE_DIR}/tools/patches/rlimgui-android-display.patch
 )
 # In a browser, raylib draws with WebGL 2, which is OpenGL ES 3.0, and a
 # phone has OpenGL ES 3.0 of its own, where raylib would pick ES 2.0.
