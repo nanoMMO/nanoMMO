@@ -98,7 +98,7 @@ How each part of the game works is in `docs/`, a page each, which the
 - [Reliability](docs/reliability.md): the objectives and their error budgets, the alerts on how fast those burn, what breaking things on purpose found, and [postmortems](docs/postmortems/README.md).
 - [Deployment](docs/deployment.md): a server with Docker Compose, handing players over without downtime, opening Campus Martius, and deploying on push.
 - [The client in a browser](docs/web.md): the client built with Emscripten, drawing with WebGL 2 in a page, what differs there, playing offline, and online through the gateway.
-- [Phones](docs/phones.md) has the touch controls, a phone's layout on its side, its safe areas, typing through the page's text bar, and playing from a phone on the same Wi-Fi.
+- [Phones](docs/phones.md) has the touch controls, a phone's layout on its side, its safe areas, typing through the page's text bar, playing from a phone on the same Wi-Fi, and the iPhone app, a web view built on a Mac without an Xcode project and run on the simulator.
 - [The client on Android](docs/android.md) has the client built with the NDK into an APK packed without Gradle, the emulator, the servers from it at 10.0.2.2, typing with Android's keyboard, and what differs from a computer.
 - [Translations](docs/translations.md): the client in English and Romanian, gettext's PO files, plurals, the content's names, the servers' sentences as messages the client translates, pseudo-localisation, adding a language, and what stays English.
 - [Code style and checks](docs/checks.md): clang-format and cpplint, the sanitizers, the fuzzers, clang-tidy and the coverage report.

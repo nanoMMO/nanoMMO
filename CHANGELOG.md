@@ -7,6 +7,24 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.114.0 (2026-12-11)
+
+- An iPhone app plays the browser's client in a `WKWebView` over the whole screen
+  (`client/ios/App.swift`). `client/ios/build.sh` builds it for the simulator from a web build,
+  with `swiftc` and a bundle made by hand, without an Xcode project, and signs it ad hoc.
+- The app serves its page, module and data from `nanommo://game/` with a scheme handler of its own,
+  as a page from a file URL stopped at its loading line.
+- The gateway comes from the launch arguments, as `-gateway ws://localhost:8090`, and App Transport
+  Security allows a gateway on the local network without TLS. The page's console goes to the app's
+  standard output, which `xcrun simctl launch --console` shows.
+- In the app the page covers the screen without scrolling or bouncing, the sound starts without a
+  tap, a tap on a text field brings the keyboard, and Safari's Web Inspector attaches.
+- The browser's client reads the safe area once a second as well as when the screen changes size,
+  since the app's web view hands it over a moment after the page starts.
+- `client/ios/smoke.sh` installs the app on a simulator, starts it offline and towards the gateway,
+  and saves a screenshot of both.
+- [Phones](docs/phones.md) has the iPhone app, with decision 61.
+
 ## 0.113.0 (2026-12-08)
 
 - The Android app reaches the servers. The host, the transport and `--offline` come from the
