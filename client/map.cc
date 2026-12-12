@@ -484,17 +484,24 @@ std::optional<Place> LandMap::DrawMap(
   }
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   const float size = std::min(screen.x, screen.y) * 0.72f;
-  ImGui::SetNextWindowPos({screen.x / 2, screen.y / 2}, ImGuiCond_Always,
+  // In the middle of the screen at first, and then wherever it's dragged to.
+  ImGui::SetNextWindowPos({screen.x / 2, screen.y / 2}, ImGuiCond_FirstUseEver,
                           {0.5f, 0.5f});
   // Translators: $0 is the land's name, which this makes a title.
   const std::string title = absl::StrCat(
       absl::Substitute(Tr("The $0"), LandName(kLands[land_].name)), "###Map");
   BeginPanel(title.c_str(), open,
-             ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove |
+             ImGuiWindowFlags_AlwaysAutoResize |
                  ImGuiWindowFlags_NoSavedSettings);
-  ImGui::Image(static_cast<ImTextureID>(texture_.id), {size, size});
+  // The land's a button, which keeps a click on it, to walk there, from
+  // dragging the window as a click on the rest of it does.
+  ImGui::PushItemFlag(ImGuiItemFlags_NoTabStop, true);
+  ImGui::InvisibleButton("##land", {size, size});
+  ImGui::PopItemFlag();
   const ImVec2 min = ImGui::GetItemRectMin();
   const ImVec2 max = ImGui::GetItemRectMax();
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  draw->AddImage(static_cast<ImTextureID>(texture_.id), min, max);
   const View view{.centre = {0.0f, 0.0f},
                   .origin = {(min.x + max.x) / 2, (min.y + max.y) / 2},
                   .scale = size / (2.0f * half_)};
@@ -507,7 +514,6 @@ std::optional<Place> LandMap::DrawMap(
                       .z = (mouse.y - view.origin.y) / view.scale};
     }
   }
-  ImDrawList* draw = ImGui::GetWindowDrawList();
   draw->AddRect(min, max, colors::kBrass, 0.0f, 0, Ui(1.5f));
   draw->PushClipRect(min, max, true);
   DrawMarkers(draw, view, land_, figures, target, destination, standards);
