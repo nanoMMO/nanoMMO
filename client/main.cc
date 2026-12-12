@@ -843,8 +843,11 @@ int main(int argc, char* argv[]) {
         nanommo::DrawQuestTracker(*content, connection->quests(), layout.quests,
                                   true);
       }
+      // Tab shows the map for as long as it's held, unless M left it open.
+      bool map_held = IsKeyDown(KEY_TAB) && !nanommo::Typing();
       if (const std::optional<nanommo::Place> place = land_map.DrawMap(
-              renderer.figures(), target, destination, &map_open, standards);
+              renderer.figures(), target, destination,
+              map_open ? &map_open : &map_held, standards);
           place && terrain->Walkable(place->x, place->z)) {
         walk_to(place->x, place->z);
       }
