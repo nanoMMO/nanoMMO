@@ -475,9 +475,42 @@ bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
   return map;
 }
 
+namespace {
+
+void DrawRose(ImDrawList* draw, ImVec2 centre, float radius, float heading) {
+  draw->AddCircleFilled(centre, radius + Ui(18.0f), Faded(colors::kNight, 0.7f));
+  draw->AddCircle(centre, radius, colors::kBrass, 0, Ui(2.0f));
+  constexpr std::array<const char*, 4> kQuarters = {"N", "E", "S", "W"};
+  ImFont* font = GetFonts().title;
+  const float letter = Ui(12.0f);
+  for (int quarter = 0; quarter < 4; ++quarter) {
+    const float bearing = static_cast<float>(quarter) * kPi / 2.0f;
+    const ImVec2 at{centre.x + std::sin(bearing) * (radius + Ui(9.0f)),
+                    centre.y - std::cos(bearing) * (radius + Ui(9.0f))};
+    const char* point = Tr("compass", kQuarters[quarter]);
+    const ImVec2 extent = font->CalcTextSizeA(letter, FLT_MAX, 0.0f, point);
+    draw->AddText(font, letter,
+                  {at.x - extent.x / 2.0f, at.y - extent.y / 2.0f},
+                  quarter == 0 ? colors::kGoldLight : colors::kMuted, point);
+  }
+  const ImVec2 way{std::sin(heading), -std::cos(heading)};
+  const ImVec2 side{-way.y * radius * 0.24f, way.x * radius * 0.24f};
+  const ImVec2 tip{centre.x + way.x * radius * 0.82f,
+                   centre.y + way.y * radius * 0.82f};
+  const ImVec2 tail{centre.x - way.x * radius * 0.82f,
+                    centre.y - way.y * radius * 0.82f};
+  const ImVec2 left{centre.x + side.x, centre.y + side.y};
+  const ImVec2 right{centre.x - side.x, centre.y - side.y};
+  draw->AddTriangleFilled(tail, left, right, colors::kMuted);
+  draw->AddTriangleFilled(tip, left, right, colors::kGold);
+  draw->AddCircleFilled(centre, Ui(2.5f), colors::kNight);
+}
+
+}  // namespace
+
 std::optional<Place> LandMap::DrawMap(
     const std::vector<Figure>& figures, uint32_t target,
-    std::optional<Vector3> destination, bool* open,
+    std::optional<Vector3> destination, float heading, bool* open,
     const std::vector<Banner>& standards) const {
   if (texture_.id == 0 || !*open) {
     return std::nullopt;
@@ -518,6 +551,7 @@ std::optional<Place> LandMap::DrawMap(
   draw->PushClipRect(min, max, true);
   DrawMarkers(draw, view, land_, figures, target, destination, standards);
   draw->PopClipRect();
+  DrawRose(draw, {max.x - Ui(52.0f), min.y + Ui(52.0f)}, Ui(24.0f), heading);
   EndPanel();
   return clicked;
 }

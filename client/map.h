@@ -26,8 +26,8 @@ enum class MinimapTurn { kNorthUp, kWithCamera };
 /// A land seen from above, north up: its ground in the land's colours,
 /// shaded by its slopes, its sea and its trees, drawn once into a texture as
 /// the land is built. The minimap, round, in the top right, shows what's
-/// around you, and the map, on M, the whole land, with whoever's near you on
-/// both.
+/// around you, and the map, on M or while Tab is held, the whole land, with
+/// whoever's near you on both.
 class LandMap {
  public:
   /// In metres from you to the minimap's rim, at each of its zooms.
@@ -61,10 +61,12 @@ class LandMap {
   void set_zoom(int zoom);
 
   /// The map, in a window of its own, while open is true; its close button
-  /// sets it to false. Returns the place you clicked on, to walk to.
+  /// sets it to false. A compass in its corner points along the heading the
+  /// camera looks along. Returns the place you clicked on, to walk to.
   std::optional<Place> DrawMap(const std::vector<Figure>& figures,
                                uint32_t target,
-                               std::optional<Vector3> destination, bool* open,
+                               std::optional<Vector3> destination,
+                               float heading, bool* open,
                                const std::vector<Banner>& standards = {}) const;
 
  private:

@@ -847,6 +847,7 @@ int main(int argc, char* argv[]) {
       bool map_held = IsKeyDown(KEY_TAB) && !nanommo::Typing();
       if (const std::optional<nanommo::Place> place = land_map.DrawMap(
               renderer.figures(), target, destination,
+              nanommo::Heading(renderer.camera()),
               map_open ? &map_open : &map_held, standards);
           place && terrain->Walkable(place->x, place->z)) {
         walk_to(place->x, place->z);
