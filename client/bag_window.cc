@@ -15,6 +15,7 @@
 #include "absl/strings/str_cat.h"
 #include "absl/strings/substitute.h"
 #include "client/icon.h"
+#include "client/item_previews.h"
 #include "client/names.h"
 #include "client/safe_area.h"
 #include "client/theme.h"
@@ -31,6 +32,7 @@ constexpr char kPayload[] = "ITEM";
 // In points, at a scale of one.
 constexpr float kBagSlot = 52.0f;
 constexpr int kColumns = 6;
+constexpr float kHoverPreview = 96.0f;
 // Font Awesome's circle-question, for an item this client doesn't have.
 constexpr uint32_t kUnknownIcon = 0xF059;
 
@@ -125,6 +127,20 @@ ImU32 TintOf(const items::Item* item) {
   const uint32_t rgba = item->look().tint();
   return IM_COL32((rgba >> 24) & 0xFF, (rgba >> 16) & 0xFF, (rgba >> 8) & 0xFF,
                   rgba & 0xFF);
+}
+
+void DrawPreview(ImDrawList* draw, ImVec2 min, ImVec2 max, Texture2D preview,
+                 float alpha = 1.0f) {
+  draw->AddImage(static_cast<ImTextureID>(preview.id), min, max, {0.0f, 1.0f},
+                 {1.0f, 0.0f}, Faded(IM_COL32_WHITE, alpha));
+}
+
+void ShowPreview(uint32_t item) {
+  if (const std::optional<Texture2D> preview = ItemPreviews::Of(item)) {
+    ImGui::Image(static_cast<ImTextureID>(preview->id),
+                 Ui(ImVec2{kHoverPreview, kHoverPreview}), {0.0f, 1.0f},
+                 {1.0f, 0.0f});
+  }
 }
 
 protocol::ItemAction MoveTo(const protocol::Place& from,
@@ -277,12 +293,17 @@ std::optional<protocol::ItemAction> ItemSlot(const ItemTable& items,
   }
   if (stack != nullptr) {
     const ImU32 tint = TintOf(item);
+    const std::optional<Texture2D> preview = ItemPreviews::Of(stack->item());
     const std::string icon =
-        Icon(item != nullptr ? item->look().icon() : kUnknownIcon);
+        preview ? ""
+                : Icon(item != nullptr ? item->look().icon() : kUnknownIcon);
     // Its place stays, faint, while it's held, and what's offered in a trade
     // is faint until it's over.
     const float alpha = source ? 0.25f : locked ? 0.45f : 1.0f;
     DrawSlotIcon(draw, min, max, icon.c_str(), tint, alpha);
+    if (preview) {
+      DrawPreview(draw, min, max, *preview, alpha);
+    }
     if (stack->count() > 1 && !source) {
       const std::string count = absl::StrCat(stack->count());
       ImFont* bold = GetFonts().bold;
@@ -296,6 +317,12 @@ std::optional<protocol::ItemAction> ItemSlot(const ItemTable& items,
     }
     if (source) {
       DrawDragged(icon.c_str(), tint, size, held->grab);
+      if (preview) {
+        const ImVec2 mouse = ImGui::GetMousePos();
+        const ImVec2 corner{mouse.x - held->grab.x, mouse.y - held->grab.y};
+        DrawPreview(ImGui::GetForegroundDrawList(), corner,
+                    {corner.x + size, corner.y + size}, *preview);
+      }
     }
   } else if (place.has_worn()) {
     // An empty slot that's worn shows what goes in it, faint.
@@ -314,6 +341,7 @@ std::optional<protocol::ItemAction> ItemSlot(const ItemTable& items,
           "%s", place.has_worn() ? NameOf(place.worn()) : Tr("Empty"));
     } else {
       const std::vector<std::string> lines = ItemLines(items, *stack);
+      ShowPreview(stack->item());
       ImGui::PushFont(GetFonts().title, 15.0f);
       ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(colors::kGoldLight),
                          "%s", lines.front().c_str());
@@ -372,10 +400,16 @@ bool StackSlot(const ItemTable& items, const items::Stack* stack, float size,
     return false;
   }
   const items::Item* item = Find(items, stack->item());
+  const std::optional<Texture2D> preview = ItemPreviews::Of(stack->item());
   DrawSlotIcon(
       draw, min, max,
-      Icon(item != nullptr ? item->look().icon() : kUnknownIcon).c_str(),
+      preview
+          ? ""
+          : Icon(item != nullptr ? item->look().icon() : kUnknownIcon).c_str(),
       TintOf(item));
+  if (preview) {
+    DrawPreview(draw, min, max, *preview);
+  }
   if (stack->count() > 1) {
     const std::string count = absl::StrCat(stack->count());
     ImFont* bold = GetFonts().bold;
@@ -389,6 +423,7 @@ bool StackSlot(const ItemTable& items, const items::Stack* stack, float size,
   if (ImGui::IsItemHovered()) {
     const std::vector<std::string> lines = ItemLines(items, *stack);
     ImGui::BeginTooltip();
+    ShowPreview(stack->item());
     ImGui::PushFont(GetFonts().title, 15.0f);
     ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(colors::kGoldLight), "%s",
                        lines.front().c_str());

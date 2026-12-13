@@ -587,7 +587,7 @@ void Renderer::Draw() const {
   EndMode3D();
 }
 
-void Renderer::DrawPreview(const Figure& figure, const Camera3D& camera) const {
+void Renderer::BeginPreview(const Camera3D& camera) const {
   // Clear, so that the interface's own background shows round the figure.
   ClearBackground(
       ColorFromNormalized({kPreviewBackground[0], kPreviewBackground[1],
@@ -606,7 +606,17 @@ void Renderer::DrawPreview(const Figure& figure, const Camera3D& camera) const {
                    SHADER_UNIFORM_FLOAT);
   }
   BeginMode3D(camera);
+}
+
+void Renderer::DrawPreview(const Figure& figure, const Camera3D& camera) const {
+  BeginPreview(camera);
   DrawFigure(figure);
+  EndMode3D();
+}
+
+void Renderer::DrawPreview(uint32_t item, const Camera3D& camera) const {
+  BeginPreview(camera);
+  characters_.DrawItem(item);
   EndMode3D();
 }
 

@@ -506,4 +506,20 @@ void Characters::DrawGhost(const Figure& figure, Color color) const {
   SetShaderValue(shader_, emission_, &kNone, SHADER_UNIFORM_FLOAT);
 }
 
+void Characters::DrawItem(uint32_t item) const {
+  const auto held = weapons_.find(item);
+  if (held == weapons_.end()) {
+    return;
+  }
+  Model weapon = held->second.model;
+  const BoundingBox box = GetModelBoundingBox(weapon);
+  const Vector3 middle = Vector3Lerp(box.min, box.max, 0.5f);
+  const float scale = 1.0f / (box.max.y - box.min.y);
+  weapon.transform = MatrixMultiply(
+      MatrixMultiply(MatrixTranslate(-middle.x, -middle.y, -middle.z),
+                     MatrixScale(scale, scale, scale)),
+      MatrixRotateZ(-45.0f * DEG2RAD));
+  DrawModel(weapon, {0.0f, 0.0f, 0.0f}, 1.0f, WHITE);
+}
+
 }  // namespace nanommo

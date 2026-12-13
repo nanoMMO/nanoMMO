@@ -45,6 +45,8 @@ class Renderer {
   /// Draws one figure on a plain background, for previews in the UI.
   void DrawPreview(const Figure& figure, const Camera3D& camera) const;
 
+  void DrawPreview(uint32_t item, const Camera3D& camera) const;
+
   void Clear() const;
 
   /// The sky's colour at the horizon, which the fog fades into.
@@ -146,6 +148,7 @@ class Renderer {
 
  private:
   void UnloadTerrain();
+  void BeginPreview(const Camera3D& camera) const;
   void DrawCounted(const Mesh& mesh, const Material& material,
                    const Matrix& transform) const;
   void DrawCube(const Cube& cube) const;

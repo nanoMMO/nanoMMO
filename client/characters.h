@@ -68,6 +68,8 @@ class Characters {
   /// what's solid, as it doesn't hide what's behind it.
   void DrawGhost(const Figure& figure, Color color) const;
 
+  void DrawItem(uint32_t item) const;
+
   /// Where the figure's blade is, in the world, from the hilt to the tip, as
   /// it's posed: none, if it holds nothing.
   std::optional<std::pair<Vector3, Vector3>> Blade(const Figure& figure) const;

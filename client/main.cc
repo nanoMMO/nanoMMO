@@ -46,6 +46,7 @@
 #include "client/hotbar.h"
 #include "client/input.h"
 #include "client/interpolation.h"
+#include "client/item_previews.h"
 #include "client/jukebox.h"
 #include "client/layout.h"
 #include "client/link.h"
@@ -203,6 +204,7 @@ int main(int argc, char* argv[]) {
   nanommo::HelpWindow help_window;
   nanommo::CharacterScreen character_screen(content->items);
   nanommo::BagWindow bag_window(content->items);
+  nanommo::ItemPreviews item_previews(content->items);
   nanommo::GuildWindow guild_window;
   nanommo::TradeWindow trade_window(content->items);
   nanommo::DuelWindow duel_window;
@@ -746,6 +748,7 @@ int main(int argc, char* argv[]) {
       }
       character_screen.Render(renderer);
       player_frame.Render(renderer);
+      item_previews.Render(renderer);
     } else if (!entering) {
       // The character picked on the login screen, drawn before the frame.
       login_screen.Render(renderer);

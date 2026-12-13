@@ -3,6 +3,7 @@
 
 #include <raylib.h>
 
+#include <cstdint>
 #include <ostream>
 
 #include "client/animator.h"
@@ -32,6 +33,9 @@ class Offscreen {
   void Render(const Renderer& renderer);
 
   void RenderPreview(const Renderer& renderer, const Figure& figure,
+                     const Camera3D& camera);
+
+  void RenderPreview(const Renderer& renderer, uint32_t item,
                      const Camera3D& camera);
 
   Texture2D texture() const { return target_.texture; }
