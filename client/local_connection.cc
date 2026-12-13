@@ -101,6 +101,9 @@ void LocalConnection::Send(const protocol::Input& input) {
     done.Update(
         world_.TurnIn(kYou, input.turn_in().npc(), input.turn_in().quest()));
   }
+  if (input.give_up() != 0) {
+    done.Update(world_.GiveUp(kYou, input.give_up()));
+  }
   if (input.has_teleport()) {
     done.Update(
         world_.Teleport(kYou, {input.teleport().x(), input.teleport().z()}));
