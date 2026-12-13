@@ -13,8 +13,8 @@ Written on the second live stream, on top of 0.116.1, with the game masters' com
 after it.
 
 - An item can be dropped on the ground from its menu in the bag, a whole stack at once, after a
-  question that names it. It lies where its player stood for five minutes, each client within 64 metres
-  draws it, and a click on it picks it up from within four metres, the reach of talking.
+  question that names it. It lies where its player stood for five minutes, each client within 64
+  metres draws it, and a click on it picks it up from within four metres, the reach of talking.
   `World`'s `ground` (33) carries the items near a player, in full worlds, and `Item` has `drop`
   (4) and `pick_up` (5).
 - The bag and the worn slots show each item as a picture of it, turning slowly while the pointer
@@ -605,6 +605,26 @@ Written on the first live stream, on top of episode 116's code.
   connection there only after two seconds. So a client logs in two seconds late, and a bot never
   gets into its world, but `127.0.0.1` works. Nothing the client and the servers say to each other
   changes.
+
+## 0.97.2 (2026-11-25)
+
+- Flyway 13.13.0, ClickHouse 26.10.9.12 and Pyroscope 2.4.4 in `compose.yaml`, and FrankenPHP
+  1.13.6 for the website.
+- The top of the repo is tidier. The tools beside the game, `cheat`, `cinema`, `bench`, `fuzz`,
+  `runner` and `patches`, are in `tools/`, and the scripts, `coverage.sh`, `deploy.sh`, `doctor.sh`,
+  `handover.sh`, `release.sh`, `dependencies.py` and `certificates.sh`, from `tls/`, in `scripts/`,
+  so it's `scripts/doctor.sh` and `scripts/certificates.sh` now. ClickHouse's table is
+  `monitoring/clickhouse/events.sql`. Nothing else works differently, but a build folder from
+  before has raylib and prometheus-cpp patched already, and CMake patches them again from
+  `tools/patches/`, so delete them there once:
+  `rm -rf build*/_deps/raylib-* build*/_deps/prometheus-cpp-*`.
+
+## 0.97.1 (2026-11-25)
+
+- The client builds for a browser again. Since 0.90.0, `content/CMakeLists.txt` made the content
+  graph, which links smollerGraph, in every build, and a browser's build fetches no smollerGraph,
+  so Emscripten's CMake stopped before it compiled anything. The graph, its tests and
+  `nanommo_graph` are the servers' and the tools' now, as smollerGraph is.
 
 ## 0.97.0 (2026-11-23)
 

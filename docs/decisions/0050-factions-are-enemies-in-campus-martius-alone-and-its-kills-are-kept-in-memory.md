@@ -16,7 +16,7 @@ where the three met and meant nothing in a fight, as everywhere
 Episode 100 has them fight there. It had to settle who may hurt whom there, and whether anywhere
 else, and what a kill there is worth.
 
-Two kinds of players could already hurt each other: a duel's opponents, whose blows leave the loser
+Two kinds of players could already hurt each other, a duel's opponents, whose blows leave the loser
 one health ([0033](0033-players-fight-each-other-in-duels-that-end-at-one-health.md)), and enemies
 at war, whose blows kill, and whose kills score for their guilds, as rows in MySQL
 ([0041](0041-guilds-at-war-hurt-each-other-anywhere.md),
@@ -42,7 +42,7 @@ whom, for the server, and the client's `Enemy` for its picking and its red names
   hunting the newest, who'd have joined a side on their first day. Campus Martius is where the sides
   fight, on a schedule, with everyone there come to fight.
 - Counting the kills in MySQL now, as a war's are ([0042](0042-a-war-kill-counts-once-and-nobody-leaves-a-war.md)).
-  Nothing is won yet, so there's nothing to keep; the episode with rankings adds rows, with ids and
+  Nothing is won yet, so there's nothing to keep, and the episode with rankings adds rows, with ids and
   a rule against farming, and a war's rule, a victim scoring once every five minutes, would make a
   three-way brawl count almost nothing.
 

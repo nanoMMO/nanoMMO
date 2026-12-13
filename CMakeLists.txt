@@ -398,10 +398,8 @@ if(DOXYGEN_FOUND AND NOT NANOMMO_CLIENT_ONLY)
   # A folder's README.md would be its page under Files, and docs/decisions'
   # and docs/postmortems' are pages of their own.
   set(DOXYGEN_IMPLICIT_DIR_DOCS NO)
-  # The README's screens, which Doxygen copies into the API docs, and its
-  # cover, which docs/doxygen/filter.sh points at beside the pages.
+  # The README's GIF of the game, which Doxygen copies into the API docs.
   set(DOXYGEN_IMAGE_PATH ${CMAKE_SOURCE_DIR}/docs/screens)
-  set(DOXYGEN_HTML_EXTRA_FILES ${CMAKE_SOURCE_DIR}/.github/cover.jpg)
   set(DOXYGEN_EXTRACT_ALL YES)
   set(DOXYGEN_EXCLUDE_PATTERNS *_test.cc)
   # The templates are for writing a record or a postmortem, so they aren't

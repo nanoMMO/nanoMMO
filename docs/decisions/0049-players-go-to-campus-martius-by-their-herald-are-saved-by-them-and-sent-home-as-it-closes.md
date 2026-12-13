@@ -15,7 +15,7 @@ closes, or as its server stops or crashes. The factions still mean nothing in a 
 anywhere ([0047](0047-a-faction-is-sworn-to-once-at-its-herald-and-means-nothing-in-a-fight-yet.md)).
 
 The code already moved players between two instances of one world, in a handover
-([0016](0016-deploy-with-compose-to-one-server.md)): saved into Redis, their leases passed on
+([0016](0016-deploy-with-compose-to-one-server.md)), saved into Redis, their leases passed on
 ([0031](0031-a-character-is-leased-to-one-instance-at-a-time.md)), and a `Move` with a token,
 which the client and the bots follow, behind the loading screen. A dungeon already saved those in
 it outside it, where they went in.
@@ -24,10 +24,10 @@ it outside it, where they went in.
 
 - A sworn player goes there from their own faction's herald, whose window has the way in while
   it's open with over a minute left, and says when it opens while it's closed (`Input`'s `march`,
-  a herald's id). The world checks it as it checks an oath (`World::MayMarch`): a herald in the
+  a herald's id). The world checks it as it checks an oath (`World::MayMarch`), for a herald in the
   player's land, within talking reach, and the player alive and sworn to the herald's faction.
 - Each world finds its Campus Martius in Consul every two seconds (`Consul::Campus`), and goes by
-  when Consul says it closes: nobody goes while it's closed, or with a minute or less left, and as
+  when Consul says it closes, so nobody goes while it's closed, or with a minute or less left, and as
   it opens, each of the world's sworn players hears.
 - The world calls off the player's trade and duel, saves them, issues their token, passes their
   lease to Campus Martius, and sends a `Move` (`Server::Move`, which a handover goes through too).
@@ -67,5 +67,5 @@ it outside it, where they went in.
   in the middle of a handover can drop them to the login screen, saved by their herald.
 - A modified client that says hello to Campus Martius with a token of its own is turned away
   unless it's sworn, and then it's at its base, as a march would have it, and saved by its herald.
-- A crash of Campus Martius loses what any instance's does: its players' leases run out in ten
-  seconds, and Redis has them by their herald, from its last tick.
+- A crash of Campus Martius loses what an instance's crash loses elsewhere. Its players' leases run
+  out in ten seconds, and Redis has them by their herald, from its last tick.
