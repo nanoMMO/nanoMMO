@@ -144,7 +144,7 @@ std::size_t ChatWindow::Unread(const std::deque<protocol::Chat>& lines,
 
 std::optional<std::string> ChatWindow::Build(
     const std::deque<protocol::Chat>& lines, const Content& content,
-    const Box& place, const Box& button) {
+    const Box& home, const Box& button) {
   const bool enter = !ImGui::GetIO().WantTextInput &&
                      ImGui::IsKeyPressed(ImGuiKey_Enter, false);
   if (!open_) {
@@ -199,9 +199,14 @@ std::optional<std::string> ChatWindow::Build(
     return std::nullopt;
   }
 
+  const ImVec2 least{home.max.x - home.min.x, home.max.y - home.min.y};
+  size_ = {std::max(size_.x, least.x), std::max(size_.y, least.y)};
+  Box place{{home.min.x, home.max.y - size_.y},
+            {home.min.x + size_.x, home.max.y}};
   ImGui::SetNextWindowPos({place.min.x, place.min.y}, ImGuiCond_Always);
-  ImGui::SetNextWindowSize(
-      {place.max.x - place.min.x, place.max.y - place.min.y});
+  ImGui::SetNextWindowSize({size_.x, size_.y}, ImGuiCond_Appearing);
+  ImGui::SetNextWindowSizeConstraints(least,
+                                      {least.x * 2.5f, least.y * 2.5f});
   // Quieter while nobody's using it, so that it doesn't hide the world.
   const bool using_it =
       ImGui::GetIO().WantTextInput ||
@@ -215,6 +220,10 @@ std::optional<std::string> ChatWindow::Build(
                  ImGuiWindowFlags_NoFocusOnAppearing |
                  ImGuiWindowFlags_NoSavedSettings,
              using_it ? 0.94f : 0.6f);
+  const ImVec2 at = ImGui::GetWindowPos();
+  const ImVec2 size = ImGui::GetWindowSize();
+  size_ = {size.x, size.y};
+  place = {{at.x, at.y}, {at.x + size.x, at.y + size.y}};
 
   ImGui::BeginChild("Lines", {0.0f, -ImGui::GetFrameHeightWithSpacing()});
   for (const protocol::Chat& line : lines) {

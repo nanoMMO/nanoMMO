@@ -57,7 +57,7 @@ class ChatWindow {
   /// the content's by the content. Returns what the player says, once Enter
   /// sends it.
   std::optional<std::string> Build(const std::deque<protocol::Chat>& lines,
-                                   const Content& content, const Box& place,
+                                   const Content& content, const Box& home,
                                    const Box& button);
 
   /// How many of the lines came after the last one seen while it was open.
@@ -70,6 +70,7 @@ class ChatWindow {
   bool focus_ = false;
   // After /help, its lines show under the chat's, until the next line.
   bool help_ = false;
+  Vector2 size_{};
   // The newest line while it was last open.
   std::optional<protocol::Chat> seen_;
   // One more for the zero at the end.
