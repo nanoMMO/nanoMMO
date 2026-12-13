@@ -484,7 +484,8 @@ bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
 namespace {
 
 void DrawRose(ImDrawList* draw, ImVec2 centre, float radius, float heading) {
-  draw->AddCircleFilled(centre, radius + Ui(18.0f), Faded(colors::kNight, 0.7f));
+  draw->AddCircleFilled(centre, radius + Ui(18.0f),
+                        Faded(colors::kNight, 0.7f));
   draw->AddCircle(centre, radius, colors::kBrass, 0, Ui(2.0f));
   constexpr std::array<const char*, 4> kQuarters = {"N", "E", "S", "W"};
   ImFont* font = GetFonts().title;
@@ -529,9 +530,9 @@ std::optional<Place> LandMap::DrawMap(
   // Translators: $0 is the land's name, which this makes a title.
   const std::string title = absl::StrCat(
       absl::Substitute(Tr("The $0"), LandName(kLands[land_].name)), "###Map");
-  BeginPanel(title.c_str(), open,
-             ImGuiWindowFlags_AlwaysAutoResize |
-                 ImGuiWindowFlags_NoSavedSettings);
+  BeginPanel(
+      title.c_str(), open,
+      ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings);
   // The land's a button, which keeps a click on it, to walk there, from
   // dragging the window as a click on the rest of it does.
   ImGui::PushItemFlag(ImGuiItemFlags_NoTabStop, true);

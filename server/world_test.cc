@@ -704,6 +704,69 @@ TEST(World, WalksWhereThePlayerAskedByItself) {
   EXPECT_TRUE(world.players().at(1).way.empty());
 }
 
+TEST(World, PutsAPlayerWhereTheyAskAtOnceIfTheyCanStandThere) {
+  nanommo::World world;
+  world.Join(1, {});
+  world.WalkTo(1, {4.0f, 3.0f});
+  ASSERT_FALSE(world.players().at(1).way.empty());
+
+  EXPECT_TRUE(world.Teleport(1, {3.0f, -2.0f}).ok());
+  const nanommo::Player& player = world.players().at(1);
+  EXPECT_FLOAT_EQ(player.x, 3.0f);
+  EXPECT_FLOAT_EQ(player.z, -2.0f);
+  EXPECT_TRUE(player.way.empty());
+
+  // Not off the board, where nobody can stand, nor to a place that isn't one.
+  EXPECT_EQ(world.Teleport(1, {40.0f, 0.0f}).code(),
+            absl::StatusCode::kInvalidArgument);
+  EXPECT_EQ(
+      world.Teleport(1, {std::numeric_limits<float>::quiet_NaN(), 0.0f}).code(),
+      absl::StatusCode::kInvalidArgument);
+  EXPECT_FLOAT_EQ(player.x, 3.0f);
+  EXPECT_FLOAT_EQ(player.z, -2.0f);
+}
+
+TEST(World, PutsTheDeadNowhere) {
+  nanommo::World world;
+  world.Join(1, {.x = 2.0f});
+  world.Spawn(nanommo::MonsterOf(nanommo::testing::Skeleton(), 3.0f, 0.0f));
+  for (int second = 0; second < 18; ++second) {
+    RunOneSecond(world);
+  }
+  ASSERT_EQ(world.players().at(1).motion, nanommo::Motion::kDead);
+
+  EXPECT_EQ(world.Teleport(1, {4.0f, 3.0f}).code(),
+            absl::StatusCode::kFailedPrecondition);
+  EXPECT_FLOAT_EQ(world.players().at(1).x, 2.0f);
+}
+
+TEST(World, MonstersLeaveAPlayerTheyCantSeeAlone) {
+  nanommo::World world;
+  world.Join(1, {.x = 2.0f});
+  world.Spawn(nanommo::MonsterOf(nanommo::testing::Skeleton(), 3.0f, 0.0f));
+
+  // Hidden, they stand a metre from it for as long as it took to kill them.
+  world.Vanish(1);
+  for (int second = 0; second < 18; ++second) {
+    RunOneSecond(world);
+  }
+  EXPECT_EQ(world.players().at(1).health, 100);
+  std::vector<nanommo::Notice> notices = world.TakeNotices();
+  ASSERT_EQ(notices.size(), 1u);
+  EXPECT_EQ(notices[0].player, 1u);
+  EXPECT_EQ(notices[0].text, "Monsters can't see you now.");
+
+  // Asked again, they're seen, and it comes for them.
+  world.Vanish(1);
+  notices = world.TakeNotices();
+  ASSERT_EQ(notices.size(), 1u);
+  EXPECT_EQ(notices[0].text, "Monsters can see you again.");
+  for (int second = 0; second < 18; ++second) {
+    RunOneSecond(world);
+  }
+  EXPECT_LT(world.players().at(1).health, 100);
+}
+
 TEST(World, TheKeysCallOffAWalk) {
   nanommo::World world;
   world.Join(1, {});

@@ -1,5 +1,6 @@
 #include "client/chat_window.h"
 
+#include <optional>
 #include <string_view>
 
 #include "gtest/gtest.h"
@@ -34,4 +35,25 @@ TEST(ChatWindow, AsksToDuelOrAnswersAfterSlashDuel) {
   EXPECT_TRUE(duel("/duel yield").yield());
   EXPECT_FALSE(nanommo::DuelLine("duel bob").has_value());
   EXPECT_FALSE(nanommo::DuelLine("/duelling").has_value());
+}
+
+TEST(ChatWindow, TakesAGameMasterToTheTwoNumbersAfterSlashTp) {
+  const std::optional<nanommo::protocol::Point> place =
+      nanommo::TeleportPlace("/tp 184 -12.5");
+  ASSERT_TRUE(place.has_value());
+  EXPECT_FLOAT_EQ(place->x(), 184.0f);
+  EXPECT_FLOAT_EQ(place->z(), -12.5f);
+  EXPECT_TRUE(nanommo::TeleportPlace("/tp  3   4").has_value());
+  // Two numbers, and nothing else.
+  EXPECT_FALSE(nanommo::TeleportPlace("/tp 184").has_value());
+  EXPECT_FALSE(nanommo::TeleportPlace("/tp 1 2 3").has_value());
+  EXPECT_FALSE(nanommo::TeleportPlace("/tp here there").has_value());
+  EXPECT_FALSE(nanommo::TeleportPlace("/tpx 1 2").has_value());
+  EXPECT_FALSE(nanommo::TeleportPlace("tp 1 2").has_value());
+}
+
+TEST(ChatWindow, HidesAGameMasterOnSlashInvisible) {
+  EXPECT_TRUE(nanommo::VanishLine("/invisible"));
+  EXPECT_FALSE(nanommo::VanishLine("invisible"));
+  EXPECT_FALSE(nanommo::VanishLine("/invisible now"));
 }

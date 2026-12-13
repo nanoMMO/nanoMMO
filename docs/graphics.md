@@ -217,10 +217,14 @@ The minimap, in the top right, is a disc of the land around you, in a brass ring
 on it. The land's name is the map's title, and the loading screen's as you arrive. Its plus and
 minus, or the mouse wheel over it, show
 25, 45 or 80 metres around you, and its map button, or M, opens the map of the whole land, which
-Escape or M closes. Both show the land's gates, in the colour of where they lead, the NPCs and their
-quest marks, the monsters, with a ring around the one you picked, the other players, where you're
-walking to, and you, as an arrow the way you face. On the minimap, what's past its rim is left out,
-but for the monster you picked and the quests, which wait on the rim. The settings' Interface page
+Escape or M closes. Tab shows it for as long as it's held. The map's window can be dragged, and a
+compass in its corner points along the heading the camera looks along. Both show the land's gates,
+in the colour of where they lead, the NPCs and their
+quest marks, where you're
+walking to, and you, as an arrow the way you face. The map has the monsters as well, with a ring
+around the one you picked, and the other players. The minimap leaves those out, but for the towers
+and the monster you picked, as it does what's past its rim,
+but for that monster and the quests, which wait on the rim. The settings' Interface page
 turns it with the camera, so that what's ahead is up, rather than north, or takes it off the screen
 with "Show the minimap", and then what goes under it, the round trip and the quests you're on, goes
 up into the corner. The map is on M either way. The disc is the map's

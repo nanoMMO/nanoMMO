@@ -83,6 +83,11 @@ TEST(Monsters, SpotsLivingPlayersInSightAndNearHome) {
   EXPECT_EQ(
       nanommo::Spot(monster, {{1, {.x = -1.0f}}, {2, {.x = 0.5f}}}, {1, 2}),
       2u);
+  // Nor a game master who's hidden from it, however near.
+  EXPECT_EQ(nanommo::Spot(monster,
+                          {{1, {.x = -1.0f}}, {2, {.x = 0.5f, .unseen = true}}},
+                          {1, 2}),
+            1u);
 }
 
 TEST(Monsters, SpotsOnlyThePlayersAroundIt) {

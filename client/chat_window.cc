@@ -34,14 +34,16 @@ constexpr ImVec4 kServer{1.0f, 0.83f, 0.3f, 1.0f};
 constexpr ImVec4 kGuild{0.45f, 0.9f, 0.45f, 1.0f};
 constexpr ImVec4 kLand{1.0f, 0.95f, 0.77f, 1.0f};
 
+// What /help lists, which stays under the chat's lines until the next line
+// is said.
 constexpr std::array<const char*, 7> kHelp = {
-    "/g and a line says it to your guild.",
-    "/trade and a name asks that player to trade.",
-    "/duel and a name asks that player to duel.",
-    "/war and a guild's name asks that guild to war.",
-    "/tp and two numbers takes a game master there.",
-    "/invisible hides a game master from monsters.",
-    "/help shows these again.",
+    N_("/g and a line says it to your guild."),
+    N_("/trade and a name asks that player to trade."),
+    N_("/duel and a name asks that player to duel."),
+    N_("/war and a guild's name asks that guild to war."),
+    N_("/tp and two numbers takes a game master there."),
+    N_("/invisible hides a game master from monsters."),
+    N_("/help shows these again."),
 };
 
 bool Same(const protocol::Chat& a, const protocol::Chat& b) {
@@ -304,8 +306,8 @@ std::optional<std::string> ChatWindow::Build(
   ImGui::PushStyleColor(ImGuiCol_FrameBgActive, IM_COL32_BLACK_TRANS);
   ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.0f);
   std::optional<std::string> said;
-  const bool entered = TextField("##say", "", typing_,
-                                 ImGuiInputTextFlags_EnterReturnsTrue);
+  const bool entered =
+      TextField("##say", "", typing_, ImGuiInputTextFlags_EnterReturnsTrue);
   ImGui::PopStyleVar();
   ImGui::PopStyleColor(3);
   if (entered && typing_[0] != '\0') {

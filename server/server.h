@@ -85,6 +85,8 @@ class Server {
   /// to as it closes, or nothing while Consul has none.
   void SetHome(std::optional<protocol::WorldListing> home);
 
+  /// The characters, by name, who can teleport and hide from the monsters.
+  /// Anyone else who asks hears that it's for game masters.
   void SetGameMasters(std::set<std::string> names);
 
   /// Hands the players over to the world's next instance, at the host and port
@@ -273,6 +275,7 @@ class Server {
   /// As Campus Martius, its world's newest instance, and where each player
   /// came from.
   std::optional<protocol::WorldListing> home_;
+  /// The characters who can teleport and hide from the monsters, by name.
   std::set<std::string> game_masters_;
   std::map<uint32_t, Return> returns_;
   /// As Campus Martius, each faction's kills since it last opened, by its id.

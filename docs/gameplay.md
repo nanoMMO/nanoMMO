@@ -273,7 +273,7 @@ for nine more, and a click on one uses it too.
 Drag one onto another to swap them: the client keeps the order in its settings, and the settings'
 Interface page puts the levels' order back. Each shows its icon, in the colour of its first fx, and
 its key, and its name and level when the mouse is over it. A skill you don't
-know yet is greyed out, with the level it needs, or Learn once you've reached it, and one that's
+know yet leaves its slot an empty frame, which fills in once a trainer has taught it, and one that's
 cooling down is shaded, a slice that shrinks clockwise from the top, with the seconds left in the
 middle. The client works that out from the milliseconds the server sends and the cooldown in the
 skills file.
@@ -397,7 +397,7 @@ it can be found: `!` for one you can take, or `?` for one you've done, to turn i
 its quests: what it says, what each asks for and gives, and a button to take it, how many you've
 killed for it, a button to turn it in once you've killed them all, or Done. The quests you're on
 are on the right, under the minimap, or in its place with the minimap off, each with how many
-you've killed for it, with a tick once that's all of them.
+you've killed for it, with a tick once that's all of them. A click on them opens your quests.
 
 T, or the scroll among the buttons in the bottom right, opens your quests (`client/quest_window.h`):
 those you're on, down the left, with a tick by each you've killed enough for, and under them those
@@ -455,6 +455,26 @@ your sword.
 
 Each line goes to everyone in the world, so with a thousand players in a world, the server sends
 each line a thousand times. A guild's lines go to its players alone (below).
+
+`/help` lists what a line that starts with a slash does, under the chat's lines, until the next
+line is said. The client answers it by itself, and the line goes nowhere.
+
+### Game masters
+
+A world's game masters are the characters `NANOMMO_GAME_MASTERS` names, with commas between them
+(`NANOMMO_GAME_MASTERS=Arthur,Morgan docker compose up -d server`), and they have two commands in
+the chat.
+
+- `/tp` and two numbers puts them there at once, east and south in metres, as the minimap has
+  them under it. `World::Teleport` refuses a place nobody can stand on, such as the sea or a tree,
+  and a dead player, and says why in the chat. It calls off where they were walking to.
+- `/invisible` hides them from the monsters, and typed again shows them. A monster that was
+  fighting them forgets them, as `Spot` leaves a hidden player out, and it lasts until they leave
+  the world.
+
+The client sends them in `Input`'s `teleport` and `vanish`, and the server checks the name of the
+character who asked, so a player who isn't a game master hears "That's for game masters." and
+stays where they are. Offline, the world is the client's own, and its player is one.
 
 ## Guilds
 

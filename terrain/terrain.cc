@@ -39,8 +39,7 @@ float IsletHeight(uint32_t seed, float x, float z, float half_size,
   const float hills = Fractal(seed + 303, x / 40.0f, z / 40.0f, 3);
   const float along = std::clamp((x + z) / 2.0f, shore, middle);
   const float from_causeway = std::hypot(x - along, z - along);
-  const float causeway =
-      1.2f - 13.2f * Smooth((from_causeway - 3.0f) / 8.0f);
+  const float causeway = 1.2f - 13.2f * Smooth((from_causeway - 3.0f) / 8.0f);
   return std::max(-12.0f + mound * (16.5f + 3.0f * hills), causeway);
 }
 

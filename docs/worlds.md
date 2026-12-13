@@ -18,6 +18,7 @@ A world takes its port as its first argument (7777 by default), and the rest fro
 | `NANOMMO_CONSUL_HOST` | `127.0.0.1` | Where Consul is, on port 8500 |
 | `NANOMMO_CONTENT` | `content` | The content folder, in the repository it was built from (see [Content](content.md)); the image has its own |
 | `NANOMMO_CAMPUS` | none | `1` makes it its world's Campus Martius, which runs the battle land alone |
+| `NANOMMO_GAME_MASTERS` | none | The characters who can use `/tp` and `/invisible`, by name, with commas between them (see [Game masters](gameplay.md#game-masters)) |
 
 - A world registers with its name, its address, the public host and port, the metrics port, how
   many players it has and when it started, and a health check that turns critical ten seconds

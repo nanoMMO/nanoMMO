@@ -7,6 +7,37 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.116.1 (2026-12-13)
+
+Written on the first live stream, on top of episode 116's code.
+
+- The Meadows have an islet off their south-east shore, eighty metres across, at the end of a
+  causeway a player can walk (`IsletHeight` in `terrain/terrain.cc`, from `islet` in `kLands`). A
+  client from 0.116.0 draws sea there, and a server from 0.116.0 keeps players off it.
+- The map shows while Tab is held as well as on M, its window can be dragged, and a compass in its
+  corner points along the heading the camera looks along.
+- The minimap leaves the monsters and the other players out. It keeps the land, the gates, the
+  NPCs with their quest marks, the towers and the monster you picked, and the map of the whole
+  land shows what it did before.
+- The hotbar shows a skill once it's learnt. A slot whose skill you don't know yet is an empty
+  frame, which fills in when a trainer teaches the skill, where it used to show the skill greyed
+  out with its level or Learn.
+- A click on the quests under the minimap opens the quest log. Give up and Keep it are the same
+  height, as are Log out, Refresh and Continue under the list of worlds.
+- Giving up a quest works offline, where the client's own world used to leave the quest in the
+  log.
+- `/help` in the chat lists the chat's commands under its lines, until the next line is said. The
+  chat's field runs along the bottom of its window from edge to edge, with the window's cut
+  corners, and has no hint in it.
+- Game masters have two commands in the chat. `/tp` and two numbers, east and south in metres as
+  the minimap has them under it, puts them there at once, if a player can stand there, and
+  `/invisible` hides them from the monsters until they type it again or leave. A world takes its
+  game masters from `NANOMMO_GAME_MASTERS`, their characters' names with commas between them,
+  which Compose passes on from your shell, and a player who isn't one hears "That's for game
+  masters.". Offline, the player is one. `Input` has `teleport`, 26, and `vanish`, 27, which a
+  server from 0.116.0 ignores.
+- The new lines are in Romanian too.
+
 ## 0.116.0 (2026-12-11)
 
 - The client for Linux is a download, built on Ubuntu 24.04 with GCC 14 in the Dockerfile's

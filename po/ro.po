@@ -129,6 +129,34 @@ msgstr "Viață $0 / $1"
 msgid "Experience $0 / $1"
 msgstr "Experiență $0 / $1"
 
+#: client/chat_window.cc
+msgid "/g and a line says it to your guild."
+msgstr "/g și un mesaj îl trimite breslei."
+
+#: client/chat_window.cc
+msgid "/trade and a name asks that player to trade."
+msgstr "/trade și un nume propune un schimb acelui jucător."
+
+#: client/chat_window.cc
+msgid "/duel and a name asks that player to duel."
+msgstr "/duel și un nume provoacă acel jucător la duel."
+
+#: client/chat_window.cc
+msgid "/war and a guild's name asks that guild to war."
+msgstr "/war și numele unei bresle o provoacă la război."
+
+#: client/chat_window.cc
+msgid "/tp and two numbers takes a game master there."
+msgstr "/tp și două numere duce un maestru de joc acolo."
+
+#: client/chat_window.cc
+msgid "/invisible hides a game master from monsters."
+msgstr "/invisible ascunde un maestru de joc de monștri."
+
+#: client/chat_window.cc
+msgid "/help shows these again."
+msgstr "/help arată din nou aceste rânduri."
+
 #: client/chat_window.cc client/messages.cc protocol/messages.cc
 msgid "something"
 msgstr "ceva"
@@ -148,10 +176,6 @@ msgstr "[Breaslă] $0"
 #: client/chat_window.cc
 msgid "[Guild] $0:"
 msgstr "[Breaslă] $0:"
-
-#: client/chat_window.cc
-msgid "Press Enter to chat, /g for your guild"
-msgstr "Enter pentru chat, /g pentru breaslă"
 
 #: client/combat_text.cc client/player_frame.cc
 msgid "Level $0"
@@ -1668,6 +1692,10 @@ msgid "I can't think of a story right now."
 msgstr "Acum nu-mi vine în minte nicio poveste."
 
 #: server/server.cc
+msgid "That's for game masters."
+msgstr "Comanda e pentru maeștrii de joc."
+
+#: server/server.cc
 msgid "Campus Martius is closed."
 msgstr "Câmpul lui Marte e închis."
 
@@ -1990,6 +2018,22 @@ msgstr "Nu e niciun duel în curs."
 #: server/world.cc
 msgid "$0 called the duel off."
 msgstr "$0 a anulat duelul."
+
+#: server/world.cc
+msgid "You can't go anywhere now."
+msgstr "Acum nu se poate pleca nicăieri."
+
+#: server/world.cc
+msgid "Nobody can stand there."
+msgstr "Acolo nu poate sta nimeni."
+
+#: server/world.cc
+msgid "Monsters can't see you now."
+msgstr "Monștrii nu mai văd personajul."
+
+#: server/world.cc
+msgid "Monsters can see you again."
+msgstr "Monștrii văd din nou personajul."
 
 #: server/world.cc
 msgid "Nobody here teaches that."
@@ -2839,6 +2883,9 @@ msgstr "Zvelt"
 msgctxt "build"
 msgid "Broad"
 msgstr "Robust"
+
+#~ msgid "Press Enter to chat, /g for your guild"
+#~ msgstr "Enter pentru chat, /g pentru breaslă"
 
 # To check: "uciși" as the war's "Uciși: $0 la $1" counts kills.
 #~ msgid "Campus Martius has closed, with the lead shared, on $0 kill."

@@ -33,8 +33,13 @@ std::optional<std::string> WarName(std::string_view typed);
 /// that player. Nothing, for any other line.
 std::optional<protocol::DuelAction> DuelLine(std::string_view typed);
 
+/// Where a line typed in the chat asks to be taken, when it's /tp and two
+/// numbers, east and south in metres, as the minimap has them under it.
+/// Nothing, for any other line. The server takes game masters alone there.
 std::optional<protocol::Point> TeleportPlace(std::string_view typed);
 
+/// Whether a line typed in the chat is /invisible, which hides a game master
+/// from the monsters, and shows them again.
 bool VanishLine(std::string_view typed);
 
 /// What's said in the world, in the bottom left, over a field to type in,
@@ -63,6 +68,7 @@ class ChatWindow {
   bool open_ = true;
   // Opened with Enter, so the field takes the keys at once.
   bool focus_ = false;
+  // After /help, its lines show under the chat's, until the next line.
   bool help_ = false;
   // The newest line while it was last open.
   std::optional<protocol::Chat> seen_;

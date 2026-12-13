@@ -119,6 +119,34 @@ msgstr ""
 msgid "Experience $0 / $1"
 msgstr ""
 
+#: client/chat_window.cc
+msgid "/g and a line says it to your guild."
+msgstr ""
+
+#: client/chat_window.cc
+msgid "/trade and a name asks that player to trade."
+msgstr ""
+
+#: client/chat_window.cc
+msgid "/duel and a name asks that player to duel."
+msgstr ""
+
+#: client/chat_window.cc
+msgid "/war and a guild's name asks that guild to war."
+msgstr ""
+
+#: client/chat_window.cc
+msgid "/tp and two numbers takes a game master there."
+msgstr ""
+
+#: client/chat_window.cc
+msgid "/invisible hides a game master from monsters."
+msgstr ""
+
+#: client/chat_window.cc
+msgid "/help shows these again."
+msgstr ""
+
 #: client/chat_window.cc client/messages.cc protocol/messages.cc
 msgid "something"
 msgstr ""
@@ -137,10 +165,6 @@ msgstr ""
 
 #: client/chat_window.cc
 msgid "[Guild] $0:"
-msgstr ""
-
-#: client/chat_window.cc
-msgid "Press Enter to chat, /g for your guild"
 msgstr ""
 
 #: client/combat_text.cc client/player_frame.cc
@@ -1633,6 +1657,10 @@ msgid "I can't think of a story right now."
 msgstr ""
 
 #: server/server.cc
+msgid "That's for game masters."
+msgstr ""
+
+#: server/server.cc
 msgid "Campus Martius is closed."
 msgstr ""
 
@@ -1943,6 +1971,22 @@ msgstr ""
 
 #: server/world.cc
 msgid "$0 called the duel off."
+msgstr ""
+
+#: server/world.cc
+msgid "You can't go anywhere now."
+msgstr ""
+
+#: server/world.cc
+msgid "Nobody can stand there."
+msgstr ""
+
+#: server/world.cc
+msgid "Monsters can't see you now."
+msgstr ""
+
+#: server/world.cc
+msgid "Monsters can see you again."
 msgstr ""
 
 #: server/world.cc

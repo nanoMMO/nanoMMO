@@ -515,6 +515,44 @@ TEST_F(ServerTest, PlayersSeeEachOtherUntilOneLeaves) {
       RunUntil([&] { return server_->players() == 1 && !alice.Sees(bob_); }));
 }
 
+TEST_F(ServerTest, TakesGameMastersAloneWhereTheyAsk) {
+  TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
+  ASSERT_TRUE(RunUntil([&] { return alice.Sees(alice_); }));
+  const auto there = [&] {
+    const std::optional<nanommo::Place> at = PlaceOf(alice, alice_);
+    return at && std::abs(at->x - 4.0f) < 0.1f && std::abs(at->z - 3.0f) < 0.1f;
+  };
+  nanommo::protocol::Input teleport;
+  teleport.mutable_teleport()->set_x(4.0f);
+  teleport.mutable_teleport()->set_z(3.0f);
+  nanommo::protocol::Input vanish;
+  vanish.set_vanish(true);
+
+  // Nobody named her a game master, so she hears that, and stays.
+  alice.Send(teleport);
+  ASSERT_TRUE(RunUntil([&] { return alice.notices().size() == 1; }));
+  EXPECT_EQ(alice.notices().back(), "That's for game masters.");
+  EXPECT_FALSE(there());
+  alice.Send(vanish);
+  ASSERT_TRUE(RunUntil([&] { return alice.notices().size() == 2; }));
+  EXPECT_EQ(alice.notices().back(), "That's for game masters.");
+
+  // Named one, she's put there, and the monsters stop seeing her.
+  server_->SetGameMasters({names_[alice_]});
+  alice.Send(teleport);
+  EXPECT_TRUE(RunUntil(there));
+  alice.Send(vanish);
+  ASSERT_TRUE(RunUntil([&] { return alice.notices().size() == 3; }));
+  EXPECT_EQ(alice.notices().back(), "Monsters can't see you now.");
+
+  // Not into the sea, where nobody can stand.
+  teleport.mutable_teleport()->set_x(4000.0f);
+  alice.Send(teleport);
+  ASSERT_TRUE(RunUntil([&] { return alice.notices().size() == 4; }));
+  EXPECT_EQ(alice.notices().back(), "Nobody can stand there.");
+  EXPECT_TRUE(there());
+}
+
 TEST_F(ServerTest, HandsItsPlayersOverToTheNextInstance) {
   // The world's next instance, in this process, on a port of its own.
   absl::StatusOr<std::unique_ptr<nanommo::Server>> next =

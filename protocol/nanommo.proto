@@ -109,7 +109,10 @@ message Input {
   // A herald to go to Campus Martius with, by the NPC's id, sent once, while
   // it's open: they send those sworn to their faction to its base there.
   uint32 march = 25;
+  // A place to be put at once, east and south in metres, sent once. It's for
+  // game masters, and anyone else hears so.
   Point teleport = 26;
+  // Hides a game master from the monsters, or shows them again, sent once.
   bool vanish = 27;
 }
 
