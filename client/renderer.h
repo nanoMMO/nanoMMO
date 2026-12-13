@@ -85,6 +85,9 @@ class Renderer {
 
   void set_cubes(std::vector<Cube> cubes) { cubes_ = std::move(cubes); }
 
+  const std::vector<Cube>& ground() const { return ground_; }
+  void set_ground(std::vector<Cube> ground) { ground_ = std::move(ground); }
+
   /// What the last Draw asked the GPU for: the terrain, the trees and the
   /// sea.
   struct Work {
@@ -155,6 +158,7 @@ class Renderer {
   std::function<void(Atmosphere&)> adjust_;
   Camera3D camera_ = GameCamera();
   std::vector<Cube> cubes_;
+  std::vector<Cube> ground_;
   std::vector<Figure> figures_;
   uint32_t target_ = 0;
   uint32_t target_player_ = 0;

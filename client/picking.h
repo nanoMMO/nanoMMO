@@ -3,12 +3,16 @@
 
 #include <raylib.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string_view>
 #include <vector>
 
 #include "client/animator.h"
+#include "client/cube.h"
+#include "content/items.h"
+#include "protocol/nanommo.pb.h"
 #include "terrain/terrain.h"
 
 namespace nanommo {
@@ -47,6 +51,12 @@ bool Picked(const Figure& figure, uint32_t target, uint32_t target_player);
 /// Where the ray first meets the ground, if it does within the farthest
 /// anyone sees, such as the spot under the mouse.
 std::optional<Vector3> PickGround(const Terrain& terrain, const Ray& ray);
+
+std::vector<Cube> GroundCubes(const protocol::World& world,
+                              const ItemTable& items, const Terrain& terrain);
+
+std::optional<std::size_t> PickCube(const std::vector<Cube>& cubes,
+                                    const Ray& ray, Vector3 you);
 
 }  // namespace nanommo
 

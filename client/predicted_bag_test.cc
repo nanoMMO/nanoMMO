@@ -93,3 +93,20 @@ TEST(PredictedBag, TakesOneOffAStackThatsUsed) {
   predicted.Act(server, use);
   EXPECT_EQ(predicted.Shown(server, 0.0f).bag().at(2).count(), 2u);
 }
+
+TEST(PredictedBag, DropsAnItemAtOnceAndLeavesPickingUpToTheServer) {
+  const nanommo::ItemTable items = Items();
+  nanommo::PredictedBag predicted(items);
+  nanommo::protocol::Inventory server;
+  (*server.mutable_bag())[0] = Of(kSword);
+  nanommo::protocol::ItemAction pick_up;
+  pick_up.set_pick_up(1);
+  predicted.Act(server, pick_up);
+  EXPECT_FALSE(predicted.ahead());
+
+  nanommo::protocol::ItemAction drop;
+  *drop.mutable_drop() = nanommo::InBag(0);
+  predicted.Act(server, drop);
+  EXPECT_TRUE(predicted.ahead());
+  EXPECT_FALSE(predicted.Shown(server, 0.05f).bag().contains(0));
+}

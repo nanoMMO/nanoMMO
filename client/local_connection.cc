@@ -198,6 +198,11 @@ void LocalConnection::Show() {
       }
     }
   }
+  if (full) {
+    for (const protocol::GroundItem& item : world_.GroundNear(kYou)) {
+      *world.add_ground() = item;
+    }
+  }
   world.set_sent(NowMicros());
   // Our own part goes last, as in a server's datagram.
   world.MergeFrom(YouIn(kYou, world_.players().at(kYou),

@@ -368,6 +368,8 @@ int main(int argc, char* argv[]) {
     nanommo::Pointing pointing = nanommo::Pointing::kNothing;
     // Whoever the pointer's on, by Who, whose name shows while it's there.
     std::optional<uint64_t> pointed;
+    std::optional<nanommo::protocol::GroundItem> pointed_item;
+    uint32_t pick_up = 0;
     // Our faction, while we're in Campus Martius, where the others are our
     // rivals, or 0, and its standards, each in its holder's colour.
     uint32_t rival_of = 0;
@@ -552,6 +554,8 @@ int main(int argc, char* argv[]) {
                                      content->factions);
         renderer.set_cubes(nanommo::StandardCubes(*terrain, standards));
       }
+      renderer.set_ground(
+          nanommo::GroundCubes(world, content->items, *terrain));
       // The sky the server sent, as much of it as the player wants.
       renderer.set_sky(world.sky(), {.day_night = settings.graphics.day_night,
                                      .weather = settings.graphics.weather});
@@ -617,17 +621,26 @@ int main(int argc, char* argv[]) {
             npc == nullptr ? nanommo::PickMonster(renderer.figures(), ray,
                                                   opponent, enemy, rival_of)
                            : nullptr;
+        const std::optional<std::size_t> item =
+            npc == nullptr && monster == nullptr
+                ? nanommo::PickCube(renderer.ground(), ray, here)
+                : std::nullopt;
         if (npc != nullptr) {
           pointing = nanommo::Pointing::kNpc;
         } else if (monster != nullptr) {
           pointing = nanommo::Pointing::kMonster;
+        } else if (item) {
+          pointing = nanommo::Pointing::kItem;
+          pointed_item = world.ground(static_cast<int>(*item));
         }
         if (const nanommo::Figure* anyone =
                 nanommo::PickAnyone(renderer.figures(), ray)) {
           pointed = nanommo::Who(*anyone);
         }
         if (nanommo::ClickedWorld()) {
-          if (npc == nullptr) {
+          if (pointed_item) {
+            pick_up = pointed_item->id();
+          } else if (npc == nullptr) {
             // A tap on the ground walks there, so on a touch screen it keeps
             // what's picked.
             if (monster != nullptr || !nanommo::TouchScreen()) {
@@ -647,7 +660,8 @@ int main(int argc, char* argv[]) {
         }
         // A double click on the ground, or a tap, walks there, around what's
         // in the way.
-        if (npc == nullptr && monster == nullptr && nanommo::WalkHere()) {
+        if (npc == nullptr && monster == nullptr && !pointed_item &&
+            nanommo::WalkHere()) {
           if (const std::optional<Vector3> ground =
                   nanommo::PickGround(*terrain, ray);
               ground && terrain->Walkable(ground->x, ground->z)) {
@@ -769,6 +783,16 @@ int main(int argc, char* argv[]) {
                                .target_player = target_player});
       nanommo::DrawCombatText(combat_text, renderer.figures(),
                               renderer.camera());
+      if (pointed_item) {
+        if (const auto item =
+                content->items.by_id.find(pointed_item->stack().item());
+            item != content->items.by_id.end()) {
+          ImGui::SetTooltip(
+              "%s", nanommo::NameOf(item->second,
+                                    nanommo::CountOf(pointed_item->stack()))
+                        .c_str());
+        }
+      }
       // Over the nameplates, and under the windows.
       if (death_screen.Build(dead, connection->world().respawn())) {
         nanommo::protocol::Input respawn = sent;
@@ -930,6 +954,9 @@ int main(int argc, char* argv[]) {
       if (std::optional<nanommo::protocol::ItemAction> in_bag =
               bag_window.Build(bag, connection->trade().yours())) {
         item = std::move(in_bag);
+      }
+      if (pick_up != 0 && !item) {
+        item.emplace().set_pick_up(pick_up);
       }
       if (item) {
         nanommo::protocol::Input ask = sent;

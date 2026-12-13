@@ -42,7 +42,7 @@ void UpdateCursor(Pointing pointing) {
   int cursor = MOUSE_CURSOR_DEFAULT;
   if (ImGui::GetIO().WantCaptureMouse) {
     cursor = GuiCursor();
-  } else if (pointing == Pointing::kNpc) {
+  } else if (pointing == Pointing::kNpc || pointing == Pointing::kItem) {
     cursor = MOUSE_CURSOR_POINTING_HAND;
   } else if (pointing == Pointing::kMonster) {
     cursor = MOUSE_CURSOR_CROSSHAIR;

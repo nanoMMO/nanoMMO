@@ -523,6 +523,9 @@ void Renderer::Draw() const {
   for (const Cube& cube : cubes_) {
     DrawCube(cube);
   }
+  for (const Cube& cube : ground_) {
+    DrawCube(cube);
+  }
   if (flag_) {
     DrawModelEx(spire_, {flag_->x, flag_->y + kPole.y / 2.0f, flag_->z},
                 {0.0f, 1.0f, 0.0f}, 0.0f, kPole, kFlag);

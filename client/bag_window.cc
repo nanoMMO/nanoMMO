@@ -353,7 +353,7 @@ std::optional<protocol::ItemAction> ItemSlot(const ItemTable& items,
       action = MoveTo(place, InBag(*empty), stack->count() / 2);
     }
     if (ImGui::MenuItem(TrLabel("Drop"))) {
-      *action.emplace().mutable_destroy() = place;
+      *action.emplace().mutable_drop() = place;
     }
     ImGui::EndPopup();
   }
@@ -490,7 +490,7 @@ std::optional<protocol::ItemAction> BagWindow::BuildThrowAway(
           .c_str());
   ImGui::Spacing();
   if (GameButton("Drop", {Ui(150.0f), 0.0f}, true)) {
-    *action.emplace().mutable_destroy() = place;
+    *action.emplace().mutable_drop() = place;
     open = false;
   }
   ImGui::SameLine();
