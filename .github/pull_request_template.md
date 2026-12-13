@@ -9,4 +9,4 @@ How you tried it, in the game or with a test.
 - [ ] A change in behaviour comes with a test, where a test can show it.
 - [ ] The docs in `docs/` say what changed, where they described it.
 - [ ] New words the players see are in the translations, through `scripts/po.py extract` and
-      `scripts/po.py update`, in Romanian too if you can.
+      `scripts/po.py update`.
