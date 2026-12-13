@@ -47,6 +47,8 @@ message ItemAction {
     uint32 use = 2;
     // Throw away all of what's there.
     Place destroy = 3;
+    Place drop = 4;
+    uint32 pick_up = 5;
   }
 }
 
@@ -335,6 +337,13 @@ message Event {
   uint32 amount = 4;
 }
 
+message GroundItem {
+  uint32 id = 1;
+  items.Stack stack = 2;
+  float x = 3;
+  float z = 4;
+}
+
 message World {
   uint32 you = 1;
   repeated Player players = 2;
@@ -397,6 +406,7 @@ message World {
   // keeps them as it has them, and as still near you.
   repeated uint32 held_players = 31;
   repeated uint32 held_monsters = 32;
+  repeated GroundItem ground = 33;
 }
 
 // What's falling, or hanging in the air. Each land has its own: rain and

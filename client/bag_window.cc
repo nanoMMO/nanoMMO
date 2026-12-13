@@ -352,7 +352,7 @@ std::optional<protocol::ItemAction> ItemSlot(const ItemTable& items,
         empty) {
       action = MoveTo(place, InBag(*empty), stack->count() / 2);
     }
-    if (ImGui::MenuItem(TrLabel("Throw away"))) {
+    if (ImGui::MenuItem(TrLabel("Drop"))) {
       *action.emplace().mutable_destroy() = place;
     }
     ImGui::EndPopup();
@@ -478,18 +478,18 @@ std::optional<protocol::ItemAction> BagWindow::BuildThrowAway(
                           ImGuiCond_Always, {0.5f, 0.5f});
   bool open = true;
   std::optional<protocol::ItemAction> action;
-  BeginPanel("Throw away?", &open,
+  BeginPanel("Drop?", &open,
              ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove |
                  ImGuiWindowFlags_NoSavedSettings);
   const char* name = item != nullptr ? NameOf(*item) : Tr("this item");
   ImGui::TextUnformatted(
       absl::Substitute(
-          TrN("Throw away the $1, for good?",
-              "Throw away all $0 of the $1, for good?", CountOf(*stack)),
+          TrN("Drop the $1 on the ground?",
+              "Drop all $0 of the $1 on the ground?", CountOf(*stack)),
           CountOf(*stack), name)
           .c_str());
   ImGui::Spacing();
-  if (GameButton("Throw away", {Ui(150.0f), 0.0f}, true)) {
+  if (GameButton("Drop", {Ui(150.0f), 0.0f}, true)) {
     *action.emplace().mutable_destroy() = place;
     open = false;
   }
