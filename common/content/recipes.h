@@ -10,10 +10,8 @@
 
 namespace nanommo {
 
-/// The recipes in text format, by id, or what's wrong with them: a field
-/// recipes.proto doesn't have, a recipe with no id or with another's, one with
-/// no level, one that takes no time, or nothing, or none of an item, or makes
-/// none.
+/// The recipes in text format by id, or what's wrong, such as an unknown field,
+/// a missing or shared id, no level or time, or a zero count taken or made.
 absl::StatusOr<std::map<uint32_t, recipes::Recipe>> ParseRecipes(
     std::string_view text);
 

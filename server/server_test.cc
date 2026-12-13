@@ -446,10 +446,9 @@ class ServerTest : public ::testing::Test {
             .ok());
   }
 
-  // alice, sworn to Concordia, plays in the world by its herald, the world's
-  // first NPC, and goes with them to the campus, open until closes, which the
-  // world hears from Consul. Returns her there, once she's arrived, and the
-  // world has let her go.
+  // alice, sworn to Concordia, plays by the world's herald, its first NPC, and
+  // goes with them to the campus, open until `closes` as Consul tells the
+  // world. Returns her once there and let go by the world.
   std::unique_ptr<TestPlayer> MarchAlice(nanommo::Server& world,
                                          nanommo::Server& campus,
                                          const nanommo::Content& content,
@@ -1928,11 +1927,9 @@ TEST_F(ServerTest, ATradeRedisCantTakeIsCalledOff) {
       prometheus::TextSerializer().Serialize(metrics_.registry()->Collect()),
       "nanommo_players_dropped_total{why=\"trade\"} 2\n"));
 
-  // Once Redis is back, and asked again, they come back with what it has.
-  // Redis ran the trade's script once it was back, as the world had sent it
-  // before giving up on its answer, so that's both bags from after the trade;
-  // had the world not sent it, it would be both from before. Either way, the
-  // sword is in one bag, where a dupe would have it in both.
+  // Once Redis is back and asked again, they return as it has them. Redis ran
+  // the trade script the world sent before giving up, which gives both bags
+  // after the trade, and the sword is in one bag, not two as in a dupe.
   std::this_thread::sleep_for(std::chrono::milliseconds(1500));
   TestPlayer alice_back(io_, *client_tls_, (*market)->port(), Token(alice_));
   TestPlayer bob_back(io_, *client_tls_, (*market)->port(), Token(bob_));
@@ -2109,10 +2106,9 @@ TEST_F(ServerTest, ADuelBlowLandsWhereTheClientDrewThemUpToTheMost) {
         });
   };
 
-  // Bob runs off, west, where there's no gate, and once her newest world has
-  // him out of the dagger's reach, she swings, saying her client drew him 150
-  // milliseconds before it, when he was in reach. Her blow lands, though he's
-  // further off still.
+  // Bob runs off west, where there's no gate, and once her newest world has him
+  // past the dagger's reach she swings, saying her client drew him 150 ms
+  // before, in reach. Her blow lands though he's further off still.
   nanommo::protocol::Input run;
   run.set_x(-1.0f);
   run.set_run(true);
@@ -2129,10 +2125,9 @@ TEST_F(ServerTest, ADuelBlowLandsWhereTheClientDrewThemUpToTheMost) {
   stop.set_sequence(2);
   alice.Send(stop);
 
-  // Once that swing's over, she swings again, saying her client drew him a
-  // second before, when he was beside her. The server goes back 200
-  // milliseconds at most, when he was out of reach, so she runs after him,
-  // as fast as he runs, and her blow never comes.
+  // After that swing she swings again, saying her client drew him a second
+  // before, beside her. The server goes back 200 ms at most, out of reach, and
+  // she runs after him as fast as he runs, which keeps her blow from landing.
   ASSERT_TRUE(RunUntil([&] { return !swinging() && apart() > 3.0f; }));
   swing.set_sequence(3);
   swing.set_drawn(alice.world().sent() - 1'000'000);

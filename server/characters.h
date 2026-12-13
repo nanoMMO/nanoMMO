@@ -29,12 +29,9 @@ class Characters {
   absl::StatusOr<std::vector<protocol::CharacterListing>> List(
       uint32_t account);
 
-  /// A new character, which gets the starting kit as it first enters its
-  /// world, and looks as the player chose, or, without looks, as its id
-  /// picks. An InvalidArgument error says what's wrong with the name or the
-  /// looks, an AlreadyExists error that it's taken in the world, and a
-  /// ResourceExhausted one that the account has kCharactersPerWorld there
-  /// already.
+  /// A new character, kitted out on first entry and looking as chosen or as its
+  /// id picks. Errors are InvalidArgument for name or looks, AlreadyExists for
+  /// a taken name and ResourceExhausted at kCharactersPerWorld.
   absl::StatusOr<uint32_t> Create(
       uint32_t account, const std::string& world, const std::string& name,
       const std::optional<protocol::Looks>& looks = std::nullopt);

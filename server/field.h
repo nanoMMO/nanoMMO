@@ -11,14 +11,9 @@
 
 namespace nanommo {
 
-// Campus Martius's field: the bosses at its standards, as entities, each made
-// of the components it needs, beside the world's players and monsters. A
-// warden is a Monster, the boss its kind makes, as a component, with the
-// standard it Holds, the Side it fights for, which is none of the factions',
-// what each faction's blows have taken from it, its Contest, and the id the
-// clients know it by. A guardian is the same, with a faction's Side. A tower
-// is a Tower, with its faction's Side and a Contest, and nothing that thinks.
-// Nothing of a unit goes to the clients but its id, as a monster's.
+// Campus Martius units are EnTT entities. A warden has Monster, Holds, a
+// neutral Side, a Contest of faction damage and a client id, a guardian the
+// same with a faction's Side, and a tower Tower, Side and Contest.
 
 /// The id the clients know a unit by, which is from the world's monsters' ids,
 /// so that it goes to them as a monster, and is none of theirs.

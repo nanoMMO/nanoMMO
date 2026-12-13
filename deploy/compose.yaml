@@ -1,11 +1,7 @@
-# nanoMMO's servers from a release's images, on a Linux machine of your own
-# with Docker and Docker Compose. A release has this file and env.example
-# among its files, and "From a release" in docs/deployment.md has the steps,
-# from cp env.example .env to docker compose up -d --wait.
-#
-# Players reach the login server on port 7778, the worlds on 7777 and 7787,
-# with their Campus Martius on 7779 and 7789, over TCP and UDP, and browsers
-# the gateway on 8090. MySQL, Redis and Consul stay on Compose's network.
+# nanoMMO servers from a release's images on your own Linux machine, set up as
+# in "From a release" in docs/deployment.md. Players reach login on 7778, worlds
+# on 7777 and 7787, campuses on 7779 and 7789 over TCP and UDP, and browsers the
+# gateway on 8090, while MySQL, Redis and Consul stay inside.
 name: nanommo
 
 services:
@@ -56,10 +52,9 @@ services:
       retries: 30
     restart: unless-stopped
 
-  # The authority and the servers' certificate, in a volume, signed for the
-  # address players reach this machine at, which the certificate has to name.
-  # Run again with another address, it signs a new certificate from the same
-  # authority.
+  # The authority and server certificate, in a volume, signed for the address
+  # players reach this machine at, which it has to name. A rerun with another
+  # address signs a new one from the same authority.
   certificates:
     image: ${NANOMMO_IMAGES:?set it in .env}/certificates:${NANOMMO_VERSION:?set it in .env}
     command: ["/tls", "${NANOMMO_PUBLIC_HOST:?set it in .env}"]

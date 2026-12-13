@@ -17,12 +17,9 @@ protocol::Player ToProtocol(uint32_t id, const Player& player);
 protocol::Monster ToProtocol(uint32_t id, const Monster& monster);
 protocol::Npc ToProtocol(uint32_t id, const Npc& npc);
 
-/// What a player's own client is told about them each tick, beside the world
-/// near them: who they are, their experience and the next level's, their
-/// skills and how long each has left to cool down, how long until they rise
-/// again, what they're making and how far it's got, the land and its ground's
-/// seed, the last of their numbered inputs applied, if any, and where they are
-/// with it applied.
+/// What a player's client hears about them each tick, who they are, experience
+/// to the next level, cooldowns, rise and crafting timers, land and ground
+/// seed, and the last numbered input applied with their place.
 protocol::World YouIn(uint32_t id, const Player& player, uint32_t seed,
                       int land, std::optional<uint32_t> acked);
 

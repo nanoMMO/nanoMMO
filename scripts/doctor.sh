@@ -1,10 +1,7 @@
 #!/bin/sh
-# Checks that this machine has what building and running nanoMMO takes: the
-# tools, the libraries, Docker, the ports the servers listen on and the
-# servers' certificates. It says what to do about each thing that's missing,
-# and ends with one command that installs every missing package, with Homebrew
-# on macOS and apt on Ubuntu. It exits 1 when the game can't build or run
-# without something.
+# Checks this machine has the tools, libraries, Docker, free ports and
+# certificates nanoMMO needs, says how to fix gaps and ends with one Homebrew or
+# apt command, exiting 1 when something blocks the game.
 set -u
 cd "$(dirname "$0")/.."
 
@@ -63,11 +60,9 @@ if has ninja; then
 else
   want "ninja: not found" ninja ninja-build
 fi
-# The compiler the release preset builds with, which CXX names, if it's set.
-# The game is C++23, and two of the parts it uses came late to the compilers
-# (GCC 14, Clang 19 and Xcode 16.3): a member function that takes its object
-# as a parameter, and a subscript operator with two indexes. So we ask the
-# compiler to compile both.
+# The compiler the release preset uses, CXX if set. C++23 explicit object
+# parameters and two-index subscripts came late (GCC 14, Clang 19, Xcode 16.3),
+# which is why we ask it to compile both.
 compiler=${CXX:-c++}
 if ! has "$compiler"; then
   if $mac; then

@@ -131,10 +131,9 @@ absl::Status Trades::Complete(uint32_t id, Inventory& bag, Inventory& other_bag,
     news_.insert({id, other});
     return why;
   };
-  // First each side gives up what it offered, so that its bag has that room
-  // for what it gets. Each place has to have the item still, and at least as
-  // many as were offered, or Take fails: a kill can add to a stack that's
-  // offered, and what it adds stays the player's.
+  // Each side gives up its offer before it gets, which makes room in its bag.
+  // Take fails unless each place still has the item, at least as many as
+  // offered, while a kill's addition to an offered stack stays the player's.
   for (std::size_t side = 0; side < 2; ++side) {
     for (const auto& [slot, stack] : offers[side]->bag()) {
       if (!SameItem(after[side].At(InBag(slot)), stack) ||

@@ -204,10 +204,9 @@ message Player {
   uint32 faction = 18;
 }
 
-// How a player looks under what they wear, as they chose it, making their
-// character: places in the rig's builds and in the figures file's lists of
-// skins, hair colours and ways to wear the hair, and in the players' colours,
-// for the colour their clothes are dyed in.
+// How a player looks under their clothes, as chosen at character making, as
+// places in the rig builds, the figures file's skin, hair colour and hair style
+// lists, and the player colours for dyed clothes.
 message Looks {
   uint32 build = 1;
   uint32 skin = 2;
@@ -290,10 +289,9 @@ enum Channel {
   CHANNEL_LAND = 2;
 }
 
-// A sentence from a server, which the client says in its player's language.
-// Its English is its key, as the client's own strings' are: the translation
-// is looked up by it, and it shows where there's none. $0 to $9 in it are its
-// args, in order.
+// A server sentence the client says in its player's language, keyed by its
+// English as client strings are, which shows where a translation is missing. $0
+// to $9 in it are its args, in order.
 message Message {
   string text = 1;
   // A plural: text is its English for one, and this its English for any
@@ -725,11 +723,9 @@ message Crafting {
   uint32 done = 2;
 }
 
-// Campus Martius, while it's open: how many seconds it has left, and in it,
-// each faction's kills since it opened, by the faction's id, the faction
-// that holds each standard, by the standard's id in the campus file, with
-// none for one its warden holds still, and each faction's score, from its
-// kills, standards and towers taken, and its towers standing.
+// Campus Martius while open, with seconds left, faction kills by faction id,
+// each standard's holder by campus file id, none while its warden holds, and
+// faction scores from kills, standards and towers taken, and towers standing.
 message Battle {
   uint32 left = 1;
   map<uint32, uint32> kills = 2;

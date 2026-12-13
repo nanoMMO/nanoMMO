@@ -116,10 +116,9 @@ absl::StatusOr<uint32_t> Characters::Create(
   if (const absl::Status checked = CheckUsername(name); !checked.ok()) {
     return checked;
   }
-  // The login server has no content to tell how many of each look there are,
-  // so it keeps any that fit their columns, and every client wraps each
-  // round to what there is: a look that's out of range draws as one there
-  // is, the same for everyone, so there's nothing in it to cheat with.
+  // The login server has no content to count the looks, which keeps those that
+  // fit their columns while clients wrap each round to what exists. An
+  // out-of-range look draws the same for all, giving a cheat no edge.
   std::vector<std::string> values = {absl::StrCat(account), world, name};
   const char* chosen = "NULL, NULL, NULL, NULL, NULL";
   if (looks) {

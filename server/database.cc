@@ -205,21 +205,18 @@ absl::StatusOr<Result> Database::RunOnce(
     }
     // It's prepared again next time.
     reads_.erase(kept);
-    // A connection that's gone stale since it was prepared fails as it runs.
-    // A read changed nothing, so it runs again, on a new connection, unless
-    // we're in a transaction, which went with the old one. One that waited
-    // out its timeout found MySQL not answering, and asking again would wait
-    // as long again.
+    // A connection gone stale since the prepare fails as it runs. A read
+    // changed no data and runs again on a new connection unless a transaction
+    // went with the old one, while a timeout means MySQL isn't answering.
     if (!absl::IsUnavailable(result.status()) || in_transaction_ ||
         TimedOut(start)) {
       return result;
     }
   }
   absl::StatusOr<Statement> prepared = Prepare(mysql_, sql);
-  // MySQL drops a connection that sits idle for eight hours, and a restart
-  // drops them all. Nothing has run yet, so we connect again and retry,
-  // unless we're in a transaction, which went with the connection, or MySQL
-  // didn't answer in time.
+  // MySQL drops a connection idle for eight hours, and a restart drops them
+  // all. No statement has run yet, which makes reconnecting safe, unless a
+  // transaction went with the connection or MySQL didn't answer in time.
   if (absl::IsUnavailable(prepared.status()) && !in_transaction_ &&
       !TimedOut(start)) {
     const absl::Status connected = Connect();

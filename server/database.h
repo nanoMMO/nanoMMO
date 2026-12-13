@@ -63,20 +63,15 @@ class Database {
   /// The most reads a connection keeps prepared.
   static constexpr std::size_t kMostReads = 64;
 
-  /// Values go apart from the SQL, one for each ?, so they stay values. A
-  /// duplicate key comes back as an AlreadyExists error, a lost connection as
-  /// Unavailable, and a lock waited for too long, or a deadlock, as Aborted.
-  /// A SELECT is prepared the first time it runs, and kept, so that it runs
-  /// in one round trip after that, not two. A statement MySQL doesn't answer
-  /// in time fails as Unavailable, and so does each after it, at once, until
-  /// the timeouts' fail_fast is over.
+  /// Values bind apart from the SQL, one per ?, and SELECTs stay prepared. A
+  /// duplicate key is AlreadyExists, a lock wait or deadlock Aborted, and a
+  /// lost connection or timeout Unavailable, then at once until fail_fast ends.
   absl::StatusOr<Result> Run(std::string_view sql,
                              const std::vector<std::string>& values = {});
 
-  /// Runs the statements as one transaction, so that either all of them
-  /// happen, or none does: none if one of them fails, or if the connection
-  /// goes. A lost connection isn't tried again inside a transaction, as what
-  /// ran before it on that connection is gone.
+  /// Runs the statements as one transaction, which a failed statement or a lost
+  /// connection rolls back whole. A lost connection isn't retried inside one,
+  /// since what ran before it on that connection is gone.
   absl::Status Transaction(const std::function<absl::Status()>& statements);
 
  private:

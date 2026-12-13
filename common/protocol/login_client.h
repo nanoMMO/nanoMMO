@@ -11,16 +11,14 @@
 
 namespace nanommo {
 
-/// How long a login waits for the login server's answer, once it has the
-/// server's address: connecting, shaking hands, asking and the reply. A login
-/// that takes longer is one a player's given up on. Looking the address up
-/// can take longer, as asio waits for the system's lookup to end.
+/// How long a login waits for the login server once it has the address, through
+/// connecting, handshake, ask and reply, past which a player has given up. The
+/// address lookup can take longer, as asio waits on the system's.
 inline constexpr std::chrono::seconds kLoginDeadline{5};
 
-/// Sends the request to the login server over TLS, and waits for its reply,
-/// or returns why it couldn't: DeadlineExceeded when the reply didn't come
-/// within the deadline, as from a login server that's hung. Unauthenticated
-/// is a certificate from an authority other than the one tls trusts.
+/// Sends the request to the login server over TLS and waits for the reply, or
+/// says why not, DeadlineExceeded for a hung server or Unauthenticated for a
+/// certificate from an authority tls doesn't trust.
 absl::StatusOr<protocol::LoginReply> LogIn(
     const std::string& host, uint16_t port, asio::ssl::context& tls,
     const protocol::LoginRequest& request,

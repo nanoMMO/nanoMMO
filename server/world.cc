@@ -760,10 +760,9 @@ void World::Dress(Player& player) const {
       player.stats.weapon = &item->second.weapon();
     }
   }
-  // Less to wear can mean less health to have, and a swing with a weapon
-  // that's been put away is over, before its blow lands. After, it plays out,
-  // with the effect it started with, as putting the weapon away and back
-  // would end it early, for the next swing to start sooner.
+  // Less to wear can mean less health, and putting a weapon away ends its swing
+  // before the blow lands. After the blow the swing plays out as it began, or
+  // swapping the weapon would cut it short for a quicker next swing.
   player.health = std::min(player.health, MaxHealthOf(player));
   if (player.motion == Motion::kSkill && player.stats.weapon != before &&
       !landed && content_->skills.by_id.at(player.skill).effect().weapon()) {
@@ -1187,10 +1186,9 @@ void World::Step(std::chrono::nanoseconds time) {
   {
     ZoneScopedN("monsters");
     const auto start = std::chrono::steady_clock::now();
-    // Nobody's sent what's outside the cells near the players, and a monster
-    // there has nobody in its sight or its leash. So it thinks once in
-    // kFarTicks ticks, on a tick of its own, with all the time it's missed. A
-    // boss thinks every tick, as its whole land hears it rise.
+    // Nobody's sent what's outside the cells near players, and a monster there
+    // has nobody in sight or leash, which lets it think once in kFarTicks with
+    // the time missed. A boss thinks per tick, as its whole land hears it rise.
     players_in = CellsOf(players_);
     const std::set<Cell> watched = Watched(players_in);
     thinking_ = {};
@@ -1209,11 +1207,9 @@ void World::Step(std::chrono::nanoseconds time) {
     }
     thinking_.took = std::chrono::steady_clock::now() - start;
   }
-  // Each of the field's units is a boss, and thinks every tick, as one does,
-  // of the players in its cell and those round it that it fights: a
-  // guardian, those who aren't its faction's. One that's fallen is Settle's.
-  // A boss that's gone home has forgotten whoever hurt it, and its contest
-  // starts again too.
+  // Field units are bosses that think per tick of the players they fight in and
+  // round their cell, a guardian those outside its faction. Settle has the
+  // fallen, and a boss gone home forgets its foes and restarts its contest.
   if (field_ != nullptr) {
     ZoneScopedN("field");
     const auto start = std::chrono::steady_clock::now();
@@ -1600,15 +1596,10 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
           }
         });
   }
-  // The players they may hurt too, their opponent in a duel and enemies at
-  // war, each when it's for them or all around, but a player isn't pushed or
-  // thrown, as their own keys move them. A player can run from a blow as fast
-  // as the one who swung, so it's checked against where the player's client
-  // drew them, a moment in the past. A monster's hit where it is, above, as
-  // it's pushed and thrown from there: it stands still to swing, and comes to
-  // whoever hurt it, so where a client drew it a moment ago is near enough.
-  // Most blows are by players in neither a duel nor a war, nor in Campus
-  // Martius, who can't hurt a player.
+  // Players they may hurt, a duel opponent or war enemy, take blows at them or
+  // all round but aren't pushed, as keys move them. A player can outrun a blow,
+  // which checks where their client drew them, while a monster stands to swing
+  // and is hit where it is. Most blows are by players who can't hurt one.
   if (duels_.Opponent(id) == 0 && !wars_.contains(player.guild) &&
       !kLands[player.land].battle) {
     return;

@@ -13,16 +13,10 @@
 
 namespace nanommo {
 
-/// The trades between the players in one copy of a land, which its World
-/// keeps, so that both players are always in it. A player asks another to
-/// trade, and the trade opens once the other asks them back. Each side offers
-/// stacks from their bag, by their places, and gold, and once both sides are
-/// ready, each gets what the other offered.
-///
-/// Nothing a client says is trusted. What's offered is held where it is until
-/// the trade's over, each change to an offer takes the trade to its next
-/// revision, which a ready has to name, and the trade gives nothing unless
-/// each place still has what was offered.
+/// The trades in one copy of a land, kept by its World with both players in it,
+/// opening when the asked player asks back and swapping offered stacks and gold
+/// once both are ready. Trusting no client, it holds offers in place, makes a
+/// ready name the latest revision and checks places still hold their offers.
 class Trades {
  public:
   /// The player asks the other to trade, in place of anyone they asked before.
@@ -44,11 +38,9 @@ class Trades {
   /// until the trade's over, as the trade takes what was offered from there.
   bool Holds(uint32_t id, const protocol::Place& place) const;
 
-  /// What the player offers from their bag, in place of what they offered
-  /// before: copies of the stacks at the offer's places, whole, and gold they
-  /// have. Neither side is ready any more, as there's something new to look
-  /// at, and the trade's at its next revision. Or the error says why not, in
-  /// words for the player.
+  /// Replaces the player's offer with copies of whole stacks at its places and
+  /// gold they have, unreadying both sides at the trade's next revision. Or the
+  /// error says why not, in words for the player.
   absl::Status Offer(uint32_t id, const Inventory& bag, const ItemTable& items,
                      const protocol::TradeOffer& offer);
 
@@ -57,12 +49,9 @@ class Trades {
   /// they aren't trading, or are ready for offers that have changed since.
   absl::StatusOr<bool> Ready(uint32_t id, bool ready, uint32_t revision);
 
-  /// Once both sides are ready: each bag gives up what it offered and gets
-  /// what the other offered, all of it or none, and the trade's over. Each
-  /// place offered has to have at least as many as it did, of the same item
-  /// with the same rolls. If one hasn't, a bag hasn't room, or a side hasn't
-  /// the gold it offered, neither side is ready any more, and the error says
-  /// why, in words for both players.
+  /// Once both are ready, each bag swaps its offer for the other's, all or
+  /// none, ending the trade. Places need as many of the same item with the same
+  /// rolls, with bag room and gold, or neither is ready and both get the error.
   absl::Status Complete(uint32_t id, Inventory& bag, Inventory& other_bag,
                         const ItemTable& items);
 

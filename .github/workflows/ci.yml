@@ -10,14 +10,9 @@ on:
   workflow_dispatch:
 
 jobs:
-  # Decides what this run checks. A private repository pays for its minutes,
-  # so its pushes get the quick checks, and the slow ones (clang-tidy, the
-  # sanitizers, the fuzzers) run at night or by hand. A public one runs them
-  # all on every push, for free. And a check that passed on this exact tree
-  # before, say after a rebase that moved commits but not code, isn't run again.
-  # A private repository's runners have two processors where a public one's
-  # have four, and a branch's first run there, with empty caches, takes about
-  # twice as long as a public run, which the jobs' time limits leave room for.
+  # Picks this run's checks. Private repositories pay for minutes, which leaves
+  # clang-tidy, sanitizers and fuzzers to nights or by hand there. A tree that
+  # passed before isn't rerun, and time limits allow for slower private runners.
   gate:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -398,10 +393,9 @@ jobs:
         with: { path: .passed, key: "passed-windows-${{ needs.gate.outputs.tree }}" }
 
   deploy:
-    # A repository with a runner on its server says so in its NANOMMO_DEPLOY
-    # variable. Elsewhere, the job would wait for a runner that never comes.
-    # It deploys once the checks that ran have passed: in a private
-    # repository, the slow ones are the night's.
+    # A repository with a runner on its server sets NANOMMO_DEPLOY, as the job
+    # would wait for one elsewhere. It deploys once the checks that ran pass,
+    # the slow ones in a private repository being the night's.
     if: >-
       !cancelled() && needs.build.result == 'success' &&
       !contains(needs.*.result, 'failure') &&

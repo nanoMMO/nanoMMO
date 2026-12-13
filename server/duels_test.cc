@@ -280,10 +280,9 @@ TEST(Duels, ASwingAtWhereTheyWereMissesWithoutCompensation) {
   world.Join(2, {.name = "bob", .x = 1.0f});
   StartDuel(world);
 
-  // Alice's client draws bob 100 milliseconds in the past, and with a round
-  // trip of 50 to the server on top, the latest she's seen of him as her blow
-  // lands is where he was 150 milliseconds before: in reach. The server
-  // checks where he is now, and it misses.
+  // Alice's client draws bob 100 ms in the past, and a 50 ms round trip on top
+  // puts the latest she's seen of him as her blow lands 150 ms back, in reach.
+  // The server checks where he is now, which misses.
   SwingAsBobRunsOff(world);
   EXPECT_EQ(world.players().at(2).health, 100);
 }

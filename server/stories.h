@@ -17,12 +17,9 @@ constexpr std::size_t kStoryWords = 3;
 /// words, split at spaces and commas, in lowercase. Nothing if there are none.
 std::optional<std::string> StoryPrompt(std::string_view words);
 
-/// The story as lines of chat, each of at most kMaxChatLength bytes, broken
-/// after the last sentence that fits, or between words in a sentence that
-/// doesn't. A word longer than a line gets lines of its own, cut between two
-/// of its characters. A story that ran out of tokens stops in the middle of a
-/// sentence, so the story ends at its last full stop, or question or
-/// exclamation mark, when it has one.
+/// The story as chat lines of up to kMaxChatLength bytes, broken after the last
+/// sentence that fits or between words, cutting an overlong word. A story cut
+/// off by its token limit ends at its last full sentence.
 std::vector<std::string> StoryLines(std::string_view story);
 
 }  // namespace nanommo

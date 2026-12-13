@@ -1,10 +1,9 @@
 groups:
   - name: nanommo
     rules:
-      # A world's instances tick together while one hands its players over to
-      # the other, so their ticks add up. Its Campus Martius ticks apart, with
-      # campus="1", as adding its ticks to the world's would hide a world that
-      # falls behind.
+      # A world's instances tick together during a handover, which sums their
+      # ticks. Campus Martius ticks apart with campus="1", since adding it would
+      # hide a world falling behind.
       - alert: WorldFallingBehind
         expr: sum by (world, campus) (rate(nanommo_tick_duration_seconds_count[30s])) < 19
         for: 1m
@@ -25,26 +24,17 @@ groups:
         annotations:
           summary: "Serials that more than one item has, as an item and its copy do: {{ $value }}"
 
-  # What players get, as our service level objectives measure it: each
-  # indicator as the share of what went wrong, over the windows the alerts
-  # below compare. They're recording rules, worked out every 30 seconds, so the
-  # alerts and the reliability dashboard read a number rather than redo it,
-  # and each window is as much of it as Prometheus has.
-  #
-  # The alerts after them are in the same group, so that each reads what the
-  # rules recorded at that same evaluation, as a group's rules run in order.
+  # Service level indicators, the share gone wrong over the alert windows,
+  # recorded per 30 s for alerts and dashboard. The alerts share the group,
+  # whose rules run in order, which lets them read this evaluation's records.
   - name: slos
     interval: 30s
     rules:
-      # The share of each world's ticks over the last minute that weren't on
-      # time, within their 50 milliseconds, out of the 20 a second it owes, as
-      # main.cc's kTicksPerSecond is 20. In a handover, two instances tick, so
-      # it's capped at all of them. rate() divides by its whole window, so a
-      # series younger than the window would look like a world that missed
-      # ticks: one counts once it has a minute's samples, at 2 seconds a scrape,
-      # or all but one. A world that's down, or gone from Prometheus's targets,
-      # though it was there in the last day, misses every tick, as WorldDown has
-      # it. Its Campus Martius has its own, as for WorldFallingBehind.
+      # Each world's share of late ticks over the last minute, beyond 50 ms, of
+      # main.cc's 20 a second, capped for handovers. rate() divides by the whole
+      # window, which makes a young series look late, and a series counts from a
+      # minute of 2 s scrapes, less one. A world down or dropped from targets in
+      # the last day is all late, as for WorldDown, and the campus has its own.
       - record: world:nanommo_tick_errors:ratio_rate1m
         expr: >-
           1 - clamp_max(
@@ -80,10 +70,9 @@ groups:
           avg_over_time(world:nanommo_tick_errors:ratio_rate1m[3d])
           and count_over_time(world:nanommo_tick_errors:ratio_rate1m[3d]) >= 4320
 
-      # Requests the login server didn't answer within five seconds, or
-      # couldn't answer at all, out of all of them. A wrong password is
-      # answered: it's the player's mistake, not ours. Prometheus 3 writes
-      # each bucket's bound as a float as it scrapes it, so 5 is "5.0".
+      # Login requests unanswered within five seconds, or at all, out of all of
+      # them, where a wrong password counts as answered. Prometheus 3 scrapes
+      # bucket bounds as floats, which makes 5 "5.0".
       - record: nanommo_login_errors:ratio_rate5m
         expr: >-
           1 - sum(rate(nanommo_login_duration_seconds_bucket{result!="failed", le="5.0"}[5m]))
@@ -101,11 +90,9 @@ groups:
           1 - sum(rate(nanommo_login_duration_seconds_bucket{result!="failed", le="5.0"}[6h]))
           / sum(rate(nanommo_login_duration_seconds_count[6h]))
 
-      # 1 while MySQL is more than 30 seconds behind Redis: the saver's last
-      # flush that saved everyone ended over 30 seconds ago, or the saver's
-      # gone, though it was there in the last day, and 0 while it isn't. Its
-      # average over a window is the share of that time the saves were stale,
-      # once Prometheus has watched for half the window, as for the ticks.
+      # 1 while MySQL trails Redis by over 30 s, as the saver's last full flush
+      # ended over 30 s ago or it vanished in the last day, else 0. The window
+      # average is the stale share once Prometheus has watched half the window.
       - record: nanommo_saves_stale
         expr: >-
           (time() - max(nanommo_saver_flushed_timestamp_seconds) > bool 30)
@@ -119,15 +106,10 @@ groups:
       - record: nanommo_saves_stale:ratio_rate6h
         expr: avg_over_time(nanommo_saves_stale[6h]) and count_over_time(nanommo_saves_stale[6h]) >= 360
 
-      # Each objective allows so much to go wrong over 30 days, its error
-      # budget: 0.1% of the ticks, 1% of the logins, 0.1% of the time for the
-      # saves. These alert on how fast a budget's going, its burn rate, where 1
-      # spends it in exactly the 30 days, as the SRE Workbook's multiwindow,
-      # multi-burn-rate alerts do. A page, at 14.4 times over the last hour,
-      # which spends 2% of a month's budget in that hour, or at 6 times over six
-      # hours, 5%, each while its short window, a twelfth as long, still burns
-      # as fast, so that the alert ends soon after the burning does. A ticket at
-      # 1 times over three days, 10%. Each alert's value is its burn rate.
+      # Burn rates of 30-day error budgets (0.1% of ticks, 1% of logins, 0.1% of
+      # save time), 1 spending it in 30 days, as in the SRE Workbook multiwindow
+      # alerts. Pages fire at 14.4 over an hour or 6 over six hours while a
+      # twelfth as long a window agrees, tickets at 1 over three days.
       - alert: TicksBurningBudget
         expr: >-
           (world:nanommo_tick_errors:ratio_rate1h / 0.001 > 14.4

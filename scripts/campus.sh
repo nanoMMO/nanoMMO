@@ -1,9 +1,7 @@
 #!/bin/sh
-# Calls a world's Campus Martius open, out of its hours, for so many minutes
-# from now, as an admin, such as "scripts/campus.sh Ember 10", or with 0 ends
-# the call, leaving it to its hours. The call goes into Redis, which the campus
-# reads each second, and which drops it once it's over. The time is this
-# machine's, so its clock needs to be the servers'.
+# Calls a world's Campus Martius open for the minutes given, as an admin, as in
+# "scripts/campus.sh Ember 10", or ends the call with 0. The call goes through
+# Redis on this machine's clock, which has to match the servers'.
 set -eu
 
 world=$1

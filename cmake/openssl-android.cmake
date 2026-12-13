@@ -1,7 +1,6 @@
-# OpenSSL for Android, which has none for apps to link. The client's TLS is
-# OpenSSL's, through asio, so this builds the long-term release's two
-# libraries with the NDK, static, and gives them the names
-# find_package(OpenSSL) gives on a computer. It takes Perl and make.
+# OpenSSL for Android, which offers apps none, for the client's TLS through
+# asio. It builds the LTS release's two static libraries with the NDK under the
+# names find_package(OpenSSL) gives on a computer, and needs Perl and make.
 include(ExternalProject)
 include(ProcessorCount)
 ProcessorCount(cores)
@@ -15,10 +14,9 @@ else()
   message(FATAL_ERROR "OpenSSL has no target here for ${ANDROID_ABI}")
 endif()
 
-# Configure finds the NDK's compiler by ANDROID_NDK_ROOT and on the PATH.
-# OpenSSL writes the folders it's configured for into its library, which
-# would put this machine's in the client. It's configured for /usr/local, its
-# own default, and DESTDIR installs it under the build's folder.
+# Configure finds the NDK compiler by ANDROID_NDK_ROOT and the PATH. OpenSSL
+# writes its configured folders into the library, which is why it's configured
+# for its default /usr/local and DESTDIR puts it under the build folder.
 set(openssl_install ${CMAKE_BINARY_DIR}/openssl)
 set(openssl_prefix ${openssl_install}/usr/local)
 set(openssl_env ${CMAKE_COMMAND} -E env

@@ -1,13 +1,8 @@
 name: Release
 
-# A version's tag, such as v0.115.0, builds the servers' images for amd64 and
-# arm64 on GitHub's runners, pushes them to GitHub's container registry, and
-# makes the version's release on GitHub, with its notes from CHANGELOG.md, a
-# Compose file that runs the images on a machine of your own, the servers'
-# programs and the client for Linux on both processors, the client for a
-# browser, and their checksums.
-# Run by hand, on a branch or a step's tag, it makes a draft, which the
-# repository's collaborators see and the public doesn't.
+# A version tag like v0.115.0 pushes amd64 and arm64 server images to GHCR and
+# makes a release with CHANGELOG.md notes, a Compose file, server programs,
+# Linux and browser clients and checksums, or by hand a draft collaborators see.
 on:
   push:
     tags: ['v*']
@@ -43,10 +38,9 @@ jobs:
             # one to release.
             scripts/release-notes.sh "$version" > /dev/null
           fi
-          # The images are named after the repository, as
-          # ghcr.io/nenuadrian/nanommo/server, which keeps the private
-          # repository's rehearsals apart from the public's releases. GHCR
-          # takes names in lower case, and bash's ,, lowers the repository's.
+          # Images are named after the repository, as
+          # ghcr.io/nenuadrian/nanommo/server, which parts private rehearsals
+          # from public releases, and bash's ,, lowers it, as GHCR wants.
           {
             echo "version=$version"
             echo "images=ghcr.io/${GITHUB_REPOSITORY,,}"
@@ -80,11 +74,9 @@ jobs:
 
       - uses: actions/checkout@v7
 
-      # ccache's files from an earlier run of this job on the same tag or
-      # branch and processor go into BuildKit's cache mount before the
-      # builds, and back into GitHub's cache after them, as in CI. GitHub
-      # keeps a cache with the tag or branch that saved it, which helps a
-      # release that's run again, while a new version's release starts cold.
+      # ccache files from an earlier run on the same tag or branch and processor
+      # go into BuildKit's cache mount for the builds and back to GitHub's
+      # cache, which helps reruns while new versions start cold.
       - id: ccache
         uses: actions/cache@v6
         with:
@@ -205,10 +197,9 @@ jobs:
           digest=$(docker buildx imagetools inspect "$IMAGE:$VERSION" --format '{{json .Manifest}}' | jq -r .digest)
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
 
-      # The index's provenance, which says which workflow, commit and
-      # repository built it, signed with Sigstore and pushed beside it in
-      # GHCR. GitHub stores a private repository's attestations on Enterprise
-      # Cloud alone, which leaves the rehearsals in ours without them.
+      # The index provenance, naming its workflow, commit and repository, signed
+      # with Sigstore and pushed beside it. GitHub keeps private attestations on
+      # Enterprise Cloud alone, which leaves our rehearsals without.
       - if: ${{ !github.event.repository.private }}
         uses: actions/attest-build-provenance@v4
         with:
@@ -234,10 +225,9 @@ jobs:
           path: dist
           merge-multiple: true
 
-      # The Compose file that runs the release's images on a machine of your
-      # own, and the settings it reads, with the release's version and
-      # images. The settings' file is env.example, as GitHub may rename a
-      # file whose name starts with a dot.
+      # The Compose file for running the release images on your own machine, and
+      # its settings with the version and images, named env.example as GitHub
+      # may rename a file starting with a dot.
       - name: Add the files for self-hosting
         run: |
           mkdir -p dist

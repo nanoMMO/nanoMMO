@@ -20,10 +20,9 @@
 namespace nanommo {
 namespace {
 
-// The ways a player gets from one thing to the next, which a path follows.
-// A quest's ASKS_FOR isn't one of them, and nor is an item's INTO a recipe,
-// as one item doesn't get a player to a recipe that takes others too: a new
-// player CRAFTS it once they reach them all.
+// The ways a player gets from one thing to the next, which paths follow.
+// ASKS_FOR and INTO aren't ways, as one item can't reach a recipe that takes
+// others, which a new player CRAFTS once they reach all.
 constexpr std::string_view kWays =
     "STARTS_IN|STARTS_WITH|KNOWS|GATE|SPAWNS|STANDS|DROPS|SUMMONS|GIVES|"
     "REWARDS|TEACHES|NEXT|CRAFTS|MAKES|ENLISTS|FIGHTS_IN";
@@ -108,10 +107,9 @@ absl::StatusOr<std::set<std::string>> Reached(const smollergraph::Graph& graph,
   return Names(*reached);
 }
 
-// A recipe needs all it takes, where everything else needs a way in. So a
-// new player crafts each recipe once they reach every item it takes, and what
-// that makes may go into another, so it goes round, until a round crafts
-// nothing new.
+// A recipe needs all it takes, where other things need one way in. A new player
+// crafts a recipe once they reach all its items, round after round since its
+// output may feed another, until a round crafts no new item.
 absl::Status Craft(const smollergraph::Graph& graph, Builder& add) {
   absl::StatusOr<smollergraph::Result> inputs = smollergraph::Execute(
       graph, "MATCH (i:Item)-[:INTO]->(r:Recipe) RETURN r.name, i.name");
@@ -222,10 +220,9 @@ absl::Status AddContentGraph(const Content& content,
     }
   }
 
-  // What each NPC teaches and gives, the faction each herald swears players
-  // to, and the land each faction fights in, which has no gate, from its base
-  // there, what each quest pays and asks for, and the swing each skill goes on
-  // into.
+  // What NPCs teach and give, the factions heralds swear players to and the
+  // gateless land each faction fights in from its base, what quests pay and ask
+  // for, and the swing each skill goes on into.
   for (const auto& [id, kind] : content.npcs.kinds) {
     for (const uint32_t skill : kind.teaches()) {
       add.Relationship(kind.name(), "TEACHES",
@@ -308,11 +305,9 @@ absl::StatusOr<std::vector<std::string>> Unreachable(
 
 absl::StatusOr<std::vector<std::string>> Cycles(
     const smollergraph::Graph& graph) {
-  // What each recipe leads to: a shortest path from it to each item it makes,
-  // what that goes into makes, and so on. smollerGraph's Cypher can't give a
-  // path's two ends one variable, and the shortest path from a node to itself
-  // is no path at all, so the way back is a path from the recipe to what went
-  // into it.
+  // What each recipe leads to, by shortest paths to its outputs and on.
+  // smollerGraph Cypher can't bind both ends to one variable or find a loop,
+  // which makes the way back run from recipe to inputs.
   absl::StatusOr<smollergraph::Result> leads = smollergraph::Execute(
       graph,
       "MATCH p = shortestPath((r:Recipe)-[:MAKES|INTO*]->(i:Item)) "

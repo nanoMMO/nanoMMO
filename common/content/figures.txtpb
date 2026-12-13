@@ -1,12 +1,9 @@
 # proto-file: content/figures.proto
 # proto-message: nanommo.figures.Figures
 
-# A player is a person under what they wear: a limb for each bone of the arms
-# and the legs, a flat one for each foot, a ball for each hand, the chest, the
-# belly, the hips and the neck, and a ball for the head, with two eyes. Each
-# part is placed on the rig as it stands with its arms out to the sides (see
-# rig.txtpb). Every part but the eyes is white, which takes on the player's
-# skin.
+# A player is a person under their clothes, a limb per arm and leg bone, flat
+# feet, ball hands, chest, belly, hips, neck and a two-eyed head, on the
+# arms-out rig of rig.txtpb. All but the eyes are white, taking the skin colour.
 
 # The arm, from the shoulder to the elbow, then to the wrist, a little thinner
 # at each, and the hand, a little past the wrist along the arm.

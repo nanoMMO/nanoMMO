@@ -13,21 +13,17 @@ bases { faction: 1 x: 0 z: -40 }
 bases { faction: 2 x: 34.6 z: 20 }
 bases { faction: 3 x: -34.6 z: 20 }
 
-# Four standards, named after the legions' before the eagle stood for them
-# all: the Eagle in the middle, 40 metres from each base, and one between each
-# two bases, 28 metres out and 35.5 from both, the Wolf between Concordia's and
-# Fortuna's, the Horse between Fortuna's and Victoria's and the Boar between
-# Victoria's and Concordia's. A Warden of Mars holds each as Campus Martius
-# opens, and the faction that beats it has a Guardian hold it for them.
+# Four standards named after the legions' before the eagle, the Eagle in the
+# middle, 40 m from each base, and three 28 m out between bases, 35.5 m from
+# both. A Warden of Mars holds each, then a Guardian of whoever beats it.
 points { id: 1 name: "Eagle" x: 0 z: 0 warden: 5 guardian: 6 }
 points { id: 2 name: "Wolf" x: 24.2 z: -14 warden: 5 guardian: 6 }
 points { id: 3 name: "Horse" x: 0 z: 28 warden: 5 guardian: 6 }
 points { id: 4 name: "Boar" x: -24.2 z: -14 warden: 5 guardian: 6 }
 
-# Three towers by each base, 8 metres from it towards the field's middle and
-# 50 degrees apart, so that its dead come back beside them to defend them.
-# Another faction takes one by beating it, and a base whose towers have all
-# fallen is broken.
+# Three towers by each base, 8 m towards the middle and 50 degrees apart, where
+# its dead come back to defend them. Another faction takes one by beating it,
+# and a base whose towers have all fallen is broken.
 towers { faction: 1 x: 0 z: -32 kind: 7 }
 towers { faction: 1 x: 6.1 z: -34.9 kind: 7 }
 towers { faction: 1 x: -6.1 z: -34.9 kind: 7 }

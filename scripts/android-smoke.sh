@@ -1,13 +1,8 @@
 #!/bin/sh
-# Installs the Android client's APK on the emulator or the phone that adb
-# reaches, starts it offline and waits for the Meadows in its log, then starts
-# it again towards the servers and checks that it's up at its login screen. A
-# screenshot of both goes in the folder given (default build-android/smoke),
-# and the host after it is where the servers are (default 10.0.2.2, which is
-# the emulator's name for this computer). It's run by hand after
-# cmake --build --preset android, as CI builds and tests the client on Linux and
-# Windows. With more than one device, ANDROID_SERIAL names which.
-#   scripts/android-smoke.sh [folder] [host]
+# Installs the Android APK on the device adb reaches, or ANDROID_SERIAL's, and
+# screenshots it offline and at the login screen for host (default 10.0.2.2,
+# this machine to the emulator). Run by hand, as CI tests Linux and Windows.
+#   cmake --build --preset android && scripts/android-smoke.sh [folder] [host]
 set -eu
 
 cd "$(dirname "$0")/.."

@@ -23,11 +23,9 @@ if(EMSCRIPTEN OR ANDROID)
   set(NANOMMO_CLIENT_ONLY ON)
 endif()
 
-# A build for Android is handed out, as is a client packed for a release's
-# download, and a status's trace and the debugging information would carry the
-# folders of the machine that built it. There the compiler writes paths from
-# the repository's top in their place, such as client/audio.cc, with the
-# build's own folder as build, and on Android the NDK's as ndk.
+# Android builds and release clients are handed out, which makes the compiler
+# write paths in traces and debug info from the repository top, as
+# client/audio.cc, with build and ndk for those folders.
 option(NANOMMO_PACKAGE "Build the client for a release's download" OFF)
 if(ANDROID OR NANOMMO_PACKAGE)
   add_compile_options(
@@ -47,12 +45,10 @@ if(NANOMMO_SANITIZE)
 endif()
 
 include(FetchContent)
-# raylib, rlImGui and prometheus-cpp take patches of ours, from tools/patches,
-# and the build makes the tests' certificates with scripts/certificates.sh.
-# Windows has no patch or sh, so there they're Git for Windows', from beside the
-# git we find, and never another on the PATH: GitHub's runners have Strawberry
-# Perl's patch 2.5.9, which can't apply ours. Git's sh, from its bin, puts Git's
-# tools on the PATH for the script.
+# raylib, rlImGui and prometheus-cpp take patches from tools/patches, and
+# scripts/certificates.sh makes the test certificates. Windows uses the patch
+# and sh of Git for Windows, beside the git found, as runners' Strawberry Perl
+# patch 2.5.9 fails on ours, and its sh puts Git's tools on the PATH.
 if(WIN32)
   find_package(Git REQUIRED)
   # git is in Git's cmd or bin, or in its mingw64/bin.
@@ -95,10 +91,9 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(protobuf)
 include(${protobuf_SOURCE_DIR}/cmake/protobuf-generate.cmake)
-# The protoc preset builds protobuf's compiler for this machine and stops
-# here, before the libraries a computer's build needs installed. The web and
-# Android builds run that protoc, which is of the same version as their
-# protobuf.
+# The protoc preset builds protobuf's compiler for this machine and stops here,
+# before the libraries a computer build needs. Web and Android builds run that
+# protoc, matching their protobuf version.
 option(NANOMMO_PROTOC_ONLY "Build protoc alone, for this machine" OFF)
 if(NANOMMO_PROTOC_ONLY)
   return()
@@ -126,10 +121,9 @@ FetchContent_Declare(
   raylib
   URL https://github.com/raysan5/raylib/archive/refs/tags/6.2.tar.gz
   URL_HASH SHA256=df7a13129b1bec9e73a6962efff170beba310ee6eab8f94cd000b7316b4db5ee
-  # On OpenGL ES, raylib 6.2 transposes one matrix on the CPU, as the first
-  # WebGL couldn't, but hands WebGL an array of them, the bones', untransposed;
-  # the patch transposes those on the CPU too. Without it, people in a browser
-  # grow spindles.
+  # On OpenGL ES raylib 6.2 transposes one matrix on the CPU, as WebGL 1
+  # couldn't, but hands WebGL the bone matrix array untransposed, which the
+  # patch fixes. Without it, people in a browser grow spindles.
   PATCH_COMMAND ${NANOMMO_PATCH} -p1 -i ${PROJECT_SOURCE_DIR}/tools/patches/raylib-webgl-bone-matrices.patch
   SYSTEM
 )
@@ -142,12 +136,9 @@ FetchContent_Declare(
   rlimgui
   URL https://github.com/raylib-extras/rlImGui/archive/5c17e70e98ae9f50ca94bdcad0e3b3536b46a203.tar.gz
   URL_HASH SHA256=008e1f8012549c561ae00fce52a5b2c81e3d52604f270cd8ade9ee6d299a166d
-  # On Android, raylib's window counts as full screen, and rlImGui sizes a
-  # full screen's GUI by the monitor, which raylib's Android platform gives as
-  # 0 by 0, with a warning for each of the two a frame. The patch takes the
-  # screen's size there. raylib's sizes are in pixels on Android too, so the
-  # patch leaves the icons' font at its size, as in a browser, where rlImGui
-  # would scale it by the screen's density.
+  # raylib's Android window counts as full screen, which rlImGui sizes by a
+  # monitor reported as 0 by 0, warning twice a frame, and the patch uses the
+  # screen size. Pixel sizes keep the icon font unscaled, as in a browser.
   PATCH_COMMAND ${NANOMMO_PATCH} -p1 -i ${PROJECT_SOURCE_DIR}/tools/patches/rlimgui-android-display.patch
 )
 # In a browser, raylib draws with WebGL 2, which is OpenGL ES 3.0, and a
@@ -265,11 +256,9 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(httplib)
 
-# smollerGraph, the graph database from its own series, as a library, for
-# checking the content as a graph (common/content/graph.h). It names Abseil, and its
-# sg names httplib, as we do, so, declared after both, it builds with ours,
-# httplib's lookups set for ThreadSanitizer; its tests, and the GoogleTest
-# they use, stay out when another project fetches it.
+# smollerGraph, the graph database from its own series, for checking content as
+# a graph (common/content/graph.h). Declared after Abseil and httplib, it builds
+# with ours, TSan settings included, without its tests.
 FetchContent_Declare(
   smollergraph
   URL https://github.com/nenuadrian/smollerGraph/archive/refs/tags/v0.20.2.tar.gz

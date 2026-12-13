@@ -180,10 +180,9 @@ services:
     healthcheck:
       test: ["CMD", "curl", "-fso", "/dev/null", "consul:8500/v1/agent/health/service/id/Frost-7787"]
 
-  # Each world's Campus Martius, where its factions fight, on a server of its
-  # own: the world's, as another of its instances, which runs the battle land
-  # alone, and is open on its hours or when scripts/campus.sh calls it. Bots
-  # reach it by the world's name, as they do its next instance.
+  # Each world's Campus Martius, where its factions fight, on its own server as
+  # another instance of the world, running the battle land alone, open on its
+  # hours or when scripts/campus.sh calls it. Bots reach it by the world name.
   campus:
     extends:
       service: server
@@ -310,11 +309,9 @@ services:
 
   prometheus:
     image: prom/prometheus:v3.16.0
-    # Tempo writes the metrics it makes from the spans into Prometheus, rather
-    # than Prometheus scraping them, and each sample can carry the trace it
-    # came from, an exemplar.
-    # It keeps 31 days, rather than its default 15, so that an error budget
-    # over 30 days has all of them, on a volume of its own.
+    # Tempo writes span metrics into Prometheus, each sample able to carry its
+    # trace as an exemplar. Prometheus keeps 31 days, past its default 15, on
+    # its own volume, which gives a 30-day error budget all its data.
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus

@@ -49,10 +49,9 @@ enum class SpanKind {
   kConsumer = 5,
 };
 
-/// A piece of a trace's work, from when it starts to when it ends, or goes out
-/// of scope. While it's open, it's its thread's current span, which the next
-/// span started on the thread is part of. A span started while tracing is off
-/// records nothing.
+/// A piece of a trace's work, from its start to its end or scope exit. While
+/// open it's the thread's current span, parent of the next one started there,
+/// and one started while tracing is off records no data.
 class Span {
  public:
   /// What a span records, which only tracing.cc knows.
@@ -100,11 +99,9 @@ SendSpans PostTo(const std::string& endpoint);
 /// waiting is dropped.
 inline constexpr std::size_t kMostWaitingSpans = 4096;
 
-/// Turns tracing on for this process: from now on, its spans are the
-/// service's, and a thread of their own sends them, once a second, or as
-/// soon as there's a batch of them. With a registry, it counts the spans it
-/// drops there. Tracing is off until this is called, so tests, and a server
-/// run without a collector, record nothing.
+/// Turns tracing on, making spans the service's, sent by their own thread once
+/// a second or per batch, with drops counted in a given registry. Tracing
+/// starts off, keeping tests and runs without a collector quiet.
 void StartTracing(std::string service, SendSpans send,
                   prometheus::Registry* registry = nullptr);
 

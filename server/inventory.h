@@ -16,11 +16,9 @@ namespace nanommo {
 /// pair, which is never.
 uint64_t NewSerial();
 
-/// What a player carries, in a bag of kBagSlots, and wears, an item in each
-/// slot, kept as the message that's saved and sent. Each change takes it to
-/// its next revision. Items the table doesn't have, such as one taken out of
-/// the content, stay where they are, so that nothing is lost by a mistake in
-/// the file, but they can't be worn, used or stacked.
+/// What a player carries in a bag of kBagSlots and wears, an item a slot, as
+/// the saved and sent message, revised per change. Items the table lacks stay
+/// put, losing none to a content mistake, but can't be worn, used or stacked.
 class Inventory {
  public:
   static constexpr uint32_t kBagSlots = nanommo::kBagSlots;
@@ -55,10 +53,9 @@ class Inventory {
   /// if it gave any, so that they're saved.
   void Number(const ItemTable& table);
 
-  /// Moves count of what's at from to to, or all of it given zero: into an
-  /// empty place, onto a stack of the same item, as many as it has room for,
-  /// or swapping with what's there. What's worn has to be worn in its slot.
-  /// Or the error says why not, in words for the player.
+  /// Moves count of what's at from to to, or all of it for zero, into an empty
+  /// place, onto a stack of the same item as room allows, or swapping. Worn
+  /// items go in their slot, and an error says why not in words for the player.
   absl::Status Move(const ItemTable& table, const protocol::Place& from,
                     const protocol::Place& to, uint32_t count = 0);
 

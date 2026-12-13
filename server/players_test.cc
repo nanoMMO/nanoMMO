@@ -566,10 +566,9 @@ TEST_F(PlayersTest, AFlushTriedTwiceRecordsATradeOnce) {
         {{id_, giver}, {*other, taker}}, {}, trade);
   };
 
-  // The batch goes into MySQL, which commits it. Should the saver not hear
-  // so, as when the connection drops, the trade's still in the stream, and
-  // its players unsaved, as another save of it leaves them, and it tries the
-  // batch again.
+  // The batch goes into MySQL, which commits it. A saver that misses the reply,
+  // as when the connection drops, still has the trade in the stream with its
+  // players unsaved, and tries the batch again.
   ASSERT_TRUE(save().ok());
   ASSERT_TRUE(players.Flush().ok());
   ASSERT_TRUE(save().ok());

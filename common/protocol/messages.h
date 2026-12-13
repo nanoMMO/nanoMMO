@@ -85,10 +85,9 @@ Sentence Make(std::string_view one, std::string_view many, uint64_t count,
 
 }  // namespace messages_internal
 
-/// A server's sentence, by its English, with a part for each of its
-/// placeholders, in order: a number, a Name, the content's Of, or a sentence
-/// of its own. It marks the English for the template too, as N_ marks the
-/// client's.
+/// A server sentence by its English, with a part per placeholder in order, a
+/// number, a Name, content's Of or a nested sentence. It marks the English for
+/// the template too, as N_ marks the client's.
 template <typename... Parts>
 Sentence Msg(std::string_view text, Parts... parts) {
   return messages_internal::Make(

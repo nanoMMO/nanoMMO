@@ -9,10 +9,9 @@
 
 namespace nanommo {
 
-/// A war between two guilds of a world, as MySQL has it: the guild that
-/// asked, the one that said yes, by their ids and names, how many of the
-/// other side's players each has killed, and how long it has left. A guild is
-/// in one war at a time.
+/// A war between two guilds of a world in MySQL, with the guild that asked and
+/// the one that agreed, by ids and names, each side's kills of the other and
+/// its time left. A guild is in one war at a time.
 struct War {
   uint32_t id = 0;
   uint32_t challenger = 0;
@@ -29,10 +28,9 @@ struct War {
   }
 };
 
-/// A player killed by an enemy at war, for the war's score: the war, the
-/// killer and the one they killed, by their ids, and the killer's guild, whose
-/// side it counts for. The server gives it an id of its own, so that the saver
-/// records it once, however many times it's handed it.
+/// A player killed by an enemy at war, for the score, with the war, killer,
+/// victim and killer's guild by id. The server gives it an id, which lets the
+/// saver record it once however often it's handed it.
 struct WarKill {
   std::string id;
   uint32_t war = 0;
@@ -41,10 +39,9 @@ struct WarKill {
   uint32_t guild = 0;
 };
 
-/// Which war kills score: a victim scores for a war once every five minutes
-/// at most, so that a player can't run up their guild's score on a friend in
-/// the other guild who keeps coming back to die. The kill happens either way.
-/// It's the server's to remember, so an instance starts with none.
+/// Which war kills score, a victim at most once per five minutes, which stops a
+/// guild farming a friend in the other guild. The kill happens either way, and
+/// an instance starts without this, which is the server's to remember.
 class Scoring {
  public:
   static constexpr std::chrono::minutes kOnceEvery{5};

@@ -1,15 +1,11 @@
-# The servers built for gdb, from the Dockerfile's debug stage, on top of
-# compose.yaml, for debugging on your own machine, never on a server:
+# The servers built for gdb from the Dockerfile debug stage over compose.yaml,
+# for your own machine, with the client offline under gdb on a virtual display.
 #
 #   export COMPOSE_FILE=compose.yaml:compose.debug.yaml
 #   docker compose up -d --wait server
 #   docker compose exec server gdb -q -p 1
-#
-# One image for every service here, so Compose builds the stage once. The
-# client runs offline under gdb, on a virtual display:
-#
 #   docker compose run --rm client
-#
+
 services:
   server:
     image: nanommo-debug

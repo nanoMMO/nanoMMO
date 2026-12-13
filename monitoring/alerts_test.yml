@@ -203,10 +203,9 @@ tests:
             exp_annotations:
               summary: MySQL has been over 30 seconds behind Redis 242 times as long as its error budget allows
 
-  # Twenty logins a minute, two of them refused, as a wrong password is,
-  # which is fine, and from an hour in, half of them fail. Over the hour, that
-  # burns the budget 11.9 times as fast as it lasts, short of 14.4, and over
-  # the six hours, which have only had 75 minutes, about 9 times, past 6.
+  # Twenty logins a minute, two refused for wrong passwords, which is fine, then
+  # half failing from an hour in, burning the budget 11.9 times over the hour,
+  # short of 14.4, and about 9 over the six-hour window's 75 minutes, past 6.
   - name: Logins fail
     interval: 1m
     input_series:

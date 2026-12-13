@@ -11,10 +11,9 @@
 
 namespace nanommo {
 
-/// Where each player has been, a place a tick, for the last second, which a
-/// World keeps. A client draws everyone else a moment in the past, so a blow
-/// it aimed at a player can be checked against where that player was then,
-/// not where they are now.
+/// Where each player has been, a place per tick for the last second, kept by a
+/// World. Clients draw others a moment in the past, which lets a blow be
+/// checked against where its target was then.
 class History {
  public:
   /// A second: more than any blow goes back.

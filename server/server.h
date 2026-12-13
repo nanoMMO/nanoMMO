@@ -57,11 +57,9 @@ struct Return {
 
 class Server {
  public:
-  /// Starts the server, or returns why it couldn't, such as the port
-  /// being taken. Clients connect over TLS, with the context. The name keeps
-  /// the world's players apart from other worlds', and the seed makes the
-  /// terrain. With battles, it's the world's Campus Martius, which runs its
-  /// battle land alone, and is open on its hours or when an admin calls it.
+  /// Starts the server or says why not, with TLS clients through the context.
+  /// The name parts its players from other worlds', the seed makes terrain, and
+  /// battles make it Campus Martius, open on hours or by an admin.
   static absl::StatusOr<std::unique_ptr<Server>> Create(
       asio::io_context& io, uint16_t port, asio::ssl::context& tls,
       std::chrono::nanoseconds interval, std::string name, uint32_t seed,
@@ -92,10 +90,9 @@ class Server {
 
   void SetCaller(Battles* caller);
 
-  /// Hands the players over to the world's next instance, at the host and port
-  /// players reach it at: saves them, stops ticking and taking players, hands
-  /// their leases to it, and tells each client where to go, as Move does.
-  /// Returns how many it told.
+  /// Hands the players to the world's next instance at the host and port
+  /// players reach, saving them, stopping ticks and joins, handing over leases
+  /// and telling clients where to go as Move does. Returns how many it told.
   int HandOver(const std::string& host, uint16_t port);
 
   /// The port it listens on, over TCP and UDP. Given port zero, Create has the
@@ -200,12 +197,9 @@ class Server {
   void SaveChanged(const std::vector<WarKill>& kills = {});
   /// Keeps this instance's leases on its players, once a second.
   void RenewLeases();
-  /// Those of the players who've changed since they were last saved, into
-  /// Redis, as one: everyone once a tick, the two sides of a trade as it's
-  /// done, and a player as they leave. Only while this instance has their
-  /// leases: it returns the players whose leases it's lost, when it saved
-  /// none of them, or an error when Redis couldn't take it, which it's said.
-  /// A trade's record goes in with them, and so do war kills.
+  /// Saves players changed since their last save into Redis as one, per tick,
+  /// per finished trade and per leaver, with trade records and war kills.
+  /// Returns those whose leases it lost, saving none, or the Redis error.
   absl::StatusOr<std::set<uint32_t>> Save(
       const std::vector<uint32_t>& ids,
       const std::optional<Traded>& traded = std::nullopt,
@@ -227,12 +221,9 @@ class Server {
                                          bool full,
                                          const protocol::Battle& battle,
                                          Tally& tally);
-  /// What goes to the player's client in this world, under its budget: the
-  /// pieces of the players and monsters in view that have changed since the
-  /// world it has whole, or whose names are due, the most owed first, and
-  /// the rest by their ids, in pieces of ids, which it keeps the bytes of
-  /// (Choose). It remembers what it sent, for the next, and counts each in
-  /// the tally.
+  /// The pieces for the player's client under its budget, units in view changed
+  /// since its whole world or with names due, most owed first, then ids for the
+  /// rest (Choose), whose bytes it keeps. It remembers and tallies them.
   std::vector<std::string_view> Delta(
       uint32_t id, uint32_t copy_id, const View& view, const Player& player,
       const absl::flat_hash_map<uint32_t, Serialized>& players,

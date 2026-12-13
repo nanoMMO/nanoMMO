@@ -1,13 +1,9 @@
 # proto-file: content/rig.proto
 # proto-message: nanommo.rig.Rig
 
-# The skeleton every person is built on, about 1.8 metres tall, standing with
-# its arms out to the sides: the hips, which carry the rest, three joints up
-# the spine, then the neck and the head, and on each side the collarbone, the
-# shoulder, the elbow and the wrist, and the hip, the knee, the ankle, the ball
-# of the foot and the tip of the toes. The lengths are an adult's, as shares of
-# their height: the leg from the hip to the ankle nearly a half, and the arm to
-# the wrist under a third.
+# The skeleton of people, about 1.8 m tall with arms out, from the hips up the
+# spine to the head and down each arm to the wrist and leg to the toe tip, in
+# adult shares of height, the leg nearly half and the arm under a third.
 joints {
   name: "Hips"
   at { y: 1.0 }
@@ -200,10 +196,9 @@ run {
   arms_back: 14
 }
 
-# Struck, the figure jerks back, doubles over, its knees give way, and it sits
-# down hard, rolls onto its back, and lies there, its arms out, its head to one
-# side, and its blade along the ground. The ground holds it up, so the keys go
-# lower than it can.
+# Struck, the figure jerks back, doubles over and sits down hard as its knees
+# give, then rolls onto its back to lie arms out, head aside, blade along the
+# ground. The ground holds it up, which lets the keys go lower than it can.
 death {
   keys {
     at_ms: 0

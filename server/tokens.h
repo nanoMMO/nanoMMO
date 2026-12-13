@@ -28,10 +28,9 @@ class Tokens {
   /// Issued for a traced request, its record carries on the trace.
   absl::StatusOr<std::string> Issue(uint32_t player_id);
 
-  /// Returns a NotFound error for a token that's unknown, used or expired.
-  /// With an issuer, it's given the span that issued the token, which the
-  /// request redeeming it carries on from, or no span, when that wasn't
-  /// traced.
+  /// Returns NotFound for an unknown, used or expired token. With an issuer, it
+  /// gets the span that issued the token, for the redeeming request to carry on
+  /// from, or none if that wasn't traced.
   absl::StatusOr<uint32_t> Redeem(const std::string& token,
                                   SpanContext* issuer = nullptr);
 

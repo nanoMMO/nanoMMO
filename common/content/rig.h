@@ -9,12 +9,9 @@
 
 namespace nanommo {
 
-/// The rig in text format, or what's wrong with it: a field rig.proto doesn't
-/// have, a joint with no name, or the name of another, a joint whose parent
-/// isn't listed before it, a second joint without one, a build that moves a
-/// joint the rig doesn't have, a walk or a run with no speed or no cycle, or
-/// whose feet are down for none of it or all of it, or an idle or a death
-/// whose keys go back in time.
+/// The rig in text format, or what's wrong, such as an unknown field, a missing
+/// or shared joint name, a parent after its child, two roots, a build moving an
+/// unknown joint, a bad walk or run, or idle or death keys going back in time.
 absl::StatusOr<rig::Rig> ParseRig(std::string_view text);
 
 /// The joints of one of the rig's builds: each mirrored one followed by its

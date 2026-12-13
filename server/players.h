@@ -75,12 +75,9 @@ class Players {
   /// in this world.
   absl::StatusOr<Player> Load(const std::string& world, uint32_t id);
 
-  /// Leases the character in the world to the instance, so that no other
-  /// instance plays them until it's released or runs out, and returns the
-  /// lease as Redis has it: the instance's id, and a fencing number, higher
-  /// than any lease's before it. A lease handed to the instance in a handover
-  /// is its already. FailedPrecondition, naming the instance, when another
-  /// instance has it.
+  /// Leases the character to the instance until released or expired, returning
+  /// the lease with the instance id and a fencing number above all before. A
+  /// handed-over lease is its own, another's FailedPrecondition.
   absl::StatusOr<std::string> Lease(const std::string& world, uint32_t id,
                                     const std::string& instance);
 
@@ -101,15 +98,10 @@ class Players {
       const std::string& world, const std::map<uint32_t, std::string>& leases,
       const std::string& next);
 
-  /// Into Redis, all of them in a single round trip, and marked unsaved, with
-  /// the bags of those whose bags changed, which are marked unsaved apart. It's
-  /// one transaction, so Redis keeps all of it or none: the two bags a trade
-  /// changed are never saved one without the other. And only while each of the
-  /// leases, by player, is as given, so that an instance that's lost a player
-  /// to another can't write over what that one saves. Returns the players
-  /// whose leases aren't, when it saved none of it. A trade's record goes into
-  /// the trades stream with its two bags, for the saver to take to MySQL with
-  /// them, and each war kill into the war_kills stream, for its war's score.
+  /// Into Redis in one round trip and transaction, marked unsaved, changed bags
+  /// apart, which keeps a trade's two bags together. Unless all leases are as
+  /// given it saves none and returns the others, which stops a stale instance
+  /// overwriting. Trade records and war kills go to their streams.
   absl::StatusOr<std::set<uint32_t>> Save(
       const std::string& world, const std::map<uint32_t, Progress>& changed,
       const std::map<uint32_t, protocol::Inventory>& bags = {},
@@ -117,14 +109,10 @@ class Players {
       const std::optional<Traded>& traded = std::nullopt,
       const std::vector<WarKill>& kills = {});
 
-  /// Takes the unsaved players of all the worlds from Redis to MySQL, a batch
-  /// at a time, each in a transaction with the bags that changed, and returns
-  /// how many it saved. The trades that are waiting go first, each in a batch
-  /// with both its players, into the trades table, and the war kills, a row
-  /// each, into the war_kills table. A batch stays in Redis, in a set
-  /// of its own, until MySQL has it, so that one a flush took and didn't save,
-  /// as its saver died, goes back with the unsaved players as the next flush
-  /// starts. There's one saver at a time.
+  /// Moves unsaved players of all worlds from Redis to MySQL in batches, each a
+  /// transaction with its bags, trades first and war kills as rows, and returns
+  /// how many. One saver runs at a time, and a batch stays in a Redis set until
+  /// MySQL has it, which hands a dead saver's batch to the next flush.
   absl::StatusOr<int> Flush();
 
   /// How many players are marked unsaved in Redis, waiting for a flush, or in

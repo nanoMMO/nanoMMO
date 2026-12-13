@@ -240,10 +240,9 @@ uint16_t Server::port() const {
 }
 
 absl::Status Server::Start(uint16_t port) {
-  // On port zero, the system gives TCP a free port, and UDP takes that number
-  // too, which can be one taken for UDP already, as Docker's DNS holds one at
-  // random, or one Windows reserves for UDP. Then it tries others, which
-  // PortsToTry picks. A port we were given is tried once.
+  // On port zero the system gives TCP a free port and UDP takes that number,
+  // which may be taken, by Docker's DNS at random or a Windows UDP reserve, and
+  // then PortsToTry picks others. A port we were given is tried once.
   const std::vector<uint16_t> ports = PortsToTry(port);
   const absl::Status listening = ListenAndBind(acceptor_, udp_, ports);
   if (!listening.ok()) {
@@ -873,20 +872,18 @@ void Server::Trade(uint32_t id, const protocol::TradeAction& action) {
       span.SetAttribute("nanommo.trade", record.id);
       span.SetAttribute("nanommo.player", id);
       span.SetAttribute("nanommo.partner", *traded);
-      // A save that failed, as when Redis is down, read as one that went
-      // through, which left the trade to whoever stayed: one who left kept
-      // what they gave in Redis, and one who stayed had it too once Redis was
-      // back, an item twice. A trade is saved, or called off.
+      // A save failing while Redis is down once counted as done, duping an
+      // item, as the player who left kept what they gave in Redis and the one
+      // who stayed got it too. A trade is saved, or called off.
       const absl::StatusOr<std::set<uint32_t>> lost =
           Save({id, *traded}, record);
       if (!lost.ok() || !lost->empty()) {
         span.SetError(lost.ok()
                           ? "a side's lease isn't this instance's any more"
                           : lost.status().ToString());
-        // One of them isn't this instance's any more, and another can have
-        // them as they were before the trade, or Redis couldn't take it, so
-        // neither keeps it: both go, unsaved, and come back with what Redis
-        // has, which the trade's one script wrote both bags of, or neither.
+        // One of them is another instance's now, which can take them as before
+        // the trade, or Redis refused it, and neither keeps it. Both go unsaved
+        // and come back as Redis has them, both bags or neither.
         const std::string name = land.players().at(id).name;
         const std::string partner = land.players().at(*traded).name;
         Drop(id, "trade",
@@ -1737,10 +1734,9 @@ void Server::ShowEvents(const std::vector<Event>& happened) {
 void Server::Broadcast() {
   ZoneScoped;
   const auto start = std::chrono::steady_clock::now();
-  // Names, kinds, levels, weapons and the most health a unit can have change
-  // now and then, and looks and NPCs never do, so they go out once a second,
-  // each player's and monster's in the first world it goes whole in from
-  // then, and the clients keep them in between.
+  // Names, kinds, levels, weapons and most health change now and then, and
+  // looks and NPCs not at all, which sends them once a second, in the first
+  // world a unit goes whole in, for clients to keep between.
   const bool full = broadcasts_ == 0;
   broadcasts_ = (broadcasts_ + 1) % kFullEvery;
   // How long Campus Martius has left, the same for everyone, and in it, each

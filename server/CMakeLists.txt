@@ -14,10 +14,9 @@ target_include_directories(nanommo_walking PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(nanommo_walking PUBLIC nanommo_terrain)
 target_compile_options(nanommo_walking PRIVATE -ffp-contract=off)
 
-# The world's rules: its players, monsters and NPCs, their levels and skills,
-# their trades, duels and wars, where its players have been, and who's near
-# whom, and Campus Martius's field, whose units are EnTT's entities.
-# They need no database or network, so the client can run them too.
+# The world's rules, from players, monsters and NPCs to trades, duels, wars,
+# interest and the Campus Martius field, whose units are EnTT entities. They
+# need neither database nor network, which lets the client run them too.
 add_library(nanommo_world
   world.cc trades.cc duels.cc history.cc monsters.cc npcs.cc levels.cc interest.cc inputs.cc shown.cc
   weather.cc field.cc

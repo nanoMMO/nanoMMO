@@ -992,10 +992,9 @@ TEST(World, MonstersKillPlayersWhoComeBackInTheMiddleWhenTheyAsk) {
 
 namespace {
 
-// The tests' skeleton, with a slam all round it, three metres out, which it
-// starts once the player it's fighting is within a metre and a half. It shows
-// for two seconds, hits for 30, and cools down for ten. As a cone, it's a
-// sweep 90 degrees wide, in front of it.
+// The test skeleton slams all round, 3 m out, once its fighting player is
+// within 1.5 m, showing for two seconds, hitting for 30 and cooling for ten. As
+// a cone it's a sweep 90 degrees wide in front.
 nanommo::monsters::Kind Slammer(
     nanommo::monsters::Shape shape = nanommo::monsters::CIRCLE) {
   nanommo::monsters::Kind kind = nanommo::testing::Skeleton();

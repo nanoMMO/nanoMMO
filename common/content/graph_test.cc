@@ -113,10 +113,9 @@ TEST(ContentGraph, FindsAnItemNothingGives) {
 }
 
 TEST(ContentGraph, ARecipeNeedsAllItTakes) {
-  // Binding a Bone Sword takes a Silver Ingot too, which nothing drops, so a
-  // new player can't, though they start with the sword and skeletons drop
-  // bones. Nor can they temper an Ash Blade, which takes a Bone Sword, though
-  // they can still find one on the Ashlands' skeletons.
+  // A Bone Sword's binding takes a Silver Ingot, which no monster drops,
+  // barring new players despite their sword and bones. Nor can they temper an
+  // Ash Blade, which takes a Bone Sword, though Ashlands skeletons drop one.
   Content content = GamesContent();
   content.items.by_id[99].set_id(99);
   content.items.by_id[99].set_name("Silver Ingot");

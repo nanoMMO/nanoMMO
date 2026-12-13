@@ -11,11 +11,9 @@
 
 namespace nanommo {
 
-/// The duels between the players in one copy of a land, which its World
-/// keeps, as it does their trades, so that both players are always in it. A
-/// player asks another to duel, and once the other says yes, a countdown
-/// starts, and then the duel. A player is in one duel at a time, from the ask
-/// to the end.
+/// The duels in one copy of a land, kept by its World as trades are, with both
+/// players in it. A yes to an ask starts a countdown and then the duel, and a
+/// player is in one duel from the ask to the end.
 class Duels {
  public:
   /// A player asks another within this many metres of them.

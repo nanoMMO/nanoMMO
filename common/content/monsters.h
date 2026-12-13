@@ -27,17 +27,9 @@ struct MonsterTable {
 /// it coming, and step out.
 inline constexpr std::chrono::milliseconds kShortestTelegraph{500};
 
-/// The monsters in text format, or what's wrong with them: a field
-/// monsters.proto doesn't have, a kind with no id or with another's, loot
-/// with a chance of nothing or more than one, or from more to fewer, gold
-/// from more to less, a skill with no id or with another's, with no size, a
-/// range past its size, a telegraph shorter than kShortestTelegraph, or a
-/// cooldown shorter than its telegraph, a boss whose first phase isn't from
-/// full health, or whose phases don't go down its health, use a skill it
-/// doesn't have, or call up a kind that isn't there, or none, a spawn or camps
-/// of a kind or in a land that isn't there, a spawn whose leash reaches the
-/// middle of its land, a body without a name or with another's, or a look
-/// that names a body that isn't there.
+/// The monsters in text format, or what's wrong, such as an unknown field, a
+/// missing or shared id, loot, gold or phases out of order, bad skill timings,
+/// an unknown kind, land, body or skill, or a leash reaching the land's middle.
 absl::StatusOr<MonsterTable> ParseMonsters(std::string_view text);
 
 /// Whether the place is in the skill's shape, aimed from where the monster

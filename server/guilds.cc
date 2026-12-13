@@ -56,10 +56,9 @@ absl::Status NeitherAtWar(Database& database, uint32_t ours, uint32_t theirs,
   return absl::OkStatus();
 }
 
-// A FailedPrecondition refusal, in the words given, while the guild is in a
-// war that hasn't ended. Nobody leaves a war: a losing side could dodge it, or
-// disband, which takes the war's kills with the guild. The caller has the
-// guild's row locked, as a war's yes locks it, so no war starts meanwhile.
+// A FailedPrecondition in the words given while the guild is at war, since
+// leaving or disbanding would dodge it and take its kills. The caller holds the
+// guild row lock, as a war's yes does, which stops a war starting meanwhile.
 absl::Status NotAtWar(Database& database, uint32_t guild, const Sentence& why) {
   const std::string id = absl::StrCat(guild);
   const absl::StatusOr<Result> wars = database.Run(
@@ -98,10 +97,9 @@ absl::StatusOr<protocol::Rank> RankIn(Database& database, uint32_t guild,
   return static_cast<protocol::Rank>(grade);
 }
 
-// The guild of a player who's changing something in it, in a transaction:
-// its row locked first, as every change to a guild locks it, so changes to
-// one guild happen one at a time, then the player's own, which someone may
-// have changed before we got the guild's.
+// The guild of a player changing it, in a transaction that locks its row first,
+// as all guild changes do to run one at a time, and then reads the player, whom
+// someone may have changed before the lock.
 absl::StatusOr<Membership> LockFor(Database& database, uint32_t player) {
   Membership membership;
   const absl::StatusOr<Result> in =

@@ -17,18 +17,16 @@ absl::Status Listen(asio::ip::tcp::acceptor& acceptor, uint16_t port);
 /// Opens the socket on the port, on all addresses, for datagrams.
 absl::Status Bind(asio::ip::udp::socket& socket, uint16_t port);
 
-/// Listens on TCP and binds UDP on one port number, the first of `ports` that
-/// is free for both, where 0 is a port the system picks for TCP. What it opened
-/// for a port that didn't work, it closes again, and with none that did, it
-/// says why the last one didn't.
+/// Listens on TCP and binds UDP on the first of `ports` free for both, where 0
+/// lets the system pick for TCP. It closes what it opened for a port that
+/// failed, and returns why the last one failed when none worked.
 absl::Status ListenAndBind(asio::ip::tcp::acceptor& acceptor,
                            asio::ip::udp::socket& socket,
                            std::span<const uint16_t> ports);
 
-/// The ports a server on `port` tries in turn, which is that port alone, or
-/// for 0, the system's pick and then ports at random from the dynamic range,
-/// 49152 to 65535. Asking the system again can hand out the next number, and
-/// on Windows a block of numbers can be reserved for UDP, where they all fail.
+/// The ports a server on `port` tries, that port alone, or for 0 the system's
+/// pick and then random ones from 49152 to 65535, since asking again can give
+/// the next number, and Windows can reserve a whole block of them for UDP.
 std::vector<uint16_t> PortsToTry(uint16_t port);
 
 }  // namespace nanommo

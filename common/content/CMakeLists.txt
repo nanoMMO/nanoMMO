@@ -34,12 +34,9 @@ target_compile_definitions(nanommo_content_tests PRIVATE
 include(GoogleTest)
 gtest_discover_tests(nanommo_content_tests)
 
-# The content as a graph in smollerGraph, for checks that follow it from a new
-# player to each thing in the game, and a tool that writes it out for sg to
-# serve. The game's own programs don't link it, and a build of the client
-# alone has no smollerGraph (the top CMakeLists.txt fetches it for the servers
-# and tools). Nor does Windows, since smollerGraph reads and writes its pages
-# with POSIX's pread and pwrite.
+# The content as a smollerGraph graph, for reachability checks and sg to serve.
+# Game programs don't link it, and builds of the client alone or for Windows go
+# without smollerGraph, which needs POSIX pread and pwrite.
 if(NOT NANOMMO_CLIENT_ONLY AND NOT WIN32)
 add_library(nanommo_content_graph graph.cc)
 target_link_libraries(nanommo_content_graph PUBLIC

@@ -152,10 +152,9 @@ absl::Status Redis::Ready() {
     return absl::UnavailableError(
         "Redis didn't answer a moment ago, so it isn't asked yet");
   }
-  // A lost connection, say from Redis restarting, or one that timed out,
-  // leaves its error on the context, and hiredis can connect again with the
-  // settings it kept. A connection that timed out is never used again, as a
-  // reply that came late would answer the next command.
+  // A lost or timed-out connection leaves its error on the context, and hiredis
+  // reconnects with the settings it kept. A timed-out connection is dropped for
+  // good, as a late reply would answer the next command.
   if (context_->err != 0 && redisReconnect(context_) != REDIS_OK) {
     FailFast();
     return absl::UnavailableError(

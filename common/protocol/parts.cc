@@ -12,24 +12,18 @@ namespace nanommo {
 
 namespace {
 
-// Room for the fields besides the players and the monsters: sent, part,
-// parts, and the client's own you, experience, next level, seed, land,
-// respawn, acked and steered, whose field numbers take two bytes, its
-// cooldowns, up to ten bytes each for the nine skills a hotbar holds, the
-// skills it knows, a byte each, after two for the field, its own player,
-// without its name, up to 60 bytes, the sky, up to 25, what it's making, up
-// to 15, and Campus Martius's time left, up to 10, its three factions'
-// kills, up to 14 each, who holds each of its four standards, up to 8, and
-// the three factions' scores, up to 14, towers standing, up to 8, and for a
-// game master, what they are, up to 7.
+// Room for fields besides players and monsters, term by term, 65 for sent,
+// part, parts, you, experience, next level, seed, land, respawn, acked and
+// steered (two-byte tags), 10 per hotbar cooldown, 2 plus 1 per known skill, 60
+// for its player without the name, 25 sky, 15 crafting, 10 battle time, 14 per
+// faction's kills, 8 per standard holder, 14 per score, 8 per towers count and
+// 7 for game master rank.
 constexpr std::size_t kRoom = 65 + 9 * 10 + 2 + 9 + 60 + 25 + 15 + 10 + 3 * 14 +
                               4 * 8 + 3 * 14 + 3 * 8 + 7;
 
 // Names, kinds, levels, weapons and looks come once a second, and protobuf
-// leaves out a field that's empty or zero, which no name, level or kind is,
-// so we keep the last ones we had. A player can hold no weapon, and have no
-// looks, from before there were any, so those go by the name: a player with
-// their name has their weapon, guild, looks and faction too, none included.
+// drops empty fields, which a name, level or kind isn't, keeping the last.
+// Empty weapons and looks go with the name, as do guild and faction.
 template <typename Unit>
 void Update(Unit& known, const Unit& now) {
   Unit merged = now;

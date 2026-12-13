@@ -9,10 +9,9 @@ message Blow {
   uint32 at_ms = 1;
   // How far it knocks a monster back, in metres.
   float push = 2;
-  // How high off the ground it throws the monster, in metres: a launch. One
-  // already in the air goes up again, so that blow after blow keeps it there,
-  // for two seconds at most. Less than nothing dashes one in the air down, as
-  // fast as a fall from that high.
+  // How high the blow throws the monster, in metres. One in the air goes up
+  // again, which lets blows juggle it for two seconds at most, and a negative
+  // value dashes one down as fast as a fall from that high.
   float lift = 3;
 }
 
@@ -75,10 +74,9 @@ enum Joint {
   LEFT_KNEE = 12;
 }
 
-// A joint's turn, in degrees, about the player's own axes: pitch about the
-// one through their shoulders, yaw about up, and roll about the one they face
-// along. Each turns the way your fingers curl with your right thumb along its
-// axis: the left, up and forward.
+// A joint's turn in degrees about the player's own axes, pitch about the
+// shoulder line, yaw about up and roll about facing, each by the right-hand
+// rule along left, up and forward.
 message Turn {
   Joint joint = 1;
   float pitch = 2;
@@ -193,10 +191,9 @@ message Look {
   // Without one, the player stands.
   Move move = 4;
   repeated Fx fx = 5;
-  // How long each blow that lands holds the player and what it hits still,
-  // in milliseconds: the weight of a hit. A blow that pushes or throws holds
-  // longer, up to two and a half times as long. They catch up after it, so
-  // that the skill ends when the server says.
+  // How long a landing blow freezes the player and its target, in milliseconds,
+  // for the weight of a hit, up to 2.5 times longer for a push or throw. They
+  // catch up after, which keeps the skill's end where the server says.
   uint32 stop_ms = 6;
 }
 

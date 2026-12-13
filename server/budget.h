@@ -23,10 +23,9 @@ constexpr std::size_t kBudget = 2400;
 /// piece fits in a datagram, with the client's own part.
 constexpr int kMostIds = 128;
 
-/// How much more a piece is owed for each tick it waits, at its distance
-/// from the client's player, in metres: as Ryzom's frontend has it, ten
-/// thousand over the distance in millimetres, from a tenth of a metre
-/// (Olivier Cado, 2002). Twice as near, twice as often.
+/// How much more a piece is owed per tick it waits at `distance` metres, ten
+/// thousand over the millimetres from 0.1 m up as in Ryzom's frontend (Olivier
+/// Cado, 2002), twice as often at half the distance.
 float Growth(float distance);
 
 /// The players and monsters in the worlds of a tick, by how each went:
@@ -37,14 +36,9 @@ struct Tally {
   std::size_t held = 0;
 };
 
-/// What goes to the player's client in this world, the world Remembered has
-/// started, as pieces. The players and monsters in view that the client
-/// doesn't have as they are, or whose name is due, go whole, with their names
-/// if they're due: those in the player's fight whatever the budget, and the
-/// rest the most owed first, until the budget's spent. The rest go by their
-/// ids, in pieces of their own, which come first: those it has as they are in
-/// still_players and still_monsters, and those the budget held back in
-/// held_players and held_monsters. Each is counted in the tally.
+/// Pieces for the client in the world Remembered started, ids first for still_*
+/// and held_* units, then changed or name-due units in view whole, the player's
+/// fight always and the rest most owed first. Each is tallied.
 std::vector<std::string_view> Choose(
     Remembered& remembered, const View& view, uint32_t you,
     const Player& player,

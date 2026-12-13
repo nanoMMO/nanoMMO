@@ -59,10 +59,9 @@ struct View {
   std::vector<uint32_t> npcs;
 };
 
-/// Players and monsters move, so they go into their cells each time. NPCs
-/// stand still, so the server puts them in theirs once, when they spawn.
-/// Campus Martius's field's units go with the monsters, as the clients know
-/// them as monsters, from their cells.
+/// Players and monsters move and go into their cells each time, while NPCs
+/// stand still and go in once as they spawn. Campus Martius units go with the
+/// monsters, as clients know them as monsters.
 std::map<Cell, View> Views(const std::map<uint32_t, Player>& players,
                            const std::map<uint32_t, Monster>& monsters,
                            const Cells& npcs, const Cells& field = {});

@@ -27,11 +27,9 @@ void RunFor(nanommo::World& world, std::chrono::milliseconds time) {
   }
 }
 
-// The tests' field: one standard, the Eagle, in the middle, whose warden has
-// a hundred health and whose guardian a hundred and fifty, each with a slam
-// all round it, from a metre and a half, which shows for two seconds. Their
-// sight is three metres and their leash five. And Concordia's two towers, of
-// a hundred health each, at the board's southern corners, past its sight.
+// The test field's Eagle standard, in the middle, has a warden (100 health) and
+// guardian (150) that slam all round from 1.5 m for 2 s, with 3 m sight and a 5
+// m leash, and Concordia has two towers of 100 at the southern corners.
 nanommo::MonsterTable Bosses() {
   return *nanommo::ParseMonsters(R"pb(
     kinds {

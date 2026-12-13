@@ -138,21 +138,18 @@ RUN apt-get update \
 COPY scripts/certificates.sh /usr/local/bin/
 ENTRYPOINT ["certificates.sh"]
 
-# The servers' programs for a Linux machine that runs them without Docker,
-# from the build the images take theirs from, which
-# docker build --target server-package --output <folder> . writes out. The
-# release adds the migrations, which this context leaves out, and a README.
+# The server programs for running on Linux without Docker, from the images'
+# build, which docker build --target server-package --output <folder> . writes
+# out. The release adds the migrations and a README.
 FROM scratch AS server-package
 COPY --from=test /src/build/bin/nanommo_server /src/build/bin/nanommo_login \
      /src/build/bin/nanommo_saver /src/build/bin/nanommo_gateway /bin/
 COPY common/content/*.txtpb /content/
 COPY scripts/certificates.sh /scripts/
 
-# The client for Linux, as a release's download, which
-# docker build --target client-package --output <folder> . writes out. It's
-# built on Ubuntu 24.04, the oldest system it's for, as a program asks for the
-# C library it was built against, and one from 26.04 wouldn't start on 24.04
-# or Debian 13. 24.04's GCC 13 is too old for our C++23, so it's GCC 14.
+# The Linux client for a release, from docker build --target client-package
+# --output <folder> . on Ubuntu 24.04, the oldest target, since a program needs
+# its build's C library or newer, with GCC 14 for our C++23.
 FROM ubuntu:24.04 AS client-package-build
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
@@ -174,11 +171,9 @@ RUN --mount=type=cache,target=/root/.cache/ccache \
 FROM scratch AS client-package
 COPY --from=client-package-build /packages/*.tar.gz /
 
-# The client for a browser, which
-# docker build --target web-package --output <folder> . writes out, built with
-# Emscripten 7.0.0 as docs/web.md builds it, with the page that opens it with
-# the gateway on the machine it comes from. The release adds a README and the
-# licence, and zips it.
+# The browser client, from docker build --target web-package --output <folder> .
+# with Emscripten 7.0.0 as in docs/web.md, its page opening it with the gateway
+# it's served from. The release adds a README and the licence and zips it.
 FROM emscripten/emsdk:7.0.0 AS web-package-build
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ninja-build \
@@ -227,11 +222,9 @@ COPY tools/bench/profile.sh /usr/local/bin/
 EXPOSE 7777 7777/udp 9464 8086
 ENTRYPOINT ["nanommo_server"]
 
-# The game built for a debugger, beside the release build, in the build image,
-# so the sources are where the compiler saw them and gdb can show each line.
-# It's several GB and never deployed. gdbserver lets a debugger elsewhere drive
-# a program here, and libc6-dbg names the C library's frames, which would show
-# as ?? without it. xdotool presses keys in the client, on xvfb-run's display.
+# The game built for gdb in the build image, with sources where the compiler saw
+# them, several GB and kept off servers. gdbserver serves remote debuggers,
+# libc6-dbg names libc frames and xdotool types under xvfb-run.
 FROM build AS debug
 RUN apt-get update \
  && apt-get install -y --no-install-recommends gdb gdbserver libc6-dbg xdotool \

@@ -37,10 +37,9 @@ void Pin(SkyOverride& sky, const protocol::SetTime& time);
 /// auto.
 void Pin(SkyOverride& sky, const protocol::SetWeather& weather);
 
-/// The sky over a land, by its place in the lands, at a moment of the wall
-/// clock, in milliseconds since 1970. It's worked out from those two alone,
-/// so every server that runs the land agrees, even after a restart, and
-/// there's nothing to save. What a game master fixed stays as they fixed it.
+/// The sky over a land, by its place in the lands, at a wall-clock moment in ms
+/// since 1970. It's derived from those two, which lets all servers of the land
+/// agree across restarts without saving, while a game master's fix stays.
 protocol::Sky SkyAt(int land, int64_t unix_ms, const SkyOverride& fixed = {});
 
 /// Now, by the wall clock, in milliseconds since 1970.

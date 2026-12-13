@@ -37,10 +37,9 @@ message Build {
   string name = 2;
 }
 
-// A walk or a run. The client works out where each foot is as the cycle goes
-// round, and bends the legs to reach it. A foot that's down goes back under the
-// body exactly as fast as the server moves the body forward, so it stays where
-// it was put down, then it lifts and swings forward, to land for its next step.
+// A walk or a run. The client places each foot along the cycle and bends the
+// legs to reach it, a planted foot sliding back as fast as the server moves the
+// body, which keeps it still on the ground until it lifts and swings forward.
 message Gait {
   // In metres a second: the server's speed.
   float speed = 1;
@@ -62,11 +61,9 @@ message Gait {
   float bob = 7;
   // How far the hips go over to the side of the foot that's down, in metres.
   float sway = 8;
-  // In degrees: how far the body leans forward, how far the hips turn with the
-  // leg that's forward, and the chest back the other way, how far each arm
-  // swings either way, and how far the elbows bend, more as an arm comes
-  // forward. The sword hand bends back as its elbow does, to keep the blade
-  // pointing ahead.
+  // Degrees of forward lean, hip turn with the forward leg and chest turn
+  // against it, arm swing, and elbow bend, growing as the arm comes forward.
+  // The sword hand bends back with its elbow, keeping the blade ahead.
   float lean = 9;
   float hips_turn = 10;
   float chest_turn = 11;

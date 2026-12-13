@@ -19,12 +19,9 @@
 
 namespace nanommo {
 
-/// Answers a request: a login, or a new account, with a session and the
-/// account's characters, and then, with that session, a new character, a
-/// deleted one, or a token to enter a world as one, with the characters as
-/// they are after it. A player's mistake, such as a wrong password or a name
-/// that's taken, comes back as an error they can read. Returns an error status
-/// when the servers it uses can't answer, such as MySQL or Redis being down.
+/// Answers a login or new account with a session and characters, then new or
+/// deleted characters or a world token, with the characters after. Player
+/// mistakes are readable errors, and a status means MySQL or Redis is down.
 absl::StatusOr<protocol::LoginReply> HandleLogin(
     const protocol::LoginRequest& request, Accounts& accounts, Tokens& tokens,
     Characters& characters);

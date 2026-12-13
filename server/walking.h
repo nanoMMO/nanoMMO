@@ -13,11 +13,9 @@ inline constexpr float kRunSpeed = 3.1f;
 /// along x or along z alone, so that it slides along a coast.
 void Walk(const Terrain& terrain, float& x, float& z, float to_x, float to_z);
 
-/// Walks from x, z for that many seconds, along the direction, at the walk's
-/// speed or the run's, no faster on a diagonal, inside the land's edge and on
-/// land. The server walks a
-/// player with it each tick, and the client walks you with it before the
-/// server answers, so both have to come out the same.
+/// Walks from x, z for that many seconds along the direction at walk or run
+/// speed, no faster diagonally, on land inside the edge. The server and the
+/// client's prediction both walk with it, which needs them to agree.
 void WalkAlong(const Terrain& terrain, float& x, float& z, float direction_x,
                float direction_z, bool run, float seconds);
 

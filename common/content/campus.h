@@ -11,17 +11,14 @@
 
 namespace nanommo {
 
-/// Campus Martius's hours and bases in text format, or what's wrong with them:
-/// a field campus.proto doesn't have, no openings, one at a time of day that
-/// isn't one, open for no minutes or for more than a day, a base for no
-/// faction, or two bases for one.
+/// Campus Martius hours and bases in text format, or what's wrong, such as an
+/// unknown field, no openings, a bad time of day, a length of zero or over a
+/// day, or a base for no faction or two for one.
 absl::StatusOr<campus::Campus> ParseCampus(std::string_view text);
 
-/// When Campus Martius closes, in seconds since the epoch, if it's open at now,
-/// also in seconds since the epoch, in UTC: open on its hours, from one of its
-/// openings today, or one yesterday that's still going after midnight, or
-/// called open by an admin until called. Whichever closes later. Or nothing,
-/// while it's closed. A call that's over by now opens nothing.
+/// When Campus Martius closes, in UTC epoch seconds like `now`, if open then,
+/// by its hours, including yesterday's past midnight, or an admin call until
+/// `called`, whichever is later. Empty when closed or the call is over.
 std::optional<int64_t> ClosesAt(const campus::Campus& campus, int64_t now,
                                 int64_t called = 0);
 

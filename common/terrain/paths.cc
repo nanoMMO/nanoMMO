@@ -14,10 +14,9 @@ namespace nanommo {
 
 namespace {
 
-// A square is open when a player can stand all over it: on its middle, its
-// corners and the middles of its sides, as shares of a square from its middle.
-// Then a straight walk over open squares has ground under it all the way, and
-// a way past a tree keeps clear of its trunk.
+// A square is open when a player can stand all over it, on its middle, corners
+// and side middles, as shares of a square from its middle. Straight walks over
+// open squares then have ground all the way and keep clear of tree trunks.
 constexpr std::array<float, 3> kOver = {-0.5f, 0.0f, 0.5f};
 
 // A straight walk is checked at points this far apart.

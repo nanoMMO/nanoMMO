@@ -21,10 +21,9 @@ struct ItemTable {
   std::vector<items::Stack> starting;
 };
 
-/// The items in text format, or what's wrong with them: a field items.proto
-/// doesn't have, an item with no id or with another's, or with parts that
-/// don't go together, such as a weapon that isn't held in the main hand, or a
-/// kit with an item the file doesn't have.
+/// The items in text format, or what's wrong, such as an unknown field, a
+/// missing or shared id, parts that don't go together, like a weapon held off
+/// the main hand, or a kit item the file lacks.
 absl::StatusOr<ItemTable> ParseItems(std::string_view text);
 
 /// How many of the item go in one slot of a bag.

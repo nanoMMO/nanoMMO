@@ -1,6 +1,5 @@
-// Writes the game's content as a graph in smollerGraph, into a folder that
-// smollerGraph's sg can serve, with its explorer, and says what a new player
-// can't reach:
+// Writes the content as a graph for smollerGraph's sg to serve with its
+// explorer, and lists what a new player can't reach, as in the commands below.
 //
 //   nanommo_graph content content.sg
 //   sg serve content.sg 8474

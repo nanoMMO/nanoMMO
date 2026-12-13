@@ -24,10 +24,9 @@ void RunOneSecond(nanommo::World& world) {
   }
 }
 
-// The tests' boss: a hundred health, a slam all round it and a sweep in front
-// of it, each from a metre and a half, in three phases, from full health, from
-// 60 and from 30: the slam alone, then the sweep alone, calling up two
-// skeletons, and then both, calling up three more. It always drops two bones.
+// The test boss has 100 health, a slam all round and a sweep in front, both
+// from 1.5 m, with phases from 100, 60 and 30 health that use the slam, then
+// the sweep with two skeletons, then both with three more. It drops two bones.
 nanommo::MonsterTable Monsters() {
   return *nanommo::ParseMonsters(R"pb(
     kinds {

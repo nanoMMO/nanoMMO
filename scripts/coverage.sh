@@ -12,11 +12,9 @@ set -- -instr-profile build-coverage/tests.profdata \
 for binary in build-coverage/bin/nanommo_*; do
   set -- "$@" -object "$binary"
 done
-# llvm-cov warns of thousands of functions with mismatched data. Each is an
-# inline function a file defines and doesn't use, which Clang records with a
-# hash of 0, and llvm-cov counts it from a program that uses it. The libraries
-# we fetch are made before CMakeLists.txt turns the counters on, so none of
-# their functions, such as GoogleTest's main(), is counted in place of ours.
+# llvm-cov warns of thousands of mismatched functions, inline ones unused where
+# defined, which Clang hashes as 0. Fetched libraries build before the counters,
+# which keeps GoogleTest's main() and such from counting as ours.
 
 # A report from before goes, but for its history, which the trend goes on from.
 find /coverage -mindepth 1 -maxdepth 1 ! -name history.json -exec rm -rf {} +

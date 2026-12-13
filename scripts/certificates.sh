@@ -1,11 +1,7 @@
 #!/bin/sh
-# Makes a certificate authority of our own, and a certificate it signs for our
-# servers, in the folder given (default: the repo's tls). Any names after the
-# folder go on the certificate too, such as a server's domain or address. Run
-# again with a name the certificate lacks, or once it's expired, it signs a new
-# one with every name, from the same authority, so the clients' ca.crt still
-# trusts it. server.crt has the authority's certificate after the servers', and
-# the script ends with the authority's fingerprint, for players to compare.
+# Makes our certificate authority and a server certificate it signs in folder
+# (default the repo's tls) for the names after it, re-signing for new names or
+# expiry from the same trusted authority, and prints its fingerprint.
 set -eu
 # Git for Windows' sh would take /CN=... for a path, and turn it into one.
 export MSYS_NO_PATHCONV=1

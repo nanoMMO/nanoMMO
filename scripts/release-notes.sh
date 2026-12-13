@@ -1,11 +1,7 @@
 #!/bin/sh
-# Prints the notes of a version's release on GitHub, such as
-# "scripts/release-notes.sh 0.115.0", which are its section of CHANGELOG.md,
-# from its "## 0.115.0" line to the next "## ", without the heading. A link to
-# a file in the repository becomes one to the file at the version's tag, as a
-# release's page has no folder for a relative link to start from. The
-# repository is GITHUB_REPOSITORY's, which the workflow sets, and the public
-# one on a laptop.
+# Prints a version's GitHub release notes, its CHANGELOG.md section without the
+# heading, as in "scripts/release-notes.sh 0.115.0", with relative links sent to
+# the tag of GITHUB_REPOSITORY, or the public repository on a laptop.
 set -eu
 
 if [ $# -ne 1 ]; then

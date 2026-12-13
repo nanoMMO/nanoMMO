@@ -16,12 +16,9 @@ absl::StatusOr<std::chrono::nanoseconds> TickInterval(int ticks_per_second);
 /// back.
 inline constexpr std::chrono::seconds kMostBehind{1};
 
-/// When the tick after the one that was due at `due` is due, once that one's
-/// over, at `now`: an interval after it, so that the ticks don't drift, and a
-/// tick that ran late is caught up on. A world that's more than kMostBehind
-/// behind, as when it waited for Redis, doesn't run the ticks it missed back
-/// to back, which would play the stall over at many times the speed: those
-/// are gone, and the next is an interval from now.
+/// When the tick after one due at `due` is due, at `now` once it's over, an
+/// interval on to stop drift and catch up. A world over kMostBehind behind, as
+/// after a Redis wait, drops what it missed, which would replay the stall.
 std::chrono::steady_clock::time_point NextTick(
     std::chrono::steady_clock::time_point due,
     std::chrono::steady_clock::time_point now,

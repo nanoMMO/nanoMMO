@@ -47,20 +47,14 @@ struct Changed {
   std::string player_name;
 };
 
-/// The character leaves their guild. When they led it, the one who's been in
-/// it longest leads it now, an officer before a member, and the last one out
-/// ends it. A NotFound error says they're in none, and FailedPrecondition that
-/// it's at war, which nobody leaves until it's over. It runs in a transaction
-/// the caller has begun: Leave's own, or a character's deletion, which calls
-/// it too, so that a guild never goes without a leader, and only if the
-/// character goes.
+/// The character leaves their guild, which the longest member leads next,
+/// officers first, and the last one out ends. Errors are NotFound or
+/// FailedPrecondition at war, and it joins the caller's transaction.
 absl::StatusOr<Left> LeaveGuild(Database& database, uint32_t player);
 
-/// Guilds and who's in them, in MySQL. A guild is in one world, as its
-/// characters are, and a character is in one guild at most. Unlike a player,
-/// whose own world saves them, a guild changes for players other than the one
-/// who acts, so it isn't in Redis: each change is a transaction. Only the
-/// invitations and the asks to war, which run out, are in Redis.
+/// Guilds and members in MySQL, a guild in one world and a character in one
+/// guild. A guild changes for others than the actor, which keeps it in MySQL
+/// transactions, while expiring invitations and war asks live in Redis.
 class Guilds {
  public:
   /// How many characters a guild can have.
@@ -78,24 +72,20 @@ class Guilds {
   /// The guild the character is in, or a NotFound error for none.
   absl::StatusOr<Membership> Of(uint32_t player);
 
-  /// A new guild in the world, which the character founds and leads. An
-  /// InvalidArgument error says what's wrong with the name, and an
-  /// AlreadyExists error that the name is taken in the world, or that the
-  /// character is in a guild already.
+  /// A new guild in the world, founded and led by the character. Errors are
+  /// InvalidArgument for a bad name and AlreadyExists for a taken name or a
+  /// character already in a guild.
   absl::StatusOr<Membership> Create(const std::string& world, uint32_t player,
                                     const std::string& name);
 
-  /// Asks the player to join the guild of the one who asks, which an officer
-  /// or the leader can do. A NotFound error says the one who asks is in no
-  /// guild, a PermissionDenied one that they're a member, and AlreadyExists
-  /// that a guild has asked the player, a minute ago at most, and they haven't
-  /// answered. Returns the guild asked to join.
+  /// Asks the player to join the asker's guild, as an officer or leader may,
+  /// and returns it. Errors are NotFound without a guild, PermissionDenied for
+  /// a member, AlreadyExists for a recent ask.
   absl::StatusOr<Membership> Invite(uint32_t from, uint32_t player);
 
-  /// The player joins the guild that asked them, as a member. A NotFound
-  /// error says nobody asked, or that it's run out, or the guild is gone,
-  /// AlreadyExists that they're in a guild, and ResourceExhausted that the
-  /// guild is full.
+  /// The player joins the guild that asked them, as a member. Errors are
+  /// NotFound for a missing or expired ask or a gone guild, AlreadyExists when
+  /// in a guild and ResourceExhausted when it's full.
   absl::StatusOr<Membership> Accept(uint32_t player);
 
   /// The player says no to the guild that asked, so that another can ask.
@@ -104,23 +94,20 @@ class Guilds {
   /// The player leaves their guild, as LeaveGuild says, in a transaction.
   absl::StatusOr<Left> Leave(uint32_t player);
 
-  /// The leader makes a member an officer, or an officer a member again. A
-  /// PermissionDenied error says the one who asks doesn't lead, NotFound that
-  /// the player isn't in their guild, and InvalidArgument that the rank isn't
-  /// one they can give.
+  /// The leader makes a member an officer, or an officer a member. Errors are
+  /// PermissionDenied for a non-leader, NotFound for a player outside the guild
+  /// and InvalidArgument for a rank they can't give.
   absl::StatusOr<Changed> SetRank(uint32_t from, uint32_t player,
                                   protocol::Rank rank);
 
-  /// Takes a player out of the guild of the one who asks, whose rank has to
-  /// be above theirs: the leader removes officers and members, and officers
-  /// members. A PermissionDenied error says it isn't, NotFound that the
-  /// player isn't in their guild, and FailedPrecondition that it's at war.
+  /// Removes a player of lower rank from the asker's guild, leaders removing
+  /// officers and members, officers members. Errors are PermissionDenied,
+  /// NotFound for an outsider and FailedPrecondition at war.
   absl::StatusOr<Changed> Kick(uint32_t from, uint32_t player);
 
-  /// The leader ends their guild, for everyone in it, and its name is free
-  /// again. A PermissionDenied error says the one who asks doesn't lead it,
-  /// and FailedPrecondition that it's at war.
-  /// Returns the guild that ended.
+  /// The leader ends their guild for all in it, which frees its name, and
+  /// returns it. Errors are PermissionDenied for a non-leader and
+  /// FailedPrecondition at war.
   absl::StatusOr<Membership> Disband(uint32_t from);
 
   /// Who's in the guild, the highest rank first, and by name, as MySQL has
@@ -128,14 +115,9 @@ class Guilds {
   /// online, which only a world knows.
   absl::StatusOr<std::vector<protocol::GuildMember>> Roster(uint32_t guild);
 
-  /// The leader asks the guild of that name in the world, whatever its case,
-  /// to war, and it returns the two, with no id, as the war hasn't started. Or
-  /// when that guild asked theirs first, a minute ago at most, it's a yes, and
-  /// it returns the war, which starts now. A NotFound error says there's no
-  /// guild of that name, or the one who asks is in none, PermissionDenied
-  /// that they don't lead it, InvalidArgument that it's their own,
-  /// AlreadyExists that they've asked it already, and FailedPrecondition
-  /// that either guild is at war.
+  /// The leader asks the named guild (case aside) to war, or accepts its ask of
+  /// the last minute, starting the war. Errors are NotFound, PermissionDenied,
+  /// InvalidArgument, AlreadyExists, FailedPrecondition.
   absl::StatusOr<War> AskToWar(const std::string& world, uint32_t from,
                                const std::string& name);
 

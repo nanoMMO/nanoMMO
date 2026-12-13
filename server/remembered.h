@@ -36,18 +36,10 @@ struct Serialized {
   float reach = 0.0f;
 };
 
-/// What the server remembers of the worlds it sent one client, to leave out
-/// of the next what the client has as it is: when each of its last worlds was
-/// sent, and in which copy of a land, and for each player's and monster's
-/// piece in the last of them, its hash, and since which world it's been in
-/// each, the same.
-///
-/// Whether the client has a piece is one lookup, however many worlds it's
-/// behind: the piece is the same in each world since the one it has if it's
-/// been the same since before then.
-///
-/// It keeps, too, when each piece last went with its name, and how long it's
-/// waited for the budget.
+/// What the server remembers of worlds sent to a client, to leave out what it
+/// has. It keeps when and to which land copy recent worlds went, and per piece
+/// of the last its hash, since when it's unchanged, its last name and budget
+/// wait, which takes one lookup however far behind.
 class Remembered {
  public:
   /// The most worlds remembered, a second's at 20 a second: a client that
@@ -74,13 +66,9 @@ class Remembered {
     float priority = 0.0f;
   };
 
-  /// Starts the world sent at `sent`, in the copy of a land with the id
-  /// `copy`, for a client that has the world sent at `seen` whole, or none,
-  /// 0. A world sent no later than the last, as when the clock steps back,
-  /// starts again from nothing, and goes whole. In a full world, once a
-  /// second, each piece's name is due again. It makes room for `size` pieces,
-  /// those in view, so that those Note gives stay where they are until the
-  /// next world starts.
+  /// Starts the world sent at `sent` in land copy `copy` for a client with
+  /// `seen` whole, or 0. One no later than the last goes whole, full worlds
+  /// make names due each second, and room for `size` keeps Note's pieces put.
   void Start(int64_t sent, uint32_t copy, int64_t seen, bool full = false,
              std::size_t size = 0);
 

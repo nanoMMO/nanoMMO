@@ -9,11 +9,9 @@
 
 namespace nanommo {
 
-/// The ways across a land: which of its metre squares a player can walk on,
-/// and the shortest way from one place to another over them, which A* finds.
-/// A world finds a way each time a player asks to walk somewhere, between
-/// ticks, so a search looks at kMostSearched squares at most, and then goes as
-/// near as it got.
+/// The walkable metre squares of a land and A* shortest ways over them.
+/// Searches run between ticks on walk requests, capped at kMostSearched
+/// squares, after which the way goes as near as it got.
 class Paths {
  public:
   /// In metres along each side.
@@ -24,10 +22,9 @@ class Paths {
 
   explicit Paths(const Terrain& terrain);
 
-  /// The way from one place to the other: the places to walk to straight,
-  /// one after the other, the last of them to, or the place nearest it that
-  /// the search reached. Empty when there's no way to go: to isn't somewhere
-  /// a player can stand, or from is off the land.
+  /// The way from `from` to `to` as places to walk to straight, ending at `to`
+  /// or the nearest place the search reached. Empty when there's no way, as
+  /// when a player can't stand at `to` or `from` is off the land.
   std::vector<Place> Find(Place from, Place to);
 
   /// Whether a straight walk from one place to the other stays on squares a
@@ -54,10 +51,9 @@ class Paths {
   int size_ = 0;
   float half_ = 0.0f;
   std::vector<bool> open_;
-  // What the searches work with, kept from one to the next, so that a search
-  // doesn't clear or allocate a quarter of a million of each: a square's cost
-  // and where it was reached from count only while its stamp is the number of
-  // the search going on.
+  // Search state kept between searches, which saves clearing or allocating a
+  // quarter of a million of each. A square's cost and origin count while its
+  // stamp equals the current search number.
   std::vector<float> cost_;
   std::vector<int> came_from_;
   std::vector<uint32_t> stamp_;

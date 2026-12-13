@@ -1,12 +1,10 @@
 # proto-file: content/npcs.proto
 # proto-message: nanommo.npcs.Npcs
 
-# Each is a person, like the players, with a skin and hair from the figures
-# file's lists. Their hairs, by place: 0 short, 1 long, 2 tied in a tail, 3
-# short with a beard, 4 bald with a beard, 5 bald. What they wear is items: 1
-# the Sword, 4 the Leather Cap, 5 the Leather Tunic, 6 the Ash Blade, 7 the Ash
-# Buckler, 8 the Linen Shirt, which comes in the look's colour, 9 the Cloth
-# Trousers, 10 the Plain Shoes and 11 the Leather Boots.
+# People like the players, with skin and hair from the figures file. Hairs are 0
+# short, 1 long, 2 tail, 3 short and bearded, 4 bald and bearded, 5 bald, and
+# items 1 Sword, 4 Leather Cap, 5 Leather Tunic, 6 Ash Blade, 7 Ash Buckler, 8
+# Linen Shirt (look colour), 9 Cloth Trousers, 10 Plain Shoes, 11 Leather Boots.
 kinds {
   id: 1
   name: "Guard"

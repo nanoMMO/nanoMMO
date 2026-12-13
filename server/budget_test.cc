@@ -338,10 +338,9 @@ TEST_F(Budget, TheIdsComeFirstInPiecesThatFitADatagram) {
   EXPECT_TRUE(went.ids_first);
 }
 
-// The client, Parts, gets its worlds through Split, some datagrams lost, and
-// says which it has whole late. Whatever the budget held back, it never
-// loses anyone in view, everyone it has that this world didn't hold is as
-// the server has them, and everyone it's had a while has their name.
+// The client (Parts) gets worlds through Split with datagrams lost and says
+// late which it has whole. Whatever the budget held back, it keeps all in view,
+// matches the server on the rest and has their names after a while.
 TEST(BudgetedWorlds, NeverLoseAnyoneInViewAndHaveTheRestAsTheyAre) {
   std::mt19937 random(103);
   for (int run = 0; run < 10; ++run) {

@@ -25,10 +25,9 @@ absl::StatusOr<asio::ssl::context> ServerTls(const std::string& certificate,
 /// and no others.
 absl::StatusOr<asio::ssl::context> ClientTls(const std::string& authority);
 
-/// Has a client's handshake check that the server's certificate names host,
-/// a domain name or an address, in a way HandshakeError can tell apart. Or
-/// why it can't, for a host that's empty, which would turn the check off, or
-/// has a NUL in it, which OpenSSL won't check for.
+/// Has a client handshake check that the server certificate names host, a
+/// domain or address, as HandshakeError can tell. Fails for an empty host,
+/// which would turn the check off, or one with a NUL, which OpenSSL skips.
 absl::Status ExpectName(TlsStream& stream, const std::string& host);
 
 /// Why a client's handshake with host failed, and what to do about it.
@@ -52,13 +51,10 @@ struct LearnedAuthority {
 /// or why pem doesn't hold one.
 absl::StatusOr<std::string> Fingerprint(const std::string& pem);
 
-/// The authority at the end of the chain the server at host and port sends, for
-/// a client that hasn't met the server, or why not. Its handshake checks that
-/// the server holds the key of the certificate it sends, and the signatures,
-/// dates and name are checked after, on a connection that closes before a login
-/// goes on it. The chain has to be the servers' certificate, which names host,
-/// then an authority's that signed its own and the servers', and no other, as
-/// scripts/certificates.sh makes them and a trusting client checks them.
+/// The authority ending the chain a server sends, for a client meeting it
+/// first, or why not. The handshake proves the key, then signatures, dates and
+/// name are checked on a connection closed before login. The chain is the host
+/// certificate and its self-signed authority, from scripts/certificates.sh.
 absl::StatusOr<LearnedAuthority> LearnAuthority(
     const std::string& host, uint16_t port,
     std::chrono::milliseconds deadline = std::chrono::seconds(5));

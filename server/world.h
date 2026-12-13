@@ -409,11 +409,9 @@ class World {
   /// at the server's 20 ticks a second.
   static constexpr uint64_t kFarTicks = 20;
 
-  /// Players fight with the content's weapons and skills, so in a world
-  /// without content, nobody can. Content doesn't change as the game runs, so
-  /// the world's copies of its lands share one.
-  /// The world's copies of a land share its paths, as they're the same land;
-  /// without them, the world makes its own.
+  /// Players fight with the content's weapons and skills, which a world without
+  /// content lacks. Content and paths stay fixed, which lets a world's copies
+  /// of a land share them, and a world without paths makes its own.
   explicit World(
       uint32_t seed = std::mt19937::default_seed, Terrain terrain = Terrain(),
       std::shared_ptr<const Content> content = std::make_shared<Content>(),
@@ -504,11 +502,9 @@ class World {
   absl::Status PickUpItem(uint32_t id, uint32_t ground);
   std::vector<protocol::GroundItem> GroundNear(uint32_t id) const;
 
-  /// The player starts making the recipe, wherever they are, which takes its
-  /// seconds, if they're of its level and their bag has all it takes, outside
-  /// what they offer in a trade, and room for what it makes. Or the error says
-  /// why not, in words for the player. Moving, a swing or a skill, a blow, a
-  /// trade or a duel stops it, and they lose nothing.
+  /// The player makes the recipe where they are over its seconds, given its
+  /// level, ingredients outside trade offers and room, or the error says why.
+  /// Moving, swinging, skills, blows, trades and duels stop it without loss.
   absl::Status Craft(uint32_t id, uint32_t recipe);
 
   /// Stops what the player's making, if anything, and they lose nothing.
@@ -606,10 +602,9 @@ class World {
   /// NPCs have ids of their own, apart from the monsters'.
   uint32_t Spawn(Npc npc);
 
-  /// Campus Martius's field, from the content's standards and towers, as it
-  /// is when it opens: a warden at each standard, at full health, none held
-  /// by a faction, and every tower standing, whole. Only the battle land's
-  /// world has one.
+  /// The Campus Martius field from the content's standards and towers as it
+  /// opens, with a warden at full health at each unheld standard and all towers
+  /// whole. The battle land's world alone has one.
   void ResetField();
 
   void Step(std::chrono::nanoseconds time);
@@ -660,10 +655,9 @@ class World {
   /// and timing are the weapon's in their hand.
   skills::Effect EffectOf(const Player& player,
                           const skills::Skill& skill) const;
-  /// The skill, if the player can use it now: they know it and it's ready. A
-  /// swing needs a weapon, and a skill that hurts one monster needs a living
-  /// one picked, so that its cooldown isn't spent on the air, while a swing
-  /// goes at the air.
+  /// The skill, if the player knows it and it's ready. A swing needs a weapon
+  /// and can go at the air, while a skill hurting one monster needs a living
+  /// one picked, which saves its cooldown.
   const skills::Skill* Usable(const Player& player, uint32_t id) const;
   void Start(Player& player, const skills::Skill& skill);
   /// The skill's blow, which hurts and pushes what it reaches. A skill that
@@ -686,10 +680,9 @@ class World {
   static bool Fly(Monster& monster, std::chrono::nanoseconds time);
   void Hurt(uint32_t id, Player& player, uint32_t monster_id, Monster& monster,
             int damage);
-  /// A player's blow on a unit of the field, by its id, as on a boss: what it
-  /// takes is their threat, and their faction's in its contest, and it goes
-  /// into each phase it falls to. It calls up no adds, and gives nobody
-  /// anything.
+  /// A player's blow on a field unit by id, as on a boss, whose damage is their
+  /// threat and their faction's in its contest and goes into each phase it
+  /// falls to. It calls no adds and gives no reward.
   void Wound(uint32_t id, Player& player, uint32_t unit, Monster& warden,
              Contest& contest, int damage);
   /// The same on a tower, which mends from its last blow on, and has no
@@ -714,10 +707,9 @@ class World {
   /// A boss for the standard, which fights for the faction, or with none,
   /// its warden, at home there, at full health.
   void Raise(const campus::Point& point, uint32_t faction);
-  /// A blow on the player from another who may hurt them, by their id. From
-  /// an enemy at war, or a rival in Campus Martius, it can kill them, as a
-  /// monster's can, which everyone there hears. From their opponent in a duel,
-  /// one that would leave them no health leaves them one, and they've lost.
+  /// A blow on the player from another who may hurt them, by id. A war enemy or
+  /// Campus Martius rival can kill them, as a monster can, heard by all there,
+  /// while a killing duel blow leaves one health and loses the duel.
   void Hurt(uint32_t from, uint32_t id, Player& player, int damage);
   /// The war between the two players' guilds, or nullptr.
   const War* WarBetween(const Player& player, const Player& other) const;

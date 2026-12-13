@@ -8,10 +8,9 @@
 
 namespace nanommo {
 
-/// A grid kept in a single array, a row after another: grid[j, i] is the i-th
-/// of row j. Like a span, it points into the array and doesn't keep it. An
-/// index outside its row or column stops the program, as a column past the end
-/// of a row would still be inside the array, in the next row.
+/// A grid in one array, row after row, with grid[j, i] the i-th of row j,
+/// viewing the array like a span. An index outside its row or column stops the
+/// program, as a column past a row's end lands in the next row.
 template <typename T>
 class Grid {
  public:
@@ -68,10 +67,9 @@ class Terrain {
   /// The board we had: flat, twelve metres across, for the tests.
   Terrain();
 
-  /// An island, 512 metres across, with the sea all around it, which players
-  /// can wade into as deep as wading, and a clearing in the middle, as far out
-  /// as clearing, in metres. With an islet, that many metres across, a small
-  /// island lies off its south-east shore, at the end of a causeway.
+  /// An island 512 m across in a sea players can wade into as deep as `wading`,
+  /// with a middle clearing out to `clearing` metres, and an islet that many
+  /// metres across off the south-east shore at the end of a causeway.
   explicit Terrain(uint32_t seed, float wading = kWading,
                    float clearing = kClearing, float islet = 0.0f);
 

@@ -26,10 +26,9 @@ void SpawnMonsters(World& land, int index, const MonsterTable& table);
 /// In metres between the middles of two camps, at least.
 constexpr float kCampSpacing = 30.0f;
 
-/// Places for camps of monsters, which the terrain's seed picks: between the
-/// beach and the rock, well away from the middle, where the players start,
-/// and spread out over the land, kCampSpacing apart at least. As many as
-/// count, or as many as it finds room for in its tries.
+/// Camp places picked by the terrain seed, between beach and rock, away from
+/// the middle where players start, and at least kCampSpacing apart. Returns
+/// count of them, or as many as its tries find room for.
 std::vector<std::pair<float, float>> Camps(const Terrain& terrain, int count);
 
 std::chrono::nanoseconds RandomRest(std::mt19937& random);

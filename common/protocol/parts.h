@@ -41,10 +41,9 @@ class Parts {
  public:
   void Add(const protocol::World& part);
 
-  /// The world as we have it: everyone in it as they last came, and the
-  /// players and monsters the newest world held back, by their ids, in
-  /// held_players and held_monsters, as where we have them isn't where they
-  /// are.
+  /// The world as we have it, all units as they last came, with those the
+  /// newest world held back listed by id in held_players and held_monsters,
+  /// since we have them where they were.
   protocol::World world() const;
 
   /// The monsters world() has, by their ids, without copying them, or the

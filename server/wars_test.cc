@@ -38,10 +38,9 @@ std::shared_ptr<const nanommo::Content> Swords() {
 // War 7, between guilds 1 and 2.
 nanommo::War War() { return {.id = 7, .challenger = 1, .challenged = 2}; }
 
-// Alice, player 1, swings her sword at bob, player 2, a metre away, and 0.65
-// seconds in, he runs off. Her blow comes at 0.9 seconds, as he's 1.78
-// metres from her, past the sword's 1.6. Three ticks before, 150
-// milliseconds, he was 1.47 metres away.
+// Alice (player 1) swings her sword at bob (player 2) a metre away, and he runs
+// at 0.65 s. Her blow comes at 0.9 s with him 1.78 m off, past the sword's 1.6,
+// while three ticks (150 ms) before he was 1.47 m away.
 void SwingAsBobRunsOff(nanommo::World& world) {
   world.Pick(1, 0, 2);
   world.SetInput(1, 0.0f, 0.0f, false, true);

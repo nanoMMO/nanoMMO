@@ -67,14 +67,11 @@ std::set<uint32_t> Leased(const std::vector<std::string>& keys) {
   return players;
 }
 
-// Each script runs in Redis as one, with nothing else in between, so a lease
-// can't change between reading it and writing it.
+// Redis runs a script whole, which keeps a lease steady from read to write.
 //
-// Takes the lease in KEYS[1] for the instance in ARGV[1], for ARGV[2]
-// milliseconds, with the next number from the counter in KEYS[2], unless
-// another instance has it, so that a hello it turns away uses up no number.
-// One handed to this instance is its already, and runs for as long again.
-// Returns the lease as it is then.
+// Takes the lease in KEYS[1] for instance ARGV[1] for ARGV[2] ms, numbered from
+// KEYS[2] unless another has it, spending no number on a refused hello, and
+// renews the instance's own.
 constexpr char kTake[] = R"lua(
 local lease = redis.call('GET', KEYS[1])
 if not lease then
@@ -791,12 +788,9 @@ absl::StatusOr<int> Players::Flush() {
       trade_values.push_back(trade.id.substr(0, trade.id.find('-')));
       recorded.push_back(trade.id);
     }
-    // Each war kill is a row of its own, by the id the world server gave it,
-    // from the millisecond Redis took it, as a trade's record is. IGNORE
-    // skips one that's in MySQL already, from a batch MySQL committed that
-    // the saver reads again, and one whose war has gone since. A kill from a
-    // server before 0.92.0, during a deploy, has no id, and goes by its
-    // entry's.
+    // A war kill is a row by the world server's id, timed by Redis as a trade
+    // record is. IGNORE skips one MySQL has from a reread batch or whose war is
+    // gone, and a pre-0.92.0 kill, mid-deploy, goes by its entry id.
     std::string kills_sql =
         "INSERT IGNORE INTO war_kills (id, war, world, killer, victim, guild, "
         "killed_at) VALUES ";
