@@ -361,7 +361,7 @@ bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
   const float radius = Ui(radius_points);
   const float ring = Ui(kRing);
   const float outer = radius + ring;
-  const ImVec2 size{2.0f * outer + Ui(8.0f), 2.0f * outer + Ui(36.0f)};
+  const ImVec2 size{2.0f * outer + Ui(8.0f), 2.0f * outer + Ui(14.0f)};
   ImGui::SetNextWindowPos({top_left.x, top_left.y}, ImGuiCond_Always);
   ImGui::SetNextWindowSize(size);
   ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.0f, 0.0f});
@@ -420,19 +420,6 @@ bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
                   {centre.x + way.x * outer, centre.y + way.y * outer},
                   colors::kNight, Ui(2.0f));
   }
-
-  // Where you are, in metres, under the ring.
-  const std::string place =
-      absl::StrCat(static_cast<int>(std::lround(you->position.x)), ", ",
-                   static_cast<int>(std::lround(you->position.z)));
-  ImFont* bold = GetFonts().bold;
-  const float place_size = Ui(13.0f);
-  const ImVec2 place_extent =
-      bold->CalcTextSizeA(place_size, FLT_MAX, 0.0f, place.c_str());
-  DrawShadowedText(
-      draw, bold, place_size,
-      {centre.x - place_extent.x / 2.0f, centre.y + outer + Ui(4.0f)},
-      colors::kMuted, place.c_str());
 
   // Scrolling over the disc zooms, as it would a map, and a double click on
   // it opens the map.
@@ -524,6 +511,17 @@ std::optional<Place> LandMap::DrawMap(
   draw->PushClipRect(min, max, true);
   DrawMarkers(draw, view, land_, figures, target, destination, standards);
   draw->PopClipRect();
+  // Where you are, in metres, in the map's bottom left corner.
+  if (const auto you = std::ranges::find_if(figures, &Figure::you);
+      you != figures.end()) {
+    const std::string place =
+        absl::StrCat(static_cast<int>(std::lround(you->position.x)), ", ",
+                     static_cast<int>(std::lround(you->position.z)));
+    const float place_size = Ui(15.0f);
+    DrawShadowedText(draw, GetFonts().bold, place_size,
+                     {min.x + Ui(8.0f), max.y - place_size - Ui(8.0f)},
+                     colors::kPaper, place.c_str());
+  }
   DrawRose(draw, {max.x - Ui(52.0f), min.y + Ui(52.0f)}, Ui(24.0f), heading);
   EndPanel();
   return clicked;
