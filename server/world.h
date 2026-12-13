@@ -433,6 +433,8 @@ class World {
   /// near as the way goes, if they can stand there.
   void WalkTo(uint32_t id, Place to);
 
+  absl::Status Teleport(uint32_t id, Place to);
+
   /// The player uses the skill as soon as they're free, if they know it and
   /// it's ready.
   void UseSkill(uint32_t id, uint32_t skill);

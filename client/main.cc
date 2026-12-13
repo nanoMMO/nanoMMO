@@ -869,6 +869,9 @@ int main(int argc, char* argv[]) {
         } else if (std::optional<nanommo::protocol::DuelAction> duel =
                        nanommo::DuelLine(*line)) {
           *say.mutable_duel() = *std::move(duel);
+        } else if (std::optional<nanommo::protocol::Point> place =
+                       nanommo::TeleportPlace(*line)) {
+          *say.mutable_teleport() = *std::move(place);
         } else {
           say.set_say(*line);
         }

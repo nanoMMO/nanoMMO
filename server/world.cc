@@ -844,6 +844,23 @@ void World::WalkTo(uint32_t id, Place to) {
   player.way.assign(way.begin(), way.end());
 }
 
+absl::Status World::Teleport(uint32_t id, Place to) {
+  const auto found = players_.find(id);
+  if (found == players_.end() || found->second.motion == Motion::kDead) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("You can't go anywhere now."));
+  }
+  if (!std::isfinite(to.x) || !std::isfinite(to.z) || !paths_->Open(to)) {
+    return Refusal(absl::StatusCode::kInvalidArgument,
+                   Msg("Nobody can stand there."));
+  }
+  Player& player = found->second;
+  player.x = to.x;
+  player.z = to.z;
+  player.way.clear();
+  return absl::OkStatus();
+}
+
 void World::UseSkill(uint32_t id, uint32_t skill) {
   const auto found = players_.find(id);
   if (found != players_.end()) {

@@ -9,7 +9,10 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
+#include "absl/strings/numbers.h"
+#include "absl/strings/str_split.h"
 #include "absl/strings/substitute.h"
 #include "client/messages.h"
 #include "client/names.h"
@@ -70,6 +73,25 @@ std::optional<std::string> WarName(std::string_view typed) {
     return std::nullopt;
   }
   return std::string(typed.substr(kCommand.size()));
+}
+
+std::optional<protocol::Point> TeleportPlace(std::string_view typed) {
+  constexpr std::string_view kCommand = "/tp ";
+  if (!typed.starts_with(kCommand)) {
+    return std::nullopt;
+  }
+  const std::vector<std::string_view> parts = absl::StrSplit(
+      typed.substr(kCommand.size()), ' ', absl::SkipWhitespace());
+  float x = 0.0f;
+  float z = 0.0f;
+  if (parts.size() != 2 || !absl::SimpleAtof(parts[0], &x) ||
+      !absl::SimpleAtof(parts[1], &z)) {
+    return std::nullopt;
+  }
+  protocol::Point place;
+  place.set_x(x);
+  place.set_z(z);
+  return place;
 }
 
 std::optional<protocol::DuelAction> DuelLine(std::string_view typed) {

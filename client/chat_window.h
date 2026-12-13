@@ -33,6 +33,8 @@ std::optional<std::string> WarName(std::string_view typed);
 /// that player. Nothing, for any other line.
 std::optional<protocol::DuelAction> DuelLine(std::string_view typed);
 
+std::optional<protocol::Point> TeleportPlace(std::string_view typed);
+
 /// What's said in the world, in the bottom left, over a field to type in,
 /// which Enter goes to. Its close button folds it into a button, which says
 /// how many lines have come since, and which, or Enter, opens it again.
