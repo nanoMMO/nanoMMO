@@ -2,9 +2,7 @@
 
 #include <imgui.h>
 
-#include <algorithm>
 #include <cfloat>
-#include <cmath>
 #include <optional>
 #include <string>
 #include <utility>
@@ -33,13 +31,7 @@ std::optional<protocol::Talk> TalkWindow::Build(
   if (!npc_) {
     return std::nullopt;
   }
-  const auto you = std::ranges::find_if(figures, &Figure::you);
-  const auto npc = std::ranges::find_if(figures, [this](const Figure& f) {
-    return f.npc && f.id == *npc_;
-  });
-  if (you != figures.end() && npc != figures.end() &&
-      std::hypot(you->position.x - npc->position.x,
-                 you->position.z - npc->position.z) > kLeave) {
+  if (WalkedAway(figures, *npc_, kLeave)) {
     npc_.reset();
     return std::nullopt;
   }

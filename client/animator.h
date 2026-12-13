@@ -3,6 +3,8 @@
 
 #include <raylib.h>
 
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <map>
 #include <numbers>
@@ -85,6 +87,17 @@ struct Figure {
   float to_time = 0.0f;
   float blend = 1.0f;
 };
+
+inline bool WalkedAway(const std::vector<Figure>& figures, uint32_t npc,
+                       float metres) {
+  const auto you = std::ranges::find_if(figures, &Figure::you);
+  const auto them = std::ranges::find_if(figures, [npc](const Figure& f) {
+    return f.npc && f.id == npc;
+  });
+  return you != figures.end() && them != figures.end() &&
+         std::hypot(you->position.x - them->position.x,
+                    you->position.z - them->position.z) > metres;
+}
 
 /// Which figure is which, as players, monsters and NPCs each count their ids
 /// from one.

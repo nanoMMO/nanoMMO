@@ -4,7 +4,6 @@
 #include <raylib.h>
 
 #include <algorithm>
-#include <cmath>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -48,12 +47,7 @@ std::optional<protocol::Input> HeraldWindow::Build(
     return std::nullopt;
   }
   const auto you = std::ranges::find_if(figures, &Figure::you);
-  const auto herald = std::ranges::find_if(figures, [this](const Figure& f) {
-    return f.npc && f.id == *npc_;
-  });
-  if (you != figures.end() && herald != figures.end() &&
-      std::hypot(you->position.x - herald->position.x,
-                 you->position.z - herald->position.z) > kLeave) {
+  if (WalkedAway(figures, *npc_, kLeave)) {
     Close();
     return std::nullopt;
   }

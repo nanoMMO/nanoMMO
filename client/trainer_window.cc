@@ -3,7 +3,6 @@
 #include <imgui.h>
 
 #include <algorithm>
-#include <cmath>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -45,12 +44,7 @@ std::optional<protocol::Learn> TrainerWindow::Build(
   const auto you = std::ranges::find_if(figures, &Figure::you);
   const int level = you != figures.end() ? you->level : 0;
   // Walking away from the trainer closes the window, as it would end a talk.
-  const auto trainer = std::ranges::find_if(figures, [this](const Figure& f) {
-    return f.npc && f.id == *npc_;
-  });
-  if (you != figures.end() && trainer != figures.end() &&
-      std::hypot(you->position.x - trainer->position.x,
-                 you->position.z - trainer->position.z) > kLeave) {
+  if (WalkedAway(figures, *npc_, kLeave)) {
     npc_.reset();
     return std::nullopt;
   }
