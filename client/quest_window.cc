@@ -256,7 +256,7 @@ std::optional<protocol::Input> QuestLog::Build(const protocol::Quests& yours) {
         giving_up_ = false;
       }
       ImGui::SameLine();
-      if (GameButton("Keep it", {Ui(160.0f), 0.0f})) {
+      if (GameButton("Keep it", {Ui(160.0f), Ui(44.0f)})) {
         giving_up_ = false;
       }
     }
@@ -286,20 +286,23 @@ void MarkQuestGivers(std::vector<Figure>& figures, const Content& content,
   }
 }
 
-void DrawQuestTracker(const Content& content, const protocol::Quests& yours,
+bool DrawQuestTracker(const Content& content, const protocol::Quests& yours,
                       Vector2 at, bool touch) {
   if (yours.on().empty()) {
-    return;
+    return false;
   }
   // Words with shadows, without a window, lined up on the right, so that
   // they read on any ground, and hide as little of it as they can.
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   const Fonts& fonts = GetFonts();
-  float y = at.y + Ui(10.0f);
+  const float top = at.y + Ui(10.0f);
+  float y = top;
+  float widest = 0.0f;
   const auto line = [&](ImFont* font, float size, ImU32 color,
                         const std::string& text) {
     const ImVec2 extent =
         font->CalcTextSizeA(size, FLT_MAX, 0.0f, text.c_str());
+    widest = std::max(widest, extent.x);
     DrawShadowedText(draw, font, size, {touch ? at.x : at.x - extent.x, y},
                      color, text.c_str());
     y += extent.y + Ui(2.0f);
@@ -331,6 +334,21 @@ void DrawQuestTracker(const Content& content, const protocol::Quests& yours,
       break;
     }
   }
+  ImGui::SetNextWindowPos({touch ? at.x : at.x - widest, top});
+  ImGui::SetNextWindowSize({widest, y - top});
+  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.0f, 0.0f});
+  ImGui::Begin("##tracker", nullptr,
+               ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground |
+                   ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoNav |
+                   ImGuiWindowFlags_NoFocusOnAppearing |
+                   ImGuiWindowFlags_NoBringToFrontOnFocus);
+  const bool clicked = ImGui::InvisibleButton("##quests", {widest, y - top});
+  if (ImGui::IsItemHovered()) {
+    ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+  }
+  ImGui::End();
+  ImGui::PopStyleVar();
+  return clicked;
 }
 
 }  // namespace nanommo

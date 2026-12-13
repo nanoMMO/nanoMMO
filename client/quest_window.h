@@ -49,6 +49,7 @@ class QuestLog {
   bool visible() const { return visible_; }
   bool* mutable_visible() { return &visible_; }
   void Toggle() { visible_ = !visible_; }
+  void Open() { visible_ = true; }
 
   /// Draws the window, while it's open. Returns the input that gives up the
   /// quest picked, once the player says they're sure.
@@ -70,8 +71,9 @@ void MarkQuestGivers(std::vector<Figure>& figures, const Content& content,
 
 /// The quests the player's on, from top down, with how many they've killed
 /// for each. On a computer they're right-aligned to at, under the minimap. A
-/// touch screen has room for one, which goes from at to the right.
-void DrawQuestTracker(const Content& content, const protocol::Quests& yours,
+/// touch screen has room for one, which goes from at to the right. True when
+/// they're clicked.
+bool DrawQuestTracker(const Content& content, const protocol::Quests& yours,
                       Vector2 at, bool touch);
 
 }  // namespace nanommo

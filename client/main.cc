@@ -838,11 +838,14 @@ int main(int argc, char* argv[]) {
       // A touch screen has room for the first quest, under the buttons,
       // while the chat's closed.
       if (!layout.touch) {
-        nanommo::DrawQuestTracker(*content, connection->quests(),
-                                  {right, under + trip}, false);
-      } else if (!chat_window.open()) {
-        nanommo::DrawQuestTracker(*content, connection->quests(), layout.quests,
-                                  true);
+        if (nanommo::DrawQuestTracker(*content, connection->quests(),
+                                      {right, under + trip}, false)) {
+          quest_log.Open();
+        }
+      } else if (!chat_window.open() &&
+                 nanommo::DrawQuestTracker(*content, connection->quests(),
+                                           layout.quests, true)) {
+        quest_log.Open();
       }
       // Tab shows the map for as long as it's held, unless M left it open.
       bool map_held = IsKeyDown(KEY_TAB) && !nanommo::Typing();
