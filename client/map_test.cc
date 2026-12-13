@@ -27,11 +27,5 @@ TEST(Map, DrawsTheLandFromAboveAPixelAMetre) {
   EXPECT_TRUE(Same(PixelAt(image, 0, 0), nanommo::kMeadows.sea.deep));
   EXPECT_FALSE(Same(PixelAt(image, 256, 256), nanommo::kMeadows.sea.deep));
   EXPECT_FALSE(Same(PixelAt(image, 256, 256), nanommo::kMeadows.sea.shallow));
-
-  // A tree is a dark spot where it stands.
-  const nanommo::Tree& tree = island.trees().front();
-  const Color spot = PixelAt(image, static_cast<int>(tree.x + 256.0f),
-                             static_cast<int>(tree.z + 256.0f));
-  EXPECT_LT(spot.r + spot.g + spot.b, 3 * 100);
   UnloadImage(image);
 }

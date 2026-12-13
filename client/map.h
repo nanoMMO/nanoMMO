@@ -16,7 +16,7 @@
 namespace nanommo {
 
 /// The land from above, north up, a pixel a metre: its ground in the land's
-/// colours, shaded by its slopes, its sea and its trees.
+/// colours, shaded by its slopes, and its sea.
 Image DrawLand(const Terrain& terrain, int land);
 
 /// How the minimap's view is turned: north up, or with what's ahead of the
@@ -24,7 +24,7 @@ Image DrawLand(const Terrain& terrain, int land);
 enum class MinimapTurn { kNorthUp, kWithCamera };
 
 /// A land seen from above, north up: its ground in the land's colours,
-/// shaded by its slopes, its sea and its trees, drawn once into a texture as
+/// shaded by its slopes, and its sea, drawn once into a texture as
 /// the land is built. The minimap, round, in the top right, shows what's
 /// around you, and the map, on M or while Tab is held, the whole land, with
 /// whoever's near you on both.

@@ -314,19 +314,6 @@ Image DrawLand(const Terrain& terrain, int land) {
       pixels[down, across] = color;
     }
   }
-  // Each tree as a dark spot, in the trees' colour.
-  const Color tree = ColorTint({40, 80, 40, 255}, look.trees);
-  for (const Tree& planted : terrain.trees()) {
-    const int across = static_cast<int>(planted.x + half);
-    const int down = static_cast<int>(planted.z + half);
-    for (int j = down - 1; j <= down; ++j) {
-      for (int i = across - 1; i <= across; ++i) {
-        if (i >= 0 && j >= 0 && i < size && j < size) {
-          pixels[j, i] = tree;
-        }
-      }
-    }
-  }
   return image;
 }
 
