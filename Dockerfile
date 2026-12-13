@@ -1,7 +1,7 @@
 FROM ubuntu:26.04 AS toolchain
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      build-essential cmake ninja-build ccache ca-certificates doxygen pkg-config \
+      build-essential cmake ninja-build ccache ca-certificates doxygen pkg-config git \
       xorg-dev libgl1-mesa-dev xvfb xauth libgl1-mesa-dri \
       libmysqlclient-dev libsodium-dev libssl-dev openssl curl \
  && rm -rf /var/lib/apt/lists/*
@@ -269,7 +269,7 @@ WORKDIR /nanommo
 COPY . .
 # And the translations: the template as the sources have it, each language
 # merged with it, and each translation one the client can show.
-RUN find server gateway tools/bot client tools/cheat common tools/fuzz tools/cinema -name '*.cc' -o -name '*.h' \
+RUN find server gateway tools/bot client tools/cheat common tools/fuzz tools/cinema tools/spider -name '*.cc' -o -name '*.h' \
  | xargs clang-format --dry-run --Werror \
- && cpplint --root=.. --recursive --quiet server gateway tools/bot client tools/cheat common tools/fuzz tools/cinema \
+ && cpplint --root=.. --recursive --quiet server gateway tools/bot client tools/cheat common tools/fuzz tools/cinema tools/spider \
  && python3 scripts/po.py check

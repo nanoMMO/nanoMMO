@@ -1,0 +1,2 @@
+add_executable(nanommo_spider_view view.cc)
+target_link_libraries(nanommo_spider_view PRIVATE nanommo_spider raylib)

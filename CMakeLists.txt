@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(nanommo VERSION 0.116.11 LANGUAGES CXX)
+project(nanommo VERSION 0.117.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -199,6 +199,27 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(entt)
 
+# MuJoCo, which the spider walks in. The patch makes it a static library
+# everywhere, as it is in a browser, and it fetches its own libraries with
+# git. Its threads in a browser need headers GitHub Pages can't send.
+set(MUJOCO_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(MUJOCO_BUILD_SIMULATE OFF CACHE BOOL "" FORCE)
+set(MUJOCO_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(MUJOCO_BUILD_TESTS_WASM OFF CACHE BOOL "" FORCE)
+set(MUJOCO_TEST_PYTHON_UTIL OFF CACHE BOOL "" FORCE)
+set(MUJOCO_WASM_THREADS OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(
+  mujoco
+  URL https://github.com/google-deepmind/mujoco/archive/refs/tags/4.1.0.tar.gz
+  URL_HASH SHA256=9d99e3066fa5901b6cdaf98efd768779b1f6fff18d2f4765ee30f8e2f374b59e
+  PATCH_COMMAND ${NANOMMO_PATCH} -p1 -i ${PROJECT_SOURCE_DIR}/tools/patches/mujoco-static.patch
+  SYSTEM
+)
+FetchContent_MakeAvailable(mujoco)
+# MuJoCo's header marks its functions as a shared library's unless told the
+# library is static.
+target_compile_definitions(mujoco PUBLIC MJ_STATIC)
+
 # The rest are the servers' and the tools', which a browser and a phone don't
 # run.
 if(NOT NANOMMO_CLIENT_ONLY)
@@ -358,6 +379,7 @@ endif()
 add_subdirectory(common/protocol)
 add_subdirectory(common/content)
 add_subdirectory(common/terrain)
+add_subdirectory(common/spider)
 add_subdirectory(server)
 add_subdirectory(client)
 if(NOT NANOMMO_CLIENT_ONLY)
@@ -365,6 +387,7 @@ if(NOT NANOMMO_CLIENT_ONLY)
   add_subdirectory(tools/bot)
   add_subdirectory(tools/cheat)
   add_subdirectory(tools/cinema)
+  add_subdirectory(tools/spider)
 endif()
 if(NANOMMO_FUZZ)
   add_subdirectory(tools/fuzz)
