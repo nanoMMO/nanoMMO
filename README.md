@@ -83,6 +83,22 @@ another computer is in [Getting started](docs/getting-started.md#6-play-from-ano
 it, and all sides use the C++ it generates. Items, monsters and NPCs are data (see
 [Content](docs/content.md)).
 
+## Similar projects
+
+Other open-source MMOs, and what nanoMMO brings beside each. Procedural means its land and models
+come from code.
+
+| Project | Built with | nanoMMO USP |
+|---|---|---|
+| [World of ClaudeCraft](https://github.com/levy-street/world-of-claudecraft) | TypeScript, Three.js, Postgres | C++, educational, production-minded, procedural |
+| [OpenMMO](https://github.com/Julian-adv/OpenMMO) | Rust, agents over MCP | C++, educational, production-minded, procedural |
+| [Hyperia](https://github.com/PlayHyperia/hyperforge) | Hyperfy, ElizaOS agents | C++, educational, production-minded, procedural |
+| [Ryzom](https://github.com/ryzom/ryzomcore) | C++, AGPL-3.0 | Educational, procedural, MIT |
+| [Veloren](https://gitlab.com/veloren/veloren) | Rust, GPL-3.0 | C++, educational, models in code |
+| [Stendhal](https://github.com/arianne/stendhal) | Java, GPL | C++, educational, 3D, procedural |
+| [The Mana World](https://www.themanaworld.org) | C++, GPL | Educational, 3D, procedural |
+| [Crossfire](https://sourceforge.net/p/crossfire/) | C, GPL | C++, educational, 3D, production-minded |
+
 ## Contributing
 
 Pull requests are welcome, whether they fix a bug, add a test or bring a feature you'd like the game
