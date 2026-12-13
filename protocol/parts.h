@@ -28,6 +28,7 @@ constexpr std::chrono::seconds kNpcTimeout{3};
 std::string Piece(const protocol::Player& player);
 std::string Piece(const protocol::Monster& monster);
 std::string Piece(const protocol::Npc& npc);
+std::string Piece(const protocol::GroundItem& item);
 
 /// The parts of a world sent at a time, each a datagram of up to max_size
 /// bytes, packed from pieces.
@@ -81,6 +82,8 @@ class Parts {
   std::map<uint32_t, protocol::Player> players_;
   std::map<uint32_t, protocol::Monster> monsters_;
   std::map<uint32_t, HeardNpc> npcs_;
+  std::map<uint32_t, protocol::GroundItem> ground_;
+  int64_t ground_sent_ = 0;
   std::set<uint32_t> arrived_;
   std::set<uint32_t> seen_;
   std::set<uint32_t> seen_monsters_;

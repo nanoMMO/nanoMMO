@@ -245,6 +245,26 @@ TEST(Parts, KeepsNpcsBetweenTheWorldsThatSendThemUntilTheyAreGone) {
   EXPECT_EQ(assembled.world().npcs_size(), 0);
 }
 
+TEST(Parts, KeepsWhatsOnTheGroundUntilAFullWorldReplacesIt) {
+  constexpr int64_t kSecond = 1'000'000;
+  nanommo::protocol::World full = MakeWorld(1, kSecond);
+  full.add_ground()->set_id(1);
+  full.add_ground()->set_id(2);
+  nanommo::Parts assembled;
+  assembled.Add(full);
+  assembled.Add(MakeWorld(1, kSecond + 50'000));
+  EXPECT_EQ(assembled.world().ground_size(), 2);
+
+  full = MakeWorld(1, 2 * kSecond);
+  full.add_ground()->set_id(2);
+  assembled.Add(full);
+  ASSERT_EQ(assembled.world().ground_size(), 1);
+  EXPECT_EQ(assembled.world().ground(0).id(), 2u);
+
+  assembled.Add(MakeWorld(1, 6 * kSecond));
+  EXPECT_EQ(assembled.world().ground_size(), 0);
+}
+
 TEST(Parts, KeepsTheStillAsTheyWereAndSaysWhichWorldCameWhole) {
   nanommo::Parts assembled;
   nanommo::protocol::World first = MakeWorld(3, 1);

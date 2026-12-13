@@ -395,6 +395,9 @@ class World {
   /// Two players trade within talking reach, as close as they'd stand to talk.
   static constexpr float kTradeReach = kTalkReach;
 
+  static constexpr std::chrono::minutes kGroundTime{5};
+  static constexpr float kGroundSight = 64.0f;
+
   /// A monster that no player's near thinks once in this many ticks, a second
   /// at the server's 20 ticks a second.
   static constexpr uint64_t kFarTicks = 20;
@@ -485,6 +488,10 @@ class World {
 
   /// Throws away all of what's at the place, unless they offer it in a trade.
   absl::Status DestroyItem(uint32_t id, const protocol::Place& place);
+
+  absl::Status DropItem(uint32_t id, const protocol::Place& place);
+  absl::Status PickUpItem(uint32_t id, uint32_t ground);
+  std::vector<protocol::GroundItem> GroundNear(uint32_t id) const;
 
   /// The player starts making the recipe, wherever they are, which takes its
   /// seconds, if they're of its level and their bag has all it takes, outside
@@ -613,6 +620,11 @@ class World {
   const Thinking& thinking() const { return thinking_; }
 
  private:
+  struct Dropped {
+    protocol::GroundItem item;
+    std::chrono::nanoseconds expires{0};
+  };
+
   /// After what the player wears has changed: works out their stats again.
   void Dress(Player& player) const;
   void Act(uint32_t id, Player& player, std::chrono::nanoseconds time);
@@ -767,6 +779,8 @@ class World {
   std::unique_ptr<Field> field_;
   std::map<uint32_t, Npc> npcs_;
   uint32_t next_npc_ = 1;
+  std::map<uint32_t, Dropped> ground_;
+  uint32_t next_ground_ = 1;
   std::mt19937 random_;
   std::vector<Notice> notices_;
   std::vector<Event> events_;

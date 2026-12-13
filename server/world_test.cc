@@ -1203,6 +1203,91 @@ TEST(World, GivesEachNewPlayerTheKitOnce) {
   EXPECT_EQ(nanommo::MainHandOf(world.players().at(1)), 0u);
 }
 
+TEST(World, DropsAnItemOnTheGroundForWhoeverPicksItUp) {
+  nanommo::World world(1, nanommo::Terrain(),
+                       nanommo::testing::With(nanommo::testing::Gear()));
+  nanommo::items::Stack blade = One(kBlade);
+  blade.set_serial(7);
+  nanommo::items::Modifier* roll = blade.add_rolls();
+  roll->set_stat(nanommo::items::STAT_DAMAGE);
+  roll->set_amount(3);
+  nanommo::Player alice;
+  alice.inventory.Add(nanommo::testing::Gear(), blade);
+  world.Join(1, alice);
+  nanommo::Player maria = With(kBone);
+  maria.x = 2.0f;
+  world.Join(2, maria);
+  nanommo::Player away = With(kBone);
+  away.x = 5.0f;
+  world.Join(3, away);
+
+  ASSERT_TRUE(world.DropItem(1, nanommo::InBag(0)).ok());
+  EXPECT_EQ(world.players().at(1).inventory.At(nanommo::InBag(0)), nullptr);
+  const std::vector<nanommo::protocol::GroundItem> ground = world.GroundNear(1);
+  ASSERT_EQ(ground.size(), 1u);
+  EXPECT_EQ(ground[0].stack().item(), kBlade);
+  EXPECT_EQ(ground[0].x(), world.players().at(1).x);
+  EXPECT_EQ(ground[0].z(), world.players().at(1).z);
+
+  EXPECT_EQ(world.PickUpItem(3, ground[0].id()).code(),
+            absl::StatusCode::kOutOfRange);
+  EXPECT_EQ(world.GroundNear(1).size(), 1u);
+
+  ASSERT_TRUE(world.PickUpItem(2, ground[0].id()).ok());
+  EXPECT_TRUE(world.GroundNear(1).empty());
+  const nanommo::items::Stack* picked =
+      world.players().at(2).inventory.At(nanommo::InBag(1));
+  ASSERT_NE(picked, nullptr);
+  EXPECT_EQ(picked->item(), kBlade);
+  EXPECT_EQ(picked->serial(), 7u);
+  ASSERT_EQ(picked->rolls_size(), 1);
+  EXPECT_EQ(picked->rolls(0).amount(), 3);
+  EXPECT_EQ(world.PickUpItem(2, ground[0].id()).code(),
+            absl::StatusCode::kNotFound);
+}
+
+TEST(World, LeavesOnTheGroundWhatDoesntFitInTheBag) {
+  constexpr uint32_t kPotion = 2;
+  nanommo::World world(1, nanommo::Terrain(),
+                       nanommo::testing::With(nanommo::testing::Gear()));
+  nanommo::items::Stack potions = One(kPotion);
+  potions.set_count(5);
+  nanommo::Player alice;
+  alice.inventory.Add(nanommo::testing::Gear(), potions);
+  potions.set_count(8);
+  nanommo::Player maria;
+  maria.inventory.Add(nanommo::testing::Gear(), potions);
+  for (uint32_t slot = 1; slot < nanommo::kBagSlots; ++slot) {
+    maria.inventory.Add(nanommo::testing::Gear(), One(kCap));
+  }
+  world.Join(1, alice);
+  world.Join(2, maria);
+
+  ASSERT_TRUE(world.DropItem(1, nanommo::InBag(0)).ok());
+  const uint32_t ground = world.GroundNear(2).at(0).id();
+  ASSERT_TRUE(world.PickUpItem(2, ground).ok());
+  EXPECT_EQ(world.players().at(2).inventory.At(nanommo::InBag(0))->count(),
+            10u);
+  ASSERT_EQ(world.GroundNear(2).size(), 1u);
+  EXPECT_EQ(world.GroundNear(2)[0].stack().count(), 3u);
+  EXPECT_EQ(world.PickUpItem(2, ground).code(),
+            absl::StatusCode::kResourceExhausted);
+}
+
+TEST(World, WhatsOnTheGroundIsGoneAfterFiveMinutes) {
+  nanommo::World world(1, nanommo::Terrain(),
+                       nanommo::testing::With(nanommo::testing::Gear()));
+  world.Join(1, With(kBone));
+  ASSERT_TRUE(world.DropItem(1, nanommo::InBag(0)).ok());
+
+  for (int second = 1; second < 5 * 60; ++second) {
+    RunOneSecond(world);
+  }
+  EXPECT_EQ(world.GroundNear(1).size(), 1u);
+  RunOneSecond(world);
+  EXPECT_TRUE(world.GroundNear(1).empty());
+}
+
 TEST(World, SaysWhatEachPlayerWears) {
   nanommo::World world(1, nanommo::Terrain(),
                        nanommo::testing::With(nanommo::testing::Gear()));

@@ -304,6 +304,77 @@ absl::Status World::DestroyItem(uint32_t id, const protocol::Place& place) {
   return destroyed;
 }
 
+absl::Status World::DropItem(uint32_t id, const protocol::Place& place) {
+  const auto found = players_.find(id);
+  if (found == players_.end()) {
+    return Refusal(absl::StatusCode::kNotFound,
+                   Msg("There's nobody to drop it."));
+  }
+  if (trades_.Holds(id, place)) {
+    return Offered();
+  }
+  Player& player = found->second;
+  Dropped dropped{.expires = clock_ + kGroundTime};
+  if (const items::Stack* stack = player.inventory.At(place)) {
+    *dropped.item.mutable_stack() = *stack;
+  }
+  const absl::Status destroyed = player.inventory.Destroy(place);
+  if (!destroyed.ok()) {
+    return destroyed;
+  }
+  if (place.has_worn()) {
+    Dress(player);
+  }
+  dropped.item.set_id(next_ground_);
+  dropped.item.set_x(player.x);
+  dropped.item.set_z(player.z);
+  ground_[next_ground_++] = std::move(dropped);
+  return absl::OkStatus();
+}
+
+absl::Status World::PickUpItem(uint32_t id, uint32_t ground) {
+  const auto player = players_.find(id);
+  const auto dropped = ground_.find(ground);
+  if (player == players_.end() || dropped == ground_.end()) {
+    return Refusal(absl::StatusCode::kNotFound, Msg("There's nothing there."));
+  }
+  protocol::GroundItem& item = dropped->second.item;
+  if (std::hypot(item.x() - player->second.x, item.z() - player->second.z) >
+      kTalkReach) {
+    return Refusal(absl::StatusCode::kOutOfRange,
+                   Msg("You're too far away to pick that up."));
+  }
+  const uint32_t count = CountOf(item.stack());
+  const uint32_t left =
+      player->second.inventory.Add(content_->items, item.stack());
+  if (left == count) {
+    return Refusal(absl::StatusCode::kResourceExhausted,
+                   Msg("Your bag is full. Make room for $0 first.",
+                       Of(content_->items, item.stack().item(), count)));
+  }
+  if (left == 0) {
+    ground_.erase(dropped);
+  } else {
+    item.mutable_stack()->set_count(left);
+  }
+  return absl::OkStatus();
+}
+
+std::vector<protocol::GroundItem> World::GroundNear(uint32_t id) const {
+  std::vector<protocol::GroundItem> seen;
+  const auto player = players_.find(id);
+  if (player == players_.end()) {
+    return seen;
+  }
+  for (const auto& [ground, dropped] : ground_) {
+    if (std::hypot(dropped.item.x() - player->second.x,
+                   dropped.item.z() - player->second.z) <= kGroundSight) {
+      seen.push_back(dropped.item);
+    }
+  }
+  return seen;
+}
+
 absl::Status World::UseItem(uint32_t id, uint32_t slot) {
   const auto found = players_.find(id);
   if (found == players_.end()) {
@@ -1081,6 +1152,9 @@ void World::Step(std::chrono::nanoseconds time) {
   // The time this step takes the world to, as the worlds sent after it will
   // show it.
   clock_ += time;
+  std::erase_if(ground_, [this](const auto& dropped) {
+    return dropped.second.expires <= clock_;
+  });
   for (auto& [id, player] : players_) {
     Act(id, player, time);
   }

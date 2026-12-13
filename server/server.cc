@@ -1824,6 +1824,7 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
       // Each client's world is its own now, as each has a world of its own
       // whole, and what's changed since differs.
       std::vector<std::string> ids;
+      std::vector<std::string> ground;
       const auto found = std::chrono::steady_clock::now();
       std::vector<std::string_view> pieces =
           Delta(id, copy_id, view, land.players().at(id), players, monsters,
@@ -1833,6 +1834,10 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
         for (const uint32_t npc : view.npcs) {
           pieces.push_back(npcs.at(npc));
         }
+        for (const protocol::GroundItem& item : land.GroundNear(id)) {
+          ground.push_back(Piece(item));
+        }
+        pieces.insert(pieces.end(), ground.begin(), ground.end());
       }
       protocol::World you =
           YouIn(id, land.players().at(id), seed_ + kLands[copy.land].seed,
