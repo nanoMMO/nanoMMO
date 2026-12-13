@@ -278,7 +278,7 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
     const bool held = ImGui::IsItemActive();
 
     // Dragged onto another, two skills swap.
-    if (!swing &&
+    if (!swing && known &&
         ImGui::BeginDragDropSource(ImGuiDragDropFlags_SourceNoPreviewTooltip)) {
       // Held where the mouse went down on it.
       const ImVec2 down = ImGui::GetIO().MouseClickedPos[ImGuiMouseButton_Left];
@@ -301,13 +301,17 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
         }
         ImGui::EndDragDropTarget();
       }
-    } else if (hovered) {
+    } else if (hovered && known) {
       edge = held ? colors::kEmber : colors::kGold;
     }
 
     DrawSlot(draw, min, max, edge);
+    if (!known) {
+      ImGui::PopID();
+      continue;
+    }
     const ImU32 color = shown[slot].no_target ? kNoTarget : SkillColor(skill);
-    const float alpha = !known ? 0.3f : (source ? 0.25f : 1.0f);
+    const float alpha = source ? 0.25f : 1.0f;
     DrawSlotIcon(draw, min, max, Icon(skill.look().icon()).c_str(), color,
                  alpha);
     if (source) {
@@ -328,13 +332,7 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
       }
     }
     const uint32_t cooling = shown[slot].cooling;
-    if (!known) {
-      const bool reached = shown[slot].reached;
-      DrawCentered(
-          draw, GetFonts().bold, {(min.x + max.x) / 2, max.y - Ui(11.0f)},
-          Ui(13.0f), reached ? colors::kGold : colors::kMuted,
-          reached ? Tr("Learn") : absl::Substitute(Tr("Lv $0"), skill.level()));
-    } else if (cooling > 0) {
+    if (cooling > 0) {
       DrawCooldown(draw, min, max,
                    std::min(static_cast<float>(cooling) /
                                 static_cast<float>(skill.cooldown_ms()),
