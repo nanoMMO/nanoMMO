@@ -38,7 +38,6 @@ void PredictedBag::Act(const protocol::Inventory& server,
       done = bag.Destroy(action.drop());
       break;
     case protocol::ItemAction::kPickUp:
-      return;
     case protocol::ItemAction::ACTION_NOT_SET:
       return;
   }

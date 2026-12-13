@@ -7,6 +7,12 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.116.4 (2026-12-13)
+
+- clang-tidy passes on the stream's code again. The map's window lost a position it read and
+  never used, and the bag's guess at an action's result leaves picking up and an empty action in one
+  branch, where it had two alike.
+
 ## 0.116.3 (2026-12-13)
 
 The repository's top has fewer folders, with nothing the client and the servers say to each other

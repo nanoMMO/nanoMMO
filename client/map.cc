@@ -480,7 +480,6 @@ std::optional<Place> LandMap::DrawMap(const std::vector<Figure>& figures,
              ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoScrollWithMouse |
                  ImGuiWindowFlags_NoSavedSettings);
   // The land fills the window under its title, from edge to edge.
-  const ImVec2 corner = ImGui::GetWindowPos();
   const float top = ImGui::GetCursorPosY();
   ImGui::SetWindowSize({size + 2.0f * edge, top + size + edge});
   ImGui::SetCursorPos({edge, top});
