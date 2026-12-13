@@ -5,12 +5,15 @@
 #include <vector>
 
 #include "client/animator.h"
+#include "raymath.h"
 
 namespace nanommo {
 
 namespace {
 
-const ItemPreviews* shown = nullptr;
+ItemPreviews* shown = nullptr;
+
+constexpr float kTurn = 1.2f;
 
 constexpr Camera3D Facing(Vector3 position, Vector3 target) {
   return {.position = position,
@@ -48,25 +51,59 @@ ItemPreviews::~ItemPreviews() { shown = nullptr; }
 void ItemPreviews::Render(const Renderer& renderer) {
   const std::vector<Figure>& figures = renderer.figures();
   const auto you = std::ranges::find_if(figures, &Figure::you);
-  if (you == figures.end() || drawn_for_ == you->id) {
+  if (you == figures.end()) {
     return;
   }
-  for (const auto& [id, item] : items_.by_id) {
-    const Camera3D camera = CameraFor(item.equip().slot());
-    if (!item.look().parts().empty()) {
-      Figure dummy;
-      dummy.id = you->id;
-      dummy.features = you->features;
-      dummy.wearing = {id};
-      dummy.body = false;
-      previews_.try_emplace(id, kPixels, kPixels)
-          .first->second.RenderPreview(renderer, dummy, camera);
-    } else if (!item.look().model().empty()) {
-      previews_.try_emplace(id, kPixels, kPixels)
-          .first->second.RenderPreview(renderer, id, camera);
+  if (drawn_for_ != you->id) {
+    for (const auto& [id, item] : items_.by_id) {
+      if (!item.look().parts().empty() || !item.look().model().empty()) {
+        Draw(renderer, *you, id, CameraFor(item.equip().slot()),
+             previews_.try_emplace(id, kPixels, kPixels).first->second);
+      }
     }
+    drawn_for_ = you->id;
   }
-  drawn_for_ = you->id;
+  const auto pointed = items_.by_id.find(pointed_);
+  if (pointed != items_.by_id.end()) {
+    Camera3D camera = CameraFor(pointed->second.equip().slot());
+    const Vector3 from = Vector3Subtract(camera.position, camera.target);
+    camera.position = Vector3Add(
+        camera.target,
+        Vector3RotateByAxisAngle(from, {0.0f, 1.0f, 0.0f},
+                                 static_cast<float>(GetTime()) * kTurn));
+    if (!turning_) {
+      turning_.emplace(kPixels, kPixels);
+    }
+    Draw(renderer, *you, pointed_, camera, *turning_);
+    turning_for_ = pointed_;
+  }
+  pointed_ = 0;
+}
+
+void ItemPreviews::Draw(const Renderer& renderer, const Figure& you,
+                        uint32_t id, const Camera3D& camera,
+                        Offscreen& into) const {
+  const items::Item& item = items_.by_id.at(id);
+  if (!item.look().parts().empty()) {
+    Figure dummy;
+    dummy.id = you.id;
+    dummy.features = you.features;
+    dummy.wearing = {id};
+    dummy.body = false;
+    into.RenderPreview(renderer, dummy, camera);
+  } else {
+    into.RenderPreview(renderer, id, camera);
+  }
+}
+
+std::optional<Texture2D> ItemPreviews::Turning(uint32_t item) {
+  if (shown == nullptr || !shown->previews_.contains(item)) {
+    return std::nullopt;
+  }
+  shown->pointed_ = item;
+  return shown->turning_for_ == item && shown->turning_
+             ? shown->turning_->texture()
+             : shown->previews_.at(item).texture();
 }
 
 std::optional<Texture2D> ItemPreviews::Of(uint32_t item) {

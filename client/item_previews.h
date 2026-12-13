@@ -26,11 +26,18 @@ class ItemPreviews {
   void Render(const Renderer& renderer);
 
   static std::optional<Texture2D> Of(uint32_t item);
+  static std::optional<Texture2D> Turning(uint32_t item);
 
  private:
+  void Draw(const Renderer& renderer, const Figure& you, uint32_t id,
+            const Camera3D& camera, Offscreen& into) const;
+
   ItemTable items_;
   std::map<uint32_t, Offscreen> previews_;
   std::optional<uint32_t> drawn_for_;
+  std::optional<Offscreen> turning_;
+  uint32_t pointed_ = 0;
+  uint32_t turning_for_ = 0;
 };
 
 }  // namespace nanommo

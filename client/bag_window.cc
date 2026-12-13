@@ -136,7 +136,7 @@ void DrawPreview(ImDrawList* draw, ImVec2 min, ImVec2 max, Texture2D preview,
 }
 
 void ShowPreview(uint32_t item) {
-  if (const std::optional<Texture2D> preview = ItemPreviews::Of(item)) {
+  if (const std::optional<Texture2D> preview = ItemPreviews::Turning(item)) {
     ImGui::Image(static_cast<ImTextureID>(preview->id),
                  Ui(ImVec2{kHoverPreview, kHoverPreview}), {0.0f, 1.0f},
                  {1.0f, 0.0f});
@@ -169,10 +169,6 @@ std::vector<std::string> ItemLines(const ItemTable& items,
     return {Tr("An item this client doesn't know")};
   }
   std::vector<std::string> lines = {NameOf(*item)};
-  if (item->has_equip()) {
-    lines.push_back(
-        absl::Substitute(Tr("Worn: $0"), NameOf(item->equip().slot())));
-  }
   for (const items::Modifier& modifier : item->equip().modifiers()) {
     lines.push_back(Added(modifier));
   }
