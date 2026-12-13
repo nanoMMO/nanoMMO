@@ -489,7 +489,7 @@ std::optional<protocol::ItemAction> BagWindow::BuildThrowAway(
           CountOf(*stack), name)
           .c_str());
   ImGui::Spacing();
-  if (GameButton("Drop", {Ui(150.0f), 0.0f}, true)) {
+  if (GameButton("Drop", {Ui(150.0f), Ui(34.0f)}, true)) {
     *action.emplace().mutable_drop() = place;
     open = false;
   }
