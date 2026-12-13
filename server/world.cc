@@ -861,6 +861,17 @@ absl::Status World::Teleport(uint32_t id, Place to) {
   return absl::OkStatus();
 }
 
+void World::Vanish(uint32_t id) {
+  const auto found = players_.find(id);
+  if (found == players_.end()) {
+    return;
+  }
+  Player& player = found->second;
+  player.unseen = !player.unseen;
+  Tell(id, player.unseen ? Msg("Monsters can't see you now.")
+                         : Msg("Monsters can see you again."));
+}
+
 void World::UseSkill(uint32_t id, uint32_t skill) {
   const auto found = players_.find(id);
   if (found != players_.end()) {

@@ -110,6 +110,7 @@ message Input {
   // it's open: they send those sworn to their faction to its base there.
   uint32 march = 25;
   Point teleport = 26;
+  bool vanish = 27;
 }
 
 // A place in a land, in metres from its middle.

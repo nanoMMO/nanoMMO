@@ -194,7 +194,7 @@ void Wander(Monster& monster, const Terrain& terrain,
 uint32_t Spot(const Monster& monster, const std::map<uint32_t, Player>& players,
               const std::vector<uint32_t>& around) {
   const auto in_leash = [&monster](const Player& player) {
-    return player.motion != Motion::kDead &&
+    return !player.unseen && player.motion != Motion::kDead &&
            std::hypot(player.x - monster.home_x, player.z - monster.home_z) <=
                monster.leash;
   };

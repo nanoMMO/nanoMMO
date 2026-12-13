@@ -121,6 +121,7 @@ struct Player {
   /// Where the player walks by themselves, as they asked to: each place in
   /// turn, straight, until they get there, or move, fight or die.
   std::deque<Place> way;
+  bool unseen = false;
   /// Whether the world moved them itself this tick, along their way, up to a
   /// monster or with a skill, or they're dead, so their keys didn't.
   bool steered = false;
@@ -434,6 +435,8 @@ class World {
   void WalkTo(uint32_t id, Place to);
 
   absl::Status Teleport(uint32_t id, Place to);
+
+  void Vanish(uint32_t id);
 
   /// The player uses the skill as soon as they're free, if they know it and
   /// it's ready.

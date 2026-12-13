@@ -80,6 +80,9 @@ void LocalConnection::Send(const protocol::Input& input) {
   if (input.respawn()) {
     world_.Respawn(kYou);
   }
+  if (input.vanish()) {
+    world_.Vanish(kYou);
+  }
   if (input.has_walk_to()) {
     world_.WalkTo(kYou, {input.walk_to().x(), input.walk_to().z()});
   }

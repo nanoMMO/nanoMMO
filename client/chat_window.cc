@@ -94,6 +94,8 @@ std::optional<protocol::Point> TeleportPlace(std::string_view typed) {
   return place;
 }
 
+bool VanishLine(std::string_view typed) { return typed == "/invisible"; }
+
 std::optional<protocol::DuelAction> DuelLine(std::string_view typed) {
   constexpr std::string_view kCommand = "/duel ";
   if (!typed.starts_with(kCommand)) {
