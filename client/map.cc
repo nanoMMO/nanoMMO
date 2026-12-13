@@ -469,12 +469,19 @@ std::optional<Place> LandMap::DrawMap(
   // In the middle of the screen at first, and then wherever it's dragged to.
   ImGui::SetNextWindowPos({screen.x / 2, screen.y / 2}, ImGuiCond_FirstUseEver,
                           {0.5f, 0.5f});
+  const float edge = Ui(2.0f);
+  ImGui::SetNextWindowSize({size + 2.0f * edge, size + Ui(40.0f)},
+                           ImGuiCond_FirstUseEver);
   // Translators: $0 is the land's name, which this makes a title.
   const std::string title = absl::StrCat(
       absl::Substitute(Tr("The $0"), LandName(kLands[land_].name)), "###Map");
-  BeginPanel(
-      title.c_str(), open,
-      ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings);
+  BeginPanel(title.c_str(), open,
+             ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings);
+  // The land fills the window under its title, from edge to edge.
+  const ImVec2 corner = ImGui::GetWindowPos();
+  const float top = ImGui::GetCursorScreenPos().y;
+  ImGui::SetWindowSize({size + 2.0f * edge, top - corner.y + size + edge});
+  ImGui::SetCursorScreenPos({corner.x + edge, top});
   // The land's a button, which keeps a click on it, to walk there, from
   // dragging the window as a click on the rest of it does.
   ImGui::PushItemFlag(ImGuiItemFlags_NoTabStop, true);
@@ -503,9 +510,18 @@ std::optional<Place> LandMap::DrawMap(
   const auto part = [&](float metres) {
     return (metres + half_) / (2.0f * half_);
   };
-  draw->AddImage(static_cast<ImTextureID>(texture_.id), min, max,
-                 {part(middle_.x - seen), part(middle_.z - seen)},
-                 {part(middle_.x + seen), part(middle_.z + seen)});
+  // Its bottom corners are cut off, as the window's are.
+  const float cut = Ui(9.0f);
+  const ImVec2 first{part(middle_.x - seen), part(middle_.z - seen)};
+  const ImVec2 last{part(middle_.x + seen), part(middle_.z + seen)};
+  const float across = (last.x - first.x) * cut / size;
+  const float down = last.y - (last.y - first.y) * cut / size;
+  const auto texture = static_cast<ImTextureID>(texture_.id);
+  draw->AddImage(texture, min, {max.x, max.y - cut}, first, {last.x, down});
+  draw->AddImageQuad(texture, {min.x, max.y - cut}, {max.x, max.y - cut},
+                     {max.x - cut, max.y}, {min.x + cut, max.y},
+                     {first.x, down}, {last.x, down},
+                     {last.x - across, last.y}, {first.x + across, last.y});
   const View view{
       .centre = middle_, .origin = origin, .scale = size / (2.0f * seen)};
   std::optional<Place> clicked;
@@ -516,7 +532,6 @@ std::optional<Place> LandMap::DrawMap(
                       .z = middle_.z + (mouse.y - origin.y) / view.scale};
     }
   }
-  draw->AddRect(min, max, colors::kBrass, 0.0f, 0, Ui(1.5f));
   draw->PushClipRect(min, max, true);
   DrawMarkers(draw, view, land_, figures, target, destination, standards);
   draw->PopClipRect();
@@ -528,7 +543,7 @@ std::optional<Place> LandMap::DrawMap(
                      static_cast<int>(std::lround(you->position.z)));
     const float place_size = Ui(15.0f);
     DrawShadowedText(draw, GetFonts().bold, place_size,
-                     {min.x + Ui(8.0f), max.y - place_size - Ui(8.0f)},
+                     {min.x + Ui(12.0f), max.y - place_size - Ui(8.0f)},
                      colors::kPaper, place.c_str());
   }
   DrawRose(draw, {max.x - Ui(52.0f), min.y + Ui(52.0f)}, Ui(24.0f), heading);
