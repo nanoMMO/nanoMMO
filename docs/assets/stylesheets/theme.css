@@ -1,0 +1,1358 @@
+/* The docs theme, laid out as GradientHound's docs are (github.com/agent-lab/GradientHound), on Material
+   for MkDocs, and dressed as the game is (client/theme.h). Light has a parchment page with ink text, and
+   dark has the game's night, both under the night bar of its interface, with crimson and flame for
+   accents and brass for trim. The type is the game's, Alegreya Sans to read and Cinzel for titles,
+   under the SIL Open Font License, from assets/fonts, which docs/theme/hooks.py copies in.
+
+   Material sizes its lengths in rem, with the root at 20px. */
+
+@font-face {
+  font-family: "Alegreya Sans";
+  font-style: normal;
+  font-weight: 300 550;
+  font-display: swap;
+  src: url("../fonts/AlegreyaSans-Medium.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Alegreya Sans";
+  font-style: normal;
+  font-weight: 551 900;
+  font-display: swap;
+  src: url("../fonts/AlegreyaSans-Bold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Cinzel";
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("../fonts/Cinzel-Bold.ttf") format("truetype");
+}
+
+/* ─── Tokens ──────────────────────────────────────────────────────────────── */
+
+:root {
+  --md-text-font: "Alegreya Sans";
+  --docs-title-font: "Cinzel", Georgia, serif;
+  --md-code-font: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono";
+
+  --docs-nav-height: 3rem;
+  --docs-sidebar-width: 14rem;
+  --docs-content-width: 56rem;
+  --docs-radius: 0.4rem;
+}
+
+/* Light. */
+:root,
+[data-md-color-scheme="default"] {
+  --docs-ink: #1a0a0c;
+  --docs-ink-soft: #2b1715;
+  --docs-text: #3b2824;
+  --docs-muted: #6e5b52;
+  --docs-faint: #a8958a;
+  --docs-edge: #d6c6b1;
+  --docs-page: #f7f1e8;
+  --docs-panel: #fcf8f2;
+  --docs-hover: #efe4d5;
+  --docs-inline-code: #efe4d5;
+  --docs-hairline: #e4d7c5;
+  --docs-rule-strong: #bfa98c;
+  --docs-accent: #94121f;
+  --docs-accent-low: #f6dcd8;
+  --docs-link: #a3141f;
+  --docs-note: #94121f;
+  --docs-caution: #a8700a;
+  --docs-danger: #b42318;
+  --docs-title: #4c0b14;
+  --docs-shot-shadow: 0 1px 2px rgb(26 10 12 / 0.1), 0 18px 44px -18px rgb(26 10 12 / 0.35);
+
+  /* Code in GitHub's light colours. */
+  --md-code-fg-color: #1f2328;
+  --md-code-hl-keyword-color: #cf222e;
+  --md-code-hl-operator-color: #cf222e;
+  --md-code-hl-string-color: #0a3069;
+  --md-code-hl-number-color: #0550ae;
+  --md-code-hl-constant-color: #0550ae;
+  --md-code-hl-special-color: #0550ae;
+  --md-code-hl-function-color: #8250df;
+  --md-code-hl-name-color: #1f2328;
+  --md-code-hl-variable-color: #953800;
+  --md-code-hl-punctuation-color: #1f2328;
+  --md-code-hl-comment-color: #6e7781;
+  --md-code-hl-generic-color: #6e7781;
+  --md-code-hl-color: #94121f;
+  --md-code-hl-color--light: rgb(148 18 31 / 0.08);
+}
+
+/* Dark. */
+[data-md-color-scheme="slate"] {
+  --docs-ink: #f3e9dc;
+  --docs-ink-soft: #e6d8ca;
+  --docs-text: #d6c7ba;
+  --docs-muted: #b5a297;
+  --docs-faint: #8f7b70;
+  --docs-edge: #3d2326;
+  --docs-page: #0b0507;
+  --docs-panel: #1e0e11;
+  --docs-hover: #2a1418;
+  --docs-inline-code: #2a1418;
+  --docs-hairline: #2b171a;
+  --docs-rule-strong: #5a3b2c;
+  --docs-accent: #ffa04a;
+  --docs-accent-low: #3d1c0d;
+  --docs-link: #ffb26b;
+  --docs-note: #ffa04a;
+  --docs-caution: #ffd34d;
+  --docs-danger: #ff6a5a;
+  --docs-title: #ffd34d;
+  --docs-shot-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 18px 44px -18px rgb(0 0 0 / 0.75);
+
+  /* Code in GitHub's dark colours. */
+  --md-code-fg-color: #e6edf3;
+  --md-code-hl-keyword-color: #ff7b72;
+  --md-code-hl-operator-color: #ff7b72;
+  --md-code-hl-string-color: #a5d6ff;
+  --md-code-hl-number-color: #79c0ff;
+  --md-code-hl-constant-color: #79c0ff;
+  --md-code-hl-special-color: #79c0ff;
+  --md-code-hl-function-color: #d2a8ff;
+  --md-code-hl-name-color: #e6edf3;
+  --md-code-hl-variable-color: #ffa657;
+  --md-code-hl-punctuation-color: #e6edf3;
+  --md-code-hl-comment-color: #8b949e;
+  --md-code-hl-generic-color: #8b949e;
+  --md-code-hl-color: #ffa04a;
+  --md-code-hl-color--light: rgb(255 160 74 / 0.12);
+}
+
+/* The game's interface, the same in both schemes, with its night bar, the flame and crimson of its buttons,
+   each on the hard shadow of a deeper shade, and the brass of its trim. */
+:root {
+  --docs-bar: #0b0507;
+  --docs-bar-panel: #1e0e11;
+  --docs-bar-hover: #2a1418;
+  --docs-bar-edge: #3d2326;
+  --docs-bar-ink: #f3e9dc;
+  --docs-bar-muted: #b5a297;
+  --docs-flame: #ffa04a;
+  --docs-flame-hover: #ffba54;
+  --docs-flame-shade: #963e16;
+  --docs-crimson: #94121f;
+  --docs-crimson-hover: #c41d29;
+  --docs-crimson-shade: #640e19;
+  --docs-gold: #ffd34d;
+  --docs-gold-light: #fff3c4;
+  --docs-gold-dark: #c98a12;
+  --docs-brass: #8a6226;
+  --docs-cut: 0.5rem;
+}
+
+/* Material's own names for the same things, in both schemes. */
+[data-md-color-scheme="default"],
+[data-md-color-scheme="slate"] {
+  --md-default-bg-color: var(--docs-page);
+  --md-default-bg-color--light: color-mix(in srgb, var(--docs-page) 70%, transparent);
+  --md-default-bg-color--lighter: color-mix(in srgb, var(--docs-page) 30%, transparent);
+  --md-default-bg-color--lightest: color-mix(in srgb, var(--docs-page) 12%, transparent);
+  --md-default-fg-color: var(--docs-text);
+  --md-default-fg-color--light: var(--docs-muted);
+  --md-default-fg-color--lighter: var(--docs-faint);
+  --md-default-fg-color--lightest: var(--docs-hairline);
+  --md-primary-fg-color: var(--docs-accent);
+  --md-primary-fg-color--light: var(--docs-accent);
+  --md-primary-fg-color--dark: var(--docs-accent);
+  --md-primary-bg-color: var(--docs-page);
+  --md-primary-bg-color--light: color-mix(in srgb, var(--docs-page) 70%, transparent);
+  --md-accent-fg-color: var(--docs-accent);
+  --md-accent-fg-color--transparent: color-mix(in srgb, var(--docs-accent) 12%, transparent);
+  --md-accent-bg-color: var(--docs-page);
+  --md-typeset-color: var(--docs-text);
+  --md-typeset-a-color: var(--docs-link);
+  --md-typeset-mark-color: var(--docs-accent-low);
+  --md-typeset-table-color: var(--docs-hairline);
+  --md-typeset-table-color--light: transparent;
+  --md-code-bg-color: var(--docs-panel);
+  --md-admonition-fg-color: var(--docs-text);
+  --md-admonition-bg-color: var(--docs-panel);
+  --md-footer-bg-color: var(--docs-page);
+  --md-footer-fg-color: var(--docs-text);
+  --md-shadow-z1: none;
+  --md-shadow-z2: 0 1px 2px rgb(0 0 0 / 0.08), 0 12px 32px -12px rgb(0 0 0 / 0.3);
+  --md-shadow-z3: 0 1px 2px rgb(0 0 0 / 0.08), 0 18px 44px -18px rgb(0 0 0 / 0.4);
+}
+
+/* ─── Page ────────────────────────────────────────────────────────────────── */
+
+/* One scale at all widths, as Material enlarges the root on wide screens. */
+html {
+  font-size: 125%;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+@media screen and (min-width: 100em) {
+  html {
+    font-size: 125%;
+  }
+}
+@media screen and (min-width: 125em) {
+  html {
+    font-size: 125%;
+  }
+}
+
+body {
+  background: var(--docs-page);
+}
+
+::selection {
+  background: var(--docs-accent);
+  color: var(--docs-page);
+}
+
+:focus-visible {
+  outline: 2px solid var(--docs-accent);
+  outline-offset: 2px;
+}
+
+.md-grid {
+  max-width: none;
+  margin-inline: 0;
+}
+
+/* ─── Header ──────────────────────────────────────────────────────────────── */
+
+.md-header,
+.md-header--shadow {
+  height: var(--docs-nav-height);
+  border-bottom: 1px solid var(--docs-brass);
+  background: var(--docs-bar);
+  color: var(--docs-bar-ink);
+  box-shadow: none;
+  transition: none;
+}
+.md-header__inner {
+  gap: 1.6rem;
+  height: 100%;
+  padding: 0 1.2rem;
+}
+
+.docs-brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--docs-title-font);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--docs-gold);
+  white-space: nowrap;
+}
+.docs-brand img {
+  display: block;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.docs-kind {
+  color: var(--docs-bar-muted);
+}
+.md-nav__title .docs-kind {
+  color: var(--docs-muted);
+}
+
+.docs-sections {
+  display: none;
+  align-self: stretch;
+  gap: 1.2rem;
+}
+.docs-sections a {
+  display: flex;
+  align-items: center;
+  /* The underline sits on the header's bottom edge. */
+  margin-bottom: -1px;
+  border-block: 2px solid transparent;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--docs-bar-muted);
+}
+.docs-sections a:hover {
+  color: var(--docs-bar-ink);
+}
+.docs-sections a[aria-current] {
+  border-bottom-color: var(--docs-flame);
+  color: var(--docs-bar-ink);
+}
+/* The API docs and the coverage report are pages of their own, apart from the sections. */
+.docs-sections .docs-elsewhere:first-of-type {
+  margin-inline-start: 0.4rem;
+  padding-inline-start: 1.6rem;
+  border-inline-start: 1px solid var(--docs-bar-edge);
+  border-block: 0;
+  margin-block: 0.75rem;
+}
+@media screen and (min-width: 76.25em) {
+  .docs-sections {
+    display: flex;
+  }
+}
+
+.docs-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-inline-start: auto;
+}
+
+/* The link to the repository, with GitHub's mark, and its name where the header has room. */
+.docs-repo {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--docs-bar-muted);
+}
+.docs-repo:hover {
+  color: var(--docs-bar-ink);
+  background: var(--docs-bar-hover);
+}
+.docs-repo svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  fill: currentColor;
+}
+@media screen and (max-width: 44.9375em) {
+  .docs-repo span {
+    display: none;
+  }
+}
+
+/* The menu, search and theme buttons. The theme's own rule for the palette's checked option (display: block) would
+   otherwise take over after a click and lift the sun or moon to the top of its button. */
+.md-header__button:not([hidden]),
+.md-option:checked + label.md-header__button:not([hidden]) {
+  display: grid;
+  place-items: center;
+}
+@media screen and (min-width: 60em) {
+  .md-header__button[for="__search"]:not([hidden]) {
+    display: none;
+  }
+}
+@media screen and (min-width: 76.25em) {
+  .md-header__button[for="__drawer"]:not([hidden]) {
+    display: none;
+  }
+}
+.md-header__button {
+  width: 1.8rem;
+  height: 1.8rem;
+  margin: 0;
+  padding: 0;
+  border-radius: 0.3rem;
+  color: var(--docs-bar-ink);
+  opacity: 1;
+}
+.md-header__button:hover {
+  background: var(--docs-bar-hover);
+  color: var(--docs-bar-ink);
+  opacity: 1;
+}
+.md-header__button.md-icon svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+.md-header__button.docs-menu {
+  margin-inline: -0.4rem -0.8rem;
+}
+.md-header__button.docs-menu svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.md-header__option {
+  display: flex;
+}
+
+/* ─── Search ──────────────────────────────────────────────────────────────── */
+
+@media screen and (min-width: 60em) {
+  .md-search {
+    position: relative;
+    width: 12rem;
+    height: 2rem;
+    padding: 0;
+  }
+  .md-search__inner {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    float: none;
+    width: 12rem;
+    padding: 0;
+  }
+  [data-md-toggle="search"]:checked ~ .md-header .md-search__inner {
+    width: 26rem;
+  }
+  .md-search__form {
+    height: 2rem;
+    border: 1px solid var(--docs-bar-edge);
+    border-radius: 0.3rem;
+    background: var(--docs-bar-panel);
+  }
+  .md-search__form:hover {
+    border-color: var(--docs-brass);
+    background: var(--docs-bar-panel);
+  }
+  [data-md-toggle="search"]:checked ~ .md-header .md-search__form {
+    border-color: var(--docs-flame);
+    border-radius: 0.3rem 0.3rem 0 0;
+    background: var(--docs-bar-panel);
+  }
+  .md-search__input {
+    padding-inline-start: 1.7rem;
+    font-size: 0.75rem;
+    color: var(--docs-bar-ink);
+  }
+  .md-search__input::placeholder,
+  .md-search__input + .md-search__icon {
+    color: var(--docs-bar-muted);
+  }
+  .md-search__icon[for="__search"] {
+    inset-block-start: 0.5rem;
+    inset-inline-start: 0.55rem;
+    width: 0.9rem;
+    height: 0.9rem;
+  }
+  .md-search__icon[for="__search"] svg {
+    width: 0.9rem;
+    height: 0.9rem;
+  }
+  .md-search__options {
+    inset-block-start: 0.4rem;
+  }
+  .md-search__suggest {
+    padding-inline-start: 1.7rem;
+    font-size: 0.7rem;
+    color: var(--docs-faint);
+  }
+  .md-search__output {
+    border: 1px solid var(--docs-rule-strong);
+    border-top: 0;
+    border-radius: 0 0 0.3rem 0.3rem;
+    box-shadow: var(--md-shadow-z2);
+  }
+  .md-search__scrollwrap {
+    width: auto !important;
+    background: var(--docs-panel);
+  }
+}
+.md-search__overlay {
+  background: color-mix(in srgb, var(--docs-ink) 20%, transparent);
+}
+.md-search-result__meta {
+  background: var(--docs-panel);
+  font-size: 0.65rem;
+  color: var(--docs-muted);
+}
+.md-search-result__item {
+  box-shadow: 0 -1px 0 var(--docs-hairline);
+}
+.md-search-result__link:is(:hover, :focus) {
+  background: var(--docs-hover);
+}
+.md-search-result .md-typeset {
+  font-size: 0.7rem;
+  color: var(--docs-muted);
+}
+.md-search-result .md-typeset h1,
+.md-search-result .md-typeset h2 {
+  margin: 0.4em 0;
+  font-size: 0.8rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  color: var(--docs-ink);
+}
+.md-search-result .md-typeset a {
+  text-decoration: none;
+}
+.md-search-result mark {
+  border-radius: 0.15rem;
+  background: var(--docs-accent-low);
+  color: var(--docs-ink);
+  text-decoration: none;
+}
+.md-search-result__more > summary > div {
+  font-size: 0.65rem;
+  color: var(--docs-link);
+}
+.md-search-result__icon {
+  color: var(--docs-faint);
+}
+.md-search__input:focus-visible {
+  outline: none;
+}
+
+/* The key that opens it (assets/javascripts/search-key.js). */
+.docs-search-key {
+  display: none;
+}
+@media screen and (min-width: 60em) {
+  .docs-search-key {
+    position: absolute;
+    inset-block-start: 0.55rem;
+    inset-inline-end: 0.6rem;
+    display: block;
+    font: 500 0.6rem/0.9rem var(--md-text-font-family);
+    color: var(--docs-bar-muted);
+    pointer-events: none;
+  }
+  [data-md-toggle="search"]:checked ~ .md-header .docs-search-key {
+    display: none;
+  }
+}
+
+/* ─── Layout ──────────────────────────────────────────────────────────────── */
+
+.md-main__inner {
+  margin-top: 0;
+}
+.md-content {
+  min-width: 0;
+}
+.md-content__inner {
+  margin: 0 0.8rem;
+  padding: 2rem 0 3rem;
+}
+.md-content__inner::before {
+  display: none;
+}
+
+@media screen and (min-width: 76.25em) {
+  /* The sidebar's rule runs the height of the page. */
+  .md-main:has(.md-sidebar--primary:not([hidden])) {
+    background: linear-gradient(
+        to right,
+        transparent calc(var(--docs-sidebar-width) - 1px),
+        var(--docs-hairline) calc(var(--docs-sidebar-width) - 1px),
+        var(--docs-hairline) var(--docs-sidebar-width),
+        transparent var(--docs-sidebar-width)
+      )
+      no-repeat;
+  }
+  .md-sidebar--primary {
+    width: var(--docs-sidebar-width);
+  }
+  /* The text column sits in the middle of the window less the sidebar and as much again on the right, where the
+     page's contents are, and on a narrower window it starts a gutter from the sidebar. */
+  .md-content {
+    flex: 0 1 auto;
+    width: calc(var(--docs-content-width) + 1.2rem);
+    margin-inline-start: max(
+      0rem,
+      calc((100vw - 2 * var(--docs-sidebar-width) - var(--docs-content-width)) / 2 - 2.4rem)
+    );
+  }
+  [dir] .md-sidebar:not([hidden]) ~ .md-content > .md-content__inner,
+  .md-content__inner {
+    margin: 0 0 0 1.2rem;
+  }
+  .md-sidebar--secondary {
+    width: 12rem;
+    margin-inline-start: 2rem;
+  }
+}
+
+/* ─── Sidebar ─────────────────────────────────────────────────────────────── */
+
+.md-sidebar {
+  top: var(--docs-nav-height);
+  padding: 1.55rem 0 1.2rem;
+}
+.md-sidebar--secondary {
+  padding-top: 0.8rem;
+}
+.md-sidebar__scrollwrap {
+  margin: 0;
+}
+
+@media screen and (min-width: 76.25em) {
+  .md-sidebar--primary .md-sidebar__inner {
+    padding: 0 0.8rem;
+  }
+  /* The theme indents each level of the list and pulls the next one back, and here all levels start at the edge. */
+  [dir] .md-nav--primary .md-nav__list {
+    padding: 0;
+  }
+  [dir] .md-nav--primary .md-nav__item > .md-nav,
+  [dir] .md-nav--lifted > .md-nav__list > .md-nav__item > .md-nav:not(.md-nav--secondary) {
+    margin-inline: 0;
+  }
+  .md-nav--primary .md-nav__item {
+    padding: 0;
+  }
+  [dir] .md-nav--primary .md-nav__item > .md-nav__link {
+    margin: 0;
+    padding: 0.24rem 0.4rem;
+    border-radius: 0.3rem;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    color: var(--docs-muted);
+  }
+  .md-nav--primary a.md-nav__link:is(:hover, :focus) {
+    background: var(--docs-hover);
+    color: var(--docs-ink);
+  }
+  [dir] .md-nav--primary .md-nav__item > .md-nav__link--active,
+  [dir] .md-nav--primary .md-nav__item > .md-nav__link--active:is(:hover, :focus) {
+    border-radius: 0;
+    background: none;
+    box-shadow: inset 2px 0 0 var(--docs-accent);
+    font-weight: 600;
+    color: var(--docs-ink);
+  }
+
+  /* A section's name, and the name of a group inside it, small and strong, and not a link. */
+  [dir] .md-nav--lifted > .md-nav__list > .md-nav__item--active > .md-nav__link,
+  [dir] .md-nav--primary .md-nav__item--section > .md-nav__link {
+    margin: 0;
+    padding: 0 0.4rem 0.3rem;
+    background: var(--docs-page);
+    box-shadow: none;
+    font-family: var(--docs-title-font);
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--docs-title);
+  }
+  .md-nav--lifted > .md-nav__list > .md-nav__item--active > .md-nav__link .md-nav__icon,
+  .md-nav--primary .md-nav__item--section > .md-nav__link .md-nav__icon {
+    display: none;
+  }
+  .md-nav--lifted > .md-nav__list > .md-nav__item--active > .md-nav {
+    padding: 0;
+  }
+  .md-nav--primary .md-nav__item--section {
+    margin: 1.2rem 0 0;
+  }
+  .md-nav--primary .md-nav__item--section > .md-nav {
+    margin: 0;
+    padding: 0;
+  }
+  /* The API docs, the coverage report and the repository, under the section's pages, where the theme shows one
+     section alone. */
+  .md-nav--lifted > .md-nav__list > .md-nav__item.docs-nav-extra {
+    display: block;
+  }
+  .md-nav--lifted > .md-nav__list > .docs-nav-extra--first {
+    margin-top: 1.2rem;
+    padding-top: 0.8rem;
+    border-top: 1px solid var(--docs-hairline);
+  }
+}
+
+/* The drawer on a phone or a tablet. */
+@media screen and (max-width: 76.2344em) {
+  .md-nav--primary,
+  .md-nav--primary .md-nav {
+    background: var(--docs-page);
+  }
+  .md-nav--primary .md-nav__title {
+    background: var(--docs-page);
+    font-weight: 700;
+    color: var(--docs-ink);
+  }
+  .md-nav--primary .md-nav__title[for="__drawer"] {
+    height: auto;
+    padding: 0.6rem 0.8rem;
+    border-bottom: 1px solid var(--docs-hairline);
+    background: var(--docs-page);
+    line-height: 1.8rem;
+    color: var(--docs-ink);
+  }
+  /* The menu opens under the header, which keeps its place. */
+  .md-sidebar--primary {
+    height: calc(100% - var(--docs-nav-height));
+  }
+  .md-nav--primary .md-nav__title .md-nav__icon,
+  .md-nav--primary .md-nav__link {
+    color: var(--docs-text);
+  }
+  .md-nav--primary .md-nav__item {
+    border-top-color: var(--docs-hairline);
+  }
+  [dir] .md-nav--primary .md-nav__item > .md-nav__link--active {
+    font-weight: 600;
+    color: var(--docs-ink);
+  }
+}
+
+/* ─── On this page ────────────────────────────────────────────────────────── */
+
+.md-sidebar--secondary .md-sidebar__inner {
+  padding: 0;
+}
+.md-nav--secondary .md-nav__title {
+  padding: 0 0 0.3rem;
+  background: var(--docs-page);
+  box-shadow: none;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--docs-ink);
+}
+[dir] .md-nav--secondary .md-nav__list {
+  padding: 0;
+}
+.md-nav--secondary .md-nav__item {
+  padding: 0;
+}
+[dir] .md-nav--secondary .md-nav__item > .md-nav__link {
+  margin: 0;
+  padding: 0.19rem 0.4rem;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--docs-muted);
+}
+.md-nav--secondary .md-nav__link:is(:hover, :focus) {
+  color: var(--docs-ink);
+}
+.md-nav--secondary .md-nav__link--active,
+.md-nav--secondary .md-nav__link--passed.md-nav__link--active {
+  font-weight: 600;
+  color: var(--docs-ink);
+}
+.md-nav--secondary .md-nav__link--passed {
+  color: var(--docs-muted);
+}
+[dir] .md-nav--secondary .md-nav {
+  margin-bottom: 0;
+}
+[dir] .md-nav--secondary .md-nav .md-nav__list {
+  padding-inline-start: 0.6rem;
+}
+
+/* ─── Prose ───────────────────────────────────────────────────────────────── */
+
+.md-typeset {
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: var(--docs-text);
+  font-feature-settings: normal;
+}
+
+.md-typeset :is(h1, h2, h3, h4, h5, h6) {
+  color: var(--docs-ink);
+  text-wrap: balance;
+}
+.md-typeset h1 {
+  margin: 0.4rem 0 1.6rem;
+  font-family: var(--docs-title-font);
+  font-size: 1.8rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+  color: var(--docs-title);
+}
+.md-typeset h2 {
+  margin: 2.25em 0 0.7em;
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.md-typeset h3 {
+  margin: 1.9em 0 0.6em;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.012em;
+}
+.md-typeset h4 {
+  margin: 1.9em 0 0.5em;
+  font-size: 0.85rem;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+.md-typeset h5,
+.md-typeset h6 {
+  font-size: 0.8rem;
+  font-weight: 650;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--docs-ink);
+}
+@media screen and (max-width: 50em) {
+  .md-typeset h1 {
+    font-size: 1.8rem;
+  }
+  .md-typeset h2 {
+    font-size: 1.2rem;
+  }
+  .md-typeset h3 {
+    font-size: 0.95rem;
+  }
+}
+.md-typeset .headerlink {
+  color: var(--docs-faint);
+}
+.md-typeset .headerlink:is(:hover, :focus) {
+  color: var(--docs-link);
+}
+
+/* The opening paragraph carries the page. */
+.md-typeset h1 + p {
+  font-size: 1.02rem;
+  line-height: 1.55;
+  color: var(--docs-ink-soft);
+}
+
+.md-typeset strong {
+  font-weight: 650;
+  color: var(--docs-ink);
+}
+
+.md-typeset a {
+  color: var(--docs-link);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 0.2em;
+}
+.md-typeset a:is(:hover, :focus) {
+  color: var(--docs-link);
+  text-decoration-color: currentColor;
+}
+.md-typeset :is(h1, h2, h3, h4, h5, h6) a {
+  text-decoration: none;
+}
+
+.md-typeset :is(ul, ol) li {
+  margin-bottom: 0;
+}
+.md-typeset :is(ul, ol) li + li {
+  margin-top: 0.32rem;
+}
+.md-typeset :is(ul, ol) li :is(ul, ol) {
+  margin-block: 0.32rem 0;
+}
+
+.md-typeset hr {
+  border-bottom: 1px solid var(--docs-hairline);
+}
+
+.md-typeset blockquote {
+  border-inline-start: 2px solid var(--docs-rule-strong);
+  color: var(--docs-text);
+}
+
+/* Inline code stays quiet, which leaves the links as the one colour in running text. */
+.md-typeset code {
+  padding: 0.1em 0.35em;
+  border-radius: 0.24rem;
+  background: var(--docs-inline-code);
+  box-decoration-break: clone;
+  font-size: 0.875em;
+  color: var(--docs-ink);
+}
+.md-typeset a code {
+  color: inherit;
+}
+.md-typeset :is(h1, h2, h3, h4, h5, h6) code {
+  background: none;
+  padding: 0;
+}
+
+.md-typeset kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0.05em 0.4em;
+  border: 1px solid var(--docs-edge);
+  border-bottom-width: 2px;
+  border-radius: 0.24rem;
+  background: var(--docs-panel);
+  box-shadow: none;
+  font-family: var(--md-text-font-family);
+  font-size: 0.8125em;
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--docs-ink);
+}
+
+/* Tables read as part of the page, with a rule between rows. */
+.md-typeset__scrollwrap {
+  margin: 1.2rem 0;
+}
+.md-typeset__table {
+  display: block;
+  margin: 0;
+  padding: 0;
+}
+.md-typeset table:not([class]) {
+  display: table;
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.md-typeset table:not([class]) :is(th, td) {
+  min-width: 0;
+  padding: 0.48rem 0.8rem 0.48rem 0;
+  border-top: 0;
+  border-bottom: 1px solid var(--docs-hairline);
+  vertical-align: top;
+}
+.md-typeset table:not([class]) :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+.md-typeset table:not([class]) th {
+  border-bottom-color: var(--docs-rule-strong);
+  background: none;
+  font-weight: 650;
+  color: var(--docs-ink);
+  text-align: start;
+  white-space: nowrap;
+}
+.md-typeset table:not([class]) tbody tr:hover {
+  background: none;
+  box-shadow: none;
+}
+
+/* A block that opens is a bordered box, showing its summary alone until it's opened. The theme draws these as
+   callouts, and colours each kind in rules as long as these. */
+:root .md-typeset details,
+:root .md-typeset details[class] {
+  margin: 1.2rem 0;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--docs-hairline);
+  border-radius: var(--docs-radius);
+  background: none;
+  box-shadow: none;
+  font-size: inherit;
+  color: var(--docs-text);
+}
+:root .md-typeset details > summary {
+  margin: 0;
+  padding: 0 1.4rem 0 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-weight: 600;
+  color: var(--docs-ink);
+}
+:root .md-typeset details > summary::before {
+  display: none;
+}
+:root .md-typeset details > summary::after {
+  top: 0.2rem;
+  right: 0;
+  color: var(--docs-muted);
+}
+:root .md-typeset details > :last-child {
+  margin-bottom: 0;
+}
+
+/* ─── Callouts ────────────────────────────────────────────────────────────── */
+
+/* A panel with a bar on the left in the kind's colour, and a title. */
+:root .md-typeset .admonition[class] {
+  --docs-aside: var(--docs-note);
+  margin: 1.2rem 0;
+  padding: 0.72rem 0.88rem;
+  border: 1px solid var(--docs-hairline);
+  border-inline-start: 3px solid var(--docs-aside);
+  border-radius: 0 var(--docs-radius) var(--docs-radius) 0;
+  background: var(--docs-panel);
+  box-shadow: none;
+  font-size: inherit;
+  color: var(--docs-text);
+}
+:root .md-typeset .admonition:is(.warning, .caution, .attention, .question) {
+  --docs-aside: var(--docs-caution);
+}
+:root .md-typeset .admonition:is(.danger, .error, .failure, .bug) {
+  --docs-aside: var(--docs-danger);
+}
+:root .md-typeset .admonition[class]:focus-within,
+:root .md-typeset details:focus-within,
+:root .md-typeset details[class]:focus-within {
+  box-shadow: none;
+}
+:root .md-typeset .admonition[class] > .admonition-title {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--docs-ink);
+}
+:root .md-typeset .admonition[class] > .admonition-title::before {
+  display: none;
+}
+:root .md-typeset .admonition[class] > .admonition-title + * {
+  margin-top: 0.28rem;
+}
+:root .md-typeset .admonition[class] > :last-child {
+  margin-bottom: 0;
+}
+
+/* ─── Code blocks ─────────────────────────────────────────────────────────── */
+
+.md-typeset .highlight,
+.md-typeset pre {
+  margin: 1.2rem 0;
+}
+.md-typeset .highlight pre {
+  margin: 0;
+}
+.md-typeset pre > code {
+  padding: 0.8rem;
+  border: 1px solid var(--docs-hairline);
+  border-radius: var(--docs-radius);
+  background: var(--docs-panel);
+  box-shadow: none;
+  font-size: 0.675rem;
+  line-height: 1.65;
+  color: var(--md-code-fg-color);
+}
+/* A named block has its name in a plain bar over the code, in the page's type. */
+.md-typeset .highlight span.filename {
+  margin: 0;
+  padding: 0.44rem 0.8rem;
+  border: 1px solid var(--docs-hairline);
+  border-bottom: 0;
+  border-radius: var(--docs-radius) var(--docs-radius) 0 0;
+  background: var(--docs-panel);
+  font-family: var(--md-text-font-family);
+  font-size: 0.7rem;
+  font-weight: 400;
+  color: var(--docs-ink);
+}
+.md-typeset .highlight span.filename + pre > code {
+  border-radius: 0 0 var(--docs-radius) var(--docs-radius);
+}
+.md-typeset .highlight .hll {
+  box-shadow: inset 2px 0 0 var(--md-code-hl-color);
+}
+/* The copy button shows when the block is pointed at, or has the focus. */
+.md-typeset .md-code__nav {
+  top: 0.3rem;
+  right: 0.3rem;
+  border-radius: 0.3rem;
+  background: var(--docs-panel);
+}
+.md-typeset :hover > .md-code__nav {
+  background: var(--docs-hover);
+}
+@media (hover: hover) {
+  .md-typeset .md-code__nav {
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .md-typeset .highlight:hover .md-code__nav,
+  .md-typeset .md-code__nav:focus-within {
+    opacity: 1;
+  }
+}
+.md-typeset .md-code__button,
+.md-typeset :hover > * > .md-code__button {
+  color: var(--docs-muted);
+}
+.md-typeset .md-code__button:is(:hover, :focus) {
+  color: var(--docs-ink);
+}
+.md-typeset .tabbed-labels > label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--docs-muted);
+}
+.md-typeset .tabbed-labels > label > a {
+  text-decoration: none;
+}
+.md-typeset .tabbed-labels > label:hover,
+.md-typeset .tabbed-set > input:checked + label {
+  color: var(--docs-ink);
+}
+.md-typeset .tabbed-labels {
+  box-shadow: 0 -1px var(--docs-hairline) inset;
+}
+
+/* ─── Images ──────────────────────────────────────────────────────────────── */
+
+.md-typeset img {
+  border: 1px solid var(--docs-hairline);
+  border-radius: 0.2rem;
+  box-shadow: var(--docs-shot-shadow);
+}
+.md-typeset p:has(> img:only-child) {
+  margin-block: 1.6rem;
+}
+/* A click on an image opens it over the page, fitted to the window (javascripts/zoom.js). */
+.md-typeset img:not(:is(.twemoji, .katex, a) img) {
+  cursor: zoom-in;
+}
+.docs-zoom {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2vmin;
+  background: rgb(0 0 0 / 0.82);
+  cursor: zoom-out;
+}
+.docs-zoom img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.md-typeset :is(.twemoji, .katex) img {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* ─── The end of a page ───────────────────────────────────────────────────── */
+
+.docs-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
+  margin-top: 3.2rem;
+}
+.md-typeset .docs-foot a {
+  text-decoration: none;
+}
+.docs-pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.2rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--docs-hairline);
+}
+.md-typeset .docs-pager a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 48%;
+  font-weight: 600;
+  color: var(--docs-ink);
+  overflow-wrap: anywhere;
+}
+.md-typeset .docs-pager a:hover {
+  color: var(--docs-link);
+}
+.docs-pager [rel="next"] {
+  margin-inline-start: auto;
+  text-align: end;
+}
+.docs-pager svg {
+  flex: none;
+}
+.docs-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+  font-size: 0.78rem;
+}
+.md-typeset .docs-links a {
+  color: var(--docs-muted);
+}
+.md-typeset .docs-links a:hover {
+  color: var(--docs-ink);
+}
+.docs-push {
+  margin-inline-start: auto;
+}
+
+/* ─── Home ────────────────────────────────────────────────────────────────── */
+
+.md-content:has(.docs-home) {
+  flex: 1 1 auto;
+  width: auto;
+  margin-inline: 0;
+}
+.md-content__inner:has(.docs-home) {
+  max-width: 56.4rem;
+  margin: 0 auto;
+  padding: 0 1.2rem 3rem;
+}
+
+.docs-home {
+  padding-block: 5.2rem 0.8rem;
+}
+.md-typeset .docs-home-title {
+  margin: 0;
+  font-family: var(--docs-title-font);
+  font-size: clamp(2.4rem, 7vw, 4rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-align: center;
+  color: var(--docs-title);
+}
+/* In dark, the title is carved in gold, as the game's windows have theirs. */
+[data-md-color-scheme="slate"] .md-typeset .docs-home-title {
+  background: linear-gradient(180deg, var(--docs-gold-light) 0%, var(--docs-gold) 45%, var(--docs-gold-dark) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.85));
+}
+.md-typeset .docs-home-lead {
+  max-width: 36rem;
+  margin: 1.2rem auto 0;
+  font-size: clamp(0.95rem, 1.6vw, 1.1rem);
+  line-height: 1.5;
+  text-align: center;
+  color: var(--docs-text);
+}
+.md-typeset .docs-home-lead p {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+}
+.docs-home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 1.6rem;
+}
+/* The buttons are the game's, flat blocks of crimson, and flame for the first, each with a line of light
+   along its top, on a hard shadow in a deeper shade, which they sink into when pressed. */
+.docs-home-actions {
+  gap: 0.8rem;
+  margin-top: 1.8rem;
+}
+.md-typeset .docs-home-actions a {
+  padding: 0.55rem 1.1rem 0.5rem;
+  border-radius: 0.1rem;
+  background: var(--docs-crimson);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.22),
+    0 0.2rem 0 var(--docs-crimson-shade);
+  font-family: var(--docs-title-font);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.65;
+  letter-spacing: 0.04em;
+  color: var(--docs-gold-light);
+  text-decoration: none;
+  transition: background-color 120ms ease;
+}
+.md-typeset .docs-home-actions a:hover {
+  background: var(--docs-crimson-hover);
+  color: var(--docs-gold-light);
+}
+.md-typeset .docs-home-actions a:active {
+  transform: translateY(0.15rem);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.22),
+    0 0.05rem 0 var(--docs-crimson-shade);
+}
+.md-typeset .docs-home-actions a.docs-primary {
+  background: var(--docs-flame);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.22),
+    0 0.2rem 0 var(--docs-flame-shade);
+  color: var(--docs-bar);
+}
+.md-typeset .docs-home-actions a.docs-primary:hover {
+  background: var(--docs-flame-hover);
+  color: var(--docs-bar);
+}
+.md-typeset .docs-home-actions a.docs-primary:active {
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.22),
+    0 0.05rem 0 var(--docs-flame-shade);
+}
+/* The game playing, in a panel's brass trim, with its corners cut. */
+.md-typeset .docs-screen {
+  display: block;
+  width: 100%;
+  margin: 2.8rem 0 0;
+  padding: 3px;
+  background: var(--docs-brass);
+  clip-path: polygon(var(--docs-cut) 0, calc(100% - var(--docs-cut)) 0, 100% var(--docs-cut), 100% calc(100% - var(--docs-cut)), calc(100% - var(--docs-cut)) 100%, var(--docs-cut) 100%, 0 calc(100% - var(--docs-cut)), 0 var(--docs-cut));
+}
+.md-typeset .docs-screen img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  clip-path: polygon(calc(var(--docs-cut) - 2px) 0, calc(100% - var(--docs-cut) + 2px) 0, 100% calc(var(--docs-cut) - 2px), 100% calc(100% - var(--docs-cut) + 2px), calc(100% - var(--docs-cut) + 2px) 100%, calc(var(--docs-cut) - 2px) 100%, 0 calc(100% - var(--docs-cut) + 2px), 0 calc(var(--docs-cut) - 2px));
+}
+
+.docs-home-sections {
+  margin-top: 3.6rem;
+  border-top: 1px solid var(--docs-brass);
+}
+.docs-home-section {
+  display: grid;
+  gap: 1rem 2.4rem;
+  padding-block: 1.8rem;
+  border-bottom: 1px solid var(--docs-hairline);
+}
+.md-typeset .docs-home-section h2 {
+  margin: 0;
+  font-family: var(--docs-title-font);
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+}
+.md-typeset .docs-home-section h2 a {
+  color: var(--docs-title);
+  text-decoration: none;
+}
+.md-typeset .docs-home-section h2 a:hover {
+  color: var(--docs-link);
+}
+.md-typeset .docs-home-section p {
+  max-width: 19.2rem;
+  margin: 0.48rem 0 0;
+  color: var(--docs-muted);
+}
+.md-typeset .docs-home-section ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 0.4rem 1.6rem;
+  align-content: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.md-typeset .docs-home-section li {
+  margin: 0;
+}
+.md-typeset .docs-home-section li a {
+  font-weight: 500;
+  color: var(--docs-ink-soft);
+  text-decoration: none;
+}
+.md-typeset .docs-home-section li a:hover {
+  color: var(--docs-link);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+@media screen and (min-width: 50em) {
+  .docs-home-section {
+    grid-template-columns: 16rem 1fr;
+  }
+}
+
+@media print {
+  .docs-foot {
+    display: none;
+  }
+}

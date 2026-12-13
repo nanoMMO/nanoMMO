@@ -1,0 +1,17 @@
+{#- Each page has the game's type, the sections as tabs in the header in place of a row of their own under
+    it, and the pager and the page's links at the end of the article, where the theme's footer would follow. -#}
+{% extends "base.html" %}
+
+{% block extrahead %}
+  <link rel="preload" href="{{ 'assets/fonts/AlegreyaSans-Medium.ttf' | url }}" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="{{ 'assets/fonts/Cinzel-Bold.ttf' | url }}" as="font" type="font/ttf" crossorigin>
+{% endblock %}
+
+{% block tabs %}{% endblock %}
+
+{% block content %}
+  {{ super() }}
+  {% include "partials/page-foot.html" %}
+{% endblock %}
+
+{% block footer %}{% endblock %}

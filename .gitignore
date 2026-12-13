@@ -12,3 +12,6 @@ tls/
 .env
 .gdb_history
 cores/
+
+# Python caches, such as the docs hook's.
+__pycache__/

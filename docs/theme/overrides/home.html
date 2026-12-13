@@ -1,0 +1,56 @@
+{#- The home page has the game's name, the page's own text as the lead, its actions, the game playing, then
+    each section of the navigation with what it covers (extra.sections in mkdocs.yml) and its pages, a
+    group of pages inside one, such as the decisions', as a single link to its first. -#}
+{% extends "main.html" %}
+
+{% macro first_page(item) -%}
+  {%- set first = item.children | first -%}
+  {%- if first.children -%}{{ first_page(first) }}{%- else -%}{{ first.url | url }}{%- endif -%}
+{%- endmacro %}
+{% macro pages(item) -%}
+  {%- for child in item.children -%}
+    <li><a href="{{ first_page(child) if child.children else child.url | url }}">{{ child.title }}</a></li>
+  {%- endfor -%}
+{%- endmacro %}
+
+{#- Where a button leads, to a page of the docs, named by its file, or to an address elsewhere. -#}
+{% macro href(action) -%}
+  {%- if action.page -%}
+    {%- for p in nav.pages if p.file.src_uri == action.page -%}{{ p.url | url }}{%- endfor -%}
+  {%- else -%}{{ action.url }}{%- endif -%}
+{%- endmacro %}
+
+{% block htmltitle %}
+  <title>{{ page.meta.title }}</title>
+{% endblock %}
+
+{% block content %}
+  <div class="docs-home">
+    <h1 class="docs-home-title">{{ config.site_name }}</h1>
+    <div class="docs-home-lead">{{ page.content }}</div>
+    <div class="docs-home-actions">
+      {% for action in page.meta.actions %}
+        <a{% if loop.first %} class="docs-primary"{% endif %} href="{{ href(action) }}">{{ action.label }}</a>
+      {% endfor %}
+    </div>
+    {% if page.meta.screen %}
+      <figure class="docs-screen">
+        <img src="{{ page.meta.screen.src | url }}" alt="{{ page.meta.screen.alt }}">
+      </figure>
+    {% endif %}
+    <div class="docs-home-sections">
+      {% for item in nav.items if item.children %}
+        <section class="docs-home-section">
+          <div>
+            <h2><a href="{{ first_page(item) }}">{{ item.title }}</a></h2>
+            {% for section in config.extra.sections if section.title == item.title %}
+              <p>{{ section.summary }}</p>
+            {% endfor %}
+          </div>
+          <ul>{{ pages(item) }}</ul>
+        </section>
+      {% endfor %}
+    </div>
+  </div>
+  {% include "partials/page-foot.html" %}
+{% endblock %}

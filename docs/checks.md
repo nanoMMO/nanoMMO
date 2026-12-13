@@ -111,7 +111,7 @@ without the tests.
 Last, the coverage report shows which lines the tests run, and how often. `docker compose run --rm
 coverage` builds the code with Clang's counters, runs all of the tests against MySQL, Redis and
 Consul, and writes the report to `site/coverage`. It reads the servers, the bot and the client too,
-so that code no test reaches counts, at zero. CI publishes it with the API docs, at
+so that code no test reaches counts, at zero. CI publishes it with the docs, at
 [nenuadrian.github.io/nanoMMO/coverage](https://nenuadrian.github.io/nanoMMO/coverage/), from a
 public repository only, as Pages would put a private copy's code where anyone can read it.
 
@@ -140,4 +140,23 @@ afresh.
 
 ```bash
 rm -rf build*/_deps/raylib-* build*/_deps/prometheus-cpp-*
+```
+
+## The docs site
+
+The pages in `docs/` are a site as well, at
+[nenuadrian.github.io/nanoMMO](https://nenuadrian.github.io/nanoMMO/), which MkDocs makes from
+`mkdocs.yml`, with Material for MkDocs as its theme. Its look is in `docs/theme/overrides` and
+`docs/assets/stylesheets/theme.css`, in the game's colours and with its fonts from `assets/fonts`.
+`docs/theme/hooks.py` fills the postmortems and the decisions into the menu, from their folders and
+the groups of the decisions' index, and points a link that leaves `docs/` at the file on GitHub. A
+broken link, to a page or to a heading in one, fails the build. `docker build --target docs --output
+site .` makes the site with the API docs from Doxygen under `api/`, which CI publishes with the
+coverage report from a public repository. To read the pages as you write them, run MkDocs from a
+virtual environment of its own.
+
+```bash
+python3 -m venv ~/.venvs/mkdocs
+~/.venvs/mkdocs/bin/pip install mkdocs==1.6.1 mkdocs-material==9.8.2
+~/.venvs/mkdocs/bin/mkdocs serve
 ```

@@ -253,8 +253,20 @@ RUN ctest --preset debug -R GdbPrinters
 FROM build AS docs-build
 RUN cmake --build build --target docs
 
+# The docs' pages, which MkDocs makes from docs/ with Material for its theme, and the game's fonts.
+FROM python:3.15-slim AS docs-site
+ENV NO_MKDOCS_2_WARNING=1
+RUN pip install --no-cache-dir mkdocs==1.6.1 mkdocs-material==9.8.2
+WORKDIR /src
+COPY mkdocs.yml ./
+COPY docs docs
+COPY assets/fonts assets/fonts
+RUN mkdocs build --strict --site-dir /site
+
+# The docs, with the API's from Doxygen under api/.
 FROM scratch AS docs
-COPY --from=docs-build /src/build/docs/html /
+COPY --from=docs-site /site /
+COPY --from=docs-build /src/build/docs/html /api
 
 FROM python:3.15-slim AS lint
 RUN pip install --no-cache-dir clang-format==18.1.3 cpplint==2.0.2

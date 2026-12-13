@@ -1,0 +1,151 @@
+site_name: nanoMMO
+site_description: An MMO built from scratch in C++, with its servers, its client and the engineering around them
+site_url: https://nenuadrian.github.io/nanoMMO/
+repo_name: nanoMMO
+repo_url: https://github.com/nenuadrian/nanoMMO
+edit_uri: edit/main/docs/
+
+# docs/theme/hooks.py fills the postmortems and the decisions in, from their folders and the groups of
+# the decisions' index.
+nav:
+  - Home: index.md
+  - Guide:
+      - Getting started: getting-started.md
+      - Gameplay: gameplay.md
+      - Content: content.md
+      - NPCs: npcs.md
+      - The island: island.md
+      - Worlds and lands: worlds.md
+  - Client:
+      - Graphics and sound: graphics.md
+      - Cinema: cinema.md
+      - In a browser: web.md
+      - Phones: phones.md
+      - Android: android.md
+      - Translations: translations.md
+  - Servers:
+      - Networking: networking.md
+      - Accounts, logins and TLS: accounts.md
+      - Saving and migrations: saving.md
+      - The website: website.md
+  - Operations:
+      - Deployment: deployment.md
+      - Monitoring: monitoring.md
+      - Benchmarking and profiling: benchmarking.md
+      - Reliability: reliability.md
+      - Postmortems: postmortems/README.md
+  - Code:
+      - Style and checks: checks.md
+      - Debugging with gdb: debugging.md
+      - Versions and dependencies: releases.md
+  - Decisions: decisions/README.md
+
+# What the site leaves out of docs/, which the API docs and GitHub read.
+exclude_docs: |
+  /theme/
+  /doxygen/
+  template.md
+
+hooks:
+  - docs/theme/hooks.py
+
+# A link to a heading that isn't there fails the build, as a link to a page does.
+validation:
+  anchors: warn
+
+# The look follows GradientHound's docs (github.com/agent-lab/GradientHound), in the game's colours
+# and type. docs/theme/overrides holds the header, the end of a page and the home page, and
+# docs/assets/stylesheets/theme.css the rest.
+theme:
+  name: material
+  custom_dir: docs/theme/overrides
+  language: en
+  logo: assets/logo.svg
+  favicon: assets/logo.svg
+  font: false  # Alegreya Sans and Cinzel, from assets/fonts
+  icon:
+    search: docs/search
+  features:
+    # Each section is a tab in the header, and its pages are the sidebar while you're inside it.
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.instant
+    - navigation.instant.progress
+    - navigation.tracking
+    - navigation.sections
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.tabs.link
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: docs/moon
+        name: Switch to dark
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: docs/sun
+        name: Switch to light
+
+extra:
+  generator: false
+  # What each section is about, on the home page.
+  sections:
+    - title: Guide
+      summary: How to go from a clone to playing, and what the game is made of, from its rules and items to the island its worlds stand on.
+    - title: Client
+      summary: How the client draws the game and plays its sound, in a window, in a browser or on a phone, in the languages it speaks.
+    - title: Servers
+      summary: The servers a player passes through on the way in, how they talk to the clients and where the players are saved.
+    - title: Operations
+      summary: Putting the game on a server and watching it there, with its benchmarks and the postmortems of the times it broke.
+    - title: Code
+      summary: How the code is checked and debugged, and how its versions and dependencies move forward.
+    - title: Decisions
+      summary: The records of the choices that shaped the game, each with what forced it and what it cost.
+  # At the end of each page.
+  links:
+    - label: GitHub
+      url: https://github.com/nenuadrian/nanoMMO
+    - label: The series on YouTube
+      url: https://www.youtube.com/playlist?list=PLJcOiy0pkaG4
+    - label: The series' website
+      url: https://nanommo.nenuadrian.com
+
+extra_css:
+  - assets/stylesheets/theme.css
+
+extra_javascript:
+  - assets/javascripts/search-key.js
+  - assets/javascripts/zoom.js
+
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      title: On this page
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true

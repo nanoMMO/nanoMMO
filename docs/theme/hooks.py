@@ -1,0 +1,84 @@
+"""The docs site's hooks, which mkdocs.yml names.
+
+The postmortems and the decisions fill in their own parts of the navigation, the postmortems from
+their folder, newest first, and the decisions in the groups their index lists them under, in the
+order of its tables, which puts a new record in the menu once it has a row there. A link that leaves
+docs/, to the code or to a README elsewhere in the repository, goes to the file on GitHub, as the site
+holds the docs alone. The fonts are the game's own, from assets/fonts.
+"""
+
+import posixpath
+import re
+from pathlib import Path
+
+from mkdocs.structure.files import File
+
+GITHUB = "https://github.com/nenuadrian/nanoMMO/blob/main/"
+
+# A Markdown link or image's target, up to its closing bracket or its title.
+LINK = re.compile(r"(\]\()([^)\s]+)")
+# A row of the decisions' index, which starts with the record's number as a link to it.
+RECORD = re.compile(r"^\|\s*\[\d+\]\(([^)]+\.md)\)")
+
+
+def decisions(docs):
+    """The index, then each group of records under its heading."""
+    index = docs / "decisions" / "README.md"
+    groups = []
+    for line in index.read_text(encoding="utf-8").splitlines():
+        if line.startswith("### "):
+            groups.append({line[4:].strip(): []})
+        elif groups and (row := RECORD.match(line)):
+            next(iter(groups[-1].values())).append("decisions/" + row.group(1))
+    return [{"Index": "decisions/README.md"}, *groups]
+
+
+def postmortems(docs):
+    """The index, then the postmortems, the newest first."""
+    folder = docs / "postmortems"
+    written = sorted(
+        (p.name for p in folder.glob("*.md") if p.name not in ("README.md", "template.md")),
+        reverse=True,
+    )
+    return [{"Index": "postmortems/README.md"}, *("postmortems/" + name for name in written)]
+
+
+def on_config(config):
+    docs = Path(config["docs_dir"])
+    for section in config["nav"]:
+        if not isinstance(section, dict):
+            continue
+        for title, pages in section.items():
+            if pages == "decisions/README.md":
+                section[title] = decisions(docs)
+            elif isinstance(pages, list):
+                for i, page in enumerate(pages):
+                    if isinstance(page, dict) and "postmortems/README.md" in page.values():
+                        pages[i] = {next(iter(page)): postmortems(docs)}
+    return config
+
+
+def on_files(files, config):
+    fonts = Path(config["config_file_path"]).parent / "assets" / "fonts"
+    for font in sorted(fonts.iterdir()):
+        if font.suffix in (".ttf", ".txt"):
+            files.append(File.generated(config, "assets/fonts/" + font.name, abs_src_path=str(font)))
+    return files
+
+
+def on_page_markdown(markdown, page, config, files):
+    folder = posixpath.dirname(page.file.src_uri)
+
+    def outside(match):
+        target = match.group(2)
+        if re.match(r"[a-z]+:|#|/", target):
+            return match.group(0)
+        path, hash_, anchor = target.partition("#")
+        inside = posixpath.normpath(posixpath.join(folder, path))
+        file = None if inside.startswith("../") else files.get_file_from_path(inside)
+        if file is not None and not file.inclusion.is_excluded():
+            return match.group(0)
+        repository = posixpath.normpath(posixpath.join("docs", inside))
+        return match.group(1) + GITHUB + repository + hash_ + anchor
+
+    return LINK.sub(outside, markdown)
