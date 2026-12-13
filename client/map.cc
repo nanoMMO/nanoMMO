@@ -476,12 +476,13 @@ std::optional<Place> LandMap::DrawMap(
   const std::string title = absl::StrCat(
       absl::Substitute(Tr("The $0"), LandName(kLands[land_].name)), "###Map");
   BeginPanel(title.c_str(), open,
-             ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings);
+             ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoScrollWithMouse |
+                 ImGuiWindowFlags_NoSavedSettings);
   // The land fills the window under its title, from edge to edge.
   const ImVec2 corner = ImGui::GetWindowPos();
-  const float top = ImGui::GetCursorScreenPos().y;
-  ImGui::SetWindowSize({size + 2.0f * edge, top - corner.y + size + edge});
-  ImGui::SetCursorScreenPos({corner.x + edge, top});
+  const float top = ImGui::GetCursorPosY();
+  ImGui::SetWindowSize({size + 2.0f * edge, top + size + edge});
+  ImGui::SetCursorPos({edge, top});
   // The land's a button, which keeps a click on it, to walk there, from
   // dragging the window as a click on the rest of it does.
   ImGui::PushItemFlag(ImGuiItemFlags_NoTabStop, true);
