@@ -102,10 +102,9 @@ void FourLines(const std::string& fingerprint) {
   }
 }
 
-// In points: the buttons that do something, such as entering the world or
-// making a character, which are all one height, and side by side, one width.
+// In points, how wide the buttons that do something are, such as entering
+// the world, which side by side are one width.
 constexpr float kActionWidth = 300.0f;
-constexpr float kActionHeight = 52.0f;
 
 // In points, the space above and below the text in the login's fields, which
 // makes them taller than the other windows' fields.
@@ -171,7 +170,7 @@ bool Row(const char* id, const std::string& name, const std::string& line,
 // A button with a triangle on it, pointing the way: left, for a way below
 // zero, or right.
 bool Arrow(const char* id, float width, float way) {
-  const bool clicked = GameButton(id, {width, 0.0f});
+  const bool clicked = GameButton(id, width);
   const ImVec2 min = ImGui::GetItemRectMin();
   const ImVec2 max = ImGui::GetItemRectMax();
   // In the middle of the button's face, which sinks onto its block while it's
@@ -212,7 +211,7 @@ void Stepper(const char* label, const std::vector<std::string>& names,
     *at = (*at + count - 1) % count;
   }
   ImGui::SameLine();
-  ImGui::Dummy({middle, Ui(34.0f)});
+  ImGui::Dummy({middle, Ui(kButtonHeight)});
   const ImVec2 min = ImGui::GetItemRectMin();
   const ImVec2 max = ImGui::GetItemRectMax();
   ImFont* font = GetFonts().text;
@@ -493,8 +492,8 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
       ImGuiInputTextFlags_Password | ImGuiInputTextFlags_EnterReturnsTrue);
   ImGui::PopStyleVar();
   ImGui::Spacing();
-  const bool log_in = GameButton("Log in", {-1.0f, 0.0f}, true) || enter;
-  const bool create = GameButton("Make an account", {-1.0f, 0.0f});
+  const bool log_in = GameButton("Log in", -1.0f, true) || enter;
+  const bool create = GameButton("Make an account", -1.0f);
   // Smaller buttons side by side under them, the one that opens the Server
   // row, where there's a row to open, and a world of the client's own, for a
   // download without a server, which is in the middle on its own.
@@ -502,7 +501,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
   const float half = (ImGui::GetContentRegionAvail().x - gap) / 2.0f;
   bool opened = false;
   if (server_hint_) {
-    if (GameButton("Server host", {half, Ui(28.0f)})) {
+    if (GameButton("Server host", half)) {
       server_open_ = !server_open_;
       opened = server_open_;
     }
@@ -510,7 +509,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
   } else {
     ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (half + gap) / 2.0f);
   }
-  offline_ = GameButton("Play offline", {half, Ui(28.0f)});
+  offline_ = GameButton("Play offline", half);
   if (server_hint_ && server_open_) {
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, padding);
     // The address takes the keys as the row opens, which a player opens it
@@ -604,11 +603,11 @@ void LoginScreen::BuildQuestion() {
   const float half =
       (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) /
       2.0f;
-  const bool cancel = GameButton("Cancel", {half, 0.0f});
+  const bool cancel = GameButton("Cancel", half);
   ImGui::SameLine();
   // A changed authority stopped the login, which is what its panel is for, so
   // its Trust is a plain button.
-  const bool trust = GameButton("Trust", {half, 0.0f}, !changed);
+  const bool trust = GameButton("Trust", half, !changed);
   EndPanel();
   ImGui::PopStyleVar();
 
@@ -665,11 +664,11 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildWorlds() {
   const float third = (ImGui::GetContentRegionAvail().x -
                        2.0f * ImGui::GetStyle().ItemSpacing.x) /
                       3.0f;
-  const bool log_out = GameButton("Log out", {third, Ui(44.0f)});
+  const bool log_out = GameButton("Log out", third);
   ImGui::SameLine();
-  refresh = GameButton("Refresh", {third, Ui(44.0f)}) || refresh;
+  refresh = GameButton("Refresh", third) || refresh;
   ImGui::SameLine();
-  pick = GameButton("Continue", {third, 0.0f}, true) || pick;
+  pick = GameButton("Continue", third, true) || pick;
   ShowErrorText(error_);
   EndPanel();
 
@@ -734,12 +733,12 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCharacters() {
   // Back to the worlds, in the top left.
   ImGui::SetNextWindowPos({ScreenSafeArea().left + Ui(24.0f), Ui(24.0f)});
   ImGui::Begin("##back", nullptr, kBare | ImGuiWindowFlags_AlwaysAutoResize);
-  const bool back = GameButton("«  Worlds", {0.0f, 0.0f});
+  const bool back = GameButton("«  Worlds");
   ImGui::End();
 
   // Its buttons to enter the world, at the bottom, under the stage.
   const float buttons = screen.y - ScreenSafeArea().bottom -
-                        Ui(36.0f + kActionHeight) -
+                        Ui(36.0f + kButtonHeight) -
                         2.0f * ImGui::GetStyle().WindowPadding.y;
   if (character != nullptr) {
     // Translators: $0 is their level, and $1 the land they're in.
@@ -772,9 +771,8 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCharacters() {
   }
   ImGui::Spacing();
   // The login server would turn a fifth away, so we don't ask it to.
-  const bool create =
-      static_cast<int>(here.size()) < kCharactersPerWorld &&
-      GameButton("New character", {-1.0f, Ui(kActionHeight)}, here.empty());
+  const bool create = static_cast<int>(here.size()) < kCharactersPerWorld &&
+                      GameButton("New character", -1.0f, here.empty());
   if (static_cast<int>(here.size()) >= kCharactersPerWorld) {
     ImGui::TextDisabled(
         "%s", absl::Substitute(Tr("$0 is the most a world has room for."),
@@ -793,20 +791,19 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCharacters() {
         {screen.x * 0.42f, screen.y - ScreenSafeArea().bottom - Ui(36.0f)},
         ImGuiCond_Always, {0.5f, 1.0f});
     ImGui::Begin("##enter", nullptr, kBare | ImGuiWindowFlags_AlwaysAutoResize);
-    const ImVec2 action = Ui(ImVec2{kActionWidth, kActionHeight});
     if (!deleting_) {
-      enter = GameButton("Enter the world", action, true) ||
+      enter = GameButton("Enter the world", Ui(kActionWidth), true) ||
               (!typing && ImGui::IsKeyPressed(ImGuiKey_Enter));
       ImGui::SameLine();
-      deleting_ = GameButton("Delete", action);
+      deleting_ = GameButton("Delete", Ui(kActionWidth));
     } else {
       ImGui::TextColored(
           {1.0f, 0.7f, 0.4f, 1.0f}, "%s",
           absl::Substitute(Tr("Delete $0 for good?"), character->name())
               .c_str());
-      delete_it = GameButton("Delete", action, true);
+      delete_it = GameButton("Delete", Ui(kActionWidth), true);
       ImGui::SameLine();
-      if (GameButton("Keep", action)) {
+      if (GameButton("Keep", Ui(kActionWidth))) {
         deleting_ = false;
       }
     }
@@ -846,7 +843,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
   // Back to the characters, in the top left.
   ImGui::SetNextWindowPos({ScreenSafeArea().left + Ui(24.0f), Ui(24.0f)});
   ImGui::Begin("##back", nullptr, kBare | ImGuiWindowFlags_AlwaysAutoResize);
-  const bool back = GameButton("«  Characters", {0.0f, 0.0f});
+  const bool back = GameButton("«  Characters");
   ImGui::End();
 
   DrawStage(new_name_[0] != '\0' ? new_name_.data() : Tr("A new character"),
@@ -887,12 +884,11 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
       (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) /
       2.0f;
   // Side by side, and as big as each other, though only Create's lit.
-  const float height = Ui(kActionHeight);
-  if (GameButton("Random", {half, height})) {
+  if (GameButton("Random", half)) {
     PickAnyLooks();
   }
   ImGui::SameLine();
-  const bool create = GameButton("Create", {half, height}, true) || named;
+  const bool create = GameButton("Create", half, true) || named;
   ShowErrorText(error_);
   EndPanel();
   ImGui::PopStyleVar();

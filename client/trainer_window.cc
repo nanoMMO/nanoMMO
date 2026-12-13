@@ -70,7 +70,7 @@ std::optional<protocol::Learn> TrainerWindow::Build(
     } else if (level < static_cast<int>(skill.level())) {
       ImGui::TextDisabled(
           "%s", absl::Substitute(Tr("From level $0"), skill.level()).c_str());
-    } else if (GameButton("Learn", {Ui(90.0f), Ui(28.0f)}, true)) {
+    } else if (GameButton("Learn", Ui(90.0f), true)) {
       learn.emplace();
       learn->set_npc(*npc_);
       learn->set_skill(id);

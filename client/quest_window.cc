@@ -101,7 +101,7 @@ std::optional<protocol::Input> QuestWindow::Build(
     if (std::ranges::find(yours.done(), id) != yours.done().end()) {
       ImGui::TextDisabled("%s", Tr("Done"));
     } else if (on == yours.on().end()) {
-      if (GameButton("Take the quest", {0.0f, 0.0f}, true)) {
+      if (GameButton("Take the quest", 0.0f, true)) {
         ask.emplace();
         ask->mutable_take()->set_npc(*npc_);
         ask->mutable_take()->set_quest(id);
@@ -111,7 +111,7 @@ std::optional<protocol::Input> QuestWindow::Build(
                           absl::Substitute(Tr("$0 of $1 killed"), on->second,
                                            quest.kill().count())
                               .c_str());
-    } else if (GameButton("Turn it in", {0.0f, 0.0f}, true)) {
+    } else if (GameButton("Turn it in", 0.0f, true)) {
       ask.emplace();
       ask->mutable_turn_in()->set_npc(*npc_);
       ask->mutable_turn_in()->set_quest(id);
@@ -248,7 +248,7 @@ std::optional<protocol::Input> QuestLog::Build(const protocol::Quests& yours) {
     }
     ImGui::Spacing();
     if (!giving_up_) {
-      giving_up_ = GameButton("Give up", {Ui(160.0f), 0.0f});
+      giving_up_ = GameButton("Give up", Ui(160.0f));
     } else {
       ImGui::TextColored(
           {1.0f, 0.7f, 0.4f, 1.0f}, "%s",
@@ -256,13 +256,13 @@ std::optional<protocol::Input> QuestLog::Build(const protocol::Quests& yours) {
               Tr("Give up $0? What you've killed for it goes too."),
               NameOf(quest))
               .c_str());
-      if (GameButton("Give up", {Ui(160.0f), 0.0f}, true)) {
+      if (GameButton("Give up", Ui(160.0f), true)) {
         ask.emplace();
         ask->set_give_up(picked_);
         giving_up_ = false;
       }
       ImGui::SameLine();
-      if (GameButton("Keep it", {Ui(160.0f), Ui(44.0f)})) {
+      if (GameButton("Keep it", Ui(160.0f))) {
         giving_up_ = false;
       }
     }

@@ -230,21 +230,9 @@ void DrawPanel(ImDrawList* draw, ImVec2 min, ImVec2 max, float alpha) {
             {max.x + drop.x, max.y + drop.y}, cut);
   draw->PathFillConvex(Faded(IM_COL32_BLACK, 0.45f * alpha));
 
-  // Dark, a little lighter at the top, as if lit from above.
-  const int first = draw->VtxBuffer.Size;
+  // One dark colour.
   PathPanel(draw, min, max, cut);
-  draw->PathFillConvex(Faded(colors::kNight, alpha));
-  ImGui::ShadeVertsLinearColorGradientKeepAlpha(
-      draw, first, draw->VtxBuffer.Size, min, {min.x, max.y}, colors::kCoal,
-      colors::kNight);
-
-  // A red glow under the title.
-  const float glow = std::min(Ui(46.0f), (max.y - min.y) * 0.5f);
-  draw->AddRectFilledMultiColor(
-      {min.x + cut * 0.6f, min.y + Ui(2.0f)},
-      {max.x - cut * 0.6f, min.y + glow}, Faded(colors::kWine, 0.55f * alpha),
-      Faded(colors::kWine, 0.55f * alpha), Faded(colors::kWine, 0.0f),
-      Faded(colors::kWine, 0.0f));
+  draw->PathFillConvex(Faded(colors::kCoal, alpha));
 
   // Brass round it, and a thin light inside the brass.
   PathPanel(draw, min, max, cut);
@@ -380,52 +368,66 @@ float ButtonShadow(float height) {
 }
 
 ButtonFace DrawButtonFace(ImDrawList* draw, ImVec2 min, ImVec2 max, bool lit,
-                          bool hovered, bool held, float alpha) {
+                          bool hovered, bool held, bool enabled) {
   // Flat, with square corners, on a block of a deeper shade of its colour,
   // down and to the right, which a dark panel shows where a black shadow
   // wouldn't. Held, it sinks onto the block.
   const float depth = ButtonShadow(max.y - min.y);
-  const ImU32 shade =
-      lit ? IM_COL32(150, 62, 22, 255) : IM_COL32(100, 14, 25, 255);
+  ImU32 shade = lit ? IM_COL32(150, 62, 22, 255) : IM_COL32(100, 14, 25, 255);
   ImU32 fill = lit ? colors::kFlame : colors::kCrimson;
-  if (hovered) {
+  ImU32 ink = lit ? colors::kNight : colors::kPaper;
+  if (!enabled) {
+    // Grey, whatever it would be, with its words faint, which tells it apart
+    // from a button that's only dark.
+    shade = IM_COL32(34, 27, 28, 255);
+    fill = IM_COL32(66, 56, 57, 255);
+    ink = colors::kFaint;
+  } else if (hovered) {
     fill = lit ? IM_COL32(255, 186, 84, 255) : colors::kRed;
   }
   const float sunk = held ? depth : 0.0f;
-  const ButtonFace face{
-      .min = {min.x + sunk, min.y + sunk},
-      .max = {max.x - depth + sunk, max.y - depth + sunk},
-      .ink = Faded(lit ? colors::kNight : colors::kPaper, alpha)};
+  const ButtonFace face{.min = {min.x + sunk, min.y + sunk},
+                        .max = {max.x - depth + sunk, max.y - depth + sunk},
+                        .ink = ink};
   if (!held) {
-    draw->AddRectFilled({min.x + depth, min.y + depth}, max,
-                        Faded(shade, alpha));
+    draw->AddRectFilled({min.x + depth, min.y + depth}, max, shade);
   }
-  draw->AddRectFilled(face.min, face.max, Faded(fill, alpha));
+  draw->AddRectFilled(face.min, face.max, fill);
+  if (enabled) {
+    // A pixel's light along its top, as if lit from above.
+    draw->AddRectFilled(face.min,
+                        {face.max.x, face.min.y + std::max(1.0f, Ui(1.5f))},
+                        Faded(IM_COL32_WHITE, 0.22f));
+  }
   return face;
 }
 
-bool GameButton(const char* label, ImVec2 size, bool primary, bool enabled) {
+bool GameButton(const char* label, float width, bool primary, bool enabled) {
   const std::string text = Tr(Shown(label).c_str());
   ImFont* font = GetFonts().title;
-  const float text_size = primary ? Ui(17.0f) : Ui(15.0f);
-  const ImVec2 extent =
-      font->CalcTextSizeA(text_size, FLT_MAX, 0.0f, text.c_str());
-  if (size.x < 0.0f) {
-    size.x = ImGui::GetContentRegionAvail().x;
-  } else if (size.x == 0.0f) {
-    size.x = extent.x + Ui(36.0f);
+  float text_size = primary ? Ui(17.0f) : Ui(15.0f);
+  ImVec2 extent = font->CalcTextSizeA(text_size, FLT_MAX, 0.0f, text.c_str());
+  if (width < 0.0f) {
+    width = ImGui::GetContentRegionAvail().x;
+  } else if (width == 0.0f) {
+    width = extent.x + Ui(36.0f);
   }
-  if (size.y <= 0.0f) {
-    size.y = primary ? Ui(44.0f) : Ui(34.0f);
-  }
+  const ImVec2 size{width, Ui(kButtonHeight)};
   ImGui::BeginDisabled(!enabled);
   const bool clicked = ImGui::InvisibleButton(label, size) && enabled;
   ImGui::EndDisabled();
   const bool hovered = enabled && ImGui::IsItemHovered();
   const bool held = enabled && ImGui::IsItemActive();
-  const ButtonFace face = DrawButtonFace(
-      ImGui::GetWindowDrawList(), ImGui::GetItemRectMin(),
-      ImGui::GetItemRectMax(), primary, hovered, held, enabled ? 1.0f : 0.45f);
+  const ButtonFace face =
+      DrawButtonFace(ImGui::GetWindowDrawList(), ImGui::GetItemRectMin(),
+                     ImGui::GetItemRectMax(), primary, hovered, held, enabled);
+  // A label wider than the face, as a long translation can be, gets smaller
+  // until it fits on its one line.
+  const float room = face.max.x - face.min.x - Ui(12.0f);
+  if (extent.x > room && room > 0.0f) {
+    text_size *= room / extent.x;
+    extent = font->CalcTextSizeA(text_size, FLT_MAX, 0.0f, text.c_str());
+  }
   ImGui::GetWindowDrawList()->AddText(
       font, text_size,
       {(face.min.x + face.max.x - extent.x) / 2.0f,
@@ -484,7 +486,7 @@ void DrawIconButton(ImDrawList* draw, ImVec2 centre, float radius,
                     const char* icon, bool hovered, bool on) {
   const ButtonFace face = DrawButtonFace(
       draw, {centre.x - radius, centre.y - radius},
-      {centre.x + radius, centre.y + radius}, on, hovered, false, 1.0f);
+      {centre.x + radius, centre.y + radius}, on, hovered, false, true);
   // The icon, a little under half as wide as the button.
   ImFont* font = GetFonts().text;
   const float size = radius * 0.83f;

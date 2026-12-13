@@ -58,12 +58,12 @@ std::optional<protocol::DuelAction> DuelWindow::Build(
   ImGui::TextUnformatted(
       absl::Substitute(Tr("$0 asks you to duel."), duel.opponent()).c_str());
   ImGui::Spacing();
-  if (GameButton("Duel", {Ui(150.0f), 0.0f}, true)) {
+  if (GameButton("Duel", Ui(150.0f), true)) {
     action.emplace().set_accept(true);
   }
   ImGui::SameLine();
   // Closing it says no too, so that someone else can ask either of you.
-  if (GameButton("Not now", {Ui(150.0f), 0.0f}) || !open) {
+  if (GameButton("Not now", Ui(150.0f)) || !open) {
     action.emplace().set_decline(true);
   }
   EndPanel();

@@ -80,7 +80,7 @@ std::optional<protocol::Input> HeraldWindow::Build(
                       "Campus Martius is open for $0 more minutes.", minutes),
                   minutes)
                   .c_str());
-    if (GameButton("To Campus Martius", {-1.0f, 0.0f}, true)) {
+    if (GameButton("To Campus Martius", -1.0f, true)) {
       asked.emplace().set_march(*npc_);
       open = false;
     }
@@ -103,7 +103,7 @@ std::optional<protocol::Input> HeraldWindow::Build(
                             "for everyone to see."),
                          faction)
             .c_str());
-    if (GameButton("Enlist", {-1.0f, 0.0f}, true)) {
+    if (GameButton("Enlist", -1.0f, true)) {
       asking_ = true;
     }
   } else {
@@ -112,12 +112,12 @@ std::optional<protocol::Input> HeraldWindow::Build(
                                   "swearing to another."),
                                faction)
                   .c_str());
-    if (GameButton("Swear", {Ui(170.0f), 0.0f}, true)) {
+    if (GameButton("Swear", Ui(170.0f), true)) {
       asked.emplace().set_enlist(*npc_);
       open = false;
     }
     ImGui::SameLine();
-    if (GameButton("Not now", {Ui(170.0f), 0.0f})) {
+    if (GameButton("Not now", Ui(170.0f))) {
       open = false;
     }
   }

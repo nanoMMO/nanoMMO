@@ -76,8 +76,8 @@ void ApplyTheme(float scale);
 /// A panel's shape: a rectangle with its corners cut off.
 void PathPanel(ImDrawList* draw, ImVec2 min, ImVec2 max, float cut);
 
-/// A panel, as every window has: dark, in a shape with its corners cut, a red
-/// glow under its title, and trimmed in brass with a thin light inside it.
+/// A panel, as the windows have, in one dark colour, in a shape with its
+/// corners cut, trimmed in brass with a thin light inside it.
 void DrawPanel(ImDrawList* draw, ImVec2 min, ImVec2 max, float alpha = 0.96f);
 
 /// A diamond, filled, with an outline.
@@ -124,16 +124,21 @@ float ButtonShadow(float height);
 
 /// A button's face, flat, with square corners, on a block of a deeper shade
 /// that fills the box to its bottom right, orange while lit and red otherwise,
-/// each brighter while hovered, and sunk onto the block while held. Returns
-/// the face, for its label.
+/// each brighter while hovered, with a pixel's light along its top, sunk onto
+/// the block while held, and grey, with faint words, while it can't be
+/// pressed. Returns the face, for its label.
 ButtonFace DrawButtonFace(ImDrawList* draw, ImVec2 min, ImVec2 max, bool lit,
-                          bool hovered, bool held, float alpha);
+                          bool hovered, bool held, bool enabled = true);
 
-/// A button drawn by DrawButtonFace, orange, for what a screen is there for,
-/// such as entering the world, and red otherwise, with its label in the
-/// player's language. Returns whether it was clicked. A width of zero fits
-/// the label, and one below zero takes the rest of the line.
-bool GameButton(const char* label, ImVec2 size, bool primary = false,
+/// In points, how tall each button is, whatever its words.
+inline constexpr float kButtonHeight = 42.0f;
+
+/// A button drawn by DrawButtonFace, kButtonHeight tall, orange, for what a
+/// screen is there for, such as entering the world, and red otherwise, with
+/// its label in the player's language, on one line, smaller where it wouldn't
+/// fit. Returns whether it was clicked. A width of zero fits the label, and
+/// one below zero takes the rest of the line.
+bool GameButton(const char* label, float width = 0.0f, bool primary = false,
                 bool enabled = true);
 
 /// A bar that's full by the share, in its colour, in a dark trough with brass

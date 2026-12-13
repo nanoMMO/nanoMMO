@@ -131,8 +131,7 @@ Menu::Choice Menu::Build(Settings& settings, bool* reset_hotbar,
     BeginPanel("Menu", &open_,
                ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
                    ImGuiWindowFlags_NoSavedSettings);
-    const ImVec2 button{-1.0f, Ui(40.0f)};
-    if (GameButton("Back to the game", button, true)) {
+    if (GameButton("Back to the game", -1.0f, true)) {
       open_ = false;
     }
     // The windows, two to a row, as the keys open them on a computer.
@@ -154,27 +153,27 @@ Menu::Choice Menu::Build(Settings& settings, bool* reset_hotbar,
           ImGui::SameLine();
         }
         const auto& [name, shown] = listed[i];
-        if (GameButton(name, {half, Ui(40.0f)})) {
+        if (GameButton(name, half)) {
           *shown = true;
           open_ = false;
         }
       }
       ImGui::SameLine();
     }
-    if (!touch && GameButton("Help", button)) {
+    if (!touch && GameButton("Help", -1.0f)) {
       *windows.help = true;
       open_ = false;
     }
-    if (GameButton("Settings", button)) {
+    if (GameButton("Settings", -1.0f)) {
       settings_ = true;
       open_ = false;
     }
-    if (GameButton("Log out", button)) {
+    if (GameButton("Log out", -1.0f)) {
       choice = Choice::kLogOut;
       open_ = false;
     }
     // A page or an app isn't quit from inside.
-    if (!touch && GameButton("Quit", button)) {
+    if (!touch && GameButton("Quit", -1.0f)) {
       choice = Choice::kQuit;
     }
     ImGui::Spacing();
@@ -258,7 +257,7 @@ void Menu::BuildSettings(Settings& settings, bool* reset_hotbar) {
                       &settings.ui.minimap_turns);
       ImGui::EndDisabled();
       ImGui::Spacing();
-      if (GameButton("Put the hotbar back in order", {0.0f, 0.0f})) {
+      if (GameButton("Put the hotbar back in order")) {
         settings.ui.hotbar.clear();
         *reset_hotbar = true;
       }

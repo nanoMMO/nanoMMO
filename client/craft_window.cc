@@ -121,7 +121,7 @@ std::optional<protocol::CraftAction> CraftWindow::Build(
                          recipe.output().count(), recipe.seconds())
             .c_str());
     ImGui::Spacing();
-    if (GameButton("Craft", {Ui(90.0f), Ui(28.0f)}, true,
+    if (GameButton("Craft", Ui(90.0f), true,
                    making.recipe() == 0 && CanMake(recipe, bag, level))) {
       asked.emplace();
       asked->set_start(picked_);
@@ -131,7 +131,7 @@ std::optional<protocol::CraftAction> CraftWindow::Build(
   if (making.recipe() != 0) {
     ImGui::SameLine();
   }
-  if (making.recipe() != 0 && GameButton("Stop", {Ui(90.0f), Ui(28.0f)})) {
+  if (making.recipe() != 0 && GameButton("Stop", Ui(90.0f))) {
     asked.emplace();
     asked->set_stop(true);
   }

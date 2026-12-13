@@ -17,7 +17,8 @@ namespace {
 // A frame that took long counts as a short one, as for the loading screen.
 constexpr float kLongestFrame = 1.0f / 30.0f;
 
-constexpr ImVec2 kButton{260.0f, 50.0f};
+// In points, how wide Respawn is.
+constexpr float kButtonWidth = 260.0f;
 
 }  // namespace
 
@@ -76,7 +77,7 @@ bool DeathScreen::Build(bool dead, uint32_t wait_ms) const {
   // stays as it is.
   const std::string label =
       ready ? N_("Respawn") : absl::Substitute(Tr("Respawn in $0"), seconds);
-  const bool clicked = GameButton(label.c_str(), Ui(kButton), true, ready);
+  const bool clicked = GameButton(label.c_str(), Ui(kButtonWidth), true, ready);
   ImGui::End();
   return clicked && ready;
 }

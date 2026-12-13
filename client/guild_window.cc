@@ -73,8 +73,7 @@ std::optional<protocol::GuildAction> GuildWindow::Build(
       ImGui::SetNextItemWidth(width);
       const bool entered = TextField("##name", Tr("Its name"), name_,
                                      ImGuiInputTextFlags_EnterReturnsTrue);
-      if ((GameButton("Found the guild", {width, 0.0f}, true, named) ||
-           entered) &&
+      if ((GameButton("Found the guild", width, true, named) || entered) &&
           named) {
         action.emplace().set_create(name_.data());
       }
@@ -161,19 +160,18 @@ std::optional<protocol::GuildAction> GuildWindow::Build(
             TextField("##player", Tr("Someone playing here"), player_,
                       ImGuiInputTextFlags_EnterReturnsTrue);
         const bool someone = player_[0] != '\0';
-        if ((GameButton("Ask them in", {width, 0.0f}, false, someone) ||
-             entered) &&
+        if ((GameButton("Ask them in", width, false, someone) || entered) &&
             someone) {
           action.emplace().set_invite(player_.data());
           player_.fill('\0');
         }
       }
       ImGui::Spacing();
-      if (GameButton("Leave the guild", {width, 0.0f})) {
+      if (GameButton("Leave the guild", width)) {
         action.emplace().set_leave(true);
       }
       if (yours.rank() == protocol::RANK_LEADER &&
-          GameButton("Disband the guild", {width, 0.0f})) {
+          GameButton("Disband the guild", width)) {
         disbanding_ = true;
       }
     }
@@ -202,12 +200,12 @@ std::optional<protocol::GuildAction> GuildWindow::BuildDisband(
       absl::Substitute(Tr("Disband $0, for everyone in it, for good?"), guild)
           .c_str());
   ImGui::Spacing();
-  if (GameButton("Disband", {Ui(150.0f), 0.0f}, true)) {
+  if (GameButton("Disband", Ui(150.0f), true)) {
     action.emplace().set_disband(true);
     open = false;
   }
   ImGui::SameLine();
-  if (GameButton("Keep it", {Ui(150.0f), 0.0f}) ||
+  if (GameButton("Keep it", Ui(150.0f)) ||
       ImGui::IsKeyPressed(ImGuiKey_Escape)) {
     open = false;
   }
@@ -233,13 +231,13 @@ std::optional<protocol::GuildAction> GuildWindow::BuildQuestion() {
                                           invite_->from(), invite_->guild())
                              .c_str());
   ImGui::Spacing();
-  if (GameButton("Join", {Ui(150.0f), 0.0f}, true)) {
+  if (GameButton("Join", Ui(150.0f), true)) {
     action.emplace().set_accept(true);
     open = false;
   }
   ImGui::SameLine();
   // Saying no tells the server, so that another guild can ask.
-  if (GameButton("Not now", {Ui(150.0f), 0.0f})) {
+  if (GameButton("Not now", Ui(150.0f))) {
     action.emplace().set_decline(true);
     open = false;
   }

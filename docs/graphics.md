@@ -176,8 +176,8 @@ Font License, in `assets/fonts` with their licences, and the build copies them n
   ImGui's padding and spacing, and its text, which it rasterises at the size it's drawn, go to that
   scale, and what we draw ourselves takes its sizes in points through `Ui()`.
 - Each window is a panel of our own (`BeginPanel`), which is ImGui's window without its title bar or
-  background, with ours drawn under what's in it, dark, with its corners cut, a brass trim, a red
-  glow under its title in gold, and a close button. `GameButton` and `DrawIconButton` draw the
+  background, with ours drawn under what's in it, dark, with its corners cut, a brass trim, its
+  title in gold, and a close button. `GameButton` and `DrawIconButton` draw the
   buttons.
 - Escape closes what's on top, in turn the settings, the menu, the map, the help, your quests,
   someone's window, the bag, crafting, the guild, then the character, then lets go of the monster or

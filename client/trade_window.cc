@@ -151,7 +151,7 @@ std::optional<protocol::TradeAction> TradeWindow::Build(
     ImGui::PopStyleVar();
 
     ImGui::Spacing();
-    if (GameButton(yours.ready() ? "Not ready" : "Ready", {Ui(150.0f), 0.0f},
+    if (GameButton(yours.ready() ? "Not ready" : "Ready", Ui(150.0f),
                    !yours.ready())) {
       action.emplace().set_ready(!yours.ready());
       action->set_revision(trade.revision());

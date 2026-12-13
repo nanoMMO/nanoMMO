@@ -52,7 +52,7 @@ std::optional<protocol::Talk> TalkWindow::Build(
   ImGui::SetNextItemWidth(-FLT_MIN);
   const bool entered = TextField("##words", Tr("dragon, castle, gold"), words_,
                                  ImGuiInputTextFlags_EnterReturnsTrue);
-  const bool asked = GameButton("Tell me a story", {-1.0f, 0.0f}, true);
+  const bool asked = GameButton("Tell me a story", -1.0f, true);
   std::optional<protocol::Talk> talk;
   if ((entered || asked) && words_[0] != '\0') {
     talk.emplace();
