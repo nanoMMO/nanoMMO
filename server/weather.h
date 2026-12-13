@@ -20,12 +20,22 @@ inline constexpr int64_t kShortestSpellMs = 6 * 60 * 1000;
 /// How long a spell takes to come, and to go, in milliseconds.
 inline constexpr int64_t kRampMs = 90 * 1000;
 
+/// What game masters have pinned over a land, which stays until they let go:
+/// the time of day, from 0 at midnight, the weather, at a strength from 0 to
+/// 1, and the wind, in metres a second east and south.
 struct SkyOverride {
   std::optional<float> day;
   std::optional<protocol::Weather> weather;
   float strength = 0.0f;
   std::optional<protocol::Point> wind;
 };
+
+/// Pins the time of day, or lets go of it, after /time auto.
+void Pin(SkyOverride& sky, const protocol::SetTime& time);
+
+/// Pins the weather, the wind, or both, or lets go of both, after /weather
+/// auto.
+void Pin(SkyOverride& sky, const protocol::SetWeather& weather);
 
 /// The sky over a land, by its place in the lands, at a moment of the wall
 /// clock, in milliseconds since 1970. It's worked out from those two alone,

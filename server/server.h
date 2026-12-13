@@ -86,8 +86,8 @@ class Server {
   /// to as it closes, or nothing while Consul has none.
   void SetHome(std::optional<protocol::WorldListing> home);
 
-  /// The characters, by name, who can teleport and hide from the monsters.
-  /// Anyone else who asks hears that it's for game masters.
+  /// The characters, by name, whose game masters' commands the server takes.
+  /// The other players' it drops without a word, as if they hadn't asked.
   void SetGameMasters(std::set<std::string> names);
 
   void SetCaller(Battles* caller);
@@ -121,8 +121,11 @@ class Server {
   void TakeQuest(uint32_t id, const protocol::Quest& quest);
   void TurnIn(uint32_t id, const protocol::Quest& quest);
   void GiveUp(uint32_t id, uint32_t quest);
+  /// Whether the player's character is one of the game masters.
+  bool GameMaster(uint32_t id);
   void Teleport(uint32_t id, const protocol::Point& to);
   void Vanish(uint32_t id);
+  void Shield(uint32_t id);
   void CallBattle(uint32_t id, uint32_t minutes);
   void SetTime(uint32_t id, const protocol::SetTime& time);
   void SetWeather(uint32_t id, const protocol::SetWeather& weather);
@@ -281,9 +284,11 @@ class Server {
   /// As Campus Martius, its world's newest instance, and where each player
   /// came from.
   std::optional<protocol::WorldListing> home_;
-  /// The characters who can teleport and hide from the monsters, by name.
+  /// The characters whose game masters' commands the server takes, by name.
   std::set<std::string> game_masters_;
+  /// Where /battle opens Campus Martius, or nullptr, for a server that can't.
   Battles* caller_ = nullptr;
+  /// What game masters have pinned over each land, by its place in the lands.
   std::map<int, SkyOverride> skies_;
   std::map<uint32_t, Return> returns_;
   /// As Campus Martius, each faction's kills since it last opened, by its id.

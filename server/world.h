@@ -121,9 +121,13 @@ struct Player {
   /// Where the player walks by themselves, as they asked to: each place in
   /// turn, straight, until they get there, or move, fight or die.
   std::deque<Place> way;
-  /// A game master the monsters leave alone, after /invisible. It lasts
-  /// until they ask again or leave.
+  /// A game master the monsters leave alone, and the server leaves out of
+  /// what the other players get, after /invisible. It lasts until they ask
+  /// again or leave.
   bool unseen = false;
+  /// A game master who can't be hurt, from the moment they join, until they
+  /// ask otherwise with /invincible.
+  bool invincible = false;
   /// Whether the world moved them itself this tick, along their way, up to a
   /// monster or with a skill, or they're dead, so their keys didn't.
   bool steered = false;
@@ -395,7 +399,10 @@ class World {
   /// Two players trade within talking reach, as close as they'd stand to talk.
   static constexpr float kTradeReach = kTalkReach;
 
+  /// How long a dropped item lies on the ground before it's gone.
   static constexpr std::chrono::minutes kGroundTime{5};
+  /// How far from a player, in metres, the items on the ground are sent to
+  /// their client.
   static constexpr float kGroundSight = 64.0f;
 
   /// A monster that no player's near thinks once in this many ticks, a second
@@ -444,9 +451,13 @@ class World {
   /// calls it decides who may ask.
   absl::Status Teleport(uint32_t id, Place to);
 
-  /// The monsters stop seeing the player, or see them again, and the player
-  /// hears which.
+  /// The monsters and the players stop seeing the player, or see them again,
+  /// and the player hears which. The world sees to the monsters, and the
+  /// server to the players.
   void Vanish(uint32_t id);
+
+  /// The player can't be hurt, or can again, and hears which.
+  void Shield(uint32_t id);
 
   /// The player uses the skill as soon as they're free, if they know it and
   /// it's ready.

@@ -73,6 +73,8 @@ TEST(Parts, SplitsAWorldIntoDatagrams) {
   for (uint32_t skill = 1; skill <= 9; ++skill) {
     (*you.mutable_cooldowns())[skill] = 4'000'000'000;
   }
+  you.mutable_game_master()->set_invisible(true);
+  you.mutable_game_master()->set_invincible(true);
   int players = 0;
   for (std::size_t i = 0; i < parts.size(); ++i) {
     EXPECT_LE(parts[i].size() + you.ByteSizeLong(), nanommo::kMaxDatagramSize);
@@ -154,6 +156,26 @@ TEST(Parts, TakesTheInputAckedFromTheNewestWorld) {
   second.set_acked(8);
   assembled.Add(second);
   EXPECT_EQ(assembled.world().acked(), 8u);
+}
+
+TEST(Parts, KeepsWhetherYoureAGameMasterAsTheNewestWorldHasIt) {
+  nanommo::Parts assembled;
+  nanommo::protocol::World first = MakeWorld(1, 1);
+  first.mutable_game_master()->set_invisible(true);
+  assembled.Add(first);
+  EXPECT_TRUE(assembled.world().game_master().invisible());
+
+  // Shown again, the newest has a game master who isn't hidden, which
+  // protobuf sends as an empty part.
+  nanommo::protocol::World second = MakeWorld(1, 2);
+  second.mutable_game_master();
+  assembled.Add(second);
+  EXPECT_TRUE(assembled.world().has_game_master());
+  EXPECT_FALSE(assembled.world().game_master().invisible());
+
+  // And a world without it isn't a game master's.
+  assembled.Add(MakeWorld(1, 3));
+  EXPECT_FALSE(assembled.world().has_game_master());
 }
 
 TEST(Parts, KeepsYourCooldownsAndSkills) {

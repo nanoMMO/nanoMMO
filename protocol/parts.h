@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <string_view>
@@ -75,6 +76,8 @@ class Parts {
   protocol::Sky sky_;
   protocol::Crafting crafting_;
   protocol::Battle battle_;
+  // To a game master alone.
+  std::optional<protocol::GameMaster> game_master_;
   std::map<uint32_t, uint32_t> cooldowns_;
   std::vector<uint32_t> skills_;
   int64_t sent_ = 0;

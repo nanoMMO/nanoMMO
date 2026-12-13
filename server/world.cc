@@ -939,8 +939,19 @@ void World::Vanish(uint32_t id) {
   }
   Player& player = found->second;
   player.unseen = !player.unseen;
-  Tell(id, player.unseen ? Msg("Monsters can't see you now.")
-                         : Msg("Monsters can see you again."));
+  Tell(id, player.unseen ? Msg("Nobody can see you now.")
+                         : Msg("Everyone can see you again."));
+}
+
+void World::Shield(uint32_t id) {
+  const auto found = players_.find(id);
+  if (found == players_.end()) {
+    return;
+  }
+  Player& player = found->second;
+  player.invincible = !player.invincible;
+  Tell(id, player.invincible ? Msg("You can't be hurt now.")
+                             : Msg("You can be hurt again."));
 }
 
 void World::UseSkill(uint32_t id, uint32_t skill) {
@@ -1972,6 +1983,9 @@ void World::Reward(uint32_t id, Player& player, const Monster& monster) {
 }
 
 void World::Hurt(uint32_t from, uint32_t id, Player& player, int damage) {
+  if (player.invincible) {
+    return;
+  }
   // A blow stops what they're making, as moving does.
   Interrupt(id, player);
   // At war, or in Campus Martius, a blow kills, as a monster's does, but gives
@@ -2396,6 +2410,9 @@ void World::Hit(Monster& monster) {
 }
 
 void World::Hit(uint32_t id, Player& player, const Monster& monster, int blow) {
+  if (player.invincible) {
+    return;
+  }
   // As a player's blow does, it stops what they're making.
   Interrupt(id, player);
   // What the player wears takes the blow, down to one.

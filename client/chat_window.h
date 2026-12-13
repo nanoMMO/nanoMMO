@@ -35,21 +35,44 @@ std::optional<std::string> WarName(std::string_view typed);
 std::optional<protocol::DuelAction> DuelLine(std::string_view typed);
 
 /// Where a line typed in the chat asks to be taken, when it's /tp and two
-/// numbers, east and south in metres, as the minimap has them under it.
-/// Nothing, for any other line. The server takes game masters alone there.
+/// numbers, east and south in metres, as the map has them in its corner.
+/// Nothing, for any other line.
 std::optional<protocol::Point> TeleportPlace(std::string_view typed);
 
 /// Whether a line typed in the chat is /invisible, which hides a game master
-/// from the monsters, and shows them again.
+/// from the monsters and the players, and shows them again.
 bool VanishLine(std::string_view typed);
 
+/// Whether a line typed in the chat is /invincible, which lets a game master
+/// be hurt again, or not.
+bool ShieldLine(std::string_view typed);
+
+/// For how many minutes a line typed in the chat opens Campus Martius, when
+/// it's /battle and a number, or 0 for as long as it usually is, after
+/// /battle alone. Nothing, for any other line.
 std::optional<uint32_t> BattleMinutes(std::string_view typed);
 
+/// The time of day a line typed in the chat pins, when it's /time and
+/// midnight, sunrise, noon, sunset or an hour from 0 to 24, or none after
+/// /time auto, which hands the sky back to the clock. Nothing, for any other
+/// line.
 std::optional<protocol::SetTime> TimeLine(std::string_view typed);
 
+/// The weather a line typed in the chat pins, when it's /weather and a kind,
+/// such as rain or storm, with a strength from 0 to 1 after it, or none after
+/// /weather auto, which hands the weather and the wind back to the forecast.
+/// Nothing, for any other line.
 std::optional<protocol::SetWeather> WeatherLine(std::string_view typed);
 
+/// The wind a line typed in the chat pins, when it's /wind, a speed up to 30
+/// metres a second, and where it blows to, north, east, south, west or in
+/// degrees from north. Nothing, for any other line.
 std::optional<protocol::SetWeather> WindLine(std::string_view typed);
+
+/// Puts what a line typed in the chat asks a game master's client to do into
+/// the input, and says whether it was one of their commands. A player who
+/// isn't a game master has none, and their line is said as it is.
+bool GameMasterLine(std::string_view typed, protocol::Input& input);
 
 /// What's said in the world, in the bottom left, over a field to type in,
 /// which Enter goes to. Its close button folds it into a button, which says
@@ -60,6 +83,9 @@ class ChatWindow {
   explicit ChatWindow(bool open = true) : open_(open) {}
 
   bool open() const { return open_; }
+
+  /// With the game masters' commands in /help, or without.
+  void set_game_master(bool game_master) { game_master_ = game_master; }
 
   /// Draws the lines in their place, or the button in its own while it's
   /// closed, with the servers' sentences in the language in use, which names
@@ -79,6 +105,7 @@ class ChatWindow {
   bool focus_ = false;
   // After /help, its lines show under the chat's, until the next line.
   bool help_ = false;
+  bool game_master_ = false;
   Vector2 size_{};
   // The newest line while it was last open.
   std::optional<protocol::Chat> seen_;

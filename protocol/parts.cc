@@ -20,9 +20,10 @@ namespace {
 // without its name, up to 60 bytes, the sky, up to 25, what it's making, up
 // to 15, and Campus Martius's time left, up to 10, its three factions'
 // kills, up to 14 each, who holds each of its four standards, up to 8, and
-// the three factions' scores, up to 14, and towers standing, up to 8.
-constexpr std::size_t kRoom =
-    65 + 9 * 10 + 2 + 9 + 60 + 25 + 15 + 10 + 3 * 14 + 4 * 8 + 3 * 14 + 3 * 8;
+// the three factions' scores, up to 14, towers standing, up to 8, and for a
+// game master, what they are, up to 7.
+constexpr std::size_t kRoom = 65 + 9 * 10 + 2 + 9 + 60 + 25 + 15 + 10 + 3 * 14 +
+                              4 * 8 + 3 * 14 + 3 * 8 + 7;
 
 // Names, kinds, levels, weapons and looks come once a second, and protobuf
 // leaves out a field that's empty or zero, which no name, level or kind is,
@@ -137,6 +138,8 @@ void Parts::Add(const protocol::World& part) {
   sky_ = part.sky();
   crafting_ = part.crafting();
   battle_ = part.battle();
+  game_master_ =
+      part.has_game_master() ? std::optional(part.game_master()) : std::nullopt;
   cooldowns_ = {part.cooldowns().begin(), part.cooldowns().end()};
   skills_ = {part.skills().begin(), part.skills().end()};
   arrived_.insert(part.part());
@@ -199,6 +202,9 @@ protocol::World Parts::world() const {
   *world.mutable_sky() = sky_;
   *world.mutable_crafting() = crafting_;
   *world.mutable_battle() = battle_;
+  if (game_master_) {
+    *world.mutable_game_master() = *game_master_;
+  }
   world.mutable_cooldowns()->insert(cooldowns_.begin(), cooldowns_.end());
   world.mutable_skills()->Add(skills_.begin(), skills_.end());
   world.set_sent(sent_);

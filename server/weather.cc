@@ -131,6 +131,24 @@ protocol::Sky SkyAt(int land, int64_t unix_ms, const SkyOverride& fixed) {
   return sky;
 }
 
+void Pin(SkyOverride& sky, const protocol::SetTime& time) {
+  sky.day = time.has_day() ? std::optional(time.day()) : std::nullopt;
+}
+
+void Pin(SkyOverride& sky, const protocol::SetWeather& weather) {
+  if (weather.has_weather()) {
+    sky.weather = weather.weather();
+    sky.strength = weather.strength();
+  }
+  if (weather.has_wind()) {
+    sky.wind = weather.wind();
+  }
+  if (!weather.has_weather() && !weather.has_wind()) {
+    sky.weather.reset();
+    sky.wind.reset();
+  }
+}
+
 int64_t UnixMs() {
   return std::chrono::duration_cast<std::chrono::milliseconds>(
              std::chrono::system_clock::now().time_since_epoch())

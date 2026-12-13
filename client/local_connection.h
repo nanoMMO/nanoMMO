@@ -15,6 +15,7 @@
 #include "protocol/parts.h"
 #include "server/inputs.h"
 #include "server/interest.h"
+#include "server/weather.h"
 #include "server/world.h"
 
 namespace nanommo {
@@ -61,6 +62,8 @@ class LocalConnection final : public Link {
 
   std::shared_ptr<const Content> content_;
   World world_;
+  // What the player, as a game master, has pinned over the land.
+  SkyOverride sky_;
   Inputs inputs_;
   Cells npc_cells_;
   std::chrono::steady_clock::time_point next_tick_;

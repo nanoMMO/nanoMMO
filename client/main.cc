@@ -202,8 +202,7 @@ int main(int argc, char* argv[]) {
   nanommo::Gui gui;
   nanommo::Menu menu;
   nanommo::HelpWindow help_window;
-  nanommo::CharacterScreen character_screen(content->items,
-                                            content->factions);
+  nanommo::CharacterScreen character_screen(content->items, content->factions);
   nanommo::BagWindow bag_window(content->items);
   nanommo::ItemPreviews item_previews(content->items);
   nanommo::GuildWindow guild_window;
@@ -884,6 +883,7 @@ int main(int argc, char* argv[]) {
           place && terrain->Walkable(place->x, place->z)) {
         walk_to(place->x, place->z);
       }
+      chat_window.set_game_master(connection->world().has_game_master());
       if (const std::optional<std::string> line = chat_window.Build(
               connection->chat(), *content, layout.chat, layout.chat_button)) {
         // With what we sent last, so that we keep moving as we were.
@@ -900,24 +900,8 @@ int main(int argc, char* argv[]) {
         } else if (std::optional<nanommo::protocol::DuelAction> duel =
                        nanommo::DuelLine(*line)) {
           *say.mutable_duel() = *std::move(duel);
-        } else if (std::optional<nanommo::protocol::Point> place =
-                       nanommo::TeleportPlace(*line)) {
-          *say.mutable_teleport() = *std::move(place);
-        } else if (nanommo::VanishLine(*line)) {
-          say.set_vanish(true);
-        } else if (const std::optional<uint32_t> minutes =
-                       nanommo::BattleMinutes(*line)) {
-          say.set_battle(*minutes);
-        } else if (std::optional<nanommo::protocol::SetTime> time =
-                       nanommo::TimeLine(*line)) {
-          *say.mutable_time() = *std::move(time);
-        } else if (std::optional<nanommo::protocol::SetWeather> weather =
-                       nanommo::WeatherLine(*line)) {
-          *say.mutable_weather() = *std::move(weather);
-        } else if (std::optional<nanommo::protocol::SetWeather> wind =
-                       nanommo::WindLine(*line)) {
-          *say.mutable_weather() = *std::move(wind);
-        } else {
+        } else if (!connection->world().has_game_master() ||
+                   !nanommo::GameMasterLine(*line, say)) {
           say.set_say(*line);
         }
         connection->Send(say);
@@ -943,8 +927,7 @@ int main(int argc, char* argv[]) {
         connection->Send(ask);
       }
       if (const std::optional<nanommo::protocol::Input> quest =
-              quest_window.Build(renderer.figures(),
-                                 connection->quests())) {
+              quest_window.Build(renderer.figures(), connection->quests())) {
         nanommo::protocol::Input ask = sent;
         ask.MergeFrom(*quest);
         connection->Send(ask);

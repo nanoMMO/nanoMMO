@@ -12,6 +12,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "absl/strings/ascii.h"
@@ -40,19 +41,22 @@ constexpr ImVec4 kGuild{0.45f, 0.9f, 0.45f, 1.0f};
 constexpr ImVec4 kLand{1.0f, 0.95f, 0.77f, 1.0f};
 
 // What /help lists, which stays under the chat's lines until the next line
-// is said.
-constexpr std::array<const char*, 11> kHelp = {
+// is said, and for a game master, their commands under a heading of their own.
+constexpr std::array<const char*, 5> kHelp = {
     N_("/g and a line says it to your guild."),
     N_("/trade and a name asks that player to trade."),
     N_("/duel and a name asks that player to duel."),
     N_("/war and a guild's name asks that guild to war."),
-    N_("/tp and two numbers takes a game master there."),
-    N_("/invisible hides a game master from monsters."),
-    N_("/battle opens Campus Martius for a game master."),
-    N_("/time and noon, an hour or auto sets the sky for a game master."),
-    N_("/weather and rain, storm or auto sets the weather for a game master."),
-    N_("/wind and a speed and north or degrees turns it for a game master."),
     N_("/help shows these again."),
+};
+constexpr std::array<const char*, 7> kGameMasterHelp = {
+    N_("/tp and two numbers takes you there."),
+    N_("/invisible hides you from monsters and players."),
+    N_("/invincible keeps you from harm, or lets you be hurt again."),
+    N_("/battle and minutes opens Campus Martius."),
+    N_("/time and noon, an hour or auto sets the time of day."),
+    N_("/weather and rain, storm or auto sets the weather."),
+    N_("/wind and a speed and north or degrees turns the wind."),
 };
 
 bool Same(const protocol::Chat& a, const protocol::Chat& b) {
@@ -116,6 +120,8 @@ std::optional<protocol::Point> TeleportPlace(std::string_view typed) {
 }
 
 bool VanishLine(std::string_view typed) { return typed == "/invisible"; }
+
+bool ShieldLine(std::string_view typed) { return typed == "/invincible"; }
 
 std::optional<uint32_t> BattleMinutes(std::string_view typed) {
   if (typed == "/battle") {
@@ -208,6 +214,27 @@ std::optional<protocol::SetWeather> WindLine(std::string_view typed) {
   set.mutable_wind()->set_x(speed * std::sin(turn));
   set.mutable_wind()->set_z(-speed * std::cos(turn));
   return set;
+}
+
+bool GameMasterLine(std::string_view typed, protocol::Input& input) {
+  if (std::optional<protocol::Point> place = TeleportPlace(typed)) {
+    *input.mutable_teleport() = *std::move(place);
+  } else if (VanishLine(typed)) {
+    input.set_vanish(true);
+  } else if (ShieldLine(typed)) {
+    input.set_invincible(true);
+  } else if (const std::optional<uint32_t> minutes = BattleMinutes(typed)) {
+    input.set_battle(*minutes);
+  } else if (std::optional<protocol::SetTime> time = TimeLine(typed)) {
+    *input.mutable_time() = *std::move(time);
+  } else if (std::optional<protocol::SetWeather> weather = WeatherLine(typed)) {
+    *input.mutable_weather() = *std::move(weather);
+  } else if (std::optional<protocol::SetWeather> wind = WindLine(typed)) {
+    *input.mutable_weather() = *std::move(wind);
+  } else {
+    return false;
+  }
+  return true;
 }
 
 std::optional<protocol::DuelAction> DuelLine(std::string_view typed) {
@@ -307,8 +334,7 @@ std::optional<std::string> ChatWindow::Build(
             {home.min.x + size_.x, home.max.y}};
   ImGui::SetNextWindowPos({place.min.x, place.min.y}, ImGuiCond_Always);
   ImGui::SetNextWindowSize({size_.x, size_.y}, ImGuiCond_Appearing);
-  ImGui::SetNextWindowSizeConstraints(least,
-                                      {least.x * 2.5f, least.y * 2.5f});
+  ImGui::SetNextWindowSizeConstraints(least, {least.x * 2.5f, least.y * 2.5f});
   // Quieter while nobody's using it, so that it doesn't hide the world.
   const bool using_it =
       ImGui::GetIO().WantTextInput ||
@@ -383,6 +409,13 @@ std::optional<std::string> ChatWindow::Build(
     ImGui::PushStyleColor(ImGuiCol_Text, kServer);
     for (const char* line : kHelp) {
       ImGui::TextWrapped("%s", Tr(line));
+    }
+    if (game_master_) {
+      ImGui::Spacing();
+      ImGui::TextUnformatted(Tr("For game masters"));
+      for (const char* line : kGameMasterHelp) {
+        ImGui::TextWrapped("%s", Tr(line));
+      }
     }
     ImGui::PopStyleColor();
   }

@@ -14,6 +14,7 @@
 #include <utility>
 #include <vector>
 
+#include "absl/container/flat_hash_set.h"
 #include "absl/memory/memory.h"
 #include "absl/strings/match.h"
 #include "absl/strings/str_cat.h"
@@ -325,6 +326,9 @@ void Server::Accept() {
           if (input.vanish()) {
             Vanish(*id);
           }
+          if (input.invincible()) {
+            Shield(*id);
+          }
           if (input.has_battle()) {
             CallBattle(*id, input.battle());
           }
@@ -439,6 +443,8 @@ uint32_t Server::HandleHello(Session& session, const std::string& bytes) {
     player->x = base->x;
     player->z = base->z;
   }
+  // A game master comes in with nothing able to hurt them.
+  player->invincible = game_masters_.contains(player->name);
   copies_.Join(*id, *player);
   // Their guild is in MySQL, as others change it too, and they get it, or
   // that they're in none, with the first guild news.
@@ -643,12 +649,16 @@ void Server::GiveUp(uint32_t id, uint32_t quest) {
             << std::endl;
 }
 
+bool Server::GameMaster(uint32_t id) {
+  const World* land = WorldOf(id);
+  return land != nullptr && game_masters_.contains(land->players().at(id).name);
+}
+
 void Server::Teleport(uint32_t id, const protocol::Point& to) {
-  World& land = *WorldOf(id);
-  if (!game_masters_.contains(land.players().at(id).name)) {
-    Notify(id, Msg("That's for game masters."));
+  if (!GameMaster(id)) {
     return;
   }
+  World& land = *WorldOf(id);
   const absl::Status moved = land.Teleport(id, {to.x(), to.z()});
   if (!moved.ok()) {
     Notify(id, SentenceOf(moved));
@@ -656,20 +666,24 @@ void Server::Teleport(uint32_t id, const protocol::Point& to) {
 }
 
 void Server::Vanish(uint32_t id) {
-  World& land = *WorldOf(id);
-  if (!game_masters_.contains(land.players().at(id).name)) {
-    Notify(id, Msg("That's for game masters."));
+  if (!GameMaster(id)) {
     return;
   }
-  land.Vanish(id);
+  WorldOf(id)->Vanish(id);
+}
+
+void Server::Shield(uint32_t id) {
+  if (!GameMaster(id)) {
+    return;
+  }
+  WorldOf(id)->Shield(id);
 }
 
 void Server::CallBattle(uint32_t id, uint32_t minutes) {
-  World& land = *WorldOf(id);
-  if (!game_masters_.contains(land.players().at(id).name)) {
-    Notify(id, Msg("That's for game masters."));
+  if (!GameMaster(id)) {
     return;
   }
+  World& land = *WorldOf(id);
   if (minutes == 0) {
     minutes = copies_.content().campus.minutes();
   }
@@ -687,33 +701,17 @@ void Server::CallBattle(uint32_t id, uint32_t minutes) {
 }
 
 void Server::SetTime(uint32_t id, const protocol::SetTime& time) {
-  const Copy& copy = *copies_.Of(id);
-  if (!game_masters_.contains(copy.world.players().at(id).name)) {
-    Notify(id, Msg("That's for game masters."));
+  if (!GameMaster(id)) {
     return;
   }
-  skies_[copy.land].day =
-      time.has_day() ? std::optional(time.day()) : std::nullopt;
+  Pin(skies_[copies_.Of(id)->land], time);
 }
 
 void Server::SetWeather(uint32_t id, const protocol::SetWeather& weather) {
-  const Copy& copy = *copies_.Of(id);
-  if (!game_masters_.contains(copy.world.players().at(id).name)) {
-    Notify(id, Msg("That's for game masters."));
+  if (!GameMaster(id)) {
     return;
   }
-  SkyOverride& sky = skies_[copy.land];
-  if (weather.has_weather()) {
-    sky.weather = weather.weather();
-    sky.strength = weather.strength();
-  }
-  if (weather.has_wind()) {
-    sky.wind = weather.wind();
-  }
-  if (!weather.has_weather() && !weather.has_wind()) {
-    sky.weather.reset();
-    sky.wind.reset();
-  }
+  Pin(skies_[copies_.Of(id)->land], weather);
 }
 
 void Server::Enlist(uint32_t id, uint32_t npc) {
@@ -1786,12 +1784,18 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
   absl::flat_hash_map<uint32_t, Serialized> players;
   absl::flat_hash_map<uint32_t, Serialized> monsters;
   std::map<uint32_t, std::string> npcs;
+  // The game masters who've hidden, whom the players who aren't game masters
+  // don't get, as if they were out of sight.
+  absl::flat_hash_set<uint32_t> unseen;
   Cells field_cells;
   players.reserve(land.players().size());
   monsters.reserve(land.monsters().size());
   {
     ZoneScopedN("serialize");
     for (const auto& [id, player] : land.players()) {
+      if (player.unseen) {
+        unseen.insert(id);
+      }
       protocol::Player entry = ToProtocol(id, player);
       if (const auto member = members_.find(id); member != members_.end()) {
         // Their guild goes with their name.
@@ -1889,10 +1893,23 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
       // whole, and what's changed since differs.
       std::vector<std::string> ids;
       std::vector<std::string> ground;
+      const Player& player = land.players().at(id);
+      const bool game_master = game_masters_.contains(player.name);
+      // The view's copied for those it hides someone from alone, as it's
+      // shared by all the players in the cell.
+      const View* seen = &view;
+      View hiding;
+      if (!unseen.empty() && !game_master) {
+        hiding = view;
+        std::erase_if(hiding.players, [&](uint32_t other) {
+          return other != id && unseen.contains(other);
+        });
+        seen = &hiding;
+      }
       const auto found = std::chrono::steady_clock::now();
       std::vector<std::string_view> pieces =
-          Delta(id, copy_id, view, land.players().at(id), players, monsters,
-                sent, full, ids, tally);
+          Delta(id, copy_id, *seen, player, players, monsters, sent, full, ids,
+                tally);
       delta += std::chrono::steady_clock::now() - found;
       if (full) {
         for (const uint32_t npc : view.npcs) {
@@ -1903,9 +1920,12 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
         }
         pieces.insert(pieces.end(), ground.begin(), ground.end());
       }
-      protocol::World you =
-          YouIn(id, land.players().at(id), seed_ + kLands[copy.land].seed,
-                copy.land, inputs_.acked(id));
+      protocol::World you = YouIn(id, player, seed_ + kLands[copy.land].seed,
+                                  copy.land, inputs_.acked(id));
+      if (game_master) {
+        you.mutable_game_master()->set_invisible(player.unseen);
+        you.mutable_game_master()->set_invincible(player.invincible);
+      }
       *you.mutable_sky() = sky;
       if (battle.left() > 0) {
         *you.mutable_battle() = battle;

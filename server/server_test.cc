@@ -404,16 +404,21 @@ class ServerTest : public ::testing::Test {
   }
 
   // Runs the server and the players until done says so, for five seconds at
-  // most.
-  bool RunUntil(const std::function<bool()>& done) {
-    const auto deadline =
-        std::chrono::steady_clock::now() + std::chrono::seconds(5);
+  // most, or as long as it's given, for what shouldn't happen.
+  bool RunUntil(const std::function<bool()>& done,
+                std::chrono::milliseconds most = std::chrono::seconds(5)) {
+    const auto deadline = std::chrono::steady_clock::now() + most;
     while (!done()) {
       if (io_.run_one_until(deadline) == 0) {
         return false;
       }
     }
     return true;
+  }
+  // Gives the server a moment to take what the players have sent, before the
+  // test changes something it would take it differently after.
+  void Settle() {
+    RunUntil([] { return false; }, std::chrono::milliseconds(300));
   }
 
   // Another instance of this world, with the content, which with battles is
@@ -528,29 +533,64 @@ TEST_F(ServerTest, TakesGameMastersAloneWhereTheyAsk) {
   nanommo::protocol::Input vanish;
   vanish.set_vanish(true);
 
-  // Nobody named her a game master, so she hears that, and stays.
-  alice.Send(teleport);
-  ASSERT_TRUE(RunUntil([&] { return alice.notices().size() == 1; }));
-  EXPECT_EQ(alice.notices().back(), "That's for game masters.");
-  EXPECT_FALSE(there());
-  alice.Send(vanish);
-  ASSERT_TRUE(RunUntil([&] { return alice.notices().size() == 2; }));
-  EXPECT_EQ(alice.notices().back(), "That's for game masters.");
+  // Nobody named her a game master, so the server drops both without a
+  // word, and she stays where she is.
+  alice.SendTogether({teleport, vanish});
+  Settle();
 
-  // Named one, she's put there, and the monsters stop seeing her.
+  // Named one, she's put there, and nobody sees her. The line about it is
+  // the first she hears, so neither before it was answered.
   server_->SetGameMasters({names_[alice_]});
   alice.Send(teleport);
   EXPECT_TRUE(RunUntil(there));
   alice.Send(vanish);
-  ASSERT_TRUE(RunUntil([&] { return alice.notices().size() == 3; }));
-  EXPECT_EQ(alice.notices().back(), "Monsters can't see you now.");
+  ASSERT_TRUE(RunUntil([&] { return !alice.notices().empty(); }));
+  EXPECT_EQ(alice.notices(),
+            std::vector<std::string>{"Nobody can see you now."});
 
   // Not into the sea, where nobody can stand.
   teleport.mutable_teleport()->set_x(4000.0f);
   alice.Send(teleport);
-  ASSERT_TRUE(RunUntil([&] { return alice.notices().size() == 4; }));
+  ASSERT_TRUE(RunUntil([&] { return alice.notices().size() == 2; }));
   EXPECT_EQ(alice.notices().back(), "Nobody can stand there.");
   EXPECT_TRUE(there());
+}
+
+TEST_F(ServerTest, AGameMasterComesInUnhurtAndHidesFromThePlayers) {
+  server_->SetGameMasters({names_[alice_]});
+  TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
+  TestPlayer bob(io_, *client_tls_, server_->port(), Token(bob_));
+  ASSERT_TRUE(RunUntil([&] { return alice.Sees(bob_) && bob.Sees(alice_); }));
+
+  // She's told she's a game master, whom nothing hurts, and he isn't.
+  EXPECT_TRUE(alice.world().game_master().invincible());
+  EXPECT_FALSE(alice.world().game_master().invisible());
+  EXPECT_FALSE(bob.world().has_game_master());
+
+  // Hidden, she's gone from his world, and he's still in hers.
+  nanommo::protocol::Input vanish;
+  vanish.set_vanish(true);
+  alice.Send(vanish);
+  EXPECT_TRUE(RunUntil([&] { return !bob.Sees(alice_); }));
+  EXPECT_TRUE(
+      RunUntil([&] { return alice.world().game_master().invisible(); }));
+  EXPECT_TRUE(alice.Sees(bob_));
+
+  // His /invincible goes nowhere, and hers lets her be hurt again.
+  nanommo::protocol::Input shield;
+  shield.set_invincible(true);
+  bob.Send(shield);
+  Settle();
+  alice.Send(shield);
+  ASSERT_TRUE(RunUntil([&] { return alice.notices().size() == 2; }));
+  EXPECT_EQ(alice.notices().back(), "You can be hurt again.");
+  EXPECT_TRUE(
+      RunUntil([&] { return !alice.world().game_master().invincible(); }));
+
+  // Seen again, she's back in his world.
+  alice.Send(vanish);
+  EXPECT_TRUE(RunUntil([&] { return bob.Sees(alice_); }));
+  EXPECT_TRUE(bob.notices().empty());
 }
 
 TEST_F(ServerTest, HandsItsPlayersOverToTheNextInstance) {
@@ -616,16 +656,16 @@ TEST_F(ServerTest, CampusMartiusOpensWhenAGameMasterCallsIt) {
   nanommo::protocol::Input battle;
   battle.set_battle(10);
 
+  // From a player who isn't a game master, it goes without a word, and the
+  // first she hears is the answer to the one after.
   alice.Send(battle);
-  ASSERT_TRUE(RunUntil([&] { return alice.notices().size() == 1; }));
-  EXPECT_EQ(alice.notices().back(), "That's for game masters.");
-  EXPECT_EQ(campus->closes(), 0);
-
+  Settle();
   server_->SetGameMasters({names_[alice_]});
   alice.Send(battle);
-  ASSERT_TRUE(RunUntil([&] { return alice.notices().size() == 2; }));
-  EXPECT_EQ(alice.notices().back(),
-            "You've called Campus Martius open for 10 minutes.");
+  ASSERT_TRUE(RunUntil([&] { return !alice.notices().empty(); }));
+  EXPECT_EQ(alice.notices(),
+            std::vector<std::string>{
+                "You've called Campus Martius open for 10 minutes."});
   EXPECT_TRUE(RunUntil([&] { return campus->closes() >= Now() + 590; }));
 }
 
@@ -637,15 +677,17 @@ TEST_F(ServerTest, AGameMasterSetsTheTimeOfDay) {
   nanommo::protocol::Input clock;
   clock.mutable_time();
 
+  // From a player, it goes without a word.
   alice.Send(noon);
-  ASSERT_TRUE(RunUntil([&] { return alice.notices().size() == 1; }));
-  EXPECT_EQ(alice.notices().back(), "That's for game masters.");
+  EXPECT_FALSE(RunUntil([&] { return alice.world().sky().day() == 0.5f; },
+                        std::chrono::milliseconds(500)));
 
   server_->SetGameMasters({names_[alice_]});
   alice.Send(noon);
   EXPECT_TRUE(RunUntil([&] { return alice.world().sky().day() == 0.5f; }));
   alice.Send(clock);
   EXPECT_TRUE(RunUntil([&] { return alice.world().sky().day() != 0.5f; }));
+  EXPECT_TRUE(alice.notices().empty());
 }
 
 TEST_F(ServerTest, AGameMasterSetsTheWeatherAndTheWind) {
@@ -662,9 +704,11 @@ TEST_F(ServerTest, AGameMasterSetsTheWeatherAndTheWind) {
     return alice.world().sky();
   };
 
+  // From a player, it goes without a word.
   alice.Send(ash);
-  ASSERT_TRUE(RunUntil([&] { return alice.notices().size() == 1; }));
-  EXPECT_EQ(alice.notices().back(), "That's for game masters.");
+  EXPECT_FALSE(RunUntil(
+      [&] { return sky().weather() == nanommo::protocol::WEATHER_ASH; },
+      std::chrono::milliseconds(500)));
 
   server_->SetGameMasters({names_[alice_]});
   alice.Send(ash);

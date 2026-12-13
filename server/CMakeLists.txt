@@ -60,7 +60,7 @@ target_link_libraries(nanommo_server_core PUBLIC
   nanommo_sodium nanommo_mysqlclient hiredis
   httplib::httplib nlohmann_json::nlohmann_json
   absl::memory absl::status absl::statusor absl::strings absl::time absl::absl_check
-  absl::flat_hash_map
+  absl::flat_hash_map absl::flat_hash_set
 )
 
 add_executable(nanommo_server main.cc)

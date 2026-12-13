@@ -83,6 +83,15 @@ void LocalConnection::Send(const protocol::Input& input) {
   if (input.vanish()) {
     world_.Vanish(kYou);
   }
+  if (input.invincible()) {
+    world_.Shield(kYou);
+  }
+  if (input.has_time()) {
+    Pin(sky_, input.time());
+  }
+  if (input.has_weather()) {
+    Pin(sky_, input.weather());
+  }
   if (input.has_walk_to()) {
     world_.WalkTo(kYou, {input.walk_to().x(), input.walk_to().z()});
   }
@@ -205,11 +214,14 @@ void LocalConnection::Show() {
   }
   world.set_sent(NowMicros());
   // Our own part goes last, as in a server's datagram.
-  world.MergeFrom(YouIn(kYou, world_.players().at(kYou),
-                        kSeed + kLands[kLand].seed, kLand,
-                        inputs_.acked(kYou)));
-  // The sky the servers would give the land now.
-  *world.mutable_sky() = SkyAt(kLand, UnixMs());
+  const Player& you = world_.players().at(kYou);
+  world.MergeFrom(
+      YouIn(kYou, you, kSeed + kLands[kLand].seed, kLand, inputs_.acked(kYou)));
+  // Offline, the player is the world's game master.
+  world.mutable_game_master()->set_invisible(you.unseen);
+  world.mutable_game_master()->set_invincible(you.invincible);
+  // The sky the servers would give the land now, with what they've pinned.
+  *world.mutable_sky() = SkyAt(kLand, UnixMs(), sky_);
   parts_.Add(world);
   shown_ = parts_.world();
 }

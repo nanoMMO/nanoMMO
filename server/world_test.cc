@@ -754,13 +754,36 @@ TEST(World, MonstersLeaveAPlayerTheyCantSeeAlone) {
   std::vector<nanommo::Notice> notices = world.TakeNotices();
   ASSERT_EQ(notices.size(), 1u);
   EXPECT_EQ(notices[0].player, 1u);
-  EXPECT_EQ(notices[0].text, "Monsters can't see you now.");
+  EXPECT_EQ(notices[0].text, "Nobody can see you now.");
 
   // Asked again, they're seen, and it comes for them.
   world.Vanish(1);
   notices = world.TakeNotices();
   ASSERT_EQ(notices.size(), 1u);
-  EXPECT_EQ(notices[0].text, "Monsters can see you again.");
+  EXPECT_EQ(notices[0].text, "Everyone can see you again.");
+  for (int second = 0; second < 18; ++second) {
+    RunOneSecond(world);
+  }
+  EXPECT_LT(world.players().at(1).health, 100);
+}
+
+TEST(World, NothingHurtsAnInvinciblePlayer) {
+  nanommo::World world;
+  world.Join(1, {.x = 2.0f, .invincible = true});
+  world.Spawn(nanommo::MonsterOf(nanommo::testing::Skeleton(), 3.0f, 0.0f));
+
+  // The skeleton fights them for as long as it took to kill them, and they
+  // stay whole.
+  for (int second = 0; second < 18; ++second) {
+    RunOneSecond(world);
+  }
+  EXPECT_EQ(world.players().at(1).health, 100);
+
+  // Asked, they can be hurt again, and they hear so.
+  world.Shield(1);
+  const std::vector<nanommo::Notice> notices = world.TakeNotices();
+  ASSERT_EQ(notices.size(), 1u);
+  EXPECT_EQ(notices[0].text, "You can be hurt again.");
   for (int second = 0; second < 18; ++second) {
     RunOneSecond(world);
   }

@@ -58,6 +58,27 @@ TEST(ChatWindow, HidesAGameMasterOnSlashInvisible) {
   EXPECT_FALSE(nanommo::VanishLine("/invisible now"));
 }
 
+TEST(ChatWindow, ShieldsAGameMasterOnSlashInvincible) {
+  EXPECT_TRUE(nanommo::ShieldLine("/invincible"));
+  EXPECT_FALSE(nanommo::ShieldLine("/invincible please"));
+}
+
+TEST(ChatWindow, PutsAGameMastersCommandIntoTheInput) {
+  nanommo::protocol::Input input;
+  EXPECT_TRUE(nanommo::GameMasterLine("/invincible", input));
+  EXPECT_TRUE(input.invincible());
+  EXPECT_TRUE(nanommo::GameMasterLine("/time noon", input));
+  EXPECT_FLOAT_EQ(input.time().day(), 0.5f);
+  EXPECT_TRUE(nanommo::GameMasterLine("/wind 5 north", input));
+  EXPECT_TRUE(input.weather().has_wind());
+
+  // A line that isn't one, such as a mistyped command, is said as it is.
+  nanommo::protocol::Input said;
+  EXPECT_FALSE(nanommo::GameMasterLine("/tme noon", said));
+  EXPECT_FALSE(nanommo::GameMasterLine("hello", said));
+  EXPECT_EQ(said.ByteSizeLong(), 0u);
+}
+
 TEST(ChatWindow, CallsCampusMartiusOpenOnSlashBattle) {
   EXPECT_EQ(nanommo::BattleMinutes("/battle"), 0u);
   EXPECT_EQ(nanommo::BattleMinutes("/battle 10"), 10u);
