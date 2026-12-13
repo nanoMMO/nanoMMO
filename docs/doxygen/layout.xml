@@ -9,7 +9,8 @@
   <!-- Navigation index tabs for HTML output -->
   <navindex>
     <tab type="mainpage" visible="yes" title=""/>
-    <tab type="pages" visible="yes" title="" intro=""/>
+    <tab type="pages" visible="no" title="" intro=""/>
+    <tab type="user" url="https://nenuadrian.github.io/nanoMMO/" title="Docs"/>
     <tab type="user" url="https://github.com/nenuadrian/nanoMMO" title="Code on GitHub"/>
     <tab type="topics" visible="yes" title="" intro=""/>
     <tab type="modules" visible="yes" title="" intro="">

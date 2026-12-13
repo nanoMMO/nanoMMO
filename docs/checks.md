@@ -151,7 +151,7 @@ The pages in `docs/` are a site as well, at
 `docs/theme/hooks.py` fills the postmortems and the decisions into the menu, from their folders and
 the groups of the decisions' index, and points a link that leaves `docs/` at the file on GitHub. A
 broken link, to a page or to a heading in one, fails the build. `docker build --target docs --output
-site .` makes the site with the API docs from Doxygen under `api/`, which CI publishes with the
+site .` makes the site with the C++ API from Doxygen under `api/`, which CI publishes with the
 coverage report from a public repository. To read the pages as you write them, run MkDocs from a
 virtual environment of its own.
 

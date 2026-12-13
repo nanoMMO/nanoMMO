@@ -7,6 +7,12 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.116.10 (2026-12-13)
+
+- The API docs under `api/` hold the C++ code alone, with a short main page that links to the docs
+  site, now that the pages in `docs/` have a site of their own. `docs/doxygen/filter.sh` and
+  `decisions.awk`, which made those pages for Doxygen, are gone.
+
 ## 0.116.9 (2026-12-13)
 
 - The docs are a site of their own, which MkDocs makes from `docs/` with Material for its theme,
