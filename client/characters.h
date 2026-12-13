@@ -18,12 +18,11 @@
 #include "client/soundscape.h"
 #include "common/content/figures.pb.h"
 #include "common/content/items.pb.h"
+#include "common/content/monsters.pb.h"
 #include "common/content/rig.pb.h"
 #include "common/content/skills.pb.h"
 
 namespace nanommo {
-
-std::string MonstersFolder();
 
 std::string ContentFolder();
 
@@ -34,10 +33,11 @@ class Characters {
   Characters(const rig::Rig& rig, Shader shader,
              const figures::Figures& figures);
 
-  /// Monsters: each model in the folder's files, with the clips in it, as
-  /// tall as the height.
-  Characters(const std::string& folder, const std::vector<std::string>& files,
-             float height, Shader shader);
+  /// A kind of monster: the body on the rig, as it stands, with the rig's
+  /// motions, as tall as the height, drawn in the colour it's given over its
+  /// parts' own.
+  Characters(const rig::Rig& rig, const monsters::Body& body, float height,
+             Shader shader);
   ~Characters();
 
   Characters(const Characters&) = delete;
@@ -48,6 +48,16 @@ class Characters {
   /// Loads the item's model, to draw in the hand of each figure that holds
   /// the item.
   void Hold(uint32_t id, const items::Look& look, Shader shader);
+
+  /// Loads the item's model, as Hold does, for each figure to hold that holds
+  /// nothing of its own, such as a monster.
+  void Arm(uint32_t id, const items::Look& look, Shader shader);
+
+  /// Plays the skill's move as each figure attacks, once a swing of the
+  /// fight's, with the move's blow, where a player's would land with the
+  /// weapon, on the fight's.
+  void SwingWith(const skills::Skill& skill, const monsters::Fight& fight,
+                 const items::Weapon& weapon);
 
   /// Makes the item's parts, for each character to draw on the players who
   /// wear it.
@@ -91,6 +101,9 @@ class Characters {
     /// model's bones.
     Model hull;
     bool dressed = false;
+    /// Drawn in the colour it's given, over its parts' own, as a monster is,
+    /// in place of a player's skin and hair.
+    bool tinted = false;
     /// Each way to wear the hair, by its place in the figures' list, but
     /// bald.
     std::map<int, Garment> hairs;
@@ -99,7 +112,6 @@ class Characters {
     ModelAnimation* clips = nullptr;
     int clip_count = 0;
     std::array<int, 5> clip_for{};
-    std::array<float, 5> speed{1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
     /// Where each foot comes down in each motion's clip.
     std::array<std::array<float, 2>, 5> footfalls{};
     float scale = 1.0f;
@@ -147,9 +159,25 @@ class Characters {
 
   const Character& For(const Figure& figure) const;
 
+  /// What the figure holds: its own weapon, or the one it's armed with.
+  uint32_t WeaponOf(const Figure& figure) const;
+
+  /// A move, and when in it and in the swing the blow lands, and how long
+  /// each lasts.
+  struct Swing {
+    skills::Move move;
+    float move_hit_ms = 0.0f;
+    float move_ms = 0.0f;
+    float hit_ms = 0.0f;
+    float swing_ms = 0.0f;
+  };
+
   figures::Figures figures_;
   std::vector<Character> characters_;
   std::map<uint32_t, Weapon> weapons_;
+  /// What a figure holds that holds nothing of its own.
+  uint32_t armed_ = 0;
+  std::optional<Swing> swing_;
   /// Each skill's move, by the skill's id.
   std::map<uint32_t, skills::Move> moves_;
   Shader shader_;

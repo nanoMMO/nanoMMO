@@ -37,7 +37,7 @@ if(NOT EXISTS ${keystore})
 endif()
 
 # The client's files go in as assets, at the paths it reads them by, without
-# the music and the recordings, whose licences don't let us hand them out. The
+# the music and the sound effects, whose licences don't let us hand them out. The
 # authority's certificate goes with them when the repository has one, as the
 # client trusts the servers by it, and its key stays behind. The library goes
 # in under its ABI, where Android looks for it, without the debugging
@@ -48,7 +48,7 @@ endif()
 # It's made again on each build, which takes seconds, so that it has the
 # certificate as it is now.
 set(assets "")
-foreach(folder content fonts po monsters)
+foreach(folder content fonts po)
   list(APPEND assets
     COMMAND ${CMAKE_COMMAND} -E copy_directory
       ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${folder} ${apk}/assets/${folder})

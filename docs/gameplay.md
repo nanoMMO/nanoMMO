@@ -40,13 +40,13 @@ look is a place in those lists
 
 ## Monsters, health and levels
 
-The monsters are Quaternius's skeleton, from [Poly Pizza](https://poly.pizza/m/wODZYCgX5Z). It's
-public domain (CC0), so it's in the repo, in `assets/monsters`, as it was downloaded, and
-[assets/monsters/README.md](../assets/monsters/README.md) says where it's from. The client loads it as
-it is, for each kind of monster whose look names it. It scales it to the kind's height, finds its clips by the word in their names, and walks with its
-run, played at 0.4 of its speed, which puts the feet at the walking speed. It reads the bind pose
-from the file's inverse bind matrices, as raylib binds the mesh to where the bones rest, and the
-skeleton's arms rest about 70 degrees from where its mesh was bound.
+The monsters are skeletons on the players' rig, which walk, run, stand and fall as the players do.
+Their body is in `common/content/monsters.txtpb`, with a bone for each of a person's, the ribs, the
+hips and a skull as big as a person's head, in an off white that a kind's tint colours. A kind's look
+names the body, how tall it stands, the item it holds in its right hand, drawn there as a player's
+sword is, and the skill whose move it swings with. The skeletons swing with Strike's move, which the
+client plays once a swing, its blow on the monster's own, where a player's would land with the
+skeleton's weapon. Until 0.116.7 they were Quaternius's skeleton, a model with clips of its own.
 
 The server spawns the monsters that `common/content/monsters.txtpb` lists (see [Content](content.md)), with three monsters
 around the middle of each land, and up to three more at each of its camps, forty in the Meadows and

@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package nanommo.monsters;
 
+import "common/content/figures.proto";
+
 // How a kind of monster fights, and how far it goes: the server's part.
 message Fight {
   uint32 damage = 1;
@@ -20,15 +22,32 @@ message Fight {
 
 // How a kind of monster is drawn: the client's part.
 message Look {
-  // A glTF file in the client's monsters folder.
-  string model = 1;
+  reserved 1;
+  reserved "model";
   // In metres.
   float height = 2;
-  // As 0xRRGGBBAA. Without one, the model keeps its own colours.
+  // As 0xRRGGBBAA, over the body's own colours. Without one, they're as they
+  // are.
   optional uint32 tint = 3;
   // A tower of stones, as a gate's are, which the client draws in its
-  // faction's colours, with no model, and as a stump once it's fallen.
+  // faction's colours, without a body, and as a stump once it's fallen.
   bool tower = 4;
+  // Its body, by its name in the file's bodies, on the players' rig, which
+  // walks, runs, stands and falls as they do.
+  string body = 5;
+  // What it holds in its right hand, by the item's id in the items file. The
+  // client draws it there, as it draws a player's sword.
+  uint32 holds = 6;
+  // The skill whose move it swings with, by its id in the skills file, as a
+  // player swings with Strike. A weapon's skill plays its move at its pace,
+  // so the blow lands when the monster's does.
+  uint32 swing = 7;
+}
+
+// A body of parts on the players' rig, for the monsters whose look names it.
+message Body {
+  string name = 1;
+  repeated figures.Part parts = 2;
 }
 
 // What a kind of monster can drop, which goes into its killer's bag: the
@@ -144,4 +163,5 @@ message Monsters {
   repeated Kind kinds = 1;
   repeated Spawn spawns = 2;
   repeated Camps camps = 3;
+  repeated Body bodies = 4;
 }

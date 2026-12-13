@@ -21,9 +21,9 @@ their hours and bases in Campus Martius (see [Campus Martius](gameplay.md#campus
 - An item, or a kind of monster or NPC, has an id and a name, and parts that each side reads what it
   needs from. A weapon's `weapon` and a monster's `fight` are the server's, with reach, swing and
   hit times, damage, and for a monster, its sight, its leash and how far it wanders. A `look` is the
-  client's, with a monster's model, an item's sword, its length or height, where a weapon is held, an
-  item's icon and tint, a monster's tint, or that it's a `tower`, which the client draws in stones,
-  not from a model, and an NPC's skin, hair colour, way to wear its hair,
+  client's, with a monster's body, what it holds and the skill it swings with, an item's sword, its
+  length or height, where a weapon is held, an item's icon and tint, a monster's tint, or that it's a
+  `tower`, which the client draws in stones, without a body, and an NPC's skin, hair colour, way to wear its hair,
   weapon and clothes, and the colour of what it wears that's dyed. A monster's level, health,
   experience, loot and gold are the server's too.
 - A kind of monster's `skills` are big blows it telegraphs (see

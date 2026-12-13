@@ -11,6 +11,7 @@
 #include "common/terrain/terrain.h"
 #include "gtest/gtest.h"
 #include "server/test_content.h"
+#include "server/world.h"
 
 namespace {
 
@@ -64,7 +65,10 @@ TEST(Monsters, RunsAtPlayersItSeesThenSwings) {
   for (int tick = 0; tick < 10; ++tick) {
     nanommo::Hunt(monster, players, {1}, board, kTick, random);
   }
-  EXPECT_FLOAT_EQ(monster.x, 2.5f - monster.reach);
+  // Within its reach, and no nearer than a player closes in.
+  EXPECT_LE(2.5f - monster.x, monster.reach);
+  EXPECT_GE(2.5f - monster.x,
+            monster.reach * nanommo::World::kCloseIn - 0.001f);
   EXPECT_EQ(monster.motion, nanommo::Motion::kAttack);
 }
 
@@ -139,4 +143,33 @@ TEST(Monsters, CampsSpreadOverTheLand) {
       }));
     }
   }
+}
+
+// From all round a player, at all sorts of places, each monster that gets
+// there swings, without running on the spot a hair out of its reach.
+TEST(Monsters, SwingsOnceItGetsThereFromAllRound) {
+  const nanommo::Terrain board;
+  int stuck = 0;
+  for (int k = 0; k < 360; ++k) {
+    std::mt19937 random(k);
+    const float angle = static_cast<float>(k) * 0.0174533f;
+    // Within its sight, which is three metres.
+    const float far = 1.5f + static_cast<float>(k % 7) * 0.21f;
+    const float px = 1.234f + static_cast<float>(k % 5) * 0.1111f;
+    const float pz = -0.777f + static_cast<float>(k % 3) * 0.3333f;
+    nanommo::Monster monster = nanommo::MonsterOf(nanommo::testing::Skeleton(),
+                                                  px + far * std::cos(angle),
+                                                  pz + far * std::sin(angle));
+    monster.home_x = monster.x;
+    monster.home_z = monster.z;
+    const std::map<uint32_t, nanommo::Player> players = {
+        {1, {.x = px, .z = pz}}};
+    for (int tick = 0; tick < 60; ++tick) {
+      nanommo::Hunt(monster, players, {1}, board, kTick, random);
+    }
+    if (monster.motion != nanommo::Motion::kAttack) {
+      ++stuck;
+    }
+  }
+  EXPECT_EQ(stuck, 0);
 }

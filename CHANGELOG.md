@@ -7,6 +7,22 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.116.8 (2026-12-13)
+
+- The skeletons are built on the players' rig, from a body of parts in the monsters file, a bone for
+  each of a person's with the ribs, the hips and a skull, which walk, run, stand and fall with the
+  players' own motions, their feet keeping to the ground as the players' do. Each holds a sword, the
+  Skeleton the first, the Ash Skeleton the Ash Blade and the Crypt Skeleton and the Bone Colossus the
+  Bone Sword, and swings with Strike's move, its blow on the monster's own. A kind's look names its
+  body, what it holds and the skill it swings with, in place of a model's file, and Quaternius's
+  skeleton is gone from the repository with its credit, which leaves the client without a model to
+  load.
+- The skeletons stand as tall as the players, the Crypt Skeleton a little taller, with thicker bones.
+- A monster runs up to a little inside its reach, as a player does. Rounding left some of them a hair
+  outside it, 9 of 360 coming from all round in a test, running on the spot beside the player without
+  swinging.
+- The docs call the weather's Pixabay sounds sound effects.
+
 ## 0.116.7 (2026-12-13)
 
 - The swords are forged in code, in the proportions of Quaternius's model, which they were measured

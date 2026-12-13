@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "client/glsl.h"
@@ -384,15 +385,27 @@ Renderer::Renderer(const Content& content)
   for (const auto& [id, skill] : content.skills.by_id) {
     characters_.Learn(id, skill.look());
   }
-  // Two kinds with one model load it twice, which is fine for a few kinds.
-  // A tower is stones, and has none.
+  // Each kind builds its body, and two kinds with one body build it twice,
+  // which takes moments for a few kinds. A tower is stones, and has none.
   for (const auto& [id, kind] : content.monsters.kinds) {
-    if (kind.look().tower()) {
+    const monsters::Look& look = kind.look();
+    const auto body = content.monsters.bodies.find(look.body());
+    if (look.tower() || body == content.monsters.bodies.end()) {
       continue;
     }
-    monsters_[id] = std::make_unique<Characters>(
-        MonstersFolder(), std::vector<std::string>{kind.look().model()},
-        kind.look().height(), character_shader_);
+    auto looks = std::make_unique<Characters>(content.rig, body->second,
+                                              look.height(), character_shader_);
+    items::Weapon weapon;
+    const auto held = content.items.by_id.find(look.holds());
+    if (held != content.items.by_id.end()) {
+      looks->Arm(held->first, held->second.look(), cube_shader_);
+      weapon = held->second.weapon();
+    }
+    const auto swing = content.skills.by_id.find(look.swing());
+    if (swing != content.skills.by_id.end()) {
+      looks->SwingWith(swing->second, kind.fight(), weapon);
+    }
+    monsters_[id] = std::move(looks);
   }
 }
 

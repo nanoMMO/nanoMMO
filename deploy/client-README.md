@@ -27,10 +27,9 @@ with Trust for the new one once its owner says it's theirs.
 |---|---|
 | `nanommo_client` | The game |
 | `content/`, `fonts/`, `po/` | What the worlds hold, the fonts and the translations |
-| `monsters/` | The monsters it draws |
 
 The settings go to `~/.config/nanommo`, or to `nanommo` in `XDG_CONFIG_HOME`, with the last address
 a login succeeded at, which the Server row starts with. The music and the
-weather's recordings are licensed, which leaves the download silent where they'd play, with the
+weather's sound effects are licensed, which leaves the download silent where they'd play, with the
 weather's sounds made from numbers, and the client says at the start that it couldn't load the
 music.

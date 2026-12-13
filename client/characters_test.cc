@@ -40,17 +40,23 @@ TEST(Characters, BuildsAPersonForEachOfTheRigsBuilds) {
   EXPECT_NEAR(std::fabs(gait->footfalls[1] - gait->footfalls[0]), 0.5f, 0.05f);
 }
 
-TEST(Characters, LoadsTheSkeletonWithAWalkMadeFromItsRun) {
+TEST(Characters, BuildsTheSkeletonOnTheRigWithItsWalk) {
   const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
       nanommo::Window::Create("test", 64, 64,
                               nanommo::Window::Visibility::kHidden);
   ASSERT_TRUE(window.ok());
   const Shader shader = LoadShaderFromMemory(nullptr, nullptr);
+  const nanommo::Content content = GamesContent();
 
-  const nanommo::Characters monsters(nanommo::MonstersFolder(),
-                                     {"skeleton.glb"}, 1.6f, shader);
+  const nanommo::Characters monsters(
+      content.rig, content.monsters.bodies.at("skeleton"), 1.6f, shader);
 
   EXPECT_EQ(monsters.size(), 1u);
+  // It walks as a person does, each foot down once a cycle.
+  const std::optional<nanommo::Gait> gait = monsters.GaitOf(
+      {.id = 1, .to = nanommo::protocol::MOTION_WALK, .to_time = 0.5f});
+  ASSERT_TRUE(gait.has_value());
+  EXPECT_NEAR(std::fabs(gait->footfalls[1] - gait->footfalls[0]), 0.5f, 0.05f);
 }
 
 TEST(Characters, DrawsTheSkeletonWithItsArmsDown) {
@@ -59,14 +65,7 @@ TEST(Characters, DrawsTheSkeletonWithItsArmsDown) {
                               nanommo::Window::Visibility::kHidden);
   ASSERT_TRUE(window.ok());
   nanommo::Offscreen target(256, 256);
-  nanommo::Content content;
-  content.monsters = *nanommo::ParseMonsters(R"pb(
-    kinds {
-      id: 1
-      look { model: "skeleton.glb" height: 1.6 }
-    }
-  )pb");
-  nanommo::Renderer renderer(content);
+  nanommo::Renderer renderer(GamesContent());
   renderer.set_background({30 / 255.0f, 144 / 255.0f, 255 / 255.0f});
   renderer.set_figures({{.id = 1, .monster = true, .kind = 1}});
 
@@ -78,6 +77,7 @@ TEST(Characters, DrawsTheSkeletonWithItsArmsDown) {
     return target.ReadPixel(seen.x, seen.y);
   };
   const nanommo::Pixel background{30, 144, 255, 255};
+  // Its skull.
   EXPECT_NE(pixel({0.0f, 1.5f, 0.0f}), background);
   // Where its forearm would be, held out to the side at shoulder height.
   EXPECT_EQ(pixel({0.54f, 1.05f, 0.0f}), background);

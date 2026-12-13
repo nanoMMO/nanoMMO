@@ -43,16 +43,18 @@ struct Content {
 absl::StatusOr<Content> ReadContent(const std::string& folder);
 
 /// What the whole folder can tell is wrong, and no single file can: a monster
-/// that drops an item the items file doesn't have, a trainer that teaches a
+/// that drops or holds an item the items file doesn't have, or swings with a
+/// skill the skills file doesn't have, a trainer that teaches a
 /// skill the skills file doesn't have, a quest whose giver, monster or prize
 /// isn't in its file, a recipe that takes or makes an item that isn't, or more
-/// of one than go in a slot, a part of a figure or of an item on a joint the
-/// rig doesn't have, a faction whose herald isn't in the NPCs file, or without
-/// a base in Campus Martius, or a base there for a faction that isn't in the
-/// factions file, or out of the field's clearing, or a standard out of it, or
-/// held by a boss the monsters file hasn't got, or that calls up adds, or a
-/// tower for a faction that isn't in the factions file, out of the field, or
-/// of a kind the monsters file hasn't got or doesn't draw as a tower.
+/// of one than go in a slot, a part of a figure, of an item or of a
+/// monster's body on a joint the rig doesn't have, a faction whose herald isn't
+/// in the NPCs file, or without a base in Campus Martius, or a base there for a
+/// faction that isn't in the factions file, or out of the field's clearing, or
+/// a standard out of it, or held by a boss the monsters file hasn't got, or
+/// that calls up adds, or a tower for a faction that isn't in the factions
+/// file, out of the field, or of a kind the monsters file hasn't got or doesn't
+/// draw as a tower.
 absl::Status CheckContent(const Content& content);
 
 /// A fingerprint of what the clients read, so that a client can tell whether

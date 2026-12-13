@@ -135,6 +135,11 @@ absl::Status CheckContent(const Content& content) {
           on_the_rig(item.look().parts(), absl::StrCat("the ", item.name()));
     }
   }
+  for (const auto& [name, body] : content.monsters.bodies) {
+    if (rigged.ok()) {
+      rigged = on_the_rig(body.parts(), absl::StrCat("the body ", name));
+    }
+  }
   if (!rigged.ok()) {
     return rigged;
   }
@@ -145,6 +150,17 @@ absl::Status CheckContent(const Content& content) {
             absl::StrCat("the ", kind.name(), " drops an item ", drop.item(),
                          " that isn't in the items file"));
       }
+    }
+    const monsters::Look& look = kind.look();
+    if (look.holds() != 0 && !content.items.by_id.contains(look.holds())) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", kind.name(), " holds an item ", look.holds(),
+                       " that isn't in the items file"));
+    }
+    if (look.swing() != 0 && !content.skills.by_id.contains(look.swing())) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", kind.name(), " swings with a skill ",
+                       look.swing(), " that isn't in the skills file"));
     }
   }
   for (const auto& [id, kind] : content.npcs.kinds) {

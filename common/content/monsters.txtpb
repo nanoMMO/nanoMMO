@@ -17,8 +17,10 @@ kinds {
     wander: 3
   }
   look {
-    model: "skeleton.glb"
-    height: 1.6
+    body: "skeleton"
+    height: 1.8
+    holds: 1
+    swing: 5
   }
   loot { item: 3 chance: 0.6 min: 1 max: 3 }
   loot { item: 2 chance: 0.2 }
@@ -43,9 +45,11 @@ kinds {
     wander: 3
   }
   look {
-    model: "skeleton.glb"
-    height: 1.6
+    body: "skeleton"
+    height: 1.8
     tint: 0xF06A46FF
+    holds: 6
+    swing: 5
   }
   loot { item: 3 chance: 0.6 min: 1 max: 3 }
   loot { item: 2 chance: 0.3 }
@@ -80,9 +84,11 @@ kinds {
     wander: 2
   }
   look {
-    model: "skeleton.glb"
-    height: 1.7
+    body: "skeleton"
+    height: 1.9
     tint: 0x8C7AE6FF
+    holds: 13
+    swing: 5
   }
   loot { item: 3 chance: 0.8 min: 2 max: 4 }
   loot { item: 2 chance: 0.5 min: 1 max: 2 }
@@ -119,9 +125,11 @@ kinds {
     wander: 2
   }
   look {
-    model: "skeleton.glb"
+    body: "skeleton"
     height: 4.5
     tint: 0xE6CF9AFF
+    holds: 13
+    swing: 5
   }
   loot { item: 3 chance: 1 min: 3 max: 6 }
   loot { item: 2 chance: 0.8 min: 1 max: 3 }
@@ -209,9 +217,11 @@ kinds {
     wander: 1
   }
   look {
-    model: "skeleton.glb"
+    body: "skeleton"
     height: 3.6
     tint: 0xC8924EFF
+    holds: 1
+    swing: 5
   }
   # The Bone Colossus's slam and sweep, without its storm, whose nine metres
   # would reach across a standard's crowd.
@@ -259,8 +269,10 @@ kinds {
   }
   # The clients have it in its faction's colours.
   look {
-    model: "skeleton.glb"
+    body: "skeleton"
     height: 3.6
+    holds: 1
+    swing: 5
   }
   skills {
     id: 1
@@ -328,3 +340,432 @@ spawns { kind: 4 land: "Meadows" x: 8 z: -44 }
 camps { kind: 1 land: "Meadows" count: 40 }
 camps { kind: 2 land: "Ashlands" count: 40 }
 camps { kind: 3 land: "Crypt" count: 24 }
+
+# The skeletons' body, on the players' rig, which walks, runs and falls as
+# they do: a bone for each of a person's, and the ribs, the hips and a skull as
+# big as a person's head. Each part is off white, so a kind's tint colours it.
+bodies {
+  name: "skeleton"
+
+  # The skull, as big as a person's head, and the face under it, with the dark of
+  # its eyes, its nose and its mouth.
+  parts {
+    shape: SHAPE_BALL
+    bone: "Head"
+    from_offset { y: 0.12 z: 0.01 }
+    size { x: 0.15 y: 0.15 z: 0.165 }
+    color: 0xE6DCC6FF
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "Head"
+    from_offset { y: 0.035 z: 0.065 }
+    size { x: 0.105 y: 0.075 z: 0.1 }
+    color: 0xE6DCC6FF
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "Head"
+    from_offset { x: 0.055 y: 0.11 z: 0.158 }
+    size { x: 0.042 y: 0.045 z: 0.022 }
+    color: 0x1E1619FF
+    mirrored: true
+    flush: true
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "Head"
+    from_offset { y: 0.065 z: 0.163 }
+    size { x: 0.016 y: 0.024 z: 0.012 }
+    color: 0x1E1619FF
+    flush: true
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "Head"
+    from_offset { y: 0.012 z: 0.157 }
+    size { x: 0.05 y: 0.008 z: 0.012 }
+    color: 0x1E1619FF
+    flush: true
+  }
+
+  # The neck, and the spine down to the hips, with a knob at each of its joints.
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Neck"
+    to: "Head"
+    start_radius: 0.03
+    end_radius: 0.027
+    color: 0xE6DCC6FF
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Spine"
+    from_offset { y: -0.07 }
+    to: "Spine1"
+    start_radius: 0.035
+    end_radius: 0.034
+    color: 0xE6DCC6FF
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Spine1"
+    to: "Spine2"
+    start_radius: 0.034
+    end_radius: 0.032
+    color: 0xE6DCC6FF
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Spine2"
+    to: "Neck"
+    start_radius: 0.032
+    end_radius: 0.03
+    color: 0xE6DCC6FF
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "Spine"
+    size { x: 0.043 y: 0.025 z: 0.043 }
+    color: 0xE6DCC6FF
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "Spine1"
+    size { x: 0.043 y: 0.025 z: 0.043 }
+    color: 0xE6DCC6FF
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "Spine2"
+    size { x: 0.043 y: 0.025 z: 0.043 }
+    color: 0xE6DCC6FF
+  }
+
+  # Four ribs a side, each from the spine round to the front, and the
+  # breastbone they meet.
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Spine2"
+    from_offset { x: 0.02 y: 0.08 z: -0.03 }
+    to: "Spine2"
+    to_offset { x: 0.1 y: 0.05 z: 0.02 }
+    start_radius: 0.018
+    end_radius: 0.018
+    color: 0xE6DCC6FF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Spine2"
+    from_offset { x: 0.1 y: 0.05 z: 0.02 }
+    to: "Spine2"
+    to_offset { x: 0.03 y: 0.02 z: 0.095 }
+    start_radius: 0.018
+    end_radius: 0.016
+    color: 0xE6DCC6FF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Spine2"
+    from_offset { x: 0.02 y: 0.015 z: -0.03 }
+    to: "Spine2"
+    to_offset { x: 0.118 y: -0.015 z: 0.02 }
+    start_radius: 0.018
+    end_radius: 0.018
+    color: 0xE6DCC6FF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Spine2"
+    from_offset { x: 0.118 y: -0.015 z: 0.02 }
+    to: "Spine2"
+    to_offset { x: 0.03 y: -0.045 z: 0.095 }
+    start_radius: 0.018
+    end_radius: 0.016
+    color: 0xE6DCC6FF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Spine1"
+    from_offset { x: 0.02 y: 0.06 z: -0.04 }
+    to: "Spine1"
+    to_offset { x: 0.12 y: 0.03 z: 0.01 }
+    start_radius: 0.018
+    end_radius: 0.018
+    color: 0xE6DCC6FF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Spine1"
+    from_offset { x: 0.12 y: 0.03 z: 0.01 }
+    to: "Spine1"
+    to_offset { x: 0.03 z: 0.085 }
+    start_radius: 0.018
+    end_radius: 0.016
+    color: 0xE6DCC6FF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Spine1"
+    from_offset { x: 0.02 y: -0.005 z: -0.04 }
+    to: "Spine1"
+    to_offset { x: 0.11 y: -0.035 z: 0.01 }
+    start_radius: 0.018
+    end_radius: 0.018
+    color: 0xE6DCC6FF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Spine1"
+    from_offset { x: 0.11 y: -0.035 z: 0.01 }
+    to: "Spine1"
+    to_offset { x: 0.03 y: -0.065 z: 0.085 }
+    start_radius: 0.018
+    end_radius: 0.016
+    color: 0xE6DCC6FF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Spine2"
+    from_offset { y: 0.08 z: 0.1 }
+    to: "Spine2"
+    to_offset { y: -0.07 z: 0.105 }
+    start_radius: 0.027
+    end_radius: 0.022
+    flatten: 0.5
+    color: 0xE6DCC6FF
+  }
+
+  # The collarbone, the upper arm with a knob at each end, the forearm's two
+  # bones, and the hand, a palm and three fingers and a thumb.
+  parts {
+    shape: SHAPE_LIMB
+    bone: "LeftShoulder"
+    from_offset { x: -0.035 y: -0.015 z: 0.09 }
+    to: "LeftShoulder"
+    to_offset { x: 0.11 z: -0.01 }
+    start_radius: 0.019
+    end_radius: 0.019
+    color: 0xE6DCC6FF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "LeftArm"
+    size { x: 0.043 y: 0.043 z: 0.043 }
+    color: 0xE6DCC6FF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "LeftArm"
+    to: "LeftForeArm"
+    start_radius: 0.03
+    end_radius: 0.026
+    color: 0xE6DCC6FF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "LeftForeArm"
+    size { x: 0.034 y: 0.034 z: 0.034 }
+    color: 0xE6DCC6FF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "LeftForeArm"
+    from_offset { x: 0.01 z: 0.013 }
+    to: "LeftForeArm"
+    to_offset { x: 0.27 z: 0.011 }
+    start_radius: 0.016
+    end_radius: 0.015
+    color: 0xE6DCC6FF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "LeftForeArm"
+    from_offset { x: 0.01 z: -0.013 }
+    to: "LeftForeArm"
+    to_offset { x: 0.27 z: -0.011 }
+    start_radius: 0.016
+    end_radius: 0.015
+    color: 0xE6DCC6FF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "LeftHand"
+    from_offset { x: 0.035 y: -0.005 }
+    size { x: 0.044 y: 0.022 z: 0.044 }
+    color: 0xE6DCC6FF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "LeftHand"
+    from_offset { x: 0.06 y: -0.005 z: -0.02 }
+    to: "LeftHand"
+    to_offset { x: 0.115 y: -0.03 z: -0.02 }
+    start_radius: 0.012
+    end_radius: 0.009
+    color: 0xE6DCC6FF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "LeftHand"
+    from_offset { x: 0.06 y: -0.005 }
+    to: "LeftHand"
+    to_offset { x: 0.115 y: -0.03 }
+    start_radius: 0.012
+    end_radius: 0.009
+    color: 0xE6DCC6FF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "LeftHand"
+    from_offset { x: 0.06 y: -0.005 z: 0.02 }
+    to: "LeftHand"
+    to_offset { x: 0.115 y: -0.03 z: 0.02 }
+    start_radius: 0.012
+    end_radius: 0.009
+    color: 0xE6DCC6FF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "LeftHand"
+    from_offset { x: 0.03 y: -0.01 z: 0.03 }
+    to: "LeftHand"
+    to_offset { x: 0.065 y: -0.03 z: 0.06 }
+    start_radius: 0.012
+    end_radius: 0.009
+    color: 0xE6DCC6FF
+    mirrored: true
+  }
+
+  # The hips, the bone at the foot of the spine with a wing each side, and the
+  # front of the pelvis.
+  parts {
+    shape: SHAPE_BALL
+    bone: "Hips"
+    from_offset { z: -0.04 }
+    size { x: 0.062 y: 0.075 z: 0.05 }
+    color: 0xE6DCC6FF
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "Hips"
+    from_offset { x: 0.075 y: 0.02 z: -0.005 }
+    size { x: 0.075 y: 0.069 z: 0.05 }
+    color: 0xE6DCC6FF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Hips"
+    from_offset { x: 0.075 y: -0.02 }
+    to: "Hips"
+    to_offset { x: 0.02 y: -0.07 z: 0.05 }
+    start_radius: 0.022
+    end_radius: 0.019
+    color: 0xE6DCC6FF
+    mirrored: true
+  }
+
+  # The thighbone with a knob at the hip, the knee and its cap, the shin's two
+  # bones, the ankle, and the foot, flat underneath, with its toes.
+  parts {
+    shape: SHAPE_BALL
+    bone: "LeftUpLeg"
+    size { x: 0.04 y: 0.04 z: 0.04 }
+    color: 0xE6DCC6FF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "LeftUpLeg"
+    to: "LeftLeg"
+    start_radius: 0.035
+    end_radius: 0.028
+    color: 0xE6DCC6FF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "LeftLeg"
+    size { x: 0.043 y: 0.037 z: 0.043 }
+    color: 0xE6DCC6FF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "LeftLeg"
+    from_offset { y: 0.01 z: 0.03 }
+    size { x: 0.027 y: 0.033 z: 0.018 }
+    color: 0xE6DCC6FF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "LeftLeg"
+    to: "LeftFoot"
+    start_radius: 0.03
+    end_radius: 0.023
+    color: 0xE6DCC6FF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "LeftLeg"
+    from_offset { x: 0.022 y: -0.03 z: -0.01 }
+    to: "LeftLeg"
+    to_offset { x: 0.02 y: -0.41 z: -0.04 }
+    start_radius: 0.015
+    end_radius: 0.014
+    color: 0xE6DCC6FF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "LeftFoot"
+    size { x: 0.033 y: 0.033 z: 0.033 }
+    color: 0xE6DCC6FF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "LeftFoot"
+    from_offset { y: -0.04 z: -0.02 }
+    to: "LeftFoot"
+    to_offset { y: -0.055 z: 0.11 }
+    start_radius: 0.046
+    end_radius: 0.041
+    flatten: 0.55
+    color: 0xE6DCC6FF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "LeftToeBase"
+    from_offset { y: 0.02 }
+    to: "LeftToeBase"
+    to_offset { y: 0.015 z: 0.07 }
+    start_radius: 0.035
+    end_radius: 0.024
+    flatten: 0.5
+    color: 0xE6DCC6FF
+    mirrored: true
+  }
+}

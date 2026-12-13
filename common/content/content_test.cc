@@ -395,6 +395,42 @@ TEST(Content, RefusesMonstersThatDontAddUp) {
           .ok());
 }
 
+TEST(Content, RefusesBodiesThatDontAddUp) {
+  EXPECT_TRUE(nanommo::ParseMonsters("kinds { id: 1 look { body: \"bones\" } } "
+                                     "bodies { name: \"bones\" }")
+                  .ok());
+  EXPECT_EQ(nanommo::ParseMonsters("kinds { id: 1 name: \"Skeleton\" "
+                                   "look { body: \"bones\" } }")
+                .status()
+                .message(),
+            "the Skeleton has a body \"bones\" that isn't in the file");
+  EXPECT_EQ(nanommo::ParseMonsters("bodies { name: \"bones\" } "
+                                   "bodies { name: \"bones\" }")
+                .status()
+                .message(),
+            "a body has the name \"bones\", which is empty or another's");
+  EXPECT_FALSE(nanommo::ParseMonsters("bodies {}").ok());
+
+  // Its parts are on the rig, and what it holds and swings with are in their
+  // files.
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  EXPECT_TRUE(nanommo::CheckContent(content).ok());
+  nanommo::figures::Part* part =
+      content.monsters.bodies.at("skeleton").add_parts();
+  part->set_shape(nanommo::figures::Part::SHAPE_BALL);
+  part->set_bone("Tail");
+  EXPECT_FALSE(nanommo::CheckContent(content).ok());
+  content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  content.monsters.kinds.at(1).mutable_look()->set_holds(99);
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "the Skeleton holds an item 99 that isn't in the items file");
+  content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  content.monsters.kinds.at(1).mutable_look()->set_swing(99);
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "the Skeleton swings with a skill 99 that isn't in the skills "
+            "file");
+}
+
 TEST(Content, RefusesLootThatDoesntAddUp) {
   EXPECT_TRUE(
       nanommo::ParseMonsters("kinds { id: 1 name: \"Skeleton\" "

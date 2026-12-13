@@ -283,9 +283,11 @@ void Hunt(Monster& monster, const std::map<uint32_t, Player>& players,
     monster.swing = std::chrono::nanoseconds::zero();
     return;
   }
+  // It stops inside its reach, as a player does, or rounding can leave it a
+  // hair outside, running on the spot.
   const float step =
       std::min(World::kRunSpeed * std::chrono::duration<float>(time).count(),
-               distance - monster.reach);
+               distance - monster.reach * World::kCloseIn);
   Walk(terrain, monster.x, monster.z, monster.x + dx / distance * step,
        monster.z + dz / distance * step);
   monster.motion = Motion::kRun;

@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cstdint>
 #include <map>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -18,6 +19,8 @@ struct MonsterTable {
   std::map<uint32_t, monsters::Kind> kinds;
   std::vector<monsters::Spawn> spawns;
   std::vector<monsters::Camps> camps;
+  /// The bodies the kinds' looks name, by their names.
+  std::map<std::string, monsters::Body> bodies;
 };
 
 /// The shortest a monster's skill shows before it lands: long enough to see
@@ -32,8 +35,9 @@ inline constexpr std::chrono::milliseconds kShortestTelegraph{500};
 /// cooldown shorter than its telegraph, a boss whose first phase isn't from
 /// full health, or whose phases don't go down its health, use a skill it
 /// doesn't have, or call up a kind that isn't there, or none, a spawn or camps
-/// of a kind or in a land that isn't there, or a spawn whose leash reaches the
-/// middle of its land.
+/// of a kind or in a land that isn't there, a spawn whose leash reaches the
+/// middle of its land, a body without a name or with another's, or a look
+/// that names a body that isn't there.
 absl::StatusOr<MonsterTable> ParseMonsters(std::string_view text);
 
 /// Whether the place is in the skill's shape, aimed from where the monster

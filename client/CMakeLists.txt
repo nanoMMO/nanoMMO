@@ -52,9 +52,6 @@ endif()
 file(GLOB content_files CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/common/content/*.txtpb)
 add_custom_target(nanommo_client_assets ALL
   COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
-    ${PROJECT_SOURCE_DIR}/assets/monsters
-    ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/monsters
-  COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
     ${PROJECT_SOURCE_DIR}/assets/music
     ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/music
   COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
@@ -100,7 +97,7 @@ add_dependencies(nanommo_client nanommo_client_assets)
 if(EMSCRIPTEN)
   set_target_properties(nanommo_client PROPERTIES SUFFIX ".html")
   set(preloads "")
-  foreach(folder content fonts po monsters)
+  foreach(folder content fonts po)
     list(APPEND preloads
       "SHELL:--preload-file ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${folder}@/${folder}")
   endforeach()
@@ -136,9 +133,9 @@ endif()
 # packs as nanommo-<version>-<system>.tar.gz, as
 # cpack --config build/CPackConfig.cmake does, with the program, the folders it
 # reads beside it, a README and the licence. The folders are named one by one,
-# which leaves out the music and the weather's recordings, which are licensed.
+# which leaves out the music and the weather's sound effects, which are licensed.
 install(TARGETS nanommo_client RUNTIME DESTINATION . COMPONENT client)
-foreach(folder content fonts po monsters)
+foreach(folder content fonts po)
   install(DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${folder}
     DESTINATION . COMPONENT client)
 endforeach()

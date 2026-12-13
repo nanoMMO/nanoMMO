@@ -1,17 +1,14 @@
 #include "client/characters.h"
 
-#include <external/cgltf.h>
 #include <raymath.h>
 
 #include <algorithm>
 #include <array>
-#include <cctype>
 #include <cmath>
 #include <string>
 #include <string_view>
 #include <vector>
 
-#include "absl/strings/str_cat.h"
 #include "client/figures.h"
 #include "client/files.h"
 #include "client/rig.h"
@@ -24,10 +21,8 @@ namespace nanommo {
 
 namespace {
 
-// In the protocol's order of motions, with attac for the skeleton's attack,
-// whose name raylib cuts at 31 characters.
-constexpr std::array<const char*, 5> kClips = {"idle", "walk", "run", "attac",
-                                               "death"};
+// How tall the rig's figure stands, in metres, which its parts are made for.
+constexpr float kFigureHeight = 1.8f;
 
 constexpr std::string_view kRightHand = "RightHand";
 constexpr std::string_view kLeftFoot = "LeftFoot";
@@ -42,15 +37,6 @@ constexpr Vector3 kFist = {-0.06f, -0.01f, 0.0f};
 constexpr float kFlash = 2.5f;
 constexpr float kGhostGlow = 1.5f;
 
-// raylib cuts clip names at 31 characters, so the skeleton's run ends in
-// Runni, which still has the word run in it.
-bool HasWord(std::string name, std::string_view word) {
-  std::ranges::transform(name, name.begin(), [](unsigned char c) {
-    return static_cast<char>(std::tolower(c));
-  });
-  return name.contains(word);
-}
-
 // raylib samples glTF clips 60 times a second, and the last frame is the
 // first again, so a loop skips it, and the death stops just before it.
 float FrameAt(const ModelAnimation& clip, float time, bool loops) {
@@ -61,52 +47,7 @@ float FrameAt(const ModelAnimation& clip, float time, bool loops) {
   return std::fmod(time * 60.0f, static_cast<float>(frames));
 }
 
-// glTF stores a matrix a column at a time, and raylib's Matrix lists its
-// fields a row at a time.
-Matrix FromGltf(const std::array<float, 16>& m) {
-  return {m[0], m[4], m[8],  m[12], m[1], m[5], m[9],  m[13],
-          m[2], m[6], m[10], m[14], m[3], m[7], m[11], m[15]};
-}
-
-// raylib takes the pose the bones rest in as the one the mesh was bound in,
-// but the skeleton's arms rest about 70 degrees away from it. glTF keeps the
-// bind pose as each bone's inverse bind matrix, so we read it from those.
-void ReadBindPose(const std::string& path, Model& model) {
-  cgltf_options options{};
-  cgltf_data* data = nullptr;
-  if (cgltf_parse_file(&options, path.c_str(), &data) != cgltf_result_success) {
-    return;
-  }
-  const cgltf_node* mesh = nullptr;
-  for (cgltf_size i = 0; i < data->nodes_count && mesh == nullptr; ++i) {
-    if (data->nodes[i].skin != nullptr) {
-      mesh = &data->nodes[i];
-    }
-  }
-  if (mesh != nullptr && mesh->skin->inverse_bind_matrices != nullptr &&
-      cgltf_load_buffers(&options, data, path.c_str()) ==
-          cgltf_result_success) {
-    std::array<float, 16> world{};
-    cgltf_node_transform_world(mesh, world.data());
-    // raylib moves the mesh to where its node puts it in the world as it
-    // loads it, so the bind pose goes there too.
-    for (int i = 0; i < static_cast<int>(model.skeleton.boneCount); ++i) {
-      std::array<float, 16> inverse{};
-      if (cgltf_accessor_read_float(mesh->skin->inverse_bind_matrices, i,
-                                    inverse.data(), inverse.size())) {
-        const Matrix bind =
-            MatrixMultiply(MatrixInvert(FromGltf(inverse)), FromGltf(world));
-        Transform& pose = model.skeleton.bindPose[i];
-        MatrixDecompose(bind, &pose.translation, &pose.rotation, &pose.scale);
-      }
-    }
-  }
-  cgltf_free(data);
-}
-
 }  // namespace
-
-std::string MonstersFolder() { return AppFolder() + "monsters"; }
 
 std::string ContentFolder() { return AppFolder() + "content"; }
 
@@ -138,54 +79,32 @@ Characters::Characters(const rig::Rig& rig, Shader shader,
   }
 }
 
-Characters::Characters(const std::string& folder,
-                       const std::vector<std::string>& files, float height,
-                       Shader shader)
+Characters::Characters(const rig::Rig& rig, const monsters::Body& body,
+                       float height, Shader shader)
     : shader_(shader), emission_(GetShaderLocation(shader, "emission")) {
-  for (const std::string& file : files) {
-    const std::string path = absl::StrCat(folder, "/", file);
-    if (!Readable(path)) {
-      continue;
-    }
-    Character character{.model = LoadModel(path.c_str())};
-    ReadBindPose(path, character.model);
-    character.clips = LoadModelAnimations(path.c_str(), &character.clip_count);
-
-    for (std::size_t motion = 0; motion < kClips.size(); ++motion) {
-      int found = -1;
-      for (int i = 0; i < character.clip_count; ++i) {
-        if (HasWord(character.clips[i].name, kClips[motion]) &&
-            IsModelAnimationValid(character.model, character.clips[i])) {
-          found = i;
-        }
-      }
-      character.clip_for[motion] = found;
-    }
-    // Without a walk, a character walks with its run, played slower. The
-    // skeleton's feet keep up with our walk at 0.4, and with our run at 0.7.
-    auto& [idle, walk, run, attack, death] = character.clip_for;
-    if (walk < 0 && run >= 0) {
-      walk = run;
-      character.speed[protocol::MOTION_WALK] = 0.4f;
-      character.speed[protocol::MOTION_RUN] = 0.7f;
-    }
-    // Without an attack, it stands as it strikes.
-    if (attack < 0) {
-      attack = idle;
-    }
-    if (idle < 0 || walk < 0 || run < 0 || death < 0) {
-      TraceLog(LOG_WARNING, "%s doesn't have the clips we need", file.c_str());
-      UnloadModelAnimations(character.clips, character.clip_count);
-      UnloadModel(character.model);
-      continue;
-    }
-    Ready(character, shader);
-    // Sized by the model's own mesh, so a figure is as tall as the model.
-    const BoundingBox box = GetModelBoundingBox(character.model);
-    character.scale = height / (box.max.y - box.min.y);
-    character.hull = character.model;
-    characters_.push_back(character);
+  const std::vector<rig::Joint> joints = Skeleton(rig, 0);
+  if (joints.empty() || body.parts().empty()) {
+    return;
   }
+  Character character{.model = RigModel(joints), .tinted = true};
+  // The body first, which the death keeps out of the ground, as a person's.
+  const std::vector<figures::Part> parts = Unfold(body.parts());
+  nanommo::Dress(character.model, parts, 1.0f);
+  character.hull = character.model;
+  character.hull.meshes = static_cast<Mesh*>(MemAlloc(sizeof(Mesh)));
+  character.hull.meshes[0] = Hull(character.model, parts, 1.0f);
+  character.dressed = true;
+  character.clips = Bake(rig, character.model, &character.clip_count);
+  if (character.clip_count < 4) {
+    TraceLog(LOG_WARNING, "the rig doesn't have the legs it needs to move");
+    Unload(character);
+    return;
+  }
+  // It strikes with its swing's move, over its stance.
+  character.clip_for = {0, 1, 2, 0, 3};
+  Ready(character, shader);
+  character.scale = height / kFigureHeight;
+  characters_.push_back(character);
 }
 
 void Characters::Ready(Character& character, Shader shader) {
@@ -310,6 +229,41 @@ void Characters::Hold(uint32_t id, const items::Look& look, Shader shader) {
       .tip = {middle_x, box.max.y, middle_z}};
 }
 
+void Characters::Arm(uint32_t id, const items::Look& look, Shader shader) {
+  Hold(id, look, shader);
+  armed_ = id;
+}
+
+void Characters::SwingWith(const skills::Skill& skill,
+                           const monsters::Fight& fight,
+                           const items::Weapon& weapon) {
+  const skills::Move& move = skill.look().move();
+  if (move.keys().empty() || fight.hit_ms() == 0 ||
+      fight.hit_ms() >= fight.swing_ms()) {
+    return;
+  }
+  const auto move_ms = static_cast<float>(move.keys().rbegin()->at_ms());
+  const auto hit_ms = static_cast<float>(fight.hit_ms());
+  const auto swing_ms = static_cast<float>(fight.swing_ms());
+  // A swing of the weapon lands its blow at its pace of the weapon's, and
+  // another move where it would in the monster's swing.
+  float move_hit_ms = move_ms * hit_ms / swing_ms;
+  if (skill.effect().weapon() && skill.effect().pace() > 0.0f &&
+      weapon.hit_ms() > 0) {
+    move_hit_ms = std::min(
+        skill.effect().pace() * static_cast<float>(weapon.hit_ms()), move_ms);
+  }
+  swing_ = Swing{.move = move,
+                 .move_hit_ms = move_hit_ms,
+                 .move_ms = move_ms,
+                 .hit_ms = hit_ms,
+                 .swing_ms = swing_ms};
+}
+
+uint32_t Characters::WeaponOf(const Figure& figure) const {
+  return figure.weapon != 0 ? figure.weapon : armed_;
+}
+
 void Characters::Wear(uint32_t id, const items::Look& look) {
   if (look.parts().empty()) {
     return;
@@ -341,10 +295,10 @@ Characters::Pose Characters::PoseFor(const Character& character,
   if (motion == protocol::MOTION_SKILL) {
     motion = protocol::MOTION_IDLE;
   }
-  const int index = motion >= 0 && motion < std::ssize(kClips) ? motion : 0;
+  const int index =
+      motion >= 0 && motion < std::ssize(character.clip_for) ? motion : 0;
   const ModelAnimation& clip = character.clips[character.clip_for[index]];
-  return {&clip, FrameAt(clip, time * character.speed[index],
-                         index != protocol::MOTION_DEAD)};
+  return {&clip, FrameAt(clip, time, index != protocol::MOTION_DEAD)};
 }
 
 std::optional<Gait> Characters::GaitOf(const Figure& figure) const {
@@ -356,9 +310,8 @@ std::optional<Gait> Characters::GaitOf(const Figure& figure) const {
   const ModelAnimation& clip = character.clips[character.clip_for[figure.to]];
   // As FrameAt plays it, sixty frames a second, and the last is the first.
   const float frames = static_cast<float>(std::max(clip.keyframeCount - 1, 1));
-  return Gait{
-      .loops = figure.to_time * character.speed[figure.to] * 60.0f / frames,
-      .footfalls = character.footfalls[figure.to]};
+  return Gait{.loops = figure.to_time * 60.0f / frames,
+              .footfalls = character.footfalls[figure.to]};
 }
 
 const Characters::Character& Characters::For(const Figure& figure) const {
@@ -379,10 +332,23 @@ void Characters::PoseAs(const Character& character,
   UpdateModelAnimationEx(character.model, *from.clip, from.frame, *to.clip,
                          to.frame, figure.blend);
   const auto move = moves_.find(figure.to_skill);
+  Model model = character.model;
   if (figure.to == protocol::MOTION_SKILL && move != moves_.end()) {
-    Model model = character.model;
     Apply(BendAt(move->second, figure.to_time * 1000.0f), character.joints,
           1.0f / character.scale, model);
+  } else if (figure.to == protocol::MOTION_ATTACK && swing_) {
+    // Once a swing, which starts again while it keeps attacking: up to the
+    // move's blow by the swing's, and the rest of it by the rest.
+    const Swing& swing = *swing_;
+    const float into = std::fmod(figure.to_time * 1000.0f, swing.swing_ms);
+    const float at =
+        into < swing.hit_ms
+            ? into * swing.move_hit_ms / swing.hit_ms
+            : swing.move_hit_ms + (into - swing.hit_ms) *
+                                      (swing.move_ms - swing.move_hit_ms) /
+                                      (swing.swing_ms - swing.hit_ms);
+    Apply(BendAt(swing.move, at), character.joints, 1.0f / character.scale,
+          model);
   }
 }
 
@@ -412,7 +378,7 @@ Matrix Characters::InHand(const Character& character, const Matrix& grip) {
 
 std::optional<std::pair<Vector3, Vector3>> Characters::Blade(
     const Figure& figure) const {
-  const auto held = weapons_.find(figure.weapon);
+  const auto held = weapons_.find(WeaponOf(figure));
   if (characters_.empty() || held == weapons_.end()) {
     return std::nullopt;
   }
@@ -444,7 +410,7 @@ void Characters::Draw(const Figure& figure, Color color,
     model.transform = MatrixMultiply(model.transform, placed);
     DrawModel(model, {0.0f, 0.0f, 0.0f}, 1.0f, tint);
   };
-  if (figure.body && !character.dressed) {
+  if (figure.body && (!character.dressed || character.tinted)) {
     draw(character.model, character.hull, color);
   } else if (figure.body) {
     const Features features =
@@ -466,7 +432,7 @@ void Characters::Draw(const Figure& figure, Color color,
     }
   }
 
-  const auto held = weapons_.find(figure.weapon);
+  const auto held = weapons_.find(WeaponOf(figure));
   if (held != weapons_.end() && character.hand >= 0) {
     Model weapon = held->second.model;
     weapon.transform =
@@ -489,7 +455,7 @@ void Characters::DrawGhost(const Figure& figure, Color color) const {
   Model body = character.model;
   body.transform = MatrixMultiply(body.transform, placed);
   DrawModel(body, {0.0f, 0.0f, 0.0f}, 1.0f, color);
-  const auto held = weapons_.find(figure.weapon);
+  const auto held = weapons_.find(WeaponOf(figure));
   if (held != weapons_.end() && character.hand >= 0) {
     Model weapon = held->second.model;
     weapon.transform =

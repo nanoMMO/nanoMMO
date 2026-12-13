@@ -297,7 +297,7 @@ starts, in about a third of a second, so there are no files for them in the repo
   pitch, from 110 hertz for red to 440 for blue, so frost rings higher than fire, and ice shards ring
   like glass where earth knocks.
 - Going through a gate, a sound rises two octaves as the loading screen covers the world, or, where
-  there's a recording of a teleport in `assets/sounds/`, that plays, as loud as the sound it
+  there's a sound effect of a teleport in `assets/sounds/`, that plays, as loud as the sound it
   replaces at its loudest. Coming out,
   and entering the world, the land's chord is struck like a glockenspiel's bars. It's C major in the
   Meadows, A minor in the Ashlands, a diminished chord in the Crypt, and D minor on Campus
@@ -307,9 +307,8 @@ starts, in about a third of a second, so there are no files for them in the repo
   over. A take doesn't follow itself, and each plays a little higher or lower, and a little quieter
   or not (`Variety`, in `client/soundscape.h`), so that a hundred steps don't sound like a machine.
 - A step comes when the walk or the run puts a foot down. As a character loads, the client finds
-  when each foot's bone comes down to near its lowest in each clip. Our walk and run put the left
-  foot down as each cycle starts, and the right halfway. The skeleton has no foot bones, so it steps
-  at the start and halfway.
+  when each foot's bone comes down to near its lowest in each clip. Our walk and run, which the
+  skeletons share, put the left foot down as each cycle starts, and the right halfway.
   `Footsteps` follows how far each figure is through its clip, and steps when a foot's moment comes
   round.
 - Each sound is heard from where you stand, in full within four metres, then falling as one over the
@@ -411,11 +410,11 @@ the game fills a twentieth of a second at a time, so that it goes on without a g
 - A bird's few sliding notes, an owl's hoo, hoo-hoo, and a drip with its echo are made as they
   come, now and then. A bolt's thunder comes as long after its flash as sound takes to come that far,
   at 343 metres a second. It's a crack when it's near, then a long low roll that swells as it goes.
-- Where there's a recording in `assets/sounds/` (see its README), the client plays it in place of
+- Where there's a sound effect in `assets/sounds/` (see its README), the client plays it in place of
   what it makes. There's a minute of real rain, from other places in the same minute for a downpour
   and for the rain on the sea, a minute of fire crackling, and a gust of wind that blows now and then
   over the wind, more often the windier it is. Each loop is folded like the others, and played as
-  loud as the one it replaces. The recordings are Pixabay's, which we may use but not hand out, so
+  loud as the one it replaces. The sound effects are Pixabay's, which we may use but not hand out, so
   they stay out of git, as the music does, and a browser makes its own.
 - It's as loud as the Effects setting, and quiet off the world.
 

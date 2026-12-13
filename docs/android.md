@@ -90,9 +90,9 @@ handler in front of raylib's notes the cancel, and the client's fingers forget t
 (`Fingers::Cancel()` in `client/touch.h`), which leaves the bar open and the player where they
 stood.
 
-The assets are the content, the fonts, the translations and the models, at the paths the client
-reads them by on a computer, with `tls/ca.crt` when the repository has one. The music and the
-recordings stay out, as they do in a browser, since their licences don't let us hand them out. The
+The assets are the content, the fonts and the translations, at the paths the client reads them by
+on a computer, with `tls/ca.crt` when the repository has one. The music and the weather's sound
+effects stay out, as they do in a browser, since their licences don't let us hand them out. The
 APK comes to about 6.5 MB.
 
 The debug key suits an emulator and a phone with its developer options on. A store asks for a key
@@ -178,7 +178,7 @@ app has run on the emulator, on arm64 images of Android 13 and Android 16.
 | Escape | The Escape key | Back, which hides the keyboard, then closes the bar, then does what Escape does |
 | The safe area | The whole window | The display inside Android's insets, which are the cutout and the bars that show, read again once a second, since Android tells an app little when a phone is turned end over end (`client/android/insets.h`) |
 | A texture read back | In its own format | As RGBA bytes, as in a browser (`FBO_READ_TEXTURE_AS_RGBA`) |
-| The music and the weather's recordings | In `assets`, when they're there | Left out of the APK, and the weather's sounds are made from numbers |
+| The music and the weather's sound effects | In `assets`, when they're there | Left out of the APK, and the weather's sounds are made from numbers |
 
 The servers, the protocol and the world the client runs offline are the same as on a computer.
 

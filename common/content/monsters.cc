@@ -166,6 +166,22 @@ absl::StatusOr<MonsterTable> ParseMonsters(std::string_view text) {
       return checked;
     }
   }
+  for (const monsters::Body& body : file.bodies()) {
+    if (body.name().empty() ||
+        !table.bodies.emplace(body.name(), body).second) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("a body has the name \"", body.name(),
+                       "\", which is empty or another's"));
+    }
+  }
+  for (const auto& [id, kind] : table.kinds) {
+    const std::string& body = kind.look().body();
+    if (!body.empty() && !table.bodies.contains(body)) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", kind.name(), " has a body \"", body,
+                       "\" that isn't in the file"));
+    }
+  }
   return table;
 }
 

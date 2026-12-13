@@ -1,6 +1,6 @@
 # Sounds
 
-A few of the client's sounds are recordings, from [Pixabay](https://pixabay.com/):
+The rain, the fire, the gust and the teleport are sound effects from [Pixabay](https://pixabay.com/).
 
 | File | Sound | By | Pixabay id |
 |---|---|---|---|
