@@ -4,24 +4,20 @@
 #include <raylib.h>
 
 #include <cstdint>
-#include <map>
-#include <utility>
 #include <vector>
 
 #include "client/animator.h"
 #include "client/offscreen.h"
 #include "client/renderer.h"
-#include "content/factions.h"
 #include "protocol/nanommo.pb.h"
 
 namespace nanommo {
 
 /// You, in the top left: your face in a ring, your name and level, your health
-/// and how far you are into your level, and the faction you've sworn to.
+/// and how far you are into your level.
 class PlayerFrame {
  public:
-  explicit PlayerFrame(std::map<uint32_t, factions::Faction> factions)
-      : factions_(std::move(factions)) {}
+  PlayerFrame() = default;
 
   /// The portrait's size, in pixels, twice what it's shown at on most
   /// screens, so that it's sharp on the rest.
@@ -37,7 +33,6 @@ class PlayerFrame {
             Vector2 corner) const;
 
  private:
-  std::map<uint32_t, factions::Faction> factions_;
   Offscreen portrait_{kPortraitPixels, kPortraitPixels};
   bool rendered_ = false;
 };

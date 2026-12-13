@@ -202,7 +202,8 @@ int main(int argc, char* argv[]) {
   nanommo::Gui gui;
   nanommo::Menu menu;
   nanommo::HelpWindow help_window;
-  nanommo::CharacterScreen character_screen(content->items);
+  nanommo::CharacterScreen character_screen(content->items,
+                                            content->factions);
   nanommo::BagWindow bag_window(content->items);
   nanommo::ItemPreviews item_previews(content->items);
   nanommo::GuildWindow guild_window;
@@ -218,7 +219,7 @@ int main(int argc, char* argv[]) {
   nanommo::CraftWindow craft_window(*content);
   nanommo::Hotbar hotbar(content->skills);
   hotbar.Arrange(settings.ui.hotbar);
-  nanommo::PlayerFrame player_frame(content->factions);
+  nanommo::PlayerFrame player_frame;
   nanommo::PredictedBag predicted_bag(content->items);
   nanommo::LoginScreen login_screen(content_hash, content->items,
                                     content->figures, content->rig);

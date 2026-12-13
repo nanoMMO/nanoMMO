@@ -11,6 +11,7 @@
 
 #include "absl/strings/substitute.h"
 #include "client/bag_window.h"
+#include "client/names.h"
 #include "client/theme.h"
 #include "client/translations.h"
 #include "protocol/places.h"
@@ -123,8 +124,22 @@ std::optional<protocol::ItemAction> CharacterScreen::Build(
                                          static_cast<float>(world.next_level())
                                    : 0.0f,
             colors::kGoldDark, IM_COL32(90, 58, 10, 255), experience.c_str());
+    // Your faction's name, in its colour, after a diamond of it, as over your
+    // head.
+    const auto faction = factions_.find(you->faction);
+    const bool sworn = faction != factions_.end();
+    if (sworn) {
+      const Color color = GetColor(faction->second.color());
+      const ImU32 shown = IM_COL32(color.r, color.g, color.b, 255);
+      const float top = bars + Ui(50.0f);
+      DrawDiamond(draw, {origin.x + Ui(5.0f), top + Ui(8.0f)}, Ui(5.0f), shown,
+                  colors::kNight);
+      DrawShadowedText(draw, GetFonts().bold, Ui(14.0f),
+                       {origin.x + Ui(16.0f), top}, shown,
+                       NameOf(faction->second));
+    }
     ImGui::SetCursorScreenPos({origin.x, bars + Ui(42.0f)});
-    ImGui::Dummy({width, Ui(4.0f)});
+    ImGui::Dummy({width, sworn ? Ui(28.0f) : Ui(4.0f)});
   }
   EndPanel();
   return action;

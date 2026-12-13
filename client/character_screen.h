@@ -1,6 +1,8 @@
 #ifndef NANOMMO_CLIENT_CHARACTER_SCREEN_H_
 #define NANOMMO_CLIENT_CHARACTER_SCREEN_H_
 
+#include <cstdint>
+#include <map>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -8,16 +10,20 @@
 #include "client/animator.h"
 #include "client/offscreen.h"
 #include "client/renderer.h"
+#include "content/factions.h"
 #include "content/items.h"
 #include "protocol/nanommo.pb.h"
 
 namespace nanommo {
 
 /// You, as others see you, on C: standing on a lit stage, with a slot round
-/// you for each thing you wear, and your health and experience under it.
+/// you for each thing you wear, and your health, your experience and the
+/// faction you've sworn to under it.
 class CharacterScreen {
  public:
-  explicit CharacterScreen(ItemTable items) : items_(std::move(items)) {}
+  CharacterScreen(ItemTable items,
+                  std::map<uint32_t, factions::Faction> factions)
+      : items_(std::move(items)), factions_(std::move(factions)) {}
 
   CharacterScreen(const CharacterScreen&) = delete;
   CharacterScreen& operator=(const CharacterScreen&) = delete;
@@ -38,6 +44,7 @@ class CharacterScreen {
   static constexpr int kPreviewHeight = 472;
 
   ItemTable items_;
+  std::map<uint32_t, factions::Faction> factions_;
   bool visible_ = false;
   Offscreen preview_{kPreviewWidth, kPreviewHeight};
 };
