@@ -128,8 +128,9 @@ std::optional<ImVec2> OnDisc(ImVec2 at, const View& view, float radius,
 
 // The land's gates, Campus Martius's standards, its NPCs, monsters, towers
 // and players, the way you're walking, and you, last, on top, as an arrow the
-// way you face. On a round map, of the radius, what's past its rim is left out,
-// but for the monster you picked and the quests, which wait on the rim.
+// way you face. On a round map, of the radius, monsters and other players are
+// left out, as is what's past its rim, but for the monster you picked and the
+// quests, which wait on the rim.
 void DrawMarkers(ImDrawList* draw, const View& view, int land,
                  const std::vector<Figure>& figures, uint32_t target,
                  std::optional<Vector3> destination,
@@ -170,6 +171,9 @@ void DrawMarkers(ImDrawList* draw, const View& view, int land,
       }
     } else if (figure.monster) {
       const bool picked = figure.id == target;
+      if (radius > 0.0f && !picked && !figure.tower) {
+        continue;
+      }
       const std::optional<ImVec2> at = OnDisc(where, view, rim, picked);
       if (!at) {
         continue;
@@ -184,6 +188,8 @@ void DrawMarkers(ImDrawList* draw, const View& view, int land,
         draw->AddCircle(*at, Ui(5.5f), kOutline, 0, Ui(3.0f));
         draw->AddCircle(*at, Ui(5.5f), colors::kEmber, 0, Ui(1.6f));
       }
+    } else if (radius > 0.0f) {
+      continue;
     } else if (const std::optional<ImVec2> at =
                    OnDisc(where, view, rim, false)) {
       DrawDot(draw, *at, Ui(2.8f), kPlayer);
