@@ -3,6 +3,7 @@
 #include <imgui.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -23,6 +24,10 @@ namespace {
 // skills' names.
 constexpr float kButtons = 200.0f;
 
+// In metres, how far the player walks from the trainer before the window
+// closes.
+constexpr float kLeave = 6.0f;
+
 }  // namespace
 
 void TrainerWindow::Open(uint32_t npc, std::string name,
@@ -39,6 +44,16 @@ std::optional<protocol::Learn> TrainerWindow::Build(
   }
   const auto you = std::ranges::find_if(figures, &Figure::you);
   const int level = you != figures.end() ? you->level : 0;
+  // Walking away from the trainer closes the window, as it would end a talk.
+  const auto trainer = std::ranges::find_if(figures, [this](const Figure& f) {
+    return f.npc && f.id == *npc_;
+  });
+  if (you != figures.end() && trainer != figures.end() &&
+      std::hypot(you->position.x - trainer->position.x,
+                 you->position.z - trainer->position.z) > kLeave) {
+    npc_.reset();
+    return std::nullopt;
+  }
   const ImVec2 display = ImGui::GetIO().DisplaySize;
   ImGui::SetNextWindowPos({display.x / 2, display.y * 0.7f},
                           ImGuiCond_Appearing, {0.5f, 0.5f});
