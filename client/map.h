@@ -32,6 +32,7 @@ class LandMap {
  public:
   /// In metres from you to the minimap's rim, at each of its zooms.
   static constexpr std::array<float, 3> kZooms = {25.0f, 45.0f, 80.0f};
+  static constexpr float kWidest = 6.0f;
 
   LandMap() = default;
   ~LandMap();
@@ -62,12 +63,13 @@ class LandMap {
 
   /// The map, in a window of its own, while open is true; its close button
   /// sets it to false. A compass in its corner points along the heading the
-  /// camera looks along. Returns the place you clicked on, to walk to.
+  /// camera looks along. Scrolling over it zooms in and out, round the place
+  /// under the pointer. Returns the place you clicked on, to walk to.
   std::optional<Place> DrawMap(const std::vector<Figure>& figures,
                                uint32_t target,
                                std::optional<Vector3> destination,
                                float heading, bool* open,
-                               const std::vector<Banner>& standards = {}) const;
+                               const std::vector<Banner>& standards = {});
 
  private:
   Texture2D texture_{};
@@ -75,6 +77,8 @@ class LandMap {
   int land_ = 0;
   int zoom_ = 1;
   float bottom_ = 0.0f;
+  float wide_ = 1.0f;
+  Place middle_{};
 };
 
 }  // namespace nanommo

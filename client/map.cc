@@ -319,6 +319,8 @@ Image DrawLand(const Terrain& terrain, int land) {
 
 void LandMap::Build(const Terrain& terrain, int land) {
   land_ = land;
+  wide_ = 1.0f;
+  middle_ = {};
   half_ = terrain.half_size();
   Image image = DrawLand(terrain, land);
   if (texture_.id != 0) {
@@ -458,7 +460,7 @@ void DrawRose(ImDrawList* draw, ImVec2 centre, float radius, float heading) {
 std::optional<Place> LandMap::DrawMap(
     const std::vector<Figure>& figures, uint32_t target,
     std::optional<Vector3> destination, float heading, bool* open,
-    const std::vector<Banner>& standards) const {
+    const std::vector<Banner>& standards) {
   if (texture_.id == 0 || !*open) {
     return std::nullopt;
   }
@@ -481,17 +483,37 @@ std::optional<Place> LandMap::DrawMap(
   const ImVec2 min = ImGui::GetItemRectMin();
   const ImVec2 max = ImGui::GetItemRectMax();
   ImDrawList* draw = ImGui::GetWindowDrawList();
-  draw->AddImage(static_cast<ImTextureID>(texture_.id), min, max);
-  const View view{.centre = {0.0f, 0.0f},
-                  .origin = {(min.x + max.x) / 2, (min.y + max.y) / 2},
-                  .scale = size / (2.0f * half_)};
+  const ImVec2 origin{(min.x + max.x) / 2, (min.y + max.y) / 2};
+  const ImVec2 mouse = ImGui::GetMousePos();
+  const bool hovered = ImGui::IsItemHovered();
+  if (const float wheel = ImGui::GetIO().MouseWheel;
+      hovered && wheel != 0.0f) {
+    const float before = size * wide_ / (2.0f * half_);
+    const Place under{.x = middle_.x + (mouse.x - origin.x) / before,
+                      .z = middle_.z + (mouse.y - origin.y) / before};
+    wide_ = std::clamp(wide_ * (wheel > 0.0f ? 1.25f : 0.8f), 1.0f, kWidest);
+    const float after = size * wide_ / (2.0f * half_);
+    const float room = half_ - half_ / wide_;
+    middle_ = {.x = std::clamp(under.x - (mouse.x - origin.x) / after, -room,
+                               room),
+               .z = std::clamp(under.z - (mouse.y - origin.y) / after, -room,
+                               room)};
+  }
+  const float seen = half_ / wide_;
+  const auto part = [&](float metres) {
+    return (metres + half_) / (2.0f * half_);
+  };
+  draw->AddImage(static_cast<ImTextureID>(texture_.id), min, max,
+                 {part(middle_.x - seen), part(middle_.z - seen)},
+                 {part(middle_.x + seen), part(middle_.z + seen)});
+  const View view{
+      .centre = middle_, .origin = origin, .scale = size / (2.0f * seen)};
   std::optional<Place> clicked;
-  if (ImGui::IsItemHovered()) {
+  if (hovered) {
     ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
     if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
-      const ImVec2 mouse = ImGui::GetMousePos();
-      clicked = Place{.x = (mouse.x - view.origin.x) / view.scale,
-                      .z = (mouse.y - view.origin.y) / view.scale};
+      clicked = Place{.x = middle_.x + (mouse.x - origin.x) / view.scale,
+                      .z = middle_.z + (mouse.y - origin.y) / view.scale};
     }
   }
   draw->AddRect(min, max, colors::kBrass, 0.0f, 0, Ui(1.5f));
