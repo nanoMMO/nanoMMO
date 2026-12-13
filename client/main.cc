@@ -903,7 +903,8 @@ int main(int argc, char* argv[]) {
         connection->Send(ask);
       }
       if (const std::optional<nanommo::protocol::Input> quest =
-              quest_window.Build(connection->quests())) {
+              quest_window.Build(renderer.figures(),
+                                 connection->quests())) {
         nanommo::protocol::Input ask = sent;
         ask.MergeFrom(*quest);
         connection->Send(ask);

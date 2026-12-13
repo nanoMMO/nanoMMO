@@ -30,7 +30,8 @@ class QuestWindow {
   /// what it asks for and what it gives, with a button to take it, how far
   /// the player is with it, or a button to turn it in once it's done. Returns
   /// what the player asks for, as an input with the quest to take or turn in.
-  std::optional<protocol::Input> Build(const protocol::Quests& yours);
+  std::optional<protocol::Input> Build(const std::vector<Figure>& figures,
+                                       const protocol::Quests& yours);
 
  private:
   Content content_;

@@ -25,6 +25,8 @@ namespace {
 
 constexpr ImVec4 kTitle{1.0f, 0.82f, 0.3f, 1.0f};
 
+constexpr float kLeave = 6.0f;
+
 // "3 Skeletons", by the monster's kind.
 std::string Monsters(const Content& content, const quests::Kill& kill) {
   const auto kind = content.monsters.kinds.find(kill.monster());
@@ -61,8 +63,12 @@ void QuestWindow::Open(uint32_t npc, std::string name,
 }
 
 std::optional<protocol::Input> QuestWindow::Build(
-    const protocol::Quests& yours) {
+    const std::vector<Figure>& figures, const protocol::Quests& yours) {
   if (!npc_) {
+    return std::nullopt;
+  }
+  if (WalkedAway(figures, *npc_, kLeave)) {
+    npc_.reset();
     return std::nullopt;
   }
   const ImVec2 display = ImGui::GetIO().DisplaySize;
