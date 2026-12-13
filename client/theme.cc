@@ -272,13 +272,7 @@ void DrawDivider(ImDrawList* draw, ImVec2 left, float width) {
 
 void DrawShadowedText(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
                       ImU32 color, const char* text) {
-  const float offset = std::max(1.0f, size / 16.0f);
-  draw->AddText(
-      font, size, {at.x + offset, at.y + offset},
-      Faded(colors::kShadow,
-            static_cast<float>((color >> IM_COL32_A_SHIFT) & 0xFF) / 255.0f),
-      text);
-  draw->AddText(font, size, at, color, text);
+  draw->AddText(font, size, {std::floor(at.x), std::floor(at.y)}, color, text);
 }
 
 void DrawGradientText(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
