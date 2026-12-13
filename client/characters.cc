@@ -450,9 +450,9 @@ void Characters::Draw(const Figure& figure, Color color,
     model.transform = MatrixMultiply(model.transform, placed);
     DrawModel(model, {0.0f, 0.0f, 0.0f}, 1.0f, tint);
   };
-  if (!character.dressed) {
+  if (figure.body && !character.dressed) {
     draw(character.model, character.hull, color);
-  } else {
+  } else if (figure.body) {
     const Features features =
         figure.features ? *figure.features : FeaturesOf(figures_, figure.id);
     draw(character.model, character.hull, GetColor(features.skin));

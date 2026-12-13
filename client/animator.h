@@ -61,6 +61,7 @@ struct Figure {
   uint32_t weapon = 0;
   /// What else a player wears, by its ids in the items file.
   std::vector<uint32_t> wearing;
+  bool body = true;
   /// While a player uses a skill, the monster they picked, by its id, or in
   /// a duel, the player.
   uint32_t target = 0;

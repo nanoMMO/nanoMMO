@@ -58,6 +58,7 @@ void ItemPreviews::Render(const Renderer& renderer) {
       dummy.id = you->id;
       dummy.features = you->features;
       dummy.wearing = {id};
+      dummy.body = false;
       previews_.try_emplace(id, kPixels, kPixels)
           .first->second.RenderPreview(renderer, dummy, camera);
     } else if (!item.look().model().empty()) {
