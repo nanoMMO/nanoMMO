@@ -2,6 +2,7 @@
 #define NANOMMO_SERVER_WEATHER_H_
 
 #include <cstdint>
+#include <optional>
 
 #include "protocol/nanommo.pb.h"
 
@@ -19,11 +20,15 @@ inline constexpr int64_t kShortestSpellMs = 6 * 60 * 1000;
 /// How long a spell takes to come, and to go, in milliseconds.
 inline constexpr int64_t kRampMs = 90 * 1000;
 
+struct SkyOverride {
+  std::optional<float> day;
+};
+
 /// The sky over a land, by its place in the lands, at a moment of the wall
 /// clock, in milliseconds since 1970. It's worked out from those two alone,
 /// so every server that runs the land agrees, even after a restart, and
-/// there's nothing to save.
-protocol::Sky SkyAt(int land, int64_t unix_ms);
+/// there's nothing to save. What a game master fixed stays as they fixed it.
+protocol::Sky SkyAt(int land, int64_t unix_ms, const SkyOverride& fixed = {});
 
 /// Now, by the wall clock, in milliseconds since 1970.
 int64_t UnixMs();

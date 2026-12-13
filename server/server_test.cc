@@ -629,6 +629,25 @@ TEST_F(ServerTest, CampusMartiusOpensWhenAGameMasterCallsIt) {
   EXPECT_TRUE(RunUntil([&] { return campus->closes() >= Now() + 590; }));
 }
 
+TEST_F(ServerTest, AGameMasterSetsTheTimeOfDay) {
+  TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
+  ASSERT_TRUE(RunUntil([&] { return alice.Sees(alice_); }));
+  nanommo::protocol::Input noon;
+  noon.mutable_time()->set_day(0.5f);
+  nanommo::protocol::Input clock;
+  clock.mutable_time();
+
+  alice.Send(noon);
+  ASSERT_TRUE(RunUntil([&] { return alice.notices().size() == 1; }));
+  EXPECT_EQ(alice.notices().back(), "That's for game masters.");
+
+  server_->SetGameMasters({names_[alice_]});
+  alice.Send(noon);
+  EXPECT_TRUE(RunUntil([&] { return alice.world().sky().day() == 0.5f; }));
+  alice.Send(clock);
+  EXPECT_TRUE(RunUntil([&] { return alice.world().sky().day() != 0.5f; }));
+}
+
 TEST_F(ServerTest, AHeraldSendsASwornPlayerToTheirBase) {
   const nanommo::Content content = Heralded();
   nanommo::Battles battles(*redis_);

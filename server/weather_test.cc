@@ -32,6 +32,15 @@ TEST(Weather, GoesRoundADayInFortyMinutes) {
   EXPECT_EQ(nanommo::kDayMs, 40 * kMinute);
 }
 
+TEST(Weather, KeepsTheTimeOfDayAGameMasterFixed) {
+  const nanommo::SkyOverride noon{.day = 0.5f};
+  EXPECT_FLOAT_EQ(nanommo::SkyAt(kMeadows, 0, noon).day(), 0.5f);
+  EXPECT_FLOAT_EQ(nanommo::SkyAt(kMeadows, nanommo::kDayMs / 4, noon).day(),
+                  0.5f);
+  EXPECT_FLOAT_EQ(nanommo::SkyAt(kMeadows, nanommo::kDayMs / 4, {}).day(),
+                  0.25f);
+}
+
 TEST(Weather, GivesEachLandOnlyItsOwnWeather) {
   std::set<int> seen[3];
   for (int64_t t = 0; t < 400 * nanommo::kSlotMs; t += nanommo::kSlotMs / 3) {

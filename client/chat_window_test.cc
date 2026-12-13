@@ -66,3 +66,22 @@ TEST(ChatWindow, CallsCampusMartiusOpenOnSlashBattle) {
   EXPECT_EQ(nanommo::BattleMinutes("/battles"), std::nullopt);
   EXPECT_EQ(nanommo::BattleMinutes("battle"), std::nullopt);
 }
+
+TEST(ChatWindow, SetsTheTimeOfDayAfterSlashTime) {
+  const auto day = [](std::string_view typed) {
+    return nanommo::TimeLine(typed).value().day();
+  };
+  EXPECT_FLOAT_EQ(day("/time midnight"), 0.0f);
+  EXPECT_FLOAT_EQ(day("/time sunrise"), 0.25f);
+  EXPECT_FLOAT_EQ(day("/time noon"), 0.5f);
+  EXPECT_FLOAT_EQ(day("/time sunset"), 0.75f);
+  EXPECT_FLOAT_EQ(day("/time 18"), 0.75f);
+  EXPECT_FLOAT_EQ(day("/time 24"), 0.0f);
+  EXPECT_TRUE(nanommo::TimeLine("/time 0")->has_day());
+  ASSERT_TRUE(nanommo::TimeLine("/time auto").has_value());
+  EXPECT_FALSE(nanommo::TimeLine("/time auto")->has_day());
+  EXPECT_FALSE(nanommo::TimeLine("/time 25").has_value());
+  EXPECT_FALSE(nanommo::TimeLine("/time later").has_value());
+  EXPECT_FALSE(nanommo::TimeLine("/time").has_value());
+  EXPECT_FALSE(nanommo::TimeLine("time noon").has_value());
+}

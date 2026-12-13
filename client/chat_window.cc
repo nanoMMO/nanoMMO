@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cfloat>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
@@ -37,7 +38,7 @@ constexpr ImVec4 kLand{1.0f, 0.95f, 0.77f, 1.0f};
 
 // What /help lists, which stays under the chat's lines until the next line
 // is said.
-constexpr std::array<const char*, 8> kHelp = {
+constexpr std::array<const char*, 9> kHelp = {
     N_("/g and a line says it to your guild."),
     N_("/trade and a name asks that player to trade."),
     N_("/duel and a name asks that player to duel."),
@@ -45,6 +46,7 @@ constexpr std::array<const char*, 8> kHelp = {
     N_("/tp and two numbers takes a game master there."),
     N_("/invisible hides a game master from monsters."),
     N_("/battle opens Campus Martius for a game master."),
+    N_("/time and noon, an hour or auto sets the sky for a game master."),
     N_("/help shows these again."),
 };
 
@@ -121,6 +123,30 @@ std::optional<uint32_t> BattleMinutes(std::string_view typed) {
     return std::nullopt;
   }
   return minutes;
+}
+
+std::optional<protocol::SetTime> TimeLine(std::string_view typed) {
+  constexpr std::string_view kCommand = "/time ";
+  if (!typed.starts_with(kCommand)) {
+    return std::nullopt;
+  }
+  const std::string_view what = typed.substr(kCommand.size());
+  protocol::SetTime time;
+  float hour = 0.0f;
+  if (what == "midnight") {
+    time.set_day(0.0f);
+  } else if (what == "sunrise") {
+    time.set_day(0.25f);
+  } else if (what == "noon") {
+    time.set_day(0.5f);
+  } else if (what == "sunset") {
+    time.set_day(0.75f);
+  } else if (absl::SimpleAtof(what, &hour) && hour >= 0.0f && hour <= 24.0f) {
+    time.set_day(std::fmod(hour, 24.0f) / 24.0f);
+  } else if (what != "auto") {
+    return std::nullopt;
+  }
+  return time;
 }
 
 std::optional<protocol::DuelAction> DuelLine(std::string_view typed) {

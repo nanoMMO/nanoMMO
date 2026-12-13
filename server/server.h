@@ -42,6 +42,7 @@
 #include "server/token_bucket.h"
 #include "server/tokens.h"
 #include "server/wars.h"
+#include "server/weather.h"
 #include "server/world.h"
 
 namespace nanommo {
@@ -123,6 +124,7 @@ class Server {
   void Teleport(uint32_t id, const protocol::Point& to);
   void Vanish(uint32_t id);
   void CallBattle(uint32_t id, uint32_t minutes);
+  void SetTime(uint32_t id, const protocol::SetTime& time);
   void Enlist(uint32_t id, uint32_t npc);
   /// The herald sends the player to their base in Campus Martius, while it's
   /// open, with over a minute left.
@@ -281,6 +283,7 @@ class Server {
   /// The characters who can teleport and hide from the monsters, by name.
   std::set<std::string> game_masters_;
   Battles* caller_ = nullptr;
+  std::map<int, SkyOverride> skies_;
   std::map<uint32_t, Return> returns_;
   /// As Campus Martius, each faction's kills since it last opened, by its id.
   std::map<uint32_t, uint32_t> kills_;

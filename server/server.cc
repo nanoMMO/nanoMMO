@@ -328,6 +328,9 @@ void Server::Accept() {
           if (input.has_battle()) {
             CallBattle(*id, input.battle());
           }
+          if (input.has_time()) {
+            SetTime(*id, input.time());
+          }
           if (input.enlist() != 0) {
             Enlist(*id, input.enlist());
           }
@@ -678,6 +681,16 @@ void Server::CallBattle(uint32_t id, uint32_t minutes) {
                   minutes));
   std::cout << land.players().at(id).name << " called Campus Martius open for "
             << minutes << " minutes" << std::endl;
+}
+
+void Server::SetTime(uint32_t id, const protocol::SetTime& time) {
+  const Copy& copy = *copies_.Of(id);
+  if (!game_masters_.contains(copy.world.players().at(id).name)) {
+    Notify(id, Msg("That's for game masters."));
+    return;
+  }
+  skies_[copy.land].day =
+      time.has_day() ? std::optional(time.day()) : std::nullopt;
 }
 
 void Server::Enlist(uint32_t id, uint32_t npc) {
@@ -1833,8 +1846,9 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
     }
   }
   const int64_t sent = NowMicros();
-  // The same for everyone in the land, from the wall clock.
-  const protocol::Sky sky = SkyAt(copy.land, UnixMs());
+  // The same for everyone in the land, from the wall clock, or as a game
+  // master fixed it.
+  const protocol::Sky sky = SkyAt(copy.land, UnixMs(), skies_[copy.land]);
   std::chrono::nanoseconds delta{0};
   std::map<Cell, View> views;
   {

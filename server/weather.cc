@@ -84,9 +84,9 @@ float DayAt(int64_t unix_ms) {
 
 }  // namespace
 
-protocol::Sky SkyAt(int land, int64_t unix_ms) {
+protocol::Sky SkyAt(int land, int64_t unix_ms, const SkyOverride& fixed) {
   protocol::Sky sky;
-  sky.set_day(DayAt(unix_ms));
+  sky.set_day(fixed.day.value_or(DayAt(unix_ms)));
   const int64_t slot =
       unix_ms >= 0 ? unix_ms / kSlotMs : (unix_ms - kSlotMs + 1) / kSlotMs;
   const int64_t start = slot * kSlotMs;

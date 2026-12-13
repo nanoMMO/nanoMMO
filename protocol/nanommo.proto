@@ -117,6 +117,18 @@ message Input {
   // Hides a game master from the monsters, or shows them again, sent once.
   bool vanish = 27;
   optional uint32 battle = 28;
+  SetTime time = 29;
+  SetWeather weather = 30;
+}
+
+message SetTime {
+  optional float day = 1;
+}
+
+message SetWeather {
+  optional Weather weather = 1;
+  float strength = 2;
+  Point wind = 3;
 }
 
 // A place in a land, in metres from its middle.

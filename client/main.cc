@@ -908,6 +908,9 @@ int main(int argc, char* argv[]) {
         } else if (const std::optional<uint32_t> minutes =
                        nanommo::BattleMinutes(*line)) {
           say.set_battle(*minutes);
+        } else if (std::optional<nanommo::protocol::SetTime> time =
+                       nanommo::TimeLine(*line)) {
+          *say.mutable_time() = *std::move(time);
         } else {
           say.set_say(*line);
         }
