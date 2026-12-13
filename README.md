@@ -83,3 +83,23 @@ another computer is in [Getting started](docs/getting-started.md#6-play-from-ano
 `common/protocol/nanommo.proto` is the contract between the client and the servers. The build runs protoc on
 it, and all sides use the C++ it generates. Items, monsters and NPCs are data (see
 [Content](docs/content.md)).
+
+## Contributing
+
+Pull requests are welcome, whether they fix a bug, add a test or bring a feature you'd like the game
+to have, and an issue is a good place to talk an idea through before writing the code. GitHub holds
+a pull request from someone new until I've read it, as the repository's settings ask
+([Deploying on push](docs/deployment.md#deploying-on-push)), and CI then runs the tests, clang-tidy,
+the sanitizers and the fuzzers on it. `docker build --target test .` and
+`docker build --target lint .` run the tests and the style checks on your machine as CI does
+([Code style and checks](docs/checks.md)), and the pull request's template asks a few things about
+the change.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The skeleton and the sword in `assets/` are public
+domain, under CC0, with their makers credited in their folders' READMEs, and the fonts are under the
+SIL Open Font License, which sits beside them in `assets/fonts`. The music and the weather's
+recordings are Pixabay's, whose licence keeps them out of git, and
+[assets/music](assets/music/README.md) and [assets/sounds](assets/sounds/README.md) say where to
+download them.
