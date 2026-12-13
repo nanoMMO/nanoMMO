@@ -5,7 +5,9 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <vector>
 
+#include "client/animator.h"
 #include "protocol/chat.h"
 #include "protocol/nanommo.pb.h"
 
@@ -21,8 +23,9 @@ class TalkWindow {
   void Close() { npc_.reset(); }
 
   /// Draws the window, while it's open. Returns what the player says to the
-  /// NPC, once they ask, and closes.
-  std::optional<protocol::Talk> Build();
+  /// NPC, once they ask, and closes, as it does when the player walks away
+  /// from the NPC.
+  std::optional<protocol::Talk> Build(const std::vector<Figure>& figures);
 
  private:
   std::optional<uint32_t> npc_;

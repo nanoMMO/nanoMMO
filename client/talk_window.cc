@@ -2,10 +2,13 @@
 
 #include <imgui.h>
 
+#include <algorithm>
 #include <cfloat>
+#include <cmath>
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "client/text_field.h"
 #include "client/theme.h"
@@ -13,14 +16,31 @@
 
 namespace nanommo {
 
+namespace {
+
+constexpr float kLeave = 6.0f;
+
+}  // namespace
+
 void TalkWindow::Open(uint32_t npc, std::string name) {
   npc_ = npc;
   name_ = std::move(name);
   focus_ = true;
 }
 
-std::optional<protocol::Talk> TalkWindow::Build() {
+std::optional<protocol::Talk> TalkWindow::Build(
+    const std::vector<Figure>& figures) {
   if (!npc_) {
+    return std::nullopt;
+  }
+  const auto you = std::ranges::find_if(figures, &Figure::you);
+  const auto npc = std::ranges::find_if(figures, [this](const Figure& f) {
+    return f.npc && f.id == *npc_;
+  });
+  if (you != figures.end() && npc != figures.end() &&
+      std::hypot(you->position.x - npc->position.x,
+                 you->position.z - npc->position.z) > kLeave) {
+    npc_.reset();
     return std::nullopt;
   }
   const ImVec2 display = ImGui::GetIO().DisplaySize;

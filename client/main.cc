@@ -883,7 +883,7 @@ int main(int argc, char* argv[]) {
         connection->Send(say);
       }
       if (const std::optional<nanommo::protocol::Talk> talk =
-              talk_window.Build()) {
+              talk_window.Build(renderer.figures())) {
         nanommo::protocol::Input ask = sent;
         *ask.mutable_talk() = *talk;
         connection->Send(ask);
