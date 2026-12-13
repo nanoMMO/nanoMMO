@@ -1,10 +1,6 @@
 /* The docs theme, laid out as GradientHound's docs are (github.com/agent-lab/GradientHound), on Material
-   for MkDocs, and dressed as the game is (client/theme.h). Light has a parchment page with ink text, and
-   dark has the game's night, both under the night bar of its interface, with crimson and flame for
-   accents and brass for trim. The type is the game's, Alegreya Sans to read and Cinzel for titles,
-   under the SIL Open Font License, from assets/fonts, which docs/theme/hooks.py copies in.
-
-   Material sizes its lengths in rem, with the root at 20px. */
+   for MkDocs, in the game's colours (client/theme.h) and fonts (assets/fonts, SIL OFL), which
+   docs/theme/hooks.py copies in. Material sizes its lengths in rem, with the root at 20px. */
 
 @font-face {
   font-family: "Alegreya Sans";

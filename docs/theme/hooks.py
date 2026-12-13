@@ -1,11 +1,6 @@
-"""The docs site's hooks, which mkdocs.yml names.
-
-The postmortems and the decisions fill in their own parts of the navigation, the postmortems from
-their folder, newest first, and the decisions in the groups their index lists them under, in the
-order of its tables, which puts a new record in the menu once it has a row there. A link that leaves
-docs/, to the code or to a README elsewhere in the repository, goes to the file on GitHub, as the site
-holds the docs alone. The fonts are the game's own, from assets/fonts.
-"""
+"""Hooks for the docs site, named in mkdocs.yml. They fill the postmortems (newest first) and the
+decisions (in their index's groups) into the menu, point links that leave docs/ at GitHub, and copy
+the game's fonts from assets/fonts."""
 
 import posixpath
 import re
