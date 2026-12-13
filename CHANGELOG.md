@@ -7,6 +7,14 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.116.9 (2026-12-13)
+
+- The docs are a site of their own, which MkDocs makes from `docs/` with Material for its theme,
+  laid out as GradientHound's docs and dressed in the game's colours and fonts, with a home page,
+  light and dark themes and a search. The API docs from Doxygen move under `api/`, while the
+  coverage stays at `coverage/`.
+- The README lists similar open-source MMOs, with what nanoMMO brings beside each.
+
 ## 0.116.8 (2026-12-13)
 
 - The skeletons are built on the players' rig, from a body of parts in the monsters file, a bone for
