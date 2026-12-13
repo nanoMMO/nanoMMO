@@ -7,7 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "terrain/lands.h"
+#include "common/terrain/lands.h"
 
 namespace nanommo {
 

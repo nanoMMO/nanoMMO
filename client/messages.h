@@ -3,8 +3,8 @@
 
 #include <string>
 
-#include "content/content.h"
-#include "protocol/nanommo.pb.h"
+#include "common/content/content.h"
+#include "common/protocol/nanommo.pb.h"
 
 namespace nanommo {
 

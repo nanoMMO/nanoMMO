@@ -1,7 +1,7 @@
 # Content
 
-The game's content is data, in the `content` folder, which the world servers, the client and the
-bots read, so that there's one place to change it. The folder holds `campus.txtpb`,
+The game's content is data, in the `common/content` folder, which the world servers, the client and
+the bots read, so that there's one place to change it. The folder holds `campus.txtpb`,
 `factions.txtpb`, `figures.txtpb`, `items.txtpb`, `monsters.txtpb`, `npcs.txtpb`, `quests.txtpb`,
 `recipes.txtpb`, `rig.txtpb` and `skills.txtpb`, in protobuf's text format, each with its schema
 next to it, in `campus.proto`, `factions.proto`, `figures.proto`, `items.proto`, `monsters.proto`,
@@ -68,7 +68,7 @@ their hours and bases in Campus Martius (see [Campus Martius](gameplay.md#campus
   faction that takes it, and its `towers`, each a `faction`, by id, where it stands, `x` and `z`, and
   its `kind` of monster, the Tower, which has no `fight`, as it does nothing back (see
   [Campus Martius](gameplay.md#campus-martius)). `ClosesAt`, `NextOpening`, `BaseOf` and `PointOf`,
-  in `content/campus.h`, read it, for the servers, for the herald's window, which says when it
+  in `common/content/campus.h`, read it, for the servers, for the herald's window, which says when it
   opens, and for the clients, which name each standard.
 - The figures file's skins, hair colours and ways to wear the hair, its `hairs`, and the rig's
   `builds` are what a player chooses from as they make their character (see
@@ -88,7 +88,7 @@ their hours and bases in Campus Martius (see [Campus Martius](gameplay.md#campus
   a recipe what it takes and makes, and a faction its herald's kind of NPC.
 - Each file's first two lines, `# proto-file:` and `# proto-message:`, name its schema, so that
   editors and tools that know text protos can check it and complete its fields.
-- `content/content.h` (`nanommo_content`) reads the folder with protobuf's `TextFormat`, so a field
+- `common/content/content.h` (`nanommo_content`) reads the folder with protobuf's `TextFormat`, so a field
   the schema doesn't have, or a value of the wrong type, is an error with the file and the line it's
   on. Then it checks what types can't, namely that every item and kind has an id, no two share one,
   an item's parts go together (a weapon is held in the main hand, what's worn has a slot, and what
@@ -131,8 +131,9 @@ their hours and bases in Campus Martius (see [Campus Martius](gameplay.md#campus
   them before, a monster's name and an NPC's name, colour, radius and whether it talks, are reserved
   in `nanommo.proto`, so that no new field takes their numbers. The client draws a monster of a kind
   it doesn't have as a cube.
-- The world servers and the bots read the folder from `content`, under where they start, or from
-  `NANOMMO_CONTENT`, which their images set to their own copy, in `/usr/local/share/nanommo/content`.
+- The world servers and the bots read the folder from `common/content` in the repository they were
+  built from, from `content` beside them in the servers' download, or from `NANOMMO_CONTENT`, which
+  their images set to their own copy, in `/usr/local/share/nanommo/content`.
   The build copies the files next to the client, which reads them from there.
 
 Each side reads its own copy, so a client and a world have to agree on what the client reads. Each
@@ -156,12 +157,12 @@ loot names it.
 What `CheckContent` can't tell is whether a player can ever get to each thing, and so whether
 there's a quest whose giver stands in no land, a monster with no spawn or camps, an item nothing
 drops, gives or makes, or a recipe that takes one. Nor whether recipes go round, making something
-from nothing. The content tests (`content/graph_test.cc`) check that, as a graph, in
+from nothing. The content tests (`common/content/graph_test.cc`) check that, as a graph, in
 [smollerGraph](https://github.com/nenuadrian/smollerGraph), the graph database from its own series,
 which the build fetches at a version
 ([decision 40](decisions/0040-check-the-content-as-a-graph-with-smollergraph.md)).
 
-- `AddContentGraph` (`content/graph.h`) adds a node for a new player and for each land, kind of
+- `AddContentGraph` (`common/content/graph.h`) adds a node for a new player and for each land, kind of
   monster and NPC, quest, item, skill, recipe and faction, labelled `Player`, `Land`, `Monster`,
   `Npc`, `Quest`, `Item`, `Skill`, `Recipe` and `Faction`, and a relationship for each way a player
   gets from one to the next. They're `STARTS_IN`, `STARTS_WITH`, `KNOWS`, `GATE`, `SPAWNS`, `STANDS`,
@@ -191,4 +192,4 @@ which the build fetches at a version
   `cmake --build build --target sg`, serves it with its explorer,
   run as `build/bin/sg serve content.sg 8474`.
 
-A new kind of link in the content needs its relationship in `content/graph.cc` too.
+A new kind of link in the content needs its relationship in `common/content/graph.cc` too.

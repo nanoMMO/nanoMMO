@@ -12,11 +12,11 @@
 #include "asio/io_context.hpp"
 #include "asio/signal_set.hpp"
 #include "asio/ssl/context.hpp"
+#include "common/protocol/settings.h"
+#include "common/protocol/tls.h"
+#include "common/protocol/version.h"
 #include "gateway/gateway.h"
 #include "gateway/world_list.h"
-#include "protocol/settings.h"
-#include "protocol/tls.h"
-#include "protocol/version.h"
 #include "server/consul.h"
 
 // The gateway between browsers' pages and the servers: WebSocket on its port,

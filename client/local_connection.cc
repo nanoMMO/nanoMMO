@@ -13,14 +13,14 @@
 
 #include "absl/status/status.h"
 #include "client/translations.h"
-#include "protocol/clock.h"
-#include "protocol/messages.h"
+#include "common/protocol/clock.h"
+#include "common/protocol/messages.h"
+#include "common/terrain/lands.h"
+#include "common/terrain/terrain.h"
 #include "server/monsters.h"
 #include "server/npcs.h"
 #include "server/shown.h"
 #include "server/weather.h"
-#include "terrain/lands.h"
-#include "terrain/terrain.h"
 
 namespace nanommo {
 namespace {

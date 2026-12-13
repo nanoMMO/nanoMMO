@@ -7,9 +7,9 @@
 #include <vector>
 
 #include "absl/status/statusor.h"
-#include "content/content.h"
-#include "protocol/nanommo.pb.h"
-#include "terrain/terrain.h"
+#include "common/content/content.h"
+#include "common/protocol/nanommo.pb.h"
+#include "common/terrain/terrain.h"
 #include "tools/cinema/film.pb.h"
 
 namespace nanommo::cinema {

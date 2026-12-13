@@ -15,7 +15,7 @@ target_link_libraries(nanommo_gateway_tests PRIVATE nanommo_gateway_core GTest::
 # The gateway's test talks TLS with the certificates the protocol tests made.
 add_dependencies(nanommo_gateway_tests nanommo_test_certificates)
 target_compile_definitions(nanommo_gateway_tests PRIVATE
-  NANOMMO_TEST_TLS="${PROJECT_BINARY_DIR}/protocol/tls"
+  NANOMMO_TEST_TLS="${PROJECT_BINARY_DIR}/common/protocol/tls"
 )
 include(GoogleTest)
 gtest_discover_tests(nanommo_gateway_tests)

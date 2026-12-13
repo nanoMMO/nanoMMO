@@ -9,7 +9,7 @@
 #include "absl/strings/str_cat.h"
 #include "client/names.h"
 #include "client/translations.h"
-#include "protocol/messages.h"
+#include "common/protocol/messages.h"
 
 namespace nanommo {
 

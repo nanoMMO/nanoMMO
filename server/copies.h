@@ -8,11 +8,11 @@
 #include <set>
 #include <vector>
 
-#include "content/content.h"
+#include "common/content/content.h"
+#include "common/terrain/paths.h"
+#include "common/terrain/terrain.h"
 #include "server/interest.h"
 #include "server/world.h"
-#include "terrain/paths.h"
-#include "terrain/terrain.h"
 
 namespace nanommo {
 

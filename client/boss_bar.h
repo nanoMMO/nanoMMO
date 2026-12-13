@@ -6,7 +6,7 @@
 
 #include "client/animator.h"
 #include "client/touch.h"
-#include "content/monsters.h"
+#include "common/content/monsters.h"
 
 namespace nanommo {
 

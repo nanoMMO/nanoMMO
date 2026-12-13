@@ -7,9 +7,9 @@
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
 #include "absl/strings/str_cat.h"
+#include "common/protocol/limits.h"
+#include "common/protocol/version.h"
 #include "gtest/gtest.h"
-#include "protocol/limits.h"
-#include "protocol/version.h"
 #include "server/characters.h"
 #include "server/test_services.h"
 

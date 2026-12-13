@@ -12,7 +12,7 @@
 #include "absl/strings/ascii.h"
 #include "absl/strings/numbers.h"
 #include "absl/strings/str_cat.h"
-#include "protocol/messages.h"
+#include "common/protocol/messages.h"
 #include "server/levels.h"
 
 namespace nanommo {

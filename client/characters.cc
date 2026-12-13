@@ -15,8 +15,8 @@
 #include "client/figures.h"
 #include "client/files.h"
 #include "client/rig.h"
-#include "content/figures.h"
-#include "content/rig.h"
+#include "common/content/figures.h"
+#include "common/content/rig.h"
 
 namespace nanommo {
 

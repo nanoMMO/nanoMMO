@@ -8,8 +8,8 @@
 
 #include "client/animator.h"
 #include "client/standards.h"
+#include "common/terrain/lands.h"
 #include "gtest/gtest.h"
-#include "terrain/lands.h"
 
 namespace {
 

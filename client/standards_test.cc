@@ -4,9 +4,9 @@
 #include <vector>
 
 #include "client/cube.h"
-#include "content/content.h"
+#include "common/content/content.h"
+#include "common/terrain/terrain.h"
 #include "gtest/gtest.h"
-#include "terrain/terrain.h"
 
 TEST(Standards, AreInTheColoursOfWhoeverHoldsThem) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);

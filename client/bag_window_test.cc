@@ -5,9 +5,9 @@
 #include <string>
 #include <vector>
 
-#include "content/content.h"
+#include "common/content/content.h"
+#include "common/protocol/places.h"
 #include "gtest/gtest.h"
-#include "protocol/places.h"
 
 namespace {
 

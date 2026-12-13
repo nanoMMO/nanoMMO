@@ -16,7 +16,7 @@ db/
 monitoring/
 web/
 storyteller/
-tls/*
+tls/
 .env
 .gdb_history
 compose.debug.yaml

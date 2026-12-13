@@ -5,7 +5,7 @@
 
 #include <vector>
 
-#include "content/figures.pb.h"
+#include "common/content/figures.pb.h"
 
 namespace nanommo {
 

@@ -9,8 +9,8 @@
 
 #include "asio/ip/tcp.hpp"
 #include "asio/ssl/context.hpp"
-#include "protocol/framing.h"
-#include "protocol/tls.h"
+#include "common/protocol/framing.h"
+#include "common/protocol/tls.h"
 
 namespace nanommo {
 

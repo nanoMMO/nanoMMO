@@ -1,0 +1,2822 @@
+# nanoMMO's words in English, which each language's PO file translates.
+msgid ""
+msgstr ""
+"Project-Id-Version: nanoMMO\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: client/bag_window.cc
+msgid "damage"
+msgstr ""
+
+#: client/bag_window.cc
+msgid "health"
+msgstr ""
+
+#: client/bag_window.cc
+msgid "armour"
+msgstr ""
+
+#: client/bag_window.cc
+msgid "nothing"
+msgstr ""
+
+#: client/bag_window.cc
+msgid "An item this client doesn't know"
+msgstr ""
+
+#: client/bag_window.cc
+msgid "$0, rolled"
+msgstr ""
+
+#: client/bag_window.cc
+msgid "Use: heals $0, one every $1 s"
+msgstr ""
+
+#: client/bag_window.cc
+msgid "Use: heals $0"
+msgstr ""
+
+#: client/bag_window.cc
+msgid "Stacks up to $0"
+msgstr ""
+
+#: client/bag_window.cc
+msgid "Empty"
+msgstr ""
+
+#: client/bag_window.cc
+msgid "Offered in the trade"
+msgstr ""
+
+#: client/bag_window.cc
+msgid "Use"
+msgstr ""
+
+#: client/bag_window.cc
+msgid "Wear"
+msgstr ""
+
+#: client/bag_window.cc
+msgid "Take off"
+msgstr ""
+
+#: client/bag_window.cc
+msgid "Split"
+msgstr ""
+
+#: client/bag_window.cc
+msgid "Drop"
+msgstr ""
+
+#: client/bag_window.cc client/menu.cc
+msgid "Bag"
+msgstr ""
+
+#: client/bag_window.cc client/trade_window.cc server/world.cc
+msgid "$0 gold"
+msgid_plural "$0 gold"
+msgstr[0] ""
+msgstr[1] ""
+
+#: client/bag_window.cc
+msgid "Drop?"
+msgstr ""
+
+#: client/bag_window.cc
+msgid "this item"
+msgstr ""
+
+#: client/bag_window.cc
+msgid "Drop the $1 on the ground?"
+msgid_plural "Drop all $0 of the $1 on the ground?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: client/bag_window.cc client/guild_window.cc client/quest_window.cc
+msgid "Keep it"
+msgstr ""
+
+#: client/boss_bar.cc
+msgid "Phase $0 of $1"
+msgstr ""
+
+#: client/character_screen.cc client/menu.cc
+msgid "Character"
+msgstr ""
+
+#: client/character_screen.cc
+msgid "Health $0 / $1"
+msgstr ""
+
+#: client/character_screen.cc
+msgid "Experience $0 / $1"
+msgstr ""
+
+#: client/chat_window.cc
+msgid "/g and a line says it to your guild."
+msgstr ""
+
+#: client/chat_window.cc
+msgid "/trade and a name asks that player to trade."
+msgstr ""
+
+#: client/chat_window.cc
+msgid "/duel and a name asks that player to duel."
+msgstr ""
+
+#: client/chat_window.cc
+msgid "/war and a guild's name asks that guild to war."
+msgstr ""
+
+#: client/chat_window.cc
+msgid "/help shows these again."
+msgstr ""
+
+#: client/chat_window.cc
+msgid "/tp and two numbers takes you there."
+msgstr ""
+
+#: client/chat_window.cc
+msgid "/invisible hides you from monsters and players."
+msgstr ""
+
+#: client/chat_window.cc
+msgid "/invincible keeps you from harm, or lets you be hurt again."
+msgstr ""
+
+#: client/chat_window.cc
+msgid "/battle and minutes opens Campus Martius."
+msgstr ""
+
+#: client/chat_window.cc
+msgid "/time and noon, an hour or auto sets the time of day."
+msgstr ""
+
+#: client/chat_window.cc
+msgid "/weather and rain, storm or auto sets the weather."
+msgstr ""
+
+#: client/chat_window.cc
+msgid "/wind and a speed and north or degrees turns the wind."
+msgstr ""
+
+#: client/chat_window.cc client/messages.cc common/protocol/messages.cc
+msgid "something"
+msgstr ""
+
+#: client/chat_window.cc
+msgid "Chat (Enter)"
+msgstr ""
+
+#: client/chat_window.cc client/help_window.cc client/menu.cc
+msgid "Chat"
+msgstr ""
+
+#: client/chat_window.cc
+msgid "[Guild] $0"
+msgstr ""
+
+#: client/chat_window.cc
+msgid "[Guild] $0:"
+msgstr ""
+
+#: client/chat_window.cc
+msgid "For game masters"
+msgstr ""
+
+#: client/combat_text.cc client/player_frame.cc
+msgid "Level $0"
+msgstr ""
+
+#: client/compass.cc client/map.cc
+msgctxt "compass"
+msgid "N"
+msgstr ""
+
+#: client/compass.cc
+msgctxt "compass"
+msgid "NE"
+msgstr ""
+
+#: client/compass.cc
+msgctxt "compass"
+msgid "E"
+msgstr ""
+
+#: client/compass.cc
+msgctxt "compass"
+msgid "SE"
+msgstr ""
+
+#: client/compass.cc
+msgctxt "compass"
+msgid "S"
+msgstr ""
+
+#: client/compass.cc
+msgctxt "compass"
+msgid "SW"
+msgstr ""
+
+#: client/compass.cc
+msgctxt "compass"
+msgid "W"
+msgstr ""
+
+#: client/compass.cc
+msgctxt "compass"
+msgid "NW"
+msgstr ""
+
+#: client/compass.cc
+msgid "$0 m"
+msgstr ""
+
+#: client/craft_window.cc client/menu.cc
+msgid "Crafting"
+msgstr ""
+
+#: client/craft_window.cc
+msgid "Makes $0 x$1, in $2 s"
+msgstr ""
+
+#: client/craft_window.cc
+msgid "Craft"
+msgstr ""
+
+#: client/craft_window.cc
+msgid "Stop"
+msgstr ""
+
+#: client/death_screen.cc
+msgid "You died"
+msgstr ""
+
+#: client/death_screen.cc
+msgid "Respawn"
+msgstr ""
+
+#: client/death_screen.cc
+msgid "Respawn in $0"
+msgstr ""
+
+#: client/duel_window.cc
+msgid "Fight!"
+msgstr ""
+
+#: client/duel_window.cc
+msgid "Duel?"
+msgstr ""
+
+#: client/duel_window.cc
+msgid "$0 asks you to duel."
+msgstr ""
+
+#: client/duel_window.cc
+msgid "Duel"
+msgstr ""
+
+#: client/duel_window.cc client/guild_window.cc client/herald_window.cc
+msgid "Not now"
+msgstr ""
+
+#: client/guild_window.cc
+msgid "Leader"
+msgstr ""
+
+#: client/guild_window.cc
+msgid "Officer"
+msgstr ""
+
+#: client/guild_window.cc
+msgid "Member"
+msgstr ""
+
+#: client/guild_window.cc client/menu.cc
+msgid "Guild"
+msgstr ""
+
+#: client/guild_window.cc
+msgid "You're in no guild. Found one:"
+msgstr ""
+
+#: client/guild_window.cc
+msgid "3 to 24 letters, one space between words."
+msgstr ""
+
+#: client/guild_window.cc
+msgid "Its name"
+msgstr ""
+
+#: client/guild_window.cc
+msgid "Found the guild"
+msgstr ""
+
+#: client/guild_window.cc
+msgid "At war with $0"
+msgstr ""
+
+#: client/guild_window.cc
+msgid "Kills: $0 to $1"
+msgstr ""
+
+#. $0 is the time the war has left, as 29:59.
+#: client/guild_window.cc
+msgid "$0 left"
+msgstr ""
+
+#: client/guild_window.cc client/login_screen.cc
+msgid "Name"
+msgstr ""
+
+#: client/guild_window.cc
+msgid "Rank"
+msgstr ""
+
+#: client/guild_window.cc
+msgid "Level"
+msgstr ""
+
+#: client/guild_window.cc
+msgid "Make an officer"
+msgstr ""
+
+#: client/guild_window.cc
+msgid "Make a member"
+msgstr ""
+
+#: client/guild_window.cc
+msgid "Remove from the guild"
+msgstr ""
+
+#: client/guild_window.cc
+msgid "$0 of $1 playing now."
+msgstr ""
+
+#: client/guild_window.cc
+msgid "Someone playing here"
+msgstr ""
+
+#: client/guild_window.cc
+msgid "Ask them in"
+msgstr ""
+
+#: client/guild_window.cc
+msgid "Leave the guild"
+msgstr ""
+
+#: client/guild_window.cc
+msgid "Disband the guild"
+msgstr ""
+
+#: client/guild_window.cc
+msgid "Disband?"
+msgstr ""
+
+#: client/guild_window.cc
+msgid "Disband $0, for everyone in it, for good?"
+msgstr ""
+
+#: client/guild_window.cc
+msgid "Disband"
+msgstr ""
+
+#: client/guild_window.cc
+msgid "Join a guild?"
+msgstr ""
+
+#: client/guild_window.cc
+msgid "$0 asks you to join $1."
+msgstr ""
+
+#: client/guild_window.cc
+msgid "Join"
+msgstr ""
+
+#: client/help_window.cc client/menu.cc
+msgid "Help"
+msgstr ""
+
+#: client/help_window.cc
+msgid "Moving"
+msgstr ""
+
+#: client/help_window.cc
+msgid "Fighting"
+msgstr ""
+
+#: client/help_window.cc
+msgid "Items"
+msgstr ""
+
+#: client/help_window.cc client/menu.cc client/quest_window.cc
+msgid "Quests"
+msgstr ""
+
+#: client/help_window.cc
+msgid "Guilds and duels"
+msgstr ""
+
+#: client/help_window.cc client/menu.cc
+msgid "Keys"
+msgstr ""
+
+#: client/help_window.cc
+msgid "The stick in the bottom left walks, and pushed far, it runs."
+msgstr ""
+
+#: client/help_window.cc
+msgid "Tap the ground, or a place on the map, and you walk there, round what's in the way."
+msgstr ""
+
+#: client/help_window.cc
+msgid "Drag across the world to turn the camera, and pinch to zoom in and out."
+msgstr ""
+
+#: client/help_window.cc
+msgid "A gate takes you to another land."
+msgstr ""
+
+#: client/help_window.cc
+msgid "W A S D, or the arrows, walk, and Shift runs."
+msgstr ""
+
+#: client/help_window.cc
+msgid "Double-click the ground, or click a place on the map (M), and you walk there, round what's in the way."
+msgstr ""
+
+#: client/help_window.cc
+msgid "Q and E, or the right button held down, turn the camera, and the mouse wheel zooms in and out."
+msgstr ""
+
+#: client/help_window.cc
+msgid "Tap a monster to pick it. Its name and health show over it, and in the frame at the top, which a tap lets go of."
+msgstr ""
+
+#: client/help_window.cc
+msgid "The big button in the bottom right swings what you hold at the monster you picked. Too far away, you run up to it first."
+msgstr ""
+
+#: client/help_window.cc
+msgid "The buttons round it use your skills, a page at a time, which the last one turns. Trainers teach you more of them."
+msgstr ""
+
+#: client/help_window.cc
+msgid "A monster's attack shows on the ground before it lands, filling as it comes: step out of its shape."
+msgstr ""
+
+#: client/help_window.cc
+msgid "When you die, wait for the count, then tap Respawn."
+msgstr ""
+
+#: client/help_window.cc
+msgid "Click a monster to pick it. Its name and health show over it, and in the frame at the top."
+msgstr ""
+
+#: client/help_window.cc
+msgid "Space swings what you hold at the monster you picked. Too far away, you run up to it first."
+msgstr ""
+
+#: client/help_window.cc
+msgid "1 to 9 use the skills on the hotbar, and with Shift, those on its second row. Trainers teach you more of them."
+msgstr ""
+
+#: client/help_window.cc
+msgid "When you die, wait for the count, then click Respawn."
+msgstr ""
+
+#: client/help_window.cc
+msgid "What a monster drops goes into your bag (I)."
+msgstr ""
+
+#: client/help_window.cc
+msgid "Tap an item twice to use it, wear it, or take it off. Hold it for its menu, where Split moves half a stack."
+msgstr ""
+
+#: client/help_window.cc
+msgid "Double-click an item to use it, wear it, or take it off. Or drag it onto your character (C)."
+msgstr ""
+
+#: client/help_window.cc
+msgid "Drag an item out of the bag to throw it away."
+msgstr ""
+
+#: client/help_window.cc
+msgid "Crafting (K) makes something from what's in your bag, over a few seconds. Moving, or being hit, stops it, and nothing's lost."
+msgstr ""
+
+#: client/help_window.cc
+msgid "To trade with someone, type /trade and their name in the chat."
+msgstr ""
+
+#: client/help_window.cc
+msgid "Someone with a ! over them has a quest for you. Click them to take it."
+msgstr ""
+
+#: client/help_window.cc
+msgid "A ? over them means you've done it: click them again to turn it in, for your prize."
+msgstr ""
+
+#: client/help_window.cc
+msgid "The quests you're on show in the top right, under the minimap."
+msgstr ""
+
+#: client/help_window.cc
+msgid "T opens your quests: how far you've got with each, what it gives, and a way to give one up, which its giver then gives again."
+msgstr ""
+
+#: client/help_window.cc
+msgid "G opens your guild: found one, ask people in, and see who's online."
+msgstr ""
+
+#: client/help_window.cc
+msgid "To ask someone to a duel, type /duel and their name in the chat."
+msgstr ""
+
+#: client/help_window.cc
+msgid "A guild's leader can type /war and another guild's name, to ask it to war for 30 minutes. Its players' names are red, and you can fight them anywhere."
+msgstr ""
+
+#: client/help_window.cc
+msgid "Enter opens the chat, and Enter again sends what you typed."
+msgstr ""
+
+#: client/help_window.cc
+msgid "/g and a space first talks to your guild."
+msgstr ""
+
+#: client/help_window.cc
+msgid "/trade, /duel or /war and a name asks for a trade, a duel or a war."
+msgstr ""
+
+#: client/herald_window.cc
+msgid "Campus Martius is open for $0 more minute."
+msgid_plural "Campus Martius is open for $0 more minutes."
+msgstr[0] ""
+msgstr[1] ""
+
+#: client/herald_window.cc
+msgid "To Campus Martius"
+msgstr ""
+
+#: client/herald_window.cc server/server.cc
+msgid "Campus Martius closes in under a minute."
+msgstr ""
+
+#: client/herald_window.cc
+msgid "Campus Martius opens every day at $0 UTC."
+msgstr ""
+
+#. $0 is a faction, as "Concordia".
+#: client/herald_window.cc server/world.cc
+msgid "You're sworn to $0 already."
+msgstr ""
+
+#: client/herald_window.cc
+msgid "Swear to $0, and its colour goes by your name, for everyone to see."
+msgstr ""
+
+#: client/herald_window.cc
+msgid "Enlist"
+msgstr ""
+
+#: client/herald_window.cc
+msgid "It's for good: there's no leaving $0, nor swearing to another."
+msgstr ""
+
+#: client/herald_window.cc
+msgid "Swear"
+msgstr ""
+
+#: client/hotbar.cc client/trainer_window.cc
+msgid "Learn"
+msgstr ""
+
+#: client/hotbar.cc
+msgid "Lv $0"
+msgstr ""
+
+#: client/hotbar.cc
+msgid "A swing of what you hold."
+msgstr ""
+
+#: client/hotbar.cc
+msgid "From a trainer, at level $0. Ready again after $1 s."
+msgstr ""
+
+#: client/hotbar.cc client/menu.cc
+msgid "Space"
+msgstr ""
+
+#: client/layout.cc
+msgid "Turn the phone"
+msgstr ""
+
+#: client/layout.cc
+msgid "nanoMMO is played with the phone on its side."
+msgstr ""
+
+#: client/local_connection.cc
+msgid "You're playing offline: the world is yours alone, and nothing is saved."
+msgstr ""
+
+#: client/local_connection.cc
+msgid "The stories come from a server's storyteller, and there's none offline."
+msgstr ""
+
+#: client/local_connection.cc
+msgid "Guilds are kept by the servers, so there are none offline."
+msgstr ""
+
+#: client/local_connection.cc
+msgid "A trade takes another player, and there's nobody else offline."
+msgstr ""
+
+#: client/local_connection.cc
+msgid "A duel takes another player, and there's nobody else offline."
+msgstr ""
+
+#: client/local_connection.cc
+msgid "The gates lead to the servers' other lands, and there are none offline."
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Your account"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Server"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Password"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Log in"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Make an account"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Play offline"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Another authority"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "A new server"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "The server at $0 sent a certificate from an authority other than the one trusted for it."
+msgstr ""
+
+#: client/login_screen.cc
+msgid "The server at $0 sent a certificate from an authority other than the one trusted for it on $1."
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Trusted"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Its file holds no certificate."
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Sent now"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "New certificates on the server bring a new authority, and so would someone between this client and the server. Trust the new one if its fingerprint is the one the server's owner gave you."
+msgstr ""
+
+#: client/login_screen.cc
+msgid "This client hasn't met the server at $0 before."
+msgstr ""
+
+#: client/login_screen.cc
+msgid "SHA-256 fingerprint"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Trust it if the fingerprint is the one the server's owner gave you."
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Cancel"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Trust"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Choose a world"
+msgstr ""
+
+#. How many are playing in the world.
+#: client/login_screen.cc
+msgid "$0 playing"
+msgid_plural "$0 playing"
+msgstr[0] ""
+msgstr[1] ""
+
+#: client/login_screen.cc
+msgid "$0 of your characters"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "other content"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "No worlds are up."
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Start nanommo_server, then Refresh."
+msgstr ""
+
+#: client/login_screen.cc client/menu.cc
+msgid "Log out"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Refresh"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Continue"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "$0 has other content than this client, so they can't play together."
+msgstr ""
+
+#: client/login_screen.cc
+msgid "«  Worlds"
+msgstr ""
+
+#. $0 is their level, and $1 the land they're in.
+#: client/login_screen.cc
+msgid "Level $0, in the $1"
+msgstr ""
+
+#. $0 is their level, and $1 the land they're in.
+#: client/login_screen.cc
+msgid "Level $0, $1"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Nobody yet."
+msgstr ""
+
+#: client/login_screen.cc
+msgid "New character"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "$0 is the most a world has room for."
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Enter the world"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Delete"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Delete $0 for good?"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Keep"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "«  Characters"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "A new character"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Level 1, new to $0"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Their name"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Build"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Skin"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Hair"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Hair colour"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Shirt"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Random"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Create"
+msgstr ""
+
+#: client/main.cc
+msgid "Traveller"
+msgstr ""
+
+#: client/main.cc
+msgid "Couldn't reach the server: $0"
+msgstr ""
+
+#: client/main.cc
+msgid "Lost the connection to the server."
+msgstr ""
+
+#: client/main.cc
+msgid "Offline"
+msgstr ""
+
+#. $0 is the land's name, which this makes a title.
+#: client/main.cc client/map.cc
+msgid "The $0"
+msgstr ""
+
+#: client/main.cc
+msgid "Entering the world"
+msgstr ""
+
+#: client/menu.cc
+msgid "W A S D, or the arrows"
+msgstr ""
+
+#: client/menu.cc
+msgid "Walk"
+msgstr ""
+
+#: client/menu.cc
+msgid "Shift"
+msgstr ""
+
+#: client/menu.cc
+msgid "Run"
+msgstr ""
+
+#: client/menu.cc
+msgid "Swing what you hold"
+msgstr ""
+
+#: client/menu.cc
+msgid "1 to 9, and with Shift"
+msgstr ""
+
+#: client/menu.cc
+msgid "The hotbar's two rows of skills"
+msgstr ""
+
+#: client/menu.cc
+msgid "Click a monster"
+msgstr ""
+
+#: client/menu.cc
+msgid "Pick it, to fight"
+msgstr ""
+
+#: client/menu.cc
+msgid "Double-click the ground"
+msgstr ""
+
+#: client/menu.cc
+msgid "Walk there"
+msgstr ""
+
+#: client/menu.cc
+msgid "Click someone"
+msgstr ""
+
+#: client/menu.cc
+msgid "Talk, learn or take a quest"
+msgstr ""
+
+#: client/menu.cc
+msgid "Q and E, or hold the right button"
+msgstr ""
+
+#: client/menu.cc
+msgid "Turn the camera"
+msgstr ""
+
+#: client/menu.cc
+msgid "Mouse wheel"
+msgstr ""
+
+#: client/menu.cc
+msgid "Zoom in and out"
+msgstr ""
+
+#: client/menu.cc
+msgid "The map"
+msgstr ""
+
+#: client/menu.cc
+msgid "Your character"
+msgstr ""
+
+#: client/menu.cc
+msgid "Your bag"
+msgstr ""
+
+#: client/menu.cc
+msgid "Your quests"
+msgstr ""
+
+#: client/menu.cc
+msgid "Your guild"
+msgstr ""
+
+#: client/menu.cc
+msgid "Settings"
+msgstr ""
+
+#: client/menu.cc
+msgid "Enter"
+msgstr ""
+
+#: client/menu.cc
+msgid "Enter, then /g and a space"
+msgstr ""
+
+#: client/menu.cc
+msgid "Talk to your guild"
+msgstr ""
+
+#: client/menu.cc
+msgid "Escape"
+msgstr ""
+
+#: client/menu.cc
+msgid "Close what's open, or this menu"
+msgstr ""
+
+#: client/menu.cc
+msgid "Drag an item out of the bag"
+msgstr ""
+
+#: client/menu.cc
+msgid "Throw it away"
+msgstr ""
+
+#: client/menu.cc
+msgid "The stick, bottom left"
+msgstr ""
+
+#: client/menu.cc
+msgid "Walk, and pushed far, run"
+msgstr ""
+
+#: client/menu.cc
+msgid "Tap the ground"
+msgstr ""
+
+#: client/menu.cc
+msgid "Tap a monster"
+msgstr ""
+
+#: client/menu.cc
+msgid "Tap someone"
+msgstr ""
+
+#: client/menu.cc
+msgid "Tap the target's frame"
+msgstr ""
+
+#: client/menu.cc
+msgid "Let go of it"
+msgstr ""
+
+#: client/menu.cc
+msgid "The big button, bottom right"
+msgstr ""
+
+#: client/menu.cc
+msgid "The buttons round it"
+msgstr ""
+
+#: client/menu.cc
+msgid "Skills, and the next page of them"
+msgstr ""
+
+#: client/menu.cc
+msgid "Drag across the world"
+msgstr ""
+
+#: client/menu.cc
+msgid "Pinch"
+msgstr ""
+
+#: client/menu.cc
+msgid "The bag's button"
+msgstr ""
+
+#: client/menu.cc
+msgid "The menu's button"
+msgstr ""
+
+#: client/menu.cc
+msgid "The other windows, and the settings"
+msgstr ""
+
+#: client/menu.cc
+msgid "Tap an item twice"
+msgstr ""
+
+#: client/menu.cc
+msgid "Use it, or wear it"
+msgstr ""
+
+#: client/menu.cc
+msgid "Hold an item"
+msgstr ""
+
+#: client/menu.cc
+msgid "Its menu, with Split for half a stack"
+msgstr ""
+
+#: client/menu.cc
+msgid "Menu"
+msgstr ""
+
+#: client/menu.cc
+msgid "Back to the game"
+msgstr ""
+
+#: client/menu.cc
+msgid "Map"
+msgstr ""
+
+#: client/menu.cc
+msgid "Quit"
+msgstr ""
+
+#: client/menu.cc
+msgid "Interface"
+msgstr ""
+
+#: client/menu.cc
+msgid "Sound"
+msgstr ""
+
+#: client/menu.cc
+msgid "Graphics"
+msgstr ""
+
+#: client/menu.cc
+msgid "Language"
+msgstr ""
+
+#: client/menu.cc
+msgid "Size"
+msgstr ""
+
+#: client/menu.cc
+msgid "On top of its size for your screen, which grows with it."
+msgstr ""
+
+#: client/menu.cc
+msgid "Show the minimap"
+msgstr ""
+
+#: client/menu.cc
+msgid "Turn the minimap with the camera"
+msgstr ""
+
+#: client/menu.cc
+msgid "Put the hotbar back in order"
+msgstr ""
+
+#: client/menu.cc
+msgid "Drag a skill onto another to swap them."
+msgstr ""
+
+#: client/menu.cc
+msgid "Names over heads"
+msgstr ""
+
+#: client/menu.cc
+msgid "Each shows while you point at it, or it's picked."
+msgstr ""
+
+#: client/menu.cc
+msgid "Always show them over:"
+msgstr ""
+
+#: client/menu.cc
+msgid "Monsters"
+msgstr ""
+
+#: client/menu.cc
+msgid "Other players"
+msgstr ""
+
+#: client/menu.cc
+msgid "NPCs"
+msgstr ""
+
+#: client/menu.cc
+msgid "You"
+msgstr ""
+
+#: client/menu.cc
+msgid "With them:"
+msgstr ""
+
+#: client/menu.cc
+msgid "Health"
+msgstr ""
+
+#: client/menu.cc
+msgid "Levels"
+msgstr ""
+
+#: client/menu.cc
+msgid "Guilds"
+msgstr ""
+
+#: client/menu.cc
+msgid "Volume"
+msgstr ""
+
+#: client/menu.cc
+msgid "Music"
+msgstr ""
+
+#: client/menu.cc
+msgid "Effects"
+msgstr ""
+
+#: client/menu.cc
+msgid "Mute"
+msgstr ""
+
+#: client/menu.cc
+msgid "\"Background Music\" by Pavel Bekirov, from Pixabay"
+msgstr ""
+
+#: client/menu.cc
+msgid "Bloom"
+msgstr ""
+
+#: client/menu.cc
+msgid "Cel shading"
+msgstr ""
+
+#: client/menu.cc
+msgid "Anti-aliasing"
+msgstr ""
+
+#: client/menu.cc
+msgid "Sky"
+msgstr ""
+
+#: client/menu.cc
+msgid "Weather"
+msgstr ""
+
+#: client/menu.cc
+msgid "Day and night"
+msgstr ""
+
+#: client/menu.cc
+msgid "Bag (I)"
+msgstr ""
+
+#: client/menu.cc
+msgid "Quests (T)"
+msgstr ""
+
+#: client/menu.cc
+msgid "Guild (G)"
+msgstr ""
+
+#: client/menu.cc
+msgid "Crafting (K)"
+msgstr ""
+
+#: client/menu.cc
+msgid "Menu (Escape)"
+msgstr ""
+
+#: client/names.cc
+msgid "main hand"
+msgstr ""
+
+#: client/names.cc
+msgid "off hand"
+msgstr ""
+
+#: client/names.cc
+msgid "head"
+msgstr ""
+
+#: client/names.cc
+msgid "body"
+msgstr ""
+
+#: client/names.cc
+msgid "legs"
+msgstr ""
+
+#: client/names.cc
+msgid "feet"
+msgstr ""
+
+#: client/names.cc
+msgid "nowhere"
+msgstr ""
+
+#: client/player_frame.cc
+msgid "Experience: $0 / $1"
+msgstr ""
+
+#: client/quest_window.cc
+msgid "$0 monster"
+msgid_plural "$0 monsters"
+msgstr[0] ""
+msgstr[1] ""
+
+#: client/quest_window.cc server/world.cc
+msgid "$0 experience"
+msgid_plural "$0 experience"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name, and how many of it.
+#: client/quest_window.cc
+msgid "$0 x$1"
+msgstr ""
+
+#: client/quest_window.cc
+msgid "Kill $0"
+msgstr ""
+
+#: client/quest_window.cc
+msgid "Done"
+msgstr ""
+
+#: client/quest_window.cc
+msgid "Take the quest"
+msgstr ""
+
+#: client/quest_window.cc
+msgid "$0 of $1 killed"
+msgstr ""
+
+#: client/quest_window.cc
+msgid "Turn it in"
+msgstr ""
+
+#: client/quest_window.cc
+msgid "On"
+msgstr ""
+
+#: client/quest_window.cc
+msgid "None yet."
+msgstr ""
+
+#: client/quest_window.cc
+msgid "Someone with a ! over them has a quest for you."
+msgstr ""
+
+#: client/quest_window.cc
+msgid "someone"
+msgstr ""
+
+#: client/quest_window.cc
+msgid "From $0"
+msgstr ""
+
+#: client/quest_window.cc
+msgid "Turned in."
+msgstr ""
+
+#: client/quest_window.cc
+msgid "Done: take it back to $0."
+msgstr ""
+
+#: client/quest_window.cc
+msgid "Give up"
+msgstr ""
+
+#: client/quest_window.cc
+msgid "Give up $0? What you've killed for it goes too."
+msgstr ""
+
+#. How many they've killed, of so many of a kind of monster, such as 3 Skeletons.
+#: client/quest_window.cc
+msgid "$0 / $1, done"
+msgstr ""
+
+#: client/round_trip.cc
+msgid "$0 ms"
+msgstr ""
+
+#: client/server_address.cc
+msgid "Type the server's address, such as 192.168.1.20."
+msgstr ""
+
+#: client/server_address.cc
+msgid "A server's address has no spaces in it."
+msgstr ""
+
+#: client/server_address.cc
+msgid "The servers listen on IPv4, so type an IPv4 address or a name."
+msgstr ""
+
+#: client/server_address.cc
+msgid "A port is a number from 1 to 65535."
+msgstr ""
+
+#: client/server_address.cc
+msgid "That's longer than a server's name can be."
+msgstr ""
+
+#: client/server_address.cc
+msgid "A server's address is letters, digits, dots and dashes, with a colon before its port."
+msgstr ""
+
+#: client/servers.cc
+msgid "A server you haven't trusted is checked with $0, from NANOMMO_TLS_CA."
+msgstr ""
+
+#: client/servers_web.cc
+msgid "ws:// carries the password as plain text."
+msgstr ""
+
+#: client/servers_web.cc
+msgid "A gateway's address starts with ws:// or wss://, as ws://localhost:8090 does."
+msgstr ""
+
+#: client/talk_window.cc
+msgid "Give me a few words, and I'll tell you a story."
+msgstr ""
+
+#: client/talk_window.cc
+msgid "dragon, castle, gold"
+msgstr ""
+
+#: client/talk_window.cc
+msgid "Tell me a story"
+msgstr ""
+
+#: client/trade_window.cc
+msgid "Trade with $0"
+msgstr ""
+
+#: client/trade_window.cc
+msgid "You offer"
+msgstr ""
+
+#: client/trade_window.cc
+msgid "gold"
+msgstr ""
+
+#: client/trade_window.cc
+msgid "$0 offers"
+msgstr ""
+
+#: client/trade_window.cc
+msgid "Not ready"
+msgstr ""
+
+#: client/trade_window.cc
+msgid "Ready"
+msgstr ""
+
+#: client/trade_window.cc
+msgid "$0 is ready."
+msgstr ""
+
+#: client/trade_window.cc
+msgid "$0 isn't ready yet."
+msgstr ""
+
+#: client/trainer_window.cc
+msgid "I can teach you these, once you're ready for them."
+msgstr ""
+
+#: client/trainer_window.cc
+msgid "Known"
+msgstr ""
+
+#: client/trainer_window.cc
+msgid "From level $0"
+msgstr ""
+
+#: server/accounts.cc
+msgid "Names are 3 to 16 characters long."
+msgstr ""
+
+#: server/accounts.cc
+msgid "Names are letters, digits and underscores."
+msgstr ""
+
+#: server/accounts.cc
+msgid "Passwords are at least 8 characters long."
+msgstr ""
+
+#: server/accounts.cc
+msgid "Passwords are at most 128 characters long."
+msgstr ""
+
+#: server/characters.cc
+msgid "That isn't a look there is."
+msgstr ""
+
+#: server/characters.cc
+msgid "Someone in $0 is called that already."
+msgstr ""
+
+#: server/characters.cc
+msgid "You have $0 character in $1 already."
+msgid_plural "You have $0 characters in $1 already."
+msgstr[0] ""
+msgstr[1] ""
+
+#: server/characters.cc
+msgid "That character isn't yours."
+msgstr ""
+
+#: server/guilds.cc
+msgid "Your guild is at war already."
+msgstr ""
+
+#: server/guilds.cc
+msgid "$0 is at war already."
+msgstr ""
+
+#: server/guilds.cc
+msgid "They're not in your guild."
+msgstr ""
+
+#: server/guilds.cc server/server.cc
+msgid "You're in no guild."
+msgstr ""
+
+#: server/guilds.cc
+msgid "Guild names are 3 to 24 characters long."
+msgstr ""
+
+#: server/guilds.cc
+msgid "Guild names are letters, with one space between words."
+msgstr ""
+
+#: server/guilds.cc
+msgid "There's a guild called that in $0 already."
+msgstr ""
+
+#: server/guilds.cc
+msgid "You're in a guild already."
+msgstr ""
+
+#: server/guilds.cc
+msgid "Only officers and the leader can ask someone in."
+msgstr ""
+
+#: server/guilds.cc
+msgid "They've been asked to join a guild."
+msgstr ""
+
+#: server/guilds.cc
+msgid "Nobody's asked you, or it's run out."
+msgstr ""
+
+#: server/guilds.cc
+msgid "That guild is gone."
+msgstr ""
+
+#: server/guilds.cc
+msgid "$0 is full."
+msgstr ""
+
+#: server/guilds.cc
+msgid "The leader makes members officers, and officers members."
+msgstr ""
+
+#: server/guilds.cc
+msgid "Only the leader changes ranks."
+msgstr ""
+
+#: server/guilds.cc
+msgid "To go, leave the guild."
+msgstr ""
+
+#: server/guilds.cc
+msgid "The leader removes officers and members, and officers members."
+msgstr ""
+
+#: server/guilds.cc
+msgid "Nobody's removed from a guild at war until the war's over."
+msgstr ""
+
+#: server/guilds.cc
+msgid "Only the leader disbands the guild."
+msgstr ""
+
+#: server/guilds.cc
+msgid "A guild at war can't be disbanded until the war's over."
+msgstr ""
+
+#: server/guilds.cc
+msgid "Only the leader takes the guild to war."
+msgstr ""
+
+#: server/guilds.cc
+msgid "There's no guild called $0 in $1."
+msgstr ""
+
+#: server/guilds.cc
+msgid "Your guild can't go to war with itself."
+msgstr ""
+
+#: server/guilds.cc
+msgid "You've asked $0 already."
+msgstr ""
+
+#: server/guilds.cc
+msgid "Nobody leaves a guild at war until the war's over."
+msgstr ""
+
+#: server/inventory.cc server/trades.cc server/world.cc
+msgid "There's nothing there."
+msgstr ""
+
+#: server/inventory.cc server/trades.cc
+msgid "You haven't that much gold."
+msgstr ""
+
+#: server/inventory.cc
+msgid "You can't wear that."
+msgstr ""
+
+#: server/inventory.cc
+msgid "You can't wear the $0."
+msgstr ""
+
+#. $1 is the slot, such as "main hand".
+#: server/inventory.cc
+msgid "The $0 goes in the $1 slot."
+msgstr ""
+
+#: server/inventory.cc
+msgid "There's no such place."
+msgstr ""
+
+#: server/inventory.cc
+msgid "That stack is full."
+msgstr ""
+
+#: server/inventory.cc
+msgid "Only a whole stack can swap places."
+msgstr ""
+
+#: server/inventory.cc
+msgid "There aren't that many there."
+msgstr ""
+
+#: server/login_server.cc
+msgid "That name is taken."
+msgstr ""
+
+#: server/login_server.cc
+msgid "Wrong name or password."
+msgstr ""
+
+#. $0 is the servers' version, such as 0.96.0.
+#: server/login_server.cc
+msgid "This client is too old for the servers, which are $0. Get the new one to play."
+msgstr ""
+
+#. $0 is this client's version, and $1 the servers', such as 0.96.0.
+#: server/login_server.cc
+msgid "This client is $0, and the servers are $1. Get the $1 client to play."
+msgstr ""
+
+#: server/login_server.cc
+msgid "You've been away a while. Log in again."
+msgstr ""
+
+#: server/login_server.cc
+msgid "The server couldn't do that. Try again later."
+msgstr ""
+
+#: server/login_server.cc
+msgid "The server couldn't list the worlds. Try again later."
+msgstr ""
+
+#: server/server.cc
+msgid "Campus Martius is open for $0 minute. Each faction's herald in the Meadows sends its own there."
+msgid_plural "Campus Martius is open for $0 minutes. Each faction's herald in the Meadows sends its own there."
+msgstr[0] ""
+msgstr[1] ""
+
+#: server/server.cc
+msgid "You're talking too fast, so nobody heard that."
+msgstr ""
+
+#. $0 is an NPC, as "Guard".
+#: server/server.cc server/world.cc
+msgid "You're too far away to talk to the $0."
+msgstr ""
+
+#. $0 is an NPC who tells stories.
+#: server/server.cc
+msgid "The $0 needs a moment before the next story."
+msgstr ""
+
+#: server/server.cc
+msgid "I can't think of a story right now."
+msgstr ""
+
+#: server/server.cc
+msgid "That didn't work. Try again."
+msgstr ""
+
+#: server/server.cc
+msgid "You've called Campus Martius open for $0 minute."
+msgid_plural "You've called Campus Martius open for $0 minutes."
+msgstr[0] ""
+msgstr[1] ""
+
+#: server/server.cc
+msgid "Campus Martius is closed."
+msgstr ""
+
+#: server/server.cc server/world.cc
+msgid "$0 has gone, so the duel's off."
+msgstr ""
+
+#: server/server.cc
+msgid "You're moving things too fast."
+msgstr ""
+
+#: server/server.cc
+msgid "You're asking for duels too fast."
+msgstr ""
+
+#: server/server.cc
+msgid "You're crafting too fast."
+msgstr ""
+
+#: server/server.cc
+msgid "You're doing that too fast."
+msgstr ""
+
+#: server/server.cc
+msgid "Nobody of that name is playing in $0 now."
+msgstr ""
+
+#: server/server.cc
+msgid "$0 is in a guild already."
+msgstr ""
+
+#: server/server.cc
+msgid "You asked $0 to join $1."
+msgstr ""
+
+#: server/server.cc
+msgid "$0 joined $1."
+msgstr ""
+
+#. $2 is who leads the guild after them.
+#: server/server.cc
+msgid "$0 left $1. $2 leads it now."
+msgstr ""
+
+#: server/server.cc
+msgid "$0 left $1."
+msgstr ""
+
+#: server/server.cc
+msgid "You were the last in $0, so it's no more."
+msgstr ""
+
+#: server/server.cc
+msgid "You left $0."
+msgstr ""
+
+#: server/server.cc
+msgid "$0 is an officer now."
+msgstr ""
+
+#: server/server.cc
+msgid "$0 is a member now."
+msgstr ""
+
+#: server/server.cc
+msgid "You were removed from $0."
+msgstr ""
+
+#: server/server.cc
+msgid "$0 removed $1 from $2."
+msgstr ""
+
+#: server/server.cc
+msgid "$0 disbanded $1."
+msgstr ""
+
+#. /war is the chat's command, which stays as it is, and $0 the guild that asks.
+#: server/server.cc
+msgid "$0 asks $1 to war. Your leader types /war $0 to say yes."
+msgstr ""
+
+#: server/server.cc
+msgid "You asked $0 to war."
+msgstr ""
+
+#: server/server.cc
+msgid "$0 and $1 are at war, for $2 minute."
+msgid_plural "$0 and $1 are at war, for $2 minutes."
+msgstr[0] ""
+msgstr[1] ""
+
+#: server/server.cc
+msgid "The war between $0 and $1 is over."
+msgstr ""
+
+#: server/server.cc server/world.cc
+msgid "$0 killed $1."
+msgstr ""
+
+#: server/server.cc
+msgid "Campus Martius closes in a minute."
+msgstr ""
+
+#: server/server.cc
+msgid "Campus Martius has closed."
+msgstr ""
+
+#. $0 is the score the factions ahead have.
+#: server/server.cc
+msgid "Campus Martius has closed, with the lead shared, on a score of $0."
+msgstr ""
+
+#. $0 is a faction, as "Concordia", and $1 its score.
+#: server/server.cc
+msgid "Campus Martius has closed, with $0 ahead, on a score of $1."
+msgstr ""
+
+#: server/server.cc
+msgid "The duel's off, as the world moves to its next instance."
+msgstr ""
+
+#: server/trades.cc server/world.cc
+msgid "You're not trading with anyone."
+msgstr ""
+
+#: server/trades.cc
+msgid "You can't trade that."
+msgstr ""
+
+#: server/trades.cc
+msgid "The trade has changed, so look at it again."
+msgstr ""
+
+#: server/trades.cc
+msgid "The items offered aren't all there any more."
+msgstr ""
+
+#: server/trades.cc
+msgid "The gold offered isn't all there any more."
+msgstr ""
+
+#: server/trades.cc
+msgid "There isn't room for the trade in one of the bags."
+msgstr ""
+
+#: server/trades.cc
+msgid "That's more gold than can be carried."
+msgstr ""
+
+#: server/world.cc
+msgid "You can't, while it's offered in your trade."
+msgstr ""
+
+#: server/world.cc
+msgid "You can't, while you're dead."
+msgstr ""
+
+#. The last two of a list, such as what a monster dropped.
+#: server/world.cc
+msgid "$0 and $1"
+msgstr ""
+
+#. One of a list, and the rest of it after a comma.
+#: server/world.cc
+msgid "$0, $1"
+msgstr ""
+
+#. How long until a boss rises again.
+#: server/world.cc
+msgid "$0 second"
+msgid_plural "$0 seconds"
+msgstr[0] ""
+msgstr[1] ""
+
+#. How long until a boss rises again.
+#: server/world.cc
+msgid "a minute"
+msgid_plural "$0 minutes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: server/world.cc
+msgid "$0 has gone, so the trade's off."
+msgstr ""
+
+#: server/world.cc
+msgid "There's nobody to move it."
+msgstr ""
+
+#: server/world.cc
+msgid "There's nobody to throw it away."
+msgstr ""
+
+#: server/world.cc
+msgid "There's nobody to drop it."
+msgstr ""
+
+#: server/world.cc
+msgid "You're too far away to pick that up."
+msgstr ""
+
+#: server/world.cc
+msgid "Your bag is full. Make room for $0 first."
+msgstr ""
+
+#: server/world.cc
+msgid "There's nobody to use it."
+msgstr ""
+
+#: server/world.cc
+msgid "You can't use that."
+msgstr ""
+
+#: server/world.cc
+msgid "You can't use the $0."
+msgstr ""
+
+#. $1 is how many seconds, and s their symbol.
+#: server/world.cc
+msgid "You can use another $0 in $1 s."
+msgstr ""
+
+#: server/world.cc
+msgid "You're at full health already."
+msgstr ""
+
+#: server/world.cc
+msgid "There's no such recipe."
+msgstr ""
+
+#: server/world.cc
+msgid "You're making something already."
+msgstr ""
+
+#: server/world.cc
+msgid "You can make $0 from level $1."
+msgstr ""
+
+#: server/world.cc
+msgid "Nobody of that name is here."
+msgstr ""
+
+#: server/world.cc
+msgid "You can't trade with yourself."
+msgstr ""
+
+#: server/world.cc
+msgid "You're too far away to trade with $0."
+msgstr ""
+
+#: server/world.cc
+msgid "You're trading already."
+msgstr ""
+
+#: server/world.cc
+msgid "$0 is trading with someone already."
+msgstr ""
+
+#. /trade is the chat's command, which stays as it is.
+#: server/world.cc
+msgid "$0 asks to trade. Type /trade $0 to say yes."
+msgstr ""
+
+#: server/world.cc
+msgid "You asked $0 to trade."
+msgstr ""
+
+#: server/world.cc
+msgid "There's nobody to trade."
+msgstr ""
+
+#: server/world.cc
+msgid "You traded with $0."
+msgstr ""
+
+#: server/world.cc
+msgid "$0 called the trade off."
+msgstr ""
+
+#: server/world.cc
+msgid "You can't duel yourself."
+msgstr ""
+
+#: server/world.cc
+msgid "You're too far away to duel $0."
+msgstr ""
+
+#: server/world.cc
+msgid "You're in a duel already."
+msgstr ""
+
+#: server/world.cc
+msgid "$0 is in a duel already."
+msgstr ""
+
+#. /duel yes is the chat's command, which stays as it is.
+#: server/world.cc
+msgid "$0 asks you to duel. Type /duel yes to say yes."
+msgstr ""
+
+#: server/world.cc
+msgid "You asked $0 to duel."
+msgstr ""
+
+#: server/world.cc
+msgid "Nobody's asked you to duel."
+msgstr ""
+
+#: server/world.cc
+msgid "$0 said no to a duel."
+msgstr ""
+
+#: server/world.cc
+msgid "You're not in a duel."
+msgstr ""
+
+#: server/world.cc
+msgid "$0 called the duel off."
+msgstr ""
+
+#: server/world.cc
+msgid "You can't go anywhere now."
+msgstr ""
+
+#: server/world.cc
+msgid "Nobody can stand there."
+msgstr ""
+
+#: server/world.cc
+msgid "Nobody can see you now."
+msgstr ""
+
+#: server/world.cc
+msgid "Everyone can see you again."
+msgstr ""
+
+#: server/world.cc
+msgid "You can't be hurt now."
+msgstr ""
+
+#: server/world.cc
+msgid "You can be hurt again."
+msgstr ""
+
+#: server/world.cc
+msgid "Nobody here teaches that."
+msgstr ""
+
+#: server/world.cc
+msgid "You're too far away to learn from the $0."
+msgstr ""
+
+#: server/world.cc
+msgid "You can learn $0 from level $1."
+msgstr ""
+
+#: server/world.cc
+msgid "You know $0 already."
+msgstr ""
+
+#: server/world.cc
+msgid "Nobody here gives that quest."
+msgstr ""
+
+#: server/world.cc
+msgid "You're on $0 already."
+msgstr ""
+
+#: server/world.cc
+msgid "You've done $0 already."
+msgstr ""
+
+#: server/world.cc
+msgid "Nobody here swears players to a faction."
+msgstr ""
+
+#. $0 is a faction, as "Concordia".
+#: server/world.cc
+msgid "You've joined $0."
+msgstr ""
+
+#: server/world.cc
+msgid "Nobody here sends players to Campus Martius."
+msgstr ""
+
+#. $0 is a faction, as "Concordia", and $1 its herald.
+#: server/world.cc
+msgid "Only those sworn to $0 go to Campus Martius with the $1."
+msgstr ""
+
+#: server/world.cc
+msgid "You're not on that quest."
+msgstr ""
+
+#: server/world.cc
+msgid "Nobody here takes that quest."
+msgstr ""
+
+#: server/world.cc
+msgid "You're not on $0."
+msgstr ""
+
+#. $0 is the quest, $1 how many kills it asks for, and $2 how many there have been.
+#: server/world.cc
+msgid "$0 asks for $1, and you've killed $2."
+msgstr ""
+
+#: server/world.cc
+msgid "Your bag is full. Make room for the prizes first."
+msgstr ""
+
+#. $0 is the quest, and $1 its prizes, as "100 experience and a Bone".
+#: server/world.cc
+msgid "You've done $0, for $1."
+msgstr ""
+
+#: server/world.cc
+msgid "The $0 has fallen. It rises again in $1."
+msgstr ""
+
+#. $1 is who took the most of its health, and $2 how long until it's back.
+#: server/world.cc
+msgid "The $0 has fallen to $1. It rises again in $2."
+msgstr ""
+
+#. $1 is who took the most of its health, $2 how many others helped, and $3 how long until it's back.
+#: server/world.cc
+msgid "The $0 has fallen to $1 and $2 other. It rises again in $3."
+msgid_plural "The $0 has fallen to $1 and $2 others. It rises again in $3."
+msgstr[0] ""
+msgstr[1] ""
+
+#. $0 is the faction that took it, as "Concordia", and $1 a standard in Campus Martius, as "Eagle".
+#: server/world.cc
+msgid "$0 has taken the $1."
+msgstr ""
+
+#. $0 is the faction that took it, as "Fortuna", $1 a standard in Campus Martius, as "Eagle", and $2 the faction that held it, as "Concordia".
+#: server/world.cc
+msgid "$0 has taken the $1 from $2."
+msgstr ""
+
+#. $0 is the faction that took it, as "Fortuna", and $1 the faction whose base it was the last of, as "Concordia".
+#: server/world.cc
+msgid "$0 has taken the last tower of $1."
+msgstr ""
+
+#. $0 is the faction that took it, as "Fortuna", and $1 the faction whose base it stood by, as "Concordia".
+#: server/world.cc
+msgid "$0 has taken a tower of $1."
+msgstr ""
+
+#. $0 is a monster, and $1 what it dropped, as "2 Bones and 5 gold".
+#: server/world.cc
+msgid "The $0 dropped $1."
+msgstr ""
+
+#. $0 is what didn't fit, as "2 Bones and a Sword".
+#: server/world.cc
+msgid "Your bag is full, so you left $0 behind."
+msgstr ""
+
+#. $0 is the quest, $1 how many have been killed, $2 how many of which monster it asks for, as "10 Skeletons", and $3 who gave it.
+#: server/world.cc
+msgid "$0: $1 of $2 killed. Go back to the $3."
+msgstr ""
+
+#. $0 is the quest, $1 how many have been killed, and $2 how many of which monster it asks for, as "10 Skeletons".
+#: server/world.cc
+msgid "$0: $1 of $2 killed."
+msgstr ""
+
+#. $0 is so many of an item, as "10 Bones", and $1 what's made, as "a Bone Sword".
+#: server/world.cc
+msgid "You need $0 in your bag to make $1."
+msgstr ""
+
+#. $1 is why, a sentence of its own.
+#: server/world.cc
+msgid "You couldn't make $0. $1"
+msgstr ""
+
+#: server/world.cc
+msgid "You made $0."
+msgstr ""
+
+#: server/world.cc
+msgid "You stopped making $0."
+msgstr ""
+
+#: server/world.cc
+msgid "$0 didn't answer, so there's no duel."
+msgstr ""
+
+#: server/world.cc
+msgid "You went too far from the flag."
+msgstr ""
+
+#: server/world.cc
+msgid "$0 won the duel."
+msgstr ""
+
+#: server/world.cc
+msgid "You won the duel against $0."
+msgstr ""
+
+#: server/world.cc
+msgid "The $0 has risen."
+msgstr ""
+
+#: server/world.cc
+msgid "The $0 rises again in $1."
+msgstr ""
+
+#. A land's name, which "The $0" makes a title.
+#: common/terrain/lands.h
+msgctxt "land"
+msgid "Meadows"
+msgstr ""
+
+#. A land's name, which "The $0" makes a title.
+#: common/terrain/lands.h
+msgctxt "land"
+msgid "Ashlands"
+msgstr ""
+
+#. A land's name, which "The $0" makes a title.
+#: common/terrain/lands.h
+msgctxt "land"
+msgid "Crypt"
+msgstr ""
+
+#. A land's name, which "The $0" makes a title.
+#: common/terrain/lands.h
+msgctxt "land"
+msgid "Campus Martius"
+msgstr ""
+
+#. An item's name.
+#: common/content/items.txtpb
+msgctxt "item 1"
+msgid "Sword"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: common/content/items.txtpb
+msgctxt "item 1"
+msgid "a Sword"
+msgid_plural "$0 Swords"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: common/content/items.txtpb
+msgctxt "item 2"
+msgid "Health Potion"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: common/content/items.txtpb
+msgctxt "item 2"
+msgid "a Health Potion"
+msgid_plural "$0 Health Potions"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: common/content/items.txtpb
+msgctxt "item 3"
+msgid "Bone"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: common/content/items.txtpb
+msgctxt "item 3"
+msgid "a Bone"
+msgid_plural "$0 Bones"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: common/content/items.txtpb
+msgctxt "item 4"
+msgid "Leather Cap"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: common/content/items.txtpb
+msgctxt "item 4"
+msgid "a Leather Cap"
+msgid_plural "$0 Leather Caps"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: common/content/items.txtpb
+msgctxt "item 5"
+msgid "Leather Tunic"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: common/content/items.txtpb
+msgctxt "item 5"
+msgid "a Leather Tunic"
+msgid_plural "$0 Leather Tunics"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: common/content/items.txtpb
+msgctxt "item 6"
+msgid "Ash Blade"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: common/content/items.txtpb
+msgctxt "item 6"
+msgid "an Ash Blade"
+msgid_plural "$0 Ash Blades"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: common/content/items.txtpb
+msgctxt "item 7"
+msgid "Ash Buckler"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: common/content/items.txtpb
+msgctxt "item 7"
+msgid "an Ash Buckler"
+msgid_plural "$0 Ash Bucklers"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: common/content/items.txtpb
+msgctxt "item 8"
+msgid "Linen Shirt"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: common/content/items.txtpb
+msgctxt "item 8"
+msgid "a Linen Shirt"
+msgid_plural "$0 Linen Shirts"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: common/content/items.txtpb
+msgctxt "item 9"
+msgid "Cloth Trousers"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: common/content/items.txtpb
+msgctxt "item 9"
+msgid "a pair of Cloth Trousers"
+msgid_plural "$0 pairs of Cloth Trousers"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: common/content/items.txtpb
+msgctxt "item 10"
+msgid "Plain Shoes"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: common/content/items.txtpb
+msgctxt "item 10"
+msgid "a pair of Plain Shoes"
+msgid_plural "$0 pairs of Plain Shoes"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: common/content/items.txtpb
+msgctxt "item 11"
+msgid "Leather Boots"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: common/content/items.txtpb
+msgctxt "item 11"
+msgid "a pair of Leather Boots"
+msgid_plural "$0 pairs of Leather Boots"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: common/content/items.txtpb
+msgctxt "item 12"
+msgid "Bone Buckler"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: common/content/items.txtpb
+msgctxt "item 12"
+msgid "a Bone Buckler"
+msgid_plural "$0 Bone Bucklers"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: common/content/items.txtpb
+msgctxt "item 13"
+msgid "Bone Sword"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: common/content/items.txtpb
+msgctxt "item 13"
+msgid "a Bone Sword"
+msgid_plural "$0 Bone Swords"
+msgstr[0] ""
+msgstr[1] ""
+
+#. A skill's name.
+#: common/content/skills.txtpb
+msgctxt "skill 1"
+msgid "Thrust"
+msgstr ""
+
+#. A skill's name.
+#: common/content/skills.txtpb
+msgctxt "skill 2"
+msgid "Kick"
+msgstr ""
+
+#. A skill's name.
+#: common/content/skills.txtpb
+msgctxt "skill 3"
+msgid "Second Wind"
+msgstr ""
+
+#. A skill's name.
+#: common/content/skills.txtpb
+msgctxt "skill 4"
+msgid "Whirlwind"
+msgstr ""
+
+#. A skill's name.
+#: common/content/skills.txtpb
+msgctxt "skill 5"
+msgid "Strike"
+msgstr ""
+
+#. A skill's name.
+#: common/content/skills.txtpb
+msgctxt "skill 6"
+msgid "Earthsplitter"
+msgstr ""
+
+#. A skill's name.
+#: common/content/skills.txtpb
+msgctxt "skill 7"
+msgid "Frost Nova"
+msgstr ""
+
+#. A skill's name.
+#: common/content/skills.txtpb
+msgctxt "skill 8"
+msgid "Searing Arc"
+msgstr ""
+
+#. A skill's name.
+#: common/content/skills.txtpb
+msgctxt "skill 9"
+msgid "Stormcaller"
+msgstr ""
+
+#. A skill's name.
+#: common/content/skills.txtpb
+msgctxt "skill 15"
+msgid "Return Cut"
+msgstr ""
+
+#. A skill's name.
+#: common/content/skills.txtpb
+msgctxt "skill 16"
+msgid "Overhead Cut"
+msgstr ""
+
+#. A skill's name.
+#: common/content/skills.txtpb
+msgctxt "skill 10"
+msgid "Phantom Rush"
+msgstr ""
+
+#. A skill's name.
+#: common/content/skills.txtpb
+msgctxt "skill 12"
+msgid "Skyrend"
+msgstr ""
+
+#. A skill's name.
+#: common/content/skills.txtpb
+msgctxt "skill 11"
+msgid "Tempest Flurry"
+msgstr ""
+
+#. A skill's name.
+#: common/content/skills.txtpb
+msgctxt "skill 13"
+msgid "Cyclone"
+msgstr ""
+
+#. A skill's name.
+#: common/content/skills.txtpb
+msgctxt "skill 14"
+msgid "Severing Moon"
+msgstr ""
+
+#. A kind of monster's name.
+#: common/content/monsters.txtpb
+msgctxt "monster 1"
+msgid "Skeleton"
+msgstr ""
+
+#. So many of a kind of monster, as a quest asks for: $0 is how many.
+#: common/content/monsters.txtpb
+msgctxt "monster 1"
+msgid "$0 Skeleton"
+msgid_plural "$0 Skeletons"
+msgstr[0] ""
+msgstr[1] ""
+
+#. A kind of monster's name.
+#: common/content/monsters.txtpb
+msgctxt "monster 2"
+msgid "Ash Skeleton"
+msgstr ""
+
+#. So many of a kind of monster, as a quest asks for: $0 is how many.
+#: common/content/monsters.txtpb
+msgctxt "monster 2"
+msgid "$0 Ash Skeleton"
+msgid_plural "$0 Ash Skeletons"
+msgstr[0] ""
+msgstr[1] ""
+
+#. A monster's skill.
+#: common/content/monsters.txtpb
+msgctxt "monster 2 skill 1"
+msgid "Ground Slam"
+msgstr ""
+
+#. A kind of monster's name.
+#: common/content/monsters.txtpb
+msgctxt "monster 3"
+msgid "Crypt Skeleton"
+msgstr ""
+
+#. So many of a kind of monster, as a quest asks for: $0 is how many.
+#: common/content/monsters.txtpb
+msgctxt "monster 3"
+msgid "$0 Crypt Skeleton"
+msgid_plural "$0 Crypt Skeletons"
+msgstr[0] ""
+msgstr[1] ""
+
+#. A monster's skill.
+#: common/content/monsters.txtpb
+msgctxt "monster 3 skill 1"
+msgid "Bone Sweep"
+msgstr ""
+
+#. A kind of monster's name.
+#: common/content/monsters.txtpb
+msgctxt "monster 4"
+msgid "Bone Colossus"
+msgstr ""
+
+#. A monster's skill.
+#: common/content/monsters.txtpb
+msgctxt "monster 4 skill 1"
+msgid "Bone Storm"
+msgstr ""
+
+#. A monster's skill.
+#: common/content/monsters.txtpb
+msgctxt "monster 4 skill 2"
+msgid "Colossal Slam"
+msgstr ""
+
+#. A monster's skill.
+#: common/content/monsters.txtpb
+msgctxt "monster 4 skill 3"
+msgid "Grave Sweep"
+msgstr ""
+
+#. A monster's skill.
+#: common/content/monsters.txtpb
+msgctxt "monster 4 skill 4"
+msgid "Bone Lance"
+msgstr ""
+
+#. A kind of monster's name.
+#: common/content/monsters.txtpb
+msgctxt "monster 5"
+msgid "Warden of Mars"
+msgstr ""
+
+#. A monster's skill.
+#: common/content/monsters.txtpb
+msgctxt "monster 5 skill 1"
+msgid "Colossal Slam"
+msgstr ""
+
+#. A monster's skill.
+#: common/content/monsters.txtpb
+msgctxt "monster 5 skill 2"
+msgid "Grave Sweep"
+msgstr ""
+
+#. A kind of monster's name.
+#: common/content/monsters.txtpb
+msgctxt "monster 6"
+msgid "Guardian"
+msgstr ""
+
+#. A monster's skill.
+#: common/content/monsters.txtpb
+msgctxt "monster 6 skill 1"
+msgid "Colossal Slam"
+msgstr ""
+
+#. A monster's skill.
+#: common/content/monsters.txtpb
+msgctxt "monster 6 skill 2"
+msgid "Grave Sweep"
+msgstr ""
+
+#. A monster's skill.
+#: common/content/monsters.txtpb
+msgctxt "monster 6 skill 3"
+msgid "Bone Lance"
+msgstr ""
+
+#. A kind of monster's name.
+#: common/content/monsters.txtpb
+msgctxt "monster 7"
+msgid "Tower"
+msgstr ""
+
+#. An NPC's name.
+#: common/content/npcs.txtpb
+msgctxt "npc 1"
+msgid "Guard"
+msgstr ""
+
+#. An NPC's name.
+#: common/content/npcs.txtpb
+msgctxt "npc 2"
+msgid "Merchant"
+msgstr ""
+
+#. An NPC's name.
+#: common/content/npcs.txtpb
+msgctxt "npc 3"
+msgid "Healer"
+msgstr ""
+
+#. An NPC's name.
+#: common/content/npcs.txtpb
+msgctxt "npc 4"
+msgid "Ash Warden"
+msgstr ""
+
+#. An NPC's name.
+#: common/content/npcs.txtpb
+msgctxt "npc 5"
+msgid "Storyteller"
+msgstr ""
+
+#. An NPC's name.
+#: common/content/npcs.txtpb
+msgctxt "npc 6"
+msgid "Trainer"
+msgstr ""
+
+#. An NPC's name.
+#: common/content/npcs.txtpb
+msgctxt "npc 7"
+msgid "Herald of Concordia"
+msgstr ""
+
+#. An NPC's name.
+#: common/content/npcs.txtpb
+msgctxt "npc 8"
+msgid "Herald of Fortuna"
+msgstr ""
+
+#. An NPC's name.
+#: common/content/npcs.txtpb
+msgctxt "npc 9"
+msgid "Herald of Victoria"
+msgstr ""
+
+#. A quest's name.
+#: common/content/quests.txtpb
+msgctxt "quest 1"
+msgid "Bones by the Gate"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: common/content/quests.txtpb
+msgctxt "quest 1"
+msgid "Skeletons climb out of the ground around the gate, and they don't stay down for long. Put three of them back, and I'll see you're paid for it."
+msgstr ""
+
+#. A quest's name.
+#: common/content/quests.txtpb
+msgctxt "quest 2"
+msgid "Ash and Bone"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: common/content/quests.txtpb
+msgctxt "quest 2"
+msgid "The lava keeps something burning in the bones out here. Five Ash Skeletons, and the Ashlands owe you a shield."
+msgstr ""
+
+#. A quest's name.
+#: common/content/quests.txtpb
+msgctxt "quest 3"
+msgid "Rest for the Crypt"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: common/content/quests.txtpb
+msgctxt "quest 3"
+msgid "Whoever was buried in the Crypt deserves to rest. Four of its skeletons, and I'll make sure you have something to drink on the way back."
+msgstr ""
+
+#. A recipe's name.
+#: common/content/recipes.txtpb
+msgctxt "recipe 1"
+msgid "Carve a Bone Buckler"
+msgstr ""
+
+#. A recipe's name.
+#: common/content/recipes.txtpb
+msgctxt "recipe 2"
+msgid "Bind a Bone Sword"
+msgstr ""
+
+#. A recipe's name.
+#: common/content/recipes.txtpb
+msgctxt "recipe 3"
+msgid "Temper an Ash Blade"
+msgstr ""
+
+#. A faction's name, in Latin, which may stay as it is.
+#: common/content/factions.txtpb
+msgctxt "faction 1"
+msgid "Concordia"
+msgstr ""
+
+#. A faction's name, in Latin, which may stay as it is.
+#: common/content/factions.txtpb
+msgctxt "faction 2"
+msgid "Fortuna"
+msgstr ""
+
+#. A faction's name, in Latin, which may stay as it is.
+#: common/content/factions.txtpb
+msgctxt "faction 3"
+msgid "Victoria"
+msgstr ""
+
+#. A standard's name, in Campus Martius, which the chat has with "the".
+#: common/content/campus.txtpb
+msgctxt "point 1"
+msgid "Eagle"
+msgstr ""
+
+#. A standard's name, in Campus Martius, which the chat has with "the".
+#: common/content/campus.txtpb
+msgctxt "point 2"
+msgid "Wolf"
+msgstr ""
+
+#. A standard's name, in Campus Martius, which the chat has with "the".
+#: common/content/campus.txtpb
+msgctxt "point 3"
+msgid "Horse"
+msgstr ""
+
+#. A standard's name, in Campus Martius, which the chat has with "the".
+#: common/content/campus.txtpb
+msgctxt "point 4"
+msgid "Boar"
+msgstr ""
+
+#. A way to wear the hair.
+#: common/content/figures.txtpb
+msgctxt "hair"
+msgid "Short"
+msgstr ""
+
+#. A way to wear the hair.
+#: common/content/figures.txtpb
+msgctxt "hair"
+msgid "Long"
+msgstr ""
+
+#. A way to wear the hair.
+#: common/content/figures.txtpb
+msgctxt "hair"
+msgid "Tied back"
+msgstr ""
+
+#. A way to wear the hair.
+#: common/content/figures.txtpb
+msgctxt "hair"
+msgid "Short, with a beard"
+msgstr ""
+
+#. A way to wear the hair.
+#: common/content/figures.txtpb
+msgctxt "hair"
+msgid "Bald, with a beard"
+msgstr ""
+
+#. A way to wear the hair.
+#: common/content/figures.txtpb
+msgctxt "hair"
+msgid "Bald"
+msgstr ""
+
+#. A build, a character's shape.
+#: common/content/rig.txtpb
+msgctxt "build"
+msgid "Slight"
+msgstr ""
+
+#. A build, a character's shape.
+#: common/content/rig.txtpb
+msgctxt "build"
+msgid "Broad"
+msgstr ""

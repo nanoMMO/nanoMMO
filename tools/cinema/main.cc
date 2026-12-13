@@ -42,8 +42,8 @@
 #include "client/renderer.h"
 #include "client/soundscape.h"
 #include "client/synth.h"
-#include "content/content.h"
-#include "terrain/lands.h"
+#include "common/content/content.h"
+#include "common/terrain/lands.h"
 #include "tools/cinema/film.h"
 
 namespace {

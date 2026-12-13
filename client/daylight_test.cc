@@ -4,8 +4,8 @@
 #include <array>
 
 #include "client/atmosphere.h"
+#include "common/protocol/nanommo.pb.h"
 #include "gtest/gtest.h"
-#include "protocol/nanommo.pb.h"
 
 namespace {
 

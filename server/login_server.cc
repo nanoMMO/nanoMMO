@@ -11,9 +11,9 @@
 
 #include "absl/memory/memory.h"
 #include "absl/strings/str_cat.h"
-#include "protocol/framing.h"
-#include "protocol/messages.h"
-#include "protocol/version.h"
+#include "common/protocol/framing.h"
+#include "common/protocol/messages.h"
+#include "common/protocol/version.h"
 #include "server/characters.h"
 #include "server/listen.h"
 #include "server/password.h"

@@ -13,7 +13,7 @@
 
 #include "client/daylight.h"
 #include "client/glsl.h"
-#include "terrain/lands.h"
+#include "common/terrain/lands.h"
 
 namespace nanommo {
 

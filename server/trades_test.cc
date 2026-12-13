@@ -5,11 +5,11 @@
 #include <string>
 #include <vector>
 
+#include "common/protocol/places.h"
+#include "common/terrain/terrain.h"
 #include "gtest/gtest.h"
-#include "protocol/places.h"
 #include "server/test_content.h"
 #include "server/world.h"
-#include "terrain/terrain.h"
 
 namespace {
 

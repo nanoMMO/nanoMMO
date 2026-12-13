@@ -5,9 +5,9 @@
 #include <vector>
 
 #include "client/cube.h"
+#include "common/terrain/lands.h"
+#include "common/terrain/terrain.h"
 #include "gtest/gtest.h"
-#include "terrain/lands.h"
-#include "terrain/terrain.h"
 
 TEST(Gate, IsARoundPlatformInARingOfPointedStonesOnBases) {
   const nanommo::Terrain board;

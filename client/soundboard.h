@@ -11,7 +11,7 @@
 #include "client/audio.h"
 #include "client/foley.h"
 #include "client/soundscape.h"
-#include "content/skills.h"
+#include "common/content/skills.h"
 
 namespace nanommo {
 

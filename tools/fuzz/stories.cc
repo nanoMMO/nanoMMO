@@ -6,7 +6,7 @@
 #include <string_view>
 
 #include "absl/log/absl_check.h"
-#include "protocol/chat.h"
+#include "common/protocol/chat.h"
 #include "utf8_range/utf8_validity.h"
 
 // The model can write anything, and each line has to fit in the chat.

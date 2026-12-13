@@ -15,9 +15,9 @@
 #include "client/animator.h"
 #include "client/atmosphere.h"
 #include "client/characters.h"
-#include "content/items.h"
-#include "content/skills.h"
-#include "terrain/terrain.h"
+#include "common/content/items.h"
+#include "common/content/skills.h"
+#include "common/terrain/terrain.h"
 
 namespace nanommo {
 

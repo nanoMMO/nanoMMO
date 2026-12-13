@@ -3,8 +3,8 @@
 #include <deque>
 #include <string>
 
+#include "common/protocol/nanommo.pb.h"
 #include "gtest/gtest.h"
-#include "protocol/nanommo.pb.h"
 
 namespace nanommo {
 namespace {

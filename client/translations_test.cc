@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include "content/text.h"
+#include "common/content/text.h"
 #include "gtest/gtest.h"
 
 namespace {

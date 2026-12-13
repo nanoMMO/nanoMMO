@@ -8,8 +8,8 @@
 
 #include "absl/strings/numbers.h"
 #include "absl/strings/str_cat.h"
-#include "protocol/limits.h"
-#include "protocol/messages.h"
+#include "common/protocol/limits.h"
+#include "common/protocol/messages.h"
 #include "server/accounts.h"
 #include "server/guilds.h"
 #include "server/levels.h"

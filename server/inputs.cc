@@ -8,7 +8,7 @@
 #include <optional>
 
 #include "absl/status/status.h"
-#include "protocol/clock.h"
+#include "common/protocol/clock.h"
 
 namespace nanommo {
 

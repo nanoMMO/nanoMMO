@@ -5,8 +5,8 @@
 #include <cstdint>
 #include <deque>
 
-#include "protocol/nanommo.pb.h"
-#include "terrain/terrain.h"
+#include "common/protocol/nanommo.pb.h"
+#include "common/terrain/terrain.h"
 
 namespace nanommo {
 

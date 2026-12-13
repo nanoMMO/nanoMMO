@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstdint>
 
-#include "terrain/noise.h"
+#include "common/terrain/noise.h"
 
 namespace nanommo {
 

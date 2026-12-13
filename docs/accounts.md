@@ -14,7 +14,7 @@
   name, its looks and where it is from the `players` table, with what Redis has on top, as that's
   newer.
 - A client gives up on a request the login server hasn't answered within five seconds,
-  `kLoginDeadline` in `protocol/login_client.h`, connecting, shaking hands and the reply together,
+  `kLoginDeadline` in `common/protocol/login_client.h`, connecting, shaking hands and the reply together,
   once it has the server's address, and says so. The login server counts each request it answers,
   and how long it took, by what came of it, on port 9467 (see [Reliability](reliability.md)). When
   Consul doesn't answer, it sends the worlds it listed in the last half a minute, as they play on
@@ -22,7 +22,7 @@
 
 ## Characters
 
-An account has up to four characters in each world (`kCharactersPerWorld`, in `protocol/limits.h`), each a row in
+An account has up to four characters in each world (`kCharactersPerWorld`, in `common/protocol/limits.h`), each a row in
 `players` with an id and a name of its own, which other players see. A name is unique in its world,
 and follows an account name's rules, 3 to 16 letters, digits and underscores. `players` has a unique
 key on the world and the name, and making a character counts and inserts in one statement, so two

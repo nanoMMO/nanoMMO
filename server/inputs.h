@@ -11,7 +11,7 @@
 #include <optional>
 
 #include "absl/status/status.h"
-#include "protocol/nanommo.pb.h"
+#include "common/protocol/nanommo.pb.h"
 #include "server/world.h"
 
 namespace nanommo {

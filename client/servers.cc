@@ -20,8 +20,8 @@
 #include "client/server_address.h"
 #include "client/settings.h"
 #include "client/translations.h"
-#include "protocol/login_client.h"
-#include "protocol/tls.h"
+#include "common/protocol/login_client.h"
+#include "common/protocol/tls.h"
 
 namespace nanommo {
 namespace {

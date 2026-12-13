@@ -7,9 +7,9 @@
 #include "absl/status/statusor.h"
 #include "client/rig.h"
 #include "client/window.h"
-#include "content/content.h"
-#include "content/figures.h"
-#include "content/rig.h"
+#include "common/content/content.h"
+#include "common/content/figures.h"
+#include "common/content/rig.h"
 #include "gtest/gtest.h"
 
 namespace {

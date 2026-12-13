@@ -13,13 +13,13 @@
 #include <vector>
 
 #include "absl/strings/str_cat.h"
+#include "common/terrain/terrain.h"
 #include "gtest/gtest.h"
 #include "server/events.h"
 #include "server/levels.h"
 #include "server/monsters.h"
 #include "server/shown.h"
 #include "server/test_content.h"
-#include "terrain/terrain.h"
 
 namespace {
 

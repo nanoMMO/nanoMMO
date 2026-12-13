@@ -9,7 +9,7 @@
 
 #include "client/offscreen.h"
 #include "client/renderer.h"
-#include "content/items.h"
+#include "common/content/items.h"
 
 namespace nanommo {
 

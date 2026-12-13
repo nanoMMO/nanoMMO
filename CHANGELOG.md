@@ -7,6 +7,24 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.116.3 (2026-12-13)
+
+The repository's top has fewer folders, with nothing the client and the servers say to each other
+changed.
+
+- The three libraries both the client and the servers link, `protocol/`, `content/` and
+  `terrain/`, are in `common/`, and their includes and header guards say so. The bot, which loads
+  the servers and plays no part in the game, is in `tools/bot/` beside the other tools, and the
+  client's translations are in `client/po/`, as the client alone reads them.
+- The servers and the bot read the content from `common/content` in the repository they were built
+  from, and from `content` beside them in the servers' download, which keeps its folders as they
+  were, as do the client's download, its APK and its page in a browser
+  (`FileSetting(name, path, released)` in `common/protocol/settings.h`).
+- The repository has no empty `tls/` folder. The certificates script makes it, as does Compose for
+  the certificates it mounts.
+- The README's GIF shows the game at this version, with the help and a game master's rain at sunset
+  in the Meadows, and Campus Martius's battle.
+
 ## 0.116.2 (2026-12-13)
 
 Written on the second live stream, on top of 0.116.1, with the game masters' commands finished

@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "client/cube.h"
-#include "terrain/terrain.h"
+#include "common/terrain/terrain.h"
 
 namespace nanommo {
 

@@ -8,8 +8,8 @@
 #include <vector>
 
 #include "absl/strings/str_cat.h"
-#include "content/text.h"
-#include "terrain/lands.h"
+#include "common/content/text.h"
+#include "common/terrain/lands.h"
 
 namespace nanommo::cinema {
 namespace {

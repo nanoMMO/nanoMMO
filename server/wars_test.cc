@@ -5,12 +5,12 @@
 #include <memory>
 #include <vector>
 
-#include "content/skills.h"
+#include "common/content/skills.h"
+#include "common/terrain/lands.h"
+#include "common/terrain/terrain.h"
 #include "gtest/gtest.h"
 #include "server/test_content.h"
 #include "server/world.h"
-#include "terrain/lands.h"
-#include "terrain/terrain.h"
 
 namespace {
 

@@ -8,10 +8,10 @@
 #include <vector>
 
 #include "client/cube.h"
-#include "content/campus.pb.h"
-#include "content/factions.h"
-#include "protocol/nanommo.pb.h"
-#include "terrain/terrain.h"
+#include "common/content/campus.pb.h"
+#include "common/content/factions.h"
+#include "common/protocol/nanommo.pb.h"
+#include "common/terrain/terrain.h"
 
 namespace nanommo {
 

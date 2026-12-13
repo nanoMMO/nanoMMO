@@ -3,8 +3,8 @@
 ## Versions
 
 The game has one version, for the client and all the servers, set by `project(nanommo VERSION ...)`
-in the top `CMakeLists.txt`. CMake writes it into `protocol/version.h`, in the build folder, from
-`protocol/version.h.in`, as it configures the build, so the code has it as `nanommo::kVersion`.
+in the top `CMakeLists.txt`. CMake writes it into `common/protocol/version.h`, in the build folder, from
+`common/protocol/version.h.in`, as it configures the build, so the code has it as `nanommo::kVersion`.
 
 - The client shows it in the bottom right corner of the login screen.
 - The client, the login server and the world server print it first thing as they start,

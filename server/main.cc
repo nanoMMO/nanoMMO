@@ -25,11 +25,11 @@
 #include "asio/ssl/context.hpp"
 #include "asio/steady_timer.hpp"
 #include "asio/thread_pool.hpp"
-#include "content/content.h"
+#include "common/content/content.h"
+#include "common/protocol/settings.h"
+#include "common/protocol/tls.h"
+#include "common/protocol/version.h"
 #include "prometheus/exposer.h"
-#include "protocol/settings.h"
-#include "protocol/tls.h"
-#include "protocol/version.h"
 #include "server/battles.h"
 #include "server/consul.h"
 #include "server/database.h"
@@ -100,8 +100,8 @@ int main(int argc, char* argv[]) {
   }
   // As its world's Campus Martius, it runs the battle land alone.
   const bool campus = nanommo::Setting("NANOMMO_CAMPUS", "") == "1";
-  const absl::StatusOr<nanommo::Content> content =
-      nanommo::ReadContent(nanommo::FileSetting("NANOMMO_CONTENT", "content"));
+  const absl::StatusOr<nanommo::Content> content = nanommo::ReadContent(
+      nanommo::FileSetting("NANOMMO_CONTENT", "common/content", "content"));
   if (!content.ok()) {
     std::cerr << "nanommo server: " << content.status() << "\n";
     return 1;

@@ -10,7 +10,7 @@
 #include "asio/io_context.hpp"
 #include "asio/ip/tcp.hpp"
 #include "asio/ssl/context.hpp"
-#include "protocol/nanommo.pb.h"
+#include "common/protocol/nanommo.pb.h"
 #include "server/accounts.h"
 #include "server/characters.h"
 #include "server/consul.h"

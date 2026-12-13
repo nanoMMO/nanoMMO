@@ -51,7 +51,7 @@ docker build --target sanitize --build-arg PRESET=tsan .
 
 AddressSanitizer stops a read outside what was allocated, and a grid's column past the end of its
 row is still inside the array, in the next row. So `Grid`, the view the terrain and the client read
-their grids through (`terrain/terrain.h`), checks each index against its own row or column, and
+their grids through (`common/terrain/terrain.h`), checks each index against its own row or column, and
 stops the program with abseil's `CHECK` at one outside it, in each build.
 
 ThreadSanitizer keeps its own record of memory at addresses that clash with the kernel's when the

@@ -8,8 +8,8 @@
 
 #include "client/atmosphere.h"
 #include "client/battle_board.h"
-#include "content/campus.h"
-#include "terrain/lands.h"
+#include "common/content/campus.h"
+#include "common/terrain/lands.h"
 
 namespace nanommo {
 

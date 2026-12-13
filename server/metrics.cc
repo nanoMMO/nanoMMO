@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-#include "protocol/version.h"
+#include "common/protocol/version.h"
 
 namespace nanommo {
 

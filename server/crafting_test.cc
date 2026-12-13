@@ -6,14 +6,14 @@
 #include <vector>
 
 #include "absl/status/status.h"
+#include "common/protocol/messages.h"
+#include "common/protocol/places.h"
+#include "common/terrain/terrain.h"
 #include "google/protobuf/util/message_differencer.h"
 #include "gtest/gtest.h"
-#include "protocol/messages.h"
-#include "protocol/places.h"
 #include "server/monsters.h"
 #include "server/test_content.h"
 #include "server/world.h"
-#include "terrain/terrain.h"
 
 namespace {
 

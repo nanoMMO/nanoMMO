@@ -6,8 +6,8 @@
 #include <map>
 
 #include "absl/container/flat_hash_map.h"
+#include "common/protocol/nanommo.pb.h"
 #include "entt/entity/registry.hpp"
-#include "protocol/nanommo.pb.h"
 
 namespace nanommo {
 

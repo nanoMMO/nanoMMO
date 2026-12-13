@@ -11,9 +11,9 @@
 
 #include "client/animator.h"
 #include "client/cube.h"
-#include "content/items.h"
-#include "protocol/nanommo.pb.h"
-#include "terrain/terrain.h"
+#include "common/content/items.h"
+#include "common/protocol/nanommo.pb.h"
+#include "common/terrain/terrain.h"
 
 namespace nanommo {
 

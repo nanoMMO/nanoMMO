@@ -6,7 +6,7 @@
 #include <vector>
 
 #include "client/atmosphere.h"
-#include "terrain/lands.h"
+#include "common/terrain/lands.h"
 
 namespace nanommo {
 

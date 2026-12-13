@@ -11,10 +11,10 @@
 #include <utility>
 #include <vector>
 
+#include "common/terrain/lands.h"
 #include "server/field.h"
 #include "server/monsters.h"
 #include "server/npcs.h"
-#include "terrain/lands.h"
 #include "tracy/Tracy.hpp"
 
 namespace nanommo {

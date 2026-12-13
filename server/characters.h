@@ -8,7 +8,7 @@
 
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
-#include "protocol/nanommo.pb.h"
+#include "common/protocol/nanommo.pb.h"
 #include "server/database.h"
 
 namespace nanommo {

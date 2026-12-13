@@ -16,7 +16,7 @@ A world takes its port as its first argument (7777 by default), and the rest fro
 | `NANOMMO_PUBLIC_HOST` | `localhost` | Where players reach it, on its port; Compose takes it from your shell |
 | `NANOMMO_METRICS_PORT` | `9464` | Where Prometheus reaches its metrics, which a second world on the machine needs another of |
 | `NANOMMO_CONSUL_HOST` | `127.0.0.1` | Where Consul is, on port 8500 |
-| `NANOMMO_CONTENT` | `content` | The content folder, in the repository it was built from (see [Content](content.md)); the image has its own |
+| `NANOMMO_CONTENT` | `common/content` | The content folder, in the repository it was built from, or `content` beside the programs in a download (see [Content](content.md)); the image has its own |
 | `NANOMMO_CAMPUS` | none | `1` makes it its world's Campus Martius, which runs the battle land alone |
 | `NANOMMO_GAME_MASTERS` | none | The characters whose game masters' commands the server takes, such as `/tp`, `/invisible` and `/battle`, by name, with commas between them (see [Game masters](gameplay.md#game-masters)) |
 
@@ -90,7 +90,7 @@ and anything else that runs a world can too, with the same rules for each, as th
 Each world has four lands, each an island of its own. They are the Meadows, where players start,
 the Ashlands, where ash and charred trees stand around lava, under a red haze, the Crypt, a dungeon
 of grey stone around a green ooze, and Campus Martius, a field of trodden grass and dust under a
-bronze light, where the factions fight. `terrain/lands.h` lists them for the server, the client
+bronze light, where the factions fight. `common/terrain/lands.h` lists them for the server, the client
 and the bots, in one order, as the server tells a client which land it's in by its place in the
 list, and lists the gates between them. [The island](island.md) has how each island grows from its
 seed, and how the client draws its ground, trees and sea.
@@ -158,11 +158,11 @@ instance's are, so a player goes there, and back, as a handover moves them (`Ser
 instance they leave saves them, issues each a token, passes their lease on, and sends a `Move`,
 which the client follows behind the loading screen.
 
-- It's open on its hours, from `content/campus.txtpb`, every day at 19:00 UTC for 30 minutes, and
+- It's open on its hours, from `common/content/campus.txtpb`, every day at 19:00 UTC for 30 minutes, and
   whenever an admin or a game master calls it open, until a time, in Redis's `campus:<world>`,
   which Redis drops as the call ends (`server/battles.h`, `scripts/campus.sh`, and `/battle` in
   the chat). It works out which once a second, in its
-  tick (`ClosesAt`, in `content/campus.h`), and says so as it changes: "Campus Martius is open
+  tick (`ClosesAt`, in `common/content/campus.h`), and says so as it changes: "Campus Martius is open
   until 19:30 UTC", and "Campus Martius has closed". The clock is the servers', in UTC.
 - It registers with Consul as its world's instance, `Ember-7779`, with `campus`, `1`, and
   `closes`, when it closes, in seconds since the epoch, or 0 while it's closed, in its Meta, and
@@ -217,7 +217,7 @@ the way. The client sends where (`Input.walk_to`), and the world finds the way a
 it, a step each tick, at a run. The keys, a swing or a skill call the walk off, and so do dying and
 going into another land.
 
-- `terrain/paths.h` marks a metre square of a land as one a player can walk on when its middle,
+- `common/terrain/paths.h` marks a metre square of a land as one a player can walk on when its middle,
   and four points 35 centimetres around it, are walkable, which keeps the way clear of the tree
   trunks.
   The world's copies of a land share its squares, made once, as the copies are made, in about ten

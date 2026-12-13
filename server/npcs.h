@@ -1,7 +1,7 @@
 #ifndef NANOMMO_SERVER_NPCS_H_
 #define NANOMMO_SERVER_NPCS_H_
 
-#include "content/npcs.h"
+#include "common/content/npcs.h"
 #include "server/world.h"
 
 namespace nanommo {

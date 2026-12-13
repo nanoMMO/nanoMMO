@@ -5,9 +5,9 @@
 #include <utility>
 
 #include "absl/status/status.h"
-#include "content/items.h"
-#include "protocol/nanommo.pb.h"
-#include "protocol/places.h"
+#include "common/content/items.h"
+#include "common/protocol/nanommo.pb.h"
+#include "common/protocol/places.h"
 
 namespace nanommo {
 

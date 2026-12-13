@@ -5,7 +5,7 @@
 The players are people, built on a skeleton of our own, which moves in ways of our own, with an
 idle, a walk, a run and a death, and the skills, Strike on Space too (see
 [Moves and fx](#moves-and-fx)). All of it is in the repo, as numbers, in
-[content/rig.txtpb](../content/rig.txtpb), so a clone has everything it needs to draw them.
+[common/content/rig.txtpb](../common/content/rig.txtpb), so a clone has everything it needs to draw them.
 
 The rig is a list of joints, each with the joint it hangs from and where it is, in metres, along
 the figure's own axes as it stands with its arms out to the sides. The joints are the hips, which
@@ -39,7 +39,7 @@ elbow does, so the blade keeps pointing ahead.
 As it loads, the client works out each motion, sixty frames a second, into raylib's own clips, which
 it plays and blends as it would any model's.
 
-A player's figure is made of parts, in [content/figures.txtpb](../content/figures.txtpb). The parts
+A player's figure is made of parts, in [common/content/figures.txtpb](../common/content/figures.txtpb). The parts
 are limbs with round ends, from one joint of the rig to another, and low-poly balls at a joint, each
 in metres, along the figure's own axes as it stands with its arms out. A part on the left can be
 mirrored onto the right. The client builds the parts' triangles where the bones rest, and binds each
@@ -51,7 +51,7 @@ chose them, making their character (see [Making a character](gameplay.md#making-
 looks are places in the lists, which each client wraps round to what the lists have, so a place out
 of range draws as one there is, the same on every client (`FeaturesOf` in `client/animator.h`, and
 `Characters::For` for the build). A character from before there was a choice has no looks, and its
-id picks one of each, as everyone's did before (`FeaturesOf` in `content/figures.h`).
+id picks one of each, as everyone's did before (`FeaturesOf` in `common/content/figures.h`).
 An item's look can have parts too, which a player who wears it has over their figure, in their
 own colours, or for a dyed one, such as the Linen Shirt, in the player's colour (see
 [Items](gameplay.md#items)). Each player in the world's message says what they wear, so everyone

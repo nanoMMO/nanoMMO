@@ -10,11 +10,11 @@
 #include <memory>
 
 #include "absl/log/absl_check.h"
-#include "content/content.h"
+#include "common/content/content.h"
+#include "common/terrain/paths.h"
+#include "common/terrain/terrain.h"
 #include "server/monsters.h"
 #include "server/npcs.h"
-#include "terrain/paths.h"
-#include "terrain/terrain.h"
 
 // A client can send any input, so the fuzzer plays with any input, and checks
 // what the world has to keep true.

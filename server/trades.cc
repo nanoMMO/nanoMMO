@@ -7,9 +7,9 @@
 #include <set>
 #include <utility>
 
+#include "common/protocol/messages.h"
+#include "common/protocol/places.h"
 #include "google/protobuf/util/message_differencer.h"
-#include "protocol/messages.h"
-#include "protocol/places.h"
 
 namespace nanommo {
 

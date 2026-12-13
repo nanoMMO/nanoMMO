@@ -4,8 +4,8 @@
 #include <cstdint>
 #include <optional>
 
-#include "content/items.h"
-#include "protocol/nanommo.pb.h"
+#include "common/content/items.h"
+#include "common/protocol/nanommo.pb.h"
 
 namespace nanommo {
 

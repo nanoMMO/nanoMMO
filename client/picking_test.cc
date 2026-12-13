@@ -7,8 +7,8 @@
 #include <optional>
 #include <vector>
 
+#include "common/terrain/terrain.h"
 #include "gtest/gtest.h"
-#include "terrain/terrain.h"
 
 namespace {
 

@@ -19,9 +19,9 @@
 
 #include "absl/strings/match.h"
 #include "absl/strings/str_cat.h"
-#include "content/campus.h"
-#include "content/factions.h"
-#include "protocol/messages.h"
+#include "common/content/campus.h"
+#include "common/content/factions.h"
+#include "common/protocol/messages.h"
 #include "server/field.h"
 #include "server/interest.h"
 #include "server/levels.h"

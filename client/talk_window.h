@@ -8,8 +8,8 @@
 #include <vector>
 
 #include "client/animator.h"
-#include "protocol/chat.h"
-#include "protocol/nanommo.pb.h"
+#include "common/protocol/chat.h"
+#include "common/protocol/nanommo.pb.h"
 
 namespace nanommo {
 

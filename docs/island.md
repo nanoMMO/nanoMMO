@@ -2,7 +2,7 @@
 
 Each land's island comes from a seed, a number, which is the game server's `NANOMMO_WORLD_SEED`, 1 by
 default, plus the land's own (see [Lands](worlds.md#lands)). The server sends it to each client with the
-client's own id, and both make the same island from it, in `terrain/`, so the island itself never
+client's own id, and both make the same island from it, in `common/terrain/`, so the island itself never
 goes over the network.
 
 - The ground is a grid of cells two metres across, 256 of them along each side, so 512 metres, with
@@ -24,7 +24,7 @@ The server and the clients have to make the same heights and trees to the last b
 decides where the trees are in the way, and the client draws them. Compilers for Arm, and for x86
 with `-march` options that have FMA, fuse a multiply and an add into one instruction, which rounds
 once instead of twice, so the same code would make a slightly different island on a Mac than on an
-x86 server. `terrain/CMakeLists.txt` turns that off with `-ffp-contract=off`, and the noise uses
+x86 server. `common/terrain/CMakeLists.txt` turns that off with `-ffp-contract=off`, and the noise uses
 no `std::sin` or `std::pow`, whose results differ between standard libraries. The terrain test pins a
 fingerprint of the whole island, its heights and its trees, so a machine that makes another island
 fails it.

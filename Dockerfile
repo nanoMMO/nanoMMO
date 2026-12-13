@@ -70,7 +70,7 @@ RUN --mount=type=cache,target=/root/.cache/ccache \
  && cmake --build --preset tidy \
  && ccache --show-stats \
  && run-clang-tidy -quiet -p build-tidy \
-      '^/src/(server|gateway|bot|client|protocol|content|terrain|tools/fuzz)/(?!.*_test\.cc)'
+      '^/src/(server|gateway|client|common/protocol|common/content|common/terrain|tools/bot|tools/fuzz)/(?!.*_test\.cc)'
 
 FROM clang AS coverage
 # scripts/coverage/report.py writes the report's own pages.
@@ -92,7 +92,7 @@ RUN apt-get update \
 
 FROM runtime AS server
 COPY --from=test /src/build/bin/nanommo_server /usr/local/bin/
-COPY content/*.txtpb /usr/local/share/nanommo/content/
+COPY common/content/*.txtpb /usr/local/share/nanommo/content/
 ENV NANOMMO_CONTENT=/usr/local/share/nanommo/content
 USER ubuntu
 EXPOSE 7777 7777/udp 9464
@@ -126,7 +126,7 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends libssl3t64 \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=test /src/build/bin/nanommo_bot /usr/local/bin/
-COPY content/*.txtpb /usr/local/share/nanommo/content/
+COPY common/content/*.txtpb /usr/local/share/nanommo/content/
 ENV NANOMMO_CONTENT=/usr/local/share/nanommo/content
 USER ubuntu
 ENTRYPOINT ["nanommo_bot"]
@@ -145,7 +145,7 @@ ENTRYPOINT ["certificates.sh"]
 FROM scratch AS server-package
 COPY --from=test /src/build/bin/nanommo_server /src/build/bin/nanommo_login \
      /src/build/bin/nanommo_saver /src/build/bin/nanommo_gateway /bin/
-COPY content/*.txtpb /content/
+COPY common/content/*.txtpb /content/
 COPY scripts/certificates.sh /scripts/
 
 # The client for Linux, as a release's download, which
@@ -221,7 +221,7 @@ RUN mkdir /opt/flamegraph \
  && rm /tmp/*.tar.gz
 ENV PATH=/opt/flamegraph:$PATH
 COPY --from=profile-build /src/build-profile/bin/nanommo_server /usr/local/bin/
-COPY content/*.txtpb /usr/local/share/nanommo/content/
+COPY common/content/*.txtpb /usr/local/share/nanommo/content/
 ENV NANOMMO_CONTENT=/usr/local/share/nanommo/content
 COPY tools/bench/profile.sh /usr/local/bin/
 EXPOSE 7777 7777/udp 9464 8086
@@ -264,7 +264,7 @@ WORKDIR /nanommo
 COPY . .
 # And the translations: the template as the sources have it, each language
 # merged with it, and each translation one the client can show.
-RUN find server gateway bot client tools/cheat protocol content terrain tools/fuzz tools/cinema -name '*.cc' -o -name '*.h' \
+RUN find server gateway tools/bot client tools/cheat common tools/fuzz tools/cinema -name '*.cc' -o -name '*.h' \
  | xargs clang-format --dry-run --Werror \
- && cpplint --root=.. --recursive --quiet server gateway bot client tools/cheat protocol content terrain tools/fuzz tools/cinema \
+ && cpplint --root=.. --recursive --quiet server gateway tools/bot client tools/cheat common tools/fuzz tools/cinema \
  && python3 scripts/po.py check

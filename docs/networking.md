@@ -43,7 +43,7 @@ This is how the world gets there over UDP.
   the worlds keep coming over TCP.
 - The players and the monsters go out in parts of up to 1,200 bytes, so that each fits in a packet and
   IP doesn't split it into fragments, which would all be lost with any one of them. A lost part leaves
-  its players and monsters where they were for a tick. `protocol/parts.h` splits the world and
+  its players and monsters where they were for a tick. `common/protocol/parts.h` splits the world and
   puts it back together. Each part ends with what's the player's own, their id, experience, seed,
   land, cooldowns and the skills they know, so the parts leave room for that, for the nine skills
   a hotbar holds.
@@ -62,7 +62,7 @@ would be hidden in the fog anyway.
   (`Watched`), and a monster looks for players in its cell and the eight round it (`Around`, see
   [Monsters, health and levels](gameplay.md#monsters-health-and-levels)).
 - Each player and monster is serialized once a tick, into a piece, and a world is pieces, one after
-  another, which protobuf reads as one message (`protocol/parts.h`). Over UDP, the pieces are packed
+  another, which protobuf reads as one message (`common/protocol/parts.h`). Over UDP, the pieces are packed
   into the parts. The players in a cell are sent the same players and monsters, and each client's
   world leaves out what it has already (see [Only what's changed](#only-whats-changed)).
 - Names, levels and the most health a unit can have go out once a second, and the client keeps the

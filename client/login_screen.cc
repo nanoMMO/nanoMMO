@@ -25,9 +25,9 @@
 #include "client/text_field.h"
 #include "client/theme.h"
 #include "client/translations.h"
+#include "common/protocol/limits.h"
+#include "common/protocol/version.h"
 #include "extras/IconsFontAwesome6.h"
-#include "protocol/limits.h"
-#include "protocol/version.h"
 
 namespace nanommo {
 

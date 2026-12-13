@@ -1,7 +1,7 @@
 #ifndef NANOMMO_SERVER_WALKING_H_
 #define NANOMMO_SERVER_WALKING_H_
 
-#include "terrain/terrain.h"
+#include "common/terrain/terrain.h"
 
 namespace nanommo {
 

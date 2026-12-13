@@ -6,7 +6,7 @@
 #include <optional>
 #include <string>
 
-#include "protocol/nanommo.pb.h"
+#include "common/protocol/nanommo.pb.h"
 
 namespace nanommo {
 

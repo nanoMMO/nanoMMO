@@ -1,8 +1,8 @@
 #include "client/nameplates.h"
 
 #include "client/animator.h"
+#include "common/protocol/nanommo.pb.h"
 #include "gtest/gtest.h"
-#include "protocol/nanommo.pb.h"
 
 TEST(Nameplates, LeaveTheDeadMonstersBare) {
   nanommo::Figure skeleton{.name = "Skeleton", .monster = true};

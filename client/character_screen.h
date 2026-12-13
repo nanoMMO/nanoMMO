@@ -10,9 +10,9 @@
 #include "client/animator.h"
 #include "client/offscreen.h"
 #include "client/renderer.h"
-#include "content/factions.h"
-#include "content/items.h"
-#include "protocol/nanommo.pb.h"
+#include "common/content/factions.h"
+#include "common/content/items.h"
+#include "common/protocol/nanommo.pb.h"
 
 namespace nanommo {
 

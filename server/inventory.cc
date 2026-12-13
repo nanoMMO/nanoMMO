@@ -7,7 +7,7 @@
 #include <utility>
 
 #include "absl/status/status.h"
-#include "protocol/messages.h"
+#include "common/protocol/messages.h"
 
 namespace nanommo {
 

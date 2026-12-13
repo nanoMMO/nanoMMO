@@ -7,7 +7,7 @@
 #include <vector>
 
 #include "client/triangles.h"
-#include "terrain/terrain.h"
+#include "common/terrain/terrain.h"
 
 namespace nanommo {
 

@@ -6,7 +6,7 @@
 #include <vector>
 
 #include "absl/strings/numbers.h"
-#include "protocol/messages.h"
+#include "common/protocol/messages.h"
 
 namespace nanommo {
 

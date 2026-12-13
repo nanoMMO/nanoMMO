@@ -19,8 +19,8 @@
 #include "client/foley.h"
 #include "client/synth.h"
 #include "client/window.h"
-#include "content/content.h"
-#include "terrain/lands.h"
+#include "common/content/content.h"
+#include "common/terrain/lands.h"
 
 namespace {
 

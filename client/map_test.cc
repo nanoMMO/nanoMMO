@@ -3,9 +3,9 @@
 #include <raylib.h>
 
 #include "client/atmosphere.h"
+#include "common/terrain/lands.h"
+#include "common/terrain/terrain.h"
 #include "gtest/gtest.h"
-#include "terrain/lands.h"
-#include "terrain/terrain.h"
 
 namespace {
 

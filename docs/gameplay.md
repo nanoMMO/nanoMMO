@@ -34,7 +34,7 @@ wheel.
   its colour.
 
 The names of the builds and of the ways to wear the hair are in the content, as `Build.name` in
-`content/rig.txtpb` and `Hair.name` in `content/figures.txtpb` (see [Content](content.md)), and a
+`common/content/rig.txtpb` and `Hair.name` in `common/content/figures.txtpb` (see [Content](content.md)), and a
 look is a place in those lists
 ([decision 44](decisions/0044-looks-are-chosen-once-and-names-show-over-whoever-is-pointed-at-or-picked.md)).
 
@@ -48,7 +48,7 @@ run, played at 0.4 of its speed, which puts the feet at the walking speed. It re
 from the file's inverse bind matrices, as raylib binds the mesh to where the bones rest, and the
 skeleton's arms rest about 70 degrees from where its mesh was bound.
 
-The server spawns the monsters that `content/monsters.txtpb` lists (see [Content](content.md)), with three monsters
+The server spawns the monsters that `common/content/monsters.txtpb` lists (see [Content](content.md)), with three monsters
 around the middle of each land, and up to three more at each of its camps, forty in the Meadows and
 the Ashlands and twenty-four in the Crypt, which the land's seed places between the beach and the
 rock, at least thirty metres from the middle. The camps are darts thrown at the land. A place too
@@ -159,7 +159,7 @@ still in it. The plain skeleton only swings, so that new players learn that firs
   living player in the shape, less the armour they wear, down to one, as a swing does. Then it
   fights on. Its cooldown starts as it starts, and runs down whatever the monster does.
 - The shape stays where and how the monster aimed it as it started (`World::LandSkill`, and
-  `InShape` in `content/monsters.h`), so a player who steps out is out, wherever the monster goes. A
+  `InShape` in `common/content/monsters.h`), so a player who steps out is out, wherever the monster goes. A
   push doesn't stop a skill, or move its shape, so a kick that knocks the monster away doesn't save
   whoever stays where they were. A throw calls it off, as it does a swing.
 - Your own swing or skill holds you where you are until it's over, Strike for 1.1 seconds, so let
@@ -178,7 +178,7 @@ still in it. The plain skeleton only swings, so that new players learn that firs
   fills with it, with the skill's name. Both go once it lands, or the monster dies.
 - The game's bots run out of a shape they're in, straight away from the monster, to a metre past
   its end, or out of a cone by its side, where that's nearer, as it is in a narrow one (`StepOut`,
-  in `bot/wander.h`), and then think again.
+  in `tools/bot/wander.h`), and then think again.
 
 ## The world boss
 
@@ -235,7 +235,7 @@ monsters file's order, the Bone Storm first.
   `Monster.phase`. Its name is over its head while the pointer's on it, or it's picked, as any
   monster's is, and a click anywhere on it picks it, as a monster's box for the mouse is as tall
   as its kind, and as much wider.
-- The game's bots go for a boss within sixty metres of them (`kJoinTheFight`, in `bot/quests.h`),
+- The game's bots go for a boss within sixty metres of them (`kJoinTheFight`, in `tools/bot/quests.h`),
   as the Colossus is of the middle of the Meadows, before anything else, and back to it after each
   skill they run out of, and after dying, so the bots that fill a world take it on together.
 
@@ -244,7 +244,7 @@ monsters file's order, the Bone Storm first.
 A skill is a move with a cooldown. Each player knows Strike and the swings it goes on into, on
 Space, and the thrust from the start, and learns the others from a trainer (see
 [Learning skills](#learning-skills)). For now, while we try them out, each of the sixteen in
-`content/skills.txtpb` is from level one.
+`common/content/skills.txtpb` is from level one.
 
 | Skill | From level | Cooldown | What it does |
 |---|---|---|---|
@@ -387,7 +387,7 @@ mistake loses nobody's.
 Some NPCs give quests, which ask you to kill a number of one kind of monster. In the Meadows, the
 guard asks for three skeletons from around the gate, for 150 experience and two health potions. In
 the Ashlands, the ash warden asks for five Ash Skeletons, for 400 experience and the Ash Buckler.
-The healers, in both lands, ask for four from the Crypt. Each quest is in `content/quests.txtpb`, with its name, its giver's
+The healers, in both lands, ask for four from the Crypt. Each quest is in `common/content/quests.txtpb`, with its name, its giver's
 kind of NPC, what they say giving it, what it asks you to kill and how many, and the experience and
 prizes it gives (see [Content](content.md)). A new quest of the same sort is another entry, and needs
 no code.
@@ -439,7 +439,7 @@ your sword.
   tick to each player when the tick ends, in one message, which has nothing but chat in it.
 - Chat goes over TCP, even to a client that gets the world over UDP, as each line has to arrive,
   while a world that's lost is replaced by the next one.
-- The server cleans each line (`protocol/chat.h`). Control characters, such as a new line, become
+- The server cleans each line (`common/protocol/chat.h`). Control characters, such as a new line, become
   spaces, so nobody can start a line that looks like someone else's, and the spaces at either end
   go. An empty line, or one longer than 200 bytes, goes nowhere. Protobuf refuses a line that
   isn't UTF-8.
@@ -613,7 +613,7 @@ room for a Bone Sword first." A player can start or stop three times at once, an
 second, and nothing starts while the world hands its players over to its next instance. What you're
 making, and how long you've been at it, comes in your own part of each world, as your wait to come
 back does (see [Networking](networking.md#what-crafting-sends)). Each thing made is an event for the
-analytics, `craft`, with the item and how many. The recipes are in `content/recipes.txtpb` (see
+analytics, `craft`, with the item and how many. The recipes are in `common/content/recipes.txtpb` (see
 [Content](content.md)), and a new one is another entry, which needs no code.
 
 ## Duels
@@ -739,7 +739,7 @@ herald's id, and the world says "You've joined Concordia." in the chat.
 - The faction's name is the same in each language, as it's Latin. The heralds' names are
   translated, as the other NPCs' are.
 
-The factions are in the content, in `content/factions.txtpb`, each with its colour and its
+The factions are in the content, in `common/content/factions.txtpb`, each with its colour and its
 herald, a kind of NPC (see [Content](content.md)). A player's faction is in the tick's save, as
 their skills are, and the saver writes it to `players.faction`, from V18, only where there's none
 yet ([Saving players](saving.md)). Why a faction is chosen at a herald, once, and why guilds have
@@ -824,9 +824,9 @@ closed, the window says when it opens: "Campus Martius opens every day at 19:00 
 - An admin can open it out of its hours (see [Deployment](deployment.md#campus-martius)).
 - Offline, there's no Campus Martius, and a herald's window says when it opens.
 
-The field is a land of its own, `Campus Martius` in `terrain/lands.h`, from the world's seed and
+The field is a land of its own, `Campus Martius` in `common/terrain/lands.h`, from the world's seed and
 3000, with a clearing of 56 metres, and its hours, bases, standards and towers are in the content,
-in `content/campus.txtpb` (see [Content](content.md)). The standards' bosses and the towers are
+in `common/content/campus.txtpb` (see [Content](content.md)). The standards' bosses and the towers are
 entities in EnTT, in the battle land's world's `Field` (`server/field.h`), beside its players and
 monsters, which keeps the score too, and the clients get them as monsters (see
 [Networking](networking.md#campus-martiuss-messages)). Why they're entities is

@@ -8,9 +8,9 @@
 #include <utility>
 #include <vector>
 
-#include "content/monsters.h"
+#include "common/content/monsters.h"
+#include "common/terrain/terrain.h"
 #include "server/world.h"
-#include "terrain/terrain.h"
 
 namespace nanommo {
 

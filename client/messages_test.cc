@@ -7,9 +7,9 @@
 #include <string>
 
 #include "client/translations.h"
-#include "content/content.h"
+#include "common/content/content.h"
+#include "common/protocol/messages.h"
 #include "gtest/gtest.h"
-#include "protocol/messages.h"
 
 namespace {
 

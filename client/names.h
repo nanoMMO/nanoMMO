@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 
-#include "content/content.h"
+#include "common/content/content.h"
 
 namespace nanommo {
 

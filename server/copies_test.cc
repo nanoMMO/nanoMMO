@@ -4,11 +4,11 @@
 #include <chrono>
 #include <cstdint>
 
-#include "content/content.h"
-#include "content/monsters.h"
+#include "common/content/content.h"
+#include "common/content/monsters.h"
+#include "common/terrain/lands.h"
 #include "gtest/gtest.h"
 #include "server/world.h"
-#include "terrain/lands.h"
 
 namespace {
 

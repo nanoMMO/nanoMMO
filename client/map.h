@@ -10,8 +10,8 @@
 
 #include "client/animator.h"
 #include "client/standards.h"
-#include "terrain/lands.h"
-#include "terrain/terrain.h"
+#include "common/terrain/lands.h"
+#include "common/terrain/terrain.h"
 
 namespace nanommo {
 

@@ -5,7 +5,7 @@
 #include <cstring>
 #include <vector>
 
-#include "content/skills.h"
+#include "common/content/skills.h"
 
 namespace nanommo {
 

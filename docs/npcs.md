@@ -15,7 +15,7 @@ players, with its name over it in green while the pointer's on it, or always, wi
 settings (see [Names over heads](gameplay.md#names-over-heads)), and the mark of a quest for you
 over it either way.
 
-Kinds of NPC, and where each NPC stands, are in `content/npcs.txtpb` (see [Content](content.md)).
+Kinds of NPC, and where each NPC stands, are in `common/content/npcs.txtpb` (see [Content](content.md)).
 The server leaves out an NPC whose ground isn't walkable, which another world's seed could do.
 
 An NPC isn't a monster that stands still. It has no health, level or experience, and nothing to
@@ -29,7 +29,7 @@ server starts.
 - They never change either, so they go out once a second, with the names and levels, in every
   twentieth world, by kind.
 - The client keeps each NPC for three seconds after the world it last came in was sent
-  (`kNpcTimeout`, in `protocol/parts.h`), so one lost datagram, or two, doesn't make them blink out
+  (`kNpcTimeout`, in `common/protocol/parts.h`), so one lost datagram, or two, doesn't make them blink out
   over UDP. It drops one that's been gone for longer, such as when you walk away from it, and a new
   land starts with none.
 - The client draws every NPC as a person, on the players' characters, in what its kind wears, with
@@ -68,7 +68,7 @@ curl localhost:8000/v1/completions -H 'Content-Type: application/json' \
 - A click on the world makes a ray from the camera through the mouse (raylib's
   `GetScreenToWorldRay`), and the client picks the nearest NPC that talks along it, by a box around
   where a person stands (`GetRayCollisionBox`, in `client/picking.h`), if you're within talking
-  reach of it (`kTalkReach`, four metres, in `content/npcs.h`, which the server holds you to too).
+  reach of it (`kTalkReach`, four metres, in `common/content/npcs.h`, which the server holds you to too).
   The cursor is a hand over one you can click. Each NPC says whether it talks, from its kind.
 - The words go to the server with your input, as `talk`, with the NPC's id. The server checks that
   the NPC is in your land and talks, and that you're within four metres of it, and cleans the words

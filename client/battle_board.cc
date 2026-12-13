@@ -15,8 +15,8 @@
 #include "client/guild_window.h"
 #include "client/names.h"
 #include "client/theme.h"
+#include "common/terrain/lands.h"
 #include "extras/IconsFontAwesome6.h"
-#include "terrain/lands.h"
 
 namespace nanommo {
 

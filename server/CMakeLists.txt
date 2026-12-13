@@ -87,8 +87,8 @@ target_link_libraries(nanommo_server_tests PRIVATE nanommo_server_core GTest::gt
 # The server's test talks TLS with the certificates the protocol tests made.
 add_dependencies(nanommo_server_tests nanommo_test_certificates)
 target_compile_definitions(nanommo_server_tests PRIVATE
-  NANOMMO_TEST_TLS="${PROJECT_BINARY_DIR}/protocol/tls"
-  NANOMMO_CONTENT="${PROJECT_SOURCE_DIR}/content"
+  NANOMMO_TEST_TLS="${PROJECT_BINARY_DIR}/common/protocol/tls"
+  NANOMMO_CONTENT="${PROJECT_SOURCE_DIR}/common/content"
 )
 
 include(GoogleTest)

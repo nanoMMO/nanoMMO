@@ -16,7 +16,7 @@ the client translates (see [The servers' sentences](#the-servers-sentences)). Wh
 
 ## How it works
 
-The translations are gettext's PO files, in `po/`. There's `nanommo.pot`, the template, with each
+The translations are gettext's PO files, in `client/po/`. There's `nanommo.pot`, the template, with each
 string in English, and a file for each language, `ro.po`, with what each is in Romanian. The build
 copies the folder next to the client, as it does the fonts, and the web build preloads it into the
 page (see [The client in a browser](web.md)). The client reads a language's file with a reader of its
@@ -66,7 +66,7 @@ calls below.
 ## The servers' sentences
 
 The servers don't know each player's language, and a world has players in every one at once, so
-what they say goes to the client as a `Message` (`protocol/nanommo.proto`). A message has its
+what they say goes to the client as a `Message` (`common/protocol/nanommo.proto`). A message has its
 English, with `$0` to `$9`, which is its key, as a client string's English is, and what goes in each
 placeholder, its args. The client translates it as the chat draws it, with `Translated`
 (`client/messages.h`), and the login screen as the reply comes.
@@ -81,7 +81,7 @@ placeholder, its args. The client translates it as the chat draws it, with `Tran
 
 - On the servers, `Msg` makes a sentence, and `MsgN` a plural, from its English and a part for each
   placeholder, whether a number, a `Name`, `Of` the content, or another sentence
-  (`protocol/messages.h`), as in
+  (`common/protocol/messages.h`), as in
   `Msg("Your bag is full. Make room for $0 first.", Of(items, cap, 1))`. Each has its English too,
   "a Cap" or "3 Bones" as before, which the servers' tests read, and `English` says a message again
   from the content's names, as a test hears it from a server.
@@ -119,12 +119,12 @@ scripts/po.py check
 
 - `extract` finds each string the client's sources hand to `Tr`, `TrN`, `TrLabel` or `N_`, or to
   one of the helpers that translate, each sentence the servers make with `Msg` or `MsgN`, in
-  `protocol/` and `server/`, and the content's names, with a plural for each item, and writes
-  `po/nanommo.pot`, the same way each time, with where each is from. A comment above a call,
+  `common/protocol/` and `server/`, and the content's names, with a plural for each item, and writes
+  `client/po/nanommo.pot`, the same way each time, with where each is from. A comment above a call,
   starting `// Translators:`, goes with its string, for whoever translates it, and a server's says
   what goes in its placeholders. A sentence the servers and the client both have, such as "$0
   gold", is one string.
-- `update` merges the template into each `po/*.po`, as gettext's `msgmerge` would. A translation
+- `update` merges the template into each `client/po/*.po`, as gettext's `msgmerge` would. A translation
   stays with its string, a string that's changed a little gets the old translation, marked fuzzy
   for someone to look at, and one that's gone stays at the end, obsolete, for a string that comes
   back.
@@ -137,12 +137,12 @@ scripts/po.py check
   would cut it off, and a letter a language shouldn't have, such as ş for ș in Romanian. A plural's
   forms can leave out the count, as Romanian's for one does, but between them they have the
   English's placeholders. It prints how many each language has translated.
-- The client's tests read each file in `po/` with the client's own reader too, so that one the
+- The client's tests read each file in `client/po/` with the client's own reader too, so that one the
   check reads, the client can.
 
 ## Another language
 
-1. Copy `po/nanommo.pot` to `po/<code>.po`, with the language's code, such as `fr`, and in its
+1. Copy `client/po/nanommo.pot` to `client/po/<code>.po`, with the language's code, such as `fr`, and in its
    header, `Language:` the code, and `Plural-Forms:` the language's rule, from
    [gettext's list](https://www.gnu.org/software/gettext/manual/html_node/Plural-forms.html).
 2. Translate it, and run `scripts/po.py update` and `scripts/po.py check`.

@@ -7,8 +7,8 @@
 
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
-#include "content/items.h"
-#include "protocol/nanommo.pb.h"
+#include "common/content/items.h"
+#include "common/protocol/nanommo.pb.h"
 #include "server/inventory.h"
 
 namespace nanommo {

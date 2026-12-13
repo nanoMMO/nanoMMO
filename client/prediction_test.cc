@@ -1,8 +1,8 @@
 #include "client/prediction.h"
 
+#include "common/terrain/terrain.h"
 #include "gtest/gtest.h"
 #include "server/walking.h"
-#include "terrain/terrain.h"
 
 namespace {
 

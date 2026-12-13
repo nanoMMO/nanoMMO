@@ -2,7 +2,7 @@
 
 #include <iostream>
 
-#include "terrain/lands.h"
+#include "common/terrain/lands.h"
 
 namespace nanommo {
 

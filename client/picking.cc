@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-#include "content/npcs.h"
+#include "common/content/npcs.h"
 
 namespace nanommo {
 namespace {

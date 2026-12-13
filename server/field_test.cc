@@ -9,13 +9,13 @@
 #include <utility>
 #include <vector>
 
-#include "content/content.h"
+#include "common/content/content.h"
+#include "common/terrain/lands.h"
+#include "common/terrain/terrain.h"
 #include "gtest/gtest.h"
 #include "server/monsters.h"
 #include "server/test_content.h"
 #include "server/world.h"
-#include "terrain/lands.h"
-#include "terrain/terrain.h"
 
 namespace {
 

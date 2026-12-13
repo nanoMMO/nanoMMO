@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(nanommo VERSION 0.116.2 LANGUAGES CXX)
+project(nanommo VERSION 0.116.3 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -265,7 +265,7 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(httplib)
 
 # smollerGraph, the graph database from its own series, as a library, for
-# checking the content as a graph (content/graph.h). It names Abseil, and its
+# checking the content as a graph (common/content/graph.h). It names Abseil, and its
 # sg names httplib, as we do, so, declared after both, it builds with ours,
 # httplib's lookups set for ThreadSanitizer; its tests, and the GoogleTest
 # they use, stay out when another project fetches it.
@@ -365,14 +365,14 @@ if(NANOMMO_FUZZ)
   add_compile_options(-fsanitize=fuzzer-no-link)
 endif()
 
-add_subdirectory(protocol)
-add_subdirectory(content)
-add_subdirectory(terrain)
+add_subdirectory(common/protocol)
+add_subdirectory(common/content)
+add_subdirectory(common/terrain)
 add_subdirectory(server)
 add_subdirectory(client)
 if(NOT NANOMMO_CLIENT_ONLY)
   add_subdirectory(gateway)
-  add_subdirectory(bot)
+  add_subdirectory(tools/bot)
   add_subdirectory(tools/cheat)
   add_subdirectory(tools/cinema)
 endif()
@@ -441,5 +441,5 @@ if(DOXYGEN_FOUND AND NOT NANOMMO_CLIENT_ONLY)
     docs/debugging.md
     docs/releases.md
     docs/decisions/README.md docs/decisions
-    protocol content terrain server gateway bot client tools/cheat tools/cinema)
+    common server gateway tools/bot client tools/cheat tools/cinema)
 endif()

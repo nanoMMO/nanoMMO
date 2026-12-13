@@ -14,7 +14,7 @@
 #include "absl/status/statusor.h"
 #include "absl/strings/str_cat.h"
 #include "absl/time/time.h"
-#include "protocol/settings.h"
+#include "common/protocol/settings.h"
 #include "server/recorder.h"
 #include "server/redis.h"
 

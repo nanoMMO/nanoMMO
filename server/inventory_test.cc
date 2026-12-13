@@ -7,7 +7,7 @@
 #include <utility>
 #include <vector>
 
-#include "content/items.h"
+#include "common/content/items.h"
 #include "gtest/gtest.h"
 #include "server/test_content.h"
 

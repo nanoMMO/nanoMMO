@@ -8,9 +8,9 @@
 #include <map>
 #include <random>
 
+#include "common/terrain/terrain.h"
 #include "gtest/gtest.h"
 #include "server/test_content.h"
-#include "terrain/terrain.h"
 
 namespace {
 

@@ -20,8 +20,8 @@
 #include "client/safe_area.h"
 #include "client/theme.h"
 #include "client/translations.h"
+#include "common/protocol/places.h"
 #include "extras/IconsFontAwesome6.h"
-#include "protocol/places.h"
 #include "server/inventory.h"
 
 namespace nanommo {

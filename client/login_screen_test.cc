@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <vector>
 
-#include "content/items.h"
+#include "common/content/items.h"
 #include "gtest/gtest.h"
 
 namespace {

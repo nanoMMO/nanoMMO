@@ -62,7 +62,7 @@ together from the world's parts as the client does, and turns in a quest it's do
 there, or goes after the nearest monster a quest it's on asks for, or takes a quest it hasn't done
 from an NPC there who gives it. It runs there, and swings, or takes or turns in the quest, so that
 the servers count kills and save quests as they would players'. Before its quests, a bot swears
-to a faction, each in turn by its number (`FactionFor`, in `bot/factions.h`), unless its world
+to a faction, each in turn by its number (`FactionFor`, in `tools/bot/factions.h`), unless its world
 shows it sworn already. It walks to the faction's herald, where it sees them, or where the NPCs file
 stands them in its land, and swears there, or gives up if nobody's there, so the crowd in the
 Meadows wears all three colours within a few seconds of arriving (see
@@ -76,7 +76,7 @@ numbers are in Red, and the even ones in Blue, whose first bots found them, take
 the rest in, by name. Until all its side is in, each bot waits at its side's camp, in lines of five
 8 metres west (Red) or east (Blue) of where new players come in, or for a minute and a half after
 it joined, and then, in their guild, a bot goes for the nearest enemy it can see, before monsters
-and quests (`bot/war.h`), so the two sides charge each other in lines. In place of `war`, the swarm
+and quests (`tools/bot/war.h`), so the two sides charge each other in lines. In place of `war`, the swarm
 can take `campus`, which sends it to Campus Martius while it's open with over a minute left. Each
 sworn bot goes to its faction's herald, before its quests, and asks to go. There, one bot in two, by
 its number, fights a rival who comes within 6 metres of it first, and the rest go straight for a
@@ -85,7 +85,7 @@ that a faction's bots spread over the standards, and each has some who fight for
 fight those round it. Once its faction holds two standards, a bot goes for the nearest tower
 standing that isn't its faction's first, so a faction that's won the middle charges the other
 bases. With none left, a bot goes for the nearest rival it can see, or the middle of the field
-(`bot/campus.h`). It follows the `Move` there and back as it follows a handover's.
+(`tools/bot/campus.h`). It follows the `Move` there and back as it follows a handover's.
 
 ```bash
 ./build/bin/nanommo_bot localhost localhost 100 10

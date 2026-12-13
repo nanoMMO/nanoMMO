@@ -80,6 +80,6 @@ authority of our own, which `scripts/certificates.sh` makes the first time (see 
 The client asks the login server on `localhost`, or on the host you give it, and how to play from
 another computer is in [Getting started](docs/getting-started.md#6-play-from-another-computer).
 
-`protocol/nanommo.proto` is the contract between the client and the servers. The build runs protoc on
+`common/protocol/nanommo.proto` is the contract between the client and the servers. The build runs protoc on
 it, and all sides use the C++ it generates. Items, monsters and NPCs are data (see
 [Content](docs/content.md)).

@@ -5,7 +5,7 @@
 
 #include <vector>
 
-#include "content/rig.pb.h"
+#include "common/content/rig.pb.h"
 
 namespace nanommo {
 

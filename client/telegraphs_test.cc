@@ -2,9 +2,9 @@
 
 #include <cstdint>
 
-#include "content/monsters.h"
+#include "common/content/monsters.h"
+#include "common/protocol/nanommo.pb.h"
 #include "gtest/gtest.h"
-#include "protocol/nanommo.pb.h"
 
 namespace {
 

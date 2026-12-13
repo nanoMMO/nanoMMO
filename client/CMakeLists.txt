@@ -49,7 +49,7 @@ if(ANDROID)
     ${ANDROID_NDK}/sources/android/native_app_glue)
 endif()
 
-file(GLOB content_files CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/content/*.txtpb)
+file(GLOB content_files CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/common/content/*.txtpb)
 add_custom_target(nanommo_client_assets ALL
   COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
     ${PROJECT_SOURCE_DIR}/assets/monsters
@@ -70,7 +70,7 @@ add_custom_target(nanommo_client_assets ALL
     ${PROJECT_SOURCE_DIR}/assets/fonts
     ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/fonts
   COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
-    ${PROJECT_SOURCE_DIR}/po
+    ${CMAKE_CURRENT_SOURCE_DIR}/po
     ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/po
   COMMAND ${CMAKE_COMMAND} -E make_directory
     ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/content
@@ -194,8 +194,8 @@ add_executable(nanommo_client_tests
 target_link_libraries(nanommo_client_tests PRIVATE nanommo_client_core GTest::gtest_main)
 add_dependencies(nanommo_client_tests nanommo_client_assets)
 target_compile_definitions(nanommo_client_tests PRIVATE
-  NANOMMO_CONTENT="${PROJECT_SOURCE_DIR}/content"
-  NANOMMO_PO="${PROJECT_SOURCE_DIR}/po"
+  NANOMMO_CONTENT="${PROJECT_SOURCE_DIR}/common/content"
+  NANOMMO_PO="${CMAKE_CURRENT_SOURCE_DIR}/po"
 )
 
 include(GoogleTest)

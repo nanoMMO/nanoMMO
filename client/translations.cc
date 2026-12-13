@@ -21,7 +21,7 @@
 #include "absl/strings/numbers.h"
 #include "absl/strings/str_cat.h"
 #include "client/files.h"
-#include "content/text.h"
+#include "common/content/text.h"
 
 namespace nanommo {
 

@@ -27,8 +27,8 @@
 #include "client/telegraphs.h"
 #include "client/trees.h"
 #include "client/weather.h"
-#include "content/content.h"
-#include "terrain/terrain.h"
+#include "common/content/content.h"
+#include "common/terrain/terrain.h"
 
 namespace nanommo {
 

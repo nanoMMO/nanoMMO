@@ -16,7 +16,7 @@
 #include "client/camera.h"
 #include "client/renderer.h"
 #include "client/window.h"
-#include "terrain/terrain.h"
+#include "common/terrain/terrain.h"
 
 // Walks once around the middle of the island, through the woods, and draws
 // the same frames each time, as fast as it can.

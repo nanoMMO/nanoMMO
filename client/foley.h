@@ -5,9 +5,9 @@
 #include <cstdint>
 
 #include "client/synth.h"
-#include "content/skills.pb.h"
-#include "terrain/lands.h"
-#include "terrain/terrain.h"
+#include "common/content/skills.pb.h"
+#include "common/terrain/lands.h"
+#include "common/terrain/terrain.h"
 
 namespace nanommo {
 

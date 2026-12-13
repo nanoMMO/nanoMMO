@@ -24,8 +24,8 @@
 #include "absl/strings/str_cat.h"
 #include "absl/strings/strip.h"
 #include "client/files.h"
-#include "protocol/settings.h"
-#include "protocol/tls.h"
+#include "common/protocol/settings.h"
+#include "common/protocol/tls.h"
 
 namespace nanommo {
 

@@ -9,7 +9,7 @@
 #include <vector>
 
 #include "client/theme.h"
-#include "content/content.h"
+#include "common/content/content.h"
 #include "gtest/gtest.h"
 
 namespace {

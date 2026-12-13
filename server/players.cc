@@ -16,11 +16,11 @@
 #include "absl/strings/str_split.h"
 #include "absl/time/clock.h"
 #include "absl/time/time.h"
-#include "content/items.h"
+#include "common/content/items.h"
+#include "common/terrain/lands.h"
 #include "google/protobuf/util/json_util.h"
 #include "server/inventory.h"
 #include "server/tracing.h"
-#include "terrain/lands.h"
 
 namespace nanommo {
 

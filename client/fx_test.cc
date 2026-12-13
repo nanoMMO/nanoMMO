@@ -7,7 +7,7 @@
 #include "absl/status/statusor.h"
 #include "client/animator.h"
 #include "client/window.h"
-#include "content/skills.h"
+#include "common/content/skills.h"
 #include "gtest/gtest.h"
 
 TEST(Fx, LastUntilTheSkillsFxAreOver) {

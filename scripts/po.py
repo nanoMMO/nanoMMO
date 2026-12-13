@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""The client's translations, as gettext PO files in po/.
+"""The client's translations, as gettext PO files in client/po/.
 
-extract writes the template, po/nanommo.pot: each string the client's sources
-hand to Tr, TrN, TrLabel or N_, or to one of the helpers that translate what
-they're given, such as GameButton, each sentence the servers make with Msg or
-MsgN, which the client translates as it shows it, and the content's names, in
-the context the client looks them up in. update merges the template into each
-language's PO file, as gettext's msgmerge would: a translation stays with its
-string, a string that changed a little keeps its old translation marked fuzzy,
-and one that's gone is kept at the end, obsolete, for a string that comes
-back. check, which CI runs, says what's wrong: a template or a PO file that
-isn't up to date, one that can't be read, or a translation the client would
-show wrong."""
+extract writes the template, client/po/nanommo.pot: each string the client's
+sources hand to Tr, TrN, TrLabel or N_, or to one of the helpers that translate
+what they're given, such as GameButton, each sentence the servers make with Msg
+or MsgN, which the client translates as it shows it, and the content's names,
+in the context the client looks them up in. update merges the template into
+each language's PO file, as gettext's msgmerge would: a translation stays with
+its string, a string that changed a little keeps its old translation marked
+fuzzy, and one that's gone is kept at the end, obsolete, for a string that
+comes back. check, which CI runs, says what's wrong: a template or a PO file
+that isn't up to date, one that can't be read, or a translation the client
+would show wrong."""
 
 import argparse
 import copy
@@ -21,7 +21,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PO = ROOT / "po"
+PO = ROOT / "client" / "po"
 TEMPLATE = PO / "nanommo.pot"
 
 # The functions whose arguments are strings to translate: for each, by how
@@ -44,8 +44,8 @@ KEYWORDS = {
 LABELS = {"TrLabel", "GameButton", "BeginPanel"}
 
 # The servers' sentences, which go to the client as messages, by their English
-# (protocol/messages.h), and the plurals', by their English for one and for
-# more. The offline world, which runs the servers' rules, makes them too.
+# (common/protocol/messages.h), and the plurals', by their English for one and
+# for more. The offline world, which runs the servers' rules, makes them too.
 SERVER_KEYWORDS = {
     "Msg": {None: (None, 1, None)},
     "MsgN": {None: (None, 1, 2)},
@@ -55,21 +55,23 @@ SERVER_KEYWORDS = {
 # each is looked up in: its kind, and its id where it has one
 # (client/names.h).
 CONTENT = [
-    ("content/items.txtpb", "items", "item", "An item's name."),
-    ("content/skills.txtpb", "skills", "skill", "A skill's name."),
-    ("content/monsters.txtpb", "kinds", "monster",
+    ("common/content/items.txtpb", "items", "item", "An item's name."),
+    ("common/content/skills.txtpb", "skills", "skill", "A skill's name."),
+    ("common/content/monsters.txtpb", "kinds", "monster",
      "A kind of monster's name."),
-    ("content/npcs.txtpb", "kinds", "npc", "An NPC's name."),
-    ("content/quests.txtpb", "quests", "quest", "A quest's name."),
-    ("content/recipes.txtpb", "recipes", "recipe", "A recipe's name."),
-    ("content/factions.txtpb", "factions", "faction",
+    ("common/content/npcs.txtpb", "kinds", "npc", "An NPC's name."),
+    ("common/content/quests.txtpb", "quests", "quest", "A quest's name."),
+    ("common/content/recipes.txtpb", "recipes", "recipe", "A recipe's name."),
+    ("common/content/factions.txtpb", "factions", "faction",
      "A faction's name, in Latin, which may stay as it is."),
-    ("content/campus.txtpb", "points", "point",
+    ("common/content/campus.txtpb", "points", "point",
      "A standard's name, in Campus Martius, which the chat has with \"the\"."),
-    ("content/figures.txtpb", "hairs", "hair", "A way to wear the hair."),
-    ("content/rig.txtpb", "builds", "build", "A build, a character's shape."),
+    ("common/content/figures.txtpb", "hairs", "hair",
+     "A way to wear the hair."),
+    ("common/content/rig.txtpb", "builds", "build",
+     "A build, a character's shape."),
 ]
-LANDS = "terrain/lands.h"
+LANDS = "common/terrain/lands.h"
 
 HEADER = """\
 # nanoMMO's words in English, which each language's PO file translates.
@@ -343,8 +345,8 @@ def field(fields, name, default=None):
 
 def counted_item(name):
     """An item's English for one of it and for more, a plural's two forms, as
-    Counted makes them in protocol/messages.cc: "a Bone" and "$0 Bones", and
-    for a name that's plural already, "a pair of Leather Boots"."""
+    Counted makes them in common/protocol/messages.cc: "a Bone" and "$0 Bones",
+    and for a name that's plural already, "a pair of Leather Boots"."""
     if name.endswith("s"):
         return f"a pair of {name}", f"$0 pairs of {name}"
     article = "an" if name and name[0] in "AEIOU" else "a"
@@ -365,7 +367,7 @@ def from_content():
     # The kinds of monster a quest asks for so many of.
     counted = {
         field(field(quest, "kill", []), "monster")
-        for key, quest in read_text_format("content/quests.txtpb")
+        for key, quest in read_text_format("common/content/quests.txtpb")
         if key == "quests"
     }
     for path, list_field, kind, note in CONTENT:
@@ -428,7 +430,8 @@ def extract():
     client's, the servers', the lands' and the content's."""
     client = [e for path in sources_in("client/*.cc", "client/*.h")
               for e in from_source(path)]
-    servers = [e for path in sources_in("protocol/*.cc", "protocol/*.h",
+    servers = [e for path in sources_in("common/protocol/*.cc",
+                                        "common/protocol/*.h",
                                         "server/*.cc", "server/*.h")
                for e in from_source(path, SERVER_KEYWORDS)]
     entries = {}

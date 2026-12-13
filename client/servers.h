@@ -9,7 +9,7 @@
 #include "absl/status/statusor.h"
 #include "client/authorities.h"
 #include "client/link.h"
-#include "protocol/nanommo.pb.h"
+#include "common/protocol/nanommo.pb.h"
 
 namespace nanommo {
 

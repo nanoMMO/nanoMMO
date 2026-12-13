@@ -11,7 +11,7 @@
 #include "client/offscreen.h"
 #include "client/renderer.h"
 #include "client/window.h"
-#include "content/content.h"
+#include "common/content/content.h"
 #include "gtest/gtest.h"
 
 namespace {

@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <optional>
 
-#include "protocol/nanommo.pb.h"
+#include "common/protocol/nanommo.pb.h"
 #include "server/world.h"
 
 namespace nanommo {

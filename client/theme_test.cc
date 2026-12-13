@@ -6,7 +6,7 @@
 
 #include "client/chat_window.h"
 #include "client/hotbar.h"
-#include "content/content.h"
+#include "common/content/content.h"
 #include "gtest/gtest.h"
 
 TEST(Theme, ScalesTheInterfaceWithTheScreen) {

@@ -29,9 +29,10 @@
 #include "asio/ssl/host_name_verification.hpp"
 #include "asio/ssl/stream_base.hpp"
 #include "asio/write.hpp"
+#include "common/protocol/messages.h"
+#include "common/terrain/lands.h"
 #include "gtest/gtest.h"
 #include "prometheus/text_serializer.h"
-#include "protocol/messages.h"
 #include "server/accounts.h"
 #include "server/battles.h"
 #include "server/characters.h"
@@ -40,7 +41,6 @@
 #include "server/test_content.h"
 #include "server/test_services.h"
 #include "server/walking.h"
-#include "terrain/lands.h"
 
 namespace {
 

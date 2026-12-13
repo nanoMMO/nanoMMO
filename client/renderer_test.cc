@@ -7,8 +7,8 @@
 #include "client/offscreen.h"
 #include "client/telegraphs.h"
 #include "client/window.h"
+#include "common/terrain/terrain.h"
 #include "gtest/gtest.h"
-#include "terrain/terrain.h"
 
 TEST(Renderer, ClearsToTheBackgroundColor) {
   const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =

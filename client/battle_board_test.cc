@@ -4,7 +4,7 @@
 #include <utility>
 #include <vector>
 
-#include "content/content.h"
+#include "common/content/content.h"
 #include "gtest/gtest.h"
 
 TEST(BattleBoard, RanksTheFactionsByTheirScore) {

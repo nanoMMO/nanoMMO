@@ -6,7 +6,7 @@
 #include <map>
 #include <optional>
 
-#include "protocol/nanommo.pb.h"
+#include "common/protocol/nanommo.pb.h"
 
 namespace nanommo {
 

@@ -4,9 +4,9 @@
 #include <cstdint>
 #include <map>
 
-#include "content/monsters.h"
-#include "protocol/nanommo.pb.h"
-#include "terrain/lands.h"
+#include "common/content/monsters.h"
+#include "common/protocol/nanommo.pb.h"
+#include "common/terrain/lands.h"
 
 namespace nanommo {
 

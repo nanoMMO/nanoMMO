@@ -18,9 +18,9 @@
 #include "asio/steady_timer.hpp"
 #include "client/inbox.h"
 #include "client/link.h"
-#include "protocol/framing.h"
-#include "protocol/nanommo.pb.h"
-#include "protocol/tls.h"
+#include "common/protocol/framing.h"
+#include "common/protocol/nanommo.pb.h"
+#include "common/protocol/tls.h"
 
 namespace nanommo {
 

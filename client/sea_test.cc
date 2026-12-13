@@ -6,8 +6,8 @@
 #include "absl/status/statusor.h"
 #include "client/atmosphere.h"
 #include "client/window.h"
+#include "common/terrain/terrain.h"
 #include "gtest/gtest.h"
-#include "terrain/terrain.h"
 
 namespace {
 

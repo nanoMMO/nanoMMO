@@ -10,9 +10,9 @@
 #include <vector>
 
 #include "client/link.h"
-#include "content/content.h"
-#include "protocol/nanommo.pb.h"
-#include "protocol/parts.h"
+#include "common/content/content.h"
+#include "common/protocol/nanommo.pb.h"
+#include "common/protocol/parts.h"
 #include "server/inputs.h"
 #include "server/interest.h"
 #include "server/weather.h"

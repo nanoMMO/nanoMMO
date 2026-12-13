@@ -2,7 +2,7 @@
 #define NANOMMO_CLIENT_DAYLIGHT_H_
 
 #include "client/atmosphere.h"
-#include "protocol/nanommo.pb.h"
+#include "common/protocol/nanommo.pb.h"
 
 namespace nanommo {
 

@@ -8,8 +8,8 @@
 #include <vector>
 
 #include "absl/status/status.h"
-#include "protocol/nanommo.pb.h"
-#include "protocol/parts.h"
+#include "common/protocol/nanommo.pb.h"
+#include "common/protocol/parts.h"
 
 namespace nanommo {
 

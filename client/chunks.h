@@ -7,7 +7,7 @@
 
 #include "client/atmosphere.h"
 #include "client/trees.h"
-#include "terrain/terrain.h"
+#include "common/terrain/terrain.h"
 
 namespace nanommo {
 

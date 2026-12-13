@@ -14,7 +14,7 @@
 #include "client/names.h"
 #include "client/theme.h"
 #include "client/translations.h"
-#include "protocol/places.h"
+#include "common/protocol/places.h"
 
 namespace nanommo {
 

@@ -13,9 +13,9 @@
 
 #include "absl/container/flat_hash_map.h"
 #include "absl/strings/str_cat.h"
+#include "common/protocol/nanommo.pb.h"
+#include "common/protocol/parts.h"
 #include "gtest/gtest.h"
-#include "protocol/nanommo.pb.h"
-#include "protocol/parts.h"
 #include "server/interest.h"
 #include "server/remembered.h"
 #include "server/world.h"
@@ -55,7 +55,7 @@ Serialized MonsterAt(uint32_t id, float x, float z, uint32_t health) {
 }
 
 // A datagram has room for 850 bytes of pieces, past the room its header and
-// the client's own part take (kRoom, in protocol/parts.cc).
+// the client's own part take (kRoom, in common/protocol/parts.cc).
 constexpr std::size_t kRoomForPieces = kMaxDatagramSize - 350;
 
 // What a world's pieces carried.

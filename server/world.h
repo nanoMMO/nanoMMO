@@ -18,18 +18,18 @@
 
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
-#include "content/content.h"
-#include "protocol/messages.h"
-#include "protocol/nanommo.pb.h"
+#include "common/content/content.h"
+#include "common/protocol/messages.h"
+#include "common/protocol/nanommo.pb.h"
+#include "common/terrain/lands.h"
+#include "common/terrain/paths.h"
+#include "common/terrain/terrain.h"
 #include "server/duels.h"
 #include "server/history.h"
 #include "server/inventory.h"
 #include "server/trades.h"
 #include "server/walking.h"
 #include "server/wars.h"
-#include "terrain/lands.h"
-#include "terrain/paths.h"
-#include "terrain/terrain.h"
 
 namespace nanommo {
 

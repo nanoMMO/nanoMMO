@@ -6,11 +6,11 @@
 #include <memory>
 #include <utility>
 
-#include "content/content.h"
-#include "content/items.h"
-#include "content/monsters.h"
-#include "content/quests.h"
-#include "content/skills.h"
+#include "common/content/content.h"
+#include "common/content/items.h"
+#include "common/content/monsters.h"
+#include "common/content/quests.h"
+#include "common/content/skills.h"
 
 namespace nanommo::testing {
 

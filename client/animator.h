@@ -13,9 +13,9 @@
 #include <utility>
 #include <vector>
 
-#include "content/content.h"
-#include "content/figures.h"
-#include "protocol/nanommo.pb.h"
+#include "common/content/content.h"
+#include "common/content/figures.h"
+#include "common/protocol/nanommo.pb.h"
 
 namespace nanommo {
 

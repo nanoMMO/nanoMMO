@@ -16,10 +16,10 @@
 #include "client/moves.h"
 #include "client/outline.h"
 #include "client/soundscape.h"
-#include "content/figures.pb.h"
-#include "content/items.pb.h"
-#include "content/rig.pb.h"
-#include "content/skills.pb.h"
+#include "common/content/figures.pb.h"
+#include "common/content/items.pb.h"
+#include "common/content/rig.pb.h"
+#include "common/content/skills.pb.h"
 
 namespace nanommo {
 

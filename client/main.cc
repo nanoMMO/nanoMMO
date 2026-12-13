@@ -81,11 +81,11 @@
 #include "client/trainer_window.h"
 #include "client/translations.h"
 #include "client/window.h"
-#include "content/content.h"
-#include "protocol/settings.h"
-#include "protocol/version.h"
-#include "terrain/lands.h"
-#include "terrain/terrain.h"
+#include "common/content/content.h"
+#include "common/protocol/settings.h"
+#include "common/protocol/version.h"
+#include "common/terrain/lands.h"
+#include "common/terrain/terrain.h"
 
 #ifdef __ANDROID__
 #include "client/android/log.h"

@@ -7,12 +7,12 @@
 #include <string>
 #include <vector>
 
+#include "common/terrain/terrain.h"
 #include "gtest/gtest.h"
 #include "server/monsters.h"
 #include "server/shown.h"
 #include "server/test_content.h"
 #include "server/world.h"
-#include "terrain/terrain.h"
 
 namespace {
 

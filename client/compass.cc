@@ -16,8 +16,8 @@
 #include "client/atmosphere.h"
 #include "client/theme.h"
 #include "client/translations.h"
+#include "common/terrain/lands.h"
 #include "extras/IconsFontAwesome6.h"
-#include "terrain/lands.h"
 
 namespace nanommo {
 

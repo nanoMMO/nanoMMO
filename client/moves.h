@@ -5,7 +5,7 @@
 
 #include <array>
 
-#include "content/skills.pb.h"
+#include "common/content/skills.pb.h"
 
 namespace nanommo {
 

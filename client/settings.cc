@@ -18,7 +18,7 @@
 #include "absl/strings/str_cat.h"
 #include "client/files.h"
 #include "client/settings.pb.h"
-#include "content/text.h"
+#include "common/content/text.h"
 #include "google/protobuf/text_format.h"
 
 #ifdef __ANDROID__
