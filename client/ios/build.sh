@@ -1,11 +1,7 @@
 #!/bin/sh
-# Builds the iPhone app for the simulator, without an Xcode project. swiftc
-# compiles client/ios/App.swift, and Nanommo.app is a folder of the script's
-# making, with the program, its Info.plist and the web build's four files in
-# web/, signed ad hoc, which is all the simulator asks. It runs on a Mac with
-# Xcode, from a web build of the client (cmake --build --preset web) made
-# here or copied from another computer.
-#   client/ios/build.sh <the web build's bin folder> [folder, default build-ios]
+# Builds the iPhone simulator app, signed ad hoc and without an Xcode project,
+# from client/ios/App.swift and the four files of a web build (cmake --build
+# --preset web), on a Mac with Xcode.
 set -eu
 
 cd "$(dirname "$0")/../.."

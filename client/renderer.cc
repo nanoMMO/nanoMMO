@@ -261,10 +261,9 @@ void DrawShadow(const Terrain& terrain, Vector3 at, float radius) {
   rlEnd();
 }
 
-// A ring at a figure's feet, which lies on a slope as a shadow does, or a
-// slice of one, as wide as the arc, in radians, about the way the yaw faces.
-// A wide one has more sides, a metre or so long, so that it follows the
-// ground.
+// A ring at a figure's feet, lying on the slope as a shadow does, or a slice of
+// it arc radians wide about the yaw. A wide one gets more sides, about a metre
+// apiece, to follow the ground.
 void DrawRing(const Terrain& terrain, Vector3 at, float inner, float outer,
               Color color, float yaw = 0.0f, float arc = 2.0f * PI) {
   const int sides = std::max(32, static_cast<int>(outer * arc));

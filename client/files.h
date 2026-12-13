@@ -5,10 +5,9 @@
 
 namespace nanommo {
 
-/// The folder the client's files are in, with its slash at the end, so that a
-/// file's path is this and then its name. On a computer and in a page it's the
-/// program's own folder. On Android it's empty, as the files are the APK's
-/// assets, which raylib's fopen reads by a path that starts at their top.
+/// The client files' folder, ending in a slash, which a file name follows. It's
+/// the program's folder on a computer or in a page, and empty on Android, where
+/// raylib's fopen reads APK assets by paths from their top.
 std::string AppFolder();
 
 /// Whether the file can be read, found out by opening it. Android's access(),

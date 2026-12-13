@@ -36,17 +36,9 @@ if(NOT EXISTS ${keystore})
   )
 endif()
 
-# The client's files go in as assets, at the paths it reads them by, without
-# the music and the sound effects, whose licences don't let us hand them out. The
-# authority's certificate goes with them when the repository has one, as the
-# client trusts the servers by it, and its key stays behind. The library goes
-# in under its ABI, where Android looks for it, without the debugging
-# information the NDK's toolchain always compiles in, which is nine tenths of
-# it. aapt2 packs the manifest, the theme and the assets, zipalign lines the
-# files up, and apksigner signs the result.
-#
-# It's made again on each build, which takes seconds, so that it has the
-# certificate as it is now.
+# The APK, made on each build to carry the current certificate the client trusts
+# servers by, without its key. Licensed music and sound effects stay out, and
+# the library drops the NDK debug info, nine tenths of its size.
 set(assets "")
 foreach(folder content fonts po)
   list(APPEND assets

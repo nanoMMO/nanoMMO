@@ -67,10 +67,9 @@ struct Finger {
 /// kStill points of where it landed, is a tap.
 inline constexpr float kTapSeconds = 0.3f;
 
-/// How far a finger can wobble, in points, and still be held still. Past it,
-/// one the world owns drags. Where the screen is measured in pixels, as on
-/// Android, this and the other lengths here are PixelsPerPoint() times as
-/// many.
+/// How far a finger can wobble, in points, and still count as still, past which
+/// one the world owns drags. Where the screen is in pixels, as on Android, this
+/// and the other lengths here scale by PixelsPerPoint().
 inline constexpr float kStill = 12.0f;
 
 /// A finger held still this long, in seconds, is a long press.
@@ -149,10 +148,9 @@ Vector3 StickMovement(Vector2 base, Vector2 thumb);
 /// Whether it's pushed past 75% of its reach, which runs.
 bool StickRunning(Vector2 base, Vector2 thumb);
 
-/// The buttons a thumb fights with and where it walks, on a touch screen, in
-/// its own points. The attack button is in the bottom right corner, with the
-/// skills in two arcs round it and a button for their next page, and the
-/// stick's zone is the left 40% of the screen, below its top quarter.
+/// The thumb's buttons and walking zone on a touch screen, in its points, with
+/// attack in the bottom right, skills in two arcs round it with a next-page
+/// button, and the stick in the left 40% below the top quarter.
 struct TouchControls {
   Circle attack;
   Circle page;

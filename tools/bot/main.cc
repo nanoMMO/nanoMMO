@@ -257,10 +257,9 @@ class Swarm {
     }
   }
 
-  // A bot that's lost its world, say as a world that stalled past its leases
-  // dropped it, or that couldn't log in, logs in again, as a player would,
-  // after a wait that doubles with each try that fails, and a few a second at
-  // most.
+  // A bot that lost its world, say to a world stalled past its leases, or
+  // failed to log in, logs in again as a player would, after a wait doubling
+  // per failure, a few a second at most.
   void Rejoin() {
     const auto now = std::chrono::steady_clock::now();
     int tried = 0;

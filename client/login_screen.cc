@@ -559,10 +559,9 @@ void LoginScreen::BuildQuestion() {
   }
   ImGui::PushTextWrapPos(0.0f);
   if (changed) {
-    // A server whose certificates were made again sends a new authority, as
-    // would someone between the client and the server, and the player tells
-    // the two apart by asking the server's owner. The one trusted stays until
-    // the player trusts the new one.
+    // Remade certificates bring a new authority, as would someone in between,
+    // and the player tells the two apart by asking the server's owner. The
+    // trusted one stays until the player trusts the new one.
     ImGui::TextUnformatted(
         (question.day.empty()
              ? absl::Substitute(Tr("The server at $0 sent a certificate from "

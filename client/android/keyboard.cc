@@ -27,10 +27,9 @@ bool back = false;
 // raylib's handler, which ours stands in front of.
 int32_t (*raylibs)(android_app*, AInputEvent*) = nullptr;
 
-// The character a key types, with Shift and the rest as they're held, or 0
-// for a key that types none. Java's KeyCharacterMap is asked, since the NDK
-// leaves this to Java, with the keyboard's own map first and then the one
-// that all Androids have.
+// The character a key types with the modifiers held, or 0 for none. The NDK
+// leaves this to Java's KeyCharacterMap, asked with the keyboard's own map,
+// then the one all Androids have.
 char32_t Character(int32_t device, int32_t key, int32_t meta) {
   const Java java;
   const jclass maps = java->FindClass("android/view/KeyCharacterMap");
@@ -117,10 +116,9 @@ void Listen() {
 
 }  // namespace
 
-// The NDK's own ANativeActivity_showSoftInput asks for the keyboard on the
-// activity's content view, which Android turns down, as the view that has the
-// window's focus is the window's top one. Java's InputMethodManager is asked
-// in its place, with that view.
+// ANativeActivity_showSoftInput asks on the content view, which Android turns
+// down, as the focused view is the window's top one. InputMethodManager is
+// asked with that view instead.
 void ShowKeyboard() {
   const Java java;
   const jobject manager = Keyboards(java);

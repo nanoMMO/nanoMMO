@@ -19,10 +19,9 @@ namespace nanommo {
 
 namespace {
 
-// Each quad's colour is its vertices', and how much brighter than that it
-// glows rides in its first texture coordinate, so that what glows past white
-// blooms. Far away, it fades into the fog, or, added onto what's behind it,
-// to nothing.
+// A quad's colour is its vertices', and its glow above that rides in the first
+// texture coordinate, letting glows past white bloom. Far off it fades into the
+// fog, or out altogether where it's added onto what's behind.
 constexpr const char* kVertexShader = R"(#version 330
 in vec3 vertexPosition;
 in vec2 vertexTexCoord;

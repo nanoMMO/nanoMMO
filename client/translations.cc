@@ -237,10 +237,9 @@ std::string_view Trimmed(std::string_view line) {
   return line;
 }
 
-// Each entry in the file, the header first, as it has them: a keyword and its
-// string on a line, more of the string on the lines after it, in quotes, and
-// comments, of which only "#, fuzzy" matters here. Obsolete entries, "#~",
-// are comments too.
+// The file's entries in order, header first, as keyword lines with quoted
+// continuation lines and comments, where "#, fuzzy" alone matters here and
+// obsolete "#~" entries count as comments.
 absl::StatusOr<std::vector<Entry>> ReadEntries(std::string_view po) {
   std::vector<Entry> entries;
   Entry entry;

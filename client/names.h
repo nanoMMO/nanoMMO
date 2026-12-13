@@ -9,11 +9,9 @@
 
 namespace nanommo {
 
-/// The content's names, and its quests' words, in the language in use. The
-/// content keeps them in English, as ClientHash hashes them and the servers
-/// say them, so each is translated as it's shown, in a context that says what
-/// it names: by its kind and its id, such as "item 8", or, for those that
-/// have no id, its kind alone, such as "hair".
+/// Content names and quest words in the language in use. The content keeps them
+/// in English, as ClientHash hashes them and servers say them, and they're
+/// translated when shown, with a context such as "item 8" or "hair".
 const char* NameOf(const items::Item& item);
 const char* NameOf(const skills::Skill& skill);
 const char* NameOf(const monsters::Kind& kind);

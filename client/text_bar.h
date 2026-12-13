@@ -14,22 +14,17 @@
 
 namespace nanommo {
 
-/// The line a phone's keyboard types into in an app, which has no page to keep
-/// one for it. As in a page, it opens on the text field a finger lifts off,
-/// with the field's text, each change goes back to the field, Enter ends the
-/// field, and a tap elsewhere closes it. The game draws it across the top of
-/// the screen, clear of the keyboard, which covers the bottom half where the
-/// chat is.
+/// The line a phone keyboard types into in an app, as a page's bar does,
+/// opening on the field a finger lifts off and writing changes back until Enter
+/// or a tap elsewhere. It sits at the top, clear of the keyboard.
 class TextBar {
  public:
   /// What the phone's keyboard should do after a frame.
   enum class Keyboard { kStay, kShow, kHide };
 
-  /// A frame of it. The fields are those shown last frame, lifted is where a
-  /// finger lifted off the screen this frame, the box is the bar's own place,
-  /// and typed is what the keyboard sent since last frame, in Unicode, with a
-  /// backspace, Enter and Escape as ASCII has them. It tells the fields what
-  /// was typed and which of them is being edited.
+  /// One frame of it, with last frame's fields, where a finger lifted this
+  /// frame, the bar's box and what was typed since, keys as ASCII. It tells the
+  /// fields what was typed and which is being edited.
   Keyboard Update(TextFields& fields, std::optional<Vector2> lifted, Box box,
                   std::u32string_view typed);
 

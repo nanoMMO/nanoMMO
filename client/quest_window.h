@@ -26,10 +26,9 @@ class QuestWindow {
   bool open() const { return npc_.has_value(); }
   void Close() { npc_.reset(); }
 
-  /// Draws the window, while it's open: what the NPC says giving each quest,
-  /// what it asks for and what it gives, with a button to take it, how far
-  /// the player is with it, or a button to turn it in once it's done. Returns
-  /// what the player asks for, as an input with the quest to take or turn in.
+  /// Draws the window while open, with each quest's offer, ask and reward, a
+  /// button to take it, the player's progress, or a button to turn it in once
+  /// done. Returns the take or turn-in as an input.
   std::optional<protocol::Input> Build(const std::vector<Figure>& figures,
                                        const protocol::Quests& yours);
 
@@ -70,10 +69,9 @@ class QuestLog {
 void MarkQuestGivers(std::vector<Figure>& figures, const Content& content,
                      const protocol::Quests& yours);
 
-/// The quests the player's on, from top down, with how many they've killed
-/// for each. On a computer they're right-aligned to at, under the minimap. A
-/// touch screen has room for one, which goes from at to the right. True when
-/// they're clicked.
+/// The player's quests from the top, with their kill counts, right-aligned to
+/// at under the minimap on a computer, or one quest from at rightwards on
+/// touch. True when clicked.
 bool DrawQuestTracker(const Content& content, const protocol::Quests& yours,
                       Vector2 at, bool touch);
 

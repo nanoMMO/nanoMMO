@@ -87,10 +87,9 @@ void DrawCooldown(ImDrawList* draw, ImVec2 min, ImVec2 max, float share,
                    std::ceil(static_cast<float>(milliseconds) / 1000.0f))));
 }
 
-// A skill on a disc, as the arcs and the attack button show it, with its icon
-// in its colour, a slice for the time it has left, and Learn or the level it
-// needs while the player doesn't know it. Its rim is lit while a finger's on
-// it.
+// A skill on a disc, for the arcs and the attack button, with its icon, a slice
+// for its cooldown, and Learn or the level it needs while unknown. The rim
+// lights while a finger is on it.
 void DrawDisc(ImDrawList* draw, const Circle& disc, const HotbarSlot& slot,
               bool held) {
   const ImVec2 centre{disc.centre.x, disc.centre.y};

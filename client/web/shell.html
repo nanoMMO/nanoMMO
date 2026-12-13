@@ -1,17 +1,7 @@
 <!doctype html>
-<!--
-  The game's own page, in place of Emscripten's: the canvas fills the window, and
-  the page can't scroll, so a Space, an arrow or a Page Down has nothing to move,
-  and reaches the game alone. Emscripten puts the client's script where SCRIPT is.
-  A gateway to the servers goes in the address: ?gateway=ws://localhost:8090.
-  On a phone the canvas goes under the notch (viewport-fit=cover), fingers neither
-  scroll nor zoom it, and the keyboard covers the game rather than shrinking it, so
-  the HUD keeps its places while the player types. #safe-area's padding is the
-  phone's safe area, which the client reads (client/safe_area.cc). ?touch=1 or
-  ?touch=0 turns the touch controls on or off. On a touch screen #text-bar is what
-  the player types in, across the top, above the keyboard (client/text_field.h and
-  web/library_nanommo.js).
--->
+<!-- The game's page, in place of Emscripten's. It can't scroll, which leaves
+     keys to the game, and a phone's keyboard covers it without a resize.
+     client/safe_area.cc reads #safe-area, and library_nanommo.js #text-bar. -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />

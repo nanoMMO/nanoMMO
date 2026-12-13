@@ -44,12 +44,9 @@ struct Layout {
   TouchControls controls;
 };
 
-/// Each piece's place on a screen of the size, inside its safe area, at the
-/// interface's scale. On a computer they're where they've always been, along
-/// the edges. On a touch screen, which is a phone on its side, the edges are
-/// shorter, so the windows' buttons go beside the chat's, under you, the
-/// minimap is smaller, and in Campus Martius the board takes the compass's
-/// place. The touch controls keep the bottom corners.
+/// Each piece's place on a screen of the size, in its safe area at the
+/// interface scale. On touch the window buttons sit beside the chat's, the
+/// minimap shrinks and in Campus Martius the board takes the compass's place.
 Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
               bool battle);
 

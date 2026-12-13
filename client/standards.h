@@ -15,10 +15,9 @@
 
 namespace nanommo {
 
-/// One of Campus Martius's standards as the client shows it: where it stands,
-/// from the campus file, the faction that holds it, by its id, or 0 while its
-/// warden does, and the colour it's shown in, its holder's, or the board's
-/// muted grey for none.
+/// A Campus Martius standard as the client shows it, where it stands from the
+/// campus file, the id of the faction holding it or 0 while its warden does,
+/// and its holder's colour or the board's muted grey.
 struct Banner {
   uint32_t point = 0;
   float x = 0.0f;

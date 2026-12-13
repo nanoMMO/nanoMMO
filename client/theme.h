@@ -55,13 +55,9 @@ std::string FontFolder();
 /// In points, at a scale of one.
 inline constexpr float kTextSize = 18.0f;
 
-/// How much bigger than on a screen 1080 points high the interface is drawn,
-/// for a screen this high, times the player's own scale: twice as big on a
-/// 4K screen, so that it's the same share of the screen on each, but never
-/// so small that it can't be read. Where the height is in pixels, as on
-/// Android, it takes how many of them make a point, counts the height in
-/// points, and gives the scale in pixels, 1.97 on a phone 1080 pixels high at
-/// 2.625 pixels a point.
+/// The interface scale for a screen this high against 1080 points, times the
+/// player's own, twice as big on 4K with a floor for reading. Given pixels, as
+/// on Android, it uses pixels_per_point, giving 1.97 at 1080 pixels and 2.625.
 float InterfaceScale(float height, float player, float pixels_per_point = 1.0f);
 
 /// The scale the theme was last applied at, which points in the interface's
@@ -122,22 +118,18 @@ struct ButtonFace {
 /// the button's height.
 float ButtonShadow(float height);
 
-/// A button's face, flat, with square corners, on a block of a deeper shade
-/// that fills the box to its bottom right, orange while lit and red otherwise,
-/// each brighter while hovered, with a pixel's light along its top, sunk onto
-/// the block while held, and grey, with faint words, while it can't be
-/// pressed. Returns the face, for its label.
+/// A flat, square button face on a deeper block to its bottom right, orange
+/// when lit or red, brighter on hover, with a pixel of light on top, sunk while
+/// held, grey with faint words while disabled. Returns the face, for its label.
 ButtonFace DrawButtonFace(ImDrawList* draw, ImVec2 min, ImVec2 max, bool lit,
                           bool hovered, bool held, bool enabled = true);
 
 /// In points, how tall each button is, whatever its words.
 inline constexpr float kButtonHeight = 42.0f;
 
-/// A button drawn by DrawButtonFace, kButtonHeight tall, orange, for what a
-/// screen is there for, such as entering the world, and red otherwise, with
-/// its label in the player's language, on one line, smaller where it wouldn't
-/// fit. Returns whether it was clicked. A width of zero fits the label, and
-/// one below zero takes the rest of the line.
+/// A DrawButtonFace button kButtonHeight tall, orange for a screen's main
+/// action, its label translated and shrunk to one line. True when clicked.
+/// Width 0 fits the label, and below 0 takes the rest of the line.
 bool GameButton(const char* label, float width = 0.0f, bool primary = false,
                 bool enabled = true);
 

@@ -610,10 +610,9 @@ int main(int argc, char* argv[]) {
           }
         }
       }
-      // A click on someone to talk to opens their window, one on a monster,
-      // or on our opponent in a duel or an enemy, at war or in Campus Martius,
-      // picks it, and one on neither lets go of what we'd picked. The cursor
-      // says which a click would do. On a touch screen a tap is the click.
+      // A click on an NPC opens their window, on a monster or a foe (a duel, a
+      // war or Campus Martius) picks it, and on neither drops the pick. The
+      // cursor shows which, and a tap is the click on touch.
       if (const std::optional<Vector2> pointer = nanommo::PointerPosition();
           pointer && !dead) {
         const Ray ray = GetScreenToWorldRay(*pointer, camera.camera());

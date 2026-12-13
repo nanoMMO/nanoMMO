@@ -3,10 +3,9 @@
 
 namespace nanommo {
 
-/// When the music plays, and how loud, kept apart from raylib so that it can
-/// be tested without a sound card. The music fades in as the player enters the
-/// world, plays the track through, rests for a while in silence and plays it
-/// again, and it fades out as they leave.
+/// When the music plays and how loud, kept apart from raylib for tests without
+/// a sound card. It fades in as the player enters, plays the track through,
+/// rests in silence and plays it again, then fades out as they leave.
 class Jukebox {
  public:
   /// In seconds.

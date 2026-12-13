@@ -1,8 +1,7 @@
 #!/bin/sh
-# Starts the runner on this server, for the GitHub repository at $1, such as
-# https://github.com/nenuadrian/nanoMMO, with a registration token from $2,
-# which a new runner needs: gh api -X POST
-# repos/nenuadrian/nanoMMO/actions/runners/registration-token --jq .token
+# Starts the runner on this server for the repository at $1, such as
+# https://github.com/nenuadrian/nanoMMO, with a registration token in $2 from
+# gh api -X POST repos/nenuadrian/nanoMMO/actions/runners/registration-token --jq .token
 set -eu
 
 cd "$(dirname "$0")"

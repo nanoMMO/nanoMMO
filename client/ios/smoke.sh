@@ -1,13 +1,7 @@
 #!/bin/sh
-# Installs the iPhone app on a simulator, boots it first if it's named, starts
-# the app offline and waits for the Meadows in its console, then starts it
-# again towards the gateway and checks that it's up at its login screen. A
-# screenshot of both goes in the folder given (default build-ios/smoke), and
-# the gateway after it is where the page logs in (default ws://localhost:8090,
-# which the simulator reaches on this Mac). It's run by hand after
-# client/ios/build.sh, on a Mac with Xcode and an iOS runtime. SIMULATOR names
-# the device to boot, by name or UDID, and without it the booted one is used.
-#   client/ios/smoke.sh [folder] [gateway]
+# Installs the app on the SIMULATOR (a name or UDID, or the booted one), checks
+# it reaches the Meadows offline and the login screen with the gateway, and
+# screenshots both. Run by hand after build.sh.
 set -eu
 
 cd "$(dirname "$0")/../.."

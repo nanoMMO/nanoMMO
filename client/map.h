@@ -23,11 +23,9 @@ Image DrawLand(const Terrain& terrain, int land);
 /// camera up, as the player chooses.
 enum class MinimapTurn { kNorthUp, kWithCamera };
 
-/// A land seen from above, north up: its ground in the land's colours,
-/// shaded by its slopes, and its sea, drawn once into a texture as
-/// the land is built. The minimap, round, in the top right, shows what's
-/// around you, and the map, on M or while Tab is held, the whole land, with
-/// whoever's near you on both.
+/// A land from above, north up, drawn into a texture once as the land is built,
+/// its ground shaded by slope. The round minimap shows what's around you and
+/// the map, on M or held Tab, the whole land, both with who's near.
 class LandMap {
  public:
   /// In metres from you to the minimap's rim, at each of its zooms.
@@ -43,12 +41,9 @@ class LandMap {
   /// Draws the land into the texture, in place of the last one.
   void Build(const Terrain& terrain, int land);
 
-  /// The minimap, with the monster you picked, by its id, where you're
-  /// walking to, if you are, and Campus Martius's standards, in their
-  /// holders' colours, turned to the heading the camera looks along if the
-  /// player chose that. Its window's top left corner is at top_left, and its
-  /// disc's radius is in points at a scale of one. Scrolling over it zooms in
-  /// and out. Returns true when it's double clicked, which opens the map.
+  /// The minimap, with the picked monster, your destination and standards in
+  /// their holders' colours, turned with the camera if chosen. top_left is its
+  /// corner, the radius in points at scale one. True on a double click.
   bool DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
                    std::optional<Vector3> destination, float heading,
                    MinimapTurn turn, Vector2 top_left, float radius,
@@ -61,10 +56,9 @@ class LandMap {
   int zoom() const { return zoom_; }
   void set_zoom(int zoom);
 
-  /// The map, in a window of its own, while open is true; its close button
-  /// sets it to false. A compass in its corner points along the heading the
-  /// camera looks along. Scrolling over it zooms in and out, round the place
-  /// under the pointer. Returns the place you clicked on, to walk to.
+  /// The map, in a window while open is true, which its close button clears. A
+  /// corner compass points along the camera heading, and scrolling zooms round
+  /// the pointer. Returns the place clicked, to walk to.
   std::optional<Place> DrawMap(const std::vector<Figure>& figures,
                                uint32_t target,
                                std::optional<Vector3> destination,

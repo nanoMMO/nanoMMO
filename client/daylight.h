@@ -20,11 +20,9 @@ struct Showing {
   bool weather = true;
 };
 
-/// The land's atmosphere under the sky the server sent: its day, dawn, dusk
-/// or night, with the sun or the moon where the time puts it, and darker,
-/// greyer and nearer under the weather. A land without days, the Crypt, keeps
-/// its own night, and takes only the weather. Without the time of day, it's
-/// the land's own look.
+/// The land's atmosphere under the server's sky, its sun or moon placed by the
+/// time of day, with nearer fog in weather. The Crypt keeps its night but takes
+/// the weather, and with the time of day off a land looks its own.
 Atmosphere AtmosphereUnder(int land, const protocol::Sky& sky,
                            const Showing& showing);
 

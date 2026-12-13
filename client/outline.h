@@ -5,10 +5,9 @@
 
 namespace nanommo {
 
-/// Cel shading's outlines, the way raylib's example draws them: a model is
-/// drawn a second time, a little bigger and inside out, in a dark colour, so
-/// that it shows around the model's edges. There's a shader for models without
-/// bones, and one for models with them.
+/// Cel-shading outlines as raylib's example draws them, the model drawn again a
+/// little bigger, inside out and dark, which shows round its edges. One shader
+/// is for models with bones and one for those without.
 struct Outline {
   Shader still;
   Shader skinned;

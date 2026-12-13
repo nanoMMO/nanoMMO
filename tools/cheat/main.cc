@@ -1,60 +1,6 @@
-// The server's red-team client: a player without a window who breaks the
-// client's rules, one way at a time, and prints what it gets for it. It's how
-// we check what the server already stops, and what it doesn't yet. Run it
-// beside the servers, with an account of its own, which it makes the first
-// time:
-//
-//   nanommo_cheat <name> <password> <cheat> [<partner>]
-//
-// The cheats, each with what it's after:
-//
-//   walk: one running input a tick, as the client sends, to compare with.
-//   speed: three running inputs a tick, to run faster than running.
-//   teleport: a direction a thousand times the client's, and then one that
-//     isn't a number, east and then west, to go further than running would.
-//   reach: a monster about 20 metres away, picked and swung at, to hit it
-//     from where it stands.
-//   fight: the nearest monster, and the first skill each time it's ready,
-//     to compare with.
-//   rapid: the same, but the skill ten times a tick, to use it more often.
-//   swing: the nearest monster, with the weapon alone, to compare with.
-//   cancel: the same, but the weapon put away after each hit, and back two
-//     ticks later, to end the swing early and start the next one sooner.
-//
-// The walks go east and back west, three seconds each way, so that it stays
-// near where it started. The trades are with the partner named after the
-// cheat, who runs take:
-//
-//   take: asks the partner to trade, offers nothing, and is ready once they
-//     offer something, to compare with.
-//   swap: offers its sword from the bag, and once the partner's ready, moves
-//     it to another slot and is ready too, to give the sword and keep it.
-//   run: offers its sword, and once the partner's ready, is ready too and
-//     leaves at once, to keep the sword when it comes back.
-//   twice: comes into the world's second instance too, and trades its sword
-//     on the first, which it then leaves. On the second, where it still has
-//     the sword, it puts the sword in the bag, so that instance saves its bag
-//     over the trade, to keep the sword when it comes back. If the second
-//     turns it away, it tries again each second, for twenty seconds, and is
-//     ready once it's in, or has given up.
-//
-// The duels are with the partner too, who says yes in their client, or runs
-// duel, which asks back:
-//
-//   duel: asks the partner to duel, and once it's on, picks them and swings,
-//     each input saying it drew them as a client does, 100 milliseconds
-//     before the newest world, to compare with.
-//   stale: the same, but saying it drew them a second before, to hit where
-//     they were rather than where they are.
-//
-// The war is with the partner too, a friend in the other guild: each founds
-// a guild of its own, and asks the other's to war until they're at war.
-//
-//   feed: stands still until it's killed, comes back as soon as it can, and
-//     walks back to the partner, to be killed again.
-//   farm: picks the partner and swings each tick, and the server runs it up
-//     to them, to run up its guild's score. It prints each kill, and the
-//     war's score each time it moves.
+// The server's red-team client, a player without a window who breaks one of the
+// client's rules at a time and prints what it gets for it. docs/networking.md
+// lists the cheats, the partners they need and what the server answers.
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -351,10 +297,9 @@ int Trade(asio::ssl::context& tls, const std::string& name,
   // When swap moved the sword, if it has.
   std::optional<std::chrono::steady_clock::time_point> moved;
   bool ready = false;
-  // twice is in the second instance too, with a token of its own, once that
-  // instance has sent it its bag. One that turns it away, as the first has
-  // its lease, takes it once the lease runs out, as it does if the first
-  // stalls, so it tries again each second until then.
+  // twice also enters the second instance with its own token once that instance
+  // sends its bag. The first holds the lease, which the second takes once it
+  // runs out, as when the first stalls, and it retries each second until then.
   std::unique_ptr<nanommo::Connection> next;
   bool knocking = cheat == Cheat::kTwice;
   const auto started = std::chrono::steady_clock::now();
@@ -513,12 +458,9 @@ int Trade(asio::ssl::context& tls, const std::string& name,
   return 0;
 }
 
-// The duels, with the partner. Once one's on, it picks them, and swings at
-// them each tick, each input saying when it drew everyone, on the server's
-// clock: kDrawn before the newest world, as a client does, or for stale,
-// kStale. It prints each blow that lands, and each second what it says, and
-// where the partner was then, by its own history of where they've been, as
-// the server keeps one. Returns what main does.
+// The duels with the partner, swinging at them each tick once one's on, each
+// input saying it drew everyone kDrawn before the newest world, as a client
+// does, or kStale for stale. Prints landed blows and its claims each second.
 int Duel(Cheat cheat, const std::string& partner,
          std::unique_ptr<nanommo::Connection> connection) {
   const std::string named = cheat == Cheat::kStale ? "stale" : "duel";
@@ -604,12 +546,9 @@ int Duel(Cheat cheat, const std::string& partner,
   return 0;
 }
 
-// The war, with the partner, in the other guild. Each founds a guild of its
-// own, and asks the partner's to war each second until they're at war, as
-// the second to ask says yes. Then feed stands still, comes back once it's
-// killed, as soon as it can, and walks back to the partner, and farm picks
-// the partner and swings each tick, printing each kill, and the war's score
-// as it moves, a few seconds behind. Returns what main does.
+// The war with the partner, each founding a guild and asking the other's to war
+// until at war. Then feed stands still, comes back and walks back after dying,
+// while farm swings at them each tick, printing kills and the score.
 int War(Cheat cheat, const std::string& partner,
         std::unique_ptr<nanommo::Connection> connection) {
   const bool farming = cheat == Cheat::kFarm;

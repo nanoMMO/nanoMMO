@@ -57,12 +57,9 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
         injectionTime: .atDocumentStart, forMainFrameOnly: true))
     configuration.userContentController.add(ConsoleLines(), name: "console")
     let webView = WKWebView(frame: .zero, configuration: configuration)
-    // The page is the whole screen, under the cutout and the home indicator,
-    // as it is in Safari with viewport-fit=cover, and its own safe area keeps
-    // the HUD clear of them. A web view's scroll view would otherwise inset
-    // the page by the safe area, which left black bars at its side and bottom.
-    // It doesn't scroll, bounce or zoom, and it's black before the page draws,
-    // where a web view is white.
+    // The page fills the screen, cutout included, keeping the HUD clear by its
+    // own safe area, as the scroll view's inset left black bars. It's black,
+    // not white, before the page draws.
     webView.scrollView.contentInsetAdjustmentBehavior = .never
     webView.scrollView.isScrollEnabled = false
     webView.scrollView.bounces = false
@@ -95,10 +92,9 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
     webView.load(URLRequest(url: page.url!))
   }
 
-  // The page focuses its text bar inside a tap that the game's touch
-  // handlers keep from WebKit, which then doesn't make the web view the first
-  // responder, and iOS shows a field's keyboard for the first responder alone.
-  // The web view takes it as the page loads, as Safari's does.
+  // iOS shows a keyboard for the first responder alone, and the page focuses
+  // its bar in a tap the game keeps from WebKit, which then doesn't promote the
+  // web view. It takes first responder on load, as Safari's does.
   func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
     webView.becomeFirstResponder()
   }

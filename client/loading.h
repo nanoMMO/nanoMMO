@@ -6,11 +6,9 @@
 
 namespace nanommo {
 
-/// When a screen covers the world, while the world isn't there yet, kept apart
-/// from raylib and ImGui so that it can be tested without a window. It covers
-/// the world from the moment we enter one, or go into a new land, until the
-/// land is built. Then it fades, and the fog lifts off the land, nearest
-/// first, so that the land comes out of its sky instead of appearing at once.
+/// When a screen covers the world, kept apart from raylib and ImGui for tests.
+/// It covers entering a world or a land until the land is built, then fades as
+/// the fog lifts nearest first, letting the land come out of its sky.
 class Loading {
  public:
   /// In seconds.

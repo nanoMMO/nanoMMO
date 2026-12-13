@@ -14,11 +14,9 @@ namespace nanommo {
 // files in a folder, which ClientTls loads, with a line before saying which
 // address it's for and the day it was trusted.
 
-/// The file for the authority of the server at host and port in folder, as
-/// server-192.168.1.20_7778.pem, or why host can't name one. A host is
-/// letters, digits, dots and dashes, without a dot first, which keeps a path,
-/// a drive's letter and Windows' separators out of the file's name, and the
-/// name starts with server-, which keeps Windows' devices, such as nul, out.
+/// The authority file in folder, as server-192.168.1.20_7778.pem, or why host
+/// can't name one. Hosts of letters, digits, dots and dashes, not led by a dot,
+/// keep paths out, and server- keeps out Windows devices such as nul.
 absl::StatusOr<std::string> AuthorityFile(const std::string& folder,
                                           const std::string& host,
                                           uint16_t port);
@@ -49,11 +47,9 @@ inline constexpr bool kPackaged = true;
 inline constexpr bool kPackaged = false;
 #endif
 
-/// The file the client checks the servers at an address with, which is saved,
-/// the authority the player trusted for the address, while it's there, then
-/// ours, from NANOMMO_TLS_CA, and in a developer's build a tls/ca.crt in the
-/// repository or the folder it runs in, which a download leaves alone, as that
-/// folder could have come from anyone. Without one, the player's asked.
+/// The file to check an address's servers by, saved if it exists, then
+/// NANOMMO_TLS_CA, then in developer builds tls/ca.crt in the repository or
+/// working folder, which downloads skip as anyone could fill it.
 std::optional<std::string> AuthorityFor(const std::string& saved,
                                         bool packaged = kPackaged);
 

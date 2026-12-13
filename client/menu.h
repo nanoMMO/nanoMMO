@@ -21,10 +21,9 @@ struct OpenWindows {
   bool* help = nullptr;
 };
 
-/// The game's menu, which Escape opens over the world when nothing else is
-/// open, and the settings it leads to, which O opens too: the interface,
-/// sound, graphics, and the keys. The sky is the server's, so there's nothing
-/// of it to set, except to turn the weather, or the day and the night, off.
+/// The game menu, which Escape opens over the world when no other window is
+/// open, and the settings it leads to, which O opens too. The sky is the
+/// server's, and the player may turn the weather or the day and night off.
 class Menu {
  public:
   bool open() const { return open_; }
@@ -38,9 +37,8 @@ class Menu {
   enum class Choice { kNothing, kLogOut, kQuit };
 
   /// Returns what the player picked, to log out or quit, if either. The
-  /// settings window edits the player's settings, and reset_hotbar is set
-  /// when they ask for the hotbar's own order back. On a touch screen, which
-  /// has no keys to open them, the menu lists the windows too.
+  /// settings window edits settings, reset_hotbar asks for the hotbar's default
+  /// order, and on touch, without keys, the menu lists the windows too.
   Choice Build(Settings& settings, bool* reset_hotbar,
                const OpenWindows& windows);
 

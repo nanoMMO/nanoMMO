@@ -107,11 +107,9 @@ class Renderer {
   /// none, if it's doing neither.
   std::optional<Gait> GaitOf(const Figure& figure) const;
 
-  /// Moves the skills' fx, the sea's waves, the clouds and the weather on by
-  /// the seconds, as the figures are now. Then the monsters take their blows,
-  /// and those that just landed hold their players, and them, still for a
-  /// moment. The sky's light is worked out again, for the time and the
-  /// weather now.
+  /// Moves the skill fx, waves, clouds and weather on by the seconds, with the
+  /// figures as they are now. Monsters take their blows, a fresh hit holds both
+  /// sides still a moment, and the sky light follows the time and weather.
   void Animate(float seconds);
 
   /// The player hit the monster, both by their ids.

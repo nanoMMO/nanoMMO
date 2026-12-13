@@ -14,10 +14,9 @@
 
 namespace nanommo {
 
-/// How a language picks among a plural's forms by the count, as a PO file's
-/// Plural-Forms says, such as Romanian's "nplurals=3; plural=(n==1 ? 0 :
-/// (n==0 || (n%100 > 0 && n%100 < 20)) ? 1 : 2);": a C expression of n, with
-/// ?:, ||, &&, the comparisons, %, numbers and brackets.
+/// How a language picks a plural form by the count, from a PO file's
+/// Plural-Forms, a C expression of n with ?:, ||, &&, the comparisons, %,
+/// numbers and brackets, as in client/po/ro.po.
 class PluralRule {
  public:
   /// English's: one form for 1, and the other for any other count.
@@ -42,10 +41,9 @@ class PluralRule {
 /// its plurals follow.
 class Catalog {
  public:
-  /// Reads a PO file. What's marked fuzzy, or left untranslated, is left out,
-  /// and so is a translation with a placeholder, $0 to $9, that its English
-  /// doesn't have, which absl::Substitute would have no argument for: each
-  /// of those shows in English.
+  /// Reads a PO file, leaving out fuzzy and untranslated entries and
+  /// translations with a $0 to $9 placeholder their English lacks, which
+  /// absl::Substitute couldn't fill. Those show in English.
   static absl::StatusOr<Catalog> Parse(std::string_view po);
 
   /// The pseudo-language, from the template: each of its strings with its

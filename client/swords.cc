@@ -248,10 +248,8 @@ std::vector<Face> ForgeSword(const items::Sword& sword) {
           {kCollar * kCorner, kCollar * kCorner}},
          4, kTurn / 8.0f, {hilt});
 
-  // The blade, its half-width up its length, its shoulders a little wider
-  // than the rest, with a notch each side over them, then narrowing a little
-  // as far as its point, unless it swells in its middle, and coming to a
-  // point.
+  // The blade's half-width up its length, wider at the shoulders with a notch
+  // each side, then narrowing to the point unless it swells in the middle.
   const float half = width / 2.0f;
   std::vector<std::pair<float, float>> profile{{0.0f, half * kShoulder},
                                                {0.093f, half},

@@ -256,10 +256,9 @@ void PostProcess::Show(const RenderTexture2D* into) {
   if (into != nullptr) {
     BeginTextureMode(*into);
   }
-  // The frame to the screen, fitted to its points, as raylib draws on the
-  // screen in points. The sea and the glows leave the frame see-through where
-  // they are, and both shaders write it opaque, so that it covers what's on the
-  // screen.
+  // The frame goes to the screen fitted to its points, as raylib draws in
+  // points. The sea and glows leave the frame see-through, and both shaders
+  // write it opaque to cover what's on screen.
   if (graphics_.antialias) {
     BeginShaderMode(fxaa_);
     const Vector2 pixel = {1.0f / static_cast<float>(picture_.texture.width),

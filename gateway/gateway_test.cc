@@ -130,10 +130,9 @@ class Echo {
     thread_ = std::thread([this] { Serve(); });
   }
   ~Echo() {
-    // A test that never reached the echo leaves its thread waiting in accept.
-    // Closing the acceptor from here would be a second thread on it, which
-    // asio doesn't allow, so a connection of our own lets it go: it's closed
-    // straight away, and the handshake ends there.
+    // A test that didn't reach the echo leaves its thread waiting in accept.
+    // Closing the acceptor here would be a second thread on it, which asio
+    // forbids, and a connection of our own, closed straight away, lets it go.
     {
       asio::io_context io;
       tcp::socket wake(io);

@@ -26,12 +26,9 @@ bool CanMake(const recipes::Recipe& recipe, const protocol::Inventory& bag,
 /// at, in milliseconds, of its recipe's seconds.
 float MadeShare(const recipes::Recipe& recipe, uint32_t done);
 
-/// The recipes the player knows, which are those of their level or below, in
-/// a window of its own, which K opens and closes: their names in a list, and
-/// beside it what the one they pick takes, as how many they have of how many
-/// it needs, what it makes, and a button to make it, which is off while they
-/// can't. While they're making something, a bar over
-/// the hotbar shows how far it's got, open or not.
+/// The recipes of the player's level or below, in a window K toggles, with what
+/// the picked one takes and makes and a button to make it. While something's
+/// being made, a bar over the hotbar shows its progress, open or not.
 class CraftWindow {
  public:
   explicit CraftWindow(Content content) : content_(std::move(content)) {}

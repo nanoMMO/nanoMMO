@@ -15,11 +15,9 @@
 
 namespace nanommo {
 
-/// A herald's window, which opens when the player clicks one: the herald's
-/// faction, in its colour, and Enlist, while you're sworn to none, which asks
-/// once more before you swear, as it's for good. Once you're sworn to another,
-/// it says to which, and to theirs, it sends you to Campus Martius, while it's
-/// open, or says when it opens.
+/// A herald's window in its faction's colour. Enlist asks again before you
+/// swear, which is for good. Once you're sworn, another faction's herald names
+/// yours, and yours sends you to Campus Martius, or says when it opens.
 class HeraldWindow {
  public:
   HeraldWindow(std::map<uint32_t, factions::Faction> factions,
@@ -32,11 +30,9 @@ class HeraldWindow {
   bool open() const { return npc_.has_value(); }
   void Close();
 
-  /// Draws the window, while it's open, for you, among the figures, with
-  /// Campus Martius's time left from the battle in your world, and now, in
-  /// seconds since the epoch. Returns what to ask the herald, and closes: to
-  /// swear, once you've said you're sure, by the herald's id in enlist, or to
-  /// go to Campus Martius, in march.
+  /// Draws the window while open, for you among the figures, with Campus
+  /// Martius's time left and now in epoch seconds. Returns what to ask the
+  /// herald, enlist by its id once you're sure or march, and closes.
   std::optional<protocol::Input> Build(const std::vector<Figure>& figures,
                                        const protocol::Battle& battle,
                                        int64_t now);

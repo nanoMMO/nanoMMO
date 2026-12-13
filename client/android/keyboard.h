@@ -14,10 +14,9 @@ void HideKeyboard();
 /// keeps no characters, isn't told of them.
 void TypeWithKeys(bool typing);
 
-/// What's been typed since it was last asked, in Unicode. A backspace, Enter
-/// and Escape, which Android's Back counts as, are the characters ASCII has
-/// for them. A key that comes and goes between two frames is in here, where
-/// raylib would have missed it.
+/// What's been typed since the last call, in Unicode, with backspace, Enter and
+/// Escape (Android's Back) as their ASCII characters. It keeps a key that comes
+/// and goes between two frames, which raylib would miss.
 std::u32string TakeTyped();
 
 /// Whether Android has taken the fingers on the screen since it was last

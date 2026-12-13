@@ -34,12 +34,9 @@ std::vector<Rank> Ranked(const protocol::Battle& battle,
 std::vector<std::pair<uint32_t, uint32_t>> Standards(
     const protocol::Battle& battle, const campus::Campus& campus);
 
-/// Campus Martius's board, across the top of the screen, under the target's
-/// frame: its name and the time it has left, under them each faction's mark,
-/// name and score, the highest first, with its kills and towers standing
-/// under them, and under those each standard's mark, in the colour of the
-/// faction that holds it, and its name. Returns where what goes under it
-/// starts, in pixels from the top of the screen.
+/// Campus Martius's board under the target frame, with the time left, factions
+/// by score with kills and towers, and standards in their holders' colours.
+/// Returns where what's under it starts, in pixels from the top.
 float DrawBattleBoard(const protocol::Battle& battle, const Content& content,
                       const Box& place);
 

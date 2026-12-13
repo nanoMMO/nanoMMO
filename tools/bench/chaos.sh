@@ -1,34 +1,7 @@
 #!/usr/bin/env bash
-# Chaos experiments: one fault at a time, put into the Compose stack on this
-# machine while bots play, and taken out again, with what the metrics, the
-# logs and the traces saw, as JSON. It's for staging: it refuses a
-# deployment's stack, and production is never where we break things on
-# purpose.
-#
-#   tools/bench/chaos.sh <experiment> [seconds]
-#   tools/bench/chaos.sh restore      undoes what a run that was killed left
-#
-# Each experiment, and how long its fault lasts unless seconds says:
-#
-#   redis-pause 5       Redis hangs: docker pause freezes it
-#   redis-down 7        Redis stops, and starts again
-#   mysql-pause 15      MySQL hangs
-#   mysql-slow 60       MySQL answers DELAY milliseconds late (50), by netem
-#   saver-kill 8        MySQL hangs, the bots leave, the saver takes them to
-#                       it, and it's killed mid-flush
-#   war-replay 10       the bots go to war, MySQL answers DELAY milliseconds
-#                       late (200), the bots leave, and Redis hangs once the
-#                       saver has taken their last kills, before it can take
-#                       them out of the stream
-#   login-pause 20      the login server hangs
-#   consul-down 30      Consul stops, and starts again
-#   telemetry-pause 60  Alloy hangs, so no spans or logs get through
-#
-# BOTS bots play (100), arriving over RAMP seconds (30), and PROBES more (10)
-# log in while the fault lasts, as players keep coming. KEEP_BOTS=1 leaves
-# the BOTS running for the next experiment. Prometheus, Loki, Tempo and
-# Grafana are at PROMETHEUS_URL, LOKI_URL, TEMPO_URL and GRAFANA_URL, this
-# machine's ports by default.
+# One chaos fault at a time on this machine's Compose stack while bots play,
+# with what the metrics, logs and traces saw, as JSON. It refuses a deployment's
+# stack. docs/benchmarking.md lists the experiments and settings.
 set -euo pipefail
 
 experiment=${1:?"usage: tools/bench/chaos.sh <experiment> [seconds], or restore"}
@@ -95,10 +68,9 @@ largest() {
                     | tonumber] | max'
 }
 
-# The game as it should be: each world up runs its 20 ticks a second, the
-# bots' newest worlds are under 200 ms old, they're all connected, no item has
-# a copy, and the saver's last good flush is under 15 seconds old. Prints what
-# isn't, and fails, if anything isn't.
+# The game as it should be, with worlds at 20 ticks a second, the bots connected
+# with worlds under 200 ms old, each item unique, and the saver's last good
+# flush under 15 s old. Prints what isn't, and fails.
 steady() {
   local up ticking age connected copies behind wrong=()
   up=$(query 'count(max by (world) (up{job="nanommo-server"}) == 1)')
@@ -140,12 +112,9 @@ wait_steady() {
   date +%s
 }
 
-# Bots, in a container of their own, which Prometheus finds as bots. The
-# world's age is the BOTS' alone: a swarm waits for each of its logins, so
-# the probes' measure their logins as much as their worlds. They join the
-# stack as it is: without --no-deps, Compose would start what they depend on,
-# or make it again if its configuration had changed, in the middle of an
-# experiment. A fifth argument, war, sends them to war, in two guilds.
+# Bots in a container Prometheus finds as bots, the world age from BOTS alone,
+# as probes wait on logins. --no-deps keeps Compose from remaking their
+# dependencies mid-experiment, and a fifth argument, war, sends them to war.
 start_bots() {
   docker compose --progress quiet run -d --rm --no-deps --use-aliases \
     --label nanommo.bench=true --label "nanommo.chaos=$4" \
@@ -157,11 +126,9 @@ stop_bots() {
     >/dev/null
 }
 
-# A fault undoes itself a little after it should have ended, should this
-# script be killed before it does: each backstop runs a command then, unless
-# restore kills it first. Each runs under a name, sh -c's $0, which restore
-# finds it by, so that a killed run's backstops go too, before they undo a
-# later run's fault.
+# A backstop undoes a fault a little after it should have ended, should this
+# script be killed first, unless restore kills it. Backstops are named by sh
+# -c's $0, letting restore clear a killed run's before they undo a later fault.
 backstop() {
   nohup sh -c "sleep $((seconds + 15)); $1" nanommo-chaos-backstop \
     >/dev/null 2>&1 &
@@ -309,19 +276,17 @@ case $experiment in
     ;;
   mysql-slow) delay mysql "${DELAY:-50}" ;;
   saver-kill)
-    # MySQL hangs first, so that no flush saves the bots as they leave. Each
-    # leaving marks a bot unsaved in Redis, and the saver's next flush, within
-    # its five seconds, takes them out of the set and waits for MySQL with
-    # them.
+    # MySQL hangs first, keeping flushes from saving the bots as they leave.
+    # Leaving marks a bot unsaved in Redis, and the saver's next flush, within
+    # five seconds, takes them from the set and waits on MySQL with them.
     pause mysql
     stop_bots swarm
     expected=0
     ;;
   war-replay)
-    # MySQL answers late, so each flush waits on it, and the bots leave. Once
-    # the saver has taken a batch, with kills still in the stream, Redis
-    # hangs: MySQL commits the batch, and the saver can't take its kills out
-    # of the stream, so the flush after reads them again.
+    # MySQL answers late, making flushes wait, and the bots leave. Once the
+    # saver has a batch with kills still in the stream, Redis hangs as MySQL
+    # commits the batch, and the flush after reads the kills again.
     delay mysql "${DELAY:-200}"
     stop_bots swarm
     expected=0

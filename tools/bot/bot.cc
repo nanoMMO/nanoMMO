@@ -56,10 +56,9 @@ constexpr double kUseASkill = 0.25;
 // A potion's cooldown, so that a bot doesn't ask for one the server refuses.
 constexpr std::chrono::seconds kDrinkEvery{10};
 
-// How close a bot gets for an errand, in metres. For a monster, near enough to
-// swing at it: the server runs it in the rest of the way, as it does a player
-// who clicks one, so a big monster that moves, like a boss, still gets hit.
-// For an NPC, within the four metres it hears you from.
+// How close a bot gets for an errand, in metres. Near enough to swing for a
+// monster, as the server runs it the rest of the way, which still hits a moving
+// boss, and within the four metres an NPC hears you from.
 constexpr float kSwing = 6.0f;
 constexpr float kTalk = 3.0f;
 // The longest a bot at war waits at its camp for the rest of its side.
@@ -271,10 +270,9 @@ void Bot::Receive(std::string_view bytes) {
     }
   }
   skills_ = {world.skills().begin(), world.skills().end()};
-  // In a monster's skill on its way, the bot runs out of it, as players learn
-  // to, and doesn't think of anything else until it's clear. Then it thinks
-  // again from where it is: the trip it was on counted on getting closer, and
-  // a boss's skills come one after another.
+  // In a monster's coming skill the bot runs out of it, as players learn to,
+  // and sets the rest aside until it's clear. Then it thinks again from where
+  // it is, as its trip counted on getting closer and boss skills come in a row.
   if (const std::optional<protocol::Input> out =
           dead_ ? std::nullopt
                 : StepOut(content_.monsters, parts_.monsters(), x_, z_)) {
@@ -335,10 +333,9 @@ void Bot::Wander() {
     WanderIn(std::chrono::seconds(1));
     return;
   }
-  // At war, a bot waits at its side's camp until all its side is in the
-  // guild, so that the two sides charge each other in lines, rather than
-  // fighting where each of them comes into the world. A minute and a half
-  // after it joined, it goes anyway, for a side whose bots don't all log in.
+  // At war a bot waits at its side's camp until the whole side is in the guild,
+  // letting the sides charge in lines, not where each bot spawns. After a
+  // minute and a half it goes anyway, for a side whose bots don't all log in.
   if (side_ && !charged_) {
     const auto now = std::chrono::steady_clock::now();
     const bool in = guild_.name() == side_->guild;
@@ -359,10 +356,9 @@ void Bot::Wander() {
   if (side_ && guild_.name() == side_->guild) {
     enemy_ = NearestEnemy(*side_, parts_.world(), x_, z_);
   }
-  // In Campus Martius, one that defends fights a rival who comes near first.
-  // Otherwise it goes for a standard's boss that isn't its faction's, or once
-  // its faction holds two, a rival's tower, and the server runs it up to it,
-  // and with none, for the nearest rival it can see.
+  // In Campus Martius a defender first fights a rival who comes near. Otherwise
+  // it goes for a standard's boss not its faction's, or with two held a rival
+  // tower, which the server runs it up to, or the nearest rival in sight.
   const bool fighting = campus_ && kLands[land_].battle;
   if (fighting) {
     const protocol::World seen = parts_.world();

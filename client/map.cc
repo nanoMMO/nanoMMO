@@ -126,11 +126,9 @@ std::optional<ImVec2> OnDisc(ImVec2 at, const View& view, float radius,
                 view.origin.y + dy / distance * radius};
 }
 
-// The land's gates, Campus Martius's standards, its NPCs, monsters, towers
-// and players, the way you're walking, and you, last, on top, as an arrow the
-// way you face. On a round map, of the radius, monsters and other players are
-// left out, as is what's past its rim, but for the monster you picked and the
-// quests, which wait on the rim.
+// Gates, standards, NPCs, monsters, towers, players and your path, with you on
+// top as an arrow. A round map of the radius drops monsters, other players and
+// what's past its rim, but keeps the picked monster and quests on it.
 void DrawMarkers(ImDrawList* draw, const View& view, int land,
                  const std::vector<Figure>& figures, uint32_t target,
                  std::optional<Vector3> destination,

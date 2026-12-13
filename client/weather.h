@@ -18,10 +18,9 @@ struct Bolt {
   Vector3 at;
 };
 
-/// What the sky lets fall, what glows in the dark, and the lightning, drawn
-/// around the camera from the sky the server sent. Each drop, flake and ember
-/// is worked out from the clock alone, where it is in its fall, so nothing is
-/// kept for any of them between frames.
+/// Rain, snow, embers, glows in the dark and lightning, drawn round the camera
+/// from the server's sky. Drops, flakes and embers are worked out from the
+/// clock alone, keeping no state between frames.
 class Weather {
  public:
   Weather();

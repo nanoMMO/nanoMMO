@@ -53,11 +53,9 @@ Vector3 Place(const Point& point, const Terrain& terrain);
 Camera3D CameraAt(const Shot& shot, float seconds, bool tall,
                   const Terrain& terrain);
 
-/// A shot's world, played out on the game's clock. Players go where their
-/// legs take them and use their skills when the shot says. Monsters stand,
-/// walk their legs, or charge the player they're set on and swing at them in
-/// reach, and the skills' hits land on them as the server's would: knocked
-/// back by a push, falling at their last hit.
+/// A shot's world on the game clock, players walking their legs and using
+/// skills on cue. Monsters stand, walk or charge their player and swing in
+/// reach, and skill hits land as the server's would, pushing back and felling.
 class Stage {
  public:
   Stage(const Shot& shot, const Content& content);

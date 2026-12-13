@@ -20,13 +20,9 @@ jobject Activity();
 /// write.
 std::string DataFolder();
 
-/// Calls into Java from the game's thread, which is a thread of the NDK's
-/// and joins Java's threads for as long as one of these lives, leaving after.
-/// It doesn't stay, as raylib joins and leaves around calls of its own, and
-/// would take a thread that stayed out with it. An object that a call returns
-/// is a reference that Java frees when the call it's made in returns to Java,
-/// which the game's thread doesn't do, and that's why a Java makes a frame
-/// for them and frees them as it goes.
+/// Calls Java from the game thread, attached while one of these lives, since
+/// raylib detaches it around its own calls. The thread doesn't return to Java,
+/// which frees local references, and a Java frees them in its own frame.
 class Java {
  public:
   Java();

@@ -16,10 +16,9 @@ const char* RankName(protocol::Rank rank);
 /// How long a war has left, in minutes and seconds, such as 29:05.
 std::string TimeLeft(uint32_t seconds);
 
-/// Your guild, in a window of its own, which G opens and closes: a name to
-/// found one with while you're in none, and its name and your rank once you
-/// are, its war while it's in one, and a name to ask someone in by, for an
-/// officer or the leader.
+/// Your guild, in a window G toggles, for founding one while in none, and once
+/// in one showing its name, your rank and its war, with a field for officers
+/// and the leader to invite someone by name.
 class GuildWindow {
  public:
   bool* mutable_visible() { return &visible_; }
@@ -30,10 +29,9 @@ class GuildWindow {
   /// until you answer or the invitation runs out.
   void Invited(protocol::GuildInvite invite);
 
-  /// Draws the question, if a guild asked, and the window, while it's open,
-  /// for you, by your character's id. A right-click on someone in the roster
-  /// opens a menu of what your rank lets you do to theirs. Returns what the
-  /// player asks for, which the server does, or says in the chat why not.
+  /// Draws a guild's invitation, if one came, and the window while open, for
+  /// your character id. Right-clicking a member lists what your rank allows.
+  /// Returns the ask, which the server does or refuses in chat.
   std::optional<protocol::GuildAction> Build(const protocol::Guild& yours,
                                              uint32_t you);
 

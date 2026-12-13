@@ -13,11 +13,9 @@ struct SafeArea {
   float bottom = 0.0f;
 };
 
-/// The screen's safe area as it is now. In a page, it's the CSS
-/// env(safe-area-inset-*) of a probe the page keeps, read at the start and
-/// each time the screen changes size, as when a phone turns. On Android it's
-/// the window's insets, the system's bars and the camera's cutout. On a
-/// computer it's zero.
+/// The screen's current safe area, from a page probe's CSS
+/// env(safe-area-inset-*), read at the start and on resize, from the window
+/// insets for bars and the camera cutout on Android, and zero on a computer.
 SafeArea ScreenSafeArea();
 
 }  // namespace nanommo

@@ -25,11 +25,9 @@ struct ServerRow {
   std::string hint;
 };
 
-/// The row, with the host the client was started with first, from the command
-/// line, or from Android's intent before a login has succeeded, then the last
-/// address a login succeeded at, then this computer, which is 10.0.2.2 from
-/// Android's emulator. In a page, it's the gateway the page was opened with,
-/// and a page opened without one has no row.
+/// The first row, from the host given on the command line or in Android's
+/// intent before a login succeeds, then the last address that did, then this
+/// computer (10.0.2.2 from Android's emulator). A page gives its gateway.
 std::optional<ServerRow> FirstServerRow(const std::optional<std::string>& host,
                                         const std::string& last);
 
@@ -67,14 +65,10 @@ std::string ServerNote(const std::string& address);
 /// browser, which gives us no sockets, through the gateway.
 class Servers {
  public:
-  /// The servers, with the login server at the address typed in the Server
-  /// row, as host or host:port, or the gateway's, as ws://localhost:8090, in
-  /// a page, and the worlds sent over UDP, or TCP. Or why not, as
-  /// InvalidArgument in the player's language for an address that isn't one,
-  /// NotFound for a server whose authority the client hasn't met, DataLoss for
-  /// one whose saved authority holds no certificate, or another error, such as
-  /// a certificate that won't load. The login server's answers are
-  /// Unauthenticated for one from another authority.
+  /// The servers at the Server row's host[:port], or gateway in a page, with
+  /// worlds over UDP or TCP. Fails with InvalidArgument for a bad address,
+  /// NotFound for an unmet authority or DataLoss for a saved one without a
+  /// certificate. Logins answer Unauthenticated from other authorities.
   static absl::StatusOr<std::unique_ptr<Servers>> Create(
       const std::string& address, bool udp);
 

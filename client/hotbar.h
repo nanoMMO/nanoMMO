@@ -28,12 +28,9 @@ struct HotbarSlot {
   uint32_t cooling = 0;
 };
 
-/// The skills, the swing first, on Space, then the others, each on a number
-/// key, 1 for the first, and so on, up to nine, and then a row above it, on
-/// the same keys with Shift. On a computer they're along the bottom of the
-/// screen, and on a touch screen, round the attack button.
-/// They start in the order of their levels, and the player drags one onto
-/// another on the bar to swap them.
+/// The skills, the swing on Space and the others on 1 to 9, then a row above on
+/// Shift, along the bottom on a computer or round the attack button on touch.
+/// They start in level order, and dragging one onto another swaps them.
 class Hotbar {
  public:
   /// A row's worth of number keys.
@@ -42,19 +39,16 @@ class Hotbar {
 
   explicit Hotbar(const SkillTable& skills);
 
-  /// Each skill in its slot, in the player's order, the swing first, with
-  /// what it shows, or none until the player's level has come. A skill that
-  /// hits one monster is red while they've picked none, by its id in target,
-  /// or the player in target_player, an opponent in a duel or an enemy at
-  /// war, as the server runs them up to the one they picked, however far.
+  /// Each skill in its slot in the player's order, or none before its level. A
+  /// single-target skill is red until a target is picked, by id in target, or
+  /// target_player for a duel or war foe, whom the server runs them up to.
   std::vector<HotbarSlot> Slots(const std::vector<Figure>& figures,
                                 const protocol::World& world, uint32_t target,
                                 uint32_t target_player = 0) const;
 
-  /// Draws the bar, up from its bottom middle, with each skill's icon and its
-  /// key, and how long until it's ready, or, while the player doesn't know it,
-  /// the level it needs, or Learn once they've reached it. Returns the skill
-  /// the player used, with its key or a click.
+  /// Draws the bar up from its bottom middle, with icons, keys and cooldowns,
+  /// or for a skill not yet known the level it needs, or Learn. Returns the
+  /// skill used by key or click.
   std::optional<uint32_t> Build(const std::vector<Figure>& figures,
                                 const protocol::World& world, uint32_t target,
                                 uint32_t target_player, Vector2 bottom_middle);

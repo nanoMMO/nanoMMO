@@ -36,17 +36,15 @@ inline constexpr uint32_t kStorm = 2;
 /// once a second, or 0 for none.
 uint32_t FactionOf(const protocol::World& seen);
 
-/// A trip to its faction's herald, to go to Campus Martius, for a bot sworn
-/// to one, in the land it's in, by its place in kLands, while Campus Martius
-/// is open with over kLastMarch left: as Oath goes, to where the bot sees
-/// them, or before then, to where they stand. Nothing otherwise.
+/// A trip to the faction's herald for Campus Martius, for a sworn bot in the
+/// land at its kLands place, while Campus Martius is open with over kLastMarch
+/// left. It goes as Oath does, and is std::nullopt otherwise.
 std::optional<Errand> March(const Content& content, const protocol::World& seen,
                             int land);
 
-/// The nearest player but itself the bot at x and z can see, alive, sworn to
-/// a faction other than the one given, by their id, within so many metres if
-/// it's given, or 0 for none. A bot whose own faction it doesn't know yet, 0,
-/// has no rivals.
+/// The id of the nearest living player, other than the bot at x and z, that it
+/// sees sworn to a faction other than the one given, within so many metres if
+/// given, or 0. A faction of 0, not known yet, has no rivals.
 uint32_t NearestRival(uint32_t faction, const protocol::World& seen, float x,
                       float z, float within = kAnywhere);
 
@@ -60,13 +58,9 @@ uint32_t Held(uint32_t faction, const protocol::World& seen);
 uint32_t NearestTower(const Content& content, uint32_t faction,
                       const protocol::World& seen, float x, float z);
 
-/// What the bot at x and z goes for, by its id, or 0 for nothing. Once its
-/// faction holds kStorm standards, the nearest rival tower it can see.
-/// Otherwise, or with none, one of the standards' bosses it can see, alive,
-/// that doesn't fight for its faction, a warden or a rival's guardian, by its
-/// number among them, in the order of their ids, two numbers in a row to
-/// each, one that defends and one that doesn't, so that a faction's bots
-/// spread over them, and each has some of both.
+/// The id the bot at x and z goes for, or 0, the nearest rival tower in sight
+/// once its faction holds kStorm standards, or else a living standard boss in
+/// sight not fighting for it, picked by number to spread the faction's bots.
 uint32_t Objective(const Content& content, uint32_t faction,
                    const protocol::World& seen, uint32_t number, float x,
                    float z);

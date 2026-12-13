@@ -13,11 +13,9 @@
 
 namespace nanommo {
 
-/// What a world server has sent us, filed by kind, for the game to read each
-/// frame: the world, put together from its parts, and the chat, our bag, our
-/// quests, our guild, our trade, our duel, the moves and the events, which
-/// each come on their own. Whatever carries the messages, a socket on a
-/// computer or a WebSocket in a browser, hands them to one of these.
+/// What a world server sent us, filed by kind for the game to read each frame,
+/// with the world put together from its parts. A socket on a computer or a
+/// WebSocket in a browser hands the messages to one of these.
 class Inbox {
  public:
   /// Files one of the server's messages, or returns why it isn't one.

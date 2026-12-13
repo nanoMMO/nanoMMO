@@ -1,14 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The game on Android. Its one activity is the platform's own
-     NativeActivity, which loads libmain.so, so the APK has no Java of ours
-     (hasCode="false"). It's played on its side, across the whole screen
-     (res/values/styles.xml), and a turn or a keyboard plugged in doesn't start
-     it again. The phone's keyboard comes up over the game without moving it,
-     as Android leaves a full-screen window at its size. Predictive back is
-     turned off (enableOnBackInvokedCallback), since Android 16 turns it on
-     for an app that targets 36, and with it on, Back and the swipe from the
-     screen's edge take the player to the home screen without the key
-     reaching the game. -->
+<!-- The game on Android, NativeActivity loading libmain.so (hasCode="false").
+     Predictive back is off, since Android 16 turns it on for target 36, and
+     Back and the edge swipe would then go home without reaching the game. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.nenuadrian.nanommo"
     android:versionCode="@version_code@"

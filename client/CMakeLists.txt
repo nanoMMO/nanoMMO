@@ -70,10 +70,9 @@ add_custom_target(nanommo_client_assets ALL
   COMMENT "Copying the client's files to bin"
 )
 
-# On Android the client is a library, libmain.so, which the platform's own
-# NativeActivity loads. The activity starts at ANativeActivity_onCreate, in the
-# NDK's glue, which our code doesn't call, so the linker is told to keep it.
-# From there raylib's android_main calls our main.
+# On Android the client is libmain.so, which NativeActivity loads. The linker
+# keeps its entry point, ANativeActivity_onCreate in the NDK glue, which our
+# code doesn't call, and raylib's android_main calls our main.
 if(ANDROID)
   add_library(nanommo_client SHARED main.cc)
   set_target_properties(nanommo_client PROPERTIES OUTPUT_NAME main)
@@ -87,13 +86,9 @@ endif()
 target_link_libraries(nanommo_client PRIVATE nanommo_client_core)
 add_dependencies(nanommo_client nanommo_client_assets)
 
-# In a browser: a page with the game's canvas, on WebGL 2, and the files the
-# client reads, preloaded into the page's own file system where it reads them.
-# The music is licensed, so it stays out. Each --preload-file is SHELL:, or CMake
-# would take the repeated flag for a duplicate and keep the first alone. A
-# browser draws a page's frame once its code hands back, and raylib waits for
-# the next frame in WindowShouldClose, so Asyncify lets that wait hand back, in
-# the middle of our loop, and carry on where it was.
+# In a browser, a page on WebGL 2 with the client files preloaded, the licensed
+# music left out. SHELL: keeps CMake from dropping a repeated --preload-file,
+# and Asyncify lets raylib's wait for the next frame hand back to the browser.
 if(EMSCRIPTEN)
   set_target_properties(nanommo_client PROPERTIES SUFFIX ".html")
   set(preloads "")
@@ -129,11 +124,9 @@ if(NANOMMO_PACKAGE AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
   target_link_options(nanommo_client PRIVATE -static-libstdc++ -static-libgcc)
 endif()
 
-# The client as a download, which cmake --install puts in a folder and CPack
-# packs as nanommo-<version>-<system>.tar.gz, as
-# cpack --config build/CPackConfig.cmake does, with the program, the folders it
-# reads beside it, a README and the licence. The folders are named one by one,
-# which leaves out the music and the weather's sound effects, which are licensed.
+# The client as a download, which cmake --install lays out and CPack packs as
+# nanommo-<version>-<system>.tar.gz. The folders are named one by one to leave
+# out the music and the weather sound effects, which are licensed.
 install(TARGETS nanommo_client RUNTIME DESTINATION . COMPONENT client)
 foreach(folder content fonts po)
   install(DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${folder}

@@ -91,10 +91,9 @@ std::optional<SavedAuthority> TrustedFor(const std::string&) {
   return std::nullopt;
 }
 
-// A gateway at ws:// gets the password as the page sends it, which those on
-// the network between can read, where wss:// keeps it private. One on this
-// machine keeps it off the network, at localhost or 127.0.0.1, without a name
-// and an @ before them, which would send the page elsewhere.
+// A ws:// gateway gets the password readable by the network in between, where
+// wss:// keeps it private. localhost or 127.0.0.1 keeps it on this machine,
+// unless a name and an @ come before, which would send the page elsewhere.
 std::string ServerNote(const std::string& address) {
   constexpr std::string_view kPlain = "ws://";
   if (!address.starts_with(kPlain)) {

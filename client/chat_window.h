@@ -52,16 +52,14 @@ bool ShieldLine(std::string_view typed);
 /// /battle alone. Nothing, for any other line.
 std::optional<uint32_t> BattleMinutes(std::string_view typed);
 
-/// The time of day a line typed in the chat pins, when it's /time and
-/// midnight, sunrise, noon, sunset or an hour from 0 to 24, or none after
-/// /time auto, which hands the sky back to the clock. Nothing, for any other
-/// line.
+/// The time of day a typed /time line pins, as midnight, sunrise, noon, sunset
+/// or an hour from 0 to 24, or none after /time auto, which hands the sky back
+/// to the clock. std::nullopt for other lines.
 std::optional<protocol::SetTime> TimeLine(std::string_view typed);
 
-/// The weather a line typed in the chat pins, when it's /weather and a kind,
-/// such as rain or storm, with a strength from 0 to 1 after it, or none after
-/// /weather auto, which hands the weather and the wind back to the forecast.
-/// Nothing, for any other line.
+/// The weather a typed /weather line pins, as a kind such as rain or storm with
+/// a strength from 0 to 1, or none after /weather auto, which hands weather and
+/// wind back to the forecast. std::nullopt for other lines.
 std::optional<protocol::SetWeather> WeatherLine(std::string_view typed);
 
 /// The wind a line typed in the chat pins, when it's /wind, a speed up to 30
@@ -87,10 +85,9 @@ class ChatWindow {
   /// With the game masters' commands in /help, or without.
   void set_game_master(bool game_master) { game_master_ = game_master; }
 
-  /// Draws the lines in their place, or the button in its own while it's
-  /// closed, with the servers' sentences in the language in use, which names
-  /// the content's by the content. Returns what the player says, once Enter
-  /// sends it.
+  /// Draws the lines in their place, or the button in its own while closed,
+  /// with server sentences and content names in the language in use. Returns
+  /// what the player sends with Enter.
   std::optional<std::string> Build(const std::deque<protocol::Chat>& lines,
                                    const Content& content, const Box& home,
                                    const Box& button);

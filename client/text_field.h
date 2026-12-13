@@ -25,11 +25,9 @@ struct ShownField {
   std::string text;
 };
 
-/// The text fields on a touch screen. A page's canvas brings up no keyboard,
-/// and a phone opens one for a focus inside the player's own tap, so the page
-/// keeps the fields' places, and focuses a text bar of its own when a finger
-/// lifts off one. These are the fields shown each frame, and what the bar has
-/// typed into them since.
+/// Text fields on a touch screen. A canvas brings up no keyboard, and phones
+/// open one solely for a focus inside the player's tap, which is why the page
+/// focuses its own text bar as a finger lifts off a field.
 class TextFields {
  public:
   /// A new frame, whose fields are shown as it goes.
@@ -64,20 +62,18 @@ class TextFields {
 /// The client's, which its page talks to.
 TextFields& PageFields();
 
-/// Hands the page the fields shown last frame, and takes what its bar typed
-/// since. Once a frame, before the GUI is built, and after the frame's fingers
-/// are read. An app on Android has no page, so there the game keeps the bar,
-/// brings the phone's keyboard up for it, and takes its keys (text_bar.h).
+/// Hands the page last frame's fields and takes what its bar typed since. Call
+/// once a frame, after fingers are read and before the GUI is built. Android
+/// apps have no page, and there the game keeps the bar (text_bar.h).
 void ReadTextFields();
 
 /// Draws the app's bar on Android while it's open. Once a frame, as the GUI is
 /// built. A page draws its own.
 void DrawTyping();
 
-/// A field to type in, with its text in text, as ImGui::InputTextWithHint has
-/// it, on a computer. On a touch screen ImGui's field shows the text without
-/// taking keys, and the page's bar types it, so it returns whether Enter ended
-/// it, as ImGuiInputTextFlags_EnterReturnsTrue would.
+/// A text field, as ImGui::InputTextWithHint on a computer. On touch ImGui's
+/// field shows the text while the page's bar types it, and it returns whether
+/// Enter ended it, as ImGuiInputTextFlags_EnterReturnsTrue would.
 bool TextField(const char* label, const char* hint, std::span<char> text,
                ImGuiInputTextFlags flags = 0);
 

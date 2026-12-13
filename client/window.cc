@@ -18,10 +18,9 @@ absl::StatusOr<std::unique_ptr<Window>> Window::Create(const std::string& title,
   // Any size the player drags it to, as the interface follows its height.
   unsigned int flags = FLAG_WINDOW_RESIZABLE;
 #if !defined(__EMSCRIPTEN__) && !defined(__ANDROID__)
-  // A high-DPI screen gets all its pixels. In a browser, raylib draws a
-  // high-DPI canvas into a quarter of it, so the page draws at its own size
-  // and the browser scales it up. On Android raylib's sizes are the screen's
-  // pixels already.
+  // High-DPI screens get all their pixels. A browser stays at the page's size,
+  // scaled up, as raylib would draw a high-DPI canvas into a quarter of it, and
+  // on Android raylib's sizes are pixels already.
   flags |= FLAG_WINDOW_HIGHDPI;
 #endif
 #ifdef __ANDROID__

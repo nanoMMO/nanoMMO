@@ -6,11 +6,9 @@ namespace nanommo {
 /// What the mouse is over in the world.
 enum class Pointing { kNothing, kNpc, kMonster, kItem };
 
-/// Sets the mouse cursor for the frame: over the GUI, the GUI's own; over the
-/// world, a hand on someone to talk to or an item to pick up, and a crosshair
-/// on a monster to pick.
-/// The GUI leaves the cursor to us (see Gui), so this runs each frame, once
-/// the GUI is built.
+/// Sets the frame's mouse cursor, the GUI's own over the GUI, a hand on someone
+/// to talk to or an item, and a crosshair on a monster. The GUI leaves the
+/// cursor to us (see Gui), which is why this runs once the GUI is built.
 void UpdateCursor(Pointing pointing);
 
 }  // namespace nanommo

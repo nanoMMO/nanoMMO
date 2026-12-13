@@ -33,10 +33,9 @@ struct Hearing {
   float drips = 0.0f;
 };
 
-/// What a land sounds like under its sky: the Meadows' rain, wind, birds
-/// and crickets, the Ashlands' lava and fire, the Crypt's drips. By the sea,
-/// the rain falls on the water. Off, the weather's quiet, and the rest
-/// keeps to the time of day.
+/// What a land sounds like under its sky, such as the Meadows' rain and birds
+/// or the Ashlands' lava. By the sea the rain falls on water, and with the
+/// weather off the sound follows the time of day alone.
 Hearing HearingOf(int land, const protocol::Sky& sky, bool by_water,
                   bool weather);
 

@@ -67,10 +67,9 @@ absl::StatusOr<Settings> LoadSettings(const std::string& path) {
     return absl::InvalidArgumentError(
         absl::StrCat(path, ", ", parsed.message()));
   }
-  // A player can write anything into the file, and a volume past full would
-  // play many times louder, so each stays between nothing and full. The text
-  // format reads nan too, which std::clamp lets through, so a volume that isn't
-  // a number keeps its default.
+  // The file is the player's to edit, and a volume past full would play many
+  // times louder, which is why volumes are clamped. The text format reads nan
+  // too, which std::clamp passes, and that keeps the default.
   const settings::Sound& sound = file.sound();
   if (sound.has_master() && !std::isnan(sound.master())) {
     loaded.sound.master = std::clamp(sound.master(), 0.0f, 1.0f);

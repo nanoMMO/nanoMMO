@@ -14,12 +14,9 @@ namespace nanommo {
 /// places in the bag, in order, and its gold.
 protocol::TradeOffer OfferOf(const protocol::TradeSide& side);
 
-/// A trade with another player, in a window of its own, which is open while
-/// the trade is. What you offer is on the left: drag items onto it from the
-/// bag, click one to take it back, and type the gold. What they offer is on
-/// the right. A side's slots light green once it's ready, Ready says you are,
-/// and a change to either offer makes neither side ready. Closing the window
-/// calls the trade off.
+/// A trade with another player, in a window open while it lasts, your offer on
+/// the left, dragged from the bag, theirs on the right. Ready slots light
+/// green, a change resets both sides, and closing calls the trade off.
 class TradeWindow {
  public:
   explicit TradeWindow(ItemTable items) : items_(std::move(items)) {}

@@ -10,10 +10,9 @@
 
 namespace nanommo {
 
-/// Where you are before the server says so. Each tick's keys walk you at
-/// once, as the server will when they reach it, and each world from the
-/// server puts you where it has you, after the last input it applied, and
-/// walks you again through the ones it hasn't yet.
+/// Where you are before the server says so. Tick inputs walk you at once, as
+/// the server will, and a server world puts you where it has you after its last
+/// applied input and replays the rest.
 class Prediction {
  public:
   /// A tick of the keys sent with the sequence: a direction, which is zero
@@ -56,10 +55,9 @@ class Prediction {
   bool placed_ = false;
 };
 
-/// The world as the server sent it, with you where the prediction draws you,
-/// and walking, running or standing as your keys say, facing the way they
-/// go, unless the server has you doing something else, such as a swing, or
-/// it steers you, when you move as it says.
+/// The server world with you where the prediction draws you, walking, running
+/// or standing as your keys say and facing their way, unless the server has you
+/// swinging or steers you.
 protocol::World Predicted(const protocol::World& world,
                           const Prediction& prediction, float direction_x,
                           float direction_z, bool run);

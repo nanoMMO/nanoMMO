@@ -15,10 +15,9 @@ namespace nanommo {
 /// content without any.
 uint32_t FactionFor(const Content& content, uint32_t seed);
 
-/// A trip to the faction's herald, to swear to it, where the bot sees them,
-/// or, in the land the bot's in, by its place in kLands, to where the NPCs
-/// file stands them, with no herald to swear at until it sees them there.
-/// Nothing in a land without them.
+/// A trip to the faction's herald to swear to it, to the herald in sight or
+/// else to where the NPCs file stands them in the bot's land, by its kLands
+/// place. std::nullopt in a land without them.
 std::optional<Errand> Oath(const Content& content, uint32_t faction,
                            const protocol::World& seen, int land);
 

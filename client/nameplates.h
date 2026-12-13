@@ -42,13 +42,9 @@ struct Noticed {
 /// quest for you, its mark shows anyway, so that it can be found.
 bool ShowsName(const Figure& figure, const Noticed& noticed);
 
-/// Over each figure whose name shows, its name, and its level and health, but
-/// for an NPC's, as the settings say. Under a monster's health, its skill on
-/// its way, if it has one: a bar that fills as its shape does, in its colour,
-/// and its name. The names of the players in the guild at war with yours, by
-/// its name, and in Campus Martius, of those sworn to a faction other than
-/// rival_of, yours there, are red, and a player's faction, or a herald's, is a
-/// diamond of its colour before the name.
+/// Names over figures that show one, with level and health per the settings,
+/// NPCs aside, and a monster's coming skill as a filling bar. War foes and
+/// rivals of rival_of are red, led by a faction diamond.
 void DrawNameplates(const std::vector<Figure>& figures, const Camera3D& camera,
                     const std::map<uint32_t, Telegraph>& telegraphs = {},
                     std::string_view enemy = {}, uint32_t rival_of = 0,

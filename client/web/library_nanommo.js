@@ -1,15 +1,6 @@
-// The page's side of the client's text fields on a touch screen
-// (client/text_field.h), linked in with --js-library.
-//
-// A canvas brings up no keyboard, and a phone opens one for a focus inside the
-// player's own tap, so a focus that came a frame later from C++ wouldn't
-// open it. So the page keeps the places of the fields the client showed last
-// frame, finds the one under a finger as it lifts, in its own listener, and
-// focuses its text bar there and then, with the field's text, hint and type.
-// What's typed in the bar goes back to the field after each change, and Enter,
-// or the keyboard's Done, ends it. The bar's text comes through the page's own
-// events, so a key that comes and goes between two of the game's frames isn't
-// lost.
+// The page side of the client's touch-screen text fields (client/text_field.h),
+// linked with --js-library. Phones open a keyboard solely for a focus inside
+// the player's tap, which this focuses as a finger lifts off a field.
 
 addToLibrary({
   $nanommoText: {

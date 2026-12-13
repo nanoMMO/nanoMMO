@@ -37,19 +37,17 @@ struct CompassMark {
   ImU32 color = IM_COL32_WHITE;
 };
 
-/// What the compass shows the way to, from you: the monster you picked, the
-/// NPCs with a quest for you, the land's gates, each in the sky of the land it
-/// goes to, Campus Martius's standards, each in its holder's colour, and where
-/// you're walking to.
+/// What the compass points to from you, such as the monster you picked, NPCs
+/// with a quest for you, gates in the sky of the land they lead to, standards
+/// in their holder's colour and where you're walking to.
 std::vector<CompassMark> CompassMarks(
     const std::vector<Figure>& figures, int land, uint32_t target,
     std::optional<Vector3> destination,
     const std::vector<Banner>& standards = {});
 
-/// The compass along the top of the screen: the half of the world in front of
-/// the camera, with its points, and the marks on it. The monster you picked
-/// and the quests stay at its ends while they're behind you, so that you
-/// know which way to turn.
+/// The compass along the top of the screen, showing the half of the world ahead
+/// of the camera. The picked monster and quests stay pinned to its ends while
+/// behind you, to show which way to turn.
 void DrawCompass(float heading, const std::vector<CompassMark>& marks,
                  const Box& place);
 

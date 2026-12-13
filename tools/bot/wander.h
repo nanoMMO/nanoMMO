@@ -44,11 +44,9 @@ std::optional<protocol::Input> Travel(Trip& trip, float x, float z);
 /// metres, so that it doesn't step back in as the skill lands.
 inline constexpr float kClear = 1.0f;
 
-/// Running out of the shape of a monster's skill on its way, while the bot at
-/// x and z is in it, or within kClear of its end, as players learn to:
-/// straight away from the monster, or out of a cone's side, where that's
-/// nearer, as it is in a narrow one. Or nothing, while it's clear of them all.
-/// The monsters by their ids, as a bot's parts of the world have them.
+/// Running out of a monster's coming skill while the bot at x and z is in it or
+/// within kClear of its end, as players learn to, straight away from the
+/// monster or out of a cone's side where that's nearer. Monsters are by id.
 std::optional<protocol::Input> StepOut(
     const MonsterTable& table,
     const std::map<uint32_t, protocol::Monster>& monsters, float x, float z);

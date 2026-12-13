@@ -5,10 +5,9 @@
 
 namespace nanommo {
 
-/// What the player sees while they're dead: the world darkens, and a window
-/// in the middle counts down to when they can come back, then lets them,
-/// with a click. As they come back, in the middle of the land, the screen
-/// goes dark and the world fades back in, so that they don't jump there.
+/// What a dead player sees, a darkened world with a countdown, then a click to
+/// come back. The screen fades in from dark as they return in the middle of the
+/// land, hiding the jump.
 class DeathScreen {
  public:
   /// How dark the world gets while they're dead, from 0 to 1.

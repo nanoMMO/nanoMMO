@@ -18,11 +18,9 @@
 
 namespace nanommo {
 
-/// Before the world: the account's login, then the worlds, then the
-/// account's characters in the world picked, each drawn as it is, turned with
-/// the mouse, to pick one to enter as or delete one, and a screen to make a
-/// new one on, with its name and how it looks: its build, skin and hair. All
-/// of it over embers rising in the dark.
+/// The screens before the world, for logging in, picking a world, then entering
+/// as, deleting or making a character, which is drawn as it is and turned with
+/// the mouse, over embers rising in the dark.
 class LoginScreen {
  public:
   /// The preview's size, in pixels: enough for it to be sharp at its size on
@@ -69,11 +67,9 @@ class LoginScreen {
   /// at the address, which the client hasn't met, with its SHA-256
   /// fingerprint, until the player answers with Trust or Cancel.
   void AskTrust(const std::string& address, const std::string& fingerprint);
-  /// In place of the login, says the server at the address sent a certificate
-  /// from an authority other than the one trusted for it on the day, with the
-  /// fingerprints of both, the one trusted empty for a file that holds none,
-  /// until the player answers with Trust, for the new one in its place, or
-  /// Cancel.
+  /// Replaces the login with a warning that the server at the address sent a
+  /// certificate from another authority than the one trusted on the day, with
+  /// both fingerprints, until the player picks Trust or Cancel.
   void ShowChanged(const std::string& address, const std::string& day,
                    const std::string& trusted, const std::string& fingerprint);
 

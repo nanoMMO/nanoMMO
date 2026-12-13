@@ -30,10 +30,9 @@ namespace nanommo {
 
 class Bot {
  public:
-  /// Finds the NPCs that talk through their kinds in the content, and what
-  /// its items do through the items. A bot with a side is at war. Its seed
-  /// picks the faction it swears to. With campus, it goes to Campus Martius
-  /// while it's open, and fights its faction's rivals there.
+  /// Finds talking NPCs by their content kinds and what items do through the
+  /// items. A bot with a side is at war, its seed picks the faction it swears
+  /// to, and with campus it fights rivals in Campus Martius while it's open.
   Bot(asio::io_context& io, asio::ssl::context& tls, uint32_t seed, bool udp,
       const Content& content, std::optional<Side> side = std::nullopt,
       bool campus = false);

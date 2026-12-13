@@ -9,12 +9,9 @@
 
 namespace nanommo {
 
-/// The bag a step ahead of the server: what the player just did with an item,
-/// done at once to a copy of the bag, by the rules the server keeps, so that
-/// an item lands the moment it's dropped, rather than a round trip later. Once
-/// the server's bag comes at a new revision, it's shown instead; if it doesn't
-/// come in time, as when the server refused, the copy goes, and the item's
-/// back where the server has it.
+/// The bag a step ahead of the server, an item action done at once to a copy by
+/// the server's rules, saving a round trip. The server's bag replaces it at a
+/// new revision, or the copy goes if that's late, as when refused.
 class PredictedBag {
  public:
   /// In seconds.

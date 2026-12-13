@@ -27,15 +27,9 @@ std::optional<protocol::ItemAction> QuickAction(const ItemTable& items,
                                                 const protocol::Inventory& bag,
                                                 const protocol::Place& place);
 
-/// Draws a slot of the bag, or one that's worn, of the size: the item's icon
-/// in its tint, with how many there are. A player drags an item from one slot
-/// onto another to move it, wear it or take it off, with Shift for half the
-/// stack: it follows the mouse, and each slot it's over lights green if the
-/// server would let it go there, and red if not. They double-click it to use,
-/// wear or take it off, and right-click it for a menu that throws it away
-/// too. Returns what they ask for, which the server does or refuses. A slot
-/// that's locked, as one offered in a trade is, does none of that, and shows
-/// its item faint.
+/// Draws a bag or worn slot, returning what the player drags, double-clicks or
+/// right-clicks on it for the server to do or refuse. A locked slot, offered in
+/// a trade, ignores the mouse and shows its item faint.
 std::optional<protocol::ItemAction> ItemSlot(const ItemTable& items,
                                              const protocol::Inventory& bag,
                                              const protocol::Place& place,
@@ -51,10 +45,9 @@ bool StackSlot(const ItemTable& items, const items::Stack* stack, float size,
 /// dragged from, in the bag or worn, once it's let go of.
 std::optional<protocol::Place> AcceptItem();
 
-/// The bag, in a window of its own, which I opens and closes. An item dragged
-/// out of it, or off the player, and let go of over nothing is thrown away,
-/// once the player says so. Build it each frame, open or not, so that it sees
-/// an item let go of from what's worn too.
+/// The bag, in a window that I toggles. An item dropped outside a window is
+/// thrown away once the player confirms, and it's built each frame, open or
+/// not, to catch one dropped from what's worn.
 class BagWindow {
  public:
   explicit BagWindow(ItemTable items) : items_(std::move(items)) {}

@@ -30,11 +30,9 @@ struct Side {
   float camp_z = 0.0f;
 };
 
-/// What the side's leader does about its guild next, one thing at a time:
-/// founds it, asks the enemy to war until they're at war, and then asks in
-/// the first of its side who isn't in it yet, from the recruit after the one
-/// it asked last, next, round the list. Nothing for the rest of the side, or
-/// once everyone's in.
+/// What the side's leader does next about its guild, one step at a time,
+/// founding it, asking the enemy to war until at war, then inviting the next of
+/// its side not yet in. std::nullopt for others or once all are in.
 std::optional<protocol::GuildAction> Enlist(const Side& side,
                                             const protocol::Guild& guild,
                                             std::size_t& next);

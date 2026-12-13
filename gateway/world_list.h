@@ -24,11 +24,9 @@ struct ListedWorld {
   std::string address;
 };
 
-/// The worlds Consul lists, which the gateway may connect pages to. Asking
-/// Consul waits on the network, so it's done on a thread of its own, once a
-/// second, and the list it brings back is read and changed on the
-/// io_context's thread alone, where the gateway runs: a page's route never
-/// waits for Consul.
+/// The worlds Consul lists, which the gateway may connect pages to. A thread
+/// asks Consul once a second, and the list is read and changed on the gateway's
+/// io_context thread alone, which keeps page routes off Consul.
 class WorldList {
  public:
   using Clock = std::chrono::steady_clock;

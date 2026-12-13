@@ -1,13 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!--
-  The app's Info.plist, which client/ios/build.sh fills in with the version from
-  CMakeLists.txt and the oldest iOS it's built for. The phone is held on its
-  side, as the game's layout is, and UILaunchScreen, empty as it is, has iOS run
-  the app at the screen's own size. App Transport Security lets the page reach a
-  gateway on this network without TLS, at a name such as localhost or mac.local
-  or at an address, as ws://, while the internet's stay behind https and wss.
--->
+<!-- Filled in by client/ios/build.sh. An empty UILaunchScreen has iOS run the
+     app at the screen's size, and App Transport Security lets the page reach
+     a local gateway over ws://, the internet's staying behind wss. -->
 <plist version="1.0">
 <dict>
   <key>CFBundleIdentifier</key>

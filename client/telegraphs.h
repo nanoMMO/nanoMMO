@@ -32,12 +32,9 @@ class Telegraphs {
 
   explicit Telegraphs(const MonsterTable& monsters) : kinds_(monsters.kinds) {}
 
-  /// Follows the newest world, the seconds since the last frame on. A skill
-  /// that's new shows where its monster stands, the way it faces, and stays
-  /// there however the monster moves. Between worlds, each counts down by
-  /// itself. One goes once it's landed, or its monster dies or goes. A
-  /// monster that fights for the faction spared, yours in Campus Martius,
-  /// can't hurt you, so its skills don't show.
+  /// Follows the newest world by the seconds since the last frame. A new skill
+  /// shows where its monster stood, as it faced, and counts down until it lands
+  /// or the monster dies or goes. Monsters fighting for spared show none.
   void Update(const protocol::World& world, float seconds, uint32_t spared = 0);
 
   /// By the monster's id.

@@ -1,12 +1,6 @@
-// Films a film's shots through the game's own renderer, a frame at a time
-// rather than as fast as the screen goes, so that the game's clock can run
-// slower than the film's and each frame is drawn as long as it takes. Each
-// shot goes into a video with the game's sounds, heard from the camera.
-//
-//   nanommo_cinema <film.txtpb> <out dir> [shots=a,b] [size=1920x1080]
-//                  [fps=30] [tall=0|1] [still=seconds] [cel=0|1]
-//   nanommo_cinema scout <land> <radius>
-//   nanommo_cinema peaks|shores <land>
+// Films a film's shots through the game renderer a frame at a time, letting the
+// game clock run slower than the film's, into videos with the game sounds heard
+// from the camera. docs/cinema.md has the usage.
 #include <raylib.h>
 #include <raymath.h>
 

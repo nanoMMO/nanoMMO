@@ -103,10 +103,9 @@ inline bool WalkedAway(const std::vector<Figure>& figures, uint32_t npc,
 /// from one.
 uint64_t Who(const Figure& figure);
 
-/// What a player looks like, from the looks they chose: the skin, the hair
-/// colour and the hair at those places in the figures' lists, each wrapped
-/// round to what there is, so that any looks draw as someone, and the build,
-/// which the rig's builds wrap round the same way as they're drawn.
+/// What a player looks like from the looks they chose, with skin, hair colour
+/// and hair from the figures' lists and the build from the rig's, wrapped round
+/// to each list's length so that looks out of range still draw as someone.
 Features FeaturesOf(const figures::Figures& figures,
                     const protocol::Looks& looks);
 
