@@ -272,7 +272,8 @@ void DrawDivider(ImDrawList* draw, ImVec2 left, float width) {
 
 void DrawShadowedText(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
                       ImU32 color, const char* text) {
-  draw->AddText(font, size, {std::floor(at.x), std::floor(at.y)}, color, text);
+  draw->AddText(font, std::round(size), {std::floor(at.x), std::floor(at.y)},
+                color, text);
 }
 
 void DrawGradientText(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
@@ -458,7 +459,8 @@ void DrawBar(ImDrawList* draw, ImVec2 min, ImVec2 max, float share, ImU32 color,
   draw->AddRect(min, max, colors::kBrass, 0.0f, 0, std::max(1.0f, Ui(1.0f)));
   if (text != nullptr && text[0] != '\0') {
     ImFont* font = GetFonts().bold;
-    const float size = std::min(Ui(15.0f), (max.y - min.y) * 0.95f);
+    const float size =
+        std::floor(std::min(Ui(15.0f), (max.y - min.y) * 0.95f));
     const ImVec2 extent = font->CalcTextSizeA(size, FLT_MAX, 0.0f, text);
     DrawShadowedText(
         draw, font, size,
