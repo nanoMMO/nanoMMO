@@ -85,6 +85,8 @@ class Server {
   /// to as it closes, or nothing while Consul has none.
   void SetHome(std::optional<protocol::WorldListing> home);
 
+  void SetGameMasters(std::set<std::string> names);
+
   /// Hands the players over to the world's next instance, at the host and port
   /// players reach it at: saves them, stops ticking and taking players, hands
   /// their leases to it, and tells each client where to go, as Move does.
@@ -114,6 +116,8 @@ class Server {
   void TakeQuest(uint32_t id, const protocol::Quest& quest);
   void TurnIn(uint32_t id, const protocol::Quest& quest);
   void GiveUp(uint32_t id, uint32_t quest);
+  void Teleport(uint32_t id, const protocol::Point& to);
+  void Vanish(uint32_t id);
   void Enlist(uint32_t id, uint32_t npc);
   /// The herald sends the player to their base in Campus Martius, while it's
   /// open, with over a minute left.
@@ -269,6 +273,7 @@ class Server {
   /// As Campus Martius, its world's newest instance, and where each player
   /// came from.
   std::optional<protocol::WorldListing> home_;
+  std::set<std::string> game_masters_;
   std::map<uint32_t, Return> returns_;
   /// As Campus Martius, each faction's kills since it last opened, by its id.
   std::map<uint32_t, uint32_t> kills_;

@@ -34,6 +34,16 @@ constexpr ImVec4 kServer{1.0f, 0.83f, 0.3f, 1.0f};
 constexpr ImVec4 kGuild{0.45f, 0.9f, 0.45f, 1.0f};
 constexpr ImVec4 kLand{1.0f, 0.95f, 0.77f, 1.0f};
 
+constexpr std::array<const char*, 7> kHelp = {
+    "/g and a line says it to your guild.",
+    "/trade and a name asks that player to trade.",
+    "/duel and a name asks that player to duel.",
+    "/war and a guild's name asks that guild to war.",
+    "/tp and two numbers takes a game master there.",
+    "/invisible hides a game master from monsters.",
+    "/help shows these again.",
+};
+
 bool Same(const protocol::Chat& a, const protocol::Chat& b) {
   return a.SerializeAsString() == b.SerializeAsString();
 }
@@ -256,6 +266,13 @@ std::optional<std::string> ChatWindow::Build(
       ImGui::PopStyleColor();
     }
   }
+  if (help_) {
+    ImGui::PushStyleColor(ImGuiCol_Text, kServer);
+    for (const char* line : kHelp) {
+      ImGui::TextWrapped("%s", Tr(line));
+    }
+    ImGui::PopStyleColor();
+  }
   // Follow the newest line, unless the player has scrolled up to read.
   if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY()) {
     ImGui::SetScrollHereY(1.0f);
@@ -266,13 +283,38 @@ std::optional<std::string> ChatWindow::Build(
     ImGui::SetKeyboardFocusHere();
     focus_ = false;
   }
-  ImGui::SetNextItemWidth(-FLT_MIN);
+  const float cut = Ui(10.0f);
+  const ImVec2 field{place.min.x, place.max.y - ImGui::GetFrameHeight()};
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  draw->PushClipRectFullScreen();
+  draw->PathLineTo(field);
+  draw->PathLineTo({place.max.x, field.y});
+  draw->PathLineTo({place.max.x, place.max.y - cut});
+  draw->PathLineTo({place.max.x - cut, place.max.y});
+  draw->PathLineTo({place.min.x + cut, place.max.y});
+  draw->PathLineTo({place.min.x, place.max.y - cut});
+  draw->PathFillConvex(Faded(IM_COL32_BLACK, using_it ? 0.5f : 0.3f));
+  draw->AddLine(field, {place.max.x, field.y},
+                Faded(colors::kBrass, using_it ? 0.9f : 0.5f), Ui(1.0f));
+  draw->PopClipRect();
+  ImGui::SetCursorScreenPos(field);
+  ImGui::SetNextItemWidth(place.max.x - place.min.x);
+  ImGui::PushStyleColor(ImGuiCol_FrameBg, IM_COL32_BLACK_TRANS);
+  ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, IM_COL32_BLACK_TRANS);
+  ImGui::PushStyleColor(ImGuiCol_FrameBgActive, IM_COL32_BLACK_TRANS);
+  ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.0f);
   std::optional<std::string> said;
-  if (TextField("##say", Tr("Press Enter to chat, /g for your guild"), typing_,
-                ImGuiInputTextFlags_EnterReturnsTrue) &&
-      typing_[0] != '\0') {
+  const bool entered = TextField("##say", "", typing_,
+                                 ImGuiInputTextFlags_EnterReturnsTrue);
+  ImGui::PopStyleVar();
+  ImGui::PopStyleColor(3);
+  if (entered && typing_[0] != '\0') {
     said = typing_.data();
     typing_.fill('\0');
+    help_ = *said == "/help";
+    if (help_) {
+      said.reset();
+    }
   }
   EndPanel();
   open_ = open;

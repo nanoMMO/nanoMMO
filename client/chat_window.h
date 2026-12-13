@@ -63,6 +63,7 @@ class ChatWindow {
   bool open_ = true;
   // Opened with Enter, so the field takes the keys at once.
   bool focus_ = false;
+  bool help_ = false;
   // The newest line while it was last open.
   std::optional<protocol::Chat> seen_;
   // One more for the zero at the end.

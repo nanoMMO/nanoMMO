@@ -227,6 +227,10 @@ void Server::SetHome(std::optional<protocol::WorldListing> home) {
   home_ = std::move(home);
 }
 
+void Server::SetGameMasters(std::set<std::string> names) {
+  game_masters_ = std::move(names);
+}
+
 uint16_t Server::port() const {
   std::error_code ignored;
   return acceptor_.local_endpoint(ignored).port();
@@ -312,6 +316,12 @@ void Server::Accept() {
           }
           if (input.give_up() != 0) {
             GiveUp(*id, input.give_up());
+          }
+          if (input.has_teleport()) {
+            Teleport(*id, input.teleport());
+          }
+          if (input.vanish()) {
+            Vanish(*id);
           }
           if (input.enlist() != 0) {
             Enlist(*id, input.enlist());
@@ -620,6 +630,27 @@ void Server::GiveUp(uint32_t id, uint32_t quest) {
   }
   std::cout << land.players().at(id).name << " gave up quest " << quest
             << std::endl;
+}
+
+void Server::Teleport(uint32_t id, const protocol::Point& to) {
+  World& land = *WorldOf(id);
+  if (!game_masters_.contains(land.players().at(id).name)) {
+    Notify(id, Msg("That's for game masters."));
+    return;
+  }
+  const absl::Status moved = land.Teleport(id, {to.x(), to.z()});
+  if (!moved.ok()) {
+    Notify(id, SentenceOf(moved));
+  }
+}
+
+void Server::Vanish(uint32_t id) {
+  World& land = *WorldOf(id);
+  if (!game_masters_.contains(land.players().at(id).name)) {
+    Notify(id, Msg("That's for game masters."));
+    return;
+  }
+  land.Vanish(id);
 }
 
 void Server::Enlist(uint32_t id, uint32_t npc) {

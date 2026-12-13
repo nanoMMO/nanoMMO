@@ -16,6 +16,7 @@
 #include "absl/strings/ascii.h"
 #include "absl/strings/numbers.h"
 #include "absl/strings/str_cat.h"
+#include "absl/strings/str_split.h"
 #include "absl/time/clock.h"
 #include "absl/time/time.h"
 #include "asio/io_context.hpp"
@@ -164,6 +165,8 @@ int main(int argc, char* argv[]) {
     return 1;
   }
   const std::unique_ptr<nanommo::Server> server = *std::move(server_or);
+  const std::string masters = nanommo::Setting("NANOMMO_GAME_MASTERS", "");
+  server->SetGameMasters(absl::StrSplit(masters, ',', absl::SkipEmpty()));
   std::cout << "nanommo server: " << name << ", listening on port " << *port
             << ", " << kTicksPerSecond << " ticks/s, "
             << absl::FormatDuration(absl::FromChrono(*interval)) << " per tick"

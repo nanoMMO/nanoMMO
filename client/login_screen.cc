@@ -636,9 +636,9 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildWorlds() {
   const float third = (ImGui::GetContentRegionAvail().x -
                        2.0f * ImGui::GetStyle().ItemSpacing.x) /
                       3.0f;
-  const bool log_out = GameButton("Log out", {third, 0.0f});
+  const bool log_out = GameButton("Log out", {third, Ui(44.0f)});
   ImGui::SameLine();
-  refresh = GameButton("Refresh", {third, 0.0f}) || refresh;
+  refresh = GameButton("Refresh", {third, Ui(44.0f)}) || refresh;
   ImGui::SameLine();
   pick = GameButton("Continue", {third, 0.0f}, true) || pick;
   ShowErrorText(error_);
