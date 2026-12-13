@@ -1,7 +1,6 @@
 # Monsters
 
-The monsters the client draws. Unlike the characters, they're in git, as their licence lets anyone
-share them.
+The monsters the client draws are in git, since their licence lets anyone share them.
 
 | File | What | From | Licence |
 |---|---|---|---|
