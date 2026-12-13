@@ -451,17 +451,12 @@ bool GameButton(const char* label, ImVec2 size, bool primary, bool enabled) {
 }
 
 void DrawBar(ImDrawList* draw, ImVec2 min, ImVec2 max, float share, ImU32 color,
-             ImU32 dark, const char* text) {
+             ImU32 /*dark*/, const char* text) {
   share = std::clamp(share, 0.0f, 1.0f);
   draw->AddRectFilled(min, max, Faded(colors::kNight, 0.9f));
   if (share > 0.0f) {
     const ImVec2 full{min.x + (max.x - min.x) * share, max.y};
-    draw->AddRectFilledMultiColor(min, full, color, color, dark, dark);
-    // Light along the top of what's filled.
-    draw->AddRectFilledMultiColor(
-        min, {full.x, min.y + (max.y - min.y) * 0.45f},
-        Faded(IM_COL32_WHITE, 0.25f), Faded(IM_COL32_WHITE, 0.25f),
-        Faded(IM_COL32_WHITE, 0.0f), Faded(IM_COL32_WHITE, 0.0f));
+    draw->AddRectFilled(min, full, color);
     // A bright edge where it ends.
     draw->AddLine({full.x, min.y}, {full.x, max.y},
                   Faded(colors::kGoldLight, 0.6f), std::max(1.0f, Ui(1.0f)));
