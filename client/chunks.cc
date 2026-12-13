@@ -12,7 +12,7 @@
 namespace nanommo {
 
 std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
-                              const std::vector<Face>& tree, Shader shader) {
+                              Shader shader) {
   const int across = (terrain.cells() + kChunkCells - 1) / kChunkCells;
   std::vector<Triangles> squares(across * across);
   const Grid<Triangles> grid(squares.data(), across, across);
@@ -31,7 +31,9 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
     const int j =
         std::clamp(static_cast<int>((planted.z + terrain.half_size()) / size),
                    0, across - 1);
-    AddFaces(grid[j, i], tree, TreeTransform(planted, terrain), look.trees);
+    AddFaces(grid[j, i],
+             GrowTree(TreeSeed(planted), kTreeHeight * planted.scale),
+             TreeTransform(planted, terrain), look.trees);
   }
 
   std::vector<Chunk> chunks;

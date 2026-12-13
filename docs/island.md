@@ -16,8 +16,13 @@ goes over the network.
   rock, and not within sixteen metres of the middle, the clearing, or 56 in Campus Martius's field.
   They grow in woods where the noise is high, and a few on their own elsewhere.
   Each square's hash says where in the square its tree stands, which way it faces and how big it is.
+  Most trees are four to seven metres tall, about one in twelve grows to between eight and twelve,
+  and one in a hundred is a giant, 17 and a half to 30 metres tall, which clears the trees that
+  would stand in its trunk or within a metre and a half of it.
 - The server lets players and monsters walk anywhere on the island, and into the sea up to their
-  knees, 40 centimetres, but not through a trunk. Running into the sea or a tree, they slide along
+  knees, 40 centimetres, but not through a trunk, which keeps them half a metre from a tree's middle,
+  and further from the thicker trunk of a tall tree, up to about two metres from a giant's
+  (`Terrain::TrunkReach`). Running into the sea or a tree, they slide along
   whichever way they still can. A player saved somewhere that's sea now starts in the middle.
 
 The server and the clients have to make the same heights and trees to the last bit, as the server
@@ -57,11 +62,13 @@ and trees stand apart, and the fog goes from 45 metres to 150. The shaders work 
 pixel, from how far it is, so the far sea fades too. That's a land's day, and the time of day and the
 weather the server sends change it as you play ([Graphics](graphics.md#day-and-night)).
 
-The tree is Poly by Google's, from [Poly Pizza](https://poly.pizza/m/6pwiq7hSrHr), under
-[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), in the repo, as it was downloaded, in
-`assets/trees` (see [assets/trees/README.md](../assets/trees/README.md)). Its texture is a palette of
-four colours, so the client reads the model as triangles, and gives each face the colour under its
-middle.
+The client grows the trees in code (`GrowTree` in `client/trees.cc`), from seeds made from where
+they stand, which gives the same trees on all machines. A tree is a five-sided trunk that leans and
+bends a little, with branches that reach out and turn up at an elbow, carrying clumps of leaves,
+which are balls of twenty faces pulled out of shape, in a dark green or a light one. Taller trees
+grow thicker trunks for their height, with more branches higher up and more clumps of leaves, and the
+land's look tints them all. Until 0.116.6 the trees were a model by Poly by Google, whose shape and
+colours the grown ones keep.
 
 ## Drawing the island fast
 

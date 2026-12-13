@@ -58,9 +58,6 @@ add_custom_target(nanommo_client_assets ALL
     ${PROJECT_SOURCE_DIR}/assets/weapons
     ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/weapons
   COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
-    ${PROJECT_SOURCE_DIR}/assets/trees
-    ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/trees
-  COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
     ${PROJECT_SOURCE_DIR}/assets/music
     ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/music
   COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
@@ -106,7 +103,7 @@ add_dependencies(nanommo_client nanommo_client_assets)
 if(EMSCRIPTEN)
   set_target_properties(nanommo_client PROPERTIES SUFFIX ".html")
   set(preloads "")
-  foreach(folder content fonts po monsters weapons trees)
+  foreach(folder content fonts po monsters weapons)
     list(APPEND preloads
       "SHELL:--preload-file ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${folder}@/${folder}")
   endforeach()
@@ -144,7 +141,7 @@ endif()
 # reads beside it, a README and the licence. The folders are named one by one,
 # which leaves out the music and the weather's recordings, which are licensed.
 install(TARGETS nanommo_client RUNTIME DESTINATION . COMPONENT client)
-foreach(folder content fonts po monsters weapons trees)
+foreach(folder content fonts po monsters weapons)
   install(DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${folder}
     DESTINATION . COMPONENT client)
 endforeach()
@@ -189,7 +186,7 @@ add_executable(nanommo_client_tests
   daylight_test.cc ambience_test.cc herald_window_test.cc battle_board_test.cc
   touch_test.cc layout_test.cc text_field_test.cc
   args_test.cc files_test.cc text_bar_test.cc server_address_test.cc
-  authorities_test.cc
+  authorities_test.cc trees_test.cc
 )
 target_link_libraries(nanommo_client_tests PRIVATE nanommo_client_core GTest::gtest_main)
 add_dependencies(nanommo_client_tests nanommo_client_assets)

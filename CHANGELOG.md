@@ -7,6 +7,20 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.116.6 (2026-12-13)
+
+- Buttons are one height, 42 points, whatever their words, and a label too wide for its button
+  shrinks until it fits on its one line. A button that can't be pressed is grey, with faint words,
+  and the others have a line of light along their top.
+- Panels are one flat dark colour, without the lighter top or the red glow under their titles.
+- The trees grow in code, from seeds made from where they stand, in the shape and colours of the
+  model by Poly by Google they replace, which is gone from the repository with its credit. No two are
+  alike, about one in twelve grows to between eight and twelve metres, and one in a hundred is a
+  giant of 17 and a half to 30 metres, with a thicker trunk, more branches and more leaves, which
+  clears the trees beside its trunk. A tall tree's trunk keeps players further from its middle, up
+  to about two metres from a giant's, and the island's fingerprint changes with the trees the giants
+  clear. A client from before 0.116.6 and servers from 0.116.6 on disagree about where trees stand.
+
 ## 0.116.5 (2026-12-13)
 
 - The login screen's labels sit on the left of its fields, which are taller, and its panel is in

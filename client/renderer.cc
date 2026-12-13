@@ -394,8 +394,6 @@ Renderer::Renderer(const Content& content)
         MonstersFolder(), std::vector<std::string>{kind.look().model()},
         kind.look().height(), character_shader_);
   }
-
-  tree_ = LoadFaces(TreesFolder() + "/tree.glb");
 }
 
 // UnloadModel leaves the model's shader alone, as models can share one.
@@ -418,7 +416,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land) {
   atmosphere_ = look.atmosphere;
   weather_->set_land(terrain, land);
   // The ground and the trees have no bones either.
-  chunks_ = LoadChunks(terrain, look, tree_, cube_shader_);
+  chunks_ = LoadChunks(terrain, look, cube_shader_);
   sea_ = std::make_unique<Sea>(terrain, look);
   sky_dome_->Gather(terrain.seed());
 }

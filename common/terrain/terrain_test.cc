@@ -48,7 +48,7 @@ TEST(GridDeathTest, ReadsByRowAndColumnAndStopsOutsideThem) {
 TEST(Terrain, IsTheSameIslandOnEveryMachine) {
   const nanommo::Terrain island(1);
 
-  EXPECT_EQ(Fingerprint(island), 2157307642u);
+  EXPECT_EQ(Fingerprint(island), 794791217u);
   EXPECT_NE(Fingerprint(nanommo::Terrain(2)), Fingerprint(island));
 }
 
@@ -65,6 +65,30 @@ TEST(Terrain, HasLandInTheMiddleAndSeaAtTheEdge) {
   ASSERT_FALSE(island.trees().empty());
   const nanommo::Tree& tree = island.trees().front();
   EXPECT_FALSE(island.Walkable(tree.x, tree.z));
+}
+
+TEST(Terrain, GrowsAFewTallTreesAndGiantsWithRoomAroundThem) {
+  for (const nanommo::Land& land : nanommo::kLands) {
+    const nanommo::Terrain island(1 + land.seed, land.wading, land.clearing,
+                                  land.islet);
+    int tall = 0;
+    int giants = 0;
+    for (const nanommo::Tree& tree : island.trees()) {
+      tall += tree.scale >= 1.6f && tree.scale < 3.5f ? 1 : 0;
+      if (tree.scale < 3.5f) {
+        continue;
+      }
+      ++giants;
+      const float reach = nanommo::Terrain::TrunkReach(tree);
+      EXPECT_GT(reach, nanommo::Terrain::kTrunk);
+      EXPECT_FALSE(island.Walkable(tree.x + reach - 0.1f, tree.z));
+      EXPECT_TRUE(std::ranges::none_of(island.trees(), [&](const auto& other) {
+        return other.scale < tree.scale &&
+               std::hypot(other.x - tree.x, other.z - tree.z) < reach + 1.5f;
+      }));
+    }
+    EXPECT_GT(tall, 0) << land.name;
+  }
 }
 
 TEST(Terrain, GrowsNoTreeInTheClearing) {

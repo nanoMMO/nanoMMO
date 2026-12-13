@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(nanommo VERSION 0.116.5 LANGUAGES CXX)
+project(nanommo VERSION 0.116.6 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -163,7 +163,8 @@ FetchContent_MakeAvailable(raylib imgui rlimgui)
 # By default, raylib skins on the CPU. This leaves it to our vertex shader.
 target_compile_definitions(raylib PRIVATE SUPPORT_GPU_SKINNING=1)
 # OpenGL ES reads a texture back as RGBA bytes, which is the one way it
-# promises, and raylib reads the trees' colours from their textures that way.
+# promises, and raylib reads a picture drawn off screen back that way
+# (client/offscreen.cc).
 if(EMSCRIPTEN OR ANDROID)
   target_compile_definitions(raylib PRIVATE FBO_READ_TEXTURE_AS_RGBA)
 endif()

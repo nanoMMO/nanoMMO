@@ -22,7 +22,7 @@ struct Chunk {
 };
 
 std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
-                              const std::vector<Face>& tree, Shader shader);
+                              Shader shader);
 
 void UnloadChunks(std::vector<Chunk>& chunks);
 

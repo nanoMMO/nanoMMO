@@ -182,7 +182,6 @@ class Renderer {
   Model cube_;
   Model disc_;
   Model spire_;
-  std::vector<Face> tree_;
   std::vector<Chunk> chunks_;
   std::unique_ptr<Sea> sea_;
   /// The land, for the shadows to lie on.

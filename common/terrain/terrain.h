@@ -36,7 +36,9 @@ struct Tree {
   float z = 0.0f;
   /// In radians, around the vertical.
   float yaw = 0.0f;
-  /// How much bigger or smaller than the model it is.
+  /// How much taller or shorter it is than a tree of the usual size, which
+  /// most are within half of, a few tall ones two times, and giants four to
+  /// six times.
   float scale = 1.0f;
 };
 
@@ -55,7 +57,8 @@ class Terrain {
   /// The trees grow on a grid of squares this size, at most one in each.
   static constexpr float kTreeSpacing = 4.0f;
 
-  /// How close to the middle of a trunk a player can stand.
+  /// How close to the middle of a trunk a player can stand, which for a tall
+  /// tree's thicker trunk is further (TrunkReach).
   static constexpr float kTrunk = 0.5f;
 
   /// In metres from the middle, where players start: no tree grows there, and
@@ -80,6 +83,9 @@ class Terrain {
   bool Walkable(float x, float z) const;
 
   const std::vector<Tree>& trees() const { return trees_; }
+
+  /// How close to the middle of the tree's trunk a player can stand.
+  static float TrunkReach(const Tree& tree);
 
   /// The height at a corner of the grid, from 0 to cells() along each side.
   float Corner(int i, int j) const {
