@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cfloat>
 #include <cstddef>
+#include <cstdint>
 #include <deque>
 #include <optional>
 #include <string>
@@ -36,13 +37,14 @@ constexpr ImVec4 kLand{1.0f, 0.95f, 0.77f, 1.0f};
 
 // What /help lists, which stays under the chat's lines until the next line
 // is said.
-constexpr std::array<const char*, 7> kHelp = {
+constexpr std::array<const char*, 8> kHelp = {
     N_("/g and a line says it to your guild."),
     N_("/trade and a name asks that player to trade."),
     N_("/duel and a name asks that player to duel."),
     N_("/war and a guild's name asks that guild to war."),
     N_("/tp and two numbers takes a game master there."),
     N_("/invisible hides a game master from monsters."),
+    N_("/battle opens Campus Martius for a game master."),
     N_("/help shows these again."),
 };
 
@@ -107,6 +109,19 @@ std::optional<protocol::Point> TeleportPlace(std::string_view typed) {
 }
 
 bool VanishLine(std::string_view typed) { return typed == "/invisible"; }
+
+std::optional<uint32_t> BattleMinutes(std::string_view typed) {
+  if (typed == "/battle") {
+    return 0;
+  }
+  constexpr std::string_view kCommand = "/battle ";
+  uint32_t minutes = 0;
+  if (!typed.starts_with(kCommand) ||
+      !absl::SimpleAtoi(typed.substr(kCommand.size()), &minutes)) {
+    return std::nullopt;
+  }
+  return minutes;
+}
 
 std::optional<protocol::DuelAction> DuelLine(std::string_view typed) {
   constexpr std::string_view kCommand = "/duel ";

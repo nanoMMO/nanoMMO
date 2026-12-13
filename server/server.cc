@@ -231,6 +231,8 @@ void Server::SetGameMasters(std::set<std::string> names) {
   game_masters_ = std::move(names);
 }
 
+void Server::SetCaller(Battles* caller) { caller_ = caller; }
+
 uint16_t Server::port() const {
   std::error_code ignored;
   return acceptor_.local_endpoint(ignored).port();
@@ -322,6 +324,9 @@ void Server::Accept() {
           }
           if (input.vanish()) {
             Vanish(*id);
+          }
+          if (input.has_battle()) {
+            CallBattle(*id, input.battle());
           }
           if (input.enlist() != 0) {
             Enlist(*id, input.enlist());
@@ -651,6 +656,28 @@ void Server::Vanish(uint32_t id) {
     return;
   }
   land.Vanish(id);
+}
+
+void Server::CallBattle(uint32_t id, uint32_t minutes) {
+  World& land = *WorldOf(id);
+  if (!game_masters_.contains(land.players().at(id).name)) {
+    Notify(id, Msg("That's for game masters."));
+    return;
+  }
+  if (minutes == 0) {
+    minutes = copies_.content().campus.minutes();
+  }
+  minutes = std::min<uint32_t>(minutes, 24 * 60);
+  const int64_t closes = UnixMs() / 1000 + minutes * 60;
+  if (caller_ == nullptr || !caller_->Call(name_, closes).ok()) {
+    Notify(id, Msg("That didn't work. Try again."));
+    return;
+  }
+  Notify(id, MsgN("You've called Campus Martius open for $0 minute.",
+                  "You've called Campus Martius open for $0 minutes.", minutes,
+                  minutes));
+  std::cout << land.players().at(id).name << " called Campus Martius open for "
+            << minutes << " minutes" << std::endl;
 }
 
 void Server::Enlist(uint32_t id, uint32_t npc) {

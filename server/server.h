@@ -89,6 +89,8 @@ class Server {
   /// Anyone else who asks hears that it's for game masters.
   void SetGameMasters(std::set<std::string> names);
 
+  void SetCaller(Battles* caller);
+
   /// Hands the players over to the world's next instance, at the host and port
   /// players reach it at: saves them, stops ticking and taking players, hands
   /// their leases to it, and tells each client where to go, as Move does.
@@ -120,6 +122,7 @@ class Server {
   void GiveUp(uint32_t id, uint32_t quest);
   void Teleport(uint32_t id, const protocol::Point& to);
   void Vanish(uint32_t id);
+  void CallBattle(uint32_t id, uint32_t minutes);
   void Enlist(uint32_t id, uint32_t npc);
   /// The herald sends the player to their base in Campus Martius, while it's
   /// open, with over a minute left.
@@ -277,6 +280,7 @@ class Server {
   std::optional<protocol::WorldListing> home_;
   /// The characters who can teleport and hide from the monsters, by name.
   std::set<std::string> game_masters_;
+  Battles* caller_ = nullptr;
   std::map<uint32_t, Return> returns_;
   /// As Campus Martius, each faction's kills since it last opened, by its id.
   std::map<uint32_t, uint32_t> kills_;

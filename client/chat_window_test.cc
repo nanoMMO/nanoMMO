@@ -57,3 +57,12 @@ TEST(ChatWindow, HidesAGameMasterOnSlashInvisible) {
   EXPECT_FALSE(nanommo::VanishLine("invisible"));
   EXPECT_FALSE(nanommo::VanishLine("/invisible now"));
 }
+
+TEST(ChatWindow, CallsCampusMartiusOpenOnSlashBattle) {
+  EXPECT_EQ(nanommo::BattleMinutes("/battle"), 0u);
+  EXPECT_EQ(nanommo::BattleMinutes("/battle 10"), 10u);
+  EXPECT_EQ(nanommo::BattleMinutes("/battle soon"), std::nullopt);
+  EXPECT_EQ(nanommo::BattleMinutes("/battle -5"), std::nullopt);
+  EXPECT_EQ(nanommo::BattleMinutes("/battles"), std::nullopt);
+  EXPECT_EQ(nanommo::BattleMinutes("battle"), std::nullopt);
+}

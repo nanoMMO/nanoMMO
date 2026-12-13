@@ -606,6 +606,29 @@ TEST_F(ServerTest, CampusMartiusOpensWhenAnAdminCallsIt) {
   EXPECT_TRUE(RunUntil([&] { return (*campus)->closes() == 0; }));
 }
 
+TEST_F(ServerTest, CampusMartiusOpensWhenAGameMasterCallsIt) {
+  nanommo::Battles battles(*redis_);
+  const std::unique_ptr<nanommo::Server> campus = Start(content_, &battles);
+  ASSERT_NE(campus, nullptr);
+  server_->SetCaller(&battles);
+  TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
+  ASSERT_TRUE(RunUntil([&] { return alice.Sees(alice_); }));
+  nanommo::protocol::Input battle;
+  battle.set_battle(10);
+
+  alice.Send(battle);
+  ASSERT_TRUE(RunUntil([&] { return alice.notices().size() == 1; }));
+  EXPECT_EQ(alice.notices().back(), "That's for game masters.");
+  EXPECT_EQ(campus->closes(), 0);
+
+  server_->SetGameMasters({names_[alice_]});
+  alice.Send(battle);
+  ASSERT_TRUE(RunUntil([&] { return alice.notices().size() == 2; }));
+  EXPECT_EQ(alice.notices().back(),
+            "You've called Campus Martius open for 10 minutes.");
+  EXPECT_TRUE(RunUntil([&] { return campus->closes() >= Now() + 590; }));
+}
+
 TEST_F(ServerTest, AHeraldSendsASwornPlayerToTheirBase) {
   const nanommo::Content content = Heralded();
   nanommo::Battles battles(*redis_);

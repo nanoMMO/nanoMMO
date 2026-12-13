@@ -905,6 +905,9 @@ int main(int argc, char* argv[]) {
           *say.mutable_teleport() = *std::move(place);
         } else if (nanommo::VanishLine(*line)) {
           say.set_vanish(true);
+        } else if (const std::optional<uint32_t> minutes =
+                       nanommo::BattleMinutes(*line)) {
+          say.set_battle(*minutes);
         } else {
           say.set_say(*line);
         }

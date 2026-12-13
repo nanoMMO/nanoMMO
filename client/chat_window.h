@@ -3,6 +3,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <deque>
 #include <optional>
 #include <string>
@@ -41,6 +42,8 @@ std::optional<protocol::Point> TeleportPlace(std::string_view typed);
 /// Whether a line typed in the chat is /invisible, which hides a game master
 /// from the monsters, and shows them again.
 bool VanishLine(std::string_view typed);
+
+std::optional<uint32_t> BattleMinutes(std::string_view typed);
 
 /// What's said in the world, in the bottom left, over a field to type in,
 /// which Enter goes to. Its close button folds it into a button, which says

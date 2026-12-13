@@ -116,6 +116,7 @@ message Input {
   Point teleport = 26;
   // Hides a game master from the monsters, or shows them again, sent once.
   bool vanish = 27;
+  optional uint32 battle = 28;
 }
 
 // A place in a land, in metres from its middle.
