@@ -81,16 +81,31 @@ std::optional<protocol::CraftAction> CraftWindow::Build(
   const ImVec2 display = ImGui::GetIO().DisplaySize;
   ImGui::SetNextWindowPos({display.x / 2, display.y * 0.45f},
                           ImGuiCond_Appearing, {0.5f, 0.5f});
-  ImGui::SetNextWindowSize({Ui(360.0f), 0.0f});
+  ImGui::SetNextWindowSize({Ui(480.0f), 0.0f});
   BeginPanel("Crafting", &visible_,
              ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings);
   std::optional<protocol::CraftAction> asked;
+  ImGui::BeginChild("##recipes", Ui(ImVec2{170.0f, 200.0f}));
   for (const auto& [id, recipe] : content_.recipes) {
     // They know each of their level or below.
     if (static_cast<int>(recipe.level()) > level) {
       continue;
     }
+    if (picked_ == 0) {
+      picked_ = id;
+    }
     ImGui::PushID(static_cast<int>(id));
+    if (ImGui::Selectable(NameOf(recipe), picked_ == id)) {
+      picked_ = id;
+    }
+    ImGui::PopID();
+  }
+  ImGui::EndChild();
+  ImGui::SameLine();
+  ImGui::BeginGroup();
+  if (const auto picked = content_.recipes.find(picked_);
+      picked != content_.recipes.end()) {
+    const recipes::Recipe& recipe = picked->second;
     ImGui::PushFont(GetFonts().title, 17.0f);
     ImGui::TextColored(kTitle, "%s", NameOf(recipe));
     ImGui::PopFont();
@@ -105,19 +120,22 @@ std::optional<protocol::CraftAction> CraftWindow::Build(
                          Named(content_.items, recipe.output().item()),
                          recipe.output().count(), recipe.seconds())
             .c_str());
+    ImGui::Spacing();
     if (GameButton("Craft", {Ui(90.0f), Ui(28.0f)}, true,
                    making.recipe() == 0 && CanMake(recipe, bag, level))) {
       asked.emplace();
-      asked->set_start(id);
+      asked->set_start(picked_);
     }
-    ImGui::PopID();
-    ImGui::Spacing();
   }
   // Moving stops it too, and so does this.
+  if (making.recipe() != 0) {
+    ImGui::SameLine();
+  }
   if (making.recipe() != 0 && GameButton("Stop", {Ui(90.0f), Ui(28.0f)})) {
     asked.emplace();
     asked->set_stop(true);
   }
+  ImGui::EndGroup();
   EndPanel();
   return asked;
 }

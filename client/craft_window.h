@@ -27,9 +27,10 @@ bool CanMake(const recipes::Recipe& recipe, const protocol::Inventory& bag,
 float MadeShare(const recipes::Recipe& recipe, uint32_t done);
 
 /// The recipes the player knows, which are those of their level or below, in
-/// a window of its own, which K opens and closes: what each takes, as how many
-/// they have of how many it needs, what it makes, and a button to make it,
-/// which is off while they can't. While they're making something, a bar over
+/// a window of its own, which K opens and closes: their names in a list, and
+/// beside it what the one they pick takes, as how many they have of how many
+/// it needs, what it makes, and a button to make it, which is off while they
+/// can't. While they're making something, a bar over
 /// the hotbar shows how far it's got, open or not.
 class CraftWindow {
  public:
@@ -51,6 +52,7 @@ class CraftWindow {
 
   Content content_;
   bool visible_ = false;
+  uint32_t picked_ = 0;
 };
 
 }  // namespace nanommo
