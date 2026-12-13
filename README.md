@@ -1,23 +1,22 @@
 # nanoMMO
 
-[![CI](https://github.com/nenuadrian/nanommo/actions/workflows/ci.yml/badge.svg)](https://github.com/nenuadrian/nanommo/actions/workflows/ci.yml) [![Dependencies](https://github.com/nenuadrian/nanommo/actions/workflows/dependencies.yml/badge.svg)](https://github.com/nenuadrian/nanommo/actions/workflows/dependencies.yml)
-[![Linux](https://img.shields.io/github/check-runs/nenuadrian/nanoMMO/main?nameFilter=build&label=Linux)](https://github.com/nenuadrian/nanoMMO/actions/workflows/ci.yml)
-[![Windows](https://img.shields.io/github/check-runs/nenuadrian/nanoMMO/main?nameFilter=windows&label=Windows)](https://github.com/nenuadrian/nanoMMO/actions/workflows/ci.yml)
-[![clang-tidy](https://img.shields.io/github/check-runs/nenuadrian/nanoMMO/main?nameFilter=tidy&label=clang-tidy)](https://github.com/nenuadrian/nanoMMO/actions/workflows/ci.yml)
-[![AddressSanitizer and UBSan](https://img.shields.io/github/check-runs/nenuadrian/nanoMMO/main?nameFilter=sanitize%20%28asan%29&label=ASan%20%2B%20UBSan)](https://github.com/nenuadrian/nanoMMO/actions/workflows/ci.yml)
-[![ThreadSanitizer](https://img.shields.io/github/check-runs/nenuadrian/nanoMMO/main?nameFilter=sanitize%20%28tsan%29&label=TSan)](https://github.com/nenuadrian/nanoMMO/actions/workflows/ci.yml)
-[![Fuzzing](https://img.shields.io/github/check-runs/nenuadrian/nanoMMO/main?nameFilter=fuzz&label=fuzzing)](https://github.com/nenuadrian/nanoMMO/actions/workflows/ci.yml)
-[![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fnenuadrian.github.io%2FnanoMMO%2Fcoverage%2Fbadge.json)](https://nenuadrian.github.io/nanoMMO/coverage/)
+<div align="center">
+  <a href="https://www.youtube.com/playlist?list=PLJcOiy0pkaG4"><img src="https://img.shields.io/badge/YouTube-watch%20the%20series-FF0000?logo=youtube&amp;logoColor=white" alt="YouTube"></a>
+  <a href="https://github.com/nenuadrian/nanommo/actions/workflows/ci.yml"><img src="https://github.com/nenuadrian/nanommo/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/nenuadrian/nanommo/actions/workflows/dependencies.yml"><img src="https://github.com/nenuadrian/nanommo/actions/workflows/dependencies.yml/badge.svg" alt="Dependencies"></a>
+  <a href="https://github.com/nenuadrian/nanoMMO/actions/workflows/ci.yml"><img src="https://img.shields.io/github/check-runs/nenuadrian/nanoMMO/main?nameFilter=build&amp;label=Linux" alt="Linux"></a>
+  <a href="https://github.com/nenuadrian/nanoMMO/actions/workflows/ci.yml"><img src="https://img.shields.io/github/check-runs/nenuadrian/nanoMMO/main?nameFilter=windows&amp;label=Windows" alt="Windows"></a>
+  <a href="https://github.com/nenuadrian/nanoMMO/actions/workflows/ci.yml"><img src="https://img.shields.io/github/check-runs/nenuadrian/nanoMMO/main?nameFilter=tidy&amp;label=clang-tidy" alt="clang-tidy"></a>
+  <a href="https://github.com/nenuadrian/nanoMMO/actions/workflows/ci.yml"><img src="https://img.shields.io/github/check-runs/nenuadrian/nanoMMO/main?nameFilter=sanitize%20%28asan%29&amp;label=ASan%20%2B%20UBSan" alt="AddressSanitizer and UBSan"></a>
+  <a href="https://github.com/nenuadrian/nanoMMO/actions/workflows/ci.yml"><img src="https://img.shields.io/github/check-runs/nenuadrian/nanoMMO/main?nameFilter=sanitize%20%28tsan%29&amp;label=TSan" alt="ThreadSanitizer"></a>
+  <a href="https://github.com/nenuadrian/nanoMMO/actions/workflows/ci.yml"><img src="https://img.shields.io/github/check-runs/nenuadrian/nanoMMO/main?nameFilter=fuzz&amp;label=fuzzing" alt="Fuzzing"></a>
+  <a href="https://nenuadrian.github.io/nanoMMO/coverage/"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fnenuadrian.github.io%2FnanoMMO%2Fcoverage%2Fbadge.json" alt="Coverage"></a>
+</div>
 
 nanoMMO is a devlog where I build an MMO from scratch in C++, with features I'd like to see exist,
 even if some might be impractical for most games, such as players creating their own skills. It's a
 learning journey, with the software engineering and the hard parts out in the open, and not always
 about the gameplay. It covers a C++ server, a C++ client, and everything around them.
-
-The episodes are [on YouTube](https://www.youtube.com/playlist?list=PLJcOiy0pkaG4), from the plan in
-episode one. Each episode's code is a git tag (`ep001/end`, `ep002/end`, ...), and
-[the series' website](https://nanommo.nenuadrian.com) has a page for each episode, with its code at
-each step. The reasons behind the design are in [docs/decisions](docs/decisions/).
 
 ![Playing nanoMMO, from the login screen and a character to the meadow by the heralds and into Campus Martius](docs/screens/game.gif)
 
