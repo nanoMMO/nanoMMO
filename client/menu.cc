@@ -332,15 +332,11 @@ void Menu::BuildButtons(const OpenWindows& windows, const Box& place) {
     }
     ImGui::SameLine();
   };
-  if (!touch) {
-    button("##character", ICON_FA_USER, windows.character, N_("Character (C)"));
-  }
   button("##bag", ICON_FA_BAG_SHOPPING, windows.bag, N_("Bag (I)"));
   if (!touch) {
     button("##quests", ICON_FA_SCROLL, windows.quests, N_("Quests (T)"));
     button("##guild", ICON_FA_SHIELD_HALVED, windows.guild, N_("Guild (G)"));
     button("##crafting", ICON_FA_HAMMER, windows.crafting, N_("Crafting (K)"));
-    button("##map", ICON_FA_MAP, windows.map, N_("Map (M)"));
     button("##help", ICON_FA_CIRCLE_QUESTION, windows.help, N_("Help (H)"));
   }
   if (BarButton("##menu", ICON_FA_BARS, open_ || settings_, "Menu (Escape)")) {

@@ -83,12 +83,12 @@ void PlayerFrame::Render(const Renderer& renderer) {
   rendered_ = true;
 }
 
-void PlayerFrame::Draw(const std::vector<Figure>& figures,
+bool PlayerFrame::Draw(const std::vector<Figure>& figures,
                        const protocol::World& world, Vector2 corner) const {
   const auto you = std::ranges::find_if(figures, &Figure::you);
   // Our level comes with our name, once a second, so the frame waits for it.
   if (you == figures.end() || you->level == 0) {
-    return;
+    return false;
   }
   const float radius = Ui(kPortrait);
   const ImVec2 centre{corner.x + radius + Ui(4.0f),
@@ -173,7 +173,10 @@ void PlayerFrame::Draw(const std::vector<Figure>& figures,
                                world.next_level())
                   .c_str());
   }
+  const bool clicked = ImGui::IsWindowHovered() &&
+                       ImGui::IsMouseClicked(ImGuiMouseButton_Left);
   ImGui::End();
+  return clicked;
 }
 
 bool DrawTargetFrame(const std::vector<Figure>& figures, uint32_t target,

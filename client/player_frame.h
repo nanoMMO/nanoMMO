@@ -31,8 +31,9 @@ class PlayerFrame {
   /// you look now.
   void Render(const Renderer& renderer);
 
-  /// Draws the frame, from its top left corner.
-  void Draw(const std::vector<Figure>& figures, const protocol::World& world,
+  /// Draws the frame, from its top left corner. Returns whether the player
+  /// clicked it, which opens the character window.
+  bool Draw(const std::vector<Figure>& figures, const protocol::World& world,
             Vector2 corner) const;
 
  private:

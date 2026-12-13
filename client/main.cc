@@ -782,8 +782,10 @@ int main(int argc, char* argv[]) {
                                   standards),
             layout.compass);
       }
-      player_frame.Draw(renderer.figures(), connection->world(),
-                        layout.player_frame.min);
+      if (player_frame.Draw(renderer.figures(), connection->world(),
+                            layout.player_frame.min)) {
+        character_screen.Toggle();
+      }
       // A touch screen has no Escape, so a tap on the target's frame lets go
       // of it.
       if (nanommo::DrawTargetFrame(renderer.figures(), target, target_player,
@@ -833,13 +835,11 @@ int main(int argc, char* argv[]) {
       const float under =
           settings.ui.minimap ? land_map.minimap_bottom() : 0.0f;
       const float right = layout.minimap.max.x - nanommo::Ui(6.0f);
-      const float trip =
-          nanommo::DrawRoundTrip(round_trip.milliseconds(), under, right);
       // A touch screen has room for the first quest, under the buttons,
       // while the chat's closed.
       if (!layout.touch) {
         if (nanommo::DrawQuestTracker(*content, connection->quests(),
-                                      {right, under + trip}, false)) {
+                                      {right, under}, false)) {
           quest_log.Open();
         }
       } else if (!chat_window.open() &&
