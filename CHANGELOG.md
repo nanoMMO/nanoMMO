@@ -7,6 +7,46 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.116.2 (2026-12-13)
+
+Written on the second live stream, on top of 0.116.1, with the game masters' commands finished
+after it.
+
+- An item can be dropped on the ground from its menu in the bag, a whole stack at once, after a
+  question that names it. It lies where its player stood for five minutes, each client within 64 metres
+  draws it, and a click on it picks it up from within four metres, the reach of talking.
+  `World`'s `ground` (33) carries the items near a player, in full worlds, and `Item` has `drop`
+  (4) and `pick_up` (5).
+- The bag and the worn slots show each item as a picture of it, turning slowly while the pointer
+  rests on it, with a bigger one in its tooltip (`client/item_previews.h`). The tooltip no longer
+  says where an item is worn.
+- The minimap has no buttons, and a double click on it opens the map, which fills its window apart
+  from the title, with its bottom corners cut, and zooms round the pointer with the wheel. The
+  coordinates moved from under the minimap to the map's bottom left corner, and neither map draws
+  the trees.
+- The character window shows the faction under the bars, where the top left of the screen used to
+  show it, and the character stands on the window's own background. The player's frame opens it.
+- The bars are one colour each, and text is drawn once on whole pixels, without a shadow, which
+  makes it sharper on a screen with one pixel to a point.
+- Help moved from the button bar into the menu, and the bar lost the character and map buttons and
+  the round trip time.
+- The crafting window lists the recipes, with the one picked beside the list and one Craft button.
+- The chat window keeps the size it's dragged to, and the windows of the trainer, the storyteller,
+  the herald and the quests close when the player walks away from the NPC.
+- Game masters have five more commands. `/invincible` lets them be hurt, which a game master can't
+  be from the moment they join, until they type it. `/invisible` hides them from the players as
+  well as the monsters, as the server leaves them out of what the other players get, while the
+  other game masters still see them. `/battle` opens the world's Campus Martius, for as long as
+  its hours do or for so many minutes, `/time` pins the time of day over their land, and
+  `/weather` and `/wind` pin its weather and wind, until `/time auto` and `/weather auto` let go.
+  `Input` has `battle` (28), `time` (29), `weather` (30) and `invincible` (31), and `World` has
+  `game_master` (34), which goes to a game master alone.
+- A player who isn't a game master has no such commands. What they type goes out as chat, `/help`
+  lists the players' commands, and the server drops a game master's command from them without a
+  word, where it used to say "That's for game masters.". A game master's `/help` adds their
+  commands under "For game masters".
+- The new lines are in Romanian too.
+
 ## 0.116.1 (2026-12-13)
 
 Written on the first live stream, on top of episode 116's code.

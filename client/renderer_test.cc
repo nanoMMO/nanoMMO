@@ -89,7 +89,7 @@ TEST(Renderer, RendersAPreviewIntoATexture) {
       .projection = CAMERA_PERSPECTIVE,
   };
 
-  target.RenderPreview(renderer, {}, camera);
+  target.RenderPreview(renderer, nanommo::Figure{}, camera);
 
   EXPECT_NE(target.ReadPixel(32, 32), target.ReadPixel(0, 0));
 }

@@ -457,24 +457,44 @@ Each line goes to everyone in the world, so with a thousand players in a world, 
 each line a thousand times. A guild's lines go to its players alone (below).
 
 `/help` lists what a line that starts with a slash does, under the chat's lines, until the next
-line is said. The client answers it by itself, and the line goes nowhere.
+line is said, with a second group under "For game masters" for a player who is one. The client
+answers it by itself, and the line goes nowhere.
 
 ### Game masters
 
 A world's game masters are the characters `NANOMMO_GAME_MASTERS` names, with commas between them
-(`NANOMMO_GAME_MASTERS=Arthur,Morgan docker compose up -d server`), and they have two commands in
-the chat.
+(`NANOMMO_GAME_MASTERS=Arthur,Morgan docker compose up -d server`), who have seven commands in the
+chat.
 
-- `/tp` and two numbers puts them there at once, east and south in metres, as the minimap has
-  them under it. `World::Teleport` refuses a place nobody can stand on, such as the sea or a tree,
+- `/tp` and two numbers puts them there at once, east and south in metres, as the map has them in
+  its corner. `World::Teleport` refuses a place nobody can stand on, such as the sea or a tree,
   and a dead player, and says why in the chat. It calls off where they were walking to.
-- `/invisible` hides them from the monsters, and typed again shows them. A monster that was
-  fighting them forgets them, as `Spot` leaves a hidden player out, and it lasts until they leave
-  the world.
+- `/invisible` hides them from the monsters and the players, and typed again shows them. A
+  monster that was fighting them forgets them, as `Spot` leaves a hidden player out, and the
+  server leaves them out of what the other players get, as if they had walked out of sight, while
+  the other game masters still see them. It lasts until they leave the world.
+- `/invincible` lets them be hurt, and typed again keeps them from harm. A game master comes in
+  invincible, as the server sets it when they join, and `World::Hit` and `World::Hurt` pass over
+  an invincible player, whether a monster or a player struck the blow.
+- `/battle` opens the world's Campus Martius for as long as its hours give it, 30 minutes, and
+  `/battle 10` for ten minutes, up to a day. The server makes the same call to Redis that
+  `scripts/campus.sh` does, and the sworn players hear it open within a few seconds.
+- `/time` with `noon`, `midnight`, `sunrise`, `sunset` or an hour from 0 to 24 pins the time of
+  day over the land they stand in, and `/time auto` hands it back to the clock.
+- `/weather` with a kind, such as `rain`, `storm`, `mist` or `ash`, and a strength from 0 to 1
+  after it, pins the weather over their land, and `/weather auto` hands the weather and the wind
+  back to the forecast.
+- `/wind` with a speed of up to 30 metres a second and where it blows to, `north`, `east`, `south`,
+  `west` or degrees from north, turns the wind over their land.
 
-The client sends them in `Input`'s `teleport` and `vanish`, and the server checks the name of the
-character who asked, so a player who isn't a game master hears "That's for game masters." and
-stays where they are. Offline, the world is the client's own, and its player is one.
+The server sends a game master's client `World`'s `game_master` (34) in each datagram, with
+whether they're invisible and invincible, and their client takes those lines as commands, which
+go out in `Input`'s `teleport`, `vanish`, `invincible`, `battle`, `time` and `weather`. A player
+who isn't a game master has no such commands, so what they type goes out as a line of chat like
+the rest, and a client changed to send the fields anyway finds the server drops them without a
+word, since it checks the name of the character who asked. What a game master pins over a land
+stays until one of them lets it go or the server restarts. Offline, the world is the client's
+own, and its player is a game master, who comes in able to be hurt.
 
 ## Guilds
 
@@ -855,7 +875,7 @@ The settings' Interface page, on O, has the rest, under "Names over heads":
 
 ## Help and the settings
 
-H, or the question mark among the buttons in the bottom right, opens the help
+H, or Help in the menu, opens the help
 (`client/help_window.h`): a page each for moving, fighting, items, quests, guilds and duels, chat,
 and the keys, each a few lines on what to do. The keys' page is the settings' own list (`BuildKeys`,
 in `client/menu.h`), so the two say the same. The help has the hints that were on the screen: the

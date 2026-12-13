@@ -158,8 +158,8 @@ bool PlayerFrame::Draw(const std::vector<Figure>& figures,
                                world.next_level())
                   .c_str());
   }
-  const bool clicked = ImGui::IsWindowHovered() &&
-                       ImGui::IsMouseClicked(ImGuiMouseButton_Left);
+  const bool clicked =
+      ImGui::IsWindowHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
   ImGui::End();
   return clicked;
 }

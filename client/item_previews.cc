@@ -1,11 +1,12 @@
 #include "client/item_previews.h"
 
+#include <raymath.h>
+
 #include <algorithm>
 #include <utility>
 #include <vector>
 
 #include "client/animator.h"
-#include "raymath.h"
 
 namespace nanommo {
 

@@ -30,11 +30,6 @@ msgstr "nimic"
 msgid "An item this client doesn't know"
 msgstr "Un obiect pe care acest client nu-l cunoaște"
 
-# Where it's worn: the slot's name, as main hand.
-#: client/bag_window.cc
-msgid "Worn: $0"
-msgstr "Loc: $0"
-
 # To check: a bonus the item rolled when it dropped.
 #: client/bag_window.cc
 msgid "$0, rolled"
@@ -78,8 +73,8 @@ msgid "Split"
 msgstr "Împărțire"
 
 #: client/bag_window.cc
-msgid "Throw away"
-msgstr "Aruncare"
+msgid "Drop"
+msgstr "Lăsare pe jos"
 
 #: client/bag_window.cc client/menu.cc
 msgid "Bag"
@@ -94,20 +89,19 @@ msgstr[1] "$0 galbeni"
 msgstr[2] "$0 de galbeni"
 
 #: client/bag_window.cc
-msgid "Throw away?"
-msgstr "Aruncare?"
+msgid "Drop?"
+msgstr "Lăsare pe jos?"
 
 #: client/bag_window.cc
 msgid "this item"
 msgstr "acest obiect"
 
-# The item's name in quotes, as it can't take an article.
 #: client/bag_window.cc
-msgid "Throw away the $1, for good?"
-msgid_plural "Throw away all $0 of the $1, for good?"
-msgstr[0] "Se aruncă „$1” pentru totdeauna?"
-msgstr[1] "Se aruncă toate cele $0 bucăți de „$1” pentru totdeauna?"
-msgstr[2] "Se aruncă toate cele $0 de bucăți de „$1” pentru totdeauna?"
+msgid "Drop the $1 on the ground?"
+msgid_plural "Drop all $0 of the $1 on the ground?"
+msgstr[0] "$1 se lasă pe jos?"
+msgstr[1] "Toate cele $0 $1 se lasă pe jos?"
+msgstr[2] "Toate cele $0 de $1 se lasă pe jos?"
 
 #: client/bag_window.cc client/guild_window.cc client/quest_window.cc
 msgid "Keep it"
@@ -146,16 +140,36 @@ msgid "/war and a guild's name asks that guild to war."
 msgstr "/war și numele unei bresle o provoacă la război."
 
 #: client/chat_window.cc
-msgid "/tp and two numbers takes a game master there."
-msgstr "/tp și două numere duce un maestru de joc acolo."
-
-#: client/chat_window.cc
-msgid "/invisible hides a game master from monsters."
-msgstr "/invisible ascunde un maestru de joc de monștri."
-
-#: client/chat_window.cc
 msgid "/help shows these again."
 msgstr "/help arată din nou aceste rânduri."
+
+#: client/chat_window.cc
+msgid "/tp and two numbers takes you there."
+msgstr "/tp și două numere duc personajul acolo."
+
+#: client/chat_window.cc
+msgid "/invisible hides you from monsters and players."
+msgstr "/invisible ascunde personajul de monștri și de jucători."
+
+#: client/chat_window.cc
+msgid "/invincible keeps you from harm, or lets you be hurt again."
+msgstr "/invincible ferește personajul de răni sau îl lasă din nou vulnerabil."
+
+#: client/chat_window.cc
+msgid "/battle and minutes opens Campus Martius."
+msgstr "/battle și un număr de minute deschide Câmpul lui Marte."
+
+#: client/chat_window.cc
+msgid "/time and noon, an hour or auto sets the time of day."
+msgstr "/time și noon, o oră sau auto schimbă ora din zi."
+
+#: client/chat_window.cc
+msgid "/weather and rain, storm or auto sets the weather."
+msgstr "/weather și rain, storm sau auto schimbă vremea."
+
+#: client/chat_window.cc
+msgid "/wind and a speed and north or degrees turns the wind."
+msgstr "/wind, o viteză și north sau grade întoarce vântul."
 
 #: client/chat_window.cc client/messages.cc protocol/messages.cc
 msgid "something"
@@ -176,6 +190,10 @@ msgstr "[Breaslă] $0"
 #: client/chat_window.cc
 msgid "[Guild] $0:"
 msgstr "[Breaslă] $0:"
+
+#: client/chat_window.cc
+msgid "For game masters"
+msgstr "Pentru maeștrii de joc"
 
 #: client/combat_text.cc client/player_frame.cc
 msgid "Level $0"
@@ -871,10 +889,6 @@ msgstr "$0"
 msgid "Entering the world"
 msgstr "Intrare în lume"
 
-#: client/map.cc client/menu.cc
-msgid "Map (M)"
-msgstr "Hartă (M)"
-
 #: client/menu.cc
 msgid "W A S D, or the arrows"
 msgstr "W A S D sau săgețile"
@@ -1220,10 +1234,6 @@ msgid "Day and night"
 msgstr "Zi și noapte"
 
 #: client/menu.cc
-msgid "Character (C)"
-msgstr "Personaj (C)"
-
-#: client/menu.cc
 msgid "Bag (I)"
 msgstr "Rucsac (I)"
 
@@ -1239,10 +1249,6 @@ msgstr "Breaslă (G)"
 #: client/menu.cc
 msgid "Crafting (K)"
 msgstr "Meșteșug (K)"
-
-#: client/menu.cc
-msgid "Help (H)"
-msgstr "Ajutor (H)"
 
 #: client/menu.cc
 msgid "Menu (Escape)"
@@ -1692,8 +1698,15 @@ msgid "I can't think of a story right now."
 msgstr "Acum nu-mi vine în minte nicio poveste."
 
 #: server/server.cc
-msgid "That's for game masters."
-msgstr "Comanda e pentru maeștrii de joc."
+msgid "That didn't work. Try again."
+msgstr "N-a mers. Se poate încerca din nou."
+
+#: server/server.cc
+msgid "You've called Campus Martius open for $0 minute."
+msgid_plural "You've called Campus Martius open for $0 minutes."
+msgstr[0] "Câmpul lui Marte a fost deschis pentru $0 minut."
+msgstr[1] "Câmpul lui Marte a fost deschis pentru $0 minute."
+msgstr[2] "Câmpul lui Marte a fost deschis pentru $0 de minute."
 
 #: server/server.cc
 msgid "Campus Martius is closed."
@@ -1822,10 +1835,6 @@ msgid "Campus Martius has closed, with $0 ahead, on a score of $1."
 msgstr "Câmpul lui Marte s-a închis, cu facțiunea $0 în frunte, cu scorul $1."
 
 #: server/server.cc
-msgid "That didn't work. Try again."
-msgstr "N-a mers. Se poate încerca din nou."
-
-#: server/server.cc
 msgid "The duel's off, as the world moves to its next instance."
 msgstr "Duelul se anulează, fiindcă lumea trece pe următoarea instanță."
 
@@ -1903,6 +1912,18 @@ msgstr "Nu e nimeni care să-l mute."
 #: server/world.cc
 msgid "There's nobody to throw it away."
 msgstr "Nu e nimeni care să-l arunce."
+
+#: server/world.cc
+msgid "There's nobody to drop it."
+msgstr "Nu e nimeni care să-l lase pe jos."
+
+#: server/world.cc
+msgid "You're too far away to pick that up."
+msgstr "Prea departe pentru a ridica asta."
+
+#: server/world.cc
+msgid "Your bag is full. Make room for $0 first."
+msgstr "Rucsacul e plin. Întâi trebuie făcut loc pentru $0."
 
 #: server/world.cc
 msgid "There's nobody to use it."
@@ -2028,12 +2049,20 @@ msgid "Nobody can stand there."
 msgstr "Acolo nu poate sta nimeni."
 
 #: server/world.cc
-msgid "Monsters can't see you now."
-msgstr "Monștrii nu mai văd personajul."
+msgid "Nobody can see you now."
+msgstr "Acum nimeni nu mai vede personajul."
 
 #: server/world.cc
-msgid "Monsters can see you again."
-msgstr "Monștrii văd din nou personajul."
+msgid "Everyone can see you again."
+msgstr "Toți văd din nou personajul."
+
+#: server/world.cc
+msgid "You can't be hurt now."
+msgstr "Acum personajul nu mai poate fi rănit."
+
+#: server/world.cc
+msgid "You can be hurt again."
+msgstr "Personajul poate fi rănit din nou."
 
 #: server/world.cc
 msgid "Nobody here teaches that."
@@ -2178,10 +2207,6 @@ msgstr "$0: $1 din $2."
 #: server/world.cc
 msgid "You need $0 in your bag to make $1."
 msgstr "Pentru $1 e nevoie în rucsac de $0."
-
-#: server/world.cc
-msgid "Your bag is full. Make room for $0 first."
-msgstr "Rucsacul e plin. Întâi trebuie făcut loc pentru $0."
 
 #. $1 is why, a sentence of its own.
 #: server/world.cc
@@ -2883,6 +2908,32 @@ msgstr "Zvelt"
 msgctxt "build"
 msgid "Broad"
 msgstr "Robust"
+
+# Where it's worn: the slot's name, as main hand.
+#~ msgid "Worn: $0"
+#~ msgstr "Loc: $0"
+
+#~ msgid "Throw away"
+#~ msgstr "Aruncare"
+
+#~ msgid "Throw away?"
+#~ msgstr "Aruncare?"
+
+# The item's name in quotes, as it can't take an article.
+#~ msgid "Throw away the $1, for good?"
+#~ msgid_plural "Throw away all $0 of the $1, for good?"
+#~ msgstr[0] "Se aruncă „$1” pentru totdeauna?"
+#~ msgstr[1] "Se aruncă toate cele $0 bucăți de „$1” pentru totdeauna?"
+#~ msgstr[2] "Se aruncă toate cele $0 de bucăți de „$1” pentru totdeauna?"
+
+#~ msgid "Map (M)"
+#~ msgstr "Hartă (M)"
+
+#~ msgid "Character (C)"
+#~ msgstr "Personaj (C)"
+
+#~ msgid "Help (H)"
+#~ msgstr "Ajutor (H)"
 
 #~ msgid "Press Enter to chat, /g for your guild"
 #~ msgstr "Enter pentru chat, /g pentru breaslă"

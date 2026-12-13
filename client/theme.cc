@@ -459,8 +459,7 @@ void DrawBar(ImDrawList* draw, ImVec2 min, ImVec2 max, float share, ImU32 color,
   draw->AddRect(min, max, colors::kBrass, 0.0f, 0, std::max(1.0f, Ui(1.0f)));
   if (text != nullptr && text[0] != '\0') {
     ImFont* font = GetFonts().bold;
-    const float size =
-        std::floor(std::min(Ui(15.0f), (max.y - min.y) * 0.95f));
+    const float size = std::floor(std::min(Ui(15.0f), (max.y - min.y) * 0.95f));
     const ImVec2 extent = font->CalcTextSizeA(size, FLT_MAX, 0.0f, text);
     DrawShadowedText(
         draw, font, size,

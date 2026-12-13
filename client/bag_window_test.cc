@@ -37,9 +37,9 @@ TEST(BagWindow, SaysWhatAnItemIsAndWhatItAdds) {
   roll->set_amount(3);
   EXPECT_EQ(nanommo::ItemLines(Items(), blade),
             (std::vector<std::string>{"Ash Blade", "+3 damage, rolled"}));
-  EXPECT_EQ(nanommo::ItemLines(Items(), Of(kTunic)),
-            (std::vector<std::string>{"Leather Tunic", "+1 armour",
-                                      "+10 health"}));
+  EXPECT_EQ(
+      nanommo::ItemLines(Items(), Of(kTunic)),
+      (std::vector<std::string>{"Leather Tunic", "+1 armour", "+10 health"}));
   EXPECT_EQ(nanommo::ItemLines(Items(), Of(kPotion, 3)),
             (std::vector<std::string>{"Health Potion",
                                       "Use: heals 40, one every 10 s",

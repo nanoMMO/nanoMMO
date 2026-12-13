@@ -18,7 +18,7 @@ A world takes its port as its first argument (7777 by default), and the rest fro
 | `NANOMMO_CONSUL_HOST` | `127.0.0.1` | Where Consul is, on port 8500 |
 | `NANOMMO_CONTENT` | `content` | The content folder, in the repository it was built from (see [Content](content.md)); the image has its own |
 | `NANOMMO_CAMPUS` | none | `1` makes it its world's Campus Martius, which runs the battle land alone |
-| `NANOMMO_GAME_MASTERS` | none | The characters who can use `/tp` and `/invisible`, by name, with commas between them (see [Game masters](gameplay.md#game-masters)) |
+| `NANOMMO_GAME_MASTERS` | none | The characters whose game masters' commands the server takes, such as `/tp`, `/invisible` and `/battle`, by name, with commas between them (see [Game masters](gameplay.md#game-masters)) |
 
 - A world registers with its name, its address, the public host and port, the metrics port, how
   many players it has and when it started, and a health check that turns critical ten seconds
@@ -157,8 +157,9 @@ instance they leave saves them, issues each a token, passes their lease on, and 
 which the client follows behind the loading screen.
 
 - It's open on its hours, from `content/campus.txtpb`, every day at 19:00 UTC for 30 minutes, and
-  whenever an admin calls it open, until a time, in Redis's `campus:<world>`, which Redis drops as
-  the call ends (`server/battles.h`, `scripts/campus.sh`). It works out which once a second, in its
+  whenever an admin or a game master calls it open, until a time, in Redis's `campus:<world>`,
+  which Redis drops as the call ends (`server/battles.h`, `scripts/campus.sh`, and `/battle` in
+  the chat). It works out which once a second, in its
   tick (`ClosesAt`, in `content/campus.h`), and says so as it changes: "Campus Martius is open
   until 19:30 UTC", and "Campus Martius has closed". The clock is the servers', in UTC.
 - It registers with Consul as its world's instance, `Ember-7779`, with `campus`, `1`, and

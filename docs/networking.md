@@ -394,7 +394,9 @@ time of day, the weather, how strong it is, and the wind ([Graphics](graphics.md
 [decision 0037](decisions/0037-the-server-owns-the-sky.md)). The server works it out from the wall
 clock (`server/weather.h`), so it's nothing to keep, and it's about 25 bytes, so it goes in every
 world, and a client that loses one has it again a twentieth of a second later. `Parts` keeps the
-newest world's.
+newest world's. A game master can pin the time, the weather or the wind over a land with `/time`,
+`/weather` and `/wind` ([Game masters](gameplay.md#game-masters)), which the server keeps as a
+`SkyOverride` per land and lays over what the clock gives, until they let go of it.
 
 ## The servers' sentences
 

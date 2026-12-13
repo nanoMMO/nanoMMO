@@ -28,10 +28,6 @@ msgid "An item this client doesn't know"
 msgstr ""
 
 #: client/bag_window.cc
-msgid "Worn: $0"
-msgstr ""
-
-#: client/bag_window.cc
 msgid "$0, rolled"
 msgstr ""
 
@@ -72,7 +68,7 @@ msgid "Split"
 msgstr ""
 
 #: client/bag_window.cc
-msgid "Throw away"
+msgid "Drop"
 msgstr ""
 
 #: client/bag_window.cc client/menu.cc
@@ -86,7 +82,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: client/bag_window.cc
-msgid "Throw away?"
+msgid "Drop?"
 msgstr ""
 
 #: client/bag_window.cc
@@ -94,8 +90,8 @@ msgid "this item"
 msgstr ""
 
 #: client/bag_window.cc
-msgid "Throw away the $1, for good?"
-msgid_plural "Throw away all $0 of the $1, for good?"
+msgid "Drop the $1 on the ground?"
+msgid_plural "Drop all $0 of the $1 on the ground?"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -136,15 +132,35 @@ msgid "/war and a guild's name asks that guild to war."
 msgstr ""
 
 #: client/chat_window.cc
-msgid "/tp and two numbers takes a game master there."
-msgstr ""
-
-#: client/chat_window.cc
-msgid "/invisible hides a game master from monsters."
-msgstr ""
-
-#: client/chat_window.cc
 msgid "/help shows these again."
+msgstr ""
+
+#: client/chat_window.cc
+msgid "/tp and two numbers takes you there."
+msgstr ""
+
+#: client/chat_window.cc
+msgid "/invisible hides you from monsters and players."
+msgstr ""
+
+#: client/chat_window.cc
+msgid "/invincible keeps you from harm, or lets you be hurt again."
+msgstr ""
+
+#: client/chat_window.cc
+msgid "/battle and minutes opens Campus Martius."
+msgstr ""
+
+#: client/chat_window.cc
+msgid "/time and noon, an hour or auto sets the time of day."
+msgstr ""
+
+#: client/chat_window.cc
+msgid "/weather and rain, storm or auto sets the weather."
+msgstr ""
+
+#: client/chat_window.cc
+msgid "/wind and a speed and north or degrees turns the wind."
 msgstr ""
 
 #: client/chat_window.cc client/messages.cc protocol/messages.cc
@@ -165,6 +181,10 @@ msgstr ""
 
 #: client/chat_window.cc
 msgid "[Guild] $0:"
+msgstr ""
+
+#: client/chat_window.cc
+msgid "For game masters"
 msgstr ""
 
 #: client/combat_text.cc client/player_frame.cc
@@ -853,10 +873,6 @@ msgstr ""
 msgid "Entering the world"
 msgstr ""
 
-#: client/map.cc client/menu.cc
-msgid "Map (M)"
-msgstr ""
-
 #: client/menu.cc
 msgid "W A S D, or the arrows"
 msgstr ""
@@ -1198,10 +1214,6 @@ msgid "Day and night"
 msgstr ""
 
 #: client/menu.cc
-msgid "Character (C)"
-msgstr ""
-
-#: client/menu.cc
 msgid "Bag (I)"
 msgstr ""
 
@@ -1215,10 +1227,6 @@ msgstr ""
 
 #: client/menu.cc
 msgid "Crafting (K)"
-msgstr ""
-
-#: client/menu.cc
-msgid "Help (H)"
 msgstr ""
 
 #: client/menu.cc
@@ -1657,8 +1665,14 @@ msgid "I can't think of a story right now."
 msgstr ""
 
 #: server/server.cc
-msgid "That's for game masters."
+msgid "That didn't work. Try again."
 msgstr ""
+
+#: server/server.cc
+msgid "You've called Campus Martius open for $0 minute."
+msgid_plural "You've called Campus Martius open for $0 minutes."
+msgstr[0] ""
+msgstr[1] ""
 
 #: server/server.cc
 msgid "Campus Martius is closed."
@@ -1779,10 +1793,6 @@ msgid "Campus Martius has closed, with $0 ahead, on a score of $1."
 msgstr ""
 
 #: server/server.cc
-msgid "That didn't work. Try again."
-msgstr ""
-
-#: server/server.cc
 msgid "The duel's off, as the world moves to its next instance."
 msgstr ""
 
@@ -1856,6 +1866,18 @@ msgstr ""
 
 #: server/world.cc
 msgid "There's nobody to throw it away."
+msgstr ""
+
+#: server/world.cc
+msgid "There's nobody to drop it."
+msgstr ""
+
+#: server/world.cc
+msgid "You're too far away to pick that up."
+msgstr ""
+
+#: server/world.cc
+msgid "Your bag is full. Make room for $0 first."
 msgstr ""
 
 #: server/world.cc
@@ -1982,11 +2004,19 @@ msgid "Nobody can stand there."
 msgstr ""
 
 #: server/world.cc
-msgid "Monsters can't see you now."
+msgid "Nobody can see you now."
 msgstr ""
 
 #: server/world.cc
-msgid "Monsters can see you again."
+msgid "Everyone can see you again."
+msgstr ""
+
+#: server/world.cc
+msgid "You can't be hurt now."
+msgstr ""
+
+#: server/world.cc
+msgid "You can be hurt again."
 msgstr ""
 
 #: server/world.cc
@@ -2120,10 +2150,6 @@ msgstr ""
 #. $0 is so many of an item, as "10 Bones", and $1 what's made, as "a Bone Sword".
 #: server/world.cc
 msgid "You need $0 in your bag to make $1."
-msgstr ""
-
-#: server/world.cc
-msgid "Your bag is full. Make room for $0 first."
 msgstr ""
 
 #. $1 is why, a sentence of its own.
