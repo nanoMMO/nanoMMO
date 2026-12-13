@@ -161,6 +161,10 @@ Menu::Choice Menu::Build(Settings& settings, bool* reset_hotbar,
       }
       ImGui::SameLine();
     }
+    if (!touch && GameButton("Help", button)) {
+      *windows.help = true;
+      open_ = false;
+    }
     if (GameButton("Settings", button)) {
       settings_ = true;
       open_ = false;
@@ -337,7 +341,6 @@ void Menu::BuildButtons(const OpenWindows& windows, const Box& place) {
     button("##quests", ICON_FA_SCROLL, windows.quests, N_("Quests (T)"));
     button("##guild", ICON_FA_SHIELD_HALVED, windows.guild, N_("Guild (G)"));
     button("##crafting", ICON_FA_HAMMER, windows.crafting, N_("Crafting (K)"));
-    button("##help", ICON_FA_CIRCLE_QUESTION, windows.help, N_("Help (H)"));
   }
   if (BarButton("##menu", ICON_FA_BARS, open_ || settings_, "Menu (Escape)")) {
     open_ = !open_;
