@@ -125,6 +125,7 @@ class Server {
   void Vanish(uint32_t id);
   void CallBattle(uint32_t id, uint32_t minutes);
   void SetTime(uint32_t id, const protocol::SetTime& time);
+  void SetWeather(uint32_t id, const protocol::SetWeather& weather);
   void Enlist(uint32_t id, uint32_t npc);
   /// The herald sends the player to their base in Campus Martius, while it's
   /// open, with over a minute left.

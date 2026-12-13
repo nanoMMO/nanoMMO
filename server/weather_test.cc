@@ -41,6 +41,22 @@ TEST(Weather, KeepsTheTimeOfDayAGameMasterFixed) {
                   0.25f);
 }
 
+TEST(Weather, KeepsTheWeatherAndWindAGameMasterFixed) {
+  nanommo::SkyOverride fixed{.weather = nanommo::protocol::WEATHER_STORM,
+                             .strength = 0.5f};
+  for (int64_t t = 0; t < 4 * nanommo::kSlotMs; t += kMinute) {
+    const nanommo::protocol::Sky sky = nanommo::SkyAt(kMeadows, t, fixed);
+    EXPECT_EQ(sky.weather(), nanommo::protocol::WEATHER_STORM);
+    EXPECT_FLOAT_EQ(sky.strength(), 0.5f);
+    EXPECT_GE(std::hypot(sky.wind_x(), sky.wind_z()), 3.0f);
+  }
+  fixed.wind.emplace().set_z(-5.0f);
+  EXPECT_FLOAT_EQ(nanommo::SkyAt(kMeadows, 0, fixed).wind_x(), 0.0f);
+  EXPECT_FLOAT_EQ(nanommo::SkyAt(kMeadows, 0, fixed).wind_z(), -5.0f);
+  fixed.weather = nanommo::protocol::WEATHER_CLEAR;
+  EXPECT_FLOAT_EQ(nanommo::SkyAt(kMeadows, 0, fixed).strength(), 0.0f);
+}
+
 TEST(Weather, GivesEachLandOnlyItsOwnWeather) {
   std::set<int> seen[3];
   for (int64_t t = 0; t < 400 * nanommo::kSlotMs; t += nanommo::kSlotMs / 3) {

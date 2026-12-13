@@ -331,6 +331,9 @@ void Server::Accept() {
           if (input.has_time()) {
             SetTime(*id, input.time());
           }
+          if (input.has_weather()) {
+            SetWeather(*id, input.weather());
+          }
           if (input.enlist() != 0) {
             Enlist(*id, input.enlist());
           }
@@ -691,6 +694,26 @@ void Server::SetTime(uint32_t id, const protocol::SetTime& time) {
   }
   skies_[copy.land].day =
       time.has_day() ? std::optional(time.day()) : std::nullopt;
+}
+
+void Server::SetWeather(uint32_t id, const protocol::SetWeather& weather) {
+  const Copy& copy = *copies_.Of(id);
+  if (!game_masters_.contains(copy.world.players().at(id).name)) {
+    Notify(id, Msg("That's for game masters."));
+    return;
+  }
+  SkyOverride& sky = skies_[copy.land];
+  if (weather.has_weather()) {
+    sky.weather = weather.weather();
+    sky.strength = weather.strength();
+  }
+  if (weather.has_wind()) {
+    sky.wind = weather.wind();
+  }
+  if (!weather.has_weather() && !weather.has_wind()) {
+    sky.weather.reset();
+    sky.wind.reset();
+  }
 }
 
 void Server::Enlist(uint32_t id, uint32_t npc) {

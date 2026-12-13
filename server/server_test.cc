@@ -648,6 +648,39 @@ TEST_F(ServerTest, AGameMasterSetsTheTimeOfDay) {
   EXPECT_TRUE(RunUntil([&] { return alice.world().sky().day() != 0.5f; }));
 }
 
+TEST_F(ServerTest, AGameMasterSetsTheWeatherAndTheWind) {
+  TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
+  ASSERT_TRUE(RunUntil([&] { return alice.Sees(alice_); }));
+  nanommo::protocol::Input ash;
+  ash.mutable_weather()->set_weather(nanommo::protocol::WEATHER_ASH);
+  ash.mutable_weather()->set_strength(0.5f);
+  nanommo::protocol::Input gale;
+  gale.mutable_weather()->mutable_wind()->set_x(20.0f);
+  nanommo::protocol::Input forecast;
+  forecast.mutable_weather();
+  const auto sky = [&]() -> const nanommo::protocol::Sky& {
+    return alice.world().sky();
+  };
+
+  alice.Send(ash);
+  ASSERT_TRUE(RunUntil([&] { return alice.notices().size() == 1; }));
+  EXPECT_EQ(alice.notices().back(), "That's for game masters.");
+
+  server_->SetGameMasters({names_[alice_]});
+  alice.Send(ash);
+  EXPECT_TRUE(RunUntil(
+      [&] { return sky().weather() == nanommo::protocol::WEATHER_ASH; }));
+  EXPECT_FLOAT_EQ(sky().strength(), 0.5f);
+  alice.Send(gale);
+  EXPECT_TRUE(RunUntil([&] { return sky().wind_x() == 20.0f; }));
+  EXPECT_EQ(sky().weather(), nanommo::protocol::WEATHER_ASH);
+  alice.Send(forecast);
+  EXPECT_TRUE(RunUntil([&] {
+    return sky().weather() != nanommo::protocol::WEATHER_ASH &&
+           sky().wind_x() != 20.0f;
+  }));
+}
+
 TEST_F(ServerTest, AHeraldSendsASwornPlayerToTheirBase) {
   const nanommo::Content content = Heralded();
   nanommo::Battles battles(*redis_);

@@ -22,6 +22,9 @@ inline constexpr int64_t kRampMs = 90 * 1000;
 
 struct SkyOverride {
   std::optional<float> day;
+  std::optional<protocol::Weather> weather;
+  float strength = 0.0f;
+  std::optional<protocol::Point> wind;
 };
 
 /// The sky over a land, by its place in the lands, at a moment of the wall

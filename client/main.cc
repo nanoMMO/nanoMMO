@@ -911,6 +911,12 @@ int main(int argc, char* argv[]) {
         } else if (std::optional<nanommo::protocol::SetTime> time =
                        nanommo::TimeLine(*line)) {
           *say.mutable_time() = *std::move(time);
+        } else if (std::optional<nanommo::protocol::SetWeather> weather =
+                       nanommo::WeatherLine(*line)) {
+          *say.mutable_weather() = *std::move(weather);
+        } else if (std::optional<nanommo::protocol::SetWeather> wind =
+                       nanommo::WindLine(*line)) {
+          *say.mutable_weather() = *std::move(wind);
         } else {
           say.set_say(*line);
         }

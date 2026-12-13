@@ -85,3 +85,42 @@ TEST(ChatWindow, SetsTheTimeOfDayAfterSlashTime) {
   EXPECT_FALSE(nanommo::TimeLine("/time").has_value());
   EXPECT_FALSE(nanommo::TimeLine("time noon").has_value());
 }
+
+TEST(ChatWindow, SetsTheWeatherAfterSlashWeather) {
+  const std::optional<nanommo::protocol::SetWeather> storm =
+      nanommo::WeatherLine("/weather storm");
+  ASSERT_TRUE(storm.has_value());
+  EXPECT_EQ(storm->weather(), nanommo::protocol::WEATHER_STORM);
+  EXPECT_FLOAT_EQ(storm->strength(), 1.0f);
+  const std::optional<nanommo::protocol::SetWeather> mist =
+      nanommo::WeatherLine("/weather mist 0.4");
+  ASSERT_TRUE(mist.has_value());
+  EXPECT_EQ(mist->weather(), nanommo::protocol::WEATHER_MIST);
+  EXPECT_FLOAT_EQ(mist->strength(), 0.4f);
+  EXPECT_TRUE(nanommo::WeatherLine("/weather clear")->has_weather());
+  ASSERT_TRUE(nanommo::WeatherLine("/weather auto").has_value());
+  EXPECT_FALSE(nanommo::WeatherLine("/weather auto")->has_weather());
+  EXPECT_FALSE(nanommo::WeatherLine("/weather snow").has_value());
+  EXPECT_FALSE(nanommo::WeatherLine("/weather rain 2").has_value());
+  EXPECT_FALSE(nanommo::WeatherLine("/weather rain 1 2").has_value());
+  EXPECT_FALSE(nanommo::WeatherLine("/weather").has_value());
+}
+
+TEST(ChatWindow, TurnsTheWindAfterSlashWind) {
+  const std::optional<nanommo::protocol::SetWeather> north =
+      nanommo::WindLine("/wind 5 north");
+  ASSERT_TRUE(north.has_value());
+  EXPECT_FALSE(north->has_weather());
+  EXPECT_NEAR(north->wind().x(), 0.0f, 1e-4f);
+  EXPECT_NEAR(north->wind().z(), -5.0f, 1e-4f);
+  const std::optional<nanommo::protocol::SetWeather> east =
+      nanommo::WindLine("/wind 3 90");
+  ASSERT_TRUE(east.has_value());
+  EXPECT_NEAR(east->wind().x(), 3.0f, 1e-4f);
+  EXPECT_NEAR(east->wind().z(), 0.0f, 1e-4f);
+  EXPECT_NEAR(nanommo::WindLine("/wind 2 west")->wind().x(), -2.0f, 1e-4f);
+  EXPECT_FALSE(nanommo::WindLine("/wind 5").has_value());
+  EXPECT_FALSE(nanommo::WindLine("/wind 5 up").has_value());
+  EXPECT_FALSE(nanommo::WindLine("/wind 500 north").has_value());
+  EXPECT_FALSE(nanommo::WindLine("/wind fast north").has_value());
+}

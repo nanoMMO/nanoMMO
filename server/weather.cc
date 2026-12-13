@@ -111,7 +111,11 @@ protocol::Sky SkyAt(int land, int64_t unix_ms, const SkyOverride& fixed) {
       std::clamp(static_cast<float>(std::min(into, lasts - into)) /
                      static_cast<float>(kRampMs),
                  0.0f, 1.0f);
-  if (into < lasts && weather != protocol::WEATHER_CLEAR) {
+  if (fixed.weather) {
+    sky.set_weather(*fixed.weather);
+    sky.set_strength(sky.weather() == protocol::WEATHER_CLEAR ? 0.0f
+                                                              : fixed.strength);
+  } else if (into < lasts && weather != protocol::WEATHER_CLEAR) {
     sky.set_weather(weather);
     sky.set_strength(peak * ramp);
   }
@@ -122,8 +126,8 @@ protocol::Sky SkyAt(int land, int64_t unix_ms, const SkyOverride& fixed) {
                           ? sky.strength()
                           : 0.0f;
   const float speed = 1.0f + 2.0f * Fraction(seed, 4) + 4.0f * storm;
-  sky.set_wind_x(speed * std::cos(turn));
-  sky.set_wind_z(speed * std::sin(turn));
+  sky.set_wind_x(fixed.wind ? fixed.wind->x() : speed * std::cos(turn));
+  sky.set_wind_z(fixed.wind ? fixed.wind->z() : speed * std::sin(turn));
   return sky;
 }
 

@@ -8,12 +8,15 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <numbers>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 
+#include "absl/strings/ascii.h"
 #include "absl/strings/numbers.h"
+#include "absl/strings/str_cat.h"
 #include "absl/strings/str_split.h"
 #include "absl/strings/substitute.h"
 #include "client/messages.h"
@@ -38,7 +41,7 @@ constexpr ImVec4 kLand{1.0f, 0.95f, 0.77f, 1.0f};
 
 // What /help lists, which stays under the chat's lines until the next line
 // is said.
-constexpr std::array<const char*, 9> kHelp = {
+constexpr std::array<const char*, 11> kHelp = {
     N_("/g and a line says it to your guild."),
     N_("/trade and a name asks that player to trade."),
     N_("/duel and a name asks that player to duel."),
@@ -47,6 +50,8 @@ constexpr std::array<const char*, 9> kHelp = {
     N_("/invisible hides a game master from monsters."),
     N_("/battle opens Campus Martius for a game master."),
     N_("/time and noon, an hour or auto sets the sky for a game master."),
+    N_("/weather and rain, storm or auto sets the weather for a game master."),
+    N_("/wind and a speed and north or degrees turns it for a game master."),
     N_("/help shows these again."),
 };
 
@@ -147,6 +152,62 @@ std::optional<protocol::SetTime> TimeLine(std::string_view typed) {
     return std::nullopt;
   }
   return time;
+}
+
+std::optional<protocol::SetWeather> WeatherLine(std::string_view typed) {
+  constexpr std::string_view kCommand = "/weather ";
+  if (!typed.starts_with(kCommand)) {
+    return std::nullopt;
+  }
+  const std::vector<std::string_view> parts = absl::StrSplit(
+      typed.substr(kCommand.size()), ' ', absl::SkipWhitespace());
+  protocol::SetWeather set;
+  if (parts.size() == 1 && parts[0] == "auto") {
+    return set;
+  }
+  protocol::Weather weather = protocol::WEATHER_CLEAR;
+  float strength = 1.0f;
+  if (parts.empty() || parts.size() > 2 ||
+      !protocol::Weather_Parse(
+          absl::StrCat("WEATHER_", absl::AsciiStrToUpper(parts[0])),
+          &weather) ||
+      (parts.size() == 2 && (!absl::SimpleAtof(parts[1], &strength) ||
+                             strength < 0.0f || strength > 1.0f))) {
+    return std::nullopt;
+  }
+  set.set_weather(weather);
+  set.set_strength(strength);
+  return set;
+}
+
+std::optional<protocol::SetWeather> WindLine(std::string_view typed) {
+  constexpr std::string_view kCommand = "/wind ";
+  if (!typed.starts_with(kCommand)) {
+    return std::nullopt;
+  }
+  const std::vector<std::string_view> parts = absl::StrSplit(
+      typed.substr(kCommand.size()), ' ', absl::SkipWhitespace());
+  float speed = 0.0f;
+  float degrees = 0.0f;
+  if (parts.size() != 2 || !absl::SimpleAtof(parts[0], &speed) ||
+      speed < 0.0f || speed > 30.0f) {
+    return std::nullopt;
+  }
+  if (parts[1] == "east") {
+    degrees = 90.0f;
+  } else if (parts[1] == "south") {
+    degrees = 180.0f;
+  } else if (parts[1] == "west") {
+    degrees = 270.0f;
+  } else if (parts[1] != "north" && (!absl::SimpleAtof(parts[1], &degrees) ||
+                                     degrees < 0.0f || degrees > 360.0f)) {
+    return std::nullopt;
+  }
+  const float turn = degrees * std::numbers::pi_v<float> / 180.0f;
+  protocol::SetWeather set;
+  set.mutable_wind()->set_x(speed * std::sin(turn));
+  set.mutable_wind()->set_z(-speed * std::cos(turn));
+  return set;
 }
 
 std::optional<protocol::DuelAction> DuelLine(std::string_view typed) {
