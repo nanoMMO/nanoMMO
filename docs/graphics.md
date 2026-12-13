@@ -177,8 +177,8 @@ Font License, in `assets/fonts` with their licences, and the build copies them n
   scale, and what we draw ourselves takes its sizes in points through `Ui()`.
 - Each window is a panel of our own (`BeginPanel`), which is ImGui's window without its title bar or
   background, with ours drawn under what's in it, dark, with its corners cut, a brass trim, a red
-  glow under its title in gold, and a close button. Buttons are drawn in the same shape
-  (`GameButton`).
+  glow under its title in gold, and a close button. `GameButton` and `DrawIconButton` draw the
+  buttons.
 - Escape closes what's on top, in turn the settings, the menu, the map, the help, your quests,
   someone's window, the bag, crafting, the guild, then the character, then lets go of the monster or
   player picked, and with nothing left, opens the menu, with Back to the game, Settings, Log out and
@@ -188,9 +188,7 @@ Font License, in `assets/fonts` with their licences, and the build copies them n
   (`BuildKeys`), and the hints the windows had, such as the map's on clicking to walk, are there
   (see [Help and the settings](gameplay.md#help-and-the-settings)).
 - The buttons in the bottom right open the character, the bag, your quests, the guild, the map, the
-  help and the menu. Each is round, as the chat's is in the bottom left (`DrawRoundButton`), a
-  wine-red disc in a brass rim, with its icon, lit while the mouse is over it, and ringed in ember
-  while what it opens is open, with nothing behind the row.
+  help and the menu, as the chat's does in the bottom left.
 - Your frame, in the top left, has your face, drawn into a texture of its own each frame from a
   camera close up, in a ring with your level, beside your name, your health and your experience.
   The monster you picked has a frame at the top in the middle.

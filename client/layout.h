@@ -16,11 +16,11 @@ struct Layout {
   bool portrait = false;
   /// You, in the top left.
   Box player_frame;
-  /// The chat's round button, while it's closed, and the chat, while it's
+  /// The chat's button, while it's closed, and the chat, while it's
   /// open.
   Box chat_button;
   Box chat;
-  /// The round buttons that open the windows, in the bottom right on a
+  /// The buttons that open the windows, in the bottom right on a
   /// computer, and on a touch screen, the bag's and the menu's, beside the
   /// chat's.
   Box buttons;

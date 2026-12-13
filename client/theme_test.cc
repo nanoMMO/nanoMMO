@@ -1,5 +1,7 @@
 #include "client/theme.h"
 
+#include <imgui.h>
+
 #include <deque>
 #include <optional>
 #include <vector>
@@ -32,6 +34,16 @@ TEST(Theme, ScalesTheInterfaceByAScreensPointsWhereItsMeasuredInPixels) {
   // The player's own scale is on top here too.
   EXPECT_FLOAT_EQ(nanommo::InterfaceScale(1080.0f, 2.0f, 2.625f),
                   1.5f * 2.625f);
+}
+
+TEST(Theme, KeepsTheTextCursorAndTheBordersUnderAScaleOfOne) {
+  // Scaling rounds ImGui's sizes down, which would take the cursor in a field
+  // and the borders, a pixel wide, to nothing.
+  ImGuiContext* context = ImGui::CreateContext();
+  nanommo::ApplyTheme(0.75f);
+  EXPECT_GE(ImGui::GetStyle().InputTextCursorSize, 1.0f);
+  EXPECT_GE(ImGui::GetStyle().FrameBorderSize, 1.0f);
+  ImGui::DestroyContext(context);
 }
 
 TEST(Theme, FadesAColour) {

@@ -657,16 +657,16 @@ msgid "The gates lead to the servers' other lands, and there are none offline."
 msgstr "Porțile duc spre celelalte ținuturi ale serverelor, iar offline nu există."
 
 #: client/login_screen.cc
-msgid "Your account"
-msgstr "Cont"
-
-#: client/login_screen.cc
-msgid "Server"
-msgstr "Server"
+msgid "Username"
+msgstr "Utilizator"
 
 #: client/login_screen.cc
 msgid "Password"
 msgstr "Parolă"
+
+#: client/login_screen.cc
+msgid "Server"
+msgstr "Server"
 
 #: client/login_screen.cc
 msgid "Log in"
@@ -675,6 +675,10 @@ msgstr "Conectare"
 #: client/login_screen.cc
 msgid "Make an account"
 msgstr "Cont nou"
+
+#: client/login_screen.cc
+msgid "Server host"
+msgstr "Gazda serverului"
 
 #: client/login_screen.cc
 msgid "Play offline"
@@ -2908,6 +2912,9 @@ msgstr "Zvelt"
 msgctxt "build"
 msgid "Broad"
 msgstr "Robust"
+
+#~ msgid "Your account"
+#~ msgstr "Cont"
 
 # Where it's worn: the slot's name, as main hand.
 #~ msgid "Worn: $0"

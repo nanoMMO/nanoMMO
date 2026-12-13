@@ -7,6 +7,18 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.116.5 (2026-12-13)
+
+- The login screen's labels sit on the left of its fields, which are taller, and its panel is in
+  the middle of the screen, without the game's name over it or a title of its own. The Server row
+  opens from Server host, beside Play offline.
+- Buttons are flat, with square corners, on a block of a deeper shade down and to the right, and
+  they sink onto it while held. The button for what a screen is there for, such as Log in or Enter
+  the world, is orange, and the others are red. The round buttons in the corners are square ones in
+  the same look.
+- The text cursor in a field shows at an interface scale under one, where scaling had taken its
+  width to zero.
+
 ## 0.116.4 (2026-12-13)
 
 - clang-tidy passes on the stream's code again. The map's window lost a position it read and

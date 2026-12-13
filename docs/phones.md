@@ -63,7 +63,7 @@ A phone is played on its side. The 3D view, the HUD and the windows are laid out
 and a phone held upright gets a card asking for it on its side, with the game going on behind it.
 
 At a phone's height the interface is at its smallest scale, 0.75, and the help, the settings and the
-quest log fit, but the edges don't. The hotbar, the chat and the round buttons along the bottom of a
+quest log fit, but the edges don't. The hotbar, the chat and the buttons along the bottom of a
 computer's screen are wider than a phone, and you, the compass and the minimap along the top are
 too. `LayOut` (`client/layout.h`) works out where each piece goes for the screen, its safe area, the
 interface's scale and whether it's a touch screen, and each piece is drawn in its place.
@@ -72,7 +72,7 @@ interface's scale and whether it's a touch screen, and each piece is drawn in it
 |---|---|---|
 | You | Top left | Top left |
 | The chat | Open, bottom left | Closed, as a button under you, and open under the buttons |
-| The round buttons | Character, bag, quests, guild, crafting, map, help and the menu, bottom right | The bag's and the menu's, beside the chat's |
+| The buttons | Character, bag, quests, guild, crafting, map, help and the menu, bottom right | The bag's and the menu's, beside the chat's |
 | The quests | Under the minimap | The first one, under the buttons, while the chat's closed |
 | The compass | Top middle | Between you and the minimap, as wide as the room there |
 | The target's frame, and a boss's bar | Under the compass | Under the compass |

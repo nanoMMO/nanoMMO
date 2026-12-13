@@ -9,7 +9,6 @@
 #include <cmath>
 #include <cstdint>
 #include <string>
-#include <utility>
 
 #include "client/files.h"
 #include "client/translations.h"
@@ -190,8 +189,10 @@ void ApplyTheme(float at) {
 
   style.ScaleAllSizes(at);
   // Scaling rounds sizes down, which takes a one-point border to nothing under
-  // a scale of one, so the borders keep a pixel at the least.
+  // a scale of one, as it does the text cursor in a field, so the borders and
+  // the cursor keep a pixel at the least.
   style.FrameBorderSize = std::max(style.FrameBorderSize, 1.0f);
+  style.InputTextCursorSize = std::max(style.InputTextCursorSize, 1.0f);
   style.PopupBorderSize = std::max(style.PopupBorderSize, 1.0f);
   style.SeparatorTextBorderSize = std::max(style.SeparatorTextBorderSize, 1.0f);
   style.FontSizeBase = kTextSize;
@@ -374,6 +375,35 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
 
 void EndPanel() { ImGui::End(); }
 
+float ButtonShadow(float height) {
+  return std::max(Ui(3.0f), std::round(height * 0.15f));
+}
+
+ButtonFace DrawButtonFace(ImDrawList* draw, ImVec2 min, ImVec2 max, bool lit,
+                          bool hovered, bool held, float alpha) {
+  // Flat, with square corners, on a block of a deeper shade of its colour,
+  // down and to the right, which a dark panel shows where a black shadow
+  // wouldn't. Held, it sinks onto the block.
+  const float depth = ButtonShadow(max.y - min.y);
+  const ImU32 shade =
+      lit ? IM_COL32(150, 62, 22, 255) : IM_COL32(100, 14, 25, 255);
+  ImU32 fill = lit ? colors::kFlame : colors::kCrimson;
+  if (hovered) {
+    fill = lit ? IM_COL32(255, 186, 84, 255) : colors::kRed;
+  }
+  const float sunk = held ? depth : 0.0f;
+  const ButtonFace face{
+      .min = {min.x + sunk, min.y + sunk},
+      .max = {max.x - depth + sunk, max.y - depth + sunk},
+      .ink = Faded(lit ? colors::kNight : colors::kPaper, alpha)};
+  if (!held) {
+    draw->AddRectFilled({min.x + depth, min.y + depth}, max,
+                        Faded(shade, alpha));
+  }
+  draw->AddRectFilled(face.min, face.max, Faded(fill, alpha));
+  return face;
+}
+
 bool GameButton(const char* label, ImVec2 size, bool primary, bool enabled) {
   const std::string text = Tr(Shown(label).c_str());
   ImFont* font = GetFonts().title;
@@ -393,55 +423,14 @@ bool GameButton(const char* label, ImVec2 size, bool primary, bool enabled) {
   ImGui::EndDisabled();
   const bool hovered = enabled && ImGui::IsItemHovered();
   const bool held = enabled && ImGui::IsItemActive();
-  const ImVec2 min = ImGui::GetItemRectMin();
-  const ImVec2 max = ImGui::GetItemRectMax();
-  ImDrawList* draw = ImGui::GetWindowDrawList();
-  const float cut = std::min(Ui(7.0f), size.y * 0.3f);
-
-  ImU32 top = primary ? colors::kRed : IM_COL32(64, 14, 21, 255);
-  ImU32 bottom = primary ? colors::kWine : IM_COL32(28, 8, 11, 255);
-  if (primary && hovered) {
-    top = colors::kEmber;
-    bottom = colors::kCrimson;
-  } else if (hovered) {
-    top = IM_COL32(110, 20, 30, 255);
-    bottom = IM_COL32(48, 10, 15, 255);
-  }
-  if (held) {
-    std::swap(top, bottom);
-  }
-  const float alpha = enabled ? 1.0f : 0.45f;
-  if (primary && hovered) {
-    // A glow round it, like a fire's.
-    for (int ring = 3; ring >= 1; --ring) {
-      const float spread = Ui(2.5f) * static_cast<float>(ring);
-      PathPanel(draw, {min.x - spread, min.y - spread},
-                {max.x + spread, max.y + spread}, cut + spread);
-      draw->PathFillConvex(Faded(colors::kEmber, 0.08f));
-    }
-  }
-  const int first = draw->VtxBuffer.Size;
-  PathPanel(draw, min, max, cut);
-  draw->PathFillConvex(Faded(top, alpha));
-  ImGui::ShadeVertsLinearColorGradientKeepAlpha(
-      draw, first, draw->VtxBuffer.Size, min, {min.x, max.y}, top, bottom);
-  // A sheen along its top half.
-  draw->AddRectFilledMultiColor(
-      {min.x + cut, min.y + Ui(1.5f)}, {max.x - cut, (min.y + max.y) / 2.0f},
-      Faded(IM_COL32_WHITE, 0.10f * alpha),
-      Faded(IM_COL32_WHITE, 0.10f * alpha), Faded(IM_COL32_WHITE, 0.0f),
-      Faded(IM_COL32_WHITE, 0.0f));
-  PathPanel(draw, min, max, cut);
-  draw->PathStroke(
-      Faded(hovered ? colors::kGold
-                    : (primary ? colors::kGoldDark : colors::kBrass),
-            alpha),
-      ImDrawFlags_Closed, Ui(primary ? 1.6f : 1.2f));
-  const ImVec2 at{(min.x + max.x - extent.x) / 2.0f,
-                  (min.y + max.y - extent.y) / 2.0f + (held ? Ui(1.0f) : 0.0f)};
-  DrawGradientText(draw, font, text_size, at, Faded(colors::kGoldLight, alpha),
-                   Faded(hovered ? colors::kGold : colors::kGoldDark, alpha),
-                   text.c_str());
+  const ButtonFace face = DrawButtonFace(
+      ImGui::GetWindowDrawList(), ImGui::GetItemRectMin(),
+      ImGui::GetItemRectMax(), primary, hovered, held, enabled ? 1.0f : 0.45f);
+  ImGui::GetWindowDrawList()->AddText(
+      font, text_size,
+      {(face.min.x + face.max.x - extent.x) / 2.0f,
+       (face.min.y + face.max.y - extent.y) / 2.0f},
+      face.ink, text.c_str());
   return clicked;
 }
 
@@ -491,20 +480,19 @@ void DrawSlot(ImDrawList* draw, ImVec2 min, ImVec2 max, ImU32 edge) {
   }
 }
 
-void DrawRoundButton(ImDrawList* draw, ImVec2 centre, float radius,
-                     const char* icon, bool hovered, bool on) {
-  draw->AddCircleFilled(centre, radius,
-                        hovered || on ? colors::kCrimson : colors::kWine);
-  const ImU32 rim =
-      on ? colors::kEmber : (hovered ? colors::kGold : colors::kBrass);
-  draw->AddCircle(centre, radius, rim, 0, Ui(2.5f));
-  // The icon, a little under half as wide as the disc.
+void DrawIconButton(ImDrawList* draw, ImVec2 centre, float radius,
+                    const char* icon, bool hovered, bool on) {
+  const ButtonFace face = DrawButtonFace(
+      draw, {centre.x - radius, centre.y - radius},
+      {centre.x + radius, centre.y + radius}, on, hovered, false, 1.0f);
+  // The icon, a little under half as wide as the button.
   ImFont* font = GetFonts().text;
   const float size = radius * 0.83f;
   const ImVec2 extent = font->CalcTextSizeA(size, FLT_MAX, 0.0f, icon);
-  DrawShadowedText(draw, font, size,
-                   {centre.x - extent.x / 2.0f, centre.y - extent.y / 2.0f},
-                   colors::kGoldLight, icon);
+  draw->AddText(font, size,
+                {(face.min.x + face.max.x - extent.x) / 2.0f,
+                 (face.min.y + face.max.y - extent.y) / 2.0f},
+                on ? face.ink : colors::kGoldLight, icon);
 }
 
 void DrawSlotIcon(ImDrawList* draw, ImVec2 min, ImVec2 max, const char* icon,
@@ -592,26 +580,6 @@ void DrawBackdrop(ImDrawList* draw, ImVec2 size, float time) {
                                 clear);
   draw->AddRectFilledMultiColor({0.0f, 0.0f}, {size.x, edge}, dark, dark, clear,
                                 clear);
-}
-
-void DrawLogo(ImDrawList* draw, ImVec2 top_centre, float size) {
-  ImFont* font = GetFonts().title;
-  constexpr const char* kName = "nanoMMO";
-  const ImVec2 extent = font->CalcTextSizeA(size, FLT_MAX, 0.0f, kName);
-  const ImVec2 at{top_centre.x - extent.x / 2.0f, top_centre.y};
-  // A glow behind it, like the light of the embers on it.
-  const ImVec2 middle{top_centre.x, top_centre.y + extent.y * 0.55f};
-  for (int ring = 6; ring >= 1; --ring) {
-    const float share = static_cast<float>(ring) / 6.0f;
-    draw->AddEllipseFilled(middle,
-                           {extent.x * 0.75f * share, extent.y * 0.7f * share},
-                           Faded(colors::kEmber, 0.035f));
-  }
-  DrawGradientText(draw, font, size, at, colors::kGoldLight, colors::kGoldDark,
-                   kName);
-  DrawDivider(draw,
-              {middle.x - extent.x * 0.6f, at.y + extent.y + size * 0.05f},
-              extent.x * 1.2f);
 }
 
 }  // namespace nanommo

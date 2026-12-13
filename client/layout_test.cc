@@ -228,7 +228,7 @@ TEST(Layout, OnAComputerEachPieceIsWhereItWas) {
     EXPECT_FLOAT_EQ(layout.chat.max.y - layout.chat.min.y, 240 * s);
     EXPECT_FLOAT_EQ(layout.chat_button.min.x, 18 * s - 4 * s);
     EXPECT_FLOAT_EQ(layout.chat_button.max.y, h - 18 * s + 4 * s);
-    // The round buttons, their row's bottom right as far in as the chat's
+    // The buttons, their row's bottom right as far in as the chat's
     // (menu.cc).
     EXPECT_FLOAT_EQ(layout.buttons.max.x, w - 18 * s + 4 * s);
     EXPECT_FLOAT_EQ(layout.buttons.max.y, h - 18 * s + 4 * s);

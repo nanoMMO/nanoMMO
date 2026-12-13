@@ -22,7 +22,7 @@ namespace nanommo {
 /// account's characters in the world picked, each drawn as it is, turned with
 /// the mouse, to pick one to enter as or delete one, and a screen to make a
 /// new one on, with its name and how it looks: its build, skin and hair. All
-/// of it over embers rising in the dark, with the game's name over the login.
+/// of it over embers rising in the dark.
 class LoginScreen {
  public:
   /// The preview's size, in pixels: enough for it to be sharp at its size on
@@ -52,8 +52,9 @@ class LoginScreen {
   void Show(const protocol::LoginReply& reply);
   void ShowError(std::string error) { error_ = std::move(error); }
 
-  /// Puts a Server row above the name, which starts with the address and
-  /// shows the hint while it's empty.
+  /// Puts a Server host button beside Play offline, which opens a Server row
+  /// under them, which starts with the address and shows the hint while it's
+  /// empty.
   void set_server(const std::string& address, std::string hint);
   /// The address in the Server row, as it's typed.
   std::string server() const { return server_.data(); }
@@ -136,6 +137,8 @@ class LoginScreen {
   std::array<char, 300> server_{};
   std::optional<std::string> server_hint_;
   std::string server_note_;
+  // Whether the Server host button has opened the Server row.
+  bool server_open_ = false;
   bool offline_ = false;
   // A question about a server's authority, which the login waits on, with the
   // fingerprint of the one trusted before, when it changed.

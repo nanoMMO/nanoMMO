@@ -28,8 +28,7 @@ constexpr Vector2 kPlayerFrame{344.0f, 107.0f};
 constexpr Vector2 kChat{440.0f, 240.0f};
 constexpr Vector2 kChatOnTouch{400.0f, 190.0f};
 constexpr Vector2 kChatButton{64.0f, 56.0f};
-// Round buttons, 46 across and 10 apart, with room round them for their rims
-// (menu.cc).
+// The buttons, 46 across and 10 apart, with room round them (menu.cc).
 constexpr float kRoundButton = 46.0f;
 constexpr float kRoundGap = 10.0f;
 constexpr float kRim = 4.0f;
@@ -62,7 +61,7 @@ Vector2 MinimapSize(float radius) {
   return {2.0f * (radius + 7.0f) + 8.0f, 2.0f * (radius + 7.0f) + 36.0f};
 }
 
-// A row of so many round buttons, with room round it for their rims.
+// A row of so many buttons, with room round it.
 Vector2 ButtonRow(float count) {
   return {count * kRoundButton + (count - 1.0f) * kRoundGap + 2.0f * kRim,
           kRoundButton + 2.0f * kRim};

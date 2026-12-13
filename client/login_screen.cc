@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -74,20 +75,16 @@ void PlaceRightPanel(float width) {
       {spacing.x, screen.y < Ui(kShortScreen) ? spacing.y * 0.4f : spacing.y});
 }
 
-// Places the next panel in the middle, a little below halfway, as the login's
-// is, or on a short screen at the bottom of the safe area, under the logo,
-// with its rows closer together. PopStyleVar after its EndPanel.
+// Places the next panel in the middle of the screen's safe area, as the
+// login's is, with its rows closer together on a short screen. PopStyleVar
+// after its EndPanel.
 void PlaceMiddlePanel(float width) {
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   const bool short_screen = screen.y < Ui(kShortScreen);
-  if (short_screen) {
-    ImGui::SetNextWindowPos(
-        {screen.x / 2.0f, screen.y - ScreenSafeArea().bottom - Ui(8.0f)},
-        ImGuiCond_Always, {0.5f, 1.0f});
-  } else {
-    ImGui::SetNextWindowPos({screen.x / 2.0f, screen.y * 0.55f},
-                            ImGuiCond_Always, {0.5f, 0.5f});
-  }
+  const SafeArea safe = ScreenSafeArea();
+  ImGui::SetNextWindowPos(
+      {screen.x / 2.0f, safe.top + (screen.y - safe.top - safe.bottom) / 2.0f},
+      ImGuiCond_Always, {0.5f, 0.5f});
   ImGui::SetNextWindowSize({Ui(width), 0.0f});
   const ImVec2 spacing = ImGui::GetStyle().ItemSpacing;
   ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing,
@@ -109,6 +106,24 @@ void FourLines(const std::string& fingerprint) {
 // making a character, which are all one height, and side by side, one width.
 constexpr float kActionWidth = 300.0f;
 constexpr float kActionHeight = 52.0f;
+
+// In points, the space above and below the text in the login's fields, which
+// makes them taller than the other windows' fields.
+constexpr float kLoginFieldPadding = 11.0f;
+
+// A field with its label, already in the player's language, on its left, in
+// a column as wide as column, and the field in the rest of the row. Returns
+// what TextField does.
+bool LabelledField(const char* label, float column, const char* id,
+                   const char* hint, std::span<char> text,
+                   ImGuiInputTextFlags flags = 0) {
+  const float start = ImGui::GetCursorPosX();
+  ImGui::AlignTextToFramePadding();
+  ImGui::TextDisabled("%s", label);
+  ImGui::SameLine(start + column);
+  ImGui::SetNextItemWidth(-FLT_MIN);
+  return TextField(id, hint, text, flags);
+}
 
 void ShowErrorText(const std::string& error) {
   if (!error.empty()) {
@@ -159,7 +174,12 @@ bool Arrow(const char* id, float width, float way) {
   const bool clicked = GameButton(id, {width, 0.0f});
   const ImVec2 min = ImGui::GetItemRectMin();
   const ImVec2 max = ImGui::GetItemRectMax();
-  const ImVec2 centre{(min.x + max.x) / 2.0f, (min.y + max.y) / 2.0f};
+  // In the middle of the button's face, which sinks onto its block while it's
+  // held.
+  const float depth = ButtonShadow(max.y - min.y);
+  const float sunk = ImGui::IsItemActive() ? depth : 0.0f;
+  const ImVec2 centre{(min.x + max.x - depth) / 2.0f + sunk,
+                      (min.y + max.y - depth) / 2.0f + sunk};
   const float half = Ui(6.0f);
   ImVec2 tip{centre.x + way * half, centre.y};
   ImVec2 top{centre.x - way * half * 0.7f, centre.y - half};
@@ -169,7 +189,7 @@ bool Arrow(const char* id, float width, float way) {
     std::swap(top, bottom);
   }
   ImGui::GetWindowDrawList()->AddTriangleFilled(tip, bottom, top,
-                                                colors::kGoldLight);
+                                                colors::kPaper);
   return clicked;
 }
 
@@ -320,12 +340,6 @@ std::optional<protocol::LoginRequest> LoginScreen::Build() {
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   ImDrawList* back = ImGui::GetBackgroundDrawList();
   DrawBackdrop(back, screen, static_cast<float>(ImGui::GetTime()));
-  // The game's name, high up, over the login only: once in, the worlds and
-  // the characters have the screen, as a question about a server's authority
-  // has it.
-  if (step_ == Step::kAccount && !question_) {
-    DrawLogo(back, {screen.x / 2.0f, screen.y * 0.14f}, Ui(92.0f));
-  }
 
   // The version, in the corner, as most other games show it, so a player can
   // tell which one they have.
@@ -453,51 +467,66 @@ int LoginScreen::CountIn(const std::string& world) const {
 }
 
 std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
-  // With the Server row and Play offline, a phone on its side has room for
-  // the panel under the logo at the bottom alone.
-  PlaceMiddlePanel(380.0f);
-  BeginPanel("Your account", nullptr, kWindowFlags);
-  // The server's address comes first, and the name keeps the first focus,
-  // which keeps Tab's order from the name on, with Shift and Tab back up to
-  // the address.
-  if (server_hint_) {
-    ImGui::TextDisabled("%s", Tr("Server"));
-    if (!server_note_.empty()) {
-      // A note that fits beside the label goes there, which keeps the panel
-      // as tall as it was, under the logo on a phone on its side.
-      const std::string note =
-          absl::StrCat(ICON_FA_TRIANGLE_EXCLAMATION " ", server_note_);
-      ImGui::SameLine();
-      if (ImGui::CalcTextSize(note.c_str()).x >
-          ImGui::GetContentRegionAvail().x) {
-        ImGui::NewLine();
-      }
-      ImGui::PushStyleColor(ImGuiCol_Text, colors::kFlame);
-      ImGui::TextWrapped("%s", note.c_str());
-      ImGui::PopStyleColor();
-    }
-    ImGui::SetNextItemWidth(-FLT_MIN);
-    TextField("##server", server_hint_->c_str(), server_);
-  }
-  ImGui::TextDisabled("%s", Tr("Name"));
+  PlaceMiddlePanel(440.0f);
+  // The screen's one panel, which needs no title.
+  BeginPanel("##account", nullptr, kWindowFlags);
+  // The labels go on their fields' left, in a column as wide as the widest of
+  // them, the Server row's too, which keeps the fields where they are as the
+  // row opens.
+  const char* username = Tr("Username");
+  const char* password = Tr("Password");
+  const char* server = Tr("Server");
+  const ImGuiStyle& style = ImGui::GetStyle();
+  const float column =
+      std::max({ImGui::CalcTextSize(username).x,
+                ImGui::CalcTextSize(password).x,
+                server_hint_ ? ImGui::CalcTextSize(server).x : 0.0f}) +
+      style.ItemSpacing.x * 2.0f;
+  const ImVec2 padding{style.FramePadding.x, Ui(kLoginFieldPadding)};
+  ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, padding);
   if (ImGui::IsWindowAppearing()) {
     ImGui::SetKeyboardFocusHere();
   }
-  ImGui::SetNextItemWidth(-FLT_MIN);
-  TextField("##name", "", username_);
-  ImGui::TextDisabled("%s", Tr("Password"));
-  ImGui::SetNextItemWidth(-FLT_MIN);
-  const bool enter = TextField(
-      "##password", "", password_,
+  LabelledField(username, column, "##name", "", username_);
+  const bool enter = LabelledField(
+      password, column, "##password", "", password_,
       ImGuiInputTextFlags_Password | ImGuiInputTextFlags_EnterReturnsTrue);
+  ImGui::PopStyleVar();
   ImGui::Spacing();
   const bool log_in = GameButton("Log in", {-1.0f, 0.0f}, true) || enter;
   const bool create = GameButton("Make an account", {-1.0f, 0.0f});
-  // A world of the client's own, for a download without a server, in a
-  // smaller button in the middle.
-  const float half = ImGui::GetContentRegionAvail().x / 2.0f;
-  ImGui::SetCursorPosX(ImGui::GetCursorPosX() + half / 2.0f);
+  // Smaller buttons side by side under them, the one that opens the Server
+  // row, where there's a row to open, and a world of the client's own, for a
+  // download without a server, which is in the middle on its own.
+  const float gap = style.ItemSpacing.x;
+  const float half = (ImGui::GetContentRegionAvail().x - gap) / 2.0f;
+  bool opened = false;
+  if (server_hint_) {
+    if (GameButton("Server host", {half, Ui(28.0f)})) {
+      server_open_ = !server_open_;
+      opened = server_open_;
+    }
+    ImGui::SameLine();
+  } else {
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (half + gap) / 2.0f);
+  }
   offline_ = GameButton("Play offline", {half, Ui(28.0f)});
+  if (server_hint_ && server_open_) {
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, padding);
+    // The address takes the keys as the row opens, which a player opens it
+    // for.
+    if (opened) {
+      ImGui::SetKeyboardFocusHere();
+    }
+    LabelledField(server, column, "##server", server_hint_->c_str(), server_);
+    ImGui::PopStyleVar();
+    if (!server_note_.empty()) {
+      ImGui::PushStyleColor(ImGuiCol_Text, colors::kFlame);
+      ImGui::TextWrapped(ICON_FA_TRIANGLE_EXCLAMATION " %s",
+                         server_note_.c_str());
+      ImGui::PopStyleColor();
+    }
+  }
   ShowErrorText(error_);
   EndPanel();
   ImGui::PopStyleVar();

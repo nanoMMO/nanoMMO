@@ -644,15 +644,15 @@ msgid "The gates lead to the servers' other lands, and there are none offline."
 msgstr ""
 
 #: client/login_screen.cc
-msgid "Your account"
-msgstr ""
-
-#: client/login_screen.cc
-msgid "Server"
+msgid "Username"
 msgstr ""
 
 #: client/login_screen.cc
 msgid "Password"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Server"
 msgstr ""
 
 #: client/login_screen.cc
@@ -661,6 +661,10 @@ msgstr ""
 
 #: client/login_screen.cc
 msgid "Make an account"
+msgstr ""
+
+#: client/login_screen.cc
+msgid "Server host"
 msgstr ""
 
 #: client/login_screen.cc

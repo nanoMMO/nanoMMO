@@ -396,8 +396,8 @@ std::optional<uint32_t> Hotbar::BuildArcs(const std::vector<Figure>& figures,
   }
   if (pages > 1) {
     const ImVec2 centre{controls.page.centre.x, controls.page.centre.y};
-    DrawRoundButton(draw, centre, controls.page.radius, ICON_FA_ROTATE,
-                    fingers.Held(kPageButton));
+    DrawIconButton(draw, centre, controls.page.radius, ICON_FA_ROTATE,
+                   fingers.Held(kPageButton));
     DrawCentered(draw, GetFonts().bold,
                  {centre.x, centre.y + controls.page.radius * 0.62f},
                  controls.page.radius * 0.42f, colors::kGoldLight,

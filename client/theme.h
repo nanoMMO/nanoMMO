@@ -111,10 +111,28 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags = 0,
                 float alpha = 0.96f);
 void EndPanel();
 
-/// A button with its corners cut, in a dark red, or, for what a screen is
-/// there for, such as entering the world, in the colours of a fire, with its
-/// label in the player's language. Returns whether it was clicked. A width of
-/// zero fits the label, and one below zero takes the rest of the line.
+/// Where a button's label goes, and the colour to write it in.
+struct ButtonFace {
+  ImVec2 min;
+  ImVec2 max;
+  ImU32 ink;
+};
+
+/// How far a button's block shows past its face, down and to the right, by
+/// the button's height.
+float ButtonShadow(float height);
+
+/// A button's face, flat, with square corners, on a block of a deeper shade
+/// that fills the box to its bottom right, orange while lit and red otherwise,
+/// each brighter while hovered, and sunk onto the block while held. Returns
+/// the face, for its label.
+ButtonFace DrawButtonFace(ImDrawList* draw, ImVec2 min, ImVec2 max, bool lit,
+                          bool hovered, bool held, float alpha);
+
+/// A button drawn by DrawButtonFace, orange, for what a screen is there for,
+/// such as entering the world, and red otherwise, with its label in the
+/// player's language. Returns whether it was clicked. A width of zero fits
+/// the label, and one below zero takes the rest of the line.
 bool GameButton(const char* label, ImVec2 size, bool primary = false,
                 bool enabled = true);
 
@@ -128,12 +146,11 @@ void DrawBar(ImDrawList* draw, ImVec2 min, ImVec2 max, float share, ImU32 color,
 /// green or red while something dragged over it would go there or not.
 void DrawSlot(ImDrawList* draw, ImVec2 min, ImVec2 max, ImU32 edge);
 
-/// A round button, as the chat's in the bottom left and the windows' in the
-/// bottom right are: a wine-red disc in brass, with its icon, lit while the
-/// mouse is over it, and ringed in ember while what it opens is open. Its rim
-/// reaches a little past the radius, so its window wants room round it.
-void DrawRoundButton(ImDrawList* draw, ImVec2 centre, float radius,
-                     const char* icon, bool hovered, bool on = false);
+/// A square button with an icon, as the chat's in the bottom left and the
+/// windows' in the bottom right are, drawn by DrawButtonFace in the square the
+/// radius reaches, red, lit while what it opens is open.
+void DrawIconButton(ImDrawList* draw, ImVec2 centre, float radius,
+                    const char* icon, bool hovered, bool on = false);
 
 /// An icon in the middle of a slot, in its colour, on a glow of that colour.
 void DrawSlotIcon(ImDrawList* draw, ImVec2 min, ImVec2 max, const char* icon,
@@ -147,10 +164,6 @@ void DrawDragged(const char* icon, ImU32 color, float size, ImVec2 grab);
 /// bottom, with embers rising through it, and darker at the edges. Time is in
 /// seconds, which the embers rise by.
 void DrawBackdrop(ImDrawList* draw, ImVec2 size, float time);
-
-/// The game's name, in gold capitals, with a glow behind it, centred on the
-/// point at its top, as tall as the size.
-void DrawLogo(ImDrawList* draw, ImVec2 top_centre, float size);
 
 }  // namespace nanommo
 

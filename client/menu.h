@@ -44,7 +44,7 @@ class Menu {
   Choice Build(Settings& settings, bool* reset_hotbar,
                const OpenWindows& windows);
 
-  /// The row of round buttons in the bottom right, for the windows the keys
+  /// The row of buttons in the bottom right, for the windows the keys
   /// open, with their keys in their tooltips, and this menu's. On a touch
   /// screen there are two, for the bag and this menu, which lists the rest.
   void BuildButtons(const OpenWindows& windows, const Box& place);

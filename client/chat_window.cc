@@ -277,11 +277,10 @@ std::optional<std::string> ChatWindow::Build(
   const bool enter = !ImGui::GetIO().WantTextInput &&
                      ImGui::IsKeyPressed(ImGuiKey_Enter, false);
   if (!open_) {
-    // A round button in the corner, with how many lines are new on it.
+    // A button in the corner, with how many lines are new on it.
     const float radius = Ui(kButton);
-    // Room round the disc for its rim, which the window would cut, as far out
-    // as the disc stays in the corner, and above and to the right of it for
-    // the count of new lines.
+    // Room round the button, as far out as it stays in the corner, and above
+    // and to the right of it for the count of new lines.
     const float room = Ui(kRim);
     ImGui::SetNextWindowPos({button.min.x, button.min.y}, ImGuiCond_Always);
     ImGui::SetNextWindowSize(
@@ -303,7 +302,7 @@ std::optional<std::string> ChatWindow::Build(
       ImGui::SetTooltip("%s", Tr("Chat (Enter)"));
     }
     ImDrawList* draw = ImGui::GetWindowDrawList();
-    DrawRoundButton(draw, centre, radius, ICON_FA_COMMENTS, hovered);
+    DrawIconButton(draw, centre, radius, ICON_FA_COMMENTS, hovered);
     if (const std::size_t unread = Unread(lines, seen_); unread > 0) {
       const std::string count = unread > 99 ? "99+" : std::to_string(unread);
       ImFont* bold = GetFonts().bold;

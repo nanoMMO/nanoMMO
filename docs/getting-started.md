@@ -29,9 +29,8 @@ cd nanommo-0.116.0-linux-amd64
 ./nanommo_client
 ```
 
-The login screen's Server row takes the servers' address, such as `192.168.1.20`, or
-`play.example.com:7800` with its port, and Play offline under the login plays the Meadows without
-them. The first login at an address shows the SHA-256 fingerprint of the authority the server
+Server host, under the login, opens a row for the servers' address, such as `192.168.1.20`, or
+`play.example.com:7800` with its port, and Play offline beside it plays the Meadows without them. The first login at an address shows the SHA-256 fingerprint of the authority the server
 sent, which its owner reads in `docker compose logs certificates`, or at the end of what
 `scripts/certificates.sh` prints, and Trust keeps it once the two match
 ([decision 63](decisions/0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md)).

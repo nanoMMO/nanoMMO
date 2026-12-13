@@ -75,21 +75,21 @@ constexpr std::array<std::pair<const char*, const char*>, 13> kTouch = {{
     {N_("Hold an item"), N_("Its menu, with Split for half a stack")},
 }};
 
-// In points: a round button's radius, as the chat's is, and the room round
-// the row for the buttons' rims, which the window would cut.
+// In points, half a button's width, as the chat's is, and the room round the
+// row of them.
 constexpr float kRound = 23.0f;
 constexpr float kRimRoom = 4.0f;
 
-// A button in the bottom right row, with an icon, round, as the chat's is, and
-// a tooltip in the player's language.
+// A button in the bottom right row, with an icon, as the chat's is, and a
+// tooltip in the player's language.
 bool BarButton(const char* id, const char* icon, bool on, const char* tip) {
   const float radius = Ui(kRound);
   const bool clicked =
       ImGui::InvisibleButton(id, {radius * 2.0f, radius * 2.0f});
   const bool hovered = ImGui::IsItemHovered();
   const ImVec2 min = ImGui::GetItemRectMin();
-  DrawRoundButton(ImGui::GetWindowDrawList(), {min.x + radius, min.y + radius},
-                  radius, icon, hovered, on);
+  DrawIconButton(ImGui::GetWindowDrawList(), {min.x + radius, min.y + radius},
+                 radius, icon, hovered, on);
   if (hovered) {
     ImGui::SetTooltip("%s", Tr(tip));
   }
