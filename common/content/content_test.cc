@@ -25,7 +25,7 @@ TEST(Content, ReadsTheGamesContent) {
   EXPECT_EQ(sword.name(), "Sword");
   EXPECT_GT(sword.weapon().damage(), 0u);
   EXPECT_EQ(sword.equip().slot(), nanommo::items::SLOT_MAIN_HAND);
-  EXPECT_FALSE(sword.look().model().empty());
+  EXPECT_TRUE(sword.look().has_sword());
   EXPECT_TRUE(
       std::ranges::any_of(content->items.starting, [&](const auto& kit) {
         return content->items.by_id.at(kit.item()).use().heal() > 0;

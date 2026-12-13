@@ -3,6 +3,7 @@
 #include <raymath.h>
 
 #include <algorithm>
+#include <utility>
 #include <vector>
 
 namespace nanommo {
@@ -22,6 +23,17 @@ T* Copy(const std::vector<T>& values) {
 Vector3 FaceNormal(Vector3 a, Vector3 b, Vector3 c) {
   return Vector3Normalize(
       Vector3CrossProduct(Vector3Subtract(b, a), Vector3Subtract(c, a)));
+}
+
+void AddFacing(std::vector<Face>& faces, Vector3 a, Vector3 b, Vector3 c,
+               Vector3 inside, Color color) {
+  const Vector3 middle =
+      Vector3Scale(Vector3Add(Vector3Add(a, b), c), 1.0f / 3.0f);
+  if (Vector3DotProduct(FaceNormal(a, b, c), Vector3Subtract(middle, inside)) <
+      0.0f) {
+    std::swap(b, c);
+  }
+  faces.push_back({.a = a, .b = b, .c = c, .color = color});
 }
 
 void Triangles::Add(Vector3 a, Vector3 b, Vector3 c, Color color) {

@@ -57,7 +57,7 @@ void ItemPreviews::Render(const Renderer& renderer) {
   }
   if (drawn_for_ != you->id) {
     for (const auto& [id, item] : items_.by_id) {
-      if (!item.look().parts().empty() || !item.look().model().empty()) {
+      if (!item.look().parts().empty() || item.look().has_sword()) {
         Draw(renderer, *you, id, CameraFor(item.equip().slot()),
              previews_.try_emplace(id, kPixels, kPixels).first->second);
       }

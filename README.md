@@ -96,8 +96,8 @@ the change.
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). The skeleton and the sword in `assets/` are public
-domain, under CC0, with their makers credited in their folders' READMEs, and the fonts are under the
+The code is under the [MIT licence](LICENSE). The skeleton in `assets/monsters` is public domain,
+under CC0, with its maker credited in its folder's README, and the fonts are under the
 SIL Open Font License, which sits beside them in `assets/fonts`. The music and the weather's
 recordings are Pixabay's, whose licence keeps them out of git, and
 [assets/music](assets/music/README.md) and [assets/sounds](assets/sounds/README.md) say where to

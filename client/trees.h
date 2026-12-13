@@ -14,13 +14,6 @@ namespace nanommo {
 /// In metres, before each tree's own scale.
 constexpr float kTreeHeight = 5.0f;
 
-struct Face {
-  Vector3 a;
-  Vector3 b;
-  Vector3 c;
-  Color color;
-};
-
 /// A tree grown from the seed, in the look of the model the trees once were,
 /// with a trunk that leans, two or three branches with an elbow each, and
 /// clumps of leaves on them, standing on y = 0 and a metre tall. One to be

@@ -20,7 +20,7 @@ items {
   }
   equip { slot: SLOT_MAIN_HAND }
   look {
-    model: "sword.glb"
+    sword {}
     length: 1
     grip: 0.1667
     icon: 0xF715
@@ -163,7 +163,13 @@ items {
   equip { slot: SLOT_MAIN_HAND }
   rolls { stat: STAT_DAMAGE min: 0 max: 5 }
   look {
-    model: "sword.glb"
+    sword {
+      width: 0.13
+      swell: 0.15
+      point: 0.36
+      droop: -0.02
+      edge: 0xF4C27AFF
+    }
     length: 1.2
     grip: 0.1667
     icon: 0xF715
@@ -416,7 +422,13 @@ items {
   }
   equip { slot: SLOT_MAIN_HAND }
   look {
-    model: "sword.glb"
+    sword {
+      width: 0.09
+      point: 0.2
+      guard: 0.2
+      droop: 0.03
+      wraps: 5
+    }
     length: 1.1
     grip: 0.1667
     icon: 0xF715

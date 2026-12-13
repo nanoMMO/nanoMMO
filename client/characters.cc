@@ -15,6 +15,8 @@
 #include "client/figures.h"
 #include "client/files.h"
 #include "client/rig.h"
+#include "client/swords.h"
+#include "client/triangles.h"
 #include "common/content/figures.h"
 #include "common/content/rig.h"
 
@@ -105,8 +107,6 @@ void ReadBindPose(const std::string& path, Model& model) {
 }  // namespace
 
 std::string MonstersFolder() { return AppFolder() + "monsters"; }
-
-std::string WeaponsFolder() { return AppFolder() + "weapons"; }
 
 std::string ContentFolder() { return AppFolder() + "content"; }
 
@@ -273,25 +273,19 @@ void Characters::Unload(Character& character) {
 }
 
 void Characters::Hold(uint32_t id, const items::Look& look, Shader shader) {
-  const std::string path = WeaponsFolder() + "/" + look.model();
-  if (look.model().empty() || !Readable(path)) {
+  if (!look.has_sword()) {
     return;
   }
-  Model weapon = LoadModel(path.c_str());
-  // glTF colours are linear, and our shader writes them out as they are, so
-  // we turn them into sRGB, or the sword comes out nearly black.
-  for (int i = 0; i < weapon.materialCount; ++i) {
-    weapon.materials[i].shader = shader;
-    Color& color = weapon.materials[i].maps[MATERIAL_MAP_DIFFUSE].color;
-    const Vector4 linear = ColorNormalize(color);
-    color = ColorFromNormalized({std::pow(linear.x, 1.0f / 2.2f),
-                                 std::pow(linear.y, 1.0f / 2.2f),
-                                 std::pow(linear.z, 1.0f / 2.2f), linear.w});
-    // A tint makes another item of the same model, such as the Ash Blade of
-    // the sword.
-    if (look.has_tint()) {
-      color = ColorTint(color, GetColor(look.tint()));
-    }
+  Triangles triangles;
+  for (const Face& face : ForgeSword(look.sword())) {
+    triangles.Add(face.a, face.b, face.c, face.color);
+  }
+  Model weapon = LoadModelFromMesh(triangles.Upload());
+  weapon.materials[0].shader = shader;
+  // A tint makes another item of the same sword, such as the Ash Blade.
+  if (look.has_tint()) {
+    weapon.materials[0].maps[MATERIAL_MAP_DIFFUSE].color =
+        GetColor(look.tint());
   }
   const BoundingBox box = GetModelBoundingBox(weapon);
   const float height = box.max.y - box.min.y;

@@ -62,14 +62,17 @@ outline is drawn with each figure's hull, the same parts with smooth normals, so
 around the parts, but for those flush with a bigger one, such as the eyes. Nothing casts a shadow,
 so each figure has a soft dark patch under it, on the ground.
 
-Each player holds the weapon in their main hand (see [Items](gameplay.md#items)), so far Quaternius's sword, from
-[Poly Pizza](https://poly.pizza/m/ajOJ2NLz5m), which is public domain and in the repo, as it was
-downloaded, in `assets/weapons`. The client scales it to its length in the file, a metre, holds it
-where the file says, a sixth of the way up, and, each frame, puts it where the right hand's bone is
-in the pose, along the knuckles, with the blade out past the thumb, leaning a little towards the
-fingers. glTF colours are linear,
-so the client turns the sword's into sRGB, as our shader writes colours out as they are. An item's
-tint goes over them, so the Ash Blade is the sword in another colour.
+Each player holds the weapon in their main hand (see [Items](gameplay.md#items)). The client forges
+its swords in code, in `client/swords.cc`, in the proportions of Quaternius's sword, which the game
+drew until 0.116.7 and which they were measured on. A sword has a pommel, a grip wrapped in turns, a
+guard with a wedge rising over its middle, and a blade whose flat is bevelled to its edges and
+narrows to a point. An item's look in the items file can change the blade's length, width, swell
+and point, the guard's width and how far its ends bend, the grip's turns and the colours, which is
+how the Ash Blade and the Bone Sword have shapes of their own. The client scales the sword to its
+length in the file, a metre for the first, holds it where the file says, a sixth of the way up, and,
+each frame, puts it where the right hand's bone is in the pose, along the knuckles, with the blade
+out past the thumb, leaning a little towards the fingers. An item's tint goes over the sword's
+colours.
 
 The server decides which way each player faces, and whether it stands, walks or runs. It moves them
 at 1.8 and 3.1 metres a second, the speeds of the walk and the run, so that the feet don't slide.

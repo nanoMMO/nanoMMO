@@ -61,17 +61,48 @@ message Use {
   uint32 cooldown_ms = 2;
 }
 
+// A sword, as the client forges it in code, from the end of its pommel to its
+// point, which the look's length sizes. A part left out is as the game's first
+// sword had it, after Quaternius's model.
+message Sword {
+  // How much of the length the blade takes, from the guard to its point.
+  optional float blade = 1;
+  // How wide the blade is, over the shoulders at its foot, as a share of the
+  // length.
+  optional float width = 2;
+  // How much wider it grows in its middle, as a share of that width.
+  optional float swell = 3;
+  // How much of the blade its point takes.
+  optional float point = 4;
+  // How wide the guard is, as a share of the length.
+  optional float guard = 5;
+  // How far the guard's ends bend toward the grip, as a share of the length,
+  // or toward the point when it's below zero.
+  optional float droop = 6;
+  // How many turns of wrapping the grip has.
+  optional uint32 wraps = 7;
+  // The colours, as 0xRRGGBBAA, of the blade's flat, of its edges, of the
+  // guard and the pommel, and of the grip's wrapping, whose turns alternate
+  // with a lighter shade of it.
+  optional uint32 steel = 8;
+  optional uint32 edge = 9;
+  optional uint32 hilt = 10;
+  optional uint32 wrap = 11;
+}
+
 // How an item looks: the client's part.
 message Look {
-  // A glTF file in the client's weapons folder, for what's held in the hand.
-  string model = 1;
+  reserved 1;
+  reserved "model";
+  // A sword the client forges in code, for what's held in the hand.
+  Sword sword = 8;
   // In metres, from end to end.
   float length = 2;
   // Where the hand holds it, as a share of its length from the bottom.
   float grip = 3;
   // A Font Awesome icon, by its code point, for the bag.
   uint32 icon = 4;
-  // As 0xRRGGBBAA, over the model's own colours and the icon's.
+  // As 0xRRGGBBAA, over the sword's own colours and the icon's.
   optional uint32 tint = 5;
   // What it looks like on a player who wears it: parts over the figure's
   // body, which move with its bones.

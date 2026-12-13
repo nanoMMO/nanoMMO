@@ -25,8 +25,6 @@ namespace nanommo {
 
 std::string MonstersFolder();
 
-std::string WeaponsFolder();
-
 std::string ContentFolder();
 
 class Characters {

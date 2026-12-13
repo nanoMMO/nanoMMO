@@ -7,9 +7,21 @@
 
 namespace nanommo {
 
+/// A triangle, in a colour of its own.
+struct Face {
+  Vector3 a;
+  Vector3 b;
+  Vector3 c;
+  Color color;
+};
+
 /// Pointing out of the side where the corners go anticlockwise, which is the
 /// side OpenGL draws.
 Vector3 FaceNormal(Vector3 a, Vector3 b, Vector3 c);
+
+/// Adds the triangle, its corners turned so that it faces away from inside.
+void AddFacing(std::vector<Face>& faces, Vector3 a, Vector3 b, Vector3 c,
+               Vector3 inside, Color color);
 
 /// Triangles that share no corners, so that each has its face's normal, and
 /// the light shades each face flat, like a low-poly model.

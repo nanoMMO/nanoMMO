@@ -48,7 +48,7 @@ endif()
 # It's made again on each build, which takes seconds, so that it has the
 # certificate as it is now.
 set(assets "")
-foreach(folder content fonts po monsters weapons trees)
+foreach(folder content fonts po monsters)
   list(APPEND assets
     COMMAND ${CMAKE_COMMAND} -E copy_directory
       ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${folder} ${apk}/assets/${folder})

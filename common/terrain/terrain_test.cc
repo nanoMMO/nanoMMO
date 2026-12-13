@@ -88,6 +88,7 @@ TEST(Terrain, GrowsAFewTallTreesAndGiantsWithRoomAroundThem) {
       }));
     }
     EXPECT_GT(tall, 0) << land.name;
+    EXPECT_GT(giants, 0) << land.name;
   }
 }
 

@@ -7,6 +7,14 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.116.7 (2026-12-13)
+
+- The swords are forged in code, in the proportions of Quaternius's model, which they were measured
+  on and which is gone from the repository with its credit. An item's look gives its sword's blade,
+  guard, grip and colours in place of a model's file, and the Ash Blade and the Bone Sword have
+  shapes of their own, a broad leaf of a blade and a narrow one under a curved guard. The Android
+  package leaves out the folders of the sword and the trees, which are gone.
+
 ## 0.116.6 (2026-12-13)
 
 - Buttons are one height, 42 points, whatever their words, and a label too wide for its button
