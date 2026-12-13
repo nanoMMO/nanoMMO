@@ -46,8 +46,8 @@ class LandMap {
   /// walking to, if you are, and Campus Martius's standards, in their
   /// holders' colours, turned to the heading the camera looks along if the
   /// player chose that. Its window's top left corner is at top_left, and its
-  /// disc's radius is in points at a scale of one. Scrolling over it, or its
-  /// buttons, zoom in and out. Returns true when its map button's clicked.
+  /// disc's radius is in points at a scale of one. Scrolling over it zooms in
+  /// and out. Returns true when it's double clicked, which opens the map.
   bool DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
                    std::optional<Vector3> destination, float heading,
                    MinimapTurn turn, Vector2 top_left, float radius,

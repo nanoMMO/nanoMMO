@@ -267,27 +267,6 @@ void DrawDisc(ImDrawList* draw, ImTextureID texture, float half,
   draw->PopTexture();
 }
 
-// A round button on the minimap's ring, with an icon.
-bool RingButton(const char* id, ImVec2 centre, const char* icon) {
-  const float radius = Ui(11.0f);
-  ImGui::SetCursorScreenPos({centre.x - radius, centre.y - radius});
-  const bool clicked = ImGui::InvisibleButton(id, {radius * 2, radius * 2});
-  const bool hovered = ImGui::IsItemHovered();
-  ImDrawList* draw = ImGui::GetWindowDrawList();
-  draw->AddCircleFilled(centre, radius + Ui(1.5f), kOutline);
-  draw->AddCircleFilled(centre, radius,
-                        hovered ? colors::kCrimson : colors::kWine);
-  draw->AddCircle(centre, radius, hovered ? colors::kGold : colors::kBrass, 0,
-                  Ui(1.5f));
-  ImFont* font = GetFonts().text;
-  const float size = Ui(12.0f);
-  const ImVec2 extent = font->CalcTextSizeA(size, FLT_MAX, 0.0f, icon);
-  draw->AddText(font, size,
-                {centre.x - extent.x / 2.0f, centre.y - extent.y / 2.0f},
-                hovered ? colors::kGoldLight : colors::kPaper, icon);
-  return clicked;
-}
-
 }  // namespace
 
 LandMap::~LandMap() {
@@ -455,28 +434,15 @@ bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
       {centre.x - place_extent.x / 2.0f, centre.y + outer + Ui(4.0f)},
       colors::kMuted, place.c_str());
 
-  // Zoom in and out, and the map, on the ring's lower half.
-  const auto on_ring = [&](float degrees) {
-    const float angle = degrees * kPi / 180.0f;
-    return ImVec2{centre.x + std::cos(angle) * (outer + Ui(2.0f)),
-                  centre.y + std::sin(angle) * (outer + Ui(2.0f))};
-  };
-  if (RingButton("##in", on_ring(128.0f), ICON_FA_PLUS)) {
-    set_zoom(zoom_ - 1);
-  }
-  if (RingButton("##out", on_ring(150.0f), ICON_FA_MINUS)) {
-    set_zoom(zoom_ + 1);
-  }
-  const bool map = RingButton("##map", on_ring(45.0f), ICON_FA_MAP);
-  if (ImGui::IsItemHovered()) {
-    ImGui::SetTooltip("%s", Tr("Map (M)"));
-  }
-  // Scrolling over the disc zooms, as it would a map.
+  // Scrolling over the disc zooms, as it would a map, and a double click on
+  // it opens the map.
   ImGui::SetCursorScreenPos({centre.x - radius, centre.y - radius});
   ImGui::InvisibleButton("##disc", {radius * 2.0f, radius * 2.0f});
   if (ImGui::IsItemHovered() && ImGui::GetIO().MouseWheel != 0.0f) {
     set_zoom(zoom_ + (ImGui::GetIO().MouseWheel > 0.0f ? -1 : 1));
   }
+  const bool map = ImGui::IsItemHovered() &&
+                   ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
   ImGui::End();
   return map;
 }
