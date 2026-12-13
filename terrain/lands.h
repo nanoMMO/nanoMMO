@@ -23,6 +23,7 @@ struct Land {
   float wading = Terrain::kWading;
   /// How far its treeless middle goes, in metres.
   float clearing = Terrain::kClearing;
+  float islet = 0.0f;
   /// Whether each player who goes in gets a copy of the land of their own,
   /// rather than the one copy that everyone in the world shares.
   bool dungeon = false;
@@ -34,7 +35,10 @@ struct Land {
 /// Each world has these lands. The server tells a client which one it's in by
 /// its place in the list, so the server and the client list them in one order.
 constexpr std::array<Land, 4> kLands = {{
-    {.name = "Meadows", .seed = 0, .wading = Terrain::kWading},
+    {.name = "Meadows",
+     .seed = 0,
+     .wading = Terrain::kWading,
+     .islet = 80.0f},
     {.name = "Ashlands", .seed = 1000, .wading = 0.0f},
     {.name = "Crypt", .seed = 2000, .wading = 0.0f, .dungeon = true},
     // A field, with room for three bases around its middle, and no gate.

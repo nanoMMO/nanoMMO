@@ -28,8 +28,24 @@ float Smooth(float t) {
   return clamped * clamped * (3.0f - 2.0f * clamped);
 }
 
+float IsletHeight(uint32_t seed, float x, float z, float half_size,
+                  float islet) {
+  const float middle = 0.72f * half_size;
+  const float shore = 0.42f * half_size;
+  const float radius = islet / 2.0f;
+  const float from_islet = std::hypot(x - middle, z - middle);
+  const float mound =
+      1.0f - Smooth((from_islet - 0.6f * radius) / (0.4f * radius));
+  const float hills = Fractal(seed + 303, x / 40.0f, z / 40.0f, 3);
+  const float along = std::clamp((x + z) / 2.0f, shore, middle);
+  const float from_causeway = std::hypot(x - along, z - along);
+  const float causeway =
+      1.2f - 13.2f * Smooth((from_causeway - 3.0f) / 8.0f);
+  return std::max(-12.0f + mound * (16.5f + 3.0f * hills), causeway);
+}
+
 float IslandHeight(uint32_t seed, float x, float z, float half_size,
-                   float clearing) {
+                   float clearing, float islet) {
   const float from_middle = std::sqrt(x * x + z * z);
   const float hills = Fractal(seed, x / 90.0f, z / 90.0f, 5);
   const float peaks =
@@ -41,7 +57,10 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
   // Gentle slopes in the middle, where the players start, from a little
   // inside the clearing's edge, and never under the sea.
   const float meadow = Smooth((from_middle - (clearing - 4.0f)) / 24.0f);
-  return 2.0f + (height - 2.0f) * (0.15f + 0.85f * meadow);
+  const float land = 2.0f + (height - 2.0f) * (0.15f + 0.85f * meadow);
+  return islet > 0.0f
+             ? std::max(land, IsletHeight(seed, x, z, half_size, islet))
+             : land;
 }
 
 }  // namespace
@@ -49,7 +68,7 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
 Terrain::Terrain()
     : cells_(kBoardCells), corners_((kBoardCells + 1) * (kBoardCells + 1)) {}
 
-Terrain::Terrain(uint32_t seed, float wading, float clearing)
+Terrain::Terrain(uint32_t seed, float wading, float clearing, float islet)
     : seed_(seed),
       wading_(wading),
       clearing_(clearing),
@@ -60,7 +79,7 @@ Terrain::Terrain(uint32_t seed, float wading, float clearing)
     for (int i = 0; i <= cells_; ++i) {
       const float x = i * kCell - half_size();
       const float z = j * kCell - half_size();
-      corners[j, i] = IslandHeight(seed, x, z, half_size(), clearing);
+      corners[j, i] = IslandHeight(seed, x, z, half_size(), clearing, islet);
     }
   }
   Plant();

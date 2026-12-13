@@ -67,9 +67,10 @@ class Terrain {
 
   /// An island, 512 metres across, with the sea all around it, which players
   /// can wade into as deep as wading, and a clearing in the middle, as far out
-  /// as clearing, in metres.
+  /// as clearing, in metres. With an islet, that many metres across, a small
+  /// island lies off its south-east shore, at the end of a causeway.
   explicit Terrain(uint32_t seed, float wading = kWading,
-                   float clearing = kClearing);
+                   float clearing = kClearing, float islet = 0.0f);
 
   /// On the triangles between the grid's corners, as the client draws them.
   float Height(float x, float z) const;

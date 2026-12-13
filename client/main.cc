@@ -430,7 +430,8 @@ int main(int argc, char* argv[]) {
                    ? static_cast<int>(world.land())
                    : 0;
         terrain.emplace(world.seed(), nanommo::kLands[land].wading,
-                        nanommo::kLands[land].clearing);
+                        nanommo::kLands[land].clearing,
+                        nanommo::kLands[land].islet);
         renderer.set_terrain(*terrain, land);
         renderer.set_cubes(nanommo::GateCubes(*terrain, land));
         land_map.Build(*terrain, land);
