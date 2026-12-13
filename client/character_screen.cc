@@ -41,14 +41,6 @@ constexpr std::array<items::Slot, 4> kLeft = {
 constexpr std::array<items::Slot, 2> kRight = {items::SLOT_MAIN_HAND,
                                                items::SLOT_OFF_HAND};
 
-// A glow behind the character, from the floor up, and nothing on the floor.
-void DrawStage(ImDrawList* draw, ImVec2 min, ImVec2 max) {
-  draw->AddRectFilledMultiColor(
-      min, max, Faded(colors::kNight, 0.9f), Faded(colors::kNight, 0.9f),
-      Faded(colors::kWine, 0.9f), Faded(colors::kWine, 0.9f));
-  draw->AddRect(min, max, colors::kBrass, 0.0f, 0, Ui(1.2f));
-}
-
 }  // namespace
 
 void CharacterScreen::Render(const Renderer& renderer) {
@@ -96,7 +88,6 @@ std::optional<protocol::ItemAction> CharacterScreen::Build(
     // The stage in the middle, with the character on it.
     const ImVec2 stage_min{origin.x + slot + gap, origin.y};
     const ImVec2 stage_max{stage_min.x + stage.x, stage_min.y + stage.y};
-    DrawStage(draw, stage_min, stage_max);
     // OpenGL keeps the rows bottom up, so the UVs turn the picture over.
     draw->AddImage(static_cast<ImTextureID>(preview_.texture().id), stage_min,
                    stage_max, {0.0f, 1.0f}, {1.0f, 0.0f});
