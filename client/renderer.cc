@@ -272,15 +272,29 @@ void main() {
     float fine = Noise3(vec3(world.x * 60.0, world.y * 3.0, world.z * 60.0));
     lit *= 0.72 + 0.38 * streak + 0.12 * fine;
   }
-  // Bark, which its alpha marks too, has deep furrows up the trunk between
-  // ridges, broken into plates, darker in the furrows.
+  // Bark, which its alpha marks too, drawn as a cartoon's is, in three flat
+  // tones with crisp edges between them: dark furrows that wander up the
+  // trunk, the bark, and light along the tops of the ridges, with patches of
+  // moss, more of them on its north side.
   bool bark = abs(color.a * 255.0 - 253.0) < 0.5;
   if (bark) {
-    float furrow = Noise3(vec3(world.x * 11.0, world.y * 1.4, world.z * 11.0));
-    float ridge = smoothstep(0.3, 0.6, furrow);
-    float plate = Noise3(vec3(world.x * 5.0, world.y * 6.0, world.z * 5.0));
-    float fine = Noise3(world * 40.0);
-    lit *= 0.55 + 0.5 * ridge + 0.12 * plate + 0.08 * fine;
+    vec3 warp = vec3(Noise3(world * vec3(1.7, 0.45, 1.7)),
+                     0.0,
+                     Noise3(world * vec3(1.7, 0.45, 1.7) + 7.3)) - 0.5;
+    vec3 at = world + 0.12 * warp;
+    float grain = Noise3(vec3(at.x * 13.0, at.y * 0.45, at.z * 13.0));
+    // From the middle of a furrow, where the grain crosses a half, out.
+    float across = abs(grain - 0.5) * 2.0;
+    float soft = max(1.2 * fwidth(across), 0.03);
+    float furrow = 1.0 - smoothstep(0.09 - soft, 0.09 + soft, across);
+    float crest = smoothstep(0.5 - soft, 0.5 + soft, across);
+    vec3 tone = mix(color.rgb, color.rgb * vec3(0.42, 0.34, 0.4), furrow);
+    tone = mix(tone, color.rgb * vec3(1.28, 1.16, 0.98), 0.7 * crest);
+    float patchy = Noise3(world * vec3(2.2, 1.2, 2.2) + 3.1);
+    float north = smoothstep(-0.2, 0.6, -facing.z);
+    float moss = smoothstep(0.78, 0.81, patchy + 0.3 * north);
+    tone = mix(tone, vec3(0.34, 0.45, 0.2), 0.75 * moss * (1.0 - furrow * 0.5));
+    lit = colDiffuse.rgb * tone * light;
   }
   // Wet, what faces up is darker, and the light shines off it, where it
   // comes back to the eye, out of the shadows.
