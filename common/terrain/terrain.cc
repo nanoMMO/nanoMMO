@@ -366,11 +366,11 @@ void Terrain::Plant() {
       const float giants = wood_reach_ > 0.0f ? kWoodGiants : kGiants;
       const float tall = wood_reach_ > 0.0f ? kWoodTall : kTall;
       const float size = roll(5);
-      float scale = 0.8f + 0.6f * roll(4);
+      float scale = 1.15f + 0.7f * roll(4);
       if (old && size < giants) {
         scale = kGiant + 2.5f * roll(6);
       } else if (old && size < giants + tall) {
-        scale = 1.6f + 0.8f * roll(6);
+        scale = 2.1f + 0.8f * roll(6);
       }
       grown.push_back({{.x = x,
                         .z = z,

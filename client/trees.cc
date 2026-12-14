@@ -251,9 +251,12 @@ uint32_t TreeSeed(const Tree& tree) {
 }
 
 Matrix TreeTransform(const Tree& tree, const Terrain& terrain) {
+  // A fifth taller than wide, as a tree's height grows faster than its
+  // girth.
   const float size = kTreeHeight * tree.scale;
   return MatrixMultiply(
-      MatrixMultiply(MatrixScale(size, size, size), MatrixRotateY(tree.yaw)),
+      MatrixMultiply(MatrixScale(size, 1.2f * size, size),
+                     MatrixRotateY(tree.yaw)),
       MatrixTranslate(tree.x, terrain.Height(tree.x, tree.z) - kSunk, tree.z));
 }
 
