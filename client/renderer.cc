@@ -272,6 +272,16 @@ void main() {
     float fine = Noise3(vec3(world.x * 60.0, world.y * 3.0, world.z * 60.0));
     lit *= 0.72 + 0.38 * streak + 0.12 * fine;
   }
+  // Bark, which its alpha marks too, has deep furrows up the trunk between
+  // ridges, broken into plates, darker in the furrows.
+  bool bark = abs(color.a * 255.0 - 253.0) < 0.5;
+  if (bark) {
+    float furrow = Noise3(vec3(world.x * 11.0, world.y * 1.4, world.z * 11.0));
+    float ridge = smoothstep(0.3, 0.6, furrow);
+    float plate = Noise3(vec3(world.x * 5.0, world.y * 6.0, world.z * 5.0));
+    float fine = Noise3(world * 40.0);
+    lit *= 0.55 + 0.5 * ridge + 0.12 * plate + 0.08 * fine;
+  }
   // Wet, what faces up is darker, and the light shines off it, where it
   // comes back to the eye, out of the shadows.
   float wet = wetness * smoothstep(0.55, 0.9, facing.y);
@@ -279,7 +289,8 @@ void main() {
   float shine = pow(max(dot(reflected, normalize(eye - world)), 0.0), 60.0);
   lit = lit * (1.0 - 0.38 * wet) + sunlight * shine * shade * 0.45 * wet;
   float fog = clamp((depth - fogNear) / (fogFar - fogNear), 0.0, 1.0);
-  pixel = vec4(mix(lit, fogColor, fog), colDiffuse.a * (wood ? 1.0 : color.a));
+  pixel = vec4(mix(lit, fogColor, fog),
+               colDiffuse.a * (wood || bark ? 1.0 : color.a));
 }
 )";
 

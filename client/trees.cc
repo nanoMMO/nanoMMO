@@ -20,7 +20,8 @@ constexpr float kSunk = 0.15f;
 constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
 
 // The colours of the model the trees were once, which each land's look tints.
-constexpr Color kBark{162, 110, 83, 255};
+// Its alpha marks it as bark to the shader, which furrows it.
+constexpr Color kBark{162, 110, 83, 253};
 constexpr Color kDarkLeaves{93, 108, 58, 255};
 constexpr Color kLightLeaves{143, 160, 81, 255};
 
@@ -154,21 +155,44 @@ std::vector<Face> GrowTree(uint32_t seed, float metres) {
       Vector3Scale({std::cos(lean_way), 0.0f, std::sin(lean_way)},
                    dice.Between(0.02f, 0.08f));
   const float height = dice.Between(0.7f, 0.8f) + 0.08f * big;
+  const std::array<float, 2> wobbles = {dice.Between(-0.015f, 0.015f),
+                                        dice.Between(-0.015f, 0.015f)};
+  // How it bends, from dice of its own, so the rest of the tree grows as it
+  // did. Most sweep over gently as they lean, some kink one way low down and
+  // grow back the other, and a few bend out hard at the foot, as on a slope,
+  // and then grow straight up. Big trees bend less.
+  Dice bends(seed * 2654435761u + 17u);
+  const float bend = 1.0f - 0.5f * big;
+  const float kind = bends.Between(0.0f, 1.0f);
+  const float kink_way = lean_way + kTurn / 2.0f + bends.Between(-0.8f, 0.8f);
+  const Vector3 kink_out{std::cos(kink_way), 0.0f, std::sin(kink_way)};
+  const float sweep = bends.Between(0.6f, 1.6f);
+  const float kink = kind < 0.55f ? 0.0f : bends.Between(0.03f, 0.06f);
+  const float foot = kind < 0.85f ? 0.0f : bends.Between(0.05f, 0.1f);
+  const Vector3 lean_out =
+      Vector3Normalize({lean.x + 1e-6f, 0.0f, lean.z});
+  constexpr int kPieces = 6;
   std::vector<Vector3> trunk;
-  for (int k = 0; k <= 3; ++k) {
-    const float t = static_cast<float>(k) / 3.0f;
-    const float wobble =
-        k == 1 || k == 2 ? dice.Between(-0.015f, 0.015f) : 0.0f;
-    trunk.push_back(
-        {lean.x * t * t + wobble, height * t, lean.z * t * t - wobble});
-  }
+  std::vector<float> radii;
   const float base = dice.Between(0.04f, 0.055f) + 0.012f * big;
-  AddLimb(faces, trunk, {base, base * 0.72f, base * 0.5f, base * 0.3f},
-          dice.Between(0.0f, kTurn));
+  for (int k = 0; k <= kPieces; ++k) {
+    const float t = static_cast<float>(k) / kPieces;
+    // The wobble at the thirds, as before, eased in between.
+    const float wobble = wobbles[0] * std::sin(PI * std::min(t * 1.5f, 1.0f)) +
+                         wobbles[1] * std::sin(PI * t) * t;
+    Vector3 at{sweep * lean.x * t * t + wobble, height * t,
+               sweep * lean.z * t * t - wobble};
+    at = Vector3Add(at, Vector3Scale(kink_out, bend * kink * std::sin(PI * t)));
+    const float out = 1.0f - std::pow(1.0f - t, 4.0f);
+    at = Vector3Add(at, Vector3Scale(lean_out, bend * foot * out));
+    trunk.push_back(at);
+    radii.push_back(base * (1.0f - 0.7f * std::pow(t, 0.85f)));
+  }
+  AddLimb(faces, trunk, radii, dice.Between(0.0f, kTurn));
   // From 0 at its foot to 1 at its top.
   const auto on_trunk = [&](float t) {
-    const float at = t * 3.0f;
-    const int k = std::min(static_cast<int>(at), 2);
+    const float at = t * kPieces;
+    const int k = std::min(static_cast<int>(at), kPieces - 1);
     return Vector3Lerp(trunk[k], trunk[k + 1], at - static_cast<float>(k));
   };
 
