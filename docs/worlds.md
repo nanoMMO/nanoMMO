@@ -1,11 +1,11 @@
 # Worlds and lands
 
-A world is a game server, `nanommo_server`, with players, monsters and lands of its own. Each one
-registers with [Consul](https://developer.hashicorp.com/consul), HashiCorp's service registry, and
-the login server asks Consul for the worlds that are up, so a new world needs no change to the
-client, the login server or Prometheus. Compose runs two, Ember on port 7777, and Frost on 7787,
-on an island from another seed, with each world's Campus Martius two ports above it, on 7779 and
-7789 (see [Campus Martius](#campus-martius)). Consul's UI is at http://localhost:8500.
+A world is a game server, `nanommo_server`, with its own players, monsters and lands. Worlds register
+with [Consul](https://developer.hashicorp.com/consul), HashiCorp's service registry, and the login
+server asks Consul for the worlds that are up, which lets a new world start without changes to the
+client, the login server or Prometheus. Compose runs Ember on port 7777 and Frost on 7787, on an
+island from another seed, with each world's Campus Martius two ports above, on 7779 and 7789 (see
+[Campus Martius](#campus-martius)). Consul's UI is at http://localhost:8500.
 
 A world takes its port as its first argument (7777 by default), and the rest from these settings.
 
@@ -20,33 +20,32 @@ A world takes its port as its first argument (7777 by default), and the rest fro
 | `NANOMMO_CAMPUS` | none | `1` makes it its world's Campus Martius, which runs the battle land alone |
 | `NANOMMO_GAME_MASTERS` | none | The characters whose game masters' commands the server takes, such as `/tp`, `/invisible` and `/battle`, by name, with commas between them (see [Game masters](gameplay.md#game-masters)) |
 
-- A world registers with its name, its address, the public host and port, the metrics port, how
-  many players it has and when it started, and a health check that turns critical ten seconds
-  after its last pass.
-- Every two seconds, the tick loop sends a heartbeat, and a thread of its own takes it to Consul, so
-  a slow Consul can't hold up a tick, and a heartbeat that finds the last one still waiting skips.
-  Each heartbeat passes the world's check, so a world that stops ticking drops out of the list, and
-  comes back when it ticks again. A world registers again when its players change, as registering
-  again keeps the check's status, and after an error, as Consul forgets its worlds when it restarts.
-  Consul forgets a world that stays critical for a minute.
-- A world registers the address the kernel sends to Consul from, which is the address Consul and
-  Prometheus reach it at, inside Compose's network. Players reach it at its public host instead,
-  which in Docker is the machine the ports are published on.
-- When it stops, a world deregisters, and leaves the list at once.
-- A world's name is its ID in the `players` table, so two worlds with one name share their players.
-  In Consul, each instance of a world registers under its name and port, such as `Ember-7777`, as a
-  world can run as two instances for a moment, on two ports. The login server lists each world
-  once, at its newest instance, and Prometheus labels each instance with its world, from the
-  `world` in its registration.
-- To play from another machine, start the worlds with the address of this one, which the servers'
-  certificate has to name too. Run `scripts/certificates.sh tls 192.168.1.20`, then
+- A world registers its name, address, public host and port, metrics port, player count and start
+  time, with a health check that turns critical ten seconds after its last pass.
+- The tick loop sends a heartbeat each two seconds, and a separate thread takes it to Consul, which
+  keeps a slow Consul from holding up a tick. A heartbeat that finds the last one still waiting
+  skips. Heartbeats pass the check, which drops a world that stops ticking from the list until it
+  ticks again.
+- A world registers again when its player count changes, as re-registering keeps the check's status,
+  and after an error, as Consul forgets its worlds on restart. Consul forgets a world that stays
+  critical for a minute.
+- The registered address is the one the kernel sends to Consul from, which Consul and Prometheus
+  reach inside Compose's network. Players reach the public host, which in Docker is the machine the
+  ports are published on.
+- A stopping world deregisters and leaves the list at once.
+- A world's name is its ID in the `players` table, and two worlds with one name share their players.
+  In Consul each instance registers under name and port, such as `Ember-7777`, as a world can run as
+  two instances on two ports for a moment. The login server lists each world once, at its newest
+  instance, and Prometheus labels each instance with the `world` in its registration.
+- Playing from another machine needs the worlds started with this machine's address, which the
+  servers' certificate has to name too. Run `scripts/certificates.sh tls 192.168.1.20`, then
   `NANOMMO_PUBLIC_HOST=192.168.1.20 docker compose up -d` (see
   [Getting started](getting-started.md#6-play-from-another-computer)).
-- Consul runs in development mode, as one server, which keeps everything in memory. Each world
-  registers again within two seconds, so a restart loses nothing for long. In production, Consul
-  would run as three or five servers, so that one can fail.
+- Consul runs in development mode as one server with its state in memory. Worlds register again
+  within two seconds, which makes a restart's loss brief. Production would run three or five Consul
+  servers to survive a failure.
 
-This runs a third world, with nothing changed in a file.
+This runs a third world without editing a file.
 
 ```bash
 docker compose run -d --name gale -p 7797:7797 -p 7797:7797/udp \
@@ -54,23 +53,21 @@ docker compose run -d --name gale -p 7797:7797 -p 7797:7797/udp \
 docker stop gale && docker rm gale
 ```
 
-Each world keeps its own players. The `players` table has a row per account and world, and the
-players in Redis are `player:<world>:<account>`. The players from before there were worlds stay in
-Ember, as the migration gives the table's `world` column Ember as its default, which also keeps the
-servers from before saving while a deploy migrates, and the saver writes a player that was unsaved
-before worlds to Ember. The rankings on the website show each player's world. The bots connect to
-port 7777 of the host they're given, so they play in Ember (`server` in Compose).
+Worlds keep separate players, with a `players` row per character in its world and Redis hashes
+`player:<world>:<character id>`. The migration that added the `world` column defaults it to Ember, which
+keeps players from before worlds in Ember and lets older servers keep saving during a deploy's
+migration, and the saver writes a player left unsaved from before worlds to Ember. The website
+rankings show each player's world. The bots connect to port 7777 of their host and play in Ember
+(`server` in Compose).
 
 ## The world's library
 
-A world's rules are a library of their own, `nanommo_world`, which needs no database or network.
-It has `World`, with its players, monsters and NPCs, their levels, their trades (`server/trades.h`)
-and duels (`server/duels.h`), their guilds' wars (`server/wars.h`), where its players have been
-(`server/history.h`), who's near whom
-(`server/interest.h`), what each player is shown of it (`server/shown.h`) and what their inputs do
-(`server/inputs.h`). The world server links it, with MySQL, Redis, Consul and the rest around it,
-and anything else that runs a world can too, with the same rules for each, as the client does,
-[offline](web.md#offline).
+A world's rules are the library `nanommo_world`, which needs no database or network. It has `World`,
+with its players, monsters and NPCs and their levels, trades (`server/trades.h`), duels
+(`server/duels.h`), guild wars (`server/wars.h`), where players have been (`server/history.h`), who is
+near whom (`server/interest.h`), what each player is shown (`server/shown.h`) and what inputs do
+(`server/inputs.h`). The world server links it with MySQL, Redis, Consul and the rest around it, and
+other programs can run a world with the same rules, as the client does [offline](web.md#offline).
 
 | In `server/shown.h` | |
 |---|---|
@@ -87,150 +84,148 @@ and anything else that runs a world can too, with the same rules for each, as th
 
 ## Lands
 
-Each world has four lands, each an island of its own. They are the Meadows, where players start,
-the Ashlands, where ash and charred trees stand around lava, under a red haze, the Crypt, a dungeon
-of grey stone around a green ooze, and Campus Martius, a field of trodden grass and dust under a
-bronze light, where the factions fight. `common/terrain/lands.h` lists them for the server, the client
-and the bots, in one order, as the server tells a client which land it's in by its place in the
-list, and lists the gates between them. [The island](island.md) has how each island grows from its
-seed, and how the client draws its ground, trees and sea.
+Each world has four lands, each its own island. `common/terrain/lands.h` lists them, and the gates
+between them, for the server, the client and the bots in one order, since the server tells a client
+its land by its place in the list. [The island](island.md) covers how an island grows from its seed
+and how the client draws it.
 
-| Land | Seed | Gates |
-|---|---|---|
-| Meadows | the world's seed | 10 metres north of the middle, to the Ashlands; 12 metres east, to the Crypt |
-| Ashlands | the world's seed + 1000 | 10 metres north of the middle, to the Meadows |
-| Crypt | the world's seed + 2000 | 10 metres north of the middle, to the Meadows |
-| Campus Martius | the world's seed + 3000 | None: players come in at their faction's base, from their herald |
+| Land | Seed | Look | Gates |
+|---|---|---|---|
+| Meadows | the world's seed | where players start | 10 metres north of the middle, to the Ashlands; 12 metres east, to the Crypt |
+| Ashlands | the world's seed + 1000 | ash and charred trees around lava, red haze | 10 metres north of the middle, to the Meadows |
+| Crypt | the world's seed + 2000 | dungeon of grey stone around a green ooze | 10 metres north of the middle, to the Meadows |
+| Campus Martius | the world's seed + 3000 | trodden grass and dust, bronze light, where the factions fight | None: players come in at their faction's base, from their herald |
 
-The world server runs its lands as copies, in its one tick loop, each a `World` with its own players
-and monsters (`server/copies.h`). Each open land has one copy, which everyone in the world shares. A
-dungeon has one for each player who goes in, made as they go through its gate, with its own
-monsters, so that nobody else is in it.
+The world server runs its lands as copies in its one tick loop, each a `World` with its own players
+and monsters (`server/copies.h`). An open land has one copy shared by the world. A dungeon has one
+per player who enters, made at its gate, with its own monsters, which keeps others out.
 
-- A dungeon's copy that has nobody in it stops. Its monsters stand where they are, and don't come
-  back to life. It waits five minutes for its player, so that someone who steps out finds it as they
-  left it, and then it goes.
-- The players in a dungeon are saved outside it, three metres out of its gate in the land it leads
-  to, as its copy may be gone by the time they're back. After a deploy it is, as it ran in the
-  instance before, so a player in a dungeon comes out of it, in the next instance, where they went
-  in.
-- A copy that has nobody in it gets nothing broadcast.
+- An empty dungeon copy stops, its monsters stay where they are and don't respawn, and it waits five
+  minutes for its player, who finds it as they left it, before it goes.
+- Players in a dungeon are saved three metres out of its gate in the land it leads to, as the copy may
+  be gone when they return. After a deploy it is, having run in the previous instance, which puts a
+  dungeon player outside its gate in the next instance.
+- An empty copy gets no broadcasts.
 - The `nanommo_copies` metric counts each land's copies.
 
-- Players wade into the Meadows' sea up to their knees, and not into the Ashlands' lava, as each
-  land says how deep its sea can be waded, and its `Terrain` takes that.
-- Each land has a clearing in its middle, where no tree grows and the slopes are gentle, sixteen
-  metres out (`Terrain::kClearing`), or in Campus Martius a field of 56, with room for the
-  factions' bases forty metres out. The land says how far, and its `Terrain` takes that too, and
-  the slopes start to rise four metres inside it.
-- A gate is a round platform, a rim of the land's stone with a disc in the colour of the sky of the
-  land it leads to set into it, in a ring of six standing stones, each on a flat base and coming to a
-  point. The client draws them as cubes in the shapes `client/cube.h` has, a box, a disc and a
-  spire, each made of flat-shaded triangles.
-  A player who walks within a metre of its middle goes to that land, and comes out three metres past
-  the middle of its twin there, the gate that leads back, the way they were facing, so that they walk
-  on out of it. Each gate has a twin, and each dungeon a gate, which a `static_assert` checks.
-- The server sends each client its land and its land's seed, and the client builds that land in its
-  look, from `client/atmosphere.h`, whenever the seed changes. That takes a moment, as it makes the
-  island and its chunks again, so the client does it behind a loading screen (see
+- Players wade into the Meadows' sea up to their knees but not into the Ashlands' lava, as each land
+  sets how deep its sea can be waded and its `Terrain` takes that.
+- Each land has a clearing in its middle without trees and with gentle slopes, sixteen metres out
+  (`Terrain::kClearing`), or 56 in Campus Martius, with room for the bases forty metres out. The land
+  sets the radius, its `Terrain` takes it, and the slopes start to rise four metres inside it.
+- A gate is a round platform, a rim of the land's stone set with a disc in the sky colour of the land
+  it leads to, in a ring of six pointed standing stones on flat bases. The client draws them from the
+  box, disc and spire shapes in `client/cube.h`, of flat-shaded triangles. A player within a metre of
+  the middle goes to that land and comes out three metres past the middle of the twin gate there,
+  facing the same way, which walks them on out of it. A `static_assert` checks that each gate has a
+  twin and each dungeon a gate.
+- The server sends each client its land and the land's seed, and the client rebuilds the land in its
+  look from `client/atmosphere.h` when the seed changes. Making the island and its chunks again takes
+  a moment, which the client spends behind a loading screen (see
   [The loading screen](graphics.md#the-loading-screen)).
-- The `players` table and the players' hashes in Redis keep the land a player is in, by its name, so
-  they come back where they left. The migration gives the column the Meadows as its default, which is
-  where the players from before were, and keeps the servers from before saving while a deploy
-  migrates.
+- The `players` table and the Redis hashes keep the player's land by name, which brings them back
+  where they left. The migration defaults the column to the Meadows, where earlier players were, which
+  also lets older servers keep saving during a deploy's migration.
 - The players-online metric has a `land` label, and the dashboard shows each world's lands apart.
-- The bots go into one of their land's gates on one trip in five, so they spread over the lands, and
-  each that goes into the Crypt gets a copy of its own.
+- The bots go through one of their land's gates on one trip in five, which spreads them over the lands,
+  and each that enters the Crypt gets its own copy.
 
-Running a world's copies in one process makes a trip through a gate a move from one `World` to
-another, within a tick. With a server for each land, each land could have a machine of its own, and
-a trip would hand the player over from one server to the other, with a save and a token, like a
-login. Campus Martius is the one land that does, as it's open for half an hour a day, and what
-happens there shouldn't slow the rest of the world (see below).
+With the copies in one process, a trip through a gate is a move from one `World` to another within a
+tick. A server per land would let each land have its own machine, and a trip would hand the player
+over between servers with a save and a token, like a login. Campus Martius is the one land run that
+way, as it is open for half an hour a day and shouldn't slow the rest of the world (see below).
 
 ## Campus Martius
 
-Each world's Campus Martius is another instance of it, running the same `nanommo_server` with the
-world's name and seed, on a port two above the world's, and `NANOMMO_CAMPUS=1`, which makes it run the
-battle land alone (`Copies`' `battle`), as the world's own instances run every other land. Its
-players are the world's characters, with their rows, Redis hashes and leases, as a deploy's next
-instance's are, so a player goes there, and back, as a handover moves them (`Server::Move`), and the
-instance they leave saves them, issues each a token, passes their lease on, and sends a `Move`,
-which the client follows behind the loading screen.
+Each world's Campus Martius is another instance of it, the same `nanommo_server` with the world's name
+and seed, on a port two above the world's and with `NANOMMO_CAMPUS=1`, which makes it run the battle
+land alone (`Copies`' `battle`) while the world's own instances run the other lands. Its players are
+the world's characters, with their rows, Redis hashes and leases, as a deploy's next instance has
+them. A player goes there and back as a handover moves them (`Server::Move`), and the instance they
+leave saves them, issues a token, passes the lease on and sends a `Move`, which the client follows
+behind the loading screen.
 
-- It's open on its hours, from `common/content/campus.txtpb`, every day at 19:00 UTC for 30 minutes, and
-  whenever an admin or a game master calls it open, until a time, in Redis's `campus:<world>`,
-  which Redis drops as the call ends (`server/battles.h`, `scripts/campus.sh`, and `/battle` in
-  the chat). It works out which once a second, in its
-  tick (`ClosesAt`, in `common/content/campus.h`), and says so as it changes: "Campus Martius is open
-  until 19:30 UTC", and "Campus Martius has closed". The clock is the servers', in UTC.
-- It registers with Consul as its world's instance, `Ember-7779`, with `campus`, `1`, and
-  `closes`, when it closes, in seconds since the epoch, or 0 while it's closed, in its Meta, and
-  registers again as `closes` changes. `Consul::Worlds` leaves it out, so the login server lists the
-  world at its own newest instance, and a world that stops hands its players over to that, and each
-  of the world's instances finds it by the world's name, `Consul::Campus`, every two seconds, on its
-  heartbeat's thread. The gateway lets a page reach it, as it does any instance.
-- A world sends a sworn player there as they ask their faction's herald, while Consul has it open
-  with over a minute left (see [Gameplay](gameplay.md#campus-martius)). It takes only those sworn to
-  a faction with a base, at that base, and turns anyone else away, with their lease released.
-- It saves its players where they came from, by their herald, as a dungeon's are saved outside it,
-  so nothing in Redis or MySQL ever has anyone in Campus Martius, and a player who logs out there
-  logs in again in their world. A world that finds a player saved in a land it doesn't run, as
-  nothing should save, puts them in the middle of the Meadows.
-- Each second while it's closed, it sends everyone there back to its world's newest instance, as
-  Consul has it, those who come in as it closes too, and without one, closes their sessions, which
-  saves them by their herald.
-- Stopping it, as a deploy does, hands its players over to its world's newest instance, as any
-  instance's stopping does, and their battle's over. A deploy of the world itself leaves Campus
-  Martius alone, and its players go back to whichever instance is newest as it closes.
-- A crash loses what an instance's crash loses elsewhere. Their leases run out in ten seconds, and
-  Redis has them by their herald, from its last tick. The kills it counted go with it, as they're kept in memory.
-- Its battle land's world has the field, `Field` in `server/field.h`, whose standards' bosses are
-  entities in a registry of EnTT's, made of components. A warden is the `Monster` its kind makes,
-  the world's own boss, with the standard it `Holds`, the `Side` it fights for, none for a warden, a
-  faction's for a guardian, its `Contest`, what each faction's blows have taken from it, and its
-  `Unit`, the id the clients know it by, from the same count as the world's monsters' ids. Each
-  tick, after the players' blows, `Settle` gives a standard whose boss fell to the faction that took
-  the most from it, and raises its next boss once the fallen one has lain five seconds, and then
-  each boss thinks as the world's bosses do, every tick, through the monsters' own `Act`, among the
-  players its side fights. A tower is a `Tower`, its kind, place and health, with its faction's
-  `Side` and a `Contest`, and nothing that thinks. `Raze` gives a tower that fell to the faction
-  that took the most from it, and marks it `Razed`, so it stays down, and `Mend` makes a tower whole
-  again a minute after its last blow. The field keeps each faction's score too, from the kills, the
-  standards and the towers taken. The world's other lands have no field. Each time Campus Martius
-  opens, its field starts again from the campus file, with a warden at each standard, none held,
-  every tower standing and no score, and a deploy or a crash loses all of it, as it does the
-  kills. EnTT is fetched at its version 4.0.0,
-  pinned by its hash, and the world's rules take it, headers alone, so the browser's build does too.
+- It is open on its hours from `common/content/campus.txtpb`, daily at 19:00 UTC for 30 minutes, and
+  when an admin or game master opens it until a time held in Redis's `campus:<world>`, which Redis
+  drops as the call ends (`server/battles.h`, `scripts/campus.sh`, `/battle` in the chat). It works
+  out which once a second in its tick (`ClosesAt`, in `common/content/campus.h`) and logs changes as
+  "Campus Martius is open until 19:30 UTC" and "Campus Martius has closed". The clock is the servers',
+  in UTC.
+- It registers with Consul as its world's instance, `Ember-7779`, with Meta `campus` set to `1` and
+  `closes` holding the closing time in seconds since the epoch, or 0 while closed, and registers again
+  as `closes` changes. `Consul::Worlds` leaves it out, which keeps the login server listing the world
+  at its own newest instance and keeps a stopping world handing its players over to that. The world's
+  instances find it by world name with `Consul::Campus`, each two seconds on the heartbeat thread. The
+  gateway lets a page reach it, as it does other instances.
+- A world sends a sworn player there when they ask their faction's herald, while Consul has it open
+  with over a minute left (see [Gameplay](gameplay.md#campus-martius)). It takes players sworn to a
+  faction with a base, placing them at that base, and turns others away with their lease released.
+- It saves its players by their herald, as a dungeon's are saved outside it, which keeps Campus Martius
+  out of Redis and MySQL and logs a player who logs out there back into their world. A world that finds
+  a player saved in a land it doesn't run, which shouldn't happen, puts them in the middle of the
+  Meadows.
+- Each second while closed, it sends everyone there, including those arriving as it closes, back to
+  its world's newest instance as Consul has it, and without one closes their sessions, which saves
+  them by their herald.
+- Stopping it, as a deploy does, hands its players to the world's newest instance and ends their
+  battle. A deploy of the world itself leaves Campus Martius alone, and its players return to whichever
+  instance is newest when it closes.
+- A crash loses what an instance crash loses elsewhere. Leases run out in ten seconds, Redis has the
+  players by their herald from the last tick, and the kills, kept in memory, are lost.
 
-Why Campus Martius is its world's instance, on a server of its own, open on a schedule, is
-[decision 48](decisions/0048-campus-martius-is-its-worlds-instance-with-one-land-open-on-a-schedule.md),
-and why players go there by their herald, with a `Move`, are saved by them, and are sent home as it
-closes, [decision 49](decisions/0049-players-go-to-campus-martius-by-their-herald-are-saved-by-them-and-sent-home-as-it-closes.md),
-and why its standards' bosses are entities in EnTT, with the monsters' ids,
+#### The field
+
+The battle land's world has the field, `Field` in `server/field.h`, the one land with one. Its
+standards' bosses and towers are entities in an EnTT registry, made of components.
+
+| Component | On | Holds |
+|---|---|---|
+| `Monster` | Bosses | The `Monster` its kind makes, the world's own boss |
+| `Holds` | Bosses | The standard it holds |
+| `Side` | Bosses, towers | The faction it fights for, none for a warden, a faction for a guardian or tower |
+| `Contest` | Bosses, towers | What each faction's blows have taken from it |
+| `Unit` | Bosses | The id clients know it by, from the same count as the world's monster ids |
+| `Tower` | Towers | Kind, place and health |
+| `Razed` | Towers | Marks a fallen tower, which stays down |
+
+- Each tick, after the players' blows, `Settle` gives a standard whose boss fell to the faction that
+  took the most from it and raises its next boss once the fallen one has lain five seconds. Bosses then
+  think as the world's bosses do, each tick, through the monsters' `Act`, among the players their side
+  fights.
+- Towers don't think. `Raze` gives a fallen tower to the faction that took the most from it and marks
+  it `Razed`, and `Mend` makes a tower whole a minute after its last blow.
+- The field keeps each faction's score from kills, standards and towers taken.
+- Each opening restarts the field from the campus file, with a warden at each standard, none held, all
+  towers standing and zero scores, and a deploy or crash loses it all, as it does the kills.
+- EnTT is fetched at version 4.0.0, pinned by its hash, and the world's rules use it header-only, which
+  carries it into the browser build too.
+
+#### Decisions
+
+Why Campus Martius is its world's instance, on its own server, open on a schedule, is
+[decision 48](decisions/0048-campus-martius-is-its-worlds-instance-with-one-land-open-on-a-schedule.md).
+Why players go by their herald with a `Move`, are saved by them, and are sent home at the close is
+[decision 49](decisions/0049-players-go-to-campus-martius-by-their-herald-are-saved-by-them-and-sent-home-as-it-closes.md).
+Why its standards' bosses are EnTT entities with the monsters' ids is
 [decision 53](decisions/0053-campus-martiuss-standards-bosses-are-entt-entities-with-the-monsters-ids.md).
 
 ## Walking by yourself
 
-A double click on the ground, or a click on the map, walks you there by yourself, around what's in
-the way. The client sends where (`Input.walk_to`), and the world finds the way and walks you along
-it, a step each tick, at a run. The keys, a swing or a skill call the walk off, and so do dying and
-going into another land.
+A double click on the ground or a click on the map sends `Input.walk_to`, and the world finds a way
+around obstacles and walks the player along it, a step per tick, at a run. Movement keys, a swing, a
+skill, dying or changing land cancel the walk.
 
-- `common/terrain/paths.h` marks a metre square of a land as one a player can walk on when its middle,
-  and four points 35 centimetres around it, are walkable, which keeps the way clear of the tree
-  trunks.
-  The world's copies of a land share its squares, made once, as the copies are made, in about ten
-  milliseconds.
-- A walk with nothing in the way goes straight, with no search. Otherwise, A* finds the shortest
-  way over the squares. The squares to look at next wait in a priority queue, ordered by the cost
-  so far plus the octile distance left, as far diagonally as it can and then straight. Each square
-  has eight neighbours, and the way doesn't cut the corner between two squares that touch at it.
-- A search looks at 40,000 squares at most, then goes as near as it got. On Ember's Meadows, a
-  search from the middle to anywhere on the island takes about a quarter of a millisecond, and the
-  slowest about two and a half, against a tick of fifty.
-- The way is straightened to the places where it turns, by going from where you are, on to the
-  farthest square still in sight, and again from there.
-- The cost of each square and where it was reached from stay from one search to the next, and count
-  only while stamped with the number of the search going on, so a search clears and allocates
-  nothing.
+- `common/terrain/paths.h` marks a metre square of a land walkable when its middle and four points 35
+  centimetres around it are walkable, which keeps the way clear of trunks. A land's copies share its
+  squares, made once with the copies in about ten milliseconds.
+- An unobstructed walk goes straight without a search. Otherwise A* finds the shortest way over the
+  squares, with a priority queue ordered by cost so far plus the octile distance left, as far
+  diagonally as possible and then straight. Squares have eight neighbours, and the way doesn't cut the
+  corner between two squares that touch at it.
+- A search visits 40,000 squares at most, then goes as near as it got. On Ember's Meadows a search from
+  the middle to a point on the island takes about a quarter of a millisecond, the slowest about two and
+  a half, against a 50 ms tick.
+- The way is straightened to its turning points by going from the current square to the farthest
+  square still in sight, and again from there.
+- Square costs and predecessors persist between searches and count while stamped with the current
+  search number, which spares a search clearing or allocating memory.

@@ -1,99 +1,99 @@
 # The island
 
-Each land's island comes from a seed, a number, which is the game server's `NANOMMO_WORLD_SEED`, 1 by
-default, plus the land's own (see [Lands](worlds.md#lands)). The server sends it to each client with the
-client's own id, and both make the same island from it, in `common/terrain/`, so the island itself never
-goes over the network.
+A land's island comes from a seed, the game server's `NANOMMO_WORLD_SEED` (1 by default) plus the
+land's own (see [Lands](worlds.md#lands)). The server sends the seed to each client with its id, and
+both build the same island from it in `common/terrain/`, which keeps the island off the network.
 
-- The ground is a grid of cells two metres across, 256 of them along each side, so 512 metres, with
-  two triangles in each cell. Each corner's height is value noise, which is a random number at each
-  whole number, from a hash of the seed and the point, and smooth between them. Five octaves of it,
-  each twice as fine and half as strong as the one before, make the hills, and four more, larger, make
-  the mountains. Towards the edge, the land sinks into the sea, and in the middle, where the players
-  start, it's gentle and above the sea.
-- A player stands on the triangles, as the client draws them, not on the noise between the corners.
-- The trees grow on a grid of four-metre squares, at most one in each, between the beach and the
-  rock, and not within sixteen metres of the middle, the clearing, or 56 in Campus Martius's field.
-  They grow in woods where the noise is high, and a few on their own elsewhere.
-  Each square's hash says where in the square its tree stands, which way it faces and how big it is.
-  Most trees are four to seven metres tall, about one in twelve grows to between eight and twelve,
-  and one in a hundred is a giant, 17 and a half to 30 metres tall, which clears the trees that
-  would stand in its trunk or within a metre and a half of it.
-- The server lets players and monsters walk anywhere on the island, and into the sea up to their
-  knees, 40 centimetres, but not through a trunk, which keeps them half a metre from a tree's middle,
-  and further from the thicker trunk of a tall tree, up to about two metres from a giant's
-  (`Terrain::TrunkReach`). Running into the sea or a tree, they slide along
-  whichever way they still can. A player saved somewhere that's sea now starts in the middle.
+| | |
+|---|---|
+| Ground | 256 × 256 cells of 2 m, 512 m a side, two triangles per cell |
+| Heights | Value noise at the corners, a hashed random number at each integer point of the seed, smoothed between them. Five octaves, each twice as fine and half as strong as the last, make the hills, and four larger ones the mountains. The edge sinks into the sea, and the middle, where players start, is gentle and above it. |
+| Tree grid | 4 m squares, one tree at most, between beach and rock, outside the clearing (16 m from the middle, 56 m in Campus Martius) |
+| Tree sizes | Mostly 4 to 7 m, about one in twelve 8 to 12 m, one in a hundred a giant of 17.5 to 30 m, which clears trees in its trunk or within 1.5 m of it |
+| Wading | Up to the knees, 40 cm |
 
-The server and the clients have to make the same heights and trees to the last bit, as the server
-decides where the trees are in the way, and the client draws them. Compilers for Arm, and for x86
-with `-march` options that have FMA, fuse a multiply and an add into one instruction, which rounds
-once instead of twice, so the same code would make a slightly different island on a Mac than on an
-x86 server. `common/terrain/CMakeLists.txt` turns that off with `-ffp-contract=off`, and the noise uses
-no `std::sin` or `std::pow`, whose results differ between standard libraries. The terrain test pins a
-fingerprint of the whole island, its heights and its trees, so a machine that makes another island
-fails it.
+- A player stands on the triangles as the client draws them, not on the noise between corners.
+- Trees grow in woods where the noise is high and alone in a few places elsewhere. A square's hash sets
+  the tree's place in it, facing and size.
+- The server lets players and monsters walk the whole island and wade into the sea, while trunks hold
+  them half a metre from a tree's middle, more for a tall tree's thicker trunk, up to about two metres
+  for a giant (`Terrain::TrunkReach`). Running into the sea or a tree, they slide along whichever way
+  stays open. A player saved somewhere that is now sea starts in the middle.
 
-The client colours each face by its height and slope, with sand on the beaches, grass, rock on steep
-slopes and the high ground, and snow on the peaks, each face a little lighter or darker than its
-neighbours. The triangles share no corners, so each has the normal of its face, and the light shades
-each face flat.
+The server and the clients have to produce the same heights and trees to the last bit, since the server
+decides where trees block and the client draws them. Compilers for Arm, and for x86 with `-march`
+options that have FMA, fuse a multiply and an add into one instruction that rounds once, which would
+make a slightly different island on a Mac than on an x86 server. `common/terrain/CMakeLists.txt` turns
+that off with `-ffp-contract=off`, and the noise avoids `std::sin` and `std::pow`, whose results differ
+between standard libraries. The terrain test pins a fingerprint of the heights and trees, which fails
+on a machine that builds another island.
 
-The sea has a shader of its own, in `client/sea.h`. It's a square of the ground's cells around the
-camera, 320 metres across, each cut in two the way the ground's are, which follows the camera a
-whole cell at a time. Three waves, each its own way and length, and each as fast as a wave of its
-length at sea, raise and lower its corners in the vertex shader, and the fragment shader lights each
-triangle flat, with the normal of its face, worked out from how far the world moves from one pixel
-to the next, so the sea is facets, like the ground. The vertex shader reads the ground's height
-under each corner from a texture of floats, one a corner, so that the waves lap at the shore, the
-shallows are lighter, and the ground shows through them, and the line where the sea meets the ground
-has a colour of its own. Past 40 metres the waves calm down, as cells a few pixels big only flicker,
-and towards the edge of the square the sea fades into the sky. Each land's look gives its sea a
-liquid. The Meadows' is water, with foam at the shore and the sun's glint, the Ashlands' is lava,
-thick and slow, which cools to a crust at the shore and whose crests glow, the Crypt's is a green
-ooze, and Campus Martius's is water, under its bronze light.
+The client colours faces by height and slope, sand on beaches, grass, rock on steep slopes and high
+ground, snow on peaks, each face slightly lighter or darker than its neighbours. Triangles don't share
+corners, which gives each the normal of its face and flat shading.
 
-The colours are the land's look, in `client/atmosphere.h`. A look has the colours of the ground, the
-sea and the trees, which go into the meshes, and an atmosphere, which the shaders read each frame. The
-atmosphere is the sky, which the fog fades into, where the fog starts and where it hides everything,
-which way the sun is, the light it adds to a face turned to it, and the light a face gets even when
-it's turned away. In the Meadows, a warm sun shines from the side and low, so the faces of the hills
-and trees stand apart, and the fog goes from 45 metres to 150. The shaders work out the fog for each
-pixel, from how far it is, so the far sea fades too. That's a land's day, and the time of day and the
-weather the server sends change it as you play ([Graphics](graphics.md#day-and-night)).
+The sea has its own shader, in `client/sea.h`, on a square of ground cells around the camera, 320
+metres across and split as the ground's are, which follows the camera a whole cell at a time.
 
-The client grows the trees in code (`GrowTree` in `client/trees.cc`), from seeds made from where
-they stand, which gives the same trees on all machines. A tree is a five-sided trunk that leans and
-bends a little, with branches that reach out and turn up at an elbow, carrying clumps of leaves,
-which are balls of twenty faces pulled out of shape, in a dark green or a light one. Taller trees
-grow thicker trunks for their height, with more branches higher up and more clumps of leaves, and the
-land's look tints them all. Until 0.116.6 the trees were a model by Poly by Google, whose shape and
-colours the grown ones keep.
+- Three waves, each with its own direction and length and the speed of a sea wave of that length, move
+  the corners in the vertex shader.
+- The fragment shader lights each triangle flat with its face normal, from screen-space derivatives of
+  the world position, which makes the sea faceted like the ground.
+- The vertex shader reads the ground height under each corner from a float texture, one texel per
+  corner, which lets the waves lap at the shore, lightens the shallows with the ground showing through,
+  and colours the shoreline.
+- Past 40 metres the waves calm, as cells a few pixels big would flicker, and the sea fades into the sky
+  towards the square's edge.
+
+| Land | Sea liquid |
+|---|---|
+| Meadows | Water, with foam at the shore and the sun's glint |
+| Ashlands | Lava, thick and slow, cooling to a crust at the shore, with glowing crests |
+| Crypt | Green ooze |
+| Campus Martius | Water, under bronze light |
+
+The colours are the land's look, in `client/atmosphere.h`. A look has the ground, sea and tree colours,
+which go into the meshes, and an atmosphere that the shaders read each frame. The atmosphere sets the
+sky, which the fog fades into, the fog's start and full distance, the sun direction, the light the sun
+adds to a face turned to it, and the ambient light on a face turned away. The Meadows have a warm, low
+side sun that sets hill and tree faces apart, and fog from 45 to 150 metres. Fog is per pixel, by
+distance, which fades the far sea too. That is the land's day, which the server's time of day and
+weather change during play ([Graphics](graphics.md#day-and-night)).
+
+The client grows trees in code (`GrowTree` in `client/trees.cc`) from seeds derived from their place,
+which gives the same trees on all machines. A tree is a five-sided trunk that leans and bends slightly,
+with branches that reach out and turn up at an elbow, carrying clumps of leaves, twenty-faced balls
+pulled out of shape, in a dark or light green. Taller trees grow thicker trunks for their height, with
+more branches higher up and more leaf clumps, and the land's look tints them all. Until 0.116.6 the
+trees were a model by Poly by Google, whose shape and colours the grown ones keep.
 
 ## Drawing the island fast
 
-The client cuts the island into chunks, squares of 32 metres, and puts each chunk's ground and trees
-into one mesh, with the trees moved into place. Each frame, it draws the chunks that are closer than
-where the fog hides everything, 150 metres in the Meadows, and inside the camera's view, and no others. A chunk is out of view when all
-eight corners of its box are past the same side of the screen, or nearer than the near plane, or
-past the far one.
+The client cuts the island into 32-metre chunks and puts each chunk's ground and trees into one mesh,
+with the trees moved into place. Per frame it draws the chunks nearer than full fog, 150 metres in the
+Meadows, and inside the camera's view. A chunk is out of view when all eight corners of its box are
+past the same side of the screen, nearer than the near plane, or past the far one.
 
-`nanommo_client_bench` measures it. It walks once around the middle of the island, 80 metres out,
-with the camera turning to look over the player at the middle, drawing the same frames each time,
-as fast as it can, and then prints the frames per second, the median and 99th percentile frame time,
-and the draws and triangles each frame. It takes the number of frames, 1200 by default, the seed,
-and a file to write the numbers to as JSON too.
+`nanommo_client_bench` measures it. It walks once around the island middle at 80 metres, the camera
+looking over the player at the middle, draws the same frames each run as fast as it can, and prints
+frames per second, the median and 99th percentile frame time, and draws and triangles per frame. It
+takes the frame count (1200 by default), the seed and a JSON output file.
 
 ```bash
 ./build/bin/nanommo_client_bench
 ./build/bin/nanommo_client_bench 1200 1 tools/bench/results/frames.json
 ```
 
-Build it as Release (`-DCMAKE_BUILD_TYPE=Release`) to measure. With a draw for each tree and the
-ground as one mesh, it took 1518 draws and 369,086 triangles a frame, and 1.7 ms a frame at the
-median on an M4 Pro. With the chunks, it's 20 draws and about 62,000 triangles, and 0.25 ms. In
-Docker, with Mesa's llvmpipe drawing on the CPU, it went from 14.8 ms to 13.0 ms, as most of the time
-on the CPU goes on the pixels, not the triangles.
+Build as Release (`-DCMAKE_BUILD_TYPE=Release`) to measure.
+
+| Setup | Draws per frame | Triangles per frame | Median frame time |
+|---|---|---|---|
+| A draw per tree, ground as one mesh, M4 Pro | 1518 | 369,086 | 1.7 ms |
+| Chunks, M4 Pro | 20 | about 62,000 | 0.25 ms |
+| A draw per tree, Docker with Mesa's llvmpipe | | | 14.8 ms |
+| Chunks, Docker with Mesa's llvmpipe | | | 13.0 ms |
+
+On llvmpipe the CPU spends most of its time on pixels, not triangles, which keeps the gain small.
 
 ```bash
 docker build --target build -t nanommo-build .

@@ -1,16 +1,15 @@
 # The client in a browser
 
-The client builds to WebAssembly with Emscripten, and draws in a page with WebGL 2. The same C++
-runs in both. What a browser can't do goes behind a small seam, and a few settings differ. A
-page reaches the servers through the gateway, and without one it plays offline, in a world of its
-own.
+The client builds to WebAssembly with Emscripten and draws with WebGL 2 from the same C++. Browser
+gaps sit behind a small seam, and a few settings differ. A page reaches the servers through the
+gateway, and plays offline in a local world without one.
 
 ## Build it
 
-It takes Emscripten, which it was built with at 7.0 (`brew install emscripten` on macOS, or the
-[emsdk](https://emscripten.org/docs/getting_started/downloads.html) elsewhere), with protobuf's
-compiler built for this computer first, which the `protoc` preset does in `build-protoc`, as it
-does for the Android build ([The client on Android](android.md)).
+It needs Emscripten (built with 7.0, `brew install emscripten` on macOS or the
+[emsdk](https://emscripten.org/docs/getting_started/downloads.html) elsewhere) and protobuf's
+compiler for the host, built first by the `protoc` preset in `build-protoc`, as for
+[The client on Android](android.md).
 
 ```bash
 cmake --preset protoc && cmake --build --preset protoc
@@ -19,84 +18,81 @@ cmake --build --preset web
 cd build-web/bin && python3 -m http.server 8000
 ```
 
-Then open `http://localhost:8000/nanommo_client.html`. A page has to come from a server, not a
-file, as the browser won't let a `file://` page load the files next to it.
+Open `http://localhost:8000/nanommo_client.html`. The page must be served, because a browser blocks
+a `file://` page from loading its neighbouring files.
 
 ## Offline
 
-Without the servers, the client runs a world itself. `LocalConnection`, in
-`client/local_connection.h`, is a `Link` like `Connection`, with the world's library
-(`nanommo_world`, in [Worlds](worlds.md#the-worlds-library)) behind it in place of a socket. It
-steps the world at the server's tick, 20 times a second, and what the player does and what they're
-shown go through `Inputs`, `DoItem` and `server/shown.h`, as on a world server, so the client draws
-it as it draws a server's world and nothing of the server's is copied.
+`LocalConnection` (`client/local_connection.h`) is a `Link`, like `Connection`, backed by the
+world library (`nanommo_world`, [Worlds](worlds.md#the-worlds-library)) in place of a socket. It
+steps the world at the server tick, 20 times a second, and passes input and output through
+`Inputs`, `DoItem` and `server/shown.h` as a world server does, which lets the client draw it
+unchanged without copying server code.
 
-A page opened without a gateway (below) plays offline from the start, as `CanReachServers()` is
-false there. On a computer, `./build/bin/nanommo_client --offline` does the same, without the
-servers or a certificate.
+A page without a gateway plays offline from the start, as `CanReachServers()` is false. On a
+computer, `./build/bin/nanommo_client --offline` does the same, without servers or a certificate.
 
-| Offline, there's | Not there, as it lives on the servers |
+| Offline | Server-side, absent offline |
 |---|---|
-| The Meadows, with its monsters and NPCs, and one player, Traveller | Other players, and the other lands, as a gate says in the chat |
-| Fighting, skills, levels, the bag and its gold, the NPCs' skills and quests, and the heralds' factions | The storyteller's stories, guilds, trades and duels, which take another player, and Campus Martius, which a herald's window says when it opens |
-| Everything the client draws and plays | Saving, so a page left or closed starts again |
+| The Meadows, its monsters and NPCs, one player named Traveller | Other players and other lands (a gate tells the player in chat) |
+| Fighting, skills, levels, the bag and gold, NPC skills and quests, herald factions | Storyteller stories, guilds, trades, duels, and Campus Martius (the herald window tells the player) |
+| All client drawing and sound | Saving, which makes a closed page start again |
 
 ## Online, through the gateway
 
-A page can't open a TCP or UDP socket, but it can open a WebSocket, so a page reaches the servers
-through the gateway, `nanommo_gateway` (`gateway/`), which Compose runs on port 8090. It takes a
-page's WebSocket and connects it to a server over TLS, as a client on a computer connects, and
-carries the game's messages both ways as they are, so the servers don't change.
+A page can open WebSockets but not TCP or UDP sockets. The gateway, `nanommo_gateway` (`gateway/`,
+port 8090 in Compose), accepts a page WebSocket, connects to a server over TLS as a desktop client
+does, and relays game messages unchanged both ways, which leaves the servers as they are.
 
 | The page opens | The gateway connects it to |
 |---|---|
-| `/login` | The login server, at `NANOMMO_LOGIN_HOST`, on port 7778 |
-| `/world/<host>/<port>` | The world Consul lists at that host and port, the ones the login server lists, at its own address on Consul's network, with its certificate checked by the host's name |
+| `/login` | The login server, at `NANOMMO_LOGIN_HOST`, port 7778 |
+| `/world/<host>/<port>` | The world Consul lists at that host and port (as the login server lists them), at its address on Consul's network, certificate checked against the host name |
 
-Anything else, and a world Consul doesn't list there, is turned down, so the gateway reaches our
-servers and nothing else. It asks Consul for the worlds once a second, on a thread of its own, and
-with no answer for ten seconds it lets no world through. A world's messages come over the same
-WebSocket, as a page has no UDP. A page that's silent for a minute, or reads too slowly, is
-dropped. The gateway's log has a line for each page as it opens, with where to, and as it closes,
-with why and after how long, and one for each page it turns down.
+- Other paths, and worlds Consul doesn't list, are refused, which confines the gateway to our
+  servers.
+- It polls Consul for worlds once a second on its own thread, and after ten seconds without an
+  answer it refuses all worlds.
+- World messages share the WebSocket, since a page has no UDP.
+- A page silent for a minute, or reading too slowly, is dropped.
+- The log has a line per page on open (with the target), on close (with reason and duration), and
+  per refusal.
 
-The page takes the gateway from its address. With the stack up (`docker compose up -d`), open
+The page takes the gateway from its address. With the stack up (`docker compose up -d`), open the
+following and log in.
 
 ```
 http://localhost:8000/nanommo_client.html?gateway=ws://localhost:8090
 ```
 
-and log in as on a computer. A page from `http://localhost` may open `ws://localhost`. A page
-served over HTTPS, as a website is, may only open `wss://`, with a certificate the browser trusts,
-which our own authority's isn't (decision 14). In a deployment, a reverse proxy with a public
-certificate, such as Caddy's or Let's Encrypt's, takes `wss://` on 443 and passes it to the gateway.
+A page from `http://localhost` may open `ws://localhost`. An HTTPS page may open `wss://` alone,
+with a certificate the browser trusts, which our authority's isn't (decision 14). A deployment puts
+a reverse proxy with a public certificate (Caddy, Let's Encrypt) on 443 for `wss://`, passing to the
+gateway.
 
-The login screen's Server row starts with the page's gateway, and takes another that starts with
-`ws://` or `wss://`, which the page's WebSockets go to from the next login on. A page leaves TLS to
-the browser, which checks a `wss://` gateway's certificate with the authorities it trusts, while the
-gateway checks the servers' with ours, which keeps the trust panel of a client on a computer
-([decision 63](decisions/0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md))
-out of a page.
+The login screen's Server row starts with the page gateway and accepts another starting `ws://` or
+`wss://`, used from the next login. The browser checks a `wss://` gateway certificate against its
+own authorities, and the gateway checks the servers' against ours, which keeps the desktop trust
+panel ([decision 63](decisions/0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md))
+out of the page.
 
 ## The release zip
 
-A release has the client for a browser as `nanommo-0.116.0-web.zip`, from the Dockerfile's
-`web-package` stage, which builds it with Emscripten 7.0.0 in the `emscripten/emsdk` image, as
-[GitHub releases](releases.md#github-releases) describes.
+Releases include `nanommo-0.116.0-web.zip`, built by the Dockerfile `web-package` stage with
+Emscripten 7.0.0 in the `emscripten/emsdk` image ([GitHub releases](releases.md#github-releases)).
 
 ```bash
 docker build --target web-package --output dist/web .
 ```
 
-The zip holds the page, its module and its data, with a README and `index.html`
-(`client/web/index.html`), which opens the page with the gateway on the machine it came from. An
-`http://` page gets `ws://` at port 8090, and an `https://` page `wss://` at its own host and port.
-Served from the machine whose release stack runs the gateway, as `deploy/compose.yaml` does, the
-folder plays at `http://<its address>:8000`. That page reaches the gateway at `ws://`, which carries
-the login, password included, as plain text, and the login screen says so while the gateway is on
-another machine. For players across the Internet, a reverse proxy with HTTPS goes in front, serving
-the folder and passing the page's WebSockets, at `/login` and under `/world/`, on to the gateway,
-which the README shows with a Caddyfile.
+The zip holds the page, module and data, a README, and `index.html` (`client/web/index.html`),
+which opens the page with the gateway on the serving machine, `ws://` at port 8090 for an `http://`
+page and `wss://` at the same host and port for an `https://` page. Served from the machine running
+the release stack gateway (`deploy/compose.yaml`), the folder plays at `http://<its address>:8000`.
+That page uses `ws://`, which sends the login and password in plain text, and the login screen
+warns of it while the gateway is on another machine. For players across the Internet, an HTTPS
+reverse proxy serves the folder and forwards WebSockets at `/login` and under `/world/` to the
+gateway, as the README's Caddyfile shows.
 
 ```bash
 unzip nanommo-0.116.0-web.zip && cd nanommo-0.116.0-web
@@ -107,18 +103,19 @@ python3 -m http.server 8000 --bind 0.0.0.0
 
 | | On a computer | In a browser |
 |---|---|---|
-| The servers | `Servers` and `Connection`, over TLS, TCP and UDP | Through the gateway, over a WebSocket, with `WebSocketLink`, the world on the same stream; without one, offline, with `LocalConnection` |
-| The page | A window | The game's own, `client/web/shell.html`, in place of Emscripten's. Its canvas fills the window, and the page can't scroll, so Space and the arrows reach the game |
-| Input | The keys and the mouse | Those, and on a touch screen, fingers, with touch controls, a phone's layout and a text bar of the page's own, in `client/web/library_nanommo.js` ([Phones](phones.md)) |
-| Drawing | OpenGL 3.3, and GLSL 3.30 | WebGL 2, and GLSL ES 3.00, for which `LoadGlsl` gives each shader its version line and precisions |
-| The frame | Our loop, with raylib waiting for the next frame in `WindowShouldClose` | Asyncify turns that wait into one that hands back to the browser, which draws the page |
-| Files | Read from beside the program | The content, the fonts, the translations and the models, preloaded into the page's own file system, at the same paths |
-| A texture read back | In its own format | As RGBA bytes, the only way WebGL 2 reads pixels (`FBO_READ_TEXTURE_AS_RGBA`) |
-| The bones' matrices | Transposed by OpenGL, with its flag | Transposed on the CPU, by our patch to raylib, as raylib 6.2 does for one matrix there but not for an array |
-| The music | The licensed track in `assets/music`, when it's there | Left out, as its licence doesn't let us hand out the file |
-| The weather's sound effects | The rain, the fire, the gust and the teleport in `assets/sounds`, when they're there | Left out, for the same reason. The weather's sounds are made from numbers, as they are anywhere without the files |
+| The servers | `Servers` and `Connection`, over TLS, TCP and UDP | `WebSocketLink` through the gateway, worlds on the same stream, or offline with `LocalConnection` |
+| The page | A window | `client/web/shell.html` in place of Emscripten's, a canvas filling the window, scrolling off, which lets Space and the arrows reach the game |
+| Input | Keys and mouse | Those, and on touch screens fingers, touch controls, a phone layout and a page text bar in `client/web/library_nanommo.js` ([Phones](phones.md)) |
+| Drawing | OpenGL 3.3, GLSL 3.30 | WebGL 2, GLSL ES 3.00, with `LoadGlsl` adding each shader's version line and precisions |
+| The frame | Our loop, raylib waiting in `WindowShouldClose` | Asyncify turns that wait into a yield to the browser, which draws the page |
+| Files | Beside the program | Content, fonts, translations and models preloaded into the page file system at the same paths |
+| A texture read back | In its own format | As RGBA bytes, the sole WebGL 2 pixel read (`FBO_READ_TEXTURE_AS_RGBA`) |
+| Bone matrices | Transposed by OpenGL, with its flag | Transposed on the CPU by our raylib patch, as raylib 6.2 does for one matrix there but not for an array |
+| The music | The licensed track in `assets/music`, when present | Left out, as its licence forbids redistribution |
+| Weather sound effects | Rain, fire, gust and teleport in `assets/sounds`, when present | Left out for the same reason, with the sounds synthesised as anywhere without the files |
 
-The protocol's login and TLS code, the servers, the bots and the tools aren't in the web build.
+The protocol's login and TLS code, the servers, the bots and the tools are left out of the web
+build.
 
 ## When something goes wrong
 
@@ -128,7 +125,7 @@ The protocol's login and TLS code, the servers, the bots and the tools aren't in
 | A black page, and `Please compile your program with async support` | A build without `-sASYNCIFY` | Build with the preset, whose link options have it |
 | `invalid version directive` for a shader | A shader loaded without `LoadGlsl` | Load it through `LoadGlsl` |
 | The page doesn't load the client's files | It was opened as a file | Serve the folder, as above |
-| `couldn't reach the gateway` on the login screen | The gateway isn't up, or the address is wrong | `docker compose up -d gateway`, and check the Server row |
-| `A gateway's address starts with ws:// or wss://` | The Server row has a server's address, as a computer's client takes | Type the gateway's, such as `ws://192.168.1.20:8090` |
-| The gateway's log says it turned a page down | A path it doesn't know, or a world whose host and port aren't ones Consul lists | Check the world list's address |
+| `couldn't reach the gateway` on the login screen | The gateway is down, or the address is wrong | `docker compose up -d gateway`, and check the Server row |
+| `A gateway's address starts with ws:// or wss://` | The Server row holds a desktop server address | Type the gateway's, such as `ws://192.168.1.20:8090` |
+| The gateway log says it refused a page | An unknown path, or a world host and port Consul doesn't list | Check the world list's address |
 | Tall spindles stand by each person | raylib without `tools/patches/raylib-webgl-bone-matrices.patch` | Delete `build-web/_deps/raylib-*` and configure again, which fetches and patches raylib |

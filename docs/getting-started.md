@@ -7,21 +7,20 @@ From a clone to playing, on macOS or Ubuntu 24.04.
 | Packages from | Homebrew | apt |
 | Docker | Docker Desktop | Ubuntu's `docker.io`, with the Compose and buildx plugins |
 | The first build | a few minutes | about four minutes on four cores |
-| The first `docker compose up` | about ten minutes, as it builds the saver's image | the same |
-| Disk | about 1 GB for the build, and 10 GB for Docker's images | the same |
+| The first `docker compose up` | about ten minutes, building the saver image | the same |
+| Disk | about 1 GB for the build, and 10 GB for Docker images | the same |
 
 | Other systems | |
 |---|---|
-| Ubuntu 22.04 | Its CMake is 3.22 and its compilers are too old for C++23, and the game needs CMake 3.28 and GCC 14 |
-| Windows | Visual Studio 2026 and [vcpkg](https://vcpkg.io), with `VCPKG_ROOT` set to vcpkg's folder. `cmake --workflow --preset windows` from a Developer PowerShell for VS builds it all and runs the tests, as CI does |
+| Ubuntu 22.04 | CMake 3.22 and compilers too old for C++23, where the game needs CMake 3.28 and GCC 14 |
+| Windows | Visual Studio 2026 and [vcpkg](https://vcpkg.io), with `VCPKG_ROOT` set to its folder. `cmake --workflow --preset windows` from a Developer PowerShell for VS builds and tests, as CI does |
 | Other Linux | Not tested |
 
 ## Download it
 
-A release on GitHub has the client for Linux, for amd64 and arm64, and the client for a browser,
-beside the servers ([GitHub releases](releases.md#github-releases)), which play without building
-the game. The client for Linux is built on Ubuntu 24.04, and it runs on a Linux with glibc 2.38 or
-newer, such as Ubuntu 24.04 and Debian 13, with OpenGL, X11 and OpenSSL 3 from the system.
+GitHub releases carry the Linux client (amd64, arm64) and the browser client beside the servers
+([GitHub releases](releases.md#github-releases)). The Linux client is built on Ubuntu 24.04 and
+needs glibc 2.38 or newer (Ubuntu 24.04, Debian 13) with system OpenGL, X11 and OpenSSL 3.
 
 ```bash
 tar -xzf nanommo-0.116.0-linux-amd64.tar.gz
@@ -29,17 +28,18 @@ cd nanommo-0.116.0-linux-amd64
 ./nanommo_client
 ```
 
-Server host, under the login, opens a row for the servers' address, such as `192.168.1.20`, or
-`play.example.com:7800` with its port, and Play offline beside it plays the Meadows without them. The first login at an address shows the SHA-256 fingerprint of the authority the server
-sent, which its owner reads in `docker compose logs certificates`, or at the end of what
-`scripts/certificates.sh` prints, and Trust keeps it once the two match
-([decision 63](decisions/0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md)).
-A login to a server whose authority has changed since is refused, and the login screen shows the
-fingerprint trusted beside the new one, with Trust for the new one once its owner says it's theirs.
+- Server host, under the login, takes the server address, such as `192.168.1.20` or
+  `play.example.com:7800`, and Play offline beside it plays the Meadows locally.
+- The first login at an address shows the SHA-256 fingerprint of the authority the server sent.
+  The owner reads theirs in `docker compose logs certificates` or at the end of
+  `scripts/certificates.sh`, and Trust saves it once they match
+  ([decision 63](decisions/0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md)).
+- If the authority later changes, the login is refused and the screen shows the trusted and new
+  fingerprints, with Trust for the new one once the owner confirms it.
 
-The browser's `nanommo-0.116.0-web.zip` is served from the machine with the servers
-([The client in a browser](web.md#the-release-zip)). The downloads for Windows, macOS and Android
-are still to come, and until then those build from the code, as below.
+The browser's `nanommo-0.116.0-web.zip` is served from the server machine
+([The client in a browser](web.md#the-release-zip)). Windows, macOS and Android downloads are still
+to come, and those build from source as below.
 
 ## 1. Get the code
 
@@ -51,7 +51,7 @@ cd nanoMMO
 | To build | |
 |---|---|
 | The newest code | `main`, as cloned |
-| An episode's code | `git checkout ep065/end`, or any episode's number |
+| An episode's code | `git checkout ep065/end`, or another episode number |
 | A version | `git checkout v0.65.0` |
 
 ## 2. Install what it needs
@@ -60,17 +60,17 @@ cd nanoMMO
 scripts/doctor.sh
 ```
 
-It checks the tools, the libraries, Docker, the ports and the certificates, and ends with one command
-that installs every missing package. Here's what that is on a new machine.
+It checks tools, libraries, Docker, ports and certificates, and ends with one command installing
+the missing packages, which on a new machine is the following.
 
 | | Run |
 |---|---|
 | macOS | [Homebrew](https://brew.sh), `xcode-select --install`, `brew install cmake ninja pkgconf mysql-client libsodium openssl@3`, and [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/) |
 | Ubuntu 24.04 | `sudo apt update && sudo apt install git cmake ninja-build build-essential g++-14 pkg-config libmysqlclient-dev libsodium-dev libssl-dev xorg-dev libgl1-mesa-dev docker.io docker-compose-v2 docker-buildx` |
-| Ubuntu 24.04's compiler | Its GCC 13 is too old for the C++23 the game uses, so build with GCC 14, by running `echo 'export CXX=g++-14' >> ~/.bashrc`, then opening a new terminal |
+| Ubuntu 24.04's compiler | GCC 13 is too old for C++23, which needs GCC 14 via `echo 'export CXX=g++-14' >> ~/.bashrc` and a new terminal |
 | Ubuntu, once | `sudo usermod -aG docker $USER`, then log out and in again |
 
-Run `scripts/doctor.sh` again until every line is a tick.
+Rerun `scripts/doctor.sh` until all lines are ticks.
 
 ## 3. Build and test
 
@@ -80,8 +80,8 @@ cmake --build --preset release
 ctest --preset release
 ```
 
-The release preset builds into `build/`. `cmake --list-presets` lists the others, the sanitizers and
-the rest of [the checks](checks.md), each in a folder of its own.
+The release preset builds into `build/`. `cmake --list-presets` lists the others, the sanitizers
+and the rest of [the checks](checks.md), each in its own folder.
 
 | Where | Tests |
 |---|---|
@@ -91,10 +91,10 @@ the rest of [the checks](checks.md), each in a folder of its own.
 
 | You see | It means |
 |---|---|
-| The first build takes minutes | CMake fetches the libraries a system doesn't have, and builds them. They're GoogleTest, raylib, Dear ImGui, rlImGui, abseil, protobuf, Asio, Tracy, EnTT, prometheus-cpp, hiredis, nlohmann/json, cpp-httplib and smollerGraph |
-| Warnings from `_deps/` | They're the libraries', built as they come, while the game's own code builds without one |
+| The first build takes minutes | CMake fetches and builds the libraries the system lacks, from GoogleTest, raylib, Dear ImGui, rlImGui, abseil, protobuf, Asio, Tracy, EnTT, prometheus-cpp, hiredis, nlohmann/json, cpp-httplib and smollerGraph |
+| Warnings from `_deps/` | They come from the libraries, built as shipped. The game code builds warning-free |
 | `100% tests passed`, and some `(Skipped)` | It's built. The skipped tests need MySQL, Redis and Consul, as in the last row above |
-| `Can't connect to local MySQL server through socket` | MySQL's library takes `localhost` to mean its socket file, so use `127.0.0.1` |
+| `Can't connect to local MySQL server through socket` | MySQL's library reads `localhost` as its socket file, which `127.0.0.1` avoids |
 
 ## 4. Start the servers
 
@@ -104,7 +104,7 @@ scripts/certificates.sh
 ./build/bin/nanommo_login
 ```
 
-Then start a world in another terminal.
+Start a world in another terminal.
 
 ```bash
 ./build/bin/nanommo_server
@@ -112,7 +112,7 @@ Then start a world in another terminal.
 
 | Runs | What it is | Port |
 |---|---|---|
-| `docker compose up` | MySQL, Redis, Consul, and the saver that takes players from Redis to MySQL | 3306, 6379, 8500 |
+| `docker compose up` | MySQL, Redis, Consul, and the saver moving players from Redis to MySQL | 3306, 6379, 8500 |
 | `scripts/certificates.sh` | The certificates, once. More in [TLS](accounts.md#tls) | |
 | `nanommo_login` | The login server | 7778 |
 | `nanommo_server` | A world, Ember | 7777 TCP and UDP, 9464 for metrics |
@@ -130,21 +130,18 @@ Then start a world in another terminal.
 ./build/bin/nanommo_client
 ```
 
-| Screen | Do |
-|---|---|
-| Login | The server, `localhost` here, a name and a password, then Make an account the first time, and Log in after |
-| Worlds | Ember, with the arrow keys and Enter, or a click |
-| Characters | New character, or straight there with nobody yet. Choose a name, a build, a skin and hair, and Create. Then Enter the world |
+Log in at `localhost` with a name and password (Make an account the first time), pick Ember, and
+create a character with a name, build, skin and hair.
 
 | Key | Does |
 |---|---|
 | W A S D, or the arrows | Walk, away from the camera |
 | Shift | Run |
 | A click on a monster | Picks it |
-| Space | Strikes the monster picked, running up to it first |
-| 1 to 8 | The skills on the bar along the bottom |
+| Space | Strikes the picked monster, running up to it first |
+| 1 to 8 | The skills on the bottom bar |
 | A double click on the ground | Walks there |
-| Q and E, or dragging with the right button | Turn the camera |
+| Q and E, or a right-button drag | Turn the camera |
 | The mouse wheel | Zooms |
 | M | The map |
 | I | The bag |
@@ -154,32 +151,20 @@ Then start a world in another terminal.
 | K | Crafting |
 | H | The help, with these keys and more |
 | O | The settings |
-| Enter | The chat, and `/g` and a space before a line for your guild |
+| Enter | The chat, with `/g` and a space before a line for the guild |
 | Escape | Closes what's open, or opens the menu, with Settings and Log out |
 
-On a phone, or in a page opened with `?touch=1`, fingers play it.
-
-| Touch | Does |
-|---|---|
-| The stick, in the bottom left | Walks, and pushed far, runs |
-| A tap on the ground | Walks there |
-| A tap on a monster | Picks it, and a tap on its frame lets go |
-| The big button, in the bottom right | Strikes the monster picked, running up to it first |
-| The buttons round it | The skills, a page at a time |
-| A finger dragged across the world, or two pinched | Turn the camera, or zoom |
-| The bag's button, and the menu's | The bag, and the other windows |
-
-More in [Gameplay](gameplay.md), on a phone in [Phones](phones.md), and as an Android app in
+On a phone, or in a page opened with `?touch=1`, touch controls replace these
+([Phones](phones.md#fingers)). More in [Gameplay](gameplay.md), and for the Android app in
 [The client on Android](android.md).
 
-Without the servers, `./build/bin/nanommo_client --offline`, or Play offline on the login screen,
-plays a world of the client's own, the Meadows, for you alone, without saving, as a browser
-plays it ([Offline](web.md#offline)).
+`./build/bin/nanommo_client --offline`, or Play offline on the login screen, plays a local Meadows
+world for one player, without servers or saving, as a browser does ([Offline](web.md#offline)).
 
 ## 6. Play from another computer
 
-On the computer with the servers, at `192.168.1.20` in this example, make certificates that name
-its address and start the servers.
+On the server computer, at `192.168.1.20` in this example, make certificates naming its address and
+start the servers.
 
 ```bash
 scripts/certificates.sh tls 192.168.1.20
@@ -187,15 +172,17 @@ scripts/certificates.sh tls 192.168.1.20
 NANOMMO_PUBLIC_HOST=192.168.1.20 ./build/bin/nanommo_server
 ```
 
-`scripts/certificates.sh` ends with the SHA-256 fingerprint of the authority it made. On the other
-computer, a client downloaded at the same version takes `192.168.1.20` in the login screen's Server
-row, and at the first login it shows the fingerprint of the authority the server sent, with Trust
-for when the two match. A copy of the repository built there checks a server it hasn't trusted
-with its own `tls/ca.crt`, which isn't this server's, and takes the server's authority copied into
-its authorities folder for the address, which comes first. The folder is beside the settings, in
-`~/.config/nanommo/authorities` on Linux and `~/Library/Application Support/nanoMMO/authorities`
-on macOS. These commands, on the other computer, copy the servers' `ca.crt` into that folder and
-start the client.
+`scripts/certificates.sh` ends with the SHA-256 fingerprint of the authority it made.
+
+- A downloaded client at the same version takes `192.168.1.20` in the Server row and, at the first
+  login, shows the server authority fingerprint with Trust for when the two match.
+- A client built from another clone checks an untrusted server against its own `tls/ca.crt`, which
+  doesn't match. A copy of the server's authority in the authorities folder for that address takes
+  precedence. The folder sits beside the settings, in `~/.config/nanommo/authorities` on Linux and
+  `~/Library/Application Support/nanoMMO/authorities` on macOS.
+
+On the other computer, these commands copy the server `ca.crt` into that folder and start the
+client.
 
 ```bash
 mkdir -p ~/.config/nanommo/authorities
@@ -206,8 +193,8 @@ scp you@192.168.1.20:nanoMMO/tls/ca.crt ~/.config/nanommo/authorities/server-192
 | Why | |
 |---|---|
 | `scripts/certificates.sh tls 192.168.1.20` | The certificate has to name the address the client asks for |
-| `NANOMMO_PUBLIC_HOST` | A world tells players where to find it, and it's `localhost` without this |
-| The fingerprint, or the copied file | The client trusts the authority that signed the servers' certificate once its player compared its fingerprint, or once its file is in the authorities folder for the address |
+| `NANOMMO_PUBLIC_HOST` | A world tells players where to find it, `localhost` without this |
+| The fingerprint, or the copied file | The client trusts the authority signing the server certificate once its player compared the fingerprint, or once its file is in the authorities folder for the address |
 | The same version | The login server turns away a client of another minor version |
 | A firewall | Let in 7778 over TCP and 7777 over TCP and UDP, with `sudo ufw allow 7778/tcp && sudo ufw allow 7777` |
 | macOS | Give the terminal Local Network access, in System Settings, Privacy & Security, Local Network |
@@ -226,26 +213,26 @@ scp you@192.168.1.20:nanoMMO/tls/ca.crt ~/.config/nanommo/authorities/server-192
 
 | You see | Why | Do |
 |---|---|---|
-| `cmake: command not found`, or `CMake 3.28 or higher is required` | No CMake, or an old one | `scripts/doctor.sh` says which, and what to install |
-| `too old for C++23` from `scripts/doctor.sh`, or errors at `this auto self` | A compiler from before the parts of C++23 the game uses, such as Ubuntu 24.04's GCC 13 | GCC 14, as in step 2. CMake keeps the compiler of its first run, so `rm -rf build` before building again |
-| `permission denied while trying to connect to the Docker daemon socket` | Docker is the docker group's | `sudo usermod -aG docker $USER`, then log out and in again |
-| `the --mount option requires BuildKit` | No buildx | `sudo apt install docker-buildx` |
+| `cmake: command not found`, or `CMake 3.28 or higher is required` | CMake is missing or old | `scripts/doctor.sh` says which, and what to install |
+| `too old for C++23` from `scripts/doctor.sh`, or errors at `this auto self` | A compiler predating the C++23 features the game uses, such as Ubuntu 24.04's GCC 13 | GCC 14, as in step 2. CMake keeps the compiler of its first run, which makes `rm -rf build` necessary before rebuilding |
+| `permission denied while trying to connect to the Docker daemon socket` | Docker belongs to the docker group | `sudo usermod -aG docker $USER`, then log out and in again |
+| `the --mount option requires BuildKit` | buildx is missing | `sudo apt install docker-buildx` |
 | `could not determine a constructor for the tag '!override'` | Compose 1, from `apt install docker-compose` | `sudo apt install docker-compose-v2`, and `docker compose`, with a space |
-| `address already in use`, or `port is already allocated` | Something else holds one of the ports | `scripts/doctor.sh` says who |
-| Renderer, Sea and other client tests fail, and `DISPLAY` is missing | No screen | `xvfb-run -a ctest --preset release` |
+| `address already in use`, or `port is already allocated` | Another process holds one of the ports | `scripts/doctor.sh` says which |
+| Renderer, Sea and other client tests fail, and `DISPLAY` is missing | The machine has no screen | `xvfb-run -a ctest --preset release` |
 | `No worlds are up.` | No world has registered with Consul | Start `nanommo_server`, then Refresh |
-| `its certificate doesn't name 192.168.1.20` | The certificate lacks the address you asked for | `scripts/certificates.sh tls 192.168.1.20` on the server, then start the servers again |
-| `its certificate has expired` | The servers' certificate lasts 825 days | `scripts/certificates.sh` on the server, then start the servers again |
-| `its certificate isn't from the authority we trust` | The client has another copy's `ca.crt` | Copy the server's `tls/ca.crt` into the authorities folder as `server-<address>_7778.pem`, as in step 6 |
-| Another authority, with two fingerprints | The server sent a certificate from an authority other than the one trusted for its address, as after its certificates were made from scratch | Ask the server's owner, and Trust the new one once its fingerprint is theirs |
-| Another authority, whose file holds no certificate | The saved file was cut short or garbled | Compare the new fingerprint with the owner's, and Trust it |
-| `the server sends its certificate without its authority` | The servers' certificate was made before 0.116.0 | `scripts/certificates.sh` on the server, then start the servers again |
+| `its certificate doesn't name 192.168.1.20` | The certificate lacks the requested address | `scripts/certificates.sh tls 192.168.1.20` on the server, then restart the servers |
+| `its certificate has expired` | Server certificates last 825 days | `scripts/certificates.sh` on the server, then restart the servers |
+| `its certificate isn't from the authority we trust` | The client has another clone's `ca.crt` | Copy the server's `tls/ca.crt` into the authorities folder as `server-<address>_7778.pem`, as in step 6 |
+| Another authority, with two fingerprints | The server sent a certificate from an authority other than the one trusted for its address, as after its certificates were remade | Ask the owner, and Trust the new one once its fingerprint is theirs |
+| Another authority, whose file holds no certificate | The saved file was truncated or garbled | Compare the new fingerprint with the owner's, and Trust it |
+| `the server sends its certificate without its authority` | The server certificate predates 0.116.0 | `scripts/certificates.sh` on the server, then restart the servers |
 | `Ember says it's at localhost` | The world was started without its address | `NANOMMO_PUBLIC_HOST=<its address> ./build/bin/nanommo_server` |
 | `couldn't serve metrics on port 9464` | Another world runs on this machine | Give this one its own port and `NANOMMO_METRICS_PORT` |
-| `This client is 0.64.0, and the servers are 0.65.0` | The client and the servers were built at different versions | Build both at the same tag |
+| `This client is 0.64.0, and the servers are 0.65.0` | The client and servers were built at different versions | Build both at the same tag |
 | `No route to host`, on macOS | The terminal may not use the local network | System Settings, Privacy & Security, Local Network |
 | The storyteller says it can't think of a story | It isn't running | `docker compose up -d --build storyteller` |
-| `couldn't load ... background.mp3` | The music isn't in git, for its licence | The game plays without it. More in [assets/music](../assets/music/README.md) |
+| `couldn't load ... background.mp3` | The music is kept out of git for its licence | The game plays without it. More in [assets/music](../assets/music/README.md) |
 
-When a server or the client does something its logs don't explain, [Debugging](debugging.md) has
-gdb on a debug build of the game, attached to a running server, and reading a core.
+[Debugging](debugging.md) covers gdb on a debug build, attached to a running server, and reading a
+core, for behaviour the logs don't explain.

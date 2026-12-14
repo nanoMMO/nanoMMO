@@ -1,195 +1,243 @@
 # Content
 
-The game's content is data, in the `common/content` folder, which the world servers, the client and
-the bots read, so that there's one place to change it. The folder holds `campus.txtpb`,
-`factions.txtpb`, `figures.txtpb`, `items.txtpb`, `monsters.txtpb`, `npcs.txtpb`, `quests.txtpb`,
-`recipes.txtpb`, `rig.txtpb` and `skills.txtpb`, in protobuf's text format, each with its schema
-next to it, in `campus.proto`, `factions.proto`, `figures.proto`, `items.proto`, `monsters.proto`,
-`npcs.proto`, `quests.proto`, `recipes.proto`, `rig.proto` and `skills.proto`. The figures are the players' bodies and
-hair, and the rig is the skeleton they're built on, and how it stands, idles, walks, runs and dies
-(see [Characters](graphics.md#characters)). The thirteen items are the sword, a health potion, a
-bone, a leather cap and tunic, the Ashlands' blade and buckler, the clothes a new player starts in,
-a linen shirt, cloth trousers and plain shoes, leather boots, and a bone buckler and a bone sword,
-which recipes make. The seven kinds of monster are the skeleton, the Ash Skeleton and the Crypt
-Skeleton, the last two with a skill each, a boss, the Bone Colossus, with four (see
-[The world boss](gameplay.md#the-world-boss)), and Campus Martius's Warden of Mars, Guardian and
-Tower (see [Campus Martius](gameplay.md#campus-martius)). There are nine kinds of NPC, three quests (see
-[Quests](gameplay.md#quests)), sixteen skills (see [Skills](gameplay.md#skills)), three recipes (see
-[Crafting](gameplay.md#crafting)) and three factions (see [Factions](gameplay.md#factions)), with
-their hours and bases in Campus Martius (see [Campus Martius](gameplay.md#campus-martius)).
+The game content is data in `common/content`, which the world servers, the client and the bots read.
+Each file is in protobuf text format, with its schema beside it, and its first two lines,
+`# proto-file:` and `# proto-message:`, name that schema for editors and tools that check text protos
+and complete their fields.
 
-- An item, or a kind of monster or NPC, has an id and a name, and parts that each side reads what it
-  needs from. A weapon's `weapon` and a monster's `fight` are the server's, with reach, swing and
-  hit times, damage, and for a monster, its sight, its leash and how far it wanders. A `look` is the
-  client's, with a monster's body, what it holds and the skill it swings with, an item's sword, its
-  length or height, where a weapon is held, an item's icon and tint, a monster's tint, or that it's a
-  `tower`, which the client draws in stones, without a body, and an NPC's skin, hair colour, way to wear its hair,
-  weapon and clothes, and the colour of what it wears that's dyed. A monster's level, health,
-  experience, loot and gold are the server's too.
-- A kind of monster's `skills` are big blows it telegraphs (see
-  [Monsters' skills](gameplay.md#monsters-skills)), each with an `id` from one among its kind's, a
-  `name`, and a `shape`, which is `CIRCLE`, all round the monster, or `CONE`, in front of it, as
-  wide as its `arc`, in degrees. Its `size` is how far out the shape goes, in metres, `telegraph_ms`
-  how long it shows before the skill lands, and `color` its colour, which the clients draw, while
-  its `damage`, its `cooldown_ms`, from when it starts, and its `range`, how near the player the
-  monster fights has to be for it to start, are the server's.
-- A kind with `phases` is a boss. Each phase has the `health` it starts at, in percent of the
-  boss's most, the first at 100, its `skills`, by their ids among its kind's, which the boss uses
-  in that phase alone, in the kind's order, and its `adds`, so many monsters of a `kind`, by its
-  id, which come round the boss as the phase starts. A kind's `respawn_ms` is how long it lies dead,
-  ten seconds without one. Where each phase starts is the clients' too, as a boss's bar marks it,
-  while its skills, its adds and the respawn are the server's.
-- An item is the parts it has, and no type. `stack` says how many go in a slot of a bag, `equip`
-  where it's worn and what it adds, as `modifiers` of `STAT_DAMAGE`, `STAT_HEALTH` or
-  `STAT_ARMOUR`, `use` what using one does and how often, and `rolls` the modifiers each one gets
-  as it's made, from `min` to `max`. A new kind of item that puts parts we have together is
-  another entry, and needs no code. The kit, `starting`, is what a new player starts with, and
-  `retired` lists the ids of items that are gone, which no item can take again. A skill's `effect` is
-  the server's, and its `look` the client's, with its icon, its move and its fx. The client shows a
-  skill's level and cooldown too, so those are in both. `starting` names the skills every new
-  player knows, `attack` the swing on Space, which every player knows, and a kind of NPC's
-  `teaches` the skills it teaches, by id.
-- A recipe is something a player can make from their bag, wherever they are. It has its `inputs`,
-  each an `item` and a `count`, which it takes, its `output`, the same, which it makes, how many
-  `seconds` that takes, and the `level` it needs. Every player knows each recipe of their level or
-  below, so there's no list of who knows what. Each of its items is at most a slot's worth, so that
-  what it makes always has room in a slot that what it takes has emptied.
-- A faction is a side a player swears to, for good. It has its `id`, its `name`, its `color`, as
-  0xRRGGBBAA, which marks its players by their names, and its `herald`, the kind of NPC who swears
-  players to it, by id. A herald is a kind of NPC like any other, dressed in its faction's colour
-  in the NPCs file, so a faction with no herald standing anywhere can't be joined. A player's
-  faction is saved by its id.
-- The campus file is when each world's Campus Martius opens, its `openings`, each an `hour` and a
-  `minute` in UTC, for how many `minutes` each time, every day at 19:00 for 30 now, and its
-  `bases`, each a `faction`, by id, and where its players come into the field, and back to life,
-  `x` and `z` in metres from its middle, and its `points`, the standards on the field, each with an
-  `id`, a `name`, where it stands, `x` and `z`, and two kinds of monster by their ids, its `warden`,
-  the boss that holds it as Campus Martius opens, and its `guardian`, the boss that holds it for a
-  faction that takes it, and its `towers`, each a `faction`, by id, where it stands, `x` and `z`, and
-  its `kind` of monster, the Tower, which has no `fight`, as it does nothing back (see
-  [Campus Martius](gameplay.md#campus-martius)). `ClosesAt`, `NextOpening`, `BaseOf` and `PointOf`,
-  in `common/content/campus.h`, read it, for the servers, for the herald's window, which says when it
-  opens, and for the clients, which name each standard.
-- The figures file's skins, hair colours and ways to wear the hair, its `hairs`, and the rig's
-  `builds` are what a player chooses from as they make their character (see
-  [Making a character](gameplay.md#making-a-character)). A `Hair`'s `name` and a `Build`'s are
-  what that screen calls them, from "Short" to "Bald", and "Slight" and "Broad", or, without one,
-  its number. A character's looks are places in those lists, so a new one goes at the end, as one
-  put in before the end, or taken out, changes the looks of everyone who chose one after it. A
-  character from before there were looks to choose has the looks its id picks, by how many each
-  list has, so any new one changes most of theirs.
-- The names, and the quests' words, are English, which `ClientHash` hashes and the servers say.
-  The client translates each as it shows it, by its kind and id, such as `item 8`, so a language
-  changes nothing in the content (see [Translations](translations.md#how-it-works)), and a
-  server's sentence names the content by its id, for the client to say in its player's language.
-  Each item has a plural too, "a Bone" and "$0 Bones", for so many of it in a server's sentence.
-- Monsters with a fixed home, camps of monsters and NPCs name their kind by id, and their land by
-  name. A quest names its giver's kind of NPC, the kind of monster it asks for and its prizes by id,
-  a recipe what it takes and makes, and a faction its herald's kind of NPC.
-- Each file's first two lines, `# proto-file:` and `# proto-message:`, name its schema, so that
-  editors and tools that know text protos can check it and complete its fields.
-- `common/content/content.h` (`nanommo_content`) reads the folder with protobuf's `TextFormat`, so a field
-  the schema doesn't have, or a value of the wrong type, is an error with the file and the line it's
-  on. Then it checks what types can't, namely that every item and kind has an id, no two share one,
-  an item's parts go together (a weapon is held in the main hand, what's worn has a slot, and what
-  stacks isn't worn and doesn't roll), a roll goes from less to more, the kit's items are in the
-  file and fit in a slot, no item has a retired id, each spawn and camps names a kind and a land we
-  have, no monster with a fixed home has a leash that reaches the middle of its land, where players
-  come back to life, each skill has a level and lands before it's over, each starting skill is in
-  the file, each monster's skill has an id of its own among its kind's, a size, an arc if it's a
-  cone, a range of more than nothing and no more than its size, so that whoever it starts on is in
-  it, a telegraph of half a second at least (`kShortestTelegraph`), and a cooldown no shorter than
-  that, each boss's first phase starts at 100%, each phase after it below the one before and above
-  nothing, uses skills its kind has, and calls up some of a kind in the file, and each
-  drop has a chance from nothing to one, and goes from fewer to more, as a monster's gold goes from
-  less to more, each kind of NPC has a skin, each quest has a giver, asks for some kills, and
-  gives some of each of its prizes, and each recipe has a level, takes some time and something,
-  and takes and makes some of each of its items, each faction has a colour and a herald, which
-  no other has, and Campus Martius opens at least once a day, at times of day, for some minutes and
-  no more than a day, with no base for no faction, nor two for one, and each standard has an id and
-  a name, and no two have one id. Once every
-  file is read, `CheckContent` checks what no file can on its own, that each item a monster
-  drops is in the items file, each skill a trainer teaches is in the skills file, each NPC's hair is
-  in the figures file and its clothes in the items file, each quest's giver, monster and prizes are in
-  theirs, each item a recipe takes or makes is in the items file, no more of it than go in a slot,
-  each part of a figure, a way to wear the hair or an item is on a joint of the rig, each
-  faction's herald is in the NPCs file, each faction has a base in Campus Martius, and each base is
-  for a faction in the factions file and on the field, inside its clearing, and each standard is on
-  the field too, and its warden and guardian are kinds of monster in the monsters file that are
-  bosses and call up no adds, as adds are the world's own monsters and the standards' bosses aren't,
-  and each tower is for a faction in the factions file, on the field, and of a kind in the monsters
-  file whose look is a tower. The server, the client and the bots don't start without good
-  content.
-- Ids start at one, and an item or a kind keeps its id for good, as they're saved and sent by id.
-  Protobuf leaves a zero out, so the client takes a missing weapon or kind as one it already knows.
-- Each player's bag holds its items by their ids (see [Items](gameplay.md#items)), saved with the rest of the
-  player (see [Saving players](saving.md)). A player who's never had a bag gets the kit, so
-  the database doesn't need to know what's in it. What's in a player's main hand is still saved
-  in the `weapon` column of the `players` table from V5, for the servers from before bags.
-- Players' weapons, and monsters and NPCs, go to the clients by id, once a second, with the names
-  and levels, and the client looks up the name and the look in its content. The fields that carried
-  them before, a monster's name and an NPC's name, colour, radius and whether it talks, are reserved
-  in `nanommo.proto`, so that no new field takes their numbers. The client draws a monster of a kind
-  it doesn't have as a cube.
-- The world servers and the bots read the folder from `common/content` in the repository they were
-  built from, from `content` beside them in the servers' download, or from `NANOMMO_CONTENT`, which
-  their images set to their own copy, in `/usr/local/share/nanommo/content`.
-  The build copies the files next to the client, which reads them from there.
+| File | Schema | Holds | See |
+|---|---|---|---|
+| `items.txtpb` | `items.proto` | 13 items, the kit (`starting`), `retired` ids | [Items](gameplay.md#items) |
+| `monsters.txtpb` | `monsters.proto` | 7 kinds of monster, fixed homes, camps | [The world boss](gameplay.md#the-world-boss), [Campus Martius](gameplay.md#campus-martius) |
+| `npcs.txtpb` | `npcs.proto` | 9 kinds of NPC, where each NPC stands | |
+| `quests.txtpb` | `quests.proto` | 3 quests | [Quests](gameplay.md#quests) |
+| `skills.txtpb` | `skills.proto` | 16 skills, `starting`, `attack` | [Skills](gameplay.md#skills) |
+| `recipes.txtpb` | `recipes.proto` | 3 recipes | [Crafting](gameplay.md#crafting) |
+| `factions.txtpb` | `factions.proto` | 3 factions | [Factions](gameplay.md#factions) |
+| `campus.txtpb` | `campus.proto` | Campus Martius hours, bases, standards, towers | [Campus Martius](gameplay.md#campus-martius) |
+| `figures.txtpb` | `figures.proto` | the players' bodies and hair | [Characters](graphics.md#characters) |
+| `rig.txtpb` | `rig.proto` | the skeleton, how it stands, idles, walks, runs and dies, `builds` | [Characters](graphics.md#characters) |
 
-Each side reads its own copy, so a client and a world have to agree on what the client reads. Each
-world works out its `ClientHash`, a 64-bit FNV-1a of the figures and the rig, which the clients
-draw the players from, so that a character's looks draw the same on each, and of the ids, names
-and looks, what the bag shows of each item, which is all of it but its weapon, the skills' levels
-and cooldowns, the monsters'
-skills but for their damage, cooldowns and ranges, where each boss's phases start, what each trainer teaches, and all of each quest, each recipe and each faction, and Campus Martius's hours, bases, standards and towers, serialized deterministically, registers it with Consul, and the login server
-lists it with the world. The fights and the skills' effects stay out of it, so that changing a
-sword's damage or a skeleton's leash needs no new client.
-A client lists a world with other content than its own as such, and doesn't log in to it. The servers
-and the client print their hash as they start.
+| Content | Entries |
+|---|---|
+| Items | Sword, Health Potion, Bone, Leather Cap, Leather Tunic, the Ashlands' Ash Blade and Ash Buckler, the starting Linen Shirt, Cloth Trousers and Plain Shoes, Leather Boots, and the crafted Bone Buckler and Bone Sword |
+| Monsters | Skeleton, Ash Skeleton and Crypt Skeleton (the last two with a skill each), the boss Bone Colossus (four skills), and Campus Martius's Warden of Mars, Guardian and Tower |
 
-A change to the content, such as the sword's reach, is an edit to a file and a restart of the world
-servers, and a rebuild of the client when it changes what the client reads. A new item or kind is
-another entry, with the next id, as the Ash Skeleton was, and a monster drops it once its kind's
-loot names it.
+#### Fields
+
+Items, kinds of monster and kinds of NPC have an `id`, a `name` and parts, from which the server and
+the client each read what they need.
+
+| Part | Read by | Holds |
+|---|---|---|
+| item `weapon` | server | reach, swing and hit times, damage |
+| monster `fight` | server | reach, swing and hit times, damage, sight, leash, wander distance |
+| monster level, health, experience, loot, gold | server | |
+| item `look` | client | sword, length or height, grip on a weapon, icon, tint |
+| monster `look` | client | body, what it holds, the skill it swings with, tint, `tower` (drawn in stones, without a body) |
+| NPC `look` | client | skin, hair colour, hair, weapon, clothes, the colour of what is dyed |
+
+A monster's `skills` are telegraphed blows ([Monsters' skills](gameplay.md#monsters-skills)).
+
+| Field | Read by | Meaning |
+|---|---|---|
+| `id` | both | unique among its kind's skills |
+| `name` | client | |
+| `shape` | client | `CIRCLE` round the monster, or `CONE` in front of it, `arc` degrees wide |
+| `size` | client | how far out the shape goes, in metres |
+| `telegraph_ms` | client | how long the shape shows before the skill lands |
+| `color` | client | |
+| `damage` | server | |
+| `cooldown_ms` | server | counted from the start of the skill |
+| `range` | server | how near its target has to be for the skill to start |
+
+A kind with `phases` is a boss. A phase has the `health` it starts at, in percent of the boss
+maximum (the first at 100), its `skills`, as ids among the kind's, which the boss uses in that phase
+and in the kind's order, and its `adds`, a count of a `kind` that appears round the boss as the
+phase starts. The client marks phase starts on the boss bar, while skills, adds and `respawn_ms`
+(10 s when unset) are the server's.
+
+An item has parts and no type, which makes a new item that combines existing parts a new entry
+without code.
+
+| Field | Meaning |
+|---|---|
+| `stack` | how many fit in a bag slot |
+| `equip` | the slot it is worn in, and `modifiers` of `STAT_DAMAGE`, `STAT_HEALTH` or `STAT_ARMOUR` |
+| `use` | what using one does, and how often |
+| `rolls` | modifiers rolled as each one is made, from `min` to `max` |
+| `starting` | the kit a new player gets |
+| `retired` | ids of removed items, which no item can take again |
+
+A skill has its `effect` for the server, and its `look` (icon, move, fx) for the client, while
+level and cooldown are read by both. `starting` lists the skills new players know, `attack` is the
+Space swing that all players know, and a kind of NPC's `teaches` lists skill ids.
+
+A recipe is made from the bag anywhere. It has `inputs` (an `item` and a `count` each), which it
+consumes, an `output` of the same shape, the `seconds` it takes and the `level` it needs. Players
+know all recipes at or below their level, which leaves no per-player list to store. Each item count
+is at most one slot, which guarantees the output a slot that the inputs emptied.
+
+A faction is sworn to permanently. It has an `id`, a `name`, a `color` as 0xRRGGBBAA that marks its
+players' names, and a `herald`, the id of the NPC kind who swears players in. Heralds are ordinary
+NPC kinds, dressed in the faction colour in the NPCs file, and a faction whose herald stands in no
+land can't be joined. A player's faction is saved by id.
+
+The campus file holds Campus Martius.
+
+| Field | Holds |
+|---|---|
+| `openings` | `hour` and `minute`, UTC |
+| `minutes` | how long each opening lasts (now daily at 19:00 for 30) |
+| `bases` | a `faction` id and `x`, `z` in metres from the centre, where its players enter and respawn |
+| `points` | standards, with `id`, `name`, `x`, `z`, the `warden` boss kind that holds it at the opening and the `guardian` boss kind that holds it for a faction that takes it |
+| `towers` | a `faction`, `x`, `z` and its `kind`, the Tower, which has no `fight` |
+
+`ClosesAt`, `NextOpening`, `BaseOf` and `PointOf` in `common/content/campus.h` read it for the
+servers, for the herald window, which shows the next opening, and for the clients, which name the
+standards.
+
+The skins, hair colours and `hairs` of the figures file, and the `builds` of the rig, are the choices
+in [Making a character](gameplay.md#making-a-character). A `Hair` or `Build` `name` labels it there
+("Short" to "Bald", "Slight" and "Broad"), and a choice without one shows its number. A character's
+looks are indices into these lists, which means new entries go at the end, since inserting or
+removing one changes the looks of all characters who chose a later entry. Characters from before
+looks could be chosen get looks picked by their id from the size of each list, and a new entry
+changes most of theirs.
+
+#### Text and references
+
+Names and quest text are English, hashed by `ClientHash` and used by the servers. The client
+translates them by kind and id, such as `item 8`, as it shows them, which keeps languages out of the
+content ([Translations](translations.md#how-it-works)), and server sentences name content by id for
+the client to say in its player's language. Items also have a plural, "a Bone" and "$0 Bones", for
+server sentences.
+
+Fixed-home monsters, camps and NPCs name their kind by id and their land by name. A quest names its
+giver's NPC kind, its monster kind and its prizes by id, a recipe names its items, and a faction its
+herald's NPC kind.
+
+#### Validation
+
+`common/content/content.h` (`nanommo_content`) reads the folder with protobuf's `TextFormat`, which
+reports a field missing from the schema, or a value of the wrong type, with its file and line. The
+server, the client and the bots refuse to start on content that fails. Each file is then checked for
+what types can't express.
+
+- Items and kinds have ids, all unique.
+- An item's parts agree. A weapon is held in the main hand, worn items have a slot, and stackable
+  items are neither worn nor rolled. Rolls go from less to more.
+- The kit's items exist and fit in a slot, and no item has a retired id.
+- Spawns and camps name a kind and a land that exist, and a fixed-home monster's leash stays short
+  of the middle of its land, where players respawn.
+- Skills have a level and hit before their cast ends. Starting skills exist.
+- A monster skill has an id unique among its kind's, a size, an arc when it's a cone, a range above
+  zero and at most its size (which puts its target inside it), a telegraph of at least 500 ms
+  (`kShortestTelegraph`), and a cooldown at least as long.
+- A boss's first phase starts at 100%, and later ones below the one before and above zero, using
+  the kind's skills and calling up a positive count of a kind in the file.
+- Drop chances are between 0 and 1, drop counts and gold go from less to more.
+- NPC kinds have a skin. Quests have a giver, a kill count and a positive count of each prize.
+- Recipes have a level, a duration, inputs, and a positive count of each item.
+- Factions have a colour and a herald, which no other faction shares.
+- Campus Martius opens at least once a day, at valid times of day, for between 1 minute and a day,
+  with each base for a faction and at most one per faction. Standards have an id and a name, and
+  ids are unique.
+
+Once all files are read, `CheckContent` checks references across them.
+
+- Monster drops are in the items file, trainers' skills in the skills file, NPC hair in the figures
+  file and NPC clothes in the items file.
+- Quest givers, monsters and prizes exist, and recipe items exist in counts of at most a slot.
+- Parts of figures, hairs and items sit on joints of the rig.
+- Faction heralds are in the NPCs file, and each faction has a Campus Martius base.
+- Bases are for a faction in the factions file, inside the clearing of the field.
+- Standards are on the field, with a warden and a guardian that are boss kinds in the monsters file
+  without adds, since adds are the world's monsters and the standards' bosses aren't.
+- Towers are for a faction in the factions file, on the field, of a monster kind whose look is a
+  tower.
+
+#### Ids, bags and the wire
+
+- Ids start at 1, and an item or kind keeps its id for good, as both are saved and sent by id.
+  Protobuf omits a zero, and the client reads a missing weapon or kind as one it knows.
+- A bag holds items by id ([Items](gameplay.md#items)), saved with the player
+  ([Saving players](saving.md)). A player without a bag gets the kit, which keeps the kit out of the
+  database. The main-hand item is still saved in the `weapon` column of `players`, from V5, for
+  servers from before bags.
+- Player weapons, monsters and NPCs go to clients by id, once a second with names and levels, and
+  the client looks up name and look in its own content. The old fields for a monster's name and an
+  NPC's name, colour, radius and talking are reserved in `nanommo.proto`. A monster of an unknown
+  kind is drawn as a cube.
+
+| Reader | Content folder |
+|---|---|
+| world servers and bots, from a checkout | `common/content` in the repository they were built from |
+| world servers, from the servers' download | `content` beside them |
+| world servers and bots, with `NANOMMO_CONTENT` set | that folder, which their images set to their own copy in `/usr/local/share/nanommo/content` |
+| client | the copy the build puts next to it |
+
+#### Client hash
+
+Each side reads its own copy, which a client and a world have to agree on. A world computes
+`ClientHash`, a 64-bit FNV-1a over the deterministic serialization of what the client reads, which
+covers the following.
+
+- The figures and the rig, which draw characters the same on both.
+- Items without their `weapon`.
+- Monster kinds' ids, names, looks, skills without `damage`, `cooldown_ms` and `range`, and phase
+  start health.
+- NPC kinds' ids, names, `talks`, looks and `teaches`.
+- Quests, recipes, factions and the campus file in full.
+- Skills without their `effect`.
+
+The world registers the hash with Consul, and the login server lists it with the world. A client
+marks a world whose hash differs from its own and doesn't log in to it. Servers and client print
+their hash at start. Fights and skill effects stay out, which lets a sword's damage or a skeleton's
+leash change without a new client.
+
+A content change, such as the sword's reach, is a file edit and a restart of the world servers, plus
+a client rebuild when it touches what the client reads. A new item or kind is a new entry with the
+next id, as the Ash Skeleton was, and a monster drops an item once its kind's loot names it.
 
 ## Checked as a graph
 
-What `CheckContent` can't tell is whether a player can ever get to each thing, and so whether
-there's a quest whose giver stands in no land, a monster with no spawn or camps, an item nothing
-drops, gives or makes, or a recipe that takes one. Nor whether recipes go round, making something
-from nothing. The content tests (`common/content/graph_test.cc`) check that, as a graph, in
-[smollerGraph](https://github.com/nenuadrian/smollerGraph), the graph database from its own series,
-which the build fetches at a version
+`CheckContent` can't tell whether a player can reach each thing, such as a quest whose giver stands
+in no land, a monster without spawns or camps, an item that no drop, gift or recipe
+produces, or a recipe that takes one, nor whether recipes loop. The content tests (`common/content/graph_test.cc`)
+check this as a graph in [smollerGraph](https://github.com/nenuadrian/smollerGraph), the graph
+database from its own series, which the build fetches at a pinned version
 ([decision 40](decisions/0040-check-the-content-as-a-graph-with-smollergraph.md)).
 
-- `AddContentGraph` (`common/content/graph.h`) adds a node for a new player and for each land, kind of
-  monster and NPC, quest, item, skill, recipe and faction, labelled `Player`, `Land`, `Monster`,
-  `Npc`, `Quest`, `Item`, `Skill`, `Recipe` and `Faction`, and a relationship for each way a player
-  gets from one to the next. They're `STARTS_IN`, `STARTS_WITH`, `KNOWS`, `GATE`, `SPAWNS`, `STANDS`,
-  `DROPS`, `SUMMONS`, `GIVES`, `REWARDS`, `TEACHES`, `NEXT`, `CRAFTS`, `MAKES`, `ENLISTS`, from a
-  herald to their faction, and `FIGHTS_IN`, from each faction with a base there to Campus Martius,
-  which has no gate. Campus Martius `SPAWNS` each standard's warden and guardian, and its towers' kind, which no spawn in
-  the monsters file has. A quest `ASKS_FOR` its monster, which is what finishing it takes.
-- Each item a recipe takes goes `INTO` it, which isn't a way, as a path reaches a node through any
-  one way in, and a recipe needs all it takes. So `AddContentGraph` ends in rounds. Each asks for
-  the items a new player reaches, by the shortest paths `Unreachable` asks for, and adds a `CRAFTS`
-  from the new player to each recipe whose items they all are, so that what it `MAKES` is reached.
-  What that makes may go into another recipe, as the Bone Sword goes into the Ash Blade, so the
-  rounds go on until one crafts nothing new. The game's recipes take two, and a third that crafts
-  nothing.
-- `Unreachable` lists each node no path from a new player reaches, and each quest whose monster is
-  out of reach, so a faction whose herald stands in no land is "Victoria, a faction". The test on
+`AddContentGraph` (`common/content/graph.h`) adds nodes for a new player and for each land, monster
+kind, NPC kind, quest, item, skill, recipe and faction, and a relationship for each way a player
+gets from one to the next.
+
+| Group | Names |
+|---|---|
+| Labels | `Player`, `Land`, `Monster`, `Npc`, `Quest`, `Item`, `Skill`, `Recipe`, `Faction` |
+| Ways | `STARTS_IN`, `STARTS_WITH`, `KNOWS`, `GATE`, `SPAWNS`, `STANDS`, `DROPS`, `SUMMONS`, `GIVES`, `REWARDS`, `TEACHES`, `NEXT`, `CRAFTS`, `MAKES`, `ENLISTS` (herald to faction), `FIGHTS_IN` (faction with a base to Campus Martius, which has no gate) |
+| Not ways | `ASKS_FOR` (quest to its monster), `INTO` (item to a recipe that takes it) |
+
+- Campus Martius `SPAWNS` the standards' wardens and guardians and the towers' kind, which no spawn
+  in the monsters file has.
+- A path reaches a node through one way in, while a recipe needs all of its inputs, so
+  `AddContentGraph` ends in rounds. A round asks for the items a new player reaches, by the shortest
+  paths `Unreachable` uses, and adds a `CRAFTS` from the new player to each recipe whose inputs are
+  all reached, which reaches what it `MAKES`. Rounds repeat until one adds no new recipe, since an
+  output can feed another recipe, as the Bone Sword feeds the Ash Blade. The game's recipes take two
+  rounds, plus a third that adds no recipe.
+- `Unreachable` lists nodes that no path from a new player reaches, and quests whose monster is out
+  of reach, so a faction whose herald stands in no land shows as "Victoria, a faction". The test on
   the game's content expects none.
-- `Cycles` lists each item that goes back into itself through recipes, with the way round, such as
+- `Cycles` lists items that lead back into themselves through recipes, with the loop, such as
   `Bone goes back into itself: (Bone)-[:INTO]->(Bind a Bone Sword)-[:MAKES]->(Bone Sword)-[:INTO]->...`.
-  smollerGraph's Cypher can't give one variable to both ends of a path, and its shortest path from a
-  node to itself is the node alone, so it's two queries, joined in C++. One is a shortest path from
-  each recipe to each item it leads to, along `MAKES` and `INTO`, and the other each item `INTO`
-  each recipe. An item whose recipe leads back to it goes round. The test on the game's content
-  expects none.
-- `nanommo_graph content content.sg` writes the graph, and prints what's out of reach and what goes
-  round, with an exit code of 1 when there's anything. smollerGraph's `sg`, built from our build with
-  `cmake --build build --target sg`, serves it with its explorer,
-  run as `build/bin/sg serve content.sg 8474`.
+  smollerGraph's Cypher can't bind one variable to both ends of a path, and its shortest path from a
+  node back to the same node is the bare node, which leaves two queries joined in C++, a shortest path from each
+  recipe to each item it leads to along `MAKES` and `INTO`, and each item `INTO` each recipe. An item
+  whose recipe leads back to it is a cycle. The test on the game's content expects none.
+- `nanommo_graph content content.sg` writes the graph and prints what is out of reach or loops,
+  exiting with 1 when it finds some. smollerGraph's `sg`, built with
+  `cmake --build build --target sg`, serves it with its explorer as `build/bin/sg serve content.sg 8474`.
 
 A new kind of link in the content needs its relationship in `common/content/graph.cc` too.
