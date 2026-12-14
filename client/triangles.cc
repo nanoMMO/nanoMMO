@@ -45,6 +45,18 @@ void Triangles::Add(Vector3 a, Vector3 b, Vector3 c, Color color) {
   }
 }
 
+void Triangles::Add(const std::array<Vector3, 3>& corners,
+                    const std::array<Vector3, 3>& normals,
+                    const std::array<Color, 3>& colors) {
+  for (std::size_t i = 0; i < 3; ++i) {
+    positions_.insert(positions_.end(),
+                      {corners[i].x, corners[i].y, corners[i].z});
+    normals_.insert(normals_.end(), {normals[i].x, normals[i].y, normals[i].z});
+    colors_.insert(colors_.end(),
+                   {colors[i].r, colors[i].g, colors[i].b, colors[i].a});
+  }
+}
+
 Mesh Triangles::Upload() const {
   Mesh mesh{};
   mesh.triangleCount = size();

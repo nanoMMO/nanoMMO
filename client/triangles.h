@@ -3,6 +3,7 @@
 
 #include <raylib.h>
 
+#include <array>
 #include <vector>
 
 namespace nanommo {
@@ -28,6 +29,12 @@ void AddFacing(std::vector<Face>& faces, Vector3 a, Vector3 b, Vector3 c,
 class Triangles {
  public:
   void Add(Vector3 a, Vector3 b, Vector3 c, Color color);
+
+  /// A triangle with a normal and a colour of its own at each corner, which
+  /// the light and the colour blend across.
+  void Add(const std::array<Vector3, 3>& corners,
+           const std::array<Vector3, 3>& normals,
+           const std::array<Color, 3>& colors);
 
   int size() const { return static_cast<int>(colors_.size() / 12); }
 
