@@ -276,16 +276,28 @@ std::vector<Face> ForgeSword(const items::Sword& sword) {
 }
 
 std::vector<Face> ForgeFlask(const items::Flask& flask) {
-  const Color liquid = GetColor(flask.has_liquid() ? flask.liquid() : 0xD83A3AFF);
+  const Color liquid =
+      GetColor(flask.has_liquid() ? flask.liquid() : 0xD83A3AFF);
   const Color glass = GetColor(flask.has_glass() ? flask.glass() : 0xCFE6EEFF);
   const Color cork = GetColor(flask.has_cork() ? flask.cork() : 0x9C6B3FFF);
   // Its radius at each height, from the bottom up: the body, two thirds full,
   // the shoulder and the neck, the lip and the cork.
   constexpr std::array<std::pair<float, float>, 15> kProfile = {{
-      {0.0f, 0.15f},  {0.015f, 0.22f}, {0.06f, 0.28f}, {0.14f, 0.32f},
-      {0.24f, 0.33f}, {0.34f, 0.31f},  {0.42f, 0.25f}, {0.48f, 0.15f},
-      {0.52f, 0.085f}, {0.68f, 0.08f}, {0.7f, 0.105f}, {0.74f, 0.105f},
-      {0.75f, 0.075f}, {0.8f, 0.085f}, {0.9f, 0.08f},
+      {0.0f, 0.15f},
+      {0.015f, 0.22f},
+      {0.06f, 0.28f},
+      {0.14f, 0.32f},
+      {0.24f, 0.33f},
+      {0.34f, 0.31f},
+      {0.42f, 0.25f},
+      {0.48f, 0.15f},
+      {0.52f, 0.085f},
+      {0.68f, 0.08f},
+      {0.7f, 0.105f},
+      {0.74f, 0.105f},
+      {0.75f, 0.075f},
+      {0.8f, 0.085f},
+      {0.9f, 0.08f},
   }};
   std::vector<Vector3> path;
   std::vector<Vector2> radii;
@@ -323,9 +335,11 @@ std::vector<Face> ForgeBone(const items::Bone& bone) {
           {0.05f, 0.05f}},
          8, 0.0f, {color, color, color, color});
   // Two knobs side by side at each end, each rounded off at both of its own.
-  constexpr std::array<std::pair<float, float>, 5> kKnob = {
-      {{0.0f, 0.02f}, {0.03f, 0.055f}, {0.08f, 0.065f}, {0.14f, 0.055f},
-       {0.2f, 0.03f}}};
+  constexpr std::array<std::pair<float, float>, 5> kKnob = {{{0.0f, 0.02f},
+                                                             {0.03f, 0.055f},
+                                                             {0.08f, 0.065f},
+                                                             {0.14f, 0.055f},
+                                                             {0.2f, 0.03f}}};
   for (const float x : {-0.05f, 0.05f}) {
     for (const bool top : {false, true}) {
       std::vector<Vector3> path;

@@ -7,6 +7,11 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.116.14 (2026-12-14)
+
+- `client/swords.cc` is formatted as clang-format 18 has it, which the code style check failed on
+  in 0.116.12 and 0.116.13, and which kept CI from building and deploying both.
+
 ## 0.116.13 (2026-12-14)
 
 - The world moves smoothly past you as you walk. You were drawn where the last 50 ms input tick
