@@ -551,35 +551,6 @@ Samples SkillSound(const skills::Look& look, uint32_t seed, bool target) {
   return sound;
 }
 
-namespace {
-
-// The partials of a struck metal bar, as a glockenspiel's: their frequencies
-// over the note's, how loud each is, and how long each rings. They aren't
-// whole multiples, which is why it shimmers where a string doesn't.
-struct Partial {
-  float ratio;
-  float gain;
-  float decay;
-};
-constexpr std::array<Partial, 5> kBell = {{{1.0f, 1.0f, 1.2f},
-                                           {2.0f, 0.5f, 0.8f},
-                                           {2.76f, 0.35f, 0.6f},
-                                           {5.4f, 0.2f, 0.35f},
-                                           {8.93f, 0.12f, 0.25f}}};
-
-Samples Bell(float seconds, float hertz) {
-  Samples bell;
-  for (const Partial& partial : kBell) {
-    Mix(bell,
-        Tone(seconds, hertz * partial.ratio, hertz * partial.ratio, 0.002f,
-             partial.decay),
-        0.0f, partial.gain);
-  }
-  return bell;
-}
-
-}  // namespace
-
 Samples Departure(uint32_t seed) {
   Noise noise(seed);
   constexpr float kLength = 1.0f;
@@ -609,17 +580,28 @@ Samples Departure(uint32_t seed) {
 
 Samples Arrival(int land) {
   const LandSound& sound = kLandSounds[land];
-  Samples arrival;
-  // Struck one after the other, low to high, over the root an octave down.
-  for (std::size_t i = 0; i < sound.chord.size(); ++i) {
-    Mix(arrival, Bell(3.0f, sound.chord[i]), 0.06f * static_cast<float>(i));
-  }
-  Mix(arrival,
-      Tone(2.0f, sound.chord[0] / 2.0f, sound.chord[0] / 2.0f, 0.15f, 0.6f),
-      0.0f);
   Noise noise(static_cast<uint32_t>(land));
-  Mix(arrival, Whoosh(noise, 0.7f, 5000.0f, 800.0f, 0.1f), 0.0f, 1.5f);
-  Normalize(arrival, 0.55f);
+  // When we land, after the air has risen to it.
+  constexpr float kLand = 0.4f;
+  Samples arrival;
+  Mix(arrival, Whoosh(noise, kLand + 0.15f, 300.0f, 3500.0f, 0.75f), 0.0f,
+      1.2f);
+  // A deep thump, falling in pitch, and the ground rumbling under it.
+  Mix(arrival, Tone(1.0f, 95.0f, 36.0f, 0.004f, 0.25f), kLand, 1.6f);
+  Mix(arrival, Hiss(noise, 1.2f, 180.0f, 0.7f, Pass::kLow, 0.005f, 0.35f),
+      kLand, 1.4f);
+  // The land's root two octaves down and its fifth, a low drone with no third
+  // to make it happy or sad, each with a twin a little sharp of it.
+  const float root = sound.chord[0] / 4.0f;
+  for (const float hertz : {root, root * 1.5f, root * 2.0f}) {
+    Mix(arrival, Tone(2.5f, hertz, hertz, 0.06f, 0.8f), kLand, 0.4f);
+    Mix(arrival, Tone(2.5f, hertz * 1.006f, hertz * 1.006f, 0.06f, 0.8f),
+        kLand, 0.4f);
+  }
+  // The air settling after it.
+  Mix(arrival, Whoosh(noise, 1.2f, 2500.0f, 250.0f, 0.1f), kLand, 0.6f);
+  Echo(arrival, 0.23f, 0.3f);
+  Normalize(arrival, 0.6f);
   return arrival;
 }
 

@@ -76,7 +76,8 @@ Samples SkillSound(const skills::Look& look, uint32_t seed, bool target);
 /// Going through a gate: a rush up, as the screen covers the world.
 Samples Departure(uint32_t seed);
 
-/// Coming out into a land: its chord, struck like bells.
+/// Coming out into a land, as we enter the world or come through a gate, which
+/// is air rising into a deep thump, and a low drone on the land's root.
 Samples Arrival(int land);
 
 }  // namespace nanommo
