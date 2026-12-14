@@ -247,7 +247,6 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
   ImGui::PopStyleVar();
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const ImVec2 corner = ImGui::GetWindowPos();
-  DrawPanel(draw, corner, {corner.x + size.x, corner.y + size.y}, 0.9f);
 
   const std::optional<int> key = HotbarKey();
   std::optional<uint32_t> used;
