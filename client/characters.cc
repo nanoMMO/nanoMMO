@@ -192,17 +192,18 @@ void Characters::Unload(Character& character) {
 }
 
 void Characters::Hold(uint32_t id, const items::Look& look, Shader shader) {
-  if (!look.has_sword()) {
+  if (!Forged(look)) {
     return;
   }
   Triangles triangles;
-  for (const Face& face : ForgeSword(look.sword())) {
+  for (const Face& face : ForgeItem(look)) {
     triangles.Add(face.a, face.b, face.c, face.color);
   }
   Model weapon = LoadModelFromMesh(triangles.Upload());
   weapon.materials[0].shader = shader;
-  // A tint makes another item of the same sword, such as the Ash Blade.
-  if (look.has_tint()) {
+  // A tint makes another item of the same sword, such as the Ash Blade, while
+  // a flask or a bone has its own colours.
+  if (look.has_sword() && look.has_tint()) {
     weapon.materials[0].maps[MATERIAL_MAP_DIFFUSE].color =
         GetColor(look.tint());
   }
@@ -226,7 +227,8 @@ void Characters::Hold(uint32_t id, const items::Look& look, Shader shader) {
       .model = weapon,
       .grip = MatrixMultiply(sized, in_hand),
       .hilt = {middle_x, box.min.y + 1.5f * look.grip() * height, middle_z},
-      .tip = {middle_x, box.max.y, middle_z}};
+      .tip = {middle_x, box.max.y, middle_z},
+      .lean = look.has_flask() ? 0.0f : -45.0f};
 }
 
 void Characters::Arm(uint32_t id, const items::Look& look, Shader shader) {
@@ -478,7 +480,7 @@ void Characters::DrawItem(uint32_t item) const {
   weapon.transform = MatrixMultiply(
       MatrixMultiply(MatrixTranslate(-middle.x, -middle.y, -middle.z),
                      MatrixScale(scale, scale, scale)),
-      MatrixRotateZ(-45.0f * DEG2RAD));
+      MatrixRotateZ(held->second.lean * DEG2RAD));
   DrawModel(weapon, {0.0f, 0.0f, 0.0f}, 1.0f, WHITE);
 }
 

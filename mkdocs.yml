@@ -13,6 +13,8 @@ nav:
       - Getting started: getting-started.md
       - Gameplay: gameplay.md
       - Content: content.md
+      - Items: items.md
+      - Skills: skills.md
       - NPCs: npcs.md
       - The island: island.md
       - Worlds and lands: worlds.md
@@ -144,6 +146,10 @@ markdown_extensions:
       pygments_lang_class: true
   - pymdownx.inlinehilite
   - pymdownx.keys
+  - pymdownx.snippets:
+      # The items' and skills' pages show the protos and entries from common/content as they are.
+      base_path: ["."]
+      check_paths: true
   - pymdownx.superfences
   - pymdownx.tabbed:
       alternate_style: true

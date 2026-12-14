@@ -26,6 +26,7 @@ items {
     icon: 0xF715
   }
 }
+# --8<-- [start:potion]
 items {
   id: 2
   name: "Health Potion"
@@ -35,15 +36,23 @@ items {
     cooldown_ms: 10000
   }
   look {
+    # A round flask of the red, under a neck of glass and a cork.
+    flask { liquid: 0xE04848FF }
+    length: 0.25
+    grip: 0.5
     icon: 0xF0C3
     tint: 0xE04848FF
   }
 }
+# --8<-- [end:potion]
 items {
   id: 3
   name: "Bone"
   stack: 50
   look {
+    bone { color: 0xE8E0C8FF }
+    length: 0.35
+    grip: 0.5
     icon: 0xF5D7
     tint: 0xE8E0C8FF
   }
@@ -411,6 +420,7 @@ items {
     }
   }
 }
+# --8<-- [start:bone-sword]
 items {
   id: 13
   name: "Bone Sword"
@@ -428,10 +438,15 @@ items {
       guard: 0.2
       droop: 0.03
       wraps: 5
+      # Bone white, with a paler edge, an ivory hilt and a leather grip.
+      steel: 0xE6DDC6FF
+      edge: 0xF6F1E4FF
+      hilt: 0xC2B596FF
+      wrap: 0x5C4838FF
     }
     length: 1.1
     grip: 0.1667
     icon: 0xF715
-    tint: 0xE8E0C8FF
   }
 }
+# --8<-- [end:bone-sword]

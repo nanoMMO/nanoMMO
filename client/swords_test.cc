@@ -46,4 +46,25 @@ TEST(Swords, TakeTheShapeTheItemGives) {
   EXPECT_FLOAT_EQ(wider.highest, 1.0f);
 }
 
+TEST(Swords, FlasksStandAndBonesHaveKnucklesAtBothEnds) {
+  const Extent flask = Measure(nanommo::ForgeFlask({}));
+  EXPECT_FLOAT_EQ(flask.lowest, 0.0f);
+  EXPECT_FLOAT_EQ(flask.highest, 0.9f);
+  EXPECT_NEAR(flask.widest, 0.33f, 0.01f);
+  const Extent bone = Measure(nanommo::ForgeBone({}));
+  EXPECT_FLOAT_EQ(bone.lowest, 0.0f);
+  EXPECT_FLOAT_EQ(bone.highest, 1.0f);
+  // The knuckles are wider than the shaft.
+  EXPECT_NEAR(bone.widest, 0.05f + 0.065f, 0.01f);
+}
+
+TEST(Swords, AnItemIsForgedFromWhatItsLookHas) {
+  nanommo::items::Look look;
+  EXPECT_FALSE(nanommo::Forged(look));
+  EXPECT_TRUE(nanommo::ForgeItem(look).empty());
+  look.mutable_flask();
+  EXPECT_TRUE(nanommo::Forged(look));
+  EXPECT_EQ(nanommo::ForgeItem(look).size(), nanommo::ForgeFlask({}).size());
+}
+
 }  // namespace

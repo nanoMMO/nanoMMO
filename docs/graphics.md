@@ -65,6 +65,8 @@ to a point.
 - An item's look can set the blade's length, width, swell and point, the guard's width and end
   bend, the grip's turns and the colours, which shapes the Ash Blade and the Bone Sword. The item's
   tint goes over the colours.
+- The same file turns a potion's flask (`ForgeFlask`) and makes a bone (`ForgeBone`) for the bag's
+  pictures, from an item's `flask` or `bone` ([Items](items.md#how-an-item-looks)).
 - The sword is scaled to its length in the file (a metre for the first) and held at its grip point
   (a sixth of the way up), placed each frame along the knuckles of the right hand bone, blade out
   past the thumb and leaning a little towards the fingers.

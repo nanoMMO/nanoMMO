@@ -90,12 +90,29 @@ message Sword {
   optional uint32 wrap = 11;
 }
 
+// A potion's flask, turned round its middle: a round body full of the
+// liquid, a neck of glass and a cork. The colours are 0xRRGGBBAA.
+message Flask {
+  optional uint32 liquid = 1;
+  optional uint32 glass = 2;
+  optional uint32 cork = 3;
+}
+
+// A bone with a knuckle of two knobs at each end of its shaft.
+message Bone {
+  // As 0xRRGGBBAA, with the knobs a shade darker.
+  optional uint32 color = 1;
+}
+
 // How an item looks: the client's part.
 message Look {
   reserved 1;
   reserved "model";
   // A sword the client forges in code, for what's held in the hand.
   Sword sword = 8;
+  // A flask or a bone the client makes in code, for the bag's picture.
+  Flask flask = 9;
+  Bone bone = 10;
   // In metres, from end to end.
   float length = 2;
   // Where the hand holds it, as a share of its length from the bottom.

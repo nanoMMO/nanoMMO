@@ -33,7 +33,7 @@ the client each read what they need.
 | item `weapon` | server | reach, swing and hit times, damage |
 | monster `fight` | server | reach, swing and hit times, damage, sight, leash, wander distance |
 | monster level, health, experience, loot, gold | server | |
-| item `look` | client | sword, length or height, grip on a weapon, icon, tint |
+| item `look` | client | sword, flask or bone, the parts it is worn as, length, grip, icon, tint ([Items](items.md)) |
 | monster `look` | client | body, what it holds, the skill it swings with, tint, `tower` (drawn in stones, without a body) |
 | NPC `look` | client | skin, hair colour, hair, weapon, clothes, the colour of what is dyed |
 

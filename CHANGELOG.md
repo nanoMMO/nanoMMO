@@ -7,6 +7,17 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.116.12 (2026-12-14)
+
+- The Health Potion is a red flask with a neck of glass and a cork, and the Bone a bone with a
+  knuckle at each end, drawn in the bag in 3D as swords are, from a `flask` and a `bone` in an
+  item's look (`ForgeFlask` and `ForgeBone` in `client/swords.cc`). The bag's picture of a flask
+  stands upright.
+- The Bone Sword is bone white, with a paler edge, an ivory hilt and a leather grip, from colours of
+  its own. Its tint, which darkened the first sword's steel, is gone.
+- The docs have pages for items and skills, with their protos, an example of each from the content
+  files and the rules the content is checked against.
+
 ## 0.116.11 (2026-12-14)
 
 - The comments in the code keep to three lines, which makes them 730 lines shorter across 186 files,

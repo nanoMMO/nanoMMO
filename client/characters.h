@@ -155,6 +155,8 @@ class Characters {
     /// Along the blade, in the model's own units.
     Vector3 hilt;
     Vector3 tip;
+    /// How far the bag's picture leans it, in degrees: a flask stands.
+    float lean;
   };
 
   const Character& For(const Figure& figure) const;

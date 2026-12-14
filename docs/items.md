@@ -1,0 +1,92 @@
+# Items
+
+An item is an entry in `common/content/items.txtpb`, in protobuf text format, whose schema is
+`common/content/items.proto`. It has parts and no type. The server reads the parts that change the
+game (`weapon`, `use`, `equip`, `rolls`, `stack`), and the client reads its `look`, which makes an
+item that combines existing parts a new entry without new code. The pictures of all items, drawn by
+the client from this file, are on the website's [About page](https://nanommo.nenuadrian.com/about/).
+
+## The schema
+
+??? note "common/content/items.proto"
+
+    ```protobuf
+    --8<-- "common/content/items.proto"
+    ```
+
+| Part | Read by | Holds |
+|---|---|---|
+| `id`, `name` | both | An id from 1, kept for good, and the English name, which `scripts/po.py` puts up for translation as `item <id>` ([Translations](translations.md)) |
+| `stack` | both | How many fit in a bag slot, one when unset |
+| `weapon` | server | Reach in metres, swing and hit times in milliseconds, damage |
+| `equip` | both | The slot it is worn in, and `modifiers` of `STAT_DAMAGE`, `STAT_HEALTH` or `STAT_ARMOUR` |
+| `use` | server | What using one does (`heal`) and its `cooldown_ms` |
+| `rolls` | server | Modifiers rolled from `min` to `max` as each one is made |
+| `look` | client | How it is drawn, below |
+
+The file also lists `starting`, the kit a new player gets, and `retired`, ids of removed items that
+no item can take again, which keeps an old save from waking up as a new item.
+
+## How an item looks
+
+The bag draws an item in 3D, turning while the pointer is over it (`client/item_previews.cc`). The
+model comes from the first of these that the look has.
+
+| Look | Drawn as | Code |
+|---|---|---|
+| `sword` | A sword forged in code, with the blade, guard, grip and colours the message sets, and the first sword's shape for what it leaves out | `ForgeSword`, `client/swords.cc` |
+| `flask` | A potion's flask turned round its middle, two thirds full of `liquid`, with a neck of `glass` and a `cork` | `ForgeFlask` |
+| `bone` | A shaft with a knuckle of two knobs at each end, in `color` | `ForgeBone` |
+| `parts` | Limbs and balls over the bones of a figure's rig, worn by a figure without a body | `client/figures.cc` |
+| `icon` alone | A Font Awesome glyph | |
+
+- `length` and `grip` size a held model and say where the hand holds it, as a share of the length
+  from the bottom.
+- `tint` multiplies a sword's colours, which made the Ash Blade from the first sword. It also
+  colours the item lying on the ground as loot and its icon in the crafting and quest windows.
+- `dyed` draws worn parts in the colour of the player who wears them, which the starting Linen
+  Shirt takes.
+- `icon` is a Font Awesome code point, shown in lists such as a quest's reward, and in the bag for
+  an item without a model.
+
+## Examples
+
+The Health Potion stacks ten to a slot, heals 40 with a 10 s cooldown, and is drawn as a red flask.
+
+```protobuf
+--8<-- "common/content/items.txtpb:potion"
+```
+
+The Bone Sword is a weapon in the main hand, with its own blade and bone-white colours.
+
+```protobuf
+--8<-- "common/content/items.txtpb:bone-sword"
+```
+
+## Adding an item
+
+1. Add an `items` entry with the next free id, one that `retired` doesn't list, and the parts it
+   needs.
+2. Give it a look, a `sword`, `flask` or `bone` with its colours, `parts` for something worn, or an
+   `icon`.
+3. Put it where players get it, as `loot` of a kind of monster (`monsters.txtpb`), a quest reward
+   (`quests.txtpb`), a recipe output (`recipes.txtpb`) or the `starting` kit.
+4. Run `scripts/po.py` to add its name and plural to the translations, and translate them in
+   `client/po/ro.po`.
+
+The servers and the client refuse a file whose items break these rules, with the item's name in
+the error (`common/content/items.cc`).
+
+| Rule | Error |
+|---|---|
+| A weapon is held in `SLOT_MAIN_HAND` | the `<name>` is a weapon, so it's held in the main hand |
+| A worn item has a slot | the `<name>` is worn, but has no slot to be worn in |
+| An item that stacks isn't worn and rolls nothing | the `<name>` stacks, so it can't be worn, or roll its own |
+| A modifier names a stat, and a roll's `min` is at most its `max` | the `<name>` adds to no stat, or rolls from `<min>` to `<max>` on `<stat>` |
+| Ids are unique and not retired | the `<name>` has the id `<id>`, which is retired |
+| The `starting` kit names items that exist, a slot's worth each | a new player starts with `<count>` of the `<name>`, which don't fit in a slot |
+
+Items without their `weapon` go into the content hash that the login server lists with each world,
+and a client marks a world whose hash differs from its own and doesn't log in to it
+([Content](content.md#client-hash)). A new look or name therefore takes a client rebuild, while a
+weapon's numbers change with a restart of the world servers.
