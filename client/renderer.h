@@ -24,6 +24,7 @@
 #include "client/reactions.h"
 #include "client/sea.h"
 #include "client/sky.h"
+#include "client/spiders.h"
 #include "client/telegraphs.h"
 #include "client/trees.h"
 #include "client/weather.h"
@@ -180,6 +181,9 @@ class Renderer {
   Model cube_;
   Model disc_;
   Model spire_;
+  /// The spider's parts, a unit sphere and a unit cylinder from y = 0 to 1.
+  Model ball_;
+  Model limb_;
   std::vector<Chunk> chunks_;
   std::unique_ptr<Sea> sea_;
   /// The land, for the shadows to lie on.
@@ -189,6 +193,7 @@ class Renderer {
   std::map<uint32_t, std::unique_ptr<Characters>> monsters_;
   std::unique_ptr<Fx> fx_;
   Reactions reactions_;
+  Spiders spiders_;
   std::unique_ptr<Sky> sky_dome_;
   std::unique_ptr<Weather> weather_;
 };

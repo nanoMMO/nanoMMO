@@ -327,9 +327,36 @@ kinds {
   }
 }
 
+kinds {
+  id: 8
+  name: "Spider"
+  level: 1
+  max_health: 40
+  experience: 40
+  fight {
+    damage: 4
+    swing_ms: 900
+    hit_ms: 600
+    reach: 1.6
+    sight: 3
+    leash: 4
+    wander: 4
+  }
+  # Its legs are the trained policy's (docs/spider.md), and its height is
+  # where its name goes, over its back.
+  look {
+    spider: true
+    height: 1.0
+  }
+  loot { item: 3 chance: 0.5 min: 1 max: 2 }
+  gold { min: 1 max: 4 }
+}
+
 spawns { kind: 1 land: "Meadows" x: -3.5 z: -3 }
 spawns { kind: 1 land: "Meadows" x: 3.5 z: -2.5 }
 spawns { kind: 1 land: "Meadows" x: 3 z: 3.5 }
+spawns { kind: 8 land: "Meadows" x: -7 z: 6 }
+spawns { kind: 8 land: "Meadows" x: 7 z: 7 }
 spawns { kind: 2 land: "Ashlands" x: -3.5 z: -3 }
 spawns { kind: 2 land: "Ashlands" x: 3.5 z: -2.5 }
 spawns { kind: 2 land: "Ashlands" x: 3 z: 3.5 }
@@ -340,6 +367,7 @@ spawns { kind: 4 land: "Meadows" x: 8 z: -44 }
 camps { kind: 1 land: "Meadows" count: 40 }
 camps { kind: 2 land: "Ashlands" count: 40 }
 camps { kind: 3 land: "Crypt" count: 24 }
+camps { kind: 8 land: "Meadows" count: 16 }
 
 # The skeletons' body, on the players' rig, which walks, runs and falls as
 # they do: a bone for each of a person's, and the ribs, the hips and a skull as

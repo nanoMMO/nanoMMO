@@ -365,11 +365,13 @@ Renderer::Renderer(const Content& content)
       cube_(LoadModelFromMesh(GenMeshCube(1.0f, 1.0f, 1.0f))),
       disc_(LoadModelFromMesh(Disc().Upload())),
       spire_(LoadModelFromMesh(Spire().Upload())),
+      ball_(LoadModelFromMesh(GenMeshSphere(1.0f, 8, 10))),
+      limb_(LoadModelFromMesh(GenMeshCylinder(1.0f, 1.0f, 8))),
       characters_(content.rig, character_shader_, content.figures),
       fx_(std::make_unique<Fx>(content.skills, cube_shader_, content.items)),
       sky_dome_(std::make_unique<Sky>()),
       weather_(std::make_unique<Weather>()) {
-  for (Model* model : {&cube_, &disc_, &spire_}) {
+  for (Model* model : {&cube_, &disc_, &spire_, &ball_, &limb_}) {
     model->materials[0].shader = cube_shader_;
   }
   for (const Shader& shader : {outline_.still, outline_.skinned}) {
@@ -385,7 +387,8 @@ Renderer::Renderer(const Content& content)
     characters_.Learn(id, skill.look());
   }
   // Each kind builds its body, and two kinds with one body build it twice,
-  // which takes moments for a few kinds. A tower is stones, and has none.
+  // which takes moments for a few kinds. A tower is stones, and a spider
+  // is MuJoCo's, and neither has one.
   for (const auto& [id, kind] : content.monsters.kinds) {
     const monsters::Look& look = kind.look();
     const auto body = content.monsters.bodies.find(look.body());
@@ -414,6 +417,8 @@ Renderer::~Renderer() {
   UnloadModel(cube_);
   UnloadModel(disc_);
   UnloadModel(spire_);
+  UnloadModel(ball_);
+  UnloadModel(limb_);
   UnloadShader(character_shader_);
   UnloadShader(outline_.still);
   UnloadShader(outline_.skinned);
@@ -653,6 +658,14 @@ void Renderer::DrawFigure(const Figure& figure) const {
              figure,
              kLooks[static_cast<std::size_t>(land_) % kLooks.size()].rock)) {
       DrawCube(cube);
+    }
+    return;
+  }
+  if (figure.spider) {
+    for (const SpiderPart& part : spiders_.Parts(figure)) {
+      const Model& model = part.ball ? ball_ : limb_;
+      model.materials[0].maps[MATERIAL_MAP_DIFFUSE].color = part.color;
+      DrawMesh(model.meshes[0], model.materials[0], part.transform);
     }
     return;
   }

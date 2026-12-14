@@ -42,6 +42,9 @@ message Look {
   // player swings with Strike. A weapon's skill plays its move at its pace,
   // so the blow lands when the monster's does.
   uint32 swing = 7;
+  // A spider of eight legs, which the client simulates in MuJoCo, five
+  // times the size it was trained at, without a body from the file.
+  bool spider = 8;
 }
 
 // A body of parts on the players' rig, for the monsters whose look names it.

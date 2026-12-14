@@ -57,6 +57,8 @@ struct Figure {
   float height = 0.0f;
   /// Whether its kind's look is a tower's, of stones and with no model.
   bool tower = false;
+  /// Whether its kind's look is a spider's, of eight legs in MuJoCo.
+  bool spider = false;
   /// What a player holds, by its id in the items file.
   uint32_t weapon = 0;
   /// What else a player wears, by its ids in the items file.
