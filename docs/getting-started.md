@@ -133,28 +133,7 @@ Start a world in another terminal.
 Log in at `localhost` with a name and password (Make an account the first time), pick Ember, and
 create a character with a name, build, skin and hair.
 
-| Key | Does |
-|---|---|
-| W A S D, or the arrows | Walk, away from the camera |
-| Shift | Run |
-| A click on a monster | Picks it |
-| Space | Strikes the picked monster, running up to it first |
-| 1 to 8 | The skills on the bottom bar |
-| A double click on the ground | Walks there |
-| Q and E, or a right-button drag | Turn the camera |
-| The mouse wheel | Zooms |
-| M | The map |
-| I | The bag |
-| C | The character |
-| T | Your quests |
-| G | The guild |
-| K | Crafting |
-| H | The help, with these keys and more |
-| O | The settings |
-| Enter | The chat, with `/g` and a space before a line for the guild |
-| Escape | Closes what's open, or opens the menu, with Settings and Log out |
-
-On a phone, or in a page opened with `?touch=1`, touch controls replace these
+On a phone, or in a page opened with `?touch=1`, the client switches to touch controls
 ([Phones](phones.md#fingers)). More in [Gameplay](gameplay.md), and for the Android app in
 [The client on Android](android.md).
 

@@ -20,22 +20,6 @@ implemented yet.
 
 ## Fingers
 
-| Touch | Does |
-|---|---|
-| Stick, bottom left | Walks, runs when pushed far |
-| Tap on the ground or the map | Walks there, round obstacles |
-| Tap on a monster or enemy | Picks it |
-| Tap on an NPC | Talks, teaches or gives a quest |
-| Tap on the target frame | Drops the pick |
-| Big button, bottom right | Swings the held weapon, running up to the pick first |
-| Buttons round it | Skills, a page at a time, the last one turning the page |
-| Drag across the world | Turns the camera round and up |
-| Pinch | Zoom |
-| Bag and menu buttons | The bag, and the menu listing the windows |
-| Double tap on an item | Uses or wears it |
-| Item held 0.5 s | Its menu, where Split moves half a stack |
-| Tap on a text field | The text bar and the phone keyboard |
-
 A page reports its first finger alone to the GUI, as the mouse, and raylib maps a second finger to
 the right button. The client therefore tracks fingers by id from raylib's touch points (`Fingers`,
 `client/touch.h`). A finger belongs to the first of window, touch control, stick zone or world that

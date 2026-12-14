@@ -52,20 +52,7 @@ docker compose up -d --build
 | Pyroscope ([Benchmarking and profiling](benchmarking.md)) | http://localhost:4040 |
 
 `nanommo_bot` plays like a player, which makes the servers count, save and send as they would for
-players. A bot does the following, in order of priority.
-
-- It swears to a faction unless its world shows it sworn, factions taken in turn by bot number
-  (`FactionFor`, `tools/bot/factions.h`), at the herald it sees or where the NPCs file stands one,
-  giving up when the herald is missing ([Factions](gameplay.md#factions)).
-- From what is around it, put together as the client does, it turns in a finished quest to a giver
-  there, chases the nearest monster a quest needs, or takes a new quest from an NPC there.
-- It runs to a random place within 170 m of the island centre, or on one trip in five into its
-  land's gate, or on one in eight to a storyteller it has seen, for a story about three words. It
-  gives up a trip once it stops getting closer, at the sea or a lake.
-- On arrival it says a line one time in four, then wanders 5 to 15 directions of 0.5 to 3 s,
-  running a third of the time and using a known skill on one direction in four, which sends skill
-  cooldowns out with the worlds.
-- It drinks a potion at half health, one per 10 s at most, and wears found items in free slots.
+players.
 
 Bots log in as bot1, bot2 and up, creating the account the first time. A bot that loses its world
 logs in again after a wait doubling from 1 s to 30 s per failed try, plus a random part, at five
