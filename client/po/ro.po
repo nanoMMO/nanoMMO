@@ -260,10 +260,9 @@ msgstr "Făurire"
 msgid "Stop"
 msgstr "Oprire"
 
-# To check: the death screen's title; or "Moarte", which is shorter?
 #: client/death_screen.cc
-msgid "You died"
-msgstr "Personajul a murit"
+msgid "Carpe diem"
+msgstr "Carpe diem"
 
 #: client/death_screen.cc
 msgid "Respawn"

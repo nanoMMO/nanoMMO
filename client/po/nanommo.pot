@@ -252,7 +252,7 @@ msgid "Stop"
 msgstr ""
 
 #: client/death_screen.cc
-msgid "You died"
+msgid "Carpe diem"
 msgstr ""
 
 #: client/death_screen.cc

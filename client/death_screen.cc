@@ -55,16 +55,16 @@ bool DeathScreen::Build(bool dead, uint32_t wait_ms) const {
   draw->AddRectFilledMultiColor({screen.x - edge, 0.0f}, screen, clear, red,
                                 red, clear);
   ImFont* title = GetFonts().title;
-  const char* words = Tr("You died");
+  const char* words = Tr("Carpe diem");
   const float size = Ui(72.0f);
   const ImVec2 extent = title->CalcTextSizeA(size, FLT_MAX, 0.0f, words);
-  const float top = screen.y * 0.2f;
+  const float gap = Ui(30.0f);
+  // The words and Respawn under them, together in the middle of the screen.
+  const float top = (screen.y - extent.y - gap - Ui(kButtonHeight)) / 2.0f;
   DrawGradientText(draw, title, size, {(screen.x - extent.x) / 2.0f, top},
                    IM_COL32(255, 120, 100, 255), colors::kCrimson, words);
-  DrawDivider(draw, {screen.x / 2.0f - extent.x * 0.6f, top + extent.y},
-              extent.x * 1.2f);
 
-  ImGui::SetNextWindowPos({screen.x / 2.0f, top + extent.y + Ui(30.0f)},
+  ImGui::SetNextWindowPos({screen.x / 2.0f, top + extent.y + gap},
                           ImGuiCond_Always, {0.5f, 0.0f});
   ImGui::Begin("Dead", nullptr,
                ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground |
