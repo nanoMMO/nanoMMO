@@ -1,4 +1,4 @@
-# nanoMMO
+# nanoMMO - MMO Server, Client, Observability and Monitoring
 
 <div align="center">
   <a href="https://www.youtube.com/playlist?list=PLJcOiy0pkaG4"><img src="https://img.shields.io/badge/YouTube-watch%20the%20series-FF0000?logo=youtube&amp;logoColor=white" alt="YouTube"></a>
