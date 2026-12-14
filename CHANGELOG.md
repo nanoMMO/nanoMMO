@@ -7,6 +7,16 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.116.13 (2026-12-14)
+
+- The world moves smoothly past you as you walk. You were drawn where the last 50 ms input tick
+  left you, and since the camera follows you, you held still on the screen while the world around
+  you jumped 20 times a second. You're now drawn the part of a tick ahead that has gone by, walked
+  with the keys held now (`Prediction::Lead`).
+- A correction from the server closes at an even pace over two ticks, where it faded quickly at
+  first and slowly at the end. While the server walks you, to a spot you clicked or up to a monster,
+  its worlds keep you moving at its speed, which before pulsed with each world.
+
 ## 0.116.12 (2026-12-14)
 
 - The Health Potion is a red flask with a neck of glass and a cork, and the Bone a bone with a

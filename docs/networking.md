@@ -123,13 +123,16 @@ answer corrects it.
   fused multiply-add, like the terrain, which makes a step come out the same on all machines.
 - On each world, `client/prediction.h` puts you where the server has you after the last applied input
   and walks you again through the inputs it hasn't applied. When the two agree, your position holds.
-  When they differ, the server wins, and the correction fades over 0.1 s, unless it is a jump of 2 m
-  or more, as through a gate.
+  When they differ, the server wins, and the correction closes at an even pace over 0.1 s, two
+  ticks, unless it is a jump of 2 m or more, as through a gate.
 - While the server moves you (along a walk you asked for, up to a monster, with a skill, or while
-  you're dead), your keys don't walk you on the client either, and you're drawn moving as the server
-  says.
-- You're drawn where the prediction has you, while everyone else is drawn a moment in the past
-  (below).
+  you're dead), your keys don't walk you on the client either, and its worlds move you. Each closes
+  over two ticks, which keeps you moving at its speed with a world up to a tick late, where a fade
+  that slowed towards its end pulsed 20 times a second.
+- You're drawn where the prediction has you, plus the part of a tick that has gone by since the last
+  one, walked with the keys held now (`Prediction::Lead`), while everyone else is drawn a moment in
+  the past (below). The camera follows you, and drawn at the last tick alone, you held still on the
+  screen while the world around you jumped 20 times a second, at any frame rate.
 
 To try it, delay the server's packets with the `netem` service above and walk.
 

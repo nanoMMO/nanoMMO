@@ -1,5 +1,7 @@
 #include "client/prediction.h"
 
+#include <algorithm>
+
 #include "common/terrain/terrain.h"
 #include "gtest/gtest.h"
 #include "server/walking.h"
@@ -47,6 +49,58 @@ TEST(Prediction, TheServerWinsAndTheDifferenceFades) {
   EXPECT_FLOAT_EQ(prediction.shown_x(), 3 * nanommo::kWalkSpeed * kTick);
   prediction.Settle(1.0f);
   EXPECT_NEAR(prediction.shown_x(), prediction.x(), 1e-6f);
+}
+
+TEST(Prediction, TheDifferenceClosesAtAnEvenPace) {
+  const nanommo::Terrain flat;
+  nanommo::Prediction prediction;
+  prediction.Correct(flat, 0.0f, 0.0f, 0, kTick);
+  prediction.Correct(flat, 1.0f, 0.0f, 0, kTick);
+  EXPECT_FLOAT_EQ(prediction.shown_x(), 0.0f);
+  // Half of it in half the time, and all of it by a tenth of a second.
+  prediction.Settle(0.05f);
+  EXPECT_NEAR(prediction.shown_x(), 0.5f, 1e-5f);
+  prediction.Settle(0.05f);
+  EXPECT_FLOAT_EQ(prediction.shown_x(), 1.0f);
+}
+
+TEST(Prediction, WhileTheServerSteersYouYouMoveSteadily) {
+  const nanommo::Terrain flat;
+  nanommo::Prediction prediction;
+  prediction.Correct(flat, 0.0f, 0.0f, 0, kTick);
+  // Its worlds come once a tick, each a quarter of a metre on, and each frame
+  // of a sixtieth of a second moves us about the same.
+  constexpr float kStep = 0.25f;
+  constexpr float kFrame = 1.0f / 60.0f;
+  float drawn = prediction.shown_x();
+  float least = 1.0f;
+  float most = 0.0f;
+  for (int tick = 1; tick <= 20; ++tick) {
+    prediction.Correct(flat, tick * kStep, 0.0f, 0, kTick);
+    for (int frame = 0; frame < 3; ++frame) {
+      prediction.Settle(kFrame);
+      if (tick > 10) {
+        least = std::min(least, prediction.shown_x() - drawn);
+        most = std::max(most, prediction.shown_x() - drawn);
+      }
+      drawn = prediction.shown_x();
+    }
+  }
+  EXPECT_NEAR(least, kStep / 3.0f, 0.02f);
+  EXPECT_NEAR(most, kStep / 3.0f, 0.02f);
+}
+
+TEST(Prediction, YouAreDrawnBetweenTicks) {
+  const nanommo::Terrain flat;
+  nanommo::Prediction prediction;
+  prediction.Correct(flat, 0.0f, 0.0f, 0, kTick);
+  prediction.Lead(flat, 1.0f, 0.0f, false, kTick / 2.0f);
+  EXPECT_FLOAT_EQ(prediction.x(), 0.0f);
+  EXPECT_FLOAT_EQ(prediction.shown_x(), nanommo::kWalkSpeed * kTick / 2.0f);
+  // The tick walks the whole of it, from where we drew a moment before.
+  prediction.Walk(flat, 1, 1.0f, 0.0f, false, kTick);
+  prediction.Lead(flat, 1.0f, 0.0f, false, 0.0f);
+  EXPECT_FLOAT_EQ(prediction.shown_x(), nanommo::kWalkSpeed * kTick);
 }
 
 TEST(Prediction, AJumpIsntFaded) {

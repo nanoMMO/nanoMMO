@@ -480,6 +480,11 @@ int main(int argc, char* argv[]) {
         }
       }
       prediction.Settle(GetFrameTime());
+      // The camera follows us, which would make the world jump with each tick
+      // if we were drawn where the last one left us.
+      const bool steered = world.steered();
+      prediction.Lead(*terrain, steered ? 0.0f : keys.x,
+                      steered ? 0.0f : keys.z, keys_run, input_clock);
       std::vector<nanommo::Figure> figures = animator.Update(
           nanommo::Predicted(interpolation.Shown(world, GetTime()), prediction,
                              keys.x, keys.z, keys_run),
