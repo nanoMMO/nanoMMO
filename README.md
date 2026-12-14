@@ -1,6 +1,10 @@
-# nanoMMO - MMO Server, Client, Observability and Monitoring
+# nanoMMO - An MMO Built from Scratch in C++
 
-<p align="center"><a href="https://nanommo.nenuadrian.com">nanommo.nenuadrian.com</a></p>
+<p align="center">
+  <a href="https://nanommo.nenuadrian.com">Website</a> ·
+  <a href="https://nenuadrian.github.io/nanoMMO/">Documentation</a> ·
+  <a href="docs/web.md#offline">Play in Browser (limited, no server)</a>
+</p>
 
 <div align="center">
   <a href="https://www.youtube.com/playlist?list=PLJcOiy0pkaG4"><img src="https://img.shields.io/badge/YouTube-watch%20the%20series-FF0000?logo=youtube&amp;logoColor=white" alt="YouTube"></a>
@@ -15,10 +19,10 @@
   <a href="https://nenuadrian.github.io/nanoMMO/coverage/"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fnenuadrian.github.io%2FnanoMMO%2Fcoverage%2Fbadge.json" alt="Coverage"></a>
 </div>
 
-nanoMMO is a devlog where I build an MMO from scratch in C++, with features I'd like to see exist,
-even if some might be impractical for most games, such as players creating their own skills. It's a
-learning journey, with the software engineering and the hard parts out in the open, and not always
-about the gameplay. It covers a C++ server, a C++ client, and everything around them.
+nanoMMO is an open-source MMO built from scratch in C++, with a focus on both gameplay and the
+engineering behind it. The project includes a C++ server and client, alongside the systems and
+tools needed to build, test, deploy and operate them. It explores ambitious ideas such as
+player-created skills, sharing the implementation, trade-offs and challenges along the way.
 
 <div align="center">
 
