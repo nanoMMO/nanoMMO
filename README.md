@@ -18,7 +18,11 @@ even if some might be impractical for most games, such as players creating their
 learning journey, with the software engineering and the hard parts out in the open, and not always
 about the gameplay. It covers a C++ server, a C++ client, and everything around them.
 
+<div align="center">
+
 ![Playing nanoMMO, from the login screen and a character to the meadow by the heralds and into Campus Martius](docs/screens/game.gif)
+
+</div>
 
 More screens, and every episode, are on [the series' website](https://nanommo.nenuadrian.com).
 
