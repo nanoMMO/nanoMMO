@@ -3,6 +3,7 @@
 
 #include <raylib.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <map>
 #include <memory>
@@ -38,13 +39,23 @@ class Spiders {
   /// A spider in the game is five times the size it was trained at, about
   /// 2.8 m across.
   static constexpr float kScale = 5.0f;
+  /// The most spiders that walk at once, the ones nearest the camera. The
+  /// rest stand still, which costs the drawing alone.
+  static constexpr std::size_t kMostWalking = 8;
 
   /// Without a policy, in its JSON, all of them stand still.
   explicit Spiders(const std::string& policy_json = "");
 
-  /// Walks each spider among the figures towards where its figure is, by
-  /// the seconds since the last frame, 50 steps a second.
-  void Update(const std::vector<Figure>& figures, float seconds);
+  /// Walks the spiders among the figures nearest to `near` towards where
+  /// their figures are, by the seconds since the last frame, 50 steps a
+  /// second.
+  void Update(const std::vector<Figure>& figures, float seconds,
+              Vector3 near = {});
+
+  /// How many spiders walked in the last Update, and how long their steps
+  /// took, in milliseconds.
+  int walking() const { return static_cast<int>(walking_.size()); }
+  float milliseconds() const { return milliseconds_; }
 
   /// The pieces of a spider's body, on the ground at the figure's position
   /// and facing its way, in the figure's colour.
@@ -70,6 +81,7 @@ class Spiders {
   std::map<uint32_t, Walking> walking_;
   /// The seconds the frames have gone on by that the spiders haven't yet.
   float ahead_ = 0.0f;
+  float milliseconds_ = 0.0f;
 };
 
 }  // namespace nanommo

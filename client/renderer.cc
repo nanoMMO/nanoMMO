@@ -467,7 +467,7 @@ void Renderer::Animate(float seconds) {
   reactions_.Update(seconds);
   reactions_.Apply(figures_);
   fx_->Hold(figures_);
-  spiders_.Update(figures_, seconds);
+  spiders_.Update(figures_, seconds, camera_.target);
   clock_ += seconds;
   // Without the time of day, it's always noon for what glows.
   protocol::Sky shown = sky_.value_or(protocol::Sky());

@@ -147,5 +147,33 @@ TEST(Spiders, WalkWhereTheirFiguresGoOnTheirLegs) {
   EXPECT_NEAR(Facing(spiders.Parts(figure)), figure.yaw, 0.25f);
 }
 
+// Of twelve spiders, the eight nearest the camera walk, and the four further
+// away stand as a spider does without a policy.
+TEST(Spiders, WalkNoMoreThanEightNearestTheCamera) {
+  Spiders spiders(Policy());
+  std::vector<Figure> figures;
+  for (uint32_t id = 1; id <= 12; ++id) {
+    Figure figure;
+    figure.id = id;
+    figure.spider = true;
+    figure.position = {0.0f, 0.0f, 5.0f * static_cast<float>(id)};
+    figures.push_back(figure);
+  }
+  for (int frame = 0; frame < 30; ++frame) {
+    for (Figure& figure : figures) figure.position.x += 1.8f / 60;
+    spiders.Update(figures, 1.0f / 60, {0.0f, 0.0f, 0.0f});
+  }
+  EXPECT_EQ(spiders.walking(), 8);
+  const Spiders standing;
+  const auto same = [&](const Figure& figure) {
+    const std::vector<SpiderPart> parts = spiders.Parts(figure);
+    const std::vector<SpiderPart> still = standing.Parts(figure);
+    return Vector3Distance(CentreOf(parts[Foot(0)]), CentreOf(still[Foot(0)])) <
+           1e-4f;
+  };
+  EXPECT_FALSE(same(figures[0]));
+  EXPECT_TRUE(same(figures[11]));
+}
+
 }  // namespace
 }  // namespace nanommo

@@ -8,6 +8,10 @@ target_link_libraries(nanommo_spider_view PRIVATE nanommo_spider raylib)
 add_executable(nanommo_spider_walk walk.cc)
 target_link_libraries(nanommo_spider_walk PRIVATE nanommo_spider_environment)
 
+# What the game's spiders cost a frame, as the client walks them.
+add_executable(nanommo_spider_bench bench.cc)
+target_link_libraries(nanommo_spider_bench PRIVATE nanommo_client_core)
+
 # Training needs LibTorch: cmake --preset spider.
 if(NANOMMO_SPIDER_TRAINING)
   add_executable(nanommo_spider_train train.cc)

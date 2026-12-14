@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <map>
 #include <memory>
@@ -133,11 +134,23 @@ Spiders::Spiders(const std::string& policy_json) {
   }
 }
 
-void Spiders::Update(const std::vector<Figure>& figures, float seconds) {
+void Spiders::Update(const std::vector<Figure>& figures, float seconds,
+                     Vector3 near) {
   if (!policy_) return;
-  for (auto& [id, walking] : walking_) walking.seen = false;
+  // The spiders nearest the camera walk, and the rest stand.
+  std::vector<const Figure*> nearest;
   for (const Figure& figure : figures) {
-    if (!figure.spider) continue;
+    if (figure.spider) nearest.push_back(&figure);
+  }
+  const auto distance = [near](const Figure* figure) {
+    return Vector3DistanceSqr(figure->position, near);
+  };
+  const std::size_t walking = std::min(nearest.size(), kMostWalking);
+  std::ranges::partial_sort(nearest, nearest.begin() + walking, {}, distance);
+  nearest.resize(walking);
+  for (auto& [id, w] : walking_) w.seen = false;
+  for (const Figure* spider : nearest) {
+    const Figure& figure = *spider;
     auto [it, fresh] = walking_.try_emplace(figure.id);
     Walking& w = it->second;
     if (fresh) {
@@ -157,10 +170,12 @@ void Spiders::Update(const std::vector<Figure>& figures, float seconds) {
     w.wanted = figure.yaw;
     w.dead = figure.to == protocol::MOTION_DEAD;
   }
-  // A spider out of sight is forgotten, and starts again when it's back.
+  // A spider out of sight, or further than the others, is forgotten, and
+  // starts again when it's back.
   std::erase_if(walking_, [](const auto& entry) { return !entry.second.seen; });
   ahead_ = std::min(ahead_ + seconds,
                     static_cast<float>(kMostSteps * SpiderBody::kControlStep));
+  const auto start = std::chrono::steady_clock::now();
   while (ahead_ >= SpiderBody::kControlStep) {
     for (auto& [id, w] : walking_) {
       SpiderWalker& walker = *w.walker;
@@ -180,6 +195,9 @@ void Spiders::Update(const std::vector<Figure>& figures, float seconds) {
     }
     ahead_ -= static_cast<float>(SpiderBody::kControlStep);
   }
+  milliseconds_ = std::chrono::duration<float, std::milli>(
+                      std::chrono::steady_clock::now() - start)
+                      .count();
 }
 
 std::vector<SpiderPart> Spiders::Parts(const Figure& figure) const {
