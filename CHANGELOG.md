@@ -7,6 +7,13 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.2 (2026-12-14)
+
+- MuJoCo is built without link-time optimisation (`MUJOCO_ENABLE_LTO`), which left its static library
+  in LLVM bitcode that the sanitizers' builds couldn't link, and `client/po/nanommo.pot` is extracted
+  again, which failed the style check in CI at 0.118.1. It adds the Spider's name, which 0.118.0's
+  content brought, and which Romanian calls Păianjen.
+
 ## 0.118.1 (2026-12-14)
 
 - Each land's island has a shape of its own past 50 m from its middle (`IslandShape` in

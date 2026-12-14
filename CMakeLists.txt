@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(nanommo VERSION 0.118.1 LANGUAGES CXX)
+project(nanommo VERSION 0.118.2 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -208,6 +208,9 @@ set(MUJOCO_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(MUJOCO_BUILD_TESTS_WASM OFF CACHE BOOL "" FORCE)
 set(MUJOCO_TEST_PYTHON_UTIL OFF CACHE BOOL "" FORCE)
 set(MUJOCO_WASM_THREADS OFF CACHE BOOL "" FORCE)
+# Without link-time optimisation, which leaves its static library in LLVM's
+# bitcode, which the sanitizers' builds can't link.
+set(MUJOCO_ENABLE_LTO OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(
   mujoco
   URL https://github.com/google-deepmind/mujoco/archive/refs/tags/4.1.0.tar.gz

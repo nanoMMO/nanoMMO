@@ -2704,6 +2704,12 @@ msgctxt "monster 7"
 msgid "Tower"
 msgstr "Turn"
 
+#. A kind of monster's name.
+#: common/content/monsters.txtpb
+msgctxt "monster 8"
+msgid "Spider"
+msgstr "Păianjen"
+
 #. An NPC's name.
 #: common/content/npcs.txtpb
 msgctxt "npc 1"
