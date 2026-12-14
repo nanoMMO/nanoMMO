@@ -7,6 +7,17 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.1 (2026-12-14)
+
+- Each land's island has a shape of its own past 50 m from its middle (`IslandShape` in
+  `common/terrain/terrain.h`, per land in `lands.h`), which leaves the middle, with its people,
+  monsters, spiders and gates, as it was to the bit. The Meadows have bays, headlands, two fjords and
+  skerries, the Ashlands a volcano with a crater of lava and sharp ridges, the Crypt a long island in
+  4 m terraces, and Campus Martius a ring of hills with gaps at 120 m. A client before 0.118.1
+  builds the old, round islands, which a server of this version doesn't share.
+- 0.116.12 to 0.116.18 come into 0.118: the hair grown from code, Strong and Heavy builds, the four
+  new skins, Create adventurer, the map drawn from the world, and their fixes.
+
 ## 0.118.0 (2026-12-14)
 
 - Spiders in the Meadows, a monster whose eight legs the client walks with the policy trained in
