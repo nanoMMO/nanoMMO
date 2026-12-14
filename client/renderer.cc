@@ -221,12 +221,23 @@ float Stone(vec3 facing) {
   vec3 from = 0.5 * extent - abs(at);
   float edge = from.x + from.y + from.z - min(from.x, min(from.y, from.z)) -
                max(from.x, max(from.y, from.z));
-  float shade = mix(0.55, 1.0, smoothstep(0.0, 0.05, edge));
+  // At least a pixel and a half wide, however far off or steeply seen, so
+  // that an edge stays a crisp line where five centimetres is less than a
+  // pixel.
+  float edge_width = max(0.05, 1.5 * fwidth(edge));
+  float shade = mix(0.55, 1.0, smoothstep(0.0, edge_width, edge));
   if (axis.y < 0.5 && extent.y > 1.2) {
     float course = abs(fract(at.y / 0.5 + 0.5) - 0.5) * 0.5;
-    shade *= mix(0.7, 1.0, smoothstep(0.0, 0.02, course));
+    float course_width = max(0.02, 1.5 * fwidth(course));
+    shade *= mix(0.7, 1.0, smoothstep(0.0, course_width, course));
   }
-  float grain = 0.6 * Noise3(world * 3.0) + 0.4 * Noise3(world * 11.0);
+  // The fine grain only where a pixel is small enough to show it, and the
+  // coarse grain stronger in its place where it isn't, as it would only
+  // flicker.
+  float fine = 1.0 - smoothstep(0.03, 0.09, length(fwidth(world)));
+  float grain = mix(Noise3(world * 3.0),
+                    0.6 * Noise3(world * 3.0) + 0.4 * Noise3(world * 11.0),
+                    fine);
   return shade * (0.84 + 0.3 * grain);
 }
 
@@ -758,6 +769,19 @@ void Renderer::Draw() const {
                   MatrixIdentity());
     }
   }
+  // The earth where things meet the ground, over all of it, blended in and
+  // writing no depth, so that marks that overlap both show.
+  rlDrawRenderBatchActive();
+  rlDisableDepthMask();
+  for (const Chunk& chunk : chunks_) {
+    if (chunk.marks && InSight(chunk.box, camera_.position, view_projection,
+                               atmosphere.fog_far)) {
+      DrawCounted(chunk.marks->meshes[0], chunk.marks->materials[0],
+                  MatrixIdentity());
+    }
+  }
+  rlDrawRenderBatchActive();
+  rlEnableDepthMask();
   for (const Cube& cube : cubes_) {
     DrawCube(cube);
   }

@@ -11,6 +11,7 @@
 #include "client/palisade.h"
 #include "client/rocks.h"
 #include "client/triangles.h"
+#include "common/terrain/lands.h"
 
 namespace nanommo {
 
@@ -19,21 +20,33 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
   const int across = (terrain.cells() + kChunkCells - 1) / kChunkCells;
   std::vector<Triangles> squares(across * across);
   const Grid<Triangles> grid(squares.data(), across, across);
+  std::vector<Triangles> marked(across * across);
+  const Grid<Triangles> marks(marked.data(), across, across);
+  const float size = kChunkCells * Terrain::kCell;
+  const auto square = [&](float x, float z) -> std::pair<int, int> {
+    return {std::clamp(static_cast<int>((z + terrain.half_size()) / size), 0,
+                       across - 1),
+            std::clamp(static_cast<int>((x + terrain.half_size()) / size), 0,
+                       across - 1)};
+  };
+  const Color earth = EarthOf(look);
+  const auto mark = [&](Vector2 at, Vector2 way, float along, float wide,
+                        float share) {
+    const auto [j, i] = square(at.x, at.y);
+    AddMark(marks[j, i], terrain, at, way, along, wide, earth, share);
+  };
   for (int j = 0; j < across; ++j) {
     for (int i = 0; i < across; ++i) {
       AddGround(grid[j, i], terrain, look, i * kChunkCells, j * kChunkCells,
                 kChunkCells);
     }
   }
-  // Each tree goes in with the ground under its trunk.
-  const float size = kChunkCells * Terrain::kCell;
+  // Each tree goes in with the ground under its trunk, which is bare earth
+  // round its roots.
   for (const Tree& planted : terrain.trees()) {
-    const int i =
-        std::clamp(static_cast<int>((planted.x + terrain.half_size()) / size),
-                   0, across - 1);
-    const int j =
-        std::clamp(static_cast<int>((planted.z + terrain.half_size()) / size),
-                   0, across - 1);
+    const float roots = 1.2f + 0.6f * planted.scale;
+    mark({planted.x, planted.z}, {1.0f, 0.0f}, roots, roots, 0.5f);
+    const auto [j, i] = square(planted.x, planted.z);
     AddFaces(grid[j, i],
              GrowTree(TreeSeed(planted), kTreeHeight * planted.scale),
              TreeTransform(planted, terrain), look.trees);
@@ -43,6 +56,9 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
   const std::vector<Rock> stones = CampfireStones(CampfireSpots(terrain, land));
   for (const std::vector<Rock>* rocks : {&terrain.rocks(), &stones}) {
     for (const Rock& rock : *rocks) {
+      mark({rock.x, rock.z}, {std::cos(rock.yaw), std::sin(rock.yaw)},
+           1.5f * rock.size + 0.3f, 1.3f * rock.size + 0.3f,
+           rock.size > 1.0f ? 0.6f : 0.4f);
       const int i =
           std::clamp(static_cast<int>((rock.x + terrain.half_size()) / size), 0,
                      across - 1);
@@ -55,6 +71,12 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
   }
   // And each piece of a wall with the ground it stands on.
   for (const Piece& piece : Palisade(terrain)) {
+    // Earth dug up along the wall, round the feet of its logs.
+    const float out = std::hypot(piece.at.x, piece.at.z);
+    if (out > 0.0f) {
+      mark({piece.at.x, piece.at.z}, {-piece.at.z / out, piece.at.x / out},
+           3.4f, 2.2f, 0.65f);
+    }
     const int i =
         std::clamp(static_cast<int>((piece.at.x + terrain.half_size()) / size),
                    0, across - 1);
@@ -64,12 +86,26 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
     AddFaces(grid[j, i], piece.faces, MatrixIdentity(), WHITE);
   }
 
+  // Worn earth round the gates' steps, and ash round the campfires.
+  for (const Gate& gate : kGates) {
+    if (gate.land == land) {
+      mark({gate.place.x, gate.place.z}, {1.0f, 0.0f}, 10.5f, 10.5f, 0.55f);
+    }
+  }
+  for (const Vector3& spot : CampfireSpots(terrain, land)) {
+    mark({spot.x, spot.z}, {1.0f, 0.0f}, 3.4f, 3.4f, 0.8f);
+  }
+
   std::vector<Chunk> chunks;
-  for (const Triangles& square : squares) {
-    const Mesh mesh = square.Upload();
+  for (std::size_t k = 0; k < squares.size(); ++k) {
+    const Mesh mesh = squares[k].Upload();
     Chunk chunk{.model = LoadModelFromMesh(mesh),
                 .box = GetMeshBoundingBox(mesh)};
     chunk.model.materials[0].shader = shader;
+    if (marked[k].size() > 0) {
+      chunk.marks = LoadModelFromMesh(marked[k].Upload());
+      chunk.marks->materials[0].shader = shader;
+    }
     chunks.push_back(chunk);
   }
   return chunks;
@@ -78,6 +114,9 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
 void UnloadChunks(std::vector<Chunk>& chunks) {
   for (Chunk& chunk : chunks) {
     UnloadModel(chunk.model);
+    if (chunk.marks) {
+      UnloadModel(*chunk.marks);
+    }
   }
   chunks.clear();
 }

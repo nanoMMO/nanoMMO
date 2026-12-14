@@ -3,6 +3,7 @@
 
 #include <raylib.h>
 
+#include <optional>
 #include <vector>
 
 #include "client/atmosphere.h"
@@ -19,6 +20,9 @@ constexpr int kChunkCells = 16;
 struct Chunk {
   Model model;
   BoundingBox box;
+  /// The bare earth where things meet the ground, drawn over it after all
+  /// the chunks, if there's any in it.
+  std::optional<Model> marks;
 };
 
 std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,

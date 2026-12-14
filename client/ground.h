@@ -21,6 +21,16 @@ Color GroundColor(const Look& look, float height, float up);
 
 /// The two triangles in each cell of a square of cells, from the cell at
 /// left and top, in the look's colours, by height and slope.
+/// A patch of bare earth where something meets the ground, as an oval of
+/// colour over the ground that fades out to its rim, `along` metres long in
+/// the way `way` points across the ground and `across` wide, at most as
+/// strong as the share.
+void AddMark(Triangles& triangles, const Terrain& terrain, Vector2 at,
+             Vector2 way, float along, float across, Color earth, float share);
+
+/// The earth of the land's look, which marks show where things stand.
+Color EarthOf(const Look& look);
+
 void AddGround(Triangles& triangles, const Terrain& terrain, const Look& look,
                int left, int top, int cells);
 

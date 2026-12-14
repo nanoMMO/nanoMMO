@@ -69,9 +69,10 @@ TEST(Renderer, DrawsTheTerrainBelowTheSky) {
   EXPECT_GT(sky.b, sky.r + 100);
   EXPECT_NE(sky, (nanommo::Pixel{30, 144, 255, 255}));
   EXPECT_NE(target.ReadPixel(32, 48), sky);
-  // The sea, and of the island's 256 squares, the few ahead of us.
+  // The sea, and of the island's 256 squares, the few ahead of us, with
+  // the earth marked in some of them.
   EXPECT_GT(renderer.work().draws, 1);
-  EXPECT_LT(renderer.work().draws, 32);
+  EXPECT_LT(renderer.work().draws, 64);
 }
 
 TEST(Renderer, RendersAPreviewIntoATexture) {

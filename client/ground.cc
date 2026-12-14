@@ -113,4 +113,46 @@ void AddGround(Triangles& triangles, const Terrain& terrain, const Look& look,
   }
 }
 
+Color EarthOf(const Look& look) {
+  return ColorLerp(ColorLerp(look.grass, look.rock, 0.5f),
+                   Color{62, 47, 33, 255}, 0.55f);
+}
+
+void AddMark(Triangles& triangles, const Terrain& terrain, Vector2 at,
+             Vector2 way, float along, float across, Color earth, float share) {
+  constexpr int kSides = 18;
+  // A few centimetres over the ground, as the ground's triangles are flat
+  // between corners two metres apart, and the mark's may cut across them.
+  constexpr float kOver = 0.05f;
+  const Vector2 side{-way.y, way.x};
+  const auto point = [&](float reach, int k) {
+    const float turn = 2.0f * PI * static_cast<float>(k) / kSides;
+    const float x = at.x + reach * (way.x * along * 0.5f * std::cos(turn) +
+                                    side.x * across * 0.5f * std::sin(turn));
+    const float z = at.y + reach * (way.y * along * 0.5f * std::cos(turn) +
+                                    side.y * across * 0.5f * std::sin(turn));
+    return Vector3{x, terrain.Height(x, z) + kOver, z};
+  };
+  const auto tint = [&](float strength) {
+    // Not quite opaque, as 254 marks wood to the shader.
+    return Color{earth.r, earth.g, earth.b,
+                 static_cast<unsigned char>(std::clamp(
+                     250.0f * share * strength, 0.0f, 250.0f))};
+  };
+  const Vector3 up{0.0f, 1.0f, 0.0f};
+  const Vector3 middle{at.x, terrain.Height(at.x, at.y) + kOver, at.y};
+  for (int k = 0; k < kSides; ++k) {
+    const Vector3 inner = point(0.55f, k);
+    const Vector3 inner_next = point(0.55f, k + 1);
+    const Vector3 outer = point(1.0f, k);
+    const Vector3 outer_next = point(1.0f, k + 1);
+    triangles.Add({middle, inner_next, inner}, {up, up, up},
+                  {tint(1.0f), tint(0.85f), tint(0.85f)});
+    triangles.Add({inner, inner_next, outer_next}, {up, up, up},
+                  {tint(0.85f), tint(0.85f), tint(0.0f)});
+    triangles.Add({inner, outer_next, outer}, {up, up, up},
+                  {tint(0.85f), tint(0.0f), tint(0.0f)});
+  }
+}
+
 }  // namespace nanommo
