@@ -559,7 +559,8 @@ Renderer::Renderer(const Content& content)
       fx_(std::make_unique<Fx>(content.skills, cube_shader_, content.items)),
       sky_dome_(std::make_unique<Sky>()),
       weather_(std::make_unique<Weather>()),
-      shadow_map_(std::make_unique<ShadowMap>()) {
+      shadow_map_(std::make_unique<ShadowMap>()),
+      world_(content.world) {
   for (Model* model : {&cube_, &disc_, &spire_, &ball_, &rock_, &crystal_,
                         &limb_}) {
     model->materials[0].shader = cube_shader_;
@@ -626,10 +627,11 @@ void Renderer::set_terrain(const Terrain& terrain, int land) {
   atmosphere_ = look.atmosphere;
   weather_->set_land(terrain, land);
   // The ground and the trees have no bones either.
-  chunks_ = LoadChunks(terrain, look, land, cube_shader_);
+  const world::Land own = LandOf(world_, land);
+  chunks_ = LoadChunks(terrain, look, own, land, cube_shader_);
   sea_ = std::make_unique<Sea>(terrain, look);
   sky_dome_->Gather(terrain.seed());
-  campfires_ = CampfireSpots(terrain, land);
+  campfires_ = CampfireSpots(terrain, own.town());
   stones_ = CampfireCubes(campfires_);
 }
 

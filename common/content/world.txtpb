@@ -1,0 +1,139 @@
+# proto-file: content/world.proto
+# proto-message: nanommo.world.World
+
+# What each land has where its own entry below is silent. A part that a land
+# gives, such as its own trees or rocks, takes the place of the default's
+# whole. Lengths and heights are in metres, and shares go from 0 to 1.
+defaults {
+  # Players wade into the sea up to their knees, and no tree grows within
+  # 16 m of the middle, where they start.
+  wading: 0.4
+  clearing: 16
+  # Most trees are from 1.15 to 1.85 times a tree of the usual size, 8 in a
+  # hundred grow tall, from 2.1 to 2.9 times, and one in a hundred grows into
+  # a giant, from 3.5 to 6 times, with room round its trunk.
+  trees {
+    tall: 0.08
+    giants: 0.01
+    size { smallest: 1.15 spread: 0.7 }
+    tall_size { smallest: 2.1 spread: 0.8 }
+    giant_size { smallest: 3.5 spread: 2.5 }
+  }
+  # A rock in a square 4 m wide now and then, starting 8 m past the clearing
+  # or the town's wall, and boulders from 14 m past it. They lie more where
+  # the ground is steep, high or by the sea, and one in ten is a boulder, more
+  # on rocky ground.
+  rocks {
+    spacing: 4
+    out: 8
+    boulders_out: 14
+    chance: 0.03
+    steep: 0.35
+    high: 0.2
+    coast: 0.22
+    most: 0.85
+    boulders: 0.1
+    rocky_boulders: 0.25
+  }
+}
+
+# Green, with bays and headlands, two fjords, skerries off its coast and an
+# islet at the end of a causeway, a lake near the middle, an old wood of tall
+# trees across from it, and a town round the middle.
+lands {
+  name: "Meadows"
+  islet: 80
+  coast { warp: 70 fjords: 2 skerries: 6 }
+  # Thirty metres across, 46 m out, from a beach just over the water to a bed
+  # nearly three metres under it. Low ground near the middle is lifted out of
+  # the water to grass.
+  lake { across: 30 out: 46 beach: 0.6 bed: -2.8 dry: 0.7 }
+  # Across the middle from the lake, where a third of the trees grow tall and
+  # four in a hundred into giants, while the rest of the land's trees keep to
+  # the common size.
+  old_wood { across: 120 out: 95 tall: 0.35 giants: 0.04 }
+  # A palisade about 22 m out, bulging a fifth further out or in, on a bank
+  # from half a metre to over a metre and a half tall, with a way in 6 m wide
+  # at each of the quarters. Its logs stand in fours, 36 cm apart, leaning
+  # out and fanning a little, from 2.5 to 3.1 m tall. Four campfires burn
+  # inside.
+  town {
+    radius: 22
+    bulge: 0.22
+    bank_low: 0.5
+    bank_rise: 1.1
+    way_in: 6
+    palisade {
+      bundle: 4
+      stake_gap: 0.36
+      lean: 0.4
+      fan: 0.12
+      stake { smallest: 2.5 spread: 0.6 }
+    }
+    campfires { x: 0 z: 7 }
+    campfires { x: -11.5 z: 1.75 }
+    campfires { x: 9.5 z: -7 }
+    campfires { x: -6 z: -12.5 }
+  }
+  # Grey, with moss on their tops and earth at their feet.
+  stones {
+    color: 0x807870FF
+    top: 0x547634FF
+    top_share: 0.6
+    foot: 0x625848FF
+    foot_share: 0.35
+  }
+}
+
+# Ragged, and ridged, under a volcano with a crater of lava, where players
+# can't wade.
+lands {
+  name: "Ashlands"
+  wading: 0
+  coast { warp: 90 }
+  ridges: 9
+  volcano { x: 70 z: -120 height: 42 crater: 24 }
+  # Black glass, glossy where a face looks up, and red at the foot, over the
+  # heat underneath.
+  stones {
+    color: 0x1E1B1EFF
+    top: 0x4A4A5AFF
+    top_share: 0.45
+    foot: 0x962A12FF
+    foot_share: 0.45
+  }
+}
+
+# Long, and in steps, like the tiers of something built long ago, in an ooze
+# that players can't wade into.
+lands {
+  name: "Crypt"
+  wading: 0
+  coast { warp: 30 stretch: 1.6 }
+  terraces: 4
+  # Cold, with a pale lichen.
+  stones {
+    color: 0x686270FF
+    top: 0x788C7EFF
+    top_share: 0.3
+    foot: 0x46424AFF
+    foot_share: 0.35
+  }
+}
+
+# A field 56 m out from the middle, with room for three bases round it, and no
+# gate, in a ring of hills 120 m out.
+lands {
+  name: "Campus Martius"
+  clearing: 56
+  coast { warp: 25 }
+  ring: 120
+  # Warm and dusty, with a dry lichen.
+  stones {
+    color: 0x8E765EFF
+    top: 0xA8A068FF
+    top_share: 0.25
+    foot: 0x7C6850FF
+    foot_share: 0.3
+  }
+}

@@ -41,9 +41,7 @@ constexpr std::size_t kChatLines = 50;
 LocalConnection::LocalConnection(const Content& content, std::string name)
     : content_(std::make_shared<const Content>(content)),
       world_(kSeed,
-             Terrain(kSeed + kLands[kLand].seed, kLands[kLand].wading,
-                     kLands[kLand].clearing, kLands[kLand].islet,
-                     kLands[kLand].shape),
+             Terrain(kSeed + kLands[kLand].seed, ShapeOf(content.world, kLand)),
              content_),
       next_tick_(std::chrono::steady_clock::now()) {
   SpawnMonsters(world_, kLand, content_->monsters);

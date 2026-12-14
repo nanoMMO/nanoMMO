@@ -7,12 +7,16 @@
 
 #include "client/atmosphere.h"
 #include "client/cube.h"
+#include "common/content/world.pb.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
 
-std::vector<Vector3> CampfireSpots(const Terrain& terrain, int land);
+/// Where the town's campfires burn, on the ground, from the world file,
+/// leaving out any that a seed's island puts in the water or in a tree.
+std::vector<Vector3> CampfireSpots(const Terrain& terrain,
+                                   const world::Town& town);
 
 /// The stones round each fire, six to eight, of their own sizes and turns,
 /// unevenly round it, with a gap now and then, which the chunks grow as the

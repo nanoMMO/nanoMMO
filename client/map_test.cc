@@ -3,6 +3,7 @@
 #include <raylib.h>
 
 #include "client/atmosphere.h"
+#include "common/content/world.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
 #include "gtest/gtest.h"
@@ -18,7 +19,8 @@ bool Same(Color a, Color b) { return a.r == b.r && a.g == b.g && a.b == b.b; }
 }  // namespace
 
 TEST(Map, PaintsTheSeaRoundTheLandFromAbove) {
-  const nanommo::Terrain island(1);
+  const nanommo::Terrain island(
+      1, nanommo::PlainShape(*nanommo::ReadWorld(NANOMMO_CONTENT)));
   // What the renderer would draw of the land, here one colour.
   constexpr Color kLand{90, 140, 60, 255};
   Image overhead = GenImageColor(64, 64, kLand);

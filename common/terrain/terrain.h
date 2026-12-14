@@ -1,6 +1,7 @@
 #ifndef NANOMMO_COMMON_TERRAIN_TERRAIN_H_
 #define NANOMMO_COMMON_TERRAIN_TERRAIN_H_
 
+#include <cmath>
 #include <cstdint>
 #include <vector>
 
@@ -55,10 +56,96 @@ struct Rock {
   uint32_t seed = 0;
 };
 
+/// A size that a die rolls, from `smallest` up to `smallest + spread`.
+struct Size {
+  float smallest = 0.0f;
+  float spread = 0.0f;
+};
+
+/// A lake out from the middle, at an angle the seed picks, deep in its
+/// middle, in place of the puddles that low ground near the middle would hold.
+struct Lake {
+  /// About how many metres across, or 0 for none.
+  float across = 0.0f;
+  /// How far its middle is from the land's middle, in metres.
+  float out = 0.0f;
+  /// The heights of its beach and its bed, in metres.
+  float beach = 0.0f;
+  float bed = 0.0f;
+  /// The height that low ground near the middle is lifted to, as grass.
+  float dry = 0.0f;
+};
+
+/// An old wood across the middle from the lake, where trees grow tall and
+/// into giants, while elsewhere they grow to a common size.
+struct OldWood {
+  /// About how many metres across, or 0 for tall trees and giants anywhere.
+  float across = 0.0f;
+  /// How far its middle is from the land's middle, in metres.
+  float out = 0.0f;
+  /// The shares of its trees that grow tall and into giants.
+  float tall = 0.0f;
+  float giants = 0.0f;
+};
+
+/// A town round the middle, which monsters keep out of.
+struct Town {
+  /// How far its wall is from the middle, in metres, or 0 for none.
+  float radius = 0.0f;
+  /// How much the wall bulges out and dips in, as a share of the radius.
+  float bulge = 0.0f;
+  /// How tall the bank under the wall is where noise is low, in metres, and
+  /// about how much taller it grows where noise is high.
+  float bank_low = 0.0f;
+  float bank_rise = 0.0f;
+  /// How wide each of the four ways in at the quarters is, in metres.
+  float way_in = 0.0f;
+};
+
+/// How big trees grow, as shares of a tree of the usual size.
+struct TreeSizes {
+  /// The shares of the trees that grow tall, and into giants.
+  float tall = 0.0f;
+  float giants = 0.0f;
+  Size size;
+  Size tall_size;
+  /// A tree at least the giants' smallest keeps room round its trunk.
+  Size giant_size;
+};
+
+/// How rocks and boulders lie, on a grid of squares, at most one in each.
+struct RockScatter {
+  /// How wide each square is, in metres, or 0 for no rocks.
+  float spacing = 0.0f;
+  /// In metres past the clearing's edge, or a town's wall, where the first
+  /// rocks lie, and where the first boulders do.
+  float out = 0.0f;
+  float boulders_out = 0.0f;
+  /// The chance of a rock in a square, more where the ground is steep, high
+  /// or by the sea, up to `most`.
+  float chance = 0.0f;
+  float steep = 0.0f;
+  float high = 0.0f;
+  float coast = 0.0f;
+  float most = 0.0f;
+  /// The share of rocks that are boulders, more where the ground is steep or
+  /// high.
+  float boulders = 0.0f;
+  float rocky_boulders = 0.0f;
+};
+
 /// What sets one land's island apart from another's, past the middle, where
-/// players start, which each keeps as it is. The defaults make the round
-/// island all lands once had.
+/// players start, which each keeps as it is, and what grows and lies on it.
+/// The content's world file fills it in for each land (ShapeOf). The defaults
+/// make a round island, bare of trees that grow tall and of rocks.
 struct IslandShape {
+  /// How deep into the sea players can wade, in metres.
+  float wading = 0.0f;
+  /// How far the treeless middle goes, in metres.
+  float clearing = 0.0f;
+  /// How far across the islet off the south-east shore is, in metres, at the
+  /// end of a causeway, or 0 for none.
+  float islet = 0.0f;
   /// How far, in metres, noise pushes the coast in and out, into bays and
   /// headlands.
   float warp = 0.0f;
@@ -83,17 +170,11 @@ struct IslandShape {
   /// A ridge in a ring this far from the middle, in metres, like an
   /// amphitheatre's, broken by gaps to walk through, or 0 for none.
   float ring = 0.0f;
-  /// A lake about this many metres across, deep in its middle, out from where
-  /// the players start, in place of the puddles that low ground near the
-  /// middle would hold, or 0 for neither.
-  float lake = 0.0f;
-  /// An old wood about this many metres across, across the middle from the
-  /// lake, where trees grow tall and into giants, while elsewhere they grow
-  /// to a common size, or 0 for tall trees and giants anywhere.
-  float old_wood = 0.0f;
-  /// A town round the middle, this many metres from it to its wall, which
-  /// monsters keep out of, or 0 for none.
-  float town = 0.0f;
+  Lake lake;
+  OldWood old_wood;
+  Town town;
+  TreeSizes trees;
+  RockScatter rocks;
 };
 
 /// The ground everyone walks on. The server and the clients each make it
@@ -105,23 +186,12 @@ class Terrain {
 
   static constexpr float kSeaLevel = 0.0f;
 
-  /// Players wade into the sea up to their knees.
-  static constexpr float kWading = 0.4f;
-
   /// The trees grow on a grid of squares this size, at most one in each.
   static constexpr float kTreeSpacing = 4.0f;
 
   /// How close to the middle of a trunk a player can stand, which for a tall
   /// tree's thicker trunk is further (TrunkReach).
   static constexpr float kTrunk = 0.5f;
-
-  /// In metres from the middle, where players start: no tree grows there, and
-  /// the slopes are gentle a little way past it.
-  static constexpr float kClearing = 16.0f;
-
-  /// The rocks lie on a grid of squares this size, at most one in each, with a
-  /// few smaller stones round a boulder's foot.
-  static constexpr float kRockSpacing = 4.0f;
 
   /// Rocks at least this many metres across stand in a player's way, while
   /// smaller ones can be stepped over.
@@ -130,13 +200,9 @@ class Terrain {
   /// The board we had: flat, twelve metres across, for the tests.
   Terrain();
 
-  /// An island 512 m across in a sea players can wade into as deep as `wading`,
-  /// with a middle clearing out to `clearing` metres, an islet that many
-  /// metres across off the south-east shore at the end of a causeway, and a
-  /// shape of its own.
-  explicit Terrain(uint32_t seed, float wading = kWading,
-                   float clearing = kClearing, float islet = 0.0f,
-                   const IslandShape& shape = {});
+  /// An island 512 m across, of the shape, with its trees and rocks, the same
+  /// on each machine for the same seed and shape.
+  Terrain(uint32_t seed, const IslandShape& shape);
 
   /// On the triangles between the grid's corners, as the client draws them.
   float Height(float x, float z) const;
@@ -147,9 +213,11 @@ class Terrain {
 
   /// Whether the place is inside the land's town, which monsters keep out of.
   bool InTown(float x, float z) const {
-    return town_ > 0.0f && std::hypot(x, z) < TownEdge(x, z);
+    return town() > 0.0f && std::hypot(x, z) < TownEdge(x, z);
   }
-  float town() const { return town_; }
+  /// How far the town's wall is from the middle, before its bulges, or 0 for
+  /// a land without a town.
+  float town() const { return shape_.town.radius; }
   /// How far the town's wall is from the middle, out the way to x, z, which
   /// bulges and dips about the town's size, or 0 for a land without a town.
   float TownEdge(float x, float z) const;
@@ -174,6 +242,9 @@ class Terrain {
 
   uint32_t seed() const { return seed_; }
 
+  /// What it was made from.
+  const IslandShape& shape() const { return shape_; }
+
   /// Along each side.
   int cells() const { return cells_; }
 
@@ -194,14 +265,11 @@ class Terrain {
   bool NearATrunk(float x, float z, float room) const;
 
   uint32_t seed_ = 0;
-  float wading_ = kWading;
-  float clearing_ = kClearing;
+  IslandShape shape_;
   /// The old wood's middle and how far it reaches, with no reach for none.
   float wood_x_ = 0.0f;
   float wood_z_ = 0.0f;
   float wood_reach_ = 0.0f;
-  uint32_t seed_for_town_ = 0;
-  float town_ = 0.0f;
   int cells_ = 0;
   std::vector<float> corners_;
   std::vector<Tree> trees_;

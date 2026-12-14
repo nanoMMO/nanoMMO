@@ -437,10 +437,7 @@ int main(int argc, char* argv[]) {
         land = world.land() < nanommo::kLands.size()
                    ? static_cast<int>(world.land())
                    : 0;
-        terrain.emplace(world.seed(), nanommo::kLands[land].wading,
-                        nanommo::kLands[land].clearing,
-                        nanommo::kLands[land].islet,
-                        nanommo::kLands[land].shape);
+        terrain.emplace(world.seed(), nanommo::ShapeOf(content->world, land));
         renderer.set_terrain(*terrain, land);
         renderer.set_cubes(nanommo::GateCubes(*terrain, land));
         // The map is the world as it looks from above, drawn once here.

@@ -111,8 +111,9 @@ per player who enters, made at its gate, with its own monsters, which keeps othe
 - Players wade into the Meadows' sea up to their knees but not into the Ashlands' lava, as each land
   sets how deep its sea can be waded and its `Terrain` takes that.
 - Each land has a clearing in its middle without trees and with gentle slopes, sixteen metres out
-  (`Terrain::kClearing`), or 56 in Campus Martius, with room for the bases forty metres out. The land
-  sets the radius, its `Terrain` takes it, and the slopes start to rise four metres inside it.
+  (`clearing` in the [world file](world.md)), or 56 in Campus Martius, with room for the bases forty
+  metres out. Its `Terrain` takes the radius from the land's shape, and the slopes start to rise
+  four metres inside it.
 - A gate is a round platform, a rim of the land's stone set with a disc in the sky colour of the land
   it leads to, in a ring of six pointed standing stones on flat bases. The client draws them from the
   box, disc and spire shapes in `client/cube.h`, of flat-shaded triangles. A player within a metre of

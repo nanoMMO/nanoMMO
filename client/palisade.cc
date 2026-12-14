@@ -17,16 +17,6 @@ namespace {
 
 constexpr float kPi = std::numbers::pi_v<float>;
 
-// In metres, how wide each way in is, and how far apart its logs stand.
-constexpr float kWayIn = 6.0f;
-constexpr float kStakeGap = 0.36f;
-
-// The logs stand in bundles of this many, which lean out by this much from
-// upright and fan out from each other by this much, in radians.
-constexpr int kBundle = 4;
-constexpr float kLean = 0.4f;
-constexpr float kFan = 0.12f;
-
 constexpr int kSides = 6;
 constexpr Color kBark = {112, 78, 48, kWood};
 constexpr Color kCut = {196, 160, 110, kWood};
@@ -90,24 +80,30 @@ Vector3 OnWall(const Terrain& terrain, float angle) {
 
 }  // namespace
 
-std::vector<Piece> Palisade(const Terrain& terrain) {
+std::vector<Piece> Palisade(const Terrain& terrain, const world::Town& town) {
   std::vector<Piece> pieces;
   const float wall = terrain.town();
-  if (wall <= 0.0f) {
+  if (wall <= 0.0f || !town.has_palisade()) {
     return pieces;
   }
+  // How wide each way in is, how many logs stand in a bundle and how far
+  // apart, and how far they lean out and fan apart, in radians.
+  const world::Palisade& palisade = town.palisade();
+  const float way_in = terrain.shape().town.way_in;
+  const int bundle = palisade.bundle();
+  const float stake_gap = palisade.stake_gap();
   // As many as fill the wall where it bulges furthest out, so the bundles
   // stand a little closer where it dips in.
   const int bundles =
-      static_cast<int>(2.0f * kPi * 1.15f * wall / (kBundle * kStakeGap));
+      static_cast<int>(2.0f * kPi * 1.15f * wall / (bundle * stake_gap));
   const float step = 2.0f * kPi / static_cast<float>(bundles);
   const auto standing = [&](float angle) {
     const Vector3 at = OnWall(terrain, angle);
-    return FromWayIn(angle, wall) >= kWayIn / 2.0f &&
+    return FromWayIn(angle, wall) >= way_in / 2.0f &&
            terrain.Walkable(at.x, at.z);
   };
   // How far out a log that leans out is at a height, which the rails follow.
-  const float out_by = std::tan(kLean);
+  const float out_by = std::tan(palisade.lean());
   for (int b = 0; b < bundles; ++b) {
     const float angle = step * (static_cast<float>(b) + 0.5f);
     if (!standing(angle)) {
@@ -123,7 +119,7 @@ std::vector<Piece> Palisade(const Terrain& terrain) {
     Piece piece{.at = at};
     // Beside a way in, a post stands straight up, taller and thicker.
     const float from_way = FromWayIn(angle, wall);
-    if (from_way < kWayIn / 2.0f + step * wall) {
+    if (from_way < way_in / 2.0f + step * wall) {
       const Vector3 post = Vector3Add(
           at, Vector3Scale(along, std::remainder(angle, kPi / 2.0f) > 0.0f
                                       ? -0.5f * step * wall
@@ -132,16 +128,17 @@ std::vector<Piece> Palisade(const Terrain& terrain) {
              {post.x, post.y + 3.8f, post.z}, 0.26f, 0.3f, kBark, kCut);
     }
     // The logs fan out from their feet, side by side, each leaning out.
-    for (int k = 0; k < kBundle; ++k) {
-      const int i = b * kBundle + k;
+    for (int k = 0; k < bundle; ++k) {
+      const int i = b * bundle + k;
       const float spread = static_cast<float>(k) -
-                           0.5f * static_cast<float>(kBundle - 1);
+                           0.5f * static_cast<float>(bundle - 1);
       Vector3 foot =
-          Vector3Add(at, Vector3Scale(along, 0.6f * spread * kStakeGap));
+          Vector3Add(at, Vector3Scale(along, 0.6f * spread * stake_gap));
       foot.y = terrain.Height(foot.x, foot.z);
-      const float fan = kFan * spread + 0.05f * (Roll(i, 2) - 0.5f);
-      const float lean = kLean + 0.08f * (Roll(i, 3) - 0.5f);
-      const float height = 2.5f + 0.6f * Roll(i, 0);
+      const float fan = palisade.fan() * spread + 0.05f * (Roll(i, 2) - 0.5f);
+      const float lean = palisade.lean() + 0.08f * (Roll(i, 3) - 0.5f);
+      const float height =
+          palisade.stake().smallest() + palisade.stake().spread() * Roll(i, 0);
       const Vector3 way = Vector3Normalize(Vector3Add(
           Vector3Scale({0.0f, 1.0f, 0.0f}, std::cos(lean)),
           Vector3Scale(Vector3Add(Vector3Scale(outward, std::cos(fan)),

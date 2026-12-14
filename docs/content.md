@@ -17,6 +17,7 @@ and complete their fields.
 | `campus.txtpb` | `campus.proto` | Campus Martius hours, bases, standards, towers | [Campus Martius](gameplay.md#campus-martius) |
 | `figures.txtpb` | `figures.proto` | the players' bodies and hair | [Characters](graphics.md#characters) |
 | `rig.txtpb` | `rig.proto` | the skeleton, how it stands, idles, walks, runs and dies, `builds` | [Characters](graphics.md#characters) |
+| `world.txtpb` | `world.proto` | the lands' islands, lakes, old woods, towns, trees, rocks and stone colours | [The world file](world.md) |
 
 | Content | Entries |
 |---|---|
@@ -190,6 +191,7 @@ covers the following.
 - NPC kinds' ids, names, `talks`, looks and `teaches`.
 - Quests, recipes, factions and the campus file in full.
 - Skills without their `effect`.
+- The world file in full, from which the clients build the islands as the servers do.
 
 The world registers the hash with Consul, and the login server lists it with the world. A client
 marks a world whose hash differs from its own and doesn't log in to it. Servers and client print

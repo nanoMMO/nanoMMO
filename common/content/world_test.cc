@@ -1,0 +1,161 @@
+#include "common/content/world.h"
+
+#include <cstdint>
+#include <functional>
+#include <string>
+
+#include "common/content/content.h"
+#include "common/terrain/lands.h"
+#include "google/protobuf/text_format.h"
+#include "gtest/gtest.h"
+
+namespace {
+
+nanommo::world::World World() { return *nanommo::ReadWorld(NANOMMO_CONTENT); }
+
+// What ParseWorld says of the world file with a change made to it.
+std::string Refusal(const std::function<void(nanommo::world::World&)>& change) {
+  nanommo::world::World world = World();
+  change(world);
+  std::string text;
+  EXPECT_TRUE(google::protobuf::TextFormat::PrintToString(world, &text));
+  return std::string(nanommo::ParseWorld(text).status().message());
+}
+
+nanommo::world::Land& Meadows(nanommo::world::World& world) {
+  return *world.mutable_lands(0);
+}
+
+}  // namespace
+
+TEST(World, ReadsEachLandWithTheDefaultsWhereItIsSilent) {
+  const nanommo::world::World world = World();
+  ASSERT_EQ(world.lands_size(), 4);
+
+  const nanommo::IslandShape meadows = nanommo::ShapeOf(world, 0);
+  EXPECT_FLOAT_EQ(meadows.wading, 0.4f);
+  EXPECT_FLOAT_EQ(meadows.clearing, 16.0f);
+  EXPECT_FLOAT_EQ(meadows.islet, 80.0f);
+  EXPECT_FLOAT_EQ(meadows.lake.across, 30.0f);
+  EXPECT_FLOAT_EQ(meadows.lake.bed, -2.8f);
+  EXPECT_FLOAT_EQ(meadows.old_wood.across, 120.0f);
+  EXPECT_FLOAT_EQ(meadows.town.radius, 22.0f);
+  EXPECT_FLOAT_EQ(meadows.town.way_in, 6.0f);
+  EXPECT_FLOAT_EQ(meadows.trees.giant_size.smallest, 3.5f);
+  EXPECT_FLOAT_EQ(meadows.rocks.spacing, 4.0f);
+  EXPECT_EQ(nanommo::LandOf(world, 0).town().campfires_size(), 4);
+  EXPECT_TRUE(nanommo::LandOf(world, 0).town().has_palisade());
+
+  // A wading depth of 0 is the land's own, and isn't the default's.
+  const nanommo::IslandShape ashlands = nanommo::ShapeOf(world, 1);
+  EXPECT_FLOAT_EQ(ashlands.wading, 0.0f);
+  EXPECT_FLOAT_EQ(ashlands.stretch, 1.0f);
+  EXPECT_FLOAT_EQ(ashlands.cone, 42.0f);
+  EXPECT_FLOAT_EQ(ashlands.town.radius, 0.0f);
+  EXPECT_FLOAT_EQ(nanommo::ShapeOf(world, 2).stretch, 1.6f);
+  EXPECT_FLOAT_EQ(nanommo::ShapeOf(world, nanommo::BattleLand()).clearing,
+                  56.0f);
+
+  // The plain island has the defaults' trees and rocks alone.
+  const nanommo::IslandShape plain = nanommo::PlainShape(world);
+  EXPECT_FLOAT_EQ(plain.clearing, 16.0f);
+  EXPECT_FLOAT_EQ(plain.warp, 0.0f);
+  EXPECT_FLOAT_EQ(plain.town.radius, 0.0f);
+  EXPECT_FLOAT_EQ(plain.trees.tall, 0.08f);
+}
+
+TEST(World, TakesALandsOwnPartWhole) {
+  nanommo::world::World world = World();
+  // Trees of the Meadows' own, which leave out the giants.
+  nanommo::world::Trees& trees = *Meadows(world).mutable_trees();
+  trees.set_tall(0.5f);
+  trees.mutable_size()->set_smallest(1.0f);
+  const nanommo::IslandShape meadows = nanommo::ShapeOf(world, 0);
+  EXPECT_FLOAT_EQ(meadows.trees.tall, 0.5f);
+  EXPECT_FLOAT_EQ(meadows.trees.giants, 0.0f);
+  EXPECT_FLOAT_EQ(meadows.trees.size.spread, 0.0f);
+  EXPECT_FLOAT_EQ(nanommo::ShapeOf(world, 1).trees.tall, 0.08f);
+}
+
+TEST(World, RefusesLandsThatArentThereOrComeTwice) {
+  EXPECT_EQ(
+      Refusal([](auto& world) { world.add_lands()->set_name("Atlantis"); }),
+      "there's no land called Atlantis");
+  EXPECT_EQ(Refusal([](auto& world) { world.add_lands()->set_name("Crypt"); }),
+            "there are two entries for Crypt");
+  EXPECT_EQ(Refusal([](auto& world) {
+              world.mutable_defaults()->set_name("Meadows");
+            }),
+            "the defaults are for all lands, and have no name");
+}
+
+TEST(World, RefusesSizesBelowZero) {
+  EXPECT_EQ(Refusal([](auto& world) {
+              Meadows(world).mutable_lake()->set_across(-3.0f);
+            }),
+            "Meadows has a lake.across of -3, which is below zero");
+  EXPECT_EQ(Refusal([](auto& world) {
+              world.mutable_defaults()->mutable_rocks()->set_spacing(-4.0f);
+            }),
+            "Meadows has a rocks.spacing of -4, which is below zero");
+  EXPECT_EQ(Refusal([](auto& world) {
+              Meadows(world).mutable_coast()->set_fjords(-1);
+            }),
+            "Meadows has a coast.fjords of -1, which is below zero");
+  EXPECT_EQ(Refusal([](auto& world) {
+              world.mutable_lands(2)->mutable_coast()->set_stretch(0.0f);
+            }),
+            "Crypt has a coast stretched by 0, which needs to be more, or "
+            "left out for a round island");
+  EXPECT_EQ(Refusal([](auto& world) {
+              Meadows(world).mutable_old_wood()->set_tall(0.97f);
+            }),
+            "Meadows has more than all of its trees growing tall or into "
+            "giants");
+}
+
+TEST(World, RefusesATownOverItsLakeOrAGate) {
+  // The lake's beach 22.75 m out, inside the wall's furthest bulge.
+  EXPECT_EQ(Refusal([](auto& world) {
+              Meadows(world).mutable_lake()->set_out(40.0f);
+            }),
+            "Meadows's town, out to 26.84 m, runs into its lake, from 22.75 m "
+            "out");
+  // A smaller town, whose wall runs past the gate to the Ashlands, 10 m out.
+  EXPECT_EQ(Refusal([](auto& world) {
+              Meadows(world).mutable_town()->set_radius(14.0f);
+              Meadows(world).mutable_town()->clear_campfires();
+            }),
+            "Meadows's town wall, from 10.92 to 17.08 m out, runs across its "
+            "gate at 0, -10");
+}
+
+TEST(World, RefusesCampfiresOutsideTheTownOrInTheLake) {
+  EXPECT_EQ(Refusal([](auto& world) {
+              nanommo::world::Place& fire =
+                  *Meadows(world).mutable_town()->add_campfires();
+              fire.set_x(20.0f);
+            }),
+            "Meadows has a campfire at 20, 0, outside its town");
+  EXPECT_EQ(Refusal([](auto& world) {
+              nanommo::world::Place& fire =
+                  *Meadows(world).mutable_town()->add_campfires();
+              fire.set_z(30.0f);
+            }),
+            "Meadows has a campfire at 0, 30, where its lake can be");
+  // The Ashlands have no town to have a campfire in.
+  EXPECT_EQ(Refusal([](auto& world) {
+              nanommo::world::Place& fire =
+                  *world.mutable_lands(1)->mutable_town()->add_campfires();
+              fire.set_x(1.0f);
+              fire.set_z(1.0f);
+            }),
+            "Ashlands has a campfire at 1, 1, outside its town");
+}
+
+TEST(World, IsInTheClientsHash) {
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const uint64_t hash = nanommo::ClientHash(content);
+  content.world.mutable_lands(0)->mutable_town()->set_radius(20.0f);
+  EXPECT_NE(nanommo::ClientHash(content), hash);
+}

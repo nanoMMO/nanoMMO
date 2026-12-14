@@ -8,6 +8,7 @@
 #include <map>
 #include <random>
 
+#include "common/content/world.h"
 #include "common/terrain/terrain.h"
 #include "gtest/gtest.h"
 #include "server/test_content.h"
@@ -110,7 +111,8 @@ TEST(Monsters, SpotsOnlyThePlayersAroundIt) {
 }
 
 TEST(Monsters, CampsAboveTheBeachAwayFromTheMiddle) {
-  const nanommo::Terrain island(1);
+  const nanommo::Terrain island(
+      1, nanommo::PlainShape(*nanommo::ReadWorld(NANOMMO_CONTENT)));
 
   const auto camps = nanommo::Camps(island, 8);
 
@@ -123,7 +125,8 @@ TEST(Monsters, CampsAboveTheBeachAwayFromTheMiddle) {
 }
 
 TEST(Monsters, CampsSpreadOverTheLand) {
-  const nanommo::Terrain island(1);
+  const nanommo::Terrain island(
+      1, nanommo::PlainShape(*nanommo::ReadWorld(NANOMMO_CONTENT)));
 
   const auto camps = nanommo::Camps(island, 40);
 

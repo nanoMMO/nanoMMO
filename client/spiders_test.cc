@@ -9,6 +9,7 @@
 #include <numbers>
 #include <vector>
 
+#include "common/content/world.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
@@ -200,7 +201,7 @@ TEST(Spiders, StopsAndStandsStill) {
 // On a hillside, each foot stands on the terrain under it, the body stands
 // over them, and it leans with the slope, its up tipped downhill.
 TEST(Spiders, StandsOnTheSlopeOfTheGround) {
-  const Terrain island(1);
+  const Terrain island(1, PlainShape(*ReadWorld(NANOMMO_CONTENT)));
   Vector3 at{};
   Vector3 uphill{};
   bool found = false;

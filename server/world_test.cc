@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "absl/strings/str_cat.h"
+#include "common/content/world.h"
 #include "common/terrain/terrain.h"
 #include "gtest/gtest.h"
 #include "server/events.h"
@@ -108,7 +109,8 @@ TEST(World, KeepsPlayersOnTheGround) {
 }
 
 TEST(World, WalksTheIslandButNotIntoTheSea) {
-  const nanommo::Terrain island(1);
+  const nanommo::Terrain island(
+      1, nanommo::PlainShape(*nanommo::ReadWorld(NANOMMO_CONTENT)));
   nanommo::World world(7, island);
   world.Join(1, {.x = 1000.0f});
   EXPECT_EQ(world.players().at(1).x, 0.0f);

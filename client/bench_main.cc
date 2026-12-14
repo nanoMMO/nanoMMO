@@ -14,8 +14,10 @@
 #include "absl/strings/numbers.h"
 #include "client/atmosphere.h"
 #include "client/camera.h"
+#include "client/characters.h"
 #include "client/renderer.h"
 #include "client/window.h"
+#include "common/content/content.h"
 #include "common/terrain/terrain.h"
 
 // Walks once around the middle of the island, through the woods, and draws
@@ -35,8 +37,16 @@ int main(int argc, char* argv[]) {
     return 1;
   }
   SetTargetFPS(0);
-  const nanommo::Terrain terrain(seed);
-  nanommo::Renderer renderer;
+  const absl::StatusOr<nanommo::Content> content =
+      nanommo::ReadContent(nanommo::ContentFolder());
+  if (!content.ok()) {
+    std::cerr << "nanommo client bench: " << content.status() << "\n";
+    return 1;
+  }
+  // The round island, as the bench has always walked, so that its times
+  // compare with earlier runs.
+  const nanommo::Terrain terrain(seed, nanommo::PlainShape(content->world));
+  nanommo::Renderer renderer(*content);
   renderer.set_terrain(terrain, 0);
   nanommo::FollowCamera camera;
 

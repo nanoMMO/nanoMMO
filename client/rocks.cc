@@ -148,6 +148,20 @@ Color Shaded(Color color, float red, float green, float blue) {
 
 }  // namespace
 
+Stones StonesOf(const world::Stones& stones) {
+  const auto color = [](uint32_t rgba) {
+    return Color{static_cast<unsigned char>(rgba >> 24),
+                 static_cast<unsigned char>(rgba >> 16),
+                 static_cast<unsigned char>(rgba >> 8),
+                 static_cast<unsigned char>(rgba)};
+  };
+  return {.color = color(stones.color()),
+          .top = color(stones.top()),
+          .top_share = stones.top_share(),
+          .foot = color(stones.foot()),
+          .foot_share = stones.foot_share()};
+}
+
 std::vector<Face> GrowRock(uint32_t seed, float metres, const Stones& stones) {
   Dice dice(seed);
   const bool boulder = metres >= Terrain::kBoulder;

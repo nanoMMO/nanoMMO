@@ -21,7 +21,7 @@ absl::StatusOr<Film> ReadFilm(const std::string& path);
 int LandOf(const Shot& shot);
 
 /// The land's terrain, as the server builds it for the first world.
-Terrain TerrainOf(int land);
+Terrain TerrainOf(const world::World& world, int land);
 
 /// How fast the game runs at that second of the shot.
 float SpeedAt(const Shot& shot, float seconds);

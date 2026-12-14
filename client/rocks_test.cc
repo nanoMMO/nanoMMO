@@ -13,6 +13,7 @@
 
 #include "client/atmosphere.h"
 #include "client/campfires.h"
+#include "common/content/world.h"
 
 namespace {
 
@@ -20,17 +21,21 @@ using Corner = std::tuple<float, float, float>;
 
 Corner Key(Vector3 at) { return {at.x, at.y, at.z}; }
 
+// A land's stone colours, from the world file, by its place in kLands.
+nanommo::Stones StonesIn(int land) {
+  return nanommo::StonesOf(
+      nanommo::LandOf(*nanommo::ReadWorld(NANOMMO_CONTENT), land).stones());
+}
+
 float Brightness(Color color) {
   return static_cast<float>(color.r + color.g + color.b) / 3.0f;
 }
 
 TEST(Rocks, GrowTheSameRockFromTheSameSeed) {
-  const std::vector<nanommo::Face> one =
-      nanommo::GrowRock(7, 1.0f, nanommo::kMeadows.stones);
-  const std::vector<nanommo::Face> again =
-      nanommo::GrowRock(7, 1.0f, nanommo::kMeadows.stones);
-  const std::vector<nanommo::Face> other =
-      nanommo::GrowRock(8, 1.0f, nanommo::kMeadows.stones);
+  const nanommo::Stones meadows = StonesIn(0);
+  const std::vector<nanommo::Face> one = nanommo::GrowRock(7, 1.0f, meadows);
+  const std::vector<nanommo::Face> again = nanommo::GrowRock(7, 1.0f, meadows);
+  const std::vector<nanommo::Face> other = nanommo::GrowRock(8, 1.0f, meadows);
   ASSERT_EQ(one.size(), again.size());
   ASSERT_FALSE(one.empty());
   EXPECT_FLOAT_EQ(one.back().c.x, again.back().c.x);
@@ -40,10 +45,11 @@ TEST(Rocks, GrowTheSameRockFromTheSameSeed) {
 }
 
 TEST(Rocks, AreClosedWithEachFaceTurnedOut) {
+  const nanommo::Stones meadows = StonesIn(0);
   for (uint32_t seed = 0; seed < 40; ++seed) {
     for (const float metres : {0.3f, 0.9f, 2.5f, 4.0f}) {
       const std::vector<nanommo::Face> faces =
-          nanommo::GrowRock(seed, metres, nanommo::kMeadows.stones);
+          nanommo::GrowRock(seed, metres, meadows);
       // Each edge goes one way round the face on one side of it, and the
       // other way round the face on its other side, which only a closed
       // surface with its faces turned the same way has.
@@ -71,10 +77,11 @@ TEST(Rocks, AreClosedWithEachFaceTurnedOut) {
 }
 
 TEST(Rocks, AreAsWideAsAskedAndSunkALittle) {
+  const nanommo::Stones ashlands = StonesIn(1);
   for (uint32_t seed = 0; seed < 40; ++seed) {
     const float metres = seed % 2 == 0 ? 0.5f : 3.0f;
     const std::vector<nanommo::Face> faces =
-        nanommo::GrowRock(seed, metres, nanommo::kAshlands.stones);
+        nanommo::GrowRock(seed, metres, ashlands);
     float reach = 0.0f;
     float lowest = 1e9f;
     float highest = -1e9f;
@@ -102,11 +109,11 @@ TEST(Rocks, AreBlackInTheAshlandsAndMossyInTheMeadows) {
   int mossy = 0;
   for (uint32_t seed = 0; seed < 20; ++seed) {
     for (const nanommo::Face& face :
-         nanommo::GrowRock(seed, 2.5f, nanommo::kAshlands.stones)) {
+         nanommo::GrowRock(seed, 2.5f, StonesIn(1))) {
       ashlands = std::max(ashlands, Brightness(face.color));
     }
     for (const nanommo::Face& face :
-         nanommo::GrowRock(seed, 2.5f, nanommo::kMeadows.stones)) {
+         nanommo::GrowRock(seed, 2.5f, StonesIn(0))) {
       meadows += Brightness(face.color);
       mossy += face.color.g > face.color.r + 10 ? 1 : 0;
     }

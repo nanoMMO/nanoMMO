@@ -16,7 +16,7 @@
 namespace nanommo {
 
 std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
-                              int land, Shader shader) {
+                              const world::Land& own, int land, Shader shader) {
   const int across = (terrain.cells() + kChunkCells - 1) / kChunkCells;
   std::vector<Triangles> squares(across * across);
   const Grid<Triangles> grid(squares.data(), across, across);
@@ -53,7 +53,9 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
   }
   // Each rock and boulder too, and the stones round the campfires, grown in
   // the land's stone.
-  const std::vector<Rock> stones = CampfireStones(CampfireSpots(terrain, land));
+  const std::vector<Vector3> campfires = CampfireSpots(terrain, own.town());
+  const std::vector<Rock> stones = CampfireStones(campfires);
+  const Stones colours = StonesOf(own.stones());
   for (const std::vector<Rock>* rocks : {&terrain.rocks(), &stones}) {
     for (const Rock& rock : *rocks) {
       mark({rock.x, rock.z}, {std::cos(rock.yaw), std::sin(rock.yaw)},
@@ -65,12 +67,12 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
       const int j =
           std::clamp(static_cast<int>((rock.z + terrain.half_size()) / size), 0,
                      across - 1);
-      AddFaces(grid[j, i], GrowRock(rock.seed, rock.size, look.stones),
+      AddFaces(grid[j, i], GrowRock(rock.seed, rock.size, colours),
                RockTransform(rock, terrain), WHITE);
     }
   }
   // And each piece of a wall with the ground it stands on.
-  for (const Piece& piece : Palisade(terrain)) {
+  for (const Piece& piece : Palisade(terrain, own.town())) {
     // Earth dug up along the wall, round the feet of its logs.
     const float out = std::hypot(piece.at.x, piece.at.z);
     if (out > 0.0f) {
@@ -92,7 +94,7 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
       mark({gate.place.x, gate.place.z}, {1.0f, 0.0f}, 10.5f, 10.5f, 0.55f);
     }
   }
-  for (const Vector3& spot : CampfireSpots(terrain, land)) {
+  for (const Vector3& spot : campfires) {
     mark({spot.x, spot.z}, {1.0f, 0.0f}, 3.4f, 3.4f, 0.8f);
   }
 

@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "client/triangles.h"
+#include "common/content/world.pb.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
@@ -21,10 +22,11 @@ struct Piece {
   std::vector<Face> faces;
 };
 
-/// The wall round the land's town, if it has one, of sharpened logs in
+/// The wall round the land's town, if it has one of logs, sharpened, in
 /// bundles that lean out and fan apart, with a way in at each side between
-/// upright posts, and rails along its inside.
-std::vector<Piece> Palisade(const Terrain& terrain);
+/// upright posts, and rails along its inside, as the town's entry in the
+/// world file says.
+std::vector<Piece> Palisade(const Terrain& terrain, const world::Town& town);
 
 }  // namespace nanommo
 

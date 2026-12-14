@@ -15,62 +15,27 @@ struct Place {
   float z = 0.0f;
 };
 
+/// A land's identity. What its island is like, and what grows and stands on
+/// it, is in the content's world file (common/content/world.txtpb).
 struct Land {
   const char* name;
   /// Added to the world's seed, so that each land has an island of its own.
   uint32_t seed = 0;
-  /// How deep into its sea players can wade, in metres.
-  float wading = Terrain::kWading;
-  /// How far its treeless middle goes, in metres.
-  float clearing = Terrain::kClearing;
-  /// How far across the islet off its south-east shore is, in metres, at the
-  /// end of a causeway, or 0 for a land without one.
-  float islet = 0.0f;
   /// Whether each player who goes in gets a copy of the land of their own,
   /// rather than the one copy that everyone in the world shares.
   bool dungeon = false;
   /// Whether the factions fight there, on a server of its own, its world's
   /// Campus Martius, while it's open.
   bool battle = false;
-  /// What sets its island apart from the others.
-  IslandShape shape;
 };
 
 /// Each world has these lands. The server tells a client which one it's in by
 /// its place in the list, so the server and the client list them in one order.
 constexpr std::array<Land, 4> kLands = {{
-    // Green, with bays and headlands, two fjords, and skerries off its coast, a
-    // lake near the middle, and an old wood of tall trees across from it.
-    {.name = "Meadows",
-     .seed = 0,
-     .wading = Terrain::kWading,
-     .islet = 80.0f,
-     .shape = {.warp = 70.0f, .fjords = 2, .skerries = 6.0f, .lake = 30.0f,
-               .old_wood = 120.0f,
-               .town = 22.0f}},
-    // Ragged, and ridged, under a volcano with a crater of lava.
-    {.name = "Ashlands",
-     .seed = 1000,
-     .wading = 0.0f,
-     .shape = {.warp = 90.0f,
-               .ridges = 9.0f,
-               .cone_x = 70.0f,
-               .cone_z = -120.0f,
-               .cone = 42.0f,
-               .crater = 24.0f}},
-    // Long, and in steps, like the tiers of something built long ago.
-    {.name = "Crypt",
-     .seed = 2000,
-     .wading = 0.0f,
-     .dungeon = true,
-     .shape = {.warp = 30.0f, .stretch = 1.6f, .terraces = 4.0f}},
-    // A field, with room for three bases around its middle, and no gate,
-    // in a ring of hills.
-    {.name = "Campus Martius",
-     .seed = 3000,
-     .clearing = 56.0f,
-     .battle = true,
-     .shape = {.warp = 25.0f, .ring = 120.0f}},
+    {.name = "Meadows", .seed = 0},
+    {.name = "Ashlands", .seed = 1000},
+    {.name = "Crypt", .seed = 2000, .dungeon = true},
+    {.name = "Campus Martius", .seed = 3000, .battle = true},
 }};
 
 /// Where the factions fight, by its place in kLands.

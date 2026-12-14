@@ -170,7 +170,8 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
           const Options& options) {
   const auto started = std::chrono::steady_clock::now();
   const int land = nanommo::cinema::LandOf(shot);
-  const nanommo::Terrain terrain = nanommo::cinema::TerrainOf(land);
+  const nanommo::Terrain terrain =
+      nanommo::cinema::TerrainOf(content.world, land);
   // main() settles it from the film, where cel= didn't.
   const bool cel = options.cel.value_or(false);
   nanommo::Renderer renderer(content);
@@ -438,8 +439,14 @@ int Heights(const std::string& name, bool shore) {
     std::cerr << "nanommo_cinema: no land called " << name << '\n';
     return 2;
   }
+  const absl::StatusOr<nanommo::world::World> world =
+      nanommo::ReadWorld(nanommo::ContentFolder());
+  if (!world.ok()) {
+    std::cerr << "nanommo_cinema: " << world.status().message() << '\n';
+    return 1;
+  }
   const int land = nanommo::LandNamed(name);
-  const nanommo::Terrain terrain = nanommo::cinema::TerrainOf(land);
+  const nanommo::Terrain terrain = nanommo::cinema::TerrainOf(*world, land);
   struct Place {
     float x, z, height;
   };
@@ -493,8 +500,14 @@ int Scout(const std::string& name, float radius) {
     std::cerr << "nanommo_cinema: no land called " << name << '\n';
     return 2;
   }
+  const absl::StatusOr<nanommo::world::World> world =
+      nanommo::ReadWorld(nanommo::ContentFolder());
+  if (!world.ok()) {
+    std::cerr << "nanommo_cinema: " << world.status().message() << '\n';
+    return 1;
+  }
   const int land = nanommo::LandNamed(name);
-  const nanommo::Terrain terrain = nanommo::cinema::TerrainOf(land);
+  const nanommo::Terrain terrain = nanommo::cinema::TerrainOf(*world, land);
   struct Place {
     float x, z, rise;
   };

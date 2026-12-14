@@ -173,9 +173,8 @@ absl::StatusOr<Film> ReadFilm(const std::string& path) {
 
 int LandOf(const Shot& shot) { return LandNamed(shot.land()); }
 
-Terrain TerrainOf(int land) {
-  return Terrain(kWorldSeed + kLands[land].seed, kLands[land].wading,
-                 kLands[land].clearing, kLands[land].islet, kLands[land].shape);
+Terrain TerrainOf(const world::World& world, int land) {
+  return Terrain(kWorldSeed + kLands[land].seed, ShapeOf(world, land));
 }
 
 float SpeedAt(const Shot& shot, float seconds) {

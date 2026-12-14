@@ -4,23 +4,16 @@
 #include <rlgl.h>
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstddef>
 #include <vector>
 
 #include "client/daylight.h"
 #include "common/terrain/noise.h"
-#include "common/terrain/lands.h"
 
 namespace nanommo {
 
 namespace {
-
-constexpr int kMeadowsLand = 0;
-
-constexpr std::array<Place, 4> kMeadowsFires = {
-    {{0.0f, 7.0f}, {-11.5f, 1.75f}, {9.5f, -7.0f}, {-6.0f, -12.5f}}};
 
 // Each fire has from this many stones to two more, some left out of the ring.
 constexpr int kStones = 6;
@@ -91,14 +84,13 @@ float Seen(Vector3 at, const Camera3D& camera, const Atmosphere& atmosphere) {
 
 }  // namespace
 
-std::vector<Vector3> CampfireSpots(const Terrain& terrain, int land) {
+std::vector<Vector3> CampfireSpots(const Terrain& terrain,
+                                   const world::Town& town) {
   std::vector<Vector3> spots;
-  if (land != kMeadowsLand) {
-    return spots;
-  }
-  for (const Place& place : kMeadowsFires) {
-    if (terrain.Walkable(place.x, place.z)) {
-      spots.push_back({place.x, terrain.Height(place.x, place.z), place.z});
+  for (const world::Place& place : town.campfires()) {
+    if (terrain.Walkable(place.x(), place.z())) {
+      spots.push_back(
+          {place.x(), terrain.Height(place.x(), place.z()), place.z()});
     }
   }
   return spots;

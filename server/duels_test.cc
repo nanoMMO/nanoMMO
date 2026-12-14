@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "common/content/skills.h"
+#include "common/content/world.h"
 #include "common/terrain/terrain.h"
 #include "gtest/gtest.h"
 #include "server/test_content.h"
@@ -20,8 +21,11 @@ constexpr std::chrono::milliseconds kTick(50);
 // An island, as a duel reaches further than the tests' board. Its players
 // start in a clearing, sixteen metres around the middle, where no tree grows.
 nanommo::World Island() {
-  return nanommo::World(1, nanommo::Terrain(1),
-                        nanommo::testing::With(nanommo::testing::Sword()));
+  return nanommo::World(
+      1,
+      nanommo::Terrain(
+          1, nanommo::PlainShape(*nanommo::ReadWorld(NANOMMO_CONTENT))),
+      nanommo::testing::With(nanommo::testing::Sword()));
 }
 
 void Wait(nanommo::World& world, std::chrono::milliseconds time) {

@@ -8,6 +8,7 @@
 
 #include "client/atmosphere.h"
 #include "client/trees.h"
+#include "common/content/world.pb.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
@@ -25,8 +26,10 @@ struct Chunk {
   std::optional<Model> marks;
 };
 
+/// The land's chunks, with what its entry in the world file puts on it, such
+/// as its campfires, its wall and the colours of its stones.
 std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
-                              int land, Shader shader);
+                              const world::Land& own, int land, Shader shader);
 
 void UnloadChunks(std::vector<Chunk>& chunks);
 

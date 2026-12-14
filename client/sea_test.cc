@@ -6,6 +6,7 @@
 #include "absl/status/statusor.h"
 #include "client/atmosphere.h"
 #include "client/window.h"
+#include "common/content/world.h"
 #include "common/terrain/terrain.h"
 #include "gtest/gtest.h"
 
@@ -52,7 +53,10 @@ TEST(Sea, MovesWithTheTime) {
       nanommo::Window::Create("test", 64, 64,
                               nanommo::Window::Visibility::kHidden);
   ASSERT_TRUE(window.ok());
-  const nanommo::Sea sea(nanommo::Terrain(1), nanommo::kMeadows);
+  const nanommo::Sea sea(
+      nanommo::Terrain(
+          1, nanommo::PlainShape(*nanommo::ReadWorld(NANOMMO_CONTENT))),
+      nanommo::kMeadows);
 
   const std::vector<Color> now = Picture(sea, 10.0f);
 

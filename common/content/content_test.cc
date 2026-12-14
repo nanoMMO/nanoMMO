@@ -663,8 +663,9 @@ TEST(Content, PutsEachBaseOnTheFieldInEveryWorld) {
   const nanommo::Land& field = nanommo::kLands[nanommo::BattleLand()];
   // Ember's seed, and Frost's.
   for (const uint32_t seed : {1, 2}) {
-    const nanommo::Terrain campus(seed + field.seed, field.wading,
-                                  field.clearing);
+    const nanommo::Terrain campus(
+        seed + field.seed,
+        nanommo::ShapeOf(content.world, nanommo::BattleLand()));
     for (const nanommo::campus::Base& base : content.campus.bases()) {
       EXPECT_TRUE(campus.Walkable(base.x(), base.z()))
           << "faction " << base.faction() << " on seed " << seed;
@@ -698,8 +699,9 @@ TEST(Content, PutsEachStandardOnTheFieldInEveryWorld) {
   EXPECT_EQ(content.campus.points_size(), 4);
   // Ember's seed, and Frost's.
   for (const uint32_t seed : {1, 2}) {
-    const nanommo::Terrain campus(seed + field.seed, field.wading,
-                                  field.clearing);
+    const nanommo::Terrain campus(
+        seed + field.seed,
+        nanommo::ShapeOf(content.world, nanommo::BattleLand()));
     for (const nanommo::campus::Point& point : content.campus.points()) {
       EXPECT_TRUE(campus.Walkable(point.x(), point.z()))
           << "the " << point.name() << " on seed " << seed;
@@ -749,8 +751,9 @@ TEST(Content, PutsThreeTowersByEachBaseOnTheFieldInEveryWorld) {
   EXPECT_EQ(by_faction, (std::map<uint32_t, int>{{1, 3}, {2, 3}, {3, 3}}));
   // Ember's seed, and Frost's.
   for (const uint32_t seed : {1, 2}) {
-    const nanommo::Terrain campus(seed + field.seed, field.wading,
-                                  field.clearing);
+    const nanommo::Terrain campus(
+        seed + field.seed,
+        nanommo::ShapeOf(content.world, nanommo::BattleLand()));
     for (const nanommo::campus::Tower& tower : content.campus.towers()) {
       EXPECT_TRUE(campus.Walkable(tower.x(), tower.z()))
           << "the tower at " << tower.x() << ", " << tower.z() << " on seed "

@@ -7,6 +7,7 @@
 #include "client/offscreen.h"
 #include "client/telegraphs.h"
 #include "client/window.h"
+#include "common/content/world.h"
 #include "common/terrain/terrain.h"
 #include "gtest/gtest.h"
 
@@ -51,8 +52,11 @@ TEST(Renderer, DrawsTheTerrainBelowTheSky) {
                               nanommo::Window::Visibility::kHidden);
   ASSERT_TRUE(window.ok());
   nanommo::Offscreen target(64, 64);
-  nanommo::Renderer renderer;
-  renderer.set_terrain(nanommo::Terrain(1), 0);
+  nanommo::Content content;
+  content.world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  nanommo::Renderer renderer(content);
+  renderer.set_terrain(nanommo::Terrain(1, nanommo::PlainShape(content.world)),
+                       0);
   renderer.set_background({30 / 255.0f, 144 / 255.0f, 255 / 255.0f});
   // Looking out to sea, level with the horizon.
   renderer.set_camera({.position = {0.0f, 10.0f, 0.0f},
@@ -101,8 +105,10 @@ TEST(Renderer, DrawsAMonstersSkillOnTheGroundTheWayItWasAimed) {
                               nanommo::Window::Visibility::kHidden);
   ASSERT_TRUE(window.ok());
   nanommo::Offscreen target(64, 64);
-  nanommo::Renderer renderer;
-  const nanommo::Terrain terrain(1);
+  nanommo::Content content;
+  content.world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  nanommo::Renderer renderer(content);
+  const nanommo::Terrain terrain(1, nanommo::PlainShape(content.world));
   renderer.set_terrain(terrain, 0);
   // High over the middle of the land, looking down, with z up the screen, and
   // a metre and a half about five pixels.

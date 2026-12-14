@@ -231,6 +231,8 @@ class Renderer {
   std::unique_ptr<Weather> weather_;
   /// Drawn into during Draw, which is const, as Work is.
   std::unique_ptr<ShadowMap> shadow_map_;
+  /// What each land has standing on it, such as its campfires and its wall.
+  world::World world_;
 };
 
 }  // namespace nanommo

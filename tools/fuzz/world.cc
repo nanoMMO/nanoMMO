@@ -24,7 +24,8 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, std::size_t size) {
   // Making the island takes a while, so each input plays in a world of the
   // same one, made once with its paths. A world can't be copied, as Campus
   // Martius's field's entities can't.
-  static const nanommo::Terrain* const island = new nanommo::Terrain(1);
+  static const nanommo::Terrain* const island =
+      new nanommo::Terrain(1, nanommo::PlainShape(content->world));
   static const auto paths = std::make_shared<nanommo::Paths>(*island);
   FuzzedDataProvider input(data, size);
   // Any 32 bits make a float, NaNs and infinities too, as a client could send.

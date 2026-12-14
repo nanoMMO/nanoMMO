@@ -8,6 +8,7 @@
 
 #include "client/atmosphere.h"
 #include "client/triangles.h"
+#include "common/content/world.pb.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
@@ -15,6 +16,10 @@ namespace nanommo {
 /// How much of a rock's height is under the ground, so that it sits in the
 /// earth instead of on it.
 constexpr float kRockSunk = 0.15f;
+
+/// The colours of a land's stones in its entry in the world file, which are
+/// 0xRRGGBBAA there.
+Stones StonesOf(const world::Stones& stones);
 
 /// The rock the seed grows, the same each time, `metres` across at its widest
 /// and longer one way than the other, a lumpy ball of facets, flattened, with

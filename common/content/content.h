@@ -16,6 +16,7 @@
 #include "common/content/recipes.h"
 #include "common/content/rig.h"
 #include "common/content/skills.h"
+#include "common/content/world.h"
 
 namespace nanommo {
 
@@ -37,6 +38,8 @@ struct Content {
   /// The skeleton every person is built on, and how it moves.
   rig::Rig rig;
   SkillTable skills;
+  /// What each land's island is like, and what stands on it.
+  world::World world;
 };
 
 /// Reads each file in the folder, or says which file is wrong, and where.

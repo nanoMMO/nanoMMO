@@ -1,0 +1,198 @@
+syntax = "proto3";
+
+package nanommo.world;
+
+// A size that a die rolls, from `smallest` up to `smallest + spread`.
+message Size {
+  float smallest = 1;
+  float spread = 2;
+}
+
+// A place in a land, in metres from its middle, east along x and south
+// along z.
+message Place {
+  float x = 1;
+  float z = 2;
+}
+
+// How the coast runs round a land's island.
+message Coast {
+  // How far, in metres, noise pushes the coast in and out, into bays and
+  // headlands, past about 110 m from the middle.
+  float warp = 1;
+  // How much longer the island is from north-west to south-east than across,
+  // where 1, or leaving it out, is round.
+  optional float stretch = 2;
+  // Fjords, each a winding channel of sea from the coast to about 70 m from
+  // the middle.
+  int32 fjords = 3;
+  // How many metres of rock off the coast rise into skerries and islets.
+  float skerries = 4;
+}
+
+// A volcano, whose crater's floor is under the sea, which in a land of lava
+// is lava.
+message Volcano {
+  // Where it stands, in metres from the middle.
+  float x = 1;
+  float z = 2;
+  // How high its cone is, in metres, or 0 for none.
+  float height = 3;
+  // How far across its crater is, in metres. Its slopes reach out 3.2 times
+  // that from its middle.
+  float crater = 4;
+}
+
+// A lake out from the middle, at an angle that the world's seed picks, in
+// place of the puddles that low ground near the middle would hold.
+message Lake {
+  // About how many metres across it is, from shore to shore, or 0 for none.
+  float across = 1;
+  // How far its middle is from the land's middle, in metres.
+  float out = 2;
+  // The height of its beach and of its bed, in metres over the sea.
+  float beach = 3;
+  float bed = 4;
+  // In a land with a lake, the height, in metres, that low ground within
+  // about 60 m of the middle is lifted to, as grass.
+  float dry = 5;
+}
+
+// An old wood, across the middle from the lake, where trees grow tall and
+// into giants, while elsewhere they grow to a common size.
+message OldWood {
+  // About how many metres across it is, or 0 for none, which lets tall trees
+  // and giants grow anywhere at the land's own shares.
+  float across = 1;
+  // How far its middle is from the land's middle, in metres.
+  float out = 2;
+  // The shares of its trees that grow tall, and that grow into giants, from
+  // 0 to 1, in place of the land's.
+  float tall = 3;
+  float giants = 4;
+}
+
+// A wall of sharpened logs, leaning out, in bundles, with two rails along
+// its inside.
+message Palisade {
+  // How many logs stand in each bundle.
+  int32 bundle = 1;
+  // How far apart the logs of a bundle stand, in metres.
+  float stake_gap = 2;
+  // How far each log leans out from upright, and how far the logs of a
+  // bundle fan out from each other, in radians.
+  float lean = 3;
+  float fan = 4;
+  // How tall each log is, in metres.
+  Size stake = 5;
+}
+
+// A town round the land's middle, which monsters keep out of.
+message Town {
+  // How far its wall is from the middle, in metres, or 0 for no town.
+  float radius = 1;
+  // How much further out or in the wall goes, in a few slow bulges, as a
+  // share of the radius.
+  float bulge = 2;
+  // The bank of earth under the wall, in metres, as tall as `bank_low` where
+  // noise is low and up to about `bank_rise` taller where it's high.
+  float bank_low = 3;
+  float bank_rise = 4;
+  // How wide each of the four ways in is, in metres, at the quarters, where
+  // the wall stops and the bank is low.
+  float way_in = 5;
+  // What its wall is made of, which the client draws, or none.
+  oneof wall {
+    Palisade palisade = 6;
+  }
+  // Campfires inside the wall, which the client draws and lights at night.
+  repeated Place campfires = 7;
+}
+
+// How big a land's trees grow.
+message Trees {
+  // The shares of the trees that grow tall, and that grow into giants, from
+  // 0 to 1, outside an old wood.
+  float tall = 1;
+  float giants = 2;
+  // How tall a tree is as a share of one of the usual size, for most trees,
+  // for the tall ones, and for the giants. A tree at least the giants'
+  // smallest keeps room round its trunk where no other tree grows.
+  Size size = 3;
+  Size tall_size = 4;
+  Size giant_size = 5;
+}
+
+// How the rocks and boulders lie on a land.
+message Rocks {
+  // The rocks lie on a grid of squares this many metres wide, at most one in
+  // each, with a few smaller stones round a boulder's foot.
+  float spacing = 1;
+  // How far past the clearing's edge, or the town's wall, the first rocks
+  // lie, and the first boulders, in metres.
+  float out = 2;
+  float boulders_out = 3;
+  // The chance that a square has a rock, as `chance` anywhere, and `steep`,
+  // `high` and `coast` more where the ground is steep, high or by the sea, at
+  // most `most`. Fields of rocks, where noise is high, have more.
+  float chance = 4;
+  float steep = 5;
+  float high = 6;
+  float coast = 7;
+  float most = 8;
+  // The share of the rocks that are boulders, and how much more of them are
+  // where the ground is steep or high.
+  float boulders = 9;
+  float rocky_boulders = 10;
+}
+
+// The colours of a land's rocks and boulders, as 0xRRGGBBAA.
+message Stones {
+  // Their own colour, which each face's is a little lighter or darker than.
+  uint32 color = 1;
+  // What grows or shines in patches on the faces that look up, such as moss,
+  // and how much of a face it covers, from 0 to 1.
+  uint32 top = 2;
+  float top_share = 3;
+  // What their faces take on near the ground, such as earth, or the glow of
+  // lava under black rock, and how much, from 0 to 1.
+  uint32 foot = 4;
+  float foot_share = 5;
+}
+
+// What one land's island is like. A part that a land's entry leaves out comes
+// whole from the defaults.
+message Land {
+  // As in the lands' list in common/terrain/lands.h.
+  string name = 1;
+  // How deep into its sea players can wade, in metres.
+  optional float wading = 2;
+  // How far its treeless middle goes, where players start, in metres.
+  optional float clearing = 3;
+  // How far across the islet off its south-east shore is, at the end of a
+  // causeway, in metres, or 0 for none.
+  float islet = 4;
+  Coast coast = 5;
+  // How high, in metres, sharp ridges stand over the hills.
+  float ridges = 6;
+  // The ground in level steps this many metres high, or 0 for slopes.
+  float terraces = 7;
+  // A ridge in a ring this far from the middle, in metres, like an
+  // amphitheatre's, broken by gaps to walk through, or 0 for none.
+  float ring = 8;
+  Volcano volcano = 9;
+  Lake lake = 10;
+  OldWood old_wood = 11;
+  Town town = 12;
+  Trees trees = 13;
+  Rocks rocks = 14;
+  Stones stones = 15;
+}
+
+// The lands' islands, which the server and the clients build alike from the
+// world's seed and this file.
+message World {
+  // What a land has where its entry is silent, without a name.
+  Land defaults = 1;
+  repeated Land lands = 2;
+}

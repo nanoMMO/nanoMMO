@@ -93,6 +93,9 @@ absl::StatusOr<Content> ReadContent(const std::string& folder) {
   if (read.ok()) {
     read = Read(folder, "skills.txtpb", ParseSkills, content.skills);
   }
+  if (read.ok()) {
+    read = Read(folder, "world.txtpb", ParseWorld, content.world);
+  }
   if (!read.ok()) {
     return read;
   }
@@ -251,13 +254,14 @@ absl::Status CheckContent(const Content& content) {
     }
   }
   // Each base is on the field, where no tree grows.
+  const float field = ShapeOf(content.world, BattleLand()).clearing;
   for (const campus::Base& base : content.campus.bases()) {
     if (!content.factions.contains(base.faction())) {
       return absl::InvalidArgumentError(
           absl::StrCat("Campus Martius has a base for a faction ",
                        base.faction(), " that isn't in the factions file"));
     }
-    if (std::hypot(base.x(), base.z()) >= kLands[BattleLand()].clearing) {
+    if (std::hypot(base.x(), base.z()) >= field) {
       return absl::InvalidArgumentError(
           absl::StrCat(content.factions.at(base.faction()).name(),
                        "'s base in Campus Martius is past its field"));
@@ -267,7 +271,7 @@ absl::Status CheckContent(const Content& content) {
   // that call up no adds, as the adds are the world's monsters and the
   // standards' bosses aren't.
   for (const campus::Point& point : content.campus.points()) {
-    if (std::hypot(point.x(), point.z()) >= kLands[BattleLand()].clearing) {
+    if (std::hypot(point.x(), point.z()) >= field) {
       return absl::InvalidArgumentError(absl::StrCat(
           "Campus Martius's ", point.name(), " is past its field"));
     }
@@ -305,7 +309,7 @@ absl::Status CheckContent(const Content& content) {
     }
     const std::string where = absl::StrCat(
         faction->second.name(), "'s tower at ", tower.x(), ", ", tower.z());
-    if (std::hypot(tower.x(), tower.z()) >= kLands[BattleLand()].clearing) {
+    if (std::hypot(tower.x(), tower.z()) >= field) {
       return absl::InvalidArgumentError(
           absl::StrCat(where, " is past Campus Martius's field"));
     }
@@ -385,6 +389,8 @@ uint64_t ClientHash(const Content& content) {
     seen.clear_effect();
     Add(hash, seen);
   }
+  // The clients build each land's island from it, as the server does.
+  Add(hash, content.world);
   return hash;
 }
 

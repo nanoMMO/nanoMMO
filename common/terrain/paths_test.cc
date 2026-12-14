@@ -4,11 +4,18 @@
 #include <optional>
 #include <vector>
 
+#include "common/content/world.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
 #include "gtest/gtest.h"
 
 namespace {
+
+// The round island of seed 1, with the world file's trees and rocks.
+nanommo::Terrain Island() {
+  return nanommo::Terrain(
+      1, nanommo::PlainShape(*nanommo::ReadWorld(NANOMMO_CONTENT)));
+}
 
 // Each leg of the way is a straight walk over open squares, from where the
 // last one ended.
@@ -35,7 +42,7 @@ TEST(Paths, WalksStraightWithNothingInTheWay) {
 }
 
 TEST(Paths, GoesNowhereItCantStand) {
-  const nanommo::Terrain island(1);
+  const nanommo::Terrain island = Island();
   nanommo::Paths paths(island);
   // Out at sea, past the island.
   EXPECT_TRUE(paths.Find({0, 0}, {250, 250}).empty());
@@ -51,7 +58,7 @@ TEST(Paths, GoesNowhereFarOffTheLand) {
 }
 
 TEST(Paths, GoesAroundATree) {
-  const nanommo::Terrain island(1);
+  const nanommo::Terrain island = Island();
   nanommo::Paths paths(island);
   // A tree with open ground two metres either side of it.
   std::optional<nanommo::Tree> found;
@@ -76,7 +83,7 @@ TEST(Paths, GoesAroundATree) {
 }
 
 TEST(Paths, CrossesTheIslandOrGetsAsNearAsItCan) {
-  const nanommo::Terrain island(1);
+  const nanommo::Terrain island = Island();
   nanommo::Paths paths(island);
   // From the middle to open ground far off in each direction.
   for (const nanommo::Place far :
@@ -95,7 +102,7 @@ TEST(Paths, CrossesTheIslandOrGetsAsNearAsItCan) {
 }
 
 TEST(Paths, PutsGroundUnderEveryStep) {
-  const nanommo::Terrain island(1);
+  const nanommo::Terrain island = Island();
   nanommo::Paths paths(island);
   // Ways between places all over the island, each leg walked five centimetres
   // at a time: every step is on ground a player can stand on, as the server
