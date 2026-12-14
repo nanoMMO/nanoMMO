@@ -35,6 +35,12 @@ message Build {
   repeated Shift shifts = 1;
   // As a player picks it, such as "Broad".
   string name = 2;
+  // How thick the chest and the neck are, and the arms and the legs, as a
+  // share of the figures' body. 0 is as it is.
+  float girth = 3;
+  float limbs = 4;
+  // The belly and the hips, rounder front to back too, or as the girth at 0.
+  float belly = 5;
 }
 
 // A walk or a run. The client places each foot along the cycle and bends the
@@ -95,4 +101,8 @@ message Rig {
   Gait run = 6;
   // Holds its last key, where the figure lies.
   skills.Move death = 7;
+  // How many of the builds, from the first, a player's id picks from, for a
+  // player from before there was a pick and for an NPC, which keeps them as
+  // they were when builds are added. 0 is all of them.
+  uint32 builds_by_id = 8;
 }

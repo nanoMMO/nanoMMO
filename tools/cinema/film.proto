@@ -5,6 +5,8 @@ syntax = "proto3";
 
 package nanommo.cinema;
 
+import "common/protocol/nanommo.proto";
+
 // A place in a land, in metres. `up` is how far above the ground beneath it,
 // or above the sea's still surface when `sea` is set, so that the keys of a
 // camera flying over hills can be at one height.
@@ -76,6 +78,8 @@ message Player {
   repeated Leg legs = 9;
   // Faces this monster, by id, while standing.
   uint32 face = 10;
+  // How they look, as a player chose, or else as their id picks.
+  nanommo.protocol.Looks looks = 11;
 }
 
 message Monster {

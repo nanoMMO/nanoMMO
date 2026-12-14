@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <numeric>
 #include <optional>
 #include <span>
 #include <string>
@@ -244,7 +245,7 @@ google::protobuf::RepeatedField<uint32_t> Shirts() {
 // one.
 void Swatches(const char* label,
               const google::protobuf::RepeatedField<uint32_t>& palette,
-              uint32_t* at) {
+              uint32_t* at, bool by_lightness = false) {
   if (palette.size() < 2) {
     return;
   }
@@ -253,8 +254,26 @@ void Swatches(const char* label,
   ImGui::PushID(label);
   const float size = Ui(34.0f);
   ImDrawList* draw = ImGui::GetWindowDrawList();
-  for (int i = 0; i < palette.size(); ++i) {
-    if (i > 0) {
+  // In the list's order, or from the lightest to the darkest, as many to a
+  // row as fit.
+  std::vector<int> order(palette.size());
+  std::iota(order.begin(), order.end(), 0);
+  if (by_lightness) {
+    auto lightness = [&](int i) {
+      const Color c = GetColor(palette[i]);
+      return 0.299f * c.r + 0.587f * c.g + 0.114f * c.b;
+    };
+    std::ranges::stable_sort(
+        order, [&](int a, int b) { return lightness(a) > lightness(b); });
+  }
+  const float step = size + ImGui::GetStyle().ItemSpacing.x;
+  const int per_row =
+      std::max(1, static_cast<int>((ImGui::GetContentRegionAvail().x +
+                                    ImGui::GetStyle().ItemSpacing.x) /
+                                   step));
+  for (int n = 0; n < palette.size(); ++n) {
+    const int i = order[n];
+    if (n % per_row != 0) {
       ImGui::SameLine();
     }
     ImGui::PushID(i);
@@ -771,7 +790,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCharacters() {
   ImGui::Spacing();
   // The login server would turn a fifth away, so we don't ask it to.
   const bool create = static_cast<int>(here.size()) < kCharactersPerWorld &&
-                      GameButton("New character", -1.0f, here.empty());
+                      GameButton("Create adventurer", -1.0f, here.empty());
   if (static_cast<int>(here.size()) >= kCharactersPerWorld) {
     ImGui::TextDisabled(
         "%s", absl::Substitute(Tr("$0 is the most a world has room for."),
@@ -845,14 +864,14 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
   const bool back = GameButton("«  Characters");
   ImGui::End();
 
-  DrawStage(new_name_[0] != '\0' ? new_name_.data() : Tr("A new character"),
-            absl::Substitute(Tr("Level 1, new to $0"), world_->name()),
-            ImGui::GetIO().DisplaySize.y - ScreenSafeArea().bottom);
+  // The character alone, without a name or a line under it, as it has
+  // neither yet.
+  DrawStage("", "", ImGui::GetIO().DisplaySize.y - ScreenSafeArea().bottom);
 
   // Their name, and how they look, on the right. Each change shows on the
   // stage straight away.
   PlaceRightPanel(380.0f);
-  BeginPanel("A new character###create", nullptr,
+  BeginPanel("Create adventurer###create", nullptr,
              kWindowFlags | ImGuiWindowFlags_NoNav);
   ImGui::TextDisabled("%s", Tr("Name"));
   if (ImGui::IsWindowAppearing()) {
@@ -868,7 +887,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
   uint32_t hair_color = looks_.hair_color();
   uint32_t shirt = looks_.shirt();
   Stepper("Build", NamesOf(rig_.builds()), &build);
-  Swatches("Skin", figures_.skins(), &skin);
+  Swatches("Skin", figures_.skins(), &skin, true);
   Stepper("Hair", NamesOf(figures_.hairs()), &hair);
   Swatches("Hair colour", figures_.hair_colors(), &hair_color);
   Swatches("Shirt", Shirts(), &shirt);
@@ -953,7 +972,11 @@ void LoginScreen::DrawStage(const std::string& name, const std::string& line,
     distance_ =
         std::clamp(distance_ - io.MouseWheel * kZoomStep, kNearest, kFarthest);
   }
-  // Its name, under it.
+  // Its name, under it, and its line under that, when it has them.
+  if (name.empty() && line.empty()) {
+    ImGui::End();
+    return;
+  }
   ImFont* title = GetFonts().title;
   const float name_size = Ui(30.0f);
   const ImVec2 name_extent =

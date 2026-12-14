@@ -800,8 +800,8 @@ msgid "Nobody yet."
 msgstr "Nimeni încă."
 
 #: client/login_screen.cc
-msgid "New character"
-msgstr "Personaj nou"
+msgid "Create adventurer"
+msgstr "Creare aventurier"
 
 #: client/login_screen.cc
 msgid "$0 is the most a world has room for."
@@ -826,14 +826,6 @@ msgstr "Păstrare"
 #: client/login_screen.cc
 msgid "«  Characters"
 msgstr "«  Personaje"
-
-#: client/login_screen.cc
-msgid "A new character"
-msgstr "Un personaj nou"
-
-#: client/login_screen.cc
-msgid "Level 1, new to $0"
-msgstr "Nivelul 1, nou în $0"
 
 #: client/login_screen.cc
 msgid "Their name"
@@ -2912,6 +2904,27 @@ msgstr "Zvelt"
 msgctxt "build"
 msgid "Broad"
 msgstr "Robust"
+
+#. A build, a character's shape.
+#: common/content/rig.txtpb
+msgctxt "build"
+msgid "Strong"
+msgstr "Puternic"
+
+#. A build, a character's shape.
+#: common/content/rig.txtpb
+msgctxt "build"
+msgid "Heavy"
+msgstr "Masiv"
+
+#~ msgid "New character"
+#~ msgstr "Personaj nou"
+
+#~ msgid "A new character"
+#~ msgstr "Un personaj nou"
+
+#~ msgid "Level 1, new to $0"
+#~ msgstr "Nivelul 1, nou în $0"
 
 #~ msgid "Your account"
 #~ msgstr "Cont"

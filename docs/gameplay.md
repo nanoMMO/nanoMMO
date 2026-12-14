@@ -2,28 +2,20 @@
 
 ## Making a character
 
-After login the player picks a world, then a character in it. Character creation opens for a world
-where the account has no character, or from New character while it has fewer than four there
-(`kCharactersPerWorld` in `common/protocol/limits.h`, see [Characters](accounts.md#characters)). The
-character stands on a stage in its starting kit, turned by dragging and zoomed by the mouse wheel.
-
-| Look | Options |
-|---|---|
-| Build | Slight or Broad, the builds of the rig (`Build.name` in `common/content/rig.txtpb`) |
-| Skin | Six tones from pale to dark, from `common/content/figures.txtpb` |
-| Hair | Short, Long, Tied back, Short with a beard, Bald with a beard, Bald (`Hair.name` in `common/content/figures.txtpb`) |
-| Hair colour | Black, brown, red, fair, grey |
-| Shirt | Orange, blue, green, purple, red, yellow, the player colours in which the Linen Shirt is dyed |
-
-- Looks start random, which keeps new players from looking alike, and Random rolls them again.
-- A taken or invalid name is refused with the reason, keeping the choices.
-- Looks are permanent and worlds send them with the name.
-- Characters made before 0.94.0 take their looks from their id, as all characters did before, which
-  keeps old characters looking the same. The bots make theirs without looks and get the same
-  treatment. Characters made with 0.94.0 chose all but the shirt, whose colour comes from the id.
-
-A look is stored as an index into the lists in the content (see [Content](content.md) and
+A character's looks are indices into lists in the content, chosen once at creation and sent by worlds
+with its name (see [Content](content.md) and
 [decision 44](decisions/0044-looks-are-chosen-once-and-names-show-over-whoever-is-pointed-at-or-picked.md)).
+
+| Look | List |
+|---|---|
+| Build | `builds` in `common/content/rig.txtpb` |
+| Skin | `skins` in `common/content/figures.txtpb` |
+| Hair | `hairs` in `common/content/figures.txtpb` |
+| Hair colour | `hair_colors` in `common/content/figures.txtpb` |
+| Shirt | The player colours the Linen Shirt is dyed in |
+
+New looks start random. Characters made before 0.94.0, and the bots, take their looks from their id,
+while those made with 0.94.0 take the shirt alone from it.
 
 ## Monsters, health and levels
 

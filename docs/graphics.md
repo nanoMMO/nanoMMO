@@ -13,10 +13,11 @@ in the repo.
   hips carry three spine joints, the neck and the head, and per side the collarbone, shoulder,
   elbow, wrist, hip, knee, ankle, ball of the foot and toe tip. Lengths are an adult's, as shares of
   the height, and left joints can be mirrored onto the right.
-- A build (Slight or Broad) moves some joints and their children, such as wider shoulders. A
-  player has the build chosen at character creation, and a character from before the choice gets
-  one picked by its id. `client/rig.cc` makes a
-  raylib model per build, a bone per joint, resting unturned.
+- A build (Slight, Broad, Strong or Heavy) moves some joints and their children, such as wider
+  shoulders, and scales the body's radii by its `girth` (chest and neck), `belly` (belly and hips,
+  rounder front to back) and `limbs`. A player has the build chosen at character creation, and a
+  character from before the choice gets one picked by its id from the first `builds_by_id`.
+  `client/rig.cc` makes a raylib model per build, a bone per joint, resting unturned.
 - The stance is a key that turns the arms down, with the sword hand turned to point the blade
   ahead. The idle (breathing, shifting weight, looped) and the death (jerk back, double over, sit
   down hard, roll onto the back) are moves over it. A key that puts a body part under the ground is
@@ -43,6 +44,14 @@ parts rigidly, like a jointed doll. The content checks refuse a part on a joint 
 - Body parts are white, tinted by the skin, with dark eyes. The file lists skins, hair colours and
   hairstyles (Short to Bald), one of each chosen when
   [making a character](gameplay.md#making-a-character).
+- A hairstyle with `locks` is grown on load by `Grow` in `client/hair.cc`, in units of the head's
+  radius. It is a cap clipped at a hairline, smoothly joined with locks rooted above it, flattened
+  tubes whose paths lie on the head until it faces down, then fall, kept out of the face and of the
+  thickest build's body, with an optional tail and beard. Surface nets mesh the field on a 0.03 grid,
+  sampled closely near the surface and coarsely elsewhere, and meshoptimizer brings it down to the style's
+  `triangles`. Triangles are shaded per lock, darker in the seams between locks and near the head,
+  and all corners are bound to the head bone. Each style grows once for all builds, in about 0.25 s
+  for the five styles over eight threads, on one in the browser.
 - Looks are indices that clients wrap to the list lengths, which draws an out-of-range index the same
   on all clients (`FeaturesOf` in `client/animator.h`, `Characters::For` for the build). A character
   from before the choice has its id pick them (`FeaturesOf` in `common/content/figures.h`).

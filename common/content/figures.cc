@@ -1,5 +1,6 @@
 #include "common/content/figures.h"
 
+#include <algorithm>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -81,7 +82,11 @@ Features FeaturesOf(const figures::Figures& figures, uint32_t id) {
   };
   Features features;
   if (!figures.skins().empty()) {
-    features.skin = figures.skins(pick(figures.skins_size(), 1));
+    const int skins = figures.skins_by_id() > 0
+                          ? std::min(static_cast<int>(figures.skins_by_id()),
+                                     figures.skins_size())
+                          : figures.skins_size();
+    features.skin = figures.skins(pick(skins, 1));
   }
   if (!figures.hair_colors().empty()) {
     features.hair_color =

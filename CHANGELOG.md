@@ -7,6 +7,20 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.116.16 (2026-12-14)
+
+- Hair grows from code in faceted locks over the head (`client/hair.cc`), in place of the balls it
+  was made of, with a tail for Tied back and a beard along the jaw for the two styles with one. A
+  style is a figures file `Locks`, grown once on load for all builds in about 0.25 s and brought
+  down to its triangle count by meshoptimizer, a new dependency.
+- Two more builds, Strong and Heavy, thicken the body by the build's `girth`, `belly` and `limbs`,
+  and four more skins (rosy, olive, a deep brown and the darkest) sit among the six by lightness in
+  the swatches. Characters from before looks could be chosen, and NPCs, keep their looks, picked by
+  id from the first six skins and two builds (`skins_by_id` and `builds_by_id`).
+- Character creation is titled Create adventurer, as is the button that opens it, and the stage
+  shows the character without a name or level under it.
+- The cinema's players can have looks.
+
 ## 0.116.15 (2026-12-14)
 
 - The Dockerfile's docs stage copies the protos and entries of `common/content`, which the items' and

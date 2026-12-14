@@ -99,11 +99,11 @@ standards.
 
 The skins, hair colours and `hairs` of the figures file, and the `builds` of the rig, are the choices
 in [Making a character](gameplay.md#making-a-character). A `Hair` or `Build` `name` labels it there
-("Short" to "Bald", "Slight" and "Broad"), and a choice without one shows its number. A character's
+("Short" to "Bald", "Slight" to "Heavy"), and a choice without one shows its number. A character's
 looks are indices into these lists, which means new entries go at the end, since inserting or
 removing one changes the looks of all characters who chose a later entry. Characters from before
-looks could be chosen get looks picked by their id from the size of each list, and a new entry
-changes most of theirs.
+looks could be chosen, and the NPCs' builds, are picked by id from the first `skins_by_id` skins
+and `builds_by_id` builds, which keeps them as they were when entries are added.
 
 #### Text and references
 

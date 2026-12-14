@@ -24,8 +24,7 @@ each a row in `players` with its own id and a name other players see.
   underscores. `players` has a unique key on world and name, and character creation counts and
   inserts in one statement, which stops two concurrent requests from taking one name or the last
   slot between them.
-- The client reads the same limit and hides New character at four, and the login server refuses a
-  fifth.
+- The login server refuses a fifth, and the client reads the same limit.
 - A new character has an empty bag and gets the starting kit as it first enters its world, while the
   client preview dresses it in that kit before then.
 - Deleting a character deletes its skills and bag, and deleting an account deletes its characters.
