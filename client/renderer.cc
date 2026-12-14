@@ -19,6 +19,7 @@
 #include "client/sky.h"
 #include "client/towers.h"
 #include "common/content/text.h"
+#include "common/terrain/noise.h"
 #include "server/duels.h"
 
 namespace nanommo {
@@ -922,6 +923,49 @@ std::optional<Gait> Renderer::GaitOf(const Figure& figure) const {
   return characters_.GaitOf(figure);
 }
 
+void Renderer::DrawDrifting(const Model& model, const Cube& cube) const {
+  // Each its own, from where it is.
+  const uint32_t seed =
+      Hash(static_cast<uint32_t>(std::lround(cube.position.x * 10.0f)),
+           static_cast<int32_t>(std::lround(cube.position.z * 10.0f)), 7);
+  const auto roll = [seed](int die, int round) {
+    return static_cast<float>(Hash(seed, die, round) & 0xffff) / 65535.0f;
+  };
+  const float t = clock_;
+  const float phase = 6.2832f * roll(0, 0);
+  // Up and down on two waves out of step with each other, so it never
+  // quite repeats.
+  const float rise = 0.3f + 0.14f * std::sin(1.3f * t + phase) +
+                     0.06f * std::sin(2.9f * t + 2.0f * phase);
+  // Round about its length one way or the other, unevenly.
+  const float way = roll(1, 0) < 0.5f ? -1.0f : 1.0f;
+  const float yaw =
+      way * 45.0f * t + 60.0f * std::sin(0.43f * t + phase) + cube.yaw;
+  // Now and then it flips end over end, when the dice for that while say so,
+  // and quickly, at the end of it.
+  const float pace = 0.09f + 0.08f * roll(2, 0);
+  const float whiles = t * pace + roll(3, 0);
+  const int now = static_cast<int>(std::floor(whiles));
+  float flips = 0.0f;
+  for (int before = now - 64; before < now; ++before) {
+    flips += roll(4, before) < 0.6f ? 1.0f : 0.0f;
+  }
+  const float into = whiles - static_cast<float>(now);
+  if (roll(4, now) < 0.6f) {
+    const float s = std::clamp((into - 0.8f) / 0.2f, 0.0f, 1.0f);
+    flips += s * s * (3.0f - 2.0f * s);
+  }
+  const float tip = flips * 180.0f + 12.0f * std::sin(0.9f * t + phase);
+  const Quaternion turn =
+      QuaternionMultiply(QuaternionFromAxisAngle({0.0f, 1.0f, 0.0f}, yaw * DEG2RAD),
+                         QuaternionFromAxisAngle({1.0f, 0.0f, 0.0f}, tip * DEG2RAD));
+  Vector3 axis;
+  float angle = 0.0f;
+  QuaternionToAxisAngle(turn, &axis, &angle);
+  DrawModelEx(model, {cube.position.x, cube.position.y + rise, cube.position.z},
+              axis, angle * RAD2DEG, cube.size, cube.color);
+}
+
 void Renderer::DrawCube(const Cube& cube) const {
   const Model& model = cube.shape == Shape::kDisc    ? disc_
                        : cube.shape == Shape::kSpire ? spire_
@@ -930,8 +974,12 @@ void Renderer::DrawCube(const Cube& cube) const {
   if (cube.stone > 0.0f) {
     SetShaderValue(cube_shader_, stone_at_, &cube.stone, SHADER_UNIFORM_FLOAT);
   }
-  DrawModelEx(model, cube.position, {0.0f, 1.0f, 0.0f}, cube.yaw, cube.size,
-              cube.color);
+  if (cube.drifts) {
+    DrawDrifting(model, cube);
+  } else {
+    DrawModelEx(model, cube.position, {0.0f, 1.0f, 0.0f}, cube.yaw, cube.size,
+                cube.color);
+  }
   // Back to none, for the weapons and the rest the shader draws.
   if (cube.stone > 0.0f) {
     constexpr float kNone = 0.0f;

@@ -22,6 +22,9 @@ struct Cube {
   float stone = 0.0f;
   /// Turned about the up axis, in degrees.
   float yaw = 0.0f;
+  /// Floats above where it is, bobbing, turning, and flipping over now and
+  /// then, at moments of its own.
+  bool drifts = false;
 };
 
 /// A disc a unit across and a unit tall, around its middle, with flat sides.

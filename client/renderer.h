@@ -166,6 +166,8 @@ class Renderer {
   void BeginPreview(const Camera3D& camera) const;
   void DrawCounted(const Mesh& mesh, const Material& material,
                    const Matrix& transform) const;
+  /// A cube that drifts, as it is now on the clock.
+  void DrawDrifting(const Model& model, const Cube& cube) const;
   void DrawCube(const Cube& cube) const;
   /// Draws the figure, with its outline when cel shading's on and it's
   /// outlined, which a figure in the shadow map isn't.

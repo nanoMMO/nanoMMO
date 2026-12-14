@@ -138,7 +138,8 @@ std::vector<Cube> GateCubes(const Terrain& terrain, int land) {
                                       z},
                          .size = kCrystal,
                          .color = Shaded(there, 1.25f),
-                         .shape = Shape::kSpire});
+                         .shape = Shape::kSpire,
+                         .drifts = true});
       }
     }
     const float across = 2 * platform;
