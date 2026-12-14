@@ -86,3 +86,32 @@ radians a second when asked for 0.8. Sideways and backwards it reaches about two
 asked for.
 
 Why it took four runs is in [decision 64](decisions/0064-the-spider-walks-with-a-policy-trained-by-ppo-in-mujoco-with-hne-and-run-without-libtorch.md).
+
+## In the game
+
+The Spider is a monster of the Meadows (kind 8 in `common/content/monsters.txtpb`), two near the
+start and sixteen at a camp, which the server moves as it moves the skeletons, at 1.8 m/s when it
+walks and 3.1 when it runs. Its look is `spider`, which the server doesn't read, and the client
+draws it from a body in MuJoCo, five times the size it was trained at, about 2.8 m across, which
+brings those speeds to 0.36 and 0.62 m/s at the size it learned, inside what it was trained on.
+
+`Spiders` (`client/spiders.cc`) gives the eight spiders nearest the camera a `SpiderWalker` each,
+which shares the policy, copied into the client's content as `spider.json`, and steps them 50
+times a second as the frames come. `Follow` turns the figure's velocity into the speeds the spider
+was trained on, in its own frame, and the way the figure faces into a turn, at most a radian a
+second. The body is drawn where the server has the figure, turned as the simulated spider has
+turned. Its own ground is flat, and a spider 4 m from its middle is moved back, which it doesn't
+feel, while the game's ground under it can slope, which its feet don't follow yet.
+
+The rest of the spiders stand still, drawn from one body standing, which costs the drawing alone.
+`nanommo_spider_bench` walks a crowd of spiders after figures going round in circles, as the
+client does, and prints what their steps cost a frame.
+
+```sh
+./build/bin/nanommo_spider_bench tools/spider/policy.json 16
+```
+
+On an M4 Pro, sixteen spiders, eight of them walking, take about 0.54 ms a frame, 0.07 ms a
+walking spider, which is 0.4% of a frame at 60 frames a second. A control step took 120 µs in Safari
+as WebAssembly and 295 µs on Android's emulator when the platforms were checked before episode 117,
+which puts eight walking spiders at about 0.8 and 2 ms a frame there.

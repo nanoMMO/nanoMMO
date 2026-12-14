@@ -23,7 +23,8 @@ their hours and bases in Campus Martius (see [Campus Martius](gameplay.md#campus
   hit times, damage, and for a monster, its sight, its leash and how far it wanders. A `look` is the
   client's, with a monster's body, what it holds and the skill it swings with, an item's sword, its
   length or height, where a weapon is held, an item's icon and tint, a monster's tint, or that it's a
-  `tower`, which the client draws in stones, without a body, and an NPC's skin, hair colour, way to wear its hair,
+  `tower`, which the client draws in stones, without a body, or a `spider`, which the client walks in
+  MuJoCo with its trained policy ([The spider](spider.md#in-the-game)), and an NPC's skin, hair colour, way to wear its hair,
   weapon and clothes, and the colour of what it wears that's dyed. A monster's level, health,
   experience, loot and gold are the server's too.
 - A kind of monster's `skills` are big blows it telegraphs (see

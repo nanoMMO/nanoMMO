@@ -40,7 +40,9 @@ look is a place in those lists
 
 ## Monsters, health and levels
 
-The monsters are skeletons on the players' rig, which walk, run, stand and fall as the players do.
+The monsters are skeletons on the players' rig, which walk, run, stand and fall as the players do,
+and spiders in the Meadows, whose eight legs the client walks with a policy trained by reinforcement
+learning ([The spider](spider.md#in-the-game)).
 Their body is in `common/content/monsters.txtpb`, with a bone for each of a person's, the ribs, the
 hips and a skull as big as a person's head, in an off white that a kind's tint colours. A kind's look
 names the body, how tall it stands, the item it holds in its right hand, drawn there as a player's

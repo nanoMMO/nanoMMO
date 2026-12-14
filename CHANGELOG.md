@@ -7,6 +7,17 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.0 (2026-12-14)
+
+- Spiders in the Meadows, a monster whose eight legs the client walks with the policy trained in
+  0.117.0, two near the start and sixteen at a camp (`docs/spider.md`, "In the game"). The client
+  draws each from its body in MuJoCo, five times the size it was trained at, where the server has
+  it, and the eight nearest the camera walk after their figures, 50 times a second, while the rest
+  stand. A monster's look can be a `spider`.
+- `nanommo_spider_bench` prints what the spiders' steps cost the client a frame.
+- `SpiderWalker` can take a policy read already, which many walkers share, and `Recentre` moves a
+  spider back over the middle of its ground.
+
 ## 0.117.0 (2026-12-14)
 
 - A spider of eight legs that walks by reinforcement learning (`docs/spider.md`). MuJoCo simulates
