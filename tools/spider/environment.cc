@@ -72,14 +72,15 @@ hne::StepResult SpiderEnvironment::step(const hne::Action& action) {
   const SpiderSense s = body_.Sense();
   const mjData& d = body_.data();
   const SpiderCommand& c = command_;
-  // Following the command, which is worth one at best and falls off fast as
-  // the speed or the turn misses it.
+  // Following the command, which is worth one at best and falls off as the
+  // speed or the turn misses it, slowly enough that a first clumsy step
+  // the right way earns something.
   const double miss =
       (s.velocity[0] - c.forward) * (s.velocity[0] - c.forward) +
       (s.velocity[1] - c.left) * (s.velocity[1] - c.left);
-  const double follow = std::exp(-miss / 0.02);
+  const double follow = std::exp(-miss / 0.05);
   const double turn =
-      std::exp(-(s.spin[2] - c.turn) * (s.spin[2] - c.turn) / 0.1);
+      std::exp(-(s.spin[2] - c.turn) * (s.spin[2] - c.turn) / 0.25);
   // And what a spider shouldn't do: bob, roll, tilt, twitch, strain or
   // sink onto its belly.
   const double height = d.qpos[2] - Ground(d.qpos[0], d.qpos[1]);
@@ -136,8 +137,11 @@ hne::StepResult SpiderEnvironment::step(const hne::Action& action) {
   const double heights = std::exp(-off / 0.0008);
   phase_ = std::fmod(phase_ + kGaitHz * SpiderBody::kControlStep, 1.0);
 
-  double reward = follow + 0.5 * turn + gait + 1.5 * heights -
-                  (penalties + 0.5 * slip + 0.05 * pose) + 0.2;
+  // Following the command is most of the reward, worth three at best, and
+  // the gait a smaller part, worth one, so that walking with a poor gait
+  // beats stepping in place, and walking with a good one beats both.
+  double reward = 2 * follow + turn + 0.5 * gait / 1.5 + 0.5 * heights -
+                  (penalties + 0.5 * slip + 0.02 * pose) + 0.2;
 
   last_ = act;
   const bool fell = s.down[2] > -0.4 || height < 0.02;
