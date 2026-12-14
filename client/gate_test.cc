@@ -9,16 +9,18 @@
 #include "common/terrain/terrain.h"
 #include "gtest/gtest.h"
 
-TEST(Gate, IsARoundPlatformInARingOfPointedStonesOnBases) {
+TEST(Gate, IsARoundPlatformOnTwoCobbledStepsWithCrystalPillars) {
   const nanommo::Terrain board;
   // The Meadows have two gates.
   const std::vector<nanommo::Cube> cubes = nanommo::GateCubes(board, 0);
   const auto count = [&cubes](nanommo::Shape shape) {
     return std::ranges::count(cubes, shape, &nanommo::Cube::shape);
   };
-  EXPECT_EQ(count(nanommo::Shape::kSpire), 12);
+  EXPECT_EQ(count(nanommo::Shape::kSpire), 8);
   EXPECT_EQ(count(nanommo::Shape::kDisc), 4);
-  EXPECT_EQ(count(nanommo::Shape::kBox), 12);
+  // Two steps of cobbles, and four pillars of three blocks each, a gate,
+  // with a crystal on each.
+  EXPECT_GT(count(nanommo::Shape::kBox), 2 * (2 + 4 * 3 + 100));
 
   // The sky's colour sits inside the rim, and stands a little above it.
   std::vector<nanommo::Cube> discs;
