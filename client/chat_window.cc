@@ -346,7 +346,7 @@ std::optional<std::string> ChatWindow::Build(
              ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoNavInputs |
                  ImGuiWindowFlags_NoFocusOnAppearing |
                  ImGuiWindowFlags_NoSavedSettings,
-             using_it ? 0.94f : 0.6f);
+             using_it ? 0.94f : 0.25f);
   const ImVec2 at = ImGui::GetWindowPos();
   const ImVec2 size = ImGui::GetWindowSize();
   size_ = {size.x, size.y};
