@@ -32,16 +32,42 @@ struct Land {
   /// Whether the factions fight there, on a server of its own, its world's
   /// Campus Martius, while it's open.
   bool battle = false;
+  /// What sets its island apart from the others.
+  IslandShape shape;
 };
 
 /// Each world has these lands. The server tells a client which one it's in by
 /// its place in the list, so the server and the client list them in one order.
 constexpr std::array<Land, 4> kLands = {{
-    {.name = "Meadows", .seed = 0, .wading = Terrain::kWading, .islet = 80.0f},
-    {.name = "Ashlands", .seed = 1000, .wading = 0.0f},
-    {.name = "Crypt", .seed = 2000, .wading = 0.0f, .dungeon = true},
-    // A field, with room for three bases around its middle, and no gate.
-    {.name = "Campus Martius", .seed = 3000, .clearing = 56.0f, .battle = true},
+    // Green, with bays and headlands, two fjords, and skerries off its coast.
+    {.name = "Meadows",
+     .seed = 0,
+     .wading = Terrain::kWading,
+     .islet = 80.0f,
+     .shape = {.warp = 70.0f, .fjords = 2, .skerries = 6.0f}},
+    // Ragged, and ridged, under a volcano with a crater of lava.
+    {.name = "Ashlands",
+     .seed = 1000,
+     .wading = 0.0f,
+     .shape = {.warp = 90.0f,
+               .ridges = 9.0f,
+               .cone_x = 70.0f,
+               .cone_z = -120.0f,
+               .cone = 42.0f,
+               .crater = 24.0f}},
+    // Long, and in steps, like the tiers of something built long ago.
+    {.name = "Crypt",
+     .seed = 2000,
+     .wading = 0.0f,
+     .dungeon = true,
+     .shape = {.warp = 30.0f, .stretch = 1.6f, .terraces = 4.0f}},
+    // A field, with room for three bases around its middle, and no gate,
+    // in a ring of hills.
+    {.name = "Campus Martius",
+     .seed = 3000,
+     .clearing = 56.0f,
+     .battle = true,
+     .shape = {.warp = 25.0f, .ring = 120.0f}},
 }};
 
 /// Where the factions fight, by its place in kLands.

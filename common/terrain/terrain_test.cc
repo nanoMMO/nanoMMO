@@ -70,7 +70,7 @@ TEST(Terrain, HasLandInTheMiddleAndSeaAtTheEdge) {
 TEST(Terrain, GrowsAFewTallTreesAndGiantsWithRoomAroundThem) {
   for (const nanommo::Land& land : nanommo::kLands) {
     const nanommo::Terrain island(1 + land.seed, land.wading, land.clearing,
-                                  land.islet);
+                                  land.islet, land.shape);
     int tall = 0;
     int giants = 0;
     for (const nanommo::Tree& tree : island.trees()) {
@@ -153,5 +153,34 @@ TEST(Terrain, ComesOutOfTheGateThatLeadsBack) {
     const nanommo::Place arrival = nanommo::Arrival(gate, 0.0f);
     EXPECT_FLOAT_EQ(arrival.x, twin.place.x);
     EXPECT_FLOAT_EQ(arrival.z, twin.place.z + nanommo::kArrival);
+  }
+}
+
+TEST(Terrain, KeepsTheMiddleOfEachLandWhateverItsShape) {
+  for (const nanommo::Land& land : nanommo::kLands) {
+    const nanommo::Terrain round(1 + land.seed, land.wading, land.clearing,
+                                 land.islet);
+    const nanommo::Terrain shaped(1 + land.seed, land.wading, land.clearing,
+                                  land.islet, land.shape);
+    // Where players start, and the monsters and the people stand, every
+    // 3 m out to 48 m.
+    for (int i = -16; i <= 16; ++i) {
+      for (int j = -16; j <= 16; ++j) {
+        const float x = 3.0f * static_cast<float>(i);
+        const float z = 3.0f * static_cast<float>(j);
+        if (std::hypot(x, z) <= 48.0f) {
+          EXPECT_EQ(shaped.Height(x, z), round.Height(x, z))
+              << land.name << " at " << x << ", " << z;
+        }
+      }
+    }
+    // And further out, the shape is the land's own.
+    float changed = 0.0f;
+    for (int i = -30; i <= 30; ++i) {
+      const float x = 8.0f * static_cast<float>(i);
+      changed = std::max(changed, std::abs(shaped.Height(x, 150.0f) -
+                                           round.Height(x, 150.0f)));
+    }
+    EXPECT_GT(changed, 1.0f) << land.name;
   }
 }

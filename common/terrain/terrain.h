@@ -41,6 +41,36 @@ struct Tree {
   float scale = 1.0f;
 };
 
+/// What sets one land's island apart from another's, past the middle, where
+/// players start, which each keeps as it is. The defaults make the round
+/// island all lands once had.
+struct IslandShape {
+  /// How far, in metres, noise pushes the coast in and out, into bays and
+  /// headlands.
+  float warp = 0.0f;
+  /// How much longer the island is from north-west to south-east than across,
+  /// where 1 is round.
+  float stretch = 1.0f;
+  /// Fjords, each a winding channel of sea from the coast to about 70 m from
+  /// the middle.
+  int fjords = 0;
+  /// How many metres of rock off the coast rise into skerries and islets.
+  float skerries = 0.0f;
+  /// How high, in metres, sharp ridges stand over the hills.
+  float ridges = 0.0f;
+  /// A volcano, where it stands, how high it is, and how wide its crater,
+  /// whose floor is under the sea, or a height of 0 for none.
+  float cone_x = 0.0f;
+  float cone_z = 0.0f;
+  float cone = 0.0f;
+  float crater = 0.0f;
+  /// The ground in level steps this many metres high, or 0 for slopes.
+  float terraces = 0.0f;
+  /// A ridge in a ring this far from the middle, in metres, like an
+  /// amphitheatre's, broken by gaps to walk through, or 0 for none.
+  float ring = 0.0f;
+};
+
 /// The ground everyone walks on. The server and the clients each make it
 /// from the same seed, so only the seed goes over the network.
 class Terrain {
@@ -68,10 +98,12 @@ class Terrain {
   Terrain();
 
   /// An island 512 m across in a sea players can wade into as deep as `wading`,
-  /// with a middle clearing out to `clearing` metres, and an islet that many
-  /// metres across off the south-east shore at the end of a causeway.
+  /// with a middle clearing out to `clearing` metres, an islet that many
+  /// metres across off the south-east shore at the end of a causeway, and a
+  /// shape of its own.
   explicit Terrain(uint32_t seed, float wading = kWading,
-                   float clearing = kClearing, float islet = 0.0f);
+                   float clearing = kClearing, float islet = 0.0f,
+                   const IslandShape& shape = {});
 
   /// On the triangles between the grid's corners, as the client draws them.
   float Height(float x, float z) const;

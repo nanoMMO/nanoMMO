@@ -175,7 +175,7 @@ int LandOf(const Shot& shot) { return LandNamed(shot.land()); }
 
 Terrain TerrainOf(int land) {
   return Terrain(kWorldSeed + kLands[land].seed, kLands[land].wading,
-                 kLands[land].clearing, kLands[land].islet);
+                 kLands[land].clearing, kLands[land].islet, kLands[land].shape);
 }
 
 float SpeedAt(const Shot& shot, float seconds) {

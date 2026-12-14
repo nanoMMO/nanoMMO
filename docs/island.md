@@ -7,7 +7,7 @@ both build the same island from it in `common/terrain/`, which keeps the island 
 | | |
 |---|---|
 | Ground | 256 × 256 cells of 2 m, 512 m a side, two triangles per cell |
-| Heights | Value noise at the corners, a hashed random number at each integer point of the seed, smoothed between them. Five octaves, each twice as fine and half as strong as the last, make the hills, and four larger ones the mountains. The edge sinks into the sea, and the middle, where players start, is gentle and above it. |
+| Heights | Value noise at the corners, a hashed random number at each integer point of the seed, smoothed between them. Five octaves, each twice as fine and half as strong as the last, make the hills, and four larger ones the mountains. The edge sinks into the sea, and the middle, where players start, is gentle and above it. Past the middle, each land's `IslandShape` sets it apart (below). |
 | Tree grid | 4 m squares, one tree at most, between beach and rock, outside the clearing (16 m from the middle, 56 m in Campus Martius) |
 | Tree sizes | Mostly 4 to 7 m, about one in twelve 8 to 12 m, one in a hundred a giant of 17.5 to 30 m, which clears trees in its trunk or within 1.5 m of it |
 | Wading | Up to the knees, 40 cm |
@@ -20,12 +20,28 @@ both build the same island from it in `common/terrain/`, which keeps the island 
   for a giant (`Terrain::TrunkReach`). Running into the sea or a tree, they slide along whichever way
   stays open. A player saved somewhere that is now sea starts in the middle.
 
+Each land in `common/terrain/lands.h` has an `IslandShape`, which changes its island past 50 m from
+the middle and leaves the middle as the round island had it, to the bit, for the people, monsters and
+gates that stand there. The shapes are made from these.
+
+| Field | What it does | Lands |
+|---|---|---|
+| `warp` | Noise pushes the coast up to this many metres in and out, into bays and headlands | Meadows 70, Ashlands 90, Crypt 30, Campus Martius 25 |
+| `stretch` | Longer from north-west to south-east than across | Crypt 1.6 |
+| `fjords` | Winding channels of sea from the coast in to 70 m from the middle, about evenly round it | Meadows 2 |
+| `skerries` | Rocks and islets off the coast | Meadows |
+| `ridges` | Sharp ridges over the hills, from ridged noise | Ashlands 9 m |
+| `cone`, `crater` | A volcano, with a crater whose floor is under the sea, which in the Ashlands is lava | Ashlands, 42 m high at (70, −120) |
+| `terraces` | Level shelves this many metres apart, from above the beach, with steep steps between | Crypt 4 m |
+| `ring` | A ridge round the middle at this distance, like an amphitheatre's, with gaps to walk through | Campus Martius 120 m |
+
 The server and the clients have to produce the same heights and trees to the last bit, since the server
 decides where trees block and the client draws them. Compilers for Arm, and for x86 with `-march`
 options that have FMA, fuse a multiply and an add into one instruction that rounds once, which would
 make a slightly different island on a Mac than on an x86 server. `common/terrain/CMakeLists.txt` turns
-that off with `-ffp-contract=off`, and the noise avoids `std::sin` and `std::pow`, whose results differ
-between standard libraries. The terrain test pins a fingerprint of the heights and trees, which fails
+that off with `-ffp-contract=off`, and the noise and the shapes avoid `std::sin`, `std::pow` and the like, whose results
+differ between standard libraries. A fjord's direction takes its sine from a Taylor series
+(`SineOfTurn`), a volcano's slope a square root, which IEEE rounds the same everywhere. The terrain test pins a fingerprint of the heights and trees, which fails
 on a machine that builds another island.
 
 The client colours faces by height and slope, sand on beaches, grass, rock on steep slopes and high

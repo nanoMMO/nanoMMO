@@ -24,7 +24,7 @@ Copies::Copies(uint32_t seed, Content content, bool battle)
       battle_(battle) {
   for (const Land& land : kLands) {
     terrains_.emplace_back(seed + land.seed, land.wading, land.clearing,
-                           land.islet);
+                           land.islet, land.shape);
     paths_.push_back(std::make_shared<Paths>(terrains_.back()));
   }
   for (int land = 0; land < std::ssize(kLands); ++land) {
