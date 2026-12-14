@@ -39,12 +39,14 @@ struct Land {
 /// Each world has these lands. The server tells a client which one it's in by
 /// its place in the list, so the server and the client list them in one order.
 constexpr std::array<Land, 4> kLands = {{
-    // Green, with bays and headlands, two fjords, and skerries off its coast.
+    // Green, with bays and headlands, two fjords, and skerries off its coast, a
+    // lake near the middle, and an old wood of tall trees across from it.
     {.name = "Meadows",
      .seed = 0,
      .wading = Terrain::kWading,
      .islet = 80.0f,
-     .shape = {.warp = 70.0f, .fjords = 2, .skerries = 6.0f}},
+     .shape = {.warp = 70.0f, .fjords = 2, .skerries = 6.0f, .lake = 30.0f,
+               .old_wood = 120.0f}},
     // Ragged, and ridged, under a volcano with a crater of lava.
     {.name = "Ashlands",
      .seed = 1000,

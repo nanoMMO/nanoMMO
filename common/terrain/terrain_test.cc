@@ -158,8 +158,9 @@ TEST(Terrain, ComesOutOfTheGateThatLeadsBack) {
 
 TEST(Terrain, KeepsTheMiddleOfEachLandWhateverItsShape) {
   for (const nanommo::Land& land : nanommo::kLands) {
+    // A lake is near the middle, as it's for the players to see.
     const nanommo::Terrain round(1 + land.seed, land.wading, land.clearing,
-                                 land.islet);
+                                 land.islet, {.lake = land.shape.lake});
     const nanommo::Terrain shaped(1 + land.seed, land.wading, land.clearing,
                                   land.islet, land.shape);
     // Where players start, and the monsters and the people stand, every

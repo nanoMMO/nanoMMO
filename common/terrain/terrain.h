@@ -69,6 +69,14 @@ struct IslandShape {
   /// A ridge in a ring this far from the middle, in metres, like an
   /// amphitheatre's, broken by gaps to walk through, or 0 for none.
   float ring = 0.0f;
+  /// A lake about this many metres across, deep in its middle, out from where
+  /// the players start, in place of the puddles that low ground near the
+  /// middle would hold, or 0 for neither.
+  float lake = 0.0f;
+  /// An old wood about this many metres across, across the middle from the
+  /// lake, where trees grow tall and into giants, while elsewhere they grow
+  /// to a common size, or 0 for tall trees and giants anywhere.
+  float old_wood = 0.0f;
 };
 
 /// The ground everyone walks on. The server and the clients each make it
@@ -140,6 +148,10 @@ class Terrain {
   uint32_t seed_ = 0;
   float wading_ = kWading;
   float clearing_ = kClearing;
+  /// The old wood's middle and how far it reaches, with no reach for none.
+  float wood_x_ = 0.0f;
+  float wood_z_ = 0.0f;
+  float wood_reach_ = 0.0f;
   int cells_ = 0;
   std::vector<float> corners_;
   std::vector<Tree> trees_;

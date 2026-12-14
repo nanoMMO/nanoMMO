@@ -33,9 +33,28 @@ constexpr float kTallest = 1.4f;
 constexpr float kGiant = 3.5f;
 constexpr float kRoom = 1.5f;
 
+// In metres, where a land with a lake lifts low ground near the middle to, as
+// grass, how far out the lake's middle is, and how high its beach and how deep
+// its bed.
+constexpr float kDry = 0.7f;
+constexpr float kLakeOut = 46.0f;
+constexpr float kLakeBeach = 0.6f;
+constexpr float kLakeBed = -2.8f;
+
+// Where the old wood's middle is, across the middle from the lake, and how
+// many more of its trees grow tall and into giants.
+constexpr float kWoodOut = 95.0f;
+constexpr float kWoodTall = 0.35f;
+constexpr float kWoodGiants = 0.04f;
+
 // From the top 24 bits of a hash, from 0 to 1.
 float Unit(uint32_t hash) {
   return static_cast<float>(hash >> 8) / 16777215.0f;
+}
+
+// The way out from the middle to a land's lake, in radians, from its seed.
+float LakeAngle(uint32_t seed) {
+  return 2.0f * std::numbers::pi_v<float> * Unit(Hash(seed + 600, 0, 0));
 }
 
 float Smooth(float t) {
@@ -197,7 +216,29 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
   // Gentle slopes in the middle, where the players start, from a little
   // inside the clearing's edge, and never under the sea.
   const float meadow = Smooth((from_middle - (clearing - 4.0f)) / 24.0f);
-  const float land = 2.0f + (height - 2.0f) * (0.15f + 0.85f * meadow);
+  float land = 2.0f + (height - 2.0f) * (0.15f + 0.85f * meadow);
+  if (shape.lake > 0.0f) {
+    // Low ground near the middle stays dry, as grass, short of where the
+    // fjords end.
+    const float dry = 1.0f - Smooth((from_middle - 55.0f) / 10.0f);
+    land += std::max(kDry - land, 0.0f) * dry;
+    // The lake, out from the middle at an angle of the seed's, with a shore
+    // that noise pushes in and out, sloping down from a beach to its bed.
+    const float angle = LakeAngle(seed);
+    const float lake_x = kLakeOut * std::cos(angle);
+    const float lake_z = kLakeOut * std::sin(angle);
+    const float from_lake =
+        std::hypot(x - lake_x, z - lake_z) +
+        6.0f * Fractal(seed + 601, x / 25.0f, z / 25.0f, 2);
+    const float shore = shape.lake / 2.0f;
+    // Past the beach, the bank rises half a metre each metre, until it
+    // meets the land.
+    const float beach = shore + 2.25f;
+    land = std::min(land, kLakeBeach +
+                              0.5f * std::max(from_lake - beach, 0.0f) -
+                              (kLakeBeach - kLakeBed) *
+                                  Smooth((beach - from_lake) / 9.0f));
+  }
   return islet > 0.0f
              ? std::max(land, IsletHeight(seed, x, z, half_size, islet))
              : land;
@@ -215,6 +256,12 @@ Terrain::Terrain(uint32_t seed, float wading, float clearing, float islet,
       clearing_(clearing),
       cells_(kIslandCells),
       corners_((kIslandCells + 1) * (kIslandCells + 1)) {
+  if (shape.old_wood > 0.0f) {
+    const float angle = LakeAngle(seed) + std::numbers::pi_v<float>;
+    wood_x_ = kWoodOut * std::cos(angle);
+    wood_z_ = kWoodOut * std::sin(angle);
+    wood_reach_ = shape.old_wood / 2.0f;
+  }
   const Grid<float> corners(corners_.data(), cells_ + 1, cells_ + 1);
   for (int j = 0; j <= cells_; ++j) {
     for (int i = 0; i <= cells_; ++i) {
@@ -253,11 +300,16 @@ void Terrain::Plant() {
       }
       // Now and then a tall tree, and more rarely a giant, from dice of
       // their own, which leave the others as they were.
+      // In a land with an old wood, only there, and more of them.
+      const bool old = wood_reach_ == 0.0f ||
+                       std::hypot(x - wood_x_, z - wood_z_) < wood_reach_;
+      const float giants = wood_reach_ > 0.0f ? kWoodGiants : kGiants;
+      const float tall = wood_reach_ > 0.0f ? kWoodTall : kTall;
       const float size = roll(5);
       float scale = 0.8f + 0.6f * roll(4);
-      if (size < kGiants) {
+      if (old && size < giants) {
         scale = kGiant + 2.5f * roll(6);
-      } else if (size < kGiants + kTall) {
+      } else if (old && size < giants + tall) {
         scale = 1.6f + 0.8f * roll(6);
       }
       grown.push_back({{.x = x,
