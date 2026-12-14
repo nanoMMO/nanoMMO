@@ -1,13 +1,16 @@
 #include "common/spider/observation.h"
 
 #include <array>
+#include <cmath>
+#include <numbers>
 #include <vector>
 
 namespace nanommo {
 
 std::vector<float> Observe(const SpiderBody& body,
                            const std::array<float, kSpiderJoints>& last,
-                           const SpiderCommand& command, double height) {
+                           const SpiderCommand& command, double height,
+                           double phase) {
   const SpiderSense sense = body.Sense();
   const mjData& d = body.data();
   std::vector<float> o;
@@ -28,6 +31,8 @@ std::vector<float> Observe(const SpiderBody& body,
   o.push_back(static_cast<float>(command.left * 2));
   o.push_back(static_cast<float>(command.turn));
   o.push_back(static_cast<float>(height * 5));
+  o.push_back(static_cast<float>(std::sin(2 * std::numbers::pi * phase)));
+  o.push_back(static_cast<float>(std::cos(2 * std::numbers::pi * phase)));
   return o;
 }
 

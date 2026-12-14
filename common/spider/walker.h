@@ -29,6 +29,7 @@ class SpiderWalker {
   SpiderBody body_;
   hne::PolicyNet policy_;
   std::array<float, kSpiderJoints> last_{};
+  double phase_ = 0;
 };
 
 }  // namespace nanommo

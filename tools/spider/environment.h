@@ -53,6 +53,8 @@ class SpiderEnvironment : public hne::IEnvironment {
   std::optional<SpiderCommand> held_;
   std::optional<double> held_ground_;
   std::array<float, kSpiderJoints> last_{};
+  std::array<std::array<double, 3>, 8> feet_{};
+  double phase_ = 0;
   int steps_ = 0;
 };
 

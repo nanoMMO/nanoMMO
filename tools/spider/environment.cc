@@ -7,6 +7,8 @@
 #include <utility>
 #include <vector>
 
+#include "common/spider/gait.h"
+
 namespace nanommo {
 namespace {
 
@@ -52,8 +54,11 @@ hne::Tensor SpiderEnvironment::reset(int32_t seed) {
   }
   mj_forward(&body_.model(), &body_.data());
   last_.fill(0);
+  feet_ = body_.Feet();
   steps_ = 0;
   command_ = NewCommand();
+  // The clock starts anywhere in its cycle.
+  phase_ = Uniform(0, 1);
   return Seen();
 }
 
@@ -91,7 +96,48 @@ hne::StepResult SpiderEnvironment::step(const hne::Action& action) {
       0.05 * (s.spin[0] * s.spin[0] + s.spin[1] * s.spin[1]) +
       2.0 * (s.down[0] * s.down[0] + s.down[1] * s.down[1]) + 0.02 * twitch +
       0.0005 * strain + 0.00005 * swing + 2.0 * std::max(0.0, 0.07 - height);
-  double reward = follow + 0.5 * turn - penalties + 0.2;
+
+  // The gait, with a foot down as planned worth twice one up as planned,
+  // and all of them scored on their planned heights. Sliding feet cost
+  // their speed, and a pose far from the middle of each joint costs too.
+  const bool moving = Moving(c);
+  const std::array<bool, 8> plan = PlannedDown(phase_, moving);
+  const std::array<double, 8> planned = PlannedHeights(phase_, moving);
+  const std::array<bool, 8> down = body_.FeetDown();
+  const std::array<std::array<double, 3>, 8> feet = body_.Feet();
+  double holding = 0;
+  double held = 0;
+  double swinging = 0;
+  double lifted = 0;
+  double off = 0;
+  double slip = 0;
+  for (int i = 0; i < 8; i++) {
+    if (plan[i]) {
+      holding++;
+      held += down[i];
+    } else {
+      swinging++;
+      lifted += !down[i];
+    }
+    const double h =
+        feet[i][2] - Ground(feet[i][0], feet[i][1]) - SpiderBody::kFootRadius;
+    off += (h - planned[i]) * (h - planned[i]);
+    if (down[i]) {
+      const double vx = (feet[i][0] - feet_[i][0]) / SpiderBody::kControlStep;
+      const double vy = (feet[i][1] - feet_[i][1]) / SpiderBody::kControlStep;
+      slip += vx * vx + vy * vy;
+    }
+  }
+  feet_ = feet;
+  double pose = 0;
+  for (int i = 0; i < kSpiderJoints; i++) pose += d.qpos[7 + i] * d.qpos[7 + i];
+  const double gait =
+      held / holding + (swinging > 0 ? 0.5 * lifted / swinging : 0.5);
+  const double heights = std::exp(-off / 0.0008);
+  phase_ = std::fmod(phase_ + kGaitHz * SpiderBody::kControlStep, 1.0);
+
+  double reward = follow + 0.5 * turn + gait + 1.5 * heights -
+                  (penalties + 0.5 * slip + 0.05 * pose) + 0.2;
 
   last_ = act;
   const bool fell = s.down[2] > -0.4 || height < 0.02;
@@ -108,8 +154,9 @@ hne::StepResult SpiderEnvironment::step(const hne::Action& action) {
 
 hne::Tensor SpiderEnvironment::Seen() const {
   const mjData& d = body_.data();
-  return hne::Tensor::from_flat(Observe(
-      body_, last_, command_, d.qpos[2] - Ground(d.qpos[0], d.qpos[1])));
+  return hne::Tensor::from_flat(
+      Observe(body_, last_, command_, d.qpos[2] - Ground(d.qpos[0], d.qpos[1]),
+              phase_));
 }
 
 SpiderCommand SpiderEnvironment::NewCommand() {

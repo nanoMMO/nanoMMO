@@ -17,15 +17,18 @@ struct SpiderCommand {
 };
 
 /// The policy sees the way down, how fast the body moves and turns, each
-/// joint's angle and speed, its last action, the command and its height.
-inline constexpr int kSpiderObservation = 3 + 3 + 3 + 3 * kSpiderJoints + 3 + 1;
+/// joint's angle and speed, its last action, the command, its height, and
+/// the gait's clock as the sine and cosine of its phase.
+inline constexpr int kSpiderObservation =
+    3 + 3 + 3 + 3 * kSpiderJoints + 3 + 1 + 2;
 
-/// The observation, with the body `height` metres above the ground under it.
-/// Training and the game build it here, so a policy sees the same numbers in
-/// both.
+/// The observation, with the body `height` metres above the ground under it
+/// and the gait's clock at `phase`. Training and the game both build it
+/// here, so a policy sees the same numbers in both.
 std::vector<float> Observe(const SpiderBody& body,
                            const std::array<float, kSpiderJoints>& last,
-                           const SpiderCommand& command, double height);
+                           const SpiderCommand& command, double height,
+                           double phase);
 
 }  // namespace nanommo
 
