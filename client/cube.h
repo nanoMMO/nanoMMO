@@ -9,8 +9,9 @@ namespace nanommo {
 
 /// What a cube is drawn as, at its size: a box, a round slab, or a standing
 /// stone that comes to a point.
-/// A rock is a low ball, of a few faces, as wide and tall as its size.
-enum class Shape { kBox, kDisc, kSpire, kRock };
+/// A rock is a low ball, of a few faces, as wide and tall as its size, and a
+/// crystal is six-sided and comes to a point at each end.
+enum class Shape { kBox, kDisc, kSpire, kRock, kCrystal };
 
 struct Cube {
   Vector3 position{0.0f, 0.0f, 0.0f};
@@ -33,6 +34,10 @@ Triangles Disc();
 /// A square stone a unit across and a unit tall, around its middle, a little
 /// narrower towards the top, where it comes to a point.
 Triangles Spire();
+
+/// A crystal a unit across and a unit tall, around its middle, six-sided in
+/// its middle third and pointed at each end.
+Triangles Crystal();
 
 }  // namespace nanommo
 

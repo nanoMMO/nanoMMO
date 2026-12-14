@@ -16,7 +16,7 @@ TEST(Gate, IsARoundPlatformOnTwoCobbledStepsWithCrystalPillars) {
   const auto count = [&cubes](nanommo::Shape shape) {
     return std::ranges::count(cubes, shape, &nanommo::Cube::shape);
   };
-  EXPECT_EQ(count(nanommo::Shape::kSpire), 8);
+  EXPECT_EQ(count(nanommo::Shape::kCrystal), 8);
   EXPECT_EQ(count(nanommo::Shape::kDisc), 4);
   // Two steps of cobbles, and four pillars of three blocks each, a gate,
   // with a crystal on each.

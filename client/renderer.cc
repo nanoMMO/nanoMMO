@@ -517,13 +517,15 @@ Renderer::Renderer(const Content& content)
       spire_(LoadModelFromMesh(Spire().Upload())),
       ball_(LoadModelFromMesh(GenMeshSphere(1.0f, 8, 10))),
       rock_(LoadModelFromMesh(GenMeshSphere(0.5f, 5, 7))),
+      crystal_(LoadModelFromMesh(Crystal().Upload())),
       limb_(LoadModelFromMesh(GenMeshCylinder(1.0f, 1.0f, 8))),
       characters_(content.rig, character_shader_, content.figures),
       fx_(std::make_unique<Fx>(content.skills, cube_shader_, content.items)),
       sky_dome_(std::make_unique<Sky>()),
       weather_(std::make_unique<Weather>()),
       shadow_map_(std::make_unique<ShadowMap>()) {
-  for (Model* model : {&cube_, &disc_, &spire_, &ball_, &rock_, &limb_}) {
+  for (Model* model : {&cube_, &disc_, &spire_, &ball_, &rock_, &crystal_,
+                        &limb_}) {
     model->materials[0].shader = cube_shader_;
   }
   stone_at_ = GetShaderLocation(cube_shader_, "stone");
@@ -572,6 +574,7 @@ Renderer::~Renderer() {
   UnloadModel(spire_);
   UnloadModel(ball_);
   UnloadModel(rock_);
+  UnloadModel(crystal_);
   UnloadModel(limb_);
   UnloadShader(character_shader_);
   UnloadShader(outline_.still);
@@ -932,33 +935,30 @@ void Renderer::DrawDrifting(const Model& model, const Cube& cube) const {
     return static_cast<float>(Hash(seed, die, round) & 0xffff) / 65535.0f;
   };
   const float t = clock_;
-  const float phase = 6.2832f * roll(0, 0);
-  // Up and down on two waves out of step with each other, so it never
-  // quite repeats.
-  const float rise = 0.3f + 0.14f * std::sin(1.3f * t + phase) +
-                     0.06f * std::sin(2.9f * t + 2.0f * phase);
-  // Round about its length one way or the other, unevenly.
+  // It spins steadily about its length, one way or the other, and bobs.
   const float way = roll(1, 0) < 0.5f ? -1.0f : 1.0f;
-  const float yaw =
-      way * 45.0f * t + 60.0f * std::sin(0.43f * t + phase) + cube.yaw;
-  // Now and then it flips end over end, when the dice for that while say so,
-  // and quickly, at the end of it.
-  const float pace = 0.09f + 0.08f * roll(2, 0);
-  const float whiles = t * pace + roll(3, 0);
+  const float spin = way * (40.0f + 30.0f * roll(2, 0)) * t + cube.yaw;
+  float rise = 0.3f + 0.1f * std::sin(1.1f * t + 6.2832f * roll(0, 0));
+  // Now and then, at a moment of its own, it turns once end over end about
+  // a level axis, and comes back upright, rising a little to have room.
+  const float whiles = t * (0.1f + 0.06f * roll(3, 0)) + roll(4, 0);
   const int now = static_cast<int>(std::floor(whiles));
-  float flips = 0.0f;
-  for (int before = now - 64; before < now; ++before) {
-    flips += roll(4, before) < 0.6f ? 1.0f : 0.0f;
+  float flip = 0.0f;
+  Vector3 level{1.0f, 0.0f, 0.0f};
+  if (roll(5, now) < 0.5f) {
+    const float s = std::clamp(
+        (whiles - static_cast<float>(now) - 0.7f) / 0.3f, 0.0f, 1.0f);
+    const float eased = s * s * (3.0f - 2.0f * s);
+    flip = (roll(6, now) < 0.5f ? -360.0f : 360.0f) * eased;
+    const float across = 6.2832f * roll(7, now);
+    level = {std::cos(across), 0.0f, std::sin(across)};
+    rise += 0.2f * std::sin(PI * eased);
   }
-  const float into = whiles - static_cast<float>(now);
-  if (roll(4, now) < 0.6f) {
-    const float s = std::clamp((into - 0.8f) / 0.2f, 0.0f, 1.0f);
-    flips += s * s * (3.0f - 2.0f * s);
-  }
-  const float tip = flips * 180.0f + 12.0f * std::sin(0.9f * t + phase);
-  const Quaternion turn =
-      QuaternionMultiply(QuaternionFromAxisAngle({0.0f, 1.0f, 0.0f}, yaw * DEG2RAD),
-                         QuaternionFromAxisAngle({1.0f, 0.0f, 0.0f}, tip * DEG2RAD));
+  // The spin first, about its own length, then the flip, about the level
+  // axis in the world.
+  const Quaternion turn = QuaternionMultiply(
+      QuaternionFromAxisAngle(level, flip * DEG2RAD),
+      QuaternionFromAxisAngle({0.0f, 1.0f, 0.0f}, spin * DEG2RAD));
   Vector3 axis;
   float angle = 0.0f;
   QuaternionToAxisAngle(turn, &axis, &angle);
@@ -969,8 +969,9 @@ void Renderer::DrawDrifting(const Model& model, const Cube& cube) const {
 void Renderer::DrawCube(const Cube& cube) const {
   const Model& model = cube.shape == Shape::kDisc    ? disc_
                        : cube.shape == Shape::kSpire ? spire_
-                       : cube.shape == Shape::kRock  ? rock_
-                                                     : cube_;
+                       : cube.shape == Shape::kRock    ? rock_
+                       : cube.shape == Shape::kCrystal ? crystal_
+                                                       : cube_;
   if (cube.stone > 0.0f) {
     SetShaderValue(cube_shader_, stone_at_, &cube.stone, SHADER_UNIFORM_FLOAT);
   }

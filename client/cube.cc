@@ -77,4 +77,27 @@ Triangles Spire() {
   return spire;
 }
 
+Triangles Crystal() {
+  Triangles crystal;
+  const Vector3 middle{0.0f, 0.0f, 0.0f};
+  constexpr int kSides = 6;
+  constexpr float kBand = 0.18f;
+  const Vector3 top{0.0f, 0.5f, 0.0f};
+  const Vector3 bottom{0.0f, -0.5f, 0.0f};
+  for (int i = 0; i < kSides; ++i) {
+    const float turn = 2.0f * PI * static_cast<float>(i) / kSides;
+    const float next_turn = 2.0f * PI * static_cast<float>(i + 1) / kSides;
+    const Vector3 low{0.5f * std::cos(turn), -kBand, 0.5f * std::sin(turn)};
+    const Vector3 high{low.x, kBand, low.z};
+    const Vector3 next_low{0.5f * std::cos(next_turn), -kBand,
+                           0.5f * std::sin(next_turn)};
+    const Vector3 next_high{next_low.x, kBand, next_low.z};
+    AddOutward(crystal, low, next_low, next_high, middle);
+    AddOutward(crystal, low, next_high, high, middle);
+    AddOutward(crystal, high, next_high, top, middle);
+    AddOutward(crystal, next_low, low, bottom, middle);
+  }
+  return crystal;
+}
+
 }  // namespace nanommo
