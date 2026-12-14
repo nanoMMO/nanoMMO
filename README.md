@@ -1,5 +1,7 @@
 # nanoMMO - MMO Server, Client, Observability and Monitoring
 
+<p align="center"><a href="https://nanommo.nenuadrian.com">nanommo.nenuadrian.com</a></p>
+
 <div align="center">
   <a href="https://www.youtube.com/playlist?list=PLJcOiy0pkaG4"><img src="https://img.shields.io/badge/YouTube-watch%20the%20series-FF0000?logo=youtube&amp;logoColor=white" alt="YouTube"></a>
   <a href="https://github.com/nenuadrian/nanommo/actions/workflows/ci.yml"><img src="https://github.com/nenuadrian/nanommo/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -24,7 +26,43 @@ about the gameplay. It covers a C++ server, a C++ client, and everything around 
 
 </div>
 
-More screens, and every episode, are on [the series' website](https://nanommo.nenuadrian.com).
+<table>
+  <tr>
+    <td width="50%" align="center"><a href="docs/screens/new-character.webp"><img src="docs/screens/new-character.webp" alt="Making a character, with a build, a skin, hair and its colour to choose"></a><br><sub>Making a character, with a build, a skin, hair and its colour to choose</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/character.webp"><img src="docs/screens/character.webp" alt="The character screen, with arthur at level 6 in the Meadows"></a><br><sub>The character screen, with arthur at level 6 in the Meadows</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><a href="docs/screens/meadows.webp"><img src="docs/screens/meadows.webp" alt="arthur by the heralds and the spires in the Meadows, with skeletons on the grass"></a><br><sub>arthur by the heralds and the spires in the Meadows, with skeletons on the grass</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/herald.webp"><img src="docs/screens/herald.webp" alt="The Herald of Concordia, with Campus Martius open for 29 more minutes"></a><br><sub>The Herald of Concordia, with Campus Martius open for 29 more minutes</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><a href="docs/screens/campus-martius.webp"><img src="docs/screens/campus-martius.webp" alt="Campus Martius, as Fortuna takes a tower of Concordia"></a><br><sub>Campus Martius, as Fortuna takes a tower of Concordia</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/world-boss.webp"><img src="docs/screens/world-boss.webp" alt="The Bone Colossus, a world boss with 6000 health and three phases"></a><br><sub>The Bone Colossus, a world boss with 6000 health and three phases</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><a href="docs/screens/character-window.webp"><img src="docs/screens/character-window.webp" alt="The character window, with arthur's gear and Concordia under the bars"></a><br><sub>The character window, with arthur's gear and Concordia under the bars</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/bag.webp"><img src="docs/screens/bag.webp" alt="The bag, with its items drawn as pictures of them and a Health Potion's tooltip"></a><br><sub>The bag, with its items drawn as pictures of them and a Health Potion's tooltip</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><a href="docs/screens/quests.webp"><img src="docs/screens/quests.webp" alt="The quest log, with Ash and Bone under way at 3 of 5 Ash Skeletons"></a><br><sub>The quest log, with Ash and Bone under way at 3 of 5 Ash Skeletons</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/crafting.webp"><img src="docs/screens/crafting.webp" alt="The crafting window, with its recipes in a list and a Bone Buckler picked"></a><br><sub>The crafting window, with its recipes in a list and a Bone Buckler picked</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><a href="docs/screens/rain-at-sunset.webp"><img src="docs/screens/rain-at-sunset.webp" alt="Rain at sunset over the sea"></a><br><sub>Rain at sunset over the sea</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/lightning.webp"><img src="docs/screens/lightning.webp" alt="Lightning over the sea in a storm at dusk"></a><br><sub>Lightning over the sea in a storm at dusk</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><a href="docs/screens/fireflies.webp"><img src="docs/screens/fireflies.webp" alt="Fireflies in the Meadows after dusk"></a><br><sub>Fireflies in the Meadows after dusk</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/wisps.webp"><img src="docs/screens/wisps.webp" alt="Wisps over the glowing water of the Crypt at night"></a><br><sub>Wisps over the glowing water of the Crypt at night</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><a href="docs/screens/fire-rain.webp"><img src="docs/screens/fire-rain.webp" alt="Fire raining into the lava in the Ashlands"></a><br><sub>Fire raining into the lava in the Ashlands</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/ash.webp"><img src="docs/screens/ash.webp" alt="Ash falling at night in the Ashlands, with sparks rising off the lava"></a><br><sub>Ash falling at night in the Ashlands, with sparks rising off the lava</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><a href="docs/screens/help.webp"><img width="50%" src="docs/screens/help.webp" alt="/help in the chat, with a game master's commands"></a><br><sub>/help in the chat, with a game master's commands</sub></td>
+  </tr>
+</table>
 
 ## Get started
 
