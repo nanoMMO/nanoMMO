@@ -197,7 +197,7 @@ TEST(Layout, OnAComputerEachPieceIsWhereItWas) {
     EXPECT_FLOAT_EQ(layout.compass.min.x, (w - compass) / 2);
     EXPECT_FLOAT_EQ(layout.compass.min.y, 14 * s);
     EXPECT_FLOAT_EQ(layout.compass.max.x - layout.compass.min.x, compass);
-    EXPECT_FLOAT_EQ(layout.compass.max.y - layout.compass.min.y, 36 * s);
+    EXPECT_FLOAT_EQ(layout.compass.max.y - layout.compass.min.y, 48 * s);
     // The target's frame, whose box keeps 6 left of its ring for the rim. The
     // ring and its plate are centred together (player_frame.cc).
     const float radius = 26 * s;
