@@ -98,6 +98,16 @@
       }
     },
     {
+      "name": "spider",
+      "displayName": "The spider's trainer too, with LibTorch from a Python that has PyTorch, as HNE finds it",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build-${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "NANOMMO_SPIDER_TRAINING": "ON"
+      }
+    },
+    {
       "name": "web",
       "displayName": "The client in a browser, with Emscripten's emcmake",
       "generator": "Ninja",
@@ -153,6 +163,11 @@
       ]
     },
     { "name": "protoc", "configurePreset": "protoc", "targets": ["protoc"] },
+    {
+      "name": "spider",
+      "configurePreset": "spider",
+      "targets": ["nanommo_spider_train", "nanommo_spider_walk", "nanommo_spider_view"]
+    },
     { "name": "web", "configurePreset": "web", "targets": ["nanommo_client"] },
     {
       "name": "android",

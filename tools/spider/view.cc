@@ -1,6 +1,6 @@
 // The spider's world, which MuJoCo simulates and raylib draws, each foot
-// green while it's down and red in the air. R puts the spider back.
-//   nanommo_spider_view
+// green while it's down and red in the air. W A S D Q E command a policy.
+//   nanommo_spider_view [policy.json]
 
 #include <mujoco/mujoco.h>
 #include <raylib.h>
@@ -10,8 +10,13 @@
 #include <array>
 #include <cmath>
 #include <format>
+#include <fstream>
+#include <memory>
+#include <sstream>
+#include <string>
 
 #include "common/spider/body.h"
+#include "common/spider/walker.h"
 
 namespace nanommo {
 namespace {
@@ -174,33 +179,63 @@ void DrawSpider(Painter& painter, const SpiderBody& spider) {
   }
 }
 
+// The command from the keys held down: 0.4 m/s ahead, 0.15 back, 0.25 to
+// the side, and 0.8 radians a second of turn.
+SpiderCommand FromKeys() {
+  SpiderCommand c;
+  if (IsKeyDown(KEY_W)) c.forward += 0.4;
+  if (IsKeyDown(KEY_S)) c.forward -= 0.15;
+  if (IsKeyDown(KEY_A)) c.left += 0.25;
+  if (IsKeyDown(KEY_D)) c.left -= 0.25;
+  if (IsKeyDown(KEY_Q)) c.turn += 0.8;
+  if (IsKeyDown(KEY_E)) c.turn -= 0.8;
+  return c;
+}
+
 }  // namespace
 }  // namespace nanommo
 
-int main() {
+int main(int argc, char** argv) {
   using nanommo::SpiderBody;
+  std::unique_ptr<nanommo::SpiderWalker> walker;
+  if (argc > 1) {
+    std::ifstream file(argv[1]);
+    std::stringstream json;
+    json << file.rdbuf();
+    walker = std::make_unique<nanommo::SpiderWalker>(json.str());
+    walker->Reset(0, 0, 0);
+  }
   SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_WINDOW_HIGHDPI);
   InitWindow(1280, 720, "Spider");
   SetTargetFPS(60);
   {
     nanommo::Painter painter;
-    SpiderBody spider;
-    spider.Reset(0, 0, 0, 0);
-    std::array<float, nanommo::kSpiderJoints> action{};
+    SpiderBody standing;
+    standing.Reset(0, 0, 0, 0);
+    std::array<float, nanommo::kSpiderJoints> still{};
     Camera3D camera = {};
     camera.up = {0, 1, 0};
     camera.fovy = 40;
     camera.projection = CAMERA_PERSPECTIVE;
     double ahead = 0;
     while (!WindowShouldClose()) {
-      if (IsKeyPressed(KEY_R)) spider.Reset(0, 0, 0, 0);
+      if (IsKeyPressed(KEY_R)) {
+        standing.Reset(0, 0, 0, 0);
+        if (walker) walker->Reset(0, 0, 0);
+      }
+      const nanommo::SpiderCommand command = nanommo::FromKeys();
       // The world moves on 50 times a second, whatever the window's rate.
       ahead += GetFrameTime();
       for (int k = 0; ahead >= SpiderBody::kControlStep && k < 5; k++) {
-        spider.Step(action);
+        if (walker) {
+          walker->Step(command);
+        } else {
+          standing.Step(still);
+        }
         ahead -= SpiderBody::kControlStep;
       }
       ahead = std::min(ahead, SpiderBody::kControlStep);
+      const SpiderBody& spider = walker ? walker->body() : standing;
 
       const Vector3 body = nanommo::ToScreen(spider.data().qpos);
       camera.target = {body.x, 0.08f, body.z};

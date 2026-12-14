@@ -220,6 +220,29 @@ FetchContent_MakeAvailable(mujoco)
 # library is static.
 target_compile_definitions(mujoco PUBLIC MJ_STATIC)
 
+# nlohmann/json, which the servers read their settings with, and HNE the
+# spider's policy.
+FetchContent_Declare(
+  json
+  URL https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz
+  URL_HASH SHA256=42f6e95cad6ec532fd372391373363b62a14af6d771056dbfc86160e6dfff7aa
+  SYSTEM
+)
+FetchContent_MakeAvailable(json)
+
+# Hades Neural Engine, which trains the spider's policy with PPO
+# (tools/spider/train.cc) and runs it in plain C++ (its PolicyNet, in
+# hne_core). Training needs LibTorch, so it's built only when asked for.
+option(NANOMMO_SPIDER_TRAINING "Build the spider's trainer, with LibTorch" OFF)
+set(HNE_BUILD_TRAINING ${NANOMMO_SPIDER_TRAINING} CACHE BOOL "" FORCE)
+FetchContent_Declare(
+  hne
+  URL https://github.com/nenuadrian/hades-neural-engine/archive/4109a65f874a823680456fa25172195c7c631da7.tar.gz
+  URL_HASH SHA256=823e28c4c172ba2c70f9781b28739bfa6a47a72c0759f5b0864e30b46b6dad96
+  SYSTEM
+)
+FetchContent_MakeAvailable(hne)
+
 # The rest are the servers' and the tools', which a browser and a phone don't
 # run.
 if(NOT NANOMMO_CLIENT_ONLY)
@@ -248,14 +271,6 @@ FetchContent_Declare(
   SYSTEM
 )
 FetchContent_MakeAvailable(hiredis)
-
-FetchContent_Declare(
-  json
-  URL https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz
-  URL_HASH SHA256=42f6e95cad6ec532fd372391373363b62a14af6d771056dbfc86160e6dfff7aa
-  SYSTEM
-)
-FetchContent_MakeAvailable(json)
 
 # Consul speaks plain HTTP inside Docker's network, so httplib needs no TLS or
 # compression.
