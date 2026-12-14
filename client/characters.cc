@@ -22,6 +22,49 @@ namespace nanommo {
 
 namespace {
 
+// How someone standing still moves a little, `seconds` into standing, each
+// in their own time from their seed: they breathe, their weight sways from
+// side to side, their arms hang loose, and their head looks about, now and
+// then a little further, in degrees.
+Bend Idling(float seconds, uint32_t seed) {
+  const float phase = static_cast<float>(seed % 997) * 0.37f;
+  const float t = seconds + phase;
+  const auto wave = [t](float hertz, float offset) {
+    return std::sin(2.0f * PI * hertz * t + offset);
+  };
+  const float breath = wave(0.23f, 0.0f);
+  const float sway = 0.6f * wave(0.07f, 1.0f) + 0.4f * wave(0.11f, 2.0f);
+  // A look about of slow waves out of step, which now and then add up to a
+  // glance well to one side.
+  const float look = 10.0f * wave(0.05f, 0.5f) + 8.0f * wave(0.083f, 3.1f) +
+                     6.0f * wave(0.131f, 4.4f);
+  const float nod = 3.0f * wave(0.09f, 2.2f) + 1.5f * breath;
+  std::array<Vector3, kJointBones.size()> degrees{};
+  degrees[1] = {1.4f * breath, 0.0f, 1.2f * sway};
+  degrees[2] = {1.0f * breath, 1.5f * sway, 0.6f * sway};
+  degrees[3] = {nod, look, -0.8f * sway};
+  degrees[4] = {1.5f * wave(0.17f, 0.3f), 0.0f, -1.5f * breath};
+  degrees[5] = {2.5f * wave(0.13f, 1.7f), 0.0f, 0.0f};
+  degrees[7] = {1.5f * wave(0.15f, 2.6f), 0.0f, 1.5f * breath};
+  degrees[8] = {2.5f * wave(0.12f, 0.9f), 0.0f, 0.0f};
+  Bend bend;
+  for (std::size_t joint = 0; joint < bend.turns.size(); ++joint) {
+    const Vector3 angle = Vector3Scale(degrees[joint], DEG2RAD);
+    bend.turns[joint] = QuaternionFromEuler(angle.x, angle.y, angle.z);
+  }
+  return bend;
+}
+
+// The bend scaled down towards none, by a share from 0 to 1.
+Bend Partly(const Bend& bend, float share) {
+  Bend part = bend;
+  for (Quaternion& turn : part.turns) {
+    turn = QuaternionSlerp(QuaternionIdentity(), turn, share);
+  }
+  part.shift = Vector3Scale(bend.shift, share);
+  return part;
+}
+
 // How tall the rig's figure stands, in metres, which its parts are made for.
 constexpr float kFigureHeight = 1.8f;
 
@@ -427,6 +470,14 @@ void Characters::PoseAs(const Character& character,
                                       (swing.swing_ms - swing.hit_ms);
     Apply(BendAt(swing.move, at), character.joints, 1.0f / character.scale,
           model);
+  } else if (figure.to == protocol::MOTION_IDLE ||
+             figure.from == protocol::MOTION_IDLE) {
+    // Standing still, or easing in or out of it, they move a little.
+    const bool standing = figure.to == protocol::MOTION_IDLE;
+    const float share = standing ? figure.blend : 1.0f - figure.blend;
+    const float seconds = standing ? figure.to_time : figure.from_time;
+    Apply(Partly(Idling(seconds, figure.id), share), character.joints,
+          1.0f / character.scale, model);
   }
 }
 
