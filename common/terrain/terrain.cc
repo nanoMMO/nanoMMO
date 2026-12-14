@@ -256,6 +256,7 @@ Terrain::Terrain(uint32_t seed, float wading, float clearing, float islet,
       clearing_(clearing),
       cells_(kIslandCells),
       corners_((kIslandCells + 1) * (kIslandCells + 1)) {
+  town_ = shape.town;
   if (shape.old_wood > 0.0f) {
     const float angle = LakeAngle(seed) + std::numbers::pi_v<float>;
     wood_x_ = kWoodOut * std::cos(angle);

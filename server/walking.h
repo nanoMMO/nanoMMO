@@ -13,6 +13,10 @@ inline constexpr float kRunSpeed = 3.1f;
 /// along x or along z alone, so that it slides along a coast.
 void Walk(const Terrain& terrain, float& x, float& z, float to_x, float to_z);
 
+/// Walks a monster as Walk does, short of a town, which it doesn't step into,
+/// though one that's inside may walk out.
+void Prowl(const Terrain& terrain, float& x, float& z, float to_x, float to_z);
+
 /// Walks from x, z for that many seconds along the direction at walk or run
 /// speed, no faster diagonally, on land inside the edge. The server and the
 /// client's prediction both walk with it, which needs them to agree.

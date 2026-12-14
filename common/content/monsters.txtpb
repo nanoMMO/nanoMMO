@@ -417,11 +417,6 @@ kinds {
   }
 }
 
-spawns { kind: 1 land: "Meadows" x: -3.5 z: -3 }
-spawns { kind: 1 land: "Meadows" x: 3.5 z: -2.5 }
-spawns { kind: 1 land: "Meadows" x: 3 z: 3.5 }
-spawns { kind: 8 land: "Meadows" x: -7 z: 6 }
-spawns { kind: 8 land: "Meadows" x: 7 z: 7 }
 spawns { kind: 2 land: "Ashlands" x: -3.5 z: -3 }
 spawns { kind: 2 land: "Ashlands" x: 3.5 z: -2.5 }
 spawns { kind: 2 land: "Ashlands" x: 3 z: 3.5 }

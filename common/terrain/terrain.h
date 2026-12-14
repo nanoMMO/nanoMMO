@@ -77,6 +77,9 @@ struct IslandShape {
   /// lake, where trees grow tall and into giants, while elsewhere they grow
   /// to a common size, or 0 for tall trees and giants anywhere.
   float old_wood = 0.0f;
+  /// A town round the middle, this many metres from it to its wall, which
+  /// monsters keep out of, or 0 for none.
+  float town = 0.0f;
 };
 
 /// The ground everyone walks on. The server and the clients each make it
@@ -120,6 +123,12 @@ class Terrain {
   /// in a tree.
   bool Walkable(float x, float z) const;
 
+  /// Whether the place is inside the land's town, which monsters keep out of.
+  bool InTown(float x, float z) const {
+    return town_ > 0.0f && std::hypot(x, z) < town_;
+  }
+  float town() const { return town_; }
+
   const std::vector<Tree>& trees() const { return trees_; }
 
   /// How close to the middle of the tree's trunk a player can stand.
@@ -152,6 +161,7 @@ class Terrain {
   float wood_x_ = 0.0f;
   float wood_z_ = 0.0f;
   float wood_reach_ = 0.0f;
+  float town_ = 0.0f;
   int cells_ = 0;
   std::vector<float> corners_;
   std::vector<Tree> trees_;

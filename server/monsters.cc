@@ -67,7 +67,7 @@ void GoHome(Monster& monster, const Terrain& terrain,
   const float x = monster.x;
   const float z = monster.z;
   if (distance > step) {
-    Walk(terrain, monster.x, monster.z, x + dx / distance * step,
+    Prowl(terrain, monster.x, monster.z, x + dx / distance * step,
          z + dz / distance * step);
     monster.yaw = std::atan2(dx, dz);
     monster.motion = Motion::kRun;
@@ -146,7 +146,8 @@ std::vector<std::pair<float, float>> Camps(const Terrain& terrain, int count) {
     const float z = place(random);
     const float height = terrain.Height(x, z);
     if (std::hypot(x, z) >= kCampsFromTheMiddle && height >= kLowestCamp &&
-        height <= kHighestCamp && terrain.Walkable(x, z) && spaced(x, z)) {
+        height <= kHighestCamp && terrain.Walkable(x, z) &&
+        !terrain.InTown(x, z) && spaced(x, z)) {
       camps.emplace_back(x, z);
     }
   }
@@ -178,9 +179,9 @@ void Wander(Monster& monster, const Terrain& terrain,
   const float x = monster.x;
   const float z = monster.z;
   if (distance <= step) {
-    Walk(terrain, monster.x, monster.z, monster.target_x, monster.target_z);
+    Prowl(terrain, monster.x, monster.z, monster.target_x, monster.target_z);
   } else {
-    Walk(terrain, monster.x, monster.z, x + dx / distance * step,
+    Prowl(terrain, monster.x, monster.z, x + dx / distance * step,
          z + dz / distance * step);
     monster.yaw = std::atan2(dx, dz);
   }
@@ -288,7 +289,7 @@ void Hunt(Monster& monster, const std::map<uint32_t, Player>& players,
   const float step =
       std::min(World::kRunSpeed * std::chrono::duration<float>(time).count(),
                distance - monster.reach * World::kCloseIn);
-  Walk(terrain, monster.x, monster.z, monster.x + dx / distance * step,
+  Prowl(terrain, monster.x, monster.z, monster.x + dx / distance * step,
        monster.z + dz / distance * step);
   monster.motion = Motion::kRun;
 }

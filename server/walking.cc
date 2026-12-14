@@ -33,4 +33,11 @@ void WalkAlong(const Terrain& terrain, float& x, float& z, float direction_x,
        std::clamp(z + direction_z * speed * seconds, -edge, edge));
 }
 
+void Prowl(const Terrain& terrain, float& x, float& z, float to_x, float to_z) {
+  if (terrain.InTown(to_x, to_z) && !terrain.InTown(x, z)) {
+    return;
+  }
+  Walk(terrain, x, z, to_x, to_z);
+}
+
 }  // namespace nanommo

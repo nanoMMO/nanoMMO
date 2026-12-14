@@ -1644,9 +1644,9 @@ bool World::Slide(Monster& monster, std::chrono::nanoseconds time) {
                      std::chrono::duration<float>(kPushTime);
   const float eased = 1.0f - (1.0f - done) * (1.0f - done);
   const float edge = terrain_.edge();
-  Walk(terrain_, monster.x, monster.z,
-       std::clamp(monster.pushed_from_x + monster.push_x * eased, -edge, edge),
-       std::clamp(monster.pushed_from_z + monster.push_z * eased, -edge, edge));
+  Prowl(terrain_, monster.x, monster.z,
+        std::clamp(monster.pushed_from_x + monster.push_x * eased, -edge, edge),
+        std::clamp(monster.pushed_from_z + monster.push_z * eased, -edge, edge));
   return true;
 }
 

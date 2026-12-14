@@ -7,12 +7,13 @@
 #include <vector>
 
 #include "client/ground.h"
+#include "client/palisade.h"
 #include "client/triangles.h"
 
 namespace nanommo {
 
 std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
-                              Shader shader) {
+                              [[maybe_unused]] int land, Shader shader) {
   const int across = (terrain.cells() + kChunkCells - 1) / kChunkCells;
   std::vector<Triangles> squares(across * across);
   const Grid<Triangles> grid(squares.data(), across, across);
@@ -34,6 +35,16 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
     AddFaces(grid[j, i],
              GrowTree(TreeSeed(planted), kTreeHeight * planted.scale),
              TreeTransform(planted, terrain), look.trees);
+  }
+  // And each piece of a wall with the ground it stands on.
+  for (const Piece& piece : Palisade(terrain)) {
+    const int i =
+        std::clamp(static_cast<int>((piece.at.x + terrain.half_size()) / size),
+                   0, across - 1);
+    const int j =
+        std::clamp(static_cast<int>((piece.at.z + terrain.half_size()) / size),
+                   0, across - 1);
+    AddFaces(grid[j, i], piece.faces, MatrixIdentity(), WHITE);
   }
 
   std::vector<Chunk> chunks;

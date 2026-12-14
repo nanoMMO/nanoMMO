@@ -46,7 +46,8 @@ constexpr std::array<Land, 4> kLands = {{
      .wading = Terrain::kWading,
      .islet = 80.0f,
      .shape = {.warp = 70.0f, .fjords = 2, .skerries = 6.0f, .lake = 30.0f,
-               .old_wood = 120.0f}},
+               .old_wood = 120.0f,
+               .town = 22.0f}},
     // Ragged, and ridged, under a volcano with a crater of lava.
     {.name = "Ashlands",
      .seed = 1000,

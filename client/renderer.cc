@@ -253,6 +253,13 @@ void main() {
   if (stone > 0.0 && extent.x > 0.0) {
     lit *= mix(1.0, Stone(facing), stone);
   }
+  // Wood, which its alpha marks, has a grain along it, in streaks.
+  bool wood = abs(color.a * 255.0 - 254.0) < 0.5;
+  if (wood) {
+    float streak = Noise3(vec3(world.x * 18.0, world.y * 0.9, world.z * 18.0));
+    float fine = Noise3(vec3(world.x * 60.0, world.y * 3.0, world.z * 60.0));
+    lit *= 0.72 + 0.38 * streak + 0.12 * fine;
+  }
   // Wet, what faces up is darker, and the light shines off it, where it
   // comes back to the eye, out of the shadows.
   float wet = wetness * smoothstep(0.55, 0.9, facing.y);
@@ -260,7 +267,7 @@ void main() {
   float shine = pow(max(dot(reflected, normalize(eye - world)), 0.0), 60.0);
   lit = lit * (1.0 - 0.38 * wet) + sunlight * shine * shade * 0.45 * wet;
   float fog = clamp((depth - fogNear) / (fogFar - fogNear), 0.0, 1.0);
-  pixel = vec4(mix(lit, fogColor, fog), colDiffuse.a * color.a);
+  pixel = vec4(mix(lit, fogColor, fog), colDiffuse.a * (wood ? 1.0 : color.a));
 }
 )";
 
@@ -579,7 +586,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land) {
   atmosphere_ = look.atmosphere;
   weather_->set_land(terrain, land);
   // The ground and the trees have no bones either.
-  chunks_ = LoadChunks(terrain, look, cube_shader_);
+  chunks_ = LoadChunks(terrain, look, land, cube_shader_);
   sea_ = std::make_unique<Sea>(terrain, look);
   sky_dome_->Gather(terrain.seed());
   campfires_ = CampfireSpots(terrain, land);
