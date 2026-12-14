@@ -40,13 +40,13 @@ TEST(Daylight, RisesInTheEastAndSetsInTheWest) {
   const std::array<float, 3> rising = nanommo::SunAt(0.25f);
   const std::array<float, 3> noon = nanommo::SunAt(0.5f);
   const std::array<float, 3> setting = nanommo::SunAt(0.75f);
-  EXPECT_GT(rising[0], 0.9f);
+  EXPECT_GT(rising[0], 0.85f);
   EXPECT_NEAR(rising[1], 0.0f, 1e-5f);
-  EXPECT_GT(noon[1], 0.9f);
-  EXPECT_LT(setting[0], -0.9f);
+  EXPECT_GT(noon[1], 0.85f);
+  EXPECT_LT(setting[0], -0.85f);
   EXPECT_NEAR(setting[1], 0.0f, 1e-5f);
   // Down under the land at midnight.
-  EXPECT_LT(nanommo::SunAt(0.0f)[1], -0.9f);
+  EXPECT_LT(nanommo::SunAt(0.0f)[1], -0.85f);
 }
 
 TEST(Daylight, KeepsTheLandsOwnLookAtNoon) {
@@ -69,7 +69,7 @@ TEST(Daylight, IsDarkerAtNightWithTheMoonUpAndTheStarsOut) {
   EXPECT_LT(Brightness(night.sunlight), Brightness(noon.sunlight));
   EXPECT_FLOAT_EQ(night.stars, 1.0f);
   // The light comes down from the moon, not up from under the land.
-  EXPECT_GT(night.sun[1], 0.9f);
+  EXPECT_GT(night.sun[1], 0.85f);
 }
 
 TEST(Daylight, GreysAndDarkensTheSkyInTheRain) {

@@ -231,7 +231,7 @@ float Darkness(float day) {
 
 std::array<float, 3> SunAt(float day) {
   const float turn = 6.2831853f * (day - 0.25f);
-  return Normalized({std::cos(turn), std::sin(turn), 0.35f});
+  return Normalized({std::cos(turn), std::sin(turn), 0.5f});
 }
 
 Atmosphere AtmosphereUnder(int land, const protocol::Sky& sky,
