@@ -7,6 +7,11 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.116.15 (2026-12-14)
+
+- The Dockerfile's docs stage copies the protos and entries of `common/content`, which the items' and
+  skills' pages include, and whose absence failed the docs build in CI from 0.116.12 on.
+
 ## 0.116.14 (2026-12-14)
 
 - `client/swords.cc` is formatted as clang-format 18 has it, which the code style check failed on
