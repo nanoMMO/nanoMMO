@@ -119,6 +119,7 @@ The records by what they're about, each group in the order they were written.
 | [0059](0059-the-android-client-is-the-desktop-client-built-with-the-ndk-in-an-apk-made-without-gradle.md) | The Android client is the desktop client built with the NDK, in an APK made without Gradle | Accepted | 112 |
 | [0060](0060-on-android-text-fields-type-through-a-bar-the-client-draws-with-the-keyboard-asked-for-over-jni.md) | On Android, text fields type through a bar the client draws, with the keyboard asked for over JNI | Accepted | 113 |
 | [0061](0061-the-iphone-app-is-the-browsers-client-in-a-wkwebview-from-a-scheme-of-the-apps-own.md) | The iPhone app is the browser's client in a WKWebView, from a scheme of the app's own | Accepted | 114 |
+| [0064](0064-the-spider-walks-with-a-policy-trained-by-ppo-in-mujoco-with-hne-and-run-without-libtorch.md) | The spider walks with a policy trained by PPO in MuJoCo, with HNE, and run without LibTorch | Accepted | 117 |
 
 ### Gameplay and content
 

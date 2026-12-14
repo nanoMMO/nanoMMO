@@ -19,6 +19,7 @@ nav:
   - Client:
       - Graphics and sound: graphics.md
       - Cinema: cinema.md
+      - The spider: spider.md
       - In a browser: web.md
       - Phones: phones.md
       - Android: android.md

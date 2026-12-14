@@ -7,6 +7,20 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.117.0 (2026-12-14)
+
+- A spider of eight legs that walks by reinforcement learning (`docs/spider.md`). MuJoCo simulates
+  its body, and a policy trained by PPO with Hades Neural Engine sets the angle of each of its 24
+  joints, 50 times a second, following a command of speed and turn, with an alternating tetrapod for
+  its gait. `nanommo_spider_view` shows it, walked with W, A, S, D, Q and E, each foot green while it's
+  down and red in the air, and `nanommo_spider_walk` measures how each leg takes part and how closely
+  it follows each command. The `spider` preset builds `nanommo_spider_train` as well, with LibTorch.
+- MuJoCo 4.1.0 and Hades Neural Engine come in through FetchContent, MuJoCo as a static library on
+  each platform, without its threads, and HNE's training with `NANOMMO_SPIDER_TRAINING` alone.
+  nlohmann/json is fetched for the browser's and the phones' builds too, which run the policy.
+- The Dockerfile's toolchain installs git, which MuJoCo fetches its own libraries with.
+- Decision 64, on how the spider learns to walk.
+
 ## 0.116.11 (2026-12-14)
 
 - The comments in the code keep to three lines, which makes them 730 lines shorter across 186 files,
