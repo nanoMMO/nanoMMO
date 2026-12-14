@@ -185,3 +185,87 @@ TEST(Terrain, KeepsTheMiddleOfEachLandWhateverItsShape) {
     EXPECT_GT(changed, 1.0f) << land.name;
   }
 }
+
+TEST(Terrain, LaysTheSameRocksEachTime) {
+  const nanommo::Land& land = nanommo::kLands[0];
+  const nanommo::Terrain one(1 + land.seed, land.wading, land.clearing,
+                             land.islet, land.shape);
+  const nanommo::Terrain again(1 + land.seed, land.wading, land.clearing,
+                               land.islet, land.shape);
+  const nanommo::Terrain other(2 + land.seed, land.wading, land.clearing,
+                               land.islet, land.shape);
+
+  ASSERT_FALSE(one.rocks().empty());
+  ASSERT_EQ(one.rocks().size(), again.rocks().size());
+  for (std::size_t r = 0; r < one.rocks().size(); ++r) {
+    EXPECT_EQ(one.rocks()[r].x, again.rocks()[r].x);
+    EXPECT_EQ(one.rocks()[r].z, again.rocks()[r].z);
+    EXPECT_EQ(one.rocks()[r].size, again.rocks()[r].size);
+    EXPECT_EQ(one.rocks()[r].seed, again.rocks()[r].seed);
+  }
+  EXPECT_NE(one.rocks().front().x, other.rocks().front().x);
+}
+
+TEST(Terrain, LaysRocksAndBouldersOutsideTheMiddleTheSeaAndTheTrunks) {
+  for (const nanommo::Land& land : nanommo::kLands) {
+    for (const uint32_t seed : {1, 2}) {
+      const nanommo::Terrain island(seed + land.seed, land.wading,
+                                    land.clearing, land.islet, land.shape);
+      const float middle = std::max(land.clearing, land.shape.town);
+      int boulders = 0;
+      int smaller = 0;
+      int in_the_middle = 0;
+      int in_the_sea = 0;
+      int in_a_trunk = 0;
+      for (const nanommo::Rock& rock : island.rocks()) {
+        (rock.size >= nanommo::Terrain::kBoulder ? boulders : smaller) += 1;
+        in_the_middle += std::hypot(rock.x, rock.z) < middle ? 1 : 0;
+        in_the_sea +=
+            island.Height(rock.x, rock.z) <= nanommo::Terrain::kSeaLevel ? 1
+                                                                         : 0;
+        const auto trunk = [&](const nanommo::Tree& tree) {
+          return std::hypot(tree.x - rock.x, tree.z - rock.z) <
+                 nanommo::Terrain::TrunkReach(tree) + 0.4f * rock.size;
+        };
+        in_a_trunk += std::ranges::any_of(island.trees(), trunk) ? 1 : 0;
+      }
+      // Hundreds of stones and rocks, and some tens of boulders.
+      EXPECT_GT(smaller, 300) << land.name;
+      EXPECT_GT(boulders, 40) << land.name;
+      EXPECT_LT(boulders, smaller) << land.name;
+      EXPECT_EQ(in_the_middle, 0) << land.name;
+      EXPECT_EQ(in_the_sea, 0) << land.name;
+      EXPECT_EQ(in_a_trunk, 0) << land.name;
+    }
+  }
+}
+
+TEST(Terrain, StopsPlayersAtBouldersAndLetsThemStepOverStones) {
+  const nanommo::Terrain island(1);
+  std::vector<nanommo::Rock> boulders;
+  for (const nanommo::Rock& rock : island.rocks()) {
+    if (rock.size >= nanommo::Terrain::kBoulder) {
+      boulders.push_back(rock);
+    }
+  }
+  ASSERT_FALSE(boulders.empty());
+  // In each boulder's middle, and halfway to its side whichever way.
+  for (const nanommo::Rock& boulder : boulders) {
+    const float half = nanommo::Terrain::RockReach(boulder) / 2.0f;
+    EXPECT_FALSE(island.Walkable(boulder.x, boulder.z));
+    EXPECT_FALSE(island.Walkable(boulder.x + half, boulder.z));
+    EXPECT_FALSE(island.Walkable(boulder.x, boulder.z - half));
+  }
+  // A stone away from the boulders is underfoot, like the ground round it.
+  int stepped = 0;
+  for (const nanommo::Rock& rock : island.rocks()) {
+    const bool alone = std::ranges::none_of(boulders, [&](const auto& boulder) {
+      return std::hypot(boulder.x - rock.x, boulder.z - rock.z) < 5.0f;
+    });
+    if (rock.size < nanommo::Terrain::kBoulder && alone) {
+      EXPECT_TRUE(island.Walkable(rock.x, rock.z)) << rock.x << ", " << rock.z;
+      ++stepped;
+    }
+  }
+  EXPECT_GT(stepped, 100);
+}

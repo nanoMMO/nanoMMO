@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <functional>
 #include <numbers>
 #include <ranges>
 #include <utility>
@@ -46,6 +47,28 @@ constexpr float kLakeBed = -2.8f;
 constexpr float kWoodOut = 95.0f;
 constexpr float kWoodTall = 0.35f;
 constexpr float kWoodGiants = 0.04f;
+
+// The rocks' dice and the noise that gathers them into fields, offset from
+// the seeds the ground and the trees use, in this land and the others, whose
+// seeds are a thousand apart.
+constexpr uint32_t kRockDice = 4321;
+constexpr uint32_t kRockFields = 4361;
+
+// In metres past the clearing's edge, or a town's wall, where the first rocks
+// lie, out of the way of what stands round the middle, and where the first
+// boulders do.
+constexpr float kRocksOut = 8.0f;
+constexpr float kBouldersOut = 14.0f;
+
+// Above the water's edge, in metres, where no rock lies in the shallows.
+constexpr float kDryRock = 0.25f;
+
+// How far from a trunk's reach, in metres, a rock's side keeps.
+constexpr float kRockRoom = 0.2f;
+
+// How much of its width a rock's middle is from its side, a little less than
+// half, as rocks are knobbly and none is round.
+constexpr float kRockHalf = 0.45f;
 
 // From the top 24 bits of a hash, from 0 to 1.
 float Unit(uint32_t hash) {
@@ -273,6 +296,7 @@ Terrain::Terrain(uint32_t seed, float wading, float clearing, float islet,
     }
   }
   Plant();
+  Scatter();
 }
 
 void Terrain::Plant() {
@@ -340,6 +364,153 @@ void Terrain::Plant() {
   }
 }
 
+void Terrain::Scatter() {
+  rock_squares_ = static_cast<int>(2.0f * half_size() / kRockSpacing);
+  boulder_in_.assign(rock_squares_ * rock_squares_, -1);
+  // The clearing, or the town's wall where it's further out.
+  const float middle = std::max(clearing_, town_);
+  // Where a rock may lie, and the square it's in, from the biggest down.
+  std::vector<std::pair<Rock, int>> lying;
+  for (int j = 0; j < rock_squares_; ++j) {
+    for (int i = 0; i < rock_squares_; ++i) {
+      // Each square rolls its own dice, as the trees' squares do, for where
+      // its rock lies, whether there is one, how big it is, which way it
+      // faces, and which rock it is.
+      const auto roll = [this, i, j](uint32_t die) {
+        return Unit(Hash(seed_ + kRockDice + die, i, j));
+      };
+      const float x = i * kRockSpacing - half_size() +
+                      kRockSpacing * (0.15f + 0.7f * roll(0));
+      const float z = j * kRockSpacing - half_size() +
+                      kRockSpacing * (0.15f + 0.7f * roll(1));
+      const float out = std::sqrt(x * x + z * z) - middle;
+      const float height = Height(x, z);
+      if (out < kRocksOut || height < kDryRock) {
+        continue;
+      }
+      // Rocks lie where the ground is steep or high, which the client draws
+      // as rock, and along the coast, and few in the meadows between, more
+      // so in fields of them where the noise is high.
+      const float across = Height(x + 1.0f, z) - Height(x - 1.0f, z);
+      const float down = Height(x, z + 1.0f) - Height(x, z - 1.0f);
+      const float slope = std::sqrt(across * across + down * down) / 2.0f;
+      const float rocky = Smooth((slope - 0.25f) / 0.5f);
+      const float high = Smooth((height - 9.0f) / 5.0f);
+      const float coast = 1.0f - Smooth((height - 0.6f) / 1.8f);
+      const float field = Smooth(
+          (Fractal(seed_ + kRockFields, x / 45.0f, z / 45.0f, 3) + 0.25f) /
+          0.5f);
+      const float chance = std::min(
+          (0.03f + 0.35f * rocky + 0.2f * high + 0.22f * coast) *
+              (0.25f + 1.5f * field) * Smooth((out - kRocksOut) / 20.0f),
+          0.85f);
+      if (roll(2) >= chance) {
+        continue;
+      }
+      // Most are stones and rocks, and a few boulders, more of them where
+      // the ground is rocky, out past where people stand.
+      const float kind = roll(3);
+      const float big = roll(4);
+      float size = 0.25f + 0.35f * big;
+      if (kind < 0.1f + 0.25f * std::max(rocky, high) && out >= kBouldersOut) {
+        size = 2.0f + 2.0f * big * big;
+      } else if (kind < 0.5f) {
+        size = 0.6f + 0.55f * big;
+      }
+      if (NearATrunk(x, z, kRockHalf * size + kRockRoom)) {
+        continue;
+      }
+      lying.push_back({{.x = x,
+                        .z = z,
+                        .size = size,
+                        .yaw = 2.0f * std::numbers::pi_v<float> * roll(5),
+                        .seed = Hash(seed_ + kRockDice + 6, i, j)},
+                       j * rock_squares_ + i});
+    }
+  }
+  // The biggest first, and none in another's side, though a rock may lean on
+  // a boulder, as they lie in heaps.
+  std::ranges::stable_sort(lying, std::ranges::greater(),
+                           [](const auto& rock) { return rock.first.size; });
+  std::vector<int> taken(rock_squares_ * rock_squares_, -1);
+  const auto clear = [&](const Rock& rock, int i, int j) {
+    for (int down = std::max(j - 1, 0);
+         down <= std::min(j + 1, rock_squares_ - 1); ++down) {
+      for (int across = std::max(i - 1, 0);
+           across <= std::min(i + 1, rock_squares_ - 1); ++across) {
+        const int other = taken[down * rock_squares_ + across];
+        if (other < 0) {
+          continue;
+        }
+        const Rock& lain = rocks_[other];
+        const float reach = kRockHalf * (rock.size + lain.size);
+        const float apart = rock.size >= kBoulder || lain.size >= kBoulder
+                                ? 0.8f * reach
+                                : reach + kRockRoom;
+        const float dx = lain.x - rock.x;
+        const float dz = lain.z - rock.z;
+        if (dx * dx + dz * dz < apart * apart) {
+          return false;
+        }
+      }
+    }
+    return true;
+  };
+  for (const auto& [rock, square] : lying) {
+    if (clear(rock, square % rock_squares_, square / rock_squares_)) {
+      taken[square] = static_cast<int>(rocks_.size());
+      rocks_.push_back(rock);
+    }
+  }
+  // A boulder has one to three stones round its foot, which broke off it.
+  const std::size_t boulders = static_cast<std::size_t>(std::ranges::count_if(
+      rocks_, [](const Rock& rock) { return rock.size >= kBoulder; }));
+  for (std::size_t b = 0; b < boulders; ++b) {
+    const Rock boulder = rocks_[b];
+    const auto roll = [this, b](int k, uint32_t die) {
+      return Unit(
+          Hash(seed_ + kRockDice + 7 + die, static_cast<int32_t>(b), k));
+    };
+    const int stones = 1 + static_cast<int>(roll(-1, 0) * 2.99f);
+    for (int k = 0; k < stones; ++k) {
+      // Round the boulder in turns, by the sine's series, the same on each
+      // machine.
+      const float turn = roll(k, 0) + static_cast<float>(k) / stones;
+      const float size = 0.25f + 0.45f * roll(k, 1);
+      const float away =
+          kRockHalf * (boulder.size + size) * (0.85f + 0.2f * roll(k, 2));
+      const float x = boulder.x + away * SineOfTurn(turn + 0.25f);
+      const float z = boulder.z + away * SineOfTurn(turn);
+      const int i =
+          static_cast<int>(std::floor((x + half_size()) / kRockSpacing));
+      const int j =
+          static_cast<int>(std::floor((z + half_size()) / kRockSpacing));
+      const Rock stone{
+          .x = x,
+          .z = z,
+          .size = size,
+          .yaw = 2.0f * std::numbers::pi_v<float> * roll(k, 3),
+          .seed = Hash(seed_ + kRockDice + 11, static_cast<int32_t>(b), k)};
+      if (i < 0 || j < 0 || i >= rock_squares_ || j >= rock_squares_ ||
+          std::sqrt(x * x + z * z) - middle < kRocksOut ||
+          Height(x, z) < kDryRock ||
+          NearATrunk(x, z, kRockHalf * size + kRockRoom) ||
+          !clear(stone, i, j)) {
+        continue;
+      }
+      rocks_.push_back(stone);
+    }
+  }
+  for (std::size_t r = 0; r < boulders; ++r) {
+    const Rock& rock = rocks_[r];
+    const int i =
+        static_cast<int>(std::floor((rock.x + half_size()) / kRockSpacing));
+    const int j =
+        static_cast<int>(std::floor((rock.z + half_size()) / kRockSpacing));
+    boulder_in_[j * rock_squares_ + i] = static_cast<int>(r);
+  }
+}
+
 float Terrain::TrunkReach(const Tree& tree) {
   return kTrunk * std::max(1.0f, tree.scale / kTallest);
 }
@@ -365,9 +536,12 @@ float Terrain::Height(float x, float z) const {
          (bottom_left - top_left) * v;
 }
 
+float Terrain::RockReach(const Rock& rock) { return 0.42f * rock.size; }
+
 bool Terrain::Walkable(float x, float z) const {
   return std::abs(x) <= edge() && std::abs(z) <= edge() &&
-         Height(x, z) >= kSeaLevel - wading_ && !InATree(x, z);
+         Height(x, z) >= kSeaLevel - wading_ && !InATree(x, z) &&
+         !OnABoulder(x, z);
 }
 
 bool Terrain::InATree(float x, float z) const {
@@ -382,6 +556,57 @@ bool Terrain::InATree(float x, float z) const {
       const int tree = squares[down, across];
       if (tree >= 0 && std::hypot(trees_[tree].x - x, trees_[tree].z - z) <
                            TrunkReach(trees_[tree])) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+bool Terrain::OnABoulder(float x, float z) const {
+  const int i = static_cast<int>(std::floor((x + half_size()) / kRockSpacing));
+  const int j = static_cast<int>(std::floor((z + half_size()) / kRockSpacing));
+  const Grid<const int> squares(boulder_in_.data(), rock_squares_,
+                                rock_squares_);
+  // A boulder reaches less than two metres, past its square into the next.
+  for (int down = std::max(j - 1, 0);
+       down <= std::min(j + 1, rock_squares_ - 1); ++down) {
+    for (int across = std::max(i - 1, 0);
+         across <= std::min(i + 1, rock_squares_ - 1); ++across) {
+      const int boulder = squares[down, across];
+      if (boulder < 0) {
+        continue;
+      }
+      const Rock& rock = rocks_[boulder];
+      const float reach = RockReach(rock);
+      const float dx = rock.x - x;
+      const float dz = rock.z - z;
+      if (dx * dx + dz * dz < reach * reach) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+bool Terrain::NearATrunk(float x, float z, float room) const {
+  const int i = static_cast<int>(std::floor((x + half_size()) / kTreeSpacing));
+  const int j = static_cast<int>(std::floor((z + half_size()) / kTreeSpacing));
+  const Grid<const int> squares(tree_in_.data(), tree_squares_, tree_squares_);
+  // Two squares round, as a boulder's side and a giant's trunk together
+  // reach further than one.
+  for (int down = std::max(j - 2, 0);
+       down <= std::min(j + 2, tree_squares_ - 1); ++down) {
+    for (int across = std::max(i - 2, 0);
+         across <= std::min(i + 2, tree_squares_ - 1); ++across) {
+      const int tree = squares[down, across];
+      if (tree < 0) {
+        continue;
+      }
+      const float reach = TrunkReach(trees_[tree]) + room;
+      const float dx = trees_[tree].x - x;
+      const float dz = trees_[tree].z - z;
+      if (dx * dx + dz * dz < reach * reach) {
         return true;
       }
     }

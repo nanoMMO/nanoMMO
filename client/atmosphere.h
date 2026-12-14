@@ -68,6 +68,20 @@ struct Liquid {
   float emission = 0.0f;
 };
 
+/// How a land's rocks and boulders look, colour by colour.
+struct Stones {
+  /// Their own colour, which each face's is a little lighter or darker than.
+  Color color;
+  /// What grows or shines in patches on the faces that look up, such as moss,
+  /// and how much of a face it covers, from none to all of it.
+  Color top;
+  float top_share = 0.0f;
+  /// What their faces take on near the ground, such as earth, or the glow of
+  /// lava under black rock, and how much.
+  Color foot;
+  float foot_share = 0.0f;
+};
+
 /// A land's colours: its atmosphere, and the colours that go into its meshes.
 struct Look {
   Atmosphere atmosphere;
@@ -78,6 +92,7 @@ struct Look {
   Liquid sea;
   /// Multiplies the colours of the trees' faces.
   Color trees;
+  Stones stones;
 };
 
 constexpr Look kMeadows = {
@@ -105,6 +120,12 @@ constexpr Look kMeadows = {
             .pace = 1.0f,
             .glint = 0.6f},
     .trees = WHITE,
+    // Grey, with moss on their tops and earth at their feet.
+    .stones = {.color = {128, 120, 112, 255},
+               .top = {84, 118, 52, 255},
+               .top_share = 0.6f,
+               .foot = {98, 88, 72, 255},
+               .foot_share = 0.35f},
 };
 
 constexpr Look kAshlands = {
@@ -133,6 +154,13 @@ constexpr Look kAshlands = {
             .pace = 0.25f,
             .emission = 0.35f},
     .trees = {58, 46, 42, 255},
+    // Black glass, glossy where a face looks up, and red at the foot, over
+    // the heat underneath.
+    .stones = {.color = {30, 27, 30, 255},
+               .top = {74, 74, 90, 255},
+               .top_share = 0.45f,
+               .foot = {150, 42, 18, 255},
+               .foot_share = 0.45f},
 };
 
 constexpr Look kCrypt = {
@@ -162,6 +190,12 @@ constexpr Look kCrypt = {
             .glint = 0.3f,
             .emission = 0.3f},
     .trees = {70, 64, 80, 255},
+    // Cold, with a pale lichen.
+    .stones = {.color = {104, 98, 112, 255},
+               .top = {120, 140, 126, 255},
+               .top_share = 0.3f,
+               .foot = {70, 66, 74, 255},
+               .foot_share = 0.35f},
 };
 
 // Trodden grass and dust under a bronze light, where the factions meet.
@@ -189,6 +223,12 @@ constexpr Look kCampus = {
             .pace = 1.0f,
             .glint = 0.6f},
     .trees = {206, 196, 160, 255},
+    // Warm and dusty, with a dry lichen.
+    .stones = {.color = {142, 118, 94, 255},
+               .top = {168, 160, 104, 255},
+               .top_share = 0.25f,
+               .foot = {124, 104, 80, 255},
+               .foot_share = 0.3f},
 };
 
 /// In the order of the lands.

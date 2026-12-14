@@ -6,14 +6,16 @@
 #include <array>
 #include <vector>
 
+#include "client/campfires.h"
 #include "client/ground.h"
 #include "client/palisade.h"
+#include "client/rocks.h"
 #include "client/triangles.h"
 
 namespace nanommo {
 
 std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
-                              [[maybe_unused]] int land, Shader shader) {
+                              int land, Shader shader) {
   const int across = (terrain.cells() + kChunkCells - 1) / kChunkCells;
   std::vector<Triangles> squares(across * across);
   const Grid<Triangles> grid(squares.data(), across, across);
@@ -35,6 +37,21 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
     AddFaces(grid[j, i],
              GrowTree(TreeSeed(planted), kTreeHeight * planted.scale),
              TreeTransform(planted, terrain), look.trees);
+  }
+  // Each rock and boulder too, and the stones round the campfires, grown in
+  // the land's stone.
+  const std::vector<Rock> stones = CampfireStones(CampfireSpots(terrain, land));
+  for (const std::vector<Rock>* rocks : {&terrain.rocks(), &stones}) {
+    for (const Rock& rock : *rocks) {
+      const int i =
+          std::clamp(static_cast<int>((rock.x + terrain.half_size()) / size), 0,
+                     across - 1);
+      const int j =
+          std::clamp(static_cast<int>((rock.z + terrain.half_size()) / size), 0,
+                     across - 1);
+      AddFaces(grid[j, i], GrowRock(rock.seed, rock.size, look.stones),
+               RockTransform(rock, terrain), WHITE);
+    }
   }
   // And each piece of a wall with the ground it stands on.
   for (const Piece& piece : Palisade(terrain)) {

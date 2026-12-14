@@ -11,7 +11,7 @@ add_library(nanommo_client_core
   interpolation.cc
   character_screen.cc
   chat_window.cc talk_window.cc trainer_window.cc quest_window.cc herald_window.cc picking.cc
-  animator.cc characters.cc rig.cc moves.cc fx.cc reactions.cc telegraphs.cc figures.cc hair.cc spread.cc triangles.cc ground.cc trees.cc swords.cc chunks.cc
+  animator.cc characters.cc rig.cc moves.cc fx.cc reactions.cc telegraphs.cc figures.cc hair.cc spread.cc triangles.cc ground.cc trees.cc rocks.cc swords.cc chunks.cc
   sea.cc sky.cc shadows.cc
   gate.cc standards.cc towers.cc spiders.cc campfires.cc palisade.cc
   loading.cc death_screen.cc cube.cc cursor.cc map.cc
@@ -173,7 +173,7 @@ add_executable(nanommo_client_tests
   daylight_test.cc ambience_test.cc herald_window_test.cc battle_board_test.cc
   touch_test.cc layout_test.cc text_field_test.cc
   args_test.cc files_test.cc text_bar_test.cc server_address_test.cc
-  authorities_test.cc trees_test.cc swords_test.cc
+  authorities_test.cc trees_test.cc rocks_test.cc swords_test.cc
 )
 target_link_libraries(nanommo_client_tests PRIVATE nanommo_client_core GTest::gtest_main)
 add_dependencies(nanommo_client_tests nanommo_client_assets)

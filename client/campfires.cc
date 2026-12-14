@@ -25,8 +25,6 @@ constexpr std::array<Place, 4> kMeadowsFires = {
 // Each fire has from this many stones to two more, some left out of the ring.
 constexpr int kStones = 6;
 constexpr float kRing = 0.6f;
-constexpr std::array<Color, 3> kStoneColors = {
-    {{120, 116, 110, 255}, {102, 98, 94, 255}, {138, 132, 124, 255}}};
 constexpr Color kAshes = {48, 42, 38, 255};
 constexpr Color kLog = {104, 68, 40, 255};
 
@@ -106,9 +104,8 @@ std::vector<Vector3> CampfireSpots(const Terrain& terrain, int land) {
   return spots;
 }
 
-std::vector<Cube> CampfireCubes(const Terrain& terrain,
-                                const std::vector<Vector3>& spots) {
-  std::vector<Cube> cubes;
+std::vector<Rock> CampfireStones(const std::vector<Vector3>& spots) {
+  std::vector<Rock> stones;
   for (std::size_t fire = 0; fire < spots.size(); ++fire) {
     const Vector3& at = spots[fire];
     const auto roll = [fire](int stone, int die) {
@@ -117,33 +114,31 @@ std::vector<Cube> CampfireCubes(const Terrain& terrain,
                  0xffff) /
              65535.0f;
     };
-    const int stones = kStones + static_cast<int>(roll(-1, 0) * 2.99f);
-    for (int i = 0; i < stones; ++i) {
+    const int count = kStones + static_cast<int>(roll(-1, 0) * 2.99f);
+    for (int i = 0; i < count; ++i) {
       // Now and then a gap where a stone rolled away.
       if (i > 0 && roll(i, 0) < 0.15f) {
         continue;
       }
       const float turn = 2.0f * PI *
                          (static_cast<float>(i) + 0.6f * (roll(i, 1) - 0.5f)) /
-                         static_cast<float>(stones);
+                         static_cast<float>(count);
       const float out = kRing * (0.9f + 0.25f * roll(i, 2));
-      const float x = at.x + out * std::cos(turn);
-      const float z = at.z + out * std::sin(turn);
-      const Vector3 size{0.2f + 0.16f * roll(i, 3), 0.12f + 0.13f * roll(i, 4),
-                         0.16f + 0.12f * roll(i, 5)};
-      const Color color =
-          kStoneColors[static_cast<std::size_t>(roll(i, 6) * 2.99f)];
-      const float shade = 0.85f + 0.3f * roll(i, 7);
-      cubes.push_back(
-          {.position = {x, terrain.Height(x, z) + size.y * 0.35f, z},
-           .size = size,
-           .color = {static_cast<unsigned char>(std::min(color.r * shade, 255.0f)),
-                     static_cast<unsigned char>(std::min(color.g * shade, 255.0f)),
-                     static_cast<unsigned char>(std::min(color.b * shade, 255.0f)),
-                     255},
-           .shape = Shape::kRock,
-           .yaw = turn * RAD2DEG + 40.0f * (roll(i, 8) - 0.5f)});
+      // Lying along the ring, give or take a little.
+      stones.push_back(
+          {.x = at.x + out * std::cos(turn),
+           .z = at.z + out * std::sin(turn),
+           .size = 0.24f + 0.14f * roll(i, 3),
+           .yaw = -turn - PI / 2.0f + 0.7f * (roll(i, 4) - 0.5f),
+           .seed = Hash(static_cast<uint32_t>(fire) + 950u, i, 0)});
     }
+  }
+  return stones;
+}
+
+std::vector<Cube> CampfireCubes(const std::vector<Vector3>& spots) {
+  std::vector<Cube> cubes;
+  for (const Vector3& at : spots) {
     cubes.push_back({.position = {at.x, at.y + 0.02f, at.z},
                      .size = {0.9f, 0.05f, 0.9f},
                      .color = kAshes,

@@ -41,6 +41,20 @@ struct Tree {
   float scale = 1.0f;
 };
 
+/// A rock or a boulder lying on the ground, which the client grows from its
+/// seed.
+struct Rock {
+  float x = 0.0f;
+  float z = 0.0f;
+  /// In metres across, from a stone a quarter of a metre wide to a boulder of
+  /// four.
+  float size = 1.0f;
+  /// In radians, around the vertical.
+  float yaw = 0.0f;
+  /// Which rock grows there, the same on each machine.
+  uint32_t seed = 0;
+};
+
 /// What sets one land's island apart from another's, past the middle, where
 /// players start, which each keeps as it is. The defaults make the round
 /// island all lands once had.
@@ -105,6 +119,14 @@ class Terrain {
   /// the slopes are gentle a little way past it.
   static constexpr float kClearing = 16.0f;
 
+  /// The rocks lie on a grid of squares this size, at most one in each, with a
+  /// few smaller stones round a boulder's foot.
+  static constexpr float kRockSpacing = 4.0f;
+
+  /// Rocks at least this many metres across stand in a player's way, while
+  /// smaller ones can be stepped over.
+  static constexpr float kBoulder = 1.2f;
+
   /// The board we had: flat, twelve metres across, for the tests.
   Terrain();
 
@@ -119,8 +141,8 @@ class Terrain {
   /// On the triangles between the grid's corners, as the client draws them.
   float Height(float x, float z) const;
 
-  /// Whether a player can stand there: on the grid, out of the sea, and not
-  /// in a tree.
+  /// Whether a player can stand there, which is on the grid, out of the sea,
+  /// and outside the trees' trunks and the boulders.
   bool Walkable(float x, float z) const;
 
   /// Whether the place is inside the land's town, which monsters keep out of.
@@ -133,6 +155,14 @@ class Terrain {
 
   /// How close to the middle of the tree's trunk a player can stand.
   static float TrunkReach(const Tree& tree);
+
+  /// The rocks and boulders, from the biggest down, and the stones beside the
+  /// boulders after them.
+  const std::vector<Rock>& rocks() const { return rocks_; }
+
+  /// How close to the middle of a boulder a player can stand, a little inside
+  /// its widest reach, as its sides slope in towards the ground.
+  static float RockReach(const Rock& rock);
 
   /// The height at a corner of the grid, from 0 to cells() along each side.
   float Corner(int i, int j) const {
@@ -153,6 +183,12 @@ class Terrain {
  private:
   void Plant();
   bool InATree(float x, float z) const;
+  /// Lays the rocks after the trees, which they keep clear of, from dice of
+  /// their own, which leave the ground and the trees as they were.
+  void Scatter();
+  bool OnABoulder(float x, float z) const;
+  /// Whether a trunk is closer to the place than `room` metres past its reach.
+  bool NearATrunk(float x, float z, float room) const;
 
   uint32_t seed_ = 0;
   float wading_ = kWading;
@@ -168,6 +204,11 @@ class Terrain {
   // For each square of the trees' grid, the tree in it, or -1.
   std::vector<int> tree_in_;
   int tree_squares_ = 0;
+  std::vector<Rock> rocks_;
+  // For each square of the rocks' grid, the boulder whose middle is in it,
+  // or -1, for the boulders alone, as the smaller rocks block nobody.
+  std::vector<int> boulder_in_;
+  int rock_squares_ = 0;
 };
 
 }  // namespace nanommo

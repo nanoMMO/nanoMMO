@@ -14,8 +14,13 @@ namespace nanommo {
 
 std::vector<Vector3> CampfireSpots(const Terrain& terrain, int land);
 
-std::vector<Cube> CampfireCubes(const Terrain& terrain,
-                                const std::vector<Vector3>& spots);
+/// The stones round each fire, six to eight, of their own sizes and turns,
+/// unevenly round it, with a gap now and then, which the chunks grow as the
+/// land's rocks.
+std::vector<Rock> CampfireStones(const std::vector<Vector3>& spots);
+
+/// The ash bed and the two logs of each fire.
+std::vector<Cube> CampfireCubes(const std::vector<Vector3>& spots);
 
 float Burning(float wetness);
 

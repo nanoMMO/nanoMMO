@@ -594,7 +594,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land) {
   sea_ = std::make_unique<Sea>(terrain, look);
   sky_dome_->Gather(terrain.seed());
   campfires_ = CampfireSpots(terrain, land);
-  stones_ = CampfireCubes(terrain, campfires_);
+  stones_ = CampfireCubes(campfires_);
 }
 
 void Renderer::set_cel_shading(bool on) {
