@@ -212,6 +212,7 @@ class Renderer {
   Model spire_;
   /// The spider's parts, a unit sphere and a unit cylinder from y = 0 to 1.
   Model ball_;
+  Model rock_;
   Model limb_;
   std::vector<Chunk> chunks_;
   std::unique_ptr<Sea> sea_;

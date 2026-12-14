@@ -215,10 +215,11 @@ float Noise3(vec3 p) {
 float Stone(vec3 facing) {
   vec3 at = local * extent;
   vec3 axis = abs(facing);
-  // In metres, to the edges of the face this pixel is on, past which the face
-  // itself doesn't count.
-  vec3 from = 0.5 * extent - abs(at) + axis * 1000.0;
-  float edge = min(from.x, min(from.y, from.z));
+  // In metres, to the box's sides, of which the face this pixel is on is the
+  // nearest, so its edges are the next nearest, however the box is turned.
+  vec3 from = 0.5 * extent - abs(at);
+  float edge = from.x + from.y + from.z - min(from.x, min(from.y, from.z)) -
+               max(from.x, max(from.y, from.z));
   float shade = mix(0.55, 1.0, smoothstep(0.0, 0.05, edge));
   if (axis.y < 0.5 && extent.y > 1.2) {
     float course = abs(fract(at.y / 0.5 + 0.5) - 0.5) * 0.5;
@@ -515,6 +516,7 @@ Renderer::Renderer(const Content& content)
       disc_(LoadModelFromMesh(Disc().Upload())),
       spire_(LoadModelFromMesh(Spire().Upload())),
       ball_(LoadModelFromMesh(GenMeshSphere(1.0f, 8, 10))),
+      rock_(LoadModelFromMesh(GenMeshSphere(0.5f, 5, 7))),
       limb_(LoadModelFromMesh(GenMeshCylinder(1.0f, 1.0f, 8))),
       characters_(content.rig, character_shader_, content.figures),
       fx_(std::make_unique<Fx>(content.skills, cube_shader_, content.items)),
@@ -522,7 +524,7 @@ Renderer::Renderer(const Content& content)
       sky_dome_(std::make_unique<Sky>()),
       weather_(std::make_unique<Weather>()),
       shadow_map_(std::make_unique<ShadowMap>()) {
-  for (Model* model : {&cube_, &disc_, &spire_, &ball_, &limb_}) {
+  for (Model* model : {&cube_, &disc_, &spire_, &ball_, &rock_, &limb_}) {
     model->materials[0].shader = cube_shader_;
   }
   stone_at_ = GetShaderLocation(cube_shader_, "stone");
@@ -570,6 +572,7 @@ Renderer::~Renderer() {
   UnloadModel(disc_);
   UnloadModel(spire_);
   UnloadModel(ball_);
+  UnloadModel(rock_);
   UnloadModel(limb_);
   UnloadShader(character_shader_);
   UnloadShader(outline_.still);
@@ -924,11 +927,12 @@ std::optional<Gait> Renderer::GaitOf(const Figure& figure) const {
 void Renderer::DrawCube(const Cube& cube) const {
   const Model& model = cube.shape == Shape::kDisc    ? disc_
                        : cube.shape == Shape::kSpire ? spire_
+                       : cube.shape == Shape::kRock  ? rock_
                                                      : cube_;
   if (cube.stone > 0.0f) {
     SetShaderValue(cube_shader_, stone_at_, &cube.stone, SHADER_UNIFORM_FLOAT);
   }
-  DrawModelEx(model, cube.position, {0.0f, 1.0f, 0.0f}, 0.0f, cube.size,
+  DrawModelEx(model, cube.position, {0.0f, 1.0f, 0.0f}, cube.yaw, cube.size,
               cube.color);
   // Back to none, for the weapons and the rest the shader draws.
   if (cube.stone > 0.0f) {
