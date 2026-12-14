@@ -7,6 +7,12 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.116.11 (2026-12-14)
+
+- The comments in the code keep to three lines, which makes them 730 lines shorter across 186 files,
+  while 17 that explain a reason the code can't show, such as the Windows patch tools in
+  `CMakeLists.txt`, stay longer. With the comments taken out, the code is the same as 0.116.10's.
+
 ## 0.116.10 (2026-12-13)
 
 - The API docs under `api/` hold the C++ code alone, with a short main page that links to the docs
