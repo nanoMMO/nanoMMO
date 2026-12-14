@@ -50,7 +50,7 @@ paths:
         page: monitoring.md
 screen:
   src: screens/game.gif
-  alt: Playing nanoMMO, from the login screen and a character to the meadow by the heralds and into Campus Martius
+  alt: A party runs through the Meadows, the town comes into view, Morgan faces the Brood Mother and Whirlwind scatters a circle of skeletons
 ---
 
 nanoMMO is an MMO I'm building from scratch in C++, in a devlog on YouTube, with its servers, its
