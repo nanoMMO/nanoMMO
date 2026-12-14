@@ -18,6 +18,9 @@ struct GraphicsSettings {
   /// The server's weather: rain, snow, fire and mist, the fireflies, and their
   /// sounds. Off, the sky is always clear.
   bool weather = true;
+  /// The sun's shadows, which the hills, the trees, the stones and the figures
+  /// near the camera cast. Off, a figure has a dark patch under it.
+  bool shadows = true;
 
   bool operator==(const GraphicsSettings&) const = default;
 };

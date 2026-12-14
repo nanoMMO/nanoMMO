@@ -1213,6 +1213,10 @@ msgid "Cel shading"
 msgstr "Stil de desen animat"
 
 #: client/menu.cc
+msgid "Shadows"
+msgstr "Umbre"
+
+#: client/menu.cc
 msgid "Anti-aliasing"
 msgstr "Margini netede"
 

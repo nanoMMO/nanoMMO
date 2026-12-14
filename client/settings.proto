@@ -17,6 +17,7 @@ message Graphics {
   optional bool antialias = 3;
   optional bool day_night = 4;
   optional bool weather = 5;
+  optional bool shadows = 6;
 }
 
 // Whose names show over their heads always, rather than only while they're

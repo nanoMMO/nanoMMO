@@ -62,7 +62,8 @@ parts rigidly, like a jointed doll. The content checks refuse a part on a joint 
   id (see [NPCs](npcs.md)).
 - The cel shading outline uses a hull of the figure, the same parts with smooth normals, which keeps
   it whole except around parts flush with a bigger one, such as the eyes.
-- In place of cast shadows, a figure has a soft dark patch on the ground under it.
+- A figure casts a shadow in the sun's shadow map (see [Post-processing](#post-processing)), posed
+  as it's drawn, and has a soft dark patch at its feet, which is darker when shadows are off.
 
 #### Swords
 
@@ -434,6 +435,20 @@ does, which lets shaders work on the whole picture (`client/postprocess.h`).
 - Its outlines follow the example. A figure is drawn first inside out, 4 cm bigger along its normals,
   in a dark colour that fades into the fog. Our characters are posed on the GPU, and the outline
   shader has bones of its own. The ground and trees have no outline.
+- The sun's shadows come from a shadow map, as in raylib's
+  [shadow map example](https://github.com/raysan5/raylib/blob/master/examples/shaders/shaders_shadowmap.c).
+  Before the world is drawn, the hills, trees, stones and figures near the camera are drawn from the
+  sun, with an orthographic projection, into a depth texture of 2048 texels square (1024 in a
+  browser or on a phone). It covers 72 m across the sun's view, centred 14 m ahead of what the camera
+  looks at, and moves by whole texels so that shadow edges stay put as the camera moves. The world's
+  own shaders draw it, told by a uniform to write depth alone, which poses the figures' shadows with
+  the same bones as the figures. The fragment shader compares a pixel with 16 depths around it,
+  weighted by where it falls between them, which softens a shadow's edge over a few texels, and it
+  biases the comparison by the surface's slope to the sun, which keeps a surface from casting stripes
+  of shadow on its own face.
+  The shadows fade out towards the map's edge and as the sun nears the horizon, multiply with the
+  clouds' shadows, and fall into cel shading's bands like the rest of the sun's light. A figure keeps
+  a lighter dark patch at its feet, which is as dark as before when shadows are off.
 - FXAA (Timothy Lottes' fast approximate anti-aliasing) is the last pass. The frame and its bloom go
   into an eight-bit picture at screen size, and a shader finds each edge's direction from the
   brightness around a pixel and blends along it.
@@ -443,5 +458,6 @@ does, which lets shaders work on the whole picture (`client/postprocess.h`).
 | Bloom | on |
 | Cel shading | off (a cartoon look is the player's choice) |
 | Anti-aliasing | on |
+| Shadows | on |
 
 The client keeps them with the sound settings in `settings.txtpb` (see [Music](#music)).

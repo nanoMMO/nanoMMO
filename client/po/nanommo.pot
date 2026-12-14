@@ -1194,6 +1194,10 @@ msgid "Cel shading"
 msgstr ""
 
 #: client/menu.cc
+msgid "Shadows"
+msgstr ""
+
+#: client/menu.cc
 msgid "Anti-aliasing"
 msgstr ""
 

@@ -7,6 +7,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <limits>
 #include <memory>
 #include <string>
 #include <utility>
@@ -35,10 +36,16 @@ out vec3 normal;
 out vec4 color;
 out float depth;
 out vec3 world;
+// Where in the model, which is a unit across, and how big it's drawn.
+out vec3 local;
+out vec3 extent;
 
 void main() {
   normal = mat3(matNormal) * vertexNormal;
   color = vertexColor;
+  local = vertexPosition;
+  extent = vec3(length(matModel[0].xyz), length(matModel[1].xyz),
+                length(matModel[2].xyz));
   world = (matModel * vec4(vertexPosition, 1.0)).xyz;
   gl_Position = mvp * vec4(vertexPosition, 1.0);
   depth = gl_Position.w;
@@ -59,6 +66,9 @@ out vec3 normal;
 out vec4 color;
 out float depth;
 out vec3 world;
+// Left at none, as a figure is never cut stone.
+out vec3 local;
+out vec3 extent;
 
 void main() {
   mat4 skin = boneMatrices[int(vertexBoneIndices.x)] * vertexBoneWeights.x
@@ -67,6 +77,8 @@ void main() {
             + boneMatrices[int(vertexBoneIndices.w)] * vertexBoneWeights.w;
   normal = mat3(matNormal) * mat3(skin) * vertexNormal;
   color = vertexColor;
+  local = vec3(0.0);
+  extent = vec3(0.0);
   world = (matModel * skin * vec4(vertexPosition, 1.0)).xyz;
   gl_Position = mvp * skin * vec4(vertexPosition, 1.0);
   depth = gl_Position.w;
@@ -74,18 +86,38 @@ void main() {
 )";
 
 // The light is worked out for each pixel, from the normal the vertex shaders
-// hand on, so that cel shading's bands follow the surface. Where a cloud is
-// between the pixel and the sun, less of the sun's light gets through.
+// hand on, so that cel shading's bands follow the surface. Less of the sun's
+// light gets through where a cloud is between the pixel and the sun, and
+// none of it where a hill, a tree, a stone or a figure near the camera is,
+// which the shadow map says.
 constexpr const char* kFragmentShader = R"(#version 330
 in vec3 normal;
 in vec4 color;
 in float depth;
 in vec3 world;
+in vec3 local;
+in vec3 extent;
 uniform vec4 colDiffuse;
+// Cut stone, from none to all of it.
+uniform float stone;
 // The middle of each ball the clouds are made of, x and z, its height, and
 // how wide it is, or 0 for none.
 uniform vec4 clouds[64];
 uniform float cloudShade;
+// The sun's shadow map, the depths of what's nearest the sun across a square
+// around the camera, and from the world to the map. In metres, how wide one
+// of its texels is and how deep it goes along the sun's light, and how much
+// of the sun's light its shadows take away, from none to all of it. Its
+// depths need more than the low precision a phone gives a texture by
+// default.
+uniform highp sampler2D shadowMap;
+uniform mat4 lightSpace;
+uniform float shadowTexel;
+uniform float shadowDepth;
+uniform float shadowStrength;
+// While the world's drawn from the sun into the shadow map, where the depth
+// is what counts and the colour is left out.
+uniform float casting;
 uniform vec3 sun;
 uniform vec3 sunlight;
 uniform vec3 ambient;
@@ -99,7 +131,11 @@ uniform float wetness;
 uniform vec3 eye;
 out vec4 pixel;
 
-float Shadowed() {
+// How far apart, in texels, the shadow map's depths are that a pixel is
+// compared with. Further apart softens a shadow's edge.
+const float kSpread = 0.8;
+
+float Clouded() {
   vec3 toward = normalize(sun);
   float shade = 1.0;
   for (int i = 0; i < 64; ++i) {
@@ -115,8 +151,97 @@ float Shadowed() {
   return max(shade, 1.0 - cloudShade);
 }
 
+// How much of the sun reaches the pixel past what the shadow map holds, from
+// 0, hidden, to 1, lit. The pixel is looked up a little off its surface, and
+// compared a little nearer the sun, more the more its surface leans away
+// from the sun, so that a surface doesn't cast stripes of shadow on its own
+// face. Sixteen depths around it are compared, each weighted by where
+// between them the pixel falls, which is nine lookups blended between their
+// neighbours. That softens a shadow's edge over a few texels, and keeps it
+// smooth as it moves. Out towards the map's edge, the shadows fade.
+float Blocked(vec3 facing, float towards) {
+  if (shadowStrength <= 0.0 || towards <= 0.0) {
+    return 1.0;
+  }
+  float leaning = sqrt(max(1.0 - towards * towards, 0.0));
+  vec3 lifted = world + facing * (shadowTexel * 1.5 * leaning);
+  vec4 seen = lightSpace * vec4(lifted, 1.0);
+  vec3 at = seen.xyz / seen.w * 0.5 + 0.5;
+  vec2 edge = abs(at.xy - 0.5) * 2.0;
+  float fade = 1.0 - smoothstep(0.8, 1.0, max(edge.x, edge.y));
+  if (fade <= 0.0 || at.z >= 1.0) {
+    return 1.0;
+  }
+  float slope = min(leaning / towards, 5.0);
+  float bias = shadowTexel * (0.5 + 1.5 * kSpread * slope) / shadowDepth;
+  float size = float(textureSize(shadowMap, 0).x) / kSpread;
+  vec2 texel = at.xy * size - 0.5;
+  vec2 corner = floor(texel);
+  vec2 part = texel - corner;
+  float lit = 0.0;
+  for (int y = 0; y < 4; ++y) {
+    float down = y == 0 ? 1.0 - part.y : (y == 3 ? part.y : 1.0);
+    for (int x = 0; x < 4; ++x) {
+      float across = x == 0 ? 1.0 - part.x : (x == 3 ? part.x : 1.0);
+      vec2 uv = (corner + vec2(float(x) - 0.5, float(y) - 0.5)) / size;
+      float nearest = texture(shadowMap, uv).r;
+      lit += across * down * step(at.z - bias, nearest);
+    }
+  }
+  return mix(1.0, lit / 9.0, shadowStrength * fade);
+}
+
+// The clouds' shadows and the shadow map's, together.
+float Hash3(vec3 p) {
+  return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+}
+
+// Value noise, smooth between whole numbers.
+float Noise3(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(Hash3(i), Hash3(i + vec3(1, 0, 0)), f.x),
+                 mix(Hash3(i + vec3(0, 1, 0)), Hash3(i + vec3(1, 1, 0)), f.x),
+                 f.y),
+             mix(mix(Hash3(i + vec3(0, 0, 1)), Hash3(i + vec3(1, 0, 1)), f.x),
+                 mix(Hash3(i + vec3(0, 1, 1)), Hash3(i + vec3(1, 1, 1)), f.x),
+                 f.y),
+             f.z);
+}
+
+// How light a box of cut stone is here, darker along its edges and between
+// the courses of blocks up a tall side, with a grain.
+float Stone(vec3 facing) {
+  vec3 at = local * extent;
+  vec3 axis = abs(facing);
+  // In metres, to the edges of the face this pixel is on, past which the face
+  // itself doesn't count.
+  vec3 from = 0.5 * extent - abs(at) + axis * 1000.0;
+  float edge = min(from.x, min(from.y, from.z));
+  float shade = mix(0.55, 1.0, smoothstep(0.0, 0.05, edge));
+  if (axis.y < 0.5 && extent.y > 1.2) {
+    float course = abs(fract(at.y / 0.5 + 0.5) - 0.5) * 0.5;
+    shade *= mix(0.7, 1.0, smoothstep(0.0, 0.02, course));
+  }
+  float grain = 0.6 * Noise3(world * 3.0) + 0.4 * Noise3(world * 11.0);
+  return shade * (0.84 + 0.3 * grain);
+}
+
+float Shadowed(vec3 facing, float towards) {
+  return Clouded() * Blocked(facing, towards);
+}
+
 void main() {
-  float sunlit = max(dot(normalize(normal), normalize(sun)), 0.0) * Shadowed();
+  if (casting > 0.0) {
+    pixel = vec4(1.0);
+    return;
+  }
+  vec3 facing = normalize(normal);
+  vec3 toward = normalize(sun);
+  float towards = dot(facing, toward);
+  float shade = Shadowed(facing, towards);
+  float sunlit = max(towards, 0.0) * shade;
   // Cel shading, like raylib's example: the sun's light in a few flat bands,
   // as a cartoon's colours are, where no bands is smooth.
   if (bands > 0.0) {
@@ -124,13 +249,15 @@ void main() {
   }
   vec3 light = ambient + sunlight * sunlit + emission;
   vec3 lit = colDiffuse.rgb * color.rgb * light;
+  if (stone > 0.0 && extent.x > 0.0) {
+    lit *= mix(1.0, Stone(facing), stone);
+  }
   // Wet, what faces up is darker, and the light shines off it, where it
-  // comes back to the eye.
-  vec3 facing = normalize(normal);
+  // comes back to the eye, out of the shadows.
   float wet = wetness * smoothstep(0.55, 0.9, facing.y);
-  vec3 reflected = reflect(-normalize(sun), facing);
+  vec3 reflected = reflect(-toward, facing);
   float shine = pow(max(dot(reflected, normalize(eye - world)), 0.0), 60.0);
-  lit = lit * (1.0 - 0.38 * wet) + sunlight * shine * 0.45 * wet;
+  lit = lit * (1.0 - 0.38 * wet) + sunlight * shine * shade * 0.45 * wet;
   float fog = clamp((depth - fogNear) / (fogFar - fogNear), 0.0, 1.0);
   pixel = vec4(mix(lit, fogColor, fog), colDiffuse.a * color.a);
 }
@@ -209,6 +336,8 @@ constexpr float kBands = 3.0f;
 
 // A shadow reaches out from a figure's middle about as far as its shoulders
 // are wide, in metres, and it's black, at about a third of the way to opaque.
+// With the sun's shadows on, it's lighter, where the figure touches the
+// ground.
 constexpr float kShadowRadius = 0.42f;
 // Around the monster the player picked, in the red of its nameplate.
 constexpr float kRingInner = 0.55f;
@@ -230,12 +359,23 @@ constexpr float kTelegraphEdge = 0.85f;
 // that it lies on the ground.
 constexpr float kTelegraphRim = 0.12f;
 constexpr float kBand = 0.5f;
-constexpr unsigned char kShadowDarkness = 82;
+constexpr float kShadowDarkness = 82.0f;
+constexpr float kContactDarkness = 34.0f;
+// The sun's shadows come in as the sun rises, from its height, along the
+// way to it, where 1 is overhead, and their strength from there to where
+// they're full.
+constexpr float kShadowsFrom = 0.05f;
+constexpr float kShadowsFull = 0.25f;
+// In metres, how far a figure reaches out from where it stands, with what it
+// holds, for the shadow map to take it in.
+constexpr float kFigureReach = 3.0f;
 
-// Nothing casts a shadow, so each figure gets a soft dark patch under it,
-// dark in the middle and fading out at the edge, with each corner on the
-// ground, so it lies on a slope.
-void DrawShadow(const Terrain& terrain, Vector3 at, float radius) {
+// A soft dark patch under a figure, dark in the middle and fading out at the
+// edge, with each corner on the ground, so it lies on a slope. It stands in
+// for the figure's shadow while the sun casts none, and sits it on the
+// ground while it does.
+void DrawShadow(const Terrain& terrain, Vector3 at, float radius,
+                unsigned char darkness) {
   constexpr int kSides = 16;
   auto corner = [&](float distance, int i, unsigned char alpha) {
     const float turn = 2.0f * PI * i / kSides;
@@ -249,13 +389,13 @@ void DrawShadow(const Terrain& terrain, Vector3 at, float radius) {
   rlBegin(RL_TRIANGLES);
   for (int i = 0; i < kSides; ++i) {
     // The middle, as dark all over, then a ring that fades out.
-    corner(0.0f, i, kShadowDarkness);
-    corner(inner, i + 1, kShadowDarkness);
-    corner(inner, i, kShadowDarkness);
-    corner(inner, i, kShadowDarkness);
-    corner(inner, i + 1, kShadowDarkness);
+    corner(0.0f, i, darkness);
+    corner(inner, i + 1, darkness);
+    corner(inner, i, darkness);
+    corner(inner, i, darkness);
+    corner(inner, i + 1, darkness);
     corner(radius, i + 1, 0);
-    corner(inner, i, kShadowDarkness);
+    corner(inner, i, darkness);
     corner(radius, i + 1, 0);
     corner(radius, i, 0);
   }
@@ -380,10 +520,12 @@ Renderer::Renderer(const Content& content)
       fx_(std::make_unique<Fx>(content.skills, cube_shader_, content.items)),
       spiders_(SpiderPolicy()),
       sky_dome_(std::make_unique<Sky>()),
-      weather_(std::make_unique<Weather>()) {
+      weather_(std::make_unique<Weather>()),
+      shadow_map_(std::make_unique<ShadowMap>()) {
   for (Model* model : {&cube_, &disc_, &spire_, &ball_, &limb_}) {
     model->materials[0].shader = cube_shader_;
   }
+  stone_at_ = GetShaderLocation(cube_shader_, "stone");
   for (const Shader& shader : {outline_.still, outline_.skinned}) {
     SetShaderValue(shader, GetShaderLocation(shader, "thickness"),
                    &kOutlineThickness, SHADER_UNIFORM_FLOAT);
@@ -508,10 +650,71 @@ void Renderer::DrawCounted(const Mesh& mesh, const Material& material,
   work_.triangles += mesh.triangleCount;
 }
 
+float Renderer::ShadowStrength(const Atmosphere& atmosphere) const {
+  if (!shadows_ || !terrain_ || !shadow_map_->ready()) {
+    return 0.0f;
+  }
+  const std::array<float, 3>& sun = atmosphere.sun;
+  const float length =
+      std::sqrt(sun[0] * sun[0] + sun[1] * sun[1] + sun[2] * sun[2]);
+  if (length <= 0.0f) {
+    return 0.0f;
+  }
+  const float rise = std::clamp(
+      (sun[1] / length - kShadowsFrom) / (kShadowsFull - kShadowsFrom), 0.0f,
+      1.0f);
+  return rise * rise * (3.0f - 2.0f * rise);
+}
+
+void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
+  ShadowMap& map = *shadow_map_;
+  // From where the player looks, without the shakes, so that a blow doesn't
+  // shake the shadows.
+  map.Begin(camera_, atmosphere.sun);
+  for (const Shader& shader : {cube_shader_, character_shader_}) {
+    ShadowMap::Cast(shader, true);
+  }
+  // The ground and the trees in the sun's view, however far they are from
+  // the eye, as a hill out of sight can shade what's in it.
+  for (const Chunk& chunk : chunks_) {
+    if (InSight(chunk.box, camera_.position, map.light(),
+                std::numeric_limits<float>::max())) {
+      DrawMesh(chunk.model.meshes[0], chunk.model.materials[0],
+               MatrixIdentity());
+      ++work_.shadow_draws;
+    }
+  }
+  for (const std::vector<Cube>* cubes : {&cubes_, &ground_, &stones_}) {
+    for (const Cube& cube : *cubes) {
+      if (map.Covers(cube.position, Vector3Length(cube.size))) {
+        DrawCube(cube);
+        ++work_.shadow_draws;
+      }
+    }
+  }
+  // Posed as they're about to be drawn, by the same shaders, so that a
+  // shadow swings its sword with its figure.
+  for (const Figure& figure : figures_) {
+    if (map.Covers(figure.position, kFigureReach)) {
+      DrawFigure(figure, false);
+      ++work_.shadow_draws;
+    }
+  }
+  for (const Shader& shader : {cube_shader_, character_shader_}) {
+    ShadowMap::Cast(shader, false);
+  }
+  map.End();
+}
+
 void Renderer::Draw() const {
   work_ = {};
-  Clear();
   const Atmosphere atmosphere = Lifted(atmosphere_, clear_);
+  // The shadow map first, into its own frame, which the world then reads.
+  const float strength = ShadowStrength(atmosphere);
+  if (strength > 0.0f) {
+    DrawShadowMap(atmosphere);
+  }
+  Clear();
   SetAtmosphere(cube_shader_, atmosphere);
   SetAtmosphere(character_shader_, atmosphere);
   SetFog(outline_.still, atmosphere);
@@ -519,6 +722,7 @@ void Renderer::Draw() const {
   for (const Shader& shader : {cube_shader_, character_shader_}) {
     SetShaderValue(shader, GetShaderLocation(shader, "eye"), &camera_.position,
                    SHADER_UNIFORM_VEC3);
+    shadow_map_->Shade(shader, strength);
   }
   // A heavy blow nearby shakes the camera, and a skill of ours can take it
   // in closer, though never past where it looks.
@@ -573,8 +777,10 @@ void Renderer::Draw() const {
   if (terrain_) {
     rlDisableDepthMask();
     BeginBlendMode(BLEND_ALPHA);
+    const auto darkness = static_cast<unsigned char>(
+        std::lerp(kShadowDarkness, kContactDarkness, strength));
     for (const Figure& figure : figures_) {
-      DrawShadow(*terrain_, figure.position, kShadowRadius);
+      DrawShadow(*terrain_, figure.position, kShadowRadius, darkness);
     }
     for (const auto& [monster, telegraph] : telegraphs_) {
       DrawTelegraph(*terrain_, telegraph);
@@ -646,6 +852,7 @@ Image Renderer::Overhead(int pixels) const {
     SetAtmosphere(shader, noon);
     SetShaderValue(shader, GetShaderLocation(shader, "cloudShade"), &kNoShade,
                    SHADER_UNIFORM_FLOAT);
+    shadow_map_->Shade(shader, 0.0f);
     SetShaderValue(shader, GetShaderLocation(shader, "eye"), &above.position,
                    SHADER_UNIFORM_VEC3);
   }
@@ -682,11 +889,13 @@ void Renderer::BeginPreview(const Camera3D& camera) const {
   SetAtmosphere(character_shader_, preview);
   SetFog(outline_.still, preview);
   SetFog(outline_.skinned, preview);
-  // Nor under the land's clouds, its body or what it holds.
+  // Nor under the land's clouds or in the sun's shadows, its body or what it
+  // holds.
   constexpr float kNoShade = 0.0f;
   for (const Shader& shader : {cube_shader_, character_shader_}) {
     SetShaderValue(shader, GetShaderLocation(shader, "cloudShade"), &kNoShade,
                    SHADER_UNIFORM_FLOAT);
+    shadow_map_->Shade(shader, 0.0f);
   }
   BeginMode3D(camera);
 }
@@ -716,11 +925,19 @@ void Renderer::DrawCube(const Cube& cube) const {
   const Model& model = cube.shape == Shape::kDisc    ? disc_
                        : cube.shape == Shape::kSpire ? spire_
                                                      : cube_;
+  if (cube.stone > 0.0f) {
+    SetShaderValue(cube_shader_, stone_at_, &cube.stone, SHADER_UNIFORM_FLOAT);
+  }
   DrawModelEx(model, cube.position, {0.0f, 1.0f, 0.0f}, 0.0f, cube.size,
               cube.color);
+  // Back to none, for the weapons and the rest the shader draws.
+  if (cube.stone > 0.0f) {
+    constexpr float kNone = 0.0f;
+    SetShaderValue(cube_shader_, stone_at_, &kNone, SHADER_UNIFORM_FLOAT);
+  }
 }
 
-void Renderer::DrawFigure(const Figure& figure) const {
+void Renderer::DrawFigure(const Figure& figure, bool outlined) const {
   if (figure.tower) {
     for (const Cube& cube : TowerCubes(
              figure,
@@ -749,7 +966,7 @@ void Renderer::DrawFigure(const Figure& figure) const {
                 : PlayerColor(figure.id);
   }
   if (looks != nullptr && looks->size() > 0) {
-    looks->Draw(figure, color, cel_shading_ ? &outline_ : nullptr);
+    looks->Draw(figure, color, outlined && cel_shading_ ? &outline_ : nullptr);
     return;
   }
   const Vector3& at = figure.position;

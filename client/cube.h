@@ -16,6 +16,9 @@ struct Cube {
   Vector3 size{1.0f, 1.0f, 1.0f};
   Color color = WHITE;
   Shape shape = Shape::kBox;
+  /// Cut stone, from 0 for none to 1, with a grain, darker edges, and courses
+  /// of blocks up what's tall.
+  float stone = 0.0f;
 };
 
 /// A disc a unit across and a unit tall, around its middle, with flat sides.

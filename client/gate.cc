@@ -65,7 +65,8 @@ void AddStep(std::vector<Cube>& cubes, const Terrain& terrain, Vector3 middle,
   const float depth = top - lowest + 0.3f;
   cubes.push_back({.position = {middle.x, top - 0.04f - depth / 2, middle.z},
                    .size = {across, depth, across},
-                   .color = Shaded(rock, 0.55f)});
+                   .color = Shaded(rock, 0.55f),
+                   .stone = 1.0f});
   const int count = static_cast<int>(std::round(across / kCobble));
   const float cobble = across / static_cast<float>(count);
   for (int j = 0; j < count; ++j) {
@@ -81,7 +82,8 @@ void AddStep(std::vector<Cube>& cubes, const Terrain& terrain, Vector3 middle,
       cubes.push_back(
           {.position = {middle.x + dx, top - 0.05f + rise / 2, middle.z + dz},
            .size = {cobble - kJoint, 0.1f + rise, cobble - kJoint},
-           .color = Shaded(rock, 0.82f + 0.3f * Unit(hash))});
+           .color = Shaded(rock, 0.82f + 0.3f * Unit(hash)),
+           .stone = 1.0f});
     }
   }
 }
@@ -119,14 +121,17 @@ std::vector<Cube> GateCubes(const Terrain& terrain, int land) {
         // height.
         cubes.push_back({.position = {x, lower + kPlinth.y / 2, z},
                          .size = kPlinth,
-                         .color = Shaded(rock, 0.9f)});
+                         .color = Shaded(rock, 0.9f),
+                         .stone = 1.0f});
         cubes.push_back({.position = {x, lower + kPlinth.y + kShaft.y / 2, z},
                          .size = kShaft,
-                         .color = rock});
+                         .color = rock,
+                         .stone = 1.0f});
         cubes.push_back(
             {.position = {x, lower + kPlinth.y + kShaft.y + kCapital.y / 2, z},
              .size = kCapital,
-             .color = Shaded(rock, 0.9f)});
+             .color = Shaded(rock, 0.9f),
+             .stone = 1.0f});
         cubes.push_back({.position = {x,
                                       lower + kPlinth.y + kShaft.y +
                                           kCapital.y + kCrystal.y / 2,

@@ -24,6 +24,7 @@
 #include "client/outline.h"
 #include "client/reactions.h"
 #include "client/sea.h"
+#include "client/shadows.h"
 #include "client/sky.h"
 #include "client/spiders.h"
 #include "client/telegraphs.h"
@@ -91,6 +92,11 @@ class Renderer {
   /// Cel shading's bands and outlines, on or off. It starts off.
   void set_cel_shading(bool on);
 
+  /// The sun's shadows, cast by the hills, the trees, the stones and the
+  /// figures near the camera, on or off. They start on. Off, a figure has a
+  /// dark patch under it in place of its shadow.
+  void set_shadows(bool on) { shadows_ = on; }
+
   /// Builds the terrain's meshes in the colours of the land's look, by its
   /// place in the lands, in place of any we had, and takes on its atmosphere.
   void set_terrain(const Terrain& terrain, int land);
@@ -101,10 +107,11 @@ class Renderer {
   void set_ground(std::vector<Cube> ground) { ground_ = std::move(ground); }
 
   /// What the last Draw asked the GPU for: the terrain, the trees and the
-  /// sea.
+  /// sea, and apart from those, what it drew into the sun's shadow map.
   struct Work {
     int draws = 0;
     int triangles = 0;
+    int shadow_draws = 0;
   };
   const Work& work() const { return work_; }
 
@@ -160,7 +167,14 @@ class Renderer {
   void DrawCounted(const Mesh& mesh, const Material& material,
                    const Matrix& transform) const;
   void DrawCube(const Cube& cube) const;
-  void DrawFigure(const Figure& figure) const;
+  /// Draws the figure, with its outline when cel shading's on and it's
+  /// outlined, which a figure in the shadow map isn't.
+  void DrawFigure(const Figure& figure, bool outlined = true) const;
+  /// How strong the sun's shadows are, from none, while they're off or the
+  /// sun's down, to full, once the sun's high enough.
+  float ShadowStrength(const Atmosphere& atmosphere) const;
+  /// Draws what casts a shadow near the camera into the shadow map.
+  void DrawShadowMap(const Atmosphere& atmosphere) const;
 
   Atmosphere atmosphere_ = kMeadows.atmosphere;
   int land_ = 0;
@@ -187,9 +201,12 @@ class Renderer {
   mutable Work work_;
 
   Shader cube_shader_;
+  /// Where the cube shader takes how much of a cube is cut stone.
+  int stone_at_ = -1;
   Shader character_shader_;
   Outline outline_;
   bool cel_shading_ = false;
+  bool shadows_ = true;
   Model cube_;
   Model disc_;
   Model spire_;
@@ -208,6 +225,8 @@ class Renderer {
   Spiders spiders_;
   std::unique_ptr<Sky> sky_dome_;
   std::unique_ptr<Weather> weather_;
+  /// Drawn into during Draw, which is const, as Work is.
+  std::unique_ptr<ShadowMap> shadow_map_;
 };
 
 }  // namespace nanommo
