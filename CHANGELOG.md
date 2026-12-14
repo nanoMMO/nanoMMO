@@ -32,6 +32,67 @@ its own major and minor version, and turns any other away.
 - The Dockerfile's toolchain installs git, which MuJoCo fetches its own libraries with.
 - Decision 64, on how the spider learns to walk.
 
+## 0.116.18 (2026-12-14)
+
+- `Spread` reserves its threads before starting them, which clang-tidy asked for and whose absence
+  failed the tidy job in CI from 0.116.16 on.
+
+## 0.116.17 (2026-12-14)
+
+- The map and the minimap show the land as the world draws it. While a land loads, the renderer
+  draws its ground, trees and gates once from straight above (`Renderer::Overhead`), and the map
+  texture takes the land from that picture at four pixels a metre, 2048 square with mipmaps, in
+  about 70 ms. The sea round it is painted from shallow to deep with foam along the shore.
+- NPCs are diamonds, quest marks sit on a dark badge, gates are a ring of stones round their
+  destination's colour, and the minimap shows a cone along the camera heading inside a thicker,
+  bevelled brass ring.
+- The hair's thread helper moved to `client/spread.h`, for both to use.
+
+## 0.116.16 (2026-12-14)
+
+- Hair grows from code in faceted locks over the head (`client/hair.cc`), in place of the balls it
+  was made of, with a tail for Tied back and a beard along the jaw for the two styles with one. A
+  style is a figures file `Locks`, grown once on load for all builds in about 0.25 s and brought
+  down to its triangle count by meshoptimizer, a new dependency.
+- Two more builds, Strong and Heavy, thicken the body by the build's `girth`, `belly` and `limbs`,
+  and four more skins (rosy, olive, a deep brown and the darkest) sit among the six by lightness in
+  the swatches. Characters from before looks could be chosen, and NPCs, keep their looks, picked by
+  id from the first six skins and two builds (`skins_by_id` and `builds_by_id`).
+- Character creation is titled Create adventurer, as is the button that opens it, and the stage
+  shows the character without a name or level under it.
+- The cinema's players can have looks.
+
+## 0.116.15 (2026-12-14)
+
+- The Dockerfile's docs stage copies the protos and entries of `common/content`, which the items' and
+  skills' pages include, and whose absence failed the docs build in CI from 0.116.12 on.
+
+## 0.116.14 (2026-12-14)
+
+- `client/swords.cc` is formatted as clang-format 18 has it, which the code style check failed on
+  in 0.116.12 and 0.116.13, and which kept CI from building and deploying both.
+
+## 0.116.13 (2026-12-14)
+
+- The world moves smoothly past you as you walk. You were drawn where the last 50 ms input tick
+  left you, and since the camera follows you, you held still on the screen while the world around
+  you jumped 20 times a second. You're now drawn the part of a tick ahead that has gone by, walked
+  with the keys held now (`Prediction::Lead`).
+- A correction from the server closes at an even pace over two ticks, where it faded quickly at
+  first and slowly at the end. While the server walks you, to a spot you clicked or up to a monster,
+  its worlds keep you moving at its speed, which before pulsed with each world.
+
+## 0.116.12 (2026-12-14)
+
+- The Health Potion is a red flask with a neck of glass and a cork, and the Bone a bone with a
+  knuckle at each end, drawn in the bag in 3D as swords are, from a `flask` and a `bone` in an
+  item's look (`ForgeFlask` and `ForgeBone` in `client/swords.cc`). The bag's picture of a flask
+  stands upright.
+- The Bone Sword is bone white, with a paler edge, an ivory hilt and a leather grip, from colours of
+  its own. Its tint, which darkened the first sword's steel, is gone.
+- The docs have pages for items and skills, with their protos, an example of each from the content
+  files and the rules the content is checked against.
+
 ## 0.116.11 (2026-12-14)
 
 - The comments in the code keep to three lines, which makes them 730 lines shorter across 186 files,

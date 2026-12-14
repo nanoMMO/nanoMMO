@@ -254,6 +254,8 @@ WORKDIR /src
 COPY mkdocs.yml ./
 COPY docs docs
 COPY assets/fonts assets/fonts
+# The items' and skills' pages show the protos and entries as they are.
+COPY common/content/*.proto common/content/*.txtpb common/content/
 RUN mkdocs build --strict --site-dir /site
 
 # The docs, with the API's from Doxygen under api/.

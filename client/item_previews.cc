@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "client/animator.h"
+#include "client/swords.h"
 
 namespace nanommo {
 
@@ -57,7 +58,7 @@ void ItemPreviews::Render(const Renderer& renderer) {
   }
   if (drawn_for_ != you->id) {
     for (const auto& [id, item] : items_.by_id) {
-      if (!item.look().parts().empty() || item.look().has_sword()) {
+      if (!item.look().parts().empty() || Forged(item.look())) {
         Draw(renderer, *you, id, CameraFor(item.equip().slot()),
              previews_.try_emplace(id, kPixels, kPixels).first->second);
       }

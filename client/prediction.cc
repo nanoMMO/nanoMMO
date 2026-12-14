@@ -13,8 +13,10 @@ namespace {
 // gate, and isn't faded.
 constexpr float kJump = 2.0f;
 
-// How fast a correction fades: most of it in a tenth of a second.
-constexpr float kFade = 20.0f;
+// How long a correction takes to close, at an even pace: two of the server's
+// ticks, which moves you steadily while it steers you, as its worlds come once
+// a tick, and one can come up to a tick late.
+constexpr float kClose = 0.1f;
 
 // Five seconds of ticks: a server that hasn't acked any of them for longer,
 // say while a world hands its players over, won't, and they'd pile up.
@@ -53,7 +55,10 @@ void Prediction::Correct(const Terrain& terrain, float x, float z,
   } else {
     error_x_ = 0.0f;
     error_z_ = 0.0f;
+    lead_x_ = 0.0f;
+    lead_z_ = 0.0f;
   }
+  closing_ = std::hypot(error_x_, error_z_) / kClose;
   placed_ = true;
 }
 
@@ -89,9 +94,29 @@ protocol::World Predicted(const protocol::World& world,
 }
 
 void Prediction::Settle(float seconds) {
-  const float left = std::exp(-kFade * seconds);
+  const float error = std::hypot(error_x_, error_z_);
+  if (error <= closing_ * seconds) {
+    error_x_ = 0.0f;
+    error_z_ = 0.0f;
+    return;
+  }
+  const float left = 1.0f - closing_ * seconds / error;
   error_x_ *= left;
   error_z_ *= left;
+}
+
+void Prediction::Lead(const Terrain& terrain, float direction_x,
+                      float direction_z, bool run, float seconds) {
+  lead_x_ = 0.0f;
+  lead_z_ = 0.0f;
+  if (!placed_ || (direction_x == 0.0f && direction_z == 0.0f)) {
+    return;
+  }
+  float x = x_;
+  float z = z_;
+  WalkAlong(terrain, x, z, direction_x, direction_z, run, seconds);
+  lead_x_ = x - x_;
+  lead_z_ = z - z_;
 }
 
 }  // namespace nanommo

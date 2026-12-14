@@ -243,6 +243,16 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(hne)
 
+# meshoptimizer, which brings the hair grown from code down to as many
+# triangles as a low-poly figure has (client/hair.cc).
+FetchContent_Declare(
+  meshoptimizer
+  URL https://github.com/zeux/meshoptimizer/archive/refs/tags/v0.22.tar.gz
+  URL_HASH SHA256=e296cf0685b6421f84bd8a44d0a3cca82a219500f11c793dfbb6087ec86bb1a3
+  SYSTEM
+)
+FetchContent_MakeAvailable(meshoptimizer)
+
 # The rest are the servers' and the tools', which a browser and a phone don't
 # run.
 if(NOT NANOMMO_CLIENT_ONLY)

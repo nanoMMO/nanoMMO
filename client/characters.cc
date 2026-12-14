@@ -7,6 +7,7 @@
 #include <cmath>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <vector>
 
 #include "client/figures.h"
@@ -47,6 +48,47 @@ float FrameAt(const ModelAnimation& clip, float time, bool loops) {
   return std::fmod(time * 60.0f, static_cast<float>(frames));
 }
 
+float GirthOf(const rig::Build& build) {
+  return std::max({build.girth(), build.limbs(), build.belly()});
+}
+
+// The figures' body, as thick as the build has it, with the chest and neck
+// scaled by its girth, the belly and hips by its belly, and the arms and legs
+// by its limbs. The head stays as it is.
+std::vector<figures::Part> BodyOf(const figures::Figures& figures,
+                                  const rig::Build* build) {
+  std::vector<figures::Part> body = Unfold(figures.body());
+  if (build == nullptr) {
+    return body;
+  }
+  for (figures::Part& part : body) {
+    const std::string_view bone = part.bone();
+    if (bone == "Head") {
+      continue;
+    }
+    const bool round = bone == "Hips" || bone == "Spine";
+    const bool trunk = round || bone.starts_with("Spine") || bone == "Neck";
+    float by = trunk ? build->girth() : build->limbs();
+    if (round && build->belly() > 0.0f) {
+      by = build->belly();
+      // As much rounder, front to back, as it's wider.
+      if (part.flatten() > 0.0f) {
+        part.set_flatten(std::min(1.0f, part.flatten() * std::sqrt(by)));
+      }
+    }
+    if (by <= 0.0f) {
+      continue;
+    }
+    part.set_start_radius(part.start_radius() * by);
+    part.set_end_radius(part.end_radius() * by);
+    figures::Offset& size = *part.mutable_size();
+    size.set_x(size.x() * by);
+    size.set_y(size.y() * by);
+    size.set_z(size.z() * by);
+  }
+  return body;
+}
+
 }  // namespace
 
 std::string ContentFolder() { return AppFolder() + "content"; }
@@ -56,7 +98,18 @@ Characters::Characters(const rig::Rig& rig, Shader shader,
     : figures_(figures),
       shader_(shader),
       emission_(GetShaderLocation(shader, "emission")) {
+  // The hair keeps out of the thickest body, which clears them all.
+  float thickest = 1.0f;
+  const rig::Build* thick = nullptr;
+  for (const rig::Build& build : rig.builds()) {
+    if (GirthOf(build) > thickest) {
+      thickest = GirthOf(build);
+      thick = &build;
+    }
+  }
+  const std::vector<figures::Part> hair_body = BodyOf(figures, thick);
   // The rig as it is, without a build.
+  builds_by_id_ = rig.builds_by_id();
   for (int build = 0; build < std::max(rig.builds_size(), 1); ++build) {
     const std::vector<rig::Joint> joints = Skeleton(rig, build);
     if (joints.empty()) {
@@ -64,7 +117,10 @@ Characters::Characters(const rig::Rig& rig, Shader shader,
     }
     Character character{.model = RigModel(joints)};
     // The body first, which the death keeps out of the ground.
-    Dress(character, figures);
+    Dress(character, figures,
+          BodyOf(figures,
+                 build < rig.builds_size() ? &rig.builds(build) : nullptr),
+          hair_body);
     character.clips = Bake(rig, character.model, &character.clip_count);
     if (character.clip_count < 4) {
       TraceLog(LOG_WARNING, "the rig doesn't have the legs it needs to move");
@@ -132,30 +188,38 @@ void Characters::Ready(Character& character, Shader shader) {
   character.joints = FindJoints(character.model);
 }
 
-void Characters::Dress(Character& character, const figures::Figures& figures) {
+void Characters::Dress(Character& character, const figures::Figures& figures,
+                       const std::vector<figures::Part>& body,
+                       const std::vector<figures::Part>& hair_body) {
   character.hull = character.model;
-  if (figures.body().empty()) {
+  if (body.empty()) {
     return;
   }
   const float metre = 1.0f / character.scale;
-  const std::vector<figures::Part> body = Unfold(figures.body());
   nanommo::Dress(character.model, body, metre);
   // The hull shares the model's bones, so the clips pose it too.
   character.hull = character.model;
   character.hull.meshes = static_cast<Mesh*>(MemAlloc(sizeof(Mesh)));
   character.hull.meshes[0] = Hull(character.model, body, metre);
   for (int i = 0; i < figures.hairs_size(); ++i) {
-    if (figures.hairs(i).parts().empty()) {
+    const figures::Hair& style = figures.hairs(i);
+    if (style.parts().empty() && !style.has_locks()) {
       continue;
     }
     // Copies of the model, with the hair for their meshes, so they move with
     // its bones.
-    const std::vector<figures::Part> parts = Unfold(figures.hairs(i).parts());
     Garment hair{.model = character.model, .hull = character.model};
     hair.model.meshes = static_cast<Mesh*>(MemAlloc(sizeof(Mesh)));
-    hair.model.meshes[0] = Parts(character.model, parts, metre);
     hair.hull.meshes = static_cast<Mesh*>(MemAlloc(sizeof(Mesh)));
-    hair.hull.meshes[0] = Hull(character.model, parts, metre);
+    if (style.has_locks()) {
+      std::tie(hair.model.meshes[0], hair.hull.meshes[0]) =
+          GrowHair(character.model, hair_body, style.locks(), metre);
+
+    } else {
+      const std::vector<figures::Part> parts = Unfold(style.parts());
+      hair.model.meshes[0] = Parts(character.model, parts, metre);
+      hair.hull.meshes[0] = Hull(character.model, parts, metre);
+    }
     character.hairs[i] = hair;
   }
   character.dressed = true;
@@ -192,17 +256,18 @@ void Characters::Unload(Character& character) {
 }
 
 void Characters::Hold(uint32_t id, const items::Look& look, Shader shader) {
-  if (!look.has_sword()) {
+  if (!Forged(look)) {
     return;
   }
   Triangles triangles;
-  for (const Face& face : ForgeSword(look.sword())) {
+  for (const Face& face : ForgeItem(look)) {
     triangles.Add(face.a, face.b, face.c, face.color);
   }
   Model weapon = LoadModelFromMesh(triangles.Upload());
   weapon.materials[0].shader = shader;
-  // A tint makes another item of the same sword, such as the Ash Blade.
-  if (look.has_tint()) {
+  // A tint makes another item of the same sword, such as the Ash Blade, while
+  // a flask or a bone has its own colours.
+  if (look.has_sword() && look.has_tint()) {
     weapon.materials[0].maps[MATERIAL_MAP_DIFFUSE].color =
         GetColor(look.tint());
   }
@@ -226,7 +291,8 @@ void Characters::Hold(uint32_t id, const items::Look& look, Shader shader) {
       .model = weapon,
       .grip = MatrixMultiply(sized, in_hand),
       .hilt = {middle_x, box.min.y + 1.5f * look.grip() * height, middle_z},
-      .tip = {middle_x, box.max.y, middle_z}};
+      .tip = {middle_x, box.max.y, middle_z},
+      .lean = look.has_flask() ? 0.0f : -45.0f};
 }
 
 void Characters::Arm(uint32_t id, const items::Look& look, Shader shader) {
@@ -320,6 +386,9 @@ const Characters::Character& Characters::For(const Figure& figure) const {
   uint32_t which = figure.npc ? figure.kind : figure.id;
   if (figure.features && figure.features->build) {
     which = *figure.features->build;
+  }
+  if (!(figure.features && figure.features->build) && builds_by_id_ > 0) {
+    which %= std::min<uint32_t>(builds_by_id_, characters_.size());
   }
   return characters_[which % characters_.size()];
 }
@@ -478,7 +547,7 @@ void Characters::DrawItem(uint32_t item) const {
   weapon.transform = MatrixMultiply(
       MatrixMultiply(MatrixTranslate(-middle.x, -middle.y, -middle.z),
                      MatrixScale(scale, scale, scale)),
-      MatrixRotateZ(-45.0f * DEG2RAD));
+      MatrixRotateZ(held->second.lean * DEG2RAD));
   DrawModel(weapon, {0.0f, 0.0f, 0.0f}, 1.0f, WHITE);
 }
 

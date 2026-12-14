@@ -16,8 +16,8 @@
 #include "absl/strings/str_cat.h"
 #include "absl/strings/substitute.h"
 #include "client/atmosphere.h"
-#include "client/ground.h"
 #include "client/names.h"
+#include "client/spread.h"
 #include "client/theme.h"
 #include "client/translations.h"
 #include "extras/IconsFontAwesome6.h"
@@ -28,14 +28,8 @@ namespace {
 
 constexpr float kPi = std::numbers::pi_v<float>;
 
-// Deeper than this, in metres, the sea is the deep colour.
-constexpr float kShallow = 1.5f;
-
-// How much the slopes' light and shade show.
-constexpr float kRelief = 1.6f;
-
 // How wide the minimap's ring is, in points at a scale of one.
-constexpr float kRing = 7.0f;
+constexpr float kRing = 9.0f;
 
 constexpr ImU32 kOutline = IM_COL32(0, 0, 0, 210);
 constexpr ImU32 kPlayer = IM_COL32(150, 200, 255, 255);
@@ -138,8 +132,16 @@ void DrawMarkers(ImDrawList* draw, const View& view, int land,
     if (gate.land == land) {
       if (const std::optional<ImVec2> at =
               OnDisc(view(gate.place.x, gate.place.z), view, rim, false)) {
-        draw->AddCircle(*at, Ui(6.0f), kOutline, 0, Ui(4.0f));
-        draw->AddCircle(*at, Ui(6.0f), Sky(gate.to), 0, Ui(2.0f));
+        // A ring of stones round the colour of the land it leads to.
+        draw->AddCircleFilled(*at, Ui(4.6f), kOutline);
+        draw->AddCircleFilled(*at, Ui(3.4f), Sky(gate.to));
+        for (int stone = 0; stone < 7; ++stone) {
+          const float angle = 2.0f * kPi * static_cast<float>(stone) / 7.0f;
+          DrawDot(draw,
+                  {at->x + std::cos(angle) * Ui(6.2f),
+                   at->y + std::sin(angle) * Ui(6.2f)},
+                  Ui(1.5f), IM_COL32(176, 172, 164, 255));
+        }
       }
     }
   }
@@ -162,10 +164,13 @@ void DrawMarkers(ImDrawList* draw, const View& view, int land,
         continue;
       }
       if (quest) {
+        // On a dark badge, which keeps it apart from the others round it.
         const char mark[2] = {figure.mark, 0};
-        DrawGlyph(draw, *at, Ui(17.0f), kNpc, mark);
+        draw->AddCircleFilled(*at, Ui(7.5f), Faded(colors::kNight, 0.85f));
+        draw->AddCircle(*at, Ui(7.5f), colors::kGoldDark, 0, Ui(1.4f));
+        DrawGlyph(draw, *at, Ui(14.0f), kNpc, mark);
       } else {
-        DrawDot(draw, *at, Ui(2.8f), kNpc);
+        DrawDiamond(draw, *at, Ui(3.6f), kNpc, kOutline);
       }
     } else if (figure.monster) {
       const bool picked = figure.id == target;
@@ -273,60 +278,153 @@ LandMap::~LandMap() {
   }
 }
 
-Image DrawLand(const Terrain& terrain, int land) {
+namespace {
+
+// How wide the line is where the shallows end, in metres.
+constexpr float kShallows = 0.14f;
+
+// The heights at the terrain's corners, read between them as smooth curves,
+// Catmull-Rom's, which have no creases where the ground's triangles meet.
+class Heights {
+ public:
+  explicit Heights(const Terrain& terrain) : cells_(terrain.cells()) {
+    const int n = cells_ + 1;
+    corners_.resize(static_cast<size_t>(n) * n);
+    for (int j = 0; j < n; ++j) {
+      for (int i = 0; i < n; ++i) {
+        corners_[static_cast<size_t>(j) * n + i] = terrain.Corner(i, j);
+      }
+    }
+    half_ = terrain.half_size();
+  }
+
+  // At a place, in metres from the middle.
+  float operator()(float x, float z) const {
+    const float u = (x + half_) / Terrain::kCell;
+    const float v = (z + half_) / Terrain::kCell;
+    const int i = static_cast<int>(std::floor(u));
+    const int j = static_cast<int>(std::floor(v));
+    const float tu = u - static_cast<float>(i);
+    const float tv = v - static_cast<float>(j);
+    float rows[4];
+    for (int r = 0; r < 4; ++r) {
+      const int jj = std::clamp(j - 1 + r, 0, cells_);
+      rows[r] = Curve(Corner(std::clamp(i - 1, 0, cells_), jj),
+                      Corner(std::clamp(i, 0, cells_), jj),
+                      Corner(std::clamp(i + 1, 0, cells_), jj),
+                      Corner(std::clamp(i + 2, 0, cells_), jj), tu);
+    }
+    return Curve(rows[0], rows[1], rows[2], rows[3], tv);
+  }
+
+ private:
+  static float Curve(float a, float b, float c, float d, float t) {
+    return b + 0.5f * t *
+                   (c - a +
+                    t * (2.0f * a - 5.0f * b + 4.0f * c - d +
+                         t * (3.0f * (b - c) + d - a)));
+  }
+
+  float Corner(int i, int j) const {
+    return corners_[static_cast<size_t>(j) * (cells_ + 1) + i];
+  }
+
+  int cells_;
+  float half_ = 0.0f;
+  std::vector<float> corners_;
+};
+
+Color Scaled(Color color, float by) {
+  auto scaled = [by](unsigned char value) {
+    return static_cast<unsigned char>(std::clamp(value * by, 0.0f, 255.0f));
+  };
+  return {scaled(color.r), scaled(color.g), scaled(color.b), 255};
+}
+
+Color Mixed(Color a, Color b, float t) {
+  t = std::clamp(t, 0.0f, 1.0f);
+  auto mixed = [t](unsigned char x, unsigned char y) {
+    return static_cast<unsigned char>(std::lround(x + (y - x) * t));
+  };
+  return {mixed(a.r, b.r), mixed(a.g, b.g), mixed(a.b, b.b), 255};
+}
+
+float Ease(float from, float to, float x) {
+  const float t = std::clamp((x - from) / (to - from), 0.0f, 1.0f);
+  return t * t * (3.0f - 2.0f * t);
+}
+
+}  // namespace
+
+Image DrawLand(const Terrain& terrain, int land, const Image& overhead) {
   const Look& look = kLooks[land];
   const float half = terrain.half_size();
-  const int size = static_cast<int>(2.0f * half);
+  const int per = LandMap::kPixelsPerMetre;
+  const int size = static_cast<int>(2.0f * half) * per;
   Image image = GenImageColor(size, size, BLACK);
   const Grid<Color> pixels(static_cast<Color*>(image.data), size, size);
-  const float inside = half - 1.01f;
-  const auto height = [&terrain, inside](float x, float z) {
-    return terrain.Height(std::clamp(x, -inside, inside),
-                          std::clamp(z, -inside, inside));
-  };
-  for (int down = 0; down < size; ++down) {
+  const Heights heights(terrain);
+  const float step = 1.0f / static_cast<float>(per);
+  const Color shallow = {look.sea.shallow.r, look.sea.shallow.g,
+                         look.sea.shallow.b, 255};
+  const Color deep = {look.sea.deep.r, look.sea.deep.g, look.sea.deep.b, 255};
+  const Color foam = {look.sea.edge.r, look.sea.edge.g, look.sea.edge.b, 255};
+  Spread(size, [&](int down) {
     for (int across = 0; across < size; ++across) {
-      const float x = static_cast<float>(across) + 0.5f - half;
-      const float z = static_cast<float>(down) + 0.5f - half;
-      const float here = height(x, z);
+      const float x = (static_cast<float>(across) + 0.5f) * step - half;
+      const float z = (static_cast<float>(down) + 0.5f) * step - half;
+      const float here = heights(x, z);
+      // The slope, in metres a metre, and how far that puts this place from
+      // a height h, in metres along the ground.
+      const float dx =
+          (heights(x + step, z) - heights(x - step, z)) / (2.0f * step);
+      const float dz =
+          (heights(x, z + step) - heights(x, z - step)) / (2.0f * step);
+      const float steepness = std::max(std::hypot(dx, dz), 1e-4f);
+      auto away = [&](float h) { return std::fabs(here - h) / steepness; };
+      // Lines a pixel wide, softened over half a pixel to each side.
+      auto line = [&](float distance, float width) {
+        return 1.0f - Ease(width, width + step, distance);
+      };
       Color color;
       if (here < Terrain::kSeaLevel) {
-        color = here < Terrain::kSeaLevel - kShallow ? look.sea.deep
-                                                     : look.sea.shallow;
+        color = Mixed(shallow, deep, Ease(0.2f, 4.0f, -here));
+        // A faint line where the shallows end, and foam along the shore.
+        color = Mixed(color, Scaled(color, 1.12f),
+                      0.6f * line(away(-1.5f), kShallows));
+        color = Mixed(color, foam, 0.85f * line(away(0.0f), 0.35f));
       } else {
-        // The slope across and down, in metres a metre.
-        const float dx = (height(x + 1.0f, z) - height(x - 1.0f, z)) / 2.0f;
-        const float dz = (height(x, z + 1.0f) - height(x, z - 1.0f)) / 2.0f;
-        const float up = 1.0f / std::sqrt(1.0f + dx * dx + dz * dz);
-        color = GroundColor(look, here, up);
-        // Lit from the top left, as maps are: slopes that face it lighter,
-        // and the others darker.
-        const float light =
-            std::clamp(1.0f + (dx + dz) * kRelief * up, 0.55f, 1.35f);
-        color = {static_cast<unsigned char>(std::min(color.r * light, 255.0f)),
-                 static_cast<unsigned char>(std::min(color.g * light, 255.0f)),
-                 static_cast<unsigned char>(std::min(color.b * light, 255.0f)),
-                 255};
+        // The land as the world draws it, from the nearest of its pixels.
+        const int i =
+            std::min(across * overhead.width / size, overhead.width - 1);
+        const int j =
+            std::min(down * overhead.height / size, overhead.height - 1);
+        color = static_cast<const Color*>(
+            overhead.data)[static_cast<size_t>(j) * overhead.width + i];
+        color.a = 255;
       }
-      color.a = 255;
       pixels[down, across] = color;
     }
-  }
+  });
   return image;
 }
 
-void LandMap::Build(const Terrain& terrain, int land) {
+void LandMap::Build(const Terrain& terrain, int land, Image overhead) {
+  Image image = DrawLand(terrain, land, overhead);
+  UnloadImage(overhead);
   land_ = land;
   wide_ = 1.0f;
   middle_ = {};
   half_ = terrain.half_size();
-  Image image = DrawLand(terrain, land);
   if (texture_.id != 0) {
     UnloadTexture(texture_);
   }
   texture_ = LoadTextureFromImage(image);
   UnloadImage(image);
-  SetTextureFilter(texture_, TEXTURE_FILTER_BILINEAR);
+  // The whole land on the map is smaller than the texture, so it's drawn
+  // from smaller copies of it.
+  GenTextureMipmaps(&texture_);
+  SetTextureFilter(texture_, TEXTURE_FILTER_TRILINEAR);
   // Past the edge is more sea, rather than the other side of the island.
   SetTextureWrap(texture_, TEXTURE_WRAP_CLAMP);
 }
@@ -377,15 +475,49 @@ bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
     draw->AddCircle(centre, radius - Ui(2.0f + 2.5f * i),
                     Faded(IM_COL32_BLACK, 0.22f - 0.05f * i), 0, Ui(3.0f));
   }
+  // What the camera looks at, as a soft cone from you.
+  {
+    const ImVec2 at = view(you->position.x, you->position.z);
+    constexpr int kSteps = 12;
+    constexpr float kWide = 0.75f;
+    const float reach = radius * 0.6f;
+    const float ahead =
+        std::atan2(view.Way(std::sin(heading), -std::cos(heading)).y,
+                   view.Way(std::sin(heading), -std::cos(heading)).x);
+    draw->PrimReserve(kSteps * 3, kSteps + 2);
+    const unsigned int first = draw->_VtxCurrentIdx;
+    const ImVec2 white = ImGui::GetFontTexUvWhitePixel();
+    draw->PrimWriteVtx(at, white, IM_COL32(255, 255, 255, 70));
+    for (int i = 0; i <= kSteps; ++i) {
+      const float angle =
+          ahead - kWide / 2.0f + kWide * static_cast<float>(i) / kSteps;
+      draw->PrimWriteVtx(
+          {at.x + std::cos(angle) * reach, at.y + std::sin(angle) * reach},
+          white, IM_COL32(255, 255, 255, 0));
+    }
+    for (int i = 0; i < kSteps; ++i) {
+      draw->PrimWriteIdx(static_cast<ImDrawIdx>(first));
+      draw->PrimWriteIdx(static_cast<ImDrawIdx>(first + 1 + i));
+      draw->PrimWriteIdx(static_cast<ImDrawIdx>(first + 2 + i));
+    }
+  }
   DrawMarkers(draw, view, land_, figures, target, destination, standards,
               radius);
 
-  // The ring: brass, dark at its edges, lit from the top left.
-  draw->AddCircle(centre, radius + ring / 2.0f, colors::kBrass, 0, ring);
-  draw->PathArcTo(centre, radius + ring / 2.0f, kPi * 1.0f, kPi * 1.6f, 24);
-  draw->PathStroke(Faded(colors::kGoldLight, 0.35f), 0, ring * 0.45f);
-  draw->AddCircle(centre, outer, colors::kNight, 0, Ui(1.6f));
-  draw->AddCircle(centre, radius, Faded(colors::kNight, 0.9f), 0, Ui(1.6f));
+  // The ring, brass, lit from the top left and in shade to the bottom right,
+  // with a bevel at each edge.
+  const float band = radius + ring / 2.0f;
+  draw->AddCircle(centre, band, colors::kBrass, 0, ring);
+  draw->PathArcTo(centre, band, kPi * 0.95f, kPi * 1.75f, 32);
+  draw->PathStroke(Faded(colors::kGoldLight, 0.4f), 0, ring * 0.5f);
+  draw->PathArcTo(centre, band, kPi * -0.05f, kPi * 0.75f, 32);
+  draw->PathStroke(Faded(colors::kNight, 0.35f), 0, ring * 0.6f);
+  draw->AddCircle(centre, outer - Ui(1.2f), Faded(colors::kGoldLight, 0.35f), 0,
+                  Ui(1.0f));
+  draw->AddCircle(centre, outer, colors::kNight, 0, Ui(1.8f));
+  draw->AddCircle(centre, radius + Ui(1.0f), Faded(colors::kGoldLight, 0.25f),
+                  0, Ui(1.0f));
+  draw->AddCircle(centre, radius, Faded(colors::kNight, 0.95f), 0, Ui(1.8f));
   // Notches every quarter, from north, and north's own gem with its letter.
   for (int quarter = 0; quarter < 4; ++quarter) {
     const float bearing = static_cast<float>(quarter) * kPi / 2.0f - view.turn;

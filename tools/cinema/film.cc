@@ -504,6 +504,9 @@ protocol::World Stage::At(float game) {
     player->set_max_health(100 + 20 * (level - 1));
     player->set_health(player->max_health());
     player->set_weapon(who.weapon());
+    if (who.has_looks()) {
+      *player->mutable_looks() = who.looks();
+    }
     for (const uint32_t item : who.wearing()) {
       player->add_wearing(item);
     }

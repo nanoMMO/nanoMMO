@@ -785,7 +785,7 @@ msgid "Nobody yet."
 msgstr ""
 
 #: client/login_screen.cc
-msgid "New character"
+msgid "Create adventurer"
 msgstr ""
 
 #: client/login_screen.cc
@@ -810,14 +810,6 @@ msgstr ""
 
 #: client/login_screen.cc
 msgid "«  Characters"
-msgstr ""
-
-#: client/login_screen.cc
-msgid "A new character"
-msgstr ""
-
-#: client/login_screen.cc
-msgid "Level 1, new to $0"
 msgstr ""
 
 #: client/login_screen.cc
@@ -2823,4 +2815,16 @@ msgstr ""
 #: common/content/rig.txtpb
 msgctxt "build"
 msgid "Broad"
+msgstr ""
+
+#. A build, a character's shape.
+#: common/content/rig.txtpb
+msgctxt "build"
+msgid "Strong"
+msgstr ""
+
+#. A build, a character's shape.
+#: common/content/rig.txtpb
+msgctxt "build"
+msgid "Heavy"
 msgstr ""

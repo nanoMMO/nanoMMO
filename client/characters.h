@@ -129,9 +129,11 @@ class Characters {
   /// come down, and draws it with the shader.
   static void Ready(Character& character, Shader shader);
 
-  /// Puts the figures' body on the character, its hull, and each way to wear
-  /// the hair.
-  static void Dress(Character& character, const figures::Figures& figures);
+  /// Puts the body on the character, its hull, and each way to wear the
+  /// hair, which keeps out of the hair's body.
+  static void Dress(Character& character, const figures::Figures& figures,
+                    const std::vector<figures::Part>& body,
+                    const std::vector<figures::Part>& hair_body);
 
   /// Frees what the character's model, clips and garments hold.
   static void Unload(Character& character);
@@ -155,6 +157,8 @@ class Characters {
     /// Along the blade, in the model's own units.
     Vector3 hilt;
     Vector3 tip;
+    /// How far the bag's picture leans it, in degrees: a flask stands.
+    float lean;
   };
 
   const Character& For(const Figure& figure) const;
@@ -173,6 +177,8 @@ class Characters {
   };
 
   figures::Figures figures_;
+  /// How many builds a player's id picks from, or 0 for all.
+  uint32_t builds_by_id_ = 0;
   std::vector<Character> characters_;
   std::map<uint32_t, Weapon> weapons_;
   /// What a figure holds that holds nothing of its own.

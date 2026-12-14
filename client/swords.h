@@ -13,6 +13,16 @@ namespace nanommo {
 /// at y = 0 and the point at y = 1, with the blade's flat facing along z.
 std::vector<Face> ForgeSword(const items::Sword& sword);
 
+/// A potion's flask, from its bottom at y = 0 up to its cork, round y.
+std::vector<Face> ForgeFlask(const items::Flask& flask);
+
+/// A bone, from its knuckles at y = 0 to those at y = 1, flat along z.
+std::vector<Face> ForgeBone(const items::Bone& bone);
+
+/// What the look makes in code, a sword, a flask or a bone, or nothing.
+std::vector<Face> ForgeItem(const items::Look& look);
+bool Forged(const items::Look& look);
+
 }  // namespace nanommo
 
 #endif  // NANOMMO_CLIENT_SWORDS_H_

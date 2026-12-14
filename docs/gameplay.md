@@ -2,197 +2,199 @@
 
 ## Making a character
 
-Once you've logged in, you pick a world, and then one of your characters in it to enter as. A
-world where you have nobody yet goes straight to making someone, and New character, under your
-characters, does too, while you have fewer than four there, as many as the login server lets an
-account have in a world (see [Characters](accounts.md#characters)). The game's name is over the
-login alone, so the worlds and the characters have the screen.
+A character's looks are indices into lists in the content, chosen once at creation and sent by worlds
+with its name (see [Content](content.md) and
+[decision 44](decisions/0044-looks-are-chosen-once-and-names-show-over-whoever-is-pointed-at-or-picked.md)).
 
-You name them, and choose how they look, on the right, while they stand on the stage in the
-middle, in the kit they'll start with, turning as you drag them and coming closer with the mouse
-wheel.
+| Look | List |
+|---|---|
+| Build | `builds` in `common/content/rig.txtpb` |
+| Skin | `skins` in `common/content/figures.txtpb` |
+| Hair | `hairs` in `common/content/figures.txtpb` |
+| Hair colour | `hair_colors` in `common/content/figures.txtpb` |
+| Shirt | The player colours the Linen Shirt is dyed in |
 
-| Choice | From | Picked with |
-|---|---|---|
-| Build | Slight or Broad, the rig's builds | The arrows either side of its name, which go round |
-| Skin | Six skins, from pale to dark, from the figures file | A swatch each |
-| Hair | Short, Long, Tied back, Short with a beard, Bald with a beard, or Bald | The arrows |
-| Hair colour | Black, brown, red, fair or grey | A swatch each |
-| Shirt | Orange, blue, green, purple, red or yellow, the players' colours, which the Linen Shirt is dyed in | A swatch each |
-
-- The screen starts with looks picked at random, so that new players don't all start out alike,
-  and Random picks again. Each change shows on the stage at once.
-- Create, or Enter in the name, makes them, and you're back at your characters, with them picked.
-  A name that's taken, or breaks the rules, gets a line saying why, under the buttons, and the
-  screen keeps what you chose.
-  «  Characters goes back without making anyone.
-- The looks are yours for good, as nothing in the game changes them. Everyone sees you so, as each
-  world sends your looks with your name.
-- A character made before 0.94.0 has no looks of their own, and looks as their id picks, as
-  everyone did before, so nobody wakes up as someone else. So do the bots' characters, which they
-  make without looks. One made with 0.94.0 chose the rest, but not their shirt, and their id picks
-  its colour.
-
-The names of the builds and of the ways to wear the hair are in the content, as `Build.name` in
-`common/content/rig.txtpb` and `Hair.name` in `common/content/figures.txtpb` (see [Content](content.md)), and a
-look is a place in those lists
-([decision 44](decisions/0044-looks-are-chosen-once-and-names-show-over-whoever-is-pointed-at-or-picked.md)).
+New looks start random. Characters made before 0.94.0, and the bots, take their looks from their id,
+while those made with 0.94.0 take the shirt alone from it.
 
 ## Monsters, health and levels
 
-The monsters are skeletons on the players' rig, which walk, run, stand and fall as the players do,
-and spiders in the Meadows, whose eight legs the client walks with a policy trained by reinforcement
-learning ([The spider](spider.md#in-the-game)).
-Their body is in `common/content/monsters.txtpb`, with a bone for each of a person's, the ribs, the
-hips and a skull as big as a person's head, in an off white that a kind's tint colours. A kind's look
-names the body, how tall it stands, the item it holds in its right hand, drawn there as a player's
-sword is, and the skill whose move it swings with. The skeletons swing with Strike's move, which the
-client plays once a swing, its blow on the monster's own, where a player's would land with the
-skeleton's weapon. Until 0.116.7 they were Quaternius's skeleton, a model with clips of its own.
+Monsters are skeletons on the player rig, which walk, run, stand and fall as the players do. Their
+body in `common/content/monsters.txtpb` has a bone for each human one plus ribs, hips and a
+head-sized skull, in an off white that the kind tints. A kind's look names the body, its height, the
+item held in the right hand (drawn as a player's sword is) and the skill whose move it swings with.
+Skeletons play Strike's move once per swing, timed for the monster's own hit. Until 0.116.7 they were
+Quaternius's skeleton, a model with clips of its own. The Meadows have spiders too, whose eight legs
+the client walks with a policy trained by reinforcement learning ([The spider](spider.md#in-the-game)).
 
-The server spawns the monsters that `common/content/monsters.txtpb` lists (see [Content](content.md)), with three monsters
-around the middle of each land, and up to three more at each of its camps, forty in the Meadows and
-the Ashlands and twenty-four in the Crypt, which the land's seed places between the beach and the
-rock, at least thirty metres from the middle. The camps are darts thrown at the land. A place too
-near a camp already there (`kCampSpacing`, thirty metres) is thrown again, like one in the sea, so
-they spread over the land evenly, where places picked at random bunch up and leave gaps. It runs their AI,
-in which a monster rests for two to six seconds, walks to a random place within its kind's wander of where
-it spawned, at 1.8 metres a second, and rests again. If the sea or a tree stops it, it rests, and
-picks another place. The world's random generator takes a seed, so the tests pick theirs.
+| Kind | Level | Health | Experience | Damage | Swing, hit at | Reach | Sight | Leash | Wander | Gold |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Skeleton | 1 | 50 | 50 | 5 | 0.9 s, 0.65 s | 1.2 m | 3 m | 4 m | 3 m | 1–5 |
+| Ash Skeleton | 2 | 80 | 90 | 8 | 0.9 s, 0.65 s | 1.2 m | 4 m | 4 m | 3 m | 3–9 |
+| Crypt Skeleton | 3 | 120 | 150 | 11 | 0.9 s, 0.65 s | 1.2 m | 5 m | 6 m | 2 m | 6–14 |
+| Bone Colossus | 10 | 6000 | 800 | 18 | 1.6 s, 1.0 s | 3 m | 8 m | 20 m | 2 m | 40–90 |
 
-A monster thinks every tick while a player's near it, which means in the cells whose units they're
-sent, their own and two each way, so within 64 metres of them and some further (see
-[What each player gets](networking.md#what-each-player-gets)). Further out, nobody's within its
-sight or its leash, which are metres, and nobody's sent it, so all it does is rest, wander, cool
-down and wait to come back. It thinks once a second then (`World::kFarTicks`, 20 ticks), on the tick
-its id gives it, so that a twentieth of the far monsters think in each tick, not all of them at
-once ([decision 51](decisions/0051-monsters-think-once-a-second-far-from-every-player-and-look-for-players-in-the-cells-round-them.md)).
+The values come from the `fight` and `gold` of the kinds in `common/content/monsters.txtpb` (see
+[Content](content.md)).
 
-- Each monster keeps the time it's missed since it last thought (`Monster.missed`), and gets all of
-  it when it next does, so its rest, its cooldowns and its wait to come back keep the world's time.
-- The players move before the monsters in each tick, so a player who comes near wakes a monster in
-  that tick, and it's sent to them caught up.
-- A boss thinks every tick, near or not, as its whole land hears it rise.
-- Far away, a monster takes a second in one step, in which it can walk up to 1.8 metres at once,
-  past a tree's trunk, and it comes back up to a second after its wait is over. Nobody's there to see it.
-- Near or far, a monster that thinks looks for someone to go for among the players in its cell and
-  the eight round it (`Around`, in `server/interest.h`), as its sight is a few metres and a cell 32,
-  rather than among everyone in its land. Someone who's hurt it, it goes for wherever they are
-  within its leash, from its threat table.
+#### Spawning and wandering
+
+The server spawns the fixed `spawns` of the monsters file and its `camps`, which place up to three
+monsters apiece (`kCampLayout` in `server/monsters.cc`, skipping places that aren't walkable).
+
+| Land | Fixed spawns | Camps |
+|---|---|---|
+| Meadows | 3 Skeletons round the middle, the Bone Colossus | 40 of Skeletons |
+| Ashlands | 3 Ash Skeletons round the middle | 40 of Ash Skeletons |
+| Crypt | | 24 of Crypt Skeletons |
+
+`Camps` places them from the land seed between the beach and the rock, at least 30 m from the middle
+(`kCampsFromTheMiddle`), by throwing darts. A place in the sea or within 30 m of a camp already placed
+(`kCampSpacing`) is thrown again, which spreads the camps evenly where uniform random places bunch up
+and leave gaps.
+
+A monster at rest waits 2 to 6 s, walks at 1.8 m/s to a random place within the `wander` of its kind
+from its spawn, and rests again. Stopped by the sea or a tree, it rests and picks another place. The
+random generator of the world takes a seed, which lets the tests pick theirs.
+
+#### Near and far
+
+A monster thinks on all ticks while it is in the cells some player is sent, their own and two each way,
+which covers 64 m round them and some further (see
+[What each player gets](networking.md#what-each-player-gets)). Further out no player is within its
+sight or leash and no client receives it, which leaves it resting, wandering, cooling down and
+waiting to respawn. It then thinks once a second (`World::kFarTicks`, 20 ticks), on a tick its id
+picks, which spreads the far monsters over the twenty ticks
+([decision 51](decisions/0051-monsters-think-once-a-second-far-from-every-player-and-look-for-players-in-the-cells-round-them.md)).
+
+- `Monster.missed` holds the time since the monster last thought, which it gets in full at its next
+  think, keeping its rest, cooldowns and respawn wait on world time.
+- Players move before monsters in a tick, which wakes a monster in the tick a player comes near and
+  sends it caught up.
+- A boss thinks each tick wherever the players are, as its whole land hears it rise.
+- A far monster takes a second in one step, in which it can walk up to 1.8 m at once, past a tree
+  trunk, and it respawns up to a second after its wait ends. No player is near enough to see it.
+- A thinking monster looks for a target among the players in its cell and the eight round it
+  (`Around` in `server/interest.h`), since its sight is a few metres and a cell 32 m. A player who has
+  hurt it is chased from its threat table wherever they are within its leash.
 
 ## Fighting
 
-Click a monster to pick it, and it gets a red ring at its feet, a frame beside yours with its
-name, level and health, and its name over its head for as long as it's picked (see
-[Names over heads](#names-over-heads)). A click on the ground lets it go, and so does Escape, its
-death, or going into another land. The cursor is a crosshair over a living monster, a hand over an
-NPC within talking reach, and the arrow elsewhere. Each input carries the monster you picked
-(`Input.target`), which the world keeps as your target.
+Clicking a monster picks it, which draws a red ring at its feet, a target frame with its name, level
+and health, and its name over its head. A click on the ground, Escape, its death or a change of land
+clears the pick. Each input carries the pick (`Input.target`), which the world keeps as the target of
+the player.
 
-Space uses Strike, the skill every player has. It's a swing of your weapon at the monster you
-picked, which turns you to face it. Out of its reach, it first runs you up to it, to most of the reach
-(`World::kCloseIn`, 0.8), so that a monster that steps back is still within it; the keys call that
-off. With nothing picked, you swing at the air, the way you face. Strike's effect in the skills file
-is `weapon: true`, so its reach, its damage and its timing are the weapon's in your hand, and the
-sword's numbers are in the items file. The sword reaches 1.6 metres, a whole swing takes two seconds
-and hits 0.9 seconds in, as it comes across the front, for fifteen health, and each level after the
-first adds five to whatever you hold, and what you wear adds its damage. You stand still until a
-swing's over. Strike is a quick swing, with a `pace` of 0.55, so it takes that share of the weapon's
-swing, 1.1 seconds, lands that much sooner, and does that share of its damage, if the monster is
-still alive and in reach. Strike goes on into Return Cut, as quick, a cut back the other way, and
-that into Overhead Cut, at 0.9 of the swing, which pushes harder. Space within 0.6 seconds of one
-ending (its `next` and `window_ms`) uses the next, and after that, or after any other skill, Strike
-again. Holding Space down goes round the three, and they hurt as much over a second as the whole
-swing would. With no weapon in your main hand, Space does nothing, and putting the weapon away ends
-a swing. All of it happens on the server. The client only says that Space is down, in `Input`, and
-the world uses the skill the skills file names as its `attack`, or the next in its chain, as if its
-key had gone down.
+#### Strike
 
-A monster goes for the nearest living player within its kind's sight, three metres for a skeleton, if that player is within
-its leash of the monster's home, four metres. The content's checks keep each fixed home further than that from the middle of the
-island, so the middle, where players start and come back, is safe. A monster that's hurt goes for
-whoever's hurt it most instead, seen or not, while they're within its leash, so that a kick that
-knocks it out of sight doesn't make it forget them. Each monster keeps a threat table, of the health
-each player's blows have taken from it (`Monster.threat`), and on a tie it keeps to the one it's
-fighting. A monster runs at them at the
-players' running speed, and swings once it's within 1.2 metres. The skeleton's swing takes 0.9 seconds, its attack animation, and hits for five,
-0.65 seconds in, less the armour you wear, down to one. An Ash Skeleton, in the Ashlands, is level two, and hits for eight. Run, or die, and it gives up and wanders back. Ash and Crypt Skeletons have a skill each too (see [Monsters' skills](#monsters-skills)).
+Space uses Strike, which all players have. It turns the player to the target, and out of reach first
+runs them to 0.8 of the reach (`World::kCloseIn`), which keeps a monster that steps back within it.
+Movement keys cancel the run. Without a target it swings at the air ahead. The effect of Strike is
+`weapon: true`, which takes reach, damage and timing from the weapon in the main hand, as the items
+file gives them.
 
-A monster with no health left dies, and whoever killed it gets its experience, fifty for a skeleton, and ninety for an Ash Skeleton,
-and what it drops, into their bag (see [Items](#items)). A boss's death is shared (see
-[The world boss](#the-world-boss)).
-Going up a level fills your health, to the new level's most. A player with no health left dies. The
-dead play their death animation and lie there for ten seconds (`World::kRespawnTime`), or a
-monster as long as its kind's `respawn_ms`. Then a monster comes back where it spawned, at full
-health. A player can come back once the wait is over,
-and stays down until they ask to. The world refuses before then. While you're dead, the world
-darkens, red comes in from the sides, and under "You died" a button counts down the seconds the
-server says you have left to Respawn, which brings you back in the middle of your land, at full health. The screen goes
-dark as you come back, and the world fades in, so you don't see yourself jump there. Each world a
-dead player gets says how long they have left to wait (`respawn`, in milliseconds), and the bots
-come back as soon as they can.
+| Sword | |
+|---|---|
+| Reach | 1.6 m |
+| Full swing | 2 s, hitting at 0.9 s as the blade comes across the front |
+| Damage | 15, plus 5 per level after the first, plus the damage of worn items |
 
-Players and monsters have a level and health, which everyone sees. A player's experience is its own.
-The server works out its level, and sends its experience into the level, and what the next level
-takes, to its client alone, in the message with its id that goes after the world, or with each part
-over UDP. Each level takes a hundred more experience than the one before, and a player has a hundred
-health at level one, and twenty more for each level after it, and what they wear adds its health.
+A skill's `pace` scales the weapon swing. Strike has 0.55, which makes it 1.1 s long, lands it that
+much sooner and deals that share of the damage, if the monster is still alive and in reach. The
+player stands still until a swing ends.
 
-Experience and health are saved with where you are (see [Saving players](saving.md)), so you
-come back with the health you left with. If you leave dead, you come back as the respawn would bring
-you back, in the middle at full health. A player saved before health was kept joins at full health.
+| Chain on Space | `pace` | Effect |
+|---|---|---|
+| Strike | 0.55 | A quick swing |
+| Return Cut | 0.55 | The same cut back the other way |
+| Overhead Cut | 0.9 | Pushes harder |
+
+Space within 0.6 s of one ending (`next` and `window_ms`) uses the next in the chain, and later, or
+after another skill, it uses Strike again. Holding Space cycles the three, which deal as much per
+second as the full swing. Space needs a weapon in the main hand, and putting the weapon away ends a
+swing. The client sends that Space is down in `Input`, and the server uses the skill the skills file
+names as its `attack`, or the next in its chain, as if its key had gone down.
+
+#### Monster attacks
+
+A monster goes for the nearest living player within its `sight`, if that player is within its `leash`
+of the monster's home. The content checks keep fixed homes further than the leash from the middle
+of the island, which keeps the place where players start and respawn safe. A hurt monster goes for
+whoever has taken the most of its health (`Monster.threat`), seen or not, while they're within its
+leash, which stops a kick that knocks it out of sight from making it forget them. On a tie it keeps
+its current target. It runs at player running speed and swings once within its `reach`, for its
+`damage` less the armour of the target, down to one. A monster whose target runs off or dies wanders
+back. Ash and Crypt Skeletons have a skill apiece too (see [Monsters' skills](#monsters-skills)).
+
+#### Death, levels and health
+
+A monster at zero health dies, and its killer gets its experience and its drops into their bag (see
+[Items](#items)). A boss shares its death (see [The world boss](#the-world-boss)). The dead play their
+death animation and lie for 10 s (`World::kRespawnTime`), or a monster for the `respawn_ms` of its
+kind, after which a monster returns to its spawn at full health. A player comes back when they ask,
+once the wait is over, and the world refuses earlier requests. Respawn puts them in the middle of
+their land at full health. Each world sent to a dead player carries the wait left (`respawn`, in ms),
+which drives the countdown on the Respawn button of the client, and the bots respawn as soon as they
+can.
+
+Levels and health are public. Experience goes to its player alone, as the progress into the level
+and the cost of the next, in the message with their id after the world, or with all parts over UDP.
+Going up a level fills health to the new maximum.
+
+| Per level (`server/levels.cc`) | Formula |
+|---|---|
+| Experience from level n to n + 1 | 100 n |
+| Maximum health | 100 + 20 (level − 1), plus the health of worn items |
+| Extra weapon and skill damage | 5 (level − 1) |
+
+Experience and health are saved with the position (see [Saving players](saving.md)). A player who
+left dead comes back as a respawn would bring them, in the middle at full health, and one saved
+before health was kept joins at full health.
 
 ### Monsters' skills
 
-The Ash Skeleton and the Crypt Skeleton have a skill each, a big blow they telegraph. Its shape
-shows on the ground first, and fills, for long enough to step out of, and then it lands on whoever's
-still in it. The plain skeleton only swings, so that new players learn that first. Each kind's
-`skills` are in the monsters file (see [Content](content.md)).
+The Ash Skeleton and the Crypt Skeleton have one telegraphed skill apiece. Its shape shows on the ground
+and fills for long enough to step out, then lands on whoever is still inside. The plain Skeleton
+just swings, which lets new players learn that first. The `skills` of a kind are in the monsters
+file (see [Content](content.md)).
 
 | Monster | Skill | Shape | Shows for | Damage | Cooldown | Starts within |
 |---|---|---|---|---|---|---|
-| Ash Skeleton | Ground Slam | A circle three metres round it | 2 s | 30 | 10 s | 1.5 metres |
-| Crypt Skeleton | Bone Sweep | A cone 90 degrees wide, four metres out in front of it | 1.5 s | 35 | 8 s | 2.5 metres |
+| Ash Skeleton | Ground Slam | Circle, 3 m radius | 2 s | 30 | 10 s | 1.5 m |
+| Crypt Skeleton | Bone Sweep | Cone, 90°, 4 m | 1.5 s | 35 | 8 s | 2.5 m |
 
-- A monster uses a skill in place of a swing, once it's ready and the player it's fighting is
-  within the skill's range. It uses the first of its kind's skills that's ready and in range, in
-  the monsters file's order, and for a boss, the first its phase uses.
-  It stands where it is, facing the player, while the shape shows, and then the skill lands on each
-  living player in the shape, less the armour they wear, down to one, as a swing does. Then it
-  fights on. Its cooldown starts as it starts, and runs down whatever the monster does.
-- The shape stays where and how the monster aimed it as it started (`World::LandSkill`, and
-  `InShape` in `common/content/monsters.h`), so a player who steps out is out, wherever the monster goes. A
-  push doesn't stop a skill, or move its shape, so a kick that knocks the monster away doesn't save
-  whoever stays where they were. A throw calls it off, as it does a swing.
-- Your own swing or skill holds you where you are until it's over, Strike for 1.1 seconds, so let
-  go of Space as a shape shows, and step out as your swing ends.
-- The world checks the shape against where each player is on the server as it lands. Your keys take
-  half a round trip to get there, and your screen hears that it's landed half a round trip after it
-  has, so you have to be out a round trip before the fill ends on your screen
+- A monster uses a skill in place of a swing once the skill is ready and its target is within the
+  skill's range, taking the first ready and in range in file order, and for a boss the first that its
+  phase uses. It stands facing the target while the shape shows, then the skill lands on the living
+  players inside, less their armour, down to one, and the monster fights on. The cooldown starts with
+  the skill and runs down whatever the monster does.
+- The shape stays where and how it was aimed at the start (`World::LandSkill`, and `InShape` in
+  `common/content/monsters.h`). A push neither stops the skill nor moves its shape, while a throw
+  cancels it, as it does a swing.
+- A player's own swing or skill holds them in place until it ends (Strike for 1.1 s), which means
+  letting go of Space as a shape shows to step out in time.
+- The world tests the shape against server positions as it lands. Keys take half a round trip to
+  arrive and the landing takes half a round trip to reach the client, which means a player has to be
+  out a round trip before the fill ends on their screen
   ([decision 35](decisions/0035-a-monsters-skill-lands-where-it-was-aimed.md)).
-- While a monster's using a skill, the world sends which, by its id among its kind's, and how long
-  until it lands, in milliseconds, as `Monster.skill` and `Monster.lands_in`, so it's sent again
-  each tick, as a monster that moves is.
-- The client draws the shape on the ground where the monster stood as it started, the way it faced
-  (`client/telegraphs.h`), in the skill's colour, faint all over, with its edges strong, and filling
-  from the monster out until it lands, counting down by itself between worlds. Under the monster's
-  health, while its name shows over it (see [Names over heads](#names-over-heads)), a thinner bar
-  fills with it, with the skill's name. Both go once it lands, or the monster dies.
-- The game's bots run out of a shape they're in, straight away from the monster, to a metre past
-  its end, or out of a cone by its side, where that's nearer, as it is in a narrow one (`StepOut`,
-  in `tools/bot/wander.h`), and then think again.
+- During a skill the world sends its index among the skills of the kind and the time to landing in
+  ms (`Monster.skill`, `Monster.lands_in`), resent on all ticks as for a moving monster.
+- The client draws the shape (`client/telegraphs.h`) where the monster stood, the way it faced,
+  filling from the monster out and counting down between worlds, with a cast bar under the monster's
+  health. Both go when the skill lands or the monster dies.
+- The bots run out of a shape straight away from the monster to a metre past its edge, or sideways
+  out of a cone where that is nearer, as it is in a narrow one (`StepOut` in `tools/bot/wander.h`),
+  and then think again.
 
 ## The world boss
 
-The Bone Colossus stands in the Meadows, 45 metres from the middle, on open ground past the gate
-to the Ashlands, at 8, -44, with room round it for a crowd. It's the skeleton, four and a half
-metres tall, in the colour of old bone. It's level 10, with 6000 health, and swings for 18 from three
-metres, every 1.6 seconds. It sees players eight metres off, and its leash is twenty metres, five
-times a skeleton's, so that a crowd has room round it to fight, and to step out of its skills. A
-kind with `phases` in the monsters file is a boss (see [Content](content.md)).
+The Bone Colossus stands in the Meadows at 8, -44, 45 m from the middle on open ground past the gate
+to the Ashlands, with room round it for a crowd. It is the skeleton at 4.5 m tall, and its numbers are in the table under [Monsters, health and levels](#monsters-health-and-levels).
+Its leash of 20 m, five times a skeleton's, gives a crowd room to fight and to step out of its skills.
+A kind with `phases` in the monsters file is a boss (see [Content](content.md)).
 
-It fights in three phases, by its health, each with skills of its own, which it tries in the
-monsters file's order, the Bone Storm first.
+It fights in three phases by health, each with skills of its own, which it tries in file order,
+Bone Storm first.
 
 | Phase | Its health | Its skills | It calls up |
 |---|---|---|---|
@@ -202,307 +204,281 @@ monsters file's order, the Bone Storm first.
 
 | Skill | Shape | Shows for | Damage | Cooldown | Starts within |
 |---|---|---|---|---|---|
-| Bone Storm | A circle nine metres round it | 3.5 s | 60 | 18 s | 9 metres |
-| Colossal Slam | A circle five metres round it | 2 s | 40 | 9 s | 3 metres |
-| Grave Sweep | A cone 120 degrees wide, seven metres out in front of it | 1.8 s | 35 | 7 s | 4 metres |
-| Bone Lance | A cone 30 degrees wide, fourteen metres out in front of it | 2.2 s | 50 | 12 s | 14 metres |
+| Bone Storm | Circle, 9 m radius | 3.5 s | 60 | 18 s | 9 m |
+| Colossal Slam | Circle, 5 m radius | 2 s | 40 | 9 s | 3 m |
+| Grave Sweep | Cone, 120°, 7 m | 1.8 s | 35 | 7 s | 4 m |
+| Bone Lance | Cone, 30°, 14 m | 2.2 s | 50 | 12 s | 14 m |
 
-- A blow that takes it past a phase's share of its health takes it into that phase, and one that
-  takes it past two, into the second (`World::Hurt`).
-- It goes for whoever's taken the most of its health, wherever they stand within its leash, as
-  every monster does now, and not for whoever hit it last. In a crowd, a boss that turned to each
-  new blow would face nobody for long
+- A blow that takes its health past a threshold moves it into that phase, and one that crosses two
+  goes through both in turn, calling the adds of each (`World::Hurt`).
+- It goes for whoever has taken the most of its health within its leash, as all monsters now do.
+  A boss that turned to the newest blow in a crowd would face nobody for long
   ([decision 36](decisions/0036-a-boss-fights-who-hurt-it-most-and-shares-its-death.md)).
-- Once nobody who's hurt it is alive and within its leash, it goes home to start again. Back at
-  full health and in its first phase, it runs there, and nothing hurts it on its way, so that
-  nobody wears it down from past its leash, and a fight that's lost leaves it as it was for the
-  next.
-- As each phase starts, its adds come round it, three metres out (`World::kAddsAround`), once the
-  blows of that tick have landed, so that the blow that called them doesn't hit them too. An add
-  fights where its boss does, for whoever it sees there, as far as the boss sees and goes. It
-  doesn't come back to life. It falls with its boss, and goes once the boss is back in its first
-  phase, at home or alive again.
-- Its death is everyone's who took at least 5% of its health (`World::kEnoughHelp`), 300 of the
-  Colossus's 6000, whoever landed the last blow. Each gets its 800 experience, a roll of its loot
-  of their own, into their bag, and a kill for their quests, those who died in the fight too. A
-  player who took less gets nothing.
-- Everyone in its land hears it fall, in a line from nobody, which the chat shows in bold, in a
-  title's light gold (`CHANNEL_LAND`). The line reads "The Bone Colossus has fallen to alice and 7
-  others. It rises again in 2 minutes.", naming whoever took the most. It lies dead for two minutes,
-  its kind's `respawn_ms`, and thirty seconds before it's back (`World::kRisesSoon`) the land hears
-  "The Bone Colossus rises again in 30 seconds.", and then "The Bone Colossus has risen."
-- While you've picked it, or it's within thirty metres of you (`kBossBarReach`), its bar is across
-  the top of the screen, under the target's frame (`client/boss_bar.h`), with its name, its health,
-  a mark where each phase after the first starts, and the phase it's in, which each world sends as
-  `Monster.phase`. Its name is over its head while the pointer's on it, or it's picked, as any
-  monster's is, and a click anywhere on it picks it, as a monster's box for the mouse is as tall
-  as its kind, and as much wider.
-- The game's bots go for a boss within sixty metres of them (`kJoinTheFight`, in `tools/bot/quests.h`),
-  as the Colossus is of the middle of the Meadows, before anything else, and back to it after each
-  skill they run out of, and after dying, so the bots that fill a world take it on together.
+- Once nobody who hurt it is alive and within its leash, it runs home, invulnerable on the way, and
+  resets to full health and its first phase, which keeps players from wearing it down from past its
+  leash and leaves a lost fight's boss whole for the next.
+- At the start of a phase its adds spawn 3 m round it (`World::kAddsAround`), after the blows of
+  that tick have landed, which keeps the blow that called them from hitting them. An add fights
+  where its boss does, for whoever it sees there, as far as the boss sees and goes. Adds don't
+  respawn, die with the boss, and despawn once the boss is back in its first phase, at home or alive
+  again.
+- Its death goes to all who took at least 5% of its health (`World::kEnoughHelp`, 300 of 6000),
+  whoever landed the last blow, those who died in the fight included. Each gets the 800 experience,
+  a roll of its loot of their own and a kill for their quests. Players under 5% get none of it.
+- Its fall is a `CHANNEL_LAND` line from nobody to its whole land, bold in a title's light gold,
+  naming the top damage dealer, how many others shared it and when it rises. It lies dead for its
+  `respawn_ms`, two minutes, with a line to the land 30 s before it rises (`World::kRisesSoon`) and
+  another as it does.
+- Its bar (`client/boss_bar.h`) shows across the top while it is picked or within 30 m
+  (`kBossBarReach`), with health, phase marks and the current phase, which worlds send as
+  `Monster.phase`. The mouse box of a monster scales with the height of its kind.
+- The bots go for a boss within 60 m (`kJoinTheFight` in `tools/bot/quests.h`), as the Colossus is
+  of the middle of the Meadows, before other goals, and back to it after a skill they run out of
+  and after dying, which brings the bots of a world to it together.
 
 ## Skills
 
-A skill is a move with a cooldown. Each player knows Strike and the swings it goes on into, on
-Space, and the thrust from the start, and learns the others from a trainer (see
-[Learning skills](#learning-skills)). For now, while we try them out, each of the sixteen in
-`common/content/skills.txtpb` is from level one.
+A skill is a move with a cooldown. All players know Strike, the swings it chains into on Space, and
+Thrust from the start, and learn the others from a trainer (see [Learning skills](#learning-skills)).
+For now, while they're tried out, all sixteen in `common/content/skills.txtpb` are from level one.
 
 | Skill | From level | Cooldown | What it does |
 |---|---|---|---|
-| Strike | 1 | none | 0.55 of the weapon's damage to the monster you picked, within its reach |
+| Strike | 1 | none | 0.55 of the weapon's damage to the target, within its reach |
 | Return Cut | 1 | none | The same, back the other way, after Strike, on Space |
-| Overhead Cut | 1 | none | 0.9 of the weapon's damage, and knocks it 0.8 metres back, after Return Cut, on Space |
-| Thrust | 1 | 8 s | 35 damage to the monster you picked, within 2.4 metres |
-| Kick | 1 | 6 s | 10 damage to the monster you picked, within 1.4 metres, and knocks it 3 metres back |
+| Overhead Cut | 1 | none | 0.9 of the weapon's damage, and knocks it 0.8 m back, after Return Cut, on Space |
+| Thrust | 1 | 8 s | 35 damage to the target, within 2.4 m |
+| Kick | 1 | 6 s | 10 damage to the target, within 1.4 m, and knocks it 3 m back |
 | Second Wind | 1 | 30 s | Heals 40, up to your most |
-| Whirlwind | 1 | 12 s | 25 damage to each monster within 2.5 metres |
-| Earthsplitter | 1 | 15 s | 40 damage to each monster within 3.5 metres, and knocks them 2 metres back |
-| Frost Nova | 1 | 18 s | 30 damage to each monster within 4 metres |
-| Searing Arc | 1 | 14 s | 35 damage to each monster within 7 metres, in a slice 100 degrees wide in front of you |
-| Stormcaller | 1 | 20 s | 60 damage to the monster you picked, within 10 metres |
-| Phantom Rush | 1 | 14 s | Dashes 7.5 metres through the monster you picked, and 55 damage a moment later |
-| Skyrend | 1 | 18 s | 70 damage over three blows to each monster in a slice 140 degrees wide, 3 metres out. It throws them up, cuts across, and dashes them down |
-| Tempest Flurry | 1 | 16 s | 72 damage over nine blows to the monster you picked, within 2.4 metres, the last throwing it up |
-| Cyclone | 1 | 15 s | 60 damage over four blows to each monster within 2.6 metres, spinning 5 metres forward |
-| Severing Moon | 1 | 22 s | 95 damage to each monster in a slice 160 degrees wide, 4.5 metres out, knocking them 2.2 metres back |
-Each level after the first adds five to a skill's damage, as it does to a weapon's. There's no
-skill tree. A trainer teaches each of its skills to any player who has reached its level.
+| Whirlwind | 1 | 12 s | 25 damage to each monster within 2.5 m |
+| Earthsplitter | 1 | 15 s | 40 damage to each monster within 3.5 m, and knocks them 2 m back |
+| Frost Nova | 1 | 18 s | 30 damage to each monster within 4 m |
+| Searing Arc | 1 | 14 s | 35 damage to each monster within 7 m, in a 100° slice in front of you |
+| Stormcaller | 1 | 20 s | 60 damage to the target, within 10 m |
+| Phantom Rush | 1 | 14 s | Dashes 7.5 m through the target, and 55 damage a moment later |
+| Skyrend | 1 | 18 s | 70 damage over three blows to each monster in a 140° slice, 3 m out. It throws them up, cuts across, and dashes them down |
+| Tempest Flurry | 1 | 16 s | 72 damage over nine blows to the target, within 2.4 m, the last throwing it up |
+| Cyclone | 1 | 15 s | 60 damage over four blows to each monster within 2.6 m, spinning 5 m forward |
+| Severing Moon | 1 | 22 s | 95 damage to each monster in a 160° slice, 4.5 m out, knocking them 2.2 m back |
 
-The hotbar along the bottom of the screen has Strike first, on Space, then the others in the order
-of their levels, but for the swings Strike goes on into, which are Space's too, each on a number key, 1 for the first, up to 9, then a row above it, on Shift and the same keys,
-for nine more, and a click on one uses it too.
-Drag one onto another to swap them. The client keeps the order in its settings, and the settings'
-Interface page puts the levels' order back. Each shows its icon, in the colour of its first fx, and
-its key, and its name and level when the mouse is over it. A skill you don't
-know yet leaves its slot an empty frame, which fills in once a trainer has taught it, and one that's
-cooling down is shaded, a slice that shrinks clockwise from the top, with the seconds left in the
-middle. The client works that out from the milliseconds the server sends and the cooldown in the
-skills file.
+Each level after the first adds five to the damage of a skill, as it does to a weapon. There is no
+skill tree, and a trainer teaches its skills to players who have reached their level.
 
-The server decides it all. The client sends a skill's id in `Input` once, as its key goes down, and
-the world keeps it until the player is free, so a skill asked for during another starts as that ends.
-Then it starts if the player knows it and its cooldown is over, and otherwise it goes. A skill that
-hits one monster needs a living one picked, and goes without one, keeping its cooldown; the hotbar
-shows it red then. Strike is the one that doesn't, and swings at the air. Out of its reach, a skill
-runs the player up to the monster first, and starts once they're there. A skill holds the player for
-its cast time, and lands partway through, or at each of its `blows`, sharing its damage out between
-them, as Whirlwind does each time its blade comes round in front. It lands on the monster the player
-picked if it's still in reach, or on each one in reach. It starts its cooldown as it starts. Each
-blow knocks what it lands on away from the player by its push, from a quarter of a metre for a swing
-to three for the kick, over 0.2 seconds (`kPushTime`), fast at first and slowing, where the sea or a
-tree lets it, while the monster does nothing else, though a swing it started goes on. A push that
-comes during another starts again from where the monster is.
+#### Hotbar
 
-A blow can throw a monster up too, to its `lift` in metres off the ground, and the server flies it
-under a gravity of 14 metres a second each second (`kGravity`), a bit more than the Earth's so that
-it doesn't float, while it does nothing else; thrown, it drops a swing it was in. A blow on a monster
-in the air sends it up a little again (`kPop`), and a lift below nothing dashes it down. However many
-players take turns at it, a monster is in the air for two seconds at most (`kMostInAir`), and once
-it's down it can't be thrown again for two more (`kSteady`), so that it gets to fight back. Each
-monster's height goes to the clients, in `Monster.height`, while it's in the air.
+The hotbar has Strike on Space, then the other skills by level (the chain swings share Space) on 1
+to 9 and Shift+1 to Shift+9. Slots are clicked to use and dragged to swap, and the client keeps the
+order in its settings, whose Interface page restores the level order. An unlearnt skill shows an
+empty frame, and a cooldown a clockwise shade with the seconds left, computed from the milliseconds
+the server sends and the cooldown in the skills file.
 
-A skill's `strides` carry the player as it goes. Each is how far along the way they faced as it
-started, which aiming at the monster turned them to, they've gone by a time into it, eased from the
-stride before as a move's keys are. The server walks them there each tick, so that everyone sees the
-dash, and like a walk it slides along the sea or a tree, or stops. Searing Arc's effect has an `arc`, in degrees, and hits only the monsters within that slice in
-front of the player, half of it to either side of the way they face. Cooldowns run down whatever the player
-does, dead or alive, and aren't saved, so a player who leaves and comes back finds their skills ready.
+#### On the server
 
-A player using a skill has the motion `MOTION_SKILL`, its id, the monster they picked
-(`Player.target`), and how many skills they've started (`Player.casts`), so that everyone's
-clients can show it, its fx land on the same monster on every screen, and a swing straight after a
-swing starts its move again. A skill's look in the skills file has its move and its fx, which the client draws (see
-[Moves and fx](graphics.md#moves-and-fx)). Your cooldowns are yours alone, so they go with your
-experience, after the world, as the milliseconds left for each skill that isn't ready, by its id.
+- The client sends the id of a skill in `Input` once, as its key goes down. The world keeps it until
+  the player is free, which starts a skill asked for during another as that one ends.
+- A skill starts if the player knows it and its cooldown is over, and is dropped otherwise.
+- A single-target skill needs a living monster picked and is dropped without one, keeping its
+  cooldown, while the hotbar shows it red. Strike is the exception and swings at the air.
+- Out of reach, a skill runs the player up to the monster and starts once they're there.
+- A skill holds the player for its cast time and lands partway through, or at each of its `blows`,
+  which share its damage, as Whirlwind does whenever its blade comes round in front. It lands on the
+  picked monster if that is still in reach, or for an area skill on all in reach. Its cooldown starts
+  as it starts.
+- Cooldowns run down whatever the player does, dead or alive, and aren't saved, which brings a
+  returning player back with their skills ready.
+
+#### Pushes and throws
+
+A blow knocks its target away from the player by its push, from a quarter of a metre for a swing to
+three for Kick, over 0.2 s (`kPushTime`), fast at first and slowing, as far as the sea or trees let
+it. A pushed monster stops acting, though a swing it started goes on, and a push during another
+starts again from where the monster is.
+
+A blow with a `lift` throws a monster up to that height in metres, and the server flies it under a
+gravity of 14 m/s² (`kGravity`), a bit above Earth's, which keeps it from floating. Thrown, a monster
+drops its swing and stops acting until it lands. A blow without a lift of its own sends a monster
+already in the air up at 2.5 m/s (`kPop`), and a negative lift dashes it down. A monster stays in the
+air for 2 s at most (`kMostInAir`), however many players take turns at it, and can't be thrown again
+for 2 s after it lands (`kSteady`), which gives it the chance to fight back. Its height goes to the
+clients in `Monster.height` while it is in the air.
+
+#### Strides and arcs
+
+The `strides` of a skill carry the player along the way they faced at its start, which aiming at the
+monster set. Each stride is a distance reached by a time into the skill, eased from the stride
+before as the movement keys are. The server walks the player there tick by tick, which shows the dash to
+everyone, and like a walk it slides along the sea or a tree, or stops. An effect with an `arc`, in
+degrees, hits the monsters within that slice in front of the player, half to either side, as Searing
+Arc does.
+
+#### What clients see
+
+A player using a skill has the motion `MOTION_SKILL`, the skill id, the picked monster
+(`Player.target`) and a count of skills started (`Player.casts`), which lets all clients show the
+skill, land its fx on the same monster and restart the move for a swing straight after a swing. The
+look of a skill in the skills file has its move and its fx, which the client draws (see
+[Moves and fx](graphics.md#moves-and-fx)). Cooldowns are private and go with the experience, after
+the world, as the milliseconds left for each skill that isn't ready, by id.
 
 ### Learning skills
 
-A trainer, an NPC whose kind has `teaches` in the content, teaches a player a skill it teaches,
-once they've reached the skill's level and stand within four metres of it, as close as you'd stand
-to talk to someone. `World::Learn` checks each of those, and the skill isn't one the player knows
-already, or says why not, in words the server can send the player. The world joins each player
-with the starting skills, whatever was saved, so the database doesn't need to know which they are.
+A trainer is an NPC whose kind has `teaches` in the content. `World::Learn` teaches one of its skills
+to a player who has reached the skill's level, stands within four metres (talking reach) and doesn't
+know it yet, or returns the reason as a sentence the server can send the player. The world gives all
+players the starting skills as they join, whatever was saved, which keeps that list out of the
+database.
 
-Click a trainer, and a window lists the skills it teaches, each with its icon and name, and Known,
-the level it's from, or a Learn button. The client asks for a skill in `Input`'s `learn`, with the
-trainer's id and the skill's, and the server sends a refusal back as a line in the chat, from
-nobody, like the storyteller's. The window stays open, and its button turns into Known once the
-server has taught you the skill. The skills a
-player knows go to them with their cooldowns, after the world, by id.
+A click on a trainer opens its skills. The client sends `Input`'s `learn` with the trainer id and the skill id, and a
+refusal comes back as a chat line from nobody. The skills a player knows go to them with their
+cooldowns, after the world, by id.
 
 ## Items
 
-Each player carries a bag of 24 slots, and wears an item in each of six slots, the main hand, the
-off hand, the head, the body, the legs and the feet. A new player starts with the kit from the items
-file (see [Content](content.md)), the sword in hand, a linen shirt, cloth trousers and plain shoes on,
-and three health potions in the bag. They get it once. A trip through a gate doesn't give them
-another, and neither does emptying the bag, so a player from before the clothes has none.
+| Inventory | |
+|---|---|
+| Bag | 24 slots |
+| Worn | Main hand, off hand, head, body, legs, feet |
+| Starting kit (`starting` in the items file) | Sword in hand, Linen Shirt, Cloth Trousers and Plain Shoes worn, 3 Health Potions in the bag |
+| Gold | Up to a billion (`Inventory::kMostGold`) |
+| Health Potion | Heals 40, one per 10 s |
 
-What you wear adds to you. It adds its damage to each blow you land, with a weapon or a skill, its
-health to the most you can have, and its armour comes off each blow a monster lands, down to one.
-The weapon in your main hand is the one you swing. The server adds it all up as what you wear
-changes, not as you fight. Some items roll modifiers of their own as they're made, such as an Ash
-Blade's damage, which stay with that one.
+The kit is given once, which means a gate or an emptied bag gives no second one, and players from
+before the clothes have none. Items are defined in the items file (see [Content](content.md)).
 
-Press I, or the bag's button in the bottom right, to open the bag. What you wear is in the character window (C). Each
-slot shows its item's icon, in the item's tint, and how many are in it, and over it a tooltip says
-what it is, where it's worn, what it adds, what it rolled, what using one does and how many stack.
-Drag an item onto another slot, in either window, to move it, stack it, swap it, wear it or take it
-off, with Shift for half the stack. It follows the mouse, and each slot under it lights green if the
-server would take it there and red if not. The client tries the move on a copy of the bag with the
-server's own rules (`server/inventory.h`, a library both link). Let go of it over no window, and the
-bag asks whether to throw it away. Double-click it to drink it, wear it or take it off, and
-right-click it for a menu that throws it away too. The bag shows a move as soon as it's made
-(`client/predicted_bag.h`). The client does it to a copy of the bag with those rules and shows the
-copy, until the server's bag comes back at a new revision, or for a second, if it doesn't, as when
-the server refused. A health potion heals forty, one every ten seconds.
+Worn items add their damage to the blows the player lands, with a weapon or a skill, their health to
+the maximum, and their armour off monster blows, down to one. The weapon in the main hand is the
+one swung. The server sums it all when worn items change. Some items roll modifiers as they're made,
+such as the damage of an Ash Blade, which stay with that item.
 
-Monsters drop items, straight into their killer's bag. Each kind's `loot` in the monsters file has
-the items it can drop, the chance of each, and how many. A skeleton drops bones more often than
-not, and now and then a potion, a leather cap, a tunic or boots, and the skeletons of the Ashlands and the
-Crypt the Ash Blade and the buckler, the Crypt's more often. Bones are what recipes make things
-from (see [Crafting](#crafting)). What stacks drops as a stack, and what
-doesn't one at a time, each with rolls of its own, so two Ash Blades are seldom the same, and a
-serial that no other item has. A line in
-the chat says what the monster dropped, and what didn't fit, if the bag was full, which stays
-behind. The world keeps those lines as it steps, and the server sends them after the tick.
+#### Bag and character windows
 
-Monsters drop gold too, each time, from their kind's `gold` in the monsters file, one to five for a
-skeleton, three to nine for an Ash Skeleton, and six to fourteen for a Crypt Skeleton. It takes no
-slot, so a full bag takes it too, up to a billion (`Inventory::kMostGold`), and the bag shows it
-under its slots. It's part of the bag's message, `Inventory.gold`, so a change to it is a change to
-the bag, which goes to the client and is saved with it (see [Saving players](saving.md)).
+I opens the bag and C the worn items. Dragging moves, stacks, swaps, wears or removes an item (Shift
+for half a stack), with target slots lit green or red by the server rules (`server/inventory.h`, a
+library both sides link) run on a copy of the bag. Dropping outside a window destroys after a
+question, double-click uses, wears or removes, and right-click opens a menu. The bag shows a move at
+once (`client/predicted_bag.h`) by applying it to a copy with those rules, until the server bag
+comes back at a new revision, or for a second if it doesn't, as after a refusal.
 
-The server decides it all, as it does a swing. The client sends what you do with an item in
-`Input`'s `item`, once, and the world moves the items, with `server/inventory.h`, or says why not,
-in a line in the chat from nobody. A player can do ten things with items at once, then ten a
-second. Each change takes the bag to its next revision, so telling whether a bag has changed takes a
-number, not the bag. The server sends a player their bag, alone, over TCP, as `World`'s `inventory`,
-as they join and when its revision moves, which is now and then. Nobody else gets it. Others see
-what's in your main hand once a second, as your weapon. An item that's gone from the items file
-stays in the bag, where it can be moved but not worn or used, so taking one out of the file by
-mistake loses nobody's.
+#### Loot and gold
+
+Monsters drop straight into the killer's bag, from the `loot` (item, chance, count) and `gold` of
+their kind in the monsters file.
+
+| Kind | Loot (chance, count) |
+|---|---|
+| Skeleton | Bone 0.6 (1–3), Health Potion 0.2, Leather Cap 0.1, Leather Tunic 0.1, Leather Boots 0.1 |
+| Ash Skeleton | Bone 0.6 (1–3), Health Potion 0.3, Ash Blade 0.1, Ash Buckler 0.1 |
+| Crypt Skeleton | Bone 0.8 (2–4), Health Potion 0.5 (1–2), Ash Blade 0.25, Ash Buckler 0.25 |
+| Bone Colossus | Bone 1 (3–6), Health Potion 0.8 (1–3), Ash Blade 0.5, Ash Buckler 0.5, Leather Tunic 0.3, Leather Boots 0.3 |
+
+- Bones are what recipes are made from (see [Crafting](#crafting)).
+- Items that stack drop as a stack, the others one at a time, each with rolls of its own, which makes
+  two Ash Blades seldom alike, and a serial unique to it.
+- A chat line names the drops, and what didn't fit in a full bag, which is left behind. The world
+  collects those lines as it steps and the server sends them after the tick.
+- Gold drops with all kills, takes no slot and reaches a full bag too. It is `Inventory.gold` in the bag
+  message, which makes a change to it a change to the bag, sent to the client and saved with it (see
+  [Saving players](saving.md)).
+
+#### On the server
+
+- The client sends an item action in `Input`'s `item` once, and the world applies it with
+  `server/inventory.h`, or refuses in a chat line from nobody.
+- A player has ten item actions at once, then ten a second.
+- Each change moves the bag to its next revision, which turns a check for a change into a comparison
+  of numbers.
+- The bag goes to its owner alone, over TCP, as `World`'s `inventory`, on joining and when its
+  revision moves. Others see the item in the main hand once a second, as the weapon.
+- An item taken out of the items file stays in bags, movable but not wearable or usable, which keeps
+  a mistaken removal from destroying it.
 
 ## Quests
 
-Some NPCs give quests, which ask you to kill a number of one kind of monster. In the Meadows, the
-guard asks for three skeletons from around the gate, for 150 experience and two health potions. In
-the Ashlands, the ash warden asks for five Ash Skeletons, for 400 experience and the Ash Buckler.
-The healers, in both lands, ask for four from the Crypt. Each quest is in `common/content/quests.txtpb`, with its name, its giver's
-kind of NPC, what they say giving it, what it asks you to kill and how many, and the experience and
-prizes it gives (see [Content](content.md)). A new quest of the same sort is another entry, and needs
-no code.
+Quest givers are NPCs who ask for kills of one monster kind. Quests are entries in
+`common/content/quests.txtpb`, with a name, the NPC kind of its giver, what they say, the kind
+and count to kill, and the experience and prizes (see [Content](content.md)). A new quest of the same
+sort needs no code.
 
-An NPC with a quest for you has a gold mark over its head, whether its name shows or not, so that
-it can be found. The mark is `!` for one you can take, or `?` for one you've done, to turn in.
-Click the NPC to open its quests, with what it says, what each asks for and gives, and a button to
-take it, how many you've killed for it, a button to turn it in once you've killed them all, or Done.
-The quests you're on are on the right, under the minimap, or in its place with the minimap off,
-each with how many you've killed for it, with a tick once that's all of them. A click on them opens
-your quests.
+| Quest | Giver | Asks for | Gives |
+|---|---|---|---|
+| Bones by the Gate | The guard, Meadows | 3 Skeletons round the gate | 150 experience, 2 Health Potions |
+| Ash and Bone | The ash warden, Ashlands | 5 Ash Skeletons | 400 experience, the Ash Buckler |
+| Rest for the Crypt | The healers, Meadows and Ashlands | 4 Crypt Skeletons | 600 experience, 3 Health Potions |
 
-T, or the scroll among the buttons in the bottom right, opens your quests (`client/quest_window.h`).
-Those you're on are down the left, with a tick by each you've killed enough for, and under them are
-those you've done, the highest id first. The one picked shows on the right, with who gave it, what
-they said, what it asks you to kill, how far you've got, as a bar, and the experience and prizes it
-gives. Give up asks whether you're sure, as what you've killed for it goes too, and Keep it says no.
+An NPC with a quest for the player shows a gold `!` (to take) or `?` (to turn in) over its head,
+and a click opens its quests. Quests in progress, with kill counts, are tracked under the minimap,
+and T opens the quest log (`client/quest_window.h`).
 
-- The server decides it all, as it does a skill a trainer teaches. The client sends `Input`'s
-  `take` or `turn_in`, once, with the NPC's id and the quest's, and the world checks that the NPC
-  is of the quest's giver's kind, in the same land, within talking reach, and that you can take or
-  turn it in, or says why not, in a line in the chat from nobody.
-- Giving up sends `Input`'s `give_up`, the quest's id, once, and needs no NPC near you. The world
-  takes the quest off you, with your kills for it (`World::GiveUp`), and its giver has a `!` for
-  you again. Taking it starts it over, from none. A quest you're not on is a line from nobody,
-  "You're not on that quest.", and one you've turned in stays done.
-- A kill counts for each quest you're on that asks for its kind, up to as many as it asks for, with
-  a line in the chat, such as "Bones by the Gate: 2 of 3 Skeletons killed.", and the last one says
-  who to go back to. Only the killing blow counts, as with experience and loot.
-- Turning a quest in gives its experience, which heals you at a new level, as a kill's does, and its
-  prizes into your bag, rolled as loot is. They go into a copy of the bag first, so a bag without
-  room for all of them gets none, and the quest waits until there's room. A quest turned in is
-  done, and can't be taken again.
-- Your quests go to you like your bag, alone, over TCP, as `World`'s `quests`, the ones you're on
-  with your kills for each, and the ones you've done, as you join and when they change, which takes
-  them to their next revision. Nobody else gets them.
-- They're saved with the rest of you (see [Saving players](saving.md)).
+- The client sends `Input`'s `take` or `turn_in` once, with the NPC id and the quest id. The world
+  checks that the NPC is of the kind of the giver, in the same land and within talking reach, and
+  that the quest can be taken or turned in, or says why not in a chat line from nobody.
+- Giving up sends `Input`'s `give_up` with the quest id, once, and needs no NPC near. The world
+  removes the quest and its kills (`World::GiveUp`), and its giver shows a `!` again. Taking it again
+  starts from zero. A quest the player isn't on is refused, and one turned in stays done.
+- A kill counts for each quest in progress that asks for its kind, up to the count, with a chat line
+  of progress, the last naming who to go back to. The killing blow counts, as for experience and
+  loot.
+- Turning in gives the experience, which heals at a new level as a kill does, and the prizes into the
+  bag, rolled as loot is. They go into a copy of the bag first, which means a bag without room for
+  all of them gets none and the quest waits. A quest turned in is done and can't be taken again.
+- Quests go to their player alone, over TCP, as `World`'s `quests`, those in progress with their
+  kills and those done, on joining and when they change, which moves them to their next revision.
+- They are saved with the rest of the player (see [Saving players](saving.md)).
 
 ## Chat
 
-Enter opens a field at the bottom of the chat window, in the bottom left corner, and Enter again says
-what you typed to everyone in your world, in all its lands, under your name. The chat's close button
-folds it into a button in the corner, which counts the lines that have come since, and a click on it,
-or Enter, opens it again. Escape leaves the field.
-While you type, the game's keys do nothing, so a line doesn't walk you, turn the camera or swing
-your sword.
+Enter opens the chat field and sends the line to the whole world, all its lands, under the player's
+name. While the field is open the game keys are off.
 
-- A line goes to the server with your input, as `say`. The server sends the lines said in each
-  tick to each player when the tick ends, in one message, which has nothing but chat in it.
-- Chat goes over TCP, even to a client that gets the world over UDP, as each line has to arrive,
-  while a world that's lost is replaced by the next one.
-- The server cleans each line (`common/protocol/chat.h`). Control characters, such as a new line, become
-  spaces, so nobody can start a line that looks like someone else's, and the spaces at either end
-  go. An empty line, or one longer than 200 bytes, goes nowhere. Protobuf refuses a line that
-  isn't UTF-8.
-- Each player can say five lines at once, and then one every two seconds, from a token bucket that
-  fills up again over time (`server/token_bucket.h`). A line over that goes nowhere, and the server
-  tells the player that they're talking too fast, in a line with no name, which the chat window
-  shows in yellow.
-- What the servers say, in a line with no name, such as that, a refusal or a guild's news, comes as
-  a sentence the client translates, in the player's language, with the names in it as players gave
-  them (see [Translations](translations.md#the-servers-sentences)). What players say stays as they
-  said it.
-- The client keeps the last hundred lines. The server prints each line said, and counts the lines,
-  said and refused, in `nanommo_chat_lines_total`, which the dashboard shows a minute.
+- A line goes to the server with the input, as `say`. The server sends the lines of a tick to each
+  player when the tick ends, in one message holding chat alone.
+- Chat goes over TCP, even to a client that gets the world over UDP, as lines have to arrive, while
+  a lost world is replaced by the next.
+- The server cleans all lines (`common/protocol/chat.h`). Control characters, such as a new line,
+  become spaces, which stops a line from faking another player's, and spaces at either end go. An
+  empty line, or one over 200 bytes, is dropped. Protobuf refuses a line that isn't UTF-8.
+- A player can say five lines at once, then one per two seconds, from a token bucket
+  (`server/token_bucket.h`). A line over the limit is dropped, and the server sends a warning line
+  without a name, shown in yellow.
+- Server lines without a name, such as that warning, a refusal or guild news, are sentences the
+  client translates into the player's language, with names as players gave them (see
+  [Translations](translations.md#the-servers-sentences)). Player lines stay as typed.
+- The client keeps the last hundred lines. The server prints the lines and counts them, said and
+  refused, in `nanommo_chat_lines_total`, which the dashboard shows per minute.
 
-Each line goes to everyone in the world, so with a thousand players in a world, the server sends
-each line a thousand times. A guild's lines go to its players alone (below).
+A line goes to all players in the world, which with a thousand players means a thousand sends per
+line. Guild lines go to the guild alone (below).
 
-`/help` lists what a line that starts with a slash does, under the chat's lines, until the next
-line is said, with a second group under "For game masters" for a player who is one. The client
-answers it by itself, and the line goes nowhere.
+`/help` lists the slash commands, with the game master commands for a game master. The client
+answers it and sends no line.
 
 ### Game masters
 
-A world's game masters are the characters `NANOMMO_GAME_MASTERS` names, with commas between them
-(`NANOMMO_GAME_MASTERS=Arthur,Morgan docker compose up -d server`), who have seven commands in the
-chat.
+The game masters of a world are the characters named in `NANOMMO_GAME_MASTERS`, separated by commas
+(`NANOMMO_GAME_MASTERS=Arthur,Morgan docker compose up -d server`). They have seven chat commands.
 
-- `/tp` and two numbers puts them there at once, east and south in metres, as the map has them in
-  its corner. `World::Teleport` refuses a place nobody can stand on, such as the sea or a tree,
-  and a dead player, and says why in the chat. It calls off where they were walking to.
-- `/invisible` hides them from the monsters and the players, and typed again shows them. A
-  monster that was fighting them forgets them, as `Spot` leaves a hidden player out, and the
-  server leaves them out of what the other players get, as if they had walked out of sight, while
-  the other game masters still see them. It lasts until they leave the world.
-- `/invincible` lets them be hurt, and typed again keeps them from harm. A game master comes in
-  invincible, as the server sets it when they join, and `World::Hit` and `World::Hurt` pass over
-  an invincible player, whether a monster or a player struck the blow.
-- `/battle` opens the world's Campus Martius for as long as its hours give it, 30 minutes, and
-  `/battle 10` for ten minutes, up to a day. The server makes the same call to Redis that
-  `scripts/campus.sh` does, and the sworn players hear it open within a few seconds.
-- `/time` with `noon`, `midnight`, `sunrise`, `sunset` or an hour from 0 to 24 pins the time of
-  day over the land they stand in, and `/time auto` hands it back to the clock.
-- `/weather` with a kind, such as `rain`, `storm`, `mist` or `ash`, and a strength from 0 to 1
-  after it, pins the weather over their land, and `/weather auto` hands the weather and the wind
-  back to the forecast.
-- `/wind` with a speed of up to 30 metres a second and where it blows to, `north`, `east`, `south`,
-  `west` or degrees from north, turns the wind over their land.
+| Command | Effect |
+|---|---|
+| `/tp x z` | Teleports them to x metres east and z south, as the map corner shows. `World::Teleport` refuses an unwalkable place, such as the sea or a tree, and a dead player, and cancels a walk under way |
+| `/invisible` | Toggles hiding from monsters and players until they leave. A monster fighting them forgets them, as `Spot` skips hidden players, and the server leaves them out of what other players get, though other game masters still see them |
+| `/invincible` | Toggles invincibility, which is on as they join. `World::Hit` and `World::Hurt` skip an invincible player, whether a monster or a player struck |
+| `/battle`, `/battle 10` | Opens the Campus Martius of the world for its usual 30 minutes, or for the given minutes, up to a day, with the same Redis call as `scripts/campus.sh`. Sworn players hear it open within a few seconds |
+| `/time noon`, `midnight`, `sunrise`, `sunset`, 0 to 24, `auto` | Pins the time of day over their land, or hands it back to the clock |
+| `/weather rain 0.8`, `storm`, `mist`, `ash`, `auto` | Pins a weather kind and strength from 0 to 1 over their land, or hands weather and wind back to the forecast |
+| `/wind 12 north` | Sets the wind over their land, up to 30 m/s, towards `north`, `east`, `south`, `west` or degrees from north |
 
-The server sends a game master's client `World`'s `game_master` (34) in each datagram, with
-whether they're invisible and invincible, and their client takes those lines as commands, which
-go out in `Input`'s `teleport`, `vanish`, `invincible`, `battle`, `time` and `weather`. A player
-who isn't a game master has no such commands, so what they type goes out as a line of chat like
-the rest, and a client changed to send the fields anyway finds the server drops them without a
-word, since it checks the name of the character who asked. What a game master pins over a land
-stays until one of them lets it go or the server restarts. Offline, the world is the client's
-own, and its player is a game master, who comes in able to be hurt.
+The server sends the client of a game master `World`'s `game_master` (34) in all datagrams, with
+their invisible and invincible flags, and that client turns the commands into `Input`'s `teleport`,
+`vanish`, `invincible`, `battle`, `time` and `weather`. For other players the same text goes out as a
+chat line, and a modified client that sends the fields anyway has them dropped silently, as the
+server checks the name of the character. What a game master pins over a land stays until a game
+master releases it or the server restarts. Offline, the world belongs to the client, and its player
+is a game master who starts able to be hurt.
 
 ## Guilds
 
-G, or the shield on the button bar, opens the guild window. A guild is in one world, like its
-characters, and a character is in one guild at most.
+G, or the shield button, opens the guild window. A guild belongs to one world, like its characters,
+and a character is in one guild at most.
 
 | Who | Can |
 |---|---|
@@ -511,389 +487,276 @@ characters, and a character is in one guild at most.
 | Officers | Ask someone in, by the name of a character playing in the world, whatever its case, and remove members |
 | Anyone in a guild | Talk to it, with `/g` and a space before the line, see its roster, and leave it |
 
-- The guild window lists the guild's players, the highest rank first and then by name, with their
-  level, and those playing now in white. A right-click on someone opens a menu of what your rank
-  lets you do to theirs. The roster comes again as anyone in the guild joins or leaves it, or the
-  world.
-
-- An invitation is a question on the player's screen, with Join and Not now. It waits a minute,
-  and a player has one at a time, so another guild asking before they've answered is told they've
-  been asked. Not now says no, so that another can ask.
-- When the leader leaves, the highest rank left leads, and of those, who joined first. The last one
-  out ends the guild, and its name is free again. Deleting a character leaves its guild, in the same transaction.
-- While the guild is at war, nobody leaves it, nobody's removed from it, and it isn't disbanded,
-  until the war's over (see [Guild wars](#guild-wars)).
-- A player's guild shows under their name, in angle brackets, while their name shows (see
-  [Names over heads](#names-over-heads)), unless the settings leave guilds out, and in their frame
-  across from their name. It comes with their name, once a second.
-- A guild's lines are green in the chat, after `[Guild]`. They go to its players in the world at
-  once, over TCP, on the chat's own limit and cleaning.
-- The guild's players hear who joined and who left. Anything refused is said in the chat, in yellow.
-- Each guild action is a transaction in MySQL, which the world's tick waits for, so a player gets
-  three at once, and then one a second.
+- The roster is sent again as a member joins or leaves the guild or the world.
+- An invitation waits a minute. A player holds one at a time, and a second guild asking meanwhile is
+  told so. Declining frees the player for another.
+- When the leader leaves, the highest rank left leads, the earliest to join among them. The last
+  member out ends the guild and frees its name. Deleting a character leaves its guild in the same
+  transaction.
+- While the guild is at war, it keeps all members and can't be disbanded until the war ends (see
+  [Guild wars](#guild-wars)).
+- The guild name comes with the player name, once a second, and shows under it in angle brackets.
+- Guild lines (`[Guild]`, green) go to its members in the world at once, over TCP, under the limit
+  and cleaning of chat. Members hear who joined and left.
+- Each guild action is a MySQL transaction, which the world tick waits for, which limits a player to
+  three at once, then one a second.
 
 ## Trading
 
-Two players in the same land trade items and gold. `/trade` and a name in the chat asks that
-player, whatever its case, within talking reach, four metres (`World::kTradeReach`), and they
-hear it as a line in the chat, with the `/trade` that says yes. Once each has asked the other, the
-trade window opens on both screens, and the bag with it.
+Two players in the same land trade items and gold. `/trade` and a name, whatever its case, asks that
+player within talking reach, four metres (`World::kTradeReach`), who gets a chat line with the
+`/trade` that accepts. Once each has asked the other, the trade window and the bag open on both
+screens.
 
-- What you offer is on the left. Drag items onto it from the bag, a whole stack at a time, click
-  one to take it back, and type the gold. What they offer is on the right.
-- Ready says you'll trade what's offered, both ways, and each side's slots light green once it is.
-  A change to either offer makes neither side ready, as there's something new to look at.
-- Once both are ready, within four metres, they trade there and then, and each gets what the other
-  offered, all of it or none. If a bag hasn't room, neither changes, neither side is ready, and a
-  line in the chat says why.
-- Closing the window calls the trade off, and so does either player leaving the land or the game.
-  A player trades with one other at a time.
-- The bag keeps what you've offered where it is, faint, until the trade's over. Until then,
-  neither the bag nor the server will drag, use or wear it.
+- Offers hold whole stacks and gold. Ready accepts both offers, and a change to either clears both
+  readies.
+- With both ready, within four metres, the trade completes in full or not at all. If a bag lacks
+  room, neither changes, both readies clear, and a chat line says why.
+- Closing the window cancels, as does either player leaving the land or the game. A player trades
+  with one other at a time.
 
-The server decides it all, as it does a move in the bag. Both players are in the same copy of a
-land, so each world keeps its trades (`server/trades.h`). The client sends what it does in
-`Input`'s `trade`, once, and the world does it as the message comes, or says why not in a line
-from nobody. An offer names the places in the bag, and the world keeps a copy of each stack as it
-is then, which the other side sees. After each tick, each player whose trade opened, changed or
-ended gets it, on its own, over TCP, as `World`'s `trade`, with nobody in it once it's over. A
-trade moves things between bags, so it's on the bag's limit, and nothing trades while the world
-hands its players over to its next instance, where a trade that was open is gone.
+Both players are in the same copy of a land, which lets each world keep its trades
+(`server/trades.h`). The client sends each action in `Input`'s `trade` once, and the world applies it
+on arrival or refuses with a chat line from nobody. An offer names bag slots, and the world copies
+each stack as it is then, which the other side sees. After the tick, players whose trade opened,
+changed or ended get it on its own, over TCP, as `World`'s `trade`, empty once it's over. A trade
+moves things between bags, which puts it under the bag limit, and trades are refused while the world
+hands its players to its next instance, where an open trade is lost.
 
-The server trusts none of what the client says about the trade, and checks it against the bags as
-it has them.
+The server checks all trade actions against the bags it holds.
 
-- A place you offer from is held until the trade's over. The world refuses to move, use, wear or
-  throw away what's there, or to put anything there, saying "You can't, while it's offered in your
-  trade."
-- Each change to either offer takes the trade to its next revision, which comes with the trade.
-  A ready names the revision it was for, and one for an earlier revision does nothing, as the
-  offers have changed since. The world says "The trade has changed, so look at it again."
-- Before it gives anything, the trade checks each place offered still has the same item, with the
-  same rolls, and at least as many as were offered. A kill can add to a stack you've offered, and
-  what it adds stays yours. If a place hasn't, nothing's given, neither side is ready, and the
-  world says "The items offered aren't all there any more."
-- Once they've traded, both players are saved, together, with a record of the trade, in one Redis
-  script, before either hears of it, and a player who leaves is saved as they go (see
-  [Saving](saving.md)).
+- A slot offered from is locked until the trade ends, and the world refuses to move, use, wear or
+  destroy what is there, or to put something there.
+- Each change to either offer moves the trade to its next revision, which comes with the trade. A
+  ready names its revision, and one for an earlier revision is ignored with a request to look again.
+- Before giving, the trade checks each offered slot still holds the same item, with the same rolls
+  and at least the offered count. A kill can add to an offered stack, and the extra stays with its
+  owner. A failed check gives no items, clears both readies, and says so in the chat.
+- After the trade, both players are saved together, with a record of the trade, in one Redis script
+  before either is told, and a player who leaves is saved as they go (see [Saving](saving.md)).
 
 ## Crafting
 
-K opens the crafting window, wherever you are. There's no forge or workbench to go to, and nobody
-to craft for you. A recipe makes something from what's in your bag, where you stand. You know every
-recipe of your level or below, so there's none to learn. The window lists them, each with what it
-takes, as how many you have in your bag of how many it needs, in green once you've enough, what it
-makes, and in how long, and a Craft button, which is off while you can't.
+K opens the crafting window anywhere. A recipe makes an item from what is in the bag, on the spot,
+without a station or a crafter NPC, and players know all recipes of their level or below.
 
 | Recipe | Takes | Makes | From level | In |
 |---|---|---|---|---|
 | Carve a Bone Buckler | 12 bones | A Bone Buckler, for the off hand, with an armour of 1 | 1 | 5 s |
-| Bind a Bone Sword | The sword and 10 bones | A Bone Sword, with 18 damage and 1.7 metres of reach | 2 | 8 s |
+| Bind a Bone Sword | The sword and 10 bones | A Bone Sword, with 18 damage and 1.7 m of reach | 2 | 8 s |
 | Temper an Ash Blade | A Bone Sword and 20 bones | An Ash Blade, which rolls its damage as a dropped one does | 4 | 12 s |
 
-The sword is the one a new player starts with, bones drop from every skeleton, fifty to a slot, and
-the Ash Blade drops in the Ashlands and the Crypt too, now and then.
+The sword is the starting one, bones drop from all skeletons, fifty to a slot, and the Ash Blade also
+drops in the Ashlands and the Crypt.
 
-- A recipe takes from the bag, a stack at a time from the first slot, and never from what you wear,
-  so the sword in your hand goes into the bag first. What you offer in a trade isn't there to take
-  either, as the trade holds it.
-- While you make something, a bar over the hotbar fills, with the item's name on it, and the
-  window's Stop button stops it. So does moving, a walk you asked for, a swing or a skill, a blow,
-  from a monster or another player, dying, a trade that opens, a duel you say yes to, and leaving
-  the land or the game. The chat says "You stopped making a Bone Sword." Nothing's taken until it's
-  made, so stopping loses nothing. You make one thing at a time.
-- Once its time is up, your bag may have changed, so the world checks it again for all the recipe
-  takes, and room for what it makes once that's gone. Then it takes the one and gives the other, as
-  one change to the bag, which is saved once, and the chat says "You made a Bone Sword." What
-  doesn't stack gets a serial and rolls of its own, as loot does, and what was taken goes, serial
-  and all. If the bag isn't enough any more, nothing changes, and the chat says why.
+- A recipe takes from the bag, a stack at a time from the first slot, and leaves worn items alone,
+  which means the sword in hand has to go into the bag first. Items offered in a trade are held by
+  the trade and can't be used.
+- Stop cancels crafting, as do moving, a walk
+  order, a swing or skill, a blow from a monster or player, dying, an opening trade, an accepted duel
+  and leaving the land or the game. Inputs are taken at completion,
+  which makes cancelling free. A player makes one thing at a time.
+- At completion the world checks the bag again for the inputs and for room for the output once they
+  are gone, then swaps them as one bag change, saved once, with a chat line. An item that doesn't
+  stack gets a serial and rolls as loot does, and the taken items go with their serials. If the bag
+  no longer has enough, it stays as it was and the chat says why.
 
-The server decides it all. The client sends `Input`'s `craft`, once, to start making a recipe or to
-stop, and the world starts it, or says why not, in a line from nobody, such as "You can make a Bone
-Sword from level 2.", "You need 10 Bones in your bag to make a Bone Sword." or "Your bag is full. Make
-room for a Bone Sword first." A player can start or stop three times at once, and then once a
-second, and nothing starts while the world hands its players over to its next instance. What you're
-making, and how long you've been at it, comes in your own part of each world, as your wait to come
-back does (see [Networking](networking.md#what-crafting-sends)). Each thing made is an event for the
-analytics, `craft`, with the item and how many. The recipes are in `common/content/recipes.txtpb` (see
-[Content](content.md)), and a new one is another entry, which needs no code.
+The client sends `Input`'s `craft` once, to start a recipe or stop, and the world starts it or
+refuses with a chat line from nobody, such as for level, missing inputs or a full bag. A player can
+start or stop three times at once, then once a second, and crafting can't start while the world hands
+its players to its next instance. The current recipe and its progress come in the player's own part
+of each world, as the respawn wait does (see [Networking](networking.md#what-crafting-sends)). Each
+item made is a `craft` analytics event, with the item and count. Recipes are entries in
+`common/content/recipes.txtpb` (see [Content](content.md)), and a new one needs no code.
 
 ## Duels
 
-Two players in the same land fight each other in a duel, once both have said yes to it, and
-nobody hurts another player otherwise, but in a [guild war](#guild-wars) or in
-[Campus Martius](#campus-martius). `/duel` and a name in the chat asks that player, whatever
-its case, within ten metres (`Duels::kReach`). They hear it as a line in the chat, and a question on
-their screen, where Duel says yes, and Not now, or closing it, says no, as `/duel yes` and
-`/duel no` do, and asking back the one who asked is a yes too. An ask waits thirty seconds, and then
-it's gone, and the one who asked hears that nobody answered.
+Two players in the same land duel once both accept, and outside a [guild war](#guild-wars) or
+[Campus Martius](#campus-martius) players can't hurt each other otherwise. `/duel` and a name,
+whatever its case, asks that player within ten metres (`Duels::kReach`), who answers from a
+question, `/duel yes` or `/duel no`, or by asking back. An ask expires after thirty seconds.
 
-- A yes puts the flag down where the one who asked stands. It's a gold pole, with a ring at its foot and
-  a fainter one 25 metres out (`Duels::kFlagReach`). A countdown of three seconds shows in the
-  middle of both screens, then Fight!
-- Each can pick the other then, as they would a monster, with a click on them, which gives them a red
-  ring at their feet and their frame beside yours, and hit them with a swing or a skill, which runs
-  you up to them first, out of its reach, as it does to a monster. A skill that hits all around hits
-  them too. Nobody else can be picked, so nobody else hits either of them, and neither hits anyone
-  else, but an enemy at war. Monsters fight on as before.
-- Your screen draws your opponent a moment in the past, as it does everyone else, so your blows on
-  them are checked against where your screen had them, up to a fifth of a second back. A blow that
-  looked as if it would reach someone running off lands, and one that looked short of someone
-  coming closer misses ([Networking](networking.md#blows-where-the-attacker-saw-them)).
-- The blow that would leave a duellist no health leaves them one, and they've lost. Nobody dies in a
-  duel. A duellist who goes more than 25 metres from the flag, or dies, to a monster, loses too, and
-  so does one who types `/duel yield`. Both hear who won, in the chat, with "alice won the duel." and
-  "You won the duel against bob."
-- Health comes back after a duel as it does after a fight with monsters, from a potion, a skill or a
-  new level, and not otherwise. So the next duel starts with what the last one left, and a loser who
-  duels again at one health loses to the first blow.
-- A player is in one duel at a time, from the ask to the end. `/duel yield` before the fight calls
-  it off, and so does either player leaving the land or the game, or the world handing its players
-  over to its next instance.
-- A blow doesn't push or throw a player, as their own keys move them, and a duel gives no
-  experience, and drops nothing.
+- Acceptance plants a flag where the asker stands, with a ring at 25 m (`Duels::kFlagReach`), and
+  starts a three-second countdown.
+- Each can then pick the other as they would a monster and hit them with a swing or skill, which runs
+  them in range first. An area skill hits the opponent too. Nobody else can be picked, which keeps
+  third parties out, except an enemy at war. Monsters fight on as before.
+- The client draws the opponent slightly in the past, as all other players, and blows are checked
+  against where the attacker's screen had them, up to a fifth of a second back
+  ([Networking](networking.md#blows-where-the-attacker-saw-them)).
+- The blow that would take a duellist to zero leaves them at one and loses them the duel, which means
+  nobody dies in a duel. Going more than 25 m from the flag, dying to a monster or typing
+  `/duel yield` also loses. Both players get a chat line naming the winner.
+- Health comes back after a duel as after other fights, from a potion, a skill or a new level, which
+  means the next duel starts from what the last left.
+- A player is in one duel at a time, from ask to end. `/duel yield` before the fight cancels it, as
+  does either player leaving the land or the game, or the world handing its players to its next
+  instance.
+- A blow on a player neither pushes nor throws, as their own keys move them, and a duel gives no
+  experience or drops.
 
-The server decides it all, as it does a trade. Both players are in the same copy of a land, so each
-world keeps its duels (`server/duels.h`). The client sends what it does in `Input`'s `duel`, once,
-and the world does it as the message comes, or says why not in a line from nobody. A player can do
-three at once, then one a second. After each tick, each player whose duel was asked for, counted
-down a second, started or ended gets it, on its own, over TCP, as `World`'s `duel`, with nobody in
-it once it's over. The player you pick comes with each input, as `Input`'s `target_player`, beside
-the monster's `target`, and the world keeps it only for your opponent in a duel that's started, or
-an enemy at war, in place of a monster, so picking anyone else picks nobody. Why a duel ends at one
-health, and the opponent is picked beside the monster, is
+Both players are in the same copy of a land, which lets each world keep its duels (`server/duels.h`).
+The client sends each action in `Input`'s `duel` once, and the world applies it on arrival or refuses
+with a chat line from nobody. A player has three actions at once, then one a second. After the tick,
+players whose duel was asked for, counted down a second, started or ended get it on its own, over
+TCP, as `World`'s `duel`, empty once it's over. The picked player comes with each input as `Input`'s
+`target_player`, beside the monster `target`, and the world keeps it for an opponent in a started duel
+or an enemy at war, in place of a monster, and clears it for others. Why a duel ends at one health,
+and the opponent is picked beside the monster, is
 [decision 33](decisions/0033-players-fight-each-other-in-duels-that-end-at-one-health.md).
 
 ## Guild wars
 
-Two guilds in the same world go to war once both their leaders say so, and for half an hour, the
-players of the two can hurt each other anywhere, in any land, without asking. `/war` and a guild's
-name in the chat, whatever its case, asks that guild, as your guild's leader, and its players in
-the world hear "Iron Wolves asks Stone Bears to war. Your leader types /war Iron Wolves to say
-yes." in their guild's chat. An ask waits a minute, and a guild asks another once until then. Their
-leader asking back is the yes, as in a duel, and both guilds hear "Iron Wolves and Stone Bears are
-at war, for 30 minutes."
+Two guilds in the same world go to war once both leaders agree, and for 30 minutes
+(`Guilds::kWarLength`) their players can hurt each other in all lands without asking. A leader types
+`/war` and a guild name, whatever its case, and the members in the world of the other guild get a
+guild chat line telling their leader how to accept. An ask lasts a minute, and a guild can ask
+another once in that time. The other leader asking back accepts, as in a duel, and both guilds are
+told.
 
-- A guild is in one war at a time. A war ends when its time is up (`Guilds::kWarLength`), and both
-  guilds hear "The war between Iron Wolves and Stone Bears is over." Nobody can give one up.
-- The enemy guild's players' names are red, over their heads while the pointer's on one or you've
-  picked them, or always, with Other players on in the settings (see
-  [Names over heads](#names-over-heads)), and a click on one picks them as it picks a monster, or a
-  duel opponent, with a red ring at their feet, their frame beside yours, and the hotbar's skills for
-  one target ready to use on them. A skill that hits all around hits every enemy it reaches, with
-  the monsters, and never your guildmates or anyone else. Nobody else can hurt a player, but a duel
-  opponent, or in Campus Martius, a rival.
-- Your blows on an enemy are checked where your screen drew them, up to a fifth of a second back,
-  as in a duel ([Networking](networking.md#blows-where-the-attacker-saw-them)), and a blow doesn't
-  push or throw a player.
-- A war's blows kill. The enemy with no health left dies, as to a monster, and comes back in the
-  middle of their land, at full health, after ten seconds. A kill gives no experience and drops
-  nothing, and it's the killing blow's player's alone. A duellist an enemy kills loses the duel.
-- Each kill is a line in both guilds' chat, green, after `[Guild]`, such as "arthur killed mordred."
-- A player scores for the war once every five minutes at most (`Scoring::kOnceEvery`), whoever
-  kills them. Killed again sooner, they die, and both guilds hear of it, but the score doesn't
-  move, so two friends on either side can't run up a score with one feeding the other kills.
-- Nobody leaves a guild at war, so that a losing side can't dodge the war, nor disband to take the
-  war and its kills with it. While the war lasts, a member can't leave, nobody can be removed, the
-  leader can't disband the guild, and a character in it can't be deleted. The answer to each is
-  "Nobody leaves a guild at war until the war's over." Once it's over, they can.
-- The guild window shows the war under the guild's name, with the enemy, in red, the kills both ways,
-  from your side, and how long it has left. The score comes from MySQL, so it's a few seconds behind
-  the game, as the roster's levels are.
+- A guild is in one war at a time. A war ends when its time is up, with a line to both guilds, and
+  neither side can give up.
+- Enemy names are red, and a click picks an enemy as it picks a monster or a duel opponent. An area
+  skill hits all enemies it reaches, as well as monsters,
+  and spares guildmates and other players. Other players can't be hurt, apart from a duel opponent or
+  a rival in Campus Martius.
+- Blows on an enemy are checked where the attacker's screen drew them, up to a fifth of a second back,
+  as in a duel ([Networking](networking.md#blows-where-the-attacker-saw-them)), and neither push nor
+  throw.
+- War blows kill. A dead enemy respawns in the middle of their land at full health after ten
+  seconds. A kill gives no experience or drops and belongs to the player with the killing blow. A
+  duellist killed by an enemy loses the duel.
+- Each kill is a green `[Guild]` line in both guilds.
+- A victim scores for the war once per five minutes at most (`Scoring::kOnceEvery`), whoever kills
+  them. Killed again sooner, they die and both guilds hear it, but the score stays, which stops two
+  friends on either side from farming kills.
+- While the war lasts, members can't leave, nobody can be removed, the leader can't disband the
+  guild, and its characters can't be deleted, which keeps a losing side from dodging the war or
+  erasing its kills.
+- The guild window shows the enemy, kills both ways and the time left. The score comes from MySQL
+  and lags the game by a few seconds, like the roster levels.
 
-The world's rules know nothing of MySQL, so the server tells each world each player's guild, as
-they join it, leave it or it ends, and the world's wars, as they change, and `World::Hostile` says
-who may hurt whom. That's a duel opponent, or a player of the guild at war with yours. A war is a row in
-`guild_wars`, from V14, as guilds are rows of their own, and an ask is a key in Redis,
-`war_ask:<world>:<guild>:<enemy>`, for a minute, as an invitation is. The yes is a transaction that
-locks both guilds' rows, the lower id first, before the leader's own. The server reads the world's
-wars again every five seconds, in the tick, so that a war accepted on the other instance during a
-handover, or one whose time is up, takes effect, so a war can go on for up to five seconds past its half
-hour. Each kill that scores goes to the saver with the tick's save, as a row of its own for the
-war's score ([Saving players](saving.md#guild-wars)). Why wars take two guilds, last half an hour and
-kill is [decision 41](decisions/0041-guilds-at-war-hurt-each-other-anywhere.md), and why a kill
-counts once, a victim scores once every five minutes, and nobody leaves a war is
+The world rules are independent of MySQL. The server tells the worlds the guild of a player as it
+changes, and the wars of the world as they change, and `World::Hostile` decides who may hurt whom, a
+duel opponent or a player of the guild at war with theirs. A war is a row in `guild_wars`, from V14,
+and an ask is a Redis key, `war_ask:<world>:<guild>:<enemy>`, for a minute, as an invitation is. The
+acceptance is a transaction that locks both guild rows, the lower id first, before the leader's own.
+The server reads the wars of the world again in the tick at five-second intervals, which picks up a war
+accepted on the other instance during a handover, or one whose time is up, and lets a war run up to
+five seconds past its half hour. Each scoring kill goes to the saver with the tick save, as a row of
+its own for the war score ([Saving players](saving.md#guild-wars)). Why wars take two guilds, last
+half an hour and kill is
+[decision 41](decisions/0041-guilds-at-war-hurt-each-other-anywhere.md), and why a kill counts once,
+a victim scores once per five minutes, and nobody leaves a war is
 [decision 42](decisions/0042-a-war-kill-counts-once-and-nobody-leaves-a-war.md).
 
 ## Factions
 
-Each world has three factions, named in Latin after the Roman gods of harmony, luck and victory.
-They're Concordia, in sky blue, Fortuna, in gold, and Victoria, in crimson. A new character is in
-none. To the west of where new players start, in the Meadows, stand the three heralds, the Herald of
-Concordia, of Fortuna and of Victoria, each in their faction's colour, with a diamond of it before
-their name. A click on one, within talking reach, opens their window, with their faction's name, in its
-colour, a line on what swearing to it does, and Enlist. Enlist asks once more, "It's for good:
-there's no leaving Concordia, nor swearing to another.", with Swear and Not now. Swear sends the
-herald's id, and the world says "You've joined Concordia." in the chat.
+Three factions are defined in `common/content/factions.txtpb`, each with an id, a colour and a herald,
+which is an NPC kind (see [Content](content.md)).
 
-- A faction is for good, for now. There's no leaving it, nor swearing to another. A sworn player
-  who asks again, at any herald, hears "You're sworn to Concordia already.", and a herald's window
-  says the same, without a button.
-- The heralds stand in the Meadows alone, and the offline world has them too, with the same rules,
-  though nothing offline is saved.
-- A sworn player has a diamond in their faction's colour before their level and name, over their
-  head, while their name shows (see [Names over heads](#names-over-heads)), and their faction's
-  name, in its colour, under their frame in the top left. It comes with their name, once a second.
-- Factions are enemies in Campus Martius alone (below). Everywhere else, a faction's players can't
-  hurt another's, and the only players who can hurt each other are duellists and guilds at war.
-  Guilds have no faction, so guildmates can be in different ones, and a war is between guilds,
-  whatever their players' factions.
-- The faction's name is the same in each language, as it's Latin. The heralds' names are
-  translated, as the other NPCs' are.
+| Id | Faction | Colour | Herald (NPC kind) |
+|---|---|---|---|
+| 1 | Concordia | `#4A90E2`, sky blue | Herald of Concordia (7) |
+| 2 | Fortuna | `#E8C547`, gold | Herald of Fortuna (8) |
+| 3 | Victoria | `#D93A49`, crimson | Herald of Victoria (9) |
 
-The factions are in the content, in `common/content/factions.txtpb`, each with its colour and its
-herald, a kind of NPC (see [Content](content.md)). A player's faction is in the tick's save, as
-their skills are, and the saver writes it to `players.faction`, from V18, only where there's none
-yet ([Saving players](saving.md)). Why a faction is chosen at a herald, once, and why guilds have
-none, is
+A new character has none. The three heralds stand in the Meadows, west of the start, and a click on
+one within talking reach opens its window, whose Enlist and then Swear send the herald's id to the
+world. The oath is permanent, and a herald turns away a player who is already sworn. The offline world
+has the heralds with the same rules, though it doesn't save.
+
+- Factions are hostile in Campus Martius alone (below). Elsewhere players hurt each other in duels
+  and guild wars, and guilds have no faction, which lets guildmates be sworn to different ones.
+- A sworn player has a diamond in the faction colour before their name over their head, and the
+  faction name under their frame. Both come with their name, once a second.
+- Faction names are Latin and stay the same in each language, while the heralds' names are
+  translated.
+- The faction is part of the tick's save, and the saver writes it to `players.faction`, from schema
+  V18, where it is still empty ([Saving players](saving.md)).
+
+Why a faction is sworn once, at a herald, and why guilds have none, is
 [decision 47](decisions/0047-a-faction-is-sworn-to-once-at-its-herald-and-means-nothing-in-a-fight-yet.md).
 
 ### Campus Martius
 
-Every day at 19:00 UTC, for half an hour, each world opens Campus Martius, a field where the
-factions fight, on a server of its own ([Worlds](worlds.md#campus-martius)). As it opens, each
-sworn player in the world hears "Campus Martius is open for 30 minutes. Each faction's herald in
-the Meadows sends its own there." Your own faction's herald's window has the minutes it has left,
-"Campus Martius is open for 12 more minutes.", and To Campus Martius, which takes you there, behind
-the loading screen, to your faction's base, forty metres out from the middle of the field, with
-Concordia's to the north, Fortuna's to the south-east and Victoria's to the south-west. While it's
-closed, the window says when it opens: "Campus Martius opens every day at 19:00 UTC."
+Campus Martius is a battlefield where the factions fight, run by a world instance of its own.
 
-- There, those sworn to the other two factions are your enemies, and you theirs. Their names are
-  red, and a click on one picks them as it picks a monster or an enemy at war. A blow kills, as a
-  war's does, for no experience or loot, and the dead come back at their base, at full health,
-  after ten seconds. Your own faction's players are never hurt, and duels and guild wars go on as
-  anywhere.
-- Each kill is a line in the chat of everyone there, "arthur killed mordred.", and counts for the
-  killer's faction. The board across the top of the screen, under your target's frame, has the
-  field's name, the time it has left, and each faction's diamond, name and score, the highest
-  first, with its kills and its towers standing under them, by a skull and a tower.
-- A minute before it closes, everyone there hears "Campus Martius closes in a minute.", and as it
-  closes, which faction was ahead on its score, "Campus Martius has closed, with Victoria ahead, on
-  a score of 112.", or that the lead was shared.
-  Then everyone goes back to their world, behind the loading screen, by the herald they went from,
-  the dead healed.
-- Logging out there, or losing the connection, saves you by your herald, which is where you log in
-  again.
-- Each herald sends their own faction's players alone: "Only those sworn to Concordia go to Campus
-  Martius with the Herald of Concordia.", and those sworn to none can't go. Nobody goes while it's
-  closed, "Campus Martius is closed.", or with a minute or less left, "Campus Martius closes in
-  under a minute."
-- Each faction's score is what it's taken since Campus Martius opened. A rival killed is 1, a
-  standard 10, a tower 25, and the last tower of a base 50 more, so going for the field's standards
-  and towers is worth several kills. A guardian's kills are nobody's. Campus Martius keeps the
-  score and the kills while it's open, and each opening starts from none. Nothing is won with the
-  score yet.
-- Four standards stand on the field, each held by a boss. The Eagle is in the middle, 40 metres
-  from each base, and the Wolf, the Horse and the Boar are each between two bases, 28 metres out,
-  the Wolf between Concordia's and Fortuna's, the Horse between Fortuna's and Victoria's, and the
-  Boar between Victoria's and Concordia's. Each is a ring of low stones round a pole, from whose top
-  a cloth hangs in the colour of the faction that holds it, or in the board's muted grey while its
-  warden does. The compass, the map and the minimap have a diamond for each, in the same colour.
-- As Campus Martius opens, a Warden of Mars holds each standard, a boss of 2,000 health with the
-  Bone Colossus's slam and, from half its health, its sweep, which fights anyone who comes within 8
-  metres of it, and goes home healed once nobody who hurt it is within 12 metres of its standard.
-- A standard goes to the faction whose players took the most of its boss's health over the fight,
-  and not to whoever landed the last blow. On a tie, it goes to whichever of the tied factions
-  struck last, and a player who leaves Campus Martius in the middle of the fight still counts for
-  their faction. Everyone there hears it, "Concordia has taken the Eagle.".
-- Five seconds after the warden falls, a Guardian rises at the standard for the faction that took
-  it, in that faction's colours, at its full 3,000 health, with the slam and the sweep and, from
-  40% of its health, the Bone Lance. It fights the faction's rivals and spares its own. Your own
-  faction's guardian can't be picked or hurt by you, its skills don't land on you, and you don't
-  see them on the ground. Another faction's guardian has a red name.
-- Another faction takes the standard by beating the guardian the same way, which everyone hears,
-  "Fortuna has taken the Eagle from Concordia.", and then its own guardian rises there.
-- The standards' bosses give no experience and drop nothing. Each standard taken is 10 to its
-  taker's score, and each opening starts again with a warden at each and none held.
-- Three towers stand by each base, 8 metres from it towards the middle of the field and 50 degrees
-  apart, so that its dead come back beside them to defend them. A tower has 3,000 health and does
-  nothing back. Only another faction's players hurt it, with a swing at one they've picked or a
-  skill that takes it in. Your own faction's towers can't be picked or hurt by you, and another
-  faction's have a red name. A minute after its last blow, a tower is whole again, so blows struck
-  far apart don't add up.
-- A tower whose health runs out falls to the faction whose players took the most of it since it was
-  last whole, with a standard's tie, and stays down, a stump, until Campus Martius opens again.
-  Everyone there hears it, "Fortuna has taken a tower of Concordia.", and it's 25 to the taker's
-  score. The last of a base's towers breaks the base, which everyone hears, "Fortuna has taken the
-  last tower of Concordia.", and it's 50 more. A broken base's players still come back at it, and
-  nothing else changes. The map and the minimap have each tower as a square in its faction's
-  colour, and a fallen one as its edge alone.
-- Players walk through the towers and the standards' stones, as through a gate's.
-- The board has a third line, under the factions, with each standard's mark in the colour of the
-  faction that holds it, or muted while its warden does, and its name. A boss's bar goes under the
-  board there, rather than over it.
-- An admin can open it out of its hours (see [Deployment](deployment.md#campus-martius)).
-- Offline, there's no Campus Martius, and a herald's window says when it opens.
+| | |
+|---|---|
+| Hours | 19:00 UTC daily, for 30 minutes (`openings` and `minutes` in `common/content/campus.txtpb`) |
+| Server | the world's instance with `NANOMMO_CAMPUS=1` ([Worlds](worlds.md#campus-martius)) |
+| Land | `Campus Martius` in `common/terrain/lands.h`, the world's seed + 3000, a 56 m clearing |
+| Bases | 40 m from the centre, Concordia's north, Fortuna's south-east, Victoria's south-west |
+| Respawn | at your base, at full health, 10 s after death |
+| Admin | can open it out of hours ([Deployment](deployment.md#campus-martius)) |
 
-The field is a land of its own, `Campus Martius` in `common/terrain/lands.h`, from the world's seed and
-3000, with a clearing of 56 metres, and its hours, bases, standards and towers are in the content,
-in `common/content/campus.txtpb` (see [Content](content.md)). The standards' bosses and the towers are
-entities in EnTT, in the battle land's world's `Field` (`server/field.h`), beside its players and
-monsters, which keeps the score too, and the clients get them as monsters (see
-[Networking](networking.md#campus-martiuss-messages)). Why they're entities is
-[decision 53](decisions/0053-campus-martiuss-standards-bosses-are-entt-entities-with-the-monsters-ids.md),
-why a standard goes to the faction that hurt its boss most, and a guardian holds it for them,
-[decision 54](decisions/0054-a-standard-goes-to-the-faction-that-hurt-its-boss-most-and-a-guardian-holds-it-for-them.md),
-and why towers fall to the faction that hurt them most, and the board ranks by a score,
-[decision 55](decisions/0055-towers-fall-to-the-faction-that-hurt-them-most-and-the-board-ranks-by-a-score.md). `World::Hostile` has rivals there, two players
-sworn to different factions in a battle land (`Rivals`), besides duellists and enemies at war, and
-the client's `Enemy` takes your faction while you're there. Why factions fight in Campus Martius
-alone, and its kills are kept in memory, is
-[decision 50](decisions/0050-factions-are-enemies-in-campus-martius-alone-and-its-kills-are-kept-in-memory.md),
-why you go there by your herald, are saved by them, and are sent home as it closes,
-[decision 49](decisions/0049-players-go-to-campus-martius-by-their-herald-are-saved-by-them-and-sent-home-as-it-closes.md),
-and why it's open on a schedule, on a server of its own,
-[decision 48](decisions/0048-campus-martius-is-its-worlds-instance-with-one-land-open-on-a-schedule.md).
+A herald sends its own sworn players while more than a minute is left, and its window shows the
+minutes left, or the next opening while it is closed. As the field closes, everyone there goes back
+to their world by the herald they came from, healed. A logout or a lost connection there saves the
+player by their herald. The offline world has no Campus Martius.
 
-## Names over heads
+Players of another faction are hostile there (`Rivals`, which `World::Hostile` checks beside
+duellists and wars), with red names, and they can be picked like a monster. A blow kills as in a
+war, for no experience or loot, while your own faction can't be hurt. Duels and guild wars go on as
+elsewhere. The chat of everyone there gets the opening, kills, captures, a minute's warning, and at
+the close the faction ahead on score, or a shared lead.
 
-A name shows over someone's head while the pointer's on them, or you've picked them, and not
-otherwise, so that a crowd of players and monsters doesn't hide the land under its names. The
-pointer's on whoever's nearest along it, but you, of any kind (`PickAnyone`, in
-`client/picking.h`), and what you've picked is the monster, the duel opponent or the enemy, at war
-or in Campus Martius, you clicked. An NPC with a quest for you shows its mark anyway, without its name, so that it can be
-found.
+#### Score
 
-The settings' Interface page, on O, has the rest, under "Names over heads".
+Scores and kills are kept in memory by `Field` (`server/field.h`) and start from zero at each
+opening. The board across the top lists the factions by score, with their kills and standing towers,
+and a third line holds the standards in their holders' colours. A score wins nothing yet.
 
-| Setting | What it does | To begin with |
+| Event | Points | Constant |
 |---|---|---|
-| Monsters, Other players, NPCs and You, under "Always show them over" | Shows those names all the time | Each off |
-| Health, under "With them" | A health bar under each name, but an NPC's | On |
-| Levels, under "With them" | The level before each name, but an NPC's | On |
-| Guilds, under "With them" | A player's guild under their name, in angle brackets | On |
+| A rival killed | 1 | `kKillScore` |
+| A standard taken | 10 | `kStandardScore` |
+| A tower taken | 25 | `kTowerScore` |
+| A base's last tower | 50 more | `kBaseScore` |
 
-- A name shows within 50 metres, in front of the camera, as before, in red for an enemy at war,
-  and in Campus Martius, for one of another faction.
-- A sworn player's faction, and a herald's, is a diamond in its colour before the name, half as
-  wide as the name is high (see [Factions](#factions)).
-- A monster's skill on its way shows under its health while its name does, and its shape on the
-  ground either way (see [Monsters' skills](#monsters-skills)).
-- The client keeps them in `settings.txtpb` (see [Music](graphics.md#music)), as `Interface`'s
-  `nameplates`, 4, a `Nameplates` with a switch for each, in `client/settings.proto`. A file from
-  before has none, so it gets the defaults.
-- Until 0.94.0, every name within 50 metres showed, with its level and health, but an NPC's. Why
-  names show for whoever you notice, and why the hints went into the help, is
-  [decision 44](decisions/0044-looks-are-chosen-once-and-names-show-over-whoever-is-pointed-at-or-picked.md).
+A guardian's kills count for no faction.
 
-## Help and the settings
+#### Standards
 
-H, or Help in the menu, opens the help
-(`client/help_window.h`), with a page each for moving, fighting, items, quests, guilds and duels, chat,
-and the keys, each a few lines on what to do. The keys' page is the settings' own list (`BuildKeys`,
-in `client/menu.h`), so the two say the same. The help has the hints that were on the screen. They're
-the bag's line on throwing things away, and the map's on clicking a place to walk there. The bag no
-longer counts the slots used.
+Four standards (`points` in `campus.txtpb`) are rings of stones around a pole whose cloth takes its
+holder's colour, or grey under a warden. The Eagle stands at the centre, 40 m from each base, while
+the Wolf (between Concordia and Fortuna), the Horse (Fortuna and Victoria) and the Boar (Victoria and
+Concordia) are 28 m out. The compass, map and minimap mark each one.
 
-O opens the settings, as Settings in the menu does, and closes them again. Their Interface page has
-the language, English or Romanian (see [Translations](translations.md)), the interface's size, "Show
-the minimap", which can take the minimap off the screen, and whether it
-turns with the camera (see [The map and the minimap](graphics.md#the-map-and-the-minimap)), the
-hotbar's order, and the names over heads (above). The client keeps whether the minimap shows as
-`Interface`'s `minimap`, 5.
+| Boss | Health | Skills | Behaviour |
+|---|---|---|---|
+| Warden of Mars | 2,000 | the Bone Colossus's slam, and its sweep from 50% health | holds the standard at the opening, attacks within 8 m, goes home healed once its attackers are 12 m from the standard |
+| Guardian | 3,000 | slam, sweep, and the Bone Lance from 40% health | rises 5 s (`kLies`) after a capture in the taker's colours, attacks the taker's rivals, can't be picked or hurt by its own faction |
 
-The buttons in the bottom right, round like the chat's, open the bag (I), your quests (T), the
-guild (G), crafting (K) and the menu (Escape), each with its key in its tooltip. The character
-window opens from the player's frame or on C, the map with a double click on the minimap or on M,
-and the help from the menu or on H.
+A standard goes to the faction that dealt the most damage to its boss over the fight, whoever landed
+the last blow, and a tie goes to the tied faction that struck last. Players who leave mid-fight still
+count. Beating another faction's guardian the same way takes the standard over. The bosses give no
+experience or loot.
+
+#### Towers
+
+Three towers stand by each base (`towers` in `campus.txtpb`), 8 m from it towards the centre and
+50° apart, where the base's dead come back to defend them. A tower has 3,000 health, does no
+damage, and takes it from other factions' players alone, by a swing or a skill. It heals fully 60 s
+(`kMends`) after its last hit. Once its health runs out it falls to the faction that dealt the most
+damage since it was last whole, with the standards' tie rule, and stays a stump until the next
+opening. The last tower to fall breaks its base, which adds to the score and has no other effect. The map
+and minimap draw towers as squares in their faction's colour, and a fallen one as an outline.
+Players walk through towers and the standards' stones.
+
+#### Code and decisions
+
+The standards' bosses and the towers are EnTT entities in the battle land's `Field`, beside its
+players and monsters, and clients get them as monsters
+([Networking](networking.md#campus-martiuss-messages)). The client's `Enemy` takes your faction into
+account there.
+
+| Decision | Topic |
+|---|---|
+| [48](decisions/0048-campus-martius-is-its-worlds-instance-with-one-land-open-on-a-schedule.md) | A world instance with one land, open on a schedule |
+| [49](decisions/0049-players-go-to-campus-martius-by-their-herald-are-saved-by-them-and-sent-home-as-it-closes.md) | Going by a herald, being saved by them, sent home at the close |
+| [50](decisions/0050-factions-are-enemies-in-campus-martius-alone-and-its-kills-are-kept-in-memory.md) | Factions hostile there alone, kills in memory |
+| [53](decisions/0053-campus-martiuss-standards-bosses-are-entt-entities-with-the-monsters-ids.md) | Standards' bosses as EnTT entities with monster ids |
+| [54](decisions/0054-a-standard-goes-to-the-faction-that-hurt-its-boss-most-and-a-guardian-holds-it-for-them.md) | Standards go to the top damage dealer, held by a guardian |
+| [55](decisions/0055-towers-fall-to-the-faction-that-hurt-them-most-and-the-board-ranks-by-a-score.md) | Towers fall to the top damage dealer, the board ranks by score |

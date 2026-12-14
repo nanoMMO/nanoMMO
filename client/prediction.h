@@ -12,7 +12,8 @@ namespace nanommo {
 
 /// Where you are before the server says so. Tick inputs walk you at once, as
 /// the server will, and a server world puts you where it has you after its last
-/// applied input and replays the rest.
+/// applied input and replays the rest. You're drawn between ticks too, since
+/// the camera follows you and the world would otherwise jump with each tick.
 class Prediction {
  public:
   /// A tick of the keys sent with the sequence: a direction, which is zero
@@ -26,15 +27,21 @@ class Prediction {
   void Correct(const Terrain& terrain, float x, float z, uint32_t acked,
                float seconds);
 
-  /// Fades what the last corrections moved, over the frame's time.
+  /// Closes what the last corrections moved, at an even pace, over the
+  /// frame's time.
   void Settle(float seconds);
+
+  /// Draws you the part of a tick ahead that has gone by since the last, with
+  /// the keys held now, which the next tick then walks in full.
+  void Lead(const Terrain& terrain, float direction_x, float direction_z,
+            bool run, float seconds);
 
   /// Where we have you, and where to draw you, with what's left of a
   /// correction still to fade.
   float x() const { return x_; }
   float z() const { return z_; }
-  float shown_x() const { return x_ + error_x_; }
-  float shown_z() const { return z_ + error_z_; }
+  float shown_x() const { return x_ + error_x_ + lead_x_; }
+  float shown_z() const { return z_ + error_z_ + lead_z_; }
   bool placed() const { return placed_; }
 
   /// Inputs sent and not yet acked.
@@ -52,6 +59,10 @@ class Prediction {
   float z_ = 0.0f;
   float error_x_ = 0.0f;
   float error_z_ = 0.0f;
+  // How fast the difference closes, in metres a second.
+  float closing_ = 0.0f;
+  float lead_x_ = 0.0f;
+  float lead_z_ = 0.0f;
   bool placed_ = false;
 };
 

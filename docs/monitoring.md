@@ -2,90 +2,84 @@
 
 ## Monitoring and load
 
-Each world serves its metrics for Prometheus at http://localhost:9464/metrics. They cover the
-players online in each land, how long each tick takes, how many monsters thought in the last tick
-(`nanommo_monsters_thinking`) and how long they took in each (`nanommo_monsters_duration_seconds`),
-how long putting the worlds together and sending them took in each
-(`nanommo_broadcast_duration_seconds`), and the part of that spent finding what each client has
-already (`nanommo_delta_duration_seconds`), the bytes of each client's world in each tick, its
-datagrams with the client's own part in each, as a histogram (`nanommo_world_bytes`), the players
-and monsters in those worlds by how each went, whole, by its id as the client has it, or held back
-by the budget (`nanommo_world_pieces_total`, by `how`, `whole`, `still` or `held`), how long saving
-the players takes in each tick, the bytes it sends, the messages it receives, the lines of chat,
-said or refused, and the stories asked for, told, refused or failed, with how long each one took,
-the players it dropped without saving them, by why (`nanommo_players_dropped_total`), and the war
-kills it handed the saver, for their wars' scores (`nanommo_war_kills_total`), which the scores in
-MySQL should add up to. A world's Campus Martius counts its kills, the standards taken and the
-towers taken, each by its faction's name (`nanommo_battle_kills_total`, `nanommo_captures_total`
-and `nanommo_towers_taken_total`, by `faction`), each faction's from zero as it starts, and times
-its field's bosses and towers in each tick (`nanommo_field_duration_seconds`). The bots serve theirs
-on port 9465, measuring how old the world on a player's screen would be, by transport, and how long
-each bot's login took, by what came of it, timeouts too (`nanommo_bot_login_duration_seconds`). The
-saver serves its on port 9466. They cover `nanommo_duplicate_items`, the serials that more than one
-item in MySQL has, after its last flush, which is zero unless an item's been copied (see
-[Saving players](saving.md)), when its last good flush ended, and the players waiting for the next.
-The login server serves its on port 9467, measuring how long it took to answer each request, by what
-came of it, ok, refused or failed (`nanommo_login_duration_seconds`). Prometheus finds those two by
-their names, `saver` and `login`. Those are what the objectives in [Reliability](reliability.md) are
-made from.
+The servers expose Prometheus metrics, from which the objectives in [Reliability](reliability.md)
+are made.
 
-`compose.yaml` starts the servers, MySQL and Redis together with Prometheus, which finds the worlds
-in Consul and scrapes each of them every two seconds, with its name as the `world` label, and a
-world's Campus Martius with `campus="1"` too, from its registration (see
-[Worlds](worlds.md#campus-martius)), and Grafana, with a dashboard of those metrics, world by world,
-where a world's players add up across its instances, its Campus Martius's too, and the tick's
-duration has the monsters' mean time in a tick beside its p50 and p99, and the worlds' and the
-delta's. Under what's sent, it has each client's world a tick, its p50 and p99, and the players and
-monsters in the worlds each second, by how they went, and under those, Campus Martius's kills,
-standards taken and towers taken a minute, by faction, and its field's time a tick, its p50 and p99. The dashboard and Grafana's
-data source are files in `monitoring/`, so they're set up the same way on any machine.
+| Process | Port | Prometheus finds it by |
+|---|---|---|
+| World | 9464, http://localhost:9464/metrics | Consul, its name as the `world` label, plus `campus="1"` on a Campus Martius ([Worlds](worlds.md#campus-martius)) |
+| Bots | 9465 | Docker DNS, `bots` |
+| Saver | 9466 | `saver` |
+| Login server | 9467 | `login` |
+
+| Metric | Labels | Measures |
+|---|---|---|
+| `nanommo_players_online` | `land` | Players online |
+| `nanommo_tick_duration_seconds` | | The tick (histogram) |
+| `nanommo_monsters_thinking`, `nanommo_monsters_duration_seconds` | | Monsters that thought in the last tick, and their time a tick |
+| `nanommo_broadcast_duration_seconds` | | Putting the worlds together and sending them, a tick |
+| `nanommo_delta_duration_seconds` | | The part of that finding what each client has already |
+| `nanommo_world_bytes` | | Each client's world a tick, its datagrams with the client's own part (histogram) |
+| `nanommo_world_pieces_total` | `how` | Players and monsters sent `whole`, `still` (by the client's id) or `held` back by the budget |
+| `nanommo_save_duration_seconds` | | Saving players, a tick |
+| `nanommo_bytes_sent_total`, `nanommo_messages_received_total` | | Bytes sent, messages received |
+| `nanommo_chat_lines_total` | `result` | Chat lines, said or refused |
+| `nanommo_stories_total`, `nanommo_story_duration_seconds` | `result` | Stories asked for, told, refused or failed, and their time |
+| `nanommo_players_dropped_total` | `why` | Players dropped unsaved |
+| `nanommo_war_kills_total` | | War kills handed to the saver, which the MySQL war scores should add up to |
+| `nanommo_battle_kills_total`, `nanommo_captures_total`, `nanommo_towers_taken_total` | `faction` | Campus Martius kills, standards and towers taken, from zero at its start |
+| `nanommo_field_duration_seconds` | | Campus Martius bosses and towers, a tick |
+| `nanommo_bot_world_age_seconds` | `transport` | Bots. Age of the world on a player's screen |
+| `nanommo_bot_login_duration_seconds` | `result` | Bots. Logins, timeouts included |
+| `nanommo_duplicate_items` | | Saver. Serials that more than one item in MySQL has after its last flush, zero unless an item was copied ([Saving players](saving.md)) |
+| `nanommo_saver_flushed_timestamp_seconds`, `nanommo_unsaved_players` | | Saver. End of the last good flush, players waiting for the next |
+| `nanommo_login_duration_seconds` | `result` | Login server. Time to answer, `ok`, `refused` or `failed` |
+
+`compose.yaml` starts the servers, MySQL and Redis with Prometheus, scraping the worlds at a 2 s
+interval, and Grafana, provisioned from `monitoring/`. The server dashboard sums a world's instances
+and its Campus Martius, and plots tick p50 and p99 beside the mean time of the monsters, the worlds
+and the delta, client worlds a tick, pieces a second by `how`, and the Campus Martius counts by
+faction with its field time.
 
 ```bash
 docker compose up -d --build
 ```
 
-- Grafana, at http://localhost:3000, which opens on the nanoMMO server dashboard.
-- Prometheus, at http://localhost:9090.
-- Pyroscope, at http://localhost:4040 (see [Benchmarking and profiling](benchmarking.md)).
+| Service | URL |
+|---|---|
+| Grafana, on the nanoMMO server dashboard | http://localhost:3000 |
+| Prometheus | http://localhost:9090 |
+| Pyroscope ([Benchmarking and profiling](benchmarking.md)) | http://localhost:4040 |
 
-`nanommo_bot` connects a swarm of bots that play like players. Each one runs to a random place on the
-island, within 170 metres of the middle, or on one trip in five into its land's gate, and wanders around there like a player at the keys, running a
-third of the time, for 5 to 15 directions of half a second to 3 seconds each, before it sets off
-again. When a bot gets where it was going, it says something, one time in four, from a few
-lines. Once it has seen its land's storyteller, one trip in eight goes there instead, where it asks
-for a story about three words from the game. While it wanders around somewhere, one direction in
-four uses one of the skills it knows, from its world, so that the bots' cooldowns go out with their
-worlds, as players' do. A bot drinks a potion once it's down to half its health, one every ten
-seconds, and wears what it finds in a slot it has free, so that the servers save and send bags as
-they would players'. Quests come first. Between trips, a bot looks at what's around it, put
-together from the world's parts as the client does, and turns in a quest it's done if its giver is
-there, or goes after the nearest monster a quest it's on asks for, or takes a quest it hasn't done
-from an NPC there who gives it. It runs there, and swings, or takes or turns in the quest, so that
-the servers count kills and save quests as they would players'. Before its quests, a bot swears
-to a faction, each in turn by its number (`FactionFor`, in `tools/bot/factions.h`), unless its world
-shows it sworn already. It walks to the faction's herald, where it sees them, or where the NPCs file
-stands them in its land, and swears there, or gives up if nobody's there, so the crowd in the
-Meadows wears all three colours within a few seconds of arriving (see
-[Factions](gameplay.md#factions)). A bot that stops
-getting closer, at the sea or a lake, gives up on its trip. Each one logs in as bot1, bot2 and so on,
-and creates its account the first time. It takes the login server's
-host, the game server's host, how many bots, how many seconds to spread their arrival over, the
-number of its first bot, so that several swarms can play on one server, the transport for the
-worlds, `udp` or `tcp`, UDP by default, and `war`, which sends the swarm to war. The bots with odd
-numbers are in Red, and the even ones in Blue, whose first bots found them, take them to war and ask
-the rest in, by name. Until all its side is in, each bot waits at its side's camp, in lines of five
-8 metres west (Red) or east (Blue) of where new players come in, or for a minute and a half after
-it joined, and then, in their guild, a bot goes for the nearest enemy it can see, before monsters
-and quests (`tools/bot/war.h`), so the two sides charge each other in lines. In place of `war`, the swarm
-can take `campus`, which sends it to Campus Martius while it's open with over a minute left. Each
-sworn bot goes to its faction's herald, before its quests, and asks to go. There, one bot in two, by
-its number, fights a rival who comes within 6 metres of it first, and the rest go straight for a
-standard's boss that doesn't fight for their faction, which one by the bot's number among them, so
-that a faction's bots spread over the standards, and each has some who fight for it and some who
-fight those round it. Once its faction holds two standards, a bot goes for the nearest tower
-standing that isn't its faction's first, so a faction that's won the middle charges the other
-bases. With none left, a bot goes for the nearest rival it can see, or the middle of the field
-(`tools/bot/campus.h`). It follows the `Move` there and back as it follows a handover's.
+`nanommo_bot` plays like a player, which makes the servers count, save and send as they would for
+players.
+
+Bots log in as bot1, bot2 and up, creating the account the first time. A bot that loses its world
+logs in again after a wait doubling from 1 s to 30 s per failed try, plus a random part, at five
+logins a second at most.
+
+| Argument | Meaning |
+|---|---|
+| 1, 2 | Login server host, game server host |
+| 3, 4 | Bots, seconds to spread their arrival over |
+| 5 | Number of the first bot, for several swarms on one server |
+| 6 | `udp` (default) or `tcp` for the worlds |
+| 7 | `war` or `campus` |
+
+With `war`, odd bots are in Red and even ones in Blue, whose first bots found the guilds, declare war
+and invite the rest. A bot waits at its camp, in lines of five 8 m west (Red) or east (Blue) of the
+spawn, until its side is all in or 90 s after joining, then targets the nearest enemy in sight before
+monsters and quests (`tools/bot/war.h`).
+
+With `campus`, sworn bots ask their herald to go while Campus Martius has over a minute left, and
+follow the `Move` there and back as for a handover (`tools/bot/campus.h`). There they pick targets
+in this order.
+
+- One bot in two by number fights a rival within 6 m first.
+- The rest attack a standard boss not fighting for their faction, chosen by bot number to spread
+  the faction.
+- Once their faction holds two standards, they storm the nearest standing rival tower in sight.
+- Otherwise they chase the nearest rival in sight, or the field's middle.
 
 ```bash
 ./build/bin/nanommo_bot localhost localhost 100 10
@@ -94,61 +88,52 @@ bases. With none left, a bot goes for the nearest rival it can see, or the middl
 ./build/bin/nanommo_bot localhost localhost 60 10 1 udp campus
 ```
 
-About sixty times a second, like a client's frames, the bots look at how old their newest world is,
-from the time the server puts in each world, and Prometheus finds them through Docker's DNS, under the
-name `bots`. The bots and the server have to share a clock for that, as they do on one machine.
+About sixty times a second a bot reads its newest world's age from the time the server stamps on it,
+which needs the bots and server on one clock.
 
-A bot that loses its world, say as a world dropped it, logs in again, after a wait that doubles
-with each try that fails, from a second to thirty, and a random part of that, so that bots dropped
-together don't all come back together, and five a second at most.
-
-Or in Docker, next to the server, with 300 bots, arriving over two minutes, unless `BOTS` and `RAMP`
-say otherwise, from bot1, or `BOTS_FIRST`.
+In Docker the swarm defaults to 300 bots over two minutes from bot1, set by `BOTS`, `RAMP` and
+`BOTS_FIRST`. On macOS a few hundred bots need `ulimit -n 4096` first.
+`docker compose --profile load down` stops everything.
 
 ```bash
 docker compose up -d bots
 BOTS=1000 RAMP=60 docker compose up -d bots
 ```
 
-A few hundred bots need more open files than macOS allows a shell by default, so on the Mac, run
-`ulimit -n 4096` first. Stop everything with `docker compose --profile load down`.
-
 ## Alerts
 
-Prometheus checks the rules in `monitoring/alerts.yml` every five seconds, the objectives' every 30, and its alerts page,
-http://localhost:9090/alerts, shows each of the alerts below as inactive, pending or firing.
+Prometheus evaluates `monitoring/alerts.yml` at a 5 s interval (30 s for the objectives) and lists
+alerts as inactive, pending or firing at http://localhost:9090/alerts.
 
-- `WorldFallingBehind`, when a world has run fewer than 19 ticks a second, out of its 20, for a
-  minute. A world that keeps up runs a little either side of 20. Its instances' ticks add up, as two
-  run during a handover, and its Campus Martius's go apart, by the `campus` label, as Ember's adding
-  up with its Campus Martius's 20 would hide Ember falling behind.
-- `WorldDown`, when a world that was one of Prometheus's targets in the last day hasn't been up for a
-  minute. A world that stops leaves Consul, and Prometheus stops scraping it, so `up == 0` would miss
-  it. A world whose tick is stuck stops its heartbeat too, so Consul drops it, and `WorldDown` fires.
-  A Campus Martius is down apart from its world, "Ember's Campus Martius is down", as is its
-  objective's error budget for ticks.
-- `TicksBurningBudget`, `TicksDrainingBudget`, `LoginsBurningBudget` and `SavesBurningBudget`, when
-  an objective's error budget is going fast enough to be gone long before the month is, a page, or
-  steadily, a ticket, as [Reliability](reliability.md#alerts-on-how-fast-a-budget-burns) explains.
-  They and the recording rules they read are in the `slos` group.
-- `ItemsDuplicated`, when `nanommo_duplicate_items` has been above zero for a minute. Above zero
-  means two items with one serial, an item and its copy, which a dupe makes, as in [decision
-  31](decisions/0031-a-character-is-leased-to-one-instance-at-a-time.md). A minute, as a trade that
-  the saver took half of, while it was reading a batch, is whole again at its next flush, five
-  seconds later. The trades table has who gave whom each item, by its serial.
+| Alert | Fires when |
+|---|---|
+| `WorldFallingBehind` | A world runs under 19 of its 20 ticks a second for a minute |
+| `WorldDown` | A world that was a target in the last day has been down for a minute |
+| `TicksBurningBudget`, `TicksDrainingBudget`, `LoginsBurningBudget`, `SavesBurningBudget` | An error budget burns fast (page) or steadily (ticket), in the `slos` group ([Reliability](reliability.md#alerts-on-how-fast-a-budget-burns)) |
+| `ItemsDuplicated` | `nanommo_duplicate_items` is above zero for a minute |
 
-Prometheus sends the alerts to Alertmanager, at http://localhost:9093, which emails each one when it
-fires and when it resolves. The mail goes to Mailpit, a mail server for development, which keeps it,
-and shows it at http://localhost:8025 and through its API.
+- `WorldFallingBehind` sums a world's instances, two of which tick during a handover, and splits
+  off its Campus Martius by `campus`, because Ember plus its Campus Martius's 20 would hide Ember
+  falling behind.
+- A stopped world leaves Consul and its scrapes, which `up == 0` misses. A stuck tick stops the
+  heartbeat, Consul drops the world, and `WorldDown` fires. A Campus Martius alerts and spends its
+  tick budget apart from its world.
+- A serial on two items means a dupe
+  ([decision 31](decisions/0031-a-character-is-leased-to-one-instance-at-a-time.md)). The minute lets
+  a trade the saver read half of mid-batch become whole at the next flush, 5 s later. The trades
+  table records who gave whom each serial.
+
+Alertmanager, http://localhost:9093, emails alerts as they fire and resolve, to Mailpit, a
+development mail server shown at http://localhost:8025 and through its API.
 
 ```bash
 curl -s localhost:8025/api/v1/messages | jq -r '.messages[].Subject'
 curl -s localhost:8025/api/v1/message/latest | jq -r .Text
 ```
 
-To get the mail somewhere else, `smtp_smarthost` in `monitoring/alertmanager.yml` points at a real mail
-server, with `smtp_auth_username` and `smtp_auth_password_file`. The rules have tests, in
-`monitoring/alerts_test.yml`, which CI runs too.
+A real mail server goes in `smtp_smarthost` in `monitoring/alertmanager.yml`, with
+`smtp_auth_username` and `smtp_auth_password_file`. CI runs the rule tests in
+`monitoring/alerts_test.yml`.
 
 ```bash
 docker compose run --rm alerts
@@ -156,26 +141,18 @@ docker compose run --rm alerts
 
 ## Logs
 
-Each server writes what it does to its output. That's who joins and leaves, what they say, what they
-learn, and what goes wrong. `docker compose logs` shows that a service at a time, and loses it with
-the container. [Loki](https://github.com/grafana/loki), Grafana's log store, keeps the logs of all
-the game's containers, and Grafana queries them next to the metrics.
+The servers log joins, leaves, chat, learned skills and errors to their output.
+[Loki](https://github.com/grafana/loki) keeps the logs of all game containers past the container's
+life, and Grafana queries them beside the metrics.
 
-- Loki runs in a single process (`monitoring/loki.yaml`), with the logs on a volume of its own,
-  `loki`, and keeps them for a week. It indexes each line by its labels, and not by what it says, so
-  that keeping logs costs little, and a query picks the lines by their labels first, then searches
-  what they say.
-- [Alloy](https://github.com/grafana/alloy), Grafana's agent, finds the game's containers, the
-  ones in the Compose project `nanommo`, through Docker's socket, which Compose mounts into it
-  read-only, and looks for new ones each five seconds. It reads what each one writes, as it comes,
-  and sends it to Loki
-  (`monitoring/config.alloy`). Each container's lines get its service's name as the `service` label,
-  such as `server` or `saver`, and each line the stream it was written to as the `stream` label,
-  `stdout` or `stderr`, which Docker keeps apart. Our servers write their errors to `stderr` and the
-  rest to `stdout`, so `stream="stderr"` picks their errors. Other images use `stderr` for
-  everything, such as MySQL's.
-- Grafana has Loki as a second data source, so Explore, at http://localhost:3000/explore, searches
-  the logs with LogQL, Loki's query language, in queries like these.
+- Loki runs as one process (`monitoring/loki.yaml`) on the volume `loki`, keeping a week. It indexes
+  labels, not text, which keeps storage cheap.
+- [Alloy](https://github.com/grafana/alloy) finds the containers of Compose project `nanommo` through
+  the read-only Docker socket at a 5 s interval and streams their output to Loki
+  (`monitoring/config.alloy`), labelled `service` (`server`, `saver`, ...) and `stream` (`stdout`,
+  `stderr`). Our servers write errors to `stderr`, which Alloy labels `level` `error`, and the rest
+  to `stdout`, labelled `info`. Other images such as MySQL write all to `stderr`.
+- Explore, http://localhost:3000/explore, searches Loki with LogQL.
 
 ```
 {service="server"}                       # the world server's lines
@@ -183,77 +160,63 @@ the game's containers, and Grafana queries them next to the metrics.
 {service=~"server|login|saver", stream="stderr"}   # what went wrong
 ```
 
-The server dashboard has two panels from Loki at the bottom, under the metrics. One is errors a
-minute, the servers' `stderr` lines counted a minute at a time by service with LogQL's
-`count_over_time`, and the other what the servers say, their lines as they come, newest first. A
-spike on a chart and the lines from that minute are on one page. Grafana marks each line with its
-`level` label, which Alloy gives our servers' lines from their stream, `error` from `stderr`, and
-`info` from `stdout`.
+The server dashboard ends with errors a minute by service (`count_over_time` over `stderr`) and the
+live lines, newest first, which puts a spike and its minute's lines on one page.
 
-Loki checks rules on the logs too, like Prometheus checks its rules on the metrics, every 15
-seconds, from `monitoring/loki-rules.yml`, and sends the alerts to the same Alertmanager, which
-emails them (see [Alerts](#alerts)).
+Loki evaluates `monitoring/loki-rules.yml` at a 15 s interval and sends to the same Alertmanager
+([Alerts](#alerts)).
 
-- `SaverFailing`, when the saver has written errors for a minute, such as while MySQL is down. The
-  saver keeps going, and the players it couldn't save stay unsaved in Redis until it can, so the
-  game doesn't notice, and nothing in the metrics shows it either.
+| Alert | Fires when |
+|---|---|
+| `SaverFailing` | The saver has written errors for a minute, for example while MySQL is down |
 
-Loki has no tenants of its own here, so its rules are in its tenant's folder, `fake`, the name Loki
-gives the tenant when `auth_enabled` is off.
+A failing saver carries on with unsaved players kept in Redis, invisible to the game and the metrics,
+which is why this alert reads logs. Loki runs with `auth_enabled` off, and its rules sit under the
+tenant it assumes, `fake`.
 
-CI checks both configs, as a typo in either would leave us without logs, and Loki and Alloy refuse
-a field they don't know.
+CI validates both configs, since Loki and Alloy refuse unknown fields.
 
 ```bash
 docker compose run --rm loki-config      # loki -verify-config
 docker compose run --rm alloy-config     # alloy validate
 ```
 
-Neither looks at the rules' LogQL. A rule Loki can't parse shows up in its log, as `unable to list
-rules`, and the rest of its group doesn't load, which `docker compose logs loki | grep rules` shows.
+The checks skip the rules' LogQL. A rule Loki can't parse logs `unable to list rules` and blocks the
+rest of its group, visible with `docker compose logs loki | grep rules`.
 
-In production, Loki listens on the server's localhost, like Prometheus, and Alloy has no port.
+In production, Loki listens on the server's localhost, like Prometheus, and Alloy exposes no port.
 
 ## Tracing
 
-The metrics say the logins' 99th percentile went up, and a server's log says what that one process
-did. A trace follows one request through each process it goes through, the login server, Redis,
-MySQL, a world and the saver, as spans, each a piece of the work, with when it started, how long it
-took, and which span it was part of. So a slow login shows where its time went, and in which
-process ([decision 38](decisions/0038-trace-requests-with-a-tracer-of-our-own.md)).
+A trace follows one request through the login server, Redis, MySQL, a world and the saver as spans,
+each with a start, a duration and a parent, and shows where a slow request spent its time
+([decision 38](decisions/0038-trace-requests-with-a-tracer-of-our-own.md)).
 
-- The login server, the worlds and the saver send their spans, in OpenTelemetry's protocol, OTLP,
-  as JSON over HTTP, to the collector that `NANOMMO_OTLP_ENDPOINT` names. Compose sets it to
-  Alloy's, http://alloy:4318, and a server run on this machine can use http://localhost:4318, which
-  Compose publishes. Without it, a server traces nothing, so the tests and a server run on its own
-  need no collector.
-- [Alloy](https://github.com/grafana/alloy) keeps the traces worth keeping (see
-  [Sampling](#sampling)), and sends them on to [Tempo](https://github.com/grafana/tempo), Grafana's
-  trace store, in a single process (`monitoring/tempo.yaml`), with the traces on a volume of its
-  own, `tempo`, and its API at http://localhost:3200.
-- Tempo makes metrics from the spans as they come, who calls whom and how long each kind of span
-  takes, and writes them into Prometheus (`traces_service_graph_*`, `traces_spanmetrics_*`), each
-  sample with the trace it came from, an exemplar.
-- Grafana has Tempo as a data source. The nanoMMO traces dashboard, at
-  http://localhost:3000/d/nanommo-traces, has who calls whom as a graph, the requests a second and
-  how long the slowest take, by kind, and the traces that took over 100 milliseconds, each of which
-  opens in Explore. Grafana lets anonymous visitors edit, as Explore is an editor's.
+- The login server, the worlds and the saver post OTLP JSON over HTTP to `NANOMMO_OTLP_ENDPOINT`.
+  Compose sets http://alloy:4318 and publishes it as http://localhost:4318 for local servers. Unset,
+  a server does not trace, and tests need no collector.
+- Alloy samples ([Sampling](#sampling)) and forwards to [Tempo](https://github.com/grafana/tempo),
+  one process (`monitoring/tempo.yaml`) on volume `tempo`, API at http://localhost:3200.
+- Tempo writes span metrics into Prometheus (`traces_service_graph_*`, `traces_spanmetrics_*`) with
+  exemplars linking samples to traces.
+- The traces dashboard, http://localhost:3000/d/nanommo-traces, shows the service graph, requests a
+  second, the slowest durations by kind, and traces over 100 ms, which open in Explore. Anonymous
+  visitors can edit, which Explore requires.
 
-The tracer is our own, `server/tracing.h`, which speaks OpenTelemetry's formats, using W3C Trace
-Context's `traceparent`, `00-<trace id>-<span id>-01`, for a span's place, and OTLP's JSON for the
-spans. A span that's open is its thread's current span, and a span started on the thread goes under
-it. A span that ends goes on a queue, and a thread of the tracer's sends what's there once a second,
-or as soon as there are 512, so the thread that ended it, which may be the tick's, never waits for
-the collector. With 4096 waiting, a span that ends is dropped, and so is a batch the collector
-doesn't take, each counted in `nanommo_spans_dropped_total`, by the worlds and the saver. The login
-server serves no metrics, so its drops aren't counted. A server that stops sends what's left, for
-two seconds at most.
+The tracer is our own, `server/tracing.h`, with W3C `traceparent` (`00-<trace id>-<span id>-01`)
+and OTLP JSON.
+
+- A thread's open span parents spans started on it.
+- Ended spans queue for a tracer thread that sends once a second or at 512, which keeps the tick
+  thread off the collector.
+- At 4096 queued, ended spans are dropped, as are batches the collector rejects, both counted in
+  `nanommo_spans_dropped_total` by the worlds, the saver and the login server.
+- A stopping server flushes for up to 2 s.
 
 ### What's traced
 
-Each trace starts with a request, and the work it does in each process is a span, named by what it
-is. The login server's spans are `login`'s, a world's are its instance's, such as `Ember-7777`, as
-two instances of a world can run at once, and the saver's are `saver`'s.
+Spans are named for their work. The service is `login`, the world instance (such as `Ember-7777`,
+since two instances can run at once) or `saver`.
 
 | Trace | Its spans |
 |---|---|
@@ -262,71 +225,59 @@ two instances of a world can run at once, and the saver's are `saver`'s.
 | A trade | The world's `trade`, `save players` and `publish trade`, then the saver's `save trades`, with its transaction in MySQL |
 | A handover | The leaving instance's `hand over`, `pass leases` and an `issue token` for each player, and each player's `hello` on the next instance |
 
-Each call to Redis, each statement to MySQL and each request to Consul is a span under the span
-that's current as it's made, such as `redis GETDEL`, `mysql SELECT players` or `consul GET
-/v1/health/service/nanommo-world`, with `db.system` and `db.operation`, as OpenTelemetry names them.
-A statement's span has its SQL, with a `?` for each value, and never a key or a value. A player's
-mistake, such as a wrong password, is an attribute, `nanommo.refused`, and the servers' failures,
-such as MySQL being down, mark their spans as errors. The lines a server prints as it answers a
-traced request end with its trace's id, `trace_id=`.
+- Redis calls, MySQL statements and Consul requests are child spans, such as `redis GETDEL`,
+  `mysql SELECT players` or `consul GET /v1/health/service/nanommo-world`, with `db.system` and
+  `db.operation`. SQL is recorded with `?` for values, keys and values left out.
+- A player's mistake, such as a wrong password, sets `nanommo.refused`. Server failures, such as
+  MySQL down, mark the span as an error.
+- Log lines written while answering a traced request end with `trace_id=`.
 
 These aren't traced.
 
-- The tick. It's not a request, and nobody waits on one alone, while a span for each, 20 a second
-  in each world, would be 1.7 million a day for what Tracy and `nanommo_tick_duration_seconds`
-  already show (see [Benchmarking and profiling](benchmarking.md)). The tick's own calls to Redis
-  and MySQL have no span to go under, so they aren't traced either, and neither are the saver's
-  flushes that carry no trade.
-- Going through a gate. A world's lands are copies in one process, and a player goes through as
-  the world steps, in the tick, without a request, or anything over the network.
-- The client. Its spans would come from players' computers, whose clocks differ from the servers'
-  by up to minutes, through a collector open to the internet, which anyone could send spans to.
-  The servers' spans start where their work does, as a request arrives.
-- The browser's way in, through the gateway, which carries the client's bytes as they are.
+- The tick, which nobody waits on. At 20 a second per world it would be 1.7 million spans a day for
+  what Tracy and `nanommo_tick_duration_seconds` show ([Benchmarking and
+  profiling](benchmarking.md)). Its Redis and MySQL calls, and saver flushes without trades, have no
+  parent and go untraced.
+- Gates, crossed inside the tick between land copies in one process.
+- The client, whose clocks drift by minutes and whose spans would need a public collector.
+- The gateway, which passes the browser client's bytes through unchanged.
 
 ### How a trace goes from one process to another
 
-A trace goes from one process to another in what already carries the request there, as a
-traceparent.
+The traceparent rides on what carries the request.
 
-- **The token.** The token to enter a world goes from the login server, through Redis, to the
-  world, which reads it back as the player says hello. Issuing it is a producer span, whose
-  traceparent goes into the token's record, after the player's id, so `token:<token>` holds
-  `7 00-…-01`. Redeeming it gives the world that span, and the hello goes under it, so entering a
-  world is one trace, across both. A world handing its players over issues their tokens the same
-  way, so a deploy is one trace across the two instances. The hello's span starts as its message
-  arrives, but it's only once Redis gives the token back that the world knows whose trace it's in.
-- **The trades stream.** A trade's record goes on the `trades` stream with a `traceparent` field,
-  from its `publish trade` span. The saver carries a batch's trades on in a consumer span, from when
-  it read them, under the oldest trade's span, and linked to the others', as a span has one parent
-  and a batch is for each of its trades. The gap between the world's half of a trade and the
-  saver's is the time its record waited in the stream, up to the saver's five seconds.
+- **The token.** Issuing a world-entry token is a producer span whose traceparent follows the player
+  id in the record, `token:<token>` holding `7 00-…-01`. The world redeems it at hello and puts the
+  hello under it, which makes entering a world one trace. Handover tokens work the same, which makes
+  a deploy one trace across both instances. The hello span starts on arrival, before Redis returns
+  its trace.
+- **The trades stream.** A trade record on `trades` has a `traceparent` field from `publish trade`.
+  The saver's consumer span for a batch is a child of the oldest trade's span and links to the rest.
+  The gap between a trade's world and saver halves is its wait in the stream, up to 5 s.
 
-A record without a traceparent, from a server that doesn't trace, is read as before, and one that
-can't be read loses the trace, not the player. A session from the login server carries no trace,
-as it lasts half an hour, through every request a player makes with it, which would make a trace
-with no end, so logging in is a trace of its own, and entering a world another.
+A record without a traceparent reads as before, and an unreadable one drops the trace and keeps the
+player. A login session, lasting half an hour across requests, carries no trace. Logging in and
+entering a world are separate traces.
 
 ### Sampling
 
-Alloy keeps some of the traces, not all (`monitoring/config.alloy`). Sampling at the head, as a
-trace starts, decides before anything's happened, so it keeps a slow trace, or one that failed, no
-more often than the rest, and those are the ones worth reading. Sampling at the tail waits until a
-trace is whole, and decides from all its spans, at the cost of holding each one in memory until
-then. Alloy waits ten seconds from a trace's first span, as a trade's saver half comes up to five
-seconds after its world half, and keeps every trace with an error, every trace that took over 100
-milliseconds, and a tenth of the rest, picked by their ids, to see what a normal one looks like.
+Alloy samples at the tail (`monitoring/config.alloy`), deciding on the whole trace held in memory,
+which keeps slow and failed traces that head sampling would keep at the base rate.
 
-A span that comes after its trace's decision, such as a hello with a token issued 30 seconds
-before, follows it. Tempo makes its metrics from what's kept, so they count a tenth of the quick
-traces, and a log line's `trace_id` opens its trace when Alloy kept it.
+| Setting | Value |
+|---|---|
+| Wait from a trace's first span | 10 s, since a trade's saver half comes up to 5 s after its world half |
+| Kept | All traces with an error, all over 100 ms, and 10% of the rest by trace id |
+
+A late span, such as a hello whose token was issued 30 s before, follows its trace's decision.
+Tempo's metrics count a tenth of the quick traces, and a log line's `trace_id` opens a trace if Alloy
+kept it.
 
 ### Reading traces
 
-In Grafana's Explore, http://localhost:3000/explore, Tempo searches with TraceQL, Tempo's query
-language, and a trace opens as a waterfall of its spans, with a button to its servers' lines in
-Loki, a minute either side. In Loki, a line's `trace_id` opens its trace, and on a Prometheus chart,
-a dot, an exemplar, opens the trace a sample came from.
+Explore, http://localhost:3000/explore, searches Tempo with TraceQL, shows a trace as a waterfall and
+links to its Loki lines a minute either side. Loki `trace_id` values and Prometheus exemplar dots open
+traces too.
 
 ```
 { name = "hello" && duration > 10ms }               # the slow hellos
@@ -335,8 +286,6 @@ a dot, an exemplar, opens the trace a sample came from.
 { status = error }                                  # what failed
 ```
 
-Tempo's API answers the same, as JSON.
-
 ```bash
 curl -sG localhost:3200/api/search --data-urlencode 'q={ name = "hand over" }'
 curl -s localhost:3200/api/traces/<trace id>
@@ -344,17 +293,18 @@ curl -s localhost:3200/api/traces/<trace id>
 
 ### What the traces showed
 
-In episode 87, with a hundred bots, a player's hello took about a millisecond on the world's
-thread, the one that ticks, and most of it was MySQL, with three statements to load the player and
-one for their guild, each 0.15 to 0.25 milliseconds against Redis's 0.06. With MySQL's replies
-delayed by two milliseconds, each statement took 4.7, two round trips, as `Database::Run` prepared
-each statement, a round trip, ran it, another, and closed it. A hello took 19 milliseconds, and a
-handover of a hundred players, whose hellos come all at once, kept the next instance busy with them
-for 1.95 seconds, in which it didn't tick. Since 0.87.0, a connection keeps the reads it's prepared,
-and runs one again in a round trip. With the same delay, each statement takes 2.4 milliseconds, a
-hello 9.9, and the handover's hundred hellos 0.97 seconds.
+In episode 87, with 100 bots, a hello took about 1 ms on the tick thread, mostly MySQL (three
+statements to load the player, one for the guild, 0.15 to 0.25 ms each against 0.06 ms for Redis).
+`Database::Run` prepared, ran and closed each statement, two round trips. Since 0.87.0 a connection
+keeps its prepared reads and reruns one in a round trip.
 
-To see that for yourself, netem, from the Dockerfile's `netem` stage, delays what MySQL sends.
+| 2 ms delay on MySQL | Before 0.87.0 | From 0.87.0 |
+|---|---|---|
+| A statement | 4.7 ms | 2.4 ms |
+| A hello | 19 ms | 9.9 ms |
+| A handover's 100 hellos, blocking the next instance's tick | 1.95 s | 0.97 s |
+
+netem, from the Dockerfile's `netem` stage, delays MySQL's replies.
 
 ```bash
 docker build --target netem -t nanommo-netem .
@@ -364,38 +314,28 @@ docker run --rm --network container:nanommo-mysql-1 --cap-add NET_ADMIN --entryp
   nanommo-netem qdisc del dev eth0 root                 # and back
 ```
 
-In production, Tempo listens on the server's localhost, like Loki, and the servers reach Alloy on
-Compose's network.
+In production, Tempo listens on the server's localhost, and the servers reach Alloy on the Compose
+network.
 
 ## Analytics
 
-The metrics say how the servers are doing, and the game's analytics say what the players do. They
-say who killed what, what dropped, which quests they take and which they finish, the levels they
-reach, what they drink and where they die. Each of those is an event, a row in
-[ClickHouse](https://github.com/ClickHouse/ClickHouse), a database that keeps each column on its own
-and reads the columns a query asks about and nothing more, so that counting millions of rows by a
-few of their columns is quick.
+Player actions (kills, drops, quests taken and finished, levels, potions, deaths) are events, rows in
+[ClickHouse](https://github.com/ClickHouse/ClickHouse), a column store that makes counts over
+millions of rows by a few columns fast.
 
-- Each world records what happens as it steps, as events, with who, which land and where, and what
-  it's about by its ids in the content (`server/world.h`, `Event`). Once a tick, the server turns the
-  kinds the analytics keep into rows, each a line of JSON
-  with the time, the world and the name of what it's about, and adds them to a Redis stream,
-  `events`, in a single round trip (`server/events.h`). The stream keeps about the newest million,
-  so that it can't fill Redis while nothing reads it, and the tick never waits on ClickHouse.
-- The recorder (`nanommo_recorder`) takes the events from the stream, as a consumer of the
-  `recorder` group, up to 10,000 at a time, and inserts them into ClickHouse's `events` table in
-  its JSONEachRow format, over its HTTP interface, then acknowledges them. Redis remembers what each
-  consumer took and didn't acknowledge, so after a failure, or a restart, the recorder takes those
-  again first, and an event isn't lost while ClickHouse is down.
-- ClickHouse makes the table from `monitoring/clickhouse/events.sql` the first time it starts, on an
-  empty volume, `clickhouse`. The table is sorted by the kind of event and its time, with a
-  partition a month, and kept for a year. A change to the table later takes an `ALTER TABLE` of its
-  own.
-- Grafana has ClickHouse as a data source, through Grafana's ClickHouse plugin, which it installs
-  as it starts, and a second dashboard, nanoMMO game, at http://localhost:3000/d/nanommo-game, with
-  the players who did something, kills a minute by monster, the quests taken against the ones done,
-  the items that came into the game against the ones used, where players die in the Meadows, and the
-  levels reached.
+- A world records events as it steps, with player, land, position and content ids (`Event`,
+  `server/world.h`). Once a tick the server appends the kept kinds as JSON lines with time, world and
+  subject name to the Redis stream `events` in one round trip (`server/events.h`). The stream is
+  capped near the newest million, and the tick does not wait on ClickHouse.
+- The recorder (`nanommo_recorder`), consumer group `recorder`, reads up to 10,000 at a time, inserts
+  them into the `events` table as JSONEachRow over HTTP, then acknowledges them. Unacknowledged
+  events are read first after a failure or restart, which keeps them through a ClickHouse outage.
+- ClickHouse creates the table from `monitoring/clickhouse/events.sql` on first start with an empty
+  `clickhouse` volume, sorted by kind and time, partitioned by month and kept a year. Later changes
+  need their own `ALTER TABLE`.
+- Grafana reads ClickHouse through its plugin. The game dashboard, http://localhost:3000/d/nanommo-game,
+  shows active players, kills a minute by monster, quests taken against done, items gained against
+  used, deaths on the Meadows map and levels reached.
 
 ```bash
 docker compose up -d --build recorder grafana
@@ -408,4 +348,4 @@ SELECT what, countIf(kind = 'take') AS taken, countIf(kind = 'turn_in') AS done
 FROM events WHERE kind IN ('take', 'turn_in') GROUP BY what;
 ```
 
-In production, ClickHouse listens on the server's localhost, like Loki.
+In production, ClickHouse listens on the server's localhost.

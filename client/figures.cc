@@ -5,11 +5,13 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <map>
 #include <numbers>
 #include <string>
 #include <utility>
 #include <vector>
 
+#include "client/hair.h"
 #include "client/triangles.h"
 
 namespace nanommo {
@@ -248,7 +250,121 @@ Mesh Build(const Model& model, const std::vector<figures::Part>& parts,
   return out.Upload();
 }
 
+// How far a point is from a limb, a stick with round ends from a to b, its
+// radius going from ra to rb, flattened front to back.
+float LimbDistance(Vector3 p, Vector3 a, Vector3 b, float ra, float rb,
+                   float flatten) {
+  const Vector3 ab = Vector3Subtract(b, a);
+  const float h = std::clamp(
+      Vector3DotProduct(Vector3Subtract(p, a), ab) / Vector3DotProduct(ab, ab),
+      0.0f, 1.0f);
+  const Vector3 off = Vector3Subtract(p, Vector3Add(a, Vector3Scale(ab, h)));
+  const std::pair<Vector3, Vector3> across = Across(Vector3Normalize(ab));
+  const float u = Vector3DotProduct(off, across.first);
+  const float v = Vector3DotProduct(off, across.second) / flatten;
+  const float w = Vector3DotProduct(off, Vector3Normalize(ab));
+  return (std::sqrt(u * u + v * v + w * w) - Lerp(ra, rb, h)) *
+         std::min(flatten, 1.0f);
+}
+
 }  // namespace
+
+std::pair<Mesh, Mesh> GrowHair(const Model& model,
+                               const std::vector<figures::Part>& body,
+                               const figures::Locks& style, float metre) {
+  const Transform* rest = model.skeleton.bindPose;
+  const int head = BoneNamed(model, "Head");
+  if (head < 0) {
+    return {};
+  }
+  // The head's middle and radius, from its biggest ball.
+  Vector3 middle = rest[head].translation;
+  float radius = 0.0f;
+  for (const figures::Part& part : body) {
+    if (part.shape() == figures::Part::SHAPE_BALL && part.bone() == "Head" &&
+        part.from().empty() && part.size().x() * metre > radius) {
+      radius = part.size().x() * metre;
+      middle =
+          Vector3Add(rest[head].translation, Metres(part.from_offset(), metre));
+    }
+  }
+  if (radius <= 0.0f) {
+    return {};
+  }
+  // The rest of the body, as a distance in the head's units, from its balls
+  // and limbs, placed once.
+  struct Solid {
+    bool ball;
+    Vector3 start;
+    Vector3 end;
+    Vector3 size;
+    float flatten;
+  };
+  std::vector<Solid> solids;
+  for (const figures::Part& part : body) {
+    const int bone = BoneNamed(model, part.bone());
+    const int from = part.from().empty() ? bone : BoneNamed(model, part.from());
+    if (bone < 0 || from < 0 || bone == head) {
+      continue;
+    }
+    const Vector3 start =
+        Vector3Add(rest[from].translation, Metres(part.from_offset(), metre));
+    if (part.shape() == figures::Part::SHAPE_BALL) {
+      solids.push_back({true, start, start, Metres(part.size(), metre), 1.0f});
+    } else if (const int to = BoneNamed(model, part.to()); to >= 0) {
+      const Vector3 end =
+          Vector3Add(rest[to].translation, Metres(part.to_offset(), metre));
+      solids.push_back(
+          {false,
+           start,
+           end,
+           {part.start_radius() * metre, part.end_radius() * metre, 0.0f},
+           part.flatten() > 0.0f ? part.flatten() : 1.0f});
+    }
+  }
+  auto inside = [&](Vector3 p) {
+    const Vector3 at = Vector3Add(middle, Vector3Scale(p, radius));
+    float d = 1e9f;
+    for (const Solid& solid : solids) {
+      if (solid.ball) {
+        const Vector3 q =
+            Vector3Divide(Vector3Subtract(at, solid.start), solid.size);
+        d = std::min(d,
+                     (Vector3Length(q) - 1.0f) *
+                         std::min({solid.size.x, solid.size.y, solid.size.z}));
+      } else {
+        d = std::min(d, LimbDistance(at, solid.start, solid.end, solid.size.x,
+                                     solid.size.y, solid.flatten));
+      }
+    }
+    return d / radius;
+  };
+  // Grown once a style, for all the builds, whose bodies differ too little
+  // below the head to change it.
+  static std::map<std::string, Grown> grown_before;
+  const std::string key = style.SerializeAsString();
+  auto found = grown_before.find(key);
+  if (found == grown_before.end()) {
+    found = grown_before.emplace(key, Grow(style, inside)).first;
+  }
+  const Grown& grown = found->second;
+  std::pair<Mesh, Mesh> meshes;
+  for (const bool smooth : {false, true}) {
+    Builder out(smooth);
+    for (size_t i = 0; i < grown.triangles.size(); ++i) {
+      const auto& [a, b, c] = grown.triangles[i];
+      auto place = [&](int corner) {
+        return Vector3Add(middle, Vector3Scale(grown.points[corner], radius));
+      };
+      const auto shade =
+          static_cast<unsigned char>(std::lround(grown.shades[i] * 255.0f));
+      out.Add(place(a), place(b), place(c), grown.normals[a], grown.normals[b],
+              grown.normals[c], {shade, shade, shade, 255}, head);
+    }
+    (smooth ? meshes.second : meshes.first) = out.Upload();
+  }
+  return meshes;
+}
 
 void Dress(Model& model, const std::vector<figures::Part>& parts, float metre) {
   const Mesh mesh = Build(model, parts, metre, false);

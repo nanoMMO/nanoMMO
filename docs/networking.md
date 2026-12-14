@@ -2,10 +2,10 @@
 
 ## Packet loss over TCP and UDP
 
-The server sends each client the world over TCP, or over UDP once the client asks for it. To see what
-a bad network does to each, `compose.yaml` has a `netem` service. It runs `tools/bench/netem.sh` in
-the server's network namespace, with the `NET_ADMIN` capability, and uses Linux's netem to delay the
-server's packets and drop a share of them. It takes a delay in milliseconds, then a loss in percent.
+The server sends the world over TCP, or over UDP once the client asks for it. The `netem` service in
+`compose.yaml` runs `tools/bench/netem.sh` in the server's network namespace with the `NET_ADMIN`
+capability, and uses Linux netem to delay the server's packets and drop a share of them. It takes a
+delay in milliseconds, then a loss in percent.
 
 ```bash
 docker compose up -d --build
@@ -13,14 +13,13 @@ docker compose run --rm netem 50 5
 docker compose run --rm netem 0 0
 ```
 
-It turns off segmentation offload on the server's interface first. Otherwise the kernel hands netem
-up to 64 KB at a time, to be cut into packets later, and netem drops all of those packets together.
-It also lets netem hold 100,000 packets, as its default of 1,000 drops packets of its own once a busy
-server has more than that waiting.
+The script turns off segmentation offload on the server interface, since the kernel otherwise hands
+netem up to 64 KB at a time and netem drops all the packets later cut from it together. It also
+raises the netem queue to 100,000 packets, because the default of 1,000 overflows on a busy server.
 
-`tools/bench/loss.sh` starts 200 bots over the transport you give it, then steps the loss from none
-to ten percent, with 50 ms of delay, and after a minute at each step asks Prometheus for the p50 and
-p99 of the bots' world age. Like `load.sh`, it needs `curl` and `jq`.
+`tools/bench/loss.sh` starts 200 bots over the given transport, steps the loss from 0 to 10% with
+50 ms of delay, and after a minute per step asks Prometheus for the p50 and p99 of the bots' world
+age. Like `load.sh`, it needs `curl` and `jq`.
 
 ```bash
 mkdir -p tools/bench/results
@@ -28,53 +27,51 @@ tools/bench/loss.sh tcp > tools/bench/results/tcp.json
 tools/bench/loss.sh udp > tools/bench/results/udp.json
 ```
 
-Without loss, the two are level, with a world up to a tick old, plus the delay. Over TCP, the p99 climbs
-with each step of loss, as the worlds wait for each lost packet to be sent again, and at ten percent
-TCP can't keep up with 200 clients at all. Over UDP, the p99 stays within a tick or two of no loss. So
-the client and the bots take their worlds over UDP by default.
+| Loss | TCP | UDP |
+|---|---|---|
+| 0% | world up to a tick old, plus the delay | the same |
+| Rising | p99 climbs with each step, as worlds wait for lost packets to be resent | p99 within a tick or two of no loss |
+| 10% | can't keep up with 200 clients | as above |
 
-This is how the world gets there over UDP.
+The client and the bots therefore take their worlds over UDP by default, which works as follows.
 
-- The client logs in and says hello over TCP, as before. Its input keeps going over TCP, and so does
-  anything that has to arrive.
-- It then sends its token again, in a UDP datagram, to port 7777, four times a second until worlds
-  come back that way. The server sends that player's worlds to the address the datagram came from,
-  which home routers let through, as the client spoke first. Until then, or if UDP can't get through,
-  the worlds keep coming over TCP.
-- The players and the monsters go out in parts of up to 1,200 bytes, so that each fits in a packet and
-  IP doesn't split it into fragments, which would all be lost with any one of them. A lost part leaves
-  its players and monsters where they were for a tick. `common/protocol/parts.h` splits the world and
-  puts it back together. Each part ends with what's the player's own, their id, experience, seed,
-  land, cooldowns and the skills they know, so the parts leave room for that, for the nine skills
-  a hotbar holds.
+- The client logs in and says hello over TCP. Input, and all else that has to arrive, stays on TCP.
+- The client then sends its token in a UDP datagram to port 7777, four times a second until worlds
+  arrive that way. The server sends that player's worlds to the datagram's source address, which
+  home routers let through because the client spoke first. Until then, or when UDP is blocked, the
+  worlds keep coming over TCP.
+- Players and monsters go out in parts of up to 1,200 bytes, which keeps a part in one packet and
+  avoids IP fragmentation, where the loss of one fragment loses the lot. A lost part leaves its
+  players and monsters where they were for a tick. `common/protocol/parts.h` splits the world and
+  reassembles it. Parts end with the player's own data (id, experience, seed, land, cooldowns and
+  known skills) and leave room for it with the nine skills a hotbar holds.
 
 ## What each player gets
 
-Each tick, the server sends each player the players and monsters near them, which is called interest
-management. Sending everyone the whole world grows with the square of the players, and most of it
-would be hidden in the fog anyway.
+Each tick, the server sends a player the players and monsters near them (interest management).
+Sending the whole world grows with the square of the player count, while most of it would be hidden
+in the fog.
 
-- `server/interest.h` sorts the players and monsters into cells of 32 by 32 metres each tick, and
-  the NPCs once, as they stand still. A player gets their own cell and the two cells each way around
-  it, so everyone within 64 metres, and some further out. A player who comes into view does that
-  past the nameplates, which show within 50 metres, and partly in the fog. `kInterestCells` sets how
-  far that is. A monster in a cell that nobody gets thinks once a second, rather than each tick
-  (`Watched`), and a monster looks for players in its cell and the eight round it (`Around`, see
+- `server/interest.h` sorts players and monsters into 32 m cells per tick, and the NPCs once, since
+  they stand still. A player gets their own cell and two cells out in each direction
+  (`kInterestCells`), which covers everyone within 64 m and some further out. Units therefore come
+  into view beyond the 50 m nameplate range, partly in the fog. A monster in a cell that no player
+  receives thinks once a second instead of per tick (`Watched`), and a monster looks for players in
+  its cell and the eight around it (`Around`, see
   [Monsters, health and levels](gameplay.md#monsters-health-and-levels)).
-- Each player and monster is serialized once a tick, into a piece, and a world is pieces, one after
-  another, which protobuf reads as one message (`common/protocol/parts.h`). Over UDP, the pieces are packed
-  into the parts. The players in a cell are sent the same players and monsters, and each client's
-  world leaves out what it has already (see [Only what's changed](#only-whats-changed)).
-- Names, levels and the most health a unit can have go out once a second, and the client keeps the
-  last ones it had in between. Each player and monster goes with them in the first world it goes
-  whole in after every twentieth (`kFullEvery`), and in the first that has it at all, as it comes
-  into view, so the budget (below) can't keep them back. Protobuf leaves out a field that's empty or
-  zero, and no name or level is. A player's looks go with their name, as they never change (see
-  [A character's looks](#a-characters-looks)), and so does their faction, which changes once at
-  most (see [A faction's messages](#a-factions-messages)).
+- Players and monsters are serialized once a tick into pieces, and a world is a sequence of pieces,
+  which protobuf reads as one message (`common/protocol/parts.h`). Over UDP the pieces are packed
+  into parts. Players in one cell receive the same units, while a client's world leaves out what it
+  already has (see [Only what's changed](#only-whats-changed)).
+- Names, levels and maximum health go out once a second, and the client keeps the last values in
+  between. A unit carries them in the first whole world after each twentieth (`kFullEvery`) and in
+  the first world that has it at all, as it comes into view, which stops the budget (below) holding
+  them back. Protobuf omits empty or zero fields, and names and levels are always set. A player's
+  looks go with their name, since they don't change (see [A character's looks](#a-characters-looks)),
+  as does their faction, which changes once at most (see [A faction's messages](#a-factions-messages)).
 
-With bots that spread over the island, `tools/bench/load.sh 100 12` on an Apple M4 Pro, with the
-bots on the same machine as the server, gives the numbers below.
+`tools/bench/load.sh 100 12` on an Apple M4 Pro, with bots spread over the island and running on the
+same machine as the server, gives these numbers.
 
 | Each player gets | 20 ticks a second up to | At 1,200 players | Sent to each player, with 500 |
 |---|---|---|---|
@@ -83,369 +80,359 @@ bots on the same machine as the server, gives the numbers below.
 | Within 64 m | 1,200 players | 20, ticks of 36 ms (p50) | 135 KB/s |
 | Within 64 m, names and levels once a second | 1,200 players | 20, ticks of 26 ms (p50) | 94 KB/s |
 
-On a VPS with 2 vCPUs, with the bots on it too, the game server now keeps its 20 ticks a second up to
-about 700 players, where before it fell behind past 400.
+On a VPS with 2 vCPUs and the bots on it too, the game server keeps 20 ticks a second up to about 700
+players, where it used to fall behind past 400.
 
 ## What happens near you
 
-The world comes each tick, and the newest replaces the last, so a client knows how things are, but
-not what happened in between, such as who hit whom, for how much, or that a potion was drunk at the
-moment a skeleton hit. Those are events, which come once each, and the client floats each over the
-unit it's about, as combat text.
+A new world replaces the last, which gives the client the current state but drops what happened in
+between, such as who hit whom and for how much, or a potion drunk as a skeleton struck. Those go as
+events, delivered once each, which the client floats over their unit as combat text.
 
-- The world records a hit a player lands, a hit a monster lands on a player, health a potion or a
-  skill gives back, and a new level, as events (`server/world.h`, `Event`), with the player's id,
-  the monster's id for a hit, and the amount. They're the analytics' events too. The analytics keep
-  the kinds they count (`ForAnalytics`), and not the blows, which come a second or so apart for each
-  player in a fight.
-- After the world goes out, the server sends each player the events in their copy of the land whose
-  cell is near theirs (`Near` in `server/interest.h`), the same cells they get the units of, in a
-  single message a tick, over TCP, so that none of it is lost (`Event` in the protocol). An event
-  goes after the world, so that a client getting the world over TCP has the units it's about
-  first. Over UDP, an event can come before its world, and the client draws its number once the
-  unit has come.
-- The client (`client/combat_text.h`) shows a hit's damage over the monster, in white, a monster's
-  over the player it hit, in red, health given back in green, and a new level in gold, each rising
-  from over the head, where the nameplate goes, shown or not, for a second and a half and fading.
-  What happens to the other players is smaller than what happens to you. A kind of event from a
-  newer server shows nothing.
-- A dead monster has no nameplate, and a bot hunting it thinks again as soon as its world shows it
-  dead, so it doesn't swing at the body.
+- The world records hits a player lands, hits a monster lands on a player, health given back by a
+  potion or a skill, and new levels as events (`Event` in `server/world.h`), with the player id, the
+  monster id for a hit, and the amount. Analytics uses the same events, keeping the kinds it counts
+  (`ForAnalytics`) and dropping the blows, which come a second or so apart per player in a fight.
+- After the world, the server sends a player the events in their copy of the land from cells near
+  theirs (`Near` in `server/interest.h`), the cells they receive units from, in one message a tick
+  over TCP, which keeps them from being lost (`Event` in the protocol). Sending events after the
+  world gives a TCP client the units first. Over UDP an event can arrive before its world, and the
+  client draws its number once the unit has arrived.
+- `client/combat_text.h` draws a hit's damage over the monster in white, a monster's damage over the
+  player in red, health given back in green and a new level in gold. Numbers rise from the nameplate
+  position, whether the nameplate shows or not, for 1.5 s while fading, and those for other players
+  are smaller than your own. An event kind from a newer server is ignored.
+- A dead monster loses its nameplate, and a bot hunting it thinks again as soon as its world shows it
+  dead, which stops it swinging at the body.
 
 ## Your own moves, before the server answers
 
-The server decides where everyone is, so with nothing more, a key you press moves you a round trip
-later. At 150 milliseconds, you start and stop walking a beat after your fingers. The client walks
-you at once instead, the way the server will, and the server's answer corrects it.
+The server decides where everyone is, which on its own would move you a round trip after a key press,
+a noticeable lag at 150 ms. The client walks you at once by the server's rules, and the server's
+answer corrects it.
 
 | Where | What |
 |---|---|
-| The client | Sends its keys once each of the server's ticks, 20 a second, each numbered, from 1 |
-| The server | Applies a player's numbered keys in order, one a tick, before the world steps, keeping a few that arrive together and dropping the oldest past five. A slow frame on the client sends two or three together, so with more than three waiting, it's fallen behind the client, and skips one a tick until it's caught up. Inputs come in as fast as they go out, so a queue a burst filled would stay full. If two or more waited at the start of every tick for a second, it drops one |
-| Each world | Says the last of your inputs the server applied (`acked`), and whether it moved you itself that tick (`steered`), with where you are, in every datagram |
-| The client | Shows the round trip, from sending an input to the world that says it was applied, under the minimap, or in its place with the minimap off |
+| Client | Sends its keys once per server tick, 20 a second, numbered from 1 |
+| Server | Applies a player's numbered inputs in order, one a tick, before the world steps. It keeps a few that arrive together and drops the oldest past five. A slow client frame sends two or three at once, which makes more than three waiting a sign the server has fallen behind the client, and it skips one a tick until caught up. Inputs arrive as fast as they go out, which would keep a queue a burst filled full, and when two or more waited at the start of each tick for a second, it drops one |
+| World | Carries, in all datagrams, the last input the server applied (`acked`), whether the server moved you that tick (`steered`), and where you are |
+| Client | Shows the round trip, from sending an input to the world that says it was applied, under the minimap, or in its place with the minimap off |
 
-- The client walks you with each tick's keys as it sends them, with `WalkAlong` from
-  `server/walking.h`, which the server walks players with. It's a library both link, built without
-  fusing a multiply and an add, like the terrain, so a step comes out the same on every machine.
-- Each world puts you where the server has you, after the last input it applied, and walks you
-  again through the ones it hasn't (`client/prediction.h`). When the two agree, nothing moves; when
-  they don't, the server wins, and what the correction moved fades over a tenth of a second, unless
-  it's a jump of two metres or more, as through a gate.
-- While the server moves you itself, along a walk you asked for, up to a monster, with a skill, or
-  you're dead, your keys don't walk you on the client either, and you're drawn moving as the server
-  says.
-- You're drawn where the prediction has you, walking as your keys say. Everyone else is drawn a
-  moment in the past (below).
+- The client walks you with each tick's keys as it sends them, using `WalkAlong` from
+  `server/walking.h`, which the server walks players with. Both link it as a library built without
+  fused multiply-add, like the terrain, which makes a step come out the same on all machines.
+- On each world, `client/prediction.h` puts you where the server has you after the last applied input
+  and walks you again through the inputs it hasn't applied. When the two agree, your position holds.
+  When they differ, the server wins, and the correction closes at an even pace over 0.1 s, two
+  ticks, unless it is a jump of 2 m or more, as through a gate.
+- While the server moves you (along a walk you asked for, up to a monster, with a skill, or while
+  you're dead), your keys don't walk you on the client either, and its worlds move you. Each closes
+  over two ticks, which keeps you moving at its speed with a world up to a tick late, where a fade
+  that slowed towards its end pulsed 20 times a second.
+- You're drawn where the prediction has you, plus the part of a tick that has gone by since the last
+  one, walked with the keys held now (`Prediction::Lead`), while everyone else is drawn a moment in
+  the past (below). The camera follows you, and drawn at the last tick alone, you held still on the
+  screen while the world around you jumped 20 times a second, at any frame rate.
 
-To feel it, put a delay on the server's packets with the `netem` service above, and walk.
+To try it, delay the server's packets with the `netem` service above and walk.
 
 ## Everyone else, a moment in the past
 
-Worlds come 20 times a second, but not evenly. One can be late, two can come together, and over
-UDP one can be lost. Drawing each player and monster where the newest world has them shows that as
-a stop and a lurch. So the client draws everyone else as they were a moment ago, between two worlds
-it already has (`client/interpolation.h`).
+Worlds come 20 times a second, though unevenly, since one can be late, two can come together, and
+over UDP one can be lost. Drawing units where the newest world has them shows that as a stop and a
+lurch. `client/interpolation.h` instead draws everyone else as they were a moment ago, between two
+worlds the client already has.
 
-- It keeps the last second of worlds, each with the time the server sent it, on the server's
-  clock, and the time it came, on the client's. A world's other parts fill it in as they come.
-- The two clocks needn't agree. The world that came quickest says best how far apart they are, as
-  the others were held up on the way by that much more.
-- It draws everyone else as they were two ticks ago, 100 milliseconds, on the server's clock,
-  between the two worlds on either side of then. Two ticks is enough for a world up to a tick late.
-- With no world after then, as when the next one is lost, the last two carry them on the way they
-  were going, two ticks at most, and then they wait for it.
-- You're the prediction's (above), so you're drawn now, and everyone else 100 milliseconds ago,
-  which is the price of seeing them move smoothly.
-- Each player and monster is drawn between the last world it came in at or before then and the
-  first after, so one the server held back from a few worlds for its budget (below) walks on
-  between the worlds it came in, its path straight. The client leaves out of each world's snapshot
-  those it held back, as where the client has them isn't where they are. With no world after then,
-  one held back is carried on the way it was going for up to half a second past its last world
-  (`kMostHeld`), and then it waits, as its next world can be a while. When that world comes, it's
-  drawn between its own worlds again, so one that turned or stopped while it was carried on jumps
-  back to where it is, in one frame. One the client has as it is stands where it is in every world.
+- It keeps the last second of worlds, each with its send time on the server clock and its arrival
+  time on the client clock. A world's later parts fill it in as they arrive.
+- The two clocks needn't agree. The world that arrived quickest gives the best offset between them,
+  as the others were held up on the way by that much more.
+- Everyone else is drawn two ticks (100 ms) back on the server clock, between the two worlds on
+  either side of that time, which covers a world up to a tick late.
+- When no world is newer than that time, as when the next one is lost, the last two carry units on
+  the way they were going for two ticks at most, after which they wait.
+- You follow the prediction (above) and are drawn now, while everyone else is drawn 100 ms ago, which
+  is the cost of smooth movement.
+- A unit is drawn between the last world it came in at or before that time and the first after it.
+  One the budget (below) held back from a few worlds therefore walks on in a straight line between
+  the worlds it came in. The client leaves held-back units out of a world's snapshot, since its copy
+  of them is stale. Without a later world, a held-back unit is carried on for up to 0.5 s past its
+  last world (`kMostHeld`), then waits, as its next world can be a while. Once that world arrives the
+  unit is drawn between its own worlds again, and one that turned or stopped meanwhile jumps to where
+  it is in one frame. A unit the client has unchanged stands where it is in all worlds.
 
 ## Only what's changed
 
-Each world used to carry everyone near you, whole, 20 times a second, so a player standing in a
-crowd cost the same as one walking through it. Now each world leaves out what hasn't changed since
-the newest world your client has.
+Worlds used to carry everyone near you whole, 20 times a second, which made a player standing in a
+crowd cost as much as one walking through it. A world now leaves out what hasn't changed since the
+newest world the client has.
 
-- Each input says the newest world the client has whole, every part of it, by when it was sent
-  (`seen`), and the bots' say so too, each tick, as a client's do.
-- The server remembers a second of what it sent each client, keeping the copy of the land it was in
-  and a hash of each player's and monster's piece (`Server::Delta`).
-- A player or monster whose piece is the same as in the world the client has goes by its id alone,
-  in `still_players` or `still_monsters`. The client keeps those as it has them, and as still near
-  it. Anyone in neither, nor held back by the budget (below), in a world that came whole, is gone,
-  as before. The ids come first in the world, in pieces of 128 at most (`kMostIds`), so that each
-  fits in a datagram however many there are.
-- For each client, the server keeps when its last worlds were sent, and in which copy of the land,
-  and for each piece in the last of them, its hash and since which world it's been the same in each
-  (`Remembered`, in `server/remembered.h`). A piece goes by its id when that's no later than the
-  world the client has, so it's one lookup, however far behind the client is, and each piece is
-  hashed once a tick, as it's serialized. Until episode 102, the server kept each world's hashes,
-  and looked for each piece in every world since the client's, a lookup each.
-- A world the server no longer remembers, or from another copy of a land, whose ids are its own, is
-  no help, and everything goes whole, as before. So does a world to a client that says nothing.
-- Each client's world is its own now, so the clients in a cell no longer share their datagrams.
+- Inputs carry the newest world the client has whole, with all its parts, by its send time (`seen`).
+  Bots send it per tick, as clients do.
+- The server remembers a second of what it sent a client, with the copy of the land and a hash of
+  each player and monster piece (`Server::Delta`).
+- A unit whose piece matches the client's world goes by its id in `still_players` or
+  `still_monsters`, and the client keeps those as it has them, still near it. In a whole world, a
+  unit in neither list and not held back by the budget (below) is gone. The ids lead the world, in
+  pieces of at most 128 (`kMostIds`), which fit in a datagram however many there are.
+- Per client, `Remembered` (`server/remembered.h`) keeps the send times and land copies of the last
+  worlds, and for each piece of the last one its hash and the world since which it has been
+  unchanged. A piece goes by its id when that world is no later than the client's, which is one
+  lookup however far behind the client is, and pieces are hashed once a tick as they're serialized.
+  Until episode 102 the server kept hashes per world and searched each world since the client's, a
+  lookup per world.
+- A world the server has forgotten, or one from another copy of a land, whose ids are its own, falls
+  back to sending all units whole. So does a client that reports no world.
+- Clients' worlds are their own, which ended datagram sharing among the clients in a cell.
 
-With forty bots on one machine (`nanommo_bot localhost localhost 40 5 1 udp`), the server sent
-16.8 KB a second to each before, and 7.6 KB after, from `nanommo_bytes_sent_total`. Those who
-move still go whole each tick, as a player walking changes where they are, and so their piece.
+With 40 bots on one machine (`nanommo_bot localhost localhost 40 5 1 udp`), the server sent 16.8 KB a
+second to a client before and 7.6 KB after, by `nanommo_bytes_sent_total`. Moving units still go whole
+each tick, since walking changes their position and with it their piece.
 
 ## A budget for each client
 
-Leaving out what hasn't changed saves little in a crowd that moves. Spread bots walk all the time,
-and the monsters they meet fight, so nearly every piece changed every tick, and a client got all of
-them whole, however many datagrams that came to, a player 90 metres off as often as one beside them.
-With 500 bots, each client got 170 KB a second, and at 1,200 the server spent 31 of its 59
-milliseconds a tick sending datagrams. Ryzom Core's frontend works to a budget instead, and so does
-each client's world now ([decision 52](decisions/0052-each-clients-world-takes-its-nearest-first-under-a-budget-of-bytes-a-tick.md)).
+Leaving out unchanged pieces saves little in a moving crowd. Spread bots walk constantly and the
+monsters they meet fight, which changes nearly all pieces each tick, and a client got them all whole
+however many datagrams that took, a player 90 m off as often as one beside them. With 500 bots a
+client got 170 KB a second, and at 1,200 the server spent 31 of its 59 ms a tick sending datagrams. A
+client's world now works to a budget, as Ryzom Core's frontend does
+([decision 52](decisions/0052-each-clients-world-takes-its-nearest-first-under-a-budget-of-bytes-a-tick.md)).
 
-- Each client's world takes at most 2,400 bytes of players and monsters whole a tick (`kBudget`, in
-  `server/budget.h`), two datagrams' worth, 48 KB a second. The ids, the client's own part in each
-  datagram and the NPCs, once a second, don't count.
-- Each tick a piece waits, one the client doesn't have as it is, or whose name is due, its priority
-  grows by ten thousand over its distance from the player in millimetres, from a tenth of a metre
-  (`Growth`), as in Olivier Cado's design of Ryzom's frontend, from 2002. The most owed go whole
-  first, until the budget's spent, and the last of them can take it over, so that no piece is too
-  big ever to go. A piece that goes, or that the client has as it is, starts again from nothing. So
-  one twice as near goes twice as often, up to every tick.
-- What's in the player's fight goes whatever the budget, and counts against it first. That's their
-  own unit, the monster and the player they've picked, a monster coming for them and a player
-  who's picked them, and a monster using a skill whose shape reaches them, so they see it in time
-  to step out.
-- What the budget holds back goes by its id, in `held_players` or `held_monsters`. The client keeps
-  those as it has them, as it does the still ones, so nobody's taken for gone, and draws them
-  walking on (see [Everyone else, a moment in the past](#everyone-else-a-moment-in-the-past)).
-- A piece held back isn't counted as sent. `Remembered` marks it held, and the client doesn't have
-  it until it next goes whole, as it kept what it had.
-- With room for all of them, they all go, as before, and the most owed come first only once there
-  isn't.
+- A world carries at most 2,400 bytes of whole players and monsters a tick (`kBudget` in
+  `server/budget.h`), two datagrams, 48 KB a second. The ids, the client's own part in each datagram
+  and the NPCs (once a second) don't count.
+- For each tick a piece waits, because the client lacks it as it is or its name is due, its priority
+  grows by `Growth`, after Olivier Cado's 2002 design of Ryzom's frontend. With `d` the distance from
+  the player in millimetres, that is `10000 / max(d, 100)`. The most owed go whole first until the
+  budget is spent, and the last of them may overrun it, which lets a piece of whatever size go. A
+  piece that goes, or that the client has as it is, resets to zero. One twice as near goes twice as
+  often, up to once a tick.
+- The player's fight goes regardless of the budget and is counted against it first. That covers the
+  player's own unit, the monster and player they've picked, a monster coming for them, a player who
+  has picked them, and a monster using a skill whose shape reaches them, which lets them see it in
+  time to step out.
+- Units the budget holds back go by their ids in `held_players` or `held_monsters`. The client keeps
+  those as it has them, as it does still ones, which keeps them from being taken for gone, and draws
+  them walking on (see [Everyone else, a moment in the past](#everyone-else-a-moment-in-the-past)).
+- A held-back piece doesn't count as sent. `Remembered` marks it held, and the client lacks it until
+  it next goes whole, keeping what it had.
+- With room for all, all go, and the ordering by priority matters once room runs out.
 
 | Message | Field | What |
 |---|---|---|
-| `World` | `held_players`, 31, and `held_monsters`, 32 | The players and monsters near you that have changed, which the server held back from this world for its budget, by their ids alone. Your client keeps them as it has them, and as still near you |
+| `World` | `held_players`, 31, and `held_monsters`, 32 | The changed players and monsters near you that the server held back from this world for its budget, by their ids. The client keeps them as it has them, still near you |
 
-With 500 bots spread over the island, on an Apple M4 Pro, each client gets 63 KB a second, where it
-got 170, and with 1,200 the server sends 61 MB a second, where it sent 177
-([Benchmarking](benchmarking.md#what-the-budget-saves)). There the budget holds back about two
-thirds of the players and monsters in each world. With 10 bots, or 100 at war, it holds back next
-to nothing.
+With 500 bots spread over the island, on an Apple M4 Pro, a client gets 63 KB a second, down from
+170, and with 1,200 the server sends 61 MB a second, down from 177
+([Benchmarking](benchmarking.md#what-the-budget-saves)). There the budget holds back about two thirds
+of the players and monsters in a world. With 10 bots, or 100 at war, it holds back next to none.
 
 ## A duel's messages
 
-A duel ([Gameplay](gameplay.md#duels)) is the first time what one client sends hurts another
-player, so the server keeps it to the two who said yes, and checks the rest as it does a trade.
+A duel ([Gameplay](gameplay.md#duels)) lets one client's input hurt another player. The server keeps
+that to the two who accepted, and checks the rest as it does a trade.
 
 | Message | Field | What |
 |---|---|---|
-| `Input` | `duel`, 19 | An ask, by name, a yes, a no or a yield, once, over TCP |
-| `Input` | `target_player`, 20 | The player picked, with each input, beside the monster's `target`. The world keeps it only for the opponent in a duel that's started, or an enemy at war (below), so it can't hurt anyone else |
-| `World` | `duel`, 27 | Who with, by name and id, how far it's got, the countdown's milliseconds and the flag. On its own, over TCP, to both sides, as it's asked for, at each second of the countdown, and as it starts and ends, with nobody in it once it's over |
-| `Player` | `target_player`, 16 | While they use a skill in a duel, the player it's for, so that its fx land on them on everyone's screen, as `target` does for a monster |
-| `Input` | `drawn`, 21 | When, on the server's clock, in microseconds, the client was drawing everyone else as it sent it, with each numbered input. A blow on the opponent is checked against where they were then (below) |
+| `Input` | `duel`, 19 | An ask by name, a yes, a no or a yield, once, over TCP |
+| `Input` | `target_player`, 20 | The picked player, with each input, beside the monster `target`. The world keeps it for the opponent in a started duel, or an enemy at war (below), and drops it otherwise |
+| `World` | `duel`, 27 | The opponent by name and id, the stage, the countdown in milliseconds and the flag. Sent alone, over TCP, to both sides, when asked, at each second of the countdown, at the start and at the end, the last with the opponent empty |
+| `Player` | `target_player`, 16 | During a skill in a duel, the player it's aimed at, which lands its fx on them on all screens, as `target` does for a monster |
+| `Input` | `drawn`, 21 | With each numbered input, the server-clock time in microseconds at which the client was drawing everyone else. A blow on the opponent is checked against where they were then (below) |
 
 ## A war's messages
 
 A guild war ([Gameplay](gameplay.md#guild-wars)) lets the players of two guilds hurt each other
-without a duel, so `Input`'s `target_player`, 20, is kept for a player of the guild at war with
-yours too, and a blow on them is checked as a duel's is (below).
+outside a duel, which makes the world keep `Input`'s `target_player`, 20, for a player of the guild at
+war with yours too, with blows checked as in a duel (below).
 
 | Message | Field | What |
 |---|---|---|
-| `GuildAction` | `war`, 11 | A leader's ask, by the other guild's name, or a yes, as asking back is, once, over TCP |
-| `Guild` | `war`, 4 | The guild's war, with its news, a `GuildWar`. It has the enemy guild, by name, `kills` and `enemy_kills`, from your side, as MySQL has them, a few seconds behind, and `left`, the seconds it had left, which the client counts down from. Nothing, for no war |
+| `GuildAction` | `war`, 11 | A leader's ask, by the other guild's name, or a yes, which asking back also is, once, over TCP |
+| `Guild` | `war`, 4 | The guild's war, a `GuildWar`, with the enemy guild by name, `kills` and `enemy_kills` from your side as MySQL has them (a few seconds behind), and `left`, the seconds left, which the client counts down from. Empty without a war |
 
-The news comes as the war starts, as its score moves, and as it ends, as the world reads its wars
-every five seconds. Each kill is a line from nobody in both guilds' chat, on `CHANNEL_GUILD`, which
-the client shows in green, after `[Guild]`.
+The news comes as the war starts, as its score moves and as it ends, since the world reads its wars
+at five-second intervals. A kill is a line from nobody in both guilds' chat on `CHANNEL_GUILD`, which the
+client shows in green after `[Guild]`.
 
 ## What crafting sends
 
-Crafting ([Gameplay](gameplay.md#crafting)) changes the bag, so the server checks it as it does a
-move in the bag, and the client says no more than which recipe.
+Crafting ([Gameplay](gameplay.md#crafting)) changes the bag, which the server checks as it does a bag
+move, while the client names the recipe and leaves the rest to the server.
 
 | Message | Field | What |
 |---|---|---|
-| `Input` | `craft`, 22 | A `CraftAction` with `start`, a recipe by its id, or `stop`, once, over TCP. Three at once, and then one a second |
-| `World` | `crafting`, 29 | While you're making something, a `Crafting` with the `recipe`, by its id, and `done`, how long you've been at it, in milliseconds, which the client fills its bar from, with the recipe's seconds from its content. In your own part of every world, as `respawn` is, up to 15 bytes, which each datagram leaves room for. Nothing, while you're making nothing |
+| `Input` | `craft`, 22 | A `CraftAction` with `start`, a recipe by its id, or `stop`, once, over TCP. Three at once, then one a second |
+| `World` | `crafting`, 29 | While you're making something, a `Crafting` with the `recipe` id and `done`, the milliseconds spent on it, from which the client fills its bar using the recipe's seconds from its content. In your own part of all worlds, as `respawn` is, up to 15 bytes, which datagrams leave room for. Empty while you're idle |
 
-What's made goes into the bag, which comes as it always does, once its revision moves, and why
-something couldn't be made, or that it was, is a line from nobody.
+The result goes into the bag, which is sent as usual once its revision moves. Success or the reason
+for a failure is a line from nobody.
 
 ## A character's looks
 
-A player chooses how their character looks as they make them
-([Gameplay](gameplay.md#making-a-character)), and it never changes, so the looks go as four small
-numbers, a `Looks`. They are `build`, a place in the rig's builds, and `skin`, `hair_color` and
-`hair`, places in the figures file's lists. Each client wraps each round to what its lists have, so
-any number draws as a look there is, the same on every client in the world, and there's nothing for
-the servers to check but that it fits its column ([Accounts](accounts.md#characters)).
+Looks are chosen once, at character creation ([Gameplay](gameplay.md#making-a-character)), and go as
+four small numbers in a `Looks`. They are `build`, a place in the rig's builds, and `skin`,
+`hair_color` and `hair`, places in the figures file's lists. Clients wrap each place round to the
+length of their lists, which makes all numbers draw as a real look, the same on all clients in a
+world, and leaves the servers to check that it fits its column ([Accounts](accounts.md#characters)).
 
 | Message | Field | What |
 |---|---|---|
-| `LoginRequest` | `looks`, 13 | With `create_character` and the name, the looks chosen. None, as from a bot, and the character's id picks them |
-| `CharacterListing` | `looks`, 9 | Each character's, for the characters' screen to draw them in, unless it's from before there were looks to choose |
-| `Player` | `looks`, 17 | Everyone's near you, once a second, with the name, which the client keeps in between, as it does the name. A player with their name and no looks has none, as from before there were looks to choose. Your own part of each world leaves them out, as it does your name |
+| `LoginRequest` | `looks`, 13 | With `create_character` and the name, the chosen looks. Absent, as from a bot, the character's id picks them |
+| `CharacterListing` | `looks`, 9 | Each character's, for the characters screen to draw them in, unless it predates looks |
+| `Player` | `looks`, 17 | Of everyone near you, once a second with the name, which the client keeps in between as it keeps the name. A player with a name and no looks predates them. Your own part of a world leaves them out, as it does your name |
 
 ## Giving up a quest
 
-The quest log, on T, gives up a quest ([Gameplay](gameplay.md#quests)), which takes no NPC, so the
-client says no more than which.
+The quest log (T) gives up a quest ([Gameplay](gameplay.md#quests)) without an NPC, which leaves the
+client to name the quest.
 
 | Message | Field | What |
 |---|---|---|
-| `Input` | `give_up`, 23 | A quest you're on, by its id in the quests file, once, over TCP. The world takes it off you, kills and all, and your quests come again, as `World`'s `quests`, 17, at their next revision. Zero, the default, gives up nothing |
+| `Input` | `give_up`, 23 | A quest you're on, by its id in the quests file, once, over TCP. The world removes it with its kills, and your quests come again as `World`'s `quests`, 17, at their next revision. Zero, the default, gives up none |
 
-Giving up a quest you're not on, or one you've turned in, is a line from nobody that says "You're
-not on that quest."
+Giving up a quest you're not on, or one already turned in, gets a line from nobody.
 
 ## A faction's messages
 
-A player swears to a faction at its herald ([Gameplay](gameplay.md#factions)), once, so the
-client says no more than which herald, and everyone near sees the faction as they see a guild.
+A player swears to a faction once, at its herald ([Gameplay](gameplay.md#factions)). The client names
+the herald, and players near see the faction as they see a guild.
 
 | Message | Field | What |
 |---|---|---|
-| `Input` | `enlist`, 24 | A herald, by the NPC's id, once, over TCP. The world checks it as it does a trainer, for an NPC in your land, within talking reach, who's a herald, and you in no faction yet. Zero, the default, swears to nothing |
-| `Player` | `faction`, 18 | The faction they've sworn to, by its id in the factions file, of everyone near you, once a second, with the name, which the client keeps in between, as it does a guild. A player with their name and no faction is in none. Your own part of each world leaves it out, as it does your name |
-| `Arg` | `faction`, 11 | A faction in a server's sentence, by its id, "You've joined $0.", which the client names in its player's language, in the context `faction 1` |
+| `Input` | `enlist`, 24 | A herald, by the NPC's id, once, over TCP. The world checks it as it does a trainer, for an NPC in your land, within talking reach, who is a herald, and for you to be in no faction yet. Zero, the default, swears to none |
+| `Player` | `faction`, 18 | The faction id, from the factions file, of players near you, once a second with the name, which the client keeps in between as it does a guild. A player with a name and no faction is in none. Your own part of a world leaves it out, as it does your name |
+| `Arg` | `faction`, 11 | A faction in a server sentence, by its id, which the client names in its player's language, in the context `faction 1` |
 
-What's refused is a line from nobody. It's "Nobody here swears players to a faction.", "You're too
-far away to talk to the Herald of Concordia." or "You're sworn to Concordia already.". A faction is a
-byte or two in each player's piece of a full world, and nothing in the worlds between.
+A refusal (not a herald here, too far away, or sworn already) is a line from nobody. A faction is a
+byte or two in a player's piece of a full world, and absent from the worlds between.
 
 ## Campus Martius's messages
 
-A sworn player goes to their world's Campus Martius with their faction's herald
-([Gameplay](gameplay.md#campus-martius)), which is another instance of the world, so they go there,
-and back, with a `Move`, as in a handover ([Worlds](worlds.md#campus-martius)).
+A sworn player goes to their world's Campus Martius by their faction's herald
+([Gameplay](gameplay.md#campus-martius)). Campus Martius is another instance of the world, and the
+player goes there and back with a `Move`, as in a handover ([Worlds](worlds.md#campus-martius)).
 
 | Message | Field | What |
 |---|---|---|
-| `Input` | `march`, 25 | A herald, by the NPC's id, once, over TCP. The world checks it as it does an oath: an NPC in your land, within talking reach, who's a herald, and you alive and sworn to their faction, and then that Campus Martius is open, as Consul has it, with over a minute left. Zero, the default, goes nowhere |
-| `World` | `move`, 15 | Where to go, a host, a port and a token, as a handover sends: to Campus Martius from the herald, and back to the world as it closes, or as Campus Martius stops |
-| `World` | `battle`, 30 | While Campus Martius is open, a `Battle`, in your own part of every world, as the sky is, in the world and in Campus Martius: `left`, the seconds it has left, and in Campus Martius, `kills`, each faction's, by its id, `points`, 3, the faction that holds each of its standards, by the standard's id in the campus file, with none for one its warden holds still, `score`, 4, each faction's score, and `towers`, 5, each faction's towers standing. Up to 150 bytes, which each datagram leaves room for. Nothing while it's closed |
-| `Monster` | `faction`, 15 | The faction a unit of Campus Martius's field fights for, a standard's guardian or a tower, by its id, and none for a warden or any other monster. In every piece, as it's two bytes on the few that have one |
+| `Input` | `march`, 25 | A herald, by the NPC's id, once, over TCP. The world checks it as it does an oath (an NPC in your land, within talking reach, who is a herald, with you alive and sworn to its faction), then that Campus Martius is open, as Consul has it, with over a minute left. Zero, the default, goes nowhere |
+| `World` | `move`, 15 | A host, a port and a token, as a handover sends, to Campus Martius from the herald, and back to the world as it closes or as the Campus Martius instance stops |
+| `World` | `battle`, 30 | While Campus Martius is open, a `Battle` in your own part of all worlds, as the sky is, both in the world and in Campus Martius. It has `left`, the seconds left, and in Campus Martius alone `kills` per faction id, `points`, 3, the faction holding each standard by the standard's id in the campus file (none while its warden holds it), `score`, 4, per faction, and `towers`, 5, the towers standing per faction. Up to 150 bytes, which datagrams leave room for. Absent while closed |
+| `Monster` | `faction`, 15 | The faction a unit of the field fights for, a standard's guardian or a tower, by its id, and none for a warden or other monsters. In all pieces, as it's two bytes on the few that have one |
 | `Arg` | `point`, 12 | A standard in Campus Martius, by its id in the campus file, in a sentence such as "$0 has taken the $1.", which the client names in its player's language |
 
-The standards' bosses and the towers go to the clients as monsters, with the monsters' ids, as the field takes its
-ids from the same count as its world's monsters, so none of them has a monster's id, and with the
-monsters' key in what the server remembers each client has, `1 << 32` and the id. So the budget
-sends them as it sends monsters, and the client draws, picks and frames them, shows their skills
-and puts up their bars as it does a boss's, with nothing of their own in the protocol but their
-faction. A tower goes as a monster of its kind, the Tower, at its place, with its health, and as
-dead once it's fallen, so the client draws its stump and doesn't pick it. It fights nobody and
-reaches nobody, so it's in nobody's fight but whoever has picked it. Their entities never go to the
-clients, as EnTT gives a destroyed entity's index to the next it makes, and a guardian that rises in
-a warden's place has an id of its own.
+The standards' bosses and the towers go to the clients as monsters with monster ids. The field takes
+its ids from the same counter as its world's monsters, which keeps them clear of real monsters' ids,
+and they use the monsters' key in `Remembered`, `1 << 32` and the id. The budget sends them as it
+sends monsters, and the client draws, picks and frames them, shows their skills and puts up their bars
+as for a boss, with their faction as their one addition to the protocol. A tower goes as a monster of
+its kind, the Tower, at its place with its health, and as dead once it has fallen, which makes the
+client draw its stump and stop picking it. It fights and reaches no one, which keeps it out of all
+fights but that of whoever picked it. Their EnTT entities stay on the server, since EnTT gives a
+destroyed entity's index to the next it makes, and a guardian that rises in a warden's place has an id
+of its own.
 
-What's refused is a line from nobody: "Only those sworn to Concordia go to Campus Martius with the
-Herald of Concordia.", "Campus Martius is closed." or "Campus Martius closes in under a minute.". A
-modified client gets nothing from saying hello to Campus Martius with a token of its own, as from
-the login server. It's turned away, with its lease released, unless it's sworn, and a sworn one is at
-its faction's base, as a march would have it, and saved by its herald as anyone there is. What a player
-sends after their `Move`, before they've gone, is dropped, as it's the other instance's to play.
+A refusal (wrong faction, closed, or a minute or less left) is a line from nobody. A modified client
+that says hello to Campus Martius with its own token, as from the login server, is turned away with
+its lease released unless it is sworn, and a sworn one lands at its faction's base, as a march would
+put it, and is saved by its herald like the others there. Input a player sends after their `Move`,
+before they've left, is dropped, since the other instance plays them by then.
 
 ## Blows where the attacker saw them
 
-A client draws everyone else 100 milliseconds in the past (above), and its keys reach the server a
-round trip after the world they answer left it, so by the time a blow lands, the player it was
-aimed at has moved on from where the attacker saw them. Running, at 3.1 metres a second, with a
-round trip of 50 to 200 milliseconds, that's 0.5 to 0.9 metres, against a sword's reach of 1.6, so a
-blow that looked in reach misses, and one that looked as if it would miss can land. Making up for
-it is called lag compensation, and the server does it for the blows of a duel or a war.
+A client draws everyone else 100 ms in the past (above), and its keys reach the server a round trip
+after the world they answer left it, which means the target has moved on from where the attacker saw
+them by the time a blow lands. Running at 3.1 m/s with a round trip of 50 to 200 ms, that is 0.5 to
+0.9 m, against a sword reach of 1.6 m, enough for a blow that looked in reach to miss and one that
+looked out of reach to land. The server makes up for it (lag compensation) for blows in a duel or a
+war.
 
-- Each World keeps where each of its players is after each step, for the last second, by a clock of
-  its own that goes on a step at a time (`server/history.h`). It gives where they were at any time
-  in that second, between the ticks on either side.
-- Each numbered input says when, on the server's clock, its client was drawing everyone else as it
-  sent it (`drawn`), which is 100 milliseconds before the newest world, as the clocks go
-  (`Interpolation::Drawn`). As the input is applied, the server takes how far behind its own clock
-  that is.
-- A player's blows on their duel opponent, or an enemy at war, are checked against where that
-  player was that long before, for the reach and the arc, and the aim and the run-up, which go by
-  where the one picked is. Nobody's moved, as the history is only looked at.
-- A client can say anything, so the server believes 200 milliseconds at most
-  (`Inputs::kMostRewind`), which is the 100 a client draws everyone in the past, and a round trip
-  of up to 100. A time further back is 200 milliseconds, and a time ahead of the server's clock is
-  now, as is an input that doesn't say, as a bot's.
-- A monster is hit where it is, as a blow pushes and throws it from there. It stands still to swing,
-  and comes to whoever hurt it, so where a client drew it a moment ago is near enough.
+- A World keeps where its players were after each step for the last second, by its own step clock
+  (`server/history.h`), and gives where they were at a time in that second, between the ticks on
+  either side.
+- A numbered input carries when, on the server clock, its client was drawing everyone else (`drawn`),
+  which is 100 ms before the newest world, by the clock offset (`Interpolation::Drawn`). As the input
+  is applied, the server takes how far behind its own clock that is.
+- A player's blows on their duel opponent or an enemy at war are checked against where that player
+  was that long before, for the reach and the arc, while the aim and the run-up go by where the
+  picked player is now. The history is read alone, and no one is moved.
+- The server believes at most 200 ms (`Inputs::kMostRewind`), the 100 ms a client draws in the past
+  plus a round trip of up to 100 ms. A time further back counts as 200 ms, and a time ahead of the
+  server clock counts as now, as does an input without one, such as a bot's.
+- A monster is hit where it is, since a blow pushes and throws it from there. It stands still to swing
+  and comes to whoever hurt it, which keeps where a client drew it a moment ago near enough.
 
-The cost falls on the player who's hit. Running off, out of reach on their own screen, they can
-still be hit where they were up to 200 milliseconds before, 0.62 metres behind them at a run. A
-client can always say it's the most behind, so a modified one gets that whatever its network, about
-100 milliseconds more than a client beside the server (`stale`, below). Over a round trip of 100
-milliseconds, a player has to lead a runner a little, as everyone did before. Why it's 200
-milliseconds, and duels only, is
+The cost falls on the player who is hit. Running off, out of reach on their own screen, they can still
+be hit where they were up to 200 ms before, 0.62 m behind them at a run. A modified client can always
+claim the maximum, which gains it about 100 ms over a client beside the server whatever its network
+(`stale`, below). Over a round trip of 100 ms, a player still has to lead a runner a little, as before.
+Why it is 200 ms, and duels alone, is
 [decision 34](decisions/0034-duel-blows-are-checked-where-the-attacker-saw-the-target.md).
 
-To see it, put a delay on the server's packets with the `netem` service, start a duel, and have
-the other player run out of reach as a blow comes.
+To try it, delay the server's packets with the `netem` service, start a duel, and have the other
+player run out of reach as a blow comes.
 
 ## The sky
 
-Each player's own part of the world carries the sky over their land, `World`'s `sky` (28), with the
-time of day, the weather, how strong it is, and the wind ([Graphics](graphics.md#day-and-night),
-[decision 0037](decisions/0037-the-server-owns-the-sky.md)). The server works it out from the wall
-clock (`server/weather.h`), so it's nothing to keep, and it's about 25 bytes, so it goes in every
-world, and a client that loses one has it again a twentieth of a second later. `Parts` keeps the
-newest world's. A game master can pin the time, the weather or the wind over a land with `/time`,
+A player's own part of the world carries the sky over their land, `World`'s `sky` (28), with the time
+of day, the weather, its strength and the wind ([Graphics](graphics.md#day-and-night),
+[decision 0037](decisions/0037-the-server-owns-the-sky.md)). The server computes it from the wall
+clock (`server/weather.h`), which leaves no state to keep, and at about 25 bytes it goes in all
+worlds, which lets a client that loses one have it again a twentieth of a second later. `Parts` keeps
+the newest world's. A game master can pin the time, the weather or the wind over a land with `/time`,
 `/weather` and `/wind` ([Game masters](gameplay.md#game-masters)), which the server keeps as a
-`SkyOverride` per land and lays over what the clock gives, until they let go of it.
+`SkyOverride` per land and lays over the clock's sky until released.
 
 ## The servers' sentences
 
-What the servers say, a refusal, a guild's news, what a monster dropped, or a login server's error,
-goes as a `Message`, for the client to say in its player's language
+What the servers say (a refusal, a guild's news, a drop, a login server error) goes as a `Message` for
+the client to say in its player's language
 ([Translations](translations.md#the-servers-sentences),
 [decision 0046](decisions/0046-the-servers-send-their-sentences-as-their-english-and-args-for-the-client-to-translate.md)).
 It holds its English, which is its key, with `$0` to `$9`, and its args.
 
 | Message | Field | What |
 |---|---|---|
-| `Message` | `text`, 1 | The English, with a placeholder for each arg, or a plural's English for one |
-| `Message` | `plural`, 2, and `count`, 3 | A plural's English for any other count, and the count, which picks its form |
-| `Message` | `args`, 4 | An `Arg` for each placeholder, in order |
-| `Arg` | `number`, 1, `name`, 2, or `phrase`, 3 | A number, a name a player gave or a version, as it is, or a `Message` of its own, such as so much gold, or the rest of a list |
-| `Arg` | `item`, 4, `monster`, 5, `npc`, 6, `quest`, 7, `skill`, 8, `slot`, 9, or `faction`, 11 | The content's, by its id, a kind of monster or of NPC by its kind's, or a slot of the bag, which the client names in its player's language |
-| `Arg` | `count`, 10 | With an item or a monster, so many of it, "a Bone" or "3 Bones". None, its name alone |
+| `Message` | `text`, 1 | The English, with a placeholder per arg, or a plural's English for one |
+| `Message` | `plural`, 2, and `count`, 3 | A plural's English for other counts, and the count, which picks its form |
+| `Message` | `args`, 4 | An `Arg` per placeholder, in order |
+| `Arg` | `number`, 1, `name`, 2, or `phrase`, 3 | A number, a name a player gave or a version, as it is, or a nested `Message`, such as an amount of gold or the rest of a list |
+| `Arg` | `item`, 4, `monster`, 5, `npc`, 6, `quest`, 7, `skill`, 8, `slot`, 9, or `faction`, 11 | Content by its id, a kind of monster or of NPC by its kind, or a bag slot, which the client names in its player's language |
+| `Arg` | `count`, 10 | With an item or a monster, a quantity, "a Bone" or "3 Bones". Absent, the name alone |
 | `Chat` | `message`, 4 | A line from nobody, in place of `text`, which is what players say |
 | `Chat` | `npc`, 5 | An NPC who speaks, in place of `name`, by its kind, as a storyteller does |
-| `LoginReply` | `why`, 7 | Why not, as a `Message`, beside `error`, 3, its English, which a client from before 0.96.0 reads |
+| `LoginReply` | `why`, 7 | The reason, as a `Message`, beside `error`, 3, its English, which a client from before 0.96.0 reads |
 
-A message is about the size of the line it replaces. It has its English, with placeholders where
-the names were, and a few bytes for each arg, and goes over TCP, as the lines did.
+A message is about the size of the plain line it replaced, with placeholders where the names were and
+a few bytes per arg, and goes over TCP as the lines did.
 
 ## What a modified client can try
 
-The client runs on the player's machine, so anything it sends can be made up. `nanommo_cheat` is
-the server's red-team client, a player without a window, who breaks the client's rules one way at a
-time and prints what it gets for it (`tools/cheat/main.cc`). It runs beside the servers, with an
-account of its own, as `nanommo_cheat <name> <password> <cheat>`. For a trade, a duel or a war, it
-names a partner too, as `nanommo_cheat <name> <password> <cheat> <partner>`, and the partner runs
-`take` for a trade, for a duel says yes in their client, or runs `duel`, and for a war runs `feed`.
+The client runs on the player's machine, which lets a modified one send whatever it likes.
+`nanommo_cheat` (`tools/cheat/main.cc`) is the server's red-team client, a windowless player that
+breaks one client rule at a time and prints what it gets. It runs beside the servers with an account
+of its own, as `nanommo_cheat <name> <password> <cheat>`. For a trade, a duel or a war it also names a
+partner, as `nanommo_cheat <name> <password> <cheat> <partner>`, and the partner runs `take` for a
+trade, accepts in their client or runs `duel` for a duel, and runs `feed` for a war.
 
-| Cheat | What it sends | What it gets |
-|---|---|---|
-| `speed` | Three running inputs a tick, where the client sends one | 3.1 m/s, as running does, because the server applies one input a tick (`ServerTest.MoreInputsThanTicksDontRunFaster`) |
-| `teleport` | A direction of 1000, then one that isn't a number | 3.1 m/s, as a direction is scaled back to a length of one, and one that isn't a number is ignored, so the last keys go on |
-| `reach` | A swing at a monster 20 metres away | No hit from there, as the server runs the player up to the monster first |
-| `rapid` | Its first skill ten times a tick | No more hits than using it once it's ready, as the cooldowns are the server's |
-| `cancel` | Its weapon into the bag as each blow lands, and back two ticks later | Nothing, from 0.72.0, as a skill keeps the timings of the weapon it started with, so a swing whose blow has landed plays out (`World.PuttingTheWeaponAwayAfterItsBlowDoesntSwingSooner`). Before, the next swing started as soon as the weapon was back, about twice as often |
-| `swap` | Its sword offered from the bag, and once the partner's ready, a move of the sword to another slot, and its own ready | Nothing, from 0.75.0, as a place that's offered is held until the trade's over, so the move is refused, and the partner gets the sword (`Trades.WhatsOfferedStaysWhereItIsUntilTheTradesOver`). The trade gives nothing unless each place still has what was offered (`Trades.AnItemMovedAfterItsOfferedIsntGivenTwice`). Before, the partner got the copy made at the offer, and the sword stayed too, which made three swords from two |
-| `run` | Its sword offered, and once the partner's ready, its own ready, and it leaves at once | Nothing, from 0.75.0, because a trade saves both bags, together, as it's done, and a player who leaves is saved as they go, so it comes back without the sword (`ServerTest.ATradeAndALeaveLeaveOneSword`). Before, it left before the tick that would have saved its bag, and came back to the bag Redis had from before the trade, which made three swords from two |
-| `twice` | A hello to the world's second instance too, with a token of its own, each second for twenty seconds until it's let in, and its sword traded away on the first, which it leaves. On the second, which loaded its bag before the trade, a move of the sword into the bag | Nothing, from 0.79.0, because a character plays on one instance at a time, the one that has their lease, so the second turns it away, and the trade goes as it should (`ServerTest.ACharacterPlaysOnOneInstanceAtATime`). Should the first stall for longer than a lease, the second can take it, and the first can't save it any more, and drops it (`ServerTest.AnInstanceDropsAPlayerWhoseLeaseItsLost`). Before, each instance saved it as it had it, and the second saved its bag from before the trade over the trade, which made three swords from two |
-| `stale` | In a duel, with each input, that its client drew everyone a second before its newest world, where a client says 100 milliseconds, to hit its opponent where they were a second ago | No more than 200 milliseconds back, from 0.82.0, which the server believes at most (`Inputs.AClaimFurtherBackThanTheMostIsTheMost`), so its blows land within reach of where its opponent was then, and not of where they were a second ago (`ServerTest.ADuelBlowLandsWhereTheClientDrewThemUpToTheMost`). It prints what it says, with how far off its opponent was then and is now, and each blow that lands. That's 100 milliseconds more than a client beside the server says, 0.31 metres on a runner |
-| `farm` | In a war with the partner, a friend in the other guild, who runs `feed` and so stands still until it's killed, comes back as soon as it can and walks back. `farm` picks them and swings each tick | 2 kills of 17 scored in six and a half minutes, from 0.92.0, as a victim scores for a war once every five minutes at most (`Wars.AVictimScoresOnceEveryFiveMinutes`). The kills still happen. Before, each one scored, which made 15 to 0 in six minutes, 2.6 a minute, for as long as the war lasts |
+| Cheat | Sends | Result | Since | Before |
+|---|---|---|---|---|
+| `speed` | Three running inputs a tick | 3.1 m/s, the running speed, as the server applies one input a tick (`ServerTest.MoreInputsThanTicksDontRunFaster`) | | |
+| `teleport` | A direction of 1000, then a NaN | 3.1 m/s, since directions are scaled to unit length and a NaN is ignored, which keeps the last keys in force | | |
+| `reach` | A swing at a monster 20 m away | No hit from there, as the server runs the player up to the monster first | | |
+| `rapid` | Its first skill ten times a tick | No more hits than at its cooldown, which the server keeps | | |
+| `cancel` | Its weapon into the bag as each blow lands, back two ticks later | No faster swings, as a skill keeps the timings of the weapon it started with and a landed swing plays out (`World.PuttingTheWeaponAwayAfterItsBlowDoesntSwingSooner`) | 0.72.0 | The next swing started once the weapon was back, about twice as often |
+| `swap` | Its sword offered, then, with the partner ready, a move of the sword to another slot and its own ready | An offered place is held until the trade ends, which refuses the move and gives the partner the sword (`Trades.WhatsOfferedStaysWhereItIsUntilTheTradesOver`). A trade completes when all places still hold what was offered (`Trades.AnItemMovedAfterItsOfferedIsntGivenTwice`) | 0.75.0 | The partner got the copy made at the offer while the sword stayed, three swords from two |
+| `run` | Its sword offered, then, with the partner ready, its own ready and an immediate logout | A trade saves both bags together as it completes, and a leaving player is saved as they go, which brings it back without the sword (`ServerTest.ATradeAndALeaveLeaveOneSword`) | 0.75.0 | It left before the tick that would have saved its bag and came back to the pre-trade bag in Redis, three swords from two |
+| `twice` | A hello to the world's second instance with its own token, once a second for 20 s until let in, while it trades its sword away on the first and leaves. On the second, which loaded its bag before the trade, a move of the sword into the bag | A character plays on the instance holding its lease, which makes the second turn it away and lets the trade stand (`ServerTest.ACharacterPlaysOnOneInstanceAtATime`). If the first stalls past a lease, the second can take the character and the first, unable to save it, drops it (`ServerTest.AnInstanceDropsAPlayerWhoseLeaseItsLost`) | 0.79.0 | Both instances saved it, and the second wrote its pre-trade bag over the trade, three swords from two |
+| `stale` | In a duel, a `drawn` a second before its newest world (a client says 100 ms), to hit its opponent where they were a second ago | Capped at 200 ms (`Inputs.AClaimFurtherBackThanTheMostIsTheMost`), and blows land within reach of where the opponent was then (`ServerTest.ADuelBlowLandsWhereTheClientDrewThemUpToTheMost`). It prints its claim, the opponent's distance then and now, and the blows that land. The gain over a client beside the server is 100 ms, 0.31 m on a runner | 0.82.0 | |
+| `farm` | In a war with a friend in the other guild, who runs `feed` (stands still until killed, respawns at once and walks back), picks them and swings each tick | 2 kills of 17 scored in 6.5 minutes, as a victim scores for a war once per five minutes at most (`Wars.AVictimScoresOnceEveryFiveMinutes`). The kills still happen | 0.92.0 | All scored, 15 to 0 in six minutes, 2.6 a minute, for as long as the war lasted |
 
-`walk`, `fight`, `swing`, `take`, `duel` and `feed` keep the rules, to compare with. Why the server
-checks everything is [decision 25](decisions/0025-the-server-checks-what-a-client-asks-for.md), how
-a trade is checked and saved, [decision 28](decisions/0028-a-trade-is-checked-against-the-bags-and-saved-as-one.md),
-why a character plays on one instance at a time,
-[decision 31](decisions/0031-a-character-is-leased-to-one-instance-at-a-time.md), and why a victim
-scores once every five minutes, [decision 42](decisions/0042-a-war-kill-counts-once-and-nobody-leaves-a-war.md).
+`walk`, `fight`, `swing`, `take`, `duel` and `feed` keep the rules, for comparison.
+
+| Decision | Topic |
+|---|---|
+| [25](decisions/0025-the-server-checks-what-a-client-asks-for.md) | The server checks what a client asks for |
+| [28](decisions/0028-a-trade-is-checked-against-the-bags-and-saved-as-one.md) | How a trade is checked and saved |
+| [31](decisions/0031-a-character-is-leased-to-one-instance-at-a-time.md) | A character plays on one instance at a time |
+| [42](decisions/0042-a-war-kill-counts-once-and-nobody-leaves-a-war.md) | A victim scores once per five minutes |

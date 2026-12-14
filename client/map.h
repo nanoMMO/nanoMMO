@@ -15,9 +15,10 @@
 
 namespace nanommo {
 
-/// The land from above, north up, a pixel a metre: its ground in the land's
-/// colours, shaded by its slopes, and its sea.
-Image DrawLand(const Terrain& terrain, int land);
+/// The land from above, north up, LandMap::kPixelsPerMetre pixels a metre,
+/// which past the shore is the overhead picture of it that Renderer::Overhead
+/// draws, with its sea painted from shallow to deep and foam along the shore.
+Image DrawLand(const Terrain& terrain, int land, const Image& overhead);
 
 /// How the minimap's view is turned: north up, or with what's ahead of the
 /// camera up, as the player chooses.
@@ -30,6 +31,8 @@ class LandMap {
  public:
   /// In metres from you to the minimap's rim, at each of its zooms.
   static constexpr std::array<float, 3> kZooms = {25.0f, 45.0f, 80.0f};
+  /// How sharp the land's texture is.
+  static constexpr int kPixelsPerMetre = 4;
   static constexpr float kWidest = 6.0f;
 
   LandMap() = default;
@@ -38,8 +41,10 @@ class LandMap {
   LandMap(const LandMap&) = delete;
   LandMap& operator=(const LandMap&) = delete;
 
-  /// Draws the land into the texture, in place of the last one.
-  void Build(const Terrain& terrain, int land);
+  /// Draws the land's map, in place of the last one, from a picture of it from
+  /// above, north up, such as Renderer::Overhead draws, which the map takes and
+  /// unloads.
+  void Build(const Terrain& terrain, int land, Image overhead);
 
   /// The minimap, with the picked monster, your destination and standards in
   /// their holders' colours, turned with the camera if chosen. top_left is its

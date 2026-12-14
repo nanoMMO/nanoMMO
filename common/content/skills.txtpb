@@ -4,6 +4,7 @@
 starting: 1
 attack: 5
 
+# --8<-- [start:thrust]
 skills {
   id: 1
   name: "Thrust"
@@ -80,6 +81,7 @@ skills {
     }
   }
 }
+# --8<-- [end:thrust]
 skills {
   id: 2
   name: "Kick"

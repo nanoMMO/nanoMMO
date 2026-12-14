@@ -438,7 +438,11 @@ int main(int argc, char* argv[]) {
                         nanommo::kLands[land].islet);
         renderer.set_terrain(*terrain, land);
         renderer.set_cubes(nanommo::GateCubes(*terrain, land));
-        land_map.Build(*terrain, land);
+        // The map is the world as it looks from above, drawn once here.
+        land_map.Build(
+            *terrain, land,
+            renderer.Overhead(static_cast<int>(2.0f * terrain->half_size()) *
+                              nanommo::LandMap::kPixelsPerMetre));
         std::cout << "nanommo client: in the " << nanommo::kLands[land].name
                   << '\n';
         // What we picked, and where we walked to, were the last land's.
@@ -480,6 +484,11 @@ int main(int argc, char* argv[]) {
         }
       }
       prediction.Settle(GetFrameTime());
+      // The camera follows us, which would make the world jump with each tick
+      // if we were drawn where the last one left us.
+      const bool steered = world.steered();
+      prediction.Lead(*terrain, steered ? 0.0f : keys.x,
+                      steered ? 0.0f : keys.z, keys_run, input_clock);
       std::vector<nanommo::Figure> figures = animator.Update(
           nanommo::Predicted(interpolation.Shown(world, GetTime()), prediction,
                              keys.x, keys.z, keys_run),

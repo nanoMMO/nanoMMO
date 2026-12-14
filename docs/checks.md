@@ -2,46 +2,55 @@
 
 ## Code style
 
-The code follows [Google's C++ style guide](https://google.github.io/styleguide/cppguide.html).
-clang-format lays it out, and cpplint checks the rest. `docker build --target lint .` runs both, as
-CI does, and `scripts/po.py check`, which checks the translations, both that the template, with the
-client's strings and the servers' sentences, and each language's file are up to date, and that
-each translation is one the client can show (see [Translations](translations.md#the-workflow)).
+The code follows [Google's C++ style guide](https://google.github.io/styleguide/cppguide.html), laid
+out by clang-format and checked by cpplint. `docker build --target lint .` runs both, as CI does, with
+`scripts/po.py check`, which checks that the translation template (client strings and server
+sentences) and each language file are up to date, and that the client can show each translation
+([Translations](translations.md#the-workflow)).
 
 ## Checking the code
 
-`CMakePresets.json` names each way the game is built. They are `release`, the one it ships as, in
-`build/`, and `asan`, `tsan`, `fuzz`, `tidy`, `coverage`, `profile` and `debug` (see
-[Debugging](debugging.md)), each in a `build-<name>/` folder of its own, so going from one to
-another doesn't build the other again. `cmake --list-presets=all` lists them, and the Dockerfile's
-stages and CI build with them. The checks below build with Clang, which their presets ask for,
-version 19 or newer. On Ubuntu 26.04, `sudo apt install clang` installs it. Ubuntu 24.04's is
-Clang 18, which crashes generating the code for the timers' lambdas, so run the checks in Docker
-there, where the stages build with Clang 21, Ubuntu 26.04's own.
+`CMakePresets.json` names the builds, which the Dockerfile stages and CI use. `cmake --list-presets=all`
+lists them.
 
-The tests check what we thought to test. Four more checks look for what we didn't. In a public
-repository, where GitHub's runners are free, CI runs each of them on each push. A private one pays
-for its minutes, so a push there gets the tests, and clang-tidy, the sanitizers and the fuzzers run
-once a night, or when started by hand (`gh workflow run CI`). The coverage report, which only a
-public repository publishes, isn't made there at all. Either way, a check that passed on the same
-tree doesn't run again, as after a rebase that moves commits but not code, and a newer push to a
-branch cancels the checks still running for the one before.
+| Preset | Folder | Purpose |
+|---|---|---|
+| `release` | `build/` | the shipped build |
+| `asan`, `tsan` | `build-<name>/` | sanitizers |
+| `fuzz` | `build-fuzz/` | libFuzzer |
+| `tidy` | `build-tidy/` | clang-tidy |
+| `coverage` | `build-coverage/` | coverage report |
+| `profile` | `build-profile/` | the server with Tracy zones |
+| `debug` | `build-debug/` | [Debugging](debugging.md) |
 
-Each stage of the Dockerfile that compiles does it through ccache, which keeps what the compiler
-made in a cache mount that outlives the build, so protobuf and the other libraries compile once,
-and a build after a change compiles what changed. Each build prints how much it found there
-(`ccache --show-stats`). The mount lives in Docker's build cache, so it stays on your machine;
-CI has a fresh one for each job, and moves the job's ccache in and out of GitHub's cache around
-its builds.
+Separate folders keep a switch between presets from rebuilding the other. The checks below build
+with Clang 19 or newer, which their presets ask for. On Ubuntu 26.04 `sudo apt install clang`
+installs it. Ubuntu 24.04 ships Clang 18, which crashes generating code for the timers' lambdas, and
+there the checks run in Docker, whose stages build with Clang 21 from Ubuntu 26.04.
 
-The sanitizers build checks into the code, which catch it doing something wrong as it runs. The
-`asan` preset builds everything, the libraries too, with AddressSanitizer, for reads and writes out
-of bounds or after a free, and leaks, and UndefinedBehaviorSanitizer, for signed overflow, bad
-shifts and casts and the like. Both stop the program at the first one. The `tsan` preset builds it
-with ThreadSanitizer instead, for data races, which it reports as it goes. The code runs about
-twice as slowly with the first two, and five to fifteen times as slowly with ThreadSanitizer. Each
-has a workflow preset, which configures, builds and runs the tests in one command, and the
-`sanitize` stage runs one in Docker, `asan` unless it's told otherwise.
+| Repository | On push | Nightly, or by hand (`gh workflow run CI`) |
+|---|---|---|
+| public (free runners) | tests, clang-tidy, sanitizers, fuzzers, coverage | |
+| private (paid minutes) | tests | clang-tidy, sanitizers, fuzzers |
+
+The private repository makes no coverage report. A check that passed on the same tree
+is skipped, as after a rebase that moves commits without changing code, and a newer push to a branch
+cancels the checks still running for the previous one.
+
+The Dockerfile stages compile through ccache, in a cache mount that outlives the build, which
+compiles protobuf and the other libraries once and then what changed. Builds print the hit rate
+(`ccache --show-stats`). The mount lives in the Docker build cache on your machine, while CI starts
+each job with a fresh one and moves its ccache in and out of the GitHub cache around its builds.
+
+#### Sanitizers
+
+| Preset | Sanitizers | Finds | Slowdown | On a finding |
+|---|---|---|---|---|
+| `asan` | AddressSanitizer, UndefinedBehaviorSanitizer | out-of-bounds and use-after-free access, leaks, signed overflow, bad shifts and casts | about 2× | stops at the first |
+| `tsan` | ThreadSanitizer | data races | 5–15× | reports and goes on |
+
+Both instrument all code, libraries included. Each has a workflow preset that configures, builds and
+runs the tests in one command, and the `sanitize` Docker stage runs one, `asan` by default.
 
 ```bash
 cmake --workflow --preset asan
@@ -49,29 +58,28 @@ docker build --target sanitize .
 docker build --target sanitize --build-arg PRESET=tsan .
 ```
 
-AddressSanitizer stops a read outside what was allocated, and a grid's column past the end of its
-row is still inside the array, in the next row. So `Grid`, the view the terrain and the client read
-their grids through (`common/terrain/terrain.h`), checks each index against its own row or column, and
-stops the program with abseil's `CHECK` at one outside it, in each build.
+AddressSanitizer catches access outside an allocation, while a grid column past the end of its row
+is still inside the array, in the next row. `Grid`, the view through which the terrain and the
+client read grids (`common/terrain/terrain.h`), checks each index against its own row or column and
+stops the program with abseil's `CHECK` in all builds.
 
-ThreadSanitizer keeps its own record of memory at addresses that clash with the kernel's when the
-kernel randomizes them with more than 28 bits. Docker Desktop's kernel uses 18, and Ubuntu's 32 or
-33, as on GitHub's runners or in a Colima VM. There, lower it first, once after the machine starts.
+ThreadSanitizer's shadow memory clashes with the kernel's addresses when the kernel randomises them
+with more than 28 bits. Docker Desktop's kernel uses 18, and Ubuntu's 32 or 33, as on GitHub's
+runners or in a Colima VM. There, lower it once after the machine starts.
 
 ```bash
 docker run --rm --privileged alpine sysctl -w vm.mmap_rnd_bits=28
 ```
 
-ThreadSanitizer sees threads start, and each lock and atomic in the code it built. Under it, httplib
-looks names up without the thread glibc starts for that, and `tsan.supp` leaves out what Mesa's
-library does with its threads, as Mesa draws the client's tests in Docker and orders its threads in
-code ThreadSanitizer can't follow.
+ThreadSanitizer sees thread starts, and the locks and atomics in code it built. Under it, httplib
+resolves names without the thread glibc starts for that, and `tsan.supp` suppresses Mesa's threads,
+since Mesa draws the client tests in Docker and orders its threads in code ThreadSanitizer can't
+follow.
 
-`compose.sanitize.yaml` runs the login server, the world server, its Campus Martius, the saver,
-the bots and the tests from the `sanitize` stage, so that the bots play against servers built with
-the sanitizers. CI calls Campus Martius open and sends 30 of the bots there, in `campus` mode,
-beside the 50 in the Meadows, so that its field's entities are made and destroyed under the
-sanitizers as its standards change hands. What the sanitizers find goes to their logs.
+`compose.sanitize.yaml` runs the login server, the world server, its Campus Martius, the saver, the
+bots and the tests from the `sanitize` stage, which puts the bots against sanitized servers. CI opens
+Campus Martius and sends 30 bots there in `campus` mode, beside 50 in the Meadows, which creates and
+destroys field entities under the sanitizers as standards change hands. Findings go to the logs.
 
 ```bash
 export COMPOSE_FILE=compose.yaml:compose.sanitize.yaml
@@ -82,17 +90,19 @@ docker compose run -d --rm bots login server 30 10 101 udp campus
 docker compose logs server campus bots
 ```
 
-`PRESET=tsan` in front of the `up` builds them with ThreadSanitizer, and `docker compose run --rm
-tests` runs the tests against MySQL, Redis and Consul with the sanitizers on.
+`PRESET=tsan` in front of the `up` builds them with ThreadSanitizer, and
+`docker compose run --rm tests` runs the tests against MySQL, Redis and Consul with the sanitizers on.
 
-The fuzzers in `tools/fuzz/` run with libFuzzer, which comes with Clang. Each is a function that
-takes bytes, and libFuzzer calls it with input after input, made from the inputs that reached code
-the others didn't, with the sanitizers on. `stories_fuzzer` hands the storyteller's lines whatever a
-model might write, and checks that each line fits in the chat, whole characters and all.
-`world_fuzzer` plays the game with whatever a client might send, and checks that each player stays
-somewhere real, with health between nothing and their most, that their bag holds no stack bigger
-than it can, in a slot that's there, and wears each item in its slot, and that each quest they're on
-is one the content has, with no more kills than it asks for, and not one they've done.
+#### Fuzzers
+
+The fuzzers in `tools/fuzz/` run under libFuzzer, which comes with Clang, with the sanitizers on. A
+fuzzer is a function taking bytes, which libFuzzer calls with inputs mutated from those that reached
+new code.
+
+| Fuzzer | Input | Checks |
+|---|---|---|
+| `stories_fuzzer` | storyteller output | each chat line fits, in whole characters |
+| `world_fuzzer` | client messages | players stay in a real place, with health from 0 to their maximum, bag stacks within their limit in existing slots, worn items in their slots, and quests that the content has, unfinished, with kills up to the count asked |
 
 ```bash
 docker build --target fuzz -t nanommo-fuzz .
@@ -100,43 +110,47 @@ docker run --rm nanommo-fuzz build-fuzz/bin/stories_fuzzer -max_total_time=60
 docker run --rm nanommo-fuzz build-fuzz/bin/world_fuzzer -max_total_time=60
 ```
 
-When a fuzzer breaks a check, it stops and prints the input that did it, and saves it to a file
-named `crash-` and its hash, which the fuzzer runs again when given that file.
+A fuzzer that breaks a check stops, prints the input and saves it as `crash-` plus its hash, which
+the fuzzer replays when given that file.
 
-clang-tidy reads the code for bugs that compile. `.clang-tidy` turns on its checks for likely bugs,
-the static analyzer, and its checks for threads and for performance, less a few that flag what we
-mean to do, and makes each finding an error. `docker build --target tidy .` runs it on the code,
-without the tests.
+#### clang-tidy
 
-Last, the coverage report shows which lines the tests run, and how often. `docker compose run --rm
-coverage` builds the code with Clang's counters, runs all of the tests against MySQL, Redis and
-Consul, and writes the report to `site/coverage`. It reads the servers, the bot and the client too,
-so that code no test reaches counts, at zero. CI publishes it with the docs, at
-[nenuadrian.github.io/nanoMMO/coverage](https://nenuadrian.github.io/nanoMMO/coverage/), from a
-public repository only, as Pages would put a private copy's code where anyone can read it.
+`.clang-tidy` enables the checks for likely bugs, the static analyzer, and the thread and
+performance checks, minus a few that flag intended code, and turns findings into errors.
+`docker build --target tidy .` runs it on the code, excluding the tests.
 
-Its first page has the totals, a trend across versions, and each folder with a bar for the share of
-its lines the tests run, which opens to its files. Each file links to its code as llvm-cov draws it,
-in `files/`, with how many times each line ran and what never did. `scripts/coverage/report.py`
-writes the first page from llvm-cov's `summary.json`, puts llvm-cov's pages in the API docs' look
-(`scripts/coverage/coverage.css`, light and dark), and writes `badge.json`, which the README's
-badge is drawn from, and `badge.svg`, the same badge for anywhere else.
+#### Coverage
 
-The trend comes from `history.json`, which has a point for each version with its lines, functions,
-branches and regions run and the day it was measured. CI fetches the one it published last before
-it measures, and the report adds the version it measures, in place of that version's point if it
-has one. `scripts/coverage/history.json` is the seed. It holds the versions measured before there
-was a history, from episodes 28 and 29 on, and a point of the published history never replaces one
-of its own. With nothing published yet, the trend starts from the seed, and when the site doesn't
-answer, CI on `main` stops rather than publish a history without the versions measured since. A
-report made locally goes on from the `history.json` in `site/coverage`.
+`docker compose run --rm coverage` builds with Clang's counters, runs all tests against MySQL, Redis
+and Consul, and writes the report to `site/coverage`. It includes the servers, the bot and the
+client, which counts code that no test reaches at zero. CI publishes it with the docs at
+[nenuadrian.github.io/nanoMMO/coverage](https://nenuadrian.github.io/nanoMMO/coverage/), from the
+public repository, since Pages would expose a private copy's code.
 
-`tools/patches/` holds fixes to the libraries we fetch that their releases don't have yet, which
-CMake applies as it fetches them, such as civetweb's for a data race on the flag that stops its
-threads, which ThreadSanitizer found. A build folder from before they moved here from `patches/` has
-them applied already, and CMake applies them again from their new folder, which GNU patch refuses
-and macOS's patch undoes. Delete those libraries there once, and CMake fetches and patches them
-afresh.
+The first page has the totals, a trend across versions, and folders with a bar for the share of
+lines run, which open to their files. Files link to their code as llvm-cov draws it, in `files/`,
+with run counts per line. `scripts/coverage/report.py` writes the first page from llvm-cov's
+`summary.json`, styles llvm-cov's pages like the API docs (`scripts/coverage/coverage.css`, light and
+dark), and writes `badge.json`, which the README badge reads, and `badge.svg` for elsewhere.
+
+The trend comes from `history.json`, with a point per version holding lines, functions, branches and
+regions run, and the date measured.
+
+- CI fetches the last published history before measuring, and the report adds the measured version,
+  replacing that version's point if there is one.
+- `scripts/coverage/history.json` is the seed, with versions measured before the history existed,
+  from episodes 28 and 29 on. A published point doesn't replace a seed point.
+- Without a published history, the trend starts from the seed. When the site doesn't answer, CI on
+  `main` stops instead of publishing a history that lacks the versions measured since.
+- A local report continues from `site/coverage/history.json`.
+
+#### Patched libraries
+
+`tools/patches/` holds fixes to fetched libraries that their releases don't have yet, which CMake
+applies on fetch, such as civetweb's fix for a data race on the flag that stops its threads, found by
+ThreadSanitizer. A build folder from before the patches moved from `patches/` already has them
+applied, and CMake applies them again from the new folder, which GNU patch refuses and macOS patch
+reverts. Delete those libraries once, and CMake fetches and patches them afresh.
 
 ```bash
 rm -rf build*/_deps/raylib-* build*/_deps/prometheus-cpp-*
@@ -144,16 +158,18 @@ rm -rf build*/_deps/raylib-* build*/_deps/prometheus-cpp-*
 
 ## The docs site
 
-The pages in `docs/` are a site as well, at
-[nenuadrian.github.io/nanoMMO](https://nenuadrian.github.io/nanoMMO/), which MkDocs makes from
-`mkdocs.yml`, with Material for MkDocs as its theme. Its look is in `docs/theme/overrides` and
-`docs/assets/stylesheets/theme.css`, in the game's colours and with its fonts from `assets/fonts`.
-`docs/theme/hooks.py` fills the postmortems and the decisions into the menu, from their folders and
-the groups of the decisions' index, and points a link that leaves `docs/` at the file on GitHub. A
-broken link, to a page or to a heading in one, fails the build. `docker build --target docs --output
-site .` makes the site with the C++ API from Doxygen under `api/`, which CI publishes with the
-coverage report from a public repository. To read the pages as you write them, run MkDocs from a
-virtual environment of its own.
+The pages in `docs/` are also a site at
+[nenuadrian.github.io/nanoMMO](https://nenuadrian.github.io/nanoMMO/), built by MkDocs from
+`mkdocs.yml` with Material for MkDocs.
+
+| File | Role |
+|---|---|
+| `docs/theme/overrides`, `docs/assets/stylesheets/theme.css` | the look, in the game colours, with fonts from `assets/fonts` |
+| `docs/theme/hooks.py` | adds the postmortems and decisions to the menu, from their folders and the decision index groups, and points links that leave `docs/` at GitHub |
+
+A broken link, to a page or a heading, fails the build. `docker build --target docs --output site .`
+builds the site with the Doxygen C++ API under `api/`, which CI publishes with the coverage report
+from the public repository. To preview while writing, run MkDocs from its own virtual environment.
 
 ```bash
 python3 -m venv ~/.venvs/mkdocs

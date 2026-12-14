@@ -88,8 +88,10 @@ joints {
   mirrored: true
 }
 
-# Two builds: the rig as it is, and one broader at the shoulders, with its hips
-# a little wider too.
+# The builds are the rig as it is, one broader at the shoulders, with its hips a
+# little wider too, one broad with thick arms and legs, and one heavy all
+# over, round in the belly. A player's id picks from the first two, as it did
+# before there were more.
 builds { name: "Slight" }
 builds {
   name: "Broad"
@@ -102,6 +104,34 @@ builds {
     by { x: 0.01 }
   }
 }
+builds {
+  name: "Strong"
+  shifts {
+    joint: "LeftArm"
+    by { x: 0.06 }
+  }
+  shifts {
+    joint: "LeftUpLeg"
+    by { x: 0.015 }
+  }
+  girth: 1.15
+  limbs: 1.4
+}
+builds {
+  name: "Heavy"
+  shifts {
+    joint: "LeftArm"
+    by { x: 0.04 }
+  }
+  shifts {
+    joint: "LeftUpLeg"
+    by { x: 0.025 }
+  }
+  girth: 1.3
+  limbs: 1.25
+  belly: 1.75
+}
+builds_by_id: 2
 
 # The arms down by the sides, a little out from the body and bent a little at
 # the elbow, and the sword hand turned so the blade points ahead.
