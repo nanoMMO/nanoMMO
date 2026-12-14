@@ -101,7 +101,7 @@ out vec4 pixel;
 
 // In metres of water, how far the light goes into it before the deep colour
 // has most of the way taken over from the shallow one.
-const float kClearness = 1.4;
+const float kClearness = 0.7;
 // In metres along the ground from where the water meets it, how wide the foam
 // is on average.
 const float kFoam = 0.3;
@@ -151,7 +151,7 @@ void main() {
   vec3 reflected =
       mix(fogColor, zenith, smoothstep(0.0, 0.6, max(bounced.y, 0.0)));
   float facing = clamp(dot(eyeward, surface), 0.0, 1.0);
-  float mirror = glint * mix(0.2, 1.0, pow(1.0 - facing, 3.0));
+  float mirror = glint * mix(0.06, 0.6, pow(1.0 - facing, 4.0));
   added = added * (1.0 - mirror) + reflected * mirror;
   hidden = 1.0 - (1.0 - hidden) * (1.0 - mirror);
 

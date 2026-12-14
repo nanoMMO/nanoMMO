@@ -97,8 +97,8 @@ constexpr Look kMeadows = {
     .rock = {128, 120, 112, 255},
     .snow = {238, 240, 245, 255},
     // Clear and turquoise over the sand, and deep blue further out.
-    .sea = {.deep = {28, 92, 150, 230},
-            .shallow = {30, 160, 170, 90},
+    .sea = {.deep = {20, 70, 130, 240},
+            .shallow = {35, 140, 160, 150},
             .edge = {245, 250, 252, 215},
             .height = 0.45f,
             .wavelength = 10.0f,
