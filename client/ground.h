@@ -15,7 +15,8 @@ namespace nanommo {
 enum class Surface { kSand, kGrass, kRock, kSnow };
 Surface SurfaceAt(float height, float up);
 
-/// The surface's colour in the look.
+/// The surface's colour in the look, mixed with the next surface's where
+/// the two meet.
 Color GroundColor(const Look& look, float height, float up);
 
 /// The two triangles in each cell of a square of cells, from the cell at

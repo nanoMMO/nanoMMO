@@ -32,17 +32,14 @@ Surface SurfaceAt(float height, float up) {
 }
 
 Color GroundColor(const Look& look, float height, float up) {
-  switch (SurfaceAt(height, up)) {
-    case Surface::kSand:
-      return look.sand;
-    case Surface::kSnow:
-      return look.snow;
-    case Surface::kRock:
-      return look.rock;
-    case Surface::kGrass:
-      return look.grass;
-  }
-  return look.grass;
+  const auto band = [](float value, float edge, float width) {
+    return std::clamp((value - edge) / width + 0.5f, 0.0f, 1.0f);
+  };
+  Color color = ColorLerp(look.grass, look.rock,
+                          std::max(band(height, kTreeLine, 1.5f),
+                                   1.0f - band(up, kSteep, 0.1f)));
+  color = ColorLerp(color, look.snow, band(height, kSnowLine, 1.5f));
+  return ColorLerp(color, look.sand, 1.0f - band(height, kBeach, 0.8f));
 }
 
 namespace {
