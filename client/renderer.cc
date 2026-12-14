@@ -17,6 +17,7 @@
 #include "client/scene.h"
 #include "client/sky.h"
 #include "client/towers.h"
+#include "common/content/text.h"
 #include "server/duels.h"
 
 namespace nanommo {
@@ -354,6 +355,14 @@ void SetAtmosphere(Shader shader, const Atmosphere& atmosphere) {
                  &atmosphere.wetness, SHADER_UNIFORM_FLOAT);
 }
 
+// The spiders' trained policy, from the content folder, or nothing when
+// it's missing, which leaves them standing.
+std::string SpiderPolicy() {
+  const absl::StatusOr<std::string> policy =
+      ReadFile(ContentFolder() + "/spider.json");
+  return policy.ok() ? *policy : "";
+}
+
 }  // namespace
 
 Renderer::Renderer(const Content& content)
@@ -369,6 +378,7 @@ Renderer::Renderer(const Content& content)
       limb_(LoadModelFromMesh(GenMeshCylinder(1.0f, 1.0f, 8))),
       characters_(content.rig, character_shader_, content.figures),
       fx_(std::make_unique<Fx>(content.skills, cube_shader_, content.items)),
+      spiders_(SpiderPolicy()),
       sky_dome_(std::make_unique<Sky>()),
       weather_(std::make_unique<Weather>()) {
   for (Model* model : {&cube_, &disc_, &spire_, &ball_, &limb_}) {
@@ -457,6 +467,7 @@ void Renderer::Animate(float seconds) {
   reactions_.Update(seconds);
   reactions_.Apply(figures_);
   fx_->Hold(figures_);
+  spiders_.Update(figures_, seconds);
   clock_ += seconds;
   // Without the time of day, it's always noon for what glows.
   protocol::Sky shown = sky_.value_or(protocol::Sky());

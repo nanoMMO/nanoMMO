@@ -17,11 +17,17 @@ class SpiderWalker {
   /// The policy from HNE's JSON export, which must take the observation and
   /// give an action for each joint.
   explicit SpiderWalker(const std::string& policy_json);
+  /// A policy read already, which many spiders can share.
+  explicit SpiderWalker(hne::PolicyNet policy);
 
   void Reset(double x, double y, double yaw);
   /// Asks the policy what to do about the command, and does it for a
   /// control step.
   void Step(const SpiderCommand& command);
+  /// Moves the spider back over the middle of its ground, with its heading,
+  /// height and speeds as they were. The ground is flat, which means the
+  /// spider feels nothing of the move.
+  void Recentre();
 
   const SpiderBody& body() const { return body_; }
 

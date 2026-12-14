@@ -5,7 +5,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <fstream>
 #include <numbers>
+#include <sstream>
+#include <string>
 #include <vector>
 
 namespace nanommo {
@@ -71,6 +74,77 @@ TEST(Spiders, DrawsEachLimbBetweenItsEnds) {
   }
   // A femur and a tibia on each leg.
   EXPECT_EQ(limbs, 16);
+}
+
+// A figure walking ahead at the monsters' walk, 1.8 m/s, asks a spider five
+// times smaller for 0.36, and running, at 3.1 m/s, for the most it learned.
+TEST(Spiders, FollowsItsFiguresSpeedAndTurnsToItsWay) {
+  const SpiderCommand walk = Follow({0.0f, 0.0f, 1.8f}, 0.0f, 0.0f);
+  EXPECT_NEAR(walk.forward, 0.36, 1e-6);
+  EXPECT_NEAR(walk.left, 0.0, 1e-6);
+  EXPECT_NEAR(walk.turn, 0.0, 1e-6);
+  EXPECT_NEAR(Follow({0.0f, 0.0f, 3.1f}, 0.0f, 0.0f).forward, 0.6, 1e-6);
+  // Facing along x while its figure walks along z, the spider walks to its
+  // right, as far as it learned to, and turns towards z.
+  const float x = std::numbers::pi_v<float> / 2;
+  const SpiderCommand crab = Follow({0.0f, 0.0f, 1.8f}, x, 0.0f);
+  EXPECT_NEAR(crab.forward, 0.0, 1e-6);
+  EXPECT_NEAR(crab.left, -0.3, 1e-6);
+  EXPECT_NEAR(crab.turn, -1.0, 1e-6);
+  // The short way round, past a whole turn.
+  EXPECT_GT(Follow({}, 3.0f, -3.0f).turn, 0.0);
+}
+
+std::string Policy() {
+  std::ifstream file(NANOMMO_SPIDER_POLICY);
+  std::stringstream json;
+  json << file.rdbuf();
+  return json.str();
+}
+
+// Where a part is, against the figure.
+float Height(const std::vector<SpiderPart>& parts, std::size_t i,
+             const Figure& figure) {
+  return parts[i].transform.m13 - figure.position.y;
+}
+
+float Facing(const std::vector<SpiderPart>& parts) {
+  const Vector3 thorax = CentreOf(parts[0]);
+  const Vector3 abdomen = CentreOf(parts[1]);
+  return std::atan2(thorax.x - abdomen.x, thorax.z - abdomen.z);
+}
+
+// After the thorax, the abdomen and the eyes, each leg is a ball at its hip,
+// then the femur and the tibia, each a limb and a ball at both ends, and the
+// tibia's last ball is the foot.
+std::size_t Foot(int leg) { return 4 + 7 * leg + 6; }
+
+TEST(Spiders, WalkWhereTheirFiguresGoOnTheirLegs) {
+  Spiders spiders(Policy());
+  Figure figure;
+  figure.id = 3;
+  figure.spider = true;
+  figure.to = protocol::MOTION_WALK;
+  std::vector<bool> lifted(8, false);
+  // Twelve seconds of walking along z at 60 frames a second, which takes the
+  // spider past the middle of its ground's half, where it's moved back.
+  for (int frame = 0; frame < 720; ++frame) {
+    figure.position.z += 1.8f / 60;
+    spiders.Update({figure}, 1.0f / 60);
+    const std::vector<SpiderPart> parts = spiders.Parts(figure);
+    if (frame < 60) continue;
+    for (int leg = 0; leg < 8; ++leg) {
+      if (Height(parts, Foot(leg), figure) > 0.15f) lifted[leg] = true;
+    }
+    EXPECT_GT(Height(parts, 0, figure), 0.3f) << "fell at frame " << frame;
+  }
+  EXPECT_GE(std::count(lifted.begin(), lifted.end(), true), 6);
+  // Its figure turns to face along x, and the spider turns after it.
+  figure.yaw = std::numbers::pi_v<float> / 2;
+  for (int frame = 0; frame < 180; ++frame) {
+    spiders.Update({figure}, 1.0f / 60);
+  }
+  EXPECT_NEAR(Facing(spiders.Parts(figure)), figure.yaw, 0.25f);
 }
 
 }  // namespace

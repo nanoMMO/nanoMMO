@@ -3,10 +3,18 @@
 
 #include <raylib.h>
 
+#include <cstdint>
+#include <map>
+#include <memory>
+#include <optional>
+#include <string>
 #include <vector>
 
 #include "client/animator.h"
 #include "common/spider/body.h"
+#include "common/spider/observation.h"
+#include "common/spider/walker.h"
+#include "hne/core/policy_net.hpp"
 
 namespace nanommo {
 
@@ -19,6 +27,11 @@ struct SpiderPart {
   Color color = WHITE;
 };
 
+/// What a spider is told, to go where its figure goes: the figure's
+/// velocity in the game, in metres a second, as speeds in the spider's own
+/// frame, and a turn towards the way the figure faces.
+SpiderCommand Follow(Vector3 velocity, float facing, float wanted);
+
 /// The game's spiders, drawn from MuJoCo's bodies.
 class Spiders {
  public:
@@ -26,15 +39,37 @@ class Spiders {
   /// 2.8 m across.
   static constexpr float kScale = 5.0f;
 
-  Spiders();
+  /// Without a policy, in its JSON, all of them stand still.
+  explicit Spiders(const std::string& policy_json = "");
+
+  /// Walks each spider among the figures towards where its figure is, by
+  /// the seconds since the last frame, 50 steps a second.
+  void Update(const std::vector<Figure>& figures, float seconds);
 
   /// The pieces of a spider's body, on the ground at the figure's position
   /// and facing its way, in the figure's colour.
   std::vector<SpiderPart> Parts(const Figure& figure) const;
 
  private:
-  /// A spider standing still, which all of them are drawn as.
+  struct Walking {
+    std::unique_ptr<SpiderWalker> walker;
+    /// The game's yaw of the spider's own heading of zero, which turns the
+    /// simulated spider into the game's.
+    float offset = 0.0f;
+    /// Where its figure was a frame ago, and how fast it's going.
+    Vector3 last{};
+    Vector3 velocity{};
+    float wanted = 0.0f;
+    bool dead = false;
+    bool seen = false;
+  };
+
+  /// A spider standing still, which the ones without a walker are drawn as.
   SpiderBody standing_;
+  std::optional<hne::PolicyNet> policy_;
+  std::map<uint32_t, Walking> walking_;
+  /// The seconds the frames have gone on by that the spiders haven't yet.
+  float ahead_ = 0.0f;
 };
 
 }  // namespace nanommo

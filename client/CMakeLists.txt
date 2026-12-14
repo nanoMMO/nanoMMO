@@ -67,6 +67,9 @@ add_custom_target(nanommo_client_assets ALL
     ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/content
   COMMAND ${CMAKE_COMMAND} -E copy_if_different
     ${content_files} ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/content
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different
+    ${PROJECT_SOURCE_DIR}/tools/spider/policy.json
+    ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/content/spider.json
   COMMENT "Copying the client's files to bin"
 )
 
@@ -180,6 +183,7 @@ add_dependencies(nanommo_client_tests nanommo_client_assets)
 target_compile_definitions(nanommo_client_tests PRIVATE
   NANOMMO_CONTENT="${PROJECT_SOURCE_DIR}/common/content"
   NANOMMO_PO="${CMAKE_CURRENT_SOURCE_DIR}/po"
+  NANOMMO_SPIDER_POLICY="${PROJECT_SOURCE_DIR}/tools/spider/policy.json"
 )
 
 include(GoogleTest)
