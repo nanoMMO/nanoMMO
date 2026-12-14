@@ -597,6 +597,53 @@ void Renderer::Draw() const {
   EndMode3D();
 }
 
+Image Renderer::Overhead(int pixels) const {
+  if (!terrain_) {
+    return {};
+  }
+  const float half = terrain_->half_size();
+  // Fog by how far a pixel is from the eye, which is the same for each
+  // pixel of a view from straight above, and past where it starts.
+  Atmosphere noon =
+      kLooks[static_cast<std::size_t>(land_) % kLooks.size()].atmosphere;
+  noon.fog_near = 1e5f;
+  noon.fog_far = 2e5f;
+  noon.wetness = 0.0f;
+  constexpr float kNoShade = 0.0f;
+  // High above the highest peak, with north, the way of -z, at the top.
+  const Camera3D above{.position = {0.0f, 400.0f, 0.0f},
+                       .target = {0.0f, 0.0f, 0.0f},
+                       .up = {0.0f, 0.0f, -1.0f},
+                       .fovy = 2.0f * half,
+                       .projection = CAMERA_ORTHOGRAPHIC};
+  for (const Shader& shader : {cube_shader_, character_shader_}) {
+    SetAtmosphere(shader, noon);
+    SetShaderValue(shader, GetShaderLocation(shader, "cloudShade"), &kNoShade,
+                   SHADER_UNIFORM_FLOAT);
+    SetShaderValue(shader, GetShaderLocation(shader, "eye"), &above.position,
+                   SHADER_UNIFORM_VEC3);
+  }
+  RenderTexture2D target = LoadRenderTexture(pixels, pixels);
+  BeginTextureMode(target);
+  const Color deep =
+      kLooks[static_cast<std::size_t>(land_) % kLooks.size()].sea.deep;
+  ClearBackground({deep.r, deep.g, deep.b, 255});
+  BeginMode3D(above);
+  for (const Chunk& chunk : chunks_) {
+    DrawMesh(chunk.model.meshes[0], chunk.model.materials[0], MatrixIdentity());
+  }
+  for (const Cube& cube : cubes_) {
+    DrawCube(cube);
+  }
+  EndMode3D();
+  EndTextureMode();
+  Image image = LoadImageFromTexture(target.texture);
+  UnloadRenderTexture(target);
+  // OpenGL's rows go from the bottom up.
+  ImageFlipVertical(&image);
+  return image;
+}
+
 void Renderer::BeginPreview(const Camera3D& camera) const {
   // Clear, so that the interface's own background shows round the figure.
   ClearBackground(

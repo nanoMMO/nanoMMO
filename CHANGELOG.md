@@ -7,6 +7,17 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.116.17 (2026-12-14)
+
+- The map and the minimap show the land as the world draws it. While a land loads, the renderer
+  draws its ground, trees and gates once from straight above (`Renderer::Overhead`), and the map
+  texture takes the land from that picture at four pixels a metre, 2048 square with mipmaps, in
+  about 70 ms. The sea round it is painted from shallow to deep with foam along the shore.
+- NPCs are diamonds, quest marks sit on a dark badge, gates are a ring of stones round their
+  destination's colour, and the minimap shows a cone along the camera heading inside a thicker,
+  bevelled brass ring.
+- The hair's thread helper moved to `client/spread.h`, for both to use.
+
 ## 0.116.16 (2026-12-14)
 
 - Hair grows from code in faceted locks over the head (`client/hair.cc`), in place of the balls it

@@ -49,6 +49,12 @@ class Renderer {
 
   void Clear() const;
 
+  /// The land as it looks from straight above at noon, north up, `pixels`
+  /// square, its ground, trees and gates, in the land's own light and without
+  /// its fog or clouds, which the map is drawn from. An empty image before
+  /// set_terrain.
+  Image Overhead(int pixels) const;
+
   /// The sky's colour at the horizon, which the fog fades into.
   void set_background(const std::array<float, 3>& background) {
     atmosphere_.sky = background;

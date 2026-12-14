@@ -10,9 +10,7 @@
 #include <utility>
 #include <vector>
 
-#if !defined(__EMSCRIPTEN__)
-#include <thread>
-#endif
+#include "client/spread.h"
 
 namespace nanommo {
 
@@ -108,30 +106,6 @@ float Round(float round, float front, float temple, float side, float back) {
 }
 
 float RoundOf(Vector3 p) { return std::fabs(std::atan2(p.x, p.z)) / kPi; }
-
-// Runs fn for each of 0 to n - 1, over the machine's cores where it has
-// threads, as a browser's build doesn't. Each n is one thread's alone.
-void Spread(int n, const std::function<void(int)>& fn) {
-#if defined(__EMSCRIPTEN__)
-  for (int i = 0; i < n; ++i) {
-    fn(i);
-  }
-#else
-  const int workers =
-      static_cast<int>(std::clamp(std::thread::hardware_concurrency(), 1U, 8U));
-  std::vector<std::thread> threads;
-  for (int w = 0; w < workers; ++w) {
-    threads.emplace_back([&, w] {
-      for (int i = w; i < n; i += workers) {
-        fn(i);
-      }
-    });
-  }
-  for (std::thread& thread : threads) {
-    thread.join();
-  }
-#endif
-}
 
 // A lock of hair, a path with, at each point, which way is across it and
 // which way is out, and how wide and thick it is there, in a box.

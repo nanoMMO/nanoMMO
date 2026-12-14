@@ -205,14 +205,19 @@ Alegreya Sans. Letters Cinzel lacks, such as ș, ț and ă, come from Alegreya S
 
 ## The map and the minimap
 
-While the land is built, the client draws it from above into a texture (`client/map.h`), a pixel a
-metre, north up, with the mesh colours lit from the top left by slope, shallow and deep sea, and
-trees as dark spots.
+While the land is built, the renderer draws it once from straight above (`Renderer::Overhead`), with
+an orthographic camera over the middle of the island, in the land's noon light and without fog or
+cloud shadows. That picture holds the ground, the trees and the gates as the world shows them. The
+map texture (`DrawLand` in `client/map.h`) takes the land from it and paints the sea itself, from
+shallow to deep with a faint line where the shallows end and foam along the shore, since the sea's
+waves and edge fog look wrong from above. The texture is four pixels a metre, 2048 square for a
+512 m island, with mipmaps, and the whole build takes about 70 ms.
 
 | | Minimap | Map |
 |---|---|---|
 | Area | a disc of 25, 45 or 80 m around you (plus, minus, wheel) | the whole land (M toggles, Tab while held), draggable |
-| Gates (in their destination's colour), NPCs, quest marks, walk target, you | yes | yes |
+| Gates (a ring of stones round their destination's colour), NPCs (diamonds), quest marks (on a badge), walk target, you | yes | yes |
+| A cone along the camera heading | yes | |
 | Monsters and players | the picked monster and towers | all, with a ring on the picked monster |
 | Past the edge | the picked monster and quests wait on the rim | |
 | Up | north, or the camera heading (Interface page) | north, with a corner compass for the heading |

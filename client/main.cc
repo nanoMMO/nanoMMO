@@ -438,7 +438,11 @@ int main(int argc, char* argv[]) {
                         nanommo::kLands[land].islet);
         renderer.set_terrain(*terrain, land);
         renderer.set_cubes(nanommo::GateCubes(*terrain, land));
-        land_map.Build(*terrain, land);
+        // The map is the world as it looks from above, drawn once here.
+        land_map.Build(
+            *terrain, land,
+            renderer.Overhead(static_cast<int>(2.0f * terrain->half_size()) *
+                              nanommo::LandMap::kPixelsPerMetre));
         std::cout << "nanommo client: in the " << nanommo::kLands[land].name
                   << '\n';
         // What we picked, and where we walked to, were the last land's.
