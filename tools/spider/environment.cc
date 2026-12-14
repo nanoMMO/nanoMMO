@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <numbers>
 #include <utility>
@@ -16,6 +17,17 @@ constexpr double kPi = std::numbers::pi;
 /// 20 seconds of control steps.
 constexpr int kEpisodeSteps = 1000;
 constexpr int kCommandSteps = 200;
+
+/// All the spiders' steps so far. The gait is worth what it was for 8
+/// million, while the spider learns to walk, then grows fivefold by 24
+/// million, when a raised leg costs more than walking gains from it.
+std::atomic<int64_t> trained{0};
+
+double GaitWeight() {
+  const double t = std::clamp(
+      (trained.load(std::memory_order_relaxed) - 8e6) / 16e6, 0.0, 1.0);
+  return 0.5 + 2.0 * t;
+}
 
 }  // namespace
 
@@ -99,8 +111,8 @@ hne::StepResult SpiderEnvironment::step(const hne::Action& action) {
       0.0005 * strain + 0.00005 * swing + 2.0 * std::max(0.0, 0.07 - height);
 
   // The gait, with a foot down as planned worth twice one up as planned,
-  // and all of them scored on their planned heights. Sliding feet cost
-  // their speed, and a pose far from the middle of each joint costs too.
+  // and each foot scored on its own planned height, so a raised leg costs
+  // its share. Sliding feet and a pose far from the middle cost too.
   const bool moving = Moving(c);
   const std::array<bool, 8> plan = PlannedDown(phase_, moving);
   const std::array<double, 8> planned = PlannedHeights(phase_, moving);
@@ -110,7 +122,7 @@ hne::StepResult SpiderEnvironment::step(const hne::Action& action) {
   double held = 0;
   double swinging = 0;
   double lifted = 0;
-  double off = 0;
+  double heights = 0;
   double slip = 0;
   for (int i = 0; i < 8; i++) {
     if (plan[i]) {
@@ -122,7 +134,7 @@ hne::StepResult SpiderEnvironment::step(const hne::Action& action) {
     }
     const double h =
         feet[i][2] - Ground(feet[i][0], feet[i][1]) - SpiderBody::kFootRadius;
-    off += (h - planned[i]) * (h - planned[i]);
+    heights += std::exp(-(h - planned[i]) * (h - planned[i]) / 0.0004) / 8;
     if (down[i]) {
       const double vx = (feet[i][0] - feet_[i][0]) / SpiderBody::kControlStep;
       const double vy = (feet[i][1] - feet_[i][1]) / SpiderBody::kControlStep;
@@ -134,13 +146,12 @@ hne::StepResult SpiderEnvironment::step(const hne::Action& action) {
   for (int i = 0; i < kSpiderJoints; i++) pose += d.qpos[7 + i] * d.qpos[7 + i];
   const double gait =
       held / holding + (swinging > 0 ? 0.5 * lifted / swinging : 0.5);
-  const double heights = std::exp(-off / 0.0008);
   phase_ = std::fmod(phase_ + kGaitHz * SpiderBody::kControlStep, 1.0);
 
-  // Following the command is most of the reward, worth three at best, and
-  // the gait a smaller part, worth one, so that walking with a poor gait
-  // beats stepping in place, and walking with a good one beats both.
-  double reward = 2 * follow + turn + 0.5 * gait / 1.5 + 0.5 * heights -
+  // Following the command is worth three at best, and the gait one at
+  // first, then five once the spider walks.
+  trained.fetch_add(1, std::memory_order_relaxed);
+  double reward = 2 * follow + turn + GaitWeight() * (gait / 1.5 + heights) -
                   (penalties + 0.5 * slip + 0.02 * pose) + 0.2;
 
   last_ = act;
