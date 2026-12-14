@@ -114,7 +114,22 @@ std::vector<uint64_t> Footsteps::Update(const std::map<uint64_t, Gait>& gaits) {
 std::vector<Figure> Casts::Update(const std::vector<Figure>& figures) {
   std::vector<Figure> started;
   std::map<uint32_t, std::pair<uint32_t, float>> skills;
+  std::map<uint32_t, uint32_t> swung;
   for (const Figure& figure : figures) {
+    const auto swing = swings_.find(figure.kind);
+    if (figure.monster && figure.to == protocol::MOTION_ATTACK &&
+        swing != swings_.end() && swing->second.second > 0) {
+      const auto count = static_cast<uint32_t>(
+          figure.to_time * 1000.0f / static_cast<float>(swing->second.second));
+      swung[figure.id] = count;
+      const auto last = swung_.find(figure.id);
+      if (last == swung_.end() || last->second != count) {
+        Figure swinging = figure;
+        swinging.to_skill = swing->second.first;
+        started.push_back(swinging);
+      }
+      continue;
+    }
     if (figure.monster || figure.npc || figure.to != protocol::MOTION_SKILL) {
       continue;
     }
@@ -128,6 +143,7 @@ std::vector<Figure> Casts::Update(const std::vector<Figure>& figures) {
     }
   }
   skills_ = std::move(skills);
+  swung_ = std::move(swung);
   return started;
 }
 

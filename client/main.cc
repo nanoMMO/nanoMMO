@@ -157,6 +157,9 @@ int main(int argc, char* argv[]) {
   std::unique_ptr<nanommo::Soundboard> soundboard;
   nanommo::Footsteps footsteps;
   nanommo::Casts casts;
+  for (const auto& [id, kind] : content->monsters.kinds) {
+    casts.Swings(id, kind.look().swing(), kind.fight().swing_ms());
+  }
   nanommo::Passage passage;
   // The weather and the time of day, as sound, all the time.
   std::unique_ptr<nanommo::Ambience> ambience;

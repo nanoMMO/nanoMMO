@@ -82,14 +82,24 @@ class Footsteps {
 };
 
 /// Which players started a skill since the last update: another skill, or the
-/// one before again, as their time in it starts over.
+/// one before again, as their time in it starts over. A monster attacking
+/// starts its kind's swing skill once a swing.
 class Casts {
  public:
+  /// The skill a kind of monster swings with, and how long a swing takes.
+  void Swings(uint32_t kind, uint32_t skill, uint32_t swing_ms) {
+    swings_[kind] = {skill, swing_ms};
+  }
+
   std::vector<Figure> Update(const std::vector<Figure>& figures);
 
  private:
   /// Each player's skill, and their time in it, by their id.
   std::map<uint32_t, std::pair<uint32_t, float>> skills_;
+  /// Each kind's swing skill and its length in milliseconds, by the kind.
+  std::map<uint32_t, std::pair<uint32_t, uint32_t>> swings_;
+  /// How many swings each attacking monster has made, by its id.
+  std::map<uint32_t, uint32_t> swung_;
 };
 
 /// When a gate's sounds play, from the loading screen: the departure, as its
