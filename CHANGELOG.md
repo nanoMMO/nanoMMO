@@ -7,6 +7,11 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.4 (2026-12-14)
+
+- A rock's shades for its cuts are reserved before they're rolled, which clang-tidy's
+  `performance-inefficient-vector-operation` asked for and which failed CI at 0.118.3.
+
 ## 0.118.3 (2026-12-14)
 
 The code from the live stream of 14 December. Like 0.118.1, it changes the land the client and the

@@ -211,6 +211,7 @@ std::vector<Face> GrowRock(uint32_t seed, float metres, const Stones& stones) {
     }
   }
   std::vector<float> cut_shades;
+  cut_shades.reserve(planes.size());
   for (std::size_t cut = 0; cut < planes.size(); ++cut) {
     cut_shades.push_back(dice.Between(0.84f, 1.14f));
   }
