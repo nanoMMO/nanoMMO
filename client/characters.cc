@@ -356,6 +356,10 @@ void Characters::Learn(uint32_t skill, const skills::Look& look) {
 }
 
 // A skill plays its move, over the character standing.
+float Characters::Pace(const Character& character) {
+  return std::max(character.scale, 1.0f);
+}
+
 Characters::Pose Characters::PoseFor(const Character& character,
                                      protocol::Motion motion, float time) {
   if (motion == protocol::MOTION_SKILL) {
@@ -364,6 +368,11 @@ Characters::Pose Characters::PoseFor(const Character& character,
   const int index =
       motion >= 0 && motion < std::ssize(character.clip_for) ? motion : 0;
   const ModelAnimation& clip = character.clips[character.clip_for[index]];
+  // Longer legs take longer strides, so something bigger than a person walks
+  // and runs at a slower pace.
+  if (motion == protocol::MOTION_WALK || motion == protocol::MOTION_RUN) {
+    time /= Pace(character);
+  }
   return {&clip, FrameAt(clip, time, index != protocol::MOTION_DEAD)};
 }
 
@@ -376,7 +385,7 @@ std::optional<Gait> Characters::GaitOf(const Figure& figure) const {
   const ModelAnimation& clip = character.clips[character.clip_for[figure.to]];
   // As FrameAt plays it, sixty frames a second, and the last is the first.
   const float frames = static_cast<float>(std::max(clip.keyframeCount - 1, 1));
-  return Gait{.loops = figure.to_time * 60.0f / frames,
+  return Gait{.loops = figure.to_time * 60.0f / frames / Pace(character),
               .footfalls = character.footfalls[figure.to]};
 }
 

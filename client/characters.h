@@ -138,6 +138,9 @@ class Characters {
   /// Frees what the character's model, clips and garments hold.
   static void Unload(Character& character);
 
+  /// How much slower than a person's its walk and run go, as its legs are
+  /// longer, and never faster.
+  static float Pace(const Character& character);
   static Pose PoseFor(const Character& character, protocol::Motion motion,
                       float time);
 
