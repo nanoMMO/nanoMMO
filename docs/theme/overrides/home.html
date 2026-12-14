@@ -38,6 +38,23 @@
         <img src="{{ page.meta.screen.src | url }}" alt="{{ page.meta.screen.alt }}">
       </figure>
     {% endif %}
+    <h2>Find your way</h2>
+    <div class="docs-home-sections">
+      {% for path in page.meta.paths %}
+        <section class="docs-home-section">
+          <div>
+            <h2>{{ path.title }}</h2>
+            <p>{{ path.summary }}</p>
+          </div>
+          <ul>
+            {% for link in path.links %}
+              <li><a href="{{ href(link) }}">{{ link.label }}</a></li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endfor %}
+    </div>
+    <h2>Browse the documentation</h2>
     <div class="docs-home-sections">
       {% for item in nav.items if item.children %}
         <section class="docs-home-section">

@@ -267,9 +267,8 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
     const float angle = LakeAngle(seed);
     const float lake_x = lake.out * std::cos(angle);
     const float lake_z = lake.out * std::sin(angle);
-    const float from_lake =
-        std::hypot(x - lake_x, z - lake_z) +
-        6.0f * Fractal(seed + 601, x / 25.0f, z / 25.0f, 2);
+    const float from_lake = std::hypot(x - lake_x, z - lake_z) +
+                            6.0f * Fractal(seed + 601, x / 25.0f, z / 25.0f, 2);
     const float shore = lake.across / 2.0f;
     // Past the beach, the bank rises half a metre each metre, until it
     // meets the land.

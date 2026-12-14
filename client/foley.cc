@@ -595,8 +595,8 @@ Samples Arrival(int land) {
   const float root = sound.chord[0] / 4.0f;
   for (const float hertz : {root, root * 1.5f, root * 2.0f}) {
     Mix(arrival, Tone(2.5f, hertz, hertz, 0.06f, 0.8f), kLand, 0.4f);
-    Mix(arrival, Tone(2.5f, hertz * 1.006f, hertz * 1.006f, 0.06f, 0.8f),
-        kLand, 0.4f);
+    Mix(arrival, Tone(2.5f, hertz * 1.006f, hertz * 1.006f, 0.06f, 0.8f), kLand,
+        0.4f);
   }
   // The air settling after it.
   Mix(arrival, Whoosh(noise, 1.2f, 2500.0f, 250.0f, 0.1f), kLand, 0.6f);

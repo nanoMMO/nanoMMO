@@ -68,7 +68,7 @@ void GoHome(Monster& monster, const Terrain& terrain,
   const float z = monster.z;
   if (distance > step) {
     Prowl(terrain, monster.x, monster.z, x + dx / distance * step,
-         z + dz / distance * step);
+          z + dz / distance * step);
     monster.yaw = std::atan2(dx, dz);
     monster.motion = Motion::kRun;
   }
@@ -182,7 +182,7 @@ void Wander(Monster& monster, const Terrain& terrain,
     Prowl(terrain, monster.x, monster.z, monster.target_x, monster.target_z);
   } else {
     Prowl(terrain, monster.x, monster.z, x + dx / distance * step,
-         z + dz / distance * step);
+          z + dz / distance * step);
     monster.yaw = std::atan2(dx, dz);
   }
   // There, or stuck at the sea, it rests before it picks another place.
@@ -290,7 +290,7 @@ void Hunt(Monster& monster, const std::map<uint32_t, Player>& players,
       std::min(World::kRunSpeed * std::chrono::duration<float>(time).count(),
                distance - monster.reach * World::kCloseIn);
   Prowl(terrain, monster.x, monster.z, monster.x + dx / distance * step,
-       monster.z + dz / distance * step);
+        monster.z + dz / distance * step);
   monster.motion = Motion::kRun;
 }
 

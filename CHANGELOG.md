@@ -7,6 +7,44 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.3 (2026-12-14)
+
+The code from the live stream of 14 December. Like 0.118.1, it changes the land the client and the
+servers build from the seed, with the lake, the old wood, the town's bank and the boulders, which a
+client before 0.118.3 doesn't share with a server of this version.
+
+- The lands' features are content, in `common/content/world.txtpb` (`docs/world.md`), which the
+  servers and the client both read, with each land's coast, lake, old wood, town and its palisade,
+  campfires, trees, rocks and stones, and defaults for the parts a land leaves out.
+- The Meadows have a deep lake near the middle in place of the puddles that low ground held, an old
+  wood across from it where trees grow tall and into giants, and a town round the middle inside a
+  palisade of sharpened logs in bundles that lean out and fan apart, which winds in and out on a
+  bank of earth, with a way in at each of the quarters. Monsters keep out of the town, and the
+  skeletons and spiders that stood in it are gone.
+- Rocks grow from a seed as cut, lumpy stones in their land's colours, black in the Ashlands, and lie
+  about the lands with boulders that block walking. Four campfires burn in the town, ringed with
+  them, which rain puts out and the sun dries to burn again.
+- The sun casts shadows from a shadow map round the camera, which Settings can turn off, and climbs a
+  little lower at noon, while bare earth shows where things meet the ground.
+- Trees grow taller, from about seven to eleven metres, with trunks that bend as trees do and bark
+  drawn in flat tones with furrows and moss. Cut stone has a shader of its own, with edges that stay
+  crisp lines far off, and the ground's faces and colours blend into each other.
+- The sea is coloured by its depth, reflects the sky, glints, and has a foam line and ripples in the
+  shallows. Rain leans with the wind as it gusts.
+- Gates stand on two cobbled steps with a pillar at each corner, over which a crystal in the colour
+  of where the gate goes floats and turns.
+- Spiders walk by hand, with a gait, legs that reach for the ground and a strike in time with their
+  kind's swing, in place of the trained policy and MuJoCo in the client (`docs/spider.md`), at their
+  kind's size. The Brood Mother is a spider boss in the Meadows, 90 m from the middle.
+- People and skeletons standing still breathe, sway and look about, and something bigger than a
+  person walks at a slower pace, which lets the Bone Colossus stride.
+- Coming into the world or through a gate is air rising into a deep thump and a low drone, and a
+  monster's swing makes its skill's sound.
+- Death says Carpe diem in the middle of the screen. The hotbar's slots stand without a card behind
+  them, and the compass is taller and, like the chat, fades while the pointer is off it.
+- The docs' home page has paths for playing, understanding the game, contributing and running a
+  server, and the README opens with what nanoMMO is and links to the parts of its engineering.
+
 ## 0.118.2 (2026-12-14)
 
 - MuJoCo is built without link-time optimisation (`MUJOCO_ENABLE_LTO`), which left its static library

@@ -561,8 +561,8 @@ Renderer::Renderer(const Content& content)
       weather_(std::make_unique<Weather>()),
       shadow_map_(std::make_unique<ShadowMap>()),
       world_(content.world) {
-  for (Model* model : {&cube_, &disc_, &spire_, &ball_, &rock_, &crystal_,
-                        &limb_}) {
+  for (Model* model :
+       {&cube_, &disc_, &spire_, &ball_, &rock_, &crystal_, &limb_}) {
     model->materials[0].shader = cube_shader_;
   }
   stone_at_ = GetShaderLocation(cube_shader_, "stone");
@@ -997,8 +997,8 @@ void Renderer::DrawDrifting(const Model& model, const Cube& cube) const {
   float flip = 0.0f;
   Vector3 level{1.0f, 0.0f, 0.0f};
   if (roll(5, now) < 0.5f) {
-    const float s = std::clamp(
-        (whiles - static_cast<float>(now) - 0.7f) / 0.3f, 0.0f, 1.0f);
+    const float s = std::clamp((whiles - static_cast<float>(now) - 0.7f) / 0.3f,
+                               0.0f, 1.0f);
     const float eased = s * s * (3.0f - 2.0f * s);
     flip = (roll(6, now) < 0.5f ? -360.0f : 360.0f) * eased;
     const float across = 6.2832f * roll(7, now);
@@ -1018,8 +1018,8 @@ void Renderer::DrawDrifting(const Model& model, const Cube& cube) const {
 }
 
 void Renderer::DrawCube(const Cube& cube) const {
-  const Model& model = cube.shape == Shape::kDisc    ? disc_
-                       : cube.shape == Shape::kSpire ? spire_
+  const Model& model = cube.shape == Shape::kDisc      ? disc_
+                       : cube.shape == Shape::kSpire   ? spire_
                        : cube.shape == Shape::kRock    ? rock_
                        : cube.shape == Shape::kCrystal ? crystal_
                                                        : cube_;

@@ -39,9 +39,9 @@ Color GroundColor(const Look& look, float height, float up) {
   const auto band = [](float value, float edge, float width) {
     return std::clamp((value - edge) / width + 0.5f, 0.0f, 1.0f);
   };
-  Color color = ColorLerp(look.grass, look.rock,
-                          std::max(band(height, kTreeLine, 1.5f),
-                                   1.0f - band(up, kSteep, 0.1f)));
+  Color color = ColorLerp(
+      look.grass, look.rock,
+      std::max(band(height, kTreeLine, 1.5f), 1.0f - band(up, kSteep, 0.1f)));
   color = ColorLerp(color, look.snow, band(height, kSnowLine, 1.5f));
   return ColorLerp(color, look.sand, 1.0f - band(height, kBeach, 0.8f));
 }
@@ -82,8 +82,8 @@ void AddGround(Triangles& triangles, const Terrain& terrain, const Look& look,
                              height(i, j - 1) - height(i, j + 1)});
   };
   const auto color = [&](Vector3 at, Vector3 up) {
-    const float shade =
-        1.0f + 0.04f * Fractal(terrain.seed() + 77, at.x / 9.0f, at.z / 9.0f, 2);
+    const float shade = 1.0f + 0.04f * Fractal(terrain.seed() + 77, at.x / 9.0f,
+                                               at.z / 9.0f, 2);
     return Vary(GroundColor(look, at.y, up.y), shade);
   };
   const auto face = [&](std::array<std::pair<int, int>, 3> ij, uint32_t hash) {
@@ -136,8 +136,8 @@ void AddMark(Triangles& triangles, const Terrain& terrain, Vector2 at,
   const auto tint = [&](float strength) {
     // Not quite opaque, as 254 marks wood to the shader.
     return Color{earth.r, earth.g, earth.b,
-                 static_cast<unsigned char>(std::clamp(
-                     250.0f * share * strength, 0.0f, 250.0f))};
+                 static_cast<unsigned char>(
+                     std::clamp(250.0f * share * strength, 0.0f, 250.0f))};
   };
   const Vector3 up{0.0f, 1.0f, 0.0f};
   const Vector3 middle{at.x, terrain.Height(at.x, at.y) + kOver, at.y};

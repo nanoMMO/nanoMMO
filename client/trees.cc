@@ -169,8 +169,7 @@ std::vector<Face> GrowTree(uint32_t seed, float metres) {
   const float sweep = bends.Between(0.6f, 1.6f);
   const float kink = kind < 0.55f ? 0.0f : bends.Between(0.03f, 0.06f);
   const float foot = kind < 0.85f ? 0.0f : bends.Between(0.05f, 0.1f);
-  const Vector3 lean_out =
-      Vector3Normalize({lean.x + 1e-6f, 0.0f, lean.z});
+  const Vector3 lean_out = Vector3Normalize({lean.x + 1e-6f, 0.0f, lean.z});
   constexpr int kPieces = 6;
   std::vector<Vector3> trunk;
   std::vector<float> radii;

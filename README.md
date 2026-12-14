@@ -1,9 +1,17 @@
 # nanoMMO - An MMO Built from Scratch in C++
 
+nanoMMO is an open-source MMORPG that I'm building from scratch in C++, alongside a video series
+about what it takes to make one, from the client that draws the world to the servers that keep it
+running. You can play it, read how each part works, or build and run your own world.
+
 <p align="center">
+  <a href="docs/getting-started.md#download-it">Play</a> ·
+  <a href="docs/getting-started.md">Build locally</a> ·
+  <a href="docs/networking.md">Explore the architecture</a> ·
+  <a href="https://www.youtube.com/playlist?list=PLJcOiy0pkaG4">Watch the series</a> ·
   <a href="https://nanommo.nenuadrian.com">Website</a> ·
   <a href="https://nenuadrian.github.io/nanoMMO/">Documentation</a> ·
-  <a href="docs/web.md#offline">Play in Browser (limited, no server)</a>
+  <a href="docs/web.md#offline">Offline browser client</a>
 </p>
 
 <div align="center">
@@ -18,11 +26,6 @@
   <a href="https://github.com/nenuadrian/nanoMMO/actions/workflows/ci.yml"><img src="https://img.shields.io/github/check-runs/nenuadrian/nanoMMO/main?nameFilter=fuzz&amp;label=fuzzing" alt="Fuzzing"></a>
   <a href="https://nenuadrian.github.io/nanoMMO/coverage/"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fnenuadrian.github.io%2FnanoMMO%2Fcoverage%2Fbadge.json" alt="Coverage"></a>
 </div>
-
-nanoMMO is an open-source MMO built from scratch in C++, with a focus on both gameplay and the
-engineering behind it. The project includes a C++ server and client, alongside the systems and
-tools needed to build, test, deploy and operate them. It explores ambitious ideas such as
-player-created skills, sharing the implementation, trade-offs and challenges along the way.
 
 <div align="center">
 
@@ -129,21 +132,16 @@ another computer is in [Getting started](docs/getting-started.md#6-play-from-ano
 it, and all sides use the C++ it generates. Items, monsters and NPCs are data (see
 [Content](docs/content.md)).
 
-## Similar projects
+## Explore the engineering
 
-Other open-source MMOs, and what nanoMMO brings beside each. Procedural means its land and models
-come from code.
+The game and the systems around it are open to read, from the messages a client sends to the
+reasons behind each design choice.
 
-| Project | Built with | nanoMMO USP |
-|---|---|---|
-| [World of ClaudeCraft](https://github.com/levy-street/world-of-claudecraft) | TypeScript, Three.js, Postgres | C++, educational, production-minded, procedural |
-| [OpenMMO](https://github.com/Julian-adv/OpenMMO) | Rust, agents over MCP | C++, educational, production-minded, procedural |
-| [Hyperia](https://github.com/PlayHyperia/hyperforge) | Hyperfy, ElizaOS agents | C++, educational, production-minded, procedural |
-| [Ryzom](https://github.com/ryzom/ryzomcore) | C++, AGPL-3.0 | Educational, procedural, MIT |
-| [Veloren](https://gitlab.com/veloren/veloren) | Rust, GPL-3.0 | C++, educational, models in code |
-| [Stendhal](https://github.com/arianne/stendhal) | Java, GPL | C++, educational, 3D, procedural |
-| [The Mana World](https://www.themanaworld.org) | C++, GPL | Educational, 3D, procedural |
-| [Crossfire](https://sourceforge.net/p/crossfire/) | C, GPL | C++, educational, 3D, production-minded |
+- [Networking](docs/networking.md) explains how clients and servers exchange game messages.
+- [Saving players](docs/saving.md) follows player data through Redis and MySQL.
+- [Code style and checks](docs/checks.md) covers tests, static analysis, sanitizers and fuzzing.
+- [Architecture decisions](docs/decisions/README.md) record the choices behind the game and their trade-offs.
+- [Postmortems](docs/postmortems/README.md) document failures and what was learned from them.
 
 ## Catalog preview
 

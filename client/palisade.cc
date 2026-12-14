@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdint>
 #include <numbers>
+#include <utility>
 #include <vector>
 
 #include "common/terrain/noise.h"
@@ -48,8 +49,9 @@ void AddLog(std::vector<Face>& faces, Vector3 base, Vector3 top, float radius,
   std::array<Vector3, kSides> high;
   for (int k = 0; k < kSides; ++k) {
     const float turn = 2.0f * kPi * static_cast<float>(k) / kSides;
-    const Vector3 out = Vector3Add(Vector3Scale(side, radius * std::cos(turn)),
-                                   Vector3Scale(other, radius * std::sin(turn)));
+    const Vector3 out =
+        Vector3Add(Vector3Scale(side, radius * std::cos(turn)),
+                   Vector3Scale(other, radius * std::sin(turn)));
     low[k] = Vector3Add(base, out);
     high[k] = Vector3Add(top, out);
   }
@@ -130,8 +132,8 @@ std::vector<Piece> Palisade(const Terrain& terrain, const world::Town& town) {
     // The logs fan out from their feet, side by side, each leaning out.
     for (int k = 0; k < bundle; ++k) {
       const int i = b * bundle + k;
-      const float spread = static_cast<float>(k) -
-                           0.5f * static_cast<float>(bundle - 1);
+      const float spread =
+          static_cast<float>(k) - 0.5f * static_cast<float>(bundle - 1);
       Vector3 foot =
           Vector3Add(at, Vector3Scale(along, 0.6f * spread * stake_gap));
       foot.y = terrain.Height(foot.x, foot.z);
@@ -155,8 +157,9 @@ std::vector<Piece> Palisade(const Terrain& terrain, const world::Town& town) {
       for (const float rail : {1.0f, 2.0f}) {
         const float out = rail * out_by - 0.22f;
         const Vector3 next = OnWall(terrain, angle + step);
-        Vector3 next_along = Vector3Subtract(OnWall(terrain, angle + step + 0.02f),
-                                             OnWall(terrain, angle + step - 0.02f));
+        Vector3 next_along =
+            Vector3Subtract(OnWall(terrain, angle + step + 0.02f),
+                            OnWall(terrain, angle + step - 0.02f));
         next_along.y = 0.0f;
         next_along = Vector3Normalize(next_along);
         const Vector3 next_out = {next_along.z, 0.0f, -next_along.x};
