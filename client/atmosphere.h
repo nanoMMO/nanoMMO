@@ -46,7 +46,9 @@ struct Atmosphere {
 struct Liquid {
   /// Out where it's deep. Its alpha is how much of the ground it hides.
   Color deep;
-  /// Where it's shallow, near the shore.
+  /// Where it's shallow, near the shore. Its alpha is how much of the ground
+  /// it hides at the water's edge, and the deep colour's alpha takes over
+  /// further out.
   Color shallow;
   /// Along the line where it meets the ground: foam on water, a crust on lava.
   Color edge;
@@ -57,7 +59,8 @@ struct Liquid {
   float wavelength = 10.0f;
   /// How fast its waves go, where 1 is as fast as water's.
   float pace = 1.0f;
-  /// How much of the sun it reflects to the eye.
+  /// How much of the sun and the sky it reflects to the eye, which also
+  /// brings out the light the waves gather on the ground in the shallows.
   float glint = 0.0f;
   /// The light it gives off of its own, at a wave's middle height, added to
   /// the sun's, where 1 is as bright as a face turned to a white sun. The top
@@ -93,9 +96,10 @@ constexpr Look kMeadows = {
     .grass = {106, 162, 70, 255},
     .rock = {128, 120, 112, 255},
     .snow = {238, 240, 245, 255},
-    .sea = {.deep = {48, 118, 178, 210},
-            .shallow = {95, 168, 195, 116},
-            .edge = {237, 245, 250, 242},
+    // Clear and turquoise over the sand, and deep blue further out.
+    .sea = {.deep = {28, 92, 150, 230},
+            .shallow = {30, 160, 170, 90},
+            .edge = {245, 250, 252, 215},
             .height = 0.45f,
             .wavelength = 10.0f,
             .pace = 1.0f,
@@ -177,9 +181,9 @@ constexpr Look kCampus = {
     .grass = {148, 150, 82, 255},
     .rock = {142, 118, 94, 255},
     .snow = {236, 228, 210, 255},
-    .sea = {.deep = {52, 108, 150, 210},
-            .shallow = {104, 160, 170, 116},
-            .edge = {240, 236, 222, 242},
+    .sea = {.deep = {40, 98, 138, 230},
+            .shallow = {50, 150, 150, 90},
+            .edge = {240, 236, 222, 215},
             .height = 0.4f,
             .wavelength = 10.0f,
             .pace = 1.0f,
