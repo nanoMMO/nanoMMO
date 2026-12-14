@@ -167,6 +167,22 @@ struct Spot {
   Vector3 lands;
 };
 
+// The wind as it gusts at a place, stronger and weaker in waves that blow
+// through along it, and swinging a little either way, from the clock alone.
+Vector2 Gust(Vector2 wind, float clock, Vector3 at) {
+  const float speed = Vector2Length(wind);
+  if (speed < 0.01f) {
+    return wind;
+  }
+  const Vector2 way = Vector2Scale(wind, 1.0f / speed);
+  const float along = way.x * at.x + way.y * at.z;
+  const float wave = clock * 0.9f - along * 0.12f;
+  const float gust =
+      1.0f + 0.45f * std::sin(wave) + 0.25f * std::sin(wave * 2.3f + 1.7f);
+  const float swing = 0.25f * std::sin(clock * 0.21f + along * 0.02f);
+  return Vector2Scale(Vector2Rotate(way, swing), speed * gust);
+}
+
 Spot Falling(const Fall& fall, int i, float clock, Vector3 middle, Vector2 wind,
              const Terrain& terrain) {
   const uint32_t h = Hash(static_cast<uint32_t>(i), fall.salt);
@@ -182,13 +198,14 @@ Spot Falling(const Fall& fall, int i, float clock, Vector3 middle, Vector2 wind,
     return Vector3{x, std::max(terrain.Height(x, z), Terrain::kSeaLevel), z};
   };
   const Vector3 lands = landing(k);
+  const Vector2 gust = Gust(wind, clock, lands);
   const float left = (1.0f - age) * period;
   const float phase = Unit(Hash(h, 3)) * 40.0f;
   const float sway = fall.sway * std::sin(clock * 1.3f + phase);
   const float sway_z = fall.sway * std::cos(clock * 1.1f + phase);
-  return {.at = {lands.x - wind.x * left + sway,
+  return {.at = {lands.x - gust.x * left + sway,
                  lands.y + (1.0f - age) * fall.height,
-                 lands.z - wind.y * left + sway_z},
+                 lands.z - gust.y * left + sway_z},
           .landed = landing(k - 1.0f),
           .since = age * period,
           .lands = lands};
@@ -466,12 +483,13 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
     const bool storm = sky_.weather() == protocol::WEATHER_STORM;
     const int drops = static_cast<int>(kRain.count * strength);
     const Color drop = tinted({1.0f, 1.05f, 1.18f}, storm ? 0.42f : 0.34f);
-    const Vector3 down = Vector3Normalize({wind.x, -kRain.speed, wind.y});
     for (int i = 0; i < drops; ++i) {
       const Spot spot = Falling(kRain, i, clock_, middle, wind, terrain);
       if (spot.lands.y > kSnowLine) {
         continue;
       }
+      const Vector2 gust = Gust(wind, clock_, spot.lands);
+      const Vector3 down = Vector3Normalize({gust.x, -kRain.speed, gust.y});
       const Vector3 tail = Vector3Subtract(spot.at, Vector3Scale(down, 0.7f));
       const Color seen = Faded(drop, AwayFromTheEye(spot.at, camera.position));
       Streak(spot.at, tail, 0.03f, camera.position, seen,
