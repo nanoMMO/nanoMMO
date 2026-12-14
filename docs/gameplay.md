@@ -81,8 +81,7 @@ once ([decision 51](decisions/0051-monsters-think-once-a-second-far-from-every-p
 ## Fighting
 
 Click a monster to pick it, and it gets a red ring at its feet, a frame beside yours with its
-name, level and health, and its name over its head for as long as it's picked (see
-[Names over heads](#names-over-heads)). A click on the ground lets it go, and so does Escape, its
+name, level and health, and its name over its head for as long as it's picked. A click on the ground lets it go, and so does Escape, its
 death, or going into another land. The cursor is a crosshair over a living monster, a hand over an
 NPC within talking reach, and the arrow elsewhere. Each input carries the monster you picked
 (`Input.target`), which the world keeps as your target.
@@ -174,7 +173,7 @@ still in it. The plain skeleton only swings, so that new players learn that firs
 - The client draws the shape on the ground where the monster stood as it started, the way it faced
   (`client/telegraphs.h`), in the skill's colour, faint all over, with its edges strong, and filling
   from the monster out until it lands, counting down by itself between worlds. Under the monster's
-  health, while its name shows over it (see [Names over heads](#names-over-heads)), a thinner bar
+  health, while its name shows over it, a thinner bar
   fills with it, with the skill's name. Both go once it lands, or the monster dies.
 - The game's bots run out of a shape they're in, straight away from the monster, to a metre past
   its end, or out of a cone by its side, where that's nearer, as it is in a narrow one (`StepOut`,
@@ -521,8 +520,7 @@ characters, and a character is in one guild at most.
   out ends the guild, and its name is free again. Deleting a character leaves its guild, in the same transaction.
 - While the guild is at war, nobody leaves it, nobody's removed from it, and it isn't disbanded,
   until the war's over (see [Guild wars](#guild-wars)).
-- A player's guild shows under their name, in angle brackets, while their name shows (see
-  [Names over heads](#names-over-heads)), unless the settings leave guilds out, and in their frame
+- A player's guild shows under their name, in angle brackets, while their name shows, unless the settings leave guilds out, and in their frame
   across from their name. It comes with their name, once a second.
 - A guild's lines are green in the chat, after `[Guild]`. They go to its players in the world at
   once, over TCP, on the chat's own limit and cleaning.
@@ -675,8 +673,7 @@ at war, for 30 minutes."
 - A guild is in one war at a time. A war ends when its time is up (`Guilds::kWarLength`), and both
   guilds hear "The war between Iron Wolves and Stone Bears is over." Nobody can give one up.
 - The enemy guild's players' names are red, over their heads while the pointer's on one or you've
-  picked them, or always, with Other players on in the settings (see
-  [Names over heads](#names-over-heads)), and a click on one picks them as it picks a monster, or a
+  picked them, or always, with Other players on in the settings, and a click on one picks them as it picks a monster, or a
   duel opponent, with a red ring at their feet, their frame beside yours, and the hotbar's skills for
   one target ready to use on them. A skill that hits all around hits every enemy it reaches, with
   the monsters, and never your guildmates or anyone else. Nobody else can hurt a player, but a duel
@@ -715,183 +712,111 @@ counts once, a victim scores once every five minutes, and nobody leaves a war is
 
 ## Factions
 
-Each world has three factions, named in Latin after the Roman gods of harmony, luck and victory.
-They're Concordia, in sky blue, Fortuna, in gold, and Victoria, in crimson. A new character is in
-none. To the west of where new players start, in the Meadows, stand the three heralds, the Herald of
-Concordia, of Fortuna and of Victoria, each in their faction's colour, with a diamond of it before
-their name. A click on one, within talking reach, opens their window, with their faction's name, in its
-colour, a line on what swearing to it does, and Enlist. Enlist asks once more, "It's for good:
-there's no leaving Concordia, nor swearing to another.", with Swear and Not now. Swear sends the
-herald's id, and the world says "You've joined Concordia." in the chat.
+Three factions are defined in `common/content/factions.txtpb`, each with an id, a colour and a herald,
+which is an NPC kind (see [Content](content.md)).
 
-- A faction is for good, for now. There's no leaving it, nor swearing to another. A sworn player
-  who asks again, at any herald, hears "You're sworn to Concordia already.", and a herald's window
-  says the same, without a button.
-- The heralds stand in the Meadows alone, and the offline world has them too, with the same rules,
-  though nothing offline is saved.
-- A sworn player has a diamond in their faction's colour before their level and name, over their
-  head, while their name shows (see [Names over heads](#names-over-heads)), and their faction's
-  name, in its colour, under their frame in the top left. It comes with their name, once a second.
-- Factions are enemies in Campus Martius alone (below). Everywhere else, a faction's players can't
-  hurt another's, and the only players who can hurt each other are duellists and guilds at war.
-  Guilds have no faction, so guildmates can be in different ones, and a war is between guilds,
-  whatever their players' factions.
-- The faction's name is the same in each language, as it's Latin. The heralds' names are
-  translated, as the other NPCs' are.
+| Id | Faction | Colour | Herald (NPC kind) |
+|---|---|---|---|
+| 1 | Concordia | `#4A90E2`, sky blue | Herald of Concordia (7) |
+| 2 | Fortuna | `#E8C547`, gold | Herald of Fortuna (8) |
+| 3 | Victoria | `#D93A49`, crimson | Herald of Victoria (9) |
 
-The factions are in the content, in `common/content/factions.txtpb`, each with its colour and its
-herald, a kind of NPC (see [Content](content.md)). A player's faction is in the tick's save, as
-their skills are, and the saver writes it to `players.faction`, from V18, only where there's none
-yet ([Saving players](saving.md)). Why a faction is chosen at a herald, once, and why guilds have
-none, is
+A new character has none. The three heralds stand in the Meadows, west of the start, and a click on
+one within talking reach opens its window, whose Enlist and then Swear send the herald's id to the
+world. The oath is permanent, and a herald turns away a player who is already sworn. The offline world
+has the heralds with the same rules, though it doesn't save.
+
+- Factions are hostile in Campus Martius alone (below). Elsewhere players hurt each other in duels
+  and guild wars, and guilds have no faction, which lets guildmates be sworn to different ones.
+- A sworn player has a diamond in the faction colour before their name over their head, and the
+  faction name under their frame. Both come with their name, once a second.
+- Faction names are Latin and stay the same in each language, while the heralds' names are
+  translated.
+- The faction is part of the tick's save, and the saver writes it to `players.faction`, from schema
+  V18, where it is still empty ([Saving players](saving.md)).
+
+Why a faction is sworn once, at a herald, and why guilds have none, is
 [decision 47](decisions/0047-a-faction-is-sworn-to-once-at-its-herald-and-means-nothing-in-a-fight-yet.md).
 
 ### Campus Martius
 
-Every day at 19:00 UTC, for half an hour, each world opens Campus Martius, a field where the
-factions fight, on a server of its own ([Worlds](worlds.md#campus-martius)). As it opens, each
-sworn player in the world hears "Campus Martius is open for 30 minutes. Each faction's herald in
-the Meadows sends its own there." Your own faction's herald's window has the minutes it has left,
-"Campus Martius is open for 12 more minutes.", and To Campus Martius, which takes you there, behind
-the loading screen, to your faction's base, forty metres out from the middle of the field, with
-Concordia's to the north, Fortuna's to the south-east and Victoria's to the south-west. While it's
-closed, the window says when it opens: "Campus Martius opens every day at 19:00 UTC."
+Campus Martius is a battlefield where the factions fight, run by a world instance of its own.
 
-- There, those sworn to the other two factions are your enemies, and you theirs. Their names are
-  red, and a click on one picks them as it picks a monster or an enemy at war. A blow kills, as a
-  war's does, for no experience or loot, and the dead come back at their base, at full health,
-  after ten seconds. Your own faction's players are never hurt, and duels and guild wars go on as
-  anywhere.
-- Each kill is a line in the chat of everyone there, "arthur killed mordred.", and counts for the
-  killer's faction. The board across the top of the screen, under your target's frame, has the
-  field's name, the time it has left, and each faction's diamond, name and score, the highest
-  first, with its kills and its towers standing under them, by a skull and a tower.
-- A minute before it closes, everyone there hears "Campus Martius closes in a minute.", and as it
-  closes, which faction was ahead on its score, "Campus Martius has closed, with Victoria ahead, on
-  a score of 112.", or that the lead was shared.
-  Then everyone goes back to their world, behind the loading screen, by the herald they went from,
-  the dead healed.
-- Logging out there, or losing the connection, saves you by your herald, which is where you log in
-  again.
-- Each herald sends their own faction's players alone: "Only those sworn to Concordia go to Campus
-  Martius with the Herald of Concordia.", and those sworn to none can't go. Nobody goes while it's
-  closed, "Campus Martius is closed.", or with a minute or less left, "Campus Martius closes in
-  under a minute."
-- Each faction's score is what it's taken since Campus Martius opened. A rival killed is 1, a
-  standard 10, a tower 25, and the last tower of a base 50 more, so going for the field's standards
-  and towers is worth several kills. A guardian's kills are nobody's. Campus Martius keeps the
-  score and the kills while it's open, and each opening starts from none. Nothing is won with the
-  score yet.
-- Four standards stand on the field, each held by a boss. The Eagle is in the middle, 40 metres
-  from each base, and the Wolf, the Horse and the Boar are each between two bases, 28 metres out,
-  the Wolf between Concordia's and Fortuna's, the Horse between Fortuna's and Victoria's, and the
-  Boar between Victoria's and Concordia's. Each is a ring of low stones round a pole, from whose top
-  a cloth hangs in the colour of the faction that holds it, or in the board's muted grey while its
-  warden does. The compass, the map and the minimap have a diamond for each, in the same colour.
-- As Campus Martius opens, a Warden of Mars holds each standard, a boss of 2,000 health with the
-  Bone Colossus's slam and, from half its health, its sweep, which fights anyone who comes within 8
-  metres of it, and goes home healed once nobody who hurt it is within 12 metres of its standard.
-- A standard goes to the faction whose players took the most of its boss's health over the fight,
-  and not to whoever landed the last blow. On a tie, it goes to whichever of the tied factions
-  struck last, and a player who leaves Campus Martius in the middle of the fight still counts for
-  their faction. Everyone there hears it, "Concordia has taken the Eagle.".
-- Five seconds after the warden falls, a Guardian rises at the standard for the faction that took
-  it, in that faction's colours, at its full 3,000 health, with the slam and the sweep and, from
-  40% of its health, the Bone Lance. It fights the faction's rivals and spares its own. Your own
-  faction's guardian can't be picked or hurt by you, its skills don't land on you, and you don't
-  see them on the ground. Another faction's guardian has a red name.
-- Another faction takes the standard by beating the guardian the same way, which everyone hears,
-  "Fortuna has taken the Eagle from Concordia.", and then its own guardian rises there.
-- The standards' bosses give no experience and drop nothing. Each standard taken is 10 to its
-  taker's score, and each opening starts again with a warden at each and none held.
-- Three towers stand by each base, 8 metres from it towards the middle of the field and 50 degrees
-  apart, so that its dead come back beside them to defend them. A tower has 3,000 health and does
-  nothing back. Only another faction's players hurt it, with a swing at one they've picked or a
-  skill that takes it in. Your own faction's towers can't be picked or hurt by you, and another
-  faction's have a red name. A minute after its last blow, a tower is whole again, so blows struck
-  far apart don't add up.
-- A tower whose health runs out falls to the faction whose players took the most of it since it was
-  last whole, with a standard's tie, and stays down, a stump, until Campus Martius opens again.
-  Everyone there hears it, "Fortuna has taken a tower of Concordia.", and it's 25 to the taker's
-  score. The last of a base's towers breaks the base, which everyone hears, "Fortuna has taken the
-  last tower of Concordia.", and it's 50 more. A broken base's players still come back at it, and
-  nothing else changes. The map and the minimap have each tower as a square in its faction's
-  colour, and a fallen one as its edge alone.
-- Players walk through the towers and the standards' stones, as through a gate's.
-- The board has a third line, under the factions, with each standard's mark in the colour of the
-  faction that holds it, or muted while its warden does, and its name. A boss's bar goes under the
-  board there, rather than over it.
-- An admin can open it out of its hours (see [Deployment](deployment.md#campus-martius)).
-- Offline, there's no Campus Martius, and a herald's window says when it opens.
+| | |
+|---|---|
+| Hours | 19:00 UTC daily, for 30 minutes (`openings` and `minutes` in `common/content/campus.txtpb`) |
+| Server | the world's instance with `NANOMMO_CAMPUS=1` ([Worlds](worlds.md#campus-martius)) |
+| Land | `Campus Martius` in `common/terrain/lands.h`, the world's seed + 3000, a 56 m clearing |
+| Bases | 40 m from the centre, Concordia's north, Fortuna's south-east, Victoria's south-west |
+| Respawn | at your base, at full health, 10 s after death |
+| Admin | can open it out of hours ([Deployment](deployment.md#campus-martius)) |
 
-The field is a land of its own, `Campus Martius` in `common/terrain/lands.h`, from the world's seed and
-3000, with a clearing of 56 metres, and its hours, bases, standards and towers are in the content,
-in `common/content/campus.txtpb` (see [Content](content.md)). The standards' bosses and the towers are
-entities in EnTT, in the battle land's world's `Field` (`server/field.h`), beside its players and
-monsters, which keeps the score too, and the clients get them as monsters (see
-[Networking](networking.md#campus-martiuss-messages)). Why they're entities is
-[decision 53](decisions/0053-campus-martiuss-standards-bosses-are-entt-entities-with-the-monsters-ids.md),
-why a standard goes to the faction that hurt its boss most, and a guardian holds it for them,
-[decision 54](decisions/0054-a-standard-goes-to-the-faction-that-hurt-its-boss-most-and-a-guardian-holds-it-for-them.md),
-and why towers fall to the faction that hurt them most, and the board ranks by a score,
-[decision 55](decisions/0055-towers-fall-to-the-faction-that-hurt-them-most-and-the-board-ranks-by-a-score.md). `World::Hostile` has rivals there, two players
-sworn to different factions in a battle land (`Rivals`), besides duellists and enemies at war, and
-the client's `Enemy` takes your faction while you're there. Why factions fight in Campus Martius
-alone, and its kills are kept in memory, is
-[decision 50](decisions/0050-factions-are-enemies-in-campus-martius-alone-and-its-kills-are-kept-in-memory.md),
-why you go there by your herald, are saved by them, and are sent home as it closes,
-[decision 49](decisions/0049-players-go-to-campus-martius-by-their-herald-are-saved-by-them-and-sent-home-as-it-closes.md),
-and why it's open on a schedule, on a server of its own,
-[decision 48](decisions/0048-campus-martius-is-its-worlds-instance-with-one-land-open-on-a-schedule.md).
+A herald sends its own sworn players while more than a minute is left, and its window shows the
+minutes left, or the next opening while it is closed. As the field closes, everyone there goes back
+to their world by the herald they came from, healed. A logout or a lost connection there saves the
+player by their herald. The offline world has no Campus Martius.
 
-## Names over heads
+Players of another faction are hostile there (`Rivals`, which `World::Hostile` checks beside
+duellists and wars), with red names, and they can be picked like a monster. A blow kills as in a
+war, for no experience or loot, while your own faction can't be hurt. Duels and guild wars go on as
+elsewhere. The chat of everyone there gets the opening, kills, captures, a minute's warning, and at
+the close the faction ahead on score, or a shared lead.
 
-A name shows over someone's head while the pointer's on them, or you've picked them, and not
-otherwise, so that a crowd of players and monsters doesn't hide the land under its names. The
-pointer's on whoever's nearest along it, but you, of any kind (`PickAnyone`, in
-`client/picking.h`), and what you've picked is the monster, the duel opponent or the enemy, at war
-or in Campus Martius, you clicked. An NPC with a quest for you shows its mark anyway, without its name, so that it can be
-found.
+#### Score
 
-The settings' Interface page, on O, has the rest, under "Names over heads".
+Scores and kills are kept in memory by `Field` (`server/field.h`) and start from zero at each
+opening. The board across the top lists the factions by score, with their kills and standing towers,
+and a third line holds the standards in their holders' colours. A score wins nothing yet.
 
-| Setting | What it does | To begin with |
+| Event | Points | Constant |
 |---|---|---|
-| Monsters, Other players, NPCs and You, under "Always show them over" | Shows those names all the time | Each off |
-| Health, under "With them" | A health bar under each name, but an NPC's | On |
-| Levels, under "With them" | The level before each name, but an NPC's | On |
-| Guilds, under "With them" | A player's guild under their name, in angle brackets | On |
+| A rival killed | 1 | `kKillScore` |
+| A standard taken | 10 | `kStandardScore` |
+| A tower taken | 25 | `kTowerScore` |
+| A base's last tower | 50 more | `kBaseScore` |
 
-- A name shows within 50 metres, in front of the camera, as before, in red for an enemy at war,
-  and in Campus Martius, for one of another faction.
-- A sworn player's faction, and a herald's, is a diamond in its colour before the name, half as
-  wide as the name is high (see [Factions](#factions)).
-- A monster's skill on its way shows under its health while its name does, and its shape on the
-  ground either way (see [Monsters' skills](#monsters-skills)).
-- The client keeps them in `settings.txtpb` (see [Music](graphics.md#music)), as `Interface`'s
-  `nameplates`, 4, a `Nameplates` with a switch for each, in `client/settings.proto`. A file from
-  before has none, so it gets the defaults.
-- Until 0.94.0, every name within 50 metres showed, with its level and health, but an NPC's. Why
-  names show for whoever you notice, and why the hints went into the help, is
-  [decision 44](decisions/0044-looks-are-chosen-once-and-names-show-over-whoever-is-pointed-at-or-picked.md).
+A guardian's kills count for no faction.
 
-## Help and the settings
+#### Standards
 
-H, or Help in the menu, opens the help
-(`client/help_window.h`), with a page each for moving, fighting, items, quests, guilds and duels, chat,
-and the keys, each a few lines on what to do. The keys' page is the settings' own list (`BuildKeys`,
-in `client/menu.h`), so the two say the same. The help has the hints that were on the screen. They're
-the bag's line on throwing things away, and the map's on clicking a place to walk there. The bag no
-longer counts the slots used.
+Four standards (`points` in `campus.txtpb`) are rings of stones around a pole whose cloth takes its
+holder's colour, or grey under a warden. The Eagle stands at the centre, 40 m from each base, while
+the Wolf (between Concordia and Fortuna), the Horse (Fortuna and Victoria) and the Boar (Victoria and
+Concordia) are 28 m out. The compass, map and minimap mark each one.
 
-O opens the settings, as Settings in the menu does, and closes them again. Their Interface page has
-the language, English or Romanian (see [Translations](translations.md)), the interface's size, "Show
-the minimap", which can take the minimap off the screen, and whether it
-turns with the camera (see [The map and the minimap](graphics.md#the-map-and-the-minimap)), the
-hotbar's order, and the names over heads (above). The client keeps whether the minimap shows as
-`Interface`'s `minimap`, 5.
+| Boss | Health | Skills | Behaviour |
+|---|---|---|---|
+| Warden of Mars | 2,000 | the Bone Colossus's slam, and its sweep from 50% health | holds the standard at the opening, attacks within 8 m, goes home healed once its attackers are 12 m from the standard |
+| Guardian | 3,000 | slam, sweep, and the Bone Lance from 40% health | rises 5 s (`kLies`) after a capture in the taker's colours, attacks the taker's rivals, can't be picked or hurt by its own faction |
 
-The buttons in the bottom right, round like the chat's, open the bag (I), your quests (T), the
-guild (G), crafting (K) and the menu (Escape), each with its key in its tooltip. The character
-window opens from the player's frame or on C, the map with a double click on the minimap or on M,
-and the help from the menu or on H.
+A standard goes to the faction that dealt the most damage to its boss over the fight, whoever landed
+the last blow, and a tie goes to the tied faction that struck last. Players who leave mid-fight still
+count. Beating another faction's guardian the same way takes the standard over. The bosses give no
+experience or loot.
+
+#### Towers
+
+Three towers stand by each base (`towers` in `campus.txtpb`), 8 m from it towards the centre and
+50° apart, where the base's dead come back to defend them. A tower has 3,000 health, does no
+damage, and takes it from other factions' players alone, by a swing or a skill. It heals fully 60 s
+(`kMends`) after its last hit. Once its health runs out it falls to the faction that dealt the most
+damage since it was last whole, with the standards' tie rule, and stays a stump until the next
+opening. The last tower to fall breaks its base, which adds to the score and has no other effect. The map
+and minimap draw towers as squares in their faction's colour, and a fallen one as an outline.
+Players walk through towers and the standards' stones.
+
+#### Code and decisions
+
+The standards' bosses and the towers are EnTT entities in the battle land's `Field`, beside its
+players and monsters, and clients get them as monsters
+([Networking](networking.md#campus-martiuss-messages)). The client's `Enemy` takes your faction into
+account there.
+
+| Decision | Topic |
+|---|---|
+| [48](decisions/0048-campus-martius-is-its-worlds-instance-with-one-land-open-on-a-schedule.md) | A world instance with one land, open on a schedule |
+| [49](decisions/0049-players-go-to-campus-martius-by-their-herald-are-saved-by-them-and-sent-home-as-it-closes.md) | Going by a herald, being saved by them, sent home at the close |
+| [50](decisions/0050-factions-are-enemies-in-campus-martius-alone-and-its-kills-are-kept-in-memory.md) | Factions hostile there alone, kills in memory |
+| [53](decisions/0053-campus-martiuss-standards-bosses-are-entt-entities-with-the-monsters-ids.md) | Standards' bosses as EnTT entities with monster ids |
+| [54](decisions/0054-a-standard-goes-to-the-faction-that-hurt-its-boss-most-and-a-guardian-holds-it-for-them.md) | Standards go to the top damage dealer, held by a guardian |
+| [55](decisions/0055-towers-fall-to-the-faction-that-hurt-them-most-and-the-board-ranks-by-a-score.md) | Towers fall to the top damage dealer, the board ranks by score |

@@ -12,7 +12,7 @@ it, facing it. The storytellers tell stories (see
 to Campus Martius while it's open (see [Factions](gameplay.md#factions)), and the merchants don't
 do anything yet. Each one is a person, like the
 players, with its name over it in green while the pointer's on it, or always, with NPCs on in the
-settings (see [Names over heads](gameplay.md#names-over-heads)), and the mark of a quest for you
+settings, and the mark of a quest for you
 over it either way.
 
 Kinds of NPC, and where each NPC stands, are in `common/content/npcs.txtpb` (see [Content](content.md)).

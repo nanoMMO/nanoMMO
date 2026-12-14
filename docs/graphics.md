@@ -188,8 +188,7 @@ Font License, in `assets/fonts` with their licences, and the build copies them n
   Quit. O opens the settings too, and closes them. The settings have a page each for the interface,
   the sound, the graphics and the keys. H opens the help, with a page each for moving, fighting,
   items, quests, guilds and duels, chat, and the keys, whose list is the settings' own
-  (`BuildKeys`), and the hints the windows had, such as the map's on clicking to walk, are there
-  (see [Help and the settings](gameplay.md#help-and-the-settings)).
+  (`BuildKeys`), and the hints the windows had, such as the map's on clicking to walk, are there.
 - The buttons in the bottom right open the character, the bag, your quests, the guild, the map, the
   help and the menu, as the chat's does in the bottom left.
 - Your frame, in the top left, has your face, drawn into a texture of its own each frame from a

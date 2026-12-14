@@ -19,6 +19,4 @@ screen:
 ---
 
 nanoMMO is an MMO I'm building from scratch in C++, in a devlog on YouTube, with its servers, its
-client and all the engineering around them out in the open. These pages say how each part works,
-from a clone on your computer to a world on a server, and the decision records say why it's built
-the way it is.
+client and all the engineering around them out in the open.
