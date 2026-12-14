@@ -28,6 +28,7 @@
 #include "client/battle_board.h"
 #include "client/boss_bar.h"
 #include "client/camera.h"
+#include "client/campfires.h"
 #include "client/character_screen.h"
 #include "client/chat_window.h"
 #include "client/combat_text.h"
@@ -613,6 +614,9 @@ int main(int argc, char* argv[]) {
         }
         hearing =
             nanommo::HearingOf(land, sky, by_water, settings.graphics.weather);
+        hearing.fire = std::max(hearing.fire,
+                                nanommo::Crackle(renderer.campfires(), here,
+                                                 renderer.weather().wetness()));
         for (const nanommo::Bolt& bolt : renderer.weather().TakeBolts()) {
           if (ambience) {
             ambience->Thunder(Vector3Distance(bolt.at, here),

@@ -15,6 +15,7 @@
 #include "client/animator.h"
 #include "client/atmosphere.h"
 #include "client/camera.h"
+#include "client/campfires.h"
 #include "client/characters.h"
 #include "client/chunks.h"
 #include "client/cube.h"
@@ -81,6 +82,8 @@ class Renderer {
   /// What falls from the sky, and the lightning, whose bolts the thunder
   /// follows.
   Weather& weather() { return *weather_; }
+
+  const std::vector<Vector3>& campfires() const { return campfires_; }
 
   const Camera3D& camera() const { return camera_; }
   void set_camera(const Camera3D& camera) { camera_ = camera; }
@@ -167,6 +170,9 @@ class Renderer {
   Camera3D camera_ = GameCamera();
   std::vector<Cube> cubes_;
   std::vector<Cube> ground_;
+  std::vector<Vector3> campfires_;
+  std::vector<Cube> stones_;
+  protocol::Sky shown_;
   std::vector<Figure> figures_;
   uint32_t target_ = 0;
   uint32_t target_player_ = 0;

@@ -446,6 +446,8 @@ void Renderer::set_terrain(const Terrain& terrain, int land) {
   chunks_ = LoadChunks(terrain, look, cube_shader_);
   sea_ = std::make_unique<Sea>(terrain, look);
   sky_dome_->Gather(terrain.seed());
+  campfires_ = CampfireSpots(terrain, land);
+  stones_ = CampfireCubes(terrain, campfires_);
 }
 
 void Renderer::set_cel_shading(bool on) {
@@ -476,6 +478,7 @@ void Renderer::Animate(float seconds) {
   }
   weather_->Update(seconds, shown, sky_.has_value() && showing_.weather,
                    camera_);
+  shown_ = shown;
   const Look& look = kLooks[static_cast<std::size_t>(land_) % kLooks.size()];
   atmosphere_ =
       sky_ ? AtmosphereUnder(land_, *sky_, showing_) : look.atmosphere;
@@ -552,6 +555,9 @@ void Renderer::Draw() const {
   for (const Cube& cube : ground_) {
     DrawCube(cube);
   }
+  for (const Cube& cube : stones_) {
+    DrawCube(cube);
+  }
   if (flag_) {
     DrawModelEx(spire_, {flag_->x, flag_->y + kPole.y / 2.0f, flag_->z},
                 {0.0f, 1.0f, 0.0f}, 0.0f, kPole, kFlag);
@@ -604,6 +610,10 @@ void Renderer::Draw() const {
   }
   // Over the sea too, as the rain falls into it.
   weather_->Draw(camera, atmosphere);
+  if (terrain_) {
+    DrawCampfires(campfires_, *terrain_, camera, atmosphere, shown_,
+                  weather_->wetness(), clock_);
+  }
   // See-through, like the light, but lit as the figures are.
   fx_->DrawGhosts(characters_);
   // The skills' light goes last, over everything it lights up.
