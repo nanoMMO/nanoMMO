@@ -145,6 +145,135 @@ come from code.
 | [The Mana World](https://www.themanaworld.org) | C++, GPL | Educational, 3D, procedural |
 | [Crossfire](https://sourceforge.net/p/crossfire/) | C, GPL | C++, educational, 3D, production-minded |
 
+## Catalog preview
+
+The full [catalog](https://github.com/nenuadrian/nanommo-site/tree/main/catalogue), arranged in compact grids.
+
+### Items
+
+<table>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/item-1-989d5a0a8f.webp" width="48" alt="Sword"><br><sub>Sword</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/item-2-62710df2cb.webp" width="48" alt="Health Potion"><br><sub>Health Potion</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/item-3-88aeac24ef.webp" width="48" alt="Bone"><br><sub>Bone</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/item-4-6dd8bebe16.webp" width="48" alt="Leather Cap"><br><sub>Leather Cap</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/item-5-10f8e4b2ad.webp" width="48" alt="Leather Tunic"><br><sub>Leather Tunic</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/item-6-11ea7a32b0.webp" width="48" alt="Ash Blade"><br><sub>Ash Blade</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/item-7-d56f3b8a45.webp" width="48" alt="Ash Buckler"><br><sub>Ash Buckler</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/item-8-8321350a98.webp" width="48" alt="Linen Shirt"><br><sub>Linen Shirt</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/item-9-b3cbf67c83.webp" width="48" alt="Cloth Trousers"><br><sub>Cloth Trousers</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/item-10-62ad049aad.webp" width="48" alt="Plain Shoes"><br><sub>Plain Shoes</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/item-11-cc1c75d903.webp" width="48" alt="Leather Boots"><br><sub>Leather Boots</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/item-12-21eb061ad6.webp" width="48" alt="Bone Buckler"><br><sub>Bone Buckler</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/item-13-faea67be92.webp" width="48" alt="Bone Sword"><br><sub>Bone Sword</sub></td>
+  </tr>
+</table>
+
+### Monsters
+
+<table>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/monsters-0-1a5af186f7.webp" height="96" alt="Skeleton"><br><sub>Skeleton</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/monsters-1-6ed2e68874.webp" height="96" alt="Ash Skeleton"><br><sub>Ash Skeleton</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/monsters-2-a39939a429.webp" height="96" alt="Crypt Skeleton"><br><sub>Crypt Skeleton</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/monsters-3-1e7694bbd6.webp" height="96" alt="Bone Colossus"><br><sub>Bone Colossus</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/monsters-4-a688372ecd.webp" height="96" alt="Warden of Mars"><br><sub>Warden of Mars</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/monsters-5-81d4c01b2a.webp" height="96" alt="Guardian"><br><sub>Guardian</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/monsters-6-97b73c5dbd.webp" height="96" alt="Tower"><br><sub>Tower</sub></td>
+  </tr>
+</table>
+
+### NPCs
+
+<table>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/npcs-0-64a5186886.webp" height="96" alt="Guard"><br><sub>Guard</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/npcs-1-11ca61fc25.webp" height="96" alt="Merchant"><br><sub>Merchant</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/npcs-2-0519a3e3b6.webp" height="96" alt="Healer"><br><sub>Healer</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/npcs-3-4b814ff16b.webp" height="96" alt="Ash Warden"><br><sub>Ash Warden</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/npcs-4-92cabeb950.webp" height="96" alt="Storyteller"><br><sub>Storyteller</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/npcs-5-12d9b30596.webp" height="96" alt="Trainer"><br><sub>Trainer</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/npcs-6-3e5a4c3856.webp" height="96" alt="Herald of Concordia"><br><sub>Herald of Concordia</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/npcs-7-35d9283eca.webp" height="96" alt="Herald of Fortuna"><br><sub>Herald of Fortuna</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/npcs-8-d370e30691.webp" height="96" alt="Herald of Victoria"><br><sub>Herald of Victoria</sub></td>
+  </tr>
+</table>
+
+### Skills
+
+<table>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/skill-1-still-a712d5f077.webp" width="128" alt="Thrust"><br><sub>Thrust</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/skill-2-still-1954b0e635.webp" width="128" alt="Kick"><br><sub>Kick</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/skill-3-still-6a6e44ecd5.webp" width="128" alt="Second Wind"><br><sub>Second Wind</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/skill-4-still-4b21bfe63f.webp" width="128" alt="Whirlwind"><br><sub>Whirlwind</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/skill-5-still-ebecc21161.webp" width="128" alt="Strike"><br><sub>Strike</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/skill-6-still-ee9f6c5da1.webp" width="128" alt="Earthsplitter"><br><sub>Earthsplitter</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/skill-7-still-182ae87d5b.webp" width="128" alt="Frost Nova"><br><sub>Frost Nova</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/skill-8-still-bdb7d58c76.webp" width="128" alt="Searing Arc"><br><sub>Searing Arc</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/skill-9-still-3b4bdafc8a.webp" width="128" alt="Stormcaller"><br><sub>Stormcaller</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/skill-10-still-06da0dd888.webp" width="128" alt="Phantom Rush"><br><sub>Phantom Rush</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/skill-11-still-d8f87491eb.webp" width="128" alt="Tempest Flurry"><br><sub>Tempest Flurry</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/skill-12-still-0bf13340af.webp" width="128" alt="Skyrend"><br><sub>Skyrend</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/skill-13-still-9477ebfb68.webp" width="128" alt="Cyclone"><br><sub>Cyclone</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/skill-14-still-6bb7fa69ad.webp" width="128" alt="Severing Moon"><br><sub>Severing Moon</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/skill-15-still-b4a515268a.webp" width="128" alt="Return Cut"><br><sub>Return Cut</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/skill-16-still-0f06a12a16.webp" width="128" alt="Overhead Cut"><br><sub>Overhead Cut</sub></td>
+  </tr>
+</table>
+
+### Lands
+
+<table>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/land-0-cac1044350.webp" width="144" alt="Meadows"><br><sub>Meadows</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/land-1-569e7d2c09.webp" width="144" alt="Ashlands"><br><sub>Ashlands</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/land-2-9e233ed9a6.webp" width="144" alt="Crypt"><br><sub>Crypt</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/land-3-959758e50c.webp" width="144" alt="Campus Martius"><br><sub>Campus Martius</sub></td>
+  </tr>
+</table>
+
+### Character previews
+
+<table>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/characters-0-069a3d4653.webp" height="96" alt="Character preview 1"><br><sub>Character 1</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/characters-1-e180e0a18c.webp" height="96" alt="Character preview 2"><br><sub>Character 2</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/characters-2-87a4d7d756.webp" height="96" alt="Character preview 3"><br><sub>Character 3</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/characters-3-a2c5da3adb.webp" height="96" alt="Character preview 4"><br><sub>Character 4</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/characters-4-3bf6307690.webp" height="96" alt="Character preview 5"><br><sub>Character 5</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/characters-5-bfb72be6b4.webp" height="96" alt="Character preview 6"><br><sub>Character 6</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/characters-6-138c55c19b.webp" height="96" alt="Character preview 7"><br><sub>Character 7</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/characters-7-3d64073b92.webp" height="96" alt="Character preview 8"><br><sub>Character 8</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/characters-8-b6fea06ab8.webp" height="96" alt="Character preview 9"><br><sub>Character 9</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/characters-9-d5e791dca1.webp" height="96" alt="Character preview 10"><br><sub>Character 10</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/characters-10-f1663cc289.webp" height="96" alt="Character preview 11"><br><sub>Character 11</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/main/catalogue/characters-11-c9823502d6.webp" height="96" alt="Character preview 12"><br><sub>Character 12</sub></td>
+  </tr>
+</table>
+
 ## Contributing
 
 Pull requests are welcome, whether they fix a bug, add a test or bring a feature you'd like the game
