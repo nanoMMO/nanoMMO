@@ -36,7 +36,7 @@ constexpr float kRim = 4.0f;
 // target's frame under it, whose plate starts at its ring's centre, with 6
 // points of room left of the ring for its rim (player_frame.cc).
 constexpr float kCompassTop = 14.0f;
-constexpr Vector2 kCompass{620.0f, 36.0f};
+constexpr Vector2 kCompass{620.0f, 48.0f};
 constexpr float kTargetTop = 72.0f;
 constexpr Vector2 kTargetFrame{282.0f, 64.0f};
 // Campus Martius's board, 150 for each of three factions (battle_board.cc),

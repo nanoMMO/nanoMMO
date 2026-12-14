@@ -180,9 +180,11 @@ void DrawCompass(float heading, const std::vector<CompassMark>& marks,
   const float middle = (min.x + max.x) / 2.0f;
   const float half = width / 2.0f;
 
-  // A dark band, which fades out at its ends.
+  // A dark band, which fades out at its ends, and is fainter until the
+  // pointer is on it.
   const float fade = width * 0.2f;
-  const ImU32 band = Faded(colors::kNight, 0.7f);
+  const bool hovered = ImGui::IsMouseHoveringRect(min, max, false);
+  const ImU32 band = Faded(colors::kNight, hovered ? 0.7f : 0.3f);
   const ImU32 clear = Faded(colors::kNight, 0.0f);
   draw->AddRectFilledMultiColor(min, {min.x + fade, max.y}, clear, band, band,
                                 clear);
