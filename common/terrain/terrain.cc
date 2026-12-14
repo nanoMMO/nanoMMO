@@ -120,6 +120,20 @@ float SineOfTurn(float turn) {
                           (1.0f - squared / 42.0f * (1.0f - squared / 72.0f))));
 }
 
+// How far the wall of a town of that size is from the middle, out the way to
+// x, z: noise round a circle, from the way's direction alone, which comes out
+// a little over a fifth bigger or smaller, in a few slow bulges.
+float TownEdgeOf(uint32_t seed, float town, float x, float z) {
+  const float from_middle = std::sqrt(x * x + z * z);
+  if (town <= 0.0f || from_middle < 1e-3f) {
+    return town;
+  }
+  const float out_x = x / from_middle;
+  const float out_z = z / from_middle;
+  return town * (1.0f + 0.22f * Fractal(seed + 701, 1.3f * out_x + 5.0f,
+                                        1.3f * out_z + 5.0f, 2));
+}
+
 // How far, in metres, a place is from the middle of the winding channel of
 // a land's fjord-th of `fjords` fjords, which go out from the middle about
 // evenly around it, and how far along the channel it is.
@@ -240,6 +254,26 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
   // inside the clearing's edge, and never under the sea.
   const float meadow = Smooth((from_middle - (clearing - 4.0f)) / 24.0f);
   float land = 2.0f + (height - 2.0f) * (0.15f + 0.85f * meadow);
+  if (shape.town > 0.0f && from_middle > 1e-3f) {
+    // A bank of earth under the town's wall, higher in some places than in
+    // others, and low where the ways in go through it at the quarters, with
+    // a hummock or two just outside.
+    const float edge = TownEdgeOf(seed, shape.town, x, z);
+    const float across = from_middle - edge;
+    const float out_x = x / from_middle;
+    const float out_z = z / from_middle;
+    const float tall =
+        0.5f + 1.1f * std::max(Fractal(seed + 702, 2.2f * out_x + 9.0f,
+                                       2.2f * out_z + 9.0f, 2) + 0.3f,
+                               0.0f);
+    const float way_in = std::min(std::abs(x), std::abs(z));
+    const float gap = Smooth((way_in - 3.0f) / 3.0f);
+    const float ridge = 1.0f - Smooth(std::abs(across + 0.5f) / 5.5f);
+    const float outside =
+        Smooth(across / 4.0f) * (1.0f - Smooth((across - 6.0f) / 8.0f)) *
+        std::max(Fractal(seed + 703, x / 9.0f, z / 9.0f, 2), 0.0f);
+    land += tall * ridge * (0.25f + 0.75f * gap) + 1.6f * outside * gap;
+  }
   if (shape.lake > 0.0f) {
     // Low ground near the middle stays dry, as grass, short of where the
     // fjords end.
@@ -280,6 +314,7 @@ Terrain::Terrain(uint32_t seed, float wading, float clearing, float islet,
       cells_(kIslandCells),
       corners_((kIslandCells + 1) * (kIslandCells + 1)) {
   town_ = shape.town;
+  seed_for_town_ = seed;
   if (shape.old_wood > 0.0f) {
     const float angle = LakeAngle(seed) + std::numbers::pi_v<float>;
     wood_x_ = kWoodOut * std::cos(angle);
@@ -612,6 +647,10 @@ bool Terrain::NearATrunk(float x, float z, float room) const {
     }
   }
   return false;
+}
+
+float Terrain::TownEdge(float x, float z) const {
+  return TownEdgeOf(seed_for_town_, town_, x, z);
 }
 
 }  // namespace nanommo

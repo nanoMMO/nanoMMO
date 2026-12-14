@@ -79,8 +79,13 @@ float FromWayIn(float angle, float wall) {
   return std::abs(off) * wall;
 }
 
-Vector3 OnWall(float angle, float radius) {
-  return {radius * std::cos(angle), 0.0f, radius * std::sin(angle)};
+// Where the wall is out the way at the angle, on the ground, uneven as the
+// town's edge is.
+Vector3 OnWall(const Terrain& terrain, float angle) {
+  const float x = std::cos(angle);
+  const float z = std::sin(angle);
+  const float edge = terrain.TownEdge(x, z);
+  return {edge * x, terrain.Height(edge * x, edge * z), edge * z};
 }
 
 }  // namespace
@@ -91,12 +96,15 @@ std::vector<Piece> Palisade(const Terrain& terrain) {
   if (wall <= 0.0f) {
     return pieces;
   }
+  // As many as fill the wall where it bulges furthest out, so the bundles
+  // stand a little closer where it dips in.
   const int bundles =
-      static_cast<int>(2.0f * kPi * wall / (kBundle * kStakeGap));
+      static_cast<int>(2.0f * kPi * 1.15f * wall / (kBundle * kStakeGap));
   const float step = 2.0f * kPi / static_cast<float>(bundles);
   const auto standing = [&](float angle) {
-    const Vector3 at = OnWall(angle, wall);
-    return FromWayIn(angle, wall) >= kWayIn / 2.0f && terrain.Walkable(at.x, at.z);
+    const Vector3 at = OnWall(terrain, angle);
+    return FromWayIn(angle, wall) >= kWayIn / 2.0f &&
+           terrain.Walkable(at.x, at.z);
   };
   // How far out a log that leans out is at a height, which the rails follow.
   const float out_by = std::tan(kLean);
@@ -105,10 +113,13 @@ std::vector<Piece> Palisade(const Terrain& terrain) {
     if (!standing(angle)) {
       continue;
     }
-    Vector3 at = OnWall(angle, wall);
-    at.y = terrain.Height(at.x, at.z);
-    const Vector3 outward = {std::cos(angle), 0.0f, std::sin(angle)};
-    const Vector3 along = {-std::sin(angle), 0.0f, std::cos(angle)};
+    const Vector3 at = OnWall(terrain, angle);
+    // Along the wall as it winds, and out from it, square to that.
+    Vector3 along = Vector3Subtract(OnWall(terrain, angle + 0.02f),
+                                    OnWall(terrain, angle - 0.02f));
+    along.y = 0.0f;
+    along = Vector3Normalize(along);
+    const Vector3 outward = {along.z, 0.0f, -along.x};
     Piece piece{.at = at};
     // Beside a way in, a post stands straight up, taller and thicker.
     const float from_way = FromWayIn(angle, wall);
@@ -125,8 +136,9 @@ std::vector<Piece> Palisade(const Terrain& terrain) {
       const int i = b * kBundle + k;
       const float spread = static_cast<float>(k) -
                            0.5f * static_cast<float>(kBundle - 1);
-      const Vector3 foot =
+      Vector3 foot =
           Vector3Add(at, Vector3Scale(along, 0.6f * spread * kStakeGap));
+      foot.y = terrain.Height(foot.x, foot.z);
       const float fan = kFan * spread + 0.05f * (Roll(i, 2) - 0.5f);
       const float lean = kLean + 0.08f * (Roll(i, 3) - 0.5f);
       const float height = 2.5f + 0.6f * Roll(i, 0);
@@ -144,11 +156,17 @@ std::vector<Piece> Palisade(const Terrain& terrain) {
     // wall together.
     if (standing(angle + step)) {
       for (const float rail : {1.0f, 2.0f}) {
-        const float radius = wall + rail * out_by - 0.22f;
-        Vector3 from = OnWall(angle, radius);
-        Vector3 to = OnWall(angle + step, radius);
+        const float out = rail * out_by - 0.22f;
+        const Vector3 next = OnWall(terrain, angle + step);
+        Vector3 next_along = Vector3Subtract(OnWall(terrain, angle + step + 0.02f),
+                                             OnWall(terrain, angle + step - 0.02f));
+        next_along.y = 0.0f;
+        next_along = Vector3Normalize(next_along);
+        const Vector3 next_out = {next_along.z, 0.0f, -next_along.x};
+        Vector3 from = Vector3Add(at, Vector3Scale(outward, out));
+        Vector3 to = Vector3Add(next, Vector3Scale(next_out, out));
         from.y = at.y + rail;
-        to.y = terrain.Height(to.x, to.z) + rail;
+        to.y = next.y + rail;
         AddLog(piece.faces, from, to, 0.07f, 0.0f, kRail, kRail);
       }
     }
