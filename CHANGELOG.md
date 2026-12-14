@@ -7,6 +7,11 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.116.18 (2026-12-14)
+
+- `Spread` reserves its threads before starting them, which clang-tidy asked for and whose absence
+  failed the tidy job in CI from 0.116.16 on.
+
 ## 0.116.17 (2026-12-14)
 
 - The map and the minimap show the land as the world draws it. While a land loads, the renderer

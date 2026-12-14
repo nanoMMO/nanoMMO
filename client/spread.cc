@@ -18,6 +18,7 @@ void Spread(int n, const std::function<void(int)>& fn) {
   const int workers =
       static_cast<int>(std::clamp(std::thread::hardware_concurrency(), 1U, 8U));
   std::vector<std::thread> threads;
+  threads.reserve(workers);
   for (int w = 0; w < workers; ++w) {
     threads.emplace_back([&, w] {
       for (int i = w; i < n; i += workers) {
