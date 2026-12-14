@@ -55,9 +55,13 @@ struct Figure {
   uint32_t phase = 0;
   /// A monster's height, in metres, from its kind's look.
   float height = 0.0f;
+  /// A monster's swing and when in it the blow lands, in seconds, from its
+  /// kind's fight, or 0 for neither.
+  float swing = 0.0f;
+  float hit = 0.0f;
   /// Whether its kind's look is a tower's, of stones and with no model.
   bool tower = false;
-  /// Whether its kind's look is a spider's, of eight legs in MuJoCo.
+  /// Whether its kind's look is a spider's, of eight legs that Spiders walks.
   bool spider = false;
   /// What a player holds, by its id in the items file.
   uint32_t weapon = 0;

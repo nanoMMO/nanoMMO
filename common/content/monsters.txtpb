@@ -342,14 +342,79 @@ kinds {
     leash: 4
     wander: 4
   }
-  # Its legs are the trained policy's (docs/spider.md), and its height is
-  # where its name goes, over its back.
+  # The client walks its eight legs by hand (docs/spider.md), and its height
+  # is where its name goes, over its back.
   look {
     spider: true
     height: 1.0
   }
   loot { item: 3 chance: 0.5 min: 1 max: 2 }
   gold { min: 1 max: 4 }
+}
+kinds {
+  id: 9
+  name: "Brood Mother"
+  level: 10
+  max_health: 4000
+  experience: 600
+  respawn_ms: 120000
+  fight {
+    damage: 16
+    swing_ms: 1400
+    hit_ms: 900
+    reach: 3.5
+    sight: 8
+    leash: 20
+    wander: 2
+  }
+  # The Spider at 3.2 times its size, about 8 m across, dark and red. Its
+  # strike follows its swing.
+  look {
+    spider: true
+    height: 3.2
+    tint: 0xA85048FF
+  }
+  loot { item: 3 chance: 1 min: 2 max: 5 }
+  loot { item: 2 chance: 0.8 min: 1 max: 3 }
+  loot { item: 6 chance: 0.4 }
+  loot { item: 7 chance: 0.4 }
+  loot { item: 4 chance: 0.3 }
+  gold { min: 30 max: 70 }
+  skills {
+    id: 1
+    name: "Venom Spray"
+    shape: CONE
+    size: 8
+    arc: 60
+    telegraph_ms: 1800
+    damage: 35
+    cooldown_ms: 9000
+    range: 8
+    color: 0x7CFF4FFF
+  }
+  skills {
+    id: 2
+    name: "Web Slam"
+    shape: CIRCLE
+    size: 5
+    telegraph_ms: 2000
+    damage: 40
+    cooldown_ms: 10000
+    range: 3.5
+    color: 0xE6E6F0FF
+  }
+  # Its brood comes to its aid, three Spiders at 60% and four more at 30%.
+  phases { health: 100 skills: [ 1 ] }
+  phases {
+    health: 60
+    skills: [ 1, 2 ]
+    adds { kind: 8 count: 3 }
+  }
+  phases {
+    health: 30
+    skills: [ 1, 2 ]
+    adds { kind: 8 count: 4 }
+  }
 }
 
 spawns { kind: 1 land: "Meadows" x: -3.5 z: -3 }
@@ -363,6 +428,9 @@ spawns { kind: 2 land: "Ashlands" x: 3 z: 3.5 }
 # The Bone Colossus, on open ground past the gate to the Ashlands, with room
 # for a crowd round it.
 spawns { kind: 4 land: "Meadows" x: 8 z: -44 }
+# The Brood Mother, 90 m from the middle on open, nearly level ground, well
+# away from the town's wall, the lake and the Bone Colossus.
+spawns { kind: 9 land: "Meadows" x: -26 z: 86 }
 
 camps { kind: 1 land: "Meadows" count: 40 }
 camps { kind: 2 land: "Ashlands" count: 40 }

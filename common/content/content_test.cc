@@ -546,6 +546,27 @@ TEST(Content, ReadsTheBoss) {
             1);
 }
 
+// The Brood Mother is a boss on a spider's legs, a big one, whose brood
+// comes to its aid, with one home in the Meadows, past the town's wall.
+TEST(Content, ReadsTheBroodMother) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const nanommo::monsters::Kind& mother = content.monsters.kinds.at(9);
+  EXPECT_EQ(mother.name(), "Brood Mother");
+  EXPECT_TRUE(mother.look().spider());
+  EXPECT_GT(mother.look().height(), 3.0f);
+  EXPECT_LT(mother.fight().hit_ms(), mother.fight().swing_ms());
+  ASSERT_EQ(mother.phases_size(), 3);
+  EXPECT_EQ(mother.phases(1).adds(0).kind(), 8u);
+  const auto home = std::ranges::find(content.monsters.spawns, 9u,
+                                      &nanommo::monsters::Spawn::kind);
+  ASSERT_NE(home, content.monsters.spawns.end());
+  EXPECT_EQ(home->land(), "Meadows");
+  EXPECT_GT(std::hypot(home->x(), home->z()), 60.0f);
+  EXPECT_EQ(std::ranges::count(content.monsters.spawns, 9u,
+                               &nanommo::monsters::Spawn::kind),
+            1);
+}
+
 TEST(Content, RefusesPhasesThatDontAddUp) {
   const auto boss = [](std::string_view phases) {
     return nanommo::ParseMonsters(

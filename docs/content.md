@@ -8,7 +8,7 @@ and complete their fields.
 | File | Schema | Holds | See |
 |---|---|---|---|
 | `items.txtpb` | `items.proto` | 13 items, the kit (`starting`), `retired` ids | [Items](gameplay.md#items) |
-| `monsters.txtpb` | `monsters.proto` | 7 kinds of monster, fixed homes, camps | [The world boss](gameplay.md#the-world-boss), [Campus Martius](gameplay.md#campus-martius) |
+| `monsters.txtpb` | `monsters.proto` | 9 kinds of monster, fixed homes, camps | [The world boss](gameplay.md#the-world-boss), [Campus Martius](gameplay.md#campus-martius) |
 | `npcs.txtpb` | `npcs.proto` | 9 kinds of NPC, where each NPC stands | |
 | `quests.txtpb` | `quests.proto` | 3 quests | [Quests](gameplay.md#quests) |
 | `skills.txtpb` | `skills.proto` | 16 skills, `starting`, `attack` | [Skills](gameplay.md#skills) |
@@ -21,7 +21,7 @@ and complete their fields.
 | Content | Entries |
 |---|---|
 | Items | Sword, Health Potion, Bone, Leather Cap, Leather Tunic, the Ashlands' Ash Blade and Ash Buckler, the starting Linen Shirt, Cloth Trousers and Plain Shoes, Leather Boots, and the crafted Bone Buckler and Bone Sword |
-| Monsters | Skeleton, Ash Skeleton and Crypt Skeleton (the last two with a skill each), the boss Bone Colossus (four skills), and Campus Martius's Warden of Mars, Guardian and Tower |
+| Monsters | Skeleton, Ash Skeleton and Crypt Skeleton (the last two with a skill each), the boss Bone Colossus (four skills), the Spider and the boss Brood Mother (two skills) on its legs, and Campus Martius's Warden of Mars, Guardian and Tower |
 
 #### Fields
 
@@ -34,7 +34,7 @@ the client each read what they need.
 | monster `fight` | server | reach, swing and hit times, damage, sight, leash, wander distance |
 | monster level, health, experience, loot, gold | server | |
 | item `look` | client | sword, flask or bone, the parts it is worn as, length, grip, icon, tint ([Items](items.md)) |
-| monster `look` | client | body, what it holds, the skill it swings with, tint, `tower` (drawn in stones, without a body), `spider` (walked in MuJoCo by its trained policy, see [The spider](spider.md#in-the-game)) |
+| monster `look` | client | body, what it holds, the skill it swings with, tint, `tower` (drawn in stones, without a body), `spider` (walked on its eight legs by the client's own controller, see [The spider](spider.md#in-the-game)) |
 | NPC `look` | client | skin, hair colour, hair, weapon, clothes, the colour of what is dyed |
 
 A monster's `skills` are telegraphed blows ([Monsters' skills](gameplay.md#monsters-skills)).

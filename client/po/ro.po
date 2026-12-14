@@ -2713,6 +2713,24 @@ msgctxt "monster 8"
 msgid "Spider"
 msgstr "Păianjen"
 
+#. A kind of monster's name.
+#: common/content/monsters.txtpb
+msgctxt "monster 9"
+msgid "Brood Mother"
+msgstr "Mama păianjenilor"
+
+#. A monster's skill.
+#: common/content/monsters.txtpb
+msgctxt "monster 9 skill 1"
+msgid "Venom Spray"
+msgstr "Jet de venin"
+
+#. A monster's skill.
+#: common/content/monsters.txtpb
+msgctxt "monster 9 skill 2"
+msgid "Web Slam"
+msgstr "Izbitură de pânză"
+
 #. An NPC's name.
 #: common/content/npcs.txtpb
 msgctxt "npc 1"

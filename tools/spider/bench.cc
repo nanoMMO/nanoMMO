@@ -1,18 +1,15 @@
-// What the game's spiders cost the client a frame, as the client walks them:
+// What the game's spiders cost the client a frame, as the client walks them,
 // a crowd of spiders following figures round in circles, at 60 frames a
-// second, of which the nearest eight walk.
-//   nanommo_spider_bench <policy.json> [spiders]
+// second, each walked by its legs' own controller.
+//   nanommo_spider_bench [spiders]
 
 #include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <format>
-#include <fstream>
 #include <iostream>
 #include <numbers>
-#include <sstream>
-#include <string>
 #include <vector>
 
 #include "absl/strings/numbers.h"
@@ -21,15 +18,11 @@
 
 int main(int argc, char** argv) {
   int count = 16;
-  if (argc < 2 || (argc > 2 && !absl::SimpleAtoi(argv[2], &count)) ||
-      count < 1) {
-    std::cerr << "usage: nanommo_spider_bench <policy.json> [spiders]\n";
+  if ((argc > 1 && !absl::SimpleAtoi(argv[1], &count)) || count < 1) {
+    std::cerr << "usage: nanommo_spider_bench [spiders]\n";
     return 2;
   }
-  std::ifstream file(argv[1]);
-  std::stringstream json;
-  json << file.rdbuf();
-  nanommo::Spiders spiders(json.str());
+  nanommo::Spiders spiders;
 
   // Each walks at the monsters' 1.8 m/s on a circle of its own, the first
   // 3 m round the camera and the others further out.
@@ -53,7 +46,7 @@ int main(int argc, char** argv) {
       figures[i].yaw = angle + std::numbers::pi_v<float> / 2;
     }
     const auto start = std::chrono::steady_clock::now();
-    spiders.Update(figures, kFrame, {0.0f, 0.0f, 0.0f});
+    spiders.Update(figures, kFrame);
     const std::chrono::duration<double, std::milli> took =
         std::chrono::steady_clock::now() - start;
     if (frame >= 0) times.push_back(took.count());

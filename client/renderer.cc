@@ -496,14 +496,6 @@ void SetAtmosphere(Shader shader, const Atmosphere& atmosphere) {
                  &atmosphere.wetness, SHADER_UNIFORM_FLOAT);
 }
 
-// The spiders' trained policy, from the content folder, or nothing when
-// it's missing, which leaves them standing.
-std::string SpiderPolicy() {
-  const absl::StatusOr<std::string> policy =
-      ReadFile(ContentFolder() + "/spider.json");
-  return policy.ok() ? *policy : "";
-}
-
 }  // namespace
 
 Renderer::Renderer(const Content& content)
@@ -520,7 +512,6 @@ Renderer::Renderer(const Content& content)
       limb_(LoadModelFromMesh(GenMeshCylinder(1.0f, 1.0f, 8))),
       characters_(content.rig, character_shader_, content.figures),
       fx_(std::make_unique<Fx>(content.skills, cube_shader_, content.items)),
-      spiders_(SpiderPolicy()),
       sky_dome_(std::make_unique<Sky>()),
       weather_(std::make_unique<Weather>()),
       shadow_map_(std::make_unique<ShadowMap>()) {
@@ -542,7 +533,7 @@ Renderer::Renderer(const Content& content)
   }
   // Each kind builds its body, and two kinds with one body build it twice,
   // which takes moments for a few kinds. A tower is stones, and a spider
-  // is MuJoCo's, and neither has one.
+  // is balls and limbs of its own, and neither has one.
   for (const auto& [id, kind] : content.monsters.kinds) {
     const monsters::Look& look = kind.look();
     const auto body = content.monsters.bodies.find(look.body());
@@ -614,7 +605,7 @@ void Renderer::Animate(float seconds) {
   reactions_.Update(seconds);
   reactions_.Apply(figures_);
   fx_->Hold(figures_);
-  spiders_.Update(figures_, seconds, camera_.target);
+  spiders_.Update(figures_, seconds, terrain_ ? &*terrain_ : nullptr);
   clock_ += seconds;
   // Without the time of day, it's always noon for what glows.
   protocol::Sky shown = sky_.value_or(protocol::Sky());

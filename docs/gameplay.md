@@ -25,7 +25,7 @@ head-sized skull, in an off white that the kind tints. A kind's look names the b
 item held in the right hand (drawn as a player's sword is) and the skill whose move it swings with.
 Skeletons play Strike's move once per swing, timed for the monster's own hit. Until 0.116.7 they were
 Quaternius's skeleton, a model with clips of its own. The Meadows have spiders too, whose eight legs
-the client walks with a policy trained by reinforcement learning ([The spider](spider.md#in-the-game)).
+the client walks with a gait and inverse kinematics of its own ([The spider](spider.md#in-the-game)).
 
 | Kind | Level | Health | Experience | Damage | Swing, hit at | Reach | Sight | Leash | Wander | Gold |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -33,6 +33,8 @@ the client walks with a policy trained by reinforcement learning ([The spider](s
 | Ash Skeleton | 2 | 80 | 90 | 8 | 0.9 s, 0.65 s | 1.2 m | 4 m | 4 m | 3 m | 3–9 |
 | Crypt Skeleton | 3 | 120 | 150 | 11 | 0.9 s, 0.65 s | 1.2 m | 5 m | 6 m | 2 m | 6–14 |
 | Bone Colossus | 10 | 6000 | 800 | 18 | 1.6 s, 1.0 s | 3 m | 8 m | 20 m | 2 m | 40–90 |
+| Spider | 1 | 40 | 40 | 4 | 0.9 s, 0.6 s | 1.6 m | 3 m | 4 m | 4 m | 1–4 |
+| Brood Mother | 10 | 4000 | 600 | 16 | 1.4 s, 0.9 s | 3.5 m | 8 m | 20 m | 2 m | 30–70 |
 
 The values come from the `fight` and `gold` of the kinds in `common/content/monsters.txtpb` (see
 [Content](content.md)).
@@ -44,7 +46,7 @@ monsters apiece (`kCampLayout` in `server/monsters.cc`, skipping places that are
 
 | Land | Fixed spawns | Camps |
 |---|---|---|
-| Meadows | 3 Skeletons round the middle, the Bone Colossus | 40 of Skeletons |
+| Meadows | the Bone Colossus, the Brood Mother | 40 of Skeletons, 16 of Spiders |
 | Ashlands | 3 Ash Skeletons round the middle | 40 of Ash Skeletons |
 | Crypt | | 24 of Crypt Skeletons |
 
@@ -236,6 +238,30 @@ Bone Storm first.
   of the middle of the Meadows, before other goals, and back to it after a skill they run out of
   and after dying, which brings the bots of a world to it together.
 
+### The Brood Mother
+
+The Meadows have a second boss, the Brood Mother, a spider 3.2 times the Spider's size, about 8 m
+across and tinted dark red. It stands at -26, 86, 90 m from the middle on open, nearly level ground
+(checked on world seed 1), well away from the town's wall, the lake and the Colossus. It fights by the
+rules above, with a leash of 20 m and two minutes before it rises again, while its brood of Spiders
+comes to its aid.
+
+| Phase | Its health | Its skills | It calls up |
+|---|---|---|---|
+| 1 | 100% to 60% | Venom Spray | |
+| 2 | 60% to 30% | and Web Slam | 3 Spiders |
+| 3 | 30% down | Venom Spray, Web Slam | 4 Spiders |
+
+| Skill | Shape | Shows for | Damage | Cooldown | Starts within |
+|---|---|---|---|---|---|
+| Venom Spray | Cone, 60°, 8 m | 1.8 s | 35 | 9 s | 8 m |
+| Web Slam | Circle, 5 m radius | 2 s | 40 | 10 s | 3.5 m |
+
+The client draws it on the Spider's legs at its height (`client/spiders.cc`). Its strides and the
+height of its steps grow 3.2 times, and its steps slow by the square root of that, which makes them
+heavier, while its strike follows its kind's swing, the front legs stabbing down as the blow lands at
+0.9 s.
+
 ## Skills
 
 A skill is a move with a cooldown. All players know Strike, the swings it chains into on Space, and
@@ -370,6 +396,8 @@ their kind in the monsters file.
 | Ash Skeleton | Bone 0.6 (1–3), Health Potion 0.3, Ash Blade 0.1, Ash Buckler 0.1 |
 | Crypt Skeleton | Bone 0.8 (2–4), Health Potion 0.5 (1–2), Ash Blade 0.25, Ash Buckler 0.25 |
 | Bone Colossus | Bone 1 (3–6), Health Potion 0.8 (1–3), Ash Blade 0.5, Ash Buckler 0.5, Leather Tunic 0.3, Leather Boots 0.3 |
+| Spider | Bone 0.5 (1–2) |
+| Brood Mother | Bone 1 (2–5), Health Potion 0.8 (1–3), Ash Blade 0.4, Ash Buckler 0.4, Leather Cap 0.3 |
 
 - Bones are what recipes are made from (see [Crafting](#crafting)).
 - Items that stack drop as a stack, the others one at a time, each with rolls of its own, which makes
