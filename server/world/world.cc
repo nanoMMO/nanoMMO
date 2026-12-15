@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "absl/strings/match.h"
+#include "absl/strings/numbers.h"
 #include "absl/strings/str_cat.h"
 #include "common/content/campus.h"
 #include "common/content/factions.h"
@@ -77,6 +78,19 @@ absl::Status Offered() {
 absl::Status Dead() {
   return Refusal(absl::StatusCode::kFailedPrecondition,
                  Msg("You can't, while you're dead."));
+}
+
+template <typename Entry>
+const Entry* Named(const std::map<uint32_t, Entry>& table,
+                   std::string_view name) {
+  uint32_t id = 0;
+  const auto found =
+      absl::SimpleAtoi(name, &id)
+          ? table.find(id)
+          : std::ranges::find_if(table, [name](const auto& entry) {
+              return absl::EqualsIgnoreCase(entry.second.name(), name);
+            });
+  return found != table.end() ? &found->second : nullptr;
 }
 
 // Whether the unit, a monster or a duel's opponent, is within the slice in
@@ -951,6 +965,24 @@ void World::Shield(uint32_t id) {
   player.invincible = !player.invincible;
   Tell(id, player.invincible ? Msg("You can't be hurt now.")
                              : Msg("You can be hurt again."));
+}
+
+absl::Status World::GiveItem(uint32_t id, std::string_view item,
+                             uint32_t count) {
+  const auto player = players_.find(id);
+  const items::Item* given = Named(content_->items.by_id, item);
+  if (player == players_.end() || given == nullptr) {
+    return Refusal(absl::StatusCode::kNotFound, Msg("There's no such item."));
+  }
+  count = std::clamp(count, 1u, kBagSlots * StackSize(*given));
+  const uint32_t fitted = Give(player->second.inventory, given->id(), count);
+  if (fitted == 0) {
+    return Refusal(
+        absl::StatusCode::kResourceExhausted,
+        Msg("Your bag is full. Make room for $0 first.", Of(*given, count)));
+  }
+  Tell(id, Msg("You've given yourself $0.", Of(*given, fitted)));
+  return absl::OkStatus();
 }
 
 void World::UseSkill(uint32_t id, uint32_t skill) {

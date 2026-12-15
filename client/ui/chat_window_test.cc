@@ -145,3 +145,11 @@ TEST(ChatWindow, TurnsTheWindAfterSlashWind) {
   EXPECT_FALSE(nanommo::WindLine("/wind 500 north").has_value());
   EXPECT_FALSE(nanommo::WindLine("/wind fast north").has_value());
 }
+
+TEST(ChatWindow, GivesAGameMasterTheItemAfterSlashGive) {
+  const std::optional<nanommo::protocol::Give> potions =
+      nanommo::GiveLine("/give Health Potion 3");
+  ASSERT_TRUE(potions.has_value());
+  EXPECT_EQ(potions->item(), "Health Potion");
+  EXPECT_EQ(potions->count(), 3u);
+}

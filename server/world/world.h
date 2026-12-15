@@ -457,6 +457,8 @@ class World {
   /// The player can't be hurt, or can again, and hears which.
   void Shield(uint32_t id);
 
+  absl::Status GiveItem(uint32_t id, std::string_view item, uint32_t count);
+
   /// The player uses the skill as soon as they're free, if they know it and
   /// it's ready.
   void UseSkill(uint32_t id, uint32_t skill);

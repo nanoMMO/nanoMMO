@@ -125,6 +125,7 @@ message Input {
   SetWeather weather = 30;
   // Lets a game master be hurt again, or not.
   bool invincible = 31;
+  Give give = 32;
 }
 
 // The time of day a game master pins over their land, as the sky has it, from
@@ -140,6 +141,11 @@ message SetWeather {
   optional Weather weather = 1;
   float strength = 2;
   Point wind = 3;
+}
+
+message Give {
+  string item = 1;
+  uint32 count = 2;
 }
 
 // What a game master is, in each datagram to one and in none to the other

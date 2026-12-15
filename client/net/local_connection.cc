@@ -117,6 +117,10 @@ void LocalConnection::Send(const protocol::Input& input) {
     done.Update(
         world_.Teleport(kYou, {input.teleport().x(), input.teleport().z()}));
   }
+  if (input.has_give()) {
+    done.Update(
+        world_.GiveItem(kYou, input.give().item(), input.give().count()));
+  }
   if (input.enlist() != 0) {
     done.Update(world_.Enlist(kYou, input.enlist()));
   }

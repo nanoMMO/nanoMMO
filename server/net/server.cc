@@ -337,6 +337,9 @@ void Server::Accept() {
           if (input.has_weather()) {
             SetWeather(*id, input.weather());
           }
+          if (input.has_give()) {
+            GiveItem(*id, input.give());
+          }
           if (input.enlist() != 0) {
             Enlist(*id, input.enlist());
           }
@@ -711,6 +714,21 @@ void Server::SetWeather(uint32_t id, const protocol::SetWeather& weather) {
     return;
   }
   Pin(skies_[copies_.Of(id)->land], weather);
+}
+
+void Server::GiveItem(uint32_t id, const protocol::Give& give) {
+  if (!GameMaster(id)) {
+    return;
+  }
+  World& land = *WorldOf(id);
+  const absl::Status given = land.GiveItem(id, give.item(), give.count());
+  if (!given.ok()) {
+    Notify(id, SentenceOf(given));
+    return;
+  }
+  std::cout << land.players().at(id).name << " gave themself "
+            << std::max(give.count(), 1u) << " of item " << give.item()
+            << std::endl;
 }
 
 void Server::Enlist(uint32_t id, uint32_t npc) {

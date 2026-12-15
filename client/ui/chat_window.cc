@@ -18,6 +18,7 @@
 #include "absl/strings/ascii.h"
 #include "absl/strings/numbers.h"
 #include "absl/strings/str_cat.h"
+#include "absl/strings/str_join.h"
 #include "absl/strings/str_split.h"
 #include "absl/strings/substitute.h"
 #include "client/i18n/messages.h"
@@ -49,7 +50,7 @@ constexpr std::array<const char*, 5> kHelp = {
     N_("/war and a guild's name asks that guild to war."),
     N_("/help shows these again."),
 };
-constexpr std::array<const char*, 7> kGameMasterHelp = {
+constexpr std::array<const char*, 8> kGameMasterHelp = {
     N_("/tp and two numbers takes you there."),
     N_("/invisible hides you from monsters and players."),
     N_("/invincible keeps you from harm, or lets you be hurt again."),
@@ -57,6 +58,7 @@ constexpr std::array<const char*, 7> kGameMasterHelp = {
     N_("/time and noon, an hour or auto sets the time of day."),
     N_("/weather and rain, storm or auto sets the weather."),
     N_("/wind and a speed and north or degrees turns the wind."),
+    N_("/give and an item's name, with how many, puts it in your bag."),
 };
 
 bool Same(const protocol::Chat& a, const protocol::Chat& b) {
@@ -216,6 +218,26 @@ std::optional<protocol::SetWeather> WindLine(std::string_view typed) {
   return set;
 }
 
+std::optional<protocol::Give> GiveLine(std::string_view typed) {
+  constexpr std::string_view kCommand = "/give ";
+  if (!typed.starts_with(kCommand)) {
+    return std::nullopt;
+  }
+  std::vector<std::string_view> parts = absl::StrSplit(
+      typed.substr(kCommand.size()), ' ', absl::SkipWhitespace());
+  if (parts.empty()) {
+    return std::nullopt;
+  }
+  protocol::Give give;
+  uint32_t count = 0;
+  if (parts.size() > 1 && absl::SimpleAtoi(parts.back(), &count)) {
+    give.set_count(count);
+    parts.pop_back();
+  }
+  give.set_item(absl::StrJoin(parts, " "));
+  return give;
+}
+
 bool GameMasterLine(std::string_view typed, protocol::Input& input) {
   if (std::optional<protocol::Point> place = TeleportPlace(typed)) {
     *input.mutable_teleport() = *std::move(place);
@@ -231,6 +253,8 @@ bool GameMasterLine(std::string_view typed, protocol::Input& input) {
     *input.mutable_weather() = *std::move(weather);
   } else if (std::optional<protocol::SetWeather> wind = WindLine(typed)) {
     *input.mutable_weather() = *std::move(wind);
+  } else if (std::optional<protocol::Give> give = GiveLine(typed)) {
+    *input.mutable_give() = *std::move(give);
   } else {
     return false;
   }
