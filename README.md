@@ -30,7 +30,7 @@ running. You can play it, read how each part works, or build and run your own wo
 ## Contents
 
 - [Get started](#get-started)
-- [Explore the engineering](#explore-the-engineering)
+- [Architecture](#architecture)
 - [Observability](#observability)
 - [Catalog preview](#catalog-preview), with [items](#items), [monsters](#monsters), [NPCs](#npcs),
   [skills](#skills) and [lands](#lands)
@@ -147,7 +147,7 @@ another computer is in [Getting started](docs/getting-started.md#6-play-from-ano
 it, and all sides use the C++ it generates. Items, monsters and NPCs are data (see
 [Content](docs/content.md)).
 
-## Architecture 
+## Architecture
 
 The game and the systems around it are open to read, from the messages a client sends to the
 reasons behind each design choice.
