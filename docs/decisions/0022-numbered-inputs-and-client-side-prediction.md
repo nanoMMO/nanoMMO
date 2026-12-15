@@ -23,7 +23,7 @@ hide that delay for your own player.
   itself that tick (`steered`), with where you are, in every datagram.
 - The client walks you with each tick's keys as it sends them, with `WalkAlong`, from the library
   the server walks players with, `nanommo_walking`. Each world puts you where the server has you,
-  and walks you again through the inputs it hasn't applied (`client/prediction.h`). When the two
+  and walks you again through the inputs it hasn't applied (`client/net/prediction.h`). When the two
   disagree, the server wins, and the correction fades over a tenth of a second, unless it's a jump
   of two metres or more, as through a gate.
 - While the server moves you itself, along a walk you asked for, up to a monster, with a skill, or

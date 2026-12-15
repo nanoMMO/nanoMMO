@@ -1,6 +1,6 @@
 # The bag's rules, which the client runs too, to show a move before the
 # server's done it.
-add_library(nanommo_inventory inventory.cc)
+add_library(nanommo_inventory world/inventory.cc)
 target_include_directories(nanommo_inventory PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(nanommo_inventory PUBLIC
   nanommo_protocol nanommo_content absl::status absl::strings
@@ -9,7 +9,7 @@ target_link_libraries(nanommo_inventory PUBLIC
 # How a player walks, which the client runs too, to walk you before the
 # server's answer comes. Like the terrain, it doesn't fuse a multiply and an
 # add, so a step comes out the same on every machine.
-add_library(nanommo_walking walking.cc)
+add_library(nanommo_walking world/walking.cc)
 target_include_directories(nanommo_walking PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(nanommo_walking PUBLIC nanommo_terrain)
 target_compile_options(nanommo_walking PRIVATE -ffp-contract=off)
@@ -18,8 +18,8 @@ target_compile_options(nanommo_walking PRIVATE -ffp-contract=off)
 # interest and the Campus Martius field, whose units are EnTT entities. They
 # need neither database nor network, which lets the client run them too.
 add_library(nanommo_world
-  world.cc trades.cc duels.cc history.cc monsters.cc npcs.cc levels.cc interest.cc inputs.cc shown.cc
-  weather.cc field.cc
+  world/world.cc world/trades.cc world/duels.cc world/history.cc world/monsters.cc world/npcs.cc world/levels.cc net/interest.cc world/inputs.cc net/shown.cc
+  world/weather.cc world/field.cc
 )
 target_include_directories(nanommo_world PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(nanommo_world PUBLIC
@@ -38,7 +38,7 @@ target_link_libraries(nanommo_world PUBLIC Tracy::TracyClient)
 
 # The spans of the servers' work, which go to an OpenTelemetry collector as
 # traces.
-add_library(nanommo_tracing tracing.cc)
+add_library(nanommo_tracing telemetry/tracing.cc)
 target_include_directories(nanommo_tracing PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(nanommo_tracing
   PUBLIC prometheus-cpp::core absl::status absl::statusor absl::time
@@ -47,11 +47,11 @@ target_link_libraries(nanommo_tracing
 )
 
 add_library(nanommo_server_core
-  tick.cc listen.cc copies.cc session.cc
-  server.cc metrics.cc password.cc database.cc events.cc
-  accounts.cc characters.cc guilds.cc players.cc redis.cc tokens.cc
-  login_server.cc consul.cc token_bucket.cc stories.cc storyteller.cc recorder.cc
-  battles.cc remembered.cc budget.cc
+  world/tick.cc net/listen.cc world/copies.cc net/session.cc
+  net/server.cc telemetry/metrics.cc login/password.cc storage/database.cc telemetry/events.cc
+  login/accounts.cc login/characters.cc world/guilds.cc storage/players.cc storage/redis.cc login/tokens.cc
+  login/login_server.cc login/consul.cc net/token_bucket.cc world/stories.cc world/storyteller.cc telemetry/recorder.cc
+  world/battles.cc net/remembered.cc net/budget.cc
 )
 target_include_directories(nanommo_server_core PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(nanommo_server_core PUBLIC
@@ -75,12 +75,12 @@ add_executable(nanommo_recorder recorder_main.cc)
 target_link_libraries(nanommo_recorder PRIVATE nanommo_server_core)
 
 add_executable(nanommo_server_tests
-  tick_test.cc inventory_test.cc walking_test.cc world_test.cc boss_test.cc field_test.cc trades_test.cc duels_test.cc wars_test.cc crafting_test.cc history_test.cc copies_test.cc monsters_test.cc interest_test.cc
-  levels_test.cc inputs_test.cc shown_test.cc weather_test.cc metrics_test.cc password_test.cc
-  database_test.cc accounts_test.cc guilds_test.cc players_test.cc redis_test.cc tokens_test.cc
-  login_server_test.cc consul_test.cc token_bucket_test.cc stories_test.cc
-  events_test.cc recorder_test.cc tracing_test.cc battles_test.cc remembered_test.cc budget_test.cc
-  listen_test.cc server_test.cc
+  world/tick_test.cc world/inventory_test.cc world/walking_test.cc world/world_test.cc world/boss_test.cc world/field_test.cc world/trades_test.cc world/duels_test.cc world/wars_test.cc world/crafting_test.cc world/history_test.cc world/copies_test.cc world/monsters_test.cc net/interest_test.cc
+  world/levels_test.cc world/inputs_test.cc net/shown_test.cc world/weather_test.cc telemetry/metrics_test.cc login/password_test.cc
+  storage/database_test.cc login/accounts_test.cc world/guilds_test.cc storage/players_test.cc storage/redis_test.cc login/tokens_test.cc
+  login/login_server_test.cc login/consul_test.cc net/token_bucket_test.cc world/stories_test.cc
+  telemetry/events_test.cc telemetry/recorder_test.cc telemetry/tracing_test.cc world/battles_test.cc net/remembered_test.cc net/budget_test.cc
+  net/listen_test.cc net/server_test.cc
 )
 target_link_libraries(nanommo_server_tests PRIVATE nanommo_server_core GTest::gtest_main)
 # The server's test talks TLS with the certificates the protocol tests made.

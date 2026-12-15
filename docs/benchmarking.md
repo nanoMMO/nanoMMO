@@ -82,7 +82,7 @@ of the tick is the kernel sending packets, which is why a player gets what is ne
 ## What the monsters cost
 
 A world times its monsters a tick on the wall clock and counts those that thought (`Thinking`,
-`server/world.h`). Episode 101 measured them on an Apple M4 Pro, bots on the same machine, with the
+`server/world/world.h`). Episode 101 measured them on an Apple M4 Pro, bots on the same machine, with the
 servers they need and Prometheus alone running. Before, monsters thought each tick and looked at all
 players in their land. After, monsters far from players think once a second and search the cells
 round them

@@ -1,7 +1,7 @@
 #ifndef NANOMMO_CLIENT_ANDROID_INSETS_H_
 #define NANOMMO_CLIENT_ANDROID_INSETS_H_
 
-#include "client/safe_area.h"
+#include "client/ui/safe_area.h"
 
 namespace nanommo::android {
 

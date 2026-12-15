@@ -13,8 +13,8 @@
 #include <vector>
 
 #include "absl/strings/numbers.h"
-#include "client/animator.h"
-#include "client/spiders.h"
+#include "client/figures/animator.h"
+#include "client/figures/spiders.h"
 
 int main(int argc, char** argv) {
   int count = 16;

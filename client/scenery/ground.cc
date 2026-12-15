@@ -1,0 +1,158 @@
+#include "client/scenery/ground.h"
+
+#include <raymath.h>
+
+#include <algorithm>
+#include <array>
+#include <cstdint>
+#include <utility>
+
+#include "common/terrain/noise.h"
+
+namespace nanommo {
+
+namespace {
+
+constexpr float kBeach = 0.6f;
+constexpr float kTreeLine = 12.0f;
+constexpr float kSnowLine = 19.0f;
+
+// The y of a face's normal: below this, it's too steep for grass.
+constexpr float kSteep = 0.8f;
+
+}  // namespace
+
+Surface SurfaceAt(float height, float up) {
+  if (height < kBeach) {
+    return Surface::kSand;
+  }
+  if (height > kSnowLine) {
+    return Surface::kSnow;
+  }
+  if (height > kTreeLine || up < kSteep) {
+    return Surface::kRock;
+  }
+  return Surface::kGrass;
+}
+
+Color GroundColor(const Look& look, float height, float up) {
+  const auto band = [](float value, float edge, float width) {
+    return std::clamp((value - edge) / width + 0.5f, 0.0f, 1.0f);
+  };
+  Color color = ColorLerp(
+      look.grass, look.rock,
+      std::max(band(height, kTreeLine, 1.5f), 1.0f - band(up, kSteep, 0.1f)));
+  color = ColorLerp(color, look.snow, band(height, kSnowLine, 1.5f));
+  return ColorLerp(color, look.sand, 1.0f - band(height, kBeach, 0.8f));
+}
+
+namespace {
+
+// How much of each corner's own normal its faces take, over their face's,
+// which blends neighbouring faces' light and keeps a little of their facets.
+constexpr float kSmooth = 0.4f;
+
+// Lighter or darker by a share, from noise that changes slowly across the
+// land, and from each face's own roll, so that the ground isn't one flat
+// colour and faces of one colour still stand apart a little.
+Color Vary(Color color, float shade) {
+  const auto scaled = [shade](unsigned char value) {
+    return static_cast<unsigned char>(std::min(value * shade, 255.0f));
+  };
+  return {scaled(color.r), scaled(color.g), scaled(color.b), color.a};
+}
+
+}  // namespace
+
+void AddGround(Triangles& triangles, const Terrain& terrain, const Look& look,
+               int left, int top, int cells) {
+  const float half_size = terrain.half_size();
+  const int last = terrain.cells();
+  const auto height = [&](int i, int j) {
+    return terrain.Corner(std::clamp(i, 0, last), std::clamp(j, 0, last));
+  };
+  const auto corner = [&](int i, int j) {
+    return Vector3{i * Terrain::kCell - half_size, terrain.Corner(i, j),
+                   j * Terrain::kCell - half_size};
+  };
+  // Across the corners around it, the way the ground slopes there.
+  const auto normal = [&](int i, int j) {
+    return Vector3Normalize({height(i - 1, j) - height(i + 1, j),
+                             2.0f * Terrain::kCell,
+                             height(i, j - 1) - height(i, j + 1)});
+  };
+  const auto color = [&](Vector3 at, Vector3 up) {
+    const float shade = 1.0f + 0.04f * Fractal(terrain.seed() + 77, at.x / 9.0f,
+                                               at.z / 9.0f, 2);
+    return Vary(GroundColor(look, at.y, up.y), shade);
+  };
+  const auto face = [&](std::array<std::pair<int, int>, 3> ij, uint32_t hash) {
+    const float own_shade =
+        0.975f + 0.05f * static_cast<float>(hash & 0xff) / 255.0f;
+    std::array<Vector3, 3> at;
+    for (std::size_t k = 0; k < 3; ++k) {
+      at[k] = corner(ij[k].first, ij[k].second);
+    }
+    const Vector3 flat = FaceNormal(at[0], at[1], at[2]);
+    std::array<Vector3, 3> normals;
+    std::array<Color, 3> colors;
+    for (std::size_t k = 0; k < 3; ++k) {
+      const Vector3 own = normal(ij[k].first, ij[k].second);
+      normals[k] = Vector3Normalize(Vector3Lerp(flat, own, kSmooth));
+      colors[k] = Vary(color(at[k], own), own_shade);
+    }
+    triangles.Add(at, normals, colors);
+  };
+  for (int j = top; j < std::min(top + cells, last); ++j) {
+    for (int i = left; i < std::min(left + cells, last); ++i) {
+      face({{{i, j}, {i + 1, j + 1}, {i + 1, j}}},
+           Hash(terrain.seed(), 2 * i, j));
+      face({{{i, j}, {i, j + 1}, {i + 1, j + 1}}},
+           Hash(terrain.seed(), 2 * i + 1, j));
+    }
+  }
+}
+
+Color EarthOf(const Look& look) {
+  return ColorLerp(ColorLerp(look.grass, look.rock, 0.5f),
+                   Color{62, 47, 33, 255}, 0.55f);
+}
+
+void AddMark(Triangles& triangles, const Terrain& terrain, Vector2 at,
+             Vector2 way, float along, float across, Color earth, float share) {
+  constexpr int kSides = 18;
+  // A few centimetres over the ground, as the ground's triangles are flat
+  // between corners two metres apart, and the mark's may cut across them.
+  constexpr float kOver = 0.05f;
+  const Vector2 side{-way.y, way.x};
+  const auto point = [&](float reach, int k) {
+    const float turn = 2.0f * PI * static_cast<float>(k) / kSides;
+    const float x = at.x + reach * (way.x * along * 0.5f * std::cos(turn) +
+                                    side.x * across * 0.5f * std::sin(turn));
+    const float z = at.y + reach * (way.y * along * 0.5f * std::cos(turn) +
+                                    side.y * across * 0.5f * std::sin(turn));
+    return Vector3{x, terrain.Height(x, z) + kOver, z};
+  };
+  const auto tint = [&](float strength) {
+    // Not quite opaque, as 254 marks wood to the shader.
+    return Color{earth.r, earth.g, earth.b,
+                 static_cast<unsigned char>(
+                     std::clamp(250.0f * share * strength, 0.0f, 250.0f))};
+  };
+  const Vector3 up{0.0f, 1.0f, 0.0f};
+  const Vector3 middle{at.x, terrain.Height(at.x, at.y) + kOver, at.y};
+  for (int k = 0; k < kSides; ++k) {
+    const Vector3 inner = point(0.55f, k);
+    const Vector3 inner_next = point(0.55f, k + 1);
+    const Vector3 outer = point(1.0f, k);
+    const Vector3 outer_next = point(1.0f, k + 1);
+    triangles.Add({middle, inner_next, inner}, {up, up, up},
+                  {tint(1.0f), tint(0.85f), tint(0.85f)});
+    triangles.Add({inner, inner_next, outer_next}, {up, up, up},
+                  {tint(0.85f), tint(0.85f), tint(0.0f)});
+    triangles.Add({inner, outer_next, outer}, {up, up, up},
+                  {tint(0.85f), tint(0.0f), tint(0.0f)});
+  }
+}
+
+}  // namespace nanommo

@@ -169,7 +169,7 @@ MySQL alone, with each change a transaction.
 - Founding inserts the guild and its leader in one transaction, which stops a character already in a
   guild from taking a name.
 - Changes lock the guild row first, `SELECT ... FOR UPDATE`, then the member's (`LockFor` in
-  `server/guilds.cc`), which serialises them in a fixed order that can't deadlock. A test runs a kick
+  `server/world/guilds.cc`), which serialises them in a fixed order that can't deadlock. A test runs a kick
   and a leave at once on two connections, and the second finds the player gone.
 - The roster is read from MySQL at most once a tick per guild, and each world adds who's playing there
   and their level.
@@ -202,7 +202,7 @@ and its kills are rows in `war_kills` (V15).
 - The world server reads the world's unfinished wars at five-second intervals in the tick, with each side's
   name and score.
 - Leaving, removing a member and disbanding check in their transaction, after locking the guild row,
-  that it isn't at war (`NotAtWar` in `server/guilds.cc`), and are refused while it is. Since accepting
+  that it isn't at war (`NotAtWar` in `server/world/guilds.cc`), and are refused while it is. Since accepting
   locks both rows, a war can't start between check and change. Deleting a character leaves its guild
   the same way and is refused too.
 
@@ -225,7 +225,7 @@ servers read them until replaced. A kill from one of those during a deploy has n
 stream entry's.
 
 A player scores for a war at most once per five minutes, since the world server remembers per war when
-each victim last scored and hands the saver the scoring kills (`Scoring`, `server/wars.h`). That is
+each victim last scored and hands the saver the scoring kills (`Scoring`, `server/world/wars.h`). That is
 instance memory, and the next instance starts empty. `nanommo_war_kills_total` counts the kills each
 world hands the saver, which the MySQL scores should add up to.
 

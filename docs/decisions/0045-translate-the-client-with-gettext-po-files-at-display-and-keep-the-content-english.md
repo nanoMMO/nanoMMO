@@ -25,7 +25,7 @@ error, or what a world says in the chat, are English glued together on the serve
 
 - Translations are gettext's PO files, in `po/`, which holds `nanommo.pot`, the template, and a file
   for each language, `ro.po` for Romanian. The client reads them with a reader of its own
-  (`Catalog`, in `client/translations.h`), with contexts, plurals, strings over several lines,
+  (`Catalog`, in `client/i18n/translations.h`), with contexts, plurals, strings over several lines,
   escapes and comments, and leaves out what's fuzzy or untranslated. The build copies `po/` next to
   the client, and the web build preloads it into the page.
 - The code is English, and English is each string's key. The code uses `Tr("Sound")`,
@@ -41,7 +41,7 @@ error, or what a world says in the chat, are English glued together on the serve
   `PluralRule` reads and works out, with `?:`, `||`, `&&`, the comparisons, `%`, numbers and
   brackets.
 - The content stays English. Each name is translated as it's shown, in a context that says what it
-  names, by its kind and id, such as `item 8` (`client/names.h`), so the content files, `ClientHash`
+  names, by its kind and id, such as `item 8` (`client/i18n/names.h`), so the content files, `ClientHash`
   and what the client and the servers say to each other don't change with the language.
 - A widget's ID is its English label, after `###`, so that a window stays where it is, and two
   widgets with one translation stay two, in any language.

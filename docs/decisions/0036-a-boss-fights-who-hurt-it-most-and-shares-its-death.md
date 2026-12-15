@@ -23,7 +23,7 @@ player on a skeleton, that's fair. With twenty on a boss, it isn't.
 - Each monster keeps a threat table (`Monster.threat`), where what each blow takes from its health
   is threat for the player who struck it (`World::Hurt`). It goes for whoever has the most, seen or
   not, while they're alive and within its leash, and on a tie, it keeps to the one it's fighting
-  (`Spot`, in `server/monsters.cc`). With one player on a monster, that's whoever hurt it last,
+  (`Spot`, in `server/world/monsters.cc`). With one player on a monster, that's whoever hurt it last,
   as before.
 - Once nobody who's hurt it is left within its leash, a monster forgets them. A boss goes home
   then, back at full health and in its first phase, and nothing hurts it on its way, until it's

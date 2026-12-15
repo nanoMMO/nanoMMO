@@ -8,7 +8,7 @@ view.
 
 ## Telling a phone
 
-`TouchScreen()` (`client/device.h`) is false for the desktop client. A setting for it is not
+`TouchScreen()` (`client/platform/device.h`) is false for the desktop client. A setting for it is not
 implemented yet.
 
 | In a page | Touch controls |
@@ -22,7 +22,7 @@ implemented yet.
 
 A page reports its first finger alone to the GUI, as the mouse, and raylib maps a second finger to
 the right button. The client therefore tracks fingers by id from raylib's touch points (`Fingers`,
-`client/touch.h`). A finger belongs to the first of window, touch control, stick zone or world that
+`client/platform/touch.h`). A finger belongs to the first of window, touch control, stick zone or world that
 it lands on, until it lifts, which lets a thumb slide off the stick and keep walking, and lets the
 stick and a skill act together.
 
@@ -51,7 +51,7 @@ runs behind.
 
 At phone height the interface is at its smallest scale, 0.75, where the help, settings and quest
 log fit but the top and bottom rows of the desktop HUD are wider than the screen. `LayOut`
-(`client/layout.h`) places each piece from the screen size, safe area, interface scale and
+(`client/ui/layout.h`) places each piece from the screen size, safe area, interface scale and
 `TouchScreen()`.
 
 | Piece | On a computer | On a phone |
@@ -73,7 +73,7 @@ checks that pieces don't overlap, stay inside the safe area, and keep their earl
 ### Safe areas
 
 The canvas goes under the notch, corners and home bar (`viewport-fit=cover`), and the HUD keeps
-clear of them by the safe area (`client/safe_area.h`). The client reads it from the padding of a
+clear of them by the safe area (`client/ui/safe_area.h`). The client reads it from the padding of a
 probe, `#safe-area`, set to `env(safe-area-inset-*)`, at start-up, on resize and once a second,
 because the iPhone web view delivers insets a moment after the page starts. The Android app reads
 Android's insets (`client/android/insets.h`).
@@ -85,7 +85,7 @@ The canvas has `touch-action: none`, page zoom is off, and the keyboard overlays
 
 A phone opens a keyboard for a focus made inside the user's tap, and a focus from C++ a frame later
 opens none. On a touch screen the seven text fields go through `TextField`
-(`client/text_field.h`), whose ImGui field displays the text without taking keys and sends the page
+(`client/platform/text_field.h`), whose ImGui field displays the text without taking keys and sends the page
 its position, password flag, hint and text per frame.
 
 The page side, `client/web/library_nanommo.js` (an Emscripten library), behaves as follows.
@@ -98,7 +98,7 @@ The page side, `client/web/library_nanommo.js` (an Emscripten library), behaves 
 - Text arrives through page events, and a key pressed and released between two frames still counts,
   which lets a scripted browser type.
 
-The Android app follows the same path from `TextField` on, with `client/text_bar.h` in place of
+The Android app follows the same path from `TextField` on, with `client/platform/text_bar.h` in place of
 the page `<input>`. The iPhone app uses the page bar.
 
 ## From a phone on the same Wi-Fi

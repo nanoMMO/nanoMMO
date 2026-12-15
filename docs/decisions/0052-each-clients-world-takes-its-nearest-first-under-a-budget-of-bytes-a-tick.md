@@ -27,7 +27,7 @@ again from nothing (`ryzom/server/src/frontend_service/vision_array.h`, `updateP
 ## Decision
 
 - Each client's world takes at most 2,400 bytes a tick of players and monsters whole (`kBudget`, in
-  `server/budget.h`), two datagrams' worth, 48 KB a second. The ids, the client's own part in each
+  `server/net/budget.h`), two datagrams' worth, 48 KB a second. The ids, the client's own part in each
   datagram and the NPCs, once a second, don't count.
 - Each tick a piece waits, one the client doesn't have as it is or whose name is due, its priority
   grows by ten thousand over its distance from the player in millimetres, from a tenth of a metre

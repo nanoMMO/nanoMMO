@@ -21,7 +21,7 @@ hairstyles, builds and lands), login server errors and world chat lines, which a
 Translations are gettext PO files in `client/po/`, the English template `nanommo.pot` and a file per
 language such as `ro.po`. The build copies the folder next to the client, and the web build preloads
 it (see [The client in a browser](web.md)). The client parses them with its own reader, `Catalog`
-(`client/translations.h`), which handles contexts, plurals, multi-line strings, escapes and comments,
+(`client/i18n/translations.h`), which handles contexts, plurals, multi-line strings, escapes and comments,
 and skips fuzzy and untranslated entries, which show in English.
 
 The code is in English and translates strings at display time with these calls.
@@ -47,7 +47,7 @@ The code is in English and translates strings at display time with these calls.
 - A widget keeps its English label as its ID (`TrLabel("Mute")` is `Fără sunet###Mute` in Romanian),
   which keeps windows in place on a language change and IDs distinct when translations coincide.
 - Content names stay English in the content files, since `ClientHash` hashes them and the servers
-  send them. They are translated at display in a context of kind and id (`client/names.h`), outside
+  send them. They are translated at display in a context of kind and id (`client/i18n/names.h`), outside
   what client and server must agree on. A quest's "3 Skeletons" is a plural of its own, matching the
   English name plus s.
 
@@ -58,13 +58,13 @@ The code is in English and translates strings at display time with these calls.
 | `hair`, `build`, `land` | kinds without ids |
 
 Cinzel, the title and button face, lacks ș, ț and ă, and the client merges Alegreya Sans Bold into it
-as a fallback (`LoadFonts` in `client/theme.cc`).
+as a fallback (`LoadFonts` in `client/ui/theme.cc`).
 
 ## The servers' sentences
 
 A world has players in many languages and the servers don't track them, which leads them to send
 text as a `Message` (`common/protocol/nanommo.proto`), its English with `$0` to `$9` as the key and an
-arg per placeholder. The chat translates it while drawing, with `Translated` (`client/messages.h`),
+arg per placeholder. The chat translates it while drawing, with `Translated` (`client/i18n/messages.h`),
 and the login screen on the reply.
 
 | Arg | What | In the player's language |
@@ -139,14 +139,14 @@ scripts/po.py check
    header, `Language:` the code, and `Plural-Forms:` the language's rule, from
    [gettext's list](https://www.gnu.org/software/gettext/manual/html_node/Plural-forms.html).
 2. Translate it, and run `scripts/po.py update` and `scripts/po.py check`.
-3. Add it to `kLanguages`, in `client/translations.h`, with its name in its own language.
+3. Add it to `kLanguages`, in `client/i18n/translations.h`, with its name in its own language.
 4. Check the fonts have its letters. Alegreya Sans covers Latin, Greek and Cyrillic, and Cinzel
    takes its missing letters from it. Another script needs a font that covers it, merged in
    `LoadFonts`.
 
 ## Pseudo
 
-Pseudo is generated from the template by `Pseudo` in `client/translations.h`, without a PO file.
+Pseudo is generated from the template by `Pseudo` in `client/i18n/translations.h`, without a PO file.
 Letters get accents (Ș, ț and ă where Romanian has them, é, ñ and the like elsewhere) and strings
 grow by a third in brackets, "Settings" becoming "[Șéțțîñgș ~~~]". It shows strings not marked for
 translation (plain English), strings a longer language would cut off, and letters a font can't draw.

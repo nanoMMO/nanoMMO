@@ -33,7 +33,7 @@ and the world that says it's landed reaches them half a round trip after it has.
 - While it's under way, each world sends the skill's id and how long until it lands, in
   milliseconds (`Monster.skill`, 12, and `lands_in`, 13). The client draws the shape where the
   monster was as it first saw the skill, and counts down by itself between worlds
-  (`client/telegraphs.h`).
+  (`client/figures/telegraphs.h`).
 
 ## Alternatives considered
 

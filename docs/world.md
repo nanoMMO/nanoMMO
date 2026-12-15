@@ -58,8 +58,8 @@ the terrain, server and client tests, the fuzzer and the client bench build.
 
 | Construction site | Shape from |
 |---|---|
-| World server (`server/copies.cc`) | `ShapeOf(content.world, land)` |
-| Client (`client/main.cc`) and offline play (`client/local_connection.cc`) | `ShapeOf(content.world, land)` |
+| World server (`server/world/copies.cc`) | `ShapeOf(content.world, land)` |
+| Client (`client/main.cc`) and offline play (`client/net/local_connection.cc`) | `ShapeOf(content.world, land)` |
 | Cinema (`tools/cinema`) | the content it reads, or `ReadWorld` for `heights` and `scout` |
 | Tests, fuzzer, client bench | `PlainShape`, or `ShapeOf` for a land's own island |
 

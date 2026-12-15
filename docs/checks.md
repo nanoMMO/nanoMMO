@@ -174,7 +174,7 @@ into XML as the build starts, and `api.py` writes a page for each area that `api
 each class, function and constant that has a comment, its class's own members marked private, in the order of its header, and a link to its
 line on GitHub. A guide page that an area names ends with an In the code table of that area's
 headers, and a qualified name in backticks on a guide page, such as `Players::Save`, links to its
-entry when one entry has that name. A link such as `[the world](api:server/world.h)` or
+entry when one entry has that name. A link such as `[the world](api:server/world/world.h)` or
 `[Copies::Join](api:Copies::Join)` names an entry outright, and fails the build once the entry is
 gone, as does a header in none of the areas or in two.
 

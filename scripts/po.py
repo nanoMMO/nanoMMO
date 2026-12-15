@@ -53,7 +53,7 @@ SERVER_KEYWORDS = {
 
 # The content's names, by the file, the field its list is in, and the context
 # each is looked up in: its kind, and its id where it has one
-# (client/names.h).
+# (client/i18n/names.h).
 CONTENT = [
     ("common/content/items.txtpb", "items", "item", "An item's name."),
     ("common/content/skills.txtpb", "skills", "skill", "A skill's name."),
@@ -354,7 +354,7 @@ def counted_item(name):
 
 
 def from_content():
-    """The content's names, each in its context, as client/names.cc looks
+    """The content's names, each in its context, as client/i18n/names.cc looks
     them up."""
     found = []
 
@@ -428,11 +428,11 @@ def sources_in(*patterns):
 def extract():
     """The template's entries, each string once, where it's first found: the
     client's, the servers', the lands' and the content's."""
-    client = [e for path in sources_in("client/*.cc", "client/*.h")
+    client = [e for path in sources_in("client/**/*.cc", "client/**/*.h")
               for e in from_source(path)]
     servers = [e for path in sources_in("common/protocol/*.cc",
                                         "common/protocol/*.h",
-                                        "server/*.cc", "server/*.h")
+                                        "server/**/*.cc", "server/**/*.h")
                for e in from_source(path, SERVER_KEYWORDS)]
     entries = {}
     for entry in client + servers + from_lands() + from_content():
@@ -648,7 +648,7 @@ def languages():
 
 
 # Plural-Forms, read and worked out as the client does, in
-# client/translations.cc.
+# client/i18n/translations.cc.
 
 PLURAL_TOKEN = re.compile(r"\s*(\|\||&&|==|!=|<=|>=|[<>%?:()n]|\d+)")
 

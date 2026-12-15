@@ -20,7 +20,7 @@ so the same number can be both.
 ## Decision
 
 - A player hurts another only in a duel that both have said yes to, which a World keeps in
-  `Duels` (`server/duels.h`), as both are in its copy of the land. One asks, by name, within ten
+  `Duels` (`server/world/duels.h`), as both are in its copy of the land. One asks, by name, within ten
   metres; the other says yes within thirty seconds; and after a countdown of three seconds,
   `Duels::Opponent` names each side's opponent. `World::Land` hurts that player, and no other,
   besides the monsters.
@@ -59,7 +59,7 @@ so the same number can be both.
   or the world handing its players over to its next instance calls it off, with nobody winning.
 - A duel's blows don't push or throw a player, as their own keys move them, and the client's fx
   hold still for a blow that lands on a monster, not on a player.
-- The client keeps both targets, and `Picked` in `client/picking.h` says which figure is the one
+- The client keeps both targets, and `Picked` in `client/render/picking.h` says which figure is the one
   picked, for the ring, the frame, the hotbar and the fx. The compass and the map mark a monster
   picked, and not a player.
 - A duellist is hit where the server has them as the blow lands, while the other's client draws them

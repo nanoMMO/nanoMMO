@@ -28,4 +28,4 @@ The rain and the fire are a steady minute of each, from seven and a half minutes
 ten seconds into the fire, where it's started. The build copies this folder next to the client.
 The client loops the rain while it rains and the fire while it falls in the Ashlands, blows the gust
 now and then in the wind, and plays the teleport as you go through a gate. Without a file, as in a
-browser, it makes that sound from numbers instead (`client/ambience.h`, `client/foley.h`).
+browser, it makes that sound from numbers instead (`client/sound/ambience.h`, `client/sound/foley.h`).

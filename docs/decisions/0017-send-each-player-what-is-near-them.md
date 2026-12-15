@@ -13,7 +13,7 @@ on trips across the island, so they'd spread out as players would.
 
 ## Decision
 
-- `server/interest.h` sorts the players and the monsters into cells of 32 by 32 metres each tick,
+- `server/net/interest.h` sorts the players and the monsters into cells of 32 by 32 metres each tick,
   and the NPCs once, as they stand still. A player gets their own cell and two cells each way
   around it (`kInterestCells`), so everyone within 64 metres, and some further out. This is called
   interest management.

@@ -14,11 +14,11 @@
 
 #include "absl/status/statusor.h"
 #include "absl/strings/str_cat.h"
-#include "client/audio.h"
-#include "client/characters.h"
-#include "client/foley.h"
-#include "client/synth.h"
-#include "client/window.h"
+#include "client/figures/characters.h"
+#include "client/platform/window.h"
+#include "client/sound/audio.h"
+#include "client/sound/foley.h"
+#include "client/sound/synth.h"
 #include "common/content/content.h"
 #include "common/terrain/lands.h"
 

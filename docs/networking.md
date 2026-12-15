@@ -52,7 +52,7 @@ Each tick, the server sends a player the players and monsters near them (interes
 Sending the whole world grows with the square of the player count, while most of it would be hidden
 in the fog.
 
-- `server/interest.h` sorts players and monsters into 32 m cells per tick, and the NPCs once, since
+- `server/net/interest.h` sorts players and monsters into 32 m cells per tick, and the NPCs once, since
   they stand still. A player gets their own cell and two cells out in each direction
   (`kInterestCells`), which covers everyone within 64 m and some further out. Units therefore come
   into view beyond the 50 m nameplate range, partly in the fog. A monster in a cell that no player
@@ -90,15 +90,15 @@ between, such as who hit whom and for how much, or a potion drunk as a skeleton 
 events, delivered once each, which the client floats over their unit as combat text.
 
 - The world records hits a player lands, hits a monster lands on a player, health given back by a
-  potion or a skill, and new levels as events (`Event` in `server/world.h`), with the player id, the
+  potion or a skill, and new levels as events (`Event` in `server/world/world.h`), with the player id, the
   monster id for a hit, and the amount. Analytics uses the same events, keeping the kinds it counts
   (`ForAnalytics`) and dropping the blows, which come a second or so apart per player in a fight.
 - After the world, the server sends a player the events in their copy of the land from cells near
-  theirs (`Near` in `server/interest.h`), the cells they receive units from, in one message a tick
+  theirs (`Near` in `server/net/interest.h`), the cells they receive units from, in one message a tick
   over TCP, which keeps them from being lost (`Event` in the protocol). Sending events after the
   world gives a TCP client the units first. Over UDP an event can arrive before its world, and the
   client draws its number once the unit has arrived.
-- `client/combat_text.h` draws a hit's damage over the monster in white, a monster's damage over the
+- `client/figures/combat_text.h` draws a hit's damage over the monster in white, a monster's damage over the
   player in red, health given back in green and a new level in gold. Numbers rise from the nameplate
   position, whether the nameplate shows or not, for 1.5 s while fading, and those for other players
   are smaller than your own. An event kind from a newer server is ignored.
@@ -119,9 +119,9 @@ answer corrects it.
 | Client | Shows the round trip, from sending an input to the world that says it was applied, under the minimap, or in its place with the minimap off |
 
 - The client walks you with each tick's keys as it sends them, using `WalkAlong` from
-  `server/walking.h`, which the server walks players with. Both link it as a library built without
+  `server/world/walking.h`, which the server walks players with. Both link it as a library built without
   fused multiply-add, like the terrain, which makes a step come out the same on all machines.
-- On each world, `client/prediction.h` puts you where the server has you after the last applied input
+- On each world, `client/net/prediction.h` puts you where the server has you after the last applied input
   and walks you again through the inputs it hasn't applied. When the two agree, your position holds.
   When they differ, the server wins, and the correction closes at an even pace over 0.1 s, two
   ticks, unless it is a jump of 2 m or more, as through a gate.
@@ -140,7 +140,7 @@ To try it, delay the server's packets with the `netem` service above and walk.
 
 Worlds come 20 times a second, though unevenly, since one can be late, two can come together, and
 over UDP one can be lost. Drawing units where the newest world has them shows that as a stop and a
-lurch. `client/interpolation.h` instead draws everyone else as they were a moment ago, between two
+lurch. `client/net/interpolation.h` instead draws everyone else as they were a moment ago, between two
 worlds the client already has.
 
 - It keeps the last second of worlds, each with its send time on the server clock and its arrival
@@ -175,7 +175,7 @@ newest world the client has.
   `still_monsters`, and the client keeps those as it has them, still near it. In a whole world, a
   unit in neither list and not held back by the budget (below) is gone. The ids lead the world, in
   pieces of at most 128 (`kMostIds`), which fit in a datagram however many there are.
-- Per client, `Remembered` (`server/remembered.h`) keeps the send times and land copies of the last
+- Per client, `Remembered` (`server/net/remembered.h`) keeps the send times and land copies of the last
   worlds, and for each piece of the last one its hash and the world since which it has been
   unchanged. A piece goes by its id when that world is no later than the client's, which is one
   lookup however far behind the client is, and pieces are hashed once a tick as they're serialized.
@@ -199,7 +199,7 @@ client's world now works to a budget, as Ryzom Core's frontend does
 ([decision 52](decisions/0052-each-clients-world-takes-its-nearest-first-under-a-budget-of-bytes-a-tick.md)).
 
 - A world carries at most 2,400 bytes of whole players and monsters a tick (`kBudget` in
-  `server/budget.h`), two datagrams, 48 KB a second. The ids, the client's own part in each datagram
+  `server/net/budget.h`), two datagrams, 48 KB a second. The ids, the client's own part in each datagram
   and the NPCs (once a second) don't count.
 - For each tick a piece waits, because the client lacks it as it is or its name is due, its priority
   grows by `Growth`, after Olivier Cado's 2002 design of Ryzom's frontend. With `d` the distance from
@@ -348,7 +348,7 @@ looked out of reach to land. The server makes up for it (lag compensation) for b
 war.
 
 - A World keeps where its players were after each step for the last second, by its own step clock
-  (`server/history.h`), and gives where they were at a time in that second, between the ticks on
+  (`server/world/history.h`), and gives where they were at a time in that second, between the ticks on
   either side.
 - A numbered input carries when, on the server clock, its client was drawing everyone else (`drawn`),
   which is 100 ms before the newest world, by the clock offset (`Interpolation::Drawn`). As the input
@@ -377,7 +377,7 @@ player run out of reach as a blow comes.
 A player's own part of the world carries the sky over their land, `World`'s `sky` (28), with the time
 of day, the weather, its strength and the wind ([Graphics](graphics.md#day-and-night),
 [decision 0037](decisions/0037-the-server-owns-the-sky.md)). The server computes it from the wall
-clock (`server/weather.h`), which leaves no state to keep, and at about 25 bytes it goes in all
+clock (`server/world/weather.h`), which leaves no state to keep, and at about 25 bytes it goes in all
 worlds, which lets a client that loses one have it again a twentieth of a second later. `Parts` keeps
 the newest world's. A game master can pin the time, the weather or the wind over a land with `/time`,
 `/weather` and `/wind` ([Game masters](gameplay.md#game-masters)), which the server keeps as a

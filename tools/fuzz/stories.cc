@@ -1,4 +1,4 @@
-#include "server/stories.h"
+#include "server/world/stories.h"
 
 #include <cstddef>
 #include <cstdint>

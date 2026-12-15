@@ -21,7 +21,7 @@ and a handover of a hundred players kept the next instance from ticking for 1.95
 ## Decision
 
 - The login server, the worlds and the saver trace the work they do for a request, with
-  `server/tracing.h`. Each request is a trace, and each piece of its work a span, a server span for
+  `server/telemetry/tracing.h`. Each request is a trace, and each piece of its work a span, a server span for
   the request, an internal one for a piece of its work, such as checking a password, and a client
   span for each call to Redis, MySQL or Consul made for it. The requests are the login server's,
   a player's hello, a trade and a handover.

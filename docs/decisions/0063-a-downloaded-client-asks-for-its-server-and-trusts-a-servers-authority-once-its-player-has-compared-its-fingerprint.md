@@ -17,7 +17,7 @@ makes an authority of its own the first time it starts, which no download can ca
 ## Decision
 
 - **The player types the server.** The login screen has a Server row above the name, which takes
-  `host` or `host:port`, as an IPv4 address or a name (`client/server_address.h`), with 7778 when
+  `host` or `host:port`, as an IPv4 address or a name (`client/net/server_address.h`), with 7778 when
   it gives no port. It starts with the host the command line gave, or Android's intent before a
   login has succeeded, since another app can start the game with one, then the last address a login
   succeeded at, which the settings keep, then `localhost`, or 10.0.2.2 on Android's emulator. The client makes the servers when a login first asks for them, and again for another
@@ -35,7 +35,7 @@ makes an authority of its own the first time it starts, which no download can ca
   shows the address and the fingerprint in the same four lines, with Cancel and Trust, and the login
   waits for the answer. The authority's name stays off the panel, as the server picks it.
 - **The client keeps it.** Trust saves the authority as `authorities/server-<host>_<port>.pem`
-  beside the settings, with the day (`client/authorities.h`), in a new file that the player alone
+  beside the settings, with the day (`client/net/authorities.h`), in a new file that the player alone
   can read, written to the disk before it takes the old one's place. The logins that follow and the
   worlds the login server lists check the servers with it, names and all, as they check them with
   ours. A host makes a file's name of letters, digits, dots and dashes, without a dot first, and

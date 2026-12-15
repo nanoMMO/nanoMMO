@@ -26,7 +26,7 @@ whom, for the server, and the client's `Enemy` for its picking and its red names
 ## Decision
 
 - In Campus Martius, two players sworn to different factions are rivals (`Rivals`, in
-  `server/world.h`), whom `World::Hostile` lets hurt each other, as it does a duel's opponents and
+  `server/world/world.h`), whom `World::Hostile` lets hurt each other, as it does a duel's opponents and
   enemies at war. A rival's blow kills, as a war's does, with no experience or loot, and the dead
   come back at their base. The client's `Enemy` takes the player's faction while they're there, for
   picking and red names.

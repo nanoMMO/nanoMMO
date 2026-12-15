@@ -64,7 +64,7 @@ absl::StatusOr<protocol::LoginReply> LogIn(
           }
         });
   };
-  // The servers listen on IPv4 alone (server/listen.cc), so we look up IPv4
+  // The servers listen on IPv4 alone (server/net/listen.cc), so we look up IPv4
   // addresses alone. Otherwise Windows tries localhost's ::1 first, and gives
   // up on it only after two seconds.
   resolver.async_resolve(

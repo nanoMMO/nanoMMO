@@ -17,7 +17,7 @@ in the repo.
   shoulders, and scales the body's radii by its `girth` (chest and neck), `belly` (belly and hips,
   rounder front to back) and `limbs`. A player has the build chosen at character creation, and a
   character from before the choice gets one picked by its id from the first `builds_by_id`.
-  `client/rig.cc` makes a raylib model per build, a bone per joint, resting unturned.
+  `client/figures/rig.cc` makes a raylib model per build, a bone per joint, resting unturned.
 - The stance is a key that turns the arms down, with the sword hand turned to point the blade
   ahead. The idle (breathing, shifting weight, looped) and the death (jerk back, double over, sit
   down hard, roll onto the back) are moves over it. A key that puts a body part under the ground is
@@ -44,7 +44,7 @@ parts rigidly, like a jointed doll. The content checks refuse a part on a joint 
 - Body parts are white, tinted by the skin, with dark eyes. The file lists skins, hair colours and
   hairstyles (Short to Bald), one of each chosen when
   [making a character](gameplay.md#making-a-character).
-- A hairstyle with `locks` is grown on load by `Grow` in `client/hair.cc`, in units of the head's
+- A hairstyle with `locks` is grown on load by `Grow` in `client/figures/hair.cc`, in units of the head's
   radius. It is a cap clipped at a hairline, smoothly joined with locks rooted above it, flattened
   tubes whose paths lie on the head until it faces down, then fall, kept out of the face and of the
   thickest build's body, with an optional tail and beard. Surface nets mesh the field on a 0.03 grid,
@@ -53,7 +53,7 @@ parts rigidly, like a jointed doll. The content checks refuse a part on a joint 
   and all corners are bound to the head bone. Each style grows once for all builds, in about 0.25 s
   for the five styles over eight threads, on one in the browser.
 - Looks are indices that clients wrap to the list lengths, which draws an out-of-range index the same
-  on all clients (`FeaturesOf` in `client/animator.h`, `Characters::For` for the build). A character
+  on all clients (`FeaturesOf` in `client/figures/animator.h`, `Characters::For` for the build). A character
   from before the choice has its id pick them (`FeaturesOf` in `common/content/figures.h`).
 - An item's look can have parts, worn over the figure in their own colours, or the player's colour
   for a dyed item such as the Linen Shirt (see [Items](gameplay.md#items)). The world sends what
@@ -67,7 +67,7 @@ parts rigidly, like a jointed doll. The content checks refuse a part on a joint 
 
 #### Swords
 
-Players hold their weapon in the main hand (see [Items](gameplay.md#items)). `client/swords.cc`
+Players hold their weapon in the main hand (see [Items](gameplay.md#items)). `client/figures/swords.cc`
 builds swords in code, in the proportions of Quaternius's sword, which the game drew until 0.116.7.
 A sword has a pommel, a wrapped grip, a guard with a central wedge, and a bevelled blade narrowing
 to a point.
@@ -97,7 +97,7 @@ keeps the feet from sliding. The client smooths positions between server ticks.
 A skill's move, in its look in the skills file, is a list of keys, each a pose at a time into the
 skill (`Key` in `common/content/skills.proto`).
 
-- A key turns some of 13 joints (`Joint`, mapped to bones by `kJointBones` in `client/moves.h`) by a
+- A key turns some of 13 joints (`Joint`, mapped to bones by `kJointBones` in `client/figures/moves.h`) by a
   pitch, yaw and roll in degrees about the player's left, up and forward axes, by the right-hand
   rule. A positive pitch bows the chest forward and swings a hanging arm back. `lift` and `ahead`
   move the whole body in metres, for a jump or a lunge.
@@ -111,7 +111,7 @@ skill (`Key` in `common/content/skills.proto`).
 | `SNAP` | fast away, slowly in, for a strike |
 | `GATHER` | slowly away, then fast, for a wind-up |
 
-`client/moves.cc` poses the clips, then turns the bones parent first, each joint taking the bones
+`client/figures/moves.cc` poses the clips, then turns the bones parent first, each joint taking the bones
 below it along, which makes a chest turn move the arms and the head. Turns are about the axes as the
 parent joints left them. raylib skins on the GPU from a bind-to-current matrix per bone, which is
 recomputed.
@@ -160,13 +160,13 @@ in metres, a `count`, and an `up` offset (a cut across a monster's chest is a me
   and lit edge are held with the body, while sparks and the rest carry on.
 - A hit from the server lights the monster by the shader's emission, fading over 0.15 s, and tips it
   back about its feet, away from the attacker, in 0.03 s, before it slowly comes upright
-  (`client/reactions.h`).
+  (`client/figures/reactions.h`).
 - A monster thrown up is drawn at the server's height, smoothed, and tipped the way the last blow
   sent it, more the higher it is, landing upright.
 
 ## The loading screen
 
-A loading screen (`client/loading.h`) covers the world from entry, in the sky's colour, with the
+A loading screen (`client/render/loading.h`) covers the world from entry, in the sky's colour, with the
 world's name and then the land's. Before it, the login screen froze while connecting and gates built
 the new land mid-frame.
 
@@ -182,7 +182,7 @@ the new land mid-frame.
 
 ## The interface
 
-The interface is ImGui with a theme of our own (`client/theme.h`) in the colours of the videos and
+The interface is ImGui with a theme of our own (`client/ui/theme.h`) in the colours of the videos and
 website (near black, reds and embers, gold, cream text), with titles in Cinzel and the rest in
 Alegreya Sans. Letters Cinzel lacks, such as ș, ț and ă, come from Alegreya Sans Bold merged into it
 (see [Translations](translations.md)). Both fonts are under the SIL Open Font License, in
@@ -200,7 +200,7 @@ Alegreya Sans. Letters Cinzel lacks, such as ș, ț and ă, come from Alegreya S
   settings (Interface, Sound, Graphics, Keys), and H the help, whose keys page comes from the
   settings list (`BuildKeys`).
 - Your frame's face is drawn each frame into its own texture from a close camera.
-- The compass (`client/compass.h`) covers a quarter turn either side of the camera heading, with the
+- The compass (`client/ui/compass.h`) covers a quarter turn either side of the camera heading, with the
   picked monster, quest NPCs, gates and the walk target, and the distance to the one nearest the
   middle. Markers behind you wait at its ends.
 
@@ -209,7 +209,7 @@ Alegreya Sans. Letters Cinzel lacks, such as ș, ț and ă, come from Alegreya S
 While the land is built, the renderer draws it once from straight above (`Renderer::Overhead`), with
 an orthographic camera over the middle of the island, in the land's noon light and without fog or
 cloud shadows. That picture holds the ground, the trees and the gates as the world shows them. The
-map texture (`DrawLand` in `client/map.h`) takes the land from it and paints the sea itself, from
+map texture (`DrawLand` in `client/ui/map.h`) takes the land from it and paints the sea itself, from
 shallow to deep with a faint line where the shallows end and foam along the shore, since the sea's
 waves and edge fog look wrong from above. The texture is four pixels a metre, 2048 square for a
 512 m island, with mipmaps, and the whole build takes about 70 ms.
@@ -237,13 +237,13 @@ Its licence allows use in the game but not redistribution of the file, which kee
 repo, and [client/assets/music/README.md](../client/assets/music/README.md) says where to get it. The
 build copies `client/assets/music` next to the client.
 
-- `client/audio.h` holds raylib's audio device (miniaudio, opened after the window) and the streamed
+- `client/sound/audio.h` holds raylib's audio device (miniaudio, opened after the window) and the streamed
   track. Without a sound card, as in a container, or without the file, the client runs silent and
   logs why.
 - A stream plays from two buffer halves of about 0.25 s, `UpdateMusicStream` decoding one while the
   device plays the other. The client calls it per frame, and the music skips when a frame takes a
   quarter of a second.
-- `client/jukebox.h` fades in over 3 s on entering the world (`kFadeIn`), rests 45 s after the track
+- `client/sound/jukebox.h` fades in over 3 s on entering the world (`kFadeIn`), rests 45 s after the track
   ends (`kRest`), since one track on repeat wears thin, and fades out over 1.5 s on leaving
   (`kFadeOut`). It works from the frame time and state, apart from raylib, and its test needs no
   sound card. The track turns off raylib's default looping.
@@ -263,12 +263,12 @@ build copies `client/assets/music` next to the client.
 Steps, skills and gates have sounds synthesised at startup in about a third of a second, which keeps
 sound files for them out of the repo.
 
-- `client/synth.h` has the building blocks, which are samples at 44,100 a second from -1 to 1, seeded
+- `client/sound/synth.h` has the building blocks, which are samples at 44,100 a second from -1 to 1, seeded
   noise, a state variable filter (low, band or high pass, sweepable per sample), a sine with a
   gliding pitch, and an attack-decay envelope.
-- `client/foley.h` has the sounds. A step is the heel, then the rest of the foot 40 to 70 ms later,
+- `client/sound/foley.h` has the sounds. A step is the heel, then the rest of the foot 40 to 70 ms later,
   shaped by the ground. `GroundAt` returns the sea, or else the surface the ground colour comes from
-  (`SurfaceAt` in `client/ground.h`), mapped per land (`kLandSounds`).
+  (`SurfaceAt` in `client/scenery/ground.h`), mapped per land (`kLandSounds`).
 
 | Ground | Step |
 |---|---|
@@ -306,10 +306,10 @@ sound files for them out of the repo.
   entering the world strike the land's chord like glockenspiel bars, C major in the Meadows, A minor
   in the Ashlands, a diminished chord in the Crypt and D minor on Campus Martius's field, whose steps
   sound of grass and sand.
-- `client/soundboard.h` makes eight takes per step and three per skill sound, played on raylib sound
+- `client/sound/soundboard.h` makes eight takes per step and three per skill sound, played on raylib sound
   aliases sharing the take's samples, which lets a sound restart before it ends. The same take
   doesn't play twice in a row, and pitch and volume vary slightly (`Variety` in
-  `client/soundscape.h`).
+  `client/sound/soundscape.h`).
 - On load the client finds when each foot bone comes down near its lowest in each clip. The shared
   walk and run put the left foot down at the start of the cycle and the right halfway. `Footsteps`
   tracks each figure's clip time and plays a step at each foot's moment.
@@ -320,9 +320,9 @@ sound files for them out of the repo.
 
 ## The sky
 
-The sky is a ball around the camera, drawn first (`client/sky.h`), from the land's `sky` colour at
+The sky is a ball around the camera, drawn first (`client/scenery/sky.h`), from the land's `sky` colour at
 the horizon, which the fog fades into, to its `zenith`. The sun is a disc brighter than white with a
-glow, spread by the bloom. A land's `Atmosphere` (`client/atmosphere.h`) sets them, with a white sun
+glow, spread by the bloom. A land's `Atmosphere` (`client/scenery/atmosphere.h`) sets them, with a white sun
 over the Meadows, a big red one low in the Ashlands' smoke and a pale moon over the Crypt.
 
 - Clouds are rows of a few low-poly balls, biggest in the middle, generated from the land seed. The
@@ -342,7 +342,7 @@ over the Meadows, a big red one low in the Ashlands' smoke and a pale moon over 
 
 The server sends the time of day with the world (`World.sky`, see
 [decision 0037](decisions/0037-the-server-owns-the-sky.md)), where 0 is midnight, 0.25 sunrise, 0.5
-noon and 0.75 sunset, and a day lasts 40 minutes. `AtmosphereUnder` (`client/daylight.h`) works out
+noon and 0.75 sunset, and a day lasts 40 minutes. `AtmosphereUnder` (`client/scenery/daylight.h`) works out
 the atmosphere from it each frame.
 
 - A land's own look is its day. The Meadows and the Ashlands add a dawn, dusk and night
@@ -361,7 +361,7 @@ the atmosphere from it each frame.
 The server also sends the weather's kind, its strength (0 to 1 as it comes and goes) and the wind.
 The atmosphere turns greyer, darker and nearer under rain, darker in a storm, pale and close in mist,
 brown under ash and red under fire, with the clouds out and the sun dimmed. `Weather`
-(`client/weather.h`) draws what falls and glows, after the sea.
+(`client/scenery/weather.h`) draws what falls and glows, after the sea.
 
 - Drops, flakes and embers are computed from the clock alone, falling from the top of a box around
   the camera to the ground, with their landing place per round from a hash of their number and the
@@ -382,7 +382,7 @@ brown under ash and red under fire, with the clouds out and the sun dimmed. `Wea
 
 ## The weather's sounds
 
-`Ambience` (`client/ambience.h`) is the weather and time of day as sound, synthesised at startup like
+`Ambience` (`client/sound/ambience.h`) is the weather and time of day as sound, synthesised at startup like
 the [sound effects](#sound-effects) and played on a raylib audio stream filled 1/20 s at a time.
 Loops are eight seconds, made slightly longer and crossfaded end into start.
 
@@ -412,7 +412,7 @@ Loops are eight seconds, made slightly longer and crossfaded end into start.
 
 The client draws the world into a render texture and puts it on screen under the GUI, as raylib's
 [post-processing example](https://github.com/raysan5/raylib/blob/master/examples/shaders/shaders_postprocessing.c)
-does, which lets shaders work on the whole picture (`client/postprocess.h`).
+does, which lets shaders work on the whole picture (`client/render/postprocess.h`).
 
 - OpenGL keeps texture rows bottom up, and the frame is drawn with a negative height to flip it.
 - The sea and the fx leave the frame see-through, and the final shader writes it opaque, since

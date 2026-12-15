@@ -30,7 +30,7 @@ the login server's English to hear which version to get.
   version, which stays as it is, a sentence of its own inside the other, or the content's, by its
   id, which names an item, or so many of one, a kind of monster, or so many, an NPC, a quest, a
   skill or a slot of the bag.
-- The client translates it as it shows it (`Translated`, in `client/messages.h`), with the English
+- The client translates it as it shows it (`Translated`, in `client/i18n/messages.h`), with the English
   through `Tr`, or `TrN` for a plural, the content's names through `NameOf`, in their contexts, such
   as `item 8`, and the args filled in where the translation puts them. So many of an item is a
   plural of the item's own, "a Bone" and "$0 Bones", in its context.

@@ -1,4 +1,4 @@
-#include "server/world.h"
+#include "server/world/world.h"
 
 #include <fuzzer/FuzzedDataProvider.h>
 
@@ -13,8 +13,8 @@
 #include "common/content/content.h"
 #include "common/terrain/paths.h"
 #include "common/terrain/terrain.h"
-#include "server/monsters.h"
-#include "server/npcs.h"
+#include "server/world/monsters.h"
+#include "server/world/npcs.h"
 
 // A client can send any input, so the fuzzer plays with any input, and checks
 // what the world has to keep true.

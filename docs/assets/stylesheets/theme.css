@@ -1,5 +1,5 @@
 /* The docs theme, laid out as GradientHound's docs are (github.com/agent-lab/GradientHound), on Material
-   for MkDocs, in the game's colours (client/theme.h) and fonts (assets/fonts, SIL OFL), which
+   for MkDocs, in the game's colours (client/ui/theme.h) and fonts (client/assets/fonts, SIL OFL), which
    docs/theme/hooks.py copies in. Material sizes its lengths in rem, with the root at 20px. */
 
 @font-face {

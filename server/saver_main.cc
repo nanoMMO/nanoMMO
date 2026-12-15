@@ -16,10 +16,10 @@
 #include "prometheus/exposer.h"
 #include "prometheus/gauge.h"
 #include "prometheus/registry.h"
-#include "server/database.h"
-#include "server/players.h"
-#include "server/redis.h"
-#include "server/tracing.h"
+#include "server/storage/database.h"
+#include "server/storage/players.h"
+#include "server/storage/redis.h"
+#include "server/telemetry/tracing.h"
 
 namespace {
 

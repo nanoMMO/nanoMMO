@@ -29,7 +29,7 @@ the guide page that explains the area.
 The guide joins the reference in three ways. A guide page that an area names ends with an In the
 code table of the area's headers and their main types, a qualified name in backticks such as
 `Players::Save` links to its entry when one entry has that name, and a link such as
-`[the world](api:server/world.h)` names an entry outright.
+`[the world](api:server/world/world.h)` names an entry outright.
 
 The build fails, under `mkdocs build --strict`, when an `api:` link names an entry that's gone, when
 a header is in none of the areas or in two, or when an area's guide page isn't in the navigation.

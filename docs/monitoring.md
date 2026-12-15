@@ -203,7 +203,7 @@ each with a start, a duration and a parent, and shows where a slow request spent
   second, the slowest durations by kind, and traces over 100 ms, which open in Explore. Anonymous
   visitors can edit, which Explore requires.
 
-The tracer is our own, `server/tracing.h`, with W3C `traceparent` (`00-<trace id>-<span id>-01`)
+The tracer is our own, `server/telemetry/tracing.h`, with W3C `traceparent` (`00-<trace id>-<span id>-01`)
 and OTLP JSON.
 
 - A thread's open span parents spans started on it.
@@ -324,8 +324,8 @@ Player actions (kills, drops, quests taken and finished, levels, potions, deaths
 millions of rows by a few columns fast.
 
 - A world records events as it steps, with player, land, position and content ids (`Event`,
-  `server/world.h`). Once a tick the server appends the kept kinds as JSON lines with time, world and
-  subject name to the Redis stream `events` in one round trip (`server/events.h`). The stream is
+  `server/world/world.h`). Once a tick the server appends the kept kinds as JSON lines with time, world and
+  subject name to the Redis stream `events` in one round trip (`server/telemetry/events.h`). The stream is
   capped near the newest million, and the tick does not wait on ClickHouse.
 - The recorder (`nanommo_recorder`), consumer group `recorder`, reads up to 10,000 at a time, inserts
   them into the `events` table as JSONEachRow over HTTP, then acknowledges them. Unacknowledged

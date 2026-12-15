@@ -7,6 +7,18 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.12 (2026-12-15)
+
+- The client's and the servers' code is in folders by what it does, where it was in one folder each.
+  The client's are `net`, `render`, `scenery`, `figures`, `sound`, `ui`, `i18n` and `platform`, and
+  the servers' are `world`, `net`, `login`, `storage`, `telemetry` and `testing`, with each test
+  beside its code and the programs' `main` files at the top. The includes, the header guards, the
+  CMake lists, the translations' references and the docs follow the new paths, the decision records
+  and postmortems among them, whose paths change without changing what they say. The API reference
+  has a page for each folder, with Scenery and Figures and fx on pages of their own.
+- A branch from before this moves its files, which git follows for most changes. A file changed a
+  lot on both sides needs its conflict resolved by hand, and a build folder needs configuring again.
+
 ## 0.118.11 (2026-12-15)
 
 - `tools/patches/README.md` lists the patches to fetched libraries, each with its library and what

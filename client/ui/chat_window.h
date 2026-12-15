@@ -1,0 +1,115 @@
+#ifndef NANOMMO_CLIENT_UI_CHAT_WINDOW_H_
+#define NANOMMO_CLIENT_UI_CHAT_WINDOW_H_
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <deque>
+#include <optional>
+#include <string>
+#include <string_view>
+
+#include "client/platform/touch.h"
+#include "common/content/content.h"
+#include "common/protocol/chat.h"
+#include "common/protocol/nanommo.pb.h"
+
+namespace nanommo {
+
+/// What a line typed in the chat says to the guild, when it starts with /g
+/// and a space, even if that's nothing, which the server drops, or nothing at
+/// all, for a line to the world.
+std::optional<std::string> GuildLine(std::string_view typed);
+
+/// Who a line typed in the chat asks to trade with, by their name, when it
+/// starts with /trade and a space, or nothing, for any other line.
+std::optional<std::string> TradeName(std::string_view typed);
+
+/// The guild a line typed in the chat asks to war, by its name, when it starts
+/// with /war and a space, or nothing, for any other line.
+std::optional<std::string> WarName(std::string_view typed);
+
+/// What a line typed in the chat does about a duel, when it starts with /duel
+/// and a space: yes or no to the one who asked, yield, or, with a name, asks
+/// that player. Nothing, for any other line.
+std::optional<protocol::DuelAction> DuelLine(std::string_view typed);
+
+/// Where a line typed in the chat asks to be taken, when it's /tp and two
+/// numbers, east and south in metres, as the map has them in its corner.
+/// Nothing, for any other line.
+std::optional<protocol::Point> TeleportPlace(std::string_view typed);
+
+/// Whether a line typed in the chat is /invisible, which hides a game master
+/// from the monsters and the players, and shows them again.
+bool VanishLine(std::string_view typed);
+
+/// Whether a line typed in the chat is /invincible, which lets a game master
+/// be hurt again, or not.
+bool ShieldLine(std::string_view typed);
+
+/// For how many minutes a line typed in the chat opens Campus Martius, when
+/// it's /battle and a number, or 0 for as long as it usually is, after
+/// /battle alone. Nothing, for any other line.
+std::optional<uint32_t> BattleMinutes(std::string_view typed);
+
+/// The time of day a typed /time line pins, as midnight, sunrise, noon, sunset
+/// or an hour from 0 to 24, or none after /time auto, which hands the sky back
+/// to the clock. std::nullopt for other lines.
+std::optional<protocol::SetTime> TimeLine(std::string_view typed);
+
+/// The weather a typed /weather line pins, as a kind such as rain or storm with
+/// a strength from 0 to 1, or none after /weather auto, which hands weather and
+/// wind back to the forecast. std::nullopt for other lines.
+std::optional<protocol::SetWeather> WeatherLine(std::string_view typed);
+
+/// The wind a line typed in the chat pins, when it's /wind, a speed up to 30
+/// metres a second, and where it blows to, north, east, south, west or in
+/// degrees from north. Nothing, for any other line.
+std::optional<protocol::SetWeather> WindLine(std::string_view typed);
+
+/// Puts what a line typed in the chat asks a game master's client to do into
+/// the input, and says whether it was one of their commands. A player who
+/// isn't a game master has none, and their line is said as it is.
+bool GameMasterLine(std::string_view typed, protocol::Input& input);
+
+/// What's said in the world, in the bottom left, over a field to type in,
+/// which Enter goes to. Its close button folds it into a button, which says
+/// how many lines have come since, and which, or Enter, opens it again.
+class ChatWindow {
+ public:
+  /// Open at first, or closed, as on a touch screen, which has little room.
+  explicit ChatWindow(bool open = true) : open_(open) {}
+
+  bool open() const { return open_; }
+
+  /// With the game masters' commands in /help, or without.
+  void set_game_master(bool game_master) { game_master_ = game_master; }
+
+  /// Draws the lines in their place, or the button in its own while closed,
+  /// with server sentences and content names in the language in use. Returns
+  /// what the player sends with Enter.
+  std::optional<std::string> Build(const std::deque<protocol::Chat>& lines,
+                                   const Content& content, const Box& home,
+                                   const Box& button);
+
+  /// How many of the lines came after the last one seen while it was open.
+  static std::size_t Unread(const std::deque<protocol::Chat>& lines,
+                            const std::optional<protocol::Chat>& seen);
+
+ private:
+  bool open_ = true;
+  // Opened with Enter, so the field takes the keys at once.
+  bool focus_ = false;
+  // After /help, its lines show under the chat's, until the next line.
+  bool help_ = false;
+  bool game_master_ = false;
+  Vector2 size_{};
+  // The newest line while it was last open.
+  std::optional<protocol::Chat> seen_;
+  // One more for the zero at the end.
+  std::array<char, kMaxChatLength + 1> typing_{};
+};
+
+}  // namespace nanommo
+
+#endif  // NANOMMO_CLIENT_UI_CHAT_WINDOW_H_

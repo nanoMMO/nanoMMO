@@ -1,10 +1,11 @@
 # The API reference's areas, which docs/theme/api.py makes a page of each, from the comments in their
 # headers. An area names the guide page that explains it, which links back to the area in its
 # "In the code" section, and its headers, by path without the .h. Each header in the code is in one
-# area, and a header that's in none, or in two, fails the docs' build.
+# area, and a header that's in none, or in two, fails the docs' build. The areas follow the folders
+# of the code, so a header's folder says its area.
 #
 # A guide page links to a class, a function or a header with a link to api:, such as
-# [`Server::Broadcast`](api:Server::Broadcast) or [the world](api:server/world.h).
+# [`Server::Broadcast`](api:Server::Broadcast) or [the world](api:server/world/world.h).
 
 sections:
   - title: Common
@@ -38,68 +39,27 @@ sections:
         title: The world
         guide: gameplay.md
         intro: A land as a world server runs it, tick after tick, with its players, monsters and NPCs, and the fights, trades, duels and wars between them.
-        headers:
-          - server/world
-          - server/field
-          - server/copies
-          - server/inputs
-          - server/monsters
-          - server/npcs
-          - server/inventory
-          - server/levels
-          - server/walking
-          - server/history
-          - server/weather
-          - server/tick
-          - server/duels
-          - server/trades
-          - server/guilds
-          - server/wars
-          - server/battles
-          - server/stories
-          - server/storyteller
+        headers: [server/world/*]
       - page: world-server
         title: The world server
         guide: networking.md
         intro: The world server around its worlds, which takes the players' messages and sends each of them what's near them, within a budget.
-        headers:
-          - server/server
-          - server/session
-          - server/listen
-          - server/interest
-          - server/shown
-          - server/remembered
-          - server/budget
-          - server/token_bucket
-          - server/threads
+        headers: [server/net/*]
       - page: login
         title: Logins and accounts
         guide: accounts.md
         intro: The login server, with the accounts, characters, passwords and tokens it keeps, and the worlds it finds in Consul.
-        headers:
-          - server/login_server
-          - server/accounts
-          - server/characters
-          - server/password
-          - server/tokens
-          - server/consul
+        headers: [server/login/*]
       - page: saving
         title: Saving
         guide: saving.md
         intro: How a player is kept from one session to the next, in MySQL and in Redis.
-        headers:
-          - server/players
-          - server/database
-          - server/redis
+        headers: [server/storage/*]
       - page: observability
         title: Metrics, traces and events
         guide: monitoring.md
         intro: What the servers tell Prometheus and Tempo, and the game's events, which the recorder takes to ClickHouse.
-        headers:
-          - server/metrics
-          - server/tracing
-          - server/events
-          - server/recorder
+        headers: [server/telemetry/*]
       - page: gateway
         title: The gateway
         guide: web.md
@@ -109,9 +69,7 @@ sections:
         title: Test helpers
         guide: checks.md
         intro: The content and services the servers' tests run with.
-        headers:
-          - server/test_content
-          - server/test_services
+        headers: [server/testing/*]
 
   - title: Client
     summary: The client, in a window, in a browser or on a phone, from what it draws and plays to how it talks to the servers.
@@ -120,134 +78,42 @@ sections:
         title: The client's world
         guide: networking.md
         intro: Where the client's world comes from, a server or its own, and how it draws you ahead of the server and everyone else a moment behind.
-        headers:
-          - client/link
-          - client/connection
-          - client/local_connection
-          - client/websocket_link
-          - client/inbox
-          - client/prediction
-          - client/predicted_bag
-          - client/interpolation
-          - client/round_trip
-          - client/server_address
-          - client/servers
-          - client/authorities
-          - client/args
+        headers: [client/net/*]
       - page: rendering
         title: Rendering
         guide: graphics.md
-        intro: How the client draws the lands and everything on them, from the ground, the sea and the sky to the characters, their moves and the light and shadows over them.
-        headers:
-          - client/renderer
-          - client/scene
-          - client/graphics
-          - client/shadows
-          - client/postprocess
-          - client/outline
-          - client/offscreen
-          - client/glsl
-          - client/camera
-          - client/picking
-          - client/cursor
-          - client/atmosphere
-          - client/daylight
-          - client/sky
-          - client/sea
-          - client/ground
-          - client/chunks
-          - client/trees
-          - client/rocks
-          - client/palisade
-          - client/gate
-          - client/towers
-          - client/standards
-          - client/campfires
-          - client/weather
-          - client/cube
-          - client/triangles
-          - client/spread
-          - client/rig
-          - client/moves
-          - client/figures
-          - client/hair
-          - client/animator
-          - client/swords
-          - client/spiders
-          - client/item_previews
-          - client/reactions
-          - client/fx
-          - client/telegraphs
-          - client/combat_text
-          - client/nameplates
-          - client/loading
+        intro: How the client draws a frame, from the scene and the camera to the shadows, the outlines and the post-processing over it.
+        headers: [client/render/*]
+      - page: scenery
+        title: Scenery
+        guide: graphics.md
+        intro: The lands and what stands on them, from the ground, the sea and the sky to the trees, the rocks, the towns and the weather.
+        headers: [client/scenery/*]
+      - page: figures
+        title: Figures and fx
+        guide: graphics.md
+        intro: The people, monsters and spiders, with their rigs, moves and hair, and what shows over them as they fight.
+        headers: [client/figures/*]
       - page: sound
         title: Sound
         guide: graphics.md
         intro: The music and the sounds, which the client makes from code as it starts, and plays from where they happen.
-        headers:
-          - client/audio
-          - client/sound
-          - client/synth
-          - client/soundboard
-          - client/soundscape
-          - client/ambience
-          - client/foley
-          - client/jukebox
+        headers: [client/sound/*]
       - page: interface
         title: The interface
         guide: gameplay.md
         intro: The screens before the world and the HUD and windows in it, drawn with ImGui in the game's own theme.
-        headers:
-          - client/gui
-          - client/theme
-          - client/icon
-          - client/layout
-          - client/safe_area
-          - client/settings
-          - client/menu
-          - client/login_screen
-          - client/characters
-          - client/character_screen
-          - client/death_screen
-          - client/player_frame
-          - client/boss_bar
-          - client/hotbar
-          - client/compass
-          - client/map
-          - client/battle_board
-          - client/chat_window
-          - client/bag_window
-          - client/craft_window
-          - client/duel_window
-          - client/guild_window
-          - client/herald_window
-          - client/help_window
-          - client/quest_window
-          - client/talk_window
-          - client/trade_window
-          - client/trainer_window
+        headers: [client/ui/*]
       - page: translations
         title: Translations
         guide: translations.md
         intro: The client's words in the language in use, from the PO files, with the servers' sentences translated as they come.
-        headers:
-          - client/translations
-          - client/messages
-          - client/names
+        headers: [client/i18n/*]
       - page: platform
         title: Windows, browsers and phones
         guide: phones.md
-        intro: What the client needs from where it runs, from its window and files to touch screens, keyboards and Android.
-        headers:
-          - client/window
-          - client/device
-          - client/files
-          - client/input
-          - client/touch
-          - client/text_bar
-          - client/text_field
-          - client/android/*
+        intro: What the client needs from where it runs, from its window, its files and its arguments to touch screens, keyboards and Android.
+        headers: [client/platform/*, client/android/*]
 
   - title: Tools
     summary: The bots that load the servers, the cheat that tests them and the cinema that films the game.

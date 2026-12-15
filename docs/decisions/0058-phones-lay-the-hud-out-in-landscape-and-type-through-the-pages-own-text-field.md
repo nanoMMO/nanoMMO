@@ -20,7 +20,7 @@ Episode 111 laid the HUD out for a phone held on its side, and gave it a way to 
 
 - **Landscape alone.** The HUD and the windows are laid out for a wide screen, and a phone held
   upright gets a card asking for it on its side.
-- **A layout and safe areas.** `LayOut` (`client/layout.h`) places each piece of the HUD, where it
+- **A layout and safe areas.** `LayOut` (`client/ui/layout.h`) places each piece of the HUD, where it
   was on a computer and in a phone's own places on a touch screen, inside the safe area the page
   reads from `env(safe-area-inset-*)`, with its canvas under the notch. On a phone the chat's, the
   bag's and the menu's buttons are in a row under you, the chat opens under them, the compass fits

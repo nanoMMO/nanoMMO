@@ -95,7 +95,7 @@ The Spider is a monster of the Meadows (kind 8 in `common/content/monsters.txtpb
 start and sixteen at a camp, which the server moves as it moves the skeletons, at 1.8 m/s when it
 walks and 3.1 when it runs. Its look is `spider`, which the server doesn't read. The client draws it
 from the model's body, five times the size of `common/spider/model.cc`, about 2.8 m across, with the
-same ellipsoids, legs and colours, and walks it with `Spiders` (`client/spiders.cc`), which needs
+same ellipsoids, legs and colours, and walks it with `Spiders` (`client/figures/spiders.cc`), which needs
 neither MuJoCo nor the policy. A kind's height scales its spider, which makes the Brood Mother, at a
 height of 3.2, about 8 m across. Its lengths below grow with the height, and its times with the square
 root of the height, which gives a big spider slower, heavier steps.

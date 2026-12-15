@@ -1,4 +1,4 @@
-// The page side of the client's touch-screen text fields (client/text_field.h),
+// The page side of the client's touch-screen text fields (client/platform/text_field.h),
 // linked with --js-library. Phones open a keyboard solely for a focus inside
 // the player's tap, which this focuses as a finger lifts off a field.
 

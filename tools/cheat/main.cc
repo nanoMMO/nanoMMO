@@ -17,13 +17,13 @@
 #include "absl/status/statusor.h"
 #include "absl/strings/str_cat.h"
 #include "asio/ssl/context.hpp"
-#include "client/connection.h"
+#include "client/net/connection.h"
 #include "common/protocol/login_client.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/protocol/settings.h"
 #include "common/protocol/tls.h"
 #include "common/protocol/version.h"
-#include "server/history.h"
+#include "server/world/history.h"
 #include "tools/cheat/measure.h"
 
 namespace {

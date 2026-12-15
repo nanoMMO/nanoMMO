@@ -1,21 +1,21 @@
 add_library(nanommo_client_core
   settings.proto
-  window.cc audio.cc jukebox.cc sound.cc synth.cc foley.cc soundscape.cc soundboard.cc
-  ambience.cc daylight.cc weather.cc
-  settings.cc gui.cc menu.cc help_window.cc names.cc messages.cc renderer.cc
-  offscreen.cc item_previews.cc postprocess.cc outline.cc
-  args.cc files.cc server_address.cc
-  camera.cc scene.cc input.cc device.cc touch.cc layout.cc safe_area.cc text_field.cc text_bar.cc glsl.cc local_connection.cc inbox.cc
-  login_screen.cc nameplates.cc combat_text.cc player_frame.cc boss_bar.cc battle_board.cc hotbar.cc
-  bag_window.cc guild_window.cc trade_window.cc duel_window.cc craft_window.cc round_trip.cc prediction.cc
-  interpolation.cc
-  character_screen.cc
-  chat_window.cc talk_window.cc trainer_window.cc quest_window.cc herald_window.cc picking.cc
-  animator.cc characters.cc rig.cc moves.cc fx.cc reactions.cc telegraphs.cc figures.cc hair.cc spread.cc triangles.cc ground.cc trees.cc rocks.cc swords.cc chunks.cc
-  sea.cc sky.cc shadows.cc
-  gate.cc standards.cc towers.cc spiders.cc campfires.cc palisade.cc
-  loading.cc death_screen.cc cube.cc cursor.cc map.cc
-  theme.cc translations.cc compass.cc predicted_bag.cc
+  platform/window.cc sound/audio.cc sound/jukebox.cc sound/sound.cc sound/synth.cc sound/foley.cc sound/soundscape.cc sound/soundboard.cc
+  sound/ambience.cc scenery/daylight.cc scenery/weather.cc
+  ui/settings.cc ui/gui.cc ui/menu.cc ui/help_window.cc i18n/names.cc i18n/messages.cc render/renderer.cc
+  render/offscreen.cc figures/item_previews.cc render/postprocess.cc render/outline.cc
+  platform/args.cc platform/files.cc net/server_address.cc
+  render/camera.cc render/scene.cc platform/input.cc platform/device.cc platform/touch.cc ui/layout.cc ui/safe_area.cc platform/text_field.cc platform/text_bar.cc render/glsl.cc net/local_connection.cc net/inbox.cc
+  ui/login_screen.cc figures/nameplates.cc figures/combat_text.cc ui/player_frame.cc ui/boss_bar.cc ui/battle_board.cc ui/hotbar.cc
+  ui/bag_window.cc ui/guild_window.cc ui/trade_window.cc ui/duel_window.cc ui/craft_window.cc net/round_trip.cc net/prediction.cc
+  net/interpolation.cc
+  ui/character_screen.cc
+  ui/chat_window.cc ui/talk_window.cc ui/trainer_window.cc ui/quest_window.cc ui/herald_window.cc render/picking.cc
+  figures/animator.cc figures/characters.cc figures/rig.cc figures/moves.cc figures/fx.cc figures/reactions.cc figures/telegraphs.cc figures/figures.cc figures/hair.cc render/spread.cc render/triangles.cc scenery/ground.cc scenery/trees.cc scenery/rocks.cc figures/swords.cc scenery/chunks.cc
+  scenery/sea.cc scenery/sky.cc render/shadows.cc
+  scenery/gate.cc scenery/standards.cc scenery/towers.cc figures/spiders.cc scenery/campfires.cc scenery/palisade.cc
+  render/loading.cc ui/death_screen.cc render/cube.cc render/cursor.cc ui/map.cc
+  ui/theme.cc i18n/translations.cc ui/compass.cc net/predicted_bag.cc
 )
 protobuf_generate(TARGET nanommo_client_core
   IMPORT_DIRS ${PROJECT_SOURCE_DIR} PROTOC_OUT_DIR ${PROJECT_BINARY_DIR}
@@ -34,9 +34,9 @@ target_link_libraries(nanommo_client_core PUBLIC
 # The servers are over sockets on a computer, and through the gateway over a
 # WebSocket in a browser, which gives a page no sockets.
 if(EMSCRIPTEN)
-  target_sources(nanommo_client_core PRIVATE servers_web.cc websocket_link.cc)
+  target_sources(nanommo_client_core PRIVATE net/servers_web.cc net/websocket_link.cc)
 else()
-  target_sources(nanommo_client_core PRIVATE authorities.cc connection.cc servers.cc)
+  target_sources(nanommo_client_core PRIVATE net/authorities.cc net/connection.cc net/servers.cc)
 endif()
 # What's Android's own, behind android/. Its activity is the NDK's glue's,
 # which raylib compiles in and whose header is in the NDK.
@@ -160,20 +160,20 @@ target_link_libraries(nanommo_client_bench PRIVATE nanommo_client_core)
 add_dependencies(nanommo_client_bench nanommo_client_assets)
 
 add_executable(nanommo_client_tests
-  renderer_test.cc sea_test.cc animator_test.cc characters_test.cc
-  moves_test.cc rig_test.cc fx_test.cc telegraphs_test.cc
-  figures_test.cc picking_test.cc
-  jukebox_test.cc sound_test.cc settings_test.cc bag_window_test.cc
-  quest_window_test.cc combat_text_test.cc nameplates_test.cc boss_bar_test.cc
-  login_screen_test.cc
-  loading_test.cc death_screen_test.cc gate_test.cc standards_test.cc towers_test.cc spiders_test.cc map_test.cc
-  theme_test.cc translations_test.cc compass_test.cc predicted_bag_test.cc chat_window_test.cc
-  guild_window_test.cc trade_window_test.cc duel_window_test.cc craft_window_test.cc inbox_test.cc
-  round_trip_test.cc prediction_test.cc interpolation_test.cc messages_test.cc
-  daylight_test.cc ambience_test.cc herald_window_test.cc battle_board_test.cc
-  touch_test.cc layout_test.cc text_field_test.cc
-  args_test.cc files_test.cc text_bar_test.cc server_address_test.cc
-  authorities_test.cc trees_test.cc rocks_test.cc swords_test.cc
+  render/renderer_test.cc scenery/sea_test.cc figures/animator_test.cc figures/characters_test.cc
+  figures/moves_test.cc figures/rig_test.cc figures/fx_test.cc figures/telegraphs_test.cc
+  figures/figures_test.cc render/picking_test.cc
+  sound/jukebox_test.cc sound/sound_test.cc ui/settings_test.cc ui/bag_window_test.cc
+  ui/quest_window_test.cc figures/combat_text_test.cc figures/nameplates_test.cc ui/boss_bar_test.cc
+  ui/login_screen_test.cc
+  render/loading_test.cc ui/death_screen_test.cc scenery/gate_test.cc scenery/standards_test.cc scenery/towers_test.cc figures/spiders_test.cc ui/map_test.cc
+  ui/theme_test.cc i18n/translations_test.cc ui/compass_test.cc net/predicted_bag_test.cc ui/chat_window_test.cc
+  ui/guild_window_test.cc ui/trade_window_test.cc ui/duel_window_test.cc ui/craft_window_test.cc net/inbox_test.cc
+  net/round_trip_test.cc net/prediction_test.cc net/interpolation_test.cc i18n/messages_test.cc
+  scenery/daylight_test.cc sound/ambience_test.cc ui/herald_window_test.cc ui/battle_board_test.cc
+  platform/touch_test.cc ui/layout_test.cc platform/text_field_test.cc
+  platform/args_test.cc platform/files_test.cc platform/text_bar_test.cc net/server_address_test.cc
+  net/authorities_test.cc scenery/trees_test.cc scenery/rocks_test.cc figures/swords_test.cc
 )
 target_link_libraries(nanommo_client_tests PRIVATE nanommo_client_core GTest::gtest_main)
 add_dependencies(nanommo_client_tests nanommo_client_assets)

@@ -36,7 +36,7 @@ world's name, so a server with another name holds other characters.
   name, for the world's instances, and the gateway's instances keep it.
 - It's open on its hours, in the content, `content/campus.txtpb`, which are each day at 19:00 UTC,
   for 30 minutes. An admin opens it out of them, until a time, with a key in Redis, `campus:<world>`, set
-  with `EXAT`, so that it runs out by itself (`server/battles.h`, `scripts/campus.sh`). It reads both
+  with `EXAT`, so that it runs out by itself (`server/world/battles.h`, `scripts/campus.sh`). It reads both
   once a second, in its tick (`ClosesAt`), and Consul carries when it closes to its world.
 - Stopping it hands anyone in it over to the world's newest instance, as any instance's stopping
   does.

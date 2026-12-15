@@ -29,7 +29,7 @@ spread over the island, 444 took 247 µs, 0.7%, and with 10 spread, 242 took 84 
 ## Decision
 
 - A monster in a cell that a player's view takes in, their own cell and two each way, as `Views` has
-  them (`Watched`, in `server/interest.h`), thinks every tick, as before.
+  them (`Watched`, in `server/net/interest.h`), thinks every tick, as before.
 - Any other thinks once in `World::kFarTicks` ticks, 20, a second at 20 ticks a second, on the tick
   its id gives it (`(steps + id) % 20`), so that a twentieth of them think in each.
 - Each monster keeps the time since it last thought (`Monster.missed`), and gets all of it when it

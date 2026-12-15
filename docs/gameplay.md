@@ -42,7 +42,7 @@ The values come from the `fight` and `gold` of the kinds in `common/content/mons
 #### Spawning and wandering
 
 The server spawns the fixed `spawns` of the monsters file and its `camps`, which place up to three
-monsters apiece (`kCampLayout` in `server/monsters.cc`, skipping places that aren't walkable).
+monsters apiece (`kCampLayout` in `server/world/monsters.cc`, skipping places that aren't walkable).
 
 | Land | Fixed spawns | Camps |
 |---|---|---|
@@ -77,7 +77,7 @@ picks, which spreads the far monsters over the twenty ticks
 - A far monster takes a second in one step, in which it can walk up to 1.8 m at once, past a tree
   trunk, and it respawns up to a second after its wait ends. No player is near enough to see it.
 - A thinking monster looks for a target among the players in its cell and the eight round it
-  (`Around` in `server/interest.h`), since its sight is a few metres and a cell 32 m. A player who has
+  (`Around` in `server/net/interest.h`), since its sight is a few metres and a cell 32 m. A player who has
   hurt it is chased from its threat table wherever they are within its leash.
 
 ## Fighting
@@ -143,7 +143,7 @@ Levels and health are public. Experience goes to its player alone, as the progre
 and the cost of the next, in the message with their id after the world, or with all parts over UDP.
 Going up a level fills health to the new maximum.
 
-| Per level (`server/levels.cc`) | Formula |
+| Per level (`server/world/levels.cc`) | Formula |
 |---|---|
 | Experience from level n to n + 1 | 100 n |
 | Maximum health | 100 + 20 (level − 1), plus the health of worn items |
@@ -181,7 +181,7 @@ file (see [Content](content.md)).
   ([decision 35](decisions/0035-a-monsters-skill-lands-where-it-was-aimed.md)).
 - During a skill the world sends its index among the skills of the kind and the time to landing in
   ms (`Monster.skill`, `Monster.lands_in`), resent on all ticks as for a moving monster.
-- The client draws the shape (`client/telegraphs.h`) where the monster stood, the way it faced,
+- The client draws the shape (`client/figures/telegraphs.h`) where the monster stood, the way it faced,
   filling from the monster out and counting down between worlds, with a cast bar under the monster's
   health. Both go when the skill lands or the monster dies.
 - The bots run out of a shape straight away from the monster to a metre past its edge, or sideways
@@ -231,7 +231,7 @@ Bone Storm first.
   naming the top damage dealer, how many others shared it and when it rises. It lies dead for its
   `respawn_ms`, two minutes, with a line to the land 30 s before it rises (`World::kRisesSoon`) and
   another as it does.
-- Its bar (`client/boss_bar.h`) shows across the top while it is picked or within 30 m
+- Its bar (`client/ui/boss_bar.h`) shows across the top while it is picked or within 30 m
   (`kBossBarReach`), with health, phase marks and the current phase, which worlds send as
   `Monster.phase`. The mouse box of a monster scales with the height of its kind.
 - The bots go for a boss within 60 m (`kJoinTheFight` in `tools/bot/quests.h`), as the Colossus is
@@ -257,7 +257,7 @@ comes to its aid.
 | Venom Spray | Cone, 60°, 8 m | 1.8 s | 35 | 9 s | 8 m |
 | Web Slam | Circle, 5 m radius | 2 s | 40 | 10 s | 3.5 m |
 
-The client draws it on the Spider's legs at its height (`client/spiders.cc`). Its strides and the
+The client draws it on the Spider's legs at its height (`client/figures/spiders.cc`). Its strides and the
 height of its steps grow 3.2 times, and its steps slow by the square root of that, which makes them
 heavier, while its strike follows its kind's swing, the front legs stabbing down as the blow lands at
 0.9 s.
@@ -379,10 +379,10 @@ such as the damage of an Ash Blade, which stay with that item.
 #### Bag and character windows
 
 I opens the bag and C the worn items. Dragging moves, stacks, swaps, wears or removes an item (Shift
-for half a stack), with target slots lit green or red by the server rules (`server/inventory.h`, a
+for half a stack), with target slots lit green or red by the server rules (`server/world/inventory.h`, a
 library both sides link) run on a copy of the bag. Dropping outside a window destroys after a
 question, double-click uses, wears or removes, and right-click opens a menu. The bag shows a move at
-once (`client/predicted_bag.h`) by applying it to a copy with those rules, until the server bag
+once (`client/net/predicted_bag.h`) by applying it to a copy with those rules, until the server bag
 comes back at a new revision, or for a second if it doesn't, as after a refusal.
 
 #### Loot and gold
@@ -411,7 +411,7 @@ their kind in the monsters file.
 #### On the server
 
 - The client sends an item action in `Input`'s `item` once, and the world applies it with
-  `server/inventory.h`, or refuses in a chat line from nobody.
+  `server/world/inventory.h`, or refuses in a chat line from nobody.
 - A player has ten item actions at once, then ten a second.
 - Each change moves the bag to its next revision, which turns a check for a change into a comparison
   of numbers.
@@ -435,7 +435,7 @@ sort needs no code.
 
 An NPC with a quest for the player shows a gold `!` (to take) or `?` (to turn in) over its head,
 and a click opens its quests. Quests in progress, with kill counts, are tracked under the minimap,
-and T opens the quest log (`client/quest_window.h`).
+and T opens the quest log (`client/ui/quest_window.h`).
 
 - The client sends `Input`'s `take` or `turn_in` once, with the NPC id and the quest id. The world
   checks that the NPC is of the kind of the giver, in the same land and within talking reach, and
@@ -466,7 +466,7 @@ name. While the field is open the game keys are off.
   become spaces, which stops a line from faking another player's, and spaces at either end go. An
   empty line, or one over 200 bytes, is dropped. Protobuf refuses a line that isn't UTF-8.
 - A player can say five lines at once, then one per two seconds, from a token bucket
-  (`server/token_bucket.h`). A line over the limit is dropped, and the server sends a warning line
+  (`server/net/token_bucket.h`). A line over the limit is dropped, and the server sends a warning line
   without a name, shown in yellow.
 - Server lines without a name, such as that warning, a refusal or guild news, are sentences the
   client translates into the player's language, with names as players gave them (see
@@ -544,7 +544,7 @@ screens.
   with one other at a time.
 
 Both players are in the same copy of a land, which lets each world keep its trades
-(`server/trades.h`). The client sends each action in `Input`'s `trade` once, and the world applies it
+(`server/world/trades.h`). The client sends each action in `Input`'s `trade` once, and the world applies it
 on arrival or refuses with a chat line from nobody. An offer names bag slots, and the world copies
 each stack as it is then, which the other side sees. After the tick, players whose trade opened,
 changed or ended get it on its own, over TCP, as `World`'s `trade`, empty once it's over. A trade
@@ -623,7 +623,7 @@ question, `/duel yes` or `/duel no`, or by asking back. An ask expires after thi
 - A blow on a player neither pushes nor throws, as their own keys move them, and a duel gives no
   experience or drops.
 
-Both players are in the same copy of a land, which lets each world keep its duels (`server/duels.h`).
+Both players are in the same copy of a land, which lets each world keep its duels (`server/world/duels.h`).
 The client sends each action in `Input`'s `duel` once, and the world applies it on arrival or refuses
 with a chat line from nobody. A player has three actions at once, then one a second. After the tick,
 players whose duel was asked for, counted down a second, started or ended get it on its own, over
@@ -732,7 +732,7 @@ the close the faction ahead on score, or a shared lead.
 
 #### Score
 
-Scores and kills are kept in memory by `Field` (`server/field.h`) and start from zero at each
+Scores and kills are kept in memory by `Field` (`server/world/field.h`) and start from zero at each
 opening. The board across the top lists the factions by score, with their kills and standing towers,
 and a third line holds the standards in their holders' colours. A score wins nothing yet.
 

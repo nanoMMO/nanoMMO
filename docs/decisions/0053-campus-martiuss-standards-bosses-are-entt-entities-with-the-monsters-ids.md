@@ -14,7 +14,7 @@ That's a new kind of thing in the world, a boss like the Bone Colossus
 a tally of each faction's damage besides.
 
 Until then, each kind of thing in a `World` was a struct with everything it might need, in a map by
-id, `players_`, `monsters_` and `npcs_` (`server/world.h`). Veloren, which we compared ours with,
+id, `players_`, `monsters_` and `npcs_` (`server/world/world.h`). Veloren, which we compared ours with,
 keeps its game's state in an entity component system, specs, where an entity is an id and each of
 its parts is a component in a storage of its own, and a system runs over the entities that have
 the components it asks for. Its book has our layout as the "traditional" way that an ECS takes
@@ -27,7 +27,7 @@ the monsters as they are, until it's proved itself.
   (`CMakeLists.txt`, [Versions and dependencies](../releases.md#dependencies)). It's MIT, as the game
   is, headers alone, and needs C++20, and the world's rules take it (`nanommo_world`), so the
   offline client's and the browser's builds compile it too.
-- The battle land's world has a `Field` (`server/field.h`), its units in a registry of their own,
+- The battle land's world has a `Field` (`server/world/field.h`), its units in a registry of their own,
   which nothing else has, so the open world's lands and the offline client's pay nothing for it.
 - A standard's boss is an entity made of components, the `Monster` its kind makes, the world's own
   boss whole, with its threat, skills and phases, the standard it `Holds`, the `Side` it fights for,

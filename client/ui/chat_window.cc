@@ -1,0 +1,472 @@
+#include "client/ui/chat_window.h"
+
+#include <imgui.h>
+
+#include <algorithm>
+#include <cfloat>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <deque>
+#include <numbers>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+#include "absl/strings/ascii.h"
+#include "absl/strings/numbers.h"
+#include "absl/strings/str_cat.h"
+#include "absl/strings/str_split.h"
+#include "absl/strings/substitute.h"
+#include "client/i18n/messages.h"
+#include "client/i18n/names.h"
+#include "client/i18n/translations.h"
+#include "client/platform/text_field.h"
+#include "client/ui/theme.h"
+#include "extras/IconsFontAwesome6.h"
+
+namespace nanommo {
+
+namespace {
+
+// In points, at a scale of one.
+constexpr float kButton = 23.0f;
+constexpr float kRim = 4.0f;
+
+constexpr ImVec4 kName{1.0f, 0.63f, 0.29f, 1.0f};
+constexpr ImVec4 kServer{1.0f, 0.83f, 0.3f, 1.0f};
+constexpr ImVec4 kGuild{0.45f, 0.9f, 0.45f, 1.0f};
+constexpr ImVec4 kLand{1.0f, 0.95f, 0.77f, 1.0f};
+
+// What /help lists, which stays under the chat's lines until the next line
+// is said, and for a game master, their commands under a heading of their own.
+constexpr std::array<const char*, 5> kHelp = {
+    N_("/g and a line says it to your guild."),
+    N_("/trade and a name asks that player to trade."),
+    N_("/duel and a name asks that player to duel."),
+    N_("/war and a guild's name asks that guild to war."),
+    N_("/help shows these again."),
+};
+constexpr std::array<const char*, 7> kGameMasterHelp = {
+    N_("/tp and two numbers takes you there."),
+    N_("/invisible hides you from monsters and players."),
+    N_("/invincible keeps you from harm, or lets you be hurt again."),
+    N_("/battle and minutes opens Campus Martius."),
+    N_("/time and noon, an hour or auto sets the time of day."),
+    N_("/weather and rain, storm or auto sets the weather."),
+    N_("/wind and a speed and north or degrees turns the wind."),
+};
+
+bool Same(const protocol::Chat& a, const protocol::Chat& b) {
+  return a.SerializeAsString() == b.SerializeAsString();
+}
+
+// Who said the line: a player, by the name they gave, or an NPC, by its kind,
+// in the language in use.
+std::string SpeakerOf(const protocol::Chat& line, const Content& content) {
+  if (line.npc() == 0) {
+    return line.name();
+  }
+  const auto kind = content.npcs.kinds.find(line.npc());
+  return kind != content.npcs.kinds.end() ? NameOf(kind->second)
+                                          : Tr("something");
+}
+
+}  // namespace
+
+std::optional<std::string> GuildLine(std::string_view typed) {
+  constexpr std::string_view kCommand = "/g ";
+  if (!typed.starts_with(kCommand)) {
+    return std::nullopt;
+  }
+  return std::string(typed.substr(kCommand.size()));
+}
+
+std::optional<std::string> TradeName(std::string_view typed) {
+  constexpr std::string_view kCommand = "/trade ";
+  if (!typed.starts_with(kCommand)) {
+    return std::nullopt;
+  }
+  return std::string(typed.substr(kCommand.size()));
+}
+
+std::optional<std::string> WarName(std::string_view typed) {
+  constexpr std::string_view kCommand = "/war ";
+  if (!typed.starts_with(kCommand)) {
+    return std::nullopt;
+  }
+  return std::string(typed.substr(kCommand.size()));
+}
+
+std::optional<protocol::Point> TeleportPlace(std::string_view typed) {
+  constexpr std::string_view kCommand = "/tp ";
+  if (!typed.starts_with(kCommand)) {
+    return std::nullopt;
+  }
+  const std::vector<std::string_view> parts = absl::StrSplit(
+      typed.substr(kCommand.size()), ' ', absl::SkipWhitespace());
+  float x = 0.0f;
+  float z = 0.0f;
+  if (parts.size() != 2 || !absl::SimpleAtof(parts[0], &x) ||
+      !absl::SimpleAtof(parts[1], &z)) {
+    return std::nullopt;
+  }
+  protocol::Point place;
+  place.set_x(x);
+  place.set_z(z);
+  return place;
+}
+
+bool VanishLine(std::string_view typed) { return typed == "/invisible"; }
+
+bool ShieldLine(std::string_view typed) { return typed == "/invincible"; }
+
+std::optional<uint32_t> BattleMinutes(std::string_view typed) {
+  if (typed == "/battle") {
+    return 0;
+  }
+  constexpr std::string_view kCommand = "/battle ";
+  uint32_t minutes = 0;
+  if (!typed.starts_with(kCommand) ||
+      !absl::SimpleAtoi(typed.substr(kCommand.size()), &minutes)) {
+    return std::nullopt;
+  }
+  return minutes;
+}
+
+std::optional<protocol::SetTime> TimeLine(std::string_view typed) {
+  constexpr std::string_view kCommand = "/time ";
+  if (!typed.starts_with(kCommand)) {
+    return std::nullopt;
+  }
+  const std::string_view what = typed.substr(kCommand.size());
+  protocol::SetTime time;
+  float hour = 0.0f;
+  if (what == "midnight") {
+    time.set_day(0.0f);
+  } else if (what == "sunrise") {
+    time.set_day(0.25f);
+  } else if (what == "noon") {
+    time.set_day(0.5f);
+  } else if (what == "sunset") {
+    time.set_day(0.75f);
+  } else if (absl::SimpleAtof(what, &hour) && hour >= 0.0f && hour <= 24.0f) {
+    time.set_day(std::fmod(hour, 24.0f) / 24.0f);
+  } else if (what != "auto") {
+    return std::nullopt;
+  }
+  return time;
+}
+
+std::optional<protocol::SetWeather> WeatherLine(std::string_view typed) {
+  constexpr std::string_view kCommand = "/weather ";
+  if (!typed.starts_with(kCommand)) {
+    return std::nullopt;
+  }
+  const std::vector<std::string_view> parts = absl::StrSplit(
+      typed.substr(kCommand.size()), ' ', absl::SkipWhitespace());
+  protocol::SetWeather set;
+  if (parts.size() == 1 && parts[0] == "auto") {
+    return set;
+  }
+  protocol::Weather weather = protocol::WEATHER_CLEAR;
+  float strength = 1.0f;
+  if (parts.empty() || parts.size() > 2 ||
+      !protocol::Weather_Parse(
+          absl::StrCat("WEATHER_", absl::AsciiStrToUpper(parts[0])),
+          &weather) ||
+      (parts.size() == 2 && (!absl::SimpleAtof(parts[1], &strength) ||
+                             strength < 0.0f || strength > 1.0f))) {
+    return std::nullopt;
+  }
+  set.set_weather(weather);
+  set.set_strength(strength);
+  return set;
+}
+
+std::optional<protocol::SetWeather> WindLine(std::string_view typed) {
+  constexpr std::string_view kCommand = "/wind ";
+  if (!typed.starts_with(kCommand)) {
+    return std::nullopt;
+  }
+  const std::vector<std::string_view> parts = absl::StrSplit(
+      typed.substr(kCommand.size()), ' ', absl::SkipWhitespace());
+  float speed = 0.0f;
+  float degrees = 0.0f;
+  if (parts.size() != 2 || !absl::SimpleAtof(parts[0], &speed) ||
+      speed < 0.0f || speed > 30.0f) {
+    return std::nullopt;
+  }
+  if (parts[1] == "east") {
+    degrees = 90.0f;
+  } else if (parts[1] == "south") {
+    degrees = 180.0f;
+  } else if (parts[1] == "west") {
+    degrees = 270.0f;
+  } else if (parts[1] != "north" && (!absl::SimpleAtof(parts[1], &degrees) ||
+                                     degrees < 0.0f || degrees > 360.0f)) {
+    return std::nullopt;
+  }
+  const float turn = degrees * std::numbers::pi_v<float> / 180.0f;
+  protocol::SetWeather set;
+  set.mutable_wind()->set_x(speed * std::sin(turn));
+  set.mutable_wind()->set_z(-speed * std::cos(turn));
+  return set;
+}
+
+bool GameMasterLine(std::string_view typed, protocol::Input& input) {
+  if (std::optional<protocol::Point> place = TeleportPlace(typed)) {
+    *input.mutable_teleport() = *std::move(place);
+  } else if (VanishLine(typed)) {
+    input.set_vanish(true);
+  } else if (ShieldLine(typed)) {
+    input.set_invincible(true);
+  } else if (const std::optional<uint32_t> minutes = BattleMinutes(typed)) {
+    input.set_battle(*minutes);
+  } else if (std::optional<protocol::SetTime> time = TimeLine(typed)) {
+    *input.mutable_time() = *std::move(time);
+  } else if (std::optional<protocol::SetWeather> weather = WeatherLine(typed)) {
+    *input.mutable_weather() = *std::move(weather);
+  } else if (std::optional<protocol::SetWeather> wind = WindLine(typed)) {
+    *input.mutable_weather() = *std::move(wind);
+  } else {
+    return false;
+  }
+  return true;
+}
+
+std::optional<protocol::DuelAction> DuelLine(std::string_view typed) {
+  constexpr std::string_view kCommand = "/duel ";
+  if (!typed.starts_with(kCommand)) {
+    return std::nullopt;
+  }
+  const std::string_view what = typed.substr(kCommand.size());
+  protocol::DuelAction action;
+  if (what == "yes") {
+    action.set_accept(true);
+  } else if (what == "no") {
+    action.set_decline(true);
+  } else if (what == "yield") {
+    action.set_yield(true);
+  } else {
+    action.set_ask(std::string(what));
+  }
+  return action;
+}
+
+std::size_t ChatWindow::Unread(const std::deque<protocol::Chat>& lines,
+                               const std::optional<protocol::Chat>& seen) {
+  if (!seen) {
+    return lines.size();
+  }
+  // From the newest back, to the one seen; one that's gone off the top means
+  // they're all new.
+  for (std::size_t after = 0; after < lines.size(); ++after) {
+    if (Same(lines[lines.size() - 1 - after], *seen)) {
+      return after;
+    }
+  }
+  return lines.size();
+}
+
+std::optional<std::string> ChatWindow::Build(
+    const std::deque<protocol::Chat>& lines, const Content& content,
+    const Box& home, const Box& button) {
+  const bool enter = !ImGui::GetIO().WantTextInput &&
+                     ImGui::IsKeyPressed(ImGuiKey_Enter, false);
+  if (!open_) {
+    // A button in the corner, with how many lines are new on it.
+    const float radius = Ui(kButton);
+    // Room round the button, as far out as it stays in the corner, and above
+    // and to the right of it for the count of new lines.
+    const float room = Ui(kRim);
+    ImGui::SetNextWindowPos({button.min.x, button.min.y}, ImGuiCond_Always);
+    ImGui::SetNextWindowSize(
+        {button.max.x - button.min.x, button.max.y - button.min.y});
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.0f, 0.0f});
+    ImGui::Begin("Chat closed", nullptr,
+                 ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+                     ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoNav |
+                     ImGuiWindowFlags_NoFocusOnAppearing |
+                     ImGuiWindowFlags_NoSavedSettings);
+    ImGui::PopStyleVar();
+    const ImVec2 corner = ImGui::GetWindowPos();
+    const ImVec2 centre{corner.x + room + radius, corner.y + Ui(6.0f) + radius};
+    ImGui::SetCursorScreenPos({centre.x - radius, centre.y - radius});
+    const bool clicked =
+        ImGui::InvisibleButton("##open", {radius * 2.0f, radius * 2.0f});
+    const bool hovered = ImGui::IsItemHovered();
+    if (hovered) {
+      ImGui::SetTooltip("%s", Tr("Chat (Enter)"));
+    }
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    DrawIconButton(draw, centre, radius, ICON_FA_COMMENTS, hovered);
+    if (const std::size_t unread = Unread(lines, seen_); unread > 0) {
+      const std::string count = unread > 99 ? "99+" : std::to_string(unread);
+      ImFont* bold = GetFonts().bold;
+      const float size = Ui(13.0f);
+      const ImVec2 count_extent =
+          bold->CalcTextSizeA(size, FLT_MAX, 0.0f, count.c_str());
+      const ImVec2 badge{centre.x + radius * 0.75f, centre.y - radius * 0.75f};
+      const float badge_radius =
+          std::max(Ui(9.0f), count_extent.x / 2.0f + Ui(4.0f));
+      draw->AddCircleFilled(badge, badge_radius, colors::kEmber);
+      draw->AddCircle(badge, badge_radius, colors::kNight, 0, Ui(1.5f));
+      draw->AddText(
+          bold, size,
+          {badge.x - count_extent.x / 2.0f, badge.y - count_extent.y / 2.0f},
+          colors::kNight, count.c_str());
+    }
+    ImGui::End();
+    if (clicked || enter) {
+      open_ = true;
+      focus_ = enter;
+    }
+    return std::nullopt;
+  }
+
+  const ImVec2 least{home.max.x - home.min.x, home.max.y - home.min.y};
+  size_ = {std::max(size_.x, least.x), std::max(size_.y, least.y)};
+  Box place{{home.min.x, home.max.y - size_.y},
+            {home.min.x + size_.x, home.max.y}};
+  ImGui::SetNextWindowPos({place.min.x, place.min.y}, ImGuiCond_Always);
+  ImGui::SetNextWindowSize({size_.x, size_.y}, ImGuiCond_Appearing);
+  ImGui::SetNextWindowSizeConstraints(least, {least.x * 2.5f, least.y * 2.5f});
+  // Quieter while nobody's using it, so that it doesn't hide the world.
+  const bool using_it =
+      ImGui::GetIO().WantTextInput ||
+      ImGui::IsMouseHoveringRect({place.min.x, place.min.y},
+                                 {place.max.x, place.max.y}, false);
+  // Space presses the widget that ImGui's keyboard navigation is on, which
+  // would open the field again after each line.
+  bool open = true;
+  BeginPanel("Chat", &open,
+             ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoNavInputs |
+                 ImGuiWindowFlags_NoFocusOnAppearing |
+                 ImGuiWindowFlags_NoSavedSettings,
+             using_it ? 0.94f : 0.25f);
+  const ImVec2 at = ImGui::GetWindowPos();
+  const ImVec2 size = ImGui::GetWindowSize();
+  size_ = {size.x, size.y};
+  place = {{at.x, at.y}, {at.x + size.x, at.y + size.y}};
+
+  ImGui::BeginChild("Lines", {0.0f, -ImGui::GetFrameHeightWithSpacing()});
+  for (const protocol::Chat& line : lines) {
+    // A server's sentence is translated as it's shown, as the rest is, and
+    // what a player said is as they said it.
+    const std::string text =
+        line.has_message() ? Translated(line.message(), content) : line.text();
+    // What everyone in the land hears, such as a boss's fall, stands out, in
+    // bold, in the light gold of a title.
+    if (line.channel() == protocol::CHANNEL_LAND) {
+      ImGui::PushFont(GetFonts().bold, 0.0f);
+      ImGui::PushStyleColor(ImGuiCol_Text, kLand);
+      ImGui::TextWrapped("%s", text.c_str());
+      ImGui::PopStyleColor();
+      ImGui::PopFont();
+      continue;
+    }
+    // A line from nobody is from the server, and one of those for the guild
+    // alone, such as a kill in its war, is green, as its players' lines are.
+    const bool from_server = line.name().empty() && line.npc() == 0;
+    if (from_server && line.channel() == protocol::CHANNEL_GUILD) {
+      ImGui::PushStyleColor(ImGuiCol_Text, kGuild);
+      ImGui::TextWrapped("%s",
+                         absl::Substitute(Tr("[Guild] $0"), text).c_str());
+      ImGui::PopStyleColor();
+      continue;
+    }
+    if (from_server) {
+      ImGui::PushStyleColor(ImGuiCol_Text, kServer);
+      ImGui::TextWrapped("%s", text.c_str());
+      ImGui::PopStyleColor();
+      continue;
+    }
+    // The guild's lines are green, all of them, so they stand apart.
+    const bool guild = line.channel() == protocol::CHANNEL_GUILD;
+    if (guild) {
+      ImGui::PushStyleColor(ImGuiCol_Text, kGuild);
+    }
+    ImGui::PushFont(GetFonts().bold, 0.0f);
+    const std::string speaker = SpeakerOf(line, content);
+    if (guild) {
+      ImGui::TextUnformatted(
+          absl::Substitute(Tr("[Guild] $0:"), speaker).c_str());
+    } else {
+      ImGui::TextColored(kName, "%s:", speaker.c_str());
+    }
+    ImGui::PopFont();
+    ImGui::SameLine();
+    ImGui::TextWrapped("%s", text.c_str());
+    if (guild) {
+      ImGui::PopStyleColor();
+    }
+  }
+  if (help_) {
+    ImGui::PushStyleColor(ImGuiCol_Text, kServer);
+    for (const char* line : kHelp) {
+      ImGui::TextWrapped("%s", Tr(line));
+    }
+    if (game_master_) {
+      ImGui::Spacing();
+      ImGui::TextUnformatted(Tr("For game masters"));
+      for (const char* line : kGameMasterHelp) {
+        ImGui::TextWrapped("%s", Tr(line));
+      }
+    }
+    ImGui::PopStyleColor();
+  }
+  // Follow the newest line, unless the player has scrolled up to read.
+  if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY()) {
+    ImGui::SetScrollHereY(1.0f);
+  }
+  ImGui::EndChild();
+
+  if (enter || focus_) {
+    ImGui::SetKeyboardFocusHere();
+    focus_ = false;
+  }
+  const float cut = Ui(10.0f);
+  const ImVec2 field{place.min.x, place.max.y - ImGui::GetFrameHeight()};
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  draw->PushClipRectFullScreen();
+  draw->PathLineTo(field);
+  draw->PathLineTo({place.max.x, field.y});
+  draw->PathLineTo({place.max.x, place.max.y - cut});
+  draw->PathLineTo({place.max.x - cut, place.max.y});
+  draw->PathLineTo({place.min.x + cut, place.max.y});
+  draw->PathLineTo({place.min.x, place.max.y - cut});
+  draw->PathFillConvex(Faded(IM_COL32_BLACK, using_it ? 0.5f : 0.3f));
+  draw->AddLine(field, {place.max.x, field.y},
+                Faded(colors::kBrass, using_it ? 0.9f : 0.5f), Ui(1.0f));
+  draw->PopClipRect();
+  ImGui::SetCursorScreenPos(field);
+  ImGui::SetNextItemWidth(place.max.x - place.min.x);
+  ImGui::PushStyleColor(ImGuiCol_FrameBg, IM_COL32_BLACK_TRANS);
+  ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, IM_COL32_BLACK_TRANS);
+  ImGui::PushStyleColor(ImGuiCol_FrameBgActive, IM_COL32_BLACK_TRANS);
+  ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.0f);
+  std::optional<std::string> said;
+  const bool entered =
+      TextField("##say", "", typing_, ImGuiInputTextFlags_EnterReturnsTrue);
+  ImGui::PopStyleVar();
+  ImGui::PopStyleColor(3);
+  if (entered && typing_[0] != '\0') {
+    said = typing_.data();
+    typing_.fill('\0');
+    help_ = *said == "/help";
+    if (help_) {
+      said.reset();
+    }
+  }
+  EndPanel();
+  open_ = open;
+  if (!lines.empty()) {
+    seen_ = lines.back();
+  }
+  return said;
+}
+
+}  // namespace nanommo

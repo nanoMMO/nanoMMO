@@ -29,15 +29,15 @@ no item can take again, which keeps an old save from waking up as a new item.
 
 ## How an item looks
 
-The bag draws an item in 3D, turning while the pointer is over it (`client/item_previews.cc`). The
+The bag draws an item in 3D, turning while the pointer is over it (`client/figures/item_previews.cc`). The
 model comes from the first of these that the look has.
 
 | Look | Drawn as | Code |
 |---|---|---|
-| `sword` | A sword forged in code, with the blade, guard, grip and colours the message sets, and the first sword's shape for what it leaves out | `ForgeSword`, `client/swords.cc` |
+| `sword` | A sword forged in code, with the blade, guard, grip and colours the message sets, and the first sword's shape for what it leaves out | `ForgeSword`, `client/figures/swords.cc` |
 | `flask` | A potion's flask turned round its middle, two thirds full of `liquid`, with a neck of `glass` and a `cork` | `ForgeFlask` |
 | `bone` | A shaft with a knuckle of two knobs at each end, in `color` | `ForgeBone` |
-| `parts` | Limbs and balls over the bones of a figure's rig, worn by a figure without a body | `client/figures.cc` |
+| `parts` | Limbs and balls over the bones of a figure's rig, worn by a figure without a body | `client/figures/figures.cc` |
 | `icon` alone | A Font Awesome glyph | |
 
 - `length` and `grip` size a held model and say where the hand holds it, as a share of the length

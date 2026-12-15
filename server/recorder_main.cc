@@ -15,8 +15,8 @@
 #include "absl/strings/str_cat.h"
 #include "absl/time/time.h"
 #include "common/protocol/settings.h"
-#include "server/recorder.h"
-#include "server/redis.h"
+#include "server/storage/redis.h"
+#include "server/telemetry/recorder.h"
 
 namespace {
 

@@ -25,7 +25,7 @@ wire
   the campus file's `towers`, each a Tower, a kind of monster of 3,000 health whose look is a tower.
   A tower doesn't move, think or fight back, and players walk through it.
 - A tower is a `Tower`, with its faction's `Side` and a `Contest`, and no `Monster`
-  (`server/field.h`). Only another faction's players hurt it, by the same rule as a boss, and its
+  (`server/world/field.h`). Only another faction's players hurt it, by the same rule as a boss, and its
   own faction's can't pick it. A minute after its last blow, `Mend` makes it whole and starts its
   contest again (`Field::kMends`), so blows struck far apart don't add up.
 - A tower whose health runs out falls to the faction that took the most of it since it was last

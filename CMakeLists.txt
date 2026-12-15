@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(nanommo VERSION 0.118.11 LANGUAGES CXX)
+project(nanommo VERSION 0.118.12 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -25,7 +25,7 @@ endif()
 
 # Android builds and release clients are handed out, which makes the compiler
 # write paths in traces and debug info from the repository top, as
-# client/audio.cc, with build and ndk for those folders.
+# client/sound/audio.cc, with build and ndk for those folders.
 option(NANOMMO_PACKAGE "Build the client for a release's download" OFF)
 if(ANDROID OR NANOMMO_PACKAGE)
   add_compile_options(
@@ -156,7 +156,7 @@ FetchContent_MakeAvailable(raylib imgui rlimgui)
 target_compile_definitions(raylib PRIVATE SUPPORT_GPU_SKINNING=1)
 # OpenGL ES reads a texture back as RGBA bytes, which is the one way it
 # promises, and raylib reads a picture drawn off screen back that way
-# (client/offscreen.cc).
+# (client/render/offscreen.cc).
 if(EMSCRIPTEN OR ANDROID)
   target_compile_definitions(raylib PRIVATE FBO_READ_TEXTURE_AS_RGBA)
 endif()
@@ -189,7 +189,7 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(tracy)
 
-# EnTT, whose entities Campus Martius's field is made of (server/field.h). It's
+# EnTT, whose entities Campus Martius's field is made of (server/world/field.h). It's
 # headers alone, and the world's rules take it, so the browser's build does
 # too.
 FetchContent_Declare(
@@ -248,7 +248,7 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(hne)
 
 # meshoptimizer, which brings the hair grown from code down to as many
-# triangles as a low-poly figure has (client/hair.cc).
+# triangles as a low-poly figure has (client/figures/hair.cc).
 FetchContent_Declare(
   meshoptimizer
   URL https://github.com/zeux/meshoptimizer/archive/refs/tags/v0.22.tar.gz

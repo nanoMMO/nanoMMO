@@ -63,20 +63,20 @@ rankings show each player's world. The bots connect to port 7777 of their host a
 ## The world's library
 
 A world's rules are the library `nanommo_world`, which needs no database or network. It has `World`,
-with its players, monsters and NPCs and their levels, trades (`server/trades.h`), duels
-(`server/duels.h`), guild wars (`server/wars.h`), where players have been (`server/history.h`), who is
-near whom (`server/interest.h`), what each player is shown (`server/shown.h`) and what inputs do
-(`server/inputs.h`). The world server links it with MySQL, Redis, Consul and the rest around it, and
+with its players, monsters and NPCs and their levels, trades (`server/world/trades.h`), duels
+(`server/world/duels.h`), guild wars (`server/world/wars.h`), where players have been (`server/world/history.h`), who is
+near whom (`server/net/interest.h`), what each player is shown (`server/net/shown.h`) and what inputs do
+(`server/world/inputs.h`). The world server links it with MySQL, Redis, Consul and the rest around it, and
 other programs can run a world with the same rules, as the client does [offline](web.md#offline).
 
-| In `server/shown.h` | |
+| In `server/net/shown.h` | |
 |---|---|
 | `ToProtocol` | A player, a monster or an NPC as the protocol has it |
 | `YouIn` | What a player's own client is told about them each tick, with the last input applied |
 | `BagOf`, `QuestsOf` | Their bag and their quests, as each goes when it's changed |
 | `ForPlayers` | What the players near an event see of it |
 
-| In `server/inputs.h` | |
+| In `server/world/inputs.h` | |
 |---|---|
 | `Inputs` | Each player's numbered inputs, which wait for their tick, the queue's limits, and the last one applied |
 | `DoItem` | An item moved, used or thrown away |
@@ -97,7 +97,7 @@ and how the client draws it.
 | Campus Martius | the world's seed + 3000 | trodden grass and dust, bronze light, where the factions fight | None: players come in at their faction's base, from their herald |
 
 The world server runs its lands as copies in its one tick loop, each a `World` with its own players
-and monsters (`server/copies.h`). An open land has one copy shared by the world. A dungeon has one
+and monsters (`server/world/copies.h`). An open land has one copy shared by the world. A dungeon has one
 per player who enters, made at its gate, with its own monsters, which keeps others out.
 
 - An empty dungeon copy stops, its monsters stay where they are and don't respawn, and it waits five
@@ -116,12 +116,12 @@ per player who enters, made at its gate, with its own monsters, which keeps othe
   four metres inside it.
 - A gate is a round platform, a rim of the land's stone set with a disc in the sky colour of the land
   it leads to, in a ring of six pointed standing stones on flat bases. The client draws them from the
-  box, disc and spire shapes in `client/cube.h`, of flat-shaded triangles. A player within a metre of
+  box, disc and spire shapes in `client/render/cube.h`, of flat-shaded triangles. A player within a metre of
   the middle goes to that land and comes out three metres past the middle of the twin gate there,
   facing the same way, which walks them on out of it. A `static_assert` checks that each gate has a
   twin and each dungeon a gate.
 - The server sends each client its land and the land's seed, and the client rebuilds the land in its
-  look from `client/atmosphere.h` when the seed changes. Making the island and its chunks again takes
+  look from `client/scenery/atmosphere.h` when the seed changes. Making the island and its chunks again takes
   a moment, which the client spends behind a loading screen (see
   [The loading screen](graphics.md#the-loading-screen)).
 - The `players` table and the Redis hashes keep the player's land by name, which brings them back
@@ -148,7 +148,7 @@ behind the loading screen.
 
 - It is open on its hours from `common/content/campus.txtpb`, daily at 19:00 UTC for 30 minutes, and
   when an admin or game master opens it until a time held in Redis's `campus:<world>`, which Redis
-  drops as the call ends (`server/battles.h`, `scripts/campus.sh`, `/battle` in the chat). It works
+  drops as the call ends (`server/world/battles.h`, `scripts/campus.sh`, `/battle` in the chat). It works
   out which once a second in its tick (`ClosesAt`, in `common/content/campus.h`) and logs changes as
   "Campus Martius is open until 19:30 UTC" and "Campus Martius has closed". The clock is the servers',
   in UTC.
@@ -176,7 +176,7 @@ behind the loading screen.
 
 #### The field
 
-The battle land's world has the field, `Field` in `server/field.h`, the one land with one. Its
+The battle land's world has the field, `Field` in `server/world/field.h`, the one land with one. Its
 standards' bosses and towers are entities in an EnTT registry, made of components.
 
 | Component | On | Holds |

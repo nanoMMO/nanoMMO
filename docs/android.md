@@ -44,7 +44,7 @@ toolchain file in `build-android`, ending with `build-android/bin/nanommo.apk`.
 | OpenSSL | `cmake/openssl-android.cmake` builds the static libraries of 3.5.10 with the NDK, pinned by archive hash, because Android provides none for apps. Its version is bumped by hand, since `scripts/dependencies.py` reads `CMakeLists.txt` alone |
 | rlImGui | `tools/patches/rlimgui-android-display.patch` takes the screen size from raylib's window, since raylib's Android platform reports a 0 by 0 monitor |
 | The library | `libmain.so`, linked with the static C++ runtime, loaded by Android's `NativeActivity` by its manifest name |
-| Paths | `-ffile-prefix-map` writes paths from the repository top (`client/audio.cc` in a status trace), and OpenSSL is configured for `/usr/local`, keeping build machine folders out of the APK |
+| Paths | `-ffile-prefix-map` writes paths from the repository top (`client/sound/audio.cc` in a status trace), and OpenSSL is configured for `/usr/local`, keeping build machine folders out of the APK |
 
 ## What's in the APK
 
@@ -75,7 +75,7 @@ project's, and the version code is major × 1,000,000 + minor × 1,000 + patch (
   running and the key unseen. Off, both reach the game as `KEYCODE_BACK` on Android 16 and 13.
 - A swipe from the edge lands as a finger that Android cancels once it reads the
   swipe as Back, and raylib counts the cancel as a lift, which would add a tap at the edge. Our
-  handler in front of raylib's notes the cancel, and `Fingers::Cancel()` (`client/touch.h`) forgets
+  handler in front of raylib's notes the cancel, and `Fingers::Cancel()` (`client/platform/touch.h`) forgets
   the fingers that are down, which keeps the bar open and the player in place.
 
 The assets are the content, fonts and translations at their desktop paths, plus `tls/ca.crt` when
@@ -97,7 +97,7 @@ adb shell am start -n com.nenuadrian.nanommo/android.app.NativeActivity --ez off
 adb logcat -s nanommo
 ```
 
-The desktop command-line arguments become launch intent extras (`client/args.h`,
+The desktop command-line arguments become launch intent extras (`client/platform/args.h`,
 `client/android/intent.h`).
 
 | Extra | On a computer | Sets |
@@ -155,10 +155,10 @@ emulator, on arm64 images of Android 13 and 16.
 | Drawing | OpenGL 3.3, GLSL 3.30 | OpenGL ES 3.0, GLSL ES 3.00 via `LoadGlsl`, as in a browser |
 | The window | 1280 by 720, resizable | The whole display in pixels, 2400 by 1080 on a Pixel 6 |
 | Sizes | A point is a pixel | `PixelsPerPoint()` is display density over 160 (2.625 on a Pixel 6), scaling the interface, touch controls and tap/drag distances |
-| Files | Beside the program | APK assets at the same paths, which raylib's `fopen` reads for relative paths. `AppFolder()` is empty and `Readable()` asks `fopen` (`client/files.h`) |
+| Files | Beside the program | APK assets at the same paths, which raylib's `fopen` reads for relative paths. `AppFolder()` is empty and `Readable()` asks `fopen` (`client/platform/files.h`) |
 | The settings | The user settings folder | `files/settings.txtpb` in the app folder |
 | Input | Keys and mouse | Fingers, with touch controls and the phone layout from the start |
-| Typing | The keyboard | A bar at the top (`client/text_bar.h`) opened by a tap on a field, with Android's keyboard shown through `InputMethodManager` over JNI. Our handler in front of raylib's maps keys to characters with `KeyCharacterMap` (`client/android/keyboard.h`) |
+| Typing | The keyboard | A bar at the top (`client/platform/text_bar.h`) opened by a tap on a field, with Android's keyboard shown through `InputMethodManager` over JNI. Our handler in front of raylib's maps keys to characters with `KeyCharacterMap` (`client/android/keyboard.h`) |
 | Escape | The Escape key | Back, which hides the keyboard, then closes the bar, then acts as Escape |
 | The safe area | The whole window | The display inside Android's insets (cutout and visible bars), reread once a second because Android reports little when a phone turns end over end (`client/android/insets.h`) |
 | A texture read back | In its own format | As RGBA bytes, as in a browser (`FBO_READ_TEXTURE_AS_RGBA`) |

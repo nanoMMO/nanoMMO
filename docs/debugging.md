@@ -131,16 +131,16 @@ player on and stop the others after 0.1 s.
 
 Keep stops on a live server short, or use breakpoints that don't stop it.
 
-- `break server/world.cc:1146 if id == 14` stops for one player, with the id the log prints on join,
+- `break server/world/world.cc:1146 if id == 14` stops for one player, with the id the log prints on join,
   "bot14 joined, as player 14". `break nanommo::World::Act if id == 14` would also match the monster
   `Act`, which has no `id`, and gdb disables that location.
-- `dprintf server/world.cc:1608,"%s hit monster %u, %d left\n", $_as_string(player.name), monster_id, monster.health`
+- `dprintf server/world/world.cc:1608,"%s hit monster %u, %d left\n", $_as_string(player.name), monster_id, monster.health`
   prints a line and continues, though the server still stops for gdb to print. With 30 bots on a
   boss it printed 128 lines in six seconds, and the average tick went from 4 ms to 17.6 ms.
 - SIGINT, from `^C` or `kill -INT 1`, stops the server without reaching it, since gdb keeps it by
   default, and the server doesn't shut down.
 
-`info threads` shows thread names, which the threads set themselves (`server/threads.h`), and which
+`info threads` shows thread names, which the threads set themselves (`server/net/threads.h`), and which
 `top -H` and perf show too.
 
 | Thread | Name |
@@ -203,7 +203,7 @@ docker compose run --rm client
   `frame function main` finds the frame loop.
 - A breakpoint in the loop, or in something it calls per frame, stops each frame.
   `break nanommo::HotbarKey` stops whenever the hotbar asks for a key, pressed or not, and
-  `break client/input.cc:62` on a key press.
+  `break client/platform/input.cc:62` on a key press.
 - xdotool presses keys on the display. Hold them longer than a frame, since raylib misses a press
   that starts and ends between two.
 
@@ -215,12 +215,12 @@ xdotool keydown 1 sleep 0.4 keyup 1
 returned ("Cannot access memory at address 0x101010101010101", with this build on Arm). `next`, then
 `print key`, shows it. `tbreak` stops once, and `start` is `tbreak main` plus `run`.
 
-`break client/interpolation.cc:123` stops in `Shown` once it knows `then`, the server-clock time it
+`break client/net/interpolation.cc:123` stops in `Shown` once it knows `then`, the server-clock time it
 draws at, kDelay behind the newest world. Line 121 has a second location, in the lambda, where
 `snapshots_` isn't available.
 
 ```
-dprintf client/interpolation.cc:123,"then %.3f, newest %.3f, %lu snapshots\n", then, snapshots_.back().sent, snapshots_.size()
+dprintf client/net/interpolation.cc:123,"then %.3f, newest %.3f, %lu snapshots\n", then, snapshots_.back().sent, snapshots_.size()
 ```
 
 The client handles no signals, while the server has its `signal_set`. gdb keeps SIGINT from it by

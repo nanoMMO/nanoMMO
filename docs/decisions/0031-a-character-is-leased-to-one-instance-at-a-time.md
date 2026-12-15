@@ -28,7 +28,7 @@ that an item's copy can't be told from the item. Nothing kept a record of trades
 - A character plays on one instance of its world at a time, which holds their lease. The lease is a
   key in Redis, `playing:<world>:<character>`, holding the instance's id, `InstanceId`, its world's
   and its port's as in Consul, and a fencing number from the world's counter, `fencing:<world>`,
-  which is higher for each lease. A lease reads `Ember-7777 42` (`server/players.h`).
+  which is higher for each lease. A lease reads `Ember-7777 42` (`server/storage/players.h`).
 - `Server::HandleHello` takes the lease before it loads the player, and turns them away if another
   instance has it, with `refused player 7: they're playing on Ember-7777`. A lease lasts ten seconds
   (`Players::kLease`), and `Server::RenewLeases` renews all of an instance's leases each second,

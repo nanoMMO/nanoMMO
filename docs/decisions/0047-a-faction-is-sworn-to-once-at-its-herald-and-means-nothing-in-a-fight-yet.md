@@ -24,7 +24,7 @@ what a faction does before the zone exists, and where a faction is kept.
   players in, so one whose herald stands nowhere is out of reach. The factions are in
   `ClientHash`.
 - A new character is in none. A player swears to one at its herald, in the Meadows. A click opens
-  the herald's window (`client/herald_window.h`), Enlist asks once more, as it's for good, and Swear
+  the herald's window (`client/ui/herald_window.h`), Enlist asks once more, as it's for good, and Swear
   sends `Input`'s `enlist`, the herald's id. `World::Enlist` checks that it's an NPC in the player's
   land, within talking reach (`kTalkReach`), who's a herald, as it checks a trainer.
 - It's for good, for now. A player who's sworn is refused, "You're sworn to $0 already.", whichever

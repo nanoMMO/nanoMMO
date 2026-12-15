@@ -16,7 +16,7 @@ then a lurch. Episode 68 had looked after your own player, and nobody else
 ## Decision
 
 - The client keeps the last second of worlds, each with the time the server sent it, on the
-  server's clock, and the time it came, on the client's (`client/interpolation.h`). A world's other
+  server's clock, and the time it came, on the client's (`client/net/interpolation.h`). A world's other
   parts fill it in as they come.
 - The two clocks needn't agree. The world that came quickest says best how far apart they are, as
   the others were held up on the way by that much more.

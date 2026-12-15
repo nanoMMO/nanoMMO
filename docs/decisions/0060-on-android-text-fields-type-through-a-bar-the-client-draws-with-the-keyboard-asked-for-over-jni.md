@@ -23,7 +23,7 @@ where the text fields tell the page their places and a bar across the top takes 
   calls. The launching intent's extras, the keyboard, a key's character and the insets come this
   way, which keeps the APK free of Java of our own.
 - **Episode 111's text fields, with a bar the client draws.** A tap on a field opens a bar across
-  the top (`client/text_bar.h`), above Android's keyboard, with the field's text, its hint and
+  the top (`client/platform/text_bar.h`), above Android's keyboard, with the field's text, its hint and
   stars for a password. The fields are told what's typed as they are in a page.
 - **`InputMethodManager` shows the keyboard.** The NDK's own `ANativeActivity_showSoftInput` asks
   on the activity's content view, which Android turns down, since the view with the window's focus

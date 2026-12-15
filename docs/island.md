@@ -48,7 +48,7 @@ The client colours faces by height and slope, sand on beaches, grass, rock on st
 ground, snow on peaks, each face slightly lighter or darker than its neighbours. Triangles don't share
 corners, which gives each the normal of its face and flat shading.
 
-The sea has its own shader, in `client/sea.h`, on a square of ground cells around the camera, 320
+The sea has its own shader, in `client/scenery/sea.h`, on a square of ground cells around the camera, 320
 metres across and split as the ground's are, which follows the camera a whole cell at a time.
 
 - Three waves, each with its own direction and length and the speed of a sea wave of that length, move
@@ -68,7 +68,7 @@ metres across and split as the ground's are, which follows the camera a whole ce
 | Crypt | Green ooze |
 | Campus Martius | Water, under bronze light |
 
-The colours are the land's look, in `client/atmosphere.h`. A look has the ground, sea and tree colours,
+The colours are the land's look, in `client/scenery/atmosphere.h`. A look has the ground, sea and tree colours,
 which go into the meshes, and an atmosphere that the shaders read each frame. The atmosphere sets the
 sky, which the fog fades into, the fog's start and full distance, the sun direction, the light the sun
 adds to a face turned to it, and the ambient light on a face turned away. The Meadows have a warm, low
@@ -76,7 +76,7 @@ side sun that sets hill and tree faces apart, and fog from 45 to 150 metres. Fog
 distance, which fades the far sea too. That is the land's day, which the server's time of day and
 weather change during play ([Graphics](graphics.md#day-and-night)).
 
-The client grows trees in code (`GrowTree` in `client/trees.cc`) from seeds derived from their place,
+The client grows trees in code (`GrowTree` in `client/scenery/trees.cc`) from seeds derived from their place,
 which gives the same trees on all machines. A tree is a five-sided trunk that leans and bends slightly,
 with branches that reach out and turn up at an elbow, carrying clumps of leaves, twenty-faced balls
 pulled out of shape, in a dark or light green. Taller trees grow thicker trunks for their height, with

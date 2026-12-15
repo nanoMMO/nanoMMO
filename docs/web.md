@@ -23,10 +23,10 @@ a `file://` page from loading its neighbouring files.
 
 ## Offline
 
-`LocalConnection` (`client/local_connection.h`) is a `Link`, like `Connection`, backed by the
+`LocalConnection` (`client/net/local_connection.h`) is a `Link`, like `Connection`, backed by the
 world library (`nanommo_world`, [Worlds](worlds.md#the-worlds-library)) in place of a socket. It
 steps the world at the server tick, 20 times a second, and passes input and output through
-`Inputs`, `DoItem` and `server/shown.h` as a world server does, which lets the client draw it
+`Inputs`, `DoItem` and `server/net/shown.h` as a world server does, which lets the client draw it
 unchanged without copying server code.
 
 A page without a gateway plays offline from the start, as `CanReachServers()` is false. On a

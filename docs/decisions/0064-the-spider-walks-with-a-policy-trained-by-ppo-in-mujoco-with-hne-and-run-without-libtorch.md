@@ -8,7 +8,7 @@ Accepted
 
 Episode 117 gives the game a spider of eight legs, which should walk as a spider does, on whatever
 ground is under it, wherever the server sends it. The game's figures move by clips on a rig of a
-person's bones (`client/characters.cc`), which has two legs, and a walk made by hand
+person's bones (`client/figures/characters.cc`), which has two legs, and a walk made by hand
 for eight legs slides its feet as soon as the speed or the ground differs from the one it was made
 for.
 

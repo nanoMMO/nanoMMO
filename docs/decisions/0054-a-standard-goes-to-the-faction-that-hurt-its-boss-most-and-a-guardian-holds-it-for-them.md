@@ -23,7 +23,7 @@ of what each player's blows had taken from it
 
 - A standard goes to the faction whose players took the most of its boss's health over the fight,
   the threat table summed for each faction as the blows land, and not to the faction of whoever
-  landed the last blow (`Taker`, in `server/field.h`). A player who leaves in the middle of the fight
+  landed the last blow (`Taker`, in `server/world/field.h`). A player who leaves in the middle of the fight
   still counts for their faction. On a tie, whichever of the tied factions struck last takes it, so
   the killing blow decides only what the damage can't.
 - As Campus Martius opens, a Warden of Mars holds each standard, the field's own, which fights

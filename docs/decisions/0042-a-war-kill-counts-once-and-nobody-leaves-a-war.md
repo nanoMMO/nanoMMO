@@ -40,12 +40,12 @@ all.
 - A victim scores for a war once every five minutes at most (`Scoring::kOnceEvery`), whoever kills
   them. The kill still happens. They die, both guilds hear of it, and it's a death in the analytics.
   It just doesn't go to the saver. The world server remembers when each victim last scored, by the
-  war, in memory (`Scoring`, `server/wars.h`).
+  war, in memory (`Scoring`, `server/world/wars.h`).
 - While a guild is at war, nobody leaves it, nobody's removed from it, and it isn't disbanded, and
   so a character in it can't be deleted. The refusal is "Nobody leaves a guild at war until the
   war's over." Each checks in its transaction, after the guild's row is locked, which a war's yes
   locks too, so a war can't start between the check and the change (`NotAtWar` in
-  `server/guilds.cc`).
+  `server/world/guilds.cc`).
 - The worlds count the kills they hand the saver, `nanommo_war_kills_total`, which the scores in
   MySQL should add up to, and `war-replay` checks.
 

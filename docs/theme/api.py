@@ -527,7 +527,7 @@ def make(root, config_file, site_nav):
     return api, pages
 
 
-# [text](api:Name), [text](api:server/world.h) or [text](api:server/world.h#Name)
+# [text](api:Name), [text](api:server/world/world.h) or [text](api:server/world/world.h#Name)
 API_LINK = re.compile(r"\]\(api:([^)\s]+)\)")
 
 

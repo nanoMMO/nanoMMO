@@ -19,7 +19,7 @@ Android build and an iPhone app around this page, take the same controls.
 
 ## Decision
 
-- **Our own fingers.** `Fingers` (`client/touch.h`) keeps each finger by its id, from raylib's
+- **Our own fingers.** `Fingers` (`client/platform/touch.h`) keeps each finger by its id, from raylib's
   touch points, and each belongs to what it landed on, a window, a touch control, the stick's zone
   or the world, until it lifts. A tap is 0.3 s and 12 points, past which a finger drags, and a long
   press is half a second still.

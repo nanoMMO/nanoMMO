@@ -17,7 +17,7 @@
 #include "common/protocol/version.h"
 #include "gateway/gateway.h"
 #include "gateway/world_list.h"
-#include "server/consul.h"
+#include "server/login/consul.h"
 
 // The gateway between browsers' pages and the servers: WebSocket on its port,
 // TLS to the login server and to the worlds Consul lists. In a deployment, a

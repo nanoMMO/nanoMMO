@@ -12,11 +12,11 @@
 
 #include "absl/status/statusor.h"
 #include "absl/strings/numbers.h"
-#include "client/atmosphere.h"
-#include "client/camera.h"
-#include "client/characters.h"
-#include "client/renderer.h"
-#include "client/window.h"
+#include "client/figures/characters.h"
+#include "client/platform/window.h"
+#include "client/render/camera.h"
+#include "client/render/renderer.h"
+#include "client/scenery/atmosphere.h"
 #include "common/content/content.h"
 #include "common/terrain/terrain.h"
 

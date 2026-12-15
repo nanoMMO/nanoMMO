@@ -25,7 +25,7 @@ it must reach over 30 days, and the remainder the error budget.
 
 A world down, or gone from the targets after being there in the last day, misses all its ticks,
 and a missing saver counts as stale. A world more than a second behind drops its missed ticks
-(`NextTick`, `server/tick.h`). Before episode 89 it replayed them back to back, which scored a
+(`NextTick`, `server/world/tick.h`). Before episode 89 it replayed them back to back, which scored a
 twelve-second freeze as one missed tick.
 
 ### The rules
@@ -127,9 +127,9 @@ Trade records had their own ids from the start ([Saving players](saving.md#guild
   the call fails. After a timeout the store is skipped for a moment, 1 s for Redis and 5 s for MySQL,
   which limits a tick to one Redis timeout a second and MySQL work to one timeout per 5 s. A
   connection that timed out is discarded, because its late reply could arrive as the answer to
-  another command (`server/redis.h`, `server/database.h`).
+  another command (`server/storage/redis.h`, `server/storage/database.h`).
 - A world more than a second behind drops the ticks it missed instead of replaying a stall back to
-  back at many times the speed, which hid it from the indicator (`NextTick`, `server/tick.h`).
+  back at many times the speed, which hid it from the indicator (`NextTick`, `server/world/tick.h`).
 - The saver keeps a batch in Redis until MySQL has it, and the next flush restores one a dead saver
   held ([Saving players](saving.md)).
 - A trade Redis can't save is called off. Both sides leave unsaved and return with what Redis has,

@@ -6,7 +6,7 @@ Accepted
 
 ## Context
 
-Episode 74 added trading in a simple version (`server/trades.h`). An offer kept a copy of each
+Episode 74 added trading in a simple version (`server/world/trades.h`). An offer kept a copy of each
 stack offered, and the trade gave those copies, and took as many off each place, ignoring a place
 that was empty by then. A ready was for whatever was offered when it arrived. Each bag was then
 saved with its own player, after the next tick ([0013](0013-save-players-through-redis.md)).

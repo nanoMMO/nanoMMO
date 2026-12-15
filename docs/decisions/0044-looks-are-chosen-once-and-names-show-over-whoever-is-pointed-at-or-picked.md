@@ -36,7 +36,7 @@ throw an item away, and the map's line on clicking to walk.
   each a `TINYINT UNSIGNED NULL`, in the statement that makes the character (`Characters::Create`).
   It keeps any place that fits its column, up to 255 (`Characters::kMostLook`), and refuses one
   past that, saying "That isn't a look there is."
-- Each client wraps each place round to what its lists have (`FeaturesOf` in `client/animator.h`,
+- Each client wraps each place round to what its lists have (`FeaturesOf` in `client/figures/animator.h`,
   and `Characters::For` for the build). The figures and the rig are in `ClientHash`, so every
   client in a world has the same lists, and a place out of range is just another look, the same on
   every screen.
@@ -48,12 +48,12 @@ throw an item away, and the map's line on clicking to walk.
   its looks, as before, and nobody wakes up as someone else. The bots and the red-team client make
   their characters without looks, and theirs are picked the same way.
 - A name shows over a head while the pointer's on them (`PickAnyone`, by `Who`), or they're picked,
-  and otherwise only as the settings say (`ShowsName` in `client/nameplates.h`). The settings'
+  and otherwise only as the settings say (`ShowsName` in `client/figures/nameplates.h`). The settings'
   Interface page has "Names over heads", to show them always over monsters, other players, NPCs or
   you, each off to begin with, and with a name its health, its level and a guild, each on, kept as
   `Interface.nameplates` in `settings.txtpb`. An NPC with a quest for you shows its mark without its
   name.
-- The hints leave the screen for a help window, on H (`client/help_window.h`), with a page each for
+- The hints leave the screen for a help window, on H (`client/ui/help_window.h`), with a page each for
   moving, fighting, items, quests, guilds and duels, chat, and the keys, which are the settings'
   list (`BuildKeys`). The bag loses its count of slots used, and the map its line on clicking to
   walk. The game's name is over the login alone, the minimap loses its plate with the land's name,
@@ -116,7 +116,7 @@ throw an item away, and the map's line on clicking to walk.
 - Your own name doesn't show, unless You is on.
 - The land's name is the loading screen's as you arrive, and the map's title, and on the screen
   nowhere else.
-- The help is words in `client/help_window.cc`, which a change to how something plays has to change
+- The help is words in `client/ui/help_window.cc`, which a change to how something plays has to change
   too, as the content can't. The keys are one list, for the help and the settings.
 - Nothing points a new player to the help but its button in the bottom right, with H in its
   tooltip.

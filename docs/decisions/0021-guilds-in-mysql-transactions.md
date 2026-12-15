@@ -18,7 +18,7 @@ each player was saved by their own world, into Redis
   character, so a character is in one guild at most.
 - Each change is a transaction. Founding inserts the guild and its leader together. Every other
   change locks the guild's row first, `SELECT ... FOR UPDATE`, then the member's (`LockFor` in
-  `server/guilds.cc`), so changes to one guild happen one at a time, always in that order.
+  `server/world/guilds.cc`), so changes to one guild happen one at a time, always in that order.
 - A statement waits two seconds at most for a lock, and fails then as `Aborted`, and the player is
   told to try again.
 - Invitations are in Redis, as `guild_invite:<character>`, set with `SET ... NX EX 60`, so a

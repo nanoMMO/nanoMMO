@@ -12,14 +12,14 @@ showed the login screen and could go no further. Someone opening the game's webs
 to play it, and someone with a build should be able to without the servers running.
 
 The world's rules were in the world server, beside its database and network code, and what a
-player's inputs do and what they're shown were in `server/server.cc`.
+player's inputs do and what they're shown were in `server/net/server.cc`.
 
 ## Decision
 
 - The world's rules are a library, `nanommo_world`, without the database or the network. It holds
-  `World` and what it needs, `server/shown.h` for what each player is shown, and `server/inputs.h`
+  `World` and what it needs, `server/net/shown.h` for what each player is shown, and `server/world/inputs.h`
   for what their numbered inputs do and when. The world server links it, and so does the client.
-- `LocalConnection` (`client/local_connection.h`) is a `Link`, as `Connection` is, that runs a
+- `LocalConnection` (`client/net/local_connection.h`) is a `Link`, as `Connection` is, that runs a
   world of the client's own with that library. That world is the first land, its monsters and
   NPCs, and one player, at the server's 50-millisecond tick. Its inputs go through `Inputs` and
   `DoItem`, and its worlds through `ToProtocol`, `YouIn`, `BagOf` and `QuestsOf`, the server's own,
@@ -43,7 +43,7 @@ player's inputs do and what they're shown were in `server/server.cc`.
 ## Consequences
 
 - A change to the world's rules plays offline as it does online, from the same code and tests
-  (`server/shown_test.cc`, `server/inputs_test.cc`).
+  (`server/net/shown_test.cc`, `server/world/inputs_test.cc`).
 - The client carries the world's rules, which makes it, and the page, bigger.
 - What the servers own (accounts, saving, guilds, other players) has no offline version, and a
   player who plays offline and then online starts again online.

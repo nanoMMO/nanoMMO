@@ -61,23 +61,23 @@ curl localhost:8000/v1/completions -H 'Content-Type: application/json' \
 | Setting | Value | Where |
 |---|---|---|
 | Talking reach | 4 m, checked by client and server | `kTalkReach`, `common/content/npcs.h` |
-| Words used | the first 3, lowercased | `kStoryWords`, `server/stories.h` |
-| Rate | one story per 10 s per player, from a token bucket | `kStoryBurst`, `kStoryRefill`, `server/server.cc` |
-| Tokens | 100 at most | `kMaxTokens`, `server/storyteller.cc` |
-| Requests in flight | 16 server threads | `kThreads`, `server/storyteller.cc` (class in `server/storyteller.h`) |
-| Timeout | 10 s | `kTimeoutSeconds`, `server/storyteller.cc` |
+| Words used | the first 3, lowercased | `kStoryWords`, `server/world/stories.h` |
+| Rate | one story per 10 s per player, from a token bucket | `kStoryBurst`, `kStoryRefill`, `server/net/server.cc` |
+| Tokens | 100 at most | `kMaxTokens`, `server/world/storyteller.cc` |
+| Requests in flight | 16 server threads | `kThreads`, `server/world/storyteller.cc` (class in `server/world/storyteller.h`) |
+| Timeout | 10 s | `kTimeoutSeconds`, `server/world/storyteller.cc` |
 | Chat line | at most 200 bytes | `kMaxChatLength`, `common/protocol/chat.h` |
 | Host | `NANOMMO_STORYTELLER_HOST`, `127.0.0.1` by default, `storyteller` under Compose | |
 
 - A click casts a ray from the camera through the mouse (raylib's `GetScreenToWorldRay`), and the
   client picks the nearest talking NPC along it, by a box around where a person stands
-  (`GetRayCollisionBox`, `client/picking.h`), when you're within talking reach. The cursor turns
+  (`GetRayCollisionBox`, `client/render/picking.h`), when you're within talking reach. The cursor turns
   into a hand over one. Whether an NPC talks comes from its kind.
 - The words go to the server with your input, as `talk` with the NPC id. The server checks that the
   NPC is in your land, talks and is within 4 m, and cleans the words like a chat line
   ([Chat](gameplay.md#chat)).
 - The prompt is the one mvGPT learned from, `Words: dragon, castle, gold\nStory:`
-  (`server/stories.h`). Its vocabulary is the 10,000 commonest words of its stories, which has
+  (`server/world/stories.h`). Its vocabulary is the 10,000 commonest words of its stories, which has
   dragon, castle and sword, while words such as warden or healer reach it as unknown.
 - A player who is too far away or asks too soon gets an unnamed line saying so.
 - The server asks from its own 16 threads, which keeps the tick from waiting on the model. A story
