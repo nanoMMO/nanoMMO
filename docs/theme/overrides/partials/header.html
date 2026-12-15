@@ -21,7 +21,6 @@
       {% for item in nav.items if item.children %}
         <a href="{{ first_page(item) }}"{% if item.active %} aria-current="true"{% endif %}>{{ item.title }}</a>
       {% endfor %}
-      <a class="docs-elsewhere" href="{{ 'api/' | url }}">API</a>
       <a class="docs-elsewhere" href="{{ 'coverage/' | url }}">Coverage</a>
     </nav>
     <div class="docs-tools">

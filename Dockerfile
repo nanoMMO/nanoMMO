@@ -1,7 +1,7 @@
 FROM ubuntu:26.04 AS toolchain
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      build-essential cmake ninja-build ccache ca-certificates doxygen pkg-config git \
+      build-essential cmake ninja-build ccache ca-certificates pkg-config git \
       xorg-dev libgl1-mesa-dev xvfb xauth libgl1-mesa-dri \
       libmysqlclient-dev libsodium-dev libssl-dev openssl curl \
  && rm -rf /var/lib/apt/lists/*
@@ -243,25 +243,32 @@ RUN --mount=type=cache,id=ccache-debug,target=/root/.cache/ccache \
 # gdb runs a test of the world, and checks what the printers say.
 RUN ctest --preset debug -R GdbPrinters
 
-FROM build AS docs-build
-RUN cmake --build build --target docs
-
-# The docs' pages, which MkDocs makes from docs/ with Material for its theme, and the game's fonts.
+# The docs' pages, which MkDocs makes from docs/ with Material for its theme, and the game's fonts,
+# with the C++ API reference that docs/theme/api.py makes from the headers' comments, through
+# Doxygen's XML, under api/.
 FROM python:3.15-slim AS docs-site
 ENV NO_MKDOCS_2_WARNING=1
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends doxygen \
+ && rm -rf /var/lib/apt/lists/*
 RUN pip install --no-cache-dir mkdocs==1.6.1 mkdocs-material==9.8.2
 WORKDIR /src
 COPY mkdocs.yml ./
 COPY docs docs
 COPY assets/fonts assets/fonts
 # The items' and skills' pages show the protos and entries as they are.
-COPY common/content/*.proto common/content/*.txtpb common/content/
+COPY common common
+COPY server server
+COPY gateway gateway
+COPY client client
+COPY tools/bot tools/bot
+COPY tools/cheat tools/cheat
+COPY tools/cinema tools/cinema
 RUN mkdocs build --strict --site-dir /site
 
-# The docs, with the API's from Doxygen under api/.
+# The docs, API reference and all, for GitHub Pages.
 FROM scratch AS docs
 COPY --from=docs-site /site /
-COPY --from=docs-build /src/build/docs/html /api
 
 FROM python:3.15-slim AS lint
 RUN pip install --no-cache-dir clang-format==18.1.3 cpplint==2.0.2

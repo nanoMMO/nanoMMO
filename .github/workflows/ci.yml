@@ -143,9 +143,10 @@ jobs:
       - name: Build the runner's image
         run: docker build tools/runner
 
-      # The API docs and the coverage report are only published from a public
-      # repository, so a private one doesn't make them.
-      - name: Generate the API docs
+      # The docs, with their API reference, and the coverage report are
+      # published from a public repository alone, so a private one doesn't
+      # make them.
+      - name: Build the docs
         if: needs.gate.outputs.private == 'false'
         run: docker build --target docs --output site .
 

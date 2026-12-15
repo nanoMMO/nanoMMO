@@ -126,7 +126,7 @@ docker build --target server -t nanommo-server .
 docker build --target login -t nanommo-login .
 # The saver's image.
 docker build --target saver -t nanommo-saver .
-# The docs in site/, with the API's under site/api.
+# The docs in site/, with the C++ API reference under site/api.
 docker build --target docs --output site .
 ```
 

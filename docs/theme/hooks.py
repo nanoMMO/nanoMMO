@@ -1,12 +1,21 @@
 """Hooks for the docs site, named in mkdocs.yml. They fill the postmortems (newest first) and the
-decisions (in their index's groups) into the menu, point links that leave docs/ at GitHub, and copy
-the game's fonts from assets/fonts."""
+decisions (in their index's groups) into the menu, add the C++ API reference that api.py makes from
+the code, point links that leave docs/ at GitHub, and copy the game's fonts from assets/fonts."""
 
+import logging
 import posixpath
 import re
+import sys
 from pathlib import Path
 
 from mkdocs.structure.files import File
+
+sys.path.insert(0, str(Path(__file__).parent))
+import api as reference  # noqa: E402
+
+log = logging.getLogger("mkdocs.hooks.api")
+# The API reference, as api.py made it as the build started.
+API = None
 
 GITHUB = "https://github.com/nenuadrian/nanoMMO/blob/main/"
 
@@ -50,6 +59,18 @@ def on_config(config):
                 for i, page in enumerate(pages):
                     if isinstance(page, dict) and "postmortems/README.md" in page.values():
                         pages[i] = {next(iter(page)): postmortems(docs)}
+    global API
+    root = Path(config["config_file_path"]).parent
+    try:
+        API, pages = reference.make(root, docs / "theme" / "api.yml", config["nav"])
+    except Exception as error:  # Doxygen missing or failing: the rest of the docs still build.
+        log.warning("The API reference wasn't made: %s", error)
+        API = None
+        return config
+    for problem in API.problems:
+        log.warning("API reference: %s", problem)
+    API.pages = pages
+    config["nav"].append({"API": reference.nav(API)})
     return config
 
 
@@ -58,11 +79,21 @@ def on_files(files, config):
     for font in sorted(fonts.iterdir()):
         if font.suffix in (".ttf", ".txt"):
             files.append(File.generated(config, "assets/fonts/" + font.name, abs_src_path=str(font)))
+    if API is not None:
+        for path, content in API.pages.items():
+            files.append(File.generated(config, path, content=content))
     return files
 
 
 def on_page_markdown(markdown, page, config, files):
     folder = posixpath.dirname(page.file.src_uri)
+    if API is not None:
+        markdown, missing = reference.link(API, markdown, page.file.src_uri)
+        for name in missing:
+            log.warning("%s links to api:%s, which the API reference doesn't have", page.file.src_uri, name)
+        if not page.file.src_uri.startswith("api/"):
+            markdown = reference.autolink(API, markdown, page.file.src_uri)
+            markdown += reference.in_the_code(API, page.file.src_uri)
 
     def outside(match):
         target = match.group(2)

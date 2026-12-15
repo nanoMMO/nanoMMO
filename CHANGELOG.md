@@ -7,6 +7,15 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.9 (2026-12-15)
+
+- The C++ API reference is part of the docs site, in its navigation and its search, made from the
+  headers' comments through Doxygen's XML by `docs/theme/api.py`, with a page for each area of the
+  code that `docs/theme/api.yml` names and a link from each entry to its line on GitHub. Guide pages
+  end with an In the code table of their headers, and qualified names in backticks on them link to
+  their entries. Doxygen's own HTML, its CMake target and `docs/doxygen/` are gone
+  ([0065](docs/decisions/0065-the-api-reference-is-made-from-the-headers-into-the-docs-site-by-a-generator-of-our-own.md)).
+
 ## 0.118.8 (2026-12-15)
 
 - The README has an Observability section, with the server, traces and game dashboards, a trace

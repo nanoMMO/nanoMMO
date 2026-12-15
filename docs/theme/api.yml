@@ -1,0 +1,269 @@
+# The API reference's areas, which docs/theme/api.py makes a page of each, from the comments in their
+# headers. An area names the guide page that explains it, which links back to the area in its
+# "In the code" section, and its headers, by path without the .h. Each header in the code is in one
+# area, and a header that's in none, or in two, fails the docs' build.
+#
+# A guide page links to a class, a function or a header with a link to api:, such as
+# [`Server::Broadcast`](api:Server::Broadcast) or [the world](api:server/world.h).
+
+sections:
+  - title: Common
+    summary: The code the servers and the client share, from the game's content to the messages between them.
+    areas:
+      - page: content
+        title: Content
+        guide: content.md
+        intro: The content files' messages as the game reads them, with their checks, for the world servers and the clients alike.
+        headers: [common/content/*]
+      - page: protocol
+        title: Protocol
+        guide: networking.md
+        intro: What the clients and the servers say to each other, and how it's framed, split and kept secret on the way.
+        headers: [common/protocol/*]
+      - page: terrain
+        title: Terrain and paths
+        guide: island.md
+        intro: The lands' ground, made from noise, and the walkable squares that monsters and bots find their ways over.
+        headers: [common/terrain/*]
+      - page: spider
+        title: The spider
+        guide: spider.md
+        intro: The spider that learned to walk in MuJoCo, with its body, its gait and the policy that moves its legs.
+        headers: [common/spider/*]
+
+  - title: Servers
+    summary: The world servers, the login server, the saver and the gateway in front of the browsers.
+    areas:
+      - page: world
+        title: The world
+        guide: gameplay.md
+        intro: A land as a world server runs it, tick after tick, with its players, monsters and NPCs, and the fights, trades, duels and wars between them.
+        headers:
+          - server/world
+          - server/field
+          - server/copies
+          - server/inputs
+          - server/monsters
+          - server/npcs
+          - server/inventory
+          - server/levels
+          - server/walking
+          - server/history
+          - server/weather
+          - server/tick
+          - server/duels
+          - server/trades
+          - server/guilds
+          - server/wars
+          - server/battles
+          - server/stories
+          - server/storyteller
+      - page: world-server
+        title: The world server
+        guide: networking.md
+        intro: The world server around its worlds, which takes the players' messages and sends each of them what's near them, within a budget.
+        headers:
+          - server/server
+          - server/session
+          - server/listen
+          - server/interest
+          - server/shown
+          - server/remembered
+          - server/budget
+          - server/token_bucket
+          - server/threads
+      - page: login
+        title: Logins and accounts
+        guide: accounts.md
+        intro: The login server, with the accounts, characters, passwords and tokens it keeps, and the worlds it finds in Consul.
+        headers:
+          - server/login_server
+          - server/accounts
+          - server/characters
+          - server/password
+          - server/tokens
+          - server/consul
+      - page: saving
+        title: Saving
+        guide: saving.md
+        intro: How a player is kept from one session to the next, in MySQL and in Redis.
+        headers:
+          - server/players
+          - server/database
+          - server/redis
+      - page: observability
+        title: Metrics, traces and events
+        guide: monitoring.md
+        intro: What the servers tell Prometheus and Tempo, and the game's events, which the recorder takes to ClickHouse.
+        headers:
+          - server/metrics
+          - server/tracing
+          - server/events
+          - server/recorder
+      - page: gateway
+        title: The gateway
+        guide: web.md
+        intro: The gateway between a browser's WebSocket and the servers.
+        headers: [gateway/*]
+      - page: test-helpers
+        title: Test helpers
+        guide: checks.md
+        intro: The content and services the servers' tests run with.
+        headers:
+          - server/test_content
+          - server/test_services
+
+  - title: Client
+    summary: The client, in a window, in a browser or on a phone, from what it draws and plays to how it talks to the servers.
+    areas:
+      - page: client-world
+        title: The client's world
+        guide: networking.md
+        intro: Where the client's world comes from, a server or its own, and how it draws you ahead of the server and everyone else a moment behind.
+        headers:
+          - client/link
+          - client/connection
+          - client/local_connection
+          - client/websocket_link
+          - client/inbox
+          - client/prediction
+          - client/predicted_bag
+          - client/interpolation
+          - client/round_trip
+          - client/server_address
+          - client/servers
+          - client/authorities
+          - client/args
+      - page: rendering
+        title: Rendering
+        guide: graphics.md
+        intro: How the client draws the lands and everything on them, from the ground, the sea and the sky to the characters, their moves and the light and shadows over them.
+        headers:
+          - client/renderer
+          - client/scene
+          - client/graphics
+          - client/shadows
+          - client/postprocess
+          - client/outline
+          - client/offscreen
+          - client/glsl
+          - client/camera
+          - client/picking
+          - client/cursor
+          - client/atmosphere
+          - client/daylight
+          - client/sky
+          - client/sea
+          - client/ground
+          - client/chunks
+          - client/trees
+          - client/rocks
+          - client/palisade
+          - client/gate
+          - client/towers
+          - client/standards
+          - client/campfires
+          - client/weather
+          - client/cube
+          - client/triangles
+          - client/spread
+          - client/rig
+          - client/moves
+          - client/figures
+          - client/hair
+          - client/animator
+          - client/swords
+          - client/spiders
+          - client/item_previews
+          - client/reactions
+          - client/fx
+          - client/telegraphs
+          - client/combat_text
+          - client/nameplates
+          - client/loading
+      - page: sound
+        title: Sound
+        guide: graphics.md
+        intro: The music and the sounds, which the client makes from code as it starts, and plays from where they happen.
+        headers:
+          - client/audio
+          - client/sound
+          - client/synth
+          - client/soundboard
+          - client/soundscape
+          - client/ambience
+          - client/foley
+          - client/jukebox
+      - page: interface
+        title: The interface
+        guide: gameplay.md
+        intro: The screens before the world and the HUD and windows in it, drawn with ImGui in the game's own theme.
+        headers:
+          - client/gui
+          - client/theme
+          - client/icon
+          - client/layout
+          - client/safe_area
+          - client/settings
+          - client/menu
+          - client/login_screen
+          - client/characters
+          - client/character_screen
+          - client/death_screen
+          - client/player_frame
+          - client/boss_bar
+          - client/hotbar
+          - client/compass
+          - client/map
+          - client/battle_board
+          - client/chat_window
+          - client/bag_window
+          - client/craft_window
+          - client/duel_window
+          - client/guild_window
+          - client/herald_window
+          - client/help_window
+          - client/quest_window
+          - client/talk_window
+          - client/trade_window
+          - client/trainer_window
+      - page: translations
+        title: Translations
+        guide: translations.md
+        intro: The client's words in the language in use, from the PO files, with the servers' sentences translated as they come.
+        headers:
+          - client/translations
+          - client/messages
+          - client/names
+      - page: platform
+        title: Windows, browsers and phones
+        guide: phones.md
+        intro: What the client needs from where it runs, from its window and files to touch screens, keyboards and Android.
+        headers:
+          - client/window
+          - client/device
+          - client/files
+          - client/input
+          - client/touch
+          - client/text_bar
+          - client/text_field
+          - client/android/*
+
+  - title: Tools
+    summary: The bots that load the servers, the cheat that tests them and the cinema that films the game.
+    areas:
+      - page: bots
+        title: Bots
+        guide: benchmarking.md
+        intro: The bots that log in by the hundred and play, to load the servers for benchmarks and the dashboards.
+        headers: [tools/bot/*]
+      - page: cheat
+        title: The cheat
+        guide: networking.md
+        intro: A client that cheats, to check that the server catches it.
+        headers: [tools/cheat/*]
+      - page: cinema
+        title: Cinema
+        guide: cinema.md
+        intro: Films of the game from shots in a file, rendered frame by frame.
+        headers: [tools/cinema/*]

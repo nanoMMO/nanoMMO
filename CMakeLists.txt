@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(nanommo VERSION 0.118.8 LANGUAGES CXX)
+project(nanommo VERSION 0.118.9 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -421,40 +421,3 @@ if(NANOMMO_FUZZ)
   add_subdirectory(tools/fuzz)
 endif()
 
-find_package(Doxygen)
-if(DOXYGEN_FOUND AND NOT NANOMMO_CLIENT_ONLY)
-  FetchContent_Declare(
-    doxygen_awesome
-    URL https://github.com/jothepro/doxygen-awesome-css/archive/refs/tags/v2.5.0.tar.gz
-    URL_HASH SHA256=959b6e9369a0f5c7c0a9beba34b18a02bc5e788e68f6733975908f133a784dd5
-  )
-  FetchContent_MakeAvailable(doxygen_awesome)
-
-  set(DOXYGEN_PROJECT_NAME "nanoMMO")
-  set(DOXYGEN_PROJECT_BRIEF "Building an MMO: The Engineering Series")
-  set(DOXYGEN_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/docs)
-  # Doxygen documents the C++ code alone, as the pages in docs/ are the docs
-  # site's (mkdocs.yml), which this main page links to.
-  set(DOXYGEN_USE_MDFILE_AS_MAINPAGE ${CMAKE_SOURCE_DIR}/docs/doxygen/mainpage.md)
-  # A folder's README.md would be its page under Files.
-  set(DOXYGEN_IMPLICIT_DIR_DOCS NO)
-  set(DOXYGEN_EXTRACT_ALL YES)
-  set(DOXYGEN_EXCLUDE_PATTERNS *_test.cc)
-  # Each class, function and file links to its code, highlighted, at the line
-  # that defines it, and the code shows as it's written, comments and all.
-  set(DOXYGEN_SOURCE_BROWSER YES)
-  set(DOXYGEN_STRIP_CODE_COMMENTS NO)
-  # The menu, with links to the docs site and to the code on GitHub.
-  set(DOXYGEN_LAYOUT_FILE ${CMAKE_SOURCE_DIR}/docs/doxygen/layout.xml)
-  set(DOXYGEN_GENERATE_TREEVIEW YES)
-  set(DOXYGEN_DISABLE_INDEX NO)
-  set(DOXYGEN_FULL_SIDEBAR NO)
-  set(DOXYGEN_HTML_COLORSTYLE LIGHT)
-  set(DOXYGEN_HTML_EXTRA_STYLESHEET
-    ${doxygen_awesome_SOURCE_DIR}/doxygen-awesome.css
-    ${doxygen_awesome_SOURCE_DIR}/doxygen-awesome-sidebar-only.css
-  )
-  doxygen_add_docs(docs
-    docs/doxygen/mainpage.md
-    common server gateway tools/bot client tools/cheat tools/cinema)
-endif()

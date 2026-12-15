@@ -29,8 +29,8 @@ using Route = std::function<absl::StatusOr<Upstream>(std::string_view path)>;
 using WorldAddress = std::function<absl::StatusOr<std::string>(
     std::string_view public_host, uint16_t port)>;
 
-/// The gateway's two routes: /login to the login server, and
-/// /world/<host>/<port> to a world, only where the lookup finds one, so the
+/// The gateway's two routes: `/login` to the login server, and
+/// `/world/<host>/<port>` to a world, only where the lookup finds one, so the
 /// gateway connects pages to our servers and nothing else.
 Route Routes(Upstream login, WorldAddress world_address);
 

@@ -1347,6 +1347,65 @@ body {
   }
 }
 
+/* The API reference (docs/theme/api.py): under a class, its kind and its line on GitHub, then its
+   members as a list of definitions, each signature on a panel of its own with its line at the
+   right. */
+.md-typeset .api-meta {
+  margin-top: -0.4em;
+  font-size: 0.8rem;
+  color: var(--docs-muted);
+}
+.md-typeset .api-meta code {
+  background: none;
+  padding: 0;
+  color: var(--docs-muted);
+}
+.md-typeset dl dt[id] {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  margin-top: 1.1em;
+  padding: 0.35em 0.6em;
+  border-left: 2px solid var(--docs-rule-strong);
+  background: var(--docs-panel);
+  scroll-margin-top: calc(var(--docs-nav-height) + 1rem);
+}
+.md-typeset dl dt[id] > code {
+  flex: 1;
+  background: none;
+  padding: 0;
+  font-size: 0.78rem;
+  color: var(--docs-ink);
+  word-break: break-word;
+}
+.md-typeset dl dt[id]:target {
+  border-left-color: var(--docs-accent);
+  background: var(--docs-accent-low);
+}
+/* A member that's for its class's own use, which the guide may still explain. */
+.md-typeset .api-private {
+  flex: none;
+  font-size: 0.68rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--docs-faint);
+}
+.md-typeset .api-line {
+  flex: none;
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: var(--docs-faint);
+  text-decoration: none;
+}
+.md-typeset .api-line:hover {
+  color: var(--docs-link);
+}
+.md-typeset dl dt[id] + dd {
+  margin-top: 0.4em;
+  margin-left: 0.8rem;
+}
+
 @media print {
   .docs-foot {
     display: none;

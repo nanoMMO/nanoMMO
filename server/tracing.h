@@ -31,7 +31,7 @@ struct SpanContext {
 };
 
 /// The context as W3C Trace Context's traceparent writes it:
-/// 00-<trace id>-<span id>-01.
+/// `00-<trace id>-<span id>-01`.
 std::string Traceparent(const SpanContext& context);
 
 /// The context a traceparent names, or an InvalidArgument error for one that
