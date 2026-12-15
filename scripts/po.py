@@ -55,20 +55,20 @@ SERVER_KEYWORDS = {
 # each is looked up in: its kind, and its id where it has one
 # (client/i18n/names.h).
 CONTENT = [
-    ("common/content/items.txtpb", "items", "item", "An item's name."),
-    ("common/content/skills.txtpb", "skills", "skill", "A skill's name."),
-    ("common/content/monsters.txtpb", "kinds", "monster",
+    ("data/items.txtpb", "items", "item", "An item's name."),
+    ("data/skills.txtpb", "skills", "skill", "A skill's name."),
+    ("data/monsters.txtpb", "kinds", "monster",
      "A kind of monster's name."),
-    ("common/content/npcs.txtpb", "kinds", "npc", "An NPC's name."),
-    ("common/content/quests.txtpb", "quests", "quest", "A quest's name."),
-    ("common/content/recipes.txtpb", "recipes", "recipe", "A recipe's name."),
-    ("common/content/factions.txtpb", "factions", "faction",
+    ("data/npcs.txtpb", "kinds", "npc", "An NPC's name."),
+    ("data/quests.txtpb", "quests", "quest", "A quest's name."),
+    ("data/recipes.txtpb", "recipes", "recipe", "A recipe's name."),
+    ("data/factions.txtpb", "factions", "faction",
      "A faction's name, in Latin, which may stay as it is."),
-    ("common/content/campus.txtpb", "points", "point",
+    ("data/campus.txtpb", "points", "point",
      "A standard's name, in Campus Martius, which the chat has with \"the\"."),
-    ("common/content/figures.txtpb", "hairs", "hair",
+    ("data/figures.txtpb", "hairs", "hair",
      "A way to wear the hair."),
-    ("common/content/rig.txtpb", "builds", "build",
+    ("data/rig.txtpb", "builds", "build",
      "A build, a character's shape."),
 ]
 LANDS = "common/terrain/lands.h"
@@ -367,7 +367,7 @@ def from_content():
     # The kinds of monster a quest asks for so many of.
     counted = {
         field(field(quest, "kill", []), "monster")
-        for key, quest in read_text_format("common/content/quests.txtpb")
+        for key, quest in read_text_format("data/quests.txtpb")
         if key == "quests"
     }
     for path, list_field, kind, note in CONTENT:

@@ -1,4 +1,4 @@
-# proto-file: content/quests.proto
+# proto-file: common/content/quests.proto
 # proto-message: nanommo.quests.Quests
 
 # Givers are NPC kinds: 1 the Guard, 3 the Healer, 4 the Ash Warden. Monsters

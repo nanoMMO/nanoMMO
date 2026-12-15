@@ -1,6 +1,6 @@
 # NPCs
 
-Kinds of NPC, and where each NPC stands, are in `common/content/npcs.txtpb` (see [Content](content.md)).
+Kinds of NPC, and where each NPC stands, are in `data/npcs.txtpb` (see [Content](content.md)).
 NPCs stand near the middle of their land, where players start. The server leaves out an NPC whose
 ground isn't walkable, which another world seed can cause.
 

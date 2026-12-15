@@ -2214,13 +2214,13 @@ msgid "Campus Martius"
 msgstr ""
 
 #. An item's name.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 1"
 msgid "Sword"
 msgstr ""
 
 #. So many of an item, as the servers say it: $0 is how many.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 1"
 msgid "a Sword"
 msgid_plural "$0 Swords"
@@ -2228,13 +2228,13 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. An item's name.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 2"
 msgid "Health Potion"
 msgstr ""
 
 #. So many of an item, as the servers say it: $0 is how many.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 2"
 msgid "a Health Potion"
 msgid_plural "$0 Health Potions"
@@ -2242,13 +2242,13 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. An item's name.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 3"
 msgid "Bone"
 msgstr ""
 
 #. So many of an item, as the servers say it: $0 is how many.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 3"
 msgid "a Bone"
 msgid_plural "$0 Bones"
@@ -2256,13 +2256,13 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. An item's name.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 4"
 msgid "Leather Cap"
 msgstr ""
 
 #. So many of an item, as the servers say it: $0 is how many.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 4"
 msgid "a Leather Cap"
 msgid_plural "$0 Leather Caps"
@@ -2270,13 +2270,13 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. An item's name.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 5"
 msgid "Leather Tunic"
 msgstr ""
 
 #. So many of an item, as the servers say it: $0 is how many.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 5"
 msgid "a Leather Tunic"
 msgid_plural "$0 Leather Tunics"
@@ -2284,13 +2284,13 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. An item's name.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 6"
 msgid "Ash Blade"
 msgstr ""
 
 #. So many of an item, as the servers say it: $0 is how many.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 6"
 msgid "an Ash Blade"
 msgid_plural "$0 Ash Blades"
@@ -2298,13 +2298,13 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. An item's name.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 7"
 msgid "Ash Buckler"
 msgstr ""
 
 #. So many of an item, as the servers say it: $0 is how many.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 7"
 msgid "an Ash Buckler"
 msgid_plural "$0 Ash Bucklers"
@@ -2312,13 +2312,13 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. An item's name.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 8"
 msgid "Linen Shirt"
 msgstr ""
 
 #. So many of an item, as the servers say it: $0 is how many.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 8"
 msgid "a Linen Shirt"
 msgid_plural "$0 Linen Shirts"
@@ -2326,13 +2326,13 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. An item's name.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 9"
 msgid "Cloth Trousers"
 msgstr ""
 
 #. So many of an item, as the servers say it: $0 is how many.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 9"
 msgid "a pair of Cloth Trousers"
 msgid_plural "$0 pairs of Cloth Trousers"
@@ -2340,13 +2340,13 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. An item's name.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 10"
 msgid "Plain Shoes"
 msgstr ""
 
 #. So many of an item, as the servers say it: $0 is how many.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 10"
 msgid "a pair of Plain Shoes"
 msgid_plural "$0 pairs of Plain Shoes"
@@ -2354,13 +2354,13 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. An item's name.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 11"
 msgid "Leather Boots"
 msgstr ""
 
 #. So many of an item, as the servers say it: $0 is how many.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 11"
 msgid "a pair of Leather Boots"
 msgid_plural "$0 pairs of Leather Boots"
@@ -2368,13 +2368,13 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. An item's name.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 12"
 msgid "Bone Buckler"
 msgstr ""
 
 #. So many of an item, as the servers say it: $0 is how many.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 12"
 msgid "a Bone Buckler"
 msgid_plural "$0 Bone Bucklers"
@@ -2382,13 +2382,13 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. An item's name.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 13"
 msgid "Bone Sword"
 msgstr ""
 
 #. So many of an item, as the servers say it: $0 is how many.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 13"
 msgid "a Bone Sword"
 msgid_plural "$0 Bone Swords"
@@ -2396,109 +2396,109 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 1"
 msgid "Thrust"
 msgstr ""
 
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 2"
 msgid "Kick"
 msgstr ""
 
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 3"
 msgid "Second Wind"
 msgstr ""
 
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 4"
 msgid "Whirlwind"
 msgstr ""
 
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 5"
 msgid "Strike"
 msgstr ""
 
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 6"
 msgid "Earthsplitter"
 msgstr ""
 
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 7"
 msgid "Frost Nova"
 msgstr ""
 
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 8"
 msgid "Searing Arc"
 msgstr ""
 
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 9"
 msgid "Stormcaller"
 msgstr ""
 
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 15"
 msgid "Return Cut"
 msgstr ""
 
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 16"
 msgid "Overhead Cut"
 msgstr ""
 
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 10"
 msgid "Phantom Rush"
 msgstr ""
 
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 12"
 msgid "Skyrend"
 msgstr ""
 
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 11"
 msgid "Tempest Flurry"
 msgstr ""
 
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 13"
 msgid "Cyclone"
 msgstr ""
 
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 14"
 msgid "Severing Moon"
 msgstr ""
 
 #. A kind of monster's name.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 1"
 msgid "Skeleton"
 msgstr ""
 
 #. So many of a kind of monster, as a quest asks for: $0 is how many.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 1"
 msgid "$0 Skeleton"
 msgid_plural "$0 Skeletons"
@@ -2506,13 +2506,13 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. A kind of monster's name.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 2"
 msgid "Ash Skeleton"
 msgstr ""
 
 #. So many of a kind of monster, as a quest asks for: $0 is how many.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 2"
 msgid "$0 Ash Skeleton"
 msgid_plural "$0 Ash Skeletons"
@@ -2520,19 +2520,19 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. A monster's skill.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 2 skill 1"
 msgid "Ground Slam"
 msgstr ""
 
 #. A kind of monster's name.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 3"
 msgid "Crypt Skeleton"
 msgstr ""
 
 #. So many of a kind of monster, as a quest asks for: $0 is how many.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 3"
 msgid "$0 Crypt Skeleton"
 msgid_plural "$0 Crypt Skeletons"
@@ -2540,319 +2540,319 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. A monster's skill.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 3 skill 1"
 msgid "Bone Sweep"
 msgstr ""
 
 #. A kind of monster's name.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 4"
 msgid "Bone Colossus"
 msgstr ""
 
 #. A monster's skill.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 4 skill 1"
 msgid "Bone Storm"
 msgstr ""
 
 #. A monster's skill.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 4 skill 2"
 msgid "Colossal Slam"
 msgstr ""
 
 #. A monster's skill.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 4 skill 3"
 msgid "Grave Sweep"
 msgstr ""
 
 #. A monster's skill.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 4 skill 4"
 msgid "Bone Lance"
 msgstr ""
 
 #. A kind of monster's name.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 5"
 msgid "Warden of Mars"
 msgstr ""
 
 #. A monster's skill.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 5 skill 1"
 msgid "Colossal Slam"
 msgstr ""
 
 #. A monster's skill.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 5 skill 2"
 msgid "Grave Sweep"
 msgstr ""
 
 #. A kind of monster's name.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 6"
 msgid "Guardian"
 msgstr ""
 
 #. A monster's skill.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 6 skill 1"
 msgid "Colossal Slam"
 msgstr ""
 
 #. A monster's skill.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 6 skill 2"
 msgid "Grave Sweep"
 msgstr ""
 
 #. A monster's skill.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 6 skill 3"
 msgid "Bone Lance"
 msgstr ""
 
 #. A kind of monster's name.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 7"
 msgid "Tower"
 msgstr ""
 
 #. A kind of monster's name.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 8"
 msgid "Spider"
 msgstr ""
 
 #. A kind of monster's name.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 9"
 msgid "Brood Mother"
 msgstr ""
 
 #. A monster's skill.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 9 skill 1"
 msgid "Venom Spray"
 msgstr ""
 
 #. A monster's skill.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 9 skill 2"
 msgid "Web Slam"
 msgstr ""
 
 #. An NPC's name.
-#: common/content/npcs.txtpb
+#: data/npcs.txtpb
 msgctxt "npc 1"
 msgid "Guard"
 msgstr ""
 
 #. An NPC's name.
-#: common/content/npcs.txtpb
+#: data/npcs.txtpb
 msgctxt "npc 2"
 msgid "Merchant"
 msgstr ""
 
 #. An NPC's name.
-#: common/content/npcs.txtpb
+#: data/npcs.txtpb
 msgctxt "npc 3"
 msgid "Healer"
 msgstr ""
 
 #. An NPC's name.
-#: common/content/npcs.txtpb
+#: data/npcs.txtpb
 msgctxt "npc 4"
 msgid "Ash Warden"
 msgstr ""
 
 #. An NPC's name.
-#: common/content/npcs.txtpb
+#: data/npcs.txtpb
 msgctxt "npc 5"
 msgid "Storyteller"
 msgstr ""
 
 #. An NPC's name.
-#: common/content/npcs.txtpb
+#: data/npcs.txtpb
 msgctxt "npc 6"
 msgid "Trainer"
 msgstr ""
 
 #. An NPC's name.
-#: common/content/npcs.txtpb
+#: data/npcs.txtpb
 msgctxt "npc 7"
 msgid "Herald of Concordia"
 msgstr ""
 
 #. An NPC's name.
-#: common/content/npcs.txtpb
+#: data/npcs.txtpb
 msgctxt "npc 8"
 msgid "Herald of Fortuna"
 msgstr ""
 
 #. An NPC's name.
-#: common/content/npcs.txtpb
+#: data/npcs.txtpb
 msgctxt "npc 9"
 msgid "Herald of Victoria"
 msgstr ""
 
 #. A quest's name.
-#: common/content/quests.txtpb
+#: data/quests.txtpb
 msgctxt "quest 1"
 msgid "Bones by the Gate"
 msgstr ""
 
 #. What a quest's giver says, giving it.
-#: common/content/quests.txtpb
+#: data/quests.txtpb
 msgctxt "quest 1"
 msgid "Skeletons climb out of the ground around the gate, and they don't stay down for long. Put three of them back, and I'll see you're paid for it."
 msgstr ""
 
 #. A quest's name.
-#: common/content/quests.txtpb
+#: data/quests.txtpb
 msgctxt "quest 2"
 msgid "Ash and Bone"
 msgstr ""
 
 #. What a quest's giver says, giving it.
-#: common/content/quests.txtpb
+#: data/quests.txtpb
 msgctxt "quest 2"
 msgid "The lava keeps something burning in the bones out here. Five Ash Skeletons, and the Ashlands owe you a shield."
 msgstr ""
 
 #. A quest's name.
-#: common/content/quests.txtpb
+#: data/quests.txtpb
 msgctxt "quest 3"
 msgid "Rest for the Crypt"
 msgstr ""
 
 #. What a quest's giver says, giving it.
-#: common/content/quests.txtpb
+#: data/quests.txtpb
 msgctxt "quest 3"
 msgid "Whoever was buried in the Crypt deserves to rest. Four of its skeletons, and I'll make sure you have something to drink on the way back."
 msgstr ""
 
 #. A recipe's name.
-#: common/content/recipes.txtpb
+#: data/recipes.txtpb
 msgctxt "recipe 1"
 msgid "Carve a Bone Buckler"
 msgstr ""
 
 #. A recipe's name.
-#: common/content/recipes.txtpb
+#: data/recipes.txtpb
 msgctxt "recipe 2"
 msgid "Bind a Bone Sword"
 msgstr ""
 
 #. A recipe's name.
-#: common/content/recipes.txtpb
+#: data/recipes.txtpb
 msgctxt "recipe 3"
 msgid "Temper an Ash Blade"
 msgstr ""
 
 #. A faction's name, in Latin, which may stay as it is.
-#: common/content/factions.txtpb
+#: data/factions.txtpb
 msgctxt "faction 1"
 msgid "Concordia"
 msgstr ""
 
 #. A faction's name, in Latin, which may stay as it is.
-#: common/content/factions.txtpb
+#: data/factions.txtpb
 msgctxt "faction 2"
 msgid "Fortuna"
 msgstr ""
 
 #. A faction's name, in Latin, which may stay as it is.
-#: common/content/factions.txtpb
+#: data/factions.txtpb
 msgctxt "faction 3"
 msgid "Victoria"
 msgstr ""
 
 #. A standard's name, in Campus Martius, which the chat has with "the".
-#: common/content/campus.txtpb
+#: data/campus.txtpb
 msgctxt "point 1"
 msgid "Eagle"
 msgstr ""
 
 #. A standard's name, in Campus Martius, which the chat has with "the".
-#: common/content/campus.txtpb
+#: data/campus.txtpb
 msgctxt "point 2"
 msgid "Wolf"
 msgstr ""
 
 #. A standard's name, in Campus Martius, which the chat has with "the".
-#: common/content/campus.txtpb
+#: data/campus.txtpb
 msgctxt "point 3"
 msgid "Horse"
 msgstr ""
 
 #. A standard's name, in Campus Martius, which the chat has with "the".
-#: common/content/campus.txtpb
+#: data/campus.txtpb
 msgctxt "point 4"
 msgid "Boar"
 msgstr ""
 
 #. A way to wear the hair.
-#: common/content/figures.txtpb
+#: data/figures.txtpb
 msgctxt "hair"
 msgid "Short"
 msgstr ""
 
 #. A way to wear the hair.
-#: common/content/figures.txtpb
+#: data/figures.txtpb
 msgctxt "hair"
 msgid "Long"
 msgstr ""
 
 #. A way to wear the hair.
-#: common/content/figures.txtpb
+#: data/figures.txtpb
 msgctxt "hair"
 msgid "Tied back"
 msgstr ""
 
 #. A way to wear the hair.
-#: common/content/figures.txtpb
+#: data/figures.txtpb
 msgctxt "hair"
 msgid "Short, with a beard"
 msgstr ""
 
 #. A way to wear the hair.
-#: common/content/figures.txtpb
+#: data/figures.txtpb
 msgctxt "hair"
 msgid "Bald, with a beard"
 msgstr ""
 
 #. A way to wear the hair.
-#: common/content/figures.txtpb
+#: data/figures.txtpb
 msgctxt "hair"
 msgid "Bald"
 msgstr ""
 
 #. A build, a character's shape.
-#: common/content/rig.txtpb
+#: data/rig.txtpb
 msgctxt "build"
 msgid "Slight"
 msgstr ""
 
 #. A build, a character's shape.
-#: common/content/rig.txtpb
+#: data/rig.txtpb
 msgctxt "build"
 msgid "Broad"
 msgstr ""
 
 #. A build, a character's shape.
-#: common/content/rig.txtpb
+#: data/rig.txtpb
 msgctxt "build"
 msgid "Strong"
 msgstr ""
 
 #. A build, a character's shape.
-#: common/content/rig.txtpb
+#: data/rig.txtpb
 msgctxt "build"
 msgid "Heavy"
 msgstr ""

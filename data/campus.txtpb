@@ -1,4 +1,4 @@
-# proto-file: content/campus.proto
+# proto-file: common/content/campus.proto
 # proto-message: nanommo.campus.Campus
 
 # Every day at seven in the evening, UTC, for half an hour, as long as a guild

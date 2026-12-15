@@ -1,9 +1,9 @@
 # Content
 
-The game content is data in `common/content`, which the world servers, the client and the bots read.
-Each file is in protobuf text format, with its schema beside it, and its first two lines,
-`# proto-file:` and `# proto-message:`, name that schema for editors and tools that check text protos
-and complete their fields.
+The game content is data in `data/`, which the world servers, the client and the bots read. Each
+file is in protobuf text format, with its schema in `common/content` beside the code that reads it,
+and its first two lines, `# proto-file:` and `# proto-message:`, name that schema for editors and
+tools that check text protos and complete their fields.
 
 | File | Schema | Holds | See |
 |---|---|---|---|
@@ -173,7 +173,7 @@ Once all files are read, `CheckContent` checks references across them.
 
 | Reader | Content folder |
 |---|---|
-| world servers and bots, from a checkout | `common/content` in the repository they were built from |
+| world servers and bots, from a checkout | `data` in the repository they were built from |
 | world servers, from the servers' download | `content` beside them |
 | world servers and bots, with `NANOMMO_CONTENT` set | that folder, which their images set to their own copy in `/usr/local/share/nanommo/content` |
 | client | the copy the build puts next to it |

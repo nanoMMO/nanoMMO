@@ -8,10 +8,10 @@ with its name (see [Content](content.md) and
 
 | Look | List |
 |---|---|
-| Build | `builds` in `common/content/rig.txtpb` |
-| Skin | `skins` in `common/content/figures.txtpb` |
-| Hair | `hairs` in `common/content/figures.txtpb` |
-| Hair colour | `hair_colors` in `common/content/figures.txtpb` |
+| Build | `builds` in `data/rig.txtpb` |
+| Skin | `skins` in `data/figures.txtpb` |
+| Hair | `hairs` in `data/figures.txtpb` |
+| Hair colour | `hair_colors` in `data/figures.txtpb` |
 | Shirt | The player colours the Linen Shirt is dyed in |
 
 New looks start random. Characters made before 0.94.0, and the bots, take their looks from their id,
@@ -20,7 +20,7 @@ while those made with 0.94.0 take the shirt alone from it.
 ## Monsters, health and levels
 
 Monsters are skeletons on the player rig, which walk, run, stand and fall as the players do. Their
-body in `common/content/monsters.txtpb` has a bone for each human one plus ribs, hips and a
+body in `data/monsters.txtpb` has a bone for each human one plus ribs, hips and a
 head-sized skull, in an off white that the kind tints. A kind's look names the body, its height, the
 item held in the right hand (drawn as a player's sword is) and the skill whose move it swings with.
 Skeletons play Strike's move once per swing, timed for the monster's own hit. Until 0.116.7 they were
@@ -36,7 +36,7 @@ the client walks with a gait and inverse kinematics of its own ([The spider](spi
 | Spider | 1 | 40 | 40 | 4 | 0.9 s, 0.6 s | 1.6 m | 3 m | 4 m | 4 m | 1–4 |
 | Brood Mother | 10 | 4000 | 600 | 16 | 1.4 s, 0.9 s | 3.5 m | 8 m | 20 m | 2 m | 30–70 |
 
-The values come from the `fight` and `gold` of the kinds in `common/content/monsters.txtpb` (see
+The values come from the `fight` and `gold` of the kinds in `data/monsters.txtpb` (see
 [Content](content.md)).
 
 #### Spawning and wandering
@@ -266,7 +266,7 @@ heavier, while its strike follows its kind's swing, the front legs stabbing down
 
 A skill is a move with a cooldown. All players know Strike, the swings it chains into on Space, and
 Thrust from the start, and learn the others from a trainer (see [Learning skills](#learning-skills)).
-For now, while they're tried out, all sixteen in `common/content/skills.txtpb` are from level one.
+For now, while they're tried out, all sixteen in `data/skills.txtpb` are from level one.
 
 | Skill | From level | Cooldown | What it does |
 |---|---|---|---|
@@ -423,7 +423,7 @@ their kind in the monsters file.
 ## Quests
 
 Quest givers are NPCs who ask for kills of one monster kind. Quests are entries in
-`common/content/quests.txtpb`, with a name, the NPC kind of its giver, what they say, the kind
+`data/quests.txtpb`, with a name, the NPC kind of its giver, what they say, the kind
 and count to kill, and the experience and prizes (see [Content](content.md)). A new quest of the same
 sort needs no code.
 
@@ -595,7 +595,7 @@ start or stop three times at once, then once a second, and crafting can't start 
 its players to its next instance. The current recipe and its progress come in the player's own part
 of each world, as the respawn wait does (see [Networking](networking.md#what-crafting-sends)). Each
 item made is a `craft` analytics event, with the item and count. Recipes are entries in
-`common/content/recipes.txtpb` (see [Content](content.md)), and a new one needs no code.
+`data/recipes.txtpb` (see [Content](content.md)), and a new one needs no code.
 
 ## Duels
 
@@ -680,7 +680,7 @@ a victim scores once per five minutes, and nobody leaves a war is
 
 ## Factions
 
-Three factions are defined in `common/content/factions.txtpb`, each with an id, a colour and a herald,
+Three factions are defined in `data/factions.txtpb`, each with an id, a colour and a herald,
 which is an NPC kind (see [Content](content.md)).
 
 | Id | Faction | Colour | Herald (NPC kind) |
@@ -712,9 +712,9 @@ Campus Martius is a battlefield where the factions fight, run by a world instanc
 
 | | |
 |---|---|
-| Hours | 19:00 UTC daily, for 30 minutes (`openings` and `minutes` in `common/content/campus.txtpb`) |
+| Hours | 19:00 UTC daily, for 30 minutes (`openings` and `minutes` in `data/campus.txtpb`) |
 | Server | the world's instance with `NANOMMO_CAMPUS=1` ([Worlds](worlds.md#campus-martius)) |
-| Land | `Campus Martius` in `common/terrain/lands.h`, the world's seed + 3000, a 56 m clearing (`clearing` in `common/content/world.txtpb`) |
+| Land | `Campus Martius` in `common/terrain/lands.h`, the world's seed + 3000, a 56 m clearing (`clearing` in `data/world.txtpb`) |
 | Bases | 40 m from the centre, Concordia's north, Fortuna's south-east, Victoria's south-west |
 | Respawn | at your base, at full health, 10 s after death |
 | Admin | can open it out of hours ([Deployment](deployment.md#campus-martius)) |

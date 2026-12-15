@@ -13,7 +13,7 @@ services:
       target: debug
     entrypoint: ["/src/build-debug/bin/nanommo_server"]
     environment:
-      NANOMMO_CONTENT: /src/common/content
+      NANOMMO_CONTENT: /src/data
     # gdb attaching to a process it didn't start. Ubuntu's kernel lets it only
     # with this capability, while Docker Desktop's needs none.
     cap_add:
@@ -35,7 +35,7 @@ services:
       target: debug
     entrypoint: ["/src/build-debug/bin/nanommo_server"]
     environment:
-      NANOMMO_CONTENT: /src/common/content
+      NANOMMO_CONTENT: /src/data
     cap_add:
       - SYS_PTRACE
     security_opt:

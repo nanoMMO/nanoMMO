@@ -1,4 +1,4 @@
-# proto-file: content/monsters.proto
+# proto-file: common/content/monsters.proto
 # proto-message: nanommo.monsters.Monsters
 
 kinds {

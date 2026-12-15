@@ -92,7 +92,7 @@ RUN apt-get update \
 
 FROM runtime AS server
 COPY --from=test /src/build/bin/nanommo_server /usr/local/bin/
-COPY common/content/*.txtpb /usr/local/share/nanommo/content/
+COPY data/*.txtpb /usr/local/share/nanommo/content/
 ENV NANOMMO_CONTENT=/usr/local/share/nanommo/content
 USER ubuntu
 EXPOSE 7777 7777/udp 9464
@@ -126,7 +126,7 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends libssl3t64 \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=test /src/build/bin/nanommo_bot /usr/local/bin/
-COPY common/content/*.txtpb /usr/local/share/nanommo/content/
+COPY data/*.txtpb /usr/local/share/nanommo/content/
 ENV NANOMMO_CONTENT=/usr/local/share/nanommo/content
 USER ubuntu
 ENTRYPOINT ["nanommo_bot"]
@@ -144,7 +144,7 @@ ENTRYPOINT ["certificates.sh"]
 FROM scratch AS server-package
 COPY --from=test /src/build/bin/nanommo_server /src/build/bin/nanommo_login \
      /src/build/bin/nanommo_saver /src/build/bin/nanommo_gateway /bin/
-COPY common/content/*.txtpb /content/
+COPY data/*.txtpb /content/
 COPY scripts/certificates.sh /scripts/
 
 # The Linux client for a release, from docker build --target client-package
@@ -216,7 +216,7 @@ RUN mkdir /opt/flamegraph \
  && rm /tmp/*.tar.gz
 ENV PATH=/opt/flamegraph:$PATH
 COPY --from=profile-build /src/build-profile/bin/nanommo_server /usr/local/bin/
-COPY common/content/*.txtpb /usr/local/share/nanommo/content/
+COPY data/*.txtpb /usr/local/share/nanommo/content/
 ENV NANOMMO_CONTENT=/usr/local/share/nanommo/content
 COPY tools/bench/profile.sh /usr/local/bin/
 EXPOSE 7777 7777/udp 9464 8086
@@ -257,6 +257,7 @@ COPY mkdocs.yml ./
 COPY docs docs
 # The items' and skills' pages show the protos and entries as they are.
 COPY common common
+COPY data data
 COPY server server
 COPY gateway gateway
 COPY client client

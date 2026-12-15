@@ -7,6 +7,15 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.15 (2026-12-15)
+
+- The game's data, the eleven `.txtpb` files of items, monsters, quests and the rest, is in `data/`
+  at the top of the repository, while their schemas stay in `common/content` with the code that
+  reads and checks them. The servers, the bots and the tests read `data` from a checkout, and the
+  images, downloads and client builds keep their `content` folder. The files' `# proto-file:` lines
+  name their schemas by the path they are imported by, `common/content/...`, which they lacked since
+  0.116.3.
+
 ## 0.118.14 (2026-12-15)
 
 - The API reference lists a class's members in the order of its header, where its private members

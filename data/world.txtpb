@@ -1,4 +1,4 @@
-# proto-file: content/world.proto
+# proto-file: common/content/world.proto
 # proto-message: nanommo.world.World
 
 # What each land has where its own entry below is silent. A part that a land

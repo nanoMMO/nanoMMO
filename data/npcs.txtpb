@@ -1,4 +1,4 @@
-# proto-file: content/npcs.proto
+# proto-file: common/content/npcs.proto
 # proto-message: nanommo.npcs.Npcs
 
 # People like the players, with skin and hair from the figures file. Hairs are 0

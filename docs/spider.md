@@ -91,7 +91,7 @@ Why it took four runs is in [decision 64](decisions/0064-the-spider-walks-with-a
 
 ## In the game
 
-The Spider is a monster of the Meadows (kind 8 in `common/content/monsters.txtpb`), two near the
+The Spider is a monster of the Meadows (kind 8 in `data/monsters.txtpb`), two near the
 start and sixteen at a camp, which the server moves as it moves the skeletons, at 1.8 m/s when it
 walks and 3.1 when it runs. Its look is `spider`, which the server doesn't read. The client draws it
 from the model's body, five times the size of `common/spider/model.cc`, about 2.8 m across, with the

@@ -13,7 +13,7 @@ target_link_libraries(nanommo_terrain_tests PRIVATE
   nanommo_terrain nanommo_content GTest::gtest_main
 )
 target_compile_definitions(nanommo_terrain_tests PRIVATE
-  NANOMMO_CONTENT="${PROJECT_SOURCE_DIR}/common/content"
+  NANOMMO_CONTENT="${PROJECT_SOURCE_DIR}/data"
 )
 
 include(GoogleTest)

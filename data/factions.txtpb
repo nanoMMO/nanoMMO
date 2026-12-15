@@ -1,4 +1,4 @@
-# proto-file: content/factions.proto
+# proto-file: common/content/factions.proto
 # proto-message: nanommo.factions.Factions
 
 # Three of them, named in Latin, after the Roman gods of harmony, luck and

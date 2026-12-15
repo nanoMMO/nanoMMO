@@ -16,7 +16,7 @@ struct Place {
 };
 
 /// A land's identity. What its island is like, and what grows and stands on
-/// it, is in the content's world file (common/content/world.txtpb).
+/// it, is in the content's world file (data/world.txtpb).
 struct Land {
   const char* name;
   /// Added to the world's seed, so that each land has an island of its own.

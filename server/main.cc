@@ -101,7 +101,7 @@ int main(int argc, char* argv[]) {
   // As its world's Campus Martius, it runs the battle land alone.
   const bool campus = nanommo::Setting("NANOMMO_CAMPUS", "") == "1";
   const absl::StatusOr<nanommo::Content> content = nanommo::ReadContent(
-      nanommo::FileSetting("NANOMMO_CONTENT", "common/content", "content"));
+      nanommo::FileSetting("NANOMMO_CONTENT", "data", "content"));
   if (!content.ok()) {
     std::cerr << "nanommo server: " << content.status() << "\n";
     return 1;

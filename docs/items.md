@@ -1,6 +1,6 @@
 # Items
 
-An item is an entry in `common/content/items.txtpb`, in protobuf text format, whose schema is
+An item is an entry in `data/items.txtpb`, in protobuf text format, whose schema is
 `common/content/items.proto`. It has parts and no type. The server reads the parts that change the
 game (`weapon`, `use`, `equip`, `rolls`, `stack`), and the client reads its `look`, which makes an
 item that combines existing parts a new entry without new code. The pictures of all items, drawn by
@@ -54,13 +54,13 @@ model comes from the first of these that the look has.
 The Health Potion stacks ten to a slot, heals 40 with a 10 s cooldown, and is drawn as a red flask.
 
 ```protobuf
---8<-- "common/content/items.txtpb:potion"
+--8<-- "data/items.txtpb:potion"
 ```
 
 The Bone Sword is a weapon in the main hand, with its own blade and bone-white colours.
 
 ```protobuf
---8<-- "common/content/items.txtpb:bone-sword"
+--8<-- "data/items.txtpb:bone-sword"
 ```
 
 ## Adding an item

@@ -49,7 +49,7 @@ if(ANDROID)
     ${ANDROID_NDK}/sources/android/native_app_glue)
 endif()
 
-file(GLOB content_files CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/common/content/*.txtpb)
+file(GLOB content_files CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/data/*.txtpb)
 add_custom_target(nanommo_client_assets ALL
   COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
     ${CMAKE_CURRENT_SOURCE_DIR}/assets/music
@@ -170,7 +170,7 @@ add_executable(nanommo_client_tests
 target_link_libraries(nanommo_client_tests PRIVATE nanommo_client_core GTest::gtest_main)
 add_dependencies(nanommo_client_tests nanommo_client_assets)
 target_compile_definitions(nanommo_client_tests PRIVATE
-  NANOMMO_CONTENT="${PROJECT_SOURCE_DIR}/common/content"
+  NANOMMO_CONTENT="${PROJECT_SOURCE_DIR}/data"
   NANOMMO_PO="${CMAKE_CURRENT_SOURCE_DIR}/po"
 )
 

@@ -10,7 +10,7 @@ target_link_libraries(nanommo_bot PRIVATE nanommo_bot_core prometheus-cpp::pull)
 add_executable(nanommo_bot_tests backoff_test.cc bag_test.cc campus_test.cc factions_test.cc quests_test.cc wander_test.cc war_test.cc)
 target_link_libraries(nanommo_bot_tests PRIVATE nanommo_bot_core GTest::gtest_main)
 target_compile_definitions(nanommo_bot_tests PRIVATE
-  NANOMMO_CONTENT="${PROJECT_SOURCE_DIR}/common/content"
+  NANOMMO_CONTENT="${PROJECT_SOURCE_DIR}/data"
 )
 
 include(GoogleTest)

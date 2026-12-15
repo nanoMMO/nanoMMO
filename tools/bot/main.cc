@@ -404,7 +404,7 @@ int main(int argc, char* argv[]) {
   }
 
   const absl::StatusOr<nanommo::Content> content = nanommo::ReadContent(
-      nanommo::FileSetting("NANOMMO_CONTENT", "common/content", "content"));
+      nanommo::FileSetting("NANOMMO_CONTENT", "data", "content"));
   if (!content.ok()) {
     std::cerr << "nanommo bot: " << content.status() << "\n";
     return 1;

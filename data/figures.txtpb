@@ -1,4 +1,4 @@
-# proto-file: content/figures.proto
+# proto-file: common/content/figures.proto
 # proto-message: nanommo.figures.Figures
 
 # A player is a person under their clothes, a limb per arm and leg bone, flat

@@ -150,7 +150,8 @@ markdown_extensions:
   - pymdownx.inlinehilite
   - pymdownx.keys
   - pymdownx.snippets:
-      # The items' and skills' pages show the protos and entries from common/content as they are.
+      # The items' and skills' pages show the protos from common/content and the entries from data
+      # as they are.
       base_path: ["."]
       check_paths: true
   - pymdownx.superfences

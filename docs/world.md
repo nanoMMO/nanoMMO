@@ -1,6 +1,6 @@
 # The world file
 
-`common/content/world.txtpb` describes each land's island and what stands on it, with its schema in
+`data/world.txtpb` describes each land's island and what stands on it, with its schema in
 `common/content/world.proto`. The lands themselves, their names, seeds and which of them is a dungeon
 or the battle land, stay in `common/terrain/lands.h`, as do the gates, which the server's teleports,
 the bots and the client read before content is loaded. The world servers, the clients, the bots and

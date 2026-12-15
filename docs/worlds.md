@@ -16,7 +16,7 @@ A world takes its port as its first argument (7777 by default), and the rest fro
 | `NANOMMO_PUBLIC_HOST` | `localhost` | Where players reach it, on its port; Compose takes it from your shell |
 | `NANOMMO_METRICS_PORT` | `9464` | Where Prometheus reaches its metrics, which a second world on the machine needs another of |
 | `NANOMMO_CONSUL_HOST` | `127.0.0.1` | Where Consul is, on port 8500 |
-| `NANOMMO_CONTENT` | `common/content` | The content folder, in the repository it was built from, or `content` beside the programs in a download (see [Content](content.md)); the image has its own |
+| `NANOMMO_CONTENT` | `data` | The content folder, in the repository it was built from, or `content` beside the programs in a download (see [Content](content.md)); the image has its own |
 | `NANOMMO_CAMPUS` | none | `1` makes it its world's Campus Martius, which runs the battle land alone |
 | `NANOMMO_GAME_MASTERS` | none | The characters whose game masters' commands the server takes, such as `/tp`, `/invisible` and `/battle`, by name, with commas between them (see [Game masters](gameplay.md#game-masters)) |
 
@@ -146,7 +146,7 @@ them. A player goes there and back as a handover moves them (`Server::Move`), an
 leave saves them, issues a token, passes the lease on and sends a `Move`, which the client follows
 behind the loading screen.
 
-- It is open on its hours from `common/content/campus.txtpb`, daily at 19:00 UTC for 30 minutes, and
+- It is open on its hours from `data/campus.txtpb`, daily at 19:00 UTC for 30 minutes, and
   when an admin or game master opens it until a time held in Redis's `campus:<world>`, which Redis
   drops as the call ends (`server/world/battles.h`, `scripts/campus.sh`, `/battle` in the chat). It works
   out which once a second in its tick (`ClosesAt`, in `common/content/campus.h`) and logs changes as

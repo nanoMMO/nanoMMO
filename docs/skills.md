@@ -1,6 +1,6 @@
 # Skills
 
-A skill is an entry in `common/content/skills.txtpb`, in protobuf text format, whose schema is
+A skill is an entry in `data/skills.txtpb`, in protobuf text format, whose schema is
 `common/content/skills.proto`. Its `effect` is the server's (what it does to whom, and when), and its
 `look` is the client's (the icon, the move and the effects drawn with it), while `level` and
 `cooldown_ms` are read by both. What each skill does in play is in [Gameplay](gameplay.md#skills),
@@ -57,7 +57,7 @@ Thrust is a starting skill that steps into a stab 2.4 m long, landing 520 ms int
 along the blade, and sparks, a glow and a slash where it lands.
 
 ```protobuf
---8<-- "common/content/skills.txtpb:thrust"
+--8<-- "data/skills.txtpb:thrust"
 ```
 
 ## Adding a skill

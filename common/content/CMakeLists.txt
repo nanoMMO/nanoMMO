@@ -29,7 +29,7 @@ target_link_libraries(nanommo_content PUBLIC
 add_executable(nanommo_content_tests content_test.cc campus_test.cc world_test.cc)
 target_link_libraries(nanommo_content_tests PRIVATE nanommo_content GTest::gtest_main)
 target_compile_definitions(nanommo_content_tests PRIVATE
-  NANOMMO_CONTENT="${CMAKE_CURRENT_SOURCE_DIR}"
+  NANOMMO_CONTENT="${PROJECT_SOURCE_DIR}/data"
 )
 
 include(GoogleTest)
@@ -50,7 +50,7 @@ target_link_libraries(nanommo_content_graph_tests PRIVATE
   nanommo_content_graph GTest::gtest_main
 )
 target_compile_definitions(nanommo_content_graph_tests PRIVATE
-  NANOMMO_CONTENT="${CMAKE_CURRENT_SOURCE_DIR}"
+  NANOMMO_CONTENT="${PROJECT_SOURCE_DIR}/data"
 )
 gtest_discover_tests(nanommo_content_graph_tests)
 

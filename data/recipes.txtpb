@@ -1,4 +1,4 @@
-# proto-file: content/recipes.proto
+# proto-file: common/content/recipes.proto
 # proto-message: nanommo.recipes.Recipes
 
 # Items, by id: 1 the Sword, 3 the Bone, 6 the Ash Blade, 12 the Bone

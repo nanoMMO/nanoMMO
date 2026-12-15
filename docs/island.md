@@ -20,7 +20,7 @@ both build the same island from it in `common/terrain/`, which keeps the island 
   for a giant (`Terrain::TrunkReach`). Running into the sea or a tree, they slide along whichever way
   stays open. A player saved somewhere that is now sea starts in the middle.
 
-Each land's entry in `common/content/world.txtpb` ([The world file](world.md)) has a shape, which `ShapeOf` turns into the `IslandShape` that `Terrain` takes, and which changes its island past 50 m from
+Each land's entry in `data/world.txtpb` ([The world file](world.md)) has a shape, which `ShapeOf` turns into the `IslandShape` that `Terrain` takes, and which changes its island past 50 m from
 the middle and leaves the middle as the round island had it, to the bit, for the people, monsters and
 gates that stand there. The shapes are made from these.
 

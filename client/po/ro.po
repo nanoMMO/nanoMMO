@@ -2272,13 +2272,13 @@ msgid "Campus Martius"
 msgstr "Câmpul lui Marte"
 
 #. An item's name.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 1"
 msgid "Sword"
 msgstr "Sabie"
 
 #. So many of an item, as the servers say it: $0 is how many.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 1"
 msgid "a Sword"
 msgid_plural "$0 Swords"
@@ -2287,13 +2287,13 @@ msgstr[1] "$0 Săbii"
 msgstr[2] "$0 de Săbii"
 
 #. An item's name.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 2"
 msgid "Health Potion"
 msgstr "Poțiune de viață"
 
 #. So many of an item, as the servers say it: $0 is how many.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 2"
 msgid "a Health Potion"
 msgid_plural "$0 Health Potions"
@@ -2302,13 +2302,13 @@ msgstr[1] "$0 Poțiuni de viață"
 msgstr[2] "$0 de Poțiuni de viață"
 
 #. An item's name.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 3"
 msgid "Bone"
 msgstr "Os"
 
 #. So many of an item, as the servers say it: $0 is how many.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 3"
 msgid "a Bone"
 msgid_plural "$0 Bones"
@@ -2317,13 +2317,13 @@ msgstr[1] "$0 Oase"
 msgstr[2] "$0 de Oase"
 
 #. An item's name.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 4"
 msgid "Leather Cap"
 msgstr "Căciulă de piele"
 
 #. So many of an item, as the servers say it: $0 is how many.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 4"
 msgid "a Leather Cap"
 msgid_plural "$0 Leather Caps"
@@ -2332,13 +2332,13 @@ msgstr[1] "$0 Căciuli de piele"
 msgstr[2] "$0 de Căciuli de piele"
 
 #. An item's name.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 5"
 msgid "Leather Tunic"
 msgstr "Tunică de piele"
 
 #. So many of an item, as the servers say it: $0 is how many.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 5"
 msgid "a Leather Tunic"
 msgid_plural "$0 Leather Tunics"
@@ -2347,13 +2347,13 @@ msgstr[1] "$0 Tunici de piele"
 msgstr[2] "$0 de Tunici de piele"
 
 #. An item's name.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 6"
 msgid "Ash Blade"
 msgstr "Lamă de cenușă"
 
 #. So many of an item, as the servers say it: $0 is how many.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 6"
 msgid "an Ash Blade"
 msgid_plural "$0 Ash Blades"
@@ -2362,13 +2362,13 @@ msgstr[1] "$0 Lame de cenușă"
 msgstr[2] "$0 de Lame de cenușă"
 
 #. An item's name.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 7"
 msgid "Ash Buckler"
 msgstr "Scut de cenușă"
 
 #. So many of an item, as the servers say it: $0 is how many.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 7"
 msgid "an Ash Buckler"
 msgid_plural "$0 Ash Bucklers"
@@ -2377,13 +2377,13 @@ msgstr[1] "$0 Scuturi de cenușă"
 msgstr[2] "$0 de Scuturi de cenușă"
 
 #. An item's name.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 8"
 msgid "Linen Shirt"
 msgstr "Cămașă de in"
 
 #. So many of an item, as the servers say it: $0 is how many.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 8"
 msgid "a Linen Shirt"
 msgid_plural "$0 Linen Shirts"
@@ -2392,14 +2392,14 @@ msgstr[1] "$0 Cămăși de in"
 msgstr[2] "$0 de Cămăși de in"
 
 #. An item's name.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 9"
 msgid "Cloth Trousers"
 msgstr "Pantaloni de pânză"
 
 # Trousers, shoes and boots come in pairs: "o pereche de".
 #. So many of an item, as the servers say it: $0 is how many.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 9"
 msgid "a pair of Cloth Trousers"
 msgid_plural "$0 pairs of Cloth Trousers"
@@ -2408,14 +2408,14 @@ msgstr[1] "$0 perechi de Pantaloni de pânză"
 msgstr[2] "$0 de perechi de Pantaloni de pânză"
 
 #. An item's name.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 10"
 msgid "Plain Shoes"
 msgstr "Pantofi simpli"
 
 # Trousers, shoes and boots come in pairs: "o pereche de".
 #. So many of an item, as the servers say it: $0 is how many.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 10"
 msgid "a pair of Plain Shoes"
 msgid_plural "$0 pairs of Plain Shoes"
@@ -2424,14 +2424,14 @@ msgstr[1] "$0 perechi de Pantofi simpli"
 msgstr[2] "$0 de perechi de Pantofi simpli"
 
 #. An item's name.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 11"
 msgid "Leather Boots"
 msgstr "Cizme de piele"
 
 # Trousers, shoes and boots come in pairs: "o pereche de".
 #. So many of an item, as the servers say it: $0 is how many.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 11"
 msgid "a pair of Leather Boots"
 msgid_plural "$0 pairs of Leather Boots"
@@ -2440,13 +2440,13 @@ msgstr[1] "$0 perechi de Cizme de piele"
 msgstr[2] "$0 de perechi de Cizme de piele"
 
 #. An item's name.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 12"
 msgid "Bone Buckler"
 msgstr "Scut de os"
 
 #. So many of an item, as the servers say it: $0 is how many.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 12"
 msgid "a Bone Buckler"
 msgid_plural "$0 Bone Bucklers"
@@ -2455,13 +2455,13 @@ msgstr[1] "$0 Scuturi de os"
 msgstr[2] "$0 de Scuturi de os"
 
 #. An item's name.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 13"
 msgid "Bone Sword"
 msgstr "Sabie de os"
 
 #. So many of an item, as the servers say it: $0 is how many.
-#: common/content/items.txtpb
+#: data/items.txtpb
 msgctxt "item 13"
 msgid "a Bone Sword"
 msgid_plural "$0 Bone Swords"
@@ -2470,110 +2470,110 @@ msgstr[1] "$0 Săbii de os"
 msgstr[2] "$0 de Săbii de os"
 
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 1"
 msgid "Thrust"
 msgstr "Împunsătură"
 
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 2"
 msgid "Kick"
 msgstr "Lovitură de picior"
 
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 3"
 msgid "Second Wind"
 msgstr "Suflu nou"
 
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 4"
 msgid "Whirlwind"
 msgstr "Vârtej"
 
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 5"
 msgid "Strike"
 msgstr "Lovitură"
 
 # To check: the skills' names, here and below.
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 6"
 msgid "Earthsplitter"
 msgstr "Despică-Pământ"
 
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 7"
 msgid "Frost Nova"
 msgstr "Nova de gheață"
 
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 8"
 msgid "Searing Arc"
 msgstr "Arc arzător"
 
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 9"
 msgid "Stormcaller"
 msgstr "Chemarea furtunii"
 
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 15"
 msgid "Return Cut"
 msgstr "Tăietură întoarsă"
 
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 16"
 msgid "Overhead Cut"
 msgstr "Tăietură de sus"
 
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 10"
 msgid "Phantom Rush"
 msgstr "Năvala fantomei"
 
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 12"
 msgid "Skyrend"
 msgstr "Sfâșie-Cer"
 
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 11"
 msgid "Tempest Flurry"
 msgstr "Rafala furtunii"
 
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 13"
 msgid "Cyclone"
 msgstr "Ciclon"
 
 #. A skill's name.
-#: common/content/skills.txtpb
+#: data/skills.txtpb
 msgctxt "skill 14"
 msgid "Severing Moon"
 msgstr "Luna tăioasă"
 
 #. A kind of monster's name.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 1"
 msgid "Skeleton"
 msgstr "Schelet"
 
 #. So many of a kind of monster, as a quest asks for: $0 is how many.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 1"
 msgid "$0 Skeleton"
 msgid_plural "$0 Skeletons"
@@ -2582,13 +2582,13 @@ msgstr[1] "$0 Schelete"
 msgstr[2] "$0 de Schelete"
 
 #. A kind of monster's name.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 2"
 msgid "Ash Skeleton"
 msgstr "Schelet de cenușă"
 
 #. So many of a kind of monster, as a quest asks for: $0 is how many.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 2"
 msgid "$0 Ash Skeleton"
 msgid_plural "$0 Ash Skeletons"
@@ -2597,19 +2597,19 @@ msgstr[1] "$0 Schelete de cenușă"
 msgstr[2] "$0 de Schelete de cenușă"
 
 #. A monster's skill.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 2 skill 1"
 msgid "Ground Slam"
 msgstr "Izbitură în pământ"
 
 #. A kind of monster's name.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 3"
 msgid "Crypt Skeleton"
 msgstr "Schelet de criptă"
 
 #. So many of a kind of monster, as a quest asks for: $0 is how many.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 3"
 msgid "$0 Crypt Skeleton"
 msgid_plural "$0 Crypt Skeletons"
@@ -2619,37 +2619,37 @@ msgstr[2] "$0 de Schelete de criptă"
 
 # To check: a sweep, as of a scythe.
 #. A monster's skill.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 3 skill 1"
 msgid "Bone Sweep"
 msgstr "Seceriș de oase"
 
 #. A kind of monster's name.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 4"
 msgid "Bone Colossus"
 msgstr "Colosul de oase"
 
 #. A monster's skill.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 4 skill 1"
 msgid "Bone Storm"
 msgstr "Furtună de oase"
 
 #. A monster's skill.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 4 skill 2"
 msgid "Colossal Slam"
 msgstr "Izbitură colosală"
 
 #. A monster's skill.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 4 skill 3"
 msgid "Grave Sweep"
 msgstr "Seceriș de morminte"
 
 #. A monster's skill.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 4 skill 4"
 msgid "Bone Lance"
 msgstr "Lance de os"
@@ -2657,44 +2657,44 @@ msgstr "Lance de os"
 # To check: "Străjerul lui Marte", the warden of the field of Mars, as the
 # Ash Warden is "Paznicul cenușii"; or "Paznicul lui Marte"?
 #. A kind of monster's name.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 5"
 msgid "Warden of Mars"
 msgstr "Străjerul lui Marte"
 
 #. A monster's skill.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 5 skill 1"
 msgid "Colossal Slam"
 msgstr "Izbitură colosală"
 
 #. A monster's skill.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 5 skill 2"
 msgid "Grave Sweep"
 msgstr "Seceriș de morminte"
 
 # To check: "Păzitorul", who keeps a standard for a faction.
 #. A kind of monster's name.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 6"
 msgid "Guardian"
 msgstr "Păzitorul"
 
 #. A monster's skill.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 6 skill 1"
 msgid "Colossal Slam"
 msgstr "Izbitură colosală"
 
 #. A monster's skill.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 6 skill 2"
 msgid "Grave Sweep"
 msgstr "Seceriș de morminte"
 
 #. A monster's skill.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 6 skill 3"
 msgid "Bone Lance"
 msgstr "Lance de os"
@@ -2702,158 +2702,158 @@ msgstr "Lance de os"
 # To check: "Turn", without an article, as "Schelet", as each base has
 # three.
 #. A kind of monster's name.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 7"
 msgid "Tower"
 msgstr "Turn"
 
 #. A kind of monster's name.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 8"
 msgid "Spider"
 msgstr "Păianjen"
 
 #. A kind of monster's name.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 9"
 msgid "Brood Mother"
 msgstr "Mama păianjenilor"
 
 #. A monster's skill.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 9 skill 1"
 msgid "Venom Spray"
 msgstr "Jet de venin"
 
 #. A monster's skill.
-#: common/content/monsters.txtpb
+#: data/monsters.txtpb
 msgctxt "monster 9 skill 2"
 msgid "Web Slam"
 msgstr "Izbitură de pânză"
 
 #. An NPC's name.
-#: common/content/npcs.txtpb
+#: data/npcs.txtpb
 msgctxt "npc 1"
 msgid "Guard"
 msgstr "Străjer"
 
 #. An NPC's name.
-#: common/content/npcs.txtpb
+#: data/npcs.txtpb
 msgctxt "npc 2"
 msgid "Merchant"
 msgstr "Negustor"
 
 #. An NPC's name.
-#: common/content/npcs.txtpb
+#: data/npcs.txtpb
 msgctxt "npc 3"
 msgid "Healer"
 msgstr "Tămăduitor"
 
 #. An NPC's name.
-#: common/content/npcs.txtpb
+#: data/npcs.txtpb
 msgctxt "npc 4"
 msgid "Ash Warden"
 msgstr "Paznicul cenușii"
 
 #. An NPC's name.
-#: common/content/npcs.txtpb
+#: data/npcs.txtpb
 msgctxt "npc 5"
 msgid "Storyteller"
 msgstr "Povestitor"
 
 #. An NPC's name.
-#: common/content/npcs.txtpb
+#: data/npcs.txtpb
 msgctxt "npc 6"
 msgid "Trainer"
 msgstr "Antrenor"
 
 # To check: the faction's name as it is; or the shorter "Vestitorul Concordiei", here and below?
 #. An NPC's name.
-#: common/content/npcs.txtpb
+#: data/npcs.txtpb
 msgctxt "npc 7"
 msgid "Herald of Concordia"
 msgstr "Vestitorul facțiunii Concordia"
 
 #. An NPC's name.
-#: common/content/npcs.txtpb
+#: data/npcs.txtpb
 msgctxt "npc 8"
 msgid "Herald of Fortuna"
 msgstr "Vestitorul facțiunii Fortuna"
 
 #. An NPC's name.
-#: common/content/npcs.txtpb
+#: data/npcs.txtpb
 msgctxt "npc 9"
 msgid "Herald of Victoria"
 msgstr "Vestitorul facțiunii Victoria"
 
 #. A quest's name.
-#: common/content/quests.txtpb
+#: data/quests.txtpb
 msgctxt "quest 1"
 msgid "Bones by the Gate"
 msgstr "Oase lângă poartă"
 
 #. What a quest's giver says, giving it.
-#: common/content/quests.txtpb
+#: data/quests.txtpb
 msgctxt "quest 1"
 msgid "Skeletons climb out of the ground around the gate, and they don't stay down for long. Put three of them back, and I'll see you're paid for it."
 msgstr "Scheletele ies din pământ în jurul porții și nu stau mult culcate. Trei dintre ele trimise înapoi în pământ, și am grijă să vină și plata."
 
 #. A quest's name.
-#: common/content/quests.txtpb
+#: data/quests.txtpb
 msgctxt "quest 2"
 msgid "Ash and Bone"
 msgstr "Cenușă și os"
 
 #. What a quest's giver says, giving it.
-#: common/content/quests.txtpb
+#: data/quests.txtpb
 msgctxt "quest 2"
 msgid "The lava keeps something burning in the bones out here. Five Ash Skeletons, and the Ashlands owe you a shield."
 msgstr "Lava ține ceva aprins în oasele de pe-aici. Cinci Schelete de cenușă, și Ținutul Cenușii plătește cu un scut."
 
 #. A quest's name.
-#: common/content/quests.txtpb
+#: data/quests.txtpb
 msgctxt "quest 3"
 msgid "Rest for the Crypt"
 msgstr "Odihnă pentru Criptă"
 
 #. What a quest's giver says, giving it.
-#: common/content/quests.txtpb
+#: data/quests.txtpb
 msgctxt "quest 3"
 msgid "Whoever was buried in the Crypt deserves to rest. Four of its skeletons, and I'll make sure you have something to drink on the way back."
 msgstr "Oricine a fost îngropat în Criptă merită să se odihnească. Patru dintre scheletele ei, și am grijă să fie ceva de băut la întoarcere."
 
 #. A recipe's name.
-#: common/content/recipes.txtpb
+#: data/recipes.txtpb
 msgctxt "recipe 1"
 msgid "Carve a Bone Buckler"
 msgstr "Cioplirea unui scut de os"
 
 #. A recipe's name.
-#: common/content/recipes.txtpb
+#: data/recipes.txtpb
 msgctxt "recipe 2"
 msgid "Bind a Bone Sword"
 msgstr "Legarea unei săbii de os"
 
 #. A recipe's name.
-#: common/content/recipes.txtpb
+#: data/recipes.txtpb
 msgctxt "recipe 3"
 msgid "Temper an Ash Blade"
 msgstr "Călirea unei lame de cenușă"
 
 #. A faction's name, in Latin, which may stay as it is.
-#: common/content/factions.txtpb
+#: data/factions.txtpb
 msgctxt "faction 1"
 msgid "Concordia"
 msgstr "Concordia"
 
 #. A faction's name, in Latin, which may stay as it is.
-#: common/content/factions.txtpb
+#: data/factions.txtpb
 msgctxt "faction 2"
 msgid "Fortuna"
 msgstr "Fortuna"
 
 #. A faction's name, in Latin, which may stay as it is.
-#: common/content/factions.txtpb
+#: data/factions.txtpb
 msgctxt "faction 3"
 msgid "Victoria"
 msgstr "Victoria"
@@ -2861,85 +2861,85 @@ msgstr "Victoria"
 # To check: the standards' names with their articles, as the lands have
 # them, "Cripta", so that "a cucerit $1" reads.
 #. A standard's name, in Campus Martius, which the chat has with "the".
-#: common/content/campus.txtpb
+#: data/campus.txtpb
 msgctxt "point 1"
 msgid "Eagle"
 msgstr "Vulturul"
 
 #. A standard's name, in Campus Martius, which the chat has with "the".
-#: common/content/campus.txtpb
+#: data/campus.txtpb
 msgctxt "point 2"
 msgid "Wolf"
 msgstr "Lupul"
 
 #. A standard's name, in Campus Martius, which the chat has with "the".
-#: common/content/campus.txtpb
+#: data/campus.txtpb
 msgctxt "point 3"
 msgid "Horse"
 msgstr "Calul"
 
 #. A standard's name, in Campus Martius, which the chat has with "the".
-#: common/content/campus.txtpb
+#: data/campus.txtpb
 msgctxt "point 4"
 msgid "Boar"
 msgstr "Mistrețul"
 
 #. A way to wear the hair.
-#: common/content/figures.txtpb
+#: data/figures.txtpb
 msgctxt "hair"
 msgid "Short"
 msgstr "Scurt"
 
 #. A way to wear the hair.
-#: common/content/figures.txtpb
+#: data/figures.txtpb
 msgctxt "hair"
 msgid "Long"
 msgstr "Lung"
 
 #. A way to wear the hair.
-#: common/content/figures.txtpb
+#: data/figures.txtpb
 msgctxt "hair"
 msgid "Tied back"
 msgstr "Prins la spate"
 
 #. A way to wear the hair.
-#: common/content/figures.txtpb
+#: data/figures.txtpb
 msgctxt "hair"
 msgid "Short, with a beard"
 msgstr "Scurt, cu barbă"
 
 #. A way to wear the hair.
-#: common/content/figures.txtpb
+#: data/figures.txtpb
 msgctxt "hair"
 msgid "Bald, with a beard"
 msgstr "Chel, cu barbă"
 
 #. A way to wear the hair.
-#: common/content/figures.txtpb
+#: data/figures.txtpb
 msgctxt "hair"
 msgid "Bald"
 msgstr "Chel"
 
 #. A build, a character's shape.
-#: common/content/rig.txtpb
+#: data/rig.txtpb
 msgctxt "build"
 msgid "Slight"
 msgstr "Zvelt"
 
 #. A build, a character's shape.
-#: common/content/rig.txtpb
+#: data/rig.txtpb
 msgctxt "build"
 msgid "Broad"
 msgstr "Robust"
 
 #. A build, a character's shape.
-#: common/content/rig.txtpb
+#: data/rig.txtpb
 msgctxt "build"
 msgid "Strong"
 msgstr "Puternic"
 
 #. A build, a character's shape.
-#: common/content/rig.txtpb
+#: data/rig.txtpb
 msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"

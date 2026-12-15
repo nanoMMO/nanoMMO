@@ -1,4 +1,4 @@
-# proto-file: content/items.proto
+# proto-file: common/content/items.proto
 # proto-message: nanommo.items.Items
 
 # A new player has the sword in hand, a shirt, trousers and shoes on, and

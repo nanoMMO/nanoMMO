@@ -1,4 +1,4 @@
-# proto-file: content/rig.proto
+# proto-file: common/content/rig.proto
 # proto-message: nanommo.rig.Rig
 
 # The skeleton of people, about 1.8 m tall with arms out, from the hips up the

@@ -4,7 +4,7 @@
 
 Players are drawn on a skeleton of our own, with an idle, walk, run, death and the skill moves (see
 [Moves and fx](#moves-and-fx)), stored as numbers in
-[common/content/rig.txtpb](../common/content/rig.txtpb), which keeps all that's needed to draw them
+[data/rig.txtpb](../data/rig.txtpb), which keeps all that's needed to draw them
 in the repo.
 
 #### The rig
@@ -36,7 +36,7 @@ in the repo.
 
 #### Figures
 
-A figure is made of parts in [common/content/figures.txtpb](../common/content/figures.txtpb), which
+A figure is made of parts in [data/figures.txtpb](../data/figures.txtpb), which
 are round-ended limbs between rig joints and low-poly balls at a joint, mirrorable left to right.
 The client builds them at the rest pose with all corners of a part bound to its bone, which poses
 parts rigidly, like a jointed doll. The content checks refuse a part on a joint the rig lacks.

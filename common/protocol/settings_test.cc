@@ -47,7 +47,7 @@ class FileSettingTest : public testing::Test {
 
 TEST_F(FileSettingTest, FindsTheRepositorysFilesFromAnotherFolder) {
   const std::string content =
-      nanommo::FileSetting("NANOMMO_TEST_FOLDER", "common/content");
+      nanommo::FileSetting("NANOMMO_TEST_FOLDER", "data");
   EXPECT_TRUE(Exists(content + "/items.txtpb")) << content;
 }
 
@@ -68,7 +68,7 @@ TEST_F(FileSettingTest, TakesTheSettingOverEither) {
 TEST_F(FileSettingTest, FindsTheContentInTheRepositoryBeforeARelease) {
   std::filesystem::create_directory("content");
   const std::string content =
-      nanommo::FileSetting("NANOMMO_TEST_FOLDER", "common/content", "content");
+      nanommo::FileSetting("NANOMMO_TEST_FOLDER", "data", "content");
   EXPECT_TRUE(Exists(content + "/items.txtpb")) << content;
   std::filesystem::remove("content");
 }
