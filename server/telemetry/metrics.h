@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "prometheus/counter.h"
@@ -19,10 +20,10 @@ class Metrics {
  public:
   Metrics();
 
-  void SetPlayers(const char* land, std::size_t count);
+  void SetPlayers(std::string_view land, std::size_t count);
 
   /// How many copies of the land the server runs.
-  void SetCopies(const char* land, std::size_t count);
+  void SetCopies(std::string_view land, std::size_t count);
 
   void ObserveTick(std::chrono::nanoseconds time);
 

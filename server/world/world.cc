@@ -701,7 +701,7 @@ void World::SetWars(const std::vector<War>& wars) {
 
 bool Rivals(const Player& player, const Player& other) {
   // Outside it, factions are friends.
-  return kLands[player.land].battle && player.faction != 0 &&
+  return Lands()[player.land].battle && player.faction != 0 &&
          other.faction != 0 && player.faction != other.faction;
 }
 
@@ -893,7 +893,7 @@ void World::Respawn(uint32_t id) {
   }
   // In Campus Martius, at their faction's base, among their own.
   const Place back =
-      kLands[player.land].battle
+      Lands()[player.land].battle
           ? BaseOf(content_->campus, player.faction).value_or(Place{})
           : Place{};
   player.x = back.x;
@@ -1601,7 +1601,7 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
   // which checks where their client drew them, while a monster stands to swing
   // and is hit where it is. Most blows are by players who can't hurt one.
   if (duels_.Opponent(id) == 0 && !wars_.contains(player.guild) &&
-      !kLands[player.land].battle) {
+      !Lands()[player.land].battle) {
     return;
   }
   for (auto& [other, them] : players_) {

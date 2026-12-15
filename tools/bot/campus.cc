@@ -22,7 +22,7 @@ uint32_t FactionOf(const protocol::World& seen) {
 
 std::optional<Errand> March(const Content& content, const protocol::World& seen,
                             int land) {
-  if (seen.battle().left() <= kLastMarch || kLands[land].battle) {
+  if (seen.battle().left() <= kLastMarch || Lands()[land].battle) {
     return std::nullopt;
   }
   std::optional<Errand> march = Oath(content, FactionOf(seen), seen, land);

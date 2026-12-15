@@ -13,7 +13,7 @@
 
 #include "client/render/glsl.h"
 #include "client/scenery/daylight.h"
-#include "common/terrain/lands.h"
+#include "common/content/world.h"
 
 namespace nanommo {
 
@@ -127,9 +127,6 @@ constexpr Swarm kWisps = {
     .cell = 6.0f, .reach = 55.0f, .density = 0.5f, .salt = 59};
 constexpr Swarm kSparksOffLava = {
     .cell = 3.0f, .reach = 50.0f, .density = 0.3f, .salt = 61};
-
-constexpr int kMeadowsLand = 0;
-constexpr int kAshlandsLand = 1;
 
 uint32_t Hash(uint32_t x) {
   x ^= x >> 16;
@@ -329,7 +326,7 @@ Weather::~Weather() { UnloadShader(shader_); }
 
 void Weather::set_land(const Terrain& terrain, int land) {
   terrain_ = terrain;
-  land_ = land;
+  climate_ = BiomeOf(land).climate();
 }
 
 void Weather::Update(float seconds, const protocol::Sky& sky, bool on,
@@ -339,7 +336,7 @@ void Weather::Update(float seconds, const protocol::Sky& sky, bool on,
   on_ = on;
 
   // Rain soaks the ground over a minute or so, and the sun dries it slower.
-  const bool raining = on && land_ == kMeadowsLand &&
+  const bool raining = on && climate_ == world::CLIMATE_TEMPERATE &&
                        (sky.weather() == protocol::WEATHER_RAIN ||
                         sky.weather() == protocol::WEATHER_STORM);
   const float soaked = raining ? sky.strength() : 0.0f;
@@ -351,7 +348,7 @@ void Weather::Update(float seconds, const protocol::Sky& sky, bool on,
     wetness_ = std::max(soaked, *wetness_ - seconds / 180.0f);
   }
 
-  if (!on || !terrain_ || land_ != kMeadowsLand ||
+  if (!on || !terrain_ || climate_ != world::CLIMATE_TEMPERATE ||
       sky.weather() != protocol::WEATHER_STORM || sky.strength() < 0.25f) {
     return;
   }
@@ -478,8 +475,9 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
     return Shade({lit[0] * tint[0], lit[1] * tint[1], lit[2] * tint[2]}, alpha);
   };
 
-  if (land_ == kMeadowsLand && (sky_.weather() == protocol::WEATHER_RAIN ||
-                                sky_.weather() == protocol::WEATHER_STORM)) {
+  if (climate_ == world::CLIMATE_TEMPERATE &&
+      (sky_.weather() == protocol::WEATHER_RAIN ||
+       sky_.weather() == protocol::WEATHER_STORM)) {
     const bool storm = sky_.weather() == protocol::WEATHER_STORM;
     const int drops = static_cast<int>(kRain.count * strength);
     const Color drop = tinted({1.0f, 1.05f, 1.18f}, storm ? 0.42f : 0.34f);
@@ -517,7 +515,7 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
     }
   }
 
-  if (land_ == kAshlandsLand) {
+  if (climate_ == world::CLIMATE_VOLCANIC) {
     const float ash = sky_.weather() == protocol::WEATHER_ASH ? strength
                       : sky_.weather() == protocol::WEATHER_FIRE
                           ? 0.45f * strength
@@ -571,7 +569,7 @@ void Weather::DrawGlows(const Camera3D& camera, const Terrain& terrain,
     }
   };
 
-  if (land_ == kMeadowsLand) {
+  if (climate_ == world::CLIMATE_TEMPERATE) {
     // Fireflies, as the light goes, over the grass: not in the rain, on the
     // water, or up in the snow.
     const bool wet = sky_.weather() == protocol::WEATHER_RAIN ||
@@ -598,7 +596,7 @@ void Weather::DrawGlows(const Camera3D& camera, const Terrain& terrain,
            0.5f + 8.0f * on);
     });
   }
-  if (kLands[static_cast<std::size_t>(land_) % kLands.size()].dungeon) {
+  if (climate_ == world::CLIMATE_UNDERGROUND) {
     // Pale wisps, drifting slowly, all the time.
     swarm(kWisps, 1.0f, [&](uint32_t h, float x, float z, float ground) {
       if (ground < Terrain::kSeaLevel) {
@@ -614,7 +612,7 @@ void Weather::DrawGlows(const Camera3D& camera, const Terrain& terrain,
            4.0f * pulse);
     });
   }
-  if (land_ == kAshlandsLand) {
+  if (climate_ == world::CLIMATE_VOLCANIC) {
     // Sparks rising off the lava, more of them in the dark, and fire falling
     // from the sky in a firestorm.
     swarm(kSparksOffLava, 0.35f + 0.65f * dark,

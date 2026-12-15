@@ -7,6 +7,7 @@
 #include <numbers>
 
 #include "client/scenery/ground.h"
+#include "common/content/world.h"
 
 namespace nanommo {
 
@@ -94,6 +95,36 @@ void Echo(Samples& sound, float after, float gain) {
 
 }  // namespace
 
+// The world file's grounds are the client's, in one order.
+static_assert(static_cast<int>(world::GROUND_GRASS) ==
+              static_cast<int>(Ground::kGrass));
+static_assert(static_cast<int>(world::GROUND_SAND) ==
+              static_cast<int>(Ground::kSand));
+static_assert(static_cast<int>(world::GROUND_ROCK) ==
+              static_cast<int>(Ground::kRock));
+static_assert(static_cast<int>(world::GROUND_SNOW) ==
+              static_cast<int>(Ground::kSnow));
+static_assert(static_cast<int>(world::GROUND_ASH) ==
+              static_cast<int>(Ground::kAsh));
+static_assert(static_cast<int>(world::GROUND_STONE) ==
+              static_cast<int>(Ground::kStone));
+static_assert(static_cast<int>(world::GROUND_WATER) ==
+              static_cast<int>(Ground::kWater));
+
+LandSound SoundOf(int land) {
+  const world::Biome& biome = BiomeOf(land);
+  const world::Underfoot& underfoot = biome.underfoot();
+  LandSound sound = {.sand = static_cast<Ground>(underfoot.sand()),
+                     .grass = static_cast<Ground>(underfoot.grass()),
+                     .rock = static_cast<Ground>(underfoot.rock()),
+                     .snow = static_cast<Ground>(underfoot.snow()),
+                     .chord = {}};
+  for (int note = 0; note < 3 && note < biome.chord_size(); ++note) {
+    sound.chord[static_cast<std::size_t>(note)] = biome.chord(note);
+  }
+  return sound;
+}
+
 Ground GroundAt(const Terrain& terrain, int land, float x, float z) {
   const float height = terrain.Height(x, z);
   if (height < Terrain::kSeaLevel) {
@@ -105,7 +136,7 @@ Ground GroundAt(const Terrain& terrain, int land, float x, float z) {
   const float dz = terrain.Height(x, z + kStep) - terrain.Height(x, z - kStep);
   const float up =
       2.0f * kStep / std::sqrt(dx * dx + dz * dz + 4.0f * kStep * kStep);
-  const LandSound& sound = kLandSounds[land];
+  const LandSound sound = SoundOf(land);
   switch (SurfaceAt(height, up)) {
     case Surface::kSand:
       return sound.sand;
@@ -579,7 +610,7 @@ Samples Departure(uint32_t seed) {
 }
 
 Samples Arrival(int land) {
-  const LandSound& sound = kLandSounds[land];
+  const LandSound sound = SoundOf(land);
   Noise noise(static_cast<uint32_t>(land));
   // When we land, after the air has risen to it.
   constexpr float kLand = 0.4f;

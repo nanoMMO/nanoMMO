@@ -22,20 +22,20 @@ namespace nanommo {
 Copies::Copies(uint32_t seed, Content content, bool battle)
     : content_(std::make_shared<const Content>(std::move(content))),
       battle_(battle) {
-  for (int land = 0; land < std::ssize(kLands); ++land) {
-    terrains_.emplace_back(seed + kLands[land].seed,
+  for (int land = 0; land < std::ssize(Lands()); ++land) {
+    terrains_.emplace_back(seed + Lands()[land].seed,
                            ShapeOf(content_->world, land));
     paths_.push_back(std::make_shared<Paths>(terrains_.back()));
   }
-  for (int land = 0; land < std::ssize(kLands); ++land) {
-    if (!kLands[land].dungeon && kLands[land].battle == battle_) {
+  for (int land = 0; land < std::ssize(Lands()); ++land) {
+    if (!Lands()[land].dungeon && Lands()[land].battle == battle_) {
       For(land, 0);
     }
   }
 }
 
 void Copies::Join(uint32_t id, Player player) {
-  if (kLands[player.land].battle != battle_) {
+  if (Lands()[player.land].battle != battle_) {
     player.land = battle_ ? BattleLand() : 0;
     player.x = 0.0f;
     player.z = 0.0f;
@@ -135,7 +135,7 @@ std::vector<Razing> Copies::TakeRazings() {
 
 void Copies::ResetField() {
   for (auto& [id, copy] : copies_) {
-    if (kLands[copy.land].battle) {
+    if (Lands()[copy.land].battle) {
       copy.world.ResetField();
     }
   }
@@ -163,7 +163,7 @@ void Copies::Step(std::chrono::nanoseconds time) {
   thinking_ = {};
   for (auto it = copies_.begin(); it != copies_.end();) {
     Copy& copy = it->second;
-    if (!kLands[copy.land].dungeon || !copy.world.players().empty()) {
+    if (!Lands()[copy.land].dungeon || !copy.world.players().empty()) {
       copy.empty = std::chrono::nanoseconds::zero();
       copy.world.Step(time);
       thinking_.monsters += copy.world.thinking().monsters;
@@ -178,14 +178,14 @@ void Copies::Step(std::chrono::nanoseconds time) {
       continue;
     }
     std::cout << "dropped player " << copy.owner << "'s copy of the "
-              << kLands[copy.land].name << std::endl;
+              << Lands()[copy.land].name << std::endl;
     it = copies_.erase(it);
   }
   Travel();
 }
 
 uint32_t Copies::For(int land, uint32_t id) {
-  const uint32_t owner = kLands[land].dungeon ? id : 0;
+  const uint32_t owner = Lands()[land].dungeon ? id : 0;
   for (const auto& [copy_id, copy] : copies_) {
     if (copy.land == land && copy.owner == owner) {
       return copy_id;
@@ -203,13 +203,13 @@ uint32_t Copies::For(int land, uint32_t id) {
   SpawnMonsters(copy.world, land, content_->monsters);
   SpawnNpcs(copy.world, land, content_->npcs);
   // Where the factions fight, the field has its standards.
-  if (kLands[land].battle) {
+  if (Lands()[land].battle) {
     copy.world.ResetField();
   }
   copy.npc_cells = CellsOf(copy.world.npcs());
   if (owner != 0) {
     std::cout << "made player " << owner << " a copy of the "
-              << kLands[land].name << std::endl;
+              << Lands()[land].name << std::endl;
   }
   return made;
 }
@@ -222,7 +222,7 @@ void Copies::Travel() {
     // and through which gate.
     std::vector<std::pair<uint32_t, const Gate*>> travellers;
     for (const auto& [id, player] : copy.world.players()) {
-      for (const Gate& gate : kGates) {
+      for (const Gate& gate : Gates()) {
         if (gate.land == copy.land && InGate(gate, player.x, player.z)) {
           travellers.emplace_back(id, &gate);
           break;
@@ -236,7 +236,7 @@ void Copies::Travel() {
       player.x = arrival.x;
       player.z = arrival.z;
       player.land = gate->to;
-      std::cout << player.name << " went to the " << kLands[gate->to].name
+      std::cout << player.name << " went to the " << Lands()[gate->to].name
                 << std::endl;
       const uint32_t to = For(gate->to, id);
       copies_.at(to).world.Join(id, std::move(player));

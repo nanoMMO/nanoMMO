@@ -7,7 +7,7 @@ name its schema for editors and tools that check text protos and complete their 
 
 | File | Schema | Holds | Page |
 |---|---|---|---|
-| `world.txtpb` | `world.proto` | the lands' islands, lakes, old woods, towns, trees, rocks and stone colours | [The world file](world.md) |
+| `world.txtpb` | `world.proto` | the lands, their gates and islands, and the biomes they look, sound and feel like | [The world file](world.md) |
 | `monsters.txtpb` | `monsters.proto` | 9 kinds of monster, fixed homes, camps, the skeletons' body | [Monsters](monsters.md) |
 | `npcs.txtpb` | `npcs.proto` | 9 kinds of NPC, where each NPC stands | [NPCs](npcs.md) |
 | `items.txtpb` | `items.proto` | 13 items, the kit (`starting`), `retired` ids | [Items](items.md) |
@@ -25,26 +25,28 @@ show whole.
 
 ## How a land is made
 
-A world is a `nanommo_server` with a name and a seed, which runs four lands
-([Worlds and lands](worlds.md#lands)). A land is put together from code and data.
+A world is a `nanommo_server` with a name and a seed, which runs the lands of the world file
+([Worlds and lands](worlds.md#lands)). A land is data, apart from what its climate does, which is
+code.
 
 | Part | Where | Read by |
 |---|---|---|
-| Name, seed offset, whether it is a dungeon or the battle land | `kLands`, `common/terrain/lands.h` | all programs, before the content loads |
-| Gates between lands | `kGates`, `common/terrain/lands.h` | the server's teleports, the bots, the client |
 | The world's name and seed | `NANOMMO_WORLD`, `NANOMMO_WORLD_SEED` | the world server, which sends the seed to its clients |
-| Island shape, lake, old wood, town, trees, rocks, stone colours | the land's entry in `world.txtpb` | the terrain, on servers and clients alike |
+| Name, seed offset, whether it is a dungeon or the battle land, gates | the land's entry in `world.txtpb` | all programs, as the content loads |
+| Island shape, lake, old wood, town, trees, rocks, stone colours | the land's entry in `world.txtpb`, with the defaults | the terrain, on servers and clients alike |
+| Sky through the day, colours, sea, sounds, weather | the land's biome in `world.txtpb` | the client, and the server for the weather |
+| What falls in its weather and what lives there | the biome's `climate`, which is code | the client |
 | Monsters with a fixed home, and camps that the seed places | `spawns` and `camps` in `monsters.txtpb`, by the land's name | the world server |
 | NPCs | `spawns` in `npcs.txtpb`, by the land's name | the world server |
 | Bases, standards and towers of Campus Martius | `campus.txtpb` | the Campus Martius server, the client |
-| Sky, light and fog | `client/scenery/atmosphere.h` | the client |
 
 A land's island grows from the world's seed plus the land's offset, in the shape its entry in the
-world file gives (`Terrain(seed, ShapeOf(world, land))`, see [The island](island.md)). The lands and
-gates are code, since the server tells a client its land by its place in `kLands`, and a
-`static_assert` checks at build time that each gate has a twin and each dungeon a gate. A new land
-takes an entry in `kLands` with its gates in `kGates`, an entry in the world file, its sky in
-`atmosphere.h`, and the monsters and NPCs that stand in it.
+world file gives (`Terrain(seed, ShapeOf(world, land))`, see [The island](island.md)). The server
+tells a client its land by its place in the file, and the content checks that each gate has a gate
+back and each dungeon a gate ([The world file](world.md#checks)). A new land takes an entry in the
+world file, with a biome of its own or one that another land has, its gates and a gate back from
+each land they lead to, the monsters and NPCs that stand in it, and its name translated in
+`client/po/ro.po`. Clients need the new world file, as it is in the content hash.
 
 ## Reading and checking
 

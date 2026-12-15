@@ -16,7 +16,7 @@ using nanommo::Errand;
 constexpr uint32_t kConcordia = 1;
 constexpr uint32_t kFortuna = 2;
 constexpr uint32_t kFortunasHerald = 8;
-// Lands, by their places in kLands.
+// Lands, by their places in Lands().
 constexpr int kMeadows = 0;
 constexpr int kAshlands = 1;
 

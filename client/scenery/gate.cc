@@ -92,18 +92,18 @@ void AddStep(std::vector<Cube>& cubes, const Terrain& terrain, Vector3 middle,
 
 std::vector<Cube> GateCubes(const Terrain& terrain, int land) {
   std::vector<Cube> cubes;
-  for (const Gate& gate : kGates) {
+  for (const Gate& gate : Gates()) {
     if (gate.land != land) {
       continue;
     }
     const Place& place = gate.place;
-    const Color rock = kLooks[land].rock;
+    const Color rock = LookOf(land).rock;
     const float ground = terrain.Height(place.x, place.z);
     const Vector3 middle{place.x, ground, place.z};
     const float lower = ground + kStep;
     const float upper = ground + 2 * kStep;
     const float platform = kGateRadius + kRim;
-    const std::array<float, 3>& sky = kLooks[gate.to].atmosphere.sky;
+    const std::array<float, 3> sky = LookOf(gate.to).atmosphere.sky;
     const Color there = ColorFromNormalized({sky[0], sky[1], sky[2], 1.0f});
     AddStep(cubes, terrain, middle, kLower, lower, rock,
             [](float dx, float dz) {

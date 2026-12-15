@@ -276,7 +276,7 @@ int main(int argc, char* argv[]) {
   while (!window->ShouldClose()) {
     // Where the HUD and the touch controls go, on the screen as it is now,
     // and in Campus Martius, with its board.
-    const bool board = connection && nanommo::kLands[land].battle &&
+    const bool board = connection && nanommo::Lands()[land].battle &&
                        connection->world().battle().left() > 0;
     const float height = static_cast<float>(GetScreenHeight());
     const nanommo::Layout layout =
@@ -434,7 +434,7 @@ int main(int argc, char* argv[]) {
       if (new_land && loading.covered()) {
         // A land this client doesn't know, from a newer server, looks like
         // the Meadows.
-        land = world.land() < nanommo::kLands.size()
+        land = world.land() < nanommo::Lands().size()
                    ? static_cast<int>(world.land())
                    : 0;
         terrain.emplace(world.seed(), nanommo::ShapeOf(content->world, land));
@@ -445,7 +445,7 @@ int main(int argc, char* argv[]) {
             *terrain, land,
             renderer.Overhead(static_cast<int>(2.0f * terrain->half_size()) *
                               nanommo::LandMap::kPixelsPerMetre));
-        std::cout << "nanommo client: in the " << nanommo::kLands[land].name
+        std::cout << "nanommo client: in the " << nanommo::Lands()[land].name
                   << '\n';
         // What we picked, and where we walked to, were the last land's.
         target = 0;
@@ -509,7 +509,7 @@ int main(int argc, char* argv[]) {
       }
       const auto you = std::ranges::find_if(figures, &nanommo::Figure::you);
       dead = you != figures.end() && you->to == nanommo::protocol::MOTION_DEAD;
-      if (you != figures.end() && nanommo::kLands[land].battle) {
+      if (you != figures.end() && nanommo::Lands()[land].battle) {
         rival_of = you->faction;
       }
       if (you != figures.end()) {
@@ -562,7 +562,7 @@ int main(int argc, char* argv[]) {
       renderer.set_figures(std::move(figures));
       // Campus Martius has no gates, and its standards change colour as
       // they're taken, so they're built again from the world each frame.
-      if (nanommo::kLands[land].battle) {
+      if (nanommo::Lands()[land].battle) {
         standards = nanommo::Banners(content->campus, world.battle(),
                                      content->factions);
         renderer.set_cubes(nanommo::StandardCubes(*terrain, standards));
@@ -1160,15 +1160,15 @@ int main(int argc, char* argv[]) {
     if (connection && connection->world().you() != 0) {
       const uint32_t shown = connection->world().land();
       const int arriving =
-          shown < nanommo::kLands.size() ? static_cast<int>(shown) : 0;
+          shown < nanommo::Lands().size() ? static_cast<int>(shown) : 0;
       nanommo::DrawLoadingScreen(
-          loading.cover(), nanommo::kLooks[arriving].atmosphere.sky,
+          loading.cover(), nanommo::LookOf(arriving).atmosphere.sky,
           absl::Substitute(nanommo::Tr("The $0"),
-                           nanommo::LandName(nanommo::kLands[arriving].name)),
+                           nanommo::LandName(nanommo::Lands()[arriving].name)),
           world_name);
     } else {
       nanommo::DrawLoadingScreen(loading.cover(),
-                                 nanommo::kLooks[land].atmosphere.sky,
+                                 nanommo::LookOf(land).atmosphere.sky,
                                  world_name, nanommo::Tr("Entering the world"));
     }
     nanommo::UpdateCursor(pointing);

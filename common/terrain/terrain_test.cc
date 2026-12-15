@@ -4,6 +4,7 @@
 #include <bit>
 #include <cmath>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 #include "common/content/world.h"
@@ -23,11 +24,11 @@ nanommo::Terrain Plain(uint32_t seed) {
   return nanommo::Terrain(seed, nanommo::PlainShape(World()));
 }
 
-// A land's island, by its place in kLands, as the first world's.
+// A land's island, by its place in Lands(), as the first world's.
 nanommo::IslandShape Shape(int land) { return nanommo::ShapeOf(World(), land); }
 
 nanommo::Terrain Island(uint32_t seed, int land) {
-  return nanommo::Terrain(seed + nanommo::kLands[land].seed, Shape(land));
+  return nanommo::Terrain(seed + nanommo::Lands()[land].seed, Shape(land));
 }
 
 // FNV-1a, over the bits of every corner's height, and of where every tree
@@ -87,9 +88,9 @@ TEST(Terrain, HasLandInTheMiddleAndSeaAtTheEdge) {
 }
 
 TEST(Terrain, GrowsAFewTallTreesAndGiantsWithRoomAroundThem) {
-  for (int land = 0; land < std::ssize(nanommo::kLands); ++land) {
+  for (int land = 0; land < std::ssize(nanommo::Lands()); ++land) {
     const nanommo::Terrain island = Island(1, land);
-    const char* const name = nanommo::kLands[land].name;
+    const std::string& name = nanommo::Lands()[land].name;
     int tall = 0;
     int giants = 0;
     for (const nanommo::Tree& tree : island.trees()) {
@@ -121,7 +122,7 @@ TEST(Terrain, GrowsNoTreeInTheClearing) {
   for (const uint32_t seed : {1, 2}) {
     const nanommo::Terrain island = Plain(seed);
     const nanommo::Terrain campus(
-        seed + nanommo::kLands[nanommo::BattleLand()].seed, round);
+        seed + nanommo::Lands()[nanommo::BattleLand()].seed, round);
     EXPECT_FLOAT_EQ(island.shape().clearing, 16.0f);
     EXPECT_FLOAT_EQ(field.clearing, 56.0f);
     EXPECT_TRUE(std::ranges::none_of(island.trees(), [&](const auto& tree) {
@@ -149,11 +150,11 @@ TEST(Terrain, StandsOnTheTrianglesBetweenTheCorners) {
 
 TEST(Terrain, HasRoomAtEachGate) {
   for (const uint32_t seed : {1, 2, 3}) {
-    for (const nanommo::Gate& gate : nanommo::kGates) {
+    for (const nanommo::Gate& gate : nanommo::Gates()) {
       // A round island, wading as deep as the land's.
       nanommo::IslandShape round = nanommo::PlainShape(World());
       round.wading = Shape(gate.land).wading;
-      const nanommo::Terrain island(seed + nanommo::kLands[gate.land].seed,
+      const nanommo::Terrain island(seed + nanommo::Lands()[gate.land].seed,
                                     round);
       EXPECT_TRUE(island.Walkable(gate.place.x, gate.place.z));
       // Whichever way a player comes through the twin, they land on the
@@ -162,7 +163,7 @@ TEST(Terrain, HasRoomAtEachGate) {
         const nanommo::Place arrival =
             nanommo::Arrival(nanommo::Twin(gate), yaw);
         EXPECT_TRUE(island.Walkable(arrival.x, arrival.z));
-        for (const nanommo::Gate& other : nanommo::kGates) {
+        for (const nanommo::Gate& other : nanommo::Gates()) {
           if (other.land == gate.land) {
             EXPECT_FALSE(nanommo::InGate(other, arrival.x, arrival.z));
           }
@@ -173,7 +174,7 @@ TEST(Terrain, HasRoomAtEachGate) {
 }
 
 TEST(Terrain, ComesOutOfTheGateThatLeadsBack) {
-  for (const nanommo::Gate& gate : nanommo::kGates) {
+  for (const nanommo::Gate& gate : nanommo::Gates()) {
     const nanommo::Gate& twin = nanommo::Twin(gate);
     EXPECT_EQ(twin.land, gate.to);
     EXPECT_EQ(twin.to, gate.land);
@@ -184,18 +185,18 @@ TEST(Terrain, ComesOutOfTheGateThatLeadsBack) {
 }
 
 TEST(Terrain, KeepsTheMiddleOfEachLandWhateverItsShape) {
-  for (int land = 0; land < std::ssize(nanommo::kLands); ++land) {
+  for (int land = 0; land < std::ssize(nanommo::Lands()); ++land) {
     // A lake and a town are near the middle, as they're for the players to
     // see.
     const nanommo::IslandShape own = Shape(land);
-    const nanommo::Terrain round(1 + nanommo::kLands[land].seed,
+    const nanommo::Terrain round(1 + nanommo::Lands()[land].seed,
                                  {.wading = own.wading,
                                   .clearing = own.clearing,
                                   .islet = own.islet,
                                   .lake = own.lake,
                                   .town = own.town});
     const nanommo::Terrain shaped = Island(1, land);
-    const char* const name = nanommo::kLands[land].name;
+    const std::string& name = nanommo::Lands()[land].name;
     // Where players start, and the monsters and the people stand, every
     // 3 m out to 48 m.
     for (int i = -16; i <= 16; ++i) {
@@ -236,8 +237,8 @@ TEST(Terrain, LaysTheSameRocksEachTime) {
 }
 
 TEST(Terrain, LaysRocksAndBouldersOutsideTheMiddleTheSeaAndTheTrunks) {
-  for (int land = 0; land < std::ssize(nanommo::kLands); ++land) {
-    const char* const name = nanommo::kLands[land].name;
+  for (int land = 0; land < std::ssize(nanommo::Lands()); ++land) {
+    const std::string& name = nanommo::Lands()[land].name;
     for (const uint32_t seed : {1, 2}) {
       const nanommo::Terrain island = Island(seed, land);
       const float middle =

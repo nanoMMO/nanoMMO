@@ -21,7 +21,7 @@ using Corner = std::tuple<float, float, float>;
 
 Corner Key(Vector3 at) { return {at.x, at.y, at.z}; }
 
-// A land's stone colours, from the world file, by its place in kLands.
+// A land's stone colours, from the world file, by its place in Lands().
 nanommo::Stones StonesIn(int land) {
   return nanommo::StonesOf(
       nanommo::LandOf(*nanommo::ReadWorld(NANOMMO_CONTENT), land).stones());

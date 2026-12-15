@@ -116,7 +116,7 @@ Progress ProgressOf(const Player& player, const Return* back) {
   }
   // A dungeon's copy may be gone by the time they're back, and after a deploy
   // it is, as it ran in the instance before, so we keep them outside it.
-  if (kLands[player.land].dungeon) {
+  if (Lands()[player.land].dungeon) {
     const Gate& out = WayOut(player.land);
     const Place outside = Arrival(out, 0.0f);
     progress.x = outside.x;
@@ -125,7 +125,7 @@ Progress ProgressOf(const Player& player, const Return* back) {
   }
   // Campus Martius saves them where they came from, for the same reason, so
   // nothing in Redis or MySQL ever has them in it.
-  if (kLands[player.land].battle && back != nullptr) {
+  if (Lands()[player.land].battle && back != nullptr) {
     progress.land = back->land;
     progress.x = back->x;
     progress.z = back->z;
@@ -1536,15 +1536,15 @@ void Server::Tick() {
   metrics_.AddWarKills(kills.size());
   const std::vector<Event> happened = copies_.TakeEvents();
   RecordEvents(happened);
-  std::array<std::size_t, kLands.size()> in_land{};
-  std::array<std::size_t, kLands.size()> copies_of{};
+  std::vector<std::size_t> in_land(Lands().size());
+  std::vector<std::size_t> copies_of(Lands().size());
   for (const auto& [id, copy] : copies_.all()) {
     in_land[copy.land] += copy.world.players().size();
     ++copies_of[copy.land];
   }
-  for (std::size_t land = 0; land < kLands.size(); ++land) {
-    metrics_.SetPlayers(kLands[land].name, in_land[land]);
-    metrics_.SetCopies(kLands[land].name, copies_of[land]);
+  for (std::size_t land = 0; land < Lands().size(); ++land) {
+    metrics_.SetPlayers(Lands()[land].name, in_land[land]);
+    metrics_.SetCopies(Lands()[land].name, copies_of[land]);
   }
   SaveChanged(kills);
   RenewLeases();
@@ -1916,7 +1916,7 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
         }
         pieces.insert(pieces.end(), ground.begin(), ground.end());
       }
-      protocol::World you = YouIn(id, player, seed_ + kLands[copy.land].seed,
+      protocol::World you = YouIn(id, player, seed_ + Lands()[copy.land].seed,
                                   copy.land, inputs_.acked(id));
       if (game_master) {
         you.mutable_game_master()->set_invisible(player.unseen);

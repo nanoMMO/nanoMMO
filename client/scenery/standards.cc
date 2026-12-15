@@ -56,7 +56,7 @@ std::vector<Banner> Banners(
 
 std::vector<Cube> StandardCubes(const Terrain& terrain,
                                 const std::vector<Banner>& banners) {
-  const Color rock = kLooks[BattleLand()].rock;
+  const Color rock = LookOf(BattleLand()).rock;
   std::vector<Cube> cubes;
   for (const Banner& banner : banners) {
     for (int i = 0; i < kStones; ++i) {

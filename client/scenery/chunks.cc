@@ -90,7 +90,7 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
   }
 
   // Worn earth round the gates' steps, and ash round the campfires.
-  for (const Gate& gate : kGates) {
+  for (const Gate& gate : Gates()) {
     if (gate.land == land) {
       mark({gate.place.x, gate.place.z}, {1.0f, 0.0f}, 10.5f, 10.5f, 0.55f);
     }

@@ -503,7 +503,7 @@ absl::StatusOr<std::set<uint32_t>> Players::Save(
             "z",          absl::StrCat(progress.z),
             "experience", absl::StrCat(progress.experience),
             "health",     absl::StrCat(progress.health),
-            "land",       kLands[progress.land].name,
+            "land",       Lands()[progress.land].name,
             "weapon",     absl::StrCat(progress.weapon),
             "skills",     absl::StrJoin(progress.skills, ","),
             "quests",     QuestsOf(progress).SerializeAsString(),

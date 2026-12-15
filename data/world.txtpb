@@ -42,6 +42,12 @@ defaults {
 # trees across from it, and a town round the middle.
 lands {
   name: "Meadows"
+  seed: 0
+  biome: "meadows"
+  # Ten metres north of the middle to the Ashlands, and twelve east to the
+  # Crypt.
+  gates { to: "Ashlands" x: 0 z: -10 }
+  gates { to: "Crypt" x: 12 z: 0 }
   islet: 80
   coast { warp: 70 fjords: 2 skerries: 6 }
   # Thirty metres across, 46 m out, from a beach just over the water to a bed
@@ -90,6 +96,9 @@ lands {
 # can't wade.
 lands {
   name: "Ashlands"
+  seed: 1000
+  biome: "ashlands"
+  gates { to: "Meadows" x: 0 z: -10 }
   wading: 0
   coast { warp: 90 }
   ridges: 9
@@ -110,6 +119,10 @@ lands {
 # that players can't wade into.
 lands {
   name: "Crypt"
+  seed: 2000
+  dungeon: true
+  biome: "crypt"
+  gates { to: "Meadows" x: 0 z: -10 }
   wading: 0
   coast { warp: 30 stretch: 1.6 }
   terraces: 4
@@ -127,6 +140,11 @@ lands {
 # gate, in a ring of hills 120 m out.
 lands {
   name: "Campus Martius"
+  seed: 3000
+  # Without gates, as players come in at their faction's base, from its
+  # herald.
+  battle: true
+  biome: "campus"
   clearing: 56
   coast { warp: 25 }
   ring: 120
@@ -138,4 +156,293 @@ lands {
     foot: 0x7C6850FF
     foot_share: 0.3
   }
+}
+
+# The biomes, which the lands name: their skies by day, dawn, dusk and night,
+# the colours of their ground, sea and trees, how they sound and the weather
+# they get. A climate is what the client does with a biome's weather, which is
+# code, so a new biome picks one of those the client knows.
+
+# Green under a blue sky, with a turquoise sea, rain and storms, and birds by
+# day and crickets and owls by night.
+biomes {
+  name: "meadows"
+  climate: CLIMATE_TEMPERATE
+  day {
+    horizon: [0.6, 0.77, 0.92]
+    fog_near: 45
+    fog_far: 150
+    sun: [0.55, 0.75, 0.35]
+    sunlight: [0.75, 0.68, 0.55]
+    ambient: [0.4, 0.44, 0.52]
+    zenith: [0.3, 0.5, 0.84]
+    disc: [4, 3.7, 3.1]
+    disc_across: 3
+    clouds: [1, 1, 1]
+    cloudiness: 0.55
+  }
+  dawn {
+    horizon: [0.93, 0.68, 0.55]
+    fog_near: 40
+    fog_far: 140
+    sunlight: [0.95, 0.66, 0.46]
+    ambient: [0.36, 0.35, 0.44]
+    zenith: [0.38, 0.45, 0.7]
+    disc: [4, 2.7, 1.7]
+    disc_across: 4
+    clouds: [1, 0.8, 0.7]
+    cloudiness: 0.5
+  }
+  dusk {
+    horizon: [0.96, 0.55, 0.34]
+    fog_near: 40
+    fog_far: 140
+    sunlight: [1, 0.55, 0.3]
+    ambient: [0.34, 0.29, 0.42]
+    zenith: [0.27, 0.25, 0.52]
+    disc: [4, 2, 0.85]
+    disc_across: 4.5
+    clouds: [1, 0.64, 0.5]
+    cloudiness: 0.5
+  }
+  night {
+    horizon: [0.06, 0.08, 0.16]
+    fog_near: 25
+    fog_far: 115
+    sunlight: [0.24, 0.29, 0.44]
+    ambient: [0.11, 0.13, 0.22]
+    zenith: [0.01, 0.016, 0.05]
+    disc: [1.8, 1.9, 2.3]
+    disc_across: 2.2
+    clouds: [0.17, 0.19, 0.27]
+    cloudiness: 0.45
+    stars: 1
+  }
+  sand: 0xD6C48CFF
+  grass: 0x6AA246FF
+  rock: 0x807870FF
+  snow: 0xEEF0F5FF
+  trees: 0xFFFFFFFF
+  # Clear and turquoise over the sand, and deep blue further out.
+  sea {
+    deep: 0x144682F0
+    shallow: 0x238CA096
+    edge: 0xF5FAFCD7
+    height: 0.45
+    wavelength: 10
+    pace: 1
+    glint: 0.6
+  }
+  underfoot { sand: GROUND_SAND grass: GROUND_GRASS rock: GROUND_ROCK snow: GROUND_SNOW }
+  # C major.
+  chord: [523.25, 659.26, 783.99]
+  weather { weather: WEATHER_CLEAR weight: 7 }
+  weather { weather: WEATHER_CLOUDY weight: 4 }
+  weather { weather: WEATHER_RAIN weight: 5 }
+  weather { weather: WEATHER_STORM weight: 2 }
+  weather { weather: WEATHER_MIST weight: 2 }
+  ambience { wind: 0.12 }
+}
+
+# --8<-- [start:ashlands-biome]
+# Ash and charred trees round a sea of lava, under a red sun in the smoke and
+# clouds of ash.
+biomes {
+  name: "ashlands"
+  climate: CLIMATE_VOLCANIC
+  day {
+    horizon: [0.46, 0.22, 0.13]
+    fog_near: 35
+    fog_far: 130
+    sun: [0.6, 0.45, -0.4]
+    sunlight: [1, 0.55, 0.3]
+    ambient: [0.36, 0.28, 0.28]
+    zenith: [0.22, 0.1, 0.08]
+    disc: [4, 1.4, 0.5]
+    disc_across: 5
+    clouds: [0.42, 0.33, 0.3]
+    cloudiness: 0.8
+  }
+  dawn {
+    horizon: [0.56, 0.28, 0.16]
+    fog_near: 35
+    fog_far: 130
+    sunlight: [1, 0.5, 0.26]
+    ambient: [0.32, 0.24, 0.24]
+    zenith: [0.24, 0.11, 0.09]
+    disc: [4, 1.2, 0.4]
+    disc_across: 6
+    clouds: [0.5, 0.33, 0.28]
+    cloudiness: 0.8
+  }
+  dusk {
+    horizon: [0.5, 0.18, 0.1]
+    fog_near: 35
+    fog_far: 130
+    sunlight: [1, 0.42, 0.2]
+    ambient: [0.3, 0.2, 0.2]
+    zenith: [0.18, 0.06, 0.06]
+    disc: [4, 1, 0.3]
+    disc_across: 6
+    clouds: [0.45, 0.22, 0.16]
+    cloudiness: 0.8
+  }
+  night {
+    horizon: [0.13, 0.045, 0.035]
+    fog_near: 25
+    fog_far: 115
+    sunlight: [0.32, 0.15, 0.1]
+    ambient: [0.15, 0.09, 0.08]
+    zenith: [0.03, 0.01, 0.01]
+    disc: [1.7, 1, 0.7]
+    disc_across: 2.8
+    clouds: [0.22, 0.1, 0.08]
+    cloudiness: 0.8
+    stars: 0.35
+  }
+  sand: 0x3C3634FF
+  grass: 0x7C7068FF
+  rock: 0x544A48FF
+  snow: 0xC45428FF
+  trees: 0x3A2E2AFF
+  # Lava, thick and slow, which cools to a crust at the shore.
+  sea {
+    deep: 0xFF821EFF
+    shallow: 0xBE3C14FF
+    edge: 0x281816FF
+    height: 0.3
+    wavelength: 12
+    pace: 0.25
+    emission: 0.35
+  }
+  underfoot { sand: GROUND_ASH grass: GROUND_ASH rock: GROUND_ROCK snow: GROUND_ASH }
+  # A minor.
+  chord: [220, 261.63, 329.63]
+  weather { weather: WEATHER_CLEAR weight: 7 }
+  weather { weather: WEATHER_ASH weight: 6 }
+  weather { weather: WEATHER_FIRE weight: 7 }
+  ambience { wind: 0.2 lava: 0.55 }
+}
+# --8<-- [end:ashlands-biome]
+
+# Grey stone round a glowing green ooze, at night with a pale moon, which has
+# no days, its stars out all the time when the mist lets them.
+biomes {
+  name: "crypt"
+  climate: CLIMATE_UNDERGROUND
+  day {
+    horizon: [0.13, 0.11, 0.18]
+    fog_near: 20
+    fog_far: 90
+    sun: [0.3, 0.9, 0.2]
+    sunlight: [0.45, 0.42, 0.6]
+    ambient: [0.26, 0.24, 0.32]
+    zenith: [0.04, 0.03, 0.08]
+    disc: [1.6, 1.7, 2.2]
+    disc_across: 2.5
+    clouds: [0.24, 0.22, 0.3]
+    cloudiness: 0.35
+    stars: 0.6
+  }
+  sand: 0x46424AFF
+  grass: 0x585C54FF
+  rock: 0x686270FF
+  snow: 0x9692A0FF
+  trees: 0x464050FF
+  # A glowing green ooze.
+  sea {
+    deep: 0x28C896FF
+    shallow: 0x1E785AFF
+    edge: 0x96F0BEFF
+    height: 0.3
+    wavelength: 8
+    pace: 0.4
+    glint: 0.3
+    emission: 0.3
+  }
+  underfoot { sand: GROUND_STONE grass: GROUND_STONE rock: GROUND_STONE snow: GROUND_STONE }
+  # A diminished chord, which doesn't settle.
+  chord: [196, 233.08, 277.18]
+  weather { weather: WEATHER_CLEAR weight: 1 }
+  weather { weather: WEATHER_MIST weight: 1 }
+  ambience { wind: 0.25 drips: 0.9 }
+}
+
+# Trodden grass and dust under a bronze light, where the factions meet, with the
+# Meadows' turns of the day and their weather, which neither falls nor sounds.
+biomes {
+  name: "campus"
+  climate: CLIMATE_CALM
+  day {
+    horizon: [0.8, 0.68, 0.5]
+    fog_near: 55
+    fog_far: 170
+    sun: [-0.5, 0.6, 0.45]
+    sunlight: [1, 0.8, 0.52]
+    ambient: [0.42, 0.38, 0.34]
+    zenith: [0.36, 0.46, 0.66]
+    disc: [4, 3.2, 2.2]
+    disc_across: 3.5
+    clouds: [1, 0.9, 0.76]
+    cloudiness: 0.35
+  }
+  dawn {
+    horizon: [0.93, 0.68, 0.55]
+    fog_near: 40
+    fog_far: 140
+    sunlight: [0.95, 0.66, 0.46]
+    ambient: [0.36, 0.35, 0.44]
+    zenith: [0.38, 0.45, 0.7]
+    disc: [4, 2.7, 1.7]
+    disc_across: 4
+    clouds: [1, 0.8, 0.7]
+    cloudiness: 0.5
+  }
+  dusk {
+    horizon: [0.96, 0.55, 0.34]
+    fog_near: 40
+    fog_far: 140
+    sunlight: [1, 0.55, 0.3]
+    ambient: [0.34, 0.29, 0.42]
+    zenith: [0.27, 0.25, 0.52]
+    disc: [4, 2, 0.85]
+    disc_across: 4.5
+    clouds: [1, 0.64, 0.5]
+    cloudiness: 0.5
+  }
+  night {
+    horizon: [0.06, 0.08, 0.16]
+    fog_near: 25
+    fog_far: 115
+    sunlight: [0.24, 0.29, 0.44]
+    ambient: [0.11, 0.13, 0.22]
+    zenith: [0.01, 0.016, 0.05]
+    disc: [1.8, 1.9, 2.3]
+    disc_across: 2.2
+    clouds: [0.17, 0.19, 0.27]
+    cloudiness: 0.45
+    stars: 1
+  }
+  sand: 0xC8AC7CFF
+  grass: 0x949652FF
+  rock: 0x8E765EFF
+  snow: 0xECE4D2FF
+  trees: 0xCEC4A0FF
+  sea {
+    deep: 0x28628AE6
+    shallow: 0x3296965A
+    edge: 0xF0ECDED7
+    height: 0.4
+    wavelength: 10
+    pace: 1
+    glint: 0.6
+  }
+  underfoot { sand: GROUND_SAND grass: GROUND_GRASS rock: GROUND_ROCK snow: GROUND_SAND }
+  # D minor.
+  chord: [293.66, 349.23, 440]
+  weather { weather: WEATHER_CLEAR weight: 7 }
+  weather { weather: WEATHER_CLOUDY weight: 4 }
+  weather { weather: WEATHER_RAIN weight: 5 }
+  weather { weather: WEATHER_STORM weight: 2 }
+  weather { weather: WEATHER_MIST weight: 2 }
 }

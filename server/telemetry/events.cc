@@ -91,8 +91,8 @@ std::string Row(const Event& event, const Content& content,
       {"time",
        absl::FormatTime("%Y-%m-%d %H:%M:%E3S", time, absl::UTCTimeZone())},
       {"world", world},
-      {"land", event.land >= 0 && event.land < static_cast<int>(kLands.size())
-                   ? kLands[event.land].name
+      {"land", event.land >= 0 && event.land < static_cast<int>(Lands().size())
+                   ? Lands()[event.land].name
                    : ""},
       {"kind", Name(event.kind)},
       {"what", What(event, content)},

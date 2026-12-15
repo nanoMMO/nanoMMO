@@ -18,7 +18,7 @@ namespace nanommo {
 
 /// A land, running: a World of it, with its NPCs in their cells.
 struct Copy {
-  /// By its place in kLands.
+  /// By its place in Lands().
   int land = 0;
   World world;
   Cells npc_cells;

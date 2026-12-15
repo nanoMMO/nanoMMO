@@ -1244,7 +1244,7 @@ TEST_F(ServerTest, KeepsAPlayerInADungeonOutsideIt) {
   // Alice left the game standing in the Meadows' gate to the Crypt.
   constexpr int kCrypt = 2;
   const nanommo::Gate& gate =
-      *std::ranges::find(nanommo::kGates, kCrypt, &nanommo::Gate::to);
+      *std::ranges::find(nanommo::Gates(), kCrypt, &nanommo::Gate::to);
   const std::string key = absl::StrCat("player:", world_, ":", alice_);
   ASSERT_TRUE(
       redis_

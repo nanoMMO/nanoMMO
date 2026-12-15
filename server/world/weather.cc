@@ -7,32 +7,17 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "common/content/world.h"
 #include "common/terrain/lands.h"
 
 namespace nanommo {
 
 namespace {
 
-// How often each weather comes, out of the weights' sum, for each land.
-struct Odds {
-  protocol::Weather weather;
-  int weight;
-};
-
-constexpr std::array<Odds, 5> kMeadows = {{{protocol::WEATHER_CLEAR, 7},
-                                           {protocol::WEATHER_CLOUDY, 4},
-                                           {protocol::WEATHER_RAIN, 5},
-                                           {protocol::WEATHER_STORM, 2},
-                                           {protocol::WEATHER_MIST, 2}}};
-constexpr std::array<Odds, 3> kAshlands = {{{protocol::WEATHER_CLEAR, 7},
-                                            {protocol::WEATHER_ASH, 6},
-                                            {protocol::WEATHER_FIRE, 7}}};
-constexpr std::array<Odds, 2> kCrypt = {
-    {{protocol::WEATHER_CLEAR, 1}, {protocol::WEATHER_MIST, 1}}};
-
 // Out in the open, mist settles in the night and lifts in the morning: it
-// only comes in a slot that starts between these two times of day. The
-// Crypt's night never ends, so its mist comes whenever it likes.
+// only comes in a slot that starts between these two times of day. In a biome
+// whose day doesn't turn, such as the Crypt's, its mist comes whenever it
+// likes.
 constexpr float kMistFrom = 0.1f;
 constexpr float kMistTo = 0.35f;
 
@@ -50,31 +35,37 @@ float Fraction(uint64_t seed, int n) {
          static_cast<float>(1ull << 24);
 }
 
-template <std::size_t N>
-protocol::Weather Pick(const std::array<Odds, N>& odds, float roll) {
+// The weathers of the biome have the server's numbers.
+static_assert(static_cast<int>(world::WEATHER_FIRE) ==
+              static_cast<int>(protocol::WEATHER_FIRE));
+static_assert(static_cast<int>(world::WEATHER_ASH) ==
+              static_cast<int>(protocol::WEATHER_ASH));
+static_assert(static_cast<int>(world::WEATHER_MIST) ==
+              static_cast<int>(protocol::WEATHER_MIST));
+static_assert(static_cast<int>(world::WEATHER_STORM) ==
+              static_cast<int>(protocol::WEATHER_STORM));
+static_assert(static_cast<int>(world::WEATHER_RAIN) ==
+              static_cast<int>(protocol::WEATHER_RAIN));
+static_assert(static_cast<int>(world::WEATHER_CLOUDY) ==
+              static_cast<int>(protocol::WEATHER_CLOUDY));
+
+// A weather from the biome's odds, out of the sum of their weights.
+protocol::Weather PickFor(int land, float roll) {
+  const auto& odds = BiomeOf(land).weather();
   int total = 0;
-  for (const Odds& o : odds) {
-    total += o.weight;
+  for (const world::Odds& o : odds) {
+    total += static_cast<int>(o.weight());
   }
   float left = roll * static_cast<float>(total);
-  for (const Odds& o : odds) {
-    left -= static_cast<float>(o.weight);
+  for (const world::Odds& o : odds) {
+    left -= static_cast<float>(o.weight());
     if (left < 0.0f) {
-      return o.weather;
+      return static_cast<protocol::Weather>(o.weather());
     }
   }
-  return odds.back().weather;
-}
-
-protocol::Weather PickFor(int land, float roll) {
-  switch (land) {
-    case 1:
-      return Pick(kAshlands, roll);
-    case 2:
-      return Pick(kCrypt, roll);
-    default:
-      return Pick(kMeadows, roll);
-  }
+  return odds.empty()
+             ? protocol::WEATHER_CLEAR
+             : static_cast<protocol::Weather>(odds.rbegin()->weather());
 }
 
 float DayAt(int64_t unix_ms) {
@@ -92,9 +83,9 @@ protocol::Sky SkyAt(int land, int64_t unix_ms, const SkyOverride& fixed) {
   const int64_t start = slot * kSlotMs;
   const uint64_t seed =
       Mixed(static_cast<uint64_t>(slot) * 7919u +
-            kLands[static_cast<std::size_t>(land) % kLands.size()].seed);
+            Lands()[static_cast<std::size_t>(land) % Lands().size()].seed);
   protocol::Weather weather = PickFor(land, Fraction(seed, 0));
-  if (weather == protocol::WEATHER_MIST && !kLands[land].dungeon) {
+  if (weather == protocol::WEATHER_MIST && BiomeOf(land).has_night()) {
     const float day = DayAt(start);
     if (day < kMistFrom || day > kMistTo) {
       weather = protocol::WEATHER_CLOUDY;

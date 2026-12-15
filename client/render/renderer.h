@@ -178,7 +178,7 @@ class Renderer {
   /// Draws what casts a shadow near the camera into the shadow map.
   void DrawShadowMap(const Atmosphere& atmosphere) const;
 
-  Atmosphere atmosphere_ = kMeadows.atmosphere;
+  Atmosphere atmosphere_ = LookOf(0).atmosphere;
   int land_ = 0;
   std::optional<protocol::Sky> sky_;
   Showing showing_;

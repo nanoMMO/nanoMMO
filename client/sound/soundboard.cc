@@ -54,7 +54,7 @@ Soundboard::Soundboard(const AudioDevice& device, const SkillTable& skills,
     made = *std::move(departure);
   }
   departure_ = Clip::Load(device, made, 1);
-  for (std::size_t land = 0; land < kLandSounds.size(); ++land) {
+  for (std::size_t land = 0; land < Lands().size(); ++land) {
     arrivals_.push_back(
         Clip::Load(device, nanommo::Arrival(static_cast<int>(land)), 1));
   }

@@ -29,7 +29,8 @@ inline constexpr std::chrono::milliseconds kShortestTelegraph{500};
 
 /// The monsters in text format, or what's wrong, such as an unknown field, a
 /// missing or shared id, loot, gold or phases out of order, bad skill timings,
-/// an unknown kind, land, body or skill, or a leash reaching the land's middle.
+/// an unknown kind, body or skill, or a leash reaching the land's middle. The
+/// lands of spawns and camps are CheckContent's, which has the world file.
 absl::StatusOr<MonsterTable> ParseMonsters(std::string_view text);
 
 /// Whether the place is in the skill's shape, aimed from where the monster

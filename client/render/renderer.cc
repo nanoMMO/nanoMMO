@@ -623,7 +623,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land) {
   UnloadTerrain();
   terrain_ = terrain;
   land_ = land;
-  const Look& look = kLooks[static_cast<std::size_t>(land) % kLooks.size()];
+  const Look look = LookOf(land);
   atmosphere_ = look.atmosphere;
   weather_->set_land(terrain, land);
   // The ground and the trees have no bones either.
@@ -664,7 +664,7 @@ void Renderer::Animate(float seconds) {
   weather_->Update(seconds, shown, sky_.has_value() && showing_.weather,
                    camera_);
   shown_ = shown;
-  const Look& look = kLooks[static_cast<std::size_t>(land_) % kLooks.size()];
+  const Look look = LookOf(land_);
   atmosphere_ =
       sky_ ? AtmosphereUnder(land_, *sky_, showing_) : look.atmosphere;
   atmosphere_.wetness = weather_->wetness();
@@ -892,8 +892,8 @@ Image Renderer::Overhead(int pixels) const {
   const float half = terrain_->half_size();
   // Fog by how far a pixel is from the eye, which is the same for each
   // pixel of a view from straight above, and past where it starts.
-  Atmosphere noon =
-      kLooks[static_cast<std::size_t>(land_) % kLooks.size()].atmosphere;
+  Atmosphere noon = LookOf(land_).atmosphere;
+  noon.stars = 0.0f;
   noon.fog_near = 1e5f;
   noon.fog_far = 2e5f;
   noon.wetness = 0.0f;
@@ -914,8 +914,7 @@ Image Renderer::Overhead(int pixels) const {
   }
   RenderTexture2D target = LoadRenderTexture(pixels, pixels);
   BeginTextureMode(target);
-  const Color deep =
-      kLooks[static_cast<std::size_t>(land_) % kLooks.size()].sea.deep;
+  const Color deep = LookOf(land_).sea.deep;
   ClearBackground({deep.r, deep.g, deep.b, 255});
   BeginMode3D(above);
   for (const Chunk& chunk : chunks_) {
@@ -938,8 +937,8 @@ void Renderer::BeginPreview(const Camera3D& camera) const {
   ClearBackground(
       ColorFromNormalized({kPreviewBackground[0], kPreviewBackground[1],
                            kPreviewBackground[2], 0.0f}));
-  // Lit like the Meadows, wherever we are.
-  Atmosphere preview = kMeadows.atmosphere;
+  // Lit like the first land, the Meadows, wherever we are.
+  Atmosphere preview = LookOf(0).atmosphere;
   preview.sky = kPreviewBackground;
   SetAtmosphere(cube_shader_, preview);
   SetAtmosphere(character_shader_, preview);
@@ -1041,9 +1040,7 @@ void Renderer::DrawCube(const Cube& cube) const {
 
 void Renderer::DrawFigure(const Figure& figure, bool outlined) const {
   if (figure.tower) {
-    for (const Cube& cube : TowerCubes(
-             figure,
-             kLooks[static_cast<std::size_t>(land_) % kLooks.size()].rock)) {
+    for (const Cube& cube : TowerCubes(figure, LookOf(land_).rock)) {
       DrawCube(cube);
     }
     return;

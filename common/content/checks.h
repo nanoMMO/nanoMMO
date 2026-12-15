@@ -7,7 +7,6 @@
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
 #include "absl/strings/str_cat.h"
-#include "common/terrain/lands.h"
 #include "google/protobuf/repeated_ptr_field.h"
 
 namespace nanommo {
@@ -32,17 +31,14 @@ absl::StatusOr<std::map<uint32_t, Entry>> ById(
   return by_id;
 }
 
-/// Whether a spawn names a kind we have, in a land we have.
+/// Whether a spawn names a kind we have. CheckContent checks its land, which
+/// the world file has.
 template <typename Kind, typename Spawn>
 absl::Status CheckSpawn(const std::map<uint32_t, Kind>& kinds,
                         const Spawn& spawn) {
   if (!kinds.contains(spawn.kind())) {
     return absl::InvalidArgumentError(
         absl::StrCat("there's no kind ", spawn.kind()));
-  }
-  if (!IsLand(spawn.land())) {
-    return absl::InvalidArgumentError(
-        absl::StrCat("there's no land called ", spawn.land()));
   }
   return absl::OkStatus();
 }

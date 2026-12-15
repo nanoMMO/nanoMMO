@@ -714,7 +714,7 @@ Campus Martius is a battlefield where the factions fight, run by a world instanc
 |---|---|
 | Hours | 19:00 UTC daily, for 30 minutes (`openings` and `minutes` in `data/campus.txtpb`) |
 | Server | the world's instance with `NANOMMO_CAMPUS=1` ([Worlds](worlds.md#campus-martius)) |
-| Land | `Campus Martius` in `common/terrain/lands.h`, the world's seed + 3000, a 56 m clearing (`clearing` in `data/world.txtpb`) |
+| Land | `Campus Martius` in `data/world.txtpb`, the world's seed + 3000, a 56 m clearing (`clearing` in `data/world.txtpb`) |
 | Bases | 40 m from the centre, Concordia's north, Fortuna's south-east, Victoria's south-west |
 | Respawn | at your base, at full health, 10 s after death |
 | Admin | can open it out of hours ([Deployment](deployment.md#campus-martius)) |

@@ -52,11 +52,11 @@ TEST(Daylight, RisesInTheEastAndSetsInTheWest) {
 TEST(Daylight, KeepsTheLandsOwnLookAtNoon) {
   const nanommo::Atmosphere noon =
       nanommo::AtmosphereUnder(kMeadowsLand, At(0.5f), {});
-  EXPECT_EQ(noon.sky, nanommo::kMeadows.atmosphere.sky);
-  EXPECT_EQ(noon.ambient, nanommo::kMeadows.atmosphere.ambient);
+  EXPECT_EQ(noon.sky, nanommo::LookOf(kMeadowsLand).atmosphere.sky);
+  EXPECT_EQ(noon.ambient, nanommo::LookOf(kMeadowsLand).atmosphere.ambient);
   EXPECT_FLOAT_EQ(noon.stars, 0.0f);
   // The sun's overhead, so all of its light comes through.
-  EXPECT_EQ(noon.sunlight, nanommo::kMeadows.atmosphere.sunlight);
+  EXPECT_EQ(noon.sunlight, nanommo::LookOf(kMeadowsLand).atmosphere.sunlight);
 }
 
 TEST(Daylight, IsDarkerAtNightWithTheMoonUpAndTheStarsOut) {
@@ -107,9 +107,9 @@ TEST(Daylight, LightsTheSmokeRedFromBelowInAFirestorm) {
 TEST(Daylight, ShowsTheLandsOwnLookWithDayAndNightTurnedOff) {
   const nanommo::Atmosphere off =
       nanommo::AtmosphereUnder(kMeadowsLand, At(0.0f), {.day_night = false});
-  EXPECT_EQ(off.sky, nanommo::kMeadows.atmosphere.sky);
-  EXPECT_EQ(off.sun, nanommo::kMeadows.atmosphere.sun);
-  EXPECT_EQ(off.sunlight, nanommo::kMeadows.atmosphere.sunlight);
+  EXPECT_EQ(off.sky, nanommo::LookOf(kMeadowsLand).atmosphere.sky);
+  EXPECT_EQ(off.sun, nanommo::LookOf(kMeadowsLand).atmosphere.sun);
+  EXPECT_EQ(off.sunlight, nanommo::LookOf(kMeadowsLand).atmosphere.sunlight);
 }
 
 TEST(Daylight, KeepsTheSkyClearWithTheWeatherTurnedOff) {
@@ -129,6 +129,6 @@ TEST(Daylight, KeepsTheCryptsNightAllDay) {
   const nanommo::Atmosphere midnight =
       nanommo::AtmosphereUnder(kCryptLand, At(0.0f), {});
   EXPECT_EQ(noon.sky, midnight.sky);
-  EXPECT_EQ(noon.sun, nanommo::kCrypt.atmosphere.sun);
+  EXPECT_EQ(noon.sun, nanommo::LookOf(kCryptLand).atmosphere.sun);
   EXPECT_GT(noon.stars, 0.0f);
 }

@@ -29,8 +29,8 @@ class Weather {
   Weather(const Weather&) = delete;
   Weather& operator=(const Weather&) = delete;
 
-  /// The land's ground, which what falls lands on, and its place in the
-  /// lands, which says what falls there and what glows.
+  /// The land's ground, which what falls lands on, and its place in Lands(),
+  /// whose biome's climate says what falls there and what glows.
   void set_land(const Terrain& terrain, int land);
 
   /// Where the lightning strikes and how often comes from this, so that a
@@ -76,7 +76,8 @@ class Weather {
 
   Shader shader_;
   std::optional<Terrain> terrain_;
-  int land_ = 0;
+  /// What the land's biome does with its weather.
+  world::Climate climate_ = world::CLIMATE_CALM;
   uint32_t seed_ = 1;
   protocol::Sky sky_;
   bool on_ = true;

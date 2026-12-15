@@ -2190,25 +2190,25 @@ msgid "The $0 rises again in $1."
 msgstr ""
 
 #. A land's name, which "The $0" makes a title.
-#: common/terrain/lands.h
+#: data/world.txtpb
 msgctxt "land"
 msgid "Meadows"
 msgstr ""
 
 #. A land's name, which "The $0" makes a title.
-#: common/terrain/lands.h
+#: data/world.txtpb
 msgctxt "land"
 msgid "Ashlands"
 msgstr ""
 
 #. A land's name, which "The $0" makes a title.
-#: common/terrain/lands.h
+#: data/world.txtpb
 msgctxt "land"
 msgid "Crypt"
 msgstr ""
 
 #. A land's name, which "The $0" makes a title.
-#: common/terrain/lands.h
+#: data/world.txtpb
 msgctxt "land"
 msgid "Campus Martius"
 msgstr ""

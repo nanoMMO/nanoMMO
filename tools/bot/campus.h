@@ -37,8 +37,8 @@ inline constexpr uint32_t kStorm = 2;
 uint32_t FactionOf(const protocol::World& seen);
 
 /// A trip to the faction's herald for Campus Martius, for a sworn bot in the
-/// land at its kLands place, while Campus Martius is open with over kLastMarch
-/// left. It goes as Oath does, and is std::nullopt otherwise.
+/// land at its place in Lands(), while Campus Martius is open with over
+/// kLastMarch left. It goes as Oath does, and is std::nullopt otherwise.
 std::optional<Errand> March(const Content& content, const protocol::World& seen,
                             int land);
 

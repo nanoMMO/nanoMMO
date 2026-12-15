@@ -23,8 +23,8 @@ struct NpcTable {
 };
 
 /// The NPCs in text format, or what's wrong with them: a field npcs.proto
-/// doesn't have, a kind with no id or with another's, or a spawn of a kind or
-/// in a land that isn't there.
+/// doesn't have, a kind with no id or with another's, or a spawn of a kind
+/// that isn't there. The lands of spawns are CheckContent's.
 absl::StatusOr<NpcTable> ParseNpcs(std::string_view text);
 
 }  // namespace nanommo

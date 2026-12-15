@@ -378,6 +378,17 @@ TEST(Content, RefusesItemsThatDontAddUp) {
             "the Sword has the id 1, which is retired");
 }
 
+TEST(Content, RefusesMonstersAndNpcsInLandsTheWorldHasnt) {
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  content.monsters.camps.front().set_land("Marsh");
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "there's no land called Marsh");
+  content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  content.npcs.spawns.front().set_land("Marsh");
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "there's no land called Marsh");
+}
+
 TEST(Content, RefusesMonstersThatDontAddUp) {
   EXPECT_TRUE(
       nanommo::ParseMonsters("kinds { id: 1 } "
@@ -385,9 +396,6 @@ TEST(Content, RefusesMonstersThatDontAddUp) {
           .ok());
   EXPECT_FALSE(nanommo::ParseMonsters("kinds { id: 1 } "
                                       "spawns { kind: 2 land: \"Meadows\" }")
-                   .ok());
-  EXPECT_FALSE(nanommo::ParseMonsters("kinds { id: 1 } "
-                                      "camps { kind: 1 land: \"Marsh\" }")
                    .ok());
   EXPECT_FALSE(
       nanommo::ParseMonsters("kinds { id: 1 fight { leash: 6 } } "
@@ -660,7 +668,7 @@ TEST(Content, RefusesFactionsThatDontAddUp) {
 
 TEST(Content, PutsEachBaseOnTheFieldInEveryWorld) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
-  const nanommo::Land& field = nanommo::kLands[nanommo::BattleLand()];
+  const nanommo::Land& field = nanommo::Lands()[nanommo::BattleLand()];
   // Ember's seed, and Frost's.
   for (const uint32_t seed : {1, 2}) {
     const nanommo::Terrain campus(
@@ -695,7 +703,7 @@ TEST(Content, RefusesBasesThatDontAddUp) {
 
 TEST(Content, PutsEachStandardOnTheFieldInEveryWorld) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
-  const nanommo::Land& field = nanommo::kLands[nanommo::BattleLand()];
+  const nanommo::Land& field = nanommo::Lands()[nanommo::BattleLand()];
   EXPECT_EQ(content.campus.points_size(), 4);
   // Ember's seed, and Frost's.
   for (const uint32_t seed : {1, 2}) {
@@ -738,7 +746,7 @@ TEST(Content, RefusesStandardsThatDontAddUp) {
 
 TEST(Content, PutsThreeTowersByEachBaseOnTheFieldInEveryWorld) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
-  const nanommo::Land& field = nanommo::kLands[nanommo::BattleLand()];
+  const nanommo::Land& field = nanommo::Lands()[nanommo::BattleLand()];
   // Eight metres from their base, towards the field's middle.
   std::map<uint32_t, int> by_faction;
   for (const nanommo::campus::Tower& tower : content.campus.towers()) {

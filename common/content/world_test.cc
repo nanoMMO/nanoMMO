@@ -77,16 +77,72 @@ TEST(World, TakesALandsOwnPartWhole) {
   EXPECT_FLOAT_EQ(nanommo::ShapeOf(world, 1).trees.tall, 0.08f);
 }
 
-TEST(World, RefusesLandsThatArentThereOrComeTwice) {
+TEST(World, RefusesLandsThatDontAddUp) {
   EXPECT_EQ(
       Refusal([](auto& world) { world.add_lands()->set_name("Atlantis"); }),
-      "there's no land called Atlantis");
-  EXPECT_EQ(Refusal([](auto& world) { world.add_lands()->set_name("Crypt"); }),
-            "there are two entries for Crypt");
+      "Atlantis has a biome \"\" that isn't in the file");
+  EXPECT_EQ(Refusal([](auto& world) {
+              nanommo::world::Land& crypt = *world.add_lands();
+              crypt.set_name("Crypt");
+              crypt.set_biome("crypt");
+            }),
+            "a land has the name \"Crypt\", which is empty or another's");
   EXPECT_EQ(Refusal([](auto& world) {
               world.mutable_defaults()->set_name("Meadows");
             }),
-            "the defaults are for all lands, and have no name");
+            "the defaults are for all lands' islands, without a name, seed, "
+            "kind, biome or gates");
+  EXPECT_EQ(Refusal([](auto& world) { Meadows(world).set_dungeon(true); }),
+            "the first land, Meadows, is where new players start, which a "
+            "dungeon or the battle land can't be");
+  EXPECT_EQ(
+      Refusal([](auto& world) { world.mutable_lands(1)->set_battle(true); }),
+      "the factions need one land to fight in, and the world has 2");
+  EXPECT_EQ(Refusal([](auto& world) {
+              world.mutable_lands(1)->mutable_gates()->Clear();
+            }),
+            "Meadows's gate to Ashlands has no gate back from there");
+  EXPECT_EQ(Refusal([](auto& world) {
+              Meadows(world).mutable_gates(0)->set_to("Marsh");
+            }),
+            "Meadows has a gate to \"Marsh\", which isn't another land in the "
+            "file");
+  EXPECT_EQ(Refusal([](auto& world) {
+              world.mutable_lands(2)->mutable_gates()->Clear();
+              Meadows(world).mutable_gates()->RemoveLast();
+            }),
+            "Crypt is a dungeon without a gate, which is its way out");
+}
+
+TEST(World, RefusesBiomesThatDontAddUp) {
+  EXPECT_EQ(
+      Refusal([](auto& world) { world.mutable_lands(1)->set_biome("tundra"); }),
+      "Ashlands has a biome \"tundra\" that isn't in the file");
+  EXPECT_EQ(Refusal([](auto& world) {
+              world.mutable_biomes(1)->set_name("meadows");
+            }),
+            "a biome has the name \"meadows\", which is empty or another's");
+  EXPECT_EQ(Refusal([](auto& world) {
+              world.mutable_biomes(0)->mutable_day()->add_horizon(1.0f);
+            }),
+            "the meadows biome's day sky has 4 numbers for its horizon, where "
+            "a colour has three");
+  EXPECT_EQ(Refusal([](auto& world) { world.mutable_biomes(0)->clear_dusk(); }),
+            "the meadows biome needs a dawn, a dusk and a night for its day to "
+            "turn, or none of them");
+  EXPECT_EQ(Refusal([](auto& world) {
+              world.mutable_biomes(0)->mutable_night()->set_fog_far(1.0f);
+            }),
+            "the meadows biome's night sky has fog from 25 to 1 m, which needs "
+            "to go out from 0 or more");
+  EXPECT_EQ(Refusal([](auto& world) {
+              world.mutable_biomes(0)->mutable_chord()->RemoveLast();
+            }),
+            "the meadows biome's chord needs three notes, in hertz");
+  EXPECT_EQ(Refusal([](auto& world) {
+              world.mutable_biomes(0)->mutable_weather(0)->set_weight(0);
+            }),
+            "the meadows biome needs a weather, each with a weight above 0");
 }
 
 TEST(World, RefusesSizesBelowZero) {

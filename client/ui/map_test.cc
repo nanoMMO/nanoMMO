@@ -31,7 +31,7 @@ TEST(Map, PaintsTheSeaRoundTheLandFromAbove) {
   ASSERT_EQ(image.height, size);
 
   // The corner is deep sea, and the middle, where players start, is land.
-  EXPECT_TRUE(Same(PixelAt(image, 0, 0), nanommo::kMeadows.sea.deep));
+  EXPECT_TRUE(Same(PixelAt(image, 0, 0), nanommo::LookOf(0).sea.deep));
   EXPECT_TRUE(Same(PixelAt(image, size / 2, size / 2), kLand));
   UnloadImage(image);
 }

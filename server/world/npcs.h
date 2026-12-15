@@ -7,7 +7,7 @@
 namespace nanommo {
 
 /// Spawns the land's NPCs from the table, where the ground is walkable. The
-/// index is the land's place in kLands.
+/// index is the land's place in Lands().
 void SpawnNpcs(World& land, int index, const NpcTable& table);
 
 }  // namespace nanommo
