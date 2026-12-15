@@ -4,10 +4,12 @@
 #include <chrono>
 #include <cstdint>
 #include <memory>
+#include <string>
 
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
 #include "asio/io_context.hpp"
+#include "asio/ip/address.hpp"
 #include "asio/ip/tcp.hpp"
 #include "asio/ssl/context.hpp"
 #include "common/protocol/nanommo.pb.h"
@@ -15,6 +17,7 @@
 #include "server/login/characters.h"
 #include "server/login/consul.h"
 #include "server/login/tokens.h"
+#include "server/net/token_bucket.h"
 #include "server/telemetry/metrics.h"
 
 namespace nanommo {
@@ -49,6 +52,7 @@ class LoginServer {
   absl::Status Start(uint16_t port);
   void Accept();
   protocol::LoginReply ListWorlds();
+  bool Allow(const asio::ip::address& address, const std::string& username);
 
   asio::ip::tcp::acceptor acceptor_;
   asio::ssl::context& tls_;
@@ -59,6 +63,8 @@ class LoginServer {
   LoginMetrics& metrics_;
   protocol::LoginReply worlds_;
   std::chrono::steady_clock::time_point worlds_at_;
+  TokenBuckets address_limits_;
+  TokenBuckets account_limits_;
 };
 
 }  // namespace nanommo

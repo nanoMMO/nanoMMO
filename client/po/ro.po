@@ -1531,6 +1531,10 @@ msgid "You've been away a while. Log in again."
 msgstr "A trecut ceva vreme. E nevoie de o nouă conectare."
 
 #: server/login/login_server.cc
+msgid "That's too many tries. Try again in a minute."
+msgstr "Prea multe încercări. Se poate încerca din nou peste un minut."
+
+#: server/login/login_server.cc
 msgid "The server couldn't do that. Try again later."
 msgstr "Serverul n-a putut face asta. Se poate încerca din nou mai târziu."
 

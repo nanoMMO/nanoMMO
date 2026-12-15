@@ -24,6 +24,12 @@ groups:
         annotations:
           summary: "Serials that more than one item has, as an item and its copy do: {{ $value }}"
 
+      - alert: LoginsLimited
+        expr: sum by (per) (increase(nanommo_login_limited_total[5m])) > 10
+        for: 1m
+        annotations:
+          summary: '{{ $value | printf "%.0f" }} logins turned away in five minutes, over the limit per {{ $labels.per }}'
+
   # Service level indicators, the share gone wrong over the alert windows,
   # recorded per 30 s for alerts and dashboard. The alerts share the group,
   # whose rules run in order, which lets them read this evaluation's records.

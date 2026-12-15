@@ -1504,6 +1504,10 @@ msgid "You've been away a while. Log in again."
 msgstr ""
 
 #: server/login/login_server.cc
+msgid "That's too many tries. Try again in a minute."
+msgstr ""
+
+#: server/login/login_server.cc
 msgid "The server couldn't do that. Try again later."
 msgstr ""
 

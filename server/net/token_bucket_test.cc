@@ -26,5 +26,13 @@ TEST(TokenBucket, LetsABurstThroughThenOneEachRefill) {
   EXPECT_FALSE(bucket.Take(start + seconds(60)));
 }
 
+TEST(TokenBuckets, KeepOneForEachKey) {
+  TokenBuckets buckets(1, seconds(10));
+  const std::chrono::steady_clock::time_point start;
+  EXPECT_TRUE(buckets.Take("10.0.0.1", start));
+  EXPECT_FALSE(buckets.Take("10.0.0.1", start));
+  EXPECT_TRUE(buckets.Take("10.0.0.2", start));
+}
+
 }  // namespace
 }  // namespace nanommo

@@ -125,6 +125,8 @@ class LoginMetrics {
   /// servers it needs couldn't answer.
   void ObserveRequest(const char* result, std::chrono::nanoseconds time);
 
+  void AddLimited(const char* per);
+
   const std::shared_ptr<prometheus::Registry>& registry() const {
     return registry_;
   }
@@ -132,6 +134,7 @@ class LoginMetrics {
  private:
   std::shared_ptr<prometheus::Registry> registry_;
   prometheus::Family<prometheus::Histogram>& seconds_;
+  prometheus::Family<prometheus::Counter>& limited_;
 };
 
 }  // namespace nanommo

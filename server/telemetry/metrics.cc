@@ -257,11 +257,19 @@ LoginMetrics::LoginMetrics()
       seconds_(prometheus::BuildHistogram()
                    .Name("nanommo_login_duration_seconds")
                    .Help("Time to answer each request, by what came of it")
+                   .Register(*registry_)),
+      limited_(prometheus::BuildCounter()
+                   .Name("nanommo_login_limited_total")
+                   .Help("Logins and new accounts turned away for too many "
+                         "tries, by the limit, per address or per account")
                    .Register(*registry_)) {
   // Each result is there from the start, at zero, so that a rate of failures
   // is zero before the first one, rather than nothing.
   for (const char* result : {"ok", "refused", "failed"}) {
     seconds_.Add({{"result", result}}, LoginBuckets());
+  }
+  for (const char* per : {"address", "account"}) {
+    limited_.Add({{"per", per}});
   }
   prometheus::BuildGauge()
       .Name("nanommo_build_info")
@@ -275,6 +283,10 @@ void LoginMetrics::ObserveRequest(const char* result,
                                   std::chrono::nanoseconds time) {
   seconds_.Add({{"result", result}}, LoginBuckets())
       .Observe(std::chrono::duration<double>(time).count());
+}
+
+void LoginMetrics::AddLimited(const char* per) {
+  limited_.Add({{"per", per}}).Increment();
 }
 
 }  // namespace nanommo
