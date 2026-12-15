@@ -5,7 +5,7 @@ about what it takes to make one, from the client that draws the world to the ser
 running. You can play it, read how each part works, or build and run your own world.
 
 <p align="center">
-  <a href="docs/getting-started.md#download-it">Play</a> ·
+  <a href="docs/getting-started.md#binaries">Play</a> ·
   <a href="docs/getting-started.md">Build locally</a> ·
   <a href="docs/networking.md">Explore the architecture</a> ·
   <a href="https://www.youtube.com/playlist?list=PLJcOiy0pkaG4">Watch the series</a> ·

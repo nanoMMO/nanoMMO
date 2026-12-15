@@ -7,6 +7,11 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.7 (2026-12-15)
+
+- Getting started opens with the release binaries, under Binaries, then has its seven steps under
+  Build from source, and its troubleshooting is Frequently encountered problems.
+
 ## 0.118.6 (2026-12-15)
 
 - The README shows the architecture under Explore the engineering, drawn as the series website
@@ -372,7 +377,7 @@ Written on the first live stream, on top of episode 116's code.
   Server row holds the gateway's address, and a gateway at `ws://` on another machine gets the
   password as plain text, which the login screen says.
 - Tests of the Server row's addresses, the trusted authorities' files and `LearnAuthority`.
-- [Getting started](docs/getting-started.md#download-it) has the downloads, the Server row and the
+- [Getting started](docs/getting-started.md#binaries) has the downloads, the Server row and the
   fingerprint, as [a release of your own](docs/deployment.md#from-a-release),
   [the release zip](docs/web.md#the-release-zip) and [the client on Android](docs/android.md) do,
   with decision 63.

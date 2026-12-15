@@ -1,22 +1,9 @@
 # Getting started
 
-From a clone to playing, on macOS or Ubuntu 24.04.
+A release's binaries play the game straight away on Linux or in a browser, while building from
+source, on macOS or Ubuntu 24.04, runs your own servers too.
 
-| | macOS | Ubuntu 24.04 |
-|---|---|---|
-| Packages from | Homebrew | apt |
-| Docker | Docker Desktop | Ubuntu's `docker.io`, with the Compose and buildx plugins |
-| The first build | a few minutes | about four minutes on four cores |
-| The first `docker compose up` | about ten minutes, building the saver image | the same |
-| Disk | about 1 GB for the build, and 10 GB for Docker images | the same |
-
-| Other systems | |
-|---|---|
-| Ubuntu 22.04 | CMake 3.22 and compilers too old for C++23, where the game needs CMake 3.28 and GCC 14 |
-| Windows | Visual Studio 2026 and [vcpkg](https://vcpkg.io), with `VCPKG_ROOT` set to its folder. `cmake --workflow --preset windows` from a Developer PowerShell for VS builds and tests, as CI does |
-| Other Linux | Not tested |
-
-## Download it
+## Binaries
 
 GitHub releases carry the Linux client (amd64, arm64) and the browser client beside the servers
 ([GitHub releases](releases.md#github-releases)). The Linux client is built on Ubuntu 24.04 and
@@ -41,7 +28,25 @@ The browser's `nanommo-0.116.0-web.zip` is served from the server machine
 ([The client in a browser](web.md#the-release-zip)). Windows, macOS and Android downloads are still
 to come, and those build from source as below.
 
-## 1. Get the code
+## Build from source
+
+From a clone to playing, on macOS or Ubuntu 24.04.
+
+| | macOS | Ubuntu 24.04 |
+|---|---|---|
+| Packages from | Homebrew | apt |
+| Docker | Docker Desktop | Ubuntu's `docker.io`, with the Compose and buildx plugins |
+| The first build | a few minutes | about four minutes on four cores |
+| The first `docker compose up` | about ten minutes, building the saver image | the same |
+| Disk | about 1 GB for the build, and 10 GB for Docker images | the same |
+
+| Other systems | |
+|---|---|
+| Ubuntu 22.04 | CMake 3.22 and compilers too old for C++23, where the game needs CMake 3.28 and GCC 14 |
+| Windows | Visual Studio 2026 and [vcpkg](https://vcpkg.io), with `VCPKG_ROOT` set to its folder. `cmake --workflow --preset windows` from a Developer PowerShell for VS builds and tests, as CI does |
+| Other Linux | Not tested |
+
+### 1. Get the code
 
 ```bash
 git clone https://github.com/nenuadrian/nanoMMO.git
@@ -54,7 +59,7 @@ cd nanoMMO
 | An episode's code | `git checkout ep065/end`, or another episode number |
 | A version | `git checkout v0.65.0` |
 
-## 2. Install what it needs
+### 2. Install what it needs
 
 ```bash
 scripts/doctor.sh
@@ -72,7 +77,7 @@ the missing packages, which on a new machine is the following.
 
 Rerun `scripts/doctor.sh` until all lines are ticks.
 
-## 3. Build and test
+### 3. Build and test
 
 ```bash
 cmake --preset release
@@ -96,7 +101,7 @@ and the rest of [the checks](checks.md), each in its own folder.
 | `100% tests passed`, and some `(Skipped)` | It's built. The skipped tests need MySQL, Redis and Consul, as in the last row above |
 | `Can't connect to local MySQL server through socket` | MySQL's library reads `localhost` as its socket file, which `127.0.0.1` avoids |
 
-## 4. Start the servers
+### 4. Start the servers
 
 ```bash
 docker compose up -d --build mysql redis consul saver
@@ -124,7 +129,7 @@ Start a world in another terminal.
 | Ten bots, playing | `./build/bin/nanommo_bot localhost localhost 10 10`. More in [Monitoring](monitoring.md) |
 | Playing in a browser, online | `./build/bin/nanommo_gateway`, on port 8090, and the web build. More in [The client in a browser](web.md#online-through-the-gateway) |
 
-## 5. Play
+### 5. Play
 
 ```bash
 ./build/bin/nanommo_client
@@ -170,7 +175,7 @@ On a phone, or in a page opened with `?touch=1`, the client switches to touch co
 `./build/bin/nanommo_client --offline`, or Play offline on the login screen, plays a local Meadows
 world for one player, without servers or saving, as a browser does ([Offline](web.md#offline)).
 
-## 6. Play from another computer
+### 6. Play from another computer
 
 On the server computer, at `192.168.1.20` in this example, make certificates naming its address and
 start the servers.
@@ -208,7 +213,7 @@ scp you@192.168.1.20:nanoMMO/tls/ca.crt ~/.config/nanommo/authorities/server-192
 | A firewall | Let in 7778 over TCP and 7777 over TCP and UDP, with `sudo ufw allow 7778/tcp && sudo ufw allow 7777` |
 | macOS | Give the terminal Local Network access, in System Settings, Privacy & Security, Local Network |
 
-## 7. Stop and start over
+### 7. Stop and start over
 
 | To | Run |
 |---|---|
@@ -218,7 +223,7 @@ scp you@192.168.1.20:nanoMMO/tls/ca.crt ~/.config/nanommo/authorities/server-192
 | See the saver's log | `docker compose logs saver` |
 | Find who holds a port | `scripts/doctor.sh` |
 
-## When something goes wrong
+## Frequently encountered problems
 
 | You see | Why | Do |
 |---|---|---|
