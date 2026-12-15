@@ -307,6 +307,20 @@ msgid "/wind and a speed and north or degrees turns the wind."
 msgstr "/wind, o viteză și north sau grade întoarce vântul."
 
 #: client/ui/chat_window.cc
+msgid "/give and an item's name, with how many, puts it in your bag."
+msgstr ""
+
+#: client/ui/chat_window.cc
+#, fuzzy
+msgid "/gold and a number gives you that much gold."
+msgstr "/tp și două numere duc personajul acolo."
+
+#: client/ui/chat_window.cc
+#, fuzzy
+msgid "/learn and a skill's name teaches it to you at once."
+msgstr "/war și numele unei bresle o provoacă la război."
+
+#: client/ui/chat_window.cc
 msgid "Chat (Enter)"
 msgstr "Chat (Enter)"
 
@@ -885,12 +899,6 @@ msgstr "$0 are alt conținut decât acest client, așa că nu pot juca împreun�
 #: client/ui/login_screen.cc
 msgid "«  Worlds"
 msgstr "«  Lumi"
-
-# Without "în": the land's name has its article, as a title, and "în Pajiștile" isn't Romanian.
-#. $0 is their level, and $1 the land they're in.
-#: client/ui/login_screen.cc
-msgid "Level $0, in the $1"
-msgstr "Nivelul $0, $1"
 
 #. $0 is their level, and $1 the land they're in.
 #: client/ui/login_screen.cc
@@ -1873,7 +1881,7 @@ msgstr "Galbenii oferiți nu mai sunt toți acolo."
 msgid "There isn't room for the trade in one of the bags."
 msgstr "Într-unul dintre rucsaci nu e loc pentru schimb."
 
-#: server/world/trades.cc
+#: server/world/trades.cc server/world/world.cc
 msgid "That's more gold than can be carried."
 msgstr "Sunt mai mulți galbeni decât se pot căra."
 
@@ -2076,6 +2084,35 @@ msgid "You can be hurt again."
 msgstr "Personajul poate fi rănit din nou."
 
 #: server/world/world.cc
+#, fuzzy
+msgid "There's no such item."
+msgstr "Locul acesta nu există."
+
+#: server/world/world.cc
+#, fuzzy
+msgid "You've given yourself $0."
+msgstr "Intrare în facțiunea $0."
+
+#: server/world/world.cc
+#, fuzzy
+msgid "There's nobody to give it to."
+msgstr "Nu e nimeni care să-l mute."
+
+#: server/world/world.cc
+#, fuzzy
+msgid "There's no such skill."
+msgstr "Locul acesta nu există."
+
+#: server/world/world.cc
+msgid "You know $0 already."
+msgstr "Abilitatea „$0” e deja cunoscută."
+
+#: server/world/world.cc
+#, fuzzy
+msgid "You've learnt $0."
+msgstr "Ieșire din breasla $0."
+
+#: server/world/world.cc
 msgid "Nobody here teaches that."
 msgstr "Nimeni de aici nu predă asta."
 
@@ -2086,10 +2123,6 @@ msgstr "Prea departe de $0 pentru învățătură."
 #: server/world/world.cc
 msgid "You can learn $0 from level $1."
 msgstr "„$0” se poate învăța de la nivelul $1."
-
-#: server/world/world.cc
-msgid "You know $0 already."
-msgstr "Abilitatea „$0” e deja cunoscută."
 
 #: server/world/world.cc
 msgid "Nobody here gives that quest."
@@ -3012,6 +3045,10 @@ msgstr "Puternic"
 msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"
+
+# Without "în": the land's name has its article, as a title, and "în Pajiștile" isn't Romanian.
+#~ msgid "Level $0, in the $1"
+#~ msgstr "Nivelul $0, $1"
 
 #~ msgid "New character"
 #~ msgstr "Personaj nou"

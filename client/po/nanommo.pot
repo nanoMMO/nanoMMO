@@ -297,6 +297,18 @@ msgid "/wind and a speed and north or degrees turns the wind."
 msgstr ""
 
 #: client/ui/chat_window.cc
+msgid "/give and an item's name, with how many, puts it in your bag."
+msgstr ""
+
+#: client/ui/chat_window.cc
+msgid "/gold and a number gives you that much gold."
+msgstr ""
+
+#: client/ui/chat_window.cc
+msgid "/learn and a skill's name teaches it to you at once."
+msgstr ""
+
+#: client/ui/chat_window.cc
 msgid "Chat (Enter)"
 msgstr ""
 
@@ -869,11 +881,6 @@ msgstr ""
 
 #: client/ui/login_screen.cc
 msgid "«  Worlds"
-msgstr ""
-
-#. $0 is their level, and $1 the land they're in.
-#: client/ui/login_screen.cc
-msgid "Level $0, in the $1"
 msgstr ""
 
 #. $0 is their level, and $1 the land they're in.
@@ -1832,7 +1839,7 @@ msgstr ""
 msgid "There isn't room for the trade in one of the bags."
 msgstr ""
 
-#: server/world/trades.cc
+#: server/world/trades.cc server/world/world.cc
 msgid "That's more gold than can be carried."
 msgstr ""
 
@@ -2032,6 +2039,30 @@ msgid "You can be hurt again."
 msgstr ""
 
 #: server/world/world.cc
+msgid "There's no such item."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You've given yourself $0."
+msgstr ""
+
+#: server/world/world.cc
+msgid "There's nobody to give it to."
+msgstr ""
+
+#: server/world/world.cc
+msgid "There's no such skill."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You know $0 already."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You've learnt $0."
+msgstr ""
+
+#: server/world/world.cc
 msgid "Nobody here teaches that."
 msgstr ""
 
@@ -2041,10 +2072,6 @@ msgstr ""
 
 #: server/world/world.cc
 msgid "You can learn $0 from level $1."
-msgstr ""
-
-#: server/world/world.cc
-msgid "You know $0 already."
 msgstr ""
 
 #: server/world/world.cc

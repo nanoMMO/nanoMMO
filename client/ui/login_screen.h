@@ -25,8 +25,8 @@ class LoginScreen {
  public:
   /// The preview's size, in pixels: enough for it to be sharp at its size on
   /// a 4K screen.
-  static constexpr int kPreviewWidth = 760;
-  static constexpr int kPreviewHeight = 1012;
+  static constexpr int kPreviewWidth = 1200;
+  static constexpr int kPreviewHeight = 1200;
 
   /// With the ClientHash of this client's content, to tell the worlds that
   /// have other content apart, its items, to dress a new character in the kit
@@ -97,10 +97,9 @@ class LoginScreen {
   std::optional<protocol::LoginRequest> BuildWorlds();
   std::optional<protocol::LoginRequest> BuildCharacters();
   std::optional<protocol::LoginRequest> BuildCreate();
-  /// The character on its stage, in the middle, to turn and look at, with its
-  /// name and a line under it, no lower than bottom.
-  void DrawStage(const std::string& name, const std::string& line,
-                 float bottom);
+  /// The character on its stage, in the middle, to turn and look at, no lower
+  /// than bottom.
+  void DrawStage(float bottom);
   /// To the screen that makes a character, which starts with looks picked at
   /// random, so that no two players start out alike.
   void StartCreating();
@@ -123,11 +122,9 @@ class LoginScreen {
   std::vector<protocol::CharacterListing> characters_;
   int selected_world_ = 0;
   std::optional<protocol::WorldListing> world_;
-  // The character picked, by its id, and how the preview's turned and how
-  // near it is.
+  // The character picked, by its id, and how the preview's turned.
   uint32_t picked_ = 0;
   float turn_ = 0.0f;
-  float distance_ = 3.6f;
   bool deleting_ = false;
   // Longer than an address can be, so the parser sees one that's too long.
   std::array<char, 300> server_{};
