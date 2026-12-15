@@ -1,6 +1,7 @@
 #ifndef NANOMMO_SERVER_TESTING_TEST_SERVICES_H_
 #define NANOMMO_SERVER_TESTING_TEST_SERVICES_H_
 
+#include <chrono>
 #include <cstdint>
 #include <cstdlib>
 #include <memory>
@@ -34,13 +35,20 @@ inline std::unique_ptr<Database> TestDatabase() {
   return *std::move(database);
 }
 
+/// How long a test waits for Redis, which on a shared CI runner can stall for
+/// a moment as it writes its append-only file. The servers' 250 ms is for a
+/// world tick, and a test that checks how they time out passes RedisTimeouts{}.
+inline constexpr std::chrono::seconds kTestRedisAnswer{2};
+
 /// Redis at NANOMMO_REDIS_HOST, like TestDatabase.
-inline std::unique_ptr<Redis> TestRedis() {
+inline std::unique_ptr<Redis> TestRedis(RedisTimeouts timeouts = {
+                                            .answer = kTestRedisAnswer}) {
   const char* host = std::getenv("NANOMMO_REDIS_HOST");
   if (host == nullptr) {
     return nullptr;
   }
-  absl::StatusOr<std::unique_ptr<Redis>> redis = Redis::Create(host);
+  absl::StatusOr<std::unique_ptr<Redis>> redis =
+      Redis::Create(host, 6379, timeouts);
   if (!redis.ok()) {
     ADD_FAILURE() << redis.status();
     return nullptr;

@@ -7,6 +7,13 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.16 (2026-12-15)
+
+- The tests wait up to two seconds for Redis, where they waited the servers' 250 ms, since CI's
+  Redis, which writes an append-only file to a shared disk, once took longer than that to answer a
+  battles test. The server tests keep the servers' timeouts, because a trade whose save Redis
+  doesn't answer in time is part of what they check.
+
 ## 0.118.15 (2026-12-15)
 
 - The game's data, the eleven `.txtpb` files of items, monsters, quests and the rest, is in `data/`

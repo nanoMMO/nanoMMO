@@ -271,7 +271,9 @@ class ServerTest : public ::testing::Test {
  protected:
   void SetUp() override {
     database_ = nanommo::testing::TestDatabase();
-    redis_ = nanommo::testing::TestRedis();
+    // The servers' own timeouts, since a trade's save that Redis doesn't
+    // answer in time is part of what these tests check.
+    redis_ = nanommo::testing::TestRedis(nanommo::RedisTimeouts{});
     if (!database_ || !redis_) {
       GTEST_SKIP() << "set NANOMMO_MYSQL_HOST and NANOMMO_REDIS_HOST to test "
                       "the server";
