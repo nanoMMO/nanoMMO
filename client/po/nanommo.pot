@@ -165,6 +165,14 @@ msgid "Use: heals $0"
 msgstr ""
 
 #: client/ui/bag_window.cc
+msgid "Use: $0 for $1 s, one every $2 s"
+msgstr ""
+
+#: client/ui/bag_window.cc
+msgid "Use: $0 for $1 s"
+msgstr ""
+
+#: client/ui/bag_window.cc
 msgid "Stacks up to $0"
 msgstr ""
 
@@ -2423,6 +2431,20 @@ msgid_plural "$0 Greater Health Potions"
 msgstr[0] ""
 msgstr[1] ""
 
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 16"
+msgid "Strength Potion"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 16"
+msgid "a Strength Potion"
+msgid_plural "$0 Strength Potions"
+msgstr[0] ""
+msgstr[1] ""
+
 #. A skill's name.
 #: data/skills.txtpb
 msgctxt "skill 1"
@@ -2787,6 +2809,12 @@ msgstr ""
 #: data/recipes.txtpb
 msgctxt "recipe 4"
 msgid "Brew a Greater Health Potion"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 5"
+msgid "Brew a Strength Potion"
 msgstr ""
 
 #. A faction's name, in Latin, which may stay as it is.

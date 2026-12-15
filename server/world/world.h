@@ -116,6 +116,7 @@ struct Player {
   /// How long until they can use each item again, by its id in the items
   /// file.
   std::map<uint32_t, std::chrono::nanoseconds> item_cooldowns;
+  std::map<uint32_t, std::chrono::nanoseconds> boosts;
   /// While they're dead, how long until they can come back.
   std::chrono::nanoseconds respawn{0};
   /// Where the player walks by themselves, as they asked to: each place in

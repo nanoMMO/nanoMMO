@@ -430,6 +430,10 @@ absl::Status World::UseItem(uint32_t id, uint32_t slot) {
                    Msg("You're at full health already."));
   }
   Heal(id, player, static_cast<int>(use.heal()));
+  if (use.lasts_ms() > 0) {
+    player.boosts[item->first] = std::chrono::milliseconds(use.lasts_ms());
+    Dress(player);
+  }
   if (use.cooldown_ms() > 0) {
     player.item_cooldowns[item->first] =
         std::chrono::milliseconds(use.cooldown_ms());
@@ -772,6 +776,15 @@ void World::Dress(Player& player) const {
     }
     if (slot == items::SLOT_MAIN_HAND && item->second.has_weapon()) {
       player.stats.weapon = &item->second.weapon();
+    }
+  }
+  for (const auto& boost : player.boosts) {
+    const auto item = content_->items.by_id.find(boost.first);
+    if (item == content_->items.by_id.end()) {
+      continue;
+    }
+    for (const items::Modifier& modifier : item->second.use().modifiers()) {
+      Add(player.stats, modifier);
     }
   }
   // Less to wear can mean less health, and putting a weapon away ends its swing
@@ -1316,6 +1329,11 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   // Cooldowns run down whatever the player's doing.
   RunDown(player.cooldowns, time);
   RunDown(player.item_cooldowns, time);
+  const std::size_t boosted = player.boosts.size();
+  RunDown(player.boosts, time);
+  if (player.boosts.size() < boosted) {
+    Dress(player);
+  }
   // A skill moves them as it goes, and the dead don't move.
   player.steered =
       player.motion == Motion::kSkill || player.motion == Motion::kDead;

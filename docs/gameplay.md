@@ -369,14 +369,16 @@ cooldowns, after the world, by id.
 | Health Potion | Heals 40, one per 10 s |
 | Minor Health Potion | Heals 20, one per 5 s, twenty to a slot |
 | Greater Health Potion | Heals 100, one per 20 s |
+| Strength Potion | Adds 10 damage for 60 s, one per 120 s |
 
 The kit is given once, which means a gate or an emptied bag gives no second one, and players from
 before the clothes have none. Items are defined in the items file (see [Content](content.md)).
 
 Worn items add their damage to the blows the player lands, with a weapon or a skill, their health to
 the maximum, and their armour off monster blows, down to one. The weapon in the main hand is the
-one swung. The server sums it all when worn items change. Some items roll modifiers as they're made,
-such as the damage of an Ash Blade, which stay with that item.
+one swung. A potion with `modifiers` adds them the same way for its `lasts_ms`. The server sums it
+all when worn items change and when a potion starts or runs out. Some items roll modifiers as
+they're made, such as the damage of an Ash Blade, which stay with that item.
 
 #### Bag and character windows
 
@@ -395,11 +397,11 @@ their kind in the monsters file.
 | Kind | Loot (chance, count) |
 |---|---|
 | Skeleton | Bone 0.6 (1–3), Health Potion 0.2, Minor Health Potion 0.2, Leather Cap 0.1, Leather Tunic 0.1, Leather Boots 0.1 |
-| Ash Skeleton | Bone 0.6 (1–3), Health Potion 0.3, Ash Blade 0.1, Ash Buckler 0.1 |
+| Ash Skeleton | Bone 0.6 (1–3), Health Potion 0.3, Strength Potion 0.1, Ash Blade 0.1, Ash Buckler 0.1 |
 | Crypt Skeleton | Bone 0.8 (2–4), Health Potion 0.5 (1–2), Greater Health Potion 0.1, Ash Blade 0.25, Ash Buckler 0.25 |
-| Bone Colossus | Bone 1 (3–6), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Ash Blade 0.5, Ash Buckler 0.5, Leather Tunic 0.3, Leather Boots 0.3 |
+| Bone Colossus | Bone 1 (3–6), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Strength Potion 0.3, Ash Blade 0.5, Ash Buckler 0.5, Leather Tunic 0.3, Leather Boots 0.3 |
 | Spider | Bone 0.5 (1–2), Minor Health Potion 0.3 |
-| Brood Mother | Bone 1 (2–5), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Ash Blade 0.4, Ash Buckler 0.4, Leather Cap 0.3 |
+| Brood Mother | Bone 1 (2–5), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Strength Potion 0.3, Ash Blade 0.4, Ash Buckler 0.4, Leather Cap 0.3 |
 
 - Bones are what recipes are made from (see [Crafting](#crafting)).
 - Items that stack drop as a stack, the others one at a time, each with rolls of its own, which makes
@@ -576,6 +578,7 @@ without a station or a crafter NPC, and players know all recipes of their level 
 | Bind a Bone Sword | The sword and 10 bones | A Bone Sword, with 18 damage and 1.7 m of reach | 2 | 8 s |
 | Temper an Ash Blade | A Bone Sword and 20 bones | An Ash Blade, which rolls its damage as a dropped one does | 4 | 12 s |
 | Brew a Greater Health Potion | 2 Health Potions and 5 bones | A Greater Health Potion, which heals 100 | 3 | 6 s |
+| Brew a Strength Potion | A Health Potion and 8 bones | A Strength Potion, which adds 10 damage for 60 s | 2 | 6 s |
 
 The sword is the starting one, bones drop from all skeletons, fifty to a slot, and the Ash Blade also
 drops in the Ashlands and the Crypt.

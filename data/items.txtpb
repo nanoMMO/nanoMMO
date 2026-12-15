@@ -485,3 +485,20 @@ items {
     tint: 0xB01830FF
   }
 }
+items {
+  id: 16
+  name: "Strength Potion"
+  stack: 10
+  use {
+    cooldown_ms: 120000
+    modifiers { stat: STAT_DAMAGE amount: 10 }
+    lasts_ms: 60000
+  }
+  look {
+    flask { liquid: 0xF09A28FF }
+    length: 0.25
+    grip: 0.5
+    icon: 0xF0C3
+    tint: 0xF09A28FF
+  }
+}

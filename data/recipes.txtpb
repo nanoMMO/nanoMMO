@@ -2,7 +2,8 @@
 # proto-message: nanommo.recipes.Recipes
 
 # Items, by id: 1 the Sword, 2 the Health Potion, 3 the Bone, 6 the Ash
-# Blade, 12 the Bone Buckler, 13 the Bone Sword, 15 the Greater Health Potion.
+# Blade, 12 the Bone Buckler, 13 the Bone Sword, 15 the Greater Health Potion,
+# 16 the Strength Potion.
 
 recipes {
   id: 1
@@ -41,4 +42,14 @@ recipes {
   output { item: 15 count: 1 }
   seconds: 6
   level: 3
+}
+
+recipes {
+  id: 5
+  name: "Brew a Strength Potion"
+  inputs { item: 2 count: 1 }
+  inputs { item: 3 count: 8 }
+  output { item: 16 count: 1 }
+  seconds: 6
+  level: 2
 }

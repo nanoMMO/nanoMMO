@@ -171,6 +171,14 @@ msgid "Use: heals $0"
 msgstr "Folosire: vindecă $0"
 
 #: client/ui/bag_window.cc
+msgid "Use: $0 for $1 s, one every $2 s"
+msgstr "Folosire: $0 timp de $1 s, câte una la $2 s"
+
+#: client/ui/bag_window.cc
+msgid "Use: $0 for $1 s"
+msgstr "Folosire: $0 timp de $1 s"
+
+#: client/ui/bag_window.cc
 msgid "Stacks up to $0"
 msgstr "Până la $0 într-un loc"
 
@@ -2499,6 +2507,21 @@ msgstr[0] "o Poțiune mare de viață"
 msgstr[1] "$0 Poțiuni mari de viață"
 msgstr[2] "$0 de Poțiuni mari de viață"
 
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 16"
+msgid "Strength Potion"
+msgstr "Poțiune de forță"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 16"
+msgid "a Strength Potion"
+msgid_plural "$0 Strength Potions"
+msgstr[0] "o Poțiune de forță"
+msgstr[1] "$0 Poțiuni de forță"
+msgstr[2] "$0 de Poțiuni de forță"
+
 #. A skill's name.
 #: data/skills.txtpb
 msgctxt "skill 1"
@@ -2875,6 +2898,12 @@ msgstr "Călirea unei lame de cenușă"
 msgctxt "recipe 4"
 msgid "Brew a Greater Health Potion"
 msgstr "Prepararea unei poțiuni mari de viață"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 5"
+msgid "Brew a Strength Potion"
+msgstr "Prepararea unei poțiuni de forță"
 
 #. A faction's name, in Latin, which may stay as it is.
 #: data/factions.txtpb

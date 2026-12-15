@@ -177,10 +177,22 @@ std::vector<std::string> ItemLines(const ItemTable& items,
   }
   if (item->has_use()) {
     const items::Use& use = item->use();
-    lines.push_back(use.cooldown_ms() > 0
-                        ? absl::Substitute(Tr("Use: heals $0, one every $1 s"),
-                                           use.heal(), use.cooldown_ms() / 1000)
-                        : absl::Substitute(Tr("Use: heals $0"), use.heal()));
+    if (use.heal() > 0) {
+      lines.push_back(
+          use.cooldown_ms() > 0
+              ? absl::Substitute(Tr("Use: heals $0, one every $1 s"),
+                                 use.heal(), use.cooldown_ms() / 1000)
+              : absl::Substitute(Tr("Use: heals $0"), use.heal()));
+    }
+    for (const items::Modifier& modifier : use.modifiers()) {
+      lines.push_back(
+          use.cooldown_ms() > 0
+              ? absl::Substitute(Tr("Use: $0 for $1 s, one every $2 s"),
+                                 Added(modifier), use.lasts_ms() / 1000,
+                                 use.cooldown_ms() / 1000)
+              : absl::Substitute(Tr("Use: $0 for $1 s"), Added(modifier),
+                                 use.lasts_ms() / 1000));
+    }
   }
   if (StackSize(*item) > 1) {
     lines.push_back(absl::Substitute(Tr("Stacks up to $0"), StackSize(*item)));
