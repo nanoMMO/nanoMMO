@@ -4,6 +4,8 @@
 #include <bit>
 #include <cmath>
 #include <cstdint>
+#include <fstream>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -13,9 +15,17 @@
 
 namespace {
 
+// The world file, parsed without UseWorld, which leaves Lands() and Gates() as
+// the binary's environment set them (world_for_tests.cc). ReadWorld would put
+// new vectors there, and the first call can come inside a loop over them, as
+// ctest runs a test in a process of its own.
 const nanommo::world::World& World() {
-  static const auto* const world =
-      new nanommo::world::World(*nanommo::ReadWorld(NANOMMO_CONTENT));
+  static const auto* const world = [] {
+    std::ifstream file(std::string(NANOMMO_CONTENT) + "/world.txtpb");
+    std::ostringstream text;
+    text << file.rdbuf();
+    return new nanommo::world::World(*nanommo::ParseWorld(text.str()));
+  }();
   return *world;
 }
 
