@@ -147,8 +147,9 @@ life, and Grafana queries them beside the metrics.
 
 - Loki runs as one process (`monitoring/loki.yaml`) on the volume `loki`, keeping a week. It indexes
   labels, not text, which keeps storage cheap.
-- [Alloy](https://github.com/grafana/alloy) finds the containers of Compose project `nanommo` through
-  the read-only Docker socket at a 5 s interval and streams their output to Loki
+- [Alloy](https://github.com/grafana/alloy) finds the containers of the Compose project, `nanommo`
+  unless `COMPOSE_PROJECT_NAME` names another, through the read-only Docker socket at a 5 s interval
+  and streams their output to Loki
   (`monitoring/config.alloy`), labelled `service` (`server`, `saver`, ...) and `stream` (`stdout`,
   `stderr`). Our servers write errors to `stderr`, which Alloy labels `level` `error`, and the rest
   to `stdout`, labelled `info`. Other images such as MySQL write all to `stderr`.

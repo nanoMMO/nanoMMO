@@ -371,6 +371,8 @@ services:
     # the processes of the other containers.
     privileged: true
     pid: host
+    environment:
+      NANOMMO_COMPOSE_PROJECT: ${COMPOSE_PROJECT_NAME:-nanommo}
     volumes:
       - ./monitoring/config.alloy:/etc/alloy/config.alloy:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
