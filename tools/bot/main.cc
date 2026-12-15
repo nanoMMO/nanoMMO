@@ -1,8 +1,10 @@
 #include <algorithm>
 #include <chrono>
 #include <csignal>
+#include <cstdio>
 #include <cstddef>
 #include <cstdint>
+#include <fstream>
 #include <iostream>
 #include <memory>
 #include <optional>
@@ -59,6 +61,11 @@ constexpr std::chrono::seconds kGrace(5);
 // server, and the swarm's other bots for it.
 constexpr int kRejoinsPerSecond = 5;
 
+// In a town, how far apart its bots log in, and how often, in seconds, its
+// file is read again for names added to it.
+constexpr std::chrono::milliseconds kTownGap(2000);
+constexpr int kTownRead = 10;
+
 // The login server's answer, or why there's none: it couldn't be reached, or
 // it said no.
 absl::StatusOr<nanommo::protocol::LoginReply> Ask(
@@ -72,13 +79,29 @@ absl::StatusOr<nanommo::protocol::LoginReply> Ask(
   return reply;
 }
 
-// Logs bot `number` in, making its account the first time, and its
-// character in kWorld, named after it, and returns a token to enter as it.
+// A short, steady hash of a name, FNV-1a, which names its account.
+uint32_t Hash(std::string_view text) {
+  uint32_t hash = 2166136261u;
+  for (const char c : text) {
+    hash = (hash ^ static_cast<uint8_t>(c)) * 16777619u;
+  }
+  return hash;
+}
+
+// Who a bot plays as: its account, and its character's name and looks, which
+// a character made before keeps.
+struct Who {
+  std::string account;
+  std::string name;
+  std::optional<nanommo::protocol::Looks> looks;
+};
+
+// Logs a bot in as `who`, making its account the first time, and its
+// character in kWorld, and returns a token to enter as it.
 absl::StatusOr<std::string> LogIn(const std::string& host,
-                                  asio::ssl::context& tls, int number) {
-  const std::string name = "bot" + std::to_string(number);
+                                  asio::ssl::context& tls, const Who& who) {
   nanommo::protocol::LoginRequest request;
-  request.set_username(name);
+  request.set_username(who.account);
   request.set_password("bot-password");
   request.set_version(nanommo::kVersion);
   absl::StatusOr<nanommo::protocol::LoginReply> reply = Ask(host, tls, request);
@@ -104,8 +127,17 @@ absl::StatusOr<std::string> LogIn(const std::string& host,
     nanommo::protocol::LoginRequest create = next;
     create.set_create_character(true);
     create.set_world(kWorld);
-    create.set_name(name);
+    create.set_name(who.name);
+    if (who.looks) {
+      *create.mutable_looks() = *who.looks;
+    }
     reply = Ask(host, tls, create);
+    // A name someone else has in the world gets a number after it, once.
+    if (!reply.ok() && absl::IsPermissionDenied(reply.status())) {
+      create.set_name(who.name.substr(0, 13) + "_" +
+                      std::to_string(10 + Hash(who.name) % 90));
+      reply = Ask(host, tls, create);
+    }
     if (!reply.ok()) {
       return reply.status();
     }
@@ -121,6 +153,29 @@ absl::StatusOr<std::string> LogIn(const std::string& host,
 }
 
 // What came of a login, for the metrics.
+// The names in a town's file, a name to a line, as a character's name can
+// be: 3 to 16 letters, digits and underscores. Others are left out.
+std::vector<std::string> ReadNames(const std::string& file) {
+  std::vector<std::string> names;
+  std::ifstream in(file);
+  std::string line;
+  while (std::getline(in, line)) {
+    while (!line.empty() && (line.back() == '\r' || line.back() == ' ')) {
+      line.pop_back();
+    }
+    const bool fits =
+        line.size() >= 3 && line.size() <= 16 &&
+        std::ranges::all_of(line, [](char c) {
+          return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                 (c >= '0' && c <= '9') || c == '_';
+        });
+    if (fits && std::ranges::find(names, line) == names.end()) {
+      names.push_back(line);
+    }
+  }
+  return names;
+}
+
 const char* Outcome(const absl::Status& status) {
   if (status.ok()) {
     return "ok";
@@ -136,7 +191,7 @@ class Swarm {
   Swarm(asio::io_context& io, asio::ssl::context& tls, std::string login,
         std::string host, asio::ip::tcp::resolver::results_type server,
         int count, std::chrono::milliseconds ramp, int first, bool udp,
-        bool war, bool campus, nanommo::BotMetrics& metrics,
+        bool war, bool campus, std::string town, nanommo::BotMetrics& metrics,
         const nanommo::Content& content)
       : io_(io),
         tls_(tls),
@@ -148,6 +203,7 @@ class Swarm {
         udp_(udp),
         war_(war),
         campus_(campus),
+        town_(std::move(town)),
         gap_(count > 0 ? ramp / count : ramp),
         metrics_(metrics),
         content_(content),
@@ -155,6 +211,11 @@ class Swarm {
         report_(io),
         frame_(io),
         random_(static_cast<uint32_t>(first)) {
+    if (!town_.empty()) {
+      named_ = ReadNames(town_);
+      count_ = static_cast<int>(named_.size());
+      gap_ = kTownGap;
+    }
     Add();
     Report();
     frame_.expires_after(kFrame);
@@ -190,16 +251,63 @@ class Swarm {
     return side;
   }
 
-  void Add() {
-    if (static_cast<int>(bots_.size()) >= count_) {
-      return;
+  // Who bot `number` plays as: bot<number>, or in a town, the name of the
+  // file in its place, under an account named after it, with looks of its
+  // own.
+  Who WhoIs(int number) const {
+    if (town_.empty()) {
+      const std::string name = "bot" + std::to_string(number);
+      return {.account = name, .name = name};
     }
-    const int number = first_ + static_cast<int>(bots_.size());
+    const std::string& name = named_[static_cast<std::size_t>(number - first_)];
+    const uint32_t hash = Hash(name);
+    char account[16];
+    std::snprintf(account, sizeof(account), "v%08x", hash);
+    nanommo::protocol::Looks looks;
+    looks.set_build(hash % 4);
+    looks.set_skin((hash >> 2) % 10);
+    looks.set_hair_color((hash >> 6) % 8);
+    looks.set_hair((hash >> 9) % 8);
+    return {.account = account, .name = name, .looks = looks};
+  }
+
+  std::unique_ptr<nanommo::Bot> MakeBot(int number) {
     auto bot =
         std::make_unique<nanommo::Bot>(io_, tls_, static_cast<uint32_t>(number),
                                        udp_, content_, SideOf(number), campus_);
+    bot->set_stroll(!town_.empty());
+    return bot;
+  }
+
+  // In a town, the names added to its file since it was last read, which
+  // come in after the rest.
+  void ReadTown() {
+    if (town_.empty()) {
+      return;
+    }
+    for (const std::string& name : ReadNames(town_)) {
+      if (std::ranges::find(named_, name) == named_.end()) {
+        named_.push_back(name);
+        std::cout << "nanommo bot: " << name << " comes to town" << std::endl;
+      }
+    }
+    count_ = static_cast<int>(named_.size());
+    if (!adding_) {
+      Add();
+    }
+  }
+
+  void Add() {
+    if (static_cast<int>(bots_.size()) >= count_) {
+      adding_ = false;
+      return;
+    }
+    adding_ = true;
+    const int number = first_ + static_cast<int>(bots_.size());
+    auto bot = MakeBot(number);
     const auto start = std::chrono::steady_clock::now();
-    const absl::StatusOr<std::string> token = LogIn(login_, tls_, number);
+    const absl::StatusOr<std::string> token =
+        LogIn(login_, tls_, WhoIs(number));
     const auto now = std::chrono::steady_clock::now();
     metrics_.ObserveLogin(Outcome(token.status()), now - start);
     if (token.ok()) {
@@ -246,9 +354,7 @@ class Swarm {
       // on its sockets.
       bots_[i]->Leave();
       left_.push_back(std::move(bots_[i]));
-      bots_[i] = std::make_unique<nanommo::Bot>(
-          io_, tls_, static_cast<uint32_t>(number), udp_, content_,
-          SideOf(number), campus_);
+      bots_[i] = MakeBot(number);
       bots_[i]->Start(next, token);
       ++moved;
     }
@@ -277,7 +383,8 @@ class Swarm {
       ++tried;
       const int number = first_ + static_cast<int>(i);
       const auto start = std::chrono::steady_clock::now();
-      const absl::StatusOr<std::string> token = LogIn(login_, tls_, number);
+      const absl::StatusOr<std::string> token =
+          LogIn(login_, tls_, WhoIs(number));
       metrics_.ObserveLogin(Outcome(token.status()),
                             std::chrono::steady_clock::now() - start);
       if (!token.ok()) {
@@ -290,9 +397,7 @@ class Swarm {
       // on its sockets.
       bots_[i]->Leave();
       left_.push_back(std::move(bots_[i]));
-      bots_[i] = std::make_unique<nanommo::Bot>(
-          io_, tls_, static_cast<uint32_t>(number), udp_, content_,
-          SideOf(number), campus_);
+      bots_[i] = MakeBot(number);
       bots_[i]->Start(server_, *token);
       retry.next = now + kGrace;
       ++rejoined;
@@ -312,6 +417,9 @@ class Swarm {
     // After the count, as a bot that moves takes a moment to connect again.
     Follow();
     Rejoin();
+    if (++reports_ % kTownRead == 0) {
+      ReadTown();
+    }
     if (connected != reported_) {
       std::cout << "nanommo bot: " << connected << " of " << count_
                 << " bots connected" << std::endl;
@@ -355,6 +463,12 @@ class Swarm {
   bool udp_;
   bool war_;
   bool campus_;
+  // A town's file of names, and the names read from it, in the order they
+  // came, or none.
+  std::string town_;
+  std::vector<std::string> named_;
+  bool adding_ = false;
+  int reports_ = 0;
   std::chrono::milliseconds gap_;
   nanommo::BotMetrics& metrics_;
   const nanommo::Content& content_;
@@ -395,6 +509,14 @@ int main(int argc, char* argv[]) {
   // each with its faction, while it's open.
   const bool war = argc > 7 && std::string_view(argv[7]) == "war";
   const bool campus = argc > 7 && std::string_view(argv[7]) == "campus";
+  // town <file> has a bot for each name in the file, which strolls round the
+  // first land's town, and the file is read again for names added to it.
+  const bool town = argc > 7 && std::string_view(argv[7]) == "town";
+  if (town && argc < 9) {
+    std::cerr << "nanommo bot: town takes the file of names after it\n";
+    return 1;
+  }
+  const std::string names = town ? argv[8] : "";
 
   absl::StatusOr<asio::ssl::context> tls =
       nanommo::ClientTls(nanommo::FileSetting("NANOMMO_TLS_CA", "tls/ca.crt"));
@@ -429,9 +551,11 @@ int main(int argc, char* argv[]) {
             << ", logging in on " << login << ", over " << ramp.count()
             << " s, from bot" << first << ", worlds over " << transport
             << (war ? ", at war" : "") << (campus ? ", to Campus Martius" : "")
+            << (town ? ", strolling round town with the names in " + names
+                     : "")
             << std::endl;
   Swarm swarm(io, *tls, login, host, server, count, ramp, first,
-              transport == "udp", war, campus, metrics, *content);
+              transport == "udp", war, campus, names, metrics, *content);
 
   asio::signal_set signals(io, SIGINT, SIGTERM);
   signals.async_wait([&io](std::error_code, int) { io.stop(); });

@@ -53,6 +53,10 @@ class Bot {
 
   const std::vector<int64_t>& newest() const { return newest_; }
 
+  /// Has it stroll round the town at a walk and stand about, as a visitor
+  /// does, without quests, fights or trips through a gate.
+  void set_stroll(bool stroll) { stroll_ = stroll; }
+
  private:
   void Greet(const std::string& token, const std::string& host,
              std::error_code error);
@@ -61,6 +65,7 @@ class Bot {
   void ReceiveOverUdp();
   void Receive(std::string_view bytes);
   void Wander();
+  void Stroll();
   /// Writes the input to the server, after any still being written.
   void Send(const protocol::Input& input);
   /// Each of the server's ticks, as the client does: the keys as they are,
@@ -136,6 +141,7 @@ class Bot {
   /// Whether it goes to Campus Martius while it's open, to fight there, and
   /// its number, which picks the standard it goes for there.
   bool campus_ = false;
+  bool stroll_ = false;
   uint32_t number_ = 0;
   /// Whether it's sworn to its faction, or given up, as its herald isn't
   /// where they stand, and which that is, by its id.

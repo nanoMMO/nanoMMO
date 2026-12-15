@@ -36,6 +36,14 @@ Place RandomGate(std::mt19937& random, int land);
 /// another land, as players go there too.
 Trip RandomTrip(std::mt19937& random, const Place& gate);
 
+/// How far from the middle of a land a bot that strolls round its town goes,
+/// in metres, well inside the Meadows' wall.
+inline constexpr float kTownStroll = 14.0f;
+
+/// A place in the town round the land's middle, for a bot that strolls there
+/// as someone looking round does, at a walk.
+Trip TownTrip(std::mt19937& random);
+
 /// Running towards the end of the trip, from x and z, or nothing once the bot
 /// is there, or has stopped getting closer.
 std::optional<protocol::Input> Travel(Trip& trip, float x, float z);

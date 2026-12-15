@@ -1,6 +1,8 @@
 #include "tools/bot/wander.h"
 
+#include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <map>
 #include <optional>
@@ -61,6 +63,17 @@ TEST(Wander, TravelsUntilItArrivesOrStopsGettingCloser) {
     EXPECT_TRUE(nanommo::Travel(blocked, 4.0f, 0.0f).has_value());
   }
   EXPECT_FALSE(nanommo::Travel(blocked, 4.0f, 0.0f).has_value());
+}
+
+TEST(Wander, StrollsInsideTheTown) {
+  std::mt19937 random(5);
+  float farthest = 0.0f;
+  for (int i = 0; i < 1000; ++i) {
+    const nanommo::Trip trip = nanommo::TownTrip(random);
+    farthest = std::max(farthest, std::hypot(trip.to_x, trip.to_z));
+  }
+  EXPECT_LE(farthest, nanommo::kTownStroll);
+  EXPECT_GT(farthest, nanommo::kTownStroll * 0.9f);
 }
 
 TEST(Wander, GoesIntoTheGateOnATripInFive) {

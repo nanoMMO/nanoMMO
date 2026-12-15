@@ -333,6 +333,10 @@ void Bot::Wander() {
     WanderIn(std::chrono::seconds(1));
     return;
   }
+  if (stroll_) {
+    Stroll();
+    return;
+  }
   // At war a bot waits at its side's camp until the whole side is in the guild,
   // letting the sides charge in lines, not where each bot spawns. After a
   // minute and a half it goes anyway, for a side whose bots don't all log in.
@@ -516,6 +520,28 @@ void Bot::Wander() {
   if (talk) {
     *input->mutable_talk() = *talk;
   }
+  Send(*input);
+  WanderIn(trip_ ? std::chrono::seconds(1) : RandomHold(random_));
+}
+
+void Bot::Stroll() {
+  std::optional<protocol::Input> input;
+  if (!trip_ && stay_ <= 0) {
+    trip_ = TownTrip(random_);
+  }
+  if (trip_) {
+    input = Travel(*trip_, x_, z_);
+    if (!input) {
+      // There, or as near as the houses let it get, where it stands a while.
+      trip_.reset();
+      stay_ = std::uniform_int_distribution<int>(3, 8)(random_);
+    }
+  }
+  if (!input) {
+    --stay_;
+    input.emplace();
+  }
+  input->set_run(false);
   Send(*input);
   WanderIn(trip_ ? std::chrono::seconds(1) : RandomHold(random_));
 }
