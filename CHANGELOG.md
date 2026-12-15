@@ -7,6 +7,11 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.14 (2026-12-15)
+
+- The API reference lists a class's members in the order of its header, where its private members
+  came first.
+
 ## 0.118.13 (2026-12-15)
 
 - The client's own programs besides the game are in `tools/`, each with a CMake file that links

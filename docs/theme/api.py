@@ -294,6 +294,8 @@ def read(api, xml):
                         members.append(member)
             if not documented(root) and not members:
                 continue
+            # In the order of the header, whatever each member's access.
+            members.sort(key=lambda member: int(member.find("location").get("line")))
             meta = []
             template = root.find("templateparamlist")
             if template is not None:
