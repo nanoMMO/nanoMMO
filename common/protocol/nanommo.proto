@@ -127,6 +127,7 @@ message Input {
   bool invincible = 31;
   Give give = 32;
   uint32 gold = 33;
+  string teach = 34;
 }
 
 // The time of day a game master pins over their land, as the sky has it, from

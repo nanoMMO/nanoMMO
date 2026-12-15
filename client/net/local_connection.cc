@@ -124,6 +124,9 @@ void LocalConnection::Send(const protocol::Input& input) {
   if (input.gold() != 0) {
     done.Update(world_.GiveGold(kYou, input.gold()));
   }
+  if (!input.teach().empty()) {
+    done.Update(world_.Teach(kYou, input.teach()));
+  }
   if (input.enlist() != 0) {
     done.Update(world_.Enlist(kYou, input.enlist()));
   }

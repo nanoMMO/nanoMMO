@@ -343,6 +343,9 @@ void Server::Accept() {
           if (input.gold() != 0) {
             GiveGold(*id, input.gold());
           }
+          if (!input.teach().empty()) {
+            Teach(*id, input.teach());
+          }
           if (input.enlist() != 0) {
             Enlist(*id, input.enlist());
           }
@@ -746,6 +749,20 @@ void Server::GiveGold(uint32_t id, uint32_t gold) {
   }
   std::cout << land.players().at(id).name << " gave themself " << gold
             << " gold" << std::endl;
+}
+
+void Server::Teach(uint32_t id, const std::string& skill) {
+  if (!GameMaster(id)) {
+    return;
+  }
+  World& land = *WorldOf(id);
+  const absl::Status taught = land.Teach(id, skill);
+  if (!taught.ok()) {
+    Notify(id, SentenceOf(taught));
+    return;
+  }
+  std::cout << land.players().at(id).name << " taught themself skill " << skill
+            << std::endl;
 }
 
 void Server::Enlist(uint32_t id, uint32_t npc) {

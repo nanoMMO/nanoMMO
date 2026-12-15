@@ -1000,6 +1000,21 @@ absl::Status World::GiveGold(uint32_t id, uint32_t gold) {
   return absl::OkStatus();
 }
 
+absl::Status World::Teach(uint32_t id, std::string_view skill) {
+  const auto player = players_.find(id);
+  const skills::Skill* taught = Named(content_->skills.by_id, skill);
+  if (player == players_.end() || taught == nullptr) {
+    return Refusal(absl::StatusCode::kNotFound, Msg("There's no such skill."));
+  }
+  if (player->second.skills.contains(taught->id())) {
+    return Refusal(absl::StatusCode::kAlreadyExists,
+                   Msg("You know $0 already.", Of(*taught)));
+  }
+  player->second.skills.insert(taught->id());
+  Tell(id, Msg("You've learnt $0.", Of(*taught)));
+  return absl::OkStatus();
+}
+
 void World::UseSkill(uint32_t id, uint32_t skill) {
   const auto found = players_.find(id);
   if (found != players_.end()) {
