@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(nanommo VERSION 0.118.10 LANGUAGES CXX)
+project(nanommo VERSION 0.118.11 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -45,7 +45,8 @@ if(NANOMMO_SANITIZE)
 endif()
 
 include(FetchContent)
-# raylib, rlImGui and prometheus-cpp take patches from tools/patches, and
+# raylib, rlImGui, MuJoCo and prometheus-cpp take patches from tools/patches,
+# which its README lists with what each fixes, and
 # scripts/certificates.sh makes the test certificates. Windows uses the patch
 # and sh of Git for Windows, beside the git found, as runners' Strawberry Perl
 # patch 2.5.9 fails on ours, and its sh puts Git's tools on the PATH.

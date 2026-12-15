@@ -7,6 +7,11 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.11 (2026-12-15)
+
+- `tools/patches/README.md` lists the patches to fetched libraries, each with its library and what
+  breaks without it, and says when a patch can go.
+
 ## 0.118.10 (2026-12-15)
 
 - The client's fonts, music and sound effects are in `client/assets`, beside the client's other
