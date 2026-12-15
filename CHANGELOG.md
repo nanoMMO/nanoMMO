@@ -7,6 +7,15 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.19 (2026-12-15)
+
+- The terrain tests parse the world file without putting its lands in `Lands()` and `Gates()` a
+  second time, since the environment of the test binary has already done that. ctest runs a test
+  in a process of its own, where `HasRoomAtEachGate` read the world for the first time inside its
+  loop over the gates, which replaced their vector while the loop went on through the freed one,
+  and that crashed in CI on Linux after 0.118.18. A test of the rocks, which held a land's name
+  across that first read, had the same fault without crashing.
+
 ## 0.118.18 (2026-12-15)
 
 - The lands are data, in the world file, with their names, seeds, kinds and gates, where they were
