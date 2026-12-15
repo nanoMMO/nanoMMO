@@ -153,6 +153,7 @@ hair_colors: 0x969696FF
 # Hair grown from code, in locks, with heights in the head's radius, 1 at the
 # crown and 0 at the eyes.
 
+# --8<-- [start:short]
 # Short, falling a little over the brow and the ears.
 hairs {
   name: "Short"
@@ -163,6 +164,7 @@ hairs {
     volume: 0.05 hug: 0.1 roots: 110 triangles: 800
   }
 }
+# --8<-- [end:short]
 # Long, to the shoulders, and down the back.
 hairs {
   name: "Long"

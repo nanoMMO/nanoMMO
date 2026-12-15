@@ -1,6 +1,7 @@
 # proto-file: common/content/monsters.proto
 # proto-message: nanommo.monsters.Monsters
 
+# --8<-- [start:skeleton]
 kinds {
   id: 1
   name: "Skeleton"
@@ -29,6 +30,7 @@ kinds {
   loot { item: 11 chance: 0.1 }
   gold { min: 1 max: 5 }
 }
+# --8<-- [end:skeleton]
 kinds {
   id: 2
   name: "Ash Skeleton"
@@ -186,6 +188,7 @@ kinds {
     range: 14
     color: 0x4FD6FFFF
   }
+# --8<-- [start:phases]
   phases { health: 100 skills: [ 2, 3 ] }
   phases {
     health: 60
@@ -197,6 +200,7 @@ kinds {
     skills: [ 1, 2, 3, 4 ]
     adds { kind: 2 count: 3 }
   }
+# --8<-- [end:phases]
 }
 kinds {
   id: 5
@@ -417,6 +421,7 @@ kinds {
   }
 }
 
+# --8<-- [start:homes]
 spawns { kind: 2 land: "Ashlands" x: -3.5 z: -3 }
 spawns { kind: 2 land: "Ashlands" x: 3.5 z: -2.5 }
 spawns { kind: 2 land: "Ashlands" x: 3 z: 3.5 }
@@ -431,6 +436,7 @@ camps { kind: 1 land: "Meadows" count: 40 }
 camps { kind: 2 land: "Ashlands" count: 40 }
 camps { kind: 3 land: "Crypt" count: 24 }
 camps { kind: 8 land: "Meadows" count: 16 }
+# --8<-- [end:homes]
 
 # The skeletons' body, on the players' rig, which walks, runs and falls as
 # they do: a bone for each of a person's, and the ribs, the hips and a skull as

@@ -13,6 +13,14 @@ with its own `trees` block sets all of its tree fields. `wading`, `clearing` and
 a value of 0 that a land writes. Lengths and heights are in metres, shares go from 0 to 1, colours
 are 0xRRGGBBAA, and places are `x` east and `z` south of the land's middle.
 
+## The schema
+
+??? note "common/content/world.proto"
+
+    ```protobuf
+    --8<-- "common/content/world.proto"
+    ```
+
 ## Fields
 
 | Field | Unit | Default | Read by | Meaning |
@@ -46,6 +54,16 @@ are 0xRRGGBBAA, and places are `x` east and `z` south of the land's middle.
 | `rocks.chance`, `steep`, `high`, `coast`, `most` | share | 0.03, 0.35, 0.2, 0.22, 0.85 | terrain | a square's chance of a rock, and how much more it is on steep, high or coastal ground, up to `most` |
 | `rocks.boulders`, `rocky_boulders` | share | 0.1, 0.25 | terrain | the share of rocks that are boulders, and how much more on rocky ground |
 | `stones` (`color`, `top`, `top_share`, `foot`, `foot_share`) | colour, share | none | client | the colours `GrowRock` gives a land's rocks, boulders and campfire stones |
+
+## An example
+
+The Ashlands are ragged and ridged, under a volcano whose crater holds lava, with players kept out
+of the sea (`wading: 0`) and rocks of black glass, red at the foot. The rest of the island, its
+trees, rocks and clearing, comes from the defaults.
+
+```protobuf
+--8<-- "data/world.txtpb:ashlands"
+```
 
 ## Code
 

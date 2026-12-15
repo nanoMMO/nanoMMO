@@ -85,6 +85,7 @@ lands {
   }
 }
 
+# --8<-- [start:ashlands]
 # Ragged, and ridged, under a volcano with a crater of lava, where players
 # can't wade.
 lands {
@@ -103,6 +104,7 @@ lands {
     foot_share: 0.45
   }
 }
+# --8<-- [end:ashlands]
 
 # Long, and in steps, like the tiers of something built long ago, in an ooze
 # that players can't wade into.

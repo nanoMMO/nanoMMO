@@ -255,7 +255,7 @@ RUN pip install --no-cache-dir mkdocs==1.6.1 mkdocs-material==9.8.2
 WORKDIR /src
 COPY mkdocs.yml ./
 COPY docs docs
-# The items' and skills' pages show the protos and entries as they are.
+# The content pages show the protos and the data files' entries as they are.
 COPY common common
 COPY data data
 COPY server server

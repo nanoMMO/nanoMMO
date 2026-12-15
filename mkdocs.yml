@@ -12,13 +12,18 @@ nav:
   - Guide:
       - Getting started: getting-started.md
       - Gameplay: gameplay.md
-      - Content: content.md
-      - The world file: world.md
-      - Items: items.md
-      - Skills: skills.md
-      - NPCs: npcs.md
       - The island: island.md
       - Worlds and lands: worlds.md
+  - Content:
+      - The content folder: content.md
+      - The world file: world.md
+      - Monsters: monsters.md
+      - NPCs: npcs.md
+      - Items: items.md
+      - Skills: skills.md
+      - Quests and recipes: quests.md
+      - Factions and Campus Martius: factions.md
+      - Figures and the rig: characters.md
   - Client:
       - Graphics and sound: graphics.md
       - Cinema: cinema.md
@@ -102,7 +107,9 @@ extra:
   # What each section is about, on the home page.
   sections:
     - title: Guide
-      summary: How to go from a clone to playing, and what the game is made of, from its rules and items to the island its worlds stand on.
+      summary: How to go from a clone to playing, the rules of the game, and the island its worlds stand on.
+    - title: Content
+      summary: The data files that define the lands, monsters, NPCs, items, skills, quests and factions, with their schemas and the checks they pass.
     - title: Client
       summary: How the client draws the game and plays its sound, in a window, in a browser or on a phone, in the languages it speaks.
     - title: Servers
@@ -150,8 +157,7 @@ markdown_extensions:
   - pymdownx.inlinehilite
   - pymdownx.keys
   - pymdownx.snippets:
-      # The items' and skills' pages show the protos from common/content and the entries from data
-      # as they are.
+      # The content pages show the protos from common/content and entries from data as they are.
       base_path: ["."]
       check_paths: true
   - pymdownx.superfences

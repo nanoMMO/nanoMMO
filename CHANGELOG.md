@@ -7,6 +7,17 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.17 (2026-12-15)
+
+- The docs have a Content section with a page per data file, where each page shows its schema in
+  full, entries taken from the file as the docs build, the fields and the checks. Quests, recipes,
+  factions and the campus file are shown whole, and Monsters, Quests and recipes, Factions and
+  Campus Martius, and Figures and the rig are new pages. The content page is an overview of the
+  folder, with a table of what makes a land, from `kLands` and `kGates` in code to the world, monster
+  and NPC files, while its list of entries and the field tables that the items and skills pages
+  repeat are gone. The NPCs page puts the trainer in the Meadows and the Ashlands, where the file
+  has it, and the data files mark their example entries with snippet comments.
+
 ## 0.118.16 (2026-12-15)
 
 - The tests wait up to two seconds for Redis, where they waited the servers' 250 ms, since CI's

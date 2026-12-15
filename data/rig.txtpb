@@ -88,6 +88,7 @@ joints {
   mirrored: true
 }
 
+# --8<-- [start:builds]
 # The builds are the rig as it is, one broader at the shoulders, with its hips a
 # little wider too, one broad with thick arms and legs, and one heavy all
 # over, round in the belly. A player's id picks from the first two, as it did
@@ -132,6 +133,7 @@ builds {
   belly: 1.75
 }
 builds_by_id: 2
+# --8<-- [end:builds]
 
 # The arms down by the sides, a little out from the body and bent a little at
 # the elbow, and the sword hand turned so the blade points ahead.

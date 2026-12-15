@@ -11,11 +11,55 @@ ground isn't walkable, which another world seed can cause.
 | 3 | Healer | Meadows and Ashlands | gives quests |
 | 4 | Ash Warden | Ashlands | gives quests |
 | 5 | Storyteller | Meadows (opposite the guard) and Ashlands | tells stories ([The storyteller](#the-storyteller)) |
-| 6 | Trainer | each land but Campus Martius, a few steps from the start | teaches skills ([Learning skills](gameplay.md#learning-skills)) |
+| 6 | Trainer | Meadows and Ashlands, a few steps from the start | teaches skills ([Learning skills](gameplay.md#learning-skills)) |
 | 7–9 | Herald of Concordia, Fortuna, Victoria | Meadows, in a row west of the start | swears players to a faction and sends its own to Campus Martius while it's open ([Factions](gameplay.md#factions)) |
 
 Campus Martius has no NPCs. The client draws an NPC name in green under the pointer, or always with
 NPCs on in the settings, and the mark of a quest for you either way.
+
+## The schema
+
+??? note "common/content/npcs.proto"
+
+    ```protobuf
+    --8<-- "common/content/npcs.proto"
+    ```
+
+| Part | Read by | Holds |
+|---|---|---|
+| `id`, `name` | both | An id from 1, kept for good, and the English name, translated as `npc <id>` ([Translations](translations.md)) |
+| `talks` | both | Whether players can talk to it, which makes it a storyteller |
+| `teaches` | both | The skills it teaches, by id, which makes it a trainer |
+| `look` | client | Skin, hair colour, hair by its place in the figures file, the item in its main hand (`weapon`), the items it is `wearing`, and the `color` of what is dyed |
+
+The file also holds `spawns`, each NPC by its kind and land, `x` metres east and `z` metres south of
+the middle of the land, facing `yaw` radians.
+
+## An example
+
+The Trainer teaches twelve skills, by their ids in the skills file, and wears the Linen Shirt,
+Cloth Trousers and Leather Boots (items 8, 9 and 11) with the Sword in hand.
+
+```protobuf
+--8<-- "data/npcs.txtpb:trainer"
+```
+
+The Meadows have eight NPCs within ten metres of where players start, with the heralds in a row to
+the west.
+
+```protobuf
+--8<-- "data/npcs.txtpb:meadows"
+```
+
+## Checks
+
+A kind has a skin (`the <name> has no skin`, `common/content/npcs.cc`), and each spawn names a kind
+and a land that exist. Across files, a kind's hair is in the figures file, what it wears and holds in
+the items file, and what it teaches in the skills file ([Content](content.md#reading-and-checking)).
+Kinds go into the content hash with their names, `talks`, looks and `teaches`, which makes a change
+to them a client rebuild.
+
+## On the server and the client
 
 An NPC is a small `Npc` in each land's `World`, with ids apart from the monsters', and has no health,
 level, experience or AI. NPCs aren't saved, since the content restores them each time a server
