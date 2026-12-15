@@ -57,6 +57,18 @@ class Bot {
   /// does, without quests, fights or trips through a gate.
   void set_stroll(bool stroll) { stroll_ = stroll; }
 
+  /// Sends what's set in `input` once, on top of the keys it holds, as a
+  /// player's one-off action: something to say, a skill, or a game master's
+  /// command. Nothing while it's not connected.
+  void Act(const protocol::Input& input);
+
+  /// Has a strolling bot go after the player of that name until then, and
+  /// stay near them, before it strolls again.
+  void Follow(std::string name, std::chrono::steady_clock::time_point until);
+
+  /// The skills it knows, from its world.
+  const std::vector<uint32_t>& skills() const { return skills_; }
+
  private:
   void Greet(const std::string& token, const std::string& host,
              std::error_code error);
@@ -142,6 +154,9 @@ class Bot {
   /// its number, which picks the standard it goes for there.
   bool campus_ = false;
   bool stroll_ = false;
+  /// Who a strolling bot follows, and until when.
+  std::string following_;
+  std::chrono::steady_clock::time_point follow_until_;
   uint32_t number_ = 0;
   /// Whether it's sworn to its faction, or given up, as its herald isn't
   /// where they stand, and which that is, by its id.

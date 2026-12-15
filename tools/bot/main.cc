@@ -4,11 +4,13 @@
 #include <cstdio>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <memory>
 #include <optional>
 #include <random>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -17,6 +19,7 @@
 
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
+#include "absl/strings/ascii.h"
 #include "absl/strings/numbers.h"
 #include "asio/io_context.hpp"
 #include "asio/ip/tcp.hpp"
@@ -65,6 +68,19 @@ constexpr int kRejoinsPerSecond = 5;
 // file is read again for names added to it.
 constexpr std::chrono::milliseconds kTownGap(2000);
 constexpr int kTownRead = 10;
+
+// In a town, the game master who changes the weather and the time when a
+// viewer asks, unseen, which the servers' NANOMMO_GAME_MASTERS must name, and
+// how long a bot follows the stream's player when its viewer asks.
+constexpr char kKeeper[] = "Skykeeper";
+constexpr auto kFollowFor = std::chrono::minutes(2);
+
+// What a bot says when its viewer asks, by the word they ask with: words of
+// ours, never theirs.
+constexpr std::pair<std::string_view, std::string_view> kSayings[] = {
+    {"hi", "Hi all!"}, {"gg", "GG!"},         {"wow", "Wow!"},
+    {"lol", "Haha"},   {"hype", "Let's go!"}, {"bye", "Bye all!"},
+};
 
 // The login server's answer, or why there's none: it couldn't be reached, or
 // it said no.
@@ -212,7 +228,20 @@ class Swarm {
         frame_(io),
         random_(static_cast<uint32_t>(first)) {
     if (!town_.empty()) {
-      named_ = ReadNames(town_);
+      named_ = {kKeeper};
+      for (std::string& name : ReadNames(town_)) {
+        if (name != kKeeper) {
+          named_.push_back(std::move(name));
+        }
+      }
+      // What viewers ask from here on, not before.
+      commands_ = (std::filesystem::path(town_).parent_path() / "commands.txt")
+                      .string();
+      std::error_code ignored;
+      read_to_ = std::filesystem::file_size(commands_, ignored);
+      if (ignored) {
+        read_to_ = 0;
+      }
       count_ = static_cast<int>(named_.size());
       gap_ = kTownGap;
     }
@@ -286,7 +315,7 @@ class Swarm {
       return;
     }
     for (const std::string& name : ReadNames(town_)) {
-      if (std::ranges::find(named_, name) == named_.end()) {
+      if (std::ranges::find(named_, name) == named_.end() && name != kKeeper) {
         named_.push_back(name);
         std::cout << "nanommo bot: " << name << " comes to town" << std::endl;
       }
@@ -295,6 +324,107 @@ class Swarm {
     if (!adding_) {
       Add();
     }
+  }
+
+  // In a town, the lines added to its file of commands since it was last
+  // read, each "<name> <command> [<word>]", which the stream's watcher writes
+  // from what its viewers ask in the chat, with words from its own lists.
+  void ReadCommands() {
+    if (town_.empty()) {
+      return;
+    }
+    // The game master hides as soon as it's in, each time it comes in.
+    if (!bots_.empty() && bots_[0]->connected() &&
+        hidden_ != bots_[0].get()) {
+      nanommo::protocol::Input hide;
+      hide.set_vanish(true);
+      bots_[0]->Act(hide);
+      hidden_ = bots_[0].get();
+    }
+    std::ifstream in(commands_);
+    if (!in) {
+      return;
+    }
+    in.seekg(0, std::ios::end);
+    const auto size = static_cast<std::uintmax_t>(in.tellg());
+    if (size < read_to_) {
+      read_to_ = 0;  // The file was started again.
+    }
+    in.seekg(static_cast<std::streamoff>(read_to_));
+    std::string line;
+    while (std::getline(in, line)) {
+      if (in.eof()) {
+        break;  // A line still being written, read again next time.
+      }
+      read_to_ += line.size() + 1;
+      Obey(line);
+    }
+  }
+
+  nanommo::Bot* Named(std::string_view name) {
+    const auto found = std::ranges::find(named_, name);
+    const auto index = static_cast<std::size_t>(found - named_.begin());
+    return found != named_.end() && index < bots_.size() ? bots_[index].get()
+                                                          : nullptr;
+  }
+
+  void Obey(const std::string& line) {
+    std::istringstream words(line);
+    std::string who;
+    std::string command;
+    std::string word;
+    words >> who >> command >> word;
+    nanommo::Bot* keeper = Named(kKeeper);
+    nanommo::Bot* bot = who != kKeeper ? Named(who) : nullptr;
+    nanommo::protocol::Input input;
+    if (command == "weather" && keeper) {
+      nanommo::protocol::SetWeather& set = *input.mutable_weather();
+      nanommo::protocol::Weather weather = nanommo::protocol::WEATHER_CLEAR;
+      if (word != "auto") {
+        if (!nanommo::protocol::Weather_Parse(
+                "WEATHER_" + absl::AsciiStrToUpper(word), &weather)) {
+          return;
+        }
+        set.set_weather(weather);
+        set.set_strength(1.0f);
+      }
+      keeper->Act(input);
+    } else if (command == "time" && keeper) {
+      nanommo::protocol::SetTime& set = *input.mutable_time();
+      if (word == "sunrise" || word == "dawn") {
+        set.set_day(0.25f);
+      } else if (word == "noon" || word == "day") {
+        set.set_day(0.5f);
+      } else if (word == "sunset" || word == "dusk") {
+        set.set_day(0.75f);
+      } else if (word == "midnight" || word == "night") {
+        set.set_day(0.0f);
+      } else if (word != "auto") {
+        return;
+      }
+      keeper->Act(input);
+    } else if (command == "follow" && bot) {
+      bot->Follow(streamer_, std::chrono::steady_clock::now() + kFollowFor);
+    } else if (command == "stroll" && bot) {
+      bot->Follow("", std::chrono::steady_clock::now());
+    } else if (command == "say" && bot) {
+      const auto saying = std::ranges::find(
+          kSayings, std::string_view(word),
+          &std::pair<std::string_view, std::string_view>::first);
+      if (saying == std::end(kSayings)) {
+        return;
+      }
+      input.set_say(std::string(saying->second));
+      bot->Act(input);
+    } else if (command == "skill" && bot && !bot->skills().empty()) {
+      input.set_skill(bot->skills()[std::uniform_int_distribution<std::size_t>(
+          0, bot->skills().size() - 1)(random_)]);
+      bot->Act(input);
+    } else {
+      return;
+    }
+    std::cout << "nanommo bot: " << who << " " << command
+              << (word.empty() ? "" : " " + word) << std::endl;
   }
 
   void Add() {
@@ -420,6 +550,7 @@ class Swarm {
     if (++reports_ % kTownRead == 0) {
       ReadTown();
     }
+    ReadCommands();
     if (connected != reported_) {
       std::cout << "nanommo bot: " << connected << " of " << count_
                 << " bots connected" << std::endl;
@@ -468,6 +599,12 @@ class Swarm {
   std::string town_;
   std::vector<std::string> named_;
   bool adding_ = false;
+  // Its file of commands, how far it has been read, the game master as it
+  // last hid, and whose player a bot follows when asked.
+  std::string commands_;
+  std::uintmax_t read_to_ = 0;
+  const nanommo::Bot* hidden_ = nullptr;
+  std::string streamer_ = nanommo::Setting("NANOMMO_STREAMER", "Arthur");
   int reports_ = 0;
   std::chrono::milliseconds gap_;
   nanommo::BotMetrics& metrics_;

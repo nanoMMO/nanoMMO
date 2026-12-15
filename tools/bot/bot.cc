@@ -524,7 +524,43 @@ void Bot::Wander() {
   WanderIn(trip_ ? std::chrono::seconds(1) : RandomHold(random_));
 }
 
+void Bot::Act(const protocol::Input& input) {
+  if (!connected_) {
+    return;
+  }
+  protocol::Input with = keys_;
+  with.MergeFrom(input);
+  Send(with);
+}
+
+void Bot::Follow(std::string name,
+                 std::chrono::steady_clock::time_point until) {
+  following_ = std::move(name);
+  follow_until_ = until;
+  trip_.reset();
+  stay_ = 0;
+}
+
 void Bot::Stroll() {
+  // After the player it follows, while it can see them, at a run when they're
+  // far and at a walk near them, stopping a couple of metres short.
+  if (!following_.empty() &&
+      std::chrono::steady_clock::now() < follow_until_) {
+    const protocol::World seen = parts_.world();
+    const auto them = std::ranges::find_if(
+        seen.players(),
+        [this](const protocol::Player& p) { return p.name() == following_; });
+    if (them != seen.players().end()) {
+      Trip after{.to_x = them->x(), .to_z = them->z(), .there = 2.5f};
+      protocol::Input input = Travel(after, x_, z_).value_or(protocol::Input());
+      input.set_run(std::hypot(them->x() - x_, them->z() - z_) > 8.0f);
+      Send(input);
+      WanderIn(std::chrono::milliseconds(500));
+      return;
+    }
+  } else {
+    following_.clear();
+  }
   std::optional<protocol::Input> input;
   if (!trip_ && stay_ <= 0) {
     trip_ = TownTrip(random_);
