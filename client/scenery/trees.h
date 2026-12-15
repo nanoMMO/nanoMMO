@@ -16,7 +16,9 @@ constexpr float kTreeHeight = 5.0f;
 
 /// The tree the seed grows, the same each time, in the old tree model's look, a
 /// metre tall on y = 0, with a leaning trunk, two or three elbowed branches and
-/// clumps of leaves. A giant's, say, gets a thicker trunk and more branches.
+/// clumps of leaves. A giant's, say, gets a thicker trunk and more branches. A
+/// tree whose leaves would hang into the camera's view of a player stands
+/// higher on a bare trunk, which makes it taller than a metre.
 std::vector<Face> GrowTree(uint32_t seed, float metres = kTreeHeight);
 
 /// The seed of the tree planted there, from where it stands.
