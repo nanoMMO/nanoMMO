@@ -277,7 +277,7 @@ WORKDIR /nanommo
 COPY . .
 # And the translations: the template as the sources have it, each language
 # merged with it, and each translation one the client can show.
-RUN find server gateway tools/bot client tools/cheat common tools/fuzz tools/cinema tools/spider -name '*.cc' -o -name '*.h' \
+RUN find server gateway tools/bot client tools/cheat common tools/fuzz tools/cinema tools/spider tools/sounds tools/bench/client -name '*.cc' -o -name '*.h' \
  | xargs clang-format --dry-run --Werror \
- && cpplint --root=.. --recursive --quiet server gateway tools/bot client tools/cheat common tools/fuzz tools/cinema tools/spider \
+ && cpplint --root=.. --recursive --quiet server gateway tools/bot client tools/cheat common tools/fuzz tools/cinema tools/spider tools/sounds tools/bench/client \
  && python3 scripts/po.py check

@@ -315,8 +315,8 @@ sound files for them out of the repo.
   tracks each figure's clip time and plays a step at each foot's moment.
 - Sounds are full within 4 m (`kNear`) of you, fall linearly to silence at 40 m (`kFar`), and are
   panned relative to the camera.
-- `./build/bin/nanommo_sounds` plays the sounds outside the game. Up and down pick one, and Space
-  plays and draws a new take.
+- `./build/bin/nanommo_sounds`, from `tools/sounds`, plays the sounds outside the game. Up and down
+  pick one, and Space plays and draws a new take.
 
 ## The sky
 

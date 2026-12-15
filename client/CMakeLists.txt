@@ -151,14 +151,6 @@ set(CPACK_COMPONENTS_GROUPING ALL_COMPONENTS_IN_ONE)
 set(CPACK_COMPONENT_INCLUDE_TOPLEVEL_DIRECTORY ON)
 include(CPack)
 
-add_executable(nanommo_sounds sounds_main.cc)
-target_link_libraries(nanommo_sounds PRIVATE nanommo_client_core)
-add_dependencies(nanommo_sounds nanommo_client_assets)
-
-add_executable(nanommo_client_bench bench_main.cc)
-target_link_libraries(nanommo_client_bench PRIVATE nanommo_client_core)
-add_dependencies(nanommo_client_bench nanommo_client_assets)
-
 add_executable(nanommo_client_tests
   render/renderer_test.cc scenery/sea_test.cc figures/animator_test.cc figures/characters_test.cc
   figures/moves_test.cc figures/rig_test.cc figures/fx_test.cc figures/telegraphs_test.cc

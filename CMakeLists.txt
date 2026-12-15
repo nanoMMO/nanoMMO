@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(nanommo VERSION 0.118.12 LANGUAGES CXX)
+project(nanommo VERSION 0.118.13 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -417,6 +417,9 @@ if(NOT NANOMMO_CLIENT_ONLY)
   add_subdirectory(tools/cheat)
   add_subdirectory(tools/cinema)
   add_subdirectory(tools/spider)
+  # Programs of their own that link the client's library, nanommo_client_core.
+  add_subdirectory(tools/sounds)
+  add_subdirectory(tools/bench/client)
 endif()
 if(NANOMMO_FUZZ)
   add_subdirectory(tools/fuzz)

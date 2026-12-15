@@ -7,6 +7,13 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.13 (2026-12-15)
+
+- The client's own programs besides the game are in `tools/`, each with a CMake file that links
+  the client's library, as the cinema does. `nanommo_sounds` is in `tools/sounds` and
+  `nanommo_client_bench` in `tools/bench/client`, beside the servers' benchmark scripts, and the
+  Android and browser builds leave both out, as they do the other tools.
+
 ## 0.118.12 (2026-12-15)
 
 - The client's and the servers' code is in folders by what it does, where it was in one folder each.

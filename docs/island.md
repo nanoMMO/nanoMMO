@@ -90,7 +90,7 @@ with the trees moved into place. Per frame it draws the chunks nearer than full 
 Meadows, and inside the camera's view. A chunk is out of view when all eight corners of its box are
 past the same side of the screen, nearer than the near plane, or past the far one.
 
-`nanommo_client_bench` measures it. It walks once around the island middle at 80 metres, the camera
+`nanommo_client_bench`, from `tools/bench/client`, measures it. It walks once around the island middle at 80 metres, the camera
 looking over the player at the middle, draws the same frames each run as fast as it can, and prints
 frames per second, the median and 99th percentile frame time, and draws and triangles per frame. It
 takes the frame count (1200 by default), the seed and a JSON output file.
