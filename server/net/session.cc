@@ -12,10 +12,11 @@
 namespace nanommo {
 
 Session::Session(asio::ip::tcp::socket socket, asio::ssl::context& tls,
-                 OnMessage on_message, OnClose on_close)
+                 OnMessage on_message, OnClose on_close, OnFull on_full)
     : stream_(std::move(socket), tls),
       on_message_(std::move(on_message)),
-      on_close_(std::move(on_close)) {
+      on_close_(std::move(on_close)),
+      on_full_(std::move(on_full)) {
   // Turn off Nagle's algorithm, so small messages go out straight away.
   std::error_code ignored;
   stream_.lowest_layer().set_option(asio::ip::tcp::no_delay(true), ignored);
@@ -67,7 +68,16 @@ void Session::Send(std::shared_ptr<const std::string> shared, std::string own) {
 
 void Session::Send(Outgoing outgoing) {
   ZoneScoped;
-  if (closed_) {
+  if (closed_ || waiting_ > kMostWaiting) {
+    return;
+  }
+  waiting_ += outgoing.size();
+  if (waiting_ > kMostWaiting) {
+    if (on_full_) {
+      on_full_();
+    }
+    std::error_code ignored;
+    stream_.lowest_layer().close(ignored);
     return;
   }
   outbox_.push_back(std::move(outgoing));
@@ -90,6 +100,7 @@ void Session::Write() {
           self->Close();
           return;
         }
+        self->waiting_ -= self->outbox_.front().size();
         self->outbox_.pop_front();
         if (!self->outbox_.empty()) {
           self->Write();

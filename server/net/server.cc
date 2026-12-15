@@ -374,7 +374,13 @@ void Server::Accept() {
           Leave(*id);
         }
       };
-      std::make_shared<Session>(std::move(socket), tls_, on_message, on_close)
+      const auto on_full = [this, id] {
+        std::cout << "nanommo server: player " << *id
+                  << " stopped reading, so the server let them go" << std::endl;
+        metrics_.AddStalled();
+      };
+      std::make_shared<Session>(std::move(socket), tls_, on_message, on_close,
+                                on_full)
           ->Start();
     }
     Accept();

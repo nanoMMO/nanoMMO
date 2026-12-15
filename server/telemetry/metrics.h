@@ -85,6 +85,8 @@ class Metrics {
   /// guardians, its towers, and who holds each standard.
   void ObserveField(std::chrono::nanoseconds time);
 
+  void AddStalled();
+
   const std::shared_ptr<prometheus::Registry>& registry() const {
     return registry_;
   }
@@ -112,6 +114,7 @@ class Metrics {
   prometheus::Family<prometheus::Counter>& captures_;
   prometheus::Family<prometheus::Counter>& towers_taken_;
   prometheus::Histogram& field_seconds_;
+  prometheus::Counter& stalled_;
 };
 
 /// The login server's: how long it took to answer each request, by what came

@@ -2,6 +2,7 @@
 #define NANOMMO_SERVER_NET_SESSION_H_
 
 #include <array>
+#include <cstddef>
 #include <deque>
 #include <functional>
 #include <memory>
@@ -18,9 +19,12 @@ class Session : public std::enable_shared_from_this<Session> {
  public:
   using OnMessage = std::function<void(Session&, const std::string&)>;
   using OnClose = std::function<void()>;
+  using OnFull = std::function<void()>;
+
+  static constexpr std::size_t kMostWaiting = 1024 * 1024;
 
   Session(asio::ip::tcp::socket socket, asio::ssl::context& tls,
-          OnMessage on_message, OnClose on_close);
+          OnMessage on_message, OnClose on_close, OnFull on_full = {});
 
   /// Shakes hands over TLS, then reads the client's messages.
   void Start();
@@ -36,6 +40,10 @@ class Session : public std::enable_shared_from_this<Session> {
     std::string head;
     std::shared_ptr<const std::string> shared;
     std::string tail;
+
+    std::size_t size() const {
+      return head.size() + (shared ? shared->size() : 0) + tail.size();
+    }
   };
 
   void Read();
@@ -45,9 +53,11 @@ class Session : public std::enable_shared_from_this<Session> {
   TlsStream stream_;
   OnMessage on_message_;
   OnClose on_close_;
+  OnFull on_full_;
   std::array<char, 4096> buffer_;
   FrameReader reader_;
   std::deque<Outgoing> outbox_;
+  std::size_t waiting_ = 0;
   bool closed_ = false;
 };
 

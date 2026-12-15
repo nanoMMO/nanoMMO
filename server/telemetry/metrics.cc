@@ -143,7 +143,13 @@ Metrics::Metrics()
                          .Help("Time spent on Campus Martius's field, in each "
                                "tick")
                          .Register(*registry_)
-                         .Add({}, MonsterBuckets())) {
+                         .Add({}, MonsterBuckets())),
+      stalled_(prometheus::BuildCounter()
+                   .Name("nanommo_clients_stalled_total")
+                   .Help("Clients let go of with over a megabyte waiting to "
+                         "be sent to them")
+                   .Register(*registry_)
+                   .Add({})) {
   // The version goes in a label, the way Prometheus gives its own, so that
   // a query can tell the worlds a deploy has reached from the others.
   prometheus::BuildGauge()
@@ -251,6 +257,8 @@ void Metrics::AddTowerTaken(const std::string& faction) {
 void Metrics::ObserveField(std::chrono::nanoseconds time) {
   field_seconds_.Observe(std::chrono::duration<double>(time).count());
 }
+
+void Metrics::AddStalled() { stalled_.Increment(); }
 
 LoginMetrics::LoginMetrics()
     : registry_(std::make_shared<prometheus::Registry>()),
