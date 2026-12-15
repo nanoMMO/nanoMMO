@@ -7,6 +7,12 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.5 (2026-12-15)
+
+- Getting started's Play step has the login's three screens and the keys again, as the help lists
+  them, which the series website's Get started page had and now links here for.
+- The README opens with its contents, under the badges.
+
 ## 0.118.4 (2026-12-14)
 
 - A rock's shades for its cuts are reserved before they're rolled, which clang-tidy's

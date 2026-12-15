@@ -130,8 +130,38 @@ Start a world in another terminal.
 ./build/bin/nanommo_client
 ```
 
-Log in at `localhost` with a name and password (Make an account the first time), pick Ember, and
-create a character with a name, build, skin and hair.
+The client logs in at `localhost` over three screens.
+
+| Screen | Do |
+|---|---|
+| Login | A name and a password, then Make an account the first time, and Log in after |
+| Choose a world | Ember, with the arrow keys and Enter, or a click |
+| Characters | Create adventurer, which an account without characters goes straight to. A name, a build, a skin and hair, then Create, and Enter the world |
+
+On a computer these keys play it, and Help (H) lists them in the game too.
+
+| Key | Does |
+|---|---|
+| W A S D, or the arrows | Walk |
+| Shift | Run |
+| Space | Swing what you hold at the monster picked, running up to it first |
+| 1 to 9, and with Shift | The skills on the hotbar's two rows |
+| A click on a monster | Picks it, to fight |
+| A double click on the ground | Walks there |
+| A click on someone | Talks, teaches or gives a quest |
+| Q and E, or the right button held | Turn the camera |
+| The mouse wheel | Zooms |
+| M | The map |
+| C | The character |
+| I | The bag |
+| T | The quests |
+| G | The guild |
+| K | Crafting |
+| H | Help |
+| O | Settings |
+| Enter | The chat, with `/g` and a space first for the guild |
+| Escape | Closes what's open, or opens the menu, with Settings and Log out |
+| Dragging an item out of the bag | Throws it away |
 
 On a phone, or in a page opened with `?touch=1`, the client switches to touch controls
 ([Phones](phones.md#fingers)). More in [Gameplay](gameplay.md), and for the Android app in

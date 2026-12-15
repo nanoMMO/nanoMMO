@@ -27,6 +27,15 @@ running. You can play it, read how each part works, or build and run your own wo
   <a href="https://nenuadrian.github.io/nanoMMO/coverage/"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fnenuadrian.github.io%2FnanoMMO%2Fcoverage%2Fbadge.json" alt="Coverage"></a>
 </div>
 
+## Contents
+
+- [Get started](#get-started)
+- [Explore the engineering](#explore-the-engineering)
+- [Catalog preview](#catalog-preview), with [items](#items), [monsters](#monsters), [NPCs](#npcs),
+  [skills](#skills), [lands](#lands) and [character previews](#character-previews)
+- [Contributing](#contributing)
+- [Licence](#licence)
+
 <div align="center">
 
 ![A party runs through the Meadows, the town comes into view, Morgan faces the Brood Mother and Whirlwind scatters a circle of skeletons](docs/screens/game.gif)
