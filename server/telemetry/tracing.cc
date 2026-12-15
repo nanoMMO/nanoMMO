@@ -186,10 +186,11 @@ class Exporter {
                      [this] { return stopping_ || waiting_.size() >= kBatch; });
       std::vector<Span::Data> spans;
       spans.swap(waiting_);
-      const auto give_up_at = give_up_at_;
       lock.unlock();
       for (std::size_t first = 0; first < spans.size(); first += kBatch) {
-        if (std::chrono::steady_clock::now() > give_up_at) {
+        // Read again for each batch, as tracing may start to stop while the
+        // batches taken before it go.
+        if (GaveUp()) {
           Drop(spans.size() - first);
           break;
         }
@@ -200,6 +201,11 @@ class Exporter {
       }
       lock.lock();
     }
+  }
+
+  bool GaveUp() {
+    const std::lock_guard lock(mutex_);
+    return std::chrono::steady_clock::now() > give_up_at_;
   }
 
   // A batch that didn't go is dropped, as the spans after it keep coming.

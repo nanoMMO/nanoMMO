@@ -296,6 +296,39 @@ TEST(Tracing, GivesUpOnWhatsLeftAfterTwoSecondsAsItStops) {
       static_cast<double>(nanommo::kMostWaitingSpans));
 }
 
+TEST(Tracing, GivesUpOnTheSpansItTookBeforeItStopped) {
+  // As GivesUpOnWhatsLeftAfterTwoSecondsAsItStops, with each span taken, by the
+  // second that sends them, before tracing stops, as a slow machine does.
+  std::mutex mutex;
+  std::size_t sent = 0;
+  prometheus::Registry registry;
+  nanommo::StartTracing(
+      "test",
+      [&](const std::string& json) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+        const std::lock_guard lock(mutex);
+        sent += nlohmann::json::parse(
+                    json, nullptr,
+                    false)["resourceSpans"][0]["scopeSpans"][0]["spans"]
+                    .size();
+        return absl::OkStatus();
+      },
+      &registry);
+  for (std::size_t i = 0; i < nanommo::kMostWaitingSpans; ++i) {
+    StartSpan("hello", SpanKind::kServer).End();
+  }
+  std::this_thread::sleep_for(std::chrono::milliseconds(1200));
+  const auto stopping = std::chrono::steady_clock::now();
+  nanommo::StopTracing();
+  const auto stopped = std::chrono::steady_clock::now();
+
+  EXPECT_LT(stopped - stopping, std::chrono::milliseconds(3500));
+  EXPECT_LT(sent, nanommo::kMostWaitingSpans);
+  EXPECT_EQ(
+      static_cast<double>(sent) + registry.Collect()[0].metric[0].counter.value,
+      static_cast<double>(nanommo::kMostWaitingSpans));
+}
+
 TEST(Tracing, PostsToACollector) {
   // A collector of our own, on a port the system picks.
   httplib::Server collector;

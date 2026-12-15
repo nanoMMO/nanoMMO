@@ -13,6 +13,10 @@ its own major and minor version, and turns any other away.
   the client's library, as the cinema does. `nanommo_sounds` is in `tools/sounds` and
   `nanommo_client_bench` in `tools/bench/client`, beside the servers' benchmark scripts, and the
   Android and browser builds leave both out, as they do the other tools.
+- Tracing gives up on what's left two seconds after it starts to stop, also for the spans its
+  thread had already taken to send, which it sent to the end before, so that
+  `Tracing.GivesUpOnWhatsLeftAfterTwoSecondsAsItStops` failed now and then on a slow machine.
+  `Tracing.GivesUpOnTheSpansItTookBeforeItStopped` takes them before stopping on purpose.
 
 ## 0.118.12 (2026-12-15)
 
