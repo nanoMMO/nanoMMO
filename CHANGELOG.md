@@ -7,6 +7,11 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.8 (2026-12-15)
+
+- The README has an Observability section, with the server, traces and game dashboards, a trace
+  and the worlds' flame graph from Grafana with 300 bots playing (`docs/screens/grafana-*.webp`).
+
 ## 0.118.7 (2026-12-15)
 
 - Getting started opens with the release binaries, under Binaries, then has its seven steps under

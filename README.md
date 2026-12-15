@@ -31,6 +31,7 @@ running. You can play it, read how each part works, or build and run your own wo
 
 - [Get started](#get-started)
 - [Explore the engineering](#explore-the-engineering)
+- [Observability](#observability)
 - [Catalog preview](#catalog-preview), with [items](#items), [monsters](#monsters), [NPCs](#npcs),
   [skills](#skills) and [lands](#lands)
 - [Contributing](#contributing)
@@ -161,6 +162,29 @@ reasons behind each design choice.
 - [Code style and checks](docs/checks.md) covers tests, static analysis, sanitizers and fuzzing.
 - [Architecture decisions](docs/decisions/README.md) record the choices behind the game and their trade-offs.
 - [Postmortems](docs/postmortems/README.md) document failures and what was learned from them.
+
+## Observability
+
+The servers are watched as a production service would be, with metrics in Prometheus, logs in Loki,
+traces in Tempo, profiles in Pyroscope and game events in ClickHouse, all on Grafana dashboards that
+`docker compose up` provisions ([Monitoring](docs/monitoring.md)). These were taken with 300 bots
+playing on two worlds.
+
+<p align="center">
+  <a href="docs/screens/grafana-server.webp"><img src="docs/screens/grafana-server.webp" alt="The nanoMMO server dashboard with 300 bots: players online per land, 20 ticks a second on Ember and Frost, tick duration, bytes sent to clients and messages from them"></a><br>
+  <sub>The server dashboard with 300 bots on Ember and Frost, at 20 ticks a second</sub>
+</p>
+
+<table>
+  <tr>
+    <td width="50%" align="center"><a href="docs/screens/grafana-trace.webp"><img src="docs/screens/grafana-trace.webp" alt="A trace in Tempo of one player entering the world, 16 spans from the login server's Redis and MySQL calls to Ember loading the player"></a><br><sub>One player entering the world, traced from the login server into Ember</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/grafana-flame.webp"><img src="docs/screens/grafana-flame.webp" alt="A flame graph from Pyroscope of the worlds' CPU, most of it in Server::Broadcast and SendTo down into the kernel's UDP send"></a><br><sub>Where the worlds spend their CPU, sampled by eBPF without changing their code</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><a href="docs/screens/grafana-traces.webp"><img src="docs/screens/grafana-traces.webp" alt="The traces dashboard, with a service map of the login server, Ember, MySQL, Redis and Consul, request rates and the slowest traces"></a><br><sub>Who calls whom, from the traces, with the slowest of them listed</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/grafana-game.webp"><img src="docs/screens/grafana-game.webp" alt="The game dashboard from ClickHouse, with players who did something, kills a minute by monster, quests taken and done, items in and out, and levels reached"></a><br><sub>What the players do, from the events in ClickHouse</sub></td>
+  </tr>
+</table>
 
 ## Catalog preview
 
