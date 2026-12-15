@@ -362,7 +362,7 @@ cooldowns, after the world, by id.
 
 | Inventory | |
 |---|---|
-| Bag | 24 slots |
+| Bag | 36 slots |
 | Worn | Main hand, off hand, head, body, legs, feet |
 | Starting kit (`starting` in the items file) | Sword in hand, Linen Shirt, Cloth Trousers and Plain Shoes worn, 3 Health Potions in the bag |
 | Gold | Up to a billion (`Inventory::kMostGold`) |

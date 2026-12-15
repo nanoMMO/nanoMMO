@@ -64,7 +64,7 @@ transaction, player rows first since the bag rows need them.
 | Column or table | From | Holds |
 |---|---|---|
 | `player_skills` | V6 | A row per known skill |
-| `player_items` | V7 | A row per bag stack and worn item, with its place (`bag 0` to `bag 23`, or a slot such as `main hand`), the item, the count, and `state`, what that item has of its own such as rolls, as protobuf JSON for a stack. Fields a later server adds to a stack go into `state` without a migration. |
+| `player_items` | V7 | A row per bag stack and worn item, with its place (`bag 0` to `bag 35`, or a slot such as `main hand`), the item, the count, and `state`, what that item has of its own such as rolls, as protobuf JSON for a stack. Fields a later server adds to a stack go into `state` without a migration. |
 | `players.items_revision` | V8 | The bag revision, which keeps a player who emptied their bag from getting the kit again |
 | `players.quests` | V9 | Protobuf JSON for `Quests`, read and written whole with the player. A hash without quests leaves the stored ones, and changed quests carry their revision, which lets a player who gave up all of them save as none. |
 | `players.gold` | V12 | Gold from the bag message, written with the bag rows, so an unchanged bag keeps the stored gold |

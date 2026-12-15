@@ -12,7 +12,7 @@
 namespace nanommo {
 
 /// How many slots each player's bag has.
-constexpr uint32_t kBagSlots = 24;
+constexpr uint32_t kBagSlots = 36;
 
 /// The items in the items file, by id.
 struct ItemTable {

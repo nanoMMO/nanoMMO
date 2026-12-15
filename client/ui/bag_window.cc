@@ -31,6 +31,7 @@ namespace {
 constexpr char kPayload[] = "ITEM";
 // In points, at a scale of one.
 constexpr float kBagSlot = 52.0f;
+constexpr float kPictureMargin = 5.0f;
 constexpr int kColumns = 6;
 constexpr float kHoverPreview = 96.0f;
 // Font Awesome's circle-question, for an item this client doesn't have.
@@ -131,6 +132,9 @@ ImU32 TintOf(const items::Item* item) {
 
 void DrawPreview(ImDrawList* draw, ImVec2 min, ImVec2 max, Texture2D preview,
                  float alpha = 1.0f) {
+  const float margin = Ui(kPictureMargin);
+  min = {min.x + margin, min.y + margin};
+  max = {max.x - margin, max.y - margin};
   draw->AddImage(static_cast<ImTextureID>(preview.id), min, max, {0.0f, 1.0f},
                  {1.0f, 0.0f}, Faded(IM_COL32_WHITE, alpha));
 }

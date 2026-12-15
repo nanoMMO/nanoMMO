@@ -137,7 +137,7 @@ constexpr char kCountUnion[] = R"lua(
 return #redis.call('SUNION', KEYS[1], KEYS[2])
 )lua";
 
-// In words, as lands are, so that the rows read well: "bag 0" to "bag 23", or
+// In words, as lands are, so that the rows read well: "bag 0" to "bag 35", or
 // the slot that's worn, such as "main hand".
 std::string PlaceName(const protocol::Place& place) {
   return place.has_bag() ? absl::StrCat("bag ", place.bag())
