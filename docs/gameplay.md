@@ -367,6 +367,8 @@ cooldowns, after the world, by id.
 | Starting kit (`starting` in the items file) | Sword in hand, Linen Shirt, Cloth Trousers and Plain Shoes worn, 3 Health Potions in the bag |
 | Gold | Up to a billion (`Inventory::kMostGold`) |
 | Health Potion | Heals 40, one per 10 s |
+| Minor Health Potion | Heals 20, one per 5 s, twenty to a slot |
+| Greater Health Potion | Heals 100, one per 20 s |
 
 The kit is given once, which means a gate or an emptied bag gives no second one, and players from
 before the clothes have none. Items are defined in the items file (see [Content](content.md)).
@@ -392,12 +394,12 @@ their kind in the monsters file.
 
 | Kind | Loot (chance, count) |
 |---|---|
-| Skeleton | Bone 0.6 (1–3), Health Potion 0.2, Leather Cap 0.1, Leather Tunic 0.1, Leather Boots 0.1 |
+| Skeleton | Bone 0.6 (1–3), Health Potion 0.2, Minor Health Potion 0.2, Leather Cap 0.1, Leather Tunic 0.1, Leather Boots 0.1 |
 | Ash Skeleton | Bone 0.6 (1–3), Health Potion 0.3, Ash Blade 0.1, Ash Buckler 0.1 |
-| Crypt Skeleton | Bone 0.8 (2–4), Health Potion 0.5 (1–2), Ash Blade 0.25, Ash Buckler 0.25 |
-| Bone Colossus | Bone 1 (3–6), Health Potion 0.8 (1–3), Ash Blade 0.5, Ash Buckler 0.5, Leather Tunic 0.3, Leather Boots 0.3 |
-| Spider | Bone 0.5 (1–2) |
-| Brood Mother | Bone 1 (2–5), Health Potion 0.8 (1–3), Ash Blade 0.4, Ash Buckler 0.4, Leather Cap 0.3 |
+| Crypt Skeleton | Bone 0.8 (2–4), Health Potion 0.5 (1–2), Greater Health Potion 0.1, Ash Blade 0.25, Ash Buckler 0.25 |
+| Bone Colossus | Bone 1 (3–6), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Ash Blade 0.5, Ash Buckler 0.5, Leather Tunic 0.3, Leather Boots 0.3 |
+| Spider | Bone 0.5 (1–2), Minor Health Potion 0.3 |
+| Brood Mother | Bone 1 (2–5), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Ash Blade 0.4, Ash Buckler 0.4, Leather Cap 0.3 |
 
 - Bones are what recipes are made from (see [Crafting](#crafting)).
 - Items that stack drop as a stack, the others one at a time, each with rolls of its own, which makes
@@ -573,6 +575,7 @@ without a station or a crafter NPC, and players know all recipes of their level 
 | Carve a Bone Buckler | 12 bones | A Bone Buckler, for the off hand, with an armour of 1 | 1 | 5 s |
 | Bind a Bone Sword | The sword and 10 bones | A Bone Sword, with 18 damage and 1.7 m of reach | 2 | 8 s |
 | Temper an Ash Blade | A Bone Sword and 20 bones | An Ash Blade, which rolls its damage as a dropped one does | 4 | 12 s |
+| Brew a Greater Health Potion | 2 Health Potions and 5 bones | A Greater Health Potion, which heals 100 | 3 | 6 s |
 
 The sword is the starting one, bones drop from all skeletons, fifty to a slot, and the Ash Blade also
 drops in the Ashlands and the Crypt.

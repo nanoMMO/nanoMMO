@@ -2469,6 +2469,36 @@ msgstr[0] "o Sabie de os"
 msgstr[1] "$0 Săbii de os"
 msgstr[2] "$0 de Săbii de os"
 
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 14"
+msgid "Minor Health Potion"
+msgstr "Poțiune mică de viață"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 14"
+msgid "a Minor Health Potion"
+msgid_plural "$0 Minor Health Potions"
+msgstr[0] "o Poțiune mică de viață"
+msgstr[1] "$0 Poțiuni mici de viață"
+msgstr[2] "$0 de Poțiuni mici de viață"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 15"
+msgid "Greater Health Potion"
+msgstr "Poțiune mare de viață"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 15"
+msgid "a Greater Health Potion"
+msgid_plural "$0 Greater Health Potions"
+msgstr[0] "o Poțiune mare de viață"
+msgstr[1] "$0 Poțiuni mari de viață"
+msgstr[2] "$0 de Poțiuni mari de viață"
+
 #. A skill's name.
 #: data/skills.txtpb
 msgctxt "skill 1"
@@ -2839,6 +2869,12 @@ msgstr "Legarea unei săbii de os"
 msgctxt "recipe 3"
 msgid "Temper an Ash Blade"
 msgstr "Călirea unei lame de cenușă"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 4"
+msgid "Brew a Greater Health Potion"
+msgstr "Prepararea unei poțiuni mari de viață"
 
 #. A faction's name, in Latin, which may stay as it is.
 #: data/factions.txtpb

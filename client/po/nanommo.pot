@@ -2395,6 +2395,34 @@ msgid_plural "$0 Bone Swords"
 msgstr[0] ""
 msgstr[1] ""
 
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 14"
+msgid "Minor Health Potion"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 14"
+msgid "a Minor Health Potion"
+msgid_plural "$0 Minor Health Potions"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 15"
+msgid "Greater Health Potion"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 15"
+msgid "a Greater Health Potion"
+msgid_plural "$0 Greater Health Potions"
+msgstr[0] ""
+msgstr[1] ""
+
 #. A skill's name.
 #: data/skills.txtpb
 msgctxt "skill 1"
@@ -2753,6 +2781,12 @@ msgstr ""
 #: data/recipes.txtpb
 msgctxt "recipe 3"
 msgid "Temper an Ash Blade"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 4"
+msgid "Brew a Greater Health Potion"
 msgstr ""
 
 #. A faction's name, in Latin, which may stay as it is.
