@@ -66,6 +66,9 @@ class Bot {
   /// stay near them, before it strolls again.
   void Follow(std::string name, std::chrono::steady_clock::time_point until);
 
+  /// The sky over it, as its world last had it.
+  protocol::Sky sky() const { return parts_.world().sky(); }
+
   /// The skills it knows, from its world.
   const std::vector<uint32_t>& skills() const { return skills_; }
 

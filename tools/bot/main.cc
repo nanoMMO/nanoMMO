@@ -341,6 +341,18 @@ class Swarm {
       bots_[0]->Act(hide);
       hidden_ = bots_[0].get();
     }
+    // What the game master sees of the sky, when its weather changes, which
+    // says the weather a viewer asked for came.
+    if (!bots_.empty() && bots_[0]->connected()) {
+      const nanommo::protocol::Weather weather = bots_[0]->sky().weather();
+      if (weather != weather_) {
+        weather_ = weather;
+        std::cout << "nanommo bot: the weather is "
+                  << absl::AsciiStrToLower(
+                         nanommo::protocol::Weather_Name(weather).substr(8))
+                  << std::endl;
+      }
+    }
     std::ifstream in(commands_);
     if (!in) {
       return;
@@ -604,6 +616,7 @@ class Swarm {
   std::string commands_;
   std::uintmax_t read_to_ = 0;
   const nanommo::Bot* hidden_ = nullptr;
+  nanommo::protocol::Weather weather_ = nanommo::protocol::WEATHER_CLEAR;
   std::string streamer_ = nanommo::Setting("NANOMMO_STREAMER", "Arthur");
   int reports_ = 0;
   std::chrono::milliseconds gap_;
