@@ -1,7 +1,7 @@
 add_library(nanommo_client_core
   settings.proto
   platform/window.cc sound/audio.cc sound/jukebox.cc sound/sound.cc sound/synth.cc sound/foley.cc sound/soundscape.cc sound/soundboard.cc
-  sound/ambience.cc scenery/daylight.cc scenery/weather.cc
+  sound/ambience.cc scenery/atmosphere.cc scenery/daylight.cc scenery/weather.cc
   ui/settings.cc ui/gui.cc ui/menu.cc ui/help_window.cc i18n/names.cc i18n/messages.cc render/renderer.cc
   render/offscreen.cc figures/item_previews.cc render/postprocess.cc render/outline.cc
   platform/args.cc platform/files.cc net/server_address.cc
@@ -152,6 +152,7 @@ set(CPACK_COMPONENT_INCLUDE_TOPLEVEL_DIRECTORY ON)
 include(CPack)
 
 add_executable(nanommo_client_tests
+  ${PROJECT_SOURCE_DIR}/common/content/world_for_tests.cc
   render/renderer_test.cc scenery/sea_test.cc figures/animator_test.cc figures/characters_test.cc
   figures/moves_test.cc figures/rig_test.cc figures/fx_test.cc figures/telegraphs_test.cc
   figures/figures_test.cc render/picking_test.cc

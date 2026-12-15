@@ -104,10 +104,34 @@ absl::StatusOr<Content> ReadContent(const std::string& folder) {
     return absl::InvalidArgumentError(
         absl::StrCat(folder, ", ", checked.message()));
   }
+  UseWorld(content.world);
   return content;
 }
 
 absl::Status CheckContent(const Content& content) {
+  // Monsters and NPCs stand in lands of the world file.
+  std::set<std::string> lands;
+  for (const world::Land& land : content.world.lands()) {
+    lands.insert(land.name());
+  }
+  std::vector<std::string_view> standing;
+  standing.reserve(content.monsters.spawns.size() +
+                   content.monsters.camps.size() + content.npcs.spawns.size());
+  for (const monsters::Spawn& spawn : content.monsters.spawns) {
+    standing.push_back(spawn.land());
+  }
+  for (const monsters::Camps& camps : content.monsters.camps) {
+    standing.push_back(camps.land());
+  }
+  for (const npcs::Spawn& spawn : content.npcs.spawns) {
+    standing.push_back(spawn.land());
+  }
+  for (const std::string_view land : standing) {
+    if (!lands.contains(std::string(land))) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("there's no land called ", land));
+    }
+  }
   // Each part moves with a joint of the rig, and starts and ends at one.
   std::set<std::string> joints;
   for (const rig::Joint& joint : Skeleton(content.rig, -1)) {
@@ -254,7 +278,8 @@ absl::Status CheckContent(const Content& content) {
     }
   }
   // Each base is on the field, where no tree grows.
-  const float field = ShapeOf(content.world, BattleLand()).clearing;
+  const float field =
+      ShapeOf(content.world, BattleLandOf(content.world)).clearing;
   for (const campus::Base& base : content.campus.bases()) {
     if (!content.factions.contains(base.faction())) {
       return absl::InvalidArgumentError(

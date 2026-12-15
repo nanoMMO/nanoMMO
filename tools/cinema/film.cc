@@ -174,7 +174,7 @@ absl::StatusOr<Film> ReadFilm(const std::string& path) {
 int LandOf(const Shot& shot) { return LandNamed(shot.land()); }
 
 Terrain TerrainOf(const world::World& world, int land) {
-  return Terrain(kWorldSeed + kLands[land].seed, ShapeOf(world, land));
+  return Terrain(kWorldSeed + Lands()[land].seed, ShapeOf(world, land));
 }
 
 float SpeedAt(const Shot& shot, float seconds) {
@@ -489,7 +489,7 @@ protocol::World Stage::At(float game) {
 
   protocol::World world;
   const int land = LandOf(shot_);
-  world.set_seed(kWorldSeed + kLands[land].seed);
+  world.set_seed(kWorldSeed + Lands()[land].seed);
   world.set_land(land);
   for (int i = 0; i < shot_.players_size(); ++i) {
     const Player& who = shot_.players(i);

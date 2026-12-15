@@ -42,8 +42,8 @@ std::string NameOf(const monsters::Kind& kind, uint32_t count);
 /// plural of its own, as the English does.
 std::string NameOf(const items::Item& item, uint32_t count);
 
-/// A land's name, by its English one, which the servers and kLands use: one
-/// this client doesn't know stays as it is.
+/// A land's name, by its English one, which the servers and the world file use:
+/// one this client doesn't know stays as it is.
 std::string LandName(std::string_view land);
 
 }  // namespace nanommo

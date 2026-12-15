@@ -65,7 +65,7 @@ void DrawCentred(ImDrawList* draw, ImFont* font, float size, ImVec2 centre,
 }
 
 ImU32 SkyOf(int land) {
-  const std::array<float, 3>& sky = kLooks[land].atmosphere.sky;
+  const std::array<float, 3> sky = LookOf(land).atmosphere.sky;
   const auto byte = [](float value) {
     return static_cast<int>(std::clamp(value, 0.0f, 1.0f) * 255.0f);
   };
@@ -138,7 +138,7 @@ std::vector<CompassMark> CompassMarks(const std::vector<Figure>& figures,
                      .distance = std::hypot(to.x - here.x, to.z - here.z),
                      .color = color});
   };
-  for (const Gate& gate : kGates) {
+  for (const Gate& gate : Gates()) {
     if (gate.land == land) {
       add(CompassMark::Kind::kGate, {gate.place.x, 0.0f, gate.place.z},
           SkyOf(gate.to));

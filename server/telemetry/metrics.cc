@@ -162,13 +162,13 @@ Metrics::Metrics()
   }
 }
 
-void Metrics::SetPlayers(const char* land, std::size_t count) {
+void Metrics::SetPlayers(std::string_view land, std::size_t count) {
   // Add returns the land's gauge if it has one already.
-  players_.Add({{"land", land}}).Set(static_cast<double>(count));
+  players_.Add({{"land", std::string(land)}}).Set(static_cast<double>(count));
 }
 
-void Metrics::SetCopies(const char* land, std::size_t count) {
-  copies_.Add({{"land", land}}).Set(static_cast<double>(count));
+void Metrics::SetCopies(std::string_view land, std::size_t count) {
+  copies_.Add({{"land", std::string(land)}}).Set(static_cast<double>(count));
 }
 
 void Metrics::ObserveTick(std::chrono::nanoseconds time) {

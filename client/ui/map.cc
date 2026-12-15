@@ -39,7 +39,7 @@ constexpr ImU32 kNpc = IM_COL32(255, 211, 77, 255);
 ImU32 Opaque(Color color) { return IM_COL32(color.r, color.g, color.b, 255); }
 
 ImU32 Sky(int land) {
-  const std::array<float, 3>& sky = kLooks[land].atmosphere.sky;
+  const std::array<float, 3> sky = LookOf(land).atmosphere.sky;
   return Opaque(ColorFromNormalized({sky[0], sky[1], sky[2], 1.0f}));
 }
 
@@ -128,7 +128,7 @@ void DrawMarkers(ImDrawList* draw, const View& view, int land,
                  std::optional<Vector3> destination,
                  const std::vector<Banner>& standards, float radius = 0.0f) {
   const float rim = radius > 0.0f ? radius - Ui(6.0f) : 0.0f;
-  for (const Gate& gate : kGates) {
+  for (const Gate& gate : Gates()) {
     if (gate.land == land) {
       if (const std::optional<ImVec2> at =
               OnDisc(view(gate.place.x, gate.place.z), view, rim, false)) {
@@ -357,7 +357,7 @@ float Ease(float from, float to, float x) {
 }  // namespace
 
 Image DrawLand(const Terrain& terrain, int land, const Image& overhead) {
-  const Look& look = kLooks[land];
+  const Look look = LookOf(land);
   const float half = terrain.half_size();
   const int per = LandMap::kPixelsPerMetre;
   const int size = static_cast<int>(2.0f * half) * per;
@@ -605,7 +605,7 @@ std::optional<Place> LandMap::DrawMap(const std::vector<Figure>& figures,
                            ImGuiCond_FirstUseEver);
   // Translators: $0 is the land's name, which this makes a title.
   const std::string title = absl::StrCat(
-      absl::Substitute(Tr("The $0"), LandName(kLands[land_].name)), "###Map");
+      absl::Substitute(Tr("The $0"), LandName(Lands()[land_].name)), "###Map");
   BeginPanel(title.c_str(), open,
              ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoScrollWithMouse |
                  ImGuiWindowFlags_NoSavedSettings);

@@ -68,7 +68,8 @@ metres across and split as the ground's are, which follows the camera a whole ce
 | Crypt | Green ooze |
 | Campus Martius | Water, under bronze light |
 
-The colours are the land's look, in `client/scenery/atmosphere.h`. A look has the ground, sea and tree colours,
+The colours are the land's look, from its biome in the [world file](world.md#biomes) (`LookOf`,
+`client/scenery/atmosphere.h`). A look has the ground, sea and tree colours,
 which go into the meshes, and an atmosphere that the shaders read each frame. The atmosphere sets the
 sky, which the fog fades into, the fog's start and full distance, the sun direction, the light the sun
 adds to a face turned to it, and the ambient light on a face turned away. The Meadows have a warm, low

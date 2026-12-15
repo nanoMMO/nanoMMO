@@ -160,11 +160,35 @@ message Stones {
   float foot_share = 5;
 }
 
-// What one land's island is like. A part that a land's entry leaves out comes
-// whole from the defaults.
+// A ring of standing stones that takes players to another land, whose own gate
+// leads back.
+message Gate {
+  // The land it takes players to, by its name.
+  string to = 1;
+  // In metres east and south of the middle of its land.
+  float x = 2;
+  float z = 3;
+}
+
+// What one land is, and what its island is like. A part of the island that a
+// land's entry leaves out comes whole from the defaults, while the land's own
+// name, seed, kind, biome and gates are never the defaults'.
 message Land {
-  // As in the lands' list in common/terrain/lands.h.
+  // Its name, which saves, spawns and the server's logs go by. The lands are
+  // in the order of the file, the first being where new players start, and
+  // the server tells a client its land by its place in that order.
   string name = 1;
+  // Added to the world's seed, which gives each land an island of its own.
+  uint32 seed = 16;
+  // Whether each player who goes in gets a copy of the land of their own,
+  // made at its gate, in place of the one copy the world shares.
+  bool dungeon = 17;
+  // Whether the factions fight there, on a server of its own, its world's
+  // Campus Martius, while it's open.
+  bool battle = 18;
+  // Its sky, colours, sea, sounds and weather, by the biome's name.
+  string biome = 19;
+  repeated Gate gates = 20;
   // How deep into its sea players can wade, in metres.
   optional float wading = 2;
   // How far its treeless middle goes, where players start, in metres.
@@ -189,10 +213,142 @@ message Land {
   Stones stones = 15;
 }
 
-// The lands' islands, which the server and the clients build alike from the
-// world's seed and this file.
+// The weathers a biome has, as the server's messages name them, with the same
+// numbers.
+enum Weather {
+  WEATHER_CLEAR = 0;
+  WEATHER_CLOUDY = 1;
+  WEATHER_RAIN = 2;
+  WEATHER_STORM = 3;
+  WEATHER_MIST = 4;
+  WEATHER_ASH = 5;
+  WEATHER_FIRE = 6;
+}
+
+// How often a weather comes, out of the sum of a biome's weights.
+message Odds {
+  Weather weather = 1;
+  uint32 weight = 2;
+}
+
+// What the client does with a biome's weather, and what it hears there, which
+// is code. A new biome picks one of these, and a new climate is new code.
+enum Climate {
+  // Nothing falls, and nothing lives there that makes a sound.
+  CLIMATE_CALM = 0;
+  // Rain and storms that wet the ground, lightning, fireflies at dusk, and
+  // birds, crickets and owls.
+  CLIMATE_TEMPERATE = 1;
+  // Ash and firestorms, and sparks rising off the lava.
+  CLIMATE_VOLCANIC = 2;
+  // Pale wisps drifting, and water dripping.
+  CLIMATE_UNDERGROUND = 3;
+}
+
+// What a surface sounds like underfoot.
+enum Ground {
+  GROUND_GRASS = 0;
+  GROUND_SAND = 1;
+  GROUND_ROCK = 2;
+  GROUND_SNOW = 3;
+  GROUND_ASH = 4;
+  GROUND_STONE = 5;
+  GROUND_WATER = 6;
+}
+
+// The sky at a time of day, and its light. Colours are red, green and blue
+// from 0 to 1, or brighter for the sun's disc, which the bloom spreads.
+message Sky {
+  // At the horizon, which the fog fades into.
+  repeated float horizon = 1;
+  // In metres from the camera, where the fog starts and where it hides all.
+  float fog_near = 2;
+  float fog_far = 3;
+  // Towards the sun, by day. A biome whose day turns moves it with the time.
+  repeated float sun = 4;
+  // What the sun adds to a face turned to it, and what a face gets turned
+  // away.
+  repeated float sunlight = 5;
+  repeated float ambient = 6;
+  // Overhead, where the sky is deepest.
+  repeated float zenith = 7;
+  // The sun's disc, and how wide it looks across, in degrees, 2.5 when unset.
+  repeated float disc = 8;
+  optional float disc_across = 9;
+  // The clouds where the sun is on them, and how many of them are out, from 0
+  // to 1, 0.5 when unset.
+  repeated float clouds = 10;
+  optional float cloudiness = 11;
+  // How many of the stars show, from 0 to 1.
+  float stars = 12;
+}
+
+// What a biome's sea is made of, water, lava or ooze. Colours are 0xRRGGBBAA.
+message Sea {
+  // Out where it's deep, and near the shore, with alpha as how much of the
+  // ground under it hides.
+  uint32 deep = 1;
+  uint32 shallow = 2;
+  // Where it meets the ground, such as foam on water or a crust on lava.
+  uint32 edge = 3;
+  // In metres, from the still surface to the top of a wave, and from the top
+  // of the longest wave to the next, 10 when unset.
+  float height = 4;
+  optional float wavelength = 5;
+  // How fast its waves go, where 1, the default, is water's.
+  optional float pace = 6;
+  // How much of the sun and the sky it reflects, and the light it gives off
+  // of its own, where 1 is a face turned to a white sun.
+  float glint = 7;
+  float emission = 8;
+}
+
+// What each of a biome's surfaces is underfoot.
+message Underfoot {
+  Ground sand = 1;
+  Ground grass = 2;
+  Ground rock = 3;
+  Ground snow = 4;
+}
+
+// How loud the sounds of a biome are at rest, from 0 to 1, which its climate's
+// weather adds to.
+message Ambience {
+  float wind = 1;
+  float lava = 2;
+  float drips = 3;
+}
+
+// What a land looks, sounds and feels like, which lands name and share.
+message Biome {
+  string name = 1;
+  Climate climate = 2;
+  // Its sky by day, and at dawn, dusk and night. A biome without the three
+  // keeps its day sky at all hours, with no sun or moon crossing it.
+  Sky day = 3;
+  Sky dawn = 4;
+  Sky dusk = 5;
+  Sky night = 6;
+  // The colours of its ground, as 0xRRGGBBAA, from the beach to the peaks,
+  // and what multiplies the colours of its trees.
+  uint32 sand = 7;
+  uint32 grass = 8;
+  uint32 rock = 9;
+  uint32 snow = 10;
+  uint32 trees = 11;
+  Sea sea = 12;
+  Underfoot underfoot = 13;
+  // The chord that greets a player coming in, in hertz.
+  repeated float chord = 14;
+  repeated Odds weather = 15;
+  Ambience ambience = 16;
+}
+
+// The world's lands, their islands and their biomes, which the servers and the
+// clients build alike from the world's seed and this file.
 message World {
-  // What a land has where its entry is silent, without a name.
+  // What a land's island has where its entry is silent, without a name.
   Land defaults = 1;
   repeated Land lands = 2;
+  repeated Biome biomes = 3;
 }

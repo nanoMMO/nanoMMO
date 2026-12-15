@@ -36,7 +36,7 @@ constexpr std::array<const char*, 7> kGroundNames = {
 std::vector<Entry> Entries(const nanommo::SkillTable& skills) {
   std::vector<Entry> entries;
   entries.reserve(nanommo::kGrounds.size() + skills.by_id.size() + 1 +
-                  nanommo::kLands.size());
+                  nanommo::Lands().size());
   for (const nanommo::Ground ground : nanommo::kGrounds) {
     entries.push_back(
         {absl::StrCat("Step on ", kGroundNames[static_cast<int>(ground)]),
@@ -51,9 +51,9 @@ std::vector<Entry> Entries(const nanommo::SkillTable& skills) {
   }
   entries.push_back({"Going through a gate",
                      [](uint32_t seed) { return nanommo::Departure(seed); }});
-  for (int land = 0; land < static_cast<int>(nanommo::kLands.size()); ++land) {
+  for (int land = 0; land < static_cast<int>(nanommo::Lands().size()); ++land) {
     entries.push_back(
-        {absl::StrCat("Arriving in the ", nanommo::kLands[land].name),
+        {absl::StrCat("Arriving in the ", nanommo::Lands()[land].name),
          [land](uint32_t) { return nanommo::Arrival(land); }});
   }
   return entries;

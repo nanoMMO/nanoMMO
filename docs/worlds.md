@@ -84,10 +84,10 @@ other programs can run a world with the same rules, as the client does [offline]
 
 ## Lands
 
-Each world has four lands, each its own island. `common/terrain/lands.h` lists them, and the gates
-between them, for the server, the client and the bots in one order, since the server tells a client
-its land by its place in the list. [The island](island.md) covers how an island grows from its seed
-and how the client draws it.
+Each world has the lands of the [world file](world.md), four for now, each its own island, with the
+gates between them and the biome each looks like. The server, the client and the bots read them in
+the order of the file, since the server tells a client its land by its place in it.
+[The island](island.md) covers how an island grows from its seed and how the client draws it.
 
 | Land | Seed | Look | Gates |
 |---|---|---|---|
@@ -118,10 +118,10 @@ per player who enters, made at its gate, with its own monsters, which keeps othe
   it leads to, in a ring of six pointed standing stones on flat bases. The client draws them from the
   box, disc and spire shapes in `client/render/cube.h`, of flat-shaded triangles. A player within a metre of
   the middle goes to that land and comes out three metres past the middle of the twin gate there,
-  facing the same way, which walks them on out of it. A `static_assert` checks that each gate has a
+  facing the same way, which walks them on out of it. The content checks that each gate has a
   twin and each dungeon a gate.
 - The server sends each client its land and the land's seed, and the client rebuilds the land in its
-  look from `client/scenery/atmosphere.h` when the seed changes. Making the island and its chunks again takes
+  look from its biome when the seed changes. Making the island and its chunks again takes
   a moment, which the client spends behind a loading screen (see
   [The loading screen](graphics.md#the-loading-screen)).
 - The `players` table and the Redis hashes keep the player's land by name, which brings them back

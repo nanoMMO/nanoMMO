@@ -1,9 +1,15 @@
 #include "common/content/world.h"
 
+#include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <iterator>
+#include <map>
 #include <set>
 #include <string>
 #include <string_view>
+#include <tuple>
+#include <utility>
 #include <vector>
 
 #include "absl/strings/str_cat.h"
@@ -11,6 +17,7 @@
 #include "common/terrain/lands.h"
 #include "google/protobuf/descriptor.h"
 #include "google/protobuf/message.h"
+#include "google/protobuf/repeated_field.h"
 
 namespace nanommo {
 
@@ -77,10 +84,9 @@ absl::Status NoneBelowZero(const google::protobuf::Message& message,
   return absl::OkStatus();
 }
 
-// What's wrong with a land, with the defaults filled in, by its place in
-// kLands.
-absl::Status CheckLand(const world::Land& land, int index) {
-  const std::string_view name = kLands[index].name;
+// What's wrong with a land's island, with the defaults filled in.
+absl::Status CheckLand(const world::Land& land) {
+  const std::string_view name = land.name();
   if (const absl::Status sizes = NoneBelowZero(land, name, ""); !sizes.ok()) {
     return sizes;
   }
@@ -136,17 +142,180 @@ absl::Status CheckLand(const world::Land& land, int index) {
   }
   // A player who comes through a gate comes out kArrival past its middle,
   // inside the wall and off its bank.
-  for (const Gate& gate : kGates) {
-    const float out = std::hypot(gate.place.x, gate.place.z);
+  for (const world::Gate& gate : land.gates()) {
+    const float out = std::hypot(gate.x(), gate.z());
     const float reach = kGateRadius + kArrival;
-    if (gate.land == index && out + reach > inside && out - reach < outside) {
-      return absl::InvalidArgumentError(
-          absl::StrCat(name, "'s town wall, from ", inside, " to ", outside,
-                       " m out, runs across its gate at ", gate.place.x, ", ",
-                       gate.place.z));
+    if (out + reach > inside && out - reach < outside) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          name, "'s town wall, from ", inside, " to ", outside,
+          " m out, runs across its gate at ", gate.x(), ", ", gate.z()));
     }
   }
   return absl::OkStatus();
+}
+
+// A colour of a sky, as red, green and blue, which `required` says it can't
+// leave out.
+absl::Status CheckRgb(const google::protobuf::RepeatedField<float>& rgb,
+                      std::string_view biome, std::string_view sky,
+                      std::string_view field, bool required) {
+  if (rgb.size() == 3 || (rgb.empty() && !required)) {
+    return absl::OkStatus();
+  }
+  return absl::InvalidArgumentError(
+      absl::StrCat("the ", biome, " biome's ", sky, " sky has ", rgb.size(),
+                   " numbers for its ", field, ", where a colour has three"));
+}
+
+absl::Status CheckSky(const world::Sky& sky, std::string_view biome,
+                      std::string_view when) {
+  // The sun's place is the day's alone, as the time of day moves it.
+  const bool day = when == "day";
+  for (const auto& [rgb, field, required] :
+       {std::tuple{&sky.horizon(), "horizon", true},
+        std::tuple{&sky.sun(), "sun", day},
+        std::tuple{&sky.sunlight(), "sunlight", true},
+        std::tuple{&sky.ambient(), "ambient", true},
+        std::tuple{&sky.zenith(), "zenith", true},
+        std::tuple{&sky.disc(), "disc", true},
+        std::tuple{&sky.clouds(), "clouds", true}}) {
+    if (const absl::Status checked =
+            CheckRgb(*rgb, biome, when, field, required);
+        !checked.ok()) {
+      return checked;
+    }
+  }
+  if (sky.fog_near() < 0.0f || sky.fog_far() <= sky.fog_near()) {
+    return absl::InvalidArgumentError(absl::StrCat(
+        "the ", biome, " biome's ", when, " sky has fog from ", sky.fog_near(),
+        " to ", sky.fog_far(), " m, which needs to go out from 0 or more"));
+  }
+  return absl::OkStatus();
+}
+
+absl::Status CheckBiome(const world::Biome& biome) {
+  const std::string& name = biome.name();
+  if (const absl::Status day = CheckSky(biome.day(), name, "day"); !day.ok()) {
+    return day;
+  }
+  const int times = static_cast<int>(biome.has_dawn()) +
+                    static_cast<int>(biome.has_dusk()) +
+                    static_cast<int>(biome.has_night());
+  if (times != 0 && times != 3) {
+    return absl::InvalidArgumentError(absl::StrCat(
+        "the ", name,
+        " biome needs a dawn, a dusk and a night for its day to turn, or "
+        "none of them"));
+  }
+  if (times == 3) {
+    for (const auto& [sky, when] :
+         {std::pair{&biome.dawn(), "dawn"}, std::pair{&biome.dusk(), "dusk"},
+          std::pair{&biome.night(), "night"}}) {
+      if (const absl::Status checked = CheckSky(*sky, name, when);
+          !checked.ok()) {
+        return checked;
+      }
+    }
+  }
+  if (biome.chord_size() != 3 ||
+      std::ranges::any_of(biome.chord(), [](float f) { return f <= 0.0f; })) {
+    return absl::InvalidArgumentError(absl::StrCat(
+        "the ", name, " biome's chord needs three notes, in hertz"));
+  }
+  if (biome.weather().empty() ||
+      std::ranges::any_of(biome.weather(), [](const world::Odds& odds) {
+        return odds.weight() == 0;
+      })) {
+    return absl::InvalidArgumentError(absl::StrCat(
+        "the ", name, " biome needs a weather, each with a weight above 0"));
+  }
+  return absl::OkStatus();
+}
+
+// What's wrong with the lands' names, kinds, biomes and gates.
+absl::Status CheckLands(const world::World& world) {
+  const world::Land& defaults = world.defaults();
+  if (!defaults.name().empty() || defaults.seed() != 0 || defaults.dungeon() ||
+      defaults.battle() || !defaults.biome().empty() ||
+      !defaults.gates().empty()) {
+    return absl::InvalidArgumentError(
+        "the defaults are for all lands' islands, without a name, seed, "
+        "kind, biome or gates");
+  }
+  std::set<std::string> biomes;
+  for (const world::Biome& biome : world.biomes()) {
+    if (biome.name().empty() || !biomes.insert(biome.name()).second) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("a biome has the name \"", biome.name(),
+                       "\", which is empty or another's"));
+    }
+    if (const absl::Status checked = CheckBiome(biome); !checked.ok()) {
+      return checked;
+    }
+  }
+  if (world.lands().empty()) {
+    return absl::InvalidArgumentError("the world has no lands");
+  }
+  std::map<std::string, const world::Land*> lands;
+  int battles = 0;
+  for (const world::Land& land : world.lands()) {
+    if (land.name().empty() || !lands.emplace(land.name(), &land).second) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("a land has the name \"", land.name(),
+                       "\", which is empty or another's"));
+    }
+    if (!biomes.contains(land.biome())) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(land.name(), " has a biome \"", land.biome(),
+                       "\" that isn't in the file"));
+    }
+    if (land.dungeon() && land.battle()) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          land.name(),
+          " is a dungeon and the battle land, which can't be both"));
+    }
+    battles += static_cast<int>(land.battle());
+  }
+  const world::Land& first = world.lands(0);
+  if (first.dungeon() || first.battle()) {
+    return absl::InvalidArgumentError(absl::StrCat(
+        "the first land, ", first.name(),
+        ", is where new players start, which a dungeon or the battle land "
+        "can't be"));
+  }
+  if (battles != 1) {
+    return absl::InvalidArgumentError(absl::StrCat(
+        "the factions need one land to fight in, and the world has ", battles));
+  }
+  for (const world::Land& land : world.lands()) {
+    for (const world::Gate& gate : land.gates()) {
+      const auto to = lands.find(gate.to());
+      if (to == lands.end() || gate.to() == land.name()) {
+        return absl::InvalidArgumentError(
+            absl::StrCat(land.name(), " has a gate to \"", gate.to(),
+                         "\", which isn't another land in the file"));
+      }
+      if (std::ranges::none_of(to->second->gates(),
+                               [&](const world::Gate& back) {
+                                 return back.to() == land.name();
+                               })) {
+        return absl::InvalidArgumentError(
+            absl::StrCat(land.name(), "'s gate to ", gate.to(),
+                         " has no gate back from there"));
+      }
+    }
+    if (land.dungeon() && land.gates().empty()) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          land.name(), " is a dungeon without a gate, which is its way out"));
+    }
+  }
+  return absl::OkStatus();
+}
+
+// Each land's biome, by its place in Lands(), which UseWorld sets.
+std::vector<world::Biome>& StoredBiomes() {
+  static std::vector<world::Biome> biomes;
+  return biomes;
 }
 
 IslandShape ShapeFrom(const world::Land& land) {
@@ -214,23 +383,11 @@ absl::StatusOr<world::World> ParseWorld(std::string_view text) {
   if (const absl::Status parsed = ParseText(text, world); !parsed.ok()) {
     return parsed;
   }
-  if (!world.defaults().name().empty()) {
-    return absl::InvalidArgumentError(
-        "the defaults are for all lands, and have no name");
+  if (const absl::Status lands = CheckLands(world); !lands.ok()) {
+    return lands;
   }
-  std::set<std::string> named;
-  for (const world::Land& land : world.lands()) {
-    if (!IsLand(land.name())) {
-      return absl::InvalidArgumentError(
-          absl::StrCat("there's no land called ", land.name()));
-    }
-    if (!named.insert(land.name()).second) {
-      return absl::InvalidArgumentError(
-          absl::StrCat("there are two entries for ", land.name()));
-    }
-  }
-  for (int land = 0; land < static_cast<int>(kLands.size()); ++land) {
-    if (const absl::Status checked = CheckLand(LandOf(world, land), land);
+  for (int land = 0; land < world.lands_size(); ++land) {
+    if (const absl::Status checked = CheckLand(LandOf(world, land));
         !checked.ok()) {
       return checked;
     }
@@ -249,18 +406,63 @@ absl::StatusOr<world::World> ReadWorld(const std::string& folder) {
     return absl::InvalidArgumentError(
         absl::StrCat(path, ", ", world.status().message()));
   }
+  UseWorld(*world);
   return world;
 }
 
-world::Land LandOf(const world::World& world, int land) {
-  for (const world::Land& entry : world.lands()) {
-    if (entry.name() == kLands[land].name) {
-      return Merged(world.defaults(), entry);
+void UseWorld(const world::World& world) {
+  std::map<std::string, int> places;
+  for (int land = 0; land < world.lands_size(); ++land) {
+    places.emplace(world.lands(land).name(), land);
+  }
+  std::map<std::string, const world::Biome*> biomes;
+  for (const world::Biome& biome : world.biomes()) {
+    biomes.emplace(biome.name(), &biome);
+  }
+  std::vector<Land> lands;
+  std::vector<Gate> gates;
+  std::vector<world::Biome>& looks = StoredBiomes();
+  looks.clear();
+  for (int land = 0; land < world.lands_size(); ++land) {
+    const world::Land& entry = world.lands(land);
+    lands.push_back({.name = entry.name(),
+                     .seed = entry.seed(),
+                     .dungeon = entry.dungeon(),
+                     .battle = entry.battle()});
+    for (const world::Gate& gate : entry.gates()) {
+      gates.push_back({.land = land,
+                       .place = {.x = gate.x(), .z = gate.z()},
+                       .to = places.at(gate.to())});
+    }
+    const auto biome = biomes.find(entry.biome());
+    looks.push_back(biome == biomes.end() ? world::Biome() : *biome->second);
+  }
+  SetLands(std::move(lands), std::move(gates));
+}
+
+const world::Biome& BiomeOf(int land) {
+  const std::vector<world::Biome>& biomes = StoredBiomes();
+  if (land < 0 || land >= std::ssize(biomes)) {
+    static const world::Biome kNone;
+    return kNone;
+  }
+  return biomes[static_cast<std::size_t>(land)];
+}
+
+int BattleLandOf(const world::World& world) {
+  for (int land = 0; land < world.lands_size(); ++land) {
+    if (world.lands(land).battle()) {
+      return land;
     }
   }
-  world::Land plain = world.defaults();
-  plain.set_name(kLands[land].name);
-  return plain;
+  return -1;
+}
+
+world::Land LandOf(const world::World& world, int land) {
+  if (land < 0 || land >= world.lands_size()) {
+    return world.defaults();
+  }
+  return Merged(world.defaults(), world.lands(land));
 }
 
 IslandShape ShapeOf(const world::World& world, int land) {

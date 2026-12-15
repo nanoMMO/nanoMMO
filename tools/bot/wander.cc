@@ -37,7 +37,7 @@ std::chrono::milliseconds RandomHold(std::mt19937& random) {
 
 Place RandomGate(std::mt19937& random, int land) {
   std::vector<Place> gates;
-  for (const Gate& gate : kGates) {
+  for (const Gate& gate : Gates()) {
     if (gate.land == land) {
       gates.push_back(gate.place);
     }

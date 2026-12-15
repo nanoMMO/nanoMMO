@@ -28,32 +28,10 @@ struct LandSound {
   std::array<float, 3> chord;
 };
 
-/// In the order of the lands: the Meadows in C major, the Ashlands in A
-/// minor, the Crypt on a diminished chord, which doesn't settle, and Campus
-/// Martius in D minor.
-constexpr std::array<LandSound, 4> kLandSounds = {{
-    {.sand = Ground::kSand,
-     .grass = Ground::kGrass,
-     .rock = Ground::kRock,
-     .snow = Ground::kSnow,
-     .chord = {523.25f, 659.26f, 783.99f}},
-    {.sand = Ground::kAsh,
-     .grass = Ground::kAsh,
-     .rock = Ground::kRock,
-     .snow = Ground::kAsh,
-     .chord = {220.0f, 261.63f, 329.63f}},
-    {.sand = Ground::kStone,
-     .grass = Ground::kStone,
-     .rock = Ground::kStone,
-     .snow = Ground::kStone,
-     .chord = {196.0f, 233.08f, 277.18f}},
-    {.sand = Ground::kSand,
-     .grass = Ground::kGrass,
-     .rock = Ground::kRock,
-     .snow = Ground::kSand,
-     .chord = {293.66f, 349.23f, 440.0f}},
-}};
-static_assert(kLandSounds.size() == kLands.size(), "each land needs its sound");
+/// The sound of the land, by its place in Lands(), from its biome in the world
+/// file, such as the Meadows' C major or the Crypt's diminished chord, which
+/// doesn't settle.
+LandSound SoundOf(int land);
 
 /// What's underfoot there: the water we wade in, or the land's surface.
 Ground GroundAt(const Terrain& terrain, int land, float x, float z);

@@ -268,7 +268,8 @@ sound files for them out of the repo.
   gliding pitch, and an attack-decay envelope.
 - `client/sound/foley.h` has the sounds. A step is the heel, then the rest of the foot 40 to 70 ms later,
   shaped by the ground. `GroundAt` returns the sea, or else the surface the ground colour comes from
-  (`SurfaceAt` in `client/scenery/ground.h`), mapped per land (`kLandSounds`).
+  (`SurfaceAt` in `client/scenery/ground.h`), mapped per biome (`underfoot` in the
+  [world file](world.md#biomes), `SoundOf`).
 
 | Ground | Step |
 |---|---|
@@ -322,8 +323,9 @@ sound files for them out of the repo.
 
 The sky is a ball around the camera, drawn first (`client/scenery/sky.h`), from the land's `sky` colour at
 the horizon, which the fog fades into, to its `zenith`. The sun is a disc brighter than white with a
-glow, spread by the bloom. A land's `Atmosphere` (`client/scenery/atmosphere.h`) sets them, with a white sun
-over the Meadows, a big red one low in the Ashlands' smoke and a pale moon over the Crypt.
+glow, spread by the bloom. The `day` sky of a land's biome in the [world file](world.md#biomes) sets
+them (`AtmosphereOf`, `client/scenery/atmosphere.h`), with a white sun over the Meadows, a big red one
+low in the Ashlands' smoke and a pale moon over the Crypt.
 
 - Clouds are rows of a few low-poly balls, biggest in the middle, generated from the land seed. The
   wind moves them at 2.5 m/s through a 900 m square around the camera, and a cloud leaving it fades
@@ -345,8 +347,8 @@ The server sends the time of day with the world (`World.sky`, see
 noon and 0.75 sunset, and a day lasts 40 minutes. `AtmosphereUnder` (`client/scenery/daylight.h`) works out
 the atmosphere from it each frame.
 
-- A land's own look is its day. The Meadows and the Ashlands add a dawn, dusk and night
-  (`kMeadowsTimes`, `kAshlandsTimes`), blending night to dawn to day between 0.18 and 0.33 and day to
+- A land's own look is its day. A biome with a `dawn`, `dusk` and `night`, as the Meadows, the
+  Ashlands and Campus Martius have, blends night to dawn to day between 0.18 and 0.33 and day to
   dusk to night between 0.67 and 0.82, across all colours, the fog, the sun disc and the clouds.
 - The sun rises in the east, passes a little south of overhead and sets in the west (`SunAt`). While
   it's down the moon lights the land from the opposite side, with a pale disc. Both lights fade out

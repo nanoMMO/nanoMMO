@@ -8,7 +8,7 @@
 #include <utility>
 
 #include "client/scenery/daylight.h"
-#include "common/terrain/lands.h"
+#include "common/content/world.h"
 
 namespace nanommo {
 
@@ -27,9 +27,6 @@ constexpr float kGlide = 1.5f;
 
 // Sound comes this many metres a second, so thunder comes after the flash.
 constexpr float kSoundSpeed = 343.0f;
-
-constexpr int kMeadowsLand = 0;
-constexpr int kAshlandsLand = 1;
 
 // Made a little longer than the loop, then folded, so that its last moment
 // leads into its first.
@@ -344,24 +341,28 @@ Hearing HearingOf(int land, const protocol::Sky& sky, bool by_water,
   const protocol::Weather kind =
       weather ? sky.weather() : protocol::WEATHER_CLEAR;
   const float dark = Darkness(sky.day());
-  if (kLands[static_cast<std::size_t>(land) % kLands.size()].dungeon) {
-    h.drips = 0.9f;
-    h.wind = 0.25f + (kind == protocol::WEATHER_MIST ? 0.25f * strength : 0.0f);
+  const world::Biome& biome = BiomeOf(land);
+  const world::Ambience& rest = biome.ambience();
+  if (biome.climate() == world::CLIMATE_UNDERGROUND) {
+    h.drips = rest.drips();
+    h.wind = rest.wind() +
+             (kind == protocol::WEATHER_MIST ? 0.25f * strength : 0.0f);
     return h;
   }
-  if (land == kAshlandsLand) {
-    h.lava = 0.55f;
+  if (biome.climate() == world::CLIMATE_VOLCANIC) {
+    h.lava = rest.lava();
     h.fire = kind == protocol::WEATHER_FIRE ? strength : 0.0f;
-    h.wind = 0.2f + (kind == protocol::WEATHER_ASH ? 0.45f * strength : 0.0f) +
+    h.wind = rest.wind() +
+             (kind == protocol::WEATHER_ASH ? 0.45f * strength : 0.0f) +
              0.4f * h.fire;
     return h;
   }
-  if (land == kMeadowsLand) {
+  if (biome.climate() == world::CLIMATE_TEMPERATE) {
     const bool storm = kind == protocol::WEATHER_STORM;
     h.rain = kind == protocol::WEATHER_RAIN || storm ? strength : 0.0f;
     h.downpour = storm ? strength : 0.0f;
     h.water = by_water ? h.rain : 0.0f;
-    h.wind = Clamp01(0.12f + 0.25f * h.rain + 0.55f * h.downpour);
+    h.wind = Clamp01(rest.wind() + 0.25f * h.rain + 0.55f * h.downpour);
     const float dry = Clamp01(1.0f - 1.6f * h.rain);
     h.crickets = dark * dry;
     h.owls = dark * dry;

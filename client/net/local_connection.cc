@@ -40,9 +40,10 @@ constexpr std::size_t kChatLines = 50;
 
 LocalConnection::LocalConnection(const Content& content, std::string name)
     : content_(std::make_shared<const Content>(content)),
-      world_(kSeed,
-             Terrain(kSeed + kLands[kLand].seed, ShapeOf(content.world, kLand)),
-             content_),
+      world_(
+          kSeed,
+          Terrain(kSeed + Lands()[kLand].seed, ShapeOf(content.world, kLand)),
+          content_),
       next_tick_(std::chrono::steady_clock::now()) {
   SpawnMonsters(world_, kLand, content_->monsters);
   SpawnNpcs(world_, kLand, content_->npcs);
@@ -171,7 +172,7 @@ void LocalConnection::Tick() {
     }
   }
   // A gate takes a player to another land's world, which only a server has.
-  const bool in_gate = std::ranges::any_of(kGates, [&you](const Gate& gate) {
+  const bool in_gate = std::ranges::any_of(Gates(), [&you](const Gate& gate) {
     return gate.land == kLand && InGate(gate, you.x, you.z);
   });
   if (in_gate && !in_gate_) {
@@ -214,8 +215,8 @@ void LocalConnection::Show() {
   world.set_sent(NowMicros());
   // Our own part goes last, as in a server's datagram.
   const Player& you = world_.players().at(kYou);
-  world.MergeFrom(
-      YouIn(kYou, you, kSeed + kLands[kLand].seed, kLand, inputs_.acked(kYou)));
+  world.MergeFrom(YouIn(kYou, you, kSeed + Lands()[kLand].seed, kLand,
+                        inputs_.acked(kYou)));
   // Offline, the player is the world's game master.
   world.mutable_game_master()->set_invisible(you.unseen);
   world.mutable_game_master()->set_invincible(you.invincible);

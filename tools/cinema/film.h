@@ -17,7 +17,7 @@ namespace nanommo::cinema {
 /// The shots in a text file, as the content files are written.
 absl::StatusOr<Film> ReadFilm(const std::string& path);
 
-/// The land a shot is in, by its place in kLands.
+/// The land a shot is in, by its place in Lands().
 int LandOf(const Shot& shot);
 
 /// The land's terrain, as the server builds it for the first world.

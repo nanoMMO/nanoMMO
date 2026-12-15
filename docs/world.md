@@ -1,17 +1,24 @@
 # The world file
 
-`data/world.txtpb` describes each land's island and what stands on it, with its schema in
-`common/content/world.proto`. The lands themselves, their names, seeds and which of them is a dungeon
-or the battle land, stay in `common/terrain/lands.h`, as do the gates, which the server's teleports,
-the bots and the client read before content is loaded. The world servers, the clients, the bots and
-the tools build each island from the world's seed and this file, alike to the bit, which is why the
-file is in the clients' hash ([Client hash](content.md#client-hash)).
+`data/world.txtpb` defines the lands of a world, with their gates, their islands and what stands on
+them, and the biomes they look, sound and feel like, with its schema in `common/content/world.proto`.
+The world servers, the clients, the bots and the tools build each island from the world's seed and
+this file, alike to the bit, which is why the file is in the clients' hash
+([Client hash](content.md#client-hash)).
 
-The file has a `defaults` entry and one `lands` entry per land, named as in `kLands`. A part that a
-land's entry leaves out, such as `trees` or `rocks`, comes whole from the defaults, so that a land
-with its own `trees` block sets all of its tree fields. `wading`, `clearing` and `coast.stretch` keep
-a value of 0 that a land writes. Lengths and heights are in metres, shares go from 0 to 1, colours
-are 0xRRGGBBAA, and places are `x` east and `z` south of the land's middle.
+The file has a `defaults` entry, one `lands` entry per land and one `biomes` entry per biome. The
+lands are in the order of the file, which the server and the client agree on, as the server tells a
+client its land by its place in it, and the first is where new players start. A part of an island
+that a land's entry leaves out, such as `trees` or `rocks`, comes whole from the defaults, so that a
+land with its own `trees` block sets all of its tree fields. `wading`, `clearing` and
+`coast.stretch` keep a value of 0 that a land writes. Lengths and heights are in metres, shares go
+from 0 to 1, colours of the ground are 0xRRGGBBAA, and places are `x` east and `z` south of the
+land's middle.
+
+`ReadWorld` and `ReadContent` put the lands in `Lands()` and their gates in `Gates()`
+(`common/terrain/lands.h`), and each land's biome in `BiomeOf(land)` (`common/content/world.h`), for
+the code that goes by a land's place. Each program reads the content as it starts, before its first
+look at a land.
 
 ## The schema
 
@@ -21,7 +28,18 @@ are 0xRRGGBBAA, and places are `x` east and `z` south of the land's middle.
     --8<-- "common/content/world.proto"
     ```
 
-## Fields
+## Lands and gates
+
+| Field | Meaning |
+|---|---|
+| `name` | What saves, spawns, the metrics and the logs call it, and its title in the client, translated as `land` |
+| `seed` | Added to the world's seed, which gives each land an island of its own |
+| `dungeon` | Each player who goes in gets a copy of the land, made at its gate (see [Worlds and lands](worlds.md#lands)) |
+| `battle` | The land the factions fight in, run by its world's Campus Martius server, of which a world has one |
+| `biome` | Its biome, by name |
+| `gates` | Rings of stones at `x`, `z`, each leading `to` another land, which has a gate back |
+
+## Fields of an island
 
 | Field | Unit | Default | Read by | Meaning |
 |---|---|---|---|---|
@@ -65,6 +83,38 @@ trees, rocks and clearing, comes from the defaults.
 --8<-- "data/world.txtpb:ashlands"
 ```
 
+## Biomes
+
+A biome holds what a land looks, sounds and feels like, which lands name and can share.
+
+| Field | Read by | Meaning |
+|---|---|---|
+| `day` | client | The sky by day, with `horizon` (the colour the fog fades into), `zenith`, `sun`, `sunlight`, `ambient`, the sun's `disc` and `disc_across`, `clouds`, `cloudiness`, `stars` and the fog from `fog_near` to `fog_far`, colours as red, green and blue from 0 to 1 |
+| `dawn`, `dusk`, `night` | client, server | The skies the day turns through ([Day and night](graphics.md#day-and-night)). A biome without them keeps its day sky at all hours, as the Crypt's does, and its mist comes at any hour |
+| `sand`, `grass`, `rock`, `snow`, `trees` | client | The colours of the ground from the beach to the peaks, and what multiplies the colours of the trees |
+| `sea` | client | Its `deep`, `shallow` and `edge` colours, wave `height`, `wavelength` and `pace`, `glint` and `emission`, for water, lava or ooze |
+| `underfoot` | client | What a step sounds like on each surface, such as `GROUND_ASH` on the Ashlands' grass |
+| `chord` | client | Three notes in hertz, whose root greets a player coming in |
+| `weather` | server | The weathers it gets, each with a `weight` out of their sum |
+| `climate` | client | What the client does with the weather and what lives there, below |
+| `ambience` | client | How loud the `wind`, `lava` and `drips` are at rest, which the climate's weather adds to |
+
+| Climate | What the client does |
+|---|---|
+| `CLIMATE_TEMPERATE` | Rain and storms that wet the ground, lightning, fireflies at dusk, birds by day and crickets and owls by night |
+| `CLIMATE_VOLCANIC` | Ash falling, firestorms of embers, and sparks rising off the lava |
+| `CLIMATE_UNDERGROUND` | Pale wisps drifting, water dripping, and wind in the mist |
+| `CLIMATE_CALM` | Nothing falls and nothing sounds, as in Campus Martius |
+
+A climate is code (`client/scenery/weather.cc`, `client/sound/ambience.cc`), so a new biome picks one
+the client knows, while its sky, colours, sea, sounds and weather are its own. The Ashlands biome has
+a red sun in the smoke, ash underfoot, a slow sea of lava that gives off light, and fire on 7 parts
+in 20 of its weather.
+
+```protobuf
+--8<-- "data/world.txtpb:ashlands-biome"
+```
+
 ## Code
 
 `common/content/world.h` holds the loader. `ParseWorld` reads and checks the text, `ReadWorld` reads
@@ -91,9 +141,15 @@ The terrain test pins a fingerprint of the round island's heights and trees.
 
 ## Checks
 
-`ParseWorld` refuses the following, with the land's name in the message.
+`ParseWorld` refuses the following, with the land's or the biome's name in the message.
 
-- An entry for a land that isn't in `kLands`, two entries for one land, or defaults with a name.
+- A world without lands, two lands or two biomes with one name, defaults with a name, a seed, a
+  kind, a biome or gates, or a land whose biome isn't in the file.
+- A first land that is a dungeon or the battle land, or a world without one battle land.
+- A gate to a land that isn't in the file, a gate without a gate back from the land it leads to, or
+  a dungeon without a gate, which is its way out.
+- A sky colour without three numbers, fog that doesn't go out from 0, a biome with one or two of
+  dawn, dusk and night, a chord without three notes, or a biome without a weather of a weight above 0.
 - A number below zero, apart from places and a lake's bed, and a `coast.stretch` of 0.
 - Tall trees and giants that add up to more than all of a land's trees, or of its old wood's.
 - A campfire where the lake can be, at whatever angle a seed puts it, or outside the town's wall at

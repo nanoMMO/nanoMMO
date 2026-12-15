@@ -292,7 +292,7 @@ void Bot::Receive(std::string_view bytes) {
     stepping_out_ = false;
   }
   // Through a gate: the trip was for the land we left.
-  if (world.land() != land_ && world.land() < kLands.size()) {
+  if (world.land() != land_ && world.land() < Lands().size()) {
     land_ = world.land();
     trip_.reset();
     storyteller_.reset();
@@ -368,7 +368,7 @@ void Bot::Wander() {
   // In Campus Martius a defender first fights a rival who comes near. Otherwise
   // it goes for a standard's boss not its faction's, or with two held a rival
   // tower, which the server runs it up to, or the nearest rival in sight.
-  const bool fighting = campus_ && kLands[land_].battle;
+  const bool fighting = campus_ && Lands()[land_].battle;
   if (fighting) {
     const protocol::World seen = parts_.world();
     const uint32_t faction = FactionOf(seen);

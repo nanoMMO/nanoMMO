@@ -4,12 +4,49 @@
 #include <cmath>
 #include <cstddef>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 namespace nanommo {
 
+namespace {
+
+// Set once, as the content is read, before the threads that read them start.
+std::vector<Land>& StoredLands() {
+  static std::vector<Land> lands;
+  return lands;
+}
+
+std::vector<Gate>& StoredGates() {
+  static std::vector<Gate> gates;
+  return gates;
+}
+
+}  // namespace
+
+const std::vector<Land>& Lands() { return StoredLands(); }
+
+const std::vector<Gate>& Gates() { return StoredGates(); }
+
+void SetLands(std::vector<Land> lands, std::vector<Gate> gates) {
+  StoredLands() = std::move(lands);
+  StoredGates() = std::move(gates);
+}
+
+int BattleLand() {
+  const std::vector<Land>& lands = Lands();
+  for (std::size_t land = 0; land < lands.size(); ++land) {
+    if (lands[land].battle) {
+      return static_cast<int>(land);
+    }
+  }
+  return -1;
+}
+
 int LandNamed(std::string_view name) {
-  for (std::size_t i = 0; i < kLands.size(); ++i) {
-    if (kLands[i].name == name) {
+  const std::vector<Land>& lands = Lands();
+  for (std::size_t i = 0; i < lands.size(); ++i) {
+    if (lands[i].name == name) {
       return static_cast<int>(i);
     }
   }
@@ -17,12 +54,8 @@ int LandNamed(std::string_view name) {
 }
 
 bool IsLand(std::string_view name) {
-  for (const Land& land : kLands) {
-    if (land.name == name) {
-      return true;
-    }
-  }
-  return false;
+  return std::ranges::any_of(
+      Lands(), [name](const Land& land) { return land.name == name; });
 }
 
 bool InGate(const Gate& gate, float x, float z) {
@@ -30,14 +63,14 @@ bool InGate(const Gate& gate, float x, float z) {
 }
 
 const Gate& Twin(const Gate& gate) {
-  // GatesLeadBack makes sure there's one.
-  return *std::ranges::find_if(kGates, [&gate](const Gate& other) {
+  // The content checks that there's one.
+  return *std::ranges::find_if(Gates(), [&gate](const Gate& other) {
     return other.land == gate.to && other.to == gate.land;
   });
 }
 
 const Gate& WayOut(int dungeon) {
-  return *std::ranges::find(kGates, dungeon, &Gate::land);
+  return *std::ranges::find(Gates(), dungeon, &Gate::land);
 }
 
 Place Arrival(const Gate& gate, float yaw) {

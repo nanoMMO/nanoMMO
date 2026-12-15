@@ -67,7 +67,7 @@ struct Player {
   Motion motion = Motion::kIdle;
   uint32_t experience = 0;
   int health = 0;
-  /// Which of the world's lands, by its place in kLands.
+  /// Which of the world's lands, by its place in Lands().
   int land = 0;
   /// What the player carries and wears.
   Inventory inventory;
@@ -327,7 +327,7 @@ struct Event {
   std::string player;
   /// The player's id in the world, which the clients know them by.
   uint32_t player_id = 0;
-  /// By its place in kLands.
+  /// By its place in Lands().
   int land = 0;
   /// The copy of the land it happened in, which Copies fills in.
   uint32_t copy = 0;

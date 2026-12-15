@@ -79,7 +79,7 @@ float DrawBattleBoard(const protocol::Battle& battle, const Content& content,
   DrawPanel(draw, min, max, 0.85f);
 
   // Its name, as the land's, and the time it has left, as a war's is.
-  const std::string title = absl::StrCat(LandName(kLands[BattleLand()].name),
+  const std::string title = absl::StrCat(LandName(Lands()[BattleLand()].name),
                                          "  ", TimeLeft(battle.left()));
   DrawTitle(draw, {(min.x + max.x) / 2.0f, min.y + Ui(6.0f)}, Ui(18.0f),
             title.c_str());

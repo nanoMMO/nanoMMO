@@ -7,6 +7,21 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.18 (2026-12-15)
+
+- The lands are data, in the world file, with their names, seeds, kinds and gates, where they were
+  `kLands` and `kGates` in `common/terrain/lands.h`, and the server, the clients and the bots take
+  them in the order of the file as the content loads (`Lands()`, `Gates()`). A land names a biome,
+  a new entry of the world file that holds its sky by day, dawn, dusk and night, the colours of its
+  ground, sea and trees, what its surfaces sound like underfoot, its arrival chord, its weathers
+  and their odds, and a climate, the code that makes its rain, ash or wisps and its birds, lava or
+  drips. These were the client's `kLooks`, `kLandSounds` and day tables and the server's weather
+  odds, and the biomes give the same values, which a test compared field by field before the
+  constants went. The content checks what the `static_assert`s did, that each gate has a gate back
+  and each dungeon a gate, and refuses a land whose biome isn't in the file. A new land, or a land
+  in another biome, is an edit of the world file, which the clients need too, as it is in the
+  content hash.
+
 ## 0.118.17 (2026-12-15)
 
 - The docs have a Content section with a page per data file, where each page shows its schema in

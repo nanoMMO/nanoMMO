@@ -25,7 +25,7 @@ std::vector<Color> Picture(const nanommo::Sea& sea, float seconds) {
   BeginTextureMode(target);
   ClearBackground(BLACK);
   BeginMode3D(kOutToSea);
-  sea.Draw(kOutToSea, nanommo::kMeadows.atmosphere, 0.0f, seconds);
+  sea.Draw(kOutToSea, nanommo::LookOf(0).atmosphere, 0.0f, seconds);
   EndMode3D();
   EndTextureMode();
   Image image = LoadImageFromTexture(target.texture);
@@ -56,7 +56,7 @@ TEST(Sea, MovesWithTheTime) {
   const nanommo::Sea sea(
       nanommo::Terrain(
           1, nanommo::PlainShape(*nanommo::ReadWorld(NANOMMO_CONTENT))),
-      nanommo::kMeadows);
+      nanommo::LookOf(0));
 
   const std::vector<Color> now = Picture(sea, 10.0f);
 

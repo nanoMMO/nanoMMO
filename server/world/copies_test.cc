@@ -14,7 +14,7 @@ namespace {
 
 constexpr std::chrono::milliseconds kTick(50);
 
-// By their places in kLands.
+// By their places in Lands().
 constexpr int kMeadows = 0;
 constexpr int kAshlands = 1;
 constexpr int kCrypt = 2;
@@ -23,7 +23,7 @@ constexpr int kCampus = 3;
 // The first gate that leads to the land, which for the others is the
 // Meadows' one.
 nanommo::Place GateTo(int land) {
-  return std::ranges::find(nanommo::kGates, land, &nanommo::Gate::to)->place;
+  return std::ranges::find(nanommo::Gates(), land, &nanommo::Gate::to)->place;
 }
 
 // The id of the copy the player's in.
@@ -75,8 +75,8 @@ TEST(Copies, StartWithACopyOfEachOpenLand) {
   // The Meadows and the Ashlands, and not Campus Martius, which runs apart.
   ASSERT_EQ(copies.all().size(), 2);
   for (const auto& [id, copy] : copies.all()) {
-    EXPECT_FALSE(nanommo::kLands[copy.land].dungeon);
-    EXPECT_FALSE(nanommo::kLands[copy.land].battle);
+    EXPECT_FALSE(nanommo::Lands()[copy.land].dungeon);
+    EXPECT_FALSE(nanommo::Lands()[copy.land].battle);
     EXPECT_EQ(copy.owner, 0);
   }
 }

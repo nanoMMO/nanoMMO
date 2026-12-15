@@ -13,7 +13,7 @@
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
 #include "absl/strings/str_cat.h"
-#include "common/terrain/lands.h"
+#include "common/content/world.h"
 #include "smollergraph/graph.h"
 #include "smollergraph/plan.h"
 
@@ -141,7 +141,9 @@ absl::Status AddContentGraph(const Content& content,
                              smollergraph::Graph& graph) {
   Builder add(graph);
   add.Node(kNewPlayer, "Player");
-  for (const Land& land : kLands) add.Node(land.name, "Land");
+  for (const world::Land& land : content.world.lands()) {
+    add.Node(land.name(), "Land");
+  }
   for (const auto& [id, kind] : content.monsters.kinds) {
     add.Node(kind.name(), "Monster");
   }
@@ -167,7 +169,7 @@ absl::Status AddContentGraph(const Content& content,
 
   // A new player starts in the first land, with the kit and the starting
   // skills, the swing on Space among them.
-  add.Relationship(kNewPlayer, "STARTS_IN", kLands[0].name);
+  add.Relationship(kNewPlayer, "STARTS_IN", content.world.lands(0).name());
   for (const items::Stack& stack : content.items.starting) {
     add.Relationship(kNewPlayer, "STARTS_WITH",
                      content.items.by_id.at(stack.item()).name());
@@ -176,10 +178,14 @@ absl::Status AddContentGraph(const Content& content,
     add.Relationship(kNewPlayer, "KNOWS",
                      content.skills.by_id.at(skill).name());
   }
-  for (const Gate& gate : kGates) {
-    add.Relationship(kLands[gate.land].name, "GATE", kLands[gate.to].name);
+  for (const world::Land& land : content.world.lands()) {
+    for (const world::Gate& gate : land.gates()) {
+      add.Relationship(land.name(), "GATE", gate.to());
+    }
   }
 
+  const std::string& battle =
+      content.world.lands(BattleLandOf(content.world)).name();
   // Who's in each land: the monsters that spawn there, alone or in camps, or
   // hold Campus Martius's standards, its towers, and the NPCs that stand
   // there.
@@ -192,13 +198,13 @@ absl::Status AddContentGraph(const Content& content,
                      content.monsters.kinds.at(camps.kind()).name());
   }
   for (const campus::Point& point : content.campus.points()) {
-    add.Relationship(kLands[BattleLand()].name, "SPAWNS",
+    add.Relationship(battle, "SPAWNS",
                      content.monsters.kinds.at(point.warden()).name());
-    add.Relationship(kLands[BattleLand()].name, "SPAWNS",
+    add.Relationship(battle, "SPAWNS",
                      content.monsters.kinds.at(point.guardian()).name());
   }
   for (const campus::Tower& tower : content.campus.towers()) {
-    add.Relationship(kLands[BattleLand()].name, "SPAWNS",
+    add.Relationship(battle, "SPAWNS",
                      content.monsters.kinds.at(tower.kind()).name());
   }
   for (const npcs::Spawn& spawn : content.npcs.spawns) {
@@ -235,7 +241,7 @@ absl::Status AddContentGraph(const Content& content,
   }
   for (const campus::Base& base : content.campus.bases()) {
     add.Relationship(content.factions.at(base.faction()).name(), "FIGHTS_IN",
-                     kLands[BattleLand()].name);
+                     battle);
   }
   for (const auto& [id, quest] : content.quests) {
     add.Relationship(content.npcs.kinds.at(quest.giver()).name(), "GIVES",

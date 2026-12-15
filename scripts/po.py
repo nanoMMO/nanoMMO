@@ -71,7 +71,7 @@ CONTENT = [
     ("data/rig.txtpb", "builds", "build",
      "A build, a character's shape."),
 ]
-LANDS = "common/terrain/lands.h"
+LANDS = "data/world.txtpb"
 
 HEADER = """\
 # nanoMMO's words in English, which each language's PO file translates.
@@ -401,18 +401,15 @@ def from_content():
 
 
 def from_lands():
-    """The lands' names, which kLands has, as their keys too."""
-    tokens = cpp_tokens((ROOT / LANDS).read_text(encoding="utf-8"), LANDS)
+    """The lands' names, from the world file's lands, as their keys too."""
     found = []
-    for i in range(len(tokens) - 3):
-        if [token[1] for token in tokens[i:i + 3]] != [".", "name", "="]:
+    for key, land in read_text_format(LANDS):
+        if key != "lands":
             continue
-        if tokens[i + 3][0] == "string":
-            entry = Entry(unescape(tokens[i + 3][1], LANDS), "land")
-            entry.references = [LANDS]
-            entry.extracted = [
-                "A land's name, which \"The $0\" makes a title."]
-            found.append(entry)
+        entry = Entry(field(land, "name", ""), "land")
+        entry.references = [LANDS]
+        entry.extracted = ["A land's name, which \"The $0\" makes a title."]
+        found.append(entry)
     return found
 
 

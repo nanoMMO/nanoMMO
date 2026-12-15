@@ -4,8 +4,9 @@
 #include <raylib.h>
 
 #include <array>
+#include <cstdint>
 
-#include "common/terrain/lands.h"
+#include "common/content/world.h"
 
 namespace nanommo {
 
@@ -95,120 +96,16 @@ struct Look {
   Color trees;
 };
 
-constexpr Look kMeadows = {
-    .atmosphere = {.sky = {0.6f, 0.77f, 0.92f},
-                   .fog_near = 45.0f,
-                   .fog_far = 150.0f,
-                   .sun = {0.55f, 0.75f, 0.35f},
-                   .sunlight = {0.75f, 0.68f, 0.55f},
-                   .ambient = {0.4f, 0.44f, 0.52f},
-                   .zenith = {0.3f, 0.5f, 0.84f},
-                   .disc = {4.0f, 3.7f, 3.1f},
-                   .disc_size = 3.0f,
-                   .clouds = {1.0f, 1.0f, 1.0f},
-                   .cloudiness = 0.55f},
-    .sand = {214, 196, 140, 255},
-    .grass = {106, 162, 70, 255},
-    .rock = {128, 120, 112, 255},
-    .snow = {238, 240, 245, 255},
-    // Clear and turquoise over the sand, and deep blue further out.
-    .sea = {.deep = {20, 70, 130, 240},
-            .shallow = {35, 140, 160, 150},
-            .edge = {245, 250, 252, 215},
-            .height = 0.45f,
-            .wavelength = 10.0f,
-            .pace = 1.0f,
-            .glint = 0.6f},
-    .trees = WHITE,
-};
+/// An atmosphere from a sky of the world file, with the defaults of what it
+/// leaves out.
+Atmosphere AtmosphereOf(const world::Sky& sky);
 
-constexpr Look kAshlands = {
-    .atmosphere = {.sky = {0.46f, 0.22f, 0.13f},
-                   .fog_near = 35.0f,
-                   .fog_far = 130.0f,
-                   .sun = {0.6f, 0.45f, -0.4f},
-                   .sunlight = {1.0f, 0.55f, 0.3f},
-                   .ambient = {0.36f, 0.28f, 0.28f},
-                   // A red sun in the smoke, under clouds of ash.
-                   .zenith = {0.22f, 0.1f, 0.08f},
-                   .disc = {4.0f, 1.4f, 0.5f},
-                   .disc_size = 5.0f,
-                   .clouds = {0.42f, 0.33f, 0.3f},
-                   .cloudiness = 0.8f},
-    .sand = {60, 54, 52, 255},
-    .grass = {124, 112, 104, 255},
-    .rock = {84, 74, 72, 255},
-    .snow = {196, 84, 40, 255},
-    // Lava, thick and slow, which cools to a crust at the shore.
-    .sea = {.deep = {255, 130, 30, 255},
-            .shallow = {190, 60, 20, 255},
-            .edge = {40, 24, 22, 255},
-            .height = 0.3f,
-            .wavelength = 12.0f,
-            .pace = 0.25f,
-            .emission = 0.35f},
-    .trees = {58, 46, 42, 255},
-};
+/// A colour of the world file, as 0xRRGGBBAA.
+Color ColorOf(uint32_t rgba);
 
-constexpr Look kCrypt = {
-    .atmosphere = {.sky = {0.13f, 0.11f, 0.18f},
-                   .fog_near = 20.0f,
-                   .fog_far = 90.0f,
-                   .sun = {0.3f, 0.9f, 0.2f},
-                   .sunlight = {0.45f, 0.42f, 0.6f},
-                   .ambient = {0.26f, 0.24f, 0.32f},
-                   // Night, with a pale moon in place of a sun.
-                   .zenith = {0.04f, 0.03f, 0.08f},
-                   .disc = {1.6f, 1.7f, 2.2f},
-                   .disc_size = 2.5f,
-                   .clouds = {0.24f, 0.22f, 0.3f},
-                   .cloudiness = 0.35f},
-    .sand = {70, 66, 74, 255},
-    .grass = {88, 92, 84, 255},
-    .rock = {104, 98, 112, 255},
-    .snow = {150, 146, 160, 255},
-    // A glowing green ooze.
-    .sea = {.deep = {40, 200, 150, 255},
-            .shallow = {30, 120, 90, 255},
-            .edge = {150, 240, 190, 255},
-            .height = 0.3f,
-            .wavelength = 8.0f,
-            .pace = 0.4f,
-            .glint = 0.3f,
-            .emission = 0.3f},
-    .trees = {70, 64, 80, 255},
-};
-
-// Trodden grass and dust under a bronze light, where the factions meet.
-constexpr Look kCampus = {
-    .atmosphere = {.sky = {0.8f, 0.68f, 0.5f},
-                   .fog_near = 55.0f,
-                   .fog_far = 170.0f,
-                   .sun = {-0.5f, 0.6f, 0.45f},
-                   .sunlight = {1.0f, 0.8f, 0.52f},
-                   .ambient = {0.42f, 0.38f, 0.34f},
-                   .zenith = {0.36f, 0.46f, 0.66f},
-                   .disc = {4.0f, 3.2f, 2.2f},
-                   .disc_size = 3.5f,
-                   .clouds = {1.0f, 0.9f, 0.76f},
-                   .cloudiness = 0.35f},
-    .sand = {200, 172, 124, 255},
-    .grass = {148, 150, 82, 255},
-    .rock = {142, 118, 94, 255},
-    .snow = {236, 228, 210, 255},
-    .sea = {.deep = {40, 98, 138, 230},
-            .shallow = {50, 150, 150, 90},
-            .edge = {240, 236, 222, 215},
-            .height = 0.4f,
-            .wavelength = 10.0f,
-            .pace = 1.0f,
-            .glint = 0.6f},
-    .trees = {206, 196, 160, 255},
-};
-
-/// In the order of the lands.
-constexpr std::array<Look, 4> kLooks = {kMeadows, kAshlands, kCrypt, kCampus};
-static_assert(kLooks.size() == kLands.size(), "each land needs its look");
+/// The look of the land, by its place in Lands(), from its biome in the world
+/// file.
+Look LookOf(int land);
 
 }  // namespace nanommo
 

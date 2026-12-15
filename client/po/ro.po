@@ -2247,26 +2247,26 @@ msgstr "$0 se ridică din nou peste $1."
 
 # Each land's name with its article, as a title: "The $0" is just "$0".
 #. A land's name, which "The $0" makes a title.
-#: common/terrain/lands.h
+#: data/world.txtpb
 msgctxt "land"
 msgid "Meadows"
 msgstr "Pajiștile"
 
 #. A land's name, which "The $0" makes a title.
-#: common/terrain/lands.h
+#: data/world.txtpb
 msgctxt "land"
 msgid "Ashlands"
 msgstr "Ținutul Cenușii"
 
 #. A land's name, which "The $0" makes a title.
-#: common/terrain/lands.h
+#: data/world.txtpb
 msgctxt "land"
 msgid "Crypt"
 msgstr "Cripta"
 
 # The field of Mars, as Romanian has it for Rome's Campus Martius.
 #. A land's name, which "The $0" makes a title.
-#: common/terrain/lands.h
+#: data/world.txtpb
 msgctxt "land"
 msgid "Campus Martius"
 msgstr "Câmpul lui Marte"

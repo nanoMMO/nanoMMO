@@ -14,86 +14,12 @@ namespace {
 using Rgb = std::array<float, 3>;
 
 // A land's looks through the day, beside its own, which is its day.
+// A biome's skies at dawn, at dusk and at night, between which its day turns.
 struct Times {
   Atmosphere dawn;
   Atmosphere dusk;
   Atmosphere night;
 };
-
-constexpr Times kMeadowsTimes = {
-    .dawn = {.sky = {0.93f, 0.68f, 0.55f},
-             .fog_near = 40.0f,
-             .fog_far = 140.0f,
-             .sunlight = {0.95f, 0.66f, 0.46f},
-             .ambient = {0.36f, 0.35f, 0.44f},
-             .zenith = {0.38f, 0.45f, 0.7f},
-             .disc = {4.0f, 2.7f, 1.7f},
-             .disc_size = 4.0f,
-             .clouds = {1.0f, 0.8f, 0.7f},
-             .cloudiness = 0.5f},
-    .dusk = {.sky = {0.96f, 0.55f, 0.34f},
-             .fog_near = 40.0f,
-             .fog_far = 140.0f,
-             .sunlight = {1.0f, 0.55f, 0.3f},
-             .ambient = {0.34f, 0.29f, 0.42f},
-             .zenith = {0.27f, 0.25f, 0.52f},
-             .disc = {4.0f, 2.0f, 0.85f},
-             .disc_size = 4.5f,
-             .clouds = {1.0f, 0.64f, 0.5f},
-             .cloudiness = 0.5f},
-    // A moon in place of the sun, and the stars.
-    .night = {.sky = {0.06f, 0.08f, 0.16f},
-              .fog_near = 25.0f,
-              .fog_far = 115.0f,
-              .sunlight = {0.24f, 0.29f, 0.44f},
-              .ambient = {0.11f, 0.13f, 0.22f},
-              .zenith = {0.01f, 0.016f, 0.05f},
-              .disc = {1.8f, 1.9f, 2.3f},
-              .disc_size = 2.2f,
-              .clouds = {0.17f, 0.19f, 0.27f},
-              .cloudiness = 0.45f,
-              .stars = 1.0f},
-};
-
-constexpr Times kAshlandsTimes = {
-    .dawn = {.sky = {0.56f, 0.28f, 0.16f},
-             .fog_near = 35.0f,
-             .fog_far = 130.0f,
-             .sunlight = {1.0f, 0.5f, 0.26f},
-             .ambient = {0.32f, 0.24f, 0.24f},
-             .zenith = {0.24f, 0.11f, 0.09f},
-             .disc = {4.0f, 1.2f, 0.4f},
-             .disc_size = 6.0f,
-             .clouds = {0.5f, 0.33f, 0.28f},
-             .cloudiness = 0.8f},
-    .dusk = {.sky = {0.5f, 0.18f, 0.1f},
-             .fog_near = 35.0f,
-             .fog_far = 130.0f,
-             .sunlight = {1.0f, 0.42f, 0.2f},
-             .ambient = {0.3f, 0.2f, 0.2f},
-             .zenith = {0.18f, 0.06f, 0.06f},
-             .disc = {4.0f, 1.0f, 0.3f},
-             .disc_size = 6.0f,
-             .clouds = {0.45f, 0.22f, 0.16f},
-             .cloudiness = 0.8f},
-    // Through the smoke, a dim red moon, and a few stars. The lava lights
-    // the rest.
-    .night = {.sky = {0.13f, 0.045f, 0.035f},
-              .fog_near = 25.0f,
-              .fog_far = 115.0f,
-              .sunlight = {0.32f, 0.15f, 0.1f},
-              .ambient = {0.15f, 0.09f, 0.08f},
-              .zenith = {0.03f, 0.01f, 0.01f},
-              .disc = {1.7f, 1.0f, 0.7f},
-              .disc_size = 2.8f,
-              .clouds = {0.22f, 0.1f, 0.08f},
-              .cloudiness = 0.8f,
-              .stars = 0.35f},
-};
-
-// The Crypt has no days: its stars are out all the time, when the mist lets
-// them.
-constexpr float kCryptStars = 0.6f;
 
 Rgb Mix(const Rgb& a, const Rgb& b, float t) {
   return {a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t,
@@ -236,14 +162,16 @@ std::array<float, 3> SunAt(float day) {
 
 Atmosphere AtmosphereUnder(int land, const protocol::Sky& sky,
                            const Showing& showing) {
-  const std::size_t at = static_cast<std::size_t>(land) % kLooks.size();
-  Atmosphere a = kLooks[at].atmosphere;
-  const bool turns = !kLands[at].dungeon;
-  if (!turns) {
-    a.stars = kCryptStars;
-  } else if (showing.day_night) {
-    const Times& times = at == 1 ? kAshlandsTimes : kMeadowsTimes;
-    a = Through(kLooks[at].atmosphere, times, sky.day());
+  const world::Biome& biome = BiomeOf(land);
+  const Atmosphere day = AtmosphereOf(biome.day());
+  Atmosphere a = day;
+  // A biome without a dawn, a dusk and a night keeps its day sky, and the
+  // stars it has in it, at all hours.
+  if (biome.has_night() && showing.day_night) {
+    const Times times = {.dawn = AtmosphereOf(biome.dawn()),
+                         .dusk = AtmosphereOf(biome.dusk()),
+                         .night = AtmosphereOf(biome.night())};
+    a = Through(day, times, sky.day());
     // The sun while it's up, and the moon, across from it, while it's down.
     // Its light fades out as it reaches the horizon, so that the one giving
     // way to the other is never seen.

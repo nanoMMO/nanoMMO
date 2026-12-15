@@ -1,9 +1,10 @@
 #ifndef NANOMMO_COMMON_TERRAIN_LANDS_H_
 #define NANOMMO_COMMON_TERRAIN_LANDS_H_
 
-#include <array>
 #include <cstdint>
+#include <string>
 #include <string_view>
+#include <vector>
 
 #include "common/terrain/terrain.h"
 
@@ -15,82 +16,46 @@ struct Place {
   float z = 0.0f;
 };
 
-/// A land's identity. What its island is like, and what grows and stands on
-/// it, is in the content's world file (data/world.txtpb).
+/// A land's identity, from its entry in the content's world file
+/// (data/world.txtpb), which also says what its island is like, its biome and
+/// what stands on it.
 struct Land {
-  const char* name;
+  std::string name;
   /// Added to the world's seed, so that each land has an island of its own.
   uint32_t seed = 0;
   /// Whether each player who goes in gets a copy of the land of their own,
-  /// rather than the one copy that everyone in the world shares.
+  /// in place of the one copy that everyone in the world shares.
   bool dungeon = false;
   /// Whether the factions fight there, on a server of its own, its world's
   /// Campus Martius, while it's open.
   bool battle = false;
 };
 
-/// Each world has these lands. The server tells a client which one it's in by
-/// its place in the list, so the server and the client list them in one order.
-constexpr std::array<Land, 4> kLands = {{
-    {.name = "Meadows", .seed = 0},
-    {.name = "Ashlands", .seed = 1000},
-    {.name = "Crypt", .seed = 2000, .dungeon = true},
-    {.name = "Campus Martius", .seed = 3000, .battle = true},
-}};
-
-/// Where the factions fight, by its place in kLands.
-constexpr int BattleLand() {
-  for (int land = 0; land < static_cast<int>(kLands.size()); ++land) {
-    if (kLands[land].battle) {
-      return land;
-    }
-  }
-  return -1;
-}
-static_assert(BattleLand() >= 0, "the factions need a land to fight in");
-
 /// A ring of stones in a land, which takes players to another.
 struct Gate {
-  /// Where it stands, and the land it takes you to, by their places in kLands.
+  /// Where it stands, and the land it takes players to, by their places in
+  /// Lands().
   int land = 0;
   Place place;
   int to = 0;
 };
 
-constexpr std::array<Gate, 4> kGates = {{
-    // Between the Meadows and the Ashlands.
-    {.land = 0, .place = {0.0f, -10.0f}, .to = 1},
-    {.land = 1, .place = {0.0f, -10.0f}, .to = 0},
-    // Between the Meadows and the Crypt.
-    {.land = 0, .place = {12.0f, 0.0f}, .to = 2},
-    {.land = 2, .place = {0.0f, -10.0f}, .to = 0},
-}};
+/// The world's lands, in the order of the world file, which the server and the
+/// client agree on, as the server tells a client its land by its place here.
+/// The first is where new players start. Empty until the content is read,
+/// which sets them (UseWorld, common/content/world.h).
+const std::vector<Land>& Lands();
 
-/// Each gate has a twin in the land it takes you to, which leads back, and
-/// each dungeon has a gate, which is the way out.
-constexpr bool GatesLeadBack() {
-  for (const Gate& gate : kGates) {
-    bool twin = false;
-    for (const Gate& other : kGates) {
-      twin = twin || (other.land == gate.to && other.to == gate.land);
-    }
-    if (!twin) {
-      return false;
-    }
-  }
-  for (int land = 0; land < static_cast<int>(kLands.size()); ++land) {
-    bool gate = false;
-    for (const Gate& other : kGates) {
-      gate = gate || other.land == land;
-    }
-    if (kLands[land].dungeon && !gate) {
-      return false;
-    }
-  }
-  return true;
-}
-static_assert(GatesLeadBack(),
-              "each gate needs a twin, and each dungeon a way out");
+/// All lands' gates. The content checks that each gate has a twin in the land
+/// it leads to, which leads back, and that each dungeon has a gate.
+const std::vector<Gate>& Gates();
+
+/// For the content, once its world file is read and checked.
+void SetLands(std::vector<Land> lands, std::vector<Gate> gates);
+
+/// Where the factions fight, by its place in Lands(), which the content checks
+/// that there is.
+int BattleLand();
 
 /// In metres from the middle of a gate.
 constexpr float kGateRadius = 1.0f;

@@ -20,7 +20,7 @@ constexpr std::chrono::milliseconds kLongestRest{6000};
 Monster MonsterOf(const monsters::Kind& kind, float x, float z);
 
 /// Spawns the land's monsters from the table's spawns and camps. The index is
-/// the land's place in kLands.
+/// the land's place in Lands().
 void SpawnMonsters(World& land, int index, const MonsterTable& table);
 
 /// In metres between the middles of two camps, at least.
