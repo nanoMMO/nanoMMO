@@ -147,7 +147,7 @@ another computer is in [Getting started](docs/getting-started.md#6-play-from-ano
 it, and all sides use the C++ it generates. Items, monsters and NPCs are data (see
 [Content](docs/content.md)).
 
-## Explore the engineering
+## Architecture 
 
 The game and the systems around it are open to read, from the messages a client sends to the
 reasons behind each design choice.
