@@ -69,6 +69,8 @@ std::optional<protocol::SetWeather> WindLine(std::string_view typed);
 
 std::optional<protocol::Give> GiveLine(std::string_view typed);
 
+std::optional<uint32_t> GoldAmount(std::string_view typed);
+
 /// Puts what a line typed in the chat asks a game master's client to do into
 /// the input, and says whether it was one of their commands. A player who
 /// isn't a game master has none, and their line is said as it is.

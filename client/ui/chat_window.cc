@@ -50,7 +50,7 @@ constexpr std::array<const char*, 5> kHelp = {
     N_("/war and a guild's name asks that guild to war."),
     N_("/help shows these again."),
 };
-constexpr std::array<const char*, 8> kGameMasterHelp = {
+constexpr std::array<const char*, 9> kGameMasterHelp = {
     N_("/tp and two numbers takes you there."),
     N_("/invisible hides you from monsters and players."),
     N_("/invincible keeps you from harm, or lets you be hurt again."),
@@ -59,6 +59,7 @@ constexpr std::array<const char*, 8> kGameMasterHelp = {
     N_("/weather and rain, storm or auto sets the weather."),
     N_("/wind and a speed and north or degrees turns the wind."),
     N_("/give and an item's name, with how many, puts it in your bag."),
+    N_("/gold and a number gives you that much gold."),
 };
 
 bool Same(const protocol::Chat& a, const protocol::Chat& b) {
@@ -238,6 +239,16 @@ std::optional<protocol::Give> GiveLine(std::string_view typed) {
   return give;
 }
 
+std::optional<uint32_t> GoldAmount(std::string_view typed) {
+  constexpr std::string_view kCommand = "/gold ";
+  uint32_t gold = 0;
+  if (!typed.starts_with(kCommand) ||
+      !absl::SimpleAtoi(typed.substr(kCommand.size()), &gold) || gold == 0) {
+    return std::nullopt;
+  }
+  return gold;
+}
+
 bool GameMasterLine(std::string_view typed, protocol::Input& input) {
   if (std::optional<protocol::Point> place = TeleportPlace(typed)) {
     *input.mutable_teleport() = *std::move(place);
@@ -255,6 +266,8 @@ bool GameMasterLine(std::string_view typed, protocol::Input& input) {
     *input.mutable_weather() = *std::move(wind);
   } else if (std::optional<protocol::Give> give = GiveLine(typed)) {
     *input.mutable_give() = *std::move(give);
+  } else if (const std::optional<uint32_t> gold = GoldAmount(typed)) {
+    input.set_gold(*gold);
   } else {
     return false;
   }

@@ -985,6 +985,21 @@ absl::Status World::GiveItem(uint32_t id, std::string_view item,
   return absl::OkStatus();
 }
 
+absl::Status World::GiveGold(uint32_t id, uint32_t gold) {
+  const auto player = players_.find(id);
+  if (player == players_.end()) {
+    return Refusal(absl::StatusCode::kNotFound,
+                   Msg("There's nobody to give it to."));
+  }
+  const uint32_t added = gold - player->second.inventory.AddGold(gold);
+  if (added == 0) {
+    return Refusal(absl::StatusCode::kResourceExhausted,
+                   Msg("That's more gold than can be carried."));
+  }
+  Tell(id, Msg("You've given yourself $0.", Gold(added)));
+  return absl::OkStatus();
+}
+
 void World::UseSkill(uint32_t id, uint32_t skill) {
   const auto found = players_.find(id);
   if (found != players_.end()) {

@@ -340,6 +340,9 @@ void Server::Accept() {
           if (input.has_give()) {
             GiveItem(*id, input.give());
           }
+          if (input.gold() != 0) {
+            GiveGold(*id, input.gold());
+          }
           if (input.enlist() != 0) {
             Enlist(*id, input.enlist());
           }
@@ -729,6 +732,20 @@ void Server::GiveItem(uint32_t id, const protocol::Give& give) {
   std::cout << land.players().at(id).name << " gave themself "
             << std::max(give.count(), 1u) << " of item " << give.item()
             << std::endl;
+}
+
+void Server::GiveGold(uint32_t id, uint32_t gold) {
+  if (!GameMaster(id)) {
+    return;
+  }
+  World& land = *WorldOf(id);
+  const absl::Status given = land.GiveGold(id, gold);
+  if (!given.ok()) {
+    Notify(id, SentenceOf(given));
+    return;
+  }
+  std::cout << land.players().at(id).name << " gave themself " << gold
+            << " gold" << std::endl;
 }
 
 void Server::Enlist(uint32_t id, uint32_t npc) {

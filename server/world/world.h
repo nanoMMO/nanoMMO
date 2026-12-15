@@ -459,6 +459,8 @@ class World {
 
   absl::Status GiveItem(uint32_t id, std::string_view item, uint32_t count);
 
+  absl::Status GiveGold(uint32_t id, uint32_t gold);
+
   /// The player uses the skill as soon as they're free, if they know it and
   /// it's ready.
   void UseSkill(uint32_t id, uint32_t skill);
