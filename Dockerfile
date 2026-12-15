@@ -255,7 +255,6 @@ RUN pip install --no-cache-dir mkdocs==1.6.1 mkdocs-material==9.8.2
 WORKDIR /src
 COPY mkdocs.yml ./
 COPY docs docs
-COPY assets/fonts assets/fonts
 # The items' and skills' pages show the protos and entries as they are.
 COPY common common
 COPY server server

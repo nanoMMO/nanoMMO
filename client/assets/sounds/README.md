@@ -15,13 +15,13 @@ the file the game plays into this folder:
 
 ```sh
 ffmpeg -ss 450 -t 61 -i dragon-studio-relaxing-rain-444802.mp3 -ac 2 -ar 44100 \
-  -c:a libvorbis -q:a 5 assets/sounds/rain.ogg
+  -c:a libvorbis -q:a 5 client/assets/sounds/rain.ogg
 ffmpeg -ss 10 -t 61 -i soundreality-fire-crackling-sound-499636.mp3 -ac 2 -ar 44100 \
-  -c:a libvorbis -q:a 5 assets/sounds/fire.ogg
+  -c:a libvorbis -q:a 5 client/assets/sounds/fire.ogg
 ffmpeg -i dragon-studio-wind-gust-386158.mp3 -ac 2 -ar 44100 \
-  -c:a libvorbis -q:a 5 assets/sounds/gust.ogg
+  -c:a libvorbis -q:a 5 client/assets/sounds/gust.ogg
 ffmpeg -i teleport-freesound_community-transform-103819.mp3 -ac 2 -ar 44100 \
-  -c:a libvorbis -q:a 5 assets/sounds/teleport.ogg
+  -c:a libvorbis -q:a 5 client/assets/sounds/teleport.ogg
 ```
 
 The rain and the fire are a steady minute of each, from seven and a half minutes into the rain and

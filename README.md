@@ -310,7 +310,6 @@ the change.
 ## Licence
 
 The code is under the [MIT licence](LICENSE), and the fonts are under the SIL Open Font License,
-which sits beside them in `assets/fonts`. The music and the weather's
-sound effects are Pixabay's, whose licence keeps them out of git, and
-[assets/music](assets/music/README.md) and [assets/sounds](assets/sounds/README.md) say where to
-download them.
+which sits beside them in `client/assets/fonts`. The music and the weather's sound effects are
+Pixabay's, whose licence keeps them out of git, and [client/assets/music](client/assets/music/README.md)
+and [client/assets/sounds](client/assets/sounds/README.md) say where to download them.

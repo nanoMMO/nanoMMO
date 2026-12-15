@@ -186,7 +186,7 @@ The interface is ImGui with a theme of our own (`client/theme.h`) in the colours
 website (near black, reds and embers, gold, cream text), with titles in Cinzel and the rest in
 Alegreya Sans. Letters Cinzel lacks, such as ș, ț and ă, come from Alegreya Sans Bold merged into it
 (see [Translations](translations.md)). Both fonts are under the SIL Open Font License, in
-`assets/fonts` with their licences, and the build copies them next to the client.
+`client/assets/fonts` with their licences, and the build copies them next to the client.
 
 - The scale is the window height over 1080 points, with a floor of three quarters, times the
   interface size (75 to 150 percent, Interface page). ImGui's padding, spacing and text follow it,
@@ -234,8 +234,8 @@ waves and edge fog look wrong from above. The texture is four pixels a metre, 20
 In the world the client plays "Background Music" by
 [Pavel Bekirov](https://pixabay.com/users/paulyudin-27739282/), from [Pixabay](https://pixabay.com/).
 Its licence allows use in the game but not redistribution of the file, which keeps it out of the
-repo, and [assets/music/README.md](../assets/music/README.md) says where to get it. The build copies
-`assets/music` next to the client.
+repo, and [client/assets/music/README.md](../client/assets/music/README.md) says where to get it. The
+build copies `client/assets/music` next to the client.
 
 - `client/audio.h` holds raylib's audio device (miniaudio, opened after the window) and the streamed
   track. Without a sound card, as in a container, or without the file, the client runs silent and
@@ -302,7 +302,7 @@ sound files for them out of the repo.
 | `FLASH` | crack and thump |
 
 - A gate plays a sound rising two octaves as the cover comes down, or a teleport sound effect from
-  `assets/sounds/` where one exists, as loud as the synthesised one at its peak. Arriving and
+  `client/assets/sounds/` where one exists, as loud as the synthesised one at its peak. Arriving and
   entering the world strike the land's chord like glockenspiel bars, C major in the Meadows, A minor
   in the Ashlands, a diminished chord in the Crypt and D minor on Campus Martius's field, whose steps
   sound of grass and sand.
@@ -401,7 +401,7 @@ Loops are eight seconds, made slightly longer and crossfaded end into start.
   Loops glide to their level over 1.5 s.
 - Bird calls, an owl's hoo, hoo-hoo, and echoing drips are made one at a time, now and then. Thunder
   follows its flash by the distance at 343 m/s, a crack when near, then a long low swelling roll.
-- Where `assets/sounds/` has a sound effect (see its README), the client plays it in place of its
+- Where `client/assets/sounds/` has a sound effect (see its README), the client plays it in place of its
   own. These are a minute of rain, with other parts of it for a downpour and for rain on the sea, a
   minute of fire, and a wind gust that plays more often the windier it is. They are crossfaded like
   the loops and as loud as what they replace. Pixabay's licence allows use but not redistribution,

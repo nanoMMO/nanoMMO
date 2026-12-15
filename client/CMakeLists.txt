@@ -52,13 +52,13 @@ endif()
 file(GLOB content_files CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/common/content/*.txtpb)
 add_custom_target(nanommo_client_assets ALL
   COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
-    ${PROJECT_SOURCE_DIR}/assets/music
+    ${CMAKE_CURRENT_SOURCE_DIR}/assets/music
     ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/music
   COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
-    ${PROJECT_SOURCE_DIR}/assets/sounds
+    ${CMAKE_CURRENT_SOURCE_DIR}/assets/sounds
     ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/sounds
   COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
-    ${PROJECT_SOURCE_DIR}/assets/fonts
+    ${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts
     ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/fonts
   COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
     ${CMAKE_CURRENT_SOURCE_DIR}/po

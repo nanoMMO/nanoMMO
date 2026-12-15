@@ -1,6 +1,6 @@
 """Hooks for the docs site, named in mkdocs.yml. They fill the postmortems (newest first) and the
 decisions (in their index's groups) into the menu, add the C++ API reference that api.py makes from
-the code, point links that leave docs/ at GitHub, and copy the game's fonts from assets/fonts."""
+the code, point links that leave docs/ at GitHub, and copy the game's fonts from client/assets/fonts."""
 
 import logging
 import posixpath
@@ -75,7 +75,7 @@ def on_config(config):
 
 
 def on_files(files, config):
-    fonts = Path(config["config_file_path"]).parent / "assets" / "fonts"
+    fonts = Path(config["config_file_path"]).parent / "client" / "assets" / "fonts"
     for font in sorted(fonts.iterdir()):
         if font.suffix in (".ttf", ".txt"):
             files.append(File.generated(config, "assets/fonts/" + font.name, abs_src_path=str(font)))

@@ -65,7 +65,7 @@ theme:
   language: en
   logo: assets/logo.svg
   favicon: assets/logo.svg
-  font: false  # Alegreya Sans and Cinzel, from assets/fonts
+  font: false  # Alegreya Sans and Cinzel, from client/assets/fonts
   icon:
     search: docs/search
   features:

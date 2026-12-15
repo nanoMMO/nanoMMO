@@ -162,7 +162,7 @@ emulator, on arm64 images of Android 13 and 16.
 | Escape | The Escape key | Back, which hides the keyboard, then closes the bar, then acts as Escape |
 | The safe area | The whole window | The display inside Android's insets (cutout and visible bars), reread once a second because Android reports little when a phone turns end over end (`client/android/insets.h`) |
 | A texture read back | In its own format | As RGBA bytes, as in a browser (`FBO_READ_TEXTURE_AS_RGBA`) |
-| Music and weather sound effects | In `assets` when present | Left out, with weather sounds synthesised |
+| Music and weather sound effects | In `client/assets` when present | Left out, with weather sounds synthesised |
 
 The servers, the protocol and the offline world are the same as on a computer.
 

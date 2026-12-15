@@ -10,8 +10,8 @@ CMakeUserPresets.json
 profile/
 tools/bench/results/
 site/
-assets/music/*.mp3
-assets/sounds/*.ogg
+client/assets/music/*.mp3
+client/assets/sounds/*.ogg
 tls/
 .env
 .gdb_history

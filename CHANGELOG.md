@@ -7,6 +7,13 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.10 (2026-12-15)
+
+- The client's fonts, music and sound effects are in `client/assets`, beside the client's other
+  files, where they were in `assets` at the top of the repository. Music and sounds downloaded
+  from Pixabay into the old folder need moving to the new one by hand, where `.gitignore` keeps
+  them out of git as before.
+
 ## 0.118.9 (2026-12-15)
 
 - The C++ API reference is part of the docs site, in its navigation and its search, made from the

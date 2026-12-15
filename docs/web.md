@@ -111,8 +111,8 @@ python3 -m http.server 8000 --bind 0.0.0.0
 | Files | Beside the program | Content, fonts, translations and models preloaded into the page file system at the same paths |
 | A texture read back | In its own format | As RGBA bytes, the sole WebGL 2 pixel read (`FBO_READ_TEXTURE_AS_RGBA`) |
 | Bone matrices | Transposed by OpenGL, with its flag | Transposed on the CPU by our raylib patch, as raylib 6.2 does for one matrix there but not for an array |
-| The music | The licensed track in `assets/music`, when present | Left out, as its licence forbids redistribution |
-| Weather sound effects | Rain, fire, gust and teleport in `assets/sounds`, when present | Left out for the same reason, with the sounds synthesised as anywhere without the files |
+| The music | The licensed track in `client/assets/music`, when present | Left out, as its licence forbids redistribution |
+| Weather sound effects | Rain, fire, gust and teleport in `client/assets/sounds`, when present | Left out for the same reason, with the sounds synthesised as anywhere without the files |
 
 The protocol's login and TLS code, the servers, the bots and the tools are left out of the web
 build.
