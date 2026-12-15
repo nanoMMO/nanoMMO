@@ -157,14 +157,6 @@ class Bot {
   std::optional<Side> side_;
   protocol::Guild guild_;
   std::size_t recruit_ = 0;
-  /// When it joined its side's guild, and whether it's left the camp for the
-  /// charge, which it does once.
-  std::optional<std::chrono::steady_clock::time_point> joined_;
-  bool charged_ = false;
-  /// Whether it goes to Campus Martius while it's open, to fight there, and
-  /// its number, which picks the standard it goes for there.
-  bool campus_ = false;
-  bool stroll_ = false;
   /// Who a strolling bot follows, and until when.
   std::string following_;
   std::chrono::steady_clock::time_point follow_until_;
@@ -174,6 +166,14 @@ class Bot {
   std::string challenging_;
   std::chrono::steady_clock::time_point challenge_until_;
   std::chrono::steady_clock::time_point asked_;
+  /// When it joined its side's guild, and whether it's left the camp for the
+  /// charge, which it does once.
+  std::optional<std::chrono::steady_clock::time_point> joined_;
+  bool charged_ = false;
+  /// Whether it goes to Campus Martius while it's open, to fight there, and
+  /// its number, which picks the standard it goes for there.
+  bool campus_ = false;
+  bool stroll_ = false;
   uint32_t number_ = 0;
   /// Whether it's sworn to its faction, or given up, as its herald isn't
   /// where they stand, and which that is, by its id.

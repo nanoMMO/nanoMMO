@@ -302,10 +302,10 @@ class Swarm {
     char account[16];
     std::snprintf(account, sizeof(account), "v%08x", hash);
     nanommo::protocol::Looks looks;
-    looks.set_build(hash % 4);
-    looks.set_skin((hash >> 2) % 10);
-    looks.set_hair_color((hash >> 6) % 8);
-    looks.set_hair((hash >> 9) % 8);
+    looks.set_build(hash % 4u);
+    looks.set_skin((hash >> 2u) % 10u);
+    looks.set_hair_color((hash >> 6u) % 8u);
+    looks.set_hair((hash >> 9u) % 8u);
     return {.account = account, .name = name, .looks = looks};
   }
 
