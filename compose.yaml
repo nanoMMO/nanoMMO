@@ -325,6 +325,19 @@ services:
     ports:
       - "127.0.0.1:9090:9090"
 
+  mysqld-exporter:
+    image: prom/mysqld-exporter:v0.21.0
+    command:
+      - --mysqld.address=mysql:3306
+      - --mysqld.username=nanommo
+      - --no-collect.slave_status
+      - --no-collect.info_schema.innodb_cmp
+      - --no-collect.info_schema.innodb_cmpmem
+    environment:
+      MYSQLD_EXPORTER_PASSWORD: nanommo
+    depends_on:
+      - mysql
+
   alertmanager:
     image: prom/alertmanager:v0.35.0
     volumes:
