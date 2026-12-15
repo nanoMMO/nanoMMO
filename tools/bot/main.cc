@@ -1,10 +1,10 @@
 #include <algorithm>
 #include <chrono>
 #include <csignal>
-#include <cstdio>
 #include <cstddef>
 #include <cstdint>
-#include <filesystem>
+#include <cstdio>
+#include <filesystem>  // NOLINT(build/c++17)
 #include <fstream>
 #include <iostream>
 #include <memory>
@@ -69,11 +69,16 @@ constexpr int kRejoinsPerSecond = 5;
 constexpr std::chrono::milliseconds kTownGap(2000);
 constexpr int kTownRead = 10;
 
-// In a town, the game master who changes the weather and the time when a
-// viewer asks, unseen, which the servers' NANOMMO_GAME_MASTERS must name, and
-// how long a bot follows the stream's player when its viewer asks.
-constexpr char kKeeper[] = "Skykeeper";
+// In a town, how long a bot follows a player, hunts and challenges when it's
+// asked to.
 constexpr auto kFollowFor = std::chrono::minutes(2);
+constexpr auto kHuntFor = std::chrono::minutes(2);
+constexpr auto kChallengeFor = std::chrono::seconds(60);
+
+// The wind a town's keeper sets, by its word, in metres a second from the
+// west.
+constexpr std::pair<std::string_view, float> kWinds[] = {
+    {"calm", 0.0f}, {"breeze", 6.0f}, {"gale", 22.0f}};
 
 // What a bot says when its viewer asks, by the word they ask with: words of
 // ours, never theirs.
@@ -179,12 +184,12 @@ std::vector<std::string> ReadNames(const std::string& file) {
     while (!line.empty() && (line.back() == '\r' || line.back() == ' ')) {
       line.pop_back();
     }
-    const bool fits =
-        line.size() >= 3 && line.size() <= 16 &&
-        std::ranges::all_of(line, [](char c) {
-          return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
-                 (c >= '0' && c <= '9') || c == '_';
-        });
+    const bool fits = line.size() >= 3 && line.size() <= 16 &&
+                      std::ranges::all_of(line, [](char c) {
+                        return (c >= 'a' && c <= 'z') ||
+                               (c >= 'A' && c <= 'Z') ||
+                               (c >= '0' && c <= '9') || c == '_';
+                      });
     if (fits && std::ranges::find(names, line) == names.end()) {
       names.push_back(line);
     }
@@ -228,9 +233,13 @@ class Swarm {
         frame_(io),
         random_(static_cast<uint32_t>(first)) {
     if (!town_.empty()) {
-      named_ = {kKeeper};
+      // Its keeper first, a game master who changes the weather and the time
+      // when asked, unseen, whom the servers' NANOMMO_GAME_MASTERS must name.
+      if (!keeper_.empty()) {
+        named_.push_back(keeper_);
+      }
       for (std::string& name : ReadNames(town_)) {
-        if (name != kKeeper) {
+        if (name != keeper_) {
           named_.push_back(std::move(name));
         }
       }
@@ -315,7 +324,7 @@ class Swarm {
       return;
     }
     for (const std::string& name : ReadNames(town_)) {
-      if (std::ranges::find(named_, name) == named_.end() && name != kKeeper) {
+      if (std::ranges::find(named_, name) == named_.end() && name != keeper_) {
         named_.push_back(name);
         std::cout << "nanommo bot: " << name << " comes to town" << std::endl;
       }
@@ -333,17 +342,17 @@ class Swarm {
     if (town_.empty()) {
       return;
     }
-    // The game master hides as soon as it's in, each time it comes in.
-    if (!bots_.empty() && bots_[0]->connected() &&
+    // The keeper hides as soon as it's in, each time it comes in.
+    if (!keeper_.empty() && !bots_.empty() && bots_[0]->connected() &&
         hidden_ != bots_[0].get()) {
       nanommo::protocol::Input hide;
       hide.set_vanish(true);
       bots_[0]->Act(hide);
       hidden_ = bots_[0].get();
     }
-    // What the game master sees of the sky, when its weather changes, which
-    // says the weather a viewer asked for came.
-    if (!bots_.empty() && bots_[0]->connected()) {
+    // What the keeper sees of the sky, when its weather changes, which says
+    // the weather a viewer asked for came.
+    if (!keeper_.empty() && !bots_.empty() && bots_[0]->connected()) {
       const nanommo::protocol::Weather weather = bots_[0]->sky().weather();
       if (weather != weather_) {
         weather_ = weather;
@@ -377,7 +386,7 @@ class Swarm {
     const auto found = std::ranges::find(named_, name);
     const auto index = static_cast<std::size_t>(found - named_.begin());
     return found != named_.end() && index < bots_.size() ? bots_[index].get()
-                                                          : nullptr;
+                                                         : nullptr;
   }
 
   void Obey(const std::string& line) {
@@ -386,8 +395,9 @@ class Swarm {
     std::string command;
     std::string word;
     words >> who >> command >> word;
-    nanommo::Bot* keeper = Named(kKeeper);
-    nanommo::Bot* bot = who != kKeeper ? Named(who) : nullptr;
+    nanommo::Bot* keeper = keeper_.empty() ? nullptr : Named(keeper_);
+    nanommo::Bot* bot = who != keeper_ ? Named(who) : nullptr;
+    const auto now = std::chrono::steady_clock::now();
     nanommo::protocol::Input input;
     if (command == "weather" && keeper) {
       nanommo::protocol::SetWeather& set = *input.mutable_weather();
@@ -415,10 +425,36 @@ class Swarm {
         return;
       }
       keeper->Act(input);
-    } else if (command == "follow" && bot) {
-      bot->Follow(streamer_, std::chrono::steady_clock::now() + kFollowFor);
+    } else if (command == "wind" && keeper) {
+      const auto wind =
+          std::ranges::find(kWinds, std::string_view(word),
+                            &std::pair<std::string_view, float>::first);
+      if (wind == std::end(kWinds)) {
+        return;
+      }
+      input.mutable_weather()->mutable_wind()->set_x(wind->second);
+      keeper->Act(input);
+    } else if (command == "follow" && bot && !streamer_.empty()) {
+      bot->Follow(streamer_, now + kFollowFor);
     } else if (command == "stroll" && bot) {
-      bot->Follow("", std::chrono::steady_clock::now());
+      bot->Follow("", now);
+      bot->Hunt(now);
+    } else if (command == "hunt" && bot) {
+      bot->Hunt(now + kHuntFor);
+    } else if (command == "duel" && bot) {
+      // Another viewer's character in the town, at random.
+      std::vector<std::string> others;
+      for (std::size_t i = keeper_.empty() ? 0 : 1; i < bots_.size(); ++i) {
+        if (named_[i] != who && bots_[i]->connected()) {
+          others.push_back(named_[i]);
+        }
+      }
+      if (others.empty()) {
+        return;
+      }
+      word = others[std::uniform_int_distribution<std::size_t>(
+          0, others.size() - 1)(random_)];
+      bot->Challenge(word, now + kChallengeFor);
     } else if (command == "say" && bot) {
       const auto saying = std::ranges::find(
           kSayings, std::string_view(word),
@@ -611,13 +647,15 @@ class Swarm {
   std::string town_;
   std::vector<std::string> named_;
   bool adding_ = false;
-  // Its file of commands, how far it has been read, the game master as it
-  // last hid, and whose player a bot follows when asked.
+  // Its file of commands, how far it has been read, the keeper as it last
+  // hid, the player a bot follows when asked, and the keeper's name, from
+  // the settings, without which the weather and the time stay as they are.
   std::string commands_;
   std::uintmax_t read_to_ = 0;
   const nanommo::Bot* hidden_ = nullptr;
   nanommo::protocol::Weather weather_ = nanommo::protocol::WEATHER_CLEAR;
-  std::string streamer_ = nanommo::Setting("NANOMMO_STREAMER", "Arthur");
+  std::string streamer_ = nanommo::Setting("NANOMMO_TOWN_FOLLOW", "");
+  std::string keeper_ = nanommo::Setting("NANOMMO_TOWN_KEEPER", "");
   int reports_ = 0;
   std::chrono::milliseconds gap_;
   nanommo::BotMetrics& metrics_;
@@ -701,8 +739,7 @@ int main(int argc, char* argv[]) {
             << ", logging in on " << login << ", over " << ramp.count()
             << " s, from bot" << first << ", worlds over " << transport
             << (war ? ", at war" : "") << (campus ? ", to Campus Martius" : "")
-            << (town ? ", strolling round town with the names in " + names
-                     : "")
+            << (town ? ", strolling round town with the names in " + names : "")
             << std::endl;
   Swarm swarm(io, *tls, login, host, server, count, ramp, first,
               transport == "udp", war, campus, names, metrics, *content);

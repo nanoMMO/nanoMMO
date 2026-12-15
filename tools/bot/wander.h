@@ -40,9 +40,14 @@ Trip RandomTrip(std::mt19937& random, const Place& gate);
 /// in metres, well inside the Meadows' wall.
 inline constexpr float kTownStroll = 14.0f;
 
+/// A place within `reach` metres of the land's middle, spread evenly.
+Trip NearTrip(std::mt19937& random, float reach);
+
 /// A place in the town round the land's middle, for a bot that strolls there
 /// as someone looking round does, at a walk.
-Trip TownTrip(std::mt19937& random);
+inline Trip TownTrip(std::mt19937& random) {
+  return NearTrip(random, kTownStroll);
+}
 
 /// Running towards the end of the trip, from x and z, or nothing once the bot
 /// is there, or has stopped getting closer.

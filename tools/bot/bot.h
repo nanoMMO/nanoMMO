@@ -66,6 +66,14 @@ class Bot {
   /// stay near them, before it strolls again.
   void Follow(std::string name, std::chrono::steady_clock::time_point until);
 
+  /// Has a strolling bot go out and do what other bots do, quests and fights
+  /// near the town, until then, before it comes back to stroll.
+  void Hunt(std::chrono::steady_clock::time_point until);
+
+  /// Has a strolling bot go up to the player of that name and ask them to
+  /// duel, until then or until the duel's over.
+  void Challenge(std::string name, std::chrono::steady_clock::time_point until);
+
   /// The sky over it, as its world last had it.
   protocol::Sky sky() const { return parts_.world().sky(); }
 
@@ -160,6 +168,12 @@ class Bot {
   /// Who a strolling bot follows, and until when.
   std::string following_;
   std::chrono::steady_clock::time_point follow_until_;
+  /// Until when a strolling bot hunts, and who it challenges, until when,
+  /// and when it last asked them.
+  std::chrono::steady_clock::time_point hunt_until_;
+  std::string challenging_;
+  std::chrono::steady_clock::time_point challenge_until_;
+  std::chrono::steady_clock::time_point asked_;
   uint32_t number_ = 0;
   /// Whether it's sworn to its faction, or given up, as its herald isn't
   /// where they stand, and which that is, by its id.

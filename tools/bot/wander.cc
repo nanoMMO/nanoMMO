@@ -64,10 +64,10 @@ Trip RandomTrip(std::mt19937& random, const Place& gate) {
           .to_z = distance * std::sin(angle)};
 }
 
-Trip TownTrip(std::mt19937& random) {
+Trip NearTrip(std::mt19937& random, float reach) {
   std::uniform_real_distribution<float> unit(0.0f, 1.0f);
   const float angle = 2.0f * std::numbers::pi_v<float> * unit(random);
-  const float distance = kTownStroll * std::sqrt(unit(random));
+  const float distance = reach * std::sqrt(unit(random));
   return {.to_x = distance * std::cos(angle),
           .to_z = distance * std::sin(angle),
           .there = 1.5f};
