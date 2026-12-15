@@ -30,6 +30,12 @@ groups:
         annotations:
           summary: '{{ $value | printf "%.0f" }} logins turned away in five minutes, over the limit per {{ $labels.per }}'
 
+      - alert: WebsiteDown
+        expr: probe_success{job="nanommo-uptime"} == 0 or up{job="nanommo-uptime"} == 0
+        for: 1m
+        annotations:
+          summary: "{{ $labels.instance }} has failed its health check for a minute"
+
   # Service level indicators, the share gone wrong over the alert windows,
   # recorded per 30 s for alerts and dashboard. The alerts share the group,
   # whose rules run in order, which lets them read this evaluation's records.
