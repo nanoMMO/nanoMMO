@@ -195,7 +195,8 @@ std::vector<Face> GrowTree(uint32_t seed, float metres) {
     trunk.push_back(at);
     radii.push_back(base * (1.0f - 0.7f * std::pow(t, 0.85f)));
   }
-  AddLimb(faces, trunk, radii, dice.Between(0.0f, kTurn));
+  const float trunk_turn = dice.Between(0.0f, kTurn);
+  AddLimb(faces, trunk, radii, trunk_turn);
   // From 0 at its foot to 1 at its top.
   const auto on_trunk = [&](float t) {
     const float at = t * kPieces;
@@ -281,12 +282,26 @@ std::vector<Face> GrowTree(uint32_t seed, float metres) {
   }
   const float lift = std::max(0.0f, kClear / (kStretch * metres) - leaves);
   if (lift > 0.0f) {
+    // The trunk, in place of the one that came first, and the bare trunk
+    // under it grow as much thicker as the tree grew taller.
+    const float thick = 1.0f + lift;
+    for (float& radius : radii) {
+      radius *= thick;
+    }
+    std::vector<Face> stem;
+    AddLimb(stem, trunk, radii, trunk_turn);
+    std::ranges::transform(stem, faces.begin(), [&](const Face& face) {
+      return Face{.a = stand(face.a),
+                  .b = stand(face.b),
+                  .c = stand(face.c),
+                  .color = face.color};
+    });
     for (Face& face : faces) {
       face.a.y += lift;
       face.b.y += lift;
       face.c.y += lift;
     }
-    const float girth = base / (tallest - lowest);
+    const float girth = thick * base / (tallest - lowest);
     const float foot = lift - lowest / (tallest - lowest);
     std::vector<Face> bole;
     AddLimb(bole, {{0.0f, 0.0f, 0.0f}, {0.0f, foot + 2.0f * girth, 0.0f}},

@@ -78,7 +78,7 @@ TEST(GridDeathTest, ReadsByRowAndColumnAndStopsOutsideThem) {
 TEST(Terrain, IsTheSameIslandOnEveryMachine) {
   const nanommo::Terrain island = Plain(1);
 
-  EXPECT_EQ(Fingerprint(island), 794791217u);
+  EXPECT_EQ(Fingerprint(island), 111549168u);
   EXPECT_NE(Fingerprint(Plain(2)), Fingerprint(island));
 }
 

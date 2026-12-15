@@ -18,7 +18,8 @@ constexpr float kTreeHeight = 5.0f;
 /// metre tall on y = 0, with a leaning trunk, two or three elbowed branches and
 /// clumps of leaves. A giant's, say, gets a thicker trunk and more branches. A
 /// tree whose leaves would hang into the camera's view of a player stands
-/// higher on a bare trunk, which makes it taller than a metre.
+/// higher on a bare trunk, which makes it taller than a metre, and its trunk
+/// as much thicker.
 std::vector<Face> GrowTree(uint32_t seed, float metres = kTreeHeight);
 
 /// The seed of the tree planted there, from where it stands.
