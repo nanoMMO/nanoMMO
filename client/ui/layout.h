@@ -24,6 +24,9 @@ struct Layout {
   /// computer, and on a touch screen, the bag's and the menu's, beside the
   /// chat's.
   Box buttons;
+  /// The game's events, over the buttons on a computer. A touch screen keeps
+  /// them in the chat.
+  Box events;
   /// The compass, at the top in the middle, when there's room for it, and the
   /// target's frame under it.
   bool compass_shown = true;

@@ -42,6 +42,7 @@ message Interface {
   optional bool minimap = 5;
   // The language the interface is in, by its code: none for English.
   optional string language = 6;
+  optional bool events = 7;
 }
 
 // The servers the client logs in to.

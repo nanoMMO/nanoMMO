@@ -10,6 +10,7 @@
 #include <deque>
 #include <numbers>
 #include <optional>
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -25,6 +26,7 @@
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/platform/text_field.h"
+#include "client/ui/events_window.h"
 #include "client/ui/theme.h"
 #include "extras/IconsFontAwesome6.h"
 
@@ -39,7 +41,6 @@ constexpr float kRim = 4.0f;
 constexpr ImVec4 kName{1.0f, 0.63f, 0.29f, 1.0f};
 constexpr ImVec4 kServer{1.0f, 0.83f, 0.3f, 1.0f};
 constexpr ImVec4 kGuild{0.45f, 0.9f, 0.45f, 1.0f};
-constexpr ImVec4 kLand{1.0f, 0.95f, 0.77f, 1.0f};
 
 // What /help lists, which stays under the chat's lines until the next line
 // is said, and for a game master, their commands under a heading of their own.
@@ -310,18 +311,20 @@ std::optional<protocol::DuelAction> DuelLine(std::string_view typed) {
 }
 
 std::size_t ChatWindow::Unread(const std::deque<protocol::Chat>& lines,
-                               const std::optional<protocol::Chat>& seen) {
-  if (!seen) {
-    return lines.size();
-  }
-  // From the newest back, to the one seen; one that's gone off the top means
-  // they're all new.
-  for (std::size_t after = 0; after < lines.size(); ++after) {
-    if (Same(lines[lines.size() - 1 - after], *seen)) {
-      return after;
+                               const std::optional<protocol::Chat>& seen,
+                               bool events) {
+  // From the newest back to the one seen, or through them all, when that one
+  // has gone off the top.
+  std::size_t unread = 0;
+  for (const protocol::Chat& line : std::views::reverse(lines)) {
+    if (seen && Same(line, *seen)) {
+      break;
+    }
+    if (events || !IsEvent(line)) {
+      ++unread;
     }
   }
-  return lines.size();
+  return unread;
 }
 
 std::optional<std::string> ChatWindow::Build(
@@ -356,7 +359,7 @@ std::optional<std::string> ChatWindow::Build(
     }
     ImDrawList* draw = ImGui::GetWindowDrawList();
     DrawIconButton(draw, centre, radius, ICON_FA_COMMENTS, hovered);
-    if (const std::size_t unread = Unread(lines, seen_); unread > 0) {
+    if (const std::size_t unread = Unread(lines, seen_, events_); unread > 0) {
       const std::string count = unread > 99 ? "99+" : std::to_string(unread);
       ImFont* bold = GetFonts().bold;
       const float size = Ui(13.0f);
@@ -407,36 +410,16 @@ std::optional<std::string> ChatWindow::Build(
 
   ImGui::BeginChild("Lines", {0.0f, -ImGui::GetFrameHeightWithSpacing()});
   for (const protocol::Chat& line : lines) {
+    if (IsEvent(line)) {
+      if (events_) {
+        DrawEvent(line, content);
+      }
+      continue;
+    }
     // A server's sentence is translated as it's shown, as the rest is, and
     // what a player said is as they said it.
     const std::string text =
         line.has_message() ? Translated(line.message(), content) : line.text();
-    // What everyone in the land hears, such as a boss's fall, stands out, in
-    // bold, in the light gold of a title.
-    if (line.channel() == protocol::CHANNEL_LAND) {
-      ImGui::PushFont(GetFonts().bold, 0.0f);
-      ImGui::PushStyleColor(ImGuiCol_Text, kLand);
-      ImGui::TextWrapped("%s", text.c_str());
-      ImGui::PopStyleColor();
-      ImGui::PopFont();
-      continue;
-    }
-    // A line from nobody is from the server, and one of those for the guild
-    // alone, such as a kill in its war, is green, as its players' lines are.
-    const bool from_server = line.name().empty() && line.npc() == 0;
-    if (from_server && line.channel() == protocol::CHANNEL_GUILD) {
-      ImGui::PushStyleColor(ImGuiCol_Text, kGuild);
-      ImGui::TextWrapped("%s",
-                         absl::Substitute(Tr("[Guild] $0"), text).c_str());
-      ImGui::PopStyleColor();
-      continue;
-    }
-    if (from_server) {
-      ImGui::PushStyleColor(ImGuiCol_Text, kServer);
-      ImGui::TextWrapped("%s", text.c_str());
-      ImGui::PopStyleColor();
-      continue;
-    }
     // The guild's lines are green, all of them, so they stand apart.
     const bool guild = line.channel() == protocol::CHANNEL_GUILD;
     if (guild) {

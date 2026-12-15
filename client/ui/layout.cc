@@ -32,6 +32,8 @@ constexpr Vector2 kChatButton{64.0f, 56.0f};
 constexpr float kRoundButton = 46.0f;
 constexpr float kRoundGap = 10.0f;
 constexpr float kRim = 4.0f;
+// The game's events (events_window.cc).
+constexpr Vector2 kEvents{360.0f, 200.0f};
 // The compass, which is narrower on a narrow screen (compass.cc), and the
 // target's frame under it, whose plate starts at its ring's centre, with 6
 // points of room left of the ring for its rim (player_frame.cc).
@@ -100,6 +102,10 @@ Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
     layout.buttons =
         At({display.x - margin + rim - row.x, display.y - margin + rim - row.y},
            row);
+    const float events_bottom = layout.buttons.min.y + rim - ui(kGap);
+    layout.events =
+        At({display.x - margin - ui(kEvents.x), events_bottom - ui(kEvents.y)},
+           sized(kEvents));
     const float compass = std::min(ui(kCompass.x), display.x * 0.6f);
     layout.compass = At({(display.x - compass) / 2.0f, ui(kCompassTop)},
                         {compass, ui(kCompass.y)});

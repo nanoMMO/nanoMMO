@@ -91,6 +91,10 @@ class ChatWindow {
   /// With the game masters' commands in /help, or without.
   void set_game_master(bool game_master) { game_master_ = game_master; }
 
+  /// With the game's events among the lines, or without, while they have a
+  /// window of their own.
+  void set_events(bool events) { events_ = events; }
+
   /// Draws the lines in their place, or the button in its own while closed,
   /// with server sentences and content names in the language in use. Returns
   /// what the player sends with Enter.
@@ -98,9 +102,11 @@ class ChatWindow {
                                    const Content& content, const Box& home,
                                    const Box& button);
 
-  /// How many of the lines came after the last one seen while it was open.
+  /// How many of the lines came after the last one seen while it was open,
+  /// with the game's events or without them.
   static std::size_t Unread(const std::deque<protocol::Chat>& lines,
-                            const std::optional<protocol::Chat>& seen);
+                            const std::optional<protocol::Chat>& seen,
+                            bool events = true);
 
  private:
   bool open_ = true;
@@ -109,6 +115,7 @@ class ChatWindow {
   // After /help, its lines show under the chat's, until the next line.
   bool help_ = false;
   bool game_master_ = false;
+  bool events_ = true;
   Vector2 size_{};
   // The newest line while it was last open.
   std::optional<protocol::Chat> seen_;

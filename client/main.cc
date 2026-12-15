@@ -65,6 +65,7 @@
 #include "client/ui/craft_window.h"
 #include "client/ui/death_screen.h"
 #include "client/ui/duel_window.h"
+#include "client/ui/events_window.h"
 #include "client/ui/gui.h"
 #include "client/ui/guild_window.h"
 #include "client/ui/help_window.h"
@@ -897,6 +898,14 @@ int main(int argc, char* argv[]) {
           place && terrain->Walkable(place->x, place->z)) {
         walk_to(place->x, place->z);
       }
+      // On a computer the game's events have a window of their own while it's
+      // open, and the chat shows them otherwise.
+      const bool events_apart = settings.ui.events && !layout.touch;
+      if (events_apart) {
+        nanommo::BuildEvents(connection->chat(), *content, layout.events,
+                             &settings.ui.events);
+      }
+      chat_window.set_events(!events_apart);
       chat_window.set_game_master(connection->world().has_game_master());
       if (const std::optional<std::string> line = chat_window.Build(
               connection->chat(), *content, layout.chat, layout.chat_button)) {

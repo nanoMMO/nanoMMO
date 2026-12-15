@@ -317,10 +317,6 @@ msgid "Chat"
 msgstr ""
 
 #: client/ui/chat_window.cc
-msgid "[Guild] $0"
-msgstr ""
-
-#: client/ui/chat_window.cc
 msgid "[Guild] $0:"
 msgstr ""
 
@@ -418,6 +414,14 @@ msgstr ""
 
 #: client/ui/duel_window.cc client/ui/guild_window.cc client/ui/herald_window.cc
 msgid "Not now"
+msgstr ""
+
+#: client/ui/events_window.cc
+msgid "[Guild] $0"
+msgstr ""
+
+#: client/ui/events_window.cc
+msgid "Events"
 msgstr ""
 
 #: client/ui/guild_window.cc
@@ -1194,6 +1198,10 @@ msgstr ""
 
 #: client/ui/menu.cc
 msgid "Turn the minimap with the camera"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Show events in a window of their own"
 msgstr ""
 
 #: client/ui/menu.cc

@@ -329,10 +329,6 @@ msgid "Chat"
 msgstr "Chat"
 
 #: client/ui/chat_window.cc
-msgid "[Guild] $0"
-msgstr "[Breaslă] $0"
-
-#: client/ui/chat_window.cc
 msgid "[Guild] $0:"
 msgstr "[Breaslă] $0:"
 
@@ -432,6 +428,15 @@ msgstr "Accept"
 #: client/ui/duel_window.cc client/ui/guild_window.cc client/ui/herald_window.cc
 msgid "Not now"
 msgstr "Nu acum"
+
+#: client/ui/events_window.cc
+msgid "[Guild] $0"
+msgstr "[Breaslă] $0"
+
+#: client/ui/events_window.cc
+#, fuzzy
+msgid "Events"
+msgstr "Efecte"
 
 #: client/ui/guild_window.cc
 msgid "Leader"
@@ -1213,6 +1218,10 @@ msgstr "Afișare hartă mică"
 #: client/ui/menu.cc
 msgid "Turn the minimap with the camera"
 msgstr "Harta mică se rotește odată cu camera"
+
+#: client/ui/menu.cc
+msgid "Show events in a window of their own"
+msgstr ""
 
 #: client/ui/menu.cc
 msgid "Put the hotbar back in order"
