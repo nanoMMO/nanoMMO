@@ -32,7 +32,7 @@ running. You can play it, read how each part works, or build and run your own wo
 - [Get started](#get-started)
 - [Explore the engineering](#explore-the-engineering)
 - [Catalog preview](#catalog-preview), with [items](#items), [monsters](#monsters), [NPCs](#npcs),
-  [skills](#skills), [lands](#lands) and [character previews](#character-previews)
+  [skills](#skills) and [lands](#lands)
 - [Contributing](#contributing)
 - [Licence](#licence)
 
@@ -151,6 +151,11 @@ it, and all sides use the C++ it generates. Items, monsters and NPCs are data (s
 The game and the systems around it are open to read, from the messages a client sends to the
 reasons behind each design choice.
 
+<p align="center">
+  <a href="docs/screens/architecture.webp"><img src="docs/screens/architecture.webp" alt="The architecture in columns. The desktop client, the bots and the browser client through its WebSocket gateway reach the login server and the worlds Ember and Frost over protobuf on TLS, TCP and UDP. The servers share Redis and Consul and keep players in MySQL, which the saver fills from Redis, while the recorder sends events to ClickHouse. Prometheus, Alloy, Pyroscope, Alertmanager, Loki and Tempo watch it all for Grafana's dashboards, beside mvGPT, which writes the stories, and smollerGraph, which checks the content"></a><br>
+  <sub>The clients, the servers and what runs beside them, as <code>compose.yaml</code> runs them</sub>
+</p>
+
 - [Networking](docs/networking.md) explains how clients and servers exchange game messages.
 - [Saving players](docs/saving.md) follows player data through Redis and MySQL.
 - [Code style and checks](docs/checks.md) covers tests, static analysis, sanitizers and fuzzing.
@@ -264,47 +269,6 @@ reasons behind each design choice.
     <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/land-1-b1f035f58d.webp" width="144" alt="Ashlands"><br><sub>Ashlands</sub></td>
     <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/land-2-ca191516b2.webp" width="144" alt="Crypt"><br><sub>Crypt</sub></td>
     <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/land-3-c9f14df37a.webp" width="144" alt="Campus Martius"><br><sub>Campus Martius</sub></td>
-  </tr>
-</table>
-
-### Character previews
-
-<table>
-  <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/characters-0-21e4481b47.webp" height="96" alt="Slight, Short"><br><sub>Slight, Short</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/characters-1-93e09a7fd6.webp" height="96" alt="Slight, Long"><br><sub>Slight, Long</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/characters-2-03166e3cc4.webp" height="96" alt="Slight, Tied back"><br><sub>Slight, Tied back</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/characters-3-3910760c14.webp" height="96" alt="Slight, Short, with a beard"><br><sub>Slight, Short, with a beard</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/characters-4-48ff4cb5d0.webp" height="96" alt="Slight, Bald, with a beard"><br><sub>Slight, Bald, with a beard</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/characters-5-04825de9c6.webp" height="96" alt="Slight, Bald"><br><sub>Slight, Bald</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/characters-6-e34e8224cc.webp" height="96" alt="Broad, Short"><br><sub>Broad, Short</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/characters-7-4d910781bc.webp" height="96" alt="Broad, Long"><br><sub>Broad, Long</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/characters-8-f55d659901.webp" height="96" alt="Broad, Tied back"><br><sub>Broad, Tied back</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/characters-9-508a08d9b1.webp" height="96" alt="Broad, Short, with a beard"><br><sub>Broad, Short, with a beard</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/characters-10-633e74e21d.webp" height="96" alt="Broad, Bald, with a beard"><br><sub>Broad, Bald, with a beard</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/characters-11-769006b88c.webp" height="96" alt="Broad, Bald"><br><sub>Broad, Bald</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/characters-12-281698b4f8.webp" height="96" alt="Strong, Short"><br><sub>Strong, Short</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/characters-13-e3f06803d7.webp" height="96" alt="Strong, Long"><br><sub>Strong, Long</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/characters-14-268c3433d0.webp" height="96" alt="Strong, Tied back"><br><sub>Strong, Tied back</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/characters-15-1f63a29b77.webp" height="96" alt="Strong, Short, with a beard"><br><sub>Strong, Short, with a beard</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/characters-16-27155c812f.webp" height="96" alt="Strong, Bald, with a beard"><br><sub>Strong, Bald, with a beard</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/characters-17-c5c1cc7602.webp" height="96" alt="Strong, Bald"><br><sub>Strong, Bald</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/characters-18-6311916988.webp" height="96" alt="Heavy, Short"><br><sub>Heavy, Short</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/characters-19-f5dacec497.webp" height="96" alt="Heavy, Long"><br><sub>Heavy, Long</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/characters-20-634b1a3920.webp" height="96" alt="Heavy, Tied back"><br><sub>Heavy, Tied back</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/characters-21-412109833c.webp" height="96" alt="Heavy, Short, with a beard"><br><sub>Heavy, Short, with a beard</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/characters-22-5a154de4ff.webp" height="96" alt="Heavy, Bald, with a beard"><br><sub>Heavy, Bald, with a beard</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/characters-23-c1138041b1.webp" height="96" alt="Heavy, Bald"><br><sub>Heavy, Bald</sub></td>
   </tr>
 </table>
 
