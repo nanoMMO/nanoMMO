@@ -29,6 +29,7 @@ struct WorldRegistration {
   /// since the epoch, while it's open, or 0.
   bool campus = false;
   int64_t closes = 0;
+  int64_t fights = 0;
 };
 
 /// A world's Campus Martius, where players reach it, and when it closes, in
@@ -37,6 +38,7 @@ struct CampusListing {
   std::string host;
   uint16_t port = 0;
   int64_t closes = 0;
+  int64_t fights = 0;
 };
 
 /// A world instance as players reach it, and as the servers do.

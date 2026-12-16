@@ -147,6 +147,7 @@ message Input {
   // Sent once, like a skill to learn.
   Design design = 40;
   FishAction fish = 41;
+  optional uint32 lobby = 42;
 }
 
 // Keeps the player of that name, playing here, from talking for so many

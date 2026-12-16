@@ -16,6 +16,14 @@ namespace nanommo {
 /// day, or a base for no faction or two for one.
 absl::StatusOr<campus::Campus> ParseCampus(std::string_view text);
 
+struct Opening {
+  int64_t fights = 0;
+  int64_t closes = 0;
+};
+
+std::optional<Opening> OpeningAt(const campus::Campus& campus, int64_t now,
+                                 Opening called = {});
+
 /// When Campus Martius closes, in UTC epoch seconds like `now`, if open then,
 /// by its hours, including yesterday's past midnight, or an admin call until
 /// `called`, whichever is later. Empty when closed or the call is over.

@@ -84,6 +84,8 @@ struct Razed {};
 /// full health or with none left, and as dead once it's razed.
 protocol::Monster ToProtocol(uint32_t id, const Tower& tower, bool razed);
 
+enum class Phase { kLobby, kFight };
+
 /// The field's units, as EnTT entities in a registry of their own, each
 /// one's entity by the id the clients know it by, who holds each of its
 /// standards, and each faction's score.
@@ -131,11 +133,15 @@ class Field {
   const std::map<uint32_t, uint32_t>& score() const { return score_; }
   void Score(uint32_t faction, uint32_t points) { score_[faction] += points; }
 
+  Phase phase() const { return phase_; }
+  void set_phase(Phase phase) { phase_ = phase; }
+
  private:
   entt::registry units_;
   absl::flat_hash_map<uint32_t, entt::entity> by_id_;
   std::map<uint32_t, uint32_t> holders_;
   std::map<uint32_t, uint32_t> score_;
+  Phase phase_ = Phase::kFight;
 };
 
 }  // namespace nanommo

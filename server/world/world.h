@@ -666,6 +666,7 @@ class World {
   const Terrain& terrain() const { return terrain_; }
   /// Campus Martius's field, or nullptr in any other land.
   const Field* field() const { return field_.get(); }
+  Field* field() { return field_.get(); }
 
   /// What the monsters cost in the last step.
   const Thinking& thinking() const { return thinking_; }

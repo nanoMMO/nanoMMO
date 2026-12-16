@@ -76,6 +76,8 @@ class Server {
   /// has it.
   int64_t closes() const;
 
+  int64_t fights() const;
+
   /// As a world, where its Campus Martius is, and until when it's open, as
   /// Consul has it, or nothing while Consul has none. As it opens, each of the
   /// world's sworn players here hears.
@@ -126,7 +128,8 @@ class Server {
   void Teleport(uint32_t id, const protocol::Point& to);
   void Vanish(uint32_t id);
   void Shield(uint32_t id);
-  void CallBattle(uint32_t id, uint32_t minutes);
+  void CallBattle(uint32_t id, uint32_t minutes,
+                  std::optional<uint32_t> lobby = std::nullopt);
   void SetTime(uint32_t id, const protocol::SetTime& time);
   void SetWeather(uint32_t id, const protocol::SetWeather& weather);
   void GiveItem(uint32_t id, const protocol::Give& give);
@@ -186,6 +189,7 @@ class Server {
   /// As Campus Martius, whether it's open, and until when, once a second:
   /// from its hours, and from Redis, should an admin have called it open.
   void ReadWindow();
+  void StartFight();
   void Claim(std::set<uint32_t> ids);
   void Deliver(const Delivery& delivery);
   /// The war the guild's in, or nullptr.
@@ -288,6 +292,7 @@ class Server {
   /// a world.
   Battles* battles_;
   std::optional<int64_t> closes_;
+  int64_t fights_ = 0;
   std::chrono::steady_clock::time_point window_read_;
   /// Whether everyone here heard that it closes in a minute.
   bool warned_ = false;

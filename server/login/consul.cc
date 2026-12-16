@@ -106,6 +106,7 @@ absl::Status Consul::Register(const WorldRegistration& world) const {
   if (world.campus) {
     service["Meta"]["campus"] = "1";
     service["Meta"]["closes"] = absl::StrCat(world.closes);
+    service["Meta"]["fights"] = absl::StrCat(world.fights);
   }
   return Put("/v1/agent/service/register", service.dump());
 }
@@ -195,17 +196,22 @@ absl::StatusOr<std::optional<CampusListing>> Consul::Campus(
         Find<uint64_t>(entry, "/Service/TaggedAddresses/wan/Port");
     const auto* started = Find<std::string>(entry, "/Service/Meta/started");
     const auto* closes = Find<std::string>(entry, "/Service/Meta/closes");
+    const auto* fights = Find<std::string>(entry, "/Service/Meta/fights");
     int64_t since = 0;
     int64_t until = 0;
+    int64_t lobbies = 0;
     if (Find<std::string>(entry, "/Service/Meta/campus") == nullptr || !name ||
         *name != world || !host || !port || *port == 0 || *port > 65535 ||
         !started || !absl::SimpleAtoi(*started, &since) || !closes ||
         !absl::SimpleAtoi(*closes, &until) ||
+        (fights != nullptr && !absl::SimpleAtoi(*fights, &lobbies)) ||
         (newest && newest_since > since)) {
       continue;
     }
-    newest = CampusListing{
-        .host = *host, .port = static_cast<uint16_t>(*port), .closes = until};
+    newest = CampusListing{.host = *host,
+                           .port = static_cast<uint16_t>(*port),
+                           .closes = until,
+                           .fights = lobbies};
     newest_since = since;
   }
   return newest;

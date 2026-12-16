@@ -27,6 +27,7 @@ struct Copy {
   uint32_t owner = 0;
   /// How long it's had nobody in it.
   std::chrono::nanoseconds empty{0};
+  uint32_t lobby = 0;
 };
 
 /// The world's lands, as copies. Each open land has one from the start, and a
@@ -98,7 +99,9 @@ class Copies {
 
   /// Campus Martius's field as it is when it opens, in the battle land's
   /// copy, with a warden at each standard and none held.
-  void ResetField();
+  void ResetField(bool lobby = false);
+
+  std::vector<uint32_t> Muster();
 
   /// Campus Martius's field, in the battle land's copy, with who holds each
   /// standard, the towers standing and the score, or nullptr where it isn't
@@ -116,6 +119,7 @@ class Copies {
   /// The copy of the land for the player, which for a dungeon it makes if
   /// they haven't one.
   uint32_t For(int land, uint32_t id);
+  uint32_t Lobby(uint32_t faction);
   void Travel();
 
   /// One copy, which each copy of each land shares.

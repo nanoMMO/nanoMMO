@@ -44,7 +44,8 @@ absl::StatusOr<campus::Campus> ParseCampus(std::string_view text) {
     }
   }
   // A window longer than a day would still be open as the next one opens.
-  if (campus.minutes() == 0 || campus.minutes() > kMinutesInADay) {
+  if (campus.minutes() == 0 ||
+      campus.lobby_minutes() + campus.minutes() > kMinutesInADay) {
     return absl::InvalidArgumentError(
         "Campus Martius is open for no minutes, or for more than a day");
   }
@@ -73,23 +74,33 @@ absl::StatusOr<campus::Campus> ParseCampus(std::string_view text) {
   return campus;
 }
 
-std::optional<int64_t> ClosesAt(const campus::Campus& campus, int64_t now,
-                                int64_t called) {
-  std::optional<int64_t> closes;
-  if (called > now) {
-    closes = called;
+std::optional<Opening> OpeningAt(const campus::Campus& campus, int64_t now,
+                                 Opening called) {
+  std::optional<Opening> window;
+  if (called.closes > now) {
+    window = called;
   }
+  const int64_t lobby = int64_t{campus.lobby_minutes()} * 60;
   const int64_t midnight = MidnightBefore(now);
   for (const campus::Time& time : campus.openings()) {
     for (const int64_t day : {midnight - kDay, midnight}) {
       const int64_t opens = day + SecondsInto(time);
-      const int64_t until = opens + int64_t{campus.minutes()} * 60;
-      if (opens <= now && now < until && until > closes.value_or(0)) {
-        closes = until;
+      const int64_t until = opens + lobby + int64_t{campus.minutes()} * 60;
+      if (opens <= now && now < until &&
+          until > (window ? window->closes : 0)) {
+        window =
+            Opening{.fights = lobby > 0 ? opens + lobby : 0, .closes = until};
       }
     }
   }
-  return closes;
+  return window;
+}
+
+std::optional<int64_t> ClosesAt(const campus::Campus& campus, int64_t now,
+                                int64_t called) {
+  const std::optional<Opening> window =
+      OpeningAt(campus, now, {.closes = called});
+  return window ? std::optional<int64_t>(window->closes) : std::nullopt;
 }
 
 int64_t NextOpening(const campus::Campus& campus, int64_t now) {

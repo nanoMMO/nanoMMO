@@ -11,6 +11,7 @@
 #include <utility>
 #include <vector>
 
+#include "common/content/campus.h"
 #include "common/terrain/lands.h"
 #include "server/world/field.h"
 #include "server/world/monsters.h"
@@ -40,7 +41,14 @@ void Copies::Join(uint32_t id, Player player) {
     player.x = 0.0f;
     player.z = 0.0f;
   }
-  const uint32_t copy = For(player.land, id);
+  const Field* phases = field();
+  const bool waits = Lands()[player.land].battle && phases != nullptr &&
+                     phases->phase() == Phase::kLobby;
+  if (waits) {
+    player.x = 0.0f;
+    player.z = 0.0f;
+  }
+  const uint32_t copy = waits ? Lobby(player.faction) : For(player.land, id);
   copies_.at(copy).world.Join(id, std::move(player));
   where_[id] = copy;
 }
@@ -133,12 +141,41 @@ std::vector<Razing> Copies::TakeRazings() {
   return razings;
 }
 
-void Copies::ResetField() {
+void Copies::ResetField(bool lobby) {
   for (auto& [id, copy] : copies_) {
-    if (Lands()[copy.land].battle) {
+    if (Lands()[copy.land].battle && copy.lobby == 0) {
       copy.world.ResetField();
+      copy.world.field()->set_phase(lobby ? Phase::kLobby : Phase::kFight);
     }
   }
+}
+
+std::vector<uint32_t> Copies::Muster() {
+  std::vector<uint32_t> mustered;
+  const uint32_t to = For(BattleLand(), 0);
+  World& battle = copies_.at(to).world;
+  for (auto& [from, copy] : copies_) {
+    if (copy.lobby == 0) {
+      continue;
+    }
+    std::vector<uint32_t> waiting;
+    for (const auto& [id, player] : copy.world.players()) {
+      waiting.push_back(id);
+    }
+    for (const uint32_t id : waiting) {
+      Player player = copy.world.players().at(id);
+      copy.world.Leave(id);
+      const Place base =
+          BaseOf(content_->campus, player.faction).value_or(Place{});
+      player.x = base.x;
+      player.z = base.z;
+      battle.Join(id, std::move(player));
+      where_[id] = to;
+      mustered.push_back(id);
+    }
+  }
+  battle.field()->set_phase(Phase::kFight);
+  return mustered;
 }
 
 const Field* Copies::field() const {
@@ -187,7 +224,7 @@ void Copies::Step(std::chrono::nanoseconds time) {
 uint32_t Copies::For(int land, uint32_t id) {
   const uint32_t owner = Lands()[land].dungeon ? id : 0;
   for (const auto& [copy_id, copy] : copies_) {
-    if (copy.land == land && copy.owner == owner) {
+    if (copy.land == land && copy.owner == owner && copy.lobby == 0) {
       return copy_id;
     }
   }
@@ -211,6 +248,26 @@ uint32_t Copies::For(int land, uint32_t id) {
     std::cout << "made player " << owner << " a copy of the "
               << Lands()[land].name << std::endl;
   }
+  return made;
+}
+
+uint32_t Copies::Lobby(uint32_t faction) {
+  for (const auto& [copy_id, copy] : copies_) {
+    if (copy.lobby == faction) {
+      return copy_id;
+    }
+  }
+  const int land = BattleLand();
+  const uint32_t made = next_++;
+  Copy& copy = copies_
+                   .emplace(made, Copy{.land = land,
+                                       .world = World(std::random_device()(),
+                                                      terrains_[land], content_,
+                                                      paths_[land]),
+                                       .lobby = faction})
+                   .first->second;
+  copy.world.SetWars(wars_);
+  std::cout << "made faction " << faction << " a lobby" << std::endl;
   return made;
 }
 

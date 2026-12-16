@@ -1,10 +1,11 @@
 # proto-file: common/content/campus.proto
 # proto-message: nanommo.campus.Campus
 
-# Every day at seven in the evening, UTC, for half an hour, as long as a guild
-# war.
+# Every day at seven in the evening, UTC, half an hour in the lobbies and then
+# half an hour of fighting, as long as a guild war.
 openings { hour: 19 minute: 0 }
 minutes: 30
+lobby_minutes: 30
 
 # Forty metres out from the middle of the field, a third of the way round from
 # each other: Concordia's to the north, Fortuna's to the south-east and

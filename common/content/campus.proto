@@ -60,4 +60,5 @@ message Campus {
   repeated Point points = 4;
   repeated Tower towers = 5;
   TowerLook tower_look = 6;
+  uint32 lobby_minutes = 7;
 }

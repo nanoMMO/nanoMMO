@@ -209,6 +209,13 @@ int64_t Server::closes() const {
   return campus_ ? campus_->closes : 0;
 }
 
+int64_t Server::fights() const {
+  if (battles_ != nullptr) {
+    return closes_ ? fights_ : 0;
+  }
+  return campus_ ? campus_->fights : 0;
+}
+
 void Server::SetCampus(std::optional<CampusListing> campus) {
   const int64_t now = UnixMs() / 1000;
   const bool was_open = closes() > now;
@@ -347,7 +354,10 @@ void Server::Accept() {
             Shield(*id);
           }
           if (input.has_battle()) {
-            CallBattle(*id, input.battle());
+            CallBattle(*id, input.battle(),
+                       input.has_lobby()
+                           ? std::optional<uint32_t>(input.lobby())
+                           : std::nullopt);
           }
           if (input.has_time()) {
             SetTime(*id, input.time());
@@ -736,7 +746,8 @@ void Server::Shield(uint32_t id) {
   WorldOf(id)->Shield(id);
 }
 
-void Server::CallBattle(uint32_t id, uint32_t minutes) {
+void Server::CallBattle(uint32_t id, uint32_t minutes,
+                        std::optional<uint32_t> lobby) {
   if (!GameMaster(id)) {
     return;
   }
@@ -745,16 +756,28 @@ void Server::CallBattle(uint32_t id, uint32_t minutes) {
     minutes = copies_.content().campus.minutes();
   }
   minutes = std::min<uint32_t>(minutes, 24 * 60);
-  const int64_t closes = UnixMs() / 1000 + minutes * 60;
-  if (caller_ == nullptr || !caller_->Call(name_, closes).ok()) {
+  const uint32_t waits = std::min<uint32_t>(
+      lobby.value_or(copies_.content().campus.lobby_minutes()), 24 * 60);
+  const int64_t now = UnixMs() / 1000;
+  const int64_t fights = waits > 0 ? now + int64_t{waits} * 60 : 0;
+  const int64_t closes = now + int64_t{waits + minutes} * 60;
+  if (caller_ == nullptr || !caller_->Call(name_, closes, fights).ok()) {
     Notify(id, Msg("That didn't work. Try again."));
     return;
   }
-  Notify(id, MsgN("You've called Campus Martius open for $0 minute.",
-                  "You've called Campus Martius open for $0 minutes.", minutes,
-                  minutes));
+  if (waits == 0) {
+    Notify(id, MsgN("You've called Campus Martius open for $0 minute.",
+                    "You've called Campus Martius open for $0 minutes.",
+                    minutes, minutes));
+  } else {
+    Notify(id, Msg("You've called the lobbies of Campus Martius open for $0, "
+                   "and its fight for $1 after them.",
+                   MsgN("$0 minute", "$0 minutes", waits, waits),
+                   MsgN("$0 minute", "$0 minutes", minutes, minutes)));
+  }
   std::cout << land.players().at(id).name << " called Campus Martius open for "
-            << minutes << " minutes" << std::endl;
+            << waits << " minutes of lobbies and " << minutes
+            << " minutes of fighting" << std::endl;
 }
 
 void Server::SetTime(uint32_t id, const protocol::SetTime& time) {
@@ -939,6 +962,15 @@ void Server::March(uint32_t id, uint32_t npc) {
   const int64_t now = UnixMs() / 1000;
   if (!campus || campus->closes <= now) {
     Notify(id, Msg("Campus Martius is closed."));
+    return;
+  }
+  if (campus->fights != 0 && campus->fights <= now) {
+    Notify(id, Msg("The fight in Campus Martius has started, so the heralds "
+                   "send nobody until it opens again."));
+    return;
+  }
+  if (campus->fights != 0 && campus->fights - now <= kLastMinute) {
+    Notify(id, Msg("The lobbies of Campus Martius close in under a minute."));
     return;
   }
   if (campus->closes - now <= kLastMinute) {
@@ -1496,20 +1528,26 @@ void Server::ReadWindow() {
   }
   window_read_ = now;
   // Without Redis, it keeps to its hours.
-  const absl::StatusOr<int64_t> called = battles_->Called(name_);
+  int64_t called_fights = 0;
+  const absl::StatusOr<int64_t> called =
+      battles_->Called(name_, &called_fights);
   if (!called.ok()) {
     std::cerr << "couldn't read whether Campus Martius was called open: "
               << called.status() << "\n";
   }
   const int64_t unix_now = UnixMs() / 1000;
+  const std::optional<Opening> window =
+      OpeningAt(copies_.content().campus, unix_now,
+                {.fights = called_fights, .closes = called.value_or(0)});
   const std::optional<int64_t> closes =
-      ClosesAt(copies_.content().campus, unix_now, called.value_or(0));
+      window ? std::optional<int64_t>(window->closes) : std::nullopt;
   if (closes != closes_) {
     // Each time it opens, the factions start again from no kills,
     // and the field's standards from their wardens.
     if (!closes_) {
       kills_.clear();
-      copies_.ResetField();
+      fights_ = window->fights;
+      copies_.ResetField(fights_ > unix_now);
     }
     closes_ = closes;
     if (closes) {
@@ -1526,12 +1564,28 @@ void Server::ReadWindow() {
     SendHome();
     return;
   }
+  if (const Field* field = copies_.field();
+      field != nullptr && field->phase() == Phase::kLobby) {
+    fights_ = window->fights;
+  }
   if (*closes_ - unix_now > kLastMinute) {
     warned_ = false;
   } else if (!warned_) {
     warned_ = true;
     TellEveryone(Msg("Campus Martius closes in a minute."));
   }
+}
+
+void Server::StartFight() {
+  const Field* field = copies_.field();
+  if (battles_ == nullptr || !closes_ || field == nullptr ||
+      field->phase() != Phase::kLobby || UnixMs() / 1000 < fights_) {
+    return;
+  }
+  const std::vector<uint32_t> mustered = copies_.Muster();
+  TellEveryone(Msg("The lobbies have closed, and the fight has started."));
+  std::cout << "Campus Martius's fight has started, with " << mustered.size()
+            << " players" << std::endl;
 }
 
 void Server::SendHome() {
@@ -1739,6 +1793,7 @@ void Server::Tick() {
   ApplyInputs();
   ReadWars();
   ReadWindow();
+  StartFight();
   if (start - claimed_ >= kClaimEvery) {
     claimed_ = start;
     std::set<uint32_t> here;
