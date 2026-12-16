@@ -649,6 +649,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land) {
   const world::Land own = LandOf(world_, land);
   chunks_ = LoadChunks(terrain, look, own, land, cube_shader_);
   sea_ = std::make_unique<Sea>(terrain, look);
+  fish_ = std::make_unique<Fish>(terrain, cube_shader_);
   sky_dome_->Gather(terrain.seed());
   campfires_ = CampfireSpots(terrain, own.town());
   stones_ = CampfireCubes(campfires_);
@@ -675,6 +676,9 @@ void Renderer::Animate(float seconds) {
   fx_->Hold(figures_);
   spiders_.Update(figures_, seconds, terrain_ ? &*terrain_ : nullptr);
   clock_ += seconds;
+  if (fish_ && terrain_) {
+    fish_->Update(seconds, *terrain_, camera_.position);
+  }
   // Without the time of day, it's always noon for what glows.
   protocol::Sky shown = sky_.value_or(protocol::Sky());
   if (!sky_ || !showing_.day_night) {
@@ -703,6 +707,7 @@ void Renderer::Animate(float seconds) {
 void Renderer::UnloadTerrain() {
   UnloadChunks(chunks_);
   sea_.reset();
+  fish_.reset();
 }
 
 void Renderer::DrawCounted(const Mesh& mesh, const Material& material,
@@ -753,6 +758,10 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
         ++work_.shadow_draws;
       }
     }
+  }
+  if (fish_ && fish_->triangles() > 0) {
+    fish_->Draw();
+    ++work_.shadow_draws;
   }
   // Posed as they're about to be drawn, by the same shaders, so that a
   // shadow swings its sword with its figure.
@@ -846,6 +855,11 @@ void Renderer::Draw() const {
   }
   if (terrain_) {
     fx_->DrawSolid(*terrain_);
+  }
+  if (fish_ && fish_->triangles() > 0) {
+    fish_->Draw();
+    ++work_.draws;
+    work_.triangles += fish_->triangles();
   }
   // The shadows are see-through, and lie on the ground, so they go after
   // what's solid, without hiding what's behind them from what comes next.

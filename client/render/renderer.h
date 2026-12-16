@@ -26,6 +26,7 @@
 #include "client/scenery/campfires.h"
 #include "client/scenery/chunks.h"
 #include "client/scenery/daylight.h"
+#include "client/scenery/fish.h"
 #include "client/scenery/sea.h"
 #include "client/scenery/sky.h"
 #include "client/scenery/trees.h"
@@ -222,6 +223,7 @@ class Renderer {
   Model limb_;
   std::vector<Chunk> chunks_;
   std::unique_ptr<Sea> sea_;
+  std::unique_ptr<Fish> fish_;
   /// The land, for the shadows to lie on.
   std::optional<Terrain> terrain_;
   std::unique_ptr<Characters> characters_;
