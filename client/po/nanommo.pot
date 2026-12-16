@@ -309,6 +309,14 @@ msgid "/tp and two numbers takes you there."
 msgstr ""
 
 #: client/ui/chat_window.cc
+msgid "/summon and a name brings that player to you, or after to and another name, to that player."
+msgstr ""
+
+#: client/ui/chat_window.cc
+msgid "/side, a name, with and another name puts the first player in the faction of the second."
+msgstr ""
+
+#: client/ui/chat_window.cc
 msgid "/invisible hides you from monsters and players."
 msgstr ""
 
@@ -1685,6 +1693,22 @@ msgid "I can't think of a story right now."
 msgstr ""
 
 #: server/net/server.cc
+msgid "Nobody of that name is playing in $0 now."
+msgstr ""
+
+#: server/net/server.cc
+msgid "You've summoned $0."
+msgstr ""
+
+#: server/net/server.cc
+msgid "$0 isn't sworn to a faction."
+msgstr ""
+
+#: server/net/server.cc
+msgid "You've sworn $0 to $1."
+msgstr ""
+
+#: server/net/server.cc
 msgid "That didn't work. Try again."
 msgstr ""
 
@@ -1703,10 +1727,6 @@ msgid "$0 minute"
 msgid_plural "$0 minutes"
 msgstr[0] ""
 msgstr[1] ""
-
-#: server/net/server.cc
-msgid "Nobody of that name is playing in $0 now."
-msgstr ""
 
 #: server/net/server.cc
 msgid "You've kicked $0 out of $1."
@@ -1882,6 +1902,10 @@ msgstr ""
 
 #: server/storage/players.cc
 msgid "Nobody in $0 is called that."
+msgstr ""
+
+#: server/world/copies.cc
+msgid "$0 can't go anywhere while they're dead."
 msgstr ""
 
 #: server/world/guilds.cc

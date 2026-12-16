@@ -98,14 +98,20 @@ starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat w
 (`tools/bot/main.cc`).
 
 - A bot follows the player that `NANOMMO_TOWN_FOLLOW` names from its login, at a run past 8 m and
-  at a walk nearer, while it can see them. `follow` sets it after them again, and `stroll` sends it
-  back round the town until its next login.
+  at a walk nearer, while it can see them. It walks to a place of its own in a ring round them,
+  2.5, 3.75 or 5 m out at a turn of the golden angle (137.5°) per bot number, which spreads the
+  followers round the player. `follow` sets it after them again, and `stroll` sends it back round
+  the town until its next login.
 - `hunt` takes a bot out to quests and fights near the town for two minutes, and `duel` has it
   challenge another viewer's character, picked at random, for a minute. `say` speaks a line from a
   short list, such as `hi` or `gg`, while `skill` uses one of its skills at random.
 - The game master that `NANOMMO_TOWN_KEEPER` names, whom the servers' `NANOMMO_GAME_MASTERS` has to
   list, logs in first and vanishes. It changes the `weather`, the `time` of day and the `wind` when
   a viewer asks, printing the weather once it changes.
+- With `NANOMMO_TOWN_FOLLOW` set, the keeper swears the characters to the faction of the followed
+  player with `/side` as they come in. It summons a follower to their side with `/summon` once the
+  follower has lost sight of them for 5 s while alive and out of a hunt or a duel, at most once in
+  20 s per character, which fetches it from another land as well (`Swarm::Gather`).
 
 ```bash
 ./build/bin/nanommo_bot localhost localhost 100 10

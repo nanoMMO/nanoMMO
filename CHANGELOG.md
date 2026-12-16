@@ -7,6 +7,30 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.26 (2026-12-16)
+
+More of the live stream of 16 December (https://www.youtube.com/watch?v=F3595hiEM8s), where the
+viewers' characters follow the streamer from land to land. The protocol gains `Input`'s `summon`
+(43) and `side` (44), which an older server skips as unknown fields, letting clients and servers of
+0.118.25 and 0.118.26 play together, while the content hash stays as it was and MySQL stays at V22.
+
+- Characters following a player each walk to a place of their own in a ring round them, 2.5, 3.75
+  or 5 m out at a turn of the golden angle per bot number, where they used to bunch up on one spot
+  ([Monitoring and load](docs/monitoring.md#monitoring-and-load)).
+- A game master's `/summon bob` brings the player of that name to 1.5 m east of them, and
+  `/summon bob to carol` beside another player, both playing on this instance, taking them from
+  another land through the `Copies::Carry` that gates now use as well. The server refuses a dead
+  player ([Game masters](docs/gameplay.md#game-masters)).
+- A game master's `/side bob with carol` swears the first player to the faction of the second,
+  whether they were sworn to another or not, and turns the command down when the second is sworn to
+  no faction. `/help` lists both commands for a game master.
+- With `NANOMMO_TOWN_FOLLOW` set, the town's keeper swears the viewers' characters to the faction of
+  the streamer as they come in, and summons a follower that has lost sight of the streamer for 5 s,
+  at most once in 20 s per character, which keeps the characters with the streamer when they go to
+  another land.
+- A test checks that a game master's `/summon` brings a player beside them while a player's own
+  goes unheeded, and the Romanian translation has the new lines.
+
 ## 0.118.25 (2026-12-16)
 
 The work of the live stream of 16 December (https://www.youtube.com/watch?v=F3595hiEM8s), where
