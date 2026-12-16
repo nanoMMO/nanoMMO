@@ -35,6 +35,7 @@
 #include "server/net/server.h"
 #include "server/net/threads.h"
 #include "server/storage/database.h"
+#include "server/storage/deliveries.h"
 #include "server/storage/players.h"
 #include "server/storage/redis.h"
 #include "server/telemetry/metrics.h"
@@ -130,15 +131,23 @@ int main(int argc, char* argv[]) {
   }
   exposer->RegisterCollectable(metrics.registry());
 
-  absl::StatusOr<std::unique_ptr<nanommo::Database>> database_or =
-      nanommo::Database::Create(
-          nanommo::Setting("NANOMMO_MYSQL_HOST", "127.0.0.1"), "nanommo",
-          nanommo::Setting("NANOMMO_MYSQL_PASSWORD", "nanommo"), "nanommo");
+  const auto connect = [] {
+    return nanommo::Database::Create(
+        nanommo::Setting("NANOMMO_MYSQL_HOST", "127.0.0.1"), "nanommo",
+        nanommo::Setting("NANOMMO_MYSQL_PASSWORD", "nanommo"), "nanommo");
+  };
+  absl::StatusOr<std::unique_ptr<nanommo::Database>> database_or = connect();
   if (!database_or.ok()) {
     std::cerr << "nanommo server: " << database_or.status() << "\n";
     return 1;
   }
   const std::unique_ptr<nanommo::Database> database = *std::move(database_or);
+  absl::StatusOr<std::unique_ptr<nanommo::Database>> shop_or = connect();
+  if (!shop_or.ok()) {
+    std::cerr << "nanommo server: " << shop_or.status() << "\n";
+    return 1;
+  }
+  const std::unique_ptr<nanommo::Database> shop = *std::move(shop_or);
   absl::StatusOr<std::unique_ptr<nanommo::Redis>> redis_or =
       nanommo::Redis::Create(
           nanommo::Setting("NANOMMO_REDIS_HOST", "127.0.0.1"));
@@ -156,6 +165,7 @@ int main(int argc, char* argv[]) {
   asio::io_context io;
   nanommo::Storyteller storyteller(
       io, nanommo::Setting("NANOMMO_STORYTELLER_HOST", "127.0.0.1"));
+  nanommo::Deliveries deliveries(io, *shop);
   absl::StatusOr<std::unique_ptr<nanommo::Server>> server_or =
       nanommo::Server::Create(io, *port, *tls, *interval, name, seed, *content,
                               metrics, tokens, players, guilds, events,
@@ -168,6 +178,7 @@ int main(int argc, char* argv[]) {
   const std::string masters = nanommo::Setting("NANOMMO_GAME_MASTERS", "");
   server->SetGameMasters(absl::StrSplit(masters, ',', absl::SkipEmpty()));
   server->SetCaller(&battles);
+  server->SetDeliveries(&deliveries);
   std::cout << "nanommo server: " << name << ", listening on port " << *port
             << ", " << kTicksPerSecond << " ticks/s, "
             << absl::FormatDuration(absl::FromChrono(*interval)) << " per tick"

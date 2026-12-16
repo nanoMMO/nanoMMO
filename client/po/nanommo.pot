@@ -2180,6 +2180,18 @@ msgid "There's nobody to give it to."
 msgstr ""
 
 #: server/world/world.cc
+msgid "A delivery of $0 from the webshop was refused, since it costs $1 and you have less."
+msgstr ""
+
+#: server/world/world.cc
+msgid "Your bag is full, so a delivery of $0 from the webshop waits until there's room."
+msgstr ""
+
+#: server/world/world.cc
+msgid "A delivery from the webshop, $0, for $1."
+msgstr ""
+
+#: server/world/world.cc
 msgid "There's no such skill."
 msgstr ""
 

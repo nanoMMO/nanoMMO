@@ -96,6 +96,8 @@ constexpr std::chrono::seconds kReadWarsEvery{5};
 // effect within one.
 constexpr std::chrono::seconds kReadWindowEvery{1};
 
+constexpr std::chrono::seconds kClaimEvery{10};
+
 // A march that would arrive as Campus Martius closes isn't worth the loading
 // screen, and its players hear a minute before it does.
 constexpr int64_t kLastMinute = 60;
@@ -241,6 +243,8 @@ void Server::SetGameMasters(std::set<std::string> names) {
 }
 
 void Server::SetCaller(Battles* caller) { caller_ = caller; }
+
+void Server::SetDeliveries(Deliveries* deliveries) { deliveries_ = deliveries; }
 
 uint16_t Server::port() const {
   std::error_code ignored;
@@ -518,6 +522,7 @@ uint32_t Server::HandleHello(Session& session, const std::string& bytes) {
   craft_limits_.emplace(*id, TokenBucket(kCraftBurst, kCraftRefill));
   report_limits_.emplace(*id, TokenBucket(kReportBurst, kReportRefill));
   udp_tokens_[hello.token()] = *id;
+  Claim({*id});
   std::cout << player->name << " joined, as player " << *id << ", with lease "
             << *lease << TraceField() << std::endl;
   return *id;
@@ -1412,6 +1417,46 @@ void Server::ReadWars() {
   copies_.SetWars(wars_);
 }
 
+void Server::Claim(std::set<uint32_t> ids) {
+  if (deliveries_ == nullptr || ids.empty()) {
+    return;
+  }
+  deliveries_->Claim(
+      std::move(ids),
+      [this](const absl::StatusOr<std::vector<Delivery>>& claimed) {
+        if (!claimed.ok()) {
+          std::cerr << "couldn't claim deliveries: " << claimed.status()
+                    << "\n";
+          return;
+        }
+        for (const Delivery& delivery : *claimed) {
+          Deliver(delivery);
+        }
+      });
+}
+
+void Server::Deliver(const Delivery& delivery) {
+  const uint32_t id = delivery.player;
+  World* land = leases_.contains(id) && !handing_over_ ? WorldOf(id) : nullptr;
+  if (land == nullptr) {
+    deliveries_->Return(delivery.id, false);
+    return;
+  }
+  const absl::Status handed =
+      land->Deliver(id, delivery.item, delivery.count, delivery.price);
+  if (handed.ok()) {
+    std::cout << land->players().at(id).name << " got delivery " << delivery.id
+              << std::endl;
+    waiting_.erase(delivery.id);
+    return;
+  }
+  const bool waits = absl::IsResourceExhausted(handed);
+  if (!waits || waiting_.insert(delivery.id).second) {
+    Notify(id, SentenceOf(handed));
+  }
+  deliveries_->Return(delivery.id, !waits);
+}
+
 void Server::TellKills(const std::vector<WarKill>& kills) {
   for (const WarKill& kill : kills) {
     const Sentence news =
@@ -1677,6 +1722,14 @@ void Server::Tick() {
   ApplyInputs();
   ReadWars();
   ReadWindow();
+  if (start - claimed_ >= kClaimEvery) {
+    claimed_ = start;
+    std::set<uint32_t> here;
+    for (const auto& [id, lease] : leases_) {
+      here.insert(id);
+    }
+    Claim(std::move(here));
+  }
   copies_.Step(interval_);
   metrics_.ObserveMonsters(copies_.thinking().monsters,
                            copies_.thinking().took);

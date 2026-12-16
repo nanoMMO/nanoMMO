@@ -1617,6 +1617,21 @@ TEST(World, LeavesWhatDoesntFitInTheBag) {
             "Your bag is full, so you left 2 Bones and a Blade behind.");
 }
 
+TEST(World, DeliversWhatTheWebshopSoldForItsGold) {
+  nanommo::World world(1, nanommo::Terrain(),
+                       nanommo::testing::With(nanommo::testing::Gear()));
+  nanommo::Player alice = With(1, true);
+  alice.inventory.AddGold(30);
+  for (uint32_t slot = 1; slot < nanommo::kBagSlots; ++slot) {
+    alice.inventory.Add(nanommo::testing::Gear(), One(kCap));
+  }
+  world.Join(1, alice);
+
+  EXPECT_TRUE(world.Deliver(1, kBlade, 1, 20).ok());
+  EXPECT_TRUE(absl::IsResourceExhausted(world.Deliver(1, kCap, 1, 5)));
+  EXPECT_TRUE(absl::IsFailedPrecondition(world.Deliver(1, kCap, 1, 20)));
+}
+
 TEST(World, MonstersDropGold) {
   nanommo::MonsterTable monsters = Looted();
   nanommo::monsters::Gold* gold = monsters.kinds.at(1).mutable_gold();

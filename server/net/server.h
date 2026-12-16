@@ -33,6 +33,7 @@
 #include "server/net/remembered.h"
 #include "server/net/session.h"
 #include "server/net/token_bucket.h"
+#include "server/storage/deliveries.h"
 #include "server/storage/players.h"
 #include "server/telemetry/events.h"
 #include "server/telemetry/metrics.h"
@@ -89,6 +90,8 @@ class Server {
   void SetGameMasters(std::set<std::string> names);
 
   void SetCaller(Battles* caller);
+
+  void SetDeliveries(Deliveries* deliveries);
 
   /// Hands the players to the world's next instance at the host and port
   /// players reach, saving them, stopping ticks and joins, handing over leases
@@ -182,6 +185,8 @@ class Server {
   /// As Campus Martius, whether it's open, and until when, once a second:
   /// from its hours, and from Redis, should an admin have called it open.
   void ReadWindow();
+  void Claim(std::set<uint32_t> ids);
+  void Deliver(const Delivery& delivery);
   /// The war the guild's in, or nullptr.
   const War* WarOf(uint32_t guild) const;
   /// To the guild's players in this world, at once, over TCP.
@@ -330,6 +335,9 @@ class Server {
   std::chrono::steady_clock::time_point wars_read_;
   /// Which of the war kills here score.
   Scoring scoring_;
+  Deliveries* deliveries_ = nullptr;
+  std::chrono::steady_clock::time_point claimed_;
+  std::set<uint32_t> waiting_;
   /// Each player's numbered inputs that haven't been applied yet, and the
   /// last one that has.
   Inputs inputs_;

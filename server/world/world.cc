@@ -1040,6 +1040,33 @@ absl::Status World::GiveGold(uint32_t id, uint32_t gold) {
   return absl::OkStatus();
 }
 
+absl::Status World::Deliver(uint32_t id, uint32_t item, uint32_t count,
+                            uint32_t price) {
+  const auto player = players_.find(id);
+  const auto bought = content_->items.by_id.find(item);
+  if (player == players_.end() || bought == content_->items.by_id.end()) {
+    return Refusal(absl::StatusCode::kNotFound, Msg("There's no such item."));
+  }
+  Inventory bag = player->second.inventory;
+  if (!bag.TakeGold(price).ok()) {
+    return Refusal(
+        absl::StatusCode::kFailedPrecondition,
+        Msg("A delivery of $0 from the webshop was refused, since it costs $1 "
+            "and you have less.",
+            Of(bought->second, count), Gold(price)));
+  }
+  if (Give(bag, item, count) < count) {
+    return Refusal(absl::StatusCode::kResourceExhausted,
+                   Msg("Your bag is full, so a delivery of $0 from the webshop "
+                       "waits until there's room.",
+                       Of(bought->second, count)));
+  }
+  player->second.inventory = std::move(bag);
+  Tell(id, Msg("A delivery from the webshop, $0, for $1.",
+               Of(bought->second, count), Gold(price)));
+  return absl::OkStatus();
+}
+
 absl::Status World::Teach(uint32_t id, std::string_view skill) {
   const auto player = players_.find(id);
   const skills::Skill* taught = Named(content_->skills.by_id, skill);

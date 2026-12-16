@@ -51,7 +51,7 @@ add_library(nanommo_server_core
   net/server.cc telemetry/metrics.cc login/password.cc storage/database.cc telemetry/events.cc
   login/accounts.cc login/characters.cc world/guilds.cc storage/players.cc storage/redis.cc login/tokens.cc
   login/login_server.cc login/consul.cc net/token_bucket.cc world/stories.cc world/storyteller.cc telemetry/recorder.cc
-  world/battles.cc net/remembered.cc net/budget.cc
+  world/battles.cc net/remembered.cc net/budget.cc storage/deliveries.cc
 )
 target_include_directories(nanommo_server_core PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(nanommo_server_core PUBLIC

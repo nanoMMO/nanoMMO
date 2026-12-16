@@ -2233,6 +2233,18 @@ msgid "There's nobody to give it to."
 msgstr "Nu e nimeni care să-l mute."
 
 #: server/world/world.cc
+msgid "A delivery of $0 from the webshop was refused, since it costs $1 and you have less."
+msgstr "Livrarea din magazinul de pe site, $0, a fost refuzată, fiindcă costă $1, iar galbenii nu ajung."
+
+#: server/world/world.cc
+msgid "Your bag is full, so a delivery of $0 from the webshop waits until there's room."
+msgstr "Rucsacul e plin, așa că livrarea din magazinul de pe site, $0, așteaptă până se face loc."
+
+#: server/world/world.cc
+msgid "A delivery from the webshop, $0, for $1."
+msgstr "Livrare din magazinul de pe site, $0, pentru $1."
+
+#: server/world/world.cc
 #, fuzzy
 msgid "There's no such skill."
 msgstr "Locul acesta nu există."

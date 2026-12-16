@@ -477,6 +477,9 @@ class World {
 
   absl::Status GiveGold(uint32_t id, uint32_t gold);
 
+  absl::Status Deliver(uint32_t id, uint32_t item, uint32_t count,
+                       uint32_t price);
+
   absl::Status Teach(uint32_t id, std::string_view skill);
 
   /// The player uses the skill as soon as they're free, if they know it and
