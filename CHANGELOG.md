@@ -7,6 +7,42 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.23 (2026-12-16)
+
+The flat interest grid from the fourth live stream (https://www.youtube.com/watch?v=tH9uwdqIenw),
+with fixes for what CI found in 0.118.21 and 0.118.22. The content hash takes in the fishing poses,
+which changes it for the same content files, so clients and servers are built together, while the
+protocol stays as it was and MySQL stays at V22.
+
+- The server keeps its interest cells in a flat grid (`CellGrid` in `server/net/interest.h`), a
+  vector over the rectangle of cells in use that grows to take in a new cell, in place of the
+  `std::map` of cells to ids, the `std::set` of watched cells and the `std::map` of views that a
+  tick built anew. The world and the server keep their grids from one tick to the next and fill
+  them again, which reuses the memory of the lists of ids in them and seldom allocates
+  ([What each player gets](docs/networking.md#what-each-player-gets)).
+- `ParseWorld` refuses a land with a channel whose `banks` is 0, or whose `route` has two places in
+  a row at one spot, since the terrain divides by the banks and by the length of each leg of a
+  route, with the land and the field in the message ([Checks](docs/world.md#checks)). The terrain
+  divides by no other number of a channel.
+- `ClientHash` takes in the fishing poses of `skills.txtpb`, which the clients pose a player who
+  fishes in, where a pose moved to another skill used to leave the hash as it was
+  ([Client hash](docs/content.md#client-hash)).
+- What clang-tidy found in 0.118.21 is fixed. The lobby counts the terrain's corners under its room
+  in whole cells, and the fishing float reads the place of its line through a checked optional. The
+  frame-rate clock adds up outside the condition of its `if`, while the weights of a catch have
+  their room reserved before they go in. The `tidy` build preset builds `nanommo_content_pack` as
+  well, whose `pack.pb.h` clang-tidy reads for `pack.cc`.
+- The TLS tests compare the build's certificates with their lines ending in `\n`, as OpenSSL on
+  Windows writes them with `\r\n` and `ReadFile` has kept the bytes as they are since 0.118.21,
+  which failed two of them on Windows. The TLS, trust and Romanian message tests write their files
+  in folders named after the test, which keeps tests that ctest runs side by side off each other's
+  files.
+- Tests check that a channel with banks of 0, or with a leg of no length in its route, is refused
+  while its twin is read, and that a change to the fishing poses changes the content hash. Two more
+  draw the login screen in a hidden window with ImGui frames, where the panel for a lost connection
+  sends the login server no request while it's up, and Continue gives back the login with what was
+  typed in it.
+
 ## 0.118.22 (2026-12-16)
 
 The fourth live stream's work on the client's threads and its login screen
