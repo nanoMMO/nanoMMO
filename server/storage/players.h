@@ -125,6 +125,16 @@ class Players {
   /// item can have another's.
   absl::StatusOr<int> Duplicates();
 
+  /// Keeps the account of the world's character of that name from logging in,
+  /// or lets it in again. A NotFound error says there's no such character.
+  absl::Status Ban(const std::string& world, const std::string& name,
+                   bool banned);
+
+  /// Keeps the player's report on the world's character of that name, for the
+  /// website. A NotFound error says there's no such character.
+  absl::Status Report(const std::string& world, uint32_t reporter,
+                      const std::string& name, const std::string& reason);
+
  private:
   /// Puts a batch that wasn't saved back into the sets of those unsaved.
   absl::Status PutBack();

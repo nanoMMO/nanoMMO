@@ -175,6 +175,17 @@ absl::StatusOr<protocol::LoginReply> HandleLogin(
     account = *id;
     reply.set_session(request.session());
   }
+  // A banned account goes back to the login, with a session from before its
+  // ban too.
+  const absl::StatusOr<bool> banned = accounts.Banned(account);
+  if (!banned.ok()) {
+    return banned.status();
+  }
+  if (*banned) {
+    reply.clear_session();
+    Refuse(reply, Msg("This account is banned."));
+    return reply;
+  }
 
   if (request.enter()) {
     // A token to enter the character's world as it, which the world checks

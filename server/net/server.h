@@ -129,6 +129,16 @@ class Server {
   void GiveItem(uint32_t id, const protocol::Give& give);
   void GiveGold(uint32_t id, uint32_t gold);
   void Teach(uint32_t id, const std::string& skill);
+  /// The player of that name playing here, by their id, or 0.
+  uint32_t PlayerNamed(std::string_view name) const;
+  void KickOut(uint32_t id, const std::string& name);
+  void Mute(uint32_t id, const protocol::Mute& mute);
+  /// Whether the player is muted, which they hear, with the minutes left.
+  bool Muted(uint32_t id);
+  /// Bans the account of the character of that name, kicking them out if
+  /// they play here, or lifts its ban.
+  void Ban(uint32_t id, const std::string& name, bool banned);
+  void Report(uint32_t id, const protocol::Report& report);
   void Enlist(uint32_t id, uint32_t npc);
   /// The herald sends the player to their base in Campus Martius, while it's
   /// open, with over a minute left.
@@ -181,9 +191,9 @@ class Server {
                  protocol::Channel channel = protocol::CHANNEL_WORLD);
   /// Sends each of the guild's players here its roster with the next news.
   void RefreshGuild(uint32_t guild);
-  /// Tells the player why their guild action failed: in the refusal's
-  /// sentence when it's about what they asked, and with "try again" when it's
-  /// MySQL.
+  /// Tells the player why their guild action, ban or report failed, in the
+  /// refusal's sentence when it's about what they asked, and with "try again"
+  /// when it's MySQL.
   void Refuse(uint32_t id, const absl::Status& why);
   /// Sends the player a line from the server, which has no name: a sentence,
   /// which their client says in its player's language.
@@ -306,6 +316,10 @@ class Server {
   std::map<uint32_t, TokenBucket> guild_limits_;
   std::map<uint32_t, TokenBucket> duel_limits_;
   std::map<uint32_t, TokenBucket> craft_limits_;
+  std::map<uint32_t, TokenBucket> report_limits_;
+  /// When each player muted here can talk again, by their id, which stays
+  /// after they leave, until the server stops.
+  std::map<uint32_t, std::chrono::steady_clock::time_point> mutes_;
   /// The guild of each player here who's in one.
   std::map<uint32_t, Membership> members_;
   /// The players whose guild we've to send them.

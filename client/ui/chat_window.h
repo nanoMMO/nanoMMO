@@ -34,6 +34,11 @@ std::optional<std::string> WarName(std::string_view typed);
 /// that player. Nothing, for any other line.
 std::optional<protocol::DuelAction> DuelLine(std::string_view typed);
 
+/// Who a typed /report line reports, by the name after it, and what they did,
+/// in the words after that, or std::nullopt for another line. The server checks
+/// the words, which keeps a report missing them from going to the world.
+std::optional<protocol::Report> ReportLine(std::string_view typed);
+
 /// Where a line typed in the chat asks to be taken, when it's /tp and two
 /// numbers, east and south in metres, as the map has them in its corner.
 /// Nothing, for any other line.
@@ -72,6 +77,10 @@ std::optional<protocol::Give> GiveLine(std::string_view typed);
 std::optional<uint32_t> GoldAmount(std::string_view typed);
 
 std::optional<std::string> SkillName(std::string_view typed);
+
+/// Who a typed /mute line keeps from talking, and for how many minutes, from 1
+/// to 1440, or std::nullopt for another line.
+std::optional<protocol::Mute> MuteLine(std::string_view typed);
 
 /// Puts what a line typed in the chat asks a game master's client to do into
 /// the input, and says whether it was one of their commands. A player who

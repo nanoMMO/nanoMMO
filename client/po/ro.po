@@ -275,6 +275,10 @@ msgid "/war and a guild's name asks that guild to war."
 msgstr "/war și numele unei bresle o provoacă la război."
 
 #: client/ui/chat_window.cc
+msgid "/report, a name and what they did tells the game masters."
+msgstr "/report, un nume și ce a făcut acel jucător ajung la maeștrii de joc."
+
+#: client/ui/chat_window.cc
 msgid "/help shows these again."
 msgstr "/help arată din nou aceste rânduri."
 
@@ -319,6 +323,22 @@ msgstr "/tp și două numere duc personajul acolo."
 #, fuzzy
 msgid "/learn and a skill's name teaches it to you at once."
 msgstr "/war și numele unei bresle o provoacă la război."
+
+#: client/ui/chat_window.cc
+msgid "/kick and a name sends that player out of the world."
+msgstr "/kick și un nume scot acel jucător din lume."
+
+#: client/ui/chat_window.cc
+msgid "/mute, a name and minutes from 1 to 1440 keeps that player from talking."
+msgstr "/mute, un nume și minute de la 1 la 1440 opresc mesajele acelui jucător."
+
+#: client/ui/chat_window.cc
+msgid "/ban and a name keeps that player's account from logging in."
+msgstr "/ban și un nume blochează contul acelui jucător."
+
+#: client/ui/chat_window.cc
+msgid "/unban and a name lets that player's account in again."
+msgstr "/unban și un nume deblochează contul acelui jucător."
 
 #: client/ui/chat_window.cc
 msgid "Chat (Enter)"
@@ -1548,6 +1568,10 @@ msgid "You've been away a while. Log in again."
 msgstr "A trecut ceva vreme. E nevoie de o nouă conectare."
 
 #: server/login/login_server.cc
+msgid "This account is banned."
+msgstr "Contul e blocat."
+
+#: server/login/login_server.cc
 msgid "That's too many tries. Try again in a minute."
 msgstr "Prea multe încercări. Se poate încerca din nou peste un minut."
 
@@ -1597,6 +1621,48 @@ msgstr[1] "Câmpul lui Marte a fost deschis pentru $0 minute."
 msgstr[2] "Câmpul lui Marte a fost deschis pentru $0 de minute."
 
 #: server/net/server.cc
+msgid "Nobody of that name is playing in $0 now."
+msgstr "Nimeni cu acest nume nu joacă acum în $0."
+
+#: server/net/server.cc
+msgid "You've kicked $0 out of $1."
+msgstr "$0 nu mai e în $1."
+
+#: server/net/server.cc
+msgid "You've muted $0 for $1 minute."
+msgid_plural "You've muted $0 for $1 minutes."
+msgstr[0] "$0 nu poate vorbi timp de $1 minut."
+msgstr[1] "$0 nu poate vorbi timp de $1 minute."
+msgstr[2] "$0 nu poate vorbi timp de $1 de minute."
+
+#: server/net/server.cc
+msgid "You're muted for $0 more minute."
+msgid_plural "You're muted for $0 more minutes."
+msgstr[0] "Mesajele nu ajung la nimeni încă $0 minut."
+msgstr[1] "Mesajele nu ajung la nimeni încă $0 minute."
+msgstr[2] "Mesajele nu ajung la nimeni încă $0 de minute."
+
+#: server/net/server.cc
+msgid "You've banned $0."
+msgstr "Contul lui $0 a fost blocat."
+
+#: server/net/server.cc
+msgid "You've lifted the ban on $0."
+msgstr "Contul lui $0 a fost deblocat."
+
+#: server/net/server.cc
+msgid "You're doing that too fast."
+msgstr "Asta se face prea repede."
+
+#: server/net/server.cc
+msgid "A report needs a name, then what they did."
+msgstr "Pentru un raport e nevoie de un nume, apoi de ce a făcut jucătorul."
+
+#: server/net/server.cc
+msgid "You've reported $0 to the game masters."
+msgstr "Raportul despre $0 a ajuns la maeștrii de joc."
+
+#: server/net/server.cc
 msgid "Campus Martius is closed."
 msgstr "Câmpul lui Marte e închis."
 
@@ -1615,14 +1681,6 @@ msgstr "Provocările la duel vin prea repede."
 #: server/net/server.cc
 msgid "You're crafting too fast."
 msgstr "Se făurește prea repede."
-
-#: server/net/server.cc
-msgid "You're doing that too fast."
-msgstr "Asta se face prea repede."
-
-#: server/net/server.cc
-msgid "Nobody of that name is playing in $0 now."
-msgstr "Nimeni cu acest nume nu joacă acum în $0."
 
 #: server/net/server.cc
 msgid "$0 is in a guild already."
@@ -1729,6 +1787,10 @@ msgstr "Personajul nu e în nicio breaslă."
 #: server/net/server.cc
 msgid "The duel's off, as the world moves to its next instance."
 msgstr "Duelul se anulează, fiindcă lumea trece pe următoarea instanță."
+
+#: server/storage/players.cc
+msgid "Nobody in $0 is called that."
+msgstr "Nu e nimeni cu acest nume în $0."
 
 #: server/world/guilds.cc
 msgid "Your guild is at war already."

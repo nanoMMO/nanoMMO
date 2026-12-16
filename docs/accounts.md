@@ -14,6 +14,11 @@
   [Reliability](reliability.md)).
 - When Consul doesn't answer, the login server sends the worlds it listed in the last 30 seconds,
   since those keep playing without Consul.
+- A game master's `/ban` sets `accounts.banned` (V19, see [Game masters](gameplay.md#game-masters)).
+  The login server reads it once it knows the account, from the password or the session, and
+  answers "This account is banned." without a session, which takes the client back to the login. A
+  session from before the ban gets the same answer, which keeps the account from picking a character
+  again after the kick.
 
 ## Characters
 

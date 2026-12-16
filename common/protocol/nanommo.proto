@@ -128,6 +128,29 @@ message Input {
   Give give = 32;
   uint32 gold = 33;
   string teach = 34;
+  // Closes the session of the player of that name, playing here.
+  string kick = 35;
+  Mute mute = 36;
+  // Keeps the account of the world's character of that name from logging in,
+  // and closes its session here, or lets it in again.
+  string ban = 37;
+  string unban = 38;
+  // Open to all players, unlike the game masters' commands above.
+  Report report = 39;
+}
+
+// Keeps the player of that name, playing here, from talking for so many
+// minutes, from 1 to 1440.
+message Mute {
+  string name = 1;
+  uint32 minutes = 2;
+}
+
+// What a player did, in the reporter's words, by the name of their character
+// in this world, for the website to list.
+message Report {
+  string name = 1;
+  string reason = 2;
 }
 
 // The time of day a game master pins over their land, as the sky has it, from

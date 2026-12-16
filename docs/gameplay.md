@@ -497,7 +497,8 @@ answers it and sends no line.
 ### Game masters
 
 The game masters of a world are the characters named in `NANOMMO_GAME_MASTERS`, separated by commas
-(`NANOMMO_GAME_MASTERS=Arthur,Morgan docker compose up -d server`). They have seven chat commands.
+(`NANOMMO_GAME_MASTERS=Arthur,Morgan docker compose up -d server`). Their chat commands include
+these.
 
 | Command | Effect |
 |---|---|
@@ -508,14 +509,31 @@ The game masters of a world are the characters named in `NANOMMO_GAME_MASTERS`, 
 | `/time noon`, `midnight`, `sunrise`, `sunset`, 0 to 24, `auto` | Pins the time of day over their land, or hands it back to the clock |
 | `/weather rain 0.8`, `storm`, `mist`, `ash`, `auto` | Pins a weather kind and strength from 0 to 1 over their land, or hands weather and wind back to the forecast |
 | `/wind 12 north` | Sets the wind over their land, up to 30 m/s, towards `north`, `east`, `south`, `west` or degrees from north |
+| `/kick bob` | Closes the session of the player of that name on this instance, which saves them as leaving does. Their client shows the lost connection, and they can log in again |
+| `/mute bob 30` | Keeps the player of that name on this instance from saying lines to the world or their guild for 1 to 1440 minutes, and each line they try gets the minutes left. The server holds mutes in memory by character, which keeps them through a new login and loses them on a restart or a handover |
+| `/ban bob` | Sets `banned` (V19) on the account of the character of that name in this world, whether it plays or not, and kicks the character when it plays on this instance. The login server then turns the account away, with its password or a session from before (see [Accounts](accounts.md)) |
+| `/unban bob` | Clears `banned` on that account, which lets it log in again |
 
 The server sends the client of a game master `World`'s `game_master` (34) in all datagrams, with
 their invisible and invincible flags, and that client turns the commands into `Input`'s `teleport`,
-`vanish`, `invincible`, `battle`, `time` and `weather`. For other players the same text goes out as a
-chat line, and a modified client that sends the fields anyway has them dropped silently, as the
-server checks the name of the character. What a game master pins over a land stays until a game
-master releases it or the server restarts. Offline, the world belongs to the client, and its player
-is a game master who starts able to be hurt.
+`vanish`, `invincible`, `battle`, `time`, `weather`, `kick`, `mute`, `ban` and `unban`. For other
+players the same text goes out as a chat line, and a modified client that sends the fields anyway
+has them dropped silently, as the server checks the name of the character. What a game master pins
+over a land stays until a game master releases it or the server restarts. Offline, the world belongs
+to the client, and its player is a game master who starts able to be hurt.
+
+### Reports
+
+All players can report another with `/report`, the name of their character and what they did, such
+as `/report bob took my loot`, which the client sends as `Input`'s `report`.
+
+- The server cleans the words as it cleans a chat line and asks for them when they're missing. One
+  statement inserts a row into `reports` (V19) with both characters' ids, the words and the time,
+  finding the reported character by name in the world, and the reporter hears that it went in, or
+  that nobody in the world has that name.
+- A player can make three reports at once, then one a minute, from a token bucket like chat's, which
+  keeps a player from filling the table.
+- The website lists them, newest first, for someone to handle (see [The website](website.md)).
 
 ## Guilds
 

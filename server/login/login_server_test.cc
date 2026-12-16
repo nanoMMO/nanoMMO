@@ -169,6 +169,20 @@ TEST_F(LoginTest, LogsInWithTheRightPasswordOnly) {
   EXPECT_TRUE(reply.session().empty());
 }
 
+TEST_F(LoginTest, TurnsAwayABannedAccountAndItsSession) {
+  nanommo::protocol::LoginRequest request;
+  request.set_session(LogIn("correct horse", true).session());
+  ASSERT_TRUE(
+      database_
+          ->Run("UPDATE accounts SET banned = TRUE WHERE username = ?", {name_})
+          .ok());
+
+  EXPECT_EQ(LogIn("correct horse").error(), "This account is banned.");
+  const auto reply = Ask(request);
+  EXPECT_EQ(reply.error(), "This account is banned.");
+  EXPECT_TRUE(reply.session().empty());
+}
+
 TEST_F(LoginTest, RefusesANameThatIsTaken) {
   ASSERT_TRUE(LogIn("correct horse", true).ok());
 

@@ -44,14 +44,15 @@ constexpr ImVec4 kGuild{0.45f, 0.9f, 0.45f, 1.0f};
 
 // What /help lists, which stays under the chat's lines until the next line
 // is said, and for a game master, their commands under a heading of their own.
-constexpr std::array<const char*, 5> kHelp = {
+constexpr std::array<const char*, 6> kHelp = {
     N_("/g and a line says it to your guild."),
     N_("/trade and a name asks that player to trade."),
     N_("/duel and a name asks that player to duel."),
     N_("/war and a guild's name asks that guild to war."),
+    N_("/report, a name and what they did tells the game masters."),
     N_("/help shows these again."),
 };
-constexpr std::array<const char*, 10> kGameMasterHelp = {
+constexpr std::array<const char*, 14> kGameMasterHelp = {
     N_("/tp and two numbers takes you there."),
     N_("/invisible hides you from monsters and players."),
     N_("/invincible keeps you from harm, or lets you be hurt again."),
@@ -62,7 +63,24 @@ constexpr std::array<const char*, 10> kGameMasterHelp = {
     N_("/give and an item's name, with how many, puts it in your bag."),
     N_("/gold and a number gives you that much gold."),
     N_("/learn and a skill's name teaches it to you at once."),
+    N_("/kick and a name sends that player out of the world."),
+    N_("/mute, a name and minutes from 1 to 1440 keeps that player from "
+       "talking."),
+    N_("/ban and a name keeps that player's account from logging in."),
+    N_("/unban and a name lets that player's account in again."),
 };
+
+// The name after a command that takes a name alone, such as /kick, or
+// std::nullopt for another line.
+std::optional<std::string> NameAfter(std::string_view typed,
+                                     std::string_view command) {
+  const std::vector<std::string_view> parts =
+      absl::StrSplit(typed, ' ', absl::SkipWhitespace());
+  if (parts.size() != 2 || parts[0] != command) {
+    return std::nullopt;
+  }
+  return std::string(parts[1]);
+}
 
 bool Same(const protocol::Chat& a, const protocol::Chat& b) {
   return a.SerializeAsString() == b.SerializeAsString();
@@ -264,6 +282,24 @@ std::optional<std::string> SkillName(std::string_view typed) {
   return absl::StrJoin(parts, " ");
 }
 
+std::optional<protocol::Mute> MuteLine(std::string_view typed) {
+  constexpr std::string_view kCommand = "/mute ";
+  if (!typed.starts_with(kCommand)) {
+    return std::nullopt;
+  }
+  const std::vector<std::string_view> parts = absl::StrSplit(
+      typed.substr(kCommand.size()), ' ', absl::SkipWhitespace());
+  uint32_t minutes = 0;
+  if (parts.size() != 2 || !absl::SimpleAtoi(parts[1], &minutes) ||
+      minutes < 1 || minutes > 24 * 60) {
+    return std::nullopt;
+  }
+  protocol::Mute mute;
+  mute.set_name(parts[0]);
+  mute.set_minutes(minutes);
+  return mute;
+}
+
 bool GameMasterLine(std::string_view typed, protocol::Input& input) {
   if (std::optional<protocol::Point> place = TeleportPlace(typed)) {
     *input.mutable_teleport() = *std::move(place);
@@ -285,6 +321,14 @@ bool GameMasterLine(std::string_view typed, protocol::Input& input) {
     input.set_gold(*gold);
   } else if (std::optional<std::string> skill = SkillName(typed)) {
     input.set_teach(*std::move(skill));
+  } else if (std::optional<std::string> kicked = NameAfter(typed, "/kick")) {
+    input.set_kick(*std::move(kicked));
+  } else if (std::optional<protocol::Mute> mute = MuteLine(typed)) {
+    *input.mutable_mute() = *std::move(mute);
+  } else if (std::optional<std::string> banned = NameAfter(typed, "/ban")) {
+    input.set_ban(*std::move(banned));
+  } else if (std::optional<std::string> let_in = NameAfter(typed, "/unban")) {
+    input.set_unban(*std::move(let_in));
   } else {
     return false;
   }
@@ -308,6 +352,19 @@ std::optional<protocol::DuelAction> DuelLine(std::string_view typed) {
     action.set_ask(std::string(what));
   }
   return action;
+}
+
+std::optional<protocol::Report> ReportLine(std::string_view typed) {
+  constexpr std::string_view kCommand = "/report ";
+  if (!typed.starts_with(kCommand)) {
+    return std::nullopt;
+  }
+  const std::pair<std::string_view, std::string_view> parts =
+      absl::StrSplit(typed.substr(kCommand.size()), absl::MaxSplits(' ', 1));
+  protocol::Report report;
+  report.set_name(parts.first);
+  report.set_reason(parts.second);
+  return report;
 }
 
 std::size_t ChatWindow::Unread(const std::deque<protocol::Chat>& lines,

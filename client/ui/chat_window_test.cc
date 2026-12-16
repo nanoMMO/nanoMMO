@@ -153,3 +153,9 @@ TEST(ChatWindow, GivesAGameMasterTheItemAfterSlashGive) {
   EXPECT_EQ(potions->item(), "Health Potion");
   EXPECT_EQ(potions->count(), 3u);
 }
+
+TEST(ChatWindow, MutesForAMinuteToADayAfterSlashMute) {
+  EXPECT_EQ(nanommo::MuteLine("/mute bob 1440").value().minutes(), 1440u);
+  EXPECT_FALSE(nanommo::MuteLine("/mute bob 0").has_value());
+  EXPECT_FALSE(nanommo::MuteLine("/mute bob 1441").has_value());
+}

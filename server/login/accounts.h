@@ -32,6 +32,10 @@ class Accounts {
   /// Returns a NotFound error if there's no account by that name.
   absl::StatusOr<Account> Find(const std::string& username);
 
+  /// Whether a game master has banned the account, which an account that's
+  /// gone isn't.
+  absl::StatusOr<bool> Banned(uint32_t id);
+
  private:
   Database& database_;
 };

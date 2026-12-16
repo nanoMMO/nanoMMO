@@ -923,6 +923,9 @@ int main(int argc, char* argv[]) {
         } else if (std::optional<nanommo::protocol::DuelAction> duel =
                        nanommo::DuelLine(*line)) {
           *say.mutable_duel() = *std::move(duel);
+        } else if (std::optional<nanommo::protocol::Report> report =
+                       nanommo::ReportLine(*line)) {
+          *say.mutable_report() = *std::move(report);
         } else if (!connection->world().has_game_master() ||
                    !nanommo::GameMasterLine(*line, say)) {
           say.set_say(*line);

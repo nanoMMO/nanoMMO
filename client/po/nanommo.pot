@@ -265,6 +265,10 @@ msgid "/war and a guild's name asks that guild to war."
 msgstr ""
 
 #: client/ui/chat_window.cc
+msgid "/report, a name and what they did tells the game masters."
+msgstr ""
+
+#: client/ui/chat_window.cc
 msgid "/help shows these again."
 msgstr ""
 
@@ -306,6 +310,22 @@ msgstr ""
 
 #: client/ui/chat_window.cc
 msgid "/learn and a skill's name teaches it to you at once."
+msgstr ""
+
+#: client/ui/chat_window.cc
+msgid "/kick and a name sends that player out of the world."
+msgstr ""
+
+#: client/ui/chat_window.cc
+msgid "/mute, a name and minutes from 1 to 1440 keeps that player from talking."
+msgstr ""
+
+#: client/ui/chat_window.cc
+msgid "/ban and a name keeps that player's account from logging in."
+msgstr ""
+
+#: client/ui/chat_window.cc
+msgid "/unban and a name lets that player's account in again."
 msgstr ""
 
 #: client/ui/chat_window.cc
@@ -1519,6 +1539,10 @@ msgid "You've been away a while. Log in again."
 msgstr ""
 
 #: server/login/login_server.cc
+msgid "This account is banned."
+msgstr ""
+
+#: server/login/login_server.cc
 msgid "That's too many tries. Try again in a minute."
 msgstr ""
 
@@ -1565,6 +1589,46 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: server/net/server.cc
+msgid "Nobody of that name is playing in $0 now."
+msgstr ""
+
+#: server/net/server.cc
+msgid "You've kicked $0 out of $1."
+msgstr ""
+
+#: server/net/server.cc
+msgid "You've muted $0 for $1 minute."
+msgid_plural "You've muted $0 for $1 minutes."
+msgstr[0] ""
+msgstr[1] ""
+
+#: server/net/server.cc
+msgid "You're muted for $0 more minute."
+msgid_plural "You're muted for $0 more minutes."
+msgstr[0] ""
+msgstr[1] ""
+
+#: server/net/server.cc
+msgid "You've banned $0."
+msgstr ""
+
+#: server/net/server.cc
+msgid "You've lifted the ban on $0."
+msgstr ""
+
+#: server/net/server.cc
+msgid "You're doing that too fast."
+msgstr ""
+
+#: server/net/server.cc
+msgid "A report needs a name, then what they did."
+msgstr ""
+
+#: server/net/server.cc
+msgid "You've reported $0 to the game masters."
+msgstr ""
+
+#: server/net/server.cc
 msgid "Campus Martius is closed."
 msgstr ""
 
@@ -1582,14 +1646,6 @@ msgstr ""
 
 #: server/net/server.cc
 msgid "You're crafting too fast."
-msgstr ""
-
-#: server/net/server.cc
-msgid "You're doing that too fast."
-msgstr ""
-
-#: server/net/server.cc
-msgid "Nobody of that name is playing in $0 now."
 msgstr ""
 
 #: server/net/server.cc
@@ -1688,6 +1744,10 @@ msgstr ""
 
 #: server/net/server.cc
 msgid "The duel's off, as the world moves to its next instance."
+msgstr ""
+
+#: server/storage/players.cc
+msgid "Nobody in $0 is called that."
 msgstr ""
 
 #: server/world/guilds.cc

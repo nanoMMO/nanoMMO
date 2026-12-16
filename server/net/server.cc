@@ -79,6 +79,11 @@ constexpr std::chrono::seconds kDuelRefill{1};
 constexpr int kCraftBurst = 3;
 constexpr std::chrono::seconds kCraftRefill{1};
 
+// A report is a row in MySQL, which the tick waits for, so a player can make
+// three at once, and then one a minute.
+constexpr int kReportBurst = 3;
+constexpr std::chrono::minutes kReportRefill{1};
+
 // A lease lasts ten seconds, so renewing each second keeps it through a few
 // renewals that fail.
 constexpr std::chrono::seconds kRenewEvery{1};
@@ -368,6 +373,22 @@ void Server::Accept() {
           if (input.has_craft()) {
             Craft(*id, input.craft());
           }
+          if (input.has_mute()) {
+            Mute(*id, input.mute());
+          }
+          if (input.has_report()) {
+            Report(*id, input.report());
+          }
+          // Last, as a game master can kick or ban themself.
+          if (!input.kick().empty()) {
+            KickOut(*id, input.kick());
+          }
+          if (!input.ban().empty()) {
+            Ban(*id, input.ban(), true);
+          }
+          if (!input.unban().empty()) {
+            Ban(*id, input.unban(), false);
+          }
         }
       };
       const auto on_close = [this, id] {
@@ -487,6 +508,7 @@ uint32_t Server::HandleHello(Session& session, const std::string& bytes) {
   guild_limits_.emplace(*id, TokenBucket(kGuildBurst, kGuildRefill));
   duel_limits_.emplace(*id, TokenBucket(kDuelBurst, kDuelRefill));
   craft_limits_.emplace(*id, TokenBucket(kCraftBurst, kCraftRefill));
+  report_limits_.emplace(*id, TokenBucket(kReportBurst, kReportRefill));
   udp_tokens_[hello.token()] = *id;
   std::cout << player->name << " joined, as player " << *id << ", with lease "
             << *lease << TraceField() << std::endl;
@@ -520,6 +542,7 @@ void Server::Leave(uint32_t id) {
   guild_limits_.erase(id);
   duel_limits_.erase(id);
   craft_limits_.erase(id);
+  report_limits_.erase(id);
   inputs_.Leave(id);
   remembered_.erase(id);
   seen_.erase(id);
@@ -537,6 +560,9 @@ void Server::Leave(uint32_t id) {
 }
 
 void Server::Say(uint32_t id, const std::string& text) {
+  if (Muted(id)) {
+    return;
+  }
   if (!chat_limits_.at(id).Take(std::chrono::steady_clock::now())) {
     metrics_.AddChatLine("refused");
     Notify(id, Msg("You're talking too fast, so nobody heard that."));
@@ -770,6 +796,109 @@ void Server::Teach(uint32_t id, const std::string& skill) {
   }
   std::cout << land.players().at(id).name << " taught themself skill " << skill
             << std::endl;
+}
+
+uint32_t Server::PlayerNamed(std::string_view name) const {
+  for (const auto& [copy_id, copy] : copies_.all()) {
+    for (const auto& [id, player] : copy.world.players()) {
+      if (absl::EqualsIgnoreCase(player.name, name)) {
+        return id;
+      }
+    }
+  }
+  return 0;
+}
+
+void Server::KickOut(uint32_t id, const std::string& name) {
+  if (!GameMaster(id)) {
+    return;
+  }
+  const uint32_t kicked = PlayerNamed(name);
+  if (kicked == 0) {
+    Notify(id, Msg("Nobody of that name is playing in $0 now.", Name(name_)));
+    return;
+  }
+  const std::string& kicked_name = WorldOf(kicked)->players().at(kicked).name;
+  Notify(id,
+         Msg("You've kicked $0 out of $1.", Name(kicked_name), Name(name_)));
+  std::cout << WorldOf(id)->players().at(id).name << " kicked " << kicked_name
+            << std::endl;
+  // Leaving saves them, as it does when they close the game.
+  sessions_.at(kicked)->Close();
+}
+
+void Server::Mute(uint32_t id, const protocol::Mute& mute) {
+  if (!GameMaster(id)) {
+    return;
+  }
+  const uint32_t muted = PlayerNamed(mute.name());
+  if (muted == 0) {
+    Notify(id, Msg("Nobody of that name is playing in $0 now.", Name(name_)));
+    return;
+  }
+  const uint32_t minutes = std::clamp<uint32_t>(mute.minutes(), 1, 24 * 60);
+  mutes_[muted] =
+      std::chrono::steady_clock::now() + std::chrono::minutes(minutes);
+  const std::string& muted_name = WorldOf(muted)->players().at(muted).name;
+  Notify(id, MsgN("You've muted $0 for $1 minute.",
+                  "You've muted $0 for $1 minutes.", minutes, Name(muted_name),
+                  minutes));
+  std::cout << WorldOf(id)->players().at(id).name << " muted " << muted_name
+            << " for " << minutes << " minutes" << std::endl;
+}
+
+bool Server::Muted(uint32_t id) {
+  const auto mute = mutes_.find(id);
+  const auto now = std::chrono::steady_clock::now();
+  if (mute == mutes_.end() || mute->second <= now) {
+    return false;
+  }
+  const auto minutes =
+      std::chrono::ceil<std::chrono::minutes>(mute->second - now).count();
+  metrics_.AddChatLine("refused");
+  Notify(id, MsgN("You're muted for $0 more minute.",
+                  "You're muted for $0 more minutes.", minutes, minutes));
+  return true;
+}
+
+void Server::Ban(uint32_t id, const std::string& name, bool banned) {
+  if (!GameMaster(id)) {
+    return;
+  }
+  if (const absl::Status done = players_.Ban(name_, name, banned); !done.ok()) {
+    Refuse(id, done);
+    return;
+  }
+  Notify(id, banned ? Msg("You've banned $0.", Name(name))
+                    : Msg("You've lifted the ban on $0.", Name(name)));
+  std::cout << WorldOf(id)->players().at(id).name
+            << (banned ? " banned " : " lifted the ban on ") << name
+            << std::endl;
+  if (const uint32_t player = PlayerNamed(name); banned && player != 0) {
+    sessions_.at(player)->Close();
+  }
+}
+
+void Server::Report(uint32_t id, const protocol::Report& report) {
+  if (!report_limits_.at(id).Take(std::chrono::steady_clock::now())) {
+    Notify(id, Msg("You're doing that too fast."));
+    return;
+  }
+  const std::optional<std::string> reason = CleanChat(report.reason());
+  if (!reason) {
+    Notify(id, Msg("A report needs a name, then what they did."));
+    return;
+  }
+  if (const absl::Status kept =
+          players_.Report(name_, id, report.name(), *reason);
+      !kept.ok()) {
+    Refuse(id, kept);
+    return;
+  }
+  Notify(id,
+         Msg("You've reported $0 to the game masters.", Name(report.name())));
+  std::cout << WorldOf(id)->players().at(id).name << " reported "
+            << report.name() << ": " << *reason << std::endl;
 }
 
 void Server::Enlist(uint32_t id, uint32_t npc) {
@@ -1080,20 +1209,12 @@ void Server::Found(uint32_t id, const std::string& name) {
 
 void Server::Ask(uint32_t id, const std::string& name) {
   // They have to be playing here, to see the question.
-  uint32_t asked = 0;
-  std::string asked_name;
-  for (const auto& [copy_id, copy] : copies_.all()) {
-    for (const auto& [other, player] : copy.world.players()) {
-      if (absl::EqualsIgnoreCase(player.name, name)) {
-        asked = other;
-        asked_name = player.name;
-      }
-    }
-  }
+  const uint32_t asked = PlayerNamed(name);
   if (asked == 0) {
     Notify(id, Msg("Nobody of that name is playing in $0 now.", Name(name_)));
     return;
   }
+  const std::string& asked_name = WorldOf(asked)->players().at(asked).name;
   if (members_.contains(asked)) {
     Notify(id, Msg("$0 is in a guild already.", Name(asked_name)));
     return;
@@ -1417,6 +1538,9 @@ void Server::GuildSay(uint32_t id, const std::string& text) {
     Notify(id, Msg("You're in no guild."));
     return;
   }
+  if (Muted(id)) {
+    return;
+  }
   if (!chat_limits_.at(id).Take(std::chrono::steady_clock::now())) {
     metrics_.AddChatLine("refused");
     Notify(id, Msg("You're talking too fast, so nobody heard that."));
@@ -1466,8 +1590,7 @@ void Server::TellGuild(uint32_t guild, const Sentence& news,
 void Server::Refuse(uint32_t id, const absl::Status& why) {
   if (absl::IsUnavailable(why) || absl::IsInternal(why) ||
       absl::IsAborted(why)) {
-    std::cerr << "a guild action of player " << id << " failed: " << why
-              << "\n";
+    std::cerr << "an action of player " << id << " failed: " << why << "\n";
     Notify(id, Msg("That didn't work. Try again."));
     return;
   }

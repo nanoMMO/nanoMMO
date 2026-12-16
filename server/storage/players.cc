@@ -17,6 +17,7 @@
 #include "absl/time/clock.h"
 #include "absl/time/time.h"
 #include "common/content/items.h"
+#include "common/protocol/messages.h"
 #include "common/terrain/lands.h"
 #include "google/protobuf/util/json_util.h"
 #include "server/telemetry/tracing.h"
@@ -921,6 +922,41 @@ absl::StatusOr<int> Players::Duplicates() {
     return absl::InternalError("a count of duplicates that isn't a number");
   }
   return duplicates;
+}
+
+absl::Status Players::Ban(const std::string& world, const std::string& name,
+                          bool banned) {
+  const absl::StatusOr<Result> found = database_.Run(
+      "SELECT account_id FROM players WHERE world = ? AND name = ?",
+      {world, name});
+  if (!found.ok()) {
+    return found.status();
+  }
+  if (found->rows.empty()) {
+    return Refusal(absl::StatusCode::kNotFound,
+                   Msg("Nobody in $0 is called that.", Name(world)));
+  }
+  return database_
+      .Run("UPDATE accounts SET banned = ? WHERE id = ?",
+           {banned ? "1" : "0", found->rows.front().front()})
+      .status();
+}
+
+absl::Status Players::Report(const std::string& world, uint32_t reporter,
+                             const std::string& name,
+                             const std::string& reason) {
+  const absl::StatusOr<Result> kept = database_.Run(
+      "INSERT INTO reports (reporter, reported, reason) "
+      "SELECT ?, id, ? FROM players WHERE world = ? AND name = ?",
+      {absl::StrCat(reporter), reason, world, name});
+  if (!kept.ok()) {
+    return kept.status();
+  }
+  if (kept->affected_rows == 0) {
+    return Refusal(absl::StatusCode::kNotFound,
+                   Msg("Nobody in $0 is called that.", Name(world)));
+  }
+  return absl::OkStatus();
 }
 
 }  // namespace nanommo
