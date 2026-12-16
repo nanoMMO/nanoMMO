@@ -33,3 +33,4 @@ towers { faction: 2 x: 33.2 z: 12.1 kind: 7 }
 towers { faction: 3 x: -27.7 z: 16 kind: 7 }
 towers { faction: 3 x: -33.2 z: 12.1 kind: 7 }
 towers { faction: 3 x: -27.1 z: 22.7 kind: 7 }
+tower_look { stone: 0x8E765EFF cut: 0 }

@@ -106,6 +106,8 @@ class Renderer {
   const std::vector<Cube>& ground() const { return ground_; }
   void set_ground(std::vector<Cube> ground) { ground_ = std::move(ground); }
 
+  void set_tower_look(const campus::TowerLook& look) { tower_look_ = look; }
+
   /// What the last Draw asked the GPU for: the terrain, the trees and the
   /// sea, and apart from those, what it drew into the sun's shadow map.
   struct Work {
@@ -233,6 +235,7 @@ class Renderer {
   std::unique_ptr<ShadowMap> shadow_map_;
   /// What each land has standing on it, such as its campfires and its wall.
   world::World world_;
+  campus::TowerLook tower_look_;
 };
 
 }  // namespace nanommo

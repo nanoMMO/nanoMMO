@@ -16,6 +16,7 @@ struct Args {
   bool udp = true;
   bool offline = false;
   std::optional<std::string> watch;
+  std::string land;
 
   bool operator==(const Args&) const = default;
 };

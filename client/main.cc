@@ -319,6 +319,7 @@ int main(int argc, char* argv[]) {
           telegraphs = nanommo::Telegraphs(content->monsters);
           hotbar = nanommo::Hotbar(content->skills);
           hotbar.Arrange(settings.ui.hotbar);
+          renderer.set_tower_look(content->campus.tower_look());
           if (std::ranges::find(saved, "world.txtpb") != saved.end()) {
             terrain.reset();
           }
@@ -330,7 +331,7 @@ int main(int argc, char* argv[]) {
     if (entering && loading.covered()) {
       if (offline) {
         connection = std::make_unique<nanommo::LocalConnection>(
-            *content, nanommo::Tr("Traveller"));
+            *content, nanommo::Tr("Traveller"), nanommo::LandNamed(args.land));
       } else if (const std::optional<nanommo::protocol::WorldListing>& world =
                      login_screen.world()) {
         std::cout << "nanommo client: entering " << world->name() << " as "

@@ -15,7 +15,7 @@ name its schema for editors and tools that check text protos and complete their 
 | `quests.txtpb` | `quests.proto` | 3 quests | [Quests and recipes](quests.md) |
 | `recipes.txtpb` | `recipes.proto` | 3 recipes | [Quests and recipes](quests.md) |
 | `factions.txtpb` | `factions.proto` | 3 factions | [Factions and Campus Martius](factions.md) |
-| `campus.txtpb` | `campus.proto` | Campus Martius hours, bases, standards, towers | [Factions and Campus Martius](factions.md) |
+| `campus.txtpb` | `campus.proto` | Campus Martius hours, bases, standards, towers and their look | [Factions and Campus Martius](factions.md) |
 | `figures.txtpb` | `figures.proto` | the players' body parts, skins, hair colours and hairs | [Figures and the rig](characters.md) |
 | `rig.txtpb` | `rig.proto` | the skeleton, how it stands, idles, walks, runs and dies, `builds` | [Figures and the rig](characters.md) |
 
@@ -135,7 +135,9 @@ next id, as the Ash Skeleton was, and a monster drops an item once its kind's lo
 files in `data/` in place of the copy beside the client, which lets an editor such as VS Code beside
 the game change the content while it runs. `ContentWatch` (`client/platform/files.h`) compares the
 modification times of the folder's `.txtpb` files twice a second, and once one has changed, the
-client reads and checks the whole folder again with `ReadContent`.
+client reads and checks the whole folder again with `ReadContent`. A land's name after the folder,
+as in `--watch data "Campus Martius"`, starts the offline world in that land, where the battle land
+has its field's standards and towers and the player starts at the first base, in its faction.
 
 | After a save | The client |
 |---|---|

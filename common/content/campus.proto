@@ -45,6 +45,11 @@ message Tower {
   uint32 kind = 4;
 }
 
+message TowerLook {
+  uint32 stone = 1;
+  float cut = 2;
+}
+
 // When each world's Campus Martius opens, for how long, the factions' bases in
 // it, its standards, and the towers by the bases. An admin can open it at
 // other times too, for as long as they like.
@@ -54,4 +59,5 @@ message Campus {
   repeated Base bases = 3;
   repeated Point points = 4;
   repeated Tower towers = 5;
+  TowerLook tower_look = 6;
 }
