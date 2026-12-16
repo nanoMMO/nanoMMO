@@ -267,6 +267,7 @@ uint32_t Copies::Lobby(uint32_t faction) {
                                        .lobby = faction})
                    .first->second;
   copy.world.SetWars(wars_);
+  copy.world.Build(RoomOf(content_->campus.lobby()));
   std::cout << "made faction " << faction << " a lobby" << std::endl;
   return made;
 }

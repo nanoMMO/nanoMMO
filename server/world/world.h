@@ -668,6 +668,8 @@ class World {
   const Field* field() const { return field_.get(); }
   Field* field() { return field_.get(); }
 
+  void Build(Built built) { built_ = std::move(built); }
+
   /// What the monsters cost in the last step.
   const Thinking& thinking() const { return thinking_; }
 
@@ -835,6 +837,7 @@ class World {
   uint32_t next_monster_ = 1;
   /// In Campus Martius, its field's units.
   std::unique_ptr<Field> field_;
+  Built built_;
   std::map<uint32_t, Npc> npcs_;
   uint32_t next_npc_ = 1;
   std::map<uint32_t, Dropped> ground_;

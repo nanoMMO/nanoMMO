@@ -2058,8 +2058,13 @@ void Server::Broadcast() {
   // faction's kills, who holds each standard, and each faction's score and
   // towers standing.
   protocol::Battle battle;
-  if (const int64_t left = closes() - UnixMs() / 1000; left > 0) {
+  const int64_t now = UnixMs() / 1000;
+  if (const int64_t left = closes() - now; left > 0) {
     battle.set_left(static_cast<uint32_t>(left));
+    if (const int64_t fights = this->fights(); fights != 0) {
+      battle.set_lobby(
+          static_cast<uint32_t>(std::max<int64_t>(fights - now, 0)));
+    }
     battle.mutable_kills()->insert(kills_.begin(), kills_.end());
     if (const Field* field = copies_.field(); field != nullptr) {
       battle.mutable_points()->insert(field->holders().begin(),

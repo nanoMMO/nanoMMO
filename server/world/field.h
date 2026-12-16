@@ -6,8 +6,10 @@
 #include <map>
 
 #include "absl/container/flat_hash_map.h"
+#include "common/content/campus.pb.h"
 #include "common/protocol/nanommo.pb.h"
 #include "entt/entity/registry.hpp"
+#include "server/world/walking.h"
 
 namespace nanommo {
 
@@ -83,6 +85,8 @@ struct Razed {};
 /// The tower as the clients know it, a monster of its kind, by the id, at
 /// full health or with none left, and as dead once it's razed.
 protocol::Monster ToProtocol(uint32_t id, const Tower& tower, bool razed);
+
+Built RoomOf(const campus::Room& room);
 
 enum class Phase { kLobby, kFight };
 

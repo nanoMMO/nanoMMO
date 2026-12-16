@@ -101,6 +101,8 @@ in vec3 extent;
 uniform vec4 colDiffuse;
 // Cut stone, from none to all of it.
 uniform float stone;
+uniform sampler2D texture0;
+uniform float tile;
 // The middle of each ball the clouds are made of, x and z, its height, and
 // how wide it is, or 0 for none.
 uniform vec4 clouds[64];
@@ -264,6 +266,13 @@ void main() {
   vec3 lit = colDiffuse.rgb * color.rgb * light;
   if (stone > 0.0 && extent.x > 0.0) {
     lit *= mix(1.0, Stone(facing), stone);
+  }
+  if (tile > 0.0) {
+    vec3 blend = pow(abs(facing), vec3(4.0));
+    blend /= blend.x + blend.y + blend.z;
+    lit *= texture(texture0, world.zy / tile).rgb * blend.x +
+           texture(texture0, world.xz / tile).rgb * blend.y +
+           texture(texture0, world.xy / tile).rgb * blend.z;
   }
   // Wood, which its alpha marks, has a grain along it, in streaks.
   bool wood = abs(color.a * 255.0 - 254.0) < 0.5;
@@ -1058,6 +1067,13 @@ void Renderer::DrawCube(const Cube& cube) const {
   if (cube.stone > 0.0f) {
     SetShaderValue(cube_shader_, stone_at_, &cube.stone, SHADER_UNIFORM_FLOAT);
   }
+  Texture2D& diffuse = model.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture;
+  const Texture2D plain = diffuse;
+  if (cube.texture.id != 0) {
+    diffuse = cube.texture;
+    SetShaderValue(cube_shader_, GetShaderLocation(cube_shader_, "tile"),
+                   &cube.tile, SHADER_UNIFORM_FLOAT);
+  }
   if (cube.drifts) {
     DrawDrifting(model, cube);
   } else {
@@ -1068,6 +1084,12 @@ void Renderer::DrawCube(const Cube& cube) const {
   if (cube.stone > 0.0f) {
     constexpr float kNone = 0.0f;
     SetShaderValue(cube_shader_, stone_at_, &kNone, SHADER_UNIFORM_FLOAT);
+  }
+  if (cube.texture.id != 0) {
+    diffuse = plain;
+    constexpr float kNone = 0.0f;
+    SetShaderValue(cube_shader_, GetShaderLocation(cube_shader_, "tile"),
+                   &kNone, SHADER_UNIFORM_FLOAT);
   }
 }
 

@@ -51,6 +51,7 @@
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/campfires.h"
 #include "client/scenery/gate.h"
+#include "client/scenery/lobby.h"
 #include "client/scenery/standards.h"
 #include "client/sound/ambience.h"
 #include "client/sound/audio.h"
@@ -270,6 +271,7 @@ int main(int argc, char* argv[]) {
   bool trading = false;
   std::optional<nanommo::Terrain> terrain;
   int land = 0;
+  std::optional<nanommo::Lobby> lobby;
   nanommo::FollowCamera camera;
 
   std::unique_ptr<nanommo::Link> connection;
@@ -533,6 +535,16 @@ int main(int argc, char* argv[]) {
 
     if (in_world) {
       const nanommo::protocol::World& world = connection->world();
+      const bool lobbied =
+          nanommo::Lands()[land].battle && world.battle().lobby() > 0;
+      if (lobbied != lobby.has_value()) {
+        if (lobbied) {
+          lobby.emplace(content->campus, *terrain);
+        } else {
+          lobby.reset();
+        }
+        prediction.set_built(lobby ? lobby->built() : nanommo::Built{});
+      }
       // A world's parts fill in its snapshot, whichever frame each comes in.
       interpolation.Add(world, GetTime());
       // Each world from the server puts us where it has us, after the keys it
@@ -566,7 +578,9 @@ int main(int argc, char* argv[]) {
       }
       for (nanommo::Figure& figure : figures) {
         figure.position.y =
-            terrain->Height(figure.position.x, figure.position.z);
+            lobby && lobby->Inside(figure.position.x, figure.position.z)
+                ? lobby->floor()
+                : terrain->Height(figure.position.x, figure.position.z);
       }
       const auto you = std::ranges::find_if(figures, &nanommo::Figure::you);
       dead = you != figures.end() && you->to == nanommo::protocol::MOTION_DEAD;
@@ -623,7 +637,9 @@ int main(int argc, char* argv[]) {
       renderer.set_figures(std::move(figures));
       // Campus Martius has no gates, and its standards change colour as
       // they're taken, so they're built again from the world each frame.
-      if (nanommo::Lands()[land].battle) {
+      if (lobby) {
+        renderer.set_cubes(lobby->cubes());
+      } else if (nanommo::Lands()[land].battle) {
         standards = nanommo::Banners(content->campus, world.battle(),
                                      content->factions);
         renderer.set_cubes(nanommo::StandardCubes(*terrain, standards));

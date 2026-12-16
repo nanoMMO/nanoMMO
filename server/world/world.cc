@@ -1050,9 +1050,10 @@ void World::Respawn(uint32_t id) {
       player.respawn > std::chrono::nanoseconds::zero()) {
     return;
   }
-  // In Campus Martius, at their faction's base, among their own.
+  // In Campus Martius, at their faction's base, among their own, and in a
+  // lobby, in the middle of its room.
   const Place back =
-      Lands()[player.land].battle
+      Lands()[player.land].battle && built_.walls.empty()
           ? BaseOf(content_->campus, player.faction).value_or(Place{})
           : Place{};
   player.x = back.x;
@@ -1650,7 +1651,7 @@ void World::Go(Player& player, float to_x, float to_z, bool run,
   float x = player.x;
   float z = player.z;
   WalkAlong(terrain_, x, z, to_x, to_z, run,
-            std::chrono::duration<float>(time).count());
+            std::chrono::duration<float>(time).count(), &built_);
   // Motion comes from how far it actually went, so that a player pushing
   // against the edge or the sea stands still, instead of walking on the spot.
   const float dx = x - player.x;
@@ -1827,7 +1828,8 @@ void World::Stride(Player& player, const skills::Effect& effect) {
   const float edge = terrain_.edge();
   Walk(terrain_, player.x, player.z,
        std::clamp(player.cast_x + std::sin(player.yaw) * ahead, -edge, edge),
-       std::clamp(player.cast_z + std::cos(player.yaw) * ahead, -edge, edge));
+       std::clamp(player.cast_z + std::cos(player.yaw) * ahead, -edge, edge),
+       &built_);
 }
 
 void World::Land(uint32_t id, Player& player, const skills::Effect& effect,

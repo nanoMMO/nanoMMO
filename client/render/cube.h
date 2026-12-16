@@ -26,6 +26,8 @@ struct Cube {
   /// Floats above where it is, bobbing, turning, and flipping over now and
   /// then, at moments of its own.
   bool drifts = false;
+  Texture2D texture{};
+  float tile = 0.0f;
 };
 
 /// A disc a unit across and a unit tall, around its middle, with flat sides.

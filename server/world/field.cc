@@ -1,7 +1,9 @@
 #include "server/world/field.h"
 
+#include <cmath>
 #include <cstdint>
 #include <map>
+#include <numbers>
 
 namespace nanommo {
 
@@ -47,6 +49,33 @@ protocol::Monster ToProtocol(uint32_t id, const Tower& tower, bool razed) {
   sent.set_health(static_cast<uint32_t>(tower.health));
   sent.set_max_health(static_cast<uint32_t>(tower.max_health));
   return sent;
+}
+
+Built RoomOf(const campus::Room& room) {
+  Built built;
+  if (room.sides() < 3) {
+    return built;
+  }
+  constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
+  const float side = kTurn / static_cast<float>(room.sides());
+  const auto corner = [&room, side](uint32_t i) {
+    const float angle = side * (static_cast<float>(i) + 0.5f);
+    return Place{.x = room.size() * std::sin(angle),
+                 .z = room.size() * std::cos(angle)};
+  };
+  for (uint32_t i = 0; i < room.sides(); ++i) {
+    built.walls.push_back({.from = corner(i),
+                           .to = corner(i + 1),
+                           .thickness = room.wall_thickness()});
+  }
+  for (uint32_t i = 0; i < room.columns(); ++i) {
+    const float angle =
+        kTurn * static_cast<float>(i) / static_cast<float>(room.columns());
+    built.columns.push_back({.at = {.x = room.ring() * std::sin(angle),
+                                    .z = room.ring() * std::cos(angle)},
+                             .radius = room.column_thickness() / 2.0f});
+  }
+  return built;
 }
 
 uint32_t Taker(const Contest& contest) {

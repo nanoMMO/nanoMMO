@@ -783,6 +783,7 @@ message Battle {
   map<uint32, uint32> points = 3;
   map<uint32, uint32> score = 4;
   map<uint32, uint32> towers = 5;
+  optional uint32 lobby = 6;
 }
 
 message FishAction {
