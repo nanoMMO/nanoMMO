@@ -96,8 +96,8 @@ round them
 | 1,200, spread, at 2.5 ticks a second | 3,077 → 630 | 1.58 → 0.81 ms | 0.5% → 0.2% | 343 → 365 ms |
 
 Measured apart from the network, with players standing in the Meadows, the monsters' time in a tick
-was as follows. Finding the watched cells (`Watched`) takes 20 to 50 µs with players spread over many
-cells.
+was as follows. Finding the watched cells (`Watched`), a `std::set` of cells until 0.118.23, took 20
+to 50 µs with players spread over many cells.
 
 | Players | Before | Thinking less | Both changes |
 |---|---|---|---|
