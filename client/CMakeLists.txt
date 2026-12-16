@@ -83,7 +83,12 @@ if(ANDROID)
 else()
   add_executable(nanommo_client main.cc)
 endif()
-target_link_libraries(nanommo_client PRIVATE nanommo_client_core)
+target_link_libraries(nanommo_client PRIVATE
+  nanommo_client_core nanommo_content_pack
+)
+target_compile_definitions(nanommo_client PRIVATE
+  NANOMMO_CONTENT_KEY="${NANOMMO_CONTENT_KEY}"
+)
 add_dependencies(nanommo_client nanommo_client_assets)
 
 # In a browser, a page on WebGL 2 with the client files preloaded, the licensed

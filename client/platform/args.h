@@ -17,6 +17,7 @@ struct Args {
   bool offline = false;
   std::optional<std::string> watch;
   std::string land;
+  std::optional<std::string> pack;
 
   bool operator==(const Args&) const = default;
 };

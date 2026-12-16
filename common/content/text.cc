@@ -44,7 +44,7 @@ absl::Status ParseText(std::string_view text,
 }
 
 absl::StatusOr<std::string> ReadFile(const std::string& path) {
-  std::ifstream file(path);
+  std::ifstream file(path, std::ios::binary);
   if (!file) {
     return absl::NotFoundError(absl::StrCat("couldn't read ", path));
   }

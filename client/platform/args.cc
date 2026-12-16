@@ -20,6 +20,11 @@ bool Udp(std::string_view transport) { return transport == "udp"; }
 }  // namespace
 
 Args ArgsFromCommandLine(std::span<const char* const> words) {
+  if (words.size() > 1 && std::string_view(words[0]) == "--pack") {
+    Args args = ArgsFromCommandLine(words.subspan(2));
+    args.pack = words[1];
+    return args;
+  }
   Args args;
   if (words.empty()) {
     return args;

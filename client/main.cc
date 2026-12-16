@@ -88,6 +88,8 @@
 #include "client/ui/trade_window.h"
 #include "client/ui/trainer_window.h"
 #include "common/content/content.h"
+#include "common/content/pack.h"
+#include "common/content/seal.h"
 #include "common/protocol/settings.h"
 #include "common/protocol/version.h"
 #include "common/terrain/lands.h"
@@ -109,6 +111,9 @@ constexpr float kThere = 0.6f;
 // In seconds: a walk we asked for that stands still after this has ended, as
 // we got there, or something stopped us.
 constexpr float kSetOff = 0.5f;
+
+constexpr nanommo::ContentKey kContentKey =
+    nanommo::KeyFromHex(NANOMMO_CONTENT_KEY).value();
 
 }  // namespace
 
@@ -139,7 +144,9 @@ int main(int argc, char* argv[]) {
   std::optional<Waiting> waiting;
 
   absl::StatusOr<nanommo::Content> content =
-      nanommo::ReadContent(args.watch.value_or(nanommo::ContentFolder()));
+      args.pack
+          ? nanommo::ReadPack(*args.pack, kContentKey)
+          : nanommo::ReadContent(args.watch.value_or(nanommo::ContentFolder()));
   if (!content.ok()) {
     std::cerr << "nanommo client: " << content.status() << "\n";
     return 1;

@@ -26,6 +26,42 @@ target_link_libraries(nanommo_content PUBLIC
   nanommo_terrain protobuf::libprotobuf absl::status absl::statusor absl::strings
 )
 
+set(NANOMMO_CONTENT_KEY "" CACHE STRING
+  "The content pack's key, in 64 hex digits")
+if(NOT NANOMMO_CONTENT_KEY)
+  string(RANDOM LENGTH 64 ALPHABET 0123456789abcdef key)
+  set(NANOMMO_CONTENT_KEY ${key} CACHE STRING
+    "The content pack's key, in 64 hex digits" FORCE)
+endif()
+string(LENGTH "${NANOMMO_CONTENT_KEY}" key_length)
+if(NOT key_length EQUAL 64 OR NOT NANOMMO_CONTENT_KEY MATCHES "^[0-9a-f]+$")
+  message(FATAL_ERROR "NANOMMO_CONTENT_KEY takes 64 hex digits, "
+    "as openssl rand -hex 32 gives")
+endif()
+file(CONFIGURE OUTPUT ${PROJECT_BINARY_DIR}/content.key
+  CONTENT "${NANOMMO_CONTENT_KEY}\n")
+
+add_library(nanommo_content_pack pack.proto pack.cc)
+protobuf_generate(TARGET nanommo_content_pack
+  IMPORT_DIRS ${PROJECT_SOURCE_DIR} PROTOC_OUT_DIR ${PROJECT_BINARY_DIR}
+)
+set_source_files_properties(${CMAKE_CURRENT_BINARY_DIR}/pack.pb.cc
+  PROPERTIES COMPILE_OPTIONS -w
+)
+target_link_libraries(nanommo_content_pack PUBLIC nanommo_content)
+if(EMSCRIPTEN)
+  target_sources(nanommo_content_pack PRIVATE seal_web.cc)
+  target_link_options(nanommo_content_pack INTERFACE -sASYNCIFY)
+else()
+  target_sources(nanommo_content_pack PRIVATE seal.cc)
+  target_link_libraries(nanommo_content_pack PRIVATE OpenSSL::Crypto)
+endif()
+
+if(NOT NANOMMO_CLIENT_ONLY)
+  add_executable(nanommo_pack pack_main.cc)
+  target_link_libraries(nanommo_pack PRIVATE nanommo_content_pack)
+endif()
+
 add_executable(nanommo_content_tests content_test.cc campus_test.cc world_test.cc
   skills_test.cc
 )

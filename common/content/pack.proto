@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package nanommo.pack;
+
+import "common/content/campus.proto";
+import "common/content/factions.proto";
+import "common/content/figures.proto";
+import "common/content/items.proto";
+import "common/content/monsters.proto";
+import "common/content/npcs.proto";
+import "common/content/quests.proto";
+import "common/content/recipes.proto";
+import "common/content/rig.proto";
+import "common/content/skills.proto";
+import "common/content/world.proto";
+
+message Pack {
+  campus.Campus campus = 1;
+  factions.Factions factions = 2;
+  figures.Figures figures = 3;
+  items.Items items = 4;
+  monsters.Monsters monsters = 5;
+  npcs.Npcs npcs = 6;
+  quests.Quests quests = 7;
+  recipes.Recipes recipes = 8;
+  rig.Rig rig = 9;
+  skills.Skills skills = 10;
+  repeated skills.Skill designs = 11;
+  world.World world = 12;
+}
