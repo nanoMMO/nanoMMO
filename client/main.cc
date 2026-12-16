@@ -669,7 +669,7 @@ int main(int argc, char* argv[]) {
           } else if (npc->faction != 0) {
             herald_window.Open(npc->id, npc->name, npc->faction);
           } else if (!npc->quests.empty()) {
-            quest_window.Open(npc->id, npc->name, npc->quests);
+            quest_window.Open(npc->id, npc->kind, npc->name, npc->quests);
           } else {
             trainer_window.Open(npc->id, npc->name, npc->teaches);
           }

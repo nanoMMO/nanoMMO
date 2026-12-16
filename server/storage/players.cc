@@ -220,13 +220,14 @@ Span StartSavingTrades(const std::vector<Redis::Entry>& trades,
   return span;
 }
 
-// A player's quests as one message, which Redis keeps the bytes of, and
-// MySQL the JSON.
+// A player's quests and flags as one message, which Redis keeps the bytes
+// of, and MySQL the JSON.
 protocol::Quests QuestsOf(const Progress& progress) {
   protocol::Quests quests;
   quests.mutable_on()->insert(progress.quests.begin(), progress.quests.end());
   quests.mutable_done()->Add(progress.quests_done.begin(),
                              progress.quests_done.end());
+  quests.mutable_flags()->Add(progress.flags.begin(), progress.flags.end());
   quests.set_revision(progress.quests_revision);
   return quests;
 }
@@ -381,6 +382,7 @@ absl::StatusOr<Player> Players::Load(const std::string& world, uint32_t id) {
   }
   player.quests = {quests.on().begin(), quests.on().end()};
   player.quests_done = {quests.done().begin(), quests.done().end()};
+  player.flags = {quests.flags().begin(), quests.flags().end()};
   player.quests_revision = quests.revision();
   // Their faction is for good: MySQL's, once the saver's taken it there, or
   // Redis's until then. None is empty in both.

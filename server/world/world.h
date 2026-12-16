@@ -79,6 +79,9 @@ struct Player {
   std::map<uint32_t, uint32_t> quests;
   /// The quests they've turned in, which they can't take again.
   std::set<uint32_t> quests_done;
+  /// The flags set on them, by name, which go with their quests. A change to
+  /// them takes the quests to their next revision.
+  std::set<std::string> flags;
   /// Each change to their quests takes this to the next, as a bag's revision
   /// does, so the server can tell when to send them.
   uint32_t quests_revision = 0;

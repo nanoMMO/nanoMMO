@@ -8,6 +8,14 @@
 kinds {
   id: 1
   name: "Guard"
+  lines {
+    text: "Skeletons keep climbing out of the ground by the gate, and the town doesn't sleep well while they do."
+    unless: "cleared_the_gate"
+  }
+  lines {
+    text: "The gate's been quiet since you put those skeletons back in the ground, and the town sleeps better for it."
+    needs: "cleared_the_gate"
+  }
   look {
     color: 0x3E6FD8FF
     skin: 0xF1C49CFF

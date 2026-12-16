@@ -453,8 +453,14 @@ and T opens the quest log (`client/ui/quest_window.h`).
 - Turning in gives the experience, which heals at a new level as a kill does, and the prizes into the
   bag, rolled as loot is. They go into a copy of the bag first, which means a bag without room for
   all of them gets none and the quest waits. A quest turned in is done and can't be taken again.
+- A flag is a short name set on a player. Turning a quest in sets the flags in its `sets`, and a
+  giver gives a quest to a player with the flags in its `needs` and none of those in its `unless`,
+  which `World::TakeQuest` checks, while the client follows the same rule for the `!` and the quest
+  window. An NPC's `lines` show over its quests by that rule too (`Meets`,
+  `common/content/quests.h`).
 - Quests go to their player alone, over TCP, as `World`'s `quests`, those in progress with their
-  kills and those done, on joining and when they change, which moves them to their next revision.
+  kills, those done and the player's flags, on joining and when they change, which moves them to
+  their next revision.
 - They are saved with the rest of the player (see [Saving players](saving.md)).
 
 ## Chat

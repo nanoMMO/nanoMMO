@@ -2742,6 +2742,18 @@ msgctxt "npc 1"
 msgid "Guard"
 msgstr ""
 
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 1"
+msgid "Skeletons keep climbing out of the ground by the gate, and the town doesn't sleep well while they do."
+msgstr ""
+
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 1"
+msgid "The gate's been quiet since you put those skeletons back in the ground, and the town sleeps better for it."
+msgstr ""
+
 #. An NPC's name.
 #: data/npcs.txtpb
 msgctxt "npc 2"

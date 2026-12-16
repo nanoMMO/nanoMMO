@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -55,9 +56,10 @@ std::string Prize(const items::Item& item, uint32_t count) {
 
 }  // namespace
 
-void QuestWindow::Open(uint32_t npc, std::string name,
+void QuestWindow::Open(uint32_t npc, uint32_t kind, std::string name,
                        std::vector<uint32_t> quests) {
   npc_ = npc;
+  kind_ = kind;
   name_ = std::move(name);
   quests_ = std::move(quests);
 }
@@ -79,8 +81,22 @@ std::optional<protocol::Input> QuestWindow::Build(
   BeginPanel(name_.c_str(), &open,
              ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings);
   std::optional<protocol::Input> ask;
+  const std::set<std::string> flags(yours.flags().begin(), yours.flags().end());
+  const npcs::Kind& kind = content_.npcs.kinds.at(kind_);
+  for (const npcs::Line& line : kind.lines()) {
+    if (Meets(flags, line.needs(), line.unless())) {
+      ImGui::TextWrapped("%s", TextOf(kind, line));
+      ImGui::Spacing();
+    }
+  }
   for (const uint32_t id : quests_) {
     const quests::Quest& quest = content_.quests.at(id);
+    const auto on = yours.on().find(id);
+    const bool done = std::ranges::find(yours.done(), id) != yours.done().end();
+    if (on == yours.on().end() && !done &&
+        !Meets(flags, quest.needs(), quest.unless())) {
+      continue;
+    }
     ImGui::PushID(static_cast<int>(id));
     ImGui::PushFont(GetFonts().title, 17.0f);
     ImGui::TextColored(kTitle, "%s", NameOf(quest));
@@ -97,8 +113,7 @@ std::optional<protocol::Input> QuestWindow::Build(
           Prize(content_.items.by_id.at(prize.item()), prize.count()).c_str());
     }
     ImGui::Spacing();
-    const auto on = yours.on().find(id);
-    if (std::ranges::find(yours.done(), id) != yours.done().end()) {
+    if (done) {
       ImGui::TextDisabled("%s", Tr("Done"));
     } else if (on == yours.on().end()) {
       if (GameButton("Take the quest", 0.0f, true)) {
@@ -274,6 +289,7 @@ std::optional<protocol::Input> QuestLog::Build(const protocol::Quests& yours) {
 
 void MarkQuestGivers(std::vector<Figure>& figures, const Content& content,
                      const protocol::Quests& yours) {
+  const std::set<std::string> flags(yours.flags().begin(), yours.flags().end());
   for (Figure& figure : figures) {
     figure.mark = 0;
     for (const uint32_t id : figure.quests) {
@@ -285,7 +301,9 @@ void MarkQuestGivers(std::vector<Figure>& figures, const Content& content,
           figure.mark = '?';
         }
       } else if (figure.mark == 0 &&
-                 std::ranges::find(yours.done(), id) == yours.done().end()) {
+                 std::ranges::find(yours.done(), id) == yours.done().end() &&
+                 Meets(flags, content.quests.at(id).needs(),
+                       content.quests.at(id).unless())) {
         figure.mark = '!';
       }
     }

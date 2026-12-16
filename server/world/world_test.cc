@@ -1766,6 +1766,27 @@ TEST(World, KeepsAQuestWhosePrizesDontFit) {
   EXPECT_FALSE(world.players().at(1).quests_done.contains(1));
 }
 
+TEST(World, GivesAQuestOnceAnotherSetsTheFlagItNeeds) {
+  std::map<uint32_t, nanommo::quests::Quest> quests = nanommo::testing::Bones();
+  quests[2] = quests[1];
+  quests[2].set_id(2);
+  quests[2].add_needs("bones");
+  quests[1].add_sets("bones");
+  nanommo::World world(1, nanommo::Terrain(),
+                       nanommo::testing::With(nanommo::testing::Gear(), {},
+                                              Looted(), std::move(quests)));
+  const uint32_t guard =
+      world.Spawn(nanommo::Npc{.name = "Guard", .kind = 1, .x = 3.0f});
+  nanommo::Player alice = With(1, true);
+  alice.quests[1] = 3;
+  world.Join(1, alice);
+
+  EXPECT_EQ(world.TakeQuest(1, guard, 2).message(),
+            "Nobody here gives that quest.");
+  ASSERT_TRUE(world.TurnIn(1, guard, 1).ok());
+  EXPECT_TRUE(world.TakeQuest(1, guard, 2).ok());
+}
+
 TEST(World, RecordsWhatPlayersDoForTheAnalytics) {
   nanommo::World world(
       1, nanommo::Terrain(),

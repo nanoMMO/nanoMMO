@@ -1071,7 +1071,9 @@ absl::Status World::TakeQuest(uint32_t id, uint32_t npc, uint32_t quest) {
   const auto given = content_->quests.find(quest);
   if (player == players_.end() || giver == npcs_.end() ||
       given == content_->quests.end() ||
-      given->second.giver() != giver->second.kind) {
+      given->second.giver() != giver->second.kind ||
+      !Meets(player->second.flags, given->second.needs(),
+             given->second.unless())) {
     return Refusal(absl::StatusCode::kNotFound,
                    Msg("Nobody here gives that quest."));
   }
@@ -1225,6 +1227,7 @@ absl::Status World::TurnIn(uint32_t id, uint32_t npc, uint32_t quest) {
   }
   player->second.quests.erase(on);
   player->second.quests_done.insert(quest);
+  player->second.flags.insert(done.sets().begin(), done.sets().end());
   ++player->second.quests_revision;
   // Translators: $0 is the quest, and $1 its prizes, as "100 experience and a
   // Bone".

@@ -60,6 +60,10 @@ const char* TextOf(const quests::Quest& quest) {
   return Tr(absl::StrCat("quest ", quest.id()), quest.text().c_str());
 }
 
+const char* TextOf(const npcs::Kind& kind, const npcs::Line& line) {
+  return Tr(absl::StrCat("npc ", kind.id()), line.text().c_str());
+}
+
 const char* NameOf(items::Slot slot) {
   switch (slot) {
     case items::SLOT_MAIN_HAND:

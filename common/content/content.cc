@@ -392,6 +392,7 @@ uint64_t ClientHash(const Content& content) {
     seen.set_talks(kind.talks());
     *seen.mutable_look() = kind.look();
     *seen.mutable_teaches() = kind.teaches();
+    *seen.mutable_lines() = kind.lines();
     Add(hash, seen);
   }
   // The clients show all of a quest, and of a recipe.

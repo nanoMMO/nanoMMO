@@ -106,6 +106,7 @@ Progress ProgressOf(const Player& player, const Return* back) {
                     .items_revision = player.inventory.revision(),
                     .quests = player.quests,
                     .quests_done = player.quests_done,
+                    .flags = player.flags,
                     .quests_revision = player.quests_revision,
                     .faction = player.faction};
   // The dead come back in the middle, at full health, so that's what we keep.

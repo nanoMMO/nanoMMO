@@ -34,6 +34,9 @@ const char* NameOf(items::Slot slot);
 /// What a quest's giver says, giving it.
 const char* TextOf(const quests::Quest& quest);
 
+/// A line of what an NPC says, over its quests.
+const char* TextOf(const npcs::Kind& kind, const npcs::Line& line);
+
 /// So many of a kind of monster, "3 Skeletons", which the template has as its
 /// name after the count, with an s for more than one, as the English does.
 std::string NameOf(const monsters::Kind& kind, uint32_t count);

@@ -397,6 +397,11 @@ def from_content():
             if kind == "quest" and field(each, "text"):
                 add(path, context, field(each, "text"),
                     "What a quest's giver says, giving it.")
+            if kind == "npc":
+                for key, line in each:
+                    if key == "lines" and field(line, "text"):
+                        add(path, context, field(line, "text"),
+                            "What an NPC says, over its quests.")
     return found
 
 

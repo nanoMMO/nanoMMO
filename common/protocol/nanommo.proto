@@ -287,6 +287,8 @@ message Quests {
   map<uint32, uint32> on = 1;
   uint32 revision = 2;
   repeated uint32 done = 3;
+  // The flags set on the player, by name, which go with their quests.
+  repeated string flags = 4;
 }
 
 // Who hears a line: the whole world, or the guild of the one who said it, or

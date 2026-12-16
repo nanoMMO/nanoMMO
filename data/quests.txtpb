@@ -13,6 +13,7 @@ quests {
   kill { monster: 1 count: 3 }
   experience: 150
   prizes { item: 2 count: 2 }
+  sets: "cleared_the_gate"
 }
 
 quests {

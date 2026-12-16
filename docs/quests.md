@@ -19,6 +19,8 @@ craft in [Crafting](gameplay.md#crafting).
 | `giver` | The NPC kind that gives it and takes it back once it is done |
 | `kill` | The `monster` kind it asks for, and how many (`count`) |
 | `experience`, `prizes` | What a player gets for it, with each prize an `item` and a `count` |
+| `sets` | Flags, short names, which turning it in sets on the player |
+| `needs`, `unless` | The flags a player has to have for the giver to give it, and those they mustn't have |
 
 ```protobuf
 --8<-- "data/quests.txtpb"

@@ -21,6 +21,14 @@ message Look {
   repeated uint32 wearing = 7;
 }
 
+// What an NPC says over the quests it gives, to a player with all of the
+// flags it needs and none of those in unless.
+message Line {
+  string text = 1;
+  repeated string needs = 2;
+  repeated string unless = 3;
+}
+
 message Kind {
   // From one, and a kind keeps its id for good.
   uint32 id = 1;
@@ -31,6 +39,7 @@ message Kind {
   // The skills it teaches, by their ids in the skills file. An NPC that
   // teaches is a trainer.
   repeated uint32 teaches = 5;
+  repeated Line lines = 6;
 }
 
 // Where an NPC stands, in metres from the middle of its land, and which way
