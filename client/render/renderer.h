@@ -180,6 +180,7 @@ class Renderer {
   /// outlined, which a figure in the shadow map isn't.
   void DrawFigure(const Figure& figure, bool outlined = true) const;
   void DrawPosed(const Figure& figure, bool outlined) const;
+  void Scatter(const Figure& figure);
   /// How strong the sun's shadows are, from none, while they're off or the
   /// sun's down, to full, once the sun's high enough.
   float ShadowStrength(const Atmosphere& atmosphere) const;

@@ -350,6 +350,19 @@ message Sea {
   float emission = 8;
 }
 
+message Flakes {
+  enum Shape {
+    ASH = 0;
+    LEAF = 1;
+    DUST = 2;
+  }
+  Shape shape = 1;
+  repeated uint32 colors = 2;
+  uint32 edge = 3;
+  uint32 count = 4;
+  float size = 5;
+}
+
 // What each of a biome's surfaces is underfoot.
 message Underfoot {
   Ground sand = 1;
@@ -391,6 +404,7 @@ message Biome {
   uint32 snow = 10;
   uint32 trees = 11;
   Sea sea = 12;
+  Flakes flakes = 25;
   Underfoot underfoot = 13;
   // The chord that greets a player coming in, in hertz.
   repeated float chord = 14;

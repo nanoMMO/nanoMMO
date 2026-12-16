@@ -105,7 +105,7 @@ uniform float stone;
 uniform sampler2D texture0;
 uniform float tile;
 uniform float dissolve;
-const vec3 ember = vec3(1.0, 0.6, 0.25);
+uniform vec3 ember;
 // The middle of each ball the clouds are made of, x and z, its height, and
 // how wide it is, or 0 for none.
 uniform vec4 clouds[64];
@@ -669,6 +669,11 @@ void Renderer::set_terrain(const Terrain& terrain, int land) {
   const Look look = LookOf(land);
   atmosphere_ = look.atmosphere;
   weather_->set_land(terrain, land);
+  const Vector4 ember = ColorNormalize(GetColor(BiomeOf(land).flakes().edge()));
+  for (const Shader& shader : {cube_shader_, character_shader_}) {
+    SetShaderValue(shader, GetShaderLocation(shader, "ember"), &ember,
+                   SHADER_UNIFORM_VEC3);
+  }
   // The ground and the trees have no bones either.
   const world::Land own = LandOf(world_, land);
   chunks_ = LoadChunks(terrain, look, own, land, cube_shader_);
@@ -688,9 +693,26 @@ void Renderer::set_figures(std::vector<Figure> figures) {
     const auto found = now.find(Who(figure));
     if (found == now.end() && !figure.monster && !figure.npc) {
       leaving_.push_back(figure);
+      Scatter(figure);
+    } else if (found != now.end() && figure.dissolve <= 0.0f &&
+               found->second->dissolve > 0.0f) {
+      Scatter(*found->second);
     }
   }
   figures_ = std::move(figures);
+}
+
+void Renderer::Scatter(const Figure& figure) {
+  const float height =
+      figure.monster && figure.height > 0.0f ? figure.height : 1.8f;
+  if (figure.to != protocol::MOTION_DEAD) {
+    weather_->Scatter(figure.position, 0.17f * height, height);
+    return;
+  }
+  const Vector3 ahead = {std::sin(figure.yaw), 0.0f, std::cos(figure.yaw)};
+  weather_->Scatter(
+      Vector3Subtract(figure.position, Vector3Scale(ahead, 0.3f * height)),
+      0.4f * height, 0.3f * height);
 }
 
 void Renderer::set_cel_shading(bool on) {

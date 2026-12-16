@@ -128,6 +128,9 @@ constexpr Swarm kWisps = {
 constexpr Swarm kSparksOffLava = {
     .cell = 3.0f, .reach = 50.0f, .density = 0.3f, .salt = 61};
 
+constexpr float kRelease = 1.0f;
+constexpr float kFlakeLife = 2.4f;
+
 uint32_t Hash(uint32_t x) {
   x ^= x >> 16;
   x *= 0x7FEB352Du;
@@ -327,6 +330,16 @@ Weather::~Weather() { UnloadShader(shader_); }
 void Weather::set_land(const Terrain& terrain, int land) {
   terrain_ = terrain;
   climate_ = BiomeOf(land).climate();
+  flakes_ = BiomeOf(land).flakes();
+  bursts_.clear();
+}
+
+void Weather::Scatter(Vector3 at, float radius, float height) {
+  bursts_.push_back({.at = at,
+                     .radius = radius,
+                     .height = height,
+                     .start = clock_,
+                     .seed = Hash(seed_, ++scattered_)});
 }
 
 void Weather::Update(float seconds, const protocol::Sky& sky, bool on,
@@ -334,6 +347,9 @@ void Weather::Update(float seconds, const protocol::Sky& sky, bool on,
   clock_ += seconds;
   sky_ = sky;
   on_ = on;
+  std::erase_if(bursts_, [this](const Burst& burst) {
+    return clock_ - burst.start > kRelease + kFlakeLife;
+  });
 
   // Rain soaks the ground over a minute or so, and the sun dries it slower.
   const bool raining = on && climate_ == world::CLIMATE_TEMPERATE &&
@@ -415,6 +431,7 @@ float Weather::flash() const { return 0.85f * strike_.near * StrikeLight(); }
 std::vector<Bolt> Weather::TakeBolts() { return std::exchange(bolts_, {}); }
 
 void Weather::Draw(const Camera3D& camera, const Atmosphere& atmosphere) const {
+  DrawFlakes(camera, atmosphere);
   if (!terrain_ || !on_) {
     return;
   }
@@ -678,6 +695,96 @@ void Weather::DrawStrike(const Camera3D& camera) const {
              9.0f * light);
     }
   }
+}
+
+void Weather::DrawFlakes(const Camera3D& camera,
+                         const Atmosphere& atmosphere) const {
+  if (bursts_.empty() || flakes_.colors().empty()) {
+    return;
+  }
+  const Vector3 forward =
+      Vector3Normalize(Vector3Subtract(camera.target, camera.position));
+  const Vector3 right =
+      Vector3Normalize(Vector3CrossProduct(forward, camera.up));
+  const Vector3 up = Vector3CrossProduct(right, forward);
+  const Vector2 wind = {sky_.wind_x(), sky_.wind_z()};
+  const Color edge = GetColor(flakes_.edge());
+  const float size = flakes_.size();
+  std::array<float, 3> lit;
+  for (int c = 0; c < 3; ++c) {
+    lit[c] = atmosphere.ambient[c] + 0.7f * atmosphere.sunlight[c];
+  }
+  SetShaderValue(shader_, GetShaderLocation(shader_, "fogColor"),
+                 atmosphere.sky.data(), SHADER_UNIFORM_VEC3);
+  SetFloat(shader_, "fogNear", atmosphere.fog_near);
+  SetFloat(shader_, "fogFar", atmosphere.fog_far);
+  rlDisableBackfaceCulling();
+  rlDisableDepthMask();
+  BeginShaderMode(shader_);
+  BeginBlendMode(BLEND_ALPHA);
+  SetFloat(shader_, "added", 0.0f);
+  rlBegin(RL_TRIANGLES);
+  for (const Burst& burst : bursts_) {
+    const float age = clock_ - burst.start;
+    for (uint32_t i = 0; i < flakes_.count(); ++i) {
+      const uint32_t h = Hash(burst.seed, i);
+      const float t = age - kRelease * Unit(Hash(h, 1));
+      const float life = kFlakeLife * (0.6f + 0.4f * Unit(Hash(h, 2)));
+      if (t < 0.0f || t > life) {
+        continue;
+      }
+      const float turn = 2.0f * PI * Unit(Hash(h, 3));
+      const float out = burst.radius * std::sqrt(Unit(Hash(h, 4)));
+      const Vector3 from = {burst.at.x + out * std::cos(turn),
+                            burst.at.y + burst.height * Unit(Hash(h, 5)),
+                            burst.at.z + out * std::sin(turn)};
+      const Vector2 gust = Gust(wind, clock_, from);
+      const float puff = 0.6f * (1.0f - std::exp(-3.0f * t));
+      const float drift = t * (0.4f + 0.6f * Unit(Hash(h, 6)));
+      const float phase = 40.0f * Unit(Hash(h, 7));
+      const Vector3 at = {from.x + puff * std::cos(turn) + gust.x * drift +
+                              0.12f * std::sin(clock_ * 2.1f + phase),
+                          from.y + 0.8f * t - 0.3f * t * t,
+                          from.z + puff * std::sin(turn) + gust.y * drift +
+                              0.12f * std::cos(clock_ * 1.7f + phase)};
+      const Color own = GetColor(flakes_.colors(static_cast<int>(
+          Hash(h, 8) % static_cast<uint32_t>(flakes_.colors_size()))));
+      const Color shaded =
+          Shade({lit[0] * own.r / 255.0f, lit[1] * own.g / 255.0f,
+                 lit[2] * own.b / 255.0f},
+                own.a / 255.0f);
+      const float hot = std::max(0.0f, 1.0f - t / 0.4f);
+      const float fade = std::min({t / 0.15f, (life - t) / 0.6f, 1.0f}) *
+                         AwayFromTheEye(at, camera.position);
+      const Color color = Faded(ColorLerp(shaded, edge, hot), fade);
+      const float glow = 1.0f + 2.5f * hot;
+      if (flakes_.shape() == world::Flakes::LEAF) {
+        const float spin = clock_ * (1.5f + 2.0f * Unit(Hash(h, 9))) + phase;
+        const float flutter =
+            0.15f + 0.35f * std::abs(std::cos(clock_ * 4.0f + phase));
+        const Vector3 along =
+            Vector3Add(Vector3Scale(right, size * std::cos(spin)),
+                       Vector3Scale(up, size * std::sin(spin)));
+        const Vector3 across =
+            Vector3Add(Vector3Scale(right, -size * flutter * std::sin(spin)),
+                       Vector3Scale(up, size * flutter * std::cos(spin)));
+        Quad({Vector3Add(at, along), Vector3Add(at, across),
+              Vector3Subtract(at, along), Vector3Subtract(at, across)},
+             color, glow);
+      } else if (flakes_.shape() == world::Flakes::DUST) {
+        Glow(at, size * (1.0f + 1.5f * t), camera.position, right, up, color,
+             glow);
+      } else {
+        Facing(at, size * (0.6f + 0.4f * std::sin(clock_ * 2.7f + phase)),
+               right, up, color, glow);
+      }
+    }
+  }
+  rlEnd();
+  EndBlendMode();
+  EndShaderMode();
+  rlEnableDepthMask();
+  rlEnableBackfaceCulling();
 }
 
 }  // namespace nanommo
