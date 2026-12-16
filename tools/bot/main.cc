@@ -7,9 +7,11 @@
 #include <filesystem>  // NOLINT(build/c++17)
 #include <fstream>
 #include <iostream>
+#include <map>
 #include <memory>
 #include <optional>
 #include <random>
+#include <set>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -72,6 +74,9 @@ constexpr int kTownRead = 10;
 // In a town, how long a bot hunts and challenges when it's asked to.
 constexpr auto kHuntFor = std::chrono::minutes(2);
 constexpr auto kChallengeFor = std::chrono::seconds(60);
+
+constexpr auto kLostFor = std::chrono::seconds(5);
+constexpr auto kSummonEvery = std::chrono::seconds(20);
 
 // The wind a town's keeper sets, by its word, in metres a second from the
 // west.
@@ -477,6 +482,37 @@ class Swarm {
               << (word.empty() ? "" : " " + word) << std::endl;
   }
 
+  void Gather() {
+    if (town_.empty() || keeper_.empty() || streamer_.empty() ||
+        bots_.empty() || !bots_[0]->connected()) {
+      return;
+    }
+    const auto now = std::chrono::steady_clock::now();
+    for (std::size_t i = 1; i < bots_.size(); ++i) {
+      const nanommo::Bot& bot = *bots_[i];
+      if (!bot.connected() || bot.name().empty()) {
+        continue;
+      }
+      const bool summon =
+          bot.lost() >= kLostFor && now - summoned_[bot.name()] >= kSummonEvery;
+      if (!sided_.insert(&bot).second && !summon) {
+        continue;
+      }
+      nanommo::protocol::Input input;
+      input.mutable_side()->set_name(bot.name());
+      input.mutable_side()->set_with(streamer_);
+      if (summon) {
+        summoned_[bot.name()] = now;
+        input.mutable_summon()->set_name(bot.name());
+        input.mutable_summon()->set_to(streamer_);
+      }
+      bots_[0]->Act(input);
+      std::cout << "nanommo bot: " << bot.name()
+                << (summon ? " summoned to " : " sides with ") << streamer_
+                << std::endl;
+    }
+  }
+
   void Add() {
     if (static_cast<int>(bots_.size()) >= count_) {
       adding_ = false;
@@ -601,6 +637,7 @@ class Swarm {
       ReadTown();
     }
     ReadCommands();
+    Gather();
     if (connected != reported_) {
       std::cout << "nanommo bot: " << connected << " of " << count_
                 << " bots connected" << std::endl;
@@ -658,6 +695,8 @@ class Swarm {
   nanommo::protocol::Weather weather_ = nanommo::protocol::WEATHER_CLEAR;
   std::string streamer_ = nanommo::Setting("NANOMMO_TOWN_FOLLOW", "");
   std::string keeper_ = nanommo::Setting("NANOMMO_TOWN_KEEPER", "");
+  std::set<const nanommo::Bot*> sided_;
+  std::map<std::string, std::chrono::steady_clock::time_point> summoned_;
   int reports_ = 0;
   std::chrono::milliseconds gap_;
   nanommo::BotMetrics& metrics_;
