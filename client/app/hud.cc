@@ -21,6 +21,7 @@
 #include "client/ui/quest_window.h"
 #include "client/ui/theme.h"
 #include "common/content/items.h"
+#include "common/terrain/lands.h"
 
 namespace nanommo {
 
@@ -98,7 +99,11 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
     settings_.ui.hotbar = hotbar_.Order();
   }
   LandMap& land_map = windows_.land_map;
-  if (settings_.ui.minimap &&
+  // A land can keep its map to itself, as Campus Martius does in its lobbies
+  // and on its field.
+  const bool mapped = Lands()[land_].minimap;
+  const bool minimap = mapped && settings_.ui.minimap;
+  if (minimap &&
       land_map.DrawMinimap(renderer_.figures(), target_, destination_,
                            Heading(renderer_.camera()),
                            settings_.ui.minimap_turns ? MinimapTurn::kWithCamera
@@ -108,7 +113,7 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
     windows_.map_open = !windows_.map_open;
   }
   // Without the minimap, what goes under it goes up into the corner.
-  const float under = settings_.ui.minimap ? land_map.minimap_bottom() : 0.0f;
+  const float under = minimap ? land_map.minimap_bottom() : 0.0f;
   const float right = layout.minimap.max.x - Ui(6.0f);
   // A touch screen has room for the first quest, under the buttons, while the
   // chat's closed.
@@ -123,7 +128,8 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
     windows_.quest_log.Open();
   }
   // Tab shows the map for as long as it's held, unless M left it open.
-  bool map_held = IsKeyDown(KEY_TAB) && !Typing();
+  bool map_held = mapped && IsKeyDown(KEY_TAB) && !Typing();
+  windows_.map_open = windows_.map_open && mapped;
   if (const std::optional<Place> place = land_map.DrawMap(
           renderer_.figures(), target_, destination_,
           Heading(renderer_.camera()),

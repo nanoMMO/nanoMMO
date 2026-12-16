@@ -20,6 +20,8 @@ class PostProcess {
   PostProcess(const PostProcess&) = delete;
   PostProcess& operator=(const PostProcess&) = delete;
 
+  void Reshade();
+
   /// What's drawn from here goes into the frame, until End, and Draw puts it
   /// on the screen as the settings say.
   void Begin(const GraphicsSettings& graphics);

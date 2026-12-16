@@ -134,6 +134,16 @@ TEST(Layout, InCampusMartiusAPhonesBoardTakesTheCompasssPlace) {
       nanommo::LayOut({1280.0f, 720.0f}, {}, false, 0.75f, true).compass_shown);
 }
 
+TEST(Layout, APhonesBoardTakesTheRoomOfAHiddenMinimap) {
+  const Phone& phone = kPhones[1];
+  const nanommo::Layout shown =
+      nanommo::LayOut(phone.size, phone.safe, true, kPhoneScale, true);
+  const nanommo::Layout hidden =
+      nanommo::LayOut(phone.size, phone.safe, true, kPhoneScale, true, false);
+  EXPECT_GT(hidden.board.max.x, shown.minimap.min.x);
+  EXPECT_LE(shown.board.max.x, shown.minimap.min.x);
+}
+
 TEST(Layout, TellsAPhoneHeldUprightApart) {
   EXPECT_TRUE(
       nanommo::LayOut({393.0f, 852.0f}, {}, true, kPhoneScale, false).portrait);

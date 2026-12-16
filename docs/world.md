@@ -38,6 +38,7 @@ look at a land.
 | `battle` | The land the factions fight in, run by its world's Campus Martius server, of which a world has one |
 | `biome` | Its biome, by name |
 | `gates` | Rings of stones at `x`, `z`, each leading `to` another land, which has a gate back |
+| `minimap` | Whether the client's minimap and map show the land, which they do unless it says `false`, as Campus Martius does, where they would give away the other side in the lobbies and on the field ([The map and the minimap](graphics.md#the-map-and-the-minimap)) |
 
 ## Fields of an island
 
@@ -166,7 +167,7 @@ The terrain test pins a fingerprint of the round island's heights and trees.
 `ParseWorld` refuses the following, with the land's or the biome's name in the message.
 
 - A world without lands, two lands or two biomes with one name, defaults with a name, a seed, a
-  kind, a biome or gates, or a land whose biome isn't in the file.
+  kind, a biome, gates or a `minimap`, or a land whose biome isn't in the file.
 - A first land that is a dungeon or the battle land, or a world without one battle land.
 - A gate to a land that isn't in the file, a gate without a gate back from the land it leads to, or
   a dungeon without a gate, which is its way out.

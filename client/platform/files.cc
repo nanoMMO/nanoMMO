@@ -2,6 +2,7 @@
 
 #include <raylib.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <filesystem>  // NOLINT(build/c++17)
 #include <map>
@@ -17,12 +18,13 @@ namespace {
 constexpr float kBetweenLooks = 0.5f;
 
 std::map<std::string, std::filesystem::file_time_type> TimesIn(
-    const std::string& folder) {
+    const std::string& folder, const std::vector<std::string>& extensions) {
   std::map<std::string, std::filesystem::file_time_type> times;
   std::error_code error;
   for (const std::filesystem::directory_entry& file :
        std::filesystem::directory_iterator(folder, error)) {
-    if (file.path().extension() == ".txtpb") {
+    if (std::ranges::find(extensions, file.path().extension().string()) !=
+        extensions.end()) {
       times[file.path().filename().string()] = file.last_write_time(error);
     }
   }
@@ -48,8 +50,11 @@ bool Readable(const std::string& path) {
   return true;
 }
 
-ContentWatch::ContentWatch(std::string folder)
-    : folder_(std::move(folder)), times_(TimesIn(folder_)) {}
+ContentWatch::ContentWatch(std::string folder,
+                           std::vector<std::string> extensions)
+    : folder_(std::move(folder)),
+      extensions_(std::move(extensions)),
+      times_(TimesIn(folder_, extensions_)) {}
 
 std::vector<std::string> ContentWatch::Saved(float seconds) {
   waited_ += seconds;
@@ -58,7 +63,7 @@ std::vector<std::string> ContentWatch::Saved(float seconds) {
   }
   waited_ = 0.0f;
   std::map<std::string, std::filesystem::file_time_type> times =
-      TimesIn(folder_);
+      TimesIn(folder_, extensions_);
   std::vector<std::string> saved;
   for (const auto& [name, time] : times) {
     if (const auto before = times_.find(name);

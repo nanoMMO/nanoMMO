@@ -17,36 +17,6 @@ namespace nanommo {
 
 namespace {
 
-constexpr const char* kLightVertexShader = R"(#version 330
-in vec3 vertexPosition;
-in vec4 vertexColor;
-uniform mat4 mvp;
-out vec4 color;
-out float depth;
-
-void main() {
-  color = vertexColor;
-  gl_Position = mvp * vec4(vertexPosition, 1.0);
-  depth = gl_Position.w;
-}
-)";
-
-// Light is brighter than white, so that it blooms, and fades into the fog.
-constexpr const char* kLightFragmentShader = R"(#version 330
-in vec4 color;
-in float depth;
-uniform float fogNear;
-uniform float fogFar;
-out vec4 pixel;
-
-const float kBright = 3.0;
-
-void main() {
-  float fog = clamp((depth - fogNear) / (fogFar - fogNear), 0.0, 1.0);
-  pixel = vec4(color.rgb * kBright, color.a * (1.0 - fog));
-}
-)";
-
 // How much of the blade's path a trail shows, in seconds.
 constexpr float kTrail = 0.16f;
 constexpr float kGravity = 9.8f;
@@ -171,7 +141,7 @@ Mesh Gem() {
 
 Fx::Fx(const SkillTable& skills, Shader lit, const ItemTable& items)
     : skills_(skills.by_id),
-      light_(LoadGlsl(kLightVertexShader, kLightFragmentShader)),
+      light_(LoadGlslFiles("fx.vert", "fx.frag")),
       shard_(LoadModelFromMesh(Gem())) {
   shard_.materials[0].shader = lit;
   for (const auto& [id, item] : items.by_id) {

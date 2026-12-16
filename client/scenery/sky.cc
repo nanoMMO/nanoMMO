@@ -23,98 +23,6 @@ constexpr float kHighest = 130.0f;
 // How much of the sun's light a cloud's shadow takes away.
 constexpr float kShade = 0.45f;
 
-// Its colour from the horizon up, then the glow around the sun, and the sun.
-constexpr const char* kDomeVertexShader = R"(#version 330
-in vec3 vertexPosition;
-uniform mat4 mvp;
-out vec3 direction;
-
-void main() {
-  direction = vertexPosition;
-  gl_Position = mvp * vec4(vertexPosition, 1.0);
-}
-)";
-
-constexpr const char* kDomeFragmentShader = R"(#version 330
-in vec3 direction;
-uniform vec3 horizon;
-uniform vec3 zenith;
-uniform vec3 sun;
-uniform vec3 disc;
-uniform float edge;
-uniform float stars;
-uniform float seconds;
-out vec4 pixel;
-
-float Hash(vec2 p) {
-  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
-
-void main() {
-  vec3 look = normalize(direction);
-  vec3 toward = normalize(sun);
-  vec3 color = mix(horizon, zenith, smoothstep(0.0, 0.6, max(look.y, 0.0)));
-  // The stars: the sky cut into cells, as seen looking up, with a star in a
-  // few of them, bright enough to bloom, each twinkling in its own time, and
-  // fewer down by the horizon.
-  if (stars > 0.0 && look.y > 0.0) {
-    vec2 at = look.xz / (look.y + 0.4) * 110.0;
-    vec2 cell = floor(at);
-    if (Hash(cell) > 0.982) {
-      vec2 middle = cell + 0.25 + 0.5 * vec2(Hash(cell + 3.1), Hash(cell + 7.7));
-      float near = 1.0 - smoothstep(0.05, 0.16, length(at - middle));
-      float twinkle = 0.75 + 0.25 * sin(seconds * (2.0 + 3.0 * Hash(cell + 1.3))
-                                        + 40.0 * Hash(cell + 9.1));
-      float bright = 1.2 + 2.2 * Hash(cell + 5.3);
-      color += vec3(0.9, 0.95, 1.0) * stars * near * bright * twinkle
-               * smoothstep(0.02, 0.25, look.y);
-    }
-  }
-  float facing = max(dot(look, toward), 0.0);
-  color += disc * (0.06 * pow(facing, 48.0) + 0.02 * pow(facing, 6.0));
-  // The disc, with its edge smoothed over a few pixels' worth of angle.
-  float inside = smoothstep(edge - 0.00005, edge + 0.00005, dot(look, toward));
-  pixel = vec4(mix(color, disc, inside), 1.0);
-}
-)";
-
-// Lit by the sun face by face, from the faces' own slopes, as everything else
-// in the world is low-poly too, and fading into the horizon far away.
-constexpr const char* kCloudVertexShader = R"(#version 330
-in vec3 vertexPosition;
-uniform mat4 mvp;
-uniform mat4 matModel;
-out vec3 world;
-
-void main() {
-  world = (matModel * vec4(vertexPosition, 1.0)).xyz;
-  gl_Position = mvp * vec4(vertexPosition, 1.0);
-}
-)";
-
-constexpr const char* kCloudFragmentShader = R"(#version 330
-in vec3 world;
-uniform vec3 eye;
-uniform vec3 sun;
-uniform vec3 clouds;
-uniform vec3 horizon;
-uniform float fadeNear;
-uniform float fadeFar;
-out vec4 pixel;
-
-void main() {
-  // A face too small for a pixel has no slope to speak of, and normalizing
-  // nothing gives NaN, which the bloom would spread over the whole picture.
-  vec3 across = cross(dFdx(world), dFdy(world));
-  float size = length(across);
-  vec3 normal = size > 1e-10 ? across / size : vec3(0.0, 1.0, 0.0);
-  float sunlit = max(dot(normal, normalize(sun)), 0.0);
-  vec3 color = clouds * (0.62 + 0.1 * normal.y + 0.42 * sunlit);
-  float far = smoothstep(fadeNear, fadeFar, length(world.xz - eye.xz));
-  pixel = vec4(mix(color, horizon, far), 1.0);
-}
-)";
-
 // The same numbers on every machine, from the seed.
 class Random {
  public:
@@ -146,8 +54,8 @@ void SetFloat(Shader shader, const char* name, float value) {
 }  // namespace
 
 Sky::Sky()
-    : dome_shader_(LoadGlsl(kDomeVertexShader, kDomeFragmentShader)),
-      cloud_shader_(LoadGlsl(kCloudVertexShader, kCloudFragmentShader)),
+    : dome_shader_(LoadGlslFiles("sky.vert", "sky.frag")),
+      cloud_shader_(LoadGlslFiles("clouds.vert", "clouds.frag")),
       dome_(LoadModelFromMesh(GenMeshSphere(1.0f, 24, 32))),
       // Few rings and slices, so that each ball is made of big flat faces.
       puff_(LoadModelFromMesh(GenMeshSphere(1.0f, 5, 7))) {
@@ -160,6 +68,15 @@ Sky::~Sky() {
   UnloadModel(puff_);
   UnloadShader(dome_shader_);
   UnloadShader(cloud_shader_);
+}
+
+void Sky::Reshade() {
+  UnloadShader(dome_shader_);
+  UnloadShader(cloud_shader_);
+  dome_shader_ = LoadGlslFiles("sky.vert", "sky.frag");
+  cloud_shader_ = LoadGlslFiles("clouds.vert", "clouds.frag");
+  dome_.materials[0].shader = dome_shader_;
+  puff_.materials[0].shader = cloud_shader_;
 }
 
 void Sky::Gather(uint32_t seed) {

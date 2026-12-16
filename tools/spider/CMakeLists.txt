@@ -3,7 +3,7 @@ add_library(nanommo_spider_environment environment.cc)
 target_link_libraries(nanommo_spider_environment PUBLIC nanommo_spider)
 
 add_executable(nanommo_spider_view view.cc)
-target_link_libraries(nanommo_spider_view PRIVATE nanommo_spider raylib)
+target_link_libraries(nanommo_spider_view PRIVATE nanommo_spider nanommo_glsl raylib)
 
 add_executable(nanommo_spider_walk walk.cc)
 target_link_libraries(nanommo_spider_walk PRIVATE nanommo_spider_environment)

@@ -7,6 +7,32 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.27 (2026-12-16)
+
+More of the live stream of 16 December (https://www.youtube.com/watch?v=F3595hiEM8s), with the
+client's shaders moved into files of their own and the minimap hidden in Campus Martius. The world
+file gives Campus Martius `minimap: false`, which changes the content hash and needs clients and
+servers built together, while the protocol stays as it was and MySQL stays at V22.
+
+- The client's GLSL is in 22 `.vert` and `.frag` files of its own in `client/shaders`, where it
+  used to sit in string literals in the renderer, the sky, the sea, the weather, the fx, the
+  post-processing and the spider viewer. CMake embeds the files into the client as it builds,
+  through `cmake/embed_shaders.cmake`, and `LoadGlslFiles` loads a pair by their names
+  ([Shaders](docs/graphics.md#shaders)).
+- With `--watch`, a saved `.vert` or `.frag` in `client/shaders` loads again while the game runs,
+  in the renderer, the sky, the sea, the weather, the fx and the post-processing. A pair that
+  doesn't compile is named on standard error and leaves the last of its files that compiled in
+  place, which keeps the game drawing while the file is fixed.
+- A land's `minimap` (26), true unless the land says otherwise, hides the minimap and the map when
+  false, which Campus Martius sets, as they would give away the other side in its lobbies and on
+  its field. M and Tab leave the map shut there, and the HUD's top row takes the minimap's room,
+  which gives the battle board on a phone more width
+  ([The map and the minimap](docs/graphics.md#the-map-and-the-minimap),
+  [Lands and gates](docs/world.md#lands-and-gates)). `ParseWorld` refuses defaults that set it
+  ([Checks](docs/world.md#checks)).
+- Tests check that the build embeds `world.frag` as the file has it, that a phone's battle board
+  takes the room of a hidden minimap, and that the world's defaults can't set `minimap`.
+
 ## 0.118.26 (2026-12-16)
 
 More of the live stream of 16 December (https://www.youtube.com/watch?v=F3595hiEM8s), where the

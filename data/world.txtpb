@@ -184,6 +184,9 @@ lands {
   # Without gates, as players come in at their faction's base, from its
   # herald.
   battle: true
+  # Hidden in the lobbies and on the field, where it would give away the
+  # other side.
+  minimap: false
   biome: "campus"
   clearing: 56
   coast { warp: 25 }

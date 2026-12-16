@@ -49,9 +49,10 @@ struct Layout {
 
 /// Each piece's place on a screen of the size, in its safe area at the
 /// interface scale. On touch the window buttons sit beside the chat's, the
-/// minimap shrinks and in Campus Martius the board takes the compass's place.
+/// minimap shrinks and in Campus Martius the board takes the compass's place,
+/// with the minimap's room as well in a land that hides it.
 Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
-              bool battle);
+              bool battle, bool mapped = true);
 
 /// A card over the whole screen, in the game's look, which asks for the phone
 /// on its side. Its backdrop covers the world, which goes on under it. Time is

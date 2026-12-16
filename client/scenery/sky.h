@@ -33,6 +33,8 @@ class Sky {
   Sky(const Sky&) = delete;
   Sky& operator=(const Sky&) = delete;
 
+  void Reshade();
+
   /// The land's clouds, from its seed, so that a land's clouds are its own,
   /// and the same each time.
   void Gather(uint32_t seed);

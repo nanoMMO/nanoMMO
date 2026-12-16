@@ -28,9 +28,12 @@ class HotReload {
   /// has settled, from the seconds since the last call.
   std::optional<Reloaded> Poll(float seconds);
 
+  bool ShadersSaved(float seconds);
+
  private:
   std::string folder_;
   ContentWatch watch_;
+  ContentWatch shader_watch_;
 };
 
 }  // namespace nanommo

@@ -23,6 +23,8 @@ struct Land {
   /// Whether the factions fight there, on a server of its own, its world's
   /// Campus Martius, while it's open.
   bool battle = false;
+  /// Whether the minimap and the map show it.
+  bool minimap = true;
 };
 
 /// A ring of stones in a land, which takes players to another.

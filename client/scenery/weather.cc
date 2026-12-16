@@ -19,47 +19,6 @@ namespace nanommo {
 
 namespace {
 
-// A quad's colour is its vertices', and its glow above that rides in the first
-// texture coordinate, letting glows past white bloom. Far off it fades into the
-// fog, or out altogether where it's added onto what's behind.
-constexpr const char* kVertexShader = R"(#version 330
-in vec3 vertexPosition;
-in vec2 vertexTexCoord;
-in vec4 vertexColor;
-uniform mat4 mvp;
-out vec4 color;
-out float glow;
-out float depth;
-
-void main() {
-  color = vertexColor;
-  glow = vertexTexCoord.x;
-  gl_Position = mvp * vec4(vertexPosition, 1.0);
-  depth = gl_Position.w;
-}
-)";
-
-constexpr const char* kFragmentShader = R"(#version 330
-in vec4 color;
-in float glow;
-in float depth;
-uniform vec3 fogColor;
-uniform float fogNear;
-uniform float fogFar;
-uniform float added;
-out vec4 pixel;
-
-void main() {
-  float fog = clamp((depth - fogNear) / (fogFar - fogNear), 0.0, 1.0);
-  vec3 lit = color.rgb * glow;
-  if (added > 0.5) {
-    pixel = vec4(lit * (1.0 - fog) * color.a, 1.0);
-  } else {
-    pixel = vec4(mix(lit, fogColor, fog), color.a);
-  }
-}
-)";
-
 // What falls, each in a box around the camera that it fills, from its top
 // down to the ground. Each one lands somewhere new each time round, and
 // starts again at the top.
@@ -323,9 +282,14 @@ void SetFloat(Shader shader, const char* name, float value) {
 
 }  // namespace
 
-Weather::Weather() : shader_(LoadGlsl(kVertexShader, kFragmentShader)) {}
+Weather::Weather() : shader_(LoadGlslFiles("weather.vert", "weather.frag")) {}
 
 Weather::~Weather() { UnloadShader(shader_); }
+
+void Weather::Reshade() {
+  UnloadShader(shader_);
+  shader_ = LoadGlslFiles("weather.vert", "weather.frag");
+}
 
 void Weather::set_land(const Terrain& terrain, int land) {
   terrain_ = terrain;

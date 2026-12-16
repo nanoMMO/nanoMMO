@@ -1,3 +1,19 @@
+file(GLOB shaders CONFIGURE_DEPENDS
+  ${CMAKE_CURRENT_SOURCE_DIR}/shaders/*.vert
+  ${CMAKE_CURRENT_SOURCE_DIR}/shaders/*.frag
+)
+add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/shaders.cc
+  COMMAND ${CMAKE_COMMAND} -DFOLDER=${CMAKE_CURRENT_SOURCE_DIR}/shaders
+    -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/shaders.cc
+    -P ${PROJECT_SOURCE_DIR}/cmake/embed_shaders.cmake
+  DEPENDS ${shaders} ${PROJECT_SOURCE_DIR}/cmake/embed_shaders.cmake
+  COMMENT "Embedding the shaders in shaders.cc"
+  VERBATIM
+)
+add_library(nanommo_glsl render/glsl.cc ${CMAKE_CURRENT_BINARY_DIR}/shaders.cc)
+target_include_directories(nanommo_glsl PUBLIC ${PROJECT_SOURCE_DIR})
+target_link_libraries(nanommo_glsl PUBLIC raylib)
+
 add_library(nanommo_client_core
   settings.proto
   platform/window.cc sound/audio.cc sound/jukebox.cc sound/sound.cc sound/synth.cc sound/foley.cc sound/soundscape.cc sound/soundboard.cc
@@ -5,7 +21,7 @@ add_library(nanommo_client_core
   ui/settings.cc ui/gui.cc ui/menu.cc ui/help_window.cc i18n/names.cc i18n/messages.cc render/renderer.cc
   render/offscreen.cc figures/item_previews.cc render/postprocess.cc render/outline.cc
   platform/args.cc platform/files.cc platform/main_loop_queue.cc net/server_address.cc
-  render/camera.cc render/scene.cc platform/input.cc platform/device.cc platform/touch.cc ui/layout.cc ui/safe_area.cc platform/text_field.cc platform/text_bar.cc render/glsl.cc net/local_connection.cc net/inbox.cc
+  render/camera.cc render/scene.cc platform/input.cc platform/device.cc platform/touch.cc ui/layout.cc ui/safe_area.cc platform/text_field.cc platform/text_bar.cc net/local_connection.cc net/inbox.cc
   ui/login_screen.cc figures/nameplates.cc figures/combat_text.cc ui/player_frame.cc ui/boss_bar.cc ui/battle_board.cc ui/hotbar.cc
   ui/bag_window.cc ui/guild_window.cc ui/trade_window.cc ui/duel_window.cc ui/craft_window.cc net/round_trip.cc net/prediction.cc
   net/interpolation.cc
@@ -28,7 +44,7 @@ target_include_directories(nanommo_client_core PUBLIC
   ${PROJECT_SOURCE_DIR} ${PROJECT_BINARY_DIR}
 )
 target_link_libraries(nanommo_client_core PUBLIC
-  raylib imgui meshoptimizer nanommo_protocol nanommo_content nanommo_inventory nanommo_walking nanommo_terrain
+  nanommo_glsl raylib imgui meshoptimizer nanommo_protocol nanommo_content nanommo_inventory nanommo_walking nanommo_terrain
   nanommo_world asio
   absl::any_invocable absl::memory absl::status absl::statusor absl::strings
 )
@@ -214,7 +230,7 @@ include(CPack)
 
 add_executable(nanommo_client_tests
   ${PROJECT_SOURCE_DIR}/common/content/world_for_tests.cc
-  render/renderer_test.cc scenery/sea_test.cc figures/animator_test.cc figures/characters_test.cc
+  render/glsl_test.cc render/renderer_test.cc scenery/sea_test.cc figures/animator_test.cc figures/characters_test.cc
   figures/moves_test.cc figures/rig_test.cc figures/fx_test.cc figures/telegraphs_test.cc
   figures/figures_test.cc render/picking_test.cc
   sound/jukebox_test.cc sound/sound_test.cc ui/settings_test.cc ui/bag_window_test.cc
@@ -234,6 +250,7 @@ add_dependencies(nanommo_client_tests nanommo_client_assets)
 target_compile_definitions(nanommo_client_tests PRIVATE
   NANOMMO_CONTENT="${PROJECT_SOURCE_DIR}/data"
   NANOMMO_PO="${CMAKE_CURRENT_SOURCE_DIR}/po"
+  NANOMMO_SHADERS="${CMAKE_CURRENT_SOURCE_DIR}/shaders"
 )
 
 include(GoogleTest)

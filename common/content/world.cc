@@ -261,10 +261,10 @@ absl::Status CheckLands(const world::World& world) {
   const world::Land& defaults = world.defaults();
   if (!defaults.name().empty() || defaults.seed() != 0 || defaults.dungeon() ||
       defaults.battle() || !defaults.biome().empty() ||
-      !defaults.gates().empty()) {
+      !defaults.gates().empty() || defaults.has_minimap()) {
     return absl::InvalidArgumentError(
         "the defaults are for all lands' islands, without a name, seed, "
-        "kind, biome or gates");
+        "kind, biome, gates or minimap");
   }
   std::set<std::string> biomes;
   for (const world::Biome& biome : world.biomes()) {
@@ -491,7 +491,8 @@ void UseWorld(const world::World& world) {
     lands.push_back({.name = entry.name(),
                      .seed = entry.seed(),
                      .dungeon = entry.dungeon(),
-                     .battle = entry.battle()});
+                     .battle = entry.battle(),
+                     .minimap = !entry.has_minimap() || entry.minimap()});
     for (const world::Gate& gate : entry.gates()) {
       gates.push_back({.land = land,
                        .place = {.x = gate.x(), .z = gate.z()},
