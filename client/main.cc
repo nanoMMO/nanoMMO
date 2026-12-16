@@ -39,6 +39,7 @@
 #include "client/platform/device.h"
 #include "client/platform/files.h"
 #include "client/platform/input.h"
+#include "client/platform/main_loop_queue.h"
 #include "client/platform/text_field.h"
 #include "client/platform/touch.h"
 #include "client/platform/window.h"
@@ -118,6 +119,15 @@ constexpr nanommo::ContentKey kContentKey =
 
 constexpr bool kPackedContent = NANOMMO_PACK_CONTENT;
 
+/// A login that waits on the player's answer about the authority of the server
+/// at the address, with the authority the client learned there, which Trust
+/// saves.
+struct PendingLogin {
+  nanommo::protocol::LoginRequest request;
+  std::string address;
+  nanommo::ServerAuthority learned;
+};
+
 }  // namespace
 
 int main(int argc, char* argv[]) {
@@ -132,19 +142,13 @@ int main(int argc, char* argv[]) {
   const nanommo::Args args = nanommo::StartedWith(argc, argv);
   const bool started_offline = !nanommo::CanReachServers() || args.offline;
   bool offline = started_offline;
+  nanommo::MainLoopQueue queue;
   // The servers at the address in the login screen's Server row, made as a
   // login first asks for them there.
-  std::unique_ptr<nanommo::Servers> servers;
+  std::shared_ptr<nanommo::Servers> servers;
   std::string servers_at;
-  // A login that waits on the player's answer about the authority of the
-  // server at the address, with the one the client learned there, which
-  // Trust keeps.
-  struct Waiting {
-    nanommo::protocol::LoginRequest request;
-    std::string address;
-    nanommo::ServerAuthority learned;
-  };
-  std::optional<Waiting> waiting;
+  bool connecting = false;
+  std::optional<PendingLogin> waiting;
 
   std::optional<std::string> pack = args.pack;
   if (kPackedContent && !pack && !args.watch) {
@@ -316,6 +320,7 @@ int main(int argc, char* argv[]) {
     nanommo::ReadTouch(layout.controls);
     nanommo::ReadTextFields();
     const bool escape = nanommo::EscapePressed();
+    queue.Run();
     if (settings.ui.language != language) {
       if (const absl::Status used = nanommo::UseLanguage(
               settings.ui.language, nanommo::LanguageFolder());
@@ -391,24 +396,37 @@ int main(int argc, char* argv[]) {
       connection->Poll();
       if (const std::optional<nanommo::protocol::Move>& move =
               connection->move();
-          move && !next) {
-        absl::StatusOr<std::unique_ptr<nanommo::Link>> next_or =
-            servers->Move(*move);
-        if (next_or.ok()) {
-          next = *std::move(next_or);
-          std::cout << "nanommo client: moving to " << move->host() << ":"
-                    << move->port() << '\n';
-        } else {
-          std::cerr << "nanommo client: " << next_or.status() << "\n";
-          // The instance we're on has stopped ticking, so there's nothing left
-          // to play here.
-          connection.reset();
-          login_screen.ShowError(
-              nanommo::Tr("Lost the connection to the server."));
-        }
+          move && !next && !connecting) {
+        connecting = true;
+        queue.Start(
+            [servers, move = *move] { return servers->Move(move); },
+            [&connecting, &connection, &next, &login_screen, move = *move](
+                absl::StatusOr<std::unique_ptr<nanommo::Link>> next_or) {
+              connecting = false;
+              if (!connection) {
+                return;
+              }
+              if (const std::optional<nanommo::protocol::Move>& asked =
+                      connection->move();
+                  !asked || asked->token() != move.token()) {
+                return;
+              }
+              if (next_or.ok()) {
+                next = *std::move(next_or);
+                std::cout << "nanommo client: moving to " << move.host() << ":"
+                          << move.port() << '\n';
+              } else {
+                std::cerr << "nanommo client: " << next_or.status() << "\n";
+                // The instance we're on has stopped ticking, so there's
+                // nothing left to play here.
+                connection.reset();
+                login_screen.ShowLost(
+                    nanommo::Tr("Lost the connection to the server."));
+              }
+            });
       }
-      // We go over once the next instance has sent us our world, so that the
-      // world stays on the screen.
+      // Switch to the next instance once it has sent our world, which keeps
+      // the loading screen up until then.
       if (next) {
         next->Poll();
         if (next->world().you() != 0) {
@@ -420,13 +438,13 @@ int main(int argc, char* argv[]) {
         } else if (!next->connected()) {
           next.reset();
           connection.reset();
-          login_screen.ShowError(
+          login_screen.ShowLost(
               nanommo::Tr("Lost the connection to the server."));
         }
       }
-      if (connection && !next && !connection->connected()) {
+      if (connection && !next && !connecting && !connection->connected()) {
         connection.reset();
-        login_screen.ShowError(
+        login_screen.ShowLost(
             nanommo::Tr("Lost the connection to the server."));
       }
     }
@@ -515,7 +533,7 @@ int main(int argc, char* argv[]) {
         target_player = 0;
         destination.reset();
         loading.Lift();
-      } else if (!arrived || new_land) {
+      } else if (!arrived || new_land || next || connecting) {
         loading.Cover();
       } else if (loading.covering()) {
         loading.Lift();
@@ -1149,6 +1167,7 @@ int main(int argc, char* argv[]) {
       switch (menu.Build(settings, &reset_hotbar, windows)) {
         case nanommo::Menu::Choice::kLogOut:
           connection.reset();
+          next.reset();
           offline = started_offline;
           break;
         case nanommo::Menu::Choice::kQuit:
@@ -1162,6 +1181,7 @@ int main(int argc, char* argv[]) {
       }
     } else if (!connection && !entering && !offline) {
       login_screen.set_server_note(nanommo::ServerNote(login_screen.server()));
+      login_screen.set_connecting(connecting);
       std::optional<nanommo::protocol::LoginRequest> request =
           login_screen.Build();
       offline = login_screen.TakeOffline();
@@ -1189,87 +1209,109 @@ int main(int argc, char* argv[]) {
         request.reset();
         login_screen.ShowError(std::string(answered.message()));
       }
-      // The authority the server at the address sends now, for the player to
-      // compare with what its owner hands out, beside the one they trusted
-      // before, if there's one, while the login waits.
-      const auto ask =
-          [&](nanommo::protocol::LoginRequest asked, const std::string& address,
-              const std::optional<nanommo::SavedAuthority>& trusted) {
-            absl::StatusOr<nanommo::ServerAuthority> met =
-                nanommo::LearnServerAuthority(address);
-            if (!met.ok()) {
-              login_screen.ShowError(
-                  absl::Substitute(nanommo::Tr("Couldn't reach the server: $0"),
-                                   met.status().message()));
-              return;
-            }
-            if (trusted) {
-              login_screen.ShowChanged(address, trusted->day,
-                                       trusted->fingerprint, met->fingerprint);
-            } else {
-              login_screen.AskTrust(address, met->fingerprint);
-            }
-            waiting = Waiting{.request = std::move(asked),
-                              .address = address,
-                              .learned = *std::move(met)};
-          };
-      // The servers are made again for another address, and an address that
-      // isn't one is the player's to put right.
-      if (request && (!servers || login_screen.server() != servers_at)) {
-        absl::StatusOr<std::unique_ptr<nanommo::Servers>> created =
-            nanommo::Servers::Create(login_screen.server(), args.udp);
-        if (created.ok()) {
-          servers = *std::move(created);
-          servers_at = login_screen.server();
-        } else if (absl::IsNotFound(created.status()) ||
-                   absl::IsDataLoss(created.status())) {
-          // A server the client hasn't met, or one whose saved authority
-          // holds no certificate, which the player is asked about again.
-          ask(*std::move(request), login_screen.server(),
-              nanommo::TrustedFor(login_screen.server()));
-          request.reset();
-        } else {
-          servers.reset();
-          request.reset();
-          login_screen.ShowError(
-              absl::IsInvalidArgument(created.status())
-                  ? std::string(created.status().message())
-                  : absl::Substitute(
-                        nanommo::Tr("Couldn't reach the server: $0"),
-                        created.status().message()));
-        }
-      }
-      if (request) {
-        absl::StatusOr<nanommo::protocol::LoginReply> reply =
-            servers->Ask(*request);
-        const std::optional<nanommo::SavedAuthority> trusted =
-            absl::IsUnauthenticated(reply.status())
-                ? nanommo::TrustedFor(servers_at)
-                : std::nullopt;
-        if (trusted) {
-          // Another authority than the one the player trusted, which is
-          // theirs to decide on, with the server's owner.
-          ask(*std::move(request), servers_at, trusted);
-        } else if (!reply.ok()) {
-          login_screen.ShowError(
-              absl::Substitute(nanommo::Tr("Couldn't reach the server: $0"),
-                               reply.status().message()));
-        } else {
-          // The Server row starts with the address of the last login that
-          // succeeded, once the settings are saved.
-          if (!request->username().empty() && reply->ok()) {
-            settings.servers.last = servers_at;
-          }
-          // A token for the character picked: into its world, behind the
-          // loading screen. Anything else, the screen shows.
-          if (request->enter() && reply->ok()) {
-            entering = reply->token();
-            world_name = login_screen.world()->name();
-            loading.Cover();
-          } else {
-            login_screen.Show(*reply);
-          }
-        }
+      if (request && !connecting) {
+        struct Asked {
+          std::shared_ptr<nanommo::Servers> servers;
+          absl::Status made;
+          absl::StatusOr<nanommo::protocol::LoginReply> reply;
+          std::optional<absl::StatusOr<nanommo::ServerAuthority>> met;
+          std::optional<nanommo::SavedAuthority> trusted;
+        };
+        const std::string address = login_screen.server();
+        connecting = true;
+        queue.Start(
+            [servers = address == servers_at ? servers : nullptr, address,
+             udp = args.udp, request = *request] {
+              Asked asked;
+              asked.servers = servers;
+              // The servers are made again for another address, and an
+              // address that isn't one is the player's to put right.
+              if (!asked.servers) {
+                absl::StatusOr<std::unique_ptr<nanommo::Servers>> created =
+                    nanommo::Servers::Create(address, udp);
+                if (absl::IsNotFound(created.status()) ||
+                    absl::IsDataLoss(created.status())) {
+                  // A server the client hasn't met, or one whose saved
+                  // authority holds no certificate, which the player is asked
+                  // about again.
+                  asked.met = nanommo::LearnServerAuthority(address);
+                  asked.trusted = nanommo::TrustedFor(address);
+                  return asked;
+                }
+                if (!created.ok()) {
+                  asked.made = created.status();
+                  return asked;
+                }
+                asked.servers = *std::move(created);
+              }
+              asked.reply = asked.servers->Ask(request);
+              if (absl::IsUnauthenticated(asked.reply.status())) {
+                asked.trusted = nanommo::TrustedFor(address);
+              }
+              // Another authority than the one the player trusted, which is
+              // theirs to decide on, with the server's owner.
+              if (asked.trusted) {
+                asked.met = nanommo::LearnServerAuthority(address);
+              }
+              return asked;
+            },
+            [&connecting, &servers, &servers_at, &waiting, &login_screen,
+             &settings, &entering, &world_name, &loading, address,
+             request = *request](Asked asked) {
+              connecting = false;
+              servers = std::move(asked.servers);
+              servers_at = address;
+              // The authority the server at the address sends now, for the
+              // player to compare with what its owner hands out, beside the
+              // one they trusted before, if there's one, while the login
+              // waits.
+              if (asked.met) {
+                if (!asked.met->ok()) {
+                  login_screen.ShowError(absl::Substitute(
+                      nanommo::Tr("Couldn't reach the server: $0"),
+                      asked.met->status().message()));
+                  return;
+                }
+                if (asked.trusted) {
+                  login_screen.ShowChanged(address, asked.trusted->day,
+                                           asked.trusted->fingerprint,
+                                           (*asked.met)->fingerprint);
+                } else {
+                  login_screen.AskTrust(address, (*asked.met)->fingerprint);
+                }
+                waiting = PendingLogin{.request = request,
+                                       .address = address,
+                                       .learned = **std::move(asked.met)};
+              } else if (!asked.made.ok()) {
+                login_screen.ShowError(
+                    absl::IsInvalidArgument(asked.made)
+                        ? std::string(asked.made.message())
+                        : absl::Substitute(
+                              nanommo::Tr("Couldn't reach the server: $0"),
+                              asked.made.message()));
+              } else if (!asked.reply.ok()) {
+                login_screen.ShowError(absl::Substitute(
+                    nanommo::Tr("Couldn't reach the server: $0"),
+                    asked.reply.status().message()));
+              } else {
+                // The Server row starts with the address of the last login
+                // that succeeded, once the settings are saved.
+                if (!request.username().empty() && asked.reply->ok()) {
+                  settings.servers.last = servers_at;
+                }
+                // A token for the character picked: into its world, behind
+                // the loading screen. Anything else, the screen shows.
+                const std::optional<nanommo::protocol::WorldListing>& world =
+                    login_screen.world();
+                if (request.enter() && asked.reply->ok() && world) {
+                  entering = asked.reply->token();
+                  world_name = world->name();
+                  loading.Cover();
+                } else {
+                  login_screen.Show(*asked.reply);
+                }
+              }
+            });
       }
     }
     // Offline, there's nothing to log in to, so we go straight in, and

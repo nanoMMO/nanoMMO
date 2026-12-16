@@ -120,8 +120,12 @@ bool LabelledField(const char* label, float column, const char* id,
   return TextField(id, hint, text, flags);
 }
 
-void ShowErrorText(const std::string& error) {
-  if (!error.empty()) {
+// Under a panel's buttons, Connecting… while the client asks the servers on
+// another thread, or else the last error, while there is one.
+void ShowStatus(const std::string& error, bool connecting) {
+  if (connecting) {
+    ImGui::Text(ICON_FA_HOURGLASS " %s", Tr("Connecting…"));
+  } else if (!error.empty()) {
     ImGui::PushTextWrapPos(0.0f);
     ImGui::TextColored({1.0f, 0.45f, 0.4f, 1.0f},
                        ICON_FA_TRIANGLE_EXCLAMATION " %s", error.c_str());
@@ -368,21 +372,32 @@ std::optional<protocol::LoginRequest> LoginScreen::Build() {
                  screen.y - safe.bottom - extent.y - Ui(kCornerMargin)},
                 colors::kFaint, version.c_str());
 
+  if (!lost_.empty()) {
+    BuildLost();
+    return std::nullopt;
+  }
+  ImGui::BeginDisabled(connecting_);
+  std::optional<protocol::LoginRequest> request;
   switch (step_) {
     case Step::kAccount:
       if (question_) {
         BuildQuestion();
-        return std::nullopt;
+      } else {
+        request = BuildAccount();
       }
-      return BuildAccount();
+      break;
     case Step::kWorlds:
-      return BuildWorlds();
+      request = BuildWorlds();
+      break;
     case Step::kCharacters:
-      return BuildCharacters();
+      request = BuildCharacters();
+      break;
     case Step::kCreate:
-      return BuildCreate();
+      request = BuildCreate();
+      break;
   }
-  return std::nullopt;
+  ImGui::EndDisabled();
+  return request;
 }
 
 void LoginScreen::Show(const protocol::LoginReply& reply) {
@@ -540,7 +555,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
       ImGui::PopStyleColor();
     }
   }
-  ShowErrorText(error_);
+  ShowStatus(error_, connecting_);
   EndPanel();
   ImGui::PopStyleVar();
 
@@ -630,6 +645,19 @@ void LoginScreen::BuildQuestion() {
   }
 }
 
+void LoginScreen::BuildLost() {
+  PlaceMiddlePanel(420.0f);
+  BeginPanel("##lost", nullptr, kWindowFlags);
+  ImGui::TextWrapped(ICON_FA_LINK_SLASH " %s", lost_.c_str());
+  ImGui::Spacing();
+  const bool on = GameButton("Continue", -1.0f, true);
+  EndPanel();
+  ImGui::PopStyleVar();
+  if (on) {
+    lost_.clear();
+  }
+}
+
 std::optional<protocol::LoginRequest> LoginScreen::BuildWorlds() {
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   ImGui::SetNextWindowPos({screen.x / 2.0f, screen.y * 0.5f}, ImGuiCond_Always,
@@ -682,7 +710,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildWorlds() {
   refresh = GameButton("Refresh", third) || refresh;
   ImGui::SameLine();
   pick = GameButton("Continue", third, true) || pick;
-  ShowErrorText(error_);
+  ShowStatus(error_, connecting_);
   EndPanel();
 
   if (log_out) {
@@ -788,7 +816,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCharacters() {
                                kCharactersPerWorld)
                   .c_str());
   }
-  ShowErrorText(error_);
+  ShowStatus(error_, connecting_);
   EndPanel();
   ImGui::PopStyleVar();
 
@@ -896,7 +924,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
   }
   ImGui::SameLine();
   const bool create = GameButton("Create", half, true) || named;
-  ShowErrorText(error_);
+  ShowStatus(error_, connecting_);
   EndPanel();
   ImGui::PopStyleVar();
 

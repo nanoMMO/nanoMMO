@@ -93,9 +93,12 @@ players over to its next instance instead.
   with. Tokens are one-time and the hello token is spent, which makes the world issue one per move, in
   Redis like the login server's. It then waits up to ten seconds for its clients to leave and stops.
 - Without a next instance a world stops as before.
-- The client connects to the next instance when it gets the `Move` and keeps drawing its current world
-  until the next instance sends one, then switches and closes the old connection, which lets the old
-  instance stop.
+- The client connects to the next instance on a thread of its own when it gets the `Move`, covers the
+  world with the loading screen until the next instance sends one, then switches and closes the old
+  connection, which lets the old instance stop (see
+  [The loading screen](graphics.md#the-loading-screen)). A next instance it can't reach, or one that
+  drops it before sending the world, takes the player to the login screen under a panel saying the
+  connection was lost.
 
 In Compose each world has a next instance in the `next` profile, `server-next` on 7877 and
 `frost-next` on 7887, which `docker compose up` leaves out. On Compose's network a next instance also

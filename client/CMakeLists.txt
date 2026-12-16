@@ -4,7 +4,7 @@ add_library(nanommo_client_core
   sound/ambience.cc scenery/atmosphere.cc scenery/daylight.cc scenery/weather.cc
   ui/settings.cc ui/gui.cc ui/menu.cc ui/help_window.cc i18n/names.cc i18n/messages.cc render/renderer.cc
   render/offscreen.cc figures/item_previews.cc render/postprocess.cc render/outline.cc
-  platform/args.cc platform/files.cc net/server_address.cc
+  platform/args.cc platform/files.cc platform/main_loop_queue.cc net/server_address.cc
   render/camera.cc render/scene.cc platform/input.cc platform/device.cc platform/touch.cc ui/layout.cc ui/safe_area.cc platform/text_field.cc platform/text_bar.cc render/glsl.cc net/local_connection.cc net/inbox.cc
   ui/login_screen.cc figures/nameplates.cc figures/combat_text.cc ui/player_frame.cc ui/boss_bar.cc ui/battle_board.cc ui/hotbar.cc
   ui/bag_window.cc ui/guild_window.cc ui/trade_window.cc ui/duel_window.cc ui/craft_window.cc net/round_trip.cc net/prediction.cc
@@ -30,7 +30,7 @@ target_include_directories(nanommo_client_core PUBLIC
 target_link_libraries(nanommo_client_core PUBLIC
   raylib imgui meshoptimizer nanommo_protocol nanommo_content nanommo_inventory nanommo_walking nanommo_terrain
   nanommo_world asio
-  absl::memory absl::status absl::statusor absl::strings
+  absl::any_invocable absl::memory absl::status absl::statusor absl::strings
 )
 # The servers are over sockets on a computer, and through the gateway over a
 # WebSocket in a browser, which gives a page no sockets.
@@ -218,8 +218,8 @@ add_executable(nanommo_client_tests
   net/round_trip_test.cc net/prediction_test.cc net/interpolation_test.cc i18n/messages_test.cc
   scenery/daylight_test.cc sound/ambience_test.cc ui/herald_window_test.cc ui/battle_board_test.cc
   platform/touch_test.cc ui/layout_test.cc platform/text_field_test.cc
-  platform/args_test.cc platform/files_test.cc platform/text_bar_test.cc net/server_address_test.cc
-  net/authorities_test.cc scenery/trees_test.cc scenery/rocks_test.cc figures/swords_test.cc
+  platform/args_test.cc platform/files_test.cc platform/text_bar_test.cc platform/main_loop_queue_test.cc
+  net/server_address_test.cc net/authorities_test.cc scenery/trees_test.cc scenery/rocks_test.cc figures/swords_test.cc
 )
 target_link_libraries(nanommo_client_tests PRIVATE nanommo_client_core GTest::gtest_main)
 add_dependencies(nanommo_client_tests nanommo_client_assets)
