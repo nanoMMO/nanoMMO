@@ -7,6 +7,56 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.20 (2026-12-16)
+
+The third live stream's code, from "devlog - Coding Silently an MMO - Adding Features (no commentary)"
+(https://www.youtube.com/watch?v=HApSXdHWyWU), which worked through the series' list of tasks. The
+content hash and the protocol change, so clients and servers are built together, and MySQL takes
+V19 to V22.
+
+- Game masters give themselves items with `/give`, gold with `/gold` and a skill with `/learn`, by
+  name or id, and offline play makes the player the world's game master with all three.
+- A minor and a greater health potion, and a strength potion that adds 10 damage for a minute, drop
+  from monsters and have recipes.
+- Trees whose leaves hung into the camera stand on a bare trunk with their lowest leaves 10 m up,
+  under half as many trees grow, and a lifted tree's trunk is as much thicker as it grew taller.
+- The login server limits logins and new accounts with a network token bucket per address and one
+  per account, counts those turned away in `nanommo_login_limited_total` and alerts with
+  `LoginsLimited` when many are ([Accounts](docs/accounts.md)).
+- A session lets its client go once over a megabyte waits to be sent to it, which
+  `nanommo_clients_stalled_total` counts, where the outbox grew without a bound.
+- Prometheus scrapes MySQL through the MySQL server exporter, with a dashboard, and probes the
+  website's health check through the blackbox exporter, with a dashboard and the `WebsiteDown`
+  alert.
+- The bag holds 36 items in six rows of six, with a margin round each picture in its slot.
+- The character selection screen shows the whole character and its sword on a square stage, without
+  the name and level the list beside it has.
+- The game's events (loot, skills learnt, gifts, refusals, guild and land news) have a window of
+  their own above the menu buttons, apart from the chat, which the settings open again once closed.
+- Quests set flags on a player when turned in, and quests and NPC dialogue lines can ask for a flag
+  or its absence. The Guard's line changes once "Bones by the Gate" is done.
+- A second sword goes in the off hand, drawn in the left hand, and adds half its damage to each
+  blow.
+- Game masters kick, mute, ban and lift bans, and players report others with `/report`, which
+  the website's Reports page lists for admin accounts to mark handled (V19 bans and reports, V20
+  `accounts.admin`).
+- Armoursmithing, weaponsmithing and alchemy earn their own experience and levels, which their
+  recipes need and the crafting window shows.
+- Players design skills of their own with `/design`, from a shape, an element and a modifier, whose
+  numbers the server works out from the parts, with burns and chills on monsters (V21 the designs'
+  names).
+- A webshop on the website sells items for a character's gold, which the world server takes as it
+  delivers them in game, on joining or within ten seconds (V22 `deliveries`).
+- `--watch data` plays offline on a data folder and reloads the content when a file is saved,
+  keeping the old content and naming the first error when one fails to parse
+  ([Content](docs/content.md)). With `"Campus Martius"` after it, the battle map's towers take
+  their stone and cut from the campus file the same way.
+- A slash command the game doesn't know brings up the list of those it does, and stays out of the
+  chat.
+- The bot's town mode has a character for each viewer's name stroll round the first land's town,
+  takes commands from a file, and lets viewers duel, hunt near the town and change the wind, while
+  its keeper says the weather. Alloy collects the logs of the Compose project it runs in.
+
 ## 0.118.19 (2026-12-15)
 
 - The terrain tests parse the world file without putting its lands in `Lands()` and `Gates()` a

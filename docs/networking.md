@@ -227,6 +227,14 @@ With 500 bots spread over the island, on an Apple M4 Pro, a client gets 63 KB a 
 ([Benchmarking](benchmarking.md#what-the-budget-saves)). There the budget holds back about two thirds
 of the players and monsters in a world. With 10 bots, or 100 at war, it holds back next to none.
 
+## A client that stops reading
+
+A session queues what it sends a client over TCP in its outbox until the socket takes it. A client
+that stops reading would grow that queue, and the world's memory with it, so a session lets its
+client go once over a megabyte waits (`kMostWaiting` in `server/net/session.h`). The world logs the
+player it let go and counts it in `nanommo_clients_stalled_total` ([Monitoring](monitoring.md)), and
+the player is saved as on a normal quit.
+
 ## A duel's messages
 
 A duel ([Gameplay](gameplay.md#duels)) lets one client's input hurt another player. The server keeps
