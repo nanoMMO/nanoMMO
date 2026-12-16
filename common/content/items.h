@@ -35,6 +35,10 @@ uint32_t CountOf(const items::Stack& stack);
 /// The slot's name, as a player would say it, such as "main hand".
 std::string_view SlotName(items::Slot slot);
 
+/// Whether the item goes in the slot, which is its own slot, or the off hand
+/// for a weapon held as a second one.
+bool GoesIn(const items::Item& item, items::Slot slot);
+
 }  // namespace nanommo
 
 #endif  // NANOMMO_COMMON_CONTENT_ITEMS_H_

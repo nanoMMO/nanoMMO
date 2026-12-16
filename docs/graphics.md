@@ -80,6 +80,9 @@ to a point.
 - The sword is scaled to its length in the file (a metre for the first) and held at its grip point
   (a sixth of the way up), placed each frame along the knuckles of the right hand bone, blade out
   past the thumb and leaning a little towards the fingers.
+- A second sword, worn in the off hand, sits in the left hand bone as the mirror image of the first,
+  which leans it towards the fingers of that hand, and the copies a fast move leaves behind hold it
+  as well.
 
 #### Movement
 

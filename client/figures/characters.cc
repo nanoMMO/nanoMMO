@@ -69,6 +69,7 @@ Bend Partly(const Bend& bend, float share) {
 constexpr float kFigureHeight = 1.8f;
 
 constexpr std::string_view kRightHand = "RightHand";
+constexpr std::string_view kLeftHand = "LeftHand";
 constexpr std::string_view kLeftFoot = "LeftFoot";
 constexpr std::string_view kRightFoot = "RightFoot";
 
@@ -217,6 +218,8 @@ void Characters::Ready(Character& character, Shader shader) {
     const std::string_view bone = character.model.skeleton.bones[i].name;
     if (bone == kRightHand) {
       character.hand = i;
+    } else if (bone == kLeftHand) {
+      character.off_hand = i;
     } else if (bone == kLeftFoot) {
       left_foot = i;
     } else if (bone == kRightFoot) {
@@ -327,12 +330,19 @@ void Characters::Hold(uint32_t id, const items::Look& look, Shader shader) {
                                       MatrixRotateY(-20.0f * DEG2RAD));
   const Matrix in_hand =
       MatrixMultiply(along, MatrixTranslate(kFist.x, kFist.y, kFist.z));
+  // The left hand is the mirror image of the right, with its fingers out to
+  // the left, which leans a blade there the other way.
+  const Matrix off_along = MatrixMultiply(MatrixRotateX(90.0f * DEG2RAD),
+                                          MatrixRotateY(20.0f * DEG2RAD));
+  const Matrix off_hand =
+      MatrixMultiply(off_along, MatrixTranslate(-kFist.x, kFist.y, kFist.z));
   // The blade runs up the middle of the model, from the grip to the top.
   const float middle_x = (box.min.x + box.max.x) / 2.0f;
   const float middle_z = (box.min.z + box.max.z) / 2.0f;
   weapons_[id] = {
       .model = weapon,
       .grip = MatrixMultiply(sized, in_hand),
+      .off_grip = MatrixMultiply(sized, off_hand),
       .hilt = {middle_x, box.min.y + 1.5f * look.grip() * height, middle_z},
       .tip = {middle_x, box.max.y, middle_z},
       .lean = look.has_flask() ? 0.0f : -45.0f};
@@ -371,6 +381,15 @@ void Characters::SwingWith(const skills::Skill& skill,
 
 uint32_t Characters::WeaponOf(const Figure& figure) const {
   return figure.weapon != 0 ? figure.weapon : armed_;
+}
+
+const Characters::Weapon* Characters::SecondOf(const Figure& figure) const {
+  for (const uint32_t item : figure.wearing) {
+    if (const auto held = weapons_.find(item); held != weapons_.end()) {
+      return &held->second;
+    }
+  }
+  return nullptr;
 }
 
 void Characters::Wear(uint32_t id, const items::Look& look) {
@@ -495,8 +514,9 @@ Matrix Characters::Placed(const Character& character, const Figure& figure) {
                       figure.position.z));
 }
 
-Matrix Characters::InHand(const Character& character, const Matrix& grip) {
-  const Transform& hand = character.model.currentPose[character.hand];
+Matrix Characters::InHand(const Character& character, int hand_bone,
+                          const Matrix& grip) {
+  const Transform& hand = character.model.currentPose[hand_bone];
   const Matrix bone = MatrixMultiply(
       MatrixMultiply(MatrixScale(hand.scale.x, hand.scale.y, hand.scale.z),
                      QuaternionToMatrix(hand.rotation)),
@@ -516,8 +536,9 @@ std::optional<std::pair<Vector3, Vector3>> Characters::Blade(
     return std::nullopt;
   }
   PoseAs(character, figure);
-  const Matrix world = MatrixMultiply(InHand(character, held->second.grip),
-                                      Placed(character, figure));
+  const Matrix world =
+      MatrixMultiply(InHand(character, character.hand, held->second.grip),
+                     Placed(character, figure));
   return std::pair{Vector3Transform(held->second.hilt, world),
                    Vector3Transform(held->second.tip, world)};
 }
@@ -561,15 +582,23 @@ void Characters::Draw(const Figure& figure, Color color,
     }
   }
 
-  const auto held = weapons_.find(WeaponOf(figure));
-  if (held != weapons_.end() && character.hand >= 0) {
-    Model weapon = held->second.model;
-    weapon.transform =
-        MatrixMultiply(InHand(character, held->second.grip), placed);
+  // A weapon is drawn in the hand, by its bone, held with the grip.
+  auto hold = [&](const Weapon& item, int hand, const Matrix& grip) {
+    Model weapon = item.model;
+    weapon.transform = MatrixMultiply(InHand(character, hand, grip), placed);
     if (outline != nullptr) {
       DrawOutline(weapon, MatrixIdentity(), outline->still);
     }
     DrawModel(weapon, {0.0f, 0.0f, 0.0f}, 1.0f, WHITE);
+  };
+  const auto held = weapons_.find(WeaponOf(figure));
+  if (held != weapons_.end() && character.hand >= 0) {
+    hold(held->second, character.hand, held->second.grip);
+  }
+  // A second weapon, worn in the off hand, is held in the left.
+  const Weapon* second = SecondOf(figure);
+  if (second != nullptr && character.off_hand >= 0) {
+    hold(*second, character.off_hand, second->off_grip);
   }
   constexpr float kNone = 0.0f;
   SetShaderValue(shader_, emission_, &kNone, SHADER_UNIFORM_FLOAT);
@@ -587,8 +616,15 @@ void Characters::DrawGhost(const Figure& figure, Color color) const {
   const auto held = weapons_.find(WeaponOf(figure));
   if (held != weapons_.end() && character.hand >= 0) {
     Model weapon = held->second.model;
-    weapon.transform =
-        MatrixMultiply(InHand(character, held->second.grip), placed);
+    weapon.transform = MatrixMultiply(
+        InHand(character, character.hand, held->second.grip), placed);
+    DrawModel(weapon, {0.0f, 0.0f, 0.0f}, 1.0f, color);
+  }
+  const Weapon* second = SecondOf(figure);
+  if (second != nullptr && character.off_hand >= 0) {
+    Model weapon = second->model;
+    weapon.transform = MatrixMultiply(
+        InHand(character, character.off_hand, second->off_grip), placed);
     DrawModel(weapon, {0.0f, 0.0f, 0.0f}, 1.0f, color);
   }
   constexpr float kNone = 0.0f;

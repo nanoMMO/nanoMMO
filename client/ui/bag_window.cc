@@ -156,6 +156,16 @@ protocol::ItemAction MoveTo(const protocol::Place& from,
   return action;
 }
 
+// Where wearing it puts it, which is its slot, or the off hand for a second
+// weapon while the main hand holds one and the off hand is free.
+protocol::Place WornPlace(const items::Item& item,
+                          const protocol::Inventory& bag) {
+  const bool second = item.has_weapon() &&
+                      bag.worn().contains(items::SLOT_MAIN_HAND) &&
+                      !bag.worn().contains(items::SLOT_OFF_HAND);
+  return Worn(second ? items::SLOT_OFF_HAND : item.equip().slot());
+}
+
 // Whether the server would move what's at from to to: the bag's own rules,
 // which it keeps, tried on a copy.
 bool Fits(const ItemTable& items, const protocol::Inventory& bag,
@@ -234,7 +244,7 @@ std::optional<protocol::ItemAction> QuickAction(const ItemTable& items,
     return action;
   }
   if (item->has_equip()) {
-    return MoveTo(place, Worn(item->equip().slot()));
+    return MoveTo(place, WornPlace(*item, bag));
   }
   return std::nullopt;
 }
@@ -375,7 +385,7 @@ std::optional<protocol::ItemAction> ItemSlot(const ItemTable& items,
     }
     if (place.has_bag() && item != nullptr && item->has_equip() &&
         ImGui::MenuItem(TrLabel("Wear"))) {
-      action = MoveTo(place, Worn(item->equip().slot()));
+      action = MoveTo(place, WornPlace(*item, bag));
     }
     const std::optional<uint32_t> empty = FirstEmptySlot(bag);
     // Greyed out when the bag has no room for it.

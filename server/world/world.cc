@@ -777,6 +777,11 @@ void World::Dress(Player& player) const {
     if (slot == items::SLOT_MAIN_HAND && item->second.has_weapon()) {
       player.stats.weapon = &item->second.weapon();
     }
+    // A second weapon, in the off hand, adds half its damage.
+    if (slot == items::SLOT_OFF_HAND && item->second.has_weapon()) {
+      player.stats.damage +=
+          static_cast<int>(item->second.weapon().damage()) / 2;
+    }
   }
   for (const auto& boost : player.boosts) {
     const auto item = content_->items.by_id.find(boost.first);

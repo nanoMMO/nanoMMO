@@ -376,18 +376,22 @@ before the clothes have none. Items are defined in the items file (see [Content]
 
 Worn items add their damage to the blows the player lands, with a weapon or a skill, their health to
 the maximum, and their armour off monster blows, down to one. The weapon in the main hand is the
-one swung. A potion with `modifiers` adds them the same way for its `lasts_ms`. The server sums it
-all when worn items change and when a potion starts or runs out. Some items roll modifiers as
-they're made, such as the damage of an Ash Blade, which stay with that item.
+one swung. A second weapon can be worn in the off hand, where it adds half its damage, rounded
+down, to the blows as worn items add theirs, which takes a quick Strike with two Swords from 8 to
+12 at the first level. A potion with `modifiers` adds them the same way for its `lasts_ms`. The
+server sums it all when worn items change and when a potion starts or runs out. Some items roll
+modifiers as they're made, such as the damage of an Ash Blade, which stay with that item.
 
 #### Bag and character windows
 
 I opens the bag and C the worn items. Dragging moves, stacks, swaps, wears or removes an item (Shift
 for half a stack), with target slots lit green or red by the server rules (`server/world/inventory.h`, a
 library both sides link) run on a copy of the bag. Dropping outside a window destroys after a
-question, double-click uses, wears or removes, and right-click opens a menu. The bag shows a move at
-once (`client/net/predicted_bag.h`) by applying it to a copy with those rules, until the server bag
-comes back at a new revision, or for a second if it doesn't, as after a refusal.
+question, double-click uses, wears or removes, and right-click opens a menu. A weapon worn by a
+double-click or the menu goes in the off hand while the main hand holds one and the off hand is
+free. The bag shows a move at once (`client/net/predicted_bag.h`) by applying it to a copy with
+those rules, until the server bag comes back at a new revision, or for a second if it doesn't, as
+after a refusal.
 
 #### Loot and gold
 

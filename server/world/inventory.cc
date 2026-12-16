@@ -70,7 +70,7 @@ absl::Status CheckFits(const ItemTable& table, const items::Stack& stack,
     return Refusal(absl::StatusCode::kFailedPrecondition,
                    Msg("You can't wear the $0.", Of(*item)));
   }
-  if (item->equip().slot() != place.worn()) {
+  if (!GoesIn(*item, place.worn())) {
     // Translators: $1 is the slot, such as "main hand".
     return Refusal(absl::StatusCode::kFailedPrecondition,
                    Msg("The $0 goes in the $1 slot.", Of(*item),

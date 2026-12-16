@@ -117,7 +117,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, std::size_t size) {
     ABSL_CHECK_GE(player.health, 0);
     ABSL_CHECK_LE(player.health, nanommo::MaxHealthOf(player));
     // No stack holds more than it can, nor nothing, in a slot that's there,
-    // and what's worn is worn in its slot.
+    // and what's worn is in a slot it goes in.
     for (const auto& [slot, stack] : player.inventory.items().bag()) {
       ABSL_CHECK_LT(slot, nanommo::kBagSlots);
       ABSL_CHECK_GE(stack.count(), 1u);
@@ -126,8 +126,8 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, std::size_t size) {
     }
     for (const auto& [slot, stack] : player.inventory.items().worn()) {
       ABSL_CHECK_EQ(stack.count(), 1u);
-      ABSL_CHECK_EQ(content->items.by_id.at(stack.item()).equip().slot(),
-                    static_cast<nanommo::items::Slot>(slot));
+      ABSL_CHECK(nanommo::GoesIn(content->items.by_id.at(stack.item()),
+                                 static_cast<nanommo::items::Slot>(slot)));
     }
     // Each quest they're on is one we have, with no more kills than it asks
     // for, and not one they've done.

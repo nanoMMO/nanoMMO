@@ -1356,6 +1356,28 @@ TEST(World, FightsWithWhatTheyWear) {
   EXPECT_EQ(world.monsters().at(skeleton).health, 50 - 24);
 }
 
+TEST(World, ASecondSwordInTheOffHandAddsHalfItsDamage) {
+  nanommo::World world(1, nanommo::Terrain(),
+                       nanommo::testing::With(nanommo::testing::Gear()));
+  // The kit puts a sword in the main hand and its potions in the bag's first
+  // slot, which leaves the next for a second sword.
+  world.Join(1, {});
+  ASSERT_TRUE(world.GiveItem(1, "Sword", 1).ok());
+  ASSERT_TRUE(world
+                  .MoveItem(1, nanommo::InBag(1),
+                            nanommo::Worn(nanommo::items::SLOT_OFF_HAND))
+                  .ok());
+  const uint32_t skeleton =
+      world.Spawn(nanommo::MonsterOf(nanommo::testing::Skeleton(), 1.0f, 0.0f));
+
+  // A swing does the sword's fifteen and half of the second sword's fifteen,
+  // rounded down to seven.
+  world.Pick(1, skeleton);
+  world.SetInput(1, 0.0f, 0.0f, false, true);
+  RunOneSecond(world);
+  EXPECT_EQ(world.monsters().at(skeleton).health, 50 - 22);
+}
+
 TEST(World, SwingsOnlyWithAWeaponInHand) {
   nanommo::World world(1, nanommo::Terrain(),
                        nanommo::testing::With(nanommo::testing::Gear()));
