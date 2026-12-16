@@ -273,6 +273,10 @@ msgid "Experience $0 / $1"
 msgstr "Experiență $0 / $1"
 
 #: client/ui/chat_window.cc
+msgid "/design opens a window to design a skill of your own."
+msgstr "/design deschide o fereastră în care se creează o abilitate proprie."
+
+#: client/ui/chat_window.cc
 msgid "/g and a line says it to your guild."
 msgstr "/g și un mesaj îl trimite breslei."
 
@@ -451,6 +455,50 @@ msgstr "Renaștere"
 msgid "Respawn in $0"
 msgstr "Renaștere în $0"
 
+#: client/ui/design_window.cc
+msgid "Shape"
+msgstr "Formă"
+
+#: client/ui/design_window.cc
+msgid "Element"
+msgstr "Element"
+
+#: client/ui/design_window.cc
+msgid "Modifier"
+msgstr "Modificator"
+
+#: client/ui/design_window.cc
+msgid "Design a skill"
+msgstr "Crearea unei abilități"
+
+#: client/ui/design_window.cc
+msgid "None"
+msgstr "Niciunul"
+
+#: client/ui/design_window.cc
+msgid "Pick a shape and an element."
+msgstr "Se alege o formă și un element."
+
+#: client/ui/design_window.cc
+msgid "$0 damage, $1 m reach, ready again after $2 s."
+msgstr "$0 daune, rază de $1 m, gata din nou după $2 s."
+
+#: client/ui/design_window.cc
+msgid "It burns for $0 a second, for $1 s."
+msgstr "Arde cu $0 pe secundă, timp de $1 s."
+
+#: client/ui/design_window.cc
+msgid "It slows a monster to half speed for $0 s."
+msgstr "Încetinește un monstru la jumătate de viteză timp de $0 s."
+
+#: client/ui/design_window.cc client/ui/guild_window.cc
+msgid "Its name"
+msgstr "Numele ei"
+
+#: client/ui/design_window.cc
+msgid "Design"
+msgstr "Creare"
+
 #: client/ui/duel_window.cc
 msgid "Fight!"
 msgstr "La luptă!"
@@ -503,10 +551,6 @@ msgstr "Fără breaslă deocamdată. Se poate întemeia una:"
 #: client/ui/guild_window.cc
 msgid "3 to 24 letters, one space between words."
 msgstr "Între 3 și 24 de litere, cu un spațiu între cuvinte."
-
-#: client/ui/guild_window.cc
-msgid "Its name"
-msgstr "Numele ei"
 
 #: client/ui/guild_window.cc
 msgid "Found the guild"
@@ -802,6 +846,10 @@ msgstr "Nv. $0"
 #: client/ui/hotbar.cc
 msgid "A swing of what you hold."
 msgstr "O lovitură cu ce e în mână."
+
+#: client/ui/hotbar.cc
+msgid "You designed it. Ready again after $0 s."
+msgstr "Abilitate proprie. Gata din nou după $0 s."
 
 #: client/ui/hotbar.cc
 msgid "From a trainer, at level $0. Ready again after $1 s."
@@ -2199,6 +2247,30 @@ msgid "You've learnt $0."
 msgstr "Ieșire din breasla $0."
 
 #: server/world/world.cc
+msgid "A skill takes a shape, an element and at most one modifier."
+msgstr "O abilitate are o formă, un element și cel mult un modificator."
+
+#: server/world/world.cc
+msgid "You can design that from level $0."
+msgstr "Abilitatea se poate crea de la nivelul $0."
+
+#: server/world/world.cc
+msgid "You've designed that skill already."
+msgstr "Abilitatea aceasta e deja creată."
+
+#: server/world/world.cc
+msgid "You have as many designed skills as you can keep."
+msgstr "S-a atins numărul maxim de abilități create."
+
+#: server/world/world.cc
+msgid "A skill's name is 3 to 20 letters and spaces."
+msgstr "Numele unei abilități are între 3 și 20 de litere și spații."
+
+#: server/world/world.cc
+msgid "You've designed $0."
+msgstr "Abilitatea „$0” a fost creată."
+
+#: server/world/world.cc
 msgid "Nobody here teaches that."
 msgstr "Nimeni de aici nu predă asta."
 
@@ -2746,6 +2818,60 @@ msgstr "Ciclon"
 msgctxt "skill 14"
 msgid "Severing Moon"
 msgstr "Luna tăioasă"
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 1"
+msgid "Bolt"
+msgstr "Proiectil"
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 2"
+msgid "Nova"
+msgstr "Nova"
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 3"
+msgid "Cone"
+msgstr "Con"
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 4"
+msgid "Fire"
+msgstr "Foc"
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 5"
+msgid "Frost"
+msgstr "Ger"
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 6"
+msgid "Lightning"
+msgstr "Fulger"
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 7"
+msgid "Might"
+msgstr "Forță"
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 8"
+msgid "Haste"
+msgstr "Grabă"
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 9"
+msgid "Reach"
+msgstr "Rază"
 
 #. A kind of monster's name.
 #: data/monsters.txtpb

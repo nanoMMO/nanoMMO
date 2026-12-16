@@ -44,7 +44,8 @@ constexpr ImVec4 kGuild{0.45f, 0.9f, 0.45f, 1.0f};
 
 // What /help lists, which stays under the chat's lines until the next line
 // is said, and for a game master, their commands under a heading of their own.
-constexpr std::array<const char*, 6> kHelp = {
+constexpr std::array<const char*, 7> kHelp = {
+    N_("/design opens a window to design a skill of your own."),
     N_("/g and a line says it to your guild."),
     N_("/trade and a name asks that player to trade."),
     N_("/duel and a name asks that player to duel."),
@@ -550,7 +551,8 @@ std::optional<std::string> ChatWindow::Build(
     said = typing_.data();
     typing_.fill('\0');
     help_ = *said == "/help";
-    if (help_) {
+    design_ = *said == "/design";
+    if (help_ || design_) {
       said.reset();
     }
   }

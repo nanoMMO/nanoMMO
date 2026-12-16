@@ -8,6 +8,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #include "client/platform/touch.h"
 #include "common/content/content.h"
@@ -111,6 +112,9 @@ class ChatWindow {
                                    const Content& content, const Box& home,
                                    const Box& button);
 
+  /// Whether the player has typed /design since this was last asked.
+  bool TakeDesign() { return std::exchange(design_, false); }
+
   /// How many of the lines came after the last one seen while it was open,
   /// with the game's events or without them.
   static std::size_t Unread(const std::deque<protocol::Chat>& lines,
@@ -123,6 +127,7 @@ class ChatWindow {
   bool focus_ = false;
   // After /help, its lines show under the chat's, until the next line.
   bool help_ = false;
+  bool design_ = false;
   bool game_master_ = false;
   bool events_ = true;
   Vector2 size_{};

@@ -157,6 +157,31 @@ Hotbar::Hotbar(const SkillTable& skills) {
   }
 }
 
+bool Hotbar::Know(const SkillTable& skills, const protocol::World& world) {
+  const auto known = [&world](uint32_t id) {
+    return std::ranges::find(world.skills(), id) != world.skills().end();
+  };
+  bool changed = std::erase_if(slots_, [&](const skills::Skill& slot) {
+                   return slot.id() >= kDesigned && !known(slot.id());
+                 }) > 0;
+  for (const uint32_t id : world.skills()) {
+    const auto design = skills.designs.find(id);
+    const bool full = std::ssize(slots_) >= kMostSlots + (swing_ ? 1 : 0);
+    if (design != skills.designs.end() && !full &&
+        std::ranges::find(slots_, id, &skills::Skill::id) == slots_.end()) {
+      slots_.push_back(design->second);
+      changed = true;
+    }
+  }
+  for (skills::Skill& slot : slots_) {
+    const auto name = world.designs().find(slot.id());
+    if (name != world.designs().end()) {
+      slot.set_name(name->second);
+    }
+  }
+  return changed;
+}
+
 std::vector<uint32_t> Hotbar::Order() const {
   std::vector<uint32_t> order;
   for (std::size_t slot = swing_ ? 1 : 0; slot < slots_.size(); ++slot) {
@@ -320,6 +345,12 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
       if (skill.effect().weapon()) {
         ImGui::SetTooltip("%s\n%s", NameOf(skill),
                           Tr("A swing of what you hold."));
+      } else if (skill.id() >= kDesigned) {
+        ImGui::SetTooltip(
+            "%s\n%s", NameOf(skill),
+            absl::Substitute(Tr("You designed it. Ready again after $0 s."),
+                             skill.cooldown_ms() / 1000)
+                .c_str());
       } else {
         ImGui::SetTooltip(
             "%s\n%s", NameOf(skill),

@@ -179,6 +179,7 @@ Fx::Fx(const SkillTable& skills, Shader lit, const ItemTable& items)
       weapons_[id] = item.weapon();
     }
   }
+  skills_.insert(skills.designs.begin(), skills.designs.end());
   for (const auto& [id, skill] : skills_) {
     float end = 0.0f;
     for (const skills::Fx& fx : skill.look().fx()) {

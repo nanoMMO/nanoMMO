@@ -57,6 +57,9 @@ SERVER_KEYWORDS = {
 CONTENT = [
     ("data/items.txtpb", "items", "item", "An item's name."),
     ("data/skills.txtpb", "skills", "skill", "A skill's name."),
+    ("data/skills.txtpb", "parts", "part",
+     "A part of the skills players design, a shape, an element or a "
+     "modifier."),
     ("data/monsters.txtpb", "kinds", "monster",
      "A kind of monster's name."),
     ("data/npcs.txtpb", "kinds", "npc", "An NPC's name."),

@@ -221,6 +221,19 @@ Span StartSavingTrades(const std::vector<Redis::Entry>& trades,
   return span;
 }
 
+// The skills as Redis keeps them, joined with commas, a designed one with its
+// name after an equals sign.
+std::string SkillsOf(const Progress& progress) {
+  return absl::StrJoin(progress.skills, ",",
+                       [&progress](std::string* out, uint32_t skill) {
+                         absl::StrAppend(out, skill);
+                         if (const auto design = progress.designs.find(skill);
+                             design != progress.designs.end()) {
+                           absl::StrAppend(out, "=", design->second);
+                         }
+                       });
+}
+
 // A player's quests, flags and professions as one message, which Redis keeps
 // the bytes of, and MySQL the JSON.
 protocol::Quests QuestsOf(const Progress& progress) {
@@ -331,14 +344,16 @@ absl::StatusOr<Player> Players::Load(const std::string& world, uint32_t id) {
   // Where they are, their experience, health and land, and next their skills.
   std::vector<std::string> saved(row.begin() + 1, row.begin() + 6);
   // A row for each skill, which we join the way Redis keeps them.
-  const absl::StatusOr<Result> skills = database_.Run(
-      "SELECT skill FROM player_skills WHERE player = ?", {std::to_string(id)});
+  const absl::StatusOr<Result> skills =
+      database_.Run("SELECT skill, name FROM player_skills WHERE player = ?",
+                    {std::to_string(id)});
   if (!skills.ok()) {
     return skills.status();
   }
   std::vector<std::string> known;
   for (const std::vector<std::string>& skill : skills->rows) {
-    known.push_back(skill[0]);
+    known.push_back(skill[1].empty() ? skill[0]
+                                     : absl::StrCat(skill[0], "=", skill[1]));
   }
   saved.push_back(absl::StrJoin(known, ","));
   // And a row for each stack in the bag, and each item worn.
@@ -407,11 +422,16 @@ absl::StatusOr<Player> Players::Load(const std::string& world, uint32_t id) {
   player.land = LandNamed(saved[4]);
   for (const std::string_view skill :
        absl::StrSplit(saved[5], ',', absl::SkipEmpty())) {
+    const std::pair<std::string_view, std::string_view> named =
+        absl::StrSplit(skill, absl::MaxSplits('=', 1));
     uint32_t id = 0;
-    if (!absl::SimpleAtoi(skill, &id)) {
+    if (!absl::SimpleAtoi(named.first, &id)) {
       return absl::InternalError("a saved skill that isn't a number");
     }
     player.skills.insert(id);
+    if (!named.second.empty()) {
+      player.designs[id] = named.second;
+    }
   }
   return player;
 }
@@ -512,7 +532,7 @@ absl::StatusOr<std::set<uint32_t>> Players::Save(
             "health",     absl::StrCat(progress.health),
             "land",       Lands()[progress.land].name,
             "weapon",     absl::StrCat(progress.weapon),
-            "skills",     absl::StrJoin(progress.skills, ","),
+            "skills",     SkillsOf(progress),
             "quests",     QuestsOf(progress).SerializeAsString(),
             "faction",    faction});
     unsaved.push_back(Key(world, id));
@@ -706,7 +726,7 @@ absl::StatusOr<int> Players::Flush() {
     // IGNORE skips the skills and the bags of a character that's gone, with a
     // warning, so that one row MySQL refuses doesn't hold back the batch.
     std::string skills_sql =
-        "INSERT IGNORE INTO player_skills (player, skill) VALUES ";
+        "INSERT IGNORE INTO player_skills (player, skill, name) VALUES ";
     std::vector<std::string> skill_values;
     // The bags that changed: their old rows go, and their new ones go in.
     std::string gone_sql = "DELETE FROM player_items WHERE player IN (";
@@ -769,12 +789,16 @@ absl::StatusOr<int> Players::Flush() {
       values.push_back(json);
       // And their faction, if they've sworn to one.
       values.push_back(hash[11]);
-      // The skills go into a table of their own, a row each.
+      // The skills go into a table of their own, a row each, with the name
+      // of one they designed.
       for (const std::string_view skill :
            absl::StrSplit(hash[8], ',', absl::SkipEmpty())) {
+        const std::pair<std::string, std::string> named =
+            absl::StrSplit(skill, absl::MaxSplits('=', 1));
         absl::StrAppend(&skills_sql, skill_values.empty() ? "" : ", ",
-                        "(?, ?)");
-        skill_values.insert(skill_values.end(), {player, std::string(skill)});
+                        "(?, ?, NULLIF(?, ''))");
+        skill_values.insert(skill_values.end(),
+                            {player, named.first, named.second});
       }
     }
     // Each trade's record, from the millisecond Redis took it, by its entry's

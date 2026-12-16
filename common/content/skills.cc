@@ -1,16 +1,81 @@
 #include "common/content/skills.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <map>
 #include <set>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 #include "absl/strings/str_cat.h"
 #include "common/content/checks.h"
 #include "common/content/text.h"
 
 namespace nanommo {
+
+namespace {
+
+// What a part multiplies by, which is one where it leaves it out.
+float Factor(float times) { return times != 0.0f ? times : 1.0f; }
+
+uint32_t Scaled(uint32_t number, float times) {
+  return static_cast<uint32_t>(std::lround(static_cast<float>(number) * times));
+}
+
+skills::Skill Designed(const skills::Part& shape, const skills::Part& element,
+                       const skills::Part* modifier) {
+  skills::Skill skill;
+  skill.set_id(DesignedId(shape.id(), element.id(),
+                          modifier != nullptr ? modifier->id() : 0));
+  skill.set_name(absl::StrCat(element.name(), " ", shape.name()));
+  *skill.mutable_effect() = shape.effect();
+  *skill.mutable_look() = shape.look();
+  skills::Effect& effect = *skill.mutable_effect();
+  float damage = 1.0f;
+  float reach = 1.0f;
+  float cooldown = 1.0f;
+  for (const skills::Part* part : {&shape, &element, modifier}) {
+    if (part == nullptr) {
+      continue;
+    }
+    skill.set_level(std::max(skill.level(), part->level()));
+    skill.set_cooldown_ms(skill.cooldown_ms() + part->cooldown_ms());
+    if (part != &shape) {
+      const skills::Effect& adds = part->effect();
+      effect.set_damage(effect.damage() + adds.damage());
+      effect.set_reach(effect.reach() + adds.reach());
+      effect.set_burn(effect.burn() + adds.burn());
+      effect.set_burn_ms(effect.burn_ms() + adds.burn_ms());
+      effect.set_chill_ms(effect.chill_ms() + adds.chill_ms());
+    }
+    damage *= Factor(part->times().damage());
+    reach *= Factor(part->times().reach());
+    cooldown *= Factor(part->times().cooldown());
+  }
+  effect.set_damage(Scaled(effect.damage(), damage));
+  effect.set_burn(Scaled(effect.burn(), damage));
+  effect.set_reach(effect.reach() * reach);
+  skill.set_cooldown_ms(Scaled(skill.cooldown_ms(), cooldown));
+  // The shape's fx take the element's colour, and those round the player grow
+  // with the reach.
+  for (skills::Fx& fx : *skill.mutable_look()->mutable_fx()) {
+    if (fx.color() != 0) {
+      fx.set_color(element.color());
+    }
+    if (fx.at() == skills::Fx::PLAYER) {
+      fx.set_size(fx.size() * reach);
+    }
+  }
+  for (skills::Fx fx : element.look().fx()) {
+    fx.set_from_ms(fx.from_ms() + effect.hit_ms());
+    *skill.mutable_look()->add_fx() = std::move(fx);
+  }
+  return skill;
+}
+
+}  // namespace
 
 absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
   skills::Skills file;
@@ -96,9 +161,42 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
       starting.insert(id);
     }
   }
+  absl::StatusOr<std::map<uint32_t, skills::Part>> parts = ById(file.parts());
+  if (!parts.ok()) {
+    return parts.status();
+  }
+  // A skill can go without a modifier.
+  std::map<skills::Part::Kind, std::vector<const skills::Part*>> kinds = {
+      {skills::Part::MODIFIER, {nullptr}}};
+  for (const auto& [id, part] : *parts) {
+    if (id > 0xFF) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", part.name(), "'s id is past 255"));
+    }
+    kinds[part.kind()].push_back(&part);
+  }
+  std::map<uint32_t, skills::Skill> designs;
+  for (const skills::Part* shape : kinds[skills::Part::SHAPE]) {
+    for (const skills::Part* element : kinds[skills::Part::ELEMENT]) {
+      for (const skills::Part* modifier : kinds[skills::Part::MODIFIER]) {
+        skills::Skill skill = Designed(*shape, *element, modifier);
+        designs.emplace(skill.id(), std::move(skill));
+      }
+    }
+  }
   return SkillTable{.by_id = *std::move(by_id),
                     .starting = std::move(starting),
-                    .attack = file.attack()};
+                    .attack = file.attack(),
+                    .parts = *std::move(parts),
+                    .designs = std::move(designs)};
+}
+
+const skills::Skill* FindSkill(const SkillTable& skills, uint32_t id) {
+  if (const auto found = skills.by_id.find(id); found != skills.by_id.end()) {
+    return &found->second;
+  }
+  const auto designed = skills.designs.find(id);
+  return designed != skills.designs.end() ? &designed->second : nullptr;
 }
 
 float Eased(skills::Ease ease, float t) {

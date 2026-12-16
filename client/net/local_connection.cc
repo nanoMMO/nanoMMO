@@ -102,6 +102,9 @@ void LocalConnection::Send(const protocol::Input& input) {
   if (input.has_learn()) {
     done.Update(world_.Learn(kYou, input.learn().npc(), input.learn().skill()));
   }
+  if (input.has_design()) {
+    done.Update(world_.Design(kYou, input.design()));
+  }
   if (input.has_take()) {
     done.Update(
         world_.TakeQuest(kYou, input.take().npc(), input.take().quest()));
@@ -227,6 +230,9 @@ void LocalConnection::Show() {
   const Player& you = world_.players().at(kYou);
   world.MergeFrom(YouIn(kYou, you, kSeed + Lands()[kLand].seed, kLand,
                         inputs_.acked(kYou)));
+  if (full) {
+    world.mutable_designs()->insert(you.designs.begin(), you.designs.end());
+  }
   // Offline, the player is the world's game master.
   world.mutable_game_master()->set_invisible(you.unseen);
   world.mutable_game_master()->set_invincible(you.invincible);

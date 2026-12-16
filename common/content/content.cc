@@ -415,6 +415,12 @@ uint64_t ClientHash(const Content& content) {
     seen.clear_effect();
     Add(hash, seen);
   }
+  // And the parts, which the clients draw designed skills with.
+  for (const auto& [id, part] : content.skills.parts) {
+    skills::Part seen = part;
+    seen.clear_effect();
+    Add(hash, seen);
+  }
   // The clients build each land's island from it, as the server does.
   Add(hash, content.world);
   return hash;

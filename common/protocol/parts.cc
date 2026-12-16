@@ -136,6 +136,10 @@ void Parts::Add(const protocol::World& part) {
       part.has_game_master() ? std::optional(part.game_master()) : std::nullopt;
   cooldowns_ = {part.cooldowns().begin(), part.cooldowns().end()};
   skills_ = {part.skills().begin(), part.skills().end()};
+  // Their names come once a second, in one of the parts, as the NPCs do.
+  if (!part.designs().empty()) {
+    designs_ = {part.designs().begin(), part.designs().end()};
+  }
   arrived_.insert(part.part());
   for (const protocol::Player& player : part.players()) {
     Update(players_[player.id()], player);
@@ -201,6 +205,7 @@ protocol::World Parts::world() const {
   }
   world.mutable_cooldowns()->insert(cooldowns_.begin(), cooldowns_.end());
   world.mutable_skills()->Add(skills_.begin(), skills_.end());
+  world.mutable_designs()->insert(designs_.begin(), designs_.end());
   world.set_sent(sent_);
   for (const auto& [id, player] : players_) {
     *world.add_players() = player;

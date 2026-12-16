@@ -55,6 +55,11 @@ message Effect {
   // Where the skill takes the player, in order. They stay where the last
   // stride leaves them.
   repeated Stride strides = 12;
+  // Fire, which hurts the monsters it lands on by burn a second for burn_ms,
+  // and frost, which slows them to half speed for chill_ms, bosses aside.
+  uint32 burn = 13;
+  uint32 burn_ms = 14;
+  uint32 chill_ms = 15;
 }
 
 // The joints a move turns, each a bone of the characters.
@@ -214,6 +219,40 @@ message Skill {
   uint32 window_ms = 8;
 }
 
+// What a part multiplies a designed skill's numbers by, each one when left
+// out.
+message Times {
+  float damage = 1;
+  float reach = 2;
+  float cooldown = 3;
+}
+
+// A part of the skills players design, each made of one shape, one element
+// and at most one modifier.
+message Part {
+  enum Kind {
+    SHAPE = 0;
+    ELEMENT = 1;
+    MODIFIER = 2;
+  }
+  // From 1 to 255, as a designed skill's id holds its parts' ids.
+  uint32 id = 1;
+  string name = 2;
+  Kind kind = 3;
+  // The level a player can design with it from.
+  uint32 level = 4;
+  // What it adds to the skill's cooldown, damage, reach, burn and chill, and
+  // what it multiplies them by. The rest of the effect, and the look, are the
+  // shape's.
+  uint32 cooldown_ms = 5;
+  Effect effect = 6;
+  Times times = 7;
+  // A shape's look, or an element's fx, which go on from the shape's hit.
+  Look look = 8;
+  // An element's colour, which the shape's fx take on, as 0xRRGGBBAA.
+  uint32 color = 9;
+}
+
 message Skills {
   repeated Skill skills = 1;
   // What each new player knows, by id. The others they learn from a trainer.
@@ -221,4 +260,5 @@ message Skills {
   // The swing on Space, which every player knows, with the swings it goes on
   // into.
   uint32 attack = 3;
+  repeated Part parts = 4;
 }

@@ -30,6 +30,9 @@ struct Progress {
   /// website might.
   uint32_t weapon = 0;
   std::set<uint32_t> skills;
+  /// The skills they've designed, with the names they gave them, which are
+  /// saved with the skills.
+  std::map<uint32_t, std::string> designs;
   /// Their bag's revision, which goes up with each change to it, so that
   /// telling whether it needs saving takes a number, not the bag.
   uint32_t items_revision = 0;

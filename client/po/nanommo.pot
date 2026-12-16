@@ -261,6 +261,10 @@ msgid "Experience $0 / $1"
 msgstr ""
 
 #: client/ui/chat_window.cc
+msgid "/design opens a window to design a skill of your own."
+msgstr ""
+
+#: client/ui/chat_window.cc
 msgid "/g and a line says it to your guild."
 msgstr ""
 
@@ -436,6 +440,50 @@ msgstr ""
 msgid "Respawn in $0"
 msgstr ""
 
+#: client/ui/design_window.cc
+msgid "Shape"
+msgstr ""
+
+#: client/ui/design_window.cc
+msgid "Element"
+msgstr ""
+
+#: client/ui/design_window.cc
+msgid "Modifier"
+msgstr ""
+
+#: client/ui/design_window.cc
+msgid "Design a skill"
+msgstr ""
+
+#: client/ui/design_window.cc
+msgid "None"
+msgstr ""
+
+#: client/ui/design_window.cc
+msgid "Pick a shape and an element."
+msgstr ""
+
+#: client/ui/design_window.cc
+msgid "$0 damage, $1 m reach, ready again after $2 s."
+msgstr ""
+
+#: client/ui/design_window.cc
+msgid "It burns for $0 a second, for $1 s."
+msgstr ""
+
+#: client/ui/design_window.cc
+msgid "It slows a monster to half speed for $0 s."
+msgstr ""
+
+#: client/ui/design_window.cc client/ui/guild_window.cc
+msgid "Its name"
+msgstr ""
+
+#: client/ui/design_window.cc
+msgid "Design"
+msgstr ""
+
 #: client/ui/duel_window.cc
 msgid "Fight!"
 msgstr ""
@@ -486,10 +534,6 @@ msgstr ""
 
 #: client/ui/guild_window.cc
 msgid "3 to 24 letters, one space between words."
-msgstr ""
-
-#: client/ui/guild_window.cc
-msgid "Its name"
 msgstr ""
 
 #: client/ui/guild_window.cc
@@ -782,6 +826,10 @@ msgstr ""
 
 #: client/ui/hotbar.cc
 msgid "A swing of what you hold."
+msgstr ""
+
+#: client/ui/hotbar.cc
+msgid "You designed it. Ready again after $0 s."
 msgstr ""
 
 #: client/ui/hotbar.cc
@@ -2144,6 +2192,30 @@ msgid "You've learnt $0."
 msgstr ""
 
 #: server/world/world.cc
+msgid "A skill takes a shape, an element and at most one modifier."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You can design that from level $0."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You've designed that skill already."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You have as many designed skills as you can keep."
+msgstr ""
+
+#: server/world/world.cc
+msgid "A skill's name is 3 to 20 letters and spaces."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You've designed $0."
+msgstr ""
+
+#: server/world/world.cc
 msgid "Nobody here teaches that."
 msgstr ""
 
@@ -2656,6 +2728,60 @@ msgstr ""
 #: data/skills.txtpb
 msgctxt "skill 14"
 msgid "Severing Moon"
+msgstr ""
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 1"
+msgid "Bolt"
+msgstr ""
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 2"
+msgid "Nova"
+msgstr ""
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 3"
+msgid "Cone"
+msgstr ""
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 4"
+msgid "Fire"
+msgstr ""
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 5"
+msgid "Frost"
+msgstr ""
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 6"
+msgid "Lightning"
+msgstr ""
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 7"
+msgid "Might"
+msgstr ""
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 8"
+msgid "Haste"
+msgstr ""
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 9"
+msgid "Reach"
 msgstr ""
 
 #. A kind of monster's name.

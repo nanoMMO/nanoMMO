@@ -578,6 +578,9 @@ Renderer::Renderer(const Content& content)
   for (const auto& [id, skill] : content.skills.by_id) {
     characters_.Learn(id, skill.look());
   }
+  for (const auto& [id, skill] : content.skills.designs) {
+    characters_.Learn(id, skill.look());
+  }
   // Each kind builds its body, and two kinds with one body build it twice,
   // which takes moments for a few kinds. A tower is stones, and a spider
   // is balls and limbs of its own, and neither has one.

@@ -74,6 +74,9 @@ struct Player {
   Stats stats;
   /// The skills the player knows, by their ids in the skills file.
   std::set<uint32_t> skills;
+  /// The skills they've designed, which they know too, by their ids, with the
+  /// names they gave them.
+  std::map<uint32_t, std::string> designs;
   /// The quests the player's on, by their ids in the quests file, with how
   /// many they've killed for each.
   std::map<uint32_t, uint32_t> quests;
@@ -244,6 +247,12 @@ struct Monster {
   std::chrono::nanoseconds steady{0};
   /// The time since it last thought, which it gets when it next does.
   std::chrono::nanoseconds missed{0};
+  /// A player's fire, by their id, which hurts it by burn a second while
+  /// it's burning, and frost, which slows it to half speed while it's chilled.
+  uint32_t burnt_by = 0;
+  int burn = 0;
+  std::chrono::nanoseconds burning{0};
+  std::chrono::nanoseconds chilled{0};
 
   /// A monster with phases is a boss.
   bool boss() const { return !phases.empty(); }
@@ -474,6 +483,15 @@ class World {
   /// it's ready.
   void UseSkill(uint32_t id, uint32_t skill);
 
+  /// The most skills a player can design.
+  static constexpr std::size_t kMostDesigns = 4;
+
+  /// The player designs a skill from a shape, an element and at most one
+  /// modifier, at its level, under a name of 3 to 20 letters and spaces, and
+  /// knows it from then on. Or the error says why not, in words for the
+  /// player.
+  absl::Status Design(uint32_t id, const protocol::Design& design);
+
   /// The NPC, a trainer in this land, teaches the player the skill, or the
   /// error says why not, in words for the player.
   absl::Status Learn(uint32_t id, uint32_t npc, uint32_t skill);
@@ -681,6 +699,10 @@ class World {
   /// Takes the player as far along the skill's strides as it's got to, from
   /// where they started it.
   void Stride(Player& player, const skills::Effect& effect);
+  /// A burning monster takes its burn once a second, as its player's blow,
+  /// until the fire's out, the monster dies or heads home, or the player
+  /// leaves.
+  void Burn(uint32_t id, Monster& monster, std::chrono::nanoseconds time);
   /// Starts a push away from the player, by metres, which Slide plays out.
   void Push(const Player& player, Monster& monster, float metres);
   /// Moves the monster on along its push, and says whether one's going on.

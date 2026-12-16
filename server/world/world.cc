@@ -17,6 +17,7 @@
 #include <utility>
 #include <vector>
 
+#include "absl/strings/ascii.h"
 #include "absl/strings/match.h"
 #include "absl/strings/numbers.h"
 #include "absl/strings/str_cat.h"
@@ -818,7 +819,7 @@ void World::Dress(Player& player) const {
   // swapping the weapon would cut it short for a quicker next swing.
   player.health = std::min(player.health, MaxHealthOf(player));
   if (player.motion == Motion::kSkill && player.stats.weapon != before &&
-      !landed && content_->skills.by_id.at(player.skill).effect().weapon()) {
+      !landed && player.effect.weapon()) {
     player.motion = Motion::kIdle;
   }
 }
@@ -1061,6 +1062,56 @@ void World::UseSkill(uint32_t id, uint32_t skill) {
   }
 }
 
+absl::Status World::Design(uint32_t id, const protocol::Design& design) {
+  // One part of a kind at most, and an unknown part or a second of a kind
+  // makes no skill.
+  std::map<skills::Part::Kind, uint32_t> kinds;
+  for (const uint32_t part : design.parts()) {
+    const auto found = content_->skills.parts.find(part);
+    if (found == content_->skills.parts.end() ||
+        !kinds.emplace(found->second.kind(), part).second) {
+      kinds.clear();
+      break;
+    }
+  }
+  const auto player = players_.find(id);
+  const auto designed = content_->skills.designs.find(
+      DesignedId(kinds[skills::Part::SHAPE], kinds[skills::Part::ELEMENT],
+                 kinds[skills::Part::MODIFIER]));
+  if (player == players_.end() || designed == content_->skills.designs.end()) {
+    return Refusal(
+        absl::StatusCode::kInvalidArgument,
+        Msg("A skill takes a shape, an element and at most one modifier."));
+  }
+  const uint32_t level = designed->second.level();
+  if (LevelFor(player->second.experience).number < static_cast<int>(level)) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("You can design that from level $0.", level));
+  }
+  if (player->second.skills.contains(designed->first)) {
+    return Refusal(absl::StatusCode::kAlreadyExists,
+                   Msg("You've designed that skill already."));
+  }
+  if (player->second.designs.size() >= kMostDesigns) {
+    return Refusal(absl::StatusCode::kResourceExhausted,
+                   Msg("You have as many designed skills as you can keep."));
+  }
+  // Words of letters, as a guild's name is.
+  const std::string& name = design.name();
+  const bool letters = std::ranges::all_of(name, [](char c) {
+    return c == ' ' || absl::ascii_isalpha(static_cast<unsigned char>(c));
+  });
+  if (!letters || name.size() < 3 || name.size() > 20 || name.front() == ' ' ||
+      name.back() == ' ') {
+    return Refusal(absl::StatusCode::kInvalidArgument,
+                   Msg("A skill's name is 3 to 20 letters and spaces."));
+  }
+  player->second.skills.insert(designed->first);
+  player->second.designs[designed->first] = name;
+  Tell(id, Msg("You've designed $0.", Name(name)));
+  return absl::OkStatus();
+}
+
 absl::Status World::Learn(uint32_t id, uint32_t npc, uint32_t skill) {
   const auto player = players_.find(id);
   const auto trainer = npcs_.find(npc);
@@ -1298,6 +1349,7 @@ void World::Step(std::chrono::nanoseconds time) {
     thinking_ = {};
     for (auto& [id, monster] : monsters_) {
       monster.missed += time;
+      Burn(id, monster, time);
       const Cell cell = CellOf(monster.x, monster.z);
       if (watched.contains(cell) || monster.boss() ||
           (steps_ + id) % kFarTicks == 0) {
@@ -1398,7 +1450,7 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
     }
     player.motion = Motion::kIdle;
     // A swing that goes on into another leaves a moment to use it.
-    const skills::Skill& done = content_->skills.by_id.at(player.skill);
+    const skills::Skill& done = *FindSkill(content_->skills, player.skill);
     player.chain = done.next();
     player.chain_left = std::chrono::milliseconds(done.window_ms());
   }
@@ -1578,18 +1630,18 @@ void World::Aim(Player& player, float reach) {
 }
 
 const skills::Skill* World::Usable(const Player& player, uint32_t id) const {
-  const auto found = content_->skills.by_id.find(id);
-  if (found == content_->skills.by_id.end() || !player.skills.contains(id) ||
+  const skills::Skill* found = FindSkill(content_->skills, id);
+  if (found == nullptr || !player.skills.contains(id) ||
       player.cooldowns.contains(id)) {
     return nullptr;
   }
-  const skills::Effect& effect = found->second.effect();
+  const skills::Effect& effect = found->effect();
   if (effect.weapon()
           ? player.stats.weapon == nullptr
           : OneMonster(effect) && !Target(player, kAnyDistance).has_value()) {
     return nullptr;
   }
-  return &found->second;
+  return found;
 }
 
 skills::Effect World::EffectOf(const Player& player,
@@ -1673,6 +1725,13 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
       if (!monster.boss()) {
         Push(player, monster, blow.push());
         Throw(monster, blow.lift());
+        monster.chilled = std::max<std::chrono::nanoseconds>(
+            monster.chilled, std::chrono::milliseconds(effect.chill_ms()));
+      }
+      if (effect.burn_ms() > 0) {
+        monster.burnt_by = id;
+        monster.burn = static_cast<int>(effect.burn());
+        monster.burning = std::chrono::milliseconds(effect.burn_ms());
       }
       Hurt(id, player, monster_id, monster, damage);
     }
@@ -1723,6 +1782,23 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
         InArc(player, seen, effect.arc())) {
       Hurt(id, other, them, damage);
     }
+  }
+}
+
+// A second at a time, counted down from how long the fire lasts.
+void World::Burn(uint32_t id, Monster& monster, std::chrono::nanoseconds time) {
+  if (monster.burning <= std::chrono::nanoseconds::zero()) {
+    return;
+  }
+  const auto before = std::chrono::ceil<std::chrono::seconds>(monster.burning);
+  monster.burning -= time;
+  const auto player = players_.find(monster.burnt_by);
+  if (player == players_.end() || monster.motion == Motion::kDead ||
+      monster.evading) {
+    monster.burning = std::chrono::nanoseconds::zero();
+  } else if (std::chrono::ceil<std::chrono::seconds>(monster.burning) <
+             before) {
+    Hurt(monster.burnt_by, player->second, id, monster, monster.burn);
   }
 }
 
@@ -2401,8 +2477,12 @@ void World::Lose(uint32_t id) {
 
 void World::Act(Monster& monster, const std::vector<uint32_t>& around,
                 std::chrono::nanoseconds time, uint32_t side) {
-  // As a player's, its cooldowns run down whatever it's doing.
+  // As a player's, its cooldowns run down whatever it's doing, and so does a
+  // chill.
   RunDown(monster.cooldowns, time);
+  const bool chilled = monster.chilled > std::chrono::nanoseconds::zero();
+  monster.chilled =
+      std::max(monster.chilled - time, std::chrono::nanoseconds::zero());
   if (monster.motion == Motion::kDead) {
     // A push the killing blow started ends with the monster, but one thrown
     // up still comes down.
@@ -2432,6 +2512,10 @@ void World::Act(Monster& monster, const std::vector<uint32_t>& around,
   const bool pushed = Slide(monster, time);
   if (Fly(monster, time)) {
     return;
+  }
+  // Chilled, it does all else at half speed.
+  if (chilled) {
+    time /= 2;
   }
   if (monster.motion == Motion::kAttack) {
     const auto before = monster.swing;

@@ -17,6 +17,13 @@ message Learn {
   uint32 skill = 2;
 }
 
+// A skill to design, from its parts, by their ids in the skills file, and the
+// name the player gives it.
+message Design {
+  repeated uint32 parts = 1;
+  string name = 2;
+}
+
 // A quest an NPC gives, by the NPC's id and the quest's in the quests file.
 message Quest {
   uint32 npc = 1;
@@ -137,6 +144,8 @@ message Input {
   string unban = 38;
   // Open to all players, unlike the game masters' commands above.
   Report report = 39;
+  // Sent once, like a skill to learn.
+  Design design = 40;
 }
 
 // Keeps the player of that name, playing here, from talking for so many
@@ -478,6 +487,9 @@ message World {
   repeated GroundItem ground = 33;
   // To a game master alone, in each datagram, as your part is.
   GameMaster game_master = 34;
+  // The skills you've designed, by their ids, with the names you gave them,
+  // once a second, as the NPCs come.
+  map<uint32, string> designs = 35;
 }
 
 // What's falling, or hanging in the air. Each land has its own: rain and

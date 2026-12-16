@@ -14,6 +14,7 @@ namespace nanommo {
 /// translated when shown, with a context such as "item 8" or "hair".
 const char* NameOf(const items::Item& item);
 const char* NameOf(const skills::Skill& skill);
+const char* NameOf(const skills::Part& part);
 const char* NameOf(const monsters::Kind& kind);
 const char* NameOf(const npcs::Kind& kind);
 const char* NameOf(const quests::Quest& quest);

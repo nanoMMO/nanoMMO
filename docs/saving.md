@@ -15,7 +15,7 @@ and run, plus a commit that waits for the disk.
 | `world`, `player` | The world and the player's id |
 | `x`, `z`, `land` | Where the player is |
 | `experience`, `health`, `weapon` | Current values, `weapon` being the main hand |
-| `skills` | Known skill ids, separated by commas |
+| `skills` | Known skill ids, separated by commas, a designed skill's with its name after an `=` |
 | `items` | The bag's `Inventory` message in protobuf bytes, gold included, written once the bag revision moves, which also adds the key to `items:unsaved` |
 | `quests` | The `Quests` message the client gets, in protobuf bytes |
 | `faction` | The faction id, empty for none |
@@ -71,6 +71,7 @@ transaction, player rows first since the bag rows need them.
 | `trades`, `player_items.serial` | V13 | Trade records (below), and the serial MySQL derives from `state`, indexed |
 | `players.build`, `skin`, `hair_color`, `hair` | V16 | Looks, `TINYINT UNSIGNED`, NULL for a character from before looks, whose id then picks them. The login server writes them at creation, they don't change, and the game server reads them with the row, which keeps them out of Redis and the saver. |
 | `players.faction` | V18 | `TINYINT UNSIGNED`, NULL for none, sworn at a herald ([Gameplay](gameplay.md#factions)) |
+| `player_skills.name` | V22 | The name a player gave a skill they designed, NULL for a skill from a trainer ([Skills](skills.md#designed-skills)) |
 
 The `players` table and the website's rankings are at most about five seconds behind the game. A
 faction is permanent, and the saver writes one where the row has none,

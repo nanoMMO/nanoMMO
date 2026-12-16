@@ -108,6 +108,7 @@ Progress ProgressOf(const Player& player, const Return* back) {
                     .land = player.land,
                     .weapon = MainHandOf(player),
                     .skills = player.skills,
+                    .designs = player.designs,
                     .items_revision = player.inventory.revision(),
                     .quests = player.quests,
                     .quests_done = player.quests_done,
@@ -316,6 +317,12 @@ void Server::Accept() {
           }
           if (input.has_learn()) {
             Learn(*id, input.learn());
+          }
+          if (input.has_design()) {
+            if (const absl::Status designed = land->Design(*id, input.design());
+                !designed.ok()) {
+              Notify(*id, SentenceOf(designed));
+            }
           }
           if (input.has_take()) {
             TakeQuest(*id, input.take());
@@ -2096,6 +2103,13 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
         }
         for (const protocol::GroundItem& item : land.GroundNear(id)) {
           ground.push_back(Piece(item));
+        }
+        // With the names of the skills they've designed, in one part alone.
+        if (!player.designs.empty()) {
+          protocol::World designs;
+          designs.mutable_designs()->insert(player.designs.begin(),
+                                            player.designs.end());
+          ground.push_back(designs.SerializeAsString());
         }
         pieces.insert(pieces.end(), ground.begin(), ground.end());
       }

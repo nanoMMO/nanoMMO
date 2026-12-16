@@ -64,6 +64,7 @@
 #include "client/ui/compass.h"
 #include "client/ui/craft_window.h"
 #include "client/ui/death_screen.h"
+#include "client/ui/design_window.h"
 #include "client/ui/duel_window.h"
 #include "client/ui/events_window.h"
 #include "client/ui/gui.h"
@@ -217,6 +218,7 @@ int main(int argc, char* argv[]) {
   nanommo::ChatWindow chat_window(!nanommo::TouchScreen());
   nanommo::TalkWindow talk_window;
   nanommo::TrainerWindow trainer_window(content->skills);
+  nanommo::DesignWindow design_window(content->skills);
   nanommo::HeraldWindow herald_window(content->factions, content->campus);
   nanommo::QuestWindow quest_window(*content);
   nanommo::QuestLog quest_log(*content);
@@ -698,6 +700,8 @@ int main(int argc, char* argv[]) {
           help_window.Toggle();
         } else if (quest_log.visible()) {
           quest_log.Toggle();
+        } else if (design_window.open()) {
+          design_window.Close();
         } else if (talk_window.open() || trainer_window.open() ||
                    quest_window.open() || herald_window.open()) {
           talk_window.Close();
@@ -848,6 +852,10 @@ int main(int argc, char* argv[]) {
         nanommo::DrawBossBar(*boss, content->monsters, layout.boss_bar,
                              layout.touch ? 0.0f : bar);
       }
+      // With the skills the player's designed, once they know them.
+      if (hotbar.Know(content->skills, connection->world())) {
+        hotbar.Arrange(settings.ui.hotbar);
+      }
       // Along the bottom on a computer, and round the attack button on a
       // touch screen.
       if (const std::optional<uint32_t> skill =
@@ -942,6 +950,15 @@ int main(int argc, char* argv[]) {
               trainer_window.Build(renderer.figures(), connection->world())) {
         nanommo::protocol::Input ask = sent;
         *ask.mutable_learn() = *learn;
+        connection->Send(ask);
+      }
+      if (chat_window.TakeDesign()) {
+        design_window.Open();
+      }
+      if (const std::optional<nanommo::protocol::Design> design =
+              design_window.Build(renderer.figures())) {
+        nanommo::protocol::Input ask = sent;
+        *ask.mutable_design() = *design;
         connection->Send(ask);
       }
       if (const std::optional<nanommo::protocol::Input> herald =

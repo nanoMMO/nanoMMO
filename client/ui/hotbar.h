@@ -61,6 +61,11 @@ class Hotbar {
                                     uint32_t target, uint32_t target_player,
                                     const TouchControls& controls);
 
+  /// Puts the skills the player's designed, as the world has them, after the
+  /// others while there's room, with the names they gave them, and takes out
+  /// those they haven't. Returns whether it put one in or took one out.
+  bool Know(const SkillTable& skills, const protocol::World& world);
+
   /// The skills after the swing, by their ids, in their slots' order.
   std::vector<uint32_t> Order() const;
 
