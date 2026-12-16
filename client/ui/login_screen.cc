@@ -120,6 +120,8 @@ bool LabelledField(const char* label, float column, const char* id,
   return TextField(id, hint, text, flags);
 }
 
+// Under a panel's buttons, Connecting… while the client asks the servers on
+// another thread, or else the last error, while there is one.
 void ShowStatus(const std::string& error, bool connecting) {
   if (connecting) {
     ImGui::Text(ICON_FA_HOURGLASS " %s", Tr("Connecting…"));

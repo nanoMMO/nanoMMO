@@ -896,6 +896,10 @@ msgid "nanoMMO is played with the phone on its side."
 msgstr "nanoMMO se joacă cu telefonul ținut pe o parte."
 
 #: client/ui/login_screen.cc
+msgid "Connecting…"
+msgstr "Se conectează…"
+
+#: client/ui/login_screen.cc
 msgid "Username"
 msgstr "Utilizator"
 
@@ -976,6 +980,10 @@ msgid "Trust"
 msgstr "Încredere"
 
 #: client/ui/login_screen.cc
+msgid "Continue"
+msgstr "Continuare"
+
+#: client/ui/login_screen.cc
 msgid "Choose a world"
 msgstr "Alegerea lumii"
 
@@ -1010,10 +1018,6 @@ msgstr "Deconectare"
 #: client/ui/login_screen.cc
 msgid "Refresh"
 msgstr "Reîncărcare"
-
-#: client/ui/login_screen.cc
-msgid "Continue"
-msgstr "Continuare"
 
 #: client/ui/login_screen.cc
 msgid "$0 has other content than this client, so they can't play together."

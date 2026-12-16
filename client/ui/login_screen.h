@@ -62,6 +62,8 @@ class LoginScreen {
   /// A line under the Server row, such as how the client checks the servers
   /// there, while it isn't empty.
   void set_server_note(std::string note) { server_note_ = std::move(note); }
+  /// Whether the client is asking the servers on another thread, which turns
+  /// the screen's buttons off and shows Connecting… in place of an error.
   void set_connecting(bool connecting) { connecting_ = connecting; }
 
   /// Whether the player asked to play offline, once.

@@ -218,8 +218,8 @@ add_executable(nanommo_client_tests
   net/round_trip_test.cc net/prediction_test.cc net/interpolation_test.cc i18n/messages_test.cc
   scenery/daylight_test.cc sound/ambience_test.cc ui/herald_window_test.cc ui/battle_board_test.cc
   platform/touch_test.cc ui/layout_test.cc platform/text_field_test.cc
-  platform/args_test.cc platform/files_test.cc platform/text_bar_test.cc net/server_address_test.cc
-  net/authorities_test.cc scenery/trees_test.cc scenery/rocks_test.cc figures/swords_test.cc
+  platform/args_test.cc platform/files_test.cc platform/text_bar_test.cc platform/main_loop_queue_test.cc
+  net/server_address_test.cc net/authorities_test.cc scenery/trees_test.cc scenery/rocks_test.cc figures/swords_test.cc
 )
 target_link_libraries(nanommo_client_tests PRIVATE nanommo_client_core GTest::gtest_main)
 add_dependencies(nanommo_client_tests nanommo_client_assets)

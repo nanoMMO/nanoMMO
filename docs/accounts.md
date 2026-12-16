@@ -27,6 +27,34 @@
   session from before the ban gets the same answer, which keeps the account from picking a character
   again after the kick.
 
+## Logging in from the client
+
+The client makes its calls to the servers on a thread of its own, which keeps the login screen
+drawing while a server takes its time, up to the five seconds of `kLoginDeadline`. The answers come
+back to the main loop through `MainLoopQueue` (`client/platform/main_loop_queue.h`), which the loop
+empties once a frame before it draws, since the login screen and the game state belong to the
+main loop's thread.
+
+| Call | Thread | What it does |
+|---|---|---|
+| `Servers::Create` | Its own | Makes the servers for the Server row's address, when the address changed or the last attempt failed |
+| `LearnServerAuthority` | Its own | Fetches the authority of a server the player hasn't met, or of one that changed its authority, for the player to compare |
+| `Servers::Ask` | Its own | Sends the login request and waits for the reply |
+| `Servers::Enter` | The main loop's, behind the loading screen | Connects to the world with the token |
+| `Servers::Move` | Its own | Connects to the next instance a `Move` names (see [Deploying without downtime](deployment.md#deploying-without-downtime)) |
+
+- `MainLoopQueue::Start` counts a call as out from when it starts until its result has run on the
+  main loop, and `Run` joins the threads once none of their calls is out. As the client quits, the
+  queue waits for the calls still out to return.
+- While a call is out, the login screen's buttons are off and Connecting… shows under them in place
+  of the last error, which keeps the client to one call at a time.
+- The browser build runs on one thread, where `Start` makes the call at once, and its answer
+  reaches the login screen on the next `Run`.
+- A lost connection, to the world or to the next instance of a move, brings the login screen back
+  under a panel that says "Lost the connection to the server." with a Continue button, which closes
+  the panel and leaves the login screen as the player left it. Until 0.118.22 it was a line of red
+  text in the login panel.
+
 ## Characters
 
 An account has up to four characters per world (`kCharactersPerWorld` in `common/protocol/limits.h`),

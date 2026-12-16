@@ -879,6 +879,10 @@ msgid "nanoMMO is played with the phone on its side."
 msgstr ""
 
 #: client/ui/login_screen.cc
+msgid "Connecting…"
+msgstr ""
+
+#: client/ui/login_screen.cc
 msgid "Username"
 msgstr ""
 
@@ -959,6 +963,10 @@ msgid "Trust"
 msgstr ""
 
 #: client/ui/login_screen.cc
+msgid "Continue"
+msgstr ""
+
+#: client/ui/login_screen.cc
 msgid "Choose a world"
 msgstr ""
 
@@ -991,10 +999,6 @@ msgstr ""
 
 #: client/ui/login_screen.cc
 msgid "Refresh"
-msgstr ""
-
-#: client/ui/login_screen.cc
-msgid "Continue"
 msgstr ""
 
 #: client/ui/login_screen.cc

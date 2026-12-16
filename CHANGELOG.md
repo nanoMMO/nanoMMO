@@ -7,6 +7,33 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.22 (2026-12-16)
+
+The fourth live stream's work on the client's threads and its login screen
+(https://www.youtube.com/watch?v=tH9uwdqIenw). The client alone changes, keeping the protocol and the
+content hash, which lets clients and servers of 0.118.21 and 0.118.22 play together, while MySQL
+stays at V22.
+
+- Work from other threads goes back to the client's main loop through a queue
+  (`client/platform/main_loop_queue.h`), which the loop empties once a frame, in the order the work
+  was posted, and which counts the calls it started on threads of their own until their results are
+  back ([Logging in from the client](docs/accounts.md#logging-in-from-the-client)).
+- The login screen asks the login server from another thread, which also makes the servers for the
+  address and learns the authority of a server the player hasn't met, while the screen keeps drawing
+  with its buttons off and Connecting… under them until the answer comes back through the queue.
+  The frame used to stand still for as long as the server took to answer, up to the five seconds a
+  login request may take.
+- A `Move` to the next instance of a world, in a handover or to and from Campus Martius, connects on
+  another thread and keeps the loading screen up until that instance has sent the world, where the
+  client used to connect within the frame and keep drawing the world it was leaving
+  ([The loading screen](docs/graphics.md#the-loading-screen)). Logging out during a move drops the
+  connection to the next instance as well.
+- A lost connection, to the world or to the next instance, replaces the login screen with a panel
+  that says so until the player presses Continue, in place of a line of red text under the login.
+- Tests check that the queue runs work posted from other threads on the thread that empties it, in
+  the order it was posted, with its count of calls out back at zero once a slow call has returned
+  after a quick one, and the Romanian translation has the new line.
+
 ## 0.118.21 (2026-12-16)
 
 The fourth live stream's code (https://www.youtube.com/watch?v=tH9uwdqIenw), with fishing, the Meadows river and lobbies before the fight in

@@ -175,13 +175,19 @@ A loading screen (`client/render/loading.h`) covers the world from entry, in the
 world's name and then the land's. Before it, the login screen froze while connecting and gates built
 the new land mid-frame.
 
-- Connecting and building a land each stall their frame, and wait until a frame of the cover is
-  shown. `Loading::covered()` turns true once the frame after `Cover()` is on screen, and the land is
-  built in the next one.
+- Entering a world and building a land each stall their frame, and wait until a frame of the cover
+  is shown. `Loading::covered()` turns true once the frame after `Cover()` is on screen, and the land
+  is built in the next one.
 - The cover then fades over 0.4 s (`kFade`) while the fog lifts over 1.5 s (`kLift`), easing out,
   from two metres to the land's own distance, revealing the nearest things first. The renderer draws
   the atmosphere with the lifted fog (`Renderer::set_clear`) and leaves the land's setting alone.
 - A long frame counts as 1/30 s, which stops the fade and fog jumping.
+- A `Move` to another instance, in a handover or to and from Campus Martius, covers the world from
+  when it arrives until the next instance has sent the player's world. The client connects on a
+  thread of its own (see [Logging in from the client](accounts.md#logging-in-from-the-client)),
+  which leaves the frame free to draw the cover, and builds a land that differs behind it, as on
+  entry. Until 0.118.22 it connected within the frame and kept drawing the world it was leaving
+  until the next one came.
 - `Loading` is kept apart from raylib and ImGui, which lets its tests run without a window.
   `DrawLoadingScreen` draws on ImGui's foreground list, with the land's name in gold on a dark band.
 
