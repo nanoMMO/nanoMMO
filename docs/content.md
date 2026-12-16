@@ -173,6 +173,9 @@ which shows a saved file's changes without a restart.
 Taking away an item, skill, quest or NPC kind that the player holds or has open can crash the
 client, which looks them up by id, while changing and adding entries is safe.
 
+The client also watches the shaders in the `client/shaders` beside the folder, and loads them again
+once one is saved ([Shaders](graphics.md#shaders)).
+
 ## The content pack
 
 A release, web or phone client reads its content from `content.pack`, one sealed file beside the

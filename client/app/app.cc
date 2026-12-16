@@ -76,11 +76,11 @@ void App::Frame() {
         Lands()[land_].battle && connection->world().battle().left() > 0;
   }
   const float height = static_cast<float>(GetScreenHeight());
-  now_.layout = LayOut(
-      {static_cast<float>(GetScreenWidth()), height}, ScreenSafeArea(),
-      TouchScreen(),
-      InterfaceScale(height, settings_.ui.scale, PixelsPerPoint()), now_.board,
-      Lands()[land_].minimap);
+  now_.layout =
+      LayOut({static_cast<float>(GetScreenWidth()), height}, ScreenSafeArea(),
+             TouchScreen(),
+             InterfaceScale(height, settings_.ui.scale, PixelsPerPoint()),
+             now_.board, Lands()[land_].minimap);
   ReadTouch(now_.layout.controls);
   ReadTextFields();
   now_.escape = EscapePressed();

@@ -204,7 +204,7 @@ need each other. Until 0.118.24 all of it was in `main.cc`, which had grown past
 | Part | Where | What it does in a frame |
 |---|---|---|
 | Input | `App::Frame` | Lays the HUD out for the screen, reads touches, text fields and Escape, and runs the servers' answers that came back through the main loop's queue |
-| Hot reload | `HotReload` | Reads the content folder of `--watch` again once a file in it is saved, for the renderer, the animator, the hotbar and the sounds |
+| Hot reload | `HotReload` | Reads the content folder of `--watch` again once a file in it is saved, for the renderer, the animator, the hotbar and the sounds, and loads the shaders again once one in `client/shaders` is saved ([Shaders](#shaders)) |
 | Connection | `Session` | Enters the world behind the loading screen, polls it, moves to the next instance a `Move` names and goes back to the login screen when the connection is lost |
 | World | `world.cc` | Sends the keys once a server tick, builds a new land behind the loading screen, places the figures, moves the camera and takes the clicks in the world |
 | Windows | `Windows` | Closes the window on top at Escape, opens the others by their keys and draws the previews of the character and the items before the frame |
@@ -214,6 +214,34 @@ need each other. Until 0.118.24 all of it was in `main.cc`, which had grown past
 The app's files are the library `nanommo_client_app`, which the client links on computers, in
 browsers and on Android alike. A line typed in the chat turns into the input it sends in `ChatLine`
 (`client/ui/chat_window.h`), which tests call without a window.
+
+## Shaders
+
+The client's shaders are GLSL 3.30 in files of their own in `client/shaders`, a `.vert` or a
+`.frag` each, named after what draws with them, such as `world.frag` for the ground, the trees and
+the figures, `sea.vert` with `sea.frag` for the sea, and `fxaa.frag` for the last pass of the
+post-processing. Until 0.118.27 they were string literals in the C++ files that load them.
+
+- As the client builds, CMake runs `cmake/embed_shaders.cmake` over the folder, which writes the
+  bytes of the files into arrays in `shaders.cc` in the build folder, compiled with
+  `client/render/glsl.cc` into the library `nanommo_glsl`. A browser or a phone carries its shaders
+  in the client this way, as a computer does. `EmbeddedGlsl("world.frag")` gives a file's text by
+  its name, and a saved or added file builds `shaders.cc` again at the next build.
+- `LoadGlslFiles(vertex, fragment)` loads a pair by their names through `LoadGlsl`, which heads
+  them for a browser or Android, and takes raylib's own shader for a null name, as the
+  post-processing does for its vertex shader. The renderer, the sky, the sea, the weather, the fx,
+  the post-processing and the spider viewer (`tools/spider/view.cc`) load theirs this way.
+- With `--watch`, the client reads the shaders from the `client/shaders` beside the content folder
+  it watches, such as `data`, and looks at their modification times twice a second. Once a `.vert`
+  or `.frag` there is saved, the renderer, the sky, the weather and the post-processing load theirs
+  again, and the fx and the land's sea are made anew with theirs, while the game runs.
+- A pair that doesn't compile is named on standard error, and the client loads the last text of its
+  files that compiled in its place, or the one built into the client, which keeps the game drawing
+  while the file is fixed.
+- In VS Code, the extension `slevesque.shader` (Shader languages support for VS Code) colours the
+  GLSL in these files.
+
+A test checks that the build embeds `world.frag` as the file has it (`client/render/glsl_test.cc`).
 
 ## The loading screen
 
@@ -282,6 +310,12 @@ waves and edge fog look wrong from above. The texture is four pixels a metre, 20
 
 - "Show the minimap" on the Interface page hides it, moving the round trip and quests up into the
   corner.
+- A land whose entry in the world file says `minimap: false` hides the minimap and the map, as
+  Campus Martius does in its lobbies and on its field, where they would give away the other side
+  ([Lands and gates](world.md#lands-and-gates)). M and Tab leave the map shut there, the round trip
+  and quests move up into the corner, and the HUD's top row, the compass or the battle board with
+  the target's frame and a boss's bar, centres between your frame and the edge of the screen. A
+  phone's battle board takes the minimap's room this way (`LayOut`'s `mapped`).
 - The minimap disc is the map texture drawn as a triangle fan, each corner's map position turned by
   the camera heading, which ImGui's upright square images can't do.
 - A click on the map walks you there (see [Walking by yourself](worlds.md#walking-by-yourself)).
