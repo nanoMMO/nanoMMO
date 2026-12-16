@@ -72,7 +72,7 @@ Vector2 ButtonRow(float count) {
 }  // namespace
 
 Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
-              bool battle) {
+              bool battle, bool mapped) {
   const auto ui = [scale](float points) { return points * scale; };
   const auto sized = [scale](Vector2 points) {
     return Vector2{points.x * scale, points.y * scale};
@@ -137,7 +137,8 @@ Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
   // board, which has more to say there, then the target's frame, then a
   // boss's bar.
   const float left = layout.player_frame.max.x + gap;
-  const float right = layout.minimap.min.x - gap;
+  const float right =
+      mapped ? layout.minimap.min.x - gap : screen.max.x - margin;
   const float middle = (left + right) / 2.0f;
   const float room = right - left;
   float top = screen.min.y + ui(kCompassTop);

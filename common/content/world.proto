@@ -220,6 +220,9 @@ message Land {
   // Its sky, colours, sea, sounds and weather, by the biome's name.
   string biome = 19;
   repeated Gate gates = 20;
+  // Whether the minimap and the map show the land, as they do unless it says
+  // not, which Campus Martius does, where they would give away the other side.
+  optional bool minimap = 26;
   // How deep into its sea players can wade, in metres.
   optional float wading = 2;
   // How far its treeless middle goes, where players start, in metres.

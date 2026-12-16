@@ -93,7 +93,12 @@ TEST(World, RefusesLandsThatDontAddUp) {
               world.mutable_defaults()->set_name("Meadows");
             }),
             "the defaults are for all lands' islands, without a name, seed, "
-            "kind, biome or gates");
+            "kind, biome, gates or minimap");
+  EXPECT_EQ(Refusal([](auto& world) {
+              world.mutable_defaults()->set_minimap(false);
+            }),
+            "the defaults are for all lands' islands, without a name, seed, "
+            "kind, biome, gates or minimap");
   EXPECT_EQ(Refusal([](auto& world) { Meadows(world).set_dungeon(true); }),
             "the first land, Meadows, is where new players start, which a "
             "dungeon or the battle land can't be");

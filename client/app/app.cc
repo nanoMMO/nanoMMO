@@ -79,7 +79,8 @@ void App::Frame() {
   now_.layout = LayOut(
       {static_cast<float>(GetScreenWidth()), height}, ScreenSafeArea(),
       TouchScreen(),
-      InterfaceScale(height, settings_.ui.scale, PixelsPerPoint()), now_.board);
+      InterfaceScale(height, settings_.ui.scale, PixelsPerPoint()), now_.board,
+      Lands()[land_].minimap);
   ReadTouch(now_.layout.controls);
   ReadTextFields();
   now_.escape = EscapePressed();
