@@ -17,8 +17,11 @@ class Errors : public google::protobuf::io::ErrorCollector {
  public:
   void RecordError(int line, google::protobuf::io::ColumnNumber /*column*/,
                    absl::string_view message) override {
+    // The first error alone, since the ones after it tend to follow from it.
     // The parser counts lines from zero, and editors count them from one.
-    absl::StrAppend(&text_, "line ", line + 1, ": ", message);
+    if (text_.empty()) {
+      absl::StrAppend(&text_, "line ", line + 1, ": ", message);
+    }
   }
 
   const std::string& text() const { return text_; }

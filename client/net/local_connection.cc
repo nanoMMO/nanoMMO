@@ -14,6 +14,7 @@
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
 #include "absl/strings/str_join.h"
+#include "absl/strings/strip.h"
 #include "absl/strings/substitute.h"
 #include "client/i18n/translations.h"
 #include "common/protocol/clock.h"
@@ -70,8 +71,9 @@ void LocalConnection::Reload(const absl::StatusOr<Content>& content,
                              const std::vector<std::string>& saved) {
   if (!content.ok()) {
     std::cerr << "nanommo client: " << content.status() << "\n";
-    Notify(absl::Substitute(Tr("$0. The game keeps the content it had."),
-                            content.status().message()));
+    Notify(
+        absl::Substitute(Tr("$0. The game keeps the content it had."),
+                         absl::StripSuffix(content.status().message(), ".")));
     return;
   }
   Player you = world_.players().at(kYou);
