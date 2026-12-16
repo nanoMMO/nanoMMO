@@ -319,7 +319,8 @@ int main(int argc, char* argv[]) {
           telegraphs = nanommo::Telegraphs(content->monsters);
           hotbar = nanommo::Hotbar(content->skills);
           hotbar.Arrange(settings.ui.hotbar);
-          renderer.set_tower_look(content->campus.tower_look());
+          renderer.Reload(*content);
+          item_previews.Reload(content->items);
           if (std::ranges::find(saved, "world.txtpb") != saved.end()) {
             terrain.reset();
           }

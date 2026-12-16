@@ -106,7 +106,7 @@ class Renderer {
   const std::vector<Cube>& ground() const { return ground_; }
   void set_ground(std::vector<Cube> ground) { ground_ = std::move(ground); }
 
-  void set_tower_look(const campus::TowerLook& look) { tower_look_ = look; }
+  void Reload(const Content& content);
 
   /// What the last Draw asked the GPU for: the terrain, the trees and the
   /// sea, and apart from those, what it drew into the sun's shadow map.
@@ -164,6 +164,7 @@ class Renderer {
   void set_clear(float clear) { clear_ = clear; }
 
  private:
+  void Dress(const Content& content);
   void UnloadTerrain();
   void BeginPreview(const Camera3D& camera) const;
   void DrawCounted(const Mesh& mesh, const Material& material,
@@ -223,7 +224,7 @@ class Renderer {
   std::unique_ptr<Sea> sea_;
   /// The land, for the shadows to lie on.
   std::optional<Terrain> terrain_;
-  Characters characters_;
+  std::unique_ptr<Characters> characters_;
   /// Each kind of monster, by id, as its model at its height.
   std::map<uint32_t, std::unique_ptr<Characters>> monsters_;
   std::unique_ptr<Fx> fx_;

@@ -555,7 +555,8 @@ Renderer::Renderer(const Content& content)
       rock_(LoadModelFromMesh(GenMeshSphere(0.5f, 5, 7))),
       crystal_(LoadModelFromMesh(Crystal().Upload())),
       limb_(LoadModelFromMesh(GenMeshCylinder(1.0f, 1.0f, 8))),
-      characters_(content.rig, character_shader_, content.figures),
+      characters_(std::make_unique<Characters>(content.rig, character_shader_,
+                                               content.figures)),
       fx_(std::make_unique<Fx>(content.skills, cube_shader_, content.items)),
       sky_dome_(std::make_unique<Sky>()),
       weather_(std::make_unique<Weather>()),
@@ -571,16 +572,30 @@ Renderer::Renderer(const Content& content)
     SetShaderValue(shader, GetShaderLocation(shader, "thickness"),
                    &kOutlineThickness, SHADER_UNIFORM_FLOAT);
   }
+  Dress(content);
+}
+
+void Renderer::Reload(const Content& content) {
+  characters_ = std::make_unique<Characters>(content.rig, character_shader_,
+                                             content.figures);
+  fx_ = std::make_unique<Fx>(content.skills, cube_shader_, content.items);
+  monsters_.clear();
+  world_ = content.world;
+  tower_look_ = content.campus.tower_look();
+  Dress(content);
+}
+
+void Renderer::Dress(const Content& content) {
   // Weapons have no bones, so they're drawn with the cube's shader.
   for (const auto& [id, item] : content.items.by_id) {
-    characters_.Hold(id, item.look(), cube_shader_);
-    characters_.Wear(id, item.look());
+    characters_->Hold(id, item.look(), cube_shader_);
+    characters_->Wear(id, item.look());
   }
   for (const auto& [id, skill] : content.skills.by_id) {
-    characters_.Learn(id, skill.look());
+    characters_->Learn(id, skill.look());
   }
   for (const auto& [id, skill] : content.skills.designs) {
-    characters_.Learn(id, skill.look());
+    characters_->Learn(id, skill.look());
   }
   // Each kind builds its body, and two kinds with one body build it twice,
   // which takes moments for a few kinds. A tower is stones, and a spider
@@ -881,10 +896,10 @@ void Renderer::Draw() const {
                   weather_->wetness(), clock_);
   }
   // See-through, like the light, but lit as the figures are.
-  fx_->DrawGhosts(characters_);
+  fx_->DrawGhosts(*characters_);
   // The skills' light goes last, over everything it lights up.
   if (terrain_) {
-    fx_->DrawLight(camera, *terrain_, atmosphere, characters_);
+    fx_->DrawLight(camera, *terrain_, atmosphere, *characters_);
   }
   EndMode3D();
 }
@@ -967,7 +982,7 @@ void Renderer::DrawPreview(const Figure& figure, const Camera3D& camera) const {
 
 void Renderer::DrawPreview(uint32_t item, const Camera3D& camera) const {
   BeginPreview(camera);
-  characters_.DrawItem(item);
+  characters_->DrawItem(item);
   EndMode3D();
 }
 
@@ -977,7 +992,7 @@ std::optional<Gait> Renderer::GaitOf(const Figure& figure) const {
     return kind != monsters_.end() ? kind->second->GaitOf(figure)
                                    : std::nullopt;
   }
-  return characters_.GaitOf(figure);
+  return characters_->GaitOf(figure);
 }
 
 void Renderer::DrawDrifting(const Model& model, const Cube& cube) const {
@@ -1059,7 +1074,7 @@ void Renderer::DrawFigure(const Figure& figure, bool outlined) const {
     }
     return;
   }
-  const Characters* looks = &characters_;
+  const Characters* looks = characters_.get();
   if (figure.monster) {
     const auto kind = monsters_.find(figure.kind);
     looks = kind != monsters_.end() ? kind->second.get() : nullptr;
