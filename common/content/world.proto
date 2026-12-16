@@ -170,6 +170,21 @@ message Gate {
   float z = 3;
 }
 
+message Relief {
+  float height = 1;
+  float hills = 2;
+  float peaks = 3;
+  float hill_scale = 4;
+  float peak_scale = 5;
+  float coast_falls = 6;
+  float sea_floor = 7;
+}
+
+message Causeway {
+  float width = 1;
+  float height = 2;
+}
+
 // What one land is, and what its island is like. A part of the island that a
 // land's entry leaves out comes whole from the defaults, while the land's own
 // name, seed, kind, biome and gates are never the defaults'.
@@ -211,6 +226,10 @@ message Land {
   Trees trees = 13;
   Rocks rocks = 14;
   Stones stones = 15;
+  Relief relief = 21;
+  Causeway causeway = 22;
+  optional float clearing_fade = 23;
+  optional float clearing_flat = 24;
 }
 
 // The weathers a biome has, as the server's messages name them, with the same

@@ -134,6 +134,21 @@ struct RockScatter {
   float rocky_boulders = 0.0f;
 };
 
+struct Relief {
+  float height = 3.0f;
+  float hills = 7.0f;
+  float peaks = 60.0f;
+  float hill_scale = 90.0f;
+  float peak_scale = 140.0f;
+  float coast_falls = 0.55f;
+  float sea_floor = -12.0f;
+};
+
+struct Causeway {
+  float width = 6.0f;
+  float height = 1.2f;
+};
+
 /// What sets one land's island apart from another's, past the middle, where
 /// players start, which each keeps as it is, and what grows and lies on it.
 /// The content's world file fills it in for each land (ShapeOf). The defaults
@@ -143,9 +158,12 @@ struct IslandShape {
   float wading = 0.0f;
   /// How far the treeless middle goes, in metres.
   float clearing = 0.0f;
+  float clearing_fade = 24.0f;
+  float clearing_flat = 0.15f;
   /// How far across the islet off the south-east shore is, in metres, at the
   /// end of a causeway, or 0 for none.
   float islet = 0.0f;
+  Causeway causeway;
   /// How far, in metres, noise pushes the coast in and out, into bays and
   /// headlands.
   float warp = 0.0f;
@@ -175,6 +193,7 @@ struct IslandShape {
   Town town;
   TreeSizes trees;
   RockScatter rocks;
+  Relief relief;
 };
 
 /// The ground everyone walks on. The server and the clients each make it

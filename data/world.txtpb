@@ -9,6 +9,18 @@ defaults {
   # 16 m of the middle, where they start.
   wading: 0.4
   clearing: 16
+  clearing_fade: 24
+  clearing_flat: 0.15
+  relief {
+    height: 3
+    hills: 7
+    peaks: 60
+    hill_scale: 90
+    peak_scale: 140
+    coast_falls: 0.55
+    sea_floor: -12
+  }
+  causeway { width: 6 height: 1.2 }
   # Most trees are from 1.15 to 1.85 times a tree of the usual size, 8 in a
   # hundred grow tall, from 2.1 to 2.9 times, and one in a hundred grows into
   # a giant, from 3.5 to 6 times, with room round its trunk.

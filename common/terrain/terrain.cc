@@ -63,18 +63,22 @@ float Smooth(float t) {
 }
 
 float IsletHeight(uint32_t seed, float x, float z, float half_size,
-                  float islet) {
+                  const IslandShape& shape) {
   const float middle = 0.72f * half_size;
   const float shore = 0.42f * half_size;
-  const float radius = islet / 2.0f;
+  const float radius = shape.islet / 2.0f;
   const float from_islet = std::hypot(x - middle, z - middle);
   const float mound =
       1.0f - Smooth((from_islet - 0.6f * radius) / (0.4f * radius));
   const float hills = Fractal(seed + 303, x / 40.0f, z / 40.0f, 3);
   const float along = std::clamp((x + z) / 2.0f, shore, middle);
   const float from_causeway = std::hypot(x - along, z - along);
-  const float causeway = 1.2f - 13.2f * Smooth((from_causeway - 3.0f) / 8.0f);
-  return std::max(-12.0f + mound * (16.5f + 3.0f * hills), causeway);
+  const float sea_floor = shape.relief.sea_floor;
+  const float top = shape.causeway.height;
+  const float causeway =
+      top - (top - sea_floor) *
+                Smooth((from_causeway - shape.causeway.width / 2.0f) / 8.0f);
+  return std::max(sea_floor + mound * (16.5f + 3.0f * hills), causeway);
 }
 
 // The sine of an angle in turns, where 1 is all the way round, from its
@@ -137,10 +141,14 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
   // players start and the monsters and the people are, and all of it past
   // about 110 m.
   const float own = Smooth((from_middle - 50.0f) / 60.0f);
-  const float hills = Fractal(seed, x / 90.0f, z / 90.0f, 5);
-  const float peaks =
-      std::max(Fractal(seed + 101, x / 140.0f, z / 140.0f, 4), 0.0f);
-  float height = 3.0f + 7.0f * hills + 60.0f * peaks * peaks;
+  const Relief& relief = shape.relief;
+  const float hills =
+      Fractal(seed, x / relief.hill_scale, z / relief.hill_scale, 5);
+  const float peaks = std::max(
+      Fractal(seed + 101, x / relief.peak_scale, z / relief.peak_scale, 4),
+      0.0f);
+  float height =
+      relief.height + relief.hills * hills + relief.peaks * peaks * peaks;
   if (shape.ridges > 0.0f) {
     const float ridge =
         1.0f - std::abs(Fractal(seed + 405, x / 75.0f, z / 75.0f, 4));
@@ -175,14 +183,14 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
           : std::sqrt(diagonal * diagonal / (shape.stretch * shape.stretch) +
                       across * across * shape.stretch);
   // The land sinks into the sea towards the edge.
-  const float coast = Smooth((reach / half_size - 0.55f) / 0.4f);
-  height = height * (1.0f - coast) - 12.0f * coast;
+  const float coast = Smooth((reach / half_size - relief.coast_falls) / 0.4f);
+  height = height * (1.0f - coast) + relief.sea_floor * coast;
   if (shape.skerries > 0.0f) {
     const float rocks = Fractal(seed + 404, x / 22.0f, z / 22.0f, 3) - 0.3f;
     const float offshore = Smooth((reach / half_size - 0.6f) / 0.15f) *
                            (1.0f - Smooth((reach / half_size - 0.95f) / 0.1f));
-    height =
-        std::max(height, -12.0f + offshore * rocks * shape.skerries * 6.0f);
+    height = std::max(
+        height, relief.sea_floor + offshore * rocks * shape.skerries * 6.0f);
   }
   if (shape.cone > 0.0f) {
     const float from_cone = std::sqrt((x - shape.cone_x) * (x - shape.cone_x) +
@@ -194,8 +202,8 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
       height = std::max(
           height,
           shape.cone * slope * std::sqrt(slope) +
-              3.0f * slope * Fractal(seed + 407, x / 12.0f, z / 12.0f, 2) -
-              12.0f * (1.0f - slope) * (1.0f - slope));
+              3.0f * slope * Fractal(seed + 407, x / 12.0f, z / 12.0f, 2) +
+              relief.sea_floor * (1.0f - slope) * (1.0f - slope));
     }
     // The crater, a bowl whose floor is under the sea, which in a land of
     // lava is lava.
@@ -230,8 +238,10 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
   }
   // Gentle slopes in the middle, where the players start, from a little
   // inside the clearing's edge, and never under the sea.
-  const float meadow = Smooth((from_middle - (shape.clearing - 4.0f)) / 24.0f);
-  float land = 2.0f + (height - 2.0f) * (0.15f + 0.85f * meadow);
+  const float meadow =
+      Smooth((from_middle - (shape.clearing - 4.0f)) / shape.clearing_fade);
+  float land = 2.0f + (height - 2.0f) * (shape.clearing_flat +
+                                         (1.0f - shape.clearing_flat) * meadow);
   if (shape.town.radius > 0.0f && from_middle > 1e-3f) {
     // A bank of earth under the town's wall, higher in some places than in
     // others, and low where the ways in go through it at the quarters, with
@@ -278,7 +288,7 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
                   (lake.beach - lake.bed) * Smooth((beach - from_lake) / 9.0f));
   }
   return shape.islet > 0.0f
-             ? std::max(land, IsletHeight(seed, x, z, half_size, shape.islet))
+             ? std::max(land, IsletHeight(seed, x, z, half_size, shape))
              : land;
 }
 
