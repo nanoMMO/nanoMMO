@@ -118,7 +118,7 @@ covers the following.
   start health.
 - NPC kinds' ids, names, `talks`, looks and `teaches`.
 - Quests, recipes, factions and the campus file in full.
-- Skills without their `effect`.
+- Skills and parts without their `effect`, and the skills' `fishing` poses.
 - The world file without its biomes' catches, which the servers alone read, from which the clients
   build the islands as the servers do.
 
