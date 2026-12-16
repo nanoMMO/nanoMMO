@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cstdint>
 #include <map>
-#include <set>
 #include <vector>
 
 #include "gtest/gtest.h"
@@ -23,8 +22,8 @@ TEST(Interest, SendsEachPlayerWhatIsNearIt) {
       {5, {.x = 300.0f, .z = 0.0f}},
   };
 
-  const std::map<nanommo::Cell, nanommo::View> views =
-      nanommo::Views(players, monsters, nanommo::CellsOf(npcs));
+  nanommo::Views views;
+  views.Fill(players, monsters, nanommo::CellsOf(npcs));
 
   ASSERT_EQ(views.size(), 3u);
   const nanommo::View& first = views.at(nanommo::CellOf(5.0f, 5.0f));
@@ -50,8 +49,8 @@ TEST(Interest, WatchesTheCellsThePlayersGet) {
       {1, {.x = 5.0f, .z = 5.0f}},
       {2, {.x = 10.0f, .z = 20.0f}},
   };
-  const std::set<nanommo::Cell> watched =
-      nanommo::Watched(nanommo::CellsOf(players));
+  nanommo::Watched watched;
+  watched.Fill(nanommo::CellsOf(players));
 
   // The cell they share, and two each way round it.
   EXPECT_EQ(watched.size(), 25);
@@ -63,11 +62,12 @@ TEST(Interest, WatchesTheCellsThePlayersGet) {
       {7, {.x = -60.0f, .z = 90.0f}},
       {8, {.x = 100.0f, .z = 5.0f}},
   };
-  const std::map<nanommo::Cell, nanommo::View> views =
-      nanommo::Views(players, monsters, {});
+  nanommo::Views views;
+  views.Fill(players, monsters, {});
   EXPECT_EQ(views.at(nanommo::CellOf(5.0f, 5.0f)).monsters,
             (std::vector<uint32_t>{7}));
-  EXPECT_TRUE(nanommo::Watched({}).empty());
+  watched.Fill({});
+  EXPECT_TRUE(watched.empty());
 }
 
 TEST(Interest, FindsTheIdsInACellAndTheEightRoundIt) {
