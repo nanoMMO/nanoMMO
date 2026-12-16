@@ -8,6 +8,7 @@
 #include <set>
 #include <vector>
 
+#include "absl/status/status.h"
 #include "common/content/content.h"
 #include "common/terrain/paths.h"
 #include "common/terrain/terrain.h"
@@ -54,6 +55,8 @@ class Copies {
 
   /// The copy the player's in, or nullptr.
   Copy* Of(uint32_t id);
+
+  absl::Status Summon(uint32_t id, uint32_t to);
 
   /// Steps the copies with players in them, and the open lands' always, takes
   /// players through the gates, and drops the dungeons' copies that have been
@@ -128,6 +131,7 @@ class Copies {
   /// The copy of the battle land holding the faction's lobby, which it makes,
   /// with the campus file's room at its middle, if there's none yet.
   uint32_t Lobby(uint32_t faction);
+  void Carry(uint32_t id, uint32_t to, Place at);
   void Travel();
 
   /// One copy, which each copy of each land shares.

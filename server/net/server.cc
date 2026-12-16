@@ -359,6 +359,9 @@ void Server::Accept() {
           if (input.has_teleport()) {
             Teleport(*id, input.teleport());
           }
+          if (input.has_summon()) {
+            Summon(*id, input.summon());
+          }
           if (input.vanish()) {
             Vanish(*id);
           }
@@ -750,6 +753,28 @@ void Server::Teleport(uint32_t id, const protocol::Point& to) {
   if (!moved.ok()) {
     Notify(id, SentenceOf(moved));
   }
+}
+
+void Server::Summon(uint32_t id, const protocol::Summon& summon) {
+  if (!GameMaster(id)) {
+    return;
+  }
+  const uint32_t summoned = PlayerNamed(summon.name());
+  const uint32_t to = summon.to().empty() ? id : PlayerNamed(summon.to());
+  if (summoned == 0 || to == 0) {
+    Notify(id, Msg("Nobody of that name is playing in $0 now.", Name(name_)));
+    return;
+  }
+  if (const absl::Status moved = copies_.Summon(summoned, to); !moved.ok()) {
+    Notify(id, SentenceOf(moved));
+    return;
+  }
+  const std::string& summoned_name =
+      WorldOf(summoned)->players().at(summoned).name;
+  Notify(id, Msg("You've summoned $0.", Name(summoned_name)));
+  std::cout << WorldOf(id)->players().at(id).name << " summoned "
+            << summoned_name << " to " << WorldOf(to)->players().at(to).name
+            << std::endl;
 }
 
 void Server::Vanish(uint32_t id) {

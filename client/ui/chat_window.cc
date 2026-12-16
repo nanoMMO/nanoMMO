@@ -53,8 +53,10 @@ constexpr std::array<const char*, 7> kHelp = {
     N_("/report, a name and what they did tells the game masters."),
     N_("/help shows these again."),
 };
-constexpr std::array<const char*, 14> kGameMasterHelp = {
+constexpr std::array<const char*, 15> kGameMasterHelp = {
     N_("/tp and two numbers takes you there."),
+    N_("/summon and a name brings that player to you, or after to and another "
+       "name, to that player."),
     N_("/invisible hides you from monsters and players."),
     N_("/invincible keeps you from harm, or lets you be hurt again."),
     N_("/battle and minutes for the lobbies and the fight opens Campus "
@@ -142,6 +144,24 @@ std::optional<protocol::Point> TeleportPlace(std::string_view typed) {
   place.set_x(x);
   place.set_z(z);
   return place;
+}
+
+std::optional<protocol::Summon> SummonLine(std::string_view typed) {
+  constexpr std::string_view kCommand = "/summon ";
+  if (!typed.starts_with(kCommand)) {
+    return std::nullopt;
+  }
+  const std::vector<std::string_view> parts = absl::StrSplit(
+      typed.substr(kCommand.size()), ' ', absl::SkipWhitespace());
+  if (parts.size() != 1 && (parts.size() != 3 || parts[1] != "to")) {
+    return std::nullopt;
+  }
+  protocol::Summon summon;
+  summon.set_name(parts[0]);
+  if (parts.size() == 3) {
+    summon.set_to(parts[2]);
+  }
+  return summon;
 }
 
 bool VanishLine(std::string_view typed) { return typed == "/invisible"; }
@@ -326,6 +346,8 @@ std::optional<protocol::Mute> MuteLine(std::string_view typed) {
 bool GameMasterLine(std::string_view typed, protocol::Input& input) {
   if (std::optional<protocol::Point> place = TeleportPlace(typed)) {
     *input.mutable_teleport() = *std::move(place);
+  } else if (std::optional<protocol::Summon> summon = SummonLine(typed)) {
+    *input.mutable_summon() = *std::move(summon);
   } else if (VanishLine(typed)) {
     input.set_vanish(true);
   } else if (ShieldLine(typed)) {
