@@ -119,6 +119,15 @@ constexpr nanommo::ContentKey kContentKey =
 
 constexpr bool kPackedContent = NANOMMO_PACK_CONTENT;
 
+/// A login that waits on the player's answer about the authority of the server
+/// at the address, with the authority the client learned there, which Trust
+/// saves.
+struct PendingLogin {
+  nanommo::protocol::LoginRequest request;
+  std::string address;
+  nanommo::ServerAuthority learned;
+};
+
 }  // namespace
 
 int main(int argc, char* argv[]) {
@@ -139,15 +148,7 @@ int main(int argc, char* argv[]) {
   std::shared_ptr<nanommo::Servers> servers;
   std::string servers_at;
   bool connecting = false;
-  // A login that waits on the player's answer about the authority of the
-  // server at the address, with the one the client learned there, which
-  // Trust keeps.
-  struct Waiting {
-    nanommo::protocol::LoginRequest request;
-    std::string address;
-    nanommo::ServerAuthority learned;
-  };
-  std::optional<Waiting> waiting;
+  std::optional<PendingLogin> waiting;
 
   std::optional<std::string> pack = args.pack;
   if (kPackedContent && !pack && !args.watch) {
@@ -395,24 +396,37 @@ int main(int argc, char* argv[]) {
       connection->Poll();
       if (const std::optional<nanommo::protocol::Move>& move =
               connection->move();
-          move && !next) {
-        absl::StatusOr<std::unique_ptr<nanommo::Link>> next_or =
-            servers->Move(*move);
-        if (next_or.ok()) {
-          next = *std::move(next_or);
-          std::cout << "nanommo client: moving to " << move->host() << ":"
-                    << move->port() << '\n';
-        } else {
-          std::cerr << "nanommo client: " << next_or.status() << "\n";
-          // The instance we're on has stopped ticking, so there's nothing left
-          // to play here.
-          connection.reset();
-          login_screen.ShowError(
-              nanommo::Tr("Lost the connection to the server."));
-        }
+          move && !next && !connecting) {
+        connecting = true;
+        queue.Start(
+            [servers, move = *move] { return servers->Move(move); },
+            [&connecting, &connection, &next, &login_screen, move = *move](
+                absl::StatusOr<std::unique_ptr<nanommo::Link>> next_or) {
+              connecting = false;
+              if (!connection) {
+                return;
+              }
+              if (const std::optional<nanommo::protocol::Move>& asked =
+                      connection->move();
+                  !asked || asked->token() != move.token()) {
+                return;
+              }
+              if (next_or.ok()) {
+                next = *std::move(next_or);
+                std::cout << "nanommo client: moving to " << move.host() << ":"
+                          << move.port() << '\n';
+              } else {
+                std::cerr << "nanommo client: " << next_or.status() << "\n";
+                // The instance we're on has stopped ticking, so there's
+                // nothing left to play here.
+                connection.reset();
+                login_screen.ShowError(
+                    nanommo::Tr("Lost the connection to the server."));
+              }
+            });
       }
-      // We go over once the next instance has sent us our world, so that the
-      // world stays on the screen.
+      // Switch to the next instance once it has sent our world, which keeps
+      // the loading screen up until then.
       if (next) {
         next->Poll();
         if (next->world().you() != 0) {
@@ -428,7 +442,7 @@ int main(int argc, char* argv[]) {
               nanommo::Tr("Lost the connection to the server."));
         }
       }
-      if (connection && !next && !connection->connected()) {
+      if (connection && !next && !connecting && !connection->connected()) {
         connection.reset();
         login_screen.ShowError(
             nanommo::Tr("Lost the connection to the server."));
@@ -519,7 +533,7 @@ int main(int argc, char* argv[]) {
         target_player = 0;
         destination.reset();
         loading.Lift();
-      } else if (!arrived || new_land) {
+      } else if (!arrived || new_land || next || connecting) {
         loading.Cover();
       } else if (loading.covering()) {
         loading.Lift();
@@ -1153,6 +1167,7 @@ int main(int argc, char* argv[]) {
       switch (menu.Build(settings, &reset_hotbar, windows)) {
         case nanommo::Menu::Choice::kLogOut:
           connection.reset();
+          next.reset();
           offline = started_offline;
           break;
         case nanommo::Menu::Choice::kQuit:
@@ -1264,9 +1279,9 @@ int main(int argc, char* argv[]) {
                 } else {
                   login_screen.AskTrust(address, (*asked.met)->fingerprint);
                 }
-                waiting = Waiting{.request = request,
-                                  .address = address,
-                                  .learned = **std::move(asked.met)};
+                waiting = PendingLogin{.request = request,
+                                       .address = address,
+                                       .learned = **std::move(asked.met)};
               } else if (!asked.made.ok()) {
                 login_screen.ShowError(
                     absl::IsInvalidArgument(asked.made)
