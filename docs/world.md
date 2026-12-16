@@ -118,6 +118,7 @@ A biome holds what a land looks, sounds and feels like, which lands name and can
 | `climate` | client | What the client does with the weather and what lives there, below |
 | `ambience` | client | How loud the `wind`, `lava` and `drips` are at rest, which the climate's weather adds to |
 | `shoals` | client | How many shoals of fish swim in its shallows (`count`) and the colours their fish take, one per shoal, as 0xRRGGBBAA (`colors`). A biome without colours has no fish ([Fish](island.md#fish)) |
+| `flakes` | client | The burst a body throws off as it crumbles away, as `ASH`, `LEAF` or `DUST` (`shape`), of `count` flakes `size` metres from their middle to their edge, in colours picked at random from `colors` as 0xRRGGBBAA. They start hot in the `edge` colour, which also lights the crumbling edge of the body. A biome without colours throws no flakes ([Crumbling away](graphics.md#crumbling-away)) |
 | `catches` | server | What its water gives a player fishing, each an `item` with a `weight` out of the sum of those the player's level reaches, the `level` in Fishing it takes and the `experience` it gives ([Fishing](gameplay.md#fishing)). The client hash leaves them out |
 
 | Climate | What the client does |

@@ -46,6 +46,8 @@ class Weather {
   void Update(float seconds, const protocol::Sky& sky, bool on,
               const Camera3D& camera);
 
+  void Scatter(Vector3 at, float radius, float height);
+
   /// Inside BeginMode3D, after what's solid and the sea, as it's all
   /// see-through.
   void Draw(const Camera3D& camera, const Atmosphere& atmosphere) const;
@@ -67,11 +69,20 @@ class Weather {
     float near = 1.0f;
   };
 
+  struct Burst {
+    Vector3 at;
+    float radius = 0.0f;
+    float height = 0.0f;
+    float start = 0.0f;
+    uint32_t seed = 0;
+  };
+
   void DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
                    const Terrain& terrain, Vector3 middle) const;
   void DrawGlows(const Camera3D& camera, const Terrain& terrain,
                  Vector3 middle) const;
   void DrawStrike(const Camera3D& camera) const;
+  void DrawFlakes(const Camera3D& camera, const Atmosphere& atmosphere) const;
   float StrikeLight() const;
 
   Shader shader_;
@@ -90,6 +101,9 @@ class Weather {
   uint32_t bolts_struck_ = 0;
   Strike strike_;
   std::vector<Bolt> bolts_;
+  world::Flakes flakes_;
+  std::vector<Burst> bursts_;
+  uint32_t scattered_ = 0;
 };
 
 }  // namespace nanommo

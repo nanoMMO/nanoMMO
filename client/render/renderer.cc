@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstddef>
 #include <limits>
+#include <map>
 #include <memory>
 #include <string>
 #include <utility>
@@ -103,6 +104,8 @@ uniform vec4 colDiffuse;
 uniform float stone;
 uniform sampler2D texture0;
 uniform float tile;
+uniform float dissolve;
+uniform vec3 ember;
 // The middle of each ball the clouds are made of, x and z, its height, and
 // how wide it is, or 0 for none.
 uniform vec4 clouds[64];
@@ -248,6 +251,15 @@ float Shadowed(vec3 facing, float towards) {
 }
 
 void main() {
+  float burning = 0.0;
+  if (dissolve > 0.0) {
+    float grain = 0.6 * Noise3(world * 6.0) + 0.4 * Noise3(world * 19.0);
+    float left = grain - (1.2 * dissolve - 0.1);
+    if (left < 0.0) {
+      discard;
+    }
+    burning = 1.0 - smoothstep(0.0, 0.06, left);
+  }
   if (casting > 0.0) {
     pixel = vec4(1.0);
     return;
@@ -305,6 +317,7 @@ void main() {
     tone = mix(tone, vec3(0.34, 0.45, 0.2), 0.75 * moss * (1.0 - furrow * 0.5));
     lit = colDiffuse.rgb * tone * light;
   }
+  lit += ember * 4.0 * burning;
   // Wet, what faces up is darker, and the light shines off it, where it
   // comes back to the eye, out of the shadows.
   float wet = wetness * smoothstep(0.55, 0.9, facing.y);
@@ -649,11 +662,18 @@ Renderer::~Renderer() {
 
 void Renderer::set_terrain(const Terrain& terrain, int land) {
   UnloadTerrain();
+  figures_.clear();
+  leaving_.clear();
   terrain_ = terrain;
   land_ = land;
   const Look look = LookOf(land);
   atmosphere_ = look.atmosphere;
   weather_->set_land(terrain, land);
+  const Vector4 ember = ColorNormalize(GetColor(BiomeOf(land).flakes().edge()));
+  for (const Shader& shader : {cube_shader_, character_shader_}) {
+    SetShaderValue(shader, GetShaderLocation(shader, "ember"), &ember,
+                   SHADER_UNIFORM_VEC3);
+  }
   // The ground and the trees have no bones either.
   const world::Land own = LandOf(world_, land);
   chunks_ = LoadChunks(terrain, look, own, land, cube_shader_);
@@ -662,6 +682,37 @@ void Renderer::set_terrain(const Terrain& terrain, int land) {
   sky_dome_->Gather(terrain.seed());
   campfires_ = CampfireSpots(terrain, own.town());
   stones_ = CampfireCubes(campfires_);
+}
+
+void Renderer::set_figures(std::vector<Figure> figures) {
+  std::map<uint64_t, const Figure*> now;
+  for (const Figure& figure : figures) {
+    now[Who(figure)] = &figure;
+  }
+  for (const Figure& figure : figures_) {
+    const auto found = now.find(Who(figure));
+    if (found == now.end() && !figure.monster && !figure.npc) {
+      leaving_.push_back(figure);
+      Scatter(figure);
+    } else if (found != now.end() && figure.dissolve <= 0.0f &&
+               found->second->dissolve > 0.0f) {
+      Scatter(*found->second);
+    }
+  }
+  figures_ = std::move(figures);
+}
+
+void Renderer::Scatter(const Figure& figure) {
+  const float height =
+      figure.monster && figure.height > 0.0f ? figure.height : 1.8f;
+  if (figure.to != protocol::MOTION_DEAD) {
+    weather_->Scatter(figure.position, 0.17f * height, height);
+    return;
+  }
+  const Vector3 ahead = {std::sin(figure.yaw), 0.0f, std::cos(figure.yaw)};
+  weather_->Scatter(
+      Vector3Subtract(figure.position, Vector3Scale(ahead, 0.3f * height)),
+      0.4f * height, 0.3f * height);
 }
 
 void Renderer::set_cel_shading(bool on) {
@@ -684,6 +735,11 @@ void Renderer::Animate(float seconds) {
   reactions_.Apply(figures_);
   fx_->Hold(figures_);
   spiders_.Update(figures_, seconds, terrain_ ? &*terrain_ : nullptr);
+  for (Figure& figure : leaving_) {
+    figure.dissolve += seconds / Animator::kCrumble;
+  }
+  std::erase_if(leaving_,
+                [](const Figure& figure) { return figure.dissolve >= 1.0f; });
   clock_ += seconds;
   if (fish_ && terrain_) {
     fish_->Update(seconds, *terrain_, camera_.position, figures_);
@@ -780,6 +836,9 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
       ++work_.shadow_draws;
     }
   }
+  for (const Figure& figure : leaving_) {
+    DrawFigure(figure, false);
+  }
   for (const Shader& shader : {cube_shader_, character_shader_}) {
     ShadowMap::Cast(shader, false);
   }
@@ -862,6 +921,9 @@ void Renderer::Draw() const {
   for (const Figure& figure : figures_) {
     DrawFigure(figure);
   }
+  for (const Figure& figure : leaving_) {
+    DrawFigure(figure);
+  }
   if (terrain_) {
     fx_->DrawSolid(*terrain_);
   }
@@ -877,8 +939,12 @@ void Renderer::Draw() const {
     BeginBlendMode(BLEND_ALPHA);
     const auto darkness = static_cast<unsigned char>(
         std::lerp(kShadowDarkness, kContactDarkness, strength));
-    for (const Figure& figure : figures_) {
-      DrawShadow(*terrain_, figure.position, kShadowRadius, darkness);
+    for (const std::vector<Figure>* figures : {&figures_, &leaving_}) {
+      for (const Figure& figure : *figures) {
+        DrawShadow(
+            *terrain_, figure.position, kShadowRadius,
+            static_cast<unsigned char>(darkness * (1.0f - figure.dissolve)));
+      }
     }
     for (const auto& [monster, telegraph] : telegraphs_) {
       DrawTelegraph(*terrain_, telegraph);
@@ -1094,6 +1160,25 @@ void Renderer::DrawCube(const Cube& cube) const {
 }
 
 void Renderer::DrawFigure(const Figure& figure, bool outlined) const {
+  if (figure.dissolve <= 0.0f) {
+    DrawPosed(figure, outlined);
+    return;
+  }
+  if (figure.dissolve >= 1.0f) {
+    return;
+  }
+  const auto crumble = [this](float dissolve) {
+    for (const Shader& shader : {cube_shader_, character_shader_}) {
+      SetShaderValue(shader, GetShaderLocation(shader, "dissolve"), &dissolve,
+                     SHADER_UNIFORM_FLOAT);
+    }
+  };
+  crumble(figure.dissolve);
+  DrawPosed(figure, false);
+  crumble(0.0f);
+}
+
+void Renderer::DrawPosed(const Figure& figure, bool outlined) const {
   if (figure.tower) {
     const Color stone = tower_look_.stone() != 0 ? GetColor(tower_look_.stone())
                                                  : LookOf(land_).rock;

@@ -7,6 +7,31 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.25 (2026-12-16)
+
+The work of the live stream of 16 December (https://www.youtube.com/watch?v=F3595hiEM8s), where
+dead monsters crumble into flakes and the characters in the town follow the streamer. The content
+hash changes with the flakes of the biomes in `world.txtpb`, and clients and servers are built
+together, while the protocol stays as it was and MySQL stays at V22.
+
+- A dead monster lies still for half a second once its death move ends and then crumbles away over
+  a second, through two layers of noise over the world position in the world shader, which drops
+  its pixels where the noise falls under a bar that rises as it crumbles and lights the edge of
+  what is left in the colour of the biome's flakes. Towers stay standing
+  ([Crumbling away](docs/graphics.md#crumbling-away)).
+- A player who drops out of the world the client is sent, on logging out or going out of range,
+  crumbles away over a second where it was last drawn, in place of vanishing.
+- As a body starts to crumble, or a player to leave, it throws off a burst of flakes that set off
+  at random through a second and rise, sink and drift on the gusts of the wind for 1.4 to 2.4 s,
+  starting hot in the edge colour. `flakes` in a biome of `world.txtpb` gives their shape, colours,
+  edge colour, count and size, with leaves in the Meadows, ash in the Ashlands, and dust in the
+  Crypt and in Campus Martius ([Biomes](docs/world.md#biomes)). The bursts show with the Weather
+  setting on or off.
+- In the bot's town mode the characters follow the player that `NANOMMO_TOWN_FOLLOW` names from
+  their login, apart from the keeper, and a `follow` lasts until a `stroll`, where it used to end
+  after two minutes. The docs on the bots describe the town mode with its commands and its keeper
+  ([Monitoring and load](docs/monitoring.md#monitoring-and-load)).
+
 ## 0.118.24 (2026-12-16)
 
 The client's `main.cc`, which had grown past 1,400 lines, is split into small parts in

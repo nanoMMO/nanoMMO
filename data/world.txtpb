@@ -263,6 +263,7 @@ biomes {
   rock: 0x807870FF
   snow: 0xEEF0F5FF
   trees: 0xFFFFFFFF
+  flakes { shape: LEAF colors: [0x7FA83EFF, 0xA8B848FF, 0xC9963AFF] edge: 0xFFD98AFF count: 36 size: 0.07 }
   # Clear and turquoise over the sand, and deep blue further out.
   sea {
     deep: 0x144682F0
@@ -349,6 +350,7 @@ biomes {
   rock: 0x544A48FF
   snow: 0xC45428FF
   trees: 0x3A2E2AFF
+  flakes { shape: ASH colors: [0x3A3432FF, 0x5A504CFF, 0x8C8078FF] edge: 0xFF7A2EFF count: 60 size: 0.045 }
   # Lava, thick and slow, which cools to a crust at the shore.
   sea {
     deep: 0xFF821EFF
@@ -394,6 +396,7 @@ biomes {
   rock: 0x686270FF
   snow: 0x9692A0FF
   trees: 0x464050FF
+  flakes { shape: DUST colors: [0x8E8A9CB0, 0x6E6A7AB0] edge: 0x96F0BEFF count: 44 size: 0.08 }
   # A glowing green ooze.
   sea {
     deep: 0x28C896FF
@@ -474,6 +477,7 @@ biomes {
   rock: 0x8E765EFF
   snow: 0xECE4D2FF
   trees: 0xCEC4A0FF
+  flakes { shape: DUST colors: [0xC8AC7CB0, 0xA8926EB0] edge: 0xFFE0A0FF count: 40 size: 0.07 }
   sea {
     deep: 0x28628AE6
     shallow: 0x3296965A

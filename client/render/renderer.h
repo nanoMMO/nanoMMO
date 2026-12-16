@@ -122,9 +122,7 @@ class Renderer {
   const Work& work() const { return work_; }
 
   const std::vector<Figure>& figures() const { return figures_; }
-  void set_figures(std::vector<Figure> figures) {
-    figures_ = std::move(figures);
-  }
+  void set_figures(std::vector<Figure> figures);
 
   /// Where the figure is in its walk or run, as its model's clips have it:
   /// none, if it's doing neither.
@@ -181,6 +179,8 @@ class Renderer {
   /// Draws the figure, with its outline when cel shading's on and it's
   /// outlined, which a figure in the shadow map isn't.
   void DrawFigure(const Figure& figure, bool outlined = true) const;
+  void DrawPosed(const Figure& figure, bool outlined) const;
+  void Scatter(const Figure& figure);
   /// How strong the sun's shadows are, from none, while they're off or the
   /// sun's down, to full, once the sun's high enough.
   float ShadowStrength(const Atmosphere& atmosphere) const;
@@ -199,6 +199,7 @@ class Renderer {
   std::vector<Cube> stones_;
   protocol::Sky shown_;
   std::vector<Figure> figures_;
+  std::vector<Figure> leaving_;
   uint32_t target_ = 0;
   uint32_t target_player_ = 0;
   std::optional<Vector3> destination_;
