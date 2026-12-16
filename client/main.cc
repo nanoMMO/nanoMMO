@@ -420,7 +420,7 @@ int main(int argc, char* argv[]) {
                 // The instance we're on has stopped ticking, so there's
                 // nothing left to play here.
                 connection.reset();
-                login_screen.ShowError(
+                login_screen.ShowLost(
                     nanommo::Tr("Lost the connection to the server."));
               }
             });
@@ -438,13 +438,13 @@ int main(int argc, char* argv[]) {
         } else if (!next->connected()) {
           next.reset();
           connection.reset();
-          login_screen.ShowError(
+          login_screen.ShowLost(
               nanommo::Tr("Lost the connection to the server."));
         }
       }
       if (connection && !next && !connecting && !connection->connected()) {
         connection.reset();
-        login_screen.ShowError(
+        login_screen.ShowLost(
             nanommo::Tr("Lost the connection to the server."));
       }
     }

@@ -49,6 +49,9 @@ class LoginScreen {
   /// that's run out goes back to the login.
   void Show(const protocol::LoginReply& reply);
   void ShowError(std::string error) { error_ = std::move(error); }
+  /// Replaces the login with a panel saying the connection to the servers was
+  /// lost and why, until the player presses Continue.
+  void ShowLost(std::string lost) { lost_ = std::move(lost); }
 
   /// Puts a Server host button beside Play offline, which opens a Server row
   /// under them, which starts with the address and shows the hint while it's
@@ -95,6 +98,7 @@ class LoginScreen {
 
   std::optional<protocol::LoginRequest> BuildAccount();
   void BuildQuestion();
+  void BuildLost();
   std::optional<protocol::LoginRequest> BuildWorlds();
   std::optional<protocol::LoginRequest> BuildCharacters();
   std::optional<protocol::LoginRequest> BuildCreate();
@@ -152,6 +156,8 @@ class LoginScreen {
   // How the character being made looks, so far.
   protocol::Looks looks_;
   std::string error_;
+  // Why the connection was lost, while its panel is up.
+  std::string lost_;
   Offscreen preview_{kPreviewWidth, kPreviewHeight};
 };
 

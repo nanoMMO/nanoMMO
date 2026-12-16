@@ -370,6 +370,10 @@ std::optional<protocol::LoginRequest> LoginScreen::Build() {
                  screen.y - safe.bottom - extent.y - Ui(kCornerMargin)},
                 colors::kFaint, version.c_str());
 
+  if (!lost_.empty()) {
+    BuildLost();
+    return std::nullopt;
+  }
   ImGui::BeginDisabled(connecting_);
   std::optional<protocol::LoginRequest> request;
   switch (step_) {
@@ -636,6 +640,19 @@ void LoginScreen::BuildQuestion() {
   if (cancel || trust) {
     answer_ = cancel ? Answer::kCancel : Answer::kTrust;
     question_.reset();
+  }
+}
+
+void LoginScreen::BuildLost() {
+  PlaceMiddlePanel(420.0f);
+  BeginPanel("##lost", nullptr, kWindowFlags);
+  ImGui::TextWrapped(ICON_FA_LINK_SLASH " %s", lost_.c_str());
+  ImGui::Spacing();
+  const bool on = GameButton("Continue", -1.0f, true);
+  EndPanel();
+  ImGui::PopStyleVar();
+  if (on) {
+    lost_.clear();
   }
 }
 
