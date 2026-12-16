@@ -4,7 +4,9 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstdlib>
 #include <ctime>
+#include <fstream>
 #include <iostream>
 #include <map>
 #include <memory>
@@ -146,6 +148,8 @@ int main(int argc, char* argv[]) {
   if (args.watch) {
     watch.emplace(*args.watch);
   }
+  const char* frames_file = std::getenv("NANOMMO_FPS_FILE");
+  float frames_clock = 0;
   const uint64_t content_hash = nanommo::ClientHash(*content);
   std::cout << "nanommo client: content "
             << absl::StrCat(absl::Hex(content_hash, absl::kZeroPad16)) << '\n';
@@ -304,6 +308,10 @@ int main(int argc, char* argv[]) {
         std::cerr << "nanommo client: " << used << "\n";
       }
       language = settings.ui.language;
+    }
+    if (frames_file != nullptr && (frames_clock += GetFrameTime()) >= 1.0f) {
+      frames_clock = 0;
+      std::ofstream(frames_file) << GetFPS() << '\n';
     }
     if (watch) {
       if (const std::vector<std::string> saved = watch->Saved(GetFrameTime());
