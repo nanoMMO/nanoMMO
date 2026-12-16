@@ -11,7 +11,9 @@
 #include <utility>
 #include <vector>
 
+#include "absl/status/status.h"
 #include "common/content/campus.h"
+#include "common/protocol/messages.h"
 #include "common/terrain/lands.h"
 #include "server/world/field.h"
 #include "server/world/monsters.h"
@@ -19,6 +21,12 @@
 #include "tracy/Tracy.hpp"
 
 namespace nanommo {
+
+namespace {
+
+constexpr float kSummonOffset = 1.5f;
+
+}  // namespace
 
 Copies::Copies(uint32_t seed, Content content, bool battle)
     : content_(std::make_shared<const Content>(std::move(content))),
@@ -65,6 +73,26 @@ void Copies::Leave(uint32_t id) {
 Copy* Copies::Of(uint32_t id) {
   const auto where = where_.find(id);
   return where != where_.end() ? &copies_.at(where->second) : nullptr;
+}
+
+absl::Status Copies::Summon(uint32_t id, uint32_t to) {
+  const Player& player = copies_.at(where_.at(id)).world.players().at(id);
+  if (player.motion == Motion::kDead) {
+    return Refusal(
+        absl::StatusCode::kFailedPrecondition,
+        Msg("$0 can't go anywhere while they're dead.", Name(player.name)));
+  }
+  const uint32_t there = where_.at(to);
+  const Player& them = copies_.at(there).world.players().at(to);
+  const Place at{them.x, them.z};
+  if (where_.at(id) != there) {
+    Carry(id, there, at);
+  }
+  World& land = copies_.at(there).world;
+  if (land.Teleport(id, {at.x + kSummonOffset, at.z}).ok()) {
+    return absl::OkStatus();
+  }
+  return land.Teleport(id, at);
 }
 
 std::vector<Notice> Copies::TakeNotices() {
@@ -298,19 +326,24 @@ void Copies::Travel() {
       }
     }
     for (const auto& [id, gate] : travellers) {
-      Player player = copy.world.players().at(id);
-      copy.world.Leave(id);
-      const Place arrival = Arrival(*gate, player.yaw);
-      player.x = arrival.x;
-      player.z = arrival.z;
-      player.land = gate->to;
+      const Player& player = copy.world.players().at(id);
       std::cout << player.name << " went to the " << Lands()[gate->to].name
                 << std::endl;
-      const uint32_t to = For(gate->to, id);
-      copies_.at(to).world.Join(id, std::move(player));
-      where_[id] = to;
+      const Place arrival = Arrival(*gate, player.yaw);
+      Carry(id, For(gate->to, id), arrival);
     }
   }
+}
+
+void Copies::Carry(uint32_t id, uint32_t to, Place at) {
+  World& from = copies_.at(where_.at(id)).world;
+  Player player = from.players().at(id);
+  from.Leave(id);
+  player.x = at.x;
+  player.z = at.z;
+  player.land = copies_.at(to).land;
+  copies_.at(to).world.Join(id, std::move(player));
+  where_[id] = to;
 }
 
 }  // namespace nanommo

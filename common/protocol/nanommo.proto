@@ -151,6 +151,8 @@ message Input {
   // With battle, the minutes of Campus Martius's lobbies before its fight, or
   // 0 for none. Without it, as long as the content has them.
   optional uint32 lobby = 42;
+  Summon summon = 43;
+  Side side = 44;
 }
 
 // Keeps the player of that name, playing here, from talking for so many
@@ -185,6 +187,16 @@ message SetWeather {
 message Give {
   string item = 1;
   uint32 count = 2;
+}
+
+message Summon {
+  string name = 1;
+  string to = 2;
+}
+
+message Side {
+  string name = 1;
+  string with = 2;
 }
 
 // What a game master is, in each datagram to one and in none to the other

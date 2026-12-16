@@ -594,6 +594,30 @@ TEST_F(ServerTest, AGameMasterComesInUnhurtAndHidesFromThePlayers) {
   EXPECT_TRUE(bob.notices().empty());
 }
 
+TEST_F(ServerTest, AGameMasterSummonsAPlayerBesideThem) {
+  server_->SetGameMasters({names_[alice_]});
+  TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
+  TestPlayer bob(io_, *client_tls_, server_->port(), Token(bob_));
+  ASSERT_TRUE(RunUntil([&] { return alice.Sees(bob_) && bob.Sees(alice_); }));
+  nanommo::protocol::Input teleport;
+  teleport.mutable_teleport()->set_x(4.0f);
+  teleport.mutable_teleport()->set_z(3.0f);
+  nanommo::protocol::Input summon;
+  summon.mutable_summon()->set_name(names_[bob_]);
+
+  bob.Send(summon);
+  Settle();
+  alice.SendTogether({teleport, summon});
+  EXPECT_TRUE(RunUntil([&] {
+    const std::optional<nanommo::Place> at = PlaceOf(bob, bob_);
+    return at && std::hypot(at->x - 4.0f, at->z - 3.0f) < 2.0f;
+  }));
+  ASSERT_TRUE(RunUntil([&] { return !alice.notices().empty(); }));
+  EXPECT_EQ(alice.notices().back(),
+            absl::StrCat("You've summoned ", names_[bob_], "."));
+  EXPECT_TRUE(bob.notices().empty());
+}
+
 TEST_F(ServerTest, HandsItsPlayersOverToTheNextInstance) {
   // The world's next instance, in this process, on a port of its own.
   absl::StatusOr<std::unique_ptr<nanommo::Server>> next =

@@ -265,6 +265,9 @@ void Bot::Receive(std::string_view bytes) {
       x_ = player.x();
       z_ = player.z();
       dead_ = player.motion() == protocol::MOTION_DEAD;
+      if (!player.name().empty()) {
+        name_ = player.name();
+      }
       can_respawn_ = dead_ && world.respawn() == 0;
       health_ = static_cast<int>(player.health());
       // The most comes once a second, with the names.
@@ -545,12 +548,23 @@ void Bot::Follow(std::string name,
                  std::chrono::steady_clock::time_point until) {
   following_ = std::move(name);
   follow_until_ = until;
+  lost_since_.reset();
   trip_.reset();
   stay_ = 0;
 }
 
+std::chrono::steady_clock::duration Bot::lost() const {
+  const auto now = std::chrono::steady_clock::now();
+  if (!lost_since_ || dead_ || following_.empty() || now >= follow_until_ ||
+      now < hunt_until_) {
+    return std::chrono::steady_clock::duration::zero();
+  }
+  return now - *lost_since_;
+}
+
 void Bot::Hunt(std::chrono::steady_clock::time_point until) {
   hunt_until_ = until;
+  lost_since_.reset();
   trip_.reset();
   errand_.reset();
   stay_ = 0;
@@ -583,6 +597,7 @@ void Bot::Stroll() {
       }
     }
     challenging_.clear();
+    lost_since_.reset();
     Send(input);
     WanderIn(std::chrono::seconds(1));
     return;
@@ -600,6 +615,7 @@ void Bot::Stroll() {
         input.mutable_duel()->set_ask(challenging_);
         asked_ = now;
       }
+      lost_since_.reset();
       Send(input);
       WanderIn(std::chrono::milliseconds(500));
       return;
@@ -608,18 +624,26 @@ void Bot::Stroll() {
     challenging_.clear();
   }
   // After the player it follows, while it can see them, at a run when they're
-  // far and at a walk near them, stopping a couple of metres short.
+  // far and at a walk near them, to a place of its own in a ring round them.
   if (!following_.empty() && now < follow_until_) {
     const auto them = std::ranges::find_if(
         seen.players(),
         [this](const protocol::Player& p) { return p.name() == following_; });
     if (them != seen.players().end()) {
-      Trip after{.to_x = them->x(), .to_z = them->z(), .there = 2.5f};
+      const float angle = static_cast<float>(number_) * 2.39996f;
+      const float ring = 2.5f + static_cast<float>(number_ % 3) * 1.25f;
+      Trip after{.to_x = them->x() + std::cos(angle) * ring,
+                 .to_z = them->z() + std::sin(angle) * ring,
+                 .there = 0.6f};
       protocol::Input input = Travel(after, x_, z_).value_or(protocol::Input());
       input.set_run(std::hypot(them->x() - x_, them->z() - z_) > 8.0f);
+      lost_since_.reset();
       Send(input);
       WanderIn(std::chrono::milliseconds(500));
       return;
+    }
+    if (!lost_since_) {
+      lost_since_ = now;
     }
   } else {
     following_.clear();

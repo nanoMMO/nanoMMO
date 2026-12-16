@@ -321,6 +321,14 @@ msgid "/tp and two numbers takes you there."
 msgstr "/tp și două numere duc personajul acolo."
 
 #: client/ui/chat_window.cc
+msgid "/summon and a name brings that player to you, or after to and another name, to that player."
+msgstr "/summon și un nume aduc acel jucător lângă personaj, iar după to și încă un nume, lângă al doilea jucător."
+
+#: client/ui/chat_window.cc
+msgid "/side, a name, with and another name puts the first player in the faction of the second."
+msgstr "/side, un nume, with și încă un nume trec primul jucător în facțiunea celui de-al doilea."
+
+#: client/ui/chat_window.cc
 msgid "/invisible hides you from monsters and players."
 msgstr "/invisible ascunde personajul de monștri și de jucători."
 
@@ -1718,6 +1726,22 @@ msgid "I can't think of a story right now."
 msgstr "Acum nu-mi vine în minte nicio poveste."
 
 #: server/net/server.cc
+msgid "Nobody of that name is playing in $0 now."
+msgstr "Nimeni cu acest nume nu joacă acum în $0."
+
+#: server/net/server.cc
+msgid "You've summoned $0."
+msgstr "$0 a venit la chemare."
+
+#: server/net/server.cc
+msgid "$0 isn't sworn to a faction."
+msgstr "$0 nu a jurat credință niciunei facțiuni."
+
+#: server/net/server.cc
+msgid "You've sworn $0 to $1."
+msgstr "$0 a jurat credință facțiunii $1."
+
+#: server/net/server.cc
 msgid "That didn't work. Try again."
 msgstr "N-a mers. Se poate încerca din nou."
 
@@ -1738,10 +1762,6 @@ msgid_plural "$0 minutes"
 msgstr[0] "$0 minut"
 msgstr[1] "$0 minute"
 msgstr[2] "$0 de minute"
-
-#: server/net/server.cc
-msgid "Nobody of that name is playing in $0 now."
-msgstr "Nimeni cu acest nume nu joacă acum în $0."
 
 #: server/net/server.cc
 msgid "You've kicked $0 out of $1."
@@ -1929,6 +1949,10 @@ msgstr "Duelul se anulează, fiindcă lumea trece pe următoarea instanță."
 #: server/storage/players.cc
 msgid "Nobody in $0 is called that."
 msgstr "Nu e nimeni cu acest nume în $0."
+
+#: server/world/copies.cc
+msgid "$0 can't go anywhere while they're dead."
+msgstr "Personajul $0 nu poate pleca nicăieri cât timp e mort."
 
 #: server/world/guilds.cc
 msgid "Your guild is at war already."

@@ -128,6 +128,8 @@ class Server {
   /// Whether the player's character is one of the game masters.
   bool GameMaster(uint32_t id);
   void Teleport(uint32_t id, const protocol::Point& to);
+  void Summon(uint32_t id, const protocol::Summon& summon);
+  void SideWith(uint32_t id, const protocol::Side& side);
   void Vanish(uint32_t id);
   void Shield(uint32_t id);
   /// Opens Campus Martius for a game master, with the minutes of lobbies,

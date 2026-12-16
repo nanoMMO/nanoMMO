@@ -1334,10 +1334,18 @@ absl::Status World::Enlist(uint32_t id, uint32_t npc) {
     return Refusal(absl::StatusCode::kAlreadyExists,
                    Msg("You're sworn to $0 already.", Of(sworn->second)));
   }
-  player->second.faction = faction->id();
-  // Translators: $0 is a faction, as "Concordia".
-  Tell(id, Msg("You've joined $0.", Of(*faction)));
+  Swear(id, *faction);
   return absl::OkStatus();
+}
+
+void World::Swear(uint32_t id, const factions::Faction& faction) {
+  const auto player = players_.find(id);
+  if (player == players_.end()) {
+    return;
+  }
+  player->second.faction = faction.id();
+  // Translators: $0 is a faction, as "Concordia".
+  Tell(id, Msg("You've joined $0.", Of(faction)));
 }
 
 absl::Status World::MayMarch(uint32_t id, uint32_t npc) const {

@@ -80,6 +80,10 @@ class Bot {
   /// The skills it knows, from its world.
   const std::vector<uint32_t>& skills() const { return skills_; }
 
+  const std::string& name() const { return name_; }
+
+  std::chrono::steady_clock::duration lost() const;
+
  private:
   void Greet(const std::string& token, const std::string& host,
              std::error_code error);
@@ -118,6 +122,7 @@ class Bot {
   /// The keys the bot holds down, as it last sent them.
   protocol::Input keys_;
   bool connected_ = false;
+  std::string name_;
   float x_ = 0.0f;
   float z_ = 0.0f;
   uint32_t land_ = 0;
@@ -160,6 +165,7 @@ class Bot {
   /// Who a strolling bot follows, and until when.
   std::string following_;
   std::chrono::steady_clock::time_point follow_until_;
+  std::optional<std::chrono::steady_clock::time_point> lost_since_;
   /// Until when a strolling bot hunts, and who it challenges, until when,
   /// and when it last asked them.
   std::chrono::steady_clock::time_point hunt_until_;
