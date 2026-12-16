@@ -266,6 +266,15 @@ absl::Status CheckContent(const Content& content) {
       return fits;
     }
   }
+  for (const world::Biome& biome : content.world.biomes()) {
+    for (const world::Catch& caught : biome.catches()) {
+      if (!content.items.by_id.contains(caught.item())) {
+        return absl::InvalidArgumentError(
+            absl::StrCat("the ", biome.name(), " biome catches an item ",
+                         caught.item(), " that isn't in the items file"));
+      }
+    }
+  }
   for (const auto& [id, faction] : content.factions) {
     if (!content.npcs.kinds.contains(faction.herald())) {
       return absl::InvalidArgumentError(
@@ -422,7 +431,11 @@ uint64_t ClientHash(const Content& content) {
     Add(hash, seen);
   }
   // The clients build each land's island from it, as the server does.
-  Add(hash, content.world);
+  world::World seen = content.world;
+  for (world::Biome& biome : *seen.mutable_biomes()) {
+    biome.clear_catches();
+  }
+  Add(hash, seen);
   return hash;
 }
 

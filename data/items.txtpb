@@ -541,3 +541,21 @@ items {
     tint: 0xF0C040FF
   }
 }
+items {
+  id: 21
+  name: "Ember Eel"
+  stack: 20
+  look {
+    icon: 0xF578
+    tint: 0xF06428FF
+  }
+}
+items {
+  id: 22
+  name: "Pale Eel"
+  stack: 20
+  look {
+    icon: 0xF578
+    tint: 0x96F0BEFF
+  }
+}

@@ -1,7 +1,6 @@
 #include "server/world/world.h"
 
 #include <algorithm>
-#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
@@ -162,17 +161,6 @@ Part List(std::vector<Part> things) {
 // So much gold, as loot.
 Part Gold(uint32_t gold) { return Of(MsgN("$0 gold", "$0 gold", gold, gold)); }
 
-struct Catch {
-  uint32_t item = 0;
-  double weight = 0.0;
-};
-
-constexpr std::array<Catch, 3> kCatches{{{.item = 18, .weight = 6.0},
-                                         {.item = 19, .weight = 3.0},
-                                         {.item = 20, .weight = 1.0}}};
-
-constexpr uint32_t kCatchExperience = 25;
-
 }  // namespace
 
 int MaxHealthOf(const Player& player) {
@@ -202,6 +190,17 @@ int LevelIn(const Player& player, recipes::Profession profession) {
   const uint32_t experience =
       found != player.professions.end() ? found->second : 0;
   return LevelFor(experience).number;
+}
+
+std::vector<world::Catch> Catchable(const Player& player) {
+  std::vector<world::Catch> catchable;
+  const int level = LevelIn(player, recipes::FISHING);
+  for (const world::Catch& each : BiomeOf(player.land).catches()) {
+    if (each.weight() > 0 && static_cast<int>(each.level()) <= level) {
+      catchable.push_back(each);
+    }
+  }
+  return catchable;
 }
 
 // A profession's name, which the client translates.
@@ -551,13 +550,20 @@ absl::Status World::Cast(uint32_t id, Place at) {
     return Refusal(absl::StatusCode::kInvalidArgument,
                    Msg("There's no water there."));
   }
+  if (Catchable(player).empty()) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("No fish bite here."));
+  }
   Interrupt(id, player);
   player.way.clear();
   player.yaw = std::atan2(at.x - player.x, at.z - player.z);
   player.fishing = at;
   player.fished = std::chrono::nanoseconds::zero();
+  const int level = LevelIn(player, recipes::FISHING);
+  const std::chrono::milliseconds latest =
+      std::max(kLatestBite * 10 / (9 + level), kSoonestBite);
   player.bite = std::chrono::milliseconds(std::uniform_int_distribution(
-      kSoonestBite.count(), kLatestBite.count())(random_));
+      kSoonestBite.count(), latest.count())(random_));
   Tell(id, Msg("You cast your line."));
   return absl::OkStatus();
 }
@@ -574,26 +580,31 @@ absl::Status World::Reel(uint32_t id) {
     return Refusal(absl::StatusCode::kFailedPrecondition,
                    Msg("You reeled in before a fish bit."));
   }
-  std::vector<double> weights;
-  for (const Catch& each : kCatches) {
-    weights.push_back(each.weight);
+  const std::vector<world::Catch> catchable = Catchable(player);
+  if (catchable.empty()) {
+    return absl::OkStatus();
   }
-  const Catch& caught = kCatches[std::discrete_distribution<std::size_t>(
-      weights.begin(), weights.end())(random_)];
-  const auto item = content_->items.by_id.find(caught.item);
+  std::vector<uint32_t> weights;
+  for (const world::Catch& each : catchable) {
+    weights.push_back(each.weight());
+  }
+  const world::Catch& caught =
+      catchable[std::discrete_distribution<std::size_t>(
+          weights.begin(), weights.end())(random_)];
+  const auto item = content_->items.by_id.find(caught.item());
   if (item == content_->items.by_id.end()) {
     return absl::OkStatus();
   }
-  if (Give(player.inventory, caught.item, 1) == 0) {
+  if (Give(player.inventory, caught.item(), 1) == 0) {
     return Refusal(
         absl::StatusCode::kResourceExhausted,
         Msg("Your bag is full, so you let the $0 go.", Of(item->second)));
   }
   Event& landed = Record(Event::Kind::kCatch, id, player);
-  landed.item = caught.item;
+  landed.item = caught.item();
   landed.count = 1;
   Tell(id, Msg("You caught $0.", Of(item->second, 1)));
-  Train(id, player, recipes::FISHING, kCatchExperience);
+  Train(id, player, recipes::FISHING, caught.experience());
   return absl::OkStatus();
 }
 

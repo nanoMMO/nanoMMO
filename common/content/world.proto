@@ -262,6 +262,13 @@ message Odds {
   uint32 weight = 2;
 }
 
+message Catch {
+  uint32 item = 1;
+  uint32 weight = 2;
+  uint32 level = 3;
+  uint32 experience = 4;
+}
+
 // What the client does with a biome's weather, and what it hears there, which
 // is code. A new biome picks one of these, and a new climate is new code.
 enum Climate {
@@ -379,6 +386,7 @@ message Biome {
   repeated Odds weather = 15;
   Ambience ambience = 16;
   Shoals shoals = 17;
+  repeated Catch catches = 18;
 }
 
 // The world's lands, their islands and their biomes, which the servers and the
