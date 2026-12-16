@@ -361,6 +361,27 @@ bool GameMasterLine(std::string_view typed, protocol::Input& input) {
   return true;
 }
 
+bool ChatLine(std::string_view typed, bool game_master,
+              protocol::Input& input) {
+  if (const std::optional<std::string> to_guild = GuildLine(typed)) {
+    input.mutable_guild()->set_say(*to_guild);
+  } else if (const std::optional<std::string> trader = TradeName(typed)) {
+    input.mutable_trade()->set_ask(*trader);
+  } else if (const std::optional<std::string> war = WarName(typed)) {
+    input.mutable_guild()->set_war(*war);
+  } else if (std::optional<protocol::DuelAction> duel = DuelLine(typed)) {
+    *input.mutable_duel() = *std::move(duel);
+  } else if (std::optional<protocol::Report> report = ReportLine(typed)) {
+    *input.mutable_report() = *std::move(report);
+  } else if (!game_master || !GameMasterLine(typed, input)) {
+    if (typed.starts_with('/')) {
+      return false;
+    }
+    input.set_say(std::string(typed));
+  }
+  return true;
+}
+
 std::optional<protocol::DuelAction> DuelLine(std::string_view typed) {
   constexpr std::string_view kCommand = "/duel ";
   if (!typed.starts_with(kCommand)) {

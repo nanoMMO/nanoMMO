@@ -169,6 +169,27 @@ in metres, a `count`, and an `up` offset (a cut across a monster's chest is a me
 - A monster thrown up is drawn at the server's height, smoothed, and tipped the way the last blow
   sent it, more the higher it is, landing upright.
 
+## A frame of the client
+
+`client/main.cc` reads the arguments and the content, opens the window and makes an `App`
+(`client/app/app.h`), whose `Frame()` the loop calls until the window closes. The `App` holds what
+the game keeps from one frame to the next, and a frame goes through its parts in the order they
+need each other. Until 0.118.24 all of it was in `main.cc`, which had grown past 1,400 lines.
+
+| Part | Where | What it does in a frame |
+|---|---|---|
+| Input | `App::Frame` | Lays the HUD out for the screen, reads touches, text fields and Escape, and runs the servers' answers that came back through the main loop's queue |
+| Hot reload | `HotReload` | Reads the content folder of `--watch` again once a file in it is saved, for the renderer, the animator, the hotbar and the sounds |
+| Connection | `Session` | Enters the world behind the loading screen, polls it, moves to the next instance a `Move` names and goes back to the login screen when the connection is lost |
+| World | `world.cc` | Sends the keys once a server tick, builds a new land behind the loading screen, places the figures, moves the camera and takes the clicks in the world |
+| Windows | `Windows` | Closes the window on top at Escape, opens the others by their keys and draws the previews of the character and the items before the frame |
+| Drawing | `App::Draw` | Draws the world into a frame of its own for the post-processing, then the HUD (`hud.cc`), the windows or the login screen, the loading screen and the typing bar |
+| Sound | `Sounds` | Plays the music, the ambience and the gates once the frame is drawn |
+
+The app's files are the library `nanommo_client_app`, which the client links on computers, in
+browsers and on Android alike. A line typed in the chat turns into the input it sends in `ChatLine`
+(`client/ui/chat_window.h`), which tests call without a window.
+
 ## The loading screen
 
 A loading screen (`client/render/loading.h`) covers the world from entry, in the sky's colour, with the

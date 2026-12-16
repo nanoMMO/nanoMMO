@@ -7,6 +7,31 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.24 (2026-12-16)
+
+The client's `main.cc`, which had grown past 1,400 lines, is split into small parts in
+`client/app/`, with the game behaving as it did. The protocol, the content hash and MySQL (V22)
+stay as they were.
+
+- `main.cc` reads the arguments and the content, opens the window and runs the loop, which calls
+  `App::Frame()` (`client/app/app.h`) until the window closes. `App` holds what `main` kept in
+  locals and goes through a frame in the order its parts need each other
+  ([A frame of the client](docs/graphics.md#a-frame-of-the-client)).
+- `Session` (`client/app/session.h`) holds the login and the connections, from the requests of the
+  login screen and the answers about a server's authority to entering a world, moving to its next
+  instance, a lost connection and logging out.
+- `world.cc` holds the update of the world in a frame, from the keys sent once a server tick to the
+  land built behind the loading screen, the figures placed and the clicks in the world, while
+  `hud.cc` draws the HUD over it.
+- `Windows` (`client/app/windows.h`) holds the windows with the keys that open them, the order
+  Escape closes them in and what the player asks for in them. `Sounds` plays the music, the
+  ambience and the sounds from where they happen, while `HotReload` reads the content folder of
+  `--watch` again.
+- `ChatLine` (`client/ui/chat_window.h`) turns a line typed in the chat into the input it sends.
+  Tests check it with a line to say and with a game master's command from a player who isn't one.
+- The app's files are the library `nanommo_client_app`, which the client links on computers, in
+  browsers and on Android alike.
+
 ## 0.118.23 (2026-12-16)
 
 The flat interest grid from the fourth live stream (https://www.youtube.com/watch?v=tH9uwdqIenw),

@@ -79,6 +79,19 @@ TEST(ChatWindow, PutsAGameMastersCommandIntoTheInput) {
   EXPECT_EQ(said.ByteSizeLong(), 0u);
 }
 
+TEST(ChatWindow, SaysALineThatIsNoCommand) {
+  nanommo::protocol::Input input;
+  EXPECT_TRUE(nanommo::ChatLine("hello", false, input));
+  EXPECT_EQ(input.say(), "hello");
+}
+
+TEST(ChatWindow, LeavesAGameMastersCommandToGameMasters) {
+  nanommo::protocol::Input input;
+  EXPECT_FALSE(nanommo::ChatLine("/time noon", false, input));
+  EXPECT_TRUE(nanommo::ChatLine("/time noon", true, input));
+  EXPECT_FLOAT_EQ(input.time().day(), 0.5f);
+}
+
 TEST(ChatWindow, CallsCampusMartiusOpenOnSlashBattle) {
   EXPECT_EQ(nanommo::BattleMinutes("/battle"), 0u);
   EXPECT_EQ(nanommo::BattleMinutes("/battle 10"), 10u);

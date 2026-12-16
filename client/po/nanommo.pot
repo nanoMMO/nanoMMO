@@ -7,6 +7,31 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#. $0 is the land's name, which this makes a title.
+#: client/app/app.cc client/ui/map.cc
+msgid "The $0"
+msgstr ""
+
+#: client/app/app.cc
+msgid "Entering the world"
+msgstr ""
+
+#: client/app/session.cc
+msgid "Traveller"
+msgstr ""
+
+#: client/app/session.cc
+msgid "Couldn't reach the server: $0"
+msgstr ""
+
+#: client/app/session.cc
+msgid "Lost the connection to the server."
+msgstr ""
+
+#: client/app/session.cc
+msgid "Offline"
+msgstr ""
+
 #: client/figures/combat_text.cc client/ui/craft_window.cc client/ui/player_frame.cc
 msgid "Level $0"
 msgstr ""
@@ -57,31 +82,6 @@ msgstr ""
 
 #: client/i18n/names.cc server/world/world.cc
 msgid "Armoursmithing"
-msgstr ""
-
-#: client/main.cc
-msgid "Traveller"
-msgstr ""
-
-#: client/main.cc
-msgid "Couldn't reach the server: $0"
-msgstr ""
-
-#: client/main.cc
-msgid "Lost the connection to the server."
-msgstr ""
-
-#: client/main.cc
-msgid "Offline"
-msgstr ""
-
-#. $0 is the land's name, which this makes a title.
-#: client/main.cc client/ui/map.cc
-msgid "The $0"
-msgstr ""
-
-#: client/main.cc
-msgid "Entering the world"
 msgstr ""
 
 #: client/net/local_connection.cc

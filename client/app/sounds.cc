@@ -1,0 +1,164 @@
+#include "client/app/sounds.h"
+
+#include <raylib.h>
+#include <raymath.h>
+
+#include <algorithm>
+#include <cstdint>
+#include <ctime>
+#include <iostream>
+#include <map>
+#include <memory>
+#include <optional>
+#include <span>
+#include <utility>
+
+#include "absl/status/statusor.h"
+#include "client/scenery/campfires.h"
+#include "client/scenery/weather.h"
+#include "client/sound/foley.h"
+
+namespace nanommo {
+namespace {
+
+std::unique_ptr<Soundboard> MakeSoundboard(const AudioDevice& audio,
+                                           const Content& content) {
+  // Going through a gate sounds like a teleport, if there's a recording of
+  // one.
+  return std::make_unique<Soundboard>(
+      audio, content.skills, LoadMono(SoundsFolder() + "/teleport.ogg"));
+}
+
+}  // namespace
+
+Sounds::Sounds(const Content& content) {
+  for (const auto& [id, kind] : content.monsters.kinds) {
+    casts_.Swings(id, kind.look().swing(), kind.fight().swing_ms());
+  }
+  absl::StatusOr<std::unique_ptr<AudioDevice>> audio = AudioDevice::Create();
+  if (!audio.ok()) {
+    std::cerr << "nanommo client: " << audio.status() << "\n";
+    return;
+  }
+  audio_ = *std::move(audio);
+  absl::StatusOr<std::unique_ptr<Track>> music =
+      Track::Load(*audio_, MusicFolder() + "/background.mp3");
+  if (music.ok()) {
+    music_ = *std::move(music);
+  } else {
+    std::cerr << "nanommo client: " << music.status() << "\n";
+  }
+  soundboard_ = MakeSoundboard(*audio_, content);
+  ambience_ =
+      std::make_unique<Ambience>(static_cast<uint32_t>(std::time(nullptr)));
+  // Real rain, fire and wind, where there are recordings of them.
+  UseRecordings(*ambience_);
+  ambience_stream_ = Stream::Open(*audio_);
+}
+
+void Sounds::Reload(const Content& content) {
+  if (audio_) {
+    soundboard_ = MakeSoundboard(*audio_, content);
+  }
+  for (const auto& [id, kind] : content.monsters.kinds) {
+    casts_.Swings(id, kind.look().swing(), kind.fight().swing_ms());
+  }
+}
+
+void Sounds::Hear(Renderer& renderer, const Terrain& terrain, int land,
+                  Vector3 here, const Camera3D& eye, protocol::Sky sky,
+                  const GraphicsSettings& graphics) {
+  if (!soundboard_) {
+    return;
+  }
+  const Vector3 right = Vector3Normalize(
+      Vector3CrossProduct(Vector3Subtract(eye.target, eye.position), eye.up));
+  std::map<uint64_t, Gait> gaits;
+  std::map<uint64_t, const Figure*> walking;
+  for (const Figure& figure : renderer.figures()) {
+    if (const std::optional<Gait> gait = renderer.GaitOf(figure)) {
+      gaits[Who(figure)] = *gait;
+      walking[Who(figure)] = &figure;
+    }
+  }
+  for (const uint64_t who : footsteps_.Update(gaits)) {
+    const Vector3& at = walking.at(who)->position;
+    soundboard_->Step(GroundAt(terrain, land, at.x, at.z),
+                      nanommo::Hear(at, here, right));
+  }
+  for (const Figure& figure : casts_.Update(renderer.figures())) {
+    soundboard_->Skill(figure.to_skill,
+                       figure.target != 0 || figure.target_player != 0,
+                       nanommo::Hear(figure.position, here, right));
+  }
+  // By the sea, if there's water a few steps from us, which the rain falls
+  // on.
+  bool by_water = false;
+  for (const auto& [dx, dz] : {std::pair{0.0f, 0.0f},
+                               {8.0f, 0.0f},
+                               {-8.0f, 0.0f},
+                               {0.0f, 8.0f},
+                               {0.0f, -8.0f}}) {
+    by_water = by_water ||
+               terrain.Height(here.x + dx, here.z + dz) < Terrain::kSeaLevel;
+  }
+  if (!graphics.day_night) {
+    sky.set_day(0.5f);
+  }
+  hearing_ = HearingOf(land, sky, by_water, graphics.weather);
+  hearing_.fire = std::max(
+      hearing_.fire,
+      Crackle(renderer.campfires(), here, renderer.weather().wetness()));
+  for (const Bolt& bolt : renderer.weather().TakeBolts()) {
+    if (ambience_) {
+      ambience_->Thunder(Vector3Distance(bolt.at, here),
+                         nanommo::Hear(bolt.at, here, right).pan);
+    }
+  }
+}
+
+void Sounds::Play(float seconds, bool in_world, bool covering, int land,
+                  const SoundSettings& sound) {
+  if (music_) {
+    switch (jukebox_.Update(seconds, in_world, music_->playing())) {
+      case Jukebox::Cue::kStart:
+        music_->Play();
+        break;
+      case Jukebox::Cue::kStop:
+        music_->Stop();
+        break;
+      case Jukebox::Cue::kNothing:
+        break;
+    }
+    music_->SetVolume(Gain(sound.music) * jukebox_.volume());
+    music_->Update();
+  }
+  if (ambience_stream_) {
+    if (!in_world) {
+      hearing_ = Hearing();
+    }
+    ambience_stream_->SetVolume(Gain(sound.effects));
+    ambience_stream_->Feed([&](std::span<float> left, std::span<float> right) {
+      ambience_->Fill(left, right, hearing_);
+    });
+  }
+  if (soundboard_) {
+    soundboard_->set_volume(Gain(sound.effects));
+    switch (passage_.Update(covering, in_world)) {
+      case Passage::Cue::kDeparture:
+        soundboard_->Departure();
+        break;
+      case Passage::Cue::kArrival:
+        soundboard_->Arrival(land);
+        break;
+      case Passage::Cue::kNothing:
+        break;
+    }
+  }
+  // The master volume covers each sound the game makes.
+  if (audio_) {
+    SetMasterVolume(sound.muted ? 0.0f : Gain(sound.master));
+  }
+}
+
+}  // namespace nanommo

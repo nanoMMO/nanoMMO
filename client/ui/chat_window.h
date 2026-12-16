@@ -95,6 +95,11 @@ std::optional<protocol::Mute> MuteLine(std::string_view typed);
 /// isn't a game master has none, and their line is said as it is.
 bool GameMasterLine(std::string_view typed, protocol::Input& input);
 
+/// Puts what a line typed in the chat asks for into the input, which is a
+/// command such as /guild or /duel, a game master's command from one, or a
+/// line to say. False for a command the game doesn't know.
+bool ChatLine(std::string_view typed, bool game_master, protocol::Input& input);
+
 /// What's said in the world, in the bottom left, over a field to type in,
 /// which Enter goes to. Its close button folds it into a button, which says
 /// how many lines have come since, and which, or Enter, opens it again.

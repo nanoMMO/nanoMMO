@@ -10,6 +10,32 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n==1 ? 0 : (n==0 || (n%100 > 0 && n%100 < 20)) ? 1 : 2);\n"
 
+# The lands' names are titles already, with their articles.
+#. $0 is the land's name, which this makes a title.
+#: client/app/app.cc client/ui/map.cc
+msgid "The $0"
+msgstr "$0"
+
+#: client/app/app.cc
+msgid "Entering the world"
+msgstr "Intrare în lume"
+
+#: client/app/session.cc
+msgid "Traveller"
+msgstr "Călător"
+
+#: client/app/session.cc
+msgid "Couldn't reach the server: $0"
+msgstr "Nu am putut ajunge la server: $0"
+
+#: client/app/session.cc
+msgid "Lost the connection to the server."
+msgstr "S-a pierdut legătura cu serverul."
+
+#: client/app/session.cc
+msgid "Offline"
+msgstr "Offline"
+
 #: client/figures/combat_text.cc client/ui/craft_window.cc client/ui/player_frame.cc
 msgid "Level $0"
 msgstr "Nivelul $0"
@@ -64,32 +90,6 @@ msgstr "Pescuit"
 #: client/i18n/names.cc server/world/world.cc
 msgid "Armoursmithing"
 msgstr "Făurirea armurilor"
-
-#: client/main.cc
-msgid "Traveller"
-msgstr "Călător"
-
-#: client/main.cc
-msgid "Couldn't reach the server: $0"
-msgstr "Nu am putut ajunge la server: $0"
-
-#: client/main.cc
-msgid "Lost the connection to the server."
-msgstr "S-a pierdut legătura cu serverul."
-
-#: client/main.cc
-msgid "Offline"
-msgstr "Offline"
-
-# The lands' names are titles already, with their articles.
-#. $0 is the land's name, which this makes a title.
-#: client/main.cc client/ui/map.cc
-msgid "The $0"
-msgstr "$0"
-
-#: client/main.cc
-msgid "Entering the world"
-msgstr "Intrare în lume"
 
 #: client/net/local_connection.cc
 msgid "You're playing offline: the world is yours alone, and nothing is saved."

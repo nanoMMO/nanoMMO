@@ -74,6 +74,11 @@ sections:
   - title: Client
     summary: The client, in a window, in a browser or on a phone, from what it draws and plays to how it talks to the servers.
     areas:
+      - page: client-frame
+        title: A frame of the client
+        guide: graphics.md
+        intro: The client as it runs, a frame at a time, from the login and the keys read to the world, the HUD and windows over it and the sound.
+        headers: [client/app/*]
       - page: client-world
         title: The client's world
         guide: networking.md

@@ -106,6 +106,14 @@ else()
   list(PREPEND shipped content)
 endif()
 
+# The client as it runs, a frame at a time (app/app.h), which main.cc makes
+# once the content is read and the window is up.
+add_library(nanommo_client_app
+  app/app.cc app/hot_reload.cc app/hud.cc app/session.cc app/sounds.cc
+  app/windows.cc app/world.cc
+)
+target_link_libraries(nanommo_client_app PUBLIC nanommo_client_core)
+
 # On Android the client is libmain.so, which NativeActivity loads. The linker
 # keeps its entry point, ANativeActivity_onCreate in the NDK glue, which our
 # code doesn't call, and raylib's android_main calls our main.
@@ -120,7 +128,7 @@ else()
   add_executable(nanommo_client main.cc)
 endif()
 target_link_libraries(nanommo_client PRIVATE
-  nanommo_client_core nanommo_content_pack
+  nanommo_client_app nanommo_content_pack
 )
 target_compile_definitions(nanommo_client PRIVATE
   NANOMMO_CONTENT_KEY="${NANOMMO_CONTENT_KEY}"
