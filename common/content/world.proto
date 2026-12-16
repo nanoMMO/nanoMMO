@@ -193,6 +193,7 @@ message Channel {
   float banks = 3;
   float bed = 4;
   repeated Place route = 5;
+  float ford = 6;
 }
 
 // What one land is, and what its island is like. A part of the island that a

@@ -311,8 +311,13 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
         channel.narrowest +
         (channel.widest - channel.narrowest) * Smooth(along / 160.0f);
     const float bank = Smooth((off - width) / channel.banks);
-    land = std::min(land, channel.bed + (land - channel.bed) *
-                                            (1.0f - head * (1.0f - bank)));
+    float bed = channel.bed;
+    if (channel.ford > 0.0f && shape.town.radius > 0.0f) {
+      const float from_way = std::min(std::abs(x), std::abs(z));
+      bed -= (channel.ford + bed) *
+             (1.0f - Smooth((from_way - shape.town.way_in / 2.0f) / 3.0f));
+    }
+    land = std::min(land, bed + (land - bed) * (1.0f - head * (1.0f - bank)));
   }
   return shape.islet > 0.0f
              ? std::max(land, IsletHeight(seed, x, z, half_size, shape))

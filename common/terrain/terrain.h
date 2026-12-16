@@ -164,6 +164,7 @@ struct Channel {
   float banks = 14.0f;
   float bed = -2.5f;
   std::vector<Place> route;
+  float ford = 0.0f;
 };
 
 /// What sets one land's island apart from another's, past the middle, where

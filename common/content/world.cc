@@ -345,7 +345,8 @@ IslandShape ShapeFrom(const world::Land& land) {
                         .widest = channel.widest(),
                         .banks = channel.banks(),
                         .bed = channel.bed(),
-                        .route = std::move(route)});
+                        .route = std::move(route),
+                        .ford = channel.ford()});
   }
   return {
       .wading = land.wading(),

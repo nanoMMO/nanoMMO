@@ -71,6 +71,7 @@ lands {
     widest: 4
     banks: 8
     bed: -2.5
+    ford: 0.3
     route { x: -24 z: -235 }
     route { x: -21 z: -143 }
     route { x: -22 z: -115 }
