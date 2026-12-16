@@ -649,7 +649,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land) {
   const world::Land own = LandOf(world_, land);
   chunks_ = LoadChunks(terrain, look, own, land, cube_shader_);
   sea_ = std::make_unique<Sea>(terrain, look);
-  fish_ = std::make_unique<Fish>(terrain, cube_shader_);
+  fish_ = std::make_unique<Fish>(terrain, BiomeOf(land).shoals(), cube_shader_);
   sky_dome_->Gather(terrain.seed());
   campfires_ = CampfireSpots(terrain, own.town());
   stones_ = CampfireCubes(campfires_);

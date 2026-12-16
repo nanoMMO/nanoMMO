@@ -7,13 +7,14 @@
 #include <vector>
 
 #include "client/figures/animator.h"
+#include "common/content/world.pb.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
 
 class Fish {
  public:
-  Fish(const Terrain& terrain, Shader shader);
+  Fish(const Terrain& terrain, const world::Shoals& shoals, Shader shader);
   ~Fish();
 
   Fish(const Fish&) = delete;

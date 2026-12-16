@@ -6,13 +6,13 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <cstddef>
 #include <cstdint>
 #include <numbers>
 #include <utility>
 #include <vector>
 
 #include "client/render/triangles.h"
+#include "client/scenery/atmosphere.h"
 #include "common/terrain/noise.h"
 
 namespace nanommo {
@@ -21,7 +21,6 @@ namespace {
 
 constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
 
-constexpr int kShoals = 40;
 constexpr float kShallowest = 0.3f;
 constexpr float kDeepest = 0.8f;
 constexpr float kSpacing = 5.0f;
@@ -38,9 +37,6 @@ constexpr float kFlee = 6.0f;
 constexpr float kDart = 3.0f;
 constexpr float kShore = 0.15f;
 constexpr int kMostShown = 160;
-
-constexpr std::array<Color, 3> kColors = {
-    Color{58, 78, 74, 255}, Color{84, 80, 66, 255}, Color{48, 66, 86, 255}};
 
 struct Part {
   Vector3 a;
@@ -92,7 +88,8 @@ float Turned(float from, float to, float most) {
 
 }  // namespace
 
-Fish::Fish(const Terrain& terrain, Shader shader) {
+Fish::Fish(const Terrain& terrain, const world::Shoals& shoals, Shader shader) {
+  const int most = shoals.colors().empty() ? 0 : shoals.count();
   const uint32_t seed = terrain.seed() + 1789u;
   const float half = terrain.half_size();
   const int across = static_cast<int>(2.0f * half / kSpacing);
@@ -110,7 +107,7 @@ Fish::Fish(const Terrain& terrain, Shader shader) {
   }
   std::ranges::sort(spots, {}, &std::pair<float, Vector2>::first);
   for (const auto& [rank, at] : spots) {
-    if (static_cast<int>(shoals_.size()) >= kShoals) {
+    if (static_cast<int>(shoals_.size()) >= most) {
       break;
     }
     if (std::ranges::any_of(shoals_, [&](const Shoal& shoal) {
@@ -124,8 +121,9 @@ Fish::Fish(const Terrain& terrain, Shader shader) {
                 .to = at,
                 .yaw = kTurn * Roll(own, 0, 0),
                 .seed = own};
-    const Color color =
-        kColors[static_cast<std::size_t>(Roll(own, 0, 1) * 2.99f)];
+    Color color = ColorOf(shoals.colors(static_cast<int>(
+        Roll(own, 0, 1) * (static_cast<float>(shoals.colors_size()) - 0.01f))));
+    color.a = 255;
     const int count = 5 + static_cast<int>(Roll(own, 0, 2) * 3.99f);
     const float length = 0.3f + 0.12f * Roll(own, 0, 3);
     for (int k = 0; k < count; ++k) {

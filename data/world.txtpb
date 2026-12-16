@@ -273,6 +273,7 @@ biomes {
     pace: 1
     glint: 0.6
   }
+  shoals { count: 40 colors: [0x3A4E4AFF, 0x545042FF, 0x304256FF] }
   underfoot { sand: GROUND_SAND grass: GROUND_GRASS rock: GROUND_ROCK snow: GROUND_SNOW }
   # C major.
   chord: [523.25, 659.26, 783.99]
@@ -477,6 +478,7 @@ biomes {
     pace: 1
     glint: 0.6
   }
+  shoals { count: 24 colors: [0x5C5238FF, 0x3E4A40FF] }
   underfoot { sand: GROUND_SAND grass: GROUND_GRASS rock: GROUND_ROCK snow: GROUND_SAND }
   # D minor.
   chord: [293.66, 349.23, 440]
