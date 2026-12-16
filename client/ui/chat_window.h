@@ -47,6 +47,8 @@ std::optional<protocol::Point> TeleportPlace(std::string_view typed);
 
 std::optional<protocol::Summon> SummonLine(std::string_view typed);
 
+std::optional<protocol::Side> SideLine(std::string_view typed);
+
 /// Whether a line typed in the chat is /invisible, which hides a game master
 /// from the monsters and the players, and shows them again.
 bool VanishLine(std::string_view typed);

@@ -528,6 +528,8 @@ class World {
   /// player: one who's sworn to a faction stays with it.
   absl::Status Enlist(uint32_t id, uint32_t npc);
 
+  void Swear(uint32_t id, const factions::Faction& faction);
+
   /// Whether the NPC, a herald in this land within talking reach, may send the
   /// player to Campus Martius: they're alive, and sworn to the herald's
   /// faction. Or the error says why not, in words for the player.

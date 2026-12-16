@@ -362,6 +362,9 @@ void Server::Accept() {
           if (input.has_summon()) {
             Summon(*id, input.summon());
           }
+          if (input.has_side()) {
+            SideWith(*id, input.side());
+          }
           if (input.vanish()) {
             Vanish(*id);
           }
@@ -775,6 +778,31 @@ void Server::Summon(uint32_t id, const protocol::Summon& summon) {
   std::cout << WorldOf(id)->players().at(id).name << " summoned "
             << summoned_name << " to " << WorldOf(to)->players().at(to).name
             << std::endl;
+}
+
+void Server::SideWith(uint32_t id, const protocol::Side& side) {
+  if (!GameMaster(id)) {
+    return;
+  }
+  const uint32_t sided = PlayerNamed(side.name());
+  const uint32_t with = PlayerNamed(side.with());
+  if (sided == 0 || with == 0) {
+    Notify(id, Msg("Nobody of that name is playing in $0 now.", Name(name_)));
+    return;
+  }
+  const Player& them = WorldOf(with)->players().at(with);
+  const auto faction = copies_.content().factions.find(them.faction);
+  if (faction == copies_.content().factions.end()) {
+    Notify(id, Msg("$0 isn't sworn to a faction.", Name(them.name)));
+    return;
+  }
+  World& land = *WorldOf(sided);
+  land.Swear(sided, faction->second);
+  const std::string& sided_name = land.players().at(sided).name;
+  Notify(id,
+         Msg("You've sworn $0 to $1.", Name(sided_name), Of(faction->second)));
+  std::cout << sided_name << " joined faction " << them.faction << " with "
+            << them.name << std::endl;
 }
 
 void Server::Vanish(uint32_t id) {
