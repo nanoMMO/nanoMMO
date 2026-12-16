@@ -2135,7 +2135,7 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
   // The game masters who've hidden, whom the players who aren't game masters
   // don't get, as if they were out of sight.
   absl::flat_hash_set<uint32_t> unseen;
-  Cells field_cells;
+  field_cells_.clear();
   players.reserve(land.players().size());
   monsters.reserve(land.monsters().size());
   {
@@ -2202,7 +2202,7 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
       units.view<const Unit, const Monster, const Side>().each(
           [&](const Unit& unit, const Monster& boss, const Side& side) {
             serialize_monster(unit.id, boss, side.faction);
-            field_cells[CellOf(boss.x, boss.z)].push_back(unit.id);
+            field_cells_[CellOf(boss.x, boss.z)].push_back(unit.id);
           });
       units.view<const Unit, const Tower, const Side>().each(
           [&](entt::entity entity, const Unit& unit, const Tower& tower,
@@ -2211,7 +2211,7 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
                 ToProtocol(unit.id, tower, units.all_of<Razed>(entity));
             entry.set_faction(side.faction);
             serialize(std::move(entry), 0, 0.0f);
-            field_cells[CellOf(tower.x, tower.z)].push_back(unit.id);
+            field_cells_[CellOf(tower.x, tower.z)].push_back(unit.id);
           });
     }
     if (full) {
@@ -2225,12 +2225,11 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
   // master fixed it.
   const protocol::Sky sky = SkyAt(copy.land, UnixMs(), skies_[copy.land]);
   std::chrono::nanoseconds delta{0};
-  std::map<Cell, View> views;
   {
     ZoneScopedN("views");
-    views = Views(land.players(), land.monsters(), copy.npc_cells, field_cells);
+    views_.Fill(land.players(), land.monsters(), copy.npc_cells, field_cells_);
   }
-  for (const auto& [cell, view] : views) {
+  for (const auto& [cell, view] : views_) {
     for (const uint32_t id : view.here) {
       ZoneScopedN("client");
       const auto session = sessions_.find(id);

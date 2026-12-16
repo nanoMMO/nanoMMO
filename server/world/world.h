@@ -24,6 +24,7 @@
 #include "common/terrain/lands.h"
 #include "common/terrain/paths.h"
 #include "common/terrain/terrain.h"
+#include "server/net/interest.h"
 #include "server/world/duels.h"
 #include "server/world/history.h"
 #include "server/world/inventory.h"
@@ -886,6 +887,8 @@ class World {
   /// players a tick of its own to think on.
   uint64_t steps_ = 0;
   Thinking thinking_;
+  Cells players_in_;
+  Watched watched_;
 };
 
 }  // namespace nanommo

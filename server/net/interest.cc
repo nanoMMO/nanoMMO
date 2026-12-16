@@ -1,9 +1,8 @@
 #include "server/net/interest.h"
 
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
-#include <map>
-#include <set>
 #include <vector>
 
 namespace nanommo {
@@ -11,8 +10,8 @@ namespace nanommo {
 namespace {
 
 void Gather(const Cells& cells, Cell cell, std::vector<uint32_t>& ids) {
-  if (const auto found = cells.find(cell); found != cells.end()) {
-    ids.insert(ids.end(), found->second.begin(), found->second.end());
+  if (const std::vector<uint32_t>* found = cells.find(cell); found != nullptr) {
+    ids.insert(ids.end(), found->begin(), found->end());
   }
 }
 
@@ -28,16 +27,15 @@ bool Near(Cell from, Cell to) {
          std::abs(from.z - to.z) <= kInterestCells;
 }
 
-std::set<Cell> Watched(const Cells& players) {
-  std::set<Cell> watched;
+void Watched::Fill(const Cells& players) {
+  clear();
   for (const auto& [cell, here] : players) {
     for (int dz = -kInterestCells; dz <= kInterestCells; ++dz) {
       for (int dx = -kInterestCells; dx <= kInterestCells; ++dx) {
-        watched.insert({.x = cell.x + dx, .z = cell.z + dz});
+        (*this)[{.x = cell.x + dx, .z = cell.z + dz}];
       }
     }
   }
-  return watched;
 }
 
 std::vector<uint32_t> Around(const Cells& cells, Cell cell) {
@@ -50,27 +48,24 @@ std::vector<uint32_t> Around(const Cells& cells, Cell cell) {
   return ids;
 }
 
-std::map<Cell, View> Views(const std::map<uint32_t, Player>& players,
-                           const std::map<uint32_t, Monster>& monsters,
-                           const Cells& npcs, const Cells& field) {
-  const Cells players_in = CellsOf(players);
-  const Cells monsters_in = CellsOf(monsters);
-
-  std::map<Cell, View> views;
-  for (const auto& [cell, here] : players_in) {
-    View& view = views[cell];
+void Views::Look(const Cells& npcs, const Cells& field) {
+  clear();
+  for (const auto& [cell, here] : players_) {
+    View& view = (*this)[cell];
     view.here = here;
+    view.players.clear();
+    view.monsters.clear();
+    view.npcs.clear();
     for (int dz = -kInterestCells; dz <= kInterestCells; ++dz) {
       for (int dx = -kInterestCells; dx <= kInterestCells; ++dx) {
         const Cell near{.x = cell.x + dx, .z = cell.z + dz};
-        Gather(players_in, near, view.players);
-        Gather(monsters_in, near, view.monsters);
+        Gather(players_, near, view.players);
+        Gather(monsters_, near, view.monsters);
         Gather(field, near, view.monsters);
         Gather(npcs, near, view.npcs);
       }
     }
   }
-  return views;
 }
 
 }  // namespace nanommo

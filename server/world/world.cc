@@ -589,6 +589,7 @@ absl::Status World::Reel(uint32_t id) {
     return absl::OkStatus();
   }
   std::vector<uint32_t> weights;
+  weights.reserve(catchable.size());
   for (const world::Catch& each : catchable) {
     weights.push_back(each.weight());
   }
@@ -1472,26 +1473,25 @@ void World::Step(std::chrono::nanoseconds time) {
   }
   // Who's in each cell, for the monsters, and the field's units, to look
   // round.
-  Cells players_in;
   {
     ZoneScopedN("monsters");
     const auto start = std::chrono::steady_clock::now();
     // Nobody's sent what's outside the cells near players, and a monster there
     // has nobody in sight or leash, which lets it think once in kFarTicks with
     // the time missed. A boss thinks per tick, as its whole land hears it rise.
-    players_in = CellsOf(players_);
-    const std::set<Cell> watched = Watched(players_in);
+    players_in_.Fill(players_);
+    watched_.Fill(players_in_);
     thinking_ = {};
     for (auto& [id, monster] : monsters_) {
       monster.missed += time;
       Burn(id, monster, time);
       const Cell cell = CellOf(monster.x, monster.z);
-      if (watched.contains(cell) || monster.boss() ||
+      if (watched_.contains(cell) || monster.boss() ||
           (steps_ + id) % kFarTicks == 0) {
         // Its sight is metres, so whoever it can see is in its cell or one
         // round it: those are the players it looks at, not everyone in the
         // land.
-        Act(monster, Around(players_in, cell),
+        Act(monster, Around(players_in_, cell),
             std::exchange(monster.missed, {}));
         ++thinking_.monsters;
       }
@@ -1510,7 +1510,7 @@ void World::Step(std::chrono::nanoseconds time) {
             return;
           }
           std::vector<uint32_t> around =
-              Around(players_in, CellOf(boss.x, boss.z));
+              Around(players_in_, CellOf(boss.x, boss.z));
           std::erase_if(around, [&](uint32_t id) {
             return !Fights(side.faction, players_.at(id).faction);
           });

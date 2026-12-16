@@ -329,6 +329,8 @@ class Server {
   std::map<uint32_t, std::string> leases_;
   std::chrono::steady_clock::time_point renewed_;
   int broadcasts_ = 0;
+  Views views_;
+  Cells field_cells_;
   bool handing_over_ = false;
   /// What the players said since the last tick.
   protocol::World chat_;

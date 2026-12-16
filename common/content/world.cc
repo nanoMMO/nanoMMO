@@ -101,6 +101,25 @@ absl::Status CheckLand(const world::Land& land) {
     return absl::InvalidArgumentError(
         absl::StrCat(name, "'s hills and peaks need noise scales above 0"));
   }
+  // The terrain divides the distance past a channel's bed by its banks, and
+  // a place's share of a leg of its route by the leg's length, which a banks
+  // of 0 or two places in a row at one spot leave at 0.
+  for (const world::Channel& channel : land.channels()) {
+    if (channel.banks() <= 0.0f) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(name, " has a channels.banks of ", channel.banks(),
+                       ", which needs to be above zero"));
+    }
+    for (int k = 1; k < channel.route_size(); ++k) {
+      const world::Place& from = channel.route(k - 1);
+      const world::Place& to = channel.route(k);
+      if (from.x() == to.x() && from.z() == to.z()) {
+        return absl::InvalidArgumentError(absl::StrCat(
+            name, " has a channels.route with two places in a row at ", to.x(),
+            ", ", to.z(), ", which leaves a leg of no length"));
+      }
+    }
+  }
   if (land.trees().tall() + land.trees().giants() > 1.0f ||
       land.old_wood().tall() + land.old_wood().giants() > 1.0f) {
     return absl::InvalidArgumentError(absl::StrCat(

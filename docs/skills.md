@@ -82,7 +82,8 @@ The servers and the client refuse a file whose skills break these rules (`common
 
 A skill without its `effect` goes into the content hash, which makes a new look or name a client
 rebuild, while damage, reach and timing change with a restart of the world servers
-([Content](content.md#client-hash)). The parts go into it the same way.
+([Content](content.md#client-hash)). The parts go into it the same way, and since 0.118.23 the
+`fishing` poses go in whole, which makes a pose moved to another skill a client rebuild too.
 
 ## Designed skills
 

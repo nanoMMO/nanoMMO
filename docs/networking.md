@@ -59,6 +59,12 @@ in the fog.
   receives thinks once a second instead of per tick (`Watched`), and a monster looks for players in
   its cell and the eight around it (`Around`, see
   [Monsters, health and levels](gameplay.md#monsters-health-and-levels)).
+- The cells are held in a flat grid (`CellGrid`), a vector over the rectangle of cells in use that
+  grows to take in a new cell, which goes through its cells in order of x and then z, as a
+  `std::map` of cells did. The server and the world keep their grids of players, monsters, watched
+  cells and views from one tick to the next and fill them again, which reuses the memory of the
+  lists of ids in them and seldom allocates. Until 0.118.23 a tick built a `std::map` of cells to
+  ids, a `std::set` of the watched cells and a `std::map` of views anew.
 - Players and monsters are serialized once a tick into pieces, and a world is a sequence of pieces,
   which protobuf reads as one message (`common/protocol/parts.h`). Over UDP the pieces are packed
   into parts. Players in one cell receive the same units, while a client's world leaves out what it

@@ -71,6 +71,7 @@ class LocalConnection final : public Link {
   SkyOverride sky_;
   Inputs inputs_;
   Cells npc_cells_;
+  Views views_;
   std::chrono::steady_clock::time_point next_tick_;
   int ticks_ = 0;
   bool in_gate_ = false;

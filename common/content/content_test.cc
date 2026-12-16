@@ -142,6 +142,14 @@ TEST(Content, HashesWhatTheClientsRead) {
   EXPECT_NE(nanommo::ClientHash(campus), hash);
 }
 
+TEST(Content, HashesThePosesOfFishing) {
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const uint64_t hash = nanommo::ClientHash(content);
+  // The bite in the pose of the wait, a skill the file has.
+  content.skills.fishing.set_bite(content.skills.fishing.wait());
+  EXPECT_NE(nanommo::ClientHash(content), hash);
+}
+
 TEST(Content, RefusesACatchOfAnItemTheItemsFileHasnt) {
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   EXPECT_TRUE(nanommo::CheckContent(content).ok());

@@ -247,8 +247,8 @@ void LocalConnection::Show() {
   const bool full = ticks_ == 0;
   ticks_ = (ticks_ + 1) % kFullEvery;
   protocol::World world;
-  for (const auto& [cell, view] :
-       Views(world_.players(), world_.monsters(), npc_cells_)) {
+  views_.Fill(world_.players(), world_.monsters(), npc_cells_);
+  for (const auto& [cell, view] : views_) {
     if (std::ranges::find(view.here, kYou) == view.here.end()) {
       continue;
     }

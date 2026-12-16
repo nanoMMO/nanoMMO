@@ -329,9 +329,12 @@ int main(int argc, char* argv[]) {
       }
       language = settings.ui.language;
     }
-    if (frames_file != nullptr && (frames_clock += GetFrameTime()) >= 1.0f) {
-      frames_clock = 0;
-      std::ofstream(frames_file) << GetFPS() << '\n';
+    if (frames_file != nullptr) {
+      frames_clock += GetFrameTime();
+      if (frames_clock >= 1.0f) {
+        frames_clock = 0;
+        std::ofstream(frames_file) << GetFPS() << '\n';
+      }
     }
     if (watch) {
       if (const std::vector<std::string> saved = watch->Saved(GetFrameTime());
