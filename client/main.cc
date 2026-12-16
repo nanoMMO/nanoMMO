@@ -39,6 +39,7 @@
 #include "client/platform/device.h"
 #include "client/platform/files.h"
 #include "client/platform/input.h"
+#include "client/platform/main_loop_queue.h"
 #include "client/platform/text_field.h"
 #include "client/platform/touch.h"
 #include "client/platform/window.h"
@@ -132,6 +133,7 @@ int main(int argc, char* argv[]) {
   const nanommo::Args args = nanommo::StartedWith(argc, argv);
   const bool started_offline = !nanommo::CanReachServers() || args.offline;
   bool offline = started_offline;
+  nanommo::MainLoopQueue queue;
   // The servers at the address in the login screen's Server row, made as a
   // login first asks for them there.
   std::unique_ptr<nanommo::Servers> servers;
@@ -316,6 +318,7 @@ int main(int argc, char* argv[]) {
     nanommo::ReadTouch(layout.controls);
     nanommo::ReadTextFields();
     const bool escape = nanommo::EscapePressed();
+    queue.Run();
     if (settings.ui.language != language) {
       if (const absl::Status used = nanommo::UseLanguage(
               settings.ui.language, nanommo::LanguageFolder());
