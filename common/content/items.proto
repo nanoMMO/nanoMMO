@@ -41,6 +41,10 @@ message Weapon {
   uint32 damage = 4;
 }
 
+message Rod {
+  float reach = 1;
+}
+
 // Where an item's worn, and what it adds while it is.
 message Equip {
   Slot slot = 1;
@@ -144,6 +148,7 @@ message Item {
   Equip equip = 6;
   Use use = 7;
   repeated Roll rolls = 8;
+  Rod rod = 9;
 }
 
 // One of an item, or a stack of them: the item, by its id, how many, and what

@@ -179,6 +179,9 @@ void LocalConnection::Send(const protocol::Input& input) {
   if (input.has_craft()) {
     done.Update(DoCraft(world_, kYou, input.craft()));
   }
+  if (input.has_fish()) {
+    done.Update(DoFish(world_, kYou, input.fish()));
+  }
   if (!done.ok()) {
     Notify(SentenceOf(done).message);
   }

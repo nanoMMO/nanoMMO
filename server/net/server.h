@@ -166,6 +166,7 @@ class Server {
   void Trade(uint32_t id, const protocol::TradeAction& action);
   void Duel(uint32_t id, const protocol::DuelAction& action);
   void Craft(uint32_t id, const protocol::CraftAction& action);
+  void Fish(uint32_t id, const protocol::FishAction& action);
   void Guild(uint32_t id, const protocol::GuildAction& action);
   void Found(uint32_t id, const std::string& name);
   /// Asks the player of that name in, if they're playing in this world.

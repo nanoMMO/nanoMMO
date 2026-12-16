@@ -385,6 +385,9 @@ void Server::Accept() {
           if (input.has_craft()) {
             Craft(*id, input.craft());
           }
+          if (input.has_fish()) {
+            Fish(*id, input.fish());
+          }
           if (input.has_mute()) {
             Mute(*id, input.mute());
           }
@@ -1149,6 +1152,20 @@ void Server::Craft(uint32_t id, const protocol::CraftAction& action) {
     return;
   }
   const absl::Status done = DoCraft(*WorldOf(id), id, action);
+  if (!done.ok()) {
+    Notify(id, SentenceOf(done));
+  }
+}
+
+void Server::Fish(uint32_t id, const protocol::FishAction& action) {
+  if (handing_over_) {
+    return;
+  }
+  if (!craft_limits_.at(id).Take(std::chrono::steady_clock::now())) {
+    Notify(id, Msg("You're fishing too fast."));
+    return;
+  }
+  const absl::Status done = DoFish(*WorldOf(id), id, action);
   if (!done.ok()) {
     Notify(id, SentenceOf(done));
   }

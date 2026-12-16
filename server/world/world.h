@@ -151,6 +151,9 @@ struct Player {
   /// for nothing, and how long they've been at it.
   uint32_t crafting = 0;
   std::chrono::nanoseconds crafted{0};
+  std::optional<Place> fishing;
+  std::chrono::nanoseconds bite{0};
+  std::chrono::nanoseconds fished{0};
 };
 
 /// How long a blow's push takes, fast at first and slowing, as a shove does.
@@ -337,7 +340,8 @@ struct Event {
     kHeal,
     kCraft,
     kCapture,
-    kTower
+    kTower,
+    kCatch
   };
   Kind kind = Kind::kKill;
   std::string player;
@@ -420,6 +424,10 @@ class World {
   /// How far from a player, in metres, the items on the ground are sent to
   /// their client.
   static constexpr float kGroundSight = 64.0f;
+
+  static constexpr std::chrono::milliseconds kSoonestBite{3000};
+  static constexpr std::chrono::milliseconds kLatestBite{15000};
+  static constexpr std::chrono::milliseconds kReelTime{3000};
 
   /// A monster that no player's near thinks once in this many ticks, a second
   /// at the server's 20 ticks a second.
@@ -543,6 +551,9 @@ class World {
 
   /// Stops what the player's making, if anything, and they lose nothing.
   void StopCrafting(uint32_t id);
+
+  absl::Status Cast(uint32_t id, Place at);
+  absl::Status Reel(uint32_t id);
 
   /// The player uses one of what's in the slot of their bag, such as drinks a
   /// potion, unless they offer it in a trade, or the error says why not, in
@@ -770,7 +781,11 @@ class World {
   /// What the player's making goes on, and once it's taken its recipe's
   /// seconds, it's made, for experience in its profession.
   void Make(uint32_t id, Player& player, std::chrono::nanoseconds time);
-  /// Stops what the player's making, if anything, and says so.
+  void Train(uint32_t id, Player& player, recipes::Profession profession,
+             uint32_t experience);
+  void Fish(uint32_t id, Player& player, std::chrono::nanoseconds time);
+  /// Stops what the player's making, or their fishing, if anything, and says
+  /// so.
   void Interrupt(uint32_t id, Player& player);
   /// The monster the player's just killed, for each of their quests that
   /// asks for its kind, until they've killed as many as it asks.

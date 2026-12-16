@@ -93,6 +93,8 @@ const char* NameOf(recipes::Profession profession) {
       return Tr("Weaponsmithing");
     case recipes::ALCHEMY:
       return Tr("Alchemy");
+    case recipes::FISHING:
+      return Tr("Fishing");
     default:
       return Tr("Armoursmithing");
   }

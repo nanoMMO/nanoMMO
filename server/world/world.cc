@@ -1,6 +1,7 @@
 #include "server/world/world.h"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
@@ -161,6 +162,17 @@ Part List(std::vector<Part> things) {
 // So much gold, as loot.
 Part Gold(uint32_t gold) { return Of(MsgN("$0 gold", "$0 gold", gold, gold)); }
 
+struct Catch {
+  uint32_t item = 0;
+  double weight = 0.0;
+};
+
+constexpr std::array<Catch, 3> kCatches{{{.item = 18, .weight = 6.0},
+                                         {.item = 19, .weight = 3.0},
+                                         {.item = 20, .weight = 1.0}}};
+
+constexpr uint32_t kCatchExperience = 25;
+
 }  // namespace
 
 int MaxHealthOf(const Player& player) {
@@ -199,6 +211,8 @@ Part Of(recipes::Profession profession) {
       return Of(Msg("Weaponsmithing"));
     case recipes::ALCHEMY:
       return Of(Msg("Alchemy"));
+    case recipes::FISHING:
+      return Of(Msg("Fishing"));
     default:
       return Of(Msg("Armoursmithing"));
   }
@@ -261,6 +275,7 @@ void World::Join(uint32_t id, Player player) {
   player.target_player = 0;
   player.way.clear();
   player.crafting = 0;
+  player.fishing.reset();
   // Saved somewhere that's sea now, such as on a terrain from another seed.
   if (!terrain_.Walkable(player.x, player.z)) {
     player.x = 0.0f;
@@ -503,6 +518,83 @@ void World::StopCrafting(uint32_t id) {
   if (found != players_.end()) {
     Interrupt(id, found->second);
   }
+}
+
+absl::Status World::Cast(uint32_t id, Place at) {
+  const auto found = players_.find(id);
+  if (found == players_.end()) {
+    return Refusal(absl::StatusCode::kNotFound, Msg("There's nobody to fish."));
+  }
+  Player& player = found->second;
+  if (player.motion == Motion::kDead) {
+    return Dead();
+  }
+  if (player.motion == Motion::kSkill) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("You can't cast while you're using a skill."));
+  }
+  if (player.fishing) {
+    return Refusal(absl::StatusCode::kAlreadyExists,
+                   Msg("You're fishing already."));
+  }
+  const float reach = RodReach(content_->items, player.inventory.items());
+  if (reach <= 0.0f) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("You need a fishing rod to fish."));
+  }
+  if (!std::isfinite(at.x) || !std::isfinite(at.z) ||
+      Distance(player, at) > reach) {
+    return Refusal(absl::StatusCode::kOutOfRange,
+                   Msg("That's too far to cast."));
+  }
+  if (terrain_.Height(at.x, at.z) >= Terrain::kSeaLevel) {
+    return Refusal(absl::StatusCode::kInvalidArgument,
+                   Msg("There's no water there."));
+  }
+  Interrupt(id, player);
+  player.way.clear();
+  player.yaw = std::atan2(at.x - player.x, at.z - player.z);
+  player.fishing = at;
+  player.fished = std::chrono::nanoseconds::zero();
+  player.bite = std::chrono::milliseconds(std::uniform_int_distribution(
+      kSoonestBite.count(), kLatestBite.count())(random_));
+  Tell(id, Msg("You cast your line."));
+  return absl::OkStatus();
+}
+
+absl::Status World::Reel(uint32_t id) {
+  const auto found = players_.find(id);
+  if (found == players_.end() || !found->second.fishing) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("You're not fishing."));
+  }
+  Player& player = found->second;
+  player.fishing.reset();
+  if (player.fished < player.bite) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("You reeled in before a fish bit."));
+  }
+  std::vector<double> weights;
+  for (const Catch& each : kCatches) {
+    weights.push_back(each.weight);
+  }
+  const Catch& caught = kCatches[std::discrete_distribution<std::size_t>(
+      weights.begin(), weights.end())(random_)];
+  const auto item = content_->items.by_id.find(caught.item);
+  if (item == content_->items.by_id.end()) {
+    return absl::OkStatus();
+  }
+  if (Give(player.inventory, caught.item, 1) == 0) {
+    return Refusal(
+        absl::StatusCode::kResourceExhausted,
+        Msg("Your bag is full, so you let the $0 go.", Of(item->second)));
+  }
+  Event& landed = Record(Event::Kind::kCatch, id, player);
+  landed.item = caught.item;
+  landed.count = 1;
+  Tell(id, Msg("You caught $0.", Of(item->second, 1)));
+  Train(id, player, recipes::FISHING, kCatchExperience);
+  return absl::OkStatus();
 }
 
 absl::Status World::AskToTrade(uint32_t id, std::string_view name) {
@@ -1502,6 +1594,7 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
     Interrupt(id, player);
   } else {
     Make(id, player, time);
+    Fish(id, player, time);
   }
   // The keys, a swing or a skill call off a walk the player asked for.
   if (walking || player.input_skill != 0) {
@@ -2419,20 +2512,43 @@ void World::Make(uint32_t id, Player& player, std::chrono::nanoseconds time) {
     return;
   }
   player.inventory = *std::move(bag);
-  const int level = LevelIn(player, recipe.profession());
-  player.professions[recipe.profession()] += recipe.experience();
-  ++player.quests_revision;
   Event& crafted = Record(Event::Kind::kCraft, id, player);
   crafted.item = recipe.output().item();
   crafted.count = recipe.output().count();
   Tell(id, Msg("You made $0.", made));
-  if (const int now = LevelIn(player, recipe.profession()); now > level) {
+  Train(id, player, recipe.profession(), recipe.experience());
+}
+
+void World::Train(uint32_t id, Player& player, recipes::Profession profession,
+                  uint32_t experience) {
+  const int level = LevelIn(player, profession);
+  player.professions[profession] += experience;
+  ++player.quests_revision;
+  if (const int now = LevelIn(player, profession); now > level) {
     // Translators: $1 is a profession, as "Alchemy".
-    Tell(id, Msg("You're level $0 in $1 now.", now, Of(recipe.profession())));
+    Tell(id, Msg("You're level $0 in $1 now.", now, Of(profession)));
+  }
+}
+
+void World::Fish(uint32_t id, Player& player, std::chrono::nanoseconds time) {
+  if (!player.fishing) {
+    return;
+  }
+  const bool waiting = player.fished < player.bite;
+  player.fished += time;
+  if (waiting && player.fished >= player.bite) {
+    Tell(id, Msg("A fish bites! Reel it in."));
+  } else if (player.fished >= player.bite + kReelTime) {
+    player.fishing.reset();
+    Tell(id, Msg("The fish got away."));
   }
 }
 
 void World::Interrupt(uint32_t id, Player& player) {
+  if (player.fishing) {
+    player.fishing.reset();
+    Tell(id, Msg("You stopped fishing."));
+  }
   const auto found = content_->recipes.find(player.crafting);
   if (found == content_->recipes.end()) {
     return;

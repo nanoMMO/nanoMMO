@@ -116,4 +116,17 @@ absl::Status DoCraft(World& land, uint32_t id,
   return absl::OkStatus();
 }
 
+absl::Status DoFish(World& land, uint32_t id,
+                    const protocol::FishAction& action) {
+  switch (action.action_case()) {
+    case protocol::FishAction::kCast:
+      return land.Cast(id, {.x = action.cast().x(), .z = action.cast().z()});
+    case protocol::FishAction::kReel:
+      return land.Reel(id);
+    case protocol::FishAction::ACTION_NOT_SET:
+      break;
+  }
+  return absl::OkStatus();
+}
+
 }  // namespace nanommo

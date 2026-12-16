@@ -146,6 +146,7 @@ message Input {
   Report report = 39;
   // Sent once, like a skill to learn.
   Design design = 40;
+  FishAction fish = 41;
 }
 
 // Keeps the player of that name, playing here, from talking for so many
@@ -242,6 +243,7 @@ message Player {
   // The faction they've sworn to, by its id in the factions file, or none,
   // which comes with their name.
   uint32 faction = 18;
+  Point fishing = 19;
 }
 
 // How a player looks under their clothes, as chosen at character making, as
@@ -780,4 +782,11 @@ message Battle {
   map<uint32, uint32> points = 3;
   map<uint32, uint32> score = 4;
   map<uint32, uint32> towers = 5;
+}
+
+message FishAction {
+  oneof action {
+    Point cast = 1;
+    bool reel = 2;
+  }
 }

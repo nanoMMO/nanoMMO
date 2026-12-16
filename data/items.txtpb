@@ -502,3 +502,42 @@ items {
     tint: 0xF09A28FF
   }
 }
+items {
+  id: 17
+  name: "Fishing Rod"
+  equip { slot: SLOT_MAIN_HAND }
+  rod { reach: 12 }
+  look {
+    length: 1.8
+    grip: 0.1
+    icon: 0xF0D0
+    tint: 0xA0703CFF
+  }
+}
+items {
+  id: 18
+  name: "Minnow"
+  stack: 20
+  look {
+    icon: 0xF578
+    tint: 0x9CB4A0FF
+  }
+}
+items {
+  id: 19
+  name: "Herring"
+  stack: 20
+  look {
+    icon: 0xF578
+    tint: 0x7896C8FF
+  }
+}
+items {
+  id: 20
+  name: "Golden Eel"
+  stack: 20
+  look {
+    icon: 0xF578
+    tint: 0xF0C040FF
+  }
+}

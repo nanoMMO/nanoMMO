@@ -52,6 +52,8 @@ bool Picked(const Figure& figure, uint32_t target, uint32_t target_player);
 /// anyone sees, such as the spot under the mouse.
 std::optional<Vector3> PickGround(const Terrain& terrain, const Ray& ray);
 
+std::optional<Vector3> PickWater(const Terrain& terrain, const Ray& ray);
+
 std::vector<Cube> GroundCubes(const protocol::World& world,
                               const ItemTable& items, const Terrain& terrain);
 

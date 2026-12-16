@@ -90,6 +90,7 @@
 #include "common/protocol/version.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
+#include "server/world/inventory.h"
 
 #ifdef __ANDROID__
 #include "client/android/log.h"
@@ -692,8 +693,27 @@ int main(int argc, char* argv[]) {
           pointed = nanommo::Who(*anyone);
         }
         if (nanommo::ClickedWorld()) {
+          const std::optional<Vector3> water =
+              npc == nullptr && monster == nullptr && !pointed_item &&
+                      nanommo::RodReach(content->items,
+                                        connection->inventory()) > 0.0f
+                  ? nanommo::PickWater(*terrain, ray)
+                  : std::nullopt;
+          const bool fishing = std::ranges::any_of(
+              world.players(), [&world](const nanommo::protocol::Player& p) {
+                return p.id() == world.you() && p.has_fishing();
+              });
           if (pointed_item) {
             pick_up = pointed_item->id();
+          } else if (water) {
+            nanommo::protocol::Input fish = sent;
+            if (fishing) {
+              fish.mutable_fish()->set_reel(true);
+            } else {
+              fish.mutable_fish()->mutable_cast()->set_x(water->x);
+              fish.mutable_fish()->mutable_cast()->set_z(water->z);
+            }
+            connection->Send(fish);
           } else if (npc == nullptr) {
             // A tap on the ground walks there, so on a touch screen it keeps
             // what's picked.

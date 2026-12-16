@@ -46,6 +46,10 @@ protocol::Player ToProtocol(uint32_t id, const Player& player) {
   for (const uint32_t item : WornOf(player)) {
     sent.add_wearing(item);
   }
+  if (player.fishing) {
+    sent.mutable_fishing()->set_x(player.fishing->x);
+    sent.mutable_fishing()->set_z(player.fishing->z);
+  }
   if (player.motion == Motion::kSkill) {
     sent.set_skill(player.skill);
     sent.set_target(player.target);
@@ -180,6 +184,7 @@ std::optional<protocol::Event> ForPlayers(const Event& event) {
     case Event::Kind::kCraft:
     case Event::Kind::kCapture:
     case Event::Kind::kTower:
+    case Event::Kind::kCatch:
       return std::nullopt;
   }
   return std::nullopt;

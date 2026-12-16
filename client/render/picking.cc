@@ -125,6 +125,16 @@ std::optional<Vector3> PickGround(const Terrain& terrain, const Ray& ray) {
   return std::nullopt;
 }
 
+std::optional<Vector3> PickWater(const Terrain& terrain, const Ray& ray) {
+  const std::optional<Vector3> ground = PickGround(terrain, ray);
+  if (!ground || ground->y >= Terrain::kSeaLevel ||
+      ray.position.y <= Terrain::kSeaLevel) {
+    return std::nullopt;
+  }
+  const float along = (Terrain::kSeaLevel - ray.position.y) / ray.direction.y;
+  return Vector3Add(ray.position, Vector3Scale(ray.direction, along));
+}
+
 std::vector<Cube> GroundCubes(const protocol::World& world,
                               const ItemTable& items, const Terrain& terrain) {
   std::vector<Cube> cubes;
