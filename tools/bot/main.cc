@@ -69,9 +69,7 @@ constexpr int kRejoinsPerSecond = 5;
 constexpr std::chrono::milliseconds kTownGap(2000);
 constexpr int kTownRead = 10;
 
-// In a town, how long a bot follows a player, hunts and challenges when it's
-// asked to.
-constexpr auto kFollowFor = std::chrono::minutes(2);
+// In a town, how long a bot hunts and challenges when it's asked to.
 constexpr auto kHuntFor = std::chrono::minutes(2);
 constexpr auto kChallengeFor = std::chrono::seconds(60);
 
@@ -314,6 +312,10 @@ class Swarm {
         std::make_unique<nanommo::Bot>(io_, tls_, static_cast<uint32_t>(number),
                                        udp_, content_, SideOf(number), campus_);
     bot->set_stroll(!town_.empty());
+    if (!town_.empty() && !streamer_.empty() &&
+        (keeper_.empty() || number != first_)) {
+      bot->Follow(streamer_, std::chrono::steady_clock::time_point::max());
+    }
     return bot;
   }
 
@@ -435,7 +437,7 @@ class Swarm {
       input.mutable_weather()->mutable_wind()->set_x(wind->second);
       keeper->Act(input);
     } else if (command == "follow" && bot && !streamer_.empty()) {
-      bot->Follow(streamer_, now + kFollowFor);
+      bot->Follow(streamer_, std::chrono::steady_clock::time_point::max());
     } else if (command == "stroll" && bot) {
       bot->Follow("", now);
       bot->Hunt(now);
