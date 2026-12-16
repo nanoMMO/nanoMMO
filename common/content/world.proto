@@ -17,15 +17,14 @@ message Place {
 
 // How the coast runs round a land's island.
 message Coast {
+  reserved 3;
+  reserved "fjords";
   // How far, in metres, noise pushes the coast in and out, into bays and
   // headlands, past about 110 m from the middle.
   float warp = 1;
   // How much longer the island is from north-west to south-east than across,
   // where 1, or leaving it out, is round.
   optional float stretch = 2;
-  // Fjords, each a winding channel of sea from the coast to about 70 m from
-  // the middle.
-  int32 fjords = 3;
   // How many metres of rock off the coast rise into skerries and islets.
   float skerries = 4;
 }
@@ -121,6 +120,9 @@ message Trees {
   Size size = 3;
   Size tall_size = 4;
   Size giant_size = 5;
+  // The heights in metres trees grow between.
+  float lowest = 6;
+  float highest = 7;
 }
 
 // How the rocks and boulders lie on a land.
@@ -170,6 +172,35 @@ message Gate {
   float z = 3;
 }
 
+// How the land rises and falls, as docs/world.md has it.
+message Relief {
+  float height = 1;
+  float hills = 2;
+  float peaks = 3;
+  float hill_scale = 4;
+  float peak_scale = 5;
+  float coast_falls = 6;
+  float sea_floor = 7;
+  float beach_top = 8;
+}
+
+// The causeway out to the islet, its flat top's width and height in metres.
+message Causeway {
+  float width = 1;
+  float height = 2;
+}
+
+// A fjord or a river, as docs/world.md has it. Without a route, the seed
+// winds it in from the coast.
+message Channel {
+  float narrowest = 1;
+  float widest = 2;
+  float banks = 3;
+  float bed = 4;
+  repeated Place route = 5;
+  float ford = 6;
+}
+
 // What one land is, and what its island is like. A part of the island that a
 // land's entry leaves out comes whole from the defaults, while the land's own
 // name, seed, kind, biome and gates are never the defaults'.
@@ -211,6 +242,13 @@ message Land {
   Trees trees = 13;
   Rocks rocks = 14;
   Stones stones = 15;
+  // The land's shape past what the parts above set, each from the defaults
+  // when left out.
+  Relief relief = 21;
+  Causeway causeway = 22;
+  optional float clearing_fade = 23;
+  optional float clearing_flat = 24;
+  repeated Channel channels = 25;
 }
 
 // The weathers a biome has, as the server's messages name them, with the same
@@ -229,6 +267,15 @@ enum Weather {
 message Odds {
   Weather weather = 1;
   uint32 weight = 2;
+}
+
+// What a biome's water gives a player fishing, by the weight among those
+// their level in fishing reaches, for the experience in it.
+message Catch {
+  uint32 item = 1;
+  uint32 weight = 2;
+  uint32 level = 3;
+  uint32 experience = 4;
 }
 
 // What the client does with a biome's weather, and what it hears there, which
@@ -319,6 +366,13 @@ message Ambience {
   float drips = 3;
 }
 
+// How many shoals swim in a biome's shallows, and the colours their fish
+// take, a colour a shoal, as 0xRRGGBBAA. Without colours, there are no fish.
+message Shoals {
+  int32 count = 1;
+  repeated uint32 colors = 2;
+}
+
 // What a land looks, sounds and feels like, which lands name and share.
 message Biome {
   string name = 1;
@@ -342,6 +396,9 @@ message Biome {
   repeated float chord = 14;
   repeated Odds weather = 15;
   Ambience ambience = 16;
+  Shoals shoals = 17;
+  // The servers' alone, which the clients' hash leaves out.
+  repeated Catch catches = 18;
 }
 
 // The world's lands, their islands and their biomes, which the servers and the

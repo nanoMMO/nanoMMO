@@ -180,6 +180,8 @@ Fx::Fx(const SkillTable& skills, Shader lit, const ItemTable& items)
     }
   }
   skills_.insert(skills.designs.begin(), skills.designs.end());
+  casting_ = skills.fishing.cast();
+  biting_ = skills.fishing.bite();
   for (const auto& [id, skill] : skills_) {
     float end = 0.0f;
     for (const skills::Fx& fx : skill.look().fx()) {
@@ -198,6 +200,12 @@ Fx::~Fx() {
 }
 
 void Fx::Update(const std::vector<Figure>& figures, float seconds) {
+  anglers_.clear();
+  for (const Figure& figure : figures) {
+    if (figure.fishing && !figure.monster && !figure.npc) {
+      anglers_.push_back(figure);
+    }
+  }
   for (auto& [id, cast] : casts_) {
     cast.clock += seconds;
   }
@@ -681,6 +689,83 @@ void DrawFlash(const Moment& m, const Camera3D& camera) {
        Vector3Add(Vector3Add(middle, across), high), m.color, alpha);
 }
 
+void DrawSplash(const Moment& m, Vector3 eye) {
+  constexpr int kSides = 32;
+  const float u = m.done();
+  const float radius = std::max(m.fx.size() * EaseOut(u), 0.05f);
+  const float fade = std::pow(1.0f - u, 1.5f);
+  auto rim = [&](float distance, int i) {
+    const float turn = 2.0f * PI * static_cast<float>(i) / kSides;
+    return Vector3{m.at.x + distance * std::sin(turn), m.at.y + 0.02f,
+                   m.at.z + distance * std::cos(turn)};
+  };
+  for (int i = 0; i < kSides; ++i) {
+    Quad(rim(0.7f * radius, i), m.color, 0.0f, rim(0.7f * radius, i + 1),
+         m.color, 0.0f, rim(radius, i), m.color, 0.6f * fade,
+         rim(radius, i + 1), m.color, 0.6f * fade);
+  }
+  for (uint32_t i = 0; i < m.fx.count(); ++i) {
+    const float up = 1.5f + 2.5f * m.Random(i, 0);
+    const float out = m.fx.size() * (0.3f + 0.9f * m.Random(i, 1));
+    const float turn = 2.0f * PI * m.Random(i, 2);
+    const float landed = 2.0f * up / kGravity;
+    if (m.age > landed) {
+      continue;
+    }
+    auto where = [&](float t) {
+      return Vector3{m.at.x + out * t * std::sin(turn),
+                     m.at.y + up * t - 0.5f * kGravity * t * t,
+                     m.at.z + out * t * std::cos(turn)};
+    };
+    const float heat = 1.0f - m.age / landed;
+    Streak(where(std::max(m.age - 0.04f, 0.0f)), where(m.age), 0.03f,
+           Hot(m.color, 0.5f * heat), heat, eye);
+  }
+}
+
+bool Using(const Figure& angler, uint32_t skill) {
+  return angler.to == protocol::MOTION_SKILL && angler.to_skill == skill;
+}
+
+Vector3 FloatOf(const Figure& angler, uint32_t bite) {
+  const float dip =
+      Using(angler, bite)
+          ? 0.2f * std::sin(PI * std::clamp(angler.to_time / 0.6f, 0.0f, 1.0f))
+          : 0.0f;
+  return {angler.fishing->x,
+          Terrain::kSeaLevel + 0.03f * std::sin(2.5f * angler.to_time) - dip,
+          angler.fishing->z};
+}
+
+void DrawFishingLine(const Figure& angler, Vector3 bob,
+                     const Characters& characters) {
+  constexpr int kSteps = 16;
+  const auto blade = characters.Blade(angler);
+  const Vector3 tip =
+      blade ? blade->second
+            : Vector3{angler.position.x + 0.5f * std::sin(angler.yaw),
+                      angler.position.y + 1.5f,
+                      angler.position.z + 0.5f * std::cos(angler.yaw)};
+  const Vector3 end = Vector3Add(bob, {0.0f, 0.13f, 0.0f});
+  const float sag = angler.to == protocol::MOTION_SKILL
+                        ? 0.0f
+                        : 0.05f * Vector3Distance(tip, end);
+  auto at = [&](int i) {
+    const float t = static_cast<float>(i) / kSteps;
+    return Vector3Subtract(Vector3Lerp(tip, end, t),
+                           {0.0f, sag * 4.0f * t * (1.0f - t), 0.0f});
+  };
+  rlBegin(RL_LINES);
+  rlColor4ub(0xDD, 0xE3, 0xE6, 0xD0);
+  for (int i = 0; i < kSteps; ++i) {
+    const Vector3 from = at(i);
+    const Vector3 to = at(i + 1);
+    rlVertex3f(from.x, from.y, from.z);
+    rlVertex3f(to.x, to.y, to.z);
+  }
+  rlEnd();
+}
+
 }  // namespace
 
 void Fx::DrawGhosts(const Characters& characters) const {
@@ -749,6 +834,15 @@ void Fx::DrawSolid(const Terrain& terrain) const {
         MatrixTranslate(at.x, at.y, at.z));
     DrawMesh(piece.meshes[0], piece.materials[0], transform);
   };
+  for (const Figure& angler : anglers_) {
+    if (Using(angler, casting_)) {
+      continue;
+    }
+    const Vector3 bob = FloatOf(angler, biting_);
+    draw(bob, kUp, 0.0f, 0.0f, {0.12f, 0.16f, 0.12f}, GetColor(0xD83A2EFF));
+    draw(Vector3Add(bob, {0.0f, 0.085f, 0.0f}), kUp, 0.0f, 0.0f,
+         {0.07f, 0.09f, 0.07f}, RAYWHITE);
+  }
   for (const auto& [id, cast] : casts_) {
     const skills::Skill& skill = skills_.at(cast.figure.to_skill);
     for (int index = 0; index < skill.look().fx_size(); ++index) {
@@ -826,6 +920,11 @@ void Fx::DrawSolid(const Terrain& terrain) const {
 void Fx::DrawLight(const Camera3D& camera, const Terrain& terrain,
                    const Atmosphere& atmosphere,
                    const Characters& characters) const {
+  for (const Figure& angler : anglers_) {
+    if (!Using(angler, casting_)) {
+      DrawFishingLine(angler, FloatOf(angler, biting_), characters);
+    }
+  }
   if (casts_.empty()) {
     return;
   }
@@ -873,8 +972,16 @@ void Fx::DrawLight(const Camera3D& camera, const Terrain& terrain,
         if (const auto blade = characters.Blade(posed)) {
           at = blade->second;
         }
+      } else if (fx.at() == skills::Fx::FLOAT) {
+        if (!cast.figure.fishing) {
+          continue;
+        }
+        at = *cast.figure.fishing;
       }
-      if (fx.at() != skills::Fx::BLADE) {
+      if (fx.at() == skills::Fx::FLOAT) {
+        at.y =
+            std::max(terrain.Height(at.x, at.z), Terrain::kSeaLevel) + fx.up();
+      } else if (fx.at() != skills::Fx::BLADE) {
         at.y = terrain.Height(at.x, at.z) + fx.up();
       }
       const Moment m{.fx = fx,
@@ -915,6 +1022,9 @@ void Fx::DrawLight(const Camera3D& camera, const Terrain& terrain,
         }
         case skills::Fx::SLASH:
           DrawSlash(m, camera);
+          break;
+        case skills::Fx::SPLASH:
+          DrawSplash(m, camera.position);
           break;
         case skills::Fx::FLASH:
           // Only our own: in a crowd, everyone's would never stop.

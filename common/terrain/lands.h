@@ -10,12 +10,6 @@
 
 namespace nanommo {
 
-/// In metres from the middle of a land.
-struct Place {
-  float x = 0.0f;
-  float z = 0.0f;
-};
-
 /// A land's identity, from its entry in the content's world file
 /// (data/world.txtpb), which also says what its island is like, its biome and
 /// what stands on it.

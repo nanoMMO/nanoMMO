@@ -141,8 +141,11 @@ Hotbar::Hotbar(const SkillTable& skills) {
   for (const auto& [id, skill] : skills.by_id) {
     follow.insert(skill.next());
   }
+  const std::set<uint32_t> fishing = {
+      skills.fishing.cast(), skills.fishing.wait(), skills.fishing.bite(),
+      skills.fishing.reel()};
   for (const auto& [id, skill] : skills.by_id) {
-    if (id != skills.attack && !follow.contains(id)) {
+    if (id != skills.attack && !follow.contains(id) && !fishing.contains(id)) {
       slots_.push_back(skill);
     }
   }

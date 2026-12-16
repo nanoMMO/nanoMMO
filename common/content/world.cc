@@ -40,8 +40,8 @@ world::Land Merged(const world::Land& defaults, world::Land given) {
 }
 
 // The first number below zero in the message, with where it is, such as
-// lake.across. Places, and a lake's bed, which is under the sea, can be
-// below zero.
+// lake.across. Places can be below zero, as can the bed of a lake or a
+// channel and the sea floor, which are under the sea.
 absl::Status NoneBelowZero(const google::protobuf::Message& message,
                            std::string_view land, const std::string& path) {
   const google::protobuf::Reflection* reflection = message.GetReflection();
@@ -49,7 +49,7 @@ absl::Status NoneBelowZero(const google::protobuf::Message& message,
   reflection->ListFields(message, &fields);
   for (const FieldDescriptor* field : fields) {
     if (field->name() == "x" || field->name() == "z" ||
-        field->name() == "bed") {
+        field->name() == "bed" || field->name() == "sea_floor") {
       continue;
     }
     const std::string name = path.empty()
@@ -95,6 +95,11 @@ absl::Status CheckLand(const world::Land& land) {
         absl::StrCat(name,
                      " has a coast stretched by 0, which needs to be "
                      "more, or left out for a round island"));
+  }
+  if (land.relief().hill_scale() <= 0.0f ||
+      land.relief().peak_scale() <= 0.0f) {
+    return absl::InvalidArgumentError(
+        absl::StrCat(name, "'s hills and peaks need noise scales above 0"));
   }
   if (land.trees().tall() + land.trees().giants() > 1.0f ||
       land.old_wood().tall() + land.old_wood().giants() > 1.0f) {
@@ -329,13 +334,38 @@ IslandShape ShapeFrom(const world::Land& land) {
   const world::Town& town = land.town();
   const world::Trees& trees = land.trees();
   const world::Rocks& rocks = land.rocks();
+  const world::Relief& relief = land.relief();
+  std::vector<Channel> channels;
+  for (const world::Channel& channel : land.channels()) {
+    std::vector<Place> route;
+    for (const world::Place& place : channel.route()) {
+      route.push_back({.x = place.x(), .z = place.z()});
+    }
+    channels.push_back({.narrowest = channel.narrowest(),
+                        .widest = channel.widest(),
+                        .banks = channel.banks(),
+                        .bed = channel.bed(),
+                        .route = std::move(route),
+                        .ford = channel.ford()});
+  }
+  // A world without these parts, such as the empty one of a test or tool that
+  // reads no world file, keeps the numbers the code had before the file held
+  // them, which IslandShape's defaults are.
+  const IslandShape plain;
   return {
       .wading = land.wading(),
       .clearing = land.clearing(),
+      .clearing_fade =
+          land.has_clearing_fade() ? land.clearing_fade() : plain.clearing_fade,
+      .clearing_flat =
+          land.has_clearing_flat() ? land.clearing_flat() : plain.clearing_flat,
       .islet = land.islet(),
+      .causeway = land.has_causeway()
+                      ? Causeway{.width = land.causeway().width(),
+                                 .height = land.causeway().height()}
+                      : plain.causeway,
       .warp = coast.warp(),
       .stretch = coast.has_stretch() ? coast.stretch() : 1.0f,
-      .fjords = coast.fjords(),
       .skerries = coast.skerries(),
       .ridges = land.ridges(),
       .cone_x = volcano.x(),
@@ -362,7 +392,11 @@ IslandShape ShapeFrom(const world::Land& land) {
                 .giants = trees.giants(),
                 .size = size(trees.size()),
                 .tall_size = size(trees.tall_size()),
-                .giant_size = size(trees.giant_size())},
+                .giant_size = size(trees.giant_size()),
+                .lowest =
+                    land.has_trees() ? trees.lowest() : plain.trees.lowest,
+                .highest =
+                    land.has_trees() ? trees.highest() : plain.trees.highest},
       .rocks = {.spacing = rocks.spacing(),
                 .out = rocks.out(),
                 .boulders_out = rocks.boulders_out(),
@@ -373,6 +407,16 @@ IslandShape ShapeFrom(const world::Land& land) {
                 .most = rocks.most(),
                 .boulders = rocks.boulders(),
                 .rocky_boulders = rocks.rocky_boulders()},
+      .relief = land.has_relief() ? Relief{.height = relief.height(),
+                                           .hills = relief.hills(),
+                                           .peaks = relief.peaks(),
+                                           .hill_scale = relief.hill_scale(),
+                                           .peak_scale = relief.peak_scale(),
+                                           .coast_falls = relief.coast_falls(),
+                                           .sea_floor = relief.sea_floor(),
+                                           .beach_top = relief.beach_top()}
+                                  : plain.relief,
+      .channels = std::move(channels),
   };
 }
 

@@ -41,6 +41,11 @@ message Weapon {
   uint32 damage = 4;
 }
 
+// A fishing rod, and how far it casts, in metres.
+message Rod {
+  float reach = 1;
+}
+
 // Where an item's worn, and what it adds while it is.
 message Equip {
   Slot slot = 1;
@@ -106,6 +111,13 @@ message Bone {
   optional uint32 color = 1;
 }
 
+// A fishing rod's look, its wood and its cork grip as 0xRRGGBBAA, brown and
+// cork when left out.
+message Pole {
+  optional uint32 wood = 1;
+  optional uint32 cork = 2;
+}
+
 // How an item looks: the client's part.
 message Look {
   reserved 1;
@@ -129,6 +141,7 @@ message Look {
   // Worn, it's drawn in the colour of the player who wears it, which its
   // white parts take on.
   bool dyed = 7;
+  Pole pole = 11;
 }
 
 // An item is the parts it has: the server and the client each go by those,
@@ -144,6 +157,8 @@ message Item {
   Equip equip = 6;
   Use use = 7;
   repeated Roll rolls = 8;
+  // Fishes, as a rod.
+  Rod rod = 9;
 }
 
 // One of an item, or a stack of them: the item, by its id, how many, and what

@@ -9,6 +9,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -218,7 +219,7 @@ int main(int argc, char* argv[]) {
   // A beat still waiting on Consul is enough, so that beats can't pile up.
   std::atomic<bool> waiting = false;
   // The players, and when Campus Martius closes, as Consul has them.
-  std::optional<std::pair<int, int64_t>> listed;
+  std::optional<std::tuple<int, int64_t, int64_t>> listed;
   std::string said;
   // Campus Martius finds its world, which it sends its players back to, and a
   // world its Campus Martius, on Consul's thread too, a look at a time, and
@@ -257,11 +258,13 @@ int main(int argc, char* argv[]) {
     }
     registration.players = server->players();
     registration.closes = server->closes();
+    registration.fights = server->fights();
     if (!waiting.exchange(true)) {
       asio::post(
           consul_thread, [&consul, &listed, &said, &waiting, registration] {
             absl::Status status = absl::OkStatus();
-            const std::pair shown{registration.players, registration.closes};
+            const std::tuple shown{registration.players, registration.closes,
+                                   registration.fights};
             if (listed != shown) {
               status = consul.Register(registration);
             }

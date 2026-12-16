@@ -140,8 +140,9 @@ the internet too.
 Each world's Campus Martius is a separate service, `campus` for Ember on 7779 and `frost-campus` for
 Frost on 7789, both the world's server with `NANOMMO_CAMPUS=1`, which `docker compose up` starts with
 the rest ([Worlds](worlds.md#campus-martius)). It is open on its hours from the content, daily at
-19:00 UTC for 30 minutes. An admin on the machine the stack runs on can open it for a number of
-minutes from now, or end that.
+19:00 UTC with lobbies until 19:30 and the fight until 20:00. An admin on the machine the stack runs
+on can open it for a number of minutes of fighting from now, without lobbies, or end that, and a
+game master's `/battle 5 10` opens it with lobbies too ([Gameplay](gameplay.md#game-masters)).
 
 ```bash
 scripts/campus.sh Ember 10    # open for ten minutes
@@ -149,12 +150,14 @@ scripts/campus.sh Ember 0     # back to its hours
 docker compose logs campus    # "Campus Martius is open until 19:40 UTC"
 ```
 
-- The call is the Redis key `campus:Ember`, holding the end time in seconds since the epoch, which
-  Redis expires as the call ends. Whoever can reach the servers' Redis can open it, as they can change
+- The call is the Redis key `campus:Ember`, holding the end time in seconds since the epoch, and
+  after a space the second the fight starts for a call with lobbies, which Redis expires as the call
+  ends. Whoever can reach the servers' Redis can open it, as they can change
   the rest of Redis.
 - The script takes the local clock, which has to match the servers'.
 - A call can open it or extend it, while its hours stay as they are, and can't close it during them.
-- Consul's UI shows each Campus Martius as `Ember-7779`, with `campus` and `closes` in its Meta.
+- Consul's UI shows each Campus Martius as `Ember-7779`, with `campus`, `closes` and `fights` in its
+  Meta.
 
 A deploy restarts each Campus Martius with everything else, before the worlds' handovers. That ends
 the battle, since stopping it hands its players to their world by their herald as a close does, and

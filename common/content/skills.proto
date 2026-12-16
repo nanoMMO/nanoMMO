@@ -156,6 +156,9 @@ message Fx {
     // The camera of the player using it goes in by the size, in metres, and
     // back out.
     ZOOM = 14;
+    // A ring spreading over the water, by the size in metres, with the count
+    // of drops thrown up.
+    SPLASH = 15;
   }
   // Where it is.
   enum Place {
@@ -166,6 +169,9 @@ message Fx {
     // At the feet of the monster the player picked: without one, it's left
     // out.
     TARGET = 2;
+    // Where the player's fishing line is in the water, left out while they're
+    // not fishing.
+    FLOAT = 3;
   }
   Kind kind = 1;
   Place at = 2;
@@ -253,6 +259,15 @@ message Part {
   uint32 color = 9;
 }
 
+// The skills whose moves and fx a player fishing takes as poses, for casting
+// the line, waiting with it out, feeling a bite and reeling it in.
+message Fishing {
+  uint32 cast = 1;
+  uint32 wait = 2;
+  uint32 bite = 3;
+  uint32 reel = 4;
+}
+
 message Skills {
   repeated Skill skills = 1;
   // What each new player knows, by id. The others they learn from a trainer.
@@ -261,4 +276,6 @@ message Skills {
   // into.
   uint32 attack = 3;
   repeated Part parts = 4;
+  // The poses of fishing, which the hotbar leaves out.
+  Fishing fishing = 5;
 }

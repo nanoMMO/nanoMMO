@@ -101,6 +101,8 @@ in vec3 extent;
 uniform vec4 colDiffuse;
 // Cut stone, from none to all of it.
 uniform float stone;
+uniform sampler2D texture0;
+uniform float tile;
 // The middle of each ball the clouds are made of, x and z, its height, and
 // how wide it is, or 0 for none.
 uniform vec4 clouds[64];
@@ -264,6 +266,13 @@ void main() {
   vec3 lit = colDiffuse.rgb * color.rgb * light;
   if (stone > 0.0 && extent.x > 0.0) {
     lit *= mix(1.0, Stone(facing), stone);
+  }
+  if (tile > 0.0) {
+    vec3 blend = pow(abs(facing), vec3(4.0));
+    blend /= blend.x + blend.y + blend.z;
+    lit *= texture(texture0, world.zy / tile).rgb * blend.x +
+           texture(texture0, world.xz / tile).rgb * blend.y +
+           texture(texture0, world.xy / tile).rgb * blend.z;
   }
   // Wood, which its alpha marks, has a grain along it, in streaks.
   bool wood = abs(color.a * 255.0 - 254.0) < 0.5;
@@ -555,7 +564,8 @@ Renderer::Renderer(const Content& content)
       rock_(LoadModelFromMesh(GenMeshSphere(0.5f, 5, 7))),
       crystal_(LoadModelFromMesh(Crystal().Upload())),
       limb_(LoadModelFromMesh(GenMeshCylinder(1.0f, 1.0f, 8))),
-      characters_(content.rig, character_shader_, content.figures),
+      characters_(std::make_unique<Characters>(content.rig, character_shader_,
+                                               content.figures)),
       fx_(std::make_unique<Fx>(content.skills, cube_shader_, content.items)),
       sky_dome_(std::make_unique<Sky>()),
       weather_(std::make_unique<Weather>()),
@@ -571,16 +581,30 @@ Renderer::Renderer(const Content& content)
     SetShaderValue(shader, GetShaderLocation(shader, "thickness"),
                    &kOutlineThickness, SHADER_UNIFORM_FLOAT);
   }
+  Dress(content);
+}
+
+void Renderer::Reload(const Content& content) {
+  characters_ = std::make_unique<Characters>(content.rig, character_shader_,
+                                             content.figures);
+  fx_ = std::make_unique<Fx>(content.skills, cube_shader_, content.items);
+  monsters_.clear();
+  world_ = content.world;
+  tower_look_ = content.campus.tower_look();
+  Dress(content);
+}
+
+void Renderer::Dress(const Content& content) {
   // Weapons have no bones, so they're drawn with the cube's shader.
   for (const auto& [id, item] : content.items.by_id) {
-    characters_.Hold(id, item.look(), cube_shader_);
-    characters_.Wear(id, item.look());
+    characters_->Hold(id, item.look(), cube_shader_);
+    characters_->Wear(id, item.look());
   }
   for (const auto& [id, skill] : content.skills.by_id) {
-    characters_.Learn(id, skill.look());
+    characters_->Learn(id, skill.look());
   }
   for (const auto& [id, skill] : content.skills.designs) {
-    characters_.Learn(id, skill.look());
+    characters_->Learn(id, skill.look());
   }
   // Each kind builds its body, and two kinds with one body build it twice,
   // which takes moments for a few kinds. A tower is stones, and a spider
@@ -634,6 +658,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land) {
   const world::Land own = LandOf(world_, land);
   chunks_ = LoadChunks(terrain, look, own, land, cube_shader_);
   sea_ = std::make_unique<Sea>(terrain, look);
+  fish_ = std::make_unique<Fish>(terrain, BiomeOf(land).shoals(), cube_shader_);
   sky_dome_->Gather(terrain.seed());
   campfires_ = CampfireSpots(terrain, own.town());
   stones_ = CampfireCubes(campfires_);
@@ -660,6 +685,9 @@ void Renderer::Animate(float seconds) {
   fx_->Hold(figures_);
   spiders_.Update(figures_, seconds, terrain_ ? &*terrain_ : nullptr);
   clock_ += seconds;
+  if (fish_ && terrain_) {
+    fish_->Update(seconds, *terrain_, camera_.position, figures_);
+  }
   // Without the time of day, it's always noon for what glows.
   protocol::Sky shown = sky_.value_or(protocol::Sky());
   if (!sky_ || !showing_.day_night) {
@@ -688,6 +716,7 @@ void Renderer::Animate(float seconds) {
 void Renderer::UnloadTerrain() {
   UnloadChunks(chunks_);
   sea_.reset();
+  fish_.reset();
 }
 
 void Renderer::DrawCounted(const Mesh& mesh, const Material& material,
@@ -738,6 +767,10 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
         ++work_.shadow_draws;
       }
     }
+  }
+  if (fish_ && fish_->triangles() > 0) {
+    fish_->Draw();
+    ++work_.shadow_draws;
   }
   // Posed as they're about to be drawn, by the same shaders, so that a
   // shadow swings its sword with its figure.
@@ -832,6 +865,11 @@ void Renderer::Draw() const {
   if (terrain_) {
     fx_->DrawSolid(*terrain_);
   }
+  if (fish_ && fish_->triangles() > 0) {
+    fish_->Draw();
+    ++work_.draws;
+    work_.triangles += fish_->triangles();
+  }
   // The shadows are see-through, and lie on the ground, so they go after
   // what's solid, without hiding what's behind them from what comes next.
   if (terrain_) {
@@ -881,10 +919,10 @@ void Renderer::Draw() const {
                   weather_->wetness(), clock_);
   }
   // See-through, like the light, but lit as the figures are.
-  fx_->DrawGhosts(characters_);
+  fx_->DrawGhosts(*characters_);
   // The skills' light goes last, over everything it lights up.
   if (terrain_) {
-    fx_->DrawLight(camera, *terrain_, atmosphere, characters_);
+    fx_->DrawLight(camera, *terrain_, atmosphere, *characters_);
   }
   EndMode3D();
 }
@@ -967,7 +1005,7 @@ void Renderer::DrawPreview(const Figure& figure, const Camera3D& camera) const {
 
 void Renderer::DrawPreview(uint32_t item, const Camera3D& camera) const {
   BeginPreview(camera);
-  characters_.DrawItem(item);
+  characters_->DrawItem(item);
   EndMode3D();
 }
 
@@ -977,7 +1015,7 @@ std::optional<Gait> Renderer::GaitOf(const Figure& figure) const {
     return kind != monsters_.end() ? kind->second->GaitOf(figure)
                                    : std::nullopt;
   }
-  return characters_.GaitOf(figure);
+  return characters_->GaitOf(figure);
 }
 
 void Renderer::DrawDrifting(const Model& model, const Cube& cube) const {
@@ -1029,6 +1067,13 @@ void Renderer::DrawCube(const Cube& cube) const {
   if (cube.stone > 0.0f) {
     SetShaderValue(cube_shader_, stone_at_, &cube.stone, SHADER_UNIFORM_FLOAT);
   }
+  Texture2D& diffuse = model.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture;
+  const Texture2D plain = diffuse;
+  if (cube.texture.id != 0) {
+    diffuse = cube.texture;
+    SetShaderValue(cube_shader_, GetShaderLocation(cube_shader_, "tile"),
+                   &cube.tile, SHADER_UNIFORM_FLOAT);
+  }
   if (cube.drifts) {
     DrawDrifting(model, cube);
   } else {
@@ -1039,6 +1084,12 @@ void Renderer::DrawCube(const Cube& cube) const {
   if (cube.stone > 0.0f) {
     constexpr float kNone = 0.0f;
     SetShaderValue(cube_shader_, stone_at_, &kNone, SHADER_UNIFORM_FLOAT);
+  }
+  if (cube.texture.id != 0) {
+    diffuse = plain;
+    constexpr float kNone = 0.0f;
+    SetShaderValue(cube_shader_, GetShaderLocation(cube_shader_, "tile"),
+                   &kNone, SHADER_UNIFORM_FLOAT);
   }
 }
 
@@ -1059,7 +1110,7 @@ void Renderer::DrawFigure(const Figure& figure, bool outlined) const {
     }
     return;
   }
-  const Characters* looks = &characters_;
+  const Characters* looks = characters_.get();
   if (figure.monster) {
     const auto kind = monsters_.find(figure.kind);
     looks = kind != monsters_.end() ? kind->second.get() : nullptr;

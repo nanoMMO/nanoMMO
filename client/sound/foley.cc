@@ -556,6 +556,21 @@ Samples FxSound(const skills::Fx& fx, uint32_t seed) {
       }
       break;
     }
+    case skills::Fx::SPLASH: {
+      const float plop = 600.0f / std::sqrt(size);
+      Mix(sound, Tone(0.15f, plop, 2.5f * plop, 0.001f, 0.05f), 0.0f, 1.0f);
+      Mix(sound,
+          Hiss(noise, span + 0.2f, 1800.0f, 0.8f, Pass::kBand, 0.004f,
+               0.2f * span),
+          0.0f, 0.9f);
+      for (int i = 0; i < std::min(count, 16); ++i) {
+        const float at = span * noise.Between(0.25f, 0.9f);
+        const float hertz = noise.Between(900.0f, 2400.0f);
+        Mix(sound, Tone(0.06f, hertz, 1.8f * hertz, 0.0005f, 0.012f), at,
+            0.35f);
+      }
+      break;
+    }
     case skills::Fx::FLASH:
       // A crack, and a thump below it that drops away.
       Mix(sound, Click(noise, 3000.0f), 0.0f, 1.0f);

@@ -146,20 +146,30 @@ them. A player goes there and back as a handover moves them (`Server::Move`), an
 leave saves them, issues a token, passes the lease on and sends a `Move`, which the client follows
 behind the loading screen.
 
-- It is open on its hours from `data/campus.txtpb`, daily at 19:00 UTC for 30 minutes, and
-  when an admin or game master opens it until a time held in Redis's `campus:<world>`, which Redis
-  drops as the call ends (`server/world/battles.h`, `scripts/campus.sh`, `/battle` in the chat). It works
-  out which once a second in its tick (`ClosesAt`, in `common/content/campus.h`) and logs changes as
-  "Campus Martius is open until 19:30 UTC" and "Campus Martius has closed". The clock is the servers',
-  in UTC.
-- It registers with Consul as its world's instance, `Ember-7779`, with Meta `campus` set to `1` and
-  `closes` holding the closing time in seconds since the epoch, or 0 while closed, and registers again
-  as `closes` changes. `Consul::Worlds` leaves it out, which keeps the login server listing the world
+- It is open on its hours from `data/campus.txtpb`, daily at 19:00 UTC with 30 minutes of lobbies
+  and then 30 of fighting, and when an admin or game master opens it until a time held in Redis's
+  `campus:<world>`, which Redis drops as the call ends (`server/world/battles.h`, `scripts/campus.sh`,
+  `/battle` in the chat). The value is the closing second, or the closing second and the second the
+  fight starts, separated by a space, for a call with lobbies. It works out which once a second in
+  its tick (`OpeningAt`, in `common/content/campus.h`) and logs changes as "Campus Martius is open
+  until 20:00 UTC" and "Campus Martius has closed". The clock is the servers', in UTC.
+- An opening with lobbies starts its field in the lobby phase (`Phase::kLobby`), in which a player
+  arriving goes to a copy of the battle land for their faction (`Copies::Lobby`), which holds the
+  faction's room at its middle (`World::Build`) and none of the field. As the fight starts,
+  `Server::StartFight` moves all lobby players to the field copy at their faction's base
+  (`Copies::Muster`), which leaves the lobby copies empty, and logs "Campus Martius's fight has
+  started, with 12 players". Until then, the clients' board gets the players waiting by faction
+  (`Copies::Waiting`) with the battle's other numbers.
+- It registers with Consul as its world's instance, `Ember-7779`, with Meta `campus` set to `1`,
+  `closes` holding the closing time in seconds since the epoch, or 0 while closed, and `fights`
+  holding the second the fight starts, or 0 without lobbies, and registers again as either
+  changes. `Consul::Worlds` leaves it out, which keeps the login server listing the world
   at its own newest instance and keeps a stopping world handing its players over to that. The world's
   instances find it by world name with `Consul::Campus`, each two seconds on the heartbeat thread. The
   gateway lets a page reach it, as it does other instances.
 - A world sends a sworn player there when they ask their faction's herald, while Consul has it open
-  with over a minute left (see [Gameplay](gameplay.md#campus-martius)). It takes players sworn to a
+  with over a minute left, and with lobbies, while over a minute of them is left (see
+  [Gameplay](gameplay.md#campus-martius)). It takes players sworn to a
   faction with a base, placing them at that base, and turns others away with their lease released.
 - It saves its players by their herald, as a dungeon's are saved outside it, which keeps Campus Martius
   out of Redis and MySQL and logs a player who logs out there back into their world. A world that finds

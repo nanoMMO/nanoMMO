@@ -70,7 +70,32 @@ std::optional<protocol::Input> HeraldWindow::Build(
   ImGui::PopFont();
   ImGui::Separator();
   std::optional<protocol::Input> asked;
-  if (yours == theirs && battle.left() > kLastMinute) {
+  if (yours == theirs && battle.lobby() > kLastMinute) {
+    const uint32_t minutes = (battle.lobby() + 59) / 60;
+    ImGui::TextWrapped(
+        "%s",
+        absl::Substitute(
+            TrN("The lobbies of Campus Martius are open for $0 more minute.",
+                "The lobbies of Campus Martius are open for $0 more minutes.",
+                minutes),
+            minutes)
+            .c_str());
+    if (GameButton("To Campus Martius", -1.0f, true)) {
+      asked.emplace().set_march(*npc_);
+      open = false;
+    }
+  } else if (yours == theirs && battle.lobby() > 0) {
+    ImGui::TextWrapped(
+        "%s", Tr("The lobbies of Campus Martius close in under a minute."));
+  } else if (yours == theirs && battle.has_lobby() && battle.left() > 0) {
+    ImGui::TextWrapped(
+        "%s",
+        absl::Substitute(Tr("The fight in Campus Martius has started, and I "
+                            "send nobody there until it opens again at $0 "
+                            "UTC."),
+                         Clock(NextOpening(campus_, now + battle.left())))
+            .c_str());
+  } else if (yours == theirs && battle.left() > kLastMinute) {
     // Their own go to Campus Martius while it's open, with over a minute left,
     // as the server has it.
     const uint32_t minutes = (battle.left() + 59) / 60;

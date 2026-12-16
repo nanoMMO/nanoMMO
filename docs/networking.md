@@ -277,6 +277,21 @@ move, while the client names the recipe and leaves the rest to the server.
 The result goes into the bag, which is sent as usual once its revision moves. Success or the reason
 for a failure is a line from nobody.
 
+## What fishing sends
+
+Fishing ([Gameplay](gameplay.md#fishing)) goes as crafting does, with the client naming the place in
+the water and the server checking the rod, the reach and the water, and drawing the catch.
+
+| Message | Field | What |
+|---|---|---|
+| `Input` | `fish`, 41 | A `FishAction` with `cast`, a `Point` in the water, or `reel`, once, over TCP. Casts and reels share crafting's limit, three at once, then one a second |
+| `Player` | `fishing`, 19 | While the player's line is out, the `Point` it went in at, which all clients near them draw the line and float to. Absent otherwise |
+
+The bite, the catch and the fish that got away are lines from nobody, and the poses go as skills do,
+in `Player`'s `skill`, which the client knows from the `fishing` poses of its skills file. The catch
+goes into the bag, and the experience in Fishing comes with the quests' `professions`, as a craft's
+does.
+
 ## A character's looks
 
 Looks are chosen once, at character creation ([Gameplay](gameplay.md#making-a-character)), and go as
@@ -324,9 +339,10 @@ player goes there and back with a `Move`, as in a handover ([Worlds](worlds.md#c
 
 | Message | Field | What |
 |---|---|---|
-| `Input` | `march`, 25 | A herald, by the NPC's id, once, over TCP. The world checks it as it does an oath (an NPC in your land, within talking reach, who is a herald, with you alive and sworn to its faction), then that Campus Martius is open, as Consul has it, with over a minute left. Zero, the default, goes nowhere |
+| `Input` | `march`, 25 | A herald, by the NPC's id, once, over TCP. The world checks it as it does an oath (an NPC in your land, within talking reach, who is a herald, with you alive and sworn to its faction), then that Campus Martius is open, as Consul has it, with over a minute left, and with lobbies, over a minute of them left. Zero, the default, goes nowhere |
+| `Input` | `lobby`, 42 | Beside a game master's `battle`, the minutes of lobbies before the fight, where 0 opens it without them. Absent, the campus file's `lobby_minutes` |
 | `World` | `move`, 15 | A host, a port and a token, as a handover sends, to Campus Martius from the herald, and back to the world as it closes or as the Campus Martius instance stops |
-| `World` | `battle`, 30 | While Campus Martius is open, a `Battle` in your own part of all worlds, as the sky is, both in the world and in Campus Martius. It has `left`, the seconds left, and in Campus Martius alone `kills` per faction id, `points`, 3, the faction holding each standard by the standard's id in the campus file (none while its warden holds it), `score`, 4, per faction, and `towers`, 5, the towers standing per faction. Up to 150 bytes, which datagrams leave room for. Absent while closed |
+| `World` | `battle`, 30 | While Campus Martius is open, a `Battle` in your own part of all worlds, as the sky is, both in the world and in Campus Martius. It has `left`, the seconds left, and in Campus Martius alone `kills` per faction id, `points`, 3, the faction holding each standard by the standard's id in the campus file (none while its warden holds it), `score`, 4, per faction, and `towers`, 5, the towers standing per faction. For an opening with lobbies, `lobby`, 6, holds the seconds to the fight, in the world and in Campus Martius, which are 0 once it has started, and `waiting`, 7, the players in each faction's lobby. Up to 150 bytes, which datagrams leave room for. Absent while closed |
 | `Monster` | `faction`, 15 | The faction a unit of the field fights for, a standard's guardian or a tower, by its id, and none for a warden or other monsters. In all pieces, as it's two bytes on the few that have one |
 | `Arg` | `point`, 12 | A standard in Campus Martius, by its id in the campus file, in a sentence such as "$0 has taken the $1.", which the client names in its player's language |
 
@@ -341,7 +357,8 @@ fights but that of whoever picked it. Their EnTT entities stay on the server, si
 destroyed entity's index to the next it makes, and a guardian that rises in a warden's place has an id
 of its own.
 
-A refusal (wrong faction, closed, or a minute or less left) is a line from nobody. A modified client
+A refusal (wrong faction, closed, a minute or less left, a minute or less of lobbies left, or a
+fight under way after lobbies) is a line from nobody. A modified client
 that says hello to Campus Martius with its own token, as from the login server, is turned away with
 its lease released unless it is sworn, and a sworn one lands at its faction's base, as a march would
 put it, and is saved by its herald like the others there. Input a player sends after their `Move`,

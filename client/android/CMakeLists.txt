@@ -40,11 +40,15 @@ endif()
 # servers by, without its key. Licensed music and sound effects stay out, and
 # the library drops the NDK debug info, nine tenths of its size.
 set(assets "")
-foreach(folder content fonts po)
+foreach(folder ${shipped})
   list(APPEND assets
     COMMAND ${CMAKE_COMMAND} -E copy_directory
       ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${folder} ${apk}/assets/${folder})
 endforeach()
+if(NANOMMO_PACK_CONTENT)
+  list(APPEND assets
+    COMMAND ${CMAKE_COMMAND} -E copy ${content_pack} ${apk}/assets/content.pack)
+endif()
 set(authority ${PROJECT_SOURCE_DIR}/tls/ca.crt)
 add_custom_target(nanommo_apk ALL
   COMMAND ${CMAKE_COMMAND} -E rm -rf ${apk}/assets ${apk}/lib

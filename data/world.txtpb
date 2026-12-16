@@ -9,6 +9,19 @@ defaults {
   # 16 m of the middle, where they start.
   wading: 0.4
   clearing: 16
+  clearing_fade: 24
+  clearing_flat: 0.15
+  relief {
+    height: 3
+    hills: 7
+    peaks: 60
+    hill_scale: 90
+    peak_scale: 140
+    coast_falls: 0.55
+    sea_floor: -12
+    beach_top: 1.5
+  }
+  causeway { width: 6 height: 1.2 }
   # Most trees are from 1.15 to 1.85 times a tree of the usual size, 8 in a
   # hundred grow tall, from 2.1 to 2.9 times, and one in a hundred grows into
   # a giant, from 3.5 to 6 times, with room round its trunk.
@@ -18,6 +31,8 @@ defaults {
     size { smallest: 1.15 spread: 0.7 }
     tall_size { smallest: 2.1 spread: 0.8 }
     giant_size { smallest: 3.5 spread: 2.5 }
+    lowest: 1
+    highest: 11
   }
   # A rock in a square 4 m wide now and then, starting 8 m past the clearing
   # or the town's wall, and boulders from 14 m past it. They lie more where
@@ -37,9 +52,10 @@ defaults {
   }
 }
 
-# Green, with bays and headlands, two fjords, skerries off its coast and an
-# islet at the end of a causeway, a lake near the middle, an old wood of tall
-# trees across from it, and a town round the middle.
+# Green, with bays and headlands, a river from coast to coast bent round the
+# town, skerries off its coast and an islet at the end of a causeway, a lake
+# near the middle, an old wood of tall trees across from it, and a town round
+# the middle.
 lands {
   name: "Meadows"
   seed: 0
@@ -49,7 +65,31 @@ lands {
   gates { to: "Ashlands" x: 0 z: -10 }
   gates { to: "Crypt" x: 12 z: 0 }
   islet: 80
-  coast { warp: 70 fjords: 2 skerries: 6 }
+  coast { warp: 70 skerries: 6 }
+  channels {
+    narrowest: 3
+    widest: 4
+    banks: 8
+    bed: -2.5
+    ford: 0.3
+    route { x: -24 z: -235 }
+    route { x: -21 z: -143 }
+    route { x: -22 z: -115 }
+    route { x: -27 z: -89 }
+    route { x: -42 z: -51 }
+    route { x: -48 z: -30 }
+    route { x: -51 z: -11 }
+    route { x: -50 z: 11 }
+    route { x: -45 z: 29 }
+    route { x: -36 z: 43 }
+    route { x: -24 z: 53 }
+    route { x: -4 z: 63 }
+    route { x: 14 z: 76 }
+    route { x: 27 z: 94 }
+    route { x: 34 z: 118 }
+    route { x: 38 z: 150 }
+    route { x: 44 z: 235 }
+  }
   # Thirty metres across, 46 m out, from a beach just over the water to a bed
   # nearly three metres under it. Low ground near the middle is lifted out of
   # the water to grass.
@@ -233,7 +273,11 @@ biomes {
     pace: 1
     glint: 0.6
   }
+  shoals { count: 40 colors: [0x3A4E4AFF, 0x545042FF, 0x304256FF] }
   underfoot { sand: GROUND_SAND grass: GROUND_GRASS rock: GROUND_ROCK snow: GROUND_SNOW }
+  catches { item: 18 weight: 60 level: 1 experience: 20 }
+  catches { item: 19 weight: 30 level: 2 experience: 35 }
+  catches { item: 20 weight: 8 level: 3 experience: 100 }
   # C major.
   chord: [523.25, 659.26, 783.99]
   weather { weather: WEATHER_CLEAR weight: 7 }
@@ -316,6 +360,7 @@ biomes {
     emission: 0.35
   }
   underfoot { sand: GROUND_ASH grass: GROUND_ASH rock: GROUND_ROCK snow: GROUND_ASH }
+  catches { item: 21 weight: 1 level: 1 experience: 40 }
   # A minor.
   chord: [220, 261.63, 329.63]
   weather { weather: WEATHER_CLEAR weight: 7 }
@@ -361,6 +406,7 @@ biomes {
     emission: 0.3
   }
   underfoot { sand: GROUND_STONE grass: GROUND_STONE rock: GROUND_STONE snow: GROUND_STONE }
+  catches { item: 22 weight: 1 level: 1 experience: 35 }
   # A diminished chord, which doesn't settle.
   chord: [196, 233.08, 277.18]
   weather { weather: WEATHER_CLEAR weight: 1 }
@@ -437,6 +483,7 @@ biomes {
     pace: 1
     glint: 0.6
   }
+  shoals { count: 24 colors: [0x5C5238FF, 0x3E4A40FF] }
   underfoot { sand: GROUND_SAND grass: GROUND_GRASS rock: GROUND_ROCK snow: GROUND_SAND }
   # D minor.
   chord: [293.66, 349.23, 440]

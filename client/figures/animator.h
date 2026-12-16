@@ -93,6 +93,11 @@ struct Figure {
   uint32_t casts = 0;
   float to_time = 0.0f;
   float blend = 1.0f;
+  /// While a player's line is out, where it went into the water, at sea level.
+  std::optional<Vector3> fishing;
+  /// A skill whose move the figure holds, over and over, while it stands
+  /// idle, as a player fishing holds the `wait` pose. 0 for none.
+  uint32_t stance = 0;
 };
 
 inline bool WalkedAway(const std::vector<Figure>& figures, uint32_t npc,

@@ -12,8 +12,9 @@ add_library(nanommo_client_core
   ui/character_screen.cc
   ui/chat_window.cc ui/events_window.cc ui/talk_window.cc ui/trainer_window.cc ui/design_window.cc ui/quest_window.cc ui/herald_window.cc render/picking.cc
   figures/animator.cc figures/characters.cc figures/rig.cc figures/moves.cc figures/fx.cc figures/reactions.cc figures/telegraphs.cc figures/figures.cc figures/hair.cc render/spread.cc render/triangles.cc scenery/ground.cc scenery/trees.cc scenery/rocks.cc figures/swords.cc scenery/chunks.cc
-  scenery/sea.cc scenery/sky.cc render/shadows.cc
+  scenery/sea.cc scenery/fish.cc scenery/sky.cc render/shadows.cc
   scenery/gate.cc scenery/standards.cc scenery/towers.cc figures/spiders.cc scenery/campfires.cc scenery/palisade.cc
+  scenery/lobby.cc
   render/loading.cc ui/death_screen.cc render/cube.cc render/cursor.cc ui/map.cc
   ui/theme.cc i18n/translations.cc ui/compass.cc net/predicted_bag.cc
 )
@@ -70,6 +71,41 @@ add_custom_target(nanommo_client_assets ALL
   COMMENT "Copying the client's files to bin"
 )
 
+if(NANOMMO_PACKAGE OR EMSCRIPTEN OR ANDROID)
+  set(pack_content ON)
+else()
+  set(pack_content OFF)
+endif()
+option(NANOMMO_PACK_CONTENT "Ship the content sealed in content.pack"
+  ${pack_content})
+set(content_pack ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/content.pack)
+set(shipped fonts po)
+if(NANOMMO_PACK_CONTENT)
+  if(ANDROID)
+    set(NANOMMO_HOST_PACKER "" CACHE FILEPATH
+      "nanommo_pack, built for this machine")
+    if(NOT EXISTS "${NANOMMO_HOST_PACKER}")
+      message(FATAL_ERROR "This build seals its content with "
+        "NANOMMO_HOST_PACKER, \"${NANOMMO_HOST_PACKER}\", so build "
+        "nanommo_pack with the release preset first, or turn "
+        "NANOMMO_PACK_CONTENT off")
+    endif()
+    set(packer ${NANOMMO_HOST_PACKER})
+  else()
+    set(packer nanommo_pack)
+  endif()
+  add_custom_command(OUTPUT ${content_pack}
+    COMMAND ${packer} ${PROJECT_SOURCE_DIR}/data
+      ${PROJECT_BINARY_DIR}/content.key ${content_pack}
+    DEPENDS ${packer} ${content_files} ${PROJECT_BINARY_DIR}/content.key
+    COMMENT "Sealing the content in bin/content.pack"
+    VERBATIM
+  )
+  add_custom_target(nanommo_client_pack DEPENDS ${content_pack})
+else()
+  list(PREPEND shipped content)
+endif()
+
 # On Android the client is libmain.so, which NativeActivity loads. The linker
 # keeps its entry point, ANativeActivity_onCreate in the NDK glue, which our
 # code doesn't call, and raylib's android_main calls our main.
@@ -83,8 +119,17 @@ if(ANDROID)
 else()
   add_executable(nanommo_client main.cc)
 endif()
-target_link_libraries(nanommo_client PRIVATE nanommo_client_core)
+target_link_libraries(nanommo_client PRIVATE
+  nanommo_client_core nanommo_content_pack
+)
+target_compile_definitions(nanommo_client PRIVATE
+  NANOMMO_CONTENT_KEY="${NANOMMO_CONTENT_KEY}"
+  NANOMMO_PACK_CONTENT=$<BOOL:${NANOMMO_PACK_CONTENT}>
+)
 add_dependencies(nanommo_client nanommo_client_assets)
+if(NANOMMO_PACK_CONTENT)
+  add_dependencies(nanommo_client nanommo_client_pack)
+endif()
 
 # In a browser, a page on WebGL 2 with the client files preloaded, the licensed
 # music left out. SHELL: keeps CMake from dropping a repeated --preload-file,
@@ -92,10 +137,15 @@ add_dependencies(nanommo_client nanommo_client_assets)
 if(EMSCRIPTEN)
   set_target_properties(nanommo_client PROPERTIES SUFFIX ".html")
   set(preloads "")
-  foreach(folder content fonts po)
+  foreach(folder ${shipped})
     list(APPEND preloads
       "SHELL:--preload-file ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${folder}@/${folder}")
   endforeach()
+  if(NANOMMO_PACK_CONTENT)
+    list(APPEND preloads "SHELL:--preload-file ${content_pack}@/content.pack")
+    set_property(TARGET nanommo_client APPEND PROPERTY
+      LINK_DEPENDS ${content_pack})
+  endif()
   target_link_options(nanommo_client PRIVATE
     -sUSE_GLFW=3 -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 -sFULL_ES3=1
     -sASYNCIFY -sASYNCIFY_STACK_SIZE=65536 -lwebsocket.js
@@ -128,10 +178,13 @@ endif()
 # nanommo-<version>-<system>.tar.gz. The folders are named one by one to leave
 # out the music and the weather sound effects, which are licensed.
 install(TARGETS nanommo_client RUNTIME DESTINATION . COMPONENT client)
-foreach(folder content fonts po)
+foreach(folder ${shipped})
   install(DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${folder}
     DESTINATION . COMPONENT client)
 endforeach()
+if(NANOMMO_PACK_CONTENT)
+  install(FILES ${content_pack} DESTINATION . COMPONENT client)
+endif()
 install(FILES ${PROJECT_SOURCE_DIR}/deploy/client-README.md
   DESTINATION . RENAME README.md COMPONENT client)
 install(FILES ${PROJECT_SOURCE_DIR}/LICENSE DESTINATION . COMPONENT client)

@@ -34,6 +34,22 @@ TEST(Args, ACommandLinesOfflineNamesNoHost) {
   EXPECT_EQ(args.host, std::nullopt);
 }
 
+TEST(Args, ACommandLinesPackComesFirstAndTheRestAsWithout) {
+  const std::array offline = {"--pack", "content.pack", "--offline"};
+  const Args packed = nanommo::ArgsFromCommandLine(offline);
+  EXPECT_EQ(packed.pack, "content.pack");
+  EXPECT_TRUE(packed.offline);
+  const std::array host = {"--pack", "/tmp/content.pack", "192.168.1.20",
+                           "tcp"};
+  EXPECT_EQ(
+      nanommo::ArgsFromCommandLine(host),
+      (Args{
+          .host = "192.168.1.20", .udp = false, .pack = "/tmp/content.pack"}));
+  // Without a file after it, it's taken as the host, as other words are.
+  const std::array alone = {"--pack"};
+  EXPECT_EQ(nanommo::ArgsFromCommandLine(alone).pack, std::nullopt);
+}
+
 TEST(Args, AnIntentWithoutExtrasNamesNoHostAndUsesUdp) {
   EXPECT_EQ(nanommo::ArgsFromExtras(std::nullopt, std::nullopt, false),
             (Args{.host = std::nullopt, .udp = true, .offline = false}));

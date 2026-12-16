@@ -4,7 +4,8 @@
 # Items, by id: 1 the Sword, 2 the Health Potion, 3 the Bone, 6 the Ash
 # Blade, 7 the Ash Buckler, 10 the Plain Shoes, 11 the Leather Boots, 12 the
 # Bone Buckler, 13 the Bone Sword, 14 the Minor Health Potion, 15 the Greater
-# Health Potion, 16 the Strength Potion.
+# Health Potion, 16 the Strength Potion, 17 the Fishing Rod, 18 the Minnow, 20
+# the Golden Eel, 21 the Ember Eel.
 
 recipes {
   id: 1
@@ -110,4 +111,50 @@ recipes {
   level: 1
   profession: ALCHEMY
   experience: 50
+}
+
+recipes {
+  id: 10
+  name: "Bind a Fishing Rod"
+  inputs { item: 3 count: 8 }
+  output { item: 17 count: 1 }
+  seconds: 5
+  level: 1
+  profession: FISHING
+  experience: 25
+}
+
+recipes {
+  id: 11
+  name: "Brew a Health Potion"
+  inputs { item: 18 count: 4 }
+  output { item: 2 count: 1 }
+  seconds: 5
+  level: 1
+  profession: ALCHEMY
+  experience: 50
+}
+
+recipes {
+  id: 12
+  name: "Distil an Ember Eel"
+  inputs { item: 21 count: 1 }
+  inputs { item: 2 count: 1 }
+  output { item: 16 count: 1 }
+  seconds: 6
+  level: 2
+  profession: ALCHEMY
+  experience: 100
+}
+
+recipes {
+  id: 13
+  name: "Render a Golden Eel"
+  inputs { item: 20 count: 1 }
+  inputs { item: 2 count: 1 }
+  output { item: 15 count: 1 }
+  seconds: 8
+  level: 3
+  profession: ALCHEMY
+  experience: 150
 }

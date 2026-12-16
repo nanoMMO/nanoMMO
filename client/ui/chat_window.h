@@ -53,10 +53,17 @@ bool VanishLine(std::string_view typed);
 /// be hurt again, or not.
 bool ShieldLine(std::string_view typed);
 
-/// For how many minutes a line typed in the chat opens Campus Martius, when
-/// it's /battle and a number, or 0 for as long as it usually is, after
-/// /battle alone. Nothing, for any other line.
+/// For how many minutes a line typed in the chat opens Campus Martius's fight,
+/// when it's /battle and a number, or the second of two after the lobbies',
+/// or 0 for as long as it usually is, after /battle alone. Nothing, for any
+/// other line.
 std::optional<uint32_t> BattleMinutes(std::string_view typed);
+
+/// For how many minutes a /battle line with two numbers opens Campus
+/// Martius's lobbies before its fight, the first, where 0 means none.
+/// std::nullopt for a line with one number or none, which keeps the campus
+/// file's.
+std::optional<uint32_t> LobbyMinutes(std::string_view typed);
 
 /// The time of day a typed /time line pins, as midnight, sunrise, noon, sunset
 /// or an hour from 0 to 24, or none after /time auto, which hands the sky back

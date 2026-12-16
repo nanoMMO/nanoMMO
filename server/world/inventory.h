@@ -16,6 +16,10 @@ namespace nanommo {
 /// pair, which is never.
 uint64_t NewSerial();
 
+/// How far the longest fishing rod in the bag or worn casts, in metres, or 0
+/// for none.
+float RodReach(const ItemTable& table, const protocol::Inventory& carried);
+
 /// What a player carries in a bag of kBagSlots and wears, an item a slot, as
 /// the saved and sent message, revised per change. Items the table lacks stay
 /// put, losing none to a content mistake, but can't be worn, used or stacked.

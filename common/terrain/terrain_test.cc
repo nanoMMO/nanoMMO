@@ -1,12 +1,14 @@
 #include "common/terrain/terrain.h"
 
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cmath>
 #include <cstdint>
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "common/content/world.h"
@@ -196,15 +198,16 @@ TEST(Terrain, ComesOutOfTheGateThatLeadsBack) {
 
 TEST(Terrain, KeepsTheMiddleOfEachLandWhateverItsShape) {
   for (int land = 0; land < std::ssize(nanommo::Lands()); ++land) {
-    // A lake and a town are near the middle, as they're for the players to
-    // see.
+    // A lake and a town are near the middle, with a river bent round it, as
+    // they're for the players to see.
     const nanommo::IslandShape own = Shape(land);
     const nanommo::Terrain round(1 + nanommo::Lands()[land].seed,
                                  {.wading = own.wading,
                                   .clearing = own.clearing,
                                   .islet = own.islet,
                                   .lake = own.lake,
-                                  .town = own.town});
+                                  .town = own.town,
+                                  .channels = own.channels});
     const nanommo::Terrain shaped = Island(1, land);
     const std::string& name = nanommo::Lands()[land].name;
     // Where players start, and the monsters and the people stand, every
@@ -227,6 +230,29 @@ TEST(Terrain, KeepsTheMiddleOfEachLandWhateverItsShape) {
                                            round.Height(x, 150.0f)));
     }
     EXPECT_GT(changed, 1.0f) << name;
+  }
+}
+
+TEST(Terrain, CutsTheMeadowsRiverWithFordsWhereTheWaysCrossIt) {
+  const nanommo::Terrain meadows = Island(1, 0);
+  const float wading = Shape(0).wading;
+  // On its route, west of the town and north of it, away from the ways, the
+  // bed is 2.5 m down, too deep to wade.
+  constexpr std::array<std::pair<float, float>, 3> kDeep = {
+      {{-27.0f, -89.0f}, {-42.0f, -51.0f}, {-36.0f, 43.0f}}};
+  for (const auto& [x, z] : kDeep) {
+    EXPECT_NEAR(meadows.Height(x, z), -2.5f, 0.01f) << x << ", " << z;
+    EXPECT_FALSE(meadows.Walkable(x, z)) << x << ", " << z;
+  }
+  // Where it crosses the way west and the way south, a ford 0.3 m deep takes
+  // players over.
+  constexpr std::array<std::pair<float, float>, 2> kFords = {
+      {{-50.5f, 0.0f}, {0.0f, 66.0f}}};
+  for (const auto& [x, z] : kFords) {
+    EXPECT_LT(meadows.Height(x, z), nanommo::Terrain::kSeaLevel)
+        << x << ", " << z;
+    EXPECT_GT(meadows.Height(x, z), -wading) << x << ", " << z;
+    EXPECT_TRUE(meadows.Walkable(x, z)) << x << ", " << z;
   }
 }
 

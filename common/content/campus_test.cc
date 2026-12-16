@@ -148,3 +148,58 @@ TEST(Campus, FindsEachStandardByItsId) {
   EXPECT_FLOAT_EQ(nanommo::PointOf(campus, 4)->x(), -24.2f);
   EXPECT_EQ(nanommo::PointOf(campus, 2), nullptr);
 }
+
+TEST(Campus, OpensItsLobbiesBeforeTheFight) {
+  // Half an hour of lobbies from seven, then half an hour of fighting.
+  const nanommo::campus::Campus campus =
+      Parsed("openings { hour: 19 minute: 0 } minutes: 30 lobby_minutes: 30");
+  const int64_t seven = kMidnight + 19 * kHour;
+
+  EXPECT_EQ(nanommo::OpeningAt(campus, seven - 1), std::nullopt);
+  for (const int64_t now : {seven, seven + 29 * kMinute, seven + 45 * kMinute,
+                            seven + 60 * kMinute - 1}) {
+    const std::optional<nanommo::Opening> opening =
+        nanommo::OpeningAt(campus, now);
+    ASSERT_TRUE(opening.has_value()) << now - seven;
+    EXPECT_EQ(opening->fights, seven + 30 * kMinute);
+    EXPECT_EQ(opening->closes, seven + 60 * kMinute);
+  }
+  EXPECT_EQ(nanommo::OpeningAt(campus, seven + 60 * kMinute), std::nullopt);
+  EXPECT_EQ(nanommo::ClosesAt(campus, seven + 45 * kMinute),
+            seven + 60 * kMinute);
+
+  // Without lobbies, the fight starts as it opens, which 0 says.
+  const std::optional<nanommo::Opening> fight =
+      nanommo::OpeningAt(AtSeven(), seven);
+  ASSERT_TRUE(fight.has_value());
+  EXPECT_EQ(fight->fights, 0);
+  EXPECT_EQ(fight->closes, seven + 30 * kMinute);
+}
+
+TEST(Campus, AnAdminCallsItsLobbiesAndFightOpen) {
+  const nanommo::campus::Campus campus = AtSeven();
+  const int64_t noon = kMidnight + 12 * kHour;
+
+  // Called at noon for five minutes of lobbies and ten of fighting.
+  const nanommo::Opening called{.fights = noon + 5 * kMinute,
+                                .closes = noon + 15 * kMinute};
+  const std::optional<nanommo::Opening> opening =
+      nanommo::OpeningAt(campus, noon, called);
+  ASSERT_TRUE(opening.has_value());
+  EXPECT_EQ(opening->fights, called.fights);
+  EXPECT_EQ(opening->closes, called.closes);
+  EXPECT_EQ(nanommo::OpeningAt(campus, called.closes, called), std::nullopt);
+}
+
+TEST(Campus, RefusesLobbiesAndAFightLongerThanADay) {
+  const auto campus = [](std::string_view fields) {
+    return nanommo::ParseCampus(fields).status();
+  };
+  EXPECT_TRUE(
+      campus("openings { hour: 19 } minutes: 720 lobby_minutes: 720").ok());
+  EXPECT_EQ(
+      campus("openings { hour: 19 } minutes: 721 lobby_minutes: 720").message(),
+      "Campus Martius is open for no minutes, or for more than a day");
+  EXPECT_EQ(campus("openings { hour: 19 } lobby_minutes: 30").message(),
+            "Campus Martius is open for no minutes, or for more than a day");
+}

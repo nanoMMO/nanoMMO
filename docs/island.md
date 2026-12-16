@@ -7,7 +7,7 @@ both build the same island from it in `common/terrain/`, which keeps the island 
 | | |
 |---|---|
 | Ground | 256 × 256 cells of 2 m, 512 m a side, two triangles per cell |
-| Heights | Value noise at the corners, a hashed random number at each integer point of the seed, smoothed between them. Five octaves, each twice as fine and half as strong as the last, make the hills, and four larger ones the mountains. The edge sinks into the sea, and the middle, where players start, is gentle and above it. Past the middle, each land's shape in the [world file](world.md) sets it apart (below). |
+| Heights | Value noise at the corners, a hashed random number at each integer point of the seed, smoothed between them. Five octaves, each twice as fine and half as strong as the last, make the hills, and four larger ones the mountains, at the heights and sizes of the land's `relief`. The edge sinks into the sea, and the middle, where players start, is gentle and above it. Past the middle, each land's shape in the [world file](world.md) sets it apart (below). |
 | Tree grid | 4 m squares, one tree at most, between beach and rock, outside the clearing (16 m from the middle, 56 m in Campus Martius) |
 | Tree sizes | Mostly 4 to 7 m, about one in twelve 8 to 12 m, one in a hundred a giant of 17.5 to 30 m, which clears trees in its trunk or within 1.5 m of it |
 | Wading | Up to the knees, 40 cm |
@@ -28,7 +28,7 @@ gates that stand there. The shapes are made from these.
 |---|---|---|
 | `coast.warp` | Noise pushes the coast up to this many metres in and out, into bays and headlands | Meadows 70, Ashlands 90, Crypt 30, Campus Martius 25 |
 | `coast.stretch` | Longer from north-west to south-east than across | Crypt 1.6 |
-| `coast.fjords` | Winding channels of sea from the coast in to 70 m from the middle, about evenly round it | Meadows 2 |
+| `channels` | Channels of sea, fjords that the seed winds in from the coast or rivers along a route, with fords where the town's ways cross them ([below](#channels-and-fords)) | Meadows, a river from coast to coast |
 | `coast.skerries` | Rocks and islets off the coast | Meadows |
 | `ridges` | Sharp ridges over the hills, from ridged noise | Ashlands 9 m |
 | `volcano` (`height`, `crater`) | A volcano, with a crater whose floor is under the sea, which in the Ashlands is lava | Ashlands, 42 m high at (70, −120) |
@@ -85,6 +85,44 @@ more branches higher up and more leaf clumps, and the land's look tints them all
 leaves would hang under 10 m, between the camera and the player, stands on a bare trunk that lifts
 them to 10 m, and its trunk grows as much thicker as that makes it taller. Until 0.116.6 the
 trees were a model by Poly by Google, whose shape and colours the grown ones keep.
+
+## Channels and fords
+
+A land's `channels` ([The world file](world.md#fields-of-an-island)) cut the sea through its island
+after the lake and before the islet, taking the lower of the land and the channel at each corner. A
+channel follows its `route`, the line through its places from the first, measured along the line
+from there (`FromRoute`). A channel without a route is a fjord, which the seed winds in from the
+coast to its head 70 m from the middle (`FromFjord`), as the Meadows' two fjords were until
+0.118.21.
+
+| Part of a channel | Height |
+|---|---|
+| Its head | Closed, opening over the first 25 m along it |
+| Its bed | `bed`, out to `narrowest` either side of its middle line, widening to `widest` 160 m along |
+| Its banks | Rising from the bed to the land over the next `banks` metres |
+| A ford | Where the town's four ways in, continued in straight lines across the island, cross it, the bed rises to `ford` under the sea, within half a way's width (`town.way_in`) of the line and sloping back over 3 m |
+
+The Meadows' river runs along 17 places from the north coast at (−24, −235) to the south coast at
+(44, 235), bent round the west of the town, with its bed 2.5 m down from 3 m either side of its
+middle line at the head to 4 m, banks of 8 m, and fords 0.3 m deep. Players wade to 0.4 m
+(`wading`), which takes them over at the fords, where the river crosses the west way at about
+(−50, 0) and the south way at about (0, 66), and stops them on the 2.5 m bed elsewhere. The river
+passes within 50 m of the middle, so the terrain test that compares each land's middle with the
+round island's gives the round island the land's channels as well.
+
+## Fish
+
+The client draws shoals of fish in the shallows (`Fish`, `client/scenery/fish.h`) from the land's
+biome, its `shoals` in the [world file](world.md#biomes), which keeps them off the server and the
+network. A biome without colours, as the Ashlands' lava and the Crypt's ooze, has none.
+
+| | |
+|---|---|
+| Homes | Spots on a 5 m grid, moved within their squares by the seed, where the water is 0.3 to 0.8 m deep, taken in an order the seed shuffles with a lean towards the middle, 12 m apart at least, up to the biome's `count` |
+| A shoal | 5 to 8 fish, 0.3 to 0.42 m long, in one of the biome's colours, in a spiral round the shoal's middle |
+| Swimming | About 0.5 m/s, rising and falling, towards a place within 5 m of its home that is still in the shallows, each fish following its place in the shoal, 0.14 to 0.4 m under the surface |
+| A player within 4.5 m | The shoal turns 6 m away at up to four times its pace, its fish darting out at about 3 m/s, and closes up again over 5 s |
+| Drawn | Within 45 m of the camera, 160 fish at most, ten triangles each, in one mesh refilled per frame |
 
 ## Drawing the island fast
 

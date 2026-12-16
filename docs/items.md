@@ -2,7 +2,7 @@
 
 An item is an entry in `data/items.txtpb`, in protobuf text format, whose schema is
 `common/content/items.proto`. It has parts and no type. The server reads the parts that change the
-game (`weapon`, `use`, `equip`, `rolls`, `stack`), and the client reads its `look`, which makes an
+game (`weapon`, `use`, `equip`, `rolls`, `stack`, `rod`), and the client reads its `look`, which makes an
 item that combines existing parts a new entry without new code. The pictures of all items, drawn by
 the client from this file, are on the website's [About page](https://nanommo.nenuadrian.com/about/).
 
@@ -22,6 +22,7 @@ the client from this file, are on the website's [About page](https://nanommo.nen
 | `equip` | both | The slot it is worn in, and `modifiers` of `STAT_DAMAGE`, `STAT_HEALTH` or `STAT_ARMOUR` |
 | `use` | server | What using one does (`heal`, and `modifiers` that last `lasts_ms`) and its `cooldown_ms` |
 | `rolls` | server | Modifiers rolled from `min` to `max` as each one is made |
+| `rod` | both | How far a fishing rod casts, its `reach` in metres, which the client reads to know a click on the water casts ([Fishing](gameplay.md#fishing)) |
 | `look` | client | How it is drawn, below |
 
 The file also lists `starting`, the kit a new player gets, and `retired`, ids of removed items that
@@ -37,6 +38,7 @@ model comes from the first of these that the look has.
 | `sword` | A sword forged in code, with the blade, guard, grip and colours the message sets, and the first sword's shape for what it leaves out | `ForgeSword`, `client/figures/swords.cc` |
 | `flask` | A potion's flask turned round its middle, two thirds full of `liquid`, with a neck of `glass` and a `cork` | `ForgeFlask` |
 | `bone` | A shaft with a knuckle of two knobs at each end, in `color` | `ForgeBone` |
+| `pole` | A fishing rod a metre long, tapering from a `cork` grip to its tip in `wood`, with a reel above the grip, as `0xRRGGBBAA` with brown and cork when unset | `ForgePole` |
 | `parts` | Limbs and balls over the bones of a figure's rig, worn by a figure without a body | `client/figures/figures.cc` |
 | `icon` alone | A Font Awesome glyph | |
 

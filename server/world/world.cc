@@ -192,6 +192,19 @@ int LevelIn(const Player& player, recipes::Profession profession) {
   return LevelFor(experience).number;
 }
 
+// What the water of the player's land gives at their level in fishing, the
+// catches with a weight from the land's biome.
+std::vector<world::Catch> Catchable(const Player& player) {
+  std::vector<world::Catch> catchable;
+  const int level = LevelIn(player, recipes::FISHING);
+  for (const world::Catch& each : BiomeOf(player.land).catches()) {
+    if (each.weight() > 0 && static_cast<int>(each.level()) <= level) {
+      catchable.push_back(each);
+    }
+  }
+  return catchable;
+}
+
 // A profession's name, which the client translates.
 Part Of(recipes::Profession profession) {
   switch (profession) {
@@ -199,6 +212,8 @@ Part Of(recipes::Profession profession) {
       return Of(Msg("Weaponsmithing"));
     case recipes::ALCHEMY:
       return Of(Msg("Alchemy"));
+    case recipes::FISHING:
+      return Of(Msg("Fishing"));
     default:
       return Of(Msg("Armoursmithing"));
   }
@@ -261,6 +276,7 @@ void World::Join(uint32_t id, Player player) {
   player.target_player = 0;
   player.way.clear();
   player.crafting = 0;
+  player.fishing.reset();
   // Saved somewhere that's sea now, such as on a terrain from another seed.
   if (!terrain_.Walkable(player.x, player.z)) {
     player.x = 0.0f;
@@ -503,6 +519,97 @@ void World::StopCrafting(uint32_t id) {
   if (found != players_.end()) {
     Interrupt(id, found->second);
   }
+}
+
+absl::Status World::Cast(uint32_t id, Place at) {
+  const auto found = players_.find(id);
+  if (found == players_.end()) {
+    return Refusal(absl::StatusCode::kNotFound, Msg("There's nobody to fish."));
+  }
+  Player& player = found->second;
+  if (player.motion == Motion::kDead) {
+    return Dead();
+  }
+  if (player.motion == Motion::kSkill) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("You can't cast while you're using a skill."));
+  }
+  if (player.fishing) {
+    return Refusal(absl::StatusCode::kAlreadyExists,
+                   Msg("You're fishing already."));
+  }
+  const float reach = RodReach(content_->items, player.inventory.items());
+  if (reach <= 0.0f) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("You need a fishing rod to fish."));
+  }
+  if (!std::isfinite(at.x) || !std::isfinite(at.z) ||
+      Distance(player, at) > reach) {
+    return Refusal(absl::StatusCode::kOutOfRange,
+                   Msg("That's too far to cast."));
+  }
+  if (terrain_.Height(at.x, at.z) >= Terrain::kSeaLevel) {
+    return Refusal(absl::StatusCode::kInvalidArgument,
+                   Msg("There's no water there."));
+  }
+  if (Catchable(player).empty()) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("No fish bite here."));
+  }
+  Interrupt(id, player);
+  player.way.clear();
+  player.yaw = std::atan2(at.x - player.x, at.z - player.z);
+  player.fishing = at;
+  player.fished = std::chrono::nanoseconds::zero();
+  const int level = LevelIn(player, recipes::FISHING);
+  const std::chrono::milliseconds latest =
+      std::max(kLatestBite * 10 / (9 + level), kSoonestBite);
+  player.bite = std::chrono::milliseconds(std::uniform_int_distribution(
+      kSoonestBite.count(), latest.count())(random_));
+  Pose(player, content_->skills.fishing.cast());
+  Tell(id, Msg("You cast your line."));
+  return absl::OkStatus();
+}
+
+absl::Status World::Reel(uint32_t id) {
+  const auto found = players_.find(id);
+  if (found == players_.end() || !found->second.fishing) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("You're not fishing."));
+  }
+  Player& player = found->second;
+  player.fishing.reset();
+  Pose(player, content_->skills.fishing.reel());
+  if (player.fished < player.bite) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("You reeled in before a fish bit."));
+  }
+  const std::vector<world::Catch> catchable = Catchable(player);
+  if (catchable.empty()) {
+    return absl::OkStatus();
+  }
+  std::vector<uint32_t> weights;
+  for (const world::Catch& each : catchable) {
+    weights.push_back(each.weight());
+  }
+  const world::Catch& caught =
+      catchable[std::discrete_distribution<std::size_t>(
+          weights.begin(), weights.end())(random_)];
+  const auto item = content_->items.by_id.find(caught.item());
+  if (item == content_->items.by_id.end()) {
+    return absl::OkStatus();
+  }
+  if (Give(player.inventory, caught.item(), 1) == 0) {
+    return Refusal(
+        absl::StatusCode::kResourceExhausted,
+        Msg("Your bag is full, so you let the $0 go.", Of(item->second)));
+  }
+  Event& landed = Record(Event::Kind::kCatch, id, player);
+  landed.item = caught.item();
+  landed.count = 1;
+  Tell(id, Msg("You caught $0.", Of(item->second, 1)));
+  Train(id, player, recipes::FISHING, caught.experience());
+  return absl::OkStatus();
 }
 
 absl::Status World::AskToTrade(uint32_t id, std::string_view name) {
@@ -945,9 +1052,10 @@ void World::Respawn(uint32_t id) {
       player.respawn > std::chrono::nanoseconds::zero()) {
     return;
   }
-  // In Campus Martius, at their faction's base, among their own.
+  // In Campus Martius, at their faction's base, among their own, and in a
+  // lobby, in the middle of its room.
   const Place back =
-      Lands()[player.land].battle
+      Lands()[player.land].battle && built_.walls.empty()
           ? BaseOf(content_->campus, player.faction).value_or(Place{})
           : Place{};
   player.x = back.x;
@@ -1502,6 +1610,10 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
     Interrupt(id, player);
   } else {
     Make(id, player, time);
+    Fish(id, player, time);
+    if (player.motion == Motion::kSkill) {
+      return;
+    }
   }
   // The keys, a swing or a skill call off a walk the player asked for.
   if (walking || player.input_skill != 0) {
@@ -1541,7 +1653,7 @@ void World::Go(Player& player, float to_x, float to_z, bool run,
   float x = player.x;
   float z = player.z;
   WalkAlong(terrain_, x, z, to_x, to_z, run,
-            std::chrono::duration<float>(time).count());
+            std::chrono::duration<float>(time).count(), &built_);
   // Motion comes from how far it actually went, so that a player pushing
   // against the edge or the sea stands still, instead of walking on the spot.
   const float dx = x - player.x;
@@ -1718,7 +1830,8 @@ void World::Stride(Player& player, const skills::Effect& effect) {
   const float edge = terrain_.edge();
   Walk(terrain_, player.x, player.z,
        std::clamp(player.cast_x + std::sin(player.yaw) * ahead, -edge, edge),
-       std::clamp(player.cast_z + std::cos(player.yaw) * ahead, -edge, edge));
+       std::clamp(player.cast_z + std::cos(player.yaw) * ahead, -edge, edge),
+       &built_);
 }
 
 void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
@@ -2419,20 +2532,50 @@ void World::Make(uint32_t id, Player& player, std::chrono::nanoseconds time) {
     return;
   }
   player.inventory = *std::move(bag);
-  const int level = LevelIn(player, recipe.profession());
-  player.professions[recipe.profession()] += recipe.experience();
-  ++player.quests_revision;
   Event& crafted = Record(Event::Kind::kCraft, id, player);
   crafted.item = recipe.output().item();
   crafted.count = recipe.output().count();
   Tell(id, Msg("You made $0.", made));
-  if (const int now = LevelIn(player, recipe.profession()); now > level) {
+  Train(id, player, recipe.profession(), recipe.experience());
+}
+
+void World::Train(uint32_t id, Player& player, recipes::Profession profession,
+                  uint32_t experience) {
+  const int level = LevelIn(player, profession);
+  player.professions[profession] += experience;
+  ++player.quests_revision;
+  if (const int now = LevelIn(player, profession); now > level) {
     // Translators: $1 is a profession, as "Alchemy".
-    Tell(id, Msg("You're level $0 in $1 now.", now, Of(recipe.profession())));
+    Tell(id, Msg("You're level $0 in $1 now.", now, Of(profession)));
+  }
+}
+
+void World::Fish(uint32_t id, Player& player, std::chrono::nanoseconds time) {
+  if (!player.fishing) {
+    return;
+  }
+  const bool waiting = player.fished < player.bite;
+  player.fished += time;
+  if (waiting && player.fished >= player.bite) {
+    Pose(player, content_->skills.fishing.bite());
+    Tell(id, Msg("A fish bites! Reel it in."));
+  } else if (player.fished >= player.bite + kReelTime) {
+    player.fishing.reset();
+    Tell(id, Msg("The fish got away."));
+  }
+}
+
+void World::Pose(Player& player, uint32_t skill) {
+  if (const skills::Skill* found = FindSkill(content_->skills, skill)) {
+    Start(player, *found);
   }
 }
 
 void World::Interrupt(uint32_t id, Player& player) {
+  if (player.fishing) {
+    player.fishing.reset();
+    Tell(id, Msg("You stopped fishing."));
+  }
   const auto found = content_->recipes.find(player.crafting);
   if (found == content_->recipes.end()) {
     return;

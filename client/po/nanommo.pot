@@ -52,6 +52,10 @@ msgid "Alchemy"
 msgstr ""
 
 #: client/i18n/names.cc server/world/world.cc
+msgid "Fishing"
+msgstr ""
+
+#: client/i18n/names.cc server/world/world.cc
 msgid "Armoursmithing"
 msgstr ""
 
@@ -252,6 +256,10 @@ msgstr[1] ""
 msgid "Keep it"
 msgstr ""
 
+#: client/ui/battle_board.cc
+msgid "$0 lobbies"
+msgstr ""
+
 #: client/ui/boss_bar.cc
 msgid "Phase $0 of $1"
 msgstr ""
@@ -309,7 +317,7 @@ msgid "/invincible keeps you from harm, or lets you be hurt again."
 msgstr ""
 
 #: client/ui/chat_window.cc
-msgid "/battle and minutes opens Campus Martius."
+msgid "/battle and minutes for the lobbies and the fight opens Campus Martius."
 msgstr ""
 
 #: client/ui/chat_window.cc
@@ -786,14 +794,28 @@ msgid "/trade, /duel or /war and a name asks for a trade, a duel or a war."
 msgstr ""
 
 #: client/ui/herald_window.cc
-msgid "Campus Martius is open for $0 more minute."
-msgid_plural "Campus Martius is open for $0 more minutes."
+msgid "The lobbies of Campus Martius are open for $0 more minute."
+msgid_plural "The lobbies of Campus Martius are open for $0 more minutes."
 msgstr[0] ""
 msgstr[1] ""
 
 #: client/ui/herald_window.cc
 msgid "To Campus Martius"
 msgstr ""
+
+#: client/ui/herald_window.cc server/net/server.cc
+msgid "The lobbies of Campus Martius close in under a minute."
+msgstr ""
+
+#: client/ui/herald_window.cc
+msgid "The fight in Campus Martius has started, and I send nobody there until it opens again at $0 UTC."
+msgstr ""
+
+#: client/ui/herald_window.cc
+msgid "Campus Martius is open for $0 more minute."
+msgid_plural "Campus Martius is open for $0 more minutes."
+msgstr[0] ""
+msgstr[1] ""
 
 #: client/ui/herald_window.cc server/net/server.cc
 msgid "Campus Martius closes in under a minute."
@@ -1623,8 +1645,20 @@ msgid "The server couldn't list the worlds. Try again later."
 msgstr ""
 
 #: server/net/server.cc
+msgid "The lobbies of Campus Martius are open for $0 minute, and its fight starts after them. Each faction's herald in the Meadows sends its own there."
+msgid_plural "The lobbies of Campus Martius are open for $0 minutes, and its fight starts after them. Each faction's herald in the Meadows sends its own there."
+msgstr[0] ""
+msgstr[1] ""
+
+#: server/net/server.cc
 msgid "Campus Martius is open for $0 minute. Each faction's herald in the Meadows sends its own there."
 msgid_plural "Campus Martius is open for $0 minutes. Each faction's herald in the Meadows sends its own there."
+msgstr[0] ""
+msgstr[1] ""
+
+#: server/net/server.cc
+msgid "Your faction gathers in its lobby, and the fight starts in $0 minute."
+msgid_plural "Your faction gathers in its lobby, and the fight starts in $0 minutes."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -1653,6 +1687,16 @@ msgstr ""
 #: server/net/server.cc
 msgid "You've called Campus Martius open for $0 minute."
 msgid_plural "You've called Campus Martius open for $0 minutes."
+msgstr[0] ""
+msgstr[1] ""
+
+#: server/net/server.cc
+msgid "You've called the lobbies of Campus Martius open for $0, and its fight for $1 after them."
+msgstr ""
+
+#: server/net/server.cc
+msgid "$0 minute"
+msgid_plural "$0 minutes"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -1700,6 +1744,10 @@ msgstr ""
 msgid "Campus Martius is closed."
 msgstr ""
 
+#: server/net/server.cc
+msgid "The fight in Campus Martius has started, so the heralds send nobody until it opens again."
+msgstr ""
+
 #: server/net/server.cc server/world/world.cc
 msgid "$0 has gone, so the duel's off."
 msgstr ""
@@ -1714,6 +1762,10 @@ msgstr ""
 
 #: server/net/server.cc
 msgid "You're crafting too fast."
+msgstr ""
+
+#: server/net/server.cc
+msgid "You're fishing too fast."
 msgstr ""
 
 #: server/net/server.cc
@@ -1790,6 +1842,16 @@ msgstr ""
 
 #: server/net/server.cc
 msgid "Campus Martius closes in a minute."
+msgstr ""
+
+#: server/net/server.cc
+msgid "The fight starts in $0 minute."
+msgid_plural "The fight starts in $0 minutes."
+msgstr[0] ""
+msgstr[1] ""
+
+#: server/net/server.cc
+msgid "The lobbies have closed, and the fight has started."
 msgstr ""
 
 #: server/net/server.cc
@@ -2067,6 +2129,54 @@ msgstr ""
 #. $2 is a profession, as "Alchemy".
 #: server/world/world.cc
 msgid "You can make $0 from level $1 in $2."
+msgstr ""
+
+#: server/world/world.cc
+msgid "There's nobody to fish."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You can't cast while you're using a skill."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You're fishing already."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You need a fishing rod to fish."
+msgstr ""
+
+#: server/world/world.cc
+msgid "That's too far to cast."
+msgstr ""
+
+#: server/world/world.cc
+msgid "There's no water there."
+msgstr ""
+
+#: server/world/world.cc
+msgid "No fish bite here."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You cast your line."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You're not fishing."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You reeled in before a fish bit."
+msgstr ""
+
+#: server/world/world.cc
+msgid "Your bag is full, so you let the $0 go."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You caught $0."
 msgstr ""
 
 #: server/world/world.cc
@@ -2379,6 +2489,18 @@ msgid "You're level $0 in $1 now."
 msgstr ""
 
 #: server/world/world.cc
+msgid "A fish bites! Reel it in."
+msgstr ""
+
+#: server/world/world.cc
+msgid "The fish got away."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You stopped fishing."
+msgstr ""
+
+#: server/world/world.cc
 msgid "You stopped making $0."
 msgstr ""
 
@@ -2654,6 +2776,90 @@ msgid_plural "$0 Strength Potions"
 msgstr[0] ""
 msgstr[1] ""
 
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 17"
+msgid "Fishing Rod"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 17"
+msgid "a Fishing Rod"
+msgid_plural "$0 Fishing Rods"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 18"
+msgid "Minnow"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 18"
+msgid "a Minnow"
+msgid_plural "$0 Minnows"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 19"
+msgid "Herring"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 19"
+msgid "a Herring"
+msgid_plural "$0 Herrings"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 20"
+msgid "Golden Eel"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 20"
+msgid "a Golden Eel"
+msgid_plural "$0 Golden Eels"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 21"
+msgid "Ember Eel"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 21"
+msgid "an Ember Eel"
+msgid_plural "$0 Ember Eels"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 22"
+msgid "Pale Eel"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 22"
+msgid "a Pale Eel"
+msgid_plural "$0 Pale Eels"
+msgstr[0] ""
+msgstr[1] ""
+
 #. A skill's name.
 #: data/skills.txtpb
 msgctxt "skill 1"
@@ -2748,6 +2954,30 @@ msgstr ""
 #: data/skills.txtpb
 msgctxt "skill 14"
 msgid "Severing Moon"
+msgstr ""
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 17"
+msgid "Cast a Line"
+msgstr ""
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 18"
+msgid "Wait for a Bite"
+msgstr ""
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 19"
+msgid "Feel a Bite"
+msgstr ""
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 20"
+msgid "Reel In"
 msgstr ""
 
 #. A part of the skills players design, a shape, an element or a modifier.
@@ -3114,6 +3344,30 @@ msgstr ""
 #: data/recipes.txtpb
 msgctxt "recipe 9"
 msgid "Brew a Minor Health Potion"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 10"
+msgid "Bind a Fishing Rod"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 11"
+msgid "Brew a Health Potion"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 12"
+msgid "Distil an Ember Eel"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 13"
+msgid "Render a Golden Eel"
 msgstr ""
 
 #. A faction's name, in Latin, which may stay as it is.

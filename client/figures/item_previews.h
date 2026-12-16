@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <map>
 #include <optional>
+#include <utility>
 
 #include "client/render/offscreen.h"
 #include "client/render/renderer.h"
@@ -22,6 +23,13 @@ class ItemPreviews {
   ItemPreviews& operator=(const ItemPreviews&) = delete;
 
   static constexpr int kPixels = 192;
+
+  /// Takes the items of content read again, and draws all previews afresh.
+  void Reload(ItemTable items) {
+    items_ = std::move(items);
+    previews_.clear();
+    drawn_for_.reset();
+  }
 
   void Render(const Renderer& renderer);
 

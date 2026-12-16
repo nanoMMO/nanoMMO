@@ -26,6 +26,48 @@ target_link_libraries(nanommo_content PUBLIC
   nanommo_terrain protobuf::libprotobuf absl::status absl::statusor absl::strings
 )
 
+set(NANOMMO_CONTENT_KEY "" CACHE STRING
+  "The content pack's key, in 64 hex digits")
+if(NOT NANOMMO_CONTENT_KEY)
+  string(RANDOM LENGTH 64 ALPHABET 0123456789abcdef key)
+  set(NANOMMO_CONTENT_KEY ${key} CACHE STRING
+    "The content pack's key, in 64 hex digits" FORCE)
+endif()
+string(LENGTH "${NANOMMO_CONTENT_KEY}" key_length)
+if(NOT key_length EQUAL 64 OR NOT NANOMMO_CONTENT_KEY MATCHES "^[0-9a-f]+$")
+  message(FATAL_ERROR "NANOMMO_CONTENT_KEY takes 64 hex digits, "
+    "as openssl rand -hex 32 gives")
+endif()
+file(CONFIGURE OUTPUT ${PROJECT_BINARY_DIR}/content.key
+  CONTENT "${NANOMMO_CONTENT_KEY}\n")
+
+add_library(nanommo_content_pack pack.proto pack.cc)
+protobuf_generate(TARGET nanommo_content_pack
+  IMPORT_DIRS ${PROJECT_SOURCE_DIR} PROTOC_OUT_DIR ${PROJECT_BINARY_DIR}
+)
+set_source_files_properties(${CMAKE_CURRENT_BINARY_DIR}/pack.pb.cc
+  PROPERTIES COMPILE_OPTIONS -w
+)
+target_link_libraries(nanommo_content_pack PUBLIC nanommo_content)
+if(EMSCRIPTEN)
+  target_sources(nanommo_content_pack PRIVATE seal_web.cc)
+  target_link_options(nanommo_content_pack INTERFACE -sASYNCIFY)
+else()
+  target_sources(nanommo_content_pack PRIVATE seal.cc)
+  target_link_libraries(nanommo_content_pack PRIVATE OpenSSL::Crypto)
+endif()
+
+if(NOT ANDROID)
+  add_executable(nanommo_pack pack_main.cc)
+  target_link_libraries(nanommo_pack PRIVATE nanommo_content_pack)
+endif()
+if(EMSCRIPTEN)
+  target_link_options(nanommo_pack PRIVATE
+    -sENVIRONMENT=node -sNODERAWFS=1 -sEXIT_RUNTIME=1 -sALLOW_MEMORY_GROWTH=1
+    -sSTACK_SIZE=1048576 -sASYNCIFY_STACK_SIZE=65536
+  )
+endif()
+
 add_executable(nanommo_content_tests content_test.cc campus_test.cc world_test.cc
   skills_test.cc
 )
@@ -36,6 +78,17 @@ target_compile_definitions(nanommo_content_tests PRIVATE
 
 include(GoogleTest)
 gtest_discover_tests(nanommo_content_tests)
+
+# The seal and the pack, apart from the content tests, which go without
+# OpenSSL.
+add_executable(nanommo_content_pack_tests pack_test.cc)
+target_link_libraries(nanommo_content_pack_tests PRIVATE
+  nanommo_content_pack GTest::gtest_main
+)
+target_compile_definitions(nanommo_content_pack_tests PRIVATE
+  NANOMMO_CONTENT="${PROJECT_SOURCE_DIR}/data"
+)
+gtest_discover_tests(nanommo_content_pack_tests)
 
 # The content as a smollerGraph graph, for reachability checks and sg to serve.
 # Game programs don't link it, and builds of the client alone or for Windows go

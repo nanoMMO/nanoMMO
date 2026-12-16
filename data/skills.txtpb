@@ -3,6 +3,7 @@
 
 starting: 1
 attack: 5
+fishing { cast: 17 wait: 18 bite: 19 reel: 20 }
 
 # --8<-- [start:thrust]
 skills {
@@ -1646,6 +1647,171 @@ skills {
     fx {
       kind: SHAKE from_ms: 1060 for_ms: 420
       size: 0.3
+    }
+  }
+}
+skills {
+  id: 17
+  name: "Cast a Line"
+  level: 1
+  effect {
+    cast_ms: 900
+  }
+  look {
+    icon: 0xF578
+    move {
+      keys {
+        at_ms: 300
+        ease: GATHER
+        lift: 0.02
+        turns { joint: CHEST pitch: -10 }
+        turns { joint: RIGHT_ARM pitch: -120 }
+        turns { joint: RIGHT_FOREARM pitch: -20 }
+        turns { joint: LEFT_ARM pitch: -30 }
+      }
+      keys {
+        at_ms: 520
+        ease: SNAP
+        ahead: 0.1
+        turns { joint: CHEST pitch: 12 }
+        turns { joint: RIGHT_ARM pitch: -70 }
+        turns { joint: RIGHT_FOREARM pitch: -10 }
+        turns { joint: RIGHT_HAND pitch: 40 }
+        turns { joint: LEFT_ARM pitch: -30 }
+      }
+      keys {
+        at_ms: 900
+        turns { joint: CHEST pitch: 5 }
+        turns { joint: RIGHT_ARM pitch: -35 }
+        turns { joint: RIGHT_FOREARM pitch: -45 }
+        turns { joint: RIGHT_HAND pitch: 40 }
+        turns { joint: LEFT_ARM pitch: -30 }
+        turns { joint: LEFT_FOREARM pitch: -50 }
+      }
+    }
+    fx {
+      kind: TRAIL from_ms: 300 for_ms: 250
+      color: 0xE8F4FFFF
+    }
+    fx {
+      kind: SPLASH at: FLOAT from_ms: 800 for_ms: 700
+      color: 0xD0ECFFFF size: 0.6 count: 8
+    }
+  }
+}
+skills {
+  id: 18
+  name: "Wait for a Bite"
+  level: 1
+  effect {
+    cast_ms: 3000
+  }
+  look {
+    icon: 0xF578
+    move {
+      keys {
+        at_ms: 0
+        turns { joint: CHEST pitch: 5 }
+        turns { joint: RIGHT_ARM pitch: -35 }
+        turns { joint: RIGHT_FOREARM pitch: -45 }
+        turns { joint: RIGHT_HAND pitch: 40 }
+        turns { joint: LEFT_ARM pitch: -30 }
+        turns { joint: LEFT_FOREARM pitch: -50 }
+      }
+      keys {
+        at_ms: 1500
+        turns { joint: CHEST pitch: 6 }
+        turns { joint: HEAD pitch: 6 }
+        turns { joint: RIGHT_ARM pitch: -38 }
+        turns { joint: RIGHT_FOREARM pitch: -45 }
+        turns { joint: RIGHT_HAND pitch: 44 }
+        turns { joint: LEFT_ARM pitch: -32 }
+        turns { joint: LEFT_FOREARM pitch: -52 }
+      }
+      keys {
+        at_ms: 3000
+        turns { joint: CHEST pitch: 5 }
+        turns { joint: RIGHT_ARM pitch: -35 }
+        turns { joint: RIGHT_FOREARM pitch: -45 }
+        turns { joint: RIGHT_HAND pitch: 40 }
+        turns { joint: LEFT_ARM pitch: -30 }
+        turns { joint: LEFT_FOREARM pitch: -50 }
+      }
+    }
+  }
+}
+skills {
+  id: 19
+  name: "Feel a Bite"
+  level: 1
+  effect {
+    cast_ms: 600
+  }
+  look {
+    icon: 0xF578
+    move {
+      keys {
+        at_ms: 120
+        ease: SNAP
+        turns { joint: CHEST pitch: 12 }
+        turns { joint: HEAD pitch: 15 }
+        turns { joint: RIGHT_ARM pitch: -30 }
+        turns { joint: RIGHT_FOREARM pitch: -40 }
+        turns { joint: RIGHT_HAND pitch: 65 }
+        turns { joint: LEFT_ARM pitch: -30 }
+        turns { joint: LEFT_FOREARM pitch: -50 }
+      }
+      keys {
+        at_ms: 600
+        turns { joint: CHEST pitch: 5 }
+        turns { joint: RIGHT_ARM pitch: -35 }
+        turns { joint: RIGHT_FOREARM pitch: -45 }
+        turns { joint: RIGHT_HAND pitch: 40 }
+        turns { joint: LEFT_ARM pitch: -30 }
+        turns { joint: LEFT_FOREARM pitch: -50 }
+      }
+    }
+    fx {
+      kind: SPLASH at: FLOAT from_ms: 0 for_ms: 800
+      color: 0xD8F4FFFF size: 1 count: 18
+    }
+  }
+}
+skills {
+  id: 20
+  name: "Reel In"
+  level: 1
+  effect {
+    cast_ms: 1000
+  }
+  look {
+    icon: 0xF578
+    move {
+      keys {
+        at_ms: 300
+        ease: SNAP
+        lift: 0.02
+        turns { joint: CHEST pitch: -15 }
+        turns { joint: RIGHT_ARM pitch: -110 }
+        turns { joint: RIGHT_FOREARM pitch: -40 }
+        turns { joint: RIGHT_HAND pitch: 20 }
+        turns { joint: LEFT_ARM pitch: -60 }
+        turns { joint: LEFT_FOREARM pitch: -60 }
+      }
+      keys {
+        at_ms: 600
+        turns { joint: CHEST pitch: -12 }
+        turns { joint: RIGHT_ARM pitch: -105 }
+        turns { joint: RIGHT_FOREARM pitch: -40 }
+        turns { joint: RIGHT_HAND pitch: 20 }
+        turns { joint: LEFT_ARM pitch: -60 }
+        turns { joint: LEFT_FOREARM pitch: -60 }
+      }
+      keys { at_ms: 1000 }
+    }
+    fx {
+      kind: TRAIL from_ms: 100 for_ms: 250
+      color: 0xE8F4FFFF
     }
   }
 }

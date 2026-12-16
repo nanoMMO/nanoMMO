@@ -57,7 +57,8 @@ constexpr std::array<const char*, 14> kGameMasterHelp = {
     N_("/tp and two numbers takes you there."),
     N_("/invisible hides you from monsters and players."),
     N_("/invincible keeps you from harm, or lets you be hurt again."),
-    N_("/battle and minutes opens Campus Martius."),
+    N_("/battle and minutes for the lobbies and the fight opens Campus "
+       "Martius."),
     N_("/time and noon, an hour or auto sets the time of day."),
     N_("/weather and rain, storm or auto sets the weather."),
     N_("/wind and a speed and north or degrees turns the wind."),
@@ -152,12 +153,33 @@ std::optional<uint32_t> BattleMinutes(std::string_view typed) {
     return 0;
   }
   constexpr std::string_view kCommand = "/battle ";
+  if (!typed.starts_with(kCommand)) {
+    return std::nullopt;
+  }
+  const std::vector<std::string_view> parts = absl::StrSplit(
+      typed.substr(kCommand.size()), ' ', absl::SkipWhitespace());
+  uint32_t lobby = 0;
   uint32_t minutes = 0;
-  if (!typed.starts_with(kCommand) ||
-      !absl::SimpleAtoi(typed.substr(kCommand.size()), &minutes)) {
+  if (parts.empty() || parts.size() > 2 ||
+      !absl::SimpleAtoi(parts.back(), &minutes) ||
+      (parts.size() == 2 && !absl::SimpleAtoi(parts.front(), &lobby))) {
     return std::nullopt;
   }
   return minutes;
+}
+
+std::optional<uint32_t> LobbyMinutes(std::string_view typed) {
+  constexpr std::string_view kCommand = "/battle ";
+  if (!BattleMinutes(typed) || !typed.starts_with(kCommand)) {
+    return std::nullopt;
+  }
+  const std::vector<std::string_view> parts = absl::StrSplit(
+      typed.substr(kCommand.size()), ' ', absl::SkipWhitespace());
+  uint32_t lobby = 0;
+  if (parts.size() != 2 || !absl::SimpleAtoi(parts.front(), &lobby)) {
+    return std::nullopt;
+  }
+  return lobby;
 }
 
 std::optional<protocol::SetTime> TimeLine(std::string_view typed) {
@@ -310,6 +332,9 @@ bool GameMasterLine(std::string_view typed, protocol::Input& input) {
     input.set_invincible(true);
   } else if (const std::optional<uint32_t> minutes = BattleMinutes(typed)) {
     input.set_battle(*minutes);
+    if (const std::optional<uint32_t> lobby = LobbyMinutes(typed)) {
+      input.set_lobby(*lobby);
+    }
   } else if (std::optional<protocol::SetTime> time = TimeLine(typed)) {
     *input.mutable_time() = *std::move(time);
   } else if (std::optional<protocol::SetWeather> weather = WeatherLine(typed)) {

@@ -142,6 +142,15 @@ TEST(Content, HashesWhatTheClientsRead) {
   EXPECT_NE(nanommo::ClientHash(campus), hash);
 }
 
+TEST(Content, RefusesACatchOfAnItemTheItemsFileHasnt) {
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  EXPECT_TRUE(nanommo::CheckContent(content).ok());
+  content.world.mutable_biomes(0)->mutable_catches(0)->set_item(99);
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "the meadows biome catches an item 99 that isn't in the items "
+            "file");
+}
+
 TEST(Content, RefusesFiguresThatDontAddUp) {
   constexpr char kArm[] =
       "body { shape: SHAPE_LIMB bone: \"LeftArm\" to: \"LeftForeArm\" "

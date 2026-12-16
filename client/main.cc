@@ -4,7 +4,9 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstdlib>
 #include <ctime>
+#include <fstream>
 #include <iostream>
 #include <map>
 #include <memory>
@@ -49,6 +51,7 @@
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/campfires.h"
 #include "client/scenery/gate.h"
+#include "client/scenery/lobby.h"
 #include "client/scenery/standards.h"
 #include "client/sound/ambience.h"
 #include "client/sound/audio.h"
@@ -86,10 +89,13 @@
 #include "client/ui/trade_window.h"
 #include "client/ui/trainer_window.h"
 #include "common/content/content.h"
+#include "common/content/pack.h"
+#include "common/content/seal.h"
 #include "common/protocol/settings.h"
 #include "common/protocol/version.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
+#include "server/world/inventory.h"
 
 #ifdef __ANDROID__
 #include "client/android/log.h"
@@ -106,6 +112,11 @@ constexpr float kThere = 0.6f;
 // In seconds: a walk we asked for that stands still after this has ended, as
 // we got there, or something stopped us.
 constexpr float kSetOff = 0.5f;
+
+constexpr nanommo::ContentKey kContentKey =
+    nanommo::KeyFromHex(NANOMMO_CONTENT_KEY).value();
+
+constexpr bool kPackedContent = NANOMMO_PACK_CONTENT;
 
 }  // namespace
 
@@ -135,8 +146,14 @@ int main(int argc, char* argv[]) {
   };
   std::optional<Waiting> waiting;
 
+  std::optional<std::string> pack = args.pack;
+  if (kPackedContent && !pack && !args.watch) {
+    pack = nanommo::AppFolder() + "content.pack";
+  }
   absl::StatusOr<nanommo::Content> content =
-      nanommo::ReadContent(args.watch.value_or(nanommo::ContentFolder()));
+      pack
+          ? nanommo::ReadPack(*pack, kContentKey)
+          : nanommo::ReadContent(args.watch.value_or(nanommo::ContentFolder()));
   if (!content.ok()) {
     std::cerr << "nanommo client: " << content.status() << "\n";
     return 1;
@@ -145,6 +162,8 @@ int main(int argc, char* argv[]) {
   if (args.watch) {
     watch.emplace(*args.watch);
   }
+  const char* frames_file = std::getenv("NANOMMO_FPS_FILE");
+  float frames_clock = 0;
   const uint64_t content_hash = nanommo::ClientHash(*content);
   std::cout << "nanommo client: content "
             << absl::StrCat(absl::Hex(content_hash, absl::kZeroPad16)) << '\n';
@@ -252,6 +271,7 @@ int main(int argc, char* argv[]) {
   bool trading = false;
   std::optional<nanommo::Terrain> terrain;
   int land = 0;
+  std::optional<nanommo::Lobby> lobby;
   nanommo::FollowCamera camera;
 
   std::unique_ptr<nanommo::Link> connection;
@@ -304,6 +324,10 @@ int main(int argc, char* argv[]) {
       }
       language = settings.ui.language;
     }
+    if (frames_file != nullptr && (frames_clock += GetFrameTime()) >= 1.0f) {
+      frames_clock = 0;
+      std::ofstream(frames_file) << GetFPS() << '\n';
+    }
     if (watch) {
       if (const std::vector<std::string> saved = watch->Saved(GetFrameTime());
           !saved.empty()) {
@@ -319,7 +343,16 @@ int main(int argc, char* argv[]) {
           telegraphs = nanommo::Telegraphs(content->monsters);
           hotbar = nanommo::Hotbar(content->skills);
           hotbar.Arrange(settings.ui.hotbar);
-          renderer.set_tower_look(content->campus.tower_look());
+          renderer.Reload(*content);
+          item_previews.Reload(content->items);
+          if (audio) {
+            soundboard = std::make_unique<nanommo::Soundboard>(
+                *audio, content->skills,
+                nanommo::LoadMono(nanommo::SoundsFolder() + "/teleport.ogg"));
+          }
+          for (const auto& [id, kind] : content->monsters.kinds) {
+            casts.Swings(id, kind.look().swing(), kind.fight().swing_ms());
+          }
           if (std::ranges::find(saved, "world.txtpb") != saved.end()) {
             terrain.reset();
           }
@@ -502,6 +535,16 @@ int main(int argc, char* argv[]) {
 
     if (in_world) {
       const nanommo::protocol::World& world = connection->world();
+      const bool lobbied =
+          nanommo::Lands()[land].battle && world.battle().lobby() > 0;
+      if (lobbied != lobby.has_value()) {
+        if (lobbied) {
+          lobby.emplace(content->campus, *terrain);
+        } else {
+          lobby.reset();
+        }
+        prediction.set_built(lobby ? lobby->built() : nanommo::Built{});
+      }
       // A world's parts fill in its snapshot, whichever frame each comes in.
       interpolation.Add(world, GetTime());
       // Each world from the server puts us where it has us, after the keys it
@@ -535,7 +578,9 @@ int main(int argc, char* argv[]) {
       }
       for (nanommo::Figure& figure : figures) {
         figure.position.y =
-            terrain->Height(figure.position.x, figure.position.z);
+            lobby && lobby->Inside(figure.position.x, figure.position.z)
+                ? lobby->floor()
+                : terrain->Height(figure.position.x, figure.position.z);
       }
       const auto you = std::ranges::find_if(figures, &nanommo::Figure::you);
       dead = you != figures.end() && you->to == nanommo::protocol::MOTION_DEAD;
@@ -592,7 +637,9 @@ int main(int argc, char* argv[]) {
       renderer.set_figures(std::move(figures));
       // Campus Martius has no gates, and its standards change colour as
       // they're taken, so they're built again from the world each frame.
-      if (nanommo::Lands()[land].battle) {
+      if (lobby) {
+        renderer.set_cubes(lobby->cubes());
+      } else if (nanommo::Lands()[land].battle) {
         standards = nanommo::Banners(content->campus, world.battle(),
                                      content->factions);
         renderer.set_cubes(nanommo::StandardCubes(*terrain, standards));
@@ -683,8 +730,27 @@ int main(int argc, char* argv[]) {
           pointed = nanommo::Who(*anyone);
         }
         if (nanommo::ClickedWorld()) {
+          const std::optional<Vector3> water =
+              npc == nullptr && monster == nullptr && !pointed_item &&
+                      nanommo::RodReach(content->items,
+                                        connection->inventory()) > 0.0f
+                  ? nanommo::PickWater(*terrain, ray)
+                  : std::nullopt;
+          const bool fishing = std::ranges::any_of(
+              world.players(), [&world](const nanommo::protocol::Player& p) {
+                return p.id() == world.you() && p.has_fishing();
+              });
           if (pointed_item) {
             pick_up = pointed_item->id();
+          } else if (water) {
+            nanommo::protocol::Input fish = sent;
+            if (fishing) {
+              fish.mutable_fish()->set_reel(true);
+            } else {
+              fish.mutable_fish()->mutable_cast()->set_x(water->x);
+              fish.mutable_fish()->mutable_cast()->set_z(water->z);
+            }
+            connection->Send(fish);
           } else if (npc == nullptr) {
             // A tap on the ground walks there, so on a touch screen it keeps
             // what's picked.

@@ -17,6 +17,9 @@ struct Args {
   bool offline = false;
   std::optional<std::string> watch;
   std::string land;
+  /// A sealed content pack to read in place of the content folder, from
+  /// --pack and a file before the other words.
+  std::optional<std::string> pack;
 
   bool operator==(const Args&) const = default;
 };

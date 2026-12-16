@@ -10,12 +10,13 @@
 
 namespace nanommo {
 
-/// In metres from you: a boss this near has its bar up, as you're in its
-/// fight, or about to be. Its leash is less.
+/// The distance in metres within which a hurt boss has its bar up, which is
+/// longer than its leash.
 inline constexpr float kBossBarReach = 30.0f;
 
-/// The boss whose bar is up: the monster you picked, if it's a boss, or else
-/// the nearest boss within kBossBarReach, while it's alive. Or nullptr.
+/// Returns the boss whose bar is up, which is the monster you picked if it's a
+/// boss, or else the nearest hurt boss within kBossBarReach, while it's alive,
+/// or nullptr.
 const Figure* ShownBoss(const std::vector<Figure>& figures, uint32_t target);
 
 /// The boss's bar under the target frame, with its name, health, a mark where

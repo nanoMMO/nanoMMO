@@ -76,6 +76,10 @@ class Server {
   /// has it.
   int64_t closes() const;
 
+  /// When Campus Martius's fight starts after its lobbies, in seconds since
+  /// the epoch, as closes() has it, or 0 without lobbies or while it's closed.
+  int64_t fights() const;
+
   /// As a world, where its Campus Martius is, and until when it's open, as
   /// Consul has it, or nothing while Consul has none. As it opens, each of the
   /// world's sworn players here hears.
@@ -126,7 +130,10 @@ class Server {
   void Teleport(uint32_t id, const protocol::Point& to);
   void Vanish(uint32_t id);
   void Shield(uint32_t id);
-  void CallBattle(uint32_t id, uint32_t minutes);
+  /// Opens Campus Martius for a game master, with the minutes of lobbies,
+  /// or the campus file's, and then of fighting, or the file's for 0.
+  void CallBattle(uint32_t id, uint32_t minutes,
+                  std::optional<uint32_t> lobby = std::nullopt);
   void SetTime(uint32_t id, const protocol::SetTime& time);
   void SetWeather(uint32_t id, const protocol::SetWeather& weather);
   void GiveItem(uint32_t id, const protocol::Give& give);
@@ -166,6 +173,9 @@ class Server {
   void Trade(uint32_t id, const protocol::TradeAction& action);
   void Duel(uint32_t id, const protocol::DuelAction& action);
   void Craft(uint32_t id, const protocol::CraftAction& action);
+  /// Casts or reels in for the player, at crafting's rate, or tells them
+  /// why not.
+  void Fish(uint32_t id, const protocol::FishAction& action);
   void Guild(uint32_t id, const protocol::GuildAction& action);
   void Found(uint32_t id, const std::string& name);
   /// Asks the player of that name in, if they're playing in this world.
@@ -185,6 +195,9 @@ class Server {
   /// As Campus Martius, whether it's open, and until when, once a second:
   /// from its hours, and from Redis, should an admin have called it open.
   void ReadWindow();
+  /// As Campus Martius in its lobbies, counts down to the fight in the chat,
+  /// and once it's time, takes the lobbies' players to their bases.
+  void StartFight();
   void Claim(std::set<uint32_t> ids);
   void Deliver(const Delivery& delivery);
   /// The war the guild's in, or nullptr.
@@ -287,6 +300,10 @@ class Server {
   /// a world.
   Battles* battles_;
   std::optional<int64_t> closes_;
+  /// When the fight starts, while the lobbies last, and the minutes to it
+  /// that everyone last heard.
+  int64_t fights_ = 0;
+  int64_t told_ = 0;
   std::chrono::steady_clock::time_point window_read_;
   /// Whether everyone here heard that it closes in a minute.
   bool warned_ = false;

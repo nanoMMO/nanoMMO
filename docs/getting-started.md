@@ -154,6 +154,7 @@ On a computer these keys play it, and Help (H) lists them in the game too.
 | A click on a monster | Picks it, to fight |
 | A double click on the ground | Walks there |
 | A click on someone | Talks, teaches or gives a quest |
+| A click on the water, with a fishing rod | Casts a line, and a click on the water again reels it in |
 | Q and E, or the right button held | Turn the camera |
 | The mouse wheel | Zooms |
 | M | The map |
@@ -174,6 +175,17 @@ On a phone, or in a page opened with `?touch=1`, the client switches to touch co
 
 `./build/bin/nanommo_client --offline`, or Play offline on the login screen, plays a local Meadows
 world for one player, without servers or saving, as a browser does ([Offline](web.md#offline)).
+
+The client takes these options and environment variables.
+
+| Option or variable | Does |
+|---|---|
+| `<host> [tcp\|udp]` | Logs in to a server at that address, over UDP by default ([Packet loss](networking.md#packet-loss-over-tcp-and-udp)) |
+| `--offline` | Plays the local world, as above |
+| `--watch <folder> [land]` | Plays offline from the content in that folder, read again as its files are saved, in the land named ([Content](content.md#editing-with-the-game-open)) |
+| `--pack <file>`, before the rest | Reads the content from that sealed pack in place of the content folder ([Content](content.md#the-content-pack)) |
+| `NANOMMO_TLS_CA` | The certificate authority to trust for servers without one of their own ([Accounts](accounts.md)) |
+| `NANOMMO_FPS_FILE` | A file the client writes its frames a second to, once a second, which a recording or a test reads |
 
 ### 6. Play from another computer
 

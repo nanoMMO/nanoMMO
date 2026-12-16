@@ -12,7 +12,9 @@
 #include <vector>
 
 #include "absl/strings/str_cat.h"
+#include "absl/strings/substitute.h"
 #include "client/i18n/names.h"
+#include "client/i18n/translations.h"
 #include "client/ui/guild_window.h"
 #include "client/ui/theme.h"
 #include "common/terrain/lands.h"
@@ -44,7 +46,8 @@ std::vector<Rank> Ranked(
     ranked.push_back({.faction = id,
                       .score = CountOf(battle.score(), id),
                       .kills = CountOf(battle.kills(), id),
-                      .towers = CountOf(battle.towers(), id)});
+                      .towers = CountOf(battle.towers(), id),
+                      .waiting = CountOf(battle.waiting(), id)});
   }
   // Stable, so that those level stay in the order of their ids.
   std::ranges::stable_sort(ranked, std::ranges::greater(), &Rank::score);
@@ -79,8 +82,12 @@ float DrawBattleBoard(const protocol::Battle& battle, const Content& content,
   DrawPanel(draw, min, max, 0.85f);
 
   // Its name, as the land's, and the time it has left, as a war's is.
-  const std::string title = absl::StrCat(LandName(Lands()[BattleLand()].name),
-                                         "  ", TimeLeft(battle.left()));
+  const bool lobbies = battle.lobby() > 0;
+  const std::string name = LandName(Lands()[BattleLand()].name);
+  const std::string title =
+      lobbies ? absl::StrCat(absl::Substitute(Tr("$0 lobbies"), name), "  ",
+                             TimeLeft(battle.lobby()))
+              : absl::StrCat(name, "  ", TimeLeft(battle.left()));
   DrawTitle(draw, {(min.x + max.x) / 2.0f, min.y + Ui(6.0f)}, Ui(18.0f),
             title.c_str());
 
@@ -97,12 +104,15 @@ float DrawBattleBoard(const protocol::Battle& battle, const Content& content,
     const float radius = size * 0.3f;
     DrawDiamond(draw, {left + Ui(14.0f), line + size / 2.0f}, radius,
                 IM_COL32(color.r, color.g, color.b, 255), colors::kShadow);
-    const std::string text = absl::StrCat(NameOf(faction), "  ", rank.score);
+    const std::string text =
+        lobbies ? std::string(NameOf(faction))
+                : absl::StrCat(NameOf(faction), "  ", rank.score);
     DrawShadowedText(draw, fonts.bold, size, {left + Ui(26.0f), line},
                      colors::kPaper, text.c_str());
     const std::string under =
-        absl::StrCat(ICON_FA_SKULL " ", rank.kills,
-                     "    " ICON_FA_CHESS_ROOK " ", rank.towers);
+        lobbies ? absl::StrCat(ICON_FA_USERS " ", rank.waiting)
+                : absl::StrCat(ICON_FA_SKULL " ", rank.kills,
+                               "    " ICON_FA_CHESS_ROOK " ", rank.towers);
     DrawShadowedText(draw, fonts.text, Ui(13.0f),
                      {left + Ui(26.0f), line + Ui(22.0f)}, colors::kMuted,
                      under.c_str());

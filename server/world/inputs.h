@@ -79,6 +79,11 @@ absl::Status DoItem(World& land, uint32_t id,
 absl::Status DoCraft(World& land, uint32_t id,
                      const protocol::CraftAction& action);
 
+/// Casts the player's line or reels it in, as the action says, or the error
+/// says why not, in words for the player.
+absl::Status DoFish(World& land, uint32_t id,
+                    const protocol::FishAction& action);
+
 }  // namespace nanommo
 
 #endif  // NANOMMO_SERVER_WORLD_INPUTS_H_

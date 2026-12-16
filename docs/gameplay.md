@@ -505,7 +505,7 @@ these.
 | `/tp x z` | Teleports them to x metres east and z south, as the map corner shows. `World::Teleport` refuses an unwalkable place, such as the sea or a tree, and a dead player, and cancels a walk under way |
 | `/invisible` | Toggles hiding from monsters and players until they leave. A monster fighting them forgets them, as `Spot` skips hidden players, and the server leaves them out of what other players get, though other game masters still see them |
 | `/invincible` | Toggles invincibility, which is on as they join. `World::Hit` and `World::Hurt` skip an invincible player, whether a monster or a player struck |
-| `/battle`, `/battle 10` | Opens the Campus Martius of the world for its usual 30 minutes, or for the given minutes, up to a day, with the same Redis call as `scripts/campus.sh`. Sworn players hear it open within a few seconds |
+| `/battle`, `/battle 10`, `/battle 5 10` | Opens the Campus Martius of the world with the same Redis call as `scripts/campus.sh`. `/battle` gives its usual 30 minutes of lobbies and 30 of fighting, one number sets the minutes of fighting after the usual lobbies, and two set the minutes of lobbies and then of fighting, up to a day each, which makes `/battle 0 10` ten minutes of fighting without lobbies. Sworn players hear it open within a few seconds |
 | `/time noon`, `midnight`, `sunrise`, `sunset`, 0 to 24, `auto` | Pins the time of day over their land, or hands it back to the clock |
 | `/weather rain 0.8`, `storm`, `mist`, `ash`, `auto` | Pins a weather kind and strength from 0 to 1 over their land, or hands weather and wind back to the forecast |
 | `/wind 12 north` | Sets the wind over their land, up to 30 m/s, towards `north`, `east`, `south`, `west` or degrees from north |
@@ -516,7 +516,8 @@ these.
 
 The server sends the client of a game master `World`'s `game_master` (34) in all datagrams, with
 their invisible and invincible flags, and that client turns the commands into `Input`'s `teleport`,
-`vanish`, `invincible`, `battle`, `time`, `weather`, `kick`, `mute`, `ban` and `unban`. For other
+`vanish`, `invincible`, `battle` with `lobby` (42), `time`, `weather`, `kick`, `mute`, `ban` and
+`unban`. For other
 players the same text goes out as a chat line, and a modified client that sends the fields anyway
 has them dropped silently, as the server checks the name of the character. What a game master pins
 over a land stays until a game master releases it or the server restarts. Offline, the world belongs
@@ -598,9 +599,10 @@ The server checks all trade actions against the bags it holds.
 ## Crafting
 
 K opens the crafting window anywhere. A recipe makes an item from what is in the bag, on the spot,
-without a station or a crafter NPC. Recipes belong to three professions, Armoursmithing for
-equipment, Weaponsmithing for weapons and Alchemy for potions, in which a player levels apart, and a
-player knows all recipes of a profession at or below their level in it.
+without a station or a crafter NPC. Recipes belong to four professions, Armoursmithing for
+equipment, Weaponsmithing for weapons, Alchemy for potions and Fishing for the rod, in which a
+player levels apart, and a player knows all recipes of a profession at or below their level in it.
+Fishing also levels from the fish a player catches (see [Fishing](#fishing)).
 
 | Recipe | Profession | Takes | Makes | From level | Experience | In |
 |---|---|---|---|---|---|---|
@@ -613,6 +615,10 @@ player knows all recipes of a profession at or below their level in it.
 | Brew a Minor Health Potion | Alchemy | 3 bones | 2 Minor Health Potions, which heal 20 each | 1 | 50 | 4 s |
 | Brew a Strength Potion | Alchemy | A Health Potion and 8 bones | A Strength Potion, which adds 10 damage for 60 s | 2 | 100 | 6 s |
 | Brew a Greater Health Potion | Alchemy | 2 Health Potions and 5 bones | A Greater Health Potion, which heals 100 | 3 | 150 | 6 s |
+| Brew a Health Potion | Alchemy | 4 Minnows | A Health Potion | 1 | 50 | 5 s |
+| Distil an Ember Eel | Alchemy | An Ember Eel and a Health Potion | A Strength Potion | 2 | 100 | 6 s |
+| Render a Golden Eel | Alchemy | A Golden Eel and a Health Potion | A Greater Health Potion | 3 | 150 | 8 s |
+| Bind a Fishing Rod | Fishing | 8 bones | A Fishing Rod, for the main hand, which casts 12 m | 1 | 25 | 5 s |
 
 The sword and the shoes are the starting ones, bones drop from all skeletons, fifty to a slot, and
 the Ash Blade and Ash Buckler also drop in the Ashlands and the Crypt.
@@ -629,9 +635,10 @@ the Ash Blade and Ash Buckler also drop in the Ashlands and the Crypt.
   stack gets a serial and rolls as loot does, and the taken items go with their serials. If the bag
   no longer has enough, it stays as it was and the chat says why.
 
-A player starts at level 1 in all three professions. Making a recipe adds its experience to its
-profession, 50 times the recipe's level, and a profession levels as a character does, with level n
-taking 100 n experience to the next, which two recipes of level n give.
+A player starts at level 1 in all four professions. Making a recipe adds its experience to its
+profession, 50 times the recipe's level apart from the rod's 25, and a profession levels as a
+character does, with level n taking 100 n experience to the next, which two recipes of level n
+give.
 
 | Level in a profession | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|
@@ -651,6 +658,54 @@ of each world, as the respawn wait does (see [Networking](networking.md#what-cra
 the experience in the professions comes and is saved with the player's quests (see
 [Saving](saving.md)). Each item made is a `craft` analytics event, with the item and count. Recipes
 are entries in `data/recipes.txtpb` (see [Content](content.md)), and a new one needs no code.
+
+## Fishing
+
+A player with a Fishing Rod in the bag or in hand fishes by clicking or tapping the water, which
+casts a line there, and a click on the water while the line is out reels it in. The rod comes from
+the Fishing recipe above, its `rod` part sets how far it casts, and `RodReach` takes the longest
+rod a player carries. The line lands with a small splash, a float bobs where it went in while the
+player waits in the `wait` pose, and the world says when a fish bites, which dips the float with a
+bigger splash.
+
+| | |
+|---|---|
+| Reach | The rod's `reach`, 12 m for the Fishing Rod |
+| Bite | At random from 3 s (`kSoonestBite`) to 15 s (`kLatestBite`) × 10 / (9 + the level in Fishing) after the cast, which is 15 s at level 1 and 7.5 s at level 11, with 3 s as the floor |
+| Reeling | Within 3 s (`kReelTime`) of the bite, after which the fish gets away |
+| Catch | One item, drawn by weight from the catches of the land's biome at or below the player's level in Fishing |
+| Experience | The catch's own, in Fishing |
+| Stops it | What stops crafting, from a walk or a swing to a blow, a trade or leaving the land |
+
+The catches are entries of a biome in `data/world.txtpb` (see [World](world.md#biomes)).
+
+| Biome | Catch | Weight | From level | Experience |
+|---|---|---|---|---|
+| Meadows | Minnow | 60 | 1 | 20 |
+| Meadows | Herring | 30 | 2 | 35 |
+| Meadows | Golden Eel | 8 | 3 | 100 |
+| Ashlands | Ember Eel | 1 | 1 | 40 |
+| Crypt | Pale Eel | 1 | 1 | 35 |
+
+Campus Martius has fish to see and none to catch. The Minnows go into Health Potions, the Ember Eel
+into a Strength Potion and the Golden Eel into a Greater Health Potion, as the recipes above say.
+
+`World::Cast` refuses a cast from a dead player or one using a skill, a second line, a player
+without a rod, a place beyond the rod's reach, dry land and a biome without catches, and the chat
+line from nobody says which. `World::Reel` refuses before the bite, which also ends the try, and
+a catch with the bag full, which lets the fish go. A caught item is a `catch` analytics event, with
+the item and count.
+
+| Field | Message | What it holds |
+|---|---|---|
+| `fish` (41) | `Input` | A `FishAction`, either `cast` with the place in the water or `reel` |
+| `fishing` (19) | `Player` | Where the line went in, while it is out, which the clients draw the line and float from |
+
+The server takes casts and reels at the rate of crafting, three at once and then one a second. The
+poses come from `fishing` in `data/skills.txtpb`, whose `cast`, `wait`, `bite` and `reel` name four
+skills of the file that the hotbar leaves out (see [Skills](skills.md)). The rod's look is a `pole`,
+of wood with a cork grip (see [Items](items.md)), and the splash is the fx kind `SPLASH` (see
+[Graphics](graphics.md)).
 
 ## Duels
 
@@ -767,17 +822,29 @@ Campus Martius is a battlefield where the factions fight, run by a world instanc
 
 | | |
 |---|---|
-| Hours | 19:00 UTC daily, for 30 minutes (`openings` and `minutes` in `data/campus.txtpb`) |
+| Hours | 19:00 UTC daily, with lobbies until 19:30 and the fight until 20:00 (`openings`, `lobby_minutes` and `minutes` in `data/campus.txtpb`) |
+| Lobbies | a room for each faction, with six walls and six columns round its middle (`lobby` in `data/campus.txtpb`) |
 | Server | the world's instance with `NANOMMO_CAMPUS=1` ([Worlds](worlds.md#campus-martius)) |
 | Land | `Campus Martius` in `data/world.txtpb`, the world's seed + 3000, a 56 m clearing (`clearing` in `data/world.txtpb`) |
 | Bases | 40 m from the centre, Concordia's north, Fortuna's south-east, Victoria's south-west |
 | Respawn | at your base, at full health, 10 s after death |
 | Admin | can open it out of hours ([Deployment](deployment.md#campus-martius)) |
 
-A herald sends its own sworn players while more than a minute is left, and its window shows the
-minutes left, or the next opening while it is closed. As the field closes, everyone there goes back
-to their world by the herald they came from, healed. A logout or a lost connection there saves the
-player by their herald. The offline world has no Campus Martius.
+Campus Martius opens with its lobbies, which hold the players of each faction in a room of their
+own, apart from the field and the other factions, while they gather. A herald sends its own sworn
+players to their lobby while more than a minute of the lobbies is left, and its window shows the
+minutes left of them. As the lobbies close, the fight starts, which takes the players of all lobbies
+to their faction's bases on the field (`Copies::Muster`), and from then until the close the heralds
+send nobody. The chat of everyone there counts down to the fight at multiples of five minutes and
+at the last minute, and the board across the top names the lobbies, with the players waiting in
+each faction's room in place of its score. A player who dies in a lobby comes back in the middle of
+its room.
+
+Opened without lobbies, by `lobby_minutes` of 0 or by a game master's `/battle 0 10`, Campus
+Martius starts with the fight, and a herald sends its own sworn players while more than a minute is
+left. Its window shows the next opening while it is closed. As the field closes, everyone there
+goes back to their world by the herald they came from, healed. A logout or a lost connection there
+saves the player by their herald. The offline world has no Campus Martius.
 
 Players of another faction are hostile there (`Rivals`, which `World::Hostile` checks beside
 duellists and wars), with red names, and they can be picked like a monster. A blow kills as in a

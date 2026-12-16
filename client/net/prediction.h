@@ -4,9 +4,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <utility>
 
 #include "common/protocol/nanommo.pb.h"
 #include "common/terrain/terrain.h"
+#include "server/world/walking.h"
 
 namespace nanommo {
 
@@ -47,6 +49,10 @@ class Prediction {
   /// Inputs sent and not yet acked.
   std::size_t pending() const { return pending_.size(); }
 
+  /// The walls and columns your predicted steps stop at, as the server's
+  /// do, such as your faction's lobby in Campus Martius.
+  void set_built(Built built) { built_ = std::move(built); }
+
  private:
   struct Keys {
     uint32_t sequence = 0;
@@ -64,6 +70,7 @@ class Prediction {
   float lead_x_ = 0.0f;
   float lead_z_ = 0.0f;
   bool placed_ = false;
+  Built built_;
 };
 
 /// The server world with you where the prediction draws you, walking, running

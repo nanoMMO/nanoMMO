@@ -81,6 +81,19 @@ absl::Status CheckFits(const ItemTable& table, const items::Stack& stack,
 
 }  // namespace
 
+float RodReach(const ItemTable& table, const protocol::Inventory& carried) {
+  float reach = 0.0f;
+  for (const auto* slots : {&carried.bag(), &carried.worn()}) {
+    for (const auto& [slot, stack] : *slots) {
+      const items::Item* item = Find(table, stack.item());
+      if (item != nullptr && item->has_rod()) {
+        reach = std::max(reach, item->rod().reach());
+      }
+    }
+  }
+  return reach;
+}
+
 uint64_t NewSerial() {
   // Not from a world's own numbers, as two copies' seeds can be the same.
   std::random_device device;
