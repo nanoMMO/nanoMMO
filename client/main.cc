@@ -963,7 +963,13 @@ int main(int argc, char* argv[]) {
           *say.mutable_report() = *std::move(report);
         } else if (!connection->world().has_game_master() ||
                    !nanommo::GameMasterLine(*line, say)) {
-          say.set_say(*line);
+          // A command the game doesn't know brings up the ones it does, and
+          // stays out of the chat.
+          if (line->starts_with('/')) {
+            chat_window.ShowHelp();
+          } else {
+            say.set_say(*line);
+          }
         }
         connection->Send(say);
       }

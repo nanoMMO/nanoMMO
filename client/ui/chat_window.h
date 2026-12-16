@@ -100,6 +100,7 @@ class ChatWindow {
 
   /// With the game masters' commands in /help, or without.
   void set_game_master(bool game_master) { game_master_ = game_master; }
+  void ShowHelp() { help_ = true; }
 
   /// With the game's events among the lines, or without, while they have a
   /// window of their own.
