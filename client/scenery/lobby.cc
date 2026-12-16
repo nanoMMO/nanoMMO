@@ -114,9 +114,15 @@ Lobby::Lobby(const campus::Campus& campus, const Terrain& terrain)
   const campus::Room& room = campus.lobby();
   float highest = std::numeric_limits<float>::lowest();
   float lowest = std::numeric_limits<float>::max();
-  const float from = std::floor(-room.size() / Terrain::kCell) * Terrain::kCell;
-  for (float x = from; x <= room.size(); x += Terrain::kCell) {
-    for (float z = from; z <= room.size(); z += Terrain::kCell) {
+  // The terrain's corners, by their number of cells from the middle, from the
+  // first at or outside the room's near edge to the last within its far edge,
+  // which keeps the loops' counters whole.
+  const int first = static_cast<int>(std::floor(-room.size() / Terrain::kCell));
+  const int last = static_cast<int>(std::floor(room.size() / Terrain::kCell));
+  for (int across = first; across <= last; ++across) {
+    const float x = static_cast<float>(across) * Terrain::kCell;
+    for (int along = first; along <= last; ++along) {
+      const float z = static_cast<float>(along) * Terrain::kCell;
       if (Inside(x, z)) {
         highest = std::max(highest, terrain.Height(x, z));
         lowest = std::min(lowest, terrain.Height(x, z));

@@ -145,7 +145,7 @@
     {
       "name": "tidy",
       "configurePreset": "tidy",
-      "targets": ["nanommo_protocol", "nanommo_content", "nanommo_client_core"]
+      "targets": ["nanommo_protocol", "nanommo_content", "nanommo_content_pack", "nanommo_client_core"]
     },
     { "name": "coverage", "configurePreset": "coverage" },
     {

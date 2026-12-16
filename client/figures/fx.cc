@@ -732,9 +732,12 @@ Vector3 FloatOf(const Figure& angler, uint32_t bite) {
       Using(angler, bite)
           ? 0.2f * std::sin(PI * std::clamp(angler.to_time / 0.6f, 0.0f, 1.0f))
           : 0.0f;
-  return {angler.fishing->x,
+  // Each angler's line is out, as Update keeps no other figures, and the
+  // figure's own place stands in for a line that isn't.
+  const Vector3 line = angler.fishing.value_or(angler.position);
+  return {line.x,
           Terrain::kSeaLevel + 0.03f * std::sin(2.5f * angler.to_time) - dip,
-          angler.fishing->z};
+          line.z};
 }
 
 void DrawFishingLine(const Figure& angler, Vector3 bob,

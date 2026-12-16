@@ -589,6 +589,7 @@ absl::Status World::Reel(uint32_t id) {
     return absl::OkStatus();
   }
   std::vector<uint32_t> weights;
+  weights.reserve(catchable.size());
   for (const world::Catch& each : catchable) {
     weights.push_back(each.weight());
   }
