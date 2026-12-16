@@ -23,7 +23,7 @@ constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
 
 constexpr int kShoals = 40;
 constexpr float kShallowest = 0.3f;
-constexpr float kDeepest = 1.1f;
+constexpr float kDeepest = 0.8f;
 constexpr float kSpacing = 5.0f;
 constexpr float kApart = 12.0f;
 constexpr float kNearTheMiddle = 60.0f;
@@ -32,6 +32,11 @@ constexpr float kCruise = 0.5f;
 constexpr float kSteer = 1.4f;
 constexpr float kFollow = 2.5f;
 constexpr float kSeen = 45.0f;
+constexpr float kStartle = 4.5f;
+constexpr float kGather = 5.0f;
+constexpr float kFlee = 6.0f;
+constexpr float kDart = 3.0f;
+constexpr float kShore = 0.15f;
 constexpr int kMostShown = 160;
 
 constexpr std::array<Color, 3> kColors = {
@@ -122,7 +127,7 @@ Fish::Fish(const Terrain& terrain, Shader shader) {
     const Color color =
         kColors[static_cast<std::size_t>(Roll(own, 0, 1) * 2.99f)];
     const int count = 5 + static_cast<int>(Roll(own, 0, 2) * 3.99f);
-    const float length = 0.15f + 0.08f * Roll(own, 0, 3);
+    const float length = 0.3f + 0.12f * Roll(own, 0, 3);
     for (int k = 0; k < count; ++k) {
       const float turn = 2.4f * static_cast<float>(k);
       const float out = 0.3f * std::sqrt(static_cast<float>(k) + 0.5f);
@@ -155,12 +160,20 @@ Fish::Fish(const Terrain& terrain, Shader shader) {
 
 Fish::~Fish() { UnloadModel(model_); }
 
-void Fish::Update(float seconds, const Terrain& terrain, Vector3 eye) {
+void Fish::Update(float seconds, const Terrain& terrain, Vector3 eye,
+                  const std::vector<Figure>& figures) {
   clock_ += seconds;
   positions_.clear();
   normals_.clear();
   colors_.clear();
   for (Shoal& shoal : shoals_) {
+    for (const Figure& figure : figures) {
+      const Vector2 at{figure.position.x, figure.position.z};
+      if (!figure.monster && !figure.npc && shoal.scared < kGather - 1.0f &&
+          Vector2Distance(at, shoal.at) < kStartle) {
+        Startle(shoal, at, terrain);
+      }
+    }
     Swim(shoal, seconds, terrain);
     if (Vector2Distance(shoal.at, {eye.x, eye.z}) > kSeen) {
       continue;
@@ -187,13 +200,15 @@ void Fish::Update(float seconds, const Terrain& terrain, Vector3 eye) {
 }
 
 void Fish::Swim(Shoal& shoal, float seconds, const Terrain& terrain) const {
+  shoal.scared = std::max(shoal.scared - seconds, 0.0f);
+  const float fright = shoal.scared / kGather;
   const Vector2 way = Vector2Subtract(shoal.to, shoal.at);
   if (Vector2Length(way) < 0.5f) {
     shoal.to = Wander(shoal, terrain);
   }
   shoal.yaw = Turned(shoal.yaw, std::atan2(way.y, way.x), kSteer * seconds);
   const float pace =
-      kCruise *
+      kCruise * (1.0f + 3.0f * fright) *
       (0.6f + 0.4f * std::sin(clock_ * 0.7f + kTurn * Roll(shoal.seed, 0, 9)));
   const Vector2 next = Vector2Add(
       shoal.at,
@@ -209,9 +224,18 @@ void Fish::Swim(Shoal& shoal, float seconds, const Terrain& terrain) const {
     const Vector2 jitter{0.08f * std::sin(clock_ * 0.9f + fish.phase),
                          0.08f * std::cos(clock_ * 0.7f + 2.0f * fish.phase)};
     const Vector2 slot = Vector2Add(
-        shoal.at, Vector2Rotate(Vector2Add(fish.slot, jitter), shoal.yaw));
-    const Vector2 moved = Vector2Scale(Vector2Subtract(slot, fish.at),
-                                       std::min(1.0f, kFollow * seconds));
+        shoal.at, Vector2Rotate(Vector2Scale(Vector2Add(fish.slot, jitter),
+                                             1.0f + 2.5f * fright),
+                                shoal.yaw));
+    Vector2 moved = Vector2Add(Vector2Scale(fish.dart, seconds),
+                               Vector2Scale(Vector2Subtract(slot, fish.at),
+                                            std::min(1.0f, kFollow * seconds)));
+    fish.dart = Vector2Scale(fish.dart, std::exp(-3.0f * seconds));
+    if (Depth(terrain, Vector2Add(fish.at, moved)) <
+        std::min(kShore, Depth(terrain, fish.at))) {
+      moved = {};
+      fish.dart = {};
+    }
     fish.at = Vector2Add(fish.at, moved);
     const float speed = seconds > 0.0f ? Vector2Length(moved) / seconds : 0.0f;
     if (speed > 0.05f) {
@@ -233,6 +257,30 @@ Vector2 Fish::Wander(Shoal& shoal, const Terrain& terrain) {
     }
   }
   return shoal.home;
+}
+
+void Fish::Startle(Shoal& shoal, Vector2 from, const Terrain& terrain) {
+  shoal.scared = kGather;
+  const Vector2 away = Vector2Normalize(Vector2Subtract(shoal.at, from));
+  for (const float turn : {0.0f, 0.8f, -0.8f, 1.6f, -1.6f}) {
+    const Vector2 way = Vector2Rotate(away, turn);
+    const Vector2 to = Vector2Add(shoal.at, Vector2Scale(way, kFlee));
+    if (InShallows(terrain, to)) {
+      shoal.to = to;
+      shoal.yaw = std::atan2(way.y, way.x);
+      break;
+    }
+  }
+  for (Swimmer& fish : shoal.fish) {
+    ++shoal.rolls;
+    const float spread = 1.2f * (Roll(shoal.seed, shoal.rolls, 10) - 0.5f);
+    const float speed =
+        kDart * (0.7f + 0.6f * Roll(shoal.seed, shoal.rolls, 11));
+    const Vector2 off =
+        Vector2Rotate(Vector2Normalize(Vector2Subtract(fish.at, from)), spread);
+    fish.dart = Vector2Scale(off, speed);
+    fish.yaw = std::atan2(off.y, off.x);
+  }
 }
 
 void Fish::Add(const Swimmer& fish, const Terrain& terrain) {

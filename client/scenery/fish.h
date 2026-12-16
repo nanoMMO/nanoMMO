@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <vector>
 
+#include "client/figures/animator.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
@@ -18,7 +19,8 @@ class Fish {
   Fish(const Fish&) = delete;
   Fish& operator=(const Fish&) = delete;
 
-  void Update(float seconds, const Terrain& terrain, Vector3 eye);
+  void Update(float seconds, const Terrain& terrain, Vector3 eye,
+              const std::vector<Figure>& figures);
 
   void Draw() const;
 
@@ -33,6 +35,7 @@ class Fish {
     float phase = 0.0f;
     float beat = 0.0f;
     Color color = WHITE;
+    Vector2 dart{};
   };
 
   struct Shoal {
@@ -42,11 +45,13 @@ class Fish {
     float yaw = 0.0f;
     uint32_t seed = 0;
     int rolls = 0;
+    float scared = 0.0f;
     std::vector<Swimmer> fish;
   };
 
   void Swim(Shoal& shoal, float seconds, const Terrain& terrain) const;
   static Vector2 Wander(Shoal& shoal, const Terrain& terrain);
+  static void Startle(Shoal& shoal, Vector2 from, const Terrain& terrain);
   void Add(const Swimmer& fish, const Terrain& terrain);
 
   std::vector<Shoal> shoals_;

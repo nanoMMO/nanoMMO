@@ -677,7 +677,7 @@ void Renderer::Animate(float seconds) {
   spiders_.Update(figures_, seconds, terrain_ ? &*terrain_ : nullptr);
   clock_ += seconds;
   if (fish_ && terrain_) {
-    fish_->Update(seconds, *terrain_, camera_.position);
+    fish_->Update(seconds, *terrain_, camera_.position, figures_);
   }
   // Without the time of day, it's always noon for what glows.
   protocol::Sky shown = sky_.value_or(protocol::Sky());
