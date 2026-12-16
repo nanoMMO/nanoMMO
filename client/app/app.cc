@@ -90,6 +90,10 @@ void App::Frame() {
     if (std::optional<Reloaded> reloaded = hot_reload_->Poll(GetFrameTime())) {
       Reload(*std::move(reloaded));
     }
+    if (hot_reload_->ShadersSaved(GetFrameTime())) {
+      renderer_.Reshade(content_);
+      post_.Reshade();
+    }
   }
   // Connecting holds up the frame, so it waits for the loading screen to be
   // on the screen first.

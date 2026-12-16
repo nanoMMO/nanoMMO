@@ -74,6 +74,17 @@ PostProcess::~PostProcess() {
   UnloadShader(fxaa_);
 }
 
+void PostProcess::Reshade() {
+  UnloadShader(bright_);
+  UnloadShader(spread_);
+  UnloadShader(combine_);
+  UnloadShader(fxaa_);
+  bright_ = LoadGlslFiles(nullptr, "bright.frag");
+  spread_ = LoadGlslFiles(nullptr, "spread.frag");
+  combine_ = LoadGlslFiles(nullptr, "combine.frag");
+  fxaa_ = LoadGlslFiles(nullptr, "fxaa.frag");
+}
+
 void PostProcess::Begin(const GraphicsSettings& graphics) {
   // In pixels, as a high-DPI screen has more of them than points. It's made
   // again when the window changes size.

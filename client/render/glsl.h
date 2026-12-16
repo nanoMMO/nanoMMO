@@ -3,6 +3,7 @@
 
 #include <raylib.h>
 
+#include <string>
 #include <string_view>
 
 namespace nanommo {
@@ -15,6 +16,8 @@ Shader LoadGlsl(const char* vertex, const char* fragment);
 const char* EmbeddedGlsl(std::string_view name);
 
 Shader LoadGlslFiles(const char* vertex, const char* fragment);
+
+void ReadGlslFrom(std::string folder);
 
 }  // namespace nanommo
 

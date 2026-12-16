@@ -29,6 +29,8 @@ class Weather {
   Weather(const Weather&) = delete;
   Weather& operator=(const Weather&) = delete;
 
+  void Reshade();
+
   /// The land's ground, which what falls lands on, and its place in Lands(),
   /// whose biome's climate says what falls there and what glows.
   void set_land(const Terrain& terrain, int land);

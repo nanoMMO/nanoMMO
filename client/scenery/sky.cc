@@ -70,6 +70,15 @@ Sky::~Sky() {
   UnloadShader(cloud_shader_);
 }
 
+void Sky::Reshade() {
+  UnloadShader(dome_shader_);
+  UnloadShader(cloud_shader_);
+  dome_shader_ = LoadGlslFiles("sky.vert", "sky.frag");
+  cloud_shader_ = LoadGlslFiles("clouds.vert", "clouds.frag");
+  dome_.materials[0].shader = dome_shader_;
+  puff_.materials[0].shader = cloud_shader_;
+}
+
 void Sky::Gather(uint32_t seed) {
   Random random(seed * 7919u + 17u);
   clouds_.clear();

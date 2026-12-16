@@ -112,6 +112,8 @@ class Renderer {
   /// change to show without a restart.
   void Reload(const Content& content);
 
+  void Reshade(const Content& content);
+
   /// What the last Draw asked the GPU for: the terrain, the trees and the
   /// sea, and apart from those, what it drew into the sun's shadow map.
   struct Work {
@@ -169,6 +171,7 @@ class Renderer {
   // Gives the figures the items' and skills' looks and builds each monster
   // kind's body.
   void Dress(const Content& content);
+  void UseShaders();
   void UnloadTerrain();
   void BeginPreview(const Camera3D& camera) const;
   void DrawCounted(const Mesh& mesh, const Material& material,

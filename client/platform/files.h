@@ -19,12 +19,14 @@ bool Readable(const std::string& path);
 
 class ContentWatch {
  public:
-  explicit ContentWatch(std::string folder);
+  explicit ContentWatch(std::string folder,
+                        std::vector<std::string> extensions = {".txtpb"});
 
   std::vector<std::string> Saved(float seconds);
 
  private:
   std::string folder_;
+  std::vector<std::string> extensions_;
   std::map<std::string, std::filesystem::file_time_type> times_;
   float waited_ = 0.0f;
 };

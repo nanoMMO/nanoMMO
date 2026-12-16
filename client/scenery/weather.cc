@@ -286,6 +286,11 @@ Weather::Weather() : shader_(LoadGlslFiles("weather.vert", "weather.frag")) {}
 
 Weather::~Weather() { UnloadShader(shader_); }
 
+void Weather::Reshade() {
+  UnloadShader(shader_);
+  shader_ = LoadGlslFiles("weather.vert", "weather.frag");
+}
+
 void Weather::set_land(const Terrain& terrain, int land) {
   terrain_ = terrain;
   climate_ = BiomeOf(land).climate();

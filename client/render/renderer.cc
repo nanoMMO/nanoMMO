@@ -220,6 +220,11 @@ Renderer::Renderer(const Content& content)
       shadow_map_(std::make_unique<ShadowMap>()),
       world_(content.world),
       tower_look_(content.campus.tower_look()) {
+  UseShaders();
+  Dress(content);
+}
+
+void Renderer::UseShaders() {
   for (Model* model :
        {&cube_, &disc_, &spire_, &ball_, &rock_, &crystal_, &limb_}) {
     model->materials[0].shader = cube_shader_;
@@ -229,7 +234,6 @@ Renderer::Renderer(const Content& content)
     SetShaderValue(shader, GetShaderLocation(shader, "thickness"),
                    &kOutlineThickness, SHADER_UNIFORM_FLOAT);
   }
-  Dress(content);
 }
 
 void Renderer::Reload(const Content& content) {
@@ -240,6 +244,25 @@ void Renderer::Reload(const Content& content) {
   world_ = content.world;
   tower_look_ = content.campus.tower_look();
   Dress(content);
+}
+
+void Renderer::Reshade(const Content& content) {
+  UnloadShader(cube_shader_);
+  UnloadShader(character_shader_);
+  UnloadShader(outline_.still);
+  UnloadShader(outline_.skinned);
+  cube_shader_ = LoadGlslFiles("world.vert", "world.frag");
+  character_shader_ = LoadGlslFiles("world_skinned.vert", "world.frag");
+  outline_ = {.still = LoadGlslFiles("outline.vert", "outline.frag"),
+              .skinned = LoadGlslFiles("outline_skinned.vert", "outline.frag")};
+  UseShaders();
+  set_cel_shading(std::exchange(cel_shading_, false));
+  sky_dome_->Reshade();
+  weather_->Reshade();
+  Reload(content);
+  if (terrain_) {
+    set_terrain(*terrain_, land_);
+  }
 }
 
 void Renderer::Dress(const Content& content) {
