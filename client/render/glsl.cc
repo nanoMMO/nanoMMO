@@ -36,4 +36,9 @@ Shader LoadGlsl(const char* vertex, const char* fragment) {
                               fs ? fs->c_str() : nullptr);
 }
 
+Shader LoadGlslFiles(const char* vertex, const char* fragment) {
+  return LoadGlsl(vertex != nullptr ? EmbeddedGlsl(vertex) : nullptr,
+                  fragment != nullptr ? EmbeddedGlsl(fragment) : nullptr);
+}
+
 }  // namespace nanommo
