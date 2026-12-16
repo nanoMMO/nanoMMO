@@ -321,6 +321,14 @@ int main(int argc, char* argv[]) {
           hotbar.Arrange(settings.ui.hotbar);
           renderer.Reload(*content);
           item_previews.Reload(content->items);
+          if (audio) {
+            soundboard = std::make_unique<nanommo::Soundboard>(
+                *audio, content->skills,
+                nanommo::LoadMono(nanommo::SoundsFolder() + "/teleport.ogg"));
+          }
+          for (const auto& [id, kind] : content->monsters.kinds) {
+            casts.Swings(id, kind.look().swing(), kind.fight().swing_ms());
+          }
           if (std::ranges::find(saved, "world.txtpb") != saved.end()) {
             terrain.reset();
           }
