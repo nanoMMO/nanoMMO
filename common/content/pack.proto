@@ -14,6 +14,8 @@ import "common/content/rig.proto";
 import "common/content/skills.proto";
 import "common/content/world.proto";
 
+// The content's files in one message, with the designed skills worked out,
+// which a release client reads sealed in content.pack.
 message Pack {
   campus.Campus campus = 1;
   factions.Factions factions = 2;

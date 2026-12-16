@@ -86,8 +86,11 @@ struct Razed {};
 /// full health or with none left, and as dead once it's razed.
 protocol::Monster ToProtocol(uint32_t id, const Tower& tower, bool razed);
 
+/// The walls round a lobby's middle, a wall per side between corners `size`
+/// metres out, and its columns on their ring, or none for under three sides.
 Built RoomOf(const campus::Room& room);
 
+/// Whether Campus Martius holds its players in their lobbies, or fights.
 enum class Phase { kLobby, kFight };
 
 /// The field's units, as EnTT entities in a registry of their own, each
@@ -137,6 +140,8 @@ class Field {
   const std::map<uint32_t, uint32_t>& score() const { return score_; }
   void Score(uint32_t faction, uint32_t points) { score_[faction] += points; }
 
+  /// Whether the lobbies last, or the fight's started, which an opening
+  /// without lobbies starts with.
   Phase phase() const { return phase_; }
   void set_phase(Phase phase) { phase_ = phase; }
 

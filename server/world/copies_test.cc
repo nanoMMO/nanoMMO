@@ -3,11 +3,16 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
+#include <map>
+#include <utility>
+#include <vector>
 
+#include "common/content/campus.h"
 #include "common/content/content.h"
 #include "common/content/monsters.h"
 #include "common/terrain/lands.h"
 #include "gtest/gtest.h"
+#include "server/world/field.h"
 #include "server/world/world.h"
 
 namespace {
@@ -202,4 +207,54 @@ TEST(Copies, AddUpTheMonstersInTheCopiesTheyStep) {
   copies.Leave(7);
   copies.Step(kTick);
   EXPECT_EQ(copies.thinking().monsters, 0);
+}
+
+TEST(Copies, CampusMartiusHoldsEachFactionInALobbyUntilTheFight) {
+  nanommo::Content content;
+  content.campus = *nanommo::ParseCampus(R"pb(
+    openings { hour: 19 }
+    minutes: 30
+    lobby_minutes: 30
+    bases { faction: 1 x: 0 z: -40 }
+    bases { faction: 2 x: 34.6 z: 20 }
+    lobby {
+      sides: 6
+      size: 30
+      wall_thickness: 1.2
+      columns: 6
+      ring: 11
+      column_thickness: 2.2
+    }
+  )pb");
+  nanommo::Copies campus(1, std::move(content), true);
+  campus.ResetField(true);
+  ASSERT_NE(campus.field(), nullptr);
+  EXPECT_EQ(campus.field()->phase(), nanommo::Phase::kLobby);
+
+  // While the lobbies last, each faction waits in a copy of its own, in the
+  // middle of its room.
+  campus.Join(7, {.name = "alice", .faction = 1, .land = kCampus});
+  campus.Join(8, {.name = "bob", .faction = 2, .land = kCampus});
+  campus.Join(9, {.name = "carol", .faction = 1, .land = kCampus});
+  EXPECT_EQ(CopyOf(campus, 7), CopyOf(campus, 9));
+  EXPECT_NE(CopyOf(campus, 7), CopyOf(campus, 8));
+  EXPECT_EQ(campus.Of(7)->lobby, 1u);
+  EXPECT_EQ(campus.Of(8)->lobby, 2u);
+  EXPECT_EQ(campus.Of(8)->world.players().at(8).x, 0.0f);
+  EXPECT_EQ(campus.Waiting(), (std::map<uint32_t, uint32_t>{{1, 2}, {2, 1}}));
+
+  // The fight takes them all to the field, each at their faction's base.
+  const std::vector<uint32_t> mustered = campus.Muster();
+  EXPECT_EQ(mustered.size(), 3u);
+  EXPECT_EQ(campus.field()->phase(), nanommo::Phase::kFight);
+  for (const uint32_t id : {7u, 8u, 9u}) {
+    EXPECT_EQ(campus.Of(id)->lobby, 0u);
+    EXPECT_NE(campus.Of(id)->world.field(), nullptr);
+  }
+  EXPECT_FLOAT_EQ(campus.Of(7)->world.players().at(7).z, -40.0f);
+  EXPECT_FLOAT_EQ(campus.Of(8)->world.players().at(8).x, 34.6f);
+
+  // Once it's fighting, a newcomer goes straight to the field.
+  campus.Join(10, {.name = "dave", .faction = 2, .land = kCampus});
+  EXPECT_EQ(CopyOf(campus, 10), CopyOf(campus, 7));
 }

@@ -56,6 +56,10 @@ msgstr "Făurirea armelor"
 msgid "Alchemy"
 msgstr "Alchimie"
 
+#: client/i18n/names.cc server/world/world.cc
+msgid "Fishing"
+msgstr "Pescuit"
+
 # To check: or "Armurărie"?
 #: client/i18n/names.cc server/world/world.cc
 msgid "Armoursmithing"
@@ -264,6 +268,10 @@ msgstr[2] "Toate cele $0 de $1 se lasă pe jos?"
 msgid "Keep it"
 msgstr "Păstrare"
 
+#: client/ui/battle_board.cc
+msgid "$0 lobbies"
+msgstr "$0, în așteptare"
+
 #: client/ui/boss_bar.cc
 msgid "Phase $0 of $1"
 msgstr "Faza $0 din $1"
@@ -321,8 +329,8 @@ msgid "/invincible keeps you from harm, or lets you be hurt again."
 msgstr "/invincible ferește personajul de răni sau îl lasă din nou vulnerabil."
 
 #: client/ui/chat_window.cc
-msgid "/battle and minutes opens Campus Martius."
-msgstr "/battle și un număr de minute deschide Câmpul lui Marte."
+msgid "/battle and minutes for the lobbies and the fight opens Campus Martius."
+msgstr "/battle și minutele pentru sălile de așteptare și pentru luptă deschid Câmpul lui Marte."
 
 #: client/ui/chat_window.cc
 msgid "/time and noon, an hour or auto sets the time of day."
@@ -799,15 +807,30 @@ msgid "/trade, /duel or /war and a name asks for a trade, a duel or a war."
 msgstr "/trade, /duel sau /war și un nume cer un schimb, un duel sau un război."
 
 #: client/ui/herald_window.cc
+msgid "The lobbies of Campus Martius are open for $0 more minute."
+msgid_plural "The lobbies of Campus Martius are open for $0 more minutes."
+msgstr[0] "Sălile de așteptare ale Câmpului lui Marte mai sunt deschise $0 minut."
+msgstr[1] "Sălile de așteptare ale Câmpului lui Marte mai sunt deschise $0 minute."
+msgstr[2] "Sălile de așteptare ale Câmpului lui Marte mai sunt deschise $0 de minute."
+
+#: client/ui/herald_window.cc
+msgid "To Campus Martius"
+msgstr "Spre Câmpul lui Marte"
+
+#: client/ui/herald_window.cc server/net/server.cc
+msgid "The lobbies of Campus Martius close in under a minute."
+msgstr "Sălile de așteptare ale Câmpului lui Marte se închid în mai puțin de un minut."
+
+#: client/ui/herald_window.cc
+msgid "The fight in Campus Martius has started, and I send nobody there until it opens again at $0 UTC."
+msgstr "Lupta din Câmpul lui Marte a început, iar până la redeschidere, la ora $0 UTC, nu mai trimit pe nimeni acolo."
+
+#: client/ui/herald_window.cc
 msgid "Campus Martius is open for $0 more minute."
 msgid_plural "Campus Martius is open for $0 more minutes."
 msgstr[0] "Câmpul lui Marte mai e deschis $0 minut."
 msgstr[1] "Câmpul lui Marte mai e deschis $0 minute."
 msgstr[2] "Câmpul lui Marte mai e deschis $0 de minute."
-
-#: client/ui/herald_window.cc
-msgid "To Campus Martius"
-msgstr "Spre Câmpul lui Marte"
 
 #: client/ui/herald_window.cc server/net/server.cc
 msgid "Campus Martius closes in under a minute."
@@ -1650,6 +1673,13 @@ msgstr "Serverul n-a putut face asta. Se poate încerca din nou mai târziu."
 msgid "The server couldn't list the worlds. Try again later."
 msgstr "Serverul n-a putut afla lumile. Se poate încerca din nou mai târziu."
 
+#: server/net/server.cc
+msgid "The lobbies of Campus Martius are open for $0 minute, and its fight starts after them. Each faction's herald in the Meadows sends its own there."
+msgid_plural "The lobbies of Campus Martius are open for $0 minutes, and its fight starts after them. Each faction's herald in the Meadows sends its own there."
+msgstr[0] "Sălile de așteptare ale Câmpului lui Marte sunt deschise timp de $0 minut, iar lupta începe după ele. Vestitorul fiecărei facțiuni din Pajiști își trimite acolo oamenii."
+msgstr[1] "Sălile de așteptare ale Câmpului lui Marte sunt deschise timp de $0 minute, iar lupta începe după ele. Vestitorul fiecărei facțiuni din Pajiști își trimite acolo oamenii."
+msgstr[2] "Sălile de așteptare ale Câmpului lui Marte sunt deschise timp de $0 de minute, iar lupta începe după ele. Vestitorul fiecărei facțiuni din Pajiști își trimite acolo oamenii."
+
 # To check: "își trimite oamenii", sends its people, for "its own".
 #: server/net/server.cc
 msgid "Campus Martius is open for $0 minute. Each faction's herald in the Meadows sends its own there."
@@ -1657,6 +1687,13 @@ msgid_plural "Campus Martius is open for $0 minutes. Each faction's herald in th
 msgstr[0] "Câmpul lui Marte e deschis timp de $0 minut. Vestitorul fiecărei facțiuni din Pajiști își trimite acolo oamenii."
 msgstr[1] "Câmpul lui Marte e deschis timp de $0 minute. Vestitorul fiecărei facțiuni din Pajiști își trimite acolo oamenii."
 msgstr[2] "Câmpul lui Marte e deschis timp de $0 de minute. Vestitorul fiecărei facțiuni din Pajiști își trimite acolo oamenii."
+
+#: server/net/server.cc
+msgid "Your faction gathers in its lobby, and the fight starts in $0 minute."
+msgid_plural "Your faction gathers in its lobby, and the fight starts in $0 minutes."
+msgstr[0] "Facțiunea personajului se adună în sala ei de așteptare, iar lupta începe peste $0 minut."
+msgstr[1] "Facțiunea personajului se adună în sala ei de așteptare, iar lupta începe peste $0 minute."
+msgstr[2] "Facțiunea personajului se adună în sala ei de așteptare, iar lupta începe peste $0 de minute."
 
 #: server/net/server.cc
 msgid "You're talking too fast, so nobody heard that."
@@ -1686,6 +1723,17 @@ msgid_plural "You've called Campus Martius open for $0 minutes."
 msgstr[0] "Câmpul lui Marte a fost deschis pentru $0 minut."
 msgstr[1] "Câmpul lui Marte a fost deschis pentru $0 minute."
 msgstr[2] "Câmpul lui Marte a fost deschis pentru $0 de minute."
+
+#: server/net/server.cc
+msgid "You've called the lobbies of Campus Martius open for $0, and its fight for $1 after them."
+msgstr "Sălile de așteptare ale Câmpului lui Marte au fost deschise pentru $0, iar lupta pentru $1 după ele."
+
+#: server/net/server.cc
+msgid "$0 minute"
+msgid_plural "$0 minutes"
+msgstr[0] "$0 minut"
+msgstr[1] "$0 minute"
+msgstr[2] "$0 de minute"
 
 #: server/net/server.cc
 msgid "Nobody of that name is playing in $0 now."
@@ -1733,6 +1781,10 @@ msgstr "Raportul despre $0 a ajuns la maeștrii de joc."
 msgid "Campus Martius is closed."
 msgstr "Câmpul lui Marte e închis."
 
+#: server/net/server.cc
+msgid "The fight in Campus Martius has started, so the heralds send nobody until it opens again."
+msgstr "Lupta din Câmpul lui Marte a început, așa că vestitorii nu mai trimit pe nimeni până la redeschidere."
+
 #: server/net/server.cc server/world/world.cc
 msgid "$0 has gone, so the duel's off."
 msgstr "$0 a plecat, așa că duelul se anulează."
@@ -1748,6 +1800,10 @@ msgstr "Provocările la duel vin prea repede."
 #: server/net/server.cc
 msgid "You're crafting too fast."
 msgstr "Se făurește prea repede."
+
+#: server/net/server.cc
+msgid "You're fishing too fast."
+msgstr "Se pescuiește prea repede."
 
 #: server/net/server.cc
 msgid "$0 is in a guild already."
@@ -1828,6 +1884,17 @@ msgstr "$1 a căzut în luptă cu $0."
 #: server/net/server.cc
 msgid "Campus Martius closes in a minute."
 msgstr "Câmpul lui Marte se închide într-un minut."
+
+#: server/net/server.cc
+msgid "The fight starts in $0 minute."
+msgid_plural "The fight starts in $0 minutes."
+msgstr[0] "Lupta începe peste $0 minut."
+msgstr[1] "Lupta începe peste $0 minute."
+msgstr[2] "Lupta începe peste $0 de minute."
+
+#: server/net/server.cc
+msgid "The lobbies have closed, and the fight has started."
+msgstr "Sălile de așteptare s-au închis, iar lupta a început."
 
 #: server/net/server.cc
 msgid "Campus Martius has closed."
@@ -2115,6 +2182,54 @@ msgstr "Deja se făurește ceva."
 #: server/world/world.cc
 msgid "You can make $0 from level $1 in $2."
 msgstr "Pentru $0 e nevoie de nivelul $1 în $2."
+
+#: server/world/world.cc
+msgid "There's nobody to fish."
+msgstr "Nu e nimeni care să pescuiască."
+
+#: server/world/world.cc
+msgid "You can't cast while you're using a skill."
+msgstr "Undița nu se poate arunca în timpul unei abilități."
+
+#: server/world/world.cc
+msgid "You're fishing already."
+msgstr "Deja se pescuiește."
+
+#: server/world/world.cc
+msgid "You need a fishing rod to fish."
+msgstr "Pentru pescuit e nevoie de o undiță."
+
+#: server/world/world.cc
+msgid "That's too far to cast."
+msgstr "E prea departe pentru aruncarea undiței."
+
+#: server/world/world.cc
+msgid "There's no water there."
+msgstr "Acolo nu e apă."
+
+#: server/world/world.cc
+msgid "No fish bite here."
+msgstr "Aici nu mușcă niciun pește."
+
+#: server/world/world.cc
+msgid "You cast your line."
+msgstr "Undița a fost aruncată."
+
+#: server/world/world.cc
+msgid "You're not fishing."
+msgstr "Nu se pescuiește acum."
+
+#: server/world/world.cc
+msgid "You reeled in before a fish bit."
+msgstr "Undița a fost scoasă înainte să muște un pește."
+
+#: server/world/world.cc
+msgid "Your bag is full, so you let the $0 go."
+msgstr "Rucsacul e plin, așa că a fost lăsat liber: $0."
+
+#: server/world/world.cc
+msgid "You caught $0."
+msgstr "Prins: $0."
 
 #: server/world/world.cc
 msgid "Nobody of that name is here."
@@ -2438,6 +2553,18 @@ msgid "You're level $0 in $1 now."
 msgstr "S-a ajuns la nivelul $0 în $1."
 
 #: server/world/world.cc
+msgid "A fish bites! Reel it in."
+msgstr "Mușcă un pește! Undița trebuie scoasă acum."
+
+#: server/world/world.cc
+msgid "The fish got away."
+msgstr "Peștele a scăpat."
+
+#: server/world/world.cc
+msgid "You stopped fishing."
+msgstr "Pescuitul s-a oprit."
+
+#: server/world/world.cc
 msgid "You stopped making $0."
 msgstr "Făurirea s-a oprit: $0."
 
@@ -2734,6 +2861,96 @@ msgstr[0] "o Poțiune de forță"
 msgstr[1] "$0 Poțiuni de forță"
 msgstr[2] "$0 de Poțiuni de forță"
 
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 17"
+msgid "Fishing Rod"
+msgstr "Undiță"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 17"
+msgid "a Fishing Rod"
+msgid_plural "$0 Fishing Rods"
+msgstr[0] "o Undiță"
+msgstr[1] "$0 Undițe"
+msgstr[2] "$0 de Undițe"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 18"
+msgid "Minnow"
+msgstr "Plevușcă"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 18"
+msgid "a Minnow"
+msgid_plural "$0 Minnows"
+msgstr[0] "o Plevușcă"
+msgstr[1] "$0 Plevuști"
+msgstr[2] "$0 de Plevuști"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 19"
+msgid "Herring"
+msgstr "Hering"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 19"
+msgid "a Herring"
+msgid_plural "$0 Herrings"
+msgstr[0] "un Hering"
+msgstr[1] "$0 Heringi"
+msgstr[2] "$0 de Heringi"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 20"
+msgid "Golden Eel"
+msgstr "Anghilă aurie"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 20"
+msgid "a Golden Eel"
+msgid_plural "$0 Golden Eels"
+msgstr[0] "o Anghilă aurie"
+msgstr[1] "$0 Anghile aurii"
+msgstr[2] "$0 de Anghile aurii"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 21"
+msgid "Ember Eel"
+msgstr "Anghilă de jar"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 21"
+msgid "an Ember Eel"
+msgid_plural "$0 Ember Eels"
+msgstr[0] "o Anghilă de jar"
+msgstr[1] "$0 Anghile de jar"
+msgstr[2] "$0 de Anghile de jar"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 22"
+msgid "Pale Eel"
+msgstr "Anghilă palidă"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 22"
+msgid "a Pale Eel"
+msgid_plural "$0 Pale Eels"
+msgstr[0] "o Anghilă palidă"
+msgstr[1] "$0 Anghile palide"
+msgstr[2] "$0 de Anghile palide"
+
 #. A skill's name.
 #: data/skills.txtpb
 msgctxt "skill 1"
@@ -2830,6 +3047,30 @@ msgstr "Ciclon"
 msgctxt "skill 14"
 msgid "Severing Moon"
 msgstr "Luna tăioasă"
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 17"
+msgid "Cast a Line"
+msgstr "Aruncarea undiței"
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 18"
+msgid "Wait for a Bite"
+msgstr "Pânda la pește"
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 19"
+msgid "Feel a Bite"
+msgstr "Mușcătura"
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 20"
+msgid "Reel In"
+msgstr "Scoaterea undiței"
 
 #. A part of the skills players design, a shape, an element or a modifier.
 #: data/skills.txtpb
@@ -3206,6 +3447,30 @@ msgstr "Făurirea unei lame de cenușă"
 msgctxt "recipe 9"
 msgid "Brew a Minor Health Potion"
 msgstr "Prepararea unei poțiuni mici de viață"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 10"
+msgid "Bind a Fishing Rod"
+msgstr "Legarea unei undițe"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 11"
+msgid "Brew a Health Potion"
+msgstr "Prepararea unei poțiuni de viață"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 12"
+msgid "Distil an Ember Eel"
+msgstr "Distilarea unei anghile de jar"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 13"
+msgid "Render a Golden Eel"
+msgstr "Topirea unei anghile aurii"
 
 #. A faction's name, in Latin, which may stay as it is.
 #: data/factions.txtpb

@@ -40,7 +40,10 @@ and it has a base in Campus Martius.
 | Field | Holds |
 |---|---|
 | `openings` | `hour` and `minute`, UTC |
-| `minutes` | How long each opening lasts |
+| `minutes` | How long the fight of each opening lasts |
+| `lobby_minutes` | How long the lobbies last from the opening, before the fight, or 0 for an opening that starts with the fight |
+| `lobby` | The room of each faction's lobby, a `Room` with `sides` walls round a middle whose corners are `size` metres out, `wall_height` and `wall_thickness` in metres, and `columns` pillars on a `ring` of that radius, `column_thickness` across and `column_height` tall |
+| `lobby_look` | The colours of the room's `wall`, `floor` and `column`, as `0xRRGGBBAA` |
 | `bases` | A `faction` id, and `x`, `z` in metres from the middle of the field, where its players enter and respawn |
 | `points` | Standards, with `id`, `name`, `x`, `z`, the `warden` boss kind that holds it at the opening and the `guardian` boss kind that holds it for a faction that takes it |
 | `towers` | A `faction`, `x`, `z` and its `kind`, the Tower, which has no `fight` |
@@ -50,12 +53,18 @@ and it has a base in Campus Martius.
 --8<-- "data/campus.txtpb"
 ```
 
-`ClosesAt`, `NextOpening`, `BaseOf` and `PointOf` in `common/content/campus.h` read the file for the
-servers, for the herald window, which shows the next opening, and for the clients, which name the
-standards.
+`OpeningAt`, `ClosesAt`, `NextOpening`, `BaseOf` and `PointOf` in `common/content/campus.h` read the
+file for the servers, for the herald window, which shows the next opening, and for the clients, which
+name the standards. `OpeningAt` gives the opening under way at a time as an `Opening`, with the
+second its fight starts (`fights`, 0 without lobbies) and the second it closes (`closes`), taking a
+game master's call where it lasts longer than the schedule's opening. `RoomOf` in
+`server/world/walking.h` turns the `lobby` into the walls and columns that hold players in, and the
+client's `Lobby` (`client/scenery/lobby.cc`) draws the same room as cubes on a cobbled floor, lifted
+above the highest ground inside it.
 
-Campus Martius opens at least once a day, at valid times of day, for between a minute and a day,
-with a base per faction at most, all for a faction. Standards have an id and a name, with ids
+Campus Martius opens at least once a day, at valid times of day, for a fight of a minute or more,
+with its lobbies and fight lasting a day at most together, and a base per faction at most, all for
+a faction. Standards have an id and a name, with ids
 unique (`common/content/campus.cc`). Across files, bases and towers are for factions in the factions
 file, and all bases, standards and towers stand inside the clearing of the field (`clearing` of
 Campus Martius in the [world file](world.md)). A standard has a warden and a guardian that are boss

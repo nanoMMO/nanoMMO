@@ -348,14 +348,22 @@ IslandShape ShapeFrom(const world::Land& land) {
                         .route = std::move(route),
                         .ford = channel.ford()});
   }
+  // A world without these parts, such as the empty one of a test or tool that
+  // reads no world file, keeps the numbers the code had before the file held
+  // them, which IslandShape's defaults are.
+  const IslandShape plain;
   return {
       .wading = land.wading(),
       .clearing = land.clearing(),
-      .clearing_fade = land.clearing_fade(),
-      .clearing_flat = land.clearing_flat(),
+      .clearing_fade =
+          land.has_clearing_fade() ? land.clearing_fade() : plain.clearing_fade,
+      .clearing_flat =
+          land.has_clearing_flat() ? land.clearing_flat() : plain.clearing_flat,
       .islet = land.islet(),
-      .causeway = {.width = land.causeway().width(),
-                   .height = land.causeway().height()},
+      .causeway = land.has_causeway()
+                      ? Causeway{.width = land.causeway().width(),
+                                 .height = land.causeway().height()}
+                      : plain.causeway,
       .warp = coast.warp(),
       .stretch = coast.has_stretch() ? coast.stretch() : 1.0f,
       .skerries = coast.skerries(),
@@ -385,8 +393,10 @@ IslandShape ShapeFrom(const world::Land& land) {
                 .size = size(trees.size()),
                 .tall_size = size(trees.tall_size()),
                 .giant_size = size(trees.giant_size()),
-                .lowest = trees.lowest(),
-                .highest = trees.highest()},
+                .lowest =
+                    land.has_trees() ? trees.lowest() : plain.trees.lowest,
+                .highest =
+                    land.has_trees() ? trees.highest() : plain.trees.highest},
       .rocks = {.spacing = rocks.spacing(),
                 .out = rocks.out(),
                 .boulders_out = rocks.boulders_out(),
@@ -397,14 +407,15 @@ IslandShape ShapeFrom(const world::Land& land) {
                 .most = rocks.most(),
                 .boulders = rocks.boulders(),
                 .rocky_boulders = rocks.rocky_boulders()},
-      .relief = {.height = relief.height(),
-                 .hills = relief.hills(),
-                 .peaks = relief.peaks(),
-                 .hill_scale = relief.hill_scale(),
-                 .peak_scale = relief.peak_scale(),
-                 .coast_falls = relief.coast_falls(),
-                 .sea_floor = relief.sea_floor(),
-                 .beach_top = relief.beach_top()},
+      .relief = land.has_relief() ? Relief{.height = relief.height(),
+                                           .hills = relief.hills(),
+                                           .peaks = relief.peaks(),
+                                           .hill_scale = relief.hill_scale(),
+                                           .peak_scale = relief.peak_scale(),
+                                           .coast_falls = relief.coast_falls(),
+                                           .sea_floor = relief.sea_floor(),
+                                           .beach_top = relief.beach_top()}
+                                  : plain.relief,
       .channels = std::move(channels),
   };
 }

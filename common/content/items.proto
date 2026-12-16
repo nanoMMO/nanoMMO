@@ -41,6 +41,7 @@ message Weapon {
   uint32 damage = 4;
 }
 
+// A fishing rod, and how far it casts, in metres.
 message Rod {
   float reach = 1;
 }
@@ -110,6 +111,8 @@ message Bone {
   optional uint32 color = 1;
 }
 
+// A fishing rod's look, its wood and its cork grip as 0xRRGGBBAA, brown and
+// cork when left out.
 message Pole {
   optional uint32 wood = 1;
   optional uint32 cork = 2;
@@ -154,6 +157,7 @@ message Item {
   Equip equip = 6;
   Use use = 7;
   repeated Roll rolls = 8;
+  // Fishes, as a rod.
   Rod rod = 9;
 }
 

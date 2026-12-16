@@ -28,12 +28,15 @@ are set with `-DNANOMMO_ANDROID_BUILD_TOOLS=` and `-DNANOMMO_ANDROID_TARGET=` at
 
 ```bash
 cmake --preset protoc && cmake --build --preset protoc
+cmake --preset release && cmake --build build --target nanommo_pack
 cmake --preset android
 cmake --build --preset android
 ```
 
 The `protoc` preset builds protobuf's compiler for the host in `build-protoc`, because a cross build
 runs the compiler on the build machine, as the web build does ([The client in a browser](web.md)).
+The `release` preset's `nanommo_pack` seals the content for the APK for the same reason, with the
+key of the Android build.
 The `android` preset cross-compiles the client and its libraries for `arm64-v8a` with the NDK
 toolchain file in `build-android`, ending with `build-android/bin/nanommo.apk`.
 
@@ -78,8 +81,9 @@ project's, and the version code is major × 1,000,000 + minor × 1,000 + patch (
   handler in front of raylib's notes the cancel, and `Fingers::Cancel()` (`client/platform/touch.h`) forgets
   the fingers that are down, which keeps the bar open and the player in place.
 
-The assets are the content, fonts and translations at their desktop paths, plus `tls/ca.crt` when
-the repository has one. The music and weather sound effects stay out, as in a browser, because
+The assets are the fonts and translations at their desktop paths, the content sealed in
+`content.pack` ([The content pack](content.md#the-content-pack)), which the `release` preset's
+`nanommo_pack` seals, and `tls/ca.crt` when the repository has one. The music and weather sound effects stay out, as in a browser, because
 their licences forbid redistribution. The APK is about 6.5 MB.
 
 The debug key suits an emulator and a phone in developer mode. A store needs a release key kept out
@@ -182,6 +186,7 @@ The servers, the protocol and the offline world are the same as on a computer.
 | You see | Why | Do |
 |---|---|---|
 | `This build runs protoc from NANOMMO_HOST_PROTOC` | `build-protoc` has no `protoc` yet | Build the `protoc` preset first |
+| `This build seals its content with NANOMMO_HOST_PACKER` | `build/bin` has no `nanommo_pack` yet | Build `nanommo_pack` with the `release` preset first |
 | CMake can't find `/build/cmake/android.toolchain.cmake` | `ANDROID_NDK_HOME` isn't set | Export it, then configure again |
 | `The APK takes the SDK's build tools` | `ANDROID_HOME` isn't set, or the SDK lacks those build tools or that platform | Export it, or fetch them with `sdkmanager` |
 | `Unrecognized option: --enable-native-access=ALL-UNNAMED` | `java` on the `PATH` is older than 17 | Put JDK 17 or newer first on the `PATH`, then build again |

@@ -151,6 +151,8 @@ struct Player {
   /// for nothing, and how long they've been at it.
   uint32_t crafting = 0;
   std::chrono::nanoseconds crafted{0};
+  /// Where the player's line is in the water, while they fish, how long
+  /// after the cast a fish bites, and how long the line has been out.
   std::optional<Place> fishing;
   std::chrono::nanoseconds bite{0};
   std::chrono::nanoseconds fished{0};
@@ -341,6 +343,7 @@ struct Event {
     kCraft,
     kCapture,
     kTower,
+    /// A fish caught, with its item and count.
     kCatch
   };
   Kind kind = Kind::kKill;
@@ -425,6 +428,9 @@ class World {
   /// their client.
   static constexpr float kGroundSight = 64.0f;
 
+  /// A fish bites from kSoonestBite after a cast up to kLatestBite at level 1
+  /// in fishing, sooner at higher levels, and gets away kReelTime after its
+  /// bite if the line isn't reeled in.
   static constexpr std::chrono::milliseconds kSoonestBite{3000};
   static constexpr std::chrono::milliseconds kLatestBite{15000};
   static constexpr std::chrono::milliseconds kReelTime{3000};
@@ -552,7 +558,13 @@ class World {
   /// Stops what the player's making, if anything, and they lose nothing.
   void StopCrafting(uint32_t id);
 
+  /// Casts the player's line into the water at the place, within their rod's
+  /// reach, where their land's biome has fish to catch, or the error says why
+  /// not, in words for the player.
   absl::Status Cast(uint32_t id, Place at);
+  /// Reels the player's line in, which after a bite catches one of the
+  /// biome's catches their level in fishing reaches, by weight, for its
+  /// experience, or the error says why not, in words for the player.
   absl::Status Reel(uint32_t id);
 
   /// The player uses one of what's in the slot of their bag, such as drinks a
@@ -668,6 +680,7 @@ class World {
   const Field* field() const { return field_.get(); }
   Field* field() { return field_.get(); }
 
+  /// Puts up walls and columns that players walk round, such as a lobby's.
   void Build(Built built) { built_ = std::move(built); }
 
   /// What the monsters cost in the last step.
@@ -784,9 +797,15 @@ class World {
   /// What the player's making goes on, and once it's taken its recipe's
   /// seconds, it's made, for experience in its profession.
   void Make(uint32_t id, Player& player, std::chrono::nanoseconds time);
+  /// Adds the experience to the player's profession, and says so when it
+  /// takes them up a level.
   void Train(uint32_t id, Player& player, recipes::Profession profession,
              uint32_t experience);
+  /// The player's line stays out, a fish bites once it's time, and gets away
+  /// if they're too slow.
   void Fish(uint32_t id, Player& player, std::chrono::nanoseconds time);
+  /// Starts the skill on the player for its move and fx, as the fishing
+  /// poses are skills without damage.
   void Pose(Player& player, uint32_t skill);
   /// Stops what the player's making, or their fishing, if anything, and says
   /// so.
@@ -837,6 +856,7 @@ class World {
   uint32_t next_monster_ = 1;
   /// In Campus Martius, its field's units.
   std::unique_ptr<Field> field_;
+  /// What's built on the land, which players walk round.
   Built built_;
   std::map<uint32_t, Npc> npcs_;
   uint32_t next_npc_ = 1;

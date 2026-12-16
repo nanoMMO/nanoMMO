@@ -68,6 +68,7 @@ absl::StatusOr<std::string> PackContent(const Content& content,
   skills.mutable_starting()->Add(content.skills.starting.begin(),
                                  content.skills.starting.end());
   skills.set_attack(content.skills.attack);
+  *skills.mutable_fishing() = content.skills.fishing;
   AddAll(content.skills.parts, *skills.mutable_parts());
   AddAll(content.skills.designs, *pack.mutable_designs());
   *pack.mutable_world() = content.world;
@@ -121,7 +122,8 @@ absl::StatusOr<Content> ReadPack(const std::string& path,
                                           pack.skills().starting().end()},
                              .attack = pack.skills().attack(),
                              .parts = Indexed(pack.skills().parts()),
-                             .designs = Indexed(pack.designs())},
+                             .designs = Indexed(pack.designs()),
+                             .fishing = pack.skills().fishing()},
                   .world = pack.world()};
   UseWorld(content.world);
   return content;

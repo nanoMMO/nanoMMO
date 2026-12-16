@@ -21,11 +21,13 @@ namespace nanommo {
 namespace {
 
 // The ways a player gets from one thing to the next, which paths follow.
-// ASKS_FOR and INTO aren't ways, as one item can't reach a recipe that takes
-// others, which a new player CRAFTS once they reach all.
+// ASKS_FOR, INTO and CATCHES aren't ways, as one item can't reach a recipe
+// that takes others, which a new player CRAFTS once they reach all, and a
+// land's water gives its catches to a player with a rod alone, who FISHES
+// them once they reach both.
 constexpr std::string_view kWays =
     "STARTS_IN|STARTS_WITH|KNOWS|GATE|SPAWNS|STANDS|DROPS|SUMMONS|GIVES|"
-    "REWARDS|TEACHES|NEXT|CRAFTS|MAKES|ENLISTS|FIGHTS_IN";
+    "REWARDS|TEACHES|NEXT|CRAFTS|MAKES|ENLISTS|FIGHTS_IN|FISHES|POSES";
 
 // Each label, and what it's called in a line of Unreachable's.
 struct Kind {
@@ -107,10 +109,13 @@ absl::StatusOr<std::set<std::string>> Reached(const smollergraph::Graph& graph,
   return Names(*reached);
 }
 
-// A recipe needs all it takes, where other things need one way in. A new player
-// crafts a recipe once they reach all its items, round after round since its
-// output may feed another, until a round crafts no new item.
-absl::Status Craft(const smollergraph::Graph& graph, Builder& add) {
+// A recipe needs all it takes, and a catch its land and a rod, where other
+// things need one way in. A new player crafts a recipe once they reach all its
+// items, and fishes up a catch once they reach its land and one of the rods,
+// round after round since an output or a catch may feed a recipe, until a
+// round adds neither.
+absl::Status Craft(const smollergraph::Graph& graph,
+                   const std::set<std::string>& rods, Builder& add) {
   absl::StatusOr<smollergraph::Result> inputs = smollergraph::Execute(
       graph, "MATCH (i:Item)-[:INTO]->(r:Recipe) RETURN r.name, i.name");
   if (!inputs.ok()) return inputs.status();
@@ -119,17 +124,41 @@ absl::Status Craft(const smollergraph::Graph& graph, Builder& add) {
   for (const std::vector<smollergraph::Cell>& row : inputs->rows) {
     takes[Text(row[0])].insert(Text(row[1]));
   }
+  absl::StatusOr<smollergraph::Result> waters = smollergraph::Execute(
+      graph, "MATCH (l:Land)-[:CATCHES]->(i:Item) RETURN i.name, l.name");
+  if (!waters.ok()) return waters.status();
+  // The lands whose water gives each item a new player hasn't caught yet.
+  std::map<std::string, std::set<std::string>> catches;
+  for (const std::vector<smollergraph::Cell>& row : waters->rows) {
+    catches[Text(row[0])].insert(Text(row[1]));
+  }
   while (true) {
     absl::StatusOr<std::set<std::string>> items = Reached(graph, "Item");
     if (!items.ok()) return items.status();
+    absl::StatusOr<std::set<std::string>> lands = Reached(graph, "Land");
+    if (!lands.ok()) return lands.status();
     std::vector<std::string> crafted;
     for (const auto& [recipe, needs] : takes) {
       if (std::ranges::includes(*items, needs)) crafted.push_back(recipe);
     }
-    if (crafted.empty()) break;
+    const bool rod = std::ranges::any_of(
+        rods, [&](const std::string& name) { return items->contains(name); });
+    std::vector<std::string> caught;
+    for (const auto& [item, in] : catches) {
+      if (rod && std::ranges::any_of(in, [&](const std::string& land) {
+            return lands->contains(land);
+          })) {
+        caught.push_back(item);
+      }
+    }
+    if (crafted.empty() && caught.empty()) break;
     for (const std::string& recipe : crafted) {
       add.Relationship(kNewPlayer, "CRAFTS", recipe);
       takes.erase(recipe);
+    }
+    for (const std::string& item : caught) {
+      add.Relationship(kNewPlayer, "FISHES", item);
+      catches.erase(item);
     }
   }
   return add.status();
@@ -269,8 +298,33 @@ absl::Status AddContentGraph(const Content& content,
     add.Relationship(recipe.name(), "MAKES",
                      content.items.by_id.at(recipe.output().item()).name());
   }
+
+  // What each land's water gives, by its biome, and the poses a player with a
+  // rod takes as they fish.
+  for (const world::Land& land : content.world.lands()) {
+    for (const world::Biome& biome : content.world.biomes()) {
+      if (biome.name() != land.biome()) continue;
+      for (const world::Catch& caught : biome.catches()) {
+        add.Relationship(land.name(), "CATCHES",
+                         content.items.by_id.at(caught.item()).name());
+      }
+    }
+  }
+  std::set<std::string> rods;
+  const skills::Fishing& fishing = content.skills.fishing;
+  for (const auto& [id, item] : content.items.by_id) {
+    if (!item.has_rod()) continue;
+    rods.insert(item.name());
+    for (const uint32_t pose :
+         {fishing.cast(), fishing.wait(), fishing.bite(), fishing.reel()}) {
+      if (pose != 0) {
+        add.Relationship(item.name(), "POSES",
+                         content.skills.by_id.at(pose).name());
+      }
+    }
+  }
   if (!add.status().ok()) return add.status();
-  return Craft(graph, add);
+  return Craft(graph, rods, add);
 }
 
 absl::StatusOr<std::vector<std::string>> Unreachable(

@@ -117,6 +117,8 @@ struct TreeSizes {
   Size tall_size;
   /// A tree at least the giants' smallest keeps room round its trunk.
   Size giant_size;
+  /// The heights in metres trees grow between, above the beach and below the
+  /// rock.
   float lowest = 1.0f;
   float highest = 11.0f;
 };
@@ -142,28 +144,48 @@ struct RockScatter {
   float rocky_boulders = 0.0f;
 };
 
+/// How the land rises and falls, in metres unless said.
 struct Relief {
+  /// The land's base height, how far the hills' noise lifts and sinks it, and
+  /// how high the squared noise of the peaks lifts it.
   float height = 3.0f;
   float hills = 7.0f;
   float peaks = 60.0f;
+  /// The size of a hill and of a mountain in the noise, above 0.
   float hill_scale = 90.0f;
   float peak_scale = 140.0f;
+  /// How far out, as a share of half the island, the land starts sinking
+  /// into the sea, over the next 0.4.
   float coast_falls = 0.55f;
+  /// What the coast, the skerries, the volcano's foot and the causeway's
+  /// sides fall to.
   float sea_floor = -12.0f;
+  /// The top of the beach, where the lowest terrace starts.
   float beach_top = 1.5f;
 };
 
+/// The causeway out to the islet, whose flat top is this wide and high in
+/// metres, falling to the sea floor over 8 m each side.
 struct Causeway {
   float width = 6.0f;
   float height = 1.2f;
 };
 
+/// A channel of sea cut through the island, a fjord or a river, in metres.
 struct Channel {
+  /// How far the bed reaches either side of the middle at the head, and
+  /// 160 m along from there.
   float narrowest = 3.0f;
   float widest = 15.0f;
+  /// How far past the bed the banks take to rise to the land, above 0.
   float banks = 14.0f;
+  /// The height of the bed, below the sea.
   float bed = -2.5f;
+  /// The line it follows from its head, the first place, or none for a fjord
+  /// the seed winds in from the coast to 70 m from the middle.
   std::vector<Place> route;
+  /// The depth the bed rises to where the town's four ways, continued out,
+  /// cross it, or 0 for no fords.
   float ford = 0.0f;
 };
 
@@ -176,11 +198,15 @@ struct IslandShape {
   float wading = 0.0f;
   /// How far the treeless middle goes, in metres.
   float clearing = 0.0f;
+  /// How far, in metres, the gentle middle takes to give way to the land's
+  /// own slopes, from 4 m inside the clearing, and the share of the hills'
+  /// height the middle keeps.
   float clearing_fade = 24.0f;
   float clearing_flat = 0.15f;
   /// How far across the islet off the south-east shore is, in metres, at the
   /// end of a causeway, or 0 for none.
   float islet = 0.0f;
+  /// The causeway out to the islet.
   Causeway causeway;
   /// How far, in metres, noise pushes the coast in and out, into bays and
   /// headlands.
@@ -208,7 +234,9 @@ struct IslandShape {
   Town town;
   TreeSizes trees;
   RockScatter rocks;
+  /// How the land rises and falls, apart from what the parts above add.
   Relief relief;
+  /// Fjords and rivers.
   std::vector<Channel> channels;
 };
 

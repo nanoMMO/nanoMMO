@@ -24,9 +24,11 @@ by the client from this file.
 | `look` | client | `icon` (a Font Awesome code point), `move`, `fx` and `stop_ms` |
 | `next`, `window_ms` | both | The skill that a second press within the window chains into, as Strike goes into Return Cut |
 
-The file also lists `starting`, the skills all players know from their first login, and `attack`,
-the swing on Space. A kind of NPC teaches the ids its `teaches` lists
-([Learning skills](gameplay.md#learning-skills)).
+The file also lists `starting`, the skills all players know from their first login, `attack`,
+the swing on Space, and `fishing`, whose `cast`, `wait`, `bite` and `reel` name the skills a player
+fishing takes the poses of ([Fishing](gameplay.md#fishing)). Those four are poses alone, which the
+world starts as fishing goes on, and the hotbar leaves them out. A kind of NPC teaches the ids its
+`teaches` lists ([Learning skills](gameplay.md#learning-skills)).
 
 ## The effect
 
@@ -75,7 +77,7 @@ The servers and the client refuse a file whose skills break these rules (`common
 | A skill has a `level` | Without one it would be everyone's from the start |
 | `hit_ms` is at most `cast_ms` | A skill lands before it's over |
 | `blows`, `strides` and the move's keys go forward in time and end within `cast_ms` | A swing's are checked against the weapon's own time instead |
-| `starting`, `attack` and each `next` name skills that exist | |
+| `starting`, `attack`, each `next` and the `fishing` poses name skills that exist | |
 | A part's `id` is from 1 to 255 | A designed skill's id holds its parts' ids, a byte each |
 
 A skill without its `effect` goes into the content hash, which makes a new look or name a client

@@ -12,15 +12,22 @@
 namespace nanommo {
 
 /// Campus Martius hours and bases in text format, or what's wrong, such as an
-/// unknown field, no openings, a bad time of day, a length of zero or over a
-/// day, or a base for no faction or two for one.
+/// unknown field, no openings, a bad time of day, a fight of zero minutes or
+/// lobbies and a fight over a day, or a base for no faction or two for one.
 absl::StatusOr<campus::Campus> ParseCampus(std::string_view text);
 
+/// An opening of Campus Martius, in UTC epoch seconds.
 struct Opening {
+  /// When its lobbies close and the fight starts, or 0 for an opening without
+  /// lobbies, which starts with the fight.
   int64_t fights = 0;
   int64_t closes = 0;
 };
 
+/// The opening Campus Martius is in at `now`, by its hours, including
+/// yesterday's past midnight, with the file's lobby minutes before the fight,
+/// or an admin call, whichever closes later. Empty when closed and the call
+/// is over.
 std::optional<Opening> OpeningAt(const campus::Campus& campus, int64_t now,
                                  Opening called = {});
 

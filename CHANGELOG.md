@@ -7,6 +7,58 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.21 (2026-12-16)
+
+The fourth live stream's code (https://www.youtube.com/watch?v=tH9uwdqIenw), with fishing, the Meadows river and lobbies before the fight in
+Campus Martius. The content hash and the protocol change, so clients and servers are built
+together, while MySQL stays at V22.
+
+- `--watch` reloads the looks of figures, items, monsters and skill effects, the town walls and
+  campfires, and the sounds of skills and of monsters' swings as their files are saved, which took
+  a restart before ([Content](docs/content.md#editing-with-the-game-open)).
+- The hills, peaks, coast and sea floor of a land, its causeway, the clearing round its middle, the
+  top of the beach and the heights trees grow between come from `relief`, `causeway`,
+  `clearing_fade`, `clearing_flat` and `trees` in `world.txtpb`, with the numbers the code had,
+  which leaves the islands as they were ([The world file](docs/world.md#fields-of-an-island)).
+- Fjords are `channels` of a land, which the seed winds in from the coast or a `route` of places
+  leads, with their own width, banks and bed, and a channel's `ford` raises its bed to wading depth
+  where the paths from the town cross it. A river runs through the Meadows from the north coast to
+  the south, bent round the west of the town and forded where the paths west and south of the town
+  cross it, in place of their two fjords ([The island](docs/island.md#channels-and-fords)).
+- Shoals of fish swim in the shallows near the camera, turning together, scatter from a player who
+  wades near and gather again after a while, with how many shoals a biome has and the colours of
+  their fish from its `shoals`, which the lava and the ooze go without.
+- Players with a Fishing Rod, bound from 8 bones, cast into water within 12 m of them, wait 3 to
+  15 s for a bite and reel it in within 3 s, which the server checks and draws from the catches of
+  the land's biome by weight and level, for experience in Fishing, a profession of its own. The
+  Meadows give Minnows, Herrings and Golden Eels, the Ashlands Ember Eels and the Crypt Pale Eels,
+  and Minnows and the eels go into three recipes of alchemy ([Fishing](docs/gameplay.md#fishing)).
+- Fishing shows a rod in the hand, a line to a float that bobs on a bite, a splash, and the cast,
+  the wait, the bite and the reel as poses, which `fishing` in `skills.txtpb` names.
+- The client writes its frame rate once a second to the file that `NANOMMO_FPS_FILE` names, for
+  tools such as a stream overlay ([Getting started](docs/getting-started.md#5-play)).
+- Content can be sealed with AES-256-GCM into one `content.pack`, which `nanommo_pack` makes from a
+  content folder with the build key and the client reads with `--pack`. Release, web and phone
+  builds (`NANOMMO_PACK_CONTENT`) seal the content at build time and ship the pack beside the
+  program in place of the content folder ([The content pack](docs/content.md#the-content-pack)).
+- Campus Martius opens with half an hour of lobbies before its half hour of fighting
+  (`lobby_minutes` in `campus.txtpb`), in a room of six walls and six columns per faction, which
+  holds its players until the fight starts and puts them at their base. `/battle` takes the lobby
+  minutes before the fight minutes, the battle board counts down the lobbies and shows how many
+  wait in each, and a herald sends players while the lobbies are open
+  ([Campus Martius](docs/gameplay.md#campus-martius)).
+- The NPCs by the gates of the Meadows and the Ashlands stand in front of the gates' steps, out of
+  their pillars.
+- The boss bar comes up for a boss the player picked, or for a hurt one within 30 m, and stays down
+  for one at full health that nobody picked.
+- A world read without a world file, as tests and tools read it, keeps the island the code had
+  before the file held its numbers, the content pack carries the poses of fishing, and the content
+  graph reaches the Fishing Rod, the fish, the eels' recipes and the fishing poses as a new player
+  can, through a `FISHES` way to the catches of the lands they reach once they can make a rod.
+- Tests cover the seal and the pack, fishing, lobbies and their room, walls and columns in a walk,
+  the Meadows river and its fords, the biomes' shoals and catches, and the lobby minutes of
+  `/battle`, and the Romanian translation has the new lines.
+
 ## 0.118.20 (2026-12-16)
 
 The third live stream's code, from "devlog - Coding Silently an MMO - Adding Features (no commentary)"

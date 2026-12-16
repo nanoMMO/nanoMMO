@@ -108,7 +108,7 @@ python3 -m http.server 8000 --bind 0.0.0.0
 | Input | Keys and mouse | Those, and on touch screens fingers, touch controls, a phone layout and a page text bar in `client/web/library_nanommo.js` ([Phones](phones.md)) |
 | Drawing | OpenGL 3.3, GLSL 3.30 | WebGL 2, GLSL ES 3.00, with `LoadGlsl` adding each shader's version line and precisions |
 | The frame | Our loop, raylib waiting in `WindowShouldClose` | Asyncify turns that wait into a yield to the browser, which draws the page |
-| Files | Beside the program | Content, fonts, translations and models preloaded into the page file system at the same paths |
+| Files | Beside the program | Fonts, translations and models preloaded into the page file system at the same paths, with the content sealed in `/content.pack` ([The content pack](content.md#the-content-pack)) |
 | A texture read back | In its own format | As RGBA bytes, the sole WebGL 2 pixel read (`FBO_READ_TEXTURE_AS_RGBA`) |
 | Bone matrices | Transposed by OpenGL, with its flag | Transposed on the CPU by our raylib patch, as raylib 6.2 does for one matrix there but not for an array |
 | The music | The licensed track in `client/assets/music`, when present | Left out, as its licence forbids redistribution |

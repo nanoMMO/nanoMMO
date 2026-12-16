@@ -17,12 +17,14 @@ class Battles {
   explicit Battles(Redis& redis) : redis_(redis) {}
 
   /// When the world's Campus Martius is called open until, in seconds since
-  /// the epoch, or 0 when nobody's called it.
+  /// the epoch, or 0 when nobody's called it, and into `fights`, when the
+  /// call's fight starts after its lobbies, or 0 for a call without them.
   absl::StatusOr<int64_t> Called(const std::string& world,
                                  int64_t* fights = nullptr);
 
   /// Calls the world's Campus Martius open until closes, in seconds since the
-  /// epoch, as scripts/campus.sh does.
+  /// epoch, as scripts/campus.sh does, with lobbies until `fights`, or none
+  /// for 0.
   absl::Status Call(const std::string& world, int64_t closes,
                     int64_t fights = 0);
 

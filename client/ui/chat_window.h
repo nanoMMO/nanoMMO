@@ -59,6 +59,10 @@ bool ShieldLine(std::string_view typed);
 /// other line.
 std::optional<uint32_t> BattleMinutes(std::string_view typed);
 
+/// For how many minutes a /battle line with two numbers opens Campus
+/// Martius's lobbies before its fight, the first, where 0 means none.
+/// std::nullopt for a line with one number or none, which keeps the campus
+/// file's.
 std::optional<uint32_t> LobbyMinutes(std::string_view typed);
 
 /// The time of day a typed /time line pins, as midnight, sunrise, noon, sunset

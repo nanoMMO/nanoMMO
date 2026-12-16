@@ -146,7 +146,10 @@ message Input {
   Report report = 39;
   // Sent once, like a skill to learn.
   Design design = 40;
+  // Casts a line into the water or reels it in, sent once.
   FishAction fish = 41;
+  // With battle, the minutes of Campus Martius's lobbies before its fight, or
+  // 0 for none. Without it, as long as the content has them.
   optional uint32 lobby = 42;
 }
 
@@ -244,6 +247,7 @@ message Player {
   // The faction they've sworn to, by its id in the factions file, or none,
   // which comes with their name.
   uint32 faction = 18;
+  // Where their line went into the water, while they fish.
   Point fishing = 19;
 }
 
@@ -783,10 +787,14 @@ message Battle {
   map<uint32, uint32> points = 3;
   map<uint32, uint32> score = 4;
   map<uint32, uint32> towers = 5;
+  // For an opening with lobbies, the seconds until its fight starts, which
+  // are 0 once it has.
   optional uint32 lobby = 6;
+  // The players waiting in each faction's lobby, by faction id.
   map<uint32, uint32> waiting = 7;
 }
 
+// A cast to a place in the water, or a reel.
 message FishAction {
   oneof action {
     Point cast = 1;

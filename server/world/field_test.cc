@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <map>
 #include <memory>
@@ -585,4 +586,39 @@ TEST(Field, TheScoreAddsUp) {
   // And each opening starts again from none.
   world.ResetField();
   EXPECT_TRUE(world.field()->score().empty());
+}
+
+TEST(Field, ALobbyIsARoomOfWallsWithColumnsRoundItsMiddle) {
+  nanommo::campus::Room room;
+  room.set_sides(6);
+  room.set_size(30.0f);
+  room.set_wall_thickness(1.2f);
+  room.set_columns(6);
+  room.set_ring(11.0f);
+  room.set_column_thickness(2.2f);
+  const nanommo::Built built = nanommo::RoomOf(room);
+
+  ASSERT_EQ(built.walls.size(), 6u);
+  for (const nanommo::Wall& wall : built.walls) {
+    EXPECT_NEAR(std::hypot(wall.from.x, wall.from.z), 30.0f, 1e-3f);
+    EXPECT_NEAR(std::hypot(wall.to.x, wall.to.z), 30.0f, 1e-3f);
+    EXPECT_FLOAT_EQ(wall.thickness, 1.2f);
+  }
+  ASSERT_EQ(built.columns.size(), 6u);
+  for (const nanommo::Column& column : built.columns) {
+    EXPECT_NEAR(std::hypot(column.at.x, column.at.z), 11.0f, 1e-3f);
+    EXPECT_FLOAT_EQ(column.radius, 1.1f);
+  }
+  // Its middle is open, its walls and columns hold players in and out.
+  const nanommo::Wall& wall = built.walls.front();
+  EXPECT_FALSE(nanommo::Blocks(built, 0.0f, 0.0f));
+  EXPECT_TRUE(nanommo::Blocks(built, (wall.from.x + wall.to.x) / 2.0f,
+                              (wall.from.z + wall.to.z) / 2.0f));
+  EXPECT_TRUE(nanommo::Blocks(built, built.columns.front().at.x,
+                              built.columns.front().at.z));
+
+  // Two sides make no room.
+  room.set_sides(2);
+  EXPECT_TRUE(nanommo::RoomOf(room).walls.empty());
+  EXPECT_TRUE(nanommo::RoomOf(room).columns.empty());
 }

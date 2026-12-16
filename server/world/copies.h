@@ -27,6 +27,7 @@ struct Copy {
   uint32_t owner = 0;
   /// How long it's had nobody in it.
   std::chrono::nanoseconds empty{0};
+  /// In Campus Martius, the faction whose lobby it is, or 0 for the field.
   uint32_t lobby = 0;
 };
 
@@ -98,10 +99,14 @@ class Copies {
   std::vector<Razing> TakeRazings();
 
   /// Campus Martius's field as it is when it opens, in the battle land's
-  /// copy, with a warden at each standard and none held.
+  /// copy, with a warden at each standard and none held, in its lobby phase
+  /// for an opening with lobbies, and in its fight for one without.
   void ResetField(bool lobby = false);
 
+  /// Takes the players in the lobbies to the field, each at their faction's
+  /// base, and starts the fight. Returns whom it took.
   std::vector<uint32_t> Muster();
+  /// How many players wait in each faction's lobby, by the faction's id.
   std::map<uint32_t, uint32_t> Waiting() const;
 
   /// Campus Martius's field, in the battle land's copy, with who holds each
@@ -120,6 +125,8 @@ class Copies {
   /// The copy of the land for the player, which for a dungeon it makes if
   /// they haven't one.
   uint32_t For(int land, uint32_t id);
+  /// The copy of the battle land holding the faction's lobby, which it makes,
+  /// with the campus file's room at its middle, if there's none yet.
   uint32_t Lobby(uint32_t faction);
   void Travel();
 

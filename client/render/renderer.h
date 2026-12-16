@@ -107,6 +107,9 @@ class Renderer {
   const std::vector<Cube>& ground() const { return ground_; }
   void set_ground(std::vector<Cube> ground) { ground_ = std::move(ground); }
 
+  /// Builds the figures, the fx and the monsters' bodies again from content
+  /// read again, with the world file's biomes and the towers' look, for a
+  /// change to show without a restart.
   void Reload(const Content& content);
 
   /// What the last Draw asked the GPU for: the terrain, the trees and the
@@ -165,6 +168,8 @@ class Renderer {
   void set_clear(float clear) { clear_ = clear; }
 
  private:
+  // Gives the figures the items' and skills' looks and builds each monster
+  // kind's body.
   void Dress(const Content& content);
   void UnloadTerrain();
   void BeginPreview(const Camera3D& camera) const;

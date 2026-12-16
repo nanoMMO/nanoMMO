@@ -36,7 +36,8 @@ const Figure* ShownBoss(const std::vector<Figure>& figures, uint32_t target) {
     if (figure.id == target) {
       return &figure;
     }
-    // A boss at full health isn't in a fight yet, so it gets no bar unless picked.
+    // A boss at full health isn't in a fight yet, so it gets no bar unless
+    // picked.
     if (you == figures.end() || figure.health >= figure.max_health) {
       continue;
     }

@@ -50,6 +50,9 @@ message TowerLook {
   float cut = 2;
 }
 
+// A faction's lobby, a room round the middle of its land, in metres, with a
+// wall per side between corners the size out from the middle, and columns on
+// a ring of that radius.
 message Room {
   uint32 sides = 1;
   float size = 2;
@@ -61,6 +64,7 @@ message Room {
   float column_height = 8;
 }
 
+// A lobby's colours, as 0xRRGGBBAA.
 message RoomLook {
   uint32 wall = 1;
   uint32 floor = 2;
@@ -77,6 +81,8 @@ message Campus {
   repeated Point points = 4;
   repeated Tower towers = 5;
   TowerLook tower_look = 6;
+  // How long each opening's lobbies last before its fight, which the minutes
+  // above count from, or 0 for none.
   uint32 lobby_minutes = 7;
   Room lobby = 8;
   RoomLook lobby_look = 9;

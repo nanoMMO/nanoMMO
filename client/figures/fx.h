@@ -114,8 +114,12 @@ class Fx {
   uint32_t seeds_ = 0;
   Shader light_;
   Model shard_;
+  // The skills of the fishing poses whose cast throws the line and whose
+  // bite dips the float.
   uint32_t casting_ = 0;
   uint32_t biting_ = 0;
+  // The players with a line out, as of the last update, for their lines and
+  // floats.
   std::vector<Figure> anglers_;
 };
 

@@ -2,10 +2,12 @@
 
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <string>
 
 #include "common/content/content.h"
 #include "common/terrain/lands.h"
+#include "common/terrain/terrain.h"
 #include "google/protobuf/text_format.h"
 #include "gtest/gtest.h"
 
@@ -212,6 +214,59 @@ TEST(World, RefusesCampfiresOutsideTheTownOrInTheLake) {
 TEST(World, IsInTheClientsHash) {
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   const uint64_t hash = nanommo::ClientHash(content);
+  // What a biome's water gives is the server's alone, and its fish are drawn.
+  content.world.mutable_biomes(0)->mutable_catches(0)->set_weight(1);
+  EXPECT_EQ(nanommo::ClientHash(content), hash);
+  content.world.mutable_biomes(0)->mutable_shoals()->set_count(1);
+  EXPECT_NE(nanommo::ClientHash(content), hash);
+  content = *nanommo::ReadContent(NANOMMO_CONTENT);
   content.world.mutable_lands(0)->mutable_town()->set_radius(20.0f);
   EXPECT_NE(nanommo::ClientHash(content), hash);
+}
+
+TEST(World, GivesEachBiomeItsShoalsAndCatches) {
+  const nanommo::world::World world = World();
+  std::map<std::string, nanommo::world::Biome> biomes;
+  for (const nanommo::world::Biome& biome : world.biomes()) {
+    biomes[biome.name()] = biome;
+  }
+  EXPECT_EQ(biomes.at("meadows").shoals().count(), 40);
+  EXPECT_EQ(biomes.at("meadows").shoals().colors_size(), 3);
+  EXPECT_EQ(biomes.at("meadows").shoals().colors(0), 0x3A4E4AFFu);
+  EXPECT_EQ(biomes.at("campus").shoals().count(), 24);
+  // No fish swim in the lava or the ooze.
+  EXPECT_TRUE(biomes.at("ashlands").shoals().colors().empty());
+  EXPECT_TRUE(biomes.at("crypt").shoals().colors().empty());
+
+  // The Meadows give more as a player's level in fishing goes up.
+  const nanommo::world::Biome& meadows = biomes.at("meadows");
+  ASSERT_EQ(meadows.catches_size(), 3);
+  for (int i = 0; i < meadows.catches_size(); ++i) {
+    EXPECT_EQ(meadows.catches(i).level(), static_cast<uint32_t>(i + 1));
+    EXPECT_GT(meadows.catches(i).weight(), 0u);
+    EXPECT_GT(meadows.catches(i).experience(), 0u);
+  }
+  EXPECT_EQ(biomes.at("ashlands").catches_size(), 1);
+  EXPECT_EQ(biomes.at("crypt").catches_size(), 1);
+  EXPECT_TRUE(biomes.at("campus").catches().empty());
+}
+
+TEST(World, ShapesAWorldWithoutAFileWithTheCodesNumbers) {
+  // A test or tool without a world file gets the island the code had before
+  // the file held its numbers.
+  const nanommo::IslandShape plain;
+  const nanommo::IslandShape shape =
+      nanommo::ShapeOf(nanommo::world::World(), 0);
+  EXPECT_EQ(shape.relief.hill_scale, plain.relief.hill_scale);
+  EXPECT_EQ(shape.relief.peak_scale, plain.relief.peak_scale);
+  EXPECT_EQ(shape.relief.sea_floor, plain.relief.sea_floor);
+  EXPECT_EQ(shape.causeway.width, plain.causeway.width);
+  EXPECT_EQ(shape.clearing_fade, plain.clearing_fade);
+  EXPECT_EQ(shape.clearing_flat, plain.clearing_flat);
+  EXPECT_EQ(shape.trees.lowest, plain.trees.lowest);
+  EXPECT_EQ(shape.trees.highest, plain.trees.highest);
+  // And the world file's own numbers where it has them.
+  nanommo::world::World world = World();
+  world.mutable_defaults()->mutable_relief()->set_hill_scale(45.0f);
+  EXPECT_EQ(nanommo::ShapeOf(world, 0).relief.hill_scale, 45.0f);
 }

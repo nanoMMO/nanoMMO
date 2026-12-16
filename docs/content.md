@@ -7,15 +7,15 @@ name its schema for editors and tools that check text protos and complete their 
 
 | File | Schema | Holds | Page |
 |---|---|---|---|
-| `world.txtpb` | `world.proto` | the lands, their gates and islands, and the biomes they look, sound and feel like | [The world file](world.md) |
+| `world.txtpb` | `world.proto` | the lands, their gates and islands, and the biomes they look, sound and feel like, with their fish and catches | [The world file](world.md) |
 | `monsters.txtpb` | `monsters.proto` | 9 kinds of monster, fixed homes, camps, the skeletons' body | [Monsters](monsters.md) |
 | `npcs.txtpb` | `npcs.proto` | 9 kinds of NPC, where each NPC stands | [NPCs](npcs.md) |
-| `items.txtpb` | `items.proto` | 13 items, the kit (`starting`), `retired` ids | [Items](items.md) |
-| `skills.txtpb` | `skills.proto` | 16 skills, `starting`, `attack` | [Skills](skills.md) |
+| `items.txtpb` | `items.proto` | 22 items, the kit (`starting`), `retired` ids | [Items](items.md) |
+| `skills.txtpb` | `skills.proto` | 20 skills, `starting`, `attack`, the poses of `fishing` | [Skills](skills.md) |
 | `quests.txtpb` | `quests.proto` | 3 quests | [Quests and recipes](quests.md) |
-| `recipes.txtpb` | `recipes.proto` | 3 recipes | [Quests and recipes](quests.md) |
+| `recipes.txtpb` | `recipes.proto` | 13 recipes | [Quests and recipes](quests.md) |
 | `factions.txtpb` | `factions.proto` | 3 factions | [Factions and Campus Martius](factions.md) |
-| `campus.txtpb` | `campus.proto` | Campus Martius hours, bases, standards, towers and their look | [Factions and Campus Martius](factions.md) |
+| `campus.txtpb` | `campus.proto` | Campus Martius hours and lobbies, bases, standards, towers, the lobby room and their looks | [Factions and Campus Martius](factions.md) |
 | `figures.txtpb` | `figures.proto` | the players' body parts, skins, hair colours and hairs | [Figures and the rig](characters.md) |
 | `rig.txtpb` | `rig.proto` | the skeleton, how it stands, idles, walks, runs and dies, `builds` | [Figures and the rig](characters.md) |
 
@@ -56,6 +56,8 @@ each land they lead to, the monsters and NPCs that stand in it, and its name tra
 | world servers, from the servers' download | `content` beside them |
 | world servers and bots, with `NANOMMO_CONTENT` set | that folder, which their images set to their own copy in `/usr/local/share/nanommo/content` |
 | client | the copy the build puts next to it |
+| client built with `NANOMMO_PACK_CONTENT` | `content.pack` next to it, sealed ([The content pack](#the-content-pack)) |
+| client with `--pack <file>` | that pack |
 | client with `--watch <folder>` | that folder, read again as its files are saved |
 
 `common/content/content.h` (`nanommo_content`) reads the folder with protobuf's `TextFormat`, which
@@ -77,6 +79,7 @@ entries share (`ById`, `common/content/checks.h`). Spawns and camps name a kind 
 - Campus Martius bases, standards and towers are for factions in the factions file and inside the
   clearing of the field, with standards held by boss kinds without adds and towers of a kind whose
   look is a tower.
+- The catches of a biome are items in the items file.
 
 ## Text and references
 
@@ -116,7 +119,8 @@ covers the following.
 - NPC kinds' ids, names, `talks`, looks and `teaches`.
 - Quests, recipes, factions and the campus file in full.
 - Skills without their `effect`.
-- The world file in full, from which the clients build the islands as the servers do.
+- The world file without its biomes' catches, which the servers alone read, from which the clients
+  build the islands as the servers do.
 
 The world registers the hash with Consul, and the login server lists it with the world. A client
 marks a world whose hash differs from its own and doesn't log in to it. Servers and client print
@@ -145,23 +149,54 @@ has its field's standards and towers and the player starts at the first base, in
 | A file fails to parse or to check | Keeps the content it had, and shows the error with its file and line in the events window and on standard error |
 | `world.txtpb` is among the saved files | Builds the land again behind the loading screen as well |
 
-The windows hold the content by reference, while the animator, the telegraphs and the hotbar are
-made again, which shows the rest without a restart. What the renderer and the sounds build as the
-client starts needs a restart.
+The windows hold the content by reference, while the client makes these again from the new content,
+which shows a saved file's changes without a restart.
 
-| File | Shows at once | After a restart |
+| Made again | What it holds |
+|---|---|
+| The animator, the telegraphs and the hotbar | Figures from the world, monsters' skills as drawn on the ground, the skills on the bar |
+| `Renderer::Reload` | The players' figures, the monsters' bodies, the skills' fx, the world file the land's meshes come from, and the towers' look |
+| `ItemPreviews::Reload` | The items' models in the bag |
+| `Soundboard`, `Casts::Swings` | The skills' sounds, and the sounds of the monsters' swings |
+
+| File | Shows at once | After the loading screen |
 |---|---|---|
-| `items.txtpb` | Names, stats and what an item adds, in the windows and in fights | Its look and its icon |
-| `monsters.txtpb` | Names, stats, tints and spawns | Bodies, and the sounds of swings |
+| `items.txtpb` | Names, stats and what an item adds, in the windows and in fights, its look and its model in the bag | |
+| `monsters.txtpb` | Names, stats, tints, spawns, bodies and the sounds of swings | |
 | `npcs.txtpb` | Names, lines and where they stand | |
 | `quests.txtpb`, `recipes.txtpb` | All they hold, with the marks over quest givers | |
-| `skills.txtpb` | Numbers in the hotbar, the trainer window and fights | Effects as drawn, and their sounds |
+| `skills.txtpb` | Numbers in the hotbar, the trainer window and fights, effects as drawn and their sounds | |
 | `factions.txtpb`, `campus.txtpb` | All they hold | |
-| `world.txtpb` | The sky and the weather at once, the land's shape and colours after the loading screen | Town walls and campfires |
-| `figures.txtpb`, `rig.txtpb` | | The figures, which the renderer builds once |
+| `world.txtpb` | The sky and the weather | The land's shape and colours, town walls, campfires and shoals |
+| `figures.txtpb`, `rig.txtpb` | The figures | |
 
 Taking away an item, skill, quest or NPC kind that the player holds or has open can crash the
 client, which looks them up by id, while changing and adding entries is safe.
+
+## The content pack
+
+A release, web or phone client reads its content from `content.pack`, one sealed file beside the
+program, in place of the folder of text files, which keeps the content from being read or changed in
+a text editor. `common/content/pack.h` (`nanommo_content_pack`) holds `PackContent`, which seals
+loaded content, and `ReadPack`, which opens a pack into the same `Content` and puts its world in
+`Lands()` as `ReadContent` does.
+
+| Part | What it is |
+|---|---|
+| `pack.proto` | `nanommo.pack.Pack`, the eleven files' messages in one, with the designed skills, in protobuf's binary format |
+| The seal | AES-256-GCM (`common/content/seal.h`), a random 12-byte nonce, then the ciphertext, then the 16-byte tag, with OpenSSL on computers and phones and Web Crypto in a browser (`seal_web.cc`), which a page has on `https://` or `localhost` |
+| The build key | `NANOMMO_CONTENT_KEY`, 64 lower-case hex digits, which a configure without one fills in at random and keeps in the CMake cache. CMake writes it to `build/content.key` and compiles it into the client (`KeyFromHex`) |
+| `nanommo_pack <content folder> <key file> <pack>` | Reads and checks the folder as `ReadContent` does, seals it, opens the pack again and checks that its client hash is the folder's |
+| `NANOMMO_PACK_CONTENT` | A CMake option, on by default with `NANOMMO_PACKAGE` and in Emscripten and Android builds, which seals `data/` into `bin/content.pack` as the client builds and ships the pack in place of the `content` folder, in the release archive, the page's preloaded files and the APK's assets |
+| `--pack <file>` | The client reads that pack, given first on its command line, before the other words |
+
+The Android build can't run the `nanommo_pack` it cross-compiles, and seals with
+`NANOMMO_HOST_PACKER`, which the `android` preset sets to `build/bin/nanommo_pack` from the
+`release` preset, so that preset builds first. The web build makes `nanommo_pack` for Node
+(`-sENVIRONMENT=node -sNODERAWFS=1`), which seals with Node's Web Crypto. A pack sealed with another
+build's key, or with a byte changed, fails the tag, and the client stops at start with the pack's
+path and the reason. The key sits in the client, where a determined reader can find it, so the
+servers' own content and checks stay what decides the game.
 
 ## Checked as a graph
 
@@ -179,17 +214,17 @@ gets from one to the next.
 | Group | Names |
 |---|---|
 | Labels | `Player`, `Land`, `Monster`, `Npc`, `Quest`, `Item`, `Skill`, `Recipe`, `Faction` |
-| Ways | `STARTS_IN`, `STARTS_WITH`, `KNOWS`, `GATE`, `SPAWNS`, `STANDS`, `DROPS`, `SUMMONS`, `GIVES`, `REWARDS`, `TEACHES`, `NEXT`, `CRAFTS`, `MAKES`, `ENLISTS` (herald to faction), `FIGHTS_IN` (faction with a base to Campus Martius, which has no gate) |
-| Not ways | `ASKS_FOR` (quest to its monster), `INTO` (item to a recipe that takes it) |
+| Ways | `STARTS_IN`, `STARTS_WITH`, `KNOWS`, `GATE`, `SPAWNS`, `STANDS`, `DROPS`, `SUMMONS`, `GIVES`, `REWARDS`, `TEACHES`, `NEXT`, `CRAFTS`, `MAKES`, `ENLISTS` (herald to faction), `FIGHTS_IN` (faction with a base to Campus Martius, which has no gate), `FISHES` (new player to a catch), `POSES` (an item with a `rod` to the skills of `fishing`) |
+| Not ways | `ASKS_FOR` (quest to its monster), `INTO` (item to a recipe that takes it), `CATCHES` (land to an item its biome's water gives) |
 
 - Campus Martius `SPAWNS` the standards' wardens and guardians and the towers' kind, which no spawn
   in the monsters file has.
 - A path reaches a node through one way in, while a recipe needs all of its inputs, so
   `AddContentGraph` ends in rounds. A round asks for the items a new player reaches, by the shortest
   paths `Unreachable` uses, and adds a `CRAFTS` from the new player to each recipe whose inputs are
-  all reached, which reaches what it `MAKES`. Rounds repeat until one adds no new recipe, since an
-  output can feed another recipe, as the Bone Sword feeds the Ash Blade. The game's recipes take two
-  rounds, plus a third that adds no recipe.
+  all reached, which reaches what it `MAKES`, and a `FISHES` to each catch of a land reached, once a
+  rod is reached too. Rounds repeat until one adds no recipe or catch, since an output or a catch
+  can feed another recipe, as the Bone Sword feeds the Ash Blade and Minnows a Health Potion.
 - `Unreachable` lists nodes that no path from a new player reaches, and quests whose monster is out
   of reach, so a faction whose herald stands in no land shows as "Victoria, a faction". The test on
   the game's content expects none.

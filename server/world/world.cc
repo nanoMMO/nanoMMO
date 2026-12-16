@@ -192,6 +192,8 @@ int LevelIn(const Player& player, recipes::Profession profession) {
   return LevelFor(experience).number;
 }
 
+// What the water of the player's land gives at their level in fishing, the
+// catches with a weight from the land's biome.
 std::vector<world::Catch> Catchable(const Player& player) {
   std::vector<world::Catch> catchable;
   const int level = LevelIn(player, recipes::FISHING);

@@ -33,6 +33,8 @@ struct SkillTable {
   uint32_t attack = 0;
   std::map<uint32_t, skills::Part> parts;
   std::map<uint32_t, skills::Skill> designs;
+  /// The skills whose moves a player fishing takes, which the hotbar leaves
+  /// out.
   skills::Fishing fishing;
 };
 

@@ -29,6 +29,8 @@ struct WorldRegistration {
   /// since the epoch, while it's open, or 0.
   bool campus = false;
   int64_t closes = 0;
+  /// When its lobbies close and the fight starts, in seconds since the epoch,
+  /// or 0 for an opening without lobbies or while it's closed.
   int64_t fights = 0;
 };
 
@@ -38,6 +40,8 @@ struct CampusListing {
   std::string host;
   uint16_t port = 0;
   int64_t closes = 0;
+  /// When its fight starts after its lobbies, in seconds since the epoch, or
+  /// 0 without lobbies.
   int64_t fights = 0;
 };
 

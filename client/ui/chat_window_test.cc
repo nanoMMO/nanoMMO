@@ -88,6 +88,28 @@ TEST(ChatWindow, CallsCampusMartiusOpenOnSlashBattle) {
   EXPECT_EQ(nanommo::BattleMinutes("battle"), std::nullopt);
 }
 
+TEST(ChatWindow, TakesTheLobbyMinutesBeforeTheFightMinutes) {
+  EXPECT_EQ(nanommo::BattleMinutes("/battle 10 30"), 30u);
+  EXPECT_EQ(nanommo::LobbyMinutes("/battle 10 30"), 10u);
+  EXPECT_EQ(nanommo::LobbyMinutes("/battle 0 30"), 0u);
+  // With one number, the lobbies last as long as the campus file says.
+  EXPECT_EQ(nanommo::LobbyMinutes("/battle 30"), std::nullopt);
+  EXPECT_EQ(nanommo::LobbyMinutes("/battle"), std::nullopt);
+  EXPECT_EQ(nanommo::BattleMinutes("/battle 10 soon"), std::nullopt);
+  EXPECT_EQ(nanommo::LobbyMinutes("/battle soon 30"), std::nullopt);
+  EXPECT_EQ(nanommo::BattleMinutes("/battle 1 2 3"), std::nullopt);
+  EXPECT_EQ(nanommo::LobbyMinutes("/battle 1 2 3"), std::nullopt);
+
+  nanommo::protocol::Input input;
+  ASSERT_TRUE(nanommo::GameMasterLine("/battle 5 20", input));
+  EXPECT_EQ(input.battle(), 20u);
+  ASSERT_TRUE(input.has_lobby());
+  EXPECT_EQ(input.lobby(), 5u);
+  nanommo::protocol::Input usual;
+  ASSERT_TRUE(nanommo::GameMasterLine("/battle 20", usual));
+  EXPECT_FALSE(usual.has_lobby());
+}
+
 TEST(ChatWindow, SetsTheTimeOfDayAfterSlashTime) {
   const auto day = [](std::string_view typed) {
     return nanommo::TimeLine(typed).value().day();

@@ -45,10 +45,16 @@ look at a land.
 |---|---|---|---|---|
 | `wading` | m | 0.4 | terrain | how deep into the sea players wade |
 | `clearing` | m | 16 | terrain, content checks | the treeless middle, and the Campus Martius field its bases, standards and towers stand in |
+| `clearing_fade`, `clearing_flat` | m, share | 24, 0.15 | terrain | how far the gentle middle takes to give way to the land's own slopes, from 4 m inside the clearing, and the share of the hills' height the middle keeps |
 | `islet` | m | 0 | terrain | the islet off the south-east shore at the end of a causeway |
+| `causeway.width`, `causeway.height` | m | 6, 1.2 | terrain | the causeway's flat top, this wide and this high, which falls to the sea floor over 8 m each side |
+| `relief.height`, `relief.hills`, `relief.peaks` | m | 3, 7, 60 | terrain | the land's base height, how far the hills' noise lifts and sinks it, and how high the squared noise of the peaks lifts it |
+| `relief.hill_scale`, `relief.peak_scale` | m | 90, 140 | terrain | the size of a hill and of a mountain in the noise, above 0 |
+| `relief.coast_falls` | share of half the island | 0.55 | terrain | how far out the land starts sinking into the sea, over the next 0.4 |
+| `relief.sea_floor` | m | −12 | terrain | the height of the sea floor, which the coast, the skerries, the volcano's foot and the causeway's sides fall to |
+| `relief.beach_top` | m | 1.5 | terrain | the top of the beach, where the lowest terrace starts |
 | `coast.warp` | m | 0 | terrain | how far noise pushes the coast in and out, past about 110 m |
 | `coast.stretch` | ratio | 1 | terrain | longer from north-west to south-east than across |
-| `coast.fjords` | count | 0 | terrain | winding channels of sea from the coast to 70 m out |
 | `coast.skerries` | m | 0 | terrain | rocks and islets off the coast |
 | `ridges` | m | 0 | terrain | sharp ridges over the hills |
 | `terraces` | m | 0 | terrain | level shelves this far apart |
@@ -66,13 +72,26 @@ look at a land.
 | `town.palisade` | | none | client | the wall's kind, logs in bundles of `bundle`, `stake_gap` apart, leaning `lean` and fanning `fan` radians, `stake` tall |
 | `town.campfires` | places | none | client | campfires inside the wall |
 | `trees.tall`, `trees.giants` | share | 0.08, 0.01 | terrain | the shares of trees that grow tall and into giants, outside an old wood |
+| `trees.lowest`, `trees.highest` | m | 1, 11 | terrain | the heights trees grow between, above the beach and below the rock |
 | `trees.size`, `trees.tall_size`, `trees.giant_size` | times a usual tree | 1.15 + 0.7, 2.1 + 0.8, 3.5 + 2.5 | terrain | `smallest` and `spread`, as a die rolls them. A tree at least `giant_size.smallest` keeps 1.5 m of room round its trunk |
 | `rocks.spacing` | m | 4 | terrain | the grid squares, at most one rock in each, or 0 for no rocks |
 | `rocks.out`, `rocks.boulders_out` | m | 8, 14 | terrain | how far past the clearing or the town wall rocks and boulders start |
 | `rocks.chance`, `steep`, `high`, `coast`, `most` | share | 0.03, 0.35, 0.2, 0.22, 0.85 | terrain | a square's chance of a rock, and how much more it is on steep, high or coastal ground, up to `most` |
 | `rocks.boulders`, `rocky_boulders` | share | 0.1, 0.25 | terrain | the share of rocks that are boulders, and how much more on rocky ground |
 | `stones` (`color`, `top`, `top_share`, `foot`, `foot_share`) | colour, share | none | client | the colours `GrowRock` gives a land's rocks, boulders and campfire stones |
+| `channels` | | none | terrain | channels of sea cut through the island, below |
 
+A land's `channels` are fjords and rivers ([Channels and fords](island.md#channels-and-fords)). A
+channel sets all of its numbers, as protobuf reads one left out as 0, and a channel's numbers are
+the same for each seed.
+
+| Field | Unit | Meaning |
+|---|---|---|
+| `narrowest`, `widest` | m | how far the bed reaches either side of the channel's middle at its head, and 160 m along from there |
+| `banks` | m | how far past the bed the banks take to rise to the land |
+| `bed` | m | the height of the bed, below the sea |
+| `route` | places | the line the channel follows from its head, its first place, or none for a fjord that the seed winds in from the coast to its head 70 m from the middle, about evenly round the island with the land's other fjords |
+| `ford` | m | the depth under the sea that the bed rises to where the town's four ways in, continued out across the island, cross the channel, or 0 for none, in a land with a town |
 ## An example
 
 The Ashlands are ragged and ridged, under a volcano whose crater holds lava, with players kept out
@@ -98,6 +117,8 @@ A biome holds what a land looks, sounds and feels like, which lands name and can
 | `weather` | server | The weathers it gets, each with a `weight` out of their sum |
 | `climate` | client | What the client does with the weather and what lives there, below |
 | `ambience` | client | How loud the `wind`, `lava` and `drips` are at rest, which the climate's weather adds to |
+| `shoals` | client | How many shoals of fish swim in its shallows (`count`) and the colours their fish take, one per shoal, as 0xRRGGBBAA (`colors`). A biome without colours has no fish ([Fish](island.md#fish)) |
+| `catches` | server | What its water gives a player fishing, each an `item` with a `weight` out of the sum of those the player's level reaches, the `level` in Fishing it takes and the `experience` it gives ([Fishing](gameplay.md#fishing)). The client hash leaves them out |
 
 | Climate | What the client does |
 |---|---|
@@ -150,7 +171,8 @@ The terrain test pins a fingerprint of the round island's heights and trees.
   a dungeon without a gate, which is its way out.
 - A sky colour without three numbers, fog that doesn't go out from 0, a biome with one or two of
   dawn, dusk and night, a chord without three notes, or a biome without a weather of a weight above 0.
-- A number below zero, apart from places and a lake's bed, and a `coast.stretch` of 0.
+- A number below zero, apart from places, the bed of a lake or a channel and the sea floor, a
+  `coast.stretch` of 0, and hills or peaks whose noise has a size of 0.
 - Tall trees and giants that add up to more than all of a land's trees, or of its old wood's.
 - A campfire where the lake can be, at whatever angle a seed puts it, or outside the town's wall at
   its nearest.

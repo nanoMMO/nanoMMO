@@ -121,8 +121,9 @@ recomputed.
 
 #### Fx
 
-A skill's fx (`Fx` in `skills.proto`) have a `kind`, a place `at` (`PLAYER` feet, `BLADE` tip, or
-`TARGET` feet, skipped without a target), `from_ms` and `for_ms` into the skill, a `color`, a `size`
+A skill's fx (`Fx` in `skills.proto`) have a `kind`, a place `at` (`PLAYER` feet, `BLADE` tip,
+`TARGET` feet, skipped without a target, or `FLOAT`, where a player fishing has their line in the
+water, skipped while they're not), `from_ms` and `for_ms` into the skill, a `color`, a `size`
 in metres, a `count`, and an `up` offset (a cut across a monster's chest is a metre up).
 
 | Kind | What it draws |
@@ -142,6 +143,7 @@ in metres, a `count`, and an `up` offset (a cut across a monster's chest is a me
 | `GHOSTS` | `count` see-through copies of the player in the colour, each 1/20 s behind the one before, drawn after solids |
 | `FLASH` | the caster's view tinted towards the colour and back, for the caster alone, since a crowd's would not stop |
 | `ZOOM` | the caster's camera in by `size` metres and back, stopping short of what it looks at |
+| `SPLASH` | a ring spreading `size` metres over the water and `count` drops thrown up that fall back, for a line landing and a fish biting |
 
 - Fx are computed from the time since the cast began, with pseudo-random numbers seeded per cast,
   which makes them identical at all frame rates and in captures. A cast is kept until its last fx
@@ -304,6 +306,7 @@ sound files for them out of the repo.
 | `SLASH` | hiss, snap and ring per cut |
 | `GHOSTS` | tearing air |
 | `FLASH` | crack and thump |
+| `SPLASH` | plop, hiss and drips, lower for a bigger splash |
 
 - A gate plays a sound rising two octaves as the cover comes down, or a teleport sound effect from
   `client/assets/sounds/` where one exists, as loud as the synthesised one at its peak. Arriving and
