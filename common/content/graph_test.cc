@@ -140,8 +140,8 @@ TEST(ContentGraph, ARecipeNeedsAllItTakes) {
 TEST(ContentGraph, RefusesAnItemThatGoesBackIntoItself) {
   // Breaking a Bone Sword gives a Leather Cap, which goes into nothing.
   Content content = GamesContent();
-  recipes::Recipe& breaks = content.recipes[4];
-  breaks.set_id(4);
+  recipes::Recipe& breaks = content.recipes[99];
+  breaks.set_id(99);
   breaks.set_name("Break a Bone Sword");
   recipes::ItemCount* sword = breaks.add_inputs();
   sword->set_item(13);
