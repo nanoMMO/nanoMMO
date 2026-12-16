@@ -82,6 +82,7 @@ struct Figure {
   float lean_yaw = 0.0f;
   /// How lit up it is from a blow just landed, from 0 to 1.
   float flash = 0.0f;
+  float dissolve = 0.0f;
   protocol::Motion from = protocol::MOTION_IDLE;
   /// While a motion is a skill's, which skill, by its id in the skills file.
   uint32_t from_skill = 0;
@@ -134,6 +135,9 @@ class Animator {
   static constexpr float kFollowRate = 15.0f;
 
   static constexpr float kTurnRate = 4.0f * std::numbers::pi_v<float>;
+
+  static constexpr float kLieStill = 0.5f;
+  static constexpr float kCrumble = 1.0f;
 
   std::vector<Figure> Update(const protocol::World& world, float seconds);
 

@@ -153,6 +153,11 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
   std::map<uint32_t, Figure> monsters;
   std::map<uint32_t, Figure> npcs;
   std::vector<Figure> figures;
+  const auto& death = content_.rig.death().keys();
+  const float fallen =
+      (death.empty() ? 0.0f
+                     : static_cast<float>(death.rbegin()->at_ms()) / 1000.0f) +
+      kLieStill;
   for (const protocol::Player& player : world.players()) {
     Figure figure =
         Follow(players_, player, player.skill(), player.casts(), seconds);
@@ -202,6 +207,10 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
     if (figure.faction_color.a != 0) {
       figure.color = figure.faction_color;
     }
+    figure.dissolve =
+        figure.to == protocol::MOTION_DEAD && !figure.tower
+            ? std::clamp((figure.to_time - fallen) / kCrumble, 0.0f, 1.0f)
+            : 0.0f;
     monsters[monster.id()] = figure;
     figures.push_back(std::move(figure));
   }
