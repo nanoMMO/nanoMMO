@@ -57,9 +57,15 @@ else()
   target_link_libraries(nanommo_content_pack PRIVATE OpenSSL::Crypto)
 endif()
 
-if(NOT NANOMMO_CLIENT_ONLY)
+if(NOT ANDROID)
   add_executable(nanommo_pack pack_main.cc)
   target_link_libraries(nanommo_pack PRIVATE nanommo_content_pack)
+endif()
+if(EMSCRIPTEN)
+  target_link_options(nanommo_pack PRIVATE
+    -sENVIRONMENT=node -sNODERAWFS=1 -sEXIT_RUNTIME=1 -sALLOW_MEMORY_GROWTH=1
+    -sSTACK_SIZE=1048576 -sASYNCIFY_STACK_SIZE=65536
+  )
 endif()
 
 add_executable(nanommo_content_tests content_test.cc campus_test.cc world_test.cc

@@ -115,6 +115,8 @@ constexpr float kSetOff = 0.5f;
 constexpr nanommo::ContentKey kContentKey =
     nanommo::KeyFromHex(NANOMMO_CONTENT_KEY).value();
 
+constexpr bool kPackedContent = NANOMMO_PACK_CONTENT;
+
 }  // namespace
 
 int main(int argc, char* argv[]) {
@@ -143,9 +145,13 @@ int main(int argc, char* argv[]) {
   };
   std::optional<Waiting> waiting;
 
+  std::optional<std::string> pack = args.pack;
+  if (kPackedContent && !pack && !args.watch) {
+    pack = nanommo::AppFolder() + "content.pack";
+  }
   absl::StatusOr<nanommo::Content> content =
-      args.pack
-          ? nanommo::ReadPack(*args.pack, kContentKey)
+      pack
+          ? nanommo::ReadPack(*pack, kContentKey)
           : nanommo::ReadContent(args.watch.value_or(nanommo::ContentFolder()));
   if (!content.ok()) {
     std::cerr << "nanommo client: " << content.status() << "\n";
