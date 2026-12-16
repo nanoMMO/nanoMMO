@@ -15,6 +15,7 @@
 #include <sstream>
 #include <string>
 
+#include "client/render/glsl.h"
 #include "common/spider/body.h"
 #include "common/spider/walker.h"
 
@@ -33,34 +34,13 @@ Vector3 ToScreen(const double* p) {
           static_cast<float>(-p[1])};
 }
 
-// A light from above and to the side, with enough of it everywhere that the
-// side in shadow still shows its shape.
-constexpr const char* kVertex = R"(#version 330
-in vec3 vertexPosition;
-in vec3 vertexNormal;
-uniform mat4 mvp;
-uniform mat4 matNormal;
-out vec3 normal;
-void main() {
-  normal = normalize((matNormal * vec4(vertexNormal, 0.0)).xyz);
-  gl_Position = mvp * vec4(vertexPosition, 1.0);
-})";
-constexpr const char* kFragment = R"(#version 330
-in vec3 normal;
-uniform vec4 colDiffuse;
-out vec4 color;
-void main() {
-  float light = max(dot(normalize(normal), normalize(vec3(0.4, 1.0, 0.3))), 0.0);
-  color = vec4(colDiffuse.rgb * (0.45 + 0.55 * light), colDiffuse.a);
-})";
-
 class Painter {
  public:
   Painter()
       : sphere_(GenMeshSphere(1, 16, 16)),
         cylinder_(GenMeshCylinder(1, 1, 16)) {
     material_ = LoadMaterialDefault();
-    material_.shader = LoadShaderFromMemory(kVertex, kFragment);
+    material_.shader = LoadGlslFiles("spider.vert", "spider.frag");
   }
   ~Painter() {
     UnloadMesh(sphere_);
