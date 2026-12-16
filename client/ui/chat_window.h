@@ -8,6 +8,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #include "client/platform/touch.h"
 #include "common/content/content.h"
@@ -33,6 +34,11 @@ std::optional<std::string> WarName(std::string_view typed);
 /// and a space: yes or no to the one who asked, yield, or, with a name, asks
 /// that player. Nothing, for any other line.
 std::optional<protocol::DuelAction> DuelLine(std::string_view typed);
+
+/// Who a typed /report line reports, by the name after it, and what they did,
+/// in the words after that, or std::nullopt for another line. The server checks
+/// the words, which keeps a report missing them from going to the world.
+std::optional<protocol::Report> ReportLine(std::string_view typed);
 
 /// Where a line typed in the chat asks to be taken, when it's /tp and two
 /// numbers, east and south in metres, as the map has them in its corner.
@@ -67,6 +73,16 @@ std::optional<protocol::SetWeather> WeatherLine(std::string_view typed);
 /// degrees from north. Nothing, for any other line.
 std::optional<protocol::SetWeather> WindLine(std::string_view typed);
 
+std::optional<protocol::Give> GiveLine(std::string_view typed);
+
+std::optional<uint32_t> GoldAmount(std::string_view typed);
+
+std::optional<std::string> SkillName(std::string_view typed);
+
+/// Who a typed /mute line keeps from talking, and for how many minutes, from 1
+/// to 1440, or std::nullopt for another line.
+std::optional<protocol::Mute> MuteLine(std::string_view typed);
+
 /// Puts what a line typed in the chat asks a game master's client to do into
 /// the input, and says whether it was one of their commands. A player who
 /// isn't a game master has none, and their line is said as it is.
@@ -84,6 +100,11 @@ class ChatWindow {
 
   /// With the game masters' commands in /help, or without.
   void set_game_master(bool game_master) { game_master_ = game_master; }
+  void ShowHelp() { help_ = true; }
+
+  /// With the game's events among the lines, or without, while they have a
+  /// window of their own.
+  void set_events(bool events) { events_ = events; }
 
   /// Draws the lines in their place, or the button in its own while closed,
   /// with server sentences and content names in the language in use. Returns
@@ -92,9 +113,14 @@ class ChatWindow {
                                    const Content& content, const Box& home,
                                    const Box& button);
 
-  /// How many of the lines came after the last one seen while it was open.
+  /// Whether the player has typed /design since this was last asked.
+  bool TakeDesign() { return std::exchange(design_, false); }
+
+  /// How many of the lines came after the last one seen while it was open,
+  /// with the game's events or without them.
   static std::size_t Unread(const std::deque<protocol::Chat>& lines,
-                            const std::optional<protocol::Chat>& seen);
+                            const std::optional<protocol::Chat>& seen,
+                            bool events = true);
 
  private:
   bool open_ = true;
@@ -102,7 +128,9 @@ class ChatWindow {
   bool focus_ = false;
   // After /help, its lines show under the chat's, until the next line.
   bool help_ = false;
+  bool design_ = false;
   bool game_master_ = false;
+  bool events_ = true;
   Vector2 size_{};
   // The newest line while it was last open.
   std::optional<protocol::Chat> seen_;

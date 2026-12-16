@@ -20,6 +20,7 @@ class Account extends Authenticatable
     {
         return [
             'password_hash' => 'hashed',
+            'admin' => 'boolean',
         ];
     }
 }

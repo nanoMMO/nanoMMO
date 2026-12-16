@@ -144,6 +144,9 @@ protocol::World QuestsOf(const Player& player) {
   protocol::Quests* on = quests.mutable_quests();
   on->mutable_on()->insert(player.quests.begin(), player.quests.end());
   on->mutable_done()->Add(player.quests_done.begin(), player.quests_done.end());
+  on->mutable_flags()->Add(player.flags.begin(), player.flags.end());
+  on->mutable_professions()->insert(player.professions.begin(),
+                                    player.professions.end());
   on->set_revision(player.quests_revision);
   return quests;
 }

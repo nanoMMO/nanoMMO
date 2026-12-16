@@ -34,6 +34,8 @@ are made.
 | `nanommo_duplicate_items` | | Saver. Serials that more than one item in MySQL has after its last flush, zero unless an item was copied ([Saving players](saving.md)) |
 | `nanommo_saver_flushed_timestamp_seconds`, `nanommo_unsaved_players` | | Saver. End of the last good flush, players waiting for the next |
 | `nanommo_login_duration_seconds` | `result` | Login server. Time to answer, `ok`, `refused` or `failed` |
+| `nanommo_login_limited_total` | `per` | Login server. Logins and new accounts turned away for too many tries, per `address` or per `account` ([Accounts](accounts.md)) |
+| `nanommo_clients_stalled_total` | | Clients let go once over a megabyte waited to be sent to them ([Networking](networking.md#a-client-that-stops-reading)) |
 
 `compose.yaml` starts the servers, MySQL and Redis with Prometheus, scraping the worlds at a 2 s
 interval, and Grafana, provisioned from `monitoring/`. The server dashboard sums a world's instances
@@ -44,6 +46,12 @@ faction with its field time.
 ```bash
 docker compose up -d --build
 ```
+
+Prometheus scrapes MySQL as well, through the MySQL server exporter (`mysqld-exporter`, job
+`nanommo-mysql`), and the nanoMMO MySQL dashboard plots its connections, buffer pool hit rate,
+queries a second by command and slow queries a minute. It probes the website's health check,
+`http://web:8080/up`, through the blackbox exporter (`blackbox-exporter`, job `nanommo-uptime`), and
+the nanoMMO website dashboard shows whether it is up and the check's time by phase.
 
 | Service | URL |
 |---|---|
@@ -111,6 +119,8 @@ alerts as inactive, pending or firing at http://localhost:9090/alerts.
 | `WorldDown` | A world that was a target in the last day has been down for a minute |
 | `TicksBurningBudget`, `TicksDrainingBudget`, `LoginsBurningBudget`, `SavesBurningBudget` | An error budget burns fast (page) or steadily (ticket), in the `slos` group ([Reliability](reliability.md#alerts-on-how-fast-a-budget-burns)) |
 | `ItemsDuplicated` | `nanommo_duplicate_items` is above zero for a minute |
+| `LoginsLimited` | More than 10 logins are turned away in five minutes, per address or per account, for a minute |
+| `WebsiteDown` | The website's health check fails, or its probe can't be scraped, for a minute |
 
 - `WorldFallingBehind` sums a world's instances, two of which tick during a handover, and splits
   off its Campus Martius by `campus`, because Ember plus its Campus Martius's 20 would hide Ember
@@ -147,8 +157,9 @@ life, and Grafana queries them beside the metrics.
 
 - Loki runs as one process (`monitoring/loki.yaml`) on the volume `loki`, keeping a week. It indexes
   labels, not text, which keeps storage cheap.
-- [Alloy](https://github.com/grafana/alloy) finds the containers of Compose project `nanommo` through
-  the read-only Docker socket at a 5 s interval and streams their output to Loki
+- [Alloy](https://github.com/grafana/alloy) finds the containers of the Compose project, `nanommo`
+  unless `COMPOSE_PROJECT_NAME` names another, through the read-only Docker socket at a 5 s interval
+  and streams their output to Loki
   (`monitoring/config.alloy`), labelled `service` (`server`, `saver`, ...) and `stream` (`stdout`,
   `stderr`). Our servers write errors to `stderr`, which Alloy labels `level` `error`, and the rest
   to `stdout`, labelled `info`. Other images such as MySQL write all to `stderr`.

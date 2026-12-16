@@ -189,8 +189,9 @@ class Terrain {
   /// The trees grow on a grid of squares this size, at most one in each.
   static constexpr float kTreeSpacing = 4.0f;
 
-  /// How close to the middle of a trunk a player can stand, which for a tall
-  /// tree's thicker trunk is further (TrunkReach).
+  /// How close to the middle of a trunk a player can stand, for a tree up to
+  /// 1.4 times as tall as one of the usual size, and further for a taller
+  /// tree's thicker trunk (TrunkReach).
   static constexpr float kTrunk = 0.5f;
 
   /// Rocks at least this many metres across stand in a player's way, while

@@ -20,9 +20,9 @@ namespace nanommo {
 /// yours, and yours sends you to Campus Martius, or says when it opens.
 class HeraldWindow {
  public:
-  HeraldWindow(std::map<uint32_t, factions::Faction> factions,
-               campus::Campus campus)
-      : factions_(std::move(factions)), campus_(std::move(campus)) {}
+  HeraldWindow(const std::map<uint32_t, factions::Faction>& factions,
+               const campus::Campus& campus)
+      : factions_(factions), campus_(campus) {}
 
   /// The herald, by the NPC's id, and their faction, by its id.
   void Open(uint32_t npc, std::string name, uint32_t faction);
@@ -38,8 +38,8 @@ class HeraldWindow {
                                        int64_t now);
 
  private:
-  std::map<uint32_t, factions::Faction> factions_;
-  campus::Campus campus_;
+  const std::map<uint32_t, factions::Faction>& factions_;
+  const campus::Campus& campus_;
   std::optional<uint32_t> npc_;
   std::string name_;
   uint32_t faction_ = 0;

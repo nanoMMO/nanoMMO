@@ -17,6 +17,14 @@ namespace {
 // So that the trunk doesn't float over a slope.
 constexpr float kSunk = 0.15f;
 
+// How much taller than wide a tree stands, as a tree's height grows faster
+// than its girth.
+constexpr float kStretch = 1.2f;
+
+// The lowest leaves are this high, in metres, over the line from the camera
+// behind a player, which looks down from about 9 m, to the player.
+constexpr float kClear = 10.0f;
+
 constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
 
 // The colours of the model the trees were once, which each land's look tints.
@@ -187,7 +195,8 @@ std::vector<Face> GrowTree(uint32_t seed, float metres) {
     trunk.push_back(at);
     radii.push_back(base * (1.0f - 0.7f * std::pow(t, 0.85f)));
   }
-  AddLimb(faces, trunk, radii, dice.Between(0.0f, kTurn));
+  const float trunk_turn = dice.Between(0.0f, kTurn);
+  AddLimb(faces, trunk, radii, trunk_turn);
   // From 0 at its foot to 1 at its top.
   const auto on_trunk = [&](float t) {
     const float at = t * kPieces;
@@ -259,11 +268,45 @@ std::vector<Face> GrowTree(uint32_t seed, float metres) {
                    (at.y - lowest) / (tallest - lowest),
                    at.z / (tallest - lowest)};
   };
+  // A tree whose leaves come lower than kClear stands on a bare trunk of the
+  // rest, which makes it taller than a metre.
+  float leaves = 1.0f;
   for (Face& face : faces) {
     face = {.a = stand(face.a),
             .b = stand(face.b),
             .c = stand(face.c),
             .color = face.color};
+    if (face.color.a != kBark.a) {
+      leaves = std::min({leaves, face.a.y, face.b.y, face.c.y});
+    }
+  }
+  const float lift = std::max(0.0f, kClear / (kStretch * metres) - leaves);
+  if (lift > 0.0f) {
+    // The trunk, in place of the one that came first, and the bare trunk
+    // under it grow as much thicker as the tree grew taller.
+    const float thick = 1.0f + lift;
+    for (float& radius : radii) {
+      radius *= thick;
+    }
+    std::vector<Face> stem;
+    AddLimb(stem, trunk, radii, trunk_turn);
+    std::ranges::transform(stem, faces.begin(), [&](const Face& face) {
+      return Face{.a = stand(face.a),
+                  .b = stand(face.b),
+                  .c = stand(face.c),
+                  .color = face.color};
+    });
+    for (Face& face : faces) {
+      face.a.y += lift;
+      face.b.y += lift;
+      face.c.y += lift;
+    }
+    const float girth = thick * base / (tallest - lowest);
+    const float foot = lift - lowest / (tallest - lowest);
+    std::vector<Face> bole;
+    AddLimb(bole, {{0.0f, 0.0f, 0.0f}, {0.0f, foot + 2.0f * girth, 0.0f}},
+            {1.15f * girth, girth}, dice.Between(0.0f, kTurn));
+    faces.insert(faces.begin(), bole.begin(), bole.end());
   }
   return faces;
 }
@@ -274,11 +317,9 @@ uint32_t TreeSeed(const Tree& tree) {
 }
 
 Matrix TreeTransform(const Tree& tree, const Terrain& terrain) {
-  // A fifth taller than wide, as a tree's height grows faster than its
-  // girth.
   const float size = kTreeHeight * tree.scale;
   return MatrixMultiply(
-      MatrixMultiply(MatrixScale(size, 1.2f * size, size),
+      MatrixMultiply(MatrixScale(size, kStretch * size, size),
                      MatrixRotateY(tree.yaw)),
       MatrixTranslate(tree.x, terrain.Height(tree.x, tree.z) - kSunk, tree.z));
 }

@@ -31,6 +31,7 @@ namespace {
 constexpr char kPayload[] = "ITEM";
 // In points, at a scale of one.
 constexpr float kBagSlot = 52.0f;
+constexpr float kPictureMargin = 5.0f;
 constexpr int kColumns = 6;
 constexpr float kHoverPreview = 96.0f;
 // Font Awesome's circle-question, for an item this client doesn't have.
@@ -131,6 +132,9 @@ ImU32 TintOf(const items::Item* item) {
 
 void DrawPreview(ImDrawList* draw, ImVec2 min, ImVec2 max, Texture2D preview,
                  float alpha = 1.0f) {
+  const float margin = Ui(kPictureMargin);
+  min = {min.x + margin, min.y + margin};
+  max = {max.x - margin, max.y - margin};
   draw->AddImage(static_cast<ImTextureID>(preview.id), min, max, {0.0f, 1.0f},
                  {1.0f, 0.0f}, Faded(IM_COL32_WHITE, alpha));
 }
@@ -150,6 +154,16 @@ protocol::ItemAction MoveTo(const protocol::Place& from,
   *action.mutable_move()->mutable_to() = to;
   action.mutable_move()->set_count(count);
   return action;
+}
+
+// Where wearing it puts it, which is its slot, or the off hand for a second
+// weapon while the main hand holds one and the off hand is free.
+protocol::Place WornPlace(const items::Item& item,
+                          const protocol::Inventory& bag) {
+  const bool second = item.has_weapon() &&
+                      bag.worn().contains(items::SLOT_MAIN_HAND) &&
+                      !bag.worn().contains(items::SLOT_OFF_HAND);
+  return Worn(second ? items::SLOT_OFF_HAND : item.equip().slot());
 }
 
 // Whether the server would move what's at from to to: the bag's own rules,
@@ -177,10 +191,22 @@ std::vector<std::string> ItemLines(const ItemTable& items,
   }
   if (item->has_use()) {
     const items::Use& use = item->use();
-    lines.push_back(use.cooldown_ms() > 0
-                        ? absl::Substitute(Tr("Use: heals $0, one every $1 s"),
-                                           use.heal(), use.cooldown_ms() / 1000)
-                        : absl::Substitute(Tr("Use: heals $0"), use.heal()));
+    if (use.heal() > 0) {
+      lines.push_back(
+          use.cooldown_ms() > 0
+              ? absl::Substitute(Tr("Use: heals $0, one every $1 s"),
+                                 use.heal(), use.cooldown_ms() / 1000)
+              : absl::Substitute(Tr("Use: heals $0"), use.heal()));
+    }
+    for (const items::Modifier& modifier : use.modifiers()) {
+      lines.push_back(
+          use.cooldown_ms() > 0
+              ? absl::Substitute(Tr("Use: $0 for $1 s, one every $2 s"),
+                                 Added(modifier), use.lasts_ms() / 1000,
+                                 use.cooldown_ms() / 1000)
+              : absl::Substitute(Tr("Use: $0 for $1 s"), Added(modifier),
+                                 use.lasts_ms() / 1000));
+    }
   }
   if (StackSize(*item) > 1) {
     lines.push_back(absl::Substitute(Tr("Stacks up to $0"), StackSize(*item)));
@@ -218,7 +244,7 @@ std::optional<protocol::ItemAction> QuickAction(const ItemTable& items,
     return action;
   }
   if (item->has_equip()) {
-    return MoveTo(place, Worn(item->equip().slot()));
+    return MoveTo(place, WornPlace(*item, bag));
   }
   return std::nullopt;
 }
@@ -359,7 +385,7 @@ std::optional<protocol::ItemAction> ItemSlot(const ItemTable& items,
     }
     if (place.has_bag() && item != nullptr && item->has_equip() &&
         ImGui::MenuItem(TrLabel("Wear"))) {
-      action = MoveTo(place, Worn(item->equip().slot()));
+      action = MoveTo(place, WornPlace(*item, bag));
     }
     const std::optional<uint32_t> empty = FirstEmptySlot(bag);
     // Greyed out when the bag has no room for it.

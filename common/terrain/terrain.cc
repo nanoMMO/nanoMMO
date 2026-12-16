@@ -25,7 +25,7 @@ constexpr float kLowestTree = 1.0f;
 constexpr float kBeachTop = 1.5f;
 constexpr float kHighestTree = 11.0f;
 
-// How big a tree grows before its trunk grows thicker, and how much room a
+// How tall a tree stands before its trunk grows thicker, and how much room a
 // giant keeps around its trunk, in metres, where no other tree grows. How big
 // the trees grow, and how many grow tall, is each land's (TreeSizes).
 constexpr float kTallest = 1.4f;
@@ -326,9 +326,11 @@ void Terrain::Plant() {
                       kTreeSpacing * (0.2f + 0.6f * roll(0));
       const float z = j * kTreeSpacing - half_size() +
                       kTreeSpacing * (0.2f + 0.6f * roll(1));
-      // Woods where the noise is high, and a few lone trees elsewhere.
+      // Woods where the noise is high, in fewer than half the squares, and a
+      // few lone trees elsewhere.
       const float woods = Fractal(seed_ + 2000, x / 60.0f, z / 60.0f, 3);
-      const float chance = std::clamp(0.5f + 3.0f * woods, 0.05f, 0.95f);
+      const float chance =
+          0.45f * std::clamp(0.5f + 3.0f * woods, 0.05f, 0.95f);
       const float height = Height(x, z);
       if (roll(2) >= chance || height < kLowestTree || height > kHighestTree ||
           std::sqrt(x * x + z * z) < shape_.clearing) {
@@ -532,7 +534,10 @@ void Terrain::Scatter() {
 }
 
 float Terrain::TrunkReach(const Tree& tree) {
-  return kTrunk * std::max(1.0f, tree.scale / kTallest);
+  // How tall it stands, as a share of a tree of the usual size, which for a
+  // tree the client lifts onto a bare trunk, and thickens, is about this.
+  const float tall = std::max(tree.scale, 1.8f + 0.55f * tree.scale);
+  return kTrunk * std::max(1.0f, tall / kTallest);
 }
 
 float Terrain::Height(float x, float z) const {

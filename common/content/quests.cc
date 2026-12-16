@@ -1,7 +1,10 @@
 #include "common/content/quests.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <map>
+#include <set>
+#include <string>
 #include <string_view>
 
 #include "absl/strings/str_cat.h"
@@ -40,6 +43,15 @@ absl::StatusOr<std::map<uint32_t, quests::Quest>> ParseQuests(
     }
   }
   return by_id;
+}
+
+bool Meets(const std::set<std::string>& flags,
+           const google::protobuf::RepeatedPtrField<std::string>& needs,
+           const google::protobuf::RepeatedPtrField<std::string>& unless) {
+  const auto has = [&flags](const std::string& flag) {
+    return flags.contains(flag);
+  };
+  return std::ranges::all_of(needs, has) && std::ranges::none_of(unless, has);
 }
 
 }  // namespace nanommo

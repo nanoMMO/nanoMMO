@@ -450,3 +450,55 @@ items {
   }
 }
 # --8<-- [end:bone-sword]
+items {
+  id: 14
+  name: "Minor Health Potion"
+  stack: 20
+  use {
+    heal: 20
+    cooldown_ms: 5000
+  }
+  look {
+    flask { liquid: 0xF08C84FF }
+    length: 0.2
+    grip: 0.5
+    icon: 0xF0C3
+    tint: 0xF08C84FF
+  }
+}
+items {
+  id: 15
+  name: "Greater Health Potion"
+  stack: 10
+  use {
+    heal: 100
+    cooldown_ms: 20000
+  }
+  look {
+    flask {
+      liquid: 0xB01830FF
+      cork: 0xD8B04AFF
+    }
+    length: 0.3
+    grip: 0.5
+    icon: 0xF0C3
+    tint: 0xB01830FF
+  }
+}
+items {
+  id: 16
+  name: "Strength Potion"
+  stack: 10
+  use {
+    cooldown_ms: 120000
+    modifiers { stat: STAT_DAMAGE amount: 10 }
+    lasts_ms: 60000
+  }
+  look {
+    flask { liquid: 0xF09A28FF }
+    length: 0.25
+    grip: 0.5
+    icon: 0xF0C3
+    tint: 0xF09A28FF
+  }
+}

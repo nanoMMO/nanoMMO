@@ -362,28 +362,36 @@ cooldowns, after the world, by id.
 
 | Inventory | |
 |---|---|
-| Bag | 24 slots |
+| Bag | 36 slots |
 | Worn | Main hand, off hand, head, body, legs, feet |
 | Starting kit (`starting` in the items file) | Sword in hand, Linen Shirt, Cloth Trousers and Plain Shoes worn, 3 Health Potions in the bag |
 | Gold | Up to a billion (`Inventory::kMostGold`) |
 | Health Potion | Heals 40, one per 10 s |
+| Minor Health Potion | Heals 20, one per 5 s, twenty to a slot |
+| Greater Health Potion | Heals 100, one per 20 s |
+| Strength Potion | Adds 10 damage for 60 s, one per 120 s |
 
 The kit is given once, which means a gate or an emptied bag gives no second one, and players from
 before the clothes have none. Items are defined in the items file (see [Content](content.md)).
 
 Worn items add their damage to the blows the player lands, with a weapon or a skill, their health to
 the maximum, and their armour off monster blows, down to one. The weapon in the main hand is the
-one swung. The server sums it all when worn items change. Some items roll modifiers as they're made,
-such as the damage of an Ash Blade, which stay with that item.
+one swung. A second weapon can be worn in the off hand, where it adds half its damage, rounded
+down, to the blows as worn items add theirs, which takes a quick Strike with two Swords from 8 to
+12 at the first level. A potion with `modifiers` adds them the same way for its `lasts_ms`. The
+server sums it all when worn items change and when a potion starts or runs out. Some items roll
+modifiers as they're made, such as the damage of an Ash Blade, which stay with that item.
 
 #### Bag and character windows
 
 I opens the bag and C the worn items. Dragging moves, stacks, swaps, wears or removes an item (Shift
 for half a stack), with target slots lit green or red by the server rules (`server/world/inventory.h`, a
 library both sides link) run on a copy of the bag. Dropping outside a window destroys after a
-question, double-click uses, wears or removes, and right-click opens a menu. The bag shows a move at
-once (`client/net/predicted_bag.h`) by applying it to a copy with those rules, until the server bag
-comes back at a new revision, or for a second if it doesn't, as after a refusal.
+question, double-click uses, wears or removes, and right-click opens a menu. A weapon worn by a
+double-click or the menu goes in the off hand while the main hand holds one and the off hand is
+free. The bag shows a move at once (`client/net/predicted_bag.h`) by applying it to a copy with
+those rules, until the server bag comes back at a new revision, or for a second if it doesn't, as
+after a refusal.
 
 #### Loot and gold
 
@@ -392,12 +400,12 @@ their kind in the monsters file.
 
 | Kind | Loot (chance, count) |
 |---|---|
-| Skeleton | Bone 0.6 (1–3), Health Potion 0.2, Leather Cap 0.1, Leather Tunic 0.1, Leather Boots 0.1 |
-| Ash Skeleton | Bone 0.6 (1–3), Health Potion 0.3, Ash Blade 0.1, Ash Buckler 0.1 |
-| Crypt Skeleton | Bone 0.8 (2–4), Health Potion 0.5 (1–2), Ash Blade 0.25, Ash Buckler 0.25 |
-| Bone Colossus | Bone 1 (3–6), Health Potion 0.8 (1–3), Ash Blade 0.5, Ash Buckler 0.5, Leather Tunic 0.3, Leather Boots 0.3 |
-| Spider | Bone 0.5 (1–2) |
-| Brood Mother | Bone 1 (2–5), Health Potion 0.8 (1–3), Ash Blade 0.4, Ash Buckler 0.4, Leather Cap 0.3 |
+| Skeleton | Bone 0.6 (1–3), Health Potion 0.2, Minor Health Potion 0.2, Leather Cap 0.1, Leather Tunic 0.1, Leather Boots 0.1 |
+| Ash Skeleton | Bone 0.6 (1–3), Health Potion 0.3, Strength Potion 0.1, Ash Blade 0.1, Ash Buckler 0.1 |
+| Crypt Skeleton | Bone 0.8 (2–4), Health Potion 0.5 (1–2), Greater Health Potion 0.1, Ash Blade 0.25, Ash Buckler 0.25 |
+| Bone Colossus | Bone 1 (3–6), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Strength Potion 0.3, Ash Blade 0.5, Ash Buckler 0.5, Leather Tunic 0.3, Leather Boots 0.3 |
+| Spider | Bone 0.5 (1–2), Minor Health Potion 0.3 |
+| Brood Mother | Bone 1 (2–5), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Strength Potion 0.3, Ash Blade 0.4, Ash Buckler 0.4, Leather Cap 0.3 |
 
 - Bones are what recipes are made from (see [Crafting](#crafting)).
 - Items that stack drop as a stack, the others one at a time, each with rolls of its own, which makes
@@ -449,8 +457,14 @@ and T opens the quest log (`client/ui/quest_window.h`).
 - Turning in gives the experience, which heals at a new level as a kill does, and the prizes into the
   bag, rolled as loot is. They go into a copy of the bag first, which means a bag without room for
   all of them gets none and the quest waits. A quest turned in is done and can't be taken again.
+- A flag is a short name set on a player. Turning a quest in sets the flags in its `sets`, and a
+  giver gives a quest to a player with the flags in its `needs` and none of those in its `unless`,
+  which `World::TakeQuest` checks, while the client follows the same rule for the `!` and the quest
+  window. An NPC's `lines` show over its quests by that rule too (`Meets`,
+  `common/content/quests.h`).
 - Quests go to their player alone, over TCP, as `World`'s `quests`, those in progress with their
-  kills and those done, on joining and when they change, which moves them to their next revision.
+  kills, those done and the player's flags, on joining and when they change, which moves them to
+  their next revision.
 - They are saved with the rest of the player (see [Saving players](saving.md)).
 
 ## Chat
@@ -483,7 +497,8 @@ answers it and sends no line.
 ### Game masters
 
 The game masters of a world are the characters named in `NANOMMO_GAME_MASTERS`, separated by commas
-(`NANOMMO_GAME_MASTERS=Arthur,Morgan docker compose up -d server`). They have seven chat commands.
+(`NANOMMO_GAME_MASTERS=Arthur,Morgan docker compose up -d server`). Their chat commands include
+these.
 
 | Command | Effect |
 |---|---|
@@ -494,14 +509,31 @@ The game masters of a world are the characters named in `NANOMMO_GAME_MASTERS`, 
 | `/time noon`, `midnight`, `sunrise`, `sunset`, 0 to 24, `auto` | Pins the time of day over their land, or hands it back to the clock |
 | `/weather rain 0.8`, `storm`, `mist`, `ash`, `auto` | Pins a weather kind and strength from 0 to 1 over their land, or hands weather and wind back to the forecast |
 | `/wind 12 north` | Sets the wind over their land, up to 30 m/s, towards `north`, `east`, `south`, `west` or degrees from north |
+| `/kick bob` | Closes the session of the player of that name on this instance, which saves them as leaving does. Their client shows the lost connection, and they can log in again |
+| `/mute bob 30` | Keeps the player of that name on this instance from saying lines to the world or their guild for 1 to 1440 minutes, and each line they try gets the minutes left. The server holds mutes in memory by character, which keeps them through a new login and loses them on a restart or a handover |
+| `/ban bob` | Sets `banned` (V19) on the account of the character of that name in this world, whether it plays or not, and kicks the character when it plays on this instance. The login server then turns the account away, with its password or a session from before (see [Accounts](accounts.md)) |
+| `/unban bob` | Clears `banned` on that account, which lets it log in again |
 
 The server sends the client of a game master `World`'s `game_master` (34) in all datagrams, with
 their invisible and invincible flags, and that client turns the commands into `Input`'s `teleport`,
-`vanish`, `invincible`, `battle`, `time` and `weather`. For other players the same text goes out as a
-chat line, and a modified client that sends the fields anyway has them dropped silently, as the
-server checks the name of the character. What a game master pins over a land stays until a game
-master releases it or the server restarts. Offline, the world belongs to the client, and its player
-is a game master who starts able to be hurt.
+`vanish`, `invincible`, `battle`, `time`, `weather`, `kick`, `mute`, `ban` and `unban`. For other
+players the same text goes out as a chat line, and a modified client that sends the fields anyway
+has them dropped silently, as the server checks the name of the character. What a game master pins
+over a land stays until a game master releases it or the server restarts. Offline, the world belongs
+to the client, and its player is a game master who starts able to be hurt.
+
+### Reports
+
+All players can report another with `/report`, the name of their character and what they did, such
+as `/report bob took my loot`, which the client sends as `Input`'s `report`.
+
+- The server cleans the words as it cleans a chat line and asks for them when they're missing. One
+  statement inserts a row into `reports` (V19) with both characters' ids, the words and the time,
+  finding the reported character by name in the world, and the reporter hears that it went in, or
+  that nobody in the world has that name.
+- A player can make three reports at once, then one a minute, from a token bucket like chat's, which
+  keeps a player from filling the table.
+- The website lists them, newest first, for someone to handle (see [The website](website.md)).
 
 ## Guilds
 
@@ -566,16 +598,24 @@ The server checks all trade actions against the bags it holds.
 ## Crafting
 
 K opens the crafting window anywhere. A recipe makes an item from what is in the bag, on the spot,
-without a station or a crafter NPC, and players know all recipes of their level or below.
+without a station or a crafter NPC. Recipes belong to three professions, Armoursmithing for
+equipment, Weaponsmithing for weapons and Alchemy for potions, in which a player levels apart, and a
+player knows all recipes of a profession at or below their level in it.
 
-| Recipe | Takes | Makes | From level | In |
-|---|---|---|---|---|
-| Carve a Bone Buckler | 12 bones | A Bone Buckler, for the off hand, with an armour of 1 | 1 | 5 s |
-| Bind a Bone Sword | The sword and 10 bones | A Bone Sword, with 18 damage and 1.7 m of reach | 2 | 8 s |
-| Temper an Ash Blade | A Bone Sword and 20 bones | An Ash Blade, which rolls its damage as a dropped one does | 4 | 12 s |
+| Recipe | Profession | Takes | Makes | From level | Experience | In |
+|---|---|---|---|---|---|---|
+| Carve a Bone Buckler | Armoursmithing | 12 bones | A Bone Buckler, for the off hand, with an armour of 1 | 1 | 50 | 5 s |
+| Stud Leather Boots | Armoursmithing | The Plain Shoes and 8 bones | Leather Boots, with an armour of 1 | 2 | 100 | 6 s |
+| Temper an Ash Buckler | Armoursmithing | A Bone Buckler and 20 bones | An Ash Buckler, which rolls its armour as a dropped one does | 3 | 150 | 12 s |
+| Bind a Bone Sword | Weaponsmithing | The sword and 10 bones | A Bone Sword, with 18 damage and 1.7 m of reach | 1 | 50 | 8 s |
+| Temper an Ash Blade | Weaponsmithing | A Bone Sword and 20 bones | An Ash Blade, which rolls its damage as a dropped one does | 2 | 100 | 12 s |
+| Forge an Ash Blade | Weaponsmithing | The sword and 40 bones | An Ash Blade, as from tempering | 3 | 150 | 16 s |
+| Brew a Minor Health Potion | Alchemy | 3 bones | 2 Minor Health Potions, which heal 20 each | 1 | 50 | 4 s |
+| Brew a Strength Potion | Alchemy | A Health Potion and 8 bones | A Strength Potion, which adds 10 damage for 60 s | 2 | 100 | 6 s |
+| Brew a Greater Health Potion | Alchemy | 2 Health Potions and 5 bones | A Greater Health Potion, which heals 100 | 3 | 150 | 6 s |
 
-The sword is the starting one, bones drop from all skeletons, fifty to a slot, and the Ash Blade also
-drops in the Ashlands and the Crypt.
+The sword and the shoes are the starting ones, bones drop from all skeletons, fifty to a slot, and
+the Ash Blade and Ash Buckler also drop in the Ashlands and the Crypt.
 
 - A recipe takes from the bag, a stack at a time from the first slot, and leaves worn items alone,
   which means the sword in hand has to go into the bag first. Items offered in a trade are held by
@@ -589,13 +629,28 @@ drops in the Ashlands and the Crypt.
   stack gets a serial and rolls as loot does, and the taken items go with their serials. If the bag
   no longer has enough, it stays as it was and the chat says why.
 
+A player starts at level 1 in all three professions. Making a recipe adds its experience to its
+profession, 50 times the recipe's level, and a profession levels as a character does, with level n
+taking 100 n experience to the next, which two recipes of level n give.
+
+| Level in a profession | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| Experience in it | 0 | 100 | 300 | 600 |
+
+The crafting window lists the recipes under their professions, from the lowest level up, with the
+player's level in each and a thin bar of their experience towards the next, which shows the numbers
+under the mouse. A recipe above that level is greyed, with the level it needs under what it makes,
+and the world refuses it with a line naming both, such as "You can make a Strength Potion from level
+2 in Alchemy." A new level comes with a line too, such as "You're level 2 in Alchemy now."
+
 The client sends `Input`'s `craft` once, to start a recipe or stop, and the world starts it or
 refuses with a chat line from nobody, such as for level, missing inputs or a full bag. A player can
 start or stop three times at once, then once a second, and crafting can't start while the world hands
 its players to its next instance. The current recipe and its progress come in the player's own part
-of each world, as the respawn wait does (see [Networking](networking.md#what-crafting-sends)). Each
-item made is a `craft` analytics event, with the item and count. Recipes are entries in
-`data/recipes.txtpb` (see [Content](content.md)), and a new one needs no code.
+of each world, as the respawn wait does (see [Networking](networking.md#what-crafting-sends)), and
+the experience in the professions comes and is saved with the player's quests (see
+[Saving](saving.md)). Each item made is a `craft` analytics event, with the item and count. Recipes
+are entries in `data/recipes.txtpb` (see [Content](content.md)), and a new one needs no code.
 
 ## Duels
 

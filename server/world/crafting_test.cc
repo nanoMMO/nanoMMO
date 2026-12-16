@@ -27,8 +27,9 @@ constexpr uint32_t kBlade = 5;
 constexpr uint32_t kBindABlade = 1;
 constexpr uint32_t kCarveACap = 2;
 
-// The tests' gear, and two recipes: a sword and ten bones bind a blade, in
-// ten seconds, and five bones carve a cap, in one, from level 2.
+// The tests' gear, and two recipes of armoursmithing, the profession they have
+// by default. A sword and ten bones bind a blade in ten seconds, for 50
+// experience, and five bones carve a cap in one, from level 2.
 std::shared_ptr<const nanommo::Content> Recipes() {
   return std::make_shared<const nanommo::Content>(
       nanommo::Content{.items = nanommo::testing::Gear(),
@@ -41,6 +42,7 @@ std::shared_ptr<const nanommo::Content> Recipes() {
                            output { item: 5 count: 1 }
                            seconds: 10
                            level: 1
+                           experience: 50
                          }
                          recipes {
                            id: 2
@@ -151,9 +153,9 @@ TEST(Crafting, RefusesWhatTheyCantMake) {
 
   // A cap from level 2.
   EXPECT_EQ(world.Craft(1, kCarveACap).message(),
-            "You can make a Cap from level 2.");
+            "You can make a Cap from level 2 in Armoursmithing.");
   nanommo::Player bob = Crafter("bob");
-  bob.experience = 100;
+  bob.professions[nanommo::recipes::ARMOURSMITHING] = 100;
   world.Join(2, bob);
   EXPECT_TRUE(world.Craft(2, kCarveACap).ok());
 
@@ -187,11 +189,23 @@ TEST(Crafting, RefusesWhatTheyCantMake) {
   EXPECT_TRUE(BindsTheBlade(world, 1));
 }
 
+TEST(Crafting, MakingTakesTheirProfessionToTheNextRecipesLevel) {
+  nanommo::World world(1, nanommo::Terrain(), Recipes());
+  nanommo::Player alice = Crafter("alice", 15);
+  alice.professions[nanommo::recipes::ARMOURSMITHING] = 50;
+  world.Join(1, alice);
+
+  ASSERT_TRUE(BindsTheBlade(world, 1));
+  EXPECT_EQ(Lines(world, 1).back(), "You're level 2 in Armoursmithing now.");
+  EXPECT_TRUE(world.Craft(1, kCarveACap).ok());
+}
+
 TEST(Crafting, NeedsRoomForWhatItMakesOnceWhatItTakesIsGone) {
   // Bones in the first slot of the bag, and a cap in each of the others.
   const auto full = [](uint32_t bones) {
     const nanommo::ItemTable gear = nanommo::testing::Gear();
-    nanommo::Player player{.experience = 100};
+    nanommo::Player player{
+        .professions = {{nanommo::recipes::ARMOURSMITHING, 100}}};
     player.inventory.Add(gear, Of(kBone, bones));
     for (uint32_t slot = 1; slot < nanommo::kBagSlots; ++slot) {
       player.inventory.Add(gear, Of(kCap));

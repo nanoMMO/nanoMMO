@@ -122,4 +122,10 @@ std::string_view SlotName(items::Slot slot) {
   }
 }
 
+bool GoesIn(const items::Item& item, items::Slot slot) {
+  return item.has_equip() &&
+         (item.equip().slot() == slot ||
+          (item.has_weapon() && slot == items::SLOT_OFF_HAND));
+}
+
 }  // namespace nanommo

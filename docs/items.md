@@ -20,7 +20,7 @@ the client from this file, are on the website's [About page](https://nanommo.nen
 | `stack` | both | How many fit in a bag slot, one when unset |
 | `weapon` | server | Reach in metres, swing and hit times in milliseconds, damage |
 | `equip` | both | The slot it is worn in, and `modifiers` of `STAT_DAMAGE`, `STAT_HEALTH` or `STAT_ARMOUR` |
-| `use` | server | What using one does (`heal`) and its `cooldown_ms` |
+| `use` | server | What using one does (`heal`, and `modifiers` that last `lasts_ms`) and its `cooldown_ms` |
 | `rolls` | server | Modifiers rolled from `min` to `max` as each one is made |
 | `look` | client | How it is drawn, below |
 

@@ -39,6 +39,9 @@ struct InterfaceSettings {
   /// either way.
   bool minimap = true;
   bool minimap_turns = false;
+  /// Whether the game's events have a window of their own, or are in the
+  /// chat.
+  bool events = true;
   /// The hotbar's skills after the swing, by their ids, in the order the
   /// player dragged them into: none, for the order of their levels.
   std::vector<uint32_t> hotbar;

@@ -15,7 +15,7 @@ name its schema for editors and tools that check text protos and complete their 
 | `quests.txtpb` | `quests.proto` | 3 quests | [Quests and recipes](quests.md) |
 | `recipes.txtpb` | `recipes.proto` | 3 recipes | [Quests and recipes](quests.md) |
 | `factions.txtpb` | `factions.proto` | 3 factions | [Factions and Campus Martius](factions.md) |
-| `campus.txtpb` | `campus.proto` | Campus Martius hours, bases, standards, towers | [Factions and Campus Martius](factions.md) |
+| `campus.txtpb` | `campus.proto` | Campus Martius hours, bases, standards, towers and their look | [Factions and Campus Martius](factions.md) |
 | `figures.txtpb` | `figures.proto` | the players' body parts, skins, hair colours and hairs | [Figures and the rig](characters.md) |
 | `rig.txtpb` | `rig.proto` | the skeleton, how it stands, idles, walks, runs and dies, `builds` | [Figures and the rig](characters.md) |
 
@@ -56,6 +56,7 @@ each land they lead to, the monsters and NPCs that stand in it, and its name tra
 | world servers, from the servers' download | `content` beside them |
 | world servers and bots, with `NANOMMO_CONTENT` set | that folder, which their images set to their own copy in `/usr/local/share/nanommo/content` |
 | client | the copy the build puts next to it |
+| client with `--watch <folder>` | that folder, read again as its files are saved |
 
 `common/content/content.h` (`nanommo_content`) reads the folder with protobuf's `TextFormat`, which
 reports a field missing from the schema, or a value of the wrong type, with its file and line. Each
@@ -127,6 +128,40 @@ leash change without a new client.
 A content change, such as the sword's reach, is a file edit and a restart of the world servers, plus
 a client rebuild when it touches what the client reads. A new item or kind is a new entry with the
 next id, as the Ash Skeleton was, and a monster drops an item once its kind's loot names it.
+
+## Editing with the game open
+
+`./build/bin/nanommo_client --watch data`, run from the top of the repository, plays offline on the
+files in `data/` in place of the copy beside the client, which lets an editor such as VS Code beside
+the game change the content while it runs. `ContentWatch` (`client/platform/files.h`) compares the
+modification times of the folder's `.txtpb` files twice a second, and once one has changed, the
+client reads and checks the whole folder again with `ReadContent`. A land's name after the folder,
+as in `--watch data "Campus Martius"`, starts the offline world in that land, where the battle land
+has its field's standards and towers and the player starts at the first base, in its faction.
+
+| After a save | The client |
+|---|---|
+| The folder reads and checks | Makes the offline world again from it (`LocalConnection::Reload`), with the player where they stood and with what they had, spawns the monsters and NPCs again, and names the saved files in the events window |
+| A file fails to parse or to check | Keeps the content it had, and shows the error with its file and line in the events window and on standard error |
+| `world.txtpb` is among the saved files | Builds the land again behind the loading screen as well |
+
+The windows hold the content by reference, while the animator, the telegraphs and the hotbar are
+made again, which shows the rest without a restart. What the renderer and the sounds build as the
+client starts needs a restart.
+
+| File | Shows at once | After a restart |
+|---|---|---|
+| `items.txtpb` | Names, stats and what an item adds, in the windows and in fights | Its look and its icon |
+| `monsters.txtpb` | Names, stats, tints and spawns | Bodies, and the sounds of swings |
+| `npcs.txtpb` | Names, lines and where they stand | |
+| `quests.txtpb`, `recipes.txtpb` | All they hold, with the marks over quest givers | |
+| `skills.txtpb` | Numbers in the hotbar, the trainer window and fights | Effects as drawn, and their sounds |
+| `factions.txtpb`, `campus.txtpb` | All they hold | |
+| `world.txtpb` | The sky and the weather at once, the land's shape and colours after the loading screen | Town walls and campfires |
+| `figures.txtpb`, `rig.txtpb` | | The figures, which the renderer builds once |
+
+Taking away an item, skill, quest or NPC kind that the player holds or has open can crash the
+client, which looks them up by id, while changing and adding entries is safe.
 
 ## Checked as a graph
 

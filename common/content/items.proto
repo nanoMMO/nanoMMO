@@ -59,6 +59,8 @@ message Use {
   uint32 heal = 1;
   // How long until the player can use another of the item.
   uint32 cooldown_ms = 2;
+  repeated Modifier modifiers = 3;
+  uint32 lasts_ms = 4;
 }
 
 // A sword, as the client forges it in code, from the end of its pommel to its

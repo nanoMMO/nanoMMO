@@ -74,11 +74,20 @@ struct Player {
   Stats stats;
   /// The skills the player knows, by their ids in the skills file.
   std::set<uint32_t> skills;
+  /// The skills they've designed, which they know too, by their ids, with the
+  /// names they gave them.
+  std::map<uint32_t, std::string> designs;
   /// The quests the player's on, by their ids in the quests file, with how
   /// many they've killed for each.
   std::map<uint32_t, uint32_t> quests;
   /// The quests they've turned in, which they can't take again.
   std::set<uint32_t> quests_done;
+  /// The flags set on them, by name, which go with their quests. A change to
+  /// them takes the quests to their next revision.
+  std::set<std::string> flags;
+  /// Their experience in the crafting professions, by number, which goes with
+  /// their quests and takes them to their next revision as it changes.
+  std::map<uint32_t, uint32_t> professions;
   /// Each change to their quests takes this to the next, as a bag's revision
   /// does, so the server can tell when to send them.
   uint32_t quests_revision = 0;
@@ -116,6 +125,7 @@ struct Player {
   /// How long until they can use each item again, by its id in the items
   /// file.
   std::map<uint32_t, std::chrono::nanoseconds> item_cooldowns;
+  std::map<uint32_t, std::chrono::nanoseconds> boosts;
   /// While they're dead, how long until they can come back.
   std::chrono::nanoseconds respawn{0};
   /// Where the player walks by themselves, as they asked to: each place in
@@ -237,6 +247,12 @@ struct Monster {
   std::chrono::nanoseconds steady{0};
   /// The time since it last thought, which it gets when it next does.
   std::chrono::nanoseconds missed{0};
+  /// A player's fire, by their id, which hurts it by burn a second while
+  /// it's burning, and frost, which slows it to half speed while it's chilled.
+  uint32_t burnt_by = 0;
+  int burn = 0;
+  std::chrono::nanoseconds burning{0};
+  std::chrono::nanoseconds chilled{0};
 
   /// A monster with phases is a boss.
   bool boss() const { return !phases.empty(); }
@@ -457,9 +473,27 @@ class World {
   /// The player can't be hurt, or can again, and hears which.
   void Shield(uint32_t id);
 
+  absl::Status GiveItem(uint32_t id, std::string_view item, uint32_t count);
+
+  absl::Status GiveGold(uint32_t id, uint32_t gold);
+
+  absl::Status Deliver(uint32_t id, uint32_t item, uint32_t count,
+                       uint32_t price);
+
+  absl::Status Teach(uint32_t id, std::string_view skill);
+
   /// The player uses the skill as soon as they're free, if they know it and
   /// it's ready.
   void UseSkill(uint32_t id, uint32_t skill);
+
+  /// The most skills a player can design.
+  static constexpr std::size_t kMostDesigns = 4;
+
+  /// The player designs a skill from a shape, an element and at most one
+  /// modifier, at its level, under a name of 3 to 20 letters and spaces, and
+  /// knows it from then on. Or the error says why not, in words for the
+  /// player.
+  absl::Status Design(uint32_t id, const protocol::Design& design);
 
   /// The NPC, a trainer in this land, teaches the player the skill, or the
   /// error says why not, in words for the player.
@@ -668,6 +702,10 @@ class World {
   /// Takes the player as far along the skill's strides as it's got to, from
   /// where they started it.
   void Stride(Player& player, const skills::Effect& effect);
+  /// A burning monster takes its burn once a second, as its player's blow,
+  /// until the fire's out, the monster dies or heads home, or the player
+  /// leaves.
+  void Burn(uint32_t id, Monster& monster, std::chrono::nanoseconds time);
   /// Starts a push away from the player, by metres, which Slide plays out.
   void Push(const Player& player, Monster& monster, float metres);
   /// Moves the monster on along its push, and says whether one's going on.
@@ -730,7 +768,7 @@ class World {
   absl::StatusOr<Inventory> Made(uint32_t id, const Player& player,
                                  const recipes::Recipe& recipe);
   /// What the player's making goes on, and once it's taken its recipe's
-  /// seconds, it's made.
+  /// seconds, it's made, for experience in its profession.
   void Make(uint32_t id, Player& player, std::chrono::nanoseconds time);
   /// Stops what the player's making, if anything, and says so.
   void Interrupt(uint32_t id, Player& player);

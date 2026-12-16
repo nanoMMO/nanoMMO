@@ -19,6 +19,8 @@ craft in [Crafting](gameplay.md#crafting).
 | `giver` | The NPC kind that gives it and takes it back once it is done |
 | `kill` | The `monster` kind it asks for, and how many (`count`) |
 | `experience`, `prizes` | What a player gets for it, with each prize an `item` and a `count` |
+| `sets` | Flags, short names, which turning it in sets on the player |
+| `needs`, `unless` | The flags a player has to have for the giver to give it, and those they mustn't have |
 
 ```protobuf
 --8<-- "data/quests.txtpb"
@@ -43,7 +45,9 @@ monsters file and its prizes in the items file.
 | `inputs` | The items it takes, each an `item` and a `count`, which making it uses up |
 | `output` | The item it makes, of the same shape |
 | `seconds` | How long making it takes |
-| `level` | The level a player needs, as players know all recipes at or below their level, which leaves no list per player to store |
+| `level` | The level in its profession a player needs, as players know all recipes at or below their level in each, which leaves no list per player to store |
+| `profession` | `ARMOURSMITHING`, the default, `WEAPONSMITHING` or `ALCHEMY`, the craft a player levels in by making it |
+| `experience` | What making it adds to the player's experience in its profession |
 
 ```protobuf
 --8<-- "data/recipes.txtpb"

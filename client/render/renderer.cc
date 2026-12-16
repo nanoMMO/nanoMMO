@@ -560,7 +560,8 @@ Renderer::Renderer(const Content& content)
       sky_dome_(std::make_unique<Sky>()),
       weather_(std::make_unique<Weather>()),
       shadow_map_(std::make_unique<ShadowMap>()),
-      world_(content.world) {
+      world_(content.world),
+      tower_look_(content.campus.tower_look()) {
   for (Model* model :
        {&cube_, &disc_, &spire_, &ball_, &rock_, &crystal_, &limb_}) {
     model->materials[0].shader = cube_shader_;
@@ -576,6 +577,9 @@ Renderer::Renderer(const Content& content)
     characters_.Wear(id, item.look());
   }
   for (const auto& [id, skill] : content.skills.by_id) {
+    characters_.Learn(id, skill.look());
+  }
+  for (const auto& [id, skill] : content.skills.designs) {
     characters_.Learn(id, skill.look());
   }
   // Each kind builds its body, and two kinds with one body build it twice,
@@ -1040,7 +1044,9 @@ void Renderer::DrawCube(const Cube& cube) const {
 
 void Renderer::DrawFigure(const Figure& figure, bool outlined) const {
   if (figure.tower) {
-    for (const Cube& cube : TowerCubes(figure, LookOf(land_).rock)) {
+    const Color stone = tower_look_.stone() != 0 ? GetColor(tower_look_.stone())
+                                                 : LookOf(land_).rock;
+    for (const Cube& cube : TowerCubes(figure, stone, tower_look_.cut())) {
       DrawCube(cube);
     }
     return;

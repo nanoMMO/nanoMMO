@@ -44,6 +44,7 @@ and it has a base in Campus Martius.
 | `bases` | A `faction` id, and `x`, `z` in metres from the middle of the field, where its players enter and respawn |
 | `points` | Standards, with `id`, `name`, `x`, `z`, the `warden` boss kind that holds it at the opening and the `guardian` boss kind that holds it for a faction that takes it |
 | `towers` | A `faction`, `x`, `z` and its `kind`, the Tower, which has no `fight` |
+| `tower_look` | The `stone` of the towers' bases and caps, as `0xRRGGBBAA`, or the land's rock for 0, and how far the towers show `cut` stone, from 0 to 1, which the client draws as courses of blocks |
 
 ```protobuf
 --8<-- "data/campus.txtpb"

@@ -1,7 +1,10 @@
 #ifndef NANOMMO_CLIENT_PLATFORM_FILES_H_
 #define NANOMMO_CLIENT_PLATFORM_FILES_H_
 
+#include <filesystem>  // NOLINT(build/c++17)
+#include <map>
 #include <string>
+#include <vector>
 
 namespace nanommo {
 
@@ -13,6 +16,18 @@ std::string AppFolder();
 /// Whether the file can be read, found out by opening it. Android's access(),
 /// which raylib's FileExists asks, sees no file inside an APK.
 bool Readable(const std::string& path);
+
+class ContentWatch {
+ public:
+  explicit ContentWatch(std::string folder);
+
+  std::vector<std::string> Saved(float seconds);
+
+ private:
+  std::string folder_;
+  std::map<std::string, std::filesystem::file_time_type> times_;
+  float waited_ = 0.0f;
+};
 
 }  // namespace nanommo
 

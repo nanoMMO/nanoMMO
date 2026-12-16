@@ -30,6 +30,7 @@ NPCs on in the settings, and the mark of a quest for you either way.
 | `id`, `name` | both | An id from 1, kept for good, and the English name, translated as `npc <id>` ([Translations](translations.md)) |
 | `talks` | both | Whether players can talk to it, which makes it a storyteller |
 | `teaches` | both | The skills it teaches, by id, which makes it a trainer |
+| `lines` | client | What it says over its quests, a `text` per line, translated as `npc <id>`, which shows to a player with the flags in its `needs` and none of those in its `unless` |
 | `look` | client | Skin, hair colour, hair by its place in the figures file, the item in its main hand (`weapon`), the items it is `wearing`, and the `color` of what is dyed |
 
 The file also holds `spawns`, each NPC by its kind and land, `x` metres east and `z` metres south of
@@ -56,8 +57,8 @@ the west.
 A kind has a skin (`the <name> has no skin`, `common/content/npcs.cc`), and each spawn names a kind
 and a land that exist. Across files, a kind's hair is in the figures file, what it wears and holds in
 the items file, and what it teaches in the skills file ([Content](content.md#reading-and-checking)).
-Kinds go into the content hash with their names, `talks`, looks and `teaches`, which makes a change
-to them a client rebuild.
+Kinds go into the content hash with their names, `talks`, looks, `teaches` and `lines`, which makes
+a change to them a client rebuild.
 
 ## On the server and the client
 

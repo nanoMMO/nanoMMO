@@ -64,6 +64,10 @@ constexpr float kTalk = 3.0f;
 // The longest a bot at war waits at its camp for the rest of its side.
 constexpr auto kMuster = std::chrono::seconds(90);
 
+// How far from its town's middle a strolling bot goes when it hunts, in
+// metres, past the wall, where the monsters are.
+constexpr float kHuntReach = 60.0f;
+
 // How soon a bot thinks again once the monster it hunts is dead: soon, but
 // not before what it sent last has gone out.
 constexpr std::chrono::milliseconds kRethink{100};
@@ -333,6 +337,11 @@ void Bot::Wander() {
     WanderIn(std::chrono::seconds(1));
     return;
   }
+  const bool hunting = std::chrono::steady_clock::now() < hunt_until_;
+  if (stroll_ && !hunting) {
+    Stroll();
+    return;
+  }
   // At war a bot waits at its side's camp until the whole side is in the guild,
   // letting the sides charge in lines, not where each bot spawns. After a
   // minute and a half it goes anyway, for a side whose bots don't all log in.
@@ -429,9 +438,12 @@ void Bot::Wander() {
   if (!trip_ && stay_ == 0) {
     asking_ =
         storyteller_ && std::bernoulli_distribution(kAskForAStory)(random_);
-    trip_ = asking_ ? Trip{.to_x = storyteller_->x(), .to_z = storyteller_->z()}
-                    : RandomTrip(random_,
-                                 RandomGate(random_, static_cast<int>(land_)));
+    // A strolling bot out hunting keeps near its town, and to its land.
+    trip_ =
+        asking_ ? Trip{.to_x = storyteller_->x(), .to_z = storyteller_->z()}
+        : stroll_
+            ? NearTrip(random_, kHuntReach)
+            : RandomTrip(random_, RandomGate(random_, static_cast<int>(land_)));
   }
   std::optional<protocol::Input> input;
   std::string say;
@@ -516,6 +528,119 @@ void Bot::Wander() {
   if (talk) {
     *input->mutable_talk() = *talk;
   }
+  Send(*input);
+  WanderIn(trip_ ? std::chrono::seconds(1) : RandomHold(random_));
+}
+
+void Bot::Act(const protocol::Input& input) {
+  if (!connected_) {
+    return;
+  }
+  protocol::Input with = keys_;
+  with.MergeFrom(input);
+  Send(with);
+}
+
+void Bot::Follow(std::string name,
+                 std::chrono::steady_clock::time_point until) {
+  following_ = std::move(name);
+  follow_until_ = until;
+  trip_.reset();
+  stay_ = 0;
+}
+
+void Bot::Hunt(std::chrono::steady_clock::time_point until) {
+  hunt_until_ = until;
+  trip_.reset();
+  errand_.reset();
+  stay_ = 0;
+}
+
+void Bot::Challenge(std::string name,
+                    std::chrono::steady_clock::time_point until) {
+  challenging_ = std::move(name);
+  challenge_until_ = until;
+  asked_ = {};
+}
+
+void Bot::Stroll() {
+  const auto now = std::chrono::steady_clock::now();
+  const protocol::World seen = parts_.world();
+  // A duel comes first: it says yes to whoever asks, waits through the
+  // countdown, and fights until it's over, as a player would.
+  const protocol::Duel& duel = seen.duel();
+  if (duel.state() != protocol::DUEL_NONE) {
+    protocol::Input input;
+    if (duel.state() == protocol::DUEL_ASKED) {
+      input.mutable_duel()->set_accept(true);
+    } else if (duel.state() == protocol::DUEL_FIGHTING) {
+      input.set_attack(true);
+      input.set_target_player(duel.opponent_id());
+      if (!skills_.empty() &&
+          std::bernoulli_distribution(kUseASkill)(random_)) {
+        input.set_skill(skills_[std::uniform_int_distribution<std::size_t>(
+            0, skills_.size() - 1)(random_)]);
+      }
+    }
+    challenging_.clear();
+    Send(input);
+    WanderIn(std::chrono::seconds(1));
+    return;
+  }
+  // Going up to the one it challenges, and asking them, every few seconds.
+  if (!challenging_.empty() && now < challenge_until_) {
+    const auto them = std::ranges::find_if(
+        seen.players(),
+        [this](const protocol::Player& p) { return p.name() == challenging_; });
+    if (them != seen.players().end()) {
+      Trip up{.to_x = them->x(), .to_z = them->z(), .there = 3.0f};
+      protocol::Input input = Travel(up, x_, z_).value_or(protocol::Input());
+      if (std::hypot(them->x() - x_, them->z() - z_) < 4.0f &&
+          now - asked_ > std::chrono::seconds(3)) {
+        input.mutable_duel()->set_ask(challenging_);
+        asked_ = now;
+      }
+      Send(input);
+      WanderIn(std::chrono::milliseconds(500));
+      return;
+    }
+  } else {
+    challenging_.clear();
+  }
+  // After the player it follows, while it can see them, at a run when they're
+  // far and at a walk near them, stopping a couple of metres short.
+  if (!following_.empty() && now < follow_until_) {
+    const auto them = std::ranges::find_if(
+        seen.players(),
+        [this](const protocol::Player& p) { return p.name() == following_; });
+    if (them != seen.players().end()) {
+      Trip after{.to_x = them->x(), .to_z = them->z(), .there = 2.5f};
+      protocol::Input input = Travel(after, x_, z_).value_or(protocol::Input());
+      input.set_run(std::hypot(them->x() - x_, them->z() - z_) > 8.0f);
+      Send(input);
+      WanderIn(std::chrono::milliseconds(500));
+      return;
+    }
+  } else {
+    following_.clear();
+  }
+  std::optional<protocol::Input> input;
+  if (!trip_ && stay_ <= 0) {
+    trip_ = TownTrip(random_);
+  }
+  if (trip_) {
+    input = Travel(*trip_, x_, z_);
+    if (!input) {
+      // There, or as near as the houses let it get, where it stands a while.
+      trip_.reset();
+      stay_ = std::uniform_int_distribution<int>(3, 8)(random_);
+    }
+  }
+  if (!input) {
+    --stay_;
+    input.emplace();
+  }
+  input->set_run(false);
   Send(*input);
   WanderIn(trip_ ? std::chrono::seconds(1) : RandomHold(random_));
 }

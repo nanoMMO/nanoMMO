@@ -1649,3 +1649,227 @@ skills {
     }
   }
 }
+
+# The parts players design skills from, a shape, an element and a modifier or
+# none. A shape's fx take the colour of the element they're designed with.
+parts {
+  id: 1
+  name: "Bolt"
+  kind: SHAPE
+  level: 1
+  cooldown_ms: 6000
+  effect {
+    cast_ms: 900
+    hit_ms: 520
+    reach: 10
+    damage: 30
+    push: 0.2
+  }
+  look {
+    icon: 0xF753
+    stop_ms: 60
+    move {
+      keys {
+        at_ms: 280
+        ease: GATHER
+        turns { joint: CHEST yaw: -25 }
+        turns { joint: RIGHT_ARM pitch: -150 }
+        turns { joint: RIGHT_FOREARM pitch: -40 }
+        turns { joint: LEFT_ARM roll: 30 }
+      }
+      keys {
+        at_ms: 500
+        ease: SNAP
+        ahead: 0.15
+        turns { joint: CHEST pitch: 10 yaw: 20 }
+        turns { joint: RIGHT_ARM pitch: -95 }
+        turns { joint: RIGHT_FOREARM pitch: -5 }
+        turns { joint: RIGHT_LEG pitch: -30 }
+        turns { joint: RIGHT_KNEE pitch: 30 }
+      }
+      keys { at_ms: 860 }
+    }
+    fx {
+      kind: GLOW at: BLADE from_ms: 150 for_ms: 400
+      color: 0xFFFFFFFF size: 0.35
+    }
+    fx {
+      kind: GLOW at: TARGET from_ms: 520 for_ms: 350
+      color: 0xFFFFFFFF size: 0.9
+    }
+    fx {
+      kind: SPARKS at: TARGET from_ms: 520 for_ms: 450
+      color: 0xFFFFFFFF size: 1.2 count: 24
+    }
+  }
+}
+parts {
+  id: 2
+  name: "Nova"
+  kind: SHAPE
+  level: 1
+  cooldown_ms: 12000
+  effect {
+    cast_ms: 1000
+    hit_ms: 500
+    reach: 4
+    damage: 25
+    all: true
+    push: 0.4
+  }
+  look {
+    icon: 0xE4DC
+    stop_ms: 60
+    move {
+      keys {
+        at_ms: 300
+        lift: 0.03
+        turns { joint: CHEST pitch: -6 }
+        turns { joint: RIGHT_ARM pitch: -160 roll: 5 }
+        turns { joint: LEFT_ARM roll: 40 }
+      }
+      keys {
+        at_ms: 500
+        ease: SNAP
+        lift: -0.3
+        turns { joint: SPINE pitch: 15 }
+        turns { joint: CHEST pitch: 25 }
+        turns { joint: RIGHT_ARM pitch: -55 }
+        turns { joint: RIGHT_LEG pitch: -70 }
+        turns { joint: RIGHT_KNEE pitch: 80 }
+        turns { joint: LEFT_KNEE pitch: 115 }
+      }
+      keys { at_ms: 960 }
+    }
+    fx {
+      kind: GLOW from_ms: 480 for_ms: 400
+      color: 0xFFFFFFFF size: 1.0
+    }
+    fx {
+      kind: RING from_ms: 500 for_ms: 600
+      color: 0xFFFFFFFF size: 4.4
+    }
+    fx {
+      kind: SHAKE from_ms: 500 for_ms: 250
+      size: 0.1
+    }
+  }
+}
+parts {
+  id: 3
+  name: "Cone"
+  kind: SHAPE
+  level: 1
+  cooldown_ms: 9000
+  effect {
+    cast_ms: 1000
+    hit_ms: 520
+    reach: 6
+    damage: 28
+    all: true
+    arc: 90
+    push: 0.3
+  }
+  look {
+    icon: 0xF1EB
+    stop_ms: 60
+    move {
+      keys {
+        at_ms: 300
+        ease: GATHER
+        lift: -0.06
+        turns { joint: CHEST yaw: 55 }
+        turns { joint: RIGHT_ARM pitch: -70 roll: 70 }
+        turns { joint: RIGHT_FOREARM pitch: -50 }
+      }
+      keys {
+        at_ms: 500
+        ease: SNAP
+        lift: -0.12
+        ahead: 0.25
+        turns { joint: CHEST pitch: 10 yaw: -50 }
+        turns { joint: RIGHT_ARM pitch: -75 roll: -85 }
+        turns { joint: LEFT_ARM roll: 50 }
+      }
+      keys { at_ms: 960 }
+    }
+    fx {
+      kind: TRAIL from_ms: 300 for_ms: 220
+      color: 0xFFFFFFFF
+    }
+    fx {
+      kind: WAVE from_ms: 460 for_ms: 550
+      color: 0xFFFFFFFF size: 6.5
+    }
+  }
+}
+# --8<-- [start:fire]
+parts {
+  id: 4
+  name: "Fire"
+  kind: ELEMENT
+  level: 1
+  color: 0xFF7A2EFF
+  effect {
+    burn: 5
+    burn_ms: 4000
+  }
+  times { damage: 0.8 }
+  look {
+    fx {
+      kind: MOTES at: TARGET for_ms: 1500
+      color: 0xFF9A3AFF size: 0.8 count: 24
+    }
+  }
+}
+# --8<-- [end:fire]
+parts {
+  id: 5
+  name: "Frost"
+  kind: ELEMENT
+  level: 1
+  color: 0x7CC8FFFF
+  effect { chill_ms: 3000 }
+  times { damage: 0.9 }
+  look {
+    fx {
+      kind: SPIKES at: TARGET for_ms: 1400
+      color: 0xB8F0FFFF size: 1.2 count: 10
+    }
+  }
+}
+parts {
+  id: 6
+  name: "Lightning"
+  kind: ELEMENT
+  level: 1
+  color: 0x9DB4FFFF
+  times { damage: 1.3 cooldown: 1.25 }
+  look {
+    fx {
+      kind: BOLT at: TARGET for_ms: 380
+      color: 0x8FB8FFFF
+    }
+  }
+}
+parts {
+  id: 7
+  name: "Might"
+  kind: MODIFIER
+  level: 1
+  times { damage: 1.5 cooldown: 1.5 }
+}
+parts {
+  id: 8
+  name: "Haste"
+  kind: MODIFIER
+  level: 1
+  times { damage: 0.75 cooldown: 0.5 }
+}
+parts {
+  id: 9
+  name: "Reach"
+  kind: MODIFIER
+  level: 1
+  times { reach: 1.5 cooldown: 1.2 }
+}

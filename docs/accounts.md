@@ -14,6 +14,18 @@
   [Reliability](reliability.md)).
 - When Consul doesn't answer, the login server sends the worlds it listed in the last 30 seconds,
   since those keep playing without Consul.
+- A request that logs in or makes an account with a password takes a token from two network token
+  buckets, one for the address it comes from, holding 20 and refilling one each 2 s, and one for the
+  account's name, holding 5 and refilling one a minute. An empty bucket answers "That's too many
+  tries. Try again in a minute." and counts the refusal in `nanommo_login_limited_total` by `per`
+  (see [Monitoring](monitoring.md)). A request with a session takes none, and loopback and private
+  addresses skip the bucket per address, since the bots log in from the Compose network at up to
+  five a second.
+- A game master's `/ban` sets `accounts.banned` (V19, see [Game masters](gameplay.md#game-masters)).
+  The login server reads it once it knows the account, from the password or the session, and
+  answers "This account is banned." without a session, which takes the client back to the login. A
+  session from before the ban gets the same answer, which keeps the account from picking a character
+  again after the kick.
 
 ## Characters
 

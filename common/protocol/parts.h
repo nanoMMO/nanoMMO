@@ -79,6 +79,7 @@ class Parts {
   std::optional<protocol::GameMaster> game_master_;
   std::map<uint32_t, uint32_t> cooldowns_;
   std::vector<uint32_t> skills_;
+  std::map<uint32_t, std::string> designs_;
   int64_t sent_ = 0;
   int64_t whole_ = 0;
   std::map<uint32_t, protocol::Player> players_;

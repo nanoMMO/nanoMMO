@@ -17,7 +17,9 @@
 #include <utility>
 #include <vector>
 
+#include "absl/strings/ascii.h"
 #include "absl/strings/match.h"
+#include "absl/strings/numbers.h"
 #include "absl/strings/str_cat.h"
 #include "common/content/campus.h"
 #include "common/content/factions.h"
@@ -77,6 +79,19 @@ absl::Status Offered() {
 absl::Status Dead() {
   return Refusal(absl::StatusCode::kFailedPrecondition,
                  Msg("You can't, while you're dead."));
+}
+
+template <typename Entry>
+const Entry* Named(const std::map<uint32_t, Entry>& table,
+                   std::string_view name) {
+  uint32_t id = 0;
+  const auto found =
+      absl::SimpleAtoi(name, &id)
+          ? table.find(id)
+          : std::ranges::find_if(table, [name](const auto& entry) {
+              return absl::EqualsIgnoreCase(entry.second.name(), name);
+            });
+  return found != table.end() ? &found->second : nullptr;
 }
 
 // Whether the unit, a monster or a duel's opponent, is within the slice in
@@ -167,6 +182,26 @@ bool Gain(Player& player, uint32_t experience) {
     return true;
   }
   return false;
+}
+
+// Their level in the profession, from their experience in it.
+int LevelIn(const Player& player, recipes::Profession profession) {
+  const auto found = player.professions.find(profession);
+  const uint32_t experience =
+      found != player.professions.end() ? found->second : 0;
+  return LevelFor(experience).number;
+}
+
+// A profession's name, which the client translates.
+Part Of(recipes::Profession profession) {
+  switch (profession) {
+    case recipes::WEAPONSMITHING:
+      return Of(Msg("Weaponsmithing"));
+    case recipes::ALCHEMY:
+      return Of(Msg("Alchemy"));
+    default:
+      return Of(Msg("Armoursmithing"));
+  }
 }
 
 // "30 seconds", "a minute" or "2 minutes".
@@ -416,6 +451,10 @@ absl::Status World::UseItem(uint32_t id, uint32_t slot) {
                    Msg("You're at full health already."));
   }
   Heal(id, player, static_cast<int>(use.heal()));
+  if (use.lasts_ms() > 0) {
+    player.boosts[item->first] = std::chrono::milliseconds(use.lasts_ms());
+    Dress(player);
+  }
   if (use.cooldown_ms() > 0) {
     player.item_cooldowns[item->first] =
         std::chrono::milliseconds(use.cooldown_ms());
@@ -440,13 +479,14 @@ absl::Status World::Craft(uint32_t id, uint32_t recipe) {
     return Refusal(absl::StatusCode::kAlreadyExists,
                    Msg("You're making something already."));
   }
-  if (LevelFor(player->second.experience).number <
+  if (LevelIn(player->second, making.profession()) <
       static_cast<int>(making.level())) {
+    // Translators: $2 is a profession, as "Alchemy".
     return Refusal(absl::StatusCode::kFailedPrecondition,
-                   Msg("You can make $0 from level $1.",
+                   Msg("You can make $0 from level $1 in $2.",
                        Of(content_->items, making.output().item(),
                           making.output().count()),
-                       making.level()));
+                       making.level(), Of(making.profession())));
   }
   // The same check as once it's made, so that it says now what's missing.
   if (const absl::StatusOr<Inventory> bag = Made(id, player->second, making);
@@ -759,13 +799,27 @@ void World::Dress(Player& player) const {
     if (slot == items::SLOT_MAIN_HAND && item->second.has_weapon()) {
       player.stats.weapon = &item->second.weapon();
     }
+    // A second weapon, in the off hand, adds half its damage.
+    if (slot == items::SLOT_OFF_HAND && item->second.has_weapon()) {
+      player.stats.damage +=
+          static_cast<int>(item->second.weapon().damage()) / 2;
+    }
+  }
+  for (const auto& boost : player.boosts) {
+    const auto item = content_->items.by_id.find(boost.first);
+    if (item == content_->items.by_id.end()) {
+      continue;
+    }
+    for (const items::Modifier& modifier : item->second.use().modifiers()) {
+      Add(player.stats, modifier);
+    }
   }
   // Less to wear can mean less health, and putting a weapon away ends its swing
   // before the blow lands. After the blow the swing plays out as it began, or
   // swapping the weapon would cut it short for a quicker next swing.
   player.health = std::min(player.health, MaxHealthOf(player));
   if (player.motion == Motion::kSkill && player.stats.weapon != before &&
-      !landed && content_->skills.by_id.at(player.skill).effect().weapon()) {
+      !landed && player.effect.weapon()) {
     player.motion = Motion::kIdle;
   }
 }
@@ -953,11 +1007,136 @@ void World::Shield(uint32_t id) {
                              : Msg("You can be hurt again."));
 }
 
+absl::Status World::GiveItem(uint32_t id, std::string_view item,
+                             uint32_t count) {
+  const auto player = players_.find(id);
+  const items::Item* given = Named(content_->items.by_id, item);
+  if (player == players_.end() || given == nullptr) {
+    return Refusal(absl::StatusCode::kNotFound, Msg("There's no such item."));
+  }
+  count = std::clamp(count, 1u, kBagSlots * StackSize(*given));
+  const uint32_t fitted = Give(player->second.inventory, given->id(), count);
+  if (fitted == 0) {
+    return Refusal(
+        absl::StatusCode::kResourceExhausted,
+        Msg("Your bag is full. Make room for $0 first.", Of(*given, count)));
+  }
+  Tell(id, Msg("You've given yourself $0.", Of(*given, fitted)));
+  return absl::OkStatus();
+}
+
+absl::Status World::GiveGold(uint32_t id, uint32_t gold) {
+  const auto player = players_.find(id);
+  if (player == players_.end()) {
+    return Refusal(absl::StatusCode::kNotFound,
+                   Msg("There's nobody to give it to."));
+  }
+  const uint32_t added = gold - player->second.inventory.AddGold(gold);
+  if (added == 0) {
+    return Refusal(absl::StatusCode::kResourceExhausted,
+                   Msg("That's more gold than can be carried."));
+  }
+  Tell(id, Msg("You've given yourself $0.", Gold(added)));
+  return absl::OkStatus();
+}
+
+absl::Status World::Deliver(uint32_t id, uint32_t item, uint32_t count,
+                            uint32_t price) {
+  const auto player = players_.find(id);
+  const auto bought = content_->items.by_id.find(item);
+  if (player == players_.end() || bought == content_->items.by_id.end()) {
+    return Refusal(absl::StatusCode::kNotFound, Msg("There's no such item."));
+  }
+  Inventory bag = player->second.inventory;
+  if (!bag.TakeGold(price).ok()) {
+    return Refusal(
+        absl::StatusCode::kFailedPrecondition,
+        Msg("A delivery of $0 from the webshop was refused, since it costs $1 "
+            "and you have less.",
+            Of(bought->second, count), Gold(price)));
+  }
+  if (Give(bag, item, count) < count) {
+    return Refusal(absl::StatusCode::kResourceExhausted,
+                   Msg("Your bag is full, so a delivery of $0 from the webshop "
+                       "waits until there's room.",
+                       Of(bought->second, count)));
+  }
+  player->second.inventory = std::move(bag);
+  Tell(id, Msg("A delivery from the webshop, $0, for $1.",
+               Of(bought->second, count), Gold(price)));
+  return absl::OkStatus();
+}
+
+absl::Status World::Teach(uint32_t id, std::string_view skill) {
+  const auto player = players_.find(id);
+  const skills::Skill* taught = Named(content_->skills.by_id, skill);
+  if (player == players_.end() || taught == nullptr) {
+    return Refusal(absl::StatusCode::kNotFound, Msg("There's no such skill."));
+  }
+  if (player->second.skills.contains(taught->id())) {
+    return Refusal(absl::StatusCode::kAlreadyExists,
+                   Msg("You know $0 already.", Of(*taught)));
+  }
+  player->second.skills.insert(taught->id());
+  Tell(id, Msg("You've learnt $0.", Of(*taught)));
+  return absl::OkStatus();
+}
+
 void World::UseSkill(uint32_t id, uint32_t skill) {
   const auto found = players_.find(id);
   if (found != players_.end()) {
     found->second.input_skill = skill;
   }
+}
+
+absl::Status World::Design(uint32_t id, const protocol::Design& design) {
+  // One part of a kind at most, and an unknown part or a second of a kind
+  // makes no skill.
+  std::map<skills::Part::Kind, uint32_t> kinds;
+  for (const uint32_t part : design.parts()) {
+    const auto found = content_->skills.parts.find(part);
+    if (found == content_->skills.parts.end() ||
+        !kinds.emplace(found->second.kind(), part).second) {
+      kinds.clear();
+      break;
+    }
+  }
+  const auto player = players_.find(id);
+  const auto designed = content_->skills.designs.find(
+      DesignedId(kinds[skills::Part::SHAPE], kinds[skills::Part::ELEMENT],
+                 kinds[skills::Part::MODIFIER]));
+  if (player == players_.end() || designed == content_->skills.designs.end()) {
+    return Refusal(
+        absl::StatusCode::kInvalidArgument,
+        Msg("A skill takes a shape, an element and at most one modifier."));
+  }
+  const uint32_t level = designed->second.level();
+  if (LevelFor(player->second.experience).number < static_cast<int>(level)) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("You can design that from level $0.", level));
+  }
+  if (player->second.skills.contains(designed->first)) {
+    return Refusal(absl::StatusCode::kAlreadyExists,
+                   Msg("You've designed that skill already."));
+  }
+  if (player->second.designs.size() >= kMostDesigns) {
+    return Refusal(absl::StatusCode::kResourceExhausted,
+                   Msg("You have as many designed skills as you can keep."));
+  }
+  // Words of letters, as a guild's name is.
+  const std::string& name = design.name();
+  const bool letters = std::ranges::all_of(name, [](char c) {
+    return c == ' ' || absl::ascii_isalpha(static_cast<unsigned char>(c));
+  });
+  if (!letters || name.size() < 3 || name.size() > 20 || name.front() == ' ' ||
+      name.back() == ' ') {
+    return Refusal(absl::StatusCode::kInvalidArgument,
+                   Msg("A skill's name is 3 to 20 letters and spaces."));
+  }
+  player->second.skills.insert(designed->first);
+  player->second.designs[designed->first] = name;
+  Tell(id, Msg("You've designed $0.", Name(name)));
+  return absl::OkStatus();
 }
 
 absl::Status World::Learn(uint32_t id, uint32_t npc, uint32_t skill) {
@@ -996,7 +1175,9 @@ absl::Status World::TakeQuest(uint32_t id, uint32_t npc, uint32_t quest) {
   const auto given = content_->quests.find(quest);
   if (player == players_.end() || giver == npcs_.end() ||
       given == content_->quests.end() ||
-      given->second.giver() != giver->second.kind) {
+      given->second.giver() != giver->second.kind ||
+      !Meets(player->second.flags, given->second.needs(),
+             given->second.unless())) {
     return Refusal(absl::StatusCode::kNotFound,
                    Msg("Nobody here gives that quest."));
   }
@@ -1150,6 +1331,7 @@ absl::Status World::TurnIn(uint32_t id, uint32_t npc, uint32_t quest) {
   }
   player->second.quests.erase(on);
   player->second.quests_done.insert(quest);
+  player->second.flags.insert(done.sets().begin(), done.sets().end());
   ++player->second.quests_revision;
   // Translators: $0 is the quest, and $1 its prizes, as "100 experience and a
   // Bone".
@@ -1194,6 +1376,7 @@ void World::Step(std::chrono::nanoseconds time) {
     thinking_ = {};
     for (auto& [id, monster] : monsters_) {
       monster.missed += time;
+      Burn(id, monster, time);
       const Cell cell = CellOf(monster.x, monster.z);
       if (watched.contains(cell) || monster.boss() ||
           (steps_ + id) % kFarTicks == 0) {
@@ -1254,6 +1437,11 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   // Cooldowns run down whatever the player's doing.
   RunDown(player.cooldowns, time);
   RunDown(player.item_cooldowns, time);
+  const std::size_t boosted = player.boosts.size();
+  RunDown(player.boosts, time);
+  if (player.boosts.size() < boosted) {
+    Dress(player);
+  }
   // A skill moves them as it goes, and the dead don't move.
   player.steered =
       player.motion == Motion::kSkill || player.motion == Motion::kDead;
@@ -1289,7 +1477,7 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
     }
     player.motion = Motion::kIdle;
     // A swing that goes on into another leaves a moment to use it.
-    const skills::Skill& done = content_->skills.by_id.at(player.skill);
+    const skills::Skill& done = *FindSkill(content_->skills, player.skill);
     player.chain = done.next();
     player.chain_left = std::chrono::milliseconds(done.window_ms());
   }
@@ -1469,18 +1657,18 @@ void World::Aim(Player& player, float reach) {
 }
 
 const skills::Skill* World::Usable(const Player& player, uint32_t id) const {
-  const auto found = content_->skills.by_id.find(id);
-  if (found == content_->skills.by_id.end() || !player.skills.contains(id) ||
+  const skills::Skill* found = FindSkill(content_->skills, id);
+  if (found == nullptr || !player.skills.contains(id) ||
       player.cooldowns.contains(id)) {
     return nullptr;
   }
-  const skills::Effect& effect = found->second.effect();
+  const skills::Effect& effect = found->effect();
   if (effect.weapon()
           ? player.stats.weapon == nullptr
           : OneMonster(effect) && !Target(player, kAnyDistance).has_value()) {
     return nullptr;
   }
-  return &found->second;
+  return found;
 }
 
 skills::Effect World::EffectOf(const Player& player,
@@ -1564,6 +1752,13 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
       if (!monster.boss()) {
         Push(player, monster, blow.push());
         Throw(monster, blow.lift());
+        monster.chilled = std::max<std::chrono::nanoseconds>(
+            monster.chilled, std::chrono::milliseconds(effect.chill_ms()));
+      }
+      if (effect.burn_ms() > 0) {
+        monster.burnt_by = id;
+        monster.burn = static_cast<int>(effect.burn());
+        monster.burning = std::chrono::milliseconds(effect.burn_ms());
       }
       Hurt(id, player, monster_id, monster, damage);
     }
@@ -1614,6 +1809,23 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
         InArc(player, seen, effect.arc())) {
       Hurt(id, other, them, damage);
     }
+  }
+}
+
+// A second at a time, counted down from how long the fire lasts.
+void World::Burn(uint32_t id, Monster& monster, std::chrono::nanoseconds time) {
+  if (monster.burning <= std::chrono::nanoseconds::zero()) {
+    return;
+  }
+  const auto before = std::chrono::ceil<std::chrono::seconds>(monster.burning);
+  monster.burning -= time;
+  const auto player = players_.find(monster.burnt_by);
+  if (player == players_.end() || monster.motion == Motion::kDead ||
+      monster.evading) {
+    monster.burning = std::chrono::nanoseconds::zero();
+  } else if (std::chrono::ceil<std::chrono::seconds>(monster.burning) <
+             before) {
+    Hurt(monster.burnt_by, player->second, id, monster, monster.burn);
   }
 }
 
@@ -2207,10 +2419,17 @@ void World::Make(uint32_t id, Player& player, std::chrono::nanoseconds time) {
     return;
   }
   player.inventory = *std::move(bag);
+  const int level = LevelIn(player, recipe.profession());
+  player.professions[recipe.profession()] += recipe.experience();
+  ++player.quests_revision;
   Event& crafted = Record(Event::Kind::kCraft, id, player);
   crafted.item = recipe.output().item();
   crafted.count = recipe.output().count();
   Tell(id, Msg("You made $0.", made));
+  if (const int now = LevelIn(player, recipe.profession()); now > level) {
+    // Translators: $1 is a profession, as "Alchemy".
+    Tell(id, Msg("You're level $0 in $1 now.", now, Of(recipe.profession())));
+  }
 }
 
 void World::Interrupt(uint32_t id, Player& player) {
@@ -2285,8 +2504,12 @@ void World::Lose(uint32_t id) {
 
 void World::Act(Monster& monster, const std::vector<uint32_t>& around,
                 std::chrono::nanoseconds time, uint32_t side) {
-  // As a player's, its cooldowns run down whatever it's doing.
+  // As a player's, its cooldowns run down whatever it's doing, and so does a
+  // chill.
   RunDown(monster.cooldowns, time);
+  const bool chilled = monster.chilled > std::chrono::nanoseconds::zero();
+  monster.chilled =
+      std::max(monster.chilled - time, std::chrono::nanoseconds::zero());
   if (monster.motion == Motion::kDead) {
     // A push the killing blow started ends with the monster, but one thrown
     // up still comes down.
@@ -2316,6 +2539,10 @@ void World::Act(Monster& monster, const std::vector<uint32_t>& around,
   const bool pushed = Slide(monster, time);
   if (Fly(monster, time)) {
     return;
+  }
+  // Chilled, it does all else at half speed.
+  if (chilled) {
+    time /= 2;
   }
   if (monster.motion == Motion::kAttack) {
     const auto before = monster.swing;

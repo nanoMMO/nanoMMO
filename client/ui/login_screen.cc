@@ -5,7 +5,6 @@
 
 #include <algorithm>
 #include <cfloat>
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <numeric>
@@ -45,12 +44,8 @@ constexpr ImGuiWindowFlags kBare =
     ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings |
     ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoBringToFrontOnFocus;
 
-// How far a pixel of a drag turns the character, in radians, and how near and
-// far the preview's camera goes, in metres.
+// How far a pixel of a drag turns the character, in radians.
 constexpr float kTurnPerPixel = 0.012f;
-constexpr float kNearest = 2.2f;
-constexpr float kFarthest = 5.5f;
-constexpr float kZoomStep = 0.3f;
 
 // In points, from the corner of the window to the version.
 constexpr float kCornerMargin = 14.0f;
@@ -759,11 +754,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCharacters() {
                         Ui(36.0f + kButtonHeight) -
                         2.0f * ImGui::GetStyle().WindowPadding.y;
   if (character != nullptr) {
-    // Translators: $0 is their level, and $1 the land they're in.
-    DrawStage(character->name(),
-              absl::Substitute(Tr("Level $0, in the $1"), character->level(),
-                               LandName(character->land())),
-              buttons);
+    DrawStage(buttons);
   }
 
   // The characters, and a way to make a new one, on the right.
@@ -864,9 +855,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
   const bool back = GameButton("«  Characters");
   ImGui::End();
 
-  // The character alone, without a name or a line under it, as it has
-  // neither yet.
-  DrawStage("", "", ImGui::GetIO().DisplaySize.y - ScreenSafeArea().bottom);
+  DrawStage(ImGui::GetIO().DisplaySize.y - ScreenSafeArea().bottom);
 
   // Their name, and how they look, on the right. Each change shows on the
   // stage straight away.
@@ -931,30 +920,28 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
   return request;
 }
 
-void LoginScreen::DrawStage(const std::string& name, const std::string& line,
-                            float bottom) {
+void LoginScreen::DrawStage(float bottom) {
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
-  // As tall as it can be, with its name and line under it, so a phone on its
-  // side has a smaller one, higher up.
-  const float under = Ui(90.0f);
-  const float tall = std::min(Ui(506.0f), bottom - under - Ui(kCornerMargin));
-  const ImVec2 stage{tall * 380.0f / 506.0f, tall};
+  // As tall as it can be, so a phone on its side has a smaller one, higher
+  // up, and as wide, for the sword as the character turns.
+  const float tall = std::min(Ui(600.0f), bottom - Ui(kCornerMargin));
+  const ImVec2 stage{tall, tall};
   const ImVec2 stage_min{
       screen.x * 0.42f - stage.x / 2.0f,
-      std::min(screen.y * 0.5f - stage.y / 2.0f, bottom - under - stage.y)};
+      std::min(screen.y * 0.5f - stage.y / 2.0f, bottom - stage.y)};
   const ImVec2 stage_max{stage_min.x + stage.x, stage_min.y + stage.y};
   ImGui::SetNextWindowPos(stage_min);
-  ImGui::SetNextWindowSize({stage.x, stage.y + under});
+  ImGui::SetNextWindowSize(stage);
   ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.0f, 0.0f});
   ImGui::Begin("##stage", nullptr, kBare);
   ImGui::PopStyleVar();
   ImDrawList* draw = ImGui::GetWindowDrawList();
   // The fire's glow behind, and nothing on the floor.
-  const ImVec2 floor{(stage_min.x + stage_max.x) / 2.0f,
-                     stage_max.y - stage.y * 0.035f};
+  const ImVec2 middle{(stage_min.x + stage_max.x) / 2.0f,
+                      (stage_min.y + stage_max.y) / 2.0f};
   for (int ring = 8; ring >= 1; --ring) {
     const float share = static_cast<float>(ring) / 8.0f;
-    draw->AddEllipseFilled({floor.x, floor.y - stage.y * 0.4f},
+    draw->AddEllipseFilled(middle,
                            {stage.x * 0.55f * share, stage.y * 0.55f * share},
                            Faded(colors::kCrimson, 0.035f));
   }
@@ -969,28 +956,7 @@ void LoginScreen::DrawStage(const std::string& name, const std::string& line,
   }
   if (ImGui::IsItemHovered()) {
     ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
-    distance_ =
-        std::clamp(distance_ - io.MouseWheel * kZoomStep, kNearest, kFarthest);
   }
-  // Its name, under it, and its line under that, when it has them.
-  if (name.empty() && line.empty()) {
-    ImGui::End();
-    return;
-  }
-  ImFont* title = GetFonts().title;
-  const float name_size = Ui(30.0f);
-  const ImVec2 name_extent =
-      title->CalcTextSizeA(name_size, FLT_MAX, 0.0f, name.c_str());
-  DrawGradientText(draw, title, name_size,
-                   {floor.x - name_extent.x / 2.0f, stage_max.y + Ui(6.0f)},
-                   colors::kGoldLight, colors::kGold, name.c_str());
-  const float line_size = Ui(17.0f);
-  const ImVec2 line_extent =
-      GetFonts().text->CalcTextSizeA(line_size, FLT_MAX, 0.0f, line.c_str());
-  DrawShadowedText(
-      draw, GetFonts().text, line_size,
-      {floor.x - line_extent.x / 2.0f, stage_max.y + Ui(10.0f) + name_extent.y},
-      colors::kMuted, line.c_str());
   ImGui::End();
 }
 
@@ -1042,17 +1008,14 @@ void LoginScreen::Render(const Renderer& renderer) {
   figure.yaw = turn_;
   // Its idle, from when the client started: it breathes, and looks round.
   figure.to_time = static_cast<float>(GetTime());
-  // The camera looks at the middle, and closer up, higher, so that the top of
-  // the picture stays two metres up and the head stays in it.
-  constexpr float kFov = 35.0f;
-  constexpr float kTop = 2.0f;
-  const float height =
-      std::max(0.9f, kTop - distance_ * std::tan(kFov / 2.0f * DEG2RAD));
+  // Five metres in front of the character and a little above its middle, the
+  // camera shows all of it from the feet to above the head, the sword
+  // included, however it's turned.
   const Camera3D camera{
-      .position = {0.0f, height + 0.1f, distance_},
-      .target = {0.0f, height, 0.0f},
+      .position = {0.0f, 1.05f, 5.0f},
+      .target = {0.0f, 0.95f, 0.0f},
       .up = {0.0f, 1.0f, 0.0f},
-      .fovy = kFov,
+      .fovy = 30.0f,
       .projection = CAMERA_PERSPECTIVE,
   };
   preview_.RenderPreview(renderer, figure, camera);

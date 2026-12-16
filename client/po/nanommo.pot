@@ -7,7 +7,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: client/figures/combat_text.cc client/ui/player_frame.cc
+#: client/figures/combat_text.cc client/ui/craft_window.cc client/ui/player_frame.cc
 msgid "Level $0"
 msgstr ""
 
@@ -43,6 +43,18 @@ msgstr ""
 msgid "nowhere"
 msgstr ""
 
+#: client/i18n/names.cc server/world/world.cc
+msgid "Weaponsmithing"
+msgstr ""
+
+#: client/i18n/names.cc server/world/world.cc
+msgid "Alchemy"
+msgstr ""
+
+#: client/i18n/names.cc server/world/world.cc
+msgid "Armoursmithing"
+msgstr ""
+
 #: client/main.cc
 msgid "Traveller"
 msgstr ""
@@ -70,6 +82,14 @@ msgstr ""
 
 #: client/net/local_connection.cc
 msgid "You're playing offline: the world is yours alone, and nothing is saved."
+msgstr ""
+
+#: client/net/local_connection.cc
+msgid "$0. The game keeps the content it had."
+msgstr ""
+
+#: client/net/local_connection.cc
+msgid "Reloaded $0."
 msgstr ""
 
 #: client/net/local_connection.cc
@@ -165,6 +185,14 @@ msgid "Use: heals $0"
 msgstr ""
 
 #: client/ui/bag_window.cc
+msgid "Use: $0 for $1 s, one every $2 s"
+msgstr ""
+
+#: client/ui/bag_window.cc
+msgid "Use: $0 for $1 s"
+msgstr ""
+
+#: client/ui/bag_window.cc
 msgid "Stacks up to $0"
 msgstr ""
 
@@ -241,6 +269,10 @@ msgid "Experience $0 / $1"
 msgstr ""
 
 #: client/ui/chat_window.cc
+msgid "/design opens a window to design a skill of your own."
+msgstr ""
+
+#: client/ui/chat_window.cc
 msgid "/g and a line says it to your guild."
 msgstr ""
 
@@ -254,6 +286,10 @@ msgstr ""
 
 #: client/ui/chat_window.cc
 msgid "/war and a guild's name asks that guild to war."
+msgstr ""
+
+#: client/ui/chat_window.cc
+msgid "/report, a name and what they did tells the game masters."
 msgstr ""
 
 #: client/ui/chat_window.cc
@@ -289,15 +325,39 @@ msgid "/wind and a speed and north or degrees turns the wind."
 msgstr ""
 
 #: client/ui/chat_window.cc
+msgid "/give and an item's name, with how many, puts it in your bag."
+msgstr ""
+
+#: client/ui/chat_window.cc
+msgid "/gold and a number gives you that much gold."
+msgstr ""
+
+#: client/ui/chat_window.cc
+msgid "/learn and a skill's name teaches it to you at once."
+msgstr ""
+
+#: client/ui/chat_window.cc
+msgid "/kick and a name sends that player out of the world."
+msgstr ""
+
+#: client/ui/chat_window.cc
+msgid "/mute, a name and minutes from 1 to 1440 keeps that player from talking."
+msgstr ""
+
+#: client/ui/chat_window.cc
+msgid "/ban and a name keeps that player's account from logging in."
+msgstr ""
+
+#: client/ui/chat_window.cc
+msgid "/unban and a name lets that player's account in again."
+msgstr ""
+
+#: client/ui/chat_window.cc
 msgid "Chat (Enter)"
 msgstr ""
 
 #: client/ui/chat_window.cc client/ui/help_window.cc client/ui/menu.cc
 msgid "Chat"
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "[Guild] $0"
 msgstr ""
 
 #: client/ui/chat_window.cc
@@ -352,12 +412,20 @@ msgstr ""
 msgid "$0 m"
 msgstr ""
 
+#: client/ui/craft_window.cc client/ui/player_frame.cc
+msgid "Experience: $0 / $1"
+msgstr ""
+
 #: client/ui/craft_window.cc client/ui/menu.cc
 msgid "Crafting"
 msgstr ""
 
 #: client/ui/craft_window.cc
 msgid "Makes $0 x$1, in $2 s"
+msgstr ""
+
+#: client/ui/craft_window.cc client/ui/trainer_window.cc
+msgid "From level $0"
 msgstr ""
 
 #: client/ui/craft_window.cc
@@ -380,6 +448,50 @@ msgstr ""
 msgid "Respawn in $0"
 msgstr ""
 
+#: client/ui/design_window.cc
+msgid "Shape"
+msgstr ""
+
+#: client/ui/design_window.cc
+msgid "Element"
+msgstr ""
+
+#: client/ui/design_window.cc
+msgid "Modifier"
+msgstr ""
+
+#: client/ui/design_window.cc
+msgid "Design a skill"
+msgstr ""
+
+#: client/ui/design_window.cc
+msgid "None"
+msgstr ""
+
+#: client/ui/design_window.cc
+msgid "Pick a shape and an element."
+msgstr ""
+
+#: client/ui/design_window.cc
+msgid "$0 damage, $1 m reach, ready again after $2 s."
+msgstr ""
+
+#: client/ui/design_window.cc
+msgid "It burns for $0 a second, for $1 s."
+msgstr ""
+
+#: client/ui/design_window.cc
+msgid "It slows a monster to half speed for $0 s."
+msgstr ""
+
+#: client/ui/design_window.cc client/ui/guild_window.cc
+msgid "Its name"
+msgstr ""
+
+#: client/ui/design_window.cc
+msgid "Design"
+msgstr ""
+
 #: client/ui/duel_window.cc
 msgid "Fight!"
 msgstr ""
@@ -398,6 +510,14 @@ msgstr ""
 
 #: client/ui/duel_window.cc client/ui/guild_window.cc client/ui/herald_window.cc
 msgid "Not now"
+msgstr ""
+
+#: client/ui/events_window.cc
+msgid "[Guild] $0"
+msgstr ""
+
+#: client/ui/events_window.cc
+msgid "Events"
 msgstr ""
 
 #: client/ui/guild_window.cc
@@ -422,10 +542,6 @@ msgstr ""
 
 #: client/ui/guild_window.cc
 msgid "3 to 24 letters, one space between words."
-msgstr ""
-
-#: client/ui/guild_window.cc
-msgid "Its name"
 msgstr ""
 
 #: client/ui/guild_window.cc
@@ -721,6 +837,10 @@ msgid "A swing of what you hold."
 msgstr ""
 
 #: client/ui/hotbar.cc
+msgid "You designed it. Ready again after $0 s."
+msgstr ""
+
+#: client/ui/hotbar.cc
 msgid "From a trainer, at level $0. Ready again after $1 s."
 msgstr ""
 
@@ -861,11 +981,6 @@ msgstr ""
 
 #: client/ui/login_screen.cc
 msgid "«  Worlds"
-msgstr ""
-
-#. $0 is their level, and $1 the land they're in.
-#: client/ui/login_screen.cc
-msgid "Level $0, in the $1"
 msgstr ""
 
 #. $0 is their level, and $1 the land they're in.
@@ -1182,6 +1297,10 @@ msgid "Turn the minimap with the camera"
 msgstr ""
 
 #: client/ui/menu.cc
+msgid "Show events in a window of their own"
+msgstr ""
+
+#: client/ui/menu.cc
 msgid "Put the hotbar back in order"
 msgstr ""
 
@@ -1299,10 +1418,6 @@ msgstr ""
 
 #: client/ui/menu.cc
 msgid "Menu (Escape)"
-msgstr ""
-
-#: client/ui/player_frame.cc
-msgid "Experience: $0 / $1"
 msgstr ""
 
 #: client/ui/quest_window.cc
@@ -1435,10 +1550,6 @@ msgstr ""
 msgid "Known"
 msgstr ""
 
-#: client/ui/trainer_window.cc
-msgid "From level $0"
-msgstr ""
-
 #: server/login/accounts.cc
 msgid "Names are 3 to 16 characters long."
 msgstr ""
@@ -1496,6 +1607,14 @@ msgid "You've been away a while. Log in again."
 msgstr ""
 
 #: server/login/login_server.cc
+msgid "This account is banned."
+msgstr ""
+
+#: server/login/login_server.cc
+msgid "That's too many tries. Try again in a minute."
+msgstr ""
+
+#: server/login/login_server.cc
 msgid "The server couldn't do that. Try again later."
 msgstr ""
 
@@ -1538,6 +1657,46 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: server/net/server.cc
+msgid "Nobody of that name is playing in $0 now."
+msgstr ""
+
+#: server/net/server.cc
+msgid "You've kicked $0 out of $1."
+msgstr ""
+
+#: server/net/server.cc
+msgid "You've muted $0 for $1 minute."
+msgid_plural "You've muted $0 for $1 minutes."
+msgstr[0] ""
+msgstr[1] ""
+
+#: server/net/server.cc
+msgid "You're muted for $0 more minute."
+msgid_plural "You're muted for $0 more minutes."
+msgstr[0] ""
+msgstr[1] ""
+
+#: server/net/server.cc
+msgid "You've banned $0."
+msgstr ""
+
+#: server/net/server.cc
+msgid "You've lifted the ban on $0."
+msgstr ""
+
+#: server/net/server.cc
+msgid "You're doing that too fast."
+msgstr ""
+
+#: server/net/server.cc
+msgid "A report needs a name, then what they did."
+msgstr ""
+
+#: server/net/server.cc
+msgid "You've reported $0 to the game masters."
+msgstr ""
+
+#: server/net/server.cc
 msgid "Campus Martius is closed."
 msgstr ""
 
@@ -1555,14 +1714,6 @@ msgstr ""
 
 #: server/net/server.cc
 msgid "You're crafting too fast."
-msgstr ""
-
-#: server/net/server.cc
-msgid "You're doing that too fast."
-msgstr ""
-
-#: server/net/server.cc
-msgid "Nobody of that name is playing in $0 now."
 msgstr ""
 
 #: server/net/server.cc
@@ -1661,6 +1812,10 @@ msgstr ""
 
 #: server/net/server.cc
 msgid "The duel's off, as the world moves to its next instance."
+msgstr ""
+
+#: server/storage/players.cc
+msgid "Nobody in $0 is called that."
 msgstr ""
 
 #: server/world/guilds.cc
@@ -1820,7 +1975,7 @@ msgstr ""
 msgid "There isn't room for the trade in one of the bags."
 msgstr ""
 
-#: server/world/trades.cc
+#: server/world/trades.cc server/world/world.cc
 msgid "That's more gold than can be carried."
 msgstr ""
 
@@ -1909,8 +2064,9 @@ msgstr ""
 msgid "You're making something already."
 msgstr ""
 
+#. $2 is a profession, as "Alchemy".
 #: server/world/world.cc
-msgid "You can make $0 from level $1."
+msgid "You can make $0 from level $1 in $2."
 msgstr ""
 
 #: server/world/world.cc
@@ -2020,6 +2176,66 @@ msgid "You can be hurt again."
 msgstr ""
 
 #: server/world/world.cc
+msgid "There's no such item."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You've given yourself $0."
+msgstr ""
+
+#: server/world/world.cc
+msgid "There's nobody to give it to."
+msgstr ""
+
+#: server/world/world.cc
+msgid "A delivery of $0 from the webshop was refused, since it costs $1 and you have less."
+msgstr ""
+
+#: server/world/world.cc
+msgid "Your bag is full, so a delivery of $0 from the webshop waits until there's room."
+msgstr ""
+
+#: server/world/world.cc
+msgid "A delivery from the webshop, $0, for $1."
+msgstr ""
+
+#: server/world/world.cc
+msgid "There's no such skill."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You know $0 already."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You've learnt $0."
+msgstr ""
+
+#: server/world/world.cc
+msgid "A skill takes a shape, an element and at most one modifier."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You can design that from level $0."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You've designed that skill already."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You have as many designed skills as you can keep."
+msgstr ""
+
+#: server/world/world.cc
+msgid "A skill's name is 3 to 20 letters and spaces."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You've designed $0."
+msgstr ""
+
+#: server/world/world.cc
 msgid "Nobody here teaches that."
 msgstr ""
 
@@ -2029,10 +2245,6 @@ msgstr ""
 
 #: server/world/world.cc
 msgid "You can learn $0 from level $1."
-msgstr ""
-
-#: server/world/world.cc
-msgid "You know $0 already."
 msgstr ""
 
 #: server/world/world.cc
@@ -2159,6 +2371,11 @@ msgstr ""
 
 #: server/world/world.cc
 msgid "You made $0."
+msgstr ""
+
+#. $1 is a profession, as "Alchemy".
+#: server/world/world.cc
+msgid "You're level $0 in $1 now."
 msgstr ""
 
 #: server/world/world.cc
@@ -2395,6 +2612,48 @@ msgid_plural "$0 Bone Swords"
 msgstr[0] ""
 msgstr[1] ""
 
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 14"
+msgid "Minor Health Potion"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 14"
+msgid "a Minor Health Potion"
+msgid_plural "$0 Minor Health Potions"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 15"
+msgid "Greater Health Potion"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 15"
+msgid "a Greater Health Potion"
+msgid_plural "$0 Greater Health Potions"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 16"
+msgid "Strength Potion"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 16"
+msgid "a Strength Potion"
+msgid_plural "$0 Strength Potions"
+msgstr[0] ""
+msgstr[1] ""
+
 #. A skill's name.
 #: data/skills.txtpb
 msgctxt "skill 1"
@@ -2489,6 +2748,60 @@ msgstr ""
 #: data/skills.txtpb
 msgctxt "skill 14"
 msgid "Severing Moon"
+msgstr ""
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 1"
+msgid "Bolt"
+msgstr ""
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 2"
+msgid "Nova"
+msgstr ""
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 3"
+msgid "Cone"
+msgstr ""
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 4"
+msgid "Fire"
+msgstr ""
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 5"
+msgid "Frost"
+msgstr ""
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 6"
+msgid "Lightning"
+msgstr ""
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 7"
+msgid "Might"
+msgstr ""
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 8"
+msgid "Haste"
+msgstr ""
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 9"
+msgid "Reach"
 msgstr ""
 
 #. A kind of monster's name.
@@ -2653,6 +2966,18 @@ msgctxt "npc 1"
 msgid "Guard"
 msgstr ""
 
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 1"
+msgid "Skeletons keep climbing out of the ground by the gate, and the town doesn't sleep well while they do."
+msgstr ""
+
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 1"
+msgid "The gate's been quiet since you put those skeletons back in the ground, and the town sleeps better for it."
+msgstr ""
+
 #. An NPC's name.
 #: data/npcs.txtpb
 msgctxt "npc 2"
@@ -2753,6 +3078,42 @@ msgstr ""
 #: data/recipes.txtpb
 msgctxt "recipe 3"
 msgid "Temper an Ash Blade"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 4"
+msgid "Brew a Greater Health Potion"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 5"
+msgid "Brew a Strength Potion"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 6"
+msgid "Stud Leather Boots"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 7"
+msgid "Temper an Ash Buckler"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 8"
+msgid "Forge an Ash Blade"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 9"
+msgid "Brew a Minor Health Potion"
 msgstr ""
 
 #. A faction's name, in Latin, which may stay as it is.

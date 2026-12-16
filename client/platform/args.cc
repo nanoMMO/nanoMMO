@@ -28,6 +28,12 @@ Args ArgsFromCommandLine(std::span<const char* const> words) {
     args.offline = true;
     return args;
   }
+  if (std::string_view(words[0]) == "--watch" && words.size() > 1) {
+    args.offline = true;
+    args.watch = words[1];
+    args.land = words.size() > 2 ? words[2] : "";
+    return args;
+  }
   args.host = words[0];
   args.udp = words.size() < 2 || Udp(words[1]);
   return args;

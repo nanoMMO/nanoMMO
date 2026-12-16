@@ -35,6 +35,7 @@
 #include "client/net/servers.h"
 #include "client/platform/args.h"
 #include "client/platform/device.h"
+#include "client/platform/files.h"
 #include "client/platform/input.h"
 #include "client/platform/text_field.h"
 #include "client/platform/touch.h"
@@ -64,7 +65,9 @@
 #include "client/ui/compass.h"
 #include "client/ui/craft_window.h"
 #include "client/ui/death_screen.h"
+#include "client/ui/design_window.h"
 #include "client/ui/duel_window.h"
+#include "client/ui/events_window.h"
 #include "client/ui/gui.h"
 #include "client/ui/guild_window.h"
 #include "client/ui/help_window.h"
@@ -132,11 +135,15 @@ int main(int argc, char* argv[]) {
   };
   std::optional<Waiting> waiting;
 
-  const absl::StatusOr<nanommo::Content> content =
-      nanommo::ReadContent(nanommo::ContentFolder());
+  absl::StatusOr<nanommo::Content> content =
+      nanommo::ReadContent(args.watch.value_or(nanommo::ContentFolder()));
   if (!content.ok()) {
     std::cerr << "nanommo client: " << content.status() << "\n";
     return 1;
+  }
+  std::optional<nanommo::ContentWatch> watch;
+  if (args.watch) {
+    watch.emplace(*args.watch);
   }
   const uint64_t content_hash = nanommo::ClientHash(*content);
   std::cout << "nanommo client: content "
@@ -216,6 +223,7 @@ int main(int argc, char* argv[]) {
   nanommo::ChatWindow chat_window(!nanommo::TouchScreen());
   nanommo::TalkWindow talk_window;
   nanommo::TrainerWindow trainer_window(content->skills);
+  nanommo::DesignWindow design_window(content->skills);
   nanommo::HeraldWindow herald_window(content->factions, content->campus);
   nanommo::QuestWindow quest_window(*content);
   nanommo::QuestLog quest_log(*content);
@@ -296,12 +304,34 @@ int main(int argc, char* argv[]) {
       }
       language = settings.ui.language;
     }
+    if (watch) {
+      if (const std::vector<std::string> saved = watch->Saved(GetFrameTime());
+          !saved.empty()) {
+        absl::StatusOr<nanommo::Content> reloaded =
+            nanommo::ReadContent(*args.watch);
+        if (auto* local =
+                dynamic_cast<nanommo::LocalConnection*>(connection.get())) {
+          local->Reload(reloaded, saved);
+        }
+        if (reloaded.ok()) {
+          *content = *std::move(reloaded);
+          animator = nanommo::Animator(*content);
+          telegraphs = nanommo::Telegraphs(content->monsters);
+          hotbar = nanommo::Hotbar(content->skills);
+          hotbar.Arrange(settings.ui.hotbar);
+          renderer.set_tower_look(content->campus.tower_look());
+          if (std::ranges::find(saved, "world.txtpb") != saved.end()) {
+            terrain.reset();
+          }
+        }
+      }
+    }
     // Connecting holds up the frame, so it waits for the loading screen to be
     // on the screen first.
     if (entering && loading.covered()) {
       if (offline) {
         connection = std::make_unique<nanommo::LocalConnection>(
-            *content, nanommo::Tr("Traveller"));
+            *content, nanommo::Tr("Traveller"), nanommo::LandNamed(args.land));
       } else if (const std::optional<nanommo::protocol::WorldListing>& world =
                      login_screen.world()) {
         std::cout << "nanommo client: entering " << world->name() << " as "
@@ -668,7 +698,7 @@ int main(int argc, char* argv[]) {
           } else if (npc->faction != 0) {
             herald_window.Open(npc->id, npc->name, npc->faction);
           } else if (!npc->quests.empty()) {
-            quest_window.Open(npc->id, npc->name, npc->quests);
+            quest_window.Open(npc->id, npc->kind, npc->name, npc->quests);
           } else {
             trainer_window.Open(npc->id, npc->name, npc->teaches);
           }
@@ -697,6 +727,8 @@ int main(int argc, char* argv[]) {
           help_window.Toggle();
         } else if (quest_log.visible()) {
           quest_log.Toggle();
+        } else if (design_window.open()) {
+          design_window.Close();
         } else if (talk_window.open() || trainer_window.open() ||
                    quest_window.open() || herald_window.open()) {
           talk_window.Close();
@@ -847,6 +879,10 @@ int main(int argc, char* argv[]) {
         nanommo::DrawBossBar(*boss, content->monsters, layout.boss_bar,
                              layout.touch ? 0.0f : bar);
       }
+      // With the skills the player's designed, once they know them.
+      if (hotbar.Know(content->skills, connection->world())) {
+        hotbar.Arrange(settings.ui.hotbar);
+      }
       // Along the bottom on a computer, and round the attack button on a
       // touch screen.
       if (const std::optional<uint32_t> skill =
@@ -897,6 +933,14 @@ int main(int argc, char* argv[]) {
           place && terrain->Walkable(place->x, place->z)) {
         walk_to(place->x, place->z);
       }
+      // On a computer the game's events have a window of their own while it's
+      // open, and the chat shows them otherwise.
+      const bool events_apart = settings.ui.events && !layout.touch;
+      if (events_apart) {
+        nanommo::BuildEvents(connection->chat(), *content, layout.events,
+                             &settings.ui.events);
+      }
+      chat_window.set_events(!events_apart);
       chat_window.set_game_master(connection->world().has_game_master());
       if (const std::optional<std::string> line = chat_window.Build(
               connection->chat(), *content, layout.chat, layout.chat_button)) {
@@ -914,9 +958,18 @@ int main(int argc, char* argv[]) {
         } else if (std::optional<nanommo::protocol::DuelAction> duel =
                        nanommo::DuelLine(*line)) {
           *say.mutable_duel() = *std::move(duel);
+        } else if (std::optional<nanommo::protocol::Report> report =
+                       nanommo::ReportLine(*line)) {
+          *say.mutable_report() = *std::move(report);
         } else if (!connection->world().has_game_master() ||
                    !nanommo::GameMasterLine(*line, say)) {
-          say.set_say(*line);
+          // A command the game doesn't know brings up the ones it does, and
+          // stays out of the chat.
+          if (line->starts_with('/')) {
+            chat_window.ShowHelp();
+          } else {
+            say.set_say(*line);
+          }
         }
         connection->Send(say);
       }
@@ -930,6 +983,15 @@ int main(int argc, char* argv[]) {
               trainer_window.Build(renderer.figures(), connection->world())) {
         nanommo::protocol::Input ask = sent;
         *ask.mutable_learn() = *learn;
+        connection->Send(ask);
+      }
+      if (chat_window.TakeDesign()) {
+        design_window.Open();
+      }
+      if (const std::optional<nanommo::protocol::Design> design =
+              design_window.Build(renderer.figures())) {
+        nanommo::protocol::Input ask = sent;
+        *ask.mutable_design() = *design;
         connection->Send(ask);
       }
       if (const std::optional<nanommo::protocol::Input> herald =
@@ -978,7 +1040,7 @@ int main(int argc, char* argv[]) {
         predicted_bag.Act(bag, *item);
       }
       if (const std::optional<nanommo::protocol::CraftAction> craft =
-              craft_window.Build(renderer.figures(), bag,
+              craft_window.Build(bag, connection->quests(),
                                  connection->world().crafting())) {
         nanommo::protocol::Input ask = sent;
         *ask.mutable_craft() = *craft;

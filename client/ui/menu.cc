@@ -256,6 +256,10 @@ void Menu::BuildSettings(Settings& settings, bool* reset_hotbar) {
       ImGui::Checkbox(TrLabel("Turn the minimap with the camera"),
                       &settings.ui.minimap_turns);
       ImGui::EndDisabled();
+      if (!TouchScreen()) {
+        ImGui::Checkbox(TrLabel("Show events in a window of their own"),
+                        &settings.ui.events);
+      }
       ImGui::Spacing();
       if (GameButton("Put the hotbar back in order")) {
         settings.ui.hotbar.clear();

@@ -11,18 +11,38 @@
 
 namespace nanommo {
 
+/// A designed skill's id holds its parts' ids, a byte each, above the ids of
+/// the skills in the file.
+inline constexpr uint32_t kDesigned = 1u << 24;
+
+constexpr uint32_t DesignedId(uint32_t shape, uint32_t element,
+                              uint32_t modifier) {
+  return kDesigned | shape << 16 | element << 8 | modifier;
+}
+
 /// The skills in the skills file, by id, the ones each new player knows, and
-/// the swing on Space, which is one of them.
+/// the swing on Space, which is one of them. And the parts players design
+/// skills from, by id, with the skills they make, by their designed ids, one
+/// per shape, element and modifier or none. A designed skill's cooldown,
+/// damage, reach, burn and chill are what its parts add up to, multiplied by
+/// the parts' times, and its look is the shape's, in the element's colour,
+/// with the element's fx from the hit on.
 struct SkillTable {
   std::map<uint32_t, skills::Skill> by_id;
   std::set<uint32_t> starting;
   uint32_t attack = 0;
+  std::map<uint32_t, skills::Part> parts;
+  std::map<uint32_t, skills::Skill> designs;
 };
 
 /// The skills in text format, or what's wrong, such as an unknown field, a
 /// missing or shared id, no level, a landing after the end, keys going back in
-/// time or past the end, or an unknown starting skill or follow-on swing.
+/// time or past the end, an unknown starting skill or follow-on swing, or a
+/// part's id past 255.
 absl::StatusOr<SkillTable> ParseSkills(std::string_view text);
+
+/// A skill in the file, or a designed one, by its id, or nullptr.
+const skills::Skill* FindSkill(const SkillTable& skills, uint32_t id);
 
 /// How far from one key to the next the ease has got, `t` of the way there in
 /// time, both from 0 to 1.

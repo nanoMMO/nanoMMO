@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "absl/status/statusor.h"
 #include "client/net/link.h"
 #include "common/content/content.h"
 #include "common/protocol/nanommo.pb.h"
@@ -25,7 +26,7 @@ namespace nanommo {
 /// Nothing is saved, and there's nobody else.
 class LocalConnection final : public Link {
  public:
-  LocalConnection(const Content& content, std::string name);
+  LocalConnection(const Content& content, std::string name, int land = 0);
 
   void Poll() override;
   void Send(const protocol::Input& input) override;
@@ -43,7 +44,11 @@ class LocalConnection final : public Link {
   std::vector<protocol::Event> TakeEvents() override;
   std::optional<protocol::GuildInvite> TakeInvite() override;
 
+  void Reload(const absl::StatusOr<Content>& content,
+              const std::vector<std::string>& saved);
+
  private:
+  void Spawn();
   void Tick();
   void Show();
   void Notify(const std::string& text,
@@ -58,8 +63,8 @@ class LocalConnection final : public Link {
 
   static constexpr uint32_t kYou = 1;
   static constexpr uint32_t kSeed = 1;
-  static constexpr int kLand = 0;
 
+  int land_;
   std::shared_ptr<const Content> content_;
   World world_;
   // What the player, as a game master, has pinned over the land.

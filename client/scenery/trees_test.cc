@@ -18,7 +18,7 @@ TEST(Trees, GrowTheSameTreeFromTheSameSeed) {
   EXPECT_NE(one.back().c.x, other.back().c.x);
 }
 
-TEST(Trees, StandOnTheGroundAMetreTallWhateverTheirSize) {
+TEST(Trees, StandOnTheGroundAMetreTallOrMoreWhateverTheirSize) {
   for (uint32_t seed = 0; seed < 50; ++seed) {
     const float metres = seed % 2 == 0 ? nanommo::kTreeHeight : 30.0f;
     float lowest = 1.0f;
@@ -28,7 +28,7 @@ TEST(Trees, StandOnTheGroundAMetreTallWhateverTheirSize) {
       tallest = std::max({tallest, face.a.y, face.b.y, face.c.y});
     }
     EXPECT_NEAR(lowest, 0.0f, 1e-4f) << seed;
-    EXPECT_FLOAT_EQ(tallest, 1.0f) << seed;
+    EXPECT_GE(tallest, 1.0f) << seed;
   }
 }
 

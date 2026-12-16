@@ -10,6 +10,7 @@
 #include <deque>
 #include <numbers>
 #include <optional>
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -18,12 +19,14 @@
 #include "absl/strings/ascii.h"
 #include "absl/strings/numbers.h"
 #include "absl/strings/str_cat.h"
+#include "absl/strings/str_join.h"
 #include "absl/strings/str_split.h"
 #include "absl/strings/substitute.h"
 #include "client/i18n/messages.h"
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/platform/text_field.h"
+#include "client/ui/events_window.h"
 #include "client/ui/theme.h"
 #include "extras/IconsFontAwesome6.h"
 
@@ -38,18 +41,19 @@ constexpr float kRim = 4.0f;
 constexpr ImVec4 kName{1.0f, 0.63f, 0.29f, 1.0f};
 constexpr ImVec4 kServer{1.0f, 0.83f, 0.3f, 1.0f};
 constexpr ImVec4 kGuild{0.45f, 0.9f, 0.45f, 1.0f};
-constexpr ImVec4 kLand{1.0f, 0.95f, 0.77f, 1.0f};
 
 // What /help lists, which stays under the chat's lines until the next line
 // is said, and for a game master, their commands under a heading of their own.
-constexpr std::array<const char*, 5> kHelp = {
+constexpr std::array<const char*, 7> kHelp = {
+    N_("/design opens a window to design a skill of your own."),
     N_("/g and a line says it to your guild."),
     N_("/trade and a name asks that player to trade."),
     N_("/duel and a name asks that player to duel."),
     N_("/war and a guild's name asks that guild to war."),
+    N_("/report, a name and what they did tells the game masters."),
     N_("/help shows these again."),
 };
-constexpr std::array<const char*, 7> kGameMasterHelp = {
+constexpr std::array<const char*, 14> kGameMasterHelp = {
     N_("/tp and two numbers takes you there."),
     N_("/invisible hides you from monsters and players."),
     N_("/invincible keeps you from harm, or lets you be hurt again."),
@@ -57,7 +61,27 @@ constexpr std::array<const char*, 7> kGameMasterHelp = {
     N_("/time and noon, an hour or auto sets the time of day."),
     N_("/weather and rain, storm or auto sets the weather."),
     N_("/wind and a speed and north or degrees turns the wind."),
+    N_("/give and an item's name, with how many, puts it in your bag."),
+    N_("/gold and a number gives you that much gold."),
+    N_("/learn and a skill's name teaches it to you at once."),
+    N_("/kick and a name sends that player out of the world."),
+    N_("/mute, a name and minutes from 1 to 1440 keeps that player from "
+       "talking."),
+    N_("/ban and a name keeps that player's account from logging in."),
+    N_("/unban and a name lets that player's account in again."),
 };
+
+// The name after a command that takes a name alone, such as /kick, or
+// std::nullopt for another line.
+std::optional<std::string> NameAfter(std::string_view typed,
+                                     std::string_view command) {
+  const std::vector<std::string_view> parts =
+      absl::StrSplit(typed, ' ', absl::SkipWhitespace());
+  if (parts.size() != 2 || parts[0] != command) {
+    return std::nullopt;
+  }
+  return std::string(parts[1]);
+}
 
 bool Same(const protocol::Chat& a, const protocol::Chat& b) {
   return a.SerializeAsString() == b.SerializeAsString();
@@ -216,6 +240,67 @@ std::optional<protocol::SetWeather> WindLine(std::string_view typed) {
   return set;
 }
 
+std::optional<protocol::Give> GiveLine(std::string_view typed) {
+  constexpr std::string_view kCommand = "/give ";
+  if (!typed.starts_with(kCommand)) {
+    return std::nullopt;
+  }
+  std::vector<std::string_view> parts = absl::StrSplit(
+      typed.substr(kCommand.size()), ' ', absl::SkipWhitespace());
+  if (parts.empty()) {
+    return std::nullopt;
+  }
+  protocol::Give give;
+  uint32_t count = 0;
+  if (parts.size() > 1 && absl::SimpleAtoi(parts.back(), &count)) {
+    give.set_count(count);
+    parts.pop_back();
+  }
+  give.set_item(absl::StrJoin(parts, " "));
+  return give;
+}
+
+std::optional<uint32_t> GoldAmount(std::string_view typed) {
+  constexpr std::string_view kCommand = "/gold ";
+  uint32_t gold = 0;
+  if (!typed.starts_with(kCommand) ||
+      !absl::SimpleAtoi(typed.substr(kCommand.size()), &gold) || gold == 0) {
+    return std::nullopt;
+  }
+  return gold;
+}
+
+std::optional<std::string> SkillName(std::string_view typed) {
+  constexpr std::string_view kCommand = "/learn ";
+  if (!typed.starts_with(kCommand)) {
+    return std::nullopt;
+  }
+  const std::vector<std::string_view> parts = absl::StrSplit(
+      typed.substr(kCommand.size()), ' ', absl::SkipWhitespace());
+  if (parts.empty()) {
+    return std::nullopt;
+  }
+  return absl::StrJoin(parts, " ");
+}
+
+std::optional<protocol::Mute> MuteLine(std::string_view typed) {
+  constexpr std::string_view kCommand = "/mute ";
+  if (!typed.starts_with(kCommand)) {
+    return std::nullopt;
+  }
+  const std::vector<std::string_view> parts = absl::StrSplit(
+      typed.substr(kCommand.size()), ' ', absl::SkipWhitespace());
+  uint32_t minutes = 0;
+  if (parts.size() != 2 || !absl::SimpleAtoi(parts[1], &minutes) ||
+      minutes < 1 || minutes > 24 * 60) {
+    return std::nullopt;
+  }
+  protocol::Mute mute;
+  mute.set_name(parts[0]);
+  mute.set_minutes(minutes);
+  return mute;
+}
+
 bool GameMasterLine(std::string_view typed, protocol::Input& input) {
   if (std::optional<protocol::Point> place = TeleportPlace(typed)) {
     *input.mutable_teleport() = *std::move(place);
@@ -231,6 +316,20 @@ bool GameMasterLine(std::string_view typed, protocol::Input& input) {
     *input.mutable_weather() = *std::move(weather);
   } else if (std::optional<protocol::SetWeather> wind = WindLine(typed)) {
     *input.mutable_weather() = *std::move(wind);
+  } else if (std::optional<protocol::Give> give = GiveLine(typed)) {
+    *input.mutable_give() = *std::move(give);
+  } else if (const std::optional<uint32_t> gold = GoldAmount(typed)) {
+    input.set_gold(*gold);
+  } else if (std::optional<std::string> skill = SkillName(typed)) {
+    input.set_teach(*std::move(skill));
+  } else if (std::optional<std::string> kicked = NameAfter(typed, "/kick")) {
+    input.set_kick(*std::move(kicked));
+  } else if (std::optional<protocol::Mute> mute = MuteLine(typed)) {
+    *input.mutable_mute() = *std::move(mute);
+  } else if (std::optional<std::string> banned = NameAfter(typed, "/ban")) {
+    input.set_ban(*std::move(banned));
+  } else if (std::optional<std::string> let_in = NameAfter(typed, "/unban")) {
+    input.set_unban(*std::move(let_in));
   } else {
     return false;
   }
@@ -256,19 +355,34 @@ std::optional<protocol::DuelAction> DuelLine(std::string_view typed) {
   return action;
 }
 
-std::size_t ChatWindow::Unread(const std::deque<protocol::Chat>& lines,
-                               const std::optional<protocol::Chat>& seen) {
-  if (!seen) {
-    return lines.size();
+std::optional<protocol::Report> ReportLine(std::string_view typed) {
+  constexpr std::string_view kCommand = "/report ";
+  if (!typed.starts_with(kCommand)) {
+    return std::nullopt;
   }
-  // From the newest back, to the one seen; one that's gone off the top means
-  // they're all new.
-  for (std::size_t after = 0; after < lines.size(); ++after) {
-    if (Same(lines[lines.size() - 1 - after], *seen)) {
-      return after;
+  const std::pair<std::string_view, std::string_view> parts =
+      absl::StrSplit(typed.substr(kCommand.size()), absl::MaxSplits(' ', 1));
+  protocol::Report report;
+  report.set_name(parts.first);
+  report.set_reason(parts.second);
+  return report;
+}
+
+std::size_t ChatWindow::Unread(const std::deque<protocol::Chat>& lines,
+                               const std::optional<protocol::Chat>& seen,
+                               bool events) {
+  // From the newest back to the one seen, or through them all, when that one
+  // has gone off the top.
+  std::size_t unread = 0;
+  for (const protocol::Chat& line : std::views::reverse(lines)) {
+    if (seen && Same(line, *seen)) {
+      break;
+    }
+    if (events || !IsEvent(line)) {
+      ++unread;
     }
   }
-  return lines.size();
+  return unread;
 }
 
 std::optional<std::string> ChatWindow::Build(
@@ -303,7 +417,7 @@ std::optional<std::string> ChatWindow::Build(
     }
     ImDrawList* draw = ImGui::GetWindowDrawList();
     DrawIconButton(draw, centre, radius, ICON_FA_COMMENTS, hovered);
-    if (const std::size_t unread = Unread(lines, seen_); unread > 0) {
+    if (const std::size_t unread = Unread(lines, seen_, events_); unread > 0) {
       const std::string count = unread > 99 ? "99+" : std::to_string(unread);
       ImFont* bold = GetFonts().bold;
       const float size = Ui(13.0f);
@@ -354,36 +468,16 @@ std::optional<std::string> ChatWindow::Build(
 
   ImGui::BeginChild("Lines", {0.0f, -ImGui::GetFrameHeightWithSpacing()});
   for (const protocol::Chat& line : lines) {
+    if (IsEvent(line)) {
+      if (events_) {
+        DrawEvent(line, content);
+      }
+      continue;
+    }
     // A server's sentence is translated as it's shown, as the rest is, and
     // what a player said is as they said it.
     const std::string text =
         line.has_message() ? Translated(line.message(), content) : line.text();
-    // What everyone in the land hears, such as a boss's fall, stands out, in
-    // bold, in the light gold of a title.
-    if (line.channel() == protocol::CHANNEL_LAND) {
-      ImGui::PushFont(GetFonts().bold, 0.0f);
-      ImGui::PushStyleColor(ImGuiCol_Text, kLand);
-      ImGui::TextWrapped("%s", text.c_str());
-      ImGui::PopStyleColor();
-      ImGui::PopFont();
-      continue;
-    }
-    // A line from nobody is from the server, and one of those for the guild
-    // alone, such as a kill in its war, is green, as its players' lines are.
-    const bool from_server = line.name().empty() && line.npc() == 0;
-    if (from_server && line.channel() == protocol::CHANNEL_GUILD) {
-      ImGui::PushStyleColor(ImGuiCol_Text, kGuild);
-      ImGui::TextWrapped("%s",
-                         absl::Substitute(Tr("[Guild] $0"), text).c_str());
-      ImGui::PopStyleColor();
-      continue;
-    }
-    if (from_server) {
-      ImGui::PushStyleColor(ImGuiCol_Text, kServer);
-      ImGui::TextWrapped("%s", text.c_str());
-      ImGui::PopStyleColor();
-      continue;
-    }
     // The guild's lines are green, all of them, so they stand apart.
     const bool guild = line.channel() == protocol::CHANNEL_GUILD;
     if (guild) {
@@ -457,7 +551,8 @@ std::optional<std::string> ChatWindow::Build(
     said = typing_.data();
     typing_.fill('\0');
     help_ = *said == "/help";
-    if (help_) {
+    design_ = *said == "/design";
+    if (help_ || design_) {
       said.reset();
     }
   }

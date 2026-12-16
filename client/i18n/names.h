@@ -14,6 +14,7 @@ namespace nanommo {
 /// translated when shown, with a context such as "item 8" or "hair".
 const char* NameOf(const items::Item& item);
 const char* NameOf(const skills::Skill& skill);
+const char* NameOf(const skills::Part& part);
 const char* NameOf(const monsters::Kind& kind);
 const char* NameOf(const npcs::Kind& kind);
 const char* NameOf(const quests::Quest& quest);
@@ -31,8 +32,14 @@ const char* NameOf(uint32_t kind, const monsters::Skill& skill);
 /// servers do.
 const char* NameOf(items::Slot slot);
 
+/// A crafting profession, which the servers name in English too.
+const char* NameOf(recipes::Profession profession);
+
 /// What a quest's giver says, giving it.
 const char* TextOf(const quests::Quest& quest);
+
+/// A line of what an NPC says, over its quests.
+const char* TextOf(const npcs::Kind& kind, const npcs::Line& line);
 
 /// So many of a kind of monster, "3 Skeletons", which the template has as its
 /// name after the count, with an s for more than one, as the English does.

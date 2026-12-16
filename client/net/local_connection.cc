@@ -12,12 +12,17 @@
 #include <vector>
 
 #include "absl/status/status.h"
+#include "absl/status/statusor.h"
+#include "absl/strings/str_join.h"
+#include "absl/strings/strip.h"
+#include "absl/strings/substitute.h"
 #include "client/i18n/translations.h"
 #include "common/protocol/clock.h"
 #include "common/protocol/messages.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
 #include "server/net/shown.h"
+#include "server/world/field.h"
 #include "server/world/monsters.h"
 #include "server/world/npcs.h"
 #include "server/world/weather.h"
@@ -38,22 +43,57 @@ constexpr std::size_t kChatLines = 50;
 
 }  // namespace
 
-LocalConnection::LocalConnection(const Content& content, std::string name)
-    : content_(std::make_shared<const Content>(content)),
+LocalConnection::LocalConnection(const Content& content, std::string name,
+                                 int land)
+    : land_(land),
+      content_(std::make_shared<const Content>(content)),
       world_(
           kSeed,
-          Terrain(kSeed + Lands()[kLand].seed, ShapeOf(content.world, kLand)),
+          Terrain(kSeed + Lands()[land_].seed, ShapeOf(content.world, land_)),
           content_),
       next_tick_(std::chrono::steady_clock::now()) {
-  SpawnMonsters(world_, kLand, content_->monsters);
-  SpawnNpcs(world_, kLand, content_->npcs);
-  npc_cells_ = CellsOf(world_.npcs());
-  world_.Join(kYou, Player{.name = std::move(name)});
+  Spawn();
+  Player you{.name = std::move(name), .land = land_};
+  if (Lands()[land_].battle && !content_->campus.bases().empty()) {
+    you.x = content_->campus.bases(0).x();
+    you.z = content_->campus.bases(0).z();
+    you.faction = content_->campus.bases(0).faction();
+  }
+  world_.Join(kYou, std::move(you));
   std::cout << "nanommo client: offline, with " << world_.monsters().size()
             << " monsters and " << world_.npcs().size() << " NPCs\n";
   Notify(
       Tr("You're playing offline: the world is yours alone, and nothing is "
          "saved."));
+}
+
+void LocalConnection::Reload(const absl::StatusOr<Content>& content,
+                             const std::vector<std::string>& saved) {
+  if (!content.ok()) {
+    std::cerr << "nanommo client: " << content.status() << "\n";
+    Notify(
+        absl::Substitute(Tr("$0. The game keeps the content it had."),
+                         absl::StripSuffix(content.status().message(), ".")));
+    return;
+  }
+  Player you = world_.players().at(kYou);
+  content_ = std::make_shared<const Content>(*content);
+  world_ = World(
+      kSeed,
+      Terrain(kSeed + Lands()[land_].seed, ShapeOf(content_->world, land_)),
+      content_);
+  Spawn();
+  world_.Join(kYou, std::move(you));
+  Notify(absl::Substitute(Tr("Reloaded $0."), absl::StrJoin(saved, ", ")));
+}
+
+void LocalConnection::Spawn() {
+  SpawnMonsters(world_, land_, content_->monsters);
+  SpawnNpcs(world_, land_, content_->npcs);
+  npc_cells_ = CellsOf(world_.npcs());
+  if (Lands()[land_].battle) {
+    world_.ResetField();
+  }
 }
 
 void LocalConnection::KeepChat(const std::deque<protocol::Chat>& earlier) {
@@ -102,6 +142,9 @@ void LocalConnection::Send(const protocol::Input& input) {
   if (input.has_learn()) {
     done.Update(world_.Learn(kYou, input.learn().npc(), input.learn().skill()));
   }
+  if (input.has_design()) {
+    done.Update(world_.Design(kYou, input.design()));
+  }
   if (input.has_take()) {
     done.Update(
         world_.TakeQuest(kYou, input.take().npc(), input.take().quest()));
@@ -116,6 +159,16 @@ void LocalConnection::Send(const protocol::Input& input) {
   if (input.has_teleport()) {
     done.Update(
         world_.Teleport(kYou, {input.teleport().x(), input.teleport().z()}));
+  }
+  if (input.has_give()) {
+    done.Update(
+        world_.GiveItem(kYou, input.give().item(), input.give().count()));
+  }
+  if (input.gold() != 0) {
+    done.Update(world_.GiveGold(kYou, input.gold()));
+  }
+  if (!input.teach().empty()) {
+    done.Update(world_.Teach(kYou, input.teach()));
   }
   if (input.enlist() != 0) {
     done.Update(world_.Enlist(kYou, input.enlist()));
@@ -172,9 +225,10 @@ void LocalConnection::Tick() {
     }
   }
   // A gate takes a player to another land's world, which only a server has.
-  const bool in_gate = std::ranges::any_of(Gates(), [&you](const Gate& gate) {
-    return gate.land == kLand && InGate(gate, you.x, you.z);
-  });
+  const bool in_gate =
+      std::ranges::any_of(Gates(), [this, &you](const Gate& gate) {
+        return gate.land == land_ && InGate(gate, you.x, you.z);
+      });
   if (in_gate && !in_gate_) {
     Notify(
         Tr("The gates lead to the servers' other lands, and there are none "
@@ -207,6 +261,22 @@ void LocalConnection::Show() {
       }
     }
   }
+  if (const Field* field = world_.field(); field != nullptr) {
+    const entt::registry& units = field->units();
+    units.view<const Unit, const Monster, const Side>().each(
+        [&world](const Unit& unit, const Monster& boss, const Side& side) {
+          protocol::Monster& shown = *world.add_monsters();
+          shown = ToProtocol(unit.id, boss);
+          shown.set_faction(side.faction);
+        });
+    units.view<const Unit, const Tower, const Side>().each(
+        [&world, &units](entt::entity entity, const Unit& unit,
+                         const Tower& tower, const Side& side) {
+          protocol::Monster& shown = *world.add_monsters();
+          shown = ToProtocol(unit.id, tower, units.all_of<Razed>(entity));
+          shown.set_faction(side.faction);
+        });
+  }
   if (full) {
     for (const protocol::GroundItem& item : world_.GroundNear(kYou)) {
       *world.add_ground() = item;
@@ -215,13 +285,16 @@ void LocalConnection::Show() {
   world.set_sent(NowMicros());
   // Our own part goes last, as in a server's datagram.
   const Player& you = world_.players().at(kYou);
-  world.MergeFrom(YouIn(kYou, you, kSeed + Lands()[kLand].seed, kLand,
+  world.MergeFrom(YouIn(kYou, you, kSeed + Lands()[land_].seed, land_,
                         inputs_.acked(kYou)));
+  if (full) {
+    world.mutable_designs()->insert(you.designs.begin(), you.designs.end());
+  }
   // Offline, the player is the world's game master.
   world.mutable_game_master()->set_invisible(you.unseen);
   world.mutable_game_master()->set_invincible(you.invincible);
   // The sky the servers would give the land now, with what they've pinned.
-  *world.mutable_sky() = SkyAt(kLand, UnixMs(), sky_);
+  *world.mutable_sky() = SkyAt(land_, UnixMs(), sky_);
   parts_.Add(world);
   shown_ = parts_.world();
 }

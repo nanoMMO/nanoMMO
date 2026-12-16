@@ -15,7 +15,7 @@ and run, plus a commit that waits for the disk.
 | `world`, `player` | The world and the player's id |
 | `x`, `z`, `land` | Where the player is |
 | `experience`, `health`, `weapon` | Current values, `weapon` being the main hand |
-| `skills` | Known skill ids, separated by commas |
+| `skills` | Known skill ids, separated by commas, a designed skill's with its name after an `=` |
 | `items` | The bag's `Inventory` message in protobuf bytes, gold included, written once the bag revision moves, which also adds the key to `items:unsaved` |
 | `quests` | The `Quests` message the client gets, in protobuf bytes |
 | `faction` | The faction id, empty for none |
@@ -64,13 +64,14 @@ transaction, player rows first since the bag rows need them.
 | Column or table | From | Holds |
 |---|---|---|
 | `player_skills` | V6 | A row per known skill |
-| `player_items` | V7 | A row per bag stack and worn item, with its place (`bag 0` to `bag 23`, or a slot such as `main hand`), the item, the count, and `state`, what that item has of its own such as rolls, as protobuf JSON for a stack. Fields a later server adds to a stack go into `state` without a migration. |
+| `player_items` | V7 | A row per bag stack and worn item, with its place (`bag 0` to `bag 35`, or a slot such as `main hand`), the item, the count, and `state`, what that item has of its own such as rolls, as protobuf JSON for a stack. Fields a later server adds to a stack go into `state` without a migration. |
 | `players.items_revision` | V8 | The bag revision, which keeps a player who emptied their bag from getting the kit again |
-| `players.quests` | V9 | Protobuf JSON for `Quests`, read and written whole with the player. A hash without quests leaves the stored ones, and changed quests carry their revision, which lets a player who gave up all of them save as none. |
+| `players.quests` | V9 | Protobuf JSON for `Quests`, with the player's flags and their experience in the crafting professions, read and written whole with the player. A hash without quests leaves the stored ones, and changed quests carry their revision, which lets a player who gave up all of them save as none. |
 | `players.gold` | V12 | Gold from the bag message, written with the bag rows, so an unchanged bag keeps the stored gold |
 | `trades`, `player_items.serial` | V13 | Trade records (below), and the serial MySQL derives from `state`, indexed |
 | `players.build`, `skin`, `hair_color`, `hair` | V16 | Looks, `TINYINT UNSIGNED`, NULL for a character from before looks, whose id then picks them. The login server writes them at creation, they don't change, and the game server reads them with the row, which keeps them out of Redis and the saver. |
 | `players.faction` | V18 | `TINYINT UNSIGNED`, NULL for none, sworn at a herald ([Gameplay](gameplay.md#factions)) |
+| `player_skills.name` | V21 | The name a player gave a skill they designed, NULL for a skill from a trainer ([Skills](skills.md#designed-skills)) |
 
 The `players` table and the website's rankings are at most about five seconds behind the game. A
 faction is permanent, and the saver writes one where the row has none,
@@ -234,6 +235,39 @@ docker compose exec mysql mysql -unanommo -pnanommo nanommo -e 'SELECT * FROM gu
 docker compose exec mysql mysql -unanommo -pnanommo nanommo -e 'SELECT * FROM war_kills'
 docker compose exec redis redis-cli KEYS 'war_ask:*'
 docker compose exec redis redis-cli XRANGE war_kills - +
+```
+
+## Deliveries from the shop
+
+The shop on the website ([The website](website.md)) sells items for gold, and a character's gold is in
+the bag message, which a world server holds while they play and saves over `players.gold`. A website
+that took the gold would see the world write it back, which is why the website adds a row to
+`deliveries` (V22) with the price, and the world server takes the gold as it hands the item over.
+
+| Column | Holds |
+|---|---|
+| `player`, `item`, `count`, `price` | The character, the item by its id in `data/items.txtpb`, how many, and their price in gold |
+| `created_at` | When it was bought |
+| `delivered_at` | When a world server claimed it, NULL while it waits |
+| `refused_at` | When a world server refused it, as the gold fell short of the price |
+
+- A world server claims the deliveries of the players it holds as they join and at ten-second
+  intervals, on a MySQL connection and a thread of their own (`Deliveries`,
+  `server/storage/deliveries.h`), as the storyteller has threads of its own, which keeps MySQL out of
+  the tick. A claim is an `UPDATE` of the row `WHERE delivered_at IS NULL`, which one instance wins.
+- The claimed rows come back to the tick's thread between ticks, where `World::Deliver` takes the
+  price from a copy of the bag, puts the items in the copy and swaps it in once both worked. The gold
+  and the items then travel together in the bag message, into Redis at the next tick and into MySQL
+  with the saver.
+- A full bag returns the row to waiting, and the player hears so once per delivery. Gold short of the
+  price marks it refused, which the player hears and the website shows. A player who has left, or is
+  being handed to the next instance, has theirs returned to waiting.
+- A delivery goes out once at most. A world server that crashes between the claim and the next save,
+  or loses the player's lease in between, loses the delivery without taking its gold, while the row
+  says delivered.
+
+```bash
+docker compose exec mysql mysql -unanommo -pnanommo nanommo -e 'SELECT * FROM deliveries'
 ```
 
 ## Migrations

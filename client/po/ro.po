@@ -10,7 +10,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n==1 ? 0 : (n==0 || (n%100 > 0 && n%100 < 20)) ? 1 : 2);\n"
 
-#: client/figures/combat_text.cc client/ui/player_frame.cc
+#: client/figures/combat_text.cc client/ui/craft_window.cc client/ui/player_frame.cc
 msgid "Level $0"
 msgstr "Nivelul $0"
 
@@ -47,6 +47,20 @@ msgstr "tălpi"
 msgid "nowhere"
 msgstr "nicăieri"
 
+# To check: or "Fierăria armelor"?
+#: client/i18n/names.cc server/world/world.cc
+msgid "Weaponsmithing"
+msgstr "Făurirea armelor"
+
+#: client/i18n/names.cc server/world/world.cc
+msgid "Alchemy"
+msgstr "Alchimie"
+
+# To check: or "Armurărie"?
+#: client/i18n/names.cc server/world/world.cc
+msgid "Armoursmithing"
+msgstr "Făurirea armurilor"
+
 #: client/main.cc
 msgid "Traveller"
 msgstr "Călător"
@@ -76,6 +90,14 @@ msgstr "Intrare în lume"
 #: client/net/local_connection.cc
 msgid "You're playing offline: the world is yours alone, and nothing is saved."
 msgstr "Joc offline: lumea are un singur jucător și nu se salvează nimic."
+
+#: client/net/local_connection.cc
+msgid "$0. The game keeps the content it had."
+msgstr "$0. Jocul păstrează conținutul pe care îl avea."
+
+#: client/net/local_connection.cc
+msgid "Reloaded $0."
+msgstr "Conținutul din $0 a fost reîncărcat."
 
 #: client/net/local_connection.cc
 msgid "The stories come from a server's storyteller, and there's none offline."
@@ -171,6 +193,14 @@ msgid "Use: heals $0"
 msgstr "Folosire: vindecă $0"
 
 #: client/ui/bag_window.cc
+msgid "Use: $0 for $1 s, one every $2 s"
+msgstr "Folosire: $0 timp de $1 s, câte una la $2 s"
+
+#: client/ui/bag_window.cc
+msgid "Use: $0 for $1 s"
+msgstr "Folosire: $0 timp de $1 s"
+
+#: client/ui/bag_window.cc
 msgid "Stacks up to $0"
 msgstr "Până la $0 într-un loc"
 
@@ -251,6 +281,10 @@ msgid "Experience $0 / $1"
 msgstr "Experiență $0 / $1"
 
 #: client/ui/chat_window.cc
+msgid "/design opens a window to design a skill of your own."
+msgstr "/design deschide o fereastră în care se creează o abilitate proprie."
+
+#: client/ui/chat_window.cc
 msgid "/g and a line says it to your guild."
 msgstr "/g și un mesaj îl trimite breslei."
 
@@ -265,6 +299,10 @@ msgstr "/duel și un nume provoacă acel jucător la duel."
 #: client/ui/chat_window.cc
 msgid "/war and a guild's name asks that guild to war."
 msgstr "/war și numele unei bresle o provoacă la război."
+
+#: client/ui/chat_window.cc
+msgid "/report, a name and what they did tells the game masters."
+msgstr "/report, un nume și ce a făcut acel jucător ajung la maeștrii de joc."
 
 #: client/ui/chat_window.cc
 msgid "/help shows these again."
@@ -299,16 +337,40 @@ msgid "/wind and a speed and north or degrees turns the wind."
 msgstr "/wind, o viteză și north sau grade întoarce vântul."
 
 #: client/ui/chat_window.cc
+msgid "/give and an item's name, with how many, puts it in your bag."
+msgstr "/give, numele unui obiect și un număr pun atâtea bucăți în rucsac."
+
+#: client/ui/chat_window.cc
+msgid "/gold and a number gives you that much gold."
+msgstr "/gold și un număr dau atâția galbeni."
+
+#: client/ui/chat_window.cc
+msgid "/learn and a skill's name teaches it to you at once."
+msgstr "/learn și numele unei abilități o deblochează pe loc."
+
+#: client/ui/chat_window.cc
+msgid "/kick and a name sends that player out of the world."
+msgstr "/kick și un nume scot acel jucător din lume."
+
+#: client/ui/chat_window.cc
+msgid "/mute, a name and minutes from 1 to 1440 keeps that player from talking."
+msgstr "/mute, un nume și minute de la 1 la 1440 opresc mesajele acelui jucător."
+
+#: client/ui/chat_window.cc
+msgid "/ban and a name keeps that player's account from logging in."
+msgstr "/ban și un nume blochează contul acelui jucător."
+
+#: client/ui/chat_window.cc
+msgid "/unban and a name lets that player's account in again."
+msgstr "/unban și un nume deblochează contul acelui jucător."
+
+#: client/ui/chat_window.cc
 msgid "Chat (Enter)"
 msgstr "Chat (Enter)"
 
 #: client/ui/chat_window.cc client/ui/help_window.cc client/ui/menu.cc
 msgid "Chat"
 msgstr "Chat"
-
-#: client/ui/chat_window.cc
-msgid "[Guild] $0"
-msgstr "[Breaslă] $0"
 
 #: client/ui/chat_window.cc
 msgid "[Guild] $0:"
@@ -362,6 +424,10 @@ msgstr "NV"
 msgid "$0 m"
 msgstr "$0 m"
 
+#: client/ui/craft_window.cc client/ui/player_frame.cc
+msgid "Experience: $0 / $1"
+msgstr "Experiență: $0 / $1"
+
 # To check: or "Făurire"?
 #: client/ui/craft_window.cc client/ui/menu.cc
 msgid "Crafting"
@@ -370,6 +436,10 @@ msgstr "Meșteșug"
 #: client/ui/craft_window.cc
 msgid "Makes $0 x$1, in $2 s"
 msgstr "Face $0 x$1, în $2 s"
+
+#: client/ui/craft_window.cc client/ui/trainer_window.cc
+msgid "From level $0"
+msgstr "De la nivelul $0"
 
 #: client/ui/craft_window.cc
 msgid "Craft"
@@ -391,6 +461,50 @@ msgstr "Renaștere"
 msgid "Respawn in $0"
 msgstr "Renaștere în $0"
 
+#: client/ui/design_window.cc
+msgid "Shape"
+msgstr "Formă"
+
+#: client/ui/design_window.cc
+msgid "Element"
+msgstr "Element"
+
+#: client/ui/design_window.cc
+msgid "Modifier"
+msgstr "Modificator"
+
+#: client/ui/design_window.cc
+msgid "Design a skill"
+msgstr "Crearea unei abilități"
+
+#: client/ui/design_window.cc
+msgid "None"
+msgstr "Niciunul"
+
+#: client/ui/design_window.cc
+msgid "Pick a shape and an element."
+msgstr "Se alege o formă și un element."
+
+#: client/ui/design_window.cc
+msgid "$0 damage, $1 m reach, ready again after $2 s."
+msgstr "$0 daune, rază de $1 m, gata din nou după $2 s."
+
+#: client/ui/design_window.cc
+msgid "It burns for $0 a second, for $1 s."
+msgstr "Arde cu $0 pe secundă, timp de $1 s."
+
+#: client/ui/design_window.cc
+msgid "It slows a monster to half speed for $0 s."
+msgstr "Încetinește un monstru la jumătate de viteză timp de $0 s."
+
+#: client/ui/design_window.cc client/ui/guild_window.cc
+msgid "Its name"
+msgstr "Numele ei"
+
+#: client/ui/design_window.cc
+msgid "Design"
+msgstr "Creare"
+
 #: client/ui/duel_window.cc
 msgid "Fight!"
 msgstr "La luptă!"
@@ -410,6 +524,14 @@ msgstr "Accept"
 #: client/ui/duel_window.cc client/ui/guild_window.cc client/ui/herald_window.cc
 msgid "Not now"
 msgstr "Nu acum"
+
+#: client/ui/events_window.cc
+msgid "[Guild] $0"
+msgstr "[Breaslă] $0"
+
+#: client/ui/events_window.cc
+msgid "Events"
+msgstr "Evenimente"
 
 #: client/ui/guild_window.cc
 msgid "Leader"
@@ -434,10 +556,6 @@ msgstr "Fără breaslă deocamdată. Se poate întemeia una:"
 #: client/ui/guild_window.cc
 msgid "3 to 24 letters, one space between words."
 msgstr "Între 3 și 24 de litere, cu un spațiu între cuvinte."
-
-#: client/ui/guild_window.cc
-msgid "Its name"
-msgstr "Numele ei"
 
 #: client/ui/guild_window.cc
 msgid "Found the guild"
@@ -735,6 +853,10 @@ msgid "A swing of what you hold."
 msgstr "O lovitură cu ce e în mână."
 
 #: client/ui/hotbar.cc
+msgid "You designed it. Ready again after $0 s."
+msgstr "Abilitate proprie. Gata din nou după $0 s."
+
+#: client/ui/hotbar.cc
 msgid "From a trainer, at level $0. Ready again after $1 s."
 msgstr "De la un antrenor, la nivelul $0. Gata din nou după $1 s."
 
@@ -877,12 +999,6 @@ msgstr "$0 are alt conținut decât acest client, așa că nu pot juca împreun�
 #: client/ui/login_screen.cc
 msgid "«  Worlds"
 msgstr "«  Lumi"
-
-# Without "în": the land's name has its article, as a title, and "în Pajiștile" isn't Romanian.
-#. $0 is their level, and $1 the land they're in.
-#: client/ui/login_screen.cc
-msgid "Level $0, in the $1"
-msgstr "Nivelul $0, $1"
 
 #. $0 is their level, and $1 the land they're in.
 #: client/ui/login_screen.cc
@@ -1199,6 +1315,10 @@ msgid "Turn the minimap with the camera"
 msgstr "Harta mică se rotește odată cu camera"
 
 #: client/ui/menu.cc
+msgid "Show events in a window of their own"
+msgstr "Evenimentele într-o fereastră separată"
+
+#: client/ui/menu.cc
 msgid "Put the hotbar back in order"
 msgstr "Reordonarea barei de abilități"
 
@@ -1321,10 +1441,6 @@ msgstr "Meșteșug (K)"
 #: client/ui/menu.cc
 msgid "Menu (Escape)"
 msgstr "Meniu (Escape)"
-
-#: client/ui/player_frame.cc
-msgid "Experience: $0 / $1"
-msgstr "Experiență: $0 / $1"
 
 #: client/ui/quest_window.cc
 msgid "$0 monster"
@@ -1461,10 +1577,6 @@ msgstr "Acestea se învață de la mine, fiecare la vremea ei."
 msgid "Known"
 msgstr "Învățată"
 
-#: client/ui/trainer_window.cc
-msgid "From level $0"
-msgstr "De la nivelul $0"
-
 #: server/login/accounts.cc
 msgid "Names are 3 to 16 characters long."
 msgstr "Numele au între 3 și 16 caractere."
@@ -1523,6 +1635,14 @@ msgid "You've been away a while. Log in again."
 msgstr "A trecut ceva vreme. E nevoie de o nouă conectare."
 
 #: server/login/login_server.cc
+msgid "This account is banned."
+msgstr "Contul e blocat."
+
+#: server/login/login_server.cc
+msgid "That's too many tries. Try again in a minute."
+msgstr "Prea multe încercări. Se poate încerca din nou peste un minut."
+
+#: server/login/login_server.cc
 msgid "The server couldn't do that. Try again later."
 msgstr "Serverul n-a putut face asta. Se poate încerca din nou mai târziu."
 
@@ -1568,6 +1688,48 @@ msgstr[1] "Câmpul lui Marte a fost deschis pentru $0 minute."
 msgstr[2] "Câmpul lui Marte a fost deschis pentru $0 de minute."
 
 #: server/net/server.cc
+msgid "Nobody of that name is playing in $0 now."
+msgstr "Nimeni cu acest nume nu joacă acum în $0."
+
+#: server/net/server.cc
+msgid "You've kicked $0 out of $1."
+msgstr "$0 nu mai e în $1."
+
+#: server/net/server.cc
+msgid "You've muted $0 for $1 minute."
+msgid_plural "You've muted $0 for $1 minutes."
+msgstr[0] "$0 nu poate vorbi timp de $1 minut."
+msgstr[1] "$0 nu poate vorbi timp de $1 minute."
+msgstr[2] "$0 nu poate vorbi timp de $1 de minute."
+
+#: server/net/server.cc
+msgid "You're muted for $0 more minute."
+msgid_plural "You're muted for $0 more minutes."
+msgstr[0] "Mesajele nu ajung la nimeni încă $0 minut."
+msgstr[1] "Mesajele nu ajung la nimeni încă $0 minute."
+msgstr[2] "Mesajele nu ajung la nimeni încă $0 de minute."
+
+#: server/net/server.cc
+msgid "You've banned $0."
+msgstr "Contul personajului $0 a fost blocat."
+
+#: server/net/server.cc
+msgid "You've lifted the ban on $0."
+msgstr "Contul personajului $0 a fost deblocat."
+
+#: server/net/server.cc
+msgid "You're doing that too fast."
+msgstr "Asta se face prea repede."
+
+#: server/net/server.cc
+msgid "A report needs a name, then what they did."
+msgstr "Pentru un raport e nevoie de un nume, apoi de ce a făcut jucătorul."
+
+#: server/net/server.cc
+msgid "You've reported $0 to the game masters."
+msgstr "Raportul despre $0 a ajuns la maeștrii de joc."
+
+#: server/net/server.cc
 msgid "Campus Martius is closed."
 msgstr "Câmpul lui Marte e închis."
 
@@ -1586,14 +1748,6 @@ msgstr "Provocările la duel vin prea repede."
 #: server/net/server.cc
 msgid "You're crafting too fast."
 msgstr "Se făurește prea repede."
-
-#: server/net/server.cc
-msgid "You're doing that too fast."
-msgstr "Asta se face prea repede."
-
-#: server/net/server.cc
-msgid "Nobody of that name is playing in $0 now."
-msgstr "Nimeni cu acest nume nu joacă acum în $0."
 
 #: server/net/server.cc
 msgid "$0 is in a guild already."
@@ -1700,6 +1854,10 @@ msgstr "Personajul nu e în nicio breaslă."
 #: server/net/server.cc
 msgid "The duel's off, as the world moves to its next instance."
 msgstr "Duelul se anulează, fiindcă lumea trece pe următoarea instanță."
+
+#: server/storage/players.cc
+msgid "Nobody in $0 is called that."
+msgstr "Nu e nimeni cu acest nume în $0."
 
 #: server/world/guilds.cc
 msgid "Your guild is at war already."
@@ -1861,7 +2019,7 @@ msgstr "Galbenii oferiți nu mai sunt toți acolo."
 msgid "There isn't room for the trade in one of the bags."
 msgstr "Într-unul dintre rucsaci nu e loc pentru schimb."
 
-#: server/world/trades.cc
+#: server/world/trades.cc server/world/world.cc
 msgid "That's more gold than can be carried."
 msgstr "Sunt mai mulți galbeni decât se pot căra."
 
@@ -1953,9 +2111,10 @@ msgstr "Rețeta aceasta nu există."
 msgid "You're making something already."
 msgstr "Deja se făurește ceva."
 
+#. $2 is a profession, as "Alchemy".
 #: server/world/world.cc
-msgid "You can make $0 from level $1."
-msgstr "Pentru $0 e nevoie de nivelul $1."
+msgid "You can make $0 from level $1 in $2."
+msgstr "Pentru $0 e nevoie de nivelul $1 în $2."
 
 #: server/world/world.cc
 msgid "Nobody of that name is here."
@@ -2064,6 +2223,66 @@ msgid "You can be hurt again."
 msgstr "Personajul poate fi rănit din nou."
 
 #: server/world/world.cc
+msgid "There's no such item."
+msgstr "Obiectul acesta nu există."
+
+#: server/world/world.cc
+msgid "You've given yourself $0."
+msgstr "Primit: $0."
+
+#: server/world/world.cc
+msgid "There's nobody to give it to."
+msgstr "Nu are cine să-l primească."
+
+#: server/world/world.cc
+msgid "A delivery of $0 from the webshop was refused, since it costs $1 and you have less."
+msgstr "Livrarea din magazinul de pe site, $0, a fost refuzată, fiindcă costă $1, iar galbenii nu ajung."
+
+#: server/world/world.cc
+msgid "Your bag is full, so a delivery of $0 from the webshop waits until there's room."
+msgstr "Rucsacul e plin, așa că livrarea din magazinul de pe site, $0, așteaptă până se face loc."
+
+#: server/world/world.cc
+msgid "A delivery from the webshop, $0, for $1."
+msgstr "Livrare din magazinul de pe site, $0, pentru $1."
+
+#: server/world/world.cc
+msgid "There's no such skill."
+msgstr "Abilitatea aceasta nu există."
+
+#: server/world/world.cc
+msgid "You know $0 already."
+msgstr "Abilitatea „$0” e deja cunoscută."
+
+#: server/world/world.cc
+msgid "You've learnt $0."
+msgstr "Abilitate nouă: $0."
+
+#: server/world/world.cc
+msgid "A skill takes a shape, an element and at most one modifier."
+msgstr "O abilitate are o formă, un element și cel mult un modificator."
+
+#: server/world/world.cc
+msgid "You can design that from level $0."
+msgstr "Abilitatea se poate crea de la nivelul $0."
+
+#: server/world/world.cc
+msgid "You've designed that skill already."
+msgstr "Abilitatea aceasta e deja creată."
+
+#: server/world/world.cc
+msgid "You have as many designed skills as you can keep."
+msgstr "S-a atins numărul maxim de abilități create."
+
+#: server/world/world.cc
+msgid "A skill's name is 3 to 20 letters and spaces."
+msgstr "Numele unei abilități are între 3 și 20 de litere și spații."
+
+#: server/world/world.cc
+msgid "You've designed $0."
+msgstr "Abilitatea „$0” a fost creată."
+
+#: server/world/world.cc
 msgid "Nobody here teaches that."
 msgstr "Nimeni de aici nu predă asta."
 
@@ -2074,10 +2293,6 @@ msgstr "Prea departe de $0 pentru învățătură."
 #: server/world/world.cc
 msgid "You can learn $0 from level $1."
 msgstr "„$0” se poate învăța de la nivelul $1."
-
-#: server/world/world.cc
-msgid "You know $0 already."
-msgstr "Abilitatea „$0” e deja cunoscută."
 
 #: server/world/world.cc
 msgid "Nobody here gives that quest."
@@ -2216,6 +2431,11 @@ msgstr "Nu s-a putut face $0. $1"
 #: server/world/world.cc
 msgid "You made $0."
 msgstr "Făurit: $0."
+
+#. $1 is a profession, as "Alchemy".
+#: server/world/world.cc
+msgid "You're level $0 in $1 now."
+msgstr "S-a ajuns la nivelul $0 în $1."
 
 #: server/world/world.cc
 msgid "You stopped making $0."
@@ -2469,6 +2689,51 @@ msgstr[0] "o Sabie de os"
 msgstr[1] "$0 Săbii de os"
 msgstr[2] "$0 de Săbii de os"
 
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 14"
+msgid "Minor Health Potion"
+msgstr "Poțiune mică de viață"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 14"
+msgid "a Minor Health Potion"
+msgid_plural "$0 Minor Health Potions"
+msgstr[0] "o Poțiune mică de viață"
+msgstr[1] "$0 Poțiuni mici de viață"
+msgstr[2] "$0 de Poțiuni mici de viață"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 15"
+msgid "Greater Health Potion"
+msgstr "Poțiune mare de viață"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 15"
+msgid "a Greater Health Potion"
+msgid_plural "$0 Greater Health Potions"
+msgstr[0] "o Poțiune mare de viață"
+msgstr[1] "$0 Poțiuni mari de viață"
+msgstr[2] "$0 de Poțiuni mari de viață"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 16"
+msgid "Strength Potion"
+msgstr "Poțiune de forță"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 16"
+msgid "a Strength Potion"
+msgid_plural "$0 Strength Potions"
+msgstr[0] "o Poțiune de forță"
+msgstr[1] "$0 Poțiuni de forță"
+msgstr[2] "$0 de Poțiuni de forță"
+
 #. A skill's name.
 #: data/skills.txtpb
 msgctxt "skill 1"
@@ -2565,6 +2830,60 @@ msgstr "Ciclon"
 msgctxt "skill 14"
 msgid "Severing Moon"
 msgstr "Luna tăioasă"
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 1"
+msgid "Bolt"
+msgstr "Proiectil"
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 2"
+msgid "Nova"
+msgstr "Nova"
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 3"
+msgid "Cone"
+msgstr "Con"
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 4"
+msgid "Fire"
+msgstr "Foc"
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 5"
+msgid "Frost"
+msgstr "Ger"
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 6"
+msgid "Lightning"
+msgstr "Fulger"
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 7"
+msgid "Might"
+msgstr "Forță"
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 8"
+msgid "Haste"
+msgstr "Grabă"
+
+#. A part of the skills players design, a shape, an element or a modifier.
+#: data/skills.txtpb
+msgctxt "part 9"
+msgid "Reach"
+msgstr "Rază"
 
 #. A kind of monster's name.
 #: data/monsters.txtpb
@@ -2737,6 +3056,18 @@ msgctxt "npc 1"
 msgid "Guard"
 msgstr "Străjer"
 
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 1"
+msgid "Skeletons keep climbing out of the ground by the gate, and the town doesn't sleep well while they do."
+msgstr "Scheletele tot ies din pământ lângă poartă, iar orașul nu mai doarme liniștit."
+
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 1"
+msgid "The gate's been quiet since you put those skeletons back in the ground, and the town sleeps better for it."
+msgstr "Poarta e liniștită de când scheletele s-au întors în pământ, iar orașul doarme mai bine."
+
 #. An NPC's name.
 #: data/npcs.txtpb
 msgctxt "npc 2"
@@ -2839,6 +3170,42 @@ msgstr "Legarea unei săbii de os"
 msgctxt "recipe 3"
 msgid "Temper an Ash Blade"
 msgstr "Călirea unei lame de cenușă"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 4"
+msgid "Brew a Greater Health Potion"
+msgstr "Prepararea unei poțiuni mari de viață"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 5"
+msgid "Brew a Strength Potion"
+msgstr "Prepararea unei poțiuni de forță"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 6"
+msgid "Stud Leather Boots"
+msgstr "Țintuirea unor cizme de piele"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 7"
+msgid "Temper an Ash Buckler"
+msgstr "Călirea unui scut de cenușă"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 8"
+msgid "Forge an Ash Blade"
+msgstr "Făurirea unei lame de cenușă"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 9"
+msgid "Brew a Minor Health Potion"
+msgstr "Prepararea unei poțiuni mici de viață"
 
 #. A faction's name, in Latin, which may stay as it is.
 #: data/factions.txtpb
@@ -2943,6 +3310,10 @@ msgstr "Puternic"
 msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"
+
+# Without "în": the land's name has its article, as a title, and "în Pajiștile" isn't Romanian.
+#~ msgid "Level $0, in the $1"
+#~ msgstr "Nivelul $0, $1"
 
 #~ msgid "New character"
 #~ msgstr "Personaj nou"

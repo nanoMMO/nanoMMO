@@ -270,8 +270,8 @@ TEST(Inventory, KeepsItemsTheContentDoesntHave) {
 }
 
 // Whatever a player does with their bag, moving things around makes no items
-// and loses none, no stack holds more than it can, and what's worn is worn in
-// its slot.
+// and loses none, no stack holds more than it can, and what's worn is in a
+// slot it goes in.
 TEST(Inventory, NeverMakesOrLosesItemsAsTheyMove) {
   const nanommo::ItemTable gear = nanommo::testing::Gear();
   std::mt19937 random(7);
@@ -352,7 +352,8 @@ TEST(Inventory, NeverMakesOrLosesItemsAsTheyMove) {
     }
     for (const auto& [slot, stack] : inventory.items().worn()) {
       ASSERT_EQ(stack.count(), 1u);
-      ASSERT_EQ(gear.by_id.at(stack.item()).equip().slot(), slot);
+      ASSERT_TRUE(nanommo::GoesIn(gear.by_id.at(stack.item()),
+                                  static_cast<nanommo::items::Slot>(slot)));
       wore = true;
     }
   }

@@ -39,6 +39,7 @@ the swing on Space. A kind of NPC teaches the ids its `teaches` lists
 | `push` | How far each target is knocked away from the player, in metres |
 | `blows` | Several landings, each with its `at_ms`, `push` and `lift` (a throw up, in metres), which share the damage |
 | `strides` | Where the skill takes the player, `ahead` metres by `at_ms` with an `ease`, and they stay where the last one leaves them |
+| `burn`, `burn_ms`, `chill_ms` | Fire, which hurts the monsters hit by `burn` a second for `burn_ms`, and frost, which slows them to half speed for `chill_ms`, bosses aside |
 
 ## The look
 
@@ -75,7 +76,60 @@ The servers and the client refuse a file whose skills break these rules (`common
 | `hit_ms` is at most `cast_ms` | A skill lands before it's over |
 | `blows`, `strides` and the move's keys go forward in time and end within `cast_ms` | A swing's are checked against the weapon's own time instead |
 | `starting`, `attack` and each `next` name skills that exist | |
+| A part's `id` is from 1 to 255 | A designed skill's id holds its parts' ids, a byte each |
 
 A skill without its `effect` goes into the content hash, which makes a new look or name a client
 rebuild, while damage, reach and timing change with a restart of the world servers
-([Content](content.md#client-hash)).
+([Content](content.md#client-hash)). The parts go into it the same way.
+
+## Designed skills
+
+Players design skills of their own from the file's `parts`. A designed skill is one shape, one
+element and at most one modifier, and it starts from its shape's effect and look. The parts'
+`cooldown_ms`, `damage`, `reach`, `burn`, `burn_ms` and `chill_ms` add up, and the parts' `times`
+multiply the sums, with the damage's factor on the burn as well.
+
+| Part | Kind | What it gives the skill |
+|---|---|---|
+| Bolt | Shape | 30 damage on the monster picked, from up to 10 m away, ready again after 6 s |
+| Nova | Shape | 25 damage on all within 4 m, ready again after 12 s |
+| Cone | Shape | 28 damage on all in a 90° slice 6 m long, ready again after 9 s |
+| Fire | Element | A burn of 5 a second for 4 s, with the damage times 0.8 |
+| Frost | Element | Half speed for 3 s, with the damage times 0.9 |
+| Lightning | Element | The damage times 1.3 and the cooldown times 1.25 |
+| Might | Modifier | The damage and the cooldown times 1.5 |
+| Haste | Modifier | The damage times 0.75 and the cooldown times 0.5 |
+| Reach | Modifier | The reach times 1.5 and the cooldown times 1.2 |
+
+A Fire Bolt with Reach does 30 × 0.8 = 24 damage, burns for 5 × 0.8 = 4 a second over 4 s, and
+reaches 10 × 1.5 = 15 m, ready again after 6 × 1.2 = 7.2 s. Its level is the highest of its parts'.
+The shape's fx are drawn in the element's colour, those at the player's feet grow with the reach, and
+the element adds fx of its own from the moment the shape lands.
+
+```protobuf
+--8<-- "data/skills.txtpb:fire"
+```
+
+A designed skill's id holds its parts' ids, a byte each, above `kDesigned`, which is 1 << 24, as
+`DesignedId` in `common/content/skills.h` makes it. `ParseSkills` makes all designed skills as it
+reads the file, 36 from nine parts, and the servers and the client find one by its id with
+`FindSkill` as they find a skill of the file's.
+
+A player sends a design as `Input.design`, the parts' ids and a name. `World::Design` refuses an
+unknown part or two of a kind, a player below the skill's level, a skill they've designed already, a
+fifth design, and a name that isn't 3 to 20 letters and spaces. It works the numbers out from its own
+copy of the file, which keeps a client from forging them, and from then on the player knows the skill
+as one learnt from a trainer. The names come to their client once a second, in `World.designs`, in
+one part of the world alone. A designed skill is saved as a learnt one is, with its name in
+`player_skills.name` ([Saving](saving.md)), and stays with the player for good, as a learnt one
+does.
+
+In the game, `/design` in the chat opens a window of the parts, with those past the player's level
+greyed out, and what the picked ones make below them, worked out from the client's copy of the file.
+Once the server agrees, the skill takes the next free slot on the hotbar under its name, and its
+tooltip says it's the player's own design.
+
+A burn hurts the monster once a second as a blow of the player's, with its threat, kill and
+experience theirs, until the fire's out, the monster dies or heads home, or the player leaves. A
+chill halves the speed of the monster's steps and swings, and the rest of what it does but a push or
+a fall, and leaves a boss alone, as a push does. Neither touches another player in a duel or at war.

@@ -4,9 +4,7 @@
 #include <cstdint>
 #include <optional>
 #include <utility>
-#include <vector>
 
-#include "client/figures/animator.h"
 #include "common/content/content.h"
 #include "common/protocol/nanommo.pb.h"
 
@@ -26,28 +24,28 @@ bool CanMake(const recipes::Recipe& recipe, const protocol::Inventory& bag,
 /// at, in milliseconds, of its recipe's seconds.
 float MadeShare(const recipes::Recipe& recipe, uint32_t done);
 
-/// The recipes of the player's level or below, in a window K toggles, with what
-/// the picked one takes and makes and a button to make it. While something's
-/// being made, a bar over the hotbar shows its progress, open or not.
+/// The recipes by profession, greyed above the player's level in it, in a
+/// window K toggles with what the picked one takes and makes and a button to
+/// make it. A bar over the hotbar fills as something's made, open or not.
 class CraftWindow {
  public:
-  explicit CraftWindow(Content content) : content_(std::move(content)) {}
+  explicit CraftWindow(const Content& content) : content_(content) {}
 
   bool visible() const { return visible_; }
   bool* mutable_visible() { return &visible_; }
   void Toggle() { visible_ = !visible_; }
 
   /// Draws the bar, while the player's making something, and the window,
-  /// while it's open, with their bag. Returns what they ask for: to start
-  /// making a recipe, or to stop.
-  std::optional<protocol::CraftAction> Build(const std::vector<Figure>& figures,
-                                             const protocol::Inventory& bag,
+  /// while it's open, with their bag and their experience in the professions.
+  /// Returns what they ask for, to start making a recipe or to stop.
+  std::optional<protocol::CraftAction> Build(const protocol::Inventory& bag,
+                                             const protocol::Quests& yours,
                                              const protocol::Crafting& making);
 
  private:
   void DrawProgress(const protocol::Crafting& making) const;
 
-  Content content_;
+  const Content& content_;
   bool visible_ = false;
   uint32_t picked_ = 0;
 };

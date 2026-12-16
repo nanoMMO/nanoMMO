@@ -53,6 +53,33 @@ class Bot {
 
   const std::vector<int64_t>& newest() const { return newest_; }
 
+  /// Has it stroll round the town at a walk and stand about, as a visitor
+  /// does, without quests, fights or trips through a gate.
+  void set_stroll(bool stroll) { stroll_ = stroll; }
+
+  /// Sends what's set in `input` once, on top of the keys it holds, as a
+  /// player's one-off action: something to say, a skill, or a game master's
+  /// command. Nothing while it's not connected.
+  void Act(const protocol::Input& input);
+
+  /// Has a strolling bot go after the player of that name until then, and
+  /// stay near them, before it strolls again.
+  void Follow(std::string name, std::chrono::steady_clock::time_point until);
+
+  /// Has a strolling bot go out and do what other bots do, quests and fights
+  /// near the town, until then, before it comes back to stroll.
+  void Hunt(std::chrono::steady_clock::time_point until);
+
+  /// Has a strolling bot go up to the player of that name and ask them to
+  /// duel, until then or until the duel's over.
+  void Challenge(std::string name, std::chrono::steady_clock::time_point until);
+
+  /// The sky over it, as its world last had it.
+  protocol::Sky sky() const { return parts_.world().sky(); }
+
+  /// The skills it knows, from its world.
+  const std::vector<uint32_t>& skills() const { return skills_; }
+
  private:
   void Greet(const std::string& token, const std::string& host,
              std::error_code error);
@@ -61,6 +88,7 @@ class Bot {
   void ReceiveOverUdp();
   void Receive(std::string_view bytes);
   void Wander();
+  void Stroll();
   /// Writes the input to the server, after any still being written.
   void Send(const protocol::Input& input);
   /// Each of the server's ticks, as the client does: the keys as they are,
@@ -129,6 +157,15 @@ class Bot {
   std::optional<Side> side_;
   protocol::Guild guild_;
   std::size_t recruit_ = 0;
+  /// Who a strolling bot follows, and until when.
+  std::string following_;
+  std::chrono::steady_clock::time_point follow_until_;
+  /// Until when a strolling bot hunts, and who it challenges, until when,
+  /// and when it last asked them.
+  std::chrono::steady_clock::time_point hunt_until_;
+  std::string challenging_;
+  std::chrono::steady_clock::time_point challenge_until_;
+  std::chrono::steady_clock::time_point asked_;
   /// When it joined its side's guild, and whether it's left the camp for the
   /// charge, which it does once.
   std::optional<std::chrono::steady_clock::time_point> joined_;
@@ -136,6 +173,7 @@ class Bot {
   /// Whether it goes to Campus Martius while it's open, to fight there, and
   /// its number, which picks the standard it goes for there.
   bool campus_ = false;
+  bool stroll_ = false;
   uint32_t number_ = 0;
   /// Whether it's sworn to its faction, or given up, as its herald isn't
   /// where they stand, and which that is, by its id.

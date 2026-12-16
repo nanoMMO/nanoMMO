@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "absl/strings/numbers.h"
+#include "absl/strings/str_cat.h"
 #include "common/protocol/messages.h"
 
 namespace nanommo {
@@ -65,6 +66,15 @@ absl::StatusOr<Account> Accounts::Find(const std::string& username) {
     return absl::InternalError("an account id that isn't a number");
   }
   return account;
+}
+
+absl::StatusOr<bool> Accounts::Banned(uint32_t id) {
+  const absl::StatusOr<Result> result = database_.Run(
+      "SELECT 1 FROM accounts WHERE id = ? AND banned", {absl::StrCat(id)});
+  if (!result.ok()) {
+    return result.status();
+  }
+  return !result->rows.empty();
 }
 
 }  // namespace nanommo

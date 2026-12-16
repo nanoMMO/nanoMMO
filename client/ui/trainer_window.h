@@ -17,7 +17,7 @@ namespace nanommo {
 /// clicks the trainer.
 class TrainerWindow {
  public:
-  explicit TrainerWindow(SkillTable skills) : skills_(std::move(skills)) {}
+  explicit TrainerWindow(const SkillTable& skills) : skills_(skills) {}
 
   void Open(uint32_t npc, std::string name, std::vector<uint32_t> teaches);
 
@@ -31,7 +31,7 @@ class TrainerWindow {
                                        const protocol::World& world);
 
  private:
-  SkillTable skills_;
+  const SkillTable& skills_;
   std::optional<uint32_t> npc_;
   std::string name_;
   std::vector<uint32_t> teaches_;

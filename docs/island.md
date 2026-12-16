@@ -13,12 +13,12 @@ both build the same island from it in `common/terrain/`, which keeps the island 
 | Wading | Up to the knees, 40 cm |
 
 - A player stands on the triangles as the client draws them, not on the noise between corners.
-- Trees grow in woods where the noise is high and alone in a few places elsewhere. A square's hash sets
-  the tree's place in it, facing and size.
+- Trees grow in woods where the noise is high, in up to 43 squares in a hundred, and alone in about 2
+  in a hundred elsewhere. A square's hash sets the tree's place in it, facing and size.
 - The server lets players and monsters walk the whole island and wade into the sea, while trunks hold
-  them half a metre from a tree's middle, more for a tall tree's thicker trunk, up to about two metres
-  for a giant (`Terrain::TrunkReach`). Running into the sea or a tree, they slide along whichever way
-  stays open. A player saved somewhere that is now sea starts in the middle.
+  them about a metre from a tree's middle, more for a tall tree's thicker trunk, up to about two
+  metres for a giant (`Terrain::TrunkReach`). Running into the sea or a tree, they slide along
+  whichever way stays open. A player saved somewhere that is now sea starts in the middle.
 
 Each land's entry in `data/world.txtpb` ([The world file](world.md)) has a shape, which `ShapeOf` turns into the `IslandShape` that `Terrain` takes, and which changes its island past 50 m from
 the middle and leaves the middle as the round island had it, to the bit, for the people, monsters and
@@ -81,7 +81,9 @@ The client grows trees in code (`GrowTree` in `client/scenery/trees.cc`) from se
 which gives the same trees on all machines. A tree is a five-sided trunk that leans and bends slightly,
 with branches that reach out and turn up at an elbow, carrying clumps of leaves, twenty-faced balls
 pulled out of shape, in a dark or light green. Taller trees grow thicker trunks for their height, with
-more branches higher up and more leaf clumps, and the land's look tints them all. Until 0.116.6 the
+more branches higher up and more leaf clumps, and the land's look tints them all. A tree whose lowest
+leaves would hang under 10 m, between the camera and the player, stands on a bare trunk that lifts
+them to 10 m, and its trunk grows as much thicker as that makes it taller. Until 0.116.6 the
 trees were a model by Poly by Google, whose shape and colours the grown ones keep.
 
 ## Drawing the island fast

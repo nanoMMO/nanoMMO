@@ -10,7 +10,9 @@
 #include <vector>
 
 #include "absl/memory/memory.h"
+#include "absl/strings/ascii.h"
 #include "absl/strings/str_cat.h"
+#include "asio/ip/address.hpp"
 #include "common/protocol/framing.h"
 #include "common/protocol/messages.h"
 #include "common/protocol/version.h"
@@ -23,6 +25,23 @@
 namespace nanommo {
 
 namespace {
+
+constexpr int kAddressBurst = 20;
+constexpr std::chrono::seconds kAddressRefill{2};
+constexpr int kAccountBurst = 5;
+constexpr std::chrono::minutes kAccountRefill{1};
+
+bool Private(const asio::ip::address& address) {
+  if (address.is_loopback()) {
+    return true;
+  }
+  if (!address.is_v4()) {
+    return false;
+  }
+  const asio::ip::address_v4::bytes_type bytes = address.to_v4().to_bytes();
+  return bytes[0] == 10 || (bytes[0] == 172 && (bytes[1] & 0xf0) == 16) ||
+         (bytes[0] == 192 && bytes[1] == 168);
+}
 
 // Says why the reply refuses: in English, as a client before 0.96.0 shows it,
 // and as a sentence, for the client to say in its player's language.
@@ -156,6 +175,17 @@ absl::StatusOr<protocol::LoginReply> HandleLogin(
     account = *id;
     reply.set_session(request.session());
   }
+  // A banned account goes back to the login, with a session from before its
+  // ban too.
+  const absl::StatusOr<bool> banned = accounts.Banned(account);
+  if (!banned.ok()) {
+    return banned.status();
+  }
+  if (*banned) {
+    reply.clear_session();
+    Refuse(reply, Msg("This account is banned."));
+    return reply;
+  }
 
   if (request.enter()) {
     // A token to enter the character's world as it, which the world checks
@@ -225,7 +255,9 @@ LoginServer::LoginServer(asio::io_context& io, asio::ssl::context& tls,
       tokens_(tokens),
       characters_(characters),
       consul_(consul),
-      metrics_(metrics) {}
+      metrics_(metrics),
+      address_limits_(kAddressBurst, kAddressRefill),
+      account_limits_(kAccountBurst, kAccountRefill) {}
 
 absl::Status LoginServer::Start(uint16_t port) {
   const absl::Status listening = Listen(acceptor_, port);
@@ -240,8 +272,11 @@ void LoginServer::Accept() {
   acceptor_.async_accept([this](std::error_code error,
                                 asio::ip::tcp::socket socket) {
     if (!error) {
-      const auto on_message = [this](Session& session,
-                                     const std::string& bytes) {
+      std::error_code ignored;
+      const asio::ip::address address =
+          socket.remote_endpoint(ignored).address();
+      const auto on_message = [this, address](Session& session,
+                                              const std::string& bytes) {
         protocol::LoginRequest request;
         if (!request.ParseFromString(bytes)) {
           session.Close();
@@ -260,8 +295,14 @@ void LoginServer::Accept() {
                                   std::chrono::steady_clock::now() - start);
           return;
         }
-        absl::StatusOr<protocol::LoginReply> handled =
-            HandleLogin(request, accounts_, tokens_, characters_);
+        absl::StatusOr<protocol::LoginReply> handled;
+        if (request.session().empty() && !Allow(address, request.username())) {
+          protocol::LoginReply refused;
+          Refuse(refused, Msg("That's too many tries. Try again in a minute."));
+          handled = std::move(refused);
+        } else {
+          handled = HandleLogin(request, accounts_, tokens_, characters_);
+        }
         const char* result = Outcome(handled);
         protocol::LoginReply reply;
         if (handled.ok()) {
@@ -330,6 +371,21 @@ protocol::LoginReply LoginServer::ListWorlds() {
   worlds_ = reply;
   worlds_at_ = now;
   return reply;
+}
+
+bool LoginServer::Allow(const asio::ip::address& address,
+                        const std::string& username) {
+  const auto now = std::chrono::steady_clock::now();
+  if (!Private(address) && !address_limits_.Take(address.to_string(), now)) {
+    metrics_.AddLimited("address");
+    return false;
+  }
+  if (CheckUsername(username).ok() &&
+      !account_limits_.Take(absl::AsciiStrToLower(username), now)) {
+    metrics_.AddLimited("account");
+    return false;
+  }
+  return true;
 }
 
 }  // namespace nanommo

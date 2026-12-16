@@ -18,6 +18,17 @@ of its own or an npm build.
 
 - The rankings list the hundred players with the most experience, from accounts that have played. The
   saver refreshes them at five-second intervals.
+- `/reports` lists the hundred newest of the players' reports (see [Reports](gameplay.md#reports)),
+  with a button that marks one handled. It's for an account logged in with `admin` set (V20), which
+  the `admin` gate in `AppServiceProvider` checks, and the nav shows it a Reports link. An admin is
+  set in MySQL, with `UPDATE accounts SET admin = TRUE WHERE username = 'alice'`.
+- `/shop` sells the items in `web/config/shop.php`, by their ids in `data/items.txtpb`, to a logged-in
+  account for one of its characters. There are no real payments. A price is gold, which lives in the
+  bag that the world server holds and saves over MySQL's copy, where a value the website wrote would be
+  lost. A purchase locks the character's row, checks its gold in MySQL less what its waiting deliveries
+  cost, and adds a row to `deliveries` (V22), in one transaction. The world server takes the gold as it
+  hands the item over (see [Deliveries from the shop](saving.md#deliveries-from-the-shop)). The page
+  lists the ten newest deliveries of the account, waiting, delivered or refused.
 - An address gets ten tries a minute at creating an account or logging in, since a try hashes a
   password, which takes 64 MiB and tens of milliseconds.
 - The tables come from the Flyway migrations in `db/` (see [Migrations](saving.md#migrations)), and

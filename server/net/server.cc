@@ -79,6 +79,11 @@ constexpr std::chrono::seconds kDuelRefill{1};
 constexpr int kCraftBurst = 3;
 constexpr std::chrono::seconds kCraftRefill{1};
 
+// A report is a row in MySQL, which the tick waits for, so a player can make
+// three at once, and then one a minute.
+constexpr int kReportBurst = 3;
+constexpr std::chrono::minutes kReportRefill{1};
+
 // A lease lasts ten seconds, so renewing each second keeps it through a few
 // renewals that fail.
 constexpr std::chrono::seconds kRenewEvery{1};
@@ -90,6 +95,8 @@ constexpr std::chrono::seconds kReadWarsEvery{5};
 // Campus Martius opens and closes to the second, and an admin's call takes
 // effect within one.
 constexpr std::chrono::seconds kReadWindowEvery{1};
+
+constexpr std::chrono::seconds kClaimEvery{10};
 
 // A march that would arrive as Campus Martius closes isn't worth the loading
 // screen, and its players hear a minute before it does.
@@ -103,9 +110,12 @@ Progress ProgressOf(const Player& player, const Return* back) {
                     .land = player.land,
                     .weapon = MainHandOf(player),
                     .skills = player.skills,
+                    .designs = player.designs,
                     .items_revision = player.inventory.revision(),
                     .quests = player.quests,
                     .quests_done = player.quests_done,
+                    .flags = player.flags,
+                    .professions = player.professions,
                     .quests_revision = player.quests_revision,
                     .faction = player.faction};
   // The dead come back in the middle, at full health, so that's what we keep.
@@ -234,6 +244,8 @@ void Server::SetGameMasters(std::set<std::string> names) {
 
 void Server::SetCaller(Battles* caller) { caller_ = caller; }
 
+void Server::SetDeliveries(Deliveries* deliveries) { deliveries_ = deliveries; }
+
 uint16_t Server::port() const {
   std::error_code ignored;
   return acceptor_.local_endpoint(ignored).port();
@@ -310,6 +322,12 @@ void Server::Accept() {
           if (input.has_learn()) {
             Learn(*id, input.learn());
           }
+          if (input.has_design()) {
+            if (const absl::Status designed = land->Design(*id, input.design());
+                !designed.ok()) {
+              Notify(*id, SentenceOf(designed));
+            }
+          }
           if (input.has_take()) {
             TakeQuest(*id, input.take());
           }
@@ -337,6 +355,15 @@ void Server::Accept() {
           if (input.has_weather()) {
             SetWeather(*id, input.weather());
           }
+          if (input.has_give()) {
+            GiveItem(*id, input.give());
+          }
+          if (input.gold() != 0) {
+            GiveGold(*id, input.gold());
+          }
+          if (!input.teach().empty()) {
+            Teach(*id, input.teach());
+          }
           if (input.enlist() != 0) {
             Enlist(*id, input.enlist());
           }
@@ -358,6 +385,22 @@ void Server::Accept() {
           if (input.has_craft()) {
             Craft(*id, input.craft());
           }
+          if (input.has_mute()) {
+            Mute(*id, input.mute());
+          }
+          if (input.has_report()) {
+            Report(*id, input.report());
+          }
+          // Last, as a game master can kick or ban themself.
+          if (!input.kick().empty()) {
+            KickOut(*id, input.kick());
+          }
+          if (!input.ban().empty()) {
+            Ban(*id, input.ban(), true);
+          }
+          if (!input.unban().empty()) {
+            Ban(*id, input.unban(), false);
+          }
         }
       };
       const auto on_close = [this, id] {
@@ -365,7 +408,13 @@ void Server::Accept() {
           Leave(*id);
         }
       };
-      std::make_shared<Session>(std::move(socket), tls_, on_message, on_close)
+      const auto on_full = [this, id] {
+        std::cout << "nanommo server: player " << *id
+                  << " stopped reading, so the server let them go" << std::endl;
+        metrics_.AddStalled();
+      };
+      std::make_shared<Session>(std::move(socket), tls_, on_message, on_close,
+                                on_full)
           ->Start();
     }
     Accept();
@@ -471,7 +520,9 @@ uint32_t Server::HandleHello(Session& session, const std::string& bytes) {
   guild_limits_.emplace(*id, TokenBucket(kGuildBurst, kGuildRefill));
   duel_limits_.emplace(*id, TokenBucket(kDuelBurst, kDuelRefill));
   craft_limits_.emplace(*id, TokenBucket(kCraftBurst, kCraftRefill));
+  report_limits_.emplace(*id, TokenBucket(kReportBurst, kReportRefill));
   udp_tokens_[hello.token()] = *id;
+  Claim({*id});
   std::cout << player->name << " joined, as player " << *id << ", with lease "
             << *lease << TraceField() << std::endl;
   return *id;
@@ -504,6 +555,7 @@ void Server::Leave(uint32_t id) {
   guild_limits_.erase(id);
   duel_limits_.erase(id);
   craft_limits_.erase(id);
+  report_limits_.erase(id);
   inputs_.Leave(id);
   remembered_.erase(id);
   seen_.erase(id);
@@ -521,6 +573,9 @@ void Server::Leave(uint32_t id) {
 }
 
 void Server::Say(uint32_t id, const std::string& text) {
+  if (Muted(id)) {
+    return;
+  }
   if (!chat_limits_.at(id).Take(std::chrono::steady_clock::now())) {
     metrics_.AddChatLine("refused");
     Notify(id, Msg("You're talking too fast, so nobody heard that."));
@@ -711,6 +766,152 @@ void Server::SetWeather(uint32_t id, const protocol::SetWeather& weather) {
     return;
   }
   Pin(skies_[copies_.Of(id)->land], weather);
+}
+
+void Server::GiveItem(uint32_t id, const protocol::Give& give) {
+  if (!GameMaster(id)) {
+    return;
+  }
+  World& land = *WorldOf(id);
+  const absl::Status given = land.GiveItem(id, give.item(), give.count());
+  if (!given.ok()) {
+    Notify(id, SentenceOf(given));
+    return;
+  }
+  std::cout << land.players().at(id).name << " gave themself "
+            << std::max(give.count(), 1u) << " of item " << give.item()
+            << std::endl;
+}
+
+void Server::GiveGold(uint32_t id, uint32_t gold) {
+  if (!GameMaster(id)) {
+    return;
+  }
+  World& land = *WorldOf(id);
+  const absl::Status given = land.GiveGold(id, gold);
+  if (!given.ok()) {
+    Notify(id, SentenceOf(given));
+    return;
+  }
+  std::cout << land.players().at(id).name << " gave themself " << gold
+            << " gold" << std::endl;
+}
+
+void Server::Teach(uint32_t id, const std::string& skill) {
+  if (!GameMaster(id)) {
+    return;
+  }
+  World& land = *WorldOf(id);
+  const absl::Status taught = land.Teach(id, skill);
+  if (!taught.ok()) {
+    Notify(id, SentenceOf(taught));
+    return;
+  }
+  std::cout << land.players().at(id).name << " taught themself skill " << skill
+            << std::endl;
+}
+
+uint32_t Server::PlayerNamed(std::string_view name) const {
+  for (const auto& [copy_id, copy] : copies_.all()) {
+    for (const auto& [id, player] : copy.world.players()) {
+      if (absl::EqualsIgnoreCase(player.name, name)) {
+        return id;
+      }
+    }
+  }
+  return 0;
+}
+
+void Server::KickOut(uint32_t id, const std::string& name) {
+  if (!GameMaster(id)) {
+    return;
+  }
+  const uint32_t kicked = PlayerNamed(name);
+  if (kicked == 0) {
+    Notify(id, Msg("Nobody of that name is playing in $0 now.", Name(name_)));
+    return;
+  }
+  const std::string& kicked_name = WorldOf(kicked)->players().at(kicked).name;
+  Notify(id,
+         Msg("You've kicked $0 out of $1.", Name(kicked_name), Name(name_)));
+  std::cout << WorldOf(id)->players().at(id).name << " kicked " << kicked_name
+            << std::endl;
+  // Leaving saves them, as it does when they close the game.
+  sessions_.at(kicked)->Close();
+}
+
+void Server::Mute(uint32_t id, const protocol::Mute& mute) {
+  if (!GameMaster(id)) {
+    return;
+  }
+  const uint32_t muted = PlayerNamed(mute.name());
+  if (muted == 0) {
+    Notify(id, Msg("Nobody of that name is playing in $0 now.", Name(name_)));
+    return;
+  }
+  const uint32_t minutes = std::clamp<uint32_t>(mute.minutes(), 1, 24 * 60);
+  mutes_[muted] =
+      std::chrono::steady_clock::now() + std::chrono::minutes(minutes);
+  const std::string& muted_name = WorldOf(muted)->players().at(muted).name;
+  Notify(id, MsgN("You've muted $0 for $1 minute.",
+                  "You've muted $0 for $1 minutes.", minutes, Name(muted_name),
+                  minutes));
+  std::cout << WorldOf(id)->players().at(id).name << " muted " << muted_name
+            << " for " << minutes << " minutes" << std::endl;
+}
+
+bool Server::Muted(uint32_t id) {
+  const auto mute = mutes_.find(id);
+  const auto now = std::chrono::steady_clock::now();
+  if (mute == mutes_.end() || mute->second <= now) {
+    return false;
+  }
+  const auto minutes =
+      std::chrono::ceil<std::chrono::minutes>(mute->second - now).count();
+  metrics_.AddChatLine("refused");
+  Notify(id, MsgN("You're muted for $0 more minute.",
+                  "You're muted for $0 more minutes.", minutes, minutes));
+  return true;
+}
+
+void Server::Ban(uint32_t id, const std::string& name, bool banned) {
+  if (!GameMaster(id)) {
+    return;
+  }
+  if (const absl::Status done = players_.Ban(name_, name, banned); !done.ok()) {
+    Refuse(id, done);
+    return;
+  }
+  Notify(id, banned ? Msg("You've banned $0.", Name(name))
+                    : Msg("You've lifted the ban on $0.", Name(name)));
+  std::cout << WorldOf(id)->players().at(id).name
+            << (banned ? " banned " : " lifted the ban on ") << name
+            << std::endl;
+  if (const uint32_t player = PlayerNamed(name); banned && player != 0) {
+    sessions_.at(player)->Close();
+  }
+}
+
+void Server::Report(uint32_t id, const protocol::Report& report) {
+  if (!report_limits_.at(id).Take(std::chrono::steady_clock::now())) {
+    Notify(id, Msg("You're doing that too fast."));
+    return;
+  }
+  const std::optional<std::string> reason = CleanChat(report.reason());
+  if (!reason) {
+    Notify(id, Msg("A report needs a name, then what they did."));
+    return;
+  }
+  if (const absl::Status kept =
+          players_.Report(name_, id, report.name(), *reason);
+      !kept.ok()) {
+    Refuse(id, kept);
+    return;
+  }
+  Notify(id,
+         Msg("You've reported $0 to the game masters.", Name(report.name())));
+  std::cout << WorldOf(id)->players().at(id).name << " reported "
+            << report.name() << ": " << *reason << std::endl;
 }
 
 void Server::Enlist(uint32_t id, uint32_t npc) {
@@ -1021,20 +1222,12 @@ void Server::Found(uint32_t id, const std::string& name) {
 
 void Server::Ask(uint32_t id, const std::string& name) {
   // They have to be playing here, to see the question.
-  uint32_t asked = 0;
-  std::string asked_name;
-  for (const auto& [copy_id, copy] : copies_.all()) {
-    for (const auto& [other, player] : copy.world.players()) {
-      if (absl::EqualsIgnoreCase(player.name, name)) {
-        asked = other;
-        asked_name = player.name;
-      }
-    }
-  }
+  const uint32_t asked = PlayerNamed(name);
   if (asked == 0) {
     Notify(id, Msg("Nobody of that name is playing in $0 now.", Name(name_)));
     return;
   }
+  const std::string& asked_name = WorldOf(asked)->players().at(asked).name;
   if (members_.contains(asked)) {
     Notify(id, Msg("$0 is in a guild already.", Name(asked_name)));
     return;
@@ -1224,6 +1417,46 @@ void Server::ReadWars() {
   copies_.SetWars(wars_);
 }
 
+void Server::Claim(std::set<uint32_t> ids) {
+  if (deliveries_ == nullptr || ids.empty()) {
+    return;
+  }
+  deliveries_->Claim(
+      std::move(ids),
+      [this](const absl::StatusOr<std::vector<Delivery>>& claimed) {
+        if (!claimed.ok()) {
+          std::cerr << "couldn't claim deliveries: " << claimed.status()
+                    << "\n";
+          return;
+        }
+        for (const Delivery& delivery : *claimed) {
+          Deliver(delivery);
+        }
+      });
+}
+
+void Server::Deliver(const Delivery& delivery) {
+  const uint32_t id = delivery.player;
+  World* land = leases_.contains(id) && !handing_over_ ? WorldOf(id) : nullptr;
+  if (land == nullptr) {
+    deliveries_->Return(delivery.id, false);
+    return;
+  }
+  const absl::Status handed =
+      land->Deliver(id, delivery.item, delivery.count, delivery.price);
+  if (handed.ok()) {
+    std::cout << land->players().at(id).name << " got delivery " << delivery.id
+              << std::endl;
+    waiting_.erase(delivery.id);
+    return;
+  }
+  const bool waits = absl::IsResourceExhausted(handed);
+  if (!waits || waiting_.insert(delivery.id).second) {
+    Notify(id, SentenceOf(handed));
+  }
+  deliveries_->Return(delivery.id, !waits);
+}
+
 void Server::TellKills(const std::vector<WarKill>& kills) {
   for (const WarKill& kill : kills) {
     const Sentence news =
@@ -1358,6 +1591,9 @@ void Server::GuildSay(uint32_t id, const std::string& text) {
     Notify(id, Msg("You're in no guild."));
     return;
   }
+  if (Muted(id)) {
+    return;
+  }
   if (!chat_limits_.at(id).Take(std::chrono::steady_clock::now())) {
     metrics_.AddChatLine("refused");
     Notify(id, Msg("You're talking too fast, so nobody heard that."));
@@ -1407,8 +1643,7 @@ void Server::TellGuild(uint32_t guild, const Sentence& news,
 void Server::Refuse(uint32_t id, const absl::Status& why) {
   if (absl::IsUnavailable(why) || absl::IsInternal(why) ||
       absl::IsAborted(why)) {
-    std::cerr << "a guild action of player " << id << " failed: " << why
-              << "\n";
+    std::cerr << "an action of player " << id << " failed: " << why << "\n";
     Notify(id, Msg("That didn't work. Try again."));
     return;
   }
@@ -1487,6 +1722,14 @@ void Server::Tick() {
   ApplyInputs();
   ReadWars();
   ReadWindow();
+  if (start - claimed_ >= kClaimEvery) {
+    claimed_ = start;
+    std::set<uint32_t> here;
+    for (const auto& [id, lease] : leases_) {
+      here.insert(id);
+    }
+    Claim(std::move(here));
+  }
   copies_.Step(interval_);
   metrics_.ObserveMonsters(copies_.thinking().monsters,
                            copies_.thinking().took);
@@ -1913,6 +2156,13 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
         }
         for (const protocol::GroundItem& item : land.GroundNear(id)) {
           ground.push_back(Piece(item));
+        }
+        // With the names of the skills they've designed, in one part alone.
+        if (!player.designs.empty()) {
+          protocol::World designs;
+          designs.mutable_designs()->insert(player.designs.begin(),
+                                            player.designs.end());
+          ground.push_back(designs.SerializeAsString());
         }
         pieces.insert(pieces.end(), ground.begin(), ground.end());
       }

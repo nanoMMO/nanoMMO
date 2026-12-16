@@ -116,6 +116,8 @@ class Characters {
     std::array<std::array<float, 2>, 5> footfalls{};
     float scale = 1.0f;
     int hand = -1;
+    /// The left hand, which holds a second weapon, worn in the off hand.
+    int off_hand = -1;
     /// The bones the moves turn.
     Joints joints{};
   };
@@ -152,11 +154,14 @@ class Characters {
   static Matrix Placed(const Character& character, const Figure& figure);
 
   /// Where the held item goes, as the hand's bone is now.
-  static Matrix InHand(const Character& character, const Matrix& grip);
+  static Matrix InHand(const Character& character, int hand_bone,
+                       const Matrix& grip);
 
   struct Weapon {
     Model model;
     Matrix grip;
+    /// The same in the left hand, which is the mirror image of the right.
+    Matrix off_grip;
     /// Along the blade, in the model's own units.
     Vector3 hilt;
     Vector3 tip;
@@ -168,6 +173,9 @@ class Characters {
 
   /// What the figure holds: its own weapon, or the one it's armed with.
   uint32_t WeaponOf(const Figure& figure) const;
+
+  /// A second weapon the figure wears, in its off hand, or nullptr.
+  const Weapon* SecondOf(const Figure& figure) const;
 
   /// A move, and when in it and in the swing the blow lands, and how long
   /// each lasts.

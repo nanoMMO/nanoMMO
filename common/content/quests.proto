@@ -29,6 +29,13 @@ message Quest {
   Kill kill = 5;
   uint32 experience = 6;
   repeated Prize prizes = 7;
+  // Flags it sets on the player once it's turned in, by name, which other
+  // quests and what NPCs say can ask for.
+  repeated string sets = 8;
+  // The flags a player has to have for the giver to give it, and those they
+  // mustn't have.
+  repeated string needs = 9;
+  repeated string unless = 10;
 }
 
 message Quests {

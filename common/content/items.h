@@ -12,7 +12,7 @@
 namespace nanommo {
 
 /// How many slots each player's bag has.
-constexpr uint32_t kBagSlots = 24;
+constexpr uint32_t kBagSlots = 36;
 
 /// The items in the items file, by id.
 struct ItemTable {
@@ -34,6 +34,10 @@ uint32_t CountOf(const items::Stack& stack);
 
 /// The slot's name, as a player would say it, such as "main hand".
 std::string_view SlotName(items::Slot slot);
+
+/// Whether the item goes in the slot, which is its own slot, or the off hand
+/// for a weapon held as a second one.
+bool GoesIn(const items::Item& item, items::Slot slot);
 
 }  // namespace nanommo
 

@@ -30,6 +30,9 @@ struct Progress {
   /// website might.
   uint32_t weapon = 0;
   std::set<uint32_t> skills;
+  /// The skills they've designed, with the names they gave them, which are
+  /// saved with the skills.
+  std::map<uint32_t, std::string> designs;
   /// Their bag's revision, which goes up with each change to it, so that
   /// telling whether it needs saving takes a number, not the bag.
   uint32_t items_revision = 0;
@@ -37,6 +40,11 @@ struct Progress {
   /// ones they've done, by their ids.
   std::map<uint32_t, uint32_t> quests;
   std::set<uint32_t> quests_done;
+  /// The flags set on them, by name, which are saved with their quests.
+  std::set<std::string> flags;
+  /// Their experience per crafting profession, by its number, which is saved
+  /// with their quests too.
+  std::map<uint32_t, uint32_t> professions;
   /// Their quests' revision, which goes up with each change to them. Saved
   /// with them, it tells a player who's given up all they were on from a hash
   /// from before there were quests, which leaves MySQL's.
@@ -122,6 +130,16 @@ class Players {
   /// The serials that more than one item in MySQL has, as only a copy of an
   /// item can have another's.
   absl::StatusOr<int> Duplicates();
+
+  /// Keeps the account of the world's character of that name from logging in,
+  /// or lets it in again. A NotFound error says there's no such character.
+  absl::Status Ban(const std::string& world, const std::string& name,
+                   bool banned);
+
+  /// Keeps the player's report on the world's character of that name, for the
+  /// website. A NotFound error says there's no such character.
+  absl::Status Report(const std::string& world, uint32_t reporter,
+                      const std::string& name, const std::string& reason);
 
  private:
   /// Puts a batch that wasn't saved back into the sets of those unsaved.

@@ -26,7 +26,9 @@ target_link_libraries(nanommo_content PUBLIC
   nanommo_terrain protobuf::libprotobuf absl::status absl::statusor absl::strings
 )
 
-add_executable(nanommo_content_tests content_test.cc campus_test.cc world_test.cc)
+add_executable(nanommo_content_tests content_test.cc campus_test.cc world_test.cc
+  skills_test.cc
+)
 target_link_libraries(nanommo_content_tests PRIVATE nanommo_content GTest::gtest_main)
 target_compile_definitions(nanommo_content_tests PRIVATE
   NANOMMO_CONTENT="${PROJECT_SOURCE_DIR}/data"

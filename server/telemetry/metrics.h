@@ -85,6 +85,8 @@ class Metrics {
   /// guardians, its towers, and who holds each standard.
   void ObserveField(std::chrono::nanoseconds time);
 
+  void AddStalled();
+
   const std::shared_ptr<prometheus::Registry>& registry() const {
     return registry_;
   }
@@ -112,6 +114,7 @@ class Metrics {
   prometheus::Family<prometheus::Counter>& captures_;
   prometheus::Family<prometheus::Counter>& towers_taken_;
   prometheus::Histogram& field_seconds_;
+  prometheus::Counter& stalled_;
 };
 
 /// The login server's: how long it took to answer each request, by what came
@@ -125,6 +128,8 @@ class LoginMetrics {
   /// servers it needs couldn't answer.
   void ObserveRequest(const char* result, std::chrono::nanoseconds time);
 
+  void AddLimited(const char* per);
+
   const std::shared_ptr<prometheus::Registry>& registry() const {
     return registry_;
   }
@@ -132,6 +137,7 @@ class LoginMetrics {
  private:
   std::shared_ptr<prometheus::Registry> registry_;
   prometheus::Family<prometheus::Histogram>& seconds_;
+  prometheus::Family<prometheus::Counter>& limited_;
 };
 
 }  // namespace nanommo

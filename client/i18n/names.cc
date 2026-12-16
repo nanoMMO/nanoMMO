@@ -19,6 +19,10 @@ const char* NameOf(const skills::Skill& skill) {
   return Tr(absl::StrCat("skill ", skill.id()), skill.name().c_str());
 }
 
+const char* NameOf(const skills::Part& part) {
+  return Tr(absl::StrCat("part ", part.id()), part.name().c_str());
+}
+
 const char* NameOf(const monsters::Kind& kind) {
   return Tr(absl::StrCat("monster ", kind.id()), kind.name().c_str());
 }
@@ -60,6 +64,10 @@ const char* TextOf(const quests::Quest& quest) {
   return Tr(absl::StrCat("quest ", quest.id()), quest.text().c_str());
 }
 
+const char* TextOf(const npcs::Kind& kind, const npcs::Line& line) {
+  return Tr(absl::StrCat("npc ", kind.id()), line.text().c_str());
+}
+
 const char* NameOf(items::Slot slot) {
   switch (slot) {
     case items::SLOT_MAIN_HAND:
@@ -76,6 +84,17 @@ const char* NameOf(items::Slot slot) {
       return Tr("feet");
     default:
       return Tr("nowhere");
+  }
+}
+
+const char* NameOf(recipes::Profession profession) {
+  switch (profession) {
+    case recipes::WEAPONSMITHING:
+      return Tr("Weaponsmithing");
+    case recipes::ALCHEMY:
+      return Tr("Alchemy");
+    default:
+      return Tr("Armoursmithing");
   }
 }
 

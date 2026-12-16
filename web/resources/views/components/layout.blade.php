@@ -15,6 +15,10 @@
             </ul>
             <ul>
                 <li><a href="/">Rankings</a></li>
+                <li><a href="/shop">Shop</a></li>
+                @can('admin')
+                    <li><a href="/reports">Reports</a></li>
+                @endcan
                 @auth
                     <li>{{ auth()->user()->username }}</li>
                     <li>

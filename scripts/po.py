@@ -57,6 +57,9 @@ SERVER_KEYWORDS = {
 CONTENT = [
     ("data/items.txtpb", "items", "item", "An item's name."),
     ("data/skills.txtpb", "skills", "skill", "A skill's name."),
+    ("data/skills.txtpb", "parts", "part",
+     "A part of the skills players design, a shape, an element or a "
+     "modifier."),
     ("data/monsters.txtpb", "kinds", "monster",
      "A kind of monster's name."),
     ("data/npcs.txtpb", "kinds", "npc", "An NPC's name."),
@@ -397,6 +400,11 @@ def from_content():
             if kind == "quest" and field(each, "text"):
                 add(path, context, field(each, "text"),
                     "What a quest's giver says, giving it.")
+            if kind == "npc":
+                for key, line in each:
+                    if key == "lines" and field(line, "text"):
+                        add(path, context, field(line, "text"),
+                            "What an NPC says, over its quests.")
     return found
 
 

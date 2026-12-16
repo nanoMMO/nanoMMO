@@ -392,6 +392,7 @@ uint64_t ClientHash(const Content& content) {
     seen.set_talks(kind.talks());
     *seen.mutable_look() = kind.look();
     *seen.mutable_teaches() = kind.teaches();
+    *seen.mutable_lines() = kind.lines();
     Add(hash, seen);
   }
   // The clients show all of a quest, and of a recipe.
@@ -411,6 +412,12 @@ uint64_t ClientHash(const Content& content) {
   // server's alone.
   for (const auto& [id, skill] : content.skills.by_id) {
     skills::Skill seen = skill;
+    seen.clear_effect();
+    Add(hash, seen);
+  }
+  // And the parts, which the clients draw designed skills with.
+  for (const auto& [id, part] : content.skills.parts) {
+    skills::Part seen = part;
     seen.clear_effect();
     Add(hash, seen);
   }
