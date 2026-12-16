@@ -27,6 +27,12 @@ To accomplish this, A.I. is used extensively throughout the development project,
   <a href="https://nenuadrian.github.io/nanoMMO/coverage/"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fnenuadrian.github.io%2FnanoMMO%2Fcoverage%2Fbadge.json" alt="Coverage"></a>
 </div>
 
+Long-term questions:
+
+ * Can we develop an engaging educational project that can be leveraged in courses of incremental levels of difficulty (from high school to university or other venues)?
+ * Can we build an MMO A.I. harness in a framework flexible enough that the world can evolve in a way that allows an agent (or multiple) to adapt the world to its players and create on the fly while being able to dynamically and efficiently streaming the needed to players?
+ 
+ 
 ## Contents
 
 - [Get started](#get-started)
