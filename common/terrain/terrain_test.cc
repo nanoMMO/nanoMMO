@@ -196,15 +196,16 @@ TEST(Terrain, ComesOutOfTheGateThatLeadsBack) {
 
 TEST(Terrain, KeepsTheMiddleOfEachLandWhateverItsShape) {
   for (int land = 0; land < std::ssize(nanommo::Lands()); ++land) {
-    // A lake and a town are near the middle, as they're for the players to
-    // see.
+    // A lake and a town are near the middle, with a river bent round it, as
+    // they're for the players to see.
     const nanommo::IslandShape own = Shape(land);
     const nanommo::Terrain round(1 + nanommo::Lands()[land].seed,
                                  {.wading = own.wading,
                                   .clearing = own.clearing,
                                   .islet = own.islet,
                                   .lake = own.lake,
-                                  .town = own.town});
+                                  .town = own.town,
+                                  .channels = own.channels});
     const nanommo::Terrain shaped = Island(1, land);
     const std::string& name = nanommo::Lands()[land].name;
     // Where players start, and the monsters and the people stand, every

@@ -52,9 +52,10 @@ defaults {
   }
 }
 
-# Green, with bays and headlands, two fjords, skerries off its coast and an
-# islet at the end of a causeway, a lake near the middle, an old wood of tall
-# trees across from it, and a town round the middle.
+# Green, with bays and headlands, a river from coast to coast bent round the
+# town, skerries off its coast and an islet at the end of a causeway, a lake
+# near the middle, an old wood of tall trees across from it, and a town round
+# the middle.
 lands {
   name: "Meadows"
   seed: 0
@@ -65,8 +66,29 @@ lands {
   gates { to: "Crypt" x: 12 z: 0 }
   islet: 80
   coast { warp: 70 skerries: 6 }
-  channels { narrowest: 3 widest: 15 banks: 14 bed: -2.5 }
-  channels { narrowest: 3 widest: 15 banks: 14 bed: -2.5 }
+  channels {
+    narrowest: 3
+    widest: 4
+    banks: 8
+    bed: -2.5
+    route { x: -24 z: -235 }
+    route { x: -21 z: -143 }
+    route { x: -22 z: -115 }
+    route { x: -27 z: -89 }
+    route { x: -42 z: -51 }
+    route { x: -48 z: -30 }
+    route { x: -51 z: -11 }
+    route { x: -50 z: 11 }
+    route { x: -45 z: 29 }
+    route { x: -36 z: 43 }
+    route { x: -24 z: 53 }
+    route { x: -4 z: 63 }
+    route { x: 14 z: 76 }
+    route { x: 27 z: 94 }
+    route { x: 34 z: 118 }
+    route { x: 38 z: 150 }
+    route { x: 44 z: 235 }
+  }
   # Thirty metres across, 46 m out, from a beach just over the water to a bed
   # nearly three metres under it. Low ground near the middle is lifted out of
   # the water to grass.
