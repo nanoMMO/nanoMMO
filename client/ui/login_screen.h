@@ -59,6 +59,7 @@ class LoginScreen {
   /// A line under the Server row, such as how the client checks the servers
   /// there, while it isn't empty.
   void set_server_note(std::string note) { server_note_ = std::move(note); }
+  void set_connecting(bool connecting) { connecting_ = connecting; }
 
   /// Whether the player asked to play offline, once.
   bool TakeOffline() { return std::exchange(offline_, false); }
@@ -133,6 +134,7 @@ class LoginScreen {
   // Whether the Server host button has opened the Server row.
   bool server_open_ = false;
   bool offline_ = false;
+  bool connecting_ = false;
   // A question about a server's authority, which the login waits on, with the
   // fingerprint of the one trusted before, when it changed.
   struct Question {
