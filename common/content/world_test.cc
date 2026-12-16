@@ -155,9 +155,9 @@ TEST(World, RefusesSizesBelowZero) {
             }),
             "Meadows has a rocks.spacing of -4, which is below zero");
   EXPECT_EQ(Refusal([](auto& world) {
-              Meadows(world).mutable_coast()->set_fjords(-1);
+              Meadows(world).mutable_channels(0)->set_banks(-1.0f);
             }),
-            "Meadows has a coast.fjords of -1, which is below zero");
+            "Meadows has a channels.banks of -1, which is below zero");
   EXPECT_EQ(Refusal([](auto& world) {
               world.mutable_lands(2)->mutable_coast()->set_stretch(0.0f);
             }),

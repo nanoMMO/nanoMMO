@@ -19,6 +19,7 @@ defaults {
     peak_scale: 140
     coast_falls: 0.55
     sea_floor: -12
+    beach_top: 1.5
   }
   causeway { width: 6 height: 1.2 }
   # Most trees are from 1.15 to 1.85 times a tree of the usual size, 8 in a
@@ -30,6 +31,8 @@ defaults {
     size { smallest: 1.15 spread: 0.7 }
     tall_size { smallest: 2.1 spread: 0.8 }
     giant_size { smallest: 3.5 spread: 2.5 }
+    lowest: 1
+    highest: 11
   }
   # A rock in a square 4 m wide now and then, starting 8 m past the clearing
   # or the town's wall, and boulders from 14 m past it. They lie more where
@@ -61,7 +64,9 @@ lands {
   gates { to: "Ashlands" x: 0 z: -10 }
   gates { to: "Crypt" x: 12 z: 0 }
   islet: 80
-  coast { warp: 70 fjords: 2 skerries: 6 }
+  coast { warp: 70 skerries: 6 }
+  channels { narrowest: 3 widest: 15 banks: 14 bed: -2.5 }
+  channels { narrowest: 3 widest: 15 banks: 14 bed: -2.5 }
   # Thirty metres across, 46 m out, from a beach just over the water to a bed
   # nearly three metres under it. Low ground near the middle is lifted out of
   # the water to grass.

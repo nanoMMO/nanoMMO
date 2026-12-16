@@ -40,8 +40,8 @@ world::Land Merged(const world::Land& defaults, world::Land given) {
 }
 
 // The first number below zero in the message, with where it is, such as
-// lake.across. Places can be below zero, as can a lake's bed and the sea
-// floor, which are under the sea.
+// lake.across. Places can be below zero, as can the bed of a lake or a
+// channel and the sea floor, which are under the sea.
 absl::Status NoneBelowZero(const google::protobuf::Message& message,
                            std::string_view land, const std::string& path) {
   const google::protobuf::Reflection* reflection = message.GetReflection();
@@ -335,6 +335,18 @@ IslandShape ShapeFrom(const world::Land& land) {
   const world::Trees& trees = land.trees();
   const world::Rocks& rocks = land.rocks();
   const world::Relief& relief = land.relief();
+  std::vector<Channel> channels;
+  for (const world::Channel& channel : land.channels()) {
+    std::vector<Place> route;
+    for (const world::Place& place : channel.route()) {
+      route.push_back({.x = place.x(), .z = place.z()});
+    }
+    channels.push_back({.narrowest = channel.narrowest(),
+                        .widest = channel.widest(),
+                        .banks = channel.banks(),
+                        .bed = channel.bed(),
+                        .route = std::move(route)});
+  }
   return {
       .wading = land.wading(),
       .clearing = land.clearing(),
@@ -345,7 +357,6 @@ IslandShape ShapeFrom(const world::Land& land) {
                    .height = land.causeway().height()},
       .warp = coast.warp(),
       .stretch = coast.has_stretch() ? coast.stretch() : 1.0f,
-      .fjords = coast.fjords(),
       .skerries = coast.skerries(),
       .ridges = land.ridges(),
       .cone_x = volcano.x(),
@@ -372,7 +383,9 @@ IslandShape ShapeFrom(const world::Land& land) {
                 .giants = trees.giants(),
                 .size = size(trees.size()),
                 .tall_size = size(trees.tall_size()),
-                .giant_size = size(trees.giant_size())},
+                .giant_size = size(trees.giant_size()),
+                .lowest = trees.lowest(),
+                .highest = trees.highest()},
       .rocks = {.spacing = rocks.spacing(),
                 .out = rocks.out(),
                 .boulders_out = rocks.boulders_out(),
@@ -389,7 +402,9 @@ IslandShape ShapeFrom(const world::Land& land) {
                  .hill_scale = relief.hill_scale(),
                  .peak_scale = relief.peak_scale(),
                  .coast_falls = relief.coast_falls(),
-                 .sea_floor = relief.sea_floor()},
+                 .sea_floor = relief.sea_floor(),
+                 .beach_top = relief.beach_top()},
+      .channels = std::move(channels),
   };
 }
 

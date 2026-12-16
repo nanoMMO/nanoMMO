@@ -17,15 +17,14 @@ message Place {
 
 // How the coast runs round a land's island.
 message Coast {
+  reserved 3;
+  reserved "fjords";
   // How far, in metres, noise pushes the coast in and out, into bays and
   // headlands, past about 110 m from the middle.
   float warp = 1;
   // How much longer the island is from north-west to south-east than across,
   // where 1, or leaving it out, is round.
   optional float stretch = 2;
-  // Fjords, each a winding channel of sea from the coast to about 70 m from
-  // the middle.
-  int32 fjords = 3;
   // How many metres of rock off the coast rise into skerries and islets.
   float skerries = 4;
 }
@@ -121,6 +120,8 @@ message Trees {
   Size size = 3;
   Size tall_size = 4;
   Size giant_size = 5;
+  float lowest = 6;
+  float highest = 7;
 }
 
 // How the rocks and boulders lie on a land.
@@ -178,11 +179,20 @@ message Relief {
   float peak_scale = 5;
   float coast_falls = 6;
   float sea_floor = 7;
+  float beach_top = 8;
 }
 
 message Causeway {
   float width = 1;
   float height = 2;
+}
+
+message Channel {
+  float narrowest = 1;
+  float widest = 2;
+  float banks = 3;
+  float bed = 4;
+  repeated Place route = 5;
 }
 
 // What one land is, and what its island is like. A part of the island that a
@@ -230,6 +240,7 @@ message Land {
   Causeway causeway = 22;
   optional float clearing_fade = 23;
   optional float clearing_flat = 24;
+  repeated Channel channels = 25;
 }
 
 // The weathers a biome has, as the server's messages name them, with the same

@@ -31,6 +31,12 @@ class Grid {
   int columns_;
 };
 
+/// In metres from the middle of a land.
+struct Place {
+  float x = 0.0f;
+  float z = 0.0f;
+};
+
 struct Tree {
   float x = 0.0f;
   float z = 0.0f;
@@ -111,6 +117,8 @@ struct TreeSizes {
   Size tall_size;
   /// A tree at least the giants' smallest keeps room round its trunk.
   Size giant_size;
+  float lowest = 1.0f;
+  float highest = 11.0f;
 };
 
 /// How rocks and boulders lie, on a grid of squares, at most one in each.
@@ -142,11 +150,20 @@ struct Relief {
   float peak_scale = 140.0f;
   float coast_falls = 0.55f;
   float sea_floor = -12.0f;
+  float beach_top = 1.5f;
 };
 
 struct Causeway {
   float width = 6.0f;
   float height = 1.2f;
+};
+
+struct Channel {
+  float narrowest = 3.0f;
+  float widest = 15.0f;
+  float banks = 14.0f;
+  float bed = -2.5f;
+  std::vector<Place> route;
 };
 
 /// What sets one land's island apart from another's, past the middle, where
@@ -170,9 +187,6 @@ struct IslandShape {
   /// How much longer the island is from north-west to south-east than across,
   /// where 1 is round.
   float stretch = 1.0f;
-  /// Fjords, each a winding channel of sea from the coast to about 70 m from
-  /// the middle.
-  int fjords = 0;
   /// How many metres of rock off the coast rise into skerries and islets.
   float skerries = 0.0f;
   /// How high, in metres, sharp ridges stand over the hills.
@@ -194,6 +208,7 @@ struct IslandShape {
   TreeSizes trees;
   RockScatter rocks;
   Relief relief;
+  std::vector<Channel> channels;
 };
 
 /// The ground everyone walks on. The server and the clients each make it

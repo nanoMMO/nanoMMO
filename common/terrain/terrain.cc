@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 #include <functional>
+#include <limits>
 #include <numbers>
 #include <ranges>
 #include <utility>
@@ -17,13 +18,6 @@ namespace {
 
 constexpr int kBoardCells = 6;
 constexpr int kIslandCells = 256;
-
-// Above the beach, and below the rock.
-constexpr float kLowestTree = 1.0f;
-
-// Where the lowest of a land's terraces starts, in metres.
-constexpr float kBeachTop = 1.5f;
-constexpr float kHighestTree = 11.0f;
 
 // How tall a tree stands before its trunk grows thicker, and how much room a
 // giant keeps around its trunk, in metres, where no other tree grows. How big
@@ -118,7 +112,8 @@ float TownEdgeOf(uint32_t seed, const Town& town, float x, float z) {
 
 // How far, in metres, a place is from the middle of the winding channel of
 // a land's fjord-th of `fjords` fjords, which go out from the middle about
-// evenly around it, and how far along the channel it is.
+// evenly around it, and how far along the channel it is from its head, 70 m
+// out.
 std::pair<float, float> FromFjord(uint32_t seed, int fjord, int fjords, float x,
                                   float z) {
   const float turn =
@@ -131,7 +126,32 @@ std::pair<float, float> FromFjord(uint32_t seed, int fjord, int fjords, float x,
   const float across = -x * sine + z * cosine;
   const float wind = 22.0f * Fractal(seed + 502 + fjord, along / 70.0f,
                                      static_cast<float>(fjord) * 7.3f, 2);
-  return {std::abs(across - wind), along};
+  return {std::abs(across - wind), along - 70.0f};
+}
+
+std::pair<float, float> FromRoute(const std::vector<Place>& route, float x,
+                                  float z) {
+  float off = std::numeric_limits<float>::max();
+  float along = 0.0f;
+  float start = 0.0f;
+  for (std::size_t k = 1; k < route.size(); ++k) {
+    const Place& from = route[k - 1];
+    const float dx = route[k].x - from.x;
+    const float dz = route[k].z - from.z;
+    const float length = std::sqrt(dx * dx + dz * dz);
+    const float share =
+        std::clamp(((x - from.x) * dx + (z - from.z) * dz) / (length * length),
+                   0.0f, 1.0f);
+    const float across_x = x - from.x - share * dx;
+    const float across_z = z - from.z - share * dz;
+    const float distance = std::sqrt(across_x * across_x + across_z * across_z);
+    if (distance < off) {
+      off = distance;
+      along = start + share * length;
+    }
+    start += length;
+  }
+  return {off, along};
 }
 
 float IslandHeight(uint32_t seed, float x, float z, float half_size,
@@ -215,26 +235,14 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
       height = std::min(height, -3.0f + (rim + 3.0f) * bowl);
     }
   }
-  if (shape.terraces > 0.0f && height > kBeachTop) {
+  if (shape.terraces > 0.0f && height > relief.beach_top) {
     // Flat shelves, with steep steps between them, from above the beach.
-    const float step = (height - kBeachTop) / shape.terraces;
+    const float step = (height - relief.beach_top) / shape.terraces;
     const float shelf = std::floor(step);
     const float stepped =
-        kBeachTop +
+        relief.beach_top +
         shape.terraces * (shelf + Smooth((step - shelf - 0.75f) / 0.25f));
     height += (stepped - height) * own;
-  }
-  for (int fjord = 0; fjord < shape.fjords; ++fjord) {
-    const auto [off, along] = FromFjord(seed, fjord, shape.fjords, x, z);
-    if (along <= 70.0f) {
-      continue;
-    }
-    // Wider towards the sea, and closed at its head, 70 m out.
-    const float head = Smooth((along - 70.0f) / 25.0f);
-    const float width = 3.0f + 12.0f * Smooth((along - 70.0f) / 160.0f);
-    const float bank = Smooth((off - width) / 14.0f);
-    height = std::min(height,
-                      -2.5f + (height + 2.5f) * (1.0f - head * (1.0f - bank)));
   }
   // Gentle slopes in the middle, where the players start, from a little
   // inside the clearing's edge, and never under the sea.
@@ -268,8 +276,7 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
   }
   if (shape.lake.across > 0.0f) {
     const Lake& lake = shape.lake;
-    // Low ground near the middle stays dry, as grass, short of where the
-    // fjords end.
+    // Low ground near the middle stays dry, as grass.
     const float dry = 1.0f - Smooth((from_middle - 55.0f) / 10.0f);
     land += std::max(lake.dry - land, 0.0f) * dry;
     // The lake, out from the middle at an angle of the seed's, with a shore
@@ -286,6 +293,26 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
     land = std::min(
         land, lake.beach + 0.5f * std::max(from_lake - beach, 0.0f) -
                   (lake.beach - lake.bed) * Smooth((beach - from_lake) / 9.0f));
+  }
+  const int fjords = static_cast<int>(std::ranges::count_if(
+      shape.channels,
+      [](const Channel& channel) { return channel.route.empty(); }));
+  int fjord = 0;
+  for (const Channel& channel : shape.channels) {
+    const auto [off, along] = channel.route.empty()
+                                  ? FromFjord(seed, fjord++, fjords, x, z)
+                                  : FromRoute(channel.route, x, z);
+    if (along <= 0.0f) {
+      continue;
+    }
+    // Wider towards the sea, and closed at its head.
+    const float head = Smooth(along / 25.0f);
+    const float width =
+        channel.narrowest +
+        (channel.widest - channel.narrowest) * Smooth(along / 160.0f);
+    const float bank = Smooth((off - width) / channel.banks);
+    land = std::min(land, channel.bed + (land - channel.bed) *
+                                            (1.0f - head * (1.0f - bank)));
   }
   return shape.islet > 0.0f
              ? std::max(land, IsletHeight(seed, x, z, half_size, shape))
@@ -342,7 +369,8 @@ void Terrain::Plant() {
       const float chance =
           0.45f * std::clamp(0.5f + 3.0f * woods, 0.05f, 0.95f);
       const float height = Height(x, z);
-      if (roll(2) >= chance || height < kLowestTree || height > kHighestTree ||
+      if (roll(2) >= chance || height < shape_.trees.lowest ||
+          height > shape_.trees.highest ||
           std::sqrt(x * x + z * z) < shape_.clearing) {
         continue;
       }
