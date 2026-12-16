@@ -293,6 +293,7 @@ class Server {
   Battles* battles_;
   std::optional<int64_t> closes_;
   int64_t fights_ = 0;
+  int64_t told_ = 0;
   std::chrono::steady_clock::time_point window_read_;
   /// Whether everyone here heard that it closes in a minute.
   bool warned_ = false;

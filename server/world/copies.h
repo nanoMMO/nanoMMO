@@ -102,6 +102,7 @@ class Copies {
   void ResetField(bool lobby = false);
 
   std::vector<uint32_t> Muster();
+  std::map<uint32_t, uint32_t> Waiting() const;
 
   /// Campus Martius's field, in the battle land's copy, with who holds each
   /// standard, the towers standing and the score, or nullptr where it isn't

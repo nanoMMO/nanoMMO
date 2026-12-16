@@ -226,12 +226,24 @@ void Server::SetCampus(std::optional<CampusListing> campus) {
   std::cout << "Campus Martius is open, at " << campus_->host << ":"
             << campus_->port << std::endl;
   const uint64_t minutes = (campus_->closes - now + 59) / 60;
-  const Sentence open = MsgN(
-      "Campus Martius is open for $0 minute. Each faction's herald in "
-      "the Meadows sends its own there.",
-      "Campus Martius is open for $0 minutes. Each faction's herald in "
-      "the Meadows sends its own there.",
-      minutes, minutes);
+  const uint64_t lobby =
+      campus_->fights > now ? (campus_->fights - now + 59) / 60 : 0;
+  const Sentence open =
+      lobby > 0
+          ? MsgN(
+                "The lobbies of Campus Martius are open for $0 minute, and "
+                "its fight starts after them. Each faction's herald in the "
+                "Meadows sends its own there.",
+                "The lobbies of Campus Martius are open for $0 minutes, and "
+                "its fight starts after them. Each faction's herald in the "
+                "Meadows sends its own there.",
+                lobby, lobby)
+          : MsgN(
+                "Campus Martius is open for $0 minute. Each faction's herald "
+                "in the Meadows sends its own there.",
+                "Campus Martius is open for $0 minutes. Each faction's herald "
+                "in the Meadows sends its own there.",
+                minutes, minutes);
   for (const auto& [copy_id, copy] : copies_.all()) {
     for (const auto& [id, player] : copy.world.players()) {
       if (player.faction != 0 && leases_.contains(id)) {
@@ -536,6 +548,14 @@ uint32_t Server::HandleHello(Session& session, const std::string& bytes) {
   report_limits_.emplace(*id, TokenBucket(kReportBurst, kReportRefill));
   udp_tokens_[hello.token()] = *id;
   Claim({*id});
+  if (const Copy* copy = copies_.Of(*id); copy != nullptr && copy->lobby != 0) {
+    const int64_t left = std::max<int64_t>(fights_ - UnixMs() / 1000, 0);
+    Notify(*id, MsgN("Your faction gathers in its lobby, and the fight starts "
+                     "in $0 minute.",
+                     "Your faction gathers in its lobby, and the fight starts "
+                     "in $0 minutes.",
+                     (left + 59) / 60, (left + 59) / 60));
+  }
   std::cout << player->name << " joined, as player " << *id << ", with lease "
             << *lease << TraceField() << std::endl;
   return *id;
@@ -1579,9 +1599,19 @@ void Server::ReadWindow() {
 void Server::StartFight() {
   const Field* field = copies_.field();
   if (battles_ == nullptr || !closes_ || field == nullptr ||
-      field->phase() != Phase::kLobby || UnixMs() / 1000 < fights_) {
+      field->phase() != Phase::kLobby) {
     return;
   }
+  if (const int64_t left = fights_ - UnixMs() / 1000; left > 0) {
+    const int64_t minutes = (left + 59) / 60;
+    if (minutes != told_ && (minutes % 5 == 0 || minutes == 1)) {
+      told_ = minutes;
+      TellEveryone(MsgN("The fight starts in $0 minute.",
+                        "The fight starts in $0 minutes.", minutes, minutes));
+    }
+    return;
+  }
+  told_ = 0;
   const std::vector<uint32_t> mustered = copies_.Muster();
   TellEveryone(Msg("The lobbies have closed, and the fight has started."));
   std::cout << "Campus Martius's fight has started, with " << mustered.size()
@@ -2065,6 +2095,8 @@ void Server::Broadcast() {
       battle.set_lobby(
           static_cast<uint32_t>(std::max<int64_t>(fights - now, 0)));
     }
+    const std::map<uint32_t, uint32_t> waiting = copies_.Waiting();
+    battle.mutable_waiting()->insert(waiting.begin(), waiting.end());
     battle.mutable_kills()->insert(kills_.begin(), kills_.end());
     if (const Field* field = copies_.field(); field != nullptr) {
       battle.mutable_points()->insert(field->holders().begin(),

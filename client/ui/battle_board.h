@@ -19,6 +19,7 @@ struct Rank {
   uint32_t score = 0;
   uint32_t kills = 0;
   uint32_t towers = 0;
+  uint32_t waiting = 0;
 
   friend bool operator==(const Rank&, const Rank&) = default;
 };

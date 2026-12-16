@@ -178,6 +178,16 @@ std::vector<uint32_t> Copies::Muster() {
   return mustered;
 }
 
+std::map<uint32_t, uint32_t> Copies::Waiting() const {
+  std::map<uint32_t, uint32_t> waiting;
+  for (const auto& [id, copy] : copies_) {
+    if (copy.lobby != 0) {
+      waiting[copy.lobby] = static_cast<uint32_t>(copy.world.players().size());
+    }
+  }
+  return waiting;
+}
+
 const Field* Copies::field() const {
   for (const auto& [id, copy] : copies_) {
     if (const Field* field = copy.world.field(); field != nullptr) {
