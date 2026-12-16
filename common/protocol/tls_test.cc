@@ -11,6 +11,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>  // NOLINT(build/c++17)
 #include <fstream>
 #include <memory>
 #include <regex>
@@ -147,17 +148,27 @@ class Server {
   std::thread thread_;
 };
 
+// The text of a certificate file, with its lines ending in \n. OpenSSL on
+// Windows writes the build's certificates with \r\n, which ReadFile keeps,
+// while it writes one in memory, as a learned authority is, with \n.
 std::string Read(const std::string& path) {
   absl::StatusOr<std::string> text = nanommo::ReadFile(path);
-  return text.ok() ? *text : "";
+  return text.ok() ? absl::StrReplaceAll(*text, {{"\r\n", "\n"}}) : "";
 }
 
 // A file of the test's own, with text in it, for a server's chain or a
-// learned authority.
+// learned authority, in a folder named after the test, which keeps tests that
+// ctest runs side by side off each other's files.
 std::string Write(const std::string& name, const std::string& text) {
-  const std::string path = testing::TempDir() + name;
+  const testing::TestInfo* test =
+      testing::UnitTest::GetInstance()->current_test_info();
+  const std::filesystem::path folder =
+      std::filesystem::path(testing::TempDir()) /
+      absl::StrCat(test->test_suite_name(), ".", test->name());
+  std::filesystem::create_directories(folder);
+  const std::filesystem::path path = folder / name;
   std::ofstream(path, std::ios::binary) << text;
-  return path;
+  return path.string();
 }
 
 // The servers' certificate alone, which server.crt starts with, from the

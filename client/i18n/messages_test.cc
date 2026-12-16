@@ -49,8 +49,12 @@ class Messages : public testing::Test {
   // The interface goes back to English after each test.
   void TearDown() override { ASSERT_TRUE(nanommo::UseLanguage("", "").ok()); }
 
+  // From a folder named after the test, which keeps tests that ctest runs
+  // side by side off each other's files.
   void InRomanian() {
-    const std::string folder = testing::TempDir() + "messages";
+    const std::string folder =
+        testing::TempDir() + "messages-" +
+        testing::UnitTest::GetInstance()->current_test_info()->name();
     MakeDirectory(folder.c_str());
     std::ofstream(folder + "/ro.po") << kPo;
     ASSERT_TRUE(nanommo::UseLanguage("ro", folder).ok());

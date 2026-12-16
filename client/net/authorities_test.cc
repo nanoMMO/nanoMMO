@@ -10,6 +10,7 @@
 
 #include "absl/status/statusor.h"
 #include "absl/strings/match.h"
+#include "absl/strings/str_cat.h"
 #include "client/net/servers.h"
 #include "gtest/gtest.h"
 
@@ -79,13 +80,17 @@ void SetOurs(const char* file) {
 
 // Runs each test without NANOMMO_TLS_CA, from a folder with someone else's
 // tls/ca.crt in it, as a download unpacked beside one would be, and goes back
-// after.
+// after. The folder is named after the test, which keeps tests that ctest runs
+// side by side off each other's files.
 class TrustTest : public testing::Test {
  protected:
   void SetUp() override {
     here_ = std::filesystem::current_path();
     const std::filesystem::path beside =
-        std::filesystem::path(testing::TempDir()) / "beside";
+        std::filesystem::path(testing::TempDir()) /
+        absl::StrCat(
+            "beside-",
+            testing::UnitTest::GetInstance()->current_test_info()->name());
     std::filesystem::create_directories(beside / "tls");
     std::ofstream(beside / "tls" / "ca.crt", std::ios::binary) << kOtherPem;
     std::filesystem::current_path(beside);
