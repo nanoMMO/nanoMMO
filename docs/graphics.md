@@ -169,6 +169,31 @@ in metres, a `count`, and an `up` offset (a cut across a monster's chest is a me
 - A monster thrown up is drawn at the server's height, smoothed, and tipped the way the last blow
   sent it, more the higher it is, landing upright.
 
+#### Crumbling away
+
+A dead monster lies still for half a second once the death move ends (`Animator::kLieStill`) and
+then crumbles away over a second (`Animator::kCrumble`), which the animator hands the renderer as
+`Figure::dissolve`, from 0 to 1. Towers stay standing.
+
+- The world shader drops the pixels of a crumbling figure where two layers of value noise over the
+  world position, in cells of 1/6 m and 1/19 m, fall under a bar that rises with `dissolve`. A thin
+  band along what is left glows in the `edge` colour of the biome's `flakes`
+  ([Biomes](world.md#biomes)), at four times its brightness, which blooms. The figure crumbles in
+  the sun's shadow map as well, while the dark patch at its feet fades out.
+- A player who drops out of the world the server sends, on logging out or going out of range, stays
+  where it was last drawn and crumbles away over the same second (`leaving_` in
+  `client/render/renderer.h`). Monsters and NPCs that drop out vanish at once, and a new land
+  clears the players still crumbling.
+- As a body starts to crumble, or a player to leave, `Weather::Scatter` (`client/scenery/weather.h`)
+  throws off a burst of the biome's `count` flakes, over a body lying on its back or up the height
+  of a player who leaves. The flakes set off at random through the first second and live 1.4 to
+  2.4 s, puffing out, rising as they slow and sinking again while they drift on the gusts of the
+  wind. They start hot in the `edge` colour, cool to their own over 0.4 s and fade out over their
+  last 0.6 s.
+- `LEAF` flakes spin and flutter, `ASH` flakes face the camera and pulse in size, while `DUST`
+  swells into a soft glow as it drifts. `Weather` draws the bursts with the Weather setting on or
+  off, dropping a burst once its last flake has gone, 3.4 s after it starts.
+
 ## A frame of the client
 
 `client/main.cc` reads the arguments and the content, opens the window and makes an `App`
@@ -413,7 +438,8 @@ brown under ash and red under fire, with the clouds out and the sun dimmed. `Wea
   from dusk to dawn, except in rain, wisps drift in the Crypt, and sparks rise off the Ashlands'
   lava, more at night. They sit in ground cells around the camera, placed by a hash of the cell,
   which keeps them fixed as the camera moves.
-- Weather, in the Graphics settings, turns it and its sounds off.
+- Weather, in the Graphics settings, turns it and its sounds off, while the flakes of a body
+  crumbling away still show ([Crumbling away](#crumbling-away)).
 
 ## The weather's sounds
 

@@ -72,7 +72,8 @@ logins a second at most.
 | 3, 4 | Bots, seconds to spread their arrival over |
 | 5 | Number of the first bot, for several swarms on one server |
 | 6 | `udp` (default) or `tcp` for the worlds |
-| 7 | `war` or `campus` |
+| 7 | `war`, `campus` or `town` |
+| 8 | With `town`, the file of names |
 
 With `war`, odd bots are in Red and even ones in Blue, whose first bots found the guilds, declare war
 and invite the rest. A bot waits at its camp, in lines of five 8 m west (Red) or east (Blue) of the
@@ -88,6 +89,23 @@ in this order.
   the faction.
 - Once their faction holds two standards, they storm the nearest standing rival tower in sight.
 - Otherwise they chase the nearest rival in sight, or the field's middle.
+
+With `town`, one bot logs in per name in the file, 2 s apart, whatever the third and fourth
+arguments say, as that name under an account of `v` and a hash of the name, with a build, skin and
+hair from the same hash. The bots stroll round the first land's town, and names added to the file
+come in after the rest. They take the lines added to `commands.txt` beside the file after the swarm
+starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat writes
+(`tools/bot/main.cc`).
+
+- A bot follows the player that `NANOMMO_TOWN_FOLLOW` names from its login, at a run past 8 m and
+  at a walk nearer, while it can see them. `follow` sets it after them again, and `stroll` sends it
+  back round the town until its next login.
+- `hunt` takes a bot out to quests and fights near the town for two minutes, and `duel` has it
+  challenge another viewer's character, picked at random, for a minute. `say` speaks a line from a
+  short list, such as `hi` or `gg`, while `skill` uses one of its skills at random.
+- The game master that `NANOMMO_TOWN_KEEPER` names, whom the servers' `NANOMMO_GAME_MASTERS` has to
+  list, logs in first and vanishes. It changes the `weather`, the `time` of day and the `wind` when
+  a viewer asks, printing the weather once it changes.
 
 ```bash
 ./build/bin/nanommo_bot localhost localhost 100 10
