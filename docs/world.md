@@ -88,7 +88,7 @@ the same for each seed.
 | Field | Unit | Meaning |
 |---|---|---|
 | `narrowest`, `widest` | m | how far the bed reaches either side of the channel's middle at its head, and 160 m along from there |
-| `banks` | m | how far past the bed the banks take to rise to the land |
+| `banks` | m | how far past the bed the banks take to rise to the land, above 0 |
 | `bed` | m | the height of the bed, below the sea |
 | `route` | places | the line the channel follows from its head, its first place, or none for a fjord that the seed winds in from the coast to its head 70 m from the middle, about evenly round the island with the land's other fjords |
 | `ford` | m | the depth under the sea that the bed rises to where the town's four ways in, continued out across the island, cross the channel, or 0 for none, in a land with a town |
@@ -173,6 +173,8 @@ The terrain test pins a fingerprint of the round island's heights and trees.
   dawn, dusk and night, a chord without three notes, or a biome without a weather of a weight above 0.
 - A number below zero, apart from places, the bed of a lake or a channel and the sea floor, a
   `coast.stretch` of 0, and hills or peaks whose noise has a size of 0.
+- A channel with `banks` of 0, or with two places in a row at one spot in its `route`, which the
+  terrain would divide by.
 - Tall trees and giants that add up to more than all of a land's trees, or of its old wood's.
 - A campfire where the lake can be, at whatever angle a seed puts it, or outside the town's wall at
   its nearest.

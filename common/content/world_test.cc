@@ -172,6 +172,34 @@ TEST(World, RefusesSizesBelowZero) {
             "giants");
 }
 
+TEST(World, RefusesAChannelWithBanksOfZero) {
+  EXPECT_EQ(Refusal([](auto& world) {
+              Meadows(world).mutable_channels(0)->set_banks(0.0f);
+            }),
+            "Meadows has a channels.banks of 0, which needs to be above zero");
+  EXPECT_EQ(Refusal([](auto& world) {
+              Meadows(world).mutable_channels(0)->set_banks(0.5f);
+            }),
+            "");
+}
+
+TEST(World, RefusesAChannelRouteWithALegOfNoLength) {
+  EXPECT_EQ(Refusal([](auto& world) {
+              nanommo::world::Channel& river =
+                  *Meadows(world).mutable_channels(0);
+              *river.mutable_route(1) = river.route(0);
+            }),
+            "Meadows has a channels.route with two places in a row at -24, "
+            "-235, which leaves a leg of no length");
+  EXPECT_EQ(Refusal([](auto& world) {
+              nanommo::world::Channel& river =
+                  *Meadows(world).mutable_channels(0);
+              *river.mutable_route(1) = river.route(0);
+              river.mutable_route(1)->set_x(-23.0f);
+            }),
+            "");
+}
+
 TEST(World, RefusesATownOverItsLakeOrAGate) {
   // The lake's beach 22.75 m out, inside the wall's furthest bulge.
   EXPECT_EQ(Refusal([](auto& world) {
