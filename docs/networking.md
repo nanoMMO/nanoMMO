@@ -263,6 +263,7 @@ move, while the client names the recipe and leaves the rest to the server.
 | Message | Field | What |
 |---|---|---|
 | `Input` | `craft`, 22 | A `CraftAction` with `start`, a recipe by its id, or `stop`, once, over TCP. Three at once, then one a second |
+| `Quests` | `professions`, 5 | Your experience per profession, by its number in `recipes.Profession`, which comes with your quests as `World`'s `quests`, 17, at the revision a craft moves them to. The client works out your levels from it as the servers do |
 | `World` | `crafting`, 29 | While you're making something, a `Crafting` with the `recipe` id and `done`, the milliseconds spent on it, from which the client fills its bar using the recipe's seconds from its content. In your own part of all worlds, as `respawn` is, up to 15 bytes, which datagrams leave room for. Empty while you're idle |
 
 The result goes into the bag, which is sent as usual once its revision moves. Success or the reason

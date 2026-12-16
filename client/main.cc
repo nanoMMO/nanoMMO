@@ -990,7 +990,7 @@ int main(int argc, char* argv[]) {
         predicted_bag.Act(bag, *item);
       }
       if (const std::optional<nanommo::protocol::CraftAction> craft =
-              craft_window.Build(renderer.figures(), bag,
+              craft_window.Build(bag, connection->quests(),
                                  connection->world().crafting())) {
         nanommo::protocol::Input ask = sent;
         *ask.mutable_craft() = *craft;

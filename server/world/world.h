@@ -82,6 +82,9 @@ struct Player {
   /// The flags set on them, by name, which go with their quests. A change to
   /// them takes the quests to their next revision.
   std::set<std::string> flags;
+  /// Their experience in the crafting professions, by number, which goes with
+  /// their quests and takes them to their next revision as it changes.
+  std::map<uint32_t, uint32_t> professions;
   /// Each change to their quests takes this to the next, as a bag's revision
   /// does, so the server can tell when to send them.
   uint32_t quests_revision = 0;
@@ -740,7 +743,7 @@ class World {
   absl::StatusOr<Inventory> Made(uint32_t id, const Player& player,
                                  const recipes::Recipe& recipe);
   /// What the player's making goes on, and once it's taken its recipe's
-  /// seconds, it's made.
+  /// seconds, it's made, for experience in its profession.
   void Make(uint32_t id, Player& player, std::chrono::nanoseconds time);
   /// Stops what the player's making, if anything, and says so.
   void Interrupt(uint32_t id, Player& player);

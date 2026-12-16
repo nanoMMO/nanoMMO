@@ -2,8 +2,9 @@
 # proto-message: nanommo.recipes.Recipes
 
 # Items, by id: 1 the Sword, 2 the Health Potion, 3 the Bone, 6 the Ash
-# Blade, 12 the Bone Buckler, 13 the Bone Sword, 15 the Greater Health Potion,
-# 16 the Strength Potion.
+# Blade, 7 the Ash Buckler, 10 the Plain Shoes, 11 the Leather Boots, 12 the
+# Bone Buckler, 13 the Bone Sword, 14 the Minor Health Potion, 15 the Greater
+# Health Potion, 16 the Strength Potion.
 
 recipes {
   id: 1
@@ -12,6 +13,8 @@ recipes {
   output { item: 12 count: 1 }
   seconds: 5
   level: 1
+  profession: ARMOURSMITHING
+  experience: 50
 }
 
 recipes {
@@ -21,7 +24,9 @@ recipes {
   inputs { item: 3 count: 10 }
   output { item: 13 count: 1 }
   seconds: 8
-  level: 2
+  level: 1
+  profession: WEAPONSMITHING
+  experience: 50
 }
 
 recipes {
@@ -31,7 +36,9 @@ recipes {
   inputs { item: 3 count: 20 }
   output { item: 6 count: 1 }
   seconds: 12
-  level: 4
+  level: 2
+  profession: WEAPONSMITHING
+  experience: 100
 }
 
 recipes {
@@ -42,6 +49,8 @@ recipes {
   output { item: 15 count: 1 }
   seconds: 6
   level: 3
+  profession: ALCHEMY
+  experience: 150
 }
 
 recipes {
@@ -52,4 +61,53 @@ recipes {
   output { item: 16 count: 1 }
   seconds: 6
   level: 2
+  profession: ALCHEMY
+  experience: 100
+}
+
+recipes {
+  id: 6
+  name: "Stud Leather Boots"
+  inputs { item: 10 count: 1 }
+  inputs { item: 3 count: 8 }
+  output { item: 11 count: 1 }
+  seconds: 6
+  level: 2
+  profession: ARMOURSMITHING
+  experience: 100
+}
+
+recipes {
+  id: 7
+  name: "Temper an Ash Buckler"
+  inputs { item: 12 count: 1 }
+  inputs { item: 3 count: 20 }
+  output { item: 7 count: 1 }
+  seconds: 12
+  level: 3
+  profession: ARMOURSMITHING
+  experience: 150
+}
+
+recipes {
+  id: 8
+  name: "Forge an Ash Blade"
+  inputs { item: 1 count: 1 }
+  inputs { item: 3 count: 40 }
+  output { item: 6 count: 1 }
+  seconds: 16
+  level: 3
+  profession: WEAPONSMITHING
+  experience: 150
+}
+
+recipes {
+  id: 9
+  name: "Brew a Minor Health Potion"
+  inputs { item: 3 count: 3 }
+  output { item: 14 count: 2 }
+  seconds: 4
+  level: 1
+  profession: ALCHEMY
+  experience: 50
 }

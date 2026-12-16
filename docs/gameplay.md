@@ -598,18 +598,24 @@ The server checks all trade actions against the bags it holds.
 ## Crafting
 
 K opens the crafting window anywhere. A recipe makes an item from what is in the bag, on the spot,
-without a station or a crafter NPC, and players know all recipes of their level or below.
+without a station or a crafter NPC. Recipes belong to three professions, Armoursmithing for
+equipment, Weaponsmithing for weapons and Alchemy for potions, in which a player levels apart, and a
+player knows all recipes of a profession at or below their level in it.
 
-| Recipe | Takes | Makes | From level | In |
-|---|---|---|---|---|
-| Carve a Bone Buckler | 12 bones | A Bone Buckler, for the off hand, with an armour of 1 | 1 | 5 s |
-| Bind a Bone Sword | The sword and 10 bones | A Bone Sword, with 18 damage and 1.7 m of reach | 2 | 8 s |
-| Temper an Ash Blade | A Bone Sword and 20 bones | An Ash Blade, which rolls its damage as a dropped one does | 4 | 12 s |
-| Brew a Greater Health Potion | 2 Health Potions and 5 bones | A Greater Health Potion, which heals 100 | 3 | 6 s |
-| Brew a Strength Potion | A Health Potion and 8 bones | A Strength Potion, which adds 10 damage for 60 s | 2 | 6 s |
+| Recipe | Profession | Takes | Makes | From level | Experience | In |
+|---|---|---|---|---|---|---|
+| Carve a Bone Buckler | Armoursmithing | 12 bones | A Bone Buckler, for the off hand, with an armour of 1 | 1 | 50 | 5 s |
+| Stud Leather Boots | Armoursmithing | The Plain Shoes and 8 bones | Leather Boots, with an armour of 1 | 2 | 100 | 6 s |
+| Temper an Ash Buckler | Armoursmithing | A Bone Buckler and 20 bones | An Ash Buckler, which rolls its armour as a dropped one does | 3 | 150 | 12 s |
+| Bind a Bone Sword | Weaponsmithing | The sword and 10 bones | A Bone Sword, with 18 damage and 1.7 m of reach | 1 | 50 | 8 s |
+| Temper an Ash Blade | Weaponsmithing | A Bone Sword and 20 bones | An Ash Blade, which rolls its damage as a dropped one does | 2 | 100 | 12 s |
+| Forge an Ash Blade | Weaponsmithing | The sword and 40 bones | An Ash Blade, as from tempering | 3 | 150 | 16 s |
+| Brew a Minor Health Potion | Alchemy | 3 bones | 2 Minor Health Potions, which heal 20 each | 1 | 50 | 4 s |
+| Brew a Strength Potion | Alchemy | A Health Potion and 8 bones | A Strength Potion, which adds 10 damage for 60 s | 2 | 100 | 6 s |
+| Brew a Greater Health Potion | Alchemy | 2 Health Potions and 5 bones | A Greater Health Potion, which heals 100 | 3 | 150 | 6 s |
 
-The sword is the starting one, bones drop from all skeletons, fifty to a slot, and the Ash Blade also
-drops in the Ashlands and the Crypt.
+The sword and the shoes are the starting ones, bones drop from all skeletons, fifty to a slot, and
+the Ash Blade and Ash Buckler also drop in the Ashlands and the Crypt.
 
 - A recipe takes from the bag, a stack at a time from the first slot, and leaves worn items alone,
   which means the sword in hand has to go into the bag first. Items offered in a trade are held by
@@ -623,13 +629,28 @@ drops in the Ashlands and the Crypt.
   stack gets a serial and rolls as loot does, and the taken items go with their serials. If the bag
   no longer has enough, it stays as it was and the chat says why.
 
+A player starts at level 1 in all three professions. Making a recipe adds its experience to its
+profession, 50 times the recipe's level, and a profession levels as a character does, with level n
+taking 100 n experience to the next, which two recipes of level n give.
+
+| Level in a profession | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| Experience in it | 0 | 100 | 300 | 600 |
+
+The crafting window lists the recipes under their professions, from the lowest level up, with the
+player's level in each and a thin bar of their experience towards the next, which shows the numbers
+under the mouse. A recipe above that level is greyed, with the level it needs under what it makes,
+and the world refuses it with a line naming both, such as "You can make a Strength Potion from level
+2 in Alchemy." A new level comes with a line too, such as "You're level 2 in Alchemy now."
+
 The client sends `Input`'s `craft` once, to start a recipe or stop, and the world starts it or
 refuses with a chat line from nobody, such as for level, missing inputs or a full bag. A player can
 start or stop three times at once, then once a second, and crafting can't start while the world hands
 its players to its next instance. The current recipe and its progress come in the player's own part
-of each world, as the respawn wait does (see [Networking](networking.md#what-crafting-sends)). Each
-item made is a `craft` analytics event, with the item and count. Recipes are entries in
-`data/recipes.txtpb` (see [Content](content.md)), and a new one needs no code.
+of each world, as the respawn wait does (see [Networking](networking.md#what-crafting-sends)), and
+the experience in the professions comes and is saved with the player's quests (see
+[Saving](saving.md)). Each item made is a `craft` analytics event, with the item and count. Recipes
+are entries in `data/recipes.txtpb` (see [Content](content.md)), and a new one needs no code.
 
 ## Duels
 

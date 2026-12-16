@@ -66,7 +66,7 @@ transaction, player rows first since the bag rows need them.
 | `player_skills` | V6 | A row per known skill |
 | `player_items` | V7 | A row per bag stack and worn item, with its place (`bag 0` to `bag 35`, or a slot such as `main hand`), the item, the count, and `state`, what that item has of its own such as rolls, as protobuf JSON for a stack. Fields a later server adds to a stack go into `state` without a migration. |
 | `players.items_revision` | V8 | The bag revision, which keeps a player who emptied their bag from getting the kit again |
-| `players.quests` | V9 | Protobuf JSON for `Quests`, with the player's flags, read and written whole with the player. A hash without quests leaves the stored ones, and changed quests carry their revision, which lets a player who gave up all of them save as none. |
+| `players.quests` | V9 | Protobuf JSON for `Quests`, with the player's flags and their experience in the crafting professions, read and written whole with the player. A hash without quests leaves the stored ones, and changed quests carry their revision, which lets a player who gave up all of them save as none. |
 | `players.gold` | V12 | Gold from the bag message, written with the bag rows, so an unchanged bag keeps the stored gold |
 | `trades`, `player_items.serial` | V13 | Trade records (below), and the serial MySQL derives from `state`, indexed |
 | `players.build`, `skin`, `hair_color`, `hair` | V16 | Looks, `TINYINT UNSIGNED`, NULL for a character from before looks, whose id then picks them. The login server writes them at creation, they don't change, and the game server reads them with the row, which keeps them out of Redis and the saver. |

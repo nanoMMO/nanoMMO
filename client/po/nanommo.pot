@@ -7,7 +7,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: client/figures/combat_text.cc client/ui/player_frame.cc
+#: client/figures/combat_text.cc client/ui/craft_window.cc client/ui/player_frame.cc
 msgid "Level $0"
 msgstr ""
 
@@ -41,6 +41,18 @@ msgstr ""
 
 #: client/i18n/names.cc
 msgid "nowhere"
+msgstr ""
+
+#: client/i18n/names.cc server/world/world.cc
+msgid "Weaponsmithing"
+msgstr ""
+
+#: client/i18n/names.cc server/world/world.cc
+msgid "Alchemy"
+msgstr ""
+
+#: client/i18n/names.cc server/world/world.cc
+msgid "Armoursmithing"
 msgstr ""
 
 #: client/main.cc
@@ -388,12 +400,20 @@ msgstr ""
 msgid "$0 m"
 msgstr ""
 
+#: client/ui/craft_window.cc client/ui/player_frame.cc
+msgid "Experience: $0 / $1"
+msgstr ""
+
 #: client/ui/craft_window.cc client/ui/menu.cc
 msgid "Crafting"
 msgstr ""
 
 #: client/ui/craft_window.cc
 msgid "Makes $0 x$1, in $2 s"
+msgstr ""
+
+#: client/ui/craft_window.cc client/ui/trainer_window.cc
+msgid "From level $0"
 msgstr ""
 
 #: client/ui/craft_window.cc
@@ -1344,10 +1364,6 @@ msgstr ""
 msgid "Menu (Escape)"
 msgstr ""
 
-#: client/ui/player_frame.cc
-msgid "Experience: $0 / $1"
-msgstr ""
-
 #: client/ui/quest_window.cc
 msgid "$0 monster"
 msgid_plural "$0 monsters"
@@ -1476,10 +1492,6 @@ msgstr ""
 
 #: client/ui/trainer_window.cc
 msgid "Known"
-msgstr ""
-
-#: client/ui/trainer_window.cc
-msgid "From level $0"
 msgstr ""
 
 #: server/login/accounts.cc
@@ -1996,8 +2008,9 @@ msgstr ""
 msgid "You're making something already."
 msgstr ""
 
+#. $2 is a profession, as "Alchemy".
 #: server/world/world.cc
-msgid "You can make $0 from level $1."
+msgid "You can make $0 from level $1 in $2."
 msgstr ""
 
 #: server/world/world.cc
@@ -2266,6 +2279,11 @@ msgstr ""
 
 #: server/world/world.cc
 msgid "You made $0."
+msgstr ""
+
+#. $1 is a profession, as "Alchemy".
+#: server/world/world.cc
+msgid "You're level $0 in $1 now."
 msgstr ""
 
 #: server/world/world.cc
@@ -2926,6 +2944,30 @@ msgstr ""
 #: data/recipes.txtpb
 msgctxt "recipe 5"
 msgid "Brew a Strength Potion"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 6"
+msgid "Stud Leather Boots"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 7"
+msgid "Temper an Ash Buckler"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 8"
+msgid "Forge an Ash Blade"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 9"
+msgid "Brew a Minor Health Potion"
 msgstr ""
 
 #. A faction's name, in Latin, which may stay as it is.

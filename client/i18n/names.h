@@ -31,6 +31,9 @@ const char* NameOf(uint32_t kind, const monsters::Skill& skill);
 /// servers do.
 const char* NameOf(items::Slot slot);
 
+/// A crafting profession, which the servers name in English too.
+const char* NameOf(recipes::Profession profession);
+
 /// What a quest's giver says, giving it.
 const char* TextOf(const quests::Quest& quest);
 

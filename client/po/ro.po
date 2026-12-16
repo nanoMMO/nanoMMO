@@ -10,7 +10,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n==1 ? 0 : (n==0 || (n%100 > 0 && n%100 < 20)) ? 1 : 2);\n"
 
-#: client/figures/combat_text.cc client/ui/player_frame.cc
+#: client/figures/combat_text.cc client/ui/craft_window.cc client/ui/player_frame.cc
 msgid "Level $0"
 msgstr "Nivelul $0"
 
@@ -46,6 +46,20 @@ msgstr "tălpi"
 #: client/i18n/names.cc
 msgid "nowhere"
 msgstr "nicăieri"
+
+# To check: or "Fierăria armelor"?
+#: client/i18n/names.cc server/world/world.cc
+msgid "Weaponsmithing"
+msgstr "Făurirea armelor"
+
+#: client/i18n/names.cc server/world/world.cc
+msgid "Alchemy"
+msgstr "Alchimie"
+
+# To check: or "Armurărie"?
+#: client/i18n/names.cc server/world/world.cc
+msgid "Armoursmithing"
+msgstr "Făurirea armurilor"
 
 #: client/main.cc
 msgid "Traveller"
@@ -400,6 +414,10 @@ msgstr "NV"
 msgid "$0 m"
 msgstr "$0 m"
 
+#: client/ui/craft_window.cc client/ui/player_frame.cc
+msgid "Experience: $0 / $1"
+msgstr "Experiență: $0 / $1"
+
 # To check: or "Făurire"?
 #: client/ui/craft_window.cc client/ui/menu.cc
 msgid "Crafting"
@@ -408,6 +426,10 @@ msgstr "Meșteșug"
 #: client/ui/craft_window.cc
 msgid "Makes $0 x$1, in $2 s"
 msgstr "Face $0 x$1, în $2 s"
+
+#: client/ui/craft_window.cc client/ui/trainer_window.cc
+msgid "From level $0"
+msgstr "De la nivelul $0"
 
 #: client/ui/craft_window.cc
 msgid "Craft"
@@ -1367,10 +1389,6 @@ msgstr "Meșteșug (K)"
 msgid "Menu (Escape)"
 msgstr "Meniu (Escape)"
 
-#: client/ui/player_frame.cc
-msgid "Experience: $0 / $1"
-msgstr "Experiență: $0 / $1"
-
 #: client/ui/quest_window.cc
 msgid "$0 monster"
 msgid_plural "$0 monsters"
@@ -1505,10 +1523,6 @@ msgstr "Acestea se învață de la mine, fiecare la vremea ei."
 #: client/ui/trainer_window.cc
 msgid "Known"
 msgstr "Învățată"
-
-#: client/ui/trainer_window.cc
-msgid "From level $0"
-msgstr "De la nivelul $0"
 
 #: server/login/accounts.cc
 msgid "Names are 3 to 16 characters long."
@@ -2044,9 +2058,10 @@ msgstr "Rețeta aceasta nu există."
 msgid "You're making something already."
 msgstr "Deja se făurește ceva."
 
+#. $2 is a profession, as "Alchemy".
 #: server/world/world.cc
-msgid "You can make $0 from level $1."
-msgstr "Pentru $0 e nevoie de nivelul $1."
+msgid "You can make $0 from level $1 in $2."
+msgstr "Pentru $0 e nevoie de nivelul $1 în $2."
 
 #: server/world/world.cc
 msgid "Nobody of that name is here."
@@ -2332,6 +2347,11 @@ msgstr "Nu s-a putut face $0. $1"
 #: server/world/world.cc
 msgid "You made $0."
 msgstr "Făurit: $0."
+
+#. $1 is a profession, as "Alchemy".
+#: server/world/world.cc
+msgid "You're level $0 in $1 now."
+msgstr "S-a ajuns la nivelul $0 în $1."
 
 #: server/world/world.cc
 msgid "You stopped making $0."
@@ -3024,6 +3044,30 @@ msgstr "Prepararea unei poțiuni mari de viață"
 msgctxt "recipe 5"
 msgid "Brew a Strength Potion"
 msgstr "Prepararea unei poțiuni de forță"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 6"
+msgid "Stud Leather Boots"
+msgstr "Țintuirea unor cizme de piele"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 7"
+msgid "Temper an Ash Buckler"
+msgstr "Călirea unui scut de cenușă"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 8"
+msgid "Forge an Ash Blade"
+msgstr "Făurirea unei lame de cenușă"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 9"
+msgid "Brew a Minor Health Potion"
+msgstr "Prepararea unei poțiuni mici de viață"
 
 #. A faction's name, in Latin, which may stay as it is.
 #: data/factions.txtpb

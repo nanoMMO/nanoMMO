@@ -8,6 +8,14 @@ message ItemCount {
   uint32 count = 2;
 }
 
+// The crafts a recipe can be of, in which a player levels apart, by making
+// their recipes.
+enum Profession {
+  ARMOURSMITHING = 0;
+  WEAPONSMITHING = 1;
+  ALCHEMY = 2;
+}
+
 // What a player can make from what's in their bag, wherever they are.
 message Recipe {
   // From one, and a recipe keeps its id for good, as a client asks for it by
@@ -19,9 +27,11 @@ message Recipe {
   ItemCount output = 4;
   // How long making it takes.
   uint32 seconds = 5;
-  // The level a player needs to make it. Each player knows every recipe of
-  // their level or below.
+  // The level in its profession a player needs to make it, and the experience
+  // in it that making it gives them.
   uint32 level = 6;
+  Profession profession = 7;
+  uint32 experience = 8;
 }
 
 message Recipes {

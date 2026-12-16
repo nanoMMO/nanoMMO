@@ -14,6 +14,7 @@
 #include "client/i18n/translations.h"
 #include "client/ui/icon.h"
 #include "client/ui/theme.h"
+#include "server/world/levels.h"
 
 namespace nanommo {
 
@@ -39,6 +40,29 @@ std::string Named(const ItemTable& items, uint32_t id) {
   }
   return absl::StrCat(Icon(item->second.look().icon()), "  ",
                       NameOf(item->second));
+}
+
+// Their level in the profession, from their experience in it.
+Level LevelIn(const protocol::Quests& yours, recipes::Profession profession) {
+  const auto found = yours.professions().find(profession);
+  return LevelFor(found != yours.professions().end() ? found->second : 0);
+}
+
+// A thin bar of how far the level's come towards the next, with the numbers
+// while the mouse is over it.
+void DrawExperience(const Level& level) {
+  const ImVec2 min = ImGui::GetCursorScreenPos();
+  const ImVec2 size{ImGui::GetContentRegionAvail().x, Ui(6.0f)};
+  const float share =
+      static_cast<float>(level.experience) / static_cast<float>(level.next);
+  DrawBar(ImGui::GetWindowDrawList(), min, {min.x + size.x, min.y + size.y},
+          share, colors::kGold, colors::kGoldDark, nullptr);
+  ImGui::Dummy({size.x, size.y + Ui(4.0f)});
+  if (ImGui::IsItemHovered()) {
+    ImGui::SetTooltip("%s", absl::Substitute(Tr("Experience: $0 / $1"),
+                                             level.experience, level.next)
+                                .c_str());
+  }
 }
 
 }  // namespace
@@ -68,7 +92,7 @@ float MadeShare(const recipes::Recipe& recipe, uint32_t done) {
 }
 
 std::optional<protocol::CraftAction> CraftWindow::Build(
-    const std::vector<Figure>& figures, const protocol::Inventory& bag,
+    const protocol::Inventory& bag, const protocol::Quests& yours,
     const protocol::Crafting& making) {
   if (making.recipe() != 0) {
     DrawProgress(making);
@@ -76,29 +100,46 @@ std::optional<protocol::CraftAction> CraftWindow::Build(
   if (!visible_) {
     return std::nullopt;
   }
-  const auto you = std::ranges::find_if(figures, &Figure::you);
-  const int level = you != figures.end() ? you->level : 0;
   const ImVec2 display = ImGui::GetIO().DisplaySize;
   ImGui::SetNextWindowPos({display.x / 2, display.y * 0.45f},
                           ImGuiCond_Appearing, {0.5f, 0.5f});
-  ImGui::SetNextWindowSize({Ui(480.0f), 0.0f});
+  ImGui::SetNextWindowSize({Ui(540.0f), 0.0f});
   BeginPanel("Crafting", &visible_,
              ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings);
   std::optional<protocol::CraftAction> asked;
-  ImGui::BeginChild("##recipes", Ui(ImVec2{170.0f, 200.0f}));
-  for (const auto& [id, recipe] : content_.recipes) {
-    // They know each of their level or below.
-    if (static_cast<int>(recipe.level()) > level) {
-      continue;
+  ImGui::BeginChild("##recipes", Ui(ImVec2{230.0f, 360.0f}));
+  for (int each = recipes::Profession_MIN; each <= recipes::Profession_MAX;
+       ++each) {
+    const auto profession = static_cast<recipes::Profession>(each);
+    const Level level = LevelIn(yours, profession);
+    ImGui::TextColored(kTitle, "%s", NameOf(profession));
+    ImGui::SameLine();
+    ImGui::TextUnformatted(
+        absl::Substitute(Tr("Level $0"), level.number).c_str());
+    DrawExperience(level);
+    // Its recipes from the lowest level up, greyed above theirs.
+    std::vector<const recipes::Recipe*> listed;
+    for (const auto& [id, recipe] : content_.recipes) {
+      if (recipe.profession() == profession) {
+        listed.push_back(&recipe);
+      }
     }
-    if (picked_ == 0) {
-      picked_ = id;
+    std::ranges::stable_sort(listed, {}, &recipes::Recipe::level);
+    for (const recipes::Recipe* recipe : listed) {
+      if (picked_ == 0) {
+        picked_ = recipe->id();
+      }
+      const bool above = static_cast<int>(recipe->level()) > level.number;
+      ImGui::PushStyleColor(
+          ImGuiCol_Text,
+          above ? kShort : ImGui::GetStyleColorVec4(ImGuiCol_Text));
+      ImGui::PushID(static_cast<int>(recipe->id()));
+      if (ImGui::Selectable(NameOf(*recipe), picked_ == recipe->id())) {
+        picked_ = recipe->id();
+      }
+      ImGui::PopID();
+      ImGui::PopStyleColor();
     }
-    ImGui::PushID(static_cast<int>(id));
-    if (ImGui::Selectable(NameOf(recipe), picked_ == id)) {
-      picked_ = id;
-    }
-    ImGui::PopID();
   }
   ImGui::EndChild();
   ImGui::SameLine();
@@ -106,6 +147,7 @@ std::optional<protocol::CraftAction> CraftWindow::Build(
   if (const auto picked = content_.recipes.find(picked_);
       picked != content_.recipes.end()) {
     const recipes::Recipe& recipe = picked->second;
+    const int level = LevelIn(yours, recipe.profession()).number;
     ImGui::PushFont(GetFonts().title, 17.0f);
     ImGui::TextColored(kTitle, "%s", NameOf(recipe));
     ImGui::PopFont();
@@ -120,6 +162,11 @@ std::optional<protocol::CraftAction> CraftWindow::Build(
                          Named(content_.items, recipe.output().item()),
                          recipe.output().count(), recipe.seconds())
             .c_str());
+    if (static_cast<int>(recipe.level()) > level) {
+      ImGui::TextColored(
+          kShort, "%s",
+          absl::Substitute(Tr("From level $0"), recipe.level()).c_str());
+    }
     ImGui::Spacing();
     if (GameButton("Craft", Ui(90.0f), true,
                    making.recipe() == 0 && CanMake(recipe, bag, level))) {

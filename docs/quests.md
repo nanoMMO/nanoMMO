@@ -45,7 +45,9 @@ monsters file and its prizes in the items file.
 | `inputs` | The items it takes, each an `item` and a `count`, which making it uses up |
 | `output` | The item it makes, of the same shape |
 | `seconds` | How long making it takes |
-| `level` | The level a player needs, as players know all recipes at or below their level, which leaves no list per player to store |
+| `level` | The level in its profession a player needs, as players know all recipes at or below their level in each, which leaves no list per player to store |
+| `profession` | `ARMOURSMITHING`, the default, `WEAPONSMITHING` or `ALCHEMY`, the craft a player levels in by making it |
+| `experience` | What making it adds to the player's experience in its profession |
 
 ```protobuf
 --8<-- "data/recipes.txtpb"

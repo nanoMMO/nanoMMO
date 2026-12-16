@@ -183,6 +183,26 @@ bool Gain(Player& player, uint32_t experience) {
   return false;
 }
 
+// Their level in the profession, from their experience in it.
+int LevelIn(const Player& player, recipes::Profession profession) {
+  const auto found = player.professions.find(profession);
+  const uint32_t experience =
+      found != player.professions.end() ? found->second : 0;
+  return LevelFor(experience).number;
+}
+
+// A profession's name, which the client translates.
+Part Of(recipes::Profession profession) {
+  switch (profession) {
+    case recipes::WEAPONSMITHING:
+      return Of(Msg("Weaponsmithing"));
+    case recipes::ALCHEMY:
+      return Of(Msg("Alchemy"));
+    default:
+      return Of(Msg("Armoursmithing"));
+  }
+}
+
 // "30 seconds", "a minute" or "2 minutes".
 Sentence InWords(std::chrono::nanoseconds time) {
   const auto seconds = static_cast<uint64_t>(
@@ -458,13 +478,14 @@ absl::Status World::Craft(uint32_t id, uint32_t recipe) {
     return Refusal(absl::StatusCode::kAlreadyExists,
                    Msg("You're making something already."));
   }
-  if (LevelFor(player->second.experience).number <
+  if (LevelIn(player->second, making.profession()) <
       static_cast<int>(making.level())) {
+    // Translators: $2 is a profession, as "Alchemy".
     return Refusal(absl::StatusCode::kFailedPrecondition,
-                   Msg("You can make $0 from level $1.",
+                   Msg("You can make $0 from level $1 in $2.",
                        Of(content_->items, making.output().item(),
                           making.output().count()),
-                       making.level()));
+                       making.level(), Of(making.profession())));
   }
   // The same check as once it's made, so that it says now what's missing.
   if (const absl::StatusOr<Inventory> bag = Made(id, player->second, making);
@@ -2295,10 +2316,17 @@ void World::Make(uint32_t id, Player& player, std::chrono::nanoseconds time) {
     return;
   }
   player.inventory = *std::move(bag);
+  const int level = LevelIn(player, recipe.profession());
+  player.professions[recipe.profession()] += recipe.experience();
+  ++player.quests_revision;
   Event& crafted = Record(Event::Kind::kCraft, id, player);
   crafted.item = recipe.output().item();
   crafted.count = recipe.output().count();
   Tell(id, Msg("You made $0.", made));
+  if (const int now = LevelIn(player, recipe.profession()); now > level) {
+    // Translators: $1 is a profession, as "Alchemy".
+    Tell(id, Msg("You're level $0 in $1 now.", now, Of(recipe.profession())));
+  }
 }
 
 void World::Interrupt(uint32_t id, Player& player) {

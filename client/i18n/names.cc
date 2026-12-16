@@ -83,6 +83,17 @@ const char* NameOf(items::Slot slot) {
   }
 }
 
+const char* NameOf(recipes::Profession profession) {
+  switch (profession) {
+    case recipes::WEAPONSMITHING:
+      return Tr("Weaponsmithing");
+    case recipes::ALCHEMY:
+      return Tr("Alchemy");
+    default:
+      return Tr("Armoursmithing");
+  }
+}
+
 std::string NameOf(const monsters::Kind& kind, uint32_t count) {
   const auto [one, many] = Counted(kind);
   return absl::Substitute(TrN(absl::StrCat("monster ", kind.id()), one.c_str(),
