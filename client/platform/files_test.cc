@@ -1,6 +1,10 @@
 #include "client/platform/files.h"
 
+#include <chrono>
+#include <filesystem>  // NOLINT(build/c++17)
+#include <fstream>
 #include <string>
+#include <vector>
 
 #include "gtest/gtest.h"
 
@@ -19,6 +23,20 @@ TEST(Files, TheAppsFolderIsWhereItsFilesAre) {
 TEST(Files, AFileThatIsntThereCantBeRead) {
   EXPECT_FALSE(nanommo::Readable(nanommo::AppFolder() + "fonts/not-there.ttf"));
   EXPECT_FALSE(nanommo::Readable(""));
+}
+
+TEST(Files, AWatchSaysWhichContentFilesWereSavedTwiceASecond) {
+  const std::filesystem::path folder =
+      std::filesystem::path(testing::TempDir()) / "watched";
+  std::filesystem::create_directories(folder);
+  const std::filesystem::path items = folder / "items.txtpb";
+  std::ofstream(items) << "items {}";
+  nanommo::ContentWatch watch(folder.string());
+  std::filesystem::last_write_time(
+      items, std::filesystem::last_write_time(items) + std::chrono::seconds(1));
+  EXPECT_TRUE(watch.Saved(0.2f).empty());
+  EXPECT_EQ(watch.Saved(0.4f), std::vector<std::string>{"items.txtpb"});
+  EXPECT_TRUE(watch.Saved(0.5f).empty());
 }
 
 }  // namespace

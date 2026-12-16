@@ -19,7 +19,7 @@ namespace nanommo {
 /// them.
 class QuestWindow {
  public:
-  explicit QuestWindow(Content content) : content_(std::move(content)) {}
+  explicit QuestWindow(const Content& content) : content_(content) {}
 
   void Open(uint32_t npc, uint32_t kind, std::string name,
             std::vector<uint32_t> quests);
@@ -34,7 +34,7 @@ class QuestWindow {
                                        const protocol::Quests& yours);
 
  private:
-  Content content_;
+  const Content& content_;
   std::optional<uint32_t> npc_;
   uint32_t kind_ = 0;
   std::string name_;

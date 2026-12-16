@@ -50,7 +50,7 @@ std::optional<protocol::Place> AcceptItem();
 /// not, to catch one dropped from what's worn.
 class BagWindow {
  public:
-  explicit BagWindow(ItemTable items) : items_(std::move(items)) {}
+  explicit BagWindow(const ItemTable& items) : items_(items) {}
 
   bool* mutable_visible() { return &visible_; }
   bool visible() const { return visible_; }
@@ -65,7 +65,7 @@ class BagWindow {
   std::optional<protocol::ItemAction> BuildThrowAway(
       const protocol::Inventory& bag);
 
-  ItemTable items_;
+  const ItemTable& items_;
   bool visible_ = false;
   std::optional<protocol::Place> throwing_;
 };

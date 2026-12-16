@@ -29,7 +29,7 @@ float MadeShare(const recipes::Recipe& recipe, uint32_t done);
 /// make it. A bar over the hotbar fills as something's made, open or not.
 class CraftWindow {
  public:
-  explicit CraftWindow(Content content) : content_(std::move(content)) {}
+  explicit CraftWindow(const Content& content) : content_(content) {}
 
   bool visible() const { return visible_; }
   bool* mutable_visible() { return &visible_; }
@@ -45,7 +45,7 @@ class CraftWindow {
  private:
   void DrawProgress(const protocol::Crafting& making) const;
 
-  Content content_;
+  const Content& content_;
   bool visible_ = false;
   uint32_t picked_ = 0;
 };

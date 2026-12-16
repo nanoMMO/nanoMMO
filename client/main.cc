@@ -35,6 +35,7 @@
 #include "client/net/servers.h"
 #include "client/platform/args.h"
 #include "client/platform/device.h"
+#include "client/platform/files.h"
 #include "client/platform/input.h"
 #include "client/platform/text_field.h"
 #include "client/platform/touch.h"
@@ -134,11 +135,15 @@ int main(int argc, char* argv[]) {
   };
   std::optional<Waiting> waiting;
 
-  const absl::StatusOr<nanommo::Content> content =
-      nanommo::ReadContent(nanommo::ContentFolder());
+  absl::StatusOr<nanommo::Content> content =
+      nanommo::ReadContent(args.watch.value_or(nanommo::ContentFolder()));
   if (!content.ok()) {
     std::cerr << "nanommo client: " << content.status() << "\n";
     return 1;
+  }
+  std::optional<nanommo::ContentWatch> watch;
+  if (args.watch) {
+    watch.emplace(*args.watch);
   }
   const uint64_t content_hash = nanommo::ClientHash(*content);
   std::cout << "nanommo client: content "
@@ -298,6 +303,27 @@ int main(int argc, char* argv[]) {
         std::cerr << "nanommo client: " << used << "\n";
       }
       language = settings.ui.language;
+    }
+    if (watch) {
+      if (const std::vector<std::string> saved = watch->Saved(GetFrameTime());
+          !saved.empty()) {
+        absl::StatusOr<nanommo::Content> reloaded =
+            nanommo::ReadContent(*args.watch);
+        if (auto* local =
+                dynamic_cast<nanommo::LocalConnection*>(connection.get())) {
+          local->Reload(reloaded, saved);
+        }
+        if (reloaded.ok()) {
+          *content = *std::move(reloaded);
+          animator = nanommo::Animator(*content);
+          telegraphs = nanommo::Telegraphs(content->monsters);
+          hotbar = nanommo::Hotbar(content->skills);
+          hotbar.Arrange(settings.ui.hotbar);
+          if (std::ranges::find(saved, "world.txtpb") != saved.end()) {
+            terrain.reset();
+          }
+        }
+      }
     }
     // Connecting holds up the frame, so it waits for the loading screen to be
     // on the screen first.

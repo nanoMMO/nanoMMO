@@ -12,6 +12,9 @@
 #include <vector>
 
 #include "absl/status/status.h"
+#include "absl/status/statusor.h"
+#include "absl/strings/str_join.h"
+#include "absl/strings/substitute.h"
 #include "client/i18n/translations.h"
 #include "common/protocol/clock.h"
 #include "common/protocol/messages.h"
@@ -45,15 +48,38 @@ LocalConnection::LocalConnection(const Content& content, std::string name)
           Terrain(kSeed + Lands()[kLand].seed, ShapeOf(content.world, kLand)),
           content_),
       next_tick_(std::chrono::steady_clock::now()) {
-  SpawnMonsters(world_, kLand, content_->monsters);
-  SpawnNpcs(world_, kLand, content_->npcs);
-  npc_cells_ = CellsOf(world_.npcs());
+  Spawn();
   world_.Join(kYou, Player{.name = std::move(name)});
   std::cout << "nanommo client: offline, with " << world_.monsters().size()
             << " monsters and " << world_.npcs().size() << " NPCs\n";
   Notify(
       Tr("You're playing offline: the world is yours alone, and nothing is "
          "saved."));
+}
+
+void LocalConnection::Reload(const absl::StatusOr<Content>& content,
+                             const std::vector<std::string>& saved) {
+  if (!content.ok()) {
+    std::cerr << "nanommo client: " << content.status() << "\n";
+    Notify(absl::Substitute(Tr("$0. The game keeps the content it had."),
+                            content.status().message()));
+    return;
+  }
+  Player you = world_.players().at(kYou);
+  content_ = std::make_shared<const Content>(*content);
+  world_ = World(
+      kSeed,
+      Terrain(kSeed + Lands()[kLand].seed, ShapeOf(content_->world, kLand)),
+      content_);
+  Spawn();
+  world_.Join(kYou, std::move(you));
+  Notify(absl::Substitute(Tr("Reloaded $0."), absl::StrJoin(saved, ", ")));
+}
+
+void LocalConnection::Spawn() {
+  SpawnMonsters(world_, kLand, content_->monsters);
+  SpawnNpcs(world_, kLand, content_->npcs);
+  npc_cells_ = CellsOf(world_.npcs());
 }
 
 void LocalConnection::KeepChat(const std::deque<protocol::Chat>& earlier) {

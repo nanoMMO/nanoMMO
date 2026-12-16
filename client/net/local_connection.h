@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "absl/status/statusor.h"
 #include "client/net/link.h"
 #include "common/content/content.h"
 #include "common/protocol/nanommo.pb.h"
@@ -43,7 +44,11 @@ class LocalConnection final : public Link {
   std::vector<protocol::Event> TakeEvents() override;
   std::optional<protocol::GuildInvite> TakeInvite() override;
 
+  void Reload(const absl::StatusOr<Content>& content,
+              const std::vector<std::string>& saved);
+
  private:
+  void Spawn();
   void Tick();
   void Show();
   void Notify(const std::string& text,

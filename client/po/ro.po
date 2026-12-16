@@ -92,6 +92,14 @@ msgid "You're playing offline: the world is yours alone, and nothing is saved."
 msgstr "Joc offline: lumea are un singur jucător și nu se salvează nimic."
 
 #: client/net/local_connection.cc
+msgid "$0. The game keeps the content it had."
+msgstr "$0. Jocul păstrează conținutul pe care îl avea."
+
+#: client/net/local_connection.cc
+msgid "Reloaded $0."
+msgstr "Conținutul din $0 a fost reîncărcat."
+
+#: client/net/local_connection.cc
 msgid "The stories come from a server's storyteller, and there's none offline."
 msgstr "Poveștile vin de la povestitorul unui server, iar offline nu e niciunul."
 

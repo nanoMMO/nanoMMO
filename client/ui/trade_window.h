@@ -19,14 +19,14 @@ protocol::TradeOffer OfferOf(const protocol::TradeSide& side);
 /// green, a change resets both sides, and closing calls the trade off.
 class TradeWindow {
  public:
-  explicit TradeWindow(ItemTable items) : items_(std::move(items)) {}
+  explicit TradeWindow(const ItemTable& items) : items_(items) {}
 
   /// Draws it while there's a trade. Returns what the player does, which the
   /// server does, or says in the chat why not.
   std::optional<protocol::TradeAction> Build(const protocol::Trade& trade);
 
  private:
-  ItemTable items_;
+  const ItemTable& items_;
   /// The gold being typed, which is the offer's while nobody's typing.
   uint32_t gold_ = 0;
   bool typing_ = false;

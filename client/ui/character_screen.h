@@ -21,9 +21,9 @@ namespace nanommo {
 /// faction you've sworn to under it.
 class CharacterScreen {
  public:
-  CharacterScreen(ItemTable items,
-                  std::map<uint32_t, factions::Faction> factions)
-      : items_(std::move(items)), factions_(std::move(factions)) {}
+  CharacterScreen(const ItemTable& items,
+                  const std::map<uint32_t, factions::Faction>& factions)
+      : items_(items), factions_(factions) {}
 
   CharacterScreen(const CharacterScreen&) = delete;
   CharacterScreen& operator=(const CharacterScreen&) = delete;
@@ -43,8 +43,8 @@ class CharacterScreen {
   static constexpr int kPreviewWidth = 360;
   static constexpr int kPreviewHeight = 472;
 
-  ItemTable items_;
-  std::map<uint32_t, factions::Faction> factions_;
+  const ItemTable& items_;
+  const std::map<uint32_t, factions::Faction>& factions_;
   bool visible_ = false;
   Offscreen preview_{kPreviewWidth, kPreviewHeight};
 };
