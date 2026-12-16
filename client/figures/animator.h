@@ -93,6 +93,8 @@ struct Figure {
   uint32_t casts = 0;
   float to_time = 0.0f;
   float blend = 1.0f;
+  std::optional<Vector3> fishing;
+  uint32_t stance = 0;
 };
 
 inline bool WalkedAway(const std::vector<Figure>& figures, uint32_t npc,

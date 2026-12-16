@@ -489,6 +489,15 @@ void Characters::PoseAs(const Character& character,
                                       (swing.swing_ms - swing.hit_ms);
     Apply(BendAt(swing.move, at), character.joints, 1.0f / character.scale,
           model);
+  } else if (const auto held = moves_.find(figure.stance);
+             figure.to == protocol::MOTION_IDLE && held != moves_.end() &&
+             !held->second.keys().empty()) {
+    const float length =
+        static_cast<float>(held->second.keys().rbegin()->at_ms());
+    Apply(BendAt(held->second, length > 0.0f
+                                   ? std::fmod(figure.to_time * 1000.0f, length)
+                                   : 0.0f),
+          character.joints, 1.0f / character.scale, model);
   } else if (figure.to == protocol::MOTION_IDLE ||
              figure.from == protocol::MOTION_IDLE) {
     // Standing still, or easing in or out of it, they move a little.

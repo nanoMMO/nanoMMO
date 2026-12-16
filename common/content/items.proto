@@ -110,6 +110,11 @@ message Bone {
   optional uint32 color = 1;
 }
 
+message Pole {
+  optional uint32 wood = 1;
+  optional uint32 cork = 2;
+}
+
 // How an item looks: the client's part.
 message Look {
   reserved 1;
@@ -133,6 +138,7 @@ message Look {
   // Worn, it's drawn in the colour of the player who wears it, which its
   // white parts take on.
   bool dyed = 7;
+  Pole pole = 11;
 }
 
 // An item is the parts it has: the server and the client each go by those,

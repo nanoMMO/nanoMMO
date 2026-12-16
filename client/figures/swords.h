@@ -19,6 +19,8 @@ std::vector<Face> ForgeFlask(const items::Flask& flask);
 /// A bone, from its knuckles at y = 0 to those at y = 1, flat along z.
 std::vector<Face> ForgeBone(const items::Bone& bone);
 
+std::vector<Face> ForgePole(const items::Pole& pole);
+
 /// What the look makes in code, a sword, a flask or a bone, or nothing.
 std::vector<Face> ForgeItem(const items::Look& look);
 bool Forged(const items::Look& look);

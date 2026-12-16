@@ -114,6 +114,9 @@ class Fx {
   uint32_t seeds_ = 0;
   Shader light_;
   Model shard_;
+  uint32_t casting_ = 0;
+  uint32_t biting_ = 0;
+  std::vector<Figure> anglers_;
 };
 
 }  // namespace nanommo

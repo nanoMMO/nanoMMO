@@ -508,6 +508,7 @@ items {
   equip { slot: SLOT_MAIN_HAND }
   rod { reach: 12 }
   look {
+    pole {}
     length: 1.8
     grip: 0.1
     icon: 0xF0D0

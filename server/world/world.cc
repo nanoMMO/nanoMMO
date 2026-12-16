@@ -564,6 +564,7 @@ absl::Status World::Cast(uint32_t id, Place at) {
       std::max(kLatestBite * 10 / (9 + level), kSoonestBite);
   player.bite = std::chrono::milliseconds(std::uniform_int_distribution(
       kSoonestBite.count(), latest.count())(random_));
+  Pose(player, content_->skills.fishing.cast());
   Tell(id, Msg("You cast your line."));
   return absl::OkStatus();
 }
@@ -576,6 +577,7 @@ absl::Status World::Reel(uint32_t id) {
   }
   Player& player = found->second;
   player.fishing.reset();
+  Pose(player, content_->skills.fishing.reel());
   if (player.fished < player.bite) {
     return Refusal(absl::StatusCode::kFailedPrecondition,
                    Msg("You reeled in before a fish bit."));
@@ -1606,6 +1608,9 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   } else {
     Make(id, player, time);
     Fish(id, player, time);
+    if (player.motion == Motion::kSkill) {
+      return;
+    }
   }
   // The keys, a swing or a skill call off a walk the player asked for.
   if (walking || player.input_skill != 0) {
@@ -2548,10 +2553,17 @@ void World::Fish(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   const bool waiting = player.fished < player.bite;
   player.fished += time;
   if (waiting && player.fished >= player.bite) {
+    Pose(player, content_->skills.fishing.bite());
     Tell(id, Msg("A fish bites! Reel it in."));
   } else if (player.fished >= player.bite + kReelTime) {
     player.fishing.reset();
     Tell(id, Msg("The fish got away."));
+  }
+}
+
+void World::Pose(Player& player, uint32_t skill) {
+  if (const skills::Skill* found = FindSkill(content_->skills, skill)) {
+    Start(player, *found);
   }
 }
 

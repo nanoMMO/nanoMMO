@@ -354,6 +354,34 @@ std::vector<Face> ForgeBone(const items::Bone& bone) {
   return faces;
 }
 
+std::vector<Face> ForgePole(const items::Pole& pole) {
+  const Color wood = GetColor(pole.has_wood() ? pole.wood() : 0x8A5A2EFF);
+  const Color cork = GetColor(pole.has_cork() ? pole.cork() : 0xC8A070FF);
+  const Color reel = GetColor(0x50555CFF);
+  std::vector<Face> faces;
+  AddBar(
+      faces,
+      {{0.0f, 0.0f, 0.0f},
+       {0.0f, 0.02f, 0.0f},
+       {0.0f, 0.2f, 0.0f},
+       {0.0f, 0.22f, 0.0f}},
+      {{0.012f, 0.012f}, {0.016f, 0.016f}, {0.016f, 0.016f}, {0.011f, 0.011f}},
+      8, 0.0f, {cork, cork, cork});
+  AddBar(faces,
+         {{0.0f, 0.22f, 0.0f},
+          {0.0f, 0.45f, 0.0f},
+          {0.0f, 0.7f, 0.0f},
+          {0.0f, 1.0f, 0.0f}},
+         {{0.011f, 0.011f},
+          {0.008f, 0.008f},
+          {0.0055f, 0.0055f},
+          {0.003f, 0.003f}},
+         6, 0.0f, {wood, wood, wood});
+  AddBar(faces, {{-0.018f, 0.26f, -0.03f}, {0.018f, 0.26f, -0.03f}},
+         {{0.028f, 0.028f}, {0.028f, 0.028f}}, 10, 0.0f, {reel});
+  return faces;
+}
+
 std::vector<Face> ForgeItem(const items::Look& look) {
   if (look.has_sword()) {
     return ForgeSword(look.sword());
@@ -364,11 +392,15 @@ std::vector<Face> ForgeItem(const items::Look& look) {
   if (look.has_bone()) {
     return ForgeBone(look.bone());
   }
+  if (look.has_pole()) {
+    return ForgePole(look.pole());
+  }
   return {};
 }
 
 bool Forged(const items::Look& look) {
-  return look.has_sword() || look.has_flask() || look.has_bone();
+  return look.has_sword() || look.has_flask() || look.has_bone() ||
+         look.has_pole();
 }
 
 }  // namespace nanommo

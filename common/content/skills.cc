@@ -161,6 +161,14 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
       starting.insert(id);
     }
   }
+  const skills::Fishing& fishing = file.fishing();
+  for (const uint32_t id :
+       {fishing.cast(), fishing.wait(), fishing.bite(), fishing.reel()}) {
+    if (id != 0 && !by_id->contains(id)) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("there's no skill ", id, " to fish with"));
+    }
+  }
   absl::StatusOr<std::map<uint32_t, skills::Part>> parts = ById(file.parts());
   if (!parts.ok()) {
     return parts.status();
@@ -188,7 +196,8 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
                     .starting = std::move(starting),
                     .attack = file.attack(),
                     .parts = *std::move(parts),
-                    .designs = std::move(designs)};
+                    .designs = std::move(designs),
+                    .fishing = file.fishing()};
 }
 
 const skills::Skill* FindSkill(const SkillTable& skills, uint32_t id) {

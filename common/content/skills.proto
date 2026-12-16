@@ -156,6 +156,7 @@ message Fx {
     // The camera of the player using it goes in by the size, in metres, and
     // back out.
     ZOOM = 14;
+    SPLASH = 15;
   }
   // Where it is.
   enum Place {
@@ -166,6 +167,7 @@ message Fx {
     // At the feet of the monster the player picked: without one, it's left
     // out.
     TARGET = 2;
+    FLOAT = 3;
   }
   Kind kind = 1;
   Place at = 2;
@@ -253,6 +255,13 @@ message Part {
   uint32 color = 9;
 }
 
+message Fishing {
+  uint32 cast = 1;
+  uint32 wait = 2;
+  uint32 bite = 3;
+  uint32 reel = 4;
+}
+
 message Skills {
   repeated Skill skills = 1;
   // What each new player knows, by id. The others they learn from a trainer.
@@ -261,4 +270,5 @@ message Skills {
   // into.
   uint32 attack = 3;
   repeated Part parts = 4;
+  Fishing fishing = 5;
 }

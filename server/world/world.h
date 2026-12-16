@@ -784,6 +784,7 @@ class World {
   void Train(uint32_t id, Player& player, recipes::Profession profession,
              uint32_t experience);
   void Fish(uint32_t id, Player& player, std::chrono::nanoseconds time);
+  void Pose(Player& player, uint32_t skill);
   /// Stops what the player's making, or their fishing, if anything, and says
   /// so.
   void Interrupt(uint32_t id, Player& player);
