@@ -338,17 +338,15 @@ msgstr "/wind, o viteză și north sau grade întoarce vântul."
 
 #: client/ui/chat_window.cc
 msgid "/give and an item's name, with how many, puts it in your bag."
-msgstr ""
+msgstr "/give, numele unui obiect și un număr pun atâtea bucăți în rucsac."
 
 #: client/ui/chat_window.cc
-#, fuzzy
 msgid "/gold and a number gives you that much gold."
-msgstr "/tp și două numere duc personajul acolo."
+msgstr "/gold și un număr dau atâția galbeni."
 
 #: client/ui/chat_window.cc
-#, fuzzy
 msgid "/learn and a skill's name teaches it to you at once."
-msgstr "/war și numele unei bresle o provoacă la război."
+msgstr "/learn și numele unei abilități o deblochează pe loc."
 
 #: client/ui/chat_window.cc
 msgid "/kick and a name sends that player out of the world."
@@ -532,9 +530,8 @@ msgid "[Guild] $0"
 msgstr "[Breaslă] $0"
 
 #: client/ui/events_window.cc
-#, fuzzy
 msgid "Events"
-msgstr "Efecte"
+msgstr "Evenimente"
 
 #: client/ui/guild_window.cc
 msgid "Leader"
@@ -1319,7 +1316,7 @@ msgstr "Harta mică se rotește odată cu camera"
 
 #: client/ui/menu.cc
 msgid "Show events in a window of their own"
-msgstr ""
+msgstr "Evenimentele într-o fereastră separată"
 
 #: client/ui/menu.cc
 msgid "Put the hotbar back in order"
@@ -1714,11 +1711,11 @@ msgstr[2] "Mesajele nu ajung la nimeni încă $0 de minute."
 
 #: server/net/server.cc
 msgid "You've banned $0."
-msgstr "Contul lui $0 a fost blocat."
+msgstr "Contul personajului $0 a fost blocat."
 
 #: server/net/server.cc
 msgid "You've lifted the ban on $0."
-msgstr "Contul lui $0 a fost deblocat."
+msgstr "Contul personajului $0 a fost deblocat."
 
 #: server/net/server.cc
 msgid "You're doing that too fast."
@@ -2226,19 +2223,16 @@ msgid "You can be hurt again."
 msgstr "Personajul poate fi rănit din nou."
 
 #: server/world/world.cc
-#, fuzzy
 msgid "There's no such item."
-msgstr "Locul acesta nu există."
+msgstr "Obiectul acesta nu există."
 
 #: server/world/world.cc
-#, fuzzy
 msgid "You've given yourself $0."
-msgstr "Intrare în facțiunea $0."
+msgstr "Primit: $0."
 
 #: server/world/world.cc
-#, fuzzy
 msgid "There's nobody to give it to."
-msgstr "Nu e nimeni care să-l mute."
+msgstr "Nu are cine să-l primească."
 
 #: server/world/world.cc
 msgid "A delivery of $0 from the webshop was refused, since it costs $1 and you have less."
@@ -2253,18 +2247,16 @@ msgid "A delivery from the webshop, $0, for $1."
 msgstr "Livrare din magazinul de pe site, $0, pentru $1."
 
 #: server/world/world.cc
-#, fuzzy
 msgid "There's no such skill."
-msgstr "Locul acesta nu există."
+msgstr "Abilitatea aceasta nu există."
 
 #: server/world/world.cc
 msgid "You know $0 already."
 msgstr "Abilitatea „$0” e deja cunoscută."
 
 #: server/world/world.cc
-#, fuzzy
 msgid "You've learnt $0."
-msgstr "Ieșire din breasla $0."
+msgstr "Abilitate nouă: $0."
 
 #: server/world/world.cc
 msgid "A skill takes a shape, an element and at most one modifier."
