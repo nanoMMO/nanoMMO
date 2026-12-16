@@ -608,13 +608,17 @@ void Bot::Stroll() {
     challenging_.clear();
   }
   // After the player it follows, while it can see them, at a run when they're
-  // far and at a walk near them, stopping a couple of metres short.
+  // far and at a walk near them, to a place of its own in a ring round them.
   if (!following_.empty() && now < follow_until_) {
     const auto them = std::ranges::find_if(
         seen.players(),
         [this](const protocol::Player& p) { return p.name() == following_; });
     if (them != seen.players().end()) {
-      Trip after{.to_x = them->x(), .to_z = them->z(), .there = 2.5f};
+      const float angle = static_cast<float>(number_) * 2.39996f;
+      const float ring = 2.5f + static_cast<float>(number_ % 3) * 1.25f;
+      Trip after{.to_x = them->x() + std::cos(angle) * ring,
+                 .to_z = them->z() + std::sin(angle) * ring,
+                 .there = 0.6f};
       protocol::Input input = Travel(after, x_, z_).value_or(protocol::Input());
       input.set_run(std::hypot(them->x() - x_, them->z() - z_) > 8.0f);
       Send(input);
