@@ -60,8 +60,9 @@ class Characters {
                  const items::Weapon& weapon);
 
   /// Makes the item's parts, for each character to draw on the players who
-  /// wear it.
-  void Wear(uint32_t id, const items::Look& look);
+  /// wear it, in the slot it's worn in.
+  void Wear(uint32_t id, const items::Look& look,
+            items::Slot slot = items::SLOT_NONE);
 
   /// Keeps the skill's move, for the players who use it.
   void Learn(uint32_t skill, const skills::Look& look);
@@ -93,6 +94,7 @@ class Characters {
     Model hull;
     /// Drawn in the player's colour, rather than its own.
     bool dyed = false;
+    items::Slot slot = items::SLOT_NONE;
   };
 
   struct Character {

@@ -22,6 +22,11 @@ namespace nanommo {
 
 namespace {
 
+// The Linen Shirt and the Cloth Trousers of items.txtpb, which a character
+// wears where they have nothing else on.
+constexpr uint32_t kPlainShirt = 8;
+constexpr uint32_t kPlainTrousers = 9;
+
 // How someone standing still moves a little, `seconds` into standing, each
 // in their own time from their seed: they breathe, their weight sways from
 // side to side, their arms hang loose, and their head looks about, now and
@@ -392,7 +397,8 @@ const Characters::Weapon* Characters::SecondOf(const Figure& figure) const {
   return nullptr;
 }
 
-void Characters::Wear(uint32_t id, const items::Look& look) {
+void Characters::Wear(uint32_t id, const items::Look& look,
+                      items::Slot slot) {
   if (look.parts().empty()) {
     return;
   }
@@ -402,7 +408,10 @@ void Characters::Wear(uint32_t id, const items::Look& look) {
     // Copies of the model, with the item's parts for meshes, so they move
     // with its bones.
     Garment garment{
-        .model = character.model, .hull = character.model, .dyed = look.dyed()};
+        .model = character.model,
+        .hull = character.model,
+        .dyed = look.dyed(),
+        .slot = slot};
     garment.model.meshes = static_cast<Mesh*>(MemAlloc(sizeof(Mesh)));
     garment.model.meshes[0] = Parts(character.model, parts, metre);
     garment.hull.meshes = static_cast<Mesh*>(MemAlloc(sizeof(Mesh)));
@@ -583,11 +592,27 @@ void Characters::Draw(const Figure& figure, Color color,
   }
   // What it wears has colours of its own, over the figure's, or takes on
   // the colour it's given.
+  bool body = false;
+  bool legs = false;
   for (const uint32_t item : figure.wearing) {
     const auto worn = character.garments.find(item);
     if (worn != character.garments.end()) {
       draw(worn->second.model, worn->second.hull,
            worn->second.dyed ? color : WHITE);
+      body = body || worn->second.slot == items::SLOT_BODY;
+      legs = legs || worn->second.slot == items::SLOT_LEGS;
+    }
+  }
+  // A player or an NPC with nothing on their body or legs wears a plain shirt
+  // in their colour and plain trousers.
+  if (figure.body && character.dressed && !character.tinted) {
+    for (const auto& [plain, bare] :
+         {std::pair{kPlainShirt, !body}, std::pair{kPlainTrousers, !legs}}) {
+      const auto worn = character.garments.find(plain);
+      if (bare && worn != character.garments.end()) {
+        draw(worn->second.model, worn->second.hull,
+             worn->second.dyed ? color : WHITE);
+      }
     }
   }
 

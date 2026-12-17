@@ -308,7 +308,7 @@ void Renderer::Dress(const Content& content) {
   // Weapons have no bones, so they're drawn with the cube's shader.
   for (const auto& [id, item] : content.items.by_id) {
     characters_->Hold(id, item.look(), cube_shader_);
-    characters_->Wear(id, item.look());
+    characters_->Wear(id, item.look(), item.equip().slot());
   }
   for (const auto& [id, skill] : content.skills.by_id) {
     characters_->Learn(id, skill.look());
