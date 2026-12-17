@@ -175,7 +175,10 @@ in metres, a `count`, and an `up` offset (a cut across a monster's chest is a me
 
 A dead player or monster crumbles as it falls, from 0.15 s into the death move
 (`Animator::kCrumbleFrom`) until 0.3 s after it ends (`Animator::kLieStill`), which the animator hands
-the renderer as `Figure::dissolve`, from 0 to 1. Towers stay standing.
+the renderer as `Figure::dissolve`, from 0 to 1. Towers stay standing. A dead player's nameplate
+goes once the body has crumbled away. A player or a monster back from the dead forms again over
+0.8 s (`Animator::kRise`), as its crumbling played backwards, which also hides it for the moment the
+smoothing of positions still has it where it fell.
 
 - The world shader drops the pixels of a crumbling figure where two layers of value noise over the
   world position, in cells of 1/6 m and 1/19 m, fall under a bar that rises with `dissolve`. A thin

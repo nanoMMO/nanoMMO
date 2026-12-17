@@ -49,7 +49,9 @@ sea, which the client alone draws, which lets this client and servers of 0.118.2
 - A dead player or monster crumbles as it falls, from 0.15 s into the death move until 0.3 s after
   it, where a monster used to lie still for half a second first and a player didn't crumble, and
   its flakes take the colours of who it was, a player's shirt or a monster's tint
-  ([Crumbling away](docs/graphics.md#crumbling-away)).
+  ([Crumbling away](docs/graphics.md#crumbling-away)). A dead player's nameplate goes once the body
+  has crumbled away, and a player or a monster back from the dead forms again over 0.8 s, which
+  keeps the whole figure from flashing up where it fell before it moves to where it rose.
 - A monster's skill shows as the monster glowing brighter in the skill's colour while it winds up,
   then a wave of that colour sweeping out over its reach with a burst of flakes as it lands, where
   its shape used to lie on the ground and fill. The server's skills, their timing and their damage
