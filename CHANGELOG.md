@@ -56,6 +56,9 @@ sea, which the client alone draws, which lets this client and servers of 0.118.2
   then a wave of that colour sweeping out over its reach with a burst of flakes as it lands, where
   its shape used to lie on the ground and fill. The server's skills, their timing and their damage
   stay as they were ([Monsters' skills](docs/gameplay.md#monsters-skills)).
+- Garments thicken with the build as the body does, which kept the Strong and Heavy builds' shirts,
+  trousers and armour hidden inside their bodies, and `nanommo_cinema` reads the content before the
+  film, whose shots name lands of the world file, which made each film fail since 0.118.18.
 - The Graphics settings gain Light shafts and Soft light (the haze and the point lights), both on,
   and off on phones and in the browser, kept in `settings.txtpb` as fields 7 and 8.
 
