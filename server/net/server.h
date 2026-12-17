@@ -336,13 +336,20 @@ class Server {
   bool handing_over_ = false;
   /// What the players said since the last tick.
   protocol::World chat_;
-  std::map<uint32_t, TokenBucket> chat_limits_;
-  std::map<uint32_t, TokenBucket> story_limits_;
-  std::map<uint32_t, TokenBucket> item_limits_;
-  std::map<uint32_t, TokenBucket> guild_limits_;
-  std::map<uint32_t, TokenBucket> duel_limits_;
-  std::map<uint32_t, TokenBucket> craft_limits_;
-  std::map<uint32_t, TokenBucket> report_limits_;
+  /// How often a player can ask for a kind of thing, with buckets for chat,
+  /// stories, the bag, guilds, duels, crafting and reports.
+  struct Limits {
+    TokenBucket chat;
+    TokenBucket story;
+    TokenBucket item;
+    TokenBucket guild;
+    TokenBucket duel;
+    TokenBucket craft;
+    TokenBucket report;
+  };
+  /// The limits of the players here, by their ids, which come and go with
+  /// their sessions.
+  std::map<uint32_t, Limits> limits_;
   /// When each player muted here can talk again, by their id, which stays
   /// after they leave, until the server stops.
   std::map<uint32_t, std::chrono::steady_clock::time_point> mutes_;

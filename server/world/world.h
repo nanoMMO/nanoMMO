@@ -27,6 +27,7 @@
 #include "server/net/interest.h"
 #include "server/world/duels.h"
 #include "server/world/history.h"
+#include "server/world/id_map.h"
 #include "server/world/inventory.h"
 #include "server/world/trades.h"
 #include "server/world/walking.h"
@@ -675,8 +676,8 @@ class World {
   /// What's happened since the last time, which it hands over.
   std::vector<Event> TakeEvents();
 
-  const std::map<uint32_t, Player>& players() const { return players_; }
-  const std::map<uint32_t, Monster>& monsters() const { return monsters_; }
+  const IdMap<Player>& players() const { return players_; }
+  const IdMap<Monster>& monsters() const { return monsters_; }
   const std::map<uint32_t, Npc>& npcs() const { return npcs_; }
   const Terrain& terrain() const { return terrain_; }
   /// Campus Martius's field, or nullptr in any other land.
@@ -854,8 +855,8 @@ class World {
   Terrain terrain_;
   std::shared_ptr<const Content> content_;
   std::shared_ptr<Paths> paths_;
-  std::map<uint32_t, Player> players_;
-  std::map<uint32_t, Monster> monsters_;
+  IdMap<Player> players_;
+  IdMap<Monster> monsters_;
   uint32_t next_monster_ = 1;
   /// In Campus Martius, its field's units.
   std::unique_ptr<Field> field_;

@@ -545,13 +545,14 @@ uint32_t Server::HandleHello(Session& session, const std::string& bytes) {
   saved_[*id] = ProgressOf(*player, ReturnOf(*id));
   leases_[*id] = *lease;
   sessions_[*id] = session.shared_from_this();
-  chat_limits_.emplace(*id, TokenBucket(kChatBurst, kChatRefill));
-  story_limits_.emplace(*id, TokenBucket(kStoryBurst, kStoryRefill));
-  item_limits_.emplace(*id, TokenBucket(kItemBurst, kItemRefill));
-  guild_limits_.emplace(*id, TokenBucket(kGuildBurst, kGuildRefill));
-  duel_limits_.emplace(*id, TokenBucket(kDuelBurst, kDuelRefill));
-  craft_limits_.emplace(*id, TokenBucket(kCraftBurst, kCraftRefill));
-  report_limits_.emplace(*id, TokenBucket(kReportBurst, kReportRefill));
+  limits_.emplace(*id,
+                  Limits{.chat = TokenBucket(kChatBurst, kChatRefill),
+                         .story = TokenBucket(kStoryBurst, kStoryRefill),
+                         .item = TokenBucket(kItemBurst, kItemRefill),
+                         .guild = TokenBucket(kGuildBurst, kGuildRefill),
+                         .duel = TokenBucket(kDuelBurst, kDuelRefill),
+                         .craft = TokenBucket(kCraftBurst, kCraftRefill),
+                         .report = TokenBucket(kReportBurst, kReportRefill)});
   udp_tokens_[hello.token()] = *id;
   Claim({*id});
   if (const Copy* copy = copies_.Of(*id); copy != nullptr && copy->lobby != 0) {
@@ -588,13 +589,7 @@ void Server::Leave(uint32_t id) {
   saved_.erase(id);
   returns_.erase(id);
   sessions_.erase(id);
-  chat_limits_.erase(id);
-  story_limits_.erase(id);
-  item_limits_.erase(id);
-  guild_limits_.erase(id);
-  duel_limits_.erase(id);
-  craft_limits_.erase(id);
-  report_limits_.erase(id);
+  limits_.erase(id);
   inputs_.Leave(id);
   remembered_.erase(id);
   seen_.erase(id);
@@ -615,7 +610,7 @@ void Server::Say(uint32_t id, const std::string& text) {
   if (Muted(id)) {
     return;
   }
-  if (!chat_limits_.at(id).Take(std::chrono::steady_clock::now())) {
+  if (!limits_.at(id).chat.Take(std::chrono::steady_clock::now())) {
     metrics_.AddChatLine("refused");
     Notify(id, Msg("You're talking too fast, so nobody heard that."));
     return;
@@ -655,7 +650,7 @@ void Server::Talk(uint32_t id, const protocol::Talk& talk) {
     return;
   }
   const auto asked = std::chrono::steady_clock::now();
-  if (!story_limits_.at(id).Take(asked)) {
+  if (!limits_.at(id).story.Take(asked)) {
     metrics_.AddStory("refused");
     // Translators: $0 is an NPC who tells stories.
     Notify(id, Msg("The $0 needs a moment before the next story.", Of(npc)));
@@ -992,7 +987,7 @@ void Server::Ban(uint32_t id, const std::string& name, bool banned) {
 }
 
 void Server::Report(uint32_t id, const protocol::Report& report) {
-  if (!report_limits_.at(id).Take(std::chrono::steady_clock::now())) {
+  if (!limits_.at(id).report.Take(std::chrono::steady_clock::now())) {
     Notify(id, Msg("You're doing that too fast."));
     return;
   }
@@ -1127,7 +1122,7 @@ void Server::Item(uint32_t id, const protocol::ItemAction& action) {
   if (handing_over_) {
     return;
   }
-  if (!item_limits_.at(id).Take(std::chrono::steady_clock::now())) {
+  if (!limits_.at(id).item.Take(std::chrono::steady_clock::now())) {
     Notify(id, Msg("You're moving things too fast."));
     return;
   }
@@ -1144,7 +1139,7 @@ void Server::Trade(uint32_t id, const protocol::TradeAction& action) {
     return;
   }
   // It's moving things too, so it's on the bag's limit.
-  if (!item_limits_.at(id).Take(std::chrono::steady_clock::now())) {
+  if (!limits_.at(id).item.Take(std::chrono::steady_clock::now())) {
     Notify(id, Msg("You're moving things too fast."));
     return;
   }
@@ -1219,7 +1214,7 @@ void Server::Duel(uint32_t id, const protocol::DuelAction& action) {
   if (handing_over_) {
     return;
   }
-  if (!duel_limits_.at(id).Take(std::chrono::steady_clock::now())) {
+  if (!limits_.at(id).duel.Take(std::chrono::steady_clock::now())) {
     Notify(id, Msg("You're asking for duels too fast."));
     return;
   }
@@ -1252,7 +1247,7 @@ void Server::Craft(uint32_t id, const protocol::CraftAction& action) {
   if (handing_over_) {
     return;
   }
-  if (!craft_limits_.at(id).Take(std::chrono::steady_clock::now())) {
+  if (!limits_.at(id).craft.Take(std::chrono::steady_clock::now())) {
     Notify(id, Msg("You're crafting too fast."));
     return;
   }
@@ -1266,7 +1261,7 @@ void Server::Fish(uint32_t id, const protocol::FishAction& action) {
   if (handing_over_) {
     return;
   }
-  if (!craft_limits_.at(id).Take(std::chrono::steady_clock::now())) {
+  if (!limits_.at(id).craft.Take(std::chrono::steady_clock::now())) {
     Notify(id, Msg("You're fishing too fast."));
     return;
   }
@@ -1286,7 +1281,7 @@ void Server::Guild(uint32_t id, const protocol::GuildAction& action) {
     GuildSay(id, action.say());
     return;
   }
-  if (!guild_limits_.at(id).Take(std::chrono::steady_clock::now())) {
+  if (!limits_.at(id).guild.Take(std::chrono::steady_clock::now())) {
     Notify(id, Msg("You're doing that too fast."));
     return;
   }
@@ -1748,7 +1743,7 @@ void Server::GuildSay(uint32_t id, const std::string& text) {
   if (Muted(id)) {
     return;
   }
-  if (!chat_limits_.at(id).Take(std::chrono::steady_clock::now())) {
+  if (!limits_.at(id).chat.Take(std::chrono::steady_clock::now())) {
     metrics_.AddChatLine("refused");
     Notify(id, Msg("You're talking too fast, so nobody heard that."));
     return;

@@ -5,13 +5,13 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <map>
 #include <random>
 
 #include "common/content/world.h"
 #include "common/terrain/terrain.h"
 #include "gtest/gtest.h"
 #include "server/testing/test_content.h"
+#include "server/world/id_map.h"
 #include "server/world/world.h"
 
 namespace {
@@ -56,7 +56,7 @@ TEST(Monsters, RunsAtPlayersItSeesThenSwings) {
   std::mt19937 random(7);
   nanommo::Monster monster =
       nanommo::MonsterOf(nanommo::testing::Skeleton(), 0.0f, 0.0f);
-  const std::map<uint32_t, nanommo::Player> players = {{1, {.x = 2.5f}}};
+  const nanommo::IdMap<nanommo::Player> players = {{1, {.x = 2.5f}}};
 
   const nanommo::Terrain board;
   nanommo::Hunt(monster, players, {1}, board, kTick, random);
@@ -98,8 +98,8 @@ TEST(Monsters, SpotsLivingPlayersInSightAndNearHome) {
 TEST(Monsters, SpotsOnlyThePlayersAroundIt) {
   nanommo::Monster monster =
       nanommo::MonsterOf(nanommo::testing::Skeleton(), 0.0f, 0.0f);
-  const std::map<uint32_t, nanommo::Player> players = {{1, {.x = 1.0f}},
-                                                       {2, {.x = 2.0f}}};
+  const nanommo::IdMap<nanommo::Player> players = {{1, {.x = 1.0f}},
+                                                   {2, {.x = 2.0f}}};
 
   EXPECT_EQ(nanommo::Spot(monster, players, {1, 2}), 1u);
   // Whoever isn't around it, it doesn't look at.
@@ -165,8 +165,7 @@ TEST(Monsters, SwingsOnceItGetsThereFromAllRound) {
                                                   pz + far * std::sin(angle));
     monster.home_x = monster.x;
     monster.home_z = monster.z;
-    const std::map<uint32_t, nanommo::Player> players = {
-        {1, {.x = px, .z = pz}}};
+    const nanommo::IdMap<nanommo::Player> players = {{1, {.x = px, .z = pz}}};
     for (int tick = 0; tick < 60; ++tick) {
       nanommo::Hunt(monster, players, {1}, board, kTick, random);
     }

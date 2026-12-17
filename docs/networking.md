@@ -65,6 +65,12 @@ in the fog.
   cells and views from one tick to the next and fill them again, which reuses the memory of the
   lists of ids in them and seldom allocates. Until 0.118.23 a tick built a `std::map` of cells to
   ids, a `std::set` of the watched cells and a `std::map` of views anew.
+- A world keeps its players and monsters in an `IdMap` (`server/world/id_map.h`), a vector of the
+  units in the order of their ids beside a vector of the ids alone, which a binary search goes through
+  to find one. The loops of a tick walk the units packed together, in the order a `std::map` gave until
+  0.118.31, which keeps ties and tests deterministic. A unit that comes or goes moves the others in
+  memory, which means code that holds a reference to one looks it up again once a unit has been added
+  or taken away, as `World::CallAdds` copies the boss before its adds come in.
 - Players and monsters are serialized once a tick into pieces, and a world is a sequence of pieces,
   which protobuf reads as one message (`common/protocol/parts.h`). Over UDP the pieces are packed
   into parts. Players in one cell receive the same units, while a client's world leaves out what it

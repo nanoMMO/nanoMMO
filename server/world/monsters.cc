@@ -5,7 +5,6 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
-#include <map>
 #include <numbers>
 #include <utility>
 #include <vector>
@@ -192,7 +191,7 @@ void Wander(Monster& monster, const Terrain& terrain,
   }
 }
 
-uint32_t Spot(const Monster& monster, const std::map<uint32_t, Player>& players,
+uint32_t Spot(const Monster& monster, const IdMap<Player>& players,
               const std::vector<uint32_t>& around) {
   const auto in_leash = [&monster](const Player& player) {
     return !player.unseen && player.motion != Motion::kDead &&
@@ -227,7 +226,7 @@ uint32_t Spot(const Monster& monster, const std::map<uint32_t, Player>& players,
   return nearest;
 }
 
-void Hunt(Monster& monster, const std::map<uint32_t, Player>& players,
+void Hunt(Monster& monster, const IdMap<Player>& players,
           const std::vector<uint32_t>& around, const Terrain& terrain,
           std::chrono::nanoseconds time, std::mt19937& random) {
   if (monster.evading) {

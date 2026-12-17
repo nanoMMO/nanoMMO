@@ -7,6 +7,22 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.31 (2026-12-17)
+
+A world keeps its players and monsters packed in vectors, while the server keeps the rate limits of a
+player together. The game plays as it did, and this client and servers of 0.118.30 play together.
+
+- A world keeps its players and monsters in an `IdMap` (`server/world/id_map.h`) in place of a
+  `std::map`, with the units in a vector in the order of their ids beside a vector of the ids alone,
+  which a binary search goes through to find one. The loops of a tick walk the units packed together
+  in the same order as before, which keeps ties and tests deterministic.
+- `World::CallAdds` copies the boss before its adds come in, since a unit that comes or goes moves
+  the others in memory, while the boss tests look the boss up again whenever they read it, for the
+  same reason.
+- The server keeps the seven rate limits of a player (chat, stories, the bag, guilds, duels, crafting
+  and reports) in one `Limits` struct, which takes one lookup and goes with the session, where it kept
+  seven maps.
+
 ## 0.118.30 (2026-12-17)
 
 The clang-tidy check in CI passes again, after code of the last streams had tripped it in three places.

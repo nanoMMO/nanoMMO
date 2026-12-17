@@ -58,7 +58,7 @@ float Distance(const Player& player, Place place) {
 // Where the unit is, a monster or a player, by its id among them, while it's
 // alive and within reach of the player, or nothing.
 template <typename Unit>
-std::optional<Place> Within(const std::map<uint32_t, Unit>& units, uint32_t id,
+std::optional<Place> Within(const IdMap<Unit>& units, uint32_t id,
                             const Player& player, float reach) {
   const auto found = units.find(id);
   if (found == units.end() || found->second.motion == Motion::kDead ||
@@ -303,7 +303,7 @@ void World::Join(uint32_t id, Player player) {
   }
   player.skills.insert(content_->skills.starting.begin(),
                        content_->skills.starting.end());
-  players_[id] = std::move(player);
+  players_.insert_or_assign(id, std::move(player));
 }
 
 void World::Leave(uint32_t id) {
@@ -939,7 +939,7 @@ uint32_t World::Spawn(Monster monster) {
   // A rest of its own, so that the monsters don't all set off together.
   monster.rest = RandomRest(random_);
   const uint32_t id = NextId();
-  monsters_[id] = monster;
+  monsters_.insert_or_assign(id, std::move(monster));
   return id;
 }
 
@@ -1534,7 +1534,7 @@ void World::Step(std::chrono::nanoseconds time) {
   ++steps_;
   // An add goes once its boss is back in its first phase, at home or alive
   // again, so that the next fight starts without it.
-  std::erase_if(monsters_, [this](const auto& entry) {
+  monsters_.EraseIf([this](const auto& entry) {
     const uint32_t boss = entry.second.called_by;
     if (boss == 0) {
       return false;
@@ -2724,7 +2724,8 @@ void World::Act(Monster& monster, const std::vector<uint32_t>& around,
 }
 
 void World::CallAdds(uint32_t id, std::size_t phase) {
-  const Monster& boss = monsters_.at(id);
+  // A copy, as the adds coming in move the monsters, the boss too.
+  const Monster boss = monsters_.at(id);
   if (boss.motion == Motion::kDead) {
     return;
   }
