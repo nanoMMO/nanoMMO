@@ -173,9 +173,9 @@ in metres, a `count`, and an `up` offset (a cut across a monster's chest is a me
 
 #### Crumbling away
 
-A dead monster lies still for half a second once the death move ends (`Animator::kLieStill`) and
-then crumbles away over a second (`Animator::kCrumble`), which the animator hands the renderer as
-`Figure::dissolve`, from 0 to 1. Towers stay standing.
+A dead player or monster crumbles as it falls, from 0.15 s into the death move
+(`Animator::kCrumbleFrom`) until 0.3 s after it ends (`Animator::kLieStill`), which the animator hands
+the renderer as `Figure::dissolve`, from 0 to 1. Towers stay standing.
 
 - The world shader drops the pixels of a crumbling figure where two layers of value noise over the
   world position, in cells of 1/6 m and 1/19 m, fall under a bar that rises with `dissolve`. A thin
@@ -183,12 +183,14 @@ then crumbles away over a second (`Animator::kCrumble`), which the animator hand
   ([Biomes](world.md#biomes)), at four times its brightness, which blooms. The figure crumbles in
   the sun's shadow map as well, while the dark patch at its feet fades out.
 - A player who drops out of the world the server sends, on logging out or going out of range, stays
-  where it was last drawn and crumbles away over the same second (`leaving_` in
+  where it was last drawn and crumbles away over a second (`Animator::kCrumble`, `leaving_` in
   `client/render/renderer.h`). Monsters and NPCs that drop out vanish at once, and a new land
   clears the players still crumbling.
 - As a body starts to crumble, or a player to leave, `Weather::Scatter` (`client/scenery/weather.h`)
-  throws off a burst of the biome's `count` flakes, over a body lying on its back or up the height
-  of a player who leaves. The flakes set off at random through the first second and live 1.4 to
+  throws off a burst of the biome's `count` flakes in its shape, up the height of a body as it
+  starts to fall or of a player who leaves, in the colours of who they come from, a player's shirt
+  or a monster's tint, from a third darker to a third lighter by the flake. A monster's skill
+  landing throws off a burst too, in the skill's colour, over the middle of its reach. The flakes set off at random through the first second and live 1.4 to
   2.4 s, puffing out, rising as they slow and sinking again while they drift on the gusts of the
   wind. They start hot in the `edge` colour, cool to their own over 0.4 s and fade out over their
   last 0.6 s.

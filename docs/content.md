@@ -154,7 +154,7 @@ which shows a saved file's changes without a restart.
 
 | Made again | What it holds |
 |---|---|
-| The animator, the telegraphs and the hotbar | Figures from the world, monsters' skills as drawn on the ground, the skills on the bar |
+| The animator, the telegraphs and the hotbar | Figures from the world, monsters' skills as they wind up and land, the skills on the bar |
 | `Renderer::Reload` | The players' figures, the monsters' bodies, the skills' fx, the world file the land's meshes come from, and the towers' look |
 | `ItemPreviews::Reload` | The items' models in the bag |
 | `Soundboard`, `Casts::Swings` | The skills' sounds, and the sounds of the monsters' swings |

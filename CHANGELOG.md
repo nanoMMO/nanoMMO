@@ -46,6 +46,14 @@ sea, which the client alone draws, which lets this client and servers of 0.118.2
 - A player or an NPC with nothing on the body or the legs wears the Linen Shirt in their colour and
   the Cloth Trousers, drawn by the client, where they used to show bare skin
   ([Figures](docs/graphics.md#figures)).
+- A dead player or monster crumbles as it falls, from 0.15 s into the death move until 0.3 s after
+  it, where a monster used to lie still for half a second first and a player didn't crumble, and
+  its flakes take the colours of who it was, a player's shirt or a monster's tint
+  ([Crumbling away](docs/graphics.md#crumbling-away)).
+- A monster's skill shows as the monster glowing brighter in the skill's colour while it winds up,
+  then a wave of that colour sweeping out over its reach with a burst of flakes as it lands, where
+  its shape used to lie on the ground and fill. The server's skills, their timing and their damage
+  stay as they were ([Monsters' skills](docs/gameplay.md#monsters-skills)).
 - The Graphics settings gain Light shafts and Soft light (the haze and the point lights), both on,
   and off on phones and in the browser, kept in `settings.txtpb` as fields 7 and 8.
 
