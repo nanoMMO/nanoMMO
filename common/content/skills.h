@@ -40,8 +40,9 @@ struct SkillTable {
 
 /// The skills in text format, or what's wrong, such as an unknown field, a
 /// missing or shared id, no level, a landing after the end, keys going back in
-/// time or past the end, an unknown starting skill or follow-on swing, an
-/// element that isn't an element's part, or a part's id past 255.
+/// time or past the end, a glyph whose letter isn't in the table of glyphs, an
+/// unknown starting skill or follow-on swing, an element that isn't an
+/// element's part, or a part's id past 255.
 absl::StatusOr<SkillTable> ParseSkills(std::string_view text);
 
 /// A skill in the file, or a designed one, by its id, or nullptr.

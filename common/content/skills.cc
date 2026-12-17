@@ -11,6 +11,7 @@
 
 #include "absl/strings/str_cat.h"
 #include "common/content/checks.h"
+#include "common/content/glyphs.h"
 #include "common/content/text.h"
 
 namespace nanommo {
@@ -135,6 +136,14 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
     if (!skill.effect().weapon() && last > skill.effect().cast_ms()) {
       return absl::InvalidArgumentError(absl::StrCat(
           "the ", skill.name(), "'s move runs on after it's over"));
+    }
+    // A letter the client can't cut would leave the skill without it.
+    for (const skills::Fx& fx : skill.look().fx()) {
+      if (fx.kind() == skills::Fx::GLYPH && FindGlyph(fx.letter()) == nullptr) {
+        return absl::InvalidArgumentError(
+            absl::StrCat("the ", skill.name(), " cuts a letter \"", fx.letter(),
+                         "\" that isn't one of the glyphs"));
+      }
     }
   }
   std::set<uint32_t> starting(file.starting().begin(), file.starting().end());

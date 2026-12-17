@@ -1,7 +1,8 @@
 add_library(nanommo_content
   figures.proto items.proto monsters.proto npcs.proto quests.proto rig.proto
   skills.proto recipes.proto factions.proto campus.proto world.proto
-  text.cc figures.cc items.cc monsters.cc npcs.cc quests.cc rig.cc skills.cc
+  text.cc figures.cc glyphs.cc items.cc monsters.cc npcs.cc quests.cc rig.cc
+  skills.cc
   recipes.cc factions.cc campus.cc world.cc content.cc
 )
 protobuf_generate(TARGET nanommo_content

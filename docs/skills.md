@@ -48,7 +48,7 @@ world starts as fishing goes on, and the hotbar leaves them out. A kind of NPC t
 | Field | Meaning |
 |---|---|
 | `move` | Keys of the rig, each at `at_ms` with an `ease` (`SMOOTH`, `SNAP` or `GATHER`), turns of joints in degrees, and the body's `lift` and `ahead` |
-| `fx` | Effects, each of a `kind` (`TRAIL`, `GLOW`, `RING`, `SPARKS`, `MOTES`, `SHAKE`, `SHARDS`, `SPIKES`, `BOLT`, `WAVE` and others), at the player or the target, from `from_ms` for `for_ms`, with a colour, size, count, height and angle |
+| `fx` | Effects, each of a `kind` (`TRAIL`, `GLOW`, `RING`, `SPARKS`, `MOTES`, `SHAKE`, `SHARDS`, `SPIKES`, `BOLT`, `WAVE`, `GLYPH` and others), at the player or the target, from `from_ms` for `for_ms`, with a colour, size, count, height and angle, and a glyph's `letter` |
 | `stop_ms` | How long the move holds still at the moment of the hit, which gives a blow its weight |
 | `element` | The element of the skill, by the id of its part, such as Fire (4), whose colour the ribbon behind the weapon's tip glows in. A skill without one leaves a faint white ribbon, and a designed skill takes its element's. The client hash leaves it out |
 
@@ -79,6 +79,7 @@ The servers and the client refuse a file whose skills break these rules (`common
 | `hit_ms` is at most `cast_ms` | A skill lands before it's over |
 | `blows`, `strides` and the move's keys go forward in time and end within `cast_ms` | A swing's are checked against the weapon's own time instead |
 | `starting`, `attack`, each `next` and the `fishing` poses name skills that exist | |
+| A `GLYPH` fx cuts a letter of `common/content/glyphs.cc` | The client couldn't draw another, and would leave it out of the skill |
 | A part's `id` is from 1 to 255 | A designed skill's id holds its parts' ids, a byte each |
 
 A skill without its `effect` goes into the content hash, which makes a new look or name a client

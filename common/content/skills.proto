@@ -159,6 +159,13 @@ message Fx {
     // A ring spreading over the water, by the size in metres, with the count
     // of drops thrown up.
     SPLASH = 15;
+    // A Greek letter cut in the air in front of the player, stroke by stroke,
+    // as tall as the size with its middle as high as up, flat to the camera.
+    // A point of light runs along the strokes in the order a hand cuts them,
+    // over all but the last 0.45 s, or two fifths of a shorter glyph, and each
+    // bit of a stroke fades out over that time after the point has passed it,
+    // which leaves the strokes going out behind it while it's still cutting.
+    GLYPH = 16;
   }
   // Where it is.
   enum Place {
@@ -190,6 +197,9 @@ message Fx {
   // In degrees, how a cut slants: none is level, and 90 is straight down, as
   // the player sees it.
   float angle = 9;
+  // The letter a glyph cuts, in UTF-8, such as Σ, one of those in
+  // common/content/glyphs.cc.
+  string letter = 10;
 }
 
 // How a skill looks: the client's part.

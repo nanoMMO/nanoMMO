@@ -155,7 +155,8 @@ recomputed.
 A skill's fx (`Fx` in `skills.proto`) have a `kind`, a place `at` (`PLAYER` feet, `BLADE` tip,
 `TARGET` feet, skipped without a target, or `FLOAT`, where a player fishing has their line in the
 water, skipped while they're not), `from_ms` and `for_ms` into the skill, a `color`, a `size`
-in metres, a `count`, and an `up` offset (a cut across a monster's chest is a metre up).
+in metres, a `count`, an `up` offset (a cut across a monster's chest is a metre up), and for a
+glyph the `letter` it cuts.
 
 | Kind | What it draws |
 |---|---|
@@ -175,6 +176,7 @@ in metres, a `count`, and an `up` offset (a cut across a monster's chest is a me
 | `FLASH` | the caster's view tinted towards the colour and back, for the caster alone, since a crowd's would not stop |
 | `ZOOM` | the caster's camera in by `size` metres and back, stopping short of what it looks at |
 | `SPLASH` | a ring spreading `size` metres over the water and `count` drops thrown up that fall back, for a line landing and a fish biting |
+| `GLYPH` | a Greek capital, the `letter`, cut in the air 1.2 m in front of the player, flat to the camera, `size` metres tall with its middle `up` metres high, as a point of light runs along its strokes in order. The point runs over all but the last 0.45 s of `for_ms`, or the first three fifths of a glyph shorter than 1.125 s, and each bit of a stroke is white hot as the point passes it and fades out over as long again after it, which leaves the letter going out behind the point while it's still cutting |
 
 - Fx are computed from the time since the cast began, with pseudo-random numbers seeded per cast,
   which makes them identical at all frame rates and in captures. A cast is kept until its last fx
@@ -189,6 +191,12 @@ in metres, a `count`, and an `up` offset (a cut across a monster's chest is a me
   the skill's `element` ([Skills](skills.md)), past white into the bloom, while a skill without an
   element, such as a plain swing, leaves a faint white one. It is held with the body through a blow's
   hold, and a cast is kept until its ribbon has faded after the move.
+- A glyph's strokes are polylines in a box a unit tall, from `common/content/glyphs.cc`, which has
+  Γ, Δ, Θ, Λ, Ξ, Π, Σ, Φ, Ψ and Ω, with a curve as points about 12° apart round an ellipse. The
+  point of light goes along the strokes at an even speed by their length, jumping from the end of
+  one to the start of the next, and a bit it passed `t` seconds ago is drawn at a brightness of
+  (1 − t / hang)^1.5. `ParseSkills` refuses a glyph whose letter the table hasn't got, which keeps
+  the servers and the client from reading a skill whose glyph would be left out.
 - Shards and spikes are solid (a five-sided gem, scaled and turned), lit by the world shader and
   drawn with the figures. The other kinds are light, drawn last, double-sided, without hiding what's
   behind. Their colour goes out three times past white to bloom, and is alpha-blended, since
@@ -435,6 +443,7 @@ sound files for them out of the repo.
 | `WAVE` | roar |
 | `EDGE` | a high, wavering note |
 | `SLASH` | hiss, snap and ring per cut |
+| `GLYPH` | a hiss of air along the letter and a run of quick cuts, each a snap and a ring a little higher than the one before |
 | `GHOSTS` | tearing air |
 | `FLASH` | crack and thump |
 | `SPLASH` | plop, hiss and drips, lower for a bigger splash |

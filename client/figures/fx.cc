@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -13,6 +14,7 @@
 #include "client/render/glsl.h"
 #include "client/render/picking.h"
 #include "client/render/triangles.h"
+#include "common/content/glyphs.h"
 
 namespace nanommo {
 
@@ -717,6 +719,113 @@ void DrawSlash(const Moment& m, const Camera3D& camera) {
   }
 }
 
+// A Greek letter cut in the air in front of the player, flat to the camera,
+// so that it reads the right way round: a point of light runs along its
+// strokes in order at an even speed, and each bit of a stroke is brightest and
+// white hot just behind the point, and fades out over the hang after it,
+// which leaves the letter going out behind the point as it cuts.
+void DrawGlyph(const Moment& m, const Camera3D& camera) {
+  constexpr float kHang = 0.45f;
+  // How far in front of the player the letter is, in metres.
+  constexpr float kAhead = 1.2f;
+  // At most how far apart, in the letter's box, the points that a stroke is
+  // drawn through are, which lets the fade run smoothly along a long line.
+  constexpr float kPiece = 0.05f;
+  const std::vector<GlyphStroke>* glyph = FindGlyph(m.fx.letter());
+  const float size = m.fx.size();
+  if (glyph == nullptr || size <= 0.0f || m.span <= 0.0f) {
+    return;
+  }
+  const float hang = std::min(kHang, 0.4f * m.span);
+  const float cutting = m.span - hang;
+  const Vector3 forward =
+      Vector3Normalize(Vector3Subtract(camera.target, camera.position));
+  const Vector3 right = Vector3Normalize(Vector3CrossProduct(forward, kUp));
+  const Vector3 up = Vector3CrossProduct(right, forward);
+  const Vector3 middle = Vector3Add(
+      m.at, Vector3{kAhead * std::sin(m.yaw), 0.0f, kAhead * std::cos(m.yaw)});
+  auto place = [&](float x, float y) {
+    return Vector3Add(middle, Vector3Add(Vector3Scale(right, x * size),
+                                         Vector3Scale(up, (y - 0.5f) * size)));
+  };
+  float length = 0.0f;
+  for (const GlyphStroke& stroke : *glyph) {
+    for (std::size_t i = 1; i < stroke.size(); ++i) {
+      length += std::hypot(stroke[i].x - stroke[i - 1].x,
+                           stroke[i].y - stroke[i - 1].y);
+    }
+  }
+  if (length <= 0.0f) {
+    return;
+  }
+  // How far along the letter the point is, and how bright a bit is by how far
+  // along it is, from full as the point passes to nothing a hang later.
+  const float pen = length * std::min(m.age / cutting, 1.0f);
+  auto bright = [&](float along) {
+    const float since = m.age - cutting * along / length;
+    return std::pow(std::clamp(1.0f - since / hang, 0.0f, 1.0f), 1.5f);
+  };
+  // A piece of a stroke, with the glow round it faint, as the bloom does the
+  // rest, round a middle that's nearly solid.
+  auto piece = [&](Vector3 a, float a_bright, Vector3 b, float b_bright) {
+    const Vector3 side =
+        Vector3Normalize(Vector3CrossProduct(forward, Vector3Subtract(b, a)));
+    auto out = [&](Vector3 at, float lit, float by) {
+      return Vector3Add(
+          at, Vector3Scale(side, by * 0.05f * size * (0.4f + 0.6f * lit)));
+    };
+    const Color a_hot = Hot(m.color, 0.45f + 0.5f * a_bright);
+    const Color b_hot = Hot(m.color, 0.45f + 0.5f * b_bright);
+    Quad(out(a, a_bright, -2.4f), m.color, 0.0f, out(b, b_bright, -2.4f),
+         m.color, 0.0f, a, m.color, 0.3f * a_bright, b, m.color,
+         0.3f * b_bright);
+    Quad(a, m.color, 0.3f * a_bright, b, m.color, 0.3f * b_bright,
+         out(a, a_bright, 2.4f), m.color, 0.0f, out(b, b_bright, 2.4f), m.color,
+         0.0f);
+    Quad(out(a, a_bright, -0.8f), a_hot, 0.3f * a_bright,
+         out(b, b_bright, -0.8f), b_hot, 0.3f * b_bright, a, a_hot, a_bright, b,
+         b_hot, b_bright);
+    Quad(a, a_hot, a_bright, b, b_hot, b_bright, out(a, a_bright, 0.8f), a_hot,
+         0.3f * a_bright, out(b, b_bright, 0.8f), b_hot, 0.3f * b_bright);
+  };
+  float walked = 0.0f;
+  Vector3 tip = place(glyph->front().front().x, glyph->front().front().y);
+  for (const GlyphStroke& stroke : *glyph) {
+    for (std::size_t i = 1; i < stroke.size() && walked < pen; ++i) {
+      const GlyphPoint& a = stroke[i - 1];
+      const GlyphPoint& b = stroke[i];
+      const float line = std::hypot(b.x - a.x, b.y - a.y);
+      if (line <= 0.0f) {
+        continue;
+      }
+      const int pieces =
+          std::max(static_cast<int>(std::ceil(line / kPiece)), 1);
+      for (int j = 0; j < pieces; ++j) {
+        const float from =
+            walked + line * static_cast<float>(j) / static_cast<float>(pieces);
+        if (from >= pen) {
+          break;
+        }
+        const float to = std::min(walked + line * static_cast<float>(j + 1) /
+                                               static_cast<float>(pieces),
+                                  pen);
+        const float u = (from - walked) / line;
+        const float v = (to - walked) / line;
+        const Vector3 start =
+            place(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u);
+        tip = place(a.x + (b.x - a.x) * v, a.y + (b.y - a.y) * v);
+        piece(start, bright(from), tip, bright(to));
+      }
+      walked += line;
+    }
+  }
+  // The point itself, going out fast once the letter's cut.
+  const float lit = std::clamp(1.0f - (m.age - cutting) / 0.1f, 0.0f, 1.0f);
+  if (lit > 0.0f) {
+    Blob(tip, 0.08f * size, m.color, lit, camera);
+  }
+}
+
 // A sheet of the colour just in front of the camera, over the whole view:
 // at once, then fading.
 void DrawFlash(const Moment& m, const Camera3D& camera) {
@@ -1112,6 +1221,9 @@ void Fx::DrawLight(const Camera3D& camera, const Terrain& terrain,
         }
         case skills::Fx::SLASH:
           DrawSlash(m, camera);
+          break;
+        case skills::Fx::GLYPH:
+          DrawGlyph(m, camera);
           break;
         case skills::Fx::SPLASH:
           DrawSplash(m, camera.position);

@@ -320,6 +320,7 @@ float Level(skills::Fx::Kind kind) {
     case skills::Fx::GHOSTS:
       return 0.4f;
     case skills::Fx::SLASH:
+    case skills::Fx::GLYPH:
       return 0.55f;
     case skills::Fx::FLASH:
       return 0.6f;
@@ -553,6 +554,29 @@ Samples FxSound(const skills::Fx& fx, uint32_t seed) {
         Mix(sound, Tone(0.4f, ring, 0.99f * ring, 0.0005f, 0.09f), at, 0.35f);
         Mix(sound, Tone(0.3f, 2.76f * ring, 2.7f * ring, 0.0005f, 0.05f), at,
             0.12f);
+      }
+      break;
+    }
+    case skills::Fx::GLYPH: {
+      // The air hissing past the point as it cuts the letter, and a run of
+      // quick cuts along it, each a snap and a short ring of metal, a little
+      // higher than the one before, ending as the letter's done.
+      const float cutting = span - std::min(0.45f, 0.4f * span);
+      Mix(sound,
+          Hiss(noise, cutting + 0.1f, 4500.0f, 0.9f, Pass::kHigh, 0.03f,
+               0.5f * cutting),
+          0.0f, 0.4f);
+      const int cuts = std::clamp(static_cast<int>(cutting / 0.11f), 2, 10);
+      for (int i = 0; i < cuts; ++i) {
+        const float at = cutting * static_cast<float>(i) /
+                         static_cast<float>(cuts - 1) * 0.9f;
+        Mix(sound,
+            Hiss(noise, 0.1f, 6000.0f, 0.8f, Pass::kHigh, 0.002f, 0.035f), at,
+            0.8f);
+        Mix(sound, Click(noise, 5000.0f), at, 0.6f);
+        const float ring = 2800.0f * std::exp2(0.04f * static_cast<float>(i)) *
+                           noise.Between(0.98f, 1.02f);
+        Mix(sound, Tone(0.3f, ring, 0.99f * ring, 0.0005f, 0.07f), at, 0.25f);
       }
       break;
     }

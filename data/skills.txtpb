@@ -1661,6 +1661,410 @@ skills {
   }
 }
 skills {
+  id: 21
+  name: "Sigma Cut"
+  level: 1
+  cooldown_ms: 12000
+  effect {
+    cast_ms: 1450
+    reach: 2.6
+    damage: 40
+    all: true
+    arc: 120
+    # A cut for each line of the Σ, and the last pushes them back.
+    blows { at_ms: 360 push: 0.1 }
+    blows { at_ms: 520 push: 0.1 }
+    blows { at_ms: 680 push: 0.1 }
+    blows { at_ms: 840 push: 0.6 }
+  }
+  look {
+    icon: 0xF5B7
+    stop_ms: 50
+    move {
+      keys {
+        at_ms: 200
+        ease: GATHER
+        lift: -0.06
+        turns { joint: CHEST pitch: -5 yaw: -45 }
+        turns { joint: RIGHT_ARM pitch: -115 roll: -80 }
+        turns { joint: RIGHT_FOREARM pitch: -15 }
+        turns { joint: RIGHT_HAND pitch: 75 }
+        turns { joint: LEFT_ARM roll: 40 }
+        turns { joint: RIGHT_LEG pitch: -25 }
+        turns { joint: RIGHT_KNEE pitch: 30 }
+        turns { joint: LEFT_LEG pitch: 10 }
+        turns { joint: LEFT_KNEE pitch: 25 }
+      }
+      keys {
+        at_ms: 360
+        ease: SNAP
+        lift: -0.1
+        turns { joint: CHEST pitch: 5 yaw: 45 }
+        turns { joint: RIGHT_ARM pitch: -115 roll: 75 }
+        turns { joint: RIGHT_FOREARM pitch: -15 }
+        turns { joint: RIGHT_HAND pitch: 80 }
+        turns { joint: LEFT_ARM pitch: 10 roll: 35 }
+        turns { joint: RIGHT_LEG pitch: -40 }
+        turns { joint: RIGHT_KNEE pitch: 45 }
+        turns { joint: LEFT_LEG pitch: 25 }
+        turns { joint: LEFT_KNEE pitch: 25 }
+      }
+      keys {
+        at_ms: 520
+        ease: SNAP
+        lift: -0.12
+        turns { joint: CHEST pitch: 10 yaw: -30 }
+        turns { joint: RIGHT_ARM pitch: -80 roll: -55 }
+        turns { joint: RIGHT_FOREARM pitch: -10 }
+        turns { joint: RIGHT_HAND pitch: 75 }
+        turns { joint: LEFT_ARM roll: 40 }
+        turns { joint: RIGHT_LEG pitch: -30 }
+        turns { joint: RIGHT_KNEE pitch: 35 }
+        turns { joint: LEFT_LEG pitch: 15 }
+        turns { joint: LEFT_KNEE pitch: 25 }
+      }
+      keys {
+        at_ms: 680
+        ease: SNAP
+        lift: -0.14
+        turns { joint: CHEST pitch: 12 yaw: 40 }
+        turns { joint: RIGHT_ARM pitch: -45 roll: 55 }
+        turns { joint: RIGHT_FOREARM pitch: -15 }
+        turns { joint: RIGHT_HAND pitch: 75 }
+        turns { joint: LEFT_ARM pitch: 20 roll: 35 }
+        turns { joint: RIGHT_LEG pitch: -50 }
+        turns { joint: RIGHT_KNEE pitch: 55 }
+        turns { joint: LEFT_LEG pitch: 30 }
+        turns { joint: LEFT_KNEE pitch: 25 }
+      }
+      keys {
+        at_ms: 840
+        ease: SNAP
+        lift: -0.14
+        ahead: 0.15
+        turns { joint: CHEST pitch: 12 yaw: -50 }
+        turns { joint: RIGHT_ARM pitch: -55 roll: -85 }
+        turns { joint: RIGHT_FOREARM }
+        turns { joint: RIGHT_HAND pitch: 80 }
+        turns { joint: LEFT_ARM roll: 45 }
+        turns { joint: RIGHT_LEG pitch: -50 }
+        turns { joint: RIGHT_KNEE pitch: 55 }
+        turns { joint: LEFT_LEG pitch: 30 }
+        turns { joint: LEFT_KNEE pitch: 25 }
+      }
+      keys {
+        at_ms: 1100
+        lift: -0.1
+        ahead: 0.12
+        turns { joint: CHEST pitch: 8 yaw: -40 }
+        turns { joint: RIGHT_ARM pitch: -50 roll: -70 }
+        turns { joint: RIGHT_FOREARM pitch: -10 }
+        turns { joint: RIGHT_HAND pitch: 70 }
+        turns { joint: LEFT_ARM roll: 35 }
+        turns { joint: RIGHT_LEG pitch: -40 }
+        turns { joint: RIGHT_KNEE pitch: 45 }
+        turns { joint: LEFT_LEG pitch: 25 }
+        turns { joint: LEFT_KNEE pitch: 25 }
+      }
+      keys { at_ms: 1400 }
+    }
+    fx {
+      kind: EDGE from_ms: 150 for_ms: 1000
+      color: 0xFFC850FF
+    }
+    fx {
+      kind: TRAIL from_ms: 220 for_ms: 700
+      color: 0xFFE6A8FF
+    }
+    # The Σ, cut a line at a time in front of the player as the blade goes.
+    fx {
+      kind: GLYPH from_ms: 200 for_ms: 1150
+      color: 0xFFC850FF size: 2 up: 1.5 letter: "Σ"
+    }
+    fx {
+      kind: SPARKS at: TARGET from_ms: 360 for_ms: 700
+      color: 0xFFB040FF size: 0.9 count: 24 up: 0.9
+    }
+    fx {
+      kind: SHAKE from_ms: 840 for_ms: 200
+      size: 0.06
+    }
+  }
+}
+skills {
+  id: 22
+  name: "Omega Cut"
+  level: 1
+  cooldown_ms: 15000
+  effect {
+    cast_ms: 1600
+    reach: 3
+    damage: 56
+    all: true
+    arc: 180
+    # Up from the left foot, round over the top and down to the right, and
+    # out along the right foot, which throws them back.
+    blows { at_ms: 380 push: 0.1 }
+    blows { at_ms: 560 push: 0.1 }
+    blows { at_ms: 740 push: 0.1 }
+    blows { at_ms: 920 push: 1.2 }
+  }
+  look {
+    icon: 0xF55B
+    stop_ms: 55
+    move {
+      keys {
+        at_ms: 200
+        ease: GATHER
+        lift: -0.1
+        turns { joint: CHEST pitch: 12 yaw: 45 }
+        turns { joint: RIGHT_ARM pitch: -40 roll: 60 }
+        turns { joint: RIGHT_FOREARM pitch: -15 }
+        turns { joint: RIGHT_HAND pitch: 75 }
+        turns { joint: LEFT_ARM pitch: 20 roll: 35 }
+        turns { joint: RIGHT_LEG pitch: -45 }
+        turns { joint: RIGHT_KNEE pitch: 50 }
+        turns { joint: LEFT_LEG pitch: 25 }
+        turns { joint: LEFT_KNEE pitch: 25 }
+      }
+      keys {
+        at_ms: 380
+        ease: SNAP
+        lift: -0.04
+        turns { joint: CHEST pitch: -5 yaw: 30 }
+        turns { joint: RIGHT_ARM pitch: -125 roll: 60 }
+        turns { joint: RIGHT_FOREARM pitch: -20 }
+        turns { joint: RIGHT_HAND pitch: 75 }
+        turns { joint: LEFT_ARM pitch: -10 roll: 30 }
+        turns { joint: RIGHT_LEG pitch: -25 }
+        turns { joint: RIGHT_KNEE pitch: 30 }
+        turns { joint: LEFT_LEG pitch: 10 }
+        turns { joint: LEFT_KNEE pitch: 25 }
+      }
+      keys {
+        at_ms: 560
+        ease: SNAP
+        lift: 0.02
+        turns { joint: CHEST pitch: -10 }
+        turns { joint: RIGHT_ARM pitch: -165 }
+        turns { joint: RIGHT_FOREARM pitch: -25 }
+        turns { joint: RIGHT_HAND pitch: 70 }
+        turns { joint: LEFT_ARM pitch: -30 roll: 25 }
+        turns { joint: RIGHT_LEG pitch: -20 }
+        turns { joint: RIGHT_KNEE pitch: 20 }
+        turns { joint: LEFT_LEG pitch: 10 }
+        turns { joint: LEFT_KNEE pitch: 15 }
+      }
+      keys {
+        at_ms: 740
+        ease: SNAP
+        lift: -0.08
+        turns { joint: CHEST pitch: 5 yaw: -40 }
+        turns { joint: RIGHT_ARM pitch: -110 roll: -80 }
+        turns { joint: RIGHT_FOREARM pitch: -10 }
+        turns { joint: RIGHT_HAND pitch: 80 }
+        turns { joint: LEFT_ARM roll: 40 }
+        turns { joint: RIGHT_LEG pitch: -30 }
+        turns { joint: RIGHT_KNEE pitch: 35 }
+        turns { joint: LEFT_LEG pitch: 15 }
+        turns { joint: LEFT_KNEE pitch: 25 }
+      }
+      keys {
+        at_ms: 920
+        ease: SNAP
+        lift: -0.16
+        ahead: 0.25
+        turns { joint: CHEST pitch: 15 yaw: -60 }
+        turns { joint: RIGHT_ARM pitch: -45 roll: -90 }
+        turns { joint: RIGHT_FOREARM }
+        turns { joint: RIGHT_HAND pitch: 80 }
+        turns { joint: LEFT_ARM roll: 50 }
+        turns { joint: RIGHT_LEG pitch: -50 }
+        turns { joint: RIGHT_KNEE pitch: 55 }
+        turns { joint: LEFT_LEG pitch: 30 }
+        turns { joint: LEFT_KNEE pitch: 25 }
+      }
+      keys {
+        at_ms: 1250
+        lift: -0.12
+        ahead: 0.22
+        turns { joint: CHEST pitch: 10 yaw: -50 }
+        turns { joint: RIGHT_ARM pitch: -50 roll: -80 }
+        turns { joint: RIGHT_FOREARM pitch: -10 }
+        turns { joint: RIGHT_HAND pitch: 70 }
+        turns { joint: LEFT_ARM roll: 40 }
+        turns { joint: RIGHT_LEG pitch: -45 }
+        turns { joint: RIGHT_KNEE pitch: 50 }
+        turns { joint: LEFT_LEG pitch: 25 }
+        turns { joint: LEFT_KNEE pitch: 25 }
+      }
+      keys { at_ms: 1550 }
+    }
+    fx {
+      kind: EDGE from_ms: 150 for_ms: 1150
+      color: 0xA77CFFFF
+    }
+    fx {
+      kind: TRAIL from_ms: 220 for_ms: 760
+      color: 0xDCCBFFFF
+    }
+    # The Ω, round in one stroke, as the blade goes up and over.
+    fx {
+      kind: GLYPH from_ms: 200 for_ms: 1200
+      color: 0xA77CFFFF size: 2 up: 1.5 letter: "Ω"
+    }
+    fx {
+      kind: SPARKS at: TARGET from_ms: 380 for_ms: 800
+      color: 0xB48CFFFF size: 1 count: 28 up: 0.9
+    }
+    fx {
+      kind: RING from_ms: 920 for_ms: 450
+      color: 0xA77CFFFF size: 3
+    }
+    fx {
+      kind: SHAKE from_ms: 920 for_ms: 260
+      size: 0.1
+    }
+  }
+}
+skills {
+  id: 23
+  name: "Psi Cut"
+  level: 1
+  cooldown_ms: 16000
+  effect {
+    cast_ms: 1550
+    reach: 2.6
+    damage: 70
+    # Down the left of the cup, round its foot and up the right, and the stem
+    # cut down through it with a step in.
+    blows { at_ms: 340 push: 0.1 }
+    blows { at_ms: 500 push: 0.1 }
+    blows { at_ms: 820 push: 0.9 }
+    strides { at_ms: 660 }
+    strides { at_ms: 820 ahead: 0.6 ease: SNAP }
+  }
+  look {
+    icon: 0xF5AD
+    stop_ms: 60
+    move {
+      keys {
+        at_ms: 180
+        ease: GATHER
+        lift: -0.05
+        turns { joint: CHEST pitch: -5 yaw: 45 }
+        turns { joint: RIGHT_ARM pitch: -120 roll: 70 }
+        turns { joint: RIGHT_FOREARM pitch: -20 }
+        turns { joint: RIGHT_HAND pitch: 75 }
+        turns { joint: LEFT_ARM pitch: 10 roll: 30 }
+        turns { joint: RIGHT_LEG pitch: -25 }
+        turns { joint: RIGHT_KNEE pitch: 30 }
+        turns { joint: LEFT_LEG pitch: 10 }
+        turns { joint: LEFT_KNEE pitch: 25 }
+      }
+      keys {
+        at_ms: 340
+        ease: SNAP
+        lift: -0.14
+        turns { joint: CHEST pitch: 15 yaw: 10 }
+        turns { joint: RIGHT_ARM pitch: -40 roll: 20 }
+        turns { joint: RIGHT_FOREARM pitch: -10 }
+        turns { joint: RIGHT_HAND pitch: 80 }
+        turns { joint: LEFT_ARM pitch: 20 roll: 35 }
+        turns { joint: RIGHT_LEG pitch: -50 }
+        turns { joint: RIGHT_KNEE pitch: 55 }
+        turns { joint: LEFT_LEG pitch: 30 }
+        turns { joint: LEFT_KNEE pitch: 25 }
+      }
+      keys {
+        at_ms: 500
+        ease: SNAP
+        lift: -0.06
+        turns { joint: CHEST pitch: -5 yaw: -45 }
+        turns { joint: RIGHT_ARM pitch: -120 roll: -80 }
+        turns { joint: RIGHT_FOREARM pitch: -15 }
+        turns { joint: RIGHT_HAND pitch: 75 }
+        turns { joint: LEFT_ARM roll: 40 }
+        turns { joint: RIGHT_LEG pitch: -25 }
+        turns { joint: RIGHT_KNEE pitch: 30 }
+        turns { joint: LEFT_LEG pitch: 10 }
+        turns { joint: LEFT_KNEE pitch: 25 }
+      }
+      keys {
+        at_ms: 660
+        ease: GATHER
+        lift: 0.04
+        turns { joint: CHEST pitch: -12 }
+        turns { joint: RIGHT_ARM pitch: -170 }
+        turns { joint: RIGHT_FOREARM pitch: -45 }
+        turns { joint: RIGHT_HAND pitch: 65 }
+        turns { joint: LEFT_ARM pitch: -40 roll: 20 }
+        turns { joint: RIGHT_LEG pitch: -20 }
+        turns { joint: RIGHT_KNEE pitch: 20 }
+        turns { joint: LEFT_LEG pitch: 10 }
+        turns { joint: LEFT_KNEE pitch: 15 }
+      }
+      keys {
+        at_ms: 820
+        ease: SNAP
+        lift: -0.18
+        turns { joint: CHEST pitch: 18 }
+        turns { joint: RIGHT_ARM pitch: -50 }
+        turns { joint: RIGHT_FOREARM pitch: -5 }
+        turns { joint: RIGHT_HAND pitch: 80 }
+        turns { joint: LEFT_ARM pitch: 40 }
+        turns { joint: RIGHT_LEG pitch: -55 }
+        turns { joint: RIGHT_KNEE pitch: 60 }
+        turns { joint: LEFT_LEG pitch: 30 }
+        turns { joint: LEFT_KNEE pitch: 30 }
+      }
+      keys {
+        at_ms: 1150
+        lift: -0.14
+        turns { joint: CHEST pitch: 14 }
+        turns { joint: RIGHT_ARM pitch: -55 }
+        turns { joint: RIGHT_FOREARM pitch: -10 }
+        turns { joint: RIGHT_HAND pitch: 72 }
+        turns { joint: LEFT_ARM pitch: 30 }
+        turns { joint: RIGHT_LEG pitch: -50 }
+        turns { joint: RIGHT_KNEE pitch: 55 }
+        turns { joint: LEFT_LEG pitch: 30 }
+        turns { joint: LEFT_KNEE pitch: 25 }
+      }
+      keys { at_ms: 1500 }
+    }
+    fx {
+      kind: EDGE from_ms: 130 for_ms: 1100
+      color: 0x58E6FFFF
+    }
+    fx {
+      kind: TRAIL from_ms: 200 for_ms: 700
+      color: 0xC8F6FFFF
+    }
+    # The Ψ, its cup and then its stem, cut down through it.
+    fx {
+      kind: GLYPH from_ms: 180 for_ms: 1150
+      color: 0x58E6FFFF size: 2 up: 1.5 letter: "Ψ"
+    }
+    fx {
+      kind: SPARKS at: TARGET from_ms: 340 for_ms: 500
+      color: 0x58E6FFFF size: 0.8 count: 16 up: 0.9
+    }
+    fx {
+      kind: GLOW at: TARGET from_ms: 820 for_ms: 300
+      color: 0xC8F6FFFF size: 0.9
+    }
+    fx {
+      kind: SPARKS at: TARGET from_ms: 820 for_ms: 550
+      color: 0x58E6FFFF size: 1.5 count: 28 up: 1
+    }
+    fx {
+      kind: SHAKE from_ms: 820 for_ms: 240
+      size: 0.12
+    }
+  }
+}
+skills {
   id: 17
   name: "Cast a Line"
   level: 1

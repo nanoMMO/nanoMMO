@@ -268,7 +268,7 @@ heavier, while its strike follows its kind's swing, the front legs stabbing down
 
 A skill is a move with a cooldown. All players know Strike, the swings it chains into on Space, and
 Thrust from the start, and learn the others from a trainer (see [Learning skills](#learning-skills)).
-For now, while they're tried out, all sixteen in `data/skills.txtpb` are from level one.
+For now, while they're tried out, all nineteen in `data/skills.txtpb` are from level one.
 
 | Skill | From level | Cooldown | What it does |
 |---|---|---|---|
@@ -288,6 +288,9 @@ For now, while they're tried out, all sixteen in `data/skills.txtpb` are from le
 | Tempest Flurry | 1 | 16 s | 72 damage over nine blows to the target, within 2.4 m, the last throwing it up |
 | Cyclone | 1 | 15 s | 60 damage over four blows to each monster within 2.6 m, spinning 5 m forward |
 | Severing Moon | 1 | 22 s | 95 damage to each monster in a 160° slice, 4.5 m out, knocking them 2.2 m back |
+| Sigma Cut | 1 | 12 s | 40 damage over four blows to each monster in a 120° slice, 2.6 m out, the last knocking them 0.6 m back, while it cuts a gold Σ in the air |
+| Omega Cut | 1 | 15 s | 56 damage over four blows to each monster in a 180° slice, 3 m out, the last knocking them 1.2 m back, while it cuts a violet Ω |
+| Psi Cut | 1 | 16 s | 70 damage over three blows to the target, within 2.6 m, the last a cut straight down with a 0.6 m step in, while it cuts a cyan Ψ |
 
 Each level after the first adds five to the damage of a skill, as it does to a weapon. There is no
 skill tree, and a trainer teaches its skills to players who have reached their level.

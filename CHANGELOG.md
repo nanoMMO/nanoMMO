@@ -7,6 +7,33 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.40 (2026-12-17)
+
+Three sword skills that cut Greek letters in the air, Sigma Cut, Omega Cut and Psi Cut, which the
+Trainer teaches beside the skills it taught before. Each lands its blows as the blade swings back
+and forth, while a point of light cuts the letter stroke by stroke in front of the player and the
+strokes it has passed fade out behind it, before the swing is over. The protocol stays as it was
+and MySQL stays at V22, while the new skills, the fx kind and the Trainer's list change the content
+hash, so clients and servers are built together.
+
+- A new fx kind, `GLYPH`, draws the Greek capital in its `letter` (`common/content/skills.proto`)
+  1.2 m in front of the player and flat to the camera, `size` metres tall with its middle `up`
+  metres high. A point of light runs along the strokes at an even speed over all but the last
+  0.45 s, and each bit of a stroke is white hot as the point passes and fades out over the 0.45 s
+  after it ([Fx](docs/graphics.md#fx)).
+- The letters are strokes in a box a unit tall, in the order a hand cuts them, in
+  `common/content/glyphs.cc`, which has Γ, Δ, Θ, Λ, Ξ, Π, Σ, Φ, Ψ and Ω. `ParseSkills` refuses a
+  glyph whose letter isn't one of them, naming the skill, which
+  `Skills.RefusesAGlyphOfALetterTheTableHasnt` checks along with a Σ it reads.
+- A glyph sounds as a hiss of air along the letter and a run of quick cuts, each a snap and a ring
+  a little higher than the one before.
+- Sigma Cut (skill 21, a gold Σ) does 40 damage over four blows to each monster in a 120° slice
+  2.6 m out, every 12 s. Omega Cut (22, a violet Ω) does 56 over four blows in a 180° slice 3 m
+  out, the last knocking them 1.2 m back, every 15 s. Psi Cut (23, a cyan Ψ) does 70 over three
+  blows to the target within 2.6 m, the last a cut straight down with a step in, every 16 s. All
+  three are from level one, as the other skills are for now, with "Tăietură sigma", "Tăietură omega"
+  and "Tăietură psi" as their Romanian names.
+
 ## 0.118.39 (2026-12-17)
 
 The map counts its grid lines in whole steps, where it had counted them with a float, which
