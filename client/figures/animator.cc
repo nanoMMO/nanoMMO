@@ -38,6 +38,12 @@ Figure Follow(const std::map<uint32_t, Figure>& figures, const Unit& unit,
                                .from_skill = skill,
                                .to = unit.motion(),
                                .to_skill = skill};
+  // Back from the dead, it forms again, which also hides it while the
+  // smoothing still has it where it fell.
+  if (back) {
+    figure.rise = 0.0f;
+  }
+  figure.rise = std::min(figure.rise + seconds / Animator::kRise, 1.0f);
   figure.id = unit.id();
   figure.level = static_cast<int>(unit.level());
   figure.health = static_cast<int>(unit.health());
@@ -160,11 +166,15 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
       death.empty() ? 0.0f
                     : static_cast<float>(death.rbegin()->at_ms()) / 1000.0f;
   const auto crumbled = [&](const Figure& figure) {
-    return figure.to == protocol::MOTION_DEAD && !figure.tower
-               ? std::clamp((figure.to_time - kCrumbleFrom) /
-                                (fall + kLieStill - kCrumbleFrom),
-                            0.0f, 1.0f)
-               : 0.0f;
+    if (figure.tower) {
+      return 0.0f;
+    }
+    if (figure.to != protocol::MOTION_DEAD) {
+      return 1.0f - figure.rise;
+    }
+    return std::clamp(
+        (figure.to_time - kCrumbleFrom) / (fall + kLieStill - kCrumbleFrom),
+        0.0f, 1.0f);
   };
   for (const protocol::Player& player : world.players()) {
     Figure figure =
