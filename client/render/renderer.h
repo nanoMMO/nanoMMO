@@ -84,6 +84,9 @@ class Renderer {
   /// What falls from the sky, and the lightning, whose bolts the thunder
   /// follows.
   Weather& weather() { return *weather_; }
+  /// The weather as it's shown, eased from one to the next, which is heard as
+  /// it falls.
+  const protocol::Sky& shown_sky() const { return blend_.falling(); }
 
   const std::vector<Vector3>& campfires() const { return campfires_; }
 
@@ -196,6 +199,7 @@ class Renderer {
   Atmosphere atmosphere_ = LookOf(0).atmosphere;
   int land_ = 0;
   std::optional<protocol::Sky> sky_;
+  SkyBlend blend_;
   Showing showing_;
   std::function<void(Atmosphere&)> adjust_;
   Camera3D camera_ = GameCamera();

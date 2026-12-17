@@ -31,7 +31,7 @@ class Sounds {
   void Reload(const Content& content);
 
   /// What the player hears of the world in this frame, from where they stand,
-  /// with the eye's right to their right, under the sky the server sent.
+  /// with the eye's right to their right, under the sky as it's shown.
   void Hear(Renderer& renderer, const Terrain& terrain, int land, Vector3 here,
             const Camera3D& eye, protocol::Sky sky,
             const GraphicsSettings& graphics);

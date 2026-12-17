@@ -18,6 +18,48 @@ struct Bolt {
   Vector3 at;
 };
 
+/// How long the shown weather takes to turn from one weather into the next,
+/// or across the whole of its strength, in seconds.
+inline constexpr float kWeatherEase = 8.0f;
+
+/// The weather as it's shown, which eases from what it was into what the
+/// server last sent, whether a game master or the server's own clock turned
+/// it. The clouds, the fog and the light cross from the one going to the one
+/// coming over kWeatherEase seconds, while what falls from the one going thins
+/// out over the first half of that before what falls from the one coming
+/// starts in the second. Rain and a storm fall alike, and cross all the way.
+class SkyBlend {
+ public:
+  /// Moves on by the seconds towards the sky that was sent. The first sky,
+  /// and the first after Reset, is shown at once.
+  void Update(float seconds, const protocol::Sky& sent);
+
+  /// Shows the next sky at once, as on coming into a land.
+  void Reset() { started_ = false; }
+
+  /// The weather that's leaving, at the strength it has left in the sky.
+  const protocol::Sky& going() const { return going_; }
+  /// The weather that's coming, at the strength it has reached in the sky,
+  /// with the time of day and the eased wind, as going() has too.
+  const protocol::Sky& coming() const { return coming_; }
+  /// One weather at a time, as it falls and as it's heard.
+  const protocol::Sky& falling() const { return falling_; }
+
+ private:
+  bool started_ = false;
+  protocol::Weather from_ = protocol::WEATHER_CLEAR;
+  float from_strength_ = 0.0f;
+  protocol::Weather to_ = protocol::WEATHER_CLEAR;
+  float to_strength_ = 0.0f;
+  /// From 0, as the weather turns, to 1, once it has.
+  float turned_ = 1.0f;
+  float wind_x_ = 0.0f;
+  float wind_z_ = 0.0f;
+  protocol::Sky going_;
+  protocol::Sky coming_;
+  protocol::Sky falling_;
+};
+
 /// Rain, snow, embers, glows in the dark and lightning, drawn round the camera
 /// from the server's sky. Drops, flakes and embers are worked out from the
 /// clock alone, keeping no state between frames.

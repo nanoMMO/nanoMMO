@@ -280,7 +280,77 @@ void SetFloat(Shader shader, const char* name, float value) {
                  SHADER_UNIFORM_FLOAT);
 }
 
+// Rain and a storm both fall as drops.
+bool FallAlike(protocol::Weather a, protocol::Weather b) {
+  const auto wet = [](protocol::Weather w) {
+    return w == protocol::WEATHER_RAIN || w == protocol::WEATHER_STORM;
+  };
+  return a == b || (wet(a) && wet(b));
+}
+
 }  // namespace
+
+void SkyBlend::Update(float seconds, const protocol::Sky& sent) {
+  const float target = sent.weather() == protocol::WEATHER_CLEAR
+                           ? 0.0f
+                           : std::clamp(sent.strength(), 0.0f, 1.0f);
+  const float step = seconds / kWeatherEase;
+  if (!started_) {
+    started_ = true;
+    from_ = sent.weather();
+    from_strength_ = 0.0f;
+    to_ = sent.weather();
+    to_strength_ = target;
+    turned_ = 1.0f;
+    wind_x_ = sent.wind_x();
+    wind_z_ = sent.wind_z();
+  } else if (sent.weather() != to_) {
+    // Whichever of the two shows the more now is the one that goes, from as
+    // much of it as is shown, and a new turn starts towards the sent one.
+    const float left = from_strength_ * (1.0f - turned_);
+    const float reached = to_strength_ * turned_;
+    if (reached >= left) {
+      from_ = to_;
+      from_strength_ = reached;
+    } else {
+      from_strength_ = left;
+    }
+    to_ = sent.weather();
+    to_strength_ = target;
+    turned_ = 0.0f;
+  } else if (to_strength_ < target) {
+    to_strength_ = std::min(target, to_strength_ + step);
+  } else {
+    to_strength_ = std::max(target, to_strength_ - step);
+  }
+  turned_ = std::min(1.0f, turned_ + step);
+  const float wind = 1.0f - std::exp(-3.0f * step);
+  wind_x_ += (sent.wind_x() - wind_x_) * wind;
+  wind_z_ += (sent.wind_z() - wind_z_) * wind;
+
+  going_ = sent;
+  going_.set_weather(from_);
+  going_.set_strength(from_strength_ * (1.0f - turned_));
+  going_.set_wind_x(wind_x_);
+  going_.set_wind_z(wind_z_);
+  coming_ = going_;
+  coming_.set_weather(to_);
+  coming_.set_strength(to_strength_ * turned_);
+  falling_ = coming_;
+  if (from_ == protocol::WEATHER_CLEAR || to_ == protocol::WEATHER_CLEAR ||
+      FallAlike(from_, to_)) {
+    // Out of a clear sky, into one, or from rain into a storm, it crosses all
+    // the way.
+    falling_.set_weather(to_ == protocol::WEATHER_CLEAR ? from_ : to_);
+    falling_.set_strength(
+        std::min(1.0f, going_.strength() + coming_.strength()));
+  } else if (turned_ < 0.5f) {
+    falling_.set_weather(from_);
+    falling_.set_strength(from_strength_ * (1.0f - 2.0f * turned_));
+  } else {
+    falling_.set_strength(to_strength_ * (2.0f * turned_ - 1.0f));
+  }
+}
 
 Weather::Weather() : shader_(LoadGlslFiles("weather.vert", "weather.frag")) {}
 

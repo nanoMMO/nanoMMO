@@ -181,7 +181,7 @@ std::array<float, 3> SunAt(float day) {
 }
 
 Atmosphere AtmosphereUnder(int land, const protocol::Sky& sky,
-                           const Showing& showing) {
+                           const Showing& showing, const protocol::Sky& going) {
   const world::Biome& biome = BiomeOf(land);
   const Atmosphere day = AtmosphereOf(biome.day());
   Atmosphere a = day;
@@ -204,6 +204,7 @@ Atmosphere AtmosphereUnder(int land, const protocol::Sky& sky,
     a.disc = Scale(a.disc, Smooth(0.0f, 0.04f, light[1]));
   }
   if (showing.weather) {
+    Overcast(a, going.weather(), std::clamp(going.strength(), 0.0f, 1.0f));
     Overcast(a, sky.weather(), std::clamp(sky.strength(), 0.0f, 1.0f));
   }
   return a;

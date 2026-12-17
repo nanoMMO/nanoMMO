@@ -366,6 +366,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land) {
   const Look look = LookOf(land);
   atmosphere_ = look.atmosphere;
   weather_->set_land(terrain, land);
+  blend_.Reset();
   const Vector4 ember = ColorNormalize(GetColor(BiomeOf(land).flakes().edge()));
   for (const Shader& shader : {cube_shader_, character_shader_}) {
     SetShaderValue(shader, GetShaderLocation(shader, "ember"), &ember,
@@ -441,8 +442,12 @@ void Renderer::Animate(float seconds) {
   if (fish_ && terrain_) {
     fish_->Update(seconds, *terrain_, camera_.position, figures_);
   }
+  // The weather eases from what it was into what was sent.
+  if (sky_) {
+    blend_.Update(seconds, *sky_);
+  }
   // Without the time of day, it's always noon for what glows.
-  protocol::Sky shown = sky_.value_or(protocol::Sky());
+  protocol::Sky shown = sky_ ? blend_.falling() : protocol::Sky();
   if (!sky_ || !showing_.day_night) {
     shown.set_day(0.5f);
   }
@@ -451,7 +456,8 @@ void Renderer::Animate(float seconds) {
   shown_ = shown;
   const Look look = LookOf(land_);
   atmosphere_ =
-      sky_ ? AtmosphereUnder(land_, *sky_, showing_) : look.atmosphere;
+      sky_ ? AtmosphereUnder(land_, blend_.coming(), showing_, blend_.going())
+           : look.atmosphere;
   atmosphere_.wetness = weather_->wetness();
   // A bolt lights up the sky, and everything under it, for a moment.
   const float flash = weather_->flash();
