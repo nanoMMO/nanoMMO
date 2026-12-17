@@ -10,9 +10,9 @@
 
 namespace nanommo {
 
-// Places as the protocol has them, in whole centimetres, which are a unit's x_cm
-// and z_cm from its world's origin and a Position from the land's middle. The
-// server keeps them in whole millimetres, and the client draws in metres.
+// Places as the protocol has them, in whole centimetres, which are a unit's
+// x_cm and z_cm from its world's origin and a Position from the land's middle.
+// The server keeps them in whole millimetres, and the client draws in metres.
 
 /// Whole centimetres in metres.
 constexpr float Metres(int32_t centimetres) {
