@@ -1,4 +1,4 @@
-#include "tools/spider/environment.h"
+#include "tools/reinforcement-learning/environment.h"
 
 #include <algorithm>
 #include <array>
@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-#include "common/spider/gait.h"
+#include "common/reinforcement-learning/gait.h"
 
 namespace nanommo {
 namespace {

@@ -1,12 +1,12 @@
-#ifndef NANOMMO_COMMON_SPIDER_BODY_H_
-#define NANOMMO_COMMON_SPIDER_BODY_H_
+#ifndef NANOMMO_COMMON_REINFORCEMENT_LEARNING_BODY_H_
+#define NANOMMO_COMMON_REINFORCEMENT_LEARNING_BODY_H_
 
 #include <mujoco/mujoco.h>
 
 #include <array>
 #include <span>
 
-#include "common/spider/model.h"
+#include "common/reinforcement-learning/model.h"
 
 namespace nanommo {
 
@@ -66,4 +66,4 @@ class SpiderBody {
 
 }  // namespace nanommo
 
-#endif  // NANOMMO_COMMON_SPIDER_BODY_H_
+#endif  // NANOMMO_COMMON_REINFORCEMENT_LEARNING_BODY_H_

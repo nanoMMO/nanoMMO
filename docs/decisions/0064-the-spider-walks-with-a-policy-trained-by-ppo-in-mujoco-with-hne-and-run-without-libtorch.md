@@ -50,7 +50,7 @@ threads. HNE's training, which needs LibTorch, builds when `NANOMMO_SPIDER_TRAIN
   Mac and none built for the browser. A policy of two small layers needs a matrix product and an
   activation, which `PolicyNet` does in a hundred lines.
 - **A reward for the command alone.** The first run, which walks on four legs and holds four up.
-  Each later run is in `docs/spider.md`, with what it taught.
+  Each later run is in `docs/ai/reinforcement-learning.md`, with what it taught.
 
 ## Consequences
 

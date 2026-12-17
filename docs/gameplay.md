@@ -25,7 +25,7 @@ head-sized skull, in an off white that the kind tints. A kind's look names the b
 item held in the right hand (drawn as a player's sword is) and the skill whose move it swings with.
 Skeletons play Strike's move once per swing, timed for the monster's own hit. Until 0.116.7 they were
 Quaternius's skeleton, a model with clips of its own. The Meadows have spiders too, whose eight legs
-the client walks with a gait and inverse kinematics of its own ([The spider](spider.md#in-the-game)).
+the client walks with a gait and inverse kinematics of its own ([Spiders](spiders.md)).
 
 | Kind | Level | Health | Experience | Damage | Swing, hit at | Reach | Sight | Leash | Wander | Gold |
 |---|---|---|---|---|---|---|---|---|---|---|

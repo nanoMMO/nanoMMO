@@ -1,4 +1,4 @@
-#include "common/spider/walker.h"
+#include "common/reinforcement-learning/walker.h"
 
 #include <mujoco/mujoco.h>
 
@@ -9,7 +9,7 @@
 #include <vector>
 
 #include "absl/log/check.h"
-#include "common/spider/gait.h"
+#include "common/reinforcement-learning/gait.h"
 #include "nlohmann/json.hpp"
 
 namespace nanommo {

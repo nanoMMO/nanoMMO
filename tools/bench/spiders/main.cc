@@ -1,7 +1,7 @@
 // What the game's spiders cost the client a frame, as the client walks them,
 // a crowd of spiders following figures round in circles, at 60 frames a
 // second, each walked by its legs' own controller.
-//   nanommo_spider_bench [spiders]
+//   nanommo_spiders_bench [spiders]
 
 #include <algorithm>
 #include <chrono>
@@ -19,7 +19,7 @@
 int main(int argc, char** argv) {
   int count = 16;
   if ((argc > 1 && !absl::SimpleAtoi(argv[1], &count)) || count < 1) {
-    std::cerr << "usage: nanommo_spider_bench [spiders]\n";
+    std::cerr << "usage: nanommo_spiders_bench [spiders]\n";
     return 2;
   }
   nanommo::Spiders spiders;

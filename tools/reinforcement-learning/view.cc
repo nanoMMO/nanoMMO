@@ -1,6 +1,6 @@
 // The spider's world, which MuJoCo simulates and raylib draws, each foot
 // green while it's down and red in the air. W A S D Q E command a policy.
-//   nanommo_spider_view [policy.json]
+//   nanommo_rl_view [policy.json]
 
 #include <mujoco/mujoco.h>
 #include <raylib.h>
@@ -16,8 +16,8 @@
 #include <string>
 
 #include "client/render/glsl.h"
-#include "common/spider/body.h"
-#include "common/spider/walker.h"
+#include "common/reinforcement-learning/body.h"
+#include "common/reinforcement-learning/walker.h"
 
 namespace nanommo {
 namespace {

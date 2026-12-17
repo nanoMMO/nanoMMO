@@ -1,8 +1,8 @@
 .DS_Store
 build/
 build-*/
-# The spider's training runs (tools/spider/train.cc), whose policy and
-# progress are copied into tools/spider/ when a run is kept.
+# The reinforcement learning runs (tools/reinforcement-learning/train.cc), whose
+# policy and progress are copied into tools/reinforcement-learning/ when a run is kept.
 runs/
 runs-*.log
 dist/
