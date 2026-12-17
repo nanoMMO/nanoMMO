@@ -862,10 +862,6 @@ msgstr ""
 msgid "From a trainer, at level $0. Ready again after $1 s."
 msgstr ""
 
-#: client/ui/hotbar.cc client/ui/menu.cc
-msgid "Space"
-msgstr ""
-
 #: client/ui/layout.cc
 msgid "Turn the phone"
 msgstr ""
@@ -1083,6 +1079,10 @@ msgid "Run"
 msgstr ""
 
 #: client/ui/menu.cc
+msgid "Space"
+msgstr ""
+
+#: client/ui/menu.cc
 msgid "Swing what you hold"
 msgstr ""
 
@@ -1160,6 +1160,10 @@ msgstr ""
 
 #: client/ui/menu.cc
 msgid "Settings"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Photo mode, the world without the interface"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -2892,6 +2896,20 @@ msgid_plural "$0 Pale Eels"
 msgstr[0] ""
 msgstr[1] ""
 
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 23"
+msgid "Greatsword"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 23"
+msgid "a Greatsword"
+msgid_plural "$0 Greatswords"
+msgstr[0] ""
+msgstr[1] ""
+
 #. A skill's name.
 #: data/skills.txtpb
 msgctxt "skill 1"
@@ -3400,6 +3418,12 @@ msgstr ""
 #: data/recipes.txtpb
 msgctxt "recipe 13"
 msgid "Render a Golden Eel"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 14"
+msgid "Forge a Greatsword"
 msgstr ""
 
 #. A faction's name, in Latin, which may stay as it is.

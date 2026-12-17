@@ -28,8 +28,8 @@ constexpr float kPlateHeight = 66.0f;
 
 // Close up on the face, a little from one side, as portraits are.
 constexpr Camera3D kPortraitCamera{
-    .position = {0.35f, 1.62f, 1.25f},
-    .target = {0.0f, 1.5f, 0.0f},
+    .position = {0.35f, 1.74f, 1.4f},
+    .target = {0.0f, 1.62f, 0.0f},
     .up = {0.0f, 1.0f, 0.0f},
     .fovy = 30.0f,
     .projection = CAMERA_PERSPECTIVE,
@@ -112,18 +112,6 @@ bool PlayerFrame::Draw(const std::vector<Figure>& figures,
   }
   DrawRing(draw, centre, radius);
 
-  // The level, on a gem at the portrait's foot.
-  const ImVec2 gem{centre.x + radius * 0.72f, centre.y + radius * 0.72f};
-  DrawDiamond(draw, gem, Ui(14.0f), colors::kWine, colors::kGold);
-  const std::string level = absl::StrCat(you->level);
-  ImFont* bold = GetFonts().bold;
-  const ImVec2 level_extent =
-      bold->CalcTextSizeA(Ui(14.0f), FLT_MAX, 0.0f, level.c_str());
-  DrawShadowedText(
-      draw, bold, Ui(14.0f),
-      {gem.x - level_extent.x / 2.0f, gem.y - level_extent.y / 2.0f},
-      colors::kGoldLight, level.c_str());
-
   // The name, and the bars beside the portrait.
   const float left = centre.x + radius + Ui(12.0f);
   const float right = plate_max.x - Ui(16.0f);
@@ -132,6 +120,7 @@ bool PlayerFrame::Draw(const std::vector<Figure>& figures,
                    colors::kGold, you->name.c_str());
   // Your guild, across from your name, as the target's level is.
   if (!you->guild.empty()) {
+    ImFont* bold = GetFonts().bold;
     const ImVec2 extent =
         bold->CalcTextSizeA(Ui(13.0f), FLT_MAX, 0.0f, you->guild.c_str());
     DrawShadowedText(draw, bold, Ui(13.0f),

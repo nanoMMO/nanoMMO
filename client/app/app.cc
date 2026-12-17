@@ -129,6 +129,9 @@ void App::Frame() {
     }
     Show(connection, terrain);
     windows_.Keys();
+    if (!Typing() && IsKeyPressed(KEY_Z)) {
+      photo_ = !photo_;
+    }
     windows_.Render(renderer_);
     player_frame_.Render(renderer_);
   } else if (!session_.entering()) {
@@ -205,7 +208,7 @@ void App::Draw() {
   if (now_.layout.portrait) {
     DrawSideways(static_cast<float>(GetTime()));
   }
-  gui_.End();
+  gui_.End(!photo_);
   EndDrawing();
 }
 

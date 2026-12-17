@@ -7,6 +7,24 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.37 (2026-12-17)
+
+Z turns on a photo mode, which hides the interface and shows the world alone, while the keys and
+the hotbar go on working, and Z again brings the interface back. The greatsword forged in the item
+short joins the game as an item, and the portrait, the minimap and the hotbar are plainer. This
+client and servers of 0.118.36 play together.
+
+- The help window's keys and getting-started.md list Z, with its Romanian line.
+- The Greatsword (item 23, "Spadon" in Romanian) has 30 damage, 2.6 m of reach and a 2.6 s swing,
+  rolls up to 8 more damage, and has a dark blade with an ember edge, a gold hilt and a red grip.
+  Weaponsmithing forges it at level 3 from an Ash Blade and 40 bones, and the Bone Colossus drops
+  one at a chance of 0.05.
+- The portrait at the top left frames the head lower, where its top was cut off, and leaves out the
+  level, which the characters at login and the level-up text still show.
+- The minimap marks north with a larger bold N, without the gem behind it.
+- The hotbar's slots leave out their keys, Space and 1 to 9, which the help window lists and a
+  skill's tooltip in the Skills window names.
+
 ## 0.118.36 (2026-12-17)
 
 The mouse wheel zooms the camera evenly in a browser, where a trackpad zoomed by leaps, and the

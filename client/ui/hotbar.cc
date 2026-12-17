@@ -440,13 +440,9 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
     }
 
     DrawSlot(draw, min, max, edge);
-    // The swing's on Space, and the number keys count from the next, with
-    // Shift for the row above, faint over an empty slot.
-    const std::string label = swing ? Tr("Space") : KeyLabel(slot);
+    // The slots carry no key labels, which the help's keys and a skill's
+    // tooltip give.
     if (skill == nullptr) {
-      DrawShadowedText(draw, GetFonts().bold, Ui(13.0f),
-                       {min.x + Ui(5.0f), min.y + Ui(2.0f)},
-                       Faded(colors::kMuted, 0.6f), label.c_str());
       ImGui::PopID();
       continue;
     }
@@ -467,9 +463,6 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
                             1.0f),
                    here.cooling);
     }
-    DrawShadowedText(draw, GetFonts().bold, Ui(13.0f),
-                     {min.x + Ui(5.0f), min.y + Ui(2.0f)}, colors::kPaper,
-                     label.c_str());
     if (clicked || (!swing && key == slot)) {
       used = skill->id();
     }

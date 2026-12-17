@@ -31,7 +31,7 @@ void SliderPercent(const char* label, float& value) {
 
 // The keys, and what each does, for the keys' page and the help's, translated
 // as they're shown. A key's letter is the same in any language.
-constexpr std::array<std::pair<const char*, const char*>, 22> kKeys = {{
+constexpr std::array<std::pair<const char*, const char*>, 23> kKeys = {{
     {N_("W A S D, or the arrows"), N_("Walk")},
     {N_("Shift"), N_("Run")},
     {N_("Space"), N_("Swing what you hold")},
@@ -50,6 +50,7 @@ constexpr std::array<std::pair<const char*, const char*>, 22> kKeys = {{
     {"P", N_("Your skills")},
     {"H", N_("Help")},
     {"O", N_("Settings")},
+    {"Z", N_("Photo mode, the world without the interface")},
     {N_("Enter"), N_("Chat")},
     {N_("Enter, then /g and a space"), N_("Talk to your guild")},
     {N_("Escape"), N_("Close what's open, or this menu")},

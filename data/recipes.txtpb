@@ -158,3 +158,15 @@ recipes {
   profession: ALCHEMY
   experience: 150
 }
+
+recipes {
+  id: 14
+  name: "Forge a Greatsword"
+  inputs { item: 6 count: 1 }
+  inputs { item: 3 count: 40 }
+  output { item: 23 count: 1 }
+  seconds: 20
+  level: 3
+  profession: WEAPONSMITHING
+  experience: 200
+}

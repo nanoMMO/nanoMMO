@@ -519,21 +519,20 @@ bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
   draw->AddCircle(centre, radius + Ui(1.0f), Faded(colors::kGoldLight, 0.25f),
                   0, Ui(1.0f));
   draw->AddCircle(centre, radius, Faded(colors::kNight, 0.95f), 0, Ui(1.8f));
-  // Notches every quarter, from north, and north's own gem with its letter.
+  // Notches every quarter, from north, and north's own letter in bold.
   for (int quarter = 0; quarter < 4; ++quarter) {
     const float bearing = static_cast<float>(quarter) * kPi / 2.0f - view.turn;
     const ImVec2 way{std::sin(bearing), -std::cos(bearing)};
     if (quarter == 0) {
       const ImVec2 at{centre.x + way.x * (radius + ring / 2.0f),
                       centre.y + way.y * (radius + ring / 2.0f)};
-      DrawDiamond(draw, at, Ui(10.0f), colors::kWine, colors::kGold);
-      ImFont* font = GetFonts().title;
-      const float letter = Ui(13.0f);
+      ImFont* font = GetFonts().bold;
+      const float letter = Ui(20.0f);
       const char* north = Tr("compass", "N");
       const ImVec2 extent = font->CalcTextSizeA(letter, FLT_MAX, 0.0f, north);
-      draw->AddText(font, letter,
-                    {at.x - extent.x / 2.0f, at.y - extent.y / 2.0f},
-                    colors::kGoldLight, north);
+      DrawShadowedText(draw, font, letter,
+                       {at.x - extent.x / 2.0f, at.y - extent.y / 2.0f},
+                       colors::kGoldLight, north);
       continue;
     }
     draw->AddLine({centre.x + way.x * radius, centre.y + way.y * radius},

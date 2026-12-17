@@ -17,7 +17,10 @@ class Gui {
   /// the player's own.
   void Begin(float player_scale = 1.0f);
 
-  void End();
+  /// Ends the frame's interface and draws it, or with `shown` false (photo
+  /// mode) ends it without drawing, so that its keys and buttons still work
+  /// while the screen shows the world alone.
+  void End(bool shown = true);
 
  private:
   /// Hands the GUI what fingers do, before rlImGui hands it the page's first

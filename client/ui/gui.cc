@@ -69,6 +69,12 @@ void Gui::Touch(const Fingers& fingers) {
   lifted_ = fingers.lifted();
 }
 
-void Gui::End() { rlImGuiEnd(); }
+void Gui::End(bool shown) {
+  if (shown) {
+    rlImGuiEnd();
+  } else {
+    ImGui::Render();
+  }
+}
 
 }  // namespace nanommo

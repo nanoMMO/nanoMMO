@@ -879,10 +879,6 @@ msgstr "Abilitate proprie. Gata din nou după $0 s."
 msgid "From a trainer, at level $0. Ready again after $1 s."
 msgstr "De la un antrenor, la nivelul $0. Gata din nou după $1 s."
 
-#: client/ui/hotbar.cc client/ui/menu.cc
-msgid "Space"
-msgstr "Space"
-
 #: client/ui/layout.cc
 msgid "Turn the phone"
 msgstr "Rotirea telefonului"
@@ -1101,6 +1097,10 @@ msgid "Run"
 msgstr "Alergare"
 
 #: client/ui/menu.cc
+msgid "Space"
+msgstr "Space"
+
+#: client/ui/menu.cc
 msgid "Swing what you hold"
 msgstr "Lovitură cu ce e în mână"
 
@@ -1179,6 +1179,10 @@ msgstr "Abilitățile"
 #: client/ui/menu.cc
 msgid "Settings"
 msgstr "Setări"
+
+#: client/ui/menu.cc
+msgid "Photo mode, the world without the interface"
+msgstr "Modul foto, lumea fără interfață"
 
 #: client/ui/menu.cc
 msgid "Enter"
@@ -2981,6 +2985,21 @@ msgstr[0] "o Anghilă palidă"
 msgstr[1] "$0 Anghile palide"
 msgstr[2] "$0 de Anghile palide"
 
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 23"
+msgid "Greatsword"
+msgstr "Spadon"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 23"
+msgid "a Greatsword"
+msgid_plural "$0 Greatswords"
+msgstr[0] "un Spadon"
+msgstr[1] "$0 Spadoane"
+msgstr[2] "$0 de Spadoane"
+
 #. A skill's name.
 #: data/skills.txtpb
 msgctxt "skill 1"
@@ -3501,6 +3520,12 @@ msgstr "Distilarea unei anghile de jar"
 msgctxt "recipe 13"
 msgid "Render a Golden Eel"
 msgstr "Topirea unei anghile aurii"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 14"
+msgid "Forge a Greatsword"
+msgstr "Făurirea unui spadon"
 
 #. A faction's name, in Latin, which may stay as it is.
 #: data/factions.txtpb

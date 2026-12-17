@@ -148,6 +148,8 @@ class App {
   int64_t corrected_at_ = 0;
   Vector3 keys_{0.0f, 0.0f, 0.0f};
   bool keys_run_ = false;
+  // Photo mode, which Z turns on and off: the world without the interface.
+  bool photo_ = false;
   // The monster the player picked, by its id, or in a duel, the player.
   uint32_t target_ = 0;
   uint32_t target_player_ = 0;

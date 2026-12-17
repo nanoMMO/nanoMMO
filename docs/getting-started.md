@@ -166,6 +166,7 @@ On a computer these keys play it, and Help (H) lists them in the game too.
 | P | Skills, which are dragged from there onto the hotbar |
 | H | Help |
 | O | Settings |
+| Z | Photo mode, which hides the interface and shows the world alone, and Z again brings it back |
 | Enter | The chat, with `/g` and a space first for the guild |
 | Escape | Closes what's open, or opens the menu, with Settings and Log out |
 | Dragging an item out of the bag | Throws it away |

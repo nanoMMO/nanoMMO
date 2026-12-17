@@ -144,6 +144,7 @@ kinds {
   loot { item: 7 chance: 0.5 }
   loot { item: 5 chance: 0.3 }
   loot { item: 11 chance: 0.3 }
+  loot { item: 23 chance: 0.05 }
   gold { min: 40 max: 90 }
   # It tries them in this order, those its phase uses: the storm first, as
   # soon as it's ready.

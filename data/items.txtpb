@@ -560,3 +560,34 @@ items {
     tint: 0x96F0BEFF
   }
 }
+
+# The greatsword forged in five edits for the item short (17 Dec 2026), longer
+# and slower than the Ash Blade, with a dark blade, an ember edge and a gold hilt.
+items {
+  id: 23
+  name: "Greatsword"
+  weapon {
+    reach: 2.6
+    swing_ms: 2600
+    hit_ms: 1200
+    damage: 30
+  }
+  equip { slot: SLOT_MAIN_HAND }
+  rolls { stat: STAT_DAMAGE min: 0 max: 8 }
+  look {
+    sword {
+      width: 0.16
+      swell: 0.25
+      point: 0.42
+      guard: 0.34
+      droop: 0.08
+      steel: 0x2A2430FF
+      edge: 0xFF6A2AFF
+      hilt: 0xE0A848FF
+      wrap: 0x9A1C1CFF
+    }
+    length: 2.2
+    grip: 0.1667
+    icon: 0xF715
+  }
+}
