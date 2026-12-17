@@ -166,6 +166,7 @@ reasons behind each design choice.
 - [Networking](docs/networking.md) explains how clients and servers exchange game messages.
 - [Saving players](docs/saving.md) follows player data through Redis and MySQL.
 - [Code style and checks](docs/checks.md) covers tests, static analysis, sanitizers and fuzzing.
+- [AI](docs/ai/README.md) covers the storyteller, the reinforcement learning that taught a spider to walk, and the plan for agents that change a world as it runs.
 - [Architecture decisions](docs/decisions/README.md) record the choices behind the game and their trade-offs.
 - [Postmortems](docs/postmortems/README.md) document failures and what was learned from them.
 

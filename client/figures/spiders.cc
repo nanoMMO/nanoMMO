@@ -25,7 +25,7 @@ constexpr int kLegs = 8;
 //
 // Where each leg's hip sits on the thorax, and the way the leg points, in
 // radians from straight ahead, to the left for the left legs, from L1 to L4
-// and then R1 to R4, as common/spider/model.cc has them.
+// and then R1 to R4, as common/reinforcement-learning/model.cc has them.
 struct Mount {
   float x;
   float y;

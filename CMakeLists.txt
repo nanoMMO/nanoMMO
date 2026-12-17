@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(nanommo VERSION 0.118.28 LANGUAGES CXX)
+project(nanommo VERSION 0.118.29 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -200,7 +200,8 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(entt)
 
-# MuJoCo, which the spider walks in. The patch makes it a static library
+# MuJoCo, the physics engine the reinforcement learning trains the spider in
+# (common/reinforcement-learning). The patch makes it a static library
 # everywhere, as it is in a browser, and it fetches its own libraries with
 # git. Its threads in a browser need headers GitHub Pages can't send.
 set(MUJOCO_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
@@ -235,10 +236,10 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(json)
 
 # Hades Neural Engine, which trains the spider's policy with PPO
-# (tools/spider/train.cc) and runs it in plain C++ (its PolicyNet, in
+# (tools/reinforcement-learning/train.cc) and runs it in plain C++ (its PolicyNet, in
 # hne_core). Training needs LibTorch, so it's built only when asked for.
-option(NANOMMO_SPIDER_TRAINING "Build the spider's trainer, with LibTorch" OFF)
-set(HNE_BUILD_TRAINING ${NANOMMO_SPIDER_TRAINING} CACHE BOOL "" FORCE)
+option(NANOMMO_RL_TRAINING "Build the reinforcement learning trainer, with LibTorch" OFF)
+set(HNE_BUILD_TRAINING ${NANOMMO_RL_TRAINING} CACHE BOOL "" FORCE)
 FetchContent_Declare(
   hne
   URL https://github.com/nenuadrian/hades-neural-engine/archive/4109a65f874a823680456fa25172195c7c631da7.tar.gz
@@ -408,7 +409,7 @@ endif()
 add_subdirectory(common/protocol)
 add_subdirectory(common/content)
 add_subdirectory(common/terrain)
-add_subdirectory(common/spider)
+add_subdirectory(common/reinforcement-learning)
 add_subdirectory(server)
 add_subdirectory(client)
 if(NOT NANOMMO_CLIENT_ONLY)
@@ -416,10 +417,11 @@ if(NOT NANOMMO_CLIENT_ONLY)
   add_subdirectory(tools/bot)
   add_subdirectory(tools/cheat)
   add_subdirectory(tools/cinema)
-  add_subdirectory(tools/spider)
+  add_subdirectory(tools/reinforcement-learning)
   # Programs of their own that link the client's library, nanommo_client_core.
   add_subdirectory(tools/sounds)
   add_subdirectory(tools/bench/client)
+  add_subdirectory(tools/bench/spiders)
 endif()
 if(NANOMMO_FUZZ)
   add_subdirectory(tools/fuzz)

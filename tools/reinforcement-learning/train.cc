@@ -1,6 +1,6 @@
 // Trains the spider's policy with HNE's PPO, ten spiders at a time on ten
 // threads, and writes it as JSON every two million steps and at the end.
-//   nanommo_spider_train <folder> [steps]
+//   nanommo_rl_train <folder> [steps]
 
 #include <chrono>
 #include <cstdint>
@@ -12,11 +12,11 @@
 #include <string>
 
 #include "hne/hne.hpp"
-#include "tools/spider/environment.h"
+#include "tools/reinforcement-learning/environment.h"
 
 int main(int argc, char** argv) {
   if (argc < 2) {
-    std::cerr << "usage: nanommo_spider_train <folder> [steps]\n";
+    std::cerr << "usage: nanommo_rl_train <folder> [steps]\n";
     return 2;
   }
   const std::filesystem::path out = argv[1];

@@ -26,11 +26,11 @@ sections:
         guide: island.md
         intro: The lands' ground, made from noise, and the walkable squares that monsters and bots find their ways over.
         headers: [common/terrain/*]
-      - page: spider
-        title: The spider
-        guide: spider.md
-        intro: The spider that learned to walk in MuJoCo, with its body, its gait and the policy that moves its legs.
-        headers: [common/spider/*]
+      - page: reinforcement-learning
+        title: Reinforcement learning
+        guide: ai/reinforcement-learning.md
+        intro: The spider that learned to walk in MuJoCo by reinforcement learning, with its body, its gait and the policy that moves its legs.
+        headers: [common/reinforcement-learning/*]
 
   - title: Servers
     summary: The world servers, the login server, the saver and the gateway in front of the browsers.

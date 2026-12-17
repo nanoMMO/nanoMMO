@@ -124,7 +124,7 @@ Start a world in another terminal.
 
 | To also have | Run |
 |---|---|
-| The storyteller's stories | `docker compose up -d --build storyteller`. More in [The storyteller](npcs.md#the-storyteller) |
+| The storyteller's stories | `docker compose up -d --build storyteller`. More in [The storyteller](ai/storyteller.md) |
 | A second world | `NANOMMO_WORLD=Frost NANOMMO_METRICS_PORT=9465 ./build/bin/nanommo_server 7787`. More in [Worlds](worlds.md) |
 | Ten bots, playing | `./build/bin/nanommo_bot localhost localhost 10 10`. More in [Monitoring](monitoring.md) |
 | Playing in a browser, online | `./build/bin/nanommo_gateway`, on port 8090, and the web build. More in [The client in a browser](web.md#online-through-the-gateway) |

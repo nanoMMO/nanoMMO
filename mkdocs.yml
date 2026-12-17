@@ -27,7 +27,7 @@ nav:
   - Client:
       - Graphics and sound: graphics.md
       - Cinema: cinema.md
-      - The spider: spider.md
+      - Spiders: spiders.md
       - In a browser: web.md
       - Phones: phones.md
       - Android: android.md
@@ -37,6 +37,11 @@ nav:
       - Accounts, logins and TLS: accounts.md
       - Saving and migrations: saving.md
       - The website: website.md
+  - AI:
+      - Overview: ai/README.md
+      - The storyteller: ai/storyteller.md
+      - Reinforcement learning: ai/reinforcement-learning.md
+      - Agents in the world: ai/agents.md
   - Operations:
       - Deployment: deployment.md
       - Monitoring: monitoring.md
@@ -114,6 +119,8 @@ extra:
       summary: How the client draws the game and plays its sound, in a window, in a browser or on a phone, in the languages it speaks.
     - title: Servers
       summary: The servers a player passes through on the way in, how they talk to the clients and where the players are saved.
+    - title: AI
+      summary: The language model behind the storyteller, the spider that learned to walk by reinforcement learning, and the plan for agents that change a world as it runs.
     - title: Operations
       summary: Putting the game on a server and watching it there, with its benchmarks and the postmortems of the times it broke.
     - title: Code

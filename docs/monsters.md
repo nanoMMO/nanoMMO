@@ -19,7 +19,7 @@ in [The world boss](gameplay.md#the-world-boss).
 | `level`, `max_health`, `experience` | server | The level sent with its name, its health, and the experience its killer gets |
 | `fight` | server | Reach, swing and hit times, damage, and in metres how far it sees, chases from its home (`leash`) and wanders |
 | `loot`, `gold` | server | Items it drops, each with a `chance` and a count from `min` to `max`, and gold from `min` to `max` |
-| `look` | client | Its `body` by name, `height`, `tint`, the item it `holds`, the skill it swings with (`swing`), `tower` (drawn in stones, without a body) or `spider` (walked on eight legs by the client's controller, see [The spider](spider.md#in-the-game)) |
+| `look` | client | Its `body` by name, `height`, `tint`, the item it `holds`, the skill it swings with (`swing`), `tower` (drawn in stones, without a body) or `spider` (walked on eight legs by the client's controller, see [Spiders](spiders.md)) |
 | `skills` | both | Telegraphed blows, below |
 | `phases` | both | The stages of a boss, below |
 | `respawn_ms` | server | How long it lies dead, 10 s when unset |

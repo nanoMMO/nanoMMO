@@ -1,5 +1,5 @@
-#ifndef NANOMMO_TOOLS_SPIDER_ENVIRONMENT_H_
-#define NANOMMO_TOOLS_SPIDER_ENVIRONMENT_H_
+#ifndef NANOMMO_TOOLS_REINFORCEMENT_LEARNING_ENVIRONMENT_H_
+#define NANOMMO_TOOLS_REINFORCEMENT_LEARNING_ENVIRONMENT_H_
 
 #include <array>
 #include <cstdint>
@@ -8,8 +8,8 @@
 #include <string>
 #include <vector>
 
-#include "common/spider/body.h"
-#include "common/spider/observation.h"
+#include "common/reinforcement-learning/body.h"
+#include "common/reinforcement-learning/observation.h"
 #include "hne/core/environment.hpp"
 
 namespace nanommo {
@@ -60,4 +60,4 @@ class SpiderEnvironment : public hne::IEnvironment {
 
 }  // namespace nanommo
 
-#endif  // NANOMMO_TOOLS_SPIDER_ENVIRONMENT_H_
+#endif  // NANOMMO_TOOLS_REINFORCEMENT_LEARNING_ENVIRONMENT_H_

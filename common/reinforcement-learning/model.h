@@ -1,5 +1,5 @@
-#ifndef NANOMMO_COMMON_SPIDER_MODEL_H_
-#define NANOMMO_COMMON_SPIDER_MODEL_H_
+#ifndef NANOMMO_COMMON_REINFORCEMENT_LEARNING_MODEL_H_
+#define NANOMMO_COMMON_REINFORCEMENT_LEARNING_MODEL_H_
 
 #include <array>
 #include <string>
@@ -29,4 +29,4 @@ std::string SpiderXml();
 
 }  // namespace nanommo
 
-#endif  // NANOMMO_COMMON_SPIDER_MODEL_H_
+#endif  // NANOMMO_COMMON_REINFORCEMENT_LEARNING_MODEL_H_

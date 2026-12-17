@@ -1,9 +1,9 @@
-#ifndef NANOMMO_COMMON_SPIDER_GAIT_H_
-#define NANOMMO_COMMON_SPIDER_GAIT_H_
+#ifndef NANOMMO_COMMON_REINFORCEMENT_LEARNING_GAIT_H_
+#define NANOMMO_COMMON_REINFORCEMENT_LEARNING_GAIT_H_
 
 #include <array>
 
-#include "common/spider/observation.h"
+#include "common/reinforcement-learning/observation.h"
 
 namespace nanommo {
 
@@ -29,4 +29,4 @@ std::array<bool, 8> PlannedDown(double phase, bool moving);
 
 }  // namespace nanommo
 
-#endif  // NANOMMO_COMMON_SPIDER_GAIT_H_
+#endif  // NANOMMO_COMMON_REINFORCEMENT_LEARNING_GAIT_H_

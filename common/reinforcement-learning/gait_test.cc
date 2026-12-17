@@ -1,4 +1,4 @@
-#include "common/spider/gait.h"
+#include "common/reinforcement-learning/gait.h"
 
 #include <array>
 

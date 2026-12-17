@@ -1,6 +1,6 @@
 // How each leg of a trained spider takes part as it walks, and how closely it
 // follows each command, on flat ground and on bumps of 4 cm.
-//   nanommo_spider_walk <policy.json>
+//   nanommo_rl_walk <policy.json>
 
 #include <array>
 #include <format>
@@ -11,9 +11,9 @@
 #include <utility>
 #include <vector>
 
-#include "common/spider/model.h"
+#include "common/reinforcement-learning/model.h"
 #include "hne/core/policy_net.hpp"
-#include "tools/spider/environment.h"
+#include "tools/reinforcement-learning/environment.h"
 
 namespace nanommo {
 namespace {
@@ -114,7 +114,7 @@ void Commands(const hne::PolicyNet& policy) {
 
 int main(int argc, char** argv) {
   if (argc != 2) {
-    std::cerr << "usage: nanommo_spider_walk <policy.json>\n";
+    std::cerr << "usage: nanommo_rl_walk <policy.json>\n";
     return 2;
   }
   const hne::PolicyNet policy = hne::PolicyNet::load(argv[1]);

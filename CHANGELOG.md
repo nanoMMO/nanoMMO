@@ -7,6 +7,24 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.29 (2026-12-17)
+
+The reinforcement learning goes by its name in the code and the docs, where it was called the spider,
+and the docs have a section on AI. The game plays as it did, and this client and servers of 0.118.28
+play together.
+
+- `common/spider` and `tools/spider` are `common/reinforcement-learning` and
+  `tools/reinforcement-learning`, which build `nanommo_rl`, `nanommo_rl_tests`, `nanommo_rl_view`,
+  `nanommo_rl_walk` and, with the `rl` preset (`NANOMMO_RL_TRAINING`) in place of `spider`,
+  `nanommo_rl_train`. The policy is in `tools/reinforcement-learning/policy.json`.
+- `nanommo_spider_bench`, which measures the game's spiders walked by hand in the client, is
+  `nanommo_spiders_bench` in `tools/bench/spiders`.
+- The docs' AI section has an overview, [The storyteller](docs/ai/storyteller.md), moved from the NPCs
+  page, [Reinforcement learning](docs/ai/reinforcement-learning.md), from the spider page, with a plan
+  for monsters that learn, and [Agents in the world](docs/ai/agents.md), the plan for a harness that
+  serves MCP, through which an agent or a swarm reads a world and adds quests, items and events while
+  it runs. How the client walks the game's spiders is in [Spiders](docs/spiders.md), under Client.
+
 ## 0.118.28 (2026-12-17)
 
 The light of the world, from a private live stream of 17 December, with light shafts from the sun, a

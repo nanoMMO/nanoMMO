@@ -237,7 +237,8 @@ post-processing. Until 0.118.27 they were string literals in the C++ files that 
 - `LoadGlslFiles(vertex, fragment)` loads a pair by their names through `LoadGlsl`, which heads
   them for a browser or Android, and takes raylib's own shader for a null name, as the
   post-processing does for its vertex shader. The renderer, the sky, the sea, the weather, the fx,
-  the post-processing and the spider viewer (`tools/spider/view.cc`) load theirs this way.
+  the post-processing and the reinforcement learning viewer (`tools/reinforcement-learning/view.cc`)
+  load theirs this way.
 - With `--watch`, the client reads the shaders from the `client/shaders` beside the content folder
   it watches, such as `data`, and looks at their modification times twice a second. Once a `.vert`
   or `.frag` there is saved, the renderer, the sky, the weather and the post-processing load theirs
