@@ -7,6 +7,13 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.39 (2026-12-17)
+
+The map counts its grid lines in whole steps, where it had counted them with a float, which
+clang-tidy turns down since adding a step at a time can drift. CI's clang-tidy stage passes again,
+which it had failed since 0.118.35. The lines are drawn where they were. This client and servers of
+0.118.38 play together.
+
 ## 0.118.38 (2026-12-17)
 
 The README's pictures and GIF show the game as it is now, with the interface of 0.118.35, the

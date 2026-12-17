@@ -11,6 +11,7 @@
 #include <numbers>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "absl/strings/str_cat.h"
@@ -609,8 +610,15 @@ float DrawGrid(ImDrawList* draw, ImVec2 min, ImVec2 max, const View& view,
   const float size = Ui(11.0f);
   const float thin = std::max(1.0f, Ui(1.0f));
   draw->PushClipRect(min, max, true);
-  for (float x = std::ceil((view.centre.x - seen) / step) * step;
-       x <= view.centre.x + seen; x += step) {
+  // The lines are counted in whole steps, which a float counter would drift
+  // from.
+  const auto lines = [&](float centre) {
+    return std::pair{static_cast<int>(std::ceil((centre - seen) / step)),
+                     static_cast<int>(std::floor((centre + seen) / step))};
+  };
+  const auto [first_x, last_x] = lines(view.centre.x);
+  for (int i = first_x; i <= last_x; ++i) {
+    const float x = static_cast<float>(i) * step;
     const float at = view.origin.x + (x - view.centre.x) * view.scale;
     if (!labels) {
       draw->AddLine({at, min.y}, {at, max.y}, line, thin);
@@ -620,8 +628,9 @@ float DrawGrid(ImDrawList* draw, ImVec2 min, ImVec2 max, const View& view,
     DrawShadowedText(draw, font, size, {at + Ui(3.0f), min.y + Ui(2.0f)}, label,
                      text.c_str());
   }
-  for (float z = std::ceil((view.centre.z - seen) / step) * step;
-       z <= view.centre.z + seen; z += step) {
+  const auto [first_z, last_z] = lines(view.centre.z);
+  for (int i = first_z; i <= last_z; ++i) {
+    const float z = static_cast<float>(i) * step;
     const float at = view.origin.y + (z - view.centre.z) * view.scale;
     if (!labels) {
       draw->AddLine({min.x, at}, {max.x, at}, line, thin);
