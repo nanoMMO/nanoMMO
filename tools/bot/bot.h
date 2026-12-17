@@ -110,18 +110,19 @@ class Bot {
   asio::steady_timer tick_timer_;
   std::mt19937 random_;
   bool udp_;
+  // Beside udp_, which keeps the bools together in memory.
+  bool udp_worlds_ = false;
+  bool connected_ = false;
   const Content& content_;
   std::string token_;
   std::array<char, 65536> buffer_;
   std::array<char, 2048> datagram_;
   FrameReader reader_;
   std::vector<int64_t> newest_;
-  bool udp_worlds_ = false;
   /// What's to be written, the one being written first.
   std::deque<std::string> outbox_;
   /// The keys the bot holds down, as it last sent them.
   protocol::Input keys_;
-  bool connected_ = false;
   std::string name_;
   float x_ = 0.0f;
   float z_ = 0.0f;

@@ -7,6 +7,16 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.30 (2026-12-17)
+
+The clang-tidy check in CI passes again, after code of the last streams had tripped it in three places.
+The game plays as it did, and this client and servers of 0.118.29 play together.
+
+- The client holds its hot reload by reference while a reload runs, and the weather copies a burst's
+  colour before reading it, which clang-tidy's check of optional values can follow.
+- The bot's flags sit together in `tools/bot/bot.h`, which takes the padding in a bot from 36 bytes to
+  the few that clang-tidy allows.
+
 ## 0.118.29 (2026-12-17)
 
 The reinforcement learning goes by its name in the code and the docs, where it was called the spider,

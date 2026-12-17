@@ -836,11 +836,13 @@ void Weather::DrawFlakes(const Camera3D& camera,
                               0.12f * std::cos(clock_ * 1.7f + phase)};
       Color own = GetColor(flakes_.colors(static_cast<int>(
           Hash(h, 8) % static_cast<uint32_t>(flakes_.colors_size()))));
-      if (burst.theme) {
+      // Checked as a copy, since clang-tidy's unchecked-optional-access loses
+      // track of a check on a field of the loop's burst.
+      if (const std::optional<Color> theme = burst.theme) {
         // From a third darker to a third lighter than who they came from.
         const float shade = Unit(Hash(h, 9)) * 2.0f - 1.0f;
-        own = shade < 0.0f ? ColorLerp(*burst.theme, BLACK, -shade / 3.0f)
-                           : ColorLerp(*burst.theme, WHITE, shade / 3.0f);
+        own = shade < 0.0f ? ColorLerp(*theme, BLACK, -shade / 3.0f)
+                           : ColorLerp(*theme, WHITE, shade / 3.0f);
       }
       const Color shaded =
           Shade({lit[0] * own.r / 255.0f, lit[1] * own.g / 255.0f,

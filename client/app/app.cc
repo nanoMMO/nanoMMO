@@ -88,10 +88,12 @@ void App::Frame() {
   FollowLanguage();
   WriteFrameRate();
   if (hot_reload_) {
-    if (std::optional<Reloaded> reloaded = hot_reload_->Poll(GetFrameTime())) {
+    // Held by reference, which Reload() leaves where it is.
+    HotReload& hot = *hot_reload_;
+    if (std::optional<Reloaded> reloaded = hot.Poll(GetFrameTime())) {
       Reload(*std::move(reloaded));
     }
-    if (hot_reload_->ShadersSaved(GetFrameTime())) {
+    if (hot.ShadersSaved(GetFrameTime())) {
       renderer_.Reshade(content_);
       post_.Reshade();
     }
