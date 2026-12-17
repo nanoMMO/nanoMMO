@@ -103,6 +103,8 @@ class Characters {
     /// model's bones.
     Model hull;
     bool dressed = false;
+    /// The build it was made in, which its garments thicken by.
+    std::optional<rig::Build> build;
     /// Drawn in the colour it's given, over its parts' own, as a monster is,
     /// in place of a player's skin and hair.
     bool tinted = false;
