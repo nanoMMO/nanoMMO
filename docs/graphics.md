@@ -1,5 +1,36 @@
 # Graphics and sound
 
+## Drawn from code
+
+The aim is for code to drive the whole graphics pipeline, from the characters and their animations
+to the buildings, the weapons and the rest of the game's assets, which come from maths and C++ in
+the repository in place of models, textures or animations made in an editor and downloaded. A shape
+is a handful of numbers in `data/`, such as a sword's blade length or a figure's limbs between the
+joints of the rig, which the client turns into meshes as it loads. A change to how the game looks is
+then a diff that's reviewed and tested like the rest of the code, while the desktop, browser and
+phone clients draw the world from the same files.
+
+The game started on downloaded models and moved off them, as Mixamo's characters left in 0.60.0,
+Quaternius's sword in 0.116.7, whose proportions the swords made in code still keep, and
+Quaternius's skeleton in 0.116.8.
+
+| Part | Built by | From |
+| --- | --- | --- |
+| Characters, skeletons, their builds, hair and moves | `client/figures/rig.cc`, `figures.cc`, `hair.cc`, `moves.cc` | `data/rig.txtpb`, `data/figures.txtpb`, a monster's body in `data/monsters.txtpb` ([Figures and the rig](characters.md)) |
+| Swords, flasks and bones | `client/figures/swords.cc` | An item's look in `data/items.txtpb` ([Swords](#swords)) |
+| Spiders | `client/figures/spiders.cc` | Legs and balls placed in code ([Spiders](spiders.md)) |
+| Skill effects | `client/figures/fx.cc` | The skill's fx in `data/skills.txtpb` ([Fx](#fx)) |
+| Terrain, its trees and rocks | `client/scenery/chunks.cc`, `trees.cc`, `rocks.cc` | A land in `data/world.txtpb` ([The world file](world.md)) |
+| Sea and fish | `client/scenery/sea.cc`, `fish.cc` | [Fish](island.md#fish) |
+| Towers, gates, standards, the palisade, campfires and lobbies | `client/scenery/` | `data/world.txtpb`, `data/campus.txtpb` |
+| Sky, sun, moon, clouds and weather | `client/scenery/sky.cc`, `weather.cc` | [The sky](#the-sky), [The weather](#the-weather) |
+| Panels, buttons, map and compass | `client/ui/theme.cc`, `map.cc`, `compass.cc` | Paths drawn through ImGui ([The interface](#the-interface)) |
+| Skill sounds and footsteps | `client/sound/synth.cc`, `foley.cc` | [Sound effects](#sound-effects) |
+
+The files that remain from outside the code are the interface's fonts (Alegreya Sans and Cinzel,
+under the SIL Open Font License), Font Awesome's icons, which rlImGui carries, and the Pixabay
+recordings of the music and the weather's sounds ([Music](#music), [The weather's sounds](#the-weathers-sounds)).
+
 ## Characters
 
 Players are drawn on a skeleton of our own, with an idle, walk, run, death and the skill moves (see

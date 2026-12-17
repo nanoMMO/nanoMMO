@@ -7,6 +7,24 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.36 (2026-12-17)
+
+The mouse wheel zooms the camera evenly in a browser, where a trackpad zoomed by leaps, and the
+README and the graphics docs say how far the game is drawn from code. This client and servers of
+0.118.35 play together.
+
+- In a browser, Emscripten's GLFW rounded a wheel event up to a whole notch, and raylib kept the
+  last event of a frame, which made a trackpad, sending many small events a second, zoom a tenth
+  closer on most frames. The client now reads the page's wheel events itself, counts about 100
+  pixels or three lines as a notch and adds up a frame's events.
+- Notches in followed by the same notches out bring the camera back to the distance it started at,
+  and the camera glides to the distance asked for over a fifth of a second in place of jumping.
+- The map's wheel zoom goes by the same reading, in parts of a notch.
+- The README has a section on driving the whole graphics pipeline from code, and the graphics docs
+  open with a table of what's built from code, from the characters and swords to the towers, the
+  palisade and the sky, with the files that are left, the fonts, the icons, the music and the
+  weather's sound effects.
+
 ## 0.118.35 (2026-12-17)
 
 The interface takes one look, in the shape and colours of its panels, with a Skills window that

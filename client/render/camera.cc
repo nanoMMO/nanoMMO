@@ -18,6 +18,10 @@ constexpr float kAboveGround = 1.0f;
 constexpr float kLowest = 5.0f * DEG2RAD;
 constexpr float kHighest = 80.0f * DEG2RAD;
 
+// How quickly it closes on the distance asked for, per second, which leaves a
+// twentieth of the way to go after a fifth of a second.
+constexpr float kGlide = 15.0f;
+
 }  // namespace
 
 Camera3D GameCamera() {
@@ -29,10 +33,11 @@ Camera3D GameCamera() {
 }
 
 void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
-                          const Terrain& terrain) {
+                          const Terrain& terrain, float seconds) {
   yaw_ += turn;
   pitch_ = std::clamp(pitch_ + tilt, kLowest, kHighest);
-  distance_ = std::clamp(distance_ * (1.0f - zoom), kNearest, kFarthest);
+  wanted_ = std::clamp(wanted_ * (1.0f - zoom), kNearest, kFarthest);
+  distance_ += (wanted_ - distance_) * (1.0f - std::exp(-kGlide * seconds));
 
   const Vector3 target{player.x, player.y + kChest, player.z};
   Vector3 position{target.x + distance_ * std::cos(pitch_) * std::sin(yaw_),

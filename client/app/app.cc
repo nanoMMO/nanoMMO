@@ -82,6 +82,7 @@ void App::Frame() {
              InterfaceScale(height, settings_.ui.scale, PixelsPerPoint()),
              now_.board, Lands()[land_].minimap);
   ReadTouch(now_.layout.controls);
+  ReadWheel();
   ReadTextFields();
   now_.escape = EscapePressed();
   session_.RunQueued();

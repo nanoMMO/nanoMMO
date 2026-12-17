@@ -17,6 +17,15 @@ void ReadTouch(const TouchControls& controls);
 /// The fingers, as this frame's ReadTouch found them.
 const Fingers& TouchFingers();
 
+/// Reads how far the mouse wheel, or two fingers on a trackpad, turned since
+/// the last frame. Once a frame, before the rest of the input is read.
+void ReadWheel();
+
+/// How far the wheel turned this frame, as ReadWheel found it, in notches,
+/// with a turn up and away from the player positive. A trackpad gives parts
+/// of a notch.
+float WheelMove();
+
 /// Whether the player is typing into a text field, such as the chat's, or the
 /// page's bar on a touch screen, which takes the keys from the game.
 bool Typing();

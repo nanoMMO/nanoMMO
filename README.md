@@ -35,6 +35,7 @@ Long-term questions:
  
 ## Contents
 
+- [Drawn from code](#drawn-from-code)
 - [Get started](#get-started)
 - [Architecture](#architecture)
 - [Observability](#observability)
@@ -91,6 +92,20 @@ Long-term questions:
     <td width="50%" align="center"><a href="docs/screens/help.webp"><img src="docs/screens/help.webp" alt="The game master’s chat commands in /help"></a><br><sub>The game master’s chat commands in /help</sub></td>
   </tr>
 </table>
+
+## Drawn from code
+
+I'm striving for code to drive the entire graphics pipeline, which means the characters and their
+animations, the buildings, the weapons and the rest of the assets come from maths and C++ in this
+repository, in place of models, textures and animations made in an editor and downloaded. The world
+in the pictures above is built that way, from a few numbers in `data/` that the client turns into
+meshes as it loads, such as a sword's blade and guard, the rig and limbs of a figure, or a town's
+palisade and campfires. I think this is worth doing because a change to how the game looks becomes a
+diff that's reviewed and tested like the rest of the code, and a look made of numbers is one an agent
+could write while a world runs, which is one of the long-term questions above. The game started on Mixamo's characters and
+Quaternius's sword and skeleton, which are all gone now, while the fonts, the icons, the music and
+the weather's sound effects are still files ([Drawn from code](docs/graphics.md#drawn-from-code)
+has the full list).
 
 ## Get started
 

@@ -17,6 +17,7 @@
 #include "absl/strings/substitute.h"
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
+#include "client/platform/input.h"
 #include "client/render/spread.h"
 #include "client/scenery/atmosphere.h"
 #include "client/ui/theme.h"
@@ -700,11 +701,13 @@ std::optional<Place> LandMap::DrawMap(const std::vector<Figure>& figures,
   const ImVec2 origin{(min.x + max.x) / 2, (min.y + max.y) / 2};
   const ImVec2 mouse = ImGui::GetMousePos();
   const bool hovered = ImGui::IsItemHovered();
-  if (const float wheel = ImGui::GetIO().MouseWheel; hovered && wheel != 0.0f) {
+  // The wheel as the input reads it, which counts a trackpad's small turns
+  // as parts of a notch in a browser too.
+  if (const float wheel = WheelMove(); hovered && wheel != 0.0f) {
     const float before = size * wide_ / (2.0f * half_);
     const Place under{.x = middle_.x + (mouse.x - origin.x) / before,
                       .z = middle_.z + (mouse.y - origin.y) / before};
-    wide_ = std::clamp(wide_ * (wheel > 0.0f ? 1.25f : 0.8f), 1.0f, kWidest);
+    wide_ = std::clamp(wide_ * std::pow(1.25f, wheel), 1.0f, kWidest);
     const float after = size * wide_ / (2.0f * half_);
     const float room = half_ - half_ / wide_;
     middle_ = {

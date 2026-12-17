@@ -17,9 +17,10 @@ class FollowCamera {
   static constexpr float kFarthest = 40.0f;
 
   /// Turns and tilts by the angles, in radians, and zooms in by the share of
-  /// the distance, then looks at the player from there.
+  /// the distance it's heading for, which it glides to over a few frames,
+  /// then looks at the player from there.
   void Update(Vector3 player, float turn, float tilt, float zoom,
-              const Terrain& terrain);
+              const Terrain& terrain, float seconds);
 
   /// Turns the keys' direction from the screen's to the world's, so that W
   /// always walks away from the camera.
@@ -31,7 +32,10 @@ class FollowCamera {
   float yaw_ = 0.0f;
   /// How far above the player it looks down from, in radians.
   float pitch_ = 30.0f * DEG2RAD;
+  /// How far from the player's chest it is, in metres, and how far the wheel
+  /// has asked it to be.
   float distance_ = 15.0f;
+  float wanted_ = 15.0f;
   Camera3D camera_ = GameCamera();
 };
 
