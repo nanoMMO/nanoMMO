@@ -7,6 +7,48 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.28 (2026-12-17)
+
+The light of the world, from a private live stream of 17 December, with light shafts from the sun, a
+softer, glowing light over the land, lava that moves and bubbles, weather that eases from one kind
+into the next, and plain clothes on characters who have nothing on. The protocol stays as it was,
+MySQL stays at V22, and the content hash leaves out the new `glow` of a biome and the `crust` of its
+sea, which the client alone draws, which lets this client and servers of 0.118.27 play together.
+
+- The sun casts light shafts past the trees, through mist and over the edges of hills, as a radial
+  blur of the frame's bright pixels towards where the sun is on screen, in a frame a quarter as wide
+  and high (`client/shaders/shafts.frag`). They fade out as the sun leaves the screen and as it sets
+  ([Post-processing](docs/graphics.md#post-processing)).
+- The world shader lights a pixel with a cool fill from the sky above and a warm bounce from the
+  ground below, blended by its normal, where it used to add one flat ambient colour, and the sun's
+  light wraps a little past the side turned to it. `Paint` (`client/scenery/daylight.h`) warms the
+  sunlight as the sun gets low and turns the night's fill blue.
+- Figures, monsters and trees have a rim of light along their edges, strongest with the sun low and
+  behind them, and figures and monsters a soft shine where the sun comes off them to the eye. Leaves
+  carry an alpha of 252, which marks them to the shader as bark's 253 does.
+- A haze gathers in hollows and with distance, and the fog and the haze take the sun's colour where
+  the camera looks towards it. The bloom's share, how far short of white a colour still blooms and
+  how wide it spreads come from the biome.
+- A biome's `glow` (26) in `data/world.txtpb` holds the strength of the rim, the bloom's `bloom`,
+  `soft_bloom` and `bloom_reach`, and the `haze` with its `haze_height`
+  ([Biomes](docs/world.md#biomes)).
+- Campfires, the glows of skills and a sea of lava light the ground and the figures near them, from
+  the eight point lights nearest the camera, with the campfires flickering out of step.
+- Lava has dark plates of crust that drift between seams glowing past white into the bloom, open
+  where the waves crest, bubbles that swell and burst in a spit of sparks, and heat that shimmers
+  over it in a pass of the post-processing. The Crypt's ooze takes a slower, greener scum. A sea's
+  `crust` (9) holds its numbers ([Island](docs/island.md)).
+- The weather eases from one kind into the next over 8 s, after a game master's `/weather` as well
+  as when the server turns it, with what falls from the old one thinning out before the new one
+  starts while the clouds, the fog, the light and the wind drift across (`SkyBlend` in
+  `client/scenery/weather.h`, [The weather](docs/graphics.md#the-weather)). The server already
+  ramped the strength of its own spells over 90 s.
+- A player or an NPC with nothing on the body or the legs wears the Linen Shirt in their colour and
+  the Cloth Trousers, drawn by the client, where they used to show bare skin
+  ([Figures](docs/graphics.md#figures)).
+- The Graphics settings gain Light shafts and Soft light (the haze and the point lights), both on,
+  and off on phones and in the browser, kept in `settings.txtpb` as fields 7 and 8.
+
 ## 0.118.27 (2026-12-16)
 
 More of the live stream of 16 December (https://www.youtube.com/watch?v=F3595hiEM8s), with the

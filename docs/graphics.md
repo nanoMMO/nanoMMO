@@ -57,7 +57,9 @@ parts rigidly, like a jointed doll. The content checks refuse a part on a joint 
   from before the choice has its id pick them (`FeaturesOf` in `common/content/figures.h`).
 - An item's look can have parts, worn over the figure in their own colours, or the player's colour
   for a dyed item such as the Linen Shirt (see [Items](gameplay.md#items)). The world sends what
-  each player wears.
+  each player wears. A player or an NPC with nothing on the body or the legs wears the Linen Shirt in
+  their colour and the Cloth Trousers there, drawn by the client alone, which keeps a new character,
+  a bot or a viewer in the stream's town out of bare skin.
 - NPCs take skin, hair and clothes from their kind in the NPCs file, and their build from the kind's
   id (see [NPCs](npcs.md)).
 - The cel shading outline uses a hull of the figure, the same parts with smooth normals, which keeps
@@ -453,7 +455,13 @@ the atmosphere from it each frame.
 ## The weather
 
 The server also sends the weather's kind, its strength (0 to 1 as it comes and goes) and the wind.
-The atmosphere turns greyer, darker and nearer under rain, darker in a storm, pale and close in mist,
+The server ramps the strength of its own spells up and down over 90 s, while a game master's
+`/weather` sets one at once, and the client eases both across over 8 s with `SkyBlend`
+(`client/scenery/weather.h`). It keeps the weather it shows apart from the one it was sent, and the
+going weather's clouds, fog and light fade into the coming one's over the whole ease, while what
+falls from the old one thins out over the first half before the new one starts in the second, which
+keeps rain from turning into snow in a single frame. Rain into a storm, and weather into or out of a
+clear sky, fade straight across, and the wind eases towards the one sent. The atmosphere turns greyer, darker and nearer under rain, darker in a storm, pale and close in mist,
 brown under ash and red under fire, with the clouds out and the sun dimmed. `Weather`
 (`client/scenery/weather.h`) draws what falls and glows, after the sea.
 
@@ -519,7 +527,34 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   channel, where raylib's render textures stop at white with eight bits. The bloom keeps what's past
   white at half size, halves it four more times down to 1/32 of the screen, and adds the levels back
   up from the smallest, spreading each over nine pixels as it doubles. A quarter of it goes over the
-  frame. raylib's example blurs the whole picture over the original, which washes it out.
+  frame by default, with each biome's `glow` in the [world file](world.md#biomes) setting its share,
+  how far short of white a colour still blooms (`soft_bloom`) and how wide it spreads
+  (`bloom_reach`), for a softer, wider glow. raylib's example blurs the whole picture over the
+  original, which washes it out.
+- Light shafts streak from the sun past the trees, through mist and over the edges of hills, as a
+  radial blur in `shafts.frag`. Each pixel of a frame a quarter as wide and high takes 64 steps of the
+  frame towards where the sun is on screen, keeping what's bright and near the sun and fading with
+  each step, and the combine shader adds it in the colour of the sunlight. They fade out as the sun
+  leaves the screen, over half a screen past its edge, and as it sets, which leaves the moon without
+  them.
+- The world shader lights a pixel with a fill from the sky above and the ground below, blended by its
+  normal, where it used to have one flat ambient colour. The sky's share is cool and turns blue at
+  night, and the ground's is warm with the sunlight it bounces up, which gives shadows a colour of
+  their own. `Paint` in `client/scenery/daylight.h` warms the sunlight as the sun gets low, and the
+  sun's light wraps a little past the side turned to it, which softens where light turns to shade.
+- Figures, monsters and trees have a rim of light along their edges, in the colour of the sun and the
+  sky, strongest with the sun behind them and when it's low, at the strength of the biome's
+  `glow.rim`, and figures and monsters a soft shine where the sun comes off them to the eye. Leaves
+  are marked by an alpha of 252 and bark by 253, which the shader reads.
+- A haze lies in hollows, thinning out to a third at the biome's `haze_height` over the sea and
+  gathering with distance, and the fog and the haze take the sunlight's colour where the eye looks
+  towards the sun, which gives distance layers of depth.
+- Campfires, the glows of skills and a sea of lava light the ground and the figures near them. The
+  eight point lights nearest the camera go to the world shader, each fading out over its reach and
+  wrapping a little round the side turned away, the campfires flickering out of step with each
+  other, and a glowing sea lights what's low beside it in the colour of its shallows.
+- All of it works with cel shading, which puts the rim and the shine in flat bands like the sun's
+  light.
 - Lava and ooze add emission to the sun's light, strongest at wave tops, which takes them past white
   to bloom, as the fx do. A colour past white is scaled down to white by its brightest channel,
   since clipping channels apart turns a bright orange yellow.
@@ -564,5 +599,7 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
 | Cel shading | off (a cartoon look is the player's choice) |
 | Anti-aliasing | on |
 | Shadows | on |
+| Light shafts | on, and off on phones and in the browser |
+| Soft light (the haze and the point lights) | on, and off on phones and in the browser |
 
 The client keeps them with the sound settings in `settings.txtpb` (see [Music](#music)).

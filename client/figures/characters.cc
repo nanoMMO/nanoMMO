@@ -397,8 +397,7 @@ const Characters::Weapon* Characters::SecondOf(const Figure& figure) const {
   return nullptr;
 }
 
-void Characters::Wear(uint32_t id, const items::Look& look,
-                      items::Slot slot) {
+void Characters::Wear(uint32_t id, const items::Look& look, items::Slot slot) {
   if (look.parts().empty()) {
     return;
   }
@@ -407,11 +406,10 @@ void Characters::Wear(uint32_t id, const items::Look& look,
     const float metre = 1.0f / character.scale;
     // Copies of the model, with the item's parts for meshes, so they move
     // with its bones.
-    Garment garment{
-        .model = character.model,
-        .hull = character.model,
-        .dyed = look.dyed(),
-        .slot = slot};
+    Garment garment{.model = character.model,
+                    .hull = character.model,
+                    .dyed = look.dyed(),
+                    .slot = slot};
     garment.model.meshes = static_cast<Mesh*>(MemAlloc(sizeof(Mesh)));
     garment.model.meshes[0] = Parts(character.model, parts, metre);
     garment.hull.meshes = static_cast<Mesh*>(MemAlloc(sizeof(Mesh)));

@@ -1441,6 +1441,14 @@ msgid "Shadows"
 msgstr "Umbre"
 
 #: client/ui/menu.cc
+msgid "Light shafts"
+msgstr "Raze de lumină"
+
+#: client/ui/menu.cc
+msgid "Soft light"
+msgstr "Lumină blândă"
+
+#: client/ui/menu.cc
 msgid "Anti-aliasing"
 msgstr "Margini netede"
 
