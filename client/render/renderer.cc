@@ -209,6 +209,31 @@ void SetAtmosphere(Shader shader, const Atmosphere& atmosphere) {
                  SHADER_UNIFORM_FLOAT);
   SetShaderValue(shader, GetShaderLocation(shader, "hazeHeight"),
                  &atmosphere.haze_height, SHADER_UNIFORM_FLOAT);
+  SetShaderValue(shader, GetShaderLocation(shader, "seaGlow"),
+                 atmosphere.sea_glow.data(), SHADER_UNIFORM_VEC3);
+}
+
+// The point lights nearest the eye, as many as the shader takes.
+void SetLights(Shader shader, std::vector<PointLight> lights, Vector3 eye) {
+  const auto nearer = [eye](const PointLight& a, const PointLight& b) {
+    return Vector3DistanceSqr(a.at, eye) < Vector3DistanceSqr(b.at, eye);
+  };
+  const int count = std::min(static_cast<int>(lights.size()), kPointLights);
+  std::partial_sort(lights.begin(), lights.begin() + count, lights.end(),
+                    nearer);
+  std::array<Vector4, kPointLights> places{};
+  std::array<Vector3, kPointLights> colors{};
+  for (int i = 0; i < count; ++i) {
+    const PointLight& light = lights[i];
+    places[i] = {light.at.x, light.at.y, light.at.z, light.reach};
+    colors[i] = {light.color[0], light.color[1], light.color[2]};
+  }
+  SetShaderValueV(shader, GetShaderLocation(shader, "lights"), places.data(),
+                  SHADER_UNIFORM_VEC4, kPointLights);
+  SetShaderValueV(shader, GetShaderLocation(shader, "lightColors"),
+                  colors.data(), SHADER_UNIFORM_VEC3, kPointLights);
+  SetShaderValue(shader, GetShaderLocation(shader, "lightCount"), &count,
+                 SHADER_UNIFORM_INT);
 }
 
 }  // namespace
@@ -439,11 +464,20 @@ void Renderer::Animate(float seconds) {
   if (adjust_) {
     adjust_(atmosphere_);
   }
-  const bool turns = sky_.has_value() && showing_.day_night &&
-                     BiomeOf(land_).has_night();
-  Paint(atmosphere_, BiomeOf(land_).glow(), turns ? Darkness(shown.day()) : 0.0f);
+  const bool turns =
+      sky_.has_value() && showing_.day_night && BiomeOf(land_).has_night();
+  Paint(atmosphere_, BiomeOf(land_).glow(),
+        turns ? Darkness(shown.day()) : 0.0f);
   if (!soft_light_) {
     atmosphere_.haze = 0.0f;
+  } else if (look.sea.emission > 0.0f) {
+    // A glowing sea lights its shores in the colour of its shallows.
+    constexpr float kSeaGlow = 0.5f;
+    const float glow = kSeaGlow * look.sea.emission;
+    atmosphere_.sea_glow = {
+        glow * static_cast<float>(look.sea.shallow.r) / 255.0f,
+        glow * static_cast<float>(look.sea.shallow.g) / 255.0f,
+        glow * static_cast<float>(look.sea.shallow.b) / 255.0f};
   }
 }
 
@@ -534,6 +568,25 @@ void Renderer::Draw() const {
   Clear();
   SetAtmosphere(cube_shader_, atmosphere);
   SetAtmosphere(character_shader_, atmosphere);
+  std::vector<PointLight> lights;
+  if (soft_light_ && terrain_) {
+    // The campfires flicker, each out of step with the others.
+    constexpr std::array<float, 3> kFire = {1.0f, 0.5f, 0.18f};
+    for (size_t i = 0; i < campfires_.size(); ++i) {
+      const float flicker =
+          2.2f +
+          0.25f * std::sin(clock_ * 9.0f + static_cast<float>(i) * 2.1f) +
+          0.15f * std::sin(clock_ * 23.0f + static_cast<float>(i));
+      lights.push_back({.at = Vector3Add(campfires_[i], {0.0f, 0.7f, 0.0f}),
+                        .color = {kFire[0] * flicker, kFire[1] * flicker,
+                                  kFire[2] * flicker},
+                        .reach = 8.0f});
+    }
+    fx_->Lights(*terrain_, lights);
+  }
+  for (const Shader& shader : {cube_shader_, character_shader_}) {
+    SetLights(shader, lights, camera_.position);
+  }
   // The figures and monsters, whose shader is theirs alone, have a rim and a
   // shine, where the world's shader leaves them to the trees' faces.
   SetShaderValue(character_shader_,

@@ -50,6 +50,12 @@ uniform float rimmed;
 // The haze in hollows, and how high over the sea it thins out to a third.
 uniform float haze;
 uniform float hazeHeight;
+// The point lights nearest the camera, where each is and how far it reaches,
+// and its colour, and the light a glowing sea casts on what's low beside it.
+uniform vec4 lights[8];
+uniform vec3 lightColors[8];
+uniform int lightCount;
+uniform vec3 seaGlow;
 uniform vec3 fogColor;
 uniform float fogNear;
 uniform float fogFar;
@@ -169,6 +175,23 @@ float Stone(vec3 facing) {
   return shade * (0.84 + 0.3 * grain);
 }
 
+// The light of fires and glows near the pixel, fading out to their reach,
+// and wrapping a little round the side turned away.
+vec3 Nearby(vec3 facing) {
+  vec3 sum = vec3(0.0);
+  for (int i = 0; i < 8; ++i) {
+    if (i >= lightCount) {
+      break;
+    }
+    vec3 apart = lights[i].xyz - world;
+    float far = length(apart);
+    float fall = clamp(1.0 - far / lights[i].w, 0.0, 1.0);
+    float turned = dot(facing, apart / max(far, 0.001)) * 0.6 + 0.4;
+    sum += lightColors[i] * fall * fall * max(turned, 0.0);
+  }
+  return sum + seaGlow * exp(-max(world.y, 0.0) / 1.2);
+}
+
 float Shadowed(vec3 facing, float towards) {
   return Clouded() * Blocked(facing, towards);
 }
@@ -203,7 +226,7 @@ void main() {
   }
   float up = facing.y * 0.5 + 0.5;
   vec3 fill = ambient * mix(groundTint, skyTint, up) + bounce * (1.0 - up);
-  vec3 light = fill + sunlight * sunlit + emission;
+  vec3 light = fill + sunlight * sunlit + emission + Nearby(facing);
   vec3 lit = colDiffuse.rgb * color.rgb * light;
   if (stone > 0.0 && extent.x > 0.0) {
     lit *= mix(1.0, Stone(facing), stone);

@@ -154,10 +154,10 @@ void Paint(Atmosphere& a, const world::Glow& glow, float night) {
   // How low the sun or the moon is, from high up to on the horizon.
   const float low = 1.0f - Smooth(0.05f, 0.5f, a.sun[1]);
   const float day = 1.0f - night;
-  a.sunlight = Mix(a.sunlight,
-                   {a.sunlight[0] * 1.3f, a.sunlight[1] * 1.05f,
-                    a.sunlight[2] * 0.75f},
-                   0.7f * low * day);
+  a.sunlight =
+      Mix(a.sunlight,
+          {a.sunlight[0] * 1.3f, a.sunlight[1] * 1.05f, a.sunlight[2] * 0.75f},
+          0.7f * low * day);
   a.sky_tint = Mix(Rgb{1.0f, 1.02f, 1.12f}, Rgb{0.8f, 0.92f, 1.35f}, night);
   a.ground_tint = {0.8f, 0.7f, 0.6f};
   a.bounce = Scale({a.sunlight[0], a.sunlight[1] * 0.85f, a.sunlight[2] * 0.6f},

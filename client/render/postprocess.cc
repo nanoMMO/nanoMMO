@@ -1,13 +1,13 @@
 #include "client/render/postprocess.h"
 
 #include <raylib.h>
+#include <raymath.h>
 #include <rlgl.h>
 
 #include <algorithm>
 #include <cmath>
 
 #include "client/render/glsl.h"
-#include "raymath.h"
 
 namespace nanommo {
 
@@ -136,7 +136,8 @@ void PostProcess::Resize(int width, int height) {
 
 void PostProcess::End() { EndTextureMode(); }
 
-void PostProcess::set_sun(const Camera3D& camera, const Atmosphere& atmosphere) {
+void PostProcess::set_sun(const Camera3D& camera,
+                          const Atmosphere& atmosphere) {
   shaft_light_ = {};
   bloom_ = atmosphere.bloom;
   soft_bloom_ = atmosphere.soft_bloom;
@@ -157,8 +158,9 @@ void PostProcess::set_sun(const Camera3D& camera, const Atmosphere& atmosphere) 
                            ? static_cast<float>(frame_.texture.width) /
                                  static_cast<float>(frame_.texture.height)
                            : 1.0f;
-  sun_ = {0.5f + Vector3DotProduct(sun, right) / facing / (tall * aspect) / 2.0f,
-          0.5f + Vector3DotProduct(sun, up) / facing / tall / 2.0f};
+  sun_ = {
+      0.5f + Vector3DotProduct(sun, right) / facing / (tall * aspect) / 2.0f,
+      0.5f + Vector3DotProduct(sun, up) / facing / tall / 2.0f};
   // Strongest with the sun on screen, fading out over half a screen past its
   // edge, and as it sets.
   const float past = std::max({-sun_.x, sun_.x - 1.0f, -sun_.y, sun_.y - 1.0f});

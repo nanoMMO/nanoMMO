@@ -890,6 +890,42 @@ void Fx::DrawSolid(const Terrain& terrain) const {
   }
 }
 
+void Fx::Lights(const Terrain& terrain, std::vector<PointLight>& lights) const {
+  constexpr float kReach = 6.0f;
+  constexpr float kBright = 1.6f;
+  for (const auto& [id, cast] : casts_) {
+    const skills::Skill& skill = skills_.at(cast.figure.to_skill);
+    for (const skills::Fx& fx : skill.look().fx()) {
+      if (fx.kind() != skills::Fx::GLOW) {
+        continue;
+      }
+      const float from = static_cast<float>(fx.from_ms()) / 1000.0f;
+      const float span = static_cast<float>(fx.for_ms()) / 1000.0f;
+      const float age = cast.clock - from;
+      if (age < 0.0f || age > span || span <= 0.0f) {
+        continue;
+      }
+      Vector3 at = cast.figure.position;
+      if (fx.at() == skills::Fx::TARGET) {
+        if (!cast.target) {
+          continue;
+        }
+        at = *cast.target;
+      }
+      at.y = terrain.Height(at.x, at.z) + std::max(fx.up(), 1.0f);
+      // Bright as it comes on, and fading out with it.
+      const float left = 1.0f - age / span;
+      const Color color = GetColor(fx.color());
+      lights.push_back(
+          {.at = at,
+           .color = {kBright * left * static_cast<float>(color.r) / 255.0f,
+                     kBright * left * static_cast<float>(color.g) / 255.0f,
+                     kBright * left * static_cast<float>(color.b) / 255.0f},
+           .reach = kReach});
+    }
+  }
+}
+
 void Fx::DrawLight(const Camera3D& camera, const Terrain& terrain,
                    const Atmosphere& atmosphere,
                    const Characters& characters) const {

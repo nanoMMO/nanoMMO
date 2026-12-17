@@ -58,7 +58,20 @@ struct Atmosphere {
   float bloom = 0.25f;
   float soft_bloom = 0.0f;
   float bloom_reach = 1.0f;
+  /// The light a glowing sea, such as lava, casts on what's low beside it.
+  std::array<float, 3> sea_glow = {};
 };
+
+/// A light that falls on what's near it, such as a campfire's or a skill's
+/// glow, out to `reach` metres.
+struct PointLight {
+  Vector3 at;
+  std::array<float, 3> color;
+  float reach;
+};
+
+/// How many of the point lights nearest the camera the world's shader takes.
+inline constexpr int kPointLights = 8;
 
 /// What a land's sea is made of: its colours, its waves and its light.
 struct Liquid {

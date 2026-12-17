@@ -302,8 +302,7 @@ void Menu::BuildSettings(Settings& settings, bool* reset_hotbar) {
       ImGui::Checkbox(TrLabel("Bloom"), &settings.graphics.bloom);
       ImGui::Checkbox(TrLabel("Cel shading"), &settings.graphics.cel_shading);
       ImGui::Checkbox(TrLabel("Shadows"), &settings.graphics.shadows);
-      ImGui::Checkbox(TrLabel("Light shafts"),
-                      &settings.graphics.light_shafts);
+      ImGui::Checkbox(TrLabel("Light shafts"), &settings.graphics.light_shafts);
       ImGui::Checkbox(TrLabel("Soft light"), &settings.graphics.soft_light);
       ImGui::Checkbox(TrLabel("Anti-aliasing"), &settings.graphics.antialias);
       ImGui::SeparatorText(
