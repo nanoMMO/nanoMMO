@@ -200,25 +200,38 @@ playing on two worlds.
 
 <table>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/item-1-989d5a0a8f.webp" width="48" alt="Sword"><br><sub>Sword</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/item-2-62710df2cb.webp" width="48" alt="Health Potion"><br><sub>Health Potion</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/item-3-88aeac24ef.webp" width="48" alt="Bone"><br><sub>Bone</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/item-4-df24ca3e9b.webp" width="48" alt="Leather Cap"><br><sub>Leather Cap</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-1-82cbcb9cbd.webp" width="48" alt="Sword"><br><sub>Sword</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-2-ddafe4b138.webp" width="48" alt="Health Potion"><br><sub>Health Potion</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-3-a29891f1db.webp" width="48" alt="Bone"><br><sub>Bone</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-4-fa55b2ea01.webp" width="48" alt="Leather Cap"><br><sub>Leather Cap</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/item-5-ebcd65b4f2.webp" width="48" alt="Leather Tunic"><br><sub>Leather Tunic</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/item-6-11ea7a32b0.webp" width="48" alt="Ash Blade"><br><sub>Ash Blade</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/item-7-cd96675a11.webp" width="48" alt="Ash Buckler"><br><sub>Ash Buckler</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/item-8-50f2eba172.webp" width="48" alt="Linen Shirt"><br><sub>Linen Shirt</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-5-e9bb273ac3.webp" width="48" alt="Leather Tunic"><br><sub>Leather Tunic</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-6-b79aba34c3.webp" width="48" alt="Ash Blade"><br><sub>Ash Blade</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-7-b642778ccd.webp" width="48" alt="Ash Buckler"><br><sub>Ash Buckler</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-8-c21d26f68a.webp" width="48" alt="Linen Shirt"><br><sub>Linen Shirt</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/item-9-b3cbf67c83.webp" width="48" alt="Cloth Trousers"><br><sub>Cloth Trousers</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/item-10-62ad049aad.webp" width="48" alt="Plain Shoes"><br><sub>Plain Shoes</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/item-11-cc1c75d903.webp" width="48" alt="Leather Boots"><br><sub>Leather Boots</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/item-12-273a2f1850.webp" width="48" alt="Bone Buckler"><br><sub>Bone Buckler</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-9-b747a457ee.webp" width="48" alt="Cloth Trousers"><br><sub>Cloth Trousers</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-10-0c687a9ae5.webp" width="48" alt="Plain Shoes"><br><sub>Plain Shoes</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-11-7b0e4545b8.webp" width="48" alt="Leather Boots"><br><sub>Leather Boots</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-12-af6758ac8b.webp" width="48" alt="Bone Buckler"><br><sub>Bone Buckler</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/item-13-faea67be92.webp" width="48" alt="Bone Sword"><br><sub>Bone Sword</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-13-aca90456a1.webp" width="48" alt="Bone Sword"><br><sub>Bone Sword</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-14-30e7054b8c.webp" width="48" alt="Minor Health Potion"><br><sub>Minor Health Potion</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-15-486cdfa699.webp" width="48" alt="Greater Health Potion"><br><sub>Greater Health Potion</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-16-2b0038f29b.webp" width="48" alt="Strength Potion"><br><sub>Strength Potion</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-17-b1a05bcdd8.webp" width="48" alt="Fishing Rod"><br><sub>Fishing Rod</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/icon-f578-3919266989.webp" width="48" alt="Minnow"><br><sub>Minnow</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/icon-f578-3919266989.webp" width="48" alt="Herring"><br><sub>Herring</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/icon-f578-3919266989.webp" width="48" alt="Golden Eel"><br><sub>Golden Eel</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/icon-f578-3919266989.webp" width="48" alt="Ember Eel"><br><sub>Ember Eel</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/icon-f578-3919266989.webp" width="48" alt="Pale Eel"><br><sub>Pale Eel</sub></td>
   </tr>
 </table>
 
@@ -226,19 +239,19 @@ playing on two worlds.
 
 <table>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/monsters-0-168d16319f.webp" height="96" alt="Skeleton"><br><sub>Skeleton</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/monsters-1-656f571a66.webp" height="96" alt="Ash Skeleton"><br><sub>Ash Skeleton</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/monsters-2-201ac92648.webp" height="96" alt="Crypt Skeleton"><br><sub>Crypt Skeleton</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/monsters-0-47fe2e3860.webp" height="96" alt="Skeleton"><br><sub>Skeleton</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/monsters-1-75bd6ab715.webp" height="96" alt="Ash Skeleton"><br><sub>Ash Skeleton</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/monsters-2-11f8b2c05f.webp" height="96" alt="Crypt Skeleton"><br><sub>Crypt Skeleton</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/monsters-3-22ebd95be3.webp" height="96" alt="Bone Colossus"><br><sub>Bone Colossus</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/monsters-4-42543318f1.webp" height="96" alt="Warden of Mars"><br><sub>Warden of Mars</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/monsters-5-8df4fa4768.webp" height="96" alt="Guardian"><br><sub>Guardian</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/monsters-3-e505017b36.webp" height="96" alt="Bone Colossus"><br><sub>Bone Colossus</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/monsters-4-a151e32b7d.webp" height="96" alt="Warden of Mars"><br><sub>Warden of Mars</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/monsters-5-b785a4d626.webp" height="96" alt="Guardian"><br><sub>Guardian</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/monsters-6-97b73c5dbd.webp" height="96" alt="Tower"><br><sub>Tower</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/monsters-7-fdf312fac3.webp" height="96" alt="Spider"><br><sub>Spider</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/monsters-8-d6171b7e32.webp" height="96" alt="Brood Mother"><br><sub>Brood Mother</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/monsters-6-9cd89212ff.webp" height="96" alt="Tower"><br><sub>Tower</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/monsters-7-feee2830cc.webp" height="96" alt="Spider"><br><sub>Spider</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/monsters-8-16ae4a6acd.webp" height="96" alt="Brood Mother"><br><sub>Brood Mother</sub></td>
   </tr>
 </table>
 
@@ -246,19 +259,19 @@ playing on two worlds.
 
 <table>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/npcs-0-de9d27fd2d.webp" height="96" alt="Guard"><br><sub>Guard</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/npcs-1-8d820faa6f.webp" height="96" alt="Merchant"><br><sub>Merchant</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/npcs-2-08ff3b27f6.webp" height="96" alt="Healer"><br><sub>Healer</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/npcs-0-f969657496.webp" height="96" alt="Guard"><br><sub>Guard</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/npcs-1-4150eb0ac7.webp" height="96" alt="Merchant"><br><sub>Merchant</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/npcs-2-b38f80fad2.webp" height="96" alt="Healer"><br><sub>Healer</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/npcs-3-b6798da081.webp" height="96" alt="Ash Warden"><br><sub>Ash Warden</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/npcs-4-10a054d44c.webp" height="96" alt="Storyteller"><br><sub>Storyteller</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/npcs-5-23fee995c3.webp" height="96" alt="Trainer"><br><sub>Trainer</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/npcs-3-14520bc7a2.webp" height="96" alt="Ash Warden"><br><sub>Ash Warden</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/npcs-4-bf60ea2f14.webp" height="96" alt="Storyteller"><br><sub>Storyteller</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/npcs-5-5c2c4605d2.webp" height="96" alt="Trainer"><br><sub>Trainer</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/npcs-6-e6d4b812c8.webp" height="96" alt="Herald of Concordia"><br><sub>Herald of Concordia</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/npcs-7-318b6fb237.webp" height="96" alt="Herald of Fortuna"><br><sub>Herald of Fortuna</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/npcs-8-fe627cfc27.webp" height="96" alt="Herald of Victoria"><br><sub>Herald of Victoria</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/npcs-6-b8e5bc5773.webp" height="96" alt="Herald of Concordia"><br><sub>Herald of Concordia</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/npcs-7-999cc09a80.webp" height="96" alt="Herald of Fortuna"><br><sub>Herald of Fortuna</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/npcs-8-36b20397a1.webp" height="96" alt="Herald of Victoria"><br><sub>Herald of Victoria</sub></td>
   </tr>
 </table>
 
@@ -266,28 +279,34 @@ playing on two worlds.
 
 <table>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/skill-1-still-46ae29137c.webp" width="128" alt="Thrust"><br><sub>Thrust</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/skill-2-still-67ed5e6ed0.webp" width="128" alt="Kick"><br><sub>Kick</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/skill-3-still-3e95312378.webp" width="128" alt="Second Wind"><br><sub>Second Wind</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/skill-4-still-ade4586ab3.webp" width="128" alt="Whirlwind"><br><sub>Whirlwind</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-1-still-b10845129a.webp" width="128" alt="Thrust"><br><sub>Thrust</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-2-still-cc2cca06a0.webp" width="128" alt="Kick"><br><sub>Kick</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-3-still-f61985e8b9.webp" width="128" alt="Second Wind"><br><sub>Second Wind</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-4-still-cceb0ef781.webp" width="128" alt="Whirlwind"><br><sub>Whirlwind</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/skill-5-still-d1b6566cee.webp" width="128" alt="Strike"><br><sub>Strike</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/skill-6-still-2a976a52cd.webp" width="128" alt="Earthsplitter"><br><sub>Earthsplitter</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/skill-7-still-470a051d78.webp" width="128" alt="Frost Nova"><br><sub>Frost Nova</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/skill-8-still-0673c7bc62.webp" width="128" alt="Searing Arc"><br><sub>Searing Arc</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-5-still-40b368ad58.webp" width="128" alt="Strike"><br><sub>Strike</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-6-still-9079742b71.webp" width="128" alt="Earthsplitter"><br><sub>Earthsplitter</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-7-still-79bff47aad.webp" width="128" alt="Frost Nova"><br><sub>Frost Nova</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-8-still-104ea4da89.webp" width="128" alt="Searing Arc"><br><sub>Searing Arc</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/skill-9-still-774d4db885.webp" width="128" alt="Stormcaller"><br><sub>Stormcaller</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/skill-10-still-7b9ec6f297.webp" width="128" alt="Phantom Rush"><br><sub>Phantom Rush</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/skill-11-still-b303c8182e.webp" width="128" alt="Tempest Flurry"><br><sub>Tempest Flurry</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/skill-12-still-5f54766d8d.webp" width="128" alt="Skyrend"><br><sub>Skyrend</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-9-still-c792138697.webp" width="128" alt="Stormcaller"><br><sub>Stormcaller</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-10-still-ca79d54ab5.webp" width="128" alt="Phantom Rush"><br><sub>Phantom Rush</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-11-still-280830f069.webp" width="128" alt="Tempest Flurry"><br><sub>Tempest Flurry</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-12-still-1ddb602a7c.webp" width="128" alt="Skyrend"><br><sub>Skyrend</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/skill-13-still-503274799c.webp" width="128" alt="Cyclone"><br><sub>Cyclone</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/skill-14-still-0d66f9e72c.webp" width="128" alt="Severing Moon"><br><sub>Severing Moon</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/skill-15-still-402fc390c3.webp" width="128" alt="Return Cut"><br><sub>Return Cut</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/skill-16-still-28b6f4ed9f.webp" width="128" alt="Overhead Cut"><br><sub>Overhead Cut</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-13-still-53d6e8eedd.webp" width="128" alt="Cyclone"><br><sub>Cyclone</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-14-still-80542c7bac.webp" width="128" alt="Severing Moon"><br><sub>Severing Moon</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-15-still-e5fd66b799.webp" width="128" alt="Return Cut"><br><sub>Return Cut</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-16-still-2662e71efe.webp" width="128" alt="Overhead Cut"><br><sub>Overhead Cut</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-17-still-41382b6f67.webp" width="128" alt="Cast a Line"><br><sub>Cast a Line</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-18-still-a5db880aa0.webp" width="128" alt="Wait for a Bite"><br><sub>Wait for a Bite</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-19-still-95e307f612.webp" width="128" alt="Feel a Bite"><br><sub>Feel a Bite</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-20-still-c6d634b737.webp" width="128" alt="Reel In"><br><sub>Reel In</sub></td>
   </tr>
 </table>
 
@@ -295,10 +314,51 @@ playing on two worlds.
 
 <table>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/land-0-f148cc516a.webp" width="144" alt="Meadows"><br><sub>Meadows</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/land-1-b1f035f58d.webp" width="144" alt="Ashlands"><br><sub>Ashlands</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/land-2-ca191516b2.webp" width="144" alt="Crypt"><br><sub>Crypt</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/40e29dbc0d27499d846dc0ac59ca97f49a1245eb/catalogue/land-3-c9f14df37a.webp" width="144" alt="Campus Martius"><br><sub>Campus Martius</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/land-0-b3fcab9b09.webp" width="144" alt="Meadows"><br><sub>Meadows</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/land-1-de2df77536.webp" width="144" alt="Ashlands"><br><sub>Ashlands</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/land-2-e4b8b6acdd.webp" width="144" alt="Crypt"><br><sub>Crypt</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/land-3-e3a9a801b2.webp" width="144" alt="Campus Martius"><br><sub>Campus Martius</sub></td>
+  </tr>
+</table>
+
+### Character previews
+
+<table>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-0-35fb6ed9a1.webp" height="96" alt="Slight, Short"><br><sub>Slight, Short</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-1-d35c9760f4.webp" height="96" alt="Slight, Long"><br><sub>Slight, Long</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-2-5bfcfe6faa.webp" height="96" alt="Slight, Tied back"><br><sub>Slight, Tied back</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-3-9db1af3ba2.webp" height="96" alt="Slight, Short, with a beard"><br><sub>Slight, Short, with a beard</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-4-6b57012ddf.webp" height="96" alt="Slight, Bald, with a beard"><br><sub>Slight, Bald, with a beard</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-5-580c7f9d8b.webp" height="96" alt="Slight, Bald"><br><sub>Slight, Bald</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-6-0ed7a57338.webp" height="96" alt="Broad, Short"><br><sub>Broad, Short</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-7-5ded938655.webp" height="96" alt="Broad, Long"><br><sub>Broad, Long</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-8-ef82882d2c.webp" height="96" alt="Broad, Tied back"><br><sub>Broad, Tied back</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-9-1ea5c56638.webp" height="96" alt="Broad, Short, with a beard"><br><sub>Broad, Short, with a beard</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-10-17b7b43f49.webp" height="96" alt="Broad, Bald, with a beard"><br><sub>Broad, Bald, with a beard</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-11-855be721fd.webp" height="96" alt="Broad, Bald"><br><sub>Broad, Bald</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-12-50b9fc5331.webp" height="96" alt="Strong, Short"><br><sub>Strong, Short</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-13-6757c063da.webp" height="96" alt="Strong, Long"><br><sub>Strong, Long</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-14-ace6b9ba63.webp" height="96" alt="Strong, Tied back"><br><sub>Strong, Tied back</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-15-ecae49600f.webp" height="96" alt="Strong, Short, with a beard"><br><sub>Strong, Short, with a beard</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-16-49115b1f59.webp" height="96" alt="Strong, Bald, with a beard"><br><sub>Strong, Bald, with a beard</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-17-31e1d7fa43.webp" height="96" alt="Strong, Bald"><br><sub>Strong, Bald</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-18-63fff3c2ee.webp" height="96" alt="Heavy, Short"><br><sub>Heavy, Short</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-19-351c08b7a6.webp" height="96" alt="Heavy, Long"><br><sub>Heavy, Long</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-20-a18dbfa283.webp" height="96" alt="Heavy, Tied back"><br><sub>Heavy, Tied back</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-21-c2be2e618c.webp" height="96" alt="Heavy, Short, with a beard"><br><sub>Heavy, Short, with a beard</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-22-d3588aa3a5.webp" height="96" alt="Heavy, Bald, with a beard"><br><sub>Heavy, Bald, with a beard</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-23-842bf646a6.webp" height="96" alt="Heavy, Bald"><br><sub>Heavy, Bald</sub></td>
   </tr>
 </table>
 
