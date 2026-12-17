@@ -154,10 +154,18 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
   std::map<uint32_t, Figure> npcs;
   std::vector<Figure> figures;
   const auto& death = content_.rig.death().keys();
-  const float fallen =
-      (death.empty() ? 0.0f
-                     : static_cast<float>(death.rbegin()->at_ms()) / 1000.0f) +
-      kLieStill;
+  // A body crumbles as it falls, from a moment in until a moment after it
+  // lands, scattering its flakes as it starts.
+  const float fall =
+      death.empty() ? 0.0f
+                    : static_cast<float>(death.rbegin()->at_ms()) / 1000.0f;
+  const auto crumbled = [&](const Figure& figure) {
+    return figure.to == protocol::MOTION_DEAD && !figure.tower
+               ? std::clamp((figure.to_time - kCrumbleFrom) /
+                                (fall + kLieStill - kCrumbleFrom),
+                            0.0f, 1.0f)
+               : 0.0f;
+  };
   for (const protocol::Player& player : world.players()) {
     Figure figure =
         Follow(players_, player, player.skill(), player.casts(), seconds);
@@ -181,6 +189,7 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
         player.has_looks()
             ? std::optional(FeaturesOf(content_.figures, player.looks()))
             : std::nullopt;
+    figure.dissolve = crumbled(figure);
     players[player.id()] = figure;
     figures.push_back(std::move(figure));
   }
@@ -207,10 +216,7 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
     if (figure.faction_color.a != 0) {
       figure.color = figure.faction_color;
     }
-    figure.dissolve =
-        figure.to == protocol::MOTION_DEAD && !figure.tower
-            ? std::clamp((figure.to_time - fallen) / kCrumble, 0.0f, 1.0f)
-            : 0.0f;
+    figure.dissolve = crumbled(figure);
     monsters[monster.id()] = figure;
     figures.push_back(std::move(figure));
   }

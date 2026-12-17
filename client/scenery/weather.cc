@@ -373,12 +373,14 @@ void Weather::set_land(const Terrain& terrain, int land) {
   bursts_.clear();
 }
 
-void Weather::Scatter(Vector3 at, float radius, float height) {
+void Weather::Scatter(Vector3 at, float radius, float height,
+                      std::optional<Color> theme) {
   bursts_.push_back({.at = at,
                      .radius = radius,
                      .height = height,
                      .start = clock_,
-                     .seed = Hash(seed_, ++scattered_)});
+                     .seed = Hash(seed_, ++scattered_),
+                     .theme = theme});
 }
 
 void Weather::Update(float seconds, const protocol::Sky& sky, bool on,
@@ -832,8 +834,14 @@ void Weather::DrawFlakes(const Camera3D& camera,
                           from.y + 0.8f * t - 0.3f * t * t,
                           from.z + puff * std::sin(turn) + gust.y * drift +
                               0.12f * std::cos(clock_ * 1.7f + phase)};
-      const Color own = GetColor(flakes_.colors(static_cast<int>(
+      Color own = GetColor(flakes_.colors(static_cast<int>(
           Hash(h, 8) % static_cast<uint32_t>(flakes_.colors_size()))));
+      if (burst.theme) {
+        // From a third darker to a third lighter than who they came from.
+        const float shade = Unit(Hash(h, 9)) * 2.0f - 1.0f;
+        own = shade < 0.0f ? ColorLerp(*burst.theme, BLACK, -shade / 3.0f)
+                           : ColorLerp(*burst.theme, WHITE, shade / 3.0f);
+      }
       const Color shaded =
           Shade({lit[0] * own.r / 255.0f, lit[1] * own.g / 255.0f,
                  lit[2] * own.b / 255.0f},

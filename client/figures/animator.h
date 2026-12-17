@@ -136,7 +136,11 @@ class Animator {
 
   static constexpr float kTurnRate = 4.0f * std::numbers::pi_v<float>;
 
-  static constexpr float kLieStill = 0.5f;
+  /// A body starts crumbling this long into its fall, and is gone this long
+  /// after it lands, as a player's or a monster's.
+  static constexpr float kCrumbleFrom = 0.15f;
+  static constexpr float kLieStill = 0.3f;
+  /// How long a player who logs out takes to crumble away.
   static constexpr float kCrumble = 1.0f;
 
   std::vector<Figure> Update(const protocol::World& world, float seconds);

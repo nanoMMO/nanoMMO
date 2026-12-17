@@ -403,14 +403,20 @@ void Renderer::set_figures(std::vector<Figure> figures) {
 void Renderer::Scatter(const Figure& figure) {
   const float height =
       figure.monster && figure.height > 0.0f ? figure.height : 1.8f;
+  // In the colours of who they come from, as the figure is drawn.
+  const Color theme = figure.monster || figure.npc ? figure.color
+                      : figure.features && figure.features->shirt
+                          ? ShirtColor(*figure.features->shirt)
+                          : PlayerColor(figure.id);
+  // A body falling is still about as tall as it stands, leaning back.
   if (figure.to != protocol::MOTION_DEAD) {
-    weather_->Scatter(figure.position, 0.17f * height, height);
+    weather_->Scatter(figure.position, 0.17f * height, height, theme);
     return;
   }
   const Vector3 ahead = {std::sin(figure.yaw), 0.0f, std::cos(figure.yaw)};
   weather_->Scatter(
-      Vector3Subtract(figure.position, Vector3Scale(ahead, 0.3f * height)),
-      0.4f * height, 0.3f * height);
+      Vector3Subtract(figure.position, Vector3Scale(ahead, 0.15f * height)),
+      0.3f * height, 0.7f * height, theme);
 }
 
 void Renderer::set_cel_shading(bool on) {

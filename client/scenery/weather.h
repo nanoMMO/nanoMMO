@@ -90,7 +90,10 @@ class Weather {
   void Update(float seconds, const protocol::Sky& sky, bool on,
               const Camera3D& camera);
 
-  void Scatter(Vector3 at, float radius, float height);
+  /// Throws off a burst of the land's flakes, in the colours of who they come
+  /// from where `theme` gives one, lighter and darker by the flake.
+  void Scatter(Vector3 at, float radius, float height,
+               std::optional<Color> theme = std::nullopt);
 
   /// Inside BeginMode3D, after what's solid and the sea, as it's all
   /// see-through.
@@ -119,6 +122,7 @@ class Weather {
     float height = 0.0f;
     float start = 0.0f;
     uint32_t seed = 0;
+    std::optional<Color> theme;
   };
 
   void DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
