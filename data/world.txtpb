@@ -368,6 +368,18 @@ biomes {
     wavelength: 12
     pace: 0.25
     emission: 0.35
+    # Dark plates of crust drifting on it, with seams of molten rock between
+    # them that glow past white, bubbles that burst, and heat that shimmers.
+    crust {
+      color: 0x2A1C18FF
+      size: 3.5
+      seam: 0xFFB040FF
+      glow: 2.6
+      seam_width: 0.3
+      drift: 0.12
+      bubbles: 0.3
+      haze: 0.8
+    }
   }
   underfoot { sand: GROUND_ASH grass: GROUND_ASH rock: GROUND_ROCK snow: GROUND_ASH }
   catches { item: 21 weight: 1 level: 1 experience: 40 }
@@ -417,6 +429,17 @@ biomes {
     pace: 0.4
     glint: 0.3
     emission: 0.3
+    # A green scum in smaller plates, drifting slower, and a bubble now and
+    # then, without the heat.
+    crust {
+      color: 0x1C3428E0
+      size: 2.5
+      seam: 0x8CFFC0FF
+      glow: 1.4
+      seam_width: 0.4
+      drift: 0.05
+      bubbles: 0.15
+    }
   }
   underfoot { sand: GROUND_STONE grass: GROUND_STONE rock: GROUND_STONE snow: GROUND_STONE }
   catches { item: 22 weight: 1 level: 1 experience: 35 }

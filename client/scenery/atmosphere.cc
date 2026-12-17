@@ -61,6 +61,15 @@ Look LookOf(int land) {
   if (sea.has_pace()) {
     liquid.pace = sea.pace();
   }
+  const world::Crust& crust = sea.crust();
+  liquid.crust = ColorOf(crust.color());
+  liquid.plate = crust.size();
+  liquid.seam = ColorOf(crust.seam());
+  liquid.seam_glow = crust.glow();
+  liquid.seam_width = crust.seam_width();
+  liquid.drift = crust.drift();
+  liquid.bubbles = crust.bubbles();
+  liquid.haze = crust.haze();
   return {.atmosphere = AtmosphereOf(biome.day()),
           .sand = ColorOf(biome.sand()),
           .grass = ColorOf(biome.grass()),

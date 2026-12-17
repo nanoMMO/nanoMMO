@@ -64,8 +64,8 @@ metres across and split as the ground's are, which follows the camera a whole ce
 | Land | Sea liquid |
 |---|---|
 | Meadows | Water, with foam at the shore and the sun's glint |
-| Ashlands | Lava, thick and slow, cooling to a crust at the shore, with glowing crests |
-| Crypt | Green ooze |
+| Ashlands | Lava, thick and slow, cooling to a crust at the shore, with glowing crests, dark plates of crust drifting between seams that glow past white, bubbles that burst in sparks, and heat that shimmers over it |
+| Crypt | Green ooze, with a scum of plates drifting slower and a bubble now and then |
 | Campus Martius | Water, under bronze light |
 
 The colours are the land's look, from its biome in the [world file](world.md#biomes) (`LookOf`,

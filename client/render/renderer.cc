@@ -716,7 +716,8 @@ void Renderer::Draw() const {
   }
   // Last, as we see the ground under it through the water.
   if (sea_) {
-    sea_->Draw(camera_, atmosphere, cel_shading_ ? kBands : 0.0f, clock_);
+    sea_->Draw(camera_, atmosphere, cel_shading_ ? kBands : 0.0f, clock_,
+               heat_);
     ++work_.draws;
     work_.triangles += sea_->triangles();
   }

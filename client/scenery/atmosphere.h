@@ -97,6 +97,22 @@ struct Liquid {
   /// the sun's, where 1 is as bright as a face turned to a white sun. The top
   /// of a wave gives off four times that, and the bottom none.
   float emission = 0.0f;
+  /// Plates of crust that float on lava or ooze, their colour, with alpha as
+  /// how much they hide, and how wide one is across in metres, none at 0.
+  Color crust = {};
+  float plate = 0.0f;
+  /// The molten seams between the plates, how bright they glow, past white
+  /// above 1, and how wide one is in metres.
+  Color seam = {};
+  float seam_glow = 0.0f;
+  float seam_width = 0.0f;
+  /// In metres a second, how fast the plates drift with the flow.
+  float drift = 0.0f;
+  /// The share of the spots where bubbles rise that swell and burst.
+  float bubbles = 0.0f;
+  /// How much the air over it shimmers with the heat, where 1 wobbles what's
+  /// behind it by a few pixels.
+  float haze = 0.0f;
 };
 
 /// How a land's rocks and boulders look, colour by colour, from its entry in

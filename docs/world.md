@@ -112,7 +112,7 @@ A biome holds what a land looks, sounds and feels like, which lands name and can
 | `day` | client | The sky by day, with `horizon` (the colour the fog fades into), `zenith`, `sun`, `sunlight`, `ambient`, the sun's `disc` and `disc_across`, `clouds`, `cloudiness`, `stars` and the fog from `fog_near` to `fog_far`, colours as red, green and blue from 0 to 1 |
 | `dawn`, `dusk`, `night` | client, server | The skies the day turns through ([Day and night](graphics.md#day-and-night)). A biome without them keeps its day sky at all hours, as the Crypt's does, and its mist comes at any hour |
 | `sand`, `grass`, `rock`, `snow`, `trees` | client | The colours of the ground from the beach to the peaks, and what multiplies the colours of the trees |
-| `sea` | client | Its `deep`, `shallow` and `edge` colours, wave `height`, `wavelength` and `pace`, `glint` and `emission`, for water, lava or ooze |
+| `sea` | client | Its `deep`, `shallow` and `edge` colours, wave `height`, `wavelength` and `pace`, `glint` and `emission`, for water, lava or ooze. Its `crust` has plates of a `color` and `size` in metres, molten seams of a `seam` colour, `glow` and `seam_width`, a `drift` in metres a second, the share of spots where `bubbles` rise and burst, and the heat `haze`, which the client hash leaves out |
 | `underfoot` | client | What a step sounds like on each surface, such as `GROUND_ASH` on the Ashlands' grass |
 | `chord` | client | Three notes in hertz, whose root greets a player coming in |
 | `weather` | server | The weathers it gets, each with a `weight` out of their sum |

@@ -1,8 +1,11 @@
 #include "client/scenery/sea.h"
 
 #include <raymath.h>
+#include <rlgl.h>
 
 #include <cmath>
+#include <cstdint>
+#include <optional>
 #include <vector>
 
 #include "client/render/glsl.h"
@@ -24,10 +27,52 @@ void SetColor(Shader shader, const char* name, Color color) {
   Set(shader, name, &normalized, SHADER_UNIFORM_VEC4);
 }
 
+// The weather's hash, which sea.frag has too.
+uint32_t Hash(uint32_t x) {
+  x ^= x >> 16;
+  x *= 0x7FEB352Du;
+  x ^= x >> 15;
+  x *= 0x846CA68Bu;
+  x ^= x >> 16;
+  return x;
+}
+
+uint32_t Hash(uint32_t a, uint32_t b) {
+  return Hash(a ^ Hash(b + 0x9E3779B9u));
+}
+
+// From 0 to 1.
+float Unit(uint32_t h) {
+  return static_cast<float>(h >> 8) * (1.0f / 16777216.0f);
+}
+
 }  // namespace
 
+std::optional<Bubble> BubbleIn(int across, int along, float share,
+                               float seconds) {
+  constexpr uint32_t kSalt = 67;
+  const uint32_t h = Hash(Hash(static_cast<uint32_t>(across) * 73856093u ^
+                               static_cast<uint32_t>(along) * 19349663u),
+                          kSalt);
+  if (Unit(h) >= share) {
+    return std::nullopt;
+  }
+  // Well inside its square, as the shader looks for a pixel's bubble in its
+  // own square alone, and the ring of its burst spreads past its size.
+  Bubble bubble = {
+      .x = (static_cast<float>(across) + 0.3f + 0.4f * Unit(Hash(h, 1))) *
+           kBubbleSpacing,
+      .z = (static_cast<float>(along) + 0.3f + 0.4f * Unit(Hash(h, 2))) *
+           kBubbleSpacing,
+      .size = 0.3f + 0.4f * Unit(Hash(h, 3)),
+      .round = 3.0f + 5.0f * Unit(Hash(h, 4))};
+  const float turns = seconds / bubble.round + Unit(Hash(h, 5));
+  bubble.since = (turns - std::floor(turns)) * bubble.round;
+  return bubble;
+}
+
 Sea::Sea(const Terrain& terrain, const Look& look)
-    : shader_(LoadGlslFiles("sea.vert", "sea.frag")) {
+    : shader_(LoadGlslFiles("sea.vert", "sea.frag")), haze_(look.sea.haze) {
   // A square around the camera, cut into the ground's cells, two triangles
   // each, the way the ground's are, which the waves move. So the ground under
   // each triangle is flat, and the gap up to the water is right at each pixel.
@@ -56,6 +101,15 @@ Sea::Sea(const Terrain& terrain, const Look& look)
   Set(shader_, "pace", &liquid.pace, SHADER_UNIFORM_FLOAT);
   Set(shader_, "glint", &liquid.glint, SHADER_UNIFORM_FLOAT);
   Set(shader_, "emission", &liquid.emission, SHADER_UNIFORM_FLOAT);
+  SetColor(shader_, "crust", liquid.crust);
+  Set(shader_, "plate", &liquid.plate, SHADER_UNIFORM_FLOAT);
+  SetColor(shader_, "seam", liquid.seam);
+  Set(shader_, "seamGlow", &liquid.seam_glow, SHADER_UNIFORM_FLOAT);
+  Set(shader_, "seamWidth", &liquid.seam_width, SHADER_UNIFORM_FLOAT);
+  Set(shader_, "drift", &liquid.drift, SHADER_UNIFORM_FLOAT);
+  Set(shader_, "bubbles", &liquid.bubbles, SHADER_UNIFORM_FLOAT);
+  Set(shader_, "bubbleSpacing", &kBubbleSpacing, SHADER_UNIFORM_FLOAT);
+  Set(shader_, "haze", &liquid.haze, SHADER_UNIFORM_FLOAT);
 
   // The ground's heights, one float a corner, as a texture the vertex shader
   // can read.
@@ -88,7 +142,7 @@ Sea::~Sea() {
 }
 
 void Sea::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
-               float bands, float seconds) const {
+               float bands, float seconds, unsigned int heat) const {
   Set(shader_, "sun", atmosphere.sun.data(), SHADER_UNIFORM_VEC3);
   Set(shader_, "sunlight", atmosphere.sunlight.data(), SHADER_UNIFORM_VEC3);
   Set(shader_, "ambient", atmosphere.ambient.data(), SHADER_UNIFORM_VEC3);
@@ -106,8 +160,23 @@ void Sea::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
       std::round(camera.position.x / Terrain::kCell) * Terrain::kCell;
   const float z =
       std::round(camera.position.z / Terrain::kCell) * Terrain::kCell;
-  DrawMesh(model_.meshes[0], model_.materials[0],
-           MatrixTranslate(x, Terrain::kSeaLevel, z));
+  const Matrix place = MatrixTranslate(x, Terrain::kSeaLevel, z);
+  if (heat != 0 && haze_ > 0.0f) {
+    // Into the heat framebuffer first, tested against the depth of what's
+    // solid and writing none, before the sea's own depth is in it.
+    constexpr float kHeat = 1.0f;
+    constexpr float kColour = 0.0f;
+    rlDrawRenderBatchActive();
+    const unsigned int frame = rlGetActiveFramebuffer();
+    rlEnableFramebuffer(heat);
+    rlDisableDepthMask();
+    Set(shader_, "heatPass", &kHeat, SHADER_UNIFORM_FLOAT);
+    DrawMesh(model_.meshes[0], model_.materials[0], place);
+    Set(shader_, "heatPass", &kColour, SHADER_UNIFORM_FLOAT);
+    rlEnableDepthMask();
+    rlEnableFramebuffer(frame);
+  }
+  DrawMesh(model_.meshes[0], model_.materials[0], place);
 }
 
 }  // namespace nanommo

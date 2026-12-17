@@ -36,6 +36,11 @@ class PostProcess {
   /// the bloom of the land's glow.
   void set_sun(const Camera3D& camera, const Atmosphere& atmosphere);
 
+  /// The framebuffer that lava draws into how much and which way the air over
+  /// it shimmers with the heat, which bends the frame behind it as it goes to
+  /// the screen. It shares the frame's depth, and is clear at each Begin.
+  unsigned int heat() const { return heat_.id; }
+
   /// Draws the frame to the screen, with bloom if it's on.
   void Draw();
   /// Draws the frame into the render texture instead, at its size, as for a
@@ -79,6 +84,9 @@ class PostProcess {
   float bloom_reach_ = 1.0f;
   /// The frame with its bloom, as the screen would show it, for FXAA.
   RenderTexture2D picture_{};
+  /// Which way the heat bends the frame across and up, from 0 to 1 for each
+  /// way, and how much, from none to the most, as the frame's size.
+  RenderTexture2D heat_{};
 };
 
 }  // namespace nanommo

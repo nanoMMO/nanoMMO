@@ -151,6 +151,7 @@ void App::Draw() {
     renderer_.set_clear(loading_.clear());
     post_.Begin(settings_.graphics);
     post_.set_sun(renderer_.camera(), renderer_.atmosphere());
+    renderer_.set_heat(post_.heat());
     renderer_.Draw();
     post_.End();
   }

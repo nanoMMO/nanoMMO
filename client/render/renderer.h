@@ -173,6 +173,10 @@ class Renderer {
   /// hides all but what's nearest, to 1, the atmosphere's own.
   void set_clear(float clear) { clear_ = clear; }
 
+  /// The framebuffer the sea draws the heat over lava into, as
+  /// PostProcess::heat gives it, or 0 for none.
+  void set_heat(unsigned int framebuffer) { heat_ = framebuffer; }
+
  private:
   // Gives the figures the items' and skills' looks and builds each monster
   // kind's body.
@@ -216,6 +220,7 @@ class Renderer {
   std::optional<Vector3> flag_;
   std::map<uint32_t, Telegraph> telegraphs_;
   float clear_ = 1.0f;
+  unsigned int heat_ = 0;
   /// The seconds Animate has moved the world on by, which the sea's waves and
   /// the clouds go by.
   float clock_ = 0.0f;

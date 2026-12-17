@@ -523,6 +523,16 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
 - Lava and ooze add emission to the sun's light, strongest at wave tops, which takes them past white
   to bloom, as the fx do. A colour past white is scaled down to white by its brightest channel,
   since clipping channels apart turns a bright orange yellow.
+- A biome's sea can have a `crust` ([world file](world.md#biomes)), which the sea's shader draws as
+  plates cut by cell (Worley) noise, the cell of the nearest of points scattered one to a cell. They
+  drift with the flow, finer cracks cross them, and their seams of molten rock glow past white into
+  the bloom and open wider where the waves crest. Bubbles rise one at most to each 4 m square and
+  burst at the end of their round, and the weather spits sparks from them, worked out from the same
+  hash and clock on the CPU (`BubbleIn`, `client/scenery/sea.h`).
+- Heat shimmers over lava. Before drawing its own colours, the sea's shader draws into an eight-bit
+  heat frame that shares the frame's depth, writing which way and how much the air over each of its
+  pixels bends, fading out past 25 m. The final pass moves where it reads the frame by up to 0.4% of the screen,
+  by the strongest heat at the pixel or a little way below it, so the air over the lava wobbles too.
 - Cel shading, from raylib's
   [cel shading example](https://github.com/raysan5/raylib/blob/master/examples/shaders/shaders_cel_shading.c),
   puts the sun's light in three flat bands (shadow, half lit, lit), computed per pixel from the

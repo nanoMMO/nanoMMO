@@ -125,6 +125,9 @@ class Weather {
                    const Terrain& terrain, Vector3 middle) const;
   void DrawGlows(const Camera3D& camera, const Terrain& terrain,
                  Vector3 middle) const;
+  /// The sparks the bubbles on lava or ooze spit as they burst.
+  void DrawSpits(const Camera3D& camera, const Terrain& terrain,
+                 Vector3 middle) const;
   void DrawStrike(const Camera3D& camera) const;
   void DrawFlakes(const Camera3D& camera, const Atmosphere& atmosphere) const;
   float StrikeLight() const;
@@ -146,6 +149,10 @@ class Weather {
   Strike strike_;
   std::vector<Bolt> bolts_;
   world::Flakes flakes_;
+  /// The share of the sea's spots that bubble, and the colour of the sparks
+  /// a bubble spits as it bursts, from the land's look.
+  float bubbles_ = 0.0f;
+  Color spit_{};
   std::vector<Burst> bursts_;
   uint32_t scattered_ = 0;
 };

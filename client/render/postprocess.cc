@@ -38,6 +38,38 @@ RenderTexture2D LoadFrame(int width, int height) {
   return frame;
 }
 
+// A frame for the heat over lava, with eight bits a channel, which draws
+// into the depth of the frame it's the size of, so what's in front of the lava
+// hides it.
+RenderTexture2D LoadHeat(const RenderTexture2D& frame) {
+  const int width = frame.texture.width;
+  const int height = frame.texture.height;
+  constexpr int kFormat = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
+  RenderTexture2D heat{};
+  heat.id = rlLoadFramebuffer();
+  heat.texture = {.id = rlLoadTexture(nullptr, width, height, kFormat, 1),
+                  .width = width,
+                  .height = height,
+                  .mipmaps = 1,
+                  .format = kFormat};
+  rlFramebufferAttach(heat.id, heat.texture.id, RL_ATTACHMENT_COLOR_CHANNEL0,
+                      RL_ATTACHMENT_TEXTURE2D, 0);
+  rlFramebufferAttach(heat.id, frame.depth.id, RL_ATTACHMENT_DEPTH,
+                      RL_ATTACHMENT_RENDERBUFFER, 0);
+  return heat;
+}
+
+// The frame's depth is let go of first, as raylib would delete it with the
+// framebuffer.
+void UnloadHeat(const RenderTexture2D& heat) {
+  if (heat.id == 0) {
+    return;
+  }
+  rlFramebufferAttach(heat.id, 0, RL_ATTACHMENT_DEPTH,
+                      RL_ATTACHMENT_RENDERBUFFER, 0);
+  UnloadRenderTexture(heat);
+}
+
 // Draws a texture over the whole of a target. OpenGL keeps a texture's rows
 // from the bottom up, so it's drawn with a negative height, which flips it the
 // right way up.
@@ -66,6 +98,7 @@ PostProcess::PostProcess()
       shafts_shader_(LoadGlslFiles(nullptr, "shafts.frag")) {}
 
 PostProcess::~PostProcess() {
+  UnloadHeat(heat_);
   UnloadRenderTexture(frame_);
   for (const RenderTexture2D& half : halves_) {
     UnloadRenderTexture(half);
@@ -104,12 +137,22 @@ void PostProcess::Begin(const GraphicsSettings& graphics, int width,
   if (frame_.texture.width != width || frame_.texture.height != height) {
     Resize(width, height);
   }
+  // Clearing it clears the frame's depth too, before the world's drawn.
+  BeginTextureMode(heat_);
+  ClearBackground(BLANK);
+  EndTextureMode();
   BeginTextureMode(frame_);
 }
 
 void PostProcess::Resize(int width, int height) {
+  UnloadHeat(heat_);
   UnloadRenderTexture(frame_);
   frame_ = LoadFrame(width, height);
+  // Read without blending pixels, as a way halfway between two of them bends
+  // the frame wrong at the lava's edge.
+  heat_ = LoadHeat(frame_);
+  SetTextureFilter(heat_.texture, TEXTURE_FILTER_POINT);
+  SetTextureWrap(heat_.texture, TEXTURE_WRAP_CLAMP);
   // Halving a texture with the bilinear filter averages each two by two block
   // of its pixels.
   SetTextureFilter(frame_.texture, TEXTURE_FILTER_BILINEAR);
@@ -274,6 +317,8 @@ void PostProcess::Combine(float width, float height) {
       shafts_on() ? shaft_light_ : std::array<float, 3>{};
   SetShaderValue(combine_, GetShaderLocation(combine_, "shaft_light"),
                  light.data(), SHADER_UNIFORM_VEC3);
+  SetShaderValueTexture(combine_, GetShaderLocation(combine_, "heat"),
+                        heat_.texture);
   DrawOver(frame_.texture, width, height);
   EndShaderMode();
 }
