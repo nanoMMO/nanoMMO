@@ -7,6 +7,18 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.34 (2026-12-17)
+
+The client keeps all the NPCs a world sends again, where since 0.118.32 it kept one per world, and the
+build passes on Windows and clang-tidy once more. This client and servers of 0.118.33 play together.
+
+- `Parts` reads an NPC's id before moving the NPC into its map, as the right of an assignment goes
+  before its left, which had filed all NPCs under the id of a moved message, 0.
+  `Parts.KeepsEachNpcByItsIdWhereItStands` sends two.
+- The ground items near a player are `lying` in `server/net/server.cc`, where the name `near` is a
+  macro of Windows' headers.
+- The motes of 0.118.33 count with `std::lround`, which clang-tidy asks for in place of adding a half.
+
 ## 0.118.33 (2026-12-17)
 
 The look of the world, with weapons that leave glowing trails, motes drifting in the air, a colour

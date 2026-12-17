@@ -2322,10 +2322,11 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
           pieces.push_back(npcs.at(npc).Whole(false));
         }
         // The ground's bytes are all in before the pieces see them, as a
-        // string that moves can take its bytes with it.
-        const std::vector<protocol::GroundItem> near = land.GroundNear(id);
-        ground.reserve(near.size() + 1);
-        for (const protocol::GroundItem& item : near) {
+        // string that moves can take its bytes with it. (Windows' headers
+        // take the name near for a macro.)
+        const std::vector<protocol::GroundItem> lying = land.GroundNear(id);
+        ground.reserve(lying.size() + 1);
+        for (const protocol::GroundItem& item : lying) {
           ground.push_back(Unplaced(item));
         }
         // With the names of the skills they've designed, in one part alone.
@@ -2335,10 +2336,10 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
                                             player.designs.end());
           ground.push_back(designs.SerializeAsString());
         }
-        for (std::size_t i = 0; i < near.size(); ++i) {
-          pieces.push_back(Placed(near[i], ground[i]));
+        for (std::size_t i = 0; i < lying.size(); ++i) {
+          pieces.push_back(Placed(lying[i], ground[i]));
         }
-        if (ground.size() > near.size()) {
+        if (ground.size() > lying.size()) {
           pieces.push_back({.bytes = ground.back()});
         }
       }

@@ -334,7 +334,10 @@ void Parts::Add(const protocol::World& part) {
                         part.held_monsters().end());
   for (protocol::Npc npc : part.npcs()) {
     FromOrigin(npc, part.origin());
-    npcs_[npc.id()] = {.npc = std::move(npc), .sent = part.sent()};
+    // The id first, as the right of an assignment goes before its left, and
+    // a moved NPC's id is gone.
+    const uint32_t id = npc.id();
+    npcs_[id] = {.npc = std::move(npc), .sent = part.sent()};
   }
   std::erase_if(npcs_, [this](const auto& npc) {
     return std::chrono::microseconds(sent_ - npc.second.sent) > kNpcTimeout;

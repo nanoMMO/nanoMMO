@@ -288,6 +288,27 @@ TEST(Parts, KeepsNpcsBetweenTheWorldsThatSendThemUntilTheyAreGone) {
   EXPECT_EQ(assembled.world().npcs_size(), 0);
 }
 
+TEST(Parts, KeepsEachNpcByItsIdWhereItStands) {
+  nanommo::protocol::World full = MakeWorld(1, 1'000'000);
+  full.mutable_origin()->set_x_cm(3'200);
+  for (const uint32_t id : {4u, 9u}) {
+    nanommo::protocol::Npc* npc = full.add_npcs();
+    npc->set_id(id);
+    npc->set_kind(id);
+    npc->set_x_cm(static_cast<int32_t>(id));
+  }
+  nanommo::Parts assembled;
+  assembled.Add(full);
+
+  const nanommo::protocol::World world = assembled.world();
+  ASSERT_EQ(world.npcs_size(), 2);
+  for (const nanommo::protocol::Npc& npc : world.npcs()) {
+    EXPECT_EQ(npc.kind(), npc.id());
+    EXPECT_EQ(npc.x_cm(), 3'200 + static_cast<int32_t>(npc.id()));
+    EXPECT_FLOAT_EQ(npc.drawn_x(), 32.0f + npc.id() / 100.0f);
+  }
+}
+
 TEST(Parts, KeepsWhatsOnTheGroundUntilAFullWorldReplacesIt) {
   constexpr int64_t kSecond = 1'000'000;
   nanommo::protocol::World full = MakeWorld(1, kSecond);

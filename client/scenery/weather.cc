@@ -803,7 +803,7 @@ void Weather::DrawMotes(const Camera3D& camera,
     thin = 1.0f - 0.85f * std::clamp(sky_.strength(), 0.0f, 1.0f);
   }
   const int count =
-      static_cast<int>(static_cast<float>(motes_.count()) * thin + 0.5f);
+      static_cast<int>(std::lround(static_cast<float>(motes_.count()) * thin));
   if (count <= 0) {
     return;
   }
