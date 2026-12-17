@@ -11,8 +11,8 @@ its own major and minor version, and turns any other away.
 
 The light of the world, from a private live stream of 17 December, with light shafts from the sun, a
 softer, glowing light over the land, lava that moves and bubbles, weather that eases from one kind
-into the next, and plain clothes on characters who have nothing on. The protocol stays as it was,
-MySQL stays at V22, and the content hash leaves out the new `glow` of a biome and the `crust` of its
+into the next, plain clothes on bare characters, bodies that crumble as they fall and monsters'
+skills that wind up and land with a wave. The protocol stays as it was, MySQL stays at V22, and the content hash leaves out the new `glow` of a biome and the `crust` of its
 sea, which the client alone draws, which lets this client and servers of 0.118.27 play together.
 
 - The sun casts light shafts past the trees, through mist and over the edges of hills, as a radial
@@ -43,7 +43,7 @@ sea, which the client alone draws, which lets this client and servers of 0.118.2
   starts while the clouds, the fog, the light and the wind drift across (`SkyBlend` in
   `client/scenery/weather.h`, [The weather](docs/graphics.md#the-weather)). The server already
   ramped the strength of its own spells over 90 s.
-- A player or an NPC with nothing on the body or the legs wears the Linen Shirt in their colour and
+- A player or an NPC whose body or legs are bare wears the Linen Shirt in their colour and
   the Cloth Trousers, drawn by the client, where they used to show bare skin
   ([Figures](docs/graphics.md#figures)).
 - A dead player or monster crumbles as it falls, from 0.15 s into the death move until 0.3 s after

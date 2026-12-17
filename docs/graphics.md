@@ -57,7 +57,7 @@ parts rigidly, like a jointed doll. The content checks refuse a part on a joint 
   from before the choice has its id pick them (`FeaturesOf` in `common/content/figures.h`).
 - An item's look can have parts, worn over the figure in their own colours, or the player's colour
   for a dyed item such as the Linen Shirt (see [Items](gameplay.md#items)). The world sends what
-  each player wears. A player or an NPC with nothing on the body or the legs wears the Linen Shirt in
+  each player wears. A player or an NPC whose body or legs are bare wears the Linen Shirt in
   their colour and the Cloth Trousers there, drawn by the client alone, which keeps a new character,
   a bot or a viewer in the stream's town out of bare skin.
 - NPCs take skin, hair and clothes from their kind in the NPCs file, and their build from the kind's
