@@ -10,10 +10,12 @@ TEST(Nameplates, LeaveTheDeadMonstersBare) {
   skeleton.to = nanommo::protocol::MOTION_DEAD;
   EXPECT_FALSE(nanommo::HasNameplate(skeleton));
 
-  // A player who died keeps theirs, so that the others can tell who it was.
-  const nanommo::Figure alice{.name = "alice",
-                              .to = nanommo::protocol::MOTION_DEAD};
+  // A player who died keeps theirs as they fall, so that the others can tell
+  // who it was, until the body has crumbled away.
+  nanommo::Figure alice{.name = "alice", .to = nanommo::protocol::MOTION_DEAD};
   EXPECT_TRUE(nanommo::HasNameplate(alice));
+  alice.dissolve = 1.0f;
+  EXPECT_FALSE(nanommo::HasNameplate(alice));
 
   // And one whose name hasn't come yet has nothing to show.
   EXPECT_FALSE(nanommo::HasNameplate(nanommo::Figure{.monster = true}));

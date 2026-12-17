@@ -6,6 +6,7 @@
 #include <array>
 
 #include "client/render/graphics.h"
+#include "client/scenery/atmosphere.h"
 
 namespace nanommo {
 
@@ -30,6 +31,16 @@ class PostProcess {
   void Begin(const GraphicsSettings& graphics, int width, int height);
   void End();
 
+  /// Where the sun is on screen from the camera, and its light, for the light
+  /// shafts, which fade out as the sun leaves the screen or goes down, and
+  /// the bloom of the land's glow.
+  void set_sun(const Camera3D& camera, const Atmosphere& atmosphere);
+
+  /// The framebuffer that lava draws into how much and which way the air over
+  /// it shimmers with the heat, which bends the frame behind it as it goes to
+  /// the screen. It shares the frame's depth, and is clear at each Begin.
+  unsigned int heat() const { return heat_.id; }
+
   /// Draws the frame to the screen, with bloom if it's on.
   void Draw();
   /// Draws the frame into the render texture instead, at its size, as for a
@@ -45,6 +56,9 @@ class PostProcess {
   /// Draws the frame to the render texture, or to the screen without one.
   void Show(const RenderTexture2D* into);
   void Bloom();
+  void Shafts();
+  /// Whether the shafts are on and the sun gives them light.
+  bool shafts_on() const;
   /// Draws the frame with the bloom on top, at a width and a height.
   void Combine(float width, float height);
 
@@ -52,11 +66,27 @@ class PostProcess {
   Shader spread_;
   Shader combine_;
   Shader fxaa_;
+  Shader shafts_shader_;
   GraphicsSettings graphics_;
   RenderTexture2D frame_{};
   std::array<RenderTexture2D, kHalves> halves_{};
+  /// The light shafts, in a frame a quarter as wide and high, which their
+  /// soft streaks lose nothing to.
+  RenderTexture2D shafts_{};
+  /// The sun on screen, from 0 to 1 across and up, and the light its shafts
+  /// add, black when there are none.
+  Vector2 sun_{0.5f, 0.5f};
+  std::array<float, 3> shaft_light_{};
+  /// How much of the bloom goes on the frame, how far short of white a colour
+  /// still blooms, and how wide it spreads, from the land's glow.
+  float bloom_ = 0.25f;
+  float soft_bloom_ = 0.0f;
+  float bloom_reach_ = 1.0f;
   /// The frame with its bloom, as the screen would show it, for FXAA.
   RenderTexture2D picture_{};
+  /// Which way the heat bends the frame across and up, from 0 to 1 for each
+  /// way, and how much, from none to the most, as the frame's size.
+  RenderTexture2D heat_{};
 };
 
 }  // namespace nanommo

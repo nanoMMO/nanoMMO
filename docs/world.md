@@ -112,7 +112,7 @@ A biome holds what a land looks, sounds and feels like, which lands name and can
 | `day` | client | The sky by day, with `horizon` (the colour the fog fades into), `zenith`, `sun`, `sunlight`, `ambient`, the sun's `disc` and `disc_across`, `clouds`, `cloudiness`, `stars` and the fog from `fog_near` to `fog_far`, colours as red, green and blue from 0 to 1 |
 | `dawn`, `dusk`, `night` | client, server | The skies the day turns through ([Day and night](graphics.md#day-and-night)). A biome without them keeps its day sky at all hours, as the Crypt's does, and its mist comes at any hour |
 | `sand`, `grass`, `rock`, `snow`, `trees` | client | The colours of the ground from the beach to the peaks, and what multiplies the colours of the trees |
-| `sea` | client | Its `deep`, `shallow` and `edge` colours, wave `height`, `wavelength` and `pace`, `glint` and `emission`, for water, lava or ooze |
+| `sea` | client | Its `deep`, `shallow` and `edge` colours, wave `height`, `wavelength` and `pace`, `glint` and `emission`, for water, lava or ooze. Its `crust` has plates of a `color` and `size` in metres, molten seams of a `seam` colour, `glow` and `seam_width`, a `drift` in metres a second, the share of spots where `bubbles` rise and burst, and the heat `haze`, which the client hash leaves out |
 | `underfoot` | client | What a step sounds like on each surface, such as `GROUND_ASH` on the Ashlands' grass |
 | `chord` | client | Three notes in hertz, whose root greets a player coming in |
 | `weather` | server | The weathers it gets, each with a `weight` out of their sum |
@@ -120,6 +120,7 @@ A biome holds what a land looks, sounds and feels like, which lands name and can
 | `ambience` | client | How loud the `wind`, `lava` and `drips` are at rest, which the climate's weather adds to |
 | `shoals` | client | How many shoals of fish swim in its shallows (`count`) and the colours their fish take, one per shoal, as 0xRRGGBBAA (`colors`). A biome without colours has no fish ([Fish](island.md#fish)) |
 | `flakes` | client | The burst a body throws off as it crumbles away, as `ASH`, `LEAF` or `DUST` (`shape`), of `count` flakes `size` metres from their middle to their edge, in colours picked at random from `colors` as 0xRRGGBBAA. They start hot in the `edge` colour, which also lights the crumbling edge of the body. A biome without colours throws no flakes ([Crumbling away](graphics.md#crumbling-away)) |
+| `glow` | client | How its light glows ([Post-processing](graphics.md#post-processing)), with the strength of the `rim` of light along figures, monsters and trees, the `bloom`'s share of the frame (0.25 unset), how far short of white a colour still blooms (`soft_bloom`), how wide the bloom spreads (`bloom_reach`, 1 unset), and the `haze` in hollows, which thins to a third at `haze_height` metres over the sea (4 unset). The client hash leaves it out, since the servers draw nothing |
 | `catches` | server | What its water gives a player fishing, each an `item` with a `weight` out of the sum of those the player's level reaches, the `level` in Fishing it takes and the `experience` it gives ([Fishing](gameplay.md#fishing)). The client hash leaves them out |
 
 | Climate | What the client does |

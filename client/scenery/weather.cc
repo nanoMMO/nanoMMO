@@ -8,11 +8,13 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <utility>
 #include <vector>
 
 #include "client/render/glsl.h"
 #include "client/scenery/daylight.h"
+#include "client/scenery/sea.h"
 #include "common/content/world.h"
 
 namespace nanommo {
@@ -280,7 +282,77 @@ void SetFloat(Shader shader, const char* name, float value) {
                  SHADER_UNIFORM_FLOAT);
 }
 
+// Rain and a storm both fall as drops.
+bool FallAlike(protocol::Weather a, protocol::Weather b) {
+  const auto wet = [](protocol::Weather w) {
+    return w == protocol::WEATHER_RAIN || w == protocol::WEATHER_STORM;
+  };
+  return a == b || (wet(a) && wet(b));
+}
+
 }  // namespace
+
+void SkyBlend::Update(float seconds, const protocol::Sky& sent) {
+  const float target = sent.weather() == protocol::WEATHER_CLEAR
+                           ? 0.0f
+                           : std::clamp(sent.strength(), 0.0f, 1.0f);
+  const float step = seconds / kWeatherEase;
+  if (!started_) {
+    started_ = true;
+    from_ = sent.weather();
+    from_strength_ = 0.0f;
+    to_ = sent.weather();
+    to_strength_ = target;
+    turned_ = 1.0f;
+    wind_x_ = sent.wind_x();
+    wind_z_ = sent.wind_z();
+  } else if (sent.weather() != to_) {
+    // Whichever of the two shows the more now is the one that goes, from as
+    // much of it as is shown, and a new turn starts towards the sent one.
+    const float left = from_strength_ * (1.0f - turned_);
+    const float reached = to_strength_ * turned_;
+    if (reached >= left) {
+      from_ = to_;
+      from_strength_ = reached;
+    } else {
+      from_strength_ = left;
+    }
+    to_ = sent.weather();
+    to_strength_ = target;
+    turned_ = 0.0f;
+  } else if (to_strength_ < target) {
+    to_strength_ = std::min(target, to_strength_ + step);
+  } else {
+    to_strength_ = std::max(target, to_strength_ - step);
+  }
+  turned_ = std::min(1.0f, turned_ + step);
+  const float wind = 1.0f - std::exp(-3.0f * step);
+  wind_x_ += (sent.wind_x() - wind_x_) * wind;
+  wind_z_ += (sent.wind_z() - wind_z_) * wind;
+
+  going_ = sent;
+  going_.set_weather(from_);
+  going_.set_strength(from_strength_ * (1.0f - turned_));
+  going_.set_wind_x(wind_x_);
+  going_.set_wind_z(wind_z_);
+  coming_ = going_;
+  coming_.set_weather(to_);
+  coming_.set_strength(to_strength_ * turned_);
+  falling_ = coming_;
+  if (from_ == protocol::WEATHER_CLEAR || to_ == protocol::WEATHER_CLEAR ||
+      FallAlike(from_, to_)) {
+    // Out of a clear sky, into one, or from rain into a storm, it crosses all
+    // the way.
+    falling_.set_weather(to_ == protocol::WEATHER_CLEAR ? from_ : to_);
+    falling_.set_strength(
+        std::min(1.0f, going_.strength() + coming_.strength()));
+  } else if (turned_ < 0.5f) {
+    falling_.set_weather(from_);
+    falling_.set_strength(from_strength_ * (1.0f - 2.0f * turned_));
+  } else {
+    falling_.set_strength(to_strength_ * (2.0f * turned_ - 1.0f));
+  }
+}
 
 Weather::Weather() : shader_(LoadGlslFiles("weather.vert", "weather.frag")) {}
 
@@ -295,15 +367,20 @@ void Weather::set_land(const Terrain& terrain, int land) {
   terrain_ = terrain;
   climate_ = BiomeOf(land).climate();
   flakes_ = BiomeOf(land).flakes();
+  const Liquid sea = LookOf(land).sea;
+  bubbles_ = sea.bubbles;
+  spit_ = {sea.seam.r, sea.seam.g, sea.seam.b, 255};
   bursts_.clear();
 }
 
-void Weather::Scatter(Vector3 at, float radius, float height) {
+void Weather::Scatter(Vector3 at, float radius, float height,
+                      std::optional<Color> theme) {
   bursts_.push_back({.at = at,
                      .radius = radius,
                      .height = height,
                      .start = clock_,
-                     .seed = Hash(seed_, ++scattered_)});
+                     .seed = Hash(seed_, ++scattered_),
+                     .theme = theme});
 }
 
 void Weather::Update(float seconds, const protocol::Sky& sky, bool on,
@@ -423,6 +500,7 @@ void Weather::Draw(const Camera3D& camera, const Atmosphere& atmosphere) const {
   SetFloat(shader_, "added", 1.0f);
   rlBegin(RL_TRIANGLES);
   DrawGlows(camera, terrain, middle);
+  DrawSpits(camera, terrain, middle);
   rlEnd();
   // The lightning's seen through the fog and the rain, however far off.
   rlDrawRenderBatchActive();
@@ -646,6 +724,51 @@ void Weather::DrawGlows(const Camera3D& camera, const Terrain& terrain,
   }
 }
 
+void Weather::DrawSpits(const Camera3D& camera, const Terrain& terrain,
+                        Vector3 middle) const {
+  if (bubbles_ <= 0.0f) {
+    return;
+  }
+  const Vector3 forward =
+      Vector3Normalize(Vector3Subtract(camera.target, camera.position));
+  const Vector3 right =
+      Vector3Normalize(Vector3CrossProduct(forward, camera.up));
+  const Vector3 up = Vector3CrossProduct(right, forward);
+  constexpr float kReach = 40.0f;
+  const int x0 =
+      static_cast<int>(std::floor((middle.x - kReach) / kBubbleSpacing));
+  const int x1 =
+      static_cast<int>(std::floor((middle.x + kReach) / kBubbleSpacing));
+  const int z0 =
+      static_cast<int>(std::floor((middle.z - kReach) / kBubbleSpacing));
+  const int z1 =
+      static_cast<int>(std::floor((middle.z + kReach) / kBubbleSpacing));
+  for (int cx = x0; cx <= x1; ++cx) {
+    for (int cz = z0; cz <= z1; ++cz) {
+      // The sea's shader draws the bubbles on the renderer's clock, which
+      // moves on by the same seconds as ours.
+      const std::optional<Bubble> bubble = BubbleIn(cx, cz, bubbles_, clock_);
+      if (!bubble || bubble->since >= kSparks ||
+          terrain.Height(bubble->x, bubble->z) > Terrain::kSeaLevel - 0.8f) {
+        continue;
+      }
+      const float t = bubble->since;
+      const uint32_t h = Hash(static_cast<uint32_t>(cx) * 73856093u ^
+                                  static_cast<uint32_t>(cz) * 19349663u,
+                              71u);
+      for (int s = 0; s < 6; ++s) {
+        const float a = 2.0f * PI * (s + Unit(Hash(h, s))) / 6.0f;
+        const float out = bubble->size * (1.0f + 3.0f * Unit(Hash(h, s + 6)));
+        const Vector3 at = {bubble->x + std::cos(a) * out * t / kSparks,
+                            Terrain::kSeaLevel + 4.0f * t - 5.0f * t * t,
+                            bubble->z + std::sin(a) * out * t / kSparks};
+        Glow(at, 0.04f, camera.position, right, up, spit_,
+             4.0f * (1.0f - t / kSparks));
+      }
+    }
+  }
+}
+
 void Weather::DrawStrike(const Camera3D& camera) const {
   const float light = StrikeLight();
   if (light <= 0.0f) {
@@ -711,8 +834,14 @@ void Weather::DrawFlakes(const Camera3D& camera,
                           from.y + 0.8f * t - 0.3f * t * t,
                           from.z + puff * std::sin(turn) + gust.y * drift +
                               0.12f * std::cos(clock_ * 1.7f + phase)};
-      const Color own = GetColor(flakes_.colors(static_cast<int>(
+      Color own = GetColor(flakes_.colors(static_cast<int>(
           Hash(h, 8) % static_cast<uint32_t>(flakes_.colors_size()))));
+      if (burst.theme) {
+        // From a third darker to a third lighter than who they came from.
+        const float shade = Unit(Hash(h, 9)) * 2.0f - 1.0f;
+        own = shade < 0.0f ? ColorLerp(*burst.theme, BLACK, -shade / 3.0f)
+                           : ColorLerp(*burst.theme, WHITE, shade / 3.0f);
+      }
       const Color shaded =
           Shade({lit[0] * own.r / 255.0f, lit[1] * own.g / 255.0f,
                  lit[2] * own.b / 255.0f},

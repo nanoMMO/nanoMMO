@@ -41,7 +41,37 @@ struct Atmosphere {
   /// How wet the ground is after rain, from dry to soaked: darker, and
   /// shining where the light comes off it.
   float wetness = 0.0f;
+  /// What the ambient light takes from the sky on a face turned up and from
+  /// the ground on a face turned down, and the sunlight the ground bounces up
+  /// on top, which give shadows a colour of their own.
+  std::array<float, 3> sky_tint = {1.0f, 1.0f, 1.0f};
+  std::array<float, 3> ground_tint = {1.0f, 1.0f, 1.0f};
+  std::array<float, 3> bounce = {};
+  /// The light along the edges of figures, monsters and trees.
+  std::array<float, 3> rim = {};
+  /// The haze in hollows, from none, and how high over the sea it thins out
+  /// to a third, in metres.
+  float haze = 0.0f;
+  float haze_height = 4.0f;
+  /// How much of the bloom goes on the frame, how far short of white a colour
+  /// still blooms, and how wide it spreads, where 1 is the bloom's own.
+  float bloom = 0.25f;
+  float soft_bloom = 0.0f;
+  float bloom_reach = 1.0f;
+  /// The light a glowing sea, such as lava, casts on what's low beside it.
+  std::array<float, 3> sea_glow = {};
 };
+
+/// A light that falls on what's near it, such as a campfire's or a skill's
+/// glow, out to `reach` metres.
+struct PointLight {
+  Vector3 at;
+  std::array<float, 3> color;
+  float reach;
+};
+
+/// How many of the point lights nearest the camera the world's shader takes.
+inline constexpr int kPointLights = 8;
 
 /// What a land's sea is made of: its colours, its waves and its light.
 struct Liquid {
@@ -67,6 +97,22 @@ struct Liquid {
   /// the sun's, where 1 is as bright as a face turned to a white sun. The top
   /// of a wave gives off four times that, and the bottom none.
   float emission = 0.0f;
+  /// Plates of crust that float on lava or ooze, their colour, with alpha as
+  /// how much they hide, and how wide one is across in metres, none at 0.
+  Color crust = {};
+  float plate = 0.0f;
+  /// The molten seams between the plates, how bright they glow, past white
+  /// above 1, and how wide one is in metres.
+  Color seam = {};
+  float seam_glow = 0.0f;
+  float seam_width = 0.0f;
+  /// In metres a second, how fast the plates drift with the flow.
+  float drift = 0.0f;
+  /// The share of the spots where bubbles rise that swell and burst.
+  float bubbles = 0.0f;
+  /// How much the air over it shimmers with the heat, where 1 wobbles what's
+  /// behind it by a few pixels.
+  float haze = 0.0f;
 };
 
 /// How a land's rocks and boulders look, colour by colour, from its entry in

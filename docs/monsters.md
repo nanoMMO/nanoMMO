@@ -49,7 +49,7 @@ it uses in place of a swing once one is ready, in the order of the file.
 | `name` | client | |
 | `shape` | client | `CIRCLE` round the monster, or `CONE` in front of it, `arc` degrees wide |
 | `size` | client | How far out the shape goes, in metres |
-| `telegraph_ms` | client | How long the shape shows before the skill lands |
+| `telegraph_ms` | client | How long the monster winds up, glowing, before the skill lands |
 | `color` | client | |
 | `damage` | server | |
 | `cooldown_ms` | server | Counted from the start of the skill |

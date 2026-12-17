@@ -147,8 +147,11 @@ void App::Draw() {
   if (now_.in_world) {
     renderer_.set_cel_shading(settings_.graphics.cel_shading);
     renderer_.set_shadows(settings_.graphics.shadows);
+    renderer_.set_soft_light(settings_.graphics.soft_light);
     renderer_.set_clear(loading_.clear());
     post_.Begin(settings_.graphics);
+    post_.set_sun(renderer_.camera(), renderer_.atmosphere());
+    renderer_.set_heat(post_.heat());
     renderer_.Draw();
     post_.End();
   }

@@ -1419,6 +1419,14 @@ msgid "Shadows"
 msgstr ""
 
 #: client/ui/menu.cc
+msgid "Light shafts"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Soft light"
+msgstr ""
+
+#: client/ui/menu.cc
 msgid "Anti-aliasing"
 msgstr ""
 

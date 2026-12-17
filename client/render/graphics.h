@@ -21,6 +21,18 @@ struct GraphicsSettings {
   /// The sun's shadows, which the hills, the trees, the stones and the figures
   /// near the camera cast. Off, a figure has a dark patch under it.
   bool shadows = true;
+  /// Shafts of the sun's light past the trees, through mist and over the hills.
+  /// They cost more than the other passes, so phones and the browser start
+  /// with them off.
+  /// The haze in hollows and the light of fires and glows on what's near
+  /// them, which phones and the browser start without too.
+#if defined(__ANDROID__) || defined(__EMSCRIPTEN__)
+  bool light_shafts = false;
+  bool soft_light = false;
+#else
+  bool light_shafts = true;
+  bool soft_light = true;
+#endif
 
   bool operator==(const GraphicsSettings&) const = default;
 };

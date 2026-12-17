@@ -27,6 +27,8 @@ namespace nanommo {
 
 namespace {
 
+constexpr float kRimmed = 1.0f;
+
 // In metres, so that an outline is thinner the further away it is. A
 // figure's arms are about 12 centimetres across, so it's a third of that.
 constexpr float kOutlineThickness = 0.04f;
@@ -52,14 +54,13 @@ constexpr Color kDestination = {255, 255, 255, 200};
 constexpr Color kFlag = {255, 211, 77, 230};
 constexpr Color kFlagEdge = {255, 211, 77, 110};
 constexpr Vector3 kPole{0.12f, 2.4f, 0.12f};
-// A monster's skill on its way, in the skill's colour: its whole shape faint,
-// as much as has filled stronger, and its edge, to step out past, strongest.
-constexpr float kTelegraphShape = 0.18f;
-constexpr float kTelegraphFill = 0.4f;
-constexpr float kTelegraphEdge = 0.85f;
-// In metres: the edge's width, and the widest band a shape is drawn in, so
-// that it lies on the ground.
-constexpr float kTelegraphRim = 0.12f;
+// A monster's skill as it lands, in the skill's colour: a wave sweeping out
+// over its shape for this many seconds, this many metres deep, and the
+// glow of a monster winding one up at its brightest.
+constexpr float kImpactTime = 0.45f;
+constexpr float kWave = 1.4f;
+constexpr float kWindUp = 0.7f;
+// In metres, the widest band a shape is drawn in, which lies on the ground.
 constexpr float kBand = 0.5f;
 constexpr float kShadowDarkness = 82.0f;
 constexpr float kContactDarkness = 34.0f;
@@ -132,11 +133,11 @@ void DrawRing(const Terrain& terrain, Vector3 at, float inner, float outer,
   rlEnd();
 }
 
-// The shape of a monster's skill on its way: all of it faint, as much as has
-// filled stronger, and its edges strongest.
-void DrawTelegraph(const Terrain& terrain, const Telegraph& telegraph) {
+// A monster's skill as it lands, `t` of the way from 0 to 1: a wave of its
+// colour sweeping out over its shape, fading as it goes, over a faint wash.
+void DrawImpact(const Terrain& terrain, const Telegraph& telegraph, float t) {
   const monsters::Skill& skill = telegraph.skill;
-  const Color color = GetColor(skill.color());
+  const Color color = ColorBrightness(GetColor(skill.color()), 0.3f);
   const Vector3 at{telegraph.at.x, 0.0f, telegraph.at.z};
   // From the monster out, in bands, each a slice of a ring, so that a wide
   // shape lies on the ground too.
@@ -152,18 +153,10 @@ void DrawTelegraph(const Terrain& terrain, const Telegraph& telegraph) {
   const float arc =
       skill.shape() == monsters::CONE ? skill.arc() * DEG2RAD : 2.0f * PI;
   const float size = skill.size();
-  slice(0.0f, size, kTelegraphShape, telegraph.yaw, arc);
-  slice(0.0f, size * telegraph.Filled(), kTelegraphFill, telegraph.yaw, arc);
-  slice(size - kTelegraphRim, size, kTelegraphEdge, telegraph.yaw, arc);
-  // A cone's sides are edges too, each a slice as narrow as the rim at the
-  // end.
-  if (skill.shape() == monsters::CONE) {
-    const float side = kTelegraphRim / size;
-    for (const float way : {-1.0f, 1.0f}) {
-      slice(0.0f, size, kTelegraphEdge,
-            telegraph.yaw + way * (arc - side) / 2.0f, side);
-    }
-  }
+  const float front = size * (1.0f - (1.0f - t) * (1.0f - t));
+  const float left = 1.0f - t;
+  slice(0.0f, front, 0.12f * left * left, telegraph.yaw, arc);
+  slice(std::max(front - kWave, 0.0f), front, 0.75f * left, telegraph.yaw, arc);
 }
 
 // The fog as far as it's lifted: from all of it within a couple of metres, to
@@ -195,6 +188,43 @@ void SetAtmosphere(Shader shader, const Atmosphere& atmosphere) {
                  atmosphere.ambient.data(), SHADER_UNIFORM_VEC3);
   SetShaderValue(shader, GetShaderLocation(shader, "wetness"),
                  &atmosphere.wetness, SHADER_UNIFORM_FLOAT);
+  SetShaderValue(shader, GetShaderLocation(shader, "skyTint"),
+                 atmosphere.sky_tint.data(), SHADER_UNIFORM_VEC3);
+  SetShaderValue(shader, GetShaderLocation(shader, "groundTint"),
+                 atmosphere.ground_tint.data(), SHADER_UNIFORM_VEC3);
+  SetShaderValue(shader, GetShaderLocation(shader, "bounce"),
+                 atmosphere.bounce.data(), SHADER_UNIFORM_VEC3);
+  SetShaderValue(shader, GetShaderLocation(shader, "rim"),
+                 atmosphere.rim.data(), SHADER_UNIFORM_VEC3);
+  SetShaderValue(shader, GetShaderLocation(shader, "haze"), &atmosphere.haze,
+                 SHADER_UNIFORM_FLOAT);
+  SetShaderValue(shader, GetShaderLocation(shader, "hazeHeight"),
+                 &atmosphere.haze_height, SHADER_UNIFORM_FLOAT);
+  SetShaderValue(shader, GetShaderLocation(shader, "seaGlow"),
+                 atmosphere.sea_glow.data(), SHADER_UNIFORM_VEC3);
+}
+
+// The point lights nearest the eye, as many as the shader takes.
+void SetLights(Shader shader, std::vector<PointLight> lights, Vector3 eye) {
+  const auto nearer = [eye](const PointLight& a, const PointLight& b) {
+    return Vector3DistanceSqr(a.at, eye) < Vector3DistanceSqr(b.at, eye);
+  };
+  const int count = std::min(static_cast<int>(lights.size()), kPointLights);
+  std::partial_sort(lights.begin(), lights.begin() + count, lights.end(),
+                    nearer);
+  std::array<Vector4, kPointLights> places{};
+  std::array<Vector3, kPointLights> colors{};
+  for (int i = 0; i < count; ++i) {
+    const PointLight& light = lights[i];
+    places[i] = {light.at.x, light.at.y, light.at.z, light.reach};
+    colors[i] = {light.color[0], light.color[1], light.color[2]};
+  }
+  SetShaderValueV(shader, GetShaderLocation(shader, "lights"), places.data(),
+                  SHADER_UNIFORM_VEC4, kPointLights);
+  SetShaderValueV(shader, GetShaderLocation(shader, "lightColors"),
+                  colors.data(), SHADER_UNIFORM_VEC3, kPointLights);
+  SetShaderValue(shader, GetShaderLocation(shader, "lightCount"), &count,
+                 SHADER_UNIFORM_INT);
 }
 
 }  // namespace
@@ -269,7 +299,7 @@ void Renderer::Dress(const Content& content) {
   // Weapons have no bones, so they're drawn with the cube's shader.
   for (const auto& [id, item] : content.items.by_id) {
     characters_->Hold(id, item.look(), cube_shader_);
-    characters_->Wear(id, item.look());
+    characters_->Wear(id, item.look(), item.equip().slot());
   }
   for (const auto& [id, skill] : content.skills.by_id) {
     characters_->Learn(id, skill.look());
@@ -327,6 +357,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land) {
   const Look look = LookOf(land);
   atmosphere_ = look.atmosphere;
   weather_->set_land(terrain, land);
+  blend_.Reset();
   const Vector4 ember = ColorNormalize(GetColor(BiomeOf(land).flakes().edge()));
   for (const Shader& shader : {cube_shader_, character_shader_}) {
     SetShaderValue(shader, GetShaderLocation(shader, "ember"), &ember,
@@ -360,17 +391,63 @@ void Renderer::set_figures(std::vector<Figure> figures) {
   figures_ = std::move(figures);
 }
 
+void Renderer::set_telegraphs(std::map<uint32_t, Telegraph> telegraphs) {
+  std::erase_if(impacts_, [this](const auto& impact) {
+    return clock_ - impact.second > kImpactTime;
+  });
+  // One that's gone at the end of its count, or that a new skill took the
+  // place of, has landed, unless its monster died first.
+  for (const auto& [monster, telegraph] : telegraphs_) {
+    const auto now = telegraphs.find(monster);
+    const bool next =
+        now != telegraphs.end() && now->second.left > telegraph.left;
+    if ((now != telegraphs.end() && !next) ||
+        telegraph.left > Telegraphs::kLate) {
+      continue;
+    }
+    const auto alive = std::ranges::find_if(figures_, [&](const Figure& f) {
+      return f.monster && f.id == monster && f.to != protocol::MOTION_DEAD;
+    });
+    if (alive == figures_.end()) {
+      continue;
+    }
+    impacts_.emplace_back(telegraph, clock_);
+    const monsters::Skill& skill = telegraph.skill;
+    const float reach =
+        skill.shape() == monsters::CONE ? skill.size() / 2.0f : 0.0f;
+    const Vector3 middle = {
+        telegraph.at.x + reach * std::sin(telegraph.yaw),
+        terrain_ ? terrain_->Height(telegraph.at.x, telegraph.at.z) : 0.0f,
+        telegraph.at.z + reach * std::cos(telegraph.yaw)};
+    weather_->Scatter(middle, 0.45f * skill.size(), 0.6f,
+                      GetColor(skill.color()));
+  }
+  telegraphs_ = std::move(telegraphs);
+  for (Figure& figure : figures_) {
+    if (const auto cast = telegraphs_.find(figure.id);
+        figure.monster && cast != telegraphs_.end()) {
+      figure.flash = std::max(figure.flash, kWindUp * cast->second.Filled());
+    }
+  }
+}
+
 void Renderer::Scatter(const Figure& figure) {
   const float height =
       figure.monster && figure.height > 0.0f ? figure.height : 1.8f;
+  // In the colours of who they come from, as the figure is drawn.
+  const Color theme = figure.monster || figure.npc ? figure.color
+                      : figure.features && figure.features->shirt
+                          ? ShirtColor(*figure.features->shirt)
+                          : PlayerColor(figure.id);
+  // A body falling is still about as tall as it stands, leaning back.
   if (figure.to != protocol::MOTION_DEAD) {
-    weather_->Scatter(figure.position, 0.17f * height, height);
+    weather_->Scatter(figure.position, 0.17f * height, height, theme);
     return;
   }
   const Vector3 ahead = {std::sin(figure.yaw), 0.0f, std::cos(figure.yaw)};
   weather_->Scatter(
-      Vector3Subtract(figure.position, Vector3Scale(ahead, 0.3f * height)),
-      0.4f * height, 0.3f * height);
+      Vector3Subtract(figure.position, Vector3Scale(ahead, 0.15f * height)),
+      0.3f * height, 0.7f * height, theme);
 }
 
 void Renderer::set_cel_shading(bool on) {
@@ -402,8 +479,12 @@ void Renderer::Animate(float seconds) {
   if (fish_ && terrain_) {
     fish_->Update(seconds, *terrain_, camera_.position, figures_);
   }
+  // The weather eases from what it was into what was sent.
+  if (sky_) {
+    blend_.Update(seconds, *sky_);
+  }
   // Without the time of day, it's always noon for what glows.
-  protocol::Sky shown = sky_.value_or(protocol::Sky());
+  protocol::Sky shown = sky_ ? blend_.falling() : protocol::Sky();
   if (!sky_ || !showing_.day_night) {
     shown.set_day(0.5f);
   }
@@ -412,7 +493,8 @@ void Renderer::Animate(float seconds) {
   shown_ = shown;
   const Look look = LookOf(land_);
   atmosphere_ =
-      sky_ ? AtmosphereUnder(land_, *sky_, showing_) : look.atmosphere;
+      sky_ ? AtmosphereUnder(land_, blend_.coming(), showing_, blend_.going())
+           : look.atmosphere;
   atmosphere_.wetness = weather_->wetness();
   // A bolt lights up the sky, and everything under it, for a moment.
   const float flash = weather_->flash();
@@ -424,6 +506,21 @@ void Renderer::Animate(float seconds) {
   }
   if (adjust_) {
     adjust_(atmosphere_);
+  }
+  const bool turns =
+      sky_.has_value() && showing_.day_night && BiomeOf(land_).has_night();
+  Paint(atmosphere_, BiomeOf(land_).glow(),
+        turns ? Darkness(shown.day()) : 0.0f);
+  if (!soft_light_) {
+    atmosphere_.haze = 0.0f;
+  } else if (look.sea.emission > 0.0f) {
+    // A glowing sea lights its shores in the colour of its shallows.
+    constexpr float kSeaGlow = 0.5f;
+    const float glow = kSeaGlow * look.sea.emission;
+    atmosphere_.sea_glow = {
+        glow * static_cast<float>(look.sea.shallow.r) / 255.0f,
+        glow * static_cast<float>(look.sea.shallow.g) / 255.0f,
+        glow * static_cast<float>(look.sea.shallow.b) / 255.0f};
   }
 }
 
@@ -514,6 +611,30 @@ void Renderer::Draw() const {
   Clear();
   SetAtmosphere(cube_shader_, atmosphere);
   SetAtmosphere(character_shader_, atmosphere);
+  std::vector<PointLight> lights;
+  if (soft_light_ && terrain_) {
+    // The campfires flicker, each out of step with the others.
+    constexpr std::array<float, 3> kFire = {1.0f, 0.5f, 0.18f};
+    for (size_t i = 0; i < campfires_.size(); ++i) {
+      const float flicker =
+          2.2f +
+          0.25f * std::sin(clock_ * 9.0f + static_cast<float>(i) * 2.1f) +
+          0.15f * std::sin(clock_ * 23.0f + static_cast<float>(i));
+      lights.push_back({.at = Vector3Add(campfires_[i], {0.0f, 0.7f, 0.0f}),
+                        .color = {kFire[0] * flicker, kFire[1] * flicker,
+                                  kFire[2] * flicker},
+                        .reach = 8.0f});
+    }
+    fx_->Lights(*terrain_, lights);
+  }
+  for (const Shader& shader : {cube_shader_, character_shader_}) {
+    SetLights(shader, lights, camera_.position);
+  }
+  // The figures and monsters, whose shader is theirs alone, have a rim and a
+  // shine, where the world's shader leaves them to the trees' faces.
+  SetShaderValue(character_shader_,
+                 GetShaderLocation(character_shader_, "rimmed"), &kRimmed,
+                 SHADER_UNIFORM_FLOAT);
   SetFog(outline_.still, atmosphere);
   SetFog(outline_.skinned, atmosphere);
   for (const Shader& shader : {cube_shader_, character_shader_}) {
@@ -604,8 +725,8 @@ void Renderer::Draw() const {
             static_cast<unsigned char>(darkness * (1.0f - figure.dissolve)));
       }
     }
-    for (const auto& [monster, telegraph] : telegraphs_) {
-      DrawTelegraph(*terrain_, telegraph);
+    for (const auto& [telegraph, landed] : impacts_) {
+      DrawImpact(*terrain_, telegraph, (clock_ - landed) / kImpactTime);
     }
     // After all the shadows, so that none of them, such as a player's
     // beside the monster, darkens the ring.
@@ -632,7 +753,8 @@ void Renderer::Draw() const {
   }
   // Last, as we see the ground under it through the water.
   if (sea_) {
-    sea_->Draw(camera_, atmosphere, cel_shading_ ? kBands : 0.0f, clock_);
+    sea_->Draw(camera_, atmosphere, cel_shading_ ? kBands : 0.0f, clock_,
+               heat_);
     ++work_.draws;
     work_.triangles += sea_->triangles();
   }

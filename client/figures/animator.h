@@ -83,6 +83,9 @@ struct Figure {
   /// How lit up it is from a blow just landed, from 0 to 1.
   float flash = 0.0f;
   float dissolve = 0.0f;
+  /// How far a figure back from the dead has formed again, from 0 to 1, as
+  /// its crumbling played backwards.
+  float rise = 1.0f;
   protocol::Motion from = protocol::MOTION_IDLE;
   /// While a motion is a skill's, which skill, by its id in the skills file.
   uint32_t from_skill = 0;
@@ -136,8 +139,14 @@ class Animator {
 
   static constexpr float kTurnRate = 4.0f * std::numbers::pi_v<float>;
 
-  static constexpr float kLieStill = 0.5f;
+  /// A body starts crumbling this long into its fall, and is gone this long
+  /// after it lands, as a player's or a monster's.
+  static constexpr float kCrumbleFrom = 0.15f;
+  static constexpr float kLieStill = 0.3f;
+  /// How long a player who logs out takes to crumble away, and a player or a
+  /// monster back from the dead takes to form again where it rises.
   static constexpr float kCrumble = 1.0f;
+  static constexpr float kRise = 0.8f;
 
   std::vector<Figure> Update(const protocol::World& world, float seconds);
 

@@ -22,6 +22,11 @@ namespace nanommo {
 
 namespace {
 
+// The Linen Shirt and the Cloth Trousers of items.txtpb, which a character
+// wears where they have nothing else on.
+constexpr uint32_t kPlainShirt = 8;
+constexpr uint32_t kPlainTrousers = 9;
+
 // How someone standing still moves a little, `seconds` into standing, each
 // in their own time from their seed: they breathe, their weight sways from
 // side to side, their arms hang loose, and their head looks about, now and
@@ -96,12 +101,11 @@ float GirthOf(const rig::Build& build) {
   return std::max({build.girth(), build.limbs(), build.belly()});
 }
 
-// The figures' body, as thick as the build has it, with the chest and neck
-// scaled by its girth, the belly and hips by its belly, and the arms and legs
-// by its limbs. The head stays as it is.
-std::vector<figures::Part> BodyOf(const figures::Figures& figures,
-                                  const rig::Build* build) {
-  std::vector<figures::Part> body = Unfold(figures.body());
+// Parts on the body's bones as thick as the build has it, with the chest and
+// neck scaled by its girth, the belly and hips by its belly, and the arms and
+// legs by its limbs. The head stays as it is.
+std::vector<figures::Part> Thickened(std::vector<figures::Part> body,
+                                     const rig::Build* build) {
   if (build == nullptr) {
     return body;
   }
@@ -133,6 +137,12 @@ std::vector<figures::Part> BodyOf(const figures::Figures& figures,
   return body;
 }
 
+// The figures' body, as thick as the build has it.
+std::vector<figures::Part> BodyOf(const figures::Figures& figures,
+                                  const rig::Build* build) {
+  return Thickened(Unfold(figures.body()), build);
+}
+
 }  // namespace
 
 std::string ContentFolder() { return AppFolder() + "content"; }
@@ -160,6 +170,9 @@ Characters::Characters(const rig::Rig& rig, Shader shader,
       return;
     }
     Character character{.model = RigModel(joints)};
+    if (build < rig.builds_size()) {
+      character.build = rig.builds(build);
+    }
     // The body first, which the death keeps out of the ground.
     Dress(character, figures,
           BodyOf(figures,
@@ -392,17 +405,22 @@ const Characters::Weapon* Characters::SecondOf(const Figure& figure) const {
   return nullptr;
 }
 
-void Characters::Wear(uint32_t id, const items::Look& look) {
+void Characters::Wear(uint32_t id, const items::Look& look, items::Slot slot) {
   if (look.parts().empty()) {
     return;
   }
-  const std::vector<figures::Part> parts = Unfold(look.parts());
+  const std::vector<figures::Part> unfolded = Unfold(look.parts());
   for (Character& character : characters_) {
+    // As thick as the body under it, which would hide it on a broader build.
+    const std::vector<figures::Part> parts =
+        Thickened(unfolded, character.build ? &*character.build : nullptr);
     const float metre = 1.0f / character.scale;
     // Copies of the model, with the item's parts for meshes, so they move
     // with its bones.
-    Garment garment{
-        .model = character.model, .hull = character.model, .dyed = look.dyed()};
+    Garment garment{.model = character.model,
+                    .hull = character.model,
+                    .dyed = look.dyed(),
+                    .slot = slot};
     garment.model.meshes = static_cast<Mesh*>(MemAlloc(sizeof(Mesh)));
     garment.model.meshes[0] = Parts(character.model, parts, metre);
     garment.hull.meshes = static_cast<Mesh*>(MemAlloc(sizeof(Mesh)));
@@ -583,11 +601,27 @@ void Characters::Draw(const Figure& figure, Color color,
   }
   // What it wears has colours of its own, over the figure's, or takes on
   // the colour it's given.
+  bool body = false;
+  bool legs = false;
   for (const uint32_t item : figure.wearing) {
     const auto worn = character.garments.find(item);
     if (worn != character.garments.end()) {
       draw(worn->second.model, worn->second.hull,
            worn->second.dyed ? color : WHITE);
+      body = body || worn->second.slot == items::SLOT_BODY;
+      legs = legs || worn->second.slot == items::SLOT_LEGS;
+    }
+  }
+  // A player or an NPC with nothing on their body or legs wears a plain shirt
+  // in their colour and plain trousers.
+  if (figure.body && character.dressed && !character.tinted) {
+    for (const auto& [plain, bare] :
+         {std::pair{kPlainShirt, !body}, std::pair{kPlainTrousers, !legs}}) {
+      const auto worn = character.garments.find(plain);
+      if (bare && worn != character.garments.end()) {
+        draw(worn->second.model, worn->second.hull,
+             worn->second.dyed ? color : WHITE);
+      }
     }
   }
 

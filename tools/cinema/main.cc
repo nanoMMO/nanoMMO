@@ -361,6 +361,8 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
 
     if (still < 0 || frame == still) {
       post.Begin(graphics, options.width, options.height);
+      post.set_sun(renderer.camera(), renderer.atmosphere());
+      renderer.set_heat(post.heat());
       renderer.Draw();
       post.End();
       post.DrawOnto(picture);
@@ -607,6 +609,13 @@ int main(int argc, char** argv) {
     options.height = 1920;
   }
 
+  // First, as the film names lands, which the world file in the content
+  // holds.
+  const auto content = nanommo::ReadContent(nanommo::ContentFolder());
+  if (!content.ok()) {
+    std::cerr << "nanommo_cinema: " << content.status().message() << '\n';
+    return 1;
+  }
   const absl::StatusOr<nanommo::cinema::Film> film =
       nanommo::cinema::ReadFilm(argv[1]);
   if (!film.ok()) {
@@ -625,11 +634,6 @@ int main(int argc, char** argv) {
     return 1;
   }
   SetTargetFPS(0);
-  const auto content = nanommo::ReadContent(nanommo::ContentFolder());
-  if (!content.ok()) {
-    std::cerr << "nanommo_cinema: " << content.status().message() << '\n';
-    return 1;
-  }
   int failed = 0;
   for (const Shot& shot : film->shots()) {
     if (wanted.empty() || wanted.contains(shot.id())) {

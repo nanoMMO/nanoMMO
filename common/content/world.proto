@@ -351,6 +351,31 @@ message Sea {
   // of its own, where 1 is a face turned to a white sun.
   float glint = 7;
   float emission = 8;
+  // What floats and bubbles on lava or ooze, which the clients alone draw.
+  Crust crust = 9;
+}
+
+// Plates of crust on a sea of lava or ooze, with molten seams between them,
+// bubbles that swell and burst, and the air over it shimmering with heat.
+message Crust {
+  // The plates' colour, with alpha as how much of what's under them they
+  // hide, and in metres, how wide a plate is across, none at 0.
+  uint32 color = 1;
+  float size = 2;
+  // The molten rock in the seams between the plates, how bright it glows,
+  // where past 1 is brighter than white and blooms, and in metres, how wide a
+  // seam is.
+  uint32 seam = 3;
+  float glow = 4;
+  float seam_width = 5;
+  // In metres a second, how fast the plates drift with the flow.
+  float drift = 6;
+  // Of the spots a few metres apart where bubbles rise, the share that swell
+  // and burst, from none at 0 to all at 1.
+  float bubbles = 7;
+  // How much the air over it shimmers with the heat, where 1 wobbles what's
+  // behind it by a few pixels.
+  float haze = 8;
 }
 
 message Flakes {
@@ -389,6 +414,24 @@ message Shoals {
   repeated uint32 colors = 2;
 }
 
+// How a biome's light glows, softer than a flat light, which the clients alone
+// draw.
+message Glow {
+  // How strong the rim of light along the edges of figures, monsters and trees
+  // is, from 0, which a low sun makes stronger.
+  float rim = 1;
+  // How much of the bloom goes on the frame, 0.25 when unset, how far short of
+  // white a colour still blooms, from 0, and how wide it spreads, where 1, the
+  // default, is the bloom's own.
+  optional float bloom = 2;
+  float soft_bloom = 3;
+  optional float bloom_reach = 4;
+  // The haze that gathers in hollows, from none at 0 to thick, and in metres
+  // over the sea, how high it thins out to a third, 4 when unset.
+  float haze = 5;
+  optional float haze_height = 6;
+}
+
 // What a land looks, sounds and feels like, which lands name and share.
 message Biome {
   string name = 1;
@@ -408,6 +451,7 @@ message Biome {
   uint32 trees = 11;
   Sea sea = 12;
   Flakes flakes = 25;
+  Glow glow = 26;
   Underfoot underfoot = 13;
   // The chord that greets a player coming in, in hertz.
   repeated float chord = 14;

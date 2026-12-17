@@ -84,6 +84,9 @@ class Renderer {
   /// What falls from the sky, and the lightning, whose bolts the thunder
   /// follows.
   Weather& weather() { return *weather_; }
+  /// The weather as it's shown, eased from one to the next, which is heard as
+  /// it falls.
+  const protocol::Sky& shown_sky() const { return blend_.falling(); }
 
   const std::vector<Vector3>& campfires() const { return campfires_; }
 
@@ -97,6 +100,9 @@ class Renderer {
   /// figures near the camera, on or off. They start on. Off, a figure has a
   /// dark patch under it in place of its shadow.
   void set_shadows(bool on) { shadows_ = on; }
+  /// The haze in hollows and the light of fires and glows on what's near
+  /// them, which cost more than the rest of the light, on or off.
+  void set_soft_light(bool on) { soft_light_ = on; }
 
   /// Builds the terrain's meshes in the colours of the land's look, by its
   /// place in the lands, in place of any we had, and takes on its atmosphere.
@@ -157,15 +163,18 @@ class Renderer {
   /// foot, and a ring as far out as the duellists can go.
   void set_flag(std::optional<Vector3> flag) { flag_ = flag; }
 
-  /// The monsters' skills on their way, each a shape on the ground that fills
-  /// until it lands.
-  void set_telegraphs(std::map<uint32_t, Telegraph> telegraphs) {
-    telegraphs_ = std::move(telegraphs);
-  }
+  /// The monsters' skills on their way. A monster winding one up glows more
+  /// and more in its colour, and as it lands a wave of its colour sweeps out
+  /// over its shape and a burst of flakes goes up.
+  void set_telegraphs(std::map<uint32_t, Telegraph> telegraphs);
 
   /// How far the fog has lifted, as Loading::clear says: from 0, where it
   /// hides all but what's nearest, to 1, the atmosphere's own.
   void set_clear(float clear) { clear_ = clear; }
+
+  /// The framebuffer the sea draws the heat over lava into, as
+  /// PostProcess::heat gives it, or 0 for none.
+  void set_heat(unsigned int framebuffer) { heat_ = framebuffer; }
 
  private:
   // Gives the figures the items' and skills' looks and builds each monster
@@ -193,6 +202,7 @@ class Renderer {
   Atmosphere atmosphere_ = LookOf(0).atmosphere;
   int land_ = 0;
   std::optional<protocol::Sky> sky_;
+  SkyBlend blend_;
   Showing showing_;
   std::function<void(Atmosphere&)> adjust_;
   Camera3D camera_ = GameCamera();
@@ -203,12 +213,15 @@ class Renderer {
   protocol::Sky shown_;
   std::vector<Figure> figures_;
   std::vector<Figure> leaving_;
+  /// The monsters' skills that have landed, with the clock as they did.
+  std::vector<std::pair<Telegraph, float>> impacts_;
   uint32_t target_ = 0;
   uint32_t target_player_ = 0;
   std::optional<Vector3> destination_;
   std::optional<Vector3> flag_;
   std::map<uint32_t, Telegraph> telegraphs_;
   float clear_ = 1.0f;
+  unsigned int heat_ = 0;
   /// The seconds Animate has moved the world on by, which the sea's waves and
   /// the clouds go by.
   float clock_ = 0.0f;
@@ -222,6 +235,7 @@ class Renderer {
   Outline outline_;
   bool cel_shading_ = false;
   bool shadows_ = true;
+  bool soft_light_ = true;
   Model cube_;
   Model disc_;
   Model spire_;

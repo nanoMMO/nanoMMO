@@ -246,7 +246,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
                                   .weather = settings_.graphics.weather});
   renderer_.Animate(GetFrameTime());
   sounds_.Hear(renderer_, terrain, land_, now_.here, camera_.camera(),
-               world.sky(), settings_.graphics);
+               renderer_.shown_sky(), settings_.graphics);
 }
 
 void App::Click(Link& connection, const Terrain& terrain) {

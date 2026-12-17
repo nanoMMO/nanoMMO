@@ -60,6 +60,9 @@ class Fx {
                  const Atmosphere& atmosphere,
                  const Characters& characters) const;
 
+  /// The light the glows of the skills going cast on what's near them.
+  void Lights(const Terrain& terrain, std::vector<PointLight>& lights) const;
+
   /// How far the camera's shaken, at this moment, by the skills near it.
   Vector3 Shake(Vector3 camera) const;
 

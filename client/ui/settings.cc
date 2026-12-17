@@ -102,6 +102,12 @@ absl::StatusOr<Settings> LoadSettings(const std::string& path) {
   if (graphics.has_shadows()) {
     loaded.graphics.shadows = graphics.shadows();
   }
+  if (graphics.has_light_shafts()) {
+    loaded.graphics.light_shafts = graphics.light_shafts();
+  }
+  if (graphics.has_soft_light()) {
+    loaded.graphics.soft_light = graphics.soft_light();
+  }
   const settings::Interface& ui = file.ui();
   if (ui.has_scale() && !std::isnan(ui.scale())) {
     loaded.ui.scale = std::clamp(ui.scale(), 0.5f, 2.0f);
@@ -146,6 +152,8 @@ absl::Status SaveSettings(const std::string& path, const Settings& player) {
   file.mutable_graphics()->set_day_night(player.graphics.day_night);
   file.mutable_graphics()->set_weather(player.graphics.weather);
   file.mutable_graphics()->set_shadows(player.graphics.shadows);
+  file.mutable_graphics()->set_light_shafts(player.graphics.light_shafts);
+  file.mutable_graphics()->set_soft_light(player.graphics.soft_light);
   file.mutable_ui()->set_scale(player.ui.scale);
   file.mutable_ui()->set_minimap(player.ui.minimap);
   file.mutable_ui()->set_minimap_turns(player.ui.minimap_turns);

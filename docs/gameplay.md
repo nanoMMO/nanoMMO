@@ -155,8 +155,10 @@ before health was kept joins at full health.
 
 ### Monsters' skills
 
-The Ash Skeleton and the Crypt Skeleton have one telegraphed skill apiece. Its shape shows on the ground
-and fills for long enough to step out, then lands on whoever is still inside. The plain Skeleton
+The Ash Skeleton and the Crypt Skeleton have one telegraphed skill apiece. The monster stands still and
+glows brighter and brighter in the skill's colour for long enough to step away, then the skill lands
+on whoever is still within its shape, while a wave of its colour sweeps out over the shape and a
+burst of flakes goes up. The plain Skeleton
 just swings, which lets new players learn that first. The `skills` of a kind are in the monsters
 file (see [Content](content.md)).
 
@@ -167,14 +169,14 @@ file (see [Content](content.md)).
 
 - A monster uses a skill in place of a swing once the skill is ready and its target is within the
   skill's range, taking the first ready and in range in file order, and for a boss the first that its
-  phase uses. It stands facing the target while the shape shows, then the skill lands on the living
+  phase uses. It stands facing the target while it winds up, then the skill lands on the living
   players inside, less their armour, down to one, and the monster fights on. The cooldown starts with
   the skill and runs down whatever the monster does.
 - The shape stays where and how it was aimed at the start (`World::LandSkill`, and `InShape` in
   `common/content/monsters.h`). A push neither stops the skill nor moves its shape, while a throw
   cancels it, as it does a swing.
 - A player's own swing or skill holds them in place until it ends (Strike for 1.1 s), which means
-  letting go of Space as a shape shows to step out in time.
+  letting go of Space as a monster winds up to step out in time.
 - The world tests the shape against server positions as it lands. Keys take half a round trip to
   arrive and the landing takes half a round trip to reach the client, which means a player has to be
   out a round trip before the fill ends on their screen
