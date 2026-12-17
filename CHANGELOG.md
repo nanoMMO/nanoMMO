@@ -7,6 +7,43 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.32 (2026-12-17)
+
+The server keeps places in whole millimetres and sends a unit's place in whole centimetres from the
+middle of the cell the client's player is in, three bytes a coordinate where a float took five. This
+client and servers of 0.118.31 don't play together, since a place is another type of field on the
+wire. The login server compares major and minor versions alone, which lets a 0.118.31 client in, where
+it draws units in the wrong places.
+
+- A `Coordinate` (`common/terrain/coordinate.h`) holds a place's whole millimetres in 32 bits, with
+  the difference between two in metres, worked out exactly. The world, walking, the history of places,
+  the field's towers and the client's prediction keep places in it. A step goes to the nearest
+  millimetre, which keeps the client and the server in step where one platform's maths library differs
+  from another's in its last bit.
+- Players, monsters, NPCs and ground items carry `x_cm` and `z_cm`, `sint32` fields in the numbers
+  their floats had, from the world's `origin`, 36, in the client's own part. A place a client names
+  (`walk_to`, `teleport`, a fishing `cast`), a line's place in the water and a duel's flag are a
+  `Position` in whole centimetres from the land's middle. `Parts` keeps units from the land's middle
+  and sets `drawn_x` and `drawn_z`, which interpolation and prediction move for the renderer to draw.
+- A unit is serialized once a tick without its place, which goes in front of it for a client from
+  their origin (`Unplaced`, `AppendTo` and `SizeOf` in `common/protocol/parts.h`). The hash
+  `Remembered` checks covers the place to the centimetre, while the budget counts a piece at its size
+  from the origin.
+- Redis keeps a player's place as `x_mm` and `z_mm`, as does MySQL in columns of those names, which
+  migration V23 fills from the metres of `x` and `z` before dropping them. The rule for migrations
+  leaves a drop for a later version, while this one drops at once, as no server of 0.118.31 is to run
+  beside these. A hash from before loads its player from MySQL, while the saver keeps MySQL's place
+  for it.
+- The whole build turns off fused multiply-add, where the terrain and walking alone had it off.
+- The GDB printers read an `IdMap` and a `Coordinate` from memory, printing places to the millimetre,
+  which fixes `GdbPrinters.Server`, failing in the debug image since 0.118.31.
+- Two tests that failed now and then pass each time. `Inventory.NeverMakesOrLosesItemsAsTheyMove`
+  picks stacks from the slots in order, as a protobuf map's order changes from one run to the next,
+  and `ServerTest.ShowsEachHitToThePlayersNearIt` waits for alice's hit as it waits for bob's.
+- `/tp` turns away `nan` and `inf`, which a `Position` can't hold.
+- The world fuzzer walks players to whatever centimetres a client could send, and checks that they
+  stay inside the land's edge, where it checked that their place was a number.
+
 ## 0.118.31 (2026-12-17)
 
 A world keeps its players and monsters packed in vectors, while the server keeps the rate limits of a

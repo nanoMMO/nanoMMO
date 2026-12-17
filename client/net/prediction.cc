@@ -36,15 +36,15 @@ void Prediction::Walk(const Terrain& terrain, uint32_t sequence,
   }
 }
 
-void Prediction::Correct(const Terrain& terrain, float x, float z,
-                         uint32_t acked, float seconds) {
+void Prediction::Correct(const Terrain& terrain, Position at, uint32_t acked,
+                         float seconds) {
   while (!pending_.empty() && pending_.front().sequence <= acked) {
     pending_.pop_front();
   }
-  const float was_x = x_;
-  const float was_z = z_;
-  x_ = x;
-  z_ = z;
+  const Coordinate was_x = x_;
+  const Coordinate was_z = z_;
+  x_ = at.x;
+  z_ = at.z;
   for (const Keys& keys : pending_) {
     WalkAlong(terrain, x_, z_, keys.x, keys.z, keys.run, seconds, &built_);
   }
@@ -73,8 +73,8 @@ protocol::World Predicted(const protocol::World& world,
     if (player.id() != shown.you()) {
       continue;
     }
-    player.set_x(prediction.shown_x());
-    player.set_z(prediction.shown_z());
+    player.set_drawn_x(prediction.shown_x());
+    player.set_drawn_z(prediction.shown_z());
     if (shown.steered()) {
       continue;
     }
@@ -112,8 +112,8 @@ void Prediction::Lead(const Terrain& terrain, float direction_x,
   if (!placed_ || (direction_x == 0.0f && direction_z == 0.0f)) {
     return;
   }
-  float x = x_;
-  float z = z_;
+  Coordinate x = x_;
+  Coordinate z = z_;
   WalkAlong(terrain, x, z, direction_x, direction_z, run, seconds, &built_);
   lead_x_ = x - x_;
   lead_z_ = z - z_;

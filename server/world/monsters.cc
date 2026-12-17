@@ -37,10 +37,10 @@ void PickTarget(Monster& monster, const Terrain& terrain,
   std::uniform_real_distribution<float> unit(0.0f, 1.0f);
   const float angle = 2.0f * std::numbers::pi_v<float> * unit(random);
   const float distance = monster.wander * std::sqrt(unit(random));
-  monster.target_x = std::clamp(monster.home_x + distance * std::sin(angle),
-                                -terrain.edge(), terrain.edge());
-  monster.target_z = std::clamp(monster.home_z + distance * std::cos(angle),
-                                -terrain.edge(), terrain.edge());
+  monster.target_x =
+      InsideEdge(terrain, monster.home_x + distance * std::sin(angle));
+  monster.target_z =
+      InsideEdge(terrain, monster.home_z + distance * std::cos(angle));
 }
 
 // Whether the monster uses the skill, by its id, now: a boss, only if its
@@ -63,8 +63,8 @@ void GoHome(Monster& monster, const Terrain& terrain,
   const float distance = std::hypot(dx, dz);
   const float step =
       World::kRunSpeed * std::chrono::duration<float>(time).count();
-  const float x = monster.x;
-  const float z = monster.z;
+  const Coordinate x = monster.x;
+  const Coordinate z = monster.z;
   if (distance > step) {
     Prowl(terrain, monster.x, monster.z, x + dx / distance * step,
           z + dz / distance * step);
@@ -82,7 +82,7 @@ void GoHome(Monster& monster, const Terrain& terrain,
 
 }  // namespace
 
-Monster MonsterOf(const monsters::Kind& kind, float x, float z) {
+Monster MonsterOf(const monsters::Kind& kind, Coordinate x, Coordinate z) {
   const monsters::Fight& fight = kind.fight();
   return {.kind = kind.id(),
           .x = x,
@@ -175,8 +175,8 @@ void Wander(Monster& monster, const Terrain& terrain,
   const float distance = std::hypot(dx, dz);
   const float step =
       World::kWalkSpeed * std::chrono::duration<float>(time).count();
-  const float x = monster.x;
-  const float z = monster.z;
+  const Coordinate x = monster.x;
+  const Coordinate z = monster.z;
   if (distance <= step) {
     Prowl(terrain, monster.x, monster.z, monster.target_x, monster.target_z);
   } else {

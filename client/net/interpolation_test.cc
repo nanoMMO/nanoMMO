@@ -1,11 +1,15 @@
 #include "client/net/interpolation.h"
 
+#include <cmath>
+#include <cstdint>
+
 #include "gtest/gtest.h"
 
 namespace {
 
 // A world sent at the time, in seconds on the server's clock, with player 1
-// and player 2, who's you, at x.
+// and player 2, who's you, at x, as Parts gives it, from the land's middle
+// and drawn there.
 nanommo::protocol::World At(double sent, float x) {
   nanommo::protocol::World world;
   world.set_sent(static_cast<int64_t>(sent * 1e6));
@@ -13,7 +17,8 @@ nanommo::protocol::World At(double sent, float x) {
   for (const uint32_t id : {1u, 2u}) {
     nanommo::protocol::Player* player = world.add_players();
     player->set_id(id);
-    player->set_x(x);
+    player->set_x_cm(static_cast<int32_t>(std::lround(x * 100.0f)));
+    player->set_drawn_x(x);
   }
   return world;
 }
@@ -31,9 +36,9 @@ TEST(Interpolation, DrawsOthersBetweenTheWorldsAMomentAgo) {
   // At 1005.155 on our clock, kDelay ago on the server's is 5.025: halfway
   // from the first world to the second.
   const nanommo::protocol::World shown = interpolation.Shown(newest, 1005.155);
-  EXPECT_NEAR(shown.players(0).x(), 0.5f, 1e-4f);
+  EXPECT_NEAR(shown.players(0).drawn_x(), 0.5f, 1e-4f);
   // You're the prediction's, so where the newest world has you.
-  EXPECT_FLOAT_EQ(shown.players(1).x(), 2.0f);
+  EXPECT_FLOAT_EQ(shown.players(1).drawn_x(), 2.0f);
 }
 
 TEST(Interpolation, SaysWhenItDrawsOnTheServersClock) {
@@ -54,7 +59,7 @@ TEST(Interpolation, LearnsTheClocksFromTheQuickestWorld) {
   const nanommo::protocol::World newest = At(5.10, 2.0f);
   interpolation.Add(newest, 1005.13);
 
-  EXPECT_NEAR(interpolation.Shown(newest, 1005.155).players(0).x(), 0.5f,
+  EXPECT_NEAR(interpolation.Shown(newest, 1005.155).players(0).drawn_x(), 0.5f,
               1e-4f);
 }
 
@@ -70,7 +75,8 @@ TEST(Interpolation, FillsInAWorldAsItsPartsCome) {
   interpolation.Add(whole, 1005.10);
 
   // Halfway between the two worlds, with the clock from the first part.
-  EXPECT_NEAR(interpolation.Shown(whole, 1005.155).players(0).x(), 0.5f, 1e-4f);
+  EXPECT_NEAR(interpolation.Shown(whole, 1005.155).players(0).drawn_x(), 0.5f,
+              1e-4f);
 }
 
 TEST(Interpolation, CarriesThemOnAWhileWhenAWorldIsLost) {
@@ -81,9 +87,11 @@ TEST(Interpolation, CarriesThemOnAWhileWhenAWorldIsLost) {
   interpolation.Add(newest, 1005.13);
 
   // The world sent at 5.15 is lost: at 5.15, they go on the way they were.
-  EXPECT_NEAR(interpolation.Shown(newest, 1005.28).players(0).x(), 3.0f, 1e-4f);
+  EXPECT_NEAR(interpolation.Shown(newest, 1005.28).players(0).drawn_x(), 3.0f,
+              1e-4f);
   // And stop kMostAhead past the newest, at 5.20, to wait.
-  EXPECT_NEAR(interpolation.Shown(newest, 1005.43).players(0).x(), 4.0f, 1e-4f);
+  EXPECT_NEAR(interpolation.Shown(newest, 1005.43).players(0).drawn_x(), 4.0f,
+              1e-4f);
 }
 
 // As At, with player 1, the one the server holds back, in held_players.
@@ -104,7 +112,7 @@ TEST(Interpolation, DrawsOneHeldBackBetweenTheWorldsItCameIn) {
   interpolation.Add(newest, 1005.18);
 
   // At 5.075 on the server's clock, halfway: it walked on all the while.
-  EXPECT_NEAR(interpolation.Shown(newest, 1005.205).players(0).x(), 1.5f,
+  EXPECT_NEAR(interpolation.Shown(newest, 1005.205).players(0).drawn_x(), 1.5f,
               1e-4f);
 }
 
@@ -120,9 +128,10 @@ TEST(Interpolation, CarriesOnOneHeldBackForUpToHalfASecond) {
 
   // At 5.30, a quarter of a second past its last world, on the way it was
   // going, where one in the worlds it came in would wait at 5.15.
-  EXPECT_NEAR(interpolation.Shown(newest, 1005.43).players(0).x(), 6.0f, 1e-3f);
+  EXPECT_NEAR(interpolation.Shown(newest, 1005.43).players(0).drawn_x(), 6.0f,
+              1e-3f);
   // And it waits half a second past its last, at 5.55.
-  EXPECT_NEAR(interpolation.Shown(newest, 1005.73).players(0).x(), 11.0f,
+  EXPECT_NEAR(interpolation.Shown(newest, 1005.73).players(0).drawn_x(), 11.0f,
               1e-3f);
 }
 
@@ -136,6 +145,6 @@ TEST(Interpolation, LeavesOneStandingStillWhereItStands) {
   const nanommo::protocol::World newest = At(5.15, 1.0f);
   interpolation.Add(newest, 1005.18);
 
-  EXPECT_NEAR(interpolation.Shown(newest, 1005.255).players(0).x(), 1.0f,
+  EXPECT_NEAR(interpolation.Shown(newest, 1005.255).players(0).drawn_x(), 1.0f,
               1e-4f);
 }

@@ -5,6 +5,8 @@
 #include <map>
 #include <numbers>
 
+#include "common/protocol/positions.h"
+
 namespace nanommo {
 
 entt::entity Field::Make(uint32_t id) {
@@ -42,8 +44,7 @@ protocol::Monster ToProtocol(uint32_t id, const Tower& tower, bool razed) {
   protocol::Monster sent;
   sent.set_id(id);
   sent.set_kind(tower.kind);
-  sent.set_x(tower.x);
-  sent.set_z(tower.z);
+  Put(sent, {.x = tower.x, .z = tower.z});
   sent.set_motion(razed ? protocol::MOTION_DEAD : protocol::MOTION_IDLE);
   sent.set_level(static_cast<uint32_t>(tower.level));
   sent.set_health(static_cast<uint32_t>(tower.health));

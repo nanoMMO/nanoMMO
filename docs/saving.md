@@ -13,7 +13,7 @@ and run, plus a commit that waits for the disk.
 | Field | Holds |
 |---|---|
 | `world`, `player` | The world and the player's id |
-| `x`, `z`, `land` | Where the player is |
+| `x_mm`, `z_mm`, `land` | Where the player is, in whole millimetres from the land's middle, which `players` has in the columns of the same names (V23) |
 | `experience`, `health`, `weapon` | Current values, `weapon` being the main hand |
 | `skills` | Known skill ids, separated by commas, a designed skill's with its name after an `=` |
 | `items` | The bag's `Inventory` message in protobuf bytes, gold included, written once the bag revision moves, which also adds the key to `items:unsaved` |

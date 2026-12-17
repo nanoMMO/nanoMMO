@@ -38,16 +38,19 @@ TEST(ChatWindow, AsksToDuelOrAnswersAfterSlashDuel) {
 }
 
 TEST(ChatWindow, TakesAGameMasterToTheTwoNumbersAfterSlashTp) {
-  const std::optional<nanommo::protocol::Point> place =
+  const std::optional<nanommo::protocol::Position> place =
       nanommo::TeleportPlace("/tp 184 -12.5");
   ASSERT_TRUE(place.has_value());
-  EXPECT_FLOAT_EQ(place->x(), 184.0f);
-  EXPECT_FLOAT_EQ(place->z(), -12.5f);
+  EXPECT_EQ(place->x_cm(), 18'400);
+  EXPECT_EQ(place->z_cm(), -1'250);
   EXPECT_TRUE(nanommo::TeleportPlace("/tp  3   4").has_value());
   // Two numbers, and nothing else.
   EXPECT_FALSE(nanommo::TeleportPlace("/tp 184").has_value());
   EXPECT_FALSE(nanommo::TeleportPlace("/tp 1 2 3").has_value());
   EXPECT_FALSE(nanommo::TeleportPlace("/tp here there").has_value());
+  // Numbers that are places.
+  EXPECT_FALSE(nanommo::TeleportPlace("/tp nan 2").has_value());
+  EXPECT_FALSE(nanommo::TeleportPlace("/tp 1 inf").has_value());
   EXPECT_FALSE(nanommo::TeleportPlace("/tpx 1 2").has_value());
   EXPECT_FALSE(nanommo::TeleportPlace("tp 1 2").has_value());
 }

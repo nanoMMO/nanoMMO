@@ -13,6 +13,7 @@
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
 #include "common/protocol/nanommo.pb.h"
+#include "common/terrain/coordinate.h"
 #include "server/storage/database.h"
 #include "server/storage/redis.h"
 #include "server/world/world.h"
@@ -21,8 +22,8 @@ namespace nanommo {
 
 /// What we keep of a player from one session to the next.
 struct Progress {
-  float x = 0.0f;
-  float z = 0.0f;
+  Coordinate x;
+  Coordinate z;
   uint32_t experience = 0;
   int health = 0;
   int land = 0;

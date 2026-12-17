@@ -8,8 +8,8 @@ TEST(Protocol, WorldSurvivesTheRoundTrip) {
   world.set_you(2);
   nanommo::protocol::Player* player = world.add_players();
   player->set_id(2);
-  player->set_x(1.5f);
-  player->set_z(-3.0f);
+  player->set_x_cm(150);
+  player->set_z_cm(-300);
   player->set_yaw(1.25f);
   player->set_motion(nanommo::protocol::MOTION_RUN);
   world.add_monsters()->set_kind(1);
@@ -21,8 +21,8 @@ TEST(Protocol, WorldSurvivesTheRoundTrip) {
   EXPECT_EQ(received.you(), 2u);
   ASSERT_EQ(received.players_size(), 1);
   EXPECT_EQ(received.players(0).id(), 2u);
-  EXPECT_EQ(received.players(0).x(), 1.5f);
-  EXPECT_EQ(received.players(0).z(), -3.0f);
+  EXPECT_EQ(received.players(0).x_cm(), 150);
+  EXPECT_EQ(received.players(0).z_cm(), -300);
   EXPECT_EQ(received.players(0).yaw(), 1.25f);
   EXPECT_EQ(received.players(0).motion(), nanommo::protocol::MOTION_RUN);
   ASSERT_EQ(received.monsters_size(), 1);

@@ -40,7 +40,7 @@ uint32_t NearestRival(uint32_t faction, const protocol::World& seen, float x,
   uint32_t nearest = 0;
   float best = within;
   for (const protocol::Player& player : seen.players()) {
-    const float away = std::hypot(player.x() - x, player.z() - z);
+    const float away = std::hypot(player.drawn_x() - x, player.drawn_z() - z);
     if (player.id() != seen.you() && player.faction() != 0 &&
         player.faction() != faction &&
         player.motion() != protocol::MOTION_DEAD && away <= best) {
@@ -64,7 +64,7 @@ uint32_t NearestTower(const Content& content, uint32_t faction,
   float best = kAnywhere;
   for (const protocol::Monster& monster : seen.monsters()) {
     const auto kind = content.monsters.kinds.find(monster.kind());
-    const float away = std::hypot(monster.x() - x, monster.z() - z);
+    const float away = std::hypot(monster.drawn_x() - x, monster.drawn_z() - z);
     if (kind != content.monsters.kinds.end() && kind->second.look().tower() &&
         monster.faction() != faction &&
         monster.motion() != protocol::MOTION_DEAD && away < best) {

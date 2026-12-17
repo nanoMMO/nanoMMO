@@ -29,16 +29,35 @@ def size(tree):
     return int(tree["_M_t"]["_M_impl"]["_M_node_count"])
 
 
+def length(vector):
+    """How many a std::vector holds, read as libstdc++ keeps it."""
+    impl = vector["_M_impl"]
+    return int(impl["_M_finish"] - impl["_M_start"])
+
+
+def units(id_map):
+    """The ids and units of an IdMap, in id order, where they are in memory."""
+    start = id_map["units_"]["_M_impl"]["_M_start"]
+    for index in range(length(id_map["units_"])):
+        pair = (start + index).dereference()
+        yield int(pair["first"]), pair["second"]
+
+
 def count(number, what, many=None):
     return f"{number} {what if number == 1 else many or what + 's'}"
 
 
+def metres(coordinate):
+    """A Coordinate, which keeps whole millimetres, in metres."""
+    return int(coordinate["millimetres_"]) / 1000
+
+
 def place(value):
-    return f"({float(value['x']):.1f}, {float(value['z']):.1f})"
+    return f"({metres(value['x']):.3f}, {metres(value['z']):.3f})"
 
 
 class PlayerPrinter:
-    """arthur, 120 health, kIdle at (0.5, 0.5), target 7"""
+    """arthur, 120 health, kIdle at (0.500, 0.500), target 7"""
 
     def __init__(self, player):
         self.player = player
@@ -54,7 +73,7 @@ class PlayerPrinter:
 
 
 class MonsterPrinter:
-    """kind 3, 33 of 40 health, kWalk at (12.4, -3.1), prey 14"""
+    """kind 3, 33 of 40 health, kWalk at (12.400, -3.125), prey 14"""
 
     def __init__(self, monster):
         self.monster = monster
@@ -78,8 +97,8 @@ class WorldPrinter:
     def to_string(self):
         world = self.world
         seconds = int(world["clock_"]["__r"]) / 1e9
-        return (f"{count(size(world['players_']), 'player')}, "
-                f"{count(size(world['monsters_']), 'monster')}, "
+        return (f"{count(length(world['players_']['ids_']), 'player')}, "
+                f"{count(length(world['monsters_']['ids_']), 'monster')}, "
                 f"{count(size(world['npcs_']), 'NPC')}, "
                 f"step {int(world['steps_'])} at {seconds:.2f} s")
 
@@ -222,14 +241,11 @@ Pb()
 
 
 def find(world, field, wanted):
-    """The value at an id in one of the world's maps, where it is in memory."""
-    shown = gdb.default_visualizer(world[field])
-    if shown is None:
-        raise gdb.GdbError("libstdc++'s printers aren't loaded yet.")
-    children = iter(shown.children())
-    for (_, key), (_, value) in zip(children, children):
-        if int(key) == wanted:
-            return value
+    """The unit at an id in one of the world's IdMaps, where it is in
+    memory."""
+    for id, unit in units(world[field]):
+        if id == wanted:
+            return unit
     raise gdb.GdbError(f"There's no {wanted} in {field}.")
 
 

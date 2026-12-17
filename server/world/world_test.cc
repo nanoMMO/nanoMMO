@@ -57,12 +57,12 @@ TEST(World, WalksAtTheWalkSpeed) {
   nanommo::World world;
   const uint32_t id = 1;
   world.Join(id, {});
-  const float start = world.players().at(id).x;
+  const nanommo::Coordinate start = world.players().at(id).x;
 
   world.SetInput(id, 1.0f, 0.0f, false);
   RunOneSecond(world);
 
-  EXPECT_FLOAT_EQ(world.players().at(id).x, start + nanommo::World::kWalkSpeed);
+  EXPECT_EQ(world.players().at(id).x, start + nanommo::World::kWalkSpeed);
   EXPECT_EQ(world.players().at(id).motion, nanommo::Motion::kWalk);
 }
 
@@ -75,9 +75,11 @@ TEST(World, DiagonalsAreNoFaster) {
   world.SetInput(id, 1.0f, 1.0f, false);
   RunOneSecond(world);
 
+  // Each tick's step goes to the nearest millimetre each way, which can be
+  // half a millimetre further, 20 times a second.
   const nanommo::Player& end = world.players().at(id);
-  EXPECT_FLOAT_EQ(std::hypot(end.x - start.x, end.z - start.z),
-                  nanommo::World::kWalkSpeed);
+  EXPECT_NEAR(std::hypot(end.x - start.x, end.z - start.z),
+              nanommo::World::kWalkSpeed, 0.015f);
 }
 
 TEST(World, FacesTheWayItMoves) {
@@ -119,7 +121,7 @@ TEST(World, WalksTheIslandButNotIntoTheSea) {
   for (int second = 0; second < 120; ++second) {
     RunOneSecond(world);
     const nanommo::Player& player = world.players().at(1);
-    ASSERT_TRUE(island.Walkable(player.x, player.z));
+    ASSERT_TRUE(island.Walkable(player.x.metres(), player.z.metres()));
   }
   EXPECT_GT(world.players().at(1).x, 50.0f);
   EXPECT_EQ(world.players().at(1).motion, nanommo::Motion::kIdle);
@@ -129,7 +131,7 @@ TEST(World, IgnoresInputThatIsNotANumber) {
   nanommo::World world;
   const uint32_t id = 1;
   world.Join(id, {});
-  const float start = world.players().at(id).x;
+  const nanommo::Coordinate start = world.players().at(id).x;
 
   world.SetInput(id, std::numeric_limits<float>::quiet_NaN(), 0.0f, false);
   RunOneSecond(world);
@@ -258,7 +260,7 @@ TEST(World, UsesTheSkillsTheyKnowOnceTheyreReady) {
     world.Step(kTick);
   }
   const nanommo::Monster& kicked = world.monsters().at(skeleton);
-  EXPECT_FLOAT_EQ(kicked.x, 4.0f);
+  EXPECT_EQ(kicked.x, 4.0f);
 
   // Out of its sight, it goes back for the player who kicked it.
   RunOneSecond(world);
@@ -306,13 +308,13 @@ TEST(World, SkillsThatLandMoreThanOnceShareTheirDamageAndPushEachTime) {
   for (int tick = 0; tick < 5; ++tick) {
     world.Step(kTick);
   }
-  float before = world.monsters().at(skeleton).z;
+  nanommo::Coordinate before = world.monsters().at(skeleton).z;
   world.Step(kTick);
   EXPECT_EQ(world.monsters().at(skeleton).health, 50 - 12);
   for (int tick = 0; tick < 3; ++tick) {
     world.Step(kTick);
   }
-  EXPECT_NEAR(world.monsters().at(skeleton).z, before + 1.0f, 1e-4f);
+  EXPECT_EQ(world.monsters().at(skeleton).z, before + 1.0f);
 
   // The second lands 700 ms in, with the rest, and pushes it again.
   for (int tick = 0; tick < 4; ++tick) {
@@ -324,7 +326,7 @@ TEST(World, SkillsThatLandMoreThanOnceShareTheirDamageAndPushEachTime) {
   for (int tick = 0; tick < 3; ++tick) {
     world.Step(kTick);
   }
-  EXPECT_NEAR(world.monsters().at(skeleton).z, before + 1.0f, 1e-4f);
+  EXPECT_EQ(world.monsters().at(skeleton).z, before + 1.0f);
 }
 
 TEST(World, BlowsThatLiftThrowAMonsterUpAndBlowsInTheAirKeepItThere) {
@@ -585,22 +587,22 @@ TEST(World, StridesTakeThePlayerAlongTheWayTheyFacedAsTheSkillStarted) {
   for (int tick = 0; tick < 4; ++tick) {
     world.Step(kTick);
   }
-  EXPECT_NEAR(world.players().at(1).x, 0.0f, 1e-4f);
+  EXPECT_EQ(world.players().at(1).x, 0.0f);
   world.Step(kTick);
   world.Step(kTick);
-  const float halfway = world.players().at(1).x;
+  const float halfway = world.players().at(1).x.metres();
   EXPECT_GT(halfway, 2.0f);
   EXPECT_LT(halfway, 4.0f);
   for (int tick = 0; tick < 4; ++tick) {
     world.Step(kTick);
   }
-  EXPECT_NEAR(world.players().at(1).x, 4.0f, 1e-4f);
-  EXPECT_NEAR(world.players().at(1).z, 0.0f, 1e-4f);
+  EXPECT_EQ(world.players().at(1).x, 4.0f);
+  EXPECT_EQ(world.players().at(1).z, 0.0f);
 
   // And they stay there once it's over.
   RunOneSecond(world);
   EXPECT_NE(world.players().at(1).motion, nanommo::Motion::kSkill);
-  EXPECT_NEAR(world.players().at(1).x, 4.0f, 1e-4f);
+  EXPECT_EQ(world.players().at(1).x, 4.0f);
 }
 
 TEST(World, SkillsWithAnArcHitOnlyWhatsInFront) {
@@ -696,8 +698,8 @@ TEST(World, WalksWhereThePlayerAskedByItself) {
     RunOneSecond(world);
   }
   const nanommo::Player& player = world.players().at(1);
-  EXPECT_FLOAT_EQ(player.x, 4.0f);
-  EXPECT_FLOAT_EQ(player.z, 3.0f);
+  EXPECT_EQ(player.x, 4.0f);
+  EXPECT_EQ(player.z, 3.0f);
   EXPECT_EQ(player.motion, nanommo::Motion::kIdle);
   EXPECT_TRUE(player.way.empty());
 
@@ -714,18 +716,15 @@ TEST(World, PutsAPlayerWhereTheyAskAtOnceIfTheyCanStandThere) {
 
   EXPECT_TRUE(world.Teleport(1, {3.0f, -2.0f}).ok());
   const nanommo::Player& player = world.players().at(1);
-  EXPECT_FLOAT_EQ(player.x, 3.0f);
-  EXPECT_FLOAT_EQ(player.z, -2.0f);
+  EXPECT_EQ(player.x, 3.0f);
+  EXPECT_EQ(player.z, -2.0f);
   EXPECT_TRUE(player.way.empty());
 
-  // Not off the board, where nobody can stand, nor to a place that isn't one.
+  // Not off the board, where nobody can stand.
   EXPECT_EQ(world.Teleport(1, {40.0f, 0.0f}).code(),
             absl::StatusCode::kInvalidArgument);
-  EXPECT_EQ(
-      world.Teleport(1, {std::numeric_limits<float>::quiet_NaN(), 0.0f}).code(),
-      absl::StatusCode::kInvalidArgument);
-  EXPECT_FLOAT_EQ(player.x, 3.0f);
-  EXPECT_FLOAT_EQ(player.z, -2.0f);
+  EXPECT_EQ(player.x, 3.0f);
+  EXPECT_EQ(player.z, -2.0f);
 }
 
 TEST(World, PutsTheDeadNowhere) {
@@ -739,7 +738,7 @@ TEST(World, PutsTheDeadNowhere) {
 
   EXPECT_EQ(world.Teleport(1, {4.0f, 3.0f}).code(),
             absl::StatusCode::kFailedPrecondition);
-  EXPECT_FLOAT_EQ(world.players().at(1).x, 2.0f);
+  EXPECT_EQ(world.players().at(1).x, 2.0f);
 }
 
 TEST(World, MonstersLeaveAPlayerTheyCantSeeAlone) {
@@ -1112,7 +1111,7 @@ TEST(World, ASkillLandsWhereItWasAimed) {
   world.Pick(1, slammer);
   world.UseSkill(1, 1);
   RunOneSecond(world);
-  EXPECT_FLOAT_EQ(world.monsters().at(slammer).x, -3.0f);
+  EXPECT_EQ(world.monsters().at(slammer).x, -3.0f);
   UntilItLands(world, slammer);
   EXPECT_EQ(world.players().at(1).health, 120 - 30);
 }
@@ -1250,8 +1249,8 @@ TEST(World, DropsAnItemOnTheGroundForWhoeverPicksItUp) {
   const std::vector<nanommo::protocol::GroundItem> ground = world.GroundNear(1);
   ASSERT_EQ(ground.size(), 1u);
   EXPECT_EQ(ground[0].stack().item(), kBlade);
-  EXPECT_EQ(ground[0].x(), world.players().at(1).x);
-  EXPECT_EQ(ground[0].z(), world.players().at(1).z);
+  EXPECT_EQ(ground[0].x_cm(), world.players().at(1).x.centimetres());
+  EXPECT_EQ(ground[0].z_cm(), world.players().at(1).z.centimetres());
 
   EXPECT_EQ(world.PickUpItem(3, ground[0].id()).code(),
             absl::StatusCode::kOutOfRange);

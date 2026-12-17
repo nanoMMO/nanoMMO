@@ -29,8 +29,8 @@ std::optional<Errand> Oath(const Content& content, uint32_t faction,
       std::ranges::find(seen.npcs(), kind, &protocol::Npc::kind);
   if (herald != seen.npcs().end()) {
     return Errand{.kind = Errand::Kind::kSwear,
-                  .x = herald->x(),
-                  .z = herald->z(),
+                  .x = herald->drawn_x(),
+                  .z = herald->drawn_z(),
                   .herald = herald->id()};
   }
   // Not in sight yet, as NPCs come once a second, and only those near.

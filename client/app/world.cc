@@ -23,6 +23,7 @@
 #include "client/scenery/gate.h"
 #include "client/ui/map.h"
 #include "client/ui/quest_window.h"
+#include "common/protocol/positions.h"
 #include "common/terrain/lands.h"
 #include "server/world/inventory.h"
 
@@ -156,7 +157,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
     corrected_at_ = world.sent();
     for (const protocol::Player& player : world.players()) {
       if (player.id() == world.you()) {
-        prediction_.Correct(terrain, player.x(), player.z(), world.acked(),
+        prediction_.Correct(terrain, PositionOf(player), world.acked(),
                             kInputTick);
       }
     }
@@ -297,8 +298,8 @@ void App::Click(Link& connection, const Terrain& terrain) {
       if (fishing) {
         fish.mutable_fish()->set_reel(true);
       } else {
-        fish.mutable_fish()->mutable_cast()->set_x(water->x);
-        fish.mutable_fish()->mutable_cast()->set_z(water->z);
+        *fish.mutable_fish()->mutable_cast() =
+            ToProtocol({.x = water->x, .z = water->z});
       }
       connection.Send(fish);
     } else if (npc == nullptr) {
@@ -327,8 +328,7 @@ void App::Click(Link& connection, const Terrain& terrain) {
 void App::WalkTo(Link& connection, const Terrain& terrain, float x, float z) {
   // Asks the world to walk us there, around what's in the way.
   protocol::Input walk = sent_;
-  walk.mutable_walk_to()->set_x(x);
-  walk.mutable_walk_to()->set_z(z);
+  *walk.mutable_walk_to() = ToProtocol({.x = x, .z = z});
   connection.Send(walk);
   destination_ = Vector3{x, terrain.Height(x, z), z};
   walking_for_ = 0.0f;
@@ -340,8 +340,8 @@ void App::Show(Link& connection, const Terrain& terrain) {
   // A duel's flag, from its countdown on.
   std::optional<Vector3> flag;
   if (const protocol::Duel& duel = connection.duel(); duel.has_flag()) {
-    const float x = duel.flag().x();
-    const float z = duel.flag().z();
+    const float x = Metres(duel.flag().x_cm());
+    const float z = Metres(duel.flag().z_cm());
     flag = Vector3{x, terrain.Height(x, z), z};
   }
   renderer_.set_flag(flag);

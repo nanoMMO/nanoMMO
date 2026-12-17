@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <optional>
 
+#include "common/protocol/positions.h"
 #include "server/world/levels.h"
 
 namespace nanommo {
@@ -29,8 +30,7 @@ protocol::Motion ToProtocol(Motion motion) {
 protocol::Player ToProtocol(uint32_t id, const Player& player) {
   protocol::Player sent;
   sent.set_id(id);
-  sent.set_x(player.x);
-  sent.set_z(player.z);
+  Put(sent, {.x = player.x, .z = player.z});
   sent.set_name(player.name);
   if (player.looks) {
     *sent.mutable_looks() = *player.looks;
@@ -47,8 +47,7 @@ protocol::Player ToProtocol(uint32_t id, const Player& player) {
     sent.add_wearing(item);
   }
   if (player.fishing) {
-    sent.mutable_fishing()->set_x(player.fishing->x);
-    sent.mutable_fishing()->set_z(player.fishing->z);
+    *sent.mutable_fishing() = ToProtocol(*player.fishing);
   }
   if (player.motion == Motion::kSkill) {
     sent.set_skill(player.skill);
@@ -63,8 +62,7 @@ protocol::Monster ToProtocol(uint32_t id, const Monster& monster) {
   protocol::Monster sent;
   sent.set_id(id);
   sent.set_kind(monster.kind);
-  sent.set_x(monster.x);
-  sent.set_z(monster.z);
+  Put(sent, {.x = monster.x, .z = monster.z});
   sent.set_yaw(monster.yaw);
   sent.set_motion(ToProtocol(monster.motion));
   sent.set_level(monster.level);
@@ -89,14 +87,14 @@ protocol::Npc ToProtocol(uint32_t id, const Npc& npc) {
   protocol::Npc sent;
   sent.set_id(id);
   sent.set_kind(npc.kind);
-  sent.set_x(npc.x);
-  sent.set_z(npc.z);
+  Put(sent, {.x = npc.x, .z = npc.z});
   sent.set_yaw(npc.yaw);
   return sent;
 }
 
 protocol::World YouIn(uint32_t id, const Player& player, uint32_t seed,
-                      int land, std::optional<uint32_t> acked) {
+                      int land, std::optional<uint32_t> acked,
+                      Position origin) {
   const Level level = LevelFor(player.experience);
   protocol::World you;
   you.set_you(id);
@@ -126,8 +124,11 @@ protocol::World YouIn(uint32_t id, const Player& player, uint32_t seed,
   you.set_steered(player.steered);
   // Where you are, with the last input applied, in every datagram, so the
   // two always come together, whichever part has you otherwise.
+  *you.mutable_origin() = ToProtocol(origin);
   protocol::Player* here = you.add_players();
   *here = ToProtocol(id, player);
+  here->set_x_cm(here->x_cm() - you.origin().x_cm());
+  here->set_z_cm(here->z_cm() - you.origin().z_cm());
   here->clear_name();
   here->clear_looks();
   here->clear_level();

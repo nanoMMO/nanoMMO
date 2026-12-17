@@ -29,6 +29,7 @@
 #include "common/protocol/messages.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/protocol/parts.h"
+#include "common/protocol/positions.h"
 #include "common/terrain/lands.h"
 #include "server/login/consul.h"
 #include "server/net/interest.h"
@@ -327,7 +328,7 @@ void Server::Accept() {
             land->Respawn(*id);
           }
           if (input.has_walk_to()) {
-            land->WalkTo(*id, {input.walk_to().x(), input.walk_to().z()});
+            land->WalkTo(*id, FromProtocol(input.walk_to()));
           }
           if (input.skill() != 0) {
             land->UseSkill(*id, input.skill());
@@ -742,12 +743,12 @@ bool Server::GameMaster(uint32_t id) {
   return land != nullptr && game_masters_.contains(land->players().at(id).name);
 }
 
-void Server::Teleport(uint32_t id, const protocol::Point& to) {
+void Server::Teleport(uint32_t id, const protocol::Position& to) {
   if (!GameMaster(id)) {
     return;
   }
   World& land = *WorldOf(id);
-  const absl::Status moved = land.Teleport(id, {to.x(), to.z()});
+  const absl::Status moved = land.Teleport(id, FromProtocol(to));
   if (!moved.ok()) {
     Notify(id, SentenceOf(moved));
   }
@@ -2174,12 +2175,13 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
     return {};
   }
   ZoneScoped;
-  // Each player and monster is serialized once a tick, with its name and
-  // without, and hashed once, without, for each client's world to be checked
-  // against, and what each client gets is put together from those pieces.
+  // Each player and monster is serialized once a tick without its place, with
+  // its name and without, and hashed once with its place, without its name,
+  // for each client's world to be checked against, and what each client gets
+  // is put together from those pieces, the places from the client's origin.
   absl::flat_hash_map<uint32_t, Serialized> players;
   absl::flat_hash_map<uint32_t, Serialized> monsters;
-  std::map<uint32_t, std::string> npcs;
+  std::map<uint32_t, Serialized> npcs;
   // The game masters who've hidden, whom the players who aren't game masters
   // don't get, as if they were out of sight.
   absl::flat_hash_set<uint32_t> unseen;
@@ -2197,7 +2199,7 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
         // Their guild goes with their name.
         entry.set_guild(member->second.name);
       }
-      std::string named = Piece(entry);
+      std::string named = Unplaced(entry);
       entry.clear_name();
       entry.clear_looks();
       entry.clear_level();
@@ -2206,26 +2208,29 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
       entry.clear_faction();
       entry.clear_guild();
       Serialized& serialized =
-          players.emplace(id, Serialized(Piece(entry), std::move(named)))
+          players
+              .emplace(id,
+                       Serialized(Piece::Kind::kPlayer,
+                                  {.x = player.x, .z = player.z},
+                                  Unplaced(std::move(entry)), std::move(named)))
               .first->second;
-      serialized.x = player.x;
-      serialized.z = player.z;
       serialized.after = player.target_player;
     }
     // A monster, or a unit of the field, which goes as one: with its name
     // and without, where it is, whom it fights, and how far its skill goes.
-    const auto serialize = [&monsters](protocol::Monster entry, uint32_t after,
-                                       float reach) {
+    const auto serialize = [&monsters](protocol::Monster entry, Position at,
+                                       uint32_t after, float reach) {
       const uint32_t id = entry.id();
-      std::string named = Piece(entry);
+      std::string named = Unplaced(entry);
       entry.clear_kind();
       entry.clear_level();
       entry.clear_max_health();
       Serialized& serialized =
-          monsters.emplace(id, Serialized(Piece(entry), std::move(named)))
+          monsters
+              .emplace(id,
+                       Serialized(Piece::Kind::kMonster, at,
+                                  Unplaced(std::move(entry)), std::move(named)))
               .first->second;
-      serialized.x = entry.x();
-      serialized.z = entry.z();
       serialized.after = after;
       serialized.reach = reach;
     };
@@ -2236,7 +2241,7 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
       protocol::Monster entry = ToProtocol(id, monster);
       entry.set_faction(faction);
       serialize(
-          std::move(entry), monster.prey,
+          std::move(entry), {.x = monster.x, .z = monster.z}, monster.prey,
           monster.motion == Motion::kSkill ? monster.casting.size() : 0.0f);
     };
     for (const auto& [id, monster] : land.monsters()) {
@@ -2258,13 +2263,14 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
             protocol::Monster entry =
                 ToProtocol(unit.id, tower, units.all_of<Razed>(entity));
             entry.set_faction(side.faction);
-            serialize(std::move(entry), 0, 0.0f);
+            serialize(std::move(entry), {.x = tower.x, .z = tower.z}, 0, 0.0f);
             field_cells_[CellOf(tower.x, tower.z)].push_back(unit.id);
           });
     }
     if (full) {
       for (const auto& [id, npc] : land.npcs()) {
-        npcs[id] = Piece(ToProtocol(id, npc));
+        npcs.emplace(id, Serialized(Piece::Kind::kNpc, {.x = npc.x, .z = npc.z},
+                                    Unplaced(ToProtocol(id, npc))));
       }
     }
   }
@@ -2289,6 +2295,11 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
       std::vector<std::string> ids;
       std::vector<std::string> ground;
       const Player& player = land.players().at(id);
+      // The units come from the middle of the player's cell, near enough to
+      // all they see to take two bytes each way.
+      const Position middle = MiddleOf(cell);
+      const Origin origin{.x_cm = middle.x.centimetres(),
+                          .z_cm = middle.z.centimetres()};
       const bool game_master = game_masters_.contains(player.name);
       // The view's copied for those it hides someone from alone, as it's
       // shared by all the players in the cell.
@@ -2302,16 +2313,20 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
         seen = &hiding;
       }
       const auto found = std::chrono::steady_clock::now();
-      std::vector<std::string_view> pieces =
-          Delta(id, copy_id, *seen, player, players, monsters, sent, full, ids,
-                tally);
+      std::vector<Piece> pieces =
+          Delta(id, copy_id, *seen, player, players, monsters, origin, sent,
+                full, ids, tally);
       delta += std::chrono::steady_clock::now() - found;
       if (full) {
         for (const uint32_t npc : view.npcs) {
-          pieces.push_back(npcs.at(npc));
+          pieces.push_back(npcs.at(npc).Whole(false));
         }
-        for (const protocol::GroundItem& item : land.GroundNear(id)) {
-          ground.push_back(Piece(item));
+        // The ground's bytes are all in before the pieces see them, as a
+        // string that moves can take its bytes with it.
+        const std::vector<protocol::GroundItem> near = land.GroundNear(id);
+        ground.reserve(near.size() + 1);
+        for (const protocol::GroundItem& item : near) {
+          ground.push_back(Unplaced(item));
         }
         // With the names of the skills they've designed, in one part alone.
         if (!player.designs.empty()) {
@@ -2320,10 +2335,15 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
                                             player.designs.end());
           ground.push_back(designs.SerializeAsString());
         }
-        pieces.insert(pieces.end(), ground.begin(), ground.end());
+        for (std::size_t i = 0; i < near.size(); ++i) {
+          pieces.push_back(Placed(near[i], ground[i]));
+        }
+        if (ground.size() > near.size()) {
+          pieces.push_back({.bytes = ground.back()});
+        }
       }
       protocol::World you = YouIn(id, player, seed_ + Lands()[copy.land].seed,
-                                  copy.land, inputs_.acked(id));
+                                  copy.land, inputs_.acked(id), middle);
       if (game_master) {
         you.mutable_game_master()->set_invisible(player.unseen);
         you.mutable_game_master()->set_invincible(player.invincible);
@@ -2340,7 +2360,7 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
         std::vector<std::string> parts;
         {
           ZoneScopedN("split");
-          parts = Split(pieces, sent);
+          parts = Split(pieces, origin, sent);
         }
         ZoneScopedN("send");
         // A datagram arrives whole or not at all, so it needs no size in front.
@@ -2355,8 +2375,8 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
         protocol::World stamp;
         stamp.set_sent(sent);
         std::string bytes = stamp.SerializeAsString();
-        for (const std::string_view piece : pieces) {
-          bytes.append(piece);
+        for (const Piece& piece : pieces) {
+          AppendTo(bytes, piece, origin);
         }
         const auto whole =
             std::make_shared<const std::string>(std::move(bytes));
@@ -2370,18 +2390,18 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
   return delta;
 }
 
-std::vector<std::string_view> Server::Delta(
+std::vector<Piece> Server::Delta(
     uint32_t id, uint32_t copy_id, const View& view, const Player& player,
     const absl::flat_hash_map<uint32_t, Serialized>& players,
-    const absl::flat_hash_map<uint32_t, Serialized>& monsters, int64_t sent,
-    bool full, std::vector<std::string>& ids, Tally& tally) {
+    const absl::flat_hash_map<uint32_t, Serialized>& monsters, Origin origin,
+    int64_t sent, bool full, std::vector<std::string>& ids, Tally& tally) {
   ZoneScoped;
   Remembered& remembered = remembered_[id];
   const auto seen = seen_.find(id);
   remembered.Start(sent, copy_id, seen != seen_.end() ? seen->second : 0, full,
                    view.players.size() + view.monsters.size());
-  return Choose(remembered, view, id, player, players, monsters, kBudget, ids,
-                tally);
+  return Choose(remembered, view, id, player, players, monsters, origin,
+                kBudget, ids, tally);
 }
 
 void Server::SendChat() {

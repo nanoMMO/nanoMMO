@@ -15,8 +15,8 @@ nanommo::protocol::World WorldWith(float x, float z, float yaw,
   nanommo::protocol::Player* player = world.add_players();
   player->set_id(1);
   player->set_name("alice");
-  player->set_x(x);
-  player->set_z(z);
+  player->set_drawn_x(x);
+  player->set_drawn_z(z);
   player->set_yaw(yaw);
   player->set_motion(motion);
   return world;

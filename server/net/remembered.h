@@ -8,26 +8,35 @@
 #include <utility>
 
 #include "absl/container/flat_hash_map.h"
+#include "common/protocol/parts.h"
+#include "common/terrain/coordinate.h"
 
 namespace nanommo {
 
 /// A player's or monster's piece of the worlds sent in a tick, serialized
-/// once, with its hash, which each client's world is checked against, and
-/// once more with its name and the rest that go once a second.
+/// once without its place, which goes in front for each client from their
+/// origin, with a hash of the two, which each client's world is checked
+/// against, and once more with its name and the rest that go once a second.
 struct Serialized {
-  /// A piece that has its name in it already.
-  explicit Serialized(const std::string& bytes);
-  Serialized(std::string bytes, std::string with_name);
+  /// A unit that has its name in it already, such as an NPC.
+  Serialized(Piece::Kind kind, Position at, const std::string& bytes);
+  Serialized(Piece::Kind kind, Position at, std::string bytes,
+             std::string with_name);
 
+  /// The unit as it goes to a client, with its name or without.
+  Piece Whole(bool with_name) const;
+
+  Piece::Kind kind = Piece::Kind::kPlayer;
+  /// Where the unit is, which how soon it goes depends on, and which goes to
+  /// the centimetre.
+  Position at;
+  /// The unit's message without its place.
   std::string piece;
   std::size_t hash = 0;
   /// The piece with the unit's name, level, most health, and a player's
   /// looks, weapon, guild and faction, or a monster's kind, which the client
   /// keeps between the times they come.
   std::string named;
-  /// Where the unit is, in metres, which how soon it goes depends on.
-  float x = 0.0f;
-  float z = 0.0f;
   /// The player it's fighting, by their id: a monster's prey, or the duel
   /// opponent or enemy at war a player has picked.
   uint32_t after = 0;

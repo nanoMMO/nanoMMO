@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "absl/container/flat_hash_map.h"
+#include "common/protocol/parts.h"
 #include "server/net/interest.h"
 #include "server/net/remembered.h"
 #include "server/world/world.h"
@@ -38,12 +39,13 @@ struct Tally {
 
 /// Pieces for the client in the world Remembered started, ids first for still_*
 /// and held_* units, then changed or name-due units in view whole, the player's
-/// fight always and the rest most owed first. Each is tallied.
-std::vector<std::string_view> Choose(
+/// fight always and the rest most owed first, which the budget counts at
+/// their size from the origin. Each is tallied.
+std::vector<Piece> Choose(
     Remembered& remembered, const View& view, uint32_t you,
     const Player& player,
     const absl::flat_hash_map<uint32_t, Serialized>& players,
-    const absl::flat_hash_map<uint32_t, Serialized>& monsters,
+    const absl::flat_hash_map<uint32_t, Serialized>& monsters, Origin origin,
     std::size_t budget, std::vector<std::string>& ids, Tally& tally);
 
 }  // namespace nanommo

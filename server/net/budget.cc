@@ -20,7 +20,8 @@ namespace {
 // its turn.
 struct Owed {
   Remembered::Piece* piece = nullptr;
-  std::string_view bytes;
+  Piece whole;
+  std::size_t size = 0;
   bool named = false;
   uint32_t id = 0;
   bool monster = false;
@@ -44,13 +45,13 @@ float Growth(float distance) {
   return 10000.0f / std::max(distance * 1000.0f, 100.0f);
 }
 
-std::vector<std::string_view> Choose(
+std::vector<Piece> Choose(
     Remembered& remembered, const View& view, uint32_t you,
     const Player& player,
     const absl::flat_hash_map<uint32_t, Serialized>& players,
-    const absl::flat_hash_map<uint32_t, Serialized>& monsters,
+    const absl::flat_hash_map<uint32_t, Serialized>& monsters, Origin origin,
     std::size_t budget, std::vector<std::string>& ids, Tally& tally) {
-  std::vector<std::string_view> whole;
+  std::vector<Piece> whole;
   whole.reserve(view.players.size() + view.monsters.size());
   std::vector<Owed> owed;
   owed.reserve(view.players.size() + view.monsters.size());
@@ -83,19 +84,21 @@ std::vector<std::string_view> Choose(
       }
       return;
     }
-    const std::string_view bytes = due ? unit.named : unit.piece;
-    const float dx = unit.x - player.x;
-    const float dz = unit.z - player.z;
+    const Piece sent = unit.Whole(due);
+    const std::size_t size = SizeOf(sent, origin);
+    const float dx = unit.at.x - player.x;
+    const float dz = unit.at.z - player.z;
     const float distance = std::sqrt(dx * dx + dz * dz);
     if (InTheFight(you, player, id, monster, unit, distance)) {
-      whole.push_back(bytes);
-      spent += bytes.size();
+      whole.push_back(sent);
+      spent += size;
       remembered.Sent(piece, due);
       return;
     }
     piece.priority += Growth(distance);
     owed.push_back({.piece = &piece,
-                    .bytes = bytes,
+                    .whole = sent,
+                    .size = size,
                     .named = due,
                     .id = id,
                     .monster = monster});
@@ -112,7 +115,7 @@ std::vector<std::string_view> Choose(
   // piece is too big to ever go. The first `held` of owed are left.
   std::size_t owing = 0;
   for (const Owed& each : owed) {
-    owing += each.bytes.size();
+    owing += each.size;
   }
   std::size_t held = 0;
   if (spent + owing > budget) {
@@ -127,11 +130,11 @@ std::vector<std::string_view> Choose(
                             owed.begin() + static_cast<std::ptrdiff_t>(held),
                             less_owed);
       --held;
-      spent += owed[held].bytes.size();
+      spent += owed[held].size;
     }
   }
   for (std::size_t i = held; i < owed.size(); ++i) {
-    whole.push_back(owed[i].bytes);
+    whole.push_back(owed[i].whole);
     remembered.Sent(*owed[i].piece, owed[i].named);
   }
   // What's held back goes by its id, and the client keeps what it has. If
@@ -164,9 +167,11 @@ std::vector<std::string_view> Choose(
   for (const protocol::World& piece : by_id) {
     ids.push_back(piece.SerializeAsString());
   }
-  std::vector<std::string_view> pieces;
+  std::vector<Piece> pieces;
   pieces.reserve(ids.size() + whole.size());
-  pieces.insert(pieces.end(), ids.begin(), ids.end());
+  for (const std::string& piece : ids) {
+    pieces.push_back({.bytes = piece});
+  }
   pieces.insert(pieces.end(), whole.begin(), whole.end());
   return pieces;
 }

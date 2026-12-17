@@ -24,6 +24,7 @@
 #include "common/content/campus.h"
 #include "common/content/factions.h"
 #include "common/protocol/messages.h"
+#include "common/protocol/positions.h"
 #include "server/net/interest.h"
 #include "server/world/field.h"
 #include "server/world/levels.h"
@@ -51,21 +52,21 @@ float Distance(const Player& a, const Player& b) {
   return std::hypot(b.x - a.x, b.z - a.z);
 }
 
-float Distance(const Player& player, Place place) {
+float Distance(const Player& player, Position place) {
   return std::hypot(place.x - player.x, place.z - player.z);
 }
 
 // Where the unit is, a monster or a player, by its id among them, while it's
 // alive and within reach of the player, or nothing.
 template <typename Unit>
-std::optional<Place> Within(const IdMap<Unit>& units, uint32_t id,
-                            const Player& player, float reach) {
+std::optional<Position> Within(const IdMap<Unit>& units, uint32_t id,
+                               const Player& player, float reach) {
   const auto found = units.find(id);
   if (found == units.end() || found->second.motion == Motion::kDead ||
       Distance(player, found->second) > reach) {
     return std::nullopt;
   }
-  return Place{.x = found->second.x, .z = found->second.z};
+  return Position{.x = found->second.x, .z = found->second.z};
 }
 
 // What's offered in a trade stays where it is until the trade's over, as the
@@ -278,7 +279,7 @@ void World::Join(uint32_t id, Player player) {
   player.crafting = 0;
   player.fishing.reset();
   // Saved somewhere that's sea now, such as on a terrain from another seed.
-  if (!terrain_.Walkable(player.x, player.z)) {
+  if (!terrain_.Walkable(player.x.metres(), player.z.metres())) {
     player.x = 0.0f;
     player.z = 0.0f;
   }
@@ -377,8 +378,7 @@ absl::Status World::DropItem(uint32_t id, const protocol::Place& place) {
     Dress(player);
   }
   dropped.item.set_id(next_ground_);
-  dropped.item.set_x(player.x);
-  dropped.item.set_z(player.z);
+  Put(dropped.item, {.x = player.x, .z = player.z});
   ground_[next_ground_++] = std::move(dropped);
   return absl::OkStatus();
 }
@@ -390,8 +390,7 @@ absl::Status World::PickUpItem(uint32_t id, uint32_t ground) {
     return Refusal(absl::StatusCode::kNotFound, Msg("There's nothing there."));
   }
   protocol::GroundItem& item = dropped->second.item;
-  if (std::hypot(item.x() - player->second.x, item.z() - player->second.z) >
-      kTalkReach) {
+  if (Distance(player->second, PositionOf(item)) > kTalkReach) {
     return Refusal(absl::StatusCode::kOutOfRange,
                    Msg("You're too far away to pick that up."));
   }
@@ -418,8 +417,7 @@ std::vector<protocol::GroundItem> World::GroundNear(uint32_t id) const {
     return seen;
   }
   for (const auto& [ground, dropped] : ground_) {
-    if (std::hypot(dropped.item.x() - player->second.x,
-                   dropped.item.z() - player->second.z) <= kGroundSight) {
+    if (Distance(player->second, PositionOf(dropped.item)) <= kGroundSight) {
       seen.push_back(dropped.item);
     }
   }
@@ -521,7 +519,7 @@ void World::StopCrafting(uint32_t id) {
   }
 }
 
-absl::Status World::Cast(uint32_t id, Place at) {
+absl::Status World::Cast(uint32_t id, Position at) {
   const auto found = players_.find(id);
   if (found == players_.end()) {
     return Refusal(absl::StatusCode::kNotFound, Msg("There's nobody to fish."));
@@ -543,12 +541,11 @@ absl::Status World::Cast(uint32_t id, Place at) {
     return Refusal(absl::StatusCode::kFailedPrecondition,
                    Msg("You need a fishing rod to fish."));
   }
-  if (!std::isfinite(at.x) || !std::isfinite(at.z) ||
-      Distance(player, at) > reach) {
+  if (Distance(player, at) > reach) {
     return Refusal(absl::StatusCode::kOutOfRange,
                    Msg("That's too far to cast."));
   }
-  if (terrain_.Height(at.x, at.z) >= Terrain::kSeaLevel) {
+  if (terrain_.Height(at.x.metres(), at.z.metres()) >= Terrain::kSeaLevel) {
     return Refusal(absl::StatusCode::kInvalidArgument,
                    Msg("There's no water there."));
   }
@@ -825,8 +822,7 @@ protocol::Duel World::DuelOf(uint32_t id) const {
       shown.set_state(protocol::DUEL_FIGHTING);
       break;
   }
-  shown.mutable_flag()->set_x(duel->flag.x);
-  shown.mutable_flag()->set_z(duel->flag.z);
+  *shown.mutable_flag() = ToProtocol(duel->flag);
   return shown;
 }
 
@@ -1065,25 +1061,27 @@ void World::Respawn(uint32_t id) {
   player.health = MaxHealthOf(player);
 }
 
-void World::WalkTo(uint32_t id, Place to) {
+void World::WalkTo(uint32_t id, Position to) {
   ZoneScoped;
   const auto found = players_.find(id);
-  if (found == players_.end() || found->second.motion == Motion::kDead ||
-      !std::isfinite(to.x) || !std::isfinite(to.z)) {
+  if (found == players_.end() || found->second.motion == Motion::kDead) {
     return;
   }
   Player& player = found->second;
-  const std::vector<Place> way = paths_->Find({player.x, player.z}, to);
-  player.way.assign(way.begin(), way.end());
+  player.way.clear();
+  for (const Place step :
+       paths_->Find(PlaceOf({.x = player.x, .z = player.z}), PlaceOf(to))) {
+    player.way.push_back(PositionOf(step));
+  }
 }
 
-absl::Status World::Teleport(uint32_t id, Place to) {
+absl::Status World::Teleport(uint32_t id, Position to) {
   const auto found = players_.find(id);
   if (found == players_.end() || found->second.motion == Motion::kDead) {
     return Refusal(absl::StatusCode::kFailedPrecondition,
                    Msg("You can't go anywhere now."));
   }
-  if (!std::isfinite(to.x) || !std::isfinite(to.z) || !paths_->Open(to)) {
+  if (!paths_->Open(PlaceOf(to))) {
     return Refusal(absl::StatusCode::kInvalidArgument,
                    Msg("Nobody can stand there."));
   }
@@ -1658,8 +1656,8 @@ void World::Move(Player& player, std::chrono::nanoseconds time) {
 
 void World::Go(Player& player, float to_x, float to_z, bool run,
                std::chrono::nanoseconds time) {
-  float x = player.x;
-  float z = player.z;
+  Coordinate x = player.x;
+  Coordinate z = player.z;
   WalkAlong(terrain_, x, z, to_x, to_z, run,
             std::chrono::duration<float>(time).count(), &built_);
   // Motion comes from how far it actually went, so that a player pushing
@@ -1678,14 +1676,14 @@ void World::Go(Player& player, float to_x, float to_z, bool run,
 
 void World::Follow(Player& player, std::chrono::nanoseconds time) {
   player.steered = true;
-  const Place next = player.way.front();
+  const Position next = player.way.front();
   const float distance = std::hypot(next.x - player.x, next.z - player.z);
   const float step = kRunSpeed * std::chrono::duration<float>(time).count();
   if (distance > 0.0f) {
     // The last step to each place is shorter, so that it stops there.
     const float share = std::min(distance / step, 1.0f);
-    const float x = player.x;
-    const float z = player.z;
+    const Coordinate x = player.x;
+    const Coordinate z = player.z;
     Go(player, (next.x - x) / distance * share, (next.z - z) / distance * share,
        true, time);
     // Something the squares missed is in the way after all: they stop.
@@ -1702,7 +1700,7 @@ void World::Follow(Player& player, std::chrono::nanoseconds time) {
 void World::Approach(Player& player, float reach,
                      std::chrono::nanoseconds time) {
   player.steered = true;
-  const std::optional<Place> to = Target(player, kAnyDistance);
+  const std::optional<Position> to = Target(player, kAnyDistance);
   if (!to) {
     return;
   }
@@ -1715,7 +1713,7 @@ void World::Approach(Player& player, float reach,
      (to->z - player.z) / distance * share, true, time);
 }
 
-std::optional<Place> World::Target(const Player& player, float reach) const {
+std::optional<Position> World::Target(const Player& player, float reach) const {
   if (player.target_player == 0 &&
       (field_ == nullptr || monsters_.contains(player.target))) {
     return Within(monsters_, player.target, player, reach);
@@ -1731,14 +1729,14 @@ std::optional<Place> World::Target(const Player& player, float reach) const {
       return std::nullopt;
     }
     // A boss, or a tower that stands.
-    std::optional<Place> at;
+    std::optional<Position> at;
     if (const Monster* boss = units.try_get<Monster>(unit)) {
       if (boss->motion != Motion::kDead) {
-        at = Place{.x = boss->x, .z = boss->z};
+        at = Position{.x = boss->x, .z = boss->z};
       }
     } else if (const Tower* tower = units.try_get<Tower>(unit);
                tower != nullptr && !units.all_of<Razed>(unit)) {
-      at = Place{.x = tower->x, .z = tower->z};
+      at = Position{.x = tower->x, .z = tower->z};
     }
     if (!at || Distance(player, *at) > reach) {
       return std::nullopt;
@@ -1750,16 +1748,16 @@ std::optional<Place> World::Target(const Player& player, float reach) const {
   if (!Within(players_, player.target_player, player, kAnyDistance)) {
     return std::nullopt;
   }
-  const Place seen = Seen(player, player.target_player);
+  const Position seen = Seen(player, player.target_player);
   if (Distance(player, seen) > reach) {
     return std::nullopt;
   }
   return seen;
 }
 
-Place World::Seen(const Player& player, uint32_t other) const {
+Position World::Seen(const Player& player, uint32_t other) const {
   if (player.behind > std::chrono::nanoseconds::zero()) {
-    if (const std::optional<Place> then =
+    if (const std::optional<Position> then =
             history_.At(other, clock_ - player.behind)) {
       return *then;
     }
@@ -1771,7 +1769,7 @@ Place World::Seen(const Player& player, uint32_t other) const {
 // Turns the player towards what they picked, if it's within reach. Without
 // it, they swing at the air the way they face.
 void World::Aim(Player& player, float reach) {
-  if (const std::optional<Place> at = Target(player, reach)) {
+  if (const std::optional<Position> at = Target(player, reach)) {
     player.yaw = std::atan2(at->x - player.x, at->z - player.z);
   }
 }
@@ -1835,10 +1833,9 @@ void World::Stride(Player& player, const skills::Effect& effect) {
   }
   const float ahead = AheadAt(
       effect, std::chrono::duration<float, std::milli>(player.cast).count());
-  const float edge = terrain_.edge();
   Walk(terrain_, player.x, player.z,
-       std::clamp(player.cast_x + std::sin(player.yaw) * ahead, -edge, edge),
-       std::clamp(player.cast_z + std::cos(player.yaw) * ahead, -edge, edge),
+       InsideEdge(terrain_, player.cast_x + std::sin(player.yaw) * ahead),
+       InsideEdge(terrain_, player.cast_z + std::cos(player.yaw) * ahead),
        &built_);
 }
 
@@ -1903,7 +1900,7 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
         .view<const Unit, Tower, const Side, Contest>(entt::exclude<Razed>)
         .each([&](const Unit& unit, Tower& tower, const Side& side,
                   Contest& contest) {
-          const Place at{.x = tower.x, .z = tower.z};
+          const Position at{.x = tower.x, .z = tower.z};
           if ((effect.all() || unit.id == player.target) &&
               Fights(side.faction, player.faction) && tower.health > 0 &&
               Distance(player, at) <= effect.reach() &&
@@ -1925,7 +1922,7 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
         them.motion == Motion::kDead || !Hostile(id, other)) {
       continue;
     }
-    const Place seen = Seen(player, other);
+    const Position seen = Seen(player, other);
     if (Distance(player, seen) <= effect.reach() &&
         InArc(player, seen, effect.arc())) {
       Hurt(id, other, them, damage);
@@ -1976,11 +1973,9 @@ bool World::Slide(Monster& monster, std::chrono::nanoseconds time) {
   const float done = std::chrono::duration<float>(monster.pushed) /
                      std::chrono::duration<float>(kPushTime);
   const float eased = 1.0f - (1.0f - done) * (1.0f - done);
-  const float edge = terrain_.edge();
-  Prowl(
-      terrain_, monster.x, monster.z,
-      std::clamp(monster.pushed_from_x + monster.push_x * eased, -edge, edge),
-      std::clamp(monster.pushed_from_z + monster.push_z * eased, -edge, edge));
+  Prowl(terrain_, monster.x, monster.z,
+        InsideEdge(terrain_, monster.pushed_from_x + monster.push_x * eased),
+        InsideEdge(terrain_, monster.pushed_from_z + monster.push_z * eased));
   return true;
 }
 
@@ -2739,9 +2734,9 @@ void World::CallAdds(uint32_t id, std::size_t phase) {
       const float angle = 2.0f * std::numbers::pi_v<float> *
                           static_cast<float>(i) /
                           static_cast<float>(add.count());
-      float x = boss.x + kAddsAround * std::sin(angle);
-      float z = boss.z + kAddsAround * std::cos(angle);
-      if (!terrain_.Walkable(x, z)) {
+      Coordinate x = boss.x + kAddsAround * std::sin(angle);
+      Coordinate z = boss.z + kAddsAround * std::cos(angle);
+      if (!terrain_.Walkable(x.metres(), z.metres())) {
         x = boss.x;
         z = boss.z;
       }
@@ -2802,7 +2797,7 @@ void World::Hit(uint32_t id, Player& player, const Monster& monster, int blow) {
 }
 
 void World::LandSkill(const Monster& monster, uint32_t side) {
-  const Place aimed{.x = monster.cast_x, .z = monster.cast_z};
+  const Position aimed{.x = monster.cast_x, .z = monster.cast_z};
   for (auto& [id, player] : players_) {
     if (player.motion != Motion::kDead && Fights(side, player.faction) &&
         InShape(monster.casting, aimed, monster.yaw,

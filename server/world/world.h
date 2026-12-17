@@ -21,6 +21,7 @@
 #include "common/content/content.h"
 #include "common/protocol/messages.h"
 #include "common/protocol/nanommo.pb.h"
+#include "common/terrain/coordinate.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/paths.h"
 #include "common/terrain/terrain.h"
@@ -62,8 +63,8 @@ struct Player {
   /// The faction they've sworn to, by its id in the factions file, or 0 for
   /// none. It's for good.
   uint32_t faction = 0;
-  float x = 0.0f;
-  float z = 0.0f;
+  Coordinate x;
+  Coordinate z;
   /// In radians, around the vertical. Zero faces along z, towards the camera.
   float yaw = 0.0f;
   Motion motion = Motion::kIdle;
@@ -113,8 +114,8 @@ struct Player {
   skills::Effect effect;
   const items::Weapon* cast_weapon = nullptr;
   /// Where they stood as the skill started, which its strides go on from.
-  float cast_x = 0.0f;
-  float cast_z = 0.0f;
+  Coordinate cast_x;
+  Coordinate cast_z;
   /// How many skills they've started, so that one straight after itself
   /// starts again on the clients.
   uint32_t casts = 0;
@@ -132,7 +133,7 @@ struct Player {
   std::chrono::nanoseconds respawn{0};
   /// Where the player walks by themselves, as they asked to: each place in
   /// turn, straight, until they get there, or move, fight or die.
-  std::deque<Place> way;
+  std::deque<Position> way;
   /// A game master the monsters leave alone, and the server leaves out of
   /// what the other players get, after /invisible. It lasts until they ask
   /// again or leave.
@@ -155,7 +156,7 @@ struct Player {
   std::chrono::nanoseconds crafted{0};
   /// Where the player's line is in the water, while they fish, how long
   /// after the cast a fish bites, and how long the line has been out.
-  std::optional<Place> fishing;
+  std::optional<Position> fishing;
   std::chrono::nanoseconds bite{0};
   std::chrono::nanoseconds fished{0};
 };
@@ -180,8 +181,8 @@ inline constexpr std::chrono::milliseconds kSteady{2000};
 struct Monster {
   /// By its id in the monsters file.
   uint32_t kind = 0;
-  float x = 0.0f;
-  float z = 0.0f;
+  Coordinate x;
+  Coordinate z;
   float yaw = 0.0f;
   Motion motion = Motion::kIdle;
   int level = 1;
@@ -208,10 +209,10 @@ struct Monster {
   /// to life, and it goes once its boss is back in its first phase, at home
   /// or alive again.
   uint32_t called_by = 0;
-  float home_x = 0.0f;
-  float home_z = 0.0f;
-  float target_x = 0.0f;
-  float target_z = 0.0f;
+  Coordinate home_x;
+  Coordinate home_z;
+  Coordinate target_x;
+  Coordinate target_z;
   std::chrono::nanoseconds rest{0};
   uint32_t prey = 0;
   /// Its threat table: how much each player who's hurt it has, by their id.
@@ -227,8 +228,8 @@ struct Monster {
   /// way the monster faced, so that players can step out of it.
   monsters::Skill casting;
   std::chrono::nanoseconds cast{0};
-  float cast_x = 0.0f;
-  float cast_z = 0.0f;
+  Coordinate cast_x;
+  Coordinate cast_z;
   /// How long until each skill it's used is ready again, by its id.
   std::map<uint32_t, std::chrono::nanoseconds> cooldowns;
   /// How long it lies dead before it comes back to life, from its kind, and
@@ -238,8 +239,8 @@ struct Monster {
   /// A blow's push, which plays out over a few ticks: where it started, how
   /// far it goes, in metres, and how long it's been going. While it does, the
   /// monster thinks of nothing else, though a swing it started goes on.
-  float pushed_from_x = 0.0f;
-  float pushed_from_z = 0.0f;
+  Coordinate pushed_from_x;
+  Coordinate pushed_from_z;
   float push_x = 0.0f;
   float push_z = 0.0f;
   std::chrono::nanoseconds pushed = kPushTime;
@@ -271,8 +272,8 @@ struct Npc {
   std::string name;
   /// By its id in the NPCs file.
   uint32_t kind = 0;
-  float x = 0.0f;
-  float z = 0.0f;
+  Coordinate x;
+  Coordinate z;
   float yaw = 0.0f;
   /// Whether players can talk to it.
   bool talks = false;
@@ -356,8 +357,8 @@ struct Event {
   int land = 0;
   /// The copy of the land it happened in, which Copies fills in.
   uint32_t copy = 0;
-  float x = 0.0f;
-  float z = 0.0f;
+  Coordinate x;
+  Coordinate z;
   /// The monster killed, or that killed or hit the player.
   uint32_t monster = 0;
   /// The monster the player hit, by its id in the world.
@@ -474,12 +475,12 @@ class World {
 
   /// The player walks there by themselves, around what's in the way, or as
   /// near as the way goes, if they can stand there.
-  void WalkTo(uint32_t id, Place to);
+  void WalkTo(uint32_t id, Position to);
 
   /// Puts the player there at once, and calls off where they were walking
   /// to, or says why not: nobody can stand there, or they're dead. Whoever
   /// calls it decides who may ask.
-  absl::Status Teleport(uint32_t id, Place to);
+  absl::Status Teleport(uint32_t id, Position to);
 
   /// The monsters and the players stop seeing the player, or see them again,
   /// and the player hears which. The world sees to the monsters, and the
@@ -565,7 +566,7 @@ class World {
   /// Casts the player's line into the water at the place, within their rod's
   /// reach, where their land's biome has fish to catch, or the error says why
   /// not, in words for the player.
-  absl::Status Cast(uint32_t id, Place at);
+  absl::Status Cast(uint32_t id, Position at);
   /// Reels the player's line in, which after a bite catches one of the
   /// biome's catches their level in fishing reaches, by weight, for its
   /// experience, or the error says why not, in words for the player.
@@ -710,11 +711,11 @@ class World {
   void Follow(Player& player, std::chrono::nanoseconds time);
   /// Where what the player picked is, while it's alive and within reach: the
   /// monster, or the player they may hurt, where they saw them. Or nothing.
-  std::optional<Place> Target(const Player& player, float reach) const;
+  std::optional<Position> Target(const Player& player, float reach) const;
   /// Where the player's client drew the other player, as far behind as it
   /// draws everyone, from the history: or where they are, for one that's not
   /// behind.
-  Place Seen(const Player& player, uint32_t other) const;
+  Position Seen(const Player& player, uint32_t other) const;
   void Aim(Player& player, float reach);
   /// What the skill does when this player uses it: a swing's reach, damage
   /// and timing are the weapon's in their hand.

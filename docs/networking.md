@@ -82,6 +82,10 @@ in the fog.
   looks go with their name, since they don't change (see [A character's looks](#a-characters-looks)),
   as does their faction, which changes once at most (see [A faction's messages](#a-factions-messages)).
 
+- A unit goes with its place in whole centimetres from the middle of the client's cell, which takes
+  two bytes each way for all units the client gets (see [Places in whole
+  millimetres](#places-in-whole-millimetres)).
+
 `tools/bench/load.sh 100 12` on an Apple M4 Pro, with bots spread over the island and running on the
 same machine as the server, gives these numbers.
 
@@ -94,6 +98,46 @@ same machine as the server, gives these numbers.
 
 On a VPS with 2 vCPUs and the bots on it too, the game server keeps 20 ticks a second up to about 700
 players, where it used to fall behind past 400.
+
+## Places in whole millimetres
+
+The server keeps where a unit stands as whole millimetres east and south of its land's middle, in a
+`Coordinate` of 32 bits (`common/terrain/coordinate.h`), which reaches 2,147 km either way. A float
+holds a place to the millimetre out to 16 km and loses it beyond that, while whole millimetres stay
+exact however far out a land goes. The difference between two places comes from the millimetres
+exactly, as metres in a float, for the game's distances and directions. Until 0.118.32 the server kept
+places as floats and sent them as floats.
+
+- `server/world/walking.h` moves a unit to the nearest millimetre, as the client's prediction does
+  with the same code. Two machines then disagree about a step in the rare case where their results
+  fall either side of a half millimetre, which keeps the client and the server in step even where one
+  platform's `std::hypot` or `std::sin` differs from another's in its last bit. The whole build turns
+  off fused multiply-add (`-ffp-contract=off` in the top `CMakeLists.txt`), which the terrain and
+  walking alone had before.
+- A diagonal goes up to half a millimetre a tick further along both axes than its speed gives, as a
+  tick's step goes to the nearest millimetre each way, 1.81 m in a second at the walking speed of 1.8
+  m/s.
+- Players are saved in millimetres, as `x_mm` and `z_mm` ([Saving](saving.md)).
+
+A unit's place goes in whole centimetres, as the `sint32` fields `x_cm` and `z_cm`, from the world's
+`origin`, 36, which the server sets to the middle of the 32 m cell the client's player stands in and
+sends in the client's own part of all datagrams. The units a client gets are within two and a half
+cells of that middle, 80 m, where a zigzag varint takes two bytes, which with the field's tag makes a
+coordinate three bytes where a float took five. A coordinate of zero takes none.
+
+- A unit's piece is serialized once a tick without its place (`Unplaced` in
+  `common/protocol/parts.h`). Its place goes in front of the rest for a client as their world is put
+  together (`AppendTo`), from that client's origin, since protobuf reads a message's fields in
+  whatever order they come. The budget counts a piece at its size from the origin (`SizeOf`).
+- The hash `Remembered` checks a piece against covers its place to the centimetre beside the rest. The
+  client keeps units from the land's middle, which keeps a unit that hasn't moved the same for the
+  client when its next world comes from another origin, as the player crosses into another cell.
+- `Parts` adds a part's origin to its units and keeps them from the land's middle, with `drawn_x` and
+  `drawn_z` set to where they are, in metres. Interpolation and prediction move those floats, which
+  the renderer, the bots and the tools go by while the server leaves them out.
+- A place a client names, as `walk_to`, `teleport` or a fishing `cast`, is a `Position` in whole
+  centimetres from the land's middle, as are a line's place in the water and a duel's flag. The wind
+  stays a `Point` of two floats, as it is a speed.
 
 ## What happens near you
 
@@ -131,9 +175,10 @@ answer corrects it.
 | Client | Shows the round trip, from sending an input to the world that says it was applied, under the minimap, or in its place with the minimap off |
 
 - The client walks you with each tick's keys as it sends them, using `WalkAlong` from
-  `server/world/walking.h`, which the server walks players with. Both link it as a library built without
-  fused multiply-add, like the terrain, which makes a step come out the same on all machines.
-- On each world, `client/net/prediction.h` puts you where the server has you after the last applied input
+  `server/world/walking.h`, which the server walks players with. Both link it as a library, built
+  without fused multiply-add like the rest, with steps that land on whole millimetres, which makes a
+  step come out the same on both sides (see [Places in whole
+  millimetres](#places-in-whole-millimetres)).- On each world, `client/net/prediction.h` puts you where the server has you after the last applied input
   and walks you again through the inputs it hasn't applied. When the two agree, your position holds.
   When they differ, the server wins, and the correction closes at an even pace over 0.1 s, two
   ticks, unless it is a jump of 2 m or more, as through a gate.
@@ -296,8 +341,8 @@ the water and the server checking the rod, the reach and the water, and drawing 
 
 | Message | Field | What |
 |---|---|---|
-| `Input` | `fish`, 41 | A `FishAction` with `cast`, a `Point` in the water, or `reel`, once, over TCP. Casts and reels share crafting's limit, three at once, then one a second |
-| `Player` | `fishing`, 19 | While the player's line is out, the `Point` it went in at, which all clients near them draw the line and float to. Absent otherwise |
+| `Input` | `fish`, 41 | A `FishAction` with `cast`, a `Position` in the water, or `reel`, once, over TCP. Casts and reels share crafting's limit, three at once, then one a second |
+| `Player` | `fishing`, 19 | While the player's line is out, the `Position` it went in at, which all clients near them draw the line and float to. Absent otherwise |
 
 The bite, the catch and the fish that got away are lines from nobody, and the poses go as skills do,
 in `Player`'s `skill`, which the client knows from the `fishing` poses of its skills file. The catch

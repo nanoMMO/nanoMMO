@@ -12,6 +12,8 @@
 #include <set>
 #include <utility>
 
+#include "common/protocol/positions.h"
+
 namespace nanommo {
 
 namespace {
@@ -20,8 +22,11 @@ namespace {
 // from.
 constexpr std::size_t kMostSnapshots = 20;
 
-// From a to b, by the share of the way from one to the other.
-float Mix(float a, float b, float share) { return a + (b - a) * share; }
+// From a to b, by the share of the way from one to the other, in metres, from
+// the exact difference between the two.
+float Mix(Coordinate a, Coordinate b, float share) {
+  return a.metres() + (b - a) * share;
+}
 
 }  // namespace
 
@@ -46,14 +51,14 @@ void Interpolation::Add(const protocol::World& world, double now) {
     if (held.contains(player.id())) {
       snapshot.players.erase(player.id());
     } else {
-      snapshot.players[player.id()] = {player.x(), player.z()};
+      snapshot.players[player.id()] = PositionOf(player);
     }
   }
   for (const protocol::Monster& monster : world.monsters()) {
     if (held_monsters.contains(monster.id())) {
       snapshot.monsters.erase(monster.id());
     } else {
-      snapshot.monsters[monster.id()] = {monster.x(), monster.z()};
+      snapshot.monsters[monster.id()] = PositionOf(monster);
     }
   }
 }
@@ -79,7 +84,8 @@ std::optional<Interpolation::Place> Interpolation::At(
     bool monster, uint32_t id, double then,
     const std::deque<Snapshot>::const_iterator& after, double most) const {
   const auto places =
-      [monster](const Snapshot& snapshot) -> const std::map<uint32_t, Place>& {
+      [monster](
+          const Snapshot& snapshot) -> const std::map<uint32_t, Position>& {
     return monster ? snapshot.monsters : snapshot.players;
   };
   const auto in = [&places, id](const Snapshot& snapshot) {
@@ -97,15 +103,16 @@ std::optional<Interpolation::Place> Interpolation::At(
     // With none after then, its last two carry it on.
     start = std::find_if(std::next(from), snapshots_.crend(), in);
     if (start == snapshots_.crend()) {
-      return places(*from).at(id);
+      const Position& at = places(*from).at(id);
+      return Place{.x = at.x.metres(), .z = at.z.metres()};
     }
     to = std::prev(from.base());
   }
   const double gap = to->sent - start->sent;
   const float share = static_cast<float>(
       std::min((then - start->sent) / gap, 1.0 + most / gap));
-  const Place& a = places(*start).at(id);
-  const Place& b = places(*to).at(id);
+  const Position& a = places(*start).at(id);
+  const Position& b = places(*to).at(id);
   return Place{.x = Mix(a.x, b.x, share), .z = Mix(a.z, b.z, share)};
 }
 
@@ -136,8 +143,8 @@ protocol::World Interpolation::Shown(const protocol::World& newest,
         At(false, player.id(), then, after,
            held.contains(player.id()) ? kMostHeld : kMostAhead);
     if (place) {
-      player.set_x(place->x);
-      player.set_z(place->z);
+      player.set_drawn_x(place->x);
+      player.set_drawn_z(place->z);
     }
   }
   const std::set<uint32_t> held_monsters(newest.held_monsters().begin(),
@@ -147,8 +154,8 @@ protocol::World Interpolation::Shown(const protocol::World& newest,
         At(true, monster.id(), then, after,
            held_monsters.contains(monster.id()) ? kMostHeld : kMostAhead);
     if (place) {
-      monster.set_x(place->x);
-      monster.set_z(place->z);
+      monster.set_drawn_x(place->x);
+      monster.set_drawn_z(place->z);
     }
   }
   return shown;

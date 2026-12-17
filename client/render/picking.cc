@@ -143,9 +143,10 @@ std::vector<Cube> GroundCubes(const protocol::World& world,
     const bool tinted =
         kind != items.by_id.end() && kind->second.look().has_tint();
     cubes.push_back(
-        {.position = {item.x(),
-                      terrain.Height(item.x(), item.z()) + kGroundBox / 2.0f,
-                      item.z()},
+        {.position = {item.drawn_x(),
+                      terrain.Height(item.drawn_x(), item.drawn_z()) +
+                          kGroundBox / 2.0f,
+                      item.drawn_z()},
          .size = {kGroundBox, kGroundBox, kGroundBox},
          .color = tinted ? GetColor(kind->second.look().tint()) : kBrass});
   }

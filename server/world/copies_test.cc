@@ -173,15 +173,15 @@ TEST(Copies, StopADungeonWithNobodyInIt) {
   const nanommo::Monster& skeleton = crypt.world.monsters().begin()->second;
 
   // With alice in it, the skeleton wanders off.
-  const float start_x = skeleton.x;
-  const float start_z = skeleton.z;
+  const nanommo::Coordinate start_x = skeleton.x;
+  const nanommo::Coordinate start_z = skeleton.z;
   RunFor(copies, std::chrono::seconds(10));
   EXPECT_TRUE(skeleton.x != start_x || skeleton.z != start_z);
 
   // With nobody in it, it stands where it is.
   copies.Leave(7);
-  const float left_x = skeleton.x;
-  const float left_z = skeleton.z;
+  const nanommo::Coordinate left_x = skeleton.x;
+  const nanommo::Coordinate left_z = skeleton.z;
   RunFor(copies, std::chrono::seconds(10));
   EXPECT_EQ(skeleton.x, left_x);
   EXPECT_EQ(skeleton.z, left_z);
@@ -251,8 +251,8 @@ TEST(Copies, CampusMartiusHoldsEachFactionInALobbyUntilTheFight) {
     EXPECT_EQ(campus.Of(id)->lobby, 0u);
     EXPECT_NE(campus.Of(id)->world.field(), nullptr);
   }
-  EXPECT_FLOAT_EQ(campus.Of(7)->world.players().at(7).z, -40.0f);
-  EXPECT_FLOAT_EQ(campus.Of(8)->world.players().at(8).x, 34.6f);
+  EXPECT_EQ(campus.Of(7)->world.players().at(7).z, -40.0f);
+  EXPECT_EQ(campus.Of(8)->world.players().at(8).x, 34.6f);
 
   // Once it's fighting, a newcomer goes straight to the field.
   campus.Join(10, {.name = "dave", .faction = 2, .land = kCampus});

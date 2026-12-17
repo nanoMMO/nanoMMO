@@ -26,6 +26,7 @@
 #include "common/content/content.h"
 #include "common/protocol/messages.h"
 #include "common/protocol/nanommo.pb.h"
+#include "common/terrain/coordinate.h"
 #include "server/login/consul.h"
 #include "server/login/tokens.h"
 #include "server/net/budget.h"
@@ -52,8 +53,8 @@ namespace nanommo {
 /// and where they go back to.
 struct Return {
   int land = 0;
-  float x = 0.0f;
-  float z = 0.0f;
+  Coordinate x;
+  Coordinate z;
 };
 
 class Server {
@@ -127,7 +128,7 @@ class Server {
   void GiveUp(uint32_t id, uint32_t quest);
   /// Whether the player's character is one of the game masters.
   bool GameMaster(uint32_t id);
-  void Teleport(uint32_t id, const protocol::Point& to);
+  void Teleport(uint32_t id, const protocol::Position& to);
   void Summon(uint32_t id, const protocol::Summon& summon);
   void SideWith(uint32_t id, const protocol::Side& side);
   void Vanish(uint32_t id);
@@ -257,11 +258,11 @@ class Server {
   /// The pieces for the player's client under its budget, units in view changed
   /// since its whole world or with names due, most owed first, then ids for the
   /// rest (Choose), whose bytes it keeps. It remembers and tallies them.
-  std::vector<std::string_view> Delta(
+  std::vector<Piece> Delta(
       uint32_t id, uint32_t copy_id, const View& view, const Player& player,
       const absl::flat_hash_map<uint32_t, Serialized>& players,
-      const absl::flat_hash_map<uint32_t, Serialized>& monsters, int64_t sent,
-      bool full, std::vector<std::string>& ids, Tally& tally);
+      const absl::flat_hash_map<uint32_t, Serialized>& monsters, Origin origin,
+      int64_t sent, bool full, std::vector<std::string>& ids, Tally& tally);
   void SendChat();
   /// To each player whose bag has changed since we last sent it.
   void SendBags();

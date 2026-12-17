@@ -180,7 +180,8 @@ TEST_F(PlayersTest, FlushesThePlayersToMySQL) {
   const std::string ember = "player:Ember:" + std::to_string(id_);
   ASSERT_TRUE(redis_
                   ->Pipeline({{"HSET", ember, "world", "Ember", "account",
-                               std::to_string(account_), "x", "3", "z", "4"},
+                               std::to_string(account_), "x_mm", "3000", "z_mm",
+                               "4000"},
                               {"SADD", "players:unsaved", ember}})
                   .ok());
 
@@ -188,14 +189,14 @@ TEST_F(PlayersTest, FlushesThePlayersToMySQL) {
   ASSERT_TRUE(saved.ok()) << saved.status();
   EXPECT_GE(*saved, 1);
   const absl::StatusOr<nanommo::Result> rows = database_->Run(
-      "SELECT world, x, z, experience, health, land, weapon FROM players "
+      "SELECT world, x_mm, z_mm, experience, health, land, weapon FROM players "
       "WHERE account_id = ? ORDER BY world",
       {std::to_string(account_)});
   ASSERT_TRUE(rows.ok());
   EXPECT_EQ(rows->rows,
             (std::vector<std::vector<std::string>>{
                 {"Ember", "0", "0", "0", "", "Meadows", ""},
-                {"Frost", "1.5", "2", "70", "60", "Ashlands", "1"}}));
+                {"Frost", "1500", "2000", "70", "60", "Ashlands", "1"}}));
 
   // With Redis's copy gone, the skills come back from MySQL's rows.
   ASSERT_TRUE(
@@ -237,12 +238,12 @@ TEST_F(PlayersTest, ABatchASaverDiedWithIsSavedByTheNextFlush) {
 
   ASSERT_TRUE(players.Flush().ok());
   const absl::StatusOr<nanommo::Result> row = database_->Run(
-      "SELECT x, experience, (SELECT COUNT(*) FROM player_items WHERE player "
-      "= players.id) FROM players WHERE id = ?",
+      "SELECT x_mm, experience, (SELECT COUNT(*) FROM player_items "
+      "WHERE player = players.id) FROM players WHERE id = ?",
       {std::to_string(frost_)});
   ASSERT_TRUE(row.ok()) << row.status();
   EXPECT_EQ(row->rows,
-            (std::vector<std::vector<std::string>>{{"4.5", "30", "2"}}));
+            (std::vector<std::vector<std::string>>{{"4500", "30", "2"}}));
   EXPECT_EQ(players.Unsaved().value_or(-1), 0);
 }
 

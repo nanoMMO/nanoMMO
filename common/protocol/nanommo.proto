@@ -83,7 +83,7 @@ message Input {
   uint32 target = 13;
   // Somewhere to walk to by itself, around what's in the way. Sent once; the
   // keys, a swing or a skill call the walk off.
-  Point walk_to = 14;
+  Position walk_to = 14;
   // Something to do about the player's guild. Sent once, like an item's.
   GuildAction guild = 15;
   // Which of the player's inputs this is, from 1: the client sends one each
@@ -119,9 +119,8 @@ message Input {
   // it's open: they send those sworn to their faction to its base there.
   uint32 march = 25;
   // The game masters' commands, each sent once, which the server drops from
-  // anyone else without a word. A place to be put at once, east and south in
-  // metres.
-  Point teleport = 26;
+  // anyone else without a word. A place to be put at once.
+  Position teleport = 26;
   // Hides a game master from the monsters and the players, or shows them
   // again.
   bool vanish = 27;
@@ -210,10 +209,18 @@ message GameMaster {
   bool invincible = 2;
 }
 
-// A place in a land, in metres from its middle.
+// Two floats, east and south, such as the wind's speed each way, in metres a
+// second.
 message Point {
   float x = 1;
   float z = 2;
+}
+
+// A place in a land, in whole centimetres east and south of its middle, which
+// 32 bits take out to about 21,000 km each way.
+message Position {
+  sint32 x_cm = 1;
+  sint32 z_cm = 2;
 }
 
 enum Motion {
@@ -227,8 +234,12 @@ enum Motion {
 
 message Player {
   uint32 id = 1;
-  float x = 2;
-  float z = 3;
+  // Where they are, in whole centimetres east and south of the world's
+  // origin, which is near the player it goes to and keeps a coordinate within
+  // 80 m of it to two bytes and its tag. The numbers stay those of the floats
+  // they were before 0.118.32, as a number below 16 takes a byte.
+  sint32 x_cm = 2;
+  sint32 z_cm = 3;
   string name = 4;
   float yaw = 5;
   Motion motion = 6;
@@ -260,7 +271,13 @@ message Player {
   // which comes with their name.
   uint32 faction = 18;
   // Where their line went into the water, while they fish.
-  Point fishing = 19;
+  Position fishing = 19;
+  // Where the client draws them, in metres east and south of the land's
+  // middle, which Parts sets to where they are, for bots and tools to go by
+  // too, and which the client's interpolation and prediction then move. The
+  // server leaves it out.
+  float drawn_x = 20;
+  float drawn_z = 21;
 }
 
 // How a player looks under their clothes, as chosen at character making, as
@@ -281,8 +298,9 @@ message Monster {
   reserved 2;
   reserved "name";
   uint32 id = 1;
-  float x = 3;
-  float z = 4;
+  // Where it is, as a player is, from the world's origin.
+  sint32 x_cm = 3;
+  sint32 z_cm = 4;
   float yaw = 5;
   Motion motion = 6;
   uint32 level = 7;
@@ -303,6 +321,9 @@ message Monster {
   // guardian, by the faction's id, or none for any other. It's in every
   // piece, as it's so small and so few have one.
   uint32 faction = 15;
+  // Where the client draws it, as a player's, which the server leaves out.
+  float drawn_x = 16;
+  float drawn_z = 17;
 }
 
 // Someone who stands in one place, and doesn't fight. Each comes once a
@@ -311,10 +332,14 @@ message Npc {
   reserved 2, 6 to 8;
   reserved "name", "color", "radius", "talks";
   uint32 id = 1;
-  float x = 3;
-  float z = 4;
+  // Where it stands, as a player is, from the world's origin.
+  sint32 x_cm = 3;
+  sint32 z_cm = 4;
   float yaw = 5;
   uint32 kind = 9;
+  // Where the client draws it, as a player's, which the server leaves out.
+  float drawn_x = 10;
+  float drawn_z = 11;
 }
 
 // What a player carries and wears. Each change takes it to its next
@@ -437,8 +462,12 @@ message Event {
 message GroundItem {
   uint32 id = 1;
   items.Stack stack = 2;
-  float x = 3;
-  float z = 4;
+  // Where it lies, as a player is, from the world's origin.
+  sint32 x_cm = 3;
+  sint32 z_cm = 4;
+  // Where the client draws it, as a player's, which the server leaves out.
+  float drawn_x = 5;
+  float drawn_z = 6;
 }
 
 message World {
@@ -509,6 +538,11 @@ message World {
   // The skills you've designed, by their ids, with the names you gave them,
   // once a second, as the NPCs come.
   map<uint32, string> designs = 35;
+  // Where the players, monsters, NPCs and ground items of this world are
+  // from, which is the middle of the 32 m cell you were in as it went. It
+  // comes with your part, in each datagram, and with none, it's the land's
+  // middle, as in a world from Parts.
+  Position origin = 36;
 }
 
 // What's falling, or hanging in the air. Each land has its own: rain and
@@ -769,7 +803,7 @@ message Duel {
   uint32 countdown = 4;
   // From the countdown on, where the one who asked stood as the other said
   // yes, which neither of you may go far from.
-  Point flag = 5;
+  Position flag = 5;
 }
 
 // What a player does about crafting. The server says why not in a line from
@@ -809,7 +843,7 @@ message Battle {
 // A cast to a place in the water, or a reel.
 message FishAction {
   oneof action {
-    Point cast = 1;
+    Position cast = 1;
     bool reel = 2;
   }
 }

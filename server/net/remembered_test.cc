@@ -194,17 +194,35 @@ TEST(Remembered, WhatNoteGivesStaysWhereItIsUntilTheNextWorld) {
   }
 }
 
-TEST(Serialized, HashesItsPiece) {
-  const Serialized one("abc");
+constexpr Piece::Kind kPlayer = Piece::Kind::kPlayer;
+
+TEST(Serialized, HashesItsPieceAndItsPlace) {
+  const Position at{.x = 1.5f, .z = -2.0f};
+  const Serialized one(kPlayer, at, "abc");
   EXPECT_EQ(one.piece, "abc");
-  EXPECT_EQ(one.hash, Serialized("abc").hash);
-  EXPECT_NE(one.hash, Serialized("abd").hash);
+  EXPECT_EQ(one.hash, Serialized(kPlayer, at, "abc").hash);
+  EXPECT_NE(one.hash, Serialized(kPlayer, at, "abd").hash);
+  EXPECT_NE(one.hash, Serialized(kPlayer, {.x = 1.5f}, "abc").hash);
+  // To the centimetre, as the client gets it.
+  EXPECT_EQ(one.hash,
+            Serialized(kPlayer, {.x = 1.504f, .z = -2.0f}, "abc").hash);
 }
 
 TEST(Serialized, HashesItsPieceWithoutItsName) {
-  const Serialized one("abc", "abc and its name");
+  const Serialized one(kPlayer, {}, "abc", "abc and its name");
   EXPECT_EQ(one.named, "abc and its name");
-  EXPECT_EQ(one.hash, Serialized("abc").hash);
+  EXPECT_EQ(one.hash, Serialized(kPlayer, {}, "abc").hash);
+}
+
+TEST(Serialized, GoesWholeAtItsPlaceWithItsNameOrWithout) {
+  const Serialized one(kPlayer, {.x = 1.5f, .z = -2.0f}, "abc",
+                       "abc and its name");
+  const Piece piece = one.Whole(false);
+  EXPECT_EQ(piece.kind, kPlayer);
+  EXPECT_EQ(piece.bytes, "abc");
+  EXPECT_EQ(piece.x_cm, 150);
+  EXPECT_EQ(piece.z_cm, -200);
+  EXPECT_EQ(one.Whole(true).bytes, "abc and its name");
 }
 
 // What the server did before Remembered: kept each world's hashes, and

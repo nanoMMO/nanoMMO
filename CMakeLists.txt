@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(nanommo VERSION 0.118.31 LANGUAGES CXX)
+project(nanommo VERSION 0.118.32 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -14,7 +14,12 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 if(MSVC)
   add_compile_options(/utf-8 /bigobj)
 else()
-  add_compile_options(-fno-omit-frame-pointer)
+  # Compilers for Arm, and for x86 with -march, fuse a multiply and an add into
+  # one instruction, which rounds once where two would round twice. A place
+  # worked out on the server and in the client's prediction would come out a
+  # millimetre apart now and then, and the terrain's heights would differ.
+  # MSVC leaves them apart unless asked with /fp:contract.
+  add_compile_options(-fno-omit-frame-pointer -ffp-contract=off)
 endif()
 
 # A browser and a phone run the client alone, which leaves out the servers, the

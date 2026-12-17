@@ -7,34 +7,35 @@
 
 TEST(Walking, GoesAlongTheDirectionAtTheSpeed) {
   const nanommo::Terrain flat;
-  float x = 0.0f;
-  float z = 0.0f;
+  nanommo::Coordinate x = 0.0f;
+  nanommo::Coordinate z = 0.0f;
   nanommo::WalkAlong(flat, x, z, 1.0f, 0.0f, false, 0.5f);
-  EXPECT_FLOAT_EQ(x, nanommo::kWalkSpeed * 0.5f);
+  EXPECT_EQ(x, nanommo::kWalkSpeed * 0.5f);
   nanommo::WalkAlong(flat, x, z, 0.0f, -1.0f, true, 1.0f);
-  EXPECT_FLOAT_EQ(z, -nanommo::kRunSpeed);
+  EXPECT_EQ(z, -nanommo::kRunSpeed);
 }
 
 TEST(Walking, GoesNoFasterOnADiagonal) {
   const nanommo::Terrain flat;
-  float x = 0.0f;
-  float z = 0.0f;
+  nanommo::Coordinate x = 0.0f;
+  nanommo::Coordinate z = 0.0f;
   nanommo::WalkAlong(flat, x, z, 1.0f, 1.0f, true, 1.0f);
-  EXPECT_FLOAT_EQ(std::hypot(x, z), nanommo::kRunSpeed);
-  EXPECT_FLOAT_EQ(x, z);
+  // To the nearest millimetre each way.
+  EXPECT_NEAR(std::hypot(x.metres(), z.metres()), nanommo::kRunSpeed, 0.001f);
+  EXPECT_EQ(x, z);
   // A direction shorter than one, a stick pushed half way, still goes slower.
   x = 0.0f;
   z = 0.0f;
   nanommo::WalkAlong(flat, x, z, 0.5f, 0.0f, false, 1.0f);
-  EXPECT_FLOAT_EQ(x, nanommo::kWalkSpeed * 0.5f);
+  EXPECT_EQ(x, nanommo::kWalkSpeed * 0.5f);
 }
 
 TEST(Walking, StopsAtTheEdge) {
   const nanommo::Terrain flat;
-  float x = flat.edge() - 0.1f;
-  float z = 0.0f;
+  nanommo::Coordinate x = flat.edge() - 0.1f;
+  nanommo::Coordinate z = 0.0f;
   nanommo::WalkAlong(flat, x, z, 1.0f, 0.0f, true, 1.0f);
-  EXPECT_FLOAT_EQ(x, flat.edge());
+  EXPECT_EQ(x, flat.edge());
 }
 
 TEST(Walking, StopsAtWallsAndColumnsAndSlidesAlongThem) {
@@ -53,14 +54,14 @@ TEST(Walking, StopsAtWallsAndColumnsAndSlidesAlongThem) {
   // Past a wall's end, it holds nobody.
   EXPECT_FALSE(nanommo::Blocks(built, 2.0f, 4.0f));
 
-  float x = 0.0f;
-  float z = 0.0f;
+  nanommo::Coordinate x = 0.0f;
+  nanommo::Coordinate z = 0.0f;
   nanommo::Walk(flat, x, z, 2.0f, 0.0f, &built);
-  EXPECT_FLOAT_EQ(x, 0.0f);
+  EXPECT_EQ(x, 0.0f);
   nanommo::Walk(flat, x, z, 2.0f, 1.0f, &built);
-  EXPECT_FLOAT_EQ(x, 0.0f);
-  EXPECT_FLOAT_EQ(z, 1.0f);
+  EXPECT_EQ(x, 0.0f);
+  EXPECT_EQ(z, 1.0f);
   // Without what's built, the same step goes through.
   nanommo::Walk(flat, x, z, 2.0f, 1.0f);
-  EXPECT_FLOAT_EQ(x, 2.0f);
+  EXPECT_EQ(x, 2.0f);
 }

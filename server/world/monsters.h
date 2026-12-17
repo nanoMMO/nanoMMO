@@ -17,7 +17,7 @@ namespace nanommo {
 constexpr std::chrono::milliseconds kShortestRest{2000};
 constexpr std::chrono::milliseconds kLongestRest{6000};
 
-Monster MonsterOf(const monsters::Kind& kind, float x, float z);
+Monster MonsterOf(const monsters::Kind& kind, Coordinate x, Coordinate z);
 
 /// Spawns the land's monsters from the table's spawns and camps. The index is
 /// the land's place in Lands().

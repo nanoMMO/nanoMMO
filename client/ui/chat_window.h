@@ -43,7 +43,7 @@ std::optional<protocol::Report> ReportLine(std::string_view typed);
 /// Where a line typed in the chat asks to be taken, when it's /tp and two
 /// numbers, east and south in metres, as the map has them in its corner.
 /// Nothing, for any other line.
-std::optional<protocol::Point> TeleportPlace(std::string_view typed);
+std::optional<protocol::Position> TeleportPlace(std::string_view typed);
 
 std::optional<protocol::Summon> SummonLine(std::string_view typed);
 

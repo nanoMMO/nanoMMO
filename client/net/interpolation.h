@@ -7,6 +7,7 @@
 #include <optional>
 
 #include "common/protocol/nanommo.pb.h"
+#include "common/terrain/coordinate.h"
 
 namespace nanommo {
 
@@ -33,7 +34,7 @@ class Interpolation {
   void Add(const protocol::World& world, double now);
 
   /// The newest world, with the players other than you, and the monsters,
-  /// where they were kDelay ago on the server's clock.
+  /// drawn where they were kDelay ago on the server's clock.
   protocol::World Shown(const protocol::World& newest, double now) const;
 
   /// The time on the server's clock that we draw everyone else at, now, in
@@ -42,6 +43,7 @@ class Interpolation {
   int64_t Drawn(double now) const;
 
  private:
+  /// Where to draw a unit, in metres.
   struct Place {
     float x = 0.0f;
     float z = 0.0f;
@@ -51,8 +53,8 @@ class Interpolation {
     double sent = 0.0;
     /// How far our clock was ahead of the server's when it came.
     double ahead = 0.0;
-    std::map<uint32_t, Place> players;
-    std::map<uint32_t, Place> monsters;
+    std::map<uint32_t, Position> players;
+    std::map<uint32_t, Position> monsters;
   };
   /// The time on the server's clock to draw at, now.
   double Then(double now) const;

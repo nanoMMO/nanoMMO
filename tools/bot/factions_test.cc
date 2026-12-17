@@ -41,8 +41,8 @@ TEST(Factions, GoesToItsFactionsHeraldOnceItSeesThem) {
   nanommo::protocol::Npc* herald = seen.add_npcs();
   herald->set_id(9);
   herald->set_kind(kFortunasHerald);
-  herald->set_x(-8.5f);
-  herald->set_z(1.75f);
+  herald->set_drawn_x(-8.5f);
+  herald->set_drawn_z(1.75f);
 
   const std::optional<Errand> oath =
       nanommo::Oath(Content(), kFortuna, seen, kMeadows);

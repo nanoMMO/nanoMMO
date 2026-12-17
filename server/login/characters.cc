@@ -148,8 +148,9 @@ absl::StatusOr<uint32_t> Characters::Create(
   // fit in the last place. The unique key on the world and the name says
   // whether it's taken.
   const absl::StatusOr<Result> inserted = database_.Run(
-      absl::StrCat("INSERT INTO players (account_id, world, name, x, z, build, "
-                   "skin, hair_color, hair, shirt) SELECT ?, ?, ?, 0, 0, ",
+      absl::StrCat("INSERT INTO players (account_id, world, name, x_mm, z_mm, "
+                   "build, skin, hair_color, hair, shirt) "
+                   "SELECT ?, ?, ?, 0, 0, ",
                    chosen,
                    " FROM DUAL WHERE (SELECT COUNT(*) FROM players WHERE "
                    "account_id = ? AND world = ?) < ?"),

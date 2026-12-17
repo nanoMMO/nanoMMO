@@ -25,12 +25,12 @@ nanommo::protocol::World Seen() {
   nanommo::protocol::Npc* guard = seen.add_npcs();
   guard->set_id(7);
   guard->set_kind(kGuard);
-  guard->set_x(10.0f);
+  guard->set_drawn_x(10.0f);
   const auto monster = [&](uint32_t id, uint32_t kind, float x) {
     nanommo::protocol::Monster* added = seen.add_monsters();
     added->set_id(id);
     added->set_kind(kind);
-    added->set_x(x);
+    added->set_drawn_x(x);
   };
   monster(1, kSkeleton, 20.0f);
   monster(2, kAshSkeleton, 2.0f);
@@ -58,7 +58,7 @@ TEST(Quests, GoesForABossNearItFirst) {
   colossus->set_id(9);
   colossus->set_kind(4);
   colossus->set_phase(1);
-  colossus->set_z(-50.0f);
+  colossus->set_drawn_z(-50.0f);
 
   // Before its quest, as players flock to one.
   std::optional<Errand> errand =
@@ -73,7 +73,7 @@ TEST(Quests, GoesForABossNearItFirst) {
   EXPECT_EQ(nanommo::NextErrand(Content(), quests, seen, 0.0f, 0.0f)->monster,
             3u);
   colossus->set_motion(nanommo::protocol::MOTION_IDLE);
-  colossus->set_z(-nanommo::kJoinTheFight - 1.0f);
+  colossus->set_drawn_z(-nanommo::kJoinTheFight - 1.0f);
   EXPECT_EQ(nanommo::NextErrand(Content(), quests, seen, 0.0f, 0.0f)->monster,
             3u);
 }

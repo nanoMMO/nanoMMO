@@ -28,30 +28,26 @@ namespace {
 Serialized PlayerAt(uint32_t id, float x, float z, uint32_t health) {
   protocol::Player player;
   player.set_id(id);
-  player.set_x(x);
-  player.set_z(z);
   player.set_health(health);
-  std::string piece = Piece(player);
+  std::string piece = Unplaced(player);
   player.set_name(absl::StrCat("player ", id));
-  Serialized serialized(std::move(piece), Piece(player));
-  serialized.x = x;
-  serialized.z = z;
-  return serialized;
+  return {Piece::Kind::kPlayer,
+          {.x = x, .z = z},
+          std::move(piece),
+          Unplaced(player)};
 }
 
 // And a monster, whose kind goes with it once a second.
 Serialized MonsterAt(uint32_t id, float x, float z, uint32_t health) {
   protocol::Monster monster;
   monster.set_id(id);
-  monster.set_x(x);
-  monster.set_z(z);
   monster.set_health(health);
-  std::string piece = Piece(monster);
+  std::string piece = Unplaced(monster);
   monster.set_kind(1);
-  Serialized serialized(std::move(piece), Piece(monster));
-  serialized.x = x;
-  serialized.z = z;
-  return serialized;
+  return {Piece::Kind::kMonster,
+          {.x = x, .z = z},
+          std::move(piece),
+          Unplaced(monster)};
 }
 
 // A datagram has room for 850 bytes of pieces, past the room its header and
@@ -74,11 +70,14 @@ struct Went {
   bool ids_first = true;
 };
 
-Went Read(const std::vector<std::string_view>& pieces) {
+Went Read(const std::vector<Piece>& pieces, Origin origin = {}) {
   Went went;
-  for (const std::string_view bytes : pieces) {
+  for (const Piece& each : pieces) {
+    std::string bytes;
+    AppendTo(bytes, each, origin);
+    EXPECT_EQ(bytes.size(), SizeOf(each, origin));
     protocol::World piece;
-    EXPECT_TRUE(piece.ParseFromString(std::string(bytes)));
+    EXPECT_TRUE(piece.ParseFromString(bytes));
     const int ids = piece.still_players_size() + piece.still_monsters_size() +
                     piece.held_players_size() + piece.held_monsters_size();
     if (ids > 0) {
@@ -127,7 +126,7 @@ class Budget : public testing::Test {
     remembered_.Start(sent_, 1, seen_, full,
                       view_.players.size() + view_.monsters.size());
     const Went went = Read(Choose(remembered_, view_, 1, you_, players_,
-                                  monsters_, budget, ids_, tally_));
+                                  monsters_, {}, budget, ids_, tally_));
     // The client has each world whole, and says so for the next.
     seen_ = sent_;
     return went;
@@ -182,7 +181,8 @@ TEST_F(Budget, TheNearestGoFirstUntilTheBudgetsSpent) {
   for (uint32_t id = 2; id <= 11; ++id) {
     players_.insert_or_assign(id, PlayerAt(id, 2.0f * (id - 1), 0.0f, 99));
   }
-  const std::size_t size = players_.at(2).piece.size();
+  // In the world, with its place.
+  const std::size_t size = SizeOf(players_.at(2).Whole(false), {});
   const Went went = Tick(3 * size);
   EXPECT_EQ(went.players, (std::set<uint32_t>{2, 3, 4}));
   EXPECT_EQ(went.held_players, (std::set<uint32_t>{5, 6, 7, 8, 9, 10, 11}));
@@ -236,7 +236,8 @@ TEST_F(Budget, EachGoesInItsTurnTheNearerTheMoreOften) {
     players_.emplace(id, PlayerAt(id, 2.0f * (id - 1), 0.0f, 100));
   }
   Tick(10'000, true);
-  const std::size_t size = players_.at(2).piece.size();
+  // In the world, with its place.
+  const std::size_t size = SizeOf(players_.at(2).Whole(false), {});
   std::map<uint32_t, int> sends;
   std::map<uint32_t, int> last;
   std::map<uint32_t, int> longest;
@@ -272,7 +273,7 @@ TEST_F(Budget, ANameGoesWithThePiecesFirstWorldWholeAfterEachFullOne) {
   players_.emplace(2, PlayerAt(2, 2.0f, 0.0f, 100));
   players_.emplace(3, PlayerAt(3, 60.0f, 0.0f, 100));
   // New to the client, each goes with its name, full world or not.
-  const std::size_t size = players_.at(2).named.size();
+  const std::size_t size = SizeOf(players_.at(2).Whole(true), {});
   Went went = Tick(size);
   EXPECT_EQ(went.named, std::set<uint32_t>{2});
   EXPECT_EQ(went.held_players, std::set<uint32_t>{3});
@@ -409,16 +410,22 @@ TEST(BudgetedWorlds, NeverLoseAnyoneInViewAndHaveTheRestAsTheyAre) {
       }
       remembered.Start(at, 1, seen, full,
                        view.players.size() + view.monsters.size());
-      const std::vector<std::string_view> pieces =
-          Choose(remembered, view, 1, you, player_pieces, monster_pieces, 600,
-                 ids, tally);
-      const Went went = Read(pieces);
+      // From the middle of a cell near player 1, which moves from world to
+      // world, as a player's does as they cross from one cell to the next.
+      const Origin origin{.x_cm = (world % 5 - 2) * 3'200 + 1'600,
+                          .z_cm = (world % 3 - 1) * 3'200 + 1'600};
+      const std::vector<Piece> pieces =
+          Choose(remembered, view, 1, you, player_pieces, monster_pieces,
+                 origin, 600, ids, tally);
+      const Went went = Read(pieces, origin);
       // No more than the budget and the last piece over it.
       ASSERT_LE(went.bytes, 600 + 40);
       protocol::World own;
       own.set_you(1);
+      own.mutable_origin()->set_x_cm(origin.x_cm);
+      own.mutable_origin()->set_z_cm(origin.z_cm);
       bool whole = true;
-      for (const std::string& part : Split(pieces, at)) {
+      for (const std::string& part : Split(pieces, origin, at)) {
         if (random() % 10 == 0) {
           whole = false;
           continue;
@@ -456,8 +463,11 @@ TEST(BudgetedWorlds, NeverLoseAnyoneInViewAndHaveTheRestAsTheyAre) {
         if (whole && !went.held_players.contains(id)) {
           const Unit& unit = players.at(id);
           const protocol::Player& player = *has_players.at(id);
-          ASSERT_EQ(player.x(), unit.x) << "world " << world << ", " << id;
-          ASSERT_EQ(player.z(), unit.z) << "world " << world << ", " << id;
+          // To the centimetre, wherever the origin was as each came.
+          ASSERT_EQ(player.x_cm(), Coordinate(unit.x).centimetres())
+              << "world " << world << ", " << id;
+          ASSERT_EQ(player.z_cm(), Coordinate(unit.z).centimetres())
+              << "world " << world << ", " << id;
           ASSERT_EQ(player.health(), unit.health) << "world " << world;
         }
         // And their names come within a few seconds, a lost datagram or
@@ -478,7 +488,9 @@ TEST(BudgetedWorlds, NeverLoseAnyoneInViewAndHaveTheRestAsTheyAre) {
         monster_since.emplace(id, world);
         if (whole && !went.held_monsters.contains(id)) {
           const Unit& unit = monsters.at(id);
-          ASSERT_EQ(has_monsters.at(id)->x(), unit.x) << "world " << world;
+          ASSERT_EQ(has_monsters.at(id)->x_cm(),
+                    Coordinate(unit.x).centimetres())
+              << "world " << world;
           ASSERT_EQ(has_monsters.at(id)->health(), unit.health);
         }
       }

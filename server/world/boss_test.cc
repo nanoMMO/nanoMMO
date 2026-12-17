@@ -474,9 +474,9 @@ TEST(World, ABossStandsItsGroundWhereAnotherMonsterIsPushed) {
   };
   EXPECT_LT(boss().health, boss().max_health);
   EXPECT_LT(pushed().health, pushed().max_health);
-  EXPECT_FLOAT_EQ(boss().x, 0.0f);
-  EXPECT_FLOAT_EQ(boss().z, 1.0f);
-  EXPECT_NEAR(pushed().x, 2.0f, 1e-3f);
+  EXPECT_EQ(boss().x, 0.0f);
+  EXPECT_EQ(boss().z, 1.0f);
+  EXPECT_NEAR(pushed().x.metres(), 2.0f, 1e-3f);
 }
 
 TEST(World, TheClientsSeeTheBossesPhaseAndHearItsNewsApart) {

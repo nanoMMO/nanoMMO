@@ -36,7 +36,8 @@ absl::StatusOr<MonsterTable> ParseMonsters(std::string_view text);
 /// Whether the place is in the skill's shape, aimed from where the monster
 /// stood, the way it faced, as a yaw: what it lands on, and what a player
 /// steps out of.
-bool InShape(const monsters::Skill& skill, Place from, float yaw, Place place);
+bool InShape(const monsters::Skill& skill, Position from, float yaw,
+             Position place);
 
 }  // namespace nanommo
 

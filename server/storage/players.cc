@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <map>
 #include <optional>
 #include <set>
@@ -299,7 +300,8 @@ absl::StatusOr<Player> Players::Load(const std::string& world, uint32_t id) {
   Span span = StartChildSpan("load player", SpanKind::kInternal);
   // A character in another world is no player of this one's.
   const absl::StatusOr<Result> result = database_.Run(
-      "SELECT name, x, z, experience, health, land, items_revision, quests, "
+      "SELECT name, x_mm, z_mm, experience, health, land, items_revision, "
+      "quests, "
       "gold, build, skin, hair_color, hair, shirt, faction FROM players "
       "WHERE id = ? AND world = ?",
       {std::to_string(id), world});
@@ -379,8 +381,8 @@ absl::StatusOr<Player> Players::Load(const std::string& world, uint32_t id) {
 
   const absl::StatusOr<std::vector<std::vector<std::string>>> newer =
       redis_.Pipeline(
-          {{"HMGET", Key(world, id), "x", "z", "experience", "health", "land",
-            "skills", "items", "quests", "faction"}});
+          {{"HMGET", Key(world, id), "x_mm", "z_mm", "experience", "health",
+            "land", "skills", "items", "quests", "faction"}});
   if (!newer.ok()) {
     return newer.status();
   }
@@ -411,11 +413,15 @@ absl::StatusOr<Player> Players::Load(const std::string& world, uint32_t id) {
     return absl::InternalError("a saved faction that isn't a number");
   }
   player.inventory = Inventory(*std::move(bag));
-  if (!absl::SimpleAtof(saved[0], &player.x) ||
-      !absl::SimpleAtof(saved[1], &player.z) ||
+  int32_t x_mm = 0;
+  int32_t z_mm = 0;
+  if (!absl::SimpleAtoi(saved[0], &x_mm) ||
+      !absl::SimpleAtoi(saved[1], &z_mm) ||
       !absl::SimpleAtoi(saved[2], &player.experience)) {
     return absl::InternalError("a saved player that isn't numbers");
   }
+  player.x = Coordinate::FromMillimetres(x_mm);
+  player.z = Coordinate::FromMillimetres(z_mm);
   if (!saved[3].empty() && !absl::SimpleAtoi(saved[3], &player.health)) {
     return absl::InternalError("a saved health that isn't a number");
   }
@@ -526,8 +532,8 @@ absl::StatusOr<std::set<uint32_t>> Players::Save(
             "HSET",       Key(world, id),
             "world",      world,
             "player",     absl::StrCat(id),
-            "x",          absl::StrCat(progress.x),
-            "z",          absl::StrCat(progress.z),
+            "x_mm",       absl::StrCat(progress.x.millimetres()),
+            "z_mm",       absl::StrCat(progress.z.millimetres()),
             "experience", absl::StrCat(progress.experience),
             "health",     absl::StrCat(progress.health),
             "land",       Lands()[progress.land].name,
@@ -707,9 +713,9 @@ absl::StatusOr<int> Players::Flush() {
       reads.push_back({"SMOVE", kItemsUnsaved, kItemsSaving, key});
     }
     for (const std::string& key : keys) {
-      reads.push_back({"HMGET", key, "world", "player", "x", "z", "experience",
-                       "health", "land", "weapon", "skills", "items", "quests",
-                       "faction"});
+      reads.push_back({"HMGET", key, "world", "player", "x_mm", "z_mm",
+                       "experience", "health", "land", "weapon", "skills",
+                       "items", "quests", "faction"});
     }
     const absl::StatusOr<std::vector<std::vector<std::string>>> replies =
         redis_.Pipeline(reads);
@@ -743,10 +749,12 @@ absl::StatusOr<int> Players::Flush() {
         continue;
       }
       // A hash saved before we kept health or weapons has none, which goes in
-      // as NULL, and one saved before lands is in the Meadows. A bag that
+      // as NULL, and one saved before lands is in the Meadows. One from before
+      // millimetres has no place, and the player keeps MySQL's. A bag that
       // hasn't changed keeps the revision and the gold MySQL has.
       absl::StrAppend(&sql, rows == 0 ? "" : ", ",
-                      "ROW(?, ?, ?, ?, ?, NULLIF(?, ''), "
+                      "ROW(?, ?, NULLIF(?, ''), NULLIF(?, ''), ?, "
+                      "NULLIF(?, ''), "
                       "COALESCE(NULLIF(?, ''), 'Meadows'), NULLIF(?, ''), "
                       "NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, ''), "
                       "NULLIF(?, ''))");
@@ -845,10 +853,11 @@ absl::StatusOr<int> Players::Flush() {
     }
     absl::StrAppend(
         &sql,
-        ") AS saved (id, world, x, z, experience, health, land, weapon, "
+        ") AS saved (id, world, x_mm, z_mm, experience, health, land, weapon, "
         "items_revision, gold, quests, faction) "
         "ON players.id = saved.id AND players.world = saved.world "
-        "SET players.x = saved.x, players.z = saved.z, "
+        "SET players.x_mm = COALESCE(saved.x_mm, players.x_mm), "
+        "players.z_mm = COALESCE(saved.z_mm, players.z_mm), "
         "players.experience = saved.experience, players.health = saved.health, "
         "players.land = saved.land, players.weapon = saved.weapon, "
         "players.items_revision = "

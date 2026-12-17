@@ -1,5 +1,6 @@
 #include "server/world/inventory.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <map>
@@ -283,14 +284,26 @@ TEST(Inventory, NeverMakesOrLosesItemsAsTheyMove) {
     return nanommo::InBag(std::uniform_int_distribution(
         0u, nanommo::Inventory::kBagSlots)(random));
   };
-  // Mostly from somewhere with something in it, so that most moves move.
+  // Mostly from somewhere with something in it, so that most moves move. The
+  // slots go in order, since a protobuf map's order changes from one run to
+  // the next, which would have the same seed pick other stacks.
   const auto any_stack = [&random,
                           &any_place](const nanommo::Inventory& inventory) {
-    std::vector<nanommo::protocol::Place> full;
+    std::vector<uint32_t> bag;
     for (const auto& [slot, stack] : inventory.items().bag()) {
+      bag.push_back(slot);
+    }
+    std::vector<uint32_t> worn;
+    for (const auto& [slot, stack] : inventory.items().worn()) {
+      worn.push_back(slot);
+    }
+    std::ranges::sort(bag);
+    std::ranges::sort(worn);
+    std::vector<nanommo::protocol::Place> full;
+    for (const uint32_t slot : bag) {
       full.push_back(nanommo::InBag(slot));
     }
-    for (const auto& [slot, stack] : inventory.items().worn()) {
+    for (const uint32_t slot : worn) {
       full.push_back(nanommo::Worn(static_cast<nanommo::items::Slot>(slot)));
     }
     if (full.empty() || std::bernoulli_distribution(0.1)(random)) {

@@ -19,6 +19,7 @@
 #include "client/i18n/translations.h"
 #include "common/protocol/clock.h"
 #include "common/protocol/messages.h"
+#include "common/protocol/positions.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
 #include "server/net/shown.h"
@@ -133,7 +134,7 @@ void LocalConnection::Send(const protocol::Input& input) {
     Pin(sky_, input.weather());
   }
   if (input.has_walk_to()) {
-    world_.WalkTo(kYou, {input.walk_to().x(), input.walk_to().z()});
+    world_.WalkTo(kYou, FromProtocol(input.walk_to()));
   }
   if (input.skill() != 0) {
     world_.UseSkill(kYou, input.skill());
@@ -157,8 +158,7 @@ void LocalConnection::Send(const protocol::Input& input) {
     done.Update(world_.GiveUp(kYou, input.give_up()));
   }
   if (input.has_teleport()) {
-    done.Update(
-        world_.Teleport(kYou, {input.teleport().x(), input.teleport().z()}));
+    done.Update(world_.Teleport(kYou, FromProtocol(input.teleport())));
   }
   if (input.has_give()) {
     done.Update(
@@ -228,10 +228,10 @@ void LocalConnection::Tick() {
     }
   }
   // A gate takes a player to another land's world, which only a server has.
-  const bool in_gate =
-      std::ranges::any_of(Gates(), [this, &you](const Gate& gate) {
-        return gate.land == land_ && InGate(gate, you.x, you.z);
-      });
+  const bool in_gate = std::ranges::any_of(Gates(), [this,
+                                                     &you](const Gate& gate) {
+    return gate.land == land_ && InGate(gate, you.x.metres(), you.z.metres());
+  });
   if (in_gate && !in_gate_) {
     Notify(
         Tr("The gates lead to the servers' other lands, and there are none "

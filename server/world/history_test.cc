@@ -16,10 +16,10 @@ TEST(History, PlacesBetweenTwoTicks) {
   history.Record(1, milliseconds(1050), {.x = 1.0f, .z = 2.0f});
 
   // A fifth of the way from one tick to the next, a fifth of the way along.
-  const std::optional<Place> then = history.At(1, milliseconds(1010));
+  const std::optional<Position> then = history.At(1, milliseconds(1010));
   ASSERT_TRUE(then.has_value());
-  EXPECT_FLOAT_EQ(then->x, 0.2f);
-  EXPECT_FLOAT_EQ(then->z, 2.0f);
+  EXPECT_EQ(then->x, 0.2f);
+  EXPECT_EQ(then->z, 2.0f);
   // Nobody else has been anywhere.
   EXPECT_FALSE(history.At(2, milliseconds(1010)).has_value());
 }
@@ -34,9 +34,9 @@ TEST(History, KeepsNothingOlderThanItsMost) {
 
   // A second back from the newest is the oldest it has, at tick ten, and
   // anything before that is there too. After the newest, it's the newest.
-  EXPECT_FLOAT_EQ(history.At(1, milliseconds(500))->x, 10.0f);
-  EXPECT_FLOAT_EQ(history.At(1, milliseconds(0))->x, 10.0f);
-  EXPECT_FLOAT_EQ(history.At(1, milliseconds(2000))->x, 30.0f);
+  EXPECT_EQ(history.At(1, milliseconds(500))->x, 10.0f);
+  EXPECT_EQ(history.At(1, milliseconds(0))->x, 10.0f);
+  EXPECT_EQ(history.At(1, milliseconds(2000))->x, 30.0f);
 
   // A player who's left has none.
   history.Leave(1);

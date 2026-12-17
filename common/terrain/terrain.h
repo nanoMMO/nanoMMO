@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "absl/log/check.h"
+#include "common/terrain/coordinate.h"
 
 namespace nanommo {
 
@@ -31,11 +32,22 @@ class Grid {
   int columns_;
 };
 
-/// In metres from the middle of a land.
+/// In metres from the middle of a land, as the land's data has its places.
+/// A unit stands at a Position, in whole millimetres.
 struct Place {
   float x = 0.0f;
   float z = 0.0f;
 };
+
+/// The place to the nearest millimetre.
+constexpr Position PositionOf(Place place) {
+  return {.x = place.x, .z = place.z};
+}
+
+/// The position in metres, for the terrain's heights, paths and towns.
+constexpr Place PlaceOf(Position at) {
+  return {.x = at.x.metres(), .z = at.z.metres()};
+}
 
 struct Tree {
   float x = 0.0f;

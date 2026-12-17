@@ -20,6 +20,7 @@
 #include "client/net/connection.h"
 #include "common/protocol/login_client.h"
 #include "common/protocol/nanommo.pb.h"
+#include "common/protocol/positions.h"
 #include "common/protocol/settings.h"
 #include "common/protocol/tls.h"
 #include "common/protocol/version.h"
@@ -149,8 +150,9 @@ uint32_t Pick(const nanommo::protocol::World& world,
   uint32_t picked = 0;
   float best = std::numeric_limits<float>::max();
   for (const nanommo::protocol::Monster& monster : world.monsters()) {
-    const float off =
-        std::abs(std::hypot(monster.x() - us.x(), monster.z() - us.z()) - away);
+    const float off = std::abs(std::hypot(monster.drawn_x() - us.drawn_x(),
+                                          monster.drawn_z() - us.drawn_z()) -
+                               away);
     if (monster.health() > 0 && off < best) {
       best = off;
       picked = monster.id();
@@ -509,11 +511,12 @@ int Duel(Cheat cheat, const std::string& partner,
       continue;
     }
     const auto sent = std::chrono::microseconds(world.sent());
-    history.Record(them, sent, {.x = other->x(), .z = other->z()});
+    history.Record(them, sent, nanommo::PositionOf(*other));
     // How far from us they are now, or were, as long ago as that.
     const auto away = [&](std::chrono::milliseconds ago) {
-      const nanommo::Place then = *history.At(them, sent - ago);
-      return std::hypot(then.x - us->x(), then.z - us->z());
+      const nanommo::Position then = *history.At(them, sent - ago);
+      return std::hypot(then.x - nanommo::PositionOf(*us).x,
+                        then.z - nanommo::PositionOf(*us).z);
     };
     for (const nanommo::protocol::Event& event : events) {
       if (event.kind() == nanommo::protocol::EVENT_HURT &&
@@ -598,8 +601,8 @@ int War(Cheat cheat, const std::string& partner,
         tick = now + std::chrono::seconds(1);
       } else if (!died && dead) {
         nanommo::protocol::Input back;
-        back.mutable_walk_to()->set_x(them->x());
-        back.mutable_walk_to()->set_z(them->z());
+        *back.mutable_walk_to() =
+            nanommo::ToProtocol(nanommo::PositionOf(*them));
         connection->Send(back);
         std::cout << "cheat: " << partner << " killed " << us->name()
                   << ", who walks back" << std::endl;
@@ -758,7 +761,8 @@ int main(int argc, char** argv) {
     const nanommo::protocol::Player* us = Us(world);
     if (world.sent() != last && us != nullptr) {
       last = world.sent();
-      speed.Add(static_cast<double>(world.sent()) / 1e6, us->x(), us->z());
+      speed.Add(static_cast<double>(world.sent()) / 1e6, us->drawn_x(),
+                us->drawn_z());
     }
     for (const nanommo::protocol::Event& event : (*connection)->TakeEvents()) {
       if (event.kind() == nanommo::protocol::EVENT_HIT &&
@@ -854,7 +858,8 @@ int main(int argc, char** argv) {
         const nanommo::protocol::Monster* picked = Monster(world, target);
         if (picked != nullptr && us != nullptr) {
           std::cout << "is "
-                    << std::hypot(picked->x() - us->x(), picked->z() - us->z())
+                    << std::hypot(picked->drawn_x() - us->drawn_x(),
+                                  picked->drawn_z() - us->drawn_z())
                     << " m from its monster, ";
         }
         std::cout << "hits " << hits.PerSecond(seconds) << " times a second, "

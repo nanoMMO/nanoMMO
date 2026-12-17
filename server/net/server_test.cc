@@ -30,6 +30,7 @@
 #include "asio/ssl/stream_base.hpp"
 #include "asio/write.hpp"
 #include "common/protocol/messages.h"
+#include "common/protocol/positions.h"
 #include "common/terrain/lands.h"
 #include "gtest/gtest.h"
 #include "prometheus/text_serializer.h"
@@ -257,14 +258,20 @@ constexpr nanommo::Place kByTheHerald{.x = 1.5f, .z = 0.5f};
 
 int64_t Now() { return absl::ToUnixSeconds(absl::Now()); }
 
-// Where the world has the player, in the last world it sent.
+// Where the world has the player, in the last world it sent, from the
+// land's middle, in metres.
 std::optional<nanommo::Place> PlaceOf(const TestPlayer& player, uint32_t id) {
   for (const nanommo::protocol::Player& seen : player.world().players()) {
     if (seen.id() == id) {
-      return nanommo::Place{.x = seen.x(), .z = seen.z()};
+      return nanommo::PlaceOf(nanommo::PositionIn(player.world(), seen));
     }
   }
   return std::nullopt;
+}
+
+// A place in metres as Redis keeps it, in whole millimetres.
+std::string Millimetres(float metres) {
+  return absl::StrCat(nanommo::Coordinate(metres).millimetres());
 }
 
 class ServerTest : public ::testing::Test {
@@ -441,8 +448,8 @@ class ServerTest : public ::testing::Test {
     ASSERT_TRUE(
         redis_
             ->Pipeline(
-                {{"HSET", absl::StrCat("player:", world_, ":", id), "x",
-                  absl::StrCat(at.x), "z", absl::StrCat(at.z), "experience",
+                {{"HSET", absl::StrCat("player:", world_, ":", id), "x_mm",
+                  Millimetres(at.x), "z_mm", Millimetres(at.z), "experience",
                   "0", "health", "", "land", "Meadows", "weapon", "", "skills",
                   "", "faction", std::string(faction)}})
             .ok());
@@ -529,8 +536,7 @@ TEST_F(ServerTest, TakesGameMastersAloneWhereTheyAsk) {
     return at && std::abs(at->x - 4.0f) < 0.1f && std::abs(at->z - 3.0f) < 0.1f;
   };
   nanommo::protocol::Input teleport;
-  teleport.mutable_teleport()->set_x(4.0f);
-  teleport.mutable_teleport()->set_z(3.0f);
+  *teleport.mutable_teleport() = nanommo::ToProtocol({.x = 4.0f, .z = 3.0f});
   nanommo::protocol::Input vanish;
   vanish.set_vanish(true);
 
@@ -550,7 +556,7 @@ TEST_F(ServerTest, TakesGameMastersAloneWhereTheyAsk) {
             std::vector<std::string>{"Nobody can see you now."});
 
   // Not into the sea, where nobody can stand.
-  teleport.mutable_teleport()->set_x(4000.0f);
+  teleport.mutable_teleport()->set_x_cm(400'000);
   alice.Send(teleport);
   ASSERT_TRUE(RunUntil([&] { return alice.notices().size() == 2; }));
   EXPECT_EQ(alice.notices().back(), "Nobody can stand there.");
@@ -600,8 +606,7 @@ TEST_F(ServerTest, AGameMasterSummonsAPlayerBesideThem) {
   TestPlayer bob(io_, *client_tls_, server_->port(), Token(bob_));
   ASSERT_TRUE(RunUntil([&] { return alice.Sees(bob_) && bob.Sees(alice_); }));
   nanommo::protocol::Input teleport;
-  teleport.mutable_teleport()->set_x(4.0f);
-  teleport.mutable_teleport()->set_z(3.0f);
+  *teleport.mutable_teleport() = nanommo::ToProtocol({.x = 4.0f, .z = 3.0f});
   nanommo::protocol::Input summon;
   summon.mutable_summon()->set_name(names_[bob_]);
 
@@ -1080,12 +1085,12 @@ TEST_F(ServerTest, LeavingCampusMartiusSavesWhereTheyCameFrom) {
   const auto saved = [&] {
     return redis_
         ->Pipeline({{"HMGET", absl::StrCat("player:", world_, ":", alice_),
-                     "land", "x", "z"}})
+                     "land", "x_mm", "z_mm"}})
         .value_or(std::vector<std::vector<std::string>>{{}})
         .front();
   };
   const std::vector<std::string> by_the_herald = {
-      "Meadows", absl::StrCat(kByTheHerald.x), absl::StrCat(kByTheHerald.z)};
+      "Meadows", Millimetres(kByTheHerald.x), Millimetres(kByTheHerald.z)};
   EXPECT_EQ(saved(), by_the_herald);
 
   // She logs out there, and her next login finds her by the herald, at once.
@@ -1272,8 +1277,8 @@ TEST_F(ServerTest, KeepsAPlayerInADungeonOutsideIt) {
   const std::string key = absl::StrCat("player:", world_, ":", alice_);
   ASSERT_TRUE(
       redis_
-          ->Pipeline({{"HSET", key, "x", absl::StrCat(gate.place.x), "z",
-                       absl::StrCat(gate.place.z), "experience", "0", "health",
+          ->Pipeline({{"HSET", key, "x_mm", Millimetres(gate.place.x), "z_mm",
+                       Millimetres(gate.place.z), "experience", "0", "health",
                        "", "land", "Meadows", "weapon", "", "skills", ""}})
           .ok());
 
@@ -1283,11 +1288,11 @@ TEST_F(ServerTest, KeepsAPlayerInADungeonOutsideIt) {
   ASSERT_TRUE(RunUntil([&] { return alice.world().land() == kCrypt; }));
   const nanommo::Place outside = nanommo::Arrival(nanommo::Twin(gate), 0.0f);
   const absl::StatusOr<std::vector<std::vector<std::string>>> kept =
-      redis_->Pipeline({{"HMGET", key, "land", "x", "z"}});
+      redis_->Pipeline({{"HMGET", key, "land", "x_mm", "z_mm"}});
   ASSERT_TRUE(kept.ok()) << kept.status();
   EXPECT_EQ(kept->front(),
-            (std::vector<std::string>{"Meadows", absl::StrCat(outside.x),
-                                      absl::StrCat(outside.z)}));
+            (std::vector<std::string>{"Meadows", Millimetres(outside.x),
+                                      Millimetres(outside.z)}));
 
   // So when she plays again, she's in the Meadows, out of the gate.
   alice.Leave();
@@ -1295,12 +1300,11 @@ TEST_F(ServerTest, KeepsAPlayerInADungeonOutsideIt) {
   TestPlayer later(io_, *client_tls_, server_->port(), Token(alice_));
   ASSERT_TRUE(RunUntil([&] { return later.Sees(alice_); }));
   EXPECT_EQ(later.world().land(), 0);
-  for (const nanommo::protocol::Player& player : later.world().players()) {
-    if (player.id() == alice_) {
-      EXPECT_FLOAT_EQ(player.x(), outside.x);
-      EXPECT_FLOAT_EQ(player.z(), outside.z);
-    }
-  }
+  // To the centimetre, as the world sends it.
+  const std::optional<nanommo::Place> there = PlaceOf(later, alice_);
+  ASSERT_TRUE(there.has_value());
+  EXPECT_NEAR(there->x, outside.x, 0.005f);
+  EXPECT_NEAR(there->z, outside.z, 0.005f);
 }
 
 TEST_F(ServerTest, SendsEachPlayerTheirBagAsItChanges) {
@@ -1521,7 +1525,8 @@ TEST_F(ServerTest, ShowsEachHitToThePlayersNearIt) {
   EXPECT_EQ(hit(bob)->player(), alice_);
   EXPECT_EQ(hit(bob)->monster(), 1u);
   EXPECT_EQ(hit(bob)->amount(), 15u);
-  EXPECT_NE(hit(alice), alice.events().end());
+  // Alice gets it too, though her events can come a moment after bob's.
+  EXPECT_TRUE(RunUntil([&] { return hit(alice) != alice.events().end(); }));
 }
 
 TEST_F(ServerTest, FoundsAGuildFromTheGame) {
@@ -2112,7 +2117,9 @@ TEST_F(ServerTest, ADuelBlowLandsWhereTheClientDrewThemUpToTheMost) {
   const auto apart = [&] {
     std::map<uint32_t, std::pair<float, float>> at;
     for (const nanommo::protocol::Player& player : alice.world().players()) {
-      at[player.id()] = {player.x(), player.z()};
+      const nanommo::Place place =
+          nanommo::PlaceOf(nanommo::PositionIn(alice.world(), player));
+      at[player.id()] = {place.x, place.z};
     }
     return std::hypot(at[bob_].first - at[alice_].first,
                       at[bob_].second - at[alice_].second);
@@ -2377,7 +2384,9 @@ TEST_F(ServerTest, MoreInputsThanTicksDontRunFaster) {
   const auto place = [&] {
     for (const nanommo::protocol::Player& player : alice.world().players()) {
       if (player.id() == alice_) {
-        return std::pair{player.x(), player.z()};
+        const nanommo::Place at =
+            nanommo::PlaceOf(nanommo::PositionIn(alice.world(), player));
+        return std::pair{at.x, at.z};
       }
     }
     return std::pair{0.0f, 0.0f};

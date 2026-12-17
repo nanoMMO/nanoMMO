@@ -45,7 +45,7 @@ uint32_t NearestEnemy(const Side& side, const protocol::World& seen, float x,
   uint32_t nearest = 0;
   float best = std::numeric_limits<float>::max();
   for (const protocol::Player& player : seen.players()) {
-    const float away = std::hypot(player.x() - x, player.z() - z);
+    const float away = std::hypot(player.drawn_x() - x, player.drawn_z() - z);
     if (player.guild() == side.enemy &&
         player.motion() != protocol::MOTION_DEAD && away < best) {
       best = away;

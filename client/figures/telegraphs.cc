@@ -30,10 +30,11 @@ void Telegraphs::Update(const protocol::World& world, float seconds,
     const auto before = shown_.find(monster.id());
     if (before == shown_.end() || before->second.skill.id() != skill->id() ||
         left > before->second.left + kLate) {
-      shown[monster.id()] = {.skill = *skill,
-                             .at = {.x = monster.x(), .z = monster.z()},
-                             .yaw = monster.yaw(),
-                             .left = left};
+      shown[monster.id()] = {
+          .skill = *skill,
+          .at = {.x = monster.drawn_x(), .z = monster.drawn_z()},
+          .yaw = monster.yaw(),
+          .left = left};
       continue;
     }
     // A world comes twenty times a second, and we draw more often, so it

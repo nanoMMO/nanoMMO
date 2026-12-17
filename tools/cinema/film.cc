@@ -540,8 +540,8 @@ protocol::World Stage::At(float game) {
       }
     }
     player->set_casts(casts);
-    player->set_x(spot.at.x);
-    player->set_z(spot.at.y);
+    player->set_drawn_x(spot.at.x);
+    player->set_drawn_z(spot.at.y);
     player->set_yaw(spot.yaw);
     player->set_motion(spot.motion);
   }
@@ -558,8 +558,8 @@ protocol::World Stage::At(float game) {
         kind != content_.monsters.kinds.end() ? kind->second.max_health() : 80;
     monster->set_max_health(health);
     monster->set_health(foe.fallen ? 0 : health);
-    monster->set_x(foe.at.x);
-    monster->set_z(foe.at.y);
+    monster->set_drawn_x(foe.at.x);
+    monster->set_drawn_z(foe.at.y);
     monster->set_yaw(foe.yaw);
     monster->set_motion(foe.fallen ? protocol::MOTION_DEAD : foe.motion);
   }

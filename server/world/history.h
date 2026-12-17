@@ -7,7 +7,7 @@
 #include <map>
 #include <optional>
 
-#include "common/terrain/lands.h"
+#include "common/terrain/coordinate.h"
 
 namespace nanommo {
 
@@ -21,12 +21,12 @@ class History {
 
   /// The player is at the place at the time, on the world's clock, which only
   /// goes on. Their places from more than kKept before it go.
-  void Record(uint32_t id, std::chrono::nanoseconds time, Place place);
+  void Record(uint32_t id, std::chrono::nanoseconds time, Position place);
 
   /// Where the player was at the time, between their places on either side of
   /// it. Before their oldest, it's that, and after their newest, that. Or
   /// nothing, for a player it has no places of.
-  std::optional<Place> At(uint32_t id, std::chrono::nanoseconds time) const;
+  std::optional<Position> At(uint32_t id, std::chrono::nanoseconds time) const;
 
   /// Forgets a player who's left.
   void Leave(uint32_t id);
@@ -34,7 +34,7 @@ class History {
  private:
   struct Moment {
     std::chrono::nanoseconds time{0};
-    Place place;
+    Position place;
   };
   std::map<uint32_t, std::deque<Moment>> moments_;
 };

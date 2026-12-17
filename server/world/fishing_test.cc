@@ -110,7 +110,7 @@ TEST(Fishing, ARodCastsIntoTheWaterWithinItsReach) {
 
   ASSERT_TRUE(world.Cast(2, {.x = shore + 4.0f}).ok());
   ASSERT_TRUE(world.players().at(2).fishing);
-  EXPECT_FLOAT_EQ(world.players().at(2).fishing->x, shore + 4.0f);
+  EXPECT_EQ(world.players().at(2).fishing->x, shore + 4.0f);
   // A bite comes from 3 to 15 s in, at level 1.
   EXPECT_GE(world.players().at(2).bite, nanommo::World::kSoonestBite);
   EXPECT_LE(world.players().at(2).bite, nanommo::World::kLatestBite);

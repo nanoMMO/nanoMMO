@@ -9,6 +9,7 @@
 
 #include "absl/status/status.h"
 #include "common/protocol/clock.h"
+#include "common/protocol/positions.h"
 
 namespace nanommo {
 
@@ -120,7 +121,7 @@ absl::Status DoFish(World& land, uint32_t id,
                     const protocol::FishAction& action) {
   switch (action.action_case()) {
     case protocol::FishAction::kCast:
-      return land.Cast(id, {.x = action.cast().x(), .z = action.cast().z()});
+      return land.Cast(id, FromProtocol(action.cast()));
     case protocol::FishAction::kReel:
       return land.Reel(id);
     case protocol::FishAction::ACTION_NOT_SET:

@@ -185,7 +185,8 @@ absl::StatusOr<MonsterTable> ParseMonsters(std::string_view text) {
   return table;
 }
 
-bool InShape(const monsters::Skill& skill, Place from, float yaw, Place place) {
+bool InShape(const monsters::Skill& skill, Position from, float yaw,
+             Position place) {
   const float dx = place.x - from.x;
   const float dz = place.z - from.z;
   if (std::hypot(dx, dz) > skill.size()) {

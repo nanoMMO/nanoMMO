@@ -131,7 +131,7 @@ class Copies {
   /// The copy of the battle land holding the faction's lobby, which it makes,
   /// with the campus file's room at its middle, if there's none yet.
   uint32_t Lobby(uint32_t faction);
-  void Carry(uint32_t id, uint32_t to, Place at);
+  void Carry(uint32_t id, uint32_t to, Position at);
   void Travel();
 
   /// One copy, which each copy of each land shares.

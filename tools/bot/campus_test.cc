@@ -42,8 +42,8 @@ TEST(Campus, ASwornBotGoesToItsHeraldWhileItsOpen) {
   nanommo::protocol::Npc* herald = seen.add_npcs();
   herald->set_id(12);
   herald->set_kind(kVictoriasHerald);
-  herald->set_x(-8.0f);
-  herald->set_z(4.5f);
+  herald->set_drawn_x(-8.0f);
+  herald->set_drawn_z(4.5f);
 
   const std::optional<Errand> march = nanommo::March(Content(), seen, kMeadows);
   ASSERT_TRUE(march);
@@ -76,7 +76,7 @@ TEST(Campus, GoesForTheNearestRivalAlive) {
     nanommo::protocol::Player* player = seen.add_players();
     player->set_id(id);
     player->set_faction(faction);
-    player->set_x(x);
+    player->set_drawn_x(x);
     return player;
   };
   // One of its own, one sworn to none, and two of Victoria, the nearer dead.
@@ -102,11 +102,11 @@ TEST(Campus, FightsARivalNearFirst) {
   nanommo::protocol::Player* rival = seen.add_players();
   rival->set_id(7);
   rival->set_faction(kVictoria);
-  rival->set_x(9.0f);
+  rival->set_drawn_x(9.0f);
   EXPECT_EQ(
       nanommo::NearestRival(kConcordia, seen, 0.0f, 0.0f, nanommo::kDefend),
       0u);
-  rival->set_x(nanommo::kDefend);
+  rival->set_drawn_x(nanommo::kDefend);
   EXPECT_EQ(
       nanommo::NearestRival(kConcordia, seen, 0.0f, 0.0f, nanommo::kDefend),
       7u);
@@ -183,7 +183,7 @@ TEST(Campus, StormsTheTowersOnceItsFactionHoldsTwoStandards) {
     monster->set_id(id);
     monster->set_kind(kind);
     monster->set_faction(faction);
-    monster->set_x(x);
+    monster->set_drawn_x(x);
     return monster;
   };
   add(10, 5, 0, 0.0f)->set_phase(1);

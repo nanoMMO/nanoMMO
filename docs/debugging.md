@@ -75,13 +75,13 @@ add-auto-load-safe-path ~/nanoMMO/.gdbinit
 
 ## Printers for our own types
 
-A player or a monster is a struct of 40 fields, and a world holds maps of them, which `print` would
+A player or a monster is a struct of 40 fields, and a world holds them in `IdMap`s, which `print` would
 dump in full. `scripts/gdb/nanommo.py`, loaded by `.gdbinit`, prints each as one line.
 
 | Type | Prints as |
 |---|---|
-| `nanommo::Player` | `bot1, 65 health, kRun at (4.0, -37.2), target 4` |
-| `nanommo::Monster` | `kind 4, 5878 of 6000 health, kAttack at (9.4, -44.7), prey 20` |
+| `nanommo::Player` | `bot1, 65 health, kRun at (4.012, -37.240), target 4`, to the millimetre |
+| `nanommo::Monster` | `kind 4, 5878 of 6000 health, kAttack at (9.400, -44.731), prey 20` |
 | `nanommo::World` | `30 players, 122 monsters, 8 NPCs, step 1998 at 99.90 s` |
 | `nanommo::Interpolation` | `20 snapshots, from 1796158529.23 to 1796158530.43 s` |
 | `nanommo::Interpolation::Snapshot` | `at 5.10 s, 2 players, 0 monsters` |
@@ -92,7 +92,7 @@ dump in full. `scripts/gdb/nanommo.py`, loaded by `.gdbinit`, prints each as one
 |---|---|---|
 | `print/r` | prints the raw struct | yes |
 | `pb` | prints a message as text with the program's `DebugString`, minus protobuf's `goo.gle/debugproto` first line | no, it runs in the program |
-| `$monster(world, id)`, `$player(world, id)` | finds one in a world map by id, in memory | yes |
+| `$monster(world, id)`, `$player(world, id)` | finds one in a world's `IdMap` by id, in memory | yes |
 
 `watch -l $monster(*this, 7).health` stops wherever that health changes. The printers and the two
 functions read memory without calling into the program.

@@ -71,7 +71,7 @@ TEST(War, GoesForTheNearestEnemyAlive) {
     nanommo::protocol::Player* added = seen.add_players();
     added->set_id(id);
     added->set_guild(guild);
-    added->set_x(x);
+    added->set_drawn_x(x);
     added->set_motion(dead ? nanommo::protocol::MOTION_DEAD
                            : nanommo::protocol::MOTION_IDLE);
   };

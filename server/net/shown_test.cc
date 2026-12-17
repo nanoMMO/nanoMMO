@@ -21,7 +21,7 @@ TEST(Shown, TellsAPlayerTheirOwnPartWithTheLastInputApplied) {
   EXPECT_EQ(you.skills(0), 3u);
   // Where they are goes with it, without what the world sends now and then.
   ASSERT_EQ(you.players_size(), 1);
-  EXPECT_FLOAT_EQ(you.players(0).x(), 2.0f);
+  EXPECT_EQ(you.players(0).x_cm(), 200);
   EXPECT_TRUE(you.players(0).name().empty());
 
   // Before any numbered input's applied, there's none to say.

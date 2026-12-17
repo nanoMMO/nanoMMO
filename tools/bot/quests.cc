@@ -19,7 +19,7 @@ const protocol::Npc* Giver(const quests::Quest& quest,
 }
 
 Errand AtGiver(Errand::Kind kind, const protocol::Npc& npc, uint32_t quest) {
-  Errand errand{.kind = kind, .x = npc.x(), .z = npc.z()};
+  Errand errand{.kind = kind, .x = npc.drawn_x(), .z = npc.drawn_z()};
   errand.quest.set_npc(npc.id());
   errand.quest.set_quest(quest);
   return errand;
@@ -34,13 +34,14 @@ std::optional<Errand> NextErrand(const Content& content,
   std::optional<Errand> hunt;
   float nearest = kJoinTheFight;
   for (const protocol::Monster& monster : seen.monsters()) {
-    const float distance = std::hypot(monster.x() - x, monster.z() - z);
+    const float distance =
+        std::hypot(monster.drawn_x() - x, monster.drawn_z() - z);
     if (monster.phase() != 0 && monster.motion() != protocol::MOTION_DEAD &&
         distance <= nearest) {
       nearest = distance;
       hunt = Errand{.kind = Errand::Kind::kHunt,
-                    .x = monster.x(),
-                    .z = monster.z(),
+                    .x = monster.drawn_x(),
+                    .z = monster.drawn_z(),
                     .monster = monster.id()};
     }
   }
@@ -60,13 +61,14 @@ std::optional<Errand> NextErrand(const Content& content,
       continue;
     }
     for (const protocol::Monster& monster : seen.monsters()) {
-      const float distance = std::hypot(monster.x() - x, monster.z() - z);
+      const float distance =
+          std::hypot(monster.drawn_x() - x, monster.drawn_z() - z);
       if (monster.kind() == quest->second.kill().monster() &&
           monster.motion() != protocol::MOTION_DEAD && distance < nearest) {
         nearest = distance;
         hunt = Errand{.kind = Errand::Kind::kHunt,
-                      .x = monster.x(),
-                      .z = monster.z(),
+                      .x = monster.drawn_x(),
+                      .z = monster.drawn_z(),
                       .monster = monster.id()};
       }
     }

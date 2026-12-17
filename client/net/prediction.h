@@ -26,7 +26,7 @@ class Prediction {
   /// Where the server has you, after the input it acked, and how long each of
   /// its ticks is. A small difference from where we had you goes away over a
   /// moment, and a large one, such as going through a gate, at once.
-  void Correct(const Terrain& terrain, float x, float z, uint32_t acked,
+  void Correct(const Terrain& terrain, Position at, uint32_t acked,
                float seconds);
 
   /// Closes what the last corrections moved, at an even pace, over the
@@ -38,12 +38,12 @@ class Prediction {
   void Lead(const Terrain& terrain, float direction_x, float direction_z,
             bool run, float seconds);
 
-  /// Where we have you, and where to draw you, with what's left of a
-  /// correction still to fade.
-  float x() const { return x_; }
-  float z() const { return z_; }
-  float shown_x() const { return x_ + error_x_ + lead_x_; }
-  float shown_z() const { return z_ + error_z_ + lead_z_; }
+  /// Where we have you, and where to draw you, in metres, with what's left of
+  /// a correction still to fade.
+  Coordinate x() const { return x_; }
+  Coordinate z() const { return z_; }
+  float shown_x() const { return x_.metres() + error_x_ + lead_x_; }
+  float shown_z() const { return z_.metres() + error_z_ + lead_z_; }
   bool placed() const { return placed_; }
 
   /// Inputs sent and not yet acked.
@@ -61,8 +61,8 @@ class Prediction {
     bool run = false;
   };
   std::deque<Keys> pending_;
-  float x_ = 0.0f;
-  float z_ = 0.0f;
+  Coordinate x_;
+  Coordinate z_;
   float error_x_ = 0.0f;
   float error_z_ = 0.0f;
   // How fast the difference closes, in metres a second.

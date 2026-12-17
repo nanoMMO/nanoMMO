@@ -109,7 +109,7 @@ TEST(Wander, StepsOutOfAMonstersSkillOnItsWay) {
   std::map<uint32_t, nanommo::protocol::Monster> monsters;
   nanommo::protocol::Monster* skeleton = &monsters[1];
   skeleton->set_kind(2);
-  skeleton->set_x(10.0f);
+  skeleton->set_drawn_x(10.0f);
   skeleton->set_motion(nanommo::protocol::MOTION_SKILL);
   skeleton->set_skill(1);
 

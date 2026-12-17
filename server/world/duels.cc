@@ -15,7 +15,7 @@ void Duels::Ask(uint32_t id, uint32_t other) {
   news_.insert({id, other});
 }
 
-uint32_t Duels::Accept(uint32_t id, Place flag) {
+uint32_t Duels::Accept(uint32_t id, Position flag) {
   const auto in = challengers_.find(id);
   if (in == challengers_.end() || in->second == id) {
     return 0;

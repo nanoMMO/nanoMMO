@@ -35,7 +35,7 @@ nanommo::protocol::World Slamming(
   nanommo::protocol::Monster* skeleton = world.add_monsters();
   skeleton->set_id(7);
   skeleton->set_kind(2);
-  skeleton->set_x(x);
+  skeleton->set_drawn_x(x);
   skeleton->set_yaw(1.0f);
   skeleton->set_motion(motion);
   if (motion == nanommo::protocol::MOTION_SKILL) {

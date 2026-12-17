@@ -7,6 +7,7 @@
 #include <set>
 #include <vector>
 
+#include "common/terrain/coordinate.h"
 #include "common/terrain/lands.h"
 
 namespace nanommo {
@@ -38,7 +39,7 @@ class Duels {
     State state = State::kAsked;
     /// How long the ask has left, and then the countdown.
     std::chrono::nanoseconds left = kAskTime;
-    Place flag;
+    Position flag;
 
     /// The other side from the player's, by their id.
     uint32_t Against(uint32_t id) const {
@@ -51,7 +52,7 @@ class Duels {
 
   /// The player says yes to whoever asked them, which puts the flag down and
   /// starts the countdown. Returns who asked, or 0 if nobody did.
-  uint32_t Accept(uint32_t id, Place flag);
+  uint32_t Accept(uint32_t id, Position flag);
 
   /// The player's duel, from the ask to the end, or nullptr.
   const Duel* Of(uint32_t id) const;

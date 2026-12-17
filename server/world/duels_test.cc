@@ -100,7 +100,7 @@ TEST(Duels, AChallengeWaitsForAYes) {
   nanommo::protocol::Duel duel = world.DuelOf(2);
   EXPECT_EQ(duel.state(), nanommo::protocol::DUEL_COUNTDOWN);
   EXPECT_EQ(duel.countdown(), 3000u);
-  EXPECT_FLOAT_EQ(duel.flag().x(), -2.0f);
+  EXPECT_EQ(duel.flag().x_cm(), -200);
   EXPECT_EQ(world.TakeDuelNews(), (std::set<uint32_t>{1, 2}));
 
   // Both hear as each second goes, and it starts three seconds on.
@@ -168,10 +168,10 @@ TEST(Duels, LeavingTheFlagLosesTheDuel) {
   // 25 metres from the flag, where alice stood.
   const nanommo::Place away{.x = 40.0f, .z = 0.0f};
   ASSERT_TRUE(world.terrain().Walkable(away.x, away.z));
-  world.WalkTo(2, away);
+  world.WalkTo(2, nanommo::PositionOf(away));
   const auto from_flag = [&world] {
     const nanommo::Player& bob = world.players().at(2);
-    return std::hypot(bob.x, bob.z);
+    return std::hypot(bob.x.metres(), bob.z.metres());
   };
   for (int tick = 0; from_flag() <= nanommo::Duels::kFlagReach; ++tick) {
     ASSERT_EQ(world.DuelOf(2).state(), nanommo::protocol::DUEL_FIGHTING);

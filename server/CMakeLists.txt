@@ -7,12 +7,12 @@ target_link_libraries(nanommo_inventory PUBLIC
 )
 
 # How a player walks, which the client runs too, to walk you before the
-# server's answer comes. Like the terrain, it doesn't fuse a multiply and an
-# add, so a step comes out the same on every machine.
+# server's answer comes. Like the rest of the build, it keeps a multiply and an
+# add apart, while its steps land on whole millimetres, which makes a step come
+# out the same on the client and the server.
 add_library(nanommo_walking world/walking.cc)
 target_include_directories(nanommo_walking PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(nanommo_walking PUBLIC nanommo_terrain)
-target_compile_options(nanommo_walking PRIVATE -ffp-contract=off)
 
 # The world's rules, from players, monsters and NPCs to trades, duels, wars,
 # interest and the Campus Martius field, whose units are EnTT entities. They

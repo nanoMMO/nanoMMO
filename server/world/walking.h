@@ -3,6 +3,7 @@
 
 #include <vector>
 
+#include "common/terrain/coordinate.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
@@ -35,22 +36,26 @@ struct Built {
 /// a column.
 bool Blocks(const Built& built, float x, float z);
 
+/// The coordinate held within the land's edge, which everything walks inside.
+Coordinate InsideEdge(const Terrain& terrain, Coordinate coordinate);
+
 /// Moves to the place, or if the terrain or what's built is in the way there,
 /// as far as it can along x or along z alone, so that it slides along a coast
 /// or a wall.
-void Walk(const Terrain& terrain, float& x, float& z, float to_x, float to_z,
-          const Built* built = nullptr);
+void Walk(const Terrain& terrain, Coordinate& x, Coordinate& z, Coordinate to_x,
+          Coordinate to_z, const Built* built = nullptr);
 
 /// Walks a monster as Walk does, short of a town, which it doesn't step into,
 /// though one that's inside may walk out.
-void Prowl(const Terrain& terrain, float& x, float& z, float to_x, float to_z);
+void Prowl(const Terrain& terrain, Coordinate& x, Coordinate& z,
+           Coordinate to_x, Coordinate to_z);
 
 /// Walks from x, z for that many seconds along the direction at walk or run
 /// speed, no faster diagonally, on land inside the edge and round what's
-/// built. The server and the client's prediction both walk with it, which
-/// needs them to agree.
-void WalkAlong(const Terrain& terrain, float& x, float& z, float direction_x,
-               float direction_z, bool run, float seconds,
+/// built, to the nearest millimetre. The server and the client's prediction
+/// both walk with it, which needs them to agree.
+void WalkAlong(const Terrain& terrain, Coordinate& x, Coordinate& z,
+               float direction_x, float direction_z, bool run, float seconds,
                const Built* built = nullptr);
 
 }  // namespace nanommo

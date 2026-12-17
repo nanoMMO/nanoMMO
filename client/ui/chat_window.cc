@@ -28,6 +28,7 @@
 #include "client/platform/text_field.h"
 #include "client/ui/events_window.h"
 #include "client/ui/theme.h"
+#include "common/protocol/positions.h"
 #include "extras/IconsFontAwesome6.h"
 
 namespace nanommo {
@@ -129,7 +130,7 @@ std::optional<std::string> WarName(std::string_view typed) {
   return std::string(typed.substr(kCommand.size()));
 }
 
-std::optional<protocol::Point> TeleportPlace(std::string_view typed) {
+std::optional<protocol::Position> TeleportPlace(std::string_view typed) {
   constexpr std::string_view kCommand = "/tp ";
   if (!typed.starts_with(kCommand)) {
     return std::nullopt;
@@ -139,13 +140,11 @@ std::optional<protocol::Point> TeleportPlace(std::string_view typed) {
   float x = 0.0f;
   float z = 0.0f;
   if (parts.size() != 2 || !absl::SimpleAtof(parts[0], &x) ||
-      !absl::SimpleAtof(parts[1], &z)) {
+      !absl::SimpleAtof(parts[1], &z) || !std::isfinite(x) ||
+      !std::isfinite(z)) {
     return std::nullopt;
   }
-  protocol::Point place;
-  place.set_x(x);
-  place.set_z(z);
-  return place;
+  return ToProtocol({.x = x, .z = z});
 }
 
 std::optional<protocol::Summon> SummonLine(std::string_view typed) {
@@ -362,7 +361,7 @@ std::optional<protocol::Mute> MuteLine(std::string_view typed) {
 }
 
 bool GameMasterLine(std::string_view typed, protocol::Input& input) {
-  if (std::optional<protocol::Point> place = TeleportPlace(typed)) {
+  if (std::optional<protocol::Position> place = TeleportPlace(typed)) {
     *input.mutable_teleport() = *std::move(place);
   } else if (std::optional<protocol::Summon> summon = SummonLine(typed)) {
     *input.mutable_summon() = *std::move(summon);

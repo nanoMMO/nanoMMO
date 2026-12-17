@@ -34,11 +34,16 @@ bool Blocks(const Built& built, float x, float z) {
   return false;
 }
 
-void Walk(const Terrain& terrain, float& x, float& z, float to_x, float to_z,
-          const Built* built) {
-  const auto open = [&terrain, built](float at_x, float at_z) {
-    return terrain.Walkable(at_x, at_z) &&
-           (built == nullptr || !Blocks(*built, at_x, at_z));
+Coordinate InsideEdge(const Terrain& terrain, Coordinate coordinate) {
+  return std::clamp(coordinate, Coordinate(-terrain.edge()),
+                    Coordinate(terrain.edge()));
+}
+
+void Walk(const Terrain& terrain, Coordinate& x, Coordinate& z, Coordinate to_x,
+          Coordinate to_z, const Built* built) {
+  const auto open = [&terrain, built](Coordinate at_x, Coordinate at_z) {
+    return terrain.Walkable(at_x.metres(), at_z.metres()) &&
+           (built == nullptr || !Blocks(*built, at_x.metres(), at_z.metres()));
   };
   if (open(to_x, to_z)) {
     x = to_x;
@@ -50,8 +55,9 @@ void Walk(const Terrain& terrain, float& x, float& z, float to_x, float to_z,
   }
 }
 
-void WalkAlong(const Terrain& terrain, float& x, float& z, float direction_x,
-               float direction_z, bool run, float seconds, const Built* built) {
+void WalkAlong(const Terrain& terrain, Coordinate& x, Coordinate& z,
+               float direction_x, float direction_z, bool run, float seconds,
+               const Built* built) {
   // A diagonal goes no faster than a straight line. The server's input is
   // that long at most already, but the client walks you with the keys as they
   // are, and W and D together would take it ahead of the server.
@@ -61,14 +67,14 @@ void WalkAlong(const Terrain& terrain, float& x, float& z, float direction_x,
     direction_z /= length;
   }
   const float speed = run ? kRunSpeed : kWalkSpeed;
-  const float edge = terrain.edge();
-  Walk(terrain, x, z,
-       std::clamp(x + direction_x * speed * seconds, -edge, edge),
-       std::clamp(z + direction_z * speed * seconds, -edge, edge), built);
+  Walk(terrain, x, z, InsideEdge(terrain, x + direction_x * speed * seconds),
+       InsideEdge(terrain, z + direction_z * speed * seconds), built);
 }
 
-void Prowl(const Terrain& terrain, float& x, float& z, float to_x, float to_z) {
-  if (terrain.InTown(to_x, to_z) && !terrain.InTown(x, z)) {
+void Prowl(const Terrain& terrain, Coordinate& x, Coordinate& z,
+           Coordinate to_x, Coordinate to_z) {
+  if (terrain.InTown(to_x.metres(), to_z.metres()) &&
+      !terrain.InTown(x.metres(), z.metres())) {
     return;
   }
   Walk(terrain, x, z, to_x, to_z);

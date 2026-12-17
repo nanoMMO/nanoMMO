@@ -109,14 +109,14 @@ std::optional<protocol::Input> StepOut(
     }
     monsters::Skill clear = *skill;
     clear.set_size(skill->size() + kClear);
-    if (!InShape(clear, {.x = monster.x(), .z = monster.z()}, monster.yaw(),
-                 {.x = x, .z = z})) {
+    if (!InShape(clear, {.x = monster.drawn_x(), .z = monster.drawn_z()},
+                 monster.yaw(), {.x = x, .z = z})) {
       continue;
     }
     // Away from the monster: out of a circle, and out of the far end of a
     // cone, unless its nearer side is nearer, as a narrow one's is.
-    const float dx = x - monster.x();
-    const float dz = z - monster.z();
+    const float dx = x - monster.drawn_x();
+    const float dz = z - monster.drawn_z();
     const float away = std::hypot(dx, dz);
     float out_x = away > 0.0f ? dx / away : 1.0f;
     float out_z = away > 0.0f ? dz / away : 0.0f;

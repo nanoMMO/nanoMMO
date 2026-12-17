@@ -8,6 +8,7 @@
 #include "absl/container/flat_hash_map.h"
 #include "common/content/campus.pb.h"
 #include "common/protocol/nanommo.pb.h"
+#include "common/terrain/coordinate.h"
 #include "entt/entity/registry.hpp"
 #include "server/world/walking.h"
 
@@ -72,8 +73,8 @@ struct Fallen {
 struct Tower {
   uint32_t kind = 0;
   int level = 0;
-  float x = 0.0f;
-  float z = 0.0f;
+  Coordinate x;
+  Coordinate z;
   int health = 0;
   int max_health = 0;
   std::chrono::nanoseconds quiet{0};

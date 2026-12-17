@@ -37,10 +37,10 @@ def server():
     # by then. The kill's experience takes them up a level, to 120 health.
     gdb.execute("break nanommo::World::Hurt")
     gdb.execute("run")
-    expect("monster", r"kind 1, 10 of 10 health, kAttack at \(1\.0, 0\.0\), "
-           r"prey 1")
+    expect("monster", r"kind 1, 10 of 10 health, kAttack at "
+           r"\(1\.000, 0\.000\), prey 1")
     expect("$monster(*this, monster_id)", re.escape(shown("monster")))
-    expect("player", r"nameless, 95 health, kSkill at \(0\.0, 0\.0\), "
+    expect("player", r"nameless, 95 health, kSkill at \(0\.000, 0\.000\), "
            r"target 1")
     expect("$player(*this, id)", re.escape(shown("player")))
     expect("*this", r"1 player, 1 monster, 0 NPCs, step 18 at 0\.95 s")

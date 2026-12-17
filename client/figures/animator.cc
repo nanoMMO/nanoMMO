@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "client/i18n/names.h"
+#include "common/protocol/positions.h"
 
 namespace nanommo {
 
@@ -25,7 +26,7 @@ float Turn(float from, float to, float step) {
 template <typename Unit>
 Figure Follow(const std::map<uint32_t, Figure>& figures, const Unit& unit,
               uint32_t skill, uint32_t casts, float seconds) {
-  const Vector3 target{unit.x(), 0.0f, unit.z()};
+  const Vector3 target{unit.drawn_x(), 0.0f, unit.drawn_z()};
   const auto found = figures.find(unit.id());
   const bool back = found != figures.end() &&
                     found->second.to == protocol::MOTION_DEAD &&
@@ -119,7 +120,7 @@ Figure Stand(const std::map<uint32_t, Figure>& figures,
       figure.quests.push_back(id);
     }
   }
-  figure.position = {npc.x(), 0.0f, npc.z()};
+  figure.position = {npc.drawn_x(), 0.0f, npc.drawn_z()};
   figure.yaw = npc.yaw();
   figure.to_time += seconds;
   return figure;
@@ -191,8 +192,8 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
     figure.fishing.reset();
     figure.stance = 0;
     if (player.has_fishing()) {
-      figure.fishing =
-          Vector3{player.fishing().x(), 0.0f, player.fishing().z()};
+      figure.fishing = Vector3{Metres(player.fishing().x_cm()), 0.0f,
+                               Metres(player.fishing().z_cm())};
       figure.stance = content_.skills.fishing.wait();
     }
     figure.features =

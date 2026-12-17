@@ -21,6 +21,7 @@
 #include "asio/ssl/stream_base.hpp"
 #include "asio/write.hpp"
 #include "common/protocol/nanommo.pb.h"
+#include "common/protocol/positions.h"
 #include "common/terrain/lands.h"
 #include "tools/bot/bag.h"
 #include "tools/bot/campus.h"
@@ -262,8 +263,10 @@ void Bot::Receive(std::string_view bytes) {
   }
   for (const protocol::Player& player : world.players()) {
     if (player.id() == world.you()) {
-      x_ = player.x();
-      z_ = player.z();
+      // From the part's origin, as it came.
+      const Position at = PositionIn(world, player);
+      x_ = at.x.metres();
+      z_ = at.z.metres();
       dead_ = player.motion() == protocol::MOTION_DEAD;
       if (!player.name().empty()) {
         name_ = player.name();
@@ -443,7 +446,8 @@ void Bot::Wander() {
         storyteller_ && std::bernoulli_distribution(kAskForAStory)(random_);
     // A strolling bot out hunting keeps near its town, and to its land.
     trip_ =
-        asking_ ? Trip{.to_x = storyteller_->x(), .to_z = storyteller_->z()}
+        asking_ ? Trip{.to_x = storyteller_->drawn_x(),
+                       .to_z = storyteller_->drawn_z()}
         : stroll_
             ? NearTrip(random_, kHuntReach)
             : RandomTrip(random_, RandomGate(random_, static_cast<int>(land_)));
@@ -608,9 +612,9 @@ void Bot::Stroll() {
         seen.players(),
         [this](const protocol::Player& p) { return p.name() == challenging_; });
     if (them != seen.players().end()) {
-      Trip up{.to_x = them->x(), .to_z = them->z(), .there = 3.0f};
+      Trip up{.to_x = them->drawn_x(), .to_z = them->drawn_z(), .there = 3.0f};
       protocol::Input input = Travel(up, x_, z_).value_or(protocol::Input());
-      if (std::hypot(them->x() - x_, them->z() - z_) < 4.0f &&
+      if (std::hypot(them->drawn_x() - x_, them->drawn_z() - z_) < 4.0f &&
           now - asked_ > std::chrono::seconds(3)) {
         input.mutable_duel()->set_ask(challenging_);
         asked_ = now;
@@ -632,11 +636,12 @@ void Bot::Stroll() {
     if (them != seen.players().end()) {
       const float angle = static_cast<float>(number_) * 2.39996f;
       const float ring = 2.5f + static_cast<float>(number_ % 3) * 1.25f;
-      Trip after{.to_x = them->x() + std::cos(angle) * ring,
-                 .to_z = them->z() + std::sin(angle) * ring,
+      Trip after{.to_x = them->drawn_x() + std::cos(angle) * ring,
+                 .to_z = them->drawn_z() + std::sin(angle) * ring,
                  .there = 0.6f};
       protocol::Input input = Travel(after, x_, z_).value_or(protocol::Input());
-      input.set_run(std::hypot(them->x() - x_, them->z() - z_) > 8.0f);
+      input.set_run(std::hypot(them->drawn_x() - x_, them->drawn_z() - z_) >
+                    8.0f);
       lost_since_.reset();
       Send(input);
       WanderIn(std::chrono::milliseconds(500));

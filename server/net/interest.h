@@ -10,11 +10,14 @@
 #include <vector>
 
 #include "absl/log/check.h"
+#include "common/terrain/coordinate.h"
 
 namespace nanommo {
 
 /// In metres, like the client's chunks.
 constexpr float kCellSize = 32.0f;
+constexpr int32_t kCellMillimetres = 32'000;
+static_assert(Coordinate(kCellSize).millimetres() == kCellMillimetres);
 
 /// Cells each way, so that a player gets everyone within 64 metres.
 constexpr int kInterestCells = 2;
@@ -27,6 +30,14 @@ struct Cell {
 };
 
 Cell CellOf(float x, float z);
+
+/// The cell a place is in, from its whole millimetres, which is exact however
+/// far out it is.
+Cell CellOf(Coordinate x, Coordinate z);
+
+/// The middle of the cell, which a world sent to a player in it has its
+/// units from.
+Position MiddleOf(Cell cell);
 
 /// Whether the players in one cell see what happens in the other: within
 /// kInterestCells of it each way, as they get the units there.

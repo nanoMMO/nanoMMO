@@ -1,8 +1,10 @@
 #include "server/net/interest.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <limits>
 #include <vector>
 
 namespace nanommo {
@@ -20,6 +22,25 @@ void Gather(const Cells& cells, Cell cell, std::vector<uint32_t>& ids) {
 Cell CellOf(float x, float z) {
   return {.x = static_cast<int>(std::floor(x / kCellSize)),
           .z = static_cast<int>(std::floor(z / kCellSize))};
+}
+
+Cell CellOf(Coordinate x, Coordinate z) {
+  // Down, as std::floor goes, where division in C++ goes towards zero.
+  const auto down = [](int32_t millimetres) {
+    const int32_t cell = millimetres / kCellMillimetres;
+    return millimetres % kCellMillimetres < 0 ? cell - 1 : cell;
+  };
+  return {.x = down(x.millimetres()), .z = down(z.millimetres())};
+}
+
+Position MiddleOf(Cell cell) {
+  const auto middle = [](int cell) {
+    return Coordinate::FromMillimetres(static_cast<int32_t>(std::clamp<int64_t>(
+        int64_t{cell} * kCellMillimetres + kCellMillimetres / 2,
+        std::numeric_limits<int32_t>::min(),
+        std::numeric_limits<int32_t>::max())));
+  };
+  return {.x = middle(cell.x), .z = middle(cell.z)};
 }
 
 bool Near(Cell from, Cell to) {

@@ -311,7 +311,7 @@ TEST(Field, TheTakersGuardianRisesAtFullHealthOnceTheWardenHasLain) {
   const nanommo::Monster& boss = BossAt(world, 1);
   EXPECT_EQ(boss.kind, 2u);
   EXPECT_EQ(boss.health, 150);
-  EXPECT_FLOAT_EQ(boss.x, 0.0f);
+  EXPECT_EQ(boss.x, 0.0f);
   EXPECT_EQ(world.field()->units().get<nanommo::Side>(At(world, 1)).faction,
             kConcordia);
   EXPECT_NE(
@@ -437,7 +437,7 @@ TEST(Field, ATowerFallsToTheFactionThatHurtItMost) {
   ASSERT_NE(taken, events.end());
   EXPECT_EQ(taken->player, "mordred");
   EXPECT_EQ(taken->faction, kFortuna);
-  EXPECT_FLOAT_EQ(taken->z, -5.0f);
+  EXPECT_EQ(taken->z, -5.0f);
 }
 
 TEST(Field, ARazedTowerStaysDownAsADeadMonster) {

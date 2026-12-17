@@ -4,17 +4,19 @@
 
 #include <bit>
 #include <chrono>
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 
 #include "absl/log/absl_check.h"
 #include "common/content/content.h"
+#include "common/protocol/nanommo.pb.h"
+#include "common/protocol/positions.h"
 #include "common/terrain/paths.h"
 #include "common/terrain/terrain.h"
 #include "server/world/monsters.h"
 #include "server/world/npcs.h"
+#include "server/world/walking.h"
 
 // A client can send any input, so the fuzzer plays with any input, and checks
 // what the world has to keep true.
@@ -102,9 +104,15 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, std::size_t size) {
       case 11:
         world.Pick(id, input.ConsumeIntegralInRange<uint32_t>(0, 9));
         break;
-      case 12:
-        world.WalkTo(id, {any_float(), any_float()});
+      case 12: {
+        // Any centimetres, as a client could send, far past the land's edge
+        // too.
+        nanommo::protocol::Position place;
+        place.set_x_cm(input.ConsumeIntegral<int32_t>());
+        place.set_z_cm(input.ConsumeIntegral<int32_t>());
+        world.WalkTo(id, nanommo::FromProtocol(place));
         break;
+      }
       default:
         if (playing) {
           world.Leave(id);
@@ -113,7 +121,9 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, std::size_t size) {
     }
   }
   for (const auto& [id, player] : world.players()) {
-    ABSL_CHECK(std::isfinite(player.x) && std::isfinite(player.z));
+    // A player walks on the land, which keeps them inside its edge.
+    ABSL_CHECK(player.x == nanommo::InsideEdge(*island, player.x));
+    ABSL_CHECK(player.z == nanommo::InsideEdge(*island, player.z));
     ABSL_CHECK_GE(player.health, 0);
     ABSL_CHECK_LE(player.health, nanommo::MaxHealthOf(player));
     // No stack holds more than it can, nor nothing, in a slot that's there,

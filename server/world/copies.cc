@@ -84,12 +84,12 @@ absl::Status Copies::Summon(uint32_t id, uint32_t to) {
   }
   const uint32_t there = where_.at(to);
   const Player& them = copies_.at(there).world.players().at(to);
-  const Place at{them.x, them.z};
+  const Position at{.x = them.x, .z = them.z};
   if (where_.at(id) != there) {
     Carry(id, there, at);
   }
   World& land = copies_.at(there).world;
-  if (land.Teleport(id, {at.x + kSummonOffset, at.z}).ok()) {
+  if (land.Teleport(id, {.x = at.x + kSummonOffset, .z = at.z}).ok()) {
     return absl::OkStatus();
   }
   return land.Teleport(id, at);
@@ -319,7 +319,8 @@ void Copies::Travel() {
     std::vector<std::pair<uint32_t, const Gate*>> travellers;
     for (const auto& [id, player] : copy.world.players()) {
       for (const Gate& gate : Gates()) {
-        if (gate.land == copy.land && InGate(gate, player.x, player.z)) {
+        if (gate.land == copy.land &&
+            InGate(gate, player.x.metres(), player.z.metres())) {
           travellers.emplace_back(id, &gate);
           break;
         }
@@ -330,12 +331,12 @@ void Copies::Travel() {
       std::cout << player.name << " went to the " << Lands()[gate->to].name
                 << std::endl;
       const Place arrival = Arrival(*gate, player.yaw);
-      Carry(id, For(gate->to, id), arrival);
+      Carry(id, For(gate->to, id), {.x = arrival.x, .z = arrival.z});
     }
   }
 }
 
-void Copies::Carry(uint32_t id, uint32_t to, Place at) {
+void Copies::Carry(uint32_t id, uint32_t to, Position at) {
   World& from = copies_.at(where_.at(id)).world;
   Player player = from.players().at(id);
   from.Leave(id);

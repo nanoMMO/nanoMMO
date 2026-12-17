@@ -2,21 +2,34 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <functional>
 #include <string>
 #include <string_view>
 #include <utility>
 
 #include "absl/container/flat_hash_map.h"
+#include "absl/hash/hash.h"
 
 namespace nanommo {
 
-Serialized::Serialized(const std::string& bytes) : Serialized(bytes, bytes) {}
+Serialized::Serialized(Piece::Kind kind, Position at, const std::string& bytes)
+    : Serialized(kind, at, bytes, bytes) {}
 
-Serialized::Serialized(std::string bytes, std::string with_name)
-    : piece(std::move(bytes)),
-      hash(std::hash<std::string_view>{}(piece)),
+Serialized::Serialized(Piece::Kind kind, Position at, std::string bytes,
+                       std::string with_name)
+    : kind(kind),
+      at(at),
+      piece(std::move(bytes)),
+      // As the client gets the place, to the centimetre.
+      hash(absl::HashOf(std::string_view(piece), at.x.centimetres(),
+                        at.z.centimetres())),
       named(std::move(with_name)) {}
+
+Piece Serialized::Whole(bool with_name) const {
+  return {.kind = kind,
+          .bytes = with_name ? named : piece,
+          .x_cm = at.x.centimetres(),
+          .z_cm = at.z.centimetres()};
+}
 
 void Remembered::Start(int64_t sent, uint32_t copy, int64_t seen, bool full,
                        std::size_t size) {
