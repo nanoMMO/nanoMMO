@@ -54,14 +54,13 @@ constexpr Color kDestination = {255, 255, 255, 200};
 constexpr Color kFlag = {255, 211, 77, 230};
 constexpr Color kFlagEdge = {255, 211, 77, 110};
 constexpr Vector3 kPole{0.12f, 2.4f, 0.12f};
-// A monster's skill on its way, in the skill's colour: its whole shape faint,
-// as much as has filled stronger, and its edge, to step out past, strongest.
-constexpr float kTelegraphShape = 0.18f;
-constexpr float kTelegraphFill = 0.4f;
-constexpr float kTelegraphEdge = 0.85f;
-// In metres: the edge's width, and the widest band a shape is drawn in, so
-// that it lies on the ground.
-constexpr float kTelegraphRim = 0.12f;
+// A monster's skill as it lands, in the skill's colour: a wave sweeping out
+// over its shape for this many seconds, this many metres deep, and the
+// glow of a monster winding one up at its brightest.
+constexpr float kImpactTime = 0.45f;
+constexpr float kWave = 1.4f;
+constexpr float kWindUp = 0.7f;
+// In metres, the widest band a shape is drawn in, which lies on the ground.
 constexpr float kBand = 0.5f;
 constexpr float kShadowDarkness = 82.0f;
 constexpr float kContactDarkness = 34.0f;
@@ -134,11 +133,11 @@ void DrawRing(const Terrain& terrain, Vector3 at, float inner, float outer,
   rlEnd();
 }
 
-// The shape of a monster's skill on its way: all of it faint, as much as has
-// filled stronger, and its edges strongest.
-void DrawTelegraph(const Terrain& terrain, const Telegraph& telegraph) {
+// A monster's skill as it lands, `t` of the way from 0 to 1: a wave of its
+// colour sweeping out over its shape, fading as it goes, over a faint wash.
+void DrawImpact(const Terrain& terrain, const Telegraph& telegraph, float t) {
   const monsters::Skill& skill = telegraph.skill;
-  const Color color = GetColor(skill.color());
+  const Color color = ColorBrightness(GetColor(skill.color()), 0.3f);
   const Vector3 at{telegraph.at.x, 0.0f, telegraph.at.z};
   // From the monster out, in bands, each a slice of a ring, so that a wide
   // shape lies on the ground too.
@@ -154,18 +153,10 @@ void DrawTelegraph(const Terrain& terrain, const Telegraph& telegraph) {
   const float arc =
       skill.shape() == monsters::CONE ? skill.arc() * DEG2RAD : 2.0f * PI;
   const float size = skill.size();
-  slice(0.0f, size, kTelegraphShape, telegraph.yaw, arc);
-  slice(0.0f, size * telegraph.Filled(), kTelegraphFill, telegraph.yaw, arc);
-  slice(size - kTelegraphRim, size, kTelegraphEdge, telegraph.yaw, arc);
-  // A cone's sides are edges too, each a slice as narrow as the rim at the
-  // end.
-  if (skill.shape() == monsters::CONE) {
-    const float side = kTelegraphRim / size;
-    for (const float way : {-1.0f, 1.0f}) {
-      slice(0.0f, size, kTelegraphEdge,
-            telegraph.yaw + way * (arc - side) / 2.0f, side);
-    }
-  }
+  const float front = size * (1.0f - (1.0f - t) * (1.0f - t));
+  const float left = 1.0f - t;
+  slice(0.0f, front, 0.12f * left * left, telegraph.yaw, arc);
+  slice(std::max(front - kWave, 0.0f), front, 0.75f * left, telegraph.yaw, arc);
 }
 
 // The fog as far as it's lifted: from all of it within a couple of metres, to
@@ -398,6 +389,46 @@ void Renderer::set_figures(std::vector<Figure> figures) {
     }
   }
   figures_ = std::move(figures);
+}
+
+void Renderer::set_telegraphs(std::map<uint32_t, Telegraph> telegraphs) {
+  std::erase_if(impacts_, [this](const auto& impact) {
+    return clock_ - impact.second > kImpactTime;
+  });
+  // One that's gone at the end of its count, or that a new skill took the
+  // place of, has landed, unless its monster died first.
+  for (const auto& [monster, telegraph] : telegraphs_) {
+    const auto now = telegraphs.find(monster);
+    const bool next =
+        now != telegraphs.end() && now->second.left > telegraph.left;
+    if ((now != telegraphs.end() && !next) ||
+        telegraph.left > Telegraphs::kLate) {
+      continue;
+    }
+    const auto alive = std::ranges::find_if(figures_, [&](const Figure& f) {
+      return f.monster && f.id == monster && f.to != protocol::MOTION_DEAD;
+    });
+    if (alive == figures_.end()) {
+      continue;
+    }
+    impacts_.emplace_back(telegraph, clock_);
+    const monsters::Skill& skill = telegraph.skill;
+    const float reach =
+        skill.shape() == monsters::CONE ? skill.size() / 2.0f : 0.0f;
+    const Vector3 middle = {
+        telegraph.at.x + reach * std::sin(telegraph.yaw),
+        terrain_ ? terrain_->Height(telegraph.at.x, telegraph.at.z) : 0.0f,
+        telegraph.at.z + reach * std::cos(telegraph.yaw)};
+    weather_->Scatter(middle, 0.45f * skill.size(), 0.6f,
+                      GetColor(skill.color()));
+  }
+  telegraphs_ = std::move(telegraphs);
+  for (Figure& figure : figures_) {
+    if (const auto cast = telegraphs_.find(figure.id);
+        figure.monster && cast != telegraphs_.end()) {
+      figure.flash = std::max(figure.flash, kWindUp * cast->second.Filled());
+    }
+  }
 }
 
 void Renderer::Scatter(const Figure& figure) {
@@ -694,8 +725,8 @@ void Renderer::Draw() const {
             static_cast<unsigned char>(darkness * (1.0f - figure.dissolve)));
       }
     }
-    for (const auto& [monster, telegraph] : telegraphs_) {
-      DrawTelegraph(*terrain_, telegraph);
+    for (const auto& [telegraph, landed] : impacts_) {
+      DrawImpact(*terrain_, telegraph, (clock_ - landed) / kImpactTime);
     }
     // After all the shadows, so that none of them, such as a player's
     // beside the monster, darkens the ring.

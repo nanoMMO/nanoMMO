@@ -163,11 +163,10 @@ class Renderer {
   /// foot, and a ring as far out as the duellists can go.
   void set_flag(std::optional<Vector3> flag) { flag_ = flag; }
 
-  /// The monsters' skills on their way, each a shape on the ground that fills
-  /// until it lands.
-  void set_telegraphs(std::map<uint32_t, Telegraph> telegraphs) {
-    telegraphs_ = std::move(telegraphs);
-  }
+  /// The monsters' skills on their way. A monster winding one up glows more
+  /// and more in its colour, and as it lands a wave of its colour sweeps out
+  /// over its shape and a burst of flakes goes up.
+  void set_telegraphs(std::map<uint32_t, Telegraph> telegraphs);
 
   /// How far the fog has lifted, as Loading::clear says: from 0, where it
   /// hides all but what's nearest, to 1, the atmosphere's own.
@@ -214,6 +213,8 @@ class Renderer {
   protocol::Sky shown_;
   std::vector<Figure> figures_;
   std::vector<Figure> leaving_;
+  /// The monsters' skills that have landed, with the clock as they did.
+  std::vector<std::pair<Telegraph, float>> impacts_;
   uint32_t target_ = 0;
   uint32_t target_player_ = 0;
   std::optional<Vector3> destination_;
