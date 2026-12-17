@@ -28,10 +28,11 @@ constexpr float kClear = 10.0f;
 constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
 
 // The colours of the model the trees were once, which each land's look tints.
-// Its alpha marks it as bark to the shader, which furrows it.
+// Their alphas mark them as bark, which the shader furrows, and as leaves,
+// which it gives a rim of light.
 constexpr Color kBark{162, 110, 83, 253};
-constexpr Color kDarkLeaves{93, 108, 58, 255};
-constexpr Color kLightLeaves{143, 160, 81, 255};
+constexpr Color kDarkLeaves{93, 108, 58, 252};
+constexpr Color kLightLeaves{143, 160, 81, 252};
 
 // How many sides a trunk or a branch has.
 constexpr int kSides = 5;

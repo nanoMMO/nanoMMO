@@ -32,7 +32,8 @@ class PostProcess {
   void End();
 
   /// Where the sun is on screen from the camera, and its light, for the light
-  /// shafts. They fade out as the sun leaves the screen or goes down.
+  /// shafts, which fade out as the sun leaves the screen or goes down, and
+  /// the bloom of the land's glow.
   void set_sun(const Camera3D& camera, const Atmosphere& atmosphere);
 
   /// Draws the frame to the screen, with bloom if it's on.
@@ -71,6 +72,11 @@ class PostProcess {
   /// add, black when there are none.
   Vector2 sun_{0.5f, 0.5f};
   std::array<float, 3> shaft_light_{};
+  /// How much of the bloom goes on the frame, how far short of white a colour
+  /// still blooms, and how wide it spreads, from the land's glow.
+  float bloom_ = 0.25f;
+  float soft_bloom_ = 0.0f;
+  float bloom_reach_ = 1.0f;
   /// The frame with its bloom, as the screen would show it, for FXAA.
   RenderTexture2D picture_{};
 };

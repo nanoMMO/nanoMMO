@@ -27,6 +27,8 @@ namespace nanommo {
 
 namespace {
 
+constexpr float kRimmed = 1.0f;
+
 // In metres, so that an outline is thinner the further away it is. A
 // figure's arms are about 12 centimetres across, so it's a third of that.
 constexpr float kOutlineThickness = 0.04f;
@@ -195,6 +197,18 @@ void SetAtmosphere(Shader shader, const Atmosphere& atmosphere) {
                  atmosphere.ambient.data(), SHADER_UNIFORM_VEC3);
   SetShaderValue(shader, GetShaderLocation(shader, "wetness"),
                  &atmosphere.wetness, SHADER_UNIFORM_FLOAT);
+  SetShaderValue(shader, GetShaderLocation(shader, "skyTint"),
+                 atmosphere.sky_tint.data(), SHADER_UNIFORM_VEC3);
+  SetShaderValue(shader, GetShaderLocation(shader, "groundTint"),
+                 atmosphere.ground_tint.data(), SHADER_UNIFORM_VEC3);
+  SetShaderValue(shader, GetShaderLocation(shader, "bounce"),
+                 atmosphere.bounce.data(), SHADER_UNIFORM_VEC3);
+  SetShaderValue(shader, GetShaderLocation(shader, "rim"),
+                 atmosphere.rim.data(), SHADER_UNIFORM_VEC3);
+  SetShaderValue(shader, GetShaderLocation(shader, "haze"), &atmosphere.haze,
+                 SHADER_UNIFORM_FLOAT);
+  SetShaderValue(shader, GetShaderLocation(shader, "hazeHeight"),
+                 &atmosphere.haze_height, SHADER_UNIFORM_FLOAT);
 }
 
 }  // namespace
@@ -425,6 +439,12 @@ void Renderer::Animate(float seconds) {
   if (adjust_) {
     adjust_(atmosphere_);
   }
+  const bool turns = sky_.has_value() && showing_.day_night &&
+                     BiomeOf(land_).has_night();
+  Paint(atmosphere_, BiomeOf(land_).glow(), turns ? Darkness(shown.day()) : 0.0f);
+  if (!soft_light_) {
+    atmosphere_.haze = 0.0f;
+  }
 }
 
 void Renderer::UnloadTerrain() {
@@ -514,6 +534,11 @@ void Renderer::Draw() const {
   Clear();
   SetAtmosphere(cube_shader_, atmosphere);
   SetAtmosphere(character_shader_, atmosphere);
+  // The figures and monsters, whose shader is theirs alone, have a rim and a
+  // shine, where the world's shader leaves them to the trees' faces.
+  SetShaderValue(character_shader_,
+                 GetShaderLocation(character_shader_, "rimmed"), &kRimmed,
+                 SHADER_UNIFORM_FLOAT);
   SetFog(outline_.still, atmosphere);
   SetFog(outline_.skinned, atmosphere);
   for (const Shader& shader : {cube_shader_, character_shader_}) {

@@ -97,6 +97,9 @@ class Renderer {
   /// figures near the camera, on or off. They start on. Off, a figure has a
   /// dark patch under it in place of its shadow.
   void set_shadows(bool on) { shadows_ = on; }
+  /// The haze in hollows and the light of fires and glows on what's near
+  /// them, which cost more than the rest of the light, on or off.
+  void set_soft_light(bool on) { soft_light_ = on; }
 
   /// Builds the terrain's meshes in the colours of the land's look, by its
   /// place in the lands, in place of any we had, and takes on its atmosphere.
@@ -222,6 +225,7 @@ class Renderer {
   Outline outline_;
   bool cel_shading_ = false;
   bool shadows_ = true;
+  bool soft_light_ = true;
   Model cube_;
   Model disc_;
   Model spire_;

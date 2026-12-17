@@ -13,10 +13,6 @@ namespace nanommo {
 
 namespace {
 
-// How much of the bloom goes on the frame. The halves add up, so it's a
-// fraction.
-constexpr float kStrength = 0.25f;
-
 // How much of the sun's light the shafts add, where the sky behind them is
 // white.
 constexpr float kShafts = 3.0f;
@@ -142,6 +138,9 @@ void PostProcess::End() { EndTextureMode(); }
 
 void PostProcess::set_sun(const Camera3D& camera, const Atmosphere& atmosphere) {
   shaft_light_ = {};
+  bloom_ = atmosphere.bloom;
+  soft_bloom_ = atmosphere.soft_bloom;
+  bloom_reach_ = atmosphere.bloom_reach;
   const Vector3 ahead =
       Vector3Normalize(Vector3Subtract(camera.target, camera.position));
   const Vector3 sun = {atmosphere.sun[0], atmosphere.sun[1], atmosphere.sun[2]};
@@ -173,6 +172,8 @@ void PostProcess::set_sun(const Camera3D& camera, const Atmosphere& atmosphere) 
 void PostProcess::Bloom() {
   // What's bright, in a frame half the size.
   BeginShaderMode(bright_);
+  SetShaderValue(bright_, GetShaderLocation(bright_, "soft"), &soft_bloom_,
+                 SHADER_UNIFORM_FLOAT);
   DrawInto(halves_[0], frame_.texture);
   EndShaderMode();
   // Halved again and again, so that the smallest half spreads its light the
@@ -185,8 +186,8 @@ void PostProcess::Bloom() {
   BeginShaderMode(spread_);
   for (int i = kHalves - 1; i > 0; --i) {
     const Texture2D& texture = halves_[i].texture;
-    const Vector2 pixel = {1.0f / static_cast<float>(texture.width),
-                           1.0f / static_cast<float>(texture.height)};
+    const Vector2 pixel = {bloom_reach_ / static_cast<float>(texture.width),
+                           bloom_reach_ / static_cast<float>(texture.height)};
     SetShaderValue(spread_, GetShaderLocation(spread_, "pixel"), &pixel,
                    SHADER_UNIFORM_VEC2);
     DrawInto(halves_[i - 1], texture);
@@ -262,7 +263,7 @@ void PostProcess::Combine(float width, float height) {
   BeginShaderMode(combine_);
   SetShaderValueTexture(combine_, GetShaderLocation(combine_, "bloom"),
                         halves_[0].texture);
-  const float strength = graphics_.bloom ? kStrength : 0.0f;
+  const float strength = graphics_.bloom ? bloom_ : 0.0f;
   SetShaderValue(combine_, GetShaderLocation(combine_, "strength"), &strength,
                  SHADER_UNIFORM_FLOAT);
   SetShaderValueTexture(combine_, GetShaderLocation(combine_, "shafts"),

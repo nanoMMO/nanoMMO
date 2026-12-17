@@ -41,6 +41,23 @@ struct Atmosphere {
   /// How wet the ground is after rain, from dry to soaked: darker, and
   /// shining where the light comes off it.
   float wetness = 0.0f;
+  /// What the ambient light takes from the sky on a face turned up and from
+  /// the ground on a face turned down, and the sunlight the ground bounces up
+  /// on top, which give shadows a colour of their own.
+  std::array<float, 3> sky_tint = {1.0f, 1.0f, 1.0f};
+  std::array<float, 3> ground_tint = {1.0f, 1.0f, 1.0f};
+  std::array<float, 3> bounce = {};
+  /// The light along the edges of figures, monsters and trees.
+  std::array<float, 3> rim = {};
+  /// The haze in hollows, from none, and how high over the sea it thins out
+  /// to a third, in metres.
+  float haze = 0.0f;
+  float haze_height = 4.0f;
+  /// How much of the bloom goes on the frame, how far short of white a colour
+  /// still blooms, and how wide it spreads, where 1 is the bloom's own.
+  float bloom = 0.25f;
+  float soft_bloom = 0.0f;
+  float bloom_reach = 1.0f;
 };
 
 /// What a land's sea is made of: its colours, its waves and its light.

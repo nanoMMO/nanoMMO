@@ -20,6 +20,11 @@ struct Showing {
   bool weather = true;
 };
 
+/// Lights the atmosphere in the biome's glow: a cool light from the sky and a
+/// warm one from the ground, a sun that warms as it gets low, and a rim of
+/// light that grows then, with a night as dark as `night`, from 0 to 1.
+void Paint(Atmosphere& a, const world::Glow& glow, float night);
+
 /// The land's atmosphere under the server's sky, its sun or moon placed by the
 /// time of day, with nearer fog in weather. The Crypt keeps its night but takes
 /// the weather, and with the time of day off a land looks its own.

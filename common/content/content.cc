@@ -433,10 +433,12 @@ uint64_t ClientHash(const Content& content) {
   // The clients pose a player who fishes in the moves of these skills, and
   // leave them off the hotbar.
   Add(hash, content.skills.fishing);
-  // The clients build each land's island from it, as the server does.
+  // The clients build each land's island from it, as the server does, and
+  // light it as they please.
   world::World seen = content.world;
   for (world::Biome& biome : *seen.mutable_biomes()) {
     biome.clear_catches();
+    biome.clear_glow();
   }
   Add(hash, seen);
   return hash;

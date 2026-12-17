@@ -266,6 +266,9 @@ biomes {
   rock: 0x807870FF
   snow: 0xEEF0F5FF
   trees: 0xFFFFFFFF
+  # A rim of light round figures and trees, a soft, wide bloom, and a thin
+  # haze over the low ground.
+  glow { rim: 0.45 bloom: 0.3 soft_bloom: 0.3 bloom_reach: 1.4 haze: 0.3 haze_height: 3 }
   flakes { shape: LEAF colors: [0x7FA83EFF, 0xA8B848FF, 0xC9963AFF] edge: 0xFFD98AFF count: 36 size: 0.07 }
   # Clear and turquoise over the sand, and deep blue further out.
   sea {
@@ -353,6 +356,8 @@ biomes {
   rock: 0x544A48FF
   snow: 0xC45428FF
   trees: 0x3A2E2AFF
+  # Smoke that lies thick in the hollows, and the lava's glow spreading wide.
+  glow { rim: 0.45 bloom: 0.35 soft_bloom: 0.2 bloom_reach: 1.6 haze: 0.5 haze_height: 4 }
   flakes { shape: ASH colors: [0x3A3432FF, 0x5A504CFF, 0x8C8078FF] edge: 0xFF7A2EFF count: 60 size: 0.045 }
   # Lava, thick and slow, which cools to a crust at the shore.
   sea {
@@ -399,6 +404,8 @@ biomes {
   rock: 0x686270FF
   snow: 0x9692A0FF
   trees: 0x464050FF
+  # A cold mist along the floor.
+  glow { rim: 0.3 bloom: 0.3 soft_bloom: 0.25 bloom_reach: 1.3 haze: 0.55 haze_height: 2 }
   flakes { shape: DUST colors: [0x8E8A9CB0, 0x6E6A7AB0] edge: 0x96F0BEFF count: 44 size: 0.08 }
   # A glowing green ooze.
   sea {
@@ -480,6 +487,7 @@ biomes {
   rock: 0x8E765EFF
   snow: 0xECE4D2FF
   trees: 0xCEC4A0FF
+  glow { rim: 0.3 bloom: 0.28 soft_bloom: 0.2 bloom_reach: 1.2 haze: 0.2 haze_height: 3 }
   flakes { shape: DUST colors: [0xC8AC7CB0, 0xA8926EB0] edge: 0xFFE0A0FF count: 40 size: 0.07 }
   sea {
     deep: 0x28628AE6

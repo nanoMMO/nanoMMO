@@ -39,6 +39,17 @@ uniform float casting;
 uniform vec3 sun;
 uniform vec3 sunlight;
 uniform vec3 ambient;
+// What the ambient takes from the sky above and the ground below, by which
+// way a face turns, and the sunlight the ground bounces up.
+uniform vec3 skyTint;
+uniform vec3 groundTint;
+uniform vec3 bounce;
+// The light along the edges of what's rimmed: figures, monsters and trees.
+uniform vec3 rim;
+uniform float rimmed;
+// The haze in hollows, and how high over the sea it thins out to a third.
+uniform float haze;
+uniform float hazeHeight;
 uniform vec3 fogColor;
 uniform float fogNear;
 uniform float fogFar;
@@ -180,13 +191,19 @@ void main() {
   vec3 toward = normalize(sun);
   float towards = dot(facing, toward);
   float shade = Shadowed(facing, towards);
-  float sunlit = max(towards, 0.0) * shade;
+  // Smooth, the sun's light wraps a little past the side turned to it, which
+  // softens where light turns to shade.
+  float wrapped = bands > 0.0 ? max(towards, 0.0)
+                              : clamp((towards + 0.15) / 1.15, 0.0, 1.0);
+  float sunlit = wrapped * shade;
   // Cel shading, like raylib's example: the sun's light in a few flat bands,
   // as a cartoon's colours are, where no bands is smooth.
   if (bands > 0.0) {
     sunlit = min(floor(sunlit * bands), bands - 1.0) / (bands - 1.0);
   }
-  vec3 light = ambient + sunlight * sunlit + emission;
+  float up = facing.y * 0.5 + 0.5;
+  vec3 fill = ambient * mix(groundTint, skyTint, up) + bounce * (1.0 - up);
+  vec3 light = fill + sunlight * sunlit + emission;
   vec3 lit = colDiffuse.rgb * color.rgb * light;
   if (stone > 0.0 && extent.x > 0.0) {
     lit *= mix(1.0, Stone(facing), stone);
@@ -200,6 +217,7 @@ void main() {
   }
   // Wood, which its alpha marks, has a grain along it, in streaks.
   bool wood = abs(color.a * 255.0 - 254.0) < 0.5;
+  bool leaves = abs(color.a * 255.0 - 252.0) < 0.5;
   if (wood) {
     float streak = Noise3(vec3(world.x * 18.0, world.y * 0.9, world.z * 18.0));
     float fine = Noise3(vec3(world.x * 60.0, world.y * 3.0, world.z * 60.0));
@@ -230,13 +248,38 @@ void main() {
     lit = colDiffuse.rgb * tone * light;
   }
   lit += ember * 4.0 * burning;
+  vec3 view = normalize(eye - world);
+  bool bark_or_leaves = bark || leaves;
+  float rimming = max(rimmed, bark_or_leaves ? 1.0 : 0.0);
+  if (rimming > 0.0) {
+    // Brightest along the edges with the sun behind them, and a soft shine
+    // where the sun comes off a figure to the eye.
+    float edge = pow(1.0 - max(dot(facing, view), 0.0), 2.0);
+    if (bands > 0.0) {
+      edge = step(0.45, edge);
+    }
+    float behind = 0.35 + 0.65 * max(dot(-view, toward), 0.0);
+    lit += rim * edge * behind * rimming;
+    float gleam = pow(max(dot(facing, normalize(toward + view)), 0.0), 24.0);
+    if (bands > 0.0) {
+      gleam = step(0.5, gleam);
+    }
+    lit += sunlight * gleam * shade * 0.3 * rimmed;
+  }
   // Wet, what faces up is darker, and the light shines off it, where it
   // comes back to the eye, out of the shadows.
   float wet = wetness * smoothstep(0.55, 0.9, facing.y);
   vec3 reflected = reflect(-toward, facing);
-  float shine = pow(max(dot(reflected, normalize(eye - world)), 0.0), 60.0);
+  float shine = pow(max(dot(reflected, view), 0.0), 60.0);
   lit = lit * (1.0 - 0.38 * wet) + sunlight * shine * shade * 0.45 * wet;
   float fog = clamp((depth - fogNear) / (fogFar - fogNear), 0.0, 1.0);
-  pixel = vec4(mix(lit, fogColor, fog),
-               colDiffuse.a * (wood || bark ? 1.0 : color.a));
+  // The haze lies low, gathers with distance, and takes the sun's colour
+  // where the eye looks towards it, as the fog does.
+  float lying = exp(-max(world.y, 0.0) * 1.1 / hazeHeight);
+  float hazy = haze * lying * (1.0 - exp(-depth * 0.035));
+  fog = 1.0 - (1.0 - fog) * (1.0 - hazy);
+  float sunward = pow(max(dot(-view, toward), 0.0), 8.0);
+  vec3 misted = fogColor + sunlight * 0.45 * sunward;
+  pixel = vec4(mix(lit, misted, fog),
+               colDiffuse.a * (wood || bark_or_leaves ? 1.0 : color.a));
 }
