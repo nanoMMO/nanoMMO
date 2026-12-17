@@ -7,9 +7,6 @@ namespace nanommo {
 /// settings window.
 struct GraphicsSettings {
   bool bloom = true;
-  /// The sun's light in bands, and outlines, like a cartoon. A look like that
-  /// is the player's to choose, so it starts off.
-  bool cel_shading = false;
   /// Smooths the world's edges, with FXAA.
   bool antialias = true;
   /// The sun across the sky and the night after it. Off, it's always the

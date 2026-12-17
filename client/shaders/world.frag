@@ -1,6 +1,6 @@
 #version 330
 // The light is worked out for each pixel, from the normal the vertex shaders
-// hand on, so that cel shading's bands follow the surface. Less of the sun's
+// hand on, so that it follows the surface. Less of the sun's
 // light gets through where a cloud is between the pixel and the sun, and
 // none of it where a hill, a tree, a stone or a figure near the camera is,
 // which the shadow map says.
@@ -60,7 +60,6 @@ uniform vec3 fogColor;
 uniform float fogNear;
 uniform float fogFar;
 uniform float emission;
-uniform float bands;
 // After rain: from dry to soaked.
 uniform float wetness;
 uniform vec3 eye;
@@ -216,14 +215,8 @@ void main() {
   float shade = Shadowed(facing, towards);
   // Smooth, the sun's light wraps a little past the side turned to it, which
   // softens where light turns to shade.
-  float wrapped = bands > 0.0 ? max(towards, 0.0)
-                              : clamp((towards + 0.15) / 1.15, 0.0, 1.0);
+  float wrapped = clamp((towards + 0.15) / 1.15, 0.0, 1.0);
   float sunlit = wrapped * shade;
-  // Cel shading, like raylib's example: the sun's light in a few flat bands,
-  // as a cartoon's colours are, where no bands is smooth.
-  if (bands > 0.0) {
-    sunlit = min(floor(sunlit * bands), bands - 1.0) / (bands - 1.0);
-  }
   float up = facing.y * 0.5 + 0.5;
   vec3 fill = ambient * mix(groundTint, skyTint, up) + bounce * (1.0 - up);
   vec3 light = fill + sunlight * sunlit + emission + Nearby(facing);
@@ -278,15 +271,9 @@ void main() {
     // Brightest along the edges with the sun behind them, and a soft shine
     // where the sun comes off a figure to the eye.
     float edge = pow(1.0 - max(dot(facing, view), 0.0), 2.0);
-    if (bands > 0.0) {
-      edge = step(0.45, edge);
-    }
     float behind = 0.35 + 0.65 * max(dot(-view, toward), 0.0);
     lit += rim * edge * behind * rimming;
     float gleam = pow(max(dot(facing, normalize(toward + view)), 0.0), 24.0);
-    if (bands > 0.0) {
-      gleam = step(0.5, gleam);
-    }
     lit += sunlight * gleam * shade * 0.3 * rimmed;
   }
   // Wet, what faces up is darker, and the light shines off it, where it

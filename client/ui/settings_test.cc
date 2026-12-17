@@ -20,7 +20,6 @@ TEST(Settings, KeepsThemBetweenRuns) {
   const nanommo::Settings settings = {
       .sound = {.master = 0.5f, .music = 0.25f, .muted = true},
       .graphics = {.bloom = false,
-                   .cel_shading = true,
                    .antialias = false,
                    .day_night = false,
                    .weather = false},

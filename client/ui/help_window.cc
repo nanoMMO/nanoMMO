@@ -32,10 +32,12 @@ void HelpWindow::Build() {
   const ImVec2 display = ImGui::GetIO().DisplaySize;
   ImGui::SetNextWindowPos({display.x / 2.0f, display.y * 0.45f},
                           ImGuiCond_FirstUseEver, {0.5f, 0.5f});
-  ImGui::SetNextWindowSize(Ui(ImVec2{720.0f, 460.0f}));
-  if (!BeginPanel("Help", &visible_,
-                  ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings |
-                      ImGuiWindowFlags_NoCollapse)) {
+  ImGui::SetNextWindowSize(Ui(ImVec2{720.0f, 460.0f}), ImGuiCond_Appearing);
+  ImGui::SetNextWindowSizeConstraints(Ui(ImVec2{560.0f, 320.0f}),
+                                      Ui(ImVec2{1100.0f, 900.0f}));
+  if (!BeginPanel(
+          "Help", &visible_,
+          ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoCollapse)) {
     EndPanel();
     return;
   }
@@ -56,14 +58,15 @@ void HelpWindow::Build() {
   }};
   ImGui::BeginChild("Pages", {Ui(190.0f), 0.0f});
   for (const auto& [page, icon, name] : kPages) {
-    ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, {0.0f, 0.5f});
-    const std::string label = absl::StrCat(icon, "  ", Tr(name), "###", name);
-    if (ImGui::Selectable(label.c_str(), page_ == page, 0, {0.0f, Ui(34.0f)})) {
+    const std::string id = absl::StrCat("###", name);
+    if (SideTab(id.c_str(), icon, Tr(name), page_ == page)) {
       page_ = page;
     }
-    ImGui::PopStyleVar();
   }
   ImGui::EndChild();
+  DrawUpright(ImGui::GetWindowDrawList(),
+              {ImGui::GetItemRectMax().x + Ui(8.0f), ImGui::GetItemRectMin().y},
+              ImGui::GetItemRectSize().y);
   ImGui::SameLine(0.0f, Ui(16.0f));
   ImGui::BeginChild("Page");
   // A touch screen has no keys, so its pages say what fingers do.

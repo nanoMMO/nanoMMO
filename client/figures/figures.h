@@ -20,18 +20,10 @@ void Dress(Model& model, const std::vector<figures::Part>& parts, float metre);
 Mesh Parts(const Model& model, const std::vector<figures::Part>& parts,
            float metre);
 
-/// The same parts for the outline, which pushes each corner out along its
-/// normal: each corner has its shape's smooth normal, so the corners where
-/// faces meet move out together, where with each face's own they'd come apart.
-Mesh Hull(const Model& model, const std::vector<figures::Part>& parts,
-          float metre);
-
 /// Hair grown from code (see hair.h) on the body's head, its biggest ball on
-/// the "Head" bone, bound to that bone and kept out of the rest of the body:
-/// the hair, and its outline's hull.
-std::pair<Mesh, Mesh> GrowHair(const Model& model,
-                               const std::vector<figures::Part>& body,
-                               const figures::Locks& style, float metre);
+/// the "Head" bone, bound to that bone and kept out of the rest of the body.
+Mesh GrowHair(const Model& model, const std::vector<figures::Part>& body,
+              const figures::Locks& style, float metre);
 
 }  // namespace nanommo
 

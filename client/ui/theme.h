@@ -4,6 +4,7 @@
 #include <imgui.h>
 
 #include <string>
+#include <vector>
 
 namespace nanommo {
 
@@ -72,16 +73,15 @@ void ApplyTheme(float scale);
 /// A panel's shape: a rectangle with its corners cut off.
 void PathPanel(ImDrawList* draw, ImVec2 min, ImVec2 max, float cut);
 
-/// A panel, as the windows have, in one dark colour, in a shape with its
-/// corners cut, trimmed in brass with a thin light inside it.
+/// A panel, as the windows have, dark and a little warmer at the top, in a
+/// shape with its corners cut, trimmed in brass with a thin light inside it.
 void DrawPanel(ImDrawList* draw, ImVec2 min, ImVec2 max, float alpha = 0.96f);
 
 /// A diamond, filled, with an outline.
 void DrawDiamond(ImDrawList* draw, ImVec2 centre, float radius, ImU32 fill,
                  ImU32 outline);
 
-/// A line that fades in from its ends, with a diamond in its middle, under a
-/// title.
+/// A line that fades in from its ends, under a title.
 void DrawDivider(ImDrawList* draw, ImVec2 left, float width);
 
 /// Text with a shadow under it.
@@ -114,20 +114,22 @@ struct ButtonFace {
   ImU32 ink;
 };
 
-/// How far a button's block shows past its face, down and to the right, by
-/// the button's height.
+/// How far a button's shadow shows below its face, which the face sinks by
+/// while it's held, by the button's height.
 float ButtonShadow(float height);
 
-/// A flat, square button face on a deeper block to its bottom right, orange
-/// when lit or red, brighter on hover, with a pixel of light on top, sunk while
-/// held, grey with faint words while disabled. Returns the face, for its label.
+/// A button face in the panels' shape, with its corners cut, darkening towards
+/// the bottom inside a brass rim, on a soft shadow. Gold when lit, otherwise
+/// dark wine, brighter on hover, with a line of light along its top, sunk with
+/// its light turned round while held, and grey with faint words while
+/// disabled. Returns the face, for its label.
 ButtonFace DrawButtonFace(ImDrawList* draw, ImVec2 min, ImVec2 max, bool lit,
                           bool hovered, bool held, bool enabled = true);
 
 /// In points, how tall each button is, whatever its words.
 inline constexpr float kButtonHeight = 42.0f;
 
-/// A DrawButtonFace button kButtonHeight tall, orange for a screen's main
+/// A DrawButtonFace button kButtonHeight tall, gold for a screen's main
 /// action, its label translated and shrunk to one line. True when clicked.
 /// Width 0 fits the label, and below 0 takes the rest of the line.
 bool GameButton(const char* label, float width = 0.0f, bool primary = false,
@@ -143,6 +145,40 @@ void DrawBar(ImDrawList* draw, ImVec2 min, ImVec2 max, float share, ImU32 color,
 /// green or red while something dragged over it would go there or not.
 void DrawSlot(ImDrawList* draw, ImVec2 min, ImVec2 max, ImU32 edge);
 
+/// A field's well, as the login's are, in a shape with its corners cut,
+/// darker at the top, trimmed in brass that turns gold while it's typed in,
+/// with a warm light from its floor, or a darker gold under the mouse.
+void DrawWell(ImDrawList* draw, ImVec2 min, ImVec2 max, bool active,
+              bool hovered);
+
+/// A row in a list down the left of a window, as the settings' and the help's
+/// pages and the quests are, the width of its column. Picked, it glows crimson
+/// from a gold edge, its words in light gold. The icon, which can be null, goes
+/// in a column of its own before the words, which are in carved capitals, or in
+/// the book face when carved is false, as long names read better. A colour with
+/// alpha in ink writes them in it while they aren't picked. True when clicked.
+bool SideTab(const char* id, const char* icon, const char* text, bool picked,
+             ImU32 ink = 0, bool carved = true);
+
+/// An upright line that fades in from its ends, between a window's list on the
+/// left and what it shows, height tall from top.
+void DrawUpright(ImDrawList* draw, ImVec2 top, float height);
+
+/// A slider as wide as what it's in, under its label on the left and its
+/// value on the right, in the format, which a printf takes the value by: a
+/// thin line of brass, gold up to the value, with a diamond on it to drag or
+/// to click to, from lowest to highest. True when the value changed. The line
+/// is the last item, for ImGui::IsItemDeactivatedAfterEdit.
+bool GameSlider(const char* label, int* value, int lowest, int highest,
+                const char* format);
+
+/// A tooltip, as an item's or a skill's, with its picture over it when it has
+/// one (a render texture, drawn the right way up), its title in carved gold
+/// and its lines under it, each in the middle.
+void CentredTooltip(const std::string& title,
+                    const std::vector<std::string>& lines,
+                    ImTextureID picture = 0, float picture_size = 0.0f);
+
 /// A square button with an icon, as the chat's in the bottom left and the
 /// windows' in the bottom right are, drawn by DrawButtonFace in the square the
 /// radius reaches, red, lit while what it opens is open.
@@ -157,9 +193,8 @@ void DrawSlotIcon(ImDrawList* draw, ImVec2 min, ImVec2 max, const char* icon,
 /// icon in a slot of the size, where the mouse took hold of it.
 void DrawDragged(const char* icon, ImU32 color, float size, ImVec2 grab);
 
-/// The screens before the world: the dark of a fire gone low, red at the
-/// bottom, with embers rising through it, and darker at the edges. Time is in
-/// seconds, which the embers rise by.
+/// The screens before the world, the dark of a fire gone low with embers
+/// rising through it. Time is in seconds, which the embers rise by.
 void DrawBackdrop(ImDrawList* draw, ImVec2 size, float time);
 
 }  // namespace nanommo

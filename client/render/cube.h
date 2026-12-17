@@ -26,6 +26,9 @@ struct Cube {
   /// Floats above where it is, bobbing, turning, and flipping over now and
   /// then, at moments of its own.
   bool drifts = false;
+  /// Light of its own, added to what falls on it, so that it shows in the
+  /// dark, as a gate's crystals do: 0 for none.
+  float glow = 0.0f;
   /// A texture in place of the plain white one, such as a lobby's cobbles,
   /// repeated each `tile` metres.
   Texture2D texture{};

@@ -587,6 +587,80 @@ void DrawRose(ImDrawList* draw, ImVec2 centre, float radius, float heading) {
 
 }  // namespace
 
+namespace {
+
+// A grid over the land, a line a whole number of metres apart, as a chart's,
+// spaced so that four to eight of them cross what's seen, with each line's
+// metres at its end along the top and the left, the lines or their metres,
+// which go over the frame's shade. Returns the metres between two lines.
+float DrawGrid(ImDrawList* draw, ImVec2 min, ImVec2 max, const View& view,
+               float seen, bool labels) {
+  float step = 10.0f;
+  for (const float each : {10.0f, 25.0f, 50.0f, 100.0f, 200.0f, 250.0f, 500.0f,
+                           1000.0f, 2000.0f}) {
+    step = each;
+    if (2.0f * seen / each <= 8.0f) {
+      break;
+    }
+  }
+  const ImU32 line = Faded(colors::kGoldLight, 0.14f);
+  const ImU32 label = Faded(colors::kPaper, 0.75f);
+  ImFont* font = GetFonts().bold;
+  const float size = Ui(11.0f);
+  const float thin = std::max(1.0f, Ui(1.0f));
+  draw->PushClipRect(min, max, true);
+  for (float x = std::ceil((view.centre.x - seen) / step) * step;
+       x <= view.centre.x + seen; x += step) {
+    const float at = view.origin.x + (x - view.centre.x) * view.scale;
+    if (!labels) {
+      draw->AddLine({at, min.y}, {at, max.y}, line, thin);
+      continue;
+    }
+    const std::string text = absl::StrCat(static_cast<int>(std::lround(x)));
+    DrawShadowedText(draw, font, size, {at + Ui(3.0f), min.y + Ui(2.0f)}, label,
+                     text.c_str());
+  }
+  for (float z = std::ceil((view.centre.z - seen) / step) * step;
+       z <= view.centre.z + seen; z += step) {
+    const float at = view.origin.y + (z - view.centre.z) * view.scale;
+    if (!labels) {
+      draw->AddLine({min.x, at}, {max.x, at}, line, thin);
+      continue;
+    }
+    const std::string text = absl::StrCat(static_cast<int>(std::lround(z)));
+    DrawShadowedText(draw, font, size, {min.x + Ui(3.0f), at + Ui(1.0f)}, label,
+                     text.c_str());
+  }
+  draw->PopClipRect();
+  return step;
+}
+
+// The land's edges darkening into the panel, as an old chart's do.
+void DrawShade(ImDrawList* draw, ImVec2 min, ImVec2 max) {
+  const float fade = Ui(22.0f);
+  const ImU32 dark = Faded(IM_COL32(20, 9, 11, 255), 0.85f);
+  const ImU32 clear = Faded(IM_COL32(20, 9, 11, 255), 0.0f);
+  draw->AddRectFilledMultiColor(min, {max.x, min.y + fade}, dark, dark, clear,
+                                clear);
+  draw->AddRectFilledMultiColor({min.x, max.y - fade}, max, clear, clear, dark,
+                                dark);
+  draw->AddRectFilledMultiColor(min, {min.x + fade, max.y}, dark, clear, clear,
+                                dark);
+  draw->AddRectFilledMultiColor({max.x - fade, min.y}, max, clear, dark, dark,
+                                clear);
+}
+
+// The land's frame, a thin line of brass a little way out from its edges.
+void DrawFrame(ImDrawList* draw, ImVec2 min, ImVec2 max) {
+  const float out = Ui(4.0f);
+  draw->AddRect({min.x - out, min.y - out}, {max.x + out, max.y + out},
+                colors::kBrass, 0.0f, 0, std::max(1.0f, Ui(1.2f)));
+  draw->AddRect(min, max, Faded(colors::kNight, 0.9f), 0.0f, 0,
+                std::max(1.0f, Ui(1.0f)));
+}
+
+}  // namespace
+
 std::optional<Place> LandMap::DrawMap(const std::vector<Figure>& figures,
                                       uint32_t target,
                                       std::optional<Vector3> destination,
@@ -600,8 +674,11 @@ std::optional<Place> LandMap::DrawMap(const std::vector<Figure>& figures,
   // In the middle of the screen at first, and then wherever it's dragged to.
   ImGui::SetNextWindowPos({screen.x / 2, screen.y / 2}, ImGuiCond_FirstUseEver,
                           {0.5f, 0.5f});
-  const float edge = Ui(2.0f);
-  ImGui::SetNextWindowSize({size + 2.0f * edge, size + Ui(40.0f)},
+  // The land sits inset in the panel, in a frame, as a chart is, over a strip
+  // with where you are and the scale.
+  const float edge = Ui(16.0f);
+  const float footer = Ui(30.0f);
+  ImGui::SetNextWindowSize({size + 2.0f * edge, size + Ui(40.0f) + footer},
                            ImGuiCond_FirstUseEver);
   // Translators: $0 is the land's name, which this makes a title.
   const std::string title = absl::StrCat(
@@ -609,9 +686,8 @@ std::optional<Place> LandMap::DrawMap(const std::vector<Figure>& figures,
   BeginPanel(title.c_str(), open,
              ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoScrollWithMouse |
                  ImGuiWindowFlags_NoSavedSettings);
-  // The land fills the window under its title, from edge to edge.
   const float top = ImGui::GetCursorPosY();
-  ImGui::SetWindowSize({size + 2.0f * edge, top + size + edge});
+  ImGui::SetWindowSize({size + 2.0f * edge, top + size + footer});
   ImGui::SetCursorPos({edge, top});
   // The land's a button, which keeps a click on it, to walk there, from
   // dragging the window as a click on the rest of it does.
@@ -639,20 +715,14 @@ std::optional<Place> LandMap::DrawMap(const std::vector<Figure>& figures,
   const auto part = [&](float metres) {
     return (metres + half_) / (2.0f * half_);
   };
-  // Its bottom corners are cut off, as the window's are.
-  const float cut = Ui(9.0f);
   const ImVec2 first{part(middle_.x - seen), part(middle_.z - seen)};
   const ImVec2 last{part(middle_.x + seen), part(middle_.z + seen)};
-  const float across = (last.x - first.x) * cut / size;
-  const float down = last.y - (last.y - first.y) * cut / size;
-  const auto texture = static_cast<ImTextureID>(texture_.id);
-  draw->AddImage(texture, min, {max.x, max.y - cut}, first, {last.x, down});
-  draw->AddImageQuad(texture, {min.x, max.y - cut}, {max.x, max.y - cut},
-                     {max.x - cut, max.y}, {min.x + cut, max.y},
-                     {first.x, down}, {last.x, down}, {last.x - across, last.y},
-                     {first.x + across, last.y});
+  draw->AddImage(static_cast<ImTextureID>(texture_.id), min, max, first, last);
   const View view{
       .centre = middle_, .origin = origin, .scale = size / (2.0f * seen)};
+  const float step = DrawGrid(draw, min, max, view, seen, false);
+  DrawShade(draw, min, max);
+  DrawGrid(draw, min, max, view, seen, true);
   std::optional<Place> clicked;
   if (hovered) {
     ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
@@ -664,17 +734,39 @@ std::optional<Place> LandMap::DrawMap(const std::vector<Figure>& figures,
   draw->PushClipRect(min, max, true);
   DrawMarkers(draw, view, land_, figures, target, destination, standards);
   draw->PopClipRect();
-  // Where you are, in metres, in the map's bottom left corner.
+  DrawFrame(draw, min, max);
+  // Under the land, where you are, in metres, on the left, and a bar as long
+  // as a square of the grid on the right, with how far it is.
+  const float row = max.y + footer / 2.0f;
+  ImFont* bold = GetFonts().bold;
+  const float text_size = Ui(14.0f);
   if (const auto you = std::ranges::find_if(figures, &Figure::you);
       you != figures.end()) {
     const std::string place =
-        absl::StrCat(static_cast<int>(std::lround(you->position.x)), ", ",
-                     static_cast<int>(std::lround(you->position.z)));
-    const float place_size = Ui(15.0f);
-    DrawShadowedText(draw, GetFonts().bold, place_size,
-                     {min.x + Ui(12.0f), max.y - place_size - Ui(8.0f)},
-                     colors::kPaper, place.c_str());
+        absl::StrCat("x ", static_cast<int>(std::lround(you->position.x)),
+                     "   z ", static_cast<int>(std::lround(you->position.z)));
+    const ImVec2 extent =
+        bold->CalcTextSizeA(text_size, FLT_MAX, 0.0f, place.c_str());
+    DrawShadowedText(draw, bold, text_size,
+                     {min.x + Ui(2.0f), row - extent.y / 2.0f}, colors::kMuted,
+                     place.c_str());
   }
+  const std::string metres =
+      absl::Substitute(Tr("$0 m"), static_cast<int>(std::lround(step)));
+  const ImVec2 extent =
+      bold->CalcTextSizeA(text_size, FLT_MAX, 0.0f, metres.c_str());
+  const float bar = step * view.scale;
+  const float bar_right = max.x - Ui(2.0f);
+  const float bar_left = bar_right - bar;
+  const float thin = std::max(1.0f, Ui(1.2f));
+  draw->AddLine({bar_left, row}, {bar_right, row}, colors::kGoldDark, thin);
+  for (const float x : {bar_left, bar_right}) {
+    draw->AddLine({x, row - Ui(4.0f)}, {x, row + Ui(4.0f)}, colors::kGoldDark,
+                  thin);
+  }
+  DrawShadowedText(draw, bold, text_size,
+                   {bar_left - Ui(8.0f) - extent.x, row - extent.y / 2.0f},
+                   colors::kMuted, metres.c_str());
   DrawRose(draw, {max.x - Ui(52.0f), min.y + Ui(52.0f)}, Ui(24.0f), heading);
   EndPanel();
   return clicked;

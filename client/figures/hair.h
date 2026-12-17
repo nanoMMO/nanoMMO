@@ -15,7 +15,8 @@ namespace nanommo {
 /// its radius 1, x to the figure's left, y up and z forward.
 struct Grown {
   std::vector<Vector3> points;
-  /// Out of the hair at each point, smooth, for the outline.
+  /// Out of the hair at each point, smooth, which says which side of each
+  /// triangle is outside.
   std::vector<Vector3> normals;
   std::vector<std::array<int, 3>> triangles;
   /// How light each triangle is, from 0 to 1, as a share of the hair's

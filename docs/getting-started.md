@@ -139,9 +139,9 @@ The client logs in at `localhost` over three screens.
 
 | Screen | Do |
 |---|---|
-| Login | A name and a password, then Make an account the first time, and Log in after |
+| Login | A name and a password, then Register the first time, and Log in after |
 | Choose a world | Ember, with the arrow keys and Enter, or a click |
-| Characters | Create adventurer, which an account without characters goes straight to. A name, a build, a skin and hair, then Create, and Enter the world |
+| Characters | Create adventurer, which an account without characters goes straight to. A name, a build, a skin and hair, then Create, and Enter the world. A right click on a character deletes them, after Delete is clicked again |
 
 On a computer these keys play it, and Help (H) lists them in the game too.
 
@@ -163,6 +163,7 @@ On a computer these keys play it, and Help (H) lists them in the game too.
 | T | The quests |
 | G | The guild |
 | K | Crafting |
+| P | Skills, which are dragged from there onto the hotbar |
 | H | Help |
 | O | Settings |
 | Enter | The chat, with `/g` and a space first for the guild |
@@ -246,7 +247,7 @@ scp you@192.168.1.20:nanoMMO/tls/ca.crt ~/.config/nanommo/authorities/server-192
 | `could not determine a constructor for the tag '!override'` | Compose 1, from `apt install docker-compose` | `sudo apt install docker-compose-v2`, and `docker compose`, with a space |
 | `address already in use`, or `port is already allocated` | Another process holds one of the ports | `scripts/doctor.sh` says which |
 | Renderer, Sea and other client tests fail, and `DISPLAY` is missing | The machine has no screen | `xvfb-run -a ctest --preset release` |
-| `No worlds are up.` | No world has registered with Consul | Start `nanommo_server`, then Refresh |
+| `No worlds are up.` | No world has registered with Consul | Start `nanommo_server`, which the list shows within five seconds |
 | `its certificate doesn't name 192.168.1.20` | The certificate lacks the requested address | `scripts/certificates.sh tls 192.168.1.20` on the server, then restart the servers |
 | `its certificate has expired` | Server certificates last 825 days | `scripts/certificates.sh` on the server, then restart the servers |
 | `its certificate isn't from the authority we trust` | The client has another clone's `ca.crt` | Copy the server's `tls/ca.crt` into the authorities folder as `server-<address>_7778.pem`, as in step 6 |

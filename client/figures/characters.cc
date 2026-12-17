@@ -203,9 +203,6 @@ Characters::Characters(const rig::Rig& rig, const monsters::Body& body,
   // The body first, which the death keeps out of the ground, as a person's.
   const std::vector<figures::Part> parts = Unfold(body.parts());
   nanommo::Dress(character.model, parts, 1.0f);
-  character.hull = character.model;
-  character.hull.meshes = static_cast<Mesh*>(MemAlloc(sizeof(Mesh)));
-  character.hull.meshes[0] = Hull(character.model, parts, 1.0f);
   character.dressed = true;
   character.clips = Bake(rig, character.model, &character.clip_count);
   if (character.clip_count < 4) {
@@ -250,16 +247,11 @@ void Characters::Ready(Character& character, Shader shader) {
 void Characters::Dress(Character& character, const figures::Figures& figures,
                        const std::vector<figures::Part>& body,
                        const std::vector<figures::Part>& hair_body) {
-  character.hull = character.model;
   if (body.empty()) {
     return;
   }
   const float metre = 1.0f / character.scale;
   nanommo::Dress(character.model, body, metre);
-  // The hull shares the model's bones, so the clips pose it too.
-  character.hull = character.model;
-  character.hull.meshes = static_cast<Mesh*>(MemAlloc(sizeof(Mesh)));
-  character.hull.meshes[0] = Hull(character.model, body, metre);
   for (int i = 0; i < figures.hairs_size(); ++i) {
     const figures::Hair& style = figures.hairs(i);
     if (style.parts().empty() && !style.has_locks()) {
@@ -267,18 +259,12 @@ void Characters::Dress(Character& character, const figures::Figures& figures,
     }
     // Copies of the model, with the hair for their meshes, so they move with
     // its bones.
-    Garment hair{.model = character.model, .hull = character.model};
+    Garment hair{.model = character.model};
     hair.model.meshes = static_cast<Mesh*>(MemAlloc(sizeof(Mesh)));
-    hair.hull.meshes = static_cast<Mesh*>(MemAlloc(sizeof(Mesh)));
-    if (style.has_locks()) {
-      std::tie(hair.model.meshes[0], hair.hull.meshes[0]) =
-          GrowHair(character.model, hair_body, style.locks(), metre);
-
-    } else {
-      const std::vector<figures::Part> parts = Unfold(style.parts());
-      hair.model.meshes[0] = Parts(character.model, parts, metre);
-      hair.hull.meshes[0] = Hull(character.model, parts, metre);
-    }
+    hair.model.meshes[0] =
+        style.has_locks()
+            ? GrowHair(character.model, hair_body, style.locks(), metre)
+            : Parts(character.model, Unfold(style.parts()), metre);
     character.hairs[i] = hair;
   }
   character.dressed = true;
@@ -297,18 +283,10 @@ void Characters::Unload(Character& character) {
   for (auto& [id, garment] : character.garments) {
     UnloadMesh(garment.model.meshes[0]);
     MemFree(garment.model.meshes);
-    UnloadMesh(garment.hull.meshes[0]);
-    MemFree(garment.hull.meshes);
   }
   for (auto& [i, hair] : character.hairs) {
     UnloadMesh(hair.model.meshes[0]);
     MemFree(hair.model.meshes);
-    UnloadMesh(hair.hull.meshes[0]);
-    MemFree(hair.hull.meshes);
-  }
-  if (character.dressed) {
-    UnloadMesh(character.hull.meshes[0]);
-    MemFree(character.hull.meshes);
   }
   UnloadModelAnimations(character.clips, character.clip_count);
   UnloadModel(character.model);
@@ -417,14 +395,10 @@ void Characters::Wear(uint32_t id, const items::Look& look, items::Slot slot) {
     const float metre = 1.0f / character.scale;
     // Copies of the model, with the item's parts for meshes, so they move
     // with its bones.
-    Garment garment{.model = character.model,
-                    .hull = character.model,
-                    .dyed = look.dyed(),
-                    .slot = slot};
+    Garment garment{
+        .model = character.model, .dyed = look.dyed(), .slot = slot};
     garment.model.meshes = static_cast<Mesh*>(MemAlloc(sizeof(Mesh)));
     garment.model.meshes[0] = Parts(character.model, parts, metre);
-    garment.hull.meshes = static_cast<Mesh*>(MemAlloc(sizeof(Mesh)));
-    garment.hull.meshes[0] = Hull(character.model, parts, metre);
     character.garments[id] = garment;
   }
 }
@@ -570,33 +544,27 @@ std::optional<std::pair<Vector3, Vector3>> Characters::Blade(
                    Vector3Transform(held->second.tip, world)};
 }
 
-void Characters::Draw(const Figure& figure, Color color,
-                      const Outline* outline) const {
+void Characters::Draw(const Figure& figure, Color color) const {
   const Character& character = For(figure);
   PoseAs(character, figure);
   const Matrix placed = Placed(character, figure);
   // A blow just landed lights it up.
   const float flash = figure.flash * kFlash;
   SetShaderValue(shader_, emission_, &flash, SHADER_UNIFORM_FLOAT);
-  // Each with its outline first, at the figure's place, its turn and its
-  // scale.
-  auto draw = [&](Model model, const Model& hull, Color tint) {
-    if (outline != nullptr) {
-      DrawOutline(hull, placed, outline->skinned);
-    }
+  // Each at the figure's place, its turn and its scale.
+  auto draw = [&](Model model, Color tint) {
     model.transform = MatrixMultiply(model.transform, placed);
     DrawModel(model, {0.0f, 0.0f, 0.0f}, 1.0f, tint);
   };
   if (figure.body && (!character.dressed || character.tinted)) {
-    draw(character.model, character.hull, color);
+    draw(character.model, color);
   } else if (figure.body) {
     const Features features =
         figure.features ? *figure.features : FeaturesOf(figures_, figure.id);
-    draw(character.model, character.hull, GetColor(features.skin));
+    draw(character.model, GetColor(features.skin));
     const auto hair = character.hairs.find(features.hair);
     if (hair != character.hairs.end()) {
-      draw(hair->second.model, hair->second.hull,
-           GetColor(features.hair_color));
+      draw(hair->second.model, GetColor(features.hair_color));
     }
   }
   // What it wears has colours of its own, over the figure's, or takes on
@@ -606,8 +574,7 @@ void Characters::Draw(const Figure& figure, Color color,
   for (const uint32_t item : figure.wearing) {
     const auto worn = character.garments.find(item);
     if (worn != character.garments.end()) {
-      draw(worn->second.model, worn->second.hull,
-           worn->second.dyed ? color : WHITE);
+      draw(worn->second.model, worn->second.dyed ? color : WHITE);
       body = body || worn->second.slot == items::SLOT_BODY;
       legs = legs || worn->second.slot == items::SLOT_LEGS;
     }
@@ -619,8 +586,7 @@ void Characters::Draw(const Figure& figure, Color color,
          {std::pair{kPlainShirt, !body}, std::pair{kPlainTrousers, !legs}}) {
       const auto worn = character.garments.find(plain);
       if (bare && worn != character.garments.end()) {
-        draw(worn->second.model, worn->second.hull,
-             worn->second.dyed ? color : WHITE);
+        draw(worn->second.model, worn->second.dyed ? color : WHITE);
       }
     }
   }
@@ -629,9 +595,6 @@ void Characters::Draw(const Figure& figure, Color color,
   auto hold = [&](const Weapon& item, int hand, const Matrix& grip) {
     Model weapon = item.model;
     weapon.transform = MatrixMultiply(InHand(character, hand, grip), placed);
-    if (outline != nullptr) {
-      DrawOutline(weapon, MatrixIdentity(), outline->still);
-    }
     DrawModel(weapon, {0.0f, 0.0f, 0.0f}, 1.0f, WHITE);
   };
   const auto held = weapons_.find(WeaponOf(figure));

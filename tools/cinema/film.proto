@@ -215,8 +215,7 @@ message Shot {
 
 message Film {
   repeated Shot shots = 1;
-  // Cel shading's bands and outlines, as a player can turn them on in the
-  // settings. A film looks as the game does as it starts, without them,
-  // unless it says so, as the trailer does.
-  bool cel_shading = 2;
+  // Cel shading's, which the game no longer has, though older films set it.
+  reserved 2;
+  reserved "cel_shading";
 }

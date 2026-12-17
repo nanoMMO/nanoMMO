@@ -110,7 +110,7 @@ class Frames {
       const std::function<bool()>& done = [] { return false; }) {
     for (float y = 300.0f; y < 720.0f; y += 6.0f) {
       for (const bool down : {false, true, false}) {
-        if (Built built = Frame(build, {640.0f, y}, down)) {
+        if (Built built = Frame(build, {600.0f, y}, down)) {
           return built;
         }
         if (done()) {

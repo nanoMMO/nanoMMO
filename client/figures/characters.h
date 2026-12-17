@@ -14,7 +14,6 @@
 
 #include "client/figures/animator.h"
 #include "client/figures/moves.h"
-#include "client/render/outline.h"
 #include "client/sound/soundscape.h"
 #include "common/content/figures.pb.h"
 #include "common/content/items.pb.h"
@@ -67,13 +66,13 @@ class Characters {
   /// Keeps the skill's move, for the players who use it.
   void Learn(uint32_t skill, const skills::Look& look);
 
-  /// Draws the figure, posed, with what it wears and its weapon, and with an
-  /// outline, when it's given one: a model in the colour, and a player's
-  /// figure in their skin, with their hair, and what's dyed in the colour.
-  void Draw(const Figure& figure, Color color, const Outline* outline) const;
+  /// Draws the figure, posed, with what it wears and its weapon, a model in
+  /// the colour, and a player's figure in their skin, with their hair, and
+  /// what's dyed in the colour.
+  void Draw(const Figure& figure, Color color) const;
 
-  /// The figure as it was, see-through and lit in the colour, without an
-  /// outline: one of the copies a fast move leaves behind it. Drawn after
+  /// The figure as it was, see-through and lit in the colour, one of the
+  /// copies a fast move leaves behind it. Drawn after
   /// what's solid, as it doesn't hide what's behind it.
   void DrawGhost(const Figure& figure, Color color) const;
 
@@ -88,10 +87,9 @@ class Characters {
 
  private:
   /// Something over the figure, such as the hair or what it wears, as a model
-  /// and its hull, which share the character's bones.
+  /// that shares the character's bones.
   struct Garment {
     Model model;
-    Model hull;
     /// Drawn in the player's colour, rather than its own.
     bool dyed = false;
     items::Slot slot = items::SLOT_NONE;
@@ -99,9 +97,6 @@ class Characters {
 
   struct Character {
     Model model;
-    /// What the outline draws: the model, or a figure's hull, on the
-    /// model's bones.
-    Model hull;
     bool dressed = false;
     /// The build it was made in, which its garments thicken by.
     std::optional<rig::Build> build;
@@ -135,7 +130,7 @@ class Characters {
   /// come down, and draws it with the shader.
   static void Ready(Character& character, Shader shader);
 
-  /// Puts the body on the character, its hull, and each way to wear the
+  /// Puts the body on the character, and each way to wear the
   /// hair, which keeps out of the hair's body.
   static void Dress(Character& character, const figures::Figures& figures,
                     const std::vector<figures::Part>& body,

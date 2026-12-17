@@ -181,23 +181,19 @@ msgid "$0, rolled"
 msgstr ""
 
 #: client/ui/bag_window.cc
-msgid "Use: heals $0, one every $1 s"
+msgid "Heals $0, one every $1 s"
 msgstr ""
 
 #: client/ui/bag_window.cc
-msgid "Use: heals $0"
+msgid "Heals $0"
 msgstr ""
 
 #: client/ui/bag_window.cc
-msgid "Use: $0 for $1 s, one every $2 s"
+msgid "$0 for $1 s, one every $2 s"
 msgstr ""
 
 #: client/ui/bag_window.cc
-msgid "Use: $0 for $1 s"
-msgstr ""
-
-#: client/ui/bag_window.cc
-msgid "Stacks up to $0"
+msgid "$0 for $1 s"
 msgstr ""
 
 #: client/ui/bag_window.cc
@@ -424,7 +420,7 @@ msgctxt "compass"
 msgid "NW"
 msgstr ""
 
-#: client/ui/compass.cc
+#: client/ui/compass.cc client/ui/map.cc
 msgid "$0 m"
 msgstr ""
 
@@ -854,14 +850,6 @@ msgstr ""
 msgid "Swear"
 msgstr ""
 
-#: client/ui/hotbar.cc client/ui/trainer_window.cc
-msgid "Learn"
-msgstr ""
-
-#: client/ui/hotbar.cc
-msgid "Lv $0"
-msgstr ""
-
 #: client/ui/hotbar.cc
 msgid "A swing of what you hold."
 msgstr ""
@@ -899,15 +887,11 @@ msgid "Password"
 msgstr ""
 
 #: client/ui/login_screen.cc
-msgid "Server"
-msgstr ""
-
-#: client/ui/login_screen.cc
 msgid "Log in"
 msgstr ""
 
 #: client/ui/login_screen.cc
-msgid "Make an account"
+msgid "Register"
 msgstr ""
 
 #: client/ui/login_screen.cc
@@ -998,15 +982,11 @@ msgid "No worlds are up."
 msgstr ""
 
 #: client/ui/login_screen.cc
-msgid "Start nanommo_server, then Refresh."
+msgid "Start nanommo_server, and it shows here."
 msgstr ""
 
 #: client/ui/login_screen.cc client/ui/menu.cc
 msgid "Log out"
-msgstr ""
-
-#: client/ui/login_screen.cc
-msgid "Refresh"
 msgstr ""
 
 #: client/ui/login_screen.cc
@@ -1023,11 +1003,11 @@ msgid "Level $0, $1"
 msgstr ""
 
 #: client/ui/login_screen.cc
-msgid "Nobody yet."
+msgid "Delete"
 msgstr ""
 
 #: client/ui/login_screen.cc
-msgid "Create adventurer"
+msgid "Nobody yet."
 msgstr ""
 
 #: client/ui/login_screen.cc
@@ -1035,11 +1015,11 @@ msgid "$0 is the most a world has room for."
 msgstr ""
 
 #: client/ui/login_screen.cc
-msgid "Enter the world"
+msgid "Create adventurer"
 msgstr ""
 
 #: client/ui/login_screen.cc
-msgid "Delete"
+msgid "Enter the world"
 msgstr ""
 
 #: client/ui/login_screen.cc
@@ -1175,6 +1155,10 @@ msgid "Your guild"
 msgstr ""
 
 #: client/ui/menu.cc
+msgid "Your skills"
+msgstr ""
+
+#: client/ui/menu.cc
 msgid "Settings"
 msgstr ""
 
@@ -1288,6 +1272,10 @@ msgstr ""
 
 #: client/ui/menu.cc
 msgid "Back to the game"
+msgstr ""
+
+#: client/ui/menu.cc client/ui/skills_window.cc
+msgid "Skills"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -1411,10 +1399,6 @@ msgid "Bloom"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "Cel shading"
-msgstr ""
-
-#: client/ui/menu.cc
 msgid "Shadows"
 msgstr ""
 
@@ -1456,6 +1440,10 @@ msgstr ""
 
 #: client/ui/menu.cc
 msgid "Guild (G)"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Skills (P)"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -1504,15 +1492,7 @@ msgid "Turn it in"
 msgstr ""
 
 #: client/ui/quest_window.cc
-msgid "On"
-msgstr ""
-
-#: client/ui/quest_window.cc
 msgid "None yet."
-msgstr ""
-
-#: client/ui/quest_window.cc
-msgid "Someone with a ! over them has a quest for you."
 msgstr ""
 
 #: client/ui/quest_window.cc
@@ -1542,6 +1522,14 @@ msgstr ""
 #. How many they've killed, of so many of a kind of monster, such as 3 Skeletons.
 #: client/ui/quest_window.cc
 msgid "$0 / $1, done"
+msgstr ""
+
+#: client/ui/skills_window.cc
+msgid "Trainers teach skills, and they go here."
+msgstr ""
+
+#: client/ui/skills_window.cc
+msgid "New"
 msgstr ""
 
 #: client/ui/talk_window.cc
@@ -1594,6 +1582,10 @@ msgstr ""
 
 #: client/ui/trainer_window.cc
 msgid "Known"
+msgstr ""
+
+#: client/ui/trainer_window.cc
+msgid "Learn"
 msgstr ""
 
 #: server/login/accounts.cc

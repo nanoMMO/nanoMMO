@@ -189,24 +189,20 @@ msgid "$0, rolled"
 msgstr "$0, la noroc"
 
 #: client/ui/bag_window.cc
-msgid "Use: heals $0, one every $1 s"
-msgstr "Folosire: vindecă $0, câte una la $1 s"
+msgid "Heals $0, one every $1 s"
+msgstr "Vindecă $0, câte una la $1 s"
 
 #: client/ui/bag_window.cc
-msgid "Use: heals $0"
-msgstr "Folosire: vindecă $0"
+msgid "Heals $0"
+msgstr "Vindecă $0"
 
 #: client/ui/bag_window.cc
-msgid "Use: $0 for $1 s, one every $2 s"
-msgstr "Folosire: $0 timp de $1 s, câte una la $2 s"
+msgid "$0 for $1 s, one every $2 s"
+msgstr "$0 timp de $1 s, câte una la $2 s"
 
 #: client/ui/bag_window.cc
-msgid "Use: $0 for $1 s"
-msgstr "Folosire: $0 timp de $1 s"
-
-#: client/ui/bag_window.cc
-msgid "Stacks up to $0"
-msgstr "Până la $0 într-un loc"
+msgid "$0 for $1 s"
+msgstr "$0 timp de $1 s"
 
 #: client/ui/bag_window.cc
 msgid "Empty"
@@ -436,7 +432,7 @@ msgctxt "compass"
 msgid "NW"
 msgstr "NV"
 
-#: client/ui/compass.cc
+#: client/ui/compass.cc client/ui/map.cc
 msgid "$0 m"
 msgstr "$0 m"
 
@@ -871,14 +867,6 @@ msgstr "E pentru totdeauna: fără ieșire din $0 și fără jurământ față d
 msgid "Swear"
 msgstr "Jurământ"
 
-#: client/ui/hotbar.cc client/ui/trainer_window.cc
-msgid "Learn"
-msgstr "Învățare"
-
-#: client/ui/hotbar.cc
-msgid "Lv $0"
-msgstr "Nv. $0"
-
 #: client/ui/hotbar.cc
 msgid "A swing of what you hold."
 msgstr "O lovitură cu ce e în mână."
@@ -916,16 +904,12 @@ msgid "Password"
 msgstr "Parolă"
 
 #: client/ui/login_screen.cc
-msgid "Server"
-msgstr "Server"
-
-#: client/ui/login_screen.cc
 msgid "Log in"
 msgstr "Conectare"
 
 #: client/ui/login_screen.cc
-msgid "Make an account"
-msgstr "Cont nou"
+msgid "Register"
+msgstr "Înregistrare"
 
 #: client/ui/login_screen.cc
 msgid "Server host"
@@ -1016,16 +1000,12 @@ msgid "No worlds are up."
 msgstr "Nu e pornită nicio lume."
 
 #: client/ui/login_screen.cc
-msgid "Start nanommo_server, then Refresh."
-msgstr "Se pornește nanommo_server, apoi se apasă Reîncărcare."
+msgid "Start nanommo_server, and it shows here."
+msgstr "Odată pornit, nanommo_server apare aici."
 
 #: client/ui/login_screen.cc client/ui/menu.cc
 msgid "Log out"
 msgstr "Deconectare"
-
-#: client/ui/login_screen.cc
-msgid "Refresh"
-msgstr "Reîncărcare"
 
 #: client/ui/login_screen.cc
 msgid "$0 has other content than this client, so they can't play together."
@@ -1041,24 +1021,24 @@ msgid "Level $0, $1"
 msgstr "Nivelul $0, $1"
 
 #: client/ui/login_screen.cc
-msgid "Nobody yet."
-msgstr "Nimeni încă."
+msgid "Delete"
+msgstr "Ștergere"
 
 #: client/ui/login_screen.cc
-msgid "Create adventurer"
-msgstr "Creare aventurier"
+msgid "Nobody yet."
+msgstr "Nimeni încă."
 
 #: client/ui/login_screen.cc
 msgid "$0 is the most a world has room for."
 msgstr "Într-o lume încap cel mult $0."
 
 #: client/ui/login_screen.cc
-msgid "Enter the world"
-msgstr "Intrare în lume"
+msgid "Create adventurer"
+msgstr "Creare aventurier"
 
 #: client/ui/login_screen.cc
-msgid "Delete"
-msgstr "Ștergere"
+msgid "Enter the world"
+msgstr "Intrare în lume"
 
 #: client/ui/login_screen.cc
 msgid "Delete $0 for good?"
@@ -1193,6 +1173,10 @@ msgid "Your guild"
 msgstr "Breasla"
 
 #: client/ui/menu.cc
+msgid "Your skills"
+msgstr "Abilitățile"
+
+#: client/ui/menu.cc
 msgid "Settings"
 msgstr "Setări"
 
@@ -1307,6 +1291,10 @@ msgstr "Meniu"
 #: client/ui/menu.cc
 msgid "Back to the game"
 msgstr "Înapoi în joc"
+
+#: client/ui/menu.cc client/ui/skills_window.cc
+msgid "Skills"
+msgstr "Abilități"
 
 #: client/ui/menu.cc
 msgid "Map"
@@ -1430,12 +1418,6 @@ msgstr "„Background Music” de Pavel Bekirov, de pe Pixabay"
 msgid "Bloom"
 msgstr "Strălucire"
 
-# To check: cel shading draws outlines and flat shades, like a cartoon; or
-# keep "Cel shading"?
-#: client/ui/menu.cc
-msgid "Cel shading"
-msgstr "Stil de desen animat"
-
 #: client/ui/menu.cc
 msgid "Shadows"
 msgstr "Umbre"
@@ -1479,6 +1461,10 @@ msgstr "Misiuni (T)"
 #: client/ui/menu.cc
 msgid "Guild (G)"
 msgstr "Breaslă (G)"
+
+#: client/ui/menu.cc
+msgid "Skills (P)"
+msgstr "Abilități (P)"
 
 # To check: or "Făurire"?
 #: client/ui/menu.cc
@@ -1531,16 +1517,8 @@ msgid "Turn it in"
 msgstr "Predau misiunea"
 
 #: client/ui/quest_window.cc
-msgid "On"
-msgstr "În curs"
-
-#: client/ui/quest_window.cc
 msgid "None yet."
 msgstr "Niciuna încă."
-
-#: client/ui/quest_window.cc
-msgid "Someone with a ! over them has a quest for you."
-msgstr "Cine are un ! deasupra are o misiune de oferit."
 
 #: client/ui/quest_window.cc
 msgid "someone"
@@ -1570,6 +1548,14 @@ msgstr "Renunțare la „$0”? Uciderile făcute pentru ea se pierd."
 #: client/ui/quest_window.cc
 msgid "$0 / $1, done"
 msgstr "$0 / $1, gata"
+
+#: client/ui/skills_window.cc
+msgid "Trainers teach skills, and they go here."
+msgstr "Abilitățile învățate de la antrenori apar aici."
+
+#: client/ui/skills_window.cc
+msgid "New"
+msgstr "Nou"
 
 #: client/ui/talk_window.cc
 msgid "Give me a few words, and I'll tell you a story."
@@ -1623,6 +1609,10 @@ msgstr "Acestea se învață de la mine, fiecare la vremea ei."
 #: client/ui/trainer_window.cc
 msgid "Known"
 msgstr "Învățată"
+
+#: client/ui/trainer_window.cc
+msgid "Learn"
+msgstr "Învățare"
 
 #: server/login/accounts.cc
 msgid "Names are 3 to 16 characters long."
@@ -3615,6 +3605,32 @@ msgstr "Puternic"
 msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"
+
+#~ msgid "Stacks up to $0"
+#~ msgstr "Până la $0 într-un loc"
+
+#~ msgid "Lv $0"
+#~ msgstr "Nv. $0"
+
+#~ msgid "Server"
+#~ msgstr "Server"
+
+#~ msgid "Make an account"
+#~ msgstr "Cont nou"
+
+#~ msgid "Refresh"
+#~ msgstr "Reîncărcare"
+
+# To check: cel shading draws outlines and flat shades, like a cartoon; or
+# keep "Cel shading"?
+#~ msgid "Cel shading"
+#~ msgstr "Stil de desen animat"
+
+#~ msgid "On"
+#~ msgstr "În curs"
+
+#~ msgid "Someone with a ! over them has a quest for you."
+#~ msgstr "Cine are un ! deasupra are o misiune de oferit."
 
 # Without "în": the land's name has its article, as a title, and "în Pajiștile" isn't Romanian.
 #~ msgid "Level $0, in the $1"

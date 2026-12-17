@@ -7,6 +7,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <vector>
 
 #include "client/app/app.h"
 #include "client/figures/combat_text.h"
@@ -79,10 +80,12 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
     DrawBossBar(*boss, content_.monsters, layout.boss_bar,
                 layout.touch ? 0.0f : bar);
   }
-  // With the skills the player's designed, once they know them.
-  if (hotbar_.Know(content_.skills, world)) {
-    hotbar_.Arrange(settings_.ui.hotbar);
+  // A skill learnt, from a trainer or of the player's design, opens the
+  // window that has it, to drag onto the bar.
+  if (const std::vector<uint32_t> fresh = hotbar_.Know(world); !fresh.empty()) {
+    windows_.skills.Open(fresh);
   }
+  windows_.skills.Build(hotbar_, world);
   // Along the bottom on a computer, and round the attack button on a touch
   // screen.
   if (const std::optional<uint32_t> skill =

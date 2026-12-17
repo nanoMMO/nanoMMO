@@ -34,12 +34,9 @@ T* Copy(const std::vector<T>& values) {
 }
 
 // Triangles that share no corners, like the ground's, so each is lit flat,
-// with each corner bound to one bone. For the outline, each corner has the
-// shape's smooth normal instead.
+// with each corner bound to one bone.
 class Builder {
  public:
-  explicit Builder(bool smooth) : smooth_(smooth) {}
-
   // The shape's smooth normal at each corner says which side is outside, so
   // the corners can come in either order.
   void Add(Vector3 a, Vector3 b, Vector3 c, Vector3 na, Vector3 nb, Vector3 nc,
@@ -47,15 +44,11 @@ class Builder {
     Vector3 face = FaceNormal(a, b, c);
     if (Vector3DotProduct(face, Vector3Add(Vector3Add(na, nb), nc)) < 0.0f) {
       std::swap(b, c);
-      std::swap(nb, nc);
       face = Vector3Negate(face);
     }
-    const std::array<std::pair<Vector3, Vector3>, 3> corners = {
-        {{a, na}, {b, nb}, {c, nc}}};
-    for (const auto& [corner, smooth] : corners) {
-      const Vector3 normal = smooth_ ? Vector3Normalize(smooth) : face;
+    for (const Vector3& corner : {a, b, c}) {
       positions_.insert(positions_.end(), {corner.x, corner.y, corner.z});
-      normals_.insert(normals_.end(), {normal.x, normal.y, normal.z});
+      normals_.insert(normals_.end(), {face.x, face.y, face.z});
       colors_.insert(colors_.end(), {color.r, color.g, color.b, color.a});
       // Up to four bones can move a corner, each by its weight, and each of
       // ours moves with one, all the way.
@@ -78,7 +71,6 @@ class Builder {
   }
 
  private:
-  bool smooth_;
   std::vector<float> positions_;
   std::vector<float> normals_;
   std::vector<unsigned char> colors_;
@@ -221,17 +213,17 @@ Vector3 Metres(const figures::Offset& offset, float metre) {
   return {offset.x() * metre, offset.y() * metre, offset.z() * metre};
 }
 
-// The parts' triangles, with faces' normals, or for the outline, smooth ones.
+// The parts' triangles, with their faces' normals.
 Mesh Build(const Model& model, const std::vector<figures::Part>& parts,
-           float metre, bool smooth) {
-  Builder out(smooth);
+           float metre) {
+  Builder out;
   // The bind pose is where each bone rests, in the model's own space.
   const Transform* rest = model.skeleton.bindPose;
   for (const figures::Part& part : parts) {
     const int bone = BoneNamed(model, part.bone());
     const int from = part.from().empty() ? bone : BoneNamed(model, part.from());
     const int to = BoneNamed(model, part.to());
-    if (bone < 0 || from < 0 || (smooth && part.flush())) {
+    if (bone < 0 || from < 0) {
       continue;
     }
     const Color color = GetColor(part.color());
@@ -269,9 +261,8 @@ float LimbDistance(Vector3 p, Vector3 a, Vector3 b, float ra, float rb,
 
 }  // namespace
 
-std::pair<Mesh, Mesh> GrowHair(const Model& model,
-                               const std::vector<figures::Part>& body,
-                               const figures::Locks& style, float metre) {
+Mesh GrowHair(const Model& model, const std::vector<figures::Part>& body,
+              const figures::Locks& style, float metre) {
   const Transform* rest = model.skeleton.bindPose;
   const int head = BoneNamed(model, "Head");
   if (head < 0) {
@@ -348,26 +339,22 @@ std::pair<Mesh, Mesh> GrowHair(const Model& model,
     found = grown_before.emplace(key, Grow(style, inside)).first;
   }
   const Grown& grown = found->second;
-  std::pair<Mesh, Mesh> meshes;
-  for (const bool smooth : {false, true}) {
-    Builder out(smooth);
-    for (size_t i = 0; i < grown.triangles.size(); ++i) {
-      const auto& [a, b, c] = grown.triangles[i];
-      auto place = [&](int corner) {
-        return Vector3Add(middle, Vector3Scale(grown.points[corner], radius));
-      };
-      const auto shade =
-          static_cast<unsigned char>(std::lround(grown.shades[i] * 255.0f));
-      out.Add(place(a), place(b), place(c), grown.normals[a], grown.normals[b],
-              grown.normals[c], {shade, shade, shade, 255}, head);
-    }
-    (smooth ? meshes.second : meshes.first) = out.Upload();
+  Builder out;
+  for (size_t i = 0; i < grown.triangles.size(); ++i) {
+    const auto& [a, b, c] = grown.triangles[i];
+    auto place = [&](int corner) {
+      return Vector3Add(middle, Vector3Scale(grown.points[corner], radius));
+    };
+    const auto shade =
+        static_cast<unsigned char>(std::lround(grown.shades[i] * 255.0f));
+    out.Add(place(a), place(b), place(c), grown.normals[a], grown.normals[b],
+            grown.normals[c], {shade, shade, shade, 255}, head);
   }
-  return meshes;
+  return out.Upload();
 }
 
 void Dress(Model& model, const std::vector<figures::Part>& parts, float metre) {
-  const Mesh mesh = Build(model, parts, metre, false);
+  const Mesh mesh = Build(model, parts, metre);
   for (int i = 0; i < model.meshCount; ++i) {
     UnloadMesh(model.meshes[i]);
   }
@@ -383,12 +370,7 @@ void Dress(Model& model, const std::vector<figures::Part>& parts, float metre) {
 
 Mesh Parts(const Model& model, const std::vector<figures::Part>& parts,
            float metre) {
-  return Build(model, parts, metre, false);
-}
-
-Mesh Hull(const Model& model, const std::vector<figures::Part>& parts,
-          float metre) {
-  return Build(model, parts, metre, true);
+  return Build(model, parts, metre);
 }
 
 }  // namespace nanommo

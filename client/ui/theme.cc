@@ -5,10 +5,14 @@
 #include <raylib.h>
 
 #include <algorithm>
+#include <array>
 #include <cfloat>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "client/i18n/translations.h"
 #include "client/platform/files.h"
@@ -111,11 +115,13 @@ void ApplyTheme(float at) {
   style.GrabMinSize = 12.0f;
   style.WindowRounding = 0.0f;
   style.ChildRounding = 0.0f;
-  style.FrameRounding = 2.0f;
-  style.PopupRounding = 2.0f;
+  // Square, as the panels' and the buttons' edges are, which have their
+  // corners cut where a softer look would round them.
+  style.FrameRounding = 0.0f;
+  style.PopupRounding = 0.0f;
   style.ScrollbarRounding = 2.0f;
-  style.GrabRounding = 2.0f;
-  style.TabRounding = 2.0f;
+  style.GrabRounding = 0.0f;
+  style.TabRounding = 0.0f;
   // Our panels draw their own borders.
   style.WindowBorderSize = 0.0f;
   style.ChildBorderSize = 0.0f;
@@ -157,9 +163,10 @@ void ApplyTheme(float at) {
   c[ImGuiCol_Separator] = Float4(colors::kBrass, 0.6f);
   c[ImGuiCol_SeparatorHovered] = Float4(colors::kGoldDark);
   c[ImGuiCol_SeparatorActive] = Float4(colors::kGold);
-  c[ImGuiCol_ResizeGrip] = Float4(colors::kBrass, 0.35f);
-  c[ImGuiCol_ResizeGripHovered] = Float4(colors::kGoldDark, 0.7f);
-  c[ImGuiCol_ResizeGripActive] = Float4(colors::kGold);
+  // A panel draws its own grip, in its cut corner (BeginPanel).
+  c[ImGuiCol_ResizeGrip] = ImVec4(0.0f, 0.0f, 0.0f, 0.0f);
+  c[ImGuiCol_ResizeGripHovered] = ImVec4(0.0f, 0.0f, 0.0f, 0.0f);
+  c[ImGuiCol_ResizeGripActive] = ImVec4(0.0f, 0.0f, 0.0f, 0.0f);
   c[ImGuiCol_InputTextCursor] = Float4(colors::kGold);
   c[ImGuiCol_Tab] = Float4(colors::kWine, 0.6f);
   c[ImGuiCol_TabHovered] = Float4(colors::kCrimson);
@@ -201,6 +208,21 @@ void ApplyTheme(float at) {
   scale = at;
 }
 
+namespace {
+
+// Fills the path, as PathFillConvex does, in a colour going from top at the
+// height top_y to bottom at bottom_y.
+void FillPathGradient(ImDrawList* draw, float top_y, float bottom_y, ImU32 top,
+                      ImU32 bottom) {
+  const int first = draw->VtxBuffer.Size;
+  draw->PathFillConvex(top);
+  ImGui::ShadeVertsLinearColorGradientKeepAlpha(
+      draw, first, draw->VtxBuffer.Size, {0.0f, top_y}, {0.0f, bottom_y}, top,
+      bottom);
+}
+
+}  // namespace
+
 void PathPanel(ImDrawList* draw, ImVec2 min, ImVec2 max, float cut) {
   draw->PathLineTo({min.x + cut, min.y});
   draw->PathLineTo({max.x - cut, min.y});
@@ -230,9 +252,10 @@ void DrawPanel(ImDrawList* draw, ImVec2 min, ImVec2 max, float alpha) {
             {max.x + drop.x, max.y + drop.y}, cut);
   draw->PathFillConvex(Faded(IM_COL32_BLACK, 0.45f * alpha));
 
-  // One dark colour.
+  // Dark, a little warmer at the top, as if the fire lit it from above.
   PathPanel(draw, min, max, cut);
-  draw->PathFillConvex(Faded(colors::kCoal, alpha));
+  FillPathGradient(draw, min.y, max.y, Faded(IM_COL32(44, 21, 24, 255), alpha),
+                   Faded(IM_COL32(20, 9, 11, 255), alpha));
 
   // Brass round it, and a thin light inside the brass.
   PathPanel(draw, min, max, cut);
@@ -255,8 +278,6 @@ void DrawDivider(ImDrawList* draw, ImVec2 left, float width) {
       {middle, left.y}, {left.x + width, left.y + thickness}, colors::kGoldDark,
       Faded(colors::kGoldDark, 0.0f), Faded(colors::kGoldDark, 0.0f),
       colors::kGoldDark);
-  DrawDiamond(draw, {middle, left.y + thickness / 2.0f}, Ui(3.5f),
-              colors::kNight, colors::kGold);
 }
 
 void DrawShadowedText(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
@@ -300,15 +321,58 @@ namespace {
 // The height of a panel's title, above what's in it.
 float TitleHeight() { return Ui(34.0f); }
 
+// The size of the close button in a panel's top right corner.
+float CloseSize() { return Ui(20.0f); }
+
+// A handle across the current window's title, short of its close button when
+// it has one, which moves the window as it's dragged, keeping the title on
+// the screen. Call it before the window's drawn, which it moves.
+void DragByTitle(bool closes) {
+  const ImVec2 at = ImGui::GetWindowPos();
+  const ImVec2 size = ImGui::GetWindowSize();
+  const float inset = ImGui::GetStyle().WindowPadding.x;
+  // Inside the window's padding, which keeps a window that fits what's in it
+  // from growing to fit the handle.
+  const float width =
+      size.x - 2.0f * inset - (closes ? CloseSize() + Ui(4.0f) : 0.0f);
+  if (width <= 0.0f) {
+    return;
+  }
+  const ImVec2 saved = ImGui::GetCursorPos();
+  ImGui::SetCursorScreenPos({at.x + inset, at.y});
+  ImGui::InvisibleButton("##title", {width, TitleHeight()});
+  if (ImGui::IsItemActive() &&
+      ImGui::IsMouseDragging(ImGuiMouseButton_Left, 0.0f)) {
+    const ImVec2 screen = ImGui::GetIO().DisplaySize;
+    const ImVec2 delta = ImGui::GetIO().MouseDelta;
+    const float keep = Ui(60.0f);
+    ImGui::SetWindowPos(
+        {std::clamp(at.x + delta.x, keep - size.x, screen.x - keep),
+         std::clamp(at.y + delta.y, 0.0f, screen.y - TitleHeight())});
+  }
+  if (ImGui::IsItemHovered() || ImGui::IsItemActive()) {
+    ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
+  }
+  ImGui::SetCursorPos(saved);
+}
+
 }  // namespace
 
 bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
                 float alpha) {
-  // Its background, title and close button are ours, drawn here.
+  // Its background, title and close button are ours, drawn here. ImGui moves
+  // a window dragged from anywhere in it, which we stop, as the title alone
+  // moves it, below.
+  const bool movable = (flags & ImGuiWindowFlags_NoMove) == 0;
   const bool shown = ImGui::Begin(
       name, nullptr,
       flags | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoBackground |
-          ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar);
+          ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar |
+          ImGuiWindowFlags_NoMove);
+  const std::string title = Tr(Shown(name).c_str());
+  if (movable && !title.empty()) {
+    DragByTitle(open != nullptr);
+  }
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const ImVec2 min = ImGui::GetWindowPos();
   const ImVec2 size = ImGui::GetWindowSize();
@@ -316,9 +380,21 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
   // Under everything in the window, as nothing else is drawn in it yet.
   draw->PushClipRectFullScreen();
   DrawPanel(draw, min, max, alpha);
+  if ((flags &
+       (ImGuiWindowFlags_NoResize | ImGuiWindowFlags_AlwaysAutoResize)) == 0) {
+    // Three short strokes of brass across the bottom right corner, which the
+    // window is resized by, as its edges are.
+    const float thin = std::max(1.0f, Ui(1.2f));
+    for (int stroke = 1; stroke <= 3; ++stroke) {
+      const float reach = Ui(4.0f) * static_cast<float>(stroke) + Ui(3.0f);
+      const float inset = Ui(7.0f);
+      draw->AddLine({max.x - inset - reach, max.y - inset},
+                    {max.x - inset, max.y - inset - reach},
+                    Faded(colors::kBrass, 0.9f * alpha), thin);
+    }
+  }
   // In the player's language, while the window keeps its English name as its
   // ID.
-  const std::string title = Tr(Shown(name).c_str());
   const float title_size = Ui(19.0f);
   if (!title.empty()) {
     DrawTitle(draw, {min.x + size.x / 2.0f, min.y + Ui(9.0f)}, title_size,
@@ -332,7 +408,7 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
     // A small square with an X in the top right corner, as far in as the
     // window's padding: any further out, and a window that fits what's in it
     // would grow to fit the button, a little more each frame.
-    const float button = Ui(20.0f);
+    const float button = CloseSize();
     const float inset = ImGui::GetStyle().WindowPadding.x;
     const ImVec2 corner{max.x - button - inset, min.y + Ui(8.0f)};
     const ImVec2 saved = ImGui::GetCursorPos();
@@ -364,41 +440,59 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
 void EndPanel() { ImGui::End(); }
 
 float ButtonShadow(float height) {
-  return std::max(Ui(3.0f), std::round(height * 0.15f));
+  return std::max(Ui(2.0f), std::round(height * 0.06f));
 }
 
 ButtonFace DrawButtonFace(ImDrawList* draw, ImVec2 min, ImVec2 max, bool lit,
                           bool hovered, bool held, bool enabled) {
-  // Flat, with square corners, on a block of a deeper shade of its colour,
-  // down and to the right, which a dark panel shows where a black shadow
-  // wouldn't. Held, it sinks onto the block.
+  // The panels' shape, with its corners cut, in a colour that darkens towards
+  // the bottom, trimmed in brass, on a soft shadow below it. Lit, it's gold,
+  // as the titles are, and otherwise the dark wine of the panels' reds. Held,
+  // it sinks onto its shadow, its light turned round, as if pressed in.
   const float depth = ButtonShadow(max.y - min.y);
-  ImU32 shade = lit ? IM_COL32(150, 62, 22, 255) : IM_COL32(100, 14, 25, 255);
-  ImU32 fill = lit ? colors::kFlame : colors::kCrimson;
+  const float sunk = held ? depth : 0.0f;
+  ImU32 top = lit ? IM_COL32(242, 196, 96, 255) : IM_COL32(104, 18, 30, 255);
+  ImU32 bottom = lit ? IM_COL32(170, 110, 22, 255) : IM_COL32(50, 8, 14, 255);
+  ImU32 rim = lit ? IM_COL32(104, 66, 16, 255) : colors::kBrass;
   ImU32 ink = lit ? colors::kNight : colors::kPaper;
+  float light = lit ? 0.5f : 0.16f;
   if (!enabled) {
     // Grey, whatever it would be, with its words faint, which tells it apart
-    // from a button that's only dark.
-    shade = IM_COL32(34, 27, 28, 255);
-    fill = IM_COL32(66, 56, 57, 255);
+    // from a button that's merely dark.
+    top = IM_COL32(56, 47, 48, 255);
+    bottom = IM_COL32(34, 27, 28, 255);
+    rim = Faded(colors::kBrass, 0.45f);
     ink = colors::kFaint;
+    light = 0.06f;
   } else if (hovered) {
-    fill = lit ? IM_COL32(255, 186, 84, 255) : colors::kRed;
+    top = lit ? IM_COL32(255, 226, 140, 255) : IM_COL32(140, 26, 40, 255);
+    bottom = lit ? IM_COL32(204, 140, 34, 255) : IM_COL32(72, 11, 19, 255);
+    rim = lit ? IM_COL32(132, 88, 22, 255) : colors::kGoldDark;
+    ink = lit ? colors::kNight : colors::kGoldLight;
   }
-  const float sunk = held ? depth : 0.0f;
-  const ButtonFace face{.min = {min.x + sunk, min.y + sunk},
-                        .max = {max.x - depth + sunk, max.y - depth + sunk},
+  if (held) {
+    std::swap(top, bottom);
+  }
+  const ButtonFace face{.min = {min.x, min.y + sunk},
+                        .max = {max.x, max.y - depth + sunk},
                         .ink = ink};
+  const float cut = std::min(Ui(7.0f), (face.max.y - face.min.y) * 0.25f);
   if (!held) {
-    draw->AddRectFilled({min.x + depth, min.y + depth}, max, shade);
+    PathPanel(draw, {min.x, min.y + depth}, max, cut);
+    draw->PathFillConvex(Faded(IM_COL32_BLACK, 0.55f));
   }
-  draw->AddRectFilled(face.min, face.max, fill);
-  if (enabled) {
-    // A pixel's light along its top, as if lit from above.
-    draw->AddRectFilled(face.min,
-                        {face.max.x, face.min.y + std::max(1.0f, Ui(1.5f))},
-                        Faded(IM_COL32_WHITE, 0.22f));
+  PathPanel(draw, face.min, face.max, cut);
+  FillPathGradient(draw, face.min.y, face.max.y, top, bottom);
+  const float thin = std::max(1.0f, Ui(0.8f));
+  if (!held) {
+    // A line of light along its top, as if lit from above.
+    const float inset = Ui(2.0f);
+    draw->AddLine({face.min.x + cut, face.min.y + inset},
+                  {face.max.x - cut, face.min.y + inset},
+                  Faded(colors::kGoldLight, light), thin);
   }
+  PathPanel(draw, face.min, face.max, cut);
+  draw->PathStroke(rim, ImDrawFlags_Closed, std::max(1.0f, Ui(1.3f)));
   return face;
 }
 
@@ -418,21 +512,21 @@ bool GameButton(const char* label, float width, bool primary, bool enabled) {
   ImGui::EndDisabled();
   const bool hovered = enabled && ImGui::IsItemHovered();
   const bool held = enabled && ImGui::IsItemActive();
+  ImDrawList* draw = ImGui::GetWindowDrawList();
   const ButtonFace face =
-      DrawButtonFace(ImGui::GetWindowDrawList(), ImGui::GetItemRectMin(),
-                     ImGui::GetItemRectMax(), primary, hovered, held, enabled);
+      DrawButtonFace(draw, ImGui::GetItemRectMin(), ImGui::GetItemRectMax(),
+                     primary, hovered, held, enabled);
   // A label wider than the face, as a long translation can be, gets smaller
   // until it fits on its one line.
-  const float room = face.max.x - face.min.x - Ui(12.0f);
+  const float room = face.max.x - face.min.x - Ui(16.0f);
   if (extent.x > room && room > 0.0f) {
     text_size *= room / extent.x;
     extent = font->CalcTextSizeA(text_size, FLT_MAX, 0.0f, text.c_str());
   }
-  ImGui::GetWindowDrawList()->AddText(
-      font, text_size,
-      {(face.min.x + face.max.x - extent.x) / 2.0f,
-       (face.min.y + face.max.y - extent.y) / 2.0f},
-      face.ink, text.c_str());
+  draw->AddText(font, text_size,
+                {(face.min.x + face.max.x - extent.x) / 2.0f,
+                 (face.min.y + face.max.y - extent.y) / 2.0f},
+                face.ink, text.c_str());
   return clicked;
 }
 
@@ -480,6 +574,195 @@ void DrawSlot(ImDrawList* draw, ImVec2 min, ImVec2 max, ImU32 edge) {
                                   Faded(edge, 0.0f), Faded(edge, 0.0f),
                                   Faded(edge, 0.22f), Faded(edge, 0.22f));
   }
+}
+
+void DrawWell(ImDrawList* draw, ImVec2 min, ImVec2 max, bool active,
+              bool hovered) {
+  const float cut = Ui(4.0f);
+  // Darker at the top, as a well's shadow falls, as the bag's slots are.
+  PathPanel(draw, min, max, cut);
+  FillPathGradient(draw, min.y, max.y, IM_COL32(6, 3, 4, 240),
+                   IM_COL32(30, 14, 16, 240));
+  if (active) {
+    // A warm light rising from its floor while it's typed in.
+    const float rise = (max.y - min.y) * 0.6f;
+    draw->AddRectFilledMultiColor(
+        {min.x + cut, max.y - rise}, {max.x - cut, max.y - Ui(1.0f)},
+        Faded(colors::kGold, 0.0f), Faded(colors::kGold, 0.0f),
+        Faded(colors::kGold, 0.10f), Faded(colors::kGold, 0.10f));
+  }
+  const ImU32 rim = active    ? colors::kGold
+                    : hovered ? colors::kGoldDark
+                              : colors::kBrass;
+  PathPanel(draw, min, max, cut);
+  draw->PathStroke(rim, ImDrawFlags_Closed, std::max(1.0f, Ui(1.2f)));
+}
+
+bool SideTab(const char* id, const char* icon, const char* text, bool picked,
+             ImU32 ink, bool carved) {
+  const float height = Ui(carved ? 34.0f : 30.0f);
+  const float width = ImGui::GetContentRegionAvail().x;
+  const bool clicked = ImGui::InvisibleButton(id, {width, height});
+  const bool hovered = ImGui::IsItemHovered();
+  const ImVec2 min = ImGui::GetItemRectMin();
+  const ImVec2 max = ImGui::GetItemRectMax();
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  draw->PushClipRect(min, max, true);
+  const float line = std::max(1.0f, Ui(1.0f));
+  if (picked) {
+    // A glow of crimson from a gold edge on the left, fading to the right,
+    // between two lines of gold that fade with it.
+    draw->AddRectFilledMultiColor(
+        min, max, Faded(colors::kCrimson, 0.6f), Faded(colors::kWine, 0.0f),
+        Faded(colors::kWine, 0.0f), Faded(colors::kCrimson, 0.6f));
+    for (const float y : {min.y, max.y - line}) {
+      draw->AddRectFilledMultiColor(
+          {min.x, y}, {max.x, y + line}, Faded(colors::kGoldDark, 0.8f),
+          Faded(colors::kGoldDark, 0.0f), Faded(colors::kGoldDark, 0.0f),
+          Faded(colors::kGoldDark, 0.8f));
+    }
+    draw->AddRectFilled(min, {min.x + Ui(3.0f), max.y}, colors::kGold);
+  } else if (hovered) {
+    draw->AddRectFilledMultiColor(
+        min, max, Faded(colors::kWine, 0.6f), Faded(colors::kWine, 0.0f),
+        Faded(colors::kWine, 0.0f), Faded(colors::kWine, 0.6f));
+  }
+  const float middle = (min.y + max.y) / 2.0f;
+  float x = min.x + Ui(14.0f);
+  if (icon != nullptr) {
+    ImFont* font = GetFonts().text;
+    const float size = Ui(15.0f);
+    const ImVec2 extent = font->CalcTextSizeA(size, FLT_MAX, 0.0f, icon);
+    const ImU32 color = picked    ? colors::kGold
+                        : hovered ? colors::kGoldDark
+                                  : Faded(colors::kGoldDark, 0.7f);
+    draw->AddText(font, size,
+                  {x + (Ui(18.0f) - extent.x) / 2.0f, middle - extent.y / 2.0f},
+                  color, icon);
+    x += Ui(28.0f);
+  }
+  ImFont* font = carved ? GetFonts().title : GetFonts().text;
+  const float size = Ui(carved ? 15.0f : 16.0f);
+  const ImVec2 extent = font->CalcTextSizeA(size, FLT_MAX, 0.0f, text);
+  ImU32 color = picked    ? colors::kGoldLight
+                : hovered ? colors::kPaper
+                          : colors::kMuted;
+  if (((ink >> IM_COL32_A_SHIFT) & 0xFF) != 0 && !picked) {
+    color = ink;
+  }
+  DrawShadowedText(draw, font, size, {x, middle - extent.y / 2.0f}, color,
+                   text);
+  draw->PopClipRect();
+  return clicked;
+}
+
+void DrawUpright(ImDrawList* draw, ImVec2 top, float height) {
+  const float middle = top.y + height / 2.0f;
+  const float thickness = std::max(1.0f, Ui(1.0f));
+  const ImVec2 left{top.x - thickness / 2.0f, top.y};
+  const ImVec2 right{top.x + thickness / 2.0f, top.y + height};
+  draw->AddRectFilledMultiColor(
+      left, {right.x, middle}, Faded(colors::kGoldDark, 0.0f),
+      Faded(colors::kGoldDark, 0.0f), Faded(colors::kGoldDark, 0.6f),
+      Faded(colors::kGoldDark, 0.6f));
+  draw->AddRectFilledMultiColor(
+      {left.x, middle}, right, Faded(colors::kGoldDark, 0.6f),
+      Faded(colors::kGoldDark, 0.6f), Faded(colors::kGoldDark, 0.0f),
+      Faded(colors::kGoldDark, 0.0f));
+}
+
+void CentredTooltip(const std::string& title,
+                    const std::vector<std::string>& lines, ImTextureID picture,
+                    float picture_size) {
+  ImGui::BeginTooltip();
+  ImGui::PushFont(GetFonts().title, 15.0f);
+  float width = ImGui::CalcTextSize(title.c_str()).x;
+  ImGui::PopFont();
+  for (const std::string& line : lines) {
+    width = std::max(width, ImGui::CalcTextSize(line.c_str()).x);
+  }
+  if (picture != 0) {
+    width = std::max(width, picture_size);
+  }
+  const float start = ImGui::GetCursorPosX();
+  const auto centre = [&](float wide) {
+    ImGui::SetCursorPosX(start + (width - wide) / 2.0f);
+  };
+  if (picture != 0) {
+    centre(picture_size);
+    ImGui::Image(picture, {picture_size, picture_size}, {0.0f, 1.0f},
+                 {1.0f, 0.0f});
+  }
+  ImGui::PushFont(GetFonts().title, 15.0f);
+  centre(ImGui::CalcTextSize(title.c_str()).x);
+  ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(colors::kGoldLight), "%s",
+                     title.c_str());
+  ImGui::PopFont();
+  for (const std::string& line : lines) {
+    centre(ImGui::CalcTextSize(line.c_str()).x);
+    ImGui::TextDisabled("%s", line.c_str());
+  }
+  ImGui::EndTooltip();
+}
+
+bool GameSlider(const char* label, int* value, int lowest, int highest,
+                const char* format) {
+  // Its name on the left and its value on the right, over the line.
+  const std::string name = Shown(label);
+  std::array<char, 32> shown{};
+  std::snprintf(shown.data(), shown.size(), format, *value);
+  const float width = ImGui::GetContentRegionAvail().x;
+  const float start = ImGui::GetCursorPosX();
+  ImGui::TextDisabled("%s", name.c_str());
+  ImGui::SameLine(start + width - ImGui::CalcTextSize(shown.data()).x);
+  ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(colors::kGoldLight), "%s",
+                     shown.data());
+
+  const float radius = Ui(7.0f);
+  ImGui::InvisibleButton(label, {width, Ui(22.0f)});
+  const bool hovered = ImGui::IsItemHovered();
+  const bool held = ImGui::IsItemActive();
+  const ImVec2 min = ImGui::GetItemRectMin();
+  const ImVec2 max = ImGui::GetItemRectMax();
+  const float left = min.x + radius;
+  const float right = max.x - radius;
+  bool changed = false;
+  if (held && highest > lowest) {
+    const float share = std::clamp(
+        (ImGui::GetIO().MousePos.x - left) / (right - left), 0.0f, 1.0f);
+    const int picked =
+        lowest + static_cast<int>(
+                     std::lround(share * static_cast<float>(highest - lowest)));
+    if (picked != *value) {
+      *value = picked;
+      changed = true;
+      ImGui::MarkItemEdited(ImGui::GetItemID());
+    }
+  }
+  if (hovered || held) {
+    ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+  }
+  const float share = highest > lowest
+                          ? std::clamp(static_cast<float>(*value - lowest) /
+                                           static_cast<float>(highest - lowest),
+                                       0.0f, 1.0f)
+                          : 0.0f;
+  const float at = left + (right - left) * share;
+  const float middle = (min.y + max.y) / 2.0f;
+  const float thick = std::max(1.0f, Ui(2.0f));
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  draw->AddRectFilled({left, middle - thick / 2.0f},
+                      {right, middle + thick / 2.0f},
+                      Faded(colors::kBrass, 0.55f));
+  draw->AddRectFilledMultiColor({left, middle - thick / 2.0f},
+                                {at, middle + thick / 2.0f},
+                                Faded(colors::kGoldDark, 0.5f), colors::kGold,
+                                colors::kGold, Faded(colors::kGoldDark, 0.5f));
+  const float size = held ? radius * 1.1f : hovered ? radius : radius * 0.9f;
+  DrawDiamond(draw, {at, middle}, size,
+              held || hovered ? colors::kGold : colors::kGoldDark,
+              colors::kNight);
+  return changed;
 }
 
 void DrawIconButton(ImDrawList* draw, ImVec2 centre, float radius,
@@ -542,17 +825,7 @@ float Scatter(uint32_t seed) {
 }  // namespace
 
 void DrawBackdrop(ImDrawList* draw, ImVec2 size, float time) {
-  draw->AddRectFilledMultiColor({0.0f, 0.0f}, size, colors::kNight,
-                                colors::kNight, IM_COL32(40, 8, 12, 255),
-                                IM_COL32(40, 8, 12, 255));
-  // The fire's glow, from below the middle of the bottom edge.
-  const ImVec2 fire{size.x / 2.0f, size.y * 1.05f};
-  for (int ring = 10; ring >= 1; --ring) {
-    const float share = static_cast<float>(ring) / 10.0f;
-    draw->AddEllipseFilled(fire,
-                           {size.x * 0.7f * share, size.y * 0.55f * share},
-                           Faded(colors::kCrimson, 0.045f));
-  }
+  draw->AddRectFilled({0.0f, 0.0f}, size, colors::kNight);
   // Embers, each rising at its own pace, drifting, and flickering.
   constexpr int kEmbers = 90;
   for (int i = 0; i < kEmbers; ++i) {
@@ -572,16 +845,6 @@ void DrawBackdrop(ImDrawList* draw, ImVec2 size, float time) {
     draw->AddCircleFilled({x, y}, radius * 3.0f, Faded(color, 0.12f * alpha));
     draw->AddCircleFilled({x, y}, radius, Faded(color, alpha));
   }
-  // Darker at the edges, so that the eye goes to the middle.
-  const float edge = std::min(size.x, size.y) * 0.25f;
-  const ImU32 dark = Faded(IM_COL32_BLACK, 0.6f);
-  const ImU32 clear = Faded(IM_COL32_BLACK, 0.0f);
-  draw->AddRectFilledMultiColor({0.0f, 0.0f}, {edge, size.y}, dark, clear,
-                                clear, dark);
-  draw->AddRectFilledMultiColor({size.x - edge, 0.0f}, size, clear, dark, dark,
-                                clear);
-  draw->AddRectFilledMultiColor({0.0f, 0.0f}, {size.x, edge}, dark, dark, clear,
-                                clear);
 }
 
 }  // namespace nanommo

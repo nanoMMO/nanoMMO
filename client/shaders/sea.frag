@@ -23,7 +23,6 @@ uniform float emission;
 uniform float glint;
 uniform float pace;
 uniform float seconds;
-uniform float bands;
 uniform vec3 eye;
 uniform float reach;
 uniform float wavelength;
@@ -143,9 +142,6 @@ void main() {
     surface = -surface;
   }
   float sunlit = max(dot(surface, normalize(sun)), 0.0);
-  if (bands > 0.0) {
-    sunlit = min(floor(sunlit * bands), bands - 1.0) / (bands - 1.0);
-  }
   float moment = seconds * pace;
 
   // From the shallow colour at the shore to the deep one, as the light that

@@ -42,12 +42,12 @@ class Sea {
   Sea(const Sea&) = delete;
   Sea& operator=(const Sea&) = delete;
 
-  /// Draws it as it is a number of seconds in, lit like the world, with the
-  /// sun's light in bands, or smooth with no bands. A sea that shimmers with
-  /// heat also draws where it does into the heat framebuffer, unless it's 0,
-  /// which shares the depth of the frame it's drawn in.
-  void Draw(const Camera3D& camera, const Atmosphere& atmosphere, float bands,
-            float seconds, unsigned int heat = 0) const;
+  /// Draws it as it is a number of seconds in, lit like the world. A sea
+  /// that shimmers with heat also draws where it does into the heat
+  /// framebuffer, unless it's 0, which shares the depth of the frame it's
+  /// drawn in.
+  void Draw(const Camera3D& camera, const Atmosphere& atmosphere, float seconds,
+            unsigned int heat = 0) const;
 
   int triangles() const { return model_.meshes[0].triangleCount; }
 

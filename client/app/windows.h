@@ -23,6 +23,7 @@
 #include "client/ui/menu.h"
 #include "client/ui/quest_window.h"
 #include "client/ui/settings.h"
+#include "client/ui/skills_window.h"
 #include "client/ui/talk_window.h"
 #include "client/ui/trade_window.h"
 #include "client/ui/trainer_window.h"
@@ -79,6 +80,7 @@ struct Windows {
   QuestWindow quest;
   QuestLog quest_log;
   CraftWindow craft;
+  SkillsWindow skills;
   PredictedBag predicted_bag;
   LandMap land_map;
   bool map_open = false;

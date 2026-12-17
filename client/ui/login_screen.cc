@@ -47,6 +47,9 @@ constexpr ImGuiWindowFlags kBare =
 // How far a pixel of a drag turns the character, in radians.
 constexpr float kTurnPerPixel = 0.012f;
 
+// In seconds, how often the list of worlds asks for itself again.
+constexpr double kRelist = 5.0;
+
 // In points, from the corner of the window to the version.
 constexpr float kCornerMargin = 14.0f;
 
@@ -106,31 +109,108 @@ constexpr float kActionWidth = 300.0f;
 // makes them taller than the other windows' fields.
 constexpr float kLoginFieldPadding = 11.0f;
 
-// A field with its label, already in the player's language, on its left, in
-// a column as wide as column, and the field in the rest of the row. Returns
-// what TextField does.
-bool LabelledField(const char* label, float column, const char* id,
-                   const char* hint, std::span<char> text,
-                   ImGuiInputTextFlags flags = 0) {
-  const float start = ImGui::GetCursorPosX();
-  ImGui::AlignTextToFramePadding();
-  ImGui::TextDisabled("%s", label);
-  ImGui::SameLine(start + column);
+// A field drawn as a well as wide as the panel, with its hint, already in the
+// player's language, inside it while it's empty. Returns what TextField does.
+bool WellField(const char* id, const char* hint, std::span<char> text,
+               ImGuiInputTextFlags flags = 0) {
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  // The field on top, and its well, drawn once the field's place is known,
+  // beneath it. The well's gold rim shows the keys' focus, in place of
+  // ImGui's square box round it.
+  ImGui::PushStyleColor(ImGuiCol_NavCursor, IM_COL32(0, 0, 0, 0));
+  ImGui::PushStyleColor(ImGuiCol_FrameBg, IM_COL32(0, 0, 0, 0));
+  ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, IM_COL32(0, 0, 0, 0));
+  ImGui::PushStyleColor(ImGuiCol_FrameBgActive, IM_COL32(0, 0, 0, 0));
+  ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.0f);
+  draw->ChannelsSplit(2);
+  draw->ChannelsSetCurrent(1);
   ImGui::SetNextItemWidth(-FLT_MIN);
-  return TextField(id, hint, text, flags);
+  const bool done = TextField(id, hint, text, flags);
+  const bool active = ImGui::IsItemActive();
+  const bool hovered = ImGui::IsItemHovered();
+  draw->ChannelsSetCurrent(0);
+  DrawWell(draw, ImGui::GetItemRectMin(), ImGui::GetItemRectMax(), active,
+           hovered);
+  draw->ChannelsMerge();
+  ImGui::PopStyleVar();
+  ImGui::PopStyleColor(4);
+  return done;
+}
+
+// Words to click, in small carved capitals, muted, and gold under the mouse,
+// for what a player does less often than the buttons above them do. Returns
+// whether they were clicked.
+bool Link(const char* label) {
+  const char* text = Tr(label);
+  ImFont* font = GetFonts().title;
+  const float size = Ui(14.0f);
+  const ImVec2 extent = font->CalcTextSizeA(size, FLT_MAX, 0.0f, text);
+  const bool clicked =
+      ImGui::InvisibleButton(label, {extent.x, extent.y + Ui(4.0f)});
+  const bool hovered = ImGui::IsItemHovered();
+  const ImVec2 min = ImGui::GetItemRectMin();
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  DrawShadowedText(draw, font, size, min,
+                   hovered ? colors::kGoldLight : colors::kMuted, text);
+  if (hovered) {
+    const float under = min.y + extent.y + Ui(1.0f);
+    draw->AddLine({min.x, under}, {min.x + extent.x, under}, colors::kGoldDark,
+                  std::max(1.0f, Ui(1.0f)));
+  }
+  return clicked;
+}
+
+// How wide Link draws its words.
+float LinkWidth(const char* label) {
+  return GetFonts().title->CalcTextSizeA(Ui(14.0f), FLT_MAX, 0.0f, Tr(label)).x;
+}
+
+// A notice across the panel, as an error is, on a band of wine that fades to
+// the right, with an edge on its left in the colour, its words wrapped.
+void Notice(const char* text, ImU32 color) {
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  ImFont* font = GetFonts().text;
+  const float size = ImGui::GetFontSize();
+  const float width = ImGui::GetContentRegionAvail().x;
+  const float inset = Ui(12.0f);
+  const float pad = Ui(7.0f);
+  const float wrap = width - inset - pad;
+  const ImVec2 extent = font->CalcTextSizeA(size, FLT_MAX, wrap, text);
+  const ImVec2 min = ImGui::GetCursorScreenPos();
+  const ImVec2 max{min.x + width, min.y + extent.y + 2.0f * pad};
+  ImGui::Dummy({width, max.y - min.y});
+  draw->AddRectFilledMultiColor(
+      min, max, Faded(colors::kWine, 0.8f), Faded(colors::kWine, 0.2f),
+      Faded(colors::kWine, 0.2f), Faded(colors::kWine, 0.8f));
+  draw->AddRectFilled(min, {min.x + Ui(2.0f), max.y}, color);
+  draw->AddText(font, size, {min.x + inset, min.y + pad}, colors::kPaper, text,
+                nullptr, wrap);
 }
 
 // Under a panel's buttons, Connecting… while the client asks the servers on
 // another thread, or else the last error, while there is one.
 void ShowStatus(const std::string& error, bool connecting) {
   if (connecting) {
-    ImGui::Text(ICON_FA_HOURGLASS " %s", Tr("Connecting…"));
+    Notice(Tr("Connecting…"), colors::kGoldDark);
   } else if (!error.empty()) {
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextColored({1.0f, 0.45f, 0.4f, 1.0f},
-                       ICON_FA_TRIANGLE_EXCLAMATION " %s", error.c_str());
-    ImGui::PopTextWrapPos();
+    Notice(error.c_str(), colors::kEmber);
   }
+}
+
+// The game's name over the login's panel, whose top is at panel_top, in
+// carved gold with a divider under it, as the panels' titles have, where the
+// screen has room for it above the panel.
+void DrawCrest(float panel_top, float width) {
+  const float size = Ui(48.0f);
+  const float below = Ui(22.0f);
+  const float top = panel_top - below - size - Ui(10.0f);
+  if (top < ScreenSafeArea().top + Ui(8.0f)) {
+    return;
+  }
+  ImDrawList* draw = ImGui::GetBackgroundDrawList();
+  const float middle = ImGui::GetIO().DisplaySize.x / 2.0f;
+  DrawTitle(draw, {middle, top}, size, "nanoMMO");
+  DrawDivider(draw, {middle - width / 2.0f, panel_top - below}, width);
 }
 
 // A row to pick, as a world or a character is: its name, in carved capitals,
@@ -177,7 +257,7 @@ bool Arrow(const char* id, float width, float way) {
   // held.
   const float depth = ButtonShadow(max.y - min.y);
   const float sunk = ImGui::IsItemActive() ? depth : 0.0f;
-  const ImVec2 centre{(min.x + max.x - depth) / 2.0f + sunk,
+  const ImVec2 centre{(min.x + max.x) / 2.0f,
                       (min.y + max.y - depth) / 2.0f + sunk};
   const float half = Ui(6.0f);
   ImVec2 tip{centre.x + way * half, centre.y};
@@ -495,50 +575,56 @@ int LoginScreen::CountIn(const std::string& world) const {
 }
 
 std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
-  PlaceMiddlePanel(440.0f);
-  // The screen's one panel, which needs no title.
-  BeginPanel("##account", nullptr, kWindowFlags);
-  // The labels go on their fields' left, in a column as wide as the widest of
-  // them, the Server row's too, which keeps the fields where they are as the
-  // row opens.
+  PlaceMiddlePanel(400.0f);
+  // The form stands on the embers alone, under the game's name, its fields
+  // and buttons framed enough by themselves.
+  ImGui::Begin("##account", nullptr,
+               ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+                   ImGuiWindowFlags_NoBackground |
+                   ImGuiWindowFlags_NoSavedSettings);
+  DrawCrest(ImGui::GetWindowPos().y, ImGui::GetWindowWidth() * 0.8f);
   const char* username = Tr("Username");
   const char* password = Tr("Password");
-  const char* server = Tr("Server");
   const ImGuiStyle& style = ImGui::GetStyle();
-  const float column =
-      std::max({ImGui::CalcTextSize(username).x,
-                ImGui::CalcTextSize(password).x,
-                server_hint_ ? ImGui::CalcTextSize(server).x : 0.0f}) +
-      style.ItemSpacing.x * 2.0f;
   const ImVec2 padding{style.FramePadding.x, Ui(kLoginFieldPadding)};
   ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, padding);
   if (ImGui::IsWindowAppearing()) {
     ImGui::SetKeyboardFocusHere();
   }
-  LabelledField(username, column, "##name", "", username_);
-  const bool enter = LabelledField(
-      password, column, "##password", "", password_,
+  WellField("##name", username, username_);
+  ImGui::Dummy({1.0f, Ui(4.0f)});
+  const bool enter = WellField(
+      "##password", password, password_,
       ImGuiInputTextFlags_Password | ImGuiInputTextFlags_EnterReturnsTrue);
   ImGui::PopStyleVar();
   ImGui::Spacing();
-  const bool log_in = GameButton("Log in", -1.0f, true) || enter;
-  const bool create = GameButton("Make an account", -1.0f);
-  // Smaller buttons side by side under them, the one that opens the Server
-  // row, where there's a row to open, and a world of the client's own, for a
-  // download without a server, which is in the middle on its own.
-  const float gap = style.ItemSpacing.x;
-  const float half = (ImGui::GetContentRegionAvail().x - gap) / 2.0f;
+  ImGui::Spacing();
+  // Side by side, halves of the fields' width.
+  const float half =
+      (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) /
+      2.0f;
+  const bool log_in = GameButton("Log in", half, true) || enter;
+  ImGui::SameLine();
+  const bool create = GameButton("Register", half);
+  ImGui::Spacing();
+  // What's done less often, as links in a line under them, in the middle, the
+  // one that opens the Server row, where there's a row to open, and a world
+  // of the client's own, for a download without a server.
+  const float gap = Ui(30.0f);
+  const float links =
+      (server_hint_ ? LinkWidth(N_("Server host")) + gap : 0.0f) +
+      LinkWidth(N_("Play offline"));
+  ImGui::SetCursorPosX(ImGui::GetCursorPosX() +
+                       (ImGui::GetContentRegionAvail().x - links) / 2.0f);
   bool opened = false;
   if (server_hint_) {
-    if (GameButton("Server host", half)) {
+    if (Link(N_("Server host"))) {
       server_open_ = !server_open_;
       opened = server_open_;
     }
-    ImGui::SameLine();
-  } else {
-    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (half + gap) / 2.0f);
+    ImGui::SameLine(0.0f, gap);
   }
-  offline_ = GameButton("Play offline", half);
+  offline_ = Link(N_("Play offline"));
   if (server_hint_ && server_open_) {
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, padding);
     // The address takes the keys as the row opens, which a player opens it
@@ -546,17 +632,14 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
     if (opened) {
       ImGui::SetKeyboardFocusHere();
     }
-    LabelledField(server, column, "##server", server_hint_->c_str(), server_);
+    WellField("##server", server_hint_->c_str(), server_);
     ImGui::PopStyleVar();
     if (!server_note_.empty()) {
-      ImGui::PushStyleColor(ImGuiCol_Text, colors::kFlame);
-      ImGui::TextWrapped(ICON_FA_TRIANGLE_EXCLAMATION " %s",
-                         server_note_.c_str());
-      ImGui::PopStyleColor();
+      Notice(server_note_.c_str(), colors::kFlame);
     }
   }
   ShowStatus(error_, connecting_);
-  EndPanel();
+  ImGui::End();
   ImGui::PopStyleVar();
 
   if (!log_in && !create) {
@@ -666,7 +749,15 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildWorlds() {
   // The arrow keys and Enter pick a world, so ImGui's own keyboard navigation
   // stays out of this window.
   BeginPanel("Choose a world", nullptr, kWindowFlags | ImGuiWindowFlags_NoNav);
-  bool refresh = ImGui::IsWindowAppearing() || ImGui::IsKeyPressed(ImGuiKey_F5);
+  // The list asks again as it opens, on F5, and every few seconds while it's
+  // open, so that a world that comes up shows by itself.
+  const double now = ImGui::GetTime();
+  bool refresh = ImGui::IsWindowAppearing() ||
+                 ImGui::IsKeyPressed(ImGuiKey_F5) ||
+                 (!connecting_ && now - listed_at_ >= kRelist);
+  if (refresh) {
+    listed_at_ = now;
+  }
   const int count = static_cast<int>(worlds_.size());
   if (ImGui::IsKeyPressed(ImGuiKey_DownArrow) && selected_world_ + 1 < count) {
     ++selected_world_;
@@ -699,17 +790,15 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildWorlds() {
   if (count == 0) {
     // A world is a nanommo_server, which Consul lists once it's started.
     ImGui::TextDisabled("%s", Tr("No worlds are up."));
-    ImGui::TextDisabled("%s", Tr("Start nanommo_server, then Refresh."));
+    ImGui::TextDisabled("%s", Tr("Start nanommo_server, and it shows here."));
   }
   ImGui::Spacing();
-  const float third = (ImGui::GetContentRegionAvail().x -
-                       2.0f * ImGui::GetStyle().ItemSpacing.x) /
-                      3.0f;
-  const bool log_out = GameButton("Log out", third);
+  const float half =
+      (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) /
+      2.0f;
+  const bool log_out = GameButton("Log out", half);
   ImGui::SameLine();
-  refresh = GameButton("Refresh", third) || refresh;
-  ImGui::SameLine();
-  pick = GameButton("Continue", third, true) || pick;
+  pick = GameButton("Continue", half, true) || pick;
   ShowStatus(error_, connecting_);
   EndPanel();
 
@@ -801,26 +890,49 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCharacters() {
       picked_ = each->id();
       deleting_ = false;
     }
+    // A right click on a character offers to delete them, which the buttons
+    // at the bottom then ask about.
+    if (ImGui::BeginPopupContextItem("##more")) {
+      ImGui::PushStyleColor(ImGuiCol_Text, colors::kEmber);
+      if (ImGui::Selectable(Tr("Delete"))) {
+        picked_ = each->id();
+        deleting_ = true;
+      }
+      ImGui::PopStyleColor();
+      ImGui::EndPopup();
+    }
     ImGui::PopID();
   }
   if (here.empty()) {
     ImGui::TextDisabled("%s", Tr("Nobody yet."));
   }
-  ImGui::Spacing();
   // The login server would turn a fifth away, so we don't ask it to.
-  const bool create = static_cast<int>(here.size()) < kCharactersPerWorld &&
-                      GameButton("Create adventurer", -1.0f, here.empty());
-  if (static_cast<int>(here.size()) >= kCharactersPerWorld) {
+  const bool room = static_cast<int>(here.size()) < kCharactersPerWorld;
+  if (!room) {
+    ImGui::Spacing();
     ImGui::TextDisabled(
         "%s", absl::Substitute(Tr("$0 is the most a world has room for."),
                                kCharactersPerWorld)
                   .c_str());
   }
   ShowStatus(error_, connecting_);
+  const ImVec2 list_min = ImGui::GetWindowPos();
+  const ImVec2 list_size = ImGui::GetWindowSize();
   EndPanel();
   ImGui::PopStyleVar();
 
-  // Into the world, at the bottom, with a way to delete the one picked.
+  // A new one, under the list, as wide as it.
+  bool create = false;
+  if (room) {
+    ImGui::SetNextWindowPos({list_min.x, list_min.y + list_size.y + Ui(6.0f)});
+    ImGui::SetNextWindowSize({list_size.x, 0.0f});
+    ImGui::Begin("##create", nullptr, kBare);
+    create = GameButton("Create adventurer", -1.0f, here.empty());
+    ImGui::End();
+  }
+
+  // Into the world, at the bottom, or whether to delete the one picked, once
+  // a right click on them has asked to.
   bool enter = false;
   bool delete_it = false;
   if (character != nullptr) {
@@ -831,8 +943,6 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCharacters() {
     if (!deleting_) {
       enter = GameButton("Enter the world", Ui(kActionWidth), true) ||
               (!typing && ImGui::IsKeyPressed(ImGuiKey_Enter));
-      ImGui::SameLine();
-      deleting_ = GameButton("Delete", Ui(kActionWidth));
     } else {
       ImGui::TextColored(
           {1.0f, 0.7f, 0.4f, 1.0f}, "%s",

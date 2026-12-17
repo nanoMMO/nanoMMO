@@ -87,9 +87,6 @@ absl::StatusOr<Settings> LoadSettings(const std::string& path) {
   if (graphics.has_bloom()) {
     loaded.graphics.bloom = graphics.bloom();
   }
-  if (graphics.has_cel_shading()) {
-    loaded.graphics.cel_shading = graphics.cel_shading();
-  }
   if (graphics.has_antialias()) {
     loaded.graphics.antialias = graphics.antialias();
   }
@@ -151,7 +148,6 @@ absl::Status SaveSettings(const std::string& path, const Settings& player) {
   file.mutable_sound()->set_effects(player.sound.effects);
   file.mutable_sound()->set_muted(player.sound.muted);
   file.mutable_graphics()->set_bloom(player.graphics.bloom);
-  file.mutable_graphics()->set_cel_shading(player.graphics.cel_shading);
   file.mutable_graphics()->set_antialias(player.graphics.antialias);
   file.mutable_graphics()->set_day_night(player.graphics.day_night);
   file.mutable_graphics()->set_weather(player.graphics.weather);

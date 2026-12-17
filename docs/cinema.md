@@ -9,7 +9,6 @@ It encodes the shots with the game's sounds, and made the trailer and the weathe
 ./build/bin/nanommo_cinema tools/cinema/trailer.txtpb out shots=earthsplitter size=3840x2160
 ./build/bin/nanommo_cinema tools/cinema/trailer.txtpb out shots=earthsplitter tall=1   # 1080x1920
 ./build/bin/nanommo_cinema tools/cinema/trailer.txtpb out still=2.5                    # one frame, as a PNG
-./build/bin/nanommo_cinema tools/cinema/weather.txtpb out cel=1                        # with cel shading
 ./build/bin/nanommo_cinema scout Meadows 9                                             # open ground
 ./build/bin/nanommo_cinema peaks Meadows                                               # high places
 ./build/bin/nanommo_cinema shores Ashlands                                             # by the sea
@@ -30,9 +29,6 @@ a land, a length and a camera.
 | `up`, `sea` | a point's height above the ground under it, or above the still sea, which keeps a camera over hills level |
 | `tall`, `tall_orbit` | a separate camera for a vertical frame, such as a short's |
 | `sky` | the shot's fog, sun direction, `cloudiness` and `light` |
-
-A film is drawn without cel shading, as the game starts, unless it sets `cel_shading: true` (the
-trailer does) or the command line passes `cel=1` or `cel=0`.
 
 - A `sky` can set a time of day and weather as the server sends them (see
   [Day and night](graphics.md#day-and-night)). `day` is the start time and `days` the rate in days per

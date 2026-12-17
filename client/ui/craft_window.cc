@@ -103,11 +103,13 @@ std::optional<protocol::CraftAction> CraftWindow::Build(
   const ImVec2 display = ImGui::GetIO().DisplaySize;
   ImGui::SetNextWindowPos({display.x / 2, display.y * 0.45f},
                           ImGuiCond_Appearing, {0.5f, 0.5f});
-  ImGui::SetNextWindowSize({Ui(540.0f), 0.0f});
-  BeginPanel("Crafting", &visible_,
-             ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings);
+  // As big as it's made, between these, starting as tall as its list was.
+  ImGui::SetNextWindowSize(Ui(ImVec2{540.0f, 440.0f}), ImGuiCond_Appearing);
+  ImGui::SetNextWindowSizeConstraints(Ui(ImVec2{460.0f, 320.0f}),
+                                      Ui(ImVec2{1000.0f, 900.0f}));
+  BeginPanel("Crafting", &visible_, ImGuiWindowFlags_NoSavedSettings);
   std::optional<protocol::CraftAction> asked;
-  ImGui::BeginChild("##recipes", Ui(ImVec2{230.0f, 360.0f}));
+  ImGui::BeginChild("##recipes", {Ui(230.0f), 0.0f});
   for (int each = recipes::Profession_MIN; each <= recipes::Profession_MAX;
        ++each) {
     const auto profession = static_cast<recipes::Profession>(each);
@@ -130,19 +132,19 @@ std::optional<protocol::CraftAction> CraftWindow::Build(
         picked_ = recipe->id();
       }
       const bool above = static_cast<int>(recipe->level()) > level.number;
-      ImGui::PushStyleColor(
-          ImGuiCol_Text,
-          above ? kShort : ImGui::GetStyleColorVec4(ImGuiCol_Text));
       ImGui::PushID(static_cast<int>(recipe->id()));
-      if (ImGui::Selectable(NameOf(*recipe), picked_ == recipe->id())) {
+      if (SideTab("##recipe", nullptr, NameOf(*recipe), picked_ == recipe->id(),
+                  above ? ImGui::ColorConvertFloat4ToU32(kShort) : 0, false)) {
         picked_ = recipe->id();
       }
       ImGui::PopID();
-      ImGui::PopStyleColor();
     }
   }
   ImGui::EndChild();
-  ImGui::SameLine();
+  DrawUpright(ImGui::GetWindowDrawList(),
+              {ImGui::GetItemRectMax().x + Ui(8.0f), ImGui::GetItemRectMin().y},
+              ImGui::GetItemRectSize().y);
+  ImGui::SameLine(0.0f, Ui(16.0f));
   ImGui::BeginGroup();
   if (const auto picked = content_.recipes.find(picked_);
       picked != content_.recipes.end()) {

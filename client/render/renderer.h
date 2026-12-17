@@ -20,7 +20,6 @@
 #include "client/figures/telegraphs.h"
 #include "client/render/camera.h"
 #include "client/render/cube.h"
-#include "client/render/outline.h"
 #include "client/render/shadows.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/campfires.h"
@@ -92,9 +91,6 @@ class Renderer {
 
   const Camera3D& camera() const { return camera_; }
   void set_camera(const Camera3D& camera) { camera_ = camera; }
-
-  /// Cel shading's bands and outlines, on or off. It starts off.
-  void set_cel_shading(bool on);
 
   /// The sun's shadows, cast by the hills, the trees, the stones and the
   /// figures near the camera, on or off. They start on. Off, a figure has a
@@ -195,10 +191,9 @@ class Renderer {
   /// A cube that drifts, as it is now on the clock.
   void DrawDrifting(const Model& model, const Cube& cube) const;
   void DrawCube(const Cube& cube) const;
-  /// Draws the figure, with its outline when cel shading's on and it's
-  /// outlined, which a figure in the shadow map isn't.
-  void DrawFigure(const Figure& figure, bool outlined = true) const;
-  void DrawPosed(const Figure& figure, bool outlined) const;
+  /// Draws the figure, crumbling while it dissolves.
+  void DrawFigure(const Figure& figure) const;
+  void DrawPosed(const Figure& figure) const;
   void Scatter(const Figure& figure);
   /// How strong the sun's shadows are, from none, while they're off or the
   /// sun's down, to full, once the sun's high enough.
@@ -242,8 +237,6 @@ class Renderer {
   /// Where the cube shader takes how much of a cube is cut stone.
   int stone_at_ = -1;
   Shader character_shader_;
-  Outline outline_;
-  bool cel_shading_ = false;
   bool shadows_ = true;
   bool soft_light_ = true;
   Model cube_;

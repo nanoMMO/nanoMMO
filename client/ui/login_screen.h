@@ -128,6 +128,8 @@ class LoginScreen {
   std::vector<protocol::WorldListing> worlds_;
   std::vector<protocol::CharacterListing> characters_;
   int selected_world_ = 0;
+  /// When the list of worlds last asked for itself, by ImGui's clock.
+  double listed_at_ = 0.0;
   std::optional<protocol::WorldListing> world_;
   // The character picked, by its id, and how the preview's turned.
   uint32_t picked_ = 0;

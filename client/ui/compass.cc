@@ -39,29 +39,56 @@ constexpr std::array<const char*, 8> kPoints = {
     N_("compass", "SE"), N_("compass", "S"),  N_("compass", "SW"),
     N_("compass", "W"),  N_("compass", "NW")};
 
-// Things fade out towards the compass's ends, from three quarters of the way.
+// Things fade out towards the compass's ends, whole over the middle and gone
+// just short of the ends, along a smooth curve.
 float EdgeFade(float at) {
-  return std::clamp((1.0f - std::abs(at)) / 0.25f, 0.0f, 1.0f);
+  const float t = std::clamp((0.95f - std::abs(at)) / 0.4f, 0.0f, 1.0f);
+  return t * t * (3.0f - 2.0f * t);
 }
 
-// A line along the compass's edge, which fades out at its ends.
-void DrawEdge(ImDrawList* draw, float left, float right, float y) {
-  const float middle = (left + right) / 2.0f;
-  const float thickness = std::max(1.0f, Ui(1.0f));
-  const ImU32 brass = colors::kBrass;
-  draw->AddRectFilledMultiColor({left, y}, {middle, y + thickness},
-                                Faded(brass, 0.0f), brass, brass,
-                                Faded(brass, 0.0f));
-  draw->AddRectFilledMultiColor({middle, y}, {right, y + thickness}, brass,
-                                Faded(brass, 0.0f), Faded(brass, 0.0f), brass);
+// Where a point at across the compass, from -1 to 1, is drawn, as if on a drum
+// turning under the eye, which brings what's to the sides closer together
+// towards the ends.
+float Drum(float at) { return std::sin(at * kPi / 2.0f); }
+
+// Slices across the compass, which a band or a line fades along, from its
+// middle out to its ends.
+constexpr int kSlices = 24;
+
+// A band along the compass, from left to right, top to bottom, in the colour,
+// whose alpha is the colour's in the middle, going smoothly to none at the
+// ends as a cosine does.
+void DrawFaded(ImDrawList* draw, float left, float right, float top,
+               float bottom, ImU32 color) {
+  const float step = (right - left) / static_cast<float>(kSlices);
+  for (int i = 0; i < kSlices; ++i) {
+    const auto share = [&](int edge) {
+      const float t = static_cast<float>(edge) / static_cast<float>(kSlices);
+      return 0.5f - 0.5f * std::cos(t * 2.0f * kPi);
+    };
+    const float x = left + step * static_cast<float>(i);
+    const ImU32 from = Faded(color, share(i));
+    const ImU32 to = Faded(color, share(i + 1));
+    draw->AddRectFilledMultiColor({x, top}, {x + step, bottom}, from, to, to,
+                                  from);
+  }
 }
 
 void DrawCentred(ImDrawList* draw, ImFont* font, float size, ImVec2 centre,
                  ImU32 color, const char* text) {
   const ImVec2 extent = font->CalcTextSizeA(size, FLT_MAX, 0.0f, text);
-  DrawShadowedText(draw, font, size,
-                   {centre.x - extent.x / 2.0f, centre.y - extent.y / 2.0f},
-                   color, text);
+  const ImVec2 at{std::floor(centre.x - extent.x / 2.0f),
+                  std::floor(centre.y - extent.y / 2.0f)};
+  // A dark shadow round it, which keeps it readable over a bright sky.
+  const float alpha =
+      static_cast<float>((color >> IM_COL32_A_SHIFT) & 0xFF) / 255.0f;
+  const ImU32 shadow = Faded(IM_COL32_BLACK, 0.7f * alpha);
+  const float off = std::max(1.0f, Ui(1.0f));
+  for (const ImVec2 step : {ImVec2{off, off}, ImVec2{-off, off},
+                            ImVec2{off, -off}, ImVec2{-off, -off}}) {
+    draw->AddText(font, size, {at.x + step.x, at.y + step.y}, shadow, text);
+  }
+  DrawShadowedText(draw, font, size, at, color, text);
 }
 
 ImU32 SkyOf(int land) {
@@ -180,19 +207,37 @@ void DrawCompass(float heading, const std::vector<CompassMark>& marks,
   const float middle = (min.x + max.x) / 2.0f;
   const float half = width / 2.0f;
 
-  // A dark band, which fades out at its ends, and is fainter until the
-  // pointer is on it.
-  const float fade = width * 0.2f;
+  // A haze of the dark, which fades smoothly out at its ends and towards its
+  // top and bottom, darker while the pointer is on it, with a thin line of
+  // gold under it that fades as it does.
   const bool hovered = ImGui::IsMouseHoveringRect(min, max, false);
-  const ImU32 band = Faded(colors::kNight, hovered ? 0.7f : 0.3f);
-  const ImU32 clear = Faded(colors::kNight, 0.0f);
-  draw->AddRectFilledMultiColor(min, {min.x + fade, max.y}, clear, band, band,
-                                clear);
-  draw->AddRectFilled({min.x + fade, min.y}, {max.x - fade, max.y}, band);
-  draw->AddRectFilledMultiColor({max.x - fade, min.y}, max, band, clear, clear,
-                                band);
-  DrawEdge(draw, min.x, max.x, min.y);
-  DrawEdge(draw, min.x, max.x, max.y - std::max(1.0f, Ui(1.0f)));
+  const float dark = hovered ? 0.8f : 0.6f;
+  const float rim = height * 0.25f;
+  DrawFaded(draw, min.x, max.x, min.y + rim, max.y - rim,
+            Faded(colors::kNight, dark));
+  const int first = draw->VtxBuffer.Size;
+  DrawFaded(draw, min.x, max.x, min.y, min.y + rim,
+            Faded(colors::kNight, dark));
+  // The top and bottom of the haze thin out, each over its own rim.
+  for (int i = first; i < draw->VtxBuffer.Size; ++i) {
+    ImDrawVert& vertex = draw->VtxBuffer[i];
+    if (vertex.pos.y <= min.y + 0.5f) {
+      vertex.col &= ~IM_COL32_A_MASK;
+    }
+  }
+  const int lower = draw->VtxBuffer.Size;
+  DrawFaded(draw, min.x, max.x, max.y - rim, max.y,
+            Faded(colors::kNight, dark));
+  for (int i = lower; i < draw->VtxBuffer.Size; ++i) {
+    ImDrawVert& vertex = draw->VtxBuffer[i];
+    if (vertex.pos.y >= max.y - 0.5f) {
+      vertex.col &= ~IM_COL32_A_MASK;
+    }
+  }
+  const float thin = std::max(1.0f, Ui(1.0f));
+  DrawFaded(draw, min.x + half * 0.35f, max.x - half * 0.35f,
+            max.y - Ui(1.0f) - thin, max.y - Ui(1.0f),
+            Faded(colors::kGoldDark, 0.5f));
 
   // The ticks, every five degrees, longer every fifteen, and the points, every
   // forty-five.
@@ -202,22 +247,31 @@ void DrawCompass(float heading, const std::vector<CompassMark>& marks,
     if (!at) {
       continue;
     }
-    const float x = middle + *at * half;
+    const float x = middle + Drum(*at) * half;
     const float alpha = EdgeFade(*at);
+    if (alpha <= 0.0f) {
+      continue;
+    }
     if (degrees % 45 == 0) {
       const bool cardinal = degrees % 90 == 0;
       const ImU32 color =
           degrees == 0 ? colors::kEmber
                        : (cardinal ? colors::kGoldLight : colors::kMuted);
-      DrawCentred(draw, fonts.title, cardinal ? Ui(22.0f) : Ui(14.0f),
-                  {x, (min.y + max.y) / 2.0f}, Faded(color, alpha),
-                  Tr("compass", kPoints[degrees / 45]));
+      // Smaller as they turn away to the sides, as on a drum.
+      const float size = (cardinal ? Ui(21.0f) : Ui(15.0f)) *
+                         (0.85f + 0.15f * std::cos(*at * kPi / 2.0f));
+      DrawCentred(draw, fonts.title, size, {x, (min.y + max.y) / 2.0f},
+                  Faded(color, alpha), Tr("compass", kPoints[degrees / 45]));
     } else {
-      const float tall = degrees % 15 == 0 ? Ui(9.0f) : Ui(5.0f);
-      const ImU32 color =
-          degrees % 15 == 0 ? colors::kGoldDark : colors::kFaint;
-      draw->AddLine({x, max.y - Ui(3.0f) - tall}, {x, max.y - Ui(3.0f)},
-                    Faded(color, alpha), std::max(1.0f, Ui(1.2f)));
+      // Ticks from the bottom edge, the ones every fifteen degrees taller,
+      // which thin out towards the ends.
+      const bool major = degrees % 15 == 0;
+      const float tall = major ? Ui(7.0f) : Ui(3.5f);
+      const ImU32 color = major ? colors::kGoldDark : colors::kFaint;
+      const float bottom = max.y - Ui(4.0f);
+      draw->AddLine({x, bottom - tall}, {x, bottom},
+                    Faded(color, alpha * (major ? 0.9f : 0.6f)),
+                    std::max(1.0f, Ui(1.0f)));
     }
   }
 
@@ -244,7 +298,8 @@ void DrawCompass(float heading, const std::vector<CompassMark>& marks,
         at ? *at
            : (std::remainder(mark.bearing - heading, 2.0f * kPi) < 0.0f ? -1.0f
                                                                         : 1.0f);
-    const float x = middle + side * (half - (at ? 0.0f : Ui(10.0f)));
+    const float x =
+        at ? middle + Drum(*at) * half : middle + side * (half - Ui(10.0f));
     const float alpha = at ? std::max(EdgeFade(*at), 0.0f) : 0.8f;
     if (alpha <= 0.0f) {
       continue;
@@ -265,14 +320,23 @@ void DrawCompass(float heading, const std::vector<CompassMark>& marks,
     }
   }
 
-  // A thin line down the middle, and a notch at the top, where the camera
-  // looks.
-  draw->AddLine({middle, min.y + Ui(2.0f)}, {middle, max.y - Ui(2.0f)},
-                Faded(colors::kGold, 0.35f), std::max(1.0f, Ui(1.0f)));
-  const float notch = Ui(7.0f);
-  draw->AddTriangleFilled({middle - notch, min.y - Ui(1.0f)},
-                          {middle + notch, min.y - Ui(1.0f)},
-                          {middle, min.y + notch}, colors::kGold);
+  // Where the camera looks, a thin line of gold down the middle that fades
+  // at its ends, with a small caret over it.
+  const float line = std::max(1.0f, Ui(1.0f));
+  const float centre = (min.y + max.y) / 2.0f;
+  draw->AddRectFilledMultiColor(
+      {middle - line / 2.0f, min.y + Ui(2.0f)}, {middle + line / 2.0f, centre},
+      Faded(colors::kGold, 0.0f), Faded(colors::kGold, 0.0f),
+      Faded(colors::kGold, 0.45f), Faded(colors::kGold, 0.45f));
+  draw->AddRectFilledMultiColor(
+      {middle - line / 2.0f, centre}, {middle + line / 2.0f, max.y - Ui(2.0f)},
+      Faded(colors::kGold, 0.45f), Faded(colors::kGold, 0.45f),
+      Faded(colors::kGold, 0.0f), Faded(colors::kGold, 0.0f));
+  const float caret = Ui(5.0f);
+  draw->PathLineTo({middle - caret, min.y - Ui(2.0f)});
+  draw->PathLineTo({middle, min.y + caret * 0.6f});
+  draw->PathLineTo({middle + caret, min.y - Ui(2.0f)});
+  draw->PathStroke(colors::kGold, 0, std::max(1.0f, Ui(1.5f)));
 }
 
 }  // namespace nanommo

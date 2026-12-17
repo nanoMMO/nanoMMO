@@ -52,6 +52,8 @@ bool Windows::CloseTop() {
     bag.Toggle();
   } else if (craft.visible()) {
     craft.Toggle();
+  } else if (skills.visible()) {
+    skills.Toggle();
   } else if (guild.visible()) {
     guild.Toggle();
   } else if (*character.mutable_visible()) {
@@ -80,6 +82,9 @@ void Windows::Keys() {
   }
   if (IsKeyPressed(KEY_K)) {
     craft.Toggle();
+  }
+  if (IsKeyPressed(KEY_P)) {
+    skills.Toggle();
   }
   if (IsKeyPressed(KEY_H)) {
     help.Toggle();
@@ -232,6 +237,7 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
                             .quests = quest_log.mutable_visible(),
                             .guild = guild.mutable_visible(),
                             .crafting = craft.mutable_visible(),
+                            .skills = skills.mutable_visible(),
                             .map = &map_open,
                             .help = help.mutable_visible()};
   menu.BuildButtons(windows, layout.buttons);

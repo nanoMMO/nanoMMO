@@ -25,7 +25,7 @@ std::vector<Color> Picture(const nanommo::Sea& sea, float seconds) {
   BeginTextureMode(target);
   ClearBackground(BLACK);
   BeginMode3D(kOutToSea);
-  sea.Draw(kOutToSea, nanommo::LookOf(0).atmosphere, 0.0f, seconds);
+  sea.Draw(kOutToSea, nanommo::LookOf(0).atmosphere, seconds);
   EndMode3D();
   EndTextureMode();
   Image image = LoadImageFromTexture(target.texture);

@@ -13,7 +13,9 @@ message Sound {
 
 message Graphics {
   optional bool bloom = 1;
-  optional bool cel_shading = 2;
+  // Cel shading's, which the game no longer has, though an older file can.
+  reserved 2;
+  reserved "cel_shading";
   optional bool antialias = 3;
   optional bool day_night = 4;
   optional bool weather = 5;

@@ -24,17 +24,14 @@ namespace {
 // A slider from 0 to 100 percent, for a setting from nothing to full.
 void SliderPercent(const char* label, float& value) {
   int percent = static_cast<int>(std::lround(value * 100.0f));
-  // Ctrl and a click lets a player type a number, which ImGui takes past the
-  // slider's ends unless it's told to clamp it, and 500% would be far too loud.
-  if (ImGui::SliderInt(label, &percent, 0, 100, "%d%%",
-                       ImGuiSliderFlags_AlwaysClamp)) {
+  if (GameSlider(label, &percent, 0, 100, "%d%%")) {
     value = static_cast<float>(percent) / 100.0f;
   }
 }
 
 // The keys, and what each does, for the keys' page and the help's, translated
 // as they're shown. A key's letter is the same in any language.
-constexpr std::array<std::pair<const char*, const char*>, 21> kKeys = {{
+constexpr std::array<std::pair<const char*, const char*>, 22> kKeys = {{
     {N_("W A S D, or the arrows"), N_("Walk")},
     {N_("Shift"), N_("Run")},
     {N_("Space"), N_("Swing what you hold")},
@@ -50,6 +47,7 @@ constexpr std::array<std::pair<const char*, const char*>, 21> kKeys = {{
     {"T", N_("Your quests")},
     {"G", N_("Your guild")},
     {"K", N_("Crafting")},
+    {"P", N_("Your skills")},
     {"H", N_("Help")},
     {"O", N_("Settings")},
     {N_("Enter"), N_("Chat")},
@@ -136,9 +134,10 @@ Menu::Choice Menu::Build(Settings& settings, bool* reset_hotbar,
     }
     // The windows, two to a row, as the keys open them on a computer.
     if (touch) {
-      const std::array<std::pair<const char*, bool*>, 7> listed = {{
+      const std::array<std::pair<const char*, bool*>, 8> listed = {{
           {N_("Character"), windows.character},
           {N_("Bag"), windows.bag},
+          {N_("Skills"), windows.skills},
           {N_("Quests"), windows.quests},
           {N_("Guild"), windows.guild},
           {N_("Crafting"), windows.crafting},
@@ -189,9 +188,10 @@ void Menu::BuildSettings(Settings& settings, bool* reset_hotbar) {
   const ImVec2 display = ImGui::GetIO().DisplaySize;
   ImGui::SetNextWindowPos({display.x / 2.0f, display.y / 2.0f},
                           ImGuiCond_Appearing, {0.5f, 0.5f});
-  ImGui::SetNextWindowSize(Ui(ImVec2{700.0f, 470.0f}));
-  BeginPanel("Settings", &settings_,
-             ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings);
+  ImGui::SetNextWindowSize(Ui(ImVec2{700.0f, 470.0f}), ImGuiCond_Appearing);
+  ImGui::SetNextWindowSizeConstraints(Ui(ImVec2{600.0f, 360.0f}),
+                                      Ui(ImVec2{1100.0f, 900.0f}));
+  BeginPanel("Settings", &settings_, ImGuiWindowFlags_NoSavedSettings);
 
   // The pages down the left, each with its English name as its ID, and the
   // one picked on the right.
@@ -208,14 +208,15 @@ void Menu::BuildSettings(Settings& settings, bool* reset_hotbar) {
   }};
   ImGui::BeginChild("Pages", {Ui(170.0f), 0.0f});
   for (const auto& [page, icon, name] : kPages) {
-    ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, {0.0f, 0.5f});
-    const std::string label = absl::StrCat(icon, "  ", Tr(name), "###", name);
-    if (ImGui::Selectable(label.c_str(), page_ == page, 0, {0.0f, Ui(34.0f)})) {
+    const std::string id = absl::StrCat("###", name);
+    if (SideTab(id.c_str(), icon, Tr(name), page_ == page)) {
       page_ = page;
     }
-    ImGui::PopStyleVar();
   }
   ImGui::EndChild();
+  DrawUpright(ImGui::GetWindowDrawList(),
+              {ImGui::GetItemRectMax().x + Ui(8.0f), ImGui::GetItemRectMin().y},
+              ImGui::GetItemRectSize().y);
   ImGui::SameLine(0.0f, Ui(16.0f));
   ImGui::BeginChild("Page");
   ImGui::PushItemWidth(Ui(260.0f));
@@ -241,8 +242,7 @@ void Menu::BuildSettings(Settings& settings, bool* reset_hotbar) {
         scale_ = settings.ui.scale;
       }
       int percent = static_cast<int>(std::lround(scale_ * 100.0f));
-      if (ImGui::SliderInt(TrLabel("Size"), &percent, 75, 150, "%d%%",
-                           ImGuiSliderFlags_AlwaysClamp)) {
+      if (GameSlider(TrLabel("Size"), &percent, 75, 150, "%d%%")) {
         scale_ = static_cast<float>(percent) / 100.0f;
       }
       if (ImGui::IsItemDeactivatedAfterEdit()) {
@@ -300,7 +300,6 @@ void Menu::BuildSettings(Settings& settings, bool* reset_hotbar) {
     case Page::kGraphics:
       ImGui::SeparatorText(Tr("Graphics"));
       ImGui::Checkbox(TrLabel("Bloom"), &settings.graphics.bloom);
-      ImGui::Checkbox(TrLabel("Cel shading"), &settings.graphics.cel_shading);
       ImGui::Checkbox(TrLabel("Shadows"), &settings.graphics.shadows);
       ImGui::Checkbox(TrLabel("Light shafts"), &settings.graphics.light_shafts);
       ImGui::Checkbox(TrLabel("Soft light"), &settings.graphics.soft_light);
@@ -347,6 +346,7 @@ void Menu::BuildButtons(const OpenWindows& windows, const Box& place) {
   if (!touch) {
     button("##quests", ICON_FA_SCROLL, windows.quests, N_("Quests (T)"));
     button("##guild", ICON_FA_SHIELD_HALVED, windows.guild, N_("Guild (G)"));
+    button("##skills", ICON_FA_BOOK_OPEN, windows.skills, N_("Skills (P)"));
     button("##crafting", ICON_FA_HAMMER, windows.crafting, N_("Crafting (K)"));
   }
   if (BarButton("##menu", ICON_FA_BARS, open_ || settings_, "Menu (Escape)")) {

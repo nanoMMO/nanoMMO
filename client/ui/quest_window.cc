@@ -159,27 +159,28 @@ std::optional<protocol::Input> QuestLog::Build(const protocol::Quests& yours) {
   const ImVec2 display = ImGui::GetIO().DisplaySize;
   ImGui::SetNextWindowPos({display.x / 2.0f, display.y * 0.45f},
                           ImGuiCond_FirstUseEver, {0.5f, 0.5f});
-  ImGui::SetNextWindowSize(Ui(ImVec2{680.0f, 420.0f}));
+  ImGui::SetNextWindowSize(Ui(ImVec2{680.0f, 420.0f}), ImGuiCond_Appearing);
+  ImGui::SetNextWindowSizeConstraints(Ui(ImVec2{520.0f, 300.0f}),
+                                      Ui(ImVec2{1100.0f, 900.0f}));
   std::optional<protocol::Input> ask;
-  if (!BeginPanel("Quests", &visible_,
-                  ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings |
-                      ImGuiWindowFlags_NoCollapse)) {
+  if (!BeginPanel(
+          "Quests", &visible_,
+          ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoCollapse)) {
     EndPanel();
     return ask;
   }
 
   // The quests, down the left.
   ImGui::BeginChild("List", {Ui(230.0f), 0.0f});
-  ImGui::SeparatorText(Tr("On"));
   for (const auto& [id, kills] : on) {
     if (!known(id)) {
       continue;
     }
     const quests::Quest& quest = content_.quests.at(id);
     const bool finished = kills >= quest.kill().count();
-    const std::string label = absl::StrCat(finished ? ICON_FA_CHECK "  " : "",
-                                           NameOf(quest), "###quest", id);
-    if (ImGui::Selectable(label.c_str(), picked_ == id)) {
+    const std::string label = absl::StrCat("###quest", id);
+    if (SideTab(label.c_str(), finished ? ICON_FA_CHECK : nullptr,
+                NameOf(quest), picked_ == id, 0, false)) {
       picked_ = id;
       giving_up_ = false;
     }
@@ -194,25 +195,23 @@ std::optional<protocol::Input> QuestLog::Build(const protocol::Quests& yours) {
       if (!known(id)) {
         continue;
       }
-      ImGui::PushStyleColor(ImGuiCol_Text,
-                            ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-      const std::string label =
-          absl::StrCat(NameOf(content_.quests.at(id)), "###done", id);
-      if (ImGui::Selectable(label.c_str(), picked_ == id)) {
+      const std::string label = absl::StrCat("###done", id);
+      if (SideTab(label.c_str(), nullptr, NameOf(content_.quests.at(id)),
+                  picked_ == id, colors::kFaint, false)) {
         picked_ = id;
         giving_up_ = false;
       }
-      ImGui::PopStyleColor();
     }
   }
   ImGui::EndChild();
+  DrawUpright(ImGui::GetWindowDrawList(),
+              {ImGui::GetItemRectMax().x + Ui(8.0f), ImGui::GetItemRectMin().y},
+              ImGui::GetItemRectSize().y);
   ImGui::SameLine(0.0f, Ui(16.0f));
 
   // The one picked, on the right.
   ImGui::BeginChild("Quest");
   if (!known(picked_)) {
-    ImGui::TextDisabled("%s",
-                        Tr("Someone with a ! over them has a quest for you."));
     ImGui::EndChild();
     EndPanel();
     return ask;

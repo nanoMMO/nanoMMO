@@ -2,6 +2,7 @@
 
 #include <imgui.h>
 
+#include <cstdint>
 #include <deque>
 #include <optional>
 #include <vector>
@@ -67,18 +68,66 @@ TEST(ChatWindow, CountsTheLinesSinceTheLastOneSeen) {
   EXPECT_EQ(nanommo::ChatWindow::Unread(lines, std::nullopt), 3u);
 }
 
-TEST(Hotbar, KeepsThePlayersOrder) {
+namespace {
+
+// Skills from the file that go on the bar, from the lowest level up.
+std::vector<uint32_t> BarSkills(const nanommo::SkillTable& skills) {
+  nanommo::Hotbar hotbar(skills);
+  nanommo::protocol::World world;
+  for (const auto& [id, skill] : skills.by_id) {
+    world.add_skills(id);
+  }
+  std::vector<uint32_t> ids;
+  for (const nanommo::skills::Skill* skill : hotbar.Learnt(world)) {
+    ids.push_back(skill->id());
+  }
+  return ids;
+}
+
+}  // namespace
+
+TEST(Hotbar, KeepsThePlayersSlots) {
   const nanommo::SkillTable skills =
       nanommo::ReadContent(NANOMMO_CONTENT)->skills;
+  const std::vector<uint32_t> ids = BarSkills(skills);
+  ASSERT_GE(ids.size(), 3u);
   nanommo::Hotbar hotbar(skills);
-  std::vector<uint32_t> order = hotbar.Order();
-  ASSERT_GE(order.size(), 3u);
-  // The last first, and the rest as they were.
-  std::vector<uint32_t> wanted = {order.back()};
-  wanted.insert(wanted.end(), order.begin(), order.end() - 1);
-  hotbar.Arrange({order.back()});
-  EXPECT_EQ(hotbar.Order(), wanted);
-  // A skill the content doesn't have any more is left out.
-  hotbar.Arrange({999, order.front()});
-  EXPECT_EQ(hotbar.Order().front(), order.front());
+  // Empty slots stay where they are, and a skill the content doesn't have
+  // any more is left out.
+  hotbar.Arrange({ids[0], 0, ids[1], 999});
+  EXPECT_EQ(hotbar.Order(), (std::vector<uint32_t>{ids[0], 0, ids[1]}));
+  EXPECT_EQ(hotbar.KeyOf(ids[1]), "3");
+  EXPECT_EQ(hotbar.KeyOf(ids[2]), std::nullopt);
+  // Onto a slot with a skill, two swap, and onto an empty one, it moves.
+  hotbar.Place(ids[1], 0);
+  EXPECT_EQ(hotbar.Order(), (std::vector<uint32_t>{ids[1], 0, ids[0]}));
+  hotbar.Place(ids[0], 10);
+  EXPECT_EQ(hotbar.KeyOf(ids[0]), "s2");
+  // From the window, into the first empty slot, once.
+  hotbar.Add(ids[2]);
+  hotbar.Add(ids[2]);
+  EXPECT_EQ(hotbar.KeyOf(ids[2]), "2");
+  hotbar.Remove(0);
+  EXPECT_EQ(hotbar.KeyOf(ids[1]), std::nullopt);
+  EXPECT_TRUE(hotbar.TakeRearranged());
+  EXPECT_FALSE(hotbar.TakeRearranged());
+}
+
+TEST(Hotbar, FillsOnceAndSaysWhatsLearnt) {
+  const nanommo::SkillTable skills =
+      nanommo::ReadContent(NANOMMO_CONTENT)->skills;
+  const std::vector<uint32_t> ids = BarSkills(skills);
+  ASSERT_GE(ids.size(), 2u);
+  nanommo::Hotbar hotbar(skills);
+  hotbar.Arrange({});
+  nanommo::protocol::World world;
+  world.add_skills(ids[0]);
+  // What the player came in knowing goes on the bar, and isn't new.
+  EXPECT_TRUE(hotbar.Know(world).empty());
+  EXPECT_EQ(hotbar.Order(), (std::vector<uint32_t>{ids[0]}));
+  // One learnt after is new, and waits in the window for the bar.
+  world.add_skills(ids[1]);
+  EXPECT_EQ(hotbar.Know(world), (std::vector<uint32_t>{ids[1]}));
+  EXPECT_EQ(hotbar.Order(), (std::vector<uint32_t>{ids[0]}));
+  EXPECT_TRUE(hotbar.Know(world).empty());
 }

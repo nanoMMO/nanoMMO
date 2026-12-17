@@ -142,7 +142,7 @@ Sea::~Sea() {
 }
 
 void Sea::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
-               float bands, float seconds, unsigned int heat) const {
+               float seconds, unsigned int heat) const {
   Set(shader_, "sun", atmosphere.sun.data(), SHADER_UNIFORM_VEC3);
   Set(shader_, "sunlight", atmosphere.sunlight.data(), SHADER_UNIFORM_VEC3);
   Set(shader_, "ambient", atmosphere.ambient.data(), SHADER_UNIFORM_VEC3);
@@ -150,7 +150,6 @@ void Sea::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
   Set(shader_, "zenith", atmosphere.zenith.data(), SHADER_UNIFORM_VEC3);
   Set(shader_, "fogNear", &atmosphere.fog_near, SHADER_UNIFORM_FLOAT);
   Set(shader_, "fogFar", &atmosphere.fog_far, SHADER_UNIFORM_FLOAT);
-  Set(shader_, "bands", &bands, SHADER_UNIFORM_FLOAT);
   Set(shader_, "eye", &camera.position, SHADER_UNIFORM_VEC3);
   Set(shader_, "seconds", &seconds, SHADER_UNIFORM_FLOAT);
   // It follows the camera a whole cell at a time, so that each corner of it

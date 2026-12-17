@@ -7,6 +7,43 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.35 (2026-12-17)
+
+The interface takes one look, in the shape and colours of its panels, with a Skills window that
+learnt skills go to and that fills the hotbar by dragging, while cel shading leaves the client. This
+client and servers of 0.118.34 play together.
+
+- Buttons, fields and the lists down the left of the settings, help, quests and crafting take the
+  panels' cut corners and a gradient inside a brass rim, gold for a screen's main action and dark
+  wine for the rest, and the diamonds that ended them are gone. Windows drag by their title strip,
+  and crafting, quests, help and settings resize from a brass grip in their corner.
+- The login stands on the embers under the game's name, without a panel or the red gradient, with
+  Username and Password inside its fields, Log in and Register side by side, and Server host and
+  Play offline as links under them.
+- The worlds list is fetched again five seconds apart and on F5, in place of a Refresh button. A
+  right click on a character deletes them once Delete is clicked again, and Create adventurer sits
+  under the list.
+- The Skills window, on P or the book among the buttons, lists the learnt skills with the key that
+  holds each, and opens by itself as one is learnt, marking it as new. A skill goes on the hotbar by
+  a drag, a double click or a tap, and comes off by a drag off the bar. The bar keeps empty slots,
+  which `settings.txtpb` saves as 0, shows its Shift row while it holds a skill or one is dragged,
+  and holds the learnt skills alone.
+- The map sits inset in its panel as a chart, its edges shaded into a frame of brass, with a grid of
+  whole metres numbered along two edges, and under it the player's place and a bar of the grid's
+  scale.
+- The compass fades at its ends over a soft haze, its points larger towards the middle, with a
+  caret over the centre in place of the line along its top and the heading in degrees.
+- Tooltips of items and skills are centred under their pictures, and an item's use reads as
+  "Heals 40" where it read "Use: heals 40", with how many stack left to the slot. Sliders run the
+  width of their page as a line of brass with a diamond to drag.
+- The quests window leaves out its "On" heading and the hint about people with a "!".
+- The gates' crystals glow a little of their own, which shows by night.
+- Cel shading is gone, with its setting, its outlines, the hulls drawn for them, the bands in the
+  world's and the sea's shaders and the cinema's `cel=`. `cel_shading` is reserved in
+  `settings.proto` and `film.proto`, so older files still read, and `flush` stays in
+  `figures.proto`, since the content hash covers it.
+- The Romanian catalogue has the new words.
+
 ## 0.118.34 (2026-12-17)
 
 The client keeps all the NPCs a world sends again, where since 0.118.32 it kept one per world, and the

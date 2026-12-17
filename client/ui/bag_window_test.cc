@@ -40,10 +40,9 @@ TEST(BagWindow, SaysWhatAnItemIsAndWhatItAdds) {
   EXPECT_EQ(
       nanommo::ItemLines(Items(), Of(kTunic)),
       (std::vector<std::string>{"Leather Tunic", "+1 armour", "+10 health"}));
-  EXPECT_EQ(nanommo::ItemLines(Items(), Of(kPotion, 3)),
-            (std::vector<std::string>{"Health Potion",
-                                      "Use: heals 40, one every 10 s",
-                                      "Stacks up to 10"}));
+  EXPECT_EQ(
+      nanommo::ItemLines(Items(), Of(kPotion, 3)),
+      (std::vector<std::string>{"Health Potion", "Heals 40, one every 10 s"}));
   EXPECT_EQ(nanommo::ItemLines(Items(), Of(99)),
             (std::vector<std::string>{"An item this client doesn't know"}));
 }

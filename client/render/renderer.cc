@@ -30,14 +30,7 @@ namespace {
 
 constexpr float kRimmed = 1.0f;
 
-// In metres, so that an outline is thinner the further away it is. A
-// figure's arms are about 12 centimetres across, so it's a third of that.
-constexpr float kOutlineThickness = 0.04f;
-
 constexpr std::array<float, 3> kPreviewBackground = {0.1f, 0.04f, 0.05f};
-
-// The sun's light in three bands: in shadow, half lit and lit.
-constexpr float kBands = 3.0f;
 
 // A shadow reaches out from a figure's middle about as far as its shoulders
 // are wide, in metres, and it's black, at about a third of the way to opaque.
@@ -233,9 +226,6 @@ void SetLights(Shader shader, std::vector<PointLight> lights, Vector3 eye) {
 Renderer::Renderer(const Content& content)
     : cube_shader_(LoadGlslFiles("world.vert", "world.frag")),
       character_shader_(LoadGlslFiles("world_skinned.vert", "world.frag")),
-      outline_{
-          .still = LoadGlslFiles("outline.vert", "outline.frag"),
-          .skinned = LoadGlslFiles("outline_skinned.vert", "outline.frag")},
       cube_(LoadModelFromMesh(GenMeshCube(1.0f, 1.0f, 1.0f))),
       disc_(LoadModelFromMesh(Disc().Upload())),
       spire_(LoadModelFromMesh(Spire().Upload())),
@@ -261,10 +251,6 @@ void Renderer::UseShaders() {
     model->materials[0].shader = cube_shader_;
   }
   stone_at_ = GetShaderLocation(cube_shader_, "stone");
-  for (const Shader& shader : {outline_.still, outline_.skinned}) {
-    SetShaderValue(shader, GetShaderLocation(shader, "thickness"),
-                   &kOutlineThickness, SHADER_UNIFORM_FLOAT);
-  }
 }
 
 void Renderer::Reload(const Content& content) {
@@ -280,14 +266,9 @@ void Renderer::Reload(const Content& content) {
 void Renderer::Reshade(const Content& content) {
   UnloadShader(cube_shader_);
   UnloadShader(character_shader_);
-  UnloadShader(outline_.still);
-  UnloadShader(outline_.skinned);
   cube_shader_ = LoadGlslFiles("world.vert", "world.frag");
   character_shader_ = LoadGlslFiles("world_skinned.vert", "world.frag");
-  outline_ = {.still = LoadGlslFiles("outline.vert", "outline.frag"),
-              .skinned = LoadGlslFiles("outline_skinned.vert", "outline.frag")};
   UseShaders();
-  set_cel_shading(std::exchange(cel_shading_, false));
   sky_dome_->Reshade();
   weather_->Reshade();
   Reload(content);
@@ -344,8 +325,6 @@ Renderer::~Renderer() {
   UnloadModel(crystal_);
   UnloadModel(limb_);
   UnloadShader(character_shader_);
-  UnloadShader(outline_.still);
-  UnloadShader(outline_.skinned);
   UnloadShader(cube_shader_);
 }
 
@@ -469,20 +448,6 @@ void Renderer::Scatter(const Figure& figure) {
   weather_->Scatter(
       Vector3Subtract(figure.position, Vector3Scale(ahead, 0.15f * height)),
       0.3f * height, 0.7f * height, theme);
-}
-
-void Renderer::set_cel_shading(bool on) {
-  if (on == cel_shading_) {
-    return;
-  }
-  cel_shading_ = on;
-  // A shader keeps a uniform's value until it's set again. With no bands,
-  // which a uniform starts at, the light is smooth.
-  const float bands = on ? kBands : 0.0f;
-  for (const Shader& shader : {cube_shader_, character_shader_}) {
-    SetShaderValue(shader, GetShaderLocation(shader, "bands"), &bands,
-                   SHADER_UNIFORM_FLOAT);
-  }
 }
 
 void Renderer::Animate(float seconds) {
@@ -612,12 +577,12 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
   // shadow swings its sword with its figure.
   for (const Figure& figure : figures_) {
     if (map.Covers(figure.position, kFigureReach)) {
-      DrawFigure(figure, false);
+      DrawFigure(figure);
       ++work_.shadow_draws;
     }
   }
   for (const Figure& figure : leaving_) {
-    DrawFigure(figure, false);
+    DrawFigure(figure);
   }
   for (const Shader& shader : {cube_shader_, character_shader_}) {
     ShadowMap::Cast(shader, false);
@@ -660,8 +625,6 @@ void Renderer::Draw() const {
   SetShaderValue(character_shader_,
                  GetShaderLocation(character_shader_, "rimmed"), &kRimmed,
                  SHADER_UNIFORM_FLOAT);
-  SetFog(outline_.still, atmosphere);
-  SetFog(outline_.skinned, atmosphere);
   for (const Shader& shader : {cube_shader_, character_shader_}) {
     SetShaderValue(shader, GetShaderLocation(shader, "eye"), &camera_.position,
                    SHADER_UNIFORM_VEC3);
@@ -778,8 +741,7 @@ void Renderer::Draw() const {
   }
   // Last, as we see the ground under it through the water.
   if (sea_) {
-    sea_->Draw(camera_, atmosphere, cel_shading_ ? kBands : 0.0f, clock_,
-               heat_);
+    sea_->Draw(camera_, atmosphere, clock_, heat_);
     ++work_.draws;
     work_.triangles += sea_->triangles();
   }
@@ -855,8 +817,6 @@ void Renderer::BeginPreview(const Camera3D& camera) const {
   preview.sky = kPreviewBackground;
   SetAtmosphere(cube_shader_, preview);
   SetAtmosphere(character_shader_, preview);
-  SetFog(outline_.still, preview);
-  SetFog(outline_.skinned, preview);
   // Nor under the land's clouds or in the sun's shadows, its body or what it
   // holds.
   constexpr float kNoShade = 0.0f;
@@ -938,6 +898,10 @@ void Renderer::DrawCube(const Cube& cube) const {
   if (cube.stone > 0.0f) {
     SetShaderValue(cube_shader_, stone_at_, &cube.stone, SHADER_UNIFORM_FLOAT);
   }
+  const int emission = GetShaderLocation(cube_shader_, "emission");
+  if (cube.glow > 0.0f) {
+    SetShaderValue(cube_shader_, emission, &cube.glow, SHADER_UNIFORM_FLOAT);
+  }
   Texture2D& diffuse = model.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture;
   const Texture2D plain = diffuse;
   if (cube.texture.id != 0) {
@@ -956,6 +920,10 @@ void Renderer::DrawCube(const Cube& cube) const {
     constexpr float kNone = 0.0f;
     SetShaderValue(cube_shader_, stone_at_, &kNone, SHADER_UNIFORM_FLOAT);
   }
+  if (cube.glow > 0.0f) {
+    constexpr float kNone = 0.0f;
+    SetShaderValue(cube_shader_, emission, &kNone, SHADER_UNIFORM_FLOAT);
+  }
   if (cube.texture.id != 0) {
     diffuse = plain;
     constexpr float kNone = 0.0f;
@@ -964,9 +932,9 @@ void Renderer::DrawCube(const Cube& cube) const {
   }
 }
 
-void Renderer::DrawFigure(const Figure& figure, bool outlined) const {
+void Renderer::DrawFigure(const Figure& figure) const {
   if (figure.dissolve <= 0.0f) {
-    DrawPosed(figure, outlined);
+    DrawPosed(figure);
     return;
   }
   if (figure.dissolve >= 1.0f) {
@@ -979,11 +947,11 @@ void Renderer::DrawFigure(const Figure& figure, bool outlined) const {
     }
   };
   crumble(figure.dissolve);
-  DrawPosed(figure, false);
+  DrawPosed(figure);
   crumble(0.0f);
 }
 
-void Renderer::DrawPosed(const Figure& figure, bool outlined) const {
+void Renderer::DrawPosed(const Figure& figure) const {
   if (figure.tower) {
     const Color stone = tower_look_.stone() != 0 ? GetColor(tower_look_.stone())
                                                  : LookOf(land_).rock;
@@ -1012,7 +980,7 @@ void Renderer::DrawPosed(const Figure& figure, bool outlined) const {
                 : PlayerColor(figure.id);
   }
   if (looks != nullptr && looks->size() > 0) {
-    looks->Draw(figure, color, outlined && cel_shading_ ? &outline_ : nullptr);
+    looks->Draw(figure, color);
     return;
   }
   const Vector3& at = figure.position;

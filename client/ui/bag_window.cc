@@ -139,12 +139,19 @@ void DrawPreview(ImDrawList* draw, ImVec2 min, ImVec2 max, Texture2D preview,
                  {1.0f, 0.0f}, Faded(IM_COL32_WHITE, alpha));
 }
 
-void ShowPreview(uint32_t item) {
-  if (const std::optional<Texture2D> preview = ItemPreviews::Turning(item)) {
-    ImGui::Image(static_cast<ImTextureID>(preview->id),
-                 Ui(ImVec2{kHoverPreview, kHoverPreview}), {0.0f, 1.0f},
-                 {1.0f, 0.0f});
+// An item's tooltip, its turning preview over its name and the rest of its
+// lines, with a last line under them, when there's one.
+void ItemTooltip(uint32_t item, std::vector<std::string> lines,
+                 const char* last = nullptr) {
+  const std::optional<Texture2D> preview = ItemPreviews::Turning(item);
+  if (last != nullptr) {
+    lines.emplace_back(last);
   }
+  const std::string title = lines.front();
+  lines.erase(lines.begin());
+  CentredTooltip(title, lines,
+                 preview ? static_cast<ImTextureID>(preview->id) : 0,
+                 Ui(kHoverPreview));
 }
 
 protocol::ItemAction MoveTo(const protocol::Place& from,
@@ -192,24 +199,21 @@ std::vector<std::string> ItemLines(const ItemTable& items,
   if (item->has_use()) {
     const items::Use& use = item->use();
     if (use.heal() > 0) {
-      lines.push_back(
-          use.cooldown_ms() > 0
-              ? absl::Substitute(Tr("Use: heals $0, one every $1 s"),
-                                 use.heal(), use.cooldown_ms() / 1000)
-              : absl::Substitute(Tr("Use: heals $0"), use.heal()));
+      lines.push_back(use.cooldown_ms() > 0
+                          ? absl::Substitute(Tr("Heals $0, one every $1 s"),
+                                             use.heal(),
+                                             use.cooldown_ms() / 1000)
+                          : absl::Substitute(Tr("Heals $0"), use.heal()));
     }
     for (const items::Modifier& modifier : use.modifiers()) {
-      lines.push_back(
-          use.cooldown_ms() > 0
-              ? absl::Substitute(Tr("Use: $0 for $1 s, one every $2 s"),
-                                 Added(modifier), use.lasts_ms() / 1000,
-                                 use.cooldown_ms() / 1000)
-              : absl::Substitute(Tr("Use: $0 for $1 s"), Added(modifier),
-                                 use.lasts_ms() / 1000));
+      lines.push_back(use.cooldown_ms() > 0
+                          ? absl::Substitute(Tr("$0 for $1 s, one every $2 s"),
+                                             Added(modifier),
+                                             use.lasts_ms() / 1000,
+                                             use.cooldown_ms() / 1000)
+                          : absl::Substitute(Tr("$0 for $1 s"), Added(modifier),
+                                             use.lasts_ms() / 1000));
     }
-  }
-  if (StackSize(*item) > 1) {
-    lines.push_back(absl::Substitute(Tr("Stacks up to $0"), StackSize(*item)));
   }
   return lines;
 }
@@ -357,25 +361,15 @@ std::optional<protocol::ItemAction> ItemSlot(const ItemTable& items,
     action = QuickAction(items, bag, place);
   }
   if (hovered && !held && !ImGui::IsPopupOpen("menu")) {
-    ImGui::BeginTooltip();
     if (stack == nullptr) {
+      ImGui::BeginTooltip();
       ImGui::TextDisabled(
           "%s", place.has_worn() ? NameOf(place.worn()) : Tr("Empty"));
+      ImGui::EndTooltip();
     } else {
-      const std::vector<std::string> lines = ItemLines(items, *stack);
-      ShowPreview(stack->item());
-      ImGui::PushFont(GetFonts().title, 15.0f);
-      ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(colors::kGoldLight),
-                         "%s", lines.front().c_str());
-      ImGui::PopFont();
-      for (std::size_t i = 1; i < lines.size(); ++i) {
-        ImGui::TextDisabled("%s", lines[i].c_str());
-      }
-      if (locked) {
-        ImGui::TextDisabled("%s", Tr("Offered in the trade"));
-      }
+      ItemTooltip(stack->item(), ItemLines(items, *stack),
+                  locked ? Tr("Offered in the trade") : nullptr);
     }
-    ImGui::EndTooltip();
   }
 
   if (stack != nullptr && !locked && ImGui::BeginPopupContextItem("menu")) {
@@ -443,17 +437,7 @@ bool StackSlot(const ItemTable& items, const items::Stack* stack, float size,
                      colors::kPaper, count.c_str());
   }
   if (ImGui::IsItemHovered()) {
-    const std::vector<std::string> lines = ItemLines(items, *stack);
-    ImGui::BeginTooltip();
-    ShowPreview(stack->item());
-    ImGui::PushFont(GetFonts().title, 15.0f);
-    ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(colors::kGoldLight), "%s",
-                       lines.front().c_str());
-    ImGui::PopFont();
-    for (std::size_t i = 1; i < lines.size(); ++i) {
-      ImGui::TextDisabled("%s", lines[i].c_str());
-    }
-    ImGui::EndTooltip();
+    ItemTooltip(stack->item(), ItemLines(items, *stack));
   }
   return clicked;
 }

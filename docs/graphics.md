@@ -62,8 +62,6 @@ parts rigidly, like a jointed doll. The content checks refuse a part on a joint 
   a bot or a viewer in the stream's town out of bare skin.
 - NPCs take skin, hair and clothes from their kind in the NPCs file, and their build from the kind's
   id (see [NPCs](npcs.md)).
-- The cel shading outline uses a hull of the figure, the same parts with smooth normals, which keeps
-  it whole except around parts flush with a bigger one, such as the eyes.
 - A figure casts a shadow in the sun's shadow map (see [Post-processing](#post-processing)), posed
   as it's drawn, and has a soft dark patch at its feet, which is darker when shadows are off.
 
@@ -606,13 +604,6 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   heat frame that shares the frame's depth, writing which way and how much the air over each of its
   pixels bends, fading out past 25 m. The final pass moves where it reads the frame by up to 0.4% of the screen,
   by the strongest heat at the pixel or a little way below it, so the air over the lava wobbles too.
-- Cel shading, from raylib's
-  [cel shading example](https://github.com/raysan5/raylib/blob/master/examples/shaders/shaders_cel_shading.c),
-  puts the sun's light in three flat bands (shadow, half lit, lit), computed per pixel from the
-  normal the vertex shaders pass on.
-- Its outlines follow the example. A figure is drawn first inside out, 4 cm bigger along its normals,
-  in a dark colour that fades into the fog. Our characters are posed on the GPU, and the outline
-  shader has bones of its own. The ground and trees have no outline.
 - The sun's shadows come from a shadow map, as in raylib's
   [shadow map example](https://github.com/raysan5/raylib/blob/master/examples/shaders/shaders_shadowmap.c).
   Before the world is drawn, the hills, trees, stones and figures near the camera are drawn from the
@@ -625,7 +616,7 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   biases the comparison by the surface's slope to the sun, which keeps a surface from casting stripes
   of shadow on its own face.
   The shadows fade out towards the map's edge and as the sun nears the horizon, multiply with the
-  clouds' shadows, and fall into cel shading's bands like the rest of the sun's light. A figure keeps
+  clouds' shadows. A figure keeps
   a lighter dark patch at its feet, which is as dark as before when shadows are off.
 - The combine pass grades the frame in the colours of its land. Each biome in the
   [world file](world.md#biomes) gives a `grade` by day and a `night_grade`, whose `lift` raises the
@@ -644,7 +635,6 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
 | Graphics setting | Default |
 |---|---|
 | Bloom | on |
-| Cel shading | off (a cartoon look is the player's choice) |
 | Anti-aliasing | on |
 | Shadows | on |
 | Light shafts | on, and off on phones and in the browser |

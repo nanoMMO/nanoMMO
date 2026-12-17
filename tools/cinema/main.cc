@@ -50,9 +50,6 @@ struct Options {
   int height = 1080;
   float fps = 30.0f;
   bool tall = false;
-  /// Cel shading's bands and outlines: as the film says, unless cel= says
-  /// otherwise.
-  std::optional<bool> cel;
   /// A single frame, at this second of each shot, as a picture: -1 for none.
   float still = -1.0f;
 };
@@ -172,10 +169,7 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
   const int land = nanommo::cinema::LandOf(shot);
   const nanommo::Terrain terrain =
       nanommo::cinema::TerrainOf(content.world, land);
-  // main() settles it from the film, where cel= didn't.
-  const bool cel = options.cel.value_or(false);
   nanommo::Renderer renderer(content);
-  renderer.set_cel_shading(cel);
   renderer.set_terrain(terrain, land);
   renderer.set_cubes(nanommo::GateCubes(terrain, land));
   // The shot's own fog, sun, light and clouds, over the time of day and the
@@ -249,7 +243,7 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
   std::vector<float> bed_left, bed_right;
   nanommo::Animator animator(content);
   nanommo::PostProcess post;
-  const nanommo::GraphicsSettings graphics{.cel_shading = cel};
+  const nanommo::GraphicsSettings graphics;
   const RenderTexture2D picture =
       LoadRenderTexture(options.width, options.height);
 
@@ -595,8 +589,6 @@ int main(int argc, char** argv) {
       options.fps = std::strtof(value.c_str(), nullptr);
     } else if (key == "tall") {
       options.tall = value == "1";
-    } else if (key == "cel") {
-      options.cel = value == "1";
     } else if (key == "still") {
       options.still = std::strtof(value.c_str(), nullptr);
     } else {
@@ -621,9 +613,6 @@ int main(int argc, char** argv) {
   if (!film.ok()) {
     std::cerr << "nanommo_cinema: " << film.status().message() << '\n';
     return 1;
-  }
-  if (!options.cel) {
-    options.cel = film->cel_shading();
   }
   // The window only gives us a GL context: the frames are drawn into render
   // textures of the film's size, whatever the screen's.

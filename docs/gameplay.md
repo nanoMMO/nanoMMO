@@ -294,11 +294,16 @@ skill tree, and a trainer teaches its skills to players who have reached their l
 
 #### Hotbar
 
-The hotbar has Strike on Space, then the other skills by level (the chain swings share Space) on 1
-to 9 and Shift+1 to Shift+9. Slots are clicked to use and dragged to swap, and the client keeps the
-order in its settings, whose Interface page restores the level order. An unlearnt skill shows an
-empty frame, and a cooldown a clockwise shade with the seconds left, computed from the milliseconds
-the server sends and the cooldown in the skills file.
+The hotbar has Strike on Space (the chain swings share it), then 18 slots on 1 to 9 and Shift+1 to
+Shift+9, whose Shift row shows while it holds a skill or one is being dragged. Learnt skills go to
+the Skills window (P), which opens by itself when one is learnt, marks it as new, and shows the key
+each skill is on. A skill goes onto the bar by a drag from the window, or a double click or a tap
+there, which takes the first empty slot. Slots are clicked to use, dragged onto another to swap, and
+dragged off the bar to empty them. The client keeps the slots in its settings, with the empty ones,
+and a slot kept for a skill the character has not learnt shows empty. Without saved slots, or after
+the Interface page puts the bar back in order, the bar fills with the learnt skills by level. A
+cooldown is a clockwise shade with the seconds left, computed from the milliseconds the server sends
+and the cooldown in the skills file.
 
 #### On the server
 

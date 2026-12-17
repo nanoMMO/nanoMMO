@@ -17,6 +17,7 @@ struct OpenWindows {
   bool* quests = nullptr;
   bool* guild = nullptr;
   bool* crafting = nullptr;
+  bool* skills = nullptr;
   bool* map = nullptr;
   bool* help = nullptr;
 };

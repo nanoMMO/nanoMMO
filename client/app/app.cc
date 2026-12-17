@@ -147,7 +147,6 @@ void App::Frame() {
 void App::Draw() {
   // The world goes into a frame of its own, which the screen gets from there.
   if (now_.in_world) {
-    renderer_.set_cel_shading(settings_.graphics.cel_shading);
     renderer_.set_shadows(settings_.graphics.shadows);
     renderer_.set_soft_light(settings_.graphics.soft_light);
     renderer_.set_clear(loading_.clear());

@@ -33,6 +33,9 @@ constexpr Vector3 kShaft{0.6f, 3.0f, 0.6f};
 constexpr Vector3 kCapital{0.9f, 0.3f, 0.9f};
 // On each capital, a crystal in the colour of the sky where the gate goes.
 constexpr Vector3 kCrystal{0.36f, 0.9f, 0.36f};
+// How much light of their own the crystals have, a soft glow by night that
+// the day's light all but drowns.
+constexpr float kCrystalGlow = 0.45f;
 
 // The platform: a rim of stone, and the sky's colour inside it, a little
 // higher, so that it shows.
@@ -139,7 +142,8 @@ std::vector<Cube> GateCubes(const Terrain& terrain, int land) {
                          .size = kCrystal,
                          .color = Shaded(there, 1.25f),
                          .shape = Shape::kCrystal,
-                         .drifts = true});
+                         .drifts = true,
+                         .glow = kCrystalGlow});
       }
     }
     const float across = 2 * platform;
