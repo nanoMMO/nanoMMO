@@ -60,7 +60,7 @@ Long-term questions:
     <td width="50%" align="center"><a href="docs/screens/rain-at-sunset.webp"><img src="docs/screens/rain-at-sunset.webp" alt="Rain at sunset on the Meadows coast"></a><br><sub>Rain at sunset on the Meadows coast</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="docs/screens/meadows.webp"><img src="docs/screens/meadows.webp" alt="Arthur by the faction heralds and the gate to the Ashlands"></a><br><sub>Arthur by the faction heralds and the gate to the Ashlands</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/meadows.webp"><img src="docs/screens/meadows.webp" alt="Adrian by the faction heralds and the gate to the Ashlands"></a><br><sub>Adrian by the faction heralds and the gate to the Ashlands</sub></td>
     <td width="50%" align="center"><a href="docs/screens/herald.webp"><img src="docs/screens/herald.webp" alt="The Herald of Concordia offers passage to Campus Martius"></a><br><sub>The Herald of Concordia offers passage to Campus Martius</sub></td>
   </tr>
   <tr>
@@ -69,11 +69,11 @@ Long-term questions:
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/whirlwind.webp"><img src="docs/screens/whirlwind.webp" alt="Whirlwind catches a circle of skeletons in the Meadows"></a><br><sub>Whirlwind catches a circle of skeletons in the Meadows</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/character.webp"><img src="docs/screens/character.webp" alt="Arthur on the character selection screen"></a><br><sub>Arthur on the character selection screen</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/character.webp"><img src="docs/screens/character.webp" alt="Adrian on the character selection screen"></a><br><sub>Adrian on the character selection screen</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="docs/screens/character-window.webp"><img src="docs/screens/character-window.webp" alt="Arthur’s gear, health and experience"></a><br><sub>Arthur’s gear, health and experience</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/bag.webp"><img src="docs/screens/bag.webp" alt="A Health Potion and the contents of Arthur’s bag"></a><br><sub>A Health Potion and the contents of Arthur’s bag</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/character-window.webp"><img src="docs/screens/character-window.webp" alt="Adrian’s gear, health and experience"></a><br><sub>Adrian’s gear, health and experience</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/bag.webp"><img src="docs/screens/bag.webp" alt="A Health Potion and the contents of Adrian’s bag"></a><br><sub>A Health Potion and the contents of Adrian’s bag</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/crafting.webp"><img src="docs/screens/crafting.webp" alt="The recipe for a Bone Buckler"></a><br><sub>The recipe for a Bone Buckler</sub></td>

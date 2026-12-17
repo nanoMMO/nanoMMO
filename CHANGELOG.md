@@ -7,6 +7,12 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.38 (2026-12-17)
+
+The README's pictures and GIF show the game as it is now, with the interface of 0.118.35, the
+weapon trails, motes and colour grades of 0.118.33, and Adrian as the character in its captions in
+place of Arthur. This client and servers of 0.118.37 play together.
+
 ## 0.118.37 (2026-12-17)
 
 Z turns on a photo mode, which hides the interface and shows the world alone, while the keys and
