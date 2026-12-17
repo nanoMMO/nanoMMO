@@ -45,22 +45,22 @@ Long-term questions:
 
 <div align="center">
 
-![A party runs through the Meadows, the town comes into view, Morgan faces the Brood Mother and Whirlwind scatters a circle of skeletons](docs/screens/game.gif)
+![A party runs through the Meadows, the town comes into view at sunset, Morgan faces the Brood Mother and Whirlwind scatters a circle of skeletons](docs/screens/game.gif)
 
 </div>
 
 <table>
   <tr>
-    <td width="50%" align="center"><a href="docs/screens/palisade.webp"><img src="docs/screens/palisade.webp" alt="The Meadows town, with four campfires inside the palisade and the lake just beyond it"></a><br><sub>The Meadows town, with four campfires inside the palisade and the lake just beyond it</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/palisade.webp"><img src="docs/screens/palisade.webp" alt="The Meadows town at sunset, with four campfires lit inside the palisade and the lake just beyond it"></a><br><sub>The Meadows town at sunset, with four campfires lit inside the palisade and the lake just beyond it</sub></td>
     <td width="50%" align="center"><a href="docs/screens/meadows.webp"><img src="docs/screens/meadows.webp" alt="Arthur by the faction heralds and the gate to the Ashlands"></a><br><sub>Arthur by the faction heralds and the gate to the Ashlands</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/brood-mother.webp"><img src="docs/screens/brood-mother.webp" alt="The Brood Mother and her spiders in the Meadows"></a><br><sub>The Brood Mother and her spiders in the Meadows</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/world-boss.webp"><img src="docs/screens/world-boss.webp" alt="The Bone Colossus winds up for a sweeping attack"></a><br><sub>The Bone Colossus winds up for a sweeping attack</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/world-boss.webp"><img src="docs/screens/world-boss.webp" alt="The Bone Colossus glows as it winds up a sweeping attack"></a><br><sub>The Bone Colossus glows as it winds up a sweeping attack</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/whirlwind.webp"><img src="docs/screens/whirlwind.webp" alt="Whirlwind catches a circle of skeletons in the Meadows"></a><br><sub>Whirlwind catches a circle of skeletons in the Meadows</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/campus-martius.webp"><img src="docs/screens/campus-martius.webp" alt="Fortuna takes a tower from Concordia in Campus Martius"></a><br><sub>Fortuna takes a tower from Concordia in Campus Martius</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/campus-martius.webp"><img src="docs/screens/campus-martius.webp" alt="Fortuna leads in Campus Martius after taking a tower of Victoria"></a><br><sub>Fortuna leads in Campus Martius after taking a tower of Victoria</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/new-character.webp"><img src="docs/screens/new-character.webp" alt="Choosing a build, skin tone, hairstyle and shirt colour for Elaine"></a><br><sub>Choosing a build, skin tone, hairstyle and shirt colour for Elaine</sub></td>
@@ -83,12 +83,12 @@ Long-term questions:
     <td width="50%" align="center"><a href="docs/screens/lightning.webp"><img src="docs/screens/lightning.webp" alt="Lightning over the sea at dusk"></a><br><sub>Lightning over the sea at dusk</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="docs/screens/fireflies.webp"><img src="docs/screens/fireflies.webp" alt="Fireflies inside the town walls after dusk"></a><br><sub>Fireflies inside the town walls after dusk</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/fireflies.webp"><img src="docs/screens/fireflies.webp" alt="Fireflies inside the town walls after dusk, by the light of a campfire"></a><br><sub>Fireflies inside the town walls after dusk, by the light of a campfire</sub></td>
     <td width="50%" align="center"><a href="docs/screens/wisps.webp"><img src="docs/screens/wisps.webp" alt="Wisps over the glowing water of the Crypt"></a><br><sub>Wisps over the glowing water of the Crypt</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/fire-rain.webp"><img src="docs/screens/fire-rain.webp" alt="Fire rains down on the lava of the Ashlands"></a><br><sub>Fire rains down on the lava of the Ashlands</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/ash.webp"><img src="docs/screens/ash.webp" alt="Ash falls over the lava at night"></a><br><sub>Ash falls over the lava at night</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/ash.webp"><img src="docs/screens/ash.webp" alt="Ash falls over the crust and glowing seams of the lava at night"></a><br><sub>Ash falls over the crust and glowing seams of the lava at night</sub></td>
   </tr>
 </table>
 
