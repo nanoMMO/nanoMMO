@@ -422,6 +422,8 @@ uint64_t ClientHash(const Content& content) {
   for (const auto& [id, skill] : content.skills.by_id) {
     skills::Skill seen = skill;
     seen.clear_effect();
+    // The trail's colour is the clients' alone.
+    seen.mutable_look()->clear_element();
     Add(hash, seen);
   }
   // And the parts, which the clients draw designed skills with.
@@ -434,11 +436,16 @@ uint64_t ClientHash(const Content& content) {
   // leave them off the hotbar.
   Add(hash, content.skills.fishing);
   // The clients build each land's island from it, as the server does, and
-  // light it and draw the crust on its sea as they please.
+  // light it, grade it, draw its motes, its sun and moon and the crust on its
+  // sea as they please.
   world::World seen = content.world;
   for (world::Biome& biome : *seen.mutable_biomes()) {
     biome.clear_catches();
     biome.clear_glow();
+    biome.clear_grade();
+    biome.clear_night_grade();
+    biome.clear_motes();
+    biome.clear_discs();
     if (biome.has_sea()) {
       biome.mutable_sea()->clear_crust();
     }

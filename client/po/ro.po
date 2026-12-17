@@ -1453,6 +1453,10 @@ msgid "Anti-aliasing"
 msgstr "Margini netede"
 
 #: client/ui/menu.cc
+msgid "Heavy blows"
+msgstr "Lovituri grele"
+
+#: client/ui/menu.cc
 msgid "Sky"
 msgstr "Cer"
 

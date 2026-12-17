@@ -4,12 +4,10 @@
 #include <cstdint>
 #include <optional>
 
+#include "common/content/world.h"
 #include "common/protocol/nanommo.pb.h"
 
 namespace nanommo {
-
-/// From one midnight to the next, in milliseconds of the wall clock.
-inline constexpr int64_t kDayMs = 40 * 60 * 1000;
 
 /// The weather comes in spells, at most one in each slot of this many
 /// milliseconds, starting at the slot's start and lasting from the shortest

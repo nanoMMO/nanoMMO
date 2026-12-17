@@ -1,6 +1,7 @@
 #ifndef NANOMMO_COMMON_CONTENT_WORLD_H_
 #define NANOMMO_COMMON_CONTENT_WORLD_H_
 
+#include <cstdint>
 #include <string>
 #include <string_view>
 
@@ -9,6 +10,10 @@
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
+
+/// From one midnight to the next, in milliseconds of the wall clock, which the
+/// servers turn their days by and the clients count the moon's nights by.
+inline constexpr int64_t kDayMs = 40 * 60 * 1000;
 
 /// The world file in text format, or what's wrong, such as two lands with one
 /// name, a gate without a gate back, a land whose biome isn't in the file, a

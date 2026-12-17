@@ -432,6 +432,61 @@ message Glow {
   optional float haze_height = 6;
 }
 
+// A colour grade, which the clients alone apply to the whole frame as it goes
+// to the screen. Each takes red, green and blue, and leaves the frame as it is
+// when unset. The lift raises the shadows towards a colour, the gamma bends the
+// middle tones, where above 1 brightens them, and the gain scales the whole.
+message Grade {
+  repeated float lift = 1;
+  repeated float gamma = 2;
+  repeated float gain = 3;
+}
+
+// Slow specks that drift in the air round the camera and catch the light, such
+// as pollen, sparks or dust, which the clients alone draw.
+message Motes {
+  // Their colours, as 0xRRGGBBAA, a colour a mote. Without colours, there are
+  // none.
+  repeated uint32 colors = 1;
+  // How many float round the camera in clear weather, which rain and snow thin
+  // out, and in metres, how wide one is.
+  uint32 count = 2;
+  float size = 3;
+  // In metres a second, how fast they rise, or sink below 0, and how far they
+  // wander from side to side, in metres.
+  float rise = 4;
+  float wander = 5;
+  // The light they give off of their own, as sparks do, where past 1 blooms,
+  // and how much of the sun they catch, where 1 is a face turned to it.
+  float glow = 6;
+  float shine = 7;
+}
+
+// How the sun and the moon look as they cross the sky, which the clients alone
+// draw. Each is a flat disc as wide as the sky's disc_across overhead, which
+// swells as it nears the horizon.
+message Discs {
+  // How many times as wide as overhead the sun and the moon are on the
+  // horizon, 2 when unset.
+  optional float swell = 1;
+  // The colour the sun takes on the horizon, brighter than white so that it
+  // blooms, which its colour overhead turns into as it sinks, and the moon's.
+  repeated float sun_low = 2;
+  repeated float moon_low = 3;
+  // How strongly the sky round the sun takes its colour at sunrise and sunset,
+  // from none at 0, 1 when unset.
+  optional float sky_glow = 4;
+  // How many rays turn slowly round the sun, none at 0, and how bright they
+  // are.
+  uint32 rays = 5;
+  float ray_glow = 6;
+  // The moon's darker patches, from none at 0 to as dark as the sky.
+  float patches = 7;
+  // Whether the disc of a biome without a night is the moon, as over the
+  // Crypt, in place of the sun.
+  bool moon = 8;
+}
+
 // What a land looks, sounds and feels like, which lands name and share.
 message Biome {
   string name = 1;
@@ -452,6 +507,12 @@ message Biome {
   Sea sea = 12;
   Flakes flakes = 25;
   Glow glow = 26;
+  // Its colour grade by day, and by night, which the day turns between. A
+  // biome without a night keeps its day grade.
+  Grade grade = 27;
+  Grade night_grade = 28;
+  Motes motes = 29;
+  Discs discs = 30;
   Underfoot underfoot = 13;
   // The chord that greets a player coming in, in hertz.
   repeated float chord = 14;

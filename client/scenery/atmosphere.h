@@ -31,6 +31,21 @@ struct Atmosphere {
   /// how wide it looks across, in degrees.
   std::array<float, 3> disc;
   float disc_size = 2.5f;
+  /// The disc's colour on the horizon, which `disc` turns into as it sinks,
+  /// how many times as wide as overhead it is there, and how strongly the sky
+  /// round it takes its colour then.
+  std::array<float, 3> disc_low = {};
+  float swell = 2.0f;
+  float sky_glow = 1.0f;
+  /// How many rays turn round the sun, and how bright they are.
+  int rays = 0;
+  float ray_glow = 0.0f;
+  /// Whether the disc is the moon, from the sun at 0 to the moon at 1, how
+  /// far through its nights it is, from new at 0 through full at 0.5, and how
+  /// dark the patches on its face are.
+  float moon = 0.0f;
+  float moon_phase = 0.5f;
+  float patches = 0.0f;
   /// The clouds, where the sun's on them, and how many of the land's clouds
   /// are out, from none to all of them.
   std::array<float, 3> clouds;
@@ -60,6 +75,11 @@ struct Atmosphere {
   float bloom_reach = 1.0f;
   /// The light a glowing sea, such as lava, casts on what's low beside it.
   std::array<float, 3> sea_glow = {};
+  /// The colour grade of the whole frame, which lifts the shadows, bends the
+  /// middle tones and scales the whole, channel by channel.
+  std::array<float, 3> lift = {0.0f, 0.0f, 0.0f};
+  std::array<float, 3> gamma = {1.0f, 1.0f, 1.0f};
+  std::array<float, 3> gain = {1.0f, 1.0f, 1.0f};
 };
 
 /// A light that falls on what's near it, such as a campfire's or a skill's

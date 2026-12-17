@@ -183,6 +183,14 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
     }
     kinds[part.kind()].push_back(&part);
   }
+  for (const auto& [id, skill] : *by_id) {
+    const uint32_t element = skill.look().element();
+    if (element != 0 && (!parts->contains(element) ||
+                         parts->at(element).kind() != skills::Part::ELEMENT)) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          "the ", skill.name(), "'s element isn't one of the elements"));
+    }
+  }
   std::map<uint32_t, skills::Skill> designs;
   for (const skills::Part* shape : kinds[skills::Part::SHAPE]) {
     for (const skills::Part* element : kinds[skills::Part::ELEMENT]) {

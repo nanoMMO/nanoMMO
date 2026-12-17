@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -150,6 +151,11 @@ Fx::Fx(const SkillTable& skills, Shader lit, const ItemTable& items)
     }
   }
   skills_.insert(skills.designs.begin(), skills.designs.end());
+  for (const auto& [id, part] : skills.parts) {
+    if (part.kind() == skills::Part::ELEMENT) {
+      elements_[id] = GetColor(part.color());
+    }
+  }
   casting_ = skills.fishing.cast();
   biting_ = skills.fishing.bite();
   for (const auto& [id, skill] : skills_) {
@@ -159,6 +165,13 @@ Fx::Fx(const SkillTable& skills, Shader lit, const ItemTable& items)
       end = std::max(
           end,
           static_cast<float>(fx.from_ms() + fx.for_ms()) / 1000.0f + kTrail);
+    }
+    // And the ribbon fades after the move's done.
+    if (!skill.look().move().keys().empty()) {
+      end = std::max(end, static_cast<float>(
+                              skill.look().move().keys().rbegin()->at_ms()) /
+                                  1000.0f +
+                              kRibbon);
     }
     ends_[id] = end;
   }
@@ -317,6 +330,18 @@ bool Fx::Lands(Cast& cast, const skills::Skill& skill,
   return landed;
 }
 
+std::optional<Color> Fx::ElementOf(uint32_t id,
+                                   const skills::Skill& skill) const {
+  // A designed skill's id holds its element's in its second byte.
+  const uint32_t element =
+      (id & kDesigned) != 0 ? (id >> 8) & 0xFFu : skill.look().element();
+  const auto found = elements_.find(element);
+  if (found == elements_.end()) {
+    return std::nullopt;
+  }
+  return found->second;
+}
+
 void Fx::Hold(std::vector<Figure>& figures) const {
   for (Figure& figure : figures) {
     float lag = 0.0f;
@@ -338,6 +363,62 @@ void Fx::Hold(std::vector<Figure>& figures) const {
 }
 
 namespace {
+
+// The tip of the weapon, posed again at moments just gone, which leaves a
+// ribbon of light along its path, widest and brightest at the newest end and
+// thinning out towards the oldest. It shows while the tip moves fast, which
+// leaves a weapon that's still, or barely moving, without one.
+void DrawRibbon(const Figure& figure, float time, Color color, float strength,
+                const Characters& characters, Vector3 eye) {
+  constexpr int kSteps = 10;
+  // In metres, how wide it is at its newest end, and in metres a second, how
+  // fast the tip has to go for it to show at all, and in full.
+  constexpr float kWidth = 0.16f;
+  constexpr float kSlow = 2.0f;
+  constexpr float kFast = 6.0f;
+  const float oldest = std::max(time - Fx::kRibbon, 0.0f);
+  if (time - oldest < 0.01f) {
+    return;
+  }
+  Figure posed = figure;
+  posed.blend = 1.0f;
+  std::array<Vector3, kSteps + 1> tips{};
+  for (int i = 0; i <= kSteps; ++i) {
+    posed.to_time = oldest + (time - oldest) * static_cast<float>(i) / kSteps;
+    const auto blade = characters.Blade(posed);
+    if (!blade) {
+      return;
+    }
+    tips[i] = blade->second;
+  }
+  const float step = (time - oldest) / kSteps;
+  for (int i = 0; i < kSteps; ++i) {
+    const Vector3 a = tips[i];
+    const Vector3 b = tips[i + 1];
+    const float speed = Vector3Distance(a, b) / step;
+    const float quick =
+        std::clamp((speed - kSlow) / (kFast - kSlow), 0.0f, 1.0f);
+    if (quick <= 0.0f) {
+      continue;
+    }
+    // Clear at the oldest end and full at the newest.
+    const float older = static_cast<float>(i) / kSteps;
+    const float newer = static_cast<float>(i + 1) / kSteps;
+    const Vector3 side = Vector3Normalize(
+        Vector3CrossProduct(Vector3Subtract(b, a), Vector3Subtract(eye, a)));
+    const Vector3 side_a = Vector3Scale(side, kWidth * older / 2.0f);
+    const Vector3 side_b = Vector3Scale(side, kWidth * newer / 2.0f);
+    const float alpha_a = strength * quick * older * older;
+    const float alpha_b = strength * quick * newer * newer;
+    // White hot down its middle, in the element's colour at its sides.
+    const Color hot_a = Hot(color, 0.6f * older);
+    const Color hot_b = Hot(color, 0.6f * newer);
+    Quad(Vector3Subtract(a, side_a), color, 0.0f, Vector3Subtract(b, side_b),
+         color, 0.0f, a, hot_a, alpha_a, b, hot_b, alpha_b);
+    Quad(a, hot_a, alpha_a, b, hot_b, alpha_b, Vector3Add(a, side_a), color,
+         0.0f, Vector3Add(b, side_b), color, 0.0f);
+  }
+}
 
 // One fx of a cast, as far as it's got.
 struct Moment {
@@ -1047,6 +1128,18 @@ void Fx::DrawLight(const Camera3D& camera, const Terrain& terrain,
       rlEnd();
     }
   }
+  // The ribbons add their light onto what's behind them, which the bloom
+  // spreads, in the element's colour, or a faint white for a plain swing.
+  rlDrawRenderBatchActive();
+  BeginBlendMode(BLEND_ADDITIVE);
+  rlBegin(RL_TRIANGLES);
+  for (const auto& [id, cast] : casts_) {
+    const skills::Skill& skill = skills_.at(cast.figure.to_skill);
+    const std::optional<Color> element = ElementOf(cast.figure.to_skill, skill);
+    DrawRibbon(cast.figure, cast.time, element.value_or(WHITE),
+               element ? 0.9f : 0.22f, characters, camera.position);
+  }
+  rlEnd();
   EndShaderMode();
   EndBlendMode();
   rlEnableDepthMask();

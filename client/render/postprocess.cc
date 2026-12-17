@@ -185,6 +185,9 @@ void PostProcess::set_sun(const Camera3D& camera,
   bloom_ = atmosphere.bloom;
   soft_bloom_ = atmosphere.soft_bloom;
   bloom_reach_ = atmosphere.bloom_reach;
+  lift_ = atmosphere.lift;
+  gamma_ = atmosphere.gamma;
+  gain_ = atmosphere.gain;
   const Vector3 ahead =
       Vector3Normalize(Vector3Subtract(camera.target, camera.position));
   const Vector3 sun = {atmosphere.sun[0], atmosphere.sun[1], atmosphere.sun[2]};
@@ -319,6 +322,18 @@ void PostProcess::Combine(float width, float height) {
                  light.data(), SHADER_UNIFORM_VEC3);
   SetShaderValueTexture(combine_, GetShaderLocation(combine_, "heat"),
                         heat_.texture);
+  SetShaderValue(combine_, GetShaderLocation(combine_, "lift"), lift_.data(),
+                 SHADER_UNIFORM_VEC3);
+  SetShaderValue(combine_, GetShaderLocation(combine_, "gamma"), gamma_.data(),
+                 SHADER_UNIFORM_VEC3);
+  SetShaderValue(combine_, GetShaderLocation(combine_, "gain"), gain_.data(),
+                 SHADER_UNIFORM_VEC3);
+  SetShaderValue(combine_, GetShaderLocation(combine_, "jolt"), &jolt_,
+                 SHADER_UNIFORM_FLOAT);
+  const float aspect = static_cast<float>(frame_.texture.width) /
+                       static_cast<float>(std::max(frame_.texture.height, 1));
+  SetShaderValue(combine_, GetShaderLocation(combine_, "aspect"), &aspect,
+                 SHADER_UNIFORM_FLOAT);
   DrawOver(frame_.texture, width, height);
   EndShaderMode();
 }

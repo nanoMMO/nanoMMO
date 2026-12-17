@@ -21,7 +21,7 @@ by the client from this file.
 | `level` | both | The level a trainer teaches it from. It can't be left out, since protobuf reads a missing level as 0 |
 | `cooldown_ms` | both | Counted from the start of the skill |
 | `effect` | server | Timing, reach, damage, healing, pushes, blows and strides, below |
-| `look` | client | `icon` (a Font Awesome code point), `move`, `fx` and `stop_ms` |
+| `look` | client | `icon` (a Font Awesome code point), `move`, `fx`, `stop_ms` and the `element`, by the id of its part, whose colour the trail of the weapon's tip glows in |
 | `next`, `window_ms` | both | The skill that a second press within the window chains into, as Strike goes into Return Cut |
 
 The file also lists `starting`, the skills all players know from their first login, `attack`,
@@ -50,6 +50,7 @@ world starts as fishing goes on, and the hotbar leaves them out. A kind of NPC t
 | `move` | Keys of the rig, each at `at_ms` with an `ease` (`SMOOTH`, `SNAP` or `GATHER`), turns of joints in degrees, and the body's `lift` and `ahead` |
 | `fx` | Effects, each of a `kind` (`TRAIL`, `GLOW`, `RING`, `SPARKS`, `MOTES`, `SHAKE`, `SHARDS`, `SPIKES`, `BOLT`, `WAVE` and others), at the player or the target, from `from_ms` for `for_ms`, with a colour, size, count, height and angle |
 | `stop_ms` | How long the move holds still at the moment of the hit, which gives a blow its weight |
+| `element` | The element of the skill, by the id of its part, such as Fire (4), whose colour the ribbon behind the weapon's tip glows in. A skill without one leaves a faint white ribbon, and a designed skill takes its element's. The client hash leaves it out |
 
 [Graphics](graphics.md#fx) draws the fx kinds and their sounds.
 

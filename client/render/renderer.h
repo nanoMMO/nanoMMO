@@ -146,6 +146,13 @@ class Renderer {
     reactions_.Hit(monster, player);
   }
 
+  /// A heavy blow jolts the frame, as hard as `strength`, from 0 to 1, which
+  /// fades out over kJoltTime seconds, and jolt() says how hard it is now. A
+  /// boss's special that lands near the camera jolts it too.
+  static constexpr float kJoltTime = 0.45f;
+  void Jolt(float strength);
+  float jolt() const;
+
   /// The monster the player picked, by its id, or in a duel, the player, by
   /// theirs, which gets a ring at its feet, or 0 for none.
   void set_target(uint32_t target, uint32_t player = 0) {
@@ -225,6 +232,9 @@ class Renderer {
   /// The seconds Animate has moved the world on by, which the sea's waves and
   /// the clouds go by.
   float clock_ = 0.0f;
+  /// The last jolt, how hard it was and the clock as it came.
+  float jolt_ = 0.0f;
+  float jolted_at_ = -10.0f;
   // Draw is const, as drawing doesn't change what we draw, but it counts.
   mutable Work work_;
 

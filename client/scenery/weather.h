@@ -61,7 +61,8 @@ class SkyBlend {
 };
 
 /// Rain, snow, embers, glows in the dark and lightning, drawn round the camera
-/// from the server's sky. Drops, flakes and embers are worked out from the
+/// from the server's sky, and the motes of the land's biome that drift in the
+/// air in all weathers. Drops, flakes and embers are worked out from the
 /// clock alone, keeping no state between frames.
 class Weather {
  public:
@@ -134,6 +135,9 @@ class Weather {
                  Vector3 middle) const;
   void DrawStrike(const Camera3D& camera) const;
   void DrawFlakes(const Camera3D& camera, const Atmosphere& atmosphere) const;
+  /// The motes, such as pollen, sparks or dust, which catch the light and
+  /// thin out in rain and snow.
+  void DrawMotes(const Camera3D& camera, const Atmosphere& atmosphere) const;
   float StrikeLight() const;
 
   Shader shader_;
@@ -153,6 +157,7 @@ class Weather {
   Strike strike_;
   std::vector<Bolt> bolts_;
   world::Flakes flakes_;
+  world::Motes motes_;
   /// The share of the sea's spots that bubble, and the colour of the sparks
   /// a bubble spits as it bursts, from the land's look.
   float bubbles_ = 0.0f;

@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 
+#include "common/content/world.h"
 #include "common/terrain/lands.h"
 
 namespace nanommo {
@@ -148,9 +149,28 @@ void Overcast(Atmosphere& a, protocol::Weather weather, float w) {
   }
 }
 
+// A grade of the world file, with the frame as it is where it's silent.
+struct Graded {
+  Rgb lift = {0.0f, 0.0f, 0.0f};
+  Rgb gamma = {1.0f, 1.0f, 1.0f};
+  Rgb gain = {1.0f, 1.0f, 1.0f};
+};
+
+Rgb Or(const google::protobuf::RepeatedField<float>& rgb, const Rgb& unset) {
+  return rgb.size() == 3 ? Rgb{rgb[0], rgb[1], rgb[2]} : unset;
+}
+
+Graded GradeOf(const world::Grade& grade) {
+  const Graded plain;
+  return {.lift = Or(grade.lift(), plain.lift),
+          .gamma = Or(grade.gamma(), plain.gamma),
+          .gain = Or(grade.gain(), plain.gain)};
+}
+
 }  // namespace
 
-void Paint(Atmosphere& a, const world::Glow& glow, float night) {
+void Paint(Atmosphere& a, const world::Biome& biome, float night) {
+  const world::Glow& glow = biome.glow();
   // How low the sun or the moon is, from high up to on the horizon.
   const float low = 1.0f - Smooth(0.05f, 0.5f, a.sun[1]);
   const float day = 1.0f - night;
@@ -168,6 +188,40 @@ void Paint(Atmosphere& a, const world::Glow& glow, float night) {
   a.bloom = glow.has_bloom() ? glow.bloom() : 0.25f;
   a.soft_bloom = glow.soft_bloom();
   a.bloom_reach = glow.has_bloom_reach() ? glow.bloom_reach() : 1.0f;
+
+  // The sun warms towards orange and red on the horizon, and the moon a
+  // little, unless the biome says what they turn to.
+  const world::Discs& discs = biome.discs();
+  if (!biome.has_night() && discs.moon()) {
+    a.moon = 1.0f;
+  }
+  const Rgb sun_low =
+      Or(discs.sun_low(), {a.disc[0], a.disc[1] * 0.5f, a.disc[2] * 0.25f});
+  const Rgb moon_low =
+      Or(discs.moon_low(), {a.disc[0], a.disc[1] * 0.85f, a.disc[2] * 0.7f});
+  a.disc_low = Mix(sun_low, moon_low, a.moon);
+  a.swell = discs.has_swell() ? discs.swell() : 2.0f;
+  a.sky_glow = discs.has_sky_glow() ? discs.sky_glow() : 1.0f;
+  a.rays = static_cast<int>(discs.rays());
+  a.ray_glow = discs.ray_glow();
+  a.patches = discs.patches();
+
+  const Graded day_grade = GradeOf(biome.grade());
+  const Graded night_grade =
+      biome.has_night_grade() ? GradeOf(biome.night_grade()) : day_grade;
+  a.lift = Mix(day_grade.lift, night_grade.lift, night);
+  a.gamma = Mix(day_grade.gamma, night_grade.gamma, night);
+  a.gain = Mix(day_grade.gain, night_grade.gain, night);
+}
+
+float MoonPhase(int64_t unix_ms) {
+  // Days counted from the noon before, which gives a night one number.
+  const int64_t half = kDayMs / 2;
+  const int64_t from_noon = unix_ms - half;
+  const int64_t nights =
+      from_noon >= 0 ? from_noon / kDayMs : (from_noon - kDayMs + 1) / kDayMs;
+  const int64_t into = ((nights % kMoonNights) + kMoonNights) % kMoonNights;
+  return static_cast<float>(into) / static_cast<float>(kMoonNights);
 }
 
 float Darkness(float day) {
@@ -199,6 +253,7 @@ Atmosphere AtmosphereUnder(int land, const protocol::Sky& sky,
     const Rgb light =
         sun[1] >= 0.0f ? sun : Normalized({-sun[0], -sun[1], sun[2]});
     a.sun = light;
+    a.moon = sun[1] >= 0.0f ? 0.0f : 1.0f;
     const float up = Smooth(0.0f, 0.08f, light[1]);
     a.sunlight = Scale(a.sunlight, up);
     a.disc = Scale(a.disc, Smooth(0.0f, 0.04f, light[1]));

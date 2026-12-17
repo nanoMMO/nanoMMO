@@ -209,6 +209,16 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   }
   for (const protocol::Event& event : connection.TakeEvents()) {
     combat_text_.Add(event, world.you());
+    // A blow that takes a tenth of our health or more jolts the frame, the
+    // harder the more it takes.
+    if (event.kind() == protocol::EVENT_HURT && event.player() == world.you() &&
+        you != figures.end() && you->max_health > 0) {
+      const float share = static_cast<float>(event.amount()) /
+                          static_cast<float>(you->max_health);
+      if (share >= 0.1f) {
+        renderer_.Jolt(std::min(0.5f + 2.0f * (share - 0.1f), 1.0f));
+      }
+    }
     if (event.kind() == protocol::EVENT_HIT) {
       renderer_.Struck(event.monster(), event.player());
     }

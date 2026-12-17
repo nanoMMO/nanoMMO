@@ -20,6 +20,7 @@ message Graphics {
   optional bool shadows = 6;
   optional bool light_shafts = 7;
   optional bool soft_light = 8;
+  optional float heavy_blows = 9;
 }
 
 // Whose names show over their heads always, rather than only while they're

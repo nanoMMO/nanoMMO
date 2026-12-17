@@ -206,6 +206,10 @@ message Look {
   // for the weight of a hit, up to 2.5 times longer for a push or throw. They
   // catch up after, which keeps the skill's end where the server says.
   uint32 stop_ms = 6;
+  // The element of the skill, by the id of its part, such as Fire, whose
+  // colour the trail of the weapon's tip glows in, a faint white for none. A
+  // designed skill takes its element's.
+  uint32 element = 7;
 }
 
 message Skill {

@@ -32,6 +32,9 @@ class Fx {
   static constexpr float kCatchUp = 1.5f;
   /// How far apart the copies a fast move leaves are, in seconds.
   static constexpr float kGhostGap = 0.05f;
+  /// How much of the path of a weapon's tip its glowing ribbon shows, in
+  /// seconds.
+  static constexpr float kRibbon = 0.14f;
 
   /// The shards and the spikes are solid, lit by the world's shader. A swing
   /// lands when the weapon in the hand says, from the items.
@@ -55,7 +58,9 @@ class Fx {
   /// The copies fast moves leave behind them, which go over what's solid.
   void DrawGhosts(const Characters& characters) const;
 
-  /// The light, which goes over what's behind it, and blooms.
+  /// The light, which goes over what's behind it, and blooms, with the ribbon
+  /// of light the tip of a weapon leaves through swings and skills, in the
+  /// colour of the skill's element, or a faint white for a plain swing.
   void DrawLight(const Camera3D& camera, const Terrain& terrain,
                  const Atmosphere& atmosphere,
                  const Characters& characters) const;
@@ -106,12 +111,16 @@ class Fx {
   /// within its reach. What it lands on goes into the cast's struck.
   bool Lands(Cast& cast, const skills::Skill& skill,
              const std::vector<Figure>& figures) const;
+  /// The colour of the skill's element, by the skill's id, if it has one.
+  std::optional<Color> ElementOf(uint32_t id, const skills::Skill& skill) const;
 
   std::map<uint32_t, skills::Skill> skills_;
   /// Each weapon's swing, by its item's id.
   std::map<uint32_t, items::Weapon> weapons_;
   /// When each skill's fx are over, in seconds, by its id.
   std::map<uint32_t, float> ends_;
+  /// The colour of each element, by its part's id.
+  std::map<uint32_t, Color> elements_;
   /// By the player's id.
   std::map<uint32_t, Cast> casts_;
   uint32_t seeds_ = 0;

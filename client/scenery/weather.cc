@@ -367,6 +367,7 @@ void Weather::set_land(const Terrain& terrain, int land) {
   terrain_ = terrain;
   climate_ = BiomeOf(land).climate();
   flakes_ = BiomeOf(land).flakes();
+  motes_ = BiomeOf(land).motes();
   const Liquid sea = LookOf(land).sea;
   bubbles_ = sea.bubbles;
   spit_ = {sea.seam.r, sea.seam.g, sea.seam.b, 255};
@@ -473,6 +474,7 @@ std::vector<Bolt> Weather::TakeBolts() { return std::exchange(bolts_, {}); }
 
 void Weather::Draw(const Camera3D& camera, const Atmosphere& atmosphere) const {
   DrawFlakes(camera, atmosphere);
+  DrawMotes(camera, atmosphere);
   if (!terrain_ || !on_) {
     return;
   }
@@ -782,6 +784,98 @@ void Weather::DrawStrike(const Camera3D& camera) const {
              9.0f * light);
     }
   }
+}
+
+void Weather::DrawMotes(const Camera3D& camera,
+                        const Atmosphere& atmosphere) const {
+  // In metres, the box round the camera they fill, and how high over the
+  // ground they float.
+  constexpr float kBox = 26.0f;
+  constexpr float kHigh = 6.0f;
+  constexpr uint32_t kSalt = 71;
+  if (!terrain_ || motes_.colors().empty() || motes_.count() == 0) {
+    return;
+  }
+  // Rain and snow wash most of them out of the air.
+  float thin = 1.0f;
+  if (on_ && (sky_.weather() == protocol::WEATHER_RAIN ||
+              sky_.weather() == protocol::WEATHER_STORM)) {
+    thin = 1.0f - 0.85f * std::clamp(sky_.strength(), 0.0f, 1.0f);
+  }
+  const int count =
+      static_cast<int>(static_cast<float>(motes_.count()) * thin + 0.5f);
+  if (count <= 0) {
+    return;
+  }
+  const Vector3 forward =
+      Vector3Normalize(Vector3Subtract(camera.target, camera.position));
+  const Vector3 right =
+      Vector3Normalize(Vector3CrossProduct(forward, camera.up));
+  const Vector3 up = Vector3CrossProduct(right, forward);
+  const Vector3 level = Vector3Normalize({forward.x, 0.0f, forward.z});
+  const Vector3 middle =
+      Vector3Add(camera.position, Vector3Scale(level, kBox / 4.0f));
+  const Vector2 wind = {sky_.wind_x(), sky_.wind_z()};
+  // They shine brighter the more light there is to catch, besides their own.
+  const float light =
+      0.3f * atmosphere.sunlight[0] + 0.59f * atmosphere.sunlight[1] +
+      0.11f * atmosphere.sunlight[2] +
+      0.5f * (0.3f * atmosphere.ambient[0] + 0.59f * atmosphere.ambient[1] +
+              0.11f * atmosphere.ambient[2]);
+  const float glow = motes_.glow() + motes_.shine() * light;
+  const float wander = motes_.wander();
+  SetShaderValue(shader_, GetShaderLocation(shader_, "fogColor"),
+                 atmosphere.sky.data(), SHADER_UNIFORM_VEC3);
+  SetFloat(shader_, "fogNear", atmosphere.fog_near);
+  SetFloat(shader_, "fogFar", atmosphere.fog_far);
+  rlDisableBackfaceCulling();
+  rlDisableDepthMask();
+  BeginShaderMode(shader_);
+  BeginBlendMode(BLEND_ADDITIVE);
+  SetFloat(shader_, "added", 1.0f);
+  rlBegin(RL_TRIANGLES);
+  for (int i = 0; i < count; ++i) {
+    const uint32_t h = Hash(static_cast<uint32_t>(i), kSalt);
+    const float a = 40.0f * Unit(Hash(h, 1));
+    const float b = 40.0f * Unit(Hash(h, 2));
+    // The wind carries them slowly, while each wanders in loops of its own.
+    const float x = kBox * Unit(Hash(h, 3)) + 0.25f * wind.x * clock_ +
+                    wander * std::sin(clock_ * 0.23f + a);
+    const float z = kBox * Unit(Hash(h, 4)) + 0.25f * wind.y * clock_ +
+                    wander * std::sin(clock_ * 0.19f + b);
+    const float high =
+        Wrap(kHigh * Unit(Hash(h, 5)) + motes_.rise() * clock_ +
+                 0.5f * wander * std::sin(clock_ * 0.31f + a + b),
+             kHigh);
+    const Vector3 at = {InBox(x, middle.x, kBox), 0.0f,
+                        InBox(z, middle.z, kBox)};
+    const float ground =
+        std::max(terrain_->Height(at.x, at.z), Terrain::kSeaLevel);
+    // Faded in at the box's sides, and at the top and bottom, where they
+    // come round, so none pops in or out.
+    const float side =
+        std::max(std::abs(at.x - middle.x), std::abs(at.z - middle.z));
+    const float fade =
+        std::clamp((kBox / 2.0f - side) / (kBox / 8.0f), 0.0f, 1.0f) *
+        std::clamp(std::min(high, kHigh - high) / 1.0f, 0.0f, 1.0f);
+    if (fade <= 0.0f) {
+      continue;
+    }
+    const Color color =
+        GetColor(motes_.colors(static_cast<int>(h % motes_.colors().size())));
+    // Each catches the light now and then as it turns.
+    const float twinkle =
+        0.6f + 0.4f * std::sin(clock_ * (1.0f + Unit(Hash(h, 6))) + a);
+    const float radius =
+        0.5f * motes_.size() * (0.7f + 0.6f * Unit(Hash(h, 7)));
+    Glow({at.x, ground + 0.15f + high, at.z}, radius, camera.position, right,
+         up, Faded(color, fade), glow * twinkle);
+  }
+  rlEnd();
+  EndBlendMode();
+  EndShaderMode();
+  rlEnableDepthMask();
+  rlEnableBackfaceCulling();
 }
 
 void Weather::DrawFlakes(const Camera3D& camera,

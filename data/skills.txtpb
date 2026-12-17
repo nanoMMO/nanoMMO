@@ -337,6 +337,8 @@ skills {
   }
   look {
     icon: 0xF6FC
+    # Its weapon leaves a trail of fire.
+    element: 4
     stop_ms: 90
     move {
       keys {
@@ -450,6 +452,8 @@ skills {
   }
   look {
     icon: 0xF2DC
+    # Its weapon leaves a trail of frost.
+    element: 5
     stop_ms: 70
     move {
       keys {
@@ -532,6 +536,8 @@ skills {
   }
   look {
     icon: 0xF06D
+    # Its weapon leaves a trail of fire.
+    element: 4
     stop_ms: 70
     move {
       keys {
@@ -600,6 +606,8 @@ skills {
   }
   look {
     icon: 0xF0E7
+    # Its weapon leaves a trail of lightning.
+    element: 6
     stop_ms: 80
     move {
       keys {
@@ -1149,6 +1157,8 @@ skills {
   }
   look {
     icon: 0xF66D
+    # Its weapon leaves a trail of lightning.
+    element: 6
     stop_ms: 55
     move {
       keys {

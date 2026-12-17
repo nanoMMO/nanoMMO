@@ -152,6 +152,14 @@ in metres, a `count`, and an `up` offset (a cut across a monster's chest is a me
   ends.
 - A trail poses the blade again at 16 moments over the last 0.16 s and joins them into a ribbon,
   clear at the hilt and brightest at the tip.
+- Swings and skills leave a glowing ribbon behind the tip of the weapon in the hand, whether their fx
+  have a trail or not. `Fx::DrawLight` poses the tip again at 10 moments over the last 0.14 s and
+  joins them into a strip facing the camera, white hot down its middle, widest at the newest end and
+  thinning out towards the oldest. A piece of it shows while the tip moves faster than 2 m/s, in
+  full from 6 m/s, which leaves a weapon at rest without one. It goes on additively, in the colour of
+  the skill's `element` ([Skills](skills.md)), past white into the bloom, while a skill without an
+  element, such as a plain swing, leaves a faint white one. It is held with the body through a blow's
+  hold, and a cast is kept until its ribbon has faded after the move.
 - Shards and spikes are solid (a five-sided gem, scaled and turned), lit by the world shader and
   drawn with the figures. The other kinds are light, drawn last, double-sided, without hiding what's
   behind. Their colour goes out three times past white to bloom, and is alpha-blended, since
@@ -427,6 +435,23 @@ glow, spread by the bloom. The `day` sky of a land's biome in the [world file](w
 them (`AtmosphereOf`, `client/scenery/atmosphere.h`), with a white sun over the Meadows, a big red one
 low in the Ashlands' smoke and a pale moon over the Crypt.
 
+- The sun and the moon are flat discs as wide as the sky's `disc_across` overhead, with a soft glow
+  round them, which `sky.frag` swells as they near the horizon, to twice their size (the biome's
+  `discs.swell`), while their colour turns to the one the biome gives them low down (`sun_low`,
+  `moon_low`), orange and red by default. Their height above the horizon sets both, from the light
+  `Paint` (`client/scenery/daylight.h`) places by the time of day.
+- At sunrise and sunset the sky round the sun takes its low colour in a wide glow along the horizon,
+  as strong as the biome's `sky_glow`.
+- The sun has a core brighter than its edge, a soft ring just past it and, where the biome gives it
+  `rays`, rays that turn slowly round it, all of which the bloom spreads. The Ashlands' sun has no
+  rays and swells to 2.4 times its size as it sinks into a deep red.
+- The moon is drawn as a ball lit from the side its phase says, with darker patches on its face from
+  smooth noise, as dark as the biome's `patches`, and the side away from the light faint against the
+  sky. The phase goes round in eight nights of the 40-minute day by the wall clock (`MoonPhase`),
+  turning at noon, which keeps one moon through a night, and stops short of a new moon. The Crypt's
+  disc is the moon at all hours (`discs.moon`).
+- The light shafts start from where the sun or the moon is on screen ([Post-processing](#post-processing)).
+
 - Clouds are rows of a few low-poly balls, biggest in the middle, generated from the land seed. The
   wind moves them at 2.5 m/s through a 900 m square around the camera, and a cloud leaving it fades
   into the horizon and wraps to the other side. `cloudiness` sets how many of a land's 40 are out,
@@ -486,8 +511,15 @@ brown under ash and red under fire, with the clouds out and the sun dimmed. `Wea
   from dusk to dawn, except in rain, wisps drift in the Crypt, and sparks rise off the Ashlands'
   lava, more at night. They sit in ground cells around the camera, placed by a hash of the cell,
   which keeps them fixed as the camera moves.
+- Motes drift in the air round the camera in all weathers, from the biome's `motes` in the
+  [world file](world.md#biomes), as pollen in the Meadows, sparks rising off the Ashlands, dust in the
+  Crypt and golden dust over Campus Martius. They fill a box 26 m wide a little ahead of the camera,
+  up to 6 m over the ground, placed by a hash of their number and moved by the wind and the clock, and
+  they fade in at the box's sides and where they come round at its top and bottom. Each is a round
+  additive glow, as bright as its own `glow` and the light it catches (`shine`), which twinkles as it
+  turns, and rain and storms wash out up to 85% of them.
 - Weather, in the Graphics settings, turns it and its sounds off, while the flakes of a body
-  crumbling away still show ([Crumbling away](#crumbling-away)).
+  crumbling away and the motes still show ([Crumbling away](#crumbling-away)).
 
 ## The weather's sounds
 
@@ -595,6 +627,16 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   The shadows fade out towards the map's edge and as the sun nears the horizon, multiply with the
   clouds' shadows, and fall into cel shading's bands like the rest of the sun's light. A figure keeps
   a lighter dark patch at its feet, which is as dark as before when shadows are off.
+- The combine pass grades the frame in the colours of its land. Each biome in the
+  [world file](world.md#biomes) gives a `grade` by day and a `night_grade`, whose `lift` raises the
+  shadows towards a colour, `gamma` bends the middle tones and `gain` scales the whole, as
+  `gain * (c + lift * (1 - c))` raised to `1 / gamma`, per channel. `Paint` turns between them by how
+  dark the hour is, which gives the Ashlands warm shadows, the Crypt cold ones and nights a cooler
+  blue, for three uniforms and a few instructions per pixel.
+- A heavy blow jolts the frame (`Renderer::Jolt`). A hit that takes a tenth or more of the player's
+  health, or a boss's special landing within 30 m of the camera, darkens the edges of the screen
+  towards a deep red and pulls red and blue apart from the middle outwards, by up to 1.4% of the
+  frame at its corners, fading out over 0.45 s. The Heavy blows setting scales it, down to off.
 - FXAA (Timothy Lottes' fast approximate anti-aliasing) is the last pass. The frame and its bloom go
   into an eight-bit picture at screen size, and a shader finds each edge's direction from the
   brightness around a pixel and blends along it.
@@ -607,5 +649,6 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
 | Shadows | on |
 | Light shafts | on, and off on phones and in the browser |
 | Soft light (the haze and the point lights) | on, and off on phones and in the browser |
+| Heavy blows (the dark edges and split colours of a heavy blow) | 100% |
 
 The client keeps them with the sound settings in `settings.txtpb` (see [Music](#music)).

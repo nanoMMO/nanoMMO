@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <limits>
@@ -412,6 +413,13 @@ void Renderer::set_telegraphs(std::map<uint32_t, Telegraph> telegraphs) {
       continue;
     }
     impacts_.emplace_back(telegraph, clock_);
+    // A boss's special that lands near us shakes the frame.
+    constexpr float kNear = 30.0f;
+    if (alive->phase > 0 &&
+        std::hypot(telegraph.at.x - camera_.target.x,
+                   telegraph.at.z - camera_.target.z) < kNear) {
+      Jolt(0.8f);
+    }
     const monsters::Skill& skill = telegraph.skill;
     const float reach =
         skill.shape() == monsters::CONE ? skill.size() / 2.0f : 0.0f;
@@ -429,6 +437,19 @@ void Renderer::set_telegraphs(std::map<uint32_t, Telegraph> telegraphs) {
       figure.flash = std::max(figure.flash, kWindUp * cast->second.Filled());
     }
   }
+}
+
+void Renderer::Jolt(float strength) {
+  // A new one takes over from what's left of the last, if it's harder.
+  if (strength >= jolt()) {
+    jolt_ = std::clamp(strength, 0.0f, 1.0f);
+    jolted_at_ = clock_;
+  }
+}
+
+float Renderer::jolt() const {
+  const float left = 1.0f - (clock_ - jolted_at_) / kJoltTime;
+  return left > 0.0f ? jolt_ * left * left : 0.0f;
 }
 
 void Renderer::Scatter(const Figure& figure) {
@@ -496,6 +517,11 @@ void Renderer::Animate(float seconds) {
       sky_ ? AtmosphereUnder(land_, blend_.coming(), showing_, blend_.going())
            : look.atmosphere;
   atmosphere_.wetness = weather_->wetness();
+  // The moon's nights go by the wall clock, as the server's days do.
+  atmosphere_.moon_phase =
+      MoonPhase(std::chrono::duration_cast<std::chrono::milliseconds>(
+                    std::chrono::system_clock::now().time_since_epoch())
+                    .count());
   // A bolt lights up the sky, and everything under it, for a moment.
   const float flash = weather_->flash();
   for (int c = 0; c < 3; ++c) {
@@ -509,8 +535,7 @@ void Renderer::Animate(float seconds) {
   }
   const bool turns =
       sky_.has_value() && showing_.day_night && BiomeOf(land_).has_night();
-  Paint(atmosphere_, BiomeOf(land_).glow(),
-        turns ? Darkness(shown.day()) : 0.0f);
+  Paint(atmosphere_, BiomeOf(land_), turns ? Darkness(shown.day()) : 0.0f);
   if (!soft_light_) {
     atmosphere_.haze = 0.0f;
   } else if (look.sea.emission > 0.0f) {

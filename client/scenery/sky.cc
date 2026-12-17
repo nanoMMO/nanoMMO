@@ -124,8 +124,15 @@ void Sky::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
   SetVec3(dome_shader_, "zenith", atmosphere.zenith);
   SetVec3(dome_shader_, "sun", atmosphere.sun);
   SetVec3(dome_shader_, "disc", atmosphere.disc);
-  SetFloat(dome_shader_, "edge",
-           std::cos(atmosphere.disc_size * 0.5f * DEG2RAD));
+  SetVec3(dome_shader_, "disc_low", atmosphere.disc_low);
+  SetFloat(dome_shader_, "size", atmosphere.disc_size);
+  SetFloat(dome_shader_, "swell", atmosphere.swell);
+  SetFloat(dome_shader_, "sky_glow", atmosphere.sky_glow);
+  SetFloat(dome_shader_, "rays", static_cast<float>(atmosphere.rays));
+  SetFloat(dome_shader_, "ray_glow", atmosphere.ray_glow);
+  SetFloat(dome_shader_, "moon", atmosphere.moon);
+  SetFloat(dome_shader_, "phase", atmosphere.moon_phase);
+  SetFloat(dome_shader_, "patches", atmosphere.patches);
   SetFloat(dome_shader_, "stars", atmosphere.stars);
   SetFloat(dome_shader_, "seconds", seconds);
   // From inside, behind everything, so it hides nothing.

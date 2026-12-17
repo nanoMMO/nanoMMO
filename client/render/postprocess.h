@@ -32,9 +32,13 @@ class PostProcess {
   void End();
 
   /// Where the sun is on screen from the camera, and its light, for the light
-  /// shafts, which fade out as the sun leaves the screen or goes down, and
-  /// the bloom of the land's glow.
+  /// shafts, which fade out as the sun leaves the screen or goes down, the
+  /// bloom of the land's glow, and its colour grade.
   void set_sun(const Camera3D& camera, const Atmosphere& atmosphere);
+
+  /// How hard a heavy blow jolts the frame, from none at 0 to the most at 1,
+  /// which darkens its edges and splits its colours apart.
+  void set_jolt(float jolt) { jolt_ = jolt; }
 
   /// The framebuffer that lava draws into how much and which way the air over
   /// it shimmers with the heat, which bends the frame behind it as it goes to
@@ -82,6 +86,11 @@ class PostProcess {
   float bloom_ = 0.25f;
   float soft_bloom_ = 0.0f;
   float bloom_reach_ = 1.0f;
+  /// The land's colour grade, from its atmosphere.
+  std::array<float, 3> lift_ = {0.0f, 0.0f, 0.0f};
+  std::array<float, 3> gamma_ = {1.0f, 1.0f, 1.0f};
+  std::array<float, 3> gain_ = {1.0f, 1.0f, 1.0f};
+  float jolt_ = 0.0f;
   /// The frame with its bloom, as the screen would show it, for FXAA.
   RenderTexture2D picture_{};
   /// Which way the heat bends the frame across and up, from 0 to 1 for each

@@ -34,6 +34,10 @@ struct GraphicsSettings {
   bool soft_light = true;
 #endif
 
+  /// How strongly a heavy blow taken, or a boss's special, darkens the edges
+  /// of the screen and splits its colours, from off at 0 to the most at 1.
+  float heavy_blows = 1.0f;
+
   bool operator==(const GraphicsSettings&) const = default;
 };
 

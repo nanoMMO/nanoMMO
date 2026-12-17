@@ -7,6 +7,37 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.33 (2026-12-17)
+
+The look of the world, with weapons that leave glowing trails, motes drifting in the air, a colour
+grade for each land, a jolt on a heavy blow, and a sun and a moon drawn in a style of their own. This
+client and servers of 0.118.32 play together, since the content hash leaves the new looks out.
+
+- Swings and skills leave a glowing ribbon behind the tip of the weapon in the hand, added onto the
+  frame in the colour of the skill's element, past white into the bloom, while a plain swing leaves a
+  faint white one. A skill's look names its element by the id of its part (`element` in
+  `common/content/skills.proto`), which Earthsplitter, Frost Nova, Searing Arc, Stormcaller and
+  Tempest Flurry now have, and a designed skill takes its element's ([Fx](docs/graphics.md#fx)).
+- Motes drift in the air round the camera in all weathers, as pollen in the Meadows, sparks rising
+  off the Ashlands, dust in the Crypt and golden dust over Campus Martius, from each biome's `motes`
+  in `data/world.txtpb`. They catch the light and thin out in rain
+  ([The weather](docs/graphics.md#the-weather)).
+- Each biome grades the frame in the last pass with a lift, a gamma and a gain, a `grade` by day and
+  a `night_grade` that the day turns to, which gives the Ashlands warm shadows, the Crypt cold ones
+  and the nights a cooler blue ([Post-processing](docs/graphics.md#post-processing)).
+- A hit that takes a tenth of the player's health or more, or a boss's special landing near the
+  camera, darkens the edges of the screen and splits the colours apart for 0.45 s, which the new
+  Heavy blows setting in Graphics turns down or off.
+- The sun and the moon are flat discs with a soft glow, which swell to twice their size and warm
+  towards orange and red as they near the horizon, with the sky round a low sun taking its colour.
+  The sun has a bright core, a soft ring and slowly turning rays, and the moon a pale face with
+  darker patches and a phase that changes from night to night, over eight nights of the wall clock.
+  Each biome's `discs` say how they grow and their colours, with the Ashlands' big red sun and the
+  Crypt's pale moon, and the nights' discs are a little wider, which lets the moon's face show
+  ([The sky](docs/graphics.md#the-sky)).
+- `kDayMs`, the length of a day, moved to `common/content/world.h`, where the client counts the
+  moon's nights by it.
+
 ## 0.118.32 (2026-12-17)
 
 The server keeps places in whole millimetres and sends a unit's place in whole centimetres from the
@@ -47,7 +78,7 @@ it draws units in the wrong places.
 ## 0.118.31 (2026-12-17)
 
 A world keeps its players and monsters packed in vectors, while the server keeps the rate limits of a
-player together. The game plays as it did, and this client and servers of 0.118.30 play together.
+player together. The game plays as it did, and this client and servers of 0.118.32 play together.
 
 - A world keeps its players and monsters in an `IdMap` (`server/world/id_map.h`) in place of a
   `std::map`, with the units in a vector in the order of their ids beside a vector of the ids alone,
