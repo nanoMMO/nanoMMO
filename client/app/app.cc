@@ -149,6 +149,7 @@ void App::Draw() {
     renderer_.set_shadows(settings_.graphics.shadows);
     renderer_.set_clear(loading_.clear());
     post_.Begin(settings_.graphics);
+    post_.set_sun(renderer_.camera(), renderer_.atmosphere());
     renderer_.Draw();
     post_.End();
   }

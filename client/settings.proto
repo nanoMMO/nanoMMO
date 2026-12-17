@@ -18,6 +18,7 @@ message Graphics {
   optional bool day_night = 4;
   optional bool weather = 5;
   optional bool shadows = 6;
+  optional bool light_shafts = 7;
 }
 
 // Whose names show over their heads always, rather than only while they're

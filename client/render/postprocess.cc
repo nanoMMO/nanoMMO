@@ -4,8 +4,10 @@
 #include <rlgl.h>
 
 #include <algorithm>
+#include <cmath>
 
 #include "client/render/glsl.h"
+#include "raymath.h"
 
 namespace nanommo {
 
@@ -14,6 +16,10 @@ namespace {
 // How much of the bloom goes on the frame. The halves add up, so it's a
 // fraction.
 constexpr float kStrength = 0.25f;
+
+// How much of the sun's light the shafts add, where the sky behind them is
+// white.
+constexpr float kShafts = 3.0f;
 
 // Like raylib's LoadRenderTexture, with half a float to each of a pixel's
 // channels, which can go past white, where raylib's eight bits stop at it.
@@ -60,7 +66,8 @@ PostProcess::PostProcess()
     : bright_(LoadGlslFiles(nullptr, "bright.frag")),
       spread_(LoadGlslFiles(nullptr, "spread.frag")),
       combine_(LoadGlslFiles(nullptr, "combine.frag")),
-      fxaa_(LoadGlslFiles(nullptr, "fxaa.frag")) {}
+      fxaa_(LoadGlslFiles(nullptr, "fxaa.frag")),
+      shafts_shader_(LoadGlslFiles(nullptr, "shafts.frag")) {}
 
 PostProcess::~PostProcess() {
   UnloadRenderTexture(frame_);
@@ -72,6 +79,8 @@ PostProcess::~PostProcess() {
   UnloadRenderTexture(picture_);
   UnloadShader(combine_);
   UnloadShader(fxaa_);
+  UnloadRenderTexture(shafts_);
+  UnloadShader(shafts_shader_);
 }
 
 void PostProcess::Reshade() {
@@ -79,10 +88,12 @@ void PostProcess::Reshade() {
   UnloadShader(spread_);
   UnloadShader(combine_);
   UnloadShader(fxaa_);
+  UnloadShader(shafts_shader_);
   bright_ = LoadGlslFiles(nullptr, "bright.frag");
   spread_ = LoadGlslFiles(nullptr, "spread.frag");
   combine_ = LoadGlslFiles(nullptr, "combine.frag");
   fxaa_ = LoadGlslFiles(nullptr, "fxaa.frag");
+  shafts_shader_ = LoadGlslFiles(nullptr, "shafts.frag");
 }
 
 void PostProcess::Begin(const GraphicsSettings& graphics) {
@@ -106,11 +117,18 @@ void PostProcess::Resize(int width, int height) {
   // Halving a texture with the bilinear filter averages each two by two block
   // of its pixels.
   SetTextureFilter(frame_.texture, TEXTURE_FILTER_BILINEAR);
+  SetTextureWrap(frame_.texture, TEXTURE_WRAP_CLAMP);
   // Eight bits a channel, as it's past the bloom, and white is as bright as
   // the screen goes. FXAA reads it between its pixels.
   UnloadRenderTexture(picture_);
   picture_ = LoadRenderTexture(width, height);
   SetTextureFilter(picture_.texture, TEXTURE_FILTER_BILINEAR);
+  UnloadRenderTexture(shafts_);
+  shafts_ = LoadFrame(std::max(width / 4, 1), std::max(height / 4, 1));
+  SetTextureFilter(shafts_.texture, TEXTURE_FILTER_BILINEAR);
+  // Smoothed across its edges, a frame that repeats would take the light at
+  // its top onto its bottom row.
+  SetTextureWrap(shafts_.texture, TEXTURE_WRAP_CLAMP);
   for (RenderTexture2D& half : halves_) {
     width = std::max(width / 2, 1);
     height = std::max(height / 2, 1);
@@ -121,6 +139,36 @@ void PostProcess::Resize(int width, int height) {
 }
 
 void PostProcess::End() { EndTextureMode(); }
+
+void PostProcess::set_sun(const Camera3D& camera, const Atmosphere& atmosphere) {
+  shaft_light_ = {};
+  const Vector3 ahead =
+      Vector3Normalize(Vector3Subtract(camera.target, camera.position));
+  const Vector3 sun = {atmosphere.sun[0], atmosphere.sun[1], atmosphere.sun[2]};
+  const float facing = Vector3DotProduct(ahead, sun);
+  if (facing <= 0.05f || camera.projection != CAMERA_PERSPECTIVE) {
+    return;
+  }
+  // Across and up from the middle of the screen, as the camera's lens bends
+  // the sun's way onto it.
+  const Vector3 right = Vector3Normalize(Vector3CrossProduct(ahead, camera.up));
+  const Vector3 up = Vector3CrossProduct(right, ahead);
+  const float tall = std::tan(camera.fovy * DEG2RAD / 2.0f);
+  const float aspect = frame_.texture.height > 0
+                           ? static_cast<float>(frame_.texture.width) /
+                                 static_cast<float>(frame_.texture.height)
+                           : 1.0f;
+  sun_ = {0.5f + Vector3DotProduct(sun, right) / facing / (tall * aspect) / 2.0f,
+          0.5f + Vector3DotProduct(sun, up) / facing / tall / 2.0f};
+  // Strongest with the sun on screen, fading out over half a screen past its
+  // edge, and as it sets.
+  const float past = std::max({-sun_.x, sun_.x - 1.0f, -sun_.y, sun_.y - 1.0f});
+  const float shown = 1.0f - std::clamp(past / 0.5f, 0.0f, 1.0f);
+  const float risen = std::clamp(sun.y / 0.1f, 0.0f, 1.0f);
+  for (int i = 0; i < 3; ++i) {
+    shaft_light_[i] = atmosphere.sunlight[i] * kShafts * shown * risen;
+  }
+}
 
 void PostProcess::Bloom() {
   // What's bright, in a frame half the size.
@@ -147,6 +195,23 @@ void PostProcess::Bloom() {
   EndBlendMode();
 }
 
+void PostProcess::Shafts() {
+  BeginShaderMode(shafts_shader_);
+  SetShaderValue(shafts_shader_, GetShaderLocation(shafts_shader_, "sun"),
+                 &sun_, SHADER_UNIFORM_VEC2);
+  const float aspect = static_cast<float>(frame_.texture.width) /
+                       static_cast<float>(frame_.texture.height);
+  SetShaderValue(shafts_shader_, GetShaderLocation(shafts_shader_, "aspect"),
+                 &aspect, SHADER_UNIFORM_FLOAT);
+  DrawInto(shafts_, frame_.texture);
+  EndShaderMode();
+}
+
+bool PostProcess::shafts_on() const {
+  return graphics_.light_shafts &&
+         shaft_light_[0] + shaft_light_[1] + shaft_light_[2] > 0.0f;
+}
+
 void PostProcess::Draw() { Show(nullptr); }
 
 void PostProcess::DrawOnto(const RenderTexture2D& into) { Show(&into); }
@@ -154,6 +219,9 @@ void PostProcess::DrawOnto(const RenderTexture2D& into) { Show(&into); }
 void PostProcess::Show(const RenderTexture2D* into) {
   if (graphics_.bloom) {
     Bloom();
+  }
+  if (shafts_on()) {
+    Shafts();
   }
   // FXAA smooths the picture as the screen would show it, so the frame and its
   // bloom go into the picture first.
@@ -197,6 +265,12 @@ void PostProcess::Combine(float width, float height) {
   const float strength = graphics_.bloom ? kStrength : 0.0f;
   SetShaderValue(combine_, GetShaderLocation(combine_, "strength"), &strength,
                  SHADER_UNIFORM_FLOAT);
+  SetShaderValueTexture(combine_, GetShaderLocation(combine_, "shafts"),
+                        shafts_.texture);
+  const std::array<float, 3> light =
+      shafts_on() ? shaft_light_ : std::array<float, 3>{};
+  SetShaderValue(combine_, GetShaderLocation(combine_, "shaft_light"),
+                 light.data(), SHADER_UNIFORM_VEC3);
   DrawOver(frame_.texture, width, height);
   EndShaderMode();
 }
