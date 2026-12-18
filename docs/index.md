@@ -7,12 +7,8 @@ hide:
 actions:
   - label: Play or build
     page: getting-started.md
-  - label: How it plays
-    page: gameplay.md
-  - label: Why it's built this way
-    page: decisions/README.md
-  - label: Watch the series
-    url: https://www.youtube.com/playlist?list=PLJcOiy0pkaG4
+  - label: Learn more
+    url: "#find-your-way"
 paths:
   - title: I want to play
     summary: Download a client or build the game, then create a character and explore.

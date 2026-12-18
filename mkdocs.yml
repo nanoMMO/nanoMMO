@@ -25,6 +25,7 @@ nav:
       - Factions and Campus Martius: factions.md
       - Figures and the rig: characters.md
   - Client:
+      - Overview: client.md
       - Graphics and sound: graphics.md
       - Cinema: cinema.md
       - Spiders: spiders.md
@@ -33,6 +34,7 @@ nav:
       - Android: android.md
       - Translations: translations.md
   - Servers:
+      - Overview: servers.md
       - Networking: networking.md
       - Accounts, logins and TLS: accounts.md
       - Saving and migrations: saving.md
@@ -144,6 +146,7 @@ extra_css:
 extra_javascript:
   - assets/javascripts/search-key.js
   - assets/javascripts/zoom.js
+  - assets/javascripts/diagrams.js
 
 markdown_extensions:
   - abbr

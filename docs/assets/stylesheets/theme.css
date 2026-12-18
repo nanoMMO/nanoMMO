@@ -1331,10 +1331,29 @@ body {
 .md-typeset .docs-home-section li {
   margin: 0;
 }
+/* A link in a list has a chain link before it, in the links' colour, which tells it from plain text before
+   the pointer reaches it. */
 .md-typeset .docs-home-section li a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45em;
   font-weight: 500;
   color: var(--docs-ink-soft);
   text-decoration: none;
+}
+.md-typeset .docs-home-section li a::before {
+  content: "";
+  flex: none;
+  position: relative;
+  top: 0.14em;
+  width: 0.95em;
+  height: 0.95em;
+  background-color: var(--docs-link);
+  -webkit-mask: var(--docs-link-icon) center / contain no-repeat;
+  mask: var(--docs-link-icon) center / contain no-repeat;
+}
+.docs-home {
+  --docs-link-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2'/%3E%3Cpath d='M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2'/%3E%3C/g%3E%3C/svg%3E");
 }
 .md-typeset .docs-home-section li a:hover {
   color: var(--docs-link);
@@ -1345,6 +1364,190 @@ body {
   .docs-home-section {
     grid-template-columns: 16rem 1fr;
   }
+}
+
+/* ─── Diagrams ────────────────────────────────────────────────────────────── */
+
+/* The client's and the servers' diagrams (docs/theme/diagrams.py), as the series' website draws them, in
+   the game's panels with brass trim and cut corners. Pointing at a box lights its lines (diagrams.js),
+   which run from where they start, and on a phone the same boxes come as a list by column. */
+[data-md-color-scheme="default"] {
+  --docs-diagram-line: #bfa98c;
+  --docs-diagram-lit: var(--docs-link);
+  --docs-diagram-label: var(--docs-accent);
+}
+[data-md-color-scheme="slate"] {
+  --docs-diagram-line: #6e5024;
+  --docs-diagram-lit: var(--docs-gold);
+  --docs-diagram-label: var(--docs-gold-dark);
+}
+.md-typeset .docs-diagram {
+  margin: 1.6rem 0 2rem;
+}
+.md-typeset .docs-diagram a {
+  text-decoration: none;
+}
+/* On a wide window, on a page without headings for its contents to list, the diagram reaches past the text
+   column into the empty room on its right. */
+@media screen and (min-width: 76.25em) {
+  .md-main__inner:not(:has(.md-nav--secondary .md-nav__list)) .md-typeset .docs-diagram {
+    margin-inline-end: -13rem;
+  }
+}
+.docs-diagram-scroll {
+  overflow-x: auto;
+}
+.md-typeset .docs-diagram .graph {
+  display: block;
+  width: 100%;
+  min-width: 760px;
+  height: auto;
+  font-family: var(--md-text-font), sans-serif;
+}
+.docs-diagram .graph .col {
+  font-family: var(--docs-title-font);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  fill: var(--docs-faint);
+}
+.docs-diagram .group polygon {
+  fill: color-mix(in srgb, var(--docs-hover) 55%, transparent);
+  stroke: color-mix(in srgb, var(--docs-brass) 55%, transparent);
+  stroke-width: 1;
+  transition: stroke 120ms ease;
+}
+.docs-diagram .group text {
+  font-family: var(--docs-title-font);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  fill: var(--docs-diagram-label);
+}
+.docs-diagram .group:hover polygon,
+.docs-diagram .group:focus-visible polygon,
+.docs-diagram .group.near polygon {
+  stroke: var(--docs-gold-dark);
+}
+.docs-diagram .edge {
+  fill: none;
+  stroke: var(--docs-diagram-line);
+  stroke-width: 1.5;
+  transition:
+    stroke 120ms ease,
+    opacity 120ms ease;
+}
+.docs-diagram .ports circle {
+  fill: var(--docs-page);
+  stroke: var(--docs-brass);
+  stroke-width: 1.4;
+}
+.docs-diagram .node .face {
+  fill: var(--docs-panel);
+  stroke: color-mix(in srgb, var(--docs-brass) 90%, transparent);
+  stroke-width: 1;
+  transition: stroke 120ms ease;
+}
+.docs-diagram .node .title {
+  font-size: 14.5px;
+  font-weight: 700;
+  fill: var(--docs-ink);
+}
+.docs-diagram .node .sub {
+  font-size: 12px;
+  fill: var(--docs-muted);
+}
+.docs-diagram .node:hover .face,
+.docs-diagram .node:focus-visible .face {
+  stroke: var(--docs-diagram-lit);
+}
+.docs-diagram .node:hover .title,
+.docs-diagram .node:focus-visible .title {
+  fill: var(--docs-link);
+}
+.docs-diagram .node:focus-visible,
+.docs-diagram .group:focus-visible {
+  outline: none;
+}
+.docs-diagram .node,
+.docs-diagram .group {
+  transition: opacity 120ms ease;
+}
+.docs-diagram .lit .edge {
+  opacity: 0.22;
+}
+.docs-diagram .lit .edge.on {
+  opacity: 1;
+  stroke: var(--docs-diagram-lit);
+  stroke-width: 2;
+  stroke-dasharray: 7 5;
+  animation: docs-diagram-run 0.9s linear infinite;
+}
+.docs-diagram .lit .node:not(.near),
+.docs-diagram .lit .group:not(.near) {
+  opacity: 0.4;
+}
+@keyframes docs-diagram-run {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .docs-diagram .lit .edge.on {
+    animation: none;
+    stroke-dasharray: none;
+  }
+}
+.md-typeset ol.docs-diagram-list {
+  display: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media screen and (max-width: 40em) {
+  .docs-diagram-scroll {
+    display: none;
+  }
+  .md-typeset ol.docs-diagram-list {
+    display: grid;
+    gap: 0.8rem;
+  }
+}
+.md-typeset .docs-diagram-list li {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+}
+.docs-diagram-col {
+  font-family: var(--docs-title-font);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--docs-faint);
+}
+.docs-diagram-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.md-typeset .docs-diagram-chips a {
+  display: grid;
+  padding: 0.35rem 0.6rem 0.3rem;
+  border: 1px solid color-mix(in srgb, var(--docs-brass) 90%, transparent);
+  background: var(--docs-panel);
+  font-weight: 700;
+  color: var(--docs-ink);
+  text-decoration: none;
+}
+.md-typeset .docs-diagram-chips a:hover {
+  border-color: var(--docs-diagram-lit);
+}
+.md-typeset .docs-diagram-chips small {
+  font-weight: 400;
+  color: var(--docs-muted);
 }
 
 /* The API reference (docs/theme/api.py): under a class, its kind and its line on GitHub, then its

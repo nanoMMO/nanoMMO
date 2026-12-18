@@ -13,7 +13,8 @@
   {%- endfor -%}
 {%- endmacro %}
 
-{#- Where a button leads, to a page of the docs, named by its file, or to an address elsewhere. -#}
+{#- Where a button leads, to a page of the docs, named by its file, or to an address, such as a heading further down
+    the home page or a site elsewhere. -#}
 {% macro href(action) -%}
   {%- if action.page -%}
     {%- for p in nav.pages if p.file.src_uri == action.page -%}{{ p.url | url }}{%- endfor -%}
@@ -38,7 +39,7 @@
         <img src="{{ page.meta.screen.src | url }}" alt="{{ page.meta.screen.alt }}">
       </figure>
     {% endif %}
-    <h2>Find your way</h2>
+    <h2 id="find-your-way">Find your way</h2>
     <div class="docs-home-sections">
       {% for path in page.meta.paths %}
         <section class="docs-home-section">
