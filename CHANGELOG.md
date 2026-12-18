@@ -7,6 +7,39 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.41 (2026-12-18)
+
+Spears and other polearms, axes, hammers and maces, and staffs join the sword as weapons the client
+forges in code from a handful of sizes and colours in an item's look, and a sword can curve into a
+sabre. Seven new weapons use them, from loot and Weaponsmithing recipes. Saving `items.txtpb` while
+the client watches it forges a held weapon again at once, as it did a sword. The protocol is
+unchanged, while the items file is part of the content hash, so this client plays with servers of
+0.118.41, which carry the same file.
+
+- `polearm` in `common/content/items.proto` has a `head` of five shapes (a leaf, a broad blade, a
+  spike, a halberd's blade with a hook, a glaive's curved blade), with its length and width, the
+  shaft's thickness, a socket, `bands`, a `tassel` and a `butt`, and their colours. `axe` has one or
+  two `blades`, the edge's `bit`, `reach`, `beard` and `curve`, a `spike` behind one blade, and a
+  wrapped haft. `mace` has a block, a flanged or a spiked `head`, its `size`, `points` and `spike`.
+  `staff` has an orb or a crystal `gem` in `prongs`, a shaft of twisted `strands` with `knots`, and
+  a `glow`, which lights the gem past white into the bloom. A sword's `curve` bows its blade back
+  with a single edge. Sizes are in metres, so a head keeps its size on a longer shaft. A sword, a
+  polearm, an axe and a mace take a `glow` as well, which lights the faces in their edge colour,
+  and a mace has an `edge` colour for its points, rims and striking faces.
+- A look's `raise` sets how far the hand turns a weapon up from pointing ahead. Without one, a
+  sword, an axe and a mace lean 20 degrees down as before, a polearm rises 25 degrees and a staff
+  70, standing upright. The bag's picture of a polearm or a staff shows its top 1.3 m.
+- `Filled` in `common/content/weapons.cc` gives each part its plain value when the look leaves it
+  out, which the client forges from and the content checks go by. The checks refuse sizes below
+  zero, counts past a ceiling, such as 48 spikes, a head that leaves less than 10 cm of shaft, and
+  a weapon without a length, naming the item and the part.
+- The Spear (24), Battle Axe (25), War Hammer (26), Crystal Staff (27), Sabre (28), Halberd (29)
+  and Morning Star (30), with their Romanian names. The Spear reaches 2.6 m and the Halberd 2.8 m,
+  and the heavier weapons hit harder on slower swings. The Halberd's edge glows a cold blue and the
+  Morning Star's points glow as embers do.
+- docs/graphics.md says how each weapon is forged and held, and docs/items.md and
+  docs/gameplay.md list the looks, the checks, the loot and the recipes.
+
 ## 0.118.40 (2026-12-17)
 
 Three sword skills that cut Greek letters in the air, Sigma Cut, Omega Cut and Psi Cut, which the

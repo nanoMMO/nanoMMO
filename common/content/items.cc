@@ -11,6 +11,7 @@
 #include "common/content/checks.h"
 #include "common/content/figures.h"
 #include "common/content/text.h"
+#include "common/content/weapons.h"
 
 namespace nanommo {
 
@@ -45,6 +46,11 @@ absl::Status CheckParts(const items::Item& item) {
       return absl::InvalidArgumentError(
           absl::StrCat("the ", name, "'s look: ", checked.message()));
     }
+  }
+  if (const absl::Status checked = CheckWeaponLook(item.look());
+      !checked.ok()) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("the ", name, "'s look: ", checked.message()));
   }
   for (const items::Roll& roll : item.rolls()) {
     if (roll.stat() == items::STAT_NONE || roll.min() > roll.max()) {

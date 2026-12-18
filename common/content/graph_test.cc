@@ -115,7 +115,9 @@ TEST(ContentGraph, FindsAnItemNothingGives) {
 TEST(ContentGraph, ARecipeNeedsAllItTakes) {
   // A Bone Sword's binding takes a Silver Ingot, which no monster drops,
   // barring new players despite their sword and bones. Nor can they temper an
-  // Ash Blade, which takes a Bone Sword, though Ashlands skeletons drop one.
+  // Ash Blade, which takes a Bone Sword, though Ashlands skeletons drop one,
+  // or forge a Battle Axe or a War Hammer from one, though skeletons drop
+  // those as well.
   Content content = GamesContent();
   content.items.by_id[99].set_id(99);
   content.items.by_id[99].set_name("Silver Ingot");
@@ -127,10 +129,12 @@ TEST(ContentGraph, ARecipeNeedsAllItTakes) {
                                    "Bone Sword, an item",
                                    "Silver Ingot, an item",
                                    "Bind a Bone Sword, a recipe",
+                                   "Forge a Battle Axe, a recipe",
+                                   "Forge a War Hammer, a recipe",
                                    "Temper an Ash Blade, a recipe",
                                }));
 
-  // Once the Skeleton drops ingots, a new player can make both.
+  // Once the Skeleton drops ingots, a new player can make all of them.
   monsters::Drop* drop = content.monsters.kinds.at(1).add_loot();
   drop->set_item(99);
   drop->set_chance(0.1f);

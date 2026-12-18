@@ -591,3 +591,189 @@ items {
     icon: 0xF715
   }
 }
+# The weapons forged in code besides the sword (0.118.41), each from a
+# handful of sizes and colours, which are a polearm, an axe, a mace and a
+# staff, and a sword curved into a sabre.
+# --8<-- [start:spear]
+items {
+  id: 24
+  name: "Spear"
+  weapon {
+    reach: 2.6
+    swing_ms: 2000
+    hit_ms: 900
+    damage: 16
+  }
+  equip { slot: SLOT_MAIN_HAND }
+  look {
+    # A leaf-shaped head on an ash shaft, with a red tassel under its
+    # socket, held a third of the way up.
+    polearm {
+      head: HEAD_LEAF
+      tassel: 0.16
+    }
+    length: 2.2
+    grip: 0.34
+    icon: 0xF176
+  }
+}
+# --8<-- [end:spear]
+items {
+  id: 25
+  name: "Battle Axe"
+  weapon {
+    reach: 1.7
+    swing_ms: 2200
+    hit_ms: 1000
+    damage: 22
+  }
+  equip { slot: SLOT_MAIN_HAND }
+  rolls { stat: STAT_DAMAGE min: 0 max: 4 }
+  look {
+    # A bearded blade with a spike behind it, held near the haft's foot.
+    axe {
+      bit: 0.26
+      reach: 0.19
+      beard: 0.08
+      curve: 0.04
+      spike: 0.08
+    }
+    length: 0.95
+    grip: 0.1
+    icon: 0xF0E3
+  }
+}
+items {
+  id: 26
+  name: "War Hammer"
+  weapon {
+    reach: 1.6
+    swing_ms: 2400
+    hit_ms: 1100
+    damage: 25
+  }
+  equip { slot: SLOT_MAIN_HAND }
+  rolls { stat: STAT_DAMAGE min: 0 max: 5 }
+  look {
+    # A block with a striking face, a beak behind it and a spike on top.
+    mace {
+      head: HEAD_BLOCK
+      size: 0.22
+      points: 3
+    }
+    length: 1.05
+    grip: 0.1
+    icon: 0xF6E3
+  }
+}
+items {
+  id: 27
+  name: "Crystal Staff"
+  weapon {
+    reach: 2
+    swing_ms: 2000
+    hit_ms: 900
+    damage: 17
+  }
+  equip { slot: SLOT_MAIN_HAND }
+  rolls { stat: STAT_DAMAGE min: 0 max: 3 }
+  look {
+    # Three strands of wood twisted round each other, and a crystal held in
+    # three brass prongs, glowing the pale green of the Pale Eel it's made
+    # from.
+    staff {
+      gem: GEM_CRYSTAL
+      strands: 3
+      twist: 1.5
+      knots: 0
+      gem_color: 0x96F0BEFF
+      glow: 2.5
+    }
+    length: 1.75
+    grip: 0.4
+    icon: 0xF72B
+  }
+}
+items {
+  id: 28
+  name: "Sabre"
+  weapon {
+    reach: 1.7
+    swing_ms: 1700
+    hit_ms: 750
+    damage: 17
+  }
+  equip { slot: SLOT_MAIN_HAND }
+  rolls { stat: STAT_DAMAGE min: 0 max: 3 }
+  look {
+    # A narrow blade bowed back, with a small guard and a long grip.
+    sword {
+      curve: 0.07
+      width: 0.08
+      point: 0.16
+      guard: 0.12
+      droop: -0.015
+      wraps: 9
+      steel: 0x7A8290FF
+      edge: 0xD8DCE2FF
+      hilt: 0xC09A48FF
+      wrap: 0x2A2430FF
+    }
+    length: 1
+    grip: 0.1667
+    icon: 0xF715
+  }
+}
+items {
+  id: 29
+  name: "Halberd"
+  weapon {
+    reach: 2.8
+    swing_ms: 2600
+    hit_ms: 1200
+    damage: 28
+  }
+  equip { slot: SLOT_MAIN_HAND }
+  rolls { stat: STAT_DAMAGE min: 0 max: 6 }
+  look {
+    # An axe's blade and a hook either side of a spike, on a banded shaft
+    # with a spike at its foot, its edge glowing a cold blue, as the Bone
+    # Colossus left it.
+    polearm {
+      head: HEAD_HALBERD
+      bands: 4
+      butt: 0.12
+      wood: 0x5A3A22FF
+      edge: 0x8CD8FFFF
+      glow: 1.8
+    }
+    length: 2.4
+    grip: 0.34
+    icon: 0xF176
+  }
+}
+items {
+  id: 30
+  name: "Morning Star"
+  weapon {
+    reach: 1.6
+    swing_ms: 2200
+    hit_ms: 1000
+    damage: 26
+  }
+  equip { slot: SLOT_MAIN_HAND }
+  rolls { stat: STAT_DAMAGE min: 0 max: 5 }
+  look {
+    # A ball studded with spikes, of dark iron, their points glowing as
+    # embers do.
+    mace {
+      head: HEAD_SPIKED
+      steel: 0x3A3C44FF
+      edge: 0xFF7A30FF
+      glow: 2.2
+    }
+    length: 0.9
+    grip: 0.1
+    icon: 0xF6E3
+  }
+}

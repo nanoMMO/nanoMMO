@@ -9,7 +9,9 @@
 #include <string_view>
 #include <vector>
 
+#include "absl/status/statusor.h"
 #include "absl/strings/str_cat.h"
+#include "common/content/items.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
 #include "gtest/gtest.h"
@@ -393,6 +395,100 @@ TEST(Content, RefusesItemsThatDontAddUp) {
                 .status()
                 .message(),
             "the Sword has the id 1, which is retired");
+}
+
+// What is wrong with an item named Pike of the look, or "" when it forges.
+std::string LookProblem(std::string_view look) {
+  const absl::StatusOr<nanommo::ItemTable> items = nanommo::ParseItems(
+      absl::StrCat("items { id: 1 name: \"Pike\" look { ", look, " } }"));
+  return items.ok() ? "" : std::string(items.status().message());
+}
+
+TEST(Content, RefusesWeaponsThatWouldntForge) {
+  // A weapon's length and grip, which the mesh is sized and held by.
+  EXPECT_EQ(LookProblem("polearm {} length: 2.2 grip: 0.3"), "");
+  EXPECT_EQ(LookProblem("polearm {} grip: 0.3"),
+            "the Pike's look: a weapon 0 m long, held 0.3 of the way up, "
+            "where it's longer than 0 and held from 0 to 1 of the way");
+  EXPECT_EQ(LookProblem("sword {} length: 1 grip: 1.5"),
+            "the Pike's look: a weapon 1 m long, held 1.5 of the way up, "
+            "where it's longer than 0 and held from 0 to 1 of the way");
+
+  // How far it's raised in the hand.
+  EXPECT_EQ(LookProblem("staff {} length: 1.8 raise: -90"), "");
+  EXPECT_EQ(LookProblem("staff {} length: 1.8 raise: 400"),
+            "the Pike's look: a weapon is raised 400 degrees, where it's "
+            "raised from -180 to 180");
+
+  // A sword's blade, curve and wrapping.
+  EXPECT_EQ(LookProblem("sword { curve: 0.1 wraps: 64 } length: 1"), "");
+  EXPECT_EQ(LookProblem("sword { blade: 1.2 } length: 1"),
+            "the Pike's look: a sword's blade takes 1.2 of its length, where "
+            "it takes more than 0 and less than 1");
+  EXPECT_EQ(LookProblem("sword { curve: 0.8 } length: 1"),
+            "the Pike's look: a sword's curve is 0.8, where it bows from -0.5 "
+            "to 0.5 of its length");
+  EXPECT_EQ(LookProblem("sword { wraps: 5000 } length: 1"),
+            "the Pike's look: a sword has 5000 turns of wrapping, past the "
+            "most, 64");
+
+  // A polearm's head, which leaves room for the shaft, and its sizes.
+  EXPECT_EQ(LookProblem("polearm { head: HEAD_HALBERD head_length: 0.9 "
+                        "butt: 0.3 tassel: 0.2 bands: 32 } length: 1.5"),
+            "");
+  EXPECT_EQ(LookProblem("polearm { head_length: 1.3 } length: 1.5"),
+            "the Pike's look: a polearm's head takes 1.47 m of its 1.5 m, "
+            "which leaves less than 0.1 m of shaft");
+  EXPECT_EQ(LookProblem("polearm { shaft: -0.03 } length: 2"),
+            "the Pike's look: a polearm's shaft is -0.03, where it needs more "
+            "than 0");
+  EXPECT_EQ(LookProblem("polearm { tassel: -1 } length: 2"),
+            "the Pike's look: a polearm's tassel is -1, below 0");
+  EXPECT_EQ(LookProblem("polearm { bands: 33 } length: 2"),
+            "the Pike's look: a polearm has 33 bands, past the most, 32");
+
+  // An axe's blades, and its edge out past the haft.
+  EXPECT_EQ(LookProblem("axe { blades: 2 curve: -0.05 } length: 1"), "");
+  EXPECT_EQ(LookProblem("axe { blades: 3 } length: 1"),
+            "the Pike's look: an axe has 3 blades, where it has 1 or 2");
+  EXPECT_EQ(LookProblem("axe { reach: 0.02 } length: 1"),
+            "the Pike's look: an axe's reach is 0.02, where its edge stands "
+            "out past the haft, of 0.036");
+  EXPECT_EQ(LookProblem("axe { bit: 1 } length: 1"),
+            "the Pike's look: an axe's head takes 1.05 m of its 1 m, which "
+            "leaves less than 0.1 m of shaft");
+
+  // A mace's spikes, which a typo could make thousands of.
+  EXPECT_EQ(LookProblem("mace { head: HEAD_SPIKED points: 48 } length: 1"), "");
+  EXPECT_EQ(LookProblem("mace { head: HEAD_SPIKED points: 4000 } length: 1"),
+            "the Pike's look: a mace has 4000 flanges or spikes, past the "
+            "most, 48");
+  EXPECT_EQ(LookProblem("mace { size: 0 } length: 1"),
+            "the Pike's look: a mace's size is 0, where it needs more than 0");
+
+  // A staff's strands, twist and glow.
+  EXPECT_EQ(LookProblem("staff { strands: 6 twist: 3 glow: 0 } length: 1.8"),
+            "");
+  EXPECT_EQ(LookProblem("staff { strands: 0 } length: 1.8"),
+            "the Pike's look: a staff has 0 strands, where it has 1 to 6");
+  EXPECT_EQ(LookProblem("staff { twist: -1 } length: 1.8"),
+            "the Pike's look: a staff's strands turn -1 times, where they turn "
+            "from 0 to 24");
+  EXPECT_EQ(LookProblem("staff { glow: 50 } length: 1.8"),
+            "the Pike's look: a staff's glow is 50, where it glows from 0 to "
+            "10");
+  EXPECT_EQ(LookProblem("staff { gem: GEM_CRYSTAL size: 1 } length: 1.8"),
+            "the Pike's look: a staff's head takes 2.435 m of its 1.8 m, which "
+            "leaves less than 0.1 m of shaft");
+
+  // How brightly an edge glows.
+  EXPECT_EQ(LookProblem("mace { glow: 10 } length: 1"), "");
+  EXPECT_EQ(LookProblem("axe { glow: -1 } length: 1"),
+            "the Pike's look: an axe's glow is -1, where it glows from 0 to "
+            "10");
+  EXPECT_EQ(LookProblem("sword { glow: 11 } length: 1"),
+            "the Pike's look: a sword's glow is 11, where it glows from 0 to "
+            "10");
 }
 
 TEST(Content, RefusesMonstersAndNpcsInLandsTheWorldHasnt) {

@@ -35,7 +35,11 @@ model comes from the first of these that the look has.
 
 | Look | Drawn as | Code |
 |---|---|---|
-| `sword` | A sword forged in code, with the blade, guard, grip and colours the message sets, and the first sword's shape for what it leaves out | `ForgeSword`, `client/figures/swords.cc` |
+| `sword` | A sword forged in code, with the blade, guard, grip, `curve` and colours the message sets, and the first sword's shape for what it leaves out | `ForgeSword`, `client/figures/swords.cc` |
+| `polearm` | A shaft with a head of one of five shapes, a socket, bands, a butt and a tassel, sized in metres | `ForgePolearm`, `client/figures/weapons.cc` |
+| `axe` | A haft with one blade or two, bearded and curved as the message says, and a spike or a poll behind one | `ForgeAxe` |
+| `mace` | A haft with a block, a flanged head or a spiked ball, its faces, rims or points in the `edge` colour | `ForgeMace` |
+| `staff` | A shaft of twisted strands with knots, and an orb or a crystal in prongs at its top, glowing in its colour | `ForgeStaff`, `ForgeGem` |
 | `flask` | A potion's flask turned round its middle, two thirds full of `liquid`, with a neck of `glass` and a `cork` | `ForgeFlask` |
 | `bone` | A shaft with a knuckle of two knobs at each end, in `color` | `ForgeBone` |
 | `pole` | A fishing rod a metre long, tapering from a `cork` grip to its tip in `wood`, with a reel above the grip, as `0xRRGGBBAA` with brown and cork when unset | `ForgePole` |
@@ -44,7 +48,13 @@ model comes from the first of these that the look has.
 
 - `length` and `grip` size a held model and say where the hand holds it, as a share of the length
   from the bottom.
-- `tint` multiplies a sword's colours, which made the Ash Blade from the first sword. It also
+- The weapons besides the sword fill in what they leave out from `Filled` in
+  `common/content/weapons.cc`, so that `polearm {}` is a plain spear, and their sizes are in
+  metres, which keeps a head its size on a longer shaft ([Weapons](graphics.md#weapons)).
+- A sword, a polearm, an axe or a mace with a `glow` above 0 draws the faces in its `edge` colour
+  past white into the bloom, as a staff draws its gem, which gives the Halberd its cold blue edge
+  and the Morning Star its ember points.
+- `tint` multiplies a weapon's colours, which made the Ash Blade from the first sword. It also
   colours the item lying on the ground as loot and its icon in the crafting and quest windows.
 - `dyed` draws worn parts in the colour of the player who wears them, which the starting Linen
   Shirt takes.
@@ -65,12 +75,19 @@ The Bone Sword is a weapon in the main hand, with its own blade and bone-white c
 --8<-- "data/items.txtpb:bone-sword"
 ```
 
+The Spear is a plain polearm with a tassel, longer than a sword and held a third of the way up,
+which gives it 2.6 m of reach.
+
+```protobuf
+--8<-- "data/items.txtpb:spear"
+```
+
 ## Adding an item
 
 1. Add an `items` entry with the next free id, one that `retired` doesn't list, and the parts it
    needs.
-2. Give it a look, a `sword`, `flask` or `bone` with its colours, `parts` for something worn, or an
-   `icon`.
+2. Give it a look, a `sword`, `polearm`, `axe`, `mace`, `staff`, `flask` or `bone` with its
+   colours, `parts` for something worn, or an `icon`.
 3. Put it where players get it, as `loot` of a kind of monster (`monsters.txtpb`), a quest reward
    (`quests.txtpb`), a recipe output (`recipes.txtpb`) or the `starting` kit.
 4. Run `scripts/po.py` to add its name and plural to the translations, and translate them in
@@ -87,6 +104,11 @@ the error (`common/content/items.cc`).
 | A modifier names a stat, and a roll's `min` is at most its `max` | the `<name>` adds to no stat, or rolls from `<min>` to `<max>` on `<stat>` |
 | Ids are unique and not retired | the `<name>` has the id `<id>`, which is retired |
 | The `starting` kit names items that exist, a slot's worth each | a new player starts with `<count>` of the `<name>`, which don't fit in a slot |
+| A forged weapon is longer than 0 and held from 0 to 1 of the way up | the `<name>`'s look: a weapon `<length>` m long, held `<grip>` of the way up, ... |
+| A weapon's sizes are above 0, or at least 0 for a part it can go without | the `<name>`'s look: a polearm's shaft is -0.03, where it needs more than 0 |
+| Counts stay under a ceiling (64 turns of wrapping, 32 bands, 48 flanges or spikes, 6 strands, 16 knots, 12 prongs) | the `<name>`'s look: a mace has 4000 flanges or spikes, past the most, 48 |
+| A head leaves 10 cm of shaft under it | the `<name>`'s look: a polearm's head takes 1.47 m of its 1.5 m, which leaves less than 0.1 m of shaft |
+| A sword's blade and point are shares of it, and its curve is from -0.5 to 0.5, an axe has 1 or 2 blades with its edge past the haft, and a staff's twist and a glow stay in range, a glow from 0 to 10 | the `<name>`'s look: an axe has 3 blades, where it has 1 or 2 |
 
 Items without their `weapon` go into the content hash that the login server lists with each world,
 and a client marks a world whose hash differs from its own and doesn't log in to it

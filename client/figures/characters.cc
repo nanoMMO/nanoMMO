@@ -87,6 +87,10 @@ constexpr Vector3 kFist = {-0.06f, -0.01f, 0.0f};
 constexpr float kFlash = 2.5f;
 constexpr float kGhostGlow = 1.5f;
 
+// How much of a polearm or a staff the bag's picture shows, from its top, in
+// metres.
+constexpr float kShownOfLong = 1.3f;
+
 // raylib samples glTF clips 60 times a second, and the last frame is the
 // first again, so a loop skips it, and the death stops just before it.
 float FrameAt(const ModelAnimation& clip, float time, bool loops) {
@@ -276,6 +280,9 @@ Characters::~Characters() {
   }
   for (auto& [id, weapon] : weapons_) {
     UnloadModel(weapon.model);
+    if (weapon.glow) {
+      UnloadModel(*weapon.glow);
+    }
   }
 }
 
@@ -296,19 +303,33 @@ void Characters::Hold(uint32_t id, const items::Look& look, Shader shader) {
   if (!Forged(look)) {
     return;
   }
-  Triangles triangles;
-  for (const Face& face : ForgeItem(look)) {
-    triangles.Add(face.a, face.b, face.c, face.color);
+  // A tint makes another item of the same weapon, such as the Ash Blade,
+  // while a flask or a bone has its own colours.
+  const bool tinted = look.has_tint() &&
+                      (look.has_sword() || look.has_polearm() ||
+                       look.has_axe() || look.has_mace() || look.has_staff());
+  const auto upload = [&](const std::vector<Face>& faces) {
+    Triangles triangles;
+    for (const Face& face : faces) {
+      triangles.Add(face.a, face.b, face.c, face.color);
+    }
+    Model model = LoadModelFromMesh(triangles.Upload());
+    model.materials[0].shader = shader;
+    if (tinted) {
+      model.materials[0].maps[MATERIAL_MAP_DIFFUSE].color =
+          GetColor(look.tint());
+    }
+    return model;
+  };
+  const Model weapon = upload(ForgeItem(look));
+  BoundingBox box = GetModelBoundingBox(weapon);
+  // What glows, a staff's gem, is a model of its own, lit by its glow.
+  std::optional<Model> glow;
+  if (const std::vector<Face> glowing = ForgeGlow(look); !glowing.empty()) {
+    glow = upload(glowing);
+    const BoundingBox gem = GetModelBoundingBox(*glow);
+    box = {Vector3Min(box.min, gem.min), Vector3Max(box.max, gem.max)};
   }
-  Model weapon = LoadModelFromMesh(triangles.Upload());
-  weapon.materials[0].shader = shader;
-  // A tint makes another item of the same sword, such as the Ash Blade, while
-  // a flask or a bone has its own colours.
-  if (look.has_sword() && look.has_tint()) {
-    weapon.materials[0].maps[MATERIAL_MAP_DIFFUSE].color =
-        GetColor(look.tint());
-  }
-  const BoundingBox box = GetModelBoundingBox(weapon);
   const float height = box.max.y - box.min.y;
   const float scale = look.length() / height;
   const Matrix sized = MatrixMultiply(
@@ -316,27 +337,41 @@ void Characters::Hold(uint32_t id, const items::Look& look, Shader shader) {
       MatrixScale(scale, scale, scale));
   // The rig's right hand rests with its fingers out to the right, the palm
   // down and the thumb ahead. The fist holds the blade out past the thumb,
-  // leaning 20 degrees towards the fingers.
-  const Matrix along = MatrixMultiply(MatrixRotateX(90.0f * DEG2RAD),
-                                      MatrixRotateY(-20.0f * DEG2RAD));
+  // and raises it away from the fingers, which the stance turns down. A
+  // sword leans 20 degrees toward them, and a staff stands upright.
+  const float raise = RaiseOf(look) * DEG2RAD;
+  const Matrix along =
+      MatrixMultiply(MatrixRotateX(90.0f * DEG2RAD), MatrixRotateY(raise));
   const Matrix in_hand =
       MatrixMultiply(along, MatrixTranslate(kFist.x, kFist.y, kFist.z));
   // The left hand is the mirror image of the right, with its fingers out to
-  // the left, which leans a blade there the other way.
-  const Matrix off_along = MatrixMultiply(MatrixRotateX(90.0f * DEG2RAD),
-                                          MatrixRotateY(20.0f * DEG2RAD));
+  // the left, which raises a blade there the other way.
+  const Matrix off_along =
+      MatrixMultiply(MatrixRotateX(90.0f * DEG2RAD), MatrixRotateY(-raise));
   const Matrix off_hand =
       MatrixMultiply(off_along, MatrixTranslate(-kFist.x, kFist.y, kFist.z));
   // The blade runs up the middle of the model, from the grip to the top.
   const float middle_x = (box.min.x + box.max.x) / 2.0f;
   const float middle_z = (box.min.z + box.max.z) / 2.0f;
+  if (const auto old = weapons_.find(id); old != weapons_.end()) {
+    UnloadModel(old->second.model);
+    if (old->second.glow) {
+      UnloadModel(*old->second.glow);
+    }
+  }
   weapons_[id] = {
       .model = weapon,
+      .glow = glow,
+      .light = GlowOf(look),
+      .emission = GetShaderLocation(shader, "emission"),
       .grip = MatrixMultiply(sized, in_hand),
       .off_grip = MatrixMultiply(sized, off_hand),
       .hilt = {middle_x, box.min.y + 1.5f * look.grip() * height, middle_z},
       .tip = {middle_x, box.max.y, middle_z},
-      .lean = look.has_flask() ? 0.0f : -45.0f};
+      .lean = look.has_flask() ? 0.0f : -45.0f,
+      .shown = look.has_polearm() || look.has_staff()
+                   ? std::min(1.0f, kShownOfLong / look.length())
+                   : 1.0f};
 }
 
 void Characters::Arm(uint32_t id, const items::Look& look, Shader shader) {
@@ -593,9 +628,8 @@ void Characters::Draw(const Figure& figure, Color color) const {
 
   // A weapon is drawn in the hand, by its bone, held with the grip.
   auto hold = [&](const Weapon& item, int hand, const Matrix& grip) {
-    Model weapon = item.model;
-    weapon.transform = MatrixMultiply(InHand(character, hand, grip), placed);
-    DrawModel(weapon, {0.0f, 0.0f, 0.0f}, 1.0f, WHITE);
+    DrawWeapon(item, MatrixMultiply(InHand(character, hand, grip), placed),
+               WHITE, true);
   };
   const auto held = weapons_.find(WeaponOf(figure));
   if (held != weapons_.end() && character.hand >= 0) {
@@ -621,17 +655,19 @@ void Characters::DrawGhost(const Figure& figure, Color color) const {
   DrawModel(body, {0.0f, 0.0f, 0.0f}, 1.0f, color);
   const auto held = weapons_.find(WeaponOf(figure));
   if (held != weapons_.end() && character.hand >= 0) {
-    Model weapon = held->second.model;
-    weapon.transform = MatrixMultiply(
-        InHand(character, character.hand, held->second.grip), placed);
-    DrawModel(weapon, {0.0f, 0.0f, 0.0f}, 1.0f, color);
+    DrawWeapon(
+        held->second,
+        MatrixMultiply(InHand(character, character.hand, held->second.grip),
+                       placed),
+        color, false);
   }
   const Weapon* second = SecondOf(figure);
   if (second != nullptr && character.off_hand >= 0) {
-    Model weapon = second->model;
-    weapon.transform = MatrixMultiply(
-        InHand(character, character.off_hand, second->off_grip), placed);
-    DrawModel(weapon, {0.0f, 0.0f, 0.0f}, 1.0f, color);
+    DrawWeapon(
+        *second,
+        MatrixMultiply(InHand(character, character.off_hand, second->off_grip),
+                       placed),
+        color, false);
   }
   constexpr float kNone = 0.0f;
   SetShaderValue(shader_, emission_, &kNone, SHADER_UNIFORM_FLOAT);
@@ -642,15 +678,48 @@ void Characters::DrawItem(uint32_t item) const {
   if (held == weapons_.end()) {
     return;
   }
-  Model weapon = held->second.model;
-  const BoundingBox box = GetModelBoundingBox(weapon);
-  const Vector3 middle = Vector3Lerp(box.min, box.max, 0.5f);
-  const float scale = 1.0f / (box.max.y - box.min.y);
-  weapon.transform = MatrixMultiply(
-      MatrixMultiply(MatrixTranslate(-middle.x, -middle.y, -middle.z),
-                     MatrixScale(scale, scale, scale)),
-      MatrixRotateZ(held->second.lean * DEG2RAD));
-  DrawModel(weapon, {0.0f, 0.0f, 0.0f}, 1.0f, WHITE);
+  BoundingBox box = GetModelBoundingBox(held->second.model);
+  if (held->second.glow) {
+    const BoundingBox gem = GetModelBoundingBox(*held->second.glow);
+    box = {Vector3Min(box.min, gem.min), Vector3Max(box.max, gem.max)};
+  }
+  // A long polearm or staff shows its top, its head and the shaft under
+  // it, which would be a thin line drawn whole.
+  const float shown = (box.max.y - box.min.y) * held->second.shown;
+  const Vector3 middle{(box.min.x + box.max.x) / 2.0f, box.max.y - shown / 2.0f,
+                       (box.min.z + box.max.z) / 2.0f};
+  const float scale = 1.0f / shown;
+  DrawWeapon(held->second,
+             MatrixMultiply(MatrixMultiply(MatrixTranslate(-middle.x, -middle.y,
+                                                           -middle.z),
+                                           MatrixScale(scale, scale, scale)),
+                            MatrixRotateZ(held->second.lean * DEG2RAD)),
+             WHITE, false);
+}
+
+void Characters::DrawWeapon(const Weapon& weapon, const Matrix& at, Color color,
+                            bool glows) {
+  Model model = weapon.model;
+  model.transform = at;
+  DrawModel(model, {0.0f, 0.0f, 0.0f}, 1.0f, color);
+  if (!weapon.glow) {
+    return;
+  }
+  // A gem glows in its colour, past white into the bloom, while a copy left
+  // behind is drawn in its colour alone, and the bag's picture, which has no
+  // bloom to spread the light, draws it lit as the rest.
+  Model gem = *weapon.glow;
+  gem.transform = at;
+  const Shader shader = gem.materials[0].shader;
+  if (glows) {
+    SetShaderValue(shader, weapon.emission, &weapon.light,
+                   SHADER_UNIFORM_FLOAT);
+  }
+  DrawModel(gem, {0.0f, 0.0f, 0.0f}, 1.0f, color);
+  if (glows) {
+    constexpr float kNone = 0.0f;
+    SetShaderValue(shader, weapon.emission, &kNone, SHADER_UNIFORM_FLOAT);
+  }
 }
 
 }  // namespace nanommo

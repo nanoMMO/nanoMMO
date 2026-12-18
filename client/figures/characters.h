@@ -158,6 +158,11 @@ class Characters {
 
   struct Weapon {
     Model model;
+    /// What of it glows, a staff's gem, and how brightly, by the shader's
+    /// emission, at its place in the model's shader.
+    std::optional<Model> glow;
+    float light = 0.0f;
+    int emission = -1;
     Matrix grip;
     /// The same in the left hand, which is the mirror image of the right.
     Matrix off_grip;
@@ -166,7 +171,14 @@ class Characters {
     Vector3 tip;
     /// How far the bag's picture leans it, in degrees: a flask stands.
     float lean;
+    /// How much of it the bag's picture shows, from its top, as a share.
+    float shown = 1.0f;
   };
+
+  /// Draws the weapon at the place, in the colour, with its gem glowing
+  /// when it glows.
+  static void DrawWeapon(const Weapon& weapon, const Matrix& at, Color color,
+                         bool glows);
 
   const Character& For(const Figure& figure) const;
 

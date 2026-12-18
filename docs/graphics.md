@@ -18,6 +18,7 @@ Quaternius's skeleton in 0.116.8.
 | --- | --- | --- |
 | Characters, skeletons, their builds, hair and moves | `client/figures/rig.cc`, `figures.cc`, `hair.cc`, `moves.cc` | `data/rig.txtpb`, `data/figures.txtpb`, a monster's body in `data/monsters.txtpb` ([Figures and the rig](characters.md)) |
 | Swords, flasks and bones | `client/figures/swords.cc` | An item's look in `data/items.txtpb` ([Swords](#swords)) |
+| Polearms, axes, maces and staffs | `client/figures/weapons.cc` | An item's look in `data/items.txtpb` ([Weapons](#weapons)) |
 | Spiders | `client/figures/spiders.cc` | Legs and balls placed in code ([Spiders](spiders.md)) |
 | Skill effects | `client/figures/fx.cc` | The skill's fx in `data/skills.txtpb` ([Fx](#fx)) |
 | Terrain, its trees and rocks | `client/scenery/chunks.cc`, `trees.cc`, `rocks.cc` | A land in `data/world.txtpb` ([The world file](world.md)) |
@@ -106,6 +107,9 @@ to a point.
 - An item's look can set the blade's length, width, swell and point, the guard's width and end
   bend, the grip's turns and the colours, which shapes the Ash Blade and the Bone Sword. The item's
   tint goes over the colours.
+- A `curve` bows the blade back toward its spine by that share of the length at its point, as a
+  sabre's, with a thick back in the steel's colour and the edge's colour on the outer bevel alone,
+  which shapes the Sabre.
 - The same file turns a potion's flask (`ForgeFlask`) and makes a bone (`ForgeBone`) for the bag's
   pictures, from an item's `flask` or `bone` ([Items](items.md#how-an-item-looks)).
 - The sword is scaled to its length in the file (a metre for the first) and held at its grip point
@@ -114,6 +118,44 @@ to a point.
 - A second sword, worn in the off hand, sits in the left hand bone as the mirror image of the first,
   which leans it towards the fingers of that hand, and the copies a fast move leaves behind hold it
   as well.
+
+#### Weapons
+
+`client/figures/weapons.cc` forges the other weapons an item's look can have, a `polearm`, an `axe`,
+a `mace` and a `staff`, and a sword's `curve` bows its blade into a sabre. Each runs from its foot
+at y = 0 to its top at the look's `length`, in metres, so that a head keeps its size while the
+shaft under it grows, and each part the look leaves out takes a plain weapon's value from `Filled`
+in `common/content/weapons.cc`, which the content checks also go by
+([Items](items.md#how-an-item-looks)). The steel of the heads is built from sheets, rows of points
+from a thick back to an edge of no thickness, whose last stretch takes the edge's colour, and the
+shafts are bars of rings, as the sword's grip is.
+
+| Look | Parts | Plain |
+|---|---|---|
+| `polearm` | A shaft with `bands` spread down it from the socket, 12 cm apart at most, a tapering `socket`, a `butt` cap that turns into a spike when longer than the shaft is thick, a `tassel` of strands round the socket's foot, and a head, a `HEAD_LEAF`, a `HEAD_BROAD` blade, a four-sided `HEAD_SPIKE`, a `HEAD_HALBERD` spike with a blade on its edge side and a hook behind, or a `HEAD_GLAIVE` blade curving back | A leaf 34 cm long and 10 cm wide, a 3.4 cm shaft, two bands, a 5 cm butt spike |
+| `axe` | A haft with a knob and `wraps` at its foot, an eye of steel at its top, and one blade, or two back to back with `blades: 2`, whose edge is `bit` tall, stands `reach` out, bows out by `curve` and hangs a `beard` below, with a `spike` or a short poll behind one blade | One blade, a 24 cm bit 17 cm out, a 5 cm beard, six turns of wrapping |
+| `mace` | A haft with a pommel, `wraps` and a collar, and a head, a `HEAD_BLOCK` with flaring faces, a beak behind it with one or two `points` and a spike on top past two, a `HEAD_FLANGED` core with `points` flanges, or a `HEAD_SPIKED` ball with one spike up and the rest spread by the golden angle | A 20 cm block, a 10 cm flanged core with six flanges, a 12 cm ball with fourteen spikes |
+| `staff` | One to six `strands` twisted `twist` times round each other, one strand wandering a little when it doesn't twist, `knots` bulging along them, a cup, and `prongs` curling up round a `GEM_ORB` or a six-sided `GEM_CRYSTAL` | An 11 cm orb, one strand, two knots, three brass prongs, a glow of 1.5 |
+
+- A staff's gem is a model of its own, drawn with the cube shader's emission at the staff's
+  `glow`, which lights it past white in its own colour for the bloom to spread, by day or night. A
+  copy that a fast move leaves behind draws it in the copy's colour alone.
+- The look's `grip` places the hand, a third of the way up a spear and near the foot of an axe or a
+  hammer's haft, and its `raise` turns the weapon up from pointing ahead, away from the fingers,
+  which the stance turns down. A sword, an axe and a mace lean 20 degrees down, as the first sword
+  did, a polearm rises 25 degrees, which puts its head by the player's shoulder and its butt behind
+  the heels, and a staff rises 70 degrees to stand upright, held two fifths of the way up so that
+  its foot clears the ground.
+- `glow` on a sword, a polearm, an axe or a mace lights the faces in the edge's colour, which
+  `ForgeGlow` splits from the rest by their colour, and the client draws them with that much
+  emission on top of the light, as it draws a staff's gem, so that the bloom spreads them. A mace
+  takes its `edge` colour on its spikes' points, its flanges' rims and its block's striking faces.
+- `tint` multiplies all of a weapon's colours, the gem's too.
+- The bag's picture of a polearm or a staff shows its top 1.3 m, the head and the shaft under it,
+  where the whole of a long one would be a thin line, and draws the gem lit as the rest, since the
+  picture has no bloom to spread its glow.
+- Saving `items.txtpb` while the client watches it builds the weapons again, as `Renderer::Reload`
+  holds each item anew, and the bag's pictures are drawn again by `ItemPreviews::Reload`.
 
 #### Movement
 

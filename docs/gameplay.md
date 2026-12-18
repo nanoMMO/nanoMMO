@@ -410,12 +410,12 @@ their kind in the monsters file.
 
 | Kind | Loot (chance, count) |
 |---|---|
-| Skeleton | Bone 0.6 (1–3), Health Potion 0.2, Minor Health Potion 0.2, Leather Cap 0.1, Leather Tunic 0.1, Leather Boots 0.1 |
-| Ash Skeleton | Bone 0.6 (1–3), Health Potion 0.3, Strength Potion 0.1, Ash Blade 0.1, Ash Buckler 0.1 |
-| Crypt Skeleton | Bone 0.8 (2–4), Health Potion 0.5 (1–2), Greater Health Potion 0.1, Ash Blade 0.25, Ash Buckler 0.25 |
-| Bone Colossus | Bone 1 (3–6), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Strength Potion 0.3, Ash Blade 0.5, Ash Buckler 0.5, Leather Tunic 0.3, Leather Boots 0.3, Greatsword 0.05 |
+| Skeleton | Bone 0.6 (1–3), Health Potion 0.2, Minor Health Potion 0.2, Leather Cap 0.1, Leather Tunic 0.1, Leather Boots 0.1, Spear 0.05 |
+| Ash Skeleton | Bone 0.6 (1–3), Health Potion 0.3, Strength Potion 0.1, Ash Blade 0.1, Ash Buckler 0.1, Battle Axe 0.05, Sabre 0.05 |
+| Crypt Skeleton | Bone 0.8 (2–4), Health Potion 0.5 (1–2), Greater Health Potion 0.1, Ash Blade 0.25, Ash Buckler 0.25, War Hammer 0.05 |
+| Bone Colossus | Bone 1 (3–6), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Strength Potion 0.3, Ash Blade 0.5, Ash Buckler 0.5, Leather Tunic 0.3, Leather Boots 0.3, Greatsword 0.05, Halberd 0.05 |
 | Spider | Bone 0.5 (1–2), Minor Health Potion 0.3 |
-| Brood Mother | Bone 1 (2–5), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Strength Potion 0.3, Ash Blade 0.4, Ash Buckler 0.4, Leather Cap 0.3 |
+| Brood Mother | Bone 1 (2–5), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Strength Potion 0.3, Ash Blade 0.4, Ash Buckler 0.4, Leather Cap 0.3, Crystal Staff 0.05, Morning Star 0.1 |
 
 - Bones are what recipes are made from (see [Crafting](#crafting)).
 - Items that stack drop as a stack, the others one at a time, each with rolls of its own, which makes
@@ -625,6 +625,13 @@ Fishing also levels from the fish a player catches (see [Fishing](#fishing)).
 | Temper an Ash Blade | Weaponsmithing | A Bone Sword and 20 bones | An Ash Blade, which rolls its damage as a dropped one does | 2 | 100 | 12 s |
 | Forge an Ash Blade | Weaponsmithing | The sword and 40 bones | An Ash Blade, as from tempering | 3 | 150 | 16 s |
 | Forge a Greatsword | Weaponsmithing | An Ash Blade and 40 bones | A Greatsword, with 30 damage, 2.6 m of reach and a slower swing, which rolls up to 8 more damage | 3 | 200 | 20 s |
+| Carve a Spear | Weaponsmithing | 15 bones | A Spear, with 16 damage and 2.6 m of reach | 1 | 50 | 8 s |
+| Forge a Sabre | Weaponsmithing | The sword and 25 bones | A Sabre, with 17 damage, 1.7 m of reach and a quicker 1.7 s swing, which rolls up to 3 more damage | 2 | 100 | 10 s |
+| Forge a Battle Axe | Weaponsmithing | A Bone Sword and 20 bones | A Battle Axe, with 22 damage, 1.7 m of reach and a 2.2 s swing, which rolls up to 4 more damage | 2 | 100 | 12 s |
+| Carve a Crystal Staff | Weaponsmithing | A Spear and a Pale Eel | A Crystal Staff, with 17 damage and 2 m of reach, which rolls up to 3 more damage | 2 | 100 | 10 s |
+| Forge a War Hammer | Weaponsmithing | A Bone Sword and 30 bones | A War Hammer, with 25 damage, 1.6 m of reach and a 2.4 s swing, which rolls up to 5 more damage | 3 | 150 | 14 s |
+| Forge a Morning Star | Weaponsmithing | A War Hammer and 20 bones | A Morning Star, with 26 damage, 1.6 m of reach and a 2.2 s swing, which rolls up to 5 more damage | 3 | 200 | 16 s |
+| Forge a Halberd | Weaponsmithing | A Spear, an Ash Blade and 20 bones | A Halberd, with 28 damage, 2.8 m of reach and a 2.6 s swing, which rolls up to 6 more damage | 3 | 200 | 20 s |
 | Brew a Minor Health Potion | Alchemy | 3 bones | 2 Minor Health Potions, which heal 20 each | 1 | 50 | 4 s |
 | Brew a Strength Potion | Alchemy | A Health Potion and 8 bones | A Strength Potion, which adds 10 damage for 60 s | 2 | 100 | 6 s |
 | Brew a Greater Health Potion | Alchemy | 2 Health Potions and 5 bones | A Greater Health Potion, which heals 100 | 3 | 150 | 6 s |
@@ -634,7 +641,9 @@ Fishing also levels from the fish a player catches (see [Fishing](#fishing)).
 | Bind a Fishing Rod | Fishing | 8 bones | A Fishing Rod, for the main hand, which casts 12 m | 1 | 25 | 5 s |
 
 The sword and the shoes are the starting ones, bones drop from all skeletons, fifty to a slot, and
-the Ash Blade and Ash Buckler also drop in the Ashlands and the Crypt.
+the Ash Blade and Ash Buckler also drop in the Ashlands and the Crypt. The Spear, the Sabre, the
+Battle Axe, the War Hammer, the Halberd, the Crystal Staff and the Morning Star each drop now and
+then too, from the monsters the loot table gives them.
 
 - A recipe takes from the bag, a stack at a time from the first slot, and leaves worn items alone,
   which means the sword in hand has to go into the bag first. Items offered in a trade are held by

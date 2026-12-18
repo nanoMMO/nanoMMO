@@ -11,6 +11,9 @@
 #include <utility>
 #include <vector>
 
+#include "client/figures/weapons.h"
+#include "common/content/weapons.h"
+
 namespace nanommo {
 
 namespace {
@@ -59,9 +62,8 @@ Color Darker(Color color) {
   return {down(color.r), down(color.g), down(color.b), color.a};
 }
 
-// A bar along the path, with sides around it, reaching as far as the radii
-// there, along the bar's up and its depth, closed at both ends, each stretch
-// of it in its colour.
+}  // namespace
+
 void AddBar(std::vector<Face>& faces, const std::vector<Vector3>& path,
             const std::vector<Vector2>& radii, int sides, float turn,
             const std::vector<Color>& colors) {
@@ -116,32 +118,51 @@ void AddBar(std::vector<Face>& faces, const std::vector<Vector3>& path,
   }
 }
 
+namespace {
+
 // The blade, from the guard, at from, as long as length, its half-width at
 // each share of its length, from its foot to its point, and its flat and
-// edges in their colours, with the flat facing along z.
+// edges in their colours, with the flat facing along z. A curved blade bows
+// back toward -x by curve at its point, with its back blunt and thick and
+// its edge on +x alone.
 void AddBlade(std::vector<Face>& faces, float from, float length,
               const std::vector<std::pair<float, float>>& profile, Color steel,
-              Color edge) {
+              Color edge, float curve) {
+  const bool single = curve != 0.0f;
   // Around it, the left edge, the front's flat, the right edge, the back's
   // flat, and each side's colour.
-  const std::array<Color, 6> colors{edge, steel, edge, edge, steel, edge};
+  const std::array<Color, 6> colors =
+      single ? std::array<Color, 6>{steel, steel, edge, edge, steel, steel}
+             : std::array<Color, 6>{edge, steel, edge, edge, steel, edge};
+  // How far the blade's middle is bowed back at a share of its length.
+  const auto bow = [&](float t) { return -curve * t * t; };
   const auto ring = [&](float t, float half) {
     // It thins toward its point.
     const float thick = kThick * std::clamp((1.0f - t) * 4.0f, 0.35f, 1.0f);
     const float y = from + t * length;
-    return std::array<Vector3, 6>{{{-half, y, 0.0f},
-                                   {-half * kFlat, y, thick},
-                                   {half * kFlat, y, thick},
-                                   {half, y, 0.0f},
-                                   {half * kFlat, y, -thick},
-                                   {-half * kFlat, y, -thick}}};
+    const float x = bow(t);
+    if (single) {
+      return std::array<Vector3, 6>{{{x - half, y, 0.0f},
+                                     {x - half * 0.97f, y, thick * 1.25f},
+                                     {x + half * 0.5f, y, thick * 0.9f},
+                                     {x + half, y, 0.0f},
+                                     {x + half * 0.5f, y, -thick * 0.9f},
+                                     {x - half * 0.97f, y, -thick * 1.25f}}};
+    }
+    return std::array<Vector3, 6>{{{x - half, y, 0.0f},
+                                   {x - half * kFlat, y, thick},
+                                   {x + half * kFlat, y, thick},
+                                   {x + half, y, 0.0f},
+                                   {x + half * kFlat, y, -thick},
+                                   {x - half * kFlat, y, -thick}}};
   };
   for (std::size_t k = 0; k + 1 < profile.size(); ++k) {
     const auto [t0, half0] = profile[k];
     const auto [t1, half1] = profile[k + 1];
     const std::array<Vector3, 6> low = ring(t0, half0);
     const std::array<Vector3, 6> high = ring(t1, half1);
-    const Vector3 inside{0.0f, from + (t0 + t1) / 2.0f * length, 0.0f};
+    const Vector3 inside{bow((t0 + t1) / 2.0f),
+                         from + (t0 + t1) / 2.0f * length, 0.0f};
     for (std::size_t s = 0; s < 6; ++s) {
       const std::size_t next = (s + 1) % 6;
       AddFacing(faces, low[s], low[next], high[next], inside, colors[s]);
@@ -150,11 +171,18 @@ void AddBlade(std::vector<Face>& faces, float from, float length,
   }
   const auto [t, half] = profile.back();
   const std::array<Vector3, 6> top = ring(t, half);
-  const Vector3 tip{0.0f, from + length, 0.0f};
-  const Vector3 inside{0.0f, from + t * length, 0.0f};
+  const Vector3 tip{bow(1.0f), from + length, 0.0f};
+  const Vector3 inside{bow(t), from + t * length, 0.0f};
   for (std::size_t s = 0; s < 6; ++s) {
     AddFacing(faces, top[s], top[(s + 1) % 6], tip, inside, colors[s]);
   }
+}
+
+// Whether what the look makes is a staff, which comes after the other
+// weapons in ForgeItem.
+bool HeldStaff(const items::Look& look) {
+  return look.has_staff() && !look.has_sword() && !look.has_polearm() &&
+         !look.has_axe() && !look.has_mace();
 }
 
 }  // namespace
@@ -172,6 +200,7 @@ std::vector<Face> ForgeSword(const items::Sword& sword) {
   const Color edge = GetColor(sword.has_edge() ? sword.edge() : kEdge);
   const Color hilt = GetColor(sword.has_hilt() ? sword.hilt() : kHilt);
   const Color wrap = GetColor(sword.has_wrap() ? sword.wrap() : kWrap);
+  const float curve = sword.curve();
   const float foot = 1.0f - blade;
   std::vector<Face> faces;
 
@@ -271,7 +300,7 @@ std::vector<Face> ForgeSword(const items::Sword& sword) {
     profile.emplace_back(waist + point * u,
                          full(1.0f) * std::pow(1.0f - u * u, 0.75f));
   }
-  AddBlade(faces, foot, blade, profile, steel, edge);
+  AddBlade(faces, foot, blade, profile, steel, edge, curve);
   return faces;
 }
 
@@ -382,9 +411,24 @@ std::vector<Face> ForgePole(const items::Pole& pole) {
   return faces;
 }
 
-std::vector<Face> ForgeItem(const items::Look& look) {
+namespace {
+
+// All of a look's faces, its glowing edge's among them.
+std::vector<Face> ForgeWhole(const items::Look& look) {
   if (look.has_sword()) {
     return ForgeSword(look.sword());
+  }
+  if (look.has_polearm()) {
+    return ForgePolearm(look.polearm(), look.length());
+  }
+  if (look.has_axe()) {
+    return ForgeAxe(look.axe(), look.length());
+  }
+  if (look.has_mace()) {
+    return ForgeMace(look.mace(), look.length());
+  }
+  if (look.has_staff()) {
+    return ForgeStaff(look.staff(), look.length());
   }
   if (look.has_flask()) {
     return ForgeFlask(look.flask());
@@ -398,9 +442,77 @@ std::vector<Face> ForgeItem(const items::Look& look) {
   return {};
 }
 
+// How brightly a sword's, a polearm's, an axe's or a mace's edge glows, and
+// the edge's colour, whose faces glow.
+std::pair<float, Color> EdgeGlowOf(const items::Look& look) {
+  if (look.has_sword()) {
+    return {look.sword().glow(),
+            GetColor(look.sword().has_edge() ? look.sword().edge() : kEdge)};
+  }
+  if (look.has_polearm()) {
+    const items::Polearm polearm = Filled(look.polearm());
+    return {polearm.glow(), GetColor(polearm.edge())};
+  }
+  if (look.has_axe()) {
+    const items::Axe axe = Filled(look.axe());
+    return {axe.glow(), GetColor(axe.edge())};
+  }
+  if (look.has_mace()) {
+    const items::Mace mace = Filled(look.mace());
+    return {mace.glow(), GetColor(mace.edge())};
+  }
+  return {0.0f, BLANK};
+}
+
+bool Same(Color a, Color b) {
+  return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
+}
+
+// The faces of a look in its glowing edge's colour, or the rest of them.
+std::vector<Face> EdgeFaces(const items::Look& look, bool glowing) {
+  std::vector<Face> faces = ForgeWhole(look);
+  const auto [glow, edge] = EdgeGlowOf(look);
+  if (glow <= 0.0f) {
+    return glowing ? std::vector<Face>{} : faces;
+  }
+  std::erase_if(faces, [&](const Face& face) {
+    return Same(face.color, edge) != glowing;
+  });
+  return faces;
+}
+
+}  // namespace
+
+std::vector<Face> ForgeItem(const items::Look& look) {
+  return EdgeFaces(look, false);
+}
+
 bool Forged(const items::Look& look) {
-  return look.has_sword() || look.has_flask() || look.has_bone() ||
-         look.has_pole();
+  return look.has_sword() || look.has_polearm() || look.has_axe() ||
+         look.has_mace() || look.has_staff() || look.has_flask() ||
+         look.has_bone() || look.has_pole();
+}
+
+float RaiseOf(const items::Look& look) {
+  if (look.has_raise()) {
+    return look.raise();
+  }
+  constexpr float kLeaning = -20.0f;
+  constexpr float kPolearm = 25.0f;
+  constexpr float kUpright = 70.0f;
+  if (HeldStaff(look)) {
+    return kUpright;
+  }
+  return look.has_polearm() && !look.has_sword() ? kPolearm : kLeaning;
+}
+
+std::vector<Face> ForgeGlow(const items::Look& look) {
+  return HeldStaff(look) ? ForgeGem(look.staff(), look.length())
+                         : EdgeFaces(look, true);
+}
+
+float GlowOf(const items::Look& look) {
+  return HeldStaff(look) ? Filled(look.staff()).glow() : EdgeGlowOf(look).first;
 }
 
 }  // namespace nanommo

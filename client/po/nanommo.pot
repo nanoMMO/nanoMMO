@@ -2910,6 +2910,104 @@ msgid_plural "$0 Greatswords"
 msgstr[0] ""
 msgstr[1] ""
 
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 24"
+msgid "Spear"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 24"
+msgid "a Spear"
+msgid_plural "$0 Spears"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 25"
+msgid "Battle Axe"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 25"
+msgid "a Battle Axe"
+msgid_plural "$0 Battle Axes"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 26"
+msgid "War Hammer"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 26"
+msgid "a War Hammer"
+msgid_plural "$0 War Hammers"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 27"
+msgid "Crystal Staff"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 27"
+msgid "a Crystal Staff"
+msgid_plural "$0 Crystal Staffs"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 28"
+msgid "Sabre"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 28"
+msgid "a Sabre"
+msgid_plural "$0 Sabres"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 29"
+msgid "Halberd"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 29"
+msgid "a Halberd"
+msgid_plural "$0 Halberds"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 30"
+msgid "Morning Star"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 30"
+msgid "a Morning Star"
+msgid_plural "$0 Morning Stars"
+msgstr[0] ""
+msgstr[1] ""
+
 #. A skill's name.
 #: data/skills.txtpb
 msgctxt "skill 1"
@@ -3442,6 +3540,48 @@ msgstr ""
 #: data/recipes.txtpb
 msgctxt "recipe 14"
 msgid "Forge a Greatsword"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 15"
+msgid "Carve a Spear"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 16"
+msgid "Forge a Sabre"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 17"
+msgid "Forge a Battle Axe"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 18"
+msgid "Carve a Crystal Staff"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 19"
+msgid "Forge a War Hammer"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 20"
+msgid "Forge a Morning Star"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 21"
+msgid "Forge a Halberd"
 msgstr ""
 
 #. A faction's name, in Latin, which may stay as it is.

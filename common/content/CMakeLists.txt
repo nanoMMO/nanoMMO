@@ -3,7 +3,7 @@ add_library(nanommo_content
   skills.proto recipes.proto factions.proto campus.proto world.proto
   text.cc figures.cc glyphs.cc items.cc monsters.cc npcs.cc quests.cc rig.cc
   skills.cc
-  recipes.cc factions.cc campus.cc world.cc content.cc
+  recipes.cc factions.cc campus.cc world.cc content.cc weapons.cc
 )
 protobuf_generate(TARGET nanommo_content
   IMPORT_DIRS ${PROJECT_SOURCE_DIR} PROTOC_OUT_DIR ${PROJECT_BINARY_DIR}

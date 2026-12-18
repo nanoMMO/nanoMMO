@@ -3000,6 +3000,111 @@ msgstr[0] "un Spadon"
 msgstr[1] "$0 Spadoane"
 msgstr[2] "$0 de Spadoane"
 
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 24"
+msgid "Spear"
+msgstr "Suliță"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 24"
+msgid "a Spear"
+msgid_plural "$0 Spears"
+msgstr[0] "o Suliță"
+msgstr[1] "$0 Sulițe"
+msgstr[2] "$0 de Sulițe"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 25"
+msgid "Battle Axe"
+msgstr "Secure de luptă"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 25"
+msgid "a Battle Axe"
+msgid_plural "$0 Battle Axes"
+msgstr[0] "o Secure de luptă"
+msgstr[1] "$0 Securi de luptă"
+msgstr[2] "$0 de Securi de luptă"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 26"
+msgid "War Hammer"
+msgstr "Ciocan de război"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 26"
+msgid "a War Hammer"
+msgid_plural "$0 War Hammers"
+msgstr[0] "un Ciocan de război"
+msgstr[1] "$0 Ciocane de război"
+msgstr[2] "$0 de Ciocane de război"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 27"
+msgid "Crystal Staff"
+msgstr "Toiag de cristal"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 27"
+msgid "a Crystal Staff"
+msgid_plural "$0 Crystal Staffs"
+msgstr[0] "un Toiag de cristal"
+msgstr[1] "$0 Toiege de cristal"
+msgstr[2] "$0 de Toiege de cristal"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 28"
+msgid "Sabre"
+msgstr "Iatagan"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 28"
+msgid "a Sabre"
+msgid_plural "$0 Sabres"
+msgstr[0] "un Iatagan"
+msgstr[1] "$0 Iatagane"
+msgstr[2] "$0 de Iatagane"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 29"
+msgid "Halberd"
+msgstr "Halebardă"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 29"
+msgid "a Halberd"
+msgid_plural "$0 Halberds"
+msgstr[0] "o Halebardă"
+msgstr[1] "$0 Halebarde"
+msgstr[2] "$0 de Halebarde"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 30"
+msgid "Morning Star"
+msgstr "Buzdugan"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 30"
+msgid "a Morning Star"
+msgid_plural "$0 Morning Stars"
+msgstr[0] "un Buzdugan"
+msgstr[1] "$0 Buzdugane"
+msgstr[2] "$0 de Buzdugane"
+
 #. A skill's name.
 #: data/skills.txtpb
 msgctxt "skill 1"
@@ -3544,6 +3649,48 @@ msgstr "Topirea unei anghile aurii"
 msgctxt "recipe 14"
 msgid "Forge a Greatsword"
 msgstr "Făurirea unui spadon"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 15"
+msgid "Carve a Spear"
+msgstr "Cioplirea unei sulițe"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 16"
+msgid "Forge a Sabre"
+msgstr "Făurirea unui iatagan"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 17"
+msgid "Forge a Battle Axe"
+msgstr "Făurirea unei securi de luptă"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 18"
+msgid "Carve a Crystal Staff"
+msgstr "Cioplirea unui toiag de cristal"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 19"
+msgid "Forge a War Hammer"
+msgstr "Făurirea unui ciocan de război"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 20"
+msgid "Forge a Morning Star"
+msgstr "Făurirea unui buzdugan"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 21"
+msgid "Forge a Halberd"
+msgstr "Făurirea unei halebarde"
 
 #. A faction's name, in Latin, which may stay as it is.
 #: data/factions.txtpb
