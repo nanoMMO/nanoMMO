@@ -46,7 +46,7 @@ paths:
         page: monitoring.md
 screen:
   src: screens/game.gif
-  alt: A party runs through the Meadows, the town comes into view at sunset, Morgan faces the Brood Mother and Whirlwind scatters a circle of skeletons
+  alt: A party runs through the Meadows, the village comes into view, a mammoth grazes, Morgan faces the Brood Mother, Gawain cuts a Sigma in the air and Whirlwind scatters a circle of skeletons
 ---
 
 Learn how a Massive Multiplayer Online Role-Playing Game brings together the most fundamental and

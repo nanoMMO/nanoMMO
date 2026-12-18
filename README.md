@@ -46,26 +46,38 @@ Long-term questions:
 
 <div align="center">
 
-![A party runs through the Meadows, the town comes into view at sunset, Morgan faces the Brood Mother and Whirlwind scatters a circle of skeletons](docs/screens/game.gif)
+![A party runs through the Meadows, the village comes into view, a mammoth grazes, Morgan faces the Brood Mother, Gawain cuts a Sigma in the air and Whirlwind scatters a circle of skeletons](docs/screens/game.gif)
 
 </div>
 
 <table>
   <tr>
-    <td width="50%" align="center"><a href="docs/screens/palisade.webp"><img src="docs/screens/palisade.webp" alt="The Meadows town at sunset, with four campfires lit inside the palisade and the lake just beyond it"></a><br><sub>The Meadows town at sunset, with four campfires lit inside the palisade and the lake just beyond it</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/brood-mother.webp"><img src="docs/screens/brood-mother.webp" alt="The Brood Mother and her spiders in the Meadows"></a><br><sub>The Brood Mother and her spiders in the Meadows</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/palisade.webp"><img src="docs/screens/palisade.webp" alt="The Meadows town at sunset, with the houses, tower and market stall of its village inside the palisade and the lake just beyond it"></a><br><sub>The Meadows town at sunset, with the houses, tower and market stall of its village inside the palisade and the lake just beyond it</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/village.webp"><img src="docs/screens/village.webp" alt="Timber-framed and stone houses on the square of the Meadows town, placed from data"></a><br><sub>Timber-framed and stone houses on the square of the Meadows town, placed from data</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="docs/screens/new-character.webp"><img src="docs/screens/new-character.webp" alt="Choosing a build, skin tone, hairstyle and shirt colour for Elaine"></a><br><sub>Choosing a build, skin tone, hairstyle and shirt colour for Elaine</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/brood-mother.webp"><img src="docs/screens/brood-mother.webp" alt="The Brood Mother and her spiders in the Meadows"></a><br><sub>The Brood Mother and her spiders in the Meadows</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/new-character.webp"><img src="docs/screens/new-character.webp" alt="Choosing a build, skin tone, hairstyle and shirt color for Elaine"></a><br><sub>Choosing a build, skin tone, hairstyle and shirt color for Elaine</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><a href="docs/screens/mammoth.webp"><img src="docs/screens/mammoth.webp" alt="A Woolly Mammoth and a Grove Stag beside Elaine, who carries a spear, in the Meadows"></a><br><sub>A Woolly Mammoth and a Grove Stag beside Elaine, who carries a spear, in the Meadows</sub></td>
     <td width="50%" align="center"><a href="docs/screens/rain-at-sunset.webp"><img src="docs/screens/rain-at-sunset.webp" alt="Rain at sunset on the Meadows coast"></a><br><sub>Rain at sunset on the Meadows coast</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><a href="docs/screens/waterfall.webp"><img src="docs/screens/waterfall.webp" alt="Water falls off a cliff into a river of the Meadows"></a><br><sub>Water falls off a cliff into a river of the Meadows</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/drake.webp"><img src="docs/screens/drake.webp" alt="An Ash Drake and a Magma Beetle face Morgan, who carries a battle axe, in the Ashlands"></a><br><sub>An Ash Drake and a Magma Beetle face Morgan, who carries a battle axe, in the Ashlands</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/meadows.webp"><img src="docs/screens/meadows.webp" alt="Adrian by the faction heralds and the gate to the Ashlands"></a><br><sub>Adrian by the faction heralds and the gate to the Ashlands</sub></td>
     <td width="50%" align="center"><a href="docs/screens/herald.webp"><img src="docs/screens/herald.webp" alt="The Herald of Concordia offers passage to Campus Martius"></a><br><sub>The Herald of Concordia offers passage to Campus Martius</sub></td>
   </tr>
   <tr>
+    <td width="50%" align="center"><a href="docs/screens/sigma-cut.webp"><img src="docs/screens/sigma-cut.webp" alt="Gawain cuts a Σ in the air with a greatsword, the first of three sword skills shaped after Greek letters"></a><br><sub>Gawain cuts a Σ in the air with a greatsword, the first of three sword skills shaped after Greek letters</sub></td>
     <td width="50%" align="center"><a href="docs/screens/campus-martius.webp"><img src="docs/screens/campus-martius.webp" alt="Fortuna leads in Campus Martius after taking a tower of Victoria"></a><br><sub>Fortuna leads in Campus Martius after taking a tower of Victoria</sub></td>
+  </tr>
+  <tr>
     <td width="50%" align="center"><a href="docs/screens/world-boss.webp"><img src="docs/screens/world-boss.webp" alt="The Bone Colossus glows as it winds up a sweeping attack"></a><br><sub>The Bone Colossus glows as it winds up a sweeping attack</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/centipede.webp"><img src="docs/screens/centipede.webp" alt="A Tomb Centipede and a Grave Spider close in on Elaine, who holds a crystal staff, in the Crypt"></a><br><sub>A Tomb Centipede and a Grave Spider close in on Elaine, who holds a crystal staff, in the Crypt</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/whirlwind.webp"><img src="docs/screens/whirlwind.webp" alt="Whirlwind catches a circle of skeletons in the Meadows"></a><br><sub>Whirlwind catches a circle of skeletons in the Meadows</sub></td>
@@ -216,38 +228,50 @@ playing on two worlds.
 
 <table>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-1-82cbcb9cbd.webp" width="48" alt="Sword"><br><sub>Sword</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-2-ddafe4b138.webp" width="48" alt="Health Potion"><br><sub>Health Potion</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-3-a29891f1db.webp" width="48" alt="Bone"><br><sub>Bone</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-4-fa55b2ea01.webp" width="48" alt="Leather Cap"><br><sub>Leather Cap</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/item-1-82cbcb9cbd.webp" width="48" alt="Sword"><br><sub>Sword</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/item-2-ddafe4b138.webp" width="48" alt="Health Potion"><br><sub>Health Potion</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/item-3-a29891f1db.webp" width="48" alt="Bone"><br><sub>Bone</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/item-4-fa55b2ea01.webp" width="48" alt="Leather Cap"><br><sub>Leather Cap</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-5-e9bb273ac3.webp" width="48" alt="Leather Tunic"><br><sub>Leather Tunic</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-6-b79aba34c3.webp" width="48" alt="Ash Blade"><br><sub>Ash Blade</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-7-b642778ccd.webp" width="48" alt="Ash Buckler"><br><sub>Ash Buckler</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-8-c21d26f68a.webp" width="48" alt="Linen Shirt"><br><sub>Linen Shirt</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/item-5-e9bb273ac3.webp" width="48" alt="Leather Tunic"><br><sub>Leather Tunic</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/item-6-b79aba34c3.webp" width="48" alt="Ash Blade"><br><sub>Ash Blade</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/item-7-b642778ccd.webp" width="48" alt="Ash Buckler"><br><sub>Ash Buckler</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/item-8-c21d26f68a.webp" width="48" alt="Linen Shirt"><br><sub>Linen Shirt</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-9-b747a457ee.webp" width="48" alt="Cloth Trousers"><br><sub>Cloth Trousers</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-10-0c687a9ae5.webp" width="48" alt="Plain Shoes"><br><sub>Plain Shoes</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-11-7b0e4545b8.webp" width="48" alt="Leather Boots"><br><sub>Leather Boots</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-12-af6758ac8b.webp" width="48" alt="Bone Buckler"><br><sub>Bone Buckler</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/item-9-b747a457ee.webp" width="48" alt="Cloth Trousers"><br><sub>Cloth Trousers</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/item-10-0c687a9ae5.webp" width="48" alt="Plain Shoes"><br><sub>Plain Shoes</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/item-11-7b0e4545b8.webp" width="48" alt="Leather Boots"><br><sub>Leather Boots</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/item-12-af6758ac8b.webp" width="48" alt="Bone Buckler"><br><sub>Bone Buckler</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-13-aca90456a1.webp" width="48" alt="Bone Sword"><br><sub>Bone Sword</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-14-30e7054b8c.webp" width="48" alt="Minor Health Potion"><br><sub>Minor Health Potion</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-15-486cdfa699.webp" width="48" alt="Greater Health Potion"><br><sub>Greater Health Potion</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-16-2b0038f29b.webp" width="48" alt="Strength Potion"><br><sub>Strength Potion</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/item-13-aca90456a1.webp" width="48" alt="Bone Sword"><br><sub>Bone Sword</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/item-14-30e7054b8c.webp" width="48" alt="Minor Health Potion"><br><sub>Minor Health Potion</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/item-15-486cdfa699.webp" width="48" alt="Greater Health Potion"><br><sub>Greater Health Potion</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/item-16-2b0038f29b.webp" width="48" alt="Strength Potion"><br><sub>Strength Potion</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/item-17-b1a05bcdd8.webp" width="48" alt="Fishing Rod"><br><sub>Fishing Rod</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/icon-f578-3919266989.webp" width="48" alt="Minnow"><br><sub>Minnow</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/icon-f578-3919266989.webp" width="48" alt="Herring"><br><sub>Herring</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/icon-f578-3919266989.webp" width="48" alt="Golden Eel"><br><sub>Golden Eel</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/item-17-b1a05bcdd8.webp" width="48" alt="Fishing Rod"><br><sub>Fishing Rod</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/icon-f578-3919266989.webp" width="48" alt="Minnow"><br><sub>Minnow</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/icon-f578-3919266989.webp" width="48" alt="Herring"><br><sub>Herring</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/icon-f578-3919266989.webp" width="48" alt="Golden Eel"><br><sub>Golden Eel</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/icon-f578-3919266989.webp" width="48" alt="Ember Eel"><br><sub>Ember Eel</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/icon-f578-3919266989.webp" width="48" alt="Pale Eel"><br><sub>Pale Eel</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/icon-f578-3919266989.webp" width="48" alt="Ember Eel"><br><sub>Ember Eel</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/icon-f578-3919266989.webp" width="48" alt="Pale Eel"><br><sub>Pale Eel</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/item-23-292c0b8dbc.webp" width="48" alt="Greatsword"><br><sub>Greatsword</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/item-24-b82ab6bb3f.webp" width="48" alt="Spear"><br><sub>Spear</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/item-25-aa5994765f.webp" width="48" alt="Battle Axe"><br><sub>Battle Axe</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/item-26-558f86c00d.webp" width="48" alt="War Hammer"><br><sub>War Hammer</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/item-27-9c250220eb.webp" width="48" alt="Crystal Staff"><br><sub>Crystal Staff</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/item-28-9cf6d192a4.webp" width="48" alt="Sabre"><br><sub>Sabre</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/item-29-8dc8a47721.webp" width="48" alt="Halberd"><br><sub>Halberd</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/item-30-1e5b0d4518.webp" width="48" alt="Morning Star"><br><sub>Morning Star</sub></td>
   </tr>
 </table>
 
@@ -255,19 +279,44 @@ playing on two worlds.
 
 <table>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/monsters-0-47fe2e3860.webp" height="96" alt="Skeleton"><br><sub>Skeleton</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/monsters-1-75bd6ab715.webp" height="96" alt="Ash Skeleton"><br><sub>Ash Skeleton</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/monsters-2-11f8b2c05f.webp" height="96" alt="Crypt Skeleton"><br><sub>Crypt Skeleton</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/monsters-0-7275119b59.webp" height="96" alt="Skeleton"><br><sub>Skeleton</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/monsters-1-5ab27fc846.webp" height="96" alt="Ash Skeleton"><br><sub>Ash Skeleton</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/monsters-2-1680a9f523.webp" height="96" alt="Crypt Skeleton"><br><sub>Crypt Skeleton</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/monsters-3-e505017b36.webp" height="96" alt="Bone Colossus"><br><sub>Bone Colossus</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/monsters-4-a151e32b7d.webp" height="96" alt="Warden of Mars"><br><sub>Warden of Mars</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/monsters-5-b785a4d626.webp" height="96" alt="Guardian"><br><sub>Guardian</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/monsters-3-86ab39b9cf.webp" height="96" alt="Bone Colossus"><br><sub>Bone Colossus</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/monsters-4-0258985780.webp" height="96" alt="Warden of Mars"><br><sub>Warden of Mars</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/monsters-5-e67b94ac1b.webp" height="96" alt="Guardian"><br><sub>Guardian</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/monsters-6-9cd89212ff.webp" height="96" alt="Tower"><br><sub>Tower</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/monsters-7-feee2830cc.webp" height="96" alt="Spider"><br><sub>Spider</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/monsters-8-16ae4a6acd.webp" height="96" alt="Brood Mother"><br><sub>Brood Mother</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/monsters-6-9cd89212ff.webp" height="96" alt="Tower"><br><sub>Tower</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/monsters-7-feee2830cc.webp" height="96" alt="Spider"><br><sub>Spider</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/monsters-8-16ae4a6acd.webp" height="96" alt="Brood Mother"><br><sub>Brood Mother</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/monsters-9-6b0e8473d2.webp" height="96" alt="Wildcat"><br><sub>Wildcat</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/monsters-10-f589bcce8a.webp" height="96" alt="Cinder Scorpion"><br><sub>Cinder Scorpion</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/monsters-11-57e2c954ed.webp" height="96" alt="Ember Salamander"><br><sub>Ember Salamander</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/monsters-12-4a08e6c8cb.webp" height="96" alt="Bone Hound"><br><sub>Bone Hound</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/monsters-13-bdbd39b656.webp" height="96" alt="Grove Stag"><br><sub>Grove Stag</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/monsters-14-30bdd26dc3.webp" height="96" alt="Tusked Boar"><br><sub>Tusked Boar</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/monsters-15-3b12041251.webp" height="96" alt="Mossback Tortoise"><br><sub>Mossback Tortoise</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/monsters-16-4b95b8971a.webp" height="96" alt="Blade Mantis"><br><sub>Blade Mantis</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/monsters-17-8e229ba5bb.webp" height="96" alt="Woolly Mammoth"><br><sub>Woolly Mammoth</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/monsters-18-275b2dadd0.webp" height="96" alt="Magma Beetle"><br><sub>Magma Beetle</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/monsters-19-2e6ead567e.webp" height="96" alt="Ash Drake"><br><sub>Ash Drake</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/monsters-20-e3a1c1bfcb.webp" height="96" alt="Ash Raptor"><br><sub>Ash Raptor</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/monsters-21-4b0f72f18a.webp" height="96" alt="Grave Spider"><br><sub>Grave Spider</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/monsters-22-53ec71442c.webp" height="96" alt="Tomb Centipede"><br><sub>Tomb Centipede</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/monsters-23-b3b735372f.webp" height="96" alt="Plague Rat"><br><sub>Plague Rat</sub></td>
   </tr>
 </table>
 
@@ -275,19 +324,19 @@ playing on two worlds.
 
 <table>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/npcs-0-f969657496.webp" height="96" alt="Guard"><br><sub>Guard</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/npcs-1-4150eb0ac7.webp" height="96" alt="Merchant"><br><sub>Merchant</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/npcs-2-b38f80fad2.webp" height="96" alt="Healer"><br><sub>Healer</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/npcs-0-b0812e296f.webp" height="96" alt="Guard"><br><sub>Guard</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/npcs-1-7e3066c3a8.webp" height="96" alt="Merchant"><br><sub>Merchant</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/npcs-2-be3d57c2b3.webp" height="96" alt="Healer"><br><sub>Healer</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/npcs-3-14520bc7a2.webp" height="96" alt="Ash Warden"><br><sub>Ash Warden</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/npcs-4-bf60ea2f14.webp" height="96" alt="Storyteller"><br><sub>Storyteller</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/npcs-5-5c2c4605d2.webp" height="96" alt="Trainer"><br><sub>Trainer</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/npcs-3-425a2705d7.webp" height="96" alt="Ash Warden"><br><sub>Ash Warden</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/npcs-4-8eb3308acd.webp" height="96" alt="Storyteller"><br><sub>Storyteller</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/npcs-5-2171973326.webp" height="96" alt="Trainer"><br><sub>Trainer</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/npcs-6-b8e5bc5773.webp" height="96" alt="Herald of Concordia"><br><sub>Herald of Concordia</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/npcs-7-999cc09a80.webp" height="96" alt="Herald of Fortuna"><br><sub>Herald of Fortuna</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/npcs-8-36b20397a1.webp" height="96" alt="Herald of Victoria"><br><sub>Herald of Victoria</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/npcs-6-7cbafe0ed0.webp" height="96" alt="Herald of Concordia"><br><sub>Herald of Concordia</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/npcs-7-beae4b72d8.webp" height="96" alt="Herald of Fortuna"><br><sub>Herald of Fortuna</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/npcs-8-d0ed55ac14.webp" height="96" alt="Herald of Victoria"><br><sub>Herald of Victoria</sub></td>
   </tr>
 </table>
 
@@ -295,34 +344,62 @@ playing on two worlds.
 
 <table>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-1-still-b10845129a.webp" width="128" alt="Thrust"><br><sub>Thrust</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-2-still-cc2cca06a0.webp" width="128" alt="Kick"><br><sub>Kick</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-3-still-f61985e8b9.webp" width="128" alt="Second Wind"><br><sub>Second Wind</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-4-still-cceb0ef781.webp" width="128" alt="Whirlwind"><br><sub>Whirlwind</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-1-still-79c9d658a1.webp" width="128" alt="Thrust"><br><sub>Thrust</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-2-still-81ba57e801.webp" width="128" alt="Kick"><br><sub>Kick</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-3-still-0fe92b2aae.webp" width="128" alt="Second Wind"><br><sub>Second Wind</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-4-still-1ce1dee54a.webp" width="128" alt="Whirlwind"><br><sub>Whirlwind</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-5-still-40b368ad58.webp" width="128" alt="Strike"><br><sub>Strike</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-6-still-9079742b71.webp" width="128" alt="Earthsplitter"><br><sub>Earthsplitter</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-7-still-79bff47aad.webp" width="128" alt="Frost Nova"><br><sub>Frost Nova</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-8-still-104ea4da89.webp" width="128" alt="Searing Arc"><br><sub>Searing Arc</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-5-still-9b2a526b05.webp" width="128" alt="Strike"><br><sub>Strike</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-6-still-036e5799c0.webp" width="128" alt="Earthsplitter"><br><sub>Earthsplitter</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-7-still-4ae1247e58.webp" width="128" alt="Frost Nova"><br><sub>Frost Nova</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-8-still-da0bdea6e8.webp" width="128" alt="Searing Arc"><br><sub>Searing Arc</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-9-still-c792138697.webp" width="128" alt="Stormcaller"><br><sub>Stormcaller</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-10-still-ca79d54ab5.webp" width="128" alt="Phantom Rush"><br><sub>Phantom Rush</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-11-still-280830f069.webp" width="128" alt="Tempest Flurry"><br><sub>Tempest Flurry</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-12-still-1ddb602a7c.webp" width="128" alt="Skyrend"><br><sub>Skyrend</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-9-still-079f51ef44.webp" width="128" alt="Stormcaller"><br><sub>Stormcaller</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-10-still-4b5db22ab3.webp" width="128" alt="Phantom Rush"><br><sub>Phantom Rush</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-11-still-4c2c37b4a1.webp" width="128" alt="Tempest Flurry"><br><sub>Tempest Flurry</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-12-still-caf545253f.webp" width="128" alt="Skyrend"><br><sub>Skyrend</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-13-still-53d6e8eedd.webp" width="128" alt="Cyclone"><br><sub>Cyclone</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-14-still-80542c7bac.webp" width="128" alt="Severing Moon"><br><sub>Severing Moon</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-15-still-e5fd66b799.webp" width="128" alt="Return Cut"><br><sub>Return Cut</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-16-still-2662e71efe.webp" width="128" alt="Overhead Cut"><br><sub>Overhead Cut</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-13-still-b1ccf410c6.webp" width="128" alt="Cyclone"><br><sub>Cyclone</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-14-still-5b718f204f.webp" width="128" alt="Severing Moon"><br><sub>Severing Moon</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-15-still-0485c4bf52.webp" width="128" alt="Return Cut"><br><sub>Return Cut</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-16-still-d4007dcecd.webp" width="128" alt="Overhead Cut"><br><sub>Overhead Cut</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-17-still-41382b6f67.webp" width="128" alt="Cast a Line"><br><sub>Cast a Line</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-18-still-a5db880aa0.webp" width="128" alt="Wait for a Bite"><br><sub>Wait for a Bite</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-19-still-95e307f612.webp" width="128" alt="Feel a Bite"><br><sub>Feel a Bite</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/skill-20-still-c6d634b737.webp" width="128" alt="Reel In"><br><sub>Reel In</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-17-still-2391e3e8a6.webp" width="128" alt="Cast a Line"><br><sub>Cast a Line</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-18-still-a6d997572a.webp" width="128" alt="Wait for a Bite"><br><sub>Wait for a Bite</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-19-still-b71e20350a.webp" width="128" alt="Feel a Bite"><br><sub>Feel a Bite</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-20-still-784fe43f48.webp" width="128" alt="Reel In"><br><sub>Reel In</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-21-still-be16d9b173.webp" width="128" alt="Sigma Cut"><br><sub>Sigma Cut</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-22-still-c63ec0c298.webp" width="128" alt="Omega Cut"><br><sub>Omega Cut</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-23-still-b1b9466770.webp" width="128" alt="Psi Cut"><br><sub>Psi Cut</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-24-still-bbd75231db.webp" width="128" alt="Pounce"><br><sub>Pounce</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-25-still-8307a300ab.webp" width="128" alt="Sting"><br><sub>Sting</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-26-still-e1562d8127.webp" width="128" alt="Ember Bite"><br><sub>Ember Bite</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-27-still-e6b7ff4a08.webp" width="128" alt="Grave Bite"><br><sub>Grave Bite</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-28-still-28330cba9a.webp" width="128" alt="Antler Charge"><br><sub>Antler Charge</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-29-still-3edc9e30df.webp" width="128" alt="Gore"><br><sub>Gore</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-30-still-dbd3098576.webp" width="128" alt="Snapping Bite"><br><sub>Snapping Bite</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-31-still-9bb5cefa03.webp" width="128" alt="Scythe Strike"><br><sub>Scythe Strike</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-32-still-ea71a020bc.webp" width="128" alt="Tusk Sweep"><br><sub>Tusk Sweep</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-33-still-09da1365ff.webp" width="128" alt="Horn Toss"><br><sub>Horn Toss</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-34-still-88c24585f3.webp" width="128" alt="Flame Snap"><br><sub>Flame Snap</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-35-still-ba9f890fbd.webp" width="128" alt="Rending Claw"><br><sub>Rending Claw</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-36-still-2fac194e09.webp" width="128" alt="Venom Fang"><br><sub>Venom Fang</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-37-still-29390442da.webp" width="128" alt="Pincer Bite"><br><sub>Pincer Bite</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-38-still-1943d239c8.webp" width="128" alt="Gnaw"><br><sub>Gnaw</sub></td>
   </tr>
 </table>
 
@@ -330,10 +407,10 @@ playing on two worlds.
 
 <table>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/land-0-b3fcab9b09.webp" width="144" alt="Meadows"><br><sub>Meadows</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/land-1-de2df77536.webp" width="144" alt="Ashlands"><br><sub>Ashlands</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/land-2-e4b8b6acdd.webp" width="144" alt="Crypt"><br><sub>Crypt</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/land-3-e3a9a801b2.webp" width="144" alt="Campus Martius"><br><sub>Campus Martius</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/land-0-10a76ac101.webp" width="144" alt="Meadows"><br><sub>Meadows</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/land-1-bcd6f1539d.webp" width="144" alt="Ashlands"><br><sub>Ashlands</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/land-2-76007a5b34.webp" width="144" alt="Crypt"><br><sub>Crypt</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/land-3-86260fdc62.webp" width="144" alt="Campus Martius"><br><sub>Campus Martius</sub></td>
   </tr>
 </table>
 
@@ -341,40 +418,40 @@ playing on two worlds.
 
 <table>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-0-35fb6ed9a1.webp" height="96" alt="Slight, Short"><br><sub>Slight, Short</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-1-d35c9760f4.webp" height="96" alt="Slight, Long"><br><sub>Slight, Long</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-2-5bfcfe6faa.webp" height="96" alt="Slight, Tied back"><br><sub>Slight, Tied back</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-3-9db1af3ba2.webp" height="96" alt="Slight, Short, with a beard"><br><sub>Slight, Short, with a beard</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/characters-0-4cd029e2e7.webp" height="96" alt="Slight, Short"><br><sub>Slight, Short</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/characters-1-3b9c3337de.webp" height="96" alt="Slight, Long"><br><sub>Slight, Long</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/characters-2-d8025bd421.webp" height="96" alt="Slight, Tied back"><br><sub>Slight, Tied back</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/characters-3-4a0a00d5ea.webp" height="96" alt="Slight, Short, with a beard"><br><sub>Slight, Short, with a beard</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-4-6b57012ddf.webp" height="96" alt="Slight, Bald, with a beard"><br><sub>Slight, Bald, with a beard</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-5-580c7f9d8b.webp" height="96" alt="Slight, Bald"><br><sub>Slight, Bald</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-6-0ed7a57338.webp" height="96" alt="Broad, Short"><br><sub>Broad, Short</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-7-5ded938655.webp" height="96" alt="Broad, Long"><br><sub>Broad, Long</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/characters-4-ae6cf82458.webp" height="96" alt="Slight, Bald, with a beard"><br><sub>Slight, Bald, with a beard</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/characters-5-4192c0aa86.webp" height="96" alt="Slight, Bald"><br><sub>Slight, Bald</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/characters-6-8955b38cd3.webp" height="96" alt="Broad, Short"><br><sub>Broad, Short</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/characters-7-5dce9ca894.webp" height="96" alt="Broad, Long"><br><sub>Broad, Long</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-8-ef82882d2c.webp" height="96" alt="Broad, Tied back"><br><sub>Broad, Tied back</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-9-1ea5c56638.webp" height="96" alt="Broad, Short, with a beard"><br><sub>Broad, Short, with a beard</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-10-17b7b43f49.webp" height="96" alt="Broad, Bald, with a beard"><br><sub>Broad, Bald, with a beard</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-11-855be721fd.webp" height="96" alt="Broad, Bald"><br><sub>Broad, Bald</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/characters-8-cb54803f9d.webp" height="96" alt="Broad, Tied back"><br><sub>Broad, Tied back</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/characters-9-5ac1916a90.webp" height="96" alt="Broad, Short, with a beard"><br><sub>Broad, Short, with a beard</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/characters-10-4547ff0fea.webp" height="96" alt="Broad, Bald, with a beard"><br><sub>Broad, Bald, with a beard</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/characters-11-8a59e5ac25.webp" height="96" alt="Broad, Bald"><br><sub>Broad, Bald</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-12-50b9fc5331.webp" height="96" alt="Strong, Short"><br><sub>Strong, Short</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-13-6757c063da.webp" height="96" alt="Strong, Long"><br><sub>Strong, Long</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-14-ace6b9ba63.webp" height="96" alt="Strong, Tied back"><br><sub>Strong, Tied back</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-15-ecae49600f.webp" height="96" alt="Strong, Short, with a beard"><br><sub>Strong, Short, with a beard</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/characters-12-c851e3ca2d.webp" height="96" alt="Strong, Short"><br><sub>Strong, Short</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/characters-13-bebd6d7bc1.webp" height="96" alt="Strong, Long"><br><sub>Strong, Long</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/characters-14-7d720f7e36.webp" height="96" alt="Strong, Tied back"><br><sub>Strong, Tied back</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/characters-15-59c20115ae.webp" height="96" alt="Strong, Short, with a beard"><br><sub>Strong, Short, with a beard</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-16-49115b1f59.webp" height="96" alt="Strong, Bald, with a beard"><br><sub>Strong, Bald, with a beard</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-17-31e1d7fa43.webp" height="96" alt="Strong, Bald"><br><sub>Strong, Bald</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-18-63fff3c2ee.webp" height="96" alt="Heavy, Short"><br><sub>Heavy, Short</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-19-351c08b7a6.webp" height="96" alt="Heavy, Long"><br><sub>Heavy, Long</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/characters-16-0e3dce8bdd.webp" height="96" alt="Strong, Bald, with a beard"><br><sub>Strong, Bald, with a beard</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/characters-17-1578ea0d7c.webp" height="96" alt="Strong, Bald"><br><sub>Strong, Bald</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/characters-18-af92ae025f.webp" height="96" alt="Heavy, Short"><br><sub>Heavy, Short</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/characters-19-c6d3993efd.webp" height="96" alt="Heavy, Long"><br><sub>Heavy, Long</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-20-a18dbfa283.webp" height="96" alt="Heavy, Tied back"><br><sub>Heavy, Tied back</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-21-c2be2e618c.webp" height="96" alt="Heavy, Short, with a beard"><br><sub>Heavy, Short, with a beard</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-22-d3588aa3a5.webp" height="96" alt="Heavy, Bald, with a beard"><br><sub>Heavy, Bald, with a beard</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nenuadrian/nanommo-site/b916575697f5bb1278fc11809fdd9e2d502664c2/catalogue/characters-23-842bf646a6.webp" height="96" alt="Heavy, Bald"><br><sub>Heavy, Bald</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/characters-20-7bdba5f84c.webp" height="96" alt="Heavy, Tied back"><br><sub>Heavy, Tied back</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/characters-21-c5792ec7f6.webp" height="96" alt="Heavy, Short, with a beard"><br><sub>Heavy, Short, with a beard</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/characters-22-f9d36ee9d5.webp" height="96" alt="Heavy, Bald, with a beard"><br><sub>Heavy, Bald, with a beard</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/characters-23-88006c88b2.webp" height="96" alt="Heavy, Bald"><br><sub>Heavy, Bald</sub></td>
   </tr>
 </table>
 
