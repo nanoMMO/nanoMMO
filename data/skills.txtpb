@@ -2429,6 +2429,411 @@ skills {
   }
 }
 # --8<-- [end:grave-bite]
+# --8<-- [start:antler-charge]
+# The grove stag's swing, which no player learns. It lowers its antlers
+# and drives them forward.
+skills {
+  id: 28
+  name: "Antler Charge"
+  level: 1
+  effect {
+    cast_ms: 1200
+    hit_ms: 600
+    reach: 1.6
+  }
+  look {
+    icon: 0xF6FC
+    move {
+      keys { at_ms: 0 }
+      keys {
+        at_ms: 400
+        ease: GATHER
+        turns { joint: HEAD pitch: 35 }
+        turns { joint: CHEST pitch: 10 }
+        lift: -0.04
+      }
+      keys {
+        at_ms: 600
+        ease: SNAP
+        turns { joint: HEAD pitch: 20 }
+        turns { joint: HIPS pitch: -6 }
+        ahead: 0.45
+      }
+      keys { at_ms: 1200 }
+    }
+  }
+}
+# --8<-- [end:antler-charge]
+# --8<-- [start:gore]
+# The tusked boar's swing, which no player learns. It drops its head and
+# hooks its tusks up into its prey.
+skills {
+  id: 29
+  name: "Gore"
+  level: 1
+  effect {
+    cast_ms: 1100
+    hit_ms: 520
+    reach: 1.4
+  }
+  look {
+    icon: 0xF6D3
+    move {
+      keys { at_ms: 0 }
+      keys {
+        at_ms: 330
+        ease: GATHER
+        turns { joint: HEAD pitch: 30 }
+        lift: -0.03
+      }
+      keys {
+        at_ms: 520
+        ease: SNAP
+        turns { joint: HEAD pitch: -30 }
+        turns { joint: HIPS pitch: -8 }
+        lift: 0.06
+        ahead: 0.3
+      }
+      keys { at_ms: 1100 }
+    }
+  }
+}
+# --8<-- [end:gore]
+# --8<-- [start:snapping-bite]
+# The mossback tortoise's swing, which no player learns. It draws its
+# head back, then snaps it out.
+skills {
+  id: 30
+  name: "Snapping Bite"
+  level: 1
+  effect {
+    cast_ms: 1800
+    hit_ms: 900
+    reach: 1.8
+  }
+  look {
+    icon: 0xF6D3
+    move {
+      keys { at_ms: 0 }
+      keys {
+        at_ms: 600
+        ease: GATHER
+        turns { bone: "Neck" pitch: -25 }
+        turns { joint: HEAD pitch: -10 }
+      }
+      keys {
+        at_ms: 900
+        ease: SNAP
+        turns { bone: "Neck" pitch: 25 }
+        turns { joint: HEAD pitch: 15 }
+        ahead: 0.15
+      }
+      keys { at_ms: 1800 }
+    }
+  }
+}
+# --8<-- [end:snapping-bite]
+# --8<-- [start:scythe-strike]
+# The blade mantis's swing, which no player learns. It raises its scythes
+# and brings them down on its prey.
+skills {
+  id: 31
+  name: "Scythe Strike"
+  level: 1
+  effect {
+    cast_ms: 1000
+    hit_ms: 420
+    reach: 1.7
+  }
+  look {
+    icon: 0xF71E
+    move {
+      keys { at_ms: 0 }
+      keys {
+        at_ms: 280
+        ease: GATHER
+        turns { bone: "LeftScythe" pitch: -50 }
+        turns { bone: "RightScythe" pitch: -50 }
+        turns { bone: "LeftScytheArm" pitch: -30 }
+        turns { bone: "RightScytheArm" pitch: -30 }
+        turns { joint: CHEST pitch: -12 }
+        lift: 0.04
+      }
+      keys {
+        at_ms: 420
+        ease: SNAP
+        turns { bone: "LeftScythe" pitch: 40 }
+        turns { bone: "RightScythe" pitch: 40 }
+        turns { bone: "LeftScytheArm" pitch: 50 }
+        turns { bone: "RightScytheArm" pitch: 50 }
+        turns { joint: CHEST pitch: 14 }
+        ahead: 0.25
+      }
+      keys { at_ms: 1000 }
+    }
+  }
+}
+# --8<-- [end:scythe-strike]
+# --8<-- [start:tusk-sweep]
+# The woolly mammoth's swing, which no player learns. It raises its trunk,
+# then sweeps its tusks across.
+skills {
+  id: 32
+  name: "Tusk Sweep"
+  level: 1
+  effect {
+    cast_ms: 2200
+    hit_ms: 1100
+    reach: 3.2
+  }
+  look {
+    icon: 0xF6FC
+    move {
+      keys { at_ms: 0 }
+      keys {
+        at_ms: 700
+        ease: GATHER
+        turns { bone: "Trunk1" pitch: -50 }
+        turns { bone: "Trunk2" pitch: -40 }
+        turns { bone: "Trunk3" pitch: -40 }
+        turns { joint: HEAD pitch: -15 yaw: -25 }
+        lift: 0.1
+      }
+      keys {
+        at_ms: 1100
+        ease: SNAP
+        turns { bone: "Trunk1" pitch: -10 }
+        turns { bone: "Trunk3" pitch: -10 }
+        turns { joint: HEAD pitch: 15 yaw: 30 }
+        ahead: 0.3
+      }
+      keys { at_ms: 2200 }
+    }
+  }
+}
+# --8<-- [end:tusk-sweep]
+# --8<-- [start:horn-toss]
+# The magma beetle's swing, which no player learns. It lowers its horn,
+# then throws it up.
+skills {
+  id: 33
+  name: "Horn Toss"
+  level: 1
+  effect {
+    cast_ms: 1300
+    hit_ms: 650
+    reach: 1.6
+  }
+  look {
+    icon: 0xF6FC
+    move {
+      keys { at_ms: 0 }
+      keys {
+        at_ms: 450
+        ease: GATHER
+        turns { joint: HEAD pitch: 25 }
+        turns { joint: HIPS pitch: 8 }
+        lift: -0.03
+      }
+      keys {
+        at_ms: 650
+        ease: SNAP
+        turns { joint: HEAD pitch: -35 }
+        turns { joint: HIPS pitch: -10 }
+        lift: 0.06
+        ahead: 0.2
+      }
+      keys { at_ms: 1300 }
+    }
+  }
+}
+# --8<-- [end:horn-toss]
+# --8<-- [start:flame-snap]
+# The ash drake's swing, which no player learns. It rears with its jaws
+# wide and snaps down on its prey.
+skills {
+  id: 34
+  name: "Flame Snap"
+  level: 1
+  effect {
+    cast_ms: 1400
+    hit_ms: 700
+    reach: 1.9
+  }
+  look {
+    icon: 0xF46A
+    move {
+      keys { at_ms: 0 }
+      keys {
+        at_ms: 450
+        ease: GATHER
+        turns { joint: HEAD pitch: -30 }
+        turns { joint: CHEST pitch: -15 }
+        turns { bone: "Jaw" pitch: -40 }
+        turns { bone: "LeftWing" pitch: -15 yaw: -40 roll: 30 }
+        turns { bone: "RightWing" pitch: -15 yaw: 40 roll: -30 }
+        lift: 0.08
+      }
+      keys {
+        at_ms: 700
+        ease: SNAP
+        turns { joint: HEAD pitch: 25 }
+        turns { joint: CHEST pitch: 10 }
+        turns { bone: "Jaw" }
+        ahead: 0.4
+      }
+      keys { at_ms: 1400 }
+    }
+  }
+}
+# --8<-- [end:flame-snap]
+# --8<-- [start:rending-claw]
+# The ash raptor's swing, which no player learns. It crouches, leaps and
+# rakes with its claws.
+skills {
+  id: 35
+  name: "Rending Claw"
+  level: 1
+  effect {
+    cast_ms: 900
+    hit_ms: 420
+    reach: 1.5
+  }
+  look {
+    icon: 0xF6D3
+    move {
+      keys { at_ms: 0 }
+      keys {
+        at_ms: 250
+        ease: GATHER
+        turns { joint: HIPS pitch: 12 }
+        turns { joint: HEAD pitch: -10 }
+        lift: -0.12
+      }
+      keys {
+        at_ms: 420
+        ease: SNAP
+        turns { joint: HIPS pitch: -15 }
+        turns { joint: HEAD pitch: 10 }
+        turns { bone: "Jaw" pitch: -30 }
+        turns { bone: "LeftThigh" pitch: -40 }
+        turns { bone: "RightThigh" pitch: -40 }
+        lift: 0.3
+        ahead: 0.6
+      }
+      keys { at_ms: 900 }
+    }
+  }
+}
+# --8<-- [end:rending-claw]
+# --8<-- [start:venom-fang]
+# The grave spider's swing, which no player learns. It rears on its hind
+# legs and drives its fangs down.
+skills {
+  id: 36
+  name: "Venom Fang"
+  level: 1
+  effect {
+    cast_ms: 1100
+    hit_ms: 500
+    reach: 1.6
+  }
+  look {
+    icon: 0xF71E
+    move {
+      keys { at_ms: 0 }
+      keys {
+        at_ms: 330
+        ease: GATHER
+        turns { joint: HIPS pitch: -25 }
+        turns { bone: "LeftLeg1" pitch: -50 }
+        turns { bone: "RightLeg1" pitch: -50 }
+        turns { bone: "LeftFang" pitch: -30 }
+        turns { bone: "RightFang" pitch: -30 }
+        lift: 0.1
+      }
+      keys {
+        at_ms: 500
+        ease: SNAP
+        turns { joint: HIPS pitch: 10 }
+        turns { bone: "LeftFang" pitch: 20 }
+        turns { bone: "RightFang" pitch: 20 }
+        ahead: 0.3
+      }
+      keys { at_ms: 1100 }
+    }
+  }
+}
+# --8<-- [end:venom-fang]
+# --8<-- [start:pincer-bite]
+# The tomb centipede's swing, which no player learns. It lifts its head
+# and strikes with its fangs.
+skills {
+  id: 37
+  name: "Pincer Bite"
+  level: 1
+  effect {
+    cast_ms: 1200
+    hit_ms: 560
+    reach: 1.7
+  }
+  look {
+    icon: 0xF6D3
+    move {
+      keys { at_ms: 0 }
+      keys {
+        at_ms: 380
+        ease: GATHER
+        turns { joint: HEAD pitch: -30 }
+        turns { bone: "Neck" pitch: -20 }
+        turns { bone: "Spine2" pitch: -10 }
+      }
+      keys {
+        at_ms: 560
+        ease: SNAP
+        turns { joint: HEAD pitch: 20 }
+        turns { bone: "Neck" pitch: 10 }
+        ahead: 0.3
+      }
+      keys { at_ms: 1200 }
+    }
+  }
+}
+# --8<-- [end:pincer-bite]
+# --8<-- [start:gnaw]
+# The plague rat's swing, which no player learns. It lunges and bites.
+skills {
+  id: 38
+  name: "Gnaw"
+  level: 1
+  effect {
+    cast_ms: 800
+    hit_ms: 380
+    reach: 1.2
+  }
+  look {
+    icon: 0xF6D3
+    move {
+      keys { at_ms: 0 }
+      keys {
+        at_ms: 250
+        ease: GATHER
+        turns { joint: HEAD pitch: -15 }
+        turns { joint: CHEST pitch: -10 }
+        lift: 0.02
+      }
+      keys {
+        at_ms: 380
+        ease: SNAP
+        turns { joint: HEAD pitch: 15 }
+        turns { joint: CHEST pitch: 6 }
+        ahead: 0.25
+      }
+      keys { at_ms: 800 }
+    }
+  }
+}
+# --8<-- [end:gnaw]
 
 # The parts players design skills from, a shape, an element and a modifier or
 # none. A shape's fx take the colour of the element they're designed with.

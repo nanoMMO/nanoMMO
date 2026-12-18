@@ -3170,6 +3170,72 @@ msgctxt "skill 27"
 msgid "Grave Bite"
 msgstr ""
 
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 28"
+msgid "Antler Charge"
+msgstr ""
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 29"
+msgid "Gore"
+msgstr ""
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 30"
+msgid "Snapping Bite"
+msgstr ""
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 31"
+msgid "Scythe Strike"
+msgstr ""
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 32"
+msgid "Tusk Sweep"
+msgstr ""
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 33"
+msgid "Horn Toss"
+msgstr ""
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 34"
+msgid "Flame Snap"
+msgstr ""
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 35"
+msgid "Rending Claw"
+msgstr ""
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 36"
+msgid "Venom Fang"
+msgstr ""
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 37"
+msgid "Pincer Bite"
+msgstr ""
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 38"
+msgid "Gnaw"
+msgstr ""
+
 #. A part of the skills players design, a shape, an element or a modifier.
 #: data/skills.txtpb
 msgctxt "part 1"
@@ -3402,6 +3468,72 @@ msgstr ""
 #: data/monsters.txtpb
 msgctxt "monster 13"
 msgid "Bone Hound"
+msgstr ""
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 14"
+msgid "Grove Stag"
+msgstr ""
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 15"
+msgid "Tusked Boar"
+msgstr ""
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 16"
+msgid "Mossback Tortoise"
+msgstr ""
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 17"
+msgid "Blade Mantis"
+msgstr ""
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 18"
+msgid "Woolly Mammoth"
+msgstr ""
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 19"
+msgid "Magma Beetle"
+msgstr ""
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 20"
+msgid "Ash Drake"
+msgstr ""
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 21"
+msgid "Ash Raptor"
+msgstr ""
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 22"
+msgid "Grave Spider"
+msgstr ""
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 23"
+msgid "Tomb Centipede"
+msgstr ""
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 24"
+msgid "Plague Rat"
 msgstr ""
 
 #. An NPC's name.

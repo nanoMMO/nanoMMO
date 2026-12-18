@@ -7,6 +7,26 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.45 (2026-12-18)
+
+Eleven more creatures roam the lands, each made in the content on a rig of its own, which brings the
+monsters to 24 kinds ([Monsters](docs/monsters.md#creatures-on-their-own-rigs)). The content hash
+covers them, so this client and servers of 0.118.45 play together.
+
+- The Meadows have Grove Stags on hooves with antlers that glow green at their tips, Tusked Boars
+  with a mane of bristles and burning eyes, Mossback Tortoises with a little tree in blossom on their
+  shells, Blade Mantises on four thin legs with two scythes, and three Woolly Mammoths as tall as a
+  house, with trunks of five joints, which leave players be until they strike one.
+- The Ashlands have Magma Beetles on six legs, three down at a time, with lava along the seam of
+  their wing cases, Ash Drakes that spread their wings and roar, and Ash Raptors that run on two legs
+  with their heels high.
+- The Crypt has Grave Spiders on eight long legs with a glowing skull on their backs, Tomb Centipedes
+  that ripple along on eighteen legs in waves from their tails to their heads, and Plague Rats with
+  glowing sores.
+- Each swings with a skill of its own, which turns its bones by name, a drake's wings or a mantis's
+  scythes among them, and the client's tests walk all fifteen rigs.
+- The new creatures and their swings have Romanian names.
+
 ## 0.118.44 (2026-12-18)
 
 Each land with monsters has creatures of its own now, made in the content on rigs of their own, with

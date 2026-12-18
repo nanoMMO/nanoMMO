@@ -3268,6 +3268,72 @@ msgctxt "skill 27"
 msgid "Grave Bite"
 msgstr "Mușcătură de mormânt"
 
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 28"
+msgid "Antler Charge"
+msgstr "Șarjă cu coarnele"
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 29"
+msgid "Gore"
+msgstr "Împunsătură cu colții"
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 30"
+msgid "Snapping Bite"
+msgstr "Mușcătură bruscă"
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 31"
+msgid "Scythe Strike"
+msgstr "Lovitură de seceră"
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 32"
+msgid "Tusk Sweep"
+msgstr "Măturare cu fildeșii"
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 33"
+msgid "Horn Toss"
+msgstr "Azvârlire cu cornul"
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 34"
+msgid "Flame Snap"
+msgstr "Mușcătură de flacără"
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 35"
+msgid "Rending Claw"
+msgstr "Gheară sfâșietoare"
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 36"
+msgid "Venom Fang"
+msgstr "Colț veninos"
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 37"
+msgid "Pincer Bite"
+msgstr "Mușcătură de clește"
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 38"
+msgid "Gnaw"
+msgstr "Roadere"
+
 #. A part of the skills players design, a shape, an element or a modifier.
 #: data/skills.txtpb
 msgctxt "part 1"
@@ -3510,6 +3576,72 @@ msgstr "Salamandră de jar"
 msgctxt "monster 13"
 msgid "Bone Hound"
 msgstr "Copoi de oase"
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 14"
+msgid "Grove Stag"
+msgstr "Cerb al crângului"
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 15"
+msgid "Tusked Boar"
+msgstr "Mistreț colțat"
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 16"
+msgid "Mossback Tortoise"
+msgstr "Țestoasă cu mușchi pe spate"
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 17"
+msgid "Blade Mantis"
+msgstr "Călugăriță cu lame"
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 18"
+msgid "Woolly Mammoth"
+msgstr "Mamut lânos"
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 19"
+msgid "Magma Beetle"
+msgstr "Gândac de magmă"
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 20"
+msgid "Ash Drake"
+msgstr "Dragon de cenușă"
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 21"
+msgid "Ash Raptor"
+msgstr "Raptor de cenușă"
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 22"
+msgid "Grave Spider"
+msgstr "Păianjen de mormânt"
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 23"
+msgid "Tomb Centipede"
+msgstr "Scolopendră de criptă"
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 24"
+msgid "Plague Rat"
+msgstr "Șobolan al ciumei"
 
 #. An NPC's name.
 #: data/npcs.txtpb

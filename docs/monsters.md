@@ -83,12 +83,32 @@ and tails in a wave as they go, with lava glowing through the cracks of their ba
 Bone Hounds prowl as old bones with a cold light in their skulls, and gallop after a player faster
 than the player runs.
 
+The Meadows have Grove Stags whose antlers glow at their tips, Tusked Boars that charge with their
+tails up, Mossback Tortoises with a little tree in blossom growing out of their shells, Blade
+Mantises that rock from side to side until their scythes come down, and a few Woolly Mammoths as tall
+as a house, which leave players be until they strike one. In the Ashlands, Magma Beetles walk on six
+legs, three down at a time, Ash Drakes spread their wings and roar, and Ash Raptors run on two legs.
+In the Crypt, Grave Spiders walk on eight long legs with a skull on their backs, Tomb Centipedes
+ripple along on eighteen legs in waves from their tails to their heads, and Plague Rats scurry with
+their sores glowing.
+
 | Kind | Land | Rig | Legs | Swing |
 |---|---|---|---|---|
 | Wildcat | Meadows | `cat` | 4, a cat's walk and gallop | Pounce |
 | Cinder Scorpion | Ashlands | `scorpion` | 8, in a wave from the back legs to the front | Sting |
 | Ember Salamander | Ashlands | `salamander` | 4, out to the sides, in a trot | Ember Bite |
 | Bone Hound | Crypt | `hound` | 4, a prowl and a gallop with its jaws open | Grave Bite |
+| Grove Stag | Meadows | `stag` | 4, on hooves, a walk and a bounding gallop | Antler Charge |
+| Tusked Boar | Meadows | `boar` | 4, a trot and a charge | Gore |
+| Mossback Tortoise | Meadows | `tortoise` | 4, out to the sides, a plod | Snapping Bite |
+| Blade Mantis | Meadows | `mantis` | 4, thin, with their knees up, and two scythes | Scythe Strike |
+| Woolly Mammoth | Meadows | `mammoth` | 4, like pillars, with a trunk of five joints | Tusk Sweep |
+| Magma Beetle | Ashlands | `beetle` | 6, three down at a time | Horn Toss |
+| Ash Drake | Ashlands | `drake` | 4, with wings it spreads in its idle | Flame Snap |
+| Ash Raptor | Ashlands | `raptor` | 2, with their heels high | Rending Claw |
+| Grave Spider | Crypt | `grave-spider` | 8, four down at a time | Venom Fang |
+| Tomb Centipede | Crypt | `centipede` | 18, in waves from the tail to the head | Pincer Bite |
+| Plague Rat | Crypt | `rat` | 4, a scurry and a bounding run | Gnaw |
 
 ```protobuf
 --8<-- "data/monsters.txtpb:scorpion-rig"
