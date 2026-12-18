@@ -4,6 +4,7 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <numbers>
 #include <utility>
@@ -114,18 +115,31 @@ void SpawnMonsters(World& land, int index, const MonsterTable& table) {
       land.Spawn(MonsterOf(table.kinds.at(spawn.kind()), spawn.x(), spawn.z()));
     }
   }
-  const Terrain& terrain = land.terrain();
+  // The camps of all kinds share one spread of places, dealt out to the kinds
+  // in turn by how many each asks for. Places of their own put each kind on
+  // the same first places, since they come from the same seed, which stacked
+  // eight kinds into each of the Meadows' first camps.
+  std::vector<std::pair<float, std::uint32_t>> deal;
   for (const monsters::Camps& camps : table.camps) {
     if (LandNamed(camps.land()) != index) {
       continue;
     }
-    const monsters::Kind& kind = table.kinds.at(camps.kind());
-    for (const auto& [camp_x, camp_z] :
-         Camps(terrain, static_cast<int>(camps.count()))) {
-      for (const auto& [x, z] : kCampLayout) {
-        if (terrain.Walkable(camp_x + x, camp_z + z)) {
-          land.Spawn(MonsterOf(kind, camp_x + x, camp_z + z));
-        }
+    for (std::uint32_t i = 0; i < camps.count(); ++i) {
+      deal.emplace_back((static_cast<float>(i) + 0.5f) /
+                            static_cast<float>(camps.count()),
+                        camps.kind());
+    }
+  }
+  std::ranges::stable_sort(deal, {}, [](const auto& turn) { return turn.first; });
+  const Terrain& terrain = land.terrain();
+  const std::vector<std::pair<float, float>> places =
+      Camps(terrain, static_cast<int>(deal.size()));
+  for (std::size_t i = 0; i < places.size(); ++i) {
+    const monsters::Kind& kind = table.kinds.at(deal[i].second);
+    const auto& [camp_x, camp_z] = places[i];
+    for (const auto& [x, z] : kCampLayout) {
+      if (terrain.Walkable(camp_x + x, camp_z + z)) {
+        land.Spawn(MonsterOf(kind, camp_x + x, camp_z + z));
       }
     }
   }
