@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <vector>
 
 #include "client/render/glsl.h"
@@ -139,7 +140,7 @@ Falls::Falls(const Terrain& terrain, const Look& look)
   std::vector<float> uvs;
   std::vector<float> normals;
   std::vector<unsigned char> colors;
-  std::vector<unsigned short> indices;
+  std::vector<uint16_t> indices;
   for (const Fall& fall : terrain.shape().falls) {
     const int columns =
         std::max(2, static_cast<int>(std::ceil(fall.width / kAcross)));
@@ -184,7 +185,7 @@ Falls::Falls(const Terrain& terrain, const Look& look)
         const int a = first + static_cast<int>(k) * (columns + 1) + j;
         const int b = a + columns + 1;
         for (const int i : {a, b, a + 1, a + 1, b, b + 1}) {
-          indices.push_back(static_cast<unsigned short>(i));
+          indices.push_back(static_cast<uint16_t>(i));
         }
       }
     }
