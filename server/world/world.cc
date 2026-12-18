@@ -38,6 +38,14 @@ namespace {
 // For the monster a player picked, wherever it is.
 constexpr float kAnyDistance = std::numeric_limits<float>::infinity();
 
+// Two monsters after players keep this share of their mean reach between
+// them, which leaves room round a player for a ring of them.
+constexpr float kSpreadRoom = 0.7f;
+
+// The most a monster is moved aside in a tick, which keeps the spreading a
+// shuffle and not a jump.
+constexpr float kMostSpread = 0.25f;
+
 // Whether the skill hurts the one monster the player picked: it does damage,
 // and not to all around them. A heal doesn't.
 bool OneMonster(const skills::Effect& effect) {
@@ -1502,6 +1510,7 @@ void World::Step(std::chrono::nanoseconds time) {
         ++thinking_.monsters;
       }
     }
+    Spread();
     thinking_.took = std::chrono::steady_clock::now() - start;
   }
   // Field units are bosses that think per tick of the players they fight in and
@@ -2760,6 +2769,54 @@ void World::Announce(const Monster& boss,
   for (const auto& [id, player] : players_) {
     Tell(id, line, protocol::CHANNEL_LAND);
   }
+}
+
+void World::Spread() {
+  std::vector<Monster*> hunting;
+  for (auto& [id, monster] : monsters_) {
+    if (monster.prey != 0 && !monster.boss() &&
+        (monster.motion == Motion::kRun || monster.motion == Motion::kAttack)) {
+      hunting.push_back(&monster);
+    }
+  }
+  for (std::size_t i = 0; i < hunting.size(); ++i) {
+    for (std::size_t j = i + 1; j < hunting.size(); ++j) {
+      Monster& a = *hunting[i];
+      Monster& b = *hunting[j];
+      const float dx = b.x - a.x;
+      const float dz = b.z - a.z;
+      const float apart = std::hypot(dx, dz);
+      const float room = (a.reach + b.reach) * 0.5f * kSpreadRoom;
+      if (apart >= room) {
+        continue;
+      }
+      // Two on the same spot part along a way of their own.
+      const float way = apart > 0.001f ? std::atan2(dx, dz)
+                                       : static_cast<float>(i * 7 + j);
+      const float push = std::min((room - apart) * 0.5f, kMostSpread);
+      Shift(a, -push * std::sin(way), -push * std::cos(way));
+      Shift(b, push * std::sin(way), push * std::cos(way));
+    }
+  }
+}
+
+void World::Shift(Monster& monster, float dx, float dz) {
+  const auto found = players_.find(monster.prey);
+  if (found == players_.end()) {
+    return;
+  }
+  const Player& player = found->second;
+  float x = (monster.x - player.x) + dx;
+  float z = (monster.z - player.z) + dz;
+  // One already swinging slides round the player and stays within its reach.
+  const float away = std::hypot(x, z);
+  const float most = monster.reach * kCloseIn;
+  if (monster.motion == Motion::kAttack && away > most) {
+    x *= most / away;
+    z *= most / away;
+  }
+  Prowl(terrain_, monster.x, monster.z, player.x + x, player.z + z);
+  monster.yaw = std::atan2(player.x - monster.x, player.z - monster.z);
 }
 
 void World::Hit(Monster& monster) {

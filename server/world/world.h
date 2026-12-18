@@ -827,6 +827,11 @@ class World {
   /// itself.
   void Act(Monster& monster, const std::vector<uint32_t>& around,
            std::chrono::nanoseconds time, uint32_t side = 0);
+  /// Moves apart the monsters after players that stand too close, so those
+  /// round a player spread out in a ring as far as room allows.
+  void Spread();
+  /// Moves the monster aside by that much, round its prey.
+  void Shift(Monster& monster, float dx, float dz);
   /// The adds of the boss's phase, by their places among its phases, round
   /// it, unless it's died since.
   void CallAdds(uint32_t id, std::size_t phase);
