@@ -53,7 +53,7 @@ bool Uses(const Monster& monster, uint32_t skill) {
   return std::ranges::find(skills, skill) != skills.end();
 }
 
-// Runs a boss home, at the players' running speed. Once it's there, or
+// Runs a boss home, at its running speed. Once it's there, or
 // something's in its way, it's home, so that a tree can't keep it from
 // starting again, and it rests.
 void GoHome(Monster& monster, const Terrain& terrain,
@@ -62,7 +62,7 @@ void GoHome(Monster& monster, const Terrain& terrain,
   const float dz = monster.home_z - monster.z;
   const float distance = std::hypot(dx, dz);
   const float step =
-      World::kRunSpeed * std::chrono::duration<float>(time).count();
+      monster.run_speed * std::chrono::duration<float>(time).count();
   const Coordinate x = monster.x;
   const Coordinate z = monster.z;
   if (distance > step) {
@@ -97,6 +97,10 @@ Monster MonsterOf(const monsters::Kind& kind, Coordinate x, Coordinate z) {
           .sight = fight.sight(),
           .leash = fight.leash(),
           .wander = fight.wander(),
+          .walk_speed = fight.walk_speed() > 0.0f ? fight.walk_speed()
+                                                  : World::kWalkSpeed,
+          .run_speed =
+              fight.run_speed() > 0.0f ? fight.run_speed() : World::kRunSpeed,
           .skills = {kind.skills().begin(), kind.skills().end()},
           .phases = {kind.phases().begin(), kind.phases().end()},
           .respawn_time = kind.respawn_ms() > 0
@@ -174,7 +178,7 @@ void Wander(Monster& monster, const Terrain& terrain,
   const float dz = monster.target_z - monster.z;
   const float distance = std::hypot(dx, dz);
   const float step =
-      World::kWalkSpeed * std::chrono::duration<float>(time).count();
+      monster.walk_speed * std::chrono::duration<float>(time).count();
   const Coordinate x = monster.x;
   const Coordinate z = monster.z;
   if (distance <= step) {
@@ -286,7 +290,7 @@ void Hunt(Monster& monster, const IdMap<Player>& players,
   // It stops inside its reach, as a player does, or rounding can leave it a
   // hair outside, running on the spot.
   const float step =
-      std::min(World::kRunSpeed * std::chrono::duration<float>(time).count(),
+      std::min(monster.run_speed * std::chrono::duration<float>(time).count(),
                distance - monster.reach * World::kCloseIn);
   Prowl(terrain, monster.x, monster.z, monster.x + dx / distance * step,
         monster.z + dz / distance * step);

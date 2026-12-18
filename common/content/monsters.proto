@@ -3,6 +3,7 @@ syntax = "proto3";
 package nanommo.monsters;
 
 import "common/content/figures.proto";
+import "common/content/rig.proto";
 
 // How a kind of monster fights, and how far it goes: the server's part.
 message Fight {
@@ -18,13 +19,17 @@ message Fight {
   float leash = 6;
   // How far from its home it wanders.
   float wander = 7;
+  // In m/s, how fast it wanders, and how fast it chases a player and runs
+  // home. Without them, as fast as a player walks and runs, 1.8 and 3.1.
+  float walk_speed = 8;
+  float run_speed = 9;
 }
 
 // How a kind of monster is drawn: the client's part.
 message Look {
   reserved 1;
   reserved "model";
-  // In metres.
+  // In m, which scales its body from its rig's height.
   float height = 2;
   // As 0xRRGGBBAA, over the body's own colours. Without one, they're as they
   // are.
@@ -32,8 +37,8 @@ message Look {
   // A tower of stones, as a gate's are, which the client draws in its
   // faction's colours, without a body, and as a stump once it's fallen.
   bool tower = 4;
-  // Its body, by its name in the file's bodies, on the players' rig, which
-  // walks, runs, stands and falls as they do.
+  // Its body, by its name in the file's bodies, on the rig the body names,
+  // or on the players' rig, which walks, runs, stands and falls as they do.
   string body = 5;
   // What it holds in its right hand, by the item's id in the items file. The
   // client draws it there, as it draws a player's sword.
@@ -47,10 +52,13 @@ message Look {
   bool spider = 8;
 }
 
-// A body of parts on the players' rig, for the monsters whose look names it.
+// A body of parts on a rig, for the monsters whose look names it.
 message Body {
   string name = 1;
   repeated figures.Part parts = 2;
+  // The rig it's on, by its name among the file's rigs, which walks it, runs
+  // it and lays it down. Without one, it's on the players' rig.
+  string rig = 3;
 }
 
 // What a kind of monster can drop, which goes into its killer's bag: the
@@ -167,4 +175,7 @@ message Monsters {
   repeated Spawn spawns = 2;
   repeated Camps camps = 3;
   repeated Body bodies = 4;
+  // Skeletons of other shapes than a person's, such as a cat's on four legs,
+  // with their legs, walks, runs, idles and deaths.
+  repeated rig.Rig rigs = 5;
 }

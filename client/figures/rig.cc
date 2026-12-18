@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "client/figures/moves.h"
+#include "common/content/rig.h"
 
 namespace nanommo {
 
@@ -76,8 +77,9 @@ Quaternion Aim(Vector3 from, Vector3 from_front, Vector3 to, Vector3 to_front) {
       frame(to, to_front), QuaternionInvert(frame(from, from_front))));
 }
 
-// A leg, by its bones, and which side it's on: one to the left, minus one to
-// the right.
+// A leg, by its bones, which side it's on, one to the left and minus one to
+// the right, which way its knee points, and when it lands in the walk and
+// the run, as a share of the cycle.
 struct Leg {
   int hip = -1;
   int knee = -1;
@@ -85,7 +87,19 @@ struct Leg {
   int ball = -1;
   int tip = -1;
   float side = 1.0f;
+  bool backward = false;
+  float walk_lands = 0.0f;
+  float run_lands = 0.0f;
 };
+
+// When the leg lands, as the gait has it, or half a cycle after the leg
+// before it.
+float Lands(const rig::Gait& gait, std::size_t leg) {
+  if (std::cmp_less(leg, gait.lands_size())) {
+    return gait.lands(static_cast<int>(leg));
+  }
+  return leg % 2 == 0 ? 0.0f : 0.5f;
+}
 
 // Where a foot is: its ankle, and how far it tips, toes down.
 struct Step {
@@ -100,14 +114,21 @@ class Poser {
         rest_(model.skeleton.bindPose,
               model.skeleton.bindPose + model.skeleton.boneCount),
         joints_(FindJoints(model)) {
-    for (const float side : {1.0f, -1.0f}) {
-      const std::string prefix = side > 0.0f ? "Left" : "Right";
-      legs_.push_back({.hip = Bone(prefix + "UpLeg"),
-                       .knee = Bone(prefix + "Leg"),
-                       .ankle = Bone(prefix + "Foot"),
-                       .ball = Bone(prefix + "ToeBase"),
-                       .tip = Bone(prefix + "Toe_End"),
-                       .side = side});
+    const std::vector<rig::Leg> legs = Legs(rig);
+    for (std::size_t i = 0; i < legs.size(); ++i) {
+      const rig::Leg& leg = legs[i];
+      const int hip = Bone(leg.hip());
+      legs_.push_back(
+          {.hip = hip,
+           .knee = Bone(leg.knee()),
+           .ankle = Bone(leg.ankle()),
+           .ball = leg.ball().empty() ? -1 : Bone(leg.ball()),
+           .tip = leg.tip().empty() ? -1 : Bone(leg.tip()),
+           // On the side of the middle its hip is.
+           .side = hip >= 0 && rest_[hip].translation.x < 0.0f ? -1.0f : 1.0f,
+           .backward = leg.backward(),
+           .walk_lands = Lands(rig.walk(), i),
+           .run_lands = Lands(rig.run(), i)});
     }
     skills::Move stance;
     *stance.add_keys() = rig.stance();
@@ -116,7 +137,7 @@ class Poser {
   }
 
   bool HasLegs() const {
-    return std::ranges::all_of(legs_, [](const Leg& leg) {
+    return !legs_.empty() && std::ranges::all_of(legs_, [](const Leg& leg) {
       return leg.hip >= 0 && leg.knee >= 0 && leg.ankle >= 0;
     });
   }
@@ -168,8 +189,10 @@ class Poser {
     const float thigh = Vector3Distance(rest_hip, rest_knee);
     const float shin = Vector3Distance(rest_knee, rest_ankle);
     const Vector3 front = Vector3RotateByQuaternion({0.0f, 0.0f, 1.0f}, yaw);
-    // The knee bends forward, in the plane of the hip, the ankle and the way
-    // the foot points, as far as the two bones' lengths say.
+    // The knee bends forward, or an elbow back, in the plane of the hip, the
+    // ankle and the way the foot points, as far as the two bones' lengths
+    // say.
+    const Vector3 bends = leg.backward ? Vector3Negate(front) : front;
     const Vector3 gap = Vector3Subtract(ankle, hip);
     // Past most of the leg's length, the foot falls a little short, more so
     // the further it is, so the knee straightens smoothly rather than snap.
@@ -182,7 +205,7 @@ class Poser {
     }
     const Vector3 along = Vector3Normalize(gap);
     const Vector3 out = Vector3Normalize(Vector3Subtract(
-        front, Vector3Scale(along, Vector3DotProduct(front, along))));
+        bends, Vector3Scale(along, Vector3DotProduct(bends, along))));
     const float cosine =
         (thigh * thigh + reach * reach - shin * shin) / (2.0f * thigh * reach);
     const float sine = std::sqrt(std::max(0.0f, 1.0f - cosine * cosine));
@@ -351,13 +374,31 @@ int Frames(float ms) {
       1, static_cast<int>(std::lround(ms * kFramesPerSecond / 1000.0f)));
 }
 
+// The body's turns along the gait, a share of the way round its cycle, which
+// are the swing of its numbers and its move over them.
+Bend Stride(const rig::Gait& gait, float phase) {
+  const Bend swing = Swing(gait, phase);
+  if (gait.move().keys().empty()) {
+    return swing;
+  }
+  return Both(swing,
+              BendAt(gait.move(), phase * static_cast<float>(gait.cycle_ms())));
+}
+
+// A share of the way round a cycle, from 0 to under 1.
+float Around(float phase) {
+  phase = std::fmod(phase, 1.0f);
+  return phase < 0.0f ? phase + 1.0f : phase;
+}
+
 // Where the middle of a foot's time down is, ahead of where it stands: so far
 // that the leg reaches as far to land as it does to leave the ground, behind.
-float Centre(const Poser& poser, const rig::Gait& gait, float seconds) {
-  const Leg& leg = poser.legs()[0];
-  const Vector3 landing = poser.Bent(Swing(gait, 0.0f))[leg.hip].translation;
+float Centre(const Poser& poser, const Leg& leg, float lands,
+             const rig::Gait& gait, float seconds) {
+  const Vector3 landing = poser.Bent(Stride(gait, lands))[leg.hip].translation;
   const Vector3 leaving =
-      poser.Bent(Swing(gait, gait.stance()))[leg.hip].translation;
+      poser.Bent(Stride(gait, Around(lands + gait.stance())))[leg.hip]
+          .translation;
   float low = -0.5f;
   float high = 0.5f;
   for (int i = 0; i < 30; ++i) {
@@ -373,20 +414,29 @@ float Centre(const Poser& poser, const rig::Gait& gait, float seconds) {
   return (low + high) / 2.0f;
 }
 
-std::vector<Pose> Loop(const Poser& poser, const rig::Gait& gait) {
+std::vector<Pose> Loop(const Poser& poser, const rig::Gait& gait,
+                       float Leg::*lands) {
   const int frames = Frames(static_cast<float>(gait.cycle_ms()));
   // A whole number of frames, so the cycle the feet keep up with is this.
   const float seconds = static_cast<float>(frames) / kFramesPerSecond;
-  const float centre = Centre(poser, gait, seconds);
+  std::vector<float> centres;
+  for (const Leg& leg : poser.legs()) {
+    centres.push_back(Centre(poser, leg, leg.*lands, gait, seconds));
+  }
   std::vector<Pose> poses;
   for (int frame = 0; frame <= frames; ++frame) {
     const float phase = static_cast<float>(frame % frames) / frames;
-    Pose pose = poser.Bent(Swing(gait, phase));
-    for (const Leg& leg : poser.legs()) {
-      // The right foot is half a cycle behind the left.
-      const float own =
-          std::fmod(phase + (leg.side > 0.0f ? 0.0f : 0.5f), 1.0f);
-      poser.Reach(pose, leg, Footing(poser, leg, gait, seconds, own, centre));
+    Pose pose = poser.Bent(Stride(gait, phase));
+    for (std::size_t i = 0; i < poser.legs().size(); ++i) {
+      // Each foot is as far round its own cycle as it's been since it
+      // landed.
+      const Leg& leg = poser.legs()[i];
+      float own = phase - leg.*lands;
+      if (own < 0.0f) {
+        own += 1.0f;
+      }
+      poser.Reach(pose, leg,
+                  Footing(poser, leg, gait, seconds, own, centres[i]));
     }
     poses.push_back(std::move(pose));
   }
@@ -506,8 +556,8 @@ ModelAnimation* Bake(const rig::Rig& rig, const Model& model, int* count) {
   std::vector<ModelAnimation> clips;
   if (poser.HasLegs()) {
     clips = {Clip("idle", Idle(poser, rig.idle())),
-             Clip("walk", Loop(poser, rig.walk())),
-             Clip("run", Loop(poser, rig.run())),
+             Clip("walk", Loop(poser, rig.walk(), &Leg::walk_lands)),
+             Clip("run", Loop(poser, rig.run(), &Leg::run_lands)),
              Clip("death", Fall(poser, model, rig.death()))};
   }
   *count = static_cast<int>(clips.size());

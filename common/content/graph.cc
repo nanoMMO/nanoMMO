@@ -26,8 +26,8 @@ namespace {
 // land's water gives its catches to a player with a rod alone, who FISHES
 // them once they reach both.
 constexpr std::string_view kWays =
-    "STARTS_IN|STARTS_WITH|KNOWS|GATE|SPAWNS|STANDS|DROPS|SUMMONS|GIVES|"
-    "REWARDS|TEACHES|NEXT|CRAFTS|MAKES|ENLISTS|FIGHTS_IN|FISHES|POSES";
+    "STARTS_IN|STARTS_WITH|KNOWS|GATE|SPAWNS|STANDS|DROPS|SUMMONS|SWINGS|"
+    "GIVES|REWARDS|TEACHES|NEXT|CRAFTS|MAKES|ENLISTS|FIGHTS_IN|FISHES|POSES";
 
 // Each label, and what it's called in a line of Unreachable's.
 struct Kind {
@@ -241,11 +241,16 @@ absl::Status AddContentGraph(const Content& content,
                      content.npcs.kinds.at(spawn.kind()).name());
   }
 
-  // What each monster drops, and the ones a boss calls in as it goes.
+  // What each monster drops, the ones a boss calls in as it goes, and the
+  // skill whose move it swings with, which a player meets in its fight.
   for (const auto& [id, kind] : content.monsters.kinds) {
     for (const monsters::Drop& drop : kind.loot()) {
       add.Relationship(kind.name(), "DROPS",
                        content.items.by_id.at(drop.item()).name());
+    }
+    if (kind.look().swing() != 0) {
+      add.Relationship(kind.name(), "SWINGS",
+                       content.skills.by_id.at(kind.look().swing()).name());
     }
     for (const monsters::Phase& phase : kind.phases()) {
       for (const monsters::Add& more : phase.adds()) {

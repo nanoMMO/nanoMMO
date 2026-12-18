@@ -12,6 +12,7 @@
 #include "absl/status/statusor.h"
 #include "absl/strings/str_cat.h"
 #include "common/content/items.h"
+#include "common/content/rig.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
 #include "gtest/gtest.h"
@@ -132,6 +133,16 @@ TEST(Content, HashesWhatTheClientsRead) {
   nanommo::Content rig = *nanommo::ReadContent(NANOMMO_CONTENT);
   rig.rig.mutable_walk()->set_cycle_ms(900);
   EXPECT_NE(nanommo::ClientHash(rig), hash);
+  // And the monsters from their bodies, on their own rigs, and not how fast
+  // the servers move them.
+  nanommo::Content cat = *nanommo::ReadContent(NANOMMO_CONTENT);
+  cat.monsters.kinds.at(10).mutable_fight()->set_run_speed(5.0f);
+  EXPECT_EQ(nanommo::ClientHash(cat), hash);
+  cat.monsters.rigs.at("cat").mutable_walk()->set_cycle_ms(800);
+  EXPECT_NE(nanommo::ClientHash(cat), hash);
+  nanommo::Content body = *nanommo::ReadContent(NANOMMO_CONTENT);
+  body.monsters.bodies.at("cat").mutable_parts(0)->set_color(0x000000FF);
+  EXPECT_NE(nanommo::ClientHash(body), hash);
 
   // And mark a faction's players in its colour.
   nanommo::Content factions = *nanommo::ReadContent(NANOMMO_CONTENT);
@@ -241,7 +252,13 @@ TEST(Content, RefusesRigsThatDontAddUp) {
   constexpr char kLegs[] =
       "joints { name: \"Hips\" at { y: 1 } } "
       "joints { name: \"LeftUpLeg\" parent: \"Hips\" "
-      "at { x: 0.1 y: 0.95 } mirrored: true } ";
+      "at { x: 0.1 y: 0.95 } mirrored: true } "
+      "joints { name: \"LeftLeg\" parent: \"LeftUpLeg\" "
+      "at { x: 0.1 y: 0.5 } mirrored: true } "
+      "joints { name: \"LeftFoot\" parent: \"LeftLeg\" "
+      "at { x: 0.1 y: 0.08 } mirrored: true } "
+      "legs { hip: \"LeftUpLeg\" knee: \"LeftLeg\" ankle: \"LeftFoot\" "
+      "mirrored: true } ";
   constexpr char kWalk[] = "walk { speed: 1.8 cycle_ms: 1000 stance: 0.6 } ";
   constexpr char kRun[] = "run { speed: 3.1 cycle_ms: 750 stance: 0.4 } ";
   EXPECT_TRUE(nanommo::ParseRig(absl::StrCat(kLegs, kWalk, kRun)).ok());
@@ -303,6 +320,13 @@ TEST(Content, BuildsEachOfTheRigsBuilds) {
       "mirrored: true } "
       "joints { name: \"LeftHand\" parent: \"LeftArm\" "
       "at { x: 0.7 y: 1.4 } mirrored: true } "
+      "joints { name: \"LeftUpLeg\" parent: \"Hips\" at { x: 0.1 y: 0.95 } "
+      "} "
+      "joints { name: \"LeftLeg\" parent: \"LeftUpLeg\" at { x: 0.1 y: 0.5 } "
+      "} "
+      "joints { name: \"LeftFoot\" parent: \"LeftLeg\" at { x: 0.1 y: 0.08 } "
+      "} "
+      "legs { hip: \"LeftUpLeg\" knee: \"LeftLeg\" ankle: \"LeftFoot\" } "
       "builds {} "
       "builds { shifts { joint: \"LeftArm\" by { x: 0.03 } } } "
       "walk { speed: 1.8 cycle_ms: 1000 stance: 0.6 } "
@@ -311,7 +335,7 @@ TEST(Content, BuildsEachOfTheRigsBuilds) {
   // Each twin on the right comes after its own on the left, and hangs from
   // the right's.
   const std::vector<nanommo::rig::Joint> joints = nanommo::Skeleton(rig, 0);
-  ASSERT_EQ(joints.size(), 5u);
+  ASSERT_EQ(joints.size(), 8u);
   EXPECT_EQ(joints[2].name(), "RightArm");
   EXPECT_EQ(joints[2].parent(), "Hips");
   EXPECT_EQ(joints[4].name(), "RightHand");
@@ -326,6 +350,183 @@ TEST(Content, BuildsEachOfTheRigsBuilds) {
   EXPECT_FLOAT_EQ(broad[2].at().x(), -0.23f);
   EXPECT_FLOAT_EQ(broad[3].at().x(), 0.73f);
   EXPECT_FLOAT_EQ(broad[4].at().x(), -0.73f);
+}
+
+TEST(Content, RefusesLegsThatDontAddUp) {
+  constexpr char kJoints[] =
+      "joints { name: \"Hips\" at { y: 1 } } "
+      "joints { name: \"LeftUpLeg\" parent: \"Hips\" "
+      "at { x: 0.1 y: 0.95 } mirrored: true } "
+      "joints { name: \"LeftLeg\" parent: \"LeftUpLeg\" "
+      "at { x: 0.1 y: 0.5 } mirrored: true } "
+      "joints { name: \"LeftFoot\" parent: \"LeftLeg\" "
+      "at { x: 0.1 y: 0.08 } mirrored: true } "
+      "joints { name: \"LeftToeBase\" parent: \"LeftFoot\" "
+      "at { x: 0.1 z: 0.08 } mirrored: true } "
+      "joints { name: \"Tail\" parent: \"Hips\" at { y: 0.9 z: -0.1 } } ";
+  constexpr char kLeg[] =
+      "legs { hip: \"LeftUpLeg\" knee: \"LeftLeg\" ankle: \"LeftFoot\" "
+      "ball: \"LeftToeBase\" mirrored: true } ";
+  constexpr char kGaits[] =
+      "walk { speed: 1.8 cycle_ms: 1000 stance: 0.6 } "
+      "run { speed: 3.1 cycle_ms: 750 stance: 0.4 } ";
+  auto refused = [&](const std::string& text) {
+    return std::string(nanommo::ParseRig(text).status().message());
+  };
+  const absl::StatusOr<nanommo::rig::Rig> rig =
+      nanommo::ParseRig(absl::StrCat(kJoints, kLeg, kGaits));
+  ASSERT_TRUE(rig.ok()) << rig.status();
+
+  // A mirrored leg is two, the left and then its twin on the right.
+  const std::vector<nanommo::rig::Leg> legs = nanommo::Legs(*rig);
+  ASSERT_EQ(legs.size(), 2u);
+  EXPECT_EQ(legs[1].hip(), "RightUpLeg");
+  EXPECT_EQ(legs[1].ball(), "RightToeBase");
+  EXPECT_EQ(legs[1].tip(), "");
+  EXPECT_FLOAT_EQ(nanommo::HeightOf(*rig), 1.8f);
+
+  EXPECT_EQ(refused(absl::StrCat(kJoints, kGaits)),
+            "the rig has no legs to walk on");
+  EXPECT_EQ(refused(absl::StrCat(kJoints,
+                                 "legs { hip: \"LeftUpLeg\" knee: \"LeftLeg\" "
+                                 "} ",
+                                 kGaits)),
+            "the leg from LeftUpLeg needs a hip, a knee and an ankle");
+  EXPECT_EQ(refused(absl::StrCat(kJoints,
+                                 "legs { hip: \"LeftWing\" knee: \"LeftLeg\" "
+                                 "ankle: \"LeftFoot\" } ",
+                                 kGaits)),
+            "a leg is on a joint LeftWing the rig doesn't have");
+  EXPECT_EQ(refused(absl::StrCat(kJoints,
+                                 "legs { hip: \"LeftUpLeg\" knee: \"LeftShin\" "
+                                 "ankle: \"LeftFoot\" } ",
+                                 kGaits)),
+            "the leg from LeftUpLeg has a joint LeftShin the rig doesn't have");
+  EXPECT_EQ(refused(absl::StrCat(kJoints,
+                                 "legs { hip: \"LeftUpLeg\" knee: \"LeftFoot\" "
+                                 "ankle: \"LeftLeg\" } ",
+                                 kGaits)),
+            "the leg from LeftUpLeg has the LeftFoot, which doesn't hang from "
+            "the LeftUpLeg");
+  EXPECT_EQ(refused(absl::StrCat(kJoints,
+                                 "legs { hip: \"LeftUpLeg\" knee: \"LeftLeg\" "
+                                 "ankle: \"LeftFoot\" tip: \"LeftToeBase\" } ",
+                                 kGaits)),
+            "the leg from LeftUpLeg has the tip of its toes without a ball");
+  // A gait lands each leg, or none, at a share of its cycle.
+  EXPECT_TRUE(nanommo::ParseRig(absl::StrCat(kJoints, kLeg,
+                                             "walk { speed: 1.8 cycle_ms: 1000 "
+                                             "stance: 0.6 lands: [ 0, 0.5 ] } ",
+                                             "run { speed: 3.1 cycle_ms: 750 "
+                                             "stance: 0.4 }"))
+                  .ok());
+  EXPECT_EQ(refused(absl::StrCat(kJoints, kLeg,
+                                 "walk { speed: 1.8 cycle_ms: 1000 "
+                                 "stance: 0.6 lands: [ 0, 0.5, 0.25 ] } ",
+                                 "run { speed: 3.1 cycle_ms: 750 "
+                                 "stance: 0.4 }")),
+            "the walk lands 3 legs, and the rig has 2");
+  EXPECT_EQ(
+      refused(absl::StrCat(kJoints, kLeg,
+                           "walk { speed: 1.8 cycle_ms: 1000 "
+                           "stance: 0.6 } ",
+                           "run { speed: 3.1 cycle_ms: 750 "
+                           "stance: 0.4 lands: [ 0, 1 ] }")),
+      "the run lands a leg at 1 of its cycle, which is from 0 to under 1");
+  // Moves turn bones by name that the rig has.
+  EXPECT_TRUE(nanommo::ParseRig(absl::StrCat(kJoints, kLeg, kGaits,
+                                             "idle { keys { at_ms: 100 "
+                                             "turns { bone: \"Tail\" yaw: 10 "
+                                             "} } }"))
+                  .ok());
+  EXPECT_EQ(refused(absl::StrCat(kJoints, kLeg, kGaits,
+                                 "idle { keys { at_ms: 100 "
+                                 "turns { bone: \"Tail2\" yaw: 10 } } }")),
+            "the idle turns a bone Tail2 the rig doesn't have");
+  EXPECT_EQ(refused(absl::StrCat(kJoints, kLeg,
+                                 "walk { speed: 1.8 cycle_ms: 1000 "
+                                 "stance: 0.6 move { keys { at_ms: 500 "
+                                 "turns { bone: \"Wing\" pitch: 10 } } } } ",
+                                 "run { speed: 3.1 cycle_ms: 750 "
+                                 "stance: 0.4 }")),
+            "the walk's move turns a bone Wing the rig doesn't have");
+  EXPECT_EQ(refused(absl::StrCat(kJoints, kLeg, kGaits, "height: -1")),
+            "the rig is -1 m tall");
+}
+
+TEST(Content, ReadsTheCatsRig) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+
+  // The Wildcat's body is on the cat's rig, which stands 0.55 m tall on four
+  // legs, the hind legs first, then the front legs, whose elbows point back.
+  const nanommo::monsters::Kind& wildcat = content.monsters.kinds.at(10);
+  EXPECT_EQ(wildcat.name(), "Wildcat");
+  const nanommo::monsters::Body& body =
+      content.monsters.bodies.at(wildcat.look().body());
+  const nanommo::rig::Rig& cat = content.monsters.rigs.at(body.rig());
+  EXPECT_FLOAT_EQ(nanommo::HeightOf(cat), 0.55f);
+  const std::vector<nanommo::rig::Leg> legs = nanommo::Legs(cat);
+  ASSERT_EQ(legs.size(), 4u);
+  EXPECT_EQ(legs[0].hip(), "LeftHindUpLeg");
+  EXPECT_EQ(legs[1].hip(), "RightHindUpLeg");
+  EXPECT_EQ(legs[3].hip(), "RightFrontUpLeg");
+  EXPECT_FALSE(legs[1].backward());
+  EXPECT_TRUE(legs[3].backward());
+  EXPECT_EQ(cat.walk().lands_size(), 4);
+  // It goes faster than the players' rig as it chases them.
+  EXPECT_GT(wildcat.fight().run_speed(), content.rig.run().speed());
+}
+
+TEST(Content, RefusesMonsterRigsThatDontAddUp) {
+  constexpr char kRig[] =
+      "joints { name: \"Hips\" at { y: 0.4 } } "
+      "joints { name: \"LeftUpLeg\" parent: \"Hips\" "
+      "at { x: 0.07 y: 0.38 } mirrored: true } "
+      "joints { name: \"LeftLeg\" parent: \"LeftUpLeg\" "
+      "at { x: 0.07 y: 0.2 } mirrored: true } "
+      "joints { name: \"LeftFoot\" parent: \"LeftLeg\" "
+      "at { x: 0.07 y: 0.03 } mirrored: true } "
+      "legs { hip: \"LeftUpLeg\" knee: \"LeftLeg\" ankle: \"LeftFoot\" "
+      "mirrored: true } "
+      "walk { speed: 0.5 cycle_ms: 800 stance: 0.6 } "
+      "run { speed: 1.2 cycle_ms: 500 stance: 0.4 } ";
+  auto refused = [](const std::string& text) {
+    return std::string(nanommo::ParseMonsters(text).status().message());
+  };
+  const absl::StatusOr<nanommo::MonsterTable> table =
+      nanommo::ParseMonsters(absl::StrCat(
+          "kinds { id: 1 look { body: \"hen\" } fight { walk_speed: 0.8 } } "
+          "bodies { name: \"hen\" rig: \"bird\" } "
+          "rigs { name: \"bird\" ",
+          kRig, "}"));
+  ASSERT_TRUE(table.ok()) << table.status();
+  EXPECT_TRUE(table->rigs.contains("bird"));
+
+  EXPECT_EQ(refused(absl::StrCat("rigs { ", kRig, "}")),
+            "a rig has the name \"\", which is empty or another's");
+  EXPECT_EQ(refused(absl::StrCat("rigs { name: \"bird\" ", kRig,
+                                 "} rigs { name: \"bird\" ", kRig, "}")),
+            "a rig has the name \"bird\", which is empty or another's");
+  EXPECT_EQ(refused("rigs { name: \"bird\" joints { name: \"Hips\" } }"),
+            "in the rig \"bird\", the rig has no legs to walk on");
+  EXPECT_EQ(refused("bodies { name: \"hen\" rig: \"bird\" }"),
+            "the body \"hen\" is on a rig \"bird\" that isn't in the file");
+  EXPECT_EQ(refused("kinds { id: 1 name: \"Hen\" fight { run_speed: -2 } }"),
+            "the Hen walks at 0 m/s and runs at -2 m/s");
+
+  // Its parts are on its own rig, and what its swing turns by name too.
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  nanommo::figures::Part* part = content.monsters.bodies.at("cat").add_parts();
+  part->set_shape(nanommo::figures::Part::SHAPE_BALL);
+  part->set_bone("LeftArm");
+  part->mutable_size()->set_x(0.1f);
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "the body cat has a part on a joint LeftArm that isn't in the rig");
+  content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  content.monsters.kinds.at(1).mutable_look()->set_swing(24);
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "the Skeleton swings with the Pounce, which turns a bone "
+            "LeftFrontLeg its rig doesn't have");
 }
 
 TEST(Content, RefusesItemsThatDontAddUp) {

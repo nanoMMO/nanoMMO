@@ -301,8 +301,17 @@ void Renderer::Dress(const Content& content) {
     if (look.tower() || body == content.monsters.bodies.end()) {
       continue;
     }
-    auto looks = std::make_unique<Characters>(content.rig, body->second,
-                                              look.height(), character_shader_);
+    // On the rig its body names, or the players'.
+    const auto rig = content.monsters.rigs.find(body->second.rig());
+    auto looks = std::make_unique<Characters>(
+        rig != content.monsters.rigs.end() ? rig->second : content.rig,
+        body->second, look.height(), character_shader_);
+    // The server moves it as fast as its kind says, or as a player.
+    const monsters::Fight& fight = kind.fight();
+    looks->MoveAt(fight.walk_speed() > 0.0f ? fight.walk_speed()
+                                            : content.rig.walk().speed(),
+                  fight.run_speed() > 0.0f ? fight.run_speed()
+                                           : content.rig.run().speed());
     items::Weapon weapon;
     const auto held = content.items.by_id.find(look.holds());
     if (held != content.items.by_id.end()) {

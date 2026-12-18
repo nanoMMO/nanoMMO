@@ -1,7 +1,8 @@
 # Monsters
 
-Kinds of monster, where monsters live and the bodies they are drawn with are in
-`data/monsters.txtpb`, whose schema is `common/content/monsters.proto`. How monsters wander, chase,
+Kinds of monster, where monsters live, the bodies they are drawn with and the rigs of the bodies
+that aren't shaped as a person are in `data/monsters.txtpb`, whose schema is
+`common/content/monsters.proto`. How monsters wander, chase,
 fight and respawn is in [Gameplay](gameplay.md#monsters-health-and-levels), and how the bosses fight
 in [The world boss](gameplay.md#the-world-boss).
 
@@ -17,7 +18,7 @@ in [The world boss](gameplay.md#the-world-boss).
 |---|---|---|
 | `id`, `name` | both | An id from 1, kept for good, and the English name, translated as `monster <id>` ([Translations](translations.md)) |
 | `level`, `max_health`, `experience` | server | The level sent with its name, its health, and the experience its killer gets |
-| `fight` | server | Reach, swing and hit times, damage, and in metres how far it sees, chases from its home (`leash`) and wanders |
+| `fight` | server | Reach, swing and hit times, damage, in metres how far it sees, chases from its home (`leash`) and wanders, and in m/s how fast it wanders (`walk_speed`) and chases (`run_speed`), as a player walks and runs when unset |
 | `loot`, `gold` | server | Items it drops, each with a `chance` and a count from `min` to `max`, and gold from `min` to `max` |
 | `look` | client | Its `body` by name, `height`, `tint`, the item it `holds`, the skill it swings with (`swing`), `tower` (drawn in stones, without a body) or `spider` (walked on eight legs by the client's controller, see [Spiders](spiders.md)) |
 | `skills` | both | Telegraphed blows, below |
@@ -25,8 +26,10 @@ in [The world boss](gameplay.md#the-world-boss).
 | `respawn_ms` | server | How long it lies dead, 10 s when unset |
 
 The file also holds `spawns`, monsters with a fixed home `x` metres east and `z` metres south of the
-middle of a land, `camps`, a `count` of a kind in places the land's seed picks, and `bodies`, the
-parts of a body on the players' rig that a look names.
+middle of a land, `camps`, a `count` of a kind in places the land's seed picks, `bodies`, the parts
+of a body that a look names, on the players' rig or on the `rig` it names, and `rigs`, skeletons of
+other shapes with their own legs, gaits, idle and death, of the message in
+[the rig file](characters.md).
 
 ## An example
 
@@ -37,6 +40,45 @@ drops one to three Bones (item 3) six times in ten, and gold from 1 to 5.
 ```protobuf
 --8<-- "data/monsters.txtpb:skeleton"
 ```
+
+## Creatures on their own rigs
+
+The Wildcat is a monster on four legs, made in the content alone. Its kind runs faster than a player
+and pounces with a skill of its own, and the Meadows have twelve.
+
+```protobuf
+--8<-- "data/monsters.txtpb:wildcat"
+```
+
+Its rig, named `cat`, stands 0.55 m tall, with a spine, a neck, a head, a tail of five
+bones and four legs. The legs are a hind pair and a front pair, mirrored left to right, whose front
+elbows bend `backward`. The walk lands the left hind, then the left front, the right hind and the
+right front a quarter of a cycle apart, as a cat walks, with the tail swaying in its `move`, while
+the run lands the hind feet together and then the front feet, which rocks the hips in a gallop. The
+idle sways the tail, and the death rolls the cat onto its side.
+
+```protobuf
+--8<-- "data/monsters.txtpb:cat-rig"
+```
+
+The body names the rig, and its parts sit on the rig's joints, a tabby with tawny fur, dark
+stripes, a cream chest and paws, green eyes and a pink nose.
+
+```protobuf
+--8<-- "data/monsters.txtpb:cat-body"
+```
+
+Pounce, the skill its look swings with, gathers the cat down, then leaps it forward with its front
+paws out, turning the cat's bones by name. A player has no Pounce to learn, since no trainer
+teaches it.
+
+```protobuf
+--8<-- "data/skills.txtpb:pounce"
+```
+
+A new creature needs a rig, a body on it, a kind whose look names the body, and a camp or a spawn
+to put it in a land, while a skill of its own gives it a swing that suits its shape. The client
+loads them again as the files are saved with `--watch` ([Content](content.md#changing-the-content)).
 
 ## Skills
 
@@ -94,8 +136,14 @@ The servers and the client refuse a file whose monsters break these rules
 | Drop chances are above 0 and at most 1, and drop counts and gold go from less to more | `drops item <id> with a chance of <chance>`, `drops from <min> to <max>` |
 | A fixed home leashes the monster short of the middle of its land, where players respawn | `could chase players in the middle of the <land>` |
 | A body has a name of its own, and a look names a body in the file | `a body has the name "<name>", which is empty or another's`, `has a body "<name>" that isn't in the file` |
+| A rig has a name of its own and adds up as the players' rig does ([Checks](characters.md#checks)), and a body names a rig in the file | `a rig has the name "<name>", which is empty or another's`, `in the rig "<name>", <what is wrong>`, `the body "<name>" is on a rig "<rig>" that isn't in the file` |
+| A kind walks and runs at speeds of 0 or more | `the <kind> walks at <speed> m/s and runs at <speed> m/s` |
+
+Across files, a body's parts sit on joints of its rig, and the skill a kind swings with turns bones
+its body's rig has (`the <kind> swings with the <skill>, which turns a bone <bone> its rig doesn't
+have`).
 
 A kind keeps its id for good, as monsters go to clients by kind. The ids, names and looks of kinds,
-their skills without `damage`, `cooldown_ms` and `range`, and the health their phases start at go
-into the content hash, which makes a new look or name a client rebuild while damage, sight and leash
+their skills without `damage`, `cooldown_ms` and `range`, the health their phases start at, and the
+bodies and rigs go into the content hash, which makes a new look or name a client rebuild while damage, sight and leash
 change with a restart of the world servers ([Content](content.md#client-hash)).

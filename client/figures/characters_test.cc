@@ -59,6 +59,62 @@ TEST(Characters, BuildsTheSkeletonOnTheRigWithItsWalk) {
   EXPECT_NEAR(std::fabs(gait->footfalls[1] - gait->footfalls[0]), 0.5f, 0.05f);
 }
 
+TEST(Characters, BuildsTheCatOnItsOwnRigAtItsOwnPace) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  const Shader shader = LoadShaderFromMemory(nullptr, nullptr);
+  const nanommo::Content content = GamesContent();
+  const nanommo::rig::Rig& rig = content.monsters.rigs.at("cat");
+
+  nanommo::Characters cats(rig, content.monsters.bodies.at("cat"), 0.55f,
+                           shader);
+
+  EXPECT_EQ(cats.size(), 1u);
+  // Its footsteps are its hind feet's, half a cycle apart as it walks.
+  const nanommo::Figure walking{
+      .id = 1, .to = nanommo::protocol::MOTION_WALK, .to_time = 0.5f};
+  const std::optional<nanommo::Gait> gait = cats.GaitOf(walking);
+  ASSERT_TRUE(gait.has_value());
+  EXPECT_NEAR(std::fabs(gait->footfalls[1] - gait->footfalls[0]), 0.5f, 0.05f);
+  // As its own height, it walks at its rig's speed, and moved three times as
+  // fast, it steps three times as often.
+  cats.MoveAt(rig.walk().speed(), rig.run().speed());
+  const float loops = cats.GaitOf(walking)->loops;
+  cats.MoveAt(3.0f * rig.walk().speed(), rig.run().speed());
+  EXPECT_NEAR(cats.GaitOf(walking)->loops, 3.0f * loops, 1e-4f);
+}
+
+TEST(Characters, DrawsTheWildcatOnFourLegs) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  nanommo::Offscreen target(256, 256);
+  nanommo::Renderer renderer(GamesContent());
+  renderer.set_background({30 / 255.0f, 144 / 255.0f, 255 / 255.0f});
+  // Facing the camera's right, side on.
+  renderer.set_figures(
+      {{.id = 1, .monster = true, .kind = 10, .yaw = PI / 2.0f}});
+
+  target.Render(renderer);
+
+  const auto pixel = [&target](Vector3 at) {
+    const Vector2 seen =
+        GetWorldToScreenEx(at, nanommo::GameCamera(), 256, 256);
+    return target.ReadPixel(seen.x, seen.y);
+  };
+  const nanommo::Pixel background{30, 144, 255, 255};
+  // Its back, 0.9 m tall as its kind is, about 0.5 m up, and its tawny fur
+  // there.
+  const nanommo::Pixel back = pixel({0.0f, 0.52f, 0.0f});
+  EXPECT_NE(back, background);
+  EXPECT_GT(back.r, back.b);
+  // Where a person's head would be, high over it, is clear.
+  EXPECT_EQ(pixel({0.0f, 1.6f, 0.0f}), background);
+}
+
 TEST(Characters, DrawsTheSkeletonWithItsArmsDown) {
   const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
       nanommo::Window::Create("test", 64, 64,

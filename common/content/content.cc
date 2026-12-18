@@ -10,6 +10,7 @@
 
 #include "absl/strings/str_cat.h"
 #include "common/content/buildings.h"
+#include "common/content/rig.h"
 #include "common/content/text.h"
 #include "common/terrain/lands.h"
 #include "google/protobuf/io/coded_stream.h"
@@ -145,14 +146,13 @@ absl::Status CheckContent(const Content& content) {
       }
     }
   }
-  // Each part moves with a joint of the rig, and starts and ends at one.
-  std::set<std::string> joints;
-  for (const rig::Joint& joint : Skeleton(content.rig, -1)) {
-    joints.insert(joint.name());
-  }
-  const auto on_the_rig =
-      [&joints](const google::protobuf::RepeatedPtrField<figures::Part>& parts,
-                std::string_view whose) {
+  // A part moves with a joint of its rig, and starts and ends at one, on the
+  // players' rig or on the rig a monster's body names.
+  const std::set<std::string> joints = JointNames(content.rig);
+  const auto on_a_rig =
+      [](const std::set<std::string>& joints,
+         const google::protobuf::RepeatedPtrField<figures::Part>& parts,
+         std::string_view whose) {
         for (const figures::Part& part : Unfold(parts)) {
           for (const std::string& joint :
                {part.bone(), part.from(), part.to()}) {
@@ -165,6 +165,9 @@ absl::Status CheckContent(const Content& content) {
         }
         return absl::OkStatus();
       };
+  const auto on_the_rig =
+      [&](const google::protobuf::RepeatedPtrField<figures::Part>& parts,
+          std::string_view whose) { return on_a_rig(joints, parts, whose); };
   absl::Status rigged = on_the_rig(content.figures.body(), "the body");
   for (int i = 0; rigged.ok() && i < content.figures.hairs_size(); ++i) {
     rigged = on_the_rig(content.figures.hairs(i).parts(), "a way to wear hair");
@@ -177,7 +180,10 @@ absl::Status CheckContent(const Content& content) {
   }
   for (const auto& [name, body] : content.monsters.bodies) {
     if (rigged.ok()) {
-      rigged = on_the_rig(body.parts(), absl::StrCat("the body ", name));
+      rigged = on_a_rig(body.rig().empty()
+                            ? joints
+                            : JointNames(content.monsters.rigs.at(body.rig())),
+                        body.parts(), absl::StrCat("the body ", name));
     }
   }
   if (!rigged.ok()) {
@@ -201,6 +207,22 @@ absl::Status CheckContent(const Content& content) {
       return absl::InvalidArgumentError(
           absl::StrCat("the ", kind.name(), " swings with a skill ",
                        look.swing(), " that isn't in the skills file"));
+    }
+    // The bones its swing turns by name are on its body's rig.
+    const auto body = content.monsters.bodies.find(look.body());
+    if (look.swing() != 0 && body != content.monsters.bodies.end()) {
+      const skills::Skill& swing = content.skills.by_id.at(look.swing());
+      const std::set<std::string> bones =
+          body->second.rig().empty()
+              ? joints
+              : JointNames(content.monsters.rigs.at(body->second.rig()));
+      for (const std::string& bone : BonesOf(swing.look().move())) {
+        if (!bones.contains(bone)) {
+          return absl::InvalidArgumentError(absl::StrCat(
+              "the ", kind.name(), " swings with the ", swing.name(),
+              ", which turns a bone ", bone, " its rig doesn't have"));
+        }
+      }
     }
   }
   for (const auto& [id, kind] : content.npcs.kinds) {
@@ -385,6 +407,13 @@ uint64_t ClientHash(const Content& content) {
     items::Item seen = item;
     seen.clear_weapon();
     Add(hash, seen);
+  }
+  // They draw the monsters' bodies, on their rigs.
+  for (const auto& [name, body] : content.monsters.bodies) {
+    Add(hash, body);
+  }
+  for (const auto& [name, rig] : content.monsters.rigs) {
+    Add(hash, rig);
   }
   for (const auto& [id, kind] : content.monsters.kinds) {
     monsters::Kind seen;

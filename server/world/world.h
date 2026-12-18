@@ -197,6 +197,9 @@ struct Monster {
   float sight = 0.0f;
   float leash = 0.0f;
   float wander = 0.0f;
+  /// In m/s, as it wanders, and as it chases a player or runs home.
+  float walk_speed = kWalkSpeed;
+  float run_speed = kRunSpeed;
   /// Its kind's skills, which it uses in place of a swing, each as soon as
   /// it's ready and the player it's fighting is within its range, the first
   /// first.
@@ -397,7 +400,8 @@ struct Thinking {
 
 class World {
  public:
-  /// As walking.h has them, which the monsters go at too.
+  /// As walking.h has them, which a monster goes at too, without speeds of
+  /// its kind's.
   static constexpr float kWalkSpeed = nanommo::kWalkSpeed;
   static constexpr float kRunSpeed = nanommo::kRunSpeed;
 

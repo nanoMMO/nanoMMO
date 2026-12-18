@@ -3,6 +3,8 @@
 #include <raymath.h>
 
 #include <cstring>
+#include <map>
+#include <string>
 #include <vector>
 
 #include "common/content/skills.h"
@@ -12,11 +14,24 @@ namespace nanommo {
 namespace {
 
 // The key's turns, by joint, in degrees: none for a joint it leaves alone.
+// A turn of a bone by its name is the bone's alone.
 std::array<Vector3, kJointBones.size()> Angles(const skills::Key& key) {
   std::array<Vector3, kJointBones.size()> angles{};
   for (const skills::Turn& turn : key.turns()) {
-    if (turn.joint() >= 0 && turn.joint() < std::ssize(angles)) {
+    if (turn.bone().empty() && turn.joint() >= 0 &&
+        turn.joint() < std::ssize(angles)) {
       angles[turn.joint()] = {turn.pitch(), turn.yaw(), turn.roll()};
+    }
+  }
+  return angles;
+}
+
+// The key's turns of bones by their names, in degrees.
+std::map<std::string, Vector3> BoneAngles(const skills::Key& key) {
+  std::map<std::string, Vector3> angles;
+  for (const skills::Turn& turn : key.turns()) {
+    if (!turn.bone().empty()) {
+      angles[turn.bone()] = {turn.pitch(), turn.yaw(), turn.roll()};
     }
   }
   return angles;
@@ -68,9 +83,38 @@ Bend BendAt(const skills::Move& move, float ms) {
         Vector3Scale(Vector3Lerp(before[joint], after[joint], t), DEG2RAD);
     bend.turns[joint] = QuaternionFromEuler(angle.x, angle.y, angle.z);
   }
+  // A bone one key leaves alone is as the clip has it there.
+  std::map<std::string, Vector3> bones_before = BoneAngles(from);
+  const std::map<std::string, Vector3> bones_after = BoneAngles(to);
+  for (const auto& [bone, angle] : bones_after) {
+    bones_before.try_emplace(bone, Vector3{0.0f, 0.0f, 0.0f});
+  }
+  for (const auto& [bone, before_angle] : bones_before) {
+    const auto after_angle = bones_after.find(bone);
+    const Vector3 angle =
+        Vector3Scale(Vector3Lerp(before_angle,
+                                 after_angle != bones_after.end()
+                                     ? after_angle->second
+                                     : Vector3{0.0f, 0.0f, 0.0f},
+                                 t),
+                     DEG2RAD);
+    bend.bones.emplace_back(bone,
+                            QuaternionFromEuler(angle.x, angle.y, angle.z));
+  }
   bend.shift = {0.0f, Lerp(from.lift(), to.lift(), t),
                 Lerp(from.ahead(), to.ahead(), t)};
   return bend;
+}
+
+Bend Both(const Bend& first, const Bend& then) {
+  Bend both = first;
+  for (std::size_t joint = 0; joint < both.turns.size(); ++joint) {
+    both.turns[joint] =
+        QuaternionMultiply(first.turns[joint], then.turns[joint]);
+  }
+  both.bones.insert(both.bones.end(), then.bones.begin(), then.bones.end());
+  both.shift = Vector3Add(first.shift, then.shift);
+  return both;
 }
 
 void Turn(const Bend& bend, const Joints& joints, float metre,
@@ -80,6 +124,15 @@ void Turn(const Bend& bend, const Joints& joints, float metre,
   for (std::size_t joint = 0; joint < joints.size(); ++joint) {
     if (joints[joint] >= 0) {
       turn[joints[joint]] = bend.turns[joint];
+    }
+  }
+  // A bone the bend names, which a figure without it does without.
+  for (const auto& [name, by] : bend.bones) {
+    for (int bone = 0; bone < count; ++bone) {
+      if (name == skeleton.bones[bone].name) {
+        turn[bone] = QuaternionMultiply(turn[bone], by);
+        break;
+      }
     }
   }
   const std::vector<Transform> clip(pose, pose + count);

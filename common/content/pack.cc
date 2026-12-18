@@ -56,6 +56,7 @@ absl::StatusOr<std::string> PackContent(const Content& content,
   monsters.mutable_camps()->Add(content.monsters.camps.begin(),
                                 content.monsters.camps.end());
   AddAll(content.monsters.bodies, *monsters.mutable_bodies());
+  AddAll(content.monsters.rigs, *monsters.mutable_rigs());
   npcs::Npcs& npcs = *pack.mutable_npcs();
   AddAll(content.npcs.kinds, *npcs.mutable_kinds());
   npcs.mutable_spawns()->Add(content.npcs.spawns.begin(),
@@ -95,6 +96,10 @@ absl::StatusOr<Content> ReadPack(const std::string& path,
     return absl::InvalidArgumentError(
         absl::StrCat(path, " isn't a pack of this client's content"));
   }
+  std::map<std::string, rig::Rig> rigs;
+  for (const rig::Rig& rig : pack.monsters().rigs()) {
+    rigs.emplace(rig.name(), rig);
+  }
   std::map<std::string, monsters::Body> bodies;
   for (const monsters::Body& body : pack.monsters().bodies()) {
     bodies.emplace(body.name(), body);
@@ -110,7 +115,8 @@ absl::StatusOr<Content> ReadPack(const std::string& path,
                                           pack.monsters().spawns().end()},
                                .camps = {pack.monsters().camps().begin(),
                                          pack.monsters().camps().end()},
-                               .bodies = std::move(bodies)},
+                               .bodies = std::move(bodies),
+                               .rigs = std::move(rigs)},
                   .npcs = {.kinds = Indexed(pack.npcs().kinds()),
                            .spawns = {pack.npcs().spawns().begin(),
                                       pack.npcs().spawns().end()}},

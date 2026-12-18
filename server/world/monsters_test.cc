@@ -73,6 +73,32 @@ TEST(Monsters, RunsAtPlayersItSeesThenSwings) {
   EXPECT_EQ(monster.motion, nanommo::Motion::kAttack);
 }
 
+TEST(Monsters, RunsAndWalksAtItsKindsSpeeds) {
+  std::mt19937 random(7);
+  // A skeleton goes as fast as a player, and a kind can go faster.
+  const nanommo::Monster skeleton =
+      nanommo::MonsterOf(nanommo::testing::Skeleton(), 0.0f, 0.0f);
+  EXPECT_FLOAT_EQ(skeleton.walk_speed, nanommo::World::kWalkSpeed);
+  EXPECT_FLOAT_EQ(skeleton.run_speed, nanommo::World::kRunSpeed);
+  nanommo::monsters::Kind cat = nanommo::testing::Skeleton();
+  cat.mutable_fight()->set_walk_speed(1.2f);
+  cat.mutable_fight()->set_run_speed(6.0f);
+  cat.mutable_fight()->set_sight(20.0f);
+  cat.mutable_fight()->set_leash(30.0f);
+  nanommo::Monster monster = nanommo::MonsterOf(cat, 0.0f, 0.0f);
+  EXPECT_FLOAT_EQ(monster.walk_speed, 1.2f);
+
+  // Half a second after a player far off, it's run 3 m, where a skeleton
+  // would have run 1.55.
+  const nanommo::IdMap<nanommo::Player> players = {{1, {.x = 15.0f}}};
+  const nanommo::Terrain board;
+  for (int tick = 0; tick < 10; ++tick) {
+    nanommo::Hunt(monster, players, {1}, board, kTick, random);
+  }
+  EXPECT_EQ(monster.motion, nanommo::Motion::kRun);
+  EXPECT_NEAR(monster.x.metres(), 3.0f, 0.01f);
+}
+
 TEST(Monsters, SpotsLivingPlayersInSightAndNearHome) {
   nanommo::Monster monster =
       nanommo::MonsterOf(nanommo::testing::Skeleton(), -3.0f, 0.0f);

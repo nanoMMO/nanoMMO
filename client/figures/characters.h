@@ -32,9 +32,9 @@ class Characters {
   Characters(const rig::Rig& rig, Shader shader,
              const figures::Figures& figures);
 
-  /// A kind of monster: the body on the rig, as it stands, with the rig's
-  /// motions, as tall as the height, drawn in the colour it's given over its
-  /// parts' own.
+  /// A kind of monster, as its body stands on its rig, the players' or one of
+  /// its own, with the rig's motions, as tall as the height, and drawn in the
+  /// tint it's given over its parts' own.
   Characters(const rig::Rig& rig, const monsters::Body& body, float height,
              Shader shader);
   ~Characters();
@@ -51,6 +51,11 @@ class Characters {
   /// Loads the item's model, as Hold does, for each figure to hold that holds
   /// nothing of its own, such as a monster.
   void Arm(uint32_t id, const items::Look& look, Shader shader);
+
+  /// The speeds the server moves the figures at as they walk and run, in m/s,
+  /// which their strides keep up with. Without them, the rig's walk and run
+  /// speeds, scaled by the height.
+  void MoveAt(float walk, float run);
 
   /// Plays the skill's move as each figure attacks, once a swing of the
   /// fight's, with the move's blow, where a player's would land with the
@@ -111,9 +116,16 @@ class Characters {
     ModelAnimation* clips = nullptr;
     int clip_count = 0;
     std::array<int, 5> clip_for{};
-    /// Where each foot comes down in each motion's clip.
+    /// Where the first two legs' feet come down in the motions' clips.
     std::array<std::array<float, 2>, 5> footfalls{};
     float scale = 1.0f;
+    /// How fast the rig's walk and run go, and how fast the server moves the
+    /// figure as it walks and runs, in m/s. A 0 is as fast as the rig's gait,
+    /// scaled by the figure's height.
+    float walk_speed = 0.0f;
+    float run_speed = 0.0f;
+    float walks_at = 0.0f;
+    float runs_at = 0.0f;
     int hand = -1;
     /// The left hand, which holds a second weapon, worn in the off hand.
     int off_hand = -1;
@@ -126,9 +138,9 @@ class Characters {
     float frame;
   };
 
-  /// Finds the character's hand, its feet and its joints, and where its feet
-  /// come down, and draws it with the shader.
-  static void Ready(Character& character, Shader shader);
+  /// Finds the character's hand, the feet of its rig's first two legs, its
+  /// joints and where its feet come down, and draws it with the shader.
+  static void Ready(Character& character, const rig::Rig& rig, Shader shader);
 
   /// Puts the body on the character, and each way to wear the
   /// hair, which keeps out of the hair's body.
@@ -139,9 +151,10 @@ class Characters {
   /// Frees what the character's model, clips and garments hold.
   static void Unload(Character& character);
 
-  /// How much slower than a person's its walk and run go, as its legs are
-  /// longer, and never faster.
-  static float Pace(const Character& character);
+  /// How much slower its walk and run clips play than as they were made,
+  /// such as when its legs are longer, or faster, when it moves faster than
+  /// the rig's gait, which keeps its feet still on the ground.
+  static float Pace(const Character& character, protocol::Motion motion);
   static Pose PoseFor(const Character& character, protocol::Motion motion,
                       float time);
 

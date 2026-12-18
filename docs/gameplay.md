@@ -55,8 +55,8 @@ monsters apiece (`kCampLayout` in `server/world/monsters.cc`, skipping places th
 (`kCampSpacing`) is thrown again, which spreads the camps evenly where uniform random places bunch up
 and leave gaps.
 
-A monster at rest waits 2 to 6 s, walks at 1.8 m/s to a random place within the `wander` of its kind
-from its spawn, and rests again. Stopped by the sea or a tree, it rests and picks another place. The
+A monster at rest waits 2 to 6 s, walks at its kind's `walk_speed`, 1.8 m/s as a player when unset,
+to a random place within the `wander` of its kind from its spawn, and rests again. Stopped by the sea or a tree, it rests and picks another place. The
 random generator of the world takes a seed, which lets the tests pick theirs.
 
 #### Near and far
@@ -124,7 +124,8 @@ of the monster's home. The content checks keep fixed homes further than the leas
 of the island, which keeps the place where players start and respawn safe. A hurt monster goes for
 whoever has taken the most of its health (`Monster.threat`), seen or not, while they're within its
 leash, which stops a kick that knocks it out of sight from making it forget them. On a tie it keeps
-its current target. It runs at player running speed and swings once within its `reach`, for its
+its current target. It runs at its kind's `run_speed`, as fast as a player runs when unset, and the
+Wildcat runs at 3.6 m/s, faster than a player. It swings once within its `reach`, for its
 `damage` less the armour of the target, down to one. A monster whose target runs off or dies wanders
 back. Ash and Crypt Skeletons have a skill apiece too (see [Monsters' skills](#monsters-skills)).
 

@@ -12,6 +12,7 @@
 
 #include "absl/strings/str_cat.h"
 #include "common/content/checks.h"
+#include "common/content/rig.h"
 #include "common/content/text.h"
 
 namespace nanommo {
@@ -124,6 +125,11 @@ absl::StatusOr<MonsterTable> ParseMonsters(std::string_view text) {
                          " to ", drop.max(), " of item ", drop.item()));
       }
     }
+    if (kind.fight().walk_speed() < 0.0f || kind.fight().run_speed() < 0.0f) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          "the ", kind.name(), " walks at ", kind.fight().walk_speed(),
+          " m/s and runs at ", kind.fight().run_speed(), " m/s"));
+    }
     if (kind.gold().max() < kind.gold().min()) {
       return absl::InvalidArgumentError(
           absl::StrCat("the ", kind.name(), " drops from ", kind.gold().min(),
@@ -166,12 +172,28 @@ absl::StatusOr<MonsterTable> ParseMonsters(std::string_view text) {
       return checked;
     }
   }
+  for (const rig::Rig& rig : file.rigs()) {
+    if (rig.name().empty() || !table.rigs.emplace(rig.name(), rig).second) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("a rig has the name \"", rig.name(),
+                       "\", which is empty or another's"));
+    }
+    if (const absl::Status checked = CheckRig(rig); !checked.ok()) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("in the rig \"", rig.name(), "\", ", checked.message()));
+    }
+  }
   for (const monsters::Body& body : file.bodies()) {
     if (body.name().empty() ||
         !table.bodies.emplace(body.name(), body).second) {
       return absl::InvalidArgumentError(
           absl::StrCat("a body has the name \"", body.name(),
                        "\", which is empty or another's"));
+    }
+    if (!body.rig().empty() && !table.rigs.contains(body.rig())) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the body \"", body.name(), "\" is on a rig \"",
+                       body.rig(), "\" that isn't in the file"));
     }
   }
   for (const auto& [id, kind] : table.kinds) {

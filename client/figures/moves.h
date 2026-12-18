@@ -4,6 +4,9 @@
 #include <raylib.h>
 
 #include <array>
+#include <string>
+#include <utility>
+#include <vector>
 
 #include "common/content/skills.pb.h"
 
@@ -18,10 +21,11 @@ inline constexpr std::array<const char*, 13> kJointBones = {
 /// Where a model's bones are, by joint, or -1 for one it doesn't have.
 using Joints = std::array<int, kJointBones.size()>;
 
-/// A move at one moment: each joint's turn, and how far the whole body's
-/// moved, in metres.
+/// A move at one moment, with the joints' turns, the turns of the bones it
+/// names, and how far the whole body's moved, in m.
 struct Bend {
   std::array<Quaternion, kJointBones.size()> turns;
+  std::vector<std::pair<std::string, Quaternion>> bones;
   Vector3 shift{0.0f, 0.0f, 0.0f};
 };
 
@@ -29,6 +33,10 @@ Joints FindJoints(const Model& model);
 
 /// The move, `ms` into it, between the keys either side.
 Bend BendAt(const skills::Move& move, float ms);
+
+/// One bend, then the other over it, which turns the joints and bones by both
+/// and moves the body by both.
+Bend Both(const Bend& first, const Bend& then);
 
 /// Turns the bones of a pose, as the skeleton's bones, by the bend: each joint
 /// takes the bones below it round with it. A metre is this many of the

@@ -8,7 +8,7 @@ name its schema for editors and tools that check text protos and complete their 
 | File | Schema | Holds | Page |
 |---|---|---|---|
 | `world.txtpb` | `world.proto` | the lands, their gates and islands, and the biomes they look, sound and feel like, with their fish and catches | [The world file](world.md) |
-| `monsters.txtpb` | `monsters.proto` | 9 kinds of monster, fixed homes, camps, the skeletons' body | [Monsters](monsters.md) |
+| `monsters.txtpb` | `monsters.proto` | 10 kinds of monster, fixed homes, camps, the skeletons' and the cat's bodies, and the cat's rig | [Monsters](monsters.md) |
 | `npcs.txtpb` | `npcs.proto` | 9 kinds of NPC, where each NPC stands | [NPCs](npcs.md) |
 | `items.txtpb` | `items.proto` | 22 items, the kit (`starting`), `retired` ids | [Items](items.md) |
 | `skills.txtpb` | `skills.proto` | 20 skills, `starting`, `attack`, the poses of `fishing` | [Skills](skills.md) |
@@ -17,7 +17,7 @@ name its schema for editors and tools that check text protos and complete their 
 | `factions.txtpb` | `factions.proto` | 3 factions | [Factions and Campus Martius](factions.md) |
 | `campus.txtpb` | `campus.proto` | Campus Martius hours and lobbies, bases, standards, towers, the lobby room and their looks | [Factions and Campus Martius](factions.md) |
 | `figures.txtpb` | `figures.proto` | the players' body parts, skins, hair colours and hairs | [Figures and the rig](characters.md) |
-| `rig.txtpb` | `rig.proto` | the skeleton, how it stands, idles, walks, runs and dies, `builds` | [Figures and the rig](characters.md) |
+| `rig.txtpb` | `rig.proto` | the skeleton, its legs, how it stands, idles, walks, runs and dies, `builds` | [Figures and the rig](characters.md) |
 
 The pages show each schema in full, an entry taken from the file as the docs build, the fields and
 the checks that refuse a bad entry. Quests, recipes, factions and the campus file are short enough to
@@ -70,11 +70,13 @@ All files with ids refuse an id of 0, which protobuf gives a field left out, and
 entries share (`ById`, `common/content/checks.h`). Spawns and camps name a kind and a land that exist
 (`CheckSpawn`). `CheckContent` then checks the references below.
 
-- Monsters drop and hold items in the items file, and swing with skills in the skills file.
+- Monsters drop and hold items in the items file, and swing with skills in the skills file, whose
+  moves turn bones their body's rig has.
 - NPC kinds wear items in the items file, have a hair in the figures file and teach skills in the
   skills file.
 - Quest givers, monsters and prizes exist, and recipe items exist in counts of at most a slot.
-- Parts of the body, of hairs, of items and of monster bodies sit on joints of the rig.
+- Parts of the body, of hairs, of items and of monster bodies sit on joints of the rig, the rig a
+  monster body names for its parts.
 - Faction heralds are in the NPCs file, and each faction has a Campus Martius base.
 - Campus Martius bases, standards and towers are for factions in the factions file and inside the
   clearing of the field, with standards held by boss kinds without adds and towers of a kind whose
@@ -115,7 +117,7 @@ covers the following.
 - The figures and the rig, which draw characters the same on both.
 - Items without their `weapon`.
 - Monster kinds' ids, names, looks, skills without `damage`, `cooldown_ms` and `range`, and phase
-  start health.
+  start health, with the monsters' bodies and rigs.
 - NPC kinds' ids, names, `talks`, looks and `teaches`.
 - Quests, recipes, factions and the campus file in full.
 - Skills and parts without their `effect`, and the skills' `fishing` poses.
@@ -162,7 +164,7 @@ which shows a saved file's changes without a restart.
 | File | Shows at once | After the loading screen |
 |---|---|---|
 | `items.txtpb` | Names, stats and what an item adds, in the windows and in fights, its look and its model in the bag | |
-| `monsters.txtpb` | Names, stats, tints, spawns, bodies and the sounds of swings | |
+| `monsters.txtpb` | Names, stats, tints, spawns, bodies, rigs and the sounds of swings | |
 | `npcs.txtpb` | Names, lines and where they stand | |
 | `quests.txtpb`, `recipes.txtpb` | All they hold, with the marks over quest givers | |
 | `skills.txtpb` | Numbers in the hotbar, the trainer window and fights, effects as drawn and their sounds | |
@@ -217,7 +219,7 @@ gets from one to the next.
 | Group | Names |
 |---|---|
 | Labels | `Player`, `Land`, `Monster`, `Npc`, `Quest`, `Item`, `Skill`, `Recipe`, `Faction` |
-| Ways | `STARTS_IN`, `STARTS_WITH`, `KNOWS`, `GATE`, `SPAWNS`, `STANDS`, `DROPS`, `SUMMONS`, `GIVES`, `REWARDS`, `TEACHES`, `NEXT`, `CRAFTS`, `MAKES`, `ENLISTS` (herald to faction), `FIGHTS_IN` (faction with a base to Campus Martius, which has no gate), `FISHES` (new player to a catch), `POSES` (an item with a `rod` to the skills of `fishing`) |
+| Ways | `STARTS_IN`, `STARTS_WITH`, `KNOWS`, `GATE`, `SPAWNS`, `STANDS`, `DROPS`, `SUMMONS`, `SWINGS` (monster to the skill it swings with, which a player sees), `GIVES`, `REWARDS`, `TEACHES`, `NEXT`, `CRAFTS`, `MAKES`, `ENLISTS` (herald to faction), `FIGHTS_IN` (faction with a base to Campus Martius, which has no gate), `FISHES` (new player to a catch), `POSES` (an item with a `rod` to the skills of `fishing`) |
 | Not ways | `ASKS_FOR` (quest to its monster), `INTO` (item to a recipe that takes it), `CATCHES` (land to an item its biome's water gives) |
 
 - Campus Martius `SPAWNS` the standards' wardens and guardians and the towers' kind, which no spawn

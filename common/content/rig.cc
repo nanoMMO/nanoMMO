@@ -1,8 +1,11 @@
 #include "common/content/rig.h"
 
+#include <algorithm>
+#include <optional>
 #include <set>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "absl/strings/str_cat.h"
@@ -32,7 +35,8 @@ absl::Status CheckGait(const rig::Gait& gait, std::string_view name) {
   return absl::OkStatus();
 }
 
-absl::Status CheckMove(const skills::Move& move, std::string_view name) {
+absl::Status CheckMove(const skills::Move& move, std::string_view name,
+                       const std::set<std::string>& joints) {
   uint32_t last = 0;
   for (const skills::Key& key : move.keys()) {
     if (key.at_ms() < last) {
@@ -40,6 +44,56 @@ absl::Status CheckMove(const skills::Move& move, std::string_view name) {
           absl::StrCat("the ", name, " goes back in time"));
     }
     last = key.at_ms();
+  }
+  for (const std::string& bone : BonesOf(move)) {
+    if (!joints.contains(bone)) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          "the ", name, " turns a bone ", bone, " the rig doesn't have"));
+    }
+  }
+  return absl::OkStatus();
+}
+
+// Each of the leg's joints, from the hip down, is in the rig and hangs from
+// the one before it.
+absl::Status CheckLeg(const rig::Leg& leg,
+                      const std::vector<rig::Joint>& skeleton) {
+  const auto parent_of = [&skeleton](const std::string& name) {
+    const auto joint = std::ranges::find(skeleton, name, &rig::Joint::name);
+    return joint == skeleton.end() ? std::optional<std::string>()
+                                   : std::optional(joint->parent());
+  };
+  if (leg.hip().empty() || leg.knee().empty() || leg.ankle().empty()) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("the leg from ", leg.hip().empty() ? "nowhere" : leg.hip(),
+                     " needs a hip, a knee and an ankle"));
+  }
+  if (!parent_of(leg.hip())) {
+    return absl::InvalidArgumentError(absl::StrCat(
+        "a leg is on a joint ", leg.hip(), " the rig doesn't have"));
+  }
+  std::string above = leg.hip();
+  for (const std::string* joint :
+       {&leg.knee(), &leg.ankle(), &leg.ball(), &leg.tip()}) {
+    if (joint->empty()) {
+      break;
+    }
+    const std::optional<std::string> parent = parent_of(*joint);
+    if (!parent) {
+      return absl::InvalidArgumentError(absl::StrCat("the leg from ", leg.hip(),
+                                                     " has a joint ", *joint,
+                                                     " the rig doesn't have"));
+    }
+    if (*parent != above) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the leg from ", leg.hip(), " has the ", *joint,
+                       ", which doesn't hang from the ", above));
+    }
+    above = *joint;
+  }
+  if (leg.ball().empty() && !leg.tip().empty()) {
+    return absl::InvalidArgumentError(absl::StrCat(
+        "the leg from ", leg.hip(), " has the tip of its toes without a ball"));
   }
   return absl::OkStatus();
 }
@@ -52,9 +106,16 @@ absl::StatusOr<rig::Rig> ParseRig(std::string_view text) {
   if (!parsed.ok()) {
     return parsed;
   }
+  if (const absl::Status checked = CheckRig(file); !checked.ok()) {
+    return checked;
+  }
+  return file;
+}
+
+absl::Status CheckRig(const rig::Rig& rig) {
   // The joints so far, by name, with the twins on the right.
   std::set<std::string> joints;
-  for (const rig::Joint& joint : file.joints()) {
+  for (const rig::Joint& joint : rig.joints()) {
     if (joint.name().empty()) {
       return absl::InvalidArgumentError("a joint has no name");
     }
@@ -74,7 +135,7 @@ absl::StatusOr<rig::Rig> ParseRig(std::string_view text) {
       }
     }
   }
-  for (const rig::Build& build : file.builds()) {
+  for (const rig::Build& build : rig.builds()) {
     for (const rig::Shift& shift : build.shifts()) {
       if (!joints.contains(shift.joint())) {
         return absl::InvalidArgumentError(absl::StrCat(
@@ -82,20 +143,56 @@ absl::StatusOr<rig::Rig> ParseRig(std::string_view text) {
       }
     }
   }
-  absl::Status checked = CheckGait(file.walk(), "walk");
-  if (checked.ok()) {
-    checked = CheckGait(file.run(), "run");
+  const std::vector<rig::Leg> legs = Legs(rig);
+  if (legs.empty()) {
+    return absl::InvalidArgumentError("the rig has no legs to walk on");
   }
-  if (checked.ok()) {
-    checked = CheckMove(file.idle(), "idle");
+  const std::vector<rig::Joint> skeleton = Skeleton(rig, -1);
+  for (const rig::Leg& leg : legs) {
+    if (const absl::Status checked = CheckLeg(leg, skeleton); !checked.ok()) {
+      return checked;
+    }
   }
-  if (checked.ok()) {
-    checked = CheckMove(file.death(), "death");
+  if (rig.height() < 0.0f) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("the rig is ", rig.height(), " m tall"));
   }
-  if (!checked.ok()) {
-    return checked;
+  for (const auto& [gait, name] :
+       {std::pair{&rig.walk(), "walk"}, std::pair{&rig.run(), "run"}}) {
+    if (const absl::Status checked = CheckGait(*gait, name); !checked.ok()) {
+      return checked;
+    }
+    if (!gait->lands().empty() &&
+        gait->lands_size() != static_cast<int>(legs.size())) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", name, " lands ", gait->lands_size(),
+                       " legs, and the rig has ", legs.size()));
+    }
+    for (const float lands : gait->lands()) {
+      if (lands < 0.0f || lands >= 1.0f) {
+        return absl::InvalidArgumentError(
+            absl::StrCat("the ", name, " lands a leg at ", lands,
+                         " of its cycle, which is from 0 to under 1"));
+      }
+    }
+    const std::string move = absl::StrCat(name, "'s move");
+    if (const absl::Status checked = CheckMove(gait->move(), move, joints);
+        !checked.ok()) {
+      return checked;
+    }
   }
-  return file;
+  skills::Move standing;
+  *standing.add_keys() = rig.stance();
+  const skills::Move& stance = standing;
+  for (const auto& [move, name] :
+       {std::pair{&stance, "stance"}, std::pair{&rig.idle(), "idle"},
+        std::pair{&rig.death(), "death"}}) {
+    if (const absl::Status checked = CheckMove(*move, name, joints);
+        !checked.ok()) {
+      return checked;
+    }
+  }
+  return absl::OkStatus();
 }
 
 std::vector<rig::Joint> Skeleton(const rig::Rig& rig, int build) {
@@ -136,6 +233,53 @@ std::vector<rig::Joint> Skeleton(const rig::Rig& rig, int build) {
     }
   }
   return joints;
+}
+
+std::set<std::string> JointNames(const rig::Rig& rig) {
+  std::set<std::string> names;
+  for (const rig::Joint& joint : Skeleton(rig, -1)) {
+    names.insert(joint.name());
+  }
+  return names;
+}
+
+std::vector<rig::Leg> Legs(const rig::Rig& rig) {
+  std::vector<rig::Leg> legs;
+  for (const rig::Leg& leg : rig.legs()) {
+    legs.push_back(leg);
+    legs.back().set_mirrored(false);
+    if (!leg.mirrored()) {
+      continue;
+    }
+    rig::Leg right = legs.back();
+    right.set_hip(ToTheRight(leg.hip()));
+    right.set_knee(ToTheRight(leg.knee()));
+    right.set_ankle(ToTheRight(leg.ankle()));
+    if (!leg.ball().empty()) {
+      right.set_ball(ToTheRight(leg.ball()));
+    }
+    if (!leg.tip().empty()) {
+      right.set_tip(ToTheRight(leg.tip()));
+    }
+    legs.push_back(right);
+  }
+  return legs;
+}
+
+float HeightOf(const rig::Rig& rig) {
+  return rig.height() > 0.0f ? rig.height() : kPersonHeight;
+}
+
+std::set<std::string> BonesOf(const skills::Move& move) {
+  std::set<std::string> bones;
+  for (const skills::Key& key : move.keys()) {
+    for (const skills::Turn& turn : key.turns()) {
+      if (!turn.bone().empty()) {
+        bones.insert(turn.bone());
+      }
+    }
+  }
+  return bones;
 }
 
 }  // namespace nanommo

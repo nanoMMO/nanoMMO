@@ -88,6 +88,17 @@ joints {
   mirrored: true
 }
 
+# The legs a person walks on, the left and its twin on the right, from the hip
+# down to the tip of the toes.
+legs {
+  hip: "LeftUpLeg"
+  knee: "LeftLeg"
+  ankle: "LeftFoot"
+  ball: "LeftToeBase"
+  tip: "LeftToe_End"
+  mirrored: true
+}
+
 # --8<-- [start:builds]
 # The builds are the rig as it is, one broader at the shoulders, with its hips a
 # little wider too, one broad with thick arms and legs, and one heavy all

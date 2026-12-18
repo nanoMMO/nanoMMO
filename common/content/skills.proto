@@ -87,6 +87,9 @@ message Turn {
   float pitch = 2;
   float yaw = 3;
   float roll = 4;
+  // A bone of the rig by its name, such as "Tail1" on a cat's, which the turn
+  // turns in place of the joint. A figure without the bone stands as it is.
+  string bone = 5;
 }
 
 // How the joints go from the key before to this one.

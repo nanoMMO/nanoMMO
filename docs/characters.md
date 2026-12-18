@@ -1,9 +1,10 @@
 # Figures and the rig
 
 `data/figures.txtpb` holds the parts of the players' bodies, their skins, hair colours and hairs,
-and `data/rig.txtpb` the skeleton they are posed on, with its stance, idle, walk, run and death, and
-the builds. How the client builds, animates and draws them is in
-[Characters](graphics.md#characters).
+and `data/rig.txtpb` the skeleton they are posed on, with its legs, stance, idle, walk, run and death,
+and the builds. Monsters of other shapes, such as the Wildcat on four legs, have rigs of the same
+message in the monsters file ([Monsters](monsters.md#creatures-on-their-own-rigs)). How the client
+builds, animates and draws them is in [Characters](graphics.md#characters).
 
 ## The schemas
 
@@ -26,8 +27,10 @@ the builds. How the client builds, animates and draws them is in
 | figures | `hairs` | Ways to wear the hair, each with a `name`, the `locks` grown on load and `parts` |
 | figures | `skins_by_id` | How many skins a character from before the choice picks from by its id |
 | rig | `joints` | Each with a parent and a position in metres, arms out to the sides |
-| rig | `stance`, `idle`, `death` | Moves of keys over time, each key turning joints |
-| rig | `walk`, `run` | The parameters of a step, such as speed, cycle and the share of it a foot is down |
+| rig | `legs` | The joints a leg bends at, from the `hip`, `knee` and `ankle` to the `ball` of the foot and the `tip` of the toes, `mirrored` for a twin on the right, and `backward` for an elbow that bends back, as a front leg of a cat does |
+| rig | `height`, `name` | How tall a figure on it stands, 1.8 m when unset, and the name a monster body uses for it |
+| rig | `stance`, `idle`, `death` | Moves of keys over time, with keys turning joints, or bones by name |
+| rig | `walk`, `run` | The parameters of a step, such as speed, cycle and the share of it a foot is down, with `lands`, when the legs land as shares of the cycle, and a `move` that loops over the cycle, such as a tail that sways |
 | rig | `builds`, `builds_by_id` | Joints a build shifts and how it scales the body (`girth`, `belly`, `limbs`), and how many builds an id picks from |
 
 ## The choices
@@ -66,7 +69,9 @@ radii of the body.
 | rig | Joints have names of their own, each hanging from a joint listed before it | `a joint has no name`, `there are two joints called <name>`, `the <joint> hangs from a joint that isn't before it` |
 | rig | The walk and the run have a speed and a cycle, with the feet down for part of it | `the <gait> needs a speed and a cycle`, `the <gait>'s feet are down for none of its cycle, or all of it` |
 | rig | Moves go forward in time, and builds shift joints the rig has | `the <move> goes back in time`, `a build moves a joint <joint> the rig doesn't have` |
+| rig | A rig has legs, whose hip, knee and ankle are joints of the rig, each hanging from the one before, with a ball for the tip of the toes | `the rig has no legs to walk on`, `the leg from <hip> needs a hip, a knee and an ankle`, `a leg is on a joint <joint> the rig doesn't have`, `the leg from <hip> has a joint <joint> the rig doesn't have`, `the leg from <hip> has the <joint>, which doesn't hang from the <joint>`, `the leg from <hip> has the tip of its toes without a ball` |
+| rig | A gait lands all the legs or none, at shares from 0 to under 1, and moves turn bones the rig has, on a rig taller than 0 | `the <gait> lands <n> legs, and the rig has <m>`, `the <gait> lands a leg at <share> of its cycle, which is from 0 to under 1`, `the <move> turns a bone <bone> the rig doesn't have`, `the rig is <height> m tall` |
 
 Across files, the parts of the body, of hairs, of items and of monster bodies sit on joints of the
-rig. Both files go into the content hash in full, since clients and servers have to draw characters
-alike ([Content](content.md#client-hash)).
+rig, a monster body on the joints of the rig it names. Both files go into the content hash in full,
+since clients and servers have to draw characters alike ([Content](content.md#client-hash)).

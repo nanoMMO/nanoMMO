@@ -66,17 +66,15 @@ Bend Partly(const Bend& bend, float share) {
   for (Quaternion& turn : part.turns) {
     turn = QuaternionSlerp(QuaternionIdentity(), turn, share);
   }
+  for (auto& [bone, turn] : part.bones) {
+    turn = QuaternionSlerp(QuaternionIdentity(), turn, share);
+  }
   part.shift = Vector3Scale(bend.shift, share);
   return part;
 }
 
-// How tall the rig's figure stands, in metres, which its parts are made for.
-constexpr float kFigureHeight = 1.8f;
-
 constexpr std::string_view kRightHand = "RightHand";
 constexpr std::string_view kLeftHand = "LeftHand";
-constexpr std::string_view kLeftFoot = "LeftFoot";
-constexpr std::string_view kRightFoot = "RightFoot";
 
 // The middle of the fist, from the wrist: along the fingers, and a little
 // towards the palm, in metres.
@@ -191,7 +189,7 @@ Characters::Characters(const rig::Rig& rig, Shader shader,
     // A player's swing is a skill, with a move of its own, so it stands
     // without one.
     character.clip_for = {0, 1, 2, 0, 3};
-    Ready(character, shader);
+    Ready(character, rig, shader);
     characters_.push_back(character);
   }
 }
@@ -216,15 +214,18 @@ Characters::Characters(const rig::Rig& rig, const monsters::Body& body,
   }
   // It strikes with its swing's move, over its stance.
   character.clip_for = {0, 1, 2, 0, 3};
-  Ready(character, shader);
-  character.scale = height / kFigureHeight;
+  Ready(character, rig, shader);
+  character.scale = height / HeightOf(rig);
   characters_.push_back(character);
 }
 
-void Characters::Ready(Character& character, Shader shader) {
+void Characters::Ready(Character& character, const rig::Rig& rig,
+                       Shader shader) {
   for (int i = 0; i < character.model.materialCount; ++i) {
     character.model.materials[i].shader = shader;
   }
+  // The footsteps are the first two legs', a person's left and right.
+  const std::vector<rig::Leg> legs = Legs(rig);
   int left_foot = -1;
   int right_foot = -1;
   for (int i = 0; i < static_cast<int>(character.model.skeleton.boneCount);
@@ -234,12 +235,15 @@ void Characters::Ready(Character& character, Shader shader) {
       character.hand = i;
     } else if (bone == kLeftHand) {
       character.off_hand = i;
-    } else if (bone == kLeftFoot) {
+    }
+    if (!legs.empty() && bone == legs[0].ankle()) {
       left_foot = i;
-    } else if (bone == kRightFoot) {
+    } else if (legs.size() > 1 && bone == legs[1].ankle()) {
       right_foot = i;
     }
   }
+  character.walk_speed = rig.walk().speed();
+  character.run_speed = rig.run().speed();
   for (const protocol::Motion motion :
        {protocol::MOTION_WALK, protocol::MOTION_RUN}) {
     character.footfalls[motion] = Footfalls(
@@ -379,6 +383,13 @@ void Characters::Arm(uint32_t id, const items::Look& look, Shader shader) {
   armed_ = id;
 }
 
+void Characters::MoveAt(float walk, float run) {
+  for (Character& character : characters_) {
+    character.walks_at = walk;
+    character.runs_at = run;
+  }
+}
+
 void Characters::SwingWith(const skills::Skill& skill,
                            const monsters::Fight& fight,
                            const items::Weapon& weapon) {
@@ -444,9 +455,16 @@ void Characters::Learn(uint32_t skill, const skills::Look& look) {
   }
 }
 
-// A skill plays its move, over the character standing.
-float Characters::Pace(const Character& character) {
-  return std::max(character.scale, 1.0f);
+float Characters::Pace(const Character& character, protocol::Motion motion) {
+  const bool running = motion == protocol::MOTION_RUN;
+  const float gait = running ? character.run_speed : character.walk_speed;
+  const float moves = running ? character.runs_at : character.walks_at;
+  // Its clip covers the gait's speed, times how many of its rig's heights it
+  // stands, while the server moves it as fast as its kind goes.
+  if (gait <= 0.0f || moves <= 0.0f) {
+    return character.scale;
+  }
+  return character.scale * (gait / moves);
 }
 
 Characters::Pose Characters::PoseFor(const Character& character,
@@ -457,10 +475,11 @@ Characters::Pose Characters::PoseFor(const Character& character,
   const int index =
       motion >= 0 && motion < std::ssize(character.clip_for) ? motion : 0;
   const ModelAnimation& clip = character.clips[character.clip_for[index]];
-  // Longer legs take longer strides, so something bigger than a person walks
-  // and runs at a slower pace.
+  // Longer legs take longer strides, which slows the steps of something
+  // bigger than its rig, while something faster than its rig's gait steps
+  // quicker.
   if (motion == protocol::MOTION_WALK || motion == protocol::MOTION_RUN) {
-    time /= Pace(character);
+    time /= Pace(character, motion);
   }
   return {&clip, FrameAt(clip, time, index != protocol::MOTION_DEAD)};
 }
@@ -474,8 +493,9 @@ std::optional<Gait> Characters::GaitOf(const Figure& figure) const {
   const ModelAnimation& clip = character.clips[character.clip_for[figure.to]];
   // As FrameAt plays it, sixty frames a second, and the last is the first.
   const float frames = static_cast<float>(std::max(clip.keyframeCount - 1, 1));
-  return Gait{.loops = figure.to_time * 60.0f / frames / Pace(character),
-              .footfalls = character.footfalls[figure.to]};
+  return Gait{
+      .loops = figure.to_time * 60.0f / frames / Pace(character, figure.to),
+      .footfalls = character.footfalls[figure.to]};
 }
 
 const Characters::Character& Characters::For(const Figure& figure) const {

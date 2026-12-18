@@ -7,6 +7,35 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.43 (2026-12-18)
+
+A monster can stand on a rig of its own shape, with its own legs, gaits, idle and death, all in the
+monsters file, which lets the content make a creature without a change to the code. The Wildcat is
+the first, a tabby on four legs that walks the way a cat does, gallops faster than a player runs and
+pounces, and twelve of them roam the Meadows
+([Creatures on their own rigs](docs/monsters.md#creatures-on-their-own-rigs)). The content hash
+covers the new rigs and the monsters' bodies, so this client and servers of 0.118.43 play together.
+
+- A rig lists its `legs`, from the hip, knee and ankle down to the ball of the foot and the tip of
+  the toes, and the client walks a figure on as many as the rig has, where it walked a person's two
+  before. A front leg of a four-legged creature bends its elbow backward.
+- A walk or a run says when the legs land, as shares of its cycle, such as a cat's hind legs at 0
+  and 0.5 and its front legs at 0.25 and 0.75, and can hold a `move` that loops over the cycle, such
+  as a tail that sways as the cat walks. The players' rig keeps its feet half a cycle apart as
+  before.
+- A key of a move can turn a bone by its name, such as a cat's tail or its front legs, beside the 13
+  joints of a person, and a figure without that bone stands as it is.
+- A monster kind can walk and run at speeds of its own, which the world servers move it at as it
+  wanders, chases and goes home, while the client plays its clips faster or slower to keep its feet
+  still on the ground. A rig has a height, from which a monster's look scales its body.
+- The content checks refuse a rig without legs, a leg on joints that don't hang from one another, a
+  gait that lands the wrong number of legs, a move that turns a bone the rig doesn't have, a body on
+  a rig that isn't in the file, and a monster whose swing turns a bone its rig doesn't have
+  ([Checks](docs/characters.md#checks)).
+- The content graph counts a monster's swing as a way to its skill, which a player sees, and that
+  keeps Pounce in reach although no trainer teaches it.
+- The Wildcat and Pounce have Romanian names.
+
 ## 0.118.42 (2026-12-18)
 
 A town in the world file can have buildings, which the client draws in code from a few numbers and

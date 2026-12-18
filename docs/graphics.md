@@ -64,8 +64,15 @@ in the repo.
   and the foot direction. Past most of the leg's length the foot falls short, more the further out,
   which straightens the knee smoothly. The sword hand bends back with its elbow, keeping the
   blade pointing ahead.
+- The rig's `legs` name the joints that walk, the players' rig a left leg and its twin. Another
+  rig, such as the Wildcat's, has more legs, which land when its gait's `lands` say, as shares of
+  the cycle, such as the hind legs at 0 and 0.5 and the front legs at 0.25 and 0.75, a cat's walk.
+  Without them, a leg lands half a cycle after the one before. A `backward` leg bends the other way,
+  as the elbow of a cat's front leg does, and a gait's `move` loops over its cycle, on top of the
+  numbers, which sways a tail as the cat walks.
 - On load the client bakes the motions at 60 frames a second into raylib clips, played and blended
-  like a model's.
+  like a model's. A monster stands at its look's `height`, scaled from its rig's, and plays its walk
+  and run faster or slower to keep its feet still on the ground at its kind's speeds.
 
 #### Figures
 
@@ -161,7 +168,8 @@ shafts are bars of rings, as the sword's grip is.
 #### Movement
 
 The server decides facing and whether a player stands, walks or runs, at the clip speeds, which
-keeps the feet from sliding. The client smooths positions between server ticks.
+keeps the feet from sliding. A monster moves at its kind's `walk_speed` and `run_speed`, when it has
+them, and its clips keep up. The client smooths positions between server ticks.
 
 | | |
 |---|---|
@@ -174,9 +182,10 @@ keeps the feet from sliding. The client smooths positions between server ticks.
 A skill's move, in its look in the skills file, is a list of keys, each a pose at a time into the
 skill (`Key` in `common/content/skills.proto`).
 
-- A key turns some of 13 joints (`Joint`, mapped to bones by `kJointBones` in `client/figures/moves.h`) by a
-  pitch, yaw and roll in degrees about the player's left, up and forward axes, by the right-hand
-  rule. A positive pitch bows the chest forward and swings a hanging arm back. `lift` and `ahead`
+- A key turns some of 13 joints (`Joint`, mapped to bones by `kJointBones` in `client/figures/moves.h`), or
+  bones by their `bone` name, such as a cat's `Tail1`, by a pitch, yaw and roll in degrees about the
+  player's left, up and forward axes, by the right-hand rule. A figure without a named bone stands
+  as it is. A positive pitch bows the chest forward and swings a hanging arm back. `lift` and `ahead`
   move the whole body in metres, for a jump or a lunge.
 - Before the first key the move is the clip under it (the idle), and after the last it holds that
   key, usually the clip again, unless a turn is a whole one, as in Whirlwind's two turns.

@@ -437,6 +437,39 @@ kinds {
   }
 }
 
+# --8<-- [start:wildcat]
+# A cat as big as a lynx, on the cat's rig, which walks on four legs and
+# gallops after a player, faster than they run. It pounces with its front
+# paws out, and now and then has a fish on it.
+kinds {
+  id: 10
+  name: "Wildcat"
+  level: 2
+  max_health: 70
+  experience: 70
+  fight {
+    damage: 7
+    swing_ms: 1100
+    hit_ms: 640
+    reach: 1.3
+    sight: 4
+    leash: 5
+    wander: 4
+    walk_speed: 1.2
+    run_speed: 3.6
+  }
+  look {
+    body: "cat"
+    height: 0.9
+    swing: 24
+  }
+  loot { item: 18 chance: 0.3 }
+  loot { item: 19 chance: 0.1 }
+  loot { item: 14 chance: 0.2 }
+  gold { min: 1 max: 6 }
+}
+# --8<-- [end:wildcat]
+
 # --8<-- [start:homes]
 spawns { kind: 2 land: "Ashlands" x: -3.5 z: -3 }
 spawns { kind: 2 land: "Ashlands" x: 3.5 z: -2.5 }
@@ -452,6 +485,7 @@ camps { kind: 1 land: "Meadows" count: 40 }
 camps { kind: 2 land: "Ashlands" count: 40 }
 camps { kind: 3 land: "Crypt" count: 24 }
 camps { kind: 8 land: "Meadows" count: 16 }
+camps { kind: 10 land: "Meadows" count: 12 }
 # --8<-- [end:homes]
 
 # The skeletons' body, on the players' rig, which walks, runs and falls as
@@ -882,3 +916,583 @@ bodies {
     mirrored: true
   }
 }
+
+# --8<-- [start:cat-rig]
+# The skeleton of a cat, 0.55 m to the tips of its ears, with its hips at the
+# back, the spine forward to the chest, the neck and the head, a tail of five
+# joints, and four legs. A hind leg bends at the knee, forward, and again at
+# the hock, which carries the foot to the toes. A front leg's elbow points
+# back. The Hips, Spine, Spine2 and Head joints have a person's names, which
+# lets the moves' joints turn them too.
+rigs {
+  name: "cat"
+  height: 0.55
+  joints {
+    name: "Hips"
+    at { y: 0.32 z: -0.19 }
+  }
+  joints {
+    name: "Spine"
+    parent: "Hips"
+    at { y: 0.33 z: -0.05 }
+  }
+  joints {
+    name: "Spine2"
+    parent: "Spine"
+    at { y: 0.34 z: 0.1 }
+  }
+  joints {
+    name: "Neck"
+    parent: "Spine2"
+    at { y: 0.38 z: 0.19 }
+  }
+  joints {
+    name: "Head"
+    parent: "Neck"
+    at { y: 0.45 z: 0.25 }
+  }
+  joints {
+    name: "Tail1"
+    parent: "Hips"
+    at { y: 0.34 z: -0.26 }
+  }
+  joints {
+    name: "Tail2"
+    parent: "Tail1"
+    at { y: 0.3 z: -0.37 }
+  }
+  joints {
+    name: "Tail3"
+    parent: "Tail2"
+    at { y: 0.29 z: -0.49 }
+  }
+  joints {
+    name: "Tail4"
+    parent: "Tail3"
+    at { y: 0.31 z: -0.6 }
+  }
+  joints {
+    name: "TailTip"
+    parent: "Tail4"
+    at { y: 0.36 z: -0.69 }
+  }
+  joints {
+    name: "LeftHindUpLeg"
+    parent: "Hips"
+    at { x: 0.07 y: 0.3 z: -0.19 }
+    mirrored: true
+  }
+  joints {
+    name: "LeftHindLeg"
+    parent: "LeftHindUpLeg"
+    at { x: 0.07 y: 0.19 z: -0.13 }
+    mirrored: true
+  }
+  joints {
+    name: "LeftHindFoot"
+    parent: "LeftHindLeg"
+    at { x: 0.07 y: 0.08 z: -0.23 }
+    mirrored: true
+  }
+  joints {
+    name: "LeftHindPaw"
+    parent: "LeftHindFoot"
+    at { x: 0.07 y: 0.017 z: -0.19 }
+    mirrored: true
+  }
+  joints {
+    name: "LeftHindToe"
+    parent: "LeftHindPaw"
+    at { x: 0.07 z: -0.155 }
+    mirrored: true
+  }
+  joints {
+    name: "LeftFrontUpLeg"
+    parent: "Spine2"
+    at { x: 0.07 y: 0.29 z: 0.1 }
+    mirrored: true
+  }
+  joints {
+    name: "LeftFrontLeg"
+    parent: "LeftFrontUpLeg"
+    at { x: 0.07 y: 0.175 z: 0.04 }
+    mirrored: true
+  }
+  joints {
+    name: "LeftFrontFoot"
+    parent: "LeftFrontLeg"
+    at { x: 0.07 y: 0.04 z: 0.09 }
+    mirrored: true
+  }
+  joints {
+    name: "LeftFrontPaw"
+    parent: "LeftFrontFoot"
+    at { x: 0.07 y: 0.013 z: 0.115 }
+    mirrored: true
+  }
+  joints {
+    name: "LeftFrontToe"
+    parent: "LeftFrontPaw"
+    at { x: 0.07 z: 0.15 }
+    mirrored: true
+  }
+  # The hind legs, then the front legs, with their twins on the right, in the
+  # order the gaits' lands go.
+  legs {
+    hip: "LeftHindUpLeg"
+    knee: "LeftHindLeg"
+    ankle: "LeftHindFoot"
+    ball: "LeftHindPaw"
+    tip: "LeftHindToe"
+    mirrored: true
+  }
+  legs {
+    hip: "LeftFrontUpLeg"
+    knee: "LeftFrontLeg"
+    ankle: "LeftFrontFoot"
+    ball: "LeftFrontPaw"
+    tip: "LeftFrontToe"
+    mirrored: true
+    backward: true
+  }
+  # Its tail held up and curling, swaying slowly from side to side, while it
+  # breathes and its weight settles.
+  idle {
+    keys {
+      at_ms: 0
+      turns { bone: "Tail1" pitch: 20 }
+      turns { bone: "Tail2" yaw: -8 }
+      turns { bone: "Tail3" pitch: 15 yaw: -10 }
+      turns { bone: "Tail4" pitch: 15 }
+    }
+    keys {
+      at_ms: 1600
+      turns { bone: "Tail1" pitch: 24 }
+      turns { bone: "Tail2" yaw: 10 }
+      turns { bone: "Tail3" pitch: 18 yaw: 14 }
+      turns { bone: "Tail4" pitch: 20 yaw: 10 }
+      turns { joint: CHEST pitch: -1.5 }
+      lift: -0.004
+    }
+    keys {
+      at_ms: 3200
+      turns { bone: "Tail1" pitch: 20 }
+      turns { bone: "Tail2" yaw: -8 }
+      turns { bone: "Tail3" pitch: 15 yaw: -10 }
+      turns { bone: "Tail4" pitch: 15 }
+    }
+  }
+  # A walk with the feet down in turn, the left hind first, then the left
+  # front, the right hind and the right front, while the tail sways against
+  # its steps.
+  walk {
+    speed: 0.4
+    cycle_ms: 850
+    stance: 0.62
+    lift: 0.04
+    width: 0.14
+    crouch: 0.015
+    bob: 0.008
+    sway: 0.006
+    toe_off: 25
+    lands: [ 0, 0.5, 0.25, 0.75 ]
+    move {
+      keys {
+        at_ms: 0
+        turns { bone: "Tail1" pitch: 12 }
+        turns { bone: "Tail2" yaw: -12 }
+        turns { bone: "Tail3" pitch: 12 yaw: -14 }
+      }
+      keys {
+        at_ms: 425
+        turns { bone: "Tail1" pitch: 12 }
+        turns { bone: "Tail2" yaw: 12 }
+        turns { bone: "Tail3" pitch: 12 yaw: 14 }
+        turns { joint: HEAD pitch: 2 }
+      }
+      keys {
+        at_ms: 850
+        turns { bone: "Tail1" pitch: 12 }
+        turns { bone: "Tail2" yaw: -12 }
+        turns { bone: "Tail3" pitch: 12 yaw: -14 }
+      }
+    }
+  }
+  # A gallop, the hind feet down one after the other, then the front feet,
+  # and then none, the body rocking front down as the front feet land and up
+  # as the hind feet push off, with the head kept level and the tail out.
+  run {
+    speed: 1.1
+    cycle_ms: 480
+    stance: 0.36
+    lift: 0.07
+    width: 0.13
+    crouch: 0.03
+    bob: 0.02
+    toe_off: 20
+    lands: [ 0, 0.1, 0.45, 0.55 ]
+    move {
+      keys {
+        at_ms: 0
+        turns { joint: HIPS pitch: -5 }
+        turns { joint: HEAD pitch: 5 }
+        turns { bone: "Tail1" pitch: -4 }
+      }
+      keys {
+        at_ms: 240
+        turns { joint: HIPS pitch: 6 }
+        turns { joint: HEAD pitch: -6 }
+        turns { bone: "Tail1" pitch: 8 }
+      }
+      keys {
+        at_ms: 480
+        turns { joint: HIPS pitch: -5 }
+        turns { joint: HEAD pitch: 5 }
+        turns { bone: "Tail1" pitch: -4 }
+      }
+    }
+  }
+  # Struck, it flinches, then rolls over onto its right side, its legs out
+  # and its tail along the ground.
+  death {
+    keys { at_ms: 0 }
+    keys {
+      at_ms: 200
+      ease: SNAP
+      turns { joint: HIPS pitch: -8 }
+      turns { joint: HEAD pitch: -20 }
+      turns { bone: "Tail1" pitch: 30 }
+      lift: 0.02
+    }
+    keys {
+      at_ms: 750
+      turns { joint: HIPS roll: 84 }
+      turns { joint: HEAD pitch: 10 yaw: 15 }
+      turns { bone: "LeftFrontUpLeg" pitch: -20 }
+      turns { bone: "RightFrontUpLeg" pitch: -30 }
+      turns { bone: "LeftHindUpLeg" pitch: 15 }
+      turns { bone: "RightHindUpLeg" pitch: 25 }
+      turns { bone: "Tail1" pitch: -10 }
+      lift: -0.2
+    }
+    keys {
+      at_ms: 1100
+      turns { joint: HIPS roll: 88 }
+      turns { joint: HEAD pitch: 14 yaw: 18 }
+      turns { bone: "LeftFrontUpLeg" pitch: -24 }
+      turns { bone: "RightFrontUpLeg" pitch: -34 }
+      turns { bone: "LeftHindUpLeg" pitch: 18 }
+      turns { bone: "RightHindUpLeg" pitch: 28 }
+      turns { bone: "Tail1" pitch: -12 }
+      lift: -0.2
+    }
+  }
+}
+# --8<-- [end:cat-rig]
+
+# --8<-- [start:cat-body]
+# The cat's body, on its rig, a tabby with tawny fur, dark stripes round its
+# body, legs and tail, a cream chest, muzzle and paws, green eyes and a pink
+# nose.
+bodies {
+  name: "cat"
+  rig: "cat"
+
+  # The body, from the haunches along the back to the chest, round, a little
+  # deeper than it's wide.
+  parts {
+    shape: SHAPE_BALL
+    bone: "Hips"
+    from_offset { y: -0.01 z: -0.01 }
+    size { x: 0.088 y: 0.095 z: 0.105 }
+    color: 0xC98A4BFF
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Hips"
+    to: "Spine"
+    start_radius: 0.088
+    end_radius: 0.09
+    color: 0xC98A4BFF
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Spine"
+    to: "Spine2"
+    start_radius: 0.09
+    end_radius: 0.094
+    color: 0xC98A4BFF
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "Spine2"
+    from_offset { y: -0.012 z: 0.01 }
+    size { x: 0.092 y: 0.102 z: 0.105 }
+    color: 0xC98A4BFF
+  }
+  # The cream of the chest and the belly under it.
+  parts {
+    shape: SHAPE_BALL
+    bone: "Spine2"
+    from_offset { y: -0.05 z: 0.06 }
+    size { x: 0.065 y: 0.065 z: 0.062 }
+    color: 0xEEDDC0FF
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Spine"
+    from_offset { y: -0.04 }
+    to: "Spine2"
+    to_offset { y: -0.05 }
+    start_radius: 0.056
+    end_radius: 0.06
+    color: 0xEEDDC0FF
+  }
+  # Three dark stripes round the back, thin discs a little wider than the
+  # body.
+  parts {
+    shape: SHAPE_BALL
+    bone: "Hips"
+    from_offset { y: 0.004 z: 0.035 }
+    size { x: 0.092 y: 0.094 z: 0.014 }
+    color: 0x6E4527FF
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "Spine"
+    from_offset { y: 0.005 z: 0.03 }
+    size { x: 0.093 y: 0.094 z: 0.014 }
+    color: 0x6E4527FF
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "Spine"
+    from_offset { y: 0.006 z: 0.1 }
+    size { x: 0.097 y: 0.097 z: 0.014 }
+    color: 0x6E4527FF
+  }
+
+  # The neck, and the head with its muzzle, nose, eyes and ears.
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Spine2"
+    to: "Neck"
+    start_radius: 0.08
+    end_radius: 0.065
+    color: 0xC98A4BFF
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Neck"
+    to: "Head"
+    start_radius: 0.065
+    end_radius: 0.058
+    color: 0xC98A4BFF
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "Head"
+    from_offset { y: 0.012 z: 0.025 }
+    size { x: 0.078 y: 0.068 z: 0.072 }
+    color: 0xC98A4BFF
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "Head"
+    from_offset { y: -0.018 z: 0.076 }
+    size { x: 0.046 y: 0.031 z: 0.038 }
+    color: 0xEEDDC0FF
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "Head"
+    from_offset { z: 0.11 }
+    size { x: 0.013 y: 0.01 z: 0.009 }
+    color: 0xD98880FF
+    flush: true
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "Head"
+    from_offset { x: 0.034 y: 0.026 z: 0.079 }
+    size { x: 0.018 y: 0.016 z: 0.011 }
+    color: 0xB5D33AFF
+    mirrored: true
+    flush: true
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "Head"
+    from_offset { x: 0.035 y: 0.026 z: 0.088 }
+    size { x: 0.0055 y: 0.013 z: 0.004 }
+    color: 0x141010FF
+    mirrored: true
+    flush: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Head"
+    from_offset { x: 0.042 y: 0.055 z: 0.012 }
+    to: "Head"
+    to_offset { x: 0.058 y: 0.112 z: 0.004 }
+    start_radius: 0.03
+    end_radius: 0.004
+    flatten: 0.45
+    color: 0xC98A4BFF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Head"
+    from_offset { x: 0.044 y: 0.06 z: 0.022 }
+    to: "Head"
+    to_offset { x: 0.056 y: 0.1 z: 0.016 }
+    start_radius: 0.017
+    end_radius: 0.003
+    flatten: 0.4
+    color: 0xE0A090FF
+    mirrored: true
+    flush: true
+  }
+
+  # The tail, thinning to a dark tip, with two stripes round it.
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Tail1"
+    to: "Tail2"
+    start_radius: 0.033
+    end_radius: 0.03
+    color: 0xC98A4BFF
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Tail2"
+    to: "Tail3"
+    start_radius: 0.03
+    end_radius: 0.027
+    color: 0xC98A4BFF
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Tail3"
+    to: "Tail4"
+    start_radius: 0.027
+    end_radius: 0.024
+    color: 0xC98A4BFF
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Tail4"
+    to: "TailTip"
+    start_radius: 0.024
+    end_radius: 0.019
+    color: 0x3D2A1CFF
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "Tail2"
+    from_offset { y: -0.005 z: -0.06 }
+    size { x: 0.032 y: 0.032 z: 0.011 }
+    color: 0x6E4527FF
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "Tail3"
+    from_offset { y: 0.01 z: -0.06 }
+    size { x: 0.029 y: 0.029 z: 0.011 }
+    color: 0x6E4527FF
+  }
+
+  # The hind legs, a thick thigh to the knee, the shin to the hock and the
+  # foot to a cream paw.
+  parts {
+    shape: SHAPE_LIMB
+    bone: "LeftHindUpLeg"
+    to: "LeftHindLeg"
+    start_radius: 0.058
+    end_radius: 0.033
+    color: 0xC98A4BFF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "LeftHindLeg"
+    to: "LeftHindFoot"
+    start_radius: 0.03
+    end_radius: 0.021
+    color: 0xC98A4BFF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "LeftHindLeg"
+    from_offset { y: -0.055 z: -0.05 }
+    size { x: 0.032 y: 0.032 z: 0.01 }
+    color: 0x6E4527FF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "LeftHindFoot"
+    to: "LeftHindPaw"
+    start_radius: 0.02
+    end_radius: 0.021
+    color: 0xC98A4BFF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "LeftHindPaw"
+    from_offset { y: 0.002 z: 0.013 }
+    size { x: 0.027 y: 0.018 z: 0.034 }
+    color: 0xEEDDC0FF
+    mirrored: true
+  }
+
+  # The front legs, from the shoulder to the elbow, the forearm to the
+  # wrist and the foot to a cream paw.
+  parts {
+    shape: SHAPE_LIMB
+    bone: "LeftFrontUpLeg"
+    to: "LeftFrontLeg"
+    start_radius: 0.048
+    end_radius: 0.03
+    color: 0xC98A4BFF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "LeftFrontLeg"
+    to: "LeftFrontFoot"
+    start_radius: 0.028
+    end_radius: 0.021
+    color: 0xC98A4BFF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "LeftFrontLeg"
+    from_offset { y: -0.07 z: 0.026 }
+    size { x: 0.029 y: 0.01 z: 0.029 }
+    color: 0x6E4527FF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "LeftFrontFoot"
+    to: "LeftFrontPaw"
+    start_radius: 0.021
+    end_radius: 0.022
+    color: 0xC98A4BFF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "LeftFrontPaw"
+    from_offset { y: 0.002 z: 0.01 }
+    size { x: 0.027 y: 0.018 z: 0.034 }
+    color: 0xEEDDC0FF
+    mirrored: true
+  }
+}
+# --8<-- [end:cat-body]
