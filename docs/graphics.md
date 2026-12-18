@@ -732,6 +732,14 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   the bloom and open wider where the waves crest. Bubbles rise one at most to each 4 m square and
   burst at the end of their round, and the weather spits sparks from them, worked out from the same
   hash and clock on the CPU (`BubbleIn`, `client/scenery/sea.h`).
+- Whoever wades leaves rings on the water, players, NPCs and monsters alike, which the client works
+  out from where it draws each figure, so the server sends nothing for them. `Wake`
+  (`client/scenery/wake.h`) starts a ring where a figure steps in, another each 0.45 m it goes, which
+  line up behind it into a wake, and a faint one each 1.5 s it stands, stronger the deeper the water
+  is up to 0.25 m. The 32 newest rings within 60 m go to the sea's shader, which draws each as a line
+  of foam with a fainter one inside it, spreading at 0.7 m a second and fading over 2.4 s. On lava or
+  ooze it draws them as molten cracks through the crust, though the Ashlands and the Crypt keep all
+  out of theirs, with a `wading` depth of 0.
 - Heat shimmers over lava. Before drawing its own colours, the sea's shader draws into an eight-bit
   heat frame that shares the frame's depth, writing which way and how much the air over each of its
   pixels bends, fading out past 25 m. The final pass moves where it reads the frame by up to 0.4% of the screen,

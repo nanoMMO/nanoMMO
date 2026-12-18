@@ -29,6 +29,7 @@
 #include "client/scenery/sea.h"
 #include "client/scenery/sky.h"
 #include "client/scenery/trees.h"
+#include "client/scenery/wake.h"
 #include "client/scenery/weather.h"
 #include "common/content/content.h"
 #include "common/terrain/terrain.h"
@@ -251,6 +252,8 @@ class Renderer {
   Model limb_;
   std::vector<Chunk> chunks_;
   std::unique_ptr<Sea> sea_;
+  /// The rings on the water behind whoever wades in it.
+  Wake wake_;
   std::unique_ptr<Fish> fish_;
   /// The town's windmills' sails and its flags.
   std::unique_ptr<Movers> movers_;

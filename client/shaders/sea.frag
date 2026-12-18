@@ -35,6 +35,10 @@ uniform float drift;
 uniform float bubbles;
 uniform float bubbleSpacing;
 uniform float haze;
+// The rings that whoever wades leaves, each where it started, when, on the
+// clock of `seconds`, and how strong, as Wake in wake.h keeps them.
+uniform vec4 ripples[32];
+uniform int rippleCount;
 // Above 0, it draws into the heat frame which way and how much the air over it
 // bends the frame behind it, in place of its colour.
 uniform float heatPass;
@@ -54,6 +58,10 @@ const float kLengths[3] = float[](1.0, 0.71, 0.53);
 // molten rock shows where it burst.
 const float kSwelling = 2.0;
 const float kBurst = 0.6;
+// In seconds, how long a ring spreads for, as Wake::kLife has it, and in
+// metres a second, how fast.
+const float kRippleLife = 2.4;
+const float kRippleSpeed = 0.7;
 
 // How high up its waves the sea is here, from 0 at the bottom to 1 at the top,
 // as the vertex shader raises its corners, but smooth across each face.
@@ -304,6 +312,39 @@ void main() {
   float covered = foam * edge.a;
   added = added * (1.0 - covered) + edge.rgb * light * covered;
   hidden = 1.0 - (1.0 - hidden) * (1.0 - covered);
+
+  // Rings spread from where something wades, a second one inside the first,
+  // which widen and fade as they go, as lines of foam on water and as molten
+  // cracks through the crust of lava and ooze.
+  float stirred = 0.0;
+  float ringSoft = max(footprint, 0.01);
+  for (int i = 0; i < rippleCount; ++i) {
+    vec4 ripple = ripples[i];
+    float age = seconds - ripple.z;
+    if (age < 0.0 || age > kRippleLife) {
+      continue;
+    }
+    float t = age / kRippleLife;
+    float away = distance(world.xz, ripple.xy);
+    float radius = 0.15 + kRippleSpeed * age;
+    float band = 0.03 + 0.05 * t;
+    float outer =
+        1.0 - smoothstep(band - ringSoft, band + ringSoft, abs(away - radius));
+    float inner = 1.0 - smoothstep(0.7 * band - ringSoft, 0.7 * band + ringSoft,
+                                   abs(away - 0.6 * radius));
+    float fade = ripple.w * (1.0 - t) * (1.0 - t);
+    stirred = max(stirred, fade * max(outer, 0.6 * inner));
+  }
+  stirred *= smoothstep(0.0, 0.06, under);
+  if (plate > 0.0) {
+    vec3 cracked = seam.rgb * seamGlow * 0.9 * stirred;
+    added += cracked;
+    hidden = max(hidden, min(max(cracked.r, max(cracked.g, cracked.b)), 1.0));
+  } else {
+    float ringed = stirred * edge.a;
+    added = added * (1.0 - ringed) + edge.rgb * light * ringed;
+    hidden = 1.0 - (1.0 - hidden) * (1.0 - ringed);
+  }
 
   hidden = max(hidden, 0.001);
   pixel = vec4(mix(added / hidden, fogColor, fog), hidden);

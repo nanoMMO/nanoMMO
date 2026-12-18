@@ -7,6 +7,17 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.46 (2026-12-18)
+
+Wading leaves rings on the water ([Graphics](docs/graphics.md#post-processing)). The client draws
+them alone, so this client plays with servers of 0.118.45.
+
+- A ring spreads where a player, an NPC or a monster steps into the water, another each step it
+  takes, lining up behind it into a wake, and a faint one now and then as it stands, stronger in
+  deeper water.
+- The sea's shader draws them as lines of foam that widen and fade. On lava or ooze it draws them as
+  molten cracks through the crust, though the Ashlands and the Crypt keep all out of theirs.
+
 ## 0.118.45 (2026-12-18)
 
 Eleven more creatures roam the lands, each made in the content on a rig of its own, which brings the

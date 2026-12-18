@@ -3,6 +3,7 @@
 #include <raymath.h>
 #include <rlgl.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <optional>
@@ -142,7 +143,8 @@ Sea::~Sea() {
 }
 
 void Sea::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
-               float seconds, unsigned int heat) const {
+               float seconds, unsigned int heat,
+               std::span<const Ripple> ripples) const {
   Set(shader_, "sun", atmosphere.sun.data(), SHADER_UNIFORM_VEC3);
   Set(shader_, "sunlight", atmosphere.sunlight.data(), SHADER_UNIFORM_VEC3);
   Set(shader_, "ambient", atmosphere.ambient.data(), SHADER_UNIFORM_VEC3);
@@ -152,6 +154,18 @@ void Sea::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
   Set(shader_, "fogFar", &atmosphere.fog_far, SHADER_UNIFORM_FLOAT);
   Set(shader_, "eye", &camera.position, SHADER_UNIFORM_VEC3);
   Set(shader_, "seconds", &seconds, SHADER_UNIFORM_FLOAT);
+  // Each ring as where it started, when and how strong, the newest last.
+  std::vector<Vector4> rings;
+  for (const Ripple& ripple :
+       ripples.last(std::min<std::size_t>(ripples.size(), Wake::kMost))) {
+    rings.push_back({ripple.x, ripple.z, ripple.born, ripple.strength});
+  }
+  const int count = static_cast<int>(rings.size());
+  Set(shader_, "rippleCount", &count, SHADER_UNIFORM_INT);
+  if (count > 0) {
+    SetShaderValueV(shader_, GetShaderLocation(shader_, "ripples"),
+                    rings.data(), SHADER_UNIFORM_VEC4, count);
+  }
   // It follows the camera a whole cell at a time, so that each corner of it
   // stays where a corner of the ground is, and the waves, which go by where
   // they are in the world, don't move with it.

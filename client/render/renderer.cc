@@ -346,6 +346,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land) {
   leaving_.clear();
   terrain_ = terrain;
   land_ = land;
+  wake_ = Wake{};
   const Look look = LookOf(land);
   atmosphere_ = look.atmosphere;
   weather_->set_land(terrain, land);
@@ -383,6 +384,15 @@ void Renderer::set_figures(std::vector<Figure> figures) {
       Scatter(*found->second);
     }
   }
+  // Each stands on the ground or a floor, so the water at their feet is as
+  // deep as that is under the sea.
+  for (const Figure& figure : figures) {
+    if (!figure.tower) {
+      wake_.Stir(Who(figure), figure.position.x, figure.position.z,
+                 Terrain::kSeaLevel - figure.position.y, clock_);
+    }
+  }
+  wake_.Settle(clock_, camera_.position.x, camera_.position.z);
   figures_ = std::move(figures);
 }
 
@@ -769,7 +779,7 @@ void Renderer::Draw() const {
   }
   // Last, as we see the ground under it through the water.
   if (sea_) {
-    sea_->Draw(camera_, atmosphere, clock_, heat_);
+    sea_->Draw(camera_, atmosphere, clock_, heat_, wake_.ripples());
     ++work_.draws;
     work_.triangles += sea_->triangles();
   }

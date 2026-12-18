@@ -4,8 +4,10 @@
 #include <raylib.h>
 
 #include <optional>
+#include <span>
 
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/wake.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
@@ -45,9 +47,9 @@ class Sea {
   /// Draws it as it is a number of seconds in, lit like the world. A sea
   /// that shimmers with heat also draws where it does into the heat
   /// framebuffer, unless it's 0, which shares the depth of the frame it's
-  /// drawn in.
+  /// drawn in. Rings spread on it from the ripples, as many as the wake keeps.
   void Draw(const Camera3D& camera, const Atmosphere& atmosphere, float seconds,
-            unsigned int heat = 0) const;
+            unsigned int heat = 0, std::span<const Ripple> ripples = {}) const;
 
   int triangles() const { return model_.meshes[0].triangleCount; }
 
