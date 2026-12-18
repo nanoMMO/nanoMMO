@@ -29,7 +29,8 @@ add_library(nanommo_client_core
   ui/chat_window.cc ui/events_window.cc ui/talk_window.cc ui/trainer_window.cc ui/design_window.cc ui/quest_window.cc ui/herald_window.cc render/picking.cc
   figures/animator.cc figures/characters.cc figures/rig.cc figures/moves.cc figures/fx.cc figures/reactions.cc figures/telegraphs.cc figures/figures.cc figures/hair.cc render/spread.cc render/triangles.cc scenery/ground.cc scenery/trees.cc scenery/rocks.cc figures/swords.cc figures/weapons.cc scenery/chunks.cc
   scenery/sea.cc scenery/fish.cc scenery/sky.cc render/shadows.cc
-  scenery/gate.cc scenery/standards.cc scenery/towers.cc figures/spiders.cc scenery/campfires.cc scenery/palisade.cc
+  scenery/gate.cc scenery/standards.cc scenery/towers.cc figures/spiders.cc scenery/campfires.cc scenery/palisade.cc scenery/stone_wall.cc
+  scenery/buildings.cc scenery/shapes.cc
   scenery/lobby.cc
   render/loading.cc ui/death_screen.cc render/cube.cc render/cursor.cc ui/map.cc
   ui/theme.cc i18n/translations.cc ui/compass.cc net/predicted_bag.cc

@@ -60,6 +60,9 @@ uniform vec3 fogColor;
 uniform float fogNear;
 uniform float fogFar;
 uniform float emission;
+// How far the windows of the town's buildings are lit from inside, from none
+// by day to all of them at night.
+uniform float lamplight;
 // After rain: from dry to soaked.
 uniform float wetness;
 uniform vec3 eye;
@@ -263,6 +266,12 @@ void main() {
     tone = mix(tone, vec3(0.34, 0.45, 0.2), 0.75 * moss * (1.0 - furrow * 0.5));
     lit = colDiffuse.rgb * tone * light;
   }
+  // A window, which its alpha marks, glows warm from a lamp inside as night
+  // falls.
+  bool lamp = abs(color.a * 255.0 - 251.0) < 0.5;
+  if (lamp) {
+    lit = mix(lit, vec3(1.0, 0.66, 0.3) * 1.6, lamplight);
+  }
   lit += ember * 4.0 * burning;
   vec3 view = normalize(eye - world);
   bool bark_or_leaves = bark || leaves;
@@ -291,5 +300,5 @@ void main() {
   float sunward = pow(max(dot(-view, toward), 0.0), 8.0);
   vec3 misted = fogColor + sunlight * 0.45 * sunward;
   pixel = vec4(mix(lit, misted, fog),
-               colDiffuse.a * (wood || bark_or_leaves ? 1.0 : color.a));
+               colDiffuse.a * (wood || bark_or_leaves || lamp ? 1.0 : color.a));
 }

@@ -17,8 +17,9 @@ both build the same island from it in `common/terrain/`, which keeps the island 
   in a hundred elsewhere. A square's hash sets the tree's place in it, facing and size.
 - The server lets players and monsters walk the whole island and wade into the sea, while trunks hold
   them about a metre from a tree's middle, more for a tall tree's thicker trunk, up to about two
-  metres for a giant (`Terrain::TrunkReach`). Running into the sea or a tree, they slide along
-  whichever way stays open. A player saved somewhere that is now sea starts in the middle.
+  metres for a giant (`Terrain::TrunkReach`), and a town's buildings hold them 0.3 m from their
+  walls ([Town buildings](world.md#town-buildings)). Running into the sea, a tree or a building,
+  they slide along whichever way stays open. A player saved somewhere that is now sea starts in the middle.
 
 Each land's entry in `data/world.txtpb` ([The world file](world.md)) has a shape, which `ShapeOf` turns into the `IslandShape` that `Terrain` takes, and which changes its island past 50 m from
 the middle and leaves the middle as the round island had it, to the bit, for the people, monsters and

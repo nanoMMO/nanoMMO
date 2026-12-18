@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "common/content/buildings.h"
 #include "common/terrain/noise.h"
 
 namespace nanommo {
@@ -71,6 +72,14 @@ float FromWayIn(float angle, float wall) {
   return std::abs(off) * wall;
 }
 
+// Whether the wall stands at the angle, past where it stops either side of
+// the nearest way in, which at 0, east, is the second way from the north.
+bool PastWayIn(const world::Town& town, float angle, float wall) {
+  const int quarter = static_cast<int>(std::lround(angle / (kPi / 2.0f)));
+  const int way = ((quarter + 1) % 4 + 4) % 4;
+  return FromWayIn(angle, wall) >= WallStops(town, way);
+}
+
 // Where the wall is out the way at the angle, on the ground, uneven as the
 // town's edge is.
 Vector3 OnWall(const Terrain& terrain, float angle) {
@@ -101,8 +110,10 @@ std::vector<Piece> Palisade(const Terrain& terrain, const world::Town& town) {
   const float step = 2.0f * kPi / static_cast<float>(bundles);
   const auto standing = [&](float angle) {
     const Vector3 at = OnWall(terrain, angle);
-    return FromWayIn(angle, wall) >= way_in / 2.0f &&
-           terrain.Walkable(at.x, at.z);
+    // A building on the wall's line, such as a gatehouse's tower, hides the
+    // wall's end, which runs into it.
+    return PastWayIn(town, angle, wall) &&
+           (terrain.Walkable(at.x, at.z) || terrain.InABuilding(at.x, at.z));
   };
   // How far out a log that leans out is at a height, which the rails follow.
   const float out_by = std::tan(palisade.lean());

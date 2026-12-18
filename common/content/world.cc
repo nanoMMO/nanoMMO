@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "absl/strings/str_cat.h"
+#include "common/content/buildings.h"
 #include "common/content/text.h"
 #include "common/terrain/lands.h"
 #include "google/protobuf/descriptor.h"
@@ -49,7 +50,8 @@ absl::Status NoneBelowZero(const google::protobuf::Message& message,
   reflection->ListFields(message, &fields);
   for (const FieldDescriptor* field : fields) {
     if (field->name() == "x" || field->name() == "z" ||
-        field->name() == "bed" || field->name() == "sea_floor") {
+        field->name() == "facing" || field->name() == "bed" ||
+        field->name() == "sea_floor") {
       continue;
     }
     const std::string name = path.empty()
@@ -145,6 +147,9 @@ absl::Status CheckLand(const world::Land& land) {
       return absl::InvalidArgumentError(
           absl::StrCat(where, ", outside its town"));
     }
+  }
+  if (const absl::Status buildings = CheckBuildings(land); !buildings.ok()) {
+    return buildings;
   }
   if (town.radius() <= 0.0f) {
     return absl::OkStatus();
@@ -354,6 +359,12 @@ IslandShape ShapeFrom(const world::Land& land) {
   const world::Trees& trees = land.trees();
   const world::Rocks& rocks = land.rocks();
   const world::Relief& relief = land.relief();
+  std::vector<Footprint> buildings;
+  for (const world::Building& building : town.buildings()) {
+    for (const Footprint& footprint : FootprintsOf(Filled(building), town)) {
+      buildings.push_back(footprint);
+    }
+  }
   std::vector<Channel> channels;
   for (const world::Channel& channel : land.channels()) {
     std::vector<Place> route;
@@ -436,6 +447,7 @@ IslandShape ShapeFrom(const world::Land& land) {
                                            .beach_top = relief.beach_top()}
                                   : plain.relief,
       .channels = std::move(channels),
+      .buildings = std::move(buildings),
   };
 }
 

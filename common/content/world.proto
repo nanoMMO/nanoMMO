@@ -86,6 +86,245 @@ message Palisade {
   Size stake = 5;
 }
 
+// A wall of stone blocks laid in courses, the courses of each block's stretch
+// stepping with the ground, with merlons along its top, on the outer side of
+// its walkway. A part left out is as the first stone wall had it.
+message StoneWall {
+  // How tall it stands to its walkway, in metres, without its merlons, and
+  // how thick it is.
+  optional float height = 1;
+  optional float thickness = 2;
+  // How tall each course of blocks is, and about how long a block is, in
+  // metres. Each course is laid half a block on from the one under it.
+  optional float course = 3;
+  optional float block = 4;
+  // How tall the merlons on its top are, or 0 for a flat top, how long each
+  // is along the wall, and how wide the gaps between them are, in metres.
+  optional float merlon = 5;
+  optional float merlon_length = 6;
+  optional float crenel = 7;
+  // A pier, a square tower this much taller than the wall, at each side of
+  // a way in, or 0 for none, in metres.
+  optional float piers = 8;
+  // The colours, as 0xRRGGBBAA, of its stone, each block a little lighter or
+  // darker, of the mortar between the blocks, and of the moss on the blocks,
+  // which covers about `moss_share` of them, from 0 to 1, more near the foot.
+  optional uint32 stone = 9;
+  optional uint32 mortar = 10;
+  optional uint32 moss = 11;
+  optional float moss_share = 12;
+}
+
+// A round watchtower of stone, a little narrower at its top, with arrow slits
+// up its shaft, a wider band of stone it stands its parapet on, and a cone of
+// a roof on posts over the parapet, with a pennant on the roof's tip that the
+// wind blows. A part left out is as the first watchtower had it.
+message Tower {
+  // How tall its shaft is to the parapet's floor, and how far its foot is
+  // from its middle, in metres.
+  optional float height = 1;
+  optional float radius = 2;
+  // How much narrower it is at its top than at its foot, as a share.
+  optional float taper = 3;
+  // How many sides it has round, from 5.
+  optional uint32 sides = 4;
+  // How many arrow slits look out of its shaft, spread round it and up it.
+  optional uint32 slits = 5;
+  // How many merlons stand round its parapet, or 0 for a plain parapet.
+  optional uint32 merlons = 6;
+  // How tall its roof is, or 0 for an open top, and how far its eaves reach
+  // past the parapet, in metres.
+  optional float roof = 7;
+  optional float overhang = 8;
+  // The colours, as 0xRRGGBBAA, of its stone, of its roof, of the posts and
+  // the pole, and of the pennant, or a pennant of 0 for none.
+  optional uint32 stone = 9;
+  optional uint32 roof_color = 10;
+  optional uint32 wood = 11;
+  optional uint32 pennant = 12;
+}
+
+// A house of a storey or more, with a door in its front, windows either side
+// of it, over it and on its ends, a pitched roof, and a chimney through the
+// roof with smoke rising from it. A part left
+// out is as the first house had it.
+message House {
+  // How wide its front is, how deep it is from front to back, and how tall
+  // its walls are to the eaves, in metres.
+  optional float width = 1;
+  optional float depth = 2;
+  optional float height = 3;
+  // How steep its roof is, in degrees, from 10 to 70, how far the roof
+  // reaches past the walls, in metres, and whether it slopes down to all
+  // four sides, as a hipped roof does, or to the front and back, with a
+  // gable at each end.
+  optional float pitch = 4;
+  optional float overhang = 5;
+  optional bool hipped = 6;
+  // Whether dark beams frame its walls, as a timber house's do, or quoins of
+  // stone mark its corners, as a stone house's do.
+  optional bool timbered = 7;
+  // How many windows its front has, shared out either side of the door.
+  optional uint32 windows = 8;
+  // How far its chimney rises past the ridge, in metres, or 0 for none.
+  optional float chimney = 9;
+  // The colours, as 0xRRGGBBAA, of its walls, of the beams or quoins, of its
+  // roof, of its door, and of its windows, which are lit from inside at
+  // night.
+  optional uint32 walls = 10;
+  optional uint32 beams = 11;
+  optional uint32 roof = 12;
+  optional uint32 door = 13;
+  optional uint32 glass = 14;
+  // How many storeys it has, from 1 to 4, each about `height` tall, and how
+  // far each storey over the ground floor juts out past the one under it, in
+  // metres, as a timber house's upper floors do.
+  optional uint32 storeys = 15;
+  optional float jetty = 16;
+  // The colour, as 0xRRGGBBAA, of the smoke from its chimney, or 0 for none.
+  optional uint32 smoke = 17;
+}
+
+// A well of stone, round, with water down in it, a little roof on two posts
+// over it, a winch between the posts and a bucket on its rope. A part left
+// out is as the first well had it.
+message Well {
+  // How far its ring of stone is from its middle, and how tall the ring
+  // stands, in metres.
+  optional float radius = 1;
+  optional float height = 2;
+  // How high the roof's ridge is over the ring, in metres, or 0 for no roof,
+  // posts or winch.
+  optional float roof = 3;
+  // The colours, as 0xRRGGBBAA, of its stone, of its roof, of the posts and
+  // the winch, of the water and of the bucket.
+  optional uint32 stone = 4;
+  optional uint32 roof_color = 5;
+  optional uint32 wood = 6;
+  optional uint32 water = 7;
+  optional uint32 bucket = 8;
+}
+
+// A gatehouse of stone, two square towers with an arch between them, and a
+// walkway with merlons over the arch. At a way in it stands where the wall
+// crosses the way, as wide as the way, facing out, while elsewhere it stands
+// at its building's place, as an arch over the street. A part left out is as
+// the first gatehouse had it.
+message Gatehouse {
+  enum Way {
+    // At its building's place.
+    NONE = 0;
+    NORTH = 1;
+    EAST = 2;
+    SOUTH = 3;
+    WEST = 4;
+  }
+  optional Way way = 1;
+  // How wide the passage under the arch is, away from a way in, which takes
+  // the way's own width, how tall the towers are, and how tall the arch is
+  // at its top, in metres.
+  optional float span = 2;
+  optional float height = 3;
+  optional float arch = 4;
+  // How wide each tower is, and how deep the gatehouse is, from front to
+  // back, in metres.
+  optional float tower = 5;
+  optional float depth = 6;
+  // How tall the cone of a roof on each tower is, in metres, or 0 for
+  // merlons round the towers' tops in place of roofs.
+  optional float roof = 7;
+  // The colours, as 0xRRGGBBAA, of its stone, of its roofs, of the
+  // portcullis raised under the arch, or 0 for none, and of the pennants on
+  // its roofs, or 0 for none.
+  optional uint32 stone = 8;
+  optional uint32 roof_color = 9;
+  optional uint32 portcullis = 10;
+  optional uint32 pennant = 11;
+}
+
+// A windmill, a round tower of a few sides that narrows to its top, with a
+// cap on top and sails on its front, which turn in the wind. A part left out
+// is as the first windmill had it.
+message Windmill {
+  // How tall its tower is to its cap, and how far its foot is from its
+  // middle, in metres, and how much narrower it is at its top, as a share.
+  optional float height = 1;
+  optional float radius = 2;
+  optional float taper = 3;
+  // How many sides its tower has round, from 5.
+  optional uint32 sides = 4;
+  // How many sails it has, from 2 to 8, and how long and how wide each is,
+  // in metres.
+  optional uint32 sails = 5;
+  optional float sail_length = 6;
+  optional float sail_width = 7;
+  // How many turns its sails make in a minute in a light wind, faster in a
+  // stronger one.
+  optional float turns = 8;
+  // The colours, as 0xRRGGBBAA, of its tower, of its cap, of the sails'
+  // frames, and of their cloth.
+  optional uint32 body = 9;
+  optional uint32 cap = 10;
+  optional uint32 wood = 11;
+  optional uint32 cloth = 12;
+}
+
+// A market stall, a counter under an awning of striped cloth on four posts,
+// with crates of goods on the counter. A part left out is as the first stall
+// had it.
+message Stall {
+  // How wide it is along its front, how deep, and how tall its awning is at
+  // the front, in metres.
+  optional float width = 1;
+  optional float depth = 2;
+  optional float height = 3;
+  // How many stripes its awning has, in turns of its two colours.
+  optional uint32 stripes = 4;
+  // The colours, as 0xRRGGBBAA, of the awning's stripes, of its wood, and of
+  // the goods in its crates, one crate a colour, in turn.
+  optional uint32 awning = 5;
+  optional uint32 stripe = 6;
+  optional uint32 wood = 7;
+  repeated uint32 goods = 8;
+}
+
+// A banner on a tall pole, which flies from its top and ripples, blown the
+// way the wind blows. A part left out is as the first banner had it.
+message Flag {
+  // How tall its pole is, how far its cloth flies out from the pole, and how
+  // far the cloth hangs down it, in metres.
+  optional float height = 1;
+  optional float fly = 2;
+  optional float drop = 3;
+  // How many tails its free end is cut into, from 1 for a plain end.
+  optional uint32 tails = 4;
+  // The colours, as 0xRRGGBBAA, of the cloth, of a band along its top and
+  // bottom edges, or 0 for none, and of the pole.
+  optional uint32 cloth = 5;
+  optional uint32 band = 6;
+  optional uint32 pole = 7;
+}
+
+// A building inside a town, which the client draws in code from a few numbers
+// and colours, and which players and monsters walk round.
+message Building {
+  // Where its middle stands, in metres from the land's middle, east along x
+  // and south along z, and the way its front faces, in degrees clockwise from
+  // north, as a compass reads them.
+  float x = 1;
+  float z = 2;
+  float facing = 3;
+  oneof kind {
+    Tower tower = 4;
+    House house = 5;
+    Well well = 6;
+    Gatehouse gatehouse = 7;
+    Windmill windmill = 8;
+    Stall stall = 9;
+    Flag flag = 10;
+  }
+}
+
 // A town round the land's middle, which monsters keep out of.
 message Town {
   // How far its wall is from the middle, in metres, or 0 for no town.
@@ -103,9 +342,12 @@ message Town {
   // What its wall is made of, which the client draws, or none.
   oneof wall {
     Palisade palisade = 6;
+    StoneWall stone_wall = 8;
   }
   // Campfires inside the wall, which the client draws and lights at night.
   repeated Place campfires = 7;
+  // The buildings inside the wall, and gatehouses at its ways in.
+  repeated Building buildings = 9;
 }
 
 // How big a land's trees grow.

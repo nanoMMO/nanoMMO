@@ -201,6 +201,23 @@ struct Channel {
   float ford = 0.0f;
 };
 
+/// The ground a building stands on, which players and monsters walk round:
+/// a rectangle reaching `half_x` either side of its middle across its front
+/// and `half_z` to its front and back, its front facing `yaw` radians
+/// clockwise from north, or a circle of radius `half_x` when `round`.
+struct Footprint {
+  float x = 0.0f;
+  float z = 0.0f;
+  float half_x = 0.0f;
+  float half_z = 0.0f;
+  float yaw = 0.0f;
+  bool round = false;
+  /// One of the town's ways in, from 0 for the north one clockwise to 3 for
+  /// the west, where its wall crosses the way, with `x` across the way and
+  /// `z` out from the wall, or -1 for a place from the land's middle.
+  int way = -1;
+};
+
 /// What sets one land's island apart from another's, past the middle, where
 /// players start, which each keeps as it is, and what grows and lies on it.
 /// The content's world file fills it in for each land (ShapeOf). The defaults
@@ -250,6 +267,8 @@ struct IslandShape {
   Relief relief;
   /// Fjords and rivers.
   std::vector<Channel> channels;
+  /// The ground the town's buildings stand on.
+  std::vector<Footprint> buildings;
 };
 
 /// The ground everyone walks on. The server and the clients each make it
@@ -273,6 +292,9 @@ class Terrain {
   /// smaller ones can be stepped over.
   static constexpr float kBoulder = 1.2f;
 
+  /// How close to a building's walls a player can stand, in metres.
+  static constexpr float kBuildingRoom = 0.3f;
+
   /// The board we had: flat, twelve metres across, for the tests.
   Terrain();
 
@@ -284,7 +306,7 @@ class Terrain {
   float Height(float x, float z) const;
 
   /// Whether a player can stand there, which is on the grid, out of the sea,
-  /// and outside the trees' trunks and the boulders.
+  /// and outside the trees' trunks, the boulders and the buildings.
   bool Walkable(float x, float z) const;
 
   /// Whether the place is inside the land's town, which monsters keep out of.
@@ -297,6 +319,17 @@ class Terrain {
   /// How far the town's wall is from the middle, out the way to x, z, which
   /// bulges and dips about the town's size, or 0 for a land without a town.
   float TownEdge(float x, float z) const;
+
+  /// Where the town's wall crosses one of its ways in, from 0 for the north
+  /// one clockwise to 3 for the west, on the ground.
+  Place WayIn(int way) const;
+
+  /// The ground the town's buildings stand on, each from the land's middle,
+  /// those at a way in placed where the wall crosses it.
+  const std::vector<Footprint>& footprints() const { return footprints_; }
+
+  /// Whether a building stands on the place, or within a body's 0.3 m of it.
+  bool InABuilding(float x, float z) const;
 
   const std::vector<Tree>& trees() const { return trees_; }
 
@@ -352,6 +385,9 @@ class Terrain {
   // For each square of the trees' grid, the tree in it, or -1.
   std::vector<int> tree_in_;
   int tree_squares_ = 0;
+  std::vector<Footprint> footprints_;
+  // How far from the middle along x or z the furthest footprint reaches.
+  float footprints_reach_ = 0.0f;
   std::vector<Rock> rocks_;
   // For each square of the rocks' grid, the boulder whose middle is in it,
   // or -1, for the boulders alone, as the smaller rocks block nobody.

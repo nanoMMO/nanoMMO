@@ -216,6 +216,7 @@ TEST(World, RefusesATownOverItsLakeOrAGate) {
   EXPECT_EQ(Refusal([](auto& world) {
               Meadows(world).mutable_town()->set_radius(14.0f);
               Meadows(world).mutable_town()->clear_campfires();
+              Meadows(world).mutable_town()->clear_buildings();
             }),
             "Meadows's town wall, from 10.92 to 17.08 m out, runs across its "
             "gate at 0, -10");

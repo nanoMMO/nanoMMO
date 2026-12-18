@@ -24,6 +24,7 @@ Quaternius's skeleton in 0.116.8.
 | Terrain, its trees and rocks | `client/scenery/chunks.cc`, `trees.cc`, `rocks.cc` | A land in `data/world.txtpb` ([The world file](world.md)) |
 | Sea and fish | `client/scenery/sea.cc`, `fish.cc` | [Fish](island.md#fish) |
 | Towers, gates, standards, the palisade, campfires and lobbies | `client/scenery/` | `data/world.txtpb`, `data/campus.txtpb` |
+| A town's stone wall and buildings | `client/scenery/stone_wall.cc`, `buildings.cc`, `shapes.cc` | A town in `data/world.txtpb` ([Buildings](#buildings)) |
 | Sky, sun, moon, clouds and weather | `client/scenery/sky.cc`, `weather.cc` | [The sky](#the-sky), [The weather](#the-weather) |
 | Panels, buttons, map and compass | `client/ui/theme.cc`, `map.cc`, `compass.cc` | Paths drawn through ImGui ([The interface](#the-interface)) |
 | Skill sounds and footsteps | `client/sound/synth.cc`, `foley.cc` | [Sound effects](#sound-effects) |
@@ -507,6 +508,42 @@ sound files for them out of the repo.
 - `./build/bin/nanommo_sounds`, from `tools/sounds`, plays the sounds outside the game. Up and down
   pick one, and Space plays and draws a new take.
 
+## Buildings
+
+A town's buildings and its stone wall are built in code from the numbers and colours of the town in
+`data/world.txtpb` ([Town buildings](world.md#town-buildings)), in the flat-shaded low-poly style of
+the trees and the palisade. `client/scenery/shapes.cc` has the pieces they share, such as a block, a
+frustum between two outlines of as many corners, a bar between two points and a cone, each turned
+by a building's frame, whose x runs across its front, y up and z out of its front.
+
+- `PlaceBuildings` stands each building on the ground. Its floor is the highest ground under its
+  footprint, and its footings reach down past the lowest, so that a house on a slope stands on a
+  plinth of stone. A gatehouse at a way in stands on the street where the wall crosses the way.
+- Stone comes in courses, a block or a ring's face at a time, each a little lighter or darker by a
+  hash of its place, which reads as masonry from near and as one surface from afar.
+- Wood has the alpha 254, which gives it the world shader's grain, as the palisade's logs have.
+  Windows and arrow slits have the alpha 251 (`kLamplit`), and the shader mixes them towards a warm
+  lamp's light as night falls, from the atmosphere's `lamplight`, which `Paint` raises from 0 by day
+  to 1 at night.
+- What stands still goes into the chunk it stands in, with the ground and the trees, which draws it
+  in the chunk's one draw call, culls it with the chunk and casts its shadow into the shadow map.
+  The ground round each building's foot is marked bare earth.
+- A house's storeys stack up, each over the ground floor jutting out past the one under it on the
+  ends of its joists, and a gabled roof is laid in courses of tiles, every other a shade darker.
+- A windmill's sails, the cloth of the flags and of the watchtowers' pennants, and the smoke from
+  the houses' chimneys move (`Movers`),
+  in a mesh that `Renderer::Animate` fills again each frame. The sails turn at the windmill's
+  `turns`, faster in a stronger wind. The cloth is a grid that flies out the way the wind blows,
+  easing round over a few seconds, ripples in a wave from the pole to its free end, faster in a
+  stronger wind, and hangs down the pole in a calm. A pennant narrows to its tip, and a flag's end
+  is cut into its tails. Smoke rises in low-poly puffs that swell, drift downwind and shrink away.
+- The stone wall's courses follow the ground along the wall's line, evened out over a few metres,
+  so that they rise and fall with the bank in long slopes, over a core of mortar that shows between
+  the blocks. Its lowest course reaches under where the bank falls away.
+
+The client builds them again with the land, so that saving `world.txtpb` while the client runs with
+`--watch` redraws them, as it does the palisade.
+
 ## The sky
 
 The sky is a ball around the camera, drawn first (`client/scenery/sky.h`), from the land's `sky` colour at
@@ -561,6 +598,8 @@ the atmosphere from it each frame.
 - At night stars come out on the sky ball, a few per cell of the sky seen from below, bright enough
   to bloom, twinkling at their own phases. Weather that covers the sky hides them.
 - The Crypt keeps its night and moon, with stars out when the mist allows.
+- The windows and arrow slits of a town's buildings light up warm from dusk to dawn
+  ([Buildings](#buildings)).
 - Day and night, in the Graphics settings, turns it off, fixing the land at its day.
 
 ## The weather

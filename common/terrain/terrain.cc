@@ -348,6 +348,25 @@ Terrain::Terrain(uint32_t seed, const IslandShape& shape)
       corners[j, i] = IslandHeight(seed, x, z, half_size(), shape);
     }
   }
+  for (const Footprint& given : shape.buildings) {
+    Footprint placed = given;
+    if (given.way >= 0) {
+      // Out the way, and across it to the right, looking out.
+      const float yaw =
+          std::numbers::pi_v<float> / 2.0f * static_cast<float>(given.way % 4);
+      const Place wall = WayIn(given.way);
+      placed.x = wall.x + given.x * std::cos(yaw) + given.z * std::sin(yaw);
+      placed.z = wall.z + given.x * std::sin(yaw) - given.z * std::cos(yaw);
+      placed.yaw = yaw + given.yaw;
+      placed.way = -1;
+    }
+    footprints_reach_ = std::max(
+        footprints_reach_,
+        std::max(std::abs(placed.x), std::abs(placed.z)) +
+            std::hypot(placed.half_x, placed.round ? 0.0f : placed.half_z) +
+            kBuildingRoom);
+    footprints_.push_back(placed);
+  }
   Plant();
   Scatter();
 }
@@ -609,7 +628,42 @@ float Terrain::RockReach(const Rock& rock) { return 0.42f * rock.size; }
 bool Terrain::Walkable(float x, float z) const {
   return std::abs(x) <= edge() && std::abs(z) <= edge() &&
          Height(x, z) >= kSeaLevel - shape_.wading && !InATree(x, z) &&
-         !OnABoulder(x, z);
+         !OnABoulder(x, z) && !InABuilding(x, z);
+}
+
+Place Terrain::WayIn(int way) const {
+  const float yaw =
+      std::numbers::pi_v<float> / 2.0f * static_cast<float>(way % 4);
+  const float out_x = std::sin(yaw);
+  const float out_z = -std::cos(yaw);
+  const float edge = TownEdge(out_x, out_z);
+  return {.x = edge * out_x, .z = edge * out_z};
+}
+
+bool Terrain::InABuilding(float x, float z) const {
+  if (std::abs(x) > footprints_reach_ || std::abs(z) > footprints_reach_) {
+    return false;
+  }
+  for (const Footprint& footprint : footprints_) {
+    const float dx = x - footprint.x;
+    const float dz = z - footprint.z;
+    if (footprint.round) {
+      if (std::hypot(dx, dz) < footprint.half_x + kBuildingRoom) {
+        return true;
+      }
+      continue;
+    }
+    // Across its front, and out of it, which faces the yaw.
+    const float across =
+        dx * std::cos(footprint.yaw) + dz * std::sin(footprint.yaw);
+    const float ahead =
+        dx * std::sin(footprint.yaw) - dz * std::cos(footprint.yaw);
+    if (std::abs(across) < footprint.half_x + kBuildingRoom &&
+        std::abs(ahead) < footprint.half_z + kBuildingRoom) {
+      return true;
+    }
+  }
+  return false;
 }
 
 bool Terrain::InATree(float x, float z) const {

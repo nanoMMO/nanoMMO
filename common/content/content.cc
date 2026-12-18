@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "absl/strings/str_cat.h"
+#include "common/content/buildings.h"
 #include "common/content/text.h"
 #include "common/terrain/lands.h"
 #include "google/protobuf/io/coded_stream.h"
@@ -130,6 +131,18 @@ absl::Status CheckContent(const Content& content) {
     if (!lands.contains(std::string(land))) {
       return absl::InvalidArgumentError(
           absl::StrCat("there's no land called ", land));
+    }
+  }
+  // An NPC stands clear of its town's buildings, where players can reach it.
+  for (const npcs::Spawn& spawn : content.npcs.spawns) {
+    for (int land = 0; land < content.world.lands_size(); ++land) {
+      if (content.world.lands(land).name() == spawn.land() &&
+          NearABuilding(LandOf(content.world, land).town(), spawn.x(),
+                        spawn.z(), Terrain::kBuildingRoom + 0.2f)) {
+        return absl::InvalidArgumentError(absl::StrCat(
+            "an NPC of kind ", spawn.kind(), " stands in a building in ",
+            spawn.land(), ", at ", spawn.x(), ", ", spawn.z()));
+      }
     }
   }
   // Each part moves with a joint of the rig, and starts and ends at one.

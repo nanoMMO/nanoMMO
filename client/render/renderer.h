@@ -35,6 +35,8 @@
 
 namespace nanommo {
 
+class Movers;
+
 class Renderer {
  public:
   explicit Renderer(const Content& content = Content());
@@ -250,6 +252,8 @@ class Renderer {
   std::vector<Chunk> chunks_;
   std::unique_ptr<Sea> sea_;
   std::unique_ptr<Fish> fish_;
+  /// The town's windmills' sails and its flags.
+  std::unique_ptr<Movers> movers_;
   /// The land, for the shadows to lie on.
   std::optional<Terrain> terrain_;
   std::unique_ptr<Characters> characters_;

@@ -8,10 +8,12 @@
 #include <vector>
 
 #include "client/render/triangles.h"
+#include "client/scenery/buildings.h"
 #include "client/scenery/campfires.h"
 #include "client/scenery/ground.h"
 #include "client/scenery/palisade.h"
 #include "client/scenery/rocks.h"
+#include "client/scenery/stone_wall.h"
 #include "common/terrain/lands.h"
 
 namespace nanommo {
@@ -72,8 +74,13 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
                RockTransform(rock, terrain), WHITE);
     }
   }
-  // And each piece of a wall with the ground it stands on.
-  for (const Piece& piece : Palisade(terrain, own.town())) {
+  // And each piece of a wall with the ground it stands on, of logs or of
+  // stone.
+  std::vector<Piece> walls = Palisade(terrain, own.town());
+  for (Piece& piece : StoneWall(terrain, own.town())) {
+    walls.push_back(std::move(piece));
+  }
+  for (const Piece& piece : walls) {
     // Earth dug up along the wall, round the feet of its logs.
     const float out = std::hypot(piece.at.x, piece.at.z);
     if (out > 0.0f) {
@@ -86,6 +93,17 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
     const int j =
         std::clamp(static_cast<int>((piece.at.z + terrain.half_size()) / size),
                    0, across - 1);
+    AddFaces(grid[j, i], piece.faces, MatrixIdentity(), WHITE);
+  }
+  // Each building, with earth worn bare round its foot.
+  const std::vector<Placed> placed = PlaceBuildings(terrain, own.town());
+  for (const Placed& building : placed) {
+    const Vector3& at = building.frame.origin;
+    mark({at.x, at.z}, {building.frame.right.x, building.frame.right.z},
+         2.0f * building.half_x + 1.6f, 2.0f * building.half_z + 1.6f, 0.55f);
+  }
+  for (const Piece& piece : BuildingPieces(placed, own.town())) {
+    const auto [j, i] = square(piece.at.x, piece.at.z);
     AddFaces(grid[j, i], piece.faces, MatrixIdentity(), WHITE);
   }
 

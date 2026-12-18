@@ -183,6 +183,8 @@ void Paint(Atmosphere& a, const world::Biome& biome, float night) {
   a.bounce = Scale({a.sunlight[0], a.sunlight[1] * 0.85f, a.sunlight[2] * 0.6f},
                    0.18f * day);
   a.rim = Scale(Mix(a.sunlight, a.sky, 0.3f), glow.rim() * (1.0f + 1.5f * low));
+  // The lamps go on in the windows as dusk falls.
+  a.lamplight = Smooth(0.1f, 0.6f, night);
   a.haze = glow.haze();
   a.haze_height = glow.has_haze_height() ? glow.haze_height() : 4.0f;
   a.bloom = glow.has_bloom() ? glow.bloom() : 0.25f;

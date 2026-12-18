@@ -120,6 +120,66 @@ lands {
     campfires { x: -11.5 z: 1.75 }
     campfires { x: 9.5 z: -7 }
     campfires { x: -6 z: -12.5 }
+    # A village round the square, clear of the four ways in, the gates and
+    # where the NPCs stand. A well by the square, a market stall and a flag,
+    # three houses, two of timber, one of them of two storeys, and one of
+    # stone with a hipped roof, and a watchtower by the wall at the north-east
+    # and at the north-west, one roofed and one open, with merlons round its
+    # top. Each building faces the square, in degrees clockwise from north.
+    buildings {
+      x: 5.5 z: 5
+      facing: 315
+      well {}
+    }
+    buildings {
+      x: -4.5 z: 11
+      facing: 0
+      stall {}
+    }
+    buildings {
+      x: -4 z: 4.5
+      flag { cloth: 0x2E6B3AFF band: 0xE8D9A8FF }
+    }
+    buildings {
+      x: 7.5 z: 11
+      facing: 0
+      house { storeys: 2 }
+    }
+    buildings {
+      x: 12.3 z: 6.8
+      facing: 270
+      house {
+        width: 4.4
+        depth: 3.6
+        timbered: false
+        hipped: true
+        walls: 0xBFB6A6FF
+        beams: 0xD8D0C0FF
+        roof: 0x5A6470FF
+        windows: 1
+      }
+    }
+    buildings {
+      x: -10 z: 9.5
+      facing: 45
+      house {
+        width: 4.4
+        depth: 3.8
+        pitch: 48
+        walls: 0xEDE3CBFF
+        roof: 0xA8874EFF
+        door: 0x3F5E78FF
+        chimney: 0
+      }
+    }
+    buildings {
+      x: 10.5 z: -10.5
+      tower { radius: 1.5 height: 7.5 }
+    }
+    buildings {
+      x: -12 z: -9
+      tower { radius: 1.5 height: 6 roof: 0 merlons: 9 pennant: 0x9E2E2EFF }
+    }
   }
   # Grey, with moss on their tops and earth at their feet.
   stones {

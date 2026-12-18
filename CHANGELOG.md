@@ -7,6 +7,36 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.42 (2026-12-18)
+
+A town in the world file can have buildings, which the client draws in code from a few numbers and
+colours each, as it draws the weapons, so that a short can build a village by saving the file while
+the client runs with `--watch`. Its wall can be a stone wall in place of the palisade. Players and
+monsters walk round the buildings, as the server and the client both read the footprints from the
+world file. The world file's checks change and the Meadows town is a village now, so this client and
+servers of 0.118.42 play together.
+
+- A building is a watchtower, a house, a well, a gatehouse, a windmill, a market stall or a flag,
+  at a place in the town and facing a compass bearing. A part it leaves out comes from the first of
+  its kind, and its sizes, counts, roof shapes and colours can each be changed, such as a house's
+  storeys, each jutting out past the one under it, its pitch, its hipped or gabled roof, its timber
+  frame or stone quoins and its windows, a tower's height and roof, or a windmill's sails
+  ([Town buildings](docs/world.md#town-buildings)).
+- A gatehouse at a way in stands where the wall crosses the way, as wide as the way, and the wall
+  stops inside its towers. Elsewhere it stands as an arch over a street.
+- The stone wall is laid in courses of blocks over mortar, which follow the bank along the wall,
+  with merlons along its top, moss on some blocks and a pier at each side of a way in.
+- A windmill's sails turn faster in a stronger wind, and the cloth of the flags and of the
+  watchtowers' and gatehouses' pennants flies the way the wind blows, ripples and hangs down in a
+  calm. Smoke from the houses' chimneys rises in puffs that swell and drift downwind.
+- Windows and arrow slits glow warm with lamplight from dusk to dawn, which the world shader gives
+  to colours with the alpha 251.
+- The Meadows town has a well, a market stall, a flag, three houses, one of them of two storeys,
+  and two watchtowers by the wall, clear of the ways in, the gates, the campfires and the NPCs.
+- The world file refuses a building of no kind, a size of 0, a count its kind can't draw, a
+  building past the wall, over the middle, on a gate, on a campfire or in another building, and the
+  content refuses an NPC standing in one.
+
 ## 0.118.41 (2026-12-18)
 
 Spears and other polearms, axes, hammers and maces, and staffs join the sword as weapons the client

@@ -18,6 +18,7 @@
 #include "client/render/glsl.h"
 #include "client/render/picking.h"
 #include "client/render/scene.h"
+#include "client/scenery/buildings.h"
 #include "client/scenery/sky.h"
 #include "client/scenery/towers.h"
 #include "common/content/text.h"
@@ -196,6 +197,8 @@ void SetAtmosphere(Shader shader, const Atmosphere& atmosphere) {
                  &atmosphere.haze_height, SHADER_UNIFORM_FLOAT);
   SetShaderValue(shader, GetShaderLocation(shader, "seaGlow"),
                  atmosphere.sea_glow.data(), SHADER_UNIFORM_VEC3);
+  SetShaderValue(shader, GetShaderLocation(shader, "lamplight"),
+                 &atmosphere.lamplight, SHADER_UNIFORM_FLOAT);
 }
 
 // The point lights nearest the eye, as many as the shader takes.
@@ -351,6 +354,9 @@ void Renderer::set_terrain(const Terrain& terrain, int land) {
   sky_dome_->Gather(terrain.seed());
   campfires_ = CampfireSpots(terrain, own.town());
   stones_ = CampfireCubes(campfires_);
+  movers_ = std::make_unique<Movers>(
+      BuildingMovers(PlaceBuildings(terrain, own.town()), own.town()),
+      cube_shader_);
 }
 
 void Renderer::set_figures(std::vector<Figure> figures) {
@@ -477,6 +483,9 @@ void Renderer::Animate(float seconds) {
   weather_->Update(seconds, shown, sky_.has_value() && showing_.weather,
                    camera_);
   shown_ = shown;
+  if (movers_) {
+    movers_->Update(seconds, {shown.wind_x(), shown.wind_z()});
+  }
   const Look look = LookOf(land_);
   atmosphere_ =
       sky_ ? AtmosphereUnder(land_, blend_.coming(), showing_, blend_.going())
@@ -518,6 +527,7 @@ void Renderer::UnloadTerrain() {
   UnloadChunks(chunks_);
   sea_.reset();
   fish_.reset();
+  movers_.reset();
 }
 
 void Renderer::DrawCounted(const Mesh& mesh, const Material& material,
@@ -571,6 +581,10 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
   }
   if (fish_ && fish_->triangles() > 0) {
     fish_->Draw();
+    ++work_.shadow_draws;
+  }
+  if (movers_ && movers_->triangles() > 0) {
+    movers_->Draw();
     ++work_.shadow_draws;
   }
   // Posed as they're about to be drawn, by the same shaders, so that a
@@ -698,6 +712,11 @@ void Renderer::Draw() const {
     fish_->Draw();
     ++work_.draws;
     work_.triangles += fish_->triangles();
+  }
+  if (movers_ && movers_->triangles() > 0) {
+    movers_->Draw();
+    ++work_.draws;
+    work_.triangles += movers_->triangles();
   }
   // The shadows are see-through, and lie on the ground, so they go after
   // what's solid, without hiding what's behind them from what comes next.

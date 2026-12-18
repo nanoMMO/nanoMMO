@@ -71,7 +71,9 @@ look at a land.
 | `town.bank_low`, `town.bank_rise` | m | none | terrain | the bank under the wall, low where noise is low, rising by about `bank_rise` where it is high |
 | `town.way_in` | m | none | terrain, client | the width of each of the four ways in, at the quarters |
 | `town.palisade` | | none | client | the wall's kind, logs in bundles of `bundle`, `stake_gap` apart, leaning `lean` and fanning `fan` radians, `stake` tall |
+| `town.stone_wall` | | none | client | the other kind of wall, courses of stone blocks with merlons along the top ([Town buildings](#town-buildings)) |
 | `town.campfires` | places | none | client | campfires inside the wall |
+| `town.buildings` | | none | terrain, client | houses, watchtowers, wells, gatehouses, windmills, market stalls and flags inside the wall, which players and monsters walk round ([Town buildings](#town-buildings)) |
 | `trees.tall`, `trees.giants` | share | 0.08, 0.01 | terrain | the shares of trees that grow tall and into giants, outside an old wood |
 | `trees.lowest`, `trees.highest` | m | 1, 11 | terrain | the heights trees grow between, above the beach and below the rock |
 | `trees.size`, `trees.tall_size`, `trees.giant_size` | times a usual tree | 1.15 + 0.7, 2.1 + 0.8, 3.5 + 2.5 | terrain | `smallest` and `spread`, as a die rolls them. A tree at least `giant_size.smallest` keeps 1.5 m of room round its trunk |
@@ -102,6 +104,65 @@ trees, rocks and clearing, comes from the defaults.
 ```protobuf
 --8<-- "data/world.txtpb:ashlands"
 ```
+
+## Town buildings
+
+A town's wall is a `palisade` or a `stone_wall`, and its `buildings` stand inside it, each at `x`,
+`z` with its front facing `facing` degrees clockwise from north, as a compass reads them, and of one
+kind, written as the kind's block, such as `house {}`. The client draws each from a few numbers and
+colours ([Buildings](graphics.md#buildings)), and a number a building leaves out comes from the
+first building of its kind, as an item's sword does. Colours are 0xRRGGBBAA and lengths are in
+metres.
+
+```protobuf
+buildings {
+  x: 12.3 z: 6.8
+  facing: 270
+  house { width: 4.4 depth: 3.6 timbered: false hipped: true roof: 0x5A6470FF }
+}
+```
+
+`ShapeOf` gives the terrain each building's footprint (`IslandShape::buildings`), a circle for a
+watchtower, a well, a windmill and a flag's pole, a rectangle for a house and a stall, and the two
+towers of a gatehouse with its passage open. `Terrain::Walkable` turns players away within 0.3 m of
+a footprint (`Terrain::kBuildingRoom`), so that the server, the client's prediction, the paths that
+walks follow and the monsters' camps all go round them as they do round a tree. A gatehouse at one
+of the town's ways in stands where the wall crosses the way (`Terrain::WayIn`), facing out, with a
+passage as wide as the way, and the wall, of either kind, stops inside its towers (`WallStops`).
+
+| Kind | Field | Default | Meaning |
+|---|---|---|---|
+| `stone_wall` | `height`, `thickness` | 2.6, 1 | how tall it stands to its walkway, without its merlons, and how thick it is |
+| | `course`, `block` | 0.42, 0.85 | how tall each course of blocks is and about how long a block is, each course half a block on from the one under it |
+| | `merlon`, `merlon_length`, `crenel` | 0.6, 0.8, 0.55 | how tall the merlons along the outer side of the top are, or 0 for a flat top, how long each is, and the gaps between them |
+| | `piers` | 0.9 | how much taller than the wall a square pier at each side of a way in stands, or 0 for none |
+| | `stone`, `mortar`, `moss`, `moss_share` | grey, dark grey, green, 0.2 | the blocks' colour, each a little lighter or darker, the mortar between them, and the moss on about `moss_share` of them, more near the foot |
+| `tower` | `height`, `radius`, `taper` | 7, 1.8, 0.12 | a round watchtower's shaft to its parapet, its radius at the foot, and how much narrower it is at the top |
+| | `sides`, `slits`, `merlons` | 10, 4, 10 | its sides round, from 5 to 32, the arrow slits up its shaft, and the merlons round its parapet, 0 for a plain parapet |
+| | `roof`, `overhang` | 2.6, 0.45 | how tall the cone of a roof on four posts over the parapet is, 0 for an open top, and how far the eaves reach out |
+| | `stone`, `roof_color`, `wood`, `pennant` | grey, red, brown, gold | its colours, and its pennant's, 0 for none |
+| `house` | `width`, `depth`, `height` | 5, 4, 2.6 | its front's width, its depth and its walls' height to the eaves |
+| | `pitch`, `overhang`, `hipped` | 42, 0.4, false | the roof's pitch in degrees, from 10 to 70, how far it reaches past the walls, and whether it slopes down to all four sides or has a gable at each end |
+| | `timbered`, `windows`, `chimney` | true, 2, 0.8 | dark beams over the walls or stone quoins at the corners, the windows on the front either side of the door, as many on the back and one on each end, and how far the chimney rises past the ridge, 0 for none |
+| | `storeys`, `jetty` | 1, 0.3 | its storeys, from 1 to 4, each about `height` tall, and how far each over the ground floor juts out past the one under it |
+| | `walls`, `beams`, `roof`, `door`, `glass`, `smoke` | cream, dark brown, red-brown, brown, dark blue, pale grey | its colours, the beams' being the quoins' on a stone house, the windows' by day, which are lit from inside at night, and the chimney's smoke, 0 for none |
+| `well` | `radius`, `height`, `roof` | 0.9, 0.8, 2.3 | the ring of stones, its height, and how high the ridge of the roof on two posts is over it, 0 for no roof, posts or winch |
+| | `stone`, `roof_color`, `wood`, `water`, `bucket` | | its colours |
+| `gatehouse` | `way` | `NONE` | `NORTH`, `EAST`, `SOUTH` or `WEST` for one of the town's ways in, or `NONE` to stand at its building's place, as an arch over a street |
+| | `span`, `height`, `arch` | 3.5, 5.2, 3.4 | the passage's width away from a way in, the towers' height, and the arch's height at its top, lower than the towers |
+| | `tower`, `depth`, `roof` | 2.4, 3.2, 2.2 | each tower's width, the depth from front to back, and the pyramid roofs on the towers, 0 for merlons |
+| | `stone`, `roof_color`, `portcullis`, `pennant` | | its colours, the portcullis 0 for none, and the pennants on its roofs, 0 for none |
+| `windmill` | `height`, `radius`, `taper`, `sides` | 7, 2.2, 0.35, 8 | the tower to its cap, its radius at the foot, how much narrower it is at the top, and its sides round |
+| | `sails`, `sail_length`, `sail_width`, `turns` | 4, 5, 1.1, 8 | its sails, from 2 to 8, their size, and how many turns they make in a minute in a light wind |
+| | `body`, `cap`, `wood`, `cloth` | white, brown, brown, cream | its colours |
+| `stall` | `width`, `depth`, `height`, `stripes` | 2.8, 1.8, 2.4, 6 | the market stall's size, its awning's height at the front, and its awning's stripes |
+| | `awning`, `stripe`, `wood`, `goods` | red, cream, brown, red, green and orange | its colours, and the goods in its crates, a crate for each colour, up to 16 |
+| `flag` | `height`, `fly`, `drop`, `tails` | 6, 1.6, 0.9, 2 | the pole's height, how far the cloth flies and hangs, and how many tails its end is cut into, from 1 to 8 |
+| | `cloth`, `band`, `pole` | blue, gold, brown | its colours, the band along the cloth's edges 0 for none |
+
+The Meadows town has a well by the square, a market stall and a flag, three houses, one of them of
+stone with a hipped roof, and two watchtowers by the wall to the north-east and north-west, clear of
+the four ways in, the gates, the campfires and the NPCs.
 
 ## Biomes
 
@@ -158,9 +219,10 @@ the terrain, server and client tests, the fuzzer and the client bench build.
 | Cinema (`tools/cinema`) | the content it reads, or `ReadWorld` for `heights` and `scout` |
 | Tests, fuzzer, client bench | `PlainShape`, or `ShapeOf` for a land's own island |
 
-The client reads the rest of a land's entry when it builds the land's meshes. `Palisade` and
-`CampfireSpots` take the entry's `town`, and `StonesOf` turns its `stones` into the colours
-`GrowRock` takes.
+The client reads the rest of a land's entry when it builds the land's meshes. `Palisade`,
+`StoneWall`, `PlaceBuildings` and `CampfireSpots` take the entry's `town`, and `StonesOf` turns its
+`stones` into the colours `GrowRock` takes. `Filled` (`common/content/buildings.h`) gives a building
+or a stone wall with its kind's defaults, for the client, the footprints and the checks alike.
 
 The numbers keep the arithmetic that produced the island before the file existed, so that a value
 written as the old literal parses to the same float and the island comes out bit for bit the same.
@@ -184,6 +246,16 @@ The terrain test pins a fingerprint of the round island's heights and trees.
 - Tall trees and giants that add up to more than all of a land's trees, or of its old wood's.
 - A campfire where the lake can be, at whatever angle a seed puts it, or outside the town's wall at
   its nearest.
+- A stone wall with a size of 0, apart from `merlon` and `piers`, or a `moss_share` over 1.
+- A building of no kind, a size of 0 where its kind needs one, such as a house's `width` (a roof,
+  an overhang, a chimney or a taper can be 0), a count outside its kind's range, a house's `pitch`
+  outside 10 to 70 degrees, a taper of 1 or more, or a gatehouse's arch as tall as its towers.
+- A building in a land without a town, or reaching past the town's wall at its nearest, a gatehouse
+  at a way in of a town without ways in or where another gatehouse stands, and a building over the
+  middle, where players start, within 4 m of a gate's middle, within 1.2 m of a campfire, or in
+  another building. A gatehouse at a way in counts as covering the way from the wall's nearest to
+  its furthest, wherever a seed puts the wall.
+- An NPC that stands in a building (`CheckContent`, as the NPCs are in a file of their own).
 - A town whose wall bulges in to the middle, or a palisade without logs in its bundles or a gap
   between them.
 - A town whose wall reaches the lake's beach, wherever a seed puts the lake.
