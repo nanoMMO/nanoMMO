@@ -87,7 +87,8 @@ struct Leg {
   int ball = -1;
   int tip = -1;
   float side = 1.0f;
-  bool backward = false;
+  // The way the knee points, in the figure's axes, on this leg's side.
+  Vector3 bend{0.0f, 0.0f, 1.0f};
   float walk_lands = 0.0f;
   float run_lands = 0.0f;
 };
@@ -118,17 +119,22 @@ class Poser {
     for (std::size_t i = 0; i < legs.size(); ++i) {
       const rig::Leg& leg = legs[i];
       const int hip = Bone(leg.hip());
-      legs_.push_back(
-          {.hip = hip,
-           .knee = Bone(leg.knee()),
-           .ankle = Bone(leg.ankle()),
-           .ball = leg.ball().empty() ? -1 : Bone(leg.ball()),
-           .tip = leg.tip().empty() ? -1 : Bone(leg.tip()),
-           // On the side of the middle its hip is.
-           .side = hip >= 0 && rest_[hip].translation.x < 0.0f ? -1.0f : 1.0f,
-           .backward = leg.backward(),
-           .walk_lands = Lands(rig.walk(), i),
-           .run_lands = Lands(rig.run(), i)});
+      // On the side of the middle its hip is.
+      const float side =
+          hip >= 0 && rest_[hip].translation.x < 0.0f ? -1.0f : 1.0f;
+      const Vector3 bend =
+          leg.has_bend() ? Vector3Normalize({side * leg.bend().x(),
+                                             leg.bend().y(), leg.bend().z()})
+                         : Vector3{0.0f, 0.0f, leg.backward() ? -1.0f : 1.0f};
+      legs_.push_back({.hip = hip,
+                       .knee = Bone(leg.knee()),
+                       .ankle = Bone(leg.ankle()),
+                       .ball = leg.ball().empty() ? -1 : Bone(leg.ball()),
+                       .tip = leg.tip().empty() ? -1 : Bone(leg.tip()),
+                       .side = side,
+                       .bend = bend,
+                       .walk_lands = Lands(rig.walk(), i),
+                       .run_lands = Lands(rig.run(), i)});
     }
     skills::Move stance;
     *stance.add_keys() = rig.stance();
@@ -189,10 +195,10 @@ class Poser {
     const float thigh = Vector3Distance(rest_hip, rest_knee);
     const float shin = Vector3Distance(rest_knee, rest_ankle);
     const Vector3 front = Vector3RotateByQuaternion({0.0f, 0.0f, 1.0f}, yaw);
-    // The knee bends forward, or an elbow back, in the plane of the hip, the
-    // ankle and the way the foot points, as far as the two bones' lengths
-    // say.
-    const Vector3 bends = leg.backward ? Vector3Negate(front) : front;
+    // The knee bends forward, an elbow back, or a scorpion's knee up and out,
+    // in the plane of the hip, the ankle and the way the knee points, turned
+    // as the foot is, as far as the two bones' lengths say.
+    const Vector3 bends = Vector3RotateByQuaternion(leg.bend, yaw);
     const Vector3 gap = Vector3Subtract(ankle, hip);
     // Past most of the leg's length, the foot falls a little short, more so
     // the further it is, so the knee straightens smoothly rather than snap.

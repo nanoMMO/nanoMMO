@@ -8,7 +8,7 @@ name its schema for editors and tools that check text protos and complete their 
 | File | Schema | Holds | Page |
 |---|---|---|---|
 | `world.txtpb` | `world.proto` | the lands, their gates and islands, and the biomes they look, sound and feel like, with their fish and catches | [The world file](world.md) |
-| `monsters.txtpb` | `monsters.proto` | 10 kinds of monster, fixed homes, camps, the skeletons' and the cat's bodies, and the cat's rig | [Monsters](monsters.md) |
+| `monsters.txtpb` | `monsters.proto` | 13 kinds of monster, fixed homes, camps, the bodies they are drawn with, and the rigs of the cat, the scorpion, the salamander and the hound | [Monsters](monsters.md) |
 | `npcs.txtpb` | `npcs.proto` | 9 kinds of NPC, where each NPC stands | [NPCs](npcs.md) |
 | `items.txtpb` | `items.proto` | 22 items, the kit (`starting`), `retired` ids | [Items](items.md) |
 | `skills.txtpb` | `skills.proto` | 20 skills, `starting`, `attack`, the poses of `fishing` | [Skills](skills.md) |

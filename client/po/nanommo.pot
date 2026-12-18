@@ -3152,6 +3152,24 @@ msgctxt "skill 24"
 msgid "Pounce"
 msgstr ""
 
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 25"
+msgid "Sting"
+msgstr ""
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 26"
+msgid "Ember Bite"
+msgstr ""
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 27"
+msgid "Grave Bite"
+msgstr ""
+
 #. A part of the skills players design, a shape, an element or a modifier.
 #: data/skills.txtpb
 msgctxt "part 1"
@@ -3366,6 +3384,24 @@ msgstr ""
 #: data/monsters.txtpb
 msgctxt "monster 10"
 msgid "Wildcat"
+msgstr ""
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 11"
+msgid "Cinder Scorpion"
+msgstr ""
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 12"
+msgid "Ember Salamander"
+msgstr ""
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 13"
+msgid "Bone Hound"
 msgstr ""
 
 #. An NPC's name.

@@ -76,6 +76,24 @@ teaches it.
 --8<-- "data/skills.txtpb:pounce"
 ```
 
+Each land with monsters has creatures of its own on rigs of their own. Cinder Scorpions scuttle over
+the Ashlands on eight legs, their knees up and out, and strike with the sting over their backs.
+Ember Salamanders trot through the Ashlands too, low on legs out to the sides, swinging their bodies
+and tails in a wave as they go, with lava glowing through the cracks of their backs. In the Crypt,
+Bone Hounds prowl as old bones with a cold light in their skulls, and gallop after a player faster
+than the player runs.
+
+| Kind | Land | Rig | Legs | Swing |
+|---|---|---|---|---|
+| Wildcat | Meadows | `cat` | 4, a cat's walk and gallop | Pounce |
+| Cinder Scorpion | Ashlands | `scorpion` | 8, in a wave from the back legs to the front | Sting |
+| Ember Salamander | Ashlands | `salamander` | 4, out to the sides, in a trot | Ember Bite |
+| Bone Hound | Crypt | `hound` | 4, a prowl and a gallop with its jaws open | Grave Bite |
+
+```protobuf
+--8<-- "data/monsters.txtpb:scorpion-rig"
+```
+
 A new creature needs a rig, a body on it, a kind whose look names the body, and a camp or a spawn
 to put it in a land, while a skill of its own gives it a swing that suits its shape. The client
 loads them again as the files are saved with `--watch` ([Content](content.md#changing-the-content)).

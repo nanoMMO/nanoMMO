@@ -3250,6 +3250,24 @@ msgctxt "skill 24"
 msgid "Pounce"
 msgstr "Salt asupra prăzii"
 
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 25"
+msgid "Sting"
+msgstr "Înțepătură"
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 26"
+msgid "Ember Bite"
+msgstr "Mușcătură de jar"
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 27"
+msgid "Grave Bite"
+msgstr "Mușcătură de mormânt"
+
 #. A part of the skills players design, a shape, an element or a modifier.
 #: data/skills.txtpb
 msgctxt "part 1"
@@ -3474,6 +3492,24 @@ msgstr "Izbitură de pânză"
 msgctxt "monster 10"
 msgid "Wildcat"
 msgstr "Pisică sălbatică"
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 11"
+msgid "Cinder Scorpion"
+msgstr "Scorpion de cenușă"
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 12"
+msgid "Ember Salamander"
+msgstr "Salamandră de jar"
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 13"
+msgid "Bone Hound"
+msgstr "Copoi de oase"
 
 #. An NPC's name.
 #: data/npcs.txtpb

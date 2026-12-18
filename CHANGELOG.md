@@ -7,6 +7,27 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.44 (2026-12-18)
+
+Each land with monsters has creatures of its own now, made in the content on rigs of their own, with
+the Cinder Scorpion and the Ember Salamander in the Ashlands and the Bone Hound in the Crypt beside
+the Meadows' Wildcat ([Monsters](docs/monsters.md#creatures-on-their-own-rigs)). The content hash
+covers their rigs and bodies, so this client and servers of 0.118.44 play together.
+
+- A leg can say which way its knee points, as `bend` in the figure's axes, which a scorpion's eight
+  legs and a salamander's four point up and out, their twins on the right out to the right.
+- The Cinder Scorpion scuttles on eight legs in a wave from the back legs to the front, holds its
+  pincers out and strikes with the sting over its back, flipping onto its back as it dies.
+- The Ember Salamander trots low on legs out to the sides, swinging its body and tail from side to
+  side in a wave, with lava glowing through the cracks along its back, and bites with its body
+  behind it.
+- The Bone Hound prowls as old bones with a cold light in its skull and between its ribs, clacks its
+  jaw as it looks about, and gallops after a player faster than they run, its jaws open, to bite.
+- The content checks refuse a leg whose `bend` points no way at all, and the client's tests walk
+  each monster rig to check that its feet stay where they land and its knees bend the way their legs
+  say.
+- The new creatures and their swings have Romanian names.
+
 ## 0.118.43 (2026-12-18)
 
 A monster can stand on a rig of its own shape, with its own legs, gaits, idle and death, all in the

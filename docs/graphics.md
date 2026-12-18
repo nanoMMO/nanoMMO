@@ -68,8 +68,10 @@ in the repo.
   rig, such as the Wildcat's, has more legs, which land when its gait's `lands` say, as shares of
   the cycle, such as the hind legs at 0 and 0.5 and the front legs at 0.25 and 0.75, a cat's walk.
   Without them, a leg lands half a cycle after the one before. A `backward` leg bends the other way,
-  as the elbow of a cat's front leg does, and a gait's `move` loops over its cycle, on top of the
-  numbers, which sways a tail as the cat walks.
+  as the elbow of a cat's front leg does, and a leg's `bend` points its knee where it says, such as
+  up and out on the scorpion's eight legs and the salamander's four, its twin's out to the right. A
+  gait's `move` loops over its cycle, on top of the numbers, which sways a tail as the cat walks and
+  swings the salamander's body from side to side.
 - On load the client bakes the motions at 60 frames a second into raylib clips, played and blended
   like a model's. A monster stands at its look's `height`, scaled from its rig's, and plays its walk
   and run faster or slower to keep its feet still on the ground at its kind's speeds.

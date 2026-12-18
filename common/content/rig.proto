@@ -113,6 +113,10 @@ message Leg {
   // Its knee points back, as an elbow does, such as on a cat's front leg,
   // where a person's points forward.
   bool backward = 7;
+  // The way its knee points, in the figure's axes, such as { x: 1 y: 2 } up
+  // and out for a scorpion's leg on the left, whose twin on the right points
+  // out to the right. Without it, forward, or back when the leg is backward.
+  figures.Offset bend = 8;
 }
 
 // The skeleton every person is built on, and how it moves. The client builds

@@ -452,6 +452,11 @@ TEST(Content, RefusesLegsThatDontAddUp) {
             "the walk's move turns a bone Wing the rig doesn't have");
   EXPECT_EQ(refused(absl::StrCat(kJoints, kLeg, kGaits, "height: -1")),
             "the rig is -1 m tall");
+  EXPECT_EQ(refused(absl::StrCat(kJoints,
+                                 "legs { hip: \"LeftUpLeg\" knee: \"LeftLeg\" "
+                                 "ankle: \"LeftFoot\" bend {} } ",
+                                 kGaits)),
+            "the leg from LeftUpLeg bends its knee no way at all");
 }
 
 TEST(Content, ReadsTheCatsRig) {
@@ -473,6 +478,24 @@ TEST(Content, ReadsTheCatsRig) {
   EXPECT_FALSE(legs[1].backward());
   EXPECT_TRUE(legs[3].backward());
   EXPECT_EQ(cat.walk().lands_size(), 4);
+  // The scorpion's rig walks on eight legs, whose knees point up and out.
+  const nanommo::rig::Rig& scorpion = content.monsters.rigs.at("scorpion");
+  const std::vector<nanommo::rig::Leg> eight = nanommo::Legs(scorpion);
+  ASSERT_EQ(eight.size(), 8u);
+  EXPECT_EQ(eight[7].hip(), "RightLeg4");
+  EXPECT_GT(eight[7].bend().y(), 0.0f);
+  // And each land with monsters has a creature on a rig of its own.
+  for (const std::string land : {"Meadows", "Ashlands", "Crypt"}) {
+    EXPECT_TRUE(std::ranges::any_of(
+        content.monsters.camps,
+        [&](const nanommo::monsters::Camps& camp) {
+          const auto body = content.monsters.bodies.find(
+              content.monsters.kinds.at(camp.kind()).look().body());
+          return camp.land() == land && body != content.monsters.bodies.end() &&
+                 !body->second.rig().empty();
+        }))
+        << land;
+  }
   // It goes faster than the players' rig as it chases them.
   EXPECT_GT(wildcat.fight().run_speed(), content.rig.run().speed());
 }

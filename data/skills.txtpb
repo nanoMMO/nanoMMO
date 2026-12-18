@@ -2290,6 +2290,145 @@ skills {
   }
 }
 # --8<-- [end:pounce]
+# --8<-- [start:sting]
+# The cinder scorpion's swing, which no player learns. It raises its
+# pincers and draws its tail back, then drives the sting down over its
+# head onto its prey as the blow lands.
+skills {
+  id: 25
+  name: "Sting"
+  level: 1
+  effect {
+    cast_ms: 1300
+    hit_ms: 720
+    reach: 1.6
+  }
+  look {
+    icon: 0xF71E
+    move {
+      keys { at_ms: 0 }
+      keys {
+        at_ms: 450
+        ease: GATHER
+        turns { bone: "Tail1" pitch: -15 }
+        turns { bone: "Tail4" pitch: 12 }
+        turns { bone: "Tail5" pitch: 15 }
+        turns { bone: "LeftPincer" pitch: -20 yaw: 15 }
+        turns { bone: "RightPincer" pitch: -20 yaw: -15 }
+        turns { bone: "LeftClaw" yaw: 25 }
+        turns { bone: "RightClaw" yaw: -25 }
+        lift: 0.03
+      }
+      keys {
+        at_ms: 620
+        ease: SNAP
+        turns { bone: "Tail1" pitch: 40 }
+        turns { bone: "Tail2" pitch: 20 }
+        turns { bone: "Tail4" pitch: -20 }
+        turns { bone: "Tail5" pitch: -25 }
+        turns { joint: HIPS pitch: -6 }
+        turns { bone: "LeftPincer" pitch: 5 yaw: -10 }
+        turns { bone: "RightPincer" pitch: 5 yaw: 10 }
+        turns { bone: "LeftClaw" yaw: -10 }
+        turns { bone: "RightClaw" yaw: 10 }
+        ahead: 0.08
+      }
+      keys {
+        at_ms: 720
+        ease: SNAP
+        turns { bone: "Tail1" pitch: 45 }
+        turns { bone: "Tail2" pitch: 24 }
+        turns { bone: "Tail4" pitch: -24 }
+        turns { bone: "Tail5" pitch: -30 }
+        turns { joint: HIPS pitch: -8 }
+        turns { bone: "LeftClaw" yaw: -10 }
+        turns { bone: "RightClaw" yaw: 10 }
+        ahead: 0.1
+      }
+      keys { at_ms: 1300 }
+    }
+  }
+}
+# --8<-- [end:sting]
+# --8<-- [start:ember-bite]
+# The ember salamander's swing, which no player learns. It rears its
+# head and snaps forward with its whole body behind it.
+skills {
+  id: 26
+  name: "Ember Bite"
+  level: 1
+  effect {
+    cast_ms: 1000
+    hit_ms: 520
+    reach: 1.4
+  }
+  look {
+    icon: 0xF46A
+    move {
+      keys { at_ms: 0 }
+      keys {
+        at_ms: 350
+        ease: GATHER
+        turns { joint: HEAD pitch: -25 }
+        turns { joint: CHEST pitch: -10 }
+        turns { bone: "Tail2" yaw: 25 }
+        turns { bone: "Tail3" yaw: 25 }
+        lift: 0.02
+      }
+      keys {
+        at_ms: 520
+        ease: SNAP
+        turns { joint: HEAD pitch: 15 }
+        turns { joint: CHEST pitch: 8 }
+        turns { bone: "Tail2" yaw: -15 }
+        turns { bone: "Tail3" yaw: -20 }
+        ahead: 0.15
+      }
+      keys { at_ms: 1000 }
+    }
+  }
+}
+# --8<-- [end:ember-bite]
+# --8<-- [start:grave-bite]
+# The bone hound's swing, which no player learns. It lowers its head with
+# its jaws wide, lunges and snaps them shut as the blow lands.
+skills {
+  id: 27
+  name: "Grave Bite"
+  level: 1
+  effect {
+    cast_ms: 1000
+    hit_ms: 450
+    reach: 1.5
+  }
+  look {
+    icon: 0xF6D3
+    move {
+      keys { at_ms: 0 }
+      keys {
+        at_ms: 300
+        ease: GATHER
+        turns { joint: HEAD pitch: 20 }
+        turns { bone: "Jaw" pitch: -35 }
+        turns { joint: HIPS pitch: 4 }
+        turns { bone: "Tail1" pitch: 20 }
+        lift: -0.05
+      }
+      keys {
+        at_ms: 450
+        ease: SNAP
+        turns { joint: HEAD pitch: -10 }
+        turns { bone: "Jaw" }
+        turns { joint: HIPS pitch: -8 }
+        turns { bone: "Tail1" pitch: 5 }
+        lift: 0.06
+        ahead: 0.4
+      }
+      keys { at_ms: 1000 }
+    }
+  }
+}
+# --8<-- [end:grave-bite]
 
 # The parts players design skills from, a shape, an element and a modifier or
 # none. A shape's fx take the colour of the element they're designed with.

@@ -95,6 +95,11 @@ absl::Status CheckLeg(const rig::Leg& leg,
     return absl::InvalidArgumentError(absl::StrCat(
         "the leg from ", leg.hip(), " has the tip of its toes without a ball"));
   }
+  if (leg.has_bend() && leg.bend().x() == 0.0f && leg.bend().y() == 0.0f &&
+      leg.bend().z() == 0.0f) {
+    return absl::InvalidArgumentError(absl::StrCat(
+        "the leg from ", leg.hip(), " bends its knee no way at all"));
+  }
   return absl::OkStatus();
 }
 

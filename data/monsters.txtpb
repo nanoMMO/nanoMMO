@@ -469,6 +469,97 @@ kinds {
   gold { min: 1 max: 6 }
 }
 # --8<-- [end:wildcat]
+# --8<-- [start:cinder-scorpion]
+# A scorpion as long as a person is tall, which scuttles over the ash on
+# eight legs and strikes with the sting over its back.
+kinds {
+  id: 11
+  name: "Cinder Scorpion"
+  level: 3
+  max_health: 110
+  experience: 110
+  fight {
+    damage: 10
+    swing_ms: 1300
+    hit_ms: 720
+    reach: 1.6
+    sight: 4
+    leash: 6
+    wander: 4
+    walk_speed: 1.4
+    run_speed: 3.4
+  }
+  look {
+    body: "scorpion"
+    height: 1.3
+    swing: 25
+  }
+  loot { item: 21 chance: 0.15 }
+  loot { item: 2 chance: 0.25 }
+  gold { min: 2 max: 9 }
+}
+# --8<-- [end:cinder-scorpion]
+# --8<-- [start:ember-salamander]
+# A salamander the length of a horse, black as cooled lava, which trots
+# through the Ashlands swinging its body and bites with a mouth of fire.
+kinds {
+  id: 12
+  name: "Ember Salamander"
+  level: 3
+  max_health: 90
+  experience: 95
+  fight {
+    damage: 9
+    swing_ms: 1000
+    hit_ms: 520
+    reach: 1.4
+    sight: 4
+    leash: 6
+    wander: 5
+    walk_speed: 1.1
+    run_speed: 3.2
+  }
+  look {
+    body: "salamander"
+    height: 0.6
+    swing: 26
+  }
+  loot { item: 21 chance: 0.2 }
+  loot { item: 14 chance: 0.3 }
+  gold { min: 2 max: 8 }
+}
+# --8<-- [end:ember-salamander]
+# --8<-- [start:bone-hound]
+# The bones of a hound that still hunts the Crypt, a cold light in its
+# skull, which runs a player down faster than they run.
+kinds {
+  id: 13
+  name: "Bone Hound"
+  level: 4
+  max_health: 120
+  experience: 140
+  fight {
+    damage: 12
+    swing_ms: 1000
+    hit_ms: 450
+    reach: 1.5
+    sight: 5
+    leash: 7
+    wander: 5
+    walk_speed: 1.5
+    run_speed: 4.0
+  }
+  look {
+    body: "hound"
+    height: 1.1
+    swing: 27
+  }
+  loot { item: 3 min: 1 max: 3 chance: 0.6 }
+  loot { item: 22 chance: 0.1 }
+  loot { item: 15 chance: 0.15 }
+  gold { min: 3 max: 11 }
+}
+# --8<-- [end:bone-hound]
 
 # --8<-- [start:homes]
 spawns { kind: 2 land: "Ashlands" x: -3.5 z: -3 }
@@ -486,6 +577,9 @@ camps { kind: 2 land: "Ashlands" count: 40 }
 camps { kind: 3 land: "Crypt" count: 24 }
 camps { kind: 8 land: "Meadows" count: 16 }
 camps { kind: 10 land: "Meadows" count: 12 }
+camps { kind: 11 land: "Ashlands" count: 10 }
+camps { kind: 12 land: "Ashlands" count: 10 }
+camps { kind: 13 land: "Crypt" count: 10 }
 # --8<-- [end:homes]
 
 # The skeletons' body, on the players' rig, which walks, runs and falls as
@@ -1496,3 +1590,653 @@ bodies {
   }
 }
 # --8<-- [end:cat-body]
+# --8<-- [start:scorpion-rig]
+# The skeleton of a scorpion, low on eight legs, with a pair of pincers
+# held out in front and a tail of five joints that curls up over its back
+# to the sting. Its knees point up and out, as a spider's do.
+rigs {
+  name: "scorpion"
+  height: 0.58
+  joints { name: "Hips" at { y: 0.15 z: -0.1 } }
+  joints { name: "Spine" parent: "Hips" at { y: 0.16 z: 0.02 } }
+  joints { name: "Spine2" parent: "Spine" at { y: 0.16 z: 0.13 } }
+  joints { name: "Head" parent: "Spine2" at { y: 0.155 z: 0.22 } }
+  joints { name: "Tail1" parent: "Hips" at { y: 0.17 z: -0.22 } }
+  joints { name: "Tail2" parent: "Tail1" at { y: 0.25 z: -0.31 } }
+  joints { name: "Tail3" parent: "Tail2" at { y: 0.36 z: -0.36 } }
+  joints { name: "Tail4" parent: "Tail3" at { y: 0.48 z: -0.34 } }
+  joints { name: "Tail5" parent: "Tail4" at { y: 0.56 z: -0.26 } }
+  joints { name: "Sting" parent: "Tail5" at { y: 0.57 z: -0.15 } }
+  joints { name: "StingTip" parent: "Sting" at { y: 0.5 z: -0.08 } }
+  joints { name: "LeftPincer" parent: "Spine2" at { x: 0.06 y: 0.15 z: 0.2 } mirrored: true }
+  joints { name: "LeftPincerArm" parent: "LeftPincer" at { x: 0.17 y: 0.17 z: 0.26 } mirrored: true }
+  joints { name: "LeftClaw" parent: "LeftPincerArm" at { x: 0.15 y: 0.16 z: 0.38 } mirrored: true }
+  joints { name: "LeftClawTip" parent: "LeftClaw" at { x: 0.11 y: 0.15 z: 0.5 } mirrored: true }
+  joints { name: "LeftLeg1" parent: "Spine2" at { x: 0.06 y: 0.14 z: 0.14 } mirrored: true }
+  joints { name: "LeftKnee1" parent: "LeftLeg1" at { x: 0.15 y: 0.23 z: 0.19 } mirrored: true }
+  joints { name: "LeftFoot1" parent: "LeftKnee1" at { x: 0.24 y: 0.015 z: 0.27 } mirrored: true }
+  joints { name: "LeftLeg2" parent: "Spine2" at { x: 0.07 y: 0.14 z: 0.08 } mirrored: true }
+  joints { name: "LeftKnee2" parent: "LeftLeg2" at { x: 0.17 y: 0.24 z: 0.1 } mirrored: true }
+  joints { name: "LeftFoot2" parent: "LeftKnee2" at { x: 0.27 y: 0.015 z: 0.13 } mirrored: true }
+  joints { name: "LeftLeg3" parent: "Spine" at { x: 0.07 y: 0.14 z: 0.02 } mirrored: true }
+  joints { name: "LeftKnee3" parent: "LeftLeg3" at { x: 0.17 y: 0.24 } mirrored: true }
+  joints { name: "LeftFoot3" parent: "LeftKnee3" at { x: 0.27 y: 0.015 z: -0.04 } mirrored: true }
+  joints { name: "LeftLeg4" parent: "Spine" at { x: 0.06 y: 0.14 z: -0.04 } mirrored: true }
+  joints { name: "LeftKnee4" parent: "LeftLeg4" at { x: 0.15 y: 0.23 z: -0.09 } mirrored: true }
+  joints { name: "LeftFoot4" parent: "LeftKnee4" at { x: 0.24 y: 0.015 z: -0.17 } mirrored: true }
+  # Four legs and their twins on the right, from the front.
+  legs { hip: "LeftLeg1" knee: "LeftKnee1" ankle: "LeftFoot1" mirrored: true bend { x: 1 y: 2 } }
+  legs { hip: "LeftLeg2" knee: "LeftKnee2" ankle: "LeftFoot2" mirrored: true bend { x: 1 y: 2 } }
+  legs { hip: "LeftLeg3" knee: "LeftKnee3" ankle: "LeftFoot3" mirrored: true bend { x: 1 y: 2 } }
+  legs { hip: "LeftLeg4" knee: "LeftKnee4" ankle: "LeftFoot4" mirrored: true bend { x: 1 y: 2 } }
+  # Its sting bobbing over its back, its claws opening and closing.
+  idle {
+    keys {
+      at_ms: 0
+      turns { bone: "Tail4" }
+      turns { bone: "LeftClaw" }
+      turns { bone: "RightClaw" }
+    }
+    keys {
+      at_ms: 1200
+      turns { bone: "Tail4" pitch: -8 }
+      turns { bone: "Tail2" yaw: 6 }
+      turns { bone: "LeftClaw" yaw: 18 }
+      turns { bone: "RightClaw" yaw: -18 }
+      turns { joint: CHEST pitch: 2 }
+      lift: -0.004
+    }
+    keys {
+      at_ms: 2400
+      turns { bone: "Tail4" }
+      turns { bone: "LeftClaw" }
+      turns { bone: "RightClaw" }
+    }
+  }
+  # A wave of steps from the back legs to the front on each side, the
+  # two sides half a cycle apart, with the tail swaying over it.
+  walk {
+    speed: 0.35
+    cycle_ms: 900
+    stance: 0.7
+    lift: 0.05
+    width: 0.52
+    bob: 0.004
+    toe_off: 0
+    lands: [ 0.75, 0.25, 0.5, 0, 0.25, 0.75, 0, 0.5 ]
+    move {
+      keys {
+        at_ms: 0
+        turns { bone: "Tail2" yaw: 5 }
+        turns { bone: "Tail4" yaw: -4 }
+      }
+      keys {
+        at_ms: 450
+        turns { bone: "Tail2" yaw: -5 }
+        turns { bone: "Tail4" yaw: 4 }
+      }
+      keys {
+        at_ms: 900
+        turns { bone: "Tail2" yaw: 5 }
+        turns { bone: "Tail4" yaw: -4 }
+      }
+    }
+  }
+  # The same wave, quicker, with the claws drawn in and the tail low.
+  run {
+    speed: 0.9
+    cycle_ms: 500
+    stance: 0.55
+    lift: 0.07
+    width: 0.52
+    bob: 0.008
+    toe_off: 0
+    lands: [ 0.75, 0.25, 0.5, 0, 0.25, 0.75, 0, 0.5 ]
+    move {
+      keys {
+        at_ms: 0
+        turns { bone: "Tail1" pitch: -6 }
+        turns { bone: "Tail2" yaw: 8 }
+        turns { bone: "LeftPincer" yaw: 10 }
+        turns { bone: "RightPincer" yaw: -10 }
+      }
+      keys {
+        at_ms: 250
+        turns { bone: "Tail1" pitch: -6 }
+        turns { bone: "Tail2" yaw: -8 }
+        turns { bone: "LeftPincer" yaw: 10 }
+        turns { bone: "RightPincer" yaw: -10 }
+      }
+      keys {
+        at_ms: 500
+        turns { bone: "Tail1" pitch: -6 }
+        turns { bone: "Tail2" yaw: 8 }
+        turns { bone: "LeftPincer" yaw: 10 }
+        turns { bone: "RightPincer" yaw: -10 }
+      }
+    }
+  }
+  # Struck, it rears its tail, then flips onto its back, its legs curled
+  # in.
+  death {
+    keys { at_ms: 0 }
+    keys {
+      at_ms: 180
+      ease: SNAP
+      turns { bone: "Tail2" pitch: -20 }
+      turns { joint: HIPS pitch: -6 }
+      lift: 0.03
+    }
+    keys {
+      at_ms: 650
+      turns { joint: HIPS roll: 170 }
+      turns { bone: "Tail2" pitch: 25 }
+      turns { bone: "Tail3" pitch: 20 }
+      turns { bone: "LeftLeg1" roll: -55 }
+      turns { bone: "RightLeg1" roll: 55 }
+      turns { bone: "LeftLeg2" roll: -55 }
+      turns { bone: "RightLeg2" roll: 55 }
+      turns { bone: "LeftLeg3" roll: -55 }
+      turns { bone: "RightLeg3" roll: 55 }
+      turns { bone: "LeftLeg4" roll: -55 }
+      turns { bone: "RightLeg4" roll: 55 }
+      lift: 0.05
+    }
+    keys {
+      at_ms: 1000
+      turns { joint: HIPS roll: 178 }
+      turns { bone: "Tail2" pitch: 30 }
+      turns { bone: "Tail3" pitch: 25 }
+      turns { bone: "LeftLeg1" roll: -55 }
+      turns { bone: "RightLeg1" roll: 55 }
+      turns { bone: "LeftLeg2" roll: -55 }
+      turns { bone: "RightLeg2" roll: 55 }
+      turns { bone: "LeftLeg3" roll: -55 }
+      turns { bone: "RightLeg3" roll: 55 }
+      turns { bone: "LeftLeg4" roll: -55 }
+      turns { bone: "RightLeg4" roll: 55 }
+    }
+  }
+}
+# --8<-- [end:scorpion-rig]
+# --8<-- [start:scorpion-body]
+# The scorpion's body, a shell of black stone with embers glowing between
+# its plates, along its tail and in the sting.
+bodies {
+  name: "scorpion"
+  rig: "scorpion"
+  # The shell over its front, its back and its belly.
+  parts { shape: SHAPE_BALL bone: "Spine2" from_offset { y: 0.005 } size { x: 0.1 y: 0.055 z: 0.11 } color: 0x2B1E1AFF }
+  parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: 0.005 } size { x: 0.105 y: 0.05 z: 0.085 } color: 0x2B1E1AFF }
+  parts { shape: SHAPE_BALL bone: "Hips" from_offset { y: 0.005 z: -0.01 } size { x: 0.095 y: 0.048 z: 0.1 } color: 0x2B1E1AFF }
+  parts { shape: SHAPE_BALL bone: "Head" from_offset { y: 0.01 z: -0.01 } size { x: 0.06 y: 0.035 z: 0.05 } color: 0x3E2B24FF }
+  parts { shape: SHAPE_BALL bone: "Head" from_offset { x: 0.025 y: 0.035 z: -0.005 } size { x: 0.012 y: 0.012 z: 0.012 } color: 0xFFE08AFF mirrored: true }
+  # Embers between the plates of its back.
+  parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: 0.006 z: 0.062 } size { x: 0.092 y: 0.052 z: 0.012 } color: 0xFF6A1AFF }
+  parts { shape: SHAPE_BALL bone: "Hips" from_offset { y: 0.006 z: 0.045 } size { x: 0.088 y: 0.05 z: 0.012 } color: 0xFF6A1AFF }
+  parts { shape: SHAPE_BALL bone: "Hips" from_offset { y: 0.006 z: -0.04 } size { x: 0.082 y: 0.046 z: 0.012 } color: 0xFF6A1AFF }
+  # Its legs, thin and jointed.
+  parts { shape: SHAPE_LIMB bone: "LeftLeg1" to: "LeftKnee1" start_radius: 0.026 end_radius: 0.021 color: 0x34241FFF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftKnee1" to: "LeftFoot1" start_radius: 0.021 end_radius: 0.009 color: 0x34241FFF mirrored: true }
+  parts { shape: SHAPE_BALL bone: "LeftKnee1" size { x: 0.024 y: 0.024 z: 0.024 } color: 0x3E2B24FF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftLeg2" to: "LeftKnee2" start_radius: 0.026 end_radius: 0.021 color: 0x34241FFF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftKnee2" to: "LeftFoot2" start_radius: 0.021 end_radius: 0.009 color: 0x34241FFF mirrored: true }
+  parts { shape: SHAPE_BALL bone: "LeftKnee2" size { x: 0.024 y: 0.024 z: 0.024 } color: 0x3E2B24FF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftLeg3" to: "LeftKnee3" start_radius: 0.026 end_radius: 0.021 color: 0x34241FFF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftKnee3" to: "LeftFoot3" start_radius: 0.021 end_radius: 0.009 color: 0x34241FFF mirrored: true }
+  parts { shape: SHAPE_BALL bone: "LeftKnee3" size { x: 0.024 y: 0.024 z: 0.024 } color: 0x3E2B24FF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftLeg4" to: "LeftKnee4" start_radius: 0.026 end_radius: 0.021 color: 0x34241FFF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftKnee4" to: "LeftFoot4" start_radius: 0.021 end_radius: 0.009 color: 0x34241FFF mirrored: true }
+  parts { shape: SHAPE_BALL bone: "LeftKnee4" size { x: 0.024 y: 0.024 z: 0.024 } color: 0x3E2B24FF mirrored: true }
+  # The pincers, from the arm to the claw and its finger.
+  parts { shape: SHAPE_LIMB bone: "LeftPincer" to: "LeftPincerArm" start_radius: 0.022 end_radius: 0.028 color: 0x2B1E1AFF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftPincerArm" to: "LeftClaw" start_radius: 0.028 end_radius: 0.04 color: 0x2B1E1AFF mirrored: true }
+  parts { shape: SHAPE_BALL bone: "LeftClaw" from_offset { x: -0.005 z: 0.03 } size { x: 0.045 y: 0.032 z: 0.06 } color: 0x3E2B24FF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftClaw" from_offset { x: 0.012 z: 0.04 } to: "LeftClawTip" start_radius: 0.026 end_radius: 0.006 color: 0x2B1E1AFF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftClaw" from_offset { x: -0.02 z: 0.04 } to: "LeftClawTip" to_offset { x: -0.025 z: -0.02 } start_radius: 0.016 end_radius: 0.004 color: 0x2B1E1AFF mirrored: true }
+  # The tail, in segments, glowing where they meet.
+  parts { shape: SHAPE_LIMB bone: "Hips" from_offset { y: 0.01 z: -0.08 } to: "Tail1" start_radius: 0.055 end_radius: 0.045 color: 0x2B1E1AFF }
+  parts { shape: SHAPE_LIMB bone: "Tail1" to: "Tail2" start_radius: 0.045 end_radius: 0.04 color: 0x2B1E1AFF }
+  parts { shape: SHAPE_LIMB bone: "Tail2" to: "Tail3" start_radius: 0.04 end_radius: 0.036 color: 0x2B1E1AFF }
+  parts { shape: SHAPE_LIMB bone: "Tail3" to: "Tail4" start_radius: 0.036 end_radius: 0.032 color: 0x2B1E1AFF }
+  parts { shape: SHAPE_LIMB bone: "Tail4" to: "Tail5" start_radius: 0.032 end_radius: 0.03 color: 0x2B1E1AFF }
+  parts { shape: SHAPE_LIMB bone: "Tail5" to: "Sting" start_radius: 0.03 end_radius: 0.03 color: 0x2B1E1AFF }
+  parts { shape: SHAPE_BALL bone: "Tail2" size { x: 0.036 y: 0.036 z: 0.036 } color: 0xFF6A1AFF }
+  parts { shape: SHAPE_BALL bone: "Tail3" size { x: 0.033 y: 0.033 z: 0.033 } color: 0xFF6A1AFF }
+  parts { shape: SHAPE_BALL bone: "Tail4" size { x: 0.03 y: 0.03 z: 0.03 } color: 0xFF6A1AFF }
+  parts { shape: SHAPE_BALL bone: "Tail5" size { x: 0.028 y: 0.028 z: 0.028 } color: 0xFF6A1AFF }
+  # The sting, a glowing bulb and its barb.
+  parts { shape: SHAPE_BALL bone: "Sting" from_offset { y: -0.01 z: 0.01 } size { x: 0.045 y: 0.04 z: 0.05 } color: 0xFFB347FF }
+  parts { shape: SHAPE_LIMB bone: "Sting" to: "StingTip" start_radius: 0.018 end_radius: 0.003 color: 0x2B1E1AFF }
+}
+# --8<-- [end:scorpion-body]
+# --8<-- [start:salamander-rig]
+# The skeleton of a salamander, low and long, its legs out to the sides
+# with their knees and elbows up, and a tail as long as its body.
+rigs {
+  name: "salamander"
+  height: 0.2
+  joints { name: "Hips" at { y: 0.09 z: -0.2 } }
+  joints { name: "Spine" parent: "Hips" at { y: 0.095 z: -0.02 } }
+  joints { name: "Spine2" parent: "Spine" at { y: 0.095 z: 0.16 } }
+  joints { name: "Neck" parent: "Spine2" at { y: 0.1 z: 0.27 } }
+  joints { name: "Head" parent: "Neck" at { y: 0.105 z: 0.34 } }
+  joints { name: "Tail1" parent: "Hips" at { y: 0.09 z: -0.36 } }
+  joints { name: "Tail2" parent: "Tail1" at { y: 0.075 z: -0.53 } }
+  joints { name: "Tail3" parent: "Tail2" at { y: 0.06 z: -0.69 } }
+  joints { name: "Tail4" parent: "Tail3" at { y: 0.045 z: -0.83 } }
+  joints { name: "TailTip" parent: "Tail4" at { y: 0.03 z: -0.97 } }
+  joints { name: "LeftHindUpLeg" parent: "Hips" at { x: 0.06 y: 0.085 z: -0.2 } mirrored: true }
+  joints { name: "LeftHindLeg" parent: "LeftHindUpLeg" at { x: 0.16 y: 0.13 z: -0.22 } mirrored: true }
+  joints { name: "LeftHindFoot" parent: "LeftHindLeg" at { x: 0.19 y: 0.02 z: -0.26 } mirrored: true }
+  joints { name: "LeftHindPaw" parent: "LeftHindFoot" at { x: 0.22 y: 0.006 z: -0.22 } mirrored: true }
+  joints { name: "LeftFrontUpLeg" parent: "Spine2" at { x: 0.06 y: 0.085 z: 0.16 } mirrored: true }
+  joints { name: "LeftFrontLeg" parent: "LeftFrontUpLeg" at { x: 0.15 y: 0.13 z: 0.13 } mirrored: true }
+  joints { name: "LeftFrontFoot" parent: "LeftFrontLeg" at { x: 0.19 y: 0.02 z: 0.19 } mirrored: true }
+  joints { name: "LeftFrontPaw" parent: "LeftFrontFoot" at { x: 0.21 y: 0.006 z: 0.23 } mirrored: true }
+  # The hind legs, then the front legs, their knees up and out.
+  legs { hip: "LeftHindUpLeg" knee: "LeftHindLeg" ankle: "LeftHindFoot" ball: "LeftHindPaw" mirrored: true bend { x: 1 y: 1 } }
+  legs { hip: "LeftFrontUpLeg" knee: "LeftFrontLeg" ankle: "LeftFrontFoot" ball: "LeftFrontPaw" mirrored: true bend { x: 1 y: 1 z: -.3 } }
+  # It lifts its head to taste the air, its tail curling.
+  idle {
+    keys {
+      at_ms: 0
+      turns { bone: "Tail2" }
+      turns { bone: "Tail3" }
+      turns { joint: HEAD }
+    }
+    keys {
+      at_ms: 1500
+      turns { bone: "Tail2" yaw: 10 }
+      turns { bone: "Tail3" yaw: 14 }
+      turns { bone: "Tail4" yaw: 10 }
+      turns { joint: HEAD pitch: -8 yaw: -10 }
+      turns { joint: CHEST pitch: -2 }
+      lift: 0.006
+    }
+    keys {
+      at_ms: 3000
+      turns { bone: "Tail2" }
+      turns { bone: "Tail3" }
+      turns { joint: HEAD }
+    }
+  }
+  # A trot, each hind foot down with the front foot across from it, while
+  # its body and tail swing from side to side in a wave.
+  walk {
+    speed: 0.3
+    cycle_ms: 900
+    stance: 0.65
+    lift: 0.04
+    width: 0.38
+    bob: 0.004
+    toe_off: 0
+    lands: [ 0, 0.5, 0.5, 0 ]
+    move {
+      keys {
+        at_ms: 0
+        turns { bone: "Spine" yaw: 10 }
+        turns { bone: "Spine2" yaw: -12 }
+        turns { joint: HEAD yaw: 8 }
+        turns { bone: "Tail1" yaw: -12 }
+        turns { bone: "Tail2" yaw: -10 }
+        turns { bone: "Tail3" yaw: 12 }
+        turns { bone: "Tail4" yaw: 14 }
+      }
+      keys {
+        at_ms: 450
+        turns { bone: "Spine" yaw: -10 }
+        turns { bone: "Spine2" yaw: 12 }
+        turns { joint: HEAD yaw: -8 }
+        turns { bone: "Tail1" yaw: 12 }
+        turns { bone: "Tail2" yaw: 10 }
+        turns { bone: "Tail3" yaw: -12 }
+        turns { bone: "Tail4" yaw: -14 }
+      }
+      keys {
+        at_ms: 900
+        turns { bone: "Spine" yaw: 10 }
+        turns { bone: "Spine2" yaw: -12 }
+        turns { joint: HEAD yaw: 8 }
+        turns { bone: "Tail1" yaw: -12 }
+        turns { bone: "Tail2" yaw: -10 }
+        turns { bone: "Tail3" yaw: 12 }
+        turns { bone: "Tail4" yaw: 14 }
+      }
+    }
+  }
+  # The same, quicker, its whole body swinging.
+  run {
+    speed: 0.8
+    cycle_ms: 520
+    stance: 0.4
+    lift: 0.06
+    width: 0.38
+    bob: 0.006
+    toe_off: 0
+    lands: [ 0, 0.5, 0.5, 0 ]
+    move {
+      keys {
+        at_ms: 0
+        turns { bone: "Spine" yaw: 11 }
+        turns { bone: "Spine2" yaw: -13.2 }
+        turns { joint: HEAD yaw: 8.8 }
+        turns { bone: "Tail1" yaw: -13.2 }
+        turns { bone: "Tail2" yaw: -11 }
+        turns { bone: "Tail3" yaw: 13.2 }
+        turns { bone: "Tail4" yaw: 15.4 }
+      }
+      keys {
+        at_ms: 260
+        turns { bone: "Spine" yaw: -11 }
+        turns { bone: "Spine2" yaw: 13.2 }
+        turns { joint: HEAD yaw: -8.8 }
+        turns { bone: "Tail1" yaw: 13.2 }
+        turns { bone: "Tail2" yaw: 11 }
+        turns { bone: "Tail3" yaw: -13.2 }
+        turns { bone: "Tail4" yaw: -15.4 }
+      }
+      keys {
+        at_ms: 520
+        turns { bone: "Spine" yaw: 11 }
+        turns { bone: "Spine2" yaw: -13.2 }
+        turns { joint: HEAD yaw: 8.8 }
+        turns { bone: "Tail1" yaw: -13.2 }
+        turns { bone: "Tail2" yaw: -11 }
+        turns { bone: "Tail3" yaw: 13.2 }
+        turns { bone: "Tail4" yaw: 15.4 }
+      }
+    }
+  }
+  # Struck, it thrashes and rolls onto its back.
+  death {
+    keys { at_ms: 0 }
+    keys {
+      at_ms: 200
+      ease: SNAP
+      turns { joint: HEAD pitch: -30 }
+      turns { bone: "Tail2" yaw: 30 }
+      turns { bone: "Tail3" yaw: 30 }
+      lift: 0.02
+    }
+    keys {
+      at_ms: 800
+      turns { joint: HIPS roll: 150 }
+      turns { joint: HEAD pitch: 20 yaw: 20 }
+      turns { bone: "Tail2" yaw: -20 }
+      turns { bone: "Tail3" yaw: 25 }
+      lift: 0.05
+    }
+    keys {
+      at_ms: 1200
+      turns { joint: HIPS roll: 165 }
+      turns { joint: HEAD pitch: 24 yaw: 24 }
+      turns { bone: "Tail2" yaw: -24 }
+      turns { bone: "Tail3" yaw: 30 }
+    }
+  }
+}
+# --8<-- [end:salamander-rig]
+# --8<-- [start:salamander-body]
+# The salamander's body, black as cooled lava, with lava glowing through
+# the cracks along its back and tail, and in its eyes.
+bodies {
+  name: "salamander"
+  rig: "salamander"
+  # Its body, flat and wide, and its belly.
+  parts { shape: SHAPE_BALL bone: "Hips" from_offset { z: 0.02 } size { x: 0.075 y: 0.05 z: 0.1 } color: 0x2A2321FF }
+  parts { shape: SHAPE_LIMB bone: "Hips" to: "Spine" start_radius: 0.07 end_radius: 0.072 flatten: 0.7 color: 0x2A2321FF }
+  parts { shape: SHAPE_LIMB bone: "Spine" to: "Spine2" start_radius: 0.072 end_radius: 0.068 flatten: 0.7 color: 0x2A2321FF }
+  parts { shape: SHAPE_BALL bone: "Spine2" size { x: 0.07 y: 0.048 z: 0.08 } color: 0x2A2321FF }
+  parts { shape: SHAPE_LIMB bone: "Hips" from_offset { y: -0.03 } to: "Spine2" to_offset { y: -0.03 } start_radius: 0.045 end_radius: 0.045 flatten: 0.6 color: 0x8A3A1CFF }
+  # The head, flat, with its eyes and the lava in them.
+  parts { shape: SHAPE_LIMB bone: "Spine2" to: "Neck" start_radius: 0.06 end_radius: 0.052 flatten: 0.7 color: 0x2A2321FF }
+  parts { shape: SHAPE_LIMB bone: "Neck" to: "Head" start_radius: 0.055 end_radius: 0.058 flatten: 0.6 color: 0x3C3330FF }
+  parts { shape: SHAPE_BALL bone: "Head" from_offset { z: 0.01 } size { x: 0.062 y: 0.034 z: 0.07 } color: 0x3C3330FF }
+  parts { shape: SHAPE_LIMB bone: "Head" from_offset { y: -0.004 z: 0.03 } to: "Head" to_offset { y: -0.008 z: 0.1 } start_radius: 0.052 end_radius: 0.036 flatten: 0.5 color: 0x3C3330FF }
+  parts { shape: SHAPE_BALL bone: "Head" from_offset { x: 0.04 y: 0.026 z: 0.02 } size { x: 0.017 y: 0.017 z: 0.017 } color: 0xFFC845FF mirrored: true }
+  # Lava along its back.
+  parts { shape: SHAPE_BALL bone: "Hips" from_offset { y: 0.045 z: 0.02 } size { x: 0.022 y: 0.012 z: 0.05 } color: 0xFF7A1EFF }
+  parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: 0.05 z: -0.08 } size { x: 0.024 y: 0.012 z: 0.07 } color: 0xFF7A1EFF }
+  parts { shape: SHAPE_BALL bone: "Spine2" from_offset { y: 0.046 z: -0.02 } size { x: 0.022 y: 0.012 z: 0.05 } color: 0xFF7A1EFF }
+  parts { shape: SHAPE_BALL bone: "Spine" from_offset { x: 0.045 y: 0.03 z: -0.05 } size { x: 0.016 y: 0.01 z: 0.03 } color: 0xFFC845FF mirrored: true }
+  parts { shape: SHAPE_BALL bone: "Spine2" from_offset { x: 0.04 y: 0.03 z: -0.02 } size { x: 0.014 y: 0.01 z: 0.025 } color: 0xFFC845FF mirrored: true }
+  # The legs, out to the sides, and the feet.
+  parts { shape: SHAPE_LIMB bone: "LeftHindUpLeg" to: "LeftHindLeg" start_radius: 0.034 end_radius: 0.028 color: 0x2A2321FF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftHindLeg" to: "LeftHindFoot" start_radius: 0.028 end_radius: 0.02 color: 0x2A2321FF mirrored: true }
+  parts { shape: SHAPE_BALL bone: "LeftHindFoot" from_offset { y: -0.01 z: 0.02 } size { x: 0.03 y: 0.012 z: 0.04 } color: 0x3C3330FF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftFrontUpLeg" to: "LeftFrontLeg" start_radius: 0.032 end_radius: 0.026 color: 0x2A2321FF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftFrontLeg" to: "LeftFrontFoot" start_radius: 0.026 end_radius: 0.019 color: 0x2A2321FF mirrored: true }
+  parts { shape: SHAPE_BALL bone: "LeftFrontFoot" from_offset { y: -0.01 z: 0.02 } size { x: 0.028 y: 0.012 z: 0.038 } color: 0x3C3330FF mirrored: true }
+  # The tail, tapering, with lava along it.
+  parts { shape: SHAPE_LIMB bone: "Hips" to: "Tail1" start_radius: 0.072 end_radius: 0.06 flatten: 0.7 color: 0x2A2321FF }
+  parts { shape: SHAPE_LIMB bone: "Tail1" to: "Tail2" start_radius: 0.06 end_radius: 0.048 flatten: 0.75 color: 0x2A2321FF }
+  parts { shape: SHAPE_LIMB bone: "Tail2" to: "Tail3" start_radius: 0.048 end_radius: 0.036 flatten: 0.8 color: 0x2A2321FF }
+  parts { shape: SHAPE_LIMB bone: "Tail3" to: "Tail4" start_radius: 0.036 end_radius: 0.024 color: 0x2A2321FF }
+  parts { shape: SHAPE_LIMB bone: "Tail4" to: "TailTip" start_radius: 0.024 end_radius: 0.008 color: 0x2A2321FF }
+  parts { shape: SHAPE_BALL bone: "Tail1" from_offset { y: 0.042 z: -0.06 } size { x: 0.02 y: 0.012 z: 0.06 } color: 0xFF7A1EFF }
+  parts { shape: SHAPE_BALL bone: "Tail2" from_offset { y: 0.033 z: -0.06 } size { x: 0.016 y: 0.01 z: 0.05 } color: 0xFF7A1EFF }
+  parts { shape: SHAPE_BALL bone: "Tail3" from_offset { y: 0.025 z: -0.05 } size { x: 0.012 y: 0.008 z: 0.04 } color: 0xFFC845FF }
+}
+# --8<-- [end:salamander-body]
+# --8<-- [start:hound-rig]
+# The skeleton of a hound, long in the leg, with a jaw that opens and a
+# tail of four joints, its legs a cat's, longer.
+rigs {
+  name: "hound"
+  height: 0.75
+  joints { name: "Hips" at { y: 0.5 z: -0.28 } }
+  joints { name: "Spine" parent: "Hips" at { y: 0.52 z: -0.08 } }
+  joints { name: "Spine2" parent: "Spine" at { y: 0.53 z: 0.13 } }
+  joints { name: "Neck" parent: "Spine2" at { y: 0.59 z: 0.24 } }
+  joints { name: "Head" parent: "Neck" at { y: 0.66 z: 0.32 } }
+  joints { name: "Jaw" parent: "Head" at { y: 0.63 z: 0.32 } }
+  joints { name: "Tail1" parent: "Hips" at { y: 0.52 z: -0.38 } }
+  joints { name: "Tail2" parent: "Tail1" at { y: 0.48 z: -0.5 } }
+  joints { name: "Tail3" parent: "Tail2" at { y: 0.42 z: -0.61 } }
+  joints { name: "TailTip" parent: "Tail3" at { y: 0.35 z: -0.69 } }
+  joints { name: "LeftHindUpLeg" parent: "Hips" at { x: 0.09 y: 0.48 z: -0.28 } mirrored: true }
+  joints { name: "LeftHindLeg" parent: "LeftHindUpLeg" at { x: 0.09 y: 0.3 z: -0.2 } mirrored: true }
+  joints { name: "LeftHindFoot" parent: "LeftHindLeg" at { x: 0.09 y: 0.12 z: -0.33 } mirrored: true }
+  joints { name: "LeftHindPaw" parent: "LeftHindFoot" at { x: 0.09 y: 0.025 z: -0.29 } mirrored: true }
+  joints { name: "LeftHindToe" parent: "LeftHindPaw" at { x: 0.09 z: -0.24 } mirrored: true }
+  joints { name: "LeftFrontUpLeg" parent: "Spine2" at { x: 0.09 y: 0.44 z: 0.13 } mirrored: true }
+  joints { name: "LeftFrontLeg" parent: "LeftFrontUpLeg" at { x: 0.09 y: 0.25 z: 0.02 } mirrored: true }
+  joints { name: "LeftFrontFoot" parent: "LeftFrontLeg" at { x: 0.09 y: 0.06 z: 0.11 } mirrored: true }
+  joints { name: "LeftFrontPaw" parent: "LeftFrontFoot" at { x: 0.09 y: 0.02 z: 0.14 } mirrored: true }
+  joints { name: "LeftFrontToe" parent: "LeftFrontPaw" at { x: 0.09 z: 0.19 } mirrored: true }
+  # The hind legs, then the front legs, whose elbows point back.
+  legs { hip: "LeftHindUpLeg" knee: "LeftHindLeg" ankle: "LeftHindFoot" ball: "LeftHindPaw" tip: "LeftHindToe" mirrored: true }
+  legs { hip: "LeftFrontUpLeg" knee: "LeftFrontLeg" ankle: "LeftFrontFoot" ball: "LeftFrontPaw" tip: "LeftFrontToe" mirrored: true backward: true }
+  # It looks about, its jaw clacking, its tail stirring.
+  idle {
+    keys {
+      at_ms: 0
+      turns { bone: "Tail1" pitch: 10 }
+      turns { bone: "Jaw" }
+      turns { joint: HEAD }
+    }
+    keys {
+      at_ms: 900
+      turns { bone: "Tail1" pitch: 12 yaw: 8 }
+      turns { bone: "Jaw" pitch: -14 }
+      turns { joint: HEAD pitch: -4 yaw: 12 }
+    }
+    keys {
+      at_ms: 1300
+      turns { bone: "Tail1" pitch: 12 yaw: 8 }
+      turns { bone: "Jaw" }
+      turns { joint: HEAD pitch: -4 yaw: 12 }
+    }
+    keys {
+      at_ms: 2400
+      turns { bone: "Tail1" pitch: 10 yaw: -6 }
+      turns { bone: "Jaw" }
+      turns { joint: HEAD pitch: 2 yaw: -10 }
+      lift: -0.006
+    }
+    keys {
+      at_ms: 3600
+      turns { bone: "Tail1" pitch: 10 }
+      turns { bone: "Jaw" }
+      turns { joint: HEAD }
+    }
+  }
+  # A prowl, the feet down in turn as a cat's, its head low.
+  walk {
+    speed: 0.5
+    cycle_ms: 850
+    stance: 0.6
+    lift: 0.06
+    width: 0.18
+    crouch: 0.04
+    bob: 0.012
+    sway: 0.008
+    toe_off: 25
+    lands: [ 0, 0.5, 0.25, 0.75 ]
+    move {
+      keys {
+        at_ms: 0
+        turns { bone: "Tail2" yaw: -10 }
+        turns { joint: HEAD pitch: 3 }
+        turns { bone: "Jaw" pitch: -4 }
+      }
+      keys {
+        at_ms: 425
+        turns { bone: "Tail2" yaw: 10 }
+        turns { joint: HEAD pitch: -2 }
+        turns { bone: "Jaw" }
+      }
+      keys {
+        at_ms: 850
+        turns { bone: "Tail2" yaw: -10 }
+        turns { joint: HEAD pitch: 3 }
+        turns { bone: "Jaw" pitch: -4 }
+      }
+    }
+  }
+  # A gallop with its jaws open, its body rocking.
+  run {
+    speed: 2
+    cycle_ms: 520
+    stance: 0.34
+    lift: 0.11
+    width: 0.17
+    crouch: 0.05
+    bob: 0.035
+    toe_off: 20
+    lands: [ 0, 0.1, 0.45, 0.55 ]
+    move {
+      keys {
+        at_ms: 0
+        turns { joint: HIPS pitch: -6 }
+        turns { joint: HEAD pitch: 6 }
+        turns { bone: "Jaw" pitch: -18 }
+        turns { bone: "Tail1" pitch: -10 }
+      }
+      keys {
+        at_ms: 260
+        turns { joint: HIPS pitch: 7 }
+        turns { joint: HEAD pitch: -6 }
+        turns { bone: "Jaw" pitch: -8 }
+        turns { bone: "Tail1" pitch: -2 }
+      }
+      keys {
+        at_ms: 520
+        turns { joint: HIPS pitch: -6 }
+        turns { joint: HEAD pitch: 6 }
+        turns { bone: "Jaw" pitch: -18 }
+        turns { bone: "Tail1" pitch: -10 }
+      }
+    }
+  }
+  # Struck, it yelps without a sound and falls onto its side.
+  death {
+    keys { at_ms: 0 }
+    keys {
+      at_ms: 180
+      ease: SNAP
+      turns { joint: HEAD pitch: -25 }
+      turns { bone: "Jaw" pitch: -30 }
+      lift: 0.02
+    }
+    keys {
+      at_ms: 700
+      turns { joint: HIPS roll: 82 }
+      turns { joint: HEAD pitch: 15 yaw: 20 }
+      turns { bone: "Jaw" pitch: -25 }
+      turns { bone: "LeftFrontUpLeg" pitch: -20 }
+      turns { bone: "RightFrontUpLeg" pitch: -30 }
+      turns { bone: "LeftHindUpLeg" pitch: 15 }
+      turns { bone: "RightHindUpLeg" pitch: 25 }
+      lift: -0.3
+    }
+    keys {
+      at_ms: 1100
+      turns { joint: HIPS roll: 88 }
+      turns { joint: HEAD pitch: 18 yaw: 24 }
+      turns { bone: "Jaw" pitch: -28 }
+      turns { bone: "LeftFrontUpLeg" pitch: -24 }
+      turns { bone: "RightFrontUpLeg" pitch: -34 }
+      turns { bone: "LeftHindUpLeg" pitch: 18 }
+      turns { bone: "RightHindUpLeg" pitch: 28 }
+      lift: -0.3
+    }
+  }
+}
+# --8<-- [end:hound-rig]
+# --8<-- [start:hound-body]
+# The hound's body, old bones with a cold light in its skull and between
+# its ribs.
+bodies {
+  name: "hound"
+  rig: "hound"
+  # The backbone, from the pelvis to the neck.
+  parts { shape: SHAPE_BALL bone: "Hips" from_offset { y: -0.01 } size { x: 0.075 y: 0.05 z: 0.07 } color: 0xDCD3B8FF }
+  parts { shape: SHAPE_LIMB bone: "Hips" to: "Spine" start_radius: 0.028 end_radius: 0.026 color: 0xDCD3B8FF }
+  parts { shape: SHAPE_LIMB bone: "Spine" to: "Spine2" start_radius: 0.026 end_radius: 0.028 color: 0xDCD3B8FF }
+  parts { shape: SHAPE_LIMB bone: "Spine2" to: "Neck" start_radius: 0.026 end_radius: 0.024 color: 0xDCD3B8FF }
+  parts { shape: SHAPE_LIMB bone: "Neck" to: "Head" start_radius: 0.024 end_radius: 0.022 color: 0xDCD3B8FF }
+  parts { shape: SHAPE_BALL bone: "Hips" from_offset { y: 0.015 z: 0.1 } size { x: 0.032 y: 0.032 z: 0.03 } color: 0xA99F86FF }
+  parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: 0.015 z: -0.05 } size { x: 0.032 y: 0.032 z: 0.03 } color: 0xA99F86FF }
+  parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: 0.015 z: 0.05 } size { x: 0.032 y: 0.032 z: 0.03 } color: 0xA99F86FF }
+  parts { shape: SHAPE_BALL bone: "Spine2" from_offset { y: 0.015 z: -0.05 } size { x: 0.032 y: 0.032 z: 0.03 } color: 0xA99F86FF }
+  parts { shape: SHAPE_BALL bone: "Spine2" from_offset { y: 0.015 z: 0.04 } size { x: 0.032 y: 0.032 z: 0.03 } color: 0xA99F86FF }
+  # The ribs, round a cold light.
+  parts { shape: SHAPE_BALL bone: "Spine2" from_offset { y: -0.08 z: -0.03 } size { x: 0.05 y: 0.05 z: 0.05 } color: 0x1E8FA8FF }
+  parts { shape: SHAPE_LIMB bone: "Spine" from_offset { x: 0.02 y: -0.005 z: 0.04 } to: "Spine" to_offset { x: 0.095 y: -0.08 z: 0.03 } start_radius: 0.014 end_radius: 0.012 color: 0xDCD3B8FF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "Spine" from_offset { x: 0.095 y: -0.08 z: 0.03 } to: "Spine" to_offset { x: 0.03 y: -0.17 z: 0.04 } start_radius: 0.012 end_radius: 0.01 color: 0xDCD3B8FF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "Spine2" from_offset { x: 0.02 y: -0.005 z: -0.07 } to: "Spine2" to_offset { x: 0.095 y: -0.08 z: -0.08 } start_radius: 0.014 end_radius: 0.012 color: 0xDCD3B8FF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "Spine2" from_offset { x: 0.095 y: -0.08 z: -0.08 } to: "Spine2" to_offset { x: 0.03 y: -0.17 z: -0.07 } start_radius: 0.012 end_radius: 0.01 color: 0xDCD3B8FF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "Spine2" from_offset { x: 0.02 y: -0.005 z: 0.02 } to: "Spine2" to_offset { x: 0.095 y: -0.08 z: 0.01 } start_radius: 0.014 end_radius: 0.012 color: 0xDCD3B8FF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "Spine2" from_offset { x: 0.095 y: -0.08 z: 0.01 } to: "Spine2" to_offset { x: 0.03 y: -0.17 z: 0.02 } start_radius: 0.012 end_radius: 0.01 color: 0xDCD3B8FF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "Spine" from_offset { y: -0.17 z: 0.04 } to: "Spine2" to_offset { y: -0.17 z: 0.02 } start_radius: 0.016 end_radius: 0.018 color: 0xDCD3B8FF }
+  # The skull, its snout, its jaw and its eyes.
+  parts { shape: SHAPE_BALL bone: "Head" from_offset { y: 0.012 z: -0.01 } size { x: 0.072 y: 0.062 z: 0.08 } color: 0xDCD3B8FF }
+  parts { shape: SHAPE_LIMB bone: "Head" from_offset { z: 0.03 } to: "Head" to_offset { y: -0.025 z: 0.17 } start_radius: 0.052 end_radius: 0.036 flatten: 0.85 color: 0xDCD3B8FF }
+  parts { shape: SHAPE_LIMB bone: "Jaw" from_offset { y: -0.01 } to: "Jaw" to_offset { y: -0.03 z: 0.15 } start_radius: 0.03 end_radius: 0.022 color: 0xA99F86FF }
+  parts { shape: SHAPE_LIMB bone: "Jaw" from_offset { x: 0.02 y: 0.005 z: 0.11 } to: "Jaw" to_offset { x: 0.02 y: 0.03 z: 0.12 } start_radius: 0.006 end_radius: 0.003 color: 0xDCD3B8FF mirrored: true }
+  parts { shape: SHAPE_BALL bone: "Head" from_offset { x: 0.032 y: 0.02 z: 0.045 } size { x: 0.022 y: 0.02 z: 0.02 } color: 0x48E6FFFF mirrored: true }
+  # The legs, bone by bone, knobbed at the joints.
+  parts { shape: SHAPE_LIMB bone: "LeftHindUpLeg" to: "LeftHindLeg" start_radius: 0.024 end_radius: 0.018 color: 0xDCD3B8FF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftHindLeg" to: "LeftHindFoot" start_radius: 0.018 end_radius: 0.015 color: 0xDCD3B8FF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftHindFoot" to: "LeftHindPaw" start_radius: 0.015 end_radius: 0.015 color: 0xDCD3B8FF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftHindPaw" to: "LeftHindToe" start_radius: 0.016 end_radius: 0.01 color: 0xA99F86FF mirrored: true }
+  parts { shape: SHAPE_BALL bone: "LeftHindLeg" size { x: 0.026 y: 0.026 z: 0.026 } color: 0xA99F86FF mirrored: true }
+  parts { shape: SHAPE_BALL bone: "LeftHindFoot" size { x: 0.022 y: 0.022 z: 0.022 } color: 0xA99F86FF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftFrontUpLeg" to: "LeftFrontLeg" start_radius: 0.024 end_radius: 0.018 color: 0xDCD3B8FF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftFrontLeg" to: "LeftFrontFoot" start_radius: 0.018 end_radius: 0.015 color: 0xDCD3B8FF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftFrontFoot" to: "LeftFrontPaw" start_radius: 0.015 end_radius: 0.015 color: 0xDCD3B8FF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftFrontPaw" to: "LeftFrontToe" start_radius: 0.016 end_radius: 0.01 color: 0xA99F86FF mirrored: true }
+  parts { shape: SHAPE_BALL bone: "LeftFrontUpLeg" size { x: 0.04 y: 0.035 z: 0.045 } color: 0xDCD3B8FF mirrored: true }
+  parts { shape: SHAPE_BALL bone: "LeftFrontLeg" size { x: 0.024 y: 0.024 z: 0.024 } color: 0xA99F86FF mirrored: true }
+  # The tail, a string of bones.
+  parts { shape: SHAPE_LIMB bone: "Hips" to: "Tail1" start_radius: 0.02 end_radius: 0.018 color: 0xDCD3B8FF }
+  parts { shape: SHAPE_LIMB bone: "Tail1" to: "Tail2" start_radius: 0.018 end_radius: 0.015 color: 0xDCD3B8FF }
+  parts { shape: SHAPE_LIMB bone: "Tail2" to: "Tail3" start_radius: 0.015 end_radius: 0.012 color: 0xDCD3B8FF }
+  parts { shape: SHAPE_LIMB bone: "Tail3" to: "TailTip" start_radius: 0.012 end_radius: 0.006 color: 0xDCD3B8FF }
+  parts { shape: SHAPE_BALL bone: "Tail1" size { x: 0.024 y: 0.024 z: 0.024 } color: 0xA99F86FF }
+  parts { shape: SHAPE_BALL bone: "Tail2" size { x: 0.02 y: 0.02 z: 0.02 } color: 0xA99F86FF }
+  parts { shape: SHAPE_BALL bone: "Tail3" size { x: 0.016 y: 0.016 z: 0.016 } color: 0xA99F86FF }
+}
+# --8<-- [end:hound-body]
