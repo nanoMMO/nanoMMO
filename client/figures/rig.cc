@@ -383,7 +383,7 @@ int Frames(float ms) {
 // The body's turns along the gait, a share of the way round its cycle, which
 // are the swing of its numbers and its move over them.
 Bend Stride(const rig::Gait& gait, float phase) {
-  const Bend swing = Swing(gait, phase);
+  Bend swing = Swing(gait, phase);
   if (gait.move().keys().empty()) {
     return swing;
   }
