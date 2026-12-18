@@ -203,6 +203,11 @@ void LocalConnection::Send(const protocol::Input& input) {
   if (input.has_duel()) {
     Notify(Tr("A duel takes another player, and there's nobody else offline."));
   }
+  if (input.has_whisper()) {
+    Notify(
+        Tr("A whisper takes another player, and there's nobody else "
+           "offline."));
+  }
 }
 
 std::vector<protocol::Event> LocalConnection::TakeEvents() {

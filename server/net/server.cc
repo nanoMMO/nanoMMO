@@ -336,6 +336,9 @@ void Server::Accept() {
           if (!input.say().empty()) {
             Say(*id, input.say());
           }
+          if (input.has_whisper()) {
+            Whisper(*id, input.whisper());
+          }
           if (input.has_talk()) {
             Talk(*id, input.talk());
           }
@@ -626,6 +629,41 @@ void Server::Say(uint32_t id, const std::string& text) {
   line->set_name(WorldOf(id)->players().at(id).name);
   line->set_text(*clean);
   std::cout << line->name() << ": " << line->text() << std::endl;
+}
+
+void Server::Whisper(uint32_t id, const protocol::Whisper& whisper) {
+  if (Muted(id)) {
+    return;
+  }
+  if (!limits_.at(id).chat.Take(std::chrono::steady_clock::now())) {
+    metrics_.AddChatLine("refused");
+    Notify(id, Msg("You're talking too fast, so nobody heard that."));
+    return;
+  }
+  const std::optional<std::string> clean = CleanChat(whisper.text());
+  if (!clean) {
+    metrics_.AddChatLine("refused");
+    return;
+  }
+  const uint32_t heard = PlayerNamed(whisper.name());
+  if (heard == 0) {
+    metrics_.AddChatLine("refused");
+    return;
+  }
+  metrics_.AddChatLine("said");
+  const std::string& from = WorldOf(id)->players().at(id).name;
+  const std::string& to = WorldOf(heard)->players().at(heard).name;
+  protocol::World said;
+  protocol::Chat* line = said.add_chat();
+  line->set_name(from);
+  line->set_text(*clean);
+  line->set_channel(protocol::CHANNEL_WHISPER);
+  sessions_.at(heard)->Send(Frame(said));
+  // The one who whispered gets the line back with who it went to.
+  line->set_to(to);
+  sessions_.at(id)->Send(Frame(said));
+  // A whisper is private, so the log has the names alone.
+  std::cout << from << " whispered to " << to << std::endl;
 }
 
 void Server::Talk(uint32_t id, const protocol::Talk& talk) {

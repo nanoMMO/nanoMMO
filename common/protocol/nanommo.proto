@@ -152,6 +152,7 @@ message Input {
   optional uint32 lobby = 42;
   Summon summon = 43;
   Side side = 44;
+  Whisper whisper = 45;
 }
 
 // Keeps the player of that name, playing here, from talking for so many
@@ -196,6 +197,11 @@ message Summon {
 message Side {
   string name = 1;
   string with = 2;
+}
+
+message Whisper {
+  string name = 1;
+  string text = 2;
 }
 
 // What a game master is, in each datagram to one and in none to the other
@@ -371,11 +377,13 @@ message Quests {
 }
 
 // Who hears a line: the whole world, or the guild of the one who said it, or
-// everyone in a land, from nobody, as when a world boss falls.
+// everyone in a land, from nobody, as when a world boss falls, or one player
+// alone, in a whisper.
 enum Channel {
   CHANNEL_WORLD = 0;
   CHANNEL_GUILD = 1;
   CHANNEL_LAND = 2;
+  CHANNEL_WHISPER = 3;
 }
 
 // A server sentence the client says in its player's language, keyed by its
@@ -428,6 +436,7 @@ message Chat {
   // An NPC who speaks, in place of a name, by its kind, which the client
   // names in its player's language, as the storyteller does.
   uint32 npc = 5;
+  string to = 6;
 }
 
 // Where a player goes when their world's instance hands its players over to

@@ -42,12 +42,14 @@ constexpr float kRim = 4.0f;
 constexpr ImVec4 kName{1.0f, 0.63f, 0.29f, 1.0f};
 constexpr ImVec4 kServer{1.0f, 0.83f, 0.3f, 1.0f};
 constexpr ImVec4 kGuild{0.45f, 0.9f, 0.45f, 1.0f};
+constexpr ImVec4 kWhisper{1.0f, 0.5f, 0.8f, 1.0f};
 
 // What /help lists, which stays under the chat's lines until the next line
 // is said, and for a game master, their commands under a heading of their own.
-constexpr std::array<const char*, 7> kHelp = {
+constexpr std::array<const char*, 8> kHelp = {
     N_("/design opens a window to design a skill of your own."),
     N_("/g and a line says it to your guild."),
+    N_("/w, a name and a line whispers it to that player alone."),
     N_("/trade and a name asks that player to trade."),
     N_("/duel and a name asks that player to duel."),
     N_("/war and a guild's name asks that guild to war."),
@@ -112,6 +114,19 @@ std::optional<std::string> GuildLine(std::string_view typed) {
     return std::nullopt;
   }
   return std::string(typed.substr(kCommand.size()));
+}
+
+std::optional<protocol::Whisper> WhisperLine(std::string_view typed) {
+  constexpr std::string_view kCommand = "/w ";
+  if (!typed.starts_with(kCommand)) {
+    return std::nullopt;
+  }
+  const std::pair<std::string_view, std::string_view> parts =
+      absl::StrSplit(typed.substr(kCommand.size()), absl::MaxSplits(' ', 1));
+  protocol::Whisper whisper;
+  whisper.set_name(parts.first);
+  whisper.set_text(parts.second);
+  return whisper;
 }
 
 std::optional<std::string> TradeName(std::string_view typed) {
@@ -406,6 +421,8 @@ bool ChatLine(std::string_view typed, bool game_master,
               protocol::Input& input) {
   if (const std::optional<std::string> to_guild = GuildLine(typed)) {
     input.mutable_guild()->set_say(*to_guild);
+  } else if (std::optional<protocol::Whisper> whisper = WhisperLine(typed)) {
+    *input.mutable_whisper() = *std::move(whisper);
   } else if (const std::optional<std::string> trader = TradeName(typed)) {
     input.mutable_trade()->set_ask(*trader);
   } else if (const std::optional<std::string> war = WarName(typed)) {
@@ -565,23 +582,29 @@ std::optional<std::string> ChatWindow::Build(
     // what a player said is as they said it.
     const std::string text =
         line.has_message() ? Translated(line.message(), content) : line.text();
-    // The guild's lines are green, all of them, so they stand apart.
+    // The guild's lines are green, all of them, so they stand apart, and
+    // whispers are pink.
     const bool guild = line.channel() == protocol::CHANNEL_GUILD;
-    if (guild) {
-      ImGui::PushStyleColor(ImGuiCol_Text, kGuild);
+    const bool whisper = line.channel() == protocol::CHANNEL_WHISPER;
+    if (guild || whisper) {
+      ImGui::PushStyleColor(ImGuiCol_Text, guild ? kGuild : kWhisper);
     }
     ImGui::PushFont(GetFonts().bold, 0.0f);
     const std::string speaker = SpeakerOf(line, content);
     if (guild) {
       ImGui::TextUnformatted(
           absl::Substitute(Tr("[Guild] $0:"), speaker).c_str());
+    } else if (whisper && !line.to().empty()) {
+      ImGui::TextUnformatted(absl::Substitute(Tr("To $0:"), line.to()).c_str());
+    } else if (whisper) {
+      ImGui::TextUnformatted(absl::Substitute(Tr("From $0:"), speaker).c_str());
     } else {
       ImGui::TextColored(kName, "%s:", speaker.c_str());
     }
     ImGui::PopFont();
     ImGui::SameLine();
     ImGui::TextWrapped("%s", text.c_str());
-    if (guild) {
+    if (guild || whisper) {
       ImGui::PopStyleColor();
     }
   }
