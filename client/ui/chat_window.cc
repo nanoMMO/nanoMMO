@@ -46,10 +46,11 @@ constexpr ImVec4 kWhisper{1.0f, 0.5f, 0.8f, 1.0f};
 
 // What /help lists, which stays under the chat's lines until the next line
 // is said, and for a game master, their commands under a heading of their own.
-constexpr std::array<const char*, 8> kHelp = {
+constexpr std::array<const char*, 9> kHelp = {
     N_("/design opens a window to design a skill of your own."),
     N_("/g and a line says it to your guild."),
     N_("/w, a name and a line whispers it to that player alone."),
+    N_("/r and a line answers whoever whispered to you last."),
     N_("/trade and a name asks that player to trade."),
     N_("/duel and a name asks that player to duel."),
     N_("/war and a guild's name asks that guild to war."),
@@ -492,6 +493,13 @@ std::size_t ChatWindow::Unread(const std::deque<protocol::Chat>& lines,
 std::optional<std::string> ChatWindow::Build(
     const std::deque<protocol::Chat>& lines, const Content& content,
     const Box& home, const Box& button) {
+  for (const protocol::Chat& line : std::views::reverse(lines)) {
+    if (line.channel() == protocol::CHANNEL_WHISPER && !line.name().empty() &&
+        line.to().empty()) {
+      whisperer_ = line.name();
+      break;
+    }
+  }
   const bool enter = !ImGui::GetIO().WantTextInput &&
                      ImGui::IsKeyPressed(ImGuiKey_Enter, false);
   if (!open_) {
@@ -664,6 +672,8 @@ std::optional<std::string> ChatWindow::Build(
     design_ = *said == "/design";
     if (help_ || design_) {
       said.reset();
+    } else if (said->starts_with("/r ") && !whisperer_.empty()) {
+      *said = absl::StrCat("/w ", whisperer_, " ", said->substr(3));
     }
   }
   EndPanel();

@@ -152,6 +152,9 @@ class ChatWindow {
   Vector2 size_{};
   // The newest line while it was last open.
   std::optional<protocol::Chat> seen_;
+  // Who whispered last, which /r answers, after their line has gone off the
+  // top too.
+  std::string whisperer_;
   // One more for the zero at the end.
   std::array<char, kMaxChatLength + 1> typing_{};
 };

@@ -103,7 +103,7 @@ Metrics::Metrics()
                              .Add({})),
       chat_lines_(prometheus::BuildCounter()
                       .Name("nanommo_chat_lines_total")
-                      .Help("Lines of chat, said or refused")
+                      .Help("Lines of chat, said, whispered or refused")
                       .Register(*registry_)),
       stories_(prometheus::BuildCounter()
                    .Name("nanommo_stories_total")

@@ -648,9 +648,11 @@ void Server::Whisper(uint32_t id, const protocol::Whisper& whisper) {
   const uint32_t heard = PlayerNamed(whisper.name());
   if (heard == 0) {
     metrics_.AddChatLine("refused");
+    Notify(id, Msg("Nobody of that name is playing in $0 now.", Name(name_)),
+           protocol::CHANNEL_WHISPER);
     return;
   }
-  metrics_.AddChatLine("said");
+  metrics_.AddChatLine("whispered");
   const std::string& from = WorldOf(id)->players().at(id).name;
   const std::string& to = WorldOf(heard)->players().at(heard).name;
   protocol::World said;
