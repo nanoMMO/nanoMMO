@@ -256,6 +256,49 @@ TEST(Terrain, CutsTheMeadowsRiverWithFordsWhereTheWaysCrossIt) {
   }
 }
 
+TEST(Terrain, FallsOffAHillIntoAPoolOfTheSea) {
+  for (int land = 0; land < 3; ++land) {
+    const nanommo::Terrain terrain = Island(1, land);
+    ASSERT_EQ(Shape(land).falls.size(), 1u) << land;
+    for (const nanommo::Fall& fall : Shape(land).falls) {
+      // The hill's flat top, beside the stream, as high as the lip.
+      const auto [tx, tz] =
+          fall.At(-fall.back() / 2.0f, fall.width / 2.0f + 3.5f);
+      EXPECT_GT(terrain.Height(tx, tz), fall.height - 0.1f) << land;
+      // The stream's bed, down its middle, under the top.
+      const auto [bx, bz] = fall.At(-4.0f, 0.0f);
+      EXPECT_NEAR(terrain.Height(bx, bz), fall.height - 0.4f, 0.15f) << land;
+      // The pool, out from the foot of the cliff, under the sea and too deep
+      // to wade.
+      const auto [px, pz] = fall.At(0.35f * fall.pool, 0.0f);
+      EXPECT_LT(terrain.Height(px, pz), -1.0f) << land;
+      EXPECT_FALSE(terrain.Walkable(px, pz)) << land;
+      // Further off, the ground is as it would be without the fall, the sea
+      // floor too.
+      nanommo::IslandShape without = Shape(land);
+      without.falls.clear();
+      const nanommo::Terrain bare(1 + nanommo::Lands()[land].seed, without);
+      for (int i = -30; i <= 30; ++i) {
+        for (int j = -30; j <= 30; ++j) {
+          const float x = 8.0f * static_cast<float>(i);
+          const float z = 8.0f * static_cast<float>(j);
+          if (std::hypot(x - fall.x, z - fall.z) > 60.0f) {
+            ASSERT_EQ(terrain.Height(x, z), bare.Height(x, z))
+                << land << " at " << x << ", " << z;
+          }
+        }
+      }
+      // No tree grows along the stream or in the pool.
+      for (const nanommo::Tree& tree : terrain.trees()) {
+        const auto [out, across] = fall.Out(tree.x, tree.z);
+        EXPECT_FALSE(out > -fall.back() && out < fall.pool &&
+                     std::abs(across) < fall.width / 2.0f + 2.0f)
+            << land << ": " << tree.x << ", " << tree.z;
+      }
+    }
+  }
+}
+
 TEST(Terrain, LaysTheSameRocksEachTime) {
   const nanommo::Terrain one = Island(1, 0);
   const nanommo::Terrain again = Island(1, 0);

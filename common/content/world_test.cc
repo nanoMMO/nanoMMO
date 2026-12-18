@@ -245,6 +245,31 @@ TEST(World, RefusesCampfiresOutsideTheTownOrInTheLake) {
             "Ashlands has a campfire at 1, 1, outside its town");
 }
 
+TEST(World, RefusesAFallWiderThanItsPoolOrOverTheMiddleOrTheLake) {
+  EXPECT_EQ(Refusal([](auto& world) {
+              Meadows(world).mutable_falls(0)->set_pool(4.0f);
+            }),
+            "Meadows has a fall at -33, -117, 4 m wide, into a pool 4 m "
+            "across, which needs to be wider");
+  // Its twin, a little wider than the stream.
+  EXPECT_EQ(Refusal([](auto& world) {
+              Meadows(world).mutable_falls(0)->set_pool(4.5f);
+            }),
+            "");
+  EXPECT_EQ(Refusal([](auto& world) {
+              Meadows(world).mutable_falls(0)->set_x(-30.0f);
+              Meadows(world).mutable_falls(0)->set_z(0.0f);
+            }),
+            "Meadows has a fall at -30, 0, whose hill and pool reach 16.5529 m "
+            "from it, into the middle out to 26.84 m");
+  EXPECT_EQ(Refusal([](auto& world) {
+              Meadows(world).mutable_falls(0)->set_x(60.0f);
+              Meadows(world).mutable_falls(0)->set_z(0.0f);
+            }),
+            "Meadows has a fall at 60, 0, whose hill and pool reach 16.5529 m "
+            "from it, to where its lake can be");
+}
+
 TEST(World, IsInTheClientsHash) {
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   const uint64_t hash = nanommo::ClientHash(content);

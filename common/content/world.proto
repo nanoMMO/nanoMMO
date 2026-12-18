@@ -443,6 +443,25 @@ message Channel {
   float ford = 6;
 }
 
+// A waterfall, a stream that runs across the flat top of a hill and falls off
+// its cliff into a pool, all of the land's own sea, which is water, lava or
+// ooze as its biome has it.
+message Fall {
+  // Where the middle of its lip is, in metres from the land's middle, east
+  // along x and south along z, and the way it falls, in degrees clockwise
+  // from north.
+  float x = 1;
+  float z = 2;
+  float facing = 3;
+  // How high its lip is over the sea, in metres, which its hill is lifted to
+  // where the ground is lower.
+  float height = 4;
+  // How wide the falling stream is, in metres.
+  float width = 5;
+  // How far across its pool is, in metres, from the foot of the cliff out.
+  float pool = 6;
+}
+
 // What one land is, and what its island is like. A part of the island that a
 // land's entry leaves out comes whole from the defaults, while the land's own
 // name, seed, kind, biome and gates are never the defaults'.
@@ -494,6 +513,7 @@ message Land {
   optional float clearing_fade = 23;
   optional float clearing_flat = 24;
   repeated Channel channels = 25;
+  repeated Fall falls = 27;
 }
 
 // The weathers a biome has, as the server's messages name them, with the same

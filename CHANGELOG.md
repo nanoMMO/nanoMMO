@@ -7,6 +7,28 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.47 (2026-12-18)
+
+Waterfalls, a stream that runs across the top of a hill and falls off its cliff into a pool, all of
+the land's own sea, so the Meadows' fall is water, the Ashlands' lava and the Crypt's ooze
+([The world file](docs/world.md#fields-of-an-island), [Falls](docs/island.md#falls)). The world
+file is part of the content the client and the server share, so they need to be of this version
+together.
+
+- A land's `falls` give where a fall's lip is, the way it faces, its height, the width of its stream
+  and the width of its pool. The terrain lifts a hill with a flat top to the lip's height, cuts the
+  stream's bed across it, and digs a pool under the sea at the foot of the cliff, keeping trees and
+  rocks off the way.
+- The Meadows' fall drops 10 m off a hill on the river's west bank into a pool that runs into the
+  river. The Ashlands' drops 12 m of lava down the volcano's flank, and the Crypt's 8 m of ooze off a
+  terrace.
+- The client draws the stream as a sheet streaked along its flow, slow across the top and fast down
+  the fall, with foam on water and crust on lava and ooze. Rings spread on the pool where it lands,
+  spray and mist rise off water and sparks off lava, a lava or ooze fall lights the cliff, and its
+  rush is heard nearby.
+- `ParseWorld` refuses a fall whose height or width is 0, a pool no wider than its stream, or a
+  hill and pool that reach the middle, the town, a gate or the lake.
+
 ## 0.118.46 (2026-12-18)
 
 Wading leaves rings on the water ([Graphics](docs/graphics.md#post-processing)). The client draws

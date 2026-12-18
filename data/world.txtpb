@@ -94,6 +94,9 @@ lands {
   # nearly three metres under it. Low ground near the middle is lifted out of
   # the water to grass.
   lake { across: 30 out: 46 beach: 0.6 bed: -2.8 dry: 0.7 }
+  # A stream off a hill on the river's west bank, which falls ten metres east
+  # into a pool that runs into the river.
+  falls { x: -33 z: -117 facing: 90 height: 10 width: 4 pool: 10 }
   # Across the middle from the lake, where a third of the trees grow tall and
   # four in a hundred into giants, while the rest of the land's trees keep to
   # the common size.
@@ -203,6 +206,9 @@ lands {
   coast { warp: 90 }
   ridges: 9
   volcano { x: 70 z: -120 height: 42 crater: 24 }
+  # Lava that wells up on the volcano's flank, 40 m out from its middle, and
+  # falls twelve metres towards the land's middle.
+  falls { x: 50 z: -85.4 facing: 210 height: 12 width: 4 pool: 10 }
   # Black glass, glossy where a face looks up, and red at the foot, over the
   # heat underneath.
   stones {
@@ -226,6 +232,8 @@ lands {
   wading: 0
   coast { warp: 30 stretch: 1.6 }
   terraces: 4
+  # Ooze that runs off the edge of a terrace and falls eight metres.
+  falls { x: -61 z: -90 facing: 135 height: 8 width: 3 pool: 8 }
   # Cold, with a pale lichen.
   stones {
     color: 0x686270FF

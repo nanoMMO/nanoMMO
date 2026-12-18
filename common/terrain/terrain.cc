@@ -154,6 +154,61 @@ std::pair<float, float> FromRoute(const std::vector<Place>& route, float x,
   return {off, along};
 }
 
+// In metres, how far in front of the lip a fall's cliff takes to drop, and
+// the heights of its pool's floor and beach, and how far its stream's bed lies
+// under its hill's top.
+constexpr float kFace = 2.5f;
+constexpr float kPoolBed = -1.8f;
+constexpr float kPoolBeach = 0.4f;
+constexpr float kStreamBed = 0.4f;
+
+// The ground as a fall shapes it, lifted to the hill it falls from, flat on
+// top but for its stream's bed, with a cliff in front and gentle slopes
+// behind and to the sides, and dug out in front of the cliff into its pool.
+float FallHeight(const Fall& fall, float x, float z, float land) {
+  const auto [out, across] = fall.Out(x, z);
+  const float spread = 1.5f * fall.height;
+  const float behind = std::max(-fall.back() - out, 0.0f);
+  const float off = std::max(std::abs(across) - fall.side(), 0.0f);
+  const float ahead = std::max(out, 0.0f) * spread / kFace;
+  const float away =
+      std::sqrt(behind * behind + off * off + ahead * ahead) / spread;
+  // Past its slopes, it leaves the ground as it was, under the sea too.
+  if (away < 1.0f) {
+    land = std::max(land, fall.height * (1.0f - Smooth(away)));
+  }
+  // The stream's bed, along the top, with banks 1.5 m wide.
+  const float banks = Smooth((std::abs(across) - fall.width / 2.0f) / 1.5f);
+  if (out < 0.0f && out > -fall.back() && banks < 1.0f) {
+    land = std::min(land, fall.height - kStreamBed * (1.0f - banks));
+  }
+  // A bowl, deepest a little out from the foot of the cliff, with banks that
+  // rise half a metre each metre past its beach, out to where they've risen
+  // 10 m, and leave the ground as it is 10 m further on.
+  const float reach = fall.pool / 2.0f;
+  const float from = std::hypot(out - 0.35f * fall.pool, across);
+  const float carved = 1.0f - Smooth((from - reach - 22.0f) / 10.0f);
+  if (out >= 0.0f && carved > 0.0f) {
+    const float bowl = kPoolBed +
+                       (kPoolBeach - kPoolBed) * Smooth((from - 0.3f * reach) /
+                                                        (0.7f * reach + 2.0f)) +
+                       0.5f * std::max(from - reach - 2.0f, 0.0f);
+    land -= carved * std::max(land - bowl, 0.0f);
+  }
+  return land;
+}
+
+// Whether a place is in a fall's way, along its stream, at its cliff or in its
+// pool, where trees and rocks keep off.
+bool InFallsWay(const IslandShape& shape, float x, float z) {
+  return std::ranges::any_of(shape.falls, [x, z](const Fall& fall) {
+    const auto [out, across] = fall.Out(x, z);
+    return (out > -fall.back() - 2.0f && out < fall.pool + 2.0f &&
+            std::abs(across) < fall.width / 2.0f + 3.0f) ||
+           (out > -3.0f && out < 2.0f && std::abs(across) < fall.side() + 2.0f);
+  });
+}
+
 float IslandHeight(uint32_t seed, float x, float z, float half_size,
                    const IslandShape& shape) {
   const float from_middle = std::sqrt(x * x + z * z);
@@ -319,6 +374,9 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
     }
     land = std::min(land, bed + (land - bed) * (1.0f - head * (1.0f - bank)));
   }
+  for (const Fall& fall : shape.falls) {
+    land = FallHeight(fall, x, z, land);
+  }
   return shape.islet > 0.0f
              ? std::max(land, IsletHeight(seed, x, z, half_size, shape))
              : land;
@@ -395,7 +453,8 @@ void Terrain::Plant() {
       const float height = Height(x, z);
       if (roll(2) >= chance || height < shape_.trees.lowest ||
           height > shape_.trees.highest ||
-          std::sqrt(x * x + z * z) < shape_.clearing) {
+          std::sqrt(x * x + z * z) < shape_.clearing ||
+          InFallsWay(shape_, x, z)) {
         continue;
       }
       // Now and then a tall tree, and more rarely a giant, from dice of
@@ -466,7 +525,7 @@ void Terrain::Scatter() {
                       scatter.spacing * (0.15f + 0.7f * roll(1));
       const float out = std::sqrt(x * x + z * z) - middle;
       const float height = Height(x, z);
-      if (out < scatter.out || height < kDryRock) {
+      if (out < scatter.out || height < kDryRock || InFallsWay(shape_, x, z)) {
         continue;
       }
       // Rocks lie where the ground is steep or high, which the client draws
@@ -600,6 +659,26 @@ float Terrain::TrunkReach(const Tree& tree) {
   // tree the client lifts onto a bare trunk, and thickens, is about this.
   const float tall = std::max(tree.scale, 1.8f + 0.55f * tree.scale);
   return kTrunk * std::max(1.0f, tall / kTallest);
+}
+
+float Fall::back() const { return std::max(1.5f * height, 14.0f); }
+
+float Fall::side() const {
+  return width / 2.0f + std::max(0.5f * height, 5.0f);
+}
+
+// Out along the way it faces, (sin, -cos) with north along -z, and across to
+// the right of that, (cos, sin).
+std::pair<float, float> Fall::Out(float px, float pz) const {
+  const float dx = px - x;
+  const float dz = pz - z;
+  return {dx * std::sin(facing) - dz * std::cos(facing),
+          dx * std::cos(facing) + dz * std::sin(facing)};
+}
+
+std::pair<float, float> Fall::At(float out, float across) const {
+  return {x + out * std::sin(facing) + across * std::cos(facing),
+          z - out * std::cos(facing) + across * std::sin(facing)};
 }
 
 float Terrain::Height(float x, float z) const {

@@ -34,6 +34,8 @@ class Wake {
   /// under it, in metres, 0 or less where it's out of the water, at a time on
   /// the sea's clock.
   void Stir(uint64_t who, float x, float z, float deep, float now);
+  /// A ring where something falls into the water, such as a fall's stream.
+  void Splash(float x, float z, float strength, float now);
   /// Lets the rings past their time go, and the figures not stirred for a
   /// while, and keeps the newest of those near where we look from.
   void Settle(float now, float eye_x, float eye_z);

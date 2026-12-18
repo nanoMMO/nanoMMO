@@ -111,6 +111,29 @@ middle line at the head to 4 m, banks of 8 m, and fords 0.3 m deep. Players wade
 passes within 50 m of the middle, so the terrain test that compares each land's middle with the
 round island's gives the round island the land's channels as well.
 
+## Falls
+
+A land's `falls` ([The world file](world.md#fields-of-an-island)) shape the ground after its
+channels and before the islet (`FallHeight`, `common/terrain/terrain.cc`). Each lifts a hill, cuts
+the bed of a stream across its top and digs a pool at the foot of its cliff, which the sea fills.
+The water of a fall is the land's sea, which makes the Meadows' fall water, the Ashlands' lava and
+the Crypt's ooze.
+
+| Part of a fall | Height |
+|---|---|
+| Its hill | Lifted to `height` where the ground is lower, flat for `back` behind the lip (1.5 times the height, 14 m at least) and `side` to each side of the stream's middle (half its width and half the height, 5 m at least), sloping down over 1.5 times the height behind and to the sides and over 2.5 m in front, which is the cliff |
+| Its stream's bed | 0.4 m under the top, as wide as the stream, with banks 1.5 m wide, from the lip back across the top |
+| Its pool | A bowl 1.8 m under the sea, deepest 0.35 of `pool` out from the lip, with a beach 0.4 m over the sea at half of `pool` and 2 m past that, and banks that rise half a metre each metre beyond and fade back into the land 22 to 32 m past the beach |
+| Around it | Trees and rocks keep off its stream, its cliff and its pool |
+
+Players walk across the top and down the slopes behind, and the pool, 1.8 m deep, stops them at
+its edge, as the sea does. The terrain test checks the three falls' tops, beds and pools, and that
+the ground more than 60 m from a lip is the same as without the fall.
+
+The Meadows' fall drops 10 m east, from a hill on the river's west bank at (−33, −117), into a pool
+that runs into the river. The Ashlands' fall drops 12 m from the volcano's flank, 40 m out from its
+middle, towards the land's middle, and the Crypt's drops 8 m off the edge of a terrace.
+
 ## Fish
 
 The client draws shoals of fish in the shallows (`Fish`, `client/scenery/fish.h`) from the land's

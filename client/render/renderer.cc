@@ -30,6 +30,8 @@ namespace nanommo {
 namespace {
 
 constexpr float kRimmed = 1.0f;
+// In seconds, how often a fall drops a ring onto its pool.
+constexpr float kSplashing = 0.3f;
 
 constexpr std::array<float, 3> kPreviewBackground = {0.1f, 0.04f, 0.05f};
 
@@ -360,6 +362,13 @@ void Renderer::set_terrain(const Terrain& terrain, int land) {
   const world::Land own = LandOf(world_, land);
   chunks_ = LoadChunks(terrain, look, own, land, cube_shader_);
   sea_ = std::make_unique<Sea>(terrain, look);
+  falls_ = std::make_unique<Falls>(terrain, look);
+  weather_->set_falls(falls_->plunges());
+  fall_light_.reset();
+  if (look.sea.seam_glow > 0.0f) {
+    const Vector4 seam = ColorNormalize(look.sea.seam);
+    fall_light_ = {seam.x * 2.4f, seam.y * 2.4f, seam.z * 2.4f};
+  }
   fish_ = std::make_unique<Fish>(terrain, BiomeOf(land).shoals(), cube_shader_);
   sky_dome_->Gather(terrain.seed());
   campfires_ = CampfireSpots(terrain, own.town());
@@ -367,6 +376,11 @@ void Renderer::set_terrain(const Terrain& terrain, int land) {
   movers_ = std::make_unique<Movers>(
       BuildingMovers(PlaceBuildings(terrain, own.town()), own.town()),
       cube_shader_);
+}
+
+const std::vector<Plunge>& Renderer::plunges() const {
+  static const std::vector<Plunge> kNone;
+  return falls_ ? falls_->plunges() : kNone;
 }
 
 void Renderer::set_figures(std::vector<Figure> figures) {
@@ -390,6 +404,20 @@ void Renderer::set_figures(std::vector<Figure> figures) {
     if (!figure.tower) {
       wake_.Stir(Who(figure), figure.position.x, figure.position.z,
                  Terrain::kSeaLevel - figure.position.y, clock_);
+    }
+  }
+  // Each fall drops a ring onto its pool a few times a second, each somewhere
+  // else across where its stream goes in.
+  if (falls_ && clock_ - splashed_ >= kSplashing) {
+    splashed_ = clock_;
+    ++splashes_;
+    for (const Plunge& plunge : falls_->plunges()) {
+      const float across =
+          2.0f * std::fmod(0.618034f * static_cast<float>(splashes_), 1.0f) -
+          1.0f;
+      const Vector3 at =
+          Vector3Add(plunge.at, Vector3Scale(plunge.across, 0.8f * across));
+      wake_.Splash(at.x, at.z, 0.8f, clock_);
     }
   }
   wake_.Settle(clock_, camera_.position.x, camera_.position.z);
@@ -545,6 +573,7 @@ void Renderer::Animate(float seconds) {
 void Renderer::UnloadTerrain() {
   UnloadChunks(chunks_);
   sea_.reset();
+  falls_.reset();
   fish_.reset();
   movers_.reset();
 }
@@ -647,6 +676,14 @@ void Renderer::Draw() const {
                         .color = {kFire[0] * flicker, kFire[1] * flicker,
                                   kFire[2] * flicker},
                         .reach = 8.0f});
+    }
+    // A fall of lava or ooze lights the cliff and the ground round its pool.
+    if (fall_light_ && falls_) {
+      for (const Plunge& plunge : falls_->plunges()) {
+        lights.push_back({.at = Vector3Add(plunge.at, {0.0f, 1.5f, 0.0f}),
+                          .color = *fall_light_,
+                          .reach = 12.0f});
+      }
     }
     fx_->Lights(*terrain_, lights);
   }
@@ -782,6 +819,12 @@ void Renderer::Draw() const {
     sea_->Draw(camera_, atmosphere, clock_, heat_, wake_.ripples());
     ++work_.draws;
     work_.triangles += sea_->triangles();
+  }
+  // Over the sea, which hides where they go into it.
+  if (falls_) {
+    falls_->Draw(camera_, atmosphere, clock_);
+    ++work_.draws;
+    work_.triangles += falls_->triangles();
   }
   // Over the sea too, as the rain falls into it.
   weather_->Draw(camera, atmosphere);

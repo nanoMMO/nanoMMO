@@ -83,6 +83,7 @@ look at a land.
 | `rocks.boulders`, `rocky_boulders` | share | 0.1, 0.25 | terrain | the share of rocks that are boulders, and how much more on rocky ground |
 | `stones` (`color`, `top`, `top_share`, `foot`, `foot_share`) | colour, share | none | client | the colours `GrowRock` gives a land's rocks, boulders and campfire stones |
 | `channels` | | none | terrain | channels of sea cut through the island, below |
+| `falls` | | none | terrain, client | waterfalls of the land's sea off the cliffs of hills, below |
 
 A land's `channels` are fjords and rivers ([Channels and fords](island.md#channels-and-fords)). A
 channel sets all of its numbers, as protobuf reads one left out as 0, and a channel's numbers are
@@ -95,6 +96,17 @@ the same for each seed.
 | `bed` | m | the height of the bed, below the sea |
 | `route` | places | the line the channel follows from its head, its first place, or none for a fjord that the seed winds in from the coast to its head 70 m from the middle, about evenly round the island with the land's other fjords |
 | `ford` | m | the depth under the sea that the bed rises to where the town's four ways in, continued out across the island, cross the channel, or 0 for none, in a land with a town |
+
+A land's `falls` are waterfalls of its own sea, water, lava or ooze as its biome has it
+([Falls](island.md#falls)). A fall sets all of its numbers.
+
+| Field | Unit | Meaning |
+|---|---|---|
+| `x`, `z` | m | the middle of its lip |
+| `facing` | degrees | the way it falls, clockwise from north, as a compass reads them |
+| `height` | m | how high its lip is over the sea, which its hill is lifted to where the ground is lower |
+| `width` | m | how wide the falling stream is |
+| `pool` | m | how far across the pool at its foot is, from the cliff out, wider than the stream |
 ## An example
 
 The Ashlands are ragged and ridged, under a volcano whose crater holds lava, with players kept out
@@ -261,6 +273,11 @@ The terrain test pins a fingerprint of the round island's heights and trees.
 - A town whose wall reaches the lake's beach, wherever a seed puts the lake.
 - A town whose wall runs across a gate of the land, counting the 3 m past a gate's middle where
   players arrive (`kArrival`).
+- A fall with a `height` or a `width` of 0, or a `pool` no wider than its stream, which would fall
+  past the pool's sides.
+- A fall whose hill and pool reach into the clearing or the town's wall at its furthest, over a gate
+  with the 3 m where players arrive, or to where the lake can be, counting as far out from the lip
+  as the corners of its hill's flat top or the width of its pool, whichever is further.
 
 The checks hold for each seed, since the lake's angle is the one part that a seed moves. A campfire
 that a seed's island puts in the sea or in a tree isn't drawn (`CampfireSpots`).

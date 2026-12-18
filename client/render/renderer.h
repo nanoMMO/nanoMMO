@@ -25,6 +25,7 @@
 #include "client/scenery/campfires.h"
 #include "client/scenery/chunks.h"
 #include "client/scenery/daylight.h"
+#include "client/scenery/falls.h"
 #include "client/scenery/fish.h"
 #include "client/scenery/sea.h"
 #include "client/scenery/sky.h"
@@ -91,6 +92,8 @@ class Renderer {
   const protocol::Sky& shown_sky() const { return blend_.falling(); }
 
   const std::vector<Vector3>& campfires() const { return campfires_; }
+  /// Where the land's falls land in their pools, which are heard there.
+  const std::vector<Plunge>& plunges() const;
 
   const Camera3D& camera() const { return camera_; }
   void set_camera(const Camera3D& camera) { camera_ = camera; }
@@ -252,8 +255,15 @@ class Renderer {
   Model limb_;
   std::vector<Chunk> chunks_;
   std::unique_ptr<Sea> sea_;
-  /// The rings on the water behind whoever wades in it.
+  /// The rings on the water behind whoever wades in it, and where the falls
+  /// land.
   Wake wake_;
+  std::unique_ptr<Falls> falls_;
+  /// When the falls last splashed rings onto their pools, and how many times.
+  float splashed_ = 0.0f;
+  uint32_t splashes_ = 0;
+  /// The light a fall of lava or ooze gives off where it lands, or none.
+  std::optional<std::array<float, 3>> fall_light_;
   std::unique_ptr<Fish> fish_;
   /// The town's windmills' sails and its flags.
   std::unique_ptr<Movers> movers_;

@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <iterator>
 #include <map>
+#include <numbers>
 #include <set>
 #include <string>
 #include <string_view>
@@ -29,6 +30,65 @@ using google::protobuf::FieldDescriptor;
 // How far from the beach's edge the lake's bank can reach, with the noise
 // that pushes its shore in and out, in metres.
 constexpr float kLakeBeach = 2.25f;
+
+// A fall as the terrain takes it, its facing in radians.
+Fall FallOf(const world::Fall& fall) {
+  return {.x = fall.x(),
+          .z = fall.z(),
+          .facing = fall.facing() * std::numbers::pi_v<float> / 180.0f,
+          .height = fall.height(),
+          .width = fall.width(),
+          .pool = fall.pool()};
+}
+
+// What's wrong with a land's falls, such as one whose height or width is 0,
+// one whose stream is as wide as its pool or wider, which it would fall past
+// the sides of, or one whose hill and pool, as far as the corners of its
+// hill's top, reach into the middle, the town, a gate or the lake.
+absl::Status CheckFalls(const world::Land& land) {
+  const std::string_view name = land.name();
+  const world::Town& town = land.town();
+  const float middle =
+      std::max(land.clearing(), town.radius() * (1.0f + town.bulge()));
+  const world::Lake& lake = land.lake();
+  for (const world::Fall& given : land.falls()) {
+    const Fall fall = FallOf(given);
+    const std::string where =
+        absl::StrCat(name, " has a fall at ", given.x(), ", ", given.z());
+    if (fall.height <= 0.0f || fall.width <= 0.0f) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(where, ", which needs a height and a width above 0"));
+    }
+    if (fall.pool <= fall.width) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(where, ", ", fall.width, " m wide, into a pool ",
+                       fall.pool, " m across, which needs to be wider"));
+    }
+    const float reach =
+        std::max(std::hypot(fall.back(), fall.side()), fall.pool);
+    const float out = std::hypot(fall.x, fall.z);
+    if (out - reach < middle) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(where, ", whose hill and pool reach ", reach,
+                       " m from it, into the middle out to ", middle, " m"));
+    }
+    for (const world::Gate& gate : land.gates()) {
+      if (std::hypot(gate.x() - fall.x, gate.z() - fall.z) <
+          reach + kGateRadius + kArrival) {
+        return absl::InvalidArgumentError(absl::StrCat(
+            where, ", whose hill and pool reach ", reach,
+            " m from it, over its gate at ", gate.x(), ", ", gate.z()));
+      }
+    }
+    if (lake.across() > 0.0f && std::abs(out - lake.out()) <
+                                    lake.across() / 2.0f + kLakeBeach + reach) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(where, ", whose hill and pool reach ", reach,
+                       " m from it, to where its lake can be"));
+    }
+  }
+  return absl::OkStatus();
+}
 
 // The defaults with each part that the land's entry gives in their place.
 world::Land Merged(const world::Land& defaults, world::Land given) {
@@ -150,6 +210,9 @@ absl::Status CheckLand(const world::Land& land) {
   }
   if (const absl::Status buildings = CheckBuildings(land); !buildings.ok()) {
     return buildings;
+  }
+  if (const absl::Status falls = CheckFalls(land); !falls.ok()) {
+    return falls;
   }
   if (town.radius() <= 0.0f) {
     return absl::OkStatus();
@@ -378,6 +441,10 @@ IslandShape ShapeFrom(const world::Land& land) {
                         .route = std::move(route),
                         .ford = channel.ford()});
   }
+  std::vector<Fall> falls;
+  for (const world::Fall& fall : land.falls()) {
+    falls.push_back(FallOf(fall));
+  }
   // A world without these parts, such as the empty one of a test or tool that
   // reads no world file, keeps the numbers the code had before the file held
   // them, which IslandShape's defaults are.
@@ -447,6 +514,7 @@ IslandShape ShapeFrom(const world::Land& land) {
                                            .beach_top = relief.beach_top()}
                                   : plain.relief,
       .channels = std::move(channels),
+      .falls = std::move(falls),
       .buildings = std::move(buildings),
   };
 }

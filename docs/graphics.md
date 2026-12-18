@@ -740,6 +740,19 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   of foam with a fainter one inside it, spreading at 0.7 m a second and fading over 2.4 s. On lava or
   ooze it draws them as molten cracks through the crust, though the Ashlands and the Crypt keep all
   out of theirs, with a `wading` depth of 0.
+- The stream of a fall ([Falls](island.md#falls)) is a sheet (`Falls`, `client/scenery/falls.h`),
+  laid 8 cm over the ground across the hill's top from up to 12 m behind the lip, and falling from
+  the lip in the curve of a stream that leaves it at 1.8 m a second, 0.35 m clear of the cliff's
+  triangles and leaning out ahead of where they would push it. Its shader (`fall.frag`) streaks it
+  along the flow by how long the water takes to come to each point, so the streaks move as fast as
+  the water does, slowly on top and stretching long as it speeds down the fall. Water runs clear
+  with white foam, more of it lower down, and lava and ooze glow under plates of crust that the fall
+  tears apart, in the colours of the land's sea.
+- Where a fall's stream goes in, it drops a ring on its pool each 0.3 s, as wading does, and the
+  weather draws drops and puffs of mist off water, and sparks off lava and ooze, with the weather
+  turned off too. A fall of lava or ooze lights its cliff and its pool with a point light reaching
+  12 m, and the rush of a fall is heard within 36 m of where it lands, as splashing and rain on
+  water, or as louder lava with crackling.
 - Heat shimmers over lava. Before drawing its own colours, the sea's shader draws into an eight-bit
   heat frame that shares the frame's depth, writing which way and how much the air over each of its
   pixels bends, fading out past 25 m. The final pass moves where it reads the frame by up to 0.4% of the screen,

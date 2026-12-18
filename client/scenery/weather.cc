@@ -371,6 +371,9 @@ void Weather::set_land(const Terrain& terrain, int land) {
   const Liquid sea = LookOf(land).sea;
   bubbles_ = sea.bubbles;
   spit_ = {sea.seam.r, sea.seam.g, sea.seam.b, 255};
+  spray_ = sea.edge;
+  molten_ = sea.plate > 0.0f;
+  plunges_.clear();
   bursts_.clear();
 }
 
@@ -475,7 +478,7 @@ std::vector<Bolt> Weather::TakeBolts() { return std::exchange(bolts_, {}); }
 void Weather::Draw(const Camera3D& camera, const Atmosphere& atmosphere) const {
   DrawFlakes(camera, atmosphere);
   DrawMotes(camera, atmosphere);
-  if (!terrain_ || !on_) {
+  if (!terrain_ || (!on_ && plunges_.empty())) {
     return;
   }
   const Terrain& terrain = *terrain_;
@@ -495,21 +498,29 @@ void Weather::Draw(const Camera3D& camera, const Atmosphere& atmosphere) const {
   const Vector3 middle =
       Vector3Add(camera.position, Vector3Scale(level, kAhead));
   rlBegin(RL_TRIANGLES);
-  DrawFalling(camera, atmosphere, terrain, middle);
+  if (on_) {
+    DrawFalling(camera, atmosphere, terrain, middle);
+  }
+  DrawSpray(camera, false);
   rlEnd();
   EndBlendMode();
   BeginBlendMode(BLEND_ADDITIVE);
   SetFloat(shader_, "added", 1.0f);
   rlBegin(RL_TRIANGLES);
-  DrawGlows(camera, terrain, middle);
-  DrawSpits(camera, terrain, middle);
+  if (on_) {
+    DrawGlows(camera, terrain, middle);
+    DrawSpits(camera, terrain, middle);
+  }
+  DrawSpray(camera, true);
   rlEnd();
   // The lightning's seen through the fog and the rain, however far off.
   rlDrawRenderBatchActive();
   SetFloat(shader_, "fogNear", 1e5f);
   SetFloat(shader_, "fogFar", 2e5f);
   rlBegin(RL_TRIANGLES);
-  DrawStrike(camera);
+  if (on_) {
+    DrawStrike(camera);
+  }
   rlEnd();
   EndBlendMode();
   EndShaderMode();
@@ -767,6 +778,81 @@ void Weather::DrawSpits(const Camera3D& camera, const Terrain& terrain,
         Glow(at, 0.04f, camera.position, right, up, spit_,
              4.0f * (1.0f - t / kSparks));
       }
+    }
+  }
+}
+
+void Weather::DrawSpray(const Camera3D& camera, bool glowing) const {
+  if (glowing != molten_) {
+    return;
+  }
+  const Vector3 forward =
+      Vector3Normalize(Vector3Subtract(camera.target, camera.position));
+  const Vector3 right =
+      Vector3Normalize(Vector3CrossProduct(forward, camera.up));
+  const Vector3 up = Vector3CrossProduct(right, forward);
+  constexpr float kSeen = 60.0f;
+  constexpr int kDrops = 36;
+  constexpr int kPuffs = 6;
+  for (std::size_t f = 0; f < plunges_.size(); ++f) {
+    const Plunge& plunge = plunges_[f];
+    if (Vector3Distance(plunge.at, camera.position) > kSeen) {
+      continue;
+    }
+    const uint32_t h = Hash(static_cast<uint32_t>(f) + 1u, 83u);
+    // Drops, or sparks, thrown up and out from somewhere across where the
+    // stream goes in, which fall back into the pool, each on a round of its
+    // own.
+    for (int i = 0; i < kDrops; ++i) {
+      const auto roll = [&](uint32_t die) {
+        return Unit(Hash(h, static_cast<uint32_t>(i) * 8u + die));
+      };
+      const float round = 0.6f + 0.6f * roll(0);
+      const float turns = clock_ / round + roll(1);
+      const float t = (turns - std::floor(turns)) * round;
+      const float turn = 2.0f * PI * roll(2);
+      const float out = (glowing ? 0.6f : 1.0f) + 1.6f * roll(3);
+      const float rise = (glowing ? 3.0f : 2.2f) + 2.0f * roll(4);
+      const Vector3 from = Vector3Add(
+          plunge.at, Vector3Scale(plunge.across, 2.0f * roll(5) - 1.0f));
+      const Vector3 at = {from.x + std::cos(turn) * out * t,
+                          from.y + rise * t - 4.9f * t * t,
+                          from.z + std::sin(turn) * out * t};
+      if (at.y < Terrain::kSeaLevel) {
+        continue;
+      }
+      const float left = 1.0f - t / round;
+      if (glowing) {
+        Glow(at, 0.05f, camera.position, right, up, spit_, 4.0f * left);
+      } else {
+        const Vector3 going = {std::cos(turn) * out, rise - 9.8f * t,
+                               std::sin(turn) * out};
+        const Vector3 tail = Vector3Subtract(at, Vector3Scale(going, 0.05f));
+        const Color seen = Faded(spray_, left * 0.85f);
+        Streak(at, tail, 0.04f, camera.position, seen,
+               {seen.r, seen.g, seen.b, 0}, 1.0f);
+      }
+    }
+    if (glowing) {
+      continue;
+    }
+    // Mist, in puffs that swell and rise off the pool and thin away.
+    for (int i = 0; i < kPuffs; ++i) {
+      const auto roll = [&](uint32_t die) {
+        return Unit(Hash(h, 1000u + static_cast<uint32_t>(i) * 8u + die));
+      };
+      const float round = 2.2f + 1.2f * roll(0);
+      const float turns = clock_ / round + roll(1);
+      const float t = turns - std::floor(turns);
+      const Vector3 from = Vector3Add(
+          plunge.at, Vector3Scale(plunge.across, 2.0f * roll(2) - 1.0f));
+      const float turn = 2.0f * PI * roll(3);
+      const Vector3 at = {from.x + std::cos(turn) * 1.2f * t,
+                          from.y + 0.4f + 1.6f * t,
+                          from.z + std::sin(turn) * 1.2f * t};
+      const float thick = std::sin(PI * t);
+      Glow(at, 1.0f + 1.4f * t, camera.position, right, up,
+           Faded(spray_, 0.28f * thick), 1.0f);
     }
   }
 }

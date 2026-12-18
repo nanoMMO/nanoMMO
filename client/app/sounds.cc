@@ -109,6 +109,23 @@ void Sounds::Hear(Renderer& renderer, const Terrain& terrain, int land,
   hearing_.fire = std::max(
       hearing_.fire,
       Crackle(renderer.campfires(), here, renderer.weather().wetness()));
+  // The rush of a fall, loudest within a few metres of where it lands and
+  // gone 36 m off, as water splashing and roaring or lava hissing and
+  // crackling.
+  float roar = 0.0f;
+  for (const Plunge& plunge : renderer.plunges()) {
+    roar = std::max(
+        roar,
+        1.0f - std::clamp((Vector3Distance(plunge.at, here) - 6.0f) / 30.0f,
+                          0.0f, 1.0f));
+  }
+  if (BiomeOf(land).climate() == world::CLIMATE_VOLCANIC) {
+    hearing_.lava = std::min(hearing_.lava + 0.5f * roar, 1.0f);
+    hearing_.fire = std::max(hearing_.fire, 0.4f * roar);
+  } else {
+    hearing_.water = std::max(hearing_.water, roar);
+    hearing_.downpour = std::max(hearing_.downpour, 0.5f * roar);
+  }
   for (const Bolt& bolt : renderer.weather().TakeBolts()) {
     if (ambience_) {
       ambience_->Thunder(Vector3Distance(bolt.at, here),

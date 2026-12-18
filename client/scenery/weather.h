@@ -5,9 +5,11 @@
 
 #include <cstdint>
 #include <optional>
+#include <utility>
 #include <vector>
 
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/falls.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/terrain/terrain.h"
 
@@ -77,6 +79,9 @@ class Weather {
   /// The land's ground, which what falls lands on, and its place in Lands(),
   /// whose biome's climate says what falls there and what glows.
   void set_land(const Terrain& terrain, int land);
+  /// Where the land's falls land in their pools, which throw up spray, or
+  /// embers from lava, whatever the weather.
+  void set_falls(std::vector<Plunge> plunges) { plunges_ = std::move(plunges); }
 
   /// Where the lightning strikes and how often comes from this, so that a
   /// film's bolts strike where they did the last time.
@@ -134,6 +139,9 @@ class Weather {
   void DrawSpits(const Camera3D& camera, const Terrain& terrain,
                  Vector3 middle) const;
   void DrawStrike(const Camera3D& camera) const;
+  /// What the falls throw up where they land, drops and mist off water, and
+  /// glowing sparks off lava or ooze, in the pass that blends as they do.
+  void DrawSpray(const Camera3D& camera, bool glowing) const;
   void DrawFlakes(const Camera3D& camera, const Atmosphere& atmosphere) const;
   /// The motes, such as pollen, sparks or dust, which catch the light and
   /// thin out in rain and snow.
@@ -162,6 +170,10 @@ class Weather {
   /// a bubble spits as it bursts, from the land's look.
   float bubbles_ = 0.0f;
   Color spit_{};
+  /// Where the falls land, and the colour of the spray off water.
+  std::vector<Plunge> plunges_;
+  Color spray_{};
+  bool molten_ = false;
   std::vector<Burst> bursts_;
   uint32_t scattered_ = 0;
 };

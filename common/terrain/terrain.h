@@ -3,6 +3,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <utility>
 #include <vector>
 
 #include "absl/log/check.h"
@@ -201,6 +202,32 @@ struct Channel {
   float ford = 0.0f;
 };
 
+/// A waterfall, off the cliff of a hill with a flat top into a pool at its
+/// foot, which the sea fills, in metres.
+struct Fall {
+  /// Where the middle of its lip is, and the way it falls, in radians
+  /// clockwise from north.
+  float x = 0.0f;
+  float z = 0.0f;
+  float facing = 0.0f;
+  /// How high its lip is over the sea.
+  float height = 0.0f;
+  /// How wide the falling stream is.
+  float width = 0.0f;
+  /// How far across its pool is, from the foot of the cliff out.
+  float pool = 0.0f;
+
+  /// How far back its hill's flat top goes from the lip, and how far it
+  /// reaches either side of the stream's middle.
+  float back() const;
+  float side() const;
+  /// How far a place is out in front of its lip, below 0 behind it, and
+  /// across to the right of its middle, looking out.
+  std::pair<float, float> Out(float px, float pz) const;
+  /// Where a place out in front of its lip and across from its middle is.
+  std::pair<float, float> At(float out, float across) const;
+};
+
 /// The ground a building stands on, which players and monsters walk round:
 /// a rectangle reaching `half_x` either side of its middle across its front
 /// and `half_z` to its front and back, its front facing `yaw` radians
@@ -267,6 +294,8 @@ struct IslandShape {
   Relief relief;
   /// Fjords and rivers.
   std::vector<Channel> channels;
+  /// Waterfalls, of the land's own sea.
+  std::vector<Fall> falls;
   /// The ground the town's buildings stand on.
   std::vector<Footprint> buildings;
 };

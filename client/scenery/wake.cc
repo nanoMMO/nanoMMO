@@ -49,6 +49,10 @@ void Wake::Stir(uint64_t who, float x, float z, float deep, float now) {
   wader.last = now;
 }
 
+void Wake::Splash(float x, float z, float strength, float now) {
+  ripples_.push_back({.x = x, .z = z, .born = now, .strength = strength});
+}
+
 void Wake::Settle(float now, float eye_x, float eye_z) {
   std::erase_if(waders_, [now](const auto& wader) {
     return now - wader.second.seen > kForget;
