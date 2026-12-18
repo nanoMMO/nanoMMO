@@ -153,7 +153,9 @@ its storm and three Ash Skeletons at 30%.
 ## Where they live
 
 Three Ash Skeletons keep fixed homes round the middle of the Ashlands, the two bosses have theirs in
-the Meadows, and camps spread the rest over their land. Campus Martius has its wardens, guardians and
+the Meadows, and camps spread the rest over their land. The camps of all kinds in a land share one
+spread of places from its seed (`Camps` in `server/world/monsters.cc`), dealt out to the kinds in
+turn by how many camps each asks for, which keeps one kind to a camp. Campus Martius has its wardens, guardians and
 towers from the [campus file](factions.md#campus-martius).
 
 ```protobuf

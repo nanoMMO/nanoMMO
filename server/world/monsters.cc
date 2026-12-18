@@ -125,12 +125,13 @@ void SpawnMonsters(World& land, int index, const MonsterTable& table) {
       continue;
     }
     for (std::uint32_t i = 0; i < camps.count(); ++i) {
-      deal.emplace_back((static_cast<float>(i) + 0.5f) /
-                            static_cast<float>(camps.count()),
-                        camps.kind());
+      deal.emplace_back(
+          (static_cast<float>(i) + 0.5f) / static_cast<float>(camps.count()),
+          camps.kind());
     }
   }
-  std::ranges::stable_sort(deal, {}, [](const auto& turn) { return turn.first; });
+  std::ranges::stable_sort(deal, {},
+                           [](const auto& turn) { return turn.first; });
   const Terrain& terrain = land.terrain();
   const std::vector<std::pair<float, float>> places =
       Camps(terrain, static_cast<int>(deal.size()));

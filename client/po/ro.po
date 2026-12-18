@@ -120,6 +120,10 @@ msgid "A duel takes another player, and there's nobody else offline."
 msgstr "Un duel are nevoie de alt jucător, iar offline nu mai e nimeni."
 
 #: client/net/local_connection.cc
+msgid "A whisper takes another player, and there's nobody else offline."
+msgstr "O șoaptă are nevoie de alt jucător, iar offline nu mai e nimeni."
+
+#: client/net/local_connection.cc
 msgid "The gates lead to the servers' other lands, and there are none offline."
 msgstr "Porțile duc spre celelalte ținuturi ale serverelor, iar offline nu există."
 
@@ -293,6 +297,14 @@ msgid "/g and a line says it to your guild."
 msgstr "/g și un mesaj îl trimite breslei."
 
 #: client/ui/chat_window.cc
+msgid "/w, a name and a line whispers it to that player alone."
+msgstr "/w, un nume și un mesaj îl șoptesc doar acelui jucător."
+
+#: client/ui/chat_window.cc
+msgid "/r and a line answers whoever whispered to you last."
+msgstr "/r și un mesaj răspunde ultimului jucător care a trimis o șoaptă."
+
+#: client/ui/chat_window.cc
 msgid "/trade and a name asks that player to trade."
 msgstr "/trade și un nume propune un schimb acelui jucător."
 
@@ -387,6 +399,14 @@ msgstr "Chat"
 #: client/ui/chat_window.cc
 msgid "[Guild] $0:"
 msgstr "[Breaslă] $0:"
+
+#: client/ui/chat_window.cc
+msgid "To $0:"
+msgstr "Către $0:"
+
+#: client/ui/chat_window.cc
+msgid "From $0:"
+msgstr "De la $0:"
 
 #: client/ui/chat_window.cc
 msgid "For game masters"
@@ -1717,6 +1737,10 @@ msgstr[2] "Facțiunea personajului se adună în sala ei de așteptare, iar lupt
 msgid "You're talking too fast, so nobody heard that."
 msgstr "Mesajele vin prea repede, așa că pe acesta nu l-a auzit nimeni."
 
+#: server/net/server.cc
+msgid "Nobody of that name is playing in $0 now."
+msgstr "Nimeni cu acest nume nu joacă acum în $0."
+
 #. $0 is an NPC, as "Guard".
 #: server/net/server.cc server/world/world.cc
 msgid "You're too far away to talk to the $0."
@@ -1730,10 +1754,6 @@ msgstr "$0 are nevoie de o clipă până la următoarea poveste."
 #: server/net/server.cc
 msgid "I can't think of a story right now."
 msgstr "Acum nu-mi vine în minte nicio poveste."
-
-#: server/net/server.cc
-msgid "Nobody of that name is playing in $0 now."
-msgstr "Nimeni cu acest nume nu joacă acum în $0."
 
 #: server/net/server.cc
 msgid "You've summoned $0."

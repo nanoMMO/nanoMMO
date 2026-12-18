@@ -113,6 +113,10 @@ msgid "A duel takes another player, and there's nobody else offline."
 msgstr ""
 
 #: client/net/local_connection.cc
+msgid "A whisper takes another player, and there's nobody else offline."
+msgstr ""
+
+#: client/net/local_connection.cc
 msgid "The gates lead to the servers' other lands, and there are none offline."
 msgstr ""
 
@@ -281,6 +285,14 @@ msgid "/g and a line says it to your guild."
 msgstr ""
 
 #: client/ui/chat_window.cc
+msgid "/w, a name and a line whispers it to that player alone."
+msgstr ""
+
+#: client/ui/chat_window.cc
+msgid "/r and a line answers whoever whispered to you last."
+msgstr ""
+
+#: client/ui/chat_window.cc
 msgid "/trade and a name asks that player to trade."
 msgstr ""
 
@@ -374,6 +386,14 @@ msgstr ""
 
 #: client/ui/chat_window.cc
 msgid "[Guild] $0:"
+msgstr ""
+
+#: client/ui/chat_window.cc
+msgid "To $0:"
+msgstr ""
+
+#: client/ui/chat_window.cc
+msgid "From $0:"
 msgstr ""
 
 #: client/ui/chat_window.cc
@@ -1686,6 +1706,10 @@ msgstr[1] ""
 msgid "You're talking too fast, so nobody heard that."
 msgstr ""
 
+#: server/net/server.cc
+msgid "Nobody of that name is playing in $0 now."
+msgstr ""
+
 #. $0 is an NPC, as "Guard".
 #: server/net/server.cc server/world/world.cc
 msgid "You're too far away to talk to the $0."
@@ -1698,10 +1722,6 @@ msgstr ""
 
 #: server/net/server.cc
 msgid "I can't think of a story right now."
-msgstr ""
-
-#: server/net/server.cc
-msgid "Nobody of that name is playing in $0 now."
 msgstr ""
 
 #: server/net/server.cc

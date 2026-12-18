@@ -7,6 +7,28 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.48 (2026-12-18)
+
+Players whisper to one another by name, and monsters keep apart, both in their camps and round a
+player they fight ([Whispers](docs/gameplay.md#whispers), [Where they live](docs/monsters.md#where-they-live)).
+A whisper needs the client and the server of this version together, since the input and the chat
+line carry new fields, which older ones leave unread.
+
+- `/w Morgan meet at the gate` sends the line to that player alone, in whichever land of the
+  instance they play, which the sender reads in pink as "To Morgan" and Morgan as "From" with the
+  name of the sender.
+  `/r` and a line answer whoever whispered last. A name that isn't playing gets the sender a notice
+  in pink.
+- Whispers take tokens from the chat bucket and go through the mutes and the cleaning of other
+  lines, count under `whispered` in `nanommo_chat_lines_total`, and reach the log as the two names
+  without the text.
+- The camps of all kinds in a land share one spread of places, dealt out to the kinds in turn, where
+  the kinds took the same first places from the land's seed and stacked eight of them into each of
+  the first camps of the Meadows.
+- Monsters after players move apart by up to 0.25 m a tick until 0.7 of their mean reach lies
+  between them, and those already swinging slide round the player within reach, which rings a
+  player with attackers where they used to stand on one spot.
+
 ## 0.118.47 (2026-12-18)
 
 Waterfalls, a stream that runs across the top of a hill and falls off its cliff into a pool, all of

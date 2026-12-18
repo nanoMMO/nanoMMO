@@ -5,8 +5,10 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <random>
 
+#include "common/content/content.h"
 #include "common/content/world.h"
 #include "common/terrain/terrain.h"
 #include "gtest/gtest.h"
@@ -172,6 +174,29 @@ TEST(Monsters, CampsSpreadOverTheLand) {
       }));
     }
   }
+}
+
+// Each camp holds one kind, where the kinds of a land once took the same
+// places from its seed and stacked up.
+TEST(Monsters, CampsOfDifferentKindsStandApart) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  nanommo::World meadows(
+      1, nanommo::Terrain(1, nanommo::PlainShape(content.world)),
+      std::make_shared<const nanommo::Content>(content));
+  nanommo::SpawnMonsters(meadows, 0, content.monsters);
+
+  int stacked = 0;
+  for (const auto& [a, first] : meadows.monsters()) {
+    for (const auto& [b, second] : meadows.monsters()) {
+      if (a < b && first.kind != second.kind &&
+          std::hypot(first.x.metres() - second.x.metres(),
+                     first.z.metres() - second.z.metres()) < 5.0f) {
+        ++stacked;
+      }
+    }
+  }
+  EXPECT_GT(meadows.monsters().size(), 0u);
+  EXPECT_EQ(stacked, 0);
 }
 
 // From all round a player, at all sorts of places, each monster that gets

@@ -22,6 +22,8 @@ namespace nanommo {
 /// all, for a line to the world.
 std::optional<std::string> GuildLine(std::string_view typed);
 
+/// Who a line typed in the chat whispers to and what, when it starts with /w,
+/// a space and a name, or nothing, for any other line.
 std::optional<protocol::Whisper> WhisperLine(std::string_view typed);
 
 /// Who a line typed in the chat asks to trade with, by their name, when it

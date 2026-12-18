@@ -126,7 +126,10 @@ whoever has taken the most of its health (`Monster.threat`), seen or not, while 
 leash, which stops a kick that knocks it out of sight from making it forget them. On a tie it keeps
 its current target. It runs at its kind's `run_speed`, as fast as a player runs when unset, and the
 Wildcat runs at 3.6 m/s, faster than a player. It swings once within its `reach`, for its
-`damage` less the armour of the target, down to one. A monster whose target runs off or dies wanders
+`damage` less the armour of the target, down to one. Monsters after players keep 0.7 of their mean
+reach between them (`World::Spread`), moved aside by 0.25 m a tick at most, and one already swinging
+slides round its target within reach, which rings a player with attackers as far as room allows.
+A boss keeps its place. A monster whose target runs off or dies wanders
 back. Ash and Crypt Skeletons have a skill apiece too (see [Monsters' skills](#monsters-skills)).
 
 #### Death, levels and health
@@ -496,11 +499,28 @@ name. While the field is open the game keys are off.
 - Server lines without a name, such as that warning, a refusal or guild news, are sentences the
   client translates into the player's language, with names as players gave them (see
   [Translations](translations.md#the-servers-sentences)). Player lines stay as typed.
-- The client keeps the last hundred lines. The server prints the lines and counts them, said and
-  refused, in `nanommo_chat_lines_total`, which the dashboard shows per minute.
+- The client keeps the last hundred lines. The server prints the lines and counts them, said,
+  whispered and refused, in `nanommo_chat_lines_total`, which the dashboard shows per minute.
 
 A line goes to all players in the world, which with a thousand players means a thousand sends per
-line. Guild lines go to the guild alone (below).
+line. Guild lines go to the guild alone (below), and whispers to one player.
+
+### Whispers
+
+`/w Morgan meet at the gate` whispers the line to the player of that name, in whichever land of this
+instance they play, whatever the case of the name. The sender reads it in pink as "To Morgan", and Morgan as
+"From" and the name of the sender. `/r` and a line answer whoever whispered last, which the client
+remembers after the line has gone off the top.
+
+- A whisper goes to the server as `whisper` in the input, a name and a line (`protocol::Whisper`), and
+  takes a token from the same bucket as other lines, goes through the mutes and is cleaned as they
+  are (`Server::Whisper`).
+- The server sends the line to that player alone on `CHANNEL_WHISPER` at once, and a copy back to the
+  sender with `to` set to the name it went to, which is how the client tells "To" from "From".
+- A name that isn't playing on this instance gets the sender a notice in pink, "Nobody of that name
+  is playing in" the world "now", and counts as refused.
+- The log has the two names of a whisper and leaves its text out, since a whisper is private.
+- Offline there's nobody to whisper to, and `/w` gets a notice that says so.
 
 `/help` lists the slash commands, with the game master commands for a game master. The client
 answers it and sends no line.
@@ -523,7 +543,7 @@ these.
 | `/weather rain 0.8`, `storm`, `mist`, `ash`, `auto` | Pins a weather kind and strength from 0 to 1 over their land, or hands weather and wind back to the forecast |
 | `/wind 12 north` | Sets the wind over their land, up to 30 m/s, towards `north`, `east`, `south`, `west` or degrees from north |
 | `/kick bob` | Closes the session of the player of that name on this instance, which saves them as leaving does. Their client shows the lost connection, and they can log in again |
-| `/mute bob 30` | Keeps the player of that name on this instance from saying lines to the world or their guild for 1 to 1440 minutes, and each line they try gets the minutes left. The server holds mutes in memory by character, which keeps them through a new login and loses them on a restart or a handover |
+| `/mute bob 30` | Keeps the player of that name on this instance from saying lines to the world or their guild, or whispering, for 1 to 1440 minutes, and each line they try gets the minutes left. The server holds mutes in memory by character, which keeps them through a new login and loses them on a restart or a handover |
 | `/ban bob` | Sets `banned` (V19) on the account of the character of that name in this world, whether it plays or not, and kicks the character when it plays on this instance. The login server then turns the account away, with its password or a session from before (see [Accounts](accounts.md)) |
 | `/unban bob` | Clears `banned` on that account, which lets it log in again |
 

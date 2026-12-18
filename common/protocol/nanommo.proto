@@ -199,6 +199,7 @@ message Side {
   string with = 2;
 }
 
+// A line for one player alone, by their name.
 message Whisper {
   string name = 1;
   string text = 2;
@@ -436,6 +437,8 @@ message Chat {
   // An NPC who speaks, in place of a name, by its kind, which the client
   // names in its player's language, as the storyteller does.
   uint32 npc = 5;
+  // Set on the copy of a whisper that goes back to its sender alone, as the
+  // name of the player it went to.
   string to = 6;
 }
 

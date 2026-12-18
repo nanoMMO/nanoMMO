@@ -13,6 +13,14 @@ TEST(ChatWindow, SendsALineThatStartsWithSlashGToTheGuild) {
   EXPECT_EQ(nanommo::GuildLine("/go away"), std::nullopt);
 }
 
+TEST(ChatWindow, WhispersTheLineAfterSlashWToThePlayerNamed) {
+  const auto whisper = nanommo::WhisperLine("/w Morgan meet at the gate");
+  ASSERT_TRUE(whisper.has_value());
+  EXPECT_EQ(whisper->name(), "Morgan");
+  EXPECT_EQ(whisper->text(), "meet at the gate");
+  EXPECT_EQ(nanommo::WhisperLine("/whisper Morgan hi"), std::nullopt);
+}
+
 TEST(ChatWindow, AsksToTradeWithThePlayerNamedAfterSlashTrade) {
   EXPECT_EQ(nanommo::TradeName("/trade bob"), "bob");
   EXPECT_EQ(nanommo::TradeName("trade bob"), std::nullopt);

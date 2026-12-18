@@ -2791,8 +2791,8 @@ void World::Spread() {
         continue;
       }
       // Two on the same spot part along a way of their own.
-      const float way = apart > 0.001f ? std::atan2(dx, dz)
-                                       : static_cast<float>(i * 7 + j);
+      const float way =
+          apart > 0.001f ? std::atan2(dx, dz) : static_cast<float>(i * 7 + j);
       const float push = std::min((room - apart) * 0.5f, kMostSpread);
       Shift(a, -push * std::sin(way), -push * std::cos(way));
       Shift(b, push * std::sin(way), push * std::cos(way));

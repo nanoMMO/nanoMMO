@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <limits>
 #include <map>
 #include <memory>
@@ -150,6 +151,30 @@ TEST(World, SpawnsMonstersWithIdsOfTheirOwn) {
   EXPECT_EQ(first, 1u);
   EXPECT_EQ(second, 2u);
   EXPECT_EQ(world.monsters().at(first).home_x, 2.0f);
+}
+
+// Monsters that ran at a player from one spot end up round the player, apart.
+TEST(World, MonstersAfterAPlayerRingThem) {
+  nanommo::World world;
+  world.Join(1, {.health = 100000});
+  for (int i = 0; i < 4; ++i) {
+    world.Spawn(nanommo::MonsterOf(nanommo::testing::Skeleton(), 2.0f, 0.0f));
+  }
+
+  RunOneSecond(world);
+  RunOneSecond(world);
+
+  std::vector<const nanommo::Monster*> ring;
+  for (const auto& [id, monster] : world.monsters()) {
+    ring.push_back(&monster);
+  }
+  for (std::size_t i = 0; i < ring.size(); ++i) {
+    for (std::size_t j = i + 1; j < ring.size(); ++j) {
+      EXPECT_GE(std::hypot(ring[i]->x.metres() - ring[j]->x.metres(),
+                           ring[i]->z.metres() - ring[j]->z.metres()),
+                ring[i]->reach * 0.4f);
+    }
+  }
 }
 
 TEST(World, SwingsAtTheMonsterTheyPicked) {
