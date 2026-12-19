@@ -7,6 +7,7 @@
 #include <cfloat>
 #include <cmath>
 #include <cstddef>
+#include <map>
 #include <span>
 #include <string>
 #include <utility>
