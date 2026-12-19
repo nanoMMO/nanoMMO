@@ -22,7 +22,7 @@ add_library(nanommo_client_core
   render/offscreen.cc figures/item_previews.cc render/postprocess.cc
   platform/args.cc platform/files.cc platform/main_loop_queue.cc net/server_address.cc
   render/camera.cc render/scene.cc platform/input.cc platform/device.cc platform/touch.cc ui/layout.cc ui/safe_area.cc platform/text_field.cc platform/text_bar.cc net/local_connection.cc net/inbox.cc
-  ui/login_screen.cc figures/nameplates.cc figures/combat_text.cc ui/player_frame.cc ui/boss_bar.cc ui/battle_board.cc ui/hotbar.cc
+  ui/login_screen.cc figures/nameplates.cc figures/combat_text.cc figures/bubbles.cc ui/player_frame.cc ui/boss_bar.cc ui/battle_board.cc ui/hotbar.cc
   ui/bag_window.cc ui/guild_window.cc ui/trade_window.cc ui/duel_window.cc ui/craft_window.cc ui/skills_window.cc net/round_trip.cc net/prediction.cc
   net/interpolation.cc
   ui/character_screen.cc

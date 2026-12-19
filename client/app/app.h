@@ -13,6 +13,7 @@
 #include "client/app/sounds.h"
 #include "client/app/windows.h"
 #include "client/figures/animator.h"
+#include "client/figures/bubbles.h"
 #include "client/figures/combat_text.h"
 #include "client/figures/telegraphs.h"
 #include "client/net/interpolation.h"
@@ -127,6 +128,7 @@ class App {
   Animator animator_;
   Telegraphs telegraphs_;
   CombatText combat_text_;
+  Bubbles bubbles_;
   Loading loading_;
   DeathScreen death_screen_;
   Session session_;

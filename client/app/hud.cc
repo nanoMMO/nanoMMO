@@ -1,6 +1,6 @@
 // What's drawn over the world in the frame's GUI, under the windows: the
-// names, the numbers of the fight, the frames, the bars, the hotbar, the
-// compass, the minimap and the map.
+// names, what's said nearby, the numbers of the fight, the frames, the bars,
+// the hotbar, the compass, the minimap and the map.
 
 #include <imgui.h>
 #include <raylib.h>
@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "client/app/app.h"
+#include "client/figures/bubbles.h"
 #include "client/figures/combat_text.h"
 #include "client/figures/nameplates.h"
 #include "client/i18n/names.h"
@@ -38,6 +39,7 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
                   .pointed = now_.pointed,
                   .target = target_,
                   .target_player = target_player_});
+  DrawBubbles(bubbles_, renderer_.figures(), renderer_.camera());
   DrawCombatText(combat_text_, renderer_.figures(), renderer_.camera());
   if (now_.pointed_item) {
     if (const auto item =

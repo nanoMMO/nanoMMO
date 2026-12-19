@@ -1,0 +1,42 @@
+#ifndef NANOMMO_CLIENT_FIGURES_BUBBLES_H_
+#define NANOMMO_CLIENT_FIGURES_BUBBLES_H_
+
+#include <raylib.h>
+
+#include <deque>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "client/figures/animator.h"
+#include "common/protocol/nanommo.pb.h"
+
+namespace nanommo {
+
+/// A line said nearby, over the head of the player who said it.
+struct SpeechBubble {
+  std::string name;
+  std::string text;
+  float age = 0.0f;
+  float life = 0.0f;
+};
+
+class Bubbles {
+ public:
+  void Hear(const std::deque<protocol::Chat>& lines);
+  void Update(float seconds);
+
+  const std::vector<SpeechBubble>& bubbles() const { return bubbles_; }
+
+ private:
+  // The newest line heard, which the next ones come after.
+  std::optional<protocol::Chat> seen_;
+  std::vector<SpeechBubble> bubbles_;
+};
+
+void DrawBubbles(const Bubbles& bubbles, const std::vector<Figure>& figures,
+                 const Camera3D& camera);
+
+}  // namespace nanommo
+
+#endif  // NANOMMO_CLIENT_FIGURES_BUBBLES_H_

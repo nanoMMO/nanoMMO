@@ -224,6 +224,8 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
     }
   }
   combat_text_.Update(GetFrameTime());
+  bubbles_.Hear(connection.chat());
+  bubbles_.Update(GetFrameTime());
   MarkQuestGivers(figures, content_, connection.quests());
   // The monster we picked, while it's alive and near enough to be sent.
   if (std::ranges::none_of(figures, [this](const Figure& f) {
