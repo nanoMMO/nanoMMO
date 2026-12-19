@@ -376,9 +376,10 @@ void Renderer::set_terrain(const Terrain& terrain, int land) {
   sky_dome_->Gather(terrain.seed());
   campfires_ = CampfireSpots(terrain, own.town());
   stones_ = CampfireCubes(campfires_);
-  movers_ = std::make_unique<Movers>(
-      BuildingMovers(PlaceBuildings(terrain, own.town()), own.town()),
-      cube_shader_);
+  const std::vector<Placed> placed = PlaceBuildings(terrain, own.town());
+  tree_lights_ = TreeLights(placed);
+  movers_ = std::make_unique<Movers>(BuildingMovers(placed, own.town()),
+                                     cube_shader_);
 }
 
 const std::vector<Plunge>& Renderer::plunges() const {
@@ -683,6 +684,16 @@ void Renderer::Draw() const {
                                   kFire[2] * flicker},
                         .reach = 8.0f});
     }
+    // A Christmas tree's strings of lights cast a soft glow of their colours
+    // round it as night falls.
+    if (atmosphere.lamplight > 0.0f) {
+      const float glow = 1.4f * atmosphere.lamplight;
+      for (const Vector3& tree : tree_lights_) {
+        lights.push_back({.at = tree,
+                          .color = {glow, 0.8f * glow, 0.6f * glow},
+                          .reach = 7.0f});
+      }
+    }
     // A fall of lava or ooze lights the cliff and the ground round its pool.
     if (fall_light_ && falls_) {
       for (const Plunge& plunge : falls_->plunges()) {
@@ -695,6 +706,8 @@ void Renderer::Draw() const {
   }
   for (const Shader& shader : {cube_shader_, character_shader_}) {
     SetLights(shader, lights, camera_.position);
+    SetShaderValue(shader, GetShaderLocation(shader, "clock"), &clock_,
+                   SHADER_UNIFORM_FLOAT);
   }
   // The figures and monsters, whose shader is theirs alone, have a rim and a
   // shine, where the world's shader leaves them to the trees' faces.

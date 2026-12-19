@@ -25,8 +25,8 @@ using google::protobuf::FieldDescriptor;
 constexpr float kPi = std::numbers::pi_v<float>;
 constexpr float kDegree = kPi / 180.0f;
 
-// The first stone wall, watchtower, house, well, gatehouse, windmill, stall
-// and flag, which a part a building leaves out comes from.
+// The first stone wall, watchtower, house, well, gatehouse, windmill, stall,
+// flag and Christmas tree, which a part a building leaves out comes from.
 world::StoneWall FirstStoneWall() {
   world::StoneWall wall;
   wall.set_height(2.6f);
@@ -156,6 +156,31 @@ world::Flag FirstFlag() {
   return flag;
 }
 
+world::ChristmasTree FirstChristmasTree() {
+  world::ChristmasTree tree;
+  tree.set_height(6.5f);
+  tree.set_radius(2.2f);
+  tree.set_tiers(5);
+  tree.set_boughs(9);
+  tree.set_bulbs(2);
+  tree.set_presents(5);
+  tree.set_needles(0x2F5E3AFF);
+  tree.set_trunk(0x5C4130FF);
+  tree.set_star(0xF2C94CFF);
+  for (const uint32_t light :
+       {0xFF3B30FFu, 0xFFC83CFFu, 0x3C8CFFFFu, 0x46D26EFFu, 0xFF7AD9FFu}) {
+    tree.add_lights(light);
+  }
+  for (const uint32_t bauble : {0xB8282EFFu, 0xD9B44AFFu, 0xC9D3E0FFu}) {
+    tree.add_baubles(bauble);
+  }
+  for (const uint32_t paper :
+       {0xB8382EFFu, 0x2C6E49FFu, 0x2C4C9AFFu, 0xEDE3CBFFu}) {
+    tree.add_paper(paper);
+  }
+  return tree;
+}
+
 // The kind's name, as the world file has it.
 std::string_view KindOf(const world::Building& building) {
   switch (building.kind_case()) {
@@ -173,6 +198,8 @@ std::string_view KindOf(const world::Building& building) {
       return "stall";
     case world::Building::kFlag:
       return "flag";
+    case world::Building::kChristmasTree:
+      return "Christmas tree";
     case world::Building::KIND_NOT_SET:
       break;
   }
@@ -319,6 +346,25 @@ absl::Status CheckShape(const world::Building& filled, std::string_view what) {
       break;
     case world::Building::kFlag:
       return CountBetween(what, "tails", filled.flag().tails(), 1, 8);
+    case world::Building::kChristmasTree: {
+      const world::ChristmasTree& tree = filled.christmas_tree();
+      for (const absl::Status& status :
+           {CountBetween(what, "tiers", tree.tiers(), 2, 12),
+            CountBetween(what, "boughs", tree.boughs(), 4, 16),
+            CountBetween(what, "bulbs", tree.bulbs(), 0, 4),
+            CountBetween(what, "presents", tree.presents(), 0, 12),
+            CountBetween(what, "lights",
+                         static_cast<uint32_t>(tree.lights_size()), 1, 16),
+            CountBetween(what, "baubles",
+                         static_cast<uint32_t>(tree.baubles_size()), 0, 16),
+            CountBetween(what, "paper",
+                         static_cast<uint32_t>(tree.paper_size()), 1, 16)}) {
+        if (!status.ok()) {
+          return status;
+        }
+      }
+      break;
+    }
     default:
       break;
   }
@@ -496,6 +542,23 @@ world::Building Filled(const world::Building& building) {
       *filled.mutable_flag() = FirstFlag();
       filled.mutable_flag()->MergeFrom(building.flag());
       break;
+    case world::Building::kChristmasTree: {
+      const world::ChristmasTree& own = building.christmas_tree();
+      world::ChristmasTree& tree = *filled.mutable_christmas_tree();
+      tree = FirstChristmasTree();
+      // Colours of its own take the place of the first tree's.
+      if (own.lights_size() > 0) {
+        tree.clear_lights();
+      }
+      if (own.baubles_size() > 0) {
+        tree.clear_baubles();
+      }
+      if (own.paper_size() > 0) {
+        tree.clear_paper();
+      }
+      tree.MergeFrom(own);
+      break;
+    }
     case world::Building::KIND_NOT_SET:
       break;
   }
@@ -537,6 +600,9 @@ std::vector<Footprint> FootprintsOf(const world::Building& filled,
       return square(filled.stall().width(), filled.stall().depth());
     case world::Building::kFlag:
       return round(0.15f);
+    case world::Building::kChristmasTree:
+      // Players walk under the tips of its lowest boughs.
+      return round(0.75f * filled.christmas_tree().radius());
     case world::Building::kGatehouse: {
       const world::Gatehouse& gatehouse = filled.gatehouse();
       const int way = WayOf(filled);
