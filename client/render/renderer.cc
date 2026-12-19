@@ -40,12 +40,9 @@ constexpr std::array<float, 3> kPreviewBackground = {0.1f, 0.04f, 0.05f};
 // With the sun's shadows on, it's lighter, where the figure touches the
 // ground.
 constexpr float kShadowRadius = 0.42f;
-// Around the monster the player picked, in the red of its nameplate.
+// The ring at the foot of a duel's flag, in metres.
 constexpr float kRingInner = 0.55f;
 constexpr float kRingOuter = 0.68f;
-constexpr Color kRing = {235, 90, 75, 220};
-// Where the player's walking to.
-constexpr Color kDestination = {255, 255, 255, 200};
 // A duel's flag, in gold, a pole a little taller than a player, and its
 // furthest ring fainter, as it's there to be seen from inside.
 constexpr Color kFlag = {255, 211, 77, 230};
@@ -390,9 +387,12 @@ void Renderer::set_figures(std::vector<Figure> figures) {
   }
   for (const Figure& figure : figures_) {
     const auto found = now.find(Who(figure));
-    if (found == now.end() && !figure.monster && !figure.npc) {
+    if (found == now.end() && !figure.monster && !figure.npc &&
+        figure.dissolve < 1.0f) {
       leaving_.push_back(figure);
-      Scatter(figure);
+      if (figure.dissolve <= 0.0f) {
+        Scatter(figure);
+      }
     } else if (found != now.end() && figure.dissolve <= 0.0f &&
                found->second->dissolve > 0.0f) {
       Scatter(*found->second);
@@ -790,17 +790,6 @@ void Renderer::Draw() const {
     }
     for (const auto& [telegraph, landed] : impacts_) {
       DrawImpact(*terrain_, telegraph, (clock_ - landed) / kImpactTime);
-    }
-    // After all the shadows, so that none of them, such as a player's
-    // beside the monster, darkens the ring.
-    for (const Figure& figure : figures_) {
-      if (Picked(figure, target_, target_player_)) {
-        DrawRing(*terrain_, figure.position, kRingInner, kRingOuter, kRing);
-      }
-    }
-    if (destination_) {
-      DrawRing(*terrain_, *destination_, kRingInner * 0.6f, kRingOuter * 0.6f,
-               kDestination);
     }
     if (flag_) {
       DrawRing(*terrain_, *flag_, kRingInner, kRingOuter, kFlag);
