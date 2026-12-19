@@ -79,13 +79,21 @@ distance, which fades the far sea too. That is the land's day, which the server'
 weather change during play ([Graphics](graphics.md#day-and-night)).
 
 The client grows trees in code (`GrowTree` in `client/scenery/trees.cc`) from seeds derived from their place,
-which gives the same trees on all machines. A tree is a five-sided trunk that leans and bends slightly,
-with branches that reach out and turn up at an elbow, carrying clumps of leaves, twenty-faced balls
-pulled out of shape, in a dark or light green. Taller trees grow thicker trunks for their height, with
-more branches higher up and more leaf clumps, and the land's look tints them all. A tree whose lowest
-leaves would hang under 10 m, between the camera and the player, stands on a bare trunk that lifts
-them to 10 m, and its trunk grows as much thicker as that makes it taller. Until 0.116.6 the
-trees were a model by Poly by Google, whose shape and colours the grown ones keep.
+which gives the same trees on all machines. Their look follows a low-poly autumn tree by Quaternius
+(public domain). A tree has a seven-sided trunk that leans and bends slightly and flares at its foot
+over three to five roots, which arch out and dive into the ground, while its bark is a plain brown,
+flat shaded. It grows in one of three habits. A forked tree's trunk splits at its top into two or
+three leaders, with a bough or two lower down, a spreading tree is short, with three or four boughs
+that reach out wide, and a tall tree splits near its top into leaders that keep close together.
+Boughs bend upward as they grow and often fork into a twig. Clouds of leaves sit on the ends of the
+leaders, boughs and twigs, each a lump of twenty faces with one or two smaller ones heaped beside it,
+flat underneath and wider than tall. A tree's clouds take turns among the three colours of its
+leaves, mostly greens, with a share of yellow greens and a few trees in the straw, orange or russet
+of autumn. Taller trees grow thicker trunks for their height, with more boughs, and the land's look
+tints them all. A tree whose lowest leaves would hang under 10 m, between the camera and the player,
+grows up to twice its size and stands on a bare trunk for the rest of the way, which lifts them to
+10 m, while its trunk grows as much thicker as the tree grew. Until 0.116.6 the trees were a model by
+Poly by Google, whose shape and colours the grown ones kept until they took the autumn tree's look.
 
 ## Channels and fords
 

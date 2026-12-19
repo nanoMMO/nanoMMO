@@ -536,6 +536,11 @@ by a building's frame, whose x runs across its front, y up and z out of its fron
   Windows and arrow slits have the alpha 251 (`kLamplit`), and the shader mixes them towards a warm
   lamp's light as night falls, from the atmosphere's `lamplight`, which `Paint` raises from 0 by day
   to 1 at night.
+- A Christmas tree's bulbs have the alpha 250 and its star 249, which the shader draws in their own
+  colour, brighter as `lamplight` rises, and the bulbs twinkle by the renderer's `clock`, out of step
+  with one another, from a hash of the last bits of their colours, which `AddBulb` nudges from one
+  bulb to the next. At night the tree also casts a warm point light round it (`TreeLights`), which
+  takes one of the eight the shader has, as a campfire does.
 - What stands still goes into the chunk it stands in, with the ground and the trees, which draws it
   in the chunk's one draw call, culls it with the chunk and casts its shadow into the shadow map.
   The ground round each building's foot is marked bare earth.
@@ -713,7 +718,8 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
 - Figures, monsters and trees have a rim of light along their edges, in the colour of the sun and the
   sky, strongest with the sun behind them and when it's low, at the strength of the biome's
   `glow.rim`, and figures and monsters a soft shine where the sun comes off them to the eye. Leaves
-  are marked by an alpha of 252 and bark by 253, which the shader reads.
+  and a Christmas tree's needles are marked by an alpha of 252 and bark by 253, which the shader
+  reads.
 - A haze lies in hollows, thinning out to a third at the biome's `haze_height` over the sea and
   gathering with distance, and the fog and the haze take the sunlight's colour where the eye looks
   towards the sun, which gives distance layers of depth.

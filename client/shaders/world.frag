@@ -63,6 +63,8 @@ uniform float emission;
 // How far the windows of the town's buildings are lit from inside, from none
 // by day to all of them at night.
 uniform float lamplight;
+// The seconds since the client started, which bulbs twinkle by.
+uniform float clock;
 // After rain: from dry to soaked.
 uniform float wetness;
 uniform vec3 eye;
@@ -242,35 +244,28 @@ void main() {
     float fine = Noise3(vec3(world.x * 60.0, world.y * 3.0, world.z * 60.0));
     lit *= 0.72 + 0.38 * streak + 0.12 * fine;
   }
-  // Bark, which its alpha marks too, drawn as a cartoon's is, in three flat
-  // tones with crisp edges between them: dark furrows that wander up the
-  // trunk, the bark, and light along the tops of the ridges, with patches of
-  // moss, more of them on its north side.
+  // Bark, which its alpha marks too, is its plain colour, flat shaded.
   bool bark = abs(color.a * 255.0 - 253.0) < 0.5;
-  if (bark) {
-    vec3 warp = vec3(Noise3(world * vec3(1.7, 0.45, 1.7)),
-                     0.0,
-                     Noise3(world * vec3(1.7, 0.45, 1.7) + 7.3)) - 0.5;
-    vec3 at = world + 0.12 * warp;
-    float grain = Noise3(vec3(at.x * 13.0, at.y * 0.45, at.z * 13.0));
-    // From the middle of a furrow, where the grain crosses a half, out.
-    float across = abs(grain - 0.5) * 2.0;
-    float soft = max(1.2 * fwidth(across), 0.03);
-    float furrow = 1.0 - smoothstep(0.09 - soft, 0.09 + soft, across);
-    float crest = smoothstep(0.5 - soft, 0.5 + soft, across);
-    vec3 tone = mix(color.rgb, color.rgb * vec3(0.42, 0.34, 0.4), furrow);
-    tone = mix(tone, color.rgb * vec3(1.28, 1.16, 0.98), 0.7 * crest);
-    float patchy = Noise3(world * vec3(2.2, 1.2, 2.2) + 3.1);
-    float north = smoothstep(-0.2, 0.6, -facing.z);
-    float moss = smoothstep(0.78, 0.81, patchy + 0.3 * north);
-    tone = mix(tone, vec3(0.34, 0.45, 0.2), 0.75 * moss * (1.0 - furrow * 0.5));
-    lit = colDiffuse.rgb * tone * light;
-  }
   // A window, which its alpha marks, glows warm from a lamp inside as night
   // falls.
   bool lamp = abs(color.a * 255.0 - 251.0) < 0.5;
   if (lamp) {
     lit = mix(lit, vec3(1.0, 0.66, 0.3) * 1.6, lamplight);
+  }
+  // A bulb of a string of lights, which its alpha marks, glows in its own
+  // colour, brighter at night, and twinkles out of step with the next, from
+  // the dice its colour's last bits roll, while a star, marked apart, glows
+  // steadily.
+  bool bulb = abs(color.a * 255.0 - 250.0) < 0.5;
+  bool star = abs(color.a * 255.0 - 249.0) < 0.5;
+  if (bulb || star) {
+    float dice = fract(sin(dot(floor(color.rgb * 255.0 + 0.5),
+                               vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+    float twinkle = bulb
+        ? 0.45 + 0.55 * (0.5 + 0.5 * sin(clock * (1.6 + dice) + dice * 40.0))
+        : 1.0;
+    lit = color.rgb * (1.1 + 2.4 * lamplight) * twinkle +
+          lit * 0.25 * (1.0 - lamplight);
   }
   lit += ember * 4.0 * burning;
   vec3 view = normalize(eye - world);
@@ -300,5 +295,7 @@ void main() {
   float sunward = pow(max(dot(-view, toward), 0.0), 8.0);
   vec3 misted = fogColor + sunlight * 0.45 * sunward;
   pixel = vec4(mix(lit, misted, fog),
-               colDiffuse.a * (wood || bark_or_leaves || lamp ? 1.0 : color.a));
+               colDiffuse.a * (wood || bark_or_leaves || lamp || bulb || star
+                                  ? 1.0
+                                  : color.a));
 }

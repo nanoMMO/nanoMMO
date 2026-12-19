@@ -73,7 +73,7 @@ look at a land.
 | `town.palisade` | | none | client | the wall's kind, logs in bundles of `bundle`, `stake_gap` apart, leaning `lean` and fanning `fan` radians, `stake` tall |
 | `town.stone_wall` | | none | client | the other kind of wall, courses of stone blocks with merlons along the top ([Town buildings](#town-buildings)) |
 | `town.campfires` | places | none | client | campfires inside the wall |
-| `town.buildings` | | none | terrain, client | houses, watchtowers, wells, gatehouses, windmills, market stalls and flags inside the wall, which players and monsters walk round ([Town buildings](#town-buildings)) |
+| `town.buildings` | | none | terrain, client | houses, watchtowers, wells, gatehouses, windmills, market stalls, flags and Christmas trees inside the wall, which players and monsters walk round ([Town buildings](#town-buildings)) |
 | `trees.tall`, `trees.giants` | share | 0.08, 0.01 | terrain | the shares of trees that grow tall and into giants, outside an old wood |
 | `trees.lowest`, `trees.highest` | m | 1, 11 | terrain | the heights trees grow between, above the beach and below the rock |
 | `trees.size`, `trees.tall_size`, `trees.giant_size` | times a usual tree | 1.15 + 0.7, 2.1 + 0.8, 3.5 + 2.5 | terrain | `smallest` and `spread`, as a die rolls them. A tree at least `giant_size.smallest` keeps 1.5 m of room round its trunk |
@@ -135,7 +135,7 @@ buildings {
 ```
 
 `ShapeOf` gives the terrain each building's footprint (`IslandShape::buildings`), a circle for a
-watchtower, a well, a windmill and a flag's pole, a rectangle for a house and a stall, and the two
+watchtower, a well, a windmill, a flag's pole and a Christmas tree, a rectangle for a house and a stall, and the two
 towers of a gatehouse with its passage open. `Terrain::Walkable` turns players away within 0.3 m of
 a footprint (`Terrain::kBuildingRoom`), so that the server, the client's prediction, the paths that
 walks follow and the monsters' camps all go round them as they do round a tree. A gatehouse at one
@@ -171,10 +171,16 @@ passage as wide as the way, and the wall, of either kind, stops inside its tower
 | | `awning`, `stripe`, `wood`, `goods` | red, cream, brown, red, green and orange | its colours, and the goods in its crates, a crate for each colour, up to 16 |
 | `flag` | `height`, `fly`, `drop`, `tails` | 6, 1.6, 0.9, 2 | the pole's height, how far the cloth flies and hangs, and how many tails its end is cut into, from 1 to 8 |
 | | `cloth`, `band`, `pole` | blue, gold, brown | its colours, the band along the cloth's edges 0 for none |
+| `christmas_tree` | `height`, `radius` | 6.5, 2.2 | a fir's height to its top, under the star, and how far its lowest boughs reach, while players walk under their tips, to three quarters of the radius |
+| | `tiers`, `boughs` | 5, 9 | its tiers of boughs, from 2 to 12, each narrower than the one under it, and the boughs round each tier, from 4 to 16 |
+| | `bulbs`, `presents` | 2, 5 | the bulbs along the ridge of each bough, from 0 to 4, which glow and twinkle, more brightly at night, and the presents round its foot, from 0 to 12 |
+| | `needles`, `trunk`, `star` | dark green, brown, gold | its colours, the star's also the presents' ribbons |
+| | `lights`, `baubles`, `paper` | red, gold, blue, green and pink, then red, gold and silver, then red, green, blue and cream | the bulbs' colours in turn, from 1 to 16, the baubles', hung under alternate tips, up to 16, or none for no baubles, and the presents' wrapping paper, from 1 to 16 |
 
-The Meadows town has a well by the square, a market stall and a flag, three houses, one of them of
-stone with a hipped roof, and two watchtowers by the wall to the north-east and north-west, clear of
-the four ways in, the gates, the campfires and the NPCs.
+The Meadows town has a Christmas tree by the middle of the square, between the ways south and east,
+a well by the square, a market stall and a flag, three houses, one of them of stone with a hipped
+roof, and two watchtowers by the wall to the north-east and north-west, clear of the four ways in,
+the gates, the campfires and the NPCs.
 
 ## Biomes
 

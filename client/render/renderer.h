@@ -217,6 +217,8 @@ class Renderer {
   std::vector<Cube> cubes_;
   std::vector<Cube> ground_;
   std::vector<Vector3> campfires_;
+  /// Where the town's Christmas trees glow from.
+  std::vector<Vector3> tree_lights_;
   std::vector<Cube> stones_;
   protocol::Sky shown_;
   std::vector<Figure> figures_;

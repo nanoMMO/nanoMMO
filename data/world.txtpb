@@ -129,6 +129,12 @@ lands {
     # stone with a hipped roof, and a watchtower by the wall at the north-east
     # and at the north-west, one roofed and one open, with merlons round its
     # top. Each building faces the square, in degrees clockwise from north.
+    # A Christmas tree stands in the square, by the middle where players
+    # start, between the ways south and east.
+    buildings {
+      x: 2.4 z: 2.4
+      christmas_tree {}
+    }
     buildings {
       x: 5.5 z: 5
       facing: 315
