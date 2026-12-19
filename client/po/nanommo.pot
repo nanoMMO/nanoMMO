@@ -32,7 +32,7 @@ msgstr ""
 msgid "Offline"
 msgstr ""
 
-#: client/figures/combat_text.cc client/ui/craft_window.cc client/ui/player_frame.cc
+#: client/figures/combat_text.cc client/ui/craft_window.cc client/ui/party_window.cc client/ui/player_frame.cc
 msgid "Level $0"
 msgstr ""
 
@@ -110,6 +110,10 @@ msgstr ""
 
 #: client/net/local_connection.cc
 msgid "A duel takes another player, and there's nobody else offline."
+msgstr ""
+
+#: client/net/local_connection.cc
+msgid "A party takes another player, and there's nobody else offline."
 msgstr ""
 
 #: client/net/local_connection.cc
@@ -281,6 +285,14 @@ msgid "/design opens a window to design a skill of your own."
 msgstr ""
 
 #: client/ui/chat_window.cc
+msgid "/s and a line says it to the players nearby."
+msgstr ""
+
+#: client/ui/chat_window.cc
+msgid "/wave and the other emotes in the menu show the players nearby what you do."
+msgstr ""
+
+#: client/ui/chat_window.cc
 msgid "/g and a line says it to your guild."
 msgstr ""
 
@@ -301,11 +313,23 @@ msgid "/duel and a name asks that player to duel."
 msgstr ""
 
 #: client/ui/chat_window.cc
+msgid "/invite and a name asks that player to join your party."
+msgstr ""
+
+#: client/ui/chat_window.cc
+msgid "/leave takes you out of your party."
+msgstr ""
+
+#: client/ui/chat_window.cc
 msgid "/war and a guild's name asks that guild to war."
 msgstr ""
 
 #: client/ui/chat_window.cc
 msgid "/report, a name and what they did tells the game masters."
+msgstr ""
+
+#: client/ui/chat_window.cc
+msgid "Shift and a click on an item in your bag puts it in the line."
 msgstr ""
 
 #: client/ui/chat_window.cc
@@ -540,7 +564,7 @@ msgstr ""
 msgid "Duel"
 msgstr ""
 
-#: client/ui/duel_window.cc client/ui/guild_window.cc client/ui/herald_window.cc
+#: client/ui/duel_window.cc client/ui/guild_window.cc client/ui/herald_window.cc client/ui/party_window.cc
 msgid "Not now"
 msgstr ""
 
@@ -657,7 +681,7 @@ msgstr ""
 msgid "$0 asks you to join $1."
 msgstr ""
 
-#: client/ui/guild_window.cc
+#: client/ui/guild_window.cc client/ui/party_window.cc
 msgid "Join"
 msgstr ""
 
@@ -1307,6 +1331,10 @@ msgid "Map"
 msgstr ""
 
 #: client/ui/menu.cc
+msgid "Emotes"
+msgstr ""
+
+#: client/ui/menu.cc
 msgid "Quit"
 msgstr ""
 
@@ -1344,6 +1372,10 @@ msgstr ""
 
 #: client/ui/menu.cc
 msgid "Show events in a window of their own"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Show speech bubbles over heads"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -1476,6 +1508,22 @@ msgstr ""
 
 #: client/ui/menu.cc
 msgid "Menu (Escape)"
+msgstr ""
+
+#: client/ui/party_window.cc
+msgid "Party"
+msgstr ""
+
+#: client/ui/party_window.cc
+msgid "+$0 more"
+msgstr ""
+
+#: client/ui/party_window.cc
+msgid "Join a party?"
+msgstr ""
+
+#: client/ui/party_window.cc
+msgid "$0 asks you to join their party."
 msgstr ""
 
 #: client/ui/quest_window.cc
@@ -1710,6 +1758,14 @@ msgstr ""
 msgid "Nobody of that name is playing in $0 now."
 msgstr ""
 
+#: server/net/server.cc
+msgid "You're doing that too fast."
+msgstr ""
+
+#: server/net/server.cc
+msgid "You don't have that item, so nobody heard that."
+msgstr ""
+
 #. $0 is an NPC, as "Guard".
 #: server/net/server.cc server/world/world.cc
 msgid "You're too far away to talk to the $0."
@@ -1778,10 +1834,6 @@ msgstr ""
 
 #: server/net/server.cc
 msgid "You've lifted the ban on $0."
-msgstr ""
-
-#: server/net/server.cc
-msgid "You're doing that too fast."
 msgstr ""
 
 #: server/net/server.cc
@@ -1928,6 +1980,34 @@ msgstr ""
 msgid "The duel's off, as the world moves to its next instance."
 msgstr ""
 
+#: server/net/server.cc
+msgid "$0 joined the party."
+msgstr ""
+
+#: server/net/server.cc
+msgid "$0 said no to your party."
+msgstr ""
+
+#: server/net/server.cc
+msgid "You're in no party."
+msgstr ""
+
+#: server/net/server.cc
+msgid "You left the party."
+msgstr ""
+
+#: server/net/server.cc
+msgid "$0 is in a party already."
+msgstr ""
+
+#: server/net/server.cc
+msgid "You asked $0 to join your party."
+msgstr ""
+
+#: server/net/server.cc
+msgid "$0 left the party."
+msgstr ""
+
 #: server/storage/players.cc
 msgid "Nobody in $0 is called that."
 msgstr ""
@@ -1972,7 +2052,7 @@ msgstr ""
 msgid "They've been asked to join a guild."
 msgstr ""
 
-#: server/world/guilds.cc
+#: server/world/guilds.cc server/world/parties.cc
 msgid "Nobody's asked you, or it's run out."
 msgstr ""
 
@@ -2067,6 +2147,26 @@ msgstr ""
 
 #: server/world/inventory.cc
 msgid "There aren't that many there."
+msgstr ""
+
+#: server/world/parties.cc
+msgid "You can't invite yourself."
+msgstr ""
+
+#: server/world/parties.cc
+msgid "Your party's leader does the inviting."
+msgstr ""
+
+#: server/world/parties.cc
+msgid "Your party is full."
+msgstr ""
+
+#: server/world/parties.cc
+msgid "You're in a party already."
+msgstr ""
+
+#: server/world/parties.cc
+msgid "That party is full."
 msgstr ""
 
 #: server/world/trades.cc server/world/world.cc
@@ -2553,6 +2653,14 @@ msgid "The fish got away."
 msgstr ""
 
 #: server/world/world.cc
+msgid "There's no such emote."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You can't, while you're using a skill."
+msgstr ""
+
+#: server/world/world.cc
 msgid "You stopped fishing."
 msgstr ""
 
@@ -2606,6 +2714,31 @@ msgstr ""
 #: data/world.txtpb
 msgctxt "land"
 msgid "Campus Martius"
+msgstr ""
+
+#. What the players nearby read as a player strikes an emote, where $0 is the name of the player.
+#: data/emotes.txtpb
+msgid "$0 waves."
+msgstr ""
+
+#. What the players nearby read as a player strikes an emote, where $0 is the name of the player.
+#: data/emotes.txtpb
+msgid "$0 bows."
+msgstr ""
+
+#. What the players nearby read as a player strikes an emote, where $0 is the name of the player.
+#: data/emotes.txtpb
+msgid "$0 cheers!"
+msgstr ""
+
+#. What the players nearby read as a player strikes an emote, where $0 is the name of the player.
+#: data/emotes.txtpb
+msgid "$0 dances."
+msgstr ""
+
+#. What the players nearby read as a player strikes an emote, where $0 is the name of the player.
+#: data/emotes.txtpb
+msgid "$0 sits down."
 msgstr ""
 
 #. An item's name.

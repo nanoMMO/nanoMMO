@@ -82,10 +82,12 @@ picks, which spreads the far monsters over the twenty ticks
 
 ## Fighting
 
-Clicking a monster picks it, which draws a red ring at its feet, a target frame with its name, level
-and health, and its name over its head. A click on the ground, Escape, its death or a change of land
+Clicking a monster picks it, which draws a target frame with its name, level and health, and its
+name over its head. A click on the ground, Escape, its death or a change of land
 clears the pick. Each input carries the pick (`Input.target`), which the world keeps as the target of
-the player.
+the player. The nameplate of a monster shows its level and health over its name, while the
+nameplate of a player shows the name alone, since the target frame and the party panel show
+theirs.
 
 #### Strike
 
@@ -500,10 +502,14 @@ name. While the field is open the game keys are off.
   client translates into the player's language, with names as players gave them (see
   [Translations](translations.md#the-servers-sentences)). Player lines stay as typed.
 - The client keeps the last hundred lines. The server prints the lines and counts them, said,
-  whispered and refused, in `nanommo_chat_lines_total`, which the dashboard shows per minute.
+  whispered, nearby and refused, in `nanommo_chat_lines_total`, which the dashboard shows per minute.
 
 A line goes to all players in the world, which with a thousand players means a thousand sends per
-line. Guild lines go to the guild alone (below), and whispers to one player.
+line. Guild lines go to the guild alone (below), whispers to one player, and nearby lines to the
+players around the speaker.
+
+`/help` lists the slash commands, with the game master commands for a game master. The client
+answers it and sends no line.
 
 ### Whispers
 
@@ -522,8 +528,101 @@ remembers after the line has gone off the top.
 - The log has the two names of a whisper and leaves its text out, since a whisper is private.
 - Offline there's nobody to whisper to, and `/w` gets a notice that says so.
 
-`/help` lists the slash commands, with the game master commands for a game master. The client
-answers it and sends no line.
+### Nearby chat
+
+`/s hello` says the line to the players around the speaker, who read it in white under the name of
+the speaker, the speaker among them. A plain Enter stays world chat.
+
+- A nearby line goes to the server as `nearby` (46) in the input, takes a token from the same bucket
+  as other lines, goes through the mutes and is cleaned as they are (`Server::SayNearby`).
+- The server sends it at once, over TCP, on `CHANNEL_NEARBY` (4) to the players of the land, or of
+  the copy of a land, whose 32 m cells lie within two cells of the cell of the speaker (`Near` in
+  `server/net/interest.h`), the test that decides who sees a hit or a kill. It reaches all players
+  within 64 m and some up to 96 m away along an axis, serialized once for all of them, as a guild
+  line is.
+- The log prints it as `(nearby) Adrian: hello`, and it counts as `nearby` in
+  `nanommo_chat_lines_total`.
+- Offline the player is the one player nearby, and their line comes back to them in white.
+
+### Speech bubbles
+
+A line said nearby also shows in a bubble over the head of the speaker, in the night blue and brass
+of the game windows, for 4 s and a quarter of a second more per word after the first, fading over its
+last second. A player shows their two newest lines at most, the newest pointing down at the head with
+the older one over it, and a third line pushes the oldest out. The speaker sees their own bubble too.
+
+- `BubbleRows` (`client/figures/bubbles.h`) wraps a line at its spaces into rows of up to 30 bytes,
+  cutting a longer word where a UTF-8 character starts, and ends the third row in "…" when more would
+  follow. Rows count bytes, which makes a row of Romanian with diacritics a few letters shorter.
+- Bubbles hide past 40 m from the camera and behind it. They keep their full size up to 12 m away and
+  shrink past that, to 60% from 20 m.
+- The tip sits 3.4 lines of text over the foot of the nameplate, clear of the name and the guild.
+  Bubbles are drawn after the nameplates and before the combat text, which keeps the numbers of a fight
+  on top.
+- `Bubbles::Hear` turns the nearby lines that arrived since the newest line it saw into bubbles, finds
+  the speaker among the players by name, and skips lines from nobody, such as emote sentences.
+- "Show speech bubbles over heads" on the Interface page hides them, saved as `bubbles` (8) under `ui`
+  in `settings.txtpb`. The client keeps hearing lines while it's off, which brings back the bubbles
+  still within their time once it's on again.
+
+### Emotes
+
+`/wave`, `/bow`, `/cheer`, `/dance` and `/sit` strike a pose, which the players nearby see, and they
+read a sentence such as "Adrian waves." in gray in the chat. The Emotes button in the menu lists the
+same commands, two to a row, and on a touch screen it sits in the grid of menu buttons.
+
+| Command | Sentence | Move | Ends |
+|---|---|---|---|
+| `/wave` | `$0 waves.` | 2 s | With its move |
+| `/bow` | `$0 bows.` | 2.1 s | With its move |
+| `/cheer` | `$0 cheers!` | 1.8 s, with a jump and both arms up | With its move |
+| `/dance` | `$0 dances.` | 1.6 s, played round again (`LOOP`) | When the player moves |
+| `/sit` | `$0 sits down.` | Down over a second, then held (`HOLD`) | When the player moves |
+
+- The emotes are entries in `data/emotes.txtpb`, whose schema is `Emotes` in `skills.proto`. An
+  entry has an id, the command without its slash as `name`, the English sentence as `says` with `$0`
+  for the name, a `move` with keys over the stance of the human rig as a skill has, and an `ending` of
+  `ONCE`, `HOLD` or `LOOP`. `ParseEmotes` refuses a missing or shared name, an empty `says`, and a move
+  without keys or going back in time. A new emote needs no code.
+- The client finds the command among the emotes and sends its id as `emote` (47) in the input, once.
+  `World::Emote` refuses a dead player and a player using a skill, stops crafting or fishing, clears a
+  walk, and raises `casts`, which starts the same emote again on the clients, as a skill does. Players
+  carry it as `emote` (22) while they strike it.
+- A walk, a skill or a blow ends an emote, and `ONCE` also ends with its move.
+- An emote takes a token from the chat bucket. The server sends its sentence as a line from nobody on
+  `CHANNEL_NEARBY`, to the players a nearby line reaches, and prints it as `(nearby) Adrian waves.` A
+  muted player can still emote, since the sentences come from the data.
+- `scripts/po.py extract` takes the sentences from `says` into the template, and the client
+  translates them as it does other server sentences.
+- The emotes are part of the content pack and of `ClientHash`. Offline, `World::Emote` runs in the
+  client, which puts the sentence into its own chat.
+
+### Item links
+
+Shift and a click on an item in the bag puts its name in brackets at the end of the chat field,
+opening the chat with the cursor after it. Readers see the name in their own language, in the colour
+of its rarity, and hovering it shows the tooltip of the bag, with the turning item, its stats and
+what it rolled. Links work in world, nearby and guild lines and in whispers.
+
+- The line goes to the server with the stack as `link` (49) in the input, and `[]` where the name
+  was, which readers fill with the name of the item from its id. A line whose bracketed name was
+  taken out of the field before Enter goes out as plain text.
+- `Server::Linked` looks through the bag and what's worn for a stack of the same item and serial, and
+  puts that stack on the line as `item` (7) of `Chat`, with its count cleared, which keeps a client
+  from linking rolls it made up. A player who holds none gets "You don't have that item, so nobody
+  heard that." and the line counts as refused. The check comes after the bucket and the cleaning,
+  which makes a refused line cost a token.
+- `RarityOf` (`common/content/items.h`) finds the rarity from the rolls, since the items file has
+  none. An item without rolls, or one that rolled the least, is common, in cream. Below half way up its
+  range it's uncommon, in green, from half way rare, in blue, and at the top epic, in purple. An item
+  the client doesn't know draws in gray.
+- A line holds one link. A second click with Shift replaces it and leaves the first name in the
+  field as plain text. A linked line is drawn a word at a time, wrapping before a word that would
+  cross the edge.
+- Offline, a world or nearby line with a link gets the stack unchecked, since the bag belongs to the
+  client.
+- A speech bubble names the item in brackets where the line has `[]`, as the chat does
+  (`LinkedText`).
 
 ### Game masters
 
@@ -543,7 +642,7 @@ these.
 | `/weather rain 0.8`, `storm`, `mist`, `ash`, `auto` | Pins a weather kind and strength from 0 to 1 over their land, or hands weather and wind back to the forecast |
 | `/wind 12 north` | Sets the wind over their land, up to 30 m/s, towards `north`, `east`, `south`, `west` or degrees from north |
 | `/kick bob` | Closes the session of the player of that name on this instance, which saves them as leaving does. Their client shows the lost connection, and they can log in again |
-| `/mute bob 30` | Keeps the player of that name on this instance from saying lines to the world or their guild, or whispering, for 1 to 1440 minutes, and each line they try gets the minutes left. The server holds mutes in memory by character, which keeps them through a new login and loses them on a restart or a handover |
+| `/mute bob 30` | Keeps the player of that name on this instance from saying lines to the world, their guild or the players nearby, or whispering, for 1 to 1440 minutes, and each line they try gets the minutes left. The server holds mutes in memory by character, which keeps them through a new login and loses them on a restart or a handover |
 | `/ban bob` | Sets `banned` (V19) on the account of the character of that name in this world, whether it plays or not, and kicks the character when it plays on this instance. The login server then turns the account away, with its password or a session from before (see [Accounts](accounts.md)) |
 | `/unban bob` | Clears `banned` on that account, which lets it log in again |
 
@@ -594,6 +693,45 @@ and a character is in one guild at most.
   and cleaning of chat. Members hear who joined and left.
 - Each guild action is a MySQL transaction, which the world tick waits for, which limits a player to
   three at once, then one a second.
+
+## Parties
+
+A party holds up to 40 players (`kMaxParty`), who see the name, level and health of the others in a
+panel under their own frame. `/invite` and a name, whatever its case, asks a player on this instance,
+who answers from a question, "Join a party?", with Join or Not now. `/leave` takes a player out.
+
+- The leader is the first player of the party, and invites alone. A player in no party can invite
+  too, which starts a party led by them once the other joins. The server refuses inviting yourself, a
+  player already in a party and a full party, with a line from nobody.
+- An invitation lasts a minute (`kPartyInvitation`). A player holds one at a time, and a newer one
+  replaces it. Not now, or closing the question, tells the asker that the player said no.
+- Joining and leaving are told to the party in the chat. When the leader leaves, the player who
+  joined next leads, and a party ends once one player is left.
+- Parties live in the memory of the world server (`server/world/parties.h`) while their players stay
+  logged in, which means a handover to the next instance or a march to Campus Martius drops them.
+- The panel lists the other players in rows, a crown on the leader, the name, faint while dead, the
+  level and a green health bar, with the level and health in a tooltip. Ten rows show, and "+N more"
+  under them counts the rest. A touch screen shows the question and leaves the rows out, since the
+  chat button sits under the frame there.
+
+| Field | Message | What it holds |
+|---|---|---|
+| `party` (48) | `Input` | A `PartyAction`, either `invite` with a name, `accept`, `decline` or `leave`, sent once |
+| `party` (37) | `World` | A `Party`, its members leader first, each a `PartyMember` with id, name, level, health and most health, and `invited_by` while the player is in none and someone asked |
+
+Party actions take from the bucket of duels, three at once and then one a second, since an invitation
+puts a question on the screen of another player, as a duel does. After the tick,
+`Server::SendParties` serializes a party once and sends it over TCP to its players when it changed,
+and to a player new to it, on ticks with news and on one tick in four otherwise (`kPartyEvery`), which
+sends health five times a second at most. A player who left, was asked or whose invitation ran out
+gets a `Party` of their own, empty apart from `invited_by`. Offline, a party action gets a notice that
+a party takes another player.
+
+`NANOMMO_LIVE_PARTY` names a character whose party the world server keeps for a stream. Players join
+it quietly as they log in, the named character at its head once they're in, and game masters stay out
+unless they are that character. The kept party lasts while one player is left, and its joins and
+leaves stay out of the chat, which keeps a town of viewers from filling it. A 41st player logs in
+without a party.
 
 ## Trading
 

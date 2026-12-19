@@ -484,6 +484,7 @@ It holds its English, which is its key, with `$0` to `$9`, and its args.
 | `Arg` | `count`, 10 | With an item or a monster, a quantity, "a Bone" or "3 Bones". Absent, the name alone |
 | `Chat` | `message`, 4 | A line from nobody, in place of `text`, which is what players say |
 | `Chat` | `npc`, 5 | An NPC who speaks, in place of `name`, by its kind, as a storyteller does |
+| `Chat` | `item`, 7 | The stack a player links in the line, by its id with its rolls and serial, which the client names in its player's language where the text has `[]` ([Item links](gameplay.md#item-links)) |
 | `LoginReply` | `why`, 7 | The reason, as a `Message`, beside `error`, 3, its English, which a client from before 0.96.0 reads |
 
 A message is about the size of the plain line it replaced, with placeholders where the names were and

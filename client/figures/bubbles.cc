@@ -7,9 +7,11 @@
 #include <cfloat>
 #include <cstddef>
 #include <deque>
+#include <functional>
 #include <ranges>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "absl/strings/str_cat.h"
@@ -104,7 +106,9 @@ std::vector<std::string> BubbleRows(std::string_view text) {
   return rows;
 }
 
-void Bubbles::Hear(const std::deque<protocol::Chat>& lines) {
+void Bubbles::Hear(
+    const std::deque<protocol::Chat>& lines,
+    const std::function<std::string(const protocol::Chat&)>& text) {
   // The lines after the newest one heard before, or all of them, once it has
   // gone off the top.
   std::size_t fresh = lines.size();
@@ -122,11 +126,11 @@ void Bubbles::Hear(const std::deque<protocol::Chat>& lines) {
       bubbles_.erase(
           std::ranges::find(bubbles_, line.name(), &SpeechBubble::name));
     }
-    bubbles_.push_back(
-        {.name = line.name(),
-         .text = line.text(),
-         .life = kLife + kPerWord * static_cast<float>(
-                                        std::ranges::count(line.text(), ' '))});
+    std::string said = text(line);
+    const float words = static_cast<float>(std::ranges::count(said, ' '));
+    bubbles_.push_back({.name = line.name(),
+                        .text = std::move(said),
+                        .life = kLife + kPerWord * words});
   }
   if (!lines.empty()) {
     seen_ = lines.back();

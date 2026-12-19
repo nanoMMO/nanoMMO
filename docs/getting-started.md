@@ -160,6 +160,7 @@ On a computer these keys play it, and Help (H) lists them in the game too.
 | M | The map |
 | C | The character |
 | I | The bag |
+| Shift and a click on an item in the bag | Links it in the chat line |
 | T | The quests |
 | G | The guild |
 | K | Crafting |

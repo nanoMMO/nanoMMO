@@ -111,10 +111,10 @@ scripts/po.py check
 ```
 
 - `extract` collects strings passed to `Tr`, `TrN`, `TrLabel`, `N_` or a translating helper, sentences
-  built with `Msg` or `MsgN` in `common/protocol/` and `server/`, and content names with a plural per
-  item, and writes `client/po/nanommo.pot` deterministically with source locations. A
-  `// Translators:` comment above a call goes with its string, and on the servers says what fills the
-  placeholders. A sentence shared by servers and client, such as "$0 gold", is one entry.
+  built with `Msg` or `MsgN` in `common/protocol/` and `server/`, the sentences of the emotes in
+  `data/emotes.txtpb`, and content names with a plural per item, and writes `client/po/nanommo.pot`
+  deterministically with source locations. A `// Translators:` comment above a call goes with its
+  string, and on the servers says what fills the placeholders. A sentence shared by servers and client, such as "$0 gold", is one entry.
 - `update` merges the template into each `client/po/*.po` like gettext's `msgmerge`. A slightly
   changed string keeps its old translation marked fuzzy, and removed strings stay at the end as
   obsolete in case they return.
@@ -156,8 +156,8 @@ translation (plain English), strings a longer language would cut off, and letter
 - The storyteller's stories, which mvGPT tells in English, and the words it's given. Its name over
   them is translated.
 - Connection failure details from the system, after `Couldn't reach the server:`.
-- Chat commands (`/g`, `/trade`, `/duel`, `/war`), the `yes` after `/duel`, and key letters, also
-  inside the sentences that mention them.
+- Chat commands (`/g`, `/s`, `/trade`, `/duel`, `/invite`, `/war`), emotes such as `/wave`, the
+  `yes` after `/duel`, and key letters, also inside the sentences that mention them.
 - Names players give to characters, guilds and worlds.
 - Server logs, which hold the sentences in English, and a login server's `error`, which is how a
   0.95.0 client learns it's turned away.

@@ -205,3 +205,15 @@ TEST(ChatWindow, MutesForAMinuteToADayAfterSlashMute) {
   EXPECT_FALSE(nanommo::MuteLine("/mute bob 0").has_value());
   EXPECT_FALSE(nanommo::MuteLine("/mute bob 1441").has_value());
 }
+
+TEST(ChatWindow, NamesTheItemALineLinksWhereItsTextHasBrackets) {
+  const nanommo::ItemTable items;
+  nanommo::items::Stack stack;
+  stack.set_item(999999);
+  stack.set_count(1);
+  // An item the client doesn't know is named as something.
+  EXPECT_EQ(nanommo::LinkedText("look at [] here", stack, items),
+            "look at [something] here");
+  // A line without brackets has the link at its end.
+  EXPECT_EQ(nanommo::LinkedText("look ", stack, items), "look [something]");
+}

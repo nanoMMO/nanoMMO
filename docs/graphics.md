@@ -286,9 +286,11 @@ smoothing of positions still has it where it fell.
   the sun's shadow map as well, while the dark patch at its feet fades out.
 - A player who drops out of the world the server sends, on logging out or going out of range, stays
   where it was last drawn and crumbles away over a second (`Animator::kCrumble`, `leaving_` in
-  `client/render/renderer.h`). Monsters and NPCs that drop out vanish at once, and a new land
-  clears the players still crumbling.
-- As a body starts to crumble, or a player to leave, `Weather::Scatter` (`client/scenery/weather.h`)
+  `client/render/renderer.h`). A dead player whose body has crumbled away leaves without a trace,
+  as when they respawn in town out of range, and one caught partway goes on crumbling without a
+  second burst. Monsters and NPCs that drop out vanish at once, and a new land clears the players
+  still crumbling.
+- As a body starts to crumble, or a living player to leave, `Weather::Scatter` (`client/scenery/weather.h`)
   throws off a burst of the biome's `count` flakes in its shape, up the height of a body as it
   starts to fall or of a player who leaves, in the colours of who they come from, a player's shirt
   or a monster's tint, from a third darker to a third lighter by the flake. A monster's skill

@@ -199,6 +199,14 @@ void DrawLinked(std::string_view text, const items::Stack& stack,
 
 }  // namespace
 
+std::string LinkedText(std::string_view text, const items::Stack& stack,
+                       const ItemTable& items) {
+  const std::size_t at = std::min(text.find(kLinkMark), text.size());
+  return absl::StrCat(
+      text.substr(0, at), Bracketed(items, stack),
+      text.substr(std::min(at + kLinkMark.size(), text.size())));
+}
+
 std::optional<std::string> GuildLine(std::string_view typed) {
   constexpr std::string_view kCommand = "/g ";
   if (!typed.starts_with(kCommand)) {

@@ -4,6 +4,7 @@
 #include <raylib.h>
 
 #include <deque>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -26,7 +27,10 @@ std::vector<std::string> BubbleRows(std::string_view text);
 
 class Bubbles {
  public:
-  void Hear(const std::deque<protocol::Chat>& lines);
+  /// Takes the nearby lines said since the last call, with their words as
+  /// `text` gives them, which names an item a line links.
+  void Hear(const std::deque<protocol::Chat>& lines,
+            const std::function<std::string(const protocol::Chat&)>& text);
   void Update(float seconds);
 
   const std::vector<SpeechBubble>& bubbles() const { return bubbles_; }

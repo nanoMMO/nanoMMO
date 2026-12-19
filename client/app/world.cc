@@ -21,6 +21,7 @@
 #include "client/platform/input.h"
 #include "client/render/picking.h"
 #include "client/scenery/gate.h"
+#include "client/ui/chat_window.h"
 #include "client/ui/map.h"
 #include "client/ui/quest_window.h"
 #include "common/protocol/positions.h"
@@ -224,7 +225,12 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
     }
   }
   combat_text_.Update(GetFrameTime());
-  bubbles_.Hear(connection.chat());
+  // A line that links an item names it in brackets, as the chat shows it.
+  bubbles_.Hear(connection.chat(), [this](const protocol::Chat& line) {
+    return line.has_item()
+               ? LinkedText(line.text(), line.item(), content_.items)
+               : line.text();
+  });
   bubbles_.Update(GetFrameTime());
   MarkQuestGivers(figures, content_, connection.quests());
   // The monster we picked, while it's alive and near enough to be sent.

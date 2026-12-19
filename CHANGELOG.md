@@ -7,6 +7,45 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.50 (2026-12-19)
+
+Players say lines to the players around them, which also show in speech bubbles over their heads,
+strike emotes, form parties and link items in the chat ([Nearby chat](docs/gameplay.md#nearby-chat),
+[Speech bubbles](docs/gameplay.md#speech-bubbles), [Emotes](docs/gameplay.md#emotes),
+[Item links](docs/gameplay.md#item-links), [Parties](docs/gameplay.md#parties)), while shadows get soft
+edges ([Graphics](docs/graphics.md#post-processing)). The client and the server need this version
+together, since the input, the chat line, the player and the world carry new fields, and the emotes
+join the content that the client hash covers.
+
+- `/s` and a line say it on `CHANNEL_NEARBY` to the players within two 32 m cells of the speaker,
+  which reaches all of them within 64 m, who read it in white. Nearby lines count as `nearby` in
+  `nanommo_chat_lines_total`, and offline a `/s` line comes back to the player.
+- A line said nearby shows in a bubble over the head of the speaker for 4 s and a quarter of a second
+  more per word after the first, wrapped into three rows of up to 30 bytes. The last two lines of a
+  player stack, the newest at the bottom, and bubbles shrink from 12 m to 60% at 20 m and hide past
+  40 m and behind the camera. "Show speech bubbles over heads" on the Interface page turns them off.
+- `/wave`, `/bow`, `/cheer`, `/dance` and `/sit` strike a pose kept as data in `data/emotes.txtpb`,
+  played once, looped or held until the player moves, and the players nearby read a sentence such as
+  "Adrian waves." in gray in the chat. An Emotes button in the menu lists them, and they play
+  offline too.
+- `/invite` and `/leave` form parties of up to 40 players, which the world server keeps while they
+  stay logged in, and a panel under the player frame shows the name, level and health of the others.
+  `NANOMMO_LIVE_PARTY` keeps one party that players join as they log in, which on the stream puts the
+  characters of the viewers into Adrian's party.
+- Shift and a click on an item in the bag links it in the chat line, in brackets in the colour of its
+  rarity, with the tooltip of the bag on hover, and a speech bubble names it in brackets too. The
+  server says the line with the stack as the player holds it, in the bag or worn, and refuses the line
+  when they hold none.
+- Nameplates show health and level over monsters alone, since the target frame and the party panel
+  show those of players.
+- The ring under a picked monster and the ring at the place a player walks to are gone.
+- A dead player who has crumbled into petals leaves without a second burst when they respawn out of
+  range or log out.
+- Shadows read a 2048 map, where a computer had 4096, through a shadow sampler at 16 points on a
+  turning spiral (8 in a browser or on a phone), which gives them an edge about 16 cm wide. Their
+  bias follows the depth of the real triangle, and faces turned nearly edge on to the sun fade out of
+  the shade, which ends the dark bands on the slopes of hills.
+
 ## 0.118.49 (2026-12-19)
 
 Trees take the look of a low-poly autumn tree by Quaternius, and a Christmas tree stands in the

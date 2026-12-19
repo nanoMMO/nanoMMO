@@ -35,6 +35,11 @@ std::optional<std::string> NearbyLine(std::string_view typed);
 std::optional<uint32_t> EmoteLine(
     std::string_view typed, const std::map<uint32_t, skills::Emote>& emotes);
 
+/// The text of a line with the item it links named in brackets where the text
+/// has [], or at its end when it has none, as a speech bubble shows it.
+std::string LinkedText(std::string_view text, const items::Stack& stack,
+                       const ItemTable& items);
+
 /// Who a line typed in the chat asks to trade with, by their name, when it
 /// starts with /trade and a space, or nothing, for any other line.
 std::optional<std::string> TradeName(std::string_view typed);

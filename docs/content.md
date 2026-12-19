@@ -1,6 +1,6 @@
 # Content
 
-The game content is data in `data/`, eleven files in protobuf text format that the world servers,
+The game content is data in `data/`, twelve files in protobuf text format that the world servers,
 the client, the bots and the tools read. Their schemas are in `common/content`, beside the C++ that
 reads and checks them, and the first two lines of each file, `# proto-file:` and `# proto-message:`,
 name its schema for editors and tools that check text protos and complete their fields.
@@ -12,6 +12,7 @@ name its schema for editors and tools that check text protos and complete their 
 | `npcs.txtpb` | `npcs.proto` | 9 kinds of NPC, where each NPC stands | [NPCs](npcs.md) |
 | `items.txtpb` | `items.proto` | 22 items, the kit (`starting`), `retired` ids | [Items](items.md) |
 | `skills.txtpb` | `skills.proto` | 20 skills, `starting`, `attack`, the poses of `fishing` | [Skills](skills.md) |
+| `emotes.txtpb` | `skills.proto` | 5 emotes, their commands, sentences and moves | [Emotes](gameplay.md#emotes) |
 | `quests.txtpb` | `quests.proto` | 3 quests | [Quests and recipes](quests.md) |
 | `recipes.txtpb` | `recipes.proto` | 13 recipes | [Quests and recipes](quests.md) |
 | `factions.txtpb` | `factions.proto` | 3 factions | [Factions and Campus Martius](factions.md) |
@@ -121,6 +122,7 @@ covers the following.
 - NPC kinds' ids, names, `talks`, looks and `teaches`.
 - Quests, recipes, factions and the campus file in full.
 - Skills and parts without their `effect`, and the skills' `fishing` poses.
+- The emotes in full.
 - The world file without its biomes' catches, which the servers alone read, from which the clients
   build the islands as the servers do.
 
@@ -168,6 +170,7 @@ which shows a saved file's changes without a restart.
 | `npcs.txtpb` | Names, lines and where they stand | |
 | `quests.txtpb`, `recipes.txtpb` | All they hold, with the marks over quest givers | |
 | `skills.txtpb` | Numbers in the hotbar, the trainer window and fights, effects as drawn and their sounds | |
+| `emotes.txtpb` | The commands, the sentences and the poses | |
 | `factions.txtpb`, `campus.txtpb` | All they hold | |
 | `world.txtpb` | The sky and the weather | The land's shape and colours, town walls, campfires and shoals |
 | `figures.txtpb`, `rig.txtpb` | The figures | |

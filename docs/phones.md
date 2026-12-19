@@ -62,6 +62,7 @@ log fit but the top and bottom rows of the desktop HUD are wider than the screen
 | Quests | Under the minimap | The first one, under the buttons, while the chat is closed |
 | Compass | Top middle | Between you and the minimap, filling the gap |
 | Target frame, boss bar | Under the compass | Under the compass |
+| Party | Under you | The question to join alone, without the rows |
 | Campus Martius board | Under the target frame | In the compass's place |
 | Minimap | Top right, 100 points | Top right, 56 points |
 | Skills | Along the bottom | Round the attack button |
