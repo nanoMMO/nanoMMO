@@ -49,7 +49,7 @@ target_link_libraries(nanommo_tracing
 add_library(nanommo_server_core
   world/tick.cc net/listen.cc world/copies.cc net/session.cc
   net/server.cc telemetry/metrics.cc login/password.cc storage/database.cc telemetry/events.cc
-  login/accounts.cc login/characters.cc world/guilds.cc storage/players.cc storage/redis.cc login/tokens.cc
+  login/accounts.cc login/characters.cc world/guilds.cc world/parties.cc storage/players.cc storage/redis.cc login/tokens.cc
   login/login_server.cc login/consul.cc net/token_bucket.cc world/stories.cc world/storyteller.cc telemetry/recorder.cc
   world/battles.cc net/remembered.cc net/budget.cc storage/deliveries.cc
 )

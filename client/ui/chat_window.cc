@@ -48,7 +48,7 @@ constexpr ImVec4 kNearby{1.0f, 1.0f, 1.0f, 1.0f};
 
 // What /help lists, which stays under the chat's lines until the next line
 // is said, and for a game master, their commands under a heading of their own.
-constexpr std::array<const char*, 10> kHelp = {
+constexpr std::array<const char*, 12> kHelp = {
     N_("/design opens a window to design a skill of your own."),
     N_("/s and a line says it to the players nearby."),
     N_("/g and a line says it to your guild."),
@@ -56,6 +56,8 @@ constexpr std::array<const char*, 10> kHelp = {
     N_("/r and a line answers whoever whispered to you last."),
     N_("/trade and a name asks that player to trade."),
     N_("/duel and a name asks that player to duel."),
+    N_("/invite and a name asks that player to join your party."),
+    N_("/leave takes you out of your party."),
     N_("/war and a guild's name asks that guild to war."),
     N_("/report, a name and what they did tells the game masters."),
     N_("/help shows these again."),
@@ -457,6 +459,8 @@ bool ChatLine(std::string_view typed, bool game_master,
     input.mutable_guild()->set_war(*war);
   } else if (std::optional<protocol::DuelAction> duel = DuelLine(typed)) {
     *input.mutable_duel() = *std::move(duel);
+  } else if (std::optional<protocol::PartyAction> party = PartyLine(typed)) {
+    *input.mutable_party() = *std::move(party);
   } else if (std::optional<protocol::Report> report = ReportLine(typed)) {
     *input.mutable_report() = *std::move(report);
   } else if (!game_master || !GameMasterLine(typed, input)) {
@@ -483,6 +487,18 @@ std::optional<protocol::DuelAction> DuelLine(std::string_view typed) {
     action.set_yield(true);
   } else {
     action.set_ask(std::string(what));
+  }
+  return action;
+}
+
+std::optional<protocol::PartyAction> PartyLine(std::string_view typed) {
+  protocol::PartyAction action;
+  if (typed == "/leave") {
+    action.set_leave(true);
+  } else if (std::optional<std::string> name = NameAfter(typed, "/invite")) {
+    action.set_invite(*std::move(name));
+  } else {
+    return std::nullopt;
   }
   return action;
 }

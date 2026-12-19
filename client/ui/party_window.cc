@@ -1,0 +1,155 @@
+#include "client/ui/party_window.h"
+
+#include <imgui.h>
+
+#include <algorithm>
+#include <cfloat>
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "absl/strings/str_cat.h"
+#include "absl/strings/substitute.h"
+#include "client/i18n/translations.h"
+#include "client/ui/theme.h"
+#include "extras/IconsFontAwesome6.h"
+
+namespace nanommo {
+
+namespace {
+
+// A row, in points at a scale of one, has the name, its level across from it
+// and the health bar after them.
+constexpr float kRow = 22.0f;
+constexpr float kName = 130.0f;
+constexpr float kLevel = 30.0f;
+constexpr float kBar = 90.0f;
+constexpr float kBarHeight = 10.0f;
+constexpr float kGap = 10.0f;
+constexpr float kText = 15.0f;
+
+// As players' health was over their heads.
+constexpr ImU32 kHealth = IM_COL32(90, 200, 90, 255);
+constexpr ImU32 kHealthDark = IM_COL32(30, 80, 30, 255);
+
+float Share(uint32_t value, uint32_t most) {
+  return most > 0 ? std::clamp(static_cast<float>(value) / most, 0.0f, 1.0f)
+                  : 0.0f;
+}
+
+void DrawRow(ImDrawList* draw, const protocol::PartyMember& member,
+             bool leader) {
+  const ImVec2 at = ImGui::GetCursorScreenPos();
+  const float width = Ui(kName + kLevel + kBar + 2.0f * kGap);
+  ImGui::Dummy({width, Ui(kRow)});
+  const bool dead = member.health() == 0;
+  const float size = Ui(kText);
+  const float top = at.y + (Ui(kRow) - size) / 2.0f;
+  float left = at.x;
+  if (leader) {
+    DrawShadowedText(draw, GetFonts().text, size, {left, top}, colors::kGold,
+                     ICON_FA_CROWN);
+    left += size * 1.4f;
+  }
+  ImFont* bold = GetFonts().bold;
+  const float name_end = at.x + Ui(kName);
+  draw->PushClipRect({left, at.y}, {name_end, at.y + Ui(kRow)}, true);
+  DrawShadowedText(draw, bold, size, {left, top},
+                   dead ? colors::kFaint : colors::kPaper,
+                   member.name().c_str());
+  draw->PopClipRect();
+  const std::string level = std::to_string(member.level());
+  const ImVec2 extent = bold->CalcTextSizeA(size, FLT_MAX, 0.0f, level.c_str());
+  DrawShadowedText(draw, bold, size,
+                   {name_end + Ui(kGap + kLevel) - extent.x, top},
+                   colors::kMuted, level.c_str());
+  const float bar = at.x + width - Ui(kBar);
+  const float middle = at.y + Ui(kRow) / 2.0f;
+  DrawBar(draw, {bar, middle - Ui(kBarHeight) / 2.0f},
+          {at.x + width, middle + Ui(kBarHeight) / 2.0f},
+          Share(member.health(), member.max_health()), kHealth, kHealthDark,
+          nullptr);
+  if (ImGui::IsItemHovered()) {
+    ImGui::SetTooltip(
+        "%s", absl::StrCat(absl::Substitute(Tr("Level $0"), member.level()),
+                           "\n", member.health(), " / ", member.max_health())
+                  .c_str());
+  }
+}
+
+}  // namespace
+
+std::optional<protocol::PartyAction> PartyWindow::Build(
+    const protocol::Party& party, uint32_t you, Vector2 corner, bool rows) {
+  std::optional<protocol::PartyAction> action =
+      BuildQuestion(party.invited_by());
+  // You're in your own frame, over it.
+  std::vector<const protocol::PartyMember*> others;
+  for (const protocol::PartyMember& member : party.members()) {
+    if (member.id() != you) {
+      others.push_back(&member);
+    }
+  }
+  if (!rows || others.empty()) {
+    return action;
+  }
+  ImGui::SetNextWindowPos({corner.x, corner.y}, ImGuiCond_Always);
+  BeginPanel("Party", nullptr,
+             ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
+                 ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoNav |
+                 ImGuiWindowFlags_NoFocusOnAppearing |
+                 ImGuiWindowFlags_NoSavedSettings |
+                 ImGuiWindowFlags_NoBringToFrontOnFocus,
+             0.92f);
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  const uint32_t leader = party.members(0).id();
+  for (std::size_t i = 0; i < std::min(others.size(), kShown); ++i) {
+    DrawRow(draw, *others[i], others[i]->id() == leader);
+  }
+  if (others.size() > kShown) {
+    ImGui::TextColored(
+        ImGui::ColorConvertU32ToFloat4(colors::kMuted), "%s",
+        absl::Substitute(Tr("+$0 more"), others.size() - kShown).c_str());
+  }
+  EndPanel();
+  return action;
+}
+
+std::optional<protocol::PartyAction> PartyWindow::BuildQuestion(
+    const std::string& from) {
+  if (from != asked_by_) {
+    asked_by_ = from;
+    answered_ = -kAnswering;
+  }
+  if (from.empty() || ImGui::GetTime() - answered_ < kAnswering) {
+    return std::nullopt;
+  }
+  const ImVec2 screen = ImGui::GetIO().DisplaySize;
+  ImGui::SetNextWindowPos({screen.x / 2.0f, screen.y * 0.3f}, ImGuiCond_Always,
+                          {0.5f, 0.5f});
+  bool open = true;
+  std::optional<protocol::PartyAction> action;
+  BeginPanel("Join a party?", &open,
+             ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove |
+                 ImGuiWindowFlags_NoSavedSettings);
+  ImGui::TextUnformatted(
+      absl::Substitute(Tr("$0 asks you to join their party."), from).c_str());
+  ImGui::Spacing();
+  if (GameButton("Join", Ui(150.0f), true)) {
+    action.emplace().set_accept(true);
+  }
+  ImGui::SameLine();
+  // Closing it says no too, so that someone else can ask.
+  if (GameButton("Not now", Ui(150.0f)) || !open) {
+    action.emplace().set_decline(true);
+  }
+  EndPanel();
+  if (action) {
+    answered_ = ImGui::GetTime();
+  }
+  return action;
+}
+
+}  // namespace nanommo

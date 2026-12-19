@@ -156,6 +156,8 @@ message Input {
   string nearby = 46;
   // An emote to strike, by its id in the emotes file, sent once, like a skill.
   uint32 emote = 47;
+  // Something to do about the player's party. Sent once, like a guild's.
+  PartyAction party = 48;
 }
 
 // Keeps the player of that name, playing here, from talking for so many
@@ -563,6 +565,9 @@ message World {
   // comes with your part, in each datagram, and with none, it's the land's
   // middle, as in a world from Parts.
   Position origin = 36;
+  // Your party, which comes on its own, over TCP, as it changes, its players'
+  // health too.
+  Party party = 37;
 }
 
 // What's falling, or hanging in the air. Each land has its own: rain and
@@ -866,4 +871,34 @@ message FishAction {
     Position cast = 1;
     bool reel = 2;
   }
+}
+
+// What a player does about their party. The server says why not in a line
+// from nobody.
+message PartyAction {
+  oneof action {
+    // Ask the player of that name, playing in this world, to join your party,
+    // which starts one, led by you, while you're in none.
+    string invite = 1;
+    // Join the party that asked, or say no to it.
+    bool accept = 2;
+    bool decline = 3;
+    bool leave = 4;
+  }
+}
+
+// One of a party's players, as they are now.
+message PartyMember {
+  uint32 id = 1;
+  string name = 2;
+  uint32 level = 3;
+  uint32 health = 4;
+  uint32 max_health = 5;
+}
+
+// Your party, its leader first, or nobody in it for none. While you're in
+// none, who asked you to join theirs, by their name, for a minute.
+message Party {
+  repeated PartyMember members = 1;
+  string invited_by = 2;
 }

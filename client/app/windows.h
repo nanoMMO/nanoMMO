@@ -21,6 +21,7 @@
 #include "client/ui/layout.h"
 #include "client/ui/map.h"
 #include "client/ui/menu.h"
+#include "client/ui/party_window.h"
 #include "client/ui/quest_window.h"
 #include "client/ui/settings.h"
 #include "client/ui/skills_window.h"
@@ -72,6 +73,7 @@ struct Windows {
   GuildWindow guild;
   TradeWindow trade;
   DuelWindow duel;
+  PartyWindow party;
   ChatWindow chat;
   TalkWindow talk;
   TrainerWindow trainer;

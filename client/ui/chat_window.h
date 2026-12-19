@@ -43,6 +43,11 @@ std::optional<std::string> TradeName(std::string_view typed);
 /// with /war and a space, or nothing, for any other line.
 std::optional<std::string> WarName(std::string_view typed);
 
+/// What a line typed in the chat does about a party, when it's /invite and a
+/// name, which asks that player to join, or /leave. Nothing, for any other
+/// line.
+std::optional<protocol::PartyAction> PartyLine(std::string_view typed);
+
 /// What a line typed in the chat does about a duel, when it starts with /duel
 /// and a space: yes or no to the one who asked, yield, or, with a name, asks
 /// that player. Nothing, for any other line.

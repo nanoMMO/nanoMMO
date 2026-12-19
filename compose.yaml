@@ -145,6 +145,7 @@ services:
       NANOMMO_WORLD: Ember
       NANOMMO_WORLD_SEED: 1
       NANOMMO_GAME_MASTERS: ${NANOMMO_GAME_MASTERS:-}
+      NANOMMO_LIVE_PARTY: ${NANOMMO_LIVE_PARTY:-}
       NANOMMO_OTLP_ENDPOINT: http://alloy:4318
     volumes:
       - ./tls:/tls:ro

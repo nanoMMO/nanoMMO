@@ -42,6 +42,7 @@
 #include "server/world/copies.h"
 #include "server/world/guilds.h"
 #include "server/world/inputs.h"
+#include "server/world/parties.h"
 #include "server/world/storyteller.h"
 #include "server/world/wars.h"
 #include "server/world/weather.h"
@@ -93,6 +94,10 @@ class Server {
   /// The characters, by name, whose game masters' commands the server takes.
   /// The other players' it drops without a word, as if they hadn't asked.
   void SetGameMasters(std::set<std::string> names);
+
+  /// Puts each player who logs in, game masters aside, into the party of the
+  /// character of that name, which leads it once they're in, as on the stream.
+  void SetLiveParty(std::string leader);
 
   void SetCaller(Battles* caller);
 
@@ -283,6 +288,15 @@ class Server {
   void SendTrades();
   /// To each player whose duel was asked for, counted down, started or ended.
   void SendDuels();
+  void ActInParty(uint32_t id, const protocol::PartyAction& action);
+  /// Asks the player of that name to join the party, if they're playing here.
+  void InviteToParty(uint32_t id, const std::string& name);
+  void JoinLiveParty(uint32_t id, const std::string& name);
+  /// Takes the player out of their party, which its other players hear of.
+  void LeaveParty(uint32_t id);
+  /// Each party to its players, as it changes, its health five times a
+  /// second, and to those who've left one or been asked to join one.
+  void SendParties();
   /// The guild's roster from MySQL, with who's playing here, and their level
   /// as it is now.
   std::vector<protocol::GuildMember> Roster(uint32_t guild);
@@ -367,6 +381,16 @@ class Server {
   std::map<uint32_t, Membership> members_;
   /// The players whose guild we've to send them.
   std::set<uint32_t> guild_news_;
+  Parties parties_;
+  /// The leader of the party everyone joins as they log in, by their name,
+  /// or none, and the party, by its id.
+  std::string live_party_;
+  uint32_t live_party_id_ = 0;
+  /// The players whose party we've to send them, and each party as it was
+  /// last sent, by its id.
+  std::set<uint32_t> party_news_;
+  std::map<uint32_t, std::string> sent_parties_;
+  int party_ticks_ = 0;
   /// The world's wars, as MySQL had them when we last read them, and when
   /// that was.
   std::vector<War> wars_;

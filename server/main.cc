@@ -178,6 +178,7 @@ int main(int argc, char* argv[]) {
   const std::unique_ptr<nanommo::Server> server = *std::move(server_or);
   const std::string masters = nanommo::Setting("NANOMMO_GAME_MASTERS", "");
   server->SetGameMasters(absl::StrSplit(masters, ',', absl::SkipEmpty()));
+  server->SetLiveParty(nanommo::Setting("NANOMMO_LIVE_PARTY", ""));
   server->SetCaller(&battles);
   server->SetDeliveries(&deliveries);
   std::cout << "nanommo server: " << name << ", listening on port " << *port

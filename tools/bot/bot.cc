@@ -225,9 +225,9 @@ void Bot::Receive(std::string_view bytes) {
     quests_ = world.quests();
     return;
   }
-  // A bot doesn't say yes to a duel, nor to a guild that asks it in, unless
-  // it's at war and that's its side's guild. It keeps its guild's news, for
-  // the war.
+  // A bot doesn't say yes to a duel or a party, nor to a guild that asks it
+  // in, unless it's at war and that's its side's guild. It keeps its guild's
+  // news, for the war.
   if (world.has_guild()) {
     guild_ = world.guild();
     return;
@@ -236,7 +236,7 @@ void Bot::Receive(std::string_view bytes) {
     asked_in_ = side_ && world.invite().guild() == side_->guild;
     return;
   }
-  if (world.has_duel()) {
+  if (world.has_duel() || world.has_party()) {
     return;
   }
   parts_.Add(world);

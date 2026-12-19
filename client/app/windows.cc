@@ -12,6 +12,7 @@
 #include "client/platform/device.h"
 #include "client/platform/input.h"
 #include "client/ui/events_window.h"
+#include "client/ui/theme.h"
 
 namespace nanommo {
 
@@ -232,6 +233,16 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
           duel.Build(connection.duel())) {
     protocol::Input ask = sent;
     *ask.mutable_duel() = *answer;
+    connection.Send(ask);
+  }
+  // Under your frame, on a computer. A touch screen has the chat's button
+  // there, and shows the question alone.
+  if (const std::optional<protocol::PartyAction> answer = party.Build(
+          connection.party(), world.you(),
+          {layout.player_frame.min.x, layout.player_frame.max.y + Ui(10.0f)},
+          !layout.touch)) {
+    protocol::Input ask = sent;
+    *ask.mutable_party() = *answer;
     connection.Send(ask);
   }
   help.Build();

@@ -41,6 +41,7 @@ class LocalConnection final : public Link {
   const protocol::Guild& guild() const override { return guild_; }
   const protocol::Trade& trade() const override { return trade_; }
   const protocol::Duel& duel() const override { return duel_; }
+  const protocol::Party& party() const override { return party_; }
   std::vector<protocol::Event> TakeEvents() override;
   std::optional<protocol::GuildInvite> TakeInvite() override;
 
@@ -84,6 +85,7 @@ class LocalConnection final : public Link {
   protocol::Guild guild_;
   protocol::Trade trade_;
   protocol::Duel duel_;
+  protocol::Party party_;
   std::vector<protocol::Event> events_;
 };
 

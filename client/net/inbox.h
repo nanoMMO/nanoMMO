@@ -37,6 +37,7 @@ class Inbox {
   const protocol::Guild& guild() const { return guild_; }
   const protocol::Trade& trade() const { return trade_; }
   const protocol::Duel& duel() const { return duel_; }
+  const protocol::Party& party() const { return party_; }
 
   /// The events since the last time, oldest first, handed over once.
   std::vector<protocol::Event> TakeEvents();
@@ -53,6 +54,7 @@ class Inbox {
   protocol::Guild guild_;
   protocol::Trade trade_;
   protocol::Duel duel_;
+  protocol::Party party_;
   std::optional<protocol::GuildInvite> invite_;
   std::vector<protocol::Event> events_;
 };

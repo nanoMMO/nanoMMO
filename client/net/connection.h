@@ -56,6 +56,7 @@ class Connection final : public Link {
   const protocol::Guild& guild() const override { return inbox_.guild(); }
   const protocol::Trade& trade() const override { return inbox_.trade(); }
   const protocol::Duel& duel() const override { return inbox_.duel(); }
+  const protocol::Party& party() const override { return inbox_.party(); }
   std::vector<protocol::Event> TakeEvents() override {
     return inbox_.TakeEvents();
   }
