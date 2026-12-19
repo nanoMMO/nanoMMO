@@ -6,20 +6,29 @@
 #include <array>
 #include <cmath>
 
+extern "C" void glTexParameteri(unsigned int target, unsigned int name,
+                                int value);
+
 namespace nanommo {
 
 namespace {
 
 // Texels along each side. A browser's or a phone's GPU draws half as many
-// each way, a quarter of the work.
+// each way, a quarter of the work. The world's shader blends its reads over
+// several centimetres, which a finer map would leave as grain.
 #if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
 constexpr int kSize = 1024;
 #else
-constexpr int kSize = 4096;
+constexpr int kSize = 2048;
 #endif
 
+// From OpenGL, which raylib links but whose depth comparison it leaves out.
+constexpr unsigned int kTexture2d = 0x0DE1;
+constexpr unsigned int kCompareMode = 0x884C;
+constexpr int kCompareToTexture = 0x884E;
+
 // In metres, half the side of the square the map covers, across the sun's
-// view, which makes a texel 3.5 centimetres wide at 2048. Its middle is
+// view, which makes a texel 2.1 centimetres wide at 2048. Its middle is
 // ahead of what the camera looks at, along the ground, as the camera sees
 // more of the world ahead of the player than behind.
 constexpr float kReach = 22.0f;
@@ -55,7 +64,16 @@ ShadowMap::ShadowMap()
     rlUnloadFramebuffer(framebuffer_);
     framebuffer_ = 0;
     depth_ = 0;
+    return;
   }
+  // Read through a shadow sampler, the GPU compares the four texels around
+  // a point with its depth and blends the answers, which smooths an edge
+  // across a texel for the price of one read.
+  rlTextureParameters(depth_, RL_TEXTURE_MIN_FILTER, RL_TEXTURE_FILTER_LINEAR);
+  rlTextureParameters(depth_, RL_TEXTURE_MAG_FILTER, RL_TEXTURE_FILTER_LINEAR);
+  rlEnableTexture(depth_);
+  glTexParameteri(kTexture2d, kCompareMode, kCompareToTexture);
+  rlDisableTexture();
 }
 
 // raylib unloads the depth texture with the frame buffer it's attached to.
@@ -142,13 +160,15 @@ void ShadowMap::Shade(Shader shader, float strength) const {
   const float shown = ready() ? strength : 0.0f;
   SetShaderValue(shader, GetShaderLocation(shader, "shadowStrength"), &shown,
                  SHADER_UNIFORM_FLOAT);
+  // Its own slot even without a map, as the GPU refuses to draw with a
+  // shadow sampler on the slot of the shader's other texture.
+  const int slot = kSlot;
+  SetShaderValue(shader, GetShaderLocation(shader, "shadowMap"), &slot,
+                 SHADER_UNIFORM_INT);
   if (!ready()) {
     return;
   }
   SetShaderValueMatrix(shader, GetShaderLocation(shader, "lightSpace"), light_);
-  const int slot = kSlot;
-  SetShaderValue(shader, GetShaderLocation(shader, "shadowMap"), &slot,
-                 SHADER_UNIFORM_INT);
   const float texel = 2.0f * kReach / static_cast<float>(size_);
   SetShaderValue(shader, GetShaderLocation(shader, "shadowTexel"), &texel,
                  SHADER_UNIFORM_FLOAT);

@@ -253,6 +253,9 @@ void Renderer::UseShaders() {
     model->materials[0].shader = cube_shader_;
   }
   stone_at_ = GetShaderLocation(cube_shader_, "stone");
+  for (const Shader& shader : {cube_shader_, character_shader_}) {
+    shadow_map_->Shade(shader, 0.0f);
+  }
 }
 
 void Renderer::Reload(const Content& content) {

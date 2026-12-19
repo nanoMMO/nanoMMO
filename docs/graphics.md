@@ -761,13 +761,18 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   [shadow map example](https://github.com/raysan5/raylib/blob/master/examples/shaders/shaders_shadowmap.c).
   Before the world is drawn, the hills, trees, stones and figures near the camera are drawn from the
   sun, with an orthographic projection, into a depth texture of 2048 texels square (1024 in a
-  browser or on a phone). It covers 72 m across the sun's view, centred 14 m ahead of what the camera
+  browser or on a phone). It covers 44 m across the sun's view, centred 14 m ahead of what the camera
   looks at, and moves by whole texels so that shadow edges stay put as the camera moves. The world's
   own shaders draw it, told by a uniform to write depth alone, which poses the figures' shadows with
-  the same bones as the figures. The fragment shader compares a pixel with 16 depths around it,
-  weighted by where it falls between them, which softens a shadow's edge over a few texels, and it
-  biases the comparison by the surface's slope to the sun, which keeps a surface from casting stripes
-  of shadow on its own face.
+  the same bones as the figures. The fragment shader reads the map through a shadow sampler, whose
+  linear filter compares a depth with the four texels round a point and blends the answers. It reads
+  16 points (8 in a browser or on a phone) on a golden-angle spiral over a disc of 8 cm radius, turned
+  by an angle that changes from pixel to pixel, which gives a shadow a soft edge about 16 cm wide.
+  The depth a point is compared with is the one the surface has there, found from how its depth in
+  the map changes between neighbouring pixels, with 2 cm to spare, which keeps a surface from casting
+  stripes of shadow on its own face. A face turned nearly edge on to the sun fades out of the map's
+  shade, since the map holds its flat triangle while the light follows the normals smoothed between
+  triangles.
   The shadows fade out towards the map's edge and as the sun nears the horizon, multiply with the
   clouds' shadows. A figure keeps
   a lighter dark patch at its feet, which is as dark as before when shadows are off.

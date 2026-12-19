@@ -25,10 +25,11 @@ uniform float cloudShade;
 // The sun's shadow map, the depths of what's nearest the sun across a square
 // around the camera, and from the world to the map. In metres, how wide one
 // of its texels is and how deep it goes along the sun's light, and how much
-// of the sun's light its shadows take away, from none to all of it. Its
-// depths need more than the low precision a phone gives a texture by
-// default.
-uniform highp sampler2D shadowMap;
+// of the sun's light its shadows take away, from none to all of it. The GPU
+// compares a depth with the four texels round a point and blends the
+// answers. Its depths need more than the low precision a phone gives a
+// texture by default.
+uniform highp sampler2DShadow shadowMap;
 uniform mat4 lightSpace;
 uniform float shadowTexel;
 uniform float shadowDepth;
@@ -68,9 +69,17 @@ uniform float wetness;
 uniform vec3 eye;
 out vec4 pixel;
 
-// How far apart, in texels, the shadow map's depths are that a pixel is
-// compared with. Further apart softens a shadow's edge.
-const float kSpread = 0.8;
+// In metres, how far round a pixel the shadow map is read, about half the
+// width of a shadow's soft edge, and in how many places, fewer on a phone or
+// in a browser, where the map's texels are wider. Then the golden angle, by
+// which each read turns from the one before, spreading them over a disc.
+const float kSoftness = 0.08;
+#ifdef GL_ES
+const int kReads = 8;
+#else
+const int kReads = 16;
+#endif
+const mat2 kGolden = mat2(-0.737369, 0.675490, -0.675490, -0.737369);
 
 float Clouded() {
   vec3 toward = normalize(sun);
@@ -89,19 +98,20 @@ float Clouded() {
 }
 
 // How much of the sun reaches the pixel past what the shadow map holds, from
-// 0, hidden, to 1, lit. The pixel is looked up a little off its surface, and
-// compared a little nearer the sun, more the more its surface leans away
-// from the sun, so that a surface doesn't cast stripes of shadow on its own
-// face. Sixteen depths around it are compared, each weighted by where
-// between them the pixel falls, which is nine lookups blended between their
-// neighbours. That softens a shadow's edge over a few texels, and keeps it
-// smooth as it moves. Out towards the map's edge, the shadows fade.
-float Blocked(vec3 facing, float towards) {
-  if (shadowStrength <= 0.0 || towards <= 0.0) {
+// 0, hidden, to 1, lit. The reads lie on a disc in a spiral, turned by a
+// different angle at each pixel, and each is compared with the depth the
+// pixel's surface has there, from how its depth changes from one pixel to
+// the next, so that a surface doesn't cast stripes of shadow on its own
+// face. That spreads a shadow's edge into a smooth fall a few centimetres
+// wide. A face that turns almost edge on to the sun leaves its shade to the
+// smooth light of its normal, as the map holds the face's own flat
+// triangle. Out towards the map's edge, the shadows fade.
+float Blocked(vec3 face, float towards, vec3 across, vec3 along) {
+  float edge_on = smoothstep(0.05, 0.25, dot(face, normalize(sun)));
+  if (shadowStrength <= 0.0 || towards <= 0.0 || edge_on <= 0.0) {
     return 1.0;
   }
-  float leaning = sqrt(max(1.0 - towards * towards, 0.0));
-  vec3 lifted = world + facing * (shadowTexel * 1.5 * leaning);
+  vec3 lifted = world + face * shadowTexel;
   vec4 seen = lightSpace * vec4(lifted, 1.0);
   vec3 at = seen.xyz / seen.w * 0.5 + 0.5;
   vec2 edge = abs(at.xy - 0.5) * 2.0;
@@ -109,23 +119,32 @@ float Blocked(vec3 facing, float towards) {
   if (fade <= 0.0 || at.z >= 1.0) {
     return 1.0;
   }
-  float slope = min(leaning / towards, 5.0);
-  float bias = shadowTexel * (0.5 + 1.5 * kSpread * slope) / shadowDepth;
-  float size = float(textureSize(shadowMap, 0).x) / kSpread;
-  vec2 texel = at.xy * size - 0.5;
-  vec2 corner = floor(texel);
-  vec2 part = texel - corner;
+  // How far the surface's depth changes across the map, up to a slope of 20
+  // to 1, and the bias that keeps it off itself between texels.
+  float size = float(textureSize(shadowMap, 0).x);
+  float wide = shadowTexel * size;
+  mat3 turn = mat3(lightSpace) * 0.5;
+  vec3 x = turn * across;
+  vec3 y = turn * along;
+  float area = x.x * y.y - x.y * y.x;
+  vec2 slope = abs(area) > 1e-14
+                   ? vec2(y.y * x.z - x.y * y.z, x.x * y.z - y.x * x.z) / area
+                   : vec2(0.0);
+  float steepest = 20.0 * wide / shadowDepth;
+  slope *= min(1.0, steepest / max(length(slope), 1e-6));
+  float bias = 0.02 / shadowDepth + (abs(slope.x) + abs(slope.y)) / size;
+  float radius = max(kSoftness, 1.5 * shadowTexel) / wide;
+  float spin = 6.2831853 * fract(52.9829189 * fract(dot(
+                               gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  vec2 way = vec2(cos(spin), sin(spin));
   float lit = 0.0;
-  for (int y = 0; y < 4; ++y) {
-    float down = y == 0 ? 1.0 - part.y : (y == 3 ? part.y : 1.0);
-    for (int x = 0; x < 4; ++x) {
-      float across = x == 0 ? 1.0 - part.x : (x == 3 ? part.x : 1.0);
-      vec2 uv = (corner + vec2(float(x) - 0.5, float(y) - 0.5)) / size;
-      float nearest = texture(shadowMap, uv).r;
-      lit += across * down * step(at.z - bias, nearest);
-    }
+  for (int i = 0; i < kReads; ++i) {
+    vec2 shift = way * (radius * sqrt((float(i) + 0.5) / float(kReads)));
+    lit += texture(shadowMap,
+                   vec3(at.xy + shift, at.z - bias + dot(slope, shift)));
+    way = kGolden * way;
   }
-  return mix(1.0, lit / 9.0, shadowStrength * fade);
+  return mix(1.0, lit / float(kReads), shadowStrength * fade * edge_on);
 }
 
 // The clouds' shadows and the shadow map's, together.
@@ -194,8 +213,8 @@ vec3 Nearby(vec3 facing) {
   return sum + seaGlow * exp(-max(world.y, 0.0) / 1.2);
 }
 
-float Shadowed(vec3 facing, float towards) {
-  return Clouded() * Blocked(facing, towards);
+float Shadowed(vec3 face, float towards, vec3 across, vec3 along) {
+  return Clouded() * Blocked(face, towards, across, along);
 }
 
 void main() {
@@ -215,7 +234,15 @@ void main() {
   vec3 facing = normalize(normal);
   vec3 toward = normalize(sun);
   float towards = dot(facing, toward);
-  float shade = Shadowed(facing, towards);
+  // From one pixel to the next, before a branch, where they'd be unknown.
+  vec3 across = dFdx(world);
+  vec3 along = dFdy(world);
+  // The triangle's own way, which the shadow map holds, where the normal
+  // the vertices hand on is smoothed with their neighbours'.
+  vec3 crossed = cross(across, along);
+  vec3 face = dot(crossed, crossed) > 1e-20 ? normalize(crossed) : facing;
+  face = dot(face, facing) < 0.0 ? -face : face;
+  float shade = Shadowed(face, towards, across, along);
   // Smooth, the sun's light wraps a little past the side turned to it, which
   // softens where light turns to shade.
   float wrapped = clamp((towards + 0.15) / 1.15, 0.0, 1.0);
