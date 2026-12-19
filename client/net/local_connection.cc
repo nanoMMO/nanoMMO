@@ -188,6 +188,10 @@ void LocalConnection::Send(const protocol::Input& input) {
   if (!input.say().empty()) {
     Say(world_.players().at(kYou).name, input.say());
   }
+  if (!input.nearby().empty()) {
+    Say(world_.players().at(kYou).name, input.nearby(),
+        protocol::CHANNEL_NEARBY);
+  }
   if (input.has_talk()) {
     Notify(
         Tr("The stories come from a server's storyteller, and there's none "

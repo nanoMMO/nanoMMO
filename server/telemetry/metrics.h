@@ -51,7 +51,7 @@ class Metrics {
 
   void AddMessageReceived();
 
-  /// A line of chat, by what became of it: said, whispered, or refused.
+  /// A line of chat, by what became of it: said, whispered, nearby, or refused.
   void AddChatLine(const char* result);
 
   /// A story a player asked for, by what became of it: told, refused, or

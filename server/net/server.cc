@@ -685,7 +685,7 @@ void Server::SayNearby(uint32_t id, const std::string& text) {
     metrics_.AddChatLine("refused");
     return;
   }
-  metrics_.AddChatLine("said");
+  metrics_.AddChatLine("nearby");
   const World& land = *WorldOf(id);
   const Player& speaker = land.players().at(id);
   protocol::World said;
