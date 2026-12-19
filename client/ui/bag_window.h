@@ -17,6 +17,10 @@ namespace nanommo {
 std::vector<std::string> ItemLines(const ItemTable& items,
                                    const items::Stack& stack);
 
+/// Shows the tooltip of the stack as the bag has it, over what the mouse is
+/// on, such as the link to an item in a line of chat.
+void StackTooltip(const ItemTable& items, const items::Stack& stack);
+
 /// The first slot of the bag with nothing in it, if it has one.
 std::optional<uint32_t> FirstEmptySlot(const protocol::Inventory& bag);
 
@@ -29,11 +33,12 @@ std::optional<protocol::ItemAction> QuickAction(const ItemTable& items,
 
 /// Draws a bag or worn slot, returning what the player drags, double-clicks or
 /// right-clicks on it for the server to do or refuse. A locked slot, offered in
-/// a trade, ignores the mouse and shows its item faint.
-std::optional<protocol::ItemAction> ItemSlot(const ItemTable& items,
-                                             const protocol::Inventory& bag,
-                                             const protocol::Place& place,
-                                             float size, bool locked = false);
+/// a trade, ignores the mouse and shows its item faint. Given linked, a click
+/// with Shift puts a copy of the stack there, for a line of chat to link.
+std::optional<protocol::ItemAction> ItemSlot(
+    const ItemTable& items, const protocol::Inventory& bag,
+    const protocol::Place& place, float size, bool locked = false,
+    std::optional<items::Stack>* linked = nullptr);
 
 /// Draws a stack, or nothing, in a slot of the size that doesn't drag: its
 /// icon, how many, and its lines when the mouse is over it, with the edge
@@ -60,6 +65,11 @@ class BagWindow {
   std::optional<protocol::ItemAction> Build(
       const protocol::Inventory& bag, const protocol::TradeSide& offered = {});
 
+  /// The stack the player clicked with Shift, once, for the chat to link.
+  std::optional<items::Stack> TakeLink() {
+    return std::exchange(link_, std::nullopt);
+  }
+
  private:
   /// Asks whether to throw away what's at throwing_.
   std::optional<protocol::ItemAction> BuildThrowAway(
@@ -68,6 +78,7 @@ class BagWindow {
   const ItemTable& items_;
   bool visible_ = false;
   std::optional<protocol::Place> throwing_;
+  std::optional<items::Stack> link_;
 };
 
 }  // namespace nanommo

@@ -1,6 +1,7 @@
 #include "client/ui/chat_window.h"
 
 #include <imgui.h>
+#include <imgui_internal.h>
 
 #include <algorithm>
 #include <cfloat>
@@ -27,8 +28,10 @@
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/platform/text_field.h"
+#include "client/ui/bag_window.h"
 #include "client/ui/events_window.h"
 #include "client/ui/theme.h"
+#include "common/content/items.h"
 #include "common/protocol/positions.h"
 #include "extras/IconsFontAwesome6.h"
 
@@ -47,9 +50,13 @@ constexpr ImVec4 kWhisper{1.0f, 0.5f, 0.8f, 1.0f};
 constexpr ImVec4 kNearby{1.0f, 1.0f, 1.0f, 1.0f};
 constexpr ImVec4 kEmote{0.62f, 0.62f, 0.62f, 1.0f};
 
+// Where the text of a line has the item it links, which each reader names in
+// their own language.
+constexpr std::string_view kLinkMark = "[]";
+
 // What /help lists, which stays under the chat's lines until the next line
 // is said, and for a game master, their commands under a heading of their own.
-constexpr std::array<const char*, 13> kHelp = {
+constexpr std::array<const char*, 14> kHelp = {
     N_("/design opens a window to design a skill of your own."),
     N_("/s and a line says it to the players nearby."),
     N_("/wave and the other emotes in the menu show the players nearby what "
@@ -63,6 +70,7 @@ constexpr std::array<const char*, 13> kHelp = {
     N_("/leave takes you out of your party."),
     N_("/war and a guild's name asks that guild to war."),
     N_("/report, a name and what they did tells the game masters."),
+    N_("Shift and a click on an item in your bag puts it in the line."),
     N_("/help shows these again."),
 };
 constexpr std::array<const char*, 16> kGameMasterHelp = {
@@ -113,6 +121,80 @@ std::string SpeakerOf(const protocol::Chat& line, const Content& content) {
   const auto kind = content.npcs.kinds.find(line.npc());
   return kind != content.npcs.kinds.end() ? NameOf(kind->second)
                                           : Tr("something");
+}
+
+const items::Item* FindItem(const ItemTable& items, uint32_t id) {
+  const auto found = items.by_id.find(id);
+  return found != items.by_id.end() ? &found->second : nullptr;
+}
+
+// The name of the item in brackets, as a line shows its link.
+std::string Bracketed(const ItemTable& items, const items::Stack& stack) {
+  const items::Item* item = FindItem(items, stack.item());
+  return absl::StrCat("[", item != nullptr ? NameOf(*item) : Tr("something"),
+                      "]");
+}
+
+// The colour of the rarity of the stack, which its link draws in, cream for a
+// common one as plain text is, then green, blue and purple.
+ImU32 RarityColor(const ItemTable& items, const items::Stack& stack) {
+  const items::Item* item = FindItem(items, stack.item());
+  if (item == nullptr) {
+    return colors::kMuted;
+  }
+  switch (RarityOf(*item, stack)) {
+    case Rarity::kCommon:
+      return colors::kPaper;
+    case Rarity::kUncommon:
+      return colors::kGood;
+    case Rarity::kRare:
+      return IM_COL32(96, 165, 255, 255);
+    case Rarity::kEpic:
+      return IM_COL32(196, 120, 255, 255);
+  }
+  return colors::kPaper;
+}
+
+// Draws a piece of a line after the one before it on the row, a space apart or
+// touching it, or at the start of the next row when it would go past the
+// right edge.
+void Piece(std::string_view piece, bool spaced) {
+  ImGui::SameLine(0.0f, spaced ? ImGui::CalcTextSize(" ").x : 0.0f);
+  const char* end = piece.data() + piece.size();
+  if (ImGui::CalcTextSize(piece.data(), end).x >
+      ImGui::GetContentRegionAvail().x) {
+    ImGui::NewLine();
+  }
+  ImGui::TextUnformatted(piece.data(), end);
+}
+
+// Draws the words of the text as pieces, wrapping as TextWrapped does.
+void Words(std::string_view text, bool spaced) {
+  for (std::string_view word : absl::StrSplit(text, ' ', absl::SkipEmpty())) {
+    Piece(word, spaced);
+    spaced = true;
+  }
+}
+
+// Draws the text of a line after its speaker, with the link to the item where
+// the text has [], or at its end when it has none, in brackets in the colour
+// of its rarity, which shows the tooltip of the bag while the mouse is over it.
+// The words go one at a time, which keeps the name of the item whole and in
+// its place among them.
+void DrawLinked(std::string_view text, const items::Stack& stack,
+                const ItemTable& items) {
+  const std::size_t at = std::min(text.find(kLinkMark), text.size());
+  const std::string_view before = text.substr(0, at);
+  const std::string_view after =
+      text.substr(std::min(at + kLinkMark.size(), text.size()));
+  Words(before, true);
+  ImGui::PushStyleColor(ImGuiCol_Text, RarityColor(items, stack));
+  Piece(Bracketed(items, stack), before.empty() || before.ends_with(' '));
+  ImGui::PopStyleColor();
+  if (ImGui::IsItemHovered()) {
+    StackTooltip(items, stack);
+  }
+  Words(after, after.starts_with(' '));
 }
 
 }  // namespace
@@ -668,8 +750,12 @@ std::optional<std::string> ChatWindow::Build(
       ImGui::TextColored(kName, "%s:", speaker.c_str());
     }
     ImGui::PopFont();
-    ImGui::SameLine();
-    ImGui::TextWrapped("%s", text.c_str());
+    if (line.has_item()) {
+      DrawLinked(text, line.item(), content.items);
+    } else {
+      ImGui::SameLine();
+      ImGui::TextWrapped("%s", text.c_str());
+    }
     if (guild || whisper || nearby) {
       ImGui::PopStyleColor();
     }
@@ -721,6 +807,13 @@ std::optional<std::string> ChatWindow::Build(
   std::optional<std::string> said;
   const bool entered =
       TextField("##say", "", typing_, ImGuiInputTextFlags_EnterReturnsTrue);
+  if (to_end_ && ImGui::IsItemActive()) {
+    if (ImGuiInputTextState* state =
+            ImGui::GetInputTextState(ImGui::GetItemID())) {
+      state->ReloadUserBufAndMoveToEnd();
+    }
+    to_end_ = false;
+  }
   ImGui::PopStyleVar();
   ImGui::PopStyleColor(3);
   if (entered && typing_[0] != '\0') {
@@ -740,6 +833,36 @@ std::optional<std::string> ChatWindow::Build(
     seen_ = lines.back();
   }
   return said;
+}
+
+void ChatWindow::Link(items::Stack stack, const ItemTable& items) {
+  std::string typed = typing_.data();
+  if (!typed.empty() && !typed.ends_with(' ')) {
+    typed += ' ';
+  }
+  const std::string name = Bracketed(items, stack);
+  typed += name;
+  // The field can't take it once it's full.
+  if (typed.size() > kMaxChatLength) {
+    return;
+  }
+  typed.copy(typing_.data(), typed.size());
+  typing_[typed.size()] = '\0';
+  link_ = std::move(stack);
+  link_name_ = name;
+  open_ = true;
+  focus_ = true;
+  to_end_ = true;
+}
+
+std::optional<items::Stack> ChatWindow::TakeLink(std::string& line) {
+  std::optional<items::Stack> link = std::exchange(link_, std::nullopt);
+  const std::size_t at = line.find(link_name_);
+  if (!link || at == std::string::npos) {
+    return std::nullopt;
+  }
+  line.replace(at, link_name_.size(), kLinkMark);
+  return link;
 }
 
 }  // namespace nanommo

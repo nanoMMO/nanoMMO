@@ -133,9 +133,10 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
   }
   chat.set_events(!events_apart);
   chat.set_game_master(world.has_game_master());
-  if (const std::optional<std::string> line = chat.Build(
+  if (std::optional<std::string> line = chat.Build(
           connection.chat(), content, layout.chat, layout.chat_button)) {
     protocol::Input say = sent;
+    const std::optional<items::Stack> linked = chat.TakeLink(*line);
     // A command the game doesn't know brings up the ones it does, and stays
     // out of the chat.
     if (const std::optional<uint32_t> emote =
@@ -143,6 +144,9 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
       say.set_emote(*emote);
     } else if (!ChatLine(*line, world.has_game_master(), say)) {
       chat.ShowHelp();
+    }
+    if (linked) {
+      *say.mutable_link() = *linked;
     }
     connection.Send(say);
   }
@@ -198,6 +202,9 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
   if (std::optional<protocol::ItemAction> in_bag =
           bag.Build(shown, connection.trade().yours())) {
     item = std::move(in_bag);
+  }
+  if (std::optional<items::Stack> linked = bag.TakeLink()) {
+    chat.Link(*std::move(linked), content.items);
   }
   if (pick_up != 0 && !item) {
     item.emplace().set_pick_up(pick_up);

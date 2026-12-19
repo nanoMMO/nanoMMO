@@ -125,9 +125,17 @@ class Server {
   void Accept();
   uint32_t HandleHello(Session& session, const std::string& bytes);
   void Leave(uint32_t id);
-  void Say(uint32_t id, const std::string& text);
-  void Whisper(uint32_t id, const protocol::Whisper& whisper);
-  void SayNearby(uint32_t id, const std::string& text);
+  /// The lines of chat, with the item each links, which is an empty stack
+  /// for a line that links none.
+  void Say(uint32_t id, const std::string& text, const items::Stack& link);
+  void Whisper(uint32_t id, const protocol::Whisper& whisper,
+               const items::Stack& link);
+  void SayNearby(uint32_t id, const std::string& text,
+                 const items::Stack& link);
+  /// The stack the player holds of the item a line links, in the bag or worn,
+  /// matched by its id and serial, or an empty one for a line without a link.
+  /// Nothing when they hold none, which they're told, and the line isn't said.
+  std::optional<items::Stack> Linked(uint32_t id, const items::Stack& link);
   /// The player strikes the emote's pose, and the players nearby read what
   /// they do.
   void Emote(uint32_t id, uint32_t emote);
@@ -193,7 +201,9 @@ class Server {
   /// Casts or reels in for the player, at crafting's rate, or tells them
   /// why not.
   void Fish(uint32_t id, const protocol::FishAction& action);
-  void Guild(uint32_t id, const protocol::GuildAction& action);
+  /// A line said to the guild links the item, as Say's do.
+  void Guild(uint32_t id, const protocol::GuildAction& action,
+             const items::Stack& link);
   void Found(uint32_t id, const std::string& name);
   /// Asks the player of that name in, if they're playing in this world.
   void Ask(uint32_t id, const std::string& name);
@@ -220,7 +230,7 @@ class Server {
   /// The war the guild's in, or nullptr.
   const War* WarOf(uint32_t guild) const;
   /// To the guild's players in this world, at once, over TCP.
-  void GuildSay(uint32_t id, const std::string& text);
+  void GuildSay(uint32_t id, const std::string& text, const items::Stack& link);
   /// Sends each of the guild's players here a line from the server.
   void TellGuild(uint32_t guild, const Sentence& news,
                  protocol::Channel channel = protocol::CHANNEL_WORLD);

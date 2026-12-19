@@ -158,6 +158,10 @@ message Input {
   uint32 emote = 47;
   // Something to do about the player's party. Sent once, like a guild's.
   PartyAction party = 48;
+  // An item the player holds, in the bag or worn, which the line they say
+  // links where its text has []. The server sends the line with the stack as
+  // the player holds it, and refuses the line when they hold none.
+  items.Stack link = 49;
 }
 
 // Keeps the player of that name, playing here, from talking for so many
@@ -450,6 +454,10 @@ message Chat {
   // Set on the copy of a whisper that goes back to its sender alone, as the
   // name of the player it went to.
   string to = 6;
+  // The item a player links in the line, by its id, with what it rolled and
+  // its serial, which the client names in its player's language where the
+  // text has [].
+  items.Stack item = 7;
 }
 
 // Where a player goes when their world's instance hands its players over to

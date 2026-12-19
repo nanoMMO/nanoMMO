@@ -32,6 +32,15 @@ uint32_t StackSize(const items::Item& item);
 /// How many are in the stack, which is one when it doesn't say.
 uint32_t CountOf(const items::Stack& stack);
 
+/// How rare one of an item is, by how much of what the item can roll this
+/// one rolled. An item that rolls nothing is common, as is one that rolled the
+/// least, and one that rolled the most of all is epic.
+enum class Rarity { kCommon, kUncommon, kRare, kEpic };
+
+/// The rarity of the stack, from its rolls and the item's, below half way
+/// up being uncommon and from half way rare.
+Rarity RarityOf(const items::Item& item, const items::Stack& stack);
+
 /// The slot's name, as a player would say it, such as "main hand".
 std::string_view SlotName(items::Slot slot);
 

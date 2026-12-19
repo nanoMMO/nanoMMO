@@ -218,6 +218,10 @@ std::vector<std::string> ItemLines(const ItemTable& items,
   return lines;
 }
 
+void StackTooltip(const ItemTable& items, const items::Stack& stack) {
+  ItemTooltip(stack.item(), ItemLines(items, stack));
+}
+
 std::optional<uint32_t> FirstEmptySlot(const protocol::Inventory& bag) {
   for (uint32_t slot = 0; slot < kBagSlots; ++slot) {
     if (!bag.bag().contains(slot)) {
@@ -253,10 +257,10 @@ std::optional<protocol::ItemAction> QuickAction(const ItemTable& items,
   return std::nullopt;
 }
 
-std::optional<protocol::ItemAction> ItemSlot(const ItemTable& items,
-                                             const protocol::Inventory& bag,
-                                             const protocol::Place& place,
-                                             float size, bool locked) {
+std::optional<protocol::ItemAction> ItemSlot(
+    const ItemTable& items, const protocol::Inventory& bag,
+    const protocol::Place& place, float size, bool locked,
+    std::optional<items::Stack>* linked) {
   const items::Stack* stack = StackAt(bag, place);
   const items::Item* item =
       stack != nullptr ? Find(items, stack->item()) : nullptr;
@@ -264,7 +268,7 @@ std::optional<protocol::ItemAction> ItemSlot(const ItemTable& items,
   ImGui::PushID(place.has_bag() ? static_cast<int>(place.bag())
                                 : 100 + static_cast<int>(place.worn()));
 
-  ImGui::InvisibleButton("##slot", {size, size});
+  const bool clicked = ImGui::InvisibleButton("##slot", {size, size});
   const bool hovered = ImGui::IsItemHovered();
   const ImVec2 min = ImGui::GetItemRectMin();
   const ImVec2 max = ImGui::GetItemRectMax();
@@ -359,6 +363,10 @@ std::optional<protocol::ItemAction> ItemSlot(const ItemTable& items,
   if (stack != nullptr && !locked && hovered &&
       ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
     action = QuickAction(items, bag, place);
+  }
+  if (linked != nullptr && stack != nullptr && !locked && clicked &&
+      ImGui::GetIO().KeyShift) {
+    *linked = *stack;
   }
   if (hovered && !held && !ImGui::IsPopupOpen("menu")) {
     if (stack == nullptr) {
@@ -485,8 +493,9 @@ std::optional<protocol::ItemAction> BagWindow::Build(
       if (index % kColumns != 0) {
         ImGui::SameLine();
       }
-      if (std::optional<protocol::ItemAction> done = ItemSlot(
-              items_, bag, InBag(index), slot, offered.bag().contains(index))) {
+      if (std::optional<protocol::ItemAction> done =
+              ItemSlot(items_, bag, InBag(index), slot,
+                       offered.bag().contains(index), &link_)) {
         action = std::move(done);
       }
     }

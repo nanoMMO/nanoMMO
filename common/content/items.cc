@@ -109,6 +109,27 @@ uint32_t CountOf(const items::Stack& stack) {
   return std::max(stack.count(), 1u);
 }
 
+Rarity RarityOf(const items::Item& item, const items::Stack& stack) {
+  int32_t least = 0;
+  int32_t most = 0;
+  for (const items::Roll& roll : item.rolls()) {
+    least += roll.min();
+    most += roll.max();
+  }
+  int32_t rolled = 0;
+  for (const items::Modifier& roll : stack.rolls()) {
+    rolled += roll.amount();
+  }
+  if (most <= least || rolled <= least) {
+    return Rarity::kCommon;
+  }
+  if (rolled >= most) {
+    return Rarity::kEpic;
+  }
+  return 2 * (rolled - least) < most - least ? Rarity::kUncommon
+                                             : Rarity::kRare;
+}
+
 std::string_view SlotName(items::Slot slot) {
   switch (slot) {
     case items::SLOT_MAIN_HAND:

@@ -341,13 +341,13 @@ void Server::Accept() {
             land->UseSkill(*id, input.skill());
           }
           if (!input.say().empty()) {
-            Say(*id, input.say());
+            Say(*id, input.say(), input.link());
           }
           if (input.has_whisper()) {
-            Whisper(*id, input.whisper());
+            Whisper(*id, input.whisper(), input.link());
           }
           if (!input.nearby().empty()) {
-            SayNearby(*id, input.nearby());
+            SayNearby(*id, input.nearby(), input.link());
           }
           if (input.emote() != 0) {
             Emote(*id, input.emote());
@@ -419,7 +419,7 @@ void Server::Accept() {
             Item(*id, input.item());
           }
           if (input.has_guild()) {
-            Guild(*id, input.guild());
+            Guild(*id, input.guild(), input.link());
           }
           if (input.has_party()) {
             ActInParty(*id, input.party());
@@ -632,7 +632,8 @@ void Server::Leave(uint32_t id) {
   udp_clients_.erase(id);
 }
 
-void Server::Say(uint32_t id, const std::string& text) {
+void Server::Say(uint32_t id, const std::string& text,
+                 const items::Stack& link) {
   if (Muted(id)) {
     return;
   }
@@ -642,7 +643,8 @@ void Server::Say(uint32_t id, const std::string& text) {
     return;
   }
   const std::optional<std::string> clean = CleanChat(text);
-  if (!clean) {
+  const std::optional<items::Stack> linked = Linked(id, link);
+  if (!clean || !linked) {
     metrics_.AddChatLine("refused");
     return;
   }
@@ -650,10 +652,14 @@ void Server::Say(uint32_t id, const std::string& text) {
   protocol::Chat* line = chat_.add_chat();
   line->set_name(WorldOf(id)->players().at(id).name);
   line->set_text(*clean);
+  if (linked->item() != 0) {
+    *line->mutable_item() = *linked;
+  }
   std::cout << line->name() << ": " << line->text() << std::endl;
 }
 
-void Server::Whisper(uint32_t id, const protocol::Whisper& whisper) {
+void Server::Whisper(uint32_t id, const protocol::Whisper& whisper,
+                     const items::Stack& link) {
   if (Muted(id)) {
     return;
   }
@@ -663,7 +669,8 @@ void Server::Whisper(uint32_t id, const protocol::Whisper& whisper) {
     return;
   }
   const std::optional<std::string> clean = CleanChat(whisper.text());
-  if (!clean) {
+  const std::optional<items::Stack> linked = Linked(id, link);
+  if (!clean || !linked) {
     metrics_.AddChatLine("refused");
     return;
   }
@@ -682,6 +689,9 @@ void Server::Whisper(uint32_t id, const protocol::Whisper& whisper) {
   line->set_name(from);
   line->set_text(*clean);
   line->set_channel(protocol::CHANNEL_WHISPER);
+  if (linked->item() != 0) {
+    *line->mutable_item() = *linked;
+  }
   sessions_.at(heard)->Send(Frame(said));
   // The one who whispered gets the line back with who it went to.
   line->set_to(to);
@@ -690,7 +700,8 @@ void Server::Whisper(uint32_t id, const protocol::Whisper& whisper) {
   std::cout << from << " whispered to " << to << std::endl;
 }
 
-void Server::SayNearby(uint32_t id, const std::string& text) {
+void Server::SayNearby(uint32_t id, const std::string& text,
+                       const items::Stack& link) {
   if (Muted(id)) {
     return;
   }
@@ -700,7 +711,8 @@ void Server::SayNearby(uint32_t id, const std::string& text) {
     return;
   }
   const std::optional<std::string> clean = CleanChat(text);
-  if (!clean) {
+  const std::optional<items::Stack> linked = Linked(id, link);
+  if (!clean || !linked) {
     metrics_.AddChatLine("refused");
     return;
   }
@@ -710,6 +722,9 @@ void Server::SayNearby(uint32_t id, const std::string& text) {
   line->set_name(WorldOf(id)->players().at(id).name);
   line->set_text(*clean);
   line->set_channel(protocol::CHANNEL_NEARBY);
+  if (linked->item() != 0) {
+    *line->mutable_item() = *linked;
+  }
   std::cout << "(nearby) " << line->name() << ": " << line->text() << std::endl;
   SendNearby(id, said);
 }
@@ -747,6 +762,28 @@ void Server::SendNearby(uint32_t id, const protocol::World& told) {
       sessions_.at(other)->Send(bytes, {});
     }
   }
+}
+
+std::optional<items::Stack> Server::Linked(uint32_t id,
+                                           const items::Stack& link) {
+  if (link.item() == 0) {
+    return items::Stack();
+  }
+  const protocol::Inventory& held =
+      WorldOf(id)->players().at(id).inventory.items();
+  for (const auto* slots : {&held.bag(), &held.worn()}) {
+    for (const auto& [slot, stack] : *slots) {
+      if (stack.item() == link.item() && stack.serial() == link.serial()) {
+        // As the player holds it, whatever the client said it rolled, and
+        // one of it, as a link shows the item and not how many.
+        items::Stack shown = stack;
+        shown.clear_count();
+        return shown;
+      }
+    }
+  }
+  Notify(id, Msg("You don't have that item, so nobody heard that."));
+  return std::nullopt;
 }
 
 void Server::Talk(uint32_t id, const protocol::Talk& talk) {
@@ -1393,14 +1430,15 @@ void Server::Fish(uint32_t id, const protocol::FishAction& action) {
   }
 }
 
-void Server::Guild(uint32_t id, const protocol::GuildAction& action) {
+void Server::Guild(uint32_t id, const protocol::GuildAction& action,
+                   const items::Stack& link) {
   // Like the bag, so that the next instance reads the guild as it'll stay.
   if (handing_over_) {
     return;
   }
   // A line of chat has the chat's own limit, and doesn't touch MySQL.
   if (action.has_say()) {
-    GuildSay(id, action.say());
+    GuildSay(id, action.say(), link);
     return;
   }
   if (!limits_.at(id).guild.Take(std::chrono::steady_clock::now())) {
@@ -1856,7 +1894,8 @@ const War* Server::WarOf(uint32_t guild) const {
   return war != wars_.end() ? &*war : nullptr;
 }
 
-void Server::GuildSay(uint32_t id, const std::string& text) {
+void Server::GuildSay(uint32_t id, const std::string& text,
+                      const items::Stack& link) {
   const auto member = members_.find(id);
   if (member == members_.end()) {
     Notify(id, Msg("You're in no guild."));
@@ -1871,7 +1910,8 @@ void Server::GuildSay(uint32_t id, const std::string& text) {
     return;
   }
   const std::optional<std::string> clean = CleanChat(text);
-  if (!clean) {
+  const std::optional<items::Stack> linked = Linked(id, link);
+  if (!clean || !linked) {
     metrics_.AddChatLine("refused");
     return;
   }
@@ -1881,6 +1921,9 @@ void Server::GuildSay(uint32_t id, const std::string& text) {
   line->set_name(WorldOf(id)->players().at(id).name);
   line->set_text(*clean);
   line->set_channel(protocol::CHANNEL_GUILD);
+  if (linked->item() != 0) {
+    *line->mutable_item() = *linked;
+  }
   std::cout << "[" << member->second.name << "] " << line->name() << ": "
             << line->text() << std::endl;
   // Serialized once, for all of them, like the world's chat.

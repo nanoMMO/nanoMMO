@@ -201,6 +201,10 @@ void LocalConnection::Send(const protocol::Input& input) {
     Say(world_.players().at(kYou).name, input.nearby(),
         protocol::CHANNEL_NEARBY);
   }
+  // Offline the bag is the client's own, which needs no check.
+  if (input.has_link() && (!input.say().empty() || !input.nearby().empty())) {
+    *chat_.back().mutable_item() = input.link();
+  }
   if (input.has_talk()) {
     Notify(
         Tr("The stories come from a server's storyteller, and there's none "

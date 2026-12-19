@@ -150,6 +150,16 @@ class ChatWindow {
   /// Whether the player has typed /design since this was last asked.
   bool TakeDesign() { return std::exchange(design_, false); }
 
+  /// Puts the name of the item in brackets at the end of the field, in the
+  /// language in use, and opens the chat with the field focused, for the line
+  /// to link the stack. A newer link takes the place of the one before.
+  void Link(items::Stack stack, const ItemTable& items);
+
+  /// The stack the line links, with its name in brackets turned into [] for
+  /// the readers to name in their own language, once. Nothing when the player
+  /// took the name out of the line before sending it.
+  std::optional<items::Stack> TakeLink(std::string& line);
+
   /// How many of the lines came after the last one seen while it was open,
   /// with the game's events or without them.
   static std::size_t Unread(const std::deque<protocol::Chat>& lines,
@@ -173,6 +183,12 @@ class ChatWindow {
   std::string whisperer_;
   // One more for the zero at the end.
   std::array<char, kMaxChatLength + 1> typing_{};
+  // What the field links, and its name in brackets, as the field shows it.
+  std::optional<items::Stack> link_;
+  std::string link_name_;
+  // Whether to move to the end of the field once it's focused, which would
+  // otherwise have all of its text selected after a link.
+  bool to_end_ = false;
 };
 
 }  // namespace nanommo
