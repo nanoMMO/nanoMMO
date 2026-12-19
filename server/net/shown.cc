@@ -55,6 +55,10 @@ protocol::Player ToProtocol(uint32_t id, const Player& player) {
     sent.set_target_player(player.target_player);
     sent.set_casts(player.casts);
   }
+  if (player.emote != 0) {
+    sent.set_emote(player.emote);
+    sent.set_casts(player.casts);
+  }
   return sent;
 }
 

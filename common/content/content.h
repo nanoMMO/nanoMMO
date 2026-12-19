@@ -25,6 +25,8 @@ namespace nanommo {
 struct Content {
   /// When each world's Campus Martius opens, and the factions' bases in it.
   campus::Campus campus;
+  /// The poses players strike with commands such as /wave, by id.
+  std::map<uint32_t, skills::Emote> emotes;
   /// By id.
   std::map<uint32_t, factions::Faction> factions;
   figures::Figures figures;

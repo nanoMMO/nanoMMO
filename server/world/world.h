@@ -159,6 +159,11 @@ struct Player {
   std::optional<Position> fishing;
   std::chrono::nanoseconds bite{0};
   std::chrono::nanoseconds fished{0};
+  /// The emote whose pose the player strikes, by its id in the emotes file,
+  /// or 0 for none, and how long until its move is over and it ends. Walking,
+  /// a skill or a blow ends it before then.
+  uint32_t emote = 0;
+  std::chrono::nanoseconds emote_left{0};
 };
 
 /// How long a blow's push takes, fast at first and slowing, as a shove does.
@@ -576,6 +581,11 @@ class World {
   /// experience, or the error says why not, in words for the player.
   absl::Status Reel(uint32_t id);
 
+  /// The player strikes the pose of the emote, by its id in the emotes file,
+  /// which stops what they're making or their fishing, and it returns what the
+  /// players nearby read, or the error says why not, in words for the player.
+  absl::StatusOr<Sentence> Emote(uint32_t id, uint32_t emote);
+
   /// The player uses one of what's in the slot of their bag, such as drinks a
   /// potion, unless they offer it in a trade, or the error says why not, in
   /// words for the player.
@@ -817,7 +827,7 @@ class World {
   /// poses are skills without damage.
   void Pose(Player& player, uint32_t skill);
   /// Stops what the player's making, or their fishing, if anything, and says
-  /// so.
+  /// so, and ends their emote.
   void Interrupt(uint32_t id, Player& player);
   /// The monster the player's just killed, for each of their quests that
   /// asks for its kind, until they've killed as many as it asks.

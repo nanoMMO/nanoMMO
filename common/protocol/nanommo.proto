@@ -154,6 +154,8 @@ message Input {
   Side side = 44;
   Whisper whisper = 45;
   string nearby = 46;
+  // An emote to strike, by its id in the emotes file, sent once, like a skill.
+  uint32 emote = 47;
 }
 
 // Keeps the player of that name, playing here, from talking for so many
@@ -264,8 +266,9 @@ message Player {
   // While they use a skill, the monster they picked, by its id, so that
   // everyone sees it land there.
   uint32 target = 13;
-  // While they use a skill, how many they've started, so that a skill straight
-  // after itself, such as a swing held down, starts again on everyone's screen.
+  // While they use a skill or strike an emote, how many of both they've
+  // started, so that a skill straight after itself, such as a swing held down,
+  // or the same emote again, starts again on everyone's screen.
   uint32 casts = 14;
   // The name of the guild they're in, which comes with their name.
   string guild = 15;
@@ -286,6 +289,9 @@ message Player {
   // server leaves it out.
   float drawn_x = 20;
   float drawn_z = 21;
+  // The emote whose pose they strike, by its id in the emotes file, while they
+  // stand.
+  uint32 emote = 22;
 }
 
 // How a player looks under their clothes, as chosen at character making, as

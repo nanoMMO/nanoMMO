@@ -342,6 +342,9 @@ void Server::Accept() {
           if (!input.nearby().empty()) {
             SayNearby(*id, input.nearby());
           }
+          if (input.emote() != 0) {
+            Emote(*id, input.emote());
+          }
           if (input.has_talk()) {
             Talk(*id, input.talk());
           }
@@ -686,19 +689,42 @@ void Server::SayNearby(uint32_t id, const std::string& text) {
     return;
   }
   metrics_.AddChatLine("nearby");
-  const World& land = *WorldOf(id);
-  const Player& speaker = land.players().at(id);
   protocol::World said;
   protocol::Chat* line = said.add_chat();
-  line->set_name(speaker.name);
+  line->set_name(WorldOf(id)->players().at(id).name);
   line->set_text(*clean);
   line->set_channel(protocol::CHANNEL_NEARBY);
   std::cout << "(nearby) " << line->name() << ": " << line->text() << std::endl;
-  // Heard as far as players see one another, within kInterestCells of the
-  // cell of the speaker, in their land.
+  SendNearby(id, said);
+}
+
+void Server::Emote(uint32_t id, uint32_t emote) {
+  // Each emote is a line to the players nearby, which the bucket of the chat
+  // keeps from flooding them.
+  if (!limits_.at(id).chat.Take(std::chrono::steady_clock::now())) {
+    Notify(id, Msg("You're doing that too fast."));
+    return;
+  }
+  const absl::StatusOr<Sentence> struck = WorldOf(id)->Emote(id, emote);
+  if (!struck.ok()) {
+    Notify(id, SentenceOf(struck.status()));
+    return;
+  }
+  protocol::World told;
+  protocol::Chat* line = told.add_chat();
+  *line->mutable_message() = struck->message;
+  line->set_channel(protocol::CHANNEL_NEARBY);
+  std::cout << "(nearby) " << struck->english << std::endl;
+  SendNearby(id, told);
+}
+
+void Server::SendNearby(uint32_t id, const protocol::World& told) {
+  const World& land = *WorldOf(id);
+  const Player& from = land.players().at(id);
+  // Within kInterestCells of their cell, in their land.
   const auto bytes =
-      std::make_shared<const std::string>(said.SerializeAsString());
-  const Cell cell = CellOf(speaker.x, speaker.z);
+      std::make_shared<const std::string>(told.SerializeAsString());
+  const Cell cell = CellOf(from.x, from.z);
   for (const auto& [other, player] : land.players()) {
     if (sessions_.contains(other) && Near(CellOf(player.x, player.z), cell)) {
       metrics_.AddBytesSent(kHeaderSize + bytes->size());

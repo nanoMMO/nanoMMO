@@ -45,6 +45,12 @@ struct SkillTable {
 /// element's part, or a part's id past 255.
 absl::StatusOr<SkillTable> ParseSkills(std::string_view text);
 
+/// The emotes in text format, by id, or what's wrong, such as an unknown
+/// field, a missing or shared id or name, an emote without a sentence, or a
+/// move without keys or with keys going back in time.
+absl::StatusOr<std::map<uint32_t, skills::Emote>> ParseEmotes(
+    std::string_view text);
+
 /// A skill in the file, or a designed one, by its id, or nullptr.
 const skills::Skill* FindSkill(const SkillTable& skills, uint32_t id);
 

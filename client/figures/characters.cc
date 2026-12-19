@@ -455,6 +455,10 @@ void Characters::Learn(uint32_t skill, const skills::Look& look) {
   }
 }
 
+void Characters::LearnEmote(const skills::Emote& emote) {
+  emotes_[emote.id()] = emote;
+}
+
 float Characters::Pace(const Character& character, protocol::Motion motion) {
   const bool running = motion == protocol::MOTION_RUN;
   const float gait = running ? character.run_speed : character.walk_speed;
@@ -536,6 +540,12 @@ void Characters::PoseAs(const Character& character,
                                       (swing.swing_ms - swing.hit_ms);
     Apply(BendAt(swing.move, at), character.joints, 1.0f / character.scale,
           model);
+  } else if (const auto emote = emotes_.find(figure.emote);
+             figure.to == protocol::MOTION_IDLE && emote != emotes_.end()) {
+    // A new emote starts the clip again, which times its move from its start,
+    // and its last key holds until the server ends it.
+    Apply(BendAt(emote->second.move(), figure.to_time * 1000.0f),
+          character.joints, 1.0f / character.scale, model);
   } else if (const auto held = moves_.find(figure.stance);
              figure.to == protocol::MOTION_IDLE && held != moves_.end() &&
              !held->second.keys().empty()) {

@@ -123,6 +123,13 @@ class Server {
   void Say(uint32_t id, const std::string& text);
   void Whisper(uint32_t id, const protocol::Whisper& whisper);
   void SayNearby(uint32_t id, const std::string& text);
+  /// The player strikes the emote's pose, and the players nearby read what
+  /// they do.
+  void Emote(uint32_t id, uint32_t emote);
+  /// Sends the world, serialized once, to the players of the land of the
+  /// player whose cells are near the cell of the player, as far as players see
+  /// one another, which takes in the player too.
+  void SendNearby(uint32_t id, const protocol::World& told);
   void Talk(uint32_t id, const protocol::Talk& talk);
   void Learn(uint32_t id, const protocol::Learn& learn);
   void TakeQuest(uint32_t id, const protocol::Quest& quest);

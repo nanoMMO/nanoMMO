@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <map>
 #include <set>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -215,6 +216,45 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
                     .parts = *std::move(parts),
                     .designs = std::move(designs),
                     .fishing = file.fishing()};
+}
+
+absl::StatusOr<std::map<uint32_t, skills::Emote>> ParseEmotes(
+    std::string_view text) {
+  skills::Emotes file;
+  const absl::Status parsed = ParseText(text, file);
+  if (!parsed.ok()) {
+    return parsed;
+  }
+  absl::StatusOr<std::map<uint32_t, skills::Emote>> by_id = ById(file.emotes());
+  if (!by_id.ok()) {
+    return by_id.status();
+  }
+  // The chat finds an emote by its name, which makes two of one name a
+  // mistake.
+  std::set<std::string> names;
+  for (const auto& [id, emote] : *by_id) {
+    if (emote.name().empty() || !names.insert(emote.name()).second) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("emote ", id, " has no name, or another's"));
+    }
+    if (emote.says().empty()) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", emote.name(), " emote says nothing"));
+    }
+    uint32_t last = 0;
+    for (const skills::Key& key : emote.move().keys()) {
+      if (key.at_ms() < last) {
+        return absl::InvalidArgumentError(absl::StrCat(
+            "the ", emote.name(), " emote's move goes back in time"));
+      }
+      last = key.at_ms();
+    }
+    if (last == 0) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", emote.name(), " emote has no move"));
+    }
+  }
+  return by_id;
 }
 
 const skills::Skill* FindSkill(const SkillTable& skills, uint32_t id) {

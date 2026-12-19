@@ -102,6 +102,9 @@ struct Figure {
   /// A skill whose move the figure holds, over and over, while it stands
   /// idle, as a player fishing holds the `wait` pose. 0 for none.
   uint32_t stance = 0;
+  /// The emote whose pose a player strikes as they stand, by its id in the
+  /// emotes file, or 0 for none.
+  uint32_t emote = 0;
 };
 
 inline bool WalkedAway(const std::vector<Figure>& figures, uint32_t npc,

@@ -1626,6 +1626,13 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   } else {
     Make(id, player, time);
     Fish(id, player, time);
+    // An emote ends with its move, unless they move first.
+    if (player.emote_left > std::chrono::nanoseconds::zero()) {
+      player.emote_left -= time;
+      if (player.emote_left <= std::chrono::nanoseconds::zero()) {
+        player.emote = 0;
+      }
+    }
     if (player.motion == Motion::kSkill) {
       return;
     }
@@ -2577,6 +2584,31 @@ void World::Fish(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   }
 }
 
+absl::StatusOr<Sentence> World::Emote(uint32_t id, uint32_t emote) {
+  const auto found = players_.find(id);
+  const auto struck = content_->emotes.find(emote);
+  if (found == players_.end() || struck == content_->emotes.end()) {
+    return Refusal(absl::StatusCode::kNotFound, Msg("There's no such emote."));
+  }
+  Player& player = found->second;
+  if (player.motion == Motion::kDead) {
+    return Dead();
+  }
+  if (player.motion == Motion::kSkill) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("You can't, while you're using a skill."));
+  }
+  Interrupt(id, player);
+  player.way.clear();
+  player.emote = emote;
+  player.emote_left =
+      std::chrono::milliseconds(struck->second.move().keys().rbegin()->at_ms());
+  // Counted with the skills, which starts the same emote again on the
+  // clients.
+  ++player.casts;
+  return Msg(struck->second.says(), Name(player.name));
+}
+
 void World::Pose(Player& player, uint32_t skill) {
   if (const skills::Skill* found = FindSkill(content_->skills, skill)) {
     Start(player, *found);
@@ -2584,6 +2616,7 @@ void World::Pose(Player& player, uint32_t skill) {
 }
 
 void World::Interrupt(uint32_t id, Player& player) {
+  player.emote = 0;
   if (player.fishing) {
     player.fishing.reset();
     Tell(id, Msg("You stopped fishing."));

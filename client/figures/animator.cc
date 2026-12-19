@@ -189,6 +189,7 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
     figure.wearing = {player.wearing().begin(), player.wearing().end()};
     figure.target = player.target();
     figure.target_player = player.target_player();
+    figure.emote = player.emote();
     figure.fishing.reset();
     figure.stance = 0;
     if (player.has_fishing()) {

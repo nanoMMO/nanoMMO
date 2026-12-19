@@ -69,6 +69,9 @@ absl::StatusOr<Content> ReadContent(const std::string& folder) {
   Content content;
   absl::Status read = Read(folder, "campus.txtpb", ParseCampus, content.campus);
   if (read.ok()) {
+    read = Read(folder, "emotes.txtpb", ParseEmotes, content.emotes);
+  }
+  if (read.ok()) {
     read = Read(folder, "factions.txtpb", ParseFactions, content.factions);
   }
   if (read.ok()) {

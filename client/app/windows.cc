@@ -137,7 +137,10 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
     protocol::Input say = sent;
     // A command the game doesn't know brings up the ones it does, and stays
     // out of the chat.
-    if (!ChatLine(*line, world.has_game_master(), say)) {
+    if (const std::optional<uint32_t> emote =
+            EmoteLine(*line, content.emotes)) {
+      say.set_emote(*emote);
+    } else if (!ChatLine(*line, world.has_game_master(), say)) {
       chat.ShowHelp();
     }
     connection.Send(say);

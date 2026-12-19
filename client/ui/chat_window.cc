@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <map>
 #include <numbers>
 #include <optional>
 #include <ranges>
@@ -138,6 +139,20 @@ std::optional<std::string> NearbyLine(std::string_view typed) {
     return std::nullopt;
   }
   return std::string(typed.substr(kCommand.size()));
+}
+
+std::optional<uint32_t> EmoteLine(
+    std::string_view typed, const std::map<uint32_t, skills::Emote>& emotes) {
+  if (!typed.starts_with('/')) {
+    return std::nullopt;
+  }
+  const std::string_view name = absl::StripAsciiWhitespace(typed.substr(1));
+  for (const auto& [id, emote] : emotes) {
+    if (emote.name() == name) {
+      return id;
+    }
+  }
+  return std::nullopt;
 }
 
 std::optional<std::string> TradeName(std::string_view typed) {

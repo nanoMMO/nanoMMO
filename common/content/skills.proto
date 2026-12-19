@@ -296,3 +296,22 @@ message Skills {
   // The poses of fishing, which the hotbar leaves out.
   Fishing fishing = 5;
 }
+
+// A pose a player strikes with a command in the chat, such as /wave, which the
+// players nearby see, as they read what the player does.
+message Emote {
+  // From one, and an emote keeps its id for good.
+  uint32 id = 1;
+  // The command, without its slash, such as "wave".
+  string name = 2;
+  // What the players nearby read, in English, with $0 for the name of the
+  // player, such as "$0 waves.", which the client translates.
+  string says = 3;
+  // On the human rig, over the stance, as a skill's move is. It plays once,
+  // and the player stands again after its last key.
+  Move move = 4;
+}
+
+message Emotes {
+  repeated Emote emotes = 1;
+}

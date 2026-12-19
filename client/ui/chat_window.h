@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -27,6 +28,12 @@ std::optional<std::string> GuildLine(std::string_view typed);
 std::optional<protocol::Whisper> WhisperLine(std::string_view typed);
 
 std::optional<std::string> NearbyLine(std::string_view typed);
+
+/// The emote a line typed in the chat strikes, by its id, when it's a slash and
+/// the name of one of the emotes, such as /wave, or std::nullopt for another
+/// line.
+std::optional<uint32_t> EmoteLine(
+    std::string_view typed, const std::map<uint32_t, skills::Emote>& emotes);
 
 /// Who a line typed in the chat asks to trade with, by their name, when it
 /// starts with /trade and a space, or nothing, for any other line.

@@ -71,6 +71,9 @@ class Characters {
   /// Keeps the skill's move, for the players who use it.
   void Learn(uint32_t skill, const skills::Look& look);
 
+  /// Keeps the emote's move, for the players who strike it as they stand.
+  void LearnEmote(const skills::Emote& emote);
+
   /// Draws the figure, posed, with what it wears and its weapon, a model in
   /// the colour, and a player's figure in their skin, with their hair, and
   /// what's dyed in the colour.
@@ -221,6 +224,8 @@ class Characters {
   std::optional<Swing> swing_;
   /// Each skill's move, by the skill's id.
   std::map<uint32_t, skills::Move> moves_;
+  /// The emotes, by id, for their moves.
+  std::map<uint32_t, skills::Emote> emotes_;
   Shader shader_;
   /// The light the figure gives off, in the shader, to light it up.
   int emission_ = -1;

@@ -1,0 +1,140 @@
+# proto-file: common/content/skills.proto
+# proto-message: nanommo.skills.Emotes
+
+# The poses players strike with a command in the chat, by its name, such as
+# /wave, with what the players nearby read. Their moves turn the joints of the
+# human rig over its stance, as the moves of the skills do.
+
+emotes {
+  id: 1
+  name: "wave"
+  says: "$0 waves."
+  move {
+    keys {
+      at_ms: 350
+      turns { joint: CHEST yaw: -8 }
+      turns { joint: HEAD yaw: -6 }
+      turns { joint: RIGHT_ARM pitch: -150 roll: -30 }
+      turns { joint: RIGHT_FOREARM pitch: -25 }
+    }
+    keys {
+      at_ms: 650
+      turns { joint: CHEST yaw: -8 }
+      turns { joint: HEAD yaw: -6 }
+      turns { joint: RIGHT_ARM pitch: -150 roll: -5 }
+      turns { joint: RIGHT_FOREARM pitch: -25 }
+    }
+    keys {
+      at_ms: 950
+      turns { joint: CHEST yaw: -8 }
+      turns { joint: HEAD yaw: -6 }
+      turns { joint: RIGHT_ARM pitch: -150 roll: -35 }
+      turns { joint: RIGHT_FOREARM pitch: -25 }
+    }
+    keys {
+      at_ms: 1250
+      turns { joint: CHEST yaw: -8 }
+      turns { joint: HEAD yaw: -6 }
+      turns { joint: RIGHT_ARM pitch: -150 roll: -5 }
+      turns { joint: RIGHT_FOREARM pitch: -25 }
+    }
+    keys {
+      at_ms: 1550
+      turns { joint: CHEST yaw: -8 }
+      turns { joint: HEAD yaw: -6 }
+      turns { joint: RIGHT_ARM pitch: -150 roll: -30 }
+      turns { joint: RIGHT_FOREARM pitch: -25 }
+    }
+    keys { at_ms: 2000 }
+  }
+}
+
+emotes {
+  id: 2
+  name: "bow"
+  says: "$0 bows."
+  move {
+    keys {
+      at_ms: 600
+      lift: -0.03
+      turns { joint: CHEST pitch: 40 }
+      turns { joint: HEAD pitch: 15 }
+      turns { joint: RIGHT_ARM pitch: -35 }
+      turns { joint: RIGHT_FOREARM pitch: -90 }
+      turns { joint: LEFT_ARM pitch: 25 }
+      turns { joint: LEFT_FOREARM pitch: -20 }
+    }
+    keys {
+      at_ms: 1400
+      lift: -0.03
+      turns { joint: CHEST pitch: 42 }
+      turns { joint: HEAD pitch: 18 }
+      turns { joint: RIGHT_ARM pitch: -35 }
+      turns { joint: RIGHT_FOREARM pitch: -90 }
+      turns { joint: LEFT_ARM pitch: 25 }
+      turns { joint: LEFT_FOREARM pitch: -20 }
+    }
+    keys { at_ms: 2100 }
+  }
+}
+
+emotes {
+  id: 3
+  name: "cheer"
+  says: "$0 cheers!"
+  move {
+    keys {
+      at_ms: 250
+      ease: GATHER
+      lift: -0.08
+      turns { joint: CHEST pitch: 10 }
+      turns { joint: RIGHT_ARM pitch: -20 }
+      turns { joint: LEFT_ARM pitch: -20 }
+      turns { joint: RIGHT_LEG pitch: -20 }
+      turns { joint: RIGHT_KNEE pitch: 30 }
+      turns { joint: LEFT_LEG pitch: -20 }
+      turns { joint: LEFT_KNEE pitch: 30 }
+    }
+    keys {
+      at_ms: 500
+      ease: SNAP
+      lift: 0.22
+      turns { joint: CHEST pitch: -10 }
+      turns { joint: HEAD pitch: -15 }
+      turns { joint: RIGHT_ARM pitch: -165 roll: -25 }
+      turns { joint: RIGHT_FOREARM pitch: -10 }
+      turns { joint: LEFT_ARM pitch: -165 roll: 25 }
+      turns { joint: LEFT_FOREARM pitch: -10 }
+    }
+    keys {
+      at_ms: 800
+      turns { joint: CHEST pitch: -8 }
+      turns { joint: HEAD pitch: -12 }
+      turns { joint: RIGHT_ARM pitch: -160 roll: -25 }
+      turns { joint: RIGHT_FOREARM pitch: -15 }
+      turns { joint: LEFT_ARM pitch: -160 roll: 25 }
+      turns { joint: LEFT_FOREARM pitch: -15 }
+      turns { joint: RIGHT_KNEE pitch: 12 }
+      turns { joint: LEFT_KNEE pitch: 12 }
+    }
+    keys {
+      at_ms: 1050
+      turns { joint: CHEST pitch: -8 }
+      turns { joint: HEAD pitch: -12 }
+      turns { joint: RIGHT_ARM pitch: -140 roll: -35 }
+      turns { joint: RIGHT_FOREARM pitch: -40 }
+      turns { joint: LEFT_ARM pitch: -140 roll: 35 }
+      turns { joint: LEFT_FOREARM pitch: -40 }
+    }
+    keys {
+      at_ms: 1300
+      turns { joint: CHEST pitch: -8 }
+      turns { joint: HEAD pitch: -12 }
+      turns { joint: RIGHT_ARM pitch: -165 roll: -25 }
+      turns { joint: RIGHT_FOREARM pitch: -10 }
+      turns { joint: LEFT_ARM pitch: -165 roll: 25 }
+      turns { joint: LEFT_FOREARM pitch: -10 }
+    }
+    keys { at_ms: 1800 }
+  }
+}
