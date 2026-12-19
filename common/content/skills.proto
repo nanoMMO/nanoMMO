@@ -307,9 +307,19 @@ message Emote {
   // What the players nearby read, in English, with $0 for the name of the
   // player, such as "$0 waves.", which the client translates.
   string says = 3;
-  // On the human rig, over the stance, as a skill's move is. It plays once,
-  // and the player stands again after its last key.
+  // On the human rig, over the stance, as a skill's move is.
   Move move = 4;
+  // How the move ends, for as long as the player stands.
+  enum Ending {
+    // Done after its last key, as a wave is.
+    ONCE = 0;
+    // Its last key held, as a seat is.
+    HOLD = 1;
+    // Round from its last key to its first again, as a dance goes, which
+    // makes its first and last keys the same pose.
+    LOOP = 2;
+  }
+  Ending ending = 5;
 }
 
 message Emotes {

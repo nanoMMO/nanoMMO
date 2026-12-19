@@ -543,9 +543,13 @@ void Characters::PoseAs(const Character& character,
   } else if (const auto emote = emotes_.find(figure.emote);
              figure.to == protocol::MOTION_IDLE && emote != emotes_.end()) {
     // A new emote starts the clip again, which times its move from its start,
-    // and its last key holds until the server ends it.
-    Apply(BendAt(emote->second.move(), figure.to_time * 1000.0f),
-          character.joints, 1.0f / character.scale, model);
+    // and its last key holds until the server ends it, unless it loops.
+    const skills::Move& move = emote->second.move();
+    float ms = figure.to_time * 1000.0f;
+    if (emote->second.ending() == skills::Emote::LOOP) {
+      ms = std::fmod(ms, static_cast<float>(move.keys().rbegin()->at_ms()));
+    }
+    Apply(BendAt(move, ms), character.joints, 1.0f / character.scale, model);
   } else if (const auto held = moves_.find(figure.stance);
              figure.to == protocol::MOTION_IDLE && held != moves_.end() &&
              !held->second.keys().empty()) {

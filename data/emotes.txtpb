@@ -2,8 +2,9 @@
 # proto-message: nanommo.skills.Emotes
 
 # The poses players strike with a command in the chat, by its name, such as
-# /wave, with what the players nearby read. Their moves turn the joints of the
-# human rig over its stance, as the moves of the skills do.
+# /wave, or from the list in the menu, with what the players nearby read. Their
+# moves turn the joints of the human rig over its stance, as the moves of the
+# skills do, and play once unless their ending holds or loops them.
 
 emotes {
   id: 1
@@ -136,5 +137,110 @@ emotes {
       turns { joint: LEFT_FOREARM pitch: -10 }
     }
     keys { at_ms: 1800 }
+  }
+}
+
+emotes {
+  id: 4
+  name: "dance"
+  says: "$0 dances."
+  ending: LOOP
+  move {
+    keys {
+      at_ms: 0
+      lift: -0.04
+      turns { joint: RIGHT_ARM pitch: -60 roll: -30 }
+      turns { joint: RIGHT_FOREARM pitch: -70 }
+      turns { joint: LEFT_ARM pitch: -60 roll: 30 }
+      turns { joint: LEFT_FOREARM pitch: -70 }
+      turns { joint: RIGHT_LEG pitch: -10 }
+      turns { joint: RIGHT_KNEE pitch: 20 }
+      turns { joint: LEFT_LEG pitch: -10 }
+      turns { joint: LEFT_KNEE pitch: 20 }
+    }
+    keys {
+      at_ms: 400
+      lift: 0.03
+      turns { joint: HIPS yaw: -15 }
+      turns { joint: CHEST yaw: 20 roll: -8 }
+      turns { joint: HEAD roll: 6 }
+      turns { joint: RIGHT_ARM pitch: -155 roll: -20 }
+      turns { joint: RIGHT_FOREARM pitch: -20 }
+      turns { joint: LEFT_ARM pitch: -40 roll: 35 }
+      turns { joint: LEFT_FOREARM pitch: -80 }
+      turns { joint: RIGHT_LEG pitch: -25 }
+      turns { joint: RIGHT_KNEE pitch: 35 }
+    }
+    keys {
+      at_ms: 800
+      lift: -0.04
+      turns { joint: RIGHT_ARM pitch: -60 roll: -30 }
+      turns { joint: RIGHT_FOREARM pitch: -70 }
+      turns { joint: LEFT_ARM pitch: -60 roll: 30 }
+      turns { joint: LEFT_FOREARM pitch: -70 }
+      turns { joint: RIGHT_LEG pitch: -10 }
+      turns { joint: RIGHT_KNEE pitch: 20 }
+      turns { joint: LEFT_LEG pitch: -10 }
+      turns { joint: LEFT_KNEE pitch: 20 }
+    }
+    keys {
+      at_ms: 1200
+      lift: 0.03
+      turns { joint: HIPS yaw: 15 }
+      turns { joint: CHEST yaw: -20 roll: 8 }
+      turns { joint: HEAD roll: -6 }
+      turns { joint: LEFT_ARM pitch: -155 roll: 20 }
+      turns { joint: LEFT_FOREARM pitch: -20 }
+      turns { joint: RIGHT_ARM pitch: -40 roll: -35 }
+      turns { joint: RIGHT_FOREARM pitch: -80 }
+      turns { joint: LEFT_LEG pitch: -25 }
+      turns { joint: LEFT_KNEE pitch: 35 }
+    }
+    keys {
+      at_ms: 1600
+      lift: -0.04
+      turns { joint: RIGHT_ARM pitch: -60 roll: -30 }
+      turns { joint: RIGHT_FOREARM pitch: -70 }
+      turns { joint: LEFT_ARM pitch: -60 roll: 30 }
+      turns { joint: LEFT_FOREARM pitch: -70 }
+      turns { joint: RIGHT_LEG pitch: -10 }
+      turns { joint: RIGHT_KNEE pitch: 20 }
+      turns { joint: LEFT_LEG pitch: -10 }
+      turns { joint: LEFT_KNEE pitch: 20 }
+    }
+  }
+}
+
+emotes {
+  id: 5
+  name: "sit"
+  says: "$0 sits down."
+  ending: HOLD
+  move {
+    keys {
+      at_ms: 450
+      lift: -0.45
+      turns { joint: CHEST pitch: 20 }
+      turns { joint: RIGHT_ARM pitch: -40 }
+      turns { joint: LEFT_ARM pitch: -40 }
+      turns { joint: RIGHT_LEG pitch: -70 }
+      turns { joint: RIGHT_KNEE pitch: 110 }
+      turns { joint: LEFT_LEG pitch: -70 }
+      turns { joint: LEFT_KNEE pitch: 110 }
+    }
+    keys {
+      at_ms: 1000
+      lift: -0.86
+      turns { joint: CHEST pitch: -8 }
+      turns { joint: HEAD pitch: 5 }
+      turns { joint: RIGHT_ARM pitch: -55 roll: -10 }
+      turns { joint: RIGHT_FOREARM pitch: -25 }
+      turns { joint: LEFT_ARM pitch: -55 roll: 10 }
+      turns { joint: LEFT_FOREARM pitch: -25 }
+      turns { joint: RIGHT_LEG pitch: -115 }
+      turns { joint: RIGHT_KNEE pitch: 115 }
+      turns { joint: LEFT_LEG pitch: -115 }
+      turns { joint: LEFT_KNEE pitch: 115 }
+    }
   }
 }

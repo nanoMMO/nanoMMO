@@ -160,8 +160,8 @@ struct Player {
   std::chrono::nanoseconds bite{0};
   std::chrono::nanoseconds fished{0};
   /// The emote whose pose the player strikes, by its id in the emotes file,
-  /// or 0 for none, and how long until its move is over and it ends. Walking,
-  /// a skill or a blow ends it before then.
+  /// or 0 for none, and how long until its move is over and it ends, or 0 for
+  /// one held or looped. Walking, a skill or a blow ends it before then.
   uint32_t emote = 0;
   std::chrono::nanoseconds emote_left{0};
 };

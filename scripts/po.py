@@ -75,6 +75,8 @@ CONTENT = [
      "A build, a character's shape."),
 ]
 LANDS = "data/world.txtpb"
+# The emotes, whose sentences the servers send as they send those of Msg.
+EMOTES = "data/emotes.txtpb"
 
 HEADER = """\
 # nanoMMO's words in English, which each language's PO file translates.
@@ -421,6 +423,21 @@ def from_lands():
     return found
 
 
+def from_emotes():
+    """What the players nearby read as a player strikes each emote, which the
+    servers send by its English, without a context, as a sentence of Msg."""
+    found = []
+    for key, emote in read_text_format(EMOTES):
+        if key != "emotes" or not field(emote, "says"):
+            continue
+        entry = Entry(field(emote, "says"))
+        entry.references = [EMOTES]
+        entry.extracted = ["What the players nearby read as a player strikes "
+                           "an emote, where $0 is the name of the player."]
+        found.append(entry)
+    return found
+
+
 def sources_in(*patterns):
     return sorted(
         str(path.relative_to(ROOT))
@@ -440,7 +457,8 @@ def extract():
                                         "server/**/*.cc", "server/**/*.h")
                for e in from_source(path, SERVER_KEYWORDS)]
     entries = {}
-    for entry in client + servers + from_lands() + from_content():
+    for entry in (client + servers + from_lands() + from_emotes() +
+                  from_content()):
         known = entries.get(entry.key())
         if known is None:
             entries[entry.key()] = entry

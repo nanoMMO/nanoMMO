@@ -29,4 +29,5 @@ message Pack {
   skills.Skills skills = 10;
   repeated skills.Skill designs = 11;
   world.World world = 12;
+  skills.Emotes emotes = 13;
 }

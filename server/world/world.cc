@@ -2601,8 +2601,12 @@ absl::StatusOr<Sentence> World::Emote(uint32_t id, uint32_t emote) {
   Interrupt(id, player);
   player.way.clear();
   player.emote = emote;
-  player.emote_left =
-      std::chrono::milliseconds(struck->second.move().keys().rbegin()->at_ms());
+  const std::chrono::milliseconds length(
+      struck->second.move().keys().rbegin()->at_ms());
+  // A seat or a dance lasts until they move.
+  player.emote_left = struck->second.ending() == skills::Emote::ONCE
+                          ? length
+                          : std::chrono::milliseconds::zero();
   // Counted with the skills, which starts the same emote again on the
   // clients.
   ++player.casts;

@@ -45,12 +45,15 @@ constexpr ImVec4 kServer{1.0f, 0.83f, 0.3f, 1.0f};
 constexpr ImVec4 kGuild{0.45f, 0.9f, 0.45f, 1.0f};
 constexpr ImVec4 kWhisper{1.0f, 0.5f, 0.8f, 1.0f};
 constexpr ImVec4 kNearby{1.0f, 1.0f, 1.0f, 1.0f};
+constexpr ImVec4 kEmote{0.62f, 0.62f, 0.62f, 1.0f};
 
 // What /help lists, which stays under the chat's lines until the next line
 // is said, and for a game master, their commands under a heading of their own.
-constexpr std::array<const char*, 12> kHelp = {
+constexpr std::array<const char*, 13> kHelp = {
     N_("/design opens a window to design a skill of your own."),
     N_("/s and a line says it to the players nearby."),
+    N_("/wave and the other emotes in the menu show the players nearby what "
+       "you do."),
     N_("/g and a line says it to your guild."),
     N_("/w, a name and a line whispers it to that player alone."),
     N_("/r and a line answers whoever whispered to you last."),
@@ -633,6 +636,14 @@ std::optional<std::string> ChatWindow::Build(
     // what a player said is as they said it.
     const std::string text =
         line.has_message() ? Translated(line.message(), content) : line.text();
+    // What a player nearby does, such as "Arthur waves.", is grey, with their
+    // name in it.
+    if (line.channel() == protocol::CHANNEL_NEARBY && line.name().empty()) {
+      ImGui::PushStyleColor(ImGuiCol_Text, kEmote);
+      ImGui::TextWrapped("%s", text.c_str());
+      ImGui::PopStyleColor();
+      continue;
+    }
     // The guild's lines are green, all of them, so they stand apart, while
     // whispers are pink and lines said nearby white.
     const bool guild = line.channel() == protocol::CHANNEL_GUILD;

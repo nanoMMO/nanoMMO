@@ -73,6 +73,7 @@ absl::StatusOr<std::string> PackContent(const Content& content,
   AddAll(content.skills.parts, *skills.mutable_parts());
   AddAll(content.skills.designs, *pack.mutable_designs());
   *pack.mutable_world() = content.world;
+  AddAll(content.emotes, *pack.mutable_emotes()->mutable_emotes());
   std::string bytes;
   if (!pack.SerializeToString(&bytes)) {
     return absl::InternalError("the content wouldn't go into a pack");
@@ -105,6 +106,7 @@ absl::StatusOr<Content> ReadPack(const std::string& path,
     bodies.emplace(body.name(), body);
   }
   Content content{.campus = pack.campus(),
+                  .emotes = Indexed(pack.emotes().emotes()),
                   .factions = Indexed(pack.factions().factions()),
                   .figures = pack.figures(),
                   .items = {.by_id = Indexed(pack.items().items()),

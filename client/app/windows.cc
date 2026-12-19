@@ -255,7 +255,14 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
                             .map = &map_open,
                             .help = help.mutable_visible()};
   menu.BuildButtons(windows, layout.buttons);
-  return menu.Build(settings, reset_hotbar, windows);
+  const Menu::Choice choice =
+      menu.Build(settings, reset_hotbar, windows, content.emotes);
+  if (const std::optional<uint32_t> emote = menu.TakeEmote()) {
+    protocol::Input ask = sent;
+    ask.set_emote(*emote);
+    connection.Send(ask);
+  }
+  return choice;
 }
 
 }  // namespace nanommo

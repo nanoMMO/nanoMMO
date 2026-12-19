@@ -10,7 +10,7 @@
 namespace nanommo {
 
 /// Whether a line is one of the game's events, which come from nobody, such as
-/// what a monster dropped.
+/// what a monster dropped. What a player nearby does, in an emote, is chat.
 bool IsEvent(const protocol::Chat& line);
 
 /// Draws an event in the language in use, in the colour of its kind, for the

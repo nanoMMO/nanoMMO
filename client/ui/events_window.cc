@@ -22,7 +22,8 @@ constexpr ImVec4 kWhisper{1.0f, 0.5f, 0.8f, 1.0f};
 }  // namespace
 
 bool IsEvent(const protocol::Chat& line) {
-  return line.name().empty() && line.npc() == 0;
+  return line.name().empty() && line.npc() == 0 &&
+         line.channel() != protocol::CHANNEL_NEARBY;
 }
 
 void DrawEvent(const protocol::Chat& line, const Content& content) {
