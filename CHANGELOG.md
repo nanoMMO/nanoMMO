@@ -7,6 +7,27 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.49 (2026-12-19)
+
+Trees take the look of a low-poly autumn tree by Quaternius, and a Christmas tree stands in the
+Meadows town square ([Islands](docs/island.md), [Town buildings](docs/world.md#town-buildings)). The
+tree is a building of a new kind in `data/world.txtpb`, which players walk round when the client
+and the servers of this version play together.
+
+- A tree's trunk flares at its foot over three to five roots and grows in one of three habits,
+  forked at its top into two or three leaders, spreading with boughs that reach out wide, or tall
+  with leaders that keep close together. Boughs bend upward and often fork into a twig.
+- Clouds of leaves sit on the ends of the leaders, boughs and twigs, each a lump of twenty faces with
+  one or two smaller ones heaped beside it, flat underneath, mostly in greens, with a few trees in the
+  straw, orange or russet of autumn.
+- The bark is a plain brown, flat shaded, without the furrows and moss the shader drew on it.
+- A tree that stood on a long bare trunk, to keep its leaves 10 m over the ground and out of the
+  camera's view, grows up to twice its size and keeps a shorter bare trunk under it.
+- The Christmas tree (`christmas_tree`) has five tiers of drooping boughs, bulbs along their ridges
+  that glow in their own colours and twinkle out of step, brighter at night, baubles under alternate
+  tips, a gold star on top and presents round its foot. At night it casts a warm light round it.
+- A tree now has about 720 faces, where it had about 230.
+
 ## 0.118.48 (2026-12-18)
 
 Players whisper to one another by name, and monsters keep apart, both in their camps and round a
