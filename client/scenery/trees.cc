@@ -468,6 +468,7 @@ std::vector<Face> GrowTree(uint32_t seed, float metres) {
   const float girth = base * scale * grow;
   const float stem_top = stem.back().y;
   std::vector<float> radii;
+  radii.reserve(stem.size());
   for (const Vector3& at : stem) {
     radii.push_back(girth * Taper(at.y / stem_top));
   }

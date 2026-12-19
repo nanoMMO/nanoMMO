@@ -91,7 +91,8 @@ std::vector<Step> Course(const Terrain& terrain, const Fall& fall,
   std::vector<Step> course;
   const float source = std::min(kSource, 0.8f * fall.back());
   float since = 0.0f;
-  for (float out = -source; out < 0.0f; out += kAlong) {
+  for (int k = 0; -source + static_cast<float>(k) * kAlong < 0.0f; ++k) {
+    const float out = -source + static_cast<float>(k) * kAlong;
     // Until the ground starts down the cliff, which the triangles of the
     // cell at the lip can do a little behind it.
     const float y = ground(out) + kOver;
