@@ -39,7 +39,9 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
                   .pointed = now_.pointed,
                   .target = target_,
                   .target_player = target_player_});
-  DrawBubbles(bubbles_, renderer_.figures(), renderer_.camera());
+  if (settings_.ui.bubbles) {
+    DrawBubbles(bubbles_, renderer_.figures(), renderer_.camera());
+  }
   DrawCombatText(combat_text_, renderer_.figures(), renderer_.camera());
   if (now_.pointed_item) {
     if (const auto item =

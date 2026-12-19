@@ -48,6 +48,7 @@ message Interface {
   // The language the interface is in, by its code: none for English.
   optional string language = 6;
   optional bool events = 7;
+  optional bool bubbles = 8;
 }
 
 // The servers the client logs in to.

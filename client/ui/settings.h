@@ -42,6 +42,8 @@ struct InterfaceSettings {
   /// Whether the game's events have a window of their own, or are in the
   /// chat.
   bool events = true;
+  /// Whether what the players nearby say shows in bubbles over their heads.
+  bool bubbles = true;
   /// The hotbar's skills after the swing, by their ids, in the order the
   /// player dragged them into: none, for the order of their levels.
   std::vector<uint32_t> hotbar;

@@ -122,6 +122,9 @@ absl::StatusOr<Settings> LoadSettings(const std::string& path) {
   if (ui.has_events()) {
     loaded.ui.events = ui.events();
   }
+  if (ui.has_bubbles()) {
+    loaded.ui.bubbles = ui.bubbles();
+  }
   loaded.ui.hotbar = {ui.hotbar().begin(), ui.hotbar().end()};
   if (ui.has_language()) {
     loaded.ui.language = ui.language();
@@ -159,6 +162,7 @@ absl::Status SaveSettings(const std::string& path, const Settings& player) {
   file.mutable_ui()->set_minimap(player.ui.minimap);
   file.mutable_ui()->set_minimap_turns(player.ui.minimap_turns);
   file.mutable_ui()->set_events(player.ui.events);
+  file.mutable_ui()->set_bubbles(player.ui.bubbles);
   for (const uint32_t skill : player.ui.hotbar) {
     file.mutable_ui()->add_hotbar(skill);
   }

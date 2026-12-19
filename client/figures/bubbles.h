@@ -6,6 +6,7 @@
 #include <deque>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "client/figures/animator.h"
@@ -20,6 +21,8 @@ struct SpeechBubble {
   float age = 0.0f;
   float life = 0.0f;
 };
+
+std::vector<std::string> BubbleRows(std::string_view text);
 
 class Bubbles {
  public:
