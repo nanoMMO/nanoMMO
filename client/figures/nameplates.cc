@@ -35,7 +35,6 @@ constexpr float kMarkScale = 2.0f;
 // of its height apart from it.
 constexpr float kFactionMark = 0.5f;
 constexpr float kFactionGap = 0.2f;
-constexpr ImU32 kPlayerHealth = IM_COL32(90, 200, 90, 255);
 constexpr ImU32 kMonsterHealth = IM_COL32(220, 70, 60, 255);
 
 constexpr ImVec2 kBar{64.0f, 6.0f};
@@ -178,9 +177,12 @@ void DrawNameplates(const std::vector<Figure>& figures, const Camera3D& camera,
       continue;
     }
 
+    // A player's health and level show in the party panel and the target's
+    // frame, which leaves a player's nameplate the name alone.
+    const bool health = with.health && figure.monster;
     const ImVec2 bar_min{at.x - kBar.x / 2, at.y - kBar.y};
     const ImVec2 bar_max{at.x + kBar.x / 2, at.y};
-    if (with.health) {
+    if (health) {
       const float share = figure.max_health > 0
                               ? std::clamp(static_cast<float>(figure.health) /
                                                figure.max_health,
@@ -188,7 +190,7 @@ void DrawNameplates(const std::vector<Figure>& figures, const Camera3D& camera,
                               : 0.0f;
       draw->AddRectFilled(bar_min, bar_max, kShadow);
       draw->AddRectFilled(bar_min, {bar_min.x + kBar.x * share, bar_max.y},
-                          figure.monster ? kMonsterHealth : kPlayerHealth);
+                          kMonsterHealth);
     }
     // A monster's skill on its way goes under its health, filling as its
     // shape does.
@@ -211,13 +213,13 @@ void DrawNameplates(const std::vector<Figure>& figures, const Camera3D& camera,
     }
 
     const std::string level =
-        with.levels ? std::to_string(figure.level) + " " : "";
+        with.levels && figure.monster ? std::to_string(figure.level) + " " : "";
     const float level_width =
         font->CalcTextSizeA(font_size, FLT_MAX, 0.0f, level.c_str()).x;
     const ImVec2 name_size =
         font->CalcTextSizeA(font_size, FLT_MAX, 0.0f, figure.name.c_str());
     // Over the health, or where it'd be.
-    float top = with.health ? bar_min.y - 2.0f : at.y;
+    float top = health ? bar_min.y - 2.0f : at.y;
     // A player's guild goes under their name, smaller, in the angle brackets
     // games put a guild in.
     if (with.guilds && !figure.guild.empty()) {
