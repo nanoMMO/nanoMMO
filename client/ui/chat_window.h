@@ -26,6 +26,8 @@ std::optional<std::string> GuildLine(std::string_view typed);
 /// a space and a name, or nothing, for any other line.
 std::optional<protocol::Whisper> WhisperLine(std::string_view typed);
 
+std::optional<std::string> NearbyLine(std::string_view typed);
+
 /// Who a line typed in the chat asks to trade with, by their name, when it
 /// starts with /trade and a space, or nothing, for any other line.
 std::optional<std::string> TradeName(std::string_view typed);

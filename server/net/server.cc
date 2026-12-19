@@ -339,6 +339,9 @@ void Server::Accept() {
           if (input.has_whisper()) {
             Whisper(*id, input.whisper());
           }
+          if (!input.nearby().empty()) {
+            SayNearby(*id, input.nearby());
+          }
           if (input.has_talk()) {
             Talk(*id, input.talk());
           }
@@ -666,6 +669,42 @@ void Server::Whisper(uint32_t id, const protocol::Whisper& whisper) {
   sessions_.at(id)->Send(Frame(said));
   // A whisper is private, so the log has the names alone.
   std::cout << from << " whispered to " << to << std::endl;
+}
+
+void Server::SayNearby(uint32_t id, const std::string& text) {
+  if (Muted(id)) {
+    return;
+  }
+  if (!limits_.at(id).chat.Take(std::chrono::steady_clock::now())) {
+    metrics_.AddChatLine("refused");
+    Notify(id, Msg("You're talking too fast, so nobody heard that."));
+    return;
+  }
+  const std::optional<std::string> clean = CleanChat(text);
+  if (!clean) {
+    metrics_.AddChatLine("refused");
+    return;
+  }
+  metrics_.AddChatLine("said");
+  const World& land = *WorldOf(id);
+  const Player& speaker = land.players().at(id);
+  protocol::World said;
+  protocol::Chat* line = said.add_chat();
+  line->set_name(speaker.name);
+  line->set_text(*clean);
+  line->set_channel(protocol::CHANNEL_NEARBY);
+  std::cout << "(nearby) " << line->name() << ": " << line->text() << std::endl;
+  // Heard as far as players see one another, within kInterestCells of the
+  // cell of the speaker, in their land.
+  const auto bytes =
+      std::make_shared<const std::string>(said.SerializeAsString());
+  const Cell cell = CellOf(speaker.x, speaker.z);
+  for (const auto& [other, player] : land.players()) {
+    if (sessions_.contains(other) && Near(CellOf(player.x, player.z), cell)) {
+      metrics_.AddBytesSent(kHeaderSize + bytes->size());
+      sessions_.at(other)->Send(bytes, {});
+    }
+  }
 }
 
 void Server::Talk(uint32_t id, const protocol::Talk& talk) {

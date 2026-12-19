@@ -153,6 +153,7 @@ message Input {
   Summon summon = 43;
   Side side = 44;
   Whisper whisper = 45;
+  string nearby = 46;
 }
 
 // Keeps the player of that name, playing here, from talking for so many
@@ -379,12 +380,13 @@ message Quests {
 
 // Who hears a line: the whole world, or the guild of the one who said it, or
 // everyone in a land, from nobody, as when a world boss falls, or one player
-// alone, in a whisper.
+// alone, in a whisper, or the players within 64 metres of the one who said it.
 enum Channel {
   CHANNEL_WORLD = 0;
   CHANNEL_GUILD = 1;
   CHANNEL_LAND = 2;
   CHANNEL_WHISPER = 3;
+  CHANNEL_NEARBY = 4;
 }
 
 // A server sentence the client says in its player's language, keyed by its

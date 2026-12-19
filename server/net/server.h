@@ -122,6 +122,7 @@ class Server {
   void Leave(uint32_t id);
   void Say(uint32_t id, const std::string& text);
   void Whisper(uint32_t id, const protocol::Whisper& whisper);
+  void SayNearby(uint32_t id, const std::string& text);
   void Talk(uint32_t id, const protocol::Talk& talk);
   void Learn(uint32_t id, const protocol::Learn& learn);
   void TakeQuest(uint32_t id, const protocol::Quest& quest);
