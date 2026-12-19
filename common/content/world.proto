@@ -305,6 +305,36 @@ message Flag {
   optional uint32 pole = 7;
 }
 
+// A fir decked out for Christmas, tiers of boughs that narrow to its top,
+// strung with bulbs along their ridges, which glow and twinkle, more brightly
+// at night, with baubles hung under the boughs' edges, a star on its top and
+// presents round its foot. A part left out is as the first Christmas tree had
+// it.
+message ChristmasTree {
+  // How tall it is to its top, under the star, and how far its lowest boughs
+  // reach from its middle, in metres.
+  optional float height = 1;
+  optional float radius = 2;
+  // How many tiers of boughs it has, from 2 to 12, and how many boughs round
+  // each tier, from 4 to 16.
+  optional uint32 tiers = 3;
+  optional uint32 boughs = 4;
+  // How many bulbs hang along the ridge of each bough, from 0 to 4, and how
+  // many presents lie round its foot, from 0 to 12.
+  optional uint32 bulbs = 5;
+  optional uint32 presents = 6;
+  // The colours, as 0xRRGGBBAA, of its needles, of its trunk, and of its
+  // star, of the bulbs, in turn along each ridge and from one tier to the
+  // next, of the baubles, in turn, and of the presents' paper, in turn, whose
+  // ribbons take the star's colour.
+  optional uint32 needles = 7;
+  optional uint32 trunk = 8;
+  optional uint32 star = 9;
+  repeated uint32 lights = 10;
+  repeated uint32 baubles = 11;
+  repeated uint32 paper = 12;
+}
+
 // A building inside a town, which the client draws in code from a few numbers
 // and colours, and which players and monsters walk round.
 message Building {
@@ -322,6 +352,7 @@ message Building {
     Windmill windmill = 8;
     Stall stall = 9;
     Flag flag = 10;
+    ChristmasTree christmas_tree = 11;
   }
 }
 

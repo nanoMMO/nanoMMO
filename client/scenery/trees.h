@@ -14,12 +14,14 @@ namespace nanommo {
 /// In metres, before each tree's own scale.
 constexpr float kTreeHeight = 5.0f;
 
-/// The tree the seed grows, the same each time, in the old tree model's look, a
-/// metre tall on y = 0, with a leaning trunk, two or three elbowed branches and
-/// clumps of leaves. A giant's, say, gets a thicker trunk and more branches. A
-/// tree whose leaves would hang into the camera's view of a player stands
-/// higher on a bare trunk, which makes it taller than a metre, and its trunk
-/// as much thicker.
+/// The tree the seed grows, the same each time, in the look of a low-poly
+/// autumn tree, a metre tall on y = 0, with a leaning trunk that flares over
+/// its roots, forked, spreading or tall, with boughs that bend up and fork
+/// into twigs, and flat-bottomed clouds of leaves on their ends. A giant's,
+/// say, gets a thicker trunk and more boughs. A tree whose leaves would hang
+/// into the camera's view of a player grows bigger and stands higher on a
+/// bare trunk, which makes it taller than a metre, and its trunk as much
+/// thicker.
 std::vector<Face> GrowTree(uint32_t seed, float metres = kTreeHeight);
 
 /// The seed of the tree planted there, from where it stands.
