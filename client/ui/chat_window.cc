@@ -160,12 +160,11 @@ ImU32 RarityColor(const ItemTable& items, const items::Stack& stack) {
 // right edge.
 void Piece(std::string_view piece, bool spaced) {
   ImGui::SameLine(0.0f, spaced ? ImGui::CalcTextSize(" ").x : 0.0f);
-  const char* end = piece.data() + piece.size();
-  if (ImGui::CalcTextSize(piece.data(), end).x >
-      ImGui::GetContentRegionAvail().x) {
+  const std::string text(piece);
+  if (ImGui::CalcTextSize(text.c_str()).x > ImGui::GetContentRegionAvail().x) {
     ImGui::NewLine();
   }
-  ImGui::TextUnformatted(piece.data(), end);
+  ImGui::TextUnformatted(text.c_str());
 }
 
 // Draws the words of the text as pieces, wrapping as TextWrapped does.
