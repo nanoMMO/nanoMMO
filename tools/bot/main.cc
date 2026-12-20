@@ -40,6 +40,7 @@
 #include "tools/bot/backoff.h"
 #include "tools/bot/bot.h"
 #include "tools/bot/bot_metrics.h"
+#include "tools/bot/town_commands.h"
 
 namespace {
 
@@ -379,6 +380,25 @@ class Swarm {
                   << std::endl;
       }
     }
+    ReadLines();
+    using Command = nanommo::TownCommands::Command;
+    pending_.Drain(
+        std::chrono::steady_clock::now(),
+        [this](const Command& next) {
+          const auto* actor = Named(next.global() ? keeper_ : next.who);
+          // The handshake alone precedes the first world and skills.
+          return actor != nullptr && actor->connected() &&
+                 !actor->name().empty() &&
+                 (next.action != "skill" || !actor->skills().empty());
+        },
+        [this](const Command& next) { Obey(next); },
+        [](const Command& next) {
+          std::cerr << "nanommo bot: timed out waiting for " << next.who << " "
+                    << next.action << "\n";
+        });
+  }
+
+  void ReadLines() {
     std::ifstream in(commands_);
     if (!in) {
       return;
@@ -395,7 +415,7 @@ class Swarm {
         break;  // A line still being written, read again next time.
       }
       read_to_ += line.size() + 1;
-      Obey(line);
+      pending_.Add(line, std::chrono::steady_clock::now());
     }
   }
 
@@ -406,12 +426,10 @@ class Swarm {
                                                          : nullptr;
   }
 
-  void Obey(const std::string& line) {
-    std::istringstream words(line);
-    std::string who;
-    std::string command;
-    std::string word;
-    words >> who >> command >> word;
+  void Obey(const nanommo::TownCommands::Command& next) {
+    const std::string& who = next.who;
+    const std::string& command = next.action;
+    std::string word = next.word;
     nanommo::Bot* keeper = keeper_.empty() ? nullptr : Named(keeper_);
     nanommo::Bot* bot = who != keeper_ ? Named(who) : nullptr;
     const auto now = std::chrono::steady_clock::now();
@@ -751,6 +769,7 @@ class Swarm {
   // hid, the player a bot follows when asked, and the keeper's name, from
   // the settings, without which the weather and the time stay as they are.
   std::string commands_;
+  nanommo::TownCommands pending_;
   std::uintmax_t read_to_ = 0;
   const nanommo::Bot* hidden_ = nullptr;
   nanommo::protocol::Weather weather_ = nanommo::protocol::WEATHER_CLEAR;
