@@ -218,7 +218,9 @@ def _href(thing, link):
 
 def svg(name, link):
     """The diagram as an SVG, with link turning a page of the docs, as networking.md#anchor, into
-    where its box goes."""
+    where its box goes. The boxes link through xlink:href, which browsers follow as they do href,
+    because Material's instant navigation reassigns the href of each element that has one to resolve
+    it, and the href of an SVG link can be read but not set, which threw once per box."""
     d = DIAGRAMS[name]
     xs, box, tracks = _layout(d)
     groups = {g["id"] for g in d["groups"]}
@@ -235,7 +237,7 @@ def svg(name, link):
         b = box[g["id"]]
         label = f'<text x="{_num(b[0] + 12)}" y="{_num(b[1] + 17)}">{escape(g["label"])}</text>' if g.get("label") else ""
         out.append(
-            f'<a class="group" href="{escape(_href(g, link))}" data-id="{g["id"]}" aria-label="{escape(g["title"])}">'
+            f'<a class="group" xlink:href="{escape(_href(g, link))}" data-id="{g["id"]}" aria-label="{escape(g["title"])}">'
             f'<polygon points="{_cut(b, 8)}"/>{label}</a>'
         )
     out.append('<g class="edges">')
@@ -248,7 +250,7 @@ def svg(name, link):
         b = box[n["id"]]
         group = f' data-group="{n["group"]}"' if n.get("group") else ""
         out.append(
-            f'<a class="node" href="{escape(_href(n, link))}" data-id="{n["id"]}"{group} '
+            f'<a class="node" xlink:href="{escape(_href(n, link))}" data-id="{n["id"]}"{group} '
             f'aria-label="{escape(n["title"])}, {escape(n["sub"])}">'
             f'<polygon class="face" points="{_cut(b, 6)}"/>'
             f'<text class="title" x="{_num(b[0] + 14)}" y="{_num(n["y"] - 2)}">{escape(n["title"])}</text>'
