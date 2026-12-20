@@ -277,21 +277,28 @@ TEST(Crafting, MovingASwingOrASkillStopsIt) {
   EXPECT_EQ(Lines(world, 1),
             std::vector<std::string>{"You stopped making a Blade."});
 
-  // A walk she asked for, and Space.
+  // A walk she asked for.
   ASSERT_TRUE(world.Craft(1, kBindABlade).ok());
   world.WalkTo(1, {.x = 3.0f, .z = 0.0f});
   world.Step(kTick);
   EXPECT_EQ(world.players().at(1).crafting, 0u);
   RunFor(world, std::chrono::seconds(2));
-  ASSERT_TRUE(world.Craft(1, kBindABlade).ok());
-  world.SetInput(1, 0.0f, 0.0f, false, true);
-  world.Step(kTick);
-  world.SetInput(1, 0.0f, 0.0f, false);
-  EXPECT_EQ(world.players().at(1).crafting, 0u);
 
   // She lost nothing, and standing still, she makes it.
   EXPECT_TRUE(Same(world.players().at(1).inventory, before));
   EXPECT_TRUE(BindsTheBlade(world, 1));
+}
+
+TEST(Crafting, SpaceWithNobodyPickedLeavesItGoing) {
+  nanommo::World world(1, nanommo::Terrain(), Recipes());
+  world.Join(1, Crafter("alice"));
+
+  // Space swings at a foe picked, and with none it doesn't swing or stop her.
+  ASSERT_TRUE(world.Craft(1, kBindABlade).ok());
+  world.SetInput(1, 0.0f, 0.0f, false, true);
+  world.Step(kTick);
+  EXPECT_EQ(world.players().at(1).crafting, kBindABlade);
+  EXPECT_EQ(world.players().at(1).casts, 0u);
 }
 
 TEST(Crafting, ABlowStopsItAndSoDoesDying) {

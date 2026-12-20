@@ -63,6 +63,13 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text);
 absl::StatusOr<std::map<uint32_t, skills::Emote>> ParseEmotes(
     std::string_view text);
 
+/// Whether a skill with this effect hurts the one foe picked, as a swing of
+/// the weapon does, which needs one picked to use it. A skill that hurts all
+/// round the player, or heals, goes without.
+inline bool NeedsTarget(const skills::Effect& effect) {
+  return (effect.weapon() || effect.damage() > 0) && !effect.all();
+}
+
 /// A skill in the file, or a designed one, by its id, or nullptr.
 const skills::Skill* FindSkill(const SkillTable& skills, uint32_t id);
 

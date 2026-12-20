@@ -92,9 +92,12 @@ a player shows the name alone, since the target frame and the party panel show t
 
 Space uses Strike, which all players have. It turns the player to the target, and out of reach first
 runs them to 0.8 of the reach (`World::kCloseIn`), which keeps a monster that steps back within it.
-Movement keys cancel the run. Without a target it swings at the air ahead. The effect of Strike is
-`weapon: true`, which takes reach, damage and timing from the weapon in the main hand, as the items
-file gives them.
+The run goes straight while the line to the target is clear, and otherwise along the shortest way
+over the walkable squares round a tree, a rock or a wall, as a walk to a place does, found again
+each half second as the target moves (`World::kChaseAgain`). Movement keys cancel the run. Without a
+target Space doesn't swing, and the hotbar shows Strike in red, as it does other skills at one foe.
+The effect of Strike is `weapon: true`, which takes reach, damage and timing from the weapon in the
+main hand, as the items file gives them.
 
 | Sword | |
 |---|---|
@@ -318,9 +321,11 @@ and the cooldown in the skills file.
 - The client sends the id of a skill in `Input` once, as its key goes down. The world keeps it until
   the player is free, which starts a skill asked for during another as that one ends.
 - A skill starts if the player knows it and its cooldown is over, and is dropped otherwise.
-- A single-target skill needs a living monster picked and is dropped without one, keeping its
-  cooldown, while the hotbar shows it red. Strike is the exception and swings at the air.
-- Out of reach, a skill runs the player up to the monster and starts once they're there.
+- A single-target skill, Strike and the swings after it too, needs a living foe picked and is
+  dropped without one, keeping its cooldown and leaving a walk or a craft going, while the hotbar
+  shows it red and the client doesn't send it.
+- Out of reach, a skill runs the player up to the monster, round what's in the way, and starts once
+  they're there.
 - A skill holds the player for its cast time and lands partway through, or at each of its `blows`,
   which share its damage, as Whirlwind does whenever its blade comes round in front. It lands on the
   picked monster if that is still in reach, or for an area skill on all in reach. Its cooldown starts

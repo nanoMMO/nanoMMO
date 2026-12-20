@@ -17,6 +17,7 @@
 #include "gtest/gtest.h"
 
 #include "common/content/world.h"
+#include "common/terrain/paths.h"
 #include "common/terrain/terrain.h"
 #include "server/net/shown.h"
 #include "server/telemetry/events.h"
@@ -207,6 +208,8 @@ TEST(World, StartsEachSwingAsACastOfItsOwn) {
                        nanommo::testing::With(nanommo::testing::Sword()));
   world.Join(1, {});
 
+  world.Pick(1, world.Spawn(nanommo::MonsterOf(nanommo::testing::Skeleton(),
+                                               1.0f, 0.0f)));
   world.SetInput(1, 0.0f, 0.0f, false, true);
   world.Step(kTick);
   EXPECT_EQ(world.players().at(1).casts, 1u);
@@ -219,18 +222,31 @@ TEST(World, StartsEachSwingAsACastOfItsOwn) {
   EXPECT_EQ(world.players().at(1).casts, 2u);
 }
 
-TEST(World, SwingsAtTheAirWithNothingPicked) {
+TEST(World, DoesntSwingWithNothingPicked) {
   nanommo::World world(1, nanommo::Terrain(),
                        nanommo::testing::With(nanommo::testing::Sword()));
   world.Join(1, {});
   const uint32_t skeleton =
       world.Spawn(nanommo::MonsterOf(nanommo::testing::Skeleton(), 1.0f, 0.0f));
 
+  // Space with nobody picked neither swings nor calls off a walk they asked
+  // for.
+  world.WalkTo(1, {-4.0f, 0.0f});
   world.SetInput(1, 0.0f, 0.0f, false, true);
   world.Step(kTick);
-  EXPECT_EQ(world.players().at(1).motion, nanommo::Motion::kSkill);
+  EXPECT_EQ(world.players().at(1).motion, nanommo::Motion::kRun);
+  EXPECT_EQ(world.players().at(1).casts, 0u);
   RunOneSecond(world);
   EXPECT_EQ(world.monsters().at(skeleton).health, 50);
+  EXPECT_LT(world.players().at(1).x, -1.0f);
+
+  // Picked, the same key runs them back up to it and swings.
+  world.Pick(1, skeleton);
+  for (int second = 0; second < 3; ++second) {
+    RunOneSecond(world);
+  }
+  EXPECT_GE(world.players().at(1).casts, 1u);
+  EXPECT_LT(world.monsters().at(skeleton).health, 50);
 }
 
 TEST(World, KillsMonstersForTheirExperienceAndTheyComeBack) {
@@ -522,6 +538,11 @@ TEST(World, HoldingSpaceGoesThroughTheChainOfSwingsAndBackToTheFirst) {
       std::make_shared<const nanommo::Content>(nanommo::Content{
           .items = nanommo::testing::Sword(), .skills = *skills}));
   world.Join(1, {});
+  // A skeleton beside them that lasts the whole chain, to swing at.
+  nanommo::Monster sturdy =
+      nanommo::MonsterOf(nanommo::testing::Skeleton(), 1.0f, 0.0f);
+  sturdy.max_health = 1000;
+  world.Pick(1, world.Spawn(sturdy));
 
   // Space held, for long enough for all three and the first again: a
   // second, a second and two seconds, and the start of the next.
@@ -843,6 +864,37 @@ TEST(World, SwingingRunsUpToThePickedMonster) {
   EXPECT_EQ(world.players().at(1).motion, nanommo::Motion::kRun);
   EXPECT_LT(world.players().at(1).z, 0.0f);
   for (int second = 0; second < 3; ++second) {
+    RunOneSecond(world);
+  }
+  EXPECT_LT(world.monsters().at(skeleton).health, 50);
+}
+
+TEST(World, SwingingRunsRoundATreeToThePickedMonster) {
+  const nanommo::Terrain island(
+      1, nanommo::PlainShape(*nanommo::ReadWorld(NANOMMO_CONTENT)));
+  nanommo::Paths paths(island);
+  // A tree with open ground two metres either side of it, between the player
+  // and the skeleton.
+  const auto tree =
+      std::ranges::find_if(island.trees(), [&paths](const nanommo::Tree& t) {
+        return paths.Open({t.x - 2, t.z}) && paths.Open({t.x + 2, t.z}) &&
+               paths.Open({t.x, t.z - 2}) && paths.Open({t.x, t.z + 2});
+      });
+  ASSERT_NE(tree, island.trees().end());
+  nanommo::World world(1, island,
+                       nanommo::testing::With(nanommo::testing::Sword()));
+  world.Join(1, {.x = tree->x - 2, .z = tree->z});
+  const uint32_t skeleton = world.Spawn(
+      nanommo::MonsterOf(nanommo::testing::Skeleton(), tree->x + 2, tree->z));
+
+  // The way straight at it goes through the trunk, and the run up takes the
+  // squares' way round, as a walk would.
+  world.Pick(1, skeleton);
+  world.SetInput(1, 0.0f, 0.0f, false, true);
+  world.Step(kTick);
+  EXPECT_EQ(world.players().at(1).motion, nanommo::Motion::kRun);
+  EXPECT_FALSE(world.players().at(1).chase.empty());
+  for (int second = 0; second < 4; ++second) {
     RunOneSecond(world);
   }
   EXPECT_LT(world.monsters().at(skeleton).health, 50);

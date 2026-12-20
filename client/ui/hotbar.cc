@@ -332,7 +332,7 @@ std::vector<HotbarSlot> Hotbar::Slots(const std::vector<Figure>& figures,
       return slot;
     }
     const skills::Effect& effect = slot.skill->effect();
-    slot.no_target = effect.damage() > 0 && !effect.all() && !picked;
+    slot.no_target = NeedsTarget(effect) && !picked;
     const auto left = world.cooldowns().find(id);
     if (left != world.cooldowns().end() && slot.skill->cooldown_ms() > 0) {
       slot.cooling = left->second;
@@ -483,7 +483,8 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
                             1.0f),
                    here.cooling);
     }
-    if (clicked || (!swing && key == slot)) {
+    // A skill at one foe, the swing too, waits for one to be picked.
+    if ((clicked || (!swing && key == slot)) && !here.no_target) {
       used = skill->id();
     }
     ImGui::PopID();
@@ -532,7 +533,7 @@ std::optional<uint32_t> Hotbar::BuildArcs(const std::vector<Figure>& figures,
     }
     const int button = SkillButton(static_cast<int>(place));
     DrawDisc(draw, controls.skills[place], shown[slot], fingers.Held(button));
-    if (fingers.Pressed(button)) {
+    if (fingers.Pressed(button) && !shown[slot].no_target) {
       used = shown[slot].skill->id();
     }
   }

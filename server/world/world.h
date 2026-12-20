@@ -135,6 +135,11 @@ struct Player {
   /// Where the player walks by themselves, as they asked to: each place in
   /// turn, straight, until they get there, or move, fight or die.
   std::deque<Position> way;
+  /// The way round what stands between them and what they picked, while a
+  /// swing or a skill runs them up to it, and how long until it's found again,
+  /// as what they picked moves.
+  std::deque<Position> chase;
+  std::chrono::nanoseconds chase_left{0};
   /// A game master the monsters leave alone, and the server leaves out of
   /// what the other players get, after /invisible. It lasts until they ask
   /// again or leave.
@@ -428,6 +433,10 @@ class World {
   /// it's out of reach, runs up to this share of the reach first, so that a
   /// monster that steps back is still within it.
   static constexpr float kCloseIn = 0.8f;
+
+  /// How often a run up to what they picked, round what's in the way, finds
+  /// its way again, as it moves.
+  static constexpr std::chrono::milliseconds kChaseAgain{500};
 
   /// How long the dead wait before they can come back. A monster comes back
   /// once it's over, and a player when they ask to.
@@ -750,10 +759,13 @@ class World {
   /// less for a shorter one.
   void Go(Player& player, float x, float z, bool run,
           std::chrono::nanoseconds time);
-  /// Runs the player towards what they picked, to within the reach.
+  /// Runs the player towards what they picked, to within the reach, straight
+  /// when the way's clear, and otherwise along the squares' shortest way
+  /// round it, as a walk they ask for goes.
   void Approach(Player& player, float reach, std::chrono::nanoseconds time);
-  /// Runs the player along their way, a step at a time.
-  void Follow(Player& player, std::chrono::nanoseconds time);
+  /// Runs the player along a way, theirs or a chase, a step at a time.
+  void Follow(Player& player, std::deque<Position>& way,
+              std::chrono::nanoseconds time);
   /// Where what the player picked is, while it's alive and within reach: the
   /// monster, or the player they may hurt, where they saw them. Or nothing.
   std::optional<Position> Target(const Player& player, float reach) const;
@@ -766,9 +778,9 @@ class World {
   /// and timing are the weapon's in their hand.
   skills::Effect EffectOf(const Player& player,
                           const skills::Skill& skill) const;
-  /// The skill, if the player knows it and it's ready. A swing needs a weapon
-  /// and can go at the air, while a skill hurting one monster needs a living
-  /// one picked, which saves its cooldown.
+  /// The skill, if the player knows it and it's ready. A swing needs a weapon,
+  /// and a swing or a skill hurting one foe needs a living one picked, which
+  /// saves its cooldown (NeedsTarget).
   const skills::Skill* Usable(const Player& player, uint32_t id) const;
   void Start(Player& player, const skills::Skill& skill);
   /// The skill's blow, which hurts and pushes what it reaches. A skill that

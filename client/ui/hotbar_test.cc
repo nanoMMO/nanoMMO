@@ -42,3 +42,31 @@ TEST(Hotbar, TakesEmotesAsSkillsEachPlayerKnows) {
   again.Arrange(hotbar.Order());
   EXPECT_EQ(again.Order(), std::vector<uint32_t>{wave});
 }
+
+TEST(Hotbar, ShowsTheSwingWithoutATargetUntilAMonsterIsPicked) {
+  nanommo::SkillTable skills;
+  skills.attack = 5;
+  skills.by_id[5].set_id(5);
+  skills.by_id[5].mutable_effect()->set_weapon(true);
+  const std::map<uint32_t, nanommo::skills::Emote> emotes;
+  const nanommo::Hotbar hotbar(skills, emotes);
+  nanommo::Figure you;
+  you.you = true;
+  you.level = 1;
+  nanommo::Figure skeleton;
+  skeleton.monster = true;
+  skeleton.id = 9;
+  const nanommo::protocol::World world;
+
+  // The swing hurts one foe, which leaves it red with no target picked, and
+  // Space or a click on it unused, as for the other skills at one foe.
+  const std::vector<nanommo::HotbarSlot> alone =
+      hotbar.Slots({you, skeleton}, world, 0);
+  ASSERT_FALSE(alone.empty());
+  EXPECT_TRUE(alone.front().swing);
+  EXPECT_TRUE(alone.front().no_target);
+  const std::vector<nanommo::HotbarSlot> picked =
+      hotbar.Slots({you, skeleton}, world, 9);
+  ASSERT_FALSE(picked.empty());
+  EXPECT_FALSE(picked.front().no_target);
+}

@@ -64,7 +64,9 @@ void App::LetGo() {
 void App::SendKeys(Link& connection) {
   const Vector3 direction = camera_.Relative(Movement());
   const bool run = Running();
-  const bool attack = Attacking();
+  // Space swings at what's picked, and stays unused while there's no target,
+  // as a skill on the bar does.
+  const bool attack = Attacking() && (target_ != 0 || target_player_ != 0);
   sent_.set_x(direction.x);
   sent_.set_z(direction.z);
   sent_.set_run(run);

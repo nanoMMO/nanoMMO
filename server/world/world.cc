@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstddef>
+#include <deque>
 #include <iterator>
 #include <limits>
 #include <map>
@@ -25,6 +26,7 @@
 
 #include "common/content/campus.h"
 #include "common/content/factions.h"
+#include "common/content/skills.h"
 #include "common/protocol/messages.h"
 #include "common/protocol/positions.h"
 #include "server/net/interest.h"
@@ -46,12 +48,6 @@ constexpr float kSpreadRoom = 0.7f;
 // The most a monster is moved aside in a tick, which keeps the spreading a
 // shuffle and not a jump.
 constexpr float kMostSpread = 0.25f;
-
-// Whether the skill hurts the one monster the player picked: it does damage,
-// and not to all around them. A heal doesn't.
-bool OneMonster(const skills::Effect& effect) {
-  return effect.damage() > 0 && !effect.all();
-}
 
 float Distance(const Player& player, const Monster& monster) {
   return std::hypot(monster.x - player.x, monster.z - player.z);
@@ -1621,8 +1617,14 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
             : content_->skills.attack;
   }
   // A skill asked for while the player was busy waits until now, and one they
-  // can't use yet goes. A swing or a skill at the monster they picked, out of
-  // reach, runs them up to it first, unless they walk off themselves.
+  // can't use yet goes before it stops what they're doing, which a swing or a
+  // skill at one foe does with nobody picked. A swing or a skill at the
+  // monster they picked, out of reach, runs them up to it first, unless they
+  // walk off themselves.
+  if (player.input_skill != 0 &&
+      Usable(player, player.input_skill) == nullptr) {
+    player.input_skill = 0;
+  }
   const bool walking = player.input_x != 0.0f || player.input_z != 0.0f;
   // What they're making goes on while they stand still, and moving, a swing
   // or a skill stops it.
@@ -1650,7 +1652,7 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
     const skills::Skill* skill = Usable(player, player.input_skill);
     const skills::Effect effect =
         skill != nullptr ? EffectOf(player, *skill) : skills::Effect();
-    const bool far = OneMonster(effect) &&
+    const bool far = NeedsTarget(effect) &&
                      Target(player, kAnyDistance).has_value() &&
                      !Target(player, effect.reach()).has_value();
     if (skill != nullptr && !far) {
@@ -1664,8 +1666,11 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
     }
     player.input_skill = 0;
   }
+  // A run up that's over leaves no way behind for the next.
+  player.chase.clear();
+  player.chase_left = std::chrono::nanoseconds::zero();
   if (!player.way.empty()) {
-    Follow(player, time);
+    Follow(player, player.way, time);
     return;
   }
   Move(player, time);
@@ -1695,9 +1700,10 @@ void World::Go(Player& player, float to_x, float to_z, bool run,
   player.z = z;
 }
 
-void World::Follow(Player& player, std::chrono::nanoseconds time) {
+void World::Follow(Player& player, std::deque<Position>& way,
+                   std::chrono::nanoseconds time) {
   player.steered = true;
-  const Position next = player.way.front();
+  const Position next = way.front();
   const float distance = std::hypot(next.x - player.x, next.z - player.z);
   const float step = kRunSpeed * std::chrono::duration<float>(time).count();
   if (distance > 0.0f) {
@@ -1709,12 +1715,12 @@ void World::Follow(Player& player, std::chrono::nanoseconds time) {
        true, time);
     // Something the squares missed is in the way after all: they stop.
     if (player.x == x && player.z == z) {
-      player.way.clear();
+      way.clear();
       return;
     }
   }
   if (distance <= step) {
-    player.way.pop_front();
+    way.pop_front();
   }
 }
 
@@ -1725,6 +1731,24 @@ void World::Approach(Player& player, float reach,
   if (!to) {
     return;
   }
+  // Round a tree, a rock or a wall in the way, along the squares' shortest
+  // way, found again now and then as what they picked moves.
+  const Place from = PlaceOf({.x = player.x, .z = player.z});
+  if (!paths_->Clear(from, PlaceOf(*to))) {
+    player.chase_left -= time;
+    if (player.chase_left <= std::chrono::nanoseconds::zero()) {
+      player.chase.clear();
+      for (const Place step : paths_->Find(from, PlaceOf(*to))) {
+        player.chase.push_back(PositionOf(step));
+      }
+      player.chase_left = kChaseAgain;
+    }
+    if (!player.chase.empty()) {
+      Follow(player, player.chase, time);
+      return;
+    }
+  }
+  player.chase.clear();
   const float distance = std::hypot(to->x - player.x, to->z - player.z);
   const float step = kRunSpeed * std::chrono::duration<float>(time).count();
   // The last step is shorter, so that it stops within the reach.
@@ -1788,7 +1812,7 @@ Position World::Seen(const Player& player, uint32_t other) const {
 }
 
 // Turns the player towards what they picked, if it's within reach. Without
-// it, they swing at the air the way they face.
+// it, as for a skill all round them, they keep the way they face.
 void World::Aim(Player& player, float reach) {
   if (const std::optional<Position> at = Target(player, reach)) {
     player.yaw = std::atan2(at->x - player.x, at->z - player.z);
@@ -1802,9 +1826,8 @@ const skills::Skill* World::Usable(const Player& player, uint32_t id) const {
     return nullptr;
   }
   const skills::Effect& effect = found->effect();
-  if (effect.weapon()
-          ? player.stats.weapon == nullptr
-          : OneMonster(effect) && !Target(player, kAnyDistance).has_value()) {
+  if ((effect.weapon() && player.stats.weapon == nullptr) ||
+      (NeedsTarget(effect) && !Target(player, kAnyDistance).has_value())) {
     return nullptr;
   }
   return found;
@@ -1830,6 +1853,8 @@ skills::Effect World::EffectOf(const Player& player,
 
 void World::Start(Player& player, const skills::Skill& skill) {
   player.motion = Motion::kSkill;
+  player.chase.clear();
+  player.chase_left = std::chrono::nanoseconds::zero();
   player.skill = skill.id();
   player.cast = std::chrono::nanoseconds::zero();
   // Any skill uses up the chain, which the swing's end starts again.
