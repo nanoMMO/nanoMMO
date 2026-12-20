@@ -78,6 +78,12 @@ constexpr auto kChallengeFor = std::chrono::seconds(60);
 constexpr auto kLostFor = std::chrono::seconds(5);
 constexpr auto kSummonEvery = std::chrono::seconds(20);
 
+// In a town with a guild, how long its keeper waits before it founds the guild
+// again after a try, and before it asks a viewer in again, as an invitation
+// runs out after a minute.
+constexpr auto kFoundAgain = std::chrono::seconds(30);
+constexpr auto kAskAgain = std::chrono::seconds(61);
+
 // The wind a town's keeper sets, by its word, in metres a second from the
 // west.
 constexpr std::pair<std::string_view, float> kWinds[] = {
@@ -317,6 +323,9 @@ class Swarm {
         std::make_unique<nanommo::Bot>(io_, tls_, static_cast<uint32_t>(number),
                                        udp_, content_, SideOf(number), campus_);
     bot->set_stroll(!town_.empty());
+    if (!town_.empty() && (keeper_.empty() || number != first_)) {
+      bot->set_joins(guild_);
+    }
     if (!town_.empty() && !streamer_.empty() &&
         (keeper_.empty() || number != first_)) {
       bot->Follow(streamer_, std::chrono::steady_clock::time_point::max());
@@ -513,6 +522,56 @@ class Swarm {
     }
   }
 
+  // In a town with a guild, its keeper founds it and leads it, and asks the
+  // viewers' characters in as they come, one a second, as the server lets a
+  // player do one thing a second about guilds. A character in another guild
+  // stays in it.
+  void Enrol() {
+    if (town_.empty() || keeper_.empty() || guild_.empty() || bots_.empty() ||
+        !bots_[0]->connected()) {
+      return;
+    }
+    nanommo::Bot& keeper = *bots_[0];
+    const nanommo::protocol::Guild& guild = keeper.guild();
+    const auto now = std::chrono::steady_clock::now();
+    nanommo::protocol::Input input;
+    if (guild.name().empty()) {
+      if (now - founded_ < kFoundAgain) {
+        return;
+      }
+      founded_ = now;
+      input.mutable_guild()->set_create(guild_);
+    } else if (guild.name() == guild_) {
+      for (std::size_t i = 1; i < bots_.size(); ++i) {
+        const nanommo::Bot& bot = *bots_[i];
+        if (!bot.connected() || bot.name().empty() ||
+            !bot.guild().name().empty() ||
+            now - asked_in_[bot.name()] < kAskAgain ||
+            std::ranges::any_of(
+                guild.members(),
+                [&bot](const nanommo::protocol::GuildMember& member) {
+                  return member.name() == bot.name();
+                })) {
+          continue;
+        }
+        asked_in_[bot.name()] = now;
+        input.mutable_guild()->set_invite(bot.name());
+        break;
+      }
+      if (!input.has_guild()) {
+        return;
+      }
+    } else {
+      return;
+    }
+    keeper.Act(input);
+    std::cout << "nanommo bot: " << keeper_
+              << (input.guild().has_create()
+                      ? " founds " + guild_
+                      : " asks " + input.guild().invite() + " into " + guild_)
+              << std::endl;
+  }
+
   void Add() {
     if (static_cast<int>(bots_.size()) >= count_) {
       adding_ = false;
@@ -638,6 +697,7 @@ class Swarm {
     }
     ReadCommands();
     Gather();
+    Enrol();
     if (connected != reported_) {
       std::cout << "nanommo bot: " << connected << " of " << count_
                 << " bots connected" << std::endl;
@@ -695,6 +755,11 @@ class Swarm {
   nanommo::protocol::Weather weather_ = nanommo::protocol::WEATHER_CLEAR;
   std::string streamer_ = nanommo::Setting("NANOMMO_TOWN_FOLLOW", "");
   std::string keeper_ = nanommo::Setting("NANOMMO_TOWN_KEEPER", "");
+  // The guild the keeper leads and the viewers' characters join, when it has
+  // one, when it last tried to found it, and when it last asked each in.
+  std::string guild_ = nanommo::Setting("NANOMMO_TOWN_GUILD", "");
+  std::chrono::steady_clock::time_point founded_;
+  std::map<std::string, std::chrono::steady_clock::time_point> asked_in_;
   std::set<const nanommo::Bot*> sided_;
   std::map<std::string, std::chrono::steady_clock::time_point> summoned_;
   int reports_ = 0;

@@ -10,6 +10,7 @@
 #include <random>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "asio/io_context.hpp"
@@ -82,6 +83,13 @@ class Bot {
 
   const std::string& name() const { return name_; }
 
+  /// Its guild, as the server last sent it.
+  const protocol::Guild& guild() const { return guild_; }
+
+  /// Has it say yes when the guild of that name asks it in, as a town's
+  /// viewers do to the town's guild.
+  void set_joins(std::string guild) { joins_ = std::move(guild); }
+
   std::chrono::steady_clock::duration lost() const;
 
  private:
@@ -146,8 +154,9 @@ class Bot {
   bool can_respawn_ = false;
   /// Whether it's running out of a monster's skill on its way.
   bool stepping_out_ = false;
-  /// At war, whether its side's guild has asked it in.
+  /// Whether its side's guild, or the guild it joins, has asked it in.
   bool asked_in_ = false;
+  std::string joins_;
   protocol::Inventory bag_;
   /// When it last drank something, which it does once its cooldown's over.
   std::chrono::steady_clock::time_point drank_;

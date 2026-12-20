@@ -226,14 +226,16 @@ void Bot::Receive(std::string_view bytes) {
     return;
   }
   // A bot doesn't say yes to a duel or a party, nor to a guild that asks it
-  // in, unless it's at war and that's its side's guild. It keeps its guild's
-  // news, for the war.
+  // in, unless it's at war and that's its side's guild, or it's the guild it
+  // joins. It keeps its guild's news, for the war.
   if (world.has_guild()) {
     guild_ = world.guild();
     return;
   }
   if (world.has_invite()) {
-    asked_in_ = side_ && world.invite().guild() == side_->guild;
+    const std::string& guild = world.invite().guild();
+    asked_in_ = (side_ && guild == side_->guild) ||
+                (!joins_.empty() && guild == joins_);
     return;
   }
   if (world.has_duel() || world.has_party()) {
@@ -316,22 +318,20 @@ void Bot::Receive(std::string_view bytes) {
 void Bot::Wander() {
   hunting_ = 0;
   enemy_ = 0;
-  // At war, a bot does one thing at a time about its guild, with its keys as
-  // they are: says yes to its side's, once it's asked, or as its leader,
-  // founds it, takes it to war and asks the rest of its side in.
-  if (side_) {
-    std::optional<protocol::GuildAction> action;
-    if (asked_in_) {
-      asked_in_ = false;
-      action.emplace().set_accept(true);
-    } else {
-      action = Enlist(*side_, guild_, recruit_);
-    }
-    if (action) {
-      protocol::Input keys = keys_;
-      *keys.mutable_guild() = *action;
-      Send(keys);
-    }
+  // A bot does one thing at a time about its guild, with its keys as they
+  // are: says yes to the guild it was waiting for, once it's asked, or at war
+  // as its side's leader, founds it, takes it to war and asks the rest in.
+  std::optional<protocol::GuildAction> action;
+  if (asked_in_) {
+    asked_in_ = false;
+    action.emplace().set_accept(true);
+  } else if (side_) {
+    action = Enlist(*side_, guild_, recruit_);
+  }
+  if (action) {
+    protocol::Input keys = keys_;
+    *keys.mutable_guild() = *action;
+    Send(keys);
   }
   // A dead bot comes back as soon as it can, as most players do.
   if (dead_) {
