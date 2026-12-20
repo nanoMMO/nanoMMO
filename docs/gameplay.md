@@ -511,12 +511,12 @@ players around the speaker.
 `/help` lists the slash commands, with the game master commands for a game master. The client
 answers it and sends no line.
 
-Tabs in the top row of the chat, beside its close button and in place of a title, show all the lines, the guild's, whispers, or the server's own sentences with the
-game events (`InTab`). A tab out of view has the count of lines that came into it since it was shown.
-A line from another player with the player's name in it as a word, in any case, lights up in gold,
-chimes two soft bell notes a fifth apart (`Mention` in `client/sound/foley.cc`), and marks the tabs
-it's in with a dot while they're out of view (`Mentions`). The lines that are there as the chat
-first draws don't chime.
+Tabs in the top row of the chat, beside its close button and in place of a title, show all the
+lines, the guild's, whispers, or the server's own sentences with the game events (`InTab`). A tab
+out of view has the count of lines that came into it since it was shown. A line from another player
+with the player's name in it as a word, in any case, lights up in gold, chimes two soft bell notes a
+fifth apart (`Mention` in `client/sound/foley.cc`), and marks the tabs it's in with a dot while
+they're out of view (`Mentions`). The lines that are there as the chat first draws don't chime.
 
 The chat can be dragged larger from its corner, up to two and a half times its place, and
 `settings.txtpb` keeps its size in points (`chat_width` and `chat_height`), so that it starts at
