@@ -139,6 +139,9 @@ class Server {
   /// The player strikes the emote's pose, and the players nearby read what
   /// they do.
   void Emote(uint32_t id, uint32_t emote);
+  /// The world rolls the player's dice, and the players nearby read the
+  /// number, from the chat's bucket.
+  void Roll(uint32_t id, uint32_t most);
   /// Sends the world, serialized once, to the players of the land of the
   /// player whose cells are near the cell of the player, as far as players see
   /// one another, which takes in the player too.

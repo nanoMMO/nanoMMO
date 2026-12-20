@@ -2617,6 +2617,21 @@ absl::StatusOr<Sentence> World::Emote(uint32_t id, uint32_t emote) {
   return Msg(struck->second.says(), Name(player.name));
 }
 
+absl::StatusOr<Sentence> World::Roll(uint32_t id, uint32_t most) {
+  const auto found = players_.find(id);
+  if (found == players_.end()) {
+    return Refusal(absl::StatusCode::kNotFound, Msg("You aren't playing."));
+  }
+  if (most < 2 || most > kMostRolled) {
+    return Refusal(
+        absl::StatusCode::kInvalidArgument,
+        Msg("A roll goes from 1 up to a number from 2 to $0.", kMostRolled));
+  }
+  const uint32_t rolled =
+      std::uniform_int_distribution<uint32_t>(1, most)(random_);
+  return Msg("$0 rolls $1 (1 to $2).", Name(found->second.name), rolled, most);
+}
+
 void World::Pose(Player& player, uint32_t skill) {
   if (const skills::Skill* found = FindSkill(content_->skills, skill)) {
     Start(player, *found);

@@ -56,11 +56,13 @@ constexpr std::string_view kLinkMark = "[]";
 
 // What /help lists, which stays under the chat's lines until the next line
 // is said, and for a game master, their commands under a heading of their own.
-constexpr std::array<const char*, 14> kHelp = {
+constexpr std::array<const char*, 15> kHelp = {
     N_("/design opens a window to design a skill of your own."),
     N_("/s and a line says it to the players nearby."),
     N_("/wave and the other emotes in the menu show the players nearby what "
        "you do."),
+    N_("/roll, or /roll and a number, rolls dice for the players nearby to "
+       "see."),
     N_("/g and a line says it to your guild."),
     N_("/w, a name and a line whispers it to that player alone."),
     N_("/r and a line answers whoever whispered to you last."),
@@ -233,6 +235,21 @@ std::optional<std::string> NearbyLine(std::string_view typed) {
     return std::nullopt;
   }
   return std::string(typed.substr(kCommand.size()));
+}
+
+std::optional<uint32_t> RollLine(std::string_view typed) {
+  if (typed == "/roll") {
+    return 100;
+  }
+  uint32_t most = 0;
+  constexpr std::string_view kCommand = "/roll ";
+  if (!typed.starts_with(kCommand) ||
+      !absl::SimpleAtoi(
+          absl::StripAsciiWhitespace(typed.substr(kCommand.size())), &most)) {
+    return std::nullopt;
+  }
+  // Zero is no roll, so the server hears a one, which it refuses.
+  return std::max(most, 1u);
 }
 
 std::optional<uint32_t> EmoteLine(
@@ -545,6 +562,8 @@ bool ChatLine(std::string_view typed, bool game_master,
     *input.mutable_whisper() = *std::move(whisper);
   } else if (std::optional<std::string> nearby = NearbyLine(typed)) {
     input.set_nearby(*std::move(nearby));
+  } else if (const std::optional<uint32_t> most = RollLine(typed)) {
+    input.set_roll(*most);
   } else if (const std::optional<std::string> trader = TradeName(typed)) {
     input.mutable_trade()->set_ask(*trader);
   } else if (const std::optional<std::string> war = WarName(typed)) {

@@ -192,6 +192,14 @@ void LocalConnection::Send(const protocol::Input& input) {
       done.Update(struck.status());
     }
   }
+  if (input.roll() != 0) {
+    const absl::StatusOr<Sentence> rolled = world_.Roll(kYou, input.roll());
+    if (rolled.ok()) {
+      Notify(rolled->message, protocol::CHANNEL_NEARBY);
+    } else {
+      done.Update(rolled.status());
+    }
+  }
   if (!done.ok()) {
     Notify(SentenceOf(done).message);
   }

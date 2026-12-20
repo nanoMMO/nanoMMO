@@ -293,6 +293,10 @@ msgid "/wave and the other emotes in the menu show the players nearby what you d
 msgstr ""
 
 #: client/ui/chat_window.cc
+msgid "/roll, or /roll and a number, rolls dice for the players nearby to see."
+msgstr ""
+
+#: client/ui/chat_window.cc
 msgid "/g and a line says it to your guild."
 msgstr ""
 
@@ -2662,6 +2666,18 @@ msgstr ""
 
 #: server/world/world.cc
 msgid "You can't, while you're using a skill."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You aren't playing."
+msgstr ""
+
+#: server/world/world.cc
+msgid "A roll goes from 1 up to a number from 2 to $0."
+msgstr ""
+
+#: server/world/world.cc
+msgid "$0 rolls $1 (1 to $2)."
 msgstr ""
 
 #: server/world/world.cc

@@ -609,6 +609,13 @@ class World {
   /// players nearby read, or the error says why not, in words for the player.
   absl::StatusOr<Sentence> Emote(uint32_t id, uint32_t emote);
 
+  /// The most a roll goes up to.
+  static constexpr uint32_t kMostRolled = 1'000'000;
+
+  /// Rolls a number from 1 to most for the player, which the players nearby
+  /// read, so that nobody can fake one, or the error says why not.
+  absl::StatusOr<Sentence> Roll(uint32_t id, uint32_t most);
+
   /// The player uses one of what's in the slot of their bag, such as drinks a
   /// potion, unless they offer it in a trade, or the error says why not, in
   /// words for the player.

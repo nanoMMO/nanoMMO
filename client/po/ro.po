@@ -305,6 +305,10 @@ msgid "/wave and the other emotes in the menu show the players nearby what you d
 msgstr "/wave și celelalte gesturi din meniu arată jucătorilor din apropiere ce face personajul."
 
 #: client/ui/chat_window.cc
+msgid "/roll, or /roll and a number, rolls dice for the players nearby to see."
+msgstr "/roll, sau /roll și un număr, dă cu zarul la vedere pentru jucătorii din apropiere."
+
+#: client/ui/chat_window.cc
 msgid "/g and a line says it to your guild."
 msgstr "/g și un mesaj îl trimite breslei."
 
@@ -2725,6 +2729,19 @@ msgstr "Gestul acesta nu există."
 #: server/world/world.cc
 msgid "You can't, while you're using a skill."
 msgstr "Nu se poate în timpul unei abilități."
+
+#: server/world/world.cc
+msgid "You aren't playing."
+msgstr "Personajul nu e în joc."
+
+#: server/world/world.cc
+msgid "A roll goes from 1 up to a number from 2 to $0."
+msgstr "Zarul merge de la 1 până la un număr între 2 și $0."
+
+# To check: "l-a" takes the one removed as a man; a woman would be "a exclus-o".
+#: server/world/world.cc
+msgid "$0 rolls $1 (1 to $2)."
+msgstr "$0 a dat $1 cu zarul (de la 1 la $2)."
 
 #: server/world/world.cc
 msgid "You stopped fishing."

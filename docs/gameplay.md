@@ -502,7 +502,7 @@ name. While the field is open the game keys are off.
   client translates into the player's language, with names as players gave them (see
   [Translations](translations.md#the-servers-sentences)). Player lines stay as typed.
 - The client keeps the last hundred lines. The server prints the lines and counts them, said,
-  whispered, nearby and refused, in `nanommo_chat_lines_total`, which the dashboard shows per minute.
+  whispered, nearby, rolled and refused, in `nanommo_chat_lines_total`, which the dashboard shows per minute.
 
 A line goes to all players in the world, which with a thousand players means a thousand sends per
 line. Guild lines go to the guild alone (below), whispers to one player, and nearby lines to the
@@ -623,6 +623,19 @@ what it rolled. Links work in world, nearby and guild lines and in whispers.
   client.
 - A speech bubble names the item in brackets where the line has `[]`, as the chat does
   (`LinkedText`).
+
+### Dice
+
+`/roll` rolls from 1 to 100, and `/roll 20` from 1 to 20. The client sends the most as `roll` (50)
+in the input, and `World::Roll` rolls it with the world's own generator and returns "Arthur rolls 42
+(1 to 100).", which `Server::Roll` sends to the players nearby in grey, as an emote's line. A client
+can't fake a roll, since the number comes from the server.
+
+- The most goes from 2 to a million (`World::kMostRolled`), and another number gets a refusal that
+  says so. `/roll 0` sends a one, which the server refuses.
+- A roll comes out of the chat's bucket, a muted player can't roll, and the server counts it as
+  `rolled` in `nanommo_chat_lines_total`.
+- Offline the world rolls as well, and the player alone reads the line.
 
 ### Game masters
 

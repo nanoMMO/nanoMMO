@@ -2084,3 +2084,20 @@ TEST(World, AFireLeavesTheInvincibleAlone) {
   EXPECT_EQ(world.players().at(1).health, 50);
   EXPECT_EQ(world.players().at(1).burning, std::chrono::nanoseconds::zero());
 }
+
+TEST(World, RollsANumberUpToTheMostForThePlayersNearby) {
+  nanommo::World world;
+  world.Join(1, {.name = "alice"});
+  for (int roll = 0; roll < 50; ++roll) {
+    const absl::StatusOr<nanommo::Sentence> rolled = world.Roll(1, 6);
+    ASSERT_TRUE(rolled.ok());
+    EXPECT_EQ(rolled->message.text(), "$0 rolls $1 (1 to $2).");
+    const uint64_t number = rolled->message.args(1).number();
+    EXPECT_GE(number, 1u);
+    EXPECT_LE(number, 6u);
+    EXPECT_EQ(rolled->message.args(2).number(), 6u);
+  }
+  EXPECT_FALSE(world.Roll(1, 1).ok());
+  EXPECT_FALSE(world.Roll(1, nanommo::World::kMostRolled + 1).ok());
+  EXPECT_FALSE(world.Roll(2, 6).ok());
+}

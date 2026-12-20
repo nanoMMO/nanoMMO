@@ -217,3 +217,15 @@ TEST(ChatWindow, NamesTheItemALineLinksWhereItsTextHasBrackets) {
   // A line without brackets has the link at its end.
   EXPECT_EQ(nanommo::LinkedText("look ", stack, items), "look [something]");
 }
+
+TEST(ChatWindow, RollsUpToAHundredOrTheNumberAfterSlashRoll) {
+  EXPECT_EQ(nanommo::RollLine("/roll"), 100u);
+  EXPECT_EQ(nanommo::RollLine("/roll 20"), 20u);
+  EXPECT_EQ(nanommo::RollLine("/roll 0"), 1u);
+  EXPECT_EQ(nanommo::RollLine("/roll twenty"), std::nullopt);
+  EXPECT_EQ(nanommo::RollLine("/rolling"), std::nullopt);
+  nanommo::protocol::Input input;
+  EXPECT_TRUE(nanommo::ChatLine("/roll 6", false, input));
+  EXPECT_EQ(input.roll(), 6u);
+  EXPECT_TRUE(input.say().empty());
+}

@@ -352,6 +352,9 @@ void Server::Accept() {
           if (input.emote() != 0) {
             Emote(*id, input.emote());
           }
+          if (input.roll() != 0) {
+            Roll(*id, input.roll());
+          }
           if (input.has_talk()) {
             Talk(*id, input.talk());
           }
@@ -746,6 +749,28 @@ void Server::Emote(uint32_t id, uint32_t emote) {
   *line->mutable_message() = struck->message;
   line->set_channel(protocol::CHANNEL_NEARBY);
   std::cout << "(nearby) " << struck->english << std::endl;
+  SendNearby(id, told);
+}
+
+void Server::Roll(uint32_t id, uint32_t most) {
+  if (Muted(id)) {
+    return;
+  }
+  if (!limits_.at(id).chat.Take(std::chrono::steady_clock::now())) {
+    Notify(id, Msg("You're doing that too fast."));
+    return;
+  }
+  const absl::StatusOr<Sentence> rolled = WorldOf(id)->Roll(id, most);
+  if (!rolled.ok()) {
+    Notify(id, SentenceOf(rolled.status()));
+    return;
+  }
+  metrics_.AddChatLine("rolled");
+  protocol::World told;
+  protocol::Chat* line = told.add_chat();
+  *line->mutable_message() = rolled->message;
+  line->set_channel(protocol::CHANNEL_NEARBY);
+  std::cout << "(nearby) " << rolled->english << std::endl;
   SendNearby(id, told);
 }
 

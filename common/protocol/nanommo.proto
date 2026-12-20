@@ -162,6 +162,9 @@ message Input {
   // links where its text has []. The server sends the line with the stack as
   // the player holds it, and refuses the line when they hold none.
   items.Stack link = 49;
+  // Dice for the server to roll, from 1 to this, which the players nearby
+  // read. Sent once, like a line.
+  uint32 roll = 50;
 }
 
 // Keeps the player of that name, playing here, from talking for so many

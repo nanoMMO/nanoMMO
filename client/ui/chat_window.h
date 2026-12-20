@@ -29,6 +29,10 @@ std::optional<protocol::Whisper> WhisperLine(std::string_view typed);
 
 std::optional<std::string> NearbyLine(std::string_view typed);
 
+/// The most a line typed in the chat asks the server to roll up to, when it's
+/// /roll, for 100, or /roll and a number, or std::nullopt for another line.
+std::optional<uint32_t> RollLine(std::string_view typed);
+
 /// The emote a line typed in the chat strikes, by its id, when it's a slash and
 /// the name of one of the emotes, such as /wave, or std::nullopt for another
 /// line.

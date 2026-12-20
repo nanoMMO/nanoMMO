@@ -23,7 +23,7 @@ are made.
 | `nanommo_world_pieces_total` | `how` | Players and monsters sent `whole`, `still` (by the client's id) or `held` back by the budget |
 | `nanommo_save_duration_seconds` | | Saving players, a tick |
 | `nanommo_bytes_sent_total`, `nanommo_messages_received_total` | | Bytes sent, messages received |
-| `nanommo_chat_lines_total` | `result` | Chat lines, said, whispered, nearby or refused |
+| `nanommo_chat_lines_total` | `result` | Chat lines, said, whispered, nearby, rolled or refused |
 | `nanommo_stories_total`, `nanommo_story_duration_seconds` | `result` | Stories asked for, told, refused or failed, and their time |
 | `nanommo_players_dropped_total` | `why` | Players dropped unsaved |
 | `nanommo_war_kills_total` | | War kills handed to the saver, which the MySQL war scores should add up to |
