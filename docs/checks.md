@@ -148,7 +148,7 @@ written as `{.x = 2.5f}`, under a `NOLINTNEXTLINE` for both cpplint and clang-ti
 `docker compose run --rm coverage` builds with Clang's counters, runs all tests against MySQL, Redis
 and Consul, and writes the report to `site/coverage`. It includes the servers, the bot and the
 client, which counts code that no test reaches at zero. CI publishes it with the docs at
-[nenuadrian.github.io/nanoMMO/coverage](https://nenuadrian.github.io/nanoMMO/coverage/), from the
+[nanommo.github.io/nanoMMO/coverage](https://nanommo.github.io/nanoMMO/coverage/), from the
 public repository, since Pages would expose a private copy's code.
 
 The first page has the totals, a trend across versions, and folders with a bar for the share of
@@ -183,7 +183,7 @@ rm -rf build*/_deps/raylib-* build*/_deps/prometheus-cpp-*
 ## The docs site
 
 The pages in `docs/` are also a site at
-[nenuadrian.github.io/nanoMMO](https://nenuadrian.github.io/nanoMMO/), built by MkDocs from
+[nanommo.github.io/nanoMMO](https://nanommo.github.io/nanoMMO/), built by MkDocs from
 `mkdocs.yml` with Material for MkDocs.
 
 | File | Role |

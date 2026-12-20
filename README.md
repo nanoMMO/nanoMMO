@@ -10,7 +10,7 @@ To accomplish this, A.I. is used extensively throughout the development project,
   <a href="docs/networking.md">Explore the architecture</a> ·
   <a href="https://www.youtube.com/playlist?list=PLJcOiy0pkaG4">Watch the series</a> ·
   <a href="https://nanommo.nenuadrian.com">Website</a> ·
-  <a href="https://nenuadrian.github.io/nanoMMO/">Documentation</a> ·
+  <a href="https://nanommo.github.io/nanoMMO/">Documentation</a> ·
   <a href="docs/web.md#offline">Offline browser client</a>
 </p>
 
@@ -24,7 +24,7 @@ To accomplish this, A.I. is used extensively throughout the development project,
   <a href="https://github.com/nenuadrian/nanoMMO/actions/workflows/ci.yml"><img src="https://img.shields.io/github/check-runs/nenuadrian/nanoMMO/main?nameFilter=sanitize%20%28asan%29&amp;label=ASan%20%2B%20UBSan" alt="AddressSanitizer and UBSan"></a>
   <a href="https://github.com/nenuadrian/nanoMMO/actions/workflows/ci.yml"><img src="https://img.shields.io/github/check-runs/nenuadrian/nanoMMO/main?nameFilter=sanitize%20%28tsan%29&amp;label=TSan" alt="ThreadSanitizer"></a>
   <a href="https://github.com/nenuadrian/nanoMMO/actions/workflows/ci.yml"><img src="https://img.shields.io/github/check-runs/nenuadrian/nanoMMO/main?nameFilter=fuzz&amp;label=fuzzing" alt="Fuzzing"></a>
-  <a href="https://nenuadrian.github.io/nanoMMO/coverage/"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fnenuadrian.github.io%2FnanoMMO%2Fcoverage%2Fbadge.json" alt="Coverage"></a>
+  <a href="https://nanommo.github.io/nanoMMO/coverage/"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fnanommo.github.io%2FnanoMMO%2Fcoverage%2Fbadge.json" alt="Coverage"></a>
 </div>
 
 Long-term questions:

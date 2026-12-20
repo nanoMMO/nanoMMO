@@ -1,6 +1,6 @@
 site_name: nanoMMO
 site_description: An MMO built from scratch in C++, with its servers, its client and the engineering around them
-site_url: https://nenuadrian.github.io/nanoMMO/
+site_url: https://nanommo.github.io/nanoMMO/
 repo_name: nanoMMO
 repo_url: https://github.com/nenuadrian/nanoMMO
 edit_uri: edit/main/docs/
