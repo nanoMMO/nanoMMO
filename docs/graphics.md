@@ -354,8 +354,10 @@ A test checks that the build embeds `world.frag` as the file has it (`client/ren
 
 ## The loading screen
 
-A loading screen (`client/render/loading.h`) covers the world from entry, in the sky's colour, with the
-world's name and then the land's. Before it, the login screen froze while connecting and gates built
+A loading screen (`client/render/loading.h`) covers the world from entry, in the sky's colour, with
+nanoMMO and Loading under it drawn as a proclamation is (`Proclamation::DrawAt`), its letters rising in
+from when the cover went up and its gleam crossing them again 2.5 s apart while it stays
+(`kGleamEvery`). Before it, the login screen froze while connecting and gates built
 the new land mid-frame.
 
 - Entering a world and building a land each stall their frame, and wait until a frame of the cover
@@ -779,6 +781,11 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   turned off too. A fall of lava or ooze lights its cliff and its pool with a point light reaching
   12 m, and the rush of a fall is heard within 36 m of where it lands, as splashing and rain on
   water, or as louder lava with crackling.
+- The glowing crystals on a gate's pillars light its platform and the ground round it in their own
+  colour, the sky's where the gate goes, from one point light per gate 1.8 m under the middle of its
+  crystals, which reaches 9 m and shines 1.1 by day and up to 3.1 by night, with a slow pulse
+  (`CrystalLights`). Crystals within 8 m of each other count as one gate's, which keeps a gate to one
+  of the shader's eight lights.
 - Heat shimmers over lava. Before drawing its own colours, the sea's shader draws into an eight-bit
   heat frame that shares the frame's depth, writing which way and how much the air over each of its
   pixels bends, fading out past 25 m. The final pass moves where it reads the frame by up to 0.4% of the screen,

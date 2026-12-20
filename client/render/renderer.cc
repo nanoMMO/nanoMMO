@@ -67,6 +67,15 @@ constexpr float kShadowsFull = 0.25f;
 // holds, for the shadow map to take it in.
 constexpr float kFigureReach = 3.0f;
 
+// How bright a gate's crystals shine by day, and how much more by night, and
+// in metres, how far their light reaches, how far under them it is, and how
+// far apart one gate's crystals can be.
+constexpr float kCrystalShine = 1.1f;
+constexpr float kCrystalNight = 2.0f;
+constexpr float kCrystalReach = 9.0f;
+constexpr float kCrystalsDown = 1.8f;
+constexpr float kCrystalsApart = 8.0f;
+
 // A soft dark patch under a figure, dark in the middle and fading out at the
 // edge, with each corner on the ground, so it lies on a slope. It stands in
 // for the figure's shadow while the sun casts none, and sits it on the
@@ -198,6 +207,43 @@ void SetAtmosphere(Shader shader, const Atmosphere& atmosphere) {
                  atmosphere.sea_glow.data(), SHADER_UNIFORM_VEC3);
   SetShaderValue(shader, GetShaderLocation(shader, "lamplight"),
                  &atmosphere.lamplight, SHADER_UNIFORM_FLOAT);
+}
+
+// Where the glowing crystals of each gate light from, under the middle of
+// them, and their colour, from 0 to 1.
+std::vector<std::pair<Vector3, std::array<float, 3>>> CrystalLights(
+    const std::vector<Cube>& cubes) {
+  struct Gathered {
+    Vector3 first;
+    Vector3 sum;
+    std::array<float, 3> color;
+    int count;
+  };
+  std::vector<Gathered> gates;
+  for (const Cube& cube : cubes) {
+    if (cube.shape != Shape::kCrystal || cube.glow <= 0.0f) {
+      continue;
+    }
+    const auto gate = std::ranges::find_if(gates, [&](const Gathered& g) {
+      return Vector3Distance(g.first, cube.position) < kCrystalsApart;
+    });
+    const std::array<float, 3> color = {
+        cube.color.r / 255.0f, cube.color.g / 255.0f, cube.color.b / 255.0f};
+    if (gate == gates.end()) {
+      gates.push_back({cube.position, cube.position, color, 1});
+    } else {
+      gate->sum = Vector3Add(gate->sum, cube.position);
+      ++gate->count;
+    }
+  }
+  std::vector<std::pair<Vector3, std::array<float, 3>>> lights;
+  for (const Gathered& gate : gates) {
+    const Vector3 middle =
+        Vector3Scale(gate.sum, 1.0f / static_cast<float>(gate.count));
+    lights.emplace_back(Vector3{middle.x, middle.y - kCrystalsDown, middle.z},
+                        gate.color);
+  }
+  return lights;
 }
 
 // The point lights nearest the eye, as many as the shader takes.
@@ -693,6 +739,19 @@ void Renderer::Draw() const {
                           .color = {glow, 0.8f * glow, 0.6f * glow},
                           .reach = 7.0f});
       }
+    }
+    // A gate's crystals light its platform and the ground round it in their
+    // own colour, the sky's where the gate goes, more as night falls, with a
+    // slow pulse. Crystals a few metres apart are one gate's, which shares a
+    // light over its middle, so that a gate takes one of the shader's lights.
+    for (const auto& [at, color] : CrystalLights(cubes_)) {
+      const float shine =
+          (kCrystalShine + kCrystalNight * atmosphere.lamplight) *
+          (1.0f + 0.12f * std::sin(clock_ * 1.7f + at.x + at.z));
+      lights.push_back(
+          {.at = at,
+           .color = {shine * color[0], shine * color[1], shine * color[2]},
+           .reach = kCrystalReach});
     }
     // A fall of lava or ooze lights the cliff and the ground round its pool.
     if (fall_light_ && falls_) {

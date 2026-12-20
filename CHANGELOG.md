@@ -24,6 +24,10 @@ servers need this version together.
 - The merchant stands behind the market stall, facing over its counter, and the three heralds stand
   round the open watchtower at the north-west of the town, facing the square.
 - An NPC that teaches nothing and gives no quests opens a window with its lines.
+- The loading screen proclaims nanoMMO with Loading under it, in the same letters, where it showed
+  the world's name and then the land's, and its gleam comes round again while it stays up.
+- The crystals of a gate light its platform and the ground round it in their colour, softly by day
+  and more by night.
 
 ## 0.118.53 (2026-12-20)
 
