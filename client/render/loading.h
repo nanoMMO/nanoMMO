@@ -1,7 +1,6 @@
 #ifndef NANOMMO_CLIENT_RENDER_LOADING_H_
 #define NANOMMO_CLIENT_RENDER_LOADING_H_
 
-#include <array>
 #include <string>
 
 namespace nanommo {
@@ -58,11 +57,11 @@ class Loading {
   bool lift_asked_ = false;
 };
 
-/// Draws the cover over everything else, as much of it as cover says, in the
-/// sky's colour, with nanoMMO proclaimed in the middle and Loading under it,
-/// the cover shown seconds after it started to go up.
-void DrawLoadingScreen(float cover, const std::array<float, 3>& sky,
-                       float shown);
+/// Draws the cover over everything else, as much of it as cover says, the
+/// login screen's backdrop of embers rising through the dark, with nanoMMO
+/// proclaimed in the middle and Loading under it, the cover shown seconds
+/// after it started to go up.
+void DrawLoadingScreen(float cover, float shown);
 
 }  // namespace nanommo
 

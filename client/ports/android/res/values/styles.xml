@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Full screen into the short edges, where Android 13 would otherwise leave a
      black band by the camera cutout (Android 16 forces this for target 36). The
-     HUD keeps clear by the window insets (client/android/insets.cc). -->
+     HUD keeps clear by the window insets (client/ports/android/insets.cc). -->
 <resources>
   <style name="Game" parent="@android:style/Theme.NoTitleBar.Fullscreen">
     <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>

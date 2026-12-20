@@ -3,10 +3,10 @@
 #include <imgui.h>
 
 #include <algorithm>
-#include <array>
 
 #include "client/i18n/translations.h"
 #include "client/ui/proclamation.h"
+#include "client/ui/theme.h"
 
 namespace nanommo {
 
@@ -104,21 +104,17 @@ float Loading::clear() const {
   return 1.0f;
 }
 
-void DrawLoadingScreen(float cover, const std::array<float, 3>& sky,
-                       float shown) {
+void DrawLoadingScreen(float cover, float shown) {
   if (cover <= 0.0f) {
     return;
   }
   ImDrawList* draw = ImGui::GetForegroundDrawList();
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
-  const auto byte = [](float value) {
-    return static_cast<int>(std::clamp(value, 0.0f, 1.0f) * 255.0f);
-  };
-  draw->AddRectFilled(
-      {0.0f, 0.0f}, screen,
-      IM_COL32(byte(sky[0]), byte(sky[1]), byte(sky[2]), byte(cover)));
-  // The words stay a little longer than the sky behind them, and their gleam
-  // comes round while the cover stays up.
+  // The login screen's embers, rising on from where they were there.
+  DrawBackdrop(draw, screen, static_cast<float>(ImGui::GetTime()),
+               std::min(cover, 1.0f));
+  // The words stay a little longer than the backdrop behind them, and their
+  // gleam comes round while the cover stays up.
   Proclamation::DrawAt("nanoMMO", Tr("Loading"), Proclamation::Tone::kPlace,
                        shown, std::clamp(cover * 1.5f, 0.0f, 1.0f), kWordsAt,
                        kGleamEvery);

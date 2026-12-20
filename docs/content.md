@@ -47,7 +47,7 @@ tells a client its land by its place in the file, and the content checks that ea
 back and each dungeon a gate ([The world file](world.md#checks)). A new land takes an entry in the
 world file, with a biome of its own or one that another land has, its gates and a gate back from
 each land they lead to, the monsters and NPCs that stand in it, and its name translated in
-`client/po/ro.po`. Clients need the new world file, as it is in the content hash.
+`client/assets/po/ro.po`. Clients need the new world file, as it is in the content hash.
 
 ## Reading and checking
 

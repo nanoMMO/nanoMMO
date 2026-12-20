@@ -897,8 +897,8 @@ float Scatter(uint32_t seed) {
 
 }  // namespace
 
-void DrawBackdrop(ImDrawList* draw, ImVec2 size, float time) {
-  draw->AddRectFilled({0.0f, 0.0f}, size, colors::kNight);
+void DrawBackdrop(ImDrawList* draw, ImVec2 size, float time, float alpha) {
+  draw->AddRectFilled({0.0f, 0.0f}, size, Faded(colors::kNight, alpha));
   // Embers, each rising at its own pace, drifting, and flickering.
   constexpr int kEmbers = 90;
   for (int i = 0; i < kEmbers; ++i) {
@@ -912,11 +912,11 @@ void DrawBackdrop(ImDrawList* draw, ImVec2 size, float time) {
     // Brightest low down, gone by the top.
     const float flicker =
         0.6f + 0.4f * std::sin(time * 6.0f + static_cast<float>(i) * 1.7f);
-    const float alpha = (1.0f - rise) * flicker;
+    const float shown = (1.0f - rise) * flicker * alpha;
     const ImU32 color =
         Scatter(seed + 3) > 0.5f ? colors::kEmber : colors::kFlame;
-    draw->AddCircleFilled({x, y}, radius * 3.0f, Faded(color, 0.12f * alpha));
-    draw->AddCircleFilled({x, y}, radius, Faded(color, alpha));
+    draw->AddCircleFilled({x, y}, radius * 3.0f, Faded(color, 0.12f * shown));
+    draw->AddCircleFilled({x, y}, radius, Faded(color, shown));
   }
 }
 

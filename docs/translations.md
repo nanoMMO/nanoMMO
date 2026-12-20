@@ -18,7 +18,7 @@ hairstyles, builds and lands), login server errors and world chat lines, which a
 
 ## How it works
 
-Translations are gettext PO files in `client/po/`, the English template `nanommo.pot` and a file per
+Translations are gettext PO files in `client/assets/po/`, the English template `nanommo.pot` and a file per
 language such as `ro.po`. The build copies the folder next to the client, and the web build preloads
 it (see [The client in a browser](web.md)). The client parses them with its own reader, `Catalog`
 (`client/i18n/translations.h`), which handles contexts, plurals, multi-line strings, escapes and comments,
@@ -112,10 +112,10 @@ scripts/po.py check
 
 - `extract` collects strings passed to `Tr`, `TrN`, `TrLabel`, `N_` or a translating helper, sentences
   built with `Msg` or `MsgN` in `common/protocol/` and `server/`, the sentences of the emotes in
-  `data/emotes.txtpb`, and content names with a plural per item, and writes `client/po/nanommo.pot`
+  `data/emotes.txtpb`, and content names with a plural per item, and writes `client/assets/po/nanommo.pot`
   deterministically with source locations. A `// Translators:` comment above a call goes with its
   string, and on the servers says what fills the placeholders. A sentence shared by servers and client, such as "$0 gold", is one entry.
-- `update` merges the template into each `client/po/*.po` like gettext's `msgmerge`. A slightly
+- `update` merges the template into each `client/assets/po/*.po` like gettext's `msgmerge`. A slightly
   changed string keeps its old translation marked fuzzy, and removed strings stay at the end as
   obsolete in case they return.
 - Translate new strings by hand or in a PO editor such as Poedit. A fuzzy entry shows in English
@@ -135,7 +135,7 @@ scripts/po.py check
 
 ## Another language
 
-1. Copy `client/po/nanommo.pot` to `client/po/<code>.po`, with the language's code, such as `fr`, and in its
+1. Copy `client/assets/po/nanommo.pot` to `client/assets/po/<code>.po`, with the language's code, such as `fr`, and in its
    header, `Language:` the code, and `Plural-Forms:` the language's rule, from
    [gettext's list](https://www.gnu.org/software/gettext/manual/html_node/Plural-forms.html).
 2. Translate it, and run `scripts/po.py update` and `scripts/po.py check`.

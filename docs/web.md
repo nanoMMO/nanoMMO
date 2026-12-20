@@ -85,7 +85,7 @@ Emscripten 7.0.0 in the `emscripten/emsdk` image ([GitHub releases](releases.md#
 docker build --target web-package --output dist/web .
 ```
 
-The zip holds the page, module and data, a README, and `index.html` (`client/web/index.html`),
+The zip holds the page, module and data, a README, and `index.html` (`client/ports/web/index.html`),
 which opens the page with the gateway on the serving machine, `ws://` at port 8090 for an `http://`
 page and `wss://` at the same host and port for an `https://` page. Served from the machine running
 the release stack gateway (`deploy/compose.yaml`), the folder plays at `http://<its address>:8000`.
@@ -104,8 +104,8 @@ python3 -m http.server 8000 --bind 0.0.0.0
 | | On a computer | In a browser |
 |---|---|---|
 | The servers | `Servers` and `Connection`, over TLS, TCP and UDP | `WebSocketLink` through the gateway, worlds on the same stream, or offline with `LocalConnection` |
-| The page | A window | `client/web/shell.html` in place of Emscripten's, a canvas filling the window, scrolling off, which lets Space and the arrows reach the game |
-| Input | Keys and mouse | Those, and on touch screens fingers, touch controls, a phone layout and a page text bar in `client/web/library_nanommo.js` ([Phones](phones.md)) |
+| The page | A window | `client/ports/web/shell.html` in place of Emscripten's, a canvas filling the window, scrolling off, which lets Space and the arrows reach the game |
+| Input | Keys and mouse | Those, and on touch screens fingers, touch controls, a phone layout and a page text bar in `client/ports/web/library_nanommo.js` ([Phones](phones.md)) |
 | Drawing | OpenGL 3.3, GLSL 3.30 | WebGL 2, GLSL ES 3.00, with `LoadGlsl` adding each shader's version line and precisions |
 | The frame | Our loop, raylib waiting in `WindowShouldClose` | Asyncify turns that wait into a yield to the browser, which draws the page |
 | Files | Beside the program | Fonts, translations and models preloaded into the page file system at the same paths, with the content sealed in `/content.pack` ([The content pack](content.md#the-content-pack)) |

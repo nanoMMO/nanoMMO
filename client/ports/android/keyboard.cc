@@ -1,4 +1,4 @@
-#include "client/android/keyboard.h"
+#include "client/ports/android/keyboard.h"
 
 #include <android/input.h>
 #include <android/keycodes.h>
@@ -9,7 +9,7 @@
 #include <string>
 #include <utility>
 
-#include "client/android/activity.h"
+#include "client/ports/android/activity.h"
 
 namespace nanommo::android {
 

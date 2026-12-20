@@ -1,5 +1,5 @@
-#ifndef NANOMMO_CLIENT_ANDROID_INTENT_H_
-#define NANOMMO_CLIENT_ANDROID_INTENT_H_
+#ifndef NANOMMO_CLIENT_PORTS_ANDROID_INTENT_H_
+#define NANOMMO_CLIENT_PORTS_ANDROID_INTENT_H_
 
 #include <optional>
 #include <string>
@@ -16,4 +16,4 @@ bool BooleanExtra(const char* name);
 
 }  // namespace nanommo::android
 
-#endif  // NANOMMO_CLIENT_ANDROID_INTENT_H_
+#endif  // NANOMMO_CLIENT_PORTS_ANDROID_INTENT_H_

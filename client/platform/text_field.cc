@@ -15,7 +15,7 @@
 #ifdef __ANDROID__
 #include <raylib.h>
 
-#include "client/android/keyboard.h"
+#include "client/ports/android/keyboard.h"
 #include "client/platform/input.h"
 #include "client/platform/text_bar.h"
 #include "client/ui/safe_area.h"

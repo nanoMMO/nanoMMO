@@ -69,7 +69,7 @@ along the blade, and sparks, a glow and a slash where it lands.
 1. Add a `skills` entry with the next free id, its `level`, `cooldown_ms`, `effect` and `look`.
 2. Have a trainer teach it, by adding its id to the `teaches` of a kind of NPC in `npcs.txtpb`, or
    list it in `starting`.
-3. Run `scripts/po.py` for its name, and translate it in `client/po/ro.po`.
+3. Run `scripts/po.py` for its name, and translate it in `client/assets/po/ro.po`.
 
 The servers and the client refuse a file whose skills break these rules (`common/content/skills.cc`).
 

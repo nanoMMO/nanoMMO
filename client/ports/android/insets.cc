@@ -1,10 +1,10 @@
-#include "client/android/insets.h"
+#include "client/ports/android/insets.h"
 
 #include <jni.h>
 
 #include <algorithm>
 
-#include "client/android/activity.h"
+#include "client/ports/android/activity.h"
 
 namespace nanommo::android {
 

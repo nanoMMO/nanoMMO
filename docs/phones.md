@@ -77,7 +77,7 @@ The canvas goes under the notch, corners and home bar (`viewport-fit=cover`), an
 clear of them by the safe area (`client/ui/safe_area.h`). The client reads it from the padding of a
 probe, `#safe-area`, set to `env(safe-area-inset-*)`, at start-up, on resize and once a second,
 because the iPhone web view delivers insets a moment after the page starts. The Android app reads
-Android's insets (`client/android/insets.h`).
+Android's insets (`client/ports/android/insets.h`).
 
 The canvas has `touch-action: none`, page zoom is off, and the keyboard overlays the game
 (`interactive-widget=overlays-content`), which keeps the HUD in place while typing.
@@ -89,7 +89,7 @@ opens none. On a touch screen the seven text fields go through `TextField`
 (`client/platform/text_field.h`), whose ImGui field displays the text without taking keys and sends the page
 its position, password flag, hint and text per frame.
 
-The page side, `client/web/library_nanommo.js` (an Emscripten library), behaves as follows.
+The page side, `client/ports/web/library_nanommo.js` (an Emscripten library), behaves as follows.
 
 - A `touchend` listener on the canvas finds the field under the lifting finger and focuses the page
   text bar within that event, at the top of the screen above the keyboard, with the field text, hint
@@ -124,7 +124,7 @@ The [release zip](web.md#the-release-zip) has an `index.html` that fills in the 
 
 The iPhone app is the page in a full-screen `WKWebView`, built and signed from the command line
 without an Xcode project ([decision 61](decisions/0061-the-iphone-app-is-the-browsers-client-in-a-wkwebview-from-a-scheme-of-the-apps-own.md)).
-It is the four web build files plus about 150 lines of Swift in `client/ios/`, and it has run on
+It is the four web build files plus about 150 lines of Swift in `client/ports/ios/`, and it has run on
 the simulator.
 
 ### What it takes
@@ -146,13 +146,13 @@ its `bin` folder copied to the Mac, which then needs no Emscripten.
 ```bash
 cmake --preset protoc && cmake --build --preset protoc
 emcmake cmake --preset web && cmake --build --preset web
-client/ios/build.sh build-web/bin
+client/ports/ios/build.sh build-web/bin
 ```
 
-`client/ios/build.sh` compiles `client/ios/App.swift` with `xcrun -sdk iphonesimulator swiftc`
+`client/ports/ios/build.sh` compiles `client/ports/ios/App.swift` with `xcrun -sdk iphonesimulator swiftc`
 (Swift 6 language mode, arm64, iOS 17+), assembles `build-ios/Nanommo.app` by hand, and signs it ad
 hoc with `codesign --force --sign -`, as the simulator requires. The bundle holds the program, an
-`Info.plist` from `client/ios/Info.plist.in` with the version from `CMakeLists.txt`, and the web
+`Info.plist` from `client/ports/ios/Info.plist.in` with the version from `CMakeLists.txt`, and the web
 files in `web/`. It is 6.5 MB, of which the program is 116 KB.
 
 The `Info.plist` locks both landscape directions, declares UIKit scenes, and has an empty
@@ -171,7 +171,7 @@ xcrun simctl launch --console booted com.nenuadrian.nanommo
 start forwards to Swift, and these carry the client log. Offline, the page logs `in the Meadows`
 once loaded. Safari's Web Inspector attaches to the web view from its Develop menu.
 
-`client/ios/smoke.sh` installs the app, starts it offline and waits for `in the Meadows`, starts it
+`client/ports/ios/smoke.sh` installs the app, starts it offline and waits for `in the Meadows`, starts it
 against the gateway, and screenshots both. It runs by hand, since it needs a Mac with Xcode and CI
 builds in Docker on Linux.
 
@@ -237,11 +237,11 @@ the local network, giving the reason in `NSLocalNetworkUsageDescription`.
 | Fingers press buttons, and the stick doesn't show | The page isn't in touch mode | Add `?touch=1` |
 | A tap in a scripted browser isn't seen | raylib reads touches once a frame, and a touch that lands and lifts between frames is missed | Hold touches for 50 ms or more |
 | The keyboard doesn't come up | The bar was focused outside a tap, as from a script | Tap the field |
-| The HUD is under the notch | The page lacks `viewport-fit=cover` or `#safe-area` | Build the page from `client/web/shell.html` |
+| The HUD is under the notch | The page lacks `viewport-fit=cover` or `#safe-area` | Build the page from `client/ports/web/shell.html` |
 | The page zooms in as the bar is focused | The bar text is under 16 pixels | Keep `#text-bar`'s font at 16 pixels |
 | `ios build: ... has no nanommo_client.wasm` | The web build hasn't been made | `cmake --build --preset web`, or copy its `bin` folder |
 | `xcrun simctl runtime list` lists no iOS runtime | Xcode hasn't fetched one | `xcodebuild -downloadPlatform iOS -architectureVariant arm64` |
-| The app stops at `Loading…` | The page came by a file URL, or a file is missing from `web/` | Build with `client/ios/build.sh` |
+| The app stops at `Loading…` | The page came by a file URL, or a file is missing from `web/` | Build with `client/ports/ios/build.sh` |
 | `couldn't reach the gateway` in the app | The gateway or the tunnel to the Mac is down | `docker compose up -d gateway`, and `ssh -R 8090:localhost:8090 <the Mac>` from the stack's computer |
 | On the simulator, the bar opens with a strip in place of the keyboard | The Mac keyboard typed into the simulator, which iOS takes for a hardware keyboard | Type on the Mac keyboard |
 | `couldn't load /music/background.mp3` in the console | The music isn't in the web build | The game plays without it |

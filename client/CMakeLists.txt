@@ -56,12 +56,12 @@ if(EMSCRIPTEN)
 else()
   target_sources(nanommo_client_core PRIVATE net/authorities.cc net/connection.cc net/servers.cc)
 endif()
-# What's Android's own, behind android/. Its activity is the NDK's glue's,
+# What's Android's own, behind ports/android/. Its activity is the NDK's glue's,
 # which raylib compiles in and whose header is in the NDK.
 if(ANDROID)
   target_sources(nanommo_client_core PRIVATE
-    android/activity.cc android/insets.cc android/intent.cc android/keyboard.cc
-    android/log.cc
+    ports/android/activity.cc ports/android/insets.cc ports/android/intent.cc
+    ports/android/keyboard.cc ports/android/log.cc
   )
   target_include_directories(nanommo_client_core PRIVATE
     ${ANDROID_NDK}/sources/android/native_app_glue)
@@ -79,7 +79,7 @@ add_custom_target(nanommo_client_assets ALL
     ${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts
     ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/fonts
   COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
-    ${CMAKE_CURRENT_SOURCE_DIR}/po
+    ${CMAKE_CURRENT_SOURCE_DIR}/assets/po
     ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/po
   COMMAND ${CMAKE_COMMAND} -E make_directory
     ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/content
@@ -175,21 +175,21 @@ if(EMSCRIPTEN)
     -sUSE_GLFW=3 -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 -sFULL_ES3=1
     -sASYNCIFY -sASYNCIFY_STACK_SIZE=65536 -lwebsocket.js
     -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=1048576 ${preloads}
-    --shell-file ${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html
-    --js-library ${CMAKE_CURRENT_SOURCE_DIR}/web/library_nanommo.js
+    --shell-file ${CMAKE_CURRENT_SOURCE_DIR}/ports/web/shell.html
+    --js-library ${CMAKE_CURRENT_SOURCE_DIR}/ports/web/library_nanommo.js
   )
-  # The page around the canvas is the game's own (web/shell.html), with its
-  # side of the text fields (web/library_nanommo.js).
+  # The page around the canvas is the game's own (ports/web/shell.html), with its
+  # side of the text fields (ports/web/library_nanommo.js).
   set_property(TARGET nanommo_client APPEND PROPERTY
-    LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html
-    ${CMAKE_CURRENT_SOURCE_DIR}/web/library_nanommo.js)
+    LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/ports/web/shell.html
+    ${CMAKE_CURRENT_SOURCE_DIR}/ports/web/library_nanommo.js)
   # The sound player, the benchmark and the tests run on this machine.
   return()
 endif()
 
 # On Android the APK comes next, and the rest runs on this machine too.
 if(ANDROID)
-  add_subdirectory(android)
+  add_subdirectory(ports/android)
   return()
 endif()
 
@@ -250,7 +250,7 @@ target_link_libraries(nanommo_client_tests PRIVATE nanommo_client_core GTest::gt
 add_dependencies(nanommo_client_tests nanommo_client_assets)
 target_compile_definitions(nanommo_client_tests PRIVATE
   NANOMMO_CONTENT="${PROJECT_SOURCE_DIR}/data"
-  NANOMMO_PO="${CMAKE_CURRENT_SOURCE_DIR}/po"
+  NANOMMO_PO="${CMAKE_CURRENT_SOURCE_DIR}/assets/po"
   NANOMMO_SHADERS="${CMAKE_CURRENT_SOURCE_DIR}/shaders"
 )
 

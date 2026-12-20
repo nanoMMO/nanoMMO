@@ -1,4 +1,4 @@
-#include "client/android/activity.h"
+#include "client/ports/android/activity.h"
 
 #include <android_native_app_glue.h>
 #include <jni.h>

@@ -13,7 +13,7 @@
 #include "client/platform/touch.h"
 
 #ifdef __ANDROID__
-#include "client/android/keyboard.h"
+#include "client/ports/android/keyboard.h"
 #endif
 
 #ifdef __EMSCRIPTEN__

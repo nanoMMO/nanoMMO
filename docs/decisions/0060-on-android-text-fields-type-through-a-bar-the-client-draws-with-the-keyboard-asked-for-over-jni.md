@@ -18,7 +18,7 @@ where the text fields tell the page their places and a bar across the top takes 
 
 ## Decision
 
-- **JNI where the NDK has no call.** `client/android/` calls Java from the game's thread, with the
+- **JNI where the NDK has no call.** `client/ports/android/` calls Java from the game's thread, with the
   thread joined to Java's for the length of a call, since raylib joins and leaves around its own
   calls. The launching intent's extras, the keyboard, a key's character and the insets come this
   way, which keeps the APK free of Java of our own.
@@ -51,7 +51,7 @@ where the text fields tell the page their places and a bar across the top takes 
 
 - On the emulator the app logs in to the stack at 10.0.2.2 and plays over UDP, with the touch
   controls and a phone's layout clear of the cutout.
-- A call into Android's Java is written by hand over JNI in `client/android/`.
+- A call into Android's Java is written by hand over JNI in `client/ports/android/`.
 - The bar reads keys, which leaves letters that a keyboard sends as text, such as ș, ț or a swiped
   word, for a later episode, with a hidden gesture bar.
 - `scripts/android-smoke.sh` checks the APK by hand on an emulator, since CI builds the client for

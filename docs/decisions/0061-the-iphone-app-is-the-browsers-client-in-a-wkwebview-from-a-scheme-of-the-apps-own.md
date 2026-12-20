@@ -18,11 +18,11 @@ simulator.
 
 ## Decision
 
-- **The web build in a `WKWebView`.** `client/ios/App.swift` has one scene, with a window whose view
+- **The web build in a `WKWebView`.** `client/ports/ios/App.swift` has one scene, with a window whose view
   controller is a web view over the whole screen, on its side. The page, its module and its data are
   the web build's, so the client's C++ is the build that a browser plays.
-- **No Xcode project.** `client/ios/build.sh` compiles the Swift with `xcrun -sdk iphonesimulator
-  swiftc`, makes `Nanommo.app` by hand from the program, `client/ios/Info.plist.in` and the web
+- **No Xcode project.** `client/ports/ios/build.sh` compiles the Swift with `xcrun -sdk iphonesimulator
+  swiftc`, makes `Nanommo.app` by hand from the program, `client/ports/ios/Info.plist.in` and the web
   build's four files, and signs it ad hoc, which is what the simulator asks for.
 - **A scheme of the app's own.** A `WKURLSchemeHandler` serves the app's `web/` folder at
   `nanommo://game/`, with the type of each file, `application/wasm` for the module. A page loaded by a
@@ -53,7 +53,7 @@ simulator.
 - On the simulator the app plays offline in the Meadows and logs in through the gateway, with the
   HUD inside the safe area, the keyboard for the text bar, and the sound from the start.
 - A change to the page or to the client's C++ reaches the app with the next web build.
-- `client/ios/smoke.sh` checks the app by hand on a simulator, as it needs a Mac with Xcode.
+- `client/ports/ios/smoke.sh` checks the app by hand on a simulator, as it needs a Mac with Xcode.
 - A phone takes a team, a provisioning profile and a reason for reaching the local network, which
   this episode leaves for later.
 - On the simulator a swipe up from the bottom edge goes home at once. Deferring the system's edge

@@ -17,7 +17,7 @@
 #include "common/protocol/version.h"
 
 #ifdef __ANDROID__
-#include "client/android/log.h"
+#include "client/ports/android/log.h"
 #endif
 
 namespace {

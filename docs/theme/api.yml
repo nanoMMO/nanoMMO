@@ -118,7 +118,7 @@ sections:
         title: Windows, browsers and phones
         guide: phones.md
         intro: What the client needs from where it runs, from its window, its files and its arguments to touch screens, keyboards and Android.
-        headers: [client/platform/*, client/android/*]
+        headers: [client/platform/*, client/ports/android/*]
 
   - title: Tools
     summary: The bots that load the servers, the cheat that tests them and the cinema that films the game.

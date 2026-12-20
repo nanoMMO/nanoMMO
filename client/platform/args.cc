@@ -7,7 +7,7 @@
 #include <utility>
 
 #ifdef __ANDROID__
-#include "client/android/intent.h"
+#include "client/ports/android/intent.h"
 #endif
 
 namespace nanommo {

@@ -51,7 +51,7 @@ toolchain file in `build-android`, ending with `build-android/bin/nanommo.apk`.
 
 ## What's in the APK
 
-`client/android/CMakeLists.txt` packs the APK in Gradle's steps with the SDK build tools.
+`client/ports/android/CMakeLists.txt` packs the APK in Gradle's steps with the SDK build tools.
 
 | Tool | Does |
 |---|---|
@@ -61,7 +61,7 @@ toolchain file in `build-android`, ending with `build-android/bin/nanommo.apk`.
 | `zipalign` | Aligns stored files on four bytes, before signing |
 | `apksigner` | Signs with the debug key, `~/.android/debug.keystore`, created at configure time if missing. The signature is in the v2 and v3 schemes, in an archive block that `unzip -l` omits, beside the three older JAR files under `META-INF`. `apksigner verify --verbose` reports v3 verified and false for the others |
 
-The manifest (`client/android/AndroidManifest.xml.in`) names `NativeActivity` with
+The manifest (`client/ports/android/AndroidManifest.xml.in`) names `NativeActivity` with
 `android:hasCode="false"`, since all code is in the library, and asks for the internet, OpenGL ES
 3.0, landscape in both directions and Android 10 (API 29) or newer. The version name is the
 project's, and the version code is major × 1,000,000 + minor × 1,000 + patch (113000 for 0.113.0).
@@ -102,7 +102,7 @@ adb logcat -s nanommo
 ```
 
 The desktop command-line arguments become launch intent extras (`client/platform/args.h`,
-`client/android/intent.h`).
+`client/ports/android/intent.h`).
 
 | Extra | On a computer | Sets |
 |---|---|---|
@@ -155,16 +155,16 @@ emulator, on arm64 images of Android 13 and 16.
 |---|---|---|
 | The program | An executable with `main` | `libmain.so`, loaded by `NativeActivity`, with raylib's `android_main` calling our `main` |
 | Arguments | The command line | Launch intent extras |
-| The log | Standard output and error | Android's log, via `client/android/log.h` |
+| The log | Standard output and error | Android's log, via `client/ports/android/log.h` |
 | Drawing | OpenGL 3.3, GLSL 3.30 | OpenGL ES 3.0, GLSL ES 3.00 via `LoadGlsl`, as in a browser |
 | The window | 1280 by 720, resizable | The whole display in pixels, 2400 by 1080 on a Pixel 6 |
 | Sizes | A point is a pixel | `PixelsPerPoint()` is display density over 160 (2.625 on a Pixel 6), scaling the interface, touch controls and tap/drag distances |
 | Files | Beside the program | APK assets at the same paths, which raylib's `fopen` reads for relative paths. `AppFolder()` is empty and `Readable()` asks `fopen` (`client/platform/files.h`) |
 | The settings | The user settings folder | `files/settings.txtpb` in the app folder |
 | Input | Keys and mouse | Fingers, with touch controls and the phone layout from the start |
-| Typing | The keyboard | A bar at the top (`client/platform/text_bar.h`) opened by a tap on a field, with Android's keyboard shown through `InputMethodManager` over JNI. Our handler in front of raylib's maps keys to characters with `KeyCharacterMap` (`client/android/keyboard.h`) |
+| Typing | The keyboard | A bar at the top (`client/platform/text_bar.h`) opened by a tap on a field, with Android's keyboard shown through `InputMethodManager` over JNI. Our handler in front of raylib's maps keys to characters with `KeyCharacterMap` (`client/ports/android/keyboard.h`) |
 | Escape | The Escape key | Back, which hides the keyboard, then closes the bar, then acts as Escape |
-| The safe area | The whole window | The display inside Android's insets (cutout and visible bars), reread once a second because Android reports little when a phone turns end over end (`client/android/insets.h`) |
+| The safe area | The whole window | The display inside Android's insets (cutout and visible bars), reread once a second because Android reports little when a phone turns end over end (`client/ports/android/insets.h`) |
 | A texture read back | In its own format | As RGBA bytes, as in a browser (`FBO_READ_TEXTURE_AS_RGBA`) |
 | Music and weather sound effects | In `client/assets` when present | Left out, with weather sounds synthesised |
 

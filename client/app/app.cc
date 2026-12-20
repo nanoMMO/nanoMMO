@@ -218,16 +218,7 @@ void App::Draw() {
 }
 
 void App::DrawLoading() {
-  // nanoMMO in the sky of the land we're going to, once our world says
-  // which, and of the one we're in until then.
-  const Link* connection = session_.connection();
-  int arriving = land_;
-  if (connection != nullptr && connection->world().you() != 0) {
-    const uint32_t shown = connection->world().land();
-    arriving = shown < Lands().size() ? static_cast<int>(shown) : 0;
-  }
-  DrawLoadingScreen(loading_.cover(), LookOf(arriving).atmosphere.sky,
-                    loading_.shown());
+  DrawLoadingScreen(loading_.cover(), loading_.shown());
 }
 
 void App::Reload(Reloaded reloaded) {

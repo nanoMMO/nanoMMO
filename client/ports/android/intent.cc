@@ -1,11 +1,11 @@
-#include "client/android/intent.h"
+#include "client/ports/android/intent.h"
 
 #include <jni.h>
 
 #include <optional>
 #include <string>
 
-#include "client/android/activity.h"
+#include "client/ports/android/activity.h"
 
 namespace nanommo::android {
 

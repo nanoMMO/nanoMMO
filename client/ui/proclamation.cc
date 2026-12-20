@@ -17,10 +17,9 @@ namespace nanommo {
 namespace {
 
 // In seconds after the start, when the rule starts to draw itself out and how
-// long it takes, and how long the gleam takes to cross the title.
+// long it takes.
 constexpr double kRuleFrom = 0.15;
 constexpr double kRuleTakes = 0.8;
-constexpr double kGleamTakes = Proclamation::kGleamTakes;
 
 // In points, the sizes of the title and of the line under it.
 constexpr float kTitleSize = 84.0f;

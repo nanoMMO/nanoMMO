@@ -21,7 +21,7 @@ of the episodes that take it to the servers the way a computer's client goes.
 - **The same C++, built with the NDK.** `NANOMMO_CLIENT_ONLY` builds the client alone, and the
   `android` preset compiles it with the NDK's toolchain file and raylib's Android platform into
   `libmain.so`, which Android's own `NativeActivity` loads. Our `main` runs as it is, and what
-  differs sits behind `__ANDROID__` in a few files and in `client/android/`.
+  differs sits behind `__ANDROID__` in a few files and in `client/ports/android/`.
 - **An APK without Gradle.** A CMake target runs `aapt2`, `zip`, `zipalign` and `apksigner` from the
   SDK's build tools, with a manifest that says `android:hasCode="false"`, and signs with Android's
   debug key.

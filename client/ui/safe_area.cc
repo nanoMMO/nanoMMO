@@ -3,7 +3,7 @@
 #include <raylib.h>
 
 #ifdef __ANDROID__
-#include "client/android/insets.h"
+#include "client/ports/android/insets.h"
 #endif
 
 #ifdef __EMSCRIPTEN__

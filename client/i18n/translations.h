@@ -16,7 +16,7 @@ namespace nanommo {
 
 /// How a language picks a plural form by the count, from a PO file's
 /// Plural-Forms, a C expression of n with ?:, ||, &&, the comparisons, %,
-/// numbers and brackets, as in client/po/ro.po.
+/// numbers and brackets, as in client/assets/po/ro.po.
 class PluralRule {
  public:
   /// English's: one form for 1, and the other for any other count.

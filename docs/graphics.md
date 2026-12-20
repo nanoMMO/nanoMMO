@@ -354,7 +354,8 @@ A test checks that the build embeds `world.frag` as the file has it (`client/ren
 
 ## The loading screen
 
-A loading screen (`client/render/loading.h`) covers the world from entry, in the sky's colour, with
+A loading screen (`client/render/loading.h`) covers the world from entry, with the login screen's backdrop of embers
+rising through the dark (`DrawBackdrop`), carrying on from where they were there, and
 nanoMMO and Loading under it drawn as a proclamation is (`Proclamation::DrawAt`), its letters rising in
 from when the cover went up and its gleam crossing them again 2.5 s apart while it stays
 (`kGleamEvery`). Before it, the login screen froze while connecting and gates built

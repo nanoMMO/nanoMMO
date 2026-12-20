@@ -91,7 +91,7 @@ which gives it 2.6 m of reach.
 3. Put it where players get it, as `loot` of a kind of monster (`monsters.txtpb`), a quest reward
    (`quests.txtpb`), a recipe output (`recipes.txtpb`) or the `starting` kit.
 4. Run `scripts/po.py` to add its name and plural to the translations, and translate them in
-   `client/po/ro.po`.
+   `client/assets/po/ro.po`.
 
 The servers and the client refuse a file whose items break these rules, with the item's name in
 the error (`common/content/items.cc`).

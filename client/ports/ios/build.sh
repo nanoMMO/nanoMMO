@@ -1,12 +1,12 @@
 #!/bin/sh
 # Builds the iPhone simulator app, signed ad hoc and without an Xcode project,
-# from client/ios/App.swift and the four files of a web build (cmake --build
+# from client/ports/ios/App.swift and the four files of a web build (cmake --build
 # --preset web), on a Mac with Xcode.
 set -eu
 
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../../.."
 if [ $# -lt 1 ]; then
-  echo "usage: client/ios/build.sh <the web build's bin folder> [folder]" >&2
+  echo "usage: client/ports/ios/build.sh <the web build's bin folder> [folder]" >&2
   exit 2
 fi
 web=$1
@@ -27,9 +27,9 @@ rm -rf "$app"
 mkdir -p "$app/web"
 xcrun -sdk iphonesimulator swiftc -parse-as-library -swift-version 6 -O \
   -target "arm64-apple-ios$minimum-simulator" \
-  client/ios/App.swift -o "$app/Nanommo"
+  client/ports/ios/App.swift -o "$app/Nanommo"
 sed -e "s/@VERSION@/$version/g" -e "s/@MINIMUM_OS@/$minimum/g" \
-  client/ios/Info.plist.in > "$app/Info.plist"
+  client/ports/ios/Info.plist.in > "$app/Info.plist"
 for file in nanommo_client.html nanommo_client.js nanommo_client.wasm nanommo_client.data; do
   cp "$web/$file" "$app/web/"
 done

@@ -4,7 +4,7 @@
 # screenshots both. Run by hand after build.sh.
 set -eu
 
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../../.."
 out=${1:-build-ios/smoke}
 gateway=${2:-ws://localhost:8090}
 app=build-ios/Nanommo.app
@@ -43,7 +43,7 @@ start() {
 }
 
 if [ ! -d "$app" ]; then
-  fail "there's no $app yet, which client/ios/build.sh makes"
+  fail "there's no $app yet, which client/ports/ios/build.sh makes"
 fi
 if [ "$device" != booted ]; then
   xcrun simctl bootstatus "$device" -b > /dev/null || fail "$device didn't boot"

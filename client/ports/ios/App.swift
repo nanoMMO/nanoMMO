@@ -1,6 +1,6 @@
 // The browser's client as an iPhone app. A WKWebView covers the screen and
 // plays the game's page, which the web build made, from the app's own web/
-// folder (client/ios/build.sh puts it there).
+// folder (client/ports/ios/build.sh puts it there).
 import UIKit
 import WebKit
 

@@ -22,7 +22,7 @@
 #include "google/protobuf/text_format.h"
 
 #ifdef __ANDROID__
-#include "client/android/activity.h"
+#include "client/ports/android/activity.h"
 #endif
 
 namespace nanommo {
