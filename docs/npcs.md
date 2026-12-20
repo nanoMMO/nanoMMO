@@ -13,7 +13,7 @@ ground isn't walkable, which another world seed can cause.
 | 5 | Storyteller | Meadows (opposite the guard) and Ashlands | tells stories ([The storyteller](ai/storyteller.md)) |
 | 6 | Trainer | Meadows and Ashlands, a few steps from the start | teaches skills ([Learning skills](gameplay.md#learning-skills)) |
 | 7–9 | Herald of Concordia, Fortuna, Victoria | Meadows, round the open watchtower at the north-west of the town | swears players to a faction and sends its own to Campus Martius while it's open ([Factions](gameplay.md#factions)) |
-| 10 | Gate Guard | Meadows, two at each of the town's four ways in | keeps the gate, with a line to say |
+| 10 | Gate Guard | Meadows, two just outside each of the town's four ways in | keeps the gate, with a line to say |
 
 Campus Martius has no NPCs. The client draws an NPC name in green under the pointer, or always with
 NPCs on in the settings, and the mark of a quest for you either way.
@@ -48,8 +48,12 @@ Cloth Trousers and Leather Boots (items 8, 9 and 11) with the Sword in hand.
 
 In the Meadows, the guard, the healer, the storyteller and the trainer stand within ten metres of
 where players start. The merchant stands behind the market stall, facing over its counter, the heralds
-stand round the open watchtower, and the gate guards stand 2.5 m inside the palisade, either side of
-each way in, facing out along the road.
+stand round the open watchtower, and the gate guards stand 1.5 m outside the palisade, beside the
+posts 4 m either side of each way in, facing out along the road. A spawn with a `way` stands by where
+the wall crosses that way, which a world's seed moves, with `x` across the way to the right looking
+out, `z` out from the wall and a `yaw` of 0 facing out (`PlaceOf` in `server/world/npcs.cc`). The
+content check leaves those out of its check for buildings, and the server leaves one out where its
+ground isn't walkable, as it does other NPCs.
 
 ```protobuf
 --8<-- "data/npcs.txtpb:meadows"

@@ -45,11 +45,24 @@ message Kind {
 // Where an NPC stands, in metres from the middle of its land, and which way
 // it faces, in radians.
 message Spawn {
+  // One of the town's ways in, where an NPC can stand by the wall, which a
+  // world's seed moves.
+  enum Way {
+    // From the middle of the land.
+    NONE = 0;
+    NORTH = 1;
+    EAST = 2;
+    SOUTH = 3;
+    WEST = 4;
+  }
   uint32 kind = 1;
   string land = 2;
   float x = 3;
   float z = 4;
   float yaw = 5;
+  // At a way in, x is across the way, to the right looking out, z is out
+  // from where the wall crosses it, and a yaw of 0 faces out along the way.
+  Way way = 6;
 }
 
 message Npcs {

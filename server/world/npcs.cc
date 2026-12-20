@@ -1,10 +1,40 @@
 #include "server/world/npcs.h"
 
+#include <cmath>
 #include <iostream>
+#include <numbers>
+#include <utility>
+#include <vector>
 
 #include "common/terrain/lands.h"
 
 namespace nanommo {
+
+NpcPlace PlaceOf(const Terrain& terrain, const npcs::Spawn& spawn) {
+  if (spawn.way() == npcs::Spawn::NONE) {
+    return {.x = spawn.x(), .z = spawn.z(), .yaw = spawn.yaw()};
+  }
+  // As a building at a way in is placed: out the way, and across it to the
+  // right, looking out. Facing out is a yaw of pi less the way's turn.
+  const int way = static_cast<int>(spawn.way()) - 1;
+  const float turn = std::numbers::pi_v<float> / 2.0f * static_cast<float>(way);
+  const Place wall = terrain.WayIn(way);
+  return {.x = wall.x + spawn.x() * std::cos(turn) + spawn.z() * std::sin(turn),
+          .z = wall.z + spawn.x() * std::sin(turn) - spawn.z() * std::cos(turn),
+          .yaw = std::numbers::pi_v<float> - turn + spawn.yaw()};
+}
+
+void LightFires(World& land, int index, const world::World& world) {
+  std::vector<Position> fires;
+  if (index < world.lands_size()) {
+    for (const world::Place& fire : world.lands(index).town().campfires()) {
+      if (land.terrain().Walkable(fire.x(), fire.z())) {
+        fires.push_back({.x = fire.x(), .z = fire.z()});
+      }
+    }
+  }
+  land.SetFires(std::move(fires));
+}
 
 void SpawnNpcs(World& land, int index, const NpcTable& table) {
   for (const npcs::Spawn& spawn : table.spawns) {
@@ -12,17 +42,18 @@ void SpawnNpcs(World& land, int index, const NpcTable& table) {
       continue;
     }
     const npcs::Kind& kind = table.kinds.at(spawn.kind());
+    const NpcPlace place = PlaceOf(land.terrain(), spawn);
     // A seed of its own can put the sea or a tree where the table says.
-    if (!land.terrain().Walkable(spawn.x(), spawn.z())) {
-      std::cerr << "no " << kind.name() << " at " << spawn.x() << ", "
-                << spawn.z() << ": the ground isn't walkable there\n";
+    if (!land.terrain().Walkable(place.x, place.z)) {
+      std::cerr << "no " << kind.name() << " at " << place.x << ", " << place.z
+                << ": the ground isn't walkable there\n";
       continue;
     }
     land.Spawn(Npc{.name = kind.name(),
                    .kind = kind.id(),
-                   .x = spawn.x(),
-                   .z = spawn.z(),
-                   .yaw = spawn.yaw(),
+                   .x = place.x,
+                   .z = place.z,
+                   .yaw = place.yaw,
                    .talks = kind.talks(),
                    .teaches = {kind.teaches().begin(), kind.teaches().end()}});
   }

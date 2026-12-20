@@ -138,7 +138,12 @@ absl::Status CheckContent(const Content& content) {
     }
   }
   // An NPC stands clear of its town's buildings, where players can reach it.
+  // One at a way in stands by the wall, where the seed puts it, which the
+  // server checks is walkable as it spawns it.
   for (const npcs::Spawn& spawn : content.npcs.spawns) {
+    if (spawn.way() != npcs::Spawn::NONE) {
+      continue;
+    }
     for (int land = 0; land < content.world.lands_size(); ++land) {
       if (content.world.lands(land).name() == spawn.land() &&
           NearABuilding(LandOf(content.world, land).town(), spawn.x(),

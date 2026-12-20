@@ -153,16 +153,16 @@ spawns { kind: 6 land: "Meadows" x: -2.5 z: -3 yaw: 0.69 }
 spawns { kind: 7 land: "Meadows" x: -15.25 z: -9.2 yaw: 0.32 }
 spawns { kind: 8 land: "Meadows" x: -13.7 z: -10.3 yaw: 0.92 }
 spawns { kind: 9 land: "Meadows" x: -13.05 z: -12.1 yaw: 1.52 }
-# Two gate guards at each of the four ways in, either side of the way,
-# 2.5 m inside the palisade, facing out along the road.
-spawns { kind: 10 land: "Meadows" x: -4 z: -25.3 yaw: 3.14 }
-spawns { kind: 10 land: "Meadows" x: 4 z: -25.3 yaw: 3.14 }
-spawns { kind: 10 land: "Meadows" x: 24.8 z: -4 yaw: 1.57 }
-spawns { kind: 10 land: "Meadows" x: 24.8 z: 4 yaw: 1.57 }
-spawns { kind: 10 land: "Meadows" x: -4 z: 24.7 yaw: 0 }
-spawns { kind: 10 land: "Meadows" x: 4 z: 24.7 yaw: 0 }
-spawns { kind: 10 land: "Meadows" x: -26.3 z: -4 yaw: -1.57 }
-spawns { kind: 10 land: "Meadows" x: -26.3 z: 4 yaw: -1.57 }
+# Two gate guards at each of the four ways in, just outside the palisade,
+# beside the posts either side of the way, facing out along the road.
+spawns { kind: 10 land: "Meadows" way: NORTH x: -4 z: 1.5 }
+spawns { kind: 10 land: "Meadows" way: NORTH x: 4 z: 1.5 }
+spawns { kind: 10 land: "Meadows" way: EAST x: -4 z: 1.5 }
+spawns { kind: 10 land: "Meadows" way: EAST x: 4 z: 1.5 }
+spawns { kind: 10 land: "Meadows" way: SOUTH x: -4 z: 1.5 }
+spawns { kind: 10 land: "Meadows" way: SOUTH x: 4 z: 1.5 }
+spawns { kind: 10 land: "Meadows" way: WEST x: -4 z: 1.5 }
+spawns { kind: 10 land: "Meadows" way: WEST x: 4 z: 1.5 }
 # --8<-- [end:meadows]
 spawns { kind: 4 land: "Ashlands" x: 3.2 z: -5.6 yaw: 0 }
 spawns { kind: 5 land: "Ashlands" x: -3.2 z: -5.6 yaw: 0 }
