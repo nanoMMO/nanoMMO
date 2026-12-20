@@ -197,3 +197,14 @@ TEST(Theme, FadesAPanelClickedAndLeftWithAPaneInIt) {
   nanommo::SetFaded(1.0f);
   ImGui::DestroyContext();
 }
+
+TEST(Theme, PutsTooltipsClearOfThePointerAtEachScale) {
+  // ImGui puts a tooltip 16 by 10 times this from the mouse, which scaling
+  // once rounded down to nothing, under the pointer.
+  ImGuiContext* context = ImGui::CreateContext();
+  for (const float scale : {0.75f, 1.0f, 2.0f}) {
+    nanommo::ApplyTheme(scale);
+    EXPECT_GE(ImGui::GetStyle().MouseCursorScale, 1.5f) << scale;
+  }
+  ImGui::DestroyContext(context);
+}

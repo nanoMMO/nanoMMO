@@ -409,6 +409,10 @@ Alegreya Sans. Letters Cinzel lacks, such as ș, ț and ă, come from Alegreya S
   the whole holds for 2.6 s (`kHold`), then drifts up and fades over 0.9 s (`kFade`). The land is
   proclaimed once the loading screen starts to lift, and the level when the one sent with our name
   goes up.
+- A tooltip goes 16 points right of the mouse and 10 below, times the interface scale, at 1.5
+  times the least (`MouseCursorScale`), which keeps it clear of the pointer. ImGui's
+  `ScaleAllSizes` rounds that multiple down, which under a scale of one put tooltips under the
+  pointer.
 - Escape closes the topmost window (settings, menu, map, help, quests, another player's window, bag,
   crafting, guild, character), then drops the picked target, then opens the menu. O toggles the
   settings (Interface, Sound, Graphics, Keys), and H the help, whose keys page comes from the

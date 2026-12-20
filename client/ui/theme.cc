@@ -212,6 +212,10 @@ void ApplyTheme(float at) {
   style.InputTextCursorSize = std::max(style.InputTextCursorSize, 1.0f);
   style.PopupBorderSize = std::max(style.PopupBorderSize, 1.0f);
   style.SeparatorTextBorderSize = std::max(style.SeparatorTextBorderSize, 1.0f);
+  // A tooltip goes this many times 16 points right of the mouse and 10 below,
+  // which ScaleAllSizes rounds down to nothing under a scale of one, putting
+  // it under the pointer, which is as big at each scale.
+  style.MouseCursorScale = std::max(at, 1.5f);
   style.FontSizeBase = kTextSize;
   style.FontScaleMain = at;
   ImGui::GetStyle() = style;
