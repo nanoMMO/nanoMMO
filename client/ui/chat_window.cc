@@ -924,8 +924,9 @@ void ChatWindow::Tabs(const std::deque<protocol::Chat>& lines) {
     // How many came since it was shown, from the newest back.
     std::size_t unread = 0;
     if (tab != tab_) {
+      const std::optional<protocol::Chat>& seen = tab_seen_[index];
       for (const protocol::Chat& line : std::views::reverse(lines)) {
-        if (tab_seen_[index] && Same(line, *tab_seen_[index])) {
+        if (seen && Same(line, *seen)) {
           break;
         }
         unread += InTab(line, tab, events_) ? 1 : 0;
