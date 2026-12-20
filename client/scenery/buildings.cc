@@ -12,6 +12,8 @@
 #include <utility>
 #include <vector>
 
+#include "client/scenery/firs.h"
+#include "client/scenery/trees.h"
 #include "common/content/buildings.h"
 
 namespace nanommo {
@@ -53,22 +55,6 @@ void AddSector(std::vector<Face>& faces, const Frame& frame, float from,
         frame.At(inner * std::cos(to), y, inner * std::sin(to))};
   };
   AddSolid(faces, ring(low), ring(high), sides, top);
-}
-
-// A small round thing, such as an apple, as eight faces.
-void AddKnob(std::vector<Face>& faces, Vector3 at, float radius, Color color) {
-  const std::array<Vector3, 6> tips = {
-      Vector3{at.x + radius, at.y, at.z}, Vector3{at.x - radius, at.y, at.z},
-      Vector3{at.x, at.y + radius, at.z}, Vector3{at.x, at.y - radius, at.z},
-      Vector3{at.x, at.y, at.z + radius}, Vector3{at.x, at.y, at.z - radius}};
-  for (const int x : {0, 1}) {
-    for (const int y : {2, 3}) {
-      for (const int z : {4, 5}) {
-        AddFacing(faces, tips[x], tips[y], tips[z], at,
-                  Shade(color, y == 2 ? 1.06f : 0.86f));
-      }
-    }
-  }
 }
 
 // A thin board between corners that face both ways, such as cloth.
@@ -1077,169 +1063,31 @@ void AddStall(std::vector<Face>& faces, const Placed& placed) {
   }
 }
 
-// The alphas that mark a bulb, which the world's shader lights in its own
-// colour and twinkles, a star, which it lights steadily, and needles and
-// bark, which it gives a rim of light, as it does a tree's.
-constexpr unsigned char kBulb = 250;
-constexpr unsigned char kStarlit = 249;
-constexpr unsigned char kNeedles = 252;
-constexpr unsigned char kBark = 253;
-
-// A bulb, as eight faces of one colour, whose last bits differ from the next
-// bulb's, which sets it twinkling out of step with it.
-void AddBulb(std::vector<Face>& faces, Vector3 at, float radius, Color color,
-             int index) {
-  const auto nudge = [](unsigned char channel, int by) {
-    return static_cast<unsigned char>(std::clamp(channel + by, 0, 255));
-  };
-  const Color own = {nudge(color.r, index % 5 - 2),
-                     nudge(color.g, (index / 5) % 5 - 2),
-                     nudge(color.b, (index / 25) % 5 - 2), kBulb};
-  const std::array<Vector3, 6> tips = {
-      Vector3{at.x + radius, at.y, at.z},
-      Vector3{at.x - radius, at.y, at.z},
-      Vector3{at.x, at.y + radius * 1.3f, at.z},
-      Vector3{at.x, at.y - radius * 1.3f, at.z},
-      Vector3{at.x, at.y, at.z + radius},
-      Vector3{at.x, at.y, at.z - radius}};
-  for (const int x : {0, 1}) {
-    for (const int y : {2, 3}) {
-      for (const int z : {4, 5}) {
-        AddFacing(faces, tips[x], tips[y], tips[z], at, own);
-      }
-    }
-  }
-}
-
-// A star of five points, `radius` to its points, in the plane of `across`
-// and up, with a ridge from its middle out to each point on both sides.
-void AddStar(std::vector<Face>& faces, Vector3 middle, Vector3 across,
-             Vector3 out, float radius, Color color) {
-  std::array<Vector3, 10> outline{};
-  for (std::size_t k = 0; k < outline.size(); ++k) {
-    const float angle = kPi / 2.0f + kPi * static_cast<float>(k) / 5.0f;
-    const float reach = k % 2 == 0 ? radius : radius * 0.42f;
-    outline[k] = Vector3Add(
-        middle, Vector3Add(Vector3Scale(across, std::cos(angle) * reach),
-                           Vector3{0.0f, std::sin(angle) * reach, 0.0f}));
-  }
-  for (const float side : {1.0f, -1.0f}) {
-    const Vector3 peak =
-        Vector3Add(middle, Vector3Scale(out, side * radius * 0.28f));
-    for (std::size_t k = 0; k < outline.size(); ++k) {
-      AddFacing(faces, outline[k], outline[(k + 1) % outline.size()], peak,
-                middle, color);
-    }
-  }
-}
-
-// How high the tips of a Christmas tree's lowest boughs are, and how tall
-// each tier is, which the tiers overlap by.
-constexpr float kLowestBoughs = 0.7f;
-
-float TierHeight(const world::ChristmasTree& tree) {
-  return (tree.height() - kLowestBoughs) /
-         (0.9f * static_cast<float>(tree.tiers()) + 0.8f);
-}
-
-void AddChristmasTree(std::vector<Face>& faces, const Placed& placed) {
-  const world::ChristmasTree& tree = placed.building.christmas_tree();
-  const Frame& frame = placed.frame;
+// A tree planted in the town, a fir or a broad-leaved tree, which gives
+// where its decorations go.
+Dressing AddTree(std::vector<Face>& faces, const Placed& placed) {
+  const world::Tree& tree = placed.building.tree();
   const uint32_t seed = 900u + static_cast<uint32_t>(placed.index);
-  const int tiers = static_cast<int>(tree.tiers());
-  const int boughs = static_cast<int>(tree.boughs());
-  const float tier = TierHeight(tree);
-  const Color needles = ColorOf(tree.needles(), kNeedles);
-  const Color star = ColorOf(tree.star(), kStarlit);
-  AddSolid(faces,
-           Around(frame, {0.0f, placed.foot - 0.2f, 0.0f}, 0.24f, 7, 0.0f),
-           Around(frame, {0.0f, kLowestBoughs + tier, 0.0f}, 0.16f, 7, 0.0f),
-           ColorOf(tree.trunk(), kBark), ColorOf(tree.trunk(), kBark));
-  int bulb = 0;
-  int bauble = 0;
-  for (int i = 0; i < tiers; ++i) {
-    // Each tier narrower than the one under it, a little higher than the
-    // last overlaps it, and turned half a bough from it.
-    const float share = static_cast<float>(i) / static_cast<float>(tiers);
-    const float reach = tree.radius() * (1.0f - 0.8f * share);
-    const float rim = kLowestBoughs + 0.9f * tier * static_cast<float>(i);
-    const float apex = i + 1 == tiers ? tree.height() : rim + 1.7f * tier;
-    const float turn = kPi / static_cast<float>(boughs) *
-                       (static_cast<float>(i % 2) + 0.3f * Roll(seed, i, 0));
-    // The boughs' tips droop, and between them the edge comes in and up.
-    std::vector<Vector3> edge;
-    for (int k = 0; k < 2 * boughs; ++k) {
-      const float angle =
-          turn + kPi * static_cast<float>(k) / static_cast<float>(boughs);
-      const bool tip = k % 2 == 0;
-      const float out =
-          reach * (tip ? 1.0f - 0.08f * Roll(seed, i * 40 + k, 1) : 0.68f);
-      const float y = tip ? rim - 0.15f * tier : rim + 0.22f * tier;
-      edge.push_back(frame.At(out * std::cos(angle), y, out * std::sin(angle)));
-    }
-    const Vector3 top = frame.At(0.0f, apex, 0.0f);
-    const Vector3 inside = frame.At(0.0f, rim, 0.0f);
-    const Vector3 under = frame.At(0.0f, rim + 0.38f * tier, 0.0f);
-    const float tint = 0.96f + 0.08f * Roll(seed, i, 2);
-    for (std::size_t k = 0; k < edge.size(); ++k) {
-      const Vector3& from = edge[k];
-      const Vector3& to = edge[(k + 1) % edge.size()];
-      AddFacing(faces, from, to, top, inside,
-                Shade(needles, tint * (k % 2 == 0 ? 1.06f : 0.92f)));
-      AddFacing(faces, from, to, under, top, Shade(needles, 0.62f));
-    }
-    for (int k = 0; k < boughs; ++k) {
-      const Vector3 tip = edge[2 * k];
-      const Vector3 out = Vector3Normalize(
-          Vector3Subtract(tip, Vector3Lerp(inside, top, 0.3f)));
-      // The bulbs along the ridge from the top to the tip, in turn.
-      for (int b = 0; b < static_cast<int>(tree.bulbs()); ++b) {
-        const float along =
-            tree.bulbs() > 1 ? 0.9f - 0.4f * static_cast<float>(b) /
-                                          static_cast<float>(tree.bulbs() - 1)
-                             : 0.9f;
-        const Vector3 at =
-            Vector3Add(Vector3Lerp(top, tip, along), Vector3Scale(out, 0.04f));
-        AddBulb(faces, at, 0.075f,
-                ColorOf(tree.lights(bulb % tree.lights_size())), bulb);
-        ++bulb;
-      }
-      // A bauble under alternate tips.
-      if (tree.baubles_size() > 0 && (k + i) % 2 == 0) {
-        const Vector3 hung =
-            Vector3Add(Vector3Lerp(tip, inside, 0.12f), {0.0f, -0.2f, 0.0f});
-        AddKnob(faces, hung, 0.12f,
-                ColorOf(tree.baubles(bauble % tree.baubles_size())));
-        ++bauble;
-      }
-    }
+  if (tree.has_fir()) {
+    return AddFir(faces, tree.fir(), placed.frame, -placed.foot, seed);
   }
-  // The star on top, two crossed, which shows it from all sides.
-  const Vector3 middle = frame.At(0.0f, tree.height() + 0.32f, 0.0f);
-  AddStar(faces, middle, frame.right, frame.ahead, 0.5f, star);
-  AddStar(faces, middle, frame.ahead, frame.right, 0.5f, star);
-  // The presents round its foot, under the lowest boughs, each tied with a
-  // ribbon of the star's colour and a bow.
-  const Color ribbon = ColorOf(tree.star());
-  for (int p = 0; p < static_cast<int>(tree.presents()); ++p) {
-    const float angle = 2.0f * kPi *
-                        (static_cast<float>(p) + 0.4f * Roll(seed, p, 3)) /
-                        static_cast<float>(tree.presents());
-    const float out = tree.radius() * (0.42f + 0.2f * Roll(seed, p, 4));
-    const Frame box =
-        FrameAt(frame.At(out * std::cos(angle), -0.1f, out * std::sin(angle)),
-                YawOf(placed) + 2.0f * kPi * Roll(seed, p, 5));
-    const float w = 0.3f + 0.16f * Roll(seed, p, 6);
-    const float d = 0.28f + 0.16f * Roll(seed, p, 7);
-    const float h = 0.3f + 0.18f * Roll(seed, p, 8);
-    AddBox(faces, box, {-w / 2.0f, 0.0f, -d / 2.0f}, {w / 2.0f, h, d / 2.0f},
-           ColorOf(tree.paper(p % tree.paper_size())));
-    AddBox(faces, box, {-0.035f, 0.0f, -d / 2.0f - 0.006f},
-           {0.035f, h + 0.008f, d / 2.0f + 0.006f}, ribbon);
-    AddBox(faces, box, {-w / 2.0f - 0.006f, 0.0f, -0.035f},
-           {w / 2.0f + 0.006f, h + 0.008f, 0.035f}, ribbon);
-    AddKnob(faces, box.At(0.0f, h + 0.05f, 0.0f), 0.07f, ribbon);
+  const float metres = tree.broadleaf().height();
+  const Matrix transform =
+      TreeTransformAt(placed.frame.origin, YawOf(placed), metres);
+  const std::size_t from = faces.size();
+  for (const Face& face : GrowTree(seed, metres)) {
+    faces.push_back({.a = Vector3Transform(face.a, transform),
+                     .b = Vector3Transform(face.b, transform),
+                     .c = Vector3Transform(face.c, transform),
+                     .color = face.color});
   }
+  const std::vector<Face> own(faces.begin() + static_cast<std::ptrdiff_t>(from),
+                              faces.end());
+  const Vector3& at = placed.frame.origin;
+  const float reach = Terrain::TrunkReach({.scale = metres / kTreeHeight});
+  return {.top = {at.x, HighestOver(own, at.x, at.z, at.y + metres), at.z},
+          .presents = reach + 0.25f,
+          .spread = 0.5f};
 }
 
 void AddFlag(std::vector<Face>& faces, std::vector<Mover>& movers,
@@ -1277,6 +1125,8 @@ float SpanOf(const Placed& placed, const world::Town& town) {
 // The faces of the building, and its moving parts.
 void Build(const Placed& placed, float span, std::vector<Face>& faces,
            std::vector<Mover>& movers) {
+  const std::size_t from = faces.size();
+  Dressing dressing;
   switch (placed.building.kind_case()) {
     case world::Building::kHouse:
       AddHouse(faces, movers, placed);
@@ -1299,12 +1149,27 @@ void Build(const Placed& placed, float span, std::vector<Face>& faces,
     case world::Building::kFlag:
       AddFlag(faces, movers, placed);
       break;
-    case world::Building::kChristmasTree:
-      AddChristmasTree(faces, placed);
+    case world::Building::kTree:
+      dressing = AddTree(faces, placed);
       break;
     case world::Building::KIND_NOT_SET:
       break;
   }
+  if (placed.building.decorations().empty()) {
+    return;
+  }
+  // A building other than a tree wears a star on the highest of its faces
+  // over its middle, and presents round its walls.
+  if (!placed.building.has_tree()) {
+    const std::vector<Face> own(
+        faces.begin() + static_cast<std::ptrdiff_t>(from), faces.end());
+    const Vector3& at = placed.frame.origin;
+    dressing.top = {at.x, HighestOver(own, at.x, at.z, at.y), at.z};
+    dressing.presents = std::hypot(placed.half_x, placed.half_z) + 0.35f;
+    dressing.spread = 0.5f;
+  }
+  AddDecorations(faces, placed.building.decorations(), dressing, placed.frame,
+                 900u + static_cast<uint32_t>(placed.index));
 }
 
 // Adds the cloth of a flag or a pennant, in the wind blowing `way` at
@@ -1496,9 +1361,13 @@ std::vector<Placed> PlaceBuildings(const Terrain& terrain,
       case world::Building::kFlag:
         building.half_x = building.half_z = 0.3f;
         break;
-      case world::Building::kChristmasTree:
+      case world::Building::kTree:
         building.half_x = building.half_z =
-            0.75f * filled.christmas_tree().radius();
+            filled.tree().has_fir()
+                ? 0.75f * filled.tree().fir().radius()
+                : Terrain::TrunkReach(
+                      {.scale =
+                           filled.tree().broadleaf().height() / kTreeHeight});
         break;
       case world::Building::KIND_NOT_SET:
         continue;
@@ -1529,7 +1398,7 @@ std::vector<Mover> BuildingMovers(const std::vector<Placed>& placed,
   std::vector<Face> faces;
   for (const Placed& building : placed) {
     if (!building.building.has_well() && !building.building.has_stall() &&
-        !building.building.has_christmas_tree()) {
+        !building.building.has_tree()) {
       const float span =
           building.building.has_gatehouse() ? SpanOf(building, town) : 0.0f;
       Build(building, span, faces, movers);
@@ -1541,9 +1410,14 @@ std::vector<Mover> BuildingMovers(const std::vector<Placed>& placed,
 std::vector<Vector3> TreeLights(const std::vector<Placed>& placed) {
   std::vector<Vector3> lights;
   for (const Placed& building : placed) {
-    if (building.building.has_christmas_tree()) {
-      lights.push_back(building.frame.At(
-          0.0f, 0.45f * building.building.christmas_tree().height(), 0.0f));
+    const world::Building& worn = building.building;
+    if (worn.has_tree() && worn.tree().has_fir() &&
+        std::ranges::any_of(worn.decorations(),
+                            [](const world::Decoration& decoration) {
+                              return decoration.has_lights();
+                            })) {
+      lights.push_back(
+          building.frame.At(0.0f, 0.45f * worn.tree().fir().height(), 0.0f));
     }
   }
   return lights;

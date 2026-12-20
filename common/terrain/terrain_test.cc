@@ -4,10 +4,12 @@
 #include <array>
 #include <bit>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -122,6 +124,41 @@ TEST(Terrain, GrowsAFewTallTreesAndGiantsWithRoomAroundThem) {
     EXPECT_GT(tall, 0) << name;
     EXPECT_GT(giants, 0) << name;
   }
+}
+
+TEST(Terrain, GrowsEachLandsWildSpeciesByTheirWeights) {
+  // The Meadows grow a fir among each six broad-leaved trees, by its list,
+  // and in the old wood three firs among each two, by the wood's list, which
+  // comes after the land's.
+  const nanommo::Terrain meadows = Island(1, nanommo::LandNamed("Meadows"));
+  std::array<int, 4> grown{};
+  for (const nanommo::Tree& tree : meadows.trees()) {
+    ASSERT_GE(tree.wild, 0);
+    ASSERT_LT(tree.wild, 4);
+    ++grown[static_cast<std::size_t>(tree.wild)];
+  }
+  const auto share = [](int some, int other) {
+    return static_cast<float>(some) / static_cast<float>(some + other);
+  };
+  EXPECT_NEAR(share(grown[1], grown[0]), 1.0f / 7.0f, 0.04f);
+  EXPECT_NEAR(share(grown[2], grown[3]), 3.0f / 5.0f, 0.08f);
+  // The Crypt grows firs alone, and the Ashlands the defaults' broad-leaved
+  // trees.
+  for (const std::string_view name : {"Crypt", "Ashlands"}) {
+    const nanommo::Terrain island = Island(1, nanommo::LandNamed(name));
+    EXPECT_FALSE(island.trees().empty()) << name;
+    EXPECT_TRUE(std::ranges::all_of(
+        island.trees(),
+        [](const nanommo::Tree& tree) { return tree.wild == 0; }))
+        << name;
+  }
+  // A shape without species grows the first broad-leaved tree.
+  nanommo::IslandShape plain = Shape(nanommo::LandNamed("Meadows"));
+  plain.wild.clear();
+  plain.old_wood.wild.clear();
+  const nanommo::Terrain bare(1, plain);
+  EXPECT_TRUE(std::ranges::all_of(
+      bare.trees(), [](const nanommo::Tree& tree) { return tree.wild == -1; }));
 }
 
 TEST(Terrain, GrowsNoTreeInTheClearing) {

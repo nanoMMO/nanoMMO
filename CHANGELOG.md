@@ -7,6 +7,25 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.53 (2026-12-20)
+
+Trees come in species and wear decorations, which the world file names once and uses by name
+([Trees and decorations](docs/world.md#trees-and-decorations)). The Christmas tree of the Meadows'
+square is a fir that wears the file's fairy lights, baubles, gold star and presents, firs grow wild
+in the Meadows and fill their old wood, and the Crypt grows firs alone. The world file changes, which
+the client hash covers, so the client and the servers need this version together.
+
+- `species` give each kind of tree its shape, a `fir` of tiers of boughs or a `broadleaf` that the
+  seed grows, and a town plants one as a `tree` building, with parts of the species' shape of its
+  own in their place. The `christmas_tree` building is gone.
+- `decorations` are stars, strings of lights, baubles and presents. A building of any kind wears
+  them by name, or one of its own, with parts of its own in their place, and the Meadows' roofed
+  watchtower wears a gold star bigger than the fir's. Lights and baubles hang on a fir alone.
+- A land's `wild` species, and its old wood's, are weights that each tree rolls a die of its own for,
+  which leaves the trees' places and sizes as they were. A wild fir takes its species' numbers times
+  its size and stands on a bare trunk lifted until its lowest boughs are 10 m up, out of the
+  camera's view of a player, as a broad-leaved tree's leaves are.
+
 ## 0.118.51 (2026-12-20)
 
 Falls drop down a notch cut into their cliff, the town in the Meadows grows, and the windows of the

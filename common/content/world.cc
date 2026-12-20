@@ -16,6 +16,7 @@
 #include "absl/strings/str_cat.h"
 #include "common/content/buildings.h"
 #include "common/content/text.h"
+#include "common/content/trees.h"
 #include "common/terrain/lands.h"
 #include "google/protobuf/descriptor.h"
 #include "google/protobuf/message.h"
@@ -445,6 +446,14 @@ IslandShape ShapeFrom(const world::Land& land) {
   for (const world::Fall& fall : land.falls()) {
     falls.push_back(FallOf(fall));
   }
+  const auto weights =
+      [](const google::protobuf::RepeatedPtrField<world::Wild>& wild) {
+        std::vector<uint32_t> weights;
+        for (const world::Wild& grows : wild) {
+          weights.push_back(grows.weight());
+        }
+        return weights;
+      };
   // A world without these parts, such as the empty one of a test or tool that
   // reads no world file, keeps the numbers the code had before the file held
   // them, which IslandShape's defaults are.
@@ -479,7 +488,8 @@ IslandShape ShapeFrom(const world::Land& land) {
       .old_wood = {.across = wood.across(),
                    .out = wood.out(),
                    .tall = wood.tall(),
-                   .giants = wood.giants()},
+                   .giants = wood.giants(),
+                   .wild = weights(wood.wild())},
       .town = {.radius = town.radius(),
                .bulge = town.bulge(),
                .bank_low = town.bank_low(),
@@ -516,6 +526,7 @@ IslandShape ShapeFrom(const world::Land& land) {
       .channels = std::move(channels),
       .falls = std::move(falls),
       .buildings = std::move(buildings),
+      .wild = weights(land.wild()),
   };
 }
 
@@ -528,6 +539,9 @@ absl::StatusOr<world::World> ParseWorld(std::string_view text) {
   }
   if (const absl::Status lands = CheckLands(world); !lands.ok()) {
     return lands;
+  }
+  if (const absl::Status trees = CheckTrees(world); !trees.ok()) {
+    return trees;
   }
   for (int land = 0; land < world.lands_size(); ++land) {
     if (const absl::Status checked = CheckLand(LandOf(world, land));
@@ -603,10 +617,11 @@ int BattleLandOf(const world::World& world) {
 }
 
 world::Land LandOf(const world::World& world, int land) {
-  if (land < 0 || land >= world.lands_size()) {
-    return world.defaults();
-  }
-  return Merged(world.defaults(), world.lands(land));
+  world::Land own = land < 0 || land >= world.lands_size()
+                        ? world.defaults()
+                        : Merged(world.defaults(), world.lands(land));
+  Named(world, own);
+  return own;
 }
 
 IslandShape ShapeOf(const world::World& world, int land) {

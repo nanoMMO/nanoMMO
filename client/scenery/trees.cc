@@ -11,6 +11,9 @@
 #include <utility>
 #include <vector>
 
+#include "client/scenery/firs.h"
+#include "client/scenery/shapes.h"
+
 namespace nanommo {
 
 namespace {
@@ -505,12 +508,28 @@ uint32_t TreeSeed(const Tree& tree) {
          (std::bit_cast<uint32_t>(tree.z) * 19349663u);
 }
 
-Matrix TreeTransform(const Tree& tree, const Terrain& terrain) {
-  const float size = kTreeHeight * tree.scale;
+Matrix TreeTransform(const Tree& tree, const Terrain& terrain, float metres) {
+  return TreeTransformAt({tree.x, terrain.Height(tree.x, tree.z), tree.z},
+                         tree.yaw, metres);
+}
+
+Matrix TreeTransformAt(Vector3 foot, float yaw, float metres) {
   return MatrixMultiply(
-      MatrixMultiply(MatrixScale(size, kStretch * size, size),
-                     MatrixRotateY(tree.yaw)),
-      MatrixTranslate(tree.x, terrain.Height(tree.x, tree.z) - kSunk, tree.z));
+      MatrixMultiply(MatrixScale(metres, kStretch * metres, metres),
+                     MatrixRotateY(yaw)),
+      MatrixTranslate(foot.x, foot.y - kSunk, foot.z));
+}
+
+void AddWildFir(std::vector<Face>& faces, const world::Fir& fir,
+                const Tree& tree, const Terrain& terrain) {
+  world::Fir sized = fir;
+  sized.set_height(fir.height() * tree.scale);
+  sized.set_radius(fir.radius() * tree.scale);
+  sized.set_bare(fir.bare() * tree.scale);
+  const Frame frame = FrameAt(
+      {tree.x, terrain.Height(tree.x, tree.z) - kSunk, tree.z}, tree.yaw);
+  AddFir(faces, sized, frame, kSunk, TreeSeed(tree),
+         std::max(0.0f, kClear - sized.bare()));
 }
 
 void AddFaces(Triangles& triangles, const std::vector<Face>& faces,

@@ -77,8 +77,8 @@ struct Mover {
 std::vector<Mover> BuildingMovers(const std::vector<Placed>& placed,
                                   const world::Town& town);
 
-/// Where the strings of lights of the town's Christmas trees cast their glow
-/// from, in the middle of each tree.
+/// Where the strings of lights on the town's firs cast their glow from, in
+/// the middle of each fir that wears them.
 std::vector<Vector3> TreeLights(const std::vector<Placed>& placed);
 
 /// The moving parts of the town's buildings, as one mesh that each frame

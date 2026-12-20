@@ -3,6 +3,7 @@
 #include <raymath.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -141,6 +142,51 @@ void AddCone(std::vector<Face>& faces, const Frame& frame, Vector3 base,
   for (int k = 0; k < sides; ++k) {
     AddFacing(faces, centre, rim[k], rim[(k + 1) % sides], above, under);
   }
+}
+
+void AddKnob(std::vector<Face>& faces, Vector3 at, float radius, Color color) {
+  const std::array<Vector3, 6> tips = {
+      Vector3{at.x + radius, at.y, at.z}, Vector3{at.x - radius, at.y, at.z},
+      Vector3{at.x, at.y + radius, at.z}, Vector3{at.x, at.y - radius, at.z},
+      Vector3{at.x, at.y, at.z + radius}, Vector3{at.x, at.y, at.z - radius}};
+  for (const int x : {0, 1}) {
+    for (const int y : {2, 3}) {
+      for (const int z : {4, 5}) {
+        AddFacing(faces, tips[x], tips[y], tips[z], at,
+                  Shade(color, y == 2 ? 1.06f : 0.86f));
+      }
+    }
+  }
+}
+
+float HighestOver(const std::vector<Face>& faces, float x, float z,
+                  float none) {
+  float highest = none;
+  bool found = false;
+  for (const Face& face : faces) {
+    // Where the place falls in the face, seen from above, by the shares of
+    // its corners, all from 0 to 1 inside it.
+    const float ax = face.a.x - face.c.x;
+    const float az = face.a.z - face.c.z;
+    const float bx = face.b.x - face.c.x;
+    const float bz = face.b.z - face.c.z;
+    const float area = ax * bz - az * bx;
+    if (std::abs(area) < 1e-6f) {
+      continue;
+    }
+    const float px = x - face.c.x;
+    const float pz = z - face.c.z;
+    const float a = (px * bz - pz * bx) / area;
+    const float b = (ax * pz - az * px) / area;
+    if (a < 0.0f || b < 0.0f || a + b > 1.0f) {
+      continue;
+    }
+    const float y =
+        face.c.y + a * (face.a.y - face.c.y) + b * (face.b.y - face.c.y);
+    highest = found ? std::max(highest, y) : y;
+    found = true;
+  }
+  return highest;
 }
 
 void AddPanel(std::vector<Face>& faces, Vector3 a, Vector3 b, Vector3 c,

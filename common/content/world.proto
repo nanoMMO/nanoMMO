@@ -69,6 +69,9 @@ message OldWood {
   // 0 to 1, in place of the land's.
   float tall = 3;
   float giants = 4;
+  // The species that grow wild in it, in place of the land's, or the land's
+  // for none.
+  repeated Wild wild = 5;
 }
 
 // A wall of sharpened logs, leaning out, in bundles, with two rails along
@@ -305,34 +308,119 @@ message Flag {
   optional uint32 pole = 7;
 }
 
-// A fir decked out for Christmas, tiers of boughs that narrow to its top,
-// strung with bulbs along their ridges, which glow and twinkle, more brightly
-// at night, with baubles hung under the boughs' edges, a star on its top and
-// presents round its foot. A part left out is as the first Christmas tree had
-// it.
-message ChristmasTree {
-  // How tall it is to its top, under the star, and how far its lowest boughs
-  // reach from its middle, in metres.
+// The shape of a fir, tiers of boughs that narrow to its top, round a
+// trunk. A part a species, a tree or a wild one leaves out is as the first
+// fir had it.
+message Fir {
+  // How tall it is to its top, and how far its lowest boughs reach from its
+  // middle, in metres.
   optional float height = 1;
   optional float radius = 2;
   // How many tiers of boughs it has, from 2 to 12, and how many boughs round
   // each tier, from 4 to 16.
   optional uint32 tiers = 3;
   optional uint32 boughs = 4;
-  // How many bulbs hang along the ridge of each bough, from 0 to 4, and how
-  // many presents lie round its foot, from 0 to 12.
-  optional uint32 bulbs = 5;
-  optional uint32 presents = 6;
-  // The colours, as 0xRRGGBBAA, of its needles, of its trunk, and of its
-  // star, of the bulbs, in turn along each ridge and from one tier to the
-  // next, of the baubles, in turn, and of the presents' paper, in turn, whose
-  // ribbons take the star's colour.
-  optional uint32 needles = 7;
-  optional uint32 trunk = 8;
-  optional uint32 star = 9;
-  repeated uint32 lights = 10;
-  repeated uint32 baubles = 11;
-  repeated uint32 paper = 12;
+  // How high the tips of its lowest boughs are over its foot, in metres, on
+  // the bare trunk under them.
+  optional float bare = 5;
+  // The colours, as 0xRRGGBBAA, of its needles and of its trunk.
+  optional uint32 needles = 6;
+  optional uint32 trunk = 7;
+}
+
+// The shape of a broad-leaved tree, which the seed of where it stands grows,
+// in the look of a low-poly autumn tree, forked, spreading or tall, with
+// clouds of leaves in greens or autumn's colours. A part left out is as the
+// first broad-leaved tree had it.
+message Broadleaf {
+  // How tall it is, in metres, for a planted one, and for a wild one of the
+  // usual size, before it grows to lift its leaves out of the camera's view.
+  optional float height = 1;
+}
+
+// A kind of tree, which the world file names once and then plants in towns
+// and lets grow wild on islands, by its name.
+message Species {
+  string name = 1;
+  oneof shape {
+    Broadleaf broadleaf = 2;
+    Fir fir = 3;
+  }
+}
+
+// A tree of one of the world's species, its shape the species' with the
+// parts it gives of its own in their place, which have to be of the species'
+// shape.
+message Tree {
+  string species = 1;
+  oneof shape {
+    Broadleaf broadleaf = 2;
+    Fir fir = 3;
+  }
+}
+
+// A species that grows wild, with its weight out of the sum of the weights,
+// and parts of its shape of its own, as a tree's.
+message Wild {
+  string species = 1;
+  uint32 weight = 2;
+  oneof shape {
+    Broadleaf broadleaf = 3;
+    Fir fir = 4;
+  }
+}
+
+// A star of five points on the top of what wears it, which glows steadily,
+// more brightly at night.
+message Star {
+  // Its colour, as 0xRRGGBBAA, and how far its points reach from its middle,
+  // in metres.
+  optional uint32 color = 1;
+  optional float size = 2;
+}
+
+// Strings of bulbs along a fir's boughs, from its top out to each tip, which
+// glow in their colours and twinkle, more brightly at night, and cast a soft
+// light of their colours round the tree.
+message Lights {
+  // How many bulbs hang along each bough, from 1 to 4.
+  optional uint32 bulbs = 1;
+  // The bulbs' colours, as 0xRRGGBBAA, in turn along each bough and from one
+  // tier to the next, from 1 to 16.
+  repeated uint32 colors = 2;
+}
+
+// Baubles hung under the tips of alternate boughs of a fir.
+message Baubles {
+  // How far each reaches from its middle, in metres.
+  optional float size = 1;
+  // Their colours, as 0xRRGGBBAA, in turn, from 1 to 16.
+  repeated uint32 colors = 2;
+}
+
+// Presents round the foot of what wears them, each tied with a ribbon and a
+// bow.
+message Presents {
+  // How many, from 1 to 12.
+  optional uint32 count = 1;
+  // The colours, as 0xRRGGBBAA, of their wrapping paper, in turn, from 1 to
+  // 16, and of their ribbons.
+  repeated uint32 paper = 2;
+  optional uint32 ribbon = 3;
+}
+
+// Something a building or a tree wears. The world file names the ones it
+// shares, which a building wears by the name, with the parts it gives of its
+// own in their place, and a building can wear one of its own without a name.
+// A part left out is as the first decoration of its kind had it.
+message Decoration {
+  string name = 1;
+  oneof kind {
+    Star star = 2;
+    Lights lights = 3;
+    Baubles baubles = 4;
+    Presents presents = 5;
+  }
 }
 
 // A building inside a town, which the client draws in code from a few numbers
@@ -352,8 +440,13 @@ message Building {
     Windmill windmill = 8;
     Stall stall = 9;
     Flag flag = 10;
-    ChristmasTree christmas_tree = 11;
+    Tree tree = 12;
   }
+  reserved 11;
+  reserved "christmas_tree";
+  // What it wears, a star on its top, presents round its foot, and on a fir
+  // its lights and baubles.
+  repeated Decoration decorations = 13;
 }
 
 // A town round the land's middle, which monsters keep out of.
@@ -545,6 +638,9 @@ message Land {
   optional float clearing_flat = 24;
   repeated Channel channels = 25;
   repeated Fall falls = 27;
+  // The species that grow wild on its island, or broad-leaved trees of the
+  // first one's shape for none.
+  repeated Wild wild = 28;
 }
 
 // The weathers a biome has, as the server's messages name them, with the same
@@ -823,4 +919,8 @@ message World {
   Land defaults = 1;
   repeated Land lands = 2;
   repeated Biome biomes = 3;
+  // The kinds of trees that towns plant and islands grow wild, and the
+  // decorations that buildings and trees wear, by their names.
+  repeated Species species = 4;
+  repeated Decoration decorations = 5;
 }

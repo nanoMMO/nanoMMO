@@ -75,6 +75,13 @@ void AddCone(std::vector<Face>& faces, const Frame& frame, Vector3 base,
              float radius, float height, int sides, float turn, Color color,
              Color under);
 
+/// A small round thing, such as an apple, as eight faces.
+void AddKnob(std::vector<Face>& faces, Vector3 at, float radius, Color color);
+
+/// The height of the highest face over the place, in metres, or `none` for
+/// a place under no face.
+float HighestOver(const std::vector<Face>& faces, float x, float z, float none);
+
 /// A flat face of four corners, seen from the side `out` points to.
 void AddPanel(std::vector<Face>& faces, Vector3 a, Vector3 b, Vector3 c,
               Vector3 d, Vector3 out, Color color);

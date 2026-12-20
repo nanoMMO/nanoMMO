@@ -50,6 +50,10 @@ constexpr Place PlaceOf(Position at) {
   return {.x = at.x.metres(), .z = at.z.metres()};
 }
 
+/// How tall a broad-leaved tree of the usual size is, in metres, before each
+/// tree's own scale.
+constexpr float kTreeHeight = 5.0f;
+
 struct Tree {
   float x = 0.0f;
   float z = 0.0f;
@@ -59,6 +63,10 @@ struct Tree {
   /// most are within half of, a few tall ones two times, and giants four to
   /// six times.
   float scale = 1.0f;
+  /// Which of the land's wild species it is, by its place in the land's
+  /// list followed by its old wood's, or -1 for the first broad-leaved tree,
+  /// in a land without a list.
+  int wild = -1;
 };
 
 /// A rock or a boulder lying on the ground, which the client grows from its
@@ -105,6 +113,9 @@ struct OldWood {
   /// The shares of its trees that grow tall and into giants.
   float tall = 0.0f;
   float giants = 0.0f;
+  /// The weights of the species that grow wild in it, in place of the
+  /// land's, or none for the land's.
+  std::vector<uint32_t> wild;
 };
 
 /// A town round the middle, which monsters keep out of.
@@ -302,6 +313,9 @@ struct IslandShape {
   std::vector<Fall> falls;
   /// The ground the town's buildings stand on.
   std::vector<Footprint> buildings;
+  /// The weights of the species that grow wild on the island, which a tree
+  /// rolls its own die for, or none for broad-leaved trees alone.
+  std::vector<uint32_t> wild;
 };
 
 /// The ground everyone walks on. The server and the clients each make it

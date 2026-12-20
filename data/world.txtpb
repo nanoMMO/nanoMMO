@@ -1,6 +1,50 @@
 # proto-file: common/content/world.proto
 # proto-message: nanommo.world.World
 
+# The kinds of trees, which towns plant and islands grow wild by their names.
+# A broad-leaved tree grows from the seed of where it stands, in the look of
+# a low-poly autumn tree, and a fir in tiers of boughs that narrow to its
+# top. A wild one's numbers are for a tree of the usual size, which its own
+# size multiplies.
+species {
+  name: "broadleaf"
+  broadleaf { height: 5 }
+}
+species {
+  name: "fir"
+  fir {
+    height: 6.5 radius: 2.2
+    tiers: 5 boughs: 9
+    needles: 0x2F5E3AFF trunk: 0x5C4130FF
+  }
+}
+
+# What buildings and trees wear by their names, a star on a top, strings of
+# lights and baubles on a fir's boughs, and presents round a foot.
+decorations {
+  name: "gold star"
+  star { color: 0xF2C94CFF size: 0.5 }
+}
+decorations {
+  name: "fairy lights"
+  lights {
+    bulbs: 2
+    colors: [0xFF3B30FF, 0xFFC83CFF, 0x3C8CFFFF, 0x46D26EFF, 0xFF7AD9FF]
+  }
+}
+decorations {
+  name: "baubles"
+  baubles { colors: [0xB8282EFF, 0xD9B44AFF, 0xC9D3E0FF] }
+}
+decorations {
+  name: "presents"
+  presents {
+    count: 5
+    paper: [0xB8382EFF, 0x2C6E49FF, 0x2C4C9AFF, 0xEDE3CBFF]
+    ribbon: 0xF2C94CFF
+  }
+}
+
 # What each land has where its own entry below is silent. A part that a land
 # gives, such as its own trees or rocks, takes the place of the default's
 # whole. Lengths and heights are in metres, and shares go from 0 to 1.
@@ -34,6 +78,8 @@ defaults {
     lowest: 1
     highest: 11
   }
+  # Broad-leaved trees grow wild, unless a land says which species do.
+  wild { species: "broadleaf" weight: 1 }
   # A rock in a square 4 m wide now and then, starting 8 m past the clearing
   # or the town's wall, and boulders from 14 m past it. They lie more where
   # the ground is steep, high or by the sea, and one in ten is a boulder, more
@@ -100,7 +146,15 @@ lands {
   # Across the middle from the lake, where a third of the trees grow tall and
   # four in a hundred into giants, while the rest of the land's trees keep to
   # the common size.
-  old_wood { across: 120 out: 95 tall: 0.35 giants: 0.04 }
+  # A fir grows wild among each six broad-leaved trees, and in the old wood
+  # three firs among each two broad-leaved trees.
+  old_wood {
+    across: 120 out: 95 tall: 0.35 giants: 0.04
+    wild { species: "fir" weight: 3 }
+    wild { species: "broadleaf" weight: 2 }
+  }
+  wild { species: "broadleaf" weight: 6 }
+  wild { species: "fir" weight: 1 }
   # No tree grows inside the town, which reaches 33 m out where its wall
   # bulges furthest.
   clearing: 33
@@ -131,12 +185,17 @@ lands {
     # three houses, two of timber, one of them of two storeys, and one of
     # stone with a hipped roof, and a watchtower by the wall at the north-east
     # and at the north-west, one roofed and one open, with merlons round its
-    # top. Each building faces the square, in degrees clockwise from north.
-    # A Christmas tree stands in the square, by the middle where players
-    # start, between the ways south and east.
+    # top, the roofed one wearing a gold star bigger than the fir's. Each
+    # building faces the square, in degrees clockwise from north.
+    # A fir stands in the square, by the middle where players start,
+    # between the ways south and east, decked out for Christmas.
     buildings {
       x: 3.25 z: 3.25
-      christmas_tree {}
+      tree { species: "fir" }
+      decorations { name: "fairy lights" }
+      decorations { name: "baubles" }
+      decorations { name: "gold star" }
+      decorations { name: "presents" }
     }
     buildings {
       x: 7.5 z: 6.75
@@ -187,6 +246,7 @@ lands {
     buildings {
       x: 14.25 z: -14.25
       tower { radius: 1.5 height: 7.5 }
+      decorations { name: "gold star" star { size: 0.8 } }
     }
     buildings {
       x: -16.25 z: -12.25
@@ -241,6 +301,8 @@ lands {
   wading: 0
   coast { warp: 30 stretch: 1.6 }
   terraces: 4
+  # Firs alone grow wild on its terraces, which its biome darkens.
+  wild { species: "fir" weight: 1 }
   # Ooze that runs off the edge of a terrace and falls eight metres.
   falls { x: -61 z: -90 facing: 135 height: 8 width: 3 pool: 8 }
   # Cold, with a pale lichen.

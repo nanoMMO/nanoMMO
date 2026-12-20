@@ -10,10 +10,13 @@
 #include "client/render/triangles.h"
 #include "client/scenery/buildings.h"
 #include "client/scenery/campfires.h"
+#include "client/scenery/firs.h"
 #include "client/scenery/ground.h"
 #include "client/scenery/palisade.h"
 #include "client/scenery/rocks.h"
 #include "client/scenery/stone_wall.h"
+#include "client/scenery/trees.h"
+#include "common/content/trees.h"
 #include "common/terrain/lands.h"
 
 namespace nanommo {
@@ -46,13 +49,30 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
   }
   // Each tree goes in with the ground under its trunk, which is bare earth
   // round its roots.
+  // A wild one is of the species its place in the land's list and its old
+  // wood's gives, sized by its scale, or a broad-leaved tree of the usual
+  // height in a land without a list.
+  const world::Wild plain = Filled(world::Wild());
+  std::vector<Face> fir;
   for (const Tree& planted : terrain.trees()) {
     const float roots = 1.2f + 0.6f * planted.scale;
     mark({planted.x, planted.z}, {1.0f, 0.0f}, roots, roots, 0.5f);
     const auto [j, i] = square(planted.x, planted.z);
-    AddFaces(grid[j, i],
-             GrowTree(TreeSeed(planted), kTreeHeight * planted.scale),
-             TreeTransform(planted, terrain), look.trees);
+    const int own_wild = own.wild_size();
+    const world::Wild& wild =
+        planted.wild < 0 ? plain
+        : planted.wild < own_wild
+            ? own.wild(planted.wild)
+            : own.old_wood().wild(planted.wild - own_wild);
+    if (wild.has_fir()) {
+      fir.clear();
+      AddWildFir(fir, wild.fir(), planted, terrain);
+      AddFaces(grid[j, i], fir, MatrixIdentity(), look.trees);
+      continue;
+    }
+    const float metres = wild.broadleaf().height() * planted.scale;
+    AddFaces(grid[j, i], GrowTree(TreeSeed(planted), metres),
+             TreeTransform(planted, terrain, metres), look.trees);
   }
   // Each rock and boulder too, and the stones round the campfires, grown in
   // the land's stone.

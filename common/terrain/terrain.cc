@@ -2,10 +2,12 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <limits>
 #include <numbers>
+#include <numeric>
 #include <ranges>
 #include <utility>
 #include <vector>
@@ -497,10 +499,34 @@ void Terrain::Plant() {
       } else if (old && size < giants + tall) {
         scale = sizes.tall_size.smallest + sizes.tall_size.spread * roll(6);
       }
+      // Its species, from a die of its own too, from the old wood's where
+      // it grows in one that has its own.
+      const bool in_wood = wood_reach_ > 0.0f &&
+                           std::hypot(x - wood_x_, z - wood_z_) < wood_reach_ &&
+                           !shape_.old_wood.wild.empty();
+      const std::vector<uint32_t>& wild =
+          in_wood ? shape_.old_wood.wild : shape_.wild;
+      int species = -1;
+      if (!wild.empty()) {
+        const uint32_t sum = std::accumulate(wild.begin(), wild.end(), 0u);
+        float left = roll(7) * static_cast<float>(sum);
+        species = static_cast<int>(wild.size()) - 1;
+        for (std::size_t k = 0; k < wild.size(); ++k) {
+          left -= static_cast<float>(wild[k]);
+          if (left < 0.0f) {
+            species = static_cast<int>(k);
+            break;
+          }
+        }
+        if (in_wood) {
+          species += static_cast<int>(shape_.wild.size());
+        }
+      }
       grown.push_back({{.x = x,
                         .z = z,
                         .yaw = 2.0f * std::numbers::pi_v<float> * roll(3),
-                        .scale = scale},
+                        .scale = scale,
+                        .wild = species},
                        j * tree_squares_ + i});
     }
   }

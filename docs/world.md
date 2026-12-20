@@ -6,7 +6,9 @@ The world servers, the clients, the bots and the tools build each island from th
 this file, alike to the bit, which is why the file is in the clients' hash
 ([Client hash](content.md#client-hash)).
 
-The file has a `defaults` entry, one `lands` entry per land and one `biomes` entry per biome. The
+The file has the `species` of trees and the `decorations` that the lands use by their names
+([Trees and decorations](#trees-and-decorations)), a `defaults` entry, one `lands` entry per land and
+one `biomes` entry per biome. The
 lands are in the order of the file, which the server and the client agree on, as the server tells a
 client its land by its place in it, and the first is where new players start. A part of an island
 that a land's entry leaves out, such as `trees` or `rocks`, comes whole from the defaults, so that a
@@ -66,6 +68,7 @@ look at a land.
 | `lake.dry` | m | none | terrain | the height low ground within about 60 m of the middle is lifted to, as grass |
 | `old_wood.across`, `old_wood.out` | m | none | terrain | a wood across the middle from the lake, the one place tall trees and giants grow |
 | `old_wood.tall`, `old_wood.giants` | share | none | terrain | its shares of tall trees and giants, in place of the land's |
+| `old_wood.wild` | weights | the land's | terrain, client | the species that grow wild in the wood, in place of the land's |
 | `town.radius` | m | none | terrain, server, client | the wall's distance from the middle, which monsters keep inside of (`Terrain::InTown`) |
 | `town.bulge` | share of radius | none | terrain | how far the wall bulges out and dips in |
 | `town.bank_low`, `town.bank_rise` | m | none | terrain | the bank under the wall, low where noise is low, rising by about `bank_rise` where it is high |
@@ -73,10 +76,11 @@ look at a land.
 | `town.palisade` | | none | client | the wall's kind, logs in bundles of `bundle`, `stake_gap` apart, leaning `lean` and fanning `fan` radians, `stake` tall |
 | `town.stone_wall` | | none | client | the other kind of wall, courses of stone blocks with merlons along the top ([Town buildings](#town-buildings)) |
 | `town.campfires` | places | none | client | campfires inside the wall |
-| `town.buildings` | | none | terrain, client | houses, watchtowers, wells, gatehouses, windmills, market stalls, flags and Christmas trees inside the wall, which players and monsters walk round ([Town buildings](#town-buildings)) |
+| `town.buildings` | | none | terrain, client | houses, watchtowers, wells, gatehouses, windmills, market stalls, flags and trees inside the wall, which players and monsters walk round ([Town buildings](#town-buildings)) |
 | `trees.tall`, `trees.giants` | share | 0.08, 0.01 | terrain | the shares of trees that grow tall and into giants, outside an old wood |
 | `trees.lowest`, `trees.highest` | m | 1, 11 | terrain | the heights trees grow between, above the beach and below the rock |
 | `trees.size`, `trees.tall_size`, `trees.giant_size` | times a usual tree | 1.15 + 0.7, 2.1 + 0.8, 3.5 + 2.5 | terrain | `smallest` and `spread`, as a die rolls them. A tree at least `giant_size.smallest` keeps 1.5 m of room round its trunk |
+| `wild` (`species`, `weight`) | weights | `broadleaf` | terrain, client | the species that grow wild on the island, which each tree rolls a die of its own for, by its `weight` out of the sum, with parts of the species' shape of its own ([Trees and decorations](#trees-and-decorations)). A land without them grows the first broad-leaved tree |
 | `rocks.spacing` | m | 4 | terrain | the grid squares, at most one rock in each, or 0 for no rocks |
 | `rocks.out`, `rocks.boulders_out` | m | 8, 14 | terrain | how far past the clearing or the town wall rocks and boulders start |
 | `rocks.chance`, `steep`, `high`, `coast`, `most` | share | 0.03, 0.35, 0.2, 0.22, 0.85 | terrain | a square's chance of a rock, and how much more it is on steep, high or coastal ground, up to `most` |
@@ -135,7 +139,8 @@ buildings {
 ```
 
 `ShapeOf` gives the terrain each building's footprint (`IslandShape::buildings`), a circle for a
-watchtower, a well, a windmill, a flag's pole and a Christmas tree, a rectangle for a house and a stall, and the two
+watchtower, a well, a windmill, a flag's pole and a tree, under the tips of a fir's lowest boughs or round a
+broad-leaved tree's trunk, a rectangle for a house and a stall, and the two
 towers of a gatehouse with its passage open. `Terrain::Walkable` turns players away within 0.3 m of
 a footprint (`Terrain::kBuildingRoom`), so that the server, the client's prediction, the paths that
 walks follow and the monsters' camps all go round them as they do round a tree. A gatehouse at one
@@ -171,16 +176,69 @@ passage as wide as the way, and the wall, of either kind, stops inside its tower
 | | `awning`, `stripe`, `wood`, `goods` | red, cream, brown, red, green and orange | its colours, and the goods in its crates, a crate for each colour, up to 16 |
 | `flag` | `height`, `fly`, `drop`, `tails` | 6, 1.6, 0.9, 2 | the pole's height, how far the cloth flies and hangs, and how many tails its end is cut into, from 1 to 8 |
 | | `cloth`, `band`, `pole` | blue, gold, brown | its colours, the band along the cloth's edges 0 for none |
-| `christmas_tree` | `height`, `radius` | 6.5, 2.2 | a fir's height to its top, under the star, and how far its lowest boughs reach, while players walk under their tips, to three quarters of the radius |
-| | `tiers`, `boughs` | 5, 9 | its tiers of boughs, from 2 to 12, each narrower than the one under it, and the boughs round each tier, from 4 to 16 |
-| | `bulbs`, `presents` | 2, 5 | the bulbs along the ridge of each bough, from 0 to 4, which glow and twinkle, more brightly at night, and the presents round its foot, from 0 to 12 |
-| | `needles`, `trunk`, `star` | dark green, brown, gold | its colours, the star's also the presents' ribbons |
-| | `lights`, `baubles`, `paper` | red, gold, blue, green and pink, then red, gold and silver, then red, green, blue and cream | the bulbs' colours in turn, from 1 to 16, the baubles', hung under alternate tips, up to 16, or none for no baubles, and the presents' wrapping paper, from 1 to 16 |
+| `tree` | `species`, `fir`, `broadleaf` | | a tree of one of the world's species, by its name, its shape the species' with the parts its own `fir` or `broadleaf` gives in their place ([Trees and decorations](#trees-and-decorations)) |
 
-The Meadows town has a Christmas tree by the middle of the square, between the ways south and east,
-a well by the square, a market stall and a flag, three houses, one of them of stone with a hipped
+A building of any kind can wear `decorations`, a star on its top, presents round its foot, and on a
+fir its lights and baubles ([Trees and decorations](#trees-and-decorations)).
+
+The Meadows town has a fir by the middle of the square, between the ways south and east, which
+wears the file's fairy lights, baubles, gold star and presents, a well by the square, a market stall and a flag, three houses, one of them of stone with a hipped
 roof, and two watchtowers by the wall to the north-east and north-west, clear of the four ways in,
-the gates, the campfires and the NPCs.
+the gates, the campfires and the NPCs. The roofed watchtower wears the gold star too, bigger than
+the fir's.
+
+```protobuf
+buildings {
+  x: 3.25 z: 3.25
+  tree { species: "fir" }
+  decorations { name: "fairy lights" }
+  decorations { name: "baubles" }
+  decorations { name: "gold star" }
+  decorations { name: "presents" }
+}
+buildings {
+  x: 14.25 z: -14.25
+  tower { radius: 1.5 height: 7.5 }
+  decorations { name: "gold star" star { size: 0.8 } }
+}
+```
+
+## Trees and decorations
+
+The world's `species` are the kinds of trees, each with a `name` and a shape, a `fir` or a
+`broadleaf`, which towns plant as buildings (`tree { species: "fir" }`) and lands grow wild
+(`wild { species: "fir" weight: 1 }`), each by its name. A tree or a wild one can give parts of its
+species' shape of its own, which take the place of the species', such as `fir { height: 3 }` for a
+smaller fir, and a part neither gives comes from the first fir or broad-leaved tree. A wild tree's
+numbers are for a tree of the usual size, which its own size multiplies, and the land's biome
+multiplies its colours. `LandOf` fills each land's trees, wild ones and buildings' decorations in
+from the names, so that the terrain, the server and the client read the filled ones.
+
+| Shape | Field | Default | Meaning |
+|---|---|---|---|
+| `fir` | `height`, `radius` | 6.5, 2.2 | its height to its top, and how far its lowest boughs reach, while players walk under their tips, to three quarters of the radius |
+| | `tiers`, `boughs` | 5, 9 | its tiers of boughs, from 2 to 12, each narrower than the one under it, and the boughs round each tier, from 4 to 16 |
+| | `bare` | 0.7 | how high the tips of its lowest boughs are over its foot, on its bare trunk, below its height. A wild fir whose lowest boughs would hang under 10 m stands higher on a longer bare trunk, out of the camera's view of a player, as a broad-leaved tree's leaves do |
+| | `needles`, `trunk` | dark green, brown | its colours |
+| `broadleaf` | `height` | 5 | how tall a planted one is, or a wild one of the usual size, before it grows to lift its leaves over 10 m ([The island](island.md)) |
+
+The world's `decorations` are what buildings and trees wear, each with a `name` and a kind. A
+building wears one by its name, with the parts it gives of its own in their place, as
+`decorations { name: "gold star" star { size: 0.8 } }` does, or one of its own without a name, and a
+part neither gives comes from the first decoration of its kind. A building wears one of each kind
+at most, and lights and baubles hang on a fir alone. Colours of its own, such as a list of
+`colors`, take the place of all of the named one's.
+
+| Kind | Field | Default | Meaning |
+|---|---|---|---|
+| `star` | `color`, `size` | gold, 0.5 | a star of five points on the top, `size` from its middle to its points, which glows steadily, more brightly at night. A building's top is the highest of its faces over its middle, such as a pennant's pole on a watchtower's roof |
+| `lights` | `bulbs`, `colors` | 2, red, gold, blue, green and pink | strings of bulbs along a fir's boughs, from 1 to 4 a bough, from the top out to each tip, which glow and twinkle, more brightly at night, in their colours in turn, from 1 to 16. A fir that wears them casts a warm light round it at night |
+| `baubles` | `size`, `colors` | 0.12, red, gold and silver | baubles hung under the tips of alternate boughs of a fir, in their colours in turn, from 1 to 16 |
+| `presents` | `count`, `paper`, `ribbon` | 5, red, green, blue and cream, gold | presents round the foot, under a fir's lowest boughs or out past a building's walls, from 1 to 12, wrapped in the papers in turn, from 1 to 16, each tied with a ribbon and a bow |
+
+The Meadows grow a fir among each six broad-leaved trees, and in their old wood three firs among
+each two, while the Crypt grows firs alone, which its biome darkens. The other lands grow the
+defaults' broad-leaved trees.
 
 ## Biomes
 
