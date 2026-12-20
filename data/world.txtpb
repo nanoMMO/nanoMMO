@@ -90,10 +90,10 @@ lands {
     route { x: 38 z: 150 }
     route { x: 44 z: 235 }
   }
-  # Thirty metres across, 46 m out, from a beach just over the water to a bed
-  # nearly three metres under it. Low ground near the middle is lifted out of
-  # the water to grass.
-  lake { across: 30 out: 46 beach: 0.6 bed: -2.8 dry: 0.7 }
+  # Twenty-six metres across, 52 m out, past the town's wall, from a beach just
+  # over the water to a bed nearly three metres under it. Low ground near the
+  # middle is lifted out of the water to grass.
+  lake { across: 26 out: 52 beach: 0.6 bed: -2.8 dry: 0.7 }
   # A stream off a hill on the river's west bank, which falls ten metres east
   # into a pool that runs into the river.
   falls { x: -33 z: -117 facing: 90 height: 10 width: 4 pool: 10 }
@@ -101,14 +101,17 @@ lands {
   # four in a hundred into giants, while the rest of the land's trees keep to
   # the common size.
   old_wood { across: 120 out: 95 tall: 0.35 giants: 0.04 }
-  # A palisade about 22 m out, bulging a fifth further out or in, on a bank
-  # from half a metre to over a metre and a half tall, with a way in 6 m wide
-  # at each of the quarters. Its logs stand in fours, 36 cm apart, leaning
-  # out and fanning a little, from 2.5 to 3.1 m tall. Four campfires burn
-  # inside.
+  # No tree grows inside the town, which reaches 33 m out where its wall
+  # bulges furthest.
+  clearing: 33
+  # A palisade about 28 m out, bulging a little under a fifth further out or
+  # in, on a bank from half a metre to over a metre and a half tall, with a
+  # way in 6 m wide at each of the quarters. Its logs stand in fours, 36 cm
+  # apart, leaning out and fanning a little, from 2.5 to 3.1 m tall. Four
+  # campfires burn inside.
   town {
-    radius: 22
-    bulge: 0.22
+    radius: 28
+    bulge: 0.18
     bank_low: 0.5
     bank_rise: 1.1
     way_in: 6
@@ -119,10 +122,10 @@ lands {
       fan: 0.12
       stake { smallest: 2.5 spread: 0.6 }
     }
-    campfires { x: 0 z: 7 }
-    campfires { x: -11.5 z: 1.75 }
-    campfires { x: 9.5 z: -7 }
-    campfires { x: -6 z: -12.5 }
+    campfires { x: 0 z: 9.5 }
+    campfires { x: -15.5 z: 2.25 }
+    campfires { x: 12.75 z: -9.5 }
+    campfires { x: -8 z: -17 }
     # A village round the square, clear of the four ways in, the gates and
     # where the NPCs stand. A well by the square, a market stall and a flag,
     # three houses, two of timber, one of them of two storeys, and one of
@@ -132,30 +135,30 @@ lands {
     # A Christmas tree stands in the square, by the middle where players
     # start, between the ways south and east.
     buildings {
-      x: 2.4 z: 2.4
+      x: 3.25 z: 3.25
       christmas_tree {}
     }
     buildings {
-      x: 5.5 z: 5
+      x: 7.5 z: 6.75
       facing: 315
       well {}
     }
     buildings {
-      x: -4.5 z: 11
+      x: -6 z: 14.75
       facing: 0
       stall {}
     }
     buildings {
-      x: -4 z: 4.5
+      x: -5.5 z: 6
       flag { cloth: 0x2E6B3AFF band: 0xE8D9A8FF }
     }
     buildings {
-      x: 7.5 z: 11
+      x: 10 z: 14.75
       facing: 0
       house { storeys: 2 }
     }
     buildings {
-      x: 12.3 z: 6.8
+      x: 16.5 z: 9.25
       facing: 270
       house {
         width: 4.4
@@ -169,7 +172,7 @@ lands {
       }
     }
     buildings {
-      x: -10 z: 9.5
+      x: -13.5 z: 12.75
       facing: 45
       house {
         width: 4.4
@@ -182,11 +185,11 @@ lands {
       }
     }
     buildings {
-      x: 10.5 z: -10.5
+      x: 14.25 z: -14.25
       tower { radius: 1.5 height: 7.5 }
     }
     buildings {
-      x: -12 z: -9
+      x: -16.25 z: -12.25
       tower { radius: 1.5 height: 6 roof: 0 merlons: 9 pennant: 0x9E2E2EFF }
     }
   }

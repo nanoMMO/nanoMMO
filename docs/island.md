@@ -8,7 +8,7 @@ both build the same island from it in `common/terrain/`, which keeps the island 
 |---|---|
 | Ground | 256 × 256 cells of 2 m, 512 m a side, two triangles per cell |
 | Heights | Value noise at the corners, a hashed random number at each integer point of the seed, smoothed between them. Five octaves, each twice as fine and half as strong as the last, make the hills, and four larger ones the mountains, at the heights and sizes of the land's `relief`. The edge sinks into the sea, and the middle, where players start, is gentle and above it. Past the middle, each land's shape in the [world file](world.md) sets it apart (below). |
-| Tree grid | 4 m squares, one tree at most, between beach and rock, outside the clearing (16 m from the middle, 56 m in Campus Martius) |
+| Tree grid | 4 m squares, one tree at most, between beach and rock, outside the clearing (16 m from the middle, 33 m in the Meadows, which keeps them out of its town, and 56 m in Campus Martius) |
 | Tree sizes | Mostly 4 to 7 m, about one in twelve 8 to 12 m, one in a hundred a giant of 17.5 to 30 m, which clears trees in its trunk or within 1.5 m of it |
 | Wading | Up to the knees, 40 cm |
 
@@ -123,19 +123,24 @@ round island's gives the round island the land's channels as well.
 
 A land's `falls` ([The world file](world.md#fields-of-an-island)) shape the ground after its
 channels and before the islet (`FallHeight`, `common/terrain/terrain.cc`). Each lifts a hill, cuts
-the bed of a stream across its top and digs a pool at the foot of its cliff, which the sea fills.
+the bed of a stream across its top, cuts a notch back into its cliff for the stream to fall down and
+digs a pool at the foot of the cliff, which the sea fills.
 The water of a fall is the land's sea, which makes the Meadows' fall water, the Ashlands' lava and
 the Crypt's ooze.
 
 | Part of a fall | Height |
 |---|---|
 | Its hill | Lifted to `height` where the ground is lower, flat for `back` behind the lip (1.5 times the height, 14 m at least) and `side` to each side of the stream's middle (half its width and half the height, 5 m at least), sloping down over 1.5 times the height behind and to the sides and over 2.5 m in front, which is the cliff |
-| Its stream's bed | 0.4 m under the top, as wide as the stream, with banks 1.5 m wide, from the lip back across the top |
-| Its pool | A bowl 1.8 m under the sea, deepest 0.35 of `pool` out from the lip, with a beach 0.4 m over the sea at half of `pool` and 2 m past that, and banks that rise half a metre each metre beyond and fade back into the land 22 to 32 m past the beach |
+| Its notch | Cut 4 m back into the cliff (`Fall::kNotch`), 2 m wider than the stream on each side, with walls that rise to the top over 1 m, which hide the edges of the falling stream from the sides. Its floor is the pool's |
+| Its stream's bed | 0.6 m under the top, as wide as the stream, with banks 1.5 m wide, from the back of the notch back across the top, sinking over its last 6 m into a gorge 1.6 m deep at the lip |
+| Its pool | A bowl 1.8 m under the sea, deepest from 0.35 of `pool` out from the lip back into the notch, with a beach 0.4 m over the sea at half of `pool` and 2 m past that, and banks that rise half a metre each metre beyond and fade back into the land 22 to 32 m past the beach |
 | Around it | Trees and rocks keep off its stream, its cliff and its pool |
 
 Players walk across the top and down the slopes behind, and the pool, 1.8 m deep, stops them at
-its edge, as the sea does. The terrain test checks the three falls' tops, beds and pools, and that
+its edge, as the sea does. The client lays the stream a little over the middle of its bed, with its
+edges under the banks, which the 2 m cells of the ground smooth up over them, and it falls from the
+back of the notch in a curve, leaving the lip at 2.4 m a second (`Falls::kLeaving`), clear of the
+cliff and short of the notch's mouth (`client/scenery/falls.cc`). The terrain test checks the three falls' tops, beds, gorges, notches and pools, and that
 the ground more than 60 m from a lip is the same as without the fall.
 
 The Meadows' fall drops 10 m east, from a hill on the river's west bank at (−33, −117), into a pool

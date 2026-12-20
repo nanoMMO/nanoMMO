@@ -36,12 +36,13 @@ TEST(World, ReadsEachLandWithTheDefaultsWhereItIsSilent) {
 
   const nanommo::IslandShape meadows = nanommo::ShapeOf(world, 0);
   EXPECT_FLOAT_EQ(meadows.wading, 0.4f);
-  EXPECT_FLOAT_EQ(meadows.clearing, 16.0f);
+  EXPECT_FLOAT_EQ(meadows.clearing, 33.0f);
+  EXPECT_FLOAT_EQ(nanommo::ShapeOf(world, 1).clearing, 16.0f);
   EXPECT_FLOAT_EQ(meadows.islet, 80.0f);
-  EXPECT_FLOAT_EQ(meadows.lake.across, 30.0f);
+  EXPECT_FLOAT_EQ(meadows.lake.across, 26.0f);
   EXPECT_FLOAT_EQ(meadows.lake.bed, -2.8f);
   EXPECT_FLOAT_EQ(meadows.old_wood.across, 120.0f);
-  EXPECT_FLOAT_EQ(meadows.town.radius, 22.0f);
+  EXPECT_FLOAT_EQ(meadows.town.radius, 28.0f);
   EXPECT_FLOAT_EQ(meadows.town.way_in, 6.0f);
   EXPECT_FLOAT_EQ(meadows.trees.giant_size.smallest, 3.5f);
   EXPECT_FLOAT_EQ(meadows.rocks.spacing, 4.0f);
@@ -206,11 +207,11 @@ TEST(World, RefusesAChannelRouteWithALegOfNoLength) {
 }
 
 TEST(World, RefusesATownOverItsLakeOrAGate) {
-  // The lake's beach 22.75 m out, inside the wall's furthest bulge.
+  // The lake's beach 24.75 m out, inside the wall's furthest bulge.
   EXPECT_EQ(Refusal([](auto& world) {
               Meadows(world).mutable_lake()->set_out(40.0f);
             }),
-            "Meadows's town, out to 26.84 m, runs into its lake, from 22.75 m "
+            "Meadows's town, out to 33.04 m, runs into its lake, from 24.75 m "
             "out");
   // A smaller town, whose wall runs past the gate to the Ashlands, 10 m out.
   EXPECT_EQ(Refusal([](auto& world) {
@@ -218,7 +219,7 @@ TEST(World, RefusesATownOverItsLakeOrAGate) {
               Meadows(world).mutable_town()->clear_campfires();
               Meadows(world).mutable_town()->clear_buildings();
             }),
-            "Meadows's town wall, from 10.92 to 17.08 m out, runs across its "
+            "Meadows's town wall, from 11.48 to 16.52 m out, runs across its "
             "gate at 0, -10");
 }
 
@@ -226,15 +227,17 @@ TEST(World, RefusesCampfiresOutsideTheTownOrInTheLake) {
   EXPECT_EQ(Refusal([](auto& world) {
               nanommo::world::Place& fire =
                   *Meadows(world).mutable_town()->add_campfires();
-              fire.set_x(20.0f);
+              fire.set_x(24.0f);
             }),
-            "Meadows has a campfire at 20, 0, outside its town");
+            "Meadows has a campfire at 24, 0, outside its town");
+  // With the lake nearer, though the town would then run into it.
   EXPECT_EQ(Refusal([](auto& world) {
+              Meadows(world).mutable_lake()->set_out(36.0f);
               nanommo::world::Place& fire =
                   *Meadows(world).mutable_town()->add_campfires();
-              fire.set_z(30.0f);
+              fire.set_z(22.0f);
             }),
-            "Meadows has a campfire at 0, 30, where its lake can be");
+            "Meadows has a campfire at 0, 22, where its lake can be");
   // The Ashlands have no town to have a campfire in.
   EXPECT_EQ(Refusal([](auto& world) {
               nanommo::world::Place& fire =
@@ -261,7 +264,7 @@ TEST(World, RefusesAFallWiderThanItsPoolOrOverTheMiddleOrTheLake) {
               Meadows(world).mutable_falls(0)->set_z(0.0f);
             }),
             "Meadows has a fall at -30, 0, whose hill and pool reach 16.5529 m "
-            "from it, into the middle out to 26.84 m");
+            "from it, into the middle out to 33.04 m");
   EXPECT_EQ(Refusal([](auto& world) {
               Meadows(world).mutable_falls(0)->set_x(60.0f);
               Meadows(world).mutable_falls(0)->set_z(0.0f);

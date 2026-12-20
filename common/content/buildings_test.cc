@@ -176,17 +176,17 @@ TEST(Buildings, RefusesBuildingsThatDontFit) {
 }
 
 TEST(Buildings, RefusesBuildingsInTheWayOfTheTown) {
-  EXPECT_EQ(Refusal([](auto& world) { Only(world, "x: 14 z: 8 house {}"); }),
-            "Meadows's house at 14, 8 reaches past its town's wall at its "
-            "nearest, 17.16 m out");
+  EXPECT_EQ(Refusal([](auto& world) { Only(world, "x: 19 z: 11 house {}"); }),
+            "Meadows's house at 19, 11 reaches past its town's wall at its "
+            "nearest, 22.96 m out");
   EXPECT_EQ(Refusal([](auto& world) { Only(world, "x: 1 z: 1 well {}"); }),
             "Meadows's well at 1, 1 stands over the middle, where players "
             "start");
   EXPECT_EQ(Refusal([](auto& world) { Only(world, "x: 3 z: -11 well {}"); }),
             "Meadows's well at 3, -11 stands on the gate at 0, -10 or where "
             "players arrive from it");
-  EXPECT_EQ(Refusal([](auto& world) { Only(world, "x: 0 z: 8 flag {}"); }),
-            "Meadows's flag at 0, 8 stands on the campfire at 0, 7");
+  EXPECT_EQ(Refusal([](auto& world) { Only(world, "x: 0 z: 10 flag {}"); }),
+            "Meadows's flag at 0, 10 stands on the campfire at 0, 9.5");
   EXPECT_EQ(Refusal([](auto& world) {
               Only(world, "x: 6 z: 6 well {}");
               Add(world, "x: 8 z: 6 stall {}");
@@ -203,18 +203,24 @@ TEST(Buildings, RefusesBuildingsInTheWayOfTheTown) {
             }),
             "Meadows's gatehouse at its west way in stands where another "
             "gatehouse does");
-  // The gate to the Crypt is 12 m east, where the wall can be as near as
-  // 17.16 m and the gatehouse 1.6 m deep.
+  // The gate to the Crypt is 12 m east, where the wall of a town of 17 m can
+  // be as near as 13.94 m and the gatehouse 1.6 m deep.
+  EXPECT_EQ(Refusal([](auto& world) {
+              Town(world).set_radius(17.0f);
+              Town(world).clear_campfires();
+              Only(world, "gatehouse { way: EAST }");
+            }),
+            "Meadows's gatehouse at its east way in stands on the gate at 12, "
+            "0 or where players arrive from it");
+  // The town's own wall is far enough out for one.
   EXPECT_EQ(
-      Refusal([](auto& world) { Only(world, "gatehouse { way: EAST }"); }),
-      "Meadows's gatehouse at its east way in stands on the gate at 12, "
-      "0 or where players arrive from it");
+      Refusal([](auto& world) { Only(world, "gatehouse { way: EAST }"); }), "");
   // At its way in, a gatehouse can stand anywhere the wall crosses it.
   EXPECT_EQ(Refusal([](auto& world) {
               Only(world, "gatehouse { way: WEST }");
-              Add(world, "x: -16 z: 4 flag {}");
+              Add(world, "x: -22.2 z: 2 flag {}");
             }),
-            "Meadows's flag at -16, 4 stands in the gatehouse at its west "
+            "Meadows's flag at -22.2, 2 stands in the gatehouse at its west "
             "way in");
   EXPECT_EQ(
       Refusal([](auto& world) {
