@@ -58,6 +58,7 @@ Soundboard::Soundboard(const AudioDevice& device, const SkillTable& skills,
     arrivals_.push_back(
         Clip::Load(device, nanommo::Arrival(static_cast<int>(land)), 1));
   }
+  mention_ = Clip::Load(device, nanommo::Mention(), 1);
 }
 
 void Soundboard::Play(const Takes& takes, Variety& variety, Heard heard) {
@@ -82,6 +83,8 @@ void Soundboard::Skill(uint32_t skill, bool target, Heard heard) {
 }
 
 void Soundboard::Departure() { departure_->Play(volume_, 0.0f, 1.0f); }
+
+void Soundboard::Mention() { mention_->Play(volume_, 0.0f, 1.0f); }
 
 void Soundboard::Arrival(int land) {
   if (land >= 0 && land < static_cast<int>(arrivals_.size())) {

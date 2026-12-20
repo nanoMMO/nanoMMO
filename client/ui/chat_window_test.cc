@@ -319,3 +319,48 @@ TEST(ChatWindow, TheMenuOnANameSendsACommandOrFillsTheField) {
     EXPECT_TRUE(input.say().empty());
   }
 }
+
+TEST(ChatWindow, PutsALineInTheTabsOfItsChannel) {
+  using nanommo::ChatTab;
+  nanommo::protocol::Chat guild;
+  guild.set_name("Bob");
+  guild.set_channel(nanommo::protocol::CHANNEL_GUILD);
+  EXPECT_TRUE(nanommo::InTab(guild, ChatTab::kAll, true));
+  EXPECT_TRUE(nanommo::InTab(guild, ChatTab::kGuild, true));
+  EXPECT_FALSE(nanommo::InTab(guild, ChatTab::kWhispers, true));
+  EXPECT_FALSE(nanommo::InTab(guild, ChatTab::kServer, true));
+  nanommo::protocol::Chat whisper;
+  whisper.set_name("Bob");
+  whisper.set_channel(nanommo::protocol::CHANNEL_WHISPER);
+  EXPECT_TRUE(nanommo::InTab(whisper, ChatTab::kWhispers, true));
+  // A server's sentence, and not what a player nearby does.
+  nanommo::protocol::Chat notice;
+  notice.mutable_message()->set_text("You're talking too fast.");
+  EXPECT_TRUE(nanommo::InTab(notice, ChatTab::kServer, true));
+  EXPECT_FALSE(nanommo::InTab(notice, ChatTab::kGuild, true));
+  nanommo::protocol::Chat wave;
+  wave.set_channel(nanommo::protocol::CHANNEL_NEARBY);
+  EXPECT_FALSE(nanommo::InTab(wave, ChatTab::kServer, true));
+  EXPECT_TRUE(nanommo::InTab(wave, ChatTab::kAll, true));
+}
+
+TEST(ChatWindow, FindsThePlayersNameAsAWordInAnotherPlayersLine) {
+  nanommo::protocol::Chat line;
+  line.set_name("Bob");
+  line.set_text("hey ALICE, over here");
+  EXPECT_TRUE(nanommo::Mentions(line, "Alice"));
+  line.set_text("alice");
+  EXPECT_TRUE(nanommo::Mentions(line, "Alice"));
+  // Inside another word, it's not her.
+  line.set_text("malice aforethought");
+  EXPECT_FALSE(nanommo::Mentions(line, "Alice"));
+  // Her own line, an NPC's and the server's don't chime.
+  line.set_text("alice here");
+  line.set_name("alice");
+  EXPECT_FALSE(nanommo::Mentions(line, "Alice"));
+  line.set_name("");
+  EXPECT_FALSE(nanommo::Mentions(line, "Alice"));
+  line.set_npc(3);
+  EXPECT_FALSE(nanommo::Mentions(line, "Alice"));
+  EXPECT_FALSE(nanommo::Mentions(line, ""));
+}

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
+#include <ctime>
 #include <deque>
 #include <iostream>
 #include <memory>
@@ -367,6 +368,7 @@ void LocalConnection::Say(const std::string& name, const std::string& text,
 }
 
 void LocalConnection::Add(protocol::Chat line) {
+  line.set_at(static_cast<int64_t>(std::time(nullptr)));
   chat_.push_back(std::move(line));
   while (chat_.size() > kChatLines) {
     chat_.pop_front();

@@ -301,6 +301,8 @@ void Menu::BuildSettings(Settings& settings, bool* reset_hotbar) {
       }
       ImGui::Checkbox(TrLabel("Show speech bubbles over heads"),
                       &settings.ui.bubbles);
+      ImGui::Checkbox(TrLabel("Show when chat lines were said"),
+                      &settings.ui.chat_times);
       ImGui::Spacing();
       if (GameButton("Put the hotbar back in order")) {
         settings.ui.hotbar.clear();

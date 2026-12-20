@@ -42,6 +42,9 @@ class Soundboard {
   /// Into the land, by its place in the lands.
   void Arrival(int land);
 
+  /// A line in the chat with the player's name in it.
+  void Mention();
+
  private:
   using Takes = std::vector<std::unique_ptr<Clip>>;
 
@@ -55,6 +58,7 @@ class Soundboard {
   Variety skill_variety_;
   std::unique_ptr<Clip> departure_;
   std::vector<std::unique_ptr<Clip>> arrivals_;
+  std::unique_ptr<Clip> mention_;
 };
 
 }  // namespace nanommo

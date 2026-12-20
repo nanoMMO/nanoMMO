@@ -44,6 +44,12 @@ struct InterfaceSettings {
   bool events = true;
   /// Whether what the players nearby say shows in bubbles over their heads.
   bool bubbles = true;
+  /// The chat's size, in points at a scale of one, as the player left it, or
+  /// 0 for the least its place has, and whether its lines show when they were
+  /// said.
+  float chat_width = 0.0f;
+  float chat_height = 0.0f;
+  bool chat_times = false;
   /// The hotbar's skills after the swing, by their ids, in the order the
   /// player dragged them into: none, for the order of their levels.
   std::vector<uint32_t> hotbar;

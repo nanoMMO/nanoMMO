@@ -89,6 +89,8 @@ struct Windows {
   // Whether we were trading last frame, so that the bag opens as a trade
   // does.
   bool trading = false;
+  // Whether the chat has the size the settings kept.
+  bool chat_restored = false;
 };
 
 }  // namespace nanommo

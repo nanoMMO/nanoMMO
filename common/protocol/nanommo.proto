@@ -480,6 +480,10 @@ message Chat {
   // Where the player stood when they said the line, which the client shows as
   // a link to a pin on the map where the text has {}.
   Mark mark = 8;
+  // When the line was said, in seconds since 1970, which the chat shows when
+  // the player asks for times. The client stamps a line that comes without
+  // one as it arrives.
+  int64 at = 9;
 }
 
 // A place in a land: the land by its place in the world's list, and east and

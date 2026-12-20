@@ -175,6 +175,17 @@ std::string Completed(std::string_view typed,
                       const std::vector<std::string>& commands,
                       const std::vector<std::string>& names);
 
+/// The chat's tabs: all the lines, the guild's, whispers and the server's own.
+enum class ChatTab { kAll, kGuild, kWhispers, kServer };
+inline constexpr int kChatTabs = 4;
+
+/// Whether the line shows in the tab, where a game event shows with events
+/// alone.
+bool InTab(const protocol::Chat& line, ChatTab tab, bool events);
+
+/// Whether another player's line has the name in it as a word, in any case.
+bool Mentions(const protocol::Chat& line, std::string_view name);
+
 /// What's said in the world, in the bottom left, over a field to type in,
 /// which Enter goes to. Its close button folds it into a button, which says
 /// how many lines have come since, and which, or Enter, opens it again.
@@ -197,8 +208,23 @@ class ChatWindow {
   /// and the emotes, which it finishes after a slash with the commands.
   void set_names(std::vector<std::string> names) { names_ = std::move(names); }
 
-  /// The player's own name, which the menu on names leaves out.
+  /// The player's own name, which the menu on names leaves out, and which
+  /// lights up a line it's in.
   void set_you(std::string you) { you_ = std::move(you); }
+
+  /// With the time of each line before it, or without.
+  void set_times(bool times) { times_ = times; }
+
+  /// Whether a line with the player's name in it came since this was last
+  /// asked, for its chime.
+  bool TakeNamed() { return std::exchange(named_, false); }
+
+  /// The size the chat was left at, in points at a scale of one, which a
+  /// restored one starts at, once, when it's more than its least.
+  Vector2 kept_size() const;
+  void Restore(Vector2 points);
+
+  ChatTab tab() const { return tab_; }
 
   /// The line a choice in the menu on a name in the chat makes, such as
   /// "/trade Morgan", or "/w Morgan " for the field when it needs more words,
@@ -285,6 +311,24 @@ class ChatWindow {
   FieldHistory history_;
   std::vector<std::string> names_;
   std::string you_;
+  bool times_ = false;
+  bool named_ = false;
+  // Whether Restore has a size for the window to start at.
+  bool restore_ = false;
+  ChatTab tab_ = ChatTab::kAll;
+  // The newest line while each tab was last shown, and whether a line with
+  // the player's name came into it since.
+  std::array<std::optional<protocol::Chat>, kChatTabs> tab_seen_;
+  std::array<bool, kChatTabs> tab_named_{};
+  // The newest line looked through for the player's name.
+  std::optional<protocol::Chat> heard_;
+  bool listening_ = false;
+
+  // Draws a line that isn't a game event.
+  void DrawLine(const protocol::Chat& line, const Content& content);
+  // The tabs over the lines, with how many lines came into each since it was
+  // shown.
+  void Tabs(const std::deque<protocol::Chat>& lines);
   // Whose name the menu is open on, and the line its choice sends.
   std::string picked_;
   std::optional<std::string> chosen_;

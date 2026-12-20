@@ -188,6 +188,9 @@ void App::Draw() {
     if (reset_hotbar) {
       hotbar_ = Hotbar(content_.skills);
     }
+    if (windows_.chat.TakeNamed()) {
+      sounds_.Mention();
+    }
   } else if (session_.connection() == nullptr && !session_.entering() &&
              !session_.offline()) {
     session_.LogIn(settings_.servers);

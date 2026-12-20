@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <numbers>
+#include <utility>
 
 #include "client/scenery/ground.h"
 #include "common/content/world.h"
@@ -646,6 +647,22 @@ Samples Departure(uint32_t seed) {
   FadeOut(sound);
   Normalize(sound, 0.55f);
   return sound;
+}
+
+Samples Mention() {
+  Samples mention;
+  // A, then the E above it, each with a quiet octave over it for the ring.
+  constexpr float kFirst = 880.0f;
+  constexpr float kSecond = kFirst * 1.5f;
+  constexpr float kApart = 0.11f;
+  for (const auto& [hertz, at] :
+       {std::pair{kFirst, 0.0f}, std::pair{kSecond, kApart}}) {
+    Mix(mention, Tone(0.6f, hertz, hertz, 0.004f, 0.25f), at, 1.0f);
+    Mix(mention, Tone(0.4f, 2.0f * hertz, 2.0f * hertz, 0.002f, 0.12f), at,
+        0.25f);
+  }
+  Normalize(mention, 0.35f);
+  return mention;
 }
 
 Samples Arrival(int land) {

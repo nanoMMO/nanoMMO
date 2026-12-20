@@ -25,6 +25,9 @@ TEST(Settings, KeepsThemBetweenRuns) {
                    .weather = false},
       .ui = {.scale = 1.25f,
              .minimap_turns = true,
+             .chat_width = 420.0f,
+             .chat_height = 260.0f,
+             .chat_times = true,
              .hotbar = {3, 1, 2},
              .language = "ro"}};
   ASSERT_TRUE(nanommo::SaveSettings(path, settings).ok());

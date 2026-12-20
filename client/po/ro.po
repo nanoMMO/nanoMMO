@@ -293,6 +293,22 @@ msgid "Experience $0 / $1"
 msgstr "Experiență $0 / $1"
 
 #: client/ui/chat_window.cc
+msgid "All"
+msgstr "Toate"
+
+#: client/ui/chat_window.cc client/ui/guild_window.cc client/ui/menu.cc
+msgid "Guild"
+msgstr "Breaslă"
+
+#: client/ui/chat_window.cc
+msgid "Whispers"
+msgstr "Șoapte"
+
+#: client/ui/chat_window.cc
+msgid "Server"
+msgstr "Server"
+
+#: client/ui/chat_window.cc
 msgid "/design opens a window to design a skill of your own."
 msgstr "/design deschide o fereastră în care se creează o abilitate proprie."
 
@@ -449,14 +465,6 @@ msgid "Report"
 msgstr "Raportare"
 
 #: client/ui/chat_window.cc
-msgid "Chat (Enter)"
-msgstr "Chat (Enter)"
-
-#: client/ui/chat_window.cc client/ui/help_window.cc client/ui/menu.cc
-msgid "Chat"
-msgstr "Chat"
-
-#: client/ui/chat_window.cc
 msgid "[Guild] $0:"
 msgstr "[Breaslă] $0:"
 
@@ -467,6 +475,14 @@ msgstr "Către $0:"
 #: client/ui/chat_window.cc
 msgid "From $0:"
 msgstr "De la $0:"
+
+#: client/ui/chat_window.cc
+msgid "Chat (Enter)"
+msgstr "Chat (Enter)"
+
+#: client/ui/chat_window.cc client/ui/help_window.cc client/ui/menu.cc
+msgid "Chat"
+msgstr "Chat"
 
 #: client/ui/chat_window.cc
 msgid "For game masters"
@@ -636,10 +652,6 @@ msgstr "Ofițer"
 #: client/ui/guild_window.cc
 msgid "Member"
 msgstr "Membru"
-
-#: client/ui/guild_window.cc client/ui/menu.cc
-msgid "Guild"
-msgstr "Breaslă"
 
 #: client/ui/guild_window.cc
 msgid "You're in no guild. Found one:"
@@ -1440,6 +1452,10 @@ msgstr "Evenimentele într-o fereastră separată"
 #: client/ui/menu.cc
 msgid "Show speech bubbles over heads"
 msgstr "Afișare baloane de dialog deasupra capului"
+
+#: client/ui/menu.cc
+msgid "Show when chat lines were said"
+msgstr "Afișare oră la rândurile din chat"
 
 #: client/ui/menu.cc
 msgid "Put the hotbar back in order"
@@ -4206,9 +4222,6 @@ msgstr "Masiv"
 
 #~ msgid "Lv $0"
 #~ msgstr "Nv. $0"
-
-#~ msgid "Server"
-#~ msgstr "Server"
 
 #~ msgid "Make an account"
 #~ msgstr "Cont nou"

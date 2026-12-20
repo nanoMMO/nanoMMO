@@ -511,6 +511,19 @@ players around the speaker.
 `/help` lists the slash commands, with the game master commands for a game master. The client
 answers it and sends no line.
 
+Tabs over the lines show all of them, the guild's, whispers, or the server's own sentences with the
+game events (`InTab`). A tab out of view has the count of lines that came into it since it was shown.
+A line from another player with the player's name in it as a word, in any case, lights up in gold,
+chimes two soft bell notes a fifth apart (`Mention` in `client/sound/foley.cc`), and marks the tabs
+it's in with a dot while they're out of view (`Mentions`). The lines that are there as the chat
+first draws don't chime.
+
+The chat can be dragged larger from its corner, up to two and a half times its place, and
+`settings.txtpb` keeps its size in points (`chat_width` and `chat_height`), so that it starts at
+that size on the next run. "Show when chat lines were said" in the menu puts the hour and minute
+before each line (`chat_times`), from `at` (9) of `Chat`, which the client stamps on a line as it
+arrives.
+
 A click on a player's name in the chat, a right-click, or a long press on a touch screen, opens a
 menu on it, which leaves out the player's own name and NPCs. Trade, Ask to duel and Invite to the party
 send `/trade`, `/duel` or `/invite` with the name at once, while Whisper and Report fill the field

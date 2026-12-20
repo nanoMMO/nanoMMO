@@ -112,6 +112,10 @@ starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat w
   player with `/side` as they come in. It summons a follower to their side with `/summon` once the
   follower has lost sight of them for 5 s while alive and out of a hunt or a duel, at most once in
   20 s per character, which fetches it from another land as well (`Swarm::Gather`).
+- With `NANOMMO_TOWN_GUILD` set, the keeper founds a guild of that name and leads it, then asks the
+  characters in as they come, one a second, as the server lets a player act on guilds once a second,
+  and again a minute later while one hasn't joined. The characters say yes to that guild alone, and
+  a character already in another guild stays there (`Swarm::Enrol`).
 
 ```bash
 ./build/bin/nanommo_bot localhost localhost 100 10

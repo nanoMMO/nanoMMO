@@ -42,6 +42,9 @@ class Sounds {
   void Play(float seconds, bool in_world, bool covering, int land,
             const SoundSettings& sound);
 
+  /// The chime of a line in the chat with the player's name in it.
+  void Mention();
+
  private:
   std::unique_ptr<AudioDevice> audio_;
   std::unique_ptr<Track> music_;

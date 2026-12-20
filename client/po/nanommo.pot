@@ -281,6 +281,22 @@ msgid "Experience $0 / $1"
 msgstr ""
 
 #: client/ui/chat_window.cc
+msgid "All"
+msgstr ""
+
+#: client/ui/chat_window.cc client/ui/guild_window.cc client/ui/menu.cc
+msgid "Guild"
+msgstr ""
+
+#: client/ui/chat_window.cc
+msgid "Whispers"
+msgstr ""
+
+#: client/ui/chat_window.cc
+msgid "Server"
+msgstr ""
+
+#: client/ui/chat_window.cc
 msgid "/design opens a window to design a skill of your own."
 msgstr ""
 
@@ -437,14 +453,6 @@ msgid "Report"
 msgstr ""
 
 #: client/ui/chat_window.cc
-msgid "Chat (Enter)"
-msgstr ""
-
-#: client/ui/chat_window.cc client/ui/help_window.cc client/ui/menu.cc
-msgid "Chat"
-msgstr ""
-
-#: client/ui/chat_window.cc
 msgid "[Guild] $0:"
 msgstr ""
 
@@ -454,6 +462,14 @@ msgstr ""
 
 #: client/ui/chat_window.cc
 msgid "From $0:"
+msgstr ""
+
+#: client/ui/chat_window.cc
+msgid "Chat (Enter)"
+msgstr ""
+
+#: client/ui/chat_window.cc client/ui/help_window.cc client/ui/menu.cc
+msgid "Chat"
 msgstr ""
 
 #: client/ui/chat_window.cc
@@ -622,10 +638,6 @@ msgstr ""
 
 #: client/ui/guild_window.cc
 msgid "Member"
-msgstr ""
-
-#: client/ui/guild_window.cc client/ui/menu.cc
-msgid "Guild"
 msgstr ""
 
 #: client/ui/guild_window.cc
@@ -1420,6 +1432,10 @@ msgstr ""
 
 #: client/ui/menu.cc
 msgid "Show speech bubbles over heads"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Show when chat lines were said"
 msgstr ""
 
 #: client/ui/menu.cc

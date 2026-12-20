@@ -3,6 +3,7 @@
 #include <raylib.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <ctime>
 #include <optional>
@@ -137,6 +138,11 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
     BuildEvents(connection.chat(), content, layout.events, &settings.ui.events);
   }
   chat.set_events(!events_apart);
+  chat.set_times(settings.ui.chat_times);
+  if (!chat_restored) {
+    chat.Restore({settings.ui.chat_width, settings.ui.chat_height});
+    chat_restored = true;
+  }
   chat.set_game_master(world.has_game_master());
   {
     // Tab finishes the names of the players nearby and of the guild.
@@ -178,6 +184,16 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
       *say.mutable_link() = *linked;
     }
     connection.Send(say);
+  }
+  // Kept to the half point, which keeps the settings from being written for
+  // a size that rounds the same.
+  if (chat.open()) {
+    const Vector2 kept = chat.kept_size();
+    if (std::abs(kept.x - settings.ui.chat_width) >= 0.5f ||
+        std::abs(kept.y - settings.ui.chat_height) >= 0.5f) {
+      settings.ui.chat_width = std::round(kept.x);
+      settings.ui.chat_height = std::round(kept.y);
+    }
   }
   if (const std::optional<protocol::Talk> asked = talk.Build(figures)) {
     protocol::Input ask = sent;

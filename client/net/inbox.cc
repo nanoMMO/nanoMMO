@@ -1,6 +1,8 @@
 #include "client/net/inbox.h"
 
 #include <cstddef>
+#include <cstdint>
+#include <ctime>
 #include <deque>
 #include <optional>
 #include <string_view>
@@ -43,7 +45,13 @@ absl::Status Inbox::Take(std::string_view message) {
   } else if (world.chat().empty()) {
     Add(world);
   } else {
-    chat_.insert(chat_.end(), world.chat().begin(), world.chat().end());
+    const int64_t now = static_cast<int64_t>(std::time(nullptr));
+    for (protocol::Chat line : world.chat()) {
+      if (line.at() == 0) {
+        line.set_at(now);
+      }
+      chat_.push_back(std::move(line));
+    }
     while (chat_.size() > kChatLines) {
       chat_.pop_front();
     }

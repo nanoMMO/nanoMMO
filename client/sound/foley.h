@@ -58,6 +58,10 @@ Samples Departure(uint32_t seed);
 /// is air rising into a deep thump, and a low drone on the land's root.
 Samples Arrival(int land);
 
+/// Two soft bell notes, a fifth apart, for a line in the chat with the
+/// player's name in it.
+Samples Mention();
+
 }  // namespace nanommo
 
 #endif  // NANOMMO_CLIENT_SOUND_FOLEY_H_

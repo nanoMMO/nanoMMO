@@ -125,6 +125,17 @@ absl::StatusOr<Settings> LoadSettings(const std::string& path) {
   if (ui.has_bubbles()) {
     loaded.ui.bubbles = ui.bubbles();
   }
+  // Up to a big screen's, which keeps a mistyped file from filling it.
+  constexpr float kWidest = 4000.0f;
+  if (ui.has_chat_width() && std::isfinite(ui.chat_width())) {
+    loaded.ui.chat_width = std::clamp(ui.chat_width(), 0.0f, kWidest);
+  }
+  if (ui.has_chat_height() && std::isfinite(ui.chat_height())) {
+    loaded.ui.chat_height = std::clamp(ui.chat_height(), 0.0f, kWidest);
+  }
+  if (ui.has_chat_times()) {
+    loaded.ui.chat_times = ui.chat_times();
+  }
   loaded.ui.hotbar = {ui.hotbar().begin(), ui.hotbar().end()};
   if (ui.has_language()) {
     loaded.ui.language = ui.language();
@@ -163,6 +174,9 @@ absl::Status SaveSettings(const std::string& path, const Settings& player) {
   file.mutable_ui()->set_minimap_turns(player.ui.minimap_turns);
   file.mutable_ui()->set_events(player.ui.events);
   file.mutable_ui()->set_bubbles(player.ui.bubbles);
+  file.mutable_ui()->set_chat_width(player.ui.chat_width);
+  file.mutable_ui()->set_chat_height(player.ui.chat_height);
+  file.mutable_ui()->set_chat_times(player.ui.chat_times);
   for (const uint32_t skill : player.ui.hotbar) {
     file.mutable_ui()->add_hotbar(skill);
   }

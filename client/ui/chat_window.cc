@@ -25,6 +25,8 @@
 #include "absl/strings/str_join.h"
 #include "absl/strings/str_split.h"
 #include "absl/strings/substitute.h"
+#include "absl/time/clock.h"
+#include "absl/time/time.h"
 #include "client/i18n/messages.h"
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
@@ -51,6 +53,11 @@ constexpr ImVec4 kGuild{0.45f, 0.9f, 0.45f, 1.0f};
 constexpr ImVec4 kWhisper{1.0f, 0.5f, 0.8f, 1.0f};
 constexpr ImVec4 kNearby{1.0f, 1.0f, 1.0f, 1.0f};
 constexpr ImVec4 kEmote{0.62f, 0.62f, 0.62f, 1.0f};
+constexpr ImVec4 kTime{0.5f, 0.5f, 0.5f, 1.0f};
+
+// The tabs' names, in the order of ChatTab.
+constexpr std::array<const char*, kChatTabs> kTabNames = {
+    N_("All"), N_("Guild"), N_("Whispers"), N_("Server")};
 
 // Where the text of a line has the item it links, which each reader names in
 // their own language, and the place it marks.
@@ -842,6 +849,93 @@ void ChatWindow::NameMenu() {
   ImGui::EndPopup();
 }
 
+bool InTab(const protocol::Chat& line, ChatTab tab, bool events) {
+  if (IsEvent(line)) {
+    return events && (tab == ChatTab::kAll || tab == ChatTab::kServer);
+  }
+  switch (tab) {
+    case ChatTab::kAll:
+      return true;
+    case ChatTab::kGuild:
+      return line.channel() == protocol::CHANNEL_GUILD;
+    case ChatTab::kWhispers:
+      return line.channel() == protocol::CHANNEL_WHISPER;
+    case ChatTab::kServer:
+      // A server's sentence, but for what a player nearby does.
+      return line.name().empty() && line.npc() == 0 &&
+             line.channel() != protocol::CHANNEL_NEARBY;
+  }
+  return false;
+}
+
+bool Mentions(const protocol::Chat& line, std::string_view name) {
+  if (name.empty() || line.npc() != 0 || line.name().empty() ||
+      absl::EqualsIgnoreCase(line.name(), name)) {
+    return false;
+  }
+  const std::string text = absl::AsciiStrToLower(line.text());
+  const std::string lower = absl::AsciiStrToLower(name);
+  for (std::size_t at = text.find(lower); at != std::string::npos;
+       at = text.find(lower, at + 1)) {
+    const std::size_t after = at + lower.size();
+    if ((at == 0 || !absl::ascii_isalnum(text[at - 1])) &&
+        (after == text.size() || !absl::ascii_isalnum(text[after]))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+Vector2 ChatWindow::kept_size() const {
+  return {size_.x / Ui(1.0f), size_.y / Ui(1.0f)};
+}
+
+void ChatWindow::Restore(Vector2 points) {
+  if (points.x > 0.0f && points.y > 0.0f) {
+    size_ = {points.x * Ui(1.0f), points.y * Ui(1.0f)};
+    restore_ = true;
+  }
+}
+
+void ChatWindow::Tabs(const std::deque<protocol::Chat>& lines) {
+  if (!ImGui::BeginTabBar("##tabs", ImGuiTabBarFlags_FittingPolicyShrink)) {
+    return;
+  }
+  for (int index = 0; index < kChatTabs; ++index) {
+    const ChatTab tab = static_cast<ChatTab>(index);
+    // How many came since it was shown, from the newest back.
+    std::size_t unread = 0;
+    if (tab != tab_) {
+      for (const protocol::Chat& line : std::views::reverse(lines)) {
+        if (tab_seen_[index] && Same(line, *tab_seen_[index])) {
+          break;
+        }
+        unread += InTab(line, tab, events_) ? 1 : 0;
+      }
+    }
+    const std::string label = absl::StrCat(
+        Tr(kTabNames[index]),
+        unread == 0
+            ? ""
+            : absl::StrCat(" (", unread > 99 ? "99+" : std::to_string(unread),
+                           ")"),
+        "###tab", index);
+    if (ImGui::BeginTabItem(label.c_str(), nullptr,
+                            tab_named_[index]
+                                ? ImGuiTabItemFlags_UnsavedDocument
+                                : ImGuiTabItemFlags_None)) {
+      tab_ = tab;
+      ImGui::EndTabItem();
+    }
+  }
+  ImGui::EndTabBar();
+  const int shown = static_cast<int>(tab_);
+  tab_named_[shown] = false;
+  if (!lines.empty()) {
+    tab_seen_[shown] = lines.back();
+  }
+}
+
 std::size_t ChatWindow::Unread(const std::deque<protocol::Chat>& lines,
                                const std::optional<protocol::Chat>& seen,
                                bool events) {
@@ -859,6 +953,82 @@ std::size_t ChatWindow::Unread(const std::deque<protocol::Chat>& lines,
   return unread;
 }
 
+void ChatWindow::DrawLine(const protocol::Chat& line, const Content& content) {
+  if (times_ && line.at() != 0) {
+    ImGui::TextColored(
+        kTime, "%s",
+        absl::FormatTime("%H:%M", absl::FromUnixSeconds(line.at()),
+                         absl::LocalTimeZone())
+            .c_str());
+    ImGui::SameLine();
+  }
+  // A server's sentence is translated as it's shown, as the rest is, and
+  // what a player said is as they said it.
+  const std::string text =
+      line.has_message() ? Translated(line.message(), content) : line.text();
+  // What a player nearby does, such as "Arthur waves.", is grey, with their
+  // name in it.
+  if (line.channel() == protocol::CHANNEL_NEARBY && line.name().empty()) {
+    ImGui::PushStyleColor(ImGuiCol_Text, kEmote);
+    ImGui::TextWrapped("%s", text.c_str());
+    ImGui::PopStyleColor();
+    return;
+  }
+  // The guild's lines are green, all of them, so they stand apart, while
+  // whispers are pink and lines said nearby white.
+  const bool guild = line.channel() == protocol::CHANNEL_GUILD;
+  const bool whisper = line.channel() == protocol::CHANNEL_WHISPER;
+  const bool nearby = line.channel() == protocol::CHANNEL_NEARBY;
+  if (guild || whisper || nearby) {
+    ImGui::PushStyleColor(ImGuiCol_Text,
+                          guild ? kGuild : (whisper ? kWhisper : kNearby));
+  }
+  ImGui::PushFont(GetFonts().bold, 0.0f);
+  const std::string speaker = SpeakerOf(line, content);
+  if (guild) {
+    ImGui::TextUnformatted(
+        absl::Substitute(Tr("[Guild] $0:"), speaker).c_str());
+  } else if (whisper && !line.to().empty()) {
+    ImGui::TextUnformatted(absl::Substitute(Tr("To $0:"), line.to()).c_str());
+  } else if (whisper) {
+    ImGui::TextUnformatted(absl::Substitute(Tr("From $0:"), speaker).c_str());
+  } else if (nearby) {
+    ImGui::Text("%s:", speaker.c_str());
+  } else {
+    ImGui::TextColored(kName, "%s:", speaker.c_str());
+  }
+  ImGui::PopFont();
+  // A click on a player's name, or a long press on a touch screen, opens a
+  // menu of what to do with them.
+  const std::string& who =
+      whisper && !line.to().empty() ? line.to() : line.name();
+  if (line.npc() == 0 && !who.empty() && who != you_ &&
+      ImGui::IsItemHovered()) {
+    ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+    const ImGuiIO& io = ImGui::GetIO();
+    constexpr float kLongPress = 0.5f;
+    const bool long_press = io.MouseDownDuration[0] >= kLongPress &&
+                            io.MouseDownDuration[0] - io.DeltaTime < kLongPress;
+    if (ImGui::IsMouseReleased(ImGuiMouseButton_Left) ||
+        ImGui::IsMouseClicked(ImGuiMouseButton_Right) || long_press) {
+      picked_ = who;
+      ImGui::OpenPopup("##name");
+    }
+  }
+  if (line.has_item() || line.has_mark()) {
+    if (std::optional<protocol::Mark> mark =
+            DrawLinked(text, line, content.items)) {
+      pin_ = *std::move(mark);
+    }
+  } else {
+    ImGui::SameLine();
+    ImGui::TextWrapped("%s", text.c_str());
+  }
+  if (guild || whisper || nearby) {
+    ImGui::PopStyleColor();
+  }
+}
+
 std::optional<std::string> ChatWindow::Build(
     const std::deque<protocol::Chat>& lines, const Content& content,
     const Box& home, const Box& button) {
@@ -868,6 +1038,27 @@ std::optional<std::string> ChatWindow::Build(
       whisperer_ = line.name();
       break;
     }
+  }
+  // The lines since the last frame with the player's name in them chime, and
+  // mark the tabs out of view they show in. The first frame's are older.
+  for (const protocol::Chat& line : std::views::reverse(lines)) {
+    if (!listening_ || (heard_ && Same(line, *heard_))) {
+      break;
+    }
+    if (!Mentions(line, you_)) {
+      continue;
+    }
+    named_ = true;
+    for (int index = 0; index < kChatTabs; ++index) {
+      if (InTab(line, static_cast<ChatTab>(index), events_) &&
+          (!open_ || static_cast<int>(tab_) != index)) {
+        tab_named_[index] = true;
+      }
+    }
+  }
+  listening_ = true;
+  if (!lines.empty()) {
+    heard_ = lines.back();
   }
   const bool enter = !ImGui::GetIO().WantTextInput &&
                      ImGui::IsKeyPressed(ImGuiKey_Enter, false);
@@ -928,7 +1119,9 @@ std::optional<std::string> ChatWindow::Build(
   Box place{{home.min.x, home.max.y - size_.y},
             {home.min.x + size_.x, home.max.y}};
   ImGui::SetNextWindowPos({place.min.x, place.min.y}, ImGuiCond_Always);
-  ImGui::SetNextWindowSize({size_.x, size_.y}, ImGuiCond_Appearing);
+  ImGui::SetNextWindowSize({size_.x, size_.y}, std::exchange(restore_, false)
+                                                   ? ImGuiCond_Always
+                                                   : ImGuiCond_Appearing);
   ImGui::SetNextWindowSizeConstraints(least, {least.x * 2.5f, least.y * 2.5f});
   // Quieter while nobody's using it, so that it doesn't hide the world.
   const bool using_it =
@@ -948,79 +1141,31 @@ std::optional<std::string> ChatWindow::Build(
   size_ = {size.x, size.y};
   place = {{at.x, at.y}, {at.x + size.x, at.y + size.y}};
 
+  Tabs(lines);
   ImGui::BeginChild("Lines", {0.0f, -ImGui::GetFrameHeightWithSpacing()});
+  // A line with the player's name in it lights up, behind its text.
+  ImDrawList* lines_draw = ImGui::GetWindowDrawList();
+  lines_draw->ChannelsSplit(2);
+  lines_draw->ChannelsSetCurrent(1);
   for (const protocol::Chat& line : lines) {
+    if (!InTab(line, tab_, events_)) {
+      continue;
+    }
     if (IsEvent(line)) {
-      if (events_) {
-        DrawEvent(line, content);
-      }
+      DrawEvent(line, content);
       continue;
     }
-    // A server's sentence is translated as it's shown, as the rest is, and
-    // what a player said is as they said it.
-    const std::string text =
-        line.has_message() ? Translated(line.message(), content) : line.text();
-    // What a player nearby does, such as "Arthur waves.", is grey, with their
-    // name in it.
-    if (line.channel() == protocol::CHANNEL_NEARBY && line.name().empty()) {
-      ImGui::PushStyleColor(ImGuiCol_Text, kEmote);
-      ImGui::TextWrapped("%s", text.c_str());
-      ImGui::PopStyleColor();
-      continue;
-    }
-    // The guild's lines are green, all of them, so they stand apart, while
-    // whispers are pink and lines said nearby white.
-    const bool guild = line.channel() == protocol::CHANNEL_GUILD;
-    const bool whisper = line.channel() == protocol::CHANNEL_WHISPER;
-    const bool nearby = line.channel() == protocol::CHANNEL_NEARBY;
-    if (guild || whisper || nearby) {
-      ImGui::PushStyleColor(ImGuiCol_Text,
-                            guild ? kGuild : (whisper ? kWhisper : kNearby));
-    }
-    ImGui::PushFont(GetFonts().bold, 0.0f);
-    const std::string speaker = SpeakerOf(line, content);
-    if (guild) {
-      ImGui::TextUnformatted(
-          absl::Substitute(Tr("[Guild] $0:"), speaker).c_str());
-    } else if (whisper && !line.to().empty()) {
-      ImGui::TextUnformatted(absl::Substitute(Tr("To $0:"), line.to()).c_str());
-    } else if (whisper) {
-      ImGui::TextUnformatted(absl::Substitute(Tr("From $0:"), speaker).c_str());
-    } else if (nearby) {
-      ImGui::Text("%s:", speaker.c_str());
-    } else {
-      ImGui::TextColored(kName, "%s:", speaker.c_str());
-    }
-    ImGui::PopFont();
-    // A click on a player's name, or a long press on a touch screen, opens a
-    // menu of what to do with them.
-    const std::string& who =
-        whisper && !line.to().empty() ? line.to() : line.name();
-    if (line.npc() == 0 && !who.empty() && who != you_ &&
-        ImGui::IsItemHovered()) {
-      ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-      const ImGuiIO& io = ImGui::GetIO();
-      constexpr float kLongPress = 0.5f;
-      const bool long_press =
-          io.MouseDownDuration[0] >= kLongPress &&
-          io.MouseDownDuration[0] - io.DeltaTime < kLongPress;
-      if (ImGui::IsMouseReleased(ImGuiMouseButton_Left) ||
-          ImGui::IsMouseClicked(ImGuiMouseButton_Right) || long_press) {
-        picked_ = who;
-        ImGui::OpenPopup("##name");
-      }
-    }
-    if (line.has_item() || line.has_mark()) {
-      if (std::optional<protocol::Mark> mark =
-              DrawLinked(text, line, content.items)) {
-        pin_ = *std::move(mark);
-      }
-    } else {
-      ImGui::SameLine();
-      ImGui::TextWrapped("%s", text.c_str());
-    }
-    if (guild || whisper || nearby) {
-      ImGui::PopStyleColor();
+    const float top = ImGui::GetCursorScreenPos().y;
+    DrawLine(line, content);
+    if (Mentions(line, you_)) {
+      const float bottom =
+          ImGui::GetCursorScreenPos().y - ImGui::GetStyle().ItemSpacing.y / 2;
+      const float left = ImGui::GetWindowPos().x;
+      lines_draw->ChannelsSetCurrent(0);
+      lines_draw->AddRectFilled({left, top - Ui(1.0f)},
+                                {left + ImGui::GetWindowWidth(), bottom},
+                                Faded(colors::kGold, 0.22f), Ui(3.0f));
+      lines_draw->ChannelsSetCurrent(1);
     }
   }
   if (help_) {
@@ -1042,6 +1187,7 @@ std::optional<std::string> ChatWindow::Build(
   if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY()) {
     ImGui::SetScrollHereY(1.0f);
   }
+  lines_draw->ChannelsMerge();
   ImGui::EndChild();
 
   if (enter || focus_) {
