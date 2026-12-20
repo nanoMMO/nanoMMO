@@ -993,6 +993,19 @@ void ChatWindow::DrawLine(const protocol::Chat& line, const Content& content) {
     ImGui::PopStyleColor();
     return;
   }
+  // The guild's news from the server, such as who came online, is green
+  // under the guild's mark, without a speaker.
+  if (line.channel() == protocol::CHANNEL_GUILD && line.name().empty() &&
+      line.npc() == 0) {
+    ImGui::PushStyleColor(ImGuiCol_Text, kGuild);
+    ImGui::PushFont(GetFonts().bold, 0.0f);
+    ImGui::TextUnformatted(Tr("[Guild]"));
+    ImGui::PopFont();
+    ImGui::SameLine();
+    ImGui::TextWrapped("%s", text.c_str());
+    ImGui::PopStyleColor();
+    return;
+  }
   // The guild's lines are green, all of them, so they stand apart, while
   // whispers are pink and lines said nearby white.
   const bool guild = line.channel() == protocol::CHANNEL_GUILD;

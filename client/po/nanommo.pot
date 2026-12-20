@@ -453,6 +453,10 @@ msgid "Report"
 msgstr ""
 
 #: client/ui/chat_window.cc
+msgid "[Guild]"
+msgstr ""
+
+#: client/ui/chat_window.cc
 msgid "[Guild] $0:"
 msgstr ""
 
@@ -466,10 +470,6 @@ msgstr ""
 
 #: client/ui/chat_window.cc
 msgid "Chat (Enter)"
-msgstr ""
-
-#: client/ui/chat_window.cc client/ui/help_window.cc client/ui/menu.cc
-msgid "Chat"
 msgstr ""
 
 #: client/ui/chat_window.cc
@@ -755,6 +755,10 @@ msgstr ""
 
 #: client/ui/help_window.cc
 msgid "Guilds and duels"
+msgstr ""
+
+#: client/ui/help_window.cc client/ui/menu.cc
+msgid "Chat"
 msgstr ""
 
 #: client/ui/help_window.cc client/ui/menu.cc
@@ -2035,6 +2039,24 @@ msgstr ""
 #: server/net/server.cc server/world/guilds.cc
 msgid "You're in no guild."
 msgstr ""
+
+#: server/net/server.cc
+msgid "$0 came online."
+msgstr ""
+
+#: server/net/server.cc
+msgid "$0 went offline."
+msgstr ""
+
+#: server/net/server.cc
+msgid "Nobody else in your guild is online."
+msgstr ""
+
+#: server/net/server.cc
+msgid "$0 of your guild is online."
+msgid_plural "$0 of your guild are online."
+msgstr[0] ""
+msgstr[1] ""
 
 #: server/net/server.cc
 msgid "The duel's off, as the world moves to its next instance."

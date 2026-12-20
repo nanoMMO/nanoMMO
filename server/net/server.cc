@@ -18,6 +18,7 @@
 #include "absl/memory/memory.h"
 #include "absl/strings/match.h"
 #include "absl/strings/str_cat.h"
+#include "absl/strings/str_join.h"
 #include "absl/time/clock.h"
 #include "absl/time/time.h"
 #include "asio/buffer.hpp"
@@ -579,6 +580,7 @@ uint32_t Server::HandleHello(Session& session, const std::string& bytes) {
                          .report = TokenBucket(kReportBurst, kReportRefill)});
   udp_tokens_[hello.token()] = *id;
   Claim({*id});
+  GuildOnline(*id, true);
   if (const Copy* copy = copies_.Of(*id); copy != nullptr && copy->lobby != 0) {
     const int64_t left = std::max<int64_t>(fights_ - UnixMs() / 1000, 0);
     Notify(*id, MsgN("Your faction gathers in its lobby, and the fight starts "
@@ -594,6 +596,10 @@ uint32_t Server::HandleHello(Session& session, const std::string& bytes) {
 
 void Server::Leave(uint32_t id) {
   std::cout << WorldOf(id)->players().at(id).name << " left" << std::endl;
+  // One handed over to the next instance is still playing.
+  if (!handing_over_) {
+    GuildOnline(id, false);
+  }
   // Nothing saves them once they're gone, so what's changed since the last
   // tick goes now. The next instance has loaded them as they were saved when
   // the handover began, which this mustn't write over.
@@ -1988,6 +1994,36 @@ void Server::RefreshGuild(uint32_t guild) {
       guild_news_.insert(id);
     }
   }
+}
+
+void Server::GuildOnline(uint32_t id, bool online) {
+  const auto member = members_.find(id);
+  if (member == members_.end()) {
+    return;
+  }
+  const std::string& name = WorldOf(id)->players().at(id).name;
+  std::vector<std::string> others;
+  for (const auto& [other, membership] : members_) {
+    if (other == id || membership.guild != member->second.guild ||
+        !sessions_.contains(other)) {
+      continue;
+    }
+    others.push_back(WorldOf(other)->players().at(other).name);
+    Notify(other,
+           online ? Msg("$0 came online.", Name(name))
+                  : Msg("$0 went offline.", Name(name)),
+           protocol::CHANNEL_GUILD);
+  }
+  if (!online) {
+    return;
+  }
+  std::ranges::sort(others);
+  Notify(id,
+         others.empty() ? Msg("Nobody else in your guild is online.")
+                        : MsgN("$0 of your guild is online.",
+                               "$0 of your guild are online.", others.size(),
+                               Name(absl::StrJoin(others, ", "))),
+         protocol::CHANNEL_GUILD);
 }
 
 void Server::TellGuild(uint32_t guild, const Sentence& news,

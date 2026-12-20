@@ -465,6 +465,10 @@ msgid "Report"
 msgstr "Raportare"
 
 #: client/ui/chat_window.cc
+msgid "[Guild]"
+msgstr "[Breaslă]"
+
+#: client/ui/chat_window.cc
 msgid "[Guild] $0:"
 msgstr "[Breaslă] $0:"
 
@@ -479,10 +483,6 @@ msgstr "De la $0:"
 #: client/ui/chat_window.cc
 msgid "Chat (Enter)"
 msgstr "Chat (Enter)"
-
-#: client/ui/chat_window.cc client/ui/help_window.cc client/ui/menu.cc
-msgid "Chat"
-msgstr "Chat"
 
 #: client/ui/chat_window.cc
 msgid "For game masters"
@@ -769,6 +769,10 @@ msgstr "Misiuni"
 #: client/ui/help_window.cc
 msgid "Guilds and duels"
 msgstr "Bresle și dueluri"
+
+#: client/ui/help_window.cc client/ui/menu.cc
+msgid "Chat"
+msgstr "Chat"
 
 #: client/ui/help_window.cc client/ui/menu.cc
 msgid "Keys"
@@ -2079,6 +2083,25 @@ msgstr "Câmpul lui Marte s-a închis, cu facțiunea $0 în frunte, cu scorul $1
 #: server/net/server.cc server/world/guilds.cc
 msgid "You're in no guild."
 msgstr "Personajul nu e în nicio breaslă."
+
+#: server/net/server.cc
+msgid "$0 came online."
+msgstr "$0 a intrat în joc."
+
+#: server/net/server.cc
+msgid "$0 went offline."
+msgstr "$0 a ieșit din joc."
+
+#: server/net/server.cc
+msgid "Nobody else in your guild is online."
+msgstr "Din breaslă nu mai e nimeni în joc acum."
+
+#: server/net/server.cc
+msgid "$0 of your guild is online."
+msgid_plural "$0 of your guild are online."
+msgstr[0] "Din breaslă e în joc $0."
+msgstr[1] "Din breaslă sunt în joc $0."
+msgstr[2] "Din breaslă sunt în joc $0."
 
 #: server/net/server.cc
 msgid "The duel's off, as the world moves to its next instance."

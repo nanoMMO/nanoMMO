@@ -239,6 +239,9 @@ class Server {
   /// To the guild's players in this world, at once, over TCP.
   void GuildSay(uint32_t id, const std::string& text, const items::Stack& link,
                 bool mark);
+  /// Tells the player who of their guild is playing here, and the rest of
+  /// the guild that they came online, or, with online false, went offline.
+  void GuildOnline(uint32_t id, bool online);
   /// Sends each of the guild's players here a line from the server.
   void TellGuild(uint32_t guild, const Sentence& news,
                  protocol::Channel channel = protocol::CHANNEL_WORLD);

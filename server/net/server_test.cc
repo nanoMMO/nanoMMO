@@ -2478,3 +2478,36 @@ TEST_F(ServerTest, AMarkedLineCarriesWhereItsSpeakerStands) {
   EXPECT_LT(std::abs(line.mark().x()), 100.0f);
   EXPECT_LT(std::abs(line.mark().z()), 100.0f);
 }
+
+TEST_F(ServerTest, TheGuildHearsWhoComesOnlineAndGoesOffline) {
+  TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
+  {
+    TestPlayer bob(io_, *client_tls_, server_->port(), Token(bob_));
+    ASSERT_TRUE(RunUntil([&] { return alice.guild() && bob.guild(); }));
+    nanommo::protocol::Input input;
+    input.mutable_guild()->set_create("Iron Wolves");
+    alice.Send(input);
+    ASSERT_TRUE(
+        RunUntil([&] { return alice.guild()->name() == "Iron Wolves"; }));
+    input.mutable_guild()->set_invite(names_[bob_]);
+    alice.Send(input);
+    ASSERT_TRUE(RunUntil([&] { return bob.invite().has_value(); }));
+    input.mutable_guild()->set_accept(true);
+    bob.Send(input);
+    ASSERT_TRUE(RunUntil([&] { return bob.guild()->name() == "Iron Wolves"; }));
+  }
+  const auto heard = [&](const TestPlayer& player, const std::string& news) {
+    return std::ranges::find(player.notices(), news) != player.notices().end();
+  };
+  ASSERT_TRUE(RunUntil([&] {
+    return heard(alice, absl::StrCat(names_[bob_], " went offline."));
+  }));
+  TestPlayer bob(io_, *client_tls_, server_->port(), Token(bob_));
+  EXPECT_TRUE(RunUntil([&] {
+    return heard(alice, absl::StrCat(names_[bob_], " came online."));
+  }));
+  EXPECT_TRUE(RunUntil([&] {
+    return heard(bob,
+                 absl::StrCat(names_[alice_], " of your guild is online."));
+  }));
+}

@@ -747,6 +747,11 @@ and a character is in one guild at most.
 - The guild name comes with the player name, once a second, and shows under it in angle brackets.
 - Guild lines (`[Guild]`, green) go to its members in the world at once, over TCP, under the limit
   and cleaning of chat. Members hear who joined and left.
+- A member who logs in reads which of the guild's members on the instance are online, "Morgan,
+  Arthur of your guild are online.", or that nobody else is, and the others read "Morgan came
+  online." The others read "Morgan went offline." when they leave, but for a handover to the next
+  instance, where they go on playing (`Server::GuildOnline`). These lines go to the guild's channel,
+  green under `[Guild]`, in the Guild tab and the Server tab.
 - Each guild action is a MySQL transaction, which the world tick waits for, which limits a player to
   three at once, then one a second.
 
