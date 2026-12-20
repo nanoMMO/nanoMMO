@@ -36,6 +36,10 @@ class Loading {
   /// How much of the screen the cover hides, from 0 to 1.
   float cover() const;
 
+  /// In seconds, how long the cover has been up, from when it started to go
+  /// up after the world was clear, which the loading screen's words go by.
+  float shown() const { return shown_; }
+
   /// How far the fog has lifted, from 0, where it hides all but what's
   /// nearest, to 1, the land's own fog.
   float clear() const;
@@ -45,12 +49,14 @@ class Loading {
 
   Stage stage_ = Stage::kNone;
   float time_ = 0.0f;
+  float shown_ = 0.0f;
 };
 
 /// Draws the cover over everything else, as much of it as cover says, in the
-/// sky's colour, with the title in the middle and a line under it.
+/// sky's colour, with nanoMMO proclaimed in the middle and Loading under it,
+/// the cover shown seconds after it started to go up.
 void DrawLoadingScreen(float cover, const std::array<float, 3>& sky,
-                       const std::string& title, const std::string& line);
+                       float shown);
 
 }  // namespace nanommo
 

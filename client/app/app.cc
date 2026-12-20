@@ -14,8 +14,6 @@
 
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
-#include "absl/strings/substitute.h"
-#include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/net/local_connection.h"
 #include "client/net/servers.h"
@@ -216,20 +214,16 @@ void App::Draw() {
 }
 
 void App::DrawLoading() {
-  // While our world hasn't come, we're entering it, and once it has, the
-  // screen says which land it's in, in that land's sky.
+  // nanoMMO in the sky of the land we're going to, once our world says
+  // which, and of the one we're in until then.
   const Link* connection = session_.connection();
+  int arriving = land_;
   if (connection != nullptr && connection->world().you() != 0) {
     const uint32_t shown = connection->world().land();
-    const int arriving = shown < Lands().size() ? static_cast<int>(shown) : 0;
-    DrawLoadingScreen(
-        loading_.cover(), LookOf(arriving).atmosphere.sky,
-        absl::Substitute(Tr("The $0"), LandName(Lands()[arriving].name)),
-        session_.world_name());
-  } else {
-    DrawLoadingScreen(loading_.cover(), LookOf(land_).atmosphere.sky,
-                      session_.world_name(), Tr("Entering the world"));
+    arriving = shown < Lands().size() ? static_cast<int>(shown) : 0;
   }
+  DrawLoadingScreen(loading_.cover(), LookOf(arriving).atmosphere.sky,
+                    loading_.shown());
 }
 
 void App::Reload(Reloaded reloaded) {

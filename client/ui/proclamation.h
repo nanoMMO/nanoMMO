@@ -42,6 +42,14 @@ class Proclamation {
   /// down.
   void Draw(double now, float height_share = 0.3f) const;
 
+  /// Draws a title with a line under it as a proclamation does, a number of
+  /// seconds after it started and with a share of it showing, from 1 to 0. A
+  /// gleam_every above zero brings the gleam round again that many seconds
+  /// apart, for a title that stays up, such as the loading screen's.
+  static void DrawAt(const std::string& title, const std::string& under,
+                     Tone tone, double since, float left, float height_share,
+                     double gleam_every);
+
   /// How far in a letter is, from 0 to 1, a number of seconds after the
   /// proclamation started, by its place in the title.
   static float LetterIn(double since, int letter);

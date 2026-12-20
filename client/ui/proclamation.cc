@@ -164,23 +164,31 @@ void Proclamation::Draw(double now, float height_share) const {
   if (!Showing(now)) {
     return;
   }
-  const Fonts& fonts = GetFonts();
-  ImFont* font = fonts.proclamation;
   const double since = now - started_;
-  const std::vector<std::pair<std::string, float>> letters =
-      LettersOf(font, Ui(kTitleSize), title_, Ui(2.0f));
-  const int count = static_cast<int>(letters.size());
   float left = 1.0f;
   if (let_go_ > started_ && !held_) {
     left = 1.0f - Clamped(let_go_, kFade, now);
   } else if (!held_) {
-    left = Left(since, count);
+    left = Left(since, CountLetters(title_));
   }
-  const Colors colors = ColorsOf(tone_);
+  DrawAt(title_, under_, tone_, since, left, height_share, 0.0);
+}
+
+void Proclamation::DrawAt(const std::string& title, const std::string& under,
+                          Tone tone, double since, float left,
+                          float height_share, double gleam_every) {
+  if (title.empty() || since < 0.0 || left <= 0.0f) {
+    return;
+  }
+  const Fonts& fonts = GetFonts();
+  ImFont* font = fonts.proclamation;
+  const std::vector<std::pair<std::string, float>> letters =
+      LettersOf(font, Ui(kTitleSize), title, Ui(2.0f));
+  const int count = static_cast<int>(letters.size());
+  const Colors colors = ColorsOf(tone);
   const float size = Ui(kTitleSize);
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
-  const ImVec2 extent =
-      font->CalcTextSizeA(size, FLT_MAX, 0.0f, title_.c_str());
+  const ImVec2 extent = font->CalcTextSizeA(size, FLT_MAX, 0.0f, title.c_str());
   const float width =
       letters.empty() ? 0.0f
                       : letters.back().second +
@@ -223,9 +231,12 @@ void Proclamation::Draw(double now, float height_share) const {
                      Faded(colors.bottom, shown), letter.c_str());
   }
   // A gleam across the letters once they're all in, which whitens them in a
-  // band that moves left to right.
-  const double gleam_from = kStagger * count + kRise * 0.6;
-  const float gleam = Clamped(gleam_from, kGleamTakes, since);
+  // band that moves left to right, and comes round again when it repeats.
+  double gleaming = since - (kStagger * count + kRise * 0.6);
+  if (gleam_every > 0.0 && gleaming > 0.0) {
+    gleaming = std::fmod(gleaming, gleam_every);
+  }
+  const float gleam = Clamped(0.0, kGleamTakes, gleaming);
   if (gleam > 0.0f && gleam < 1.0f) {
     const float wide = size * 0.9f;
     const float across = x0 - wide + (width + 2.0f * wide) * gleam;
@@ -267,20 +278,20 @@ void Proclamation::Draw(double now, float height_share) const {
   }
 
   // The line under the rule, in spaced capitals, last.
-  if (!under_.empty()) {
+  if (!under.empty()) {
     const float under_in =
         EaseOut(Clamped(kStagger * count + kRise * 0.5, 0.6, since)) * left;
     const float under_size = Ui(kUnderSize);
-    const std::vector<std::pair<std::string, float>> under =
-        LettersOf(fonts.title, under_size, under_, Ui(3.0f));
+    const std::vector<std::pair<std::string, float>> spaced =
+        LettersOf(fonts.title, under_size, under, Ui(3.0f));
     const float under_width =
-        under.back().second + fonts.title
-                                  ->CalcTextSizeA(under_size, FLT_MAX, 0.0f,
-                                                  under.back().first.c_str())
-                                  .x;
+        spaced.back().second + fonts.title
+                                   ->CalcTextSizeA(under_size, FLT_MAX, 0.0f,
+                                                   spaced.back().first.c_str())
+                                   .x;
     const float under_x = (screen.x - under_width) / 2.0f;
     const float under_y = rule_y + Ui(14.0f) + (1.0f - under_in) * Ui(8.0f);
-    for (const auto& [letter, offset] : under) {
+    for (const auto& [letter, offset] : spaced) {
       draw->AddText(fonts.title, under_size,
                     {under_x + offset + 1.0f, under_y + 1.0f},
                     Faded(IM_COL32_BLACK, 0.8f * under_in), letter.c_str());

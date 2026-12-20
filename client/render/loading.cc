@@ -4,10 +4,9 @@
 
 #include <algorithm>
 #include <array>
-#include <cfloat>
-#include <string>
 
-#include "client/ui/theme.h"
+#include "client/i18n/translations.h"
+#include "client/ui/proclamation.h"
 
 namespace nanommo {
 
@@ -16,6 +15,11 @@ namespace {
 // A frame that took long, such as the one that built the land, counts as a
 // short one, so that the fog doesn't jump.
 constexpr float kLongestFrame = 1.0f / 30.0f;
+
+// How far down the screen the middle of the words is, as a share of its
+// height, and in seconds, how long apart the gleam crosses them.
+constexpr float kWordsAt = 0.45f;
+constexpr double kGleamEvery = 2.5;
 
 // Fast at first, then slower as it ends.
 float EaseOut(float share) {
@@ -26,6 +30,9 @@ float EaseOut(float share) {
 }  // namespace
 
 void Loading::Cover() {
+  if (stage_ == Stage::kNone) {
+    shown_ = 0.0f;
+  }
   if (stage_ != Stage::kCovered) {
     stage_ = Stage::kCovering;
   }
@@ -38,6 +45,9 @@ void Loading::Lift() {
 }
 
 void Loading::Update(float seconds) {
+  if (stage_ != Stage::kNone) {
+    shown_ += std::min(seconds, kLongestFrame);
+  }
   switch (stage_) {
     case Stage::kCovering:
       stage_ = Stage::kCovered;
@@ -81,7 +91,7 @@ float Loading::clear() const {
 }
 
 void DrawLoadingScreen(float cover, const std::array<float, 3>& sky,
-                       const std::string& title, const std::string& line) {
+                       float shown) {
   if (cover <= 0.0f) {
     return;
   }
@@ -93,40 +103,11 @@ void DrawLoadingScreen(float cover, const std::array<float, 3>& sky,
   draw->AddRectFilled(
       {0.0f, 0.0f}, screen,
       IM_COL32(byte(sky[0]), byte(sky[1]), byte(sky[2]), byte(cover)));
-  // The words stay a little longer than the sky behind them, on a dark band
-  // across the middle, so that they read on a light sky and a dark one.
-  const float alpha = std::clamp(cover * 1.5f, 0.0f, 1.0f);
-  const float middle = screen.y * 0.45f;
-  const float band = Ui(110.0f);
-  const ImU32 dark = Faded(colors::kNight, 0.7f * alpha);
-  const ImU32 clear = Faded(colors::kNight, 0.0f);
-  draw->AddRectFilledMultiColor({0.0f, middle - band}, {screen.x, middle},
-                                clear, clear, dark, dark);
-  draw->AddRectFilledMultiColor({0.0f, middle}, {screen.x, middle + band}, dark,
-                                dark, clear, clear);
-  ImFont* title_font = GetFonts().title;
-  const float title_size = Ui(58.0f);
-  const ImVec2 title_extent =
-      title_font->CalcTextSizeA(title_size, FLT_MAX, 0.0f, title.c_str());
-  const float top = middle - title_extent.y * 0.75f;
-  DrawGradientText(draw, title_font, title_size,
-                   {(screen.x - title_extent.x) / 2.0f, top},
-                   Faded(colors::kGoldLight, alpha),
-                   Faded(colors::kGoldDark, alpha), title.c_str());
-  if (alpha >= 0.99f) {
-    DrawDivider(draw,
-                {screen.x / 2.0f - title_extent.x * 0.6f,
-                 top + title_extent.y + Ui(4.0f)},
-                title_extent.x * 1.2f);
-  }
-  ImFont* text = GetFonts().text;
-  const float line_size = Ui(20.0f);
-  const ImVec2 line_extent =
-      text->CalcTextSizeA(line_size, FLT_MAX, 0.0f, line.c_str());
-  DrawShadowedText(
-      draw, text, line_size,
-      {(screen.x - line_extent.x) / 2.0f, top + title_extent.y + Ui(14.0f)},
-      Faded(colors::kPaper, alpha * 0.85f), line.c_str());
+  // The words stay a little longer than the sky behind them, and their gleam
+  // comes round while the cover stays up.
+  Proclamation::DrawAt("nanoMMO", Tr("Loading"), Proclamation::Tone::kPlace,
+                       shown, std::clamp(cover * 1.5f, 0.0f, 1.0f), kWordsAt,
+                       kGleamEvery);
 }
 
 }  // namespace nanommo

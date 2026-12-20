@@ -8,12 +8,8 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #. $0 is the land's name, which this makes a title.
-#: client/app/app.cc client/app/hud.cc client/ui/map.cc
+#: client/app/hud.cc client/ui/map.cc
 msgid "The $0"
-msgstr ""
-
-#: client/app/app.cc
-msgid "Entering the world"
 msgstr ""
 
 #: client/app/hud.cc client/figures/combat_text.cc client/ui/craft_window.cc client/ui/party_window.cc client/ui/player_frame.cc
@@ -162,6 +158,10 @@ msgstr ""
 
 #: client/net/servers_web.cc
 msgid "A gateway's address starts with ws:// or wss://, as ws://localhost:8090 does."
+msgstr ""
+
+#: client/render/loading.cc
+msgid "Loading"
 msgstr ""
 
 #: client/ui/bag_window.cc

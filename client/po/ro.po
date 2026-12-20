@@ -12,13 +12,9 @@ msgstr ""
 
 # The lands' names are titles already, with their articles.
 #. $0 is the land's name, which this makes a title.
-#: client/app/app.cc client/app/hud.cc client/ui/map.cc
+#: client/app/hud.cc client/ui/map.cc
 msgid "The $0"
 msgstr "$0"
-
-#: client/app/app.cc
-msgid "Entering the world"
-msgstr "Intrare în lume"
 
 #: client/app/hud.cc client/figures/combat_text.cc client/ui/craft_window.cc client/ui/party_window.cc client/ui/player_frame.cc
 msgid "Level $0"
@@ -170,6 +166,10 @@ msgstr "ws:// transmite parola ca text simplu."
 #: client/net/servers_web.cc
 msgid "A gateway's address starts with ws:// or wss://, as ws://localhost:8090 does."
 msgstr "Adresa unui gateway începe cu ws:// sau wss://, ca ws://localhost:8090."
+
+#: client/render/loading.cc
+msgid "Loading"
+msgstr "Se încarcă"
 
 #: client/ui/bag_window.cc
 msgid "damage"
@@ -4144,6 +4144,9 @@ msgstr "Puternic"
 msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"
+
+#~ msgid "Entering the world"
+#~ msgstr "Intrare în lume"
 
 #~ msgid "Stacks up to $0"
 #~ msgstr "Până la $0 într-un loc"
