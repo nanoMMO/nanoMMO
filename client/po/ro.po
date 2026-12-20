@@ -429,6 +429,26 @@ msgid "somewhere"
 msgstr "undeva"
 
 #: client/ui/chat_window.cc
+msgid "Whisper"
+msgstr "Șoaptă"
+
+#: client/ui/chat_window.cc
+msgid "Trade"
+msgstr "Schimb"
+
+#: client/ui/chat_window.cc
+msgid "Ask to duel"
+msgstr "Provocare la duel"
+
+#: client/ui/chat_window.cc
+msgid "Invite to the party"
+msgstr "Invitație în grup"
+
+#: client/ui/chat_window.cc
+msgid "Report"
+msgstr "Raportare"
+
+#: client/ui/chat_window.cc
 msgid "Chat (Enter)"
 msgstr "Chat (Enter)"
 

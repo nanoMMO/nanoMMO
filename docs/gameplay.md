@@ -511,6 +511,12 @@ players around the speaker.
 `/help` lists the slash commands, with the game master commands for a game master. The client
 answers it and sends no line.
 
+A click on a player's name in the chat, a right-click, or a long press on a touch screen, opens a
+menu on it, which leaves out the player's own name and NPCs. Trade, Ask to duel and Invite to the party
+send `/trade`, `/duel` or `/invite` with the name at once, while Whisper and Report fill the field
+with `/w Name ` or `/report Name ` for the rest of the line (`ChatWindow::ChoiceFor`). On a whisper
+the player sent, the menu is on who it went to.
+
 Up and Down in the field bring back the last 20 lines sent, as a shell does, and Down past the
 newest returns what was being typed (`FieldHistory`). Tab finishes the last word, a command or an
 emote after a slash at the start, with the game master commands for a game master, and otherwise

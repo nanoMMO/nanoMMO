@@ -295,3 +295,27 @@ TEST(ChatWindow, SendsTheMarkInTheFieldAsBraces) {
   std::string plain = "come now";
   EXPECT_FALSE(chat.TakeMark(plain));
 }
+
+TEST(ChatWindow, TheMenuOnANameSendsACommandOrFillsTheField) {
+  using Action = nanommo::ChatWindow::NameAction;
+  const auto whisper = nanommo::ChatWindow::ChoiceFor(Action::kWhisper, "Bob");
+  EXPECT_EQ(whisper.line, "/w Bob ");
+  EXPECT_FALSE(whisper.send);
+  const auto trade = nanommo::ChatWindow::ChoiceFor(Action::kTrade, "Bob");
+  EXPECT_EQ(trade.line, "/trade Bob");
+  EXPECT_TRUE(trade.send);
+  EXPECT_EQ(nanommo::ChatWindow::ChoiceFor(Action::kDuel, "Bob").line,
+            "/duel Bob");
+  EXPECT_EQ(nanommo::ChatWindow::ChoiceFor(Action::kInvite, "Bob").line,
+            "/invite Bob");
+  const auto report = nanommo::ChatWindow::ChoiceFor(Action::kReport, "Bob");
+  EXPECT_EQ(report.line, "/report Bob ");
+  EXPECT_FALSE(report.send);
+  // Each line it sends is a command the chat knows.
+  for (const Action action : {Action::kTrade, Action::kDuel, Action::kInvite}) {
+    nanommo::protocol::Input input;
+    EXPECT_TRUE(nanommo::ChatLine(
+        nanommo::ChatWindow::ChoiceFor(action, "Bob").line, false, input));
+    EXPECT_TRUE(input.say().empty());
+  }
+}

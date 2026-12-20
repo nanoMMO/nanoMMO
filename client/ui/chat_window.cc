@@ -789,6 +789,59 @@ int ChatWindow::Keys(ImGuiInputTextCallbackData* data) {
   return 0;
 }
 
+ChatWindow::Choice ChatWindow::ChoiceFor(NameAction action,
+                                         std::string_view name) {
+  switch (action) {
+    case NameAction::kWhisper:
+      return {.line = absl::StrCat("/w ", name, " ")};
+    case NameAction::kTrade:
+      return {.line = absl::StrCat("/trade ", name), .send = true};
+    case NameAction::kDuel:
+      return {.line = absl::StrCat("/duel ", name), .send = true};
+    case NameAction::kInvite:
+      return {.line = absl::StrCat("/invite ", name), .send = true};
+    case NameAction::kReport:
+      return {.line = absl::StrCat("/report ", name, " ")};
+  }
+  return {};
+}
+
+void ChatWindow::Fill(std::string_view text) {
+  const std::size_t length = std::min(text.size(), kMaxChatLength);
+  typing_.fill('\0');
+  text.copy(typing_.data(), length);
+  focus_ = true;
+  to_end_ = true;
+}
+
+void ChatWindow::NameMenu() {
+  if (!ImGui::BeginPopup("##name")) {
+    return;
+  }
+  ImGui::PushFont(GetFonts().bold, 0.0f);
+  ImGui::TextUnformatted(picked_.c_str());
+  ImGui::PopFont();
+  ImGui::Separator();
+  constexpr std::array<std::pair<NameAction, const char*>, 5> kActions = {{
+      {NameAction::kWhisper, N_("Whisper")},
+      {NameAction::kTrade, N_("Trade")},
+      {NameAction::kDuel, N_("Ask to duel")},
+      {NameAction::kInvite, N_("Invite to the party")},
+      {NameAction::kReport, N_("Report")},
+  }};
+  for (const auto& [action, label] : kActions) {
+    if (ImGui::MenuItem(Tr(label))) {
+      Choice choice = ChoiceFor(action, picked_);
+      if (choice.send) {
+        chosen_ = std::move(choice.line);
+      } else {
+        Fill(choice.line);
+      }
+    }
+  }
+  ImGui::EndPopup();
+}
+
 std::size_t ChatWindow::Unread(const std::deque<protocol::Chat>& lines,
                                const std::optional<protocol::Chat>& seen,
                                bool events) {
@@ -939,6 +992,24 @@ std::optional<std::string> ChatWindow::Build(
       ImGui::TextColored(kName, "%s:", speaker.c_str());
     }
     ImGui::PopFont();
+    // A click on a player's name, or a long press on a touch screen, opens a
+    // menu of what to do with them.
+    const std::string& who =
+        whisper && !line.to().empty() ? line.to() : line.name();
+    if (line.npc() == 0 && !who.empty() && who != you_ &&
+        ImGui::IsItemHovered()) {
+      ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+      const ImGuiIO& io = ImGui::GetIO();
+      constexpr float kLongPress = 0.5f;
+      const bool long_press =
+          io.MouseDownDuration[0] >= kLongPress &&
+          io.MouseDownDuration[0] - io.DeltaTime < kLongPress;
+      if (ImGui::IsMouseReleased(ImGuiMouseButton_Left) ||
+          ImGui::IsMouseClicked(ImGuiMouseButton_Right) || long_press) {
+        picked_ = who;
+        ImGui::OpenPopup("##name");
+      }
+    }
     if (line.has_item() || line.has_mark()) {
       if (std::optional<protocol::Mark> mark =
               DrawLinked(text, line, content.items)) {
@@ -966,6 +1037,7 @@ std::optional<std::string> ChatWindow::Build(
     }
     ImGui::PopStyleColor();
   }
+  NameMenu();
   // Follow the newest line, unless the player has scrolled up to read.
   if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY()) {
     ImGui::SetScrollHereY(1.0f);
@@ -1028,6 +1100,9 @@ std::optional<std::string> ChatWindow::Build(
   open_ = open;
   if (!lines.empty()) {
     seen_ = lines.back();
+  }
+  if (!said && chosen_) {
+    said = std::exchange(chosen_, std::nullopt);
   }
   return said;
 }

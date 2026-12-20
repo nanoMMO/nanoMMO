@@ -196,6 +196,19 @@ class ChatWindow {
   /// The names Tab finishes in the field, the players nearby and the guild's,
   /// and the emotes, which it finishes after a slash with the commands.
   void set_names(std::vector<std::string> names) { names_ = std::move(names); }
+
+  /// The player's own name, which the menu on names leaves out.
+  void set_you(std::string you) { you_ = std::move(you); }
+
+  /// The line a choice in the menu on a name in the chat makes, such as
+  /// "/trade Morgan", or "/w Morgan " for the field when it needs more words,
+  /// with whether it goes at once.
+  struct Choice {
+    std::string line;
+    bool send = false;
+  };
+  enum class NameAction { kWhisper, kTrade, kDuel, kInvite, kReport };
+  static Choice ChoiceFor(NameAction action, std::string_view name);
   void set_emotes(std::vector<std::string> emotes) {
     emotes_ = std::move(emotes);
   }
@@ -271,6 +284,15 @@ class ChatWindow {
   std::optional<protocol::Mark> pin_;
   FieldHistory history_;
   std::vector<std::string> names_;
+  std::string you_;
+  // Whose name the menu is open on, and the line its choice sends.
+  std::string picked_;
+  std::optional<std::string> chosen_;
+
+  // Draws the menu on a name while it's open.
+  void NameMenu();
+  // Puts the text in the field, with the cursor at its end.
+  void Fill(std::string_view text);
   std::vector<std::string> emotes_;
 
   // ImGui's call from the field for Up, Down and Tab.

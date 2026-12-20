@@ -142,8 +142,9 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
     // Tab finishes the names of the players nearby and of the guild.
     std::vector<std::string> names;
     for (const Figure& figure : figures) {
-      if (!figure.you && !figure.monster && !figure.npc &&
-          !figure.name.empty()) {
+      if (figure.you) {
+        chat.set_you(figure.name);
+      } else if (!figure.monster && !figure.npc && !figure.name.empty()) {
         names.push_back(figure.name);
       }
     }

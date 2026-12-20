@@ -417,6 +417,26 @@ msgid "somewhere"
 msgstr ""
 
 #: client/ui/chat_window.cc
+msgid "Whisper"
+msgstr ""
+
+#: client/ui/chat_window.cc
+msgid "Trade"
+msgstr ""
+
+#: client/ui/chat_window.cc
+msgid "Ask to duel"
+msgstr ""
+
+#: client/ui/chat_window.cc
+msgid "Invite to the party"
+msgstr ""
+
+#: client/ui/chat_window.cc
+msgid "Report"
+msgstr ""
+
+#: client/ui/chat_window.cc
 msgid "Chat (Enter)"
 msgstr ""
 
