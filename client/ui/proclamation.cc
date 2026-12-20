@@ -20,7 +20,7 @@ namespace {
 // long it takes, and how long the gleam takes to cross the title.
 constexpr double kRuleFrom = 0.15;
 constexpr double kRuleTakes = 0.8;
-constexpr double kGleamTakes = 1.1;
+constexpr double kGleamTakes = Proclamation::kGleamTakes;
 
 // In points, the sizes of the title and of the line under it.
 constexpr float kTitleSize = 84.0f;

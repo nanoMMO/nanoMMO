@@ -28,7 +28,9 @@ servers need this version together.
   round the open watchtower at the north-west of the town, facing the square.
 - An NPC that teaches nothing and gives no quests opens a window with its lines.
 - The loading screen proclaims nanoMMO with Loading under it, in the same letters, where it showed
-  the world's name and then the land's, and its gleam comes round again while it stays up.
+  the world's name and then the land's, and its gleam comes round again while it stays up. It stays
+  up at least 2.1 s, which lets its words come in whole before it fades, however soon the land is
+  built.
 - A player who walks into a campfire catches fire, which hurts them by 5 at once and 5 a second
   while they stay and for 3 s after, and flames lick up them. The world sends afflictions with
   players and monsters, burning and chilled, which the client shows on a monster burning from a skill

@@ -29,10 +29,14 @@ float EaseOut(float share) {
 
 }  // namespace
 
+// The loading screen's words come in whole before the cover lifts.
+static_assert(Proclamation::InFull(7) + 0.2 <= Loading::kInFull);
+
 void Loading::Cover() {
   if (stage_ == Stage::kNone) {
     shown_ = 0.0f;
   }
+  lift_asked_ = false;
   if (stage_ != Stage::kCovered) {
     stage_ = Stage::kCovering;
   }
@@ -40,8 +44,14 @@ void Loading::Cover() {
 }
 
 void Loading::Lift() {
-  stage_ = Stage::kLifting;
-  time_ = 0.0f;
+  if (stage_ == Stage::kCovering || stage_ == Stage::kCovered) {
+    lift_asked_ = true;
+  }
+  if (shown_ >= kInFull || stage_ == Stage::kNone) {
+    stage_ = Stage::kLifting;
+    time_ = 0.0f;
+    lift_asked_ = false;
+  }
 }
 
 void Loading::Update(float seconds) {
@@ -52,6 +62,11 @@ void Loading::Update(float seconds) {
     case Stage::kCovering:
       stage_ = Stage::kCovered;
       break;
+    case Stage::kCovered:
+      if (lift_asked_ && shown_ >= kInFull) {
+        Lift();
+      }
+      break;
     case Stage::kLifting:
       time_ += std::min(seconds, kLongestFrame);
       if (time_ >= kLift) {
@@ -59,7 +74,6 @@ void Loading::Update(float seconds) {
       }
       break;
     case Stage::kNone:
-    case Stage::kCovered:
       break;
   }
 }

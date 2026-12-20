@@ -363,6 +363,9 @@ the new land mid-frame.
 - Entering a world and building a land each stall their frame, and wait until a frame of the cover
   is shown. `Loading::covered()` turns true once the frame after `Cover()` is on screen, and the land
   is built in the next one.
+- The cover stays up at least 2.1 s from when it went up (`Loading::kInFull`), however soon the land
+  is built, which lets its words come in whole and their gleam cross them once. A land built later
+  lifts it at once.
 - The cover then fades over 0.4 s (`kFade`) while the fog lifts over 1.5 s (`kLift`), easing out,
   from two metres to the land's own distance, revealing the nearest things first. The renderer draws
   the atmosphere with the lifted fog (`Renderer::set_clear`) and leaves the land's setting alone.

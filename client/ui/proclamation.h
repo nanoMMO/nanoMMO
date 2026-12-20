@@ -26,6 +26,14 @@ class Proclamation {
   static constexpr double kRise = 0.5;
   static constexpr double kHold = 2.6;
   static constexpr double kFade = 0.9;
+  /// In seconds, how long the gleam takes to cross the title.
+  static constexpr double kGleamTakes = 1.1;
+
+  /// In seconds from its start, when a title this many letters long has all
+  /// come in and its gleam has crossed it once.
+  static constexpr double InFull(int letters) {
+    return kStagger * letters + kRise * 0.6 + kGleamTakes;
+  }
 
   /// Starts a proclamation of a title, with a line under it, which can be
   /// empty, at a moment by ImGui's clock.

@@ -2,6 +2,7 @@
 
 #include <imgui.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <deque>
 #include <optional>
@@ -144,4 +145,55 @@ TEST(Theme, FadesAWindowLeftAlone) {
   EXPECT_FLOAT_EQ(nanommo::Showing(60.0, 0.5f), 0.5f);
   // A share of all of it doesn't fade.
   EXPECT_FLOAT_EQ(nanommo::Showing(60.0, 1.0f), 1.0f);
+}
+
+TEST(Theme, FadesAPanelClickedAndLeftWithAPaneInIt) {
+  ImGui::CreateContext();
+  ImGuiIO& io = ImGui::GetIO();
+  io.DisplaySize = {1280.0f, 720.0f};
+  io.IniFilename = nullptr;
+  io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+  nanommo::LoadFonts(nanommo::FontFolder());
+  nanommo::SetFaded(nanommo::kFaded);
+  // The most alpha the panel's own draw list has, after a frame with the
+  // mouse where it's put, held down or not.
+  const auto frame = [&](ImVec2 mouse, bool down) {
+    io.DeltaTime = 0.1f;
+    io.AddMousePosEvent(mouse.x, mouse.y);
+    io.AddMouseButtonEvent(ImGuiMouseButton_Left, down);
+    ImGui::NewFrame();
+    ImGui::SetNextWindowPos({400.0f, 200.0f});
+    ImGui::SetNextWindowSize({400.0f, 300.0f});
+    int alpha = 0;
+    if (nanommo::BeginPanel("Quests", nullptr)) {
+      ImGui::BeginChild("list", {150.0f, 0.0f});
+      ImGui::TextUnformatted("None yet.");
+      ImGui::EndChild();
+      ImDrawList* draw = ImGui::GetWindowDrawList();
+      nanommo::EndPanel();
+      for (const ImDrawVert& vertex : draw->VtxBuffer) {
+        alpha = std::max(
+            alpha, static_cast<int>((vertex.col >> IM_COL32_A_SHIFT) & 0xFF));
+      }
+    }
+    ImGui::Render();
+    return alpha;
+  };
+  const ImVec2 inside{600.0f, 350.0f};
+  const ImVec2 away{5.0f, 5.0f};
+  frame(inside, false);
+  frame(inside, true);
+  frame(inside, false);
+  // Whole while the mouse is over it, and for a while after it goes.
+  for (int k = 0; k < 20; ++k) {
+    frame(inside, false);
+  }
+  const int whole = frame(away, false);
+  int faded = whole;
+  for (int k = 0; k < 50; ++k) {
+    faded = frame(away, false);
+  }
+  EXPECT_LT(faded, whole);
+  nanommo::SetFaded(1.0f);
+  ImGui::DestroyContext();
 }

@@ -14,6 +14,9 @@ class Loading {
   /// In seconds.
   static constexpr float kFade = 0.4f;
   static constexpr float kLift = 1.5f;
+  /// How long the cover stays up at least, however soon the land is built,
+  /// so that its words come in whole and their gleam crosses them once.
+  static constexpr float kInFull = 2.1f;
 
   /// Covers the world from the next frame on.
   void Cover();
@@ -27,7 +30,8 @@ class Loading {
     return stage_ == Stage::kCovering || stage_ == Stage::kCovered;
   }
 
-  /// The land is built, so the cover fades and the fog lifts.
+  /// The land is built, so the cover fades and the fog lifts, once it's
+  /// been up for kInFull.
   void Lift();
 
   /// Moves on by the frame's time, once the frame is drawn.
@@ -50,6 +54,8 @@ class Loading {
   Stage stage_ = Stage::kNone;
   float time_ = 0.0f;
   float shown_ = 0.0f;
+  // Whether the land is built, and the cover waits for its words to finish.
+  bool lift_asked_ = false;
 };
 
 /// Draws the cover over everything else, as much of it as cover says, in the
