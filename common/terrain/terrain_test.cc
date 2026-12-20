@@ -265,9 +265,18 @@ TEST(Terrain, FallsOffAHillIntoAPoolOfTheSea) {
       const auto [tx, tz] =
           fall.At(-fall.back() / 2.0f, fall.width / 2.0f + 3.5f);
       EXPECT_GT(terrain.Height(tx, tz), fall.height - 0.1f) << land;
-      // The stream's bed, down its middle, under the top.
-      const auto [bx, bz] = fall.At(-4.0f, 0.0f);
-      EXPECT_NEAR(terrain.Height(bx, bz), fall.height - 0.4f, 0.15f) << land;
+      // The stream's bed, down its middle, under the top, and deeper in its
+      // gorge near the lip.
+      const auto [bx, bz] = fall.At(-0.8f * fall.back(), 0.0f);
+      EXPECT_NEAR(terrain.Height(bx, bz), fall.height - 0.6f, 0.15f) << land;
+      const auto [gx, gz] = fall.At(-4.5f, 0.0f);
+      EXPECT_LT(terrain.Height(gx, gz), fall.height - 1.2f) << land;
+      // The notch it falls down, cut back into the cliff, between walls as
+      // high as the hill's top.
+      const auto [nx, nz] = fall.At(-2.0f, 0.0f);
+      EXPECT_LT(terrain.Height(nx, nz), fall.height / 2.0f) << land;
+      const auto [wx, wz] = fall.At(-2.0f, fall.width / 2.0f + 5.0f);
+      EXPECT_GT(terrain.Height(wx, wz), fall.height - 0.5f) << land;
       // The pool, out from the foot of the cliff, under the sea and too deep
       // to wade.
       const auto [px, pz] = fall.At(0.35f * fall.pool, 0.0f);

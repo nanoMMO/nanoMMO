@@ -160,35 +160,59 @@ std::pair<float, float> FromRoute(const std::vector<Place>& route, float x,
 constexpr float kFace = 2.5f;
 constexpr float kPoolBed = -1.8f;
 constexpr float kPoolBeach = 0.4f;
-constexpr float kStreamBed = 0.4f;
+constexpr float kStreamBed = 0.6f;
+// In metres, how much wider than the stream the notch it falls down is on
+// each side, and how far its walls take to rise to the hill's top, which hide
+// the edges of the falling stream from the sides. Over the last metres before
+// the notch the stream's bed sinks into a gorge, as deep as `kGorgeBed` at its
+// lip.
+constexpr float kNotchGap = 2.0f;
+constexpr float kNotchWall = 1.0f;
+constexpr float kGorge = 6.0f;
+constexpr float kGorgeBed = 1.6f;
 
 // The ground as a fall shapes it, lifted to the hill it falls from, flat on
-// top but for its stream's bed, with a cliff in front and gentle slopes
-// behind and to the sides, and dug out in front of the cliff into its pool.
+// top but for its stream's bed, with a cliff in front, a notch cut back into
+// it where the stream falls, gentle slopes behind and to the sides, and dug
+// out in front of the cliff into its pool.
 float FallHeight(const Fall& fall, float x, float z, float land) {
   const auto [out, across] = fall.Out(x, z);
+  // In the notch, the cliff and the pool start nearer by its depth.
+  const float notched =
+      1.0f -
+      Smooth((std::abs(across) - fall.width / 2.0f - kNotchGap) / kNotchWall);
+  const float shifted = out + Fall::kNotch * notched;
   const float spread = 1.5f * fall.height;
   const float behind = std::max(-fall.back() - out, 0.0f);
   const float off = std::max(std::abs(across) - fall.side(), 0.0f);
-  const float ahead = std::max(out, 0.0f) * spread / kFace;
+  const float ahead = std::max(shifted, 0.0f) * spread / kFace;
   const float away =
       std::sqrt(behind * behind + off * off + ahead * ahead) / spread;
   // Past its slopes, it leaves the ground as it was, under the sea too.
   if (away < 1.0f) {
     land = std::max(land, fall.height * (1.0f - Smooth(away)));
   }
-  // The stream's bed, along the top, with banks 1.5 m wide.
+  // The stream's bed, along the top to the back of the notch, with banks
+  // 1.5 m wide, sinking into its gorge near the lip.
+  const float lip = out + Fall::kNotch;
   const float banks = Smooth((std::abs(across) - fall.width / 2.0f) / 1.5f);
-  if (out < 0.0f && out > -fall.back() && banks < 1.0f) {
-    land = std::min(land, fall.height - kStreamBed * (1.0f - banks));
+  if (lip < 0.0f && out > -fall.back() && banks < 1.0f) {
+    const float bed =
+        kStreamBed + (kGorgeBed - kStreamBed) * Smooth((lip + kGorge) / kGorge);
+    land = std::min(land, fall.height - bed * (1.0f - banks));
   }
-  // A bowl, deepest a little out from the foot of the cliff, with banks that
-  // rise half a metre each metre past its beach, out to where they've risen
-  // 10 m, and leave the ground as it is 10 m further on.
+  // A bowl, deepest a little out from the foot of the cliff and back into the
+  // notch, with banks that rise half a metre each metre past its beach, out
+  // to where they've risen 10 m, and leave the ground as it is 10 m further
+  // on.
   const float reach = fall.pool / 2.0f;
-  const float from = std::hypot(out - 0.35f * fall.pool, across);
+  const float deepest = out - 0.35f * fall.pool;
+  const float from = std::hypot(
+      deepest < 0.0f ? std::min(deepest + Fall::kNotch * notched, 0.0f)
+                     : deepest,
+      across);
   const float carved = 1.0f - Smooth((from - reach - 22.0f) / 10.0f);
-  if (out >= 0.0f && carved > 0.0f) {
+  if (shifted >= 0.0f && carved > 0.0f) {
     const float bowl = kPoolBed +
                        (kPoolBeach - kPoolBed) * Smooth((from - 0.3f * reach) /
                                                         (0.7f * reach + 2.0f)) +

@@ -22,7 +22,7 @@ constexpr float kTick = 0.04f;
 // In metres, how high the stream runs over its bed, how far clear of the
 // cliff the falling sheet stays, how far back up the hill it starts, and how
 // far under the sea it ends, hidden.
-constexpr float kOver = 0.08f;
+constexpr float kOver = 0.12f;
 constexpr float kClear = 0.35f;
 constexpr float kSource = 12.0f;
 constexpr float kUnder = 0.1f;
@@ -59,24 +59,21 @@ struct Step {
 
 // The line down the middle of a fall's stream, from its source on the hill's
 // top, over the lip, to under the sea in its pool. On top it lies a little
-// over the highest of the ground across it. Off the lip it falls in a curve,
+// over its bed's middle, its edges tucked under the banks, which the ground's
+// cells, 2 m across, smooth up over them. Off the lip it falls in a curve,
 // kept clear of the cliff, however the ground's triangles cut its face.
 std::vector<Step> Course(const Terrain& terrain, const Fall& fall,
                          const std::vector<float>& acrosses) {
   const auto ground = [&](float out) {
-    float highest = -1e9f;
-    for (const float across : acrosses) {
-      const auto [x, z] = fall.At(out, across);
-      highest = std::max(highest, terrain.Height(x, z));
-    }
-    return highest;
+    const auto [x, z] = fall.At(out, 0.0f);
+    return terrain.Height(x, z);
   };
   // How far out the cliff's face is, the furthest of it across the stream,
-  // at a height.
-  const auto face = [&](float y) {
-    float furthest = 0.0f;
+  // at a height, looking out from a little behind the lip.
+  const auto face = [&](float y, float lip) {
+    float furthest = lip;
     for (const float across : acrosses) {
-      float out = -3.0f;
+      float out = lip - 1.0f;
       while (out < fall.pool) {
         const auto [x, z] = fall.At(out, across);
         if (terrain.Height(x, z) <= y) {
@@ -91,7 +88,9 @@ std::vector<Step> Course(const Terrain& terrain, const Fall& fall,
   std::vector<Step> course;
   const float source = std::min(kSource, 0.8f * fall.back());
   float since = 0.0f;
-  for (int k = 0; -source + static_cast<float>(k) * kAlong < 0.0f; ++k) {
+  // As far as the back of the notch, where the cliff falls away under it.
+  for (int k = 0; -source + static_cast<float>(k) * kAlong <= -Fall::kNotch;
+       ++k) {
     const float out = -source + static_cast<float>(k) * kAlong;
     // Until the ground starts down the cliff, which the triangles of the
     // cell at the lip can do a little behind it.
@@ -109,7 +108,7 @@ std::vector<Step> Course(const Terrain& terrain, const Fall& fall,
   for (float t = kTick;; t += kTick) {
     const float y =
         std::max(lip - 0.5f * kPull * t * t, Terrain::kSeaLevel - kUnder);
-    out = std::max({out, edge + Falls::kLeaving * t, face(y) + kClear});
+    out = std::max({out, edge + Falls::kLeaving * t, face(y, edge) + kClear});
     course.push_back({out, y, std::clamp(lip - y, 0.0f, 1.0f), since + t});
     if (y <= Terrain::kSeaLevel - kUnder) {
       break;

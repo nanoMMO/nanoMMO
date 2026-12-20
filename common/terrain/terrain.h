@@ -205,8 +205,12 @@ struct Channel {
 /// A waterfall, off the cliff of a hill with a flat top into a pool at its
 /// foot, which the sea fills, in metres.
 struct Fall {
-  /// Where the middle of its lip is, and the way it falls, in radians
-  /// clockwise from north.
+  /// In metres, how far back into the cliff the notch the stream falls down
+  /// is cut, behind where its lip stands.
+  static constexpr float kNotch = 4.0f;
+
+  /// Where the middle of its cliff's edge is, and the way it falls, in
+  /// radians clockwise from north.
   float x = 0.0f;
   float z = 0.0f;
   float facing = 0.0f;

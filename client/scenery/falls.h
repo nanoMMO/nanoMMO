@@ -18,14 +18,16 @@ struct Plunge {
   Vector3 across;
 };
 
-/// The streams of the land's falls, each a sheet that runs across the top of
-/// its hill, bends over the lip and falls clear of the cliff into its pool,
+/// The streams of the land's falls, each a sheet that runs along a gorge on
+/// the top of its hill, bends over the lip and falls down the notch cut into
+/// the cliff, clear of its back, into its pool,
 /// which its shader streaks along the flow in the colours of the land's sea.
 class Falls {
  public:
   /// In metres a second, how fast the stream leaves the lip, which with the
-  /// pull of the ground sets the curve it falls in.
-  static constexpr float kLeaving = 1.8f;
+  /// pull of the ground sets the curve it falls in, wide enough to round the
+  /// bend over the lip and short of the mouth of the notch it falls down.
+  static constexpr float kLeaving = 2.4f;
 
   Falls(const Terrain& terrain, const Look& look);
   ~Falls();
