@@ -5,12 +5,13 @@
 #include <vector>
 
 #include "absl/status/statusor.h"
+#include "gtest/gtest.h"
+
 #include "client/figures/rig.h"
 #include "client/platform/window.h"
 #include "common/content/content.h"
 #include "common/content/figures.h"
 #include "common/content/rig.h"
-#include "gtest/gtest.h"
 
 namespace {
 

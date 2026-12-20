@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "absl/status/status.h"
+
 #include "common/protocol/nanommo.pb.h"
 #include "common/protocol/parts.h"
 

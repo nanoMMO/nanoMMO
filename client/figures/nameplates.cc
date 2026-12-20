@@ -1,8 +1,5 @@
 #include "client/figures/nameplates.h"
 
-#include <imgui.h>
-#include <raymath.h>
-
 #include <algorithm>
 #include <cfloat>
 #include <cstdint>
@@ -11,6 +8,9 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+#include <imgui.h>
+#include <raymath.h>
 
 #include "client/i18n/names.h"
 #include "client/render/picking.h"

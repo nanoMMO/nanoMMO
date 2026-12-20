@@ -1,8 +1,6 @@
 #ifndef NANOMMO_CLIENT_FIGURES_ANIMATOR_H_
 #define NANOMMO_CLIENT_FIGURES_ANIMATOR_H_
 
-#include <raylib.h>
-
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -12,6 +10,8 @@
 #include <string>
 #include <utility>
 #include <vector>
+
+#include <raylib.h>
 
 #include "common/content/content.h"
 #include "common/content/figures.h"

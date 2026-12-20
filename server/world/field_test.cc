@@ -10,10 +10,11 @@
 #include <utility>
 #include <vector>
 
+#include "gtest/gtest.h"
+
 #include "common/content/content.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
-#include "gtest/gtest.h"
 #include "server/testing/test_content.h"
 #include "server/world/monsters.h"
 #include "server/world/world.h"

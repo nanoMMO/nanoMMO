@@ -16,10 +16,11 @@
 #include <string>
 
 #include "absl/strings/str_cat.h"
+#include "google/protobuf/text_format.h"
+
 #include "client/platform/files.h"
 #include "client/settings.pb.h"
 #include "common/content/text.h"
-#include "google/protobuf/text_format.h"
 
 #ifdef __ANDROID__
 #include "client/ports/android/activity.h"

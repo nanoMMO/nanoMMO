@@ -1,8 +1,6 @@
 #ifndef NANOMMO_CLIENT_NET_WEBSOCKET_LINK_H_
 #define NANOMMO_CLIENT_NET_WEBSOCKET_LINK_H_
 
-#include <emscripten/websocket.h>
-
 #include <cstdint>
 #include <deque>
 #include <memory>
@@ -12,8 +10,10 @@
 #include <utility>
 #include <vector>
 
+#include <emscripten/websocket.h>
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
+
 #include "client/net/inbox.h"
 #include "client/net/link.h"
 #include "common/protocol/framing.h"

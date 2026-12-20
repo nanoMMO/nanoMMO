@@ -4,9 +4,10 @@
 #include <map>
 #include <vector>
 
+#include "gtest/gtest.h"
+
 #include "client/figures/animator.h"
 #include "common/content/skills.h"
-#include "gtest/gtest.h"
 
 TEST(Hotbar, TakesEmotesAsSkillsEachPlayerKnows) {
   const nanommo::SkillTable skills;

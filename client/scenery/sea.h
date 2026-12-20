@@ -1,10 +1,10 @@
 #ifndef NANOMMO_CLIENT_SCENERY_SEA_H_
 #define NANOMMO_CLIENT_SCENERY_SEA_H_
 
-#include <raylib.h>
-
 #include <optional>
 #include <span>
+
+#include <raylib.h>
 
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/wake.h"

@@ -1,7 +1,5 @@
 #include "client/ui/compass.h"
 
-#include <imgui.h>
-
 #include <algorithm>
 #include <array>
 #include <cfloat>
@@ -12,12 +10,14 @@
 #include <string>
 #include <vector>
 
+#include <imgui.h>
 #include "absl/strings/substitute.h"
+#include "extras/IconsFontAwesome6.h"
+
 #include "client/i18n/translations.h"
 #include "client/scenery/atmosphere.h"
 #include "client/ui/theme.h"
 #include "common/terrain/lands.h"
-#include "extras/IconsFontAwesome6.h"
 
 namespace nanommo {
 

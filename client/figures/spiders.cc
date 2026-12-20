@@ -1,7 +1,5 @@
 #include "client/figures/spiders.h"
 
-#include <raymath.h>
-
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -9,6 +7,8 @@
 #include <map>
 #include <numbers>
 #include <vector>
+
+#include <raymath.h>
 
 namespace nanommo {
 

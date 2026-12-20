@@ -1,9 +1,9 @@
 #ifndef NANOMMO_CLIENT_FIGURES_RIG_H_
 #define NANOMMO_CLIENT_FIGURES_RIG_H_
 
-#include <raylib.h>
-
 #include <vector>
+
+#include <raylib.h>
 
 #include "common/content/rig.pb.h"
 

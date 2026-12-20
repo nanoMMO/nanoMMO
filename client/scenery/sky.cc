@@ -1,13 +1,13 @@
 #include "client/scenery/sky.h"
 
-#include <raymath.h>
-#include <rlgl.h>
-
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <utility>
 #include <vector>
+
+#include <raymath.h>
+#include <rlgl.h>
 
 #include "client/render/glsl.h"
 

@@ -12,10 +12,11 @@
 #include "asio/io_context.hpp"
 #include "asio/signal_set.hpp"
 #include "asio/steady_timer.hpp"
-#include "common/protocol/settings.h"
 #include "prometheus/exposer.h"
 #include "prometheus/gauge.h"
 #include "prometheus/registry.h"
+
+#include "common/protocol/settings.h"
 #include "server/storage/database.h"
 #include "server/storage/players.h"
 #include "server/storage/redis.h"

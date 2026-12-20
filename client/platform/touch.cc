@@ -1,9 +1,5 @@
 #include "client/platform/touch.h"
 
-#include <imgui.h>
-#include <raylib.h>
-#include <raymath.h>
-
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -12,6 +8,10 @@
 #include <span>
 #include <utility>
 #include <vector>
+
+#include <imgui.h>
+#include <raylib.h>
+#include <raymath.h>
 
 #include "client/platform/device.h"
 #include "client/ui/theme.h"

@@ -15,13 +15,14 @@
 
 #include "absl/base/no_destructor.h"
 #include "absl/strings/str_cat.h"
+#include "google/protobuf/descriptor.h"
+#include "google/protobuf/message.h"
+#include "google/protobuf/repeated_field.h"
+
 #include "common/content/buildings.h"
 #include "common/content/text.h"
 #include "common/content/trees.h"
 #include "common/terrain/lands.h"
-#include "google/protobuf/descriptor.h"
-#include "google/protobuf/message.h"
-#include "google/protobuf/repeated_field.h"
 
 namespace nanommo {
 

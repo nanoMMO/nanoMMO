@@ -1,7 +1,5 @@
 #include "client/ui/boss_bar.h"
 
-#include <imgui.h>
-
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
@@ -9,8 +7,10 @@
 #include <string>
 #include <vector>
 
+#include <imgui.h>
 #include "absl/strings/str_cat.h"
 #include "absl/strings/substitute.h"
+
 #include "client/i18n/translations.h"
 #include "client/ui/theme.h"
 

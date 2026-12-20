@@ -9,6 +9,7 @@
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
 #include "gtest/gtest.h"
+
 #include "server/testing/test_services.h"
 
 TEST(AccountRules, AcceptsGoodNamesOnly) {

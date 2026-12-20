@@ -1,8 +1,5 @@
 #include "client/ui/battle_board.h"
 
-#include <imgui.h>
-#include <raylib.h>
-
 #include <algorithm>
 #include <cfloat>
 #include <cstdint>
@@ -11,14 +8,17 @@
 #include <utility>
 #include <vector>
 
+#include <imgui.h>
+#include <raylib.h>
 #include "absl/strings/str_cat.h"
 #include "absl/strings/substitute.h"
+#include "extras/IconsFontAwesome6.h"
+
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/ui/guild_window.h"
 #include "client/ui/theme.h"
 #include "common/terrain/lands.h"
-#include "extras/IconsFontAwesome6.h"
 
 namespace nanommo {
 

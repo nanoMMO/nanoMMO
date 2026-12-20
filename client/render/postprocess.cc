@@ -1,11 +1,11 @@
 #include "client/render/postprocess.h"
 
+#include <algorithm>
+#include <cmath>
+
 #include <raylib.h>
 #include <raymath.h>
 #include <rlgl.h>
-
-#include <algorithm>
-#include <cmath>
 
 #include "client/render/glsl.h"
 

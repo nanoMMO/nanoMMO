@@ -1,7 +1,5 @@
 #include "client/ui/menu.h"
 
-#include <imgui.h>
-
 #include <algorithm>
 #include <array>
 #include <cfloat>
@@ -12,11 +10,13 @@
 #include <string>
 #include <utility>
 
+#include <imgui.h>
 #include "absl/strings/str_cat.h"
+#include "extras/IconsFontAwesome6.h"
+
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
 #include "client/ui/theme.h"
-#include "extras/IconsFontAwesome6.h"
 
 namespace nanommo {
 

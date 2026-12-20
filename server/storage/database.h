@@ -1,8 +1,6 @@
 #ifndef NANOMMO_SERVER_STORAGE_DATABASE_H_
 #define NANOMMO_SERVER_STORAGE_DATABASE_H_
 
-#include <mysql.h>
-
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -14,6 +12,7 @@
 #include <utility>
 #include <vector>
 
+#include <mysql.h>
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
 

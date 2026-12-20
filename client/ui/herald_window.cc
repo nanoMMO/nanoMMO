@@ -1,8 +1,5 @@
 #include "client/ui/herald_window.h"
 
-#include <imgui.h>
-#include <raylib.h>
-
 #include <algorithm>
 #include <cstdint>
 #include <optional>
@@ -10,8 +7,11 @@
 #include <utility>
 #include <vector>
 
+#include <imgui.h>
+#include <raylib.h>
 #include "absl/strings/str_cat.h"
 #include "absl/strings/substitute.h"
+
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/ui/theme.h"

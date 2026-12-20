@@ -1,7 +1,8 @@
 #include <string>
 
-#include "common/protocol/nanommo.pb.h"
 #include "gtest/gtest.h"
+
+#include "common/protocol/nanommo.pb.h"
 
 TEST(Protocol, WorldSurvivesTheRoundTrip) {
   nanommo::protocol::World world;

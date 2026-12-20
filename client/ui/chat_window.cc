@@ -1,8 +1,5 @@
 #include "client/ui/chat_window.h"
 
-#include <imgui.h>
-#include <imgui_internal.h>
-
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
@@ -18,6 +15,8 @@
 #include <utility>
 #include <vector>
 
+#include <imgui.h>
+#include <imgui_internal.h>
 #include "absl/strings/ascii.h"
 #include "absl/strings/match.h"
 #include "absl/strings/numbers.h"
@@ -27,6 +26,8 @@
 #include "absl/strings/substitute.h"
 #include "absl/time/clock.h"
 #include "absl/time/time.h"
+#include "extras/IconsFontAwesome6.h"
+
 #include "client/i18n/messages.h"
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
@@ -37,7 +38,6 @@
 #include "common/content/items.h"
 #include "common/protocol/positions.h"
 #include "common/terrain/lands.h"
-#include "extras/IconsFontAwesome6.h"
 
 namespace nanommo {
 

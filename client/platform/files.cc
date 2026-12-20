@@ -1,7 +1,5 @@
 #include "client/platform/files.h"
 
-#include <raylib.h>
-
 #include <algorithm>
 #include <cstdio>
 #include <filesystem>  // NOLINT(build/c++17)
@@ -10,6 +8,8 @@
 #include <system_error>
 #include <utility>
 #include <vector>
+
+#include <raylib.h>
 
 namespace nanommo {
 

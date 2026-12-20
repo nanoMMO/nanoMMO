@@ -1,7 +1,5 @@
 #include "client/figures/figures.h"
 
-#include <raymath.h>
-
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -11,7 +9,9 @@
 #include <utility>
 #include <vector>
 
+#include <raymath.h>
 #include "absl/base/no_destructor.h"
+
 #include "client/figures/hair.h"
 #include "client/render/triangles.h"
 

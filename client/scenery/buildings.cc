@@ -1,8 +1,5 @@
 #include "client/scenery/buildings.h"
 
-#include <raymath.h>
-#include <rlgl.h>
-
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -11,6 +8,9 @@
 #include <numbers>
 #include <utility>
 #include <vector>
+
+#include <raymath.h>
+#include <rlgl.h>
 
 #include "client/scenery/firs.h"
 #include "client/scenery/trees.h"

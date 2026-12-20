@@ -7,12 +7,13 @@
 #include <optional>
 
 #include "absl/status/statusor.h"
+#include "gtest/gtest.h"
+
 #include "client/platform/window.h"
 #include "client/render/camera.h"
 #include "client/render/offscreen.h"
 #include "client/render/renderer.h"
 #include "common/content/content.h"
-#include "gtest/gtest.h"
 
 namespace {
 

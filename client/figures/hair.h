@@ -1,11 +1,11 @@
 #ifndef NANOMMO_CLIENT_FIGURES_HAIR_H_
 #define NANOMMO_CLIENT_FIGURES_HAIR_H_
 
-#include <raylib.h>
-
 #include <array>
 #include <functional>
 #include <vector>
+
+#include <raylib.h>
 
 #include "common/content/figures.pb.h"
 

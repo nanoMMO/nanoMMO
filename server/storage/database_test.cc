@@ -13,6 +13,7 @@
 #include "absl/strings/numbers.h"
 #include "absl/strings/str_cat.h"
 #include "gtest/gtest.h"
+
 #include "server/testing/test_services.h"
 
 TEST(Database, RunsATransactionWholeOrNotAtAll) {

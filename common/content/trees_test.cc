@@ -3,10 +3,11 @@
 #include <functional>
 #include <string>
 
-#include "common/content/buildings.h"
-#include "common/content/world.h"
 #include "google/protobuf/text_format.h"
 #include "gtest/gtest.h"
+
+#include "common/content/buildings.h"
+#include "common/content/world.h"
 
 namespace {
 

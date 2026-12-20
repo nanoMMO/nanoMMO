@@ -1,10 +1,10 @@
 #include "client/ports/android/log.h"
 
-#include <android/log.h>
-
 #include <iostream>
 #include <streambuf>
 #include <string>
+
+#include <android/log.h>
 
 namespace nanommo {
 

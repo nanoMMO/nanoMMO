@@ -6,11 +6,12 @@
 #include <vector>
 
 #include "absl/status/status.h"
+#include "google/protobuf/util/message_differencer.h"
+#include "gtest/gtest.h"
+
 #include "common/protocol/messages.h"
 #include "common/protocol/places.h"
 #include "common/terrain/terrain.h"
-#include "google/protobuf/util/message_differencer.h"
-#include "gtest/gtest.h"
 #include "server/testing/test_content.h"
 #include "server/world/monsters.h"
 #include "server/world/world.h"

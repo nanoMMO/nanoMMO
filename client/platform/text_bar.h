@@ -1,12 +1,12 @@
 #ifndef NANOMMO_CLIENT_PLATFORM_TEXT_BAR_H_
 #define NANOMMO_CLIENT_PLATFORM_TEXT_BAR_H_
 
-#include <imgui.h>
-#include <raylib.h>
-
 #include <optional>
 #include <string>
 #include <string_view>
+
+#include <imgui.h>
+#include <raylib.h>
 
 #include "client/platform/text_field.h"
 #include "client/platform/touch.h"

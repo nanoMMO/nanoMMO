@@ -7,6 +7,7 @@
 
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
+
 #include "common/content/items.h"
 #include "common/protocol/nanommo.pb.h"
 #include "server/world/inventory.h"

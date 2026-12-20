@@ -1,13 +1,13 @@
 #include "client/ports/android/keyboard.h"
 
+#include <cstdint>
+#include <string>
+#include <utility>
+
 #include <android/input.h>
 #include <android/keycodes.h>
 #include <android_native_app_glue.h>
 #include <jni.h>
-
-#include <cstdint>
-#include <string>
-#include <utility>
 
 #include "client/ports/android/activity.h"
 

@@ -7,8 +7,9 @@
 #include <string>
 #include <vector>
 
-#include "common/terrain/terrain.h"
 #include "gtest/gtest.h"
+
+#include "common/terrain/terrain.h"
 #include "server/net/shown.h"
 #include "server/testing/test_content.h"
 #include "server/world/monsters.h"

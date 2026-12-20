@@ -4,10 +4,11 @@
 #include <iterator>
 #include <vector>
 
+#include "gtest/gtest.h"
+
 #include "client/render/cube.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
-#include "gtest/gtest.h"
 
 TEST(Gate, IsARoundPlatformOnTwoCobbledStepsWithCrystalPillars) {
   const nanommo::Terrain board;

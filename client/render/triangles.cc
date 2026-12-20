@@ -1,10 +1,10 @@
 #include "client/render/triangles.h"
 
-#include <raymath.h>
-
 #include <algorithm>
 #include <utility>
 #include <vector>
+
+#include <raymath.h>
 
 namespace nanommo {
 

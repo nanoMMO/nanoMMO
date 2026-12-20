@@ -1,7 +1,5 @@
 #include "client/figures/characters.h"
 
-#include <raymath.h>
-
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -9,6 +7,8 @@
 #include <string_view>
 #include <tuple>
 #include <vector>
+
+#include <raymath.h>
 
 #include "client/figures/figures.h"
 #include "client/figures/rig.h"

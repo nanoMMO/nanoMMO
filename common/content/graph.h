@@ -6,8 +6,9 @@
 
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
-#include "common/content/content.h"
 #include "smollergraph/graph.h"
+
+#include "common/content/content.h"
 
 namespace nanommo {
 

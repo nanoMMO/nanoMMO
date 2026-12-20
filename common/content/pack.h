@@ -4,6 +4,7 @@
 #include <string>
 
 #include "absl/status/statusor.h"
+
 #include "common/content/content.h"
 #include "common/content/seal.h"
 

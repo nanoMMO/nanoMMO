@@ -1,13 +1,13 @@
-#include <emscripten.h>
-
 #include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
 
+#include <emscripten.h>
 #include "absl/status/status.h"
 #include "absl/strings/str_cat.h"
+
 #include "client/i18n/translations.h"
 #include "client/net/servers.h"
 #include "client/net/websocket_link.h"

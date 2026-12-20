@@ -7,6 +7,7 @@
 #include <string_view>
 
 #include "absl/status/statusor.h"
+
 #include "common/content/skills.pb.h"
 
 namespace nanommo {

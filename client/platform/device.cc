@@ -1,9 +1,9 @@
 #include "client/platform/device.h"
 
-#include <raylib.h>
-
 #include <optional>
 #include <string>
+
+#include <raylib.h>
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>

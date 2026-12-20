@@ -2,8 +2,9 @@
 
 #include <algorithm>
 
-#include "common/terrain/terrain.h"
 #include "gtest/gtest.h"
+
+#include "common/terrain/terrain.h"
 #include "server/world/walking.h"
 
 namespace {

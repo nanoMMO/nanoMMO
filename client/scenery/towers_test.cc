@@ -1,13 +1,13 @@
 #include "client/scenery/towers.h"
 
-#include <raylib.h>
-
 #include <algorithm>
 #include <vector>
 
+#include <raylib.h>
+#include "gtest/gtest.h"
+
 #include "client/figures/animator.h"
 #include "client/render/cube.h"
-#include "gtest/gtest.h"
 
 namespace {
 

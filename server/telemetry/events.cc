@@ -5,8 +5,9 @@
 #include <string_view>
 #include <vector>
 
-#include "common/terrain/lands.h"
 #include "nlohmann/json.hpp"
+
+#include "common/terrain/lands.h"
 
 namespace nanommo {
 

@@ -1,8 +1,5 @@
 #include "client/ui/login_screen.h"
 
-#include <imgui.h>
-#include <raylib.h>
-
 #include <algorithm>
 #include <cfloat>
 #include <cstddef>
@@ -15,10 +12,14 @@
 #include <utility>
 #include <vector>
 
+#include <imgui.h>
+#include <raylib.h>
 #include "absl/strings/str_cat.h"
 #include "absl/strings/str_join.h"
 #include "absl/strings/str_split.h"
 #include "absl/strings/substitute.h"
+#include "extras/IconsFontAwesome6.h"
+
 #include "client/i18n/messages.h"
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
@@ -28,7 +29,6 @@
 #include "client/ui/theme.h"
 #include "common/protocol/limits.h"
 #include "common/protocol/version.h"
-#include "extras/IconsFontAwesome6.h"
 
 namespace nanommo {
 

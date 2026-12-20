@@ -1,13 +1,13 @@
 #ifndef NANOMMO_CLIENT_FIGURES_NAMEPLATES_H_
 #define NANOMMO_CLIENT_FIGURES_NAMEPLATES_H_
 
-#include <raylib.h>
-
 #include <cstdint>
 #include <map>
 #include <optional>
 #include <string_view>
 #include <vector>
+
+#include <raylib.h>
 
 #include "client/figures/animator.h"
 #include "client/figures/telegraphs.h"

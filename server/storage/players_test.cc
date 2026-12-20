@@ -15,10 +15,11 @@
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
 #include "absl/strings/numbers.h"
-#include "common/protocol/nanommo.pb.h"
 #include "google/protobuf/util/message_differencer.h"
 #include "gtest/gtest.h"
 #include "nlohmann/json.hpp"
+
+#include "common/protocol/nanommo.pb.h"
 #include "server/login/accounts.h"
 #include "server/login/characters.h"
 #include "server/login/tokens.h"

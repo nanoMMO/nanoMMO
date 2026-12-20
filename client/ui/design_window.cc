@@ -1,7 +1,5 @@
 #include "client/ui/design_window.h"
 
-#include <imgui.h>
-
 #include <algorithm>
 #include <array>
 #include <cfloat>
@@ -10,7 +8,9 @@
 #include <utility>
 #include <vector>
 
+#include <imgui.h>
 #include "absl/strings/substitute.h"
+
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/platform/text_field.h"

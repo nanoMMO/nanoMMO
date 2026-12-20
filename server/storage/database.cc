@@ -1,8 +1,5 @@
 #include "server/storage/database.h"
 
-#include <errmsg.h>
-#include <mysqld_error.h>
-
 #include <array>
 #include <chrono>
 #include <cstddef>
@@ -14,10 +11,13 @@
 #include <utility>
 #include <vector>
 
+#include <errmsg.h>
+#include <mysqld_error.h>
 #include "absl/memory/memory.h"
 #include "absl/strings/numbers.h"
 #include "absl/strings/str_cat.h"
 #include "absl/strings/str_split.h"
+
 #include "server/telemetry/tracing.h"
 
 namespace nanommo {

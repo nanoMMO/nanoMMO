@@ -1,12 +1,12 @@
 #include "client/platform/window.h"
 
-#include <raylib.h>
-
 #include <memory>
 #include <string>
 
+#include <raylib.h>
 #include "absl/memory/memory.h"
 #include "absl/status/status.h"
+
 #include "client/platform/device.h"
 
 namespace nanommo {

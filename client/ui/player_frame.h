@@ -1,10 +1,10 @@
 #ifndef NANOMMO_CLIENT_UI_PLAYER_FRAME_H_
 #define NANOMMO_CLIENT_UI_PLAYER_FRAME_H_
 
-#include <raylib.h>
-
 #include <cstdint>
 #include <vector>
+
+#include <raylib.h>
 
 #include "client/figures/animator.h"
 #include "client/platform/touch.h"

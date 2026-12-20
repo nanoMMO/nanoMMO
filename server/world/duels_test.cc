@@ -7,10 +7,11 @@
 #include <set>
 #include <vector>
 
+#include "gtest/gtest.h"
+
 #include "common/content/skills.h"
 #include "common/content/world.h"
 #include "common/terrain/terrain.h"
-#include "gtest/gtest.h"
 #include "server/testing/test_content.h"
 #include "server/world/world.h"
 

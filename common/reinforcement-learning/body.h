@@ -1,10 +1,10 @@
 #ifndef NANOMMO_COMMON_REINFORCEMENT_LEARNING_BODY_H_
 #define NANOMMO_COMMON_REINFORCEMENT_LEARNING_BODY_H_
 
-#include <mujoco/mujoco.h>
-
 #include <array>
 #include <span>
+
+#include <mujoco/mujoco.h>
 
 #include "common/reinforcement-learning/model.h"
 

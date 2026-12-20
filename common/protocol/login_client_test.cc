@@ -18,9 +18,10 @@
 #include "asio/ip/tcp.hpp"
 #include "asio/ssl/stream_base.hpp"
 #include "asio/write.hpp"
+#include "gtest/gtest.h"
+
 #include "common/protocol/framing.h"
 #include "common/protocol/tls.h"
-#include "gtest/gtest.h"
 
 namespace {
 

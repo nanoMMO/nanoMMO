@@ -1,8 +1,6 @@
 #ifndef NANOMMO_CLIENT_UI_CHAT_WINDOW_H_
 #define NANOMMO_CLIENT_UI_CHAT_WINDOW_H_
 
-#include <imgui.h>
-
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -13,6 +11,8 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+
+#include <imgui.h>
 
 #include "client/platform/touch.h"
 #include "common/content/content.h"

@@ -1,9 +1,9 @@
 #ifndef NANOMMO_CLIENT_RENDER_SCENE_H_
 #define NANOMMO_CLIENT_RENDER_SCENE_H_
 
-#include <raylib.h>
-
 #include <cstdint>
+
+#include <raylib.h>
 
 namespace nanommo {
 

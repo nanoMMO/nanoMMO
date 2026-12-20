@@ -1,10 +1,10 @@
 #ifndef NANOMMO_CLIENT_RENDER_GLSL_H_
 #define NANOMMO_CLIENT_RENDER_GLSL_H_
 
-#include <raylib.h>
-
 #include <string>
 #include <string_view>
+
+#include <raylib.h>
 
 namespace nanommo {
 

@@ -1,12 +1,12 @@
 #include "server/login/password.h"
 
-#include <sodium.h>
-
 #include <array>
 #include <string>
 
+#include <sodium.h>
 #include "absl/log/absl_check.h"
 #include "absl/status/status.h"
+
 #include "server/telemetry/tracing.h"
 
 namespace nanommo {

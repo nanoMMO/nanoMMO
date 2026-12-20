@@ -1,8 +1,5 @@
 #include "client/ui/map.h"
 
-#include <imgui.h>
-#include <raylib.h>
-
 #include <algorithm>
 #include <array>
 #include <cfloat>
@@ -14,15 +11,18 @@
 #include <utility>
 #include <vector>
 
+#include <imgui.h>
+#include <raylib.h>
 #include "absl/strings/str_cat.h"
 #include "absl/strings/substitute.h"
+#include "extras/IconsFontAwesome6.h"
+
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/platform/input.h"
 #include "client/render/spread.h"
 #include "client/scenery/atmosphere.h"
 #include "client/ui/theme.h"
-#include "extras/IconsFontAwesome6.h"
 
 namespace nanommo {
 

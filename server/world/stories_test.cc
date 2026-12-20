@@ -5,8 +5,9 @@
 #include <vector>
 
 #include "absl/strings/str_join.h"
-#include "common/protocol/chat.h"
 #include "gtest/gtest.h"
+
+#include "common/protocol/chat.h"
 
 namespace nanommo {
 namespace {

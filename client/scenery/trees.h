@@ -1,10 +1,10 @@
 #ifndef NANOMMO_CLIENT_SCENERY_TREES_H_
 #define NANOMMO_CLIENT_SCENERY_TREES_H_
 
-#include <raylib.h>
-
 #include <cstdint>
 #include <vector>
+
+#include <raylib.h>
 
 #include "client/render/triangles.h"
 #include "common/content/world.pb.h"

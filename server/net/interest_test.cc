@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "gtest/gtest.h"
+
 #include "server/world/world.h"
 
 TEST(Interest, SendsEachPlayerWhatIsNearIt) {

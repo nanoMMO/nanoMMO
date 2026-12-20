@@ -1,9 +1,9 @@
 #include "client/ports/android/intent.h"
 
-#include <jni.h>
-
 #include <optional>
 #include <string>
+
+#include <jni.h>
 
 #include "client/ports/android/activity.h"
 

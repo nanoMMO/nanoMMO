@@ -1,12 +1,12 @@
 #ifndef NANOMMO_CLIENT_FIGURES_SPIDERS_H_
 #define NANOMMO_CLIENT_FIGURES_SPIDERS_H_
 
-#include <raylib.h>
-
 #include <array>
 #include <cstdint>
 #include <map>
 #include <vector>
+
+#include <raylib.h>
 
 #include "client/figures/animator.h"
 #include "common/terrain/terrain.h"

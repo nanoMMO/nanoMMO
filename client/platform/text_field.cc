@@ -1,7 +1,5 @@
 #include "client/platform/text_field.h"
 
-#include <imgui.h>
-
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -10,7 +8,9 @@
 #include <string>
 #include <utility>
 
+#include <imgui.h>
 #include "absl/base/no_destructor.h"
+
 #include "client/platform/device.h"
 
 #ifdef __ANDROID__

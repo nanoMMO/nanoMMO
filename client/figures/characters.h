@@ -1,8 +1,6 @@
 #ifndef NANOMMO_CLIENT_FIGURES_CHARACTERS_H_
 #define NANOMMO_CLIENT_FIGURES_CHARACTERS_H_
 
-#include <raylib.h>
-
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -11,6 +9,8 @@
 #include <string>
 #include <utility>
 #include <vector>
+
+#include <raylib.h>
 
 #include "client/figures/animator.h"
 #include "client/figures/moves.h"

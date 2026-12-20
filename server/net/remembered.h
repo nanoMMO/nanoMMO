@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "absl/container/flat_hash_map.h"
+
 #include "common/protocol/parts.h"
 #include "common/terrain/coordinate.h"
 

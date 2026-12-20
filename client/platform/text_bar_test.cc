@@ -1,15 +1,15 @@
 #include "client/platform/text_bar.h"
 
-#include <raylib.h>
-
 #include <optional>
 #include <string>
 #include <utility>
 
+#include <raylib.h>
+#include "gtest/gtest.h"
+
 #include "client/platform/text_field.h"
 #include "client/platform/touch.h"
 #include "client/ui/safe_area.h"
-#include "gtest/gtest.h"
 
 namespace {
 

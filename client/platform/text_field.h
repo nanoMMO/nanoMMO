@@ -1,8 +1,6 @@
 #ifndef NANOMMO_CLIENT_PLATFORM_TEXT_FIELD_H_
 #define NANOMMO_CLIENT_PLATFORM_TEXT_FIELD_H_
 
-#include <imgui.h>
-
 #include <map>
 #include <optional>
 #include <set>
@@ -10,6 +8,8 @@
 #include <string>
 #include <utility>
 #include <vector>
+
+#include <imgui.h>
 
 #include "client/platform/touch.h"
 

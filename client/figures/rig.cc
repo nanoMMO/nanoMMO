@@ -1,7 +1,5 @@
 #include "client/figures/rig.h"
 
-#include <raymath.h>
-
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -10,6 +8,8 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+
+#include <raymath.h>
 
 #include "client/figures/moves.h"
 #include "common/content/rig.h"

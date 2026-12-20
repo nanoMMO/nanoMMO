@@ -1,16 +1,16 @@
 #include "client/ui/herald_window.h"
 
-#include <imgui.h>
-
 #include <cstdint>
 #include <functional>
 #include <optional>
 #include <utility>
 #include <vector>
 
+#include <imgui.h>
+#include "gtest/gtest.h"
+
 #include "client/ui/theme.h"
 #include "common/content/content.h"
-#include "gtest/gtest.h"
 
 namespace {
 

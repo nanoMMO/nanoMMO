@@ -1,14 +1,14 @@
 #include "client/platform/input.h"
 
-#include <imgui.h>
-#include <imgui_internal.h>
-
 #include <cmath>
 #include <numbers>
 #include <optional>
 #include <vector>
 
+#include <imgui.h>
+#include <imgui_internal.h>
 #include "absl/base/no_destructor.h"
+
 #include "client/platform/device.h"
 #include "client/platform/text_field.h"
 #include "client/platform/touch.h"

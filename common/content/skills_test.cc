@@ -6,8 +6,9 @@
 
 #include "absl/status/statusor.h"
 #include "absl/strings/str_cat.h"
-#include "common/content/glyphs.h"
 #include "gtest/gtest.h"
+
+#include "common/content/glyphs.h"
 
 TEST(Skills, DesignedSkillAddsItsPartsUpAndMultipliesThem) {
   const absl::StatusOr<nanommo::SkillTable> skills = nanommo::ParseSkills(R"pb(

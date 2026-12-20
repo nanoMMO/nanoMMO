@@ -1,11 +1,11 @@
 #include "client/scenery/chunks.h"
 
-#include <raymath.h>
-
 #include <algorithm>
 #include <array>
 #include <utility>
 #include <vector>
+
+#include <raymath.h>
 
 #include "client/render/triangles.h"
 #include "client/scenery/buildings.h"

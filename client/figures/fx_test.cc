@@ -1,14 +1,14 @@
 #include "client/figures/fx.h"
 
-#include <raylib.h>
-
 #include <memory>
 
+#include <raylib.h>
 #include "absl/status/statusor.h"
+#include "gtest/gtest.h"
+
 #include "client/figures/animator.h"
 #include "client/platform/window.h"
 #include "common/content/skills.h"
-#include "gtest/gtest.h"
 
 TEST(Fx, LastUntilTheSkillsFxAreOver) {
   // The fx load a shader, which needs a window.

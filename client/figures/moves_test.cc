@@ -1,11 +1,10 @@
 #include "client/figures/moves.h"
 
-#include <raylib.h>
-#include <raymath.h>
-
 #include <array>
 #include <cstring>
 
+#include <raylib.h>
+#include <raymath.h>
 #include "gtest/gtest.h"
 
 namespace {

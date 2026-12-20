@@ -1,10 +1,10 @@
 #ifndef NANOMMO_CLIENT_RENDER_OFFSCREEN_H_
 #define NANOMMO_CLIENT_RENDER_OFFSCREEN_H_
 
-#include <raylib.h>
-
 #include <cstdint>
 #include <ostream>
+
+#include <raylib.h>
 
 #include "client/figures/animator.h"
 #include "client/render/renderer.h"

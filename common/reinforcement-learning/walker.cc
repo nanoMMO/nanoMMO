@@ -1,16 +1,16 @@
 #include "common/reinforcement-learning/walker.h"
 
-#include <mujoco/mujoco.h>
-
 #include <cmath>
 #include <span>
 #include <string>
 #include <utility>
 #include <vector>
 
+#include <mujoco/mujoco.h>
 #include "absl/log/check.h"
-#include "common/reinforcement-learning/gait.h"
 #include "nlohmann/json.hpp"
+
+#include "common/reinforcement-learning/gait.h"
 
 namespace nanommo {
 

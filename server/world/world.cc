@@ -21,6 +21,8 @@
 #include "absl/strings/match.h"
 #include "absl/strings/numbers.h"
 #include "absl/strings/str_cat.h"
+#include "tracy/Tracy.hpp"
+
 #include "common/content/campus.h"
 #include "common/content/factions.h"
 #include "common/protocol/messages.h"
@@ -29,7 +31,6 @@
 #include "server/world/field.h"
 #include "server/world/levels.h"
 #include "server/world/monsters.h"
-#include "tracy/Tracy.hpp"
 
 namespace nanommo {
 

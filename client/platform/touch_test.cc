@@ -1,8 +1,5 @@
 #include "client/platform/touch.h"
 
-#include <raylib.h>
-#include <raymath.h>
-
 #include <cmath>
 #include <cstddef>
 #include <numbers>
@@ -10,8 +7,11 @@
 #include <utility>
 #include <vector>
 
-#include "client/platform/device.h"
+#include <raylib.h>
+#include <raymath.h>
 #include "gtest/gtest.h"
+
+#include "client/platform/device.h"
 
 namespace {
 

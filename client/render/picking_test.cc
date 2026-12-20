@@ -1,14 +1,14 @@
 #include "client/render/picking.h"
 
-#include <raymath.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <vector>
 
-#include "common/terrain/terrain.h"
+#include <raymath.h>
 #include "gtest/gtest.h"
+
+#include "common/terrain/terrain.h"
 
 namespace {
 

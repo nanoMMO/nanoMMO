@@ -26,11 +26,12 @@
 #include "asio/ssl/context.hpp"
 #include "asio/steady_timer.hpp"
 #include "asio/thread_pool.hpp"
+#include "prometheus/exposer.h"
+
 #include "common/content/content.h"
 #include "common/protocol/settings.h"
 #include "common/protocol/tls.h"
 #include "common/protocol/version.h"
-#include "prometheus/exposer.h"
 #include "server/login/consul.h"
 #include "server/login/tokens.h"
 #include "server/net/server.h"

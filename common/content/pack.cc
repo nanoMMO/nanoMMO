@@ -8,12 +8,13 @@
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
 #include "absl/strings/str_cat.h"
+#include "google/protobuf/repeated_ptr_field.h"
+
 #include "common/content/content.h"
 #include "common/content/pack.pb.h"
 #include "common/content/seal.h"
 #include "common/content/text.h"
 #include "common/content/world.h"
-#include "google/protobuf/repeated_ptr_field.h"
 
 namespace nanommo {
 

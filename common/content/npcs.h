@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "absl/status/statusor.h"
+
 #include "common/content/npcs.pb.h"
 
 namespace nanommo {

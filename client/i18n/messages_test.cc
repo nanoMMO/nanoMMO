@@ -1,15 +1,15 @@
 #include "client/i18n/messages.h"
 
-#include <raylib.h>
-
 #include <cstdint>
 #include <fstream>
 #include <string>
 
+#include <raylib.h>
+#include "gtest/gtest.h"
+
 #include "client/i18n/translations.h"
 #include "common/content/content.h"
 #include "common/protocol/messages.h"
-#include "gtest/gtest.h"
 
 namespace {
 

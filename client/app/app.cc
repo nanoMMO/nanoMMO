@@ -1,8 +1,5 @@
 #include "client/app/app.h"
 
-#include <imgui.h>
-#include <raylib.h>
-
 #include <algorithm>
 #include <cstdint>
 #include <cstdlib>
@@ -12,8 +9,11 @@
 #include <string>
 #include <utility>
 
+#include <imgui.h>
+#include <raylib.h>
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
+
 #include "client/i18n/translations.h"
 #include "client/net/local_connection.h"
 #include "client/net/servers.h"

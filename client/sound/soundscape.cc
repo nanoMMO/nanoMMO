@@ -1,13 +1,13 @@
 #include "client/sound/soundscape.h"
 
-#include <raymath.h>
-
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <map>
 #include <utility>
 #include <vector>
+
+#include <raymath.h>
 
 namespace nanommo {
 

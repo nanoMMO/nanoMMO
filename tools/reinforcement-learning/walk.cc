@@ -11,8 +11,9 @@
 #include <utility>
 #include <vector>
 
-#include "common/reinforcement-learning/model.h"
 #include "hne/core/policy_net.hpp"
+
+#include "common/reinforcement-learning/model.h"
 #include "tools/reinforcement-learning/environment.h"
 
 namespace nanommo {

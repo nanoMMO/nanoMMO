@@ -1,9 +1,9 @@
 #include "client/figures/swords.h"
 
-#include <gtest/gtest.h>
-
 #include <algorithm>
 #include <vector>
+
+#include <gtest/gtest.h>
 
 #include "client/render/triangles.h"
 #include "common/content/items.pb.h"

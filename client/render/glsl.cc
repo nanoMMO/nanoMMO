@@ -1,8 +1,5 @@
 #include "client/render/glsl.h"
 
-#include <raylib.h>
-#include <rlgl.h>
-
 #include <fstream>
 #include <iostream>
 #include <map>
@@ -12,6 +9,8 @@
 #include <string_view>
 #include <utility>
 
+#include <raylib.h>
+#include <rlgl.h>
 #include "absl/base/no_destructor.h"
 
 namespace nanommo {

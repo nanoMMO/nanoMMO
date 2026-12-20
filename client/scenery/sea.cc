@@ -1,13 +1,13 @@
 #include "client/scenery/sea.h"
 
-#include <raymath.h>
-#include <rlgl.h>
-
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <optional>
 #include <vector>
+
+#include <raymath.h>
+#include <rlgl.h>
 
 #include "client/render/glsl.h"
 #include "client/render/triangles.h"

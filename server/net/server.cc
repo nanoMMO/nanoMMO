@@ -23,6 +23,8 @@
 #include "absl/time/time.h"
 #include "asio/buffer.hpp"
 #include "asio/socket_base.hpp"
+#include "tracy/Tracy.hpp"
+
 #include "common/content/campus.h"
 #include "common/protocol/chat.h"
 #include "common/protocol/clock.h"
@@ -43,7 +45,6 @@
 #include "server/world/stories.h"
 #include "server/world/tick.h"
 #include "server/world/weather.h"
-#include "tracy/Tracy.hpp"
 
 namespace nanommo {
 

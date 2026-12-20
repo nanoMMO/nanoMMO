@@ -1,7 +1,5 @@
 #include "client/ui/trainer_window.h"
 
-#include <imgui.h>
-
 #include <algorithm>
 #include <cstdint>
 #include <optional>
@@ -9,7 +7,9 @@
 #include <utility>
 #include <vector>
 
+#include <imgui.h>
 #include "absl/strings/substitute.h"
+
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/ui/icon.h"

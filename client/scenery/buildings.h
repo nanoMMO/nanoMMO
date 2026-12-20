@@ -1,9 +1,9 @@
 #ifndef NANOMMO_CLIENT_SCENERY_BUILDINGS_H_
 #define NANOMMO_CLIENT_SCENERY_BUILDINGS_H_
 
-#include <raylib.h>
-
 #include <vector>
+
+#include <raylib.h>
 
 #include "client/render/triangles.h"
 #include "client/scenery/palisade.h"

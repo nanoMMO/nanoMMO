@@ -1,9 +1,9 @@
 #ifndef NANOMMO_CLIENT_SCENERY_PALISADE_H_
 #define NANOMMO_CLIENT_SCENERY_PALISADE_H_
 
-#include <raylib.h>
-
 #include <vector>
+
+#include <raylib.h>
 
 #include "client/render/triangles.h"
 #include "common/content/world.pb.h"

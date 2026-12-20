@@ -1,15 +1,15 @@
 #include "client/ui/layout.h"
 
+#include <algorithm>
+
 #include <imgui.h>
 #include <raylib.h>
-
-#include <algorithm>
+#include "extras/IconsFontAwesome6.h"
 
 #include "client/i18n/translations.h"
 #include "client/platform/touch.h"
 #include "client/ui/safe_area.h"
 #include "client/ui/theme.h"
-#include "extras/IconsFontAwesome6.h"
 
 namespace nanommo {
 

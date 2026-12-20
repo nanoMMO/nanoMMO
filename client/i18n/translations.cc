@@ -1,7 +1,5 @@
 #include "client/i18n/translations.h"
 
-#include <raylib.h>
-
 #include <algorithm>
 #include <array>
 #include <bitset>
@@ -16,10 +14,12 @@
 #include <utility>
 #include <vector>
 
+#include <raylib.h>
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
 #include "absl/strings/numbers.h"
 #include "absl/strings/str_cat.h"
+
 #include "client/platform/files.h"
 #include "common/content/text.h"
 

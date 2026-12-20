@@ -1,7 +1,5 @@
 #include "client/scenery/shapes.h"
 
-#include <raymath.h>
-
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -9,6 +7,8 @@
 #include <cstdint>
 #include <numbers>
 #include <vector>
+
+#include <raymath.h>
 
 #include "common/terrain/noise.h"
 

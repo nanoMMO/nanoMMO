@@ -1,9 +1,9 @@
 #ifndef NANOMMO_CLIENT_PORTS_ANDROID_ACTIVITY_H_
 #define NANOMMO_CLIENT_PORTS_ANDROID_ACTIVITY_H_
 
-#include <jni.h>
-
 #include <string>
+
+#include <jni.h>
 
 struct android_app;
 

@@ -9,8 +9,9 @@
 #include <vector>
 
 #include "absl/container/flat_hash_map.h"
-#include "common/protocol/nanommo.pb.h"
 #include "tracy/Tracy.hpp"
+
+#include "common/protocol/nanommo.pb.h"
 
 namespace nanommo {
 

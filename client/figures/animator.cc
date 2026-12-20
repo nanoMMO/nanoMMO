@@ -1,7 +1,5 @@
 #include "client/figures/animator.h"
 
-#include <raymath.h>
-
 #include <algorithm>
 #include <cmath>
 #include <map>
@@ -9,6 +7,8 @@
 #include <type_traits>
 #include <utility>
 #include <vector>
+
+#include <raymath.h>
 
 #include "client/i18n/names.h"
 #include "common/protocol/positions.h"

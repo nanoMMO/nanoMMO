@@ -1,14 +1,14 @@
 #include "client/ui/guild_window.h"
 
-#include <imgui.h>
-
 #include <algorithm>
 #include <cstdint>
 #include <string>
 #include <utility>
 
+#include <imgui.h>
 #include "absl/strings/str_cat.h"
 #include "absl/strings/substitute.h"
+
 #include "client/i18n/translations.h"
 #include "client/platform/text_field.h"
 #include "client/ui/theme.h"

@@ -14,9 +14,10 @@
 #include <vector>
 
 #include "absl/strings/str_cat.h"
+#include "gtest/gtest.h"
+
 #include "common/content/world.h"
 #include "common/terrain/terrain.h"
-#include "gtest/gtest.h"
 #include "server/net/shown.h"
 #include "server/telemetry/events.h"
 #include "server/testing/test_content.h"

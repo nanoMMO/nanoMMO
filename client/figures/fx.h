@@ -1,8 +1,6 @@
 #ifndef NANOMMO_CLIENT_FIGURES_FX_H_
 #define NANOMMO_CLIENT_FIGURES_FX_H_
 
-#include <raylib.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <deque>
@@ -11,6 +9,8 @@
 #include <set>
 #include <utility>
 #include <vector>
+
+#include <raylib.h>
 
 #include "client/figures/animator.h"
 #include "client/figures/characters.h"

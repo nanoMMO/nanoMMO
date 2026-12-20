@@ -22,10 +22,11 @@
 #include "asio/read_until.hpp"
 #include "asio/ssl/stream_base.hpp"
 #include "asio/write.hpp"
+#include "gtest/gtest.h"
+
 #include "common/protocol/tls.h"
 #include "gateway/websocket.h"
 #include "gateway/world_list.h"
-#include "gtest/gtest.h"
 
 namespace nanommo {
 namespace {

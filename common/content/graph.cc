@@ -13,9 +13,10 @@
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
 #include "absl/strings/str_cat.h"
-#include "common/content/world.h"
 #include "smollergraph/graph.h"
 #include "smollergraph/plan.h"
+
+#include "common/content/world.h"
 
 namespace nanommo {
 namespace {

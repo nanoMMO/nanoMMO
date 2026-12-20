@@ -1,11 +1,11 @@
 #ifndef NANOMMO_CLIENT_PLATFORM_TOUCH_H_
 #define NANOMMO_CLIENT_PLATFORM_TOUCH_H_
 
-#include <raylib.h>
-
 #include <optional>
 #include <span>
 #include <vector>
+
+#include <raylib.h>
 
 namespace nanommo {
 

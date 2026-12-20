@@ -1,7 +1,5 @@
 #include "client/scenery/trees.h"
 
-#include <raymath.h>
-
 #include <algorithm>
 #include <array>
 #include <bit>
@@ -10,6 +8,8 @@
 #include <numbers>
 #include <utility>
 #include <vector>
+
+#include <raymath.h>
 
 #include "client/scenery/firs.h"
 #include "client/scenery/shapes.h"

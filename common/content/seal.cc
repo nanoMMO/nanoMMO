@@ -1,12 +1,11 @@
 #include "common/content/seal.h"
 
-#include <openssl/evp.h>
-#include <openssl/rand.h>
-
 #include <memory>
 #include <string>
 #include <string_view>
 
+#include <openssl/evp.h>
+#include <openssl/rand.h>
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
 

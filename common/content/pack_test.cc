@@ -7,9 +7,10 @@
 #include <utility>
 
 #include "absl/status/statusor.h"
+#include "gtest/gtest.h"
+
 #include "common/content/content.h"
 #include "common/content/seal.h"
-#include "gtest/gtest.h"
 
 namespace {
 

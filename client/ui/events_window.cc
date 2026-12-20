@@ -1,11 +1,11 @@
 #include "client/ui/events_window.h"
 
-#include <imgui.h>
-
 #include <deque>
 #include <string>
 
+#include <imgui.h>
 #include "absl/strings/substitute.h"
+
 #include "client/i18n/messages.h"
 #include "client/i18n/translations.h"
 #include "client/ui/theme.h"

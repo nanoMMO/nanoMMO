@@ -1,12 +1,12 @@
 #include "client/platform/text_bar.h"
 
-#include <imgui.h>
-
 #include <algorithm>
 #include <cmath>
 #include <optional>
 #include <string>
 #include <string_view>
+
+#include <imgui.h>
 
 #include "client/ui/theme.h"
 

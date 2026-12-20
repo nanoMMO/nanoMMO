@@ -1,12 +1,12 @@
 #ifndef NANOMMO_CLIENT_UI_PARTY_WINDOW_H_
 #define NANOMMO_CLIENT_UI_PARTY_WINDOW_H_
 
-#include <raylib.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
+
+#include <raylib.h>
 
 #include "common/protocol/nanommo.pb.h"
 

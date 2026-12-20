@@ -8,9 +8,10 @@
 #include <string>
 #include <vector>
 
+#include "hne/core/environment.hpp"
+
 #include "common/reinforcement-learning/body.h"
 #include "common/reinforcement-learning/observation.h"
-#include "hne/core/environment.hpp"
 
 namespace nanommo {
 

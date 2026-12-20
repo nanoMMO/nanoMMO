@@ -1,7 +1,5 @@
 #include "client/ui/skills_window.h"
 
-#include <imgui.h>
-
 #include <algorithm>
 #include <cfloat>
 #include <cstdint>
@@ -9,6 +7,8 @@
 #include <optional>
 #include <string>
 #include <vector>
+
+#include <imgui.h>
 
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"

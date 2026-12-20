@@ -1,12 +1,12 @@
 #ifndef NANOMMO_CLIENT_FIGURES_MOVES_H_
 #define NANOMMO_CLIENT_FIGURES_MOVES_H_
 
-#include <raylib.h>
-
 #include <array>
 #include <string>
 #include <utility>
 #include <vector>
+
+#include <raylib.h>
 
 #include "common/content/skills.pb.h"
 

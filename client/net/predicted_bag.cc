@@ -1,6 +1,7 @@
 #include "client/net/predicted_bag.h"
 
 #include "absl/status/status.h"
+
 #include "server/world/inventory.h"
 
 namespace nanommo {

@@ -1,14 +1,14 @@
 #ifndef NANOMMO_CLIENT_FIGURES_BUBBLES_H_
 #define NANOMMO_CLIENT_FIGURES_BUBBLES_H_
 
-#include <raylib.h>
-
 #include <deque>
 #include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
+
+#include <raylib.h>
 
 #include "client/figures/animator.h"
 #include "common/protocol/nanommo.pb.h"

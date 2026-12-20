@@ -3,12 +3,13 @@
 #include <memory>
 
 #include "absl/status/statusor.h"
+#include "gtest/gtest.h"
+
 #include "client/platform/window.h"
 #include "client/render/offscreen.h"
 #include "client/scenery/atmosphere.h"
 #include "common/content/world.h"
 #include "common/terrain/terrain.h"
-#include "gtest/gtest.h"
 
 TEST(Renderer, ClearsToTheBackgroundColor) {
   const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =

@@ -3,10 +3,11 @@
 #include <algorithm>
 #include <vector>
 
+#include "gtest/gtest.h"
+
 #include "client/render/cube.h"
 #include "common/content/content.h"
 #include "common/terrain/terrain.h"
-#include "gtest/gtest.h"
 
 TEST(Standards, AreInTheColoursOfWhoeverHoldsThem) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);

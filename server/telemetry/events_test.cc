@@ -4,10 +4,11 @@
 #include <string>
 
 #include "absl/time/time.h"
-#include "common/content/content.h"
-#include "common/protocol/nanommo.pb.h"
 #include "gtest/gtest.h"
 #include "nlohmann/json.hpp"
+
+#include "common/content/content.h"
+#include "common/protocol/nanommo.pb.h"
 #include "server/world/world.h"
 
 TEST(Events, MakesARowForClickHouse) {

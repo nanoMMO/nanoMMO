@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "absl/log/check.h"
+
 #include "common/terrain/coordinate.h"
 
 namespace nanommo {

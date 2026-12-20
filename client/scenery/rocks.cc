@@ -1,7 +1,5 @@
 #include "client/scenery/rocks.h"
 
-#include <raymath.h>
-
 #include <algorithm>
 #include <array>
 #include <bit>
@@ -13,6 +11,8 @@
 #include <numbers>
 #include <utility>
 #include <vector>
+
+#include <raymath.h>
 
 #include "common/terrain/noise.h"
 

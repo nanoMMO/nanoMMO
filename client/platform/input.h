@@ -1,9 +1,9 @@
 #ifndef NANOMMO_CLIENT_PLATFORM_INPUT_H_
 #define NANOMMO_CLIENT_PLATFORM_INPUT_H_
 
-#include <raylib.h>
-
 #include <optional>
+
+#include <raylib.h>
 
 #include "client/platform/touch.h"
 

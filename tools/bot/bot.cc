@@ -20,6 +20,7 @@
 #include "asio/error.hpp"
 #include "asio/ssl/stream_base.hpp"
 #include "asio/write.hpp"
+
 #include "common/protocol/nanommo.pb.h"
 #include "common/protocol/positions.h"
 #include "common/terrain/lands.h"

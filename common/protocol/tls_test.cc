@@ -1,11 +1,5 @@
 #include "common/protocol/tls.h"
 
-#include <openssl/bio.h>
-#include <openssl/evp.h>
-#include <openssl/pem.h>
-#include <openssl/x509.h>
-#include <openssl/x509v3.h>
-
 #include <array>
 #include <atomic>
 #include <chrono>
@@ -21,6 +15,11 @@
 #include <thread>
 #include <utility>
 
+#include <openssl/bio.h>
+#include <openssl/evp.h>
+#include <openssl/pem.h>
+#include <openssl/x509.h>
+#include <openssl/x509v3.h>
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
 #include "absl/strings/ascii.h"
@@ -34,10 +33,11 @@
 #include "asio/ip/address.hpp"
 #include "asio/ip/tcp.hpp"
 #include "asio/ssl/stream_base.hpp"
+#include "gtest/gtest.h"
+
 #include "common/content/text.h"
 #include "common/protocol/login_client.h"
 #include "common/protocol/nanommo.pb.h"
-#include "gtest/gtest.h"
 
 namespace {
 

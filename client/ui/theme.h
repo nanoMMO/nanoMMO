@@ -1,10 +1,10 @@
 #ifndef NANOMMO_CLIENT_UI_THEME_H_
 #define NANOMMO_CLIENT_UI_THEME_H_
 
-#include <imgui.h>
-
 #include <string>
 #include <vector>
+
+#include <imgui.h>
 
 namespace nanommo {
 

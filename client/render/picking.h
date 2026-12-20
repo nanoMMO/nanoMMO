@@ -1,13 +1,13 @@
 #ifndef NANOMMO_CLIENT_RENDER_PICKING_H_
 #define NANOMMO_CLIENT_RENDER_PICKING_H_
 
-#include <raylib.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string_view>
 #include <vector>
+
+#include <raylib.h>
 
 #include "client/figures/animator.h"
 #include "client/render/cube.h"

@@ -1,21 +1,21 @@
 #include "client/ui/login_screen.h"
 
-#include <imgui.h>
-#include <imgui_internal.h>
-
 #include <cstdint>
 #include <functional>
 #include <memory>
 #include <optional>
 #include <vector>
 
+#include <imgui.h>
+#include <imgui_internal.h>
 #include "absl/status/statusor.h"
+#include "gtest/gtest.h"
+
 #include "client/platform/window.h"
 #include "client/ui/theme.h"
 #include "common/content/figures.pb.h"
 #include "common/content/items.h"
 #include "common/content/rig.pb.h"
-#include "gtest/gtest.h"
 
 namespace {
 

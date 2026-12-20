@@ -28,6 +28,8 @@
 #include "asio/signal_set.hpp"
 #include "asio/ssl/context.hpp"
 #include "asio/steady_timer.hpp"
+#include "prometheus/exposer.h"
+
 #include "common/content/content.h"
 #include "common/protocol/clock.h"
 #include "common/protocol/login_client.h"
@@ -35,7 +37,6 @@
 #include "common/protocol/settings.h"
 #include "common/protocol/tls.h"
 #include "common/protocol/version.h"
-#include "prometheus/exposer.h"
 #include "tools/bot/backoff.h"
 #include "tools/bot/bot.h"
 #include "tools/bot/bot_metrics.h"

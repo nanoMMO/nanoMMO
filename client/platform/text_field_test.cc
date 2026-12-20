@@ -1,11 +1,10 @@
 #include "client/platform/text_field.h"
 
-#include <imgui.h>
-
 #include <array>
 #include <functional>
 #include <string>
 
+#include <imgui.h>
 #include "gtest/gtest.h"
 
 namespace {

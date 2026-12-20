@@ -12,6 +12,7 @@
 #include "asio/ip/address.hpp"
 #include "asio/ip/tcp.hpp"
 #include "asio/ssl/context.hpp"
+
 #include "common/protocol/nanommo.pb.h"
 #include "server/login/accounts.h"
 #include "server/login/characters.h"

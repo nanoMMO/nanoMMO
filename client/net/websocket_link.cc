@@ -1,14 +1,13 @@
 #include "client/net/websocket_link.h"
 
-#include <emscripten.h>
-#include <emscripten/websocket.h>
-
 #include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
 
+#include <emscripten.h>
+#include <emscripten/websocket.h>
 #include "absl/memory/memory.h"
 #include "absl/strings/str_cat.h"
 

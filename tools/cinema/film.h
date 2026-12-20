@@ -1,12 +1,12 @@
 #ifndef NANOMMO_TOOLS_CINEMA_FILM_H_
 #define NANOMMO_TOOLS_CINEMA_FILM_H_
 
-#include <raylib.h>
-
 #include <string>
 #include <vector>
 
+#include <raylib.h>
 #include "absl/status/statusor.h"
+
 #include "common/content/content.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/terrain/terrain.h"

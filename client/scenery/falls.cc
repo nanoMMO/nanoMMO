@@ -1,12 +1,12 @@
 #include "client/scenery/falls.h"
 
-#include <raymath.h>
-#include <rlgl.h>
-
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <vector>
+
+#include <raymath.h>
+#include <rlgl.h>
 
 #include "client/render/glsl.h"
 

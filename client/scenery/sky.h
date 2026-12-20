@@ -1,10 +1,10 @@
 #ifndef NANOMMO_CLIENT_SCENERY_SKY_H_
 #define NANOMMO_CLIENT_SCENERY_SKY_H_
 
-#include <raylib.h>
-
 #include <cstdint>
 #include <vector>
+
+#include <raylib.h>
 
 #include "client/scenery/atmosphere.h"
 

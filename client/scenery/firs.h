@@ -1,15 +1,15 @@
 #ifndef NANOMMO_CLIENT_SCENERY_FIRS_H_
 #define NANOMMO_CLIENT_SCENERY_FIRS_H_
 
-#include <raylib.h>
-
 #include <cstdint>
 #include <vector>
+
+#include <raylib.h>
+#include "google/protobuf/repeated_ptr_field.h"
 
 #include "client/render/triangles.h"
 #include "client/scenery/shapes.h"
 #include "common/content/world.pb.h"
-#include "google/protobuf/repeated_ptr_field.h"
 
 namespace nanommo {
 

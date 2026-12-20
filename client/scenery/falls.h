@@ -1,9 +1,9 @@
 #ifndef NANOMMO_CLIENT_SCENERY_FALLS_H_
 #define NANOMMO_CLIENT_SCENERY_FALLS_H_
 
-#include <raylib.h>
-
 #include <vector>
+
+#include <raylib.h>
 
 #include "client/scenery/atmosphere.h"
 #include "common/terrain/terrain.h"

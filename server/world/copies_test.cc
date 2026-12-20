@@ -7,11 +7,12 @@
 #include <utility>
 #include <vector>
 
+#include "gtest/gtest.h"
+
 #include "common/content/campus.h"
 #include "common/content/content.h"
 #include "common/content/monsters.h"
 #include "common/terrain/lands.h"
-#include "gtest/gtest.h"
 #include "server/world/field.h"
 #include "server/world/world.h"
 

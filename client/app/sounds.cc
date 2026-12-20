@@ -1,8 +1,5 @@
 #include "client/app/sounds.h"
 
-#include <raylib.h>
-#include <raymath.h>
-
 #include <algorithm>
 #include <cstdint>
 #include <ctime>
@@ -13,7 +10,10 @@
 #include <span>
 #include <utility>
 
+#include <raylib.h>
+#include <raymath.h>
 #include "absl/status/statusor.h"
+
 #include "client/scenery/campfires.h"
 #include "client/scenery/weather.h"
 #include "client/sound/foley.h"

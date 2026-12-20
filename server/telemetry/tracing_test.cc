@@ -1,7 +1,5 @@
 #include "server/telemetry/tracing.h"
 
-#include <httplib.h>
-
 #include <chrono>
 #include <condition_variable>
 #include <cstddef>
@@ -13,6 +11,7 @@
 #include <thread>
 #include <vector>
 
+#include <httplib.h>
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
 #include "absl/strings/str_cat.h"

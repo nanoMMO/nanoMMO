@@ -1,7 +1,5 @@
 #include "server/telemetry/tracing.h"
 
-#include <httplib.h>
-
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -19,6 +17,7 @@
 #include <variant>
 #include <vector>
 
+#include <httplib.h>
 #include "absl/random/random.h"
 #include "absl/strings/numbers.h"
 #include "absl/strings/str_cat.h"
@@ -27,6 +26,7 @@
 #include "absl/time/time.h"
 #include "nlohmann/json.hpp"
 #include "prometheus/counter.h"
+
 #include "server/net/threads.h"
 
 namespace nanommo {

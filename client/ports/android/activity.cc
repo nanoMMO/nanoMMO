@@ -1,9 +1,9 @@
 #include "client/ports/android/activity.h"
 
+#include <string>
+
 #include <android_native_app_glue.h>
 #include <jni.h>
-
-#include <string>
 
 // raylib's, which its header leaves out.
 extern "C" struct android_app* GetAndroidApp(void);

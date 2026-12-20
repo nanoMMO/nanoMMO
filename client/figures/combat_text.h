@@ -1,11 +1,11 @@
 #ifndef NANOMMO_CLIENT_FIGURES_COMBAT_TEXT_H_
 #define NANOMMO_CLIENT_FIGURES_COMBAT_TEXT_H_
 
-#include <raylib.h>
-
 #include <cstdint>
 #include <string>
 #include <vector>
+
+#include <raylib.h>
 
 #include "client/figures/animator.h"
 #include "common/protocol/nanommo.pb.h"

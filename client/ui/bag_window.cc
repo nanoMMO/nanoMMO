@@ -1,7 +1,5 @@
 #include "client/ui/bag_window.h"
 
-#include <imgui.h>
-
 #include <algorithm>
 #include <cfloat>
 #include <cstddef>
@@ -12,8 +10,11 @@
 #include <utility>
 #include <vector>
 
+#include <imgui.h>
 #include "absl/strings/str_cat.h"
 #include "absl/strings/substitute.h"
+#include "extras/IconsFontAwesome6.h"
+
 #include "client/figures/item_previews.h"
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
@@ -21,7 +22,6 @@
 #include "client/ui/safe_area.h"
 #include "client/ui/theme.h"
 #include "common/protocol/places.h"
-#include "extras/IconsFontAwesome6.h"
 #include "server/world/inventory.h"
 
 namespace nanommo {

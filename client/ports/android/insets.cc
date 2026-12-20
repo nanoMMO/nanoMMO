@@ -1,8 +1,8 @@
 #include "client/ports/android/insets.h"
 
-#include <jni.h>
-
 #include <algorithm>
+
+#include <jni.h>
 
 #include "client/ports/android/activity.h"
 

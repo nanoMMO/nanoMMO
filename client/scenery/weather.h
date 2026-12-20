@@ -1,12 +1,12 @@
 #ifndef NANOMMO_CLIENT_SCENERY_WEATHER_H_
 #define NANOMMO_CLIENT_SCENERY_WEATHER_H_
 
-#include <raylib.h>
-
 #include <cstdint>
 #include <optional>
 #include <utility>
 #include <vector>
+
+#include <raylib.h>
 
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/falls.h"

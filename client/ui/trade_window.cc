@@ -1,7 +1,5 @@
 #include "client/ui/trade_window.h"
 
-#include <imgui.h>
-
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -9,12 +7,14 @@
 #include <string>
 #include <vector>
 
+#include <imgui.h>
 #include "absl/strings/str_cat.h"
 #include "absl/strings/substitute.h"
+#include "extras/IconsFontAwesome6.h"
+
 #include "client/i18n/translations.h"
 #include "client/ui/bag_window.h"
 #include "client/ui/theme.h"
-#include "extras/IconsFontAwesome6.h"
 
 namespace nanommo {
 

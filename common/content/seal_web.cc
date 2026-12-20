@@ -1,11 +1,11 @@
-#include <emscripten.h>
-
 #include <cstddef>
 #include <string>
 #include <string_view>
 
+#include <emscripten.h>
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
+
 #include "common/content/seal.h"
 
 EM_ASYNC_JS(int, nanommo_crypt,

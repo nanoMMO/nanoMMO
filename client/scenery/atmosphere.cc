@@ -3,8 +3,9 @@
 #include <array>
 #include <cstdint>
 
-#include "common/content/world.h"
 #include "google/protobuf/repeated_field.h"
+
+#include "common/content/world.h"
 
 namespace nanommo {
 

@@ -11,10 +11,11 @@
 #include "asio/io_context.hpp"
 #include "asio/signal_set.hpp"
 #include "asio/ssl/context.hpp"
+#include "prometheus/exposer.h"
+
 #include "common/protocol/settings.h"
 #include "common/protocol/tls.h"
 #include "common/protocol/version.h"
-#include "prometheus/exposer.h"
 #include "server/login/accounts.h"
 #include "server/login/characters.h"
 #include "server/login/consul.h"

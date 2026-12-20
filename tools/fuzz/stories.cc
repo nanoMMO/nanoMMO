@@ -6,8 +6,9 @@
 #include <string_view>
 
 #include "absl/log/absl_check.h"
-#include "common/protocol/chat.h"
 #include "utf8_range/utf8_validity.h"
+
+#include "common/protocol/chat.h"
 
 // The model can write anything, and each line has to fit in the chat.
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, std::size_t size) {

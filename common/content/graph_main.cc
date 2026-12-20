@@ -9,9 +9,10 @@
 
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
+#include "smollergraph/graph.h"
+
 #include "common/content/content.h"
 #include "common/content/graph.h"
-#include "smollergraph/graph.h"
 
 int main(int argc, char** argv) {
   if (argc != 3) {

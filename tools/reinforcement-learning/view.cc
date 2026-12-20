@@ -2,10 +2,6 @@
 // green while it's down and red in the air. W A S D Q E command a policy.
 //   nanommo_rl_view [policy.json]
 
-#include <mujoco/mujoco.h>
-#include <raylib.h>
-#include <raymath.h>
-
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -14,6 +10,10 @@
 #include <memory>
 #include <sstream>
 #include <string>
+
+#include <mujoco/mujoco.h>
+#include <raylib.h>
+#include <raymath.h>
 
 #include "client/render/glsl.h"
 #include "common/reinforcement-learning/body.h"

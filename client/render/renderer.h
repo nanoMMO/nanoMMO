@@ -1,8 +1,6 @@
 #ifndef NANOMMO_CLIENT_RENDER_RENDERER_H_
 #define NANOMMO_CLIENT_RENDER_RENDERER_H_
 
-#include <raylib.h>
-
 #include <array>
 #include <cstdint>
 #include <functional>
@@ -11,6 +9,8 @@
 #include <optional>
 #include <utility>
 #include <vector>
+
+#include <raylib.h>
 
 #include "client/figures/animator.h"
 #include "client/figures/characters.h"

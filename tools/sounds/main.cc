@@ -1,7 +1,5 @@
 // Each sound the game makes, to listen to one at a time, outside the game:
 // up and down pick one, and Space plays a new take of it and draws it.
-#include <raylib.h>
-
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -12,8 +10,10 @@
 #include <string>
 #include <vector>
 
+#include <raylib.h>
 #include "absl/status/statusor.h"
 #include "absl/strings/str_cat.h"
+
 #include "client/figures/characters.h"
 #include "client/platform/window.h"
 #include "client/sound/audio.h"

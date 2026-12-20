@@ -1,10 +1,10 @@
 #ifndef NANOMMO_CLIENT_SCENERY_CHUNKS_H_
 #define NANOMMO_CLIENT_SCENERY_CHUNKS_H_
 
-#include <raylib.h>
-
 #include <optional>
 #include <vector>
+
+#include <raylib.h>
 
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/trees.h"

@@ -6,10 +6,11 @@
 #include <map>
 
 #include "absl/container/flat_hash_map.h"
+#include "entt/entity/registry.hpp"
+
 #include "common/content/campus.pb.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/terrain/coordinate.h"
-#include "entt/entity/registry.hpp"
 #include "server/world/walking.h"
 
 namespace nanommo {

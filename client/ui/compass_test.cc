@@ -1,15 +1,15 @@
 #include "client/ui/compass.h"
 
-#include <raylib.h>
-
 #include <numbers>
 #include <optional>
 #include <vector>
 
+#include <raylib.h>
+#include "gtest/gtest.h"
+
 #include "client/figures/animator.h"
 #include "client/scenery/standards.h"
 #include "common/terrain/lands.h"
-#include "gtest/gtest.h"
 
 namespace {
 

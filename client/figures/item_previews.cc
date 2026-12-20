@@ -1,10 +1,10 @@
 #include "client/figures/item_previews.h"
 
-#include <raymath.h>
-
 #include <algorithm>
 #include <utility>
 #include <vector>
+
+#include <raymath.h>
 
 #include "client/figures/animator.h"
 #include "client/figures/swords.h"

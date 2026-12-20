@@ -3,9 +3,10 @@
 #include <chrono>
 #include <cstdint>
 
+#include "gtest/gtest.h"
+
 #include "common/protocol/clock.h"
 #include "common/protocol/nanommo.pb.h"
-#include "gtest/gtest.h"
 #include "server/world/world.h"
 
 namespace {

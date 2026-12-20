@@ -1,12 +1,12 @@
 #include "client/ui/talk_window.h"
 
-#include <imgui.h>
-
 #include <cfloat>
 #include <optional>
 #include <string>
 #include <utility>
 #include <vector>
+
+#include <imgui.h>
 
 #include "client/i18n/translations.h"
 #include "client/platform/text_field.h"

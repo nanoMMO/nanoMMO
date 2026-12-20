@@ -1,12 +1,12 @@
 #include "server/login/consul.h"
 
-#include <gtest/gtest.h>
-
 #include <algorithm>
 #include <cstdlib>
 #include <optional>
 #include <string>
 #include <vector>
+
+#include <gtest/gtest.h>
 
 #include "server/testing/test_services.h"
 

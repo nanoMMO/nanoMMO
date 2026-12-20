@@ -4,8 +4,9 @@
 #include <map>
 #include <optional>
 
-#include "common/content/content.h"
 #include "gtest/gtest.h"
+
+#include "common/content/content.h"
 
 namespace {
 

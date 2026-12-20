@@ -4,6 +4,7 @@
 #include <string_view>
 
 #include "absl/status/status.h"
+
 #include "common/content/world.pb.h"
 
 namespace nanommo {

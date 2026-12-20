@@ -1,10 +1,10 @@
 #ifndef NANOMMO_CLIENT_RENDER_TRIANGLES_H_
 #define NANOMMO_CLIENT_RENDER_TRIANGLES_H_
 
-#include <raylib.h>
-
 #include <array>
 #include <vector>
+
+#include <raylib.h>
 
 namespace nanommo {
 

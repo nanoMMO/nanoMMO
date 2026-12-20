@@ -1,13 +1,13 @@
 #include "client/render/cube.h"
 
-#include <raylib.h>
-#include <raymath.h>
-
 #include <array>
 #include <cmath>
 #include <cstddef>
 #include <numbers>
 #include <utility>
+
+#include <raylib.h>
+#include <raymath.h>
 
 namespace nanommo {
 

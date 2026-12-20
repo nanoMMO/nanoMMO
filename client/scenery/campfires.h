@@ -1,9 +1,9 @@
 #ifndef NANOMMO_CLIENT_SCENERY_CAMPFIRES_H_
 #define NANOMMO_CLIENT_SCENERY_CAMPFIRES_H_
 
-#include <raylib.h>
-
 #include <vector>
+
+#include <raylib.h>
 
 #include "client/render/cube.h"
 #include "client/scenery/atmosphere.h"

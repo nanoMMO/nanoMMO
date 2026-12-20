@@ -1,11 +1,11 @@
 #ifndef NANOMMO_CLIENT_SCENERY_STANDARDS_H_
 #define NANOMMO_CLIENT_SCENERY_STANDARDS_H_
 
-#include <raylib.h>
-
 #include <cstdint>
 #include <map>
 #include <vector>
+
+#include <raylib.h>
 
 #include "client/render/cube.h"
 #include "common/content/campus.pb.h"

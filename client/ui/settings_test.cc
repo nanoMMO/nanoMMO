@@ -1,10 +1,9 @@
 #include "client/ui/settings.h"
 
-#include <raylib.h>
-
 #include <fstream>
 #include <string>
 
+#include <raylib.h>
 #include "gtest/gtest.h"
 
 namespace {

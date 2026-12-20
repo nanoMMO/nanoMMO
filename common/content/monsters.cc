@@ -11,6 +11,7 @@
 #include <utility>
 
 #include "absl/strings/str_cat.h"
+
 #include "common/content/checks.h"
 #include "common/content/rig.h"
 #include "common/content/text.h"

@@ -1,13 +1,13 @@
 #ifndef NANOMMO_CLIENT_UI_QUEST_WINDOW_H_
 #define NANOMMO_CLIENT_UI_QUEST_WINDOW_H_
 
-#include <raylib.h>
-
 #include <cstdint>
 #include <optional>
 #include <string>
 #include <utility>
 #include <vector>
+
+#include <raylib.h>
 
 #include "client/figures/animator.h"
 #include "common/content/content.h"

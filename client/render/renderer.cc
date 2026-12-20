@@ -1,8 +1,5 @@
 #include "client/render/renderer.h"
 
-#include <raymath.h>
-#include <rlgl.h>
-
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -14,6 +11,9 @@
 #include <string>
 #include <utility>
 #include <vector>
+
+#include <raymath.h>
+#include <rlgl.h>
 
 #include "client/render/glsl.h"
 #include "client/render/picking.h"

@@ -8,8 +8,9 @@
 
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
-#include "common/content/figures.pb.h"
 #include "google/protobuf/repeated_ptr_field.h"
+
+#include "common/content/figures.pb.h"
 
 namespace nanommo {
 

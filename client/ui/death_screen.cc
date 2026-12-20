@@ -1,12 +1,12 @@
 #include "client/ui/death_screen.h"
 
-#include <imgui.h>
-
 #include <algorithm>
 #include <cstdint>
 #include <string>
 
+#include <imgui.h>
 #include "absl/strings/substitute.h"
+
 #include "client/i18n/translations.h"
 #include "client/ui/theme.h"
 

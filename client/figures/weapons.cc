@@ -1,7 +1,5 @@
 #include "client/figures/weapons.h"
 
-#include <raymath.h>
-
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -10,6 +8,8 @@
 #include <numbers>
 #include <utility>
 #include <vector>
+
+#include <raymath.h>
 
 #include "client/figures/swords.h"
 #include "common/content/weapons.h"

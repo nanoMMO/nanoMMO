@@ -2,8 +2,9 @@
 
 #include <cmath>
 
-#include "common/terrain/terrain.h"
 #include "gtest/gtest.h"
+
+#include "common/terrain/terrain.h"
 
 TEST(Walking, GoesAlongTheDirectionAtTheSpeed) {
   const nanommo::Terrain flat;

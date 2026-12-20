@@ -1,12 +1,12 @@
 #ifndef NANOMMO_CLIENT_UI_COMPASS_H_
 #define NANOMMO_CLIENT_UI_COMPASS_H_
 
-#include <imgui.h>
-#include <raylib.h>
-
 #include <cstdint>
 #include <optional>
 #include <vector>
+
+#include <imgui.h>
+#include <raylib.h>
 
 #include "client/figures/animator.h"
 #include "client/platform/touch.h"

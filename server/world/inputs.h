@@ -11,6 +11,7 @@
 #include <optional>
 
 #include "absl/status/status.h"
+
 #include "common/protocol/nanommo.pb.h"
 #include "server/world/world.h"
 

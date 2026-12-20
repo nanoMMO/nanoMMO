@@ -1,8 +1,5 @@
 #include "client/scenery/rocks.h"
 
-#include <gtest/gtest.h>
-#include <raymath.h>
-
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -10,6 +7,9 @@
 #include <tuple>
 #include <utility>
 #include <vector>
+
+#include <gtest/gtest.h>
+#include <raymath.h>
 
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/campfires.h"

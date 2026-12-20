@@ -5,9 +5,10 @@
 #include <string>
 #include <vector>
 
+#include "gtest/gtest.h"
+
 #include "common/content/content.h"
 #include "common/protocol/places.h"
-#include "gtest/gtest.h"
 
 namespace {
 

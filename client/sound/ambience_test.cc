@@ -6,9 +6,10 @@
 #include <span>
 #include <vector>
 
+#include "gtest/gtest.h"
+
 #include "client/sound/synth.h"
 #include "common/protocol/nanommo.pb.h"
-#include "gtest/gtest.h"
 
 namespace {
 

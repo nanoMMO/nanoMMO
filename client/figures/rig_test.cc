@@ -1,7 +1,5 @@
 #include "client/figures/rig.h"
 
-#include <raymath.h>
-
 #include <cmath>
 #include <cstddef>
 #include <memory>
@@ -9,12 +7,14 @@
 #include <utility>
 #include <vector>
 
+#include <raymath.h>
 #include "absl/status/statusor.h"
+#include "gtest/gtest.h"
+
 #include "client/figures/figures.h"
 #include "client/platform/window.h"
 #include "common/content/content.h"
 #include "common/content/rig.h"
-#include "gtest/gtest.h"
 
 namespace {
 

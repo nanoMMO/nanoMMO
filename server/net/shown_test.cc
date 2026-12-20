@@ -3,8 +3,9 @@
 #include <chrono>
 #include <optional>
 
-#include "common/protocol/nanommo.pb.h"
 #include "gtest/gtest.h"
+
+#include "common/protocol/nanommo.pb.h"
 #include "server/world/world.h"
 
 TEST(Shown, TellsAPlayerTheirOwnPartWithTheLastInputApplied) {

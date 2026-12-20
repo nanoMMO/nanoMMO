@@ -13,9 +13,10 @@
 
 #include "absl/container/flat_hash_map.h"
 #include "absl/strings/str_cat.h"
+#include "gtest/gtest.h"
+
 #include "common/protocol/nanommo.pb.h"
 #include "common/protocol/parts.h"
-#include "gtest/gtest.h"
 #include "server/net/interest.h"
 #include "server/net/remembered.h"
 #include "server/world/world.h"

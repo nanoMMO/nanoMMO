@@ -1,7 +1,5 @@
 #include "client/sound/audio.h"
 
-#include <raylib.h>
-
 #include <algorithm>
 #include <cstddef>
 #include <functional>
@@ -11,9 +9,11 @@
 #include <string>
 #include <utility>
 
+#include <raylib.h>
 #include "absl/memory/memory.h"
 #include "absl/status/status.h"
 #include "absl/strings/str_cat.h"
+
 #include "client/platform/files.h"
 #include "client/sound/ambience.h"
 

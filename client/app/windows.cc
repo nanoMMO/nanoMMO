@@ -1,7 +1,5 @@
 #include "client/app/windows.h"
 
-#include <raylib.h>
-
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -10,6 +8,8 @@
 #include <string>
 #include <utility>
 #include <vector>
+
+#include <raylib.h>
 
 #include "client/platform/device.h"
 #include "client/platform/input.h"

@@ -5,11 +5,12 @@
 #include <map>
 #include <string>
 
+#include "google/protobuf/text_format.h"
+#include "gtest/gtest.h"
+
 #include "common/content/content.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
-#include "google/protobuf/text_format.h"
-#include "gtest/gtest.h"
 
 namespace {
 

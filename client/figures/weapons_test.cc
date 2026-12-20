@@ -1,11 +1,11 @@
 #include "client/figures/weapons.h"
 
-#include <gtest/gtest.h>
-
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <vector>
+
+#include <gtest/gtest.h>
 
 #include "client/figures/swords.h"
 #include "client/render/triangles.h"

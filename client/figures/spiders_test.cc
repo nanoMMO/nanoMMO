@@ -1,13 +1,13 @@
 #include "client/figures/spiders.h"
 
-#include <gtest/gtest.h>
-#include <raymath.h>
-
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <numbers>
 #include <vector>
+
+#include <gtest/gtest.h>
+#include <raymath.h>
 
 #include "common/content/world.h"
 #include "common/terrain/terrain.h"

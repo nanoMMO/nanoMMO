@@ -6,6 +6,7 @@
 #include <string>
 
 #include "absl/status/statusor.h"
+
 #include "common/content/campus.h"
 #include "common/content/factions.h"
 #include "common/content/figures.h"

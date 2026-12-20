@@ -17,10 +17,11 @@
 #include "absl/strings/str_split.h"
 #include "absl/time/clock.h"
 #include "absl/time/time.h"
+#include "google/protobuf/util/json_util.h"
+
 #include "common/content/items.h"
 #include "common/protocol/messages.h"
 #include "common/terrain/lands.h"
-#include "google/protobuf/util/json_util.h"
 #include "server/telemetry/tracing.h"
 #include "server/world/inventory.h"
 

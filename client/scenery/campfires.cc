@@ -1,12 +1,12 @@
 #include "client/scenery/campfires.h"
 
-#include <raymath.h>
-#include <rlgl.h>
-
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <vector>
+
+#include <raymath.h>
+#include <rlgl.h>
 
 #include "client/scenery/daylight.h"
 #include "common/terrain/noise.h"

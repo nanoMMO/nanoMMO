@@ -1,9 +1,6 @@
 // Films a film's shots through the game renderer a frame at a time, letting the
 // game clock run slower than the film's, into videos with the game sounds heard
 // from the camera. docs/cinema.md has the usage.
-#include <raylib.h>
-#include <raymath.h>
-
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -21,8 +18,11 @@
 #include <utility>
 #include <vector>
 
+#include <raylib.h>
+#include <raymath.h>
 #include "absl/strings/str_cat.h"
 #include "absl/strings/str_split.h"
+
 #include "client/figures/animator.h"
 #include "client/figures/characters.h"
 #include "client/render/graphics.h"

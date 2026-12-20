@@ -1,10 +1,10 @@
 #ifndef NANOMMO_CLIENT_SCENERY_ATMOSPHERE_H_
 #define NANOMMO_CLIENT_SCENERY_ATMOSPHERE_H_
 
-#include <raylib.h>
-
 #include <array>
 #include <cstdint>
+
+#include <raylib.h>
 
 #include "common/content/world.h"
 

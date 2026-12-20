@@ -1,9 +1,9 @@
 #ifndef NANOMMO_CLIENT_RENDER_SHADOWS_H_
 #define NANOMMO_CLIENT_RENDER_SHADOWS_H_
 
-#include <raylib.h>
-
 #include <array>
+
+#include <raylib.h>
 
 namespace nanommo {
 

@@ -1,8 +1,5 @@
 #include "client/figures/bubbles.h"
 
-#include <imgui.h>
-#include <raymath.h>
-
 #include <algorithm>
 #include <cfloat>
 #include <cstddef>
@@ -14,8 +11,11 @@
 #include <utility>
 #include <vector>
 
+#include <imgui.h>
+#include <raymath.h>
 #include "absl/strings/str_cat.h"
 #include "absl/strings/str_split.h"
+
 #include "client/figures/nameplates.h"
 #include "client/ui/theme.h"
 

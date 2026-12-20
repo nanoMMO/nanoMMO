@@ -1,13 +1,13 @@
 #include "tools/cinema/film.h"
 
-#include <raymath.h>
-
 #include <algorithm>
 #include <cmath>
 #include <string>
 #include <vector>
 
+#include <raymath.h>
 #include "absl/strings/str_cat.h"
+
 #include "common/content/text.h"
 #include "common/terrain/lands.h"
 

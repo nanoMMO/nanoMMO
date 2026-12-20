@@ -1,7 +1,5 @@
 #include "client/scenery/palisade.h"
 
-#include <raymath.h>
-
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -9,6 +7,8 @@
 #include <numbers>
 #include <utility>
 #include <vector>
+
+#include <raymath.h>
 
 #include "common/content/buildings.h"
 #include "common/terrain/noise.h"

@@ -1,17 +1,17 @@
 #include "client/ui/theme.h"
 
-#include <imgui.h>
-
 #include <algorithm>
 #include <cstdint>
 #include <deque>
 #include <optional>
 #include <vector>
 
+#include <imgui.h>
+#include "gtest/gtest.h"
+
 #include "client/ui/chat_window.h"
 #include "client/ui/hotbar.h"
 #include "common/content/content.h"
-#include "gtest/gtest.h"
 
 TEST(Theme, ScalesTheInterfaceWithTheScreen) {
   // At 1080 lines it's its own size, twice that at 4K, and the player's own

@@ -5,8 +5,9 @@
 #include <string>
 #include <vector>
 
-#include "common/protocol/positions.h"
 #include "gtest/gtest.h"
+
+#include "common/protocol/positions.h"
 
 namespace {
 

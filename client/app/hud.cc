@@ -2,9 +2,6 @@
 // names, what's said nearby, the numbers of the fight, the frames, the bars,
 // the hotbar, the compass, the minimap and the map.
 
-#include <imgui.h>
-#include <raylib.h>
-
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -12,7 +9,10 @@
 #include <utility>
 #include <vector>
 
+#include <imgui.h>
+#include <raylib.h>
 #include "absl/strings/substitute.h"
+
 #include "client/app/app.h"
 #include "client/figures/bubbles.h"
 #include "client/figures/combat_text.h"

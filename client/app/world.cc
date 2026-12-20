@@ -4,8 +4,6 @@
 
 #include "common/content/world.h"
 
-#include <raylib.h>
-
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -15,6 +13,8 @@
 #include <string>
 #include <utility>
 #include <vector>
+
+#include <raylib.h>
 
 #include "client/app/app.h"
 #include "client/platform/device.h"

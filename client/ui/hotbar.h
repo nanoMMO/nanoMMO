@@ -1,8 +1,6 @@
 #ifndef NANOMMO_CLIENT_UI_HOTBAR_H_
 #define NANOMMO_CLIENT_UI_HOTBAR_H_
 
-#include <imgui.h>
-
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -11,6 +9,8 @@
 #include <set>
 #include <string>
 #include <vector>
+
+#include <imgui.h>
 
 #include "client/figures/animator.h"
 #include "client/platform/touch.h"

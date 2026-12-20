@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "absl/status/statusor.h"
+
 #include "common/content/monsters.pb.h"
 #include "common/content/rig.pb.h"
 #include "common/terrain/lands.h"

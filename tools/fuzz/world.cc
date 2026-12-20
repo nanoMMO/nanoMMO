@@ -1,14 +1,14 @@
 #include "server/world/world.h"
 
-#include <fuzzer/FuzzedDataProvider.h>
-
 #include <bit>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 
+#include <fuzzer/FuzzedDataProvider.h>
 #include "absl/log/absl_check.h"
+
 #include "common/content/content.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/protocol/positions.h"

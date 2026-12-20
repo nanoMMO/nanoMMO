@@ -1,10 +1,10 @@
 #ifndef NANOMMO_CLIENT_FIGURES_FIGURES_H_
 #define NANOMMO_CLIENT_FIGURES_FIGURES_H_
 
-#include <raylib.h>
-
 #include <utility>
 #include <vector>
+
+#include <raylib.h>
 
 #include "common/content/figures.pb.h"
 

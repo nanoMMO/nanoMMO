@@ -3,8 +3,9 @@
 // content of their own. A test binary that has it in its sources defines
 // NANOMMO_CONTENT, the content folder.
 
-#include "common/content/world.h"
 #include "gtest/gtest.h"
+
+#include "common/content/world.h"
 
 namespace {
 

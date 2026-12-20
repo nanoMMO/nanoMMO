@@ -1,13 +1,13 @@
 #include "client/ui/duel_window.h"
 
-#include <imgui.h>
-
 #include <cfloat>
 #include <cstdint>
 #include <optional>
 #include <string>
 
+#include <imgui.h>
 #include "absl/strings/substitute.h"
+
 #include "client/i18n/translations.h"
 #include "client/ui/theme.h"
 

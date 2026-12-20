@@ -1,14 +1,14 @@
 #include "client/figures/hair.h"
 
-#include <meshoptimizer.h>
-#include <raymath.h>
-
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <numbers>
 #include <utility>
 #include <vector>
+
+#include <meshoptimizer.h>
+#include <raymath.h>
 
 #include "client/render/spread.h"
 

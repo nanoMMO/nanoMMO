@@ -4,9 +4,10 @@
 #include <array>
 #include <string>
 
+#include "hne/core/policy_net.hpp"
+
 #include "common/reinforcement-learning/body.h"
 #include "common/reinforcement-learning/observation.h"
-#include "hne/core/policy_net.hpp"
 
 namespace nanommo {
 

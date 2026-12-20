@@ -1,5 +1,3 @@
-#include <raylib.h>
-
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -10,8 +8,10 @@
 #include <utility>
 #include <vector>
 
+#include <raylib.h>
 #include "absl/status/statusor.h"
 #include "absl/strings/numbers.h"
+
 #include "client/figures/characters.h"
 #include "client/platform/window.h"
 #include "client/render/camera.h"

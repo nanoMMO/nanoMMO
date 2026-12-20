@@ -12,6 +12,7 @@
 
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
+
 #include "common/protocol/nanommo.pb.h"
 #include "common/terrain/coordinate.h"
 #include "server/storage/database.h"

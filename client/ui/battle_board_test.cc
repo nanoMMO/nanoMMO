@@ -4,8 +4,9 @@
 #include <utility>
 #include <vector>
 
-#include "common/content/content.h"
 #include "gtest/gtest.h"
+
+#include "common/content/content.h"
 
 TEST(BattleBoard, RanksTheFactionsByTheirScore) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);

@@ -1,12 +1,12 @@
 #include "client/i18n/translations.h"
 
-#include <raylib.h>
-
 #include <string>
 #include <vector>
 
-#include "common/content/text.h"
+#include <raylib.h>
 #include "gtest/gtest.h"
+
+#include "common/content/text.h"
 
 namespace {
 

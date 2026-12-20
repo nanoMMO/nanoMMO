@@ -1,5 +1,3 @@
-#include <httplib.h>
-
 #include <atomic>
 #include <chrono>
 #include <csignal>
@@ -10,10 +8,12 @@
 #include <thread>
 #include <utility>
 
+#include <httplib.h>
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
 #include "absl/strings/str_cat.h"
 #include "absl/time/time.h"
+
 #include "common/protocol/settings.h"
 #include "server/storage/redis.h"
 #include "server/telemetry/recorder.h"

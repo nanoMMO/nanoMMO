@@ -1,9 +1,5 @@
 #include "client/ui/theme.h"
 
-#include <imgui.h>
-#include <imgui_internal.h>
-#include <raylib.h>
-
 #include <algorithm>
 #include <array>
 #include <cfloat>
@@ -15,7 +11,11 @@
 #include <utility>
 #include <vector>
 
+#include <imgui.h>
+#include <imgui_internal.h>
+#include <raylib.h>
 #include "absl/base/no_destructor.h"
+
 #include "client/i18n/translations.h"
 #include "client/platform/files.h"
 

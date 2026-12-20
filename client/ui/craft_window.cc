@@ -1,15 +1,15 @@
 #include "client/ui/craft_window.h"
 
-#include <imgui.h>
-
 #include <algorithm>
 #include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
 
+#include <imgui.h>
 #include "absl/strings/str_cat.h"
 #include "absl/strings/substitute.h"
+
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/ui/icon.h"

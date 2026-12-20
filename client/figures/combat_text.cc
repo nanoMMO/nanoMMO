@@ -1,15 +1,15 @@
 #include "client/figures/combat_text.h"
 
-#include <imgui.h>
-#include <raymath.h>
-
 #include <algorithm>
 #include <cfloat>
 #include <string>
 #include <utility>
 #include <vector>
 
+#include <imgui.h>
+#include <raymath.h>
 #include "absl/strings/substitute.h"
+
 #include "client/figures/nameplates.h"
 #include "client/i18n/translations.h"
 

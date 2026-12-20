@@ -2,6 +2,7 @@
 #define NANOMMO_COMMON_CONTENT_WEAPONS_H_
 
 #include "absl/status/status.h"
+
 #include "common/content/items.pb.h"
 
 namespace nanommo {

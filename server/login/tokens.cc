@@ -1,12 +1,11 @@
 #include "server/login/tokens.h"
 
-#include <sodium.h>
-
 #include <array>
 #include <string>
 #include <string_view>
 #include <utility>
 
+#include <sodium.h>
 #include "absl/log/absl_check.h"
 #include "absl/strings/numbers.h"
 #include "absl/strings/str_cat.h"

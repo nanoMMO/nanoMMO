@@ -1,12 +1,12 @@
 #ifndef NANOMMO_CLIENT_FIGURES_ITEM_PREVIEWS_H_
 #define NANOMMO_CLIENT_FIGURES_ITEM_PREVIEWS_H_
 
-#include <raylib.h>
-
 #include <cstdint>
 #include <map>
 #include <optional>
 #include <utility>
+
+#include <raylib.h>
 
 #include "client/render/offscreen.h"
 #include "client/render/renderer.h"

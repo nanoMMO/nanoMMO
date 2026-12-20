@@ -8,6 +8,7 @@
 #include <optional>
 
 #include "absl/status/status.h"
+
 #include "common/protocol/clock.h"
 #include "common/protocol/positions.h"
 

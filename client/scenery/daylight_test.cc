@@ -3,9 +3,10 @@
 #include <algorithm>
 #include <array>
 
+#include "gtest/gtest.h"
+
 #include "client/scenery/atmosphere.h"
 #include "common/protocol/nanommo.pb.h"
-#include "gtest/gtest.h"
 
 namespace {
 

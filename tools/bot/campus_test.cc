@@ -4,9 +4,10 @@
 #include <optional>
 #include <set>
 
+#include "gtest/gtest.h"
+
 #include "common/content/content.h"
 #include "common/terrain/lands.h"
-#include "gtest/gtest.h"
 #include "tools/bot/factions.h"
 
 namespace {

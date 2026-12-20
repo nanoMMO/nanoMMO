@@ -1,9 +1,9 @@
 #ifndef NANOMMO_CLIENT_SCENERY_TOWERS_H_
 #define NANOMMO_CLIENT_SCENERY_TOWERS_H_
 
-#include <raylib.h>
-
 #include <vector>
+
+#include <raylib.h>
 
 #include "client/figures/animator.h"
 #include "client/render/cube.h"

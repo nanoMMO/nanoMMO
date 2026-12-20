@@ -1,19 +1,19 @@
 #include "client/ui/layout.h"
 
-#include <raylib.h>
-#include <raymath.h>
-
 #include <algorithm>
 #include <cstddef>
 #include <string>
 #include <utility>
 #include <vector>
 
+#include <raylib.h>
+#include <raymath.h>
+#include "gtest/gtest.h"
+
 #include "client/platform/device.h"
 #include "client/platform/touch.h"
 #include "client/ui/safe_area.h"
 #include "client/ui/theme.h"
-#include "gtest/gtest.h"
 
 namespace {
 

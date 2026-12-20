@@ -1,11 +1,11 @@
 #include "client/scenery/ground.h"
 
-#include <raymath.h>
-
 #include <algorithm>
 #include <array>
 #include <cstdint>
 #include <utility>
+
+#include <raymath.h>
 
 #include "common/terrain/noise.h"
 

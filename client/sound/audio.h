@@ -1,8 +1,6 @@
 #ifndef NANOMMO_CLIENT_SOUND_AUDIO_H_
 #define NANOMMO_CLIENT_SOUND_AUDIO_H_
 
-#include <raylib.h>
-
 #include <cstddef>
 #include <functional>
 #include <memory>
@@ -12,7 +10,9 @@
 #include <utility>
 #include <vector>
 
+#include <raylib.h>
 #include "absl/status/statusor.h"
+
 #include "client/sound/synth.h"
 
 namespace nanommo {

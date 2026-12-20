@@ -10,8 +10,9 @@
 #include <set>
 #include <utility>
 
-#include "common/terrain/lands.h"
 #include "gtest/gtest.h"
+
+#include "common/terrain/lands.h"
 
 TEST(Wander, HoldsDirectionsLikeTheKeysWould) {
   std::mt19937 random(1);

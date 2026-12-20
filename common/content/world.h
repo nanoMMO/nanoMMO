@@ -6,6 +6,7 @@
 #include <string_view>
 
 #include "absl/status/statusor.h"
+
 #include "common/content/world.pb.h"
 #include "common/terrain/terrain.h"
 

@@ -1,8 +1,8 @@
 #include "client/render/loading.h"
 
-#include <imgui.h>
-
 #include <algorithm>
+
+#include <imgui.h>
 
 #include "client/i18n/translations.h"
 #include "client/ui/proclamation.h"

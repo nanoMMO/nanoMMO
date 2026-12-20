@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "absl/status/status.h"
+
 #include "common/content/world.pb.h"
 #include "common/terrain/terrain.h"
 

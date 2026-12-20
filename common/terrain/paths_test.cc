@@ -4,10 +4,11 @@
 #include <optional>
 #include <vector>
 
+#include "gtest/gtest.h"
+
 #include "common/content/world.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
-#include "gtest/gtest.h"
 
 namespace {
 

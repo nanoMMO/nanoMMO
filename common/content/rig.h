@@ -8,6 +8,7 @@
 
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
+
 #include "common/content/rig.pb.h"
 #include "common/content/skills.pb.h"
 

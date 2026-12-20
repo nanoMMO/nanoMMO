@@ -1,12 +1,12 @@
 #ifndef NANOMMO_CLIENT_APP_APP_H_
 #define NANOMMO_CLIENT_APP_APP_H_
 
-#include <raylib.h>
-
 #include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
+
+#include <raylib.h>
 
 #include "client/app/hot_reload.h"
 #include "client/app/session.h"

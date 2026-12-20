@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "absl/status/status.h"
+
 #include "common/content/content.h"
 #include "common/protocol/nanommo.pb.h"
 

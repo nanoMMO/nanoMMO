@@ -1,14 +1,13 @@
 #ifndef NANOMMO_SERVER_STORAGE_REDIS_H_
 #define NANOMMO_SERVER_STORAGE_REDIS_H_
 
-#include <hiredis.h>
-
 #include <chrono>
 #include <map>
 #include <memory>
 #include <string>
 #include <vector>
 
+#include <hiredis.h>
 #include "absl/status/statusor.h"
 
 namespace nanommo {

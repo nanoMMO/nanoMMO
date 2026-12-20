@@ -1,7 +1,5 @@
 #include "server/login/consul.h"
 
-#include <httplib.h>
-
 #include <cstdint>
 #include <map>
 #include <optional>
@@ -11,12 +9,14 @@
 #include <utility>
 #include <vector>
 
+#include <httplib.h>
 #include "absl/strings/numbers.h"
 #include "absl/strings/str_cat.h"
 #include "asio/connect.hpp"
 #include "asio/io_context.hpp"
 #include "asio/ip/udp.hpp"
 #include "nlohmann/json.hpp"
+
 #include "server/telemetry/tracing.h"
 
 namespace nanommo {

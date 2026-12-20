@@ -1,14 +1,14 @@
 #include "client/ui/proclamation.h"
 
-#include <imgui.h>
-#include <imgui_internal.h>
-
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
 #include <string>
 #include <utility>
 #include <vector>
+
+#include <imgui.h>
+#include <imgui_internal.h>
 
 #include "client/ui/theme.h"
 

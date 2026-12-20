@@ -8,10 +8,11 @@
 #include <memory>
 #include <random>
 
+#include "gtest/gtest.h"
+
 #include "common/content/content.h"
 #include "common/content/world.h"
 #include "common/terrain/terrain.h"
-#include "gtest/gtest.h"
 #include "server/testing/test_content.h"
 #include "server/world/id_map.h"
 #include "server/world/world.h"

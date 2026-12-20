@@ -1,10 +1,10 @@
 #include "client/render/shadows.h"
 
-#include <raymath.h>
-#include <rlgl.h>
-
 #include <array>
 #include <cmath>
+
+#include <raymath.h>
+#include <rlgl.h>
 
 extern "C" void glTexParameteri(unsigned int target, unsigned int name,
                                 int value);

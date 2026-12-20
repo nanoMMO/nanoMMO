@@ -5,11 +5,12 @@
 #include <utility>
 
 #include "absl/status/status.h"
+#include "gtest/gtest.h"
+
 #include "common/content/content.h"
 #include "common/content/items.h"
 #include "common/content/recipes.h"
 #include "common/terrain/terrain.h"
-#include "gtest/gtest.h"
 #include "server/world/inventory.h"
 #include "server/world/world.h"
 

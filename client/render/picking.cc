@@ -1,7 +1,5 @@
 #include "client/render/picking.h"
 
-#include <raymath.h>
-
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -10,6 +8,8 @@
 #include <optional>
 #include <string_view>
 #include <vector>
+
+#include <raymath.h>
 
 #include "common/content/npcs.h"
 

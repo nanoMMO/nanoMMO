@@ -8,8 +8,9 @@
 #include <utility>
 #include <vector>
 
-#include "common/content/items.h"
 #include "gtest/gtest.h"
+
+#include "common/content/items.h"
 #include "server/testing/test_content.h"
 
 namespace {

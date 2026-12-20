@@ -11,11 +11,12 @@
 
 #include "absl/status/statusor.h"
 #include "absl/strings/str_cat.h"
+#include "gtest/gtest.h"
+
 #include "common/content/items.h"
 #include "common/content/rig.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
-#include "gtest/gtest.h"
 
 TEST(Content, ReadsTheGamesContent) {
   const absl::StatusOr<nanommo::Content> content =

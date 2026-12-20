@@ -12,6 +12,7 @@
 #include <string>
 
 #include "hne/hne.hpp"
+
 #include "tools/reinforcement-learning/environment.h"
 
 int main(int argc, char** argv) {

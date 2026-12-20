@@ -1,9 +1,9 @@
 #ifndef NANOMMO_CLIENT_UI_PROCLAMATION_H_
 #define NANOMMO_CLIENT_UI_PROCLAMATION_H_
 
-#include <imgui.h>
-
 #include <string>
+
+#include <imgui.h>
 
 namespace nanommo {
 

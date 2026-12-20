@@ -1,11 +1,11 @@
 #include "client/figures/moves.h"
 
-#include <raymath.h>
-
 #include <cstring>
 #include <map>
 #include <string>
 #include <vector>
+
+#include <raymath.h>
 
 #include "common/content/skills.h"
 

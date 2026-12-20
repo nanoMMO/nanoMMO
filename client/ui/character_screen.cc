@@ -1,7 +1,5 @@
 #include "client/ui/character_screen.h"
 
-#include <imgui.h>
-
 #include <algorithm>
 #include <array>
 #include <optional>
@@ -9,7 +7,9 @@
 #include <utility>
 #include <vector>
 
+#include <imgui.h>
 #include "absl/strings/substitute.h"
+
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/ui/bag_window.h"

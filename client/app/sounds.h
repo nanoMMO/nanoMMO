@@ -1,9 +1,9 @@
 #ifndef NANOMMO_CLIENT_APP_SOUNDS_H_
 #define NANOMMO_CLIENT_APP_SOUNDS_H_
 
-#include <raylib.h>
-
 #include <memory>
+
+#include <raylib.h>
 
 #include "client/render/graphics.h"
 #include "client/render/renderer.h"

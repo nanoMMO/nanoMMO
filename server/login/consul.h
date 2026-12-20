@@ -10,6 +10,7 @@
 
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
+
 #include "common/protocol/nanommo.pb.h"
 
 namespace nanommo {

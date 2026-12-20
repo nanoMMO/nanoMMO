@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "absl/status/status.h"
+
 #include "common/content/items.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/protocol/places.h"
