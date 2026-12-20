@@ -105,7 +105,8 @@ TEST(RedisTimeouts, ARedisThatDoesntAnswerTimesOut) {
 
 TEST_F(RedisTest, ARedisThatAnswersInTimeAnswers) {
   absl::StatusOr<std::unique_ptr<nanommo::Redis>> redis =
-      nanommo::Redis::Create(std::getenv("NANOMMO_REDIS_HOST"), 6379,
+      nanommo::Redis::Create(nanommo::testing::TestRedisAt().first,
+                             nanommo::testing::TestRedisAt().second,
                              {.answer = milliseconds(100)});
   ASSERT_TRUE(redis.ok()) << redis.status();
   EXPECT_EQ((*redis)->Command({"PING"}).value_or(""), "PONG");
@@ -114,7 +115,8 @@ TEST_F(RedisTest, ARedisThatAnswersInTimeAnswers) {
 TEST_F(RedisTest, AReplyThatComesLateAnswersNoOtherCommand) {
   absl::StatusOr<std::unique_ptr<nanommo::Redis>> redis =
       nanommo::Redis::Create(
-          std::getenv("NANOMMO_REDIS_HOST"), 6379,
+          nanommo::testing::TestRedisAt().first,
+          nanommo::testing::TestRedisAt().second,
           {.answer = milliseconds(100), .fail_fast = milliseconds(100)});
   ASSERT_TRUE(redis.ok()) << redis.status();
   // Redis hangs for 300 milliseconds, and then answers what it was asked.
@@ -129,7 +131,8 @@ TEST_F(RedisTest, AReplyThatComesLateAnswersNoOtherCommand) {
 
 TEST_F(RedisTest, AReadThatBlocksWaitsAsLongOnTopOfTheTimeout) {
   absl::StatusOr<std::unique_ptr<nanommo::Redis>> redis =
-      nanommo::Redis::Create(std::getenv("NANOMMO_REDIS_HOST"), 6379,
+      nanommo::Redis::Create(nanommo::testing::TestRedisAt().first,
+                             nanommo::testing::TestRedisAt().second,
                              {.answer = milliseconds(100)});
   ASSERT_TRUE(redis.ok()) << redis.status();
   const steady_clock::time_point start = steady_clock::now();
@@ -143,7 +146,8 @@ TEST_F(RedisTest, AReadThatBlocksWaitsAsLongOnTopOfTheTimeout) {
 
 TEST_F(RedisTest, AReadThatBlocksForEverWaitsPastTheTimeout) {
   absl::StatusOr<std::unique_ptr<nanommo::Redis>> redis =
-      nanommo::Redis::Create(std::getenv("NANOMMO_REDIS_HOST"), 6379,
+      nanommo::Redis::Create(nanommo::testing::TestRedisAt().first,
+                             nanommo::testing::TestRedisAt().second,
                              {.answer = milliseconds(100)});
   ASSERT_TRUE(redis.ok()) << redis.status();
   // The read waits for what comes after the stream's first entry, which the

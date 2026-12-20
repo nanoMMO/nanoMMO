@@ -110,7 +110,8 @@ The password, the session and the token travel over TLS (see [TLS](#tls)).
 | Consul | `NANOMMO_CONSUL_HOST` | `127.0.0.1` |
 
 The tests that need these services skip themselves unless the variables are set. Run them with the
-variables set, or all in Docker.
+variables set, or all in Docker. The tests take MySQL and Redis at another port as `host:port`, such
+as `127.0.0.1:13306`, for a second set of services beside one already on the default ports.
 
 ```bash
 NANOMMO_MYSQL_HOST=127.0.0.1 NANOMMO_REDIS_HOST=127.0.0.1 NANOMMO_CONSUL_HOST=127.0.0.1 \

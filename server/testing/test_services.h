@@ -8,8 +8,11 @@
 #include <random>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "absl/status/statusor.h"
+#include "absl/strings/numbers.h"
+#include "absl/strings/str_split.h"
 #include "asio/io_context.hpp"
 #include "asio/ip/address_v4.hpp"
 #include "asio/ip/tcp.hpp"
@@ -40,15 +43,31 @@ inline std::unique_ptr<Database> TestDatabase() {
 /// world tick, and a test that checks how they time out passes RedisTimeouts{}.
 inline constexpr std::chrono::seconds kTestRedisAnswer{2};
 
+/// The host and port of NANOMMO_REDIS_HOST, which can name its port as
+/// host:port, as MySQL's can, for a Redis beside another on the same machine,
+/// or 6379. Its host is empty when the variable isn't set.
+inline std::pair<std::string, int> TestRedisAt() {
+  const char* host = std::getenv("NANOMMO_REDIS_HOST");
+  if (host == nullptr) {
+    return {"", 0};
+  }
+  const std::vector<std::string> named = absl::StrSplit(host, ':');
+  int port = 6379;
+  if (named.size() == 2 && !absl::SimpleAtoi(named[1], &port)) {
+    ADD_FAILURE() << "a Redis host's port that isn't a number: " << host;
+  }
+  return {named[0], port};
+}
+
 /// Redis at NANOMMO_REDIS_HOST, like TestDatabase.
 inline std::unique_ptr<Redis> TestRedis(RedisTimeouts timeouts = {
                                             .answer = kTestRedisAnswer}) {
-  const char* host = std::getenv("NANOMMO_REDIS_HOST");
-  if (host == nullptr) {
+  const auto [host, port] = TestRedisAt();
+  if (host.empty()) {
     return nullptr;
   }
   absl::StatusOr<std::unique_ptr<Redis>> redis =
-      Redis::Create(host, 6379, timeouts);
+      Redis::Create(host, port, timeouts);
   if (!redis.ok()) {
     ADD_FAILURE() << redis.status();
     return nullptr;
