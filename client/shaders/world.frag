@@ -34,6 +34,9 @@ uniform mat4 lightSpace;
 uniform float shadowTexel;
 uniform float shadowDepth;
 uniform float shadowStrength;
+// The way to the sun the shadow map was cast from, which stays 27° up or
+// higher while the sun goes lower.
+uniform vec3 shadowSun;
 // While the world's drawn from the sun into the shadow map, where the depth
 // is what counts and the colour is left out.
 uniform float casting;
@@ -107,9 +110,9 @@ float Clouded() {
 // face. That spreads a shadow's edge into a smooth fall a few centimetres
 // wide. A face that turns almost edge on to the sun leaves its shade to the
 // smooth light of its normal, as the map holds the face's own flat
-// triangle. Out towards the map's edge, the shadows fade.
+// triangle, edge on to the way the map was cast from. Out towards the map's edge, the shadows fade.
 float Blocked(vec3 face, float towards, vec3 across, vec3 along) {
-  float edge_on = smoothstep(0.05, 0.25, dot(face, normalize(sun)));
+  float edge_on = smoothstep(0.05, 0.25, dot(face, shadowSun));
   if (shadowStrength <= 0.0 || towards <= 0.0 || edge_on <= 0.0) {
     return 1.0;
   }

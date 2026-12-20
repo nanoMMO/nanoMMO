@@ -1,5 +1,6 @@
 #include "client/render/shadows.h"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 
@@ -36,11 +37,28 @@ constexpr float kAhead = 14.0f;
 // In metres along the sun's light, from the middle of the square. The map
 // starts this far towards the sun, so that a hill or a tree up there still
 // shades the square, and it ends this far past it, below the valleys a low
-// sun lights across the square.
+// sun lights across the square. The shadows' sun is 27° up at the lowest
+// (ShadowSun), which takes the start 90 m up and the square's 44 m across
+// 97 m of ground along the light.
 constexpr float kTowardsSun = 200.0f;
 constexpr float kPastMiddle = 150.0f;
 
 }  // namespace
+
+std::array<float, 3> ShadowSun(const std::array<float, 3>& sun) {
+  const float across = std::hypot(sun[0], sun[2]);
+  const float length = std::hypot(across, sun[1]);
+  if (length <= 0.0f) {
+    return {0.0f, 1.0f, 0.0f};
+  }
+  const float height = std::asin(std::clamp(sun[1] / length, -1.0f, 1.0f));
+  if (height >= kShadowSunLowest) {
+    return {sun[0] / length, sun[1] / length, sun[2] / length};
+  }
+  // Straight overhead's the one way without a way across, and that's high.
+  const float flat = std::cos(kShadowSunLowest) / across;
+  return {sun[0] * flat, std::sin(kShadowSunLowest), sun[2] * flat};
+}
 
 ShadowMap::ShadowMap()
     : size_(kSize), light_(MatrixIdentity()), outer_view_(MatrixIdentity()) {
@@ -84,7 +102,9 @@ ShadowMap::~ShadowMap() {
 }
 
 void ShadowMap::Begin(const Camera3D& camera, const std::array<float, 3>& sun) {
-  const Vector3 toward = Vector3Normalize({sun[0], sun[1], sun[2]});
+  const std::array<float, 3> cast = ShadowSun(sun);
+  const Vector3 toward = {cast[0], cast[1], cast[2]};
+  toward_ = toward;
   // Up in the sun's view is up in the world, or north, for a sun overhead.
   const Vector3 up = std::abs(toward.y) > 0.99f ? Vector3{0.0f, 0.0f, -1.0f}
                                                 : Vector3{0.0f, 1.0f, 0.0f};
@@ -175,6 +195,8 @@ void ShadowMap::Shade(Shader shader, float strength) const {
   const float depth = kTowardsSun + kPastMiddle;
   SetShaderValue(shader, GetShaderLocation(shader, "shadowDepth"), &depth,
                  SHADER_UNIFORM_FLOAT);
+  SetShaderValue(shader, GetShaderLocation(shader, "shadowSun"), &toward_,
+                 SHADER_UNIFORM_VEC3);
 }
 
 void ShadowMap::Cast(Shader shader, bool casting) {

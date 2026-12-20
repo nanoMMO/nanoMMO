@@ -817,13 +817,16 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   16 points (8 in a browser or on a phone) on a golden-angle spiral over a disc of 8 cm radius, turned
   by an angle that changes from pixel to pixel, which gives a shadow a soft edge about 16 cm wide.
   The depth a point is compared with is the one the surface has there, found from how its depth in
-  the map changes between neighbouring pixels, with 2 cm to spare, which keeps a surface from casting
-  stripes of shadow on its own face. A face turned nearly edge on to the sun fades out of the map's
-  shade, since the map holds its flat triangle while the light follows the normals smoothed between
-  triangles.
-  The shadows fade out towards the map's edge and as the sun nears the horizon, multiply with the
-  clouds' shadows. A figure keeps
-  a lighter dark patch at its feet, which is as dark as before when shadows are off.
+  the map changes between neighbouring pixels, with 2 cm to spare, which keeps a surface from
+  casting stripes of shadow on its own face. A face turned nearly edge on to the map's sun fades out
+  of the map's shade, since the map holds its flat triangle while the light follows the normals
+  smoothed between triangles. The map is cast from the sun while it's 27° up or higher, and below
+  that from a sun on the same way across the ground lifted to 27° (`ShadowSun`), which keeps a
+  shadow within about twice the height of what casts it, as games keep them, while the light's
+  colour and the shading of faces follow the real sun. The shadows fade out towards the map's edge
+  and, smoothly, as the sun goes down from about 15° to about 3° above the horizon, and they
+  multiply with the clouds' shadows. A figure keeps a lighter dark patch at its feet, which is as
+  dark as before when shadows are off.
 - The combine pass grades the frame in the colours of its land. Each biome in the
   [world file](world.md#biomes) gives a `grade` by day and a `night_grade`, whose `lift` raises the
   shadows towards a colour, `gamma` bends the middle tones and `gain` scales the whole, as

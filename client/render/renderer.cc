@@ -60,9 +60,11 @@ constexpr float kShadowDarkness = 82.0f;
 constexpr float kContactDarkness = 34.0f;
 // The sun's shadows come in as the sun rises, from its height, along the
 // way to it, where 1 is overhead, and their strength from there to where
-// they're full.
+// they're full, from about 3° up to about 15°, which fades them smoothly as
+// the sun sets. They're cast from no lower than 27° (ShadowSun), which keeps a
+// low sun's shadows short and soft where it used to stretch them out.
 constexpr float kShadowsFrom = 0.05f;
-constexpr float kShadowsFull = 0.25f;
+constexpr float kShadowsFull = 0.26f;
 // In metres, how far a figure reaches out from where it stands, with what it
 // holds, for the shadow map to take it in.
 constexpr float kFigureReach = 3.0f;

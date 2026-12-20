@@ -233,7 +233,7 @@ add_executable(nanommo_client_tests
   ${PROJECT_SOURCE_DIR}/common/content/world_for_tests.cc
   render/glsl_test.cc render/renderer_test.cc scenery/sea_test.cc figures/animator_test.cc figures/characters_test.cc
   figures/moves_test.cc figures/rig_test.cc figures/fx_test.cc figures/telegraphs_test.cc
-  figures/figures_test.cc render/picking_test.cc
+  figures/figures_test.cc render/picking_test.cc render/shadows_test.cc
   sound/jukebox_test.cc sound/sound_test.cc ui/settings_test.cc ui/bag_window_test.cc
   ui/quest_window_test.cc figures/combat_text_test.cc figures/nameplates_test.cc ui/boss_bar_test.cc
   ui/login_screen_test.cc

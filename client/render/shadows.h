@@ -7,6 +7,17 @@
 
 namespace nanommo {
 
+/// The way to the sun the shadows are cast from, of unit length. It's the
+/// sun's own while the sun is kShadowSunLowest up or higher, and below that
+/// the sun's way across the ground, lifted to that height. A low sun would
+/// stretch a shadow out to many times what casts it, and the lift keeps the
+/// shadows within about twice its height, as games keep them, while the light
+/// and the shading of faces still come from the real sun.
+std::array<float, 3> ShadowSun(const std::array<float, 3>& sun);
+
+/// In radians, the lowest the sun the shadows are cast from goes, 27°.
+inline constexpr float kShadowSunLowest = 0.4712389f;
+
 /// The sun's shadows, cast with a shadow map as raylib's shadow map example
 /// casts them. The world near the camera is drawn from the sun into a depth
 /// texture, and the world's shader looks its pixels up in it, to find whether
@@ -31,10 +42,10 @@ class ShadowMap {
   /// one, the world goes without the sun's shadows.
   bool ready() const { return framebuffer_ != 0; }
 
-  /// Starts drawing into the map, from the sun, across the square around what
-  /// the camera looks at. What's drawn until End goes into the map, with the
-  /// world's shaders told they're casting, and End goes back to what was
-  /// being drawn into before.
+  /// Starts drawing into the map, from the sun, the way ShadowSun gives,
+  /// across the square around what the camera looks at. What's drawn until End
+  /// goes into the map, with the world's shaders told they're casting, and End
+  /// goes back to what was being drawn into before.
   void Begin(const Camera3D& camera, const std::array<float, 3>& sun);
 
   /// Sends what was drawn, goes back to drawing where Begin found us, and
@@ -63,6 +74,9 @@ class ShadowMap {
   unsigned int framebuffer_ = 0;
   unsigned int depth_ = 0;
   Matrix light_;
+  /// The way to the sun Begin cast the shadows from, for the world's shader
+  /// to tell which faces turn away from it.
+  Vector3 toward_ = {0.0f, 1.0f, 0.0f};
   /// What Begin found us drawing into, and how, to go back to.
   unsigned int outer_ = 0;
   int outer_width_ = 0;
