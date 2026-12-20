@@ -45,17 +45,10 @@ class Menu {
 
   /// Returns what the player picked, to log out or quit, if either. The
   /// settings window edits settings, reset_hotbar asks for the hotbar's default
-  /// order, and on touch, without keys, the menu lists the windows too. Its
-  /// Emotes button lists the emotes, for a phone without the chat's commands.
+  /// order, and on touch, without keys, the menu lists the windows too.
+  /// Emotes are in the skills window, with the skills.
   Choice Build(Settings& settings, bool* reset_hotbar,
-               const OpenWindows& windows,
-               const std::map<uint32_t, skills::Emote>& emotes);
-
-  /// The emote the player picked in the list since this was last asked, by
-  /// its id.
-  std::optional<uint32_t> TakeEmote() {
-    return std::exchange(emote_, std::nullopt);
-  }
+               const OpenWindows& windows);
 
   /// The row of buttons in the bottom right, for the windows the keys
   /// open, with their keys in their tooltips, and this menu's. On a touch
@@ -66,12 +59,9 @@ class Menu {
   enum class Page { kInterface, kSound, kGraphics, kKeys };
 
   void BuildSettings(Settings& settings, bool* reset_hotbar);
-  void BuildEmotes(const std::map<uint32_t, skills::Emote>& emotes);
 
   bool open_ = false;
   bool settings_ = false;
-  bool emotes_ = false;
-  std::optional<uint32_t> emote_;
   Page page_ = Page::kInterface;
   // The interface's scale while its slider's held, which takes effect once
   // it's let go, as the slider itself would grow and shrink under the mouse.

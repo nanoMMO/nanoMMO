@@ -305,7 +305,7 @@ msgid "/s and a line says it to the players nearby."
 msgstr ""
 
 #: client/ui/chat_window.cc
-msgid "/wave and the other emotes in the menu show the players nearby what you do."
+msgid "/wave and the other emotes in the skills window show the players nearby what you do."
 msgstr ""
 
 #: client/ui/chat_window.cc
@@ -951,6 +951,10 @@ msgid "Swear"
 msgstr ""
 
 #: client/ui/hotbar.cc
+msgid "An emote, which the players nearby see, anywhere."
+msgstr ""
+
+#: client/ui/hotbar.cc
 msgid "A swing of what you hold."
 msgstr ""
 
@@ -1395,10 +1399,6 @@ msgid "Map"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "Emotes"
-msgstr ""
-
-#: client/ui/menu.cc
 msgid "Quit"
 msgstr ""
 
@@ -1678,6 +1678,10 @@ msgstr ""
 
 #: client/ui/skills_window.cc
 msgid "New"
+msgstr ""
+
+#: client/ui/skills_window.cc
+msgid "Emotes"
 msgstr ""
 
 #: client/ui/talk_window.cc

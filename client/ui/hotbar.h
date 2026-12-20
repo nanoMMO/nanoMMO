@@ -61,8 +61,14 @@ class Hotbar {
   static constexpr int kRow = 9;
   static constexpr int kMostSlots = 2 * kRow;
 
-  /// The skills, which live as long as the bar does.
-  explicit Hotbar(const SkillTable& skills);
+  /// The skills, which live as long as the bar does, and the emotes, which go
+  /// on it as skills do, by EmoteSkill of their ids.
+  explicit Hotbar(const SkillTable& skills,
+                  const std::map<uint32_t, skills::Emote>& emotes = {});
+
+  /// The emotes as skills, by their ids where skills go, for the skills
+  /// window.
+  const std::map<uint32_t, skills::Skill>& emotes() const { return emotes_; }
 
   /// The skill, from the skills file, or one the player designed, by the name
   /// they gave it, or null.
@@ -144,6 +150,7 @@ class Hotbar {
   std::array<uint32_t, kMostSlots> slots_{};
   /// The skills the player designed, with the names they gave them.
   std::map<uint32_t, skills::Skill> designed_;
+  std::map<uint32_t, skills::Skill> emotes_;
   /// Waiting to fill with the skills learnt, as Know does.
   bool unfilled_ = false;
   /// The skills for the bar the player knew when Know was last called, once

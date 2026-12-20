@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <cstring>
 #include <iterator>
+#include <map>
 #include <numbers>
 #include <optional>
 #include <set>
@@ -124,6 +125,9 @@ ImU32 SkillColor(const skills::Skill& skill) {
 }
 
 std::string SkillLine(const skills::Skill& skill) {
+  if (EmoteOf(skill.id()) != 0) {
+    return Tr("An emote, which the players nearby see, anywhere.");
+  }
   if (skill.effect().weapon()) {
     return Tr("A swing of what you hold.");
   }
@@ -136,7 +140,17 @@ std::string SkillLine(const skills::Skill& skill) {
       skill.cooldown_ms() / 1000);
 }
 
-Hotbar::Hotbar(const SkillTable& skills) : skills_(&skills) {
+Hotbar::Hotbar(const SkillTable& skills,
+               const std::map<uint32_t, skills::Emote>& emotes)
+    : skills_(&skills) {
+  // An emote is a skill used anywhere, at once, without a target, a cost or
+  // a wait.
+  for (const auto& [id, emote] : emotes) {
+    skills::Skill& skill = emotes_[EmoteSkill(id)];
+    skill.set_id(EmoteSkill(id));
+    skill.set_name(absl::StrCat("/", emote.name()));
+    skill.mutable_look()->set_icon(emote.icon());
+  }
   // The swings Space goes on into are Space's, so they get no slot, and
   // fishing has the rod.
   for (const auto& [id, skill] : skills.by_id) {
@@ -155,6 +169,9 @@ const skills::Skill* Hotbar::Find(uint32_t id) const {
     return &found->second;
   }
   if (const auto found = designed_.find(id); found != designed_.end()) {
+    return &found->second;
+  }
+  if (const auto found = emotes_.find(id); found != emotes_.end()) {
     return &found->second;
   }
   if (const auto found = skills_->designs.find(id);
@@ -305,8 +322,10 @@ std::vector<HotbarSlot> Hotbar::Slots(const std::vector<Figure>& figures,
   });
   const auto slot_of = [&](uint32_t id, bool swing) {
     HotbarSlot slot{.swing = swing};
-    const bool known = id != 0 && std::ranges::find(world.skills(), id) !=
-                                      world.skills().end();
+    // Each player knows the emotes.
+    const bool known =
+        id != 0 && (EmoteOf(id) != 0 || std::ranges::find(world.skills(), id) !=
+                                            world.skills().end());
     // The swing's Space's whether the world's said so or not.
     slot.skill = known || swing ? Find(id) : nullptr;
     if (slot.skill == nullptr) {

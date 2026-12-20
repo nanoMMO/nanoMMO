@@ -15,6 +15,17 @@ namespace nanommo {
 /// the skills in the file.
 inline constexpr uint32_t kDesigned = 1u << 24;
 
+/// An emote's id where skills go, on the hotbar and in the skills window,
+/// above the designed skills' ids, with the emote's id under it.
+inline constexpr uint32_t kEmoteSkill = 1u << 30;
+
+constexpr uint32_t EmoteSkill(uint32_t emote) { return kEmoteSkill | emote; }
+
+/// The emote of an id where skills go, or 0 for a skill's.
+constexpr uint32_t EmoteOf(uint32_t skill) {
+  return (skill & kEmoteSkill) != 0 ? skill & ~kEmoteSkill : 0;
+}
+
 constexpr uint32_t DesignedId(uint32_t shape, uint32_t element,
                               uint32_t modifier) {
   return kDesigned | shape << 16 | element << 8 | modifier;

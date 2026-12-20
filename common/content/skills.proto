@@ -320,6 +320,9 @@ message Emote {
     LOOP = 2;
   }
   Ending ending = 5;
+  // A Font Awesome icon, by its code point, which the emote shows in the
+  // skills window and on the hotbar, where it goes as a skill does.
+  uint32 icon = 6;
 }
 
 message Emotes {

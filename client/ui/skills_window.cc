@@ -72,7 +72,7 @@ void SkillsWindow::Build(Hotbar& hotbar, const protocol::World& world) {
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const float row = Ui(kRow);
   const float slot = Ui(kSlot);
-  for (const skills::Skill* skill : learnt) {
+  const auto row_of = [&](const skills::Skill* skill) {
     ImGui::PushID(static_cast<int>(skill->id()));
     const float width = ImGui::GetContentRegionAvail().x;
     const ImVec2 min = ImGui::GetCursorScreenPos();
@@ -139,6 +139,17 @@ void SkillsWindow::Build(Hotbar& hotbar, const protocol::World& world) {
       DrawKey(draw, {max.x - Ui(6.0f), (min.y + max.y) / 2.0f}, *key);
     }
     ImGui::PopID();
+  };
+  for (const skills::Skill* skill : learnt) {
+    row_of(skill);
+  }
+  // The emotes, which each player knows, and which go on the bar as skills
+  // do.
+  if (!hotbar.emotes().empty()) {
+    ImGui::SeparatorText(Tr("Emotes"));
+    for (const auto& [id, emote] : hotbar.emotes()) {
+      row_of(&emote);
+    }
   }
   EndPanel();
 }

@@ -9,6 +9,7 @@
 emotes {
   id: 1
   name: "wave"
+  icon: 0xf256
   says: "$0 waves."
   move {
     keys {
@@ -53,6 +54,7 @@ emotes {
 emotes {
   id: 2
   name: "bow"
+  icon: 0xf683
   says: "$0 bows."
   move {
     keys {
@@ -82,6 +84,7 @@ emotes {
 emotes {
   id: 3
   name: "cheer"
+  icon: 0xe1a8
   says: "$0 cheers!"
   move {
     keys {
@@ -143,6 +146,7 @@ emotes {
 emotes {
   id: 4
   name: "dance"
+  icon: 0xf001
   says: "$0 dances."
   ending: LOOP
   move {
@@ -214,6 +218,7 @@ emotes {
 emotes {
   id: 5
   name: "sit"
+  icon: 0xf6c0
   says: "$0 sits down."
   ending: HOLD
   move {

@@ -118,8 +118,7 @@ void BuildKeys() {
 }
 
 Menu::Choice Menu::Build(Settings& settings, bool* reset_hotbar,
-                         const OpenWindows& windows,
-                         const std::map<uint32_t, skills::Emote>& emotes) {
+                         const OpenWindows& windows) {
   Choice choice = Choice::kNothing;
   if (open_) {
     // The world, dimmed behind it.
@@ -138,7 +137,7 @@ Menu::Choice Menu::Build(Settings& settings, bool* reset_hotbar,
     }
     // The windows, two to a row, as the keys open them on a computer.
     if (touch) {
-      const std::array<std::pair<const char*, bool*>, 9> listed = {{
+      const std::array<std::pair<const char*, bool*>, 8> listed = {{
           {N_("Character"), windows.character},
           {N_("Bag"), windows.bag},
           {N_("Skills"), windows.skills},
@@ -147,7 +146,6 @@ Menu::Choice Menu::Build(Settings& settings, bool* reset_hotbar,
           {N_("Crafting"), windows.crafting},
           {N_("Map"), windows.map},
           {N_("Help"), windows.help},
-          {N_("Emotes"), &emotes_},
       }};
       const float half =
           (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) /
@@ -162,14 +160,9 @@ Menu::Choice Menu::Build(Settings& settings, bool* reset_hotbar,
           open_ = false;
         }
       }
-      ImGui::SameLine();
     }
     if (!touch && GameButton("Help", -1.0f)) {
       *windows.help = true;
-      open_ = false;
-    }
-    if (!touch && GameButton("Emotes", -1.0f)) {
-      emotes_ = true;
       open_ = false;
     }
     if (GameButton("Settings", -1.0f)) {
@@ -190,37 +183,7 @@ Menu::Choice Menu::Build(Settings& settings, bool* reset_hotbar,
   if (settings_) {
     BuildSettings(settings, reset_hotbar);
   }
-  if (emotes_) {
-    BuildEmotes(emotes);
-  }
   return choice;
-}
-
-void Menu::BuildEmotes(const std::map<uint32_t, skills::Emote>& emotes) {
-  const ImVec2 display = ImGui::GetIO().DisplaySize;
-  ImGui::SetNextWindowPos({display.x / 2.0f, display.y * 0.45f},
-                          ImGuiCond_Always, {0.5f, 0.5f});
-  ImGui::SetNextWindowSize({Ui(TouchScreen() ? 440.0f : 300.0f), 0.0f});
-  BeginPanel("Emotes", &emotes_,
-             ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
-                 ImGuiWindowFlags_NoSavedSettings);
-  // Two to a row, by their commands, which stay as they are in each language,
-  // as /wave in the chat does.
-  const float half =
-      (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) /
-      2.0f;
-  std::size_t shown = 0;
-  for (const auto& [id, emote] : emotes) {
-    if (shown++ % 2 == 1) {
-      ImGui::SameLine();
-    }
-    if (GameButton(absl::StrCat("/", emote.name()).c_str(), half)) {
-      emote_ = id;
-      emotes_ = false;
-    }
-  }
-  ImGui::Spacing();
-  EndPanel();
 }
 
 void Menu::BuildSettings(Settings& settings, bool* reset_hotbar) {

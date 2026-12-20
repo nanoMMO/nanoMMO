@@ -50,7 +50,7 @@ App::App(const Args& args, Content content, uint64_t content_hash,
       saved_(settings_),
       sounds_(content_),
       windows_(content_),
-      hotbar_(content_.skills),
+      hotbar_(content_.skills, content_.emotes),
       login_screen_(content_hash, content_.items, content_.figures,
                     content_.rig),
       renderer_(content_),
@@ -187,7 +187,7 @@ void App::Draw() {
         break;
     }
     if (reset_hotbar) {
-      hotbar_ = Hotbar(content_.skills);
+      hotbar_ = Hotbar(content_.skills, content_.emotes);
     }
     if (windows_.chat.TakeNamed()) {
       sounds_.Mention();
@@ -240,7 +240,7 @@ void App::Reload(Reloaded reloaded) {
   content_ = *std::move(reloaded.content);
   animator_ = Animator(content_);
   telegraphs_ = Telegraphs(content_.monsters);
-  hotbar_ = Hotbar(content_.skills);
+  hotbar_ = Hotbar(content_.skills, content_.emotes);
   hotbar_.Arrange(settings_.ui.hotbar);
   renderer_.Reload(content_);
   windows_.item_previews.Reload(content_.items);

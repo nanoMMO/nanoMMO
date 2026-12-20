@@ -608,8 +608,9 @@ the older one over it, and a third line pushes the oldest out. The speaker sees 
 ### Emotes
 
 `/wave`, `/bow`, `/cheer`, `/dance` and `/sit` strike a pose, which the players nearby see, and they
-read a sentence such as "Adrian waves." in gray in the chat. The Emotes button in the menu lists the
-same commands, two to a row, and on a touch screen it sits in the grid of menu buttons.
+read a sentence such as "Adrian waves." in gray in the chat. The skills window lists them under its
+skills, each with its icon, and they go on the hotbar as skills do, by a drag, a double click or a
+tap, to be struck with a number key, a click or a finger anywhere.
 
 | Command | Sentence | Move | Ends |
 |---|---|---|---|
@@ -628,6 +629,12 @@ same commands, two to a row, and on a touch screen it sits in the grid of menu b
   `World::Emote` refuses a dead player and a player using a skill, stops crafting or fishing, clears a
   walk, and raises `casts`, which starts the same emote again on the clients, as a skill does. Players
   carry it as `emote` (22) while they strike it.
+- On the hotbar and in the skills window an emote is a skill the client makes from it
+  (`Hotbar::emotes`), with the id `EmoteSkill(id)`, the emote's id with bit 30 set (`kEmoteSkill`),
+  which keeps it clear of the skills in the file and the designed ones, `/` and its command as its
+  name, and the Font Awesome code point of its `icon` (6). Each player knows them, they need no
+  target and they have no cooldown. The bar's order in `settings.txtpb` keeps them by those ids,
+  and a slot used with one sends `emote` in place of `skill` (`EmoteOf`).
 - A walk, a skill or a blow ends an emote, and `ONCE` also ends with its move.
 - An emote takes a token from the chat bucket. The server sends its sentence as a line from nobody on
   `CHANNEL_NEARBY`, to the players a nearby line reaches, and prints it as `(nearby) Adrian waves.` A

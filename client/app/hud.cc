@@ -134,9 +134,14 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
                        : hotbar_.Build(renderer_.figures(), world, target_,
                                        target_player_, layout.hotbar)) {
     protocol::Input use = sent_;
-    use.set_skill(*skill);
+    // An emote on the bar strikes it, where it stands.
+    if (const uint32_t emote = EmoteOf(*skill); emote != 0) {
+      use.set_emote(emote);
+    } else {
+      use.set_skill(*skill);
+      destination_.reset();
+    }
     connection.Send(use);
-    destination_.reset();
   }
   if (hotbar_.TakeRearranged()) {
     settings_.ui.hotbar = hotbar_.Order();

@@ -317,8 +317,8 @@ msgid "/s and a line says it to the players nearby."
 msgstr "/s și un mesaj îl trimite jucătorilor din apropiere."
 
 #: client/ui/chat_window.cc
-msgid "/wave and the other emotes in the menu show the players nearby what you do."
-msgstr "/wave și celelalte gesturi din meniu arată jucătorilor din apropiere ce face personajul."
+msgid "/wave and the other emotes in the skills window show the players nearby what you do."
+msgstr "/wave și celelalte gesturi din fereastra abilităților arată jucătorilor din apropiere ce face personajul."
 
 #: client/ui/chat_window.cc
 msgid "/roll, or /roll and a number, rolls dice for the players nearby to see."
@@ -968,6 +968,10 @@ msgid "Swear"
 msgstr "Jurământ"
 
 #: client/ui/hotbar.cc
+msgid "An emote, which the players nearby see, anywhere."
+msgstr "Un gest, pe care îl văd jucătorii din apropiere, oriunde."
+
+#: client/ui/hotbar.cc
 msgid "A swing of what you hold."
 msgstr "O lovitură cu ce e în mână."
 
@@ -1413,10 +1417,6 @@ msgid "Map"
 msgstr "Hartă"
 
 #: client/ui/menu.cc
-msgid "Emotes"
-msgstr "Gesturi"
-
-#: client/ui/menu.cc
 msgid "Quit"
 msgstr "Ieșire din joc"
 
@@ -1704,6 +1704,10 @@ msgstr "Abilitățile învățate de la antrenori apar aici."
 #: client/ui/skills_window.cc
 msgid "New"
 msgstr "Nou"
+
+#: client/ui/skills_window.cc
+msgid "Emotes"
+msgstr "Gesturi"
 
 #: client/ui/talk_window.cc
 msgid "Give me a few words, and I'll tell you a story."
