@@ -39,8 +39,8 @@ Long-term questions:
 - [Get started](#get-started)
 - [Architecture](#architecture)
 - [Observability](#observability)
-- [Catalog preview](#catalog-preview), with [items](#items), [monsters](#monsters), [NPCs](#npcs),
-  [skills](#skills) and [lands](#lands)
+- [Catalog preview](#catalog-preview), with [items](#items), [monsters](#monsters), [NPCs](#npcs)
+  and [lands](#lands)
 - [Contributing](#contributing)
 - [Licence](#licence)
 
@@ -222,7 +222,7 @@ playing on two worlds.
 
 ## Catalog preview
 
-[Explore the full catalogue](https://nanommo.nenuadrian.com/about/#in-the-game) to see each skill in motion and inspect the maps up close.
+[Explore the full catalogue](https://nanommo.nenuadrian.com/about/#in-the-game) to see the skills in motion and inspect the maps up close.
 
 ### Items
 
@@ -337,69 +337,6 @@ playing on two worlds.
     <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/npcs-6-7cbafe0ed0.webp" height="96" alt="Herald of Concordia"><br><sub>Herald of Concordia</sub></td>
     <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/npcs-7-beae4b72d8.webp" height="96" alt="Herald of Fortuna"><br><sub>Herald of Fortuna</sub></td>
     <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/npcs-8-d0ed55ac14.webp" height="96" alt="Herald of Victoria"><br><sub>Herald of Victoria</sub></td>
-  </tr>
-</table>
-
-### Skills
-
-<table>
-  <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-1-still-79c9d658a1.webp" width="128" alt="Thrust"><br><sub>Thrust</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-2-still-81ba57e801.webp" width="128" alt="Kick"><br><sub>Kick</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-3-still-0fe92b2aae.webp" width="128" alt="Second Wind"><br><sub>Second Wind</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-4-still-1ce1dee54a.webp" width="128" alt="Whirlwind"><br><sub>Whirlwind</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-5-still-9b2a526b05.webp" width="128" alt="Strike"><br><sub>Strike</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-6-still-036e5799c0.webp" width="128" alt="Earthsplitter"><br><sub>Earthsplitter</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-7-still-4ae1247e58.webp" width="128" alt="Frost Nova"><br><sub>Frost Nova</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-8-still-da0bdea6e8.webp" width="128" alt="Searing Arc"><br><sub>Searing Arc</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-9-still-079f51ef44.webp" width="128" alt="Stormcaller"><br><sub>Stormcaller</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-10-still-4b5db22ab3.webp" width="128" alt="Phantom Rush"><br><sub>Phantom Rush</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-11-still-4c2c37b4a1.webp" width="128" alt="Tempest Flurry"><br><sub>Tempest Flurry</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-12-still-caf545253f.webp" width="128" alt="Skyrend"><br><sub>Skyrend</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-13-still-b1ccf410c6.webp" width="128" alt="Cyclone"><br><sub>Cyclone</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-14-still-5b718f204f.webp" width="128" alt="Severing Moon"><br><sub>Severing Moon</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-15-still-0485c4bf52.webp" width="128" alt="Return Cut"><br><sub>Return Cut</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-16-still-d4007dcecd.webp" width="128" alt="Overhead Cut"><br><sub>Overhead Cut</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-17-still-2391e3e8a6.webp" width="128" alt="Cast a Line"><br><sub>Cast a Line</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-18-still-a6d997572a.webp" width="128" alt="Wait for a Bite"><br><sub>Wait for a Bite</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-19-still-b71e20350a.webp" width="128" alt="Feel a Bite"><br><sub>Feel a Bite</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-20-still-784fe43f48.webp" width="128" alt="Reel In"><br><sub>Reel In</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-21-still-be16d9b173.webp" width="128" alt="Sigma Cut"><br><sub>Sigma Cut</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-22-still-c63ec0c298.webp" width="128" alt="Omega Cut"><br><sub>Omega Cut</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-23-still-b1b9466770.webp" width="128" alt="Psi Cut"><br><sub>Psi Cut</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-24-still-bbd75231db.webp" width="128" alt="Pounce"><br><sub>Pounce</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-25-still-8307a300ab.webp" width="128" alt="Sting"><br><sub>Sting</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-26-still-e1562d8127.webp" width="128" alt="Ember Bite"><br><sub>Ember Bite</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-27-still-e6b7ff4a08.webp" width="128" alt="Grave Bite"><br><sub>Grave Bite</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-28-still-28330cba9a.webp" width="128" alt="Antler Charge"><br><sub>Antler Charge</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-29-still-3edc9e30df.webp" width="128" alt="Gore"><br><sub>Gore</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-30-still-dbd3098576.webp" width="128" alt="Snapping Bite"><br><sub>Snapping Bite</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-31-still-9bb5cefa03.webp" width="128" alt="Scythe Strike"><br><sub>Scythe Strike</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-32-still-ea71a020bc.webp" width="128" alt="Tusk Sweep"><br><sub>Tusk Sweep</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-33-still-09da1365ff.webp" width="128" alt="Horn Toss"><br><sub>Horn Toss</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-34-still-88c24585f3.webp" width="128" alt="Flame Snap"><br><sub>Flame Snap</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-35-still-ba9f890fbd.webp" width="128" alt="Rending Claw"><br><sub>Rending Claw</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-36-still-2fac194e09.webp" width="128" alt="Venom Fang"><br><sub>Venom Fang</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-37-still-29390442da.webp" width="128" alt="Pincer Bite"><br><sub>Pincer Bite</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/424556faa802625b3b2493a98962be0fc7c9e035/catalogue/skill-38-still-1943d239c8.webp" width="128" alt="Gnaw"><br><sub>Gnaw</sub></td>
   </tr>
 </table>
 
