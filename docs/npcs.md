@@ -7,12 +7,13 @@ ground isn't walkable, which another world seed can cause.
 | Id | Kind | Stands in | Does |
 |---|---|---|---|
 | 1 | Guard | Meadows, beside the road to the gate | gives quests ([Quests](gameplay.md#quests)) |
-| 2 | Merchant | Meadows and Ashlands | has no function yet |
+| 2 | Merchant | Meadows, behind the market stall, and Ashlands | has no function yet |
 | 3 | Healer | Meadows and Ashlands | gives quests |
 | 4 | Ash Warden | Ashlands | gives quests |
 | 5 | Storyteller | Meadows (opposite the guard) and Ashlands | tells stories ([The storyteller](ai/storyteller.md)) |
 | 6 | Trainer | Meadows and Ashlands, a few steps from the start | teaches skills ([Learning skills](gameplay.md#learning-skills)) |
-| 7–9 | Herald of Concordia, Fortuna, Victoria | Meadows, in a row west of the start | swears players to a faction and sends its own to Campus Martius while it's open ([Factions](gameplay.md#factions)) |
+| 7–9 | Herald of Concordia, Fortuna, Victoria | Meadows, round the open watchtower at the north-west of the town | swears players to a faction and sends its own to Campus Martius while it's open ([Factions](gameplay.md#factions)) |
+| 10 | Gate Guard | Meadows, two at each of the town's four ways in | keeps the gate, with a line to say |
 
 Campus Martius has no NPCs. The client draws an NPC name in green under the pointer, or always with
 NPCs on in the settings, and the mark of a quest for you either way.
@@ -45,8 +46,10 @@ Cloth Trousers and Leather Boots (items 8, 9 and 11) with the Sword in hand.
 --8<-- "data/npcs.txtpb:trainer"
 ```
 
-The Meadows have eight NPCs within ten metres of where players start, with the heralds in a row to
-the west.
+In the Meadows, the guard, the healer, the storyteller and the trainer stand within ten metres of
+where players start. The merchant stands behind the market stall, facing over its counter, the heralds
+stand round the open watchtower, and the gate guards stand 2.5 m inside the palisade, either side of
+each way in, facing out along the road.
 
 ```protobuf
 --8<-- "data/npcs.txtpb:meadows"

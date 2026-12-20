@@ -251,9 +251,9 @@ TEST(Buildings, RefusesAnNpcInABuilding) {
   EXPECT_TRUE(nanommo::CheckContent(content).ok());
   nanommo::world::Building& well =
       *content.world.mutable_lands(0)->mutable_town()->add_buildings();
-  well.set_x(-6.0f);
-  well.set_z(-5.0f);
+  well.set_x(3.2f);
+  well.set_z(-6.6f);
   well.mutable_well();
   EXPECT_EQ(nanommo::CheckContent(content).message(),
-            "an NPC of kind 2 stands in a building in Meadows, at -6, -4");
+            "an NPC of kind 5 stands in a building in Meadows, at 3.2, -5.6");
 }

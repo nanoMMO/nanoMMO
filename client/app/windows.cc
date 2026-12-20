@@ -110,7 +110,8 @@ void Windows::Open(const Figure& npc) {
     talk.Open(npc.id, npc.name);
   } else if (npc.faction != 0) {
     herald.Open(npc.id, npc.name, npc.faction);
-  } else if (!npc.quests.empty()) {
+  } else if (!npc.quests.empty() || npc.teaches.empty()) {
+    // One that teaches nothing has its lines to say, as a gate guard does.
     quest.Open(npc.id, npc.kind, npc.name, npc.quests);
   } else {
     trainer.Open(npc.id, npc.name, npc.teaches);

@@ -63,8 +63,8 @@ TEST(Factions, GoesToWhereAHeraldStandsBeforeItSeesThem) {
   ASSERT_TRUE(oath);
   EXPECT_EQ(oath->kind, Errand::Kind::kSwear);
   EXPECT_EQ(oath->herald, 0u);
-  EXPECT_FLOAT_EQ(oath->x, -8.0f);
-  EXPECT_FLOAT_EQ(oath->z, -1.0f);
+  EXPECT_FLOAT_EQ(oath->x, -15.25f);
+  EXPECT_FLOAT_EQ(oath->z, -9.2f);
   // The Ashlands have no heralds.
   EXPECT_FALSE(nanommo::Oath(Content(), kConcordia, {}, kAshlands));
 }

@@ -981,7 +981,7 @@ which is an NPC kind (see [Content](content.md)).
 | 2 | Fortuna | `#E8C547`, gold | Herald of Fortuna (8) |
 | 3 | Victoria | `#D93A49`, crimson | Herald of Victoria (9) |
 
-A new character has none. The three heralds stand in the Meadows, west of the start, and a click on
+A new character has none. The three heralds stand in the Meadows, round the open watchtower at the north-west of the town, and a click on
 one within talking reach opens its window, whose Enlist and then Swear send the herald's id to the
 world. The oath is permanent, and a herald turns away a player who is already sworn. The offline world
 has the heralds with the same rules, though it doesn't save.
