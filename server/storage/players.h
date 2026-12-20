@@ -132,6 +132,11 @@ class Players {
   /// item can have another's.
   absl::StatusOr<int> Duplicates();
 
+  /// The name of the world's character called that, whatever its case, as
+  /// they gave it, or NotFound when nobody's called that.
+  absl::StatusOr<std::string> NameOf(const std::string& world,
+                                     const std::string& name);
+
   /// Keeps the account of the world's character of that name from logging in,
   /// or lets it in again. A NotFound error says there's no such character.
   absl::Status Ban(const std::string& world, const std::string& name,

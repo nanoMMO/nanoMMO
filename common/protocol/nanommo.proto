@@ -484,6 +484,9 @@ message Chat {
   // the player asks for times. The client stamps a line that comes without
   // one as it arrives.
   int64 at = 9;
+  // Said before the player logged in, which the client shows in grey under a
+  // line that says "Earlier".
+  bool earlier = 10;
 }
 
 // A place in a land: the land by its place in the world's list, and east and

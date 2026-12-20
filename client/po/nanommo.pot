@@ -473,6 +473,10 @@ msgid "Chat (Enter)"
 msgstr ""
 
 #: client/ui/chat_window.cc
+msgid "Earlier"
+msgstr ""
+
+#: client/ui/chat_window.cc
 msgid "For game masters"
 msgstr ""
 
@@ -1831,6 +1835,14 @@ msgid "Nobody of that name is playing in $0 now."
 msgstr ""
 
 #: server/net/server.cc
+msgid "That didn't work. Try again."
+msgstr ""
+
+#: server/net/server.cc
+msgid "$0 is offline, and reads your whisper on logging in, within a day."
+msgstr ""
+
+#: server/net/server.cc
 msgid "You're doing that too fast."
 msgstr ""
 
@@ -1862,10 +1874,6 @@ msgstr ""
 
 #: server/net/server.cc
 msgid "You've sworn $0 to $1."
-msgstr ""
-
-#: server/net/server.cc
-msgid "That didn't work. Try again."
 msgstr ""
 
 #: server/net/server.cc

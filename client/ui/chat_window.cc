@@ -869,8 +869,8 @@ bool InTab(const protocol::Chat& line, ChatTab tab, bool events) {
 }
 
 bool Mentions(const protocol::Chat& line, std::string_view name) {
-  if (name.empty() || line.npc() != 0 || line.name().empty() ||
-      absl::EqualsIgnoreCase(line.name(), name)) {
+  if (name.empty() || line.earlier() || line.npc() != 0 ||
+      line.name().empty() || absl::EqualsIgnoreCase(line.name(), name)) {
     return false;
   }
   const std::string text = absl::AsciiStrToLower(line.text());
@@ -1180,16 +1180,30 @@ std::optional<std::string> ChatWindow::Build(
   ImDrawList* lines_draw = ImGui::GetWindowDrawList();
   lines_draw->ChannelsSplit(2);
   lines_draw->ChannelsSetCurrent(1);
+  // The lines said before the player logged in, faded, under a rule that
+  // says so, and a plain rule after them.
+  bool earlier = false;
   for (const protocol::Chat& line : lines) {
     if (!InTab(line, tab_, events_)) {
       continue;
+    }
+    if (line.earlier() != earlier) {
+      if (line.earlier()) {
+        ImGui::SeparatorText(Tr("Earlier"));
+      } else {
+        ImGui::Separator();
+      }
+      earlier = line.earlier();
     }
     if (IsEvent(line)) {
       DrawEvent(line, content);
       continue;
     }
     const float top = ImGui::GetCursorScreenPos().y;
+    ImGui::PushStyleVar(ImGuiStyleVar_Alpha,
+                        ImGui::GetStyle().Alpha * (earlier ? 0.55f : 1.0f));
     DrawLine(line, content);
+    ImGui::PopStyleVar();
     if (Mentions(line, you_)) {
       const float bottom =
           ImGui::GetCursorScreenPos().y - ImGui::GetStyle().ItemSpacing.y / 2;

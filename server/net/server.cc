@@ -274,6 +274,8 @@ void Server::SetCaller(Battles* caller) { caller_ = caller; }
 
 void Server::SetDeliveries(Deliveries* deliveries) { deliveries_ = deliveries; }
 
+void Server::SetChatLog(ChatLog* log) { chat_log_ = log; }
+
 uint16_t Server::port() const {
   std::error_code ignored;
   return acceptor_.local_endpoint(ignored).port();
@@ -581,6 +583,7 @@ uint32_t Server::HandleHello(Session& session, const std::string& bytes) {
   udp_tokens_[hello.token()] = *id;
   Claim({*id});
   GuildOnline(*id, true);
+  SendEarlier(*id);
   if (const Copy* copy = copies_.Of(*id); copy != nullptr && copy->lobby != 0) {
     const int64_t left = std::max<int64_t>(fights_ - UnixMs() / 1000, 0);
     Notify(*id, MsgN("Your faction gathers in its lobby, and the fight starts "
@@ -667,7 +670,13 @@ void Server::Say(uint32_t id, const std::string& text, const items::Stack& link,
   if (mark) {
     Mark(id, *line);
   }
+  line->set_at(UnixMs() / 1000);
   std::cout << line->name() << ": " << line->text() << std::endl;
+  if (chat_log_ != nullptr) {
+    if (const absl::Status kept = chat_log_->Keep(name_, *line); !kept.ok()) {
+      std::cerr << "couldn't keep a line of chat: " << kept << "\n";
+    }
+  }
 }
 
 void Server::Whisper(uint32_t id, const protocol::Whisper& whisper,
@@ -688,9 +697,45 @@ void Server::Whisper(uint32_t id, const protocol::Whisper& whisper,
   }
   const uint32_t heard = PlayerNamed(whisper.name());
   if (heard == 0) {
-    metrics_.AddChatLine("refused");
-    Notify(id, Msg("Nobody of that name is playing in $0 now.", Name(name_)),
+    // A character of the world who's offline gets it when they log in.
+    const absl::StatusOr<std::string> named =
+        chat_log_ != nullptr ? players_.NameOf(name_, whisper.name())
+                             : absl::NotFoundError("no chat log");
+    if (!named.ok()) {
+      metrics_.AddChatLine("refused");
+      Notify(id, Msg("Nobody of that name is playing in $0 now.", Name(name_)),
+             protocol::CHANNEL_WHISPER);
+      return;
+    }
+    protocol::Chat line;
+    line.set_name(WorldOf(id)->players().at(id).name);
+    line.set_text(*clean);
+    line.set_channel(protocol::CHANNEL_WHISPER);
+    line.set_at(UnixMs() / 1000);
+    if (linked->item() != 0) {
+      *line.mutable_item() = *linked;
+    }
+    if (mark) {
+      Mark(id, line);
+    }
+    if (const absl::Status waits = chat_log_->Wait(name_, *named, line);
+        !waits.ok()) {
+      std::cerr << "couldn't keep a whisper: " << waits << "\n";
+      Notify(id, Msg("That didn't work. Try again."));
+      return;
+    }
+    metrics_.AddChatLine("whispered");
+    protocol::World said;
+    *said.add_chat() = line;
+    said.mutable_chat(0)->set_to(*named);
+    sessions_.at(id)->Send(Frame(said));
+    Notify(id,
+           Msg("$0 is offline, and reads your whisper on logging in, within a "
+               "day.",
+               Name(*named)),
            protocol::CHANNEL_WHISPER);
+    std::cout << line.name() << " whispered to " << *named << ", offline"
+              << std::endl;
     return;
   }
   metrics_.AddChatLine("whispered");
@@ -1975,8 +2020,16 @@ void Server::GuildSay(uint32_t id, const std::string& text,
   if (mark) {
     Mark(id, *line);
   }
+  line->set_at(UnixMs() / 1000);
   std::cout << "[" << member->second.name << "] " << line->name() << ": "
             << line->text() << std::endl;
+  if (chat_log_ != nullptr) {
+    if (const absl::Status kept =
+            chat_log_->Keep(name_, *line, member->second.guild);
+        !kept.ok()) {
+      std::cerr << "couldn't keep a line of guild chat: " << kept << "\n";
+    }
+  }
   // Serialized once, for all of them, like the world's chat.
   const auto bytes =
       std::make_shared<const std::string>(said.SerializeAsString());
@@ -1993,6 +2046,48 @@ void Server::RefreshGuild(uint32_t guild) {
     if (membership.guild == guild) {
       guild_news_.insert(id);
     }
+  }
+}
+
+void Server::SendEarlier(uint32_t id) {
+  if (chat_log_ == nullptr) {
+    return;
+  }
+  // The world's and the guild's, in the order they were said.
+  absl::StatusOr<std::vector<protocol::Chat>> earlier =
+      chat_log_->Earlier(name_);
+  if (const auto member = members_.find(id);
+      earlier.ok() && member != members_.end()) {
+    absl::StatusOr<std::vector<protocol::Chat>> guild =
+        chat_log_->Earlier(name_, member->second.guild);
+    if (guild.ok()) {
+      earlier->insert(earlier->end(), guild->begin(), guild->end());
+      std::ranges::stable_sort(*earlier, {}, &protocol::Chat::at);
+    }
+  }
+  protocol::World told;
+  if (earlier.ok()) {
+    for (protocol::Chat& line : *earlier) {
+      line.set_earlier(true);
+      *told.add_chat() = std::move(line);
+    }
+  } else {
+    std::cerr << "couldn't read the chat's last lines: " << earlier.status()
+              << "\n";
+  }
+  const std::string& name = WorldOf(id)->players().at(id).name;
+  const absl::StatusOr<std::vector<protocol::Chat>> waiting =
+      chat_log_->TakeWaiting(name_, name);
+  if (waiting.ok()) {
+    for (const protocol::Chat& line : *waiting) {
+      *told.add_chat() = line;
+    }
+  } else {
+    std::cerr << "couldn't read the whispers waiting for player " << id << ": "
+              << waiting.status() << "\n";
+  }
+  if (told.chat_size() > 0) {
+    sessions_.at(id)->Send(Frame(told));
   }
 }
 

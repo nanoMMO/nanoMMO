@@ -547,10 +547,26 @@ remembers after the line has gone off the top.
   are (`Server::Whisper`).
 - The server sends the line to that player alone on `CHANNEL_WHISPER` at once, and a copy back to the
   sender with `to` set to the name it went to, which is how the client tells "To" from "From".
-- A name that isn't playing on this instance gets the sender a notice in pink, "Nobody of that name
-  is playing in" the world "now", and counts as refused.
+- A character of the world who isn't playing on this instance gets the whisper when they next log
+  in, within a day. `Players::NameOf` finds the character in MySQL, whatever the case, the line
+  waits in a Redis list (`whispers:<world>:<name>`, in lower case, 50 at most) that expires a day
+  after the last whisper into it, and the sender reads the line "To" the name and a notice that
+  says so. `ChatLog::TakeWaiting` hands the whispers over as the character logs in, once, as pink
+  "From" lines. A name nobody in the world has gets the sender a notice in pink, "Nobody of that
+  name is playing in" the world "now", and counts as refused.
 - The log has the two names of a whisper and leaves its text out, since a whisper is private.
 - Offline there's nobody to whisper to, and `/w` gets a notice that says so.
+
+### Earlier lines
+
+The server keeps the last 50 lines said to the world, and to each guild, in Redis lists
+(`chat:<world>` and `chat:<world>:guild:<id>`), `LPUSH` with `LTRIM` in one transaction
+(`server/storage/chat_log.h`). As a player logs in, `Server::SendEarlier` sends them the world's and
+their guild's, in the order they were said by `at` (9), with `earlier` (10) set, and the whispers
+that waited for them after those. The chat draws the earlier lines faded, under a rule that says
+"Earlier", with a plain rule after them, and their names don't chime. All of the world's instances
+share the lists, which outlast a restart of the world server. Nearby lines and whispers that were
+delivered stay out of them, since those were said to a few.
 
 ### Nearby chat
 

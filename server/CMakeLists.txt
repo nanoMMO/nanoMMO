@@ -51,7 +51,7 @@ add_library(nanommo_server_core
   net/server.cc telemetry/metrics.cc login/password.cc storage/database.cc telemetry/events.cc
   login/accounts.cc login/characters.cc world/guilds.cc world/parties.cc storage/players.cc storage/redis.cc login/tokens.cc
   login/login_server.cc login/consul.cc net/token_bucket.cc world/stories.cc world/storyteller.cc telemetry/recorder.cc
-  world/battles.cc net/remembered.cc net/budget.cc storage/deliveries.cc
+  world/battles.cc storage/chat_log.cc net/remembered.cc net/budget.cc storage/deliveries.cc
 )
 target_include_directories(nanommo_server_core PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(nanommo_server_core PUBLIC
@@ -80,7 +80,7 @@ add_executable(nanommo_server_tests
   world/levels_test.cc world/inputs_test.cc net/shown_test.cc world/weather_test.cc telemetry/metrics_test.cc login/password_test.cc
   storage/database_test.cc login/accounts_test.cc world/guilds_test.cc storage/players_test.cc storage/redis_test.cc login/tokens_test.cc
   login/login_server_test.cc login/consul_test.cc net/token_bucket_test.cc world/id_map_test.cc world/stories_test.cc
-  telemetry/events_test.cc telemetry/recorder_test.cc telemetry/tracing_test.cc world/battles_test.cc net/remembered_test.cc net/budget_test.cc
+  telemetry/events_test.cc telemetry/recorder_test.cc telemetry/tracing_test.cc world/battles_test.cc storage/chat_log_test.cc net/remembered_test.cc net/budget_test.cc
   net/listen_test.cc net/server_test.cc
 )
 target_link_libraries(nanommo_server_tests PRIVATE nanommo_server_core GTest::gtest_main)

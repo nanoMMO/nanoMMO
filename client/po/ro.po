@@ -485,6 +485,10 @@ msgid "Chat (Enter)"
 msgstr "Chat (Enter)"
 
 #: client/ui/chat_window.cc
+msgid "Earlier"
+msgstr "Mai devreme"
+
+#: client/ui/chat_window.cc
 msgid "For game masters"
 msgstr "Pentru maeștrii de joc"
 
@@ -1862,6 +1866,14 @@ msgid "Nobody of that name is playing in $0 now."
 msgstr "Nimeni cu acest nume nu joacă acum în $0."
 
 #: server/net/server.cc
+msgid "That didn't work. Try again."
+msgstr "N-a mers. Se poate încerca din nou."
+
+#: server/net/server.cc
+msgid "$0 is offline, and reads your whisper on logging in, within a day."
+msgstr "$0 nu e în joc și va primi șoapta la intrare, dacă intră într-o zi."
+
+#: server/net/server.cc
 msgid "You're doing that too fast."
 msgstr "Asta se face prea repede."
 
@@ -1894,10 +1906,6 @@ msgstr "$0 nu a jurat credință niciunei facțiuni."
 #: server/net/server.cc
 msgid "You've sworn $0 to $1."
 msgstr "$0 a jurat credință facțiunii $1."
-
-#: server/net/server.cc
-msgid "That didn't work. Try again."
-msgstr "N-a mers. Se poate încerca din nou."
 
 #: server/net/server.cc
 msgid "You've called Campus Martius open for $0 minute."

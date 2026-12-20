@@ -961,6 +961,19 @@ absl::StatusOr<int> Players::Duplicates() {
   return duplicates;
 }
 
+absl::StatusOr<std::string> Players::NameOf(const std::string& world,
+                                            const std::string& name) {
+  const absl::StatusOr<Result> found = database_.Run(
+      "SELECT name FROM players WHERE world = ? AND name = ?", {world, name});
+  if (!found.ok()) {
+    return found.status();
+  }
+  if (found->rows.empty()) {
+    return absl::NotFoundError("nobody is called that");
+  }
+  return found->rows.front().front();
+}
+
 absl::Status Players::Ban(const std::string& world, const std::string& name,
                           bool banned) {
   const absl::StatusOr<Result> found = database_.Run(

@@ -2511,3 +2511,41 @@ TEST_F(ServerTest, TheGuildHearsWhoComesOnlineAndGoesOffline) {
                  absl::StrCat(names_[alice_], " of your guild is online."));
   }));
 }
+
+TEST_F(ServerTest, APlayerWhoLogsInReadsTheLastLinesAndWhispersThatWaited) {
+  nanommo::ChatLog log(*redis_);
+  server_->SetChatLog(&log);
+  {
+    TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
+    ASSERT_TRUE(RunUntil([&] { return alice.guild().has_value(); }));
+    nanommo::protocol::Input said;
+    said.set_say("remember this");
+    alice.Send(said);
+    ASSERT_TRUE(RunUntil([&] { return !alice.heard().empty(); }));
+    // Bob's never logged in, and his whisper waits.
+    nanommo::protocol::Input whisper;
+    whisper.mutable_whisper()->set_name(names_[bob_]);
+    whisper.mutable_whisper()->set_text("psst");
+    alice.Send(whisper);
+    ASSERT_TRUE(RunUntil([&] {
+      return std::ranges::any_of(alice.heard(), [&](const auto& line) {
+        return line.to() == names_[bob_];
+      });
+    }));
+  }
+  TestPlayer bob(io_, *client_tls_, server_->port(), Token(bob_));
+  const auto heard = [&](const std::string& text, bool earlier) {
+    return std::ranges::any_of(bob.heard(), [&](const auto& line) {
+      return line.text() == text && line.earlier() == earlier &&
+             line.name() == names_[alice_];
+    });
+  };
+  EXPECT_TRUE(RunUntil([&] { return heard("remember this", true); }));
+  EXPECT_TRUE(RunUntil([&] { return heard("psst", false); }));
+  server_->SetChatLog(nullptr);
+  EXPECT_TRUE(redis_
+                  ->Command({"DEL", "chat:" + world_,
+                             absl::StrCat("whispers:", world_, ":",
+                                          absl::AsciiStrToLower(names_[bob_]))})
+                  .ok());
+}

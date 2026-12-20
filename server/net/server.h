@@ -34,6 +34,7 @@
 #include "server/net/remembered.h"
 #include "server/net/session.h"
 #include "server/net/token_bucket.h"
+#include "server/storage/chat_log.h"
 #include "server/storage/deliveries.h"
 #include "server/storage/players.h"
 #include "server/telemetry/events.h"
@@ -102,6 +103,10 @@ class Server {
   void SetCaller(Battles* caller);
 
   void SetDeliveries(Deliveries* deliveries);
+
+  /// Keeps the world's and the guilds' last lines, which players read as they
+  /// log in, and whispers to those offline, or none without one.
+  void SetChatLog(ChatLog* log);
 
   /// Hands the players to the world's next instance at the host and port
   /// players reach, saving them, stopping ticks and joins, handing over leases
@@ -242,6 +247,9 @@ class Server {
   /// Tells the player who of their guild is playing here, and the rest of
   /// the guild that they came online, or, with online false, went offline.
   void GuildOnline(uint32_t id, bool online);
+  /// Sends a player who's logged in the world's and their guild's last lines,
+  /// and the whispers that waited for them.
+  void SendEarlier(uint32_t id);
   /// Sends each of the guild's players here a line from the server.
   void TellGuild(uint32_t guild, const Sentence& news,
                  protocol::Channel channel = protocol::CHANNEL_WORLD);
@@ -419,6 +427,7 @@ class Server {
   /// Which of the war kills here score.
   Scoring scoring_;
   Deliveries* deliveries_ = nullptr;
+  ChatLog* chat_log_ = nullptr;
   std::chrono::steady_clock::time_point claimed_;
   std::set<uint32_t> waiting_;
   /// Each player's numbered inputs that haven't been applied yet, and the

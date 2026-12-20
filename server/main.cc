@@ -35,6 +35,7 @@
 #include "server/login/tokens.h"
 #include "server/net/server.h"
 #include "server/net/threads.h"
+#include "server/storage/chat_log.h"
 #include "server/storage/database.h"
 #include "server/storage/deliveries.h"
 #include "server/storage/players.h"
@@ -162,6 +163,7 @@ int main(int argc, char* argv[]) {
   nanommo::Guilds guilds(*database, *redis);
   nanommo::Events events(*redis);
   nanommo::Battles battles(*redis);
+  nanommo::ChatLog chat_log(*redis);
 
   asio::io_context io;
   nanommo::Storyteller storyteller(
@@ -181,6 +183,7 @@ int main(int argc, char* argv[]) {
   server->SetLiveParty(nanommo::Setting("NANOMMO_LIVE_PARTY", ""));
   server->SetCaller(&battles);
   server->SetDeliveries(&deliveries);
+  server->SetChatLog(&chat_log);
   std::cout << "nanommo server: " << name << ", listening on port " << *port
             << ", " << kTicksPerSecond << " ticks/s, "
             << absl::FormatDuration(absl::FromChrono(*interval)) << " per tick"
