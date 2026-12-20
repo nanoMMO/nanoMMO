@@ -331,9 +331,6 @@ namespace {
 // The height of a panel's title, above what's in it.
 float TitleHeight() { return Ui(34.0f); }
 
-// The size of the close button in a panel's top right corner.
-float CloseSize() { return Ui(20.0f); }
-
 // A handle across the current window's title, short of its close button when
 // it has one, which moves the window as it's dragged, keeping the title on
 // the screen. Call it before the window's drawn, which it moves.
@@ -367,6 +364,8 @@ void DragByTitle(bool closes) {
 }
 
 }  // namespace
+
+float CloseSize() { return Ui(20.0f); }
 
 bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
                 float alpha) {

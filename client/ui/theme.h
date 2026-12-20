@@ -104,6 +104,10 @@ void DrawTitle(ImDrawList* draw, ImVec2 top_centre, float size,
 /// The part of an ImGui label that's shown: what's before any "##".
 std::string Shown(const char* label);
 
+/// The size of the close button in a panel's top right corner, which stands
+/// Ui(8) down from the panel's top.
+float CloseSize();
+
 /// Begins a window drawn as one of our panels, with its title at the top, in
 /// the player's language, and a close button that sets open to false, if open
 /// isn't null. Always call EndPanel after it, as ImGui's End.

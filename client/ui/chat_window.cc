@@ -898,7 +898,24 @@ void ChatWindow::Restore(Vector2 points) {
 }
 
 void ChatWindow::Tabs(const std::deque<protocol::Chat>& lines) {
+  // In the row of the close button, from the left, as far as it.
+  const ImVec2 corner = ImGui::GetWindowPos();
+  const float padding = ImGui::GetStyle().WindowPadding.x;
+  const float row = ImGui::GetFrameHeight();
+  ImGui::SetCursorScreenPos(
+      {corner.x + padding,
+       corner.y + Ui(8.0f) + CloseSize() / 2.0f - row / 2.0f});
+  ImGui::BeginChild(
+      "##tab row",
+      {ImGui::GetWindowWidth() - 2.0f * padding - CloseSize() - Ui(6.0f),
+       row + Ui(2.0f)},
+      ImGuiChildFlags_None,
+      ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse |
+          ImGuiWindowFlags_NoBackground);
+  ImGui::PushStyleVar(ImGuiStyleVar_TabBarBorderSize, 0.0f);
   if (!ImGui::BeginTabBar("##tabs", ImGuiTabBarFlags_FittingPolicyShrink)) {
+    ImGui::PopStyleVar();
+    ImGui::EndChild();
     return;
   }
   for (int index = 0; index < kChatTabs; ++index) {
@@ -929,6 +946,8 @@ void ChatWindow::Tabs(const std::deque<protocol::Chat>& lines) {
     }
   }
   ImGui::EndTabBar();
+  ImGui::PopStyleVar();
+  ImGui::EndChild();
   const int shown = static_cast<int>(tab_);
   tab_named_[shown] = false;
   if (!lines.empty()) {
@@ -1131,7 +1150,8 @@ std::optional<std::string> ChatWindow::Build(
   // Space presses the widget that ImGui's keyboard navigation is on, which
   // would open the field again after each line.
   bool open = true;
-  BeginPanel("Chat", &open,
+  // Untitled, as its tabs take the title's row, beside the close button.
+  BeginPanel("##Chat", &open,
              ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoNavInputs |
                  ImGuiWindowFlags_NoFocusOnAppearing |
                  ImGuiWindowFlags_NoSavedSettings,
