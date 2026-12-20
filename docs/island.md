@@ -131,15 +131,15 @@ the Crypt's ooze.
 | Part of a fall | Height |
 |---|---|
 | Its hill | Lifted to `height` where the ground is lower, flat for `back` behind the lip (1.5 times the height, 14 m at least) and `side` to each side of the stream's middle (half its width and half the height, 5 m at least), sloping down over 1.5 times the height behind and to the sides and over 2.5 m in front, which is the cliff |
-| Its notch | Cut 4 m back into the cliff (`Fall::kNotch`), 2 m wider than the stream on each side, with walls that rise to the top over 1 m, which hide the edges of the falling stream from the sides. Its floor is the pool's |
-| Its stream's bed | 0.6 m under the top, as wide as the stream, with banks 1.5 m wide, from the back of the notch back across the top, sinking over its last 6 m into a gorge 1.6 m deep at the lip |
+| Its notch | Cut 2.5 m back into the cliff (`Fall::kNotch`), 2 m wider than the stream on each side, with walls that rise to the top over 1 m, which hide the edges of the falling stream from the sides. Its floor is the pool's |
+| Its stream's bed | 0.4 m under the top, as wide as the stream, with banks 1.5 m wide, from the back of the notch back across the top, sinking over its last 5 m into a gorge 0.9 m deep at the lip |
 | Its pool | A bowl 1.8 m under the sea, deepest from 0.35 of `pool` out from the lip back into the notch, with a beach 0.4 m over the sea at half of `pool` and 2 m past that, and banks that rise half a metre each metre beyond and fade back into the land 22 to 32 m past the beach |
 | Around it | Trees and rocks keep off its stream, its cliff and its pool |
 
 Players walk across the top and down the slopes behind, and the pool, 1.8 m deep, stops them at
 its edge, as the sea does. The client lays the stream a little over the middle of its bed, with its
 edges under the banks, which the 2 m cells of the ground smooth up over them, and it falls from the
-back of the notch in a curve, leaving the lip at 2.4 m a second (`Falls::kLeaving`), clear of the
+back of the notch in a curve, leaving the lip at 2 m a second (`Falls::kLeaving`), clear of the
 cliff and short of the notch's mouth (`client/scenery/falls.cc`). The terrain test checks the three falls' tops, beds, gorges, notches and pools, and that
 the ground more than 60 m from a lip is the same as without the fall.
 

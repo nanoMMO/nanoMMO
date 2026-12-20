@@ -1221,6 +1221,10 @@ msgid "Your skills"
 msgstr "Abilitățile"
 
 #: client/ui/menu.cc
+msgid "Your party"
+msgstr "Grupul"
+
+#: client/ui/menu.cc
 msgid "Settings"
 msgstr "Setări"
 

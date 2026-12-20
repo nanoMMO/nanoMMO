@@ -168,6 +168,9 @@ void App::Draw() {
     renderer_.Clear();
   }
   gui_.Begin(settings_.ui.scale);
+  // The windows of the world fade when left alone, and the login screens'
+  // stay as they are.
+  SetFaded(now_.in_world ? kFaded : 1.0f);
   if (now_.in_world && terrain_) {
     Link& connection = *session_.connection();
     DrawHud(connection, *terrain_);

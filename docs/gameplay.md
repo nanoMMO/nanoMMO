@@ -711,7 +711,8 @@ who answers from a question, "Join a party?", with Join or Not now. `/leave` tak
   logged in, which means a handover to the next instance or a march to Campus Martius drops them.
 - The panel lists the other players in rows, a crown on the leader, the name, faint while dead, the
   level and a green health bar, with the level and health in a tooltip. Ten rows show, and "+N more"
-  under them counts the rest. A touch screen shows the question and leaves the rows out, since the
+  under them counts the rest. It opens under the player frame and moves where its title is dragged.
+  Its close button hides it until Y, or until someone joins. A touch screen shows the question and leaves the rows out, since the
   chat button sits under the frame there.
 
 | Field | Message | What it holds |

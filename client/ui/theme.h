@@ -107,6 +107,27 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags = 0,
                 float alpha = 0.96f);
 void EndPanel();
 
+/// How far the windows the player leaves alone fade, as the share of how
+/// they're drawn that they keep: 1 for not at all, as on the login screens.
+/// Set once a frame, before the windows are built.
+void SetFaded(float share);
+
+/// Fades the window being built, with the windows inside it, once the player
+/// has left it alone for `kLeftAlone` seconds, over `kFading` seconds, and
+/// brings it back at once when the mouse comes over it or something in it is
+/// in use, such as a field being typed in. Call it last, before ImGui's End,
+/// as EndPanel does.
+void FadeWhenLeftAlone();
+inline constexpr double kLeftAlone = 3.0;
+inline constexpr double kFading = 0.6;
+/// The share of how they're drawn that the windows of the world keep, left
+/// alone.
+inline constexpr float kFaded = 0.5f;
+
+/// How much of a window shows, from the share it fades to, `seconds` after
+/// the player last had it under the mouse or in use.
+float Showing(double seconds, float faded);
+
 /// Where a button's label goes, and the colour to write it in.
 struct ButtonFace {
   ImVec2 min;

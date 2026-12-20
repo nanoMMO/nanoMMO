@@ -131,3 +131,17 @@ TEST(Hotbar, FillsOnceAndSaysWhatsLearnt) {
   EXPECT_EQ(hotbar.Order(), (std::vector<uint32_t>{ids[0]}));
   EXPECT_TRUE(hotbar.Know(world).empty());
 }
+
+TEST(Theme, FadesAWindowLeftAlone) {
+  // Whole while in use and for a while after, then down to its share.
+  EXPECT_FLOAT_EQ(nanommo::Showing(0.0, 0.5f), 1.0f);
+  EXPECT_FLOAT_EQ(nanommo::Showing(nanommo::kLeftAlone, 0.5f), 1.0f);
+  EXPECT_FLOAT_EQ(
+      nanommo::Showing(nanommo::kLeftAlone + nanommo::kFading / 2.0, 0.5f),
+      0.75f);
+  EXPECT_FLOAT_EQ(
+      nanommo::Showing(nanommo::kLeftAlone + nanommo::kFading, 0.5f), 0.5f);
+  EXPECT_FLOAT_EQ(nanommo::Showing(60.0, 0.5f), 0.5f);
+  // A share of all of it doesn't fade.
+  EXPECT_FLOAT_EQ(nanommo::Showing(60.0, 1.0f), 1.0f);
+}

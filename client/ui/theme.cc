@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -437,7 +438,67 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
   return shown;
 }
 
-void EndPanel() { ImGui::End(); }
+void EndPanel() {
+  FadeWhenLeftAlone();
+  ImGui::End();
+}
+
+namespace {
+
+// The share the windows left alone keep, and, by the window's ImGui id, when
+// the player last had each under the mouse or in use, by ImGui's clock.
+float kept = 1.0f;
+std::unordered_map<ImGuiID, double> touched;
+
+// Each vertex the window and the windows inside it drew this frame, more
+// see-through by a share.
+void Thin(ImGuiWindow* window, float share) {
+  for (ImDrawVert& vertex : window->DrawList->VtxBuffer) {
+    const auto alpha =
+        static_cast<float>((vertex.col >> IM_COL32_A_SHIFT) & 0xFFu);
+    vertex.col =
+        (vertex.col & ~IM_COL32_A_MASK) |
+        (static_cast<ImU32>(std::lround(alpha * share)) << IM_COL32_A_SHIFT);
+  }
+  for (ImGuiWindow* child : window->DC.ChildWindows) {
+    if (child->Active) {
+      Thin(child, share);
+    }
+  }
+}
+
+}  // namespace
+
+void SetFaded(float share) { kept = std::clamp(share, 0.0f, 1.0f); }
+
+float Showing(double seconds, float faded) {
+  const auto fading = static_cast<float>(
+      std::clamp((seconds - kLeftAlone) / kFading, 0.0, 1.0));
+  const float eased = fading * fading * (3.0f - 2.0f * fading);
+  return 1.0f - (1.0f - faded) * eased;
+}
+
+void FadeWhenLeftAlone() {
+  ImGuiWindow* window = ImGui::GetCurrentWindow();
+  const double now = ImGui::GetTime();
+  // A window that has just opened counts as touched.
+  const auto found = touched.try_emplace(window->ID, now).first;
+  const bool in_use =
+      ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows |
+                             ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) ||
+      (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) &&
+       (ImGui::IsAnyItemActive() || ImGui::GetIO().WantTextInput));
+  if (in_use || window->Appearing) {
+    found->second = now;
+  }
+  if (kept >= 1.0f) {
+    return;
+  }
+  const float share = Showing(now - found->second, kept);
+  if (share < 1.0f) {
+    Thin(window, share);
+  }
+}
 
 float ButtonShadow(float height) {
   return std::max(Ui(2.0f), std::round(height * 0.06f));

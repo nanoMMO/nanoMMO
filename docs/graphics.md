@@ -389,6 +389,12 @@ Alegreya Sans. Letters Cinzel lacks, such as ș, ț and ă, come from Alegreya S
   draw a dark cut-corner frame, brass trim, a gold title and a close button. `GameButton` and
   `DrawIconButton` draw buttons, and `DrawSlot` the brass slots of hotbar skills and bag items. A
   dragged item or skill is drawn under the mouse through ImGui's drag and drop, its preview off.
+- In the world, the panels and the windows of the interface (the hotbar, the frames, the minimap,
+  the quest tracker and the menu buttons) fade once left alone for 3 s (`kLeftAlone`), over 0.6 s,
+  to half (`kFaded`). The mouse over a window, or something in it in use, such as a field being
+  typed in, brings it back at once, and a window that opens starts whole.
+  `FadeWhenLeftAlone` thins the alpha of each vertex the window and the windows inside it drew,
+  which covers our own drawing as well as ImGui's, and the login screens stay whole.
 - Escape closes the topmost window (settings, menu, map, help, quests, another player's window, bag,
   crafting, guild, character), then drops the picked target, then opens the menu. O toggles the
   settings (Interface, Sound, Graphics, Keys), and H the help, whose keys page comes from the

@@ -32,7 +32,7 @@ void SliderPercent(const char* label, float& value) {
 
 // The keys, and what each does, for the keys' page and the help's, translated
 // as they're shown. A key's letter is the same in any language.
-constexpr std::array<std::pair<const char*, const char*>, 23> kKeys = {{
+constexpr std::array<std::pair<const char*, const char*>, 24> kKeys = {{
     {N_("W A S D, or the arrows"), N_("Walk")},
     {N_("Shift"), N_("Run")},
     {N_("Space"), N_("Swing what you hold")},
@@ -49,6 +49,7 @@ constexpr std::array<std::pair<const char*, const char*>, 23> kKeys = {{
     {"G", N_("Your guild")},
     {"K", N_("Crafting")},
     {"P", N_("Your skills")},
+    {"Y", N_("Your party")},
     {"H", N_("Help")},
     {"O", N_("Settings")},
     {"Z", N_("Photo mode, the world without the interface")},
@@ -392,6 +393,7 @@ void Menu::BuildButtons(const OpenWindows& windows, const Box& place) {
   if (BarButton("##menu", ICON_FA_BARS, open_ || settings_, "Menu (Escape)")) {
     open_ = !open_;
   }
+  FadeWhenLeftAlone();
   ImGui::End();
   ImGui::PopStyleVar(2);
 }

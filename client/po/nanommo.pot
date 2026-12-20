@@ -1203,6 +1203,10 @@ msgid "Your skills"
 msgstr ""
 
 #: client/ui/menu.cc
+msgid "Your party"
+msgstr ""
+
+#: client/ui/menu.cc
 msgid "Settings"
 msgstr ""
 

@@ -468,6 +468,7 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
     }
     ImGui::PopID();
   }
+  FadeWhenLeftAlone();
   ImGui::End();
   return used;
 }

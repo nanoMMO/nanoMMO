@@ -27,7 +27,7 @@ class Falls {
   /// In metres a second, how fast the stream leaves the lip, which with the
   /// pull of the ground sets the curve it falls in, wide enough to round the
   /// bend over the lip and short of the mouth of the notch it falls down.
-  static constexpr float kLeaving = 2.4f;
+  static constexpr float kLeaving = 2.0f;
 
   Falls(const Terrain& terrain, const Look& look);
   ~Falls();

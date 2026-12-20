@@ -149,6 +149,7 @@ bool PlayerFrame::Draw(const std::vector<Figure>& figures,
   }
   const bool clicked =
       ImGui::IsWindowHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
+  FadeWhenLeftAlone();
   ImGui::End();
   return clicked;
 }
@@ -207,6 +208,7 @@ bool DrawTargetFrame(const std::vector<Figure>& figures, uint32_t target,
   ImGui::SetCursorScreenPos(ImGui::GetWindowPos());
   const bool clicked =
       ImGui::InvisibleButton("##frame", ImGui::GetWindowSize());
+  FadeWhenLeftAlone();
   ImGui::End();
   return clicked;
 }

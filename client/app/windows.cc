@@ -90,6 +90,9 @@ void Windows::Keys() {
   if (IsKeyPressed(KEY_H)) {
     help.Toggle();
   }
+  if (IsKeyPressed(KEY_Y)) {
+    party.Toggle();
+  }
   if (IsKeyPressed(KEY_T)) {
     quest_log.Toggle();
   }

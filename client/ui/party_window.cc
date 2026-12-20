@@ -92,14 +92,17 @@ std::optional<protocol::PartyAction> PartyWindow::Build(
       others.push_back(&member);
     }
   }
-  if (!rows || others.empty()) {
+  if (party.members_size() > members_) {
+    visible_ = true;
+  }
+  members_ = party.members_size();
+  if (!rows || others.empty() || !visible_) {
     return action;
   }
-  ImGui::SetNextWindowPos({corner.x, corner.y}, ImGuiCond_Always);
-  BeginPanel("Party", nullptr,
-             ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
-                 ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoNav |
-                 ImGuiWindowFlags_NoFocusOnAppearing |
+  ImGui::SetNextWindowPos({corner.x, corner.y}, ImGuiCond_FirstUseEver);
+  BeginPanel("Party", &visible_,
+             ImGuiWindowFlags_NoResize | ImGuiWindowFlags_AlwaysAutoResize |
+                 ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoFocusOnAppearing |
                  ImGuiWindowFlags_NoSavedSettings |
                  ImGuiWindowFlags_NoBringToFrontOnFocus,
              0.92f);

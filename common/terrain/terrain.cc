@@ -160,7 +160,7 @@ std::pair<float, float> FromRoute(const std::vector<Place>& route, float x,
 constexpr float kFace = 2.5f;
 constexpr float kPoolBed = -1.8f;
 constexpr float kPoolBeach = 0.4f;
-constexpr float kStreamBed = 0.6f;
+constexpr float kStreamBed = 0.4f;
 // In metres, how much wider than the stream the notch it falls down is on
 // each side, and how far its walls take to rise to the hill's top, which hide
 // the edges of the falling stream from the sides. Over the last metres before
@@ -168,8 +168,8 @@ constexpr float kStreamBed = 0.6f;
 // lip.
 constexpr float kNotchGap = 2.0f;
 constexpr float kNotchWall = 1.0f;
-constexpr float kGorge = 6.0f;
-constexpr float kGorgeBed = 1.6f;
+constexpr float kGorge = 5.0f;
+constexpr float kGorgeBed = 0.9f;
 
 // The ground as a fall shapes it, lifted to the hill it falls from, flat on
 // top but for its stream's bed, with a cliff in front, a notch cut back into

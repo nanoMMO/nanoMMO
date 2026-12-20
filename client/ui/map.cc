@@ -550,6 +550,7 @@ bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
   }
   const bool map = ImGui::IsItemHovered() &&
                    ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
+  FadeWhenLeftAlone();
   ImGui::End();
   return map;
 }

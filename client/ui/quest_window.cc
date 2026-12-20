@@ -369,6 +369,7 @@ bool DrawQuestTracker(const Content& content, const protocol::Quests& yours,
   if (ImGui::IsItemHovered()) {
     ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
   }
+  FadeWhenLeftAlone();
   ImGui::End();
   ImGui::PopStyleVar();
   return clicked;

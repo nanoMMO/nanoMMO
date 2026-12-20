@@ -165,6 +165,7 @@ On a computer these keys play it, and Help (H) lists them in the game too.
 | G | The guild |
 | K | Crafting |
 | P | Skills, which are dragged from there onto the hotbar |
+| Y | The party, once closed |
 | H | Help |
 | O | Settings |
 | Z | Photo mode, which hides the interface and shows the world alone, and Z again brings it back |

@@ -7,6 +7,27 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.51 (2026-12-20)
+
+Falls drop down a notch cut into their cliff, the town in the Meadows grows, and the windows of the
+interface fade when they're left alone ([Falls](docs/island.md#falls),
+[The interface](docs/graphics.md#the-interface)). The ground of the lands changes with the falls and
+the town, which the client and the servers build from the same code, so both need this version.
+
+- A fall drops down a notch cut 2.5 m back into its cliff, 2 m wider than its stream on each side,
+  whose walls hide the edges of the falling water from the sides. Its stream runs in a bed 0.4 m
+  under the hill's top, which sinks into a gorge 0.9 m deep over the last 5 m before the lip, with
+  the water a little over the middle of the bed and its edges under the banks, and it leaves the lip
+  at 2 m a second.
+- The palisade of the Meadows stands about 28 m out, where it stood 22 m out, bulging a little under
+  a fifth further out or in, with the buildings and campfires a third further from the square. The
+  clearing of the Meadows reaches 33 m, which keeps trees out of the town, and its lake, 26 m across,
+  lies 52 m out.
+- The party panel moves where its title is dragged, and its close button hides it until Y, or until
+  someone joins.
+- Panels, the hotbar, the frames, the minimap, the quest tracker and the menu buttons fade to half
+  after 3 s left alone, and come back when the mouse is over them or something in them is in use.
+
 ## 0.118.50 (2026-12-19)
 
 Players say lines to the players around them, which also show in speech bubbles over their heads,

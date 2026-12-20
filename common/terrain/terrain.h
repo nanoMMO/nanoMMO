@@ -207,7 +207,7 @@ struct Channel {
 struct Fall {
   /// In metres, how far back into the cliff the notch the stream falls down
   /// is cut, behind where its lip stands.
-  static constexpr float kNotch = 4.0f;
+  static constexpr float kNotch = 2.5f;
 
   /// Where the middle of its cliff's edge is, and the way it falls, in
   /// radians clockwise from north.

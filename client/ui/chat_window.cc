@@ -680,6 +680,7 @@ std::optional<std::string> ChatWindow::Build(
           {badge.x - count_extent.x / 2.0f, badge.y - count_extent.y / 2.0f},
           colors::kNight, count.c_str());
     }
+    FadeWhenLeftAlone();
     ImGui::End();
     if (clicked || enter) {
       open_ = true;
