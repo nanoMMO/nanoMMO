@@ -43,6 +43,8 @@ struct Fonts {
   ImFont* text = nullptr;
   ImFont* bold = nullptr;
   ImFont* title = nullptr;
+  /// Cinzel Decorative's black, for the proclamations.
+  ImFont* proclamation = nullptr;
 };
 const Fonts& GetFonts();
 

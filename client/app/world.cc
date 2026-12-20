@@ -127,6 +127,7 @@ void App::Arrive(Link& connection) {
         renderer_.Overhead(static_cast<int>(2.0f * terrain_->half_size()) *
                            LandMap::kPixelsPerMetre));
     std::cout << "nanommo client: in the " << Lands()[land_].name << '\n';
+    arrival_due_ = true;
     // What we picked, and where we walked to, were the last land's.
     LetGo();
     destination_.reset();

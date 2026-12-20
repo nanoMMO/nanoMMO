@@ -32,7 +32,7 @@ add_library(nanommo_client_core
   scenery/gate.cc scenery/standards.cc scenery/towers.cc figures/spiders.cc scenery/campfires.cc scenery/palisade.cc scenery/stone_wall.cc
   scenery/buildings.cc scenery/shapes.cc scenery/firs.cc
   scenery/lobby.cc
-  render/loading.cc ui/death_screen.cc render/cube.cc render/cursor.cc ui/map.cc
+  render/loading.cc ui/death_screen.cc ui/proclamation.cc render/cube.cc render/cursor.cc ui/map.cc
   ui/theme.cc i18n/translations.cc ui/compass.cc net/predicted_bag.cc
 )
 protobuf_generate(TARGET nanommo_client_core

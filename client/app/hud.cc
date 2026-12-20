@@ -5,15 +5,18 @@
 #include <imgui.h>
 #include <raylib.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <optional>
 #include <vector>
 
+#include "absl/strings/substitute.h"
 #include "client/app/app.h"
 #include "client/figures/bubbles.h"
 #include "client/figures/combat_text.h"
 #include "client/figures/nameplates.h"
 #include "client/i18n/names.h"
+#include "client/i18n/translations.h"
 #include "client/platform/input.h"
 #include "client/platform/touch.h"
 #include "client/ui/battle_board.h"
@@ -26,6 +29,29 @@
 #include "common/terrain/lands.h"
 
 namespace nanommo {
+
+void App::Proclaim() {
+  const double now = ImGui::GetTime();
+  if (arrival_due_ && !loading_.covering()) {
+    arrival_due_ = false;
+    proclamation_.Proclaim(
+        absl::Substitute(Tr("The $0"), LandName(Lands()[land_].name)),
+        session_.world_name(), Proclamation::Tone::kPlace, now);
+  }
+  const auto you = std::ranges::find_if(renderer_.figures(), &Figure::you);
+  // Our level comes with our name, once a second, and a character we've just
+  // become starts at the level they have.
+  if (you != renderer_.figures().end() && you->level > 0) {
+    if (you->id != level_of_) {
+      level_of_ = you->id;
+    } else if (you->level > level_seen_) {
+      proclamation_.Proclaim(absl::Substitute(Tr("Level $0"), you->level),
+                             you->name, Proclamation::Tone::kLevel, now);
+    }
+    level_seen_ = you->level;
+  }
+  proclamation_.Draw(now);
+}
 
 void App::DrawHud(Link& connection, const Terrain& terrain) {
   const Layout& layout = now_.layout;
@@ -64,6 +90,7 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
                              now_.standards),
                 layout.compass);
   }
+  Proclaim();
   if (player_frame_.Draw(renderer_.figures(), world, layout.player_frame.min)) {
     windows_.character.Toggle();
   }

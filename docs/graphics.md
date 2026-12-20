@@ -29,8 +29,8 @@ Quaternius's skeleton in 0.116.8.
 | Panels, buttons, map and compass | `client/ui/theme.cc`, `map.cc`, `compass.cc` | Paths drawn through ImGui ([The interface](#the-interface)) |
 | Skill sounds and footsteps | `client/sound/synth.cc`, `foley.cc` | [Sound effects](#sound-effects) |
 
-The files that remain from outside the code are the interface's fonts (Alegreya Sans and Cinzel,
-under the SIL Open Font License), Font Awesome's icons, which rlImGui carries, and the Pixabay
+The files that remain from outside the code are the interface's fonts (Alegreya Sans, Cinzel and
+Cinzel Decorative, under the SIL Open Font License), Font Awesome's icons, which rlImGui carries, and the Pixabay
 recordings of the music and the weather's sounds ([Music](#music), [The weather's sounds](#the-weathers-sounds)).
 
 ## Characters
@@ -395,6 +395,15 @@ Alegreya Sans. Letters Cinzel lacks, such as ș, ț and ă, come from Alegreya S
   typed in, brings it back at once, and a window that opens starts whole.
   `FadeWhenLeftAlone` thins the alpha of each vertex the window and the windows inside it drew,
   which covers our own drawing as well as ImGui's, and the login screens stay whole.
+- A proclamation (`client/ui/proclamation.cc`) is a title across the screen in Cinzel Decorative
+  Black, which shows the land on arriving (with the world's name under it), "Level 5" on reaching a
+  level (with the character's name), and "Carpe diem" on dying, held while the player is dead. Its
+  letters rise in 0.055 s apart (`kStagger`) over 0.5 s each (`kRise`) above a dark band, while a
+  rule with a diamond in the middle and a curl at each end draws itself out under them. Once the
+  letters are in, a gleam whitens them in a slanted band that crosses left to right in 1.1 s, and
+  the whole holds for 2.6 s (`kHold`), then drifts up and fades over 0.9 s (`kFade`). The land is
+  proclaimed once the loading screen starts to lift, and the level when the one sent with our name
+  goes up.
 - Escape closes the topmost window (settings, menu, map, help, quests, another player's window, bag,
   crafting, guild, character), then drops the picked target, then opens the menu. O toggles the
   settings (Interface, Sound, Graphics, Keys), and H the help, whose keys page comes from the

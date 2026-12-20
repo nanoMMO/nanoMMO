@@ -7,6 +7,24 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.54 (2026-12-20)
+
+The land a player arrives in, a level they reach and the words of a death are proclaimed across the
+screen in Cinzel Decorative, while guards keep the gates of the Meadows, the merchant stands at the
+market stall and the heralds round the watchtower ([The interface](docs/graphics.md#the-interface),
+[NPCs](docs/npcs.md)). The NPCs file changes, which the client hash covers, so the client and the
+servers need this version together.
+
+- A proclamation's letters rise in one after another over a dark band, a rule with curled ends draws
+  itself out under them, and a gleam crosses them before the whole drifts up and fades. "The
+  Meadows" comes with the world's name under it once the loading screen lifts, "Level 5" with the
+  character's name, and "Carpe diem" stays while the player is dead.
+- Two gate guards, a new kind of NPC with a halberd, stand 2.5 m inside the palisade either side of
+  each of the four ways in, facing out along the road, with a line to say when clicked.
+- The merchant stands behind the market stall, facing over its counter, and the three heralds stand
+  round the open watchtower at the north-west of the town, facing the square.
+- An NPC that teaches nothing and gives no quests opens a window with its lines.
+
 ## 0.118.53 (2026-12-20)
 
 Trees come in species and wear decorations, which the world file names once and uses by name

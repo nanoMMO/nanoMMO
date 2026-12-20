@@ -20,10 +20,19 @@ constexpr float kLongestFrame = 1.0f / 30.0f;
 // In points, how wide Respawn is.
 constexpr float kButtonWidth = 260.0f;
 
+// How far down the screen the middle of the words is, as a share of its
+// height.
+constexpr float kWordsAt = 0.4f;
+
 }  // namespace
 
 void DeathScreen::Update(float seconds, bool dead) {
   const float time = std::min(seconds, kLongestFrame);
+  clock_ += seconds;
+  if (dead && !was_dead_) {
+    words_.Proclaim(Tr("Carpe diem"), "", Proclamation::Tone::kDeath, clock_);
+  }
+  words_.Hold(dead, clock_);
   if (dead) {
     dark_ = std::min(dark_ + time * kDim / kDarken, kDim);
   } else if (was_dead_) {
@@ -41,6 +50,8 @@ bool DeathScreen::Build(bool dead, uint32_t wait_ms) const {
         {0.0f, 0.0f}, ImGui::GetIO().DisplaySize,
         IM_COL32(0, 0, 0, static_cast<int>(dark_ * 255.0f)));
   }
+  // Fading as they come back.
+  words_.Draw(clock_, kWordsAt);
   if (!dead) {
     return false;
   }
@@ -54,17 +65,8 @@ bool DeathScreen::Build(bool dead, uint32_t wait_ms) const {
                                 clear, red);
   draw->AddRectFilledMultiColor({screen.x - edge, 0.0f}, screen, clear, red,
                                 red, clear);
-  ImFont* title = GetFonts().title;
-  const char* words = Tr("Carpe diem");
-  const float size = Ui(72.0f);
-  const ImVec2 extent = title->CalcTextSizeA(size, FLT_MAX, 0.0f, words);
-  const float gap = Ui(30.0f);
-  // The words and Respawn under them, together in the middle of the screen.
-  const float top = (screen.y - extent.y - gap - Ui(kButtonHeight)) / 2.0f;
-  DrawGradientText(draw, title, size, {(screen.x - extent.x) / 2.0f, top},
-                   IM_COL32(255, 120, 100, 255), colors::kCrimson, words);
-
-  ImGui::SetNextWindowPos({screen.x / 2.0f, top + extent.y + gap},
+  // Respawn under the words and their rule.
+  ImGui::SetNextWindowPos({screen.x / 2.0f, screen.y * kWordsAt + Ui(110.0f)},
                           ImGuiCond_Always, {0.5f, 0.0f});
   ImGui::Begin("Dead", nullptr,
                ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground |

@@ -35,6 +35,7 @@
 #include "client/ui/layout.h"
 #include "client/ui/login_screen.h"
 #include "client/ui/player_frame.h"
+#include "client/ui/proclamation.h"
 #include "client/ui/settings.h"
 #include "common/content/content.h"
 #include "common/protocol/nanommo.pb.h"
@@ -103,6 +104,9 @@ class App {
 
   // hud.cc
   void DrawHud(Link& connection, const Terrain& terrain);
+  // The land we've come to, once the cover's off it, or a level we've
+  // reached, across the screen.
+  void Proclaim();
 
   const Args args_;
   Window& window_;
@@ -131,6 +135,13 @@ class App {
   Bubbles bubbles_;
   Loading loading_;
   DeathScreen death_screen_;
+  // The land arrived in, once the cover's off, and a level reached.
+  Proclamation proclamation_;
+  bool arrival_due_ = false;
+  // Our character, by id, and the level last seen of them, which a higher
+  // one proclaims.
+  uint32_t level_of_ = 0;
+  int level_seen_ = 0;
   Session session_;
 
   std::optional<Terrain> terrain_;

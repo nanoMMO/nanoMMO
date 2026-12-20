@@ -3,11 +3,14 @@
 
 #include <cstdint>
 
+#include "client/ui/proclamation.h"
+
 namespace nanommo {
 
-/// What a dead player sees, a darkened world with a countdown, then a click to
-/// come back. The screen fades in from dark as they return in the middle of the
-/// land, hiding the jump.
+/// What a dead player sees, a darkened world under "Carpe diem" proclaimed
+/// and held while they're dead, with a countdown, then a click to come back.
+/// The screen fades in from dark as they return in the middle of the land,
+/// hiding the jump.
 class DeathScreen {
  public:
   /// How dark the world gets while they're dead, from 0 to 1.
@@ -30,6 +33,9 @@ class DeathScreen {
  private:
   float dark_ = 0.0f;
   bool was_dead_ = false;
+  // In seconds, the frames' time added up, which the words go by.
+  double clock_ = 0.0;
+  Proclamation words_;
 };
 
 }  // namespace nanommo

@@ -71,7 +71,8 @@ ImU32 Faded(ImU32 color, float share) {
 const Fonts& GetFonts() {
   static Fonts fallback;
   if (fonts.text == nullptr) {
-    fallback.text = fallback.bold = fallback.title = ImGui::GetFont();
+    fallback.text = fallback.bold = fallback.title = fallback.proclamation =
+        ImGui::GetFont();
     return fallback;
   }
   return fonts;
@@ -86,6 +87,14 @@ void LoadFonts(const std::string& folder) {
     AddFont(folder, "AlegreyaSans-Bold.ttf", true);
   }
   fonts.title = OrDefault(fonts.title);
+  // The flourished capitals of the proclamations, with the same letters from
+  // Alegreya Sans's bold where it has none.
+  fonts.proclamation = AddFont(folder, "CinzelDecorative-Black.ttf");
+  if (fonts.proclamation != nullptr) {
+    AddFont(folder, "AlegreyaSans-Bold.ttf", true);
+  }
+  fonts.proclamation =
+      fonts.proclamation != nullptr ? fonts.proclamation : fonts.title;
   // Last, as rlImGui merges Font Awesome's icons into the last font added.
   fonts.text = OrDefault(AddFont(folder, "AlegreyaSans-Medium.ttf"));
   ImGui::GetIO().FontDefault = fonts.text;
