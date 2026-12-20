@@ -107,6 +107,8 @@ class App {
   // The land we've come to, once the cover's off it, or a level we've
   // reached, across the screen.
   void Proclaim();
+  /// The pin of a mark from the chat, while it's on this land and unreached.
+  std::optional<Vector3> Pin();
 
   const Args args_;
   Window& window_;
@@ -169,6 +171,9 @@ class App {
   // Where we asked to walk to by ourselves, and for how long we have.
   std::optional<Vector3> destination_;
   float walking_for_ = 0.0f;
+  // The place of a mark clicked in the chat, which the maps and the compass
+  // show until the player reaches it or clicks the mark again.
+  std::optional<protocol::Mark> pin_;
   int nearby_ = 0;
 
   Now now_;

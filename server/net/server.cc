@@ -341,13 +341,13 @@ void Server::Accept() {
             land->UseSkill(*id, input.skill());
           }
           if (!input.say().empty()) {
-            Say(*id, input.say(), input.link());
+            Say(*id, input.say(), input.link(), input.mark());
           }
           if (input.has_whisper()) {
-            Whisper(*id, input.whisper(), input.link());
+            Whisper(*id, input.whisper(), input.link(), input.mark());
           }
           if (!input.nearby().empty()) {
-            SayNearby(*id, input.nearby(), input.link());
+            SayNearby(*id, input.nearby(), input.link(), input.mark());
           }
           if (input.emote() != 0) {
             Emote(*id, input.emote());
@@ -422,7 +422,7 @@ void Server::Accept() {
             Item(*id, input.item());
           }
           if (input.has_guild()) {
-            Guild(*id, input.guild(), input.link());
+            Guild(*id, input.guild(), input.link(), input.mark());
           }
           if (input.has_party()) {
             ActInParty(*id, input.party());
@@ -635,8 +635,8 @@ void Server::Leave(uint32_t id) {
   udp_clients_.erase(id);
 }
 
-void Server::Say(uint32_t id, const std::string& text,
-                 const items::Stack& link) {
+void Server::Say(uint32_t id, const std::string& text, const items::Stack& link,
+                 bool mark) {
   if (Muted(id)) {
     return;
   }
@@ -658,11 +658,14 @@ void Server::Say(uint32_t id, const std::string& text,
   if (linked->item() != 0) {
     *line->mutable_item() = *linked;
   }
+  if (mark) {
+    Mark(id, *line);
+  }
   std::cout << line->name() << ": " << line->text() << std::endl;
 }
 
 void Server::Whisper(uint32_t id, const protocol::Whisper& whisper,
-                     const items::Stack& link) {
+                     const items::Stack& link, bool mark) {
   if (Muted(id)) {
     return;
   }
@@ -695,6 +698,9 @@ void Server::Whisper(uint32_t id, const protocol::Whisper& whisper,
   if (linked->item() != 0) {
     *line->mutable_item() = *linked;
   }
+  if (mark) {
+    Mark(id, *line);
+  }
   sessions_.at(heard)->Send(Frame(said));
   // The one who whispered gets the line back with who it went to.
   line->set_to(to);
@@ -704,7 +710,7 @@ void Server::Whisper(uint32_t id, const protocol::Whisper& whisper,
 }
 
 void Server::SayNearby(uint32_t id, const std::string& text,
-                       const items::Stack& link) {
+                       const items::Stack& link, bool mark) {
   if (Muted(id)) {
     return;
   }
@@ -728,8 +734,19 @@ void Server::SayNearby(uint32_t id, const std::string& text,
   if (linked->item() != 0) {
     *line->mutable_item() = *linked;
   }
+  if (mark) {
+    Mark(id, *line);
+  }
   std::cout << "(nearby) " << line->name() << ": " << line->text() << std::endl;
   SendNearby(id, said);
+}
+
+void Server::Mark(uint32_t id, protocol::Chat& line) {
+  const Player& player = WorldOf(id)->players().at(id);
+  protocol::Mark* mark = line.mutable_mark();
+  mark->set_land(static_cast<uint32_t>(player.land));
+  mark->set_x(player.x.metres());
+  mark->set_z(player.z.metres());
 }
 
 void Server::Emote(uint32_t id, uint32_t emote) {
@@ -1456,14 +1473,14 @@ void Server::Fish(uint32_t id, const protocol::FishAction& action) {
 }
 
 void Server::Guild(uint32_t id, const protocol::GuildAction& action,
-                   const items::Stack& link) {
+                   const items::Stack& link, bool mark) {
   // Like the bag, so that the next instance reads the guild as it'll stay.
   if (handing_over_) {
     return;
   }
   // A line of chat has the chat's own limit, and doesn't touch MySQL.
   if (action.has_say()) {
-    GuildSay(id, action.say(), link);
+    GuildSay(id, action.say(), link, mark);
     return;
   }
   if (!limits_.at(id).guild.Take(std::chrono::steady_clock::now())) {
@@ -1920,7 +1937,7 @@ const War* Server::WarOf(uint32_t guild) const {
 }
 
 void Server::GuildSay(uint32_t id, const std::string& text,
-                      const items::Stack& link) {
+                      const items::Stack& link, bool mark) {
   const auto member = members_.find(id);
   if (member == members_.end()) {
     Notify(id, Msg("You're in no guild."));
@@ -1948,6 +1965,9 @@ void Server::GuildSay(uint32_t id, const std::string& text,
   line->set_channel(protocol::CHANNEL_GUILD);
   if (linked->item() != 0) {
     *line->mutable_item() = *linked;
+  }
+  if (mark) {
+    Mark(id, *line);
   }
   std::cout << "[" << member->second.name << "] " << line->name() << ": "
             << line->text() << std::endl;

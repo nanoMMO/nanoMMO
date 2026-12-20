@@ -164,6 +164,7 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
           connection.chat(), content, layout.chat, layout.chat_button)) {
     protocol::Input say = sent;
     const std::optional<items::Stack> linked = chat.TakeLink(*line);
+    say.set_mark(chat.TakeMark(*line));
     // A command the game doesn't know brings up the ones it does, and stays
     // out of the chat.
     if (const std::optional<uint32_t> emote =

@@ -22,6 +22,8 @@ inline constexpr ImU32 kFlame = IM_COL32(255, 160, 74, 255);
 inline constexpr ImU32 kGold = IM_COL32(255, 211, 77, 255);
 inline constexpr ImU32 kGoldLight = IM_COL32(255, 243, 196, 255);
 inline constexpr ImU32 kGoldDark = IM_COL32(201, 138, 18, 255);
+// A pin a mark in the chat puts on the map, and the mark's link, sky blue.
+inline constexpr ImU32 kPin = IM_COL32(110, 190, 255, 255);
 /// The trim round every panel: gold gone dark with age.
 inline constexpr ImU32 kBrass = IM_COL32(138, 98, 38, 255);
 inline constexpr ImU32 kPaper = IM_COL32(243, 233, 220, 255);

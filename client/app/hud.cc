@@ -6,8 +6,10 @@
 #include <raylib.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <optional>
+#include <utility>
 #include <vector>
 
 #include "absl/strings/substitute.h"
@@ -84,10 +86,14 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
     respawn.set_respawn(true);
     connection.Send(respawn);
   }
+  const std::optional<Vector3> pin = Pin();
+  windows_.land_map.set_pin(
+      pin ? std::optional<Place>(Place{.x = pin->x, .z = pin->z})
+          : std::nullopt);
   if (layout.compass_shown) {
     DrawCompass(Heading(renderer_.camera()),
                 CompassMarks(renderer_.figures(), land_, target_, destination_,
-                             now_.standards),
+                             now_.standards, pin),
                 layout.compass);
   }
   Proclaim();
@@ -171,6 +177,47 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
       place && terrain.Walkable(place->x, place->z)) {
     WalkTo(connection, terrain, place->x, place->z);
   }
+  // /loc, or a click on where you stand under the map, puts it in the line.
+  const bool share = land_map.TakeShare();
+  if (windows_.chat.TakeMarkAsked() || share) {
+    if (const auto you =
+            std::ranges::find_if(renderer_.figures(), &Figure::you);
+        you != renderer_.figures().end()) {
+      protocol::Mark here;
+      here.set_land(static_cast<uint32_t>(land_));
+      here.set_x(you->position.x);
+      here.set_z(you->position.z);
+      windows_.chat.Mark(here);
+    }
+  }
+}
+
+std::optional<Vector3> App::Pin() {
+  // A mark clicked in the chat pins its place, and opens the map on it, while
+  // a second click on it takes the pin away.
+  if (std::optional<protocol::Mark> clicked = windows_.chat.TakePin()) {
+    const bool again =
+        pin_ && pin_->SerializeAsString() == clicked->SerializeAsString();
+    pin_.reset();
+    if (!again) {
+      pin_ = *std::move(clicked);
+      windows_.map_open =
+          windows_.map_open || static_cast<int>(pin_->land()) == land_;
+    }
+  }
+  if (!pin_ || static_cast<int>(pin_->land()) != land_) {
+    return std::nullopt;
+  }
+  const Vector3 at{pin_->x(), 0.0f, pin_->z()};
+  // Reached, as a walk is.
+  constexpr float kReached = 4.0f;
+  if (const auto you = std::ranges::find_if(renderer_.figures(), &Figure::you);
+      you != renderer_.figures().end() &&
+      std::hypot(you->position.x - at.x, you->position.z - at.z) < kReached) {
+    pin_.reset();
+    return std::nullopt;
+  }
+  return at;
 }
 
 }  // namespace nanommo

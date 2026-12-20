@@ -165,6 +165,9 @@ message Input {
   // Dice for the server to roll, from 1 to this, which the players nearby
   // read. Sent once, like a line.
   uint32 roll = 50;
+  // Whether the line marks where the player stands where its text has {},
+  // which the server fills in from their land and place.
+  bool mark = 51;
 }
 
 // Keeps the player of that name, playing here, from talking for so many
@@ -474,6 +477,17 @@ message Chat {
   // its serial, which the client names in its player's language where the
   // text has [].
   items.Stack item = 7;
+  // Where the player stood when they said the line, which the client shows as
+  // a link to a pin on the map where the text has {}.
+  Mark mark = 8;
+}
+
+// A place in a land: the land by its place in the world's list, and east and
+// south in metres, as the map has them in its corner.
+message Mark {
+  uint32 land = 1;
+  float x = 2;
+  float z = 3;
 }
 
 // Where a player goes when their world's instance hands its players over to

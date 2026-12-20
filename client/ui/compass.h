@@ -29,7 +29,15 @@ std::optional<float> CompassAt(float heading, float bearing, float span);
 
 /// Something the compass shows the way to.
 struct CompassMark {
-  enum class Kind { kTarget, kQuest, kTurnIn, kGate, kDestination, kStandard };
+  enum class Kind {
+    kTarget,
+    kQuest,
+    kTurnIn,
+    kGate,
+    kDestination,
+    kStandard,
+    kPin
+  };
   Kind kind = Kind::kTarget;
   float bearing = 0.0f;
   /// In metres.
@@ -39,11 +47,13 @@ struct CompassMark {
 
 /// What the compass points to from you, such as the monster you picked, NPCs
 /// with a quest for you, gates in the sky of the land they lead to, standards
-/// in their holder's colour and where you're walking to.
+/// in their holder's colour, where you're walking to and a pin from a mark in
+/// the chat.
 std::vector<CompassMark> CompassMarks(
     const std::vector<Figure>& figures, int land, uint32_t target,
     std::optional<Vector3> destination,
-    const std::vector<Banner>& standards = {});
+    const std::vector<Banner>& standards = {},
+    std::optional<Vector3> pin = std::nullopt);
 
 /// The compass along the top of the screen, showing the half of the world ahead
 /// of the camera. The picked monster and quests stay pinned to its ends while

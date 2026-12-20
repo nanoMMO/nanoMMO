@@ -349,6 +349,10 @@ msgid "Shift and a click on an item in your bag puts it in the line."
 msgstr "Un clic cu Shift pe un obiect din rucsac îl pune în mesaj."
 
 #: client/ui/chat_window.cc
+msgid "/loc, or a click on where you stand under the map, puts your place in the line, and a click on a place in the chat pins it on the map."
+msgstr "/loc, sau un clic pe locul de sub hartă, pune locul personajului în rând, iar un clic pe un loc din chat îl fixează pe hartă."
+
+#: client/ui/chat_window.cc
 msgid "/help shows these again."
 msgstr "/help arată din nou aceste rânduri."
 
@@ -415,6 +419,14 @@ msgstr "/ban și un nume blochează contul acelui jucător."
 #: client/ui/chat_window.cc
 msgid "/unban and a name lets that player's account in again."
 msgstr "/unban și un nume deblochează contul acelui jucător."
+
+#: client/ui/chat_window.cc
+msgid "Pin it on the map"
+msgstr "Fixare pe hartă"
+
+#: client/ui/chat_window.cc
+msgid "somewhere"
+msgstr "undeva"
 
 #: client/ui/chat_window.cc
 msgid "Chat (Enter)"
@@ -1127,6 +1139,10 @@ msgstr "La întâmplare"
 #: client/ui/login_screen.cc
 msgid "Create"
 msgstr "Creare"
+
+#: client/ui/map.cc
+msgid "Share where you stand in the chat"
+msgstr "Locul personajului, trimis în chat"
 
 #: client/ui/menu.cc
 msgid "W A S D, or the arrows"

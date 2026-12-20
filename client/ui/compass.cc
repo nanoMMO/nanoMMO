@@ -117,6 +117,10 @@ void DrawMark(ImDrawList* draw, const CompassMark& mark, ImVec2 at,
                       Ui(4.5f));
       draw->AddCircle(at, Ui(6.5f), Faded(mark.color, alpha), 0, Ui(2.5f));
       break;
+    case CompassMark::Kind::kPin:
+      DrawCentred(draw, fonts.text, Ui(15.0f), at, Faded(mark.color, alpha),
+                  ICON_FA_MAP_PIN);
+      break;
     case CompassMark::Kind::kDestination:
       DrawCentred(draw, fonts.text, Ui(15.0f), at, Faded(mark.color, alpha),
                   ICON_FA_LOCATION_DOT);
@@ -152,7 +156,8 @@ std::optional<float> CompassAt(float heading, float bearing, float span) {
 std::vector<CompassMark> CompassMarks(const std::vector<Figure>& figures,
                                       int land, uint32_t target,
                                       std::optional<Vector3> destination,
-                                      const std::vector<Banner>& standards) {
+                                      const std::vector<Banner>& standards,
+                                      std::optional<Vector3> pin) {
   const auto you = std::ranges::find_if(figures, &Figure::you);
   if (you == figures.end()) {
     return {};
@@ -184,6 +189,9 @@ std::vector<CompassMark> CompassMarks(const std::vector<Figure>& figures,
   }
   if (destination) {
     add(CompassMark::Kind::kDestination, *destination, colors::kGoldLight);
+  }
+  if (pin) {
+    add(CompassMark::Kind::kPin, *pin, colors::kPin);
   }
   // Last, so that it's drawn over the rest.
   for (const Figure& figure : figures) {
@@ -289,7 +297,8 @@ void DrawCompass(float heading, const std::vector<CompassMark>& marks,
     const std::optional<float> at = CompassAt(heading, mark.bearing, kSpan);
     const bool kept = mark.kind == CompassMark::Kind::kTarget ||
                       mark.kind == CompassMark::Kind::kQuest ||
-                      mark.kind == CompassMark::Kind::kTurnIn;
+                      mark.kind == CompassMark::Kind::kTurnIn ||
+                      mark.kind == CompassMark::Kind::kPin;
     if (!at && !kept) {
       continue;
     }

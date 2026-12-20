@@ -266,3 +266,32 @@ TEST(ChatWindow, TabFinishesACommandOrAName) {
   EXPECT_EQ(nanommo::Completed("hi zed", commands, names), "hi zed");
   EXPECT_EQ(nanommo::Completed("hi ", commands, names), "hi ");
 }
+
+TEST(ChatWindow, NamesThePlaceALineMarksWhereItsTextHasBraces) {
+  nanommo::protocol::Mark mark;
+  mark.set_land(0);
+  mark.set_x(12.4f);
+  mark.set_z(-39.6f);
+  EXPECT_EQ(nanommo::MarkName(mark), "[Meadows 12, -40]");
+  EXPECT_EQ(nanommo::MarkedText("meet at {} soon", mark),
+            "meet at [Meadows 12, -40] soon");
+  EXPECT_EQ(nanommo::MarkedText("here", mark), "here [Meadows 12, -40]");
+  mark.set_land(9999);
+  EXPECT_EQ(nanommo::MarkName(mark), "[somewhere 12, -40]");
+}
+
+TEST(ChatWindow, SendsTheMarkInTheFieldAsBraces) {
+  nanommo::ChatWindow chat;
+  nanommo::protocol::Mark here;
+  here.set_x(3.0f);
+  here.set_z(4.0f);
+  chat.Mark(here);
+  std::string line = "come to [Meadows 3, 4] now";
+  EXPECT_TRUE(chat.TakeMark(line));
+  EXPECT_EQ(line, "come to {} now");
+  // Once, and not when the name was taken out of the line.
+  EXPECT_FALSE(chat.TakeMark(line));
+  chat.Mark(here);
+  std::string plain = "come now";
+  EXPECT_FALSE(chat.TakeMark(plain));
+}

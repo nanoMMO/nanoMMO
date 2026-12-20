@@ -47,6 +47,14 @@ std::optional<uint32_t> EmoteLine(
 std::string LinkedText(std::string_view text, const items::Stack& stack,
                        const ItemTable& items);
 
+/// A mark as a line shows it, its land and place in brackets, "[Meadows 12,
+/// -40]", in the language in use.
+std::string MarkName(const protocol::Mark& mark);
+
+/// The text of a line with the place it marks named in brackets where the
+/// text has {}, or at its end when it has none, as a speech bubble shows it.
+std::string MarkedText(std::string_view text, const protocol::Mark& mark);
+
 /// Who a line typed in the chat asks to trade with, by their name, when it
 /// starts with /trade and a space, or nothing, for any other line.
 std::optional<std::string> TradeName(std::string_view typed);
@@ -212,6 +220,23 @@ class ChatWindow {
   /// took the name out of the line before sending it.
   std::optional<items::Stack> TakeLink(std::string& line);
 
+  /// Whether the player typed /loc since this was last asked, which asks for
+  /// Mark with where they stand.
+  bool TakeMarkAsked() { return std::exchange(mark_asked_, false); }
+
+  /// Puts where the player stands in brackets at the end of the field, as
+  /// Link does an item, for the line to mark it.
+  void Mark(const protocol::Mark& here);
+
+  /// Whether the line marks where the player stands, with its name in
+  /// brackets turned into {} for the server to fill, once.
+  bool TakeMark(std::string& line);
+
+  /// The mark of a line the player clicked, to pin on the map, once.
+  std::optional<protocol::Mark> TakePin() {
+    return std::exchange(pin_, std::nullopt);
+  }
+
   /// How many of the lines came after the last one seen while it was open,
   /// with the game's events or without them.
   static std::size_t Unread(const std::deque<protocol::Chat>& lines,
@@ -241,6 +266,9 @@ class ChatWindow {
   // Whether to move to the end of the field once it's focused, which would
   // otherwise have all of its text selected after a link.
   bool to_end_ = false;
+  bool mark_asked_ = false;
+  std::string mark_name_;
+  std::optional<protocol::Mark> pin_;
   FieldHistory history_;
   std::vector<std::string> names_;
   std::vector<std::string> emotes_;

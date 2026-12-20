@@ -214,6 +214,13 @@ void LocalConnection::Send(const protocol::Input& input) {
   if (input.has_link() && (!input.say().empty() || !input.nearby().empty())) {
     *chat_.back().mutable_item() = input.link();
   }
+  if (input.mark() && (!input.say().empty() || !input.nearby().empty())) {
+    const Player& you = world_.players().at(kYou);
+    protocol::Mark* mark = chat_.back().mutable_mark();
+    mark->set_land(static_cast<uint32_t>(you.land));
+    mark->set_x(you.x.metres());
+    mark->set_z(you.z.metres());
+  }
   if (input.has_talk()) {
     Notify(
         Tr("The stories come from a server's storyteller, and there's none "

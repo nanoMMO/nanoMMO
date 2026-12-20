@@ -34,6 +34,7 @@
 #include "client/ui/theme.h"
 #include "common/content/items.h"
 #include "common/protocol/positions.h"
+#include "common/terrain/lands.h"
 #include "extras/IconsFontAwesome6.h"
 
 namespace nanommo {
@@ -52,12 +53,13 @@ constexpr ImVec4 kNearby{1.0f, 1.0f, 1.0f, 1.0f};
 constexpr ImVec4 kEmote{0.62f, 0.62f, 0.62f, 1.0f};
 
 // Where the text of a line has the item it links, which each reader names in
-// their own language.
+// their own language, and the place it marks.
 constexpr std::string_view kLinkMark = "[]";
+constexpr std::string_view kPlaceMark = "{}";
 
 // What /help lists, which stays under the chat's lines until the next line
 // is said, and for a game master, their commands under a heading of their own.
-constexpr std::array<const char*, 15> kHelp = {
+constexpr std::array<const char*, 16> kHelp = {
     N_("/design opens a window to design a skill of your own."),
     N_("/s and a line says it to the players nearby."),
     N_("/wave and the other emotes in the menu show the players nearby what "
@@ -74,6 +76,8 @@ constexpr std::array<const char*, 15> kHelp = {
     N_("/war and a guild's name asks that guild to war."),
     N_("/report, a name and what they did tells the game masters."),
     N_("Shift and a click on an item in your bag puts it in the line."),
+    N_("/loc, or a click on where you stand under the map, puts your place in "
+       "the line, and a click on a place in the chat pins it on the map."),
     N_("/help shows these again."),
 };
 constexpr std::array<const char*, 16> kGameMasterHelp = {
@@ -190,26 +194,78 @@ void Words(std::string_view text, bool spaced) {
 
 // Draws the text of a line after its speaker, with the link to the item where
 // the text has [], or at its end when it has none, in brackets in the colour
-// of its rarity, which shows the tooltip of the bag while the mouse is over it.
-// The words go one at a time, which keeps the name of the item whole and in
-// its place among them.
-void DrawLinked(std::string_view text, const items::Stack& stack,
-                const ItemTable& items) {
-  const std::size_t at = std::min(text.find(kLinkMark), text.size());
-  const std::string_view before = text.substr(0, at);
-  const std::string_view after =
-      text.substr(std::min(at + kLinkMark.size(), text.size()));
-  Words(before, true);
-  ImGui::PushStyleColor(ImGuiCol_Text, RarityColor(items, stack));
-  Piece(Bracketed(items, stack), before.empty() || before.ends_with(' '));
-  ImGui::PopStyleColor();
-  if (ImGui::IsItemHovered()) {
-    StackTooltip(items, stack);
+// of its rarity, which shows the tooltip of the bag while the mouse is over it,
+// and the place it marks where it has {}, likewise, in sky blue, which a click
+// pins on the map. The words go one at a time, which keeps the names whole and
+// in their places among them. Returns the mark when it was clicked.
+std::optional<protocol::Mark> DrawLinked(std::string_view text,
+                                         const protocol::Chat& line,
+                                         const ItemTable& items) {
+  std::string rest(text);
+  if (line.has_item() && !rest.contains(kLinkMark)) {
+    absl::StrAppend(&rest, " ", kLinkMark);
   }
-  Words(after, after.starts_with(' '));
+  if (line.has_mark() && !rest.contains(kPlaceMark)) {
+    absl::StrAppend(&rest, " ", kPlaceMark);
+  }
+  std::optional<protocol::Mark> clicked;
+  std::string_view left = rest;
+  bool spaced = true;
+  while (!left.empty()) {
+    const std::size_t link =
+        line.has_item() ? left.find(kLinkMark) : std::string_view::npos;
+    const std::size_t place =
+        line.has_mark() ? left.find(kPlaceMark) : std::string_view::npos;
+    const std::size_t at = std::min({link, place, left.size()});
+    const std::string_view before = left.substr(0, at);
+    Words(before, spaced);
+    if (at == left.size()) {
+      break;
+    }
+    const bool spaced_out = before.empty() || before.ends_with(' ');
+    if (at == link) {
+      ImGui::PushStyleColor(ImGuiCol_Text, RarityColor(items, line.item()));
+      Piece(Bracketed(items, line.item()), spaced_out);
+      ImGui::PopStyleColor();
+      if (ImGui::IsItemHovered()) {
+        StackTooltip(items, line.item());
+      }
+    } else {
+      ImGui::PushStyleColor(ImGuiCol_Text, colors::kPin);
+      Piece(MarkName(line.mark()), spaced_out);
+      ImGui::PopStyleColor();
+      if (ImGui::IsItemHovered()) {
+        ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+        ImGui::SetTooltip("%s", Tr("Pin it on the map"));
+        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+          clicked = line.mark();
+        }
+      }
+    }
+    left = left.substr(at + 2);
+    spaced = left.starts_with(' ');
+  }
+  return clicked;
 }
 
 }  // namespace
+
+std::string MarkName(const protocol::Mark& mark) {
+  const std::string land = mark.land() < Lands().size()
+                               ? LandName(Lands()[mark.land()].name)
+                               : Tr("somewhere");
+  return absl::StrCat("[", land, " ", std::lround(mark.x()), ", ",
+                      std::lround(mark.z()), "]");
+}
+
+std::string MarkedText(std::string_view text, const protocol::Mark& mark) {
+  const std::size_t at = text.find(kPlaceMark);
+  if (at == std::string_view::npos) {
+    return absl::StrCat(text, " ", MarkName(mark));
+  }
+  return absl::StrCat(text.substr(0, at), MarkName(mark),
+                      text.substr(at + kPlaceMark.size()));
+}
 
 std::string LinkedText(std::string_view text, const items::Stack& stack,
                        const ItemTable& items) {
@@ -883,8 +939,11 @@ std::optional<std::string> ChatWindow::Build(
       ImGui::TextColored(kName, "%s:", speaker.c_str());
     }
     ImGui::PopFont();
-    if (line.has_item()) {
-      DrawLinked(text, line.item(), content.items);
+    if (line.has_item() || line.has_mark()) {
+      if (std::optional<protocol::Mark> mark =
+              DrawLinked(text, line, content.items)) {
+        pin_ = *std::move(mark);
+      }
     } else {
       ImGui::SameLine();
       ImGui::TextWrapped("%s", text.c_str());
@@ -958,7 +1017,8 @@ std::optional<std::string> ChatWindow::Build(
     history_.Add(*said);
     help_ = *said == "/help";
     design_ = *said == "/design";
-    if (help_ || design_) {
+    mark_asked_ = *said == "/loc";
+    if (help_ || design_ || mark_asked_) {
       said.reset();
     } else if (said->starts_with("/r ") && !whisperer_.empty()) {
       *said = absl::StrCat("/w ", whisperer_, " ", said->substr(3));
@@ -990,6 +1050,41 @@ void ChatWindow::Link(items::Stack stack, const ItemTable& items) {
   open_ = true;
   focus_ = true;
   to_end_ = true;
+}
+
+void ChatWindow::Mark(const protocol::Mark& here) {
+  std::string typed = typing_.data();
+  // The one before, when there's one, goes, as a line marks one place.
+  if (!mark_name_.empty()) {
+    if (const std::size_t at = typed.find(mark_name_);
+        at != std::string::npos) {
+      typed.erase(at, mark_name_.size());
+    }
+  }
+  if (!typed.empty() && !typed.ends_with(' ')) {
+    typed += ' ';
+  }
+  const std::string name = MarkName(here);
+  typed += name;
+  if (typed.size() > kMaxChatLength) {
+    return;
+  }
+  typed.copy(typing_.data(), typed.size());
+  typing_[typed.size()] = '\0';
+  mark_name_ = name;
+  open_ = true;
+  focus_ = true;
+  to_end_ = true;
+}
+
+bool ChatWindow::TakeMark(std::string& line) {
+  const std::string name = std::exchange(mark_name_, {});
+  const std::size_t at = name.empty() ? std::string::npos : line.find(name);
+  if (at == std::string::npos) {
+    return false;
+  }
+  line.replace(at, name.size(), kPlaceMark);
+  return true;
 }
 
 std::optional<items::Stack> ChatWindow::TakeLink(std::string& line) {

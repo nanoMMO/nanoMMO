@@ -630,6 +630,24 @@ what it rolled. Links work in world, nearby and guild lines and in whispers.
 - A speech bubble names the item in brackets where the line has `[]`, as the chat does
   (`LinkedText`).
 
+### Map marks
+
+`/loc`, or a click on where you stand under the map, puts the land and place in brackets at the end
+of the field, "[Meadows 12, -40]", as an item link does. Readers see it in sky blue, and a click on
+it pins the place on the map and the minimap and opens the map, while the compass points at the pin,
+held at its ends while the pin is behind you. The pin goes once the player comes within 4 m of it or
+clicks the mark again, and it shows in its own land alone.
+
+- The line goes with `[]` turned into `{}` where the bracketed place was, and `mark` (51) set in
+  the input. The server fills `mark` (8) of `Chat`, a `Mark` with the land by its place in the
+  world's list and `x` and `z` in metres, from where the player stands (`Server::Mark`), which keeps
+  a client from marking a place it made up. A line whose bracketed place was taken out of the field
+  goes out unmarked.
+- World, nearby and guild lines and whispers take marks, and a line can hold an item link and a mark
+  together. Offline, the client marks its own player's place.
+- The client names the land in its player's language and rounds the place to whole metres
+  (`MarkName`). A speech bubble shows the mark in brackets as well (`MarkedText`).
+
 ### Dice
 
 `/roll` rolls from 1 to 100, and `/roll 20` from 1 to 20. The client sends the most as `roll` (50)

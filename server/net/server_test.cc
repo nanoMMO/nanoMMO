@@ -2460,3 +2460,21 @@ TEST_F(ServerTest, LeavesOutWhatHasntChangedSinceTheWorldTheClientHas) {
     return std::ranges::find(still, bob_) != still.end() && !alice.Sees(bob_);
   }));
 }
+
+TEST_F(ServerTest, AMarkedLineCarriesWhereItsSpeakerStands) {
+  TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
+  TestPlayer bob(io_, *client_tls_, server_->port(), Token(bob_));
+  ASSERT_TRUE(RunUntil([&] { return alice.guild() && bob.guild(); }));
+  nanommo::protocol::Input input;
+  input.set_say("meet me at {}");
+  input.set_mark(true);
+  alice.Send(input);
+  ASSERT_TRUE(RunUntil([&] { return !bob.heard().empty(); }));
+  const nanommo::protocol::Chat& line = bob.heard().back();
+  EXPECT_EQ(line.text(), "meet me at {}");
+  ASSERT_TRUE(line.has_mark());
+  // Players start in the middle of the first land, the Meadows.
+  EXPECT_EQ(line.mark().land(), 0u);
+  EXPECT_LT(std::abs(line.mark().x()), 100.0f);
+  EXPECT_LT(std::abs(line.mark().z()), 100.0f);
+}

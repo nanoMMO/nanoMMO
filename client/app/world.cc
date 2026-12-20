@@ -226,11 +226,13 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
     }
   }
   combat_text_.Update(GetFrameTime());
-  // A line that links an item names it in brackets, as the chat shows it.
+  // A line that links an item, or marks a place, names it in brackets, as
+  // the chat shows it.
   bubbles_.Hear(connection.chat(), [this](const protocol::Chat& line) {
-    return line.has_item()
-               ? LinkedText(line.text(), line.item(), content_.items)
-               : line.text();
+    std::string text =
+        line.has_item() ? LinkedText(line.text(), line.item(), content_.items)
+                        : line.text();
+    return line.has_mark() ? MarkedText(text, line.mark()) : text;
   });
   bubbles_.Update(GetFrameTime());
   MarkQuestGivers(figures, content_, connection.quests());

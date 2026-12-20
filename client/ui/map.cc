@@ -127,7 +127,7 @@ std::optional<ImVec2> OnDisc(ImVec2 at, const View& view, float radius,
 // what's past its rim, but keeps the picked monster and quests on it.
 void DrawMarkers(ImDrawList* draw, const View& view, int land,
                  const std::vector<Figure>& figures, uint32_t target,
-                 std::optional<Vector3> destination,
+                 std::optional<Vector3> destination, std::optional<Place> pin,
                  const std::vector<Banner>& standards, float radius = 0.0f) {
   const float rim = radius > 0.0f ? radius - Ui(6.0f) : 0.0f;
   for (const Gate& gate : Gates()) {
@@ -211,6 +211,26 @@ void DrawMarkers(ImDrawList* draw, const View& view, int land,
         draw->AddLine({at->x - arm, at->y + arm}, {at->x + arm, at->y - arm},
                       color, width);
       }
+    }
+  }
+  // A pin from a mark in the chat, standing on its point, which stays on the
+  // rim of a round map, as quests do, to show the way.
+  if (pin) {
+    if (const std::optional<ImVec2> at =
+            OnDisc(view(pin->x, pin->z), view, rim, true)) {
+      ImFont* font = GetFonts().text;
+      const float size = Ui(17.0f);
+      const ImVec2 extent =
+          font->CalcTextSizeA(size, FLT_MAX, 0.0f, ICON_FA_MAP_PIN);
+      // Its point on the place.
+      const ImVec2 corner{std::floor(at->x - extent.x / 2.0f),
+                          std::floor(at->y - extent.y)};
+      for (const ImVec2 off : {ImVec2{-1.0f, 0.0f}, ImVec2{1.0f, 0.0f},
+                               ImVec2{0.0f, -1.0f}, ImVec2{0.0f, 1.0f}}) {
+        draw->AddText(font, size, {corner.x + Ui(off.x), corner.y + Ui(off.y)},
+                      kOutline, ICON_FA_MAP_PIN);
+      }
+      draw->AddText(font, size, corner, colors::kPin, ICON_FA_MAP_PIN);
     }
   }
   if (you != nullptr) {
@@ -503,7 +523,7 @@ bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
       draw->PrimWriteIdx(static_cast<ImDrawIdx>(first + 2 + i));
     }
   }
-  DrawMarkers(draw, view, land_, figures, target, destination, standards,
+  DrawMarkers(draw, view, land_, figures, target, destination, pin_, standards,
               radius);
 
   // The ring, brass, lit from the top left and in shade to the bottom right,
@@ -744,7 +764,7 @@ std::optional<Place> LandMap::DrawMap(const std::vector<Figure>& figures,
     }
   }
   draw->PushClipRect(min, max, true);
-  DrawMarkers(draw, view, land_, figures, target, destination, standards);
+  DrawMarkers(draw, view, land_, figures, target, destination, pin_, standards);
   draw->PopClipRect();
   DrawFrame(draw, min, max);
   // Under the land, where you are, in metres, on the left, and a bar as long
@@ -757,11 +777,20 @@ std::optional<Place> LandMap::DrawMap(const std::vector<Figure>& figures,
     const std::string place =
         absl::StrCat("x ", static_cast<int>(std::lround(you->position.x)),
                      "   z ", static_cast<int>(std::lround(you->position.z)));
+    const std::string shown = absl::StrCat(ICON_FA_SHARE_NODES "  ", place);
     const ImVec2 extent =
-        bold->CalcTextSizeA(text_size, FLT_MAX, 0.0f, place.c_str());
+        bold->CalcTextSizeA(text_size, FLT_MAX, 0.0f, shown.c_str());
+    // A click on it shares it in the chat.
+    ImGui::SetCursorScreenPos({min.x + Ui(2.0f), row - extent.y / 2.0f});
+    share_ = ImGui::InvisibleButton("##share", extent);
+    const bool over = ImGui::IsItemHovered();
+    if (over) {
+      ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+      ImGui::SetTooltip("%s", Tr("Share where you stand in the chat"));
+    }
     DrawShadowedText(draw, bold, text_size,
-                     {min.x + Ui(2.0f), row - extent.y / 2.0f}, colors::kMuted,
-                     place.c_str());
+                     {min.x + Ui(2.0f), row - extent.y / 2.0f},
+                     over ? colors::kGoldLight : colors::kMuted, shown.c_str());
   }
   const std::string metres =
       absl::Substitute(Tr("$0 m"), static_cast<int>(std::lround(step)));

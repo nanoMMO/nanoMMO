@@ -6,6 +6,7 @@
 #include <array>
 #include <cstdint>
 #include <optional>
+#include <utility>
 #include <vector>
 
 #include "client/figures/animator.h"
@@ -59,6 +60,14 @@ class LandMap {
   float minimap_bottom() const { return bottom_; }
 
   int zoom() const { return zoom_; }
+
+  /// The pin a mark in the chat put on this land, which both maps show, or
+  /// none.
+  void set_pin(std::optional<Place> pin) { pin_ = pin; }
+
+  /// Whether the player clicked where they stand, under the map, to share it
+  /// in the chat, once.
+  bool TakeShare() { return std::exchange(share_, false); }
   void set_zoom(int zoom);
 
   /// The map, in a window while open is true, which its close button clears. A
@@ -78,6 +87,8 @@ class LandMap {
   float bottom_ = 0.0f;
   float wide_ = 1.0f;
   Place middle_{};
+  std::optional<Place> pin_;
+  bool share_ = false;
 };
 
 }  // namespace nanommo
