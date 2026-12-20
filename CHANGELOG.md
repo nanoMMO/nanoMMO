@@ -7,6 +7,25 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.55 (2026-12-20)
+
+The loading screen has the login screen's embers rising through the dark, and the code keeps more
+of Google's C++ style guide, with its includes in the guide's order and clang-tidy checking its
+`google-*` rules ([Code style](docs/checks.md#code-style)). What the client and the servers say to
+each other stays as it was.
+
+- The loading screen draws the login screen's backdrop where it drew the colour of the land's sky,
+  and its embers rise on from where they were there.
+- The ten statics with a destructor that clang's `-Wexit-time-destructors` found are held in
+  `absl::NoDestructor`, which leaves them standing while the program exits, as the guide asks, and
+  clang-tidy turns the warning on for new ones.
+- `.clang-format` sorts includes in the guide's blocks, putting other libraries' headers, such as
+  `<imgui.h>` and absl's, in a block of their own between the standard library and the project's,
+  and cpplint checks that order. `scripts/format.sh` lays out the C++ files changed since the last
+  commit.
+- The translations live in `client/assets/po`, and the web, iPhone and Android ports in
+  `client/ports`.
+
 ## 0.118.54 (2026-12-20)
 
 The land a player arrives in, a level they reach and the words of a death are proclaimed across the
