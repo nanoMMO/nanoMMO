@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The client's translations, as gettext PO files in client/po/.
+"""The client's translations, as gettext PO files in client/assets/po/.
 
-extract writes the template, client/po/nanommo.pot: each string the client's
+extract writes the template, client/assets/po/nanommo.pot: each string the client's
 sources hand to Tr, TrN, TrLabel or N_, or to one of the helpers that translate
 what they're given, such as GameButton, each sentence the servers make with Msg
 or MsgN, which the client translates as it shows it, and the content's names,
@@ -21,7 +21,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PO = ROOT / "client" / "po"
+PO = ROOT / "client" / "assets" / "po"
 TEMPLATE = PO / "nanommo.pot"
 
 # The functions whose arguments are strings to translate: for each, by how

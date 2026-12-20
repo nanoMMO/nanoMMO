@@ -23,11 +23,12 @@ error, or what a world says in the chat, are English glued together on the serve
 
 ## Decision
 
-- Translations are gettext's PO files, in `po/`, which holds `nanommo.pot`, the template, and a file
-  for each language, `ro.po` for Romanian. The client reads them with a reader of its own
-  (`Catalog`, in `client/i18n/translations.h`), with contexts, plurals, strings over several lines,
-  escapes and comments, and leaves out what's fuzzy or untranslated. The build copies `po/` next to
-  the client, and the web build preloads it into the page.
+- Translations are gettext's PO files, in `po/` (now `client/assets/po/`), which holds
+  `nanommo.pot`, the template, and a file for each language, `ro.po` for Romanian. The client reads
+  them with a reader of its own (`Catalog`, in `client/i18n/translations.h`), with contexts,
+  plurals, strings over several lines, escapes and comments, and leaves out what's fuzzy or
+  untranslated. The build copies `po/` next to the client, and the web build preloads it into the
+  page.
 - The code is English, and English is each string's key. The code uses `Tr("Sound")`,
   `Tr("compass", "N")` in a context, `TrN(one, many, n)` for a plural, `TrLabel` for an ImGui
   label, and `N_` to mark a string in a table, which is translated where it's shown. What has no

@@ -188,7 +188,7 @@ RUN cmake --preset protoc \
 FROM scratch AS web-package
 COPY --from=web-package-build /src/build-web/bin/nanommo_client.html \
      /src/build-web/bin/nanommo_client.js /src/build-web/bin/nanommo_client.wasm \
-     /src/build-web/bin/nanommo_client.data /src/client/web/index.html /
+     /src/build-web/bin/nanommo_client.data /src/client/ports/web/index.html /
 
 FROM ubuntu:26.04 AS netem
 RUN apt-get update \
