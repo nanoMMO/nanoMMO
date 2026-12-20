@@ -12,6 +12,8 @@
 #include <string_view>
 #include <utility>
 
+#include "absl/base/no_destructor.h"
+
 namespace nanommo {
 namespace {
 
@@ -34,13 +36,13 @@ std::optional<std::string> ForThisGpu(const char* source) {
 }
 
 std::string& Folder() {
-  static std::string folder;
-  return folder;
+  static absl::NoDestructor<std::string> folder;
+  return *folder;
 }
 
 std::map<std::string, std::string>& Compiled() {
-  static std::map<std::string, std::string> compiled;
-  return compiled;
+  static absl::NoDestructor<std::map<std::string, std::string>> compiled;
+  return *compiled;
 }
 
 const char* LastCompiled(const char* name) {

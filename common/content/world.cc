@@ -13,6 +13,7 @@
 #include <utility>
 #include <vector>
 
+#include "absl/base/no_destructor.h"
 #include "absl/strings/str_cat.h"
 #include "common/content/buildings.h"
 #include "common/content/text.h"
@@ -412,8 +413,8 @@ absl::Status CheckLands(const world::World& world) {
 
 // Each land's biome, by its place in Lands(), which UseWorld sets.
 std::vector<world::Biome>& StoredBiomes() {
-  static std::vector<world::Biome> biomes;
-  return biomes;
+  static absl::NoDestructor<std::vector<world::Biome>> biomes;
+  return *biomes;
 }
 
 IslandShape ShapeFrom(const world::Land& land) {
@@ -629,8 +630,8 @@ void UseWorld(const world::World& world) {
 const world::Biome& BiomeOf(int land) {
   const std::vector<world::Biome>& biomes = StoredBiomes();
   if (land < 0 || land >= std::ssize(biomes)) {
-    static const world::Biome kNone;
-    return kNone;
+    static const absl::NoDestructor<world::Biome> kNone;
+    return *kNone;
   }
   return biomes[static_cast<std::size_t>(land)];
 }

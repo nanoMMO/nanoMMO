@@ -11,6 +11,7 @@
 #include <utility>
 #include <vector>
 
+#include "absl/base/no_destructor.h"
 #include "client/figures/hair.h"
 #include "client/render/triangles.h"
 
@@ -332,11 +333,11 @@ Mesh GrowHair(const Model& model, const std::vector<figures::Part>& body,
   };
   // Grown once a style, for all the builds, whose bodies differ too little
   // below the head to change it.
-  static std::map<std::string, Grown> grown_before;
+  static absl::NoDestructor<std::map<std::string, Grown>> grown_before;
   const std::string key = style.SerializeAsString();
-  auto found = grown_before.find(key);
-  if (found == grown_before.end()) {
-    found = grown_before.emplace(key, Grow(style, inside)).first;
+  auto found = grown_before->find(key);
+  if (found == grown_before->end()) {
+    found = grown_before->emplace(key, Grow(style, inside)).first;
   }
   const Grown& grown = found->second;
   Builder out;

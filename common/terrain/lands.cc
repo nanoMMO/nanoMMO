@@ -7,19 +7,21 @@
 #include <utility>
 #include <vector>
 
+#include "absl/base/no_destructor.h"
+
 namespace nanommo {
 
 namespace {
 
 // Set once, as the content is read, before the threads that read them start.
 std::vector<Land>& StoredLands() {
-  static std::vector<Land> lands;
-  return lands;
+  static absl::NoDestructor<std::vector<Land>> lands;
+  return *lands;
 }
 
 std::vector<Gate>& StoredGates() {
-  static std::vector<Gate> gates;
-  return gates;
+  static absl::NoDestructor<std::vector<Gate>> gates;
+  return *gates;
 }
 
 }  // namespace

@@ -24,7 +24,7 @@ set_source_files_properties(
 )
 target_include_directories(nanommo_content PUBLIC ${PROJECT_SOURCE_DIR} ${PROJECT_BINARY_DIR})
 target_link_libraries(nanommo_content PUBLIC
-  nanommo_terrain protobuf::libprotobuf absl::status absl::statusor absl::strings
+  nanommo_terrain protobuf::libprotobuf absl::no_destructor absl::status absl::statusor absl::strings
 )
 
 set(NANOMMO_CONTENT_KEY "" CACHE STRING

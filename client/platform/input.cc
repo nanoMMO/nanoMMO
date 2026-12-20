@@ -8,6 +8,7 @@
 #include <optional>
 #include <vector>
 
+#include "absl/base/no_destructor.h"
 #include "client/platform/device.h"
 #include "client/platform/text_field.h"
 #include "client/platform/touch.h"
@@ -33,7 +34,12 @@ constexpr float kDragTurn = 0.005f;
 // A notch of the wheel brings the camera a tenth of the way closer.
 constexpr float kZoomStep = 0.1f;
 
-Fingers fingers;
+// The fingers on the screen, which last to the end of the program without
+// being destroyed, as the style guide asks of a static with a destructor.
+Fingers& Touching() {
+  static absl::NoDestructor<Fingers> fingers;
+  return *fingers;
+}
 
 // The wheel's turn this frame, in notches, up and away from the player being
 // positive.
@@ -85,7 +91,7 @@ std::vector<Box> Windows() {
 void ReadTouch(const TouchControls& controls) {
 #ifdef __ANDROID__
   if (android::TakeCancelled()) {
-    fingers.Cancel();
+    Touching().Cancel();
   }
 #endif
   std::vector<TouchPoint> points;
@@ -94,14 +100,14 @@ void ReadTouch(const TouchControls& controls) {
       points.push_back({.id = GetTouchPointId(i), .at = GetTouchPosition(i)});
     }
   }
-  fingers.Update(points,
-                 {.windows = Windows(),
-                  .buttons = controls.Buttons(),
-                  .stick = controls.stick},
-                 GetFrameTime());
+  Touching().Update(points,
+                    {.windows = Windows(),
+                     .buttons = controls.Buttons(),
+                     .stick = controls.stick},
+                    GetFrameTime());
 }
 
-const Fingers& TouchFingers() { return fingers; }
+const Fingers& TouchFingers() { return Touching(); }
 
 void ReadWheel() {
 #ifdef __EMSCRIPTEN__
@@ -139,7 +145,7 @@ Vector3 Movement() {
 
   Vector3 direction{0.0f, 0.0f, 0.0f};
   // A thumb on the stick walks the way it's pushed.
-  if (const Finger* thumb = fingers.Owned(Owner::kStick)) {
+  if (const Finger* thumb = Touching().Owned(Owner::kStick)) {
     direction = StickMovement(thumb->landed, thumb->at);
   }
   if (Typing()) {
@@ -161,7 +167,7 @@ Vector3 Movement() {
 }
 
 bool Running() {
-  if (const Finger* thumb = fingers.Owned(Owner::kStick);
+  if (const Finger* thumb = Touching().Owned(Owner::kStick);
       thumb != nullptr && StickRunning(thumb->landed, thumb->at)) {
     return true;
   }
@@ -169,7 +175,7 @@ bool Running() {
 }
 
 bool Attacking() {
-  return fingers.Held(kAttackButton) || (!Typing() && IsKeyDown(KEY_SPACE));
+  return Touching().Held(kAttackButton) || (!Typing() && IsKeyDown(KEY_SPACE));
 }
 
 std::optional<int> HotbarKey() {
@@ -188,7 +194,7 @@ std::optional<int> HotbarKey() {
 
 bool ClickedWorld() {
   if (TouchScreen()) {
-    return fingers.tap().has_value();
+    return Touching().tap().has_value();
   }
   return !ImGui::GetIO().WantCaptureMouse &&
          IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
@@ -196,10 +202,10 @@ bool ClickedWorld() {
 
 std::optional<Vector2> PointerPosition() {
   if (TouchScreen()) {
-    if (const std::optional<Vector2> tapped = fingers.tap()) {
+    if (const std::optional<Vector2> tapped = Touching().tap()) {
       return tapped;
     }
-    if (const Finger* finger = fingers.Owned(Owner::kWorld)) {
+    if (const Finger* finger = Touching().Owned(Owner::kWorld)) {
       return finger->at;
     }
     return std::nullopt;
@@ -212,7 +218,7 @@ std::optional<Vector2> PointerPosition() {
 
 bool WalkHere() {
   if (TouchScreen()) {
-    return fingers.tap().has_value();
+    return Touching().tap().has_value();
   }
   return !ImGui::GetIO().WantCaptureMouse &&
          ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
@@ -229,7 +235,7 @@ float CameraTurn(float seconds) {
   // A page calls a second finger the right button, so on a touch screen the
   // world's finger drags the camera round in its place.
   if (TouchScreen()) {
-    return turn - fingers.drag().x / PixelsPerPoint() * kDragTurn;
+    return turn - Touching().drag().x / PixelsPerPoint() * kDragTurn;
   }
   // The mouse is the GUI's while it's over one of its windows.
   if (!ImGui::GetIO().WantCaptureMouse &&
@@ -241,7 +247,7 @@ float CameraTurn(float seconds) {
 
 float CameraTilt() {
   if (TouchScreen()) {
-    return fingers.drag().y / PixelsPerPoint() * kDragTurn;
+    return Touching().drag().y / PixelsPerPoint() * kDragTurn;
   }
   if (ImGui::GetIO().WantCaptureMouse ||
       !IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
@@ -253,7 +259,7 @@ float CameraTilt() {
 float CameraZoom() {
   // Two fingers spread twice as far apart bring it twice as close.
   if (TouchScreen()) {
-    return 1.0f - 1.0f / fingers.pinch();
+    return 1.0f - 1.0f / Touching().pinch();
   }
   if (ImGui::GetIO().WantCaptureMouse) {
     return 0.0f;

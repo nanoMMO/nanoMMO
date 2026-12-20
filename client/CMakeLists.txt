@@ -12,7 +12,7 @@ add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/shaders.cc
 )
 add_library(nanommo_glsl render/glsl.cc ${CMAKE_CURRENT_BINARY_DIR}/shaders.cc)
 target_include_directories(nanommo_glsl PUBLIC ${PROJECT_SOURCE_DIR})
-target_link_libraries(nanommo_glsl PUBLIC raylib)
+target_link_libraries(nanommo_glsl PUBLIC raylib absl::no_destructor)
 
 add_library(nanommo_client_core
   settings.proto
@@ -47,7 +47,7 @@ target_include_directories(nanommo_client_core PUBLIC
 target_link_libraries(nanommo_client_core PUBLIC
   nanommo_glsl raylib imgui meshoptimizer nanommo_protocol nanommo_content nanommo_inventory nanommo_walking nanommo_terrain
   nanommo_world asio
-  absl::any_invocable absl::memory absl::status absl::statusor absl::strings
+  absl::any_invocable absl::memory absl::no_destructor absl::status absl::statusor absl::strings
 )
 # The servers are over sockets on a computer, and through the gateway over a
 # WebSocket in a browser, which gives a page no sockets.

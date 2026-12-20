@@ -15,6 +15,7 @@
 #include <utility>
 #include <vector>
 
+#include "absl/base/no_destructor.h"
 #include "client/i18n/translations.h"
 #include "client/platform/files.h"
 
@@ -460,7 +461,10 @@ namespace {
 // The share the windows left alone keep, and, by the window's ImGui id, when
 // the player last had each under the mouse or in use, by ImGui's clock.
 float kept = 1.0f;
-std::unordered_map<ImGuiID, double> touched;
+std::unordered_map<ImGuiID, double>& Touched() {
+  static absl::NoDestructor<std::unordered_map<ImGuiID, double>> touched;
+  return *touched;
+}
 
 // Each vertex the window and the windows inside it drew this frame, more
 // see-through by a share.
@@ -494,7 +498,7 @@ void FadeWhenLeftAlone() {
   ImGuiWindow* window = ImGui::GetCurrentWindow();
   const double now = ImGui::GetTime();
   // A window that has just opened counts as touched.
-  const auto found = touched.try_emplace(window->ID, now).first;
+  const auto found = Touched().try_emplace(window->ID, now).first;
   const bool in_use =
       ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows |
                              ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) ||

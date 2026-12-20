@@ -10,14 +10,15 @@
 #include <string>
 #include <utility>
 
+#include "absl/base/no_destructor.h"
 #include "client/platform/device.h"
 
 #ifdef __ANDROID__
 #include <raylib.h>
 
-#include "client/ports/android/keyboard.h"
 #include "client/platform/input.h"
 #include "client/platform/text_bar.h"
+#include "client/ports/android/keyboard.h"
 #include "client/ui/safe_area.h"
 #include "client/ui/theme.h"
 #endif
@@ -75,8 +76,8 @@ std::optional<std::string> TextFields::TakeText(ImGuiID id) {
 bool TextFields::TakeEnter(ImGuiID id) { return entered_.erase(id) > 0; }
 
 TextFields& PageFields() {
-  static TextFields fields;
-  return fields;
+  static absl::NoDestructor<TextFields> fields;
+  return *fields;
 }
 
 void ReadTextFields() {

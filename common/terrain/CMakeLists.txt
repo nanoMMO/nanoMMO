@@ -1,7 +1,7 @@
 add_library(nanommo_terrain noise.cc terrain.cc lands.cc paths.cc)
 target_include_directories(nanommo_terrain PUBLIC ${PROJECT_SOURCE_DIR})
 # Grid checks its indexes with abseil's CHECK.
-target_link_libraries(nanommo_terrain PUBLIC absl::check)
+target_link_libraries(nanommo_terrain PUBLIC absl::check absl::no_destructor)
 # The build turns off fusing a multiply and an add (CMakeLists.txt at the top),
 # which would make the heights come out a little different on each machine.
 
