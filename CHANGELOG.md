@@ -13,9 +13,12 @@ The land a player arrives in, a level they reach and the words of a death are pr
 screen in Cinzel Decorative, while guards keep the gates of the Meadows, the merchant stands at the
 market stall and the heralds round the watchtower ([The interface](docs/graphics.md#the-interface),
 [NPCs](docs/npcs.md)). Campfires set players on fire, and the town's
-wall and the gates' pillars stand in players' way. The NPCs file changes, which the client hash
-covers, the world sends afflictions, and the ground players walk changes, so the client and the
-servers need this version together.
+wall and the gates' pillars stand in players' way. The chat grows dice, map marks, tabs, a menu on
+names, a field that remembers and completes, the last lines for players who log in and word of the
+guild coming and going ([Chat](docs/gameplay.md#chat)), while the player's frame sits round the
+hotbar and the emotes go on it as skills. The NPCs and emotes files change, which the client hash
+covers, while the input, the chat lines and the world change too, which needs the client and the
+servers of this version together.
 
 - A proclamation's letters rise in one after another over a dark band, a rule with curled ends draws
   itself out under them, and a gleam crosses them before the whole drifts up and fades. "The
@@ -39,6 +42,32 @@ servers need this version together.
   the four pillars of a gate.
 - The crystals of a gate light its platform and the ground round it in their colour, softly by day
   and more by night.
+- `/roll` and `/roll 20` roll from 1 to 100 or 1 to 20 on the server, which tells the players
+  nearby, out of the chat bucket.
+- `/loc`, or the share button under the map, puts where the player stands into the line as a mark
+  such as "[Meadows 12, -40]", which the server fills from where they stand. A click on it pins it
+  on both maps and on the compass, until the player reaches it or clicks it again.
+- A click, a right-click or a long press on a name in the chat opens a menu to whisper to, trade
+  with, duel, invite to the party or report that player.
+- The chat has tabs for all lines, the guild, whispers and the server's lines on the row of its close
+  button, with counts of unread lines, and a line with the player's name lights up gold with a
+  chime. Its size is kept, and a setting shows when each line was said.
+- Up and Down in the chat field bring back the last 20 lines sent, and Tab finishes a command, an
+  emote or a name of a player nearby or in the guild as far as the matches agree.
+- The server keeps the last 50 lines of world chat and of each guild in Redis, which a player reads
+  faded under "Earlier" on logging in, and a whisper to a character who is offline waits a day for
+  them.
+- The guild hears "Arthur came online." and "Arthur went offline.", and a player who logs in reads
+  who of their guild is online.
+- The player's portrait sits left of the hotbar with their level, and their health and experience
+  over its slots, while the party keeps the top left. A target's frame shows its face, as a
+  player's does, in place of an icon.
+- The skills window lists the emotes under the skills, and they go on the hotbar as skills do, which
+  strikes them from there. The menu's list of emotes is gone.
+- Tooltips stand clear of the pointer, where under an interface scale of one ImGui put them under it.
+- A player walks right up to a wall, a building or the sea in their way, within a millimetre or two,
+  where a step stopped short, which left the server and the client apart and drew the player shaking
+  against it.
 
 ## 0.118.53 (2026-12-20)
 
