@@ -162,6 +162,7 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
     }
     chat.set_names(std::move(names));
     std::vector<std::string> emotes;
+    emotes.reserve(content.emotes.size());
     for (const auto& [id, emote] : content.emotes) {
       emotes.push_back(emote.name());
     }

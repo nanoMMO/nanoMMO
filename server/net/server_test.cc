@@ -2481,21 +2481,21 @@ TEST_F(ServerTest, AMarkedLineCarriesWhereItsSpeakerStands) {
 
 TEST_F(ServerTest, TheGuildHearsWhoComesOnlineAndGoesOffline) {
   TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
-  {
-    TestPlayer bob(io_, *client_tls_, server_->port(), Token(bob_));
-    ASSERT_TRUE(RunUntil([&] { return alice.guild() && bob.guild(); }));
-    nanommo::protocol::Input input;
-    input.mutable_guild()->set_create("Iron Wolves");
-    alice.Send(input);
-    ASSERT_TRUE(
-        RunUntil([&] { return alice.guild()->name() == "Iron Wolves"; }));
-    input.mutable_guild()->set_invite(names_[bob_]);
-    alice.Send(input);
-    ASSERT_TRUE(RunUntil([&] { return bob.invite().has_value(); }));
-    input.mutable_guild()->set_accept(true);
-    bob.Send(input);
-    ASSERT_TRUE(RunUntil([&] { return bob.guild()->name() == "Iron Wolves"; }));
-  }
+  // Bob's first connection stays to the end of the test after he leaves, since
+  // its read waits on the io_context until the close ends it.
+  TestPlayer first(io_, *client_tls_, server_->port(), Token(bob_));
+  ASSERT_TRUE(RunUntil([&] { return alice.guild() && first.guild(); }));
+  nanommo::protocol::Input input;
+  input.mutable_guild()->set_create("Iron Wolves");
+  alice.Send(input);
+  ASSERT_TRUE(RunUntil([&] { return alice.guild()->name() == "Iron Wolves"; }));
+  input.mutable_guild()->set_invite(names_[bob_]);
+  alice.Send(input);
+  ASSERT_TRUE(RunUntil([&] { return first.invite().has_value(); }));
+  input.mutable_guild()->set_accept(true);
+  first.Send(input);
+  ASSERT_TRUE(RunUntil([&] { return first.guild()->name() == "Iron Wolves"; }));
+  first.Leave();
   const auto heard = [&](const TestPlayer& player, const std::string& news) {
     return std::ranges::find(player.notices(), news) != player.notices().end();
   };
@@ -2515,24 +2515,22 @@ TEST_F(ServerTest, TheGuildHearsWhoComesOnlineAndGoesOffline) {
 TEST_F(ServerTest, APlayerWhoLogsInReadsTheLastLinesAndWhispersThatWaited) {
   nanommo::ChatLog log(*redis_);
   server_->SetChatLog(&log);
-  {
-    TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
-    ASSERT_TRUE(RunUntil([&] { return alice.guild().has_value(); }));
-    nanommo::protocol::Input said;
-    said.set_say("remember this");
-    alice.Send(said);
-    ASSERT_TRUE(RunUntil([&] { return !alice.heard().empty(); }));
-    // Bob's never logged in, and his whisper waits.
-    nanommo::protocol::Input whisper;
-    whisper.mutable_whisper()->set_name(names_[bob_]);
-    whisper.mutable_whisper()->set_text("psst");
-    alice.Send(whisper);
-    ASSERT_TRUE(RunUntil([&] {
-      return std::ranges::any_of(alice.heard(), [&](const auto& line) {
-        return line.to() == names_[bob_];
-      });
-    }));
-  }
+  TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
+  ASSERT_TRUE(RunUntil([&] { return alice.guild().has_value(); }));
+  nanommo::protocol::Input said;
+  said.set_say("remember this");
+  alice.Send(said);
+  ASSERT_TRUE(RunUntil([&] { return !alice.heard().empty(); }));
+  // Bob's never logged in, and his whisper waits.
+  nanommo::protocol::Input whisper;
+  whisper.mutable_whisper()->set_name(names_[bob_]);
+  whisper.mutable_whisper()->set_text("psst");
+  alice.Send(whisper);
+  ASSERT_TRUE(RunUntil([&] {
+    return std::ranges::any_of(alice.heard(), [&](const auto& line) {
+      return line.to() == names_[bob_];
+    });
+  }));
   TestPlayer bob(io_, *client_tls_, server_->port(), Token(bob_));
   const auto heard = [&](const std::string& text, bool earlier) {
     return std::ranges::any_of(bob.heard(), [&](const auto& line) {
