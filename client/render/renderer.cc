@@ -246,6 +246,20 @@ std::vector<std::pair<Vector3, std::array<float, 3>>> CrystalLights(
   return lights;
 }
 
+// The figures on fire, alive or still falling, and how tall each stands.
+std::vector<Ablaze> Ablazes(const std::vector<Figure>& figures) {
+  constexpr float kPlayerTall = 1.8f;
+  std::vector<Ablaze> ablaze;
+  for (const Figure& figure : figures) {
+    if (figure.burning && figure.dissolve < 1.0f) {
+      ablaze.push_back(
+          {.at = figure.position,
+           .tall = figure.height > 0.0f ? figure.height : kPlayerTall});
+    }
+  }
+  return ablaze;
+}
+
 // The point lights nearest the eye, as many as the shader takes.
 void SetLights(Shader shader, std::vector<PointLight> lights, Vector3 eye) {
   const auto nearer = [eye](const PointLight& a, const PointLight& b) {
@@ -753,6 +767,17 @@ void Renderer::Draw() const {
            .color = {shine * color[0], shine * color[1], shine * color[2]},
            .reach = kCrystalReach});
     }
+    // A figure on fire lights what's round it, flickering as a campfire does.
+    for (const Ablaze& body : Ablazes(figures_)) {
+      const float flicker = 1.5f + 0.3f * std::sin(clock_ * 11.0f + body.at.x) *
+                                       std::sin(clock_ * 3.7f + body.at.z);
+      lights.push_back(
+          {.at = {body.at.x,
+                  terrain_->Height(body.at.x, body.at.z) + 0.6f * body.tall,
+                  body.at.z},
+           .color = {flicker, 0.48f * flicker, 0.16f * flicker},
+           .reach = 6.0f});
+    }
     // A fall of lava or ooze lights the cliff and the ground round its pool.
     if (fall_light_ && falls_) {
       for (const Plunge& plunge : falls_->plunges()) {
@@ -898,6 +923,7 @@ void Renderer::Draw() const {
   if (terrain_) {
     DrawCampfires(campfires_, *terrain_, camera, atmosphere, shown_,
                   weather_->wetness(), clock_);
+    DrawAblaze(Ablazes(figures_), *terrain_, camera, clock_);
   }
   // See-through, like the light, but lit as the figures are.
   fx_->DrawGhosts(*characters_);

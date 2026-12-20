@@ -12,20 +12,29 @@ its own major and minor version, and turns any other away.
 The land a player arrives in, a level they reach and the words of a death are proclaimed across the
 screen in Cinzel Decorative, while guards keep the gates of the Meadows, the merchant stands at the
 market stall and the heralds round the watchtower ([The interface](docs/graphics.md#the-interface),
-[NPCs](docs/npcs.md)). The NPCs file changes, which the client hash covers, so the client and the
+[NPCs](docs/npcs.md)). Campfires set players on fire, and the town's
+wall and the gates' pillars stand in players' way. The NPCs file changes, which the client hash
+covers, the world sends afflictions, and the ground players walk changes, so the client and the
 servers need this version together.
 
 - A proclamation's letters rise in one after another over a dark band, a rule with curled ends draws
   itself out under them, and a gleam crosses them before the whole drifts up and fades. "The
   Meadows" comes with the world's name under it once the loading screen lifts, "Level 5" with the
   character's name, and "Carpe diem" stays while the player is dead.
-- Two gate guards, a new kind of NPC with a halberd, stand 2.5 m inside the palisade either side of
-  each of the four ways in, facing out along the road, with a line to say when clicked.
+- Two gate guards, a new kind of NPC with a halberd, stand 1.5 m outside the palisade beside the
+  posts of each of the four ways in, facing out along the road, with a line to say when clicked. An
+  NPC's spawn can stand by a way in, which places it where the seed puts the wall.
 - The merchant stands behind the market stall, facing over its counter, and the three heralds stand
   round the open watchtower at the north-west of the town, facing the square.
 - An NPC that teaches nothing and gives no quests opens a window with its lines.
 - The loading screen proclaims nanoMMO with Loading under it, in the same letters, where it showed
   the world's name and then the land's, and its gleam comes round again while it stays up.
+- A player who walks into a campfire catches fire, which hurts them by 5 at once and 5 a second
+  while they stay and for 3 s after, and flames lick up them. The world sends afflictions with
+  players and monsters, burning and chilled, which the client shows on a monster burning from a skill
+  as well.
+- The palisade stands in players' way, as a stone wall does, leaving its four ways in open, and so do
+  the four pillars of a gate.
 - The crystals of a gate light its platform and the ground round it in their colour, softly by day
   and more by night.
 

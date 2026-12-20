@@ -2041,3 +2041,46 @@ TEST(World, AMonsterNobodysNearStillComesBack) {
   RunOneSecond(world);
   EXPECT_NE(world.monsters().at(id).motion, nanommo::Motion::kDead);
 }
+
+TEST(World, AFireWalkedIntoBurnsForAWhileAfter) {
+  nanommo::World world;
+  world.SetFires({{.x = 2.0f, .z = 0.0f}});
+  world.Join(1, {.name = "alice", .health = 50});
+  // Into the fire, which hurts at once, and stays a second in it.
+  world.SetInput(1, 1.0f, 0.0f, false);
+  for (int tick = 0; tick < 40 && world.players().at(1).burning ==
+                                      std::chrono::nanoseconds::zero();
+       ++tick) {
+    world.Step(kTick);
+  }
+  world.SetInput(1, 0.0f, 0.0f, false);
+  const nanommo::Player& alice = world.players().at(1);
+  EXPECT_GT(alice.burning, std::chrono::nanoseconds::zero());
+  EXPECT_EQ(alice.health, 50 - nanommo::kFireBurn);
+  EXPECT_EQ(nanommo::ToProtocol(1, alice).afflictions(0),
+            nanommo::protocol::AFFLICTION_BURNING);
+  RunOneSecond(world);
+  EXPECT_EQ(alice.health, 50 - 2 * nanommo::kFireBurn);
+  // Out of it, it burns on for a while, and then goes out.
+  world.SetInput(1, 1.0f, 0.0f, false);
+  RunOneSecond(world);
+  world.SetInput(1, 0.0f, 0.0f, false);
+  for (int second = 0; second < 5; ++second) {
+    RunOneSecond(world);
+  }
+  EXPECT_EQ(alice.burning, std::chrono::nanoseconds::zero());
+  EXPECT_TRUE(nanommo::ToProtocol(1, alice).afflictions().empty());
+  const int left = alice.health;
+  EXPECT_LT(left, 50 - 3 * nanommo::kFireBurn);
+  RunOneSecond(world);
+  EXPECT_EQ(alice.health, left);
+}
+
+TEST(World, AFireLeavesTheInvincibleAlone) {
+  nanommo::World world;
+  world.SetFires({{.x = 0.0f, .z = 0.0f}});
+  world.Join(1, {.name = "alice", .health = 50, .invincible = true});
+  RunOneSecond(world);
+  EXPECT_EQ(world.players().at(1).health, 50);
+  EXPECT_EQ(world.players().at(1).burning, std::chrono::nanoseconds::zero());
+}

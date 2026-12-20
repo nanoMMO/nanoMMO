@@ -59,6 +59,9 @@ protocol::Player ToProtocol(uint32_t id, const Player& player) {
     sent.set_emote(player.emote);
     sent.set_casts(player.casts);
   }
+  if (player.burning > std::chrono::nanoseconds::zero()) {
+    sent.add_afflictions(protocol::AFFLICTION_BURNING);
+  }
   return sent;
 }
 
@@ -75,6 +78,12 @@ protocol::Monster ToProtocol(uint32_t id, const Monster& monster) {
   sent.set_height(monster.height);
   if (monster.boss()) {
     sent.set_phase(static_cast<uint32_t>(monster.phase) + 1);
+  }
+  if (monster.burning > std::chrono::nanoseconds::zero()) {
+    sent.add_afflictions(protocol::AFFLICTION_BURNING);
+  }
+  if (monster.chilled > std::chrono::nanoseconds::zero()) {
+    sent.add_afflictions(protocol::AFFLICTION_CHILLED);
   }
   if (monster.motion == Motion::kSkill) {
     sent.set_skill(monster.casting.id());

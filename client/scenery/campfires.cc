@@ -237,4 +237,51 @@ void DrawCampfires(const std::vector<Vector3>& spots, const Terrain& terrain,
   rlEnableBackfaceCulling();
 }
 
+void DrawAblaze(const std::vector<Ablaze>& ablaze, const Terrain& terrain,
+                const Camera3D& camera, float clock) {
+  if (ablaze.empty()) {
+    return;
+  }
+  constexpr int kLicks = 18;
+  const Vector3 ahead = Vector3Subtract(camera.target, camera.position);
+  const Vector3 right = Vector3Normalize({-ahead.z, 0.0f, ahead.x});
+  // A little towards the camera, so that the body hides fewer of them.
+  const Vector3 near =
+      Vector3Scale(Vector3Normalize({-ahead.x, 0.0f, -ahead.z}), 0.3f);
+  rlDisableBackfaceCulling();
+  rlDisableDepthMask();
+  BeginBlendMode(BLEND_ADDITIVE);
+  rlBegin(RL_TRIANGLES);
+  for (std::size_t k = 0; k < ablaze.size(); ++k) {
+    // From the ground under its feet, which the figure's place leaves out.
+    Ablaze body = ablaze[k];
+    body.at.y = terrain.Height(body.at.x, body.at.z);
+    const float phase = 2.3f * static_cast<float>(k);
+    const float flicker = 0.85f + 0.15f * std::sin(clock * 13.0f + phase) *
+                                      std::sin(clock * 4.7f);
+    Pool(terrain, body.at, 1.2f, Fade(kGlow, 0.3f * flicker));
+    // Tongues that start low round the body and rise past its head, each
+    // shrinking and reddening as it goes.
+    for (int i = 0; i < kLicks; ++i) {
+      const float age = std::fmod(
+          clock * 1.9f + phase + 0.618f * static_cast<float>(i), 1.0f);
+      const float start = body.tall * 0.55f *
+                          std::fmod(0.37f * static_cast<float>(i) + 0.1f, 1.0f);
+      const float rise = start + body.tall * 0.65f * age;
+      const float side = 0.34f *
+                         std::sin(2.4f * static_cast<float>(i) + phase) *
+                         (1.0f - 0.4f * age);
+      const Vector3 at = {body.at.x + near.x + right.x * side, body.at.y + rise,
+                          body.at.z + near.z + right.z * side};
+      const float size = 0.36f * (1.0f - 0.7f * age) * flicker;
+      Blob(at, 0.55f * size, 2.4f * size, right,
+           Fade(ColorLerp(kBase, kTip, age), 1.0f - 0.5f * age));
+    }
+  }
+  rlEnd();
+  EndBlendMode();
+  rlEnableDepthMask();
+  rlEnableBackfaceCulling();
+}
+
 }  // namespace nanommo

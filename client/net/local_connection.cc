@@ -91,6 +91,7 @@ void LocalConnection::Reload(const absl::StatusOr<Content>& content,
 void LocalConnection::Spawn() {
   SpawnMonsters(world_, land_, content_->monsters);
   SpawnNpcs(world_, land_, content_->npcs);
+  LightFires(world_, land_, content_->world);
   npc_cells_ = CellsOf(world_.npcs());
   if (Lands()[land_].battle) {
     world_.ResetField();

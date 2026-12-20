@@ -1565,6 +1565,10 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   if (player.boosts.size() < boosted) {
     Dress(player);
   }
+  // A fire walked into burns them, which can kill them.
+  if (player.motion != Motion::kDead) {
+    Scorch(id, player, time);
+  }
   // A skill moves them as it goes, and the dead don't move.
   player.steered =
       player.motion == Motion::kSkill || player.motion == Motion::kDead;
@@ -2876,10 +2880,13 @@ void World::Hit(uint32_t id, Player& player, const Monster& monster, int blow) {
   // As a player's blow does, it stops what they're making.
   Interrupt(id, player);
   // What the player wears takes the blow, down to one.
-  const int damage = std::max(blow - player.stats.armour, 1);
+  Suffer(id, player, std::max(blow - player.stats.armour, 1), monster.kind);
+}
+
+void World::Suffer(uint32_t id, Player& player, int damage, uint32_t monster) {
   player.health = std::max(player.health - damage, 0);
   Event& hurt = Record(Event::Kind::kHurt, id, player);
-  hurt.monster = monster.kind;
+  hurt.monster = monster;
   hurt.amount = static_cast<uint32_t>(damage);
   if (player.health > 0) {
     return;
@@ -2887,7 +2894,45 @@ void World::Hit(uint32_t id, Player& player, const Monster& monster, int blow) {
   player.motion = Motion::kDead;
   player.respawn = kRespawnTime;
   player.way.clear();
-  Record(Event::Kind::kDeath, id, player).monster = monster.kind;
+  player.burning = std::chrono::nanoseconds::zero();
+  Record(Event::Kind::kDeath, id, player).monster = monster;
+}
+
+void World::Ignite(uint32_t id, Player& player, int burn,
+                   std::chrono::nanoseconds lasting) {
+  if (player.invincible || player.motion == Motion::kDead || burn <= 0) {
+    return;
+  }
+  const bool lit = player.burning <= std::chrono::nanoseconds::zero();
+  player.burning = std::max(player.burning, lasting);
+  player.burn = lit ? burn : std::max(player.burn, burn);
+  if (lit) {
+    player.burnt = std::chrono::nanoseconds::zero();
+    Suffer(id, player, burn, 0);
+  }
+}
+
+void World::Scorch(uint32_t id, Player& player, std::chrono::nanoseconds time) {
+  const Position at{.x = player.x, .z = player.z};
+  for (const Position& fire : fires_) {
+    if (std::hypot(at.x.metres() - fire.x.metres(),
+                   at.z.metres() - fire.z.metres()) < kFireReach) {
+      Ignite(id, player, kFireBurn, kFireBurning);
+      break;
+    }
+  }
+  if (player.burning <= std::chrono::nanoseconds::zero()) {
+    return;
+  }
+  player.burning -= time;
+  player.burnt += time;
+  if (player.burnt >= std::chrono::seconds(1)) {
+    player.burnt -= std::chrono::seconds(1);
+    Suffer(id, player, player.burn, 0);
+  }
+  if (player.burning <= std::chrono::nanoseconds::zero()) {
+    player.burning = std::chrono::nanoseconds::zero();
+  }
 }
 
 void World::LandSkill(const Monster& monster, uint32_t side) {

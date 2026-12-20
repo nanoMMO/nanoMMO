@@ -277,6 +277,7 @@ uint32_t Copies::For(int land, uint32_t id) {
   copy.world.SetWars(wars_);
   SpawnMonsters(copy.world, land, content_->monsters);
   SpawnNpcs(copy.world, land, content_->npcs);
+  LightFires(copy.world, land, content_->world);
   // Where the factions fight, the field has its standards.
   if (Lands()[land].battle) {
     copy.world.ResetField();

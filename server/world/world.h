@@ -164,7 +164,20 @@ struct Player {
   /// one held or looped. Walking, a skill or a blow ends it before then.
   uint32_t emote = 0;
   std::chrono::nanoseconds emote_left{0};
+  /// While they're on fire, how long until it goes out, how much it hurts
+  /// them each second, which armour doesn't take, and how long since it last
+  /// did.
+  std::chrono::nanoseconds burning{0};
+  int burn = 0;
+  std::chrono::nanoseconds burnt{0};
 };
+
+/// In metres from a fire's middle, how near a player walks into it.
+inline constexpr float kFireReach = 0.8f;
+/// How much a fire walked into hurts a second, and for how long after the
+/// player's out of it.
+inline constexpr int kFireBurn = 5;
+inline constexpr std::chrono::seconds kFireBurning{3};
 
 /// How long a blow's push takes, fast at first and slowing, as a shove does.
 inline constexpr std::chrono::milliseconds kPushTime{200};
@@ -463,6 +476,16 @@ class World {
   World& operator=(World&&) noexcept;
 
   void Join(uint32_t id, Player player);
+
+  /// Where the land's fires burn, which set a player who walks into one on
+  /// fire.
+  void SetFires(std::vector<Position> fires) { fires_ = std::move(fires); }
+
+  /// Sets the player on fire for a while, hurting them by burn a second, at
+  /// once if they weren't already burning. A fire that's already on burns for
+  /// the longer of the two, and by the more.
+  void Ignite(uint32_t id, Player& player, int burn,
+              std::chrono::nanoseconds lasting);
 
   void Leave(uint32_t id);
 
@@ -860,6 +883,12 @@ class World {
   /// A monster's blow on the player, from a swing or a skill: what they wear
   /// takes some of it, down to one, and with no health left, they die.
   void Hit(uint32_t id, Player& player, const Monster& monster, int blow);
+  /// Takes damage from the player that their armour doesn't take, from a
+  /// monster's kind or 0 for none, and with no health left, they die.
+  void Suffer(uint32_t id, Player& player, int damage, uint32_t monster);
+  /// A fire the player stands in sets them on fire, and one they're on hurts
+  /// them once a second until it goes out, or they die.
+  void Scorch(uint32_t id, Player& player, std::chrono::nanoseconds time);
   /// The monster's skill, once its shape has shown for long enough: on each
   /// living player in the shape where it was aimed, where they stand now,
   /// but those its side spares, a guardian's own.
@@ -874,6 +903,7 @@ class World {
 
   Terrain terrain_;
   std::shared_ptr<const Content> content_;
+  std::vector<Position> fires_;
   std::shared_ptr<Paths> paths_;
   IdMap<Player> players_;
   IdMap<Monster> monsters_;

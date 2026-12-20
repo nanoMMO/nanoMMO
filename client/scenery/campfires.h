@@ -34,6 +34,17 @@ void DrawCampfires(const std::vector<Vector3>& spots, const Terrain& terrain,
                    const Camera3D& camera, const Atmosphere& atmosphere,
                    const protocol::Sky& sky, float wetness, float clock);
 
+/// A figure on fire: where its feet are, and how tall it stands, in metres.
+struct Ablaze {
+  Vector3 at;
+  float tall;
+};
+
+/// Flames licking up each burning figure from its feet to over its head, in
+/// the campfires' colours, with a glow on the ground under it.
+void DrawAblaze(const std::vector<Ablaze>& ablaze, const Terrain& terrain,
+                const Camera3D& camera, float clock);
+
 }  // namespace nanommo
 
 #endif  // NANOMMO_CLIENT_SCENERY_CAMPFIRES_H_

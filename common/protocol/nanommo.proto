@@ -239,6 +239,17 @@ message Position {
   sint32 z_cm = 2;
 }
 
+// What hurts or holds a player or a monster for a while, which the clients
+// show on them.
+enum Affliction {
+  AFFLICTION_NONE = 0;
+  // On fire, from a fire walked into or a skill's, which hurts them each
+  // second.
+  AFFLICTION_BURNING = 1;
+  // Chilled by a skill's frost, which slows them.
+  AFFLICTION_CHILLED = 2;
+}
+
 enum Motion {
   MOTION_IDLE = 0;
   MOTION_WALK = 1;
@@ -298,6 +309,7 @@ message Player {
   // The emote whose pose they strike, by its id in the emotes file, while they
   // stand.
   uint32 emote = 22;
+  repeated Affliction afflictions = 23;
 }
 
 // How a player looks under their clothes, as chosen at character making, as
@@ -344,6 +356,7 @@ message Monster {
   // Where the client draws it, as a player's, which the server leaves out.
   float drawn_x = 16;
   float drawn_z = 17;
+  repeated Affliction afflictions = 18;
 }
 
 // Someone who stands in one place, and doesn't fight. Each comes once a

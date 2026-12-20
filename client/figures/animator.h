@@ -53,6 +53,9 @@ struct Figure {
   int max_health = 0;
   /// A boss's phase, from one, or 0 for any other monster.
   uint32_t phase = 0;
+  /// Whether it's on fire, and chilled, as the server says.
+  bool burning = false;
+  bool chilled = false;
   /// A monster's height, in metres, from its kind's look.
   float height = 0.0f;
   /// A monster's swing and when in it the blow lands, in seconds, from its

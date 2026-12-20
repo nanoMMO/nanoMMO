@@ -17,6 +17,13 @@ namespace nanommo {
 
 namespace {
 
+// Whether a player or a monster has the affliction on them.
+template <typename Shown>
+bool Afflicted(const Shown& shown, protocol::Affliction affliction) {
+  return std::ranges::find(shown.afflictions(), affliction) !=
+         shown.afflictions().end();
+}
+
 float Turn(float from, float to, float step) {
   const float gap = std::remainder(to - from, 2.0f * std::numbers::pi_v<float>);
   return from + std::clamp(gap, -step, step);
@@ -190,6 +197,7 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
     figure.target = player.target();
     figure.target_player = player.target_player();
     figure.emote = player.emote();
+    figure.burning = Afflicted(player, protocol::AFFLICTION_BURNING);
     figure.fishing.reset();
     figure.stance = 0;
     if (player.has_fishing()) {
@@ -210,6 +218,8 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
     figure.monster = true;
     figure.kind = monster.kind();
     figure.phase = monster.phase();
+    figure.burning = Afflicted(monster, protocol::AFFLICTION_BURNING);
+    figure.chilled = Afflicted(monster, protocol::AFFLICTION_CHILLED);
     figure.faction = monster.faction();
     figure.faction_color = ColorOf(content_.factions, monster.faction());
     const auto kind = content_.monsters.kinds.find(monster.kind());
