@@ -7,6 +7,7 @@
 #include <memory>
 
 #include <fuzzer/FuzzedDataProvider.h>
+#include "absl/base/no_destructor.h"
 #include "absl/log/absl_check.h"
 
 #include "common/content/content.h"
@@ -21,14 +22,20 @@
 // A client can send any input, so the fuzzer plays with any input, and checks
 // what the world has to keep true.
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, std::size_t size) {
-  static const auto content = std::make_shared<const nanommo::Content>(
-      *nanommo::ReadContent(NANOMMO_CONTENT_FOLDER));
+  // Held without a destructor, as the guide asks of statics, since they're
+  // used until the process exits.
+  static const absl::NoDestructor<std::shared_ptr<const nanommo::Content>>
+      loaded(std::make_shared<const nanommo::Content>(
+          *nanommo::ReadContent(NANOMMO_CONTENT_FOLDER)));
+  const std::shared_ptr<const nanommo::Content>& content = *loaded;
   // Making the island takes a while, so each input plays in a world of the
   // same one, made once with its paths. A world can't be copied, as Campus
   // Martius's field's entities can't.
   static const nanommo::Terrain* const island =
       new nanommo::Terrain(1, nanommo::PlainShape(content->world));
-  static const auto paths = std::make_shared<nanommo::Paths>(*island);
+  static const absl::NoDestructor<std::shared_ptr<nanommo::Paths>> found(
+      std::make_shared<nanommo::Paths>(*island));
+  const std::shared_ptr<nanommo::Paths>& paths = *found;
   FuzzedDataProvider input(data, size);
   // Any 32 bits make a float, NaNs and infinities too, as a client could send.
   const auto any_float = [&input] {
