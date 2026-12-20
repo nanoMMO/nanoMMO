@@ -27,7 +27,7 @@ the same order. An editor that formats on save with clang-format or clangd reads
 
 Statics and globals with a destructor live in `absl::NoDestructor`, which the guide asks for, since
 they aren't destroyed at exit while other threads may still read them. Clang's
-`-Wexit-time-destructors` finds a new one.
+`-Wexit-time-destructors`, which clang-tidy turns on (`ExtraArgs` in `.clang-tidy`), finds a new one.
 
 ## Checking the code
 
@@ -136,8 +136,11 @@ the fuzzer replays when given that file.
 
 #### clang-tidy
 
-`.clang-tidy` enables the checks for likely bugs, the static analyzer, and the thread and
-performance checks, minus a few that flag intended code, and turns findings into errors.
+`.clang-tidy` enables the checks for likely bugs, the static analyzer, the thread and performance
+checks, and the `google-*` checks of the style guide that clang-format and cpplint leave, such as
+explicit constructors and C++ casts, minus a few that flag intended code, and turns findings into
+errors. `Coordinate`'s constructor from metres stays implicit on purpose, which lets a place be
+written as `{.x = 2.5f}`, under a `NOLINTNEXTLINE` for both cpplint and clang-tidy.
 `docker build --target tidy .` runs it on the code, excluding the tests.
 
 #### Coverage

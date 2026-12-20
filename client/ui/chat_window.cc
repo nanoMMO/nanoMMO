@@ -775,7 +775,8 @@ int ChatWindow::Keys(ImGuiInputTextCallbackData* data) {
   std::optional<std::string> now;
   if (data->EventFlag == ImGuiInputTextFlags_CallbackHistory) {
     now = data->EventKey == ImGuiKey_UpArrow
-              ? chat->history_.Up({data->Buf, std::size_t(data->BufTextLen)})
+              ? chat->history_.Up(
+                    {data->Buf, static_cast<std::size_t>(data->BufTextLen)})
               : chat->history_.Down();
   } else if (data->EventFlag == ImGuiInputTextFlags_CallbackCompletion) {
     std::vector<std::string> commands(kCommands.begin(), kCommands.end());
@@ -786,8 +787,8 @@ int ChatWindow::Keys(ImGuiInputTextCallbackData* data) {
       commands.insert(commands.end(), kGameMasterCommands.begin(),
                       kGameMasterCommands.end());
     }
-    now = Completed({data->Buf, std::size_t(data->BufTextLen)}, commands,
-                    chat->names_);
+    now = Completed({data->Buf, static_cast<std::size_t>(data->BufTextLen)},
+                    commands, chat->names_);
   }
   if (now) {
     data->DeleteChars(0, data->BufTextLen);

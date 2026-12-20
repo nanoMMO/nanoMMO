@@ -27,7 +27,8 @@ class Coordinate {
 
   /// The nearest whole millimetre to the metres, which lets a place be written
   /// in metres, as {.x = 2.5f}.
-  constexpr Coordinate(float metres)  // NOLINT(runtime/explicit)
+  // NOLINTNEXTLINE(runtime/explicit,google-explicit-constructor)
+  constexpr Coordinate(float metres)
       : millimetres_(Round(static_cast<double>(metres) * 1000.0)) {}
 
   static constexpr Coordinate FromMillimetres(int32_t millimetres) {
