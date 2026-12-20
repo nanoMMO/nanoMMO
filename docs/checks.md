@@ -8,6 +8,27 @@ out by clang-format and checked by cpplint. `docker build --target lint .` runs 
 sentences) and each language file are up to date, and that the client can show each translation
 ([Translations](translations.md#the-workflow)).
 
+clang-format sorts the includes too, in the guide's blocks of the file's own header, C system
+headers, the C++ standard library, other libraries' headers and the project's own
+(`IncludeCategories` in `.clang-format`). Google's preset alone took a library's header in angle
+brackets, such as `<imgui.h>`, for a C system header, and put absl's among the project's, so the
+file names those libraries, while `includeorder=standardcfirst` in `CPPLINT.cfg` has cpplint check
+the same order. An editor that formats on save with clang-format or clangd reads `.clang-format`, and
+`scripts/format.sh` lays out the C++ files changed since the last commit, or all of them with
+`--all`, with clang-format 18 from `CLANG_FORMAT` or the `PATH`.
+
+| Block | Holds |
+|---|---|
+| 1 | The file's own header, `client/ui/map.h` for `client/ui/map.cc` |
+| 2 | C system headers, such as `<unistd.h>` and `<sys/time.h>` |
+| 3 | The C++ standard library, such as `<vector>` |
+| 4 | Other libraries and platforms, those in angle brackets first (`<imgui.h>`, `<raylib.h>`, `<openssl/ssl.h>`, `<jni.h>`), then those in quotes (`"absl/..."`, `"asio/..."`, `"gtest/..."`) |
+| 5 | The project's own, under `client/`, `server/`, `common/`, `gateway/` and `tools/` |
+
+Statics and globals with a destructor live in `absl::NoDestructor`, which the guide asks for, since
+they aren't destroyed at exit while other threads may still read them. Clang's
+`-Wexit-time-destructors` finds a new one.
+
 ## Checking the code
 
 `CMakePresets.json` names the builds, which the Dockerfile stages and CI use. `cmake --list-presets=all`
