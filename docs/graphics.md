@@ -413,7 +413,14 @@ Alegreya Sans. Letters Cinzel lacks, such as ș, ț and ă, come from Alegreya S
   crafting, guild, character), then drops the picked target, then opens the menu. O toggles the
   settings (Interface, Sound, Graphics, Keys), and H the help, whose keys page comes from the
   settings list (`BuildKeys`).
-- Your frame's face is drawn each frame into its own texture from a close camera.
+- On a computer your frame sits round the hotbar (`PlayerFrame::DrawBeside`), your face in a brass
+  ring left of the slots, level with their bottom row, with your level in a disc on the ring, and
+  your health over the slots, as wide as they are, with your experience in a thin gold bar under it.
+  Hovering the face names you, your guild and level, and a click on it opens the character window.
+  A touch screen keeps the frame in the top left with your name, since the thumbs have the bottom.
+- The faces in your frame and the target's are drawn each frame into textures of their own from a
+  close camera (`PortraitCamera`), set by the height of a monster's look, and further back for a
+  monster, since some are long or wide or hold their heads out in front.
 - The compass (`client/ui/compass.h`) covers a quarter turn either side of the camera heading, with the
   picked monster, quest NPCs, gates and the walk target, and the distance to the one nearest the
   middle. Markers behind you wait at its ends.
@@ -443,7 +450,7 @@ waves and edge fog look wrong from above. The texture is four pixels a metre, 20
   Campus Martius does in its lobbies and on its field, where they would give away the other side
   ([Lands and gates](world.md#lands-and-gates)). M and Tab leave the map shut there, the round trip
   and quests move up into the corner, and the HUD's top row, the compass or the battle board with
-  the target's frame and a boss's bar, centres between your frame and the edge of the screen. A
+  the target's frame and a boss's bar, centres between the corner and the edge of the screen. A
   phone's battle board takes the minimap's room this way (`LayOut`'s `mapped`).
 - The minimap disc is the map texture drawn as a triangle fan, each corner's map position turned by
   the camera heading, which ImGui's upright square images can't do.

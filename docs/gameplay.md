@@ -82,12 +82,11 @@ picks, which spreads the far monsters over the twenty ticks
 
 ## Fighting
 
-Clicking a monster picks it, which draws a target frame with its name, level and health, and its
-name over its head. A click on the ground, Escape, its death or a change of land
-clears the pick. Each input carries the pick (`Input.target`), which the world keeps as the target of
-the player. The nameplate of a monster shows its level and health over its name, while the
-nameplate of a player shows the name alone, since the target frame and the party panel show
-theirs.
+Clicking a monster picks it, which draws a target frame with its face, name, level and health, and
+its name over its head. A click on the ground, Escape, its death or a change of land clears the
+pick. Each input carries the pick (`Input.target`), which the world keeps as the target of the
+player. The nameplate of a monster shows its level and health over its name, while the nameplate of
+a player shows the name alone, since the target frame and the party panel show theirs.
 
 #### Strike
 
@@ -747,8 +746,8 @@ and a character is in one guild at most.
 - The guild name comes with the player name, once a second, and shows under it in angle brackets.
 - Guild lines (`[Guild]`, green) go to its members in the world at once, over TCP, under the limit
   and cleaning of chat. Members hear who joined and left.
-- A member who logs in reads which of the guild's members on the instance are online, "Morgan,
-  Arthur of your guild are online.", or that nobody else is, and the others read "Morgan came
+- A member who logs in reads which of the guild's members on the instance are online, "Arthur,
+  Morgan of your guild are online.", or that nobody else is, and the others read "Morgan came
   online." The others read "Morgan went offline." when they leave, but for a handover to the next
   instance, where they go on playing (`Server::GuildOnline`). These lines go to the guild's channel,
   green under `[Guild]`, in the Guild tab and the Server tab.
@@ -772,9 +771,9 @@ who answers from a question, "Join a party?", with Join or Not now. `/leave` tak
   logged in, which means a handover to the next instance or a march to Campus Martius drops them.
 - The panel lists the other players in rows, a crown on the leader, the name, faint while dead, the
   level and a green health bar, with the level and health in a tooltip. Ten rows show, and "+N more"
-  under them counts the rest. It opens under the player frame and moves where its title is dragged.
-  Its close button hides it until Y, or until someone joins. A touch screen shows the question and leaves the rows out, since the
-  chat button sits under the frame there.
+  under them counts the rest. It opens in the top left and moves where its title is dragged. Its
+  close button hides it until Y, or until someone joins. A touch screen shows the question and
+  leaves the rows out, since the chat button sits under the frame there.
 
 | Field | Message | What it holds |
 |---|---|---|

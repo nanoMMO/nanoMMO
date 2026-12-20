@@ -117,6 +117,9 @@ Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
     layout.boss_bar = At({(display.x - ui(kBossBar.x)) / 2.0f, ui(kBoardTop)},
                          sized(kBossBar));
     layout.hotbar = {display.x / 2.0f, display.y - ui(kHotbarMargin)};
+    // You're beside the hotbar, which leaves the corner to the party, from
+    // its top.
+    layout.player_frame.max.y = layout.player_frame.min.y;
     return layout;
   }
 

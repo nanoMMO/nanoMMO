@@ -132,6 +132,7 @@ void App::Frame() {
     }
     windows_.Render(renderer_);
     player_frame_.Render(renderer_);
+    target_frame_.Render(renderer_, target_, target_player_);
   } else if (!session_.entering()) {
     // The character picked on the login screen, drawn before the frame.
     login_screen_.Render(renderer_);

@@ -14,7 +14,6 @@
 #include "client/i18n/translations.h"
 #include "client/render/picking.h"
 #include "client/ui/theme.h"
-#include "extras/IconsFontAwesome6.h"
 
 namespace nanommo {
 
@@ -26,14 +25,11 @@ constexpr float kPortrait = 40.0f;
 constexpr float kPlateWidth = 300.0f;
 constexpr float kPlateHeight = 66.0f;
 
-// Close up on the face, a little from one side, as portraits are.
-constexpr Camera3D kPortraitCamera{
-    .position = {0.35f, 1.74f, 1.4f},
-    .target = {0.0f, 1.62f, 0.0f},
-    .up = {0.0f, 1.0f, 0.0f},
-    .fovy = 30.0f,
-    .projection = CAMERA_PERSPECTIVE,
-};
+// A player's height, which the portrait's camera is set for, and the hotbar's
+// room round its slots, as hotbar.cc has it, in points.
+constexpr float kTall = 1.8f;
+constexpr float kHotbarPadding = 12.0f;
+constexpr float kHotbarSlot = 54.0f;
 
 constexpr ImGuiWindowFlags kFrame =
     ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
@@ -64,7 +60,49 @@ void BeginFrame(const char* name, ImVec2 min, ImVec2 max) {
   ImGui::Begin(name, nullptr, kFrame);
 }
 
+// The figure standing still at the middle, facing along z, as a portrait has
+// it.
+Figure Still(const Figure& figure) {
+  Figure still = figure;
+  still.position = {};
+  still.yaw = 0.0f;
+  still.from = protocol::MOTION_IDLE;
+  still.to = protocol::MOTION_IDLE;
+  still.to_time = static_cast<float>(GetTime());
+  still.blend = 1.0f;
+  return still;
+}
+
+// The portrait in its ring.
+void DrawPortrait(ImDrawList* draw, const Offscreen& portrait, bool rendered,
+                  ImVec2 centre, float radius, ImU32 under) {
+  draw->AddCircleFilled(centre, radius, under);
+  if (rendered) {
+    // OpenGL keeps the rows bottom up, so the UVs turn the picture over.
+    draw->AddImageRounded(static_cast<ImTextureID>(portrait.texture().id),
+                          {centre.x - radius, centre.y - radius},
+                          {centre.x + radius, centre.y + radius}, {0.0f, 1.0f},
+                          {1.0f, 0.0f}, IM_COL32_WHITE, radius);
+  }
+  DrawRing(draw, centre, radius);
+}
+
 }  // namespace
+
+Camera3D PortraitCamera(const Figure& figure) {
+  const float tall =
+      figure.monster && figure.height > 0.0f ? figure.height : kTall;
+  const float k = tall / kTall;
+  // A monster further off, as some are long, or wide, or hold their heads
+  // out in front.
+  const float back =
+      figure.monster ? std::max(1.8f * k, 1.0f + 0.6f * k) : 1.4f;
+  return {.position = {0.35f * k, 1.74f * k, back},
+          .target = {0.0f, (figure.monster ? 1.5f : 1.62f) * k, 0.0f},
+          .up = {0.0f, 1.0f, 0.0f},
+          .fovy = 30.0f,
+          .projection = CAMERA_PERSPECTIVE};
+}
 
 void PlayerFrame::Render(const Renderer& renderer) {
   const std::vector<Figure>& figures = renderer.figures();
@@ -72,15 +110,96 @@ void PlayerFrame::Render(const Renderer& renderer) {
   if (you == figures.end()) {
     return;
   }
-  Figure still = *you;
-  still.position = {};
-  still.yaw = 0.0f;
-  still.from = protocol::MOTION_IDLE;
-  still.to = protocol::MOTION_IDLE;
-  still.to_time = static_cast<float>(GetTime());
-  still.blend = 1.0f;
-  portrait_.RenderPreview(renderer, still, kPortraitCamera);
+  portrait_.RenderPreview(renderer, Still(*you), PortraitCamera(*you));
   rendered_ = true;
+}
+
+void TargetFrame::Render(const Renderer& renderer, uint32_t target,
+                         uint32_t target_player) {
+  const std::vector<Figure>& figures = renderer.figures();
+  const auto picked = std::ranges::find_if(figures, [&](const Figure& f) {
+    return Picked(f, target, target_player);
+  });
+  if (picked == figures.end()) {
+    rendered_ = 0;
+    return;
+  }
+  portrait_.RenderPreview(renderer, Still(*picked), PortraitCamera(*picked));
+  rendered_ = picked->id;
+  monster_ = picked->monster;
+}
+
+bool PlayerFrame::DrawBeside(const std::vector<Figure>& figures,
+                             const protocol::World& world,
+                             const Box& hotbar) const {
+  const auto you = std::ranges::find_if(figures, &Figure::you);
+  if (you == figures.end() || you->level == 0 || hotbar.max.x <= hotbar.min.x) {
+    return false;
+  }
+  // Left of the slots, level with the bottom row, a little bigger than one.
+  const float radius = Ui(33.0f);
+  const float padding = Ui(kHotbarPadding);
+  const ImVec2 centre{hotbar.min.x + padding - Ui(14.0f) - radius,
+                      hotbar.max.y - padding - Ui(kHotbarSlot) / 2.0f};
+  BeginFrame("You",
+             {centre.x - radius - Ui(8.0f), centre.y - radius - Ui(8.0f)},
+             {centre.x + radius + Ui(8.0f), centre.y + radius + Ui(10.0f)});
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  DrawPortrait(draw, portrait_, rendered_, centre, radius, colors::kCoal);
+  // The level in a disc on the ring, bottom right.
+  const std::string level = std::to_string(you->level);
+  const ImVec2 badge{centre.x + radius * 0.74f, centre.y + radius * 0.74f};
+  ImFont* bold = GetFonts().bold;
+  const float size = Ui(13.0f);
+  const ImVec2 extent = bold->CalcTextSizeA(size, FLT_MAX, 0.0f, level.c_str());
+  const float badge_radius = std::max(Ui(10.0f), extent.x / 2.0f + Ui(4.0f));
+  draw->AddCircleFilled(badge, badge_radius, colors::kNight);
+  draw->AddCircle(badge, badge_radius, colors::kBrass, 0, Ui(2.0f));
+  draw->AddText(bold, size,
+                {badge.x - extent.x / 2.0f, badge.y - extent.y / 2.0f},
+                colors::kGoldLight, level.c_str());
+  const bool hovered = ImGui::IsWindowHovered();
+  if (hovered) {
+    const std::string about =
+        you->guild.empty()
+            ? absl::Substitute(Tr("$0, level $1"), you->name, you->level)
+            : absl::Substitute(Tr("$0 of $1, level $2"), you->name, you->guild,
+                               you->level);
+    ImGui::SetTooltip("%s", about.c_str());
+  }
+  const bool clicked = hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
+  FadeWhenLeftAlone();
+  ImGui::End();
+
+  // Health, and under it experience, over the slots, as wide as they are.
+  const float left = hotbar.min.x + padding;
+  const float right = hotbar.max.x - padding;
+  const float bottom = hotbar.min.y + padding - Ui(5.0f);
+  const ImVec2 experience_min{left, bottom - Ui(6.0f)};
+  const ImVec2 experience_max{right, bottom};
+  const ImVec2 health_min{left, experience_min.y - Ui(4.0f) - Ui(16.0f)};
+  const ImVec2 health_max{right, experience_min.y - Ui(4.0f)};
+  BeginFrame("Your health", {left, health_min.y}, {right, bottom});
+  draw = ImGui::GetWindowDrawList();
+  const std::string health = absl::StrCat(you->health, " / ", you->max_health);
+  DrawBar(draw, health_min, health_max, Share(you->health, you->max_health),
+          colors::kHealth, colors::kHealthDark, health.c_str());
+  DrawBar(draw, experience_min, experience_max,
+          Share(static_cast<int>(world.experience()),
+                static_cast<int>(world.next_level())),
+          colors::kGold, colors::kGoldDark, nullptr);
+  ImGui::SetCursorScreenPos(experience_min);
+  ImGui::InvisibleButton("##experience", {experience_max.x - experience_min.x,
+                                          experience_max.y - experience_min.y});
+  if (ImGui::IsItemHovered()) {
+    ImGui::SetTooltip(
+        "%s", absl::Substitute(Tr("Experience: $0 / $1"), world.experience(),
+                               world.next_level())
+                  .c_str());
+  }
+  FadeWhenLeftAlone();
+  ImGui::End();
+  return clicked;
 }
 
 bool PlayerFrame::Draw(const std::vector<Figure>& figures,
@@ -101,16 +220,7 @@ bool PlayerFrame::Draw(const std::vector<Figure>& figures,
   ImDrawList* draw = ImGui::GetWindowDrawList();
   DrawPanel(draw, plate_min, plate_max, 0.92f);
 
-  // The portrait, in its ring.
-  draw->AddCircleFilled(centre, radius, colors::kCoal);
-  if (rendered_) {
-    // OpenGL keeps the rows bottom up, so the UVs turn the picture over.
-    draw->AddImageRounded(static_cast<ImTextureID>(portrait_.texture().id),
-                          {centre.x - radius, centre.y - radius},
-                          {centre.x + radius, centre.y + radius}, {0.0f, 1.0f},
-                          {1.0f, 0.0f}, IM_COL32_WHITE, radius);
-  }
-  DrawRing(draw, centre, radius);
+  DrawPortrait(draw, portrait_, rendered_, centre, radius, colors::kCoal);
 
   // The name, and the bars beside the portrait.
   const float left = centre.x + radius + Ui(12.0f);
@@ -154,8 +264,8 @@ bool PlayerFrame::Draw(const std::vector<Figure>& figures,
   return clicked;
 }
 
-bool DrawTargetFrame(const std::vector<Figure>& figures, uint32_t target,
-                     uint32_t target_player, Vector2 corner) {
+bool TargetFrame::Draw(const std::vector<Figure>& figures, uint32_t target,
+                       uint32_t target_player, Vector2 corner) const {
   const auto picked = std::ranges::find_if(figures, [&](const Figure& f) {
     return Picked(f, target, target_player);
   });
@@ -174,17 +284,10 @@ bool DrawTargetFrame(const std::vector<Figure>& figures, uint32_t target,
              {plate_max.x, plate_max.y + Ui(6.0f)});
   ImDrawList* draw = ImGui::GetWindowDrawList();
   DrawPanel(draw, plate_min, plate_max, 0.92f);
-  draw->AddCircleFilled(centre, radius, colors::kWine);
-  DrawRing(draw, centre, radius);
-  ImFont* text = GetFonts().text;
-  const float icon = Ui(22.0f);
-  // A skull for a monster, and someone for the player you're duelling.
-  const char* glyph = picked->monster ? ICON_FA_SKULL : ICON_FA_USER;
-  const ImVec2 icon_extent = text->CalcTextSizeA(icon, FLT_MAX, 0.0f, glyph);
-  DrawShadowedText(
-      draw, text, icon,
-      {centre.x - icon_extent.x / 2.0f, centre.y - icon_extent.y / 2.0f},
-      colors::kGoldLight, glyph);
+  // Its face, once the portrait has it, as yours is.
+  DrawPortrait(draw, portrait_,
+               rendered_ == picked->id && monster_ == picked->monster, centre,
+               radius, colors::kWine);
 
   const float inner = centre.x + radius + Ui(10.0f);
   const float right = plate_max.x - Ui(16.0f);

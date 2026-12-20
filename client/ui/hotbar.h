@@ -128,7 +128,12 @@ class Hotbar {
   /// Whether the slots have changed since this was last asked.
   bool TakeRearranged();
 
+  /// Where the bar was drawn last, the slots and the room round them, for what
+  /// goes beside and over it.
+  const Box& box() const { return box_; }
+
  private:
+  Box box_;
   const SkillTable* skills_;
   /// The skills that don't go on the bar: the swings that follow the swing,
   /// and fishing's, with the swing, which is Space's.

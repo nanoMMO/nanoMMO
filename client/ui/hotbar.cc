@@ -375,6 +375,7 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
   ImGui::PopStyleVar();
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const ImVec2 corner = ImGui::GetWindowPos();
+  box_ = {{corner.x, corner.y}, {corner.x + size.x, corner.y + size.y}};
 
   // A skill dragged off the bar and let go of anywhere but on it comes off.
   if (dragging && from.slot >= 0 &&

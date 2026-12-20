@@ -1590,6 +1590,14 @@ msgstr ""
 msgid "$0 asks you to join their party."
 msgstr ""
 
+#: client/ui/player_frame.cc
+msgid "$0, level $1"
+msgstr ""
+
+#: client/ui/player_frame.cc
+msgid "$0 of $1, level $2"
+msgstr ""
+
 #: client/ui/quest_window.cc
 msgid "$0 monster"
 msgid_plural "$0 monsters"

@@ -14,7 +14,8 @@ struct Layout {
   bool touch = false;
   /// A touch screen held upright, which the game asks to be turned.
   bool portrait = false;
-  /// You, in the top left.
+  /// You, in the top left on a touch screen. A computer has you beside the
+  /// hotbar, and the box no higher than its top, where the party goes.
   Box player_frame;
   /// The chat's button, while it's closed, and the chat, while it's
   /// open.

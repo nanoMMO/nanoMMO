@@ -97,13 +97,16 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
                 layout.compass);
   }
   Proclaim();
-  if (player_frame_.Draw(renderer_.figures(), world, layout.player_frame.min)) {
+  // A touch screen has you in the top left, and a computer beside the hotbar,
+  // below, once it's drawn.
+  if (layout.touch &&
+      player_frame_.Draw(renderer_.figures(), world, layout.player_frame.min)) {
     windows_.character.Toggle();
   }
   // A touch screen has no Escape, so a tap on the target's frame lets go of
   // it.
-  if (DrawTargetFrame(renderer_.figures(), target_, target_player_,
-                      layout.target_frame.min) &&
+  if (target_frame_.Draw(renderer_.figures(), target_, target_player_,
+                         layout.target_frame.min) &&
       layout.touch) {
     LetGo();
   }
@@ -137,6 +140,10 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   }
   if (hotbar_.TakeRearranged()) {
     settings_.ui.hotbar = hotbar_.Order();
+  }
+  if (!layout.touch &&
+      player_frame_.DrawBeside(renderer_.figures(), world, hotbar_.box())) {
+    windows_.character.Toggle();
   }
   LandMap& land_map = windows_.land_map;
   // A land can keep its map to itself, as Campus Martius does in its lobbies
