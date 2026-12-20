@@ -7,6 +7,33 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.56 (2026-12-20)
+
+Space and the skills at one foe wait for a target, and a run up to one goes round the trees, rocks
+and walls in the way, while the characters that follow a player in a stream's town fight beside
+them and keep to their places round them without jostling ([Strike](docs/gameplay.md#strike),
+[Monitoring and load](docs/monitoring.md#monitoring-and-load)). The shadows of a low sun stay within
+about twice the height of what casts them, and fade as it sets
+([Post-processing](docs/graphics.md#post-processing)). What the client and the servers say to each
+other stays as it was.
+
+- With nobody picked, Space doesn't swing, as Strike's effect hurts one foe, and the server drops a
+  swing or a skill at one foe before it calls off a walk or a craft (`NeedsTarget`). The hotbar
+  shows the swing in red then, as it did the other skills at one foe, and the client sends neither.
+- A swing or a skill at a target out of reach runs the player along the shortest way over the
+  walkable squares when a straight line to it crosses something they can't walk through, found
+  again each half second as the target moves.
+- A bot following a player fights the monster they swing at, hit or are hurt by, with its swing and
+  now and then a skill, and follows again once the fight is over (`tools/bot/follow.h`).
+- Near its place round them, a follower slows as it arrives and stands still within half a metre,
+  where it went past the place and back before, and from further off it asks the world to walk it
+  up to them round what's in the way. A bot out hunting uses its skills on the monster it hunts,
+  where before it used them at random as it wandered.
+- The sun's shadow map is cast from no lower than 27° above the horizon, along the sun's way across
+  the ground, where a sun 3° up drew shadows nineteen times as long as what cast them. The light
+  and the shading of faces still follow the real sun, and the shadows fade smoothly from about
+  15° down to about 3°.
+
 ## 0.118.55 (2026-12-20)
 
 The loading screen has the login screen's embers rising through the dark, and the code keeps more
