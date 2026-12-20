@@ -51,9 +51,19 @@ constexpr std::array<const char*, 12> kWords = {
 
 constexpr double kAskForAStory = 0.125;
 
-// While it wanders around somewhere, a bot uses a skill it knows with one
-// direction in four, as players do in a fight.
+// In a fight, a bot uses a skill it knows at what it fights with one look in
+// four, as players do. Out of one it keeps them, since the server drops a
+// skill at one foe with none picked.
 constexpr double kUseASkill = 0.25;
+
+// How often a bot that follows a player looks again, near them, and how
+// often it asks the world again for the way to them from further off, as they
+// move. Past kFarBehind metres from its place it takes the way, which goes
+// round trees, rocks and walls, until it's back within kNearBehind.
+constexpr std::chrono::milliseconds kHeel{200};
+constexpr auto kWalkAgain = std::chrono::seconds(1);
+constexpr float kFarBehind = 8.0f;
+constexpr float kNearBehind = 6.0f;
 
 // A potion's cooldown, so that a bot doesn't ask for one the server refuses.
 constexpr std::chrono::seconds kDrinkEvery{10};
@@ -207,10 +217,24 @@ void Bot::ReceiveOverUdp() {
 
 void Bot::Receive(std::string_view bytes) {
   protocol::World world;
+  if (!world.ParseFromArray(bytes.data(), static_cast<int>(bytes.size()))) {
+    return;
+  }
+  // A bot hears the blows the player it follows strikes and takes, to fight
+  // with them.
+  for (const protocol::Event& event : world.events()) {
+    if (followed_ == 0 || event.player() != followed_) {
+      continue;
+    }
+    if (event.kind() == protocol::EVENT_HIT && event.monster() != 0) {
+      assist_.Hit(event.monster(), std::chrono::steady_clock::now());
+    } else if (event.kind() == protocol::EVENT_HURT) {
+      assist_.Hurt(std::chrono::steady_clock::now());
+    }
+  }
   // Chat and events have no land in them, which would read as the Meadows,
-  // and neither does a move. The bot goes by the world, so it skips events.
-  if (!world.ParseFromArray(bytes.data(), static_cast<int>(bytes.size())) ||
-      !world.chat().empty() || !world.events().empty()) {
+  // and neither does a move. The bot goes by the world for the rest.
+  if (!world.chat().empty() || !world.events().empty()) {
     return;
   }
   if (world.has_move()) {
@@ -469,6 +493,7 @@ void Bot::Wander() {
           // Picked first, as a player clicks it, so the swings go for it.
           input->set_target(errand_->monster);
           hunting_ = errand_->monster;
+          UseASkill(*input);
         } else if (errand_->kind == Errand::Kind::kTake) {
           *input->mutable_take() = errand_->quest;
         } else if (errand_->kind == Errand::Kind::kSwear) {
@@ -516,10 +541,6 @@ void Bot::Wander() {
   if (!input) {
     --stay_;
     input = RandomDirection(random_);
-    if (!skills_.empty() && std::bernoulli_distribution(kUseASkill)(random_)) {
-      input->set_skill(skills_[std::uniform_int_distribution<std::size_t>(
-          0, skills_.size() - 1)(random_)]);
-    }
   }
   // As a player would, a bot drinks a potion when it's hurt, and wears what
   // it finds, which keeps the servers saving and sending bags.
@@ -540,6 +561,13 @@ void Bot::Wander() {
   WanderIn(trip_ ? std::chrono::seconds(1) : RandomHold(random_));
 }
 
+void Bot::UseASkill(protocol::Input& input) {
+  if (!skills_.empty() && std::bernoulli_distribution(kUseASkill)(random_)) {
+    input.set_skill(skills_[std::uniform_int_distribution<std::size_t>(
+        0, skills_.size() - 1)(random_)]);
+  }
+}
+
 void Bot::Act(const protocol::Input& input) {
   if (!connected_) {
     return;
@@ -553,6 +581,10 @@ void Bot::Follow(std::string name,
                  std::chrono::steady_clock::time_point until) {
   following_ = std::move(name);
   follow_until_ = until;
+  followed_ = 0;
+  keeping_up_ = {};
+  walking_up_ = false;
+  assist_ = {};
   lost_since_.reset();
   trip_.reset();
   stay_ = 0;
@@ -595,11 +627,7 @@ void Bot::Stroll() {
     } else if (duel.state() == protocol::DUEL_FIGHTING) {
       input.set_attack(true);
       input.set_target_player(duel.opponent_id());
-      if (!skills_.empty() &&
-          std::bernoulli_distribution(kUseASkill)(random_)) {
-        input.set_skill(skills_[std::uniform_int_distribution<std::size_t>(
-            0, skills_.size() - 1)(random_)]);
-      }
+      UseASkill(input);
     }
     challenging_.clear();
     lost_since_.reset();
@@ -628,24 +656,48 @@ void Bot::Stroll() {
   } else {
     challenging_.clear();
   }
-  // After the player it follows, while it can see them, at a run when they're
-  // far and at a walk near them, to a place of its own in a ring round them.
+  // After the player it follows, while it can see them, it fights what they
+  // fight, which the server runs it up to, round what's in the way.
   if (!following_.empty() && now < follow_until_) {
     const auto them = std::ranges::find_if(
         seen.players(),
         [this](const protocol::Player& p) { return p.name() == following_; });
     if (them != seen.players().end()) {
-      const float angle = static_cast<float>(number_) * 2.39996f;
-      const float ring = 2.5f + static_cast<float>(number_ % 3) * 1.25f;
-      Trip after{.to_x = them->drawn_x() + std::cos(angle) * ring,
-                 .to_z = them->drawn_z() + std::sin(angle) * ring,
-                 .there = 0.6f};
-      protocol::Input input = Travel(after, x_, z_).value_or(protocol::Input());
-      input.set_run(std::hypot(them->drawn_x() - x_, them->drawn_z() - z_) >
-                    8.0f);
+      followed_ = them->id();
       lost_since_.reset();
-      Send(input);
-      WanderIn(std::chrono::milliseconds(500));
+      if (const uint32_t foe = assist_.Foe(*them, parts_.monsters(), now);
+          foe != 0) {
+        protocol::Input input;
+        input.set_attack(true);
+        input.set_target(foe);
+        hunting_ = foe;
+        walking_up_ = false;
+        UseASkill(input);
+        Send(input);
+        WanderIn(std::chrono::milliseconds(500));
+        return;
+      }
+      // Otherwise it keeps to a place of its own round them, taking the
+      // world's way up to them from further off, and near them the keys,
+      // slowing as it gets there.
+      const Place place =
+          FollowPlace(number_, them->drawn_x(), them->drawn_z());
+      const float behind = std::hypot(place.x - x_, place.z - z_);
+      const bool was_walking_up = walking_up_;
+      walking_up_ = walking_up_ ? behind > kNearBehind : behind > kFarBehind;
+      if (walking_up_) {
+        if (!was_walking_up || now - walked_ >= kWalkAgain) {
+          protocol::Input input;
+          *input.mutable_walk_to() =
+              ToProtocol({.x = them->drawn_x(), .z = them->drawn_z()});
+          walked_ = now;
+          Send(input);
+        }
+      } else {
+        Send(KeepUp(keeping_up_, place, x_, z_,
+                    them->motion() == protocol::MOTION_RUN));
+      }
+      WanderIn(kHeel);
       return;
     }
     if (!lost_since_) {

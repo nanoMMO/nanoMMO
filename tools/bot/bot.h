@@ -24,6 +24,7 @@
 #include "common/protocol/nanommo.pb.h"
 #include "common/protocol/parts.h"
 #include "common/protocol/tls.h"
+#include "tools/bot/follow.h"
 #include "tools/bot/quests.h"
 #include "tools/bot/wander.h"
 #include "tools/bot/war.h"
@@ -102,6 +103,8 @@ class Bot {
   void Receive(std::string_view bytes);
   void Wander();
   void Stroll();
+  /// Adds a skill it knows to the input, at random, with one in four.
+  void UseASkill(protocol::Input& input);
   /// Writes the input to the server, after any still being written.
   void Send(const protocol::Input& input);
   /// Each of the server's ticks, as the client does: the keys as they are,
@@ -173,9 +176,16 @@ class Bot {
   std::optional<Side> side_;
   protocol::Guild guild_;
   std::size_t recruit_ = 0;
-  /// Who a strolling bot follows, and until when.
+  /// Who a strolling bot follows, and until when, their id once it's seen
+  /// them, how it keeps to its place near them, where it last asked the world
+  /// to walk it from further off, and when, and the fight it helps them with.
   std::string following_;
   std::chrono::steady_clock::time_point follow_until_;
+  uint32_t followed_ = 0;
+  KeepingUp keeping_up_;
+  bool walking_up_ = false;
+  std::chrono::steady_clock::time_point walked_;
+  Assist assist_;
   std::optional<std::chrono::steady_clock::time_point> lost_since_;
   /// Until when a strolling bot hunts, and who it challenges, until when,
   /// and when it last asked them.
