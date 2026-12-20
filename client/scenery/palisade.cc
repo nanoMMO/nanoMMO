@@ -113,7 +113,7 @@ std::vector<Piece> Palisade(const Terrain& terrain, const world::Town& town) {
     // A building on the wall's line, such as a gatehouse's tower, hides the
     // wall's end, which runs into it.
     return PastWayIn(town, angle, wall) &&
-           (terrain.Walkable(at.x, at.z) || terrain.InABuilding(at.x, at.z));
+           (terrain.GroundFree(at.x, at.z) || terrain.InABuilding(at.x, at.z));
   };
   // How far out a log that leans out is at a height, which the rails follow.
   const float out_by = std::tan(palisade.lean());

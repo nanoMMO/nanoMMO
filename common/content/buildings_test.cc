@@ -1,11 +1,13 @@
 #include "common/content/buildings.h"
 
+#include <cstddef>
 #include <functional>
 #include <string>
 #include <vector>
 
 #include "common/content/content.h"
 #include "common/content/world.h"
+#include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
 #include "google/protobuf/text_format.h"
 #include "gtest/gtest.h"
@@ -83,7 +85,9 @@ TEST(Buildings, StandOnFootprintsThatPlayersWalkRound) {
   Only(world, "x: 8 z: 8 facing: 90 house { width: 6 depth: 2 }");
   Add(world, "gatehouse { way: SOUTH }");
   const nanommo::IslandShape shape = nanommo::ShapeOf(world, 0);
-  ASSERT_EQ(shape.buildings.size(), 3u);
+  // The house, the gatehouse's two towers and four pillars a gate.
+  ASSERT_EQ(shape.buildings.size(),
+            3u + 4u * static_cast<size_t>(world.lands(0).gates_size()));
   const nanommo::Terrain terrain(7, shape);
   // Facing east, the house is 6 m across from north to south and 2 m deep
   // from east to west.
@@ -99,7 +103,27 @@ TEST(Buildings, StandOnFootprintsThatPlayersWalkRound) {
   EXPECT_TRUE(terrain.Walkable(2.5f, south.z));
   EXPECT_FALSE(terrain.Walkable(4.0f, south.z));
   EXPECT_FALSE(terrain.Walkable(-4.0f, south.z));
-  EXPECT_TRUE(terrain.Walkable(6.0f, south.z));
+  // Past the gatehouse, the palisade stands in the way.
+  EXPECT_FALSE(terrain.Walkable(6.0f, south.z));
+  EXPECT_TRUE(terrain.InTheWall(6.0f, south.z));
+}
+
+TEST(Buildings, PlayersWalkRoundTheWallAndTheGatesPillars) {
+  const nanommo::world::World world = World();
+  const nanommo::Terrain terrain(7, nanommo::ShapeOf(world, 0));
+  // Through the north way in, and not through the wall beside it, though
+  // just inside and outside the wall are clear.
+  const nanommo::Place north = terrain.WayIn(0);
+  EXPECT_TRUE(terrain.Walkable(0.0f, north.z));
+  EXPECT_TRUE(terrain.InTheWall(5.0f, north.z));
+  EXPECT_FALSE(terrain.InTheWall(5.0f, north.z + 1.0f));
+  EXPECT_FALSE(terrain.InTheWall(5.0f, north.z - 1.2f));
+  // A gate's middle is clear, and its pillars aren't.
+  const nanommo::world::Gate& gate = world.lands(0).gates(0);
+  EXPECT_TRUE(terrain.Walkable(gate.x(), gate.z()));
+  EXPECT_FALSE(terrain.Walkable(gate.x() + nanommo::kGatePillars,
+                                gate.z() - nanommo::kGatePillars));
+  EXPECT_TRUE(terrain.Walkable(gate.x() + nanommo::kGatePillars, gate.z()));
 }
 
 TEST(Buildings, TheWallStopsInsideAGatehouse) {

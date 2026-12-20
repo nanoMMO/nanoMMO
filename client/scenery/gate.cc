@@ -28,6 +28,8 @@ constexpr float kJoint = 0.07f;
 // A pillar at each corner of the lower step, in from its edges by this much,
 // of a plinth, a shaft and a capital.
 constexpr float kInset = 0.6f;
+// Where players are kept from the pillars, which the terrain has.
+static_assert(kLower / 2 - kInset == kGatePillars);
 constexpr Vector3 kPlinth{0.95f, 0.4f, 0.95f};
 constexpr Vector3 kShaft{0.6f, 3.0f, 0.6f};
 constexpr Vector3 kCapital{0.9f, 0.3f, 0.9f};

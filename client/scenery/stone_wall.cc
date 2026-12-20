@@ -111,7 +111,7 @@ std::vector<Piece> StoneWall(const Terrain& terrain, const world::Town& town) {
   };
   const auto standing = [&](float angle) {
     const Vector3 at = OnWall(terrain, angle);
-    return terrain.Walkable(at.x, at.z) || terrain.InABuilding(at.x, at.z);
+    return terrain.GroundFree(at.x, at.z) || terrain.InABuilding(at.x, at.z);
   };
   const int blocks =
       std::max(8, static_cast<int>(2.0f * kPi * 1.15f * wall / stones.block()));

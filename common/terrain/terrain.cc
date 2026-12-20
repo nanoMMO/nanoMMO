@@ -755,9 +755,30 @@ float Terrain::Height(float x, float z) const {
 float Terrain::RockReach(const Rock& rock) { return 0.42f * rock.size; }
 
 bool Terrain::Walkable(float x, float z) const {
+  return GroundFree(x, z) && !InTheWall(x, z);
+}
+
+bool Terrain::GroundFree(float x, float z) const {
   return std::abs(x) <= edge() && std::abs(z) <= edge() &&
          Height(x, z) >= kSeaLevel - shape_.wading && !InATree(x, z) &&
          !OnABoulder(x, z) && !InABuilding(x, z);
+}
+
+bool Terrain::InTheWall(float x, float z) const {
+  const Town& town = shape_.town;
+  if (town.wall_in <= 0.0f && town.wall_out <= 0.0f) {
+    return false;
+  }
+  const float from_middle = std::hypot(x, z);
+  const float edge = TownEdge(x, z);
+  if (from_middle < edge - town.wall_in || from_middle > edge + town.wall_out) {
+    return false;
+  }
+  // The ways in run out along the quarters, north and south along z, east and
+  // west along x.
+  const float half = town.way_in / 2.0f;
+  const bool north_south = std::abs(z) >= std::abs(x);
+  return std::abs(north_south ? x : z) >= half;
 }
 
 Place Terrain::WayIn(int way) const {

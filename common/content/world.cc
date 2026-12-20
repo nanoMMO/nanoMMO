@@ -28,6 +28,11 @@ namespace {
 
 using google::protobuf::FieldDescriptor;
 
+// In metres, how far in from the wall's line a palisade's rails stand, and
+// how far out its logs lean at a player's height.
+constexpr float kPalisadeIn = 0.45f;
+constexpr float kPalisadeOut = 0.7f;
+
 // How far from the beach's edge the lake's bank can reach, with the noise
 // that pushes its shore in and out, in metres.
 constexpr float kLakeBeach = 2.25f;
@@ -429,6 +434,27 @@ IslandShape ShapeFrom(const world::Land& land) {
       buildings.push_back(footprint);
     }
   }
+  // A gate's pillars stand in players' way as a building does.
+  for (const world::Gate& gate : land.gates()) {
+    for (const float sx : {-1.0f, 1.0f}) {
+      for (const float sz : {-1.0f, 1.0f}) {
+        buildings.push_back({.x = gate.x() + sx * kGatePillars,
+                             .z = gate.z() + sz * kGatePillars,
+                             .half_x = kGatePillarRadius,
+                             .round = true});
+      }
+    }
+  }
+  // How far either side of its line the town's wall is in players' way: a
+  // palisade's logs, which lean out, and a stone wall's thickness.
+  float wall_in = 0.0f;
+  float wall_out = 0.0f;
+  if (town.has_palisade()) {
+    wall_in = kPalisadeIn;
+    wall_out = kPalisadeOut;
+  } else if (town.has_stone_wall()) {
+    wall_in = wall_out = Filled(town.stone_wall()).thickness() / 2.0f;
+  }
   std::vector<Channel> channels;
   for (const world::Channel& channel : land.channels()) {
     std::vector<Place> route;
@@ -494,7 +520,9 @@ IslandShape ShapeFrom(const world::Land& land) {
                .bulge = town.bulge(),
                .bank_low = town.bank_low(),
                .bank_rise = town.bank_rise(),
-               .way_in = town.way_in()},
+               .way_in = town.way_in(),
+               .wall_in = wall_in,
+               .wall_out = wall_out},
       .trees = {.tall = trees.tall(),
                 .giants = trees.giants(),
                 .size = size(trees.size()),

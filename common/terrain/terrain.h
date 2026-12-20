@@ -130,6 +130,10 @@ struct Town {
   float bank_rise = 0.0f;
   /// How wide each of the four ways in at the quarters is, in metres.
   float way_in = 0.0f;
+  /// How far in from its line and out past it the wall stands in the way of
+  /// players, in metres, or 0 for a town without a wall.
+  float wall_in = 0.0f;
+  float wall_out = 0.0f;
 };
 
 /// How big trees grow, as shares of a tree of the usual size.
@@ -353,8 +357,17 @@ class Terrain {
   float Height(float x, float z) const;
 
   /// Whether a player can stand there, which is on the grid, out of the sea,
-  /// and outside the trees' trunks, the boulders and the buildings.
+  /// and outside the trees' trunks, the boulders, the buildings and the
+  /// town's wall.
   bool Walkable(float x, float z) const;
+
+  /// Whether the ground is free there, as for Walkable, leaving the town's
+  /// wall out of it, which is what the wall stands on.
+  bool GroundFree(float x, float z) const;
+
+  /// Whether the town's wall stands in the way there, which leaves its four
+  /// ways in open.
+  bool InTheWall(float x, float z) const;
 
   /// Whether the place is inside the land's town, which monsters keep out of.
   bool InTown(float x, float z) const {

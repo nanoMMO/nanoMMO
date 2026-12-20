@@ -59,6 +59,11 @@ constexpr float kGateRadius = 1.0f;
 /// Past the edge of a gate, so that players don't arrive inside it.
 constexpr float kArrival = 3.0f;
 
+/// In metres, how far a gate's four pillars stand from its middle along x and
+/// along z, and how far round each one players are kept out.
+constexpr float kGatePillars = 3.0f;
+constexpr float kGatePillarRadius = 0.48f;
+
 /// Its place in the list, or the first land's for a name that isn't there.
 int LandNamed(std::string_view name);
 
