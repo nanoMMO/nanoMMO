@@ -1,6 +1,8 @@
 #ifndef NANOMMO_CLIENT_UI_CHAT_WINDOW_H_
 #define NANOMMO_CLIENT_UI_CHAT_WINDOW_H_
 
+#include <imgui.h>
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -10,6 +12,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 #include "client/platform/touch.h"
 #include "common/content/content.h"
@@ -131,6 +134,39 @@ bool GameMasterLine(std::string_view typed, protocol::Input& input);
 /// line to say. False for a command the game doesn't know.
 bool ChatLine(std::string_view typed, bool game_master, protocol::Input& input);
 
+/// The lines a player sent, the newest last, which Up and Down bring back
+/// into the field, as a shell does.
+class FieldHistory {
+ public:
+  /// How many lines it keeps.
+  static constexpr std::size_t kKept = 20;
+
+  /// A line sent, which also ends going through the older ones.
+  void Add(std::string line);
+
+  /// The line before the one in the field, with what the player was typing
+  /// kept for Down to bring back, or std::nullopt at the oldest.
+  std::optional<std::string> Up(std::string_view typing);
+
+  /// The line after the one in the field, or what the player was typing once
+  /// past the newest, or std::nullopt when they haven't gone up.
+  std::optional<std::string> Down();
+
+ private:
+  std::deque<std::string> lines_;
+  // Which line the field has, while the player goes through them.
+  std::optional<std::size_t> at_;
+  std::string draft_;
+};
+
+/// The field with its last word finished from the words, the commands for the
+/// first word when it starts with a slash, and the names otherwise, in any
+/// case, with a space after a word that only one of them starts with. With
+/// more than one, it goes as far as they agree, and with none it stays.
+std::string Completed(std::string_view typed,
+                      const std::vector<std::string>& commands,
+                      const std::vector<std::string>& names);
+
 /// What's said in the world, in the bottom left, over a field to type in,
 /// which Enter goes to. Its close button folds it into a button, which says
 /// how many lines have come since, and which, or Enter, opens it again.
@@ -148,6 +184,13 @@ class ChatWindow {
   /// With the game's events among the lines, or without, while they have a
   /// window of their own.
   void set_events(bool events) { events_ = events; }
+
+  /// The names Tab finishes in the field, the players nearby and the guild's,
+  /// and the emotes, which it finishes after a slash with the commands.
+  void set_names(std::vector<std::string> names) { names_ = std::move(names); }
+  void set_emotes(std::vector<std::string> emotes) {
+    emotes_ = std::move(emotes);
+  }
 
   /// Draws the lines in their place, or the button in its own while closed,
   /// with server sentences and content names in the language in use. Returns
@@ -198,6 +241,12 @@ class ChatWindow {
   // Whether to move to the end of the field once it's focused, which would
   // otherwise have all of its text selected after a link.
   bool to_end_ = false;
+  FieldHistory history_;
+  std::vector<std::string> names_;
+  std::vector<std::string> emotes_;
+
+  // ImGui's call from the field for Up, Down and Tab.
+  static int Keys(ImGuiInputTextCallbackData* data);
 };
 
 }  // namespace nanommo

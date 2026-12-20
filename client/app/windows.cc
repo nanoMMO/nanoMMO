@@ -2,6 +2,7 @@
 
 #include <raylib.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <ctime>
 #include <optional>
@@ -137,6 +138,28 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
   }
   chat.set_events(!events_apart);
   chat.set_game_master(world.has_game_master());
+  {
+    // Tab finishes the names of the players nearby and of the guild.
+    std::vector<std::string> names;
+    for (const Figure& figure : figures) {
+      if (!figure.you && !figure.monster && !figure.npc &&
+          !figure.name.empty()) {
+        names.push_back(figure.name);
+      }
+    }
+    for (const protocol::GuildMember& member : connection.guild().members()) {
+      if (member.id() != world.you() &&
+          std::ranges::find(names, member.name()) == names.end()) {
+        names.push_back(member.name());
+      }
+    }
+    chat.set_names(std::move(names));
+    std::vector<std::string> emotes;
+    for (const auto& [id, emote] : content.emotes) {
+      emotes.push_back(emote.name());
+    }
+    chat.set_emotes(std::move(emotes));
+  }
   if (std::optional<std::string> line = chat.Build(
           connection.chat(), content, layout.chat, layout.chat_button)) {
     protocol::Input say = sent;

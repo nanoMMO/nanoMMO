@@ -1,7 +1,9 @@
 #include "client/ui/chat_window.h"
 
 #include <optional>
+#include <string>
 #include <string_view>
+#include <vector>
 
 #include "gtest/gtest.h"
 
@@ -228,4 +230,39 @@ TEST(ChatWindow, RollsUpToAHundredOrTheNumberAfterSlashRoll) {
   EXPECT_TRUE(nanommo::ChatLine("/roll 6", false, input));
   EXPECT_EQ(input.roll(), 6u);
   EXPECT_TRUE(input.say().empty());
+}
+
+TEST(ChatWindow, BringsBackTheLinesSentWithUpAndDown) {
+  nanommo::FieldHistory history;
+  EXPECT_EQ(history.Up("draft"), std::nullopt);
+  history.Add("one");
+  history.Add("two");
+  history.Add("two");
+  EXPECT_EQ(history.Up("draft"), "two");
+  EXPECT_EQ(history.Up("two"), "one");
+  EXPECT_EQ(history.Up("one"), std::nullopt);
+  EXPECT_EQ(history.Down(), "two");
+  EXPECT_EQ(history.Down(), "draft");
+  EXPECT_EQ(history.Down(), std::nullopt);
+  for (int line = 0; line < 30; ++line) {
+    history.Add(std::to_string(line));
+  }
+  int back = 0;
+  while (history.Up("")) {
+    ++back;
+  }
+  EXPECT_EQ(back, nanommo::FieldHistory::kKept);
+}
+
+TEST(ChatWindow, TabFinishesACommandOrAName) {
+  const std::vector<std::string> commands = {"/roll", "/report", "/wave"};
+  const std::vector<std::string> names = {"Morgan", "Morrigan", "Arthur"};
+  EXPECT_EQ(nanommo::Completed("/ro", commands, names), "/roll ");
+  EXPECT_EQ(nanommo::Completed("/r", commands, names), "/r");
+  EXPECT_EQ(nanommo::Completed("/w", commands, names), "/wave ");
+  EXPECT_EQ(nanommo::Completed("/w ar", commands, names), "/w Arthur ");
+  EXPECT_EQ(nanommo::Completed("hi mor", commands, names), "hi Mor");
+  EXPECT_EQ(nanommo::Completed("hi morg", commands, names), "hi Morgan ");
+  EXPECT_EQ(nanommo::Completed("hi zed", commands, names), "hi zed");
+  EXPECT_EQ(nanommo::Completed("hi ", commands, names), "hi ");
 }

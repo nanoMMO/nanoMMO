@@ -71,16 +71,21 @@ void ReadTextFields();
 /// built. A page draws its own.
 void DrawTyping();
 
-/// A text field, as ImGui::InputTextWithHint on a computer. On touch ImGui's
+/// A text field, as ImGui::InputTextWithHint on a computer, which calls the
+/// callback, when there's one, for the keys its flags ask for. On touch ImGui's
 /// field shows the text while the page's bar types it, and it returns whether
 /// Enter ended it, as ImGuiInputTextFlags_EnterReturnsTrue would.
 bool TextField(const char* label, const char* hint, std::span<char> text,
-               ImGuiInputTextFlags flags = 0);
+               ImGuiInputTextFlags flags = 0,
+               ImGuiInputTextCallback callback = nullptr,
+               void* user_data = nullptr);
 
 /// The same, with the fields and whether it's a touch screen given.
 bool TextField(TextFields& fields, bool touch, const char* label,
                const char* hint, std::span<char> text,
-               ImGuiInputTextFlags flags);
+               ImGuiInputTextFlags flags,
+               ImGuiInputTextCallback callback = nullptr,
+               void* user_data = nullptr);
 
 }  // namespace nanommo
 

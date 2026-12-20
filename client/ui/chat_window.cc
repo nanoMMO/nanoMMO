@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "absl/strings/ascii.h"
+#include "absl/strings/match.h"
 #include "absl/strings/numbers.h"
 #include "absl/strings/str_cat.h"
 #include "absl/strings/str_join.h"
@@ -97,6 +98,16 @@ constexpr std::array<const char*, 16> kGameMasterHelp = {
     N_("/ban and a name keeps that player's account from logging in."),
     N_("/unban and a name lets that player's account in again."),
 };
+
+// The commands Tab finishes after a slash, with the emotes, and the game
+// masters' for one of them.
+constexpr std::array<std::string_view, 14> kCommands = {
+    "/design", "/s",      "/roll",  "/g",   "/w",      "/r",    "/trade",
+    "/duel",   "/invite", "/leave", "/war", "/report", "/help", "/loc"};
+constexpr std::array<std::string_view, 16> kGameMasterCommands = {
+    "/tp",   "/summon",  "/side", "/invisible", "/invincible", "/battle",
+    "/time", "/weather", "/wind", "/give",      "/gold",       "/learn",
+    "/kick", "/mute",    "/ban",  "/unban"};
 
 // The name after a command that takes a name alone, such as /kick, or
 // std::nullopt for another line.
@@ -627,6 +638,101 @@ std::optional<protocol::Report> ReportLine(std::string_view typed) {
   return report;
 }
 
+void FieldHistory::Add(std::string line) {
+  at_.reset();
+  draft_.clear();
+  if (!lines_.empty() && lines_.back() == line) {
+    return;
+  }
+  lines_.push_back(std::move(line));
+  if (lines_.size() > kKept) {
+    lines_.pop_front();
+  }
+}
+
+std::optional<std::string> FieldHistory::Up(std::string_view typing) {
+  if (lines_.empty() || at_ == 0u) {
+    return std::nullopt;
+  }
+  if (!at_) {
+    draft_ = typing;
+    at_ = lines_.size();
+  }
+  return lines_[--*at_];
+}
+
+std::optional<std::string> FieldHistory::Down() {
+  if (!at_) {
+    return std::nullopt;
+  }
+  if (++*at_ < lines_.size()) {
+    return lines_[*at_];
+  }
+  at_.reset();
+  return std::exchange(draft_, {});
+}
+
+std::string Completed(std::string_view typed,
+                      const std::vector<std::string>& commands,
+                      const std::vector<std::string>& names) {
+  const std::size_t start = typed.rfind(' ') + 1;
+  const std::string_view word = typed.substr(start);
+  if (word.empty()) {
+    return std::string(typed);
+  }
+  const bool command = start == 0 && word.starts_with('/');
+  const std::vector<std::string>& words = command ? commands : names;
+  std::vector<std::string_view> found;
+  for (const std::string& candidate : words) {
+    if (candidate.size() >= word.size() &&
+        absl::EqualsIgnoreCase(candidate.substr(0, word.size()), word)) {
+      found.push_back(candidate);
+    }
+  }
+  if (found.empty()) {
+    return std::string(typed);
+  }
+  // As far as they agree, which is all of the one there is.
+  std::size_t agree = found.front().size();
+  for (const std::string_view other : found) {
+    std::size_t same = 0;
+    while (same < std::min(agree, other.size()) &&
+           absl::ascii_tolower(other[same]) ==
+               absl::ascii_tolower(found.front()[same])) {
+      ++same;
+    }
+    agree = same;
+  }
+  return absl::StrCat(typed.substr(0, start), found.front().substr(0, agree),
+                      found.size() == 1 ? " " : "");
+}
+
+int ChatWindow::Keys(ImGuiInputTextCallbackData* data) {
+  auto* chat = static_cast<ChatWindow*>(data->UserData);
+  std::optional<std::string> now;
+  if (data->EventFlag == ImGuiInputTextFlags_CallbackHistory) {
+    now = data->EventKey == ImGuiKey_UpArrow
+              ? chat->history_.Up({data->Buf, std::size_t(data->BufTextLen)})
+              : chat->history_.Down();
+  } else if (data->EventFlag == ImGuiInputTextFlags_CallbackCompletion) {
+    std::vector<std::string> commands(kCommands.begin(), kCommands.end());
+    for (const std::string& emote : chat->emotes_) {
+      commands.push_back(absl::StrCat("/", emote));
+    }
+    if (chat->game_master_) {
+      commands.insert(commands.end(), kGameMasterCommands.begin(),
+                      kGameMasterCommands.end());
+    }
+    now = Completed({data->Buf, std::size_t(data->BufTextLen)}, commands,
+                    chat->names_);
+  }
+  if (now) {
+    data->DeleteChars(0, data->BufTextLen);
+    data->InsertChars(0, now->c_str());
+  }
+  return 0;
+}
+
 std::size_t ChatWindow::Unread(const std::deque<protocol::Chat>& lines,
                                const std::optional<protocol::Chat>& seen,
                                bool events) {
@@ -832,8 +938,11 @@ std::optional<std::string> ChatWindow::Build(
   ImGui::PushStyleColor(ImGuiCol_FrameBgActive, IM_COL32_BLACK_TRANS);
   ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.0f);
   std::optional<std::string> said;
-  const bool entered =
-      TextField("##say", "", typing_, ImGuiInputTextFlags_EnterReturnsTrue);
+  const bool entered = TextField("##say", "", typing_,
+                                 ImGuiInputTextFlags_EnterReturnsTrue |
+                                     ImGuiInputTextFlags_CallbackHistory |
+                                     ImGuiInputTextFlags_CallbackCompletion,
+                                 &ChatWindow::Keys, this);
   if (to_end_ && ImGui::IsItemActive()) {
     if (ImGuiInputTextState* state =
             ImGui::GetInputTextState(ImGui::GetItemID())) {
@@ -846,6 +955,7 @@ std::optional<std::string> ChatWindow::Build(
   if (entered && typing_[0] != '\0') {
     said = typing_.data();
     typing_.fill('\0');
+    history_.Add(*said);
     help_ = *said == "/help";
     design_ = *said == "/design";
     if (help_ || design_) {

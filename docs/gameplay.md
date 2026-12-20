@@ -511,6 +511,12 @@ players around the speaker.
 `/help` lists the slash commands, with the game master commands for a game master. The client
 answers it and sends no line.
 
+Up and Down in the field bring back the last 20 lines sent, as a shell does, and Down past the
+newest returns what was being typed (`FieldHistory`). Tab finishes the last word, a command or an
+emote after a slash at the start, with the game master commands for a game master, and otherwise
+the name of a player nearby or in the guild, in either case (`Completed`). A word that one of them
+starts with gets a space after it, and with several Tab goes as far as they agree.
+
 ### Whispers
 
 `/w Morgan meet at the gate` whispers the line to the player of that name, in whichever land of this

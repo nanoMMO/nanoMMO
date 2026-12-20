@@ -129,16 +129,19 @@ void DrawTyping() {
 }
 
 bool TextField(const char* label, const char* hint, std::span<char> text,
-               ImGuiInputTextFlags flags) {
-  return TextField(PageFields(), TouchScreen(), label, hint, text, flags);
+               ImGuiInputTextFlags flags, ImGuiInputTextCallback callback,
+               void* user_data) {
+  return TextField(PageFields(), TouchScreen(), label, hint, text, flags,
+                   callback, user_data);
 }
 
 bool TextField(TextFields& fields, bool touch, const char* label,
                const char* hint, std::span<char> text,
-               ImGuiInputTextFlags flags) {
+               ImGuiInputTextFlags flags, ImGuiInputTextCallback callback,
+               void* user_data) {
   if (!touch) {
     return ImGui::InputTextWithHint(label, hint, text.data(), text.size(),
-                                    flags);
+                                    flags, callback, user_data);
   }
   const ImGuiID id = ImGui::GetID(label);
   // What the bar has typed, cut to the field's length, as ImGui's would be.
