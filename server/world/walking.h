@@ -41,7 +41,8 @@ Coordinate InsideEdge(const Terrain& terrain, Coordinate coordinate);
 
 /// Moves to the place, or if the terrain or what's built is in the way there,
 /// as far as it can along x or along z alone, so that it slides along a coast
-/// or a wall.
+/// or a wall, and up to what's in the way on the other, or else up to it
+/// toward the place, within a few millimetres.
 void Walk(const Terrain& terrain, Coordinate& x, Coordinate& z, Coordinate to_x,
           Coordinate to_z, const Built* built = nullptr);
 

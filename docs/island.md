@@ -24,7 +24,11 @@ both build the same island from it in `common/terrain/`, which keeps the island 
   lean out, and half its thickness either side for a stone wall, leaving its four ways in open
   (`Terrain::InTheWall`). The wall itself stands where the ground is free of the rest
   (`Terrain::GroundFree`). Running into the sea, a tree, a building or the wall, they slide along
-  whichever way stays open. A player saved somewhere that is now sea starts in the middle.
+  whichever way stays open, and go right up to it the other way, eight halvings of the step finding
+  the last open place within 1.4 mm (`Walk` in `server/world/walking.cc`). A step that stopped short
+  of it left the server, at a tick a step, and the client, which leads you on between ticks, up to a
+  step apart, which drew the player shaking against it. A player saved somewhere that is now sea
+  starts in the middle.
 
 Each land's entry in `data/world.txtpb` ([The world file](world.md)) has a shape, which `ShapeOf` turns into the `IslandShape` that `Terrain` takes, and which changes its island past 50 m from
 the middle and leaves the middle as the round island had it, to the bit, for the people, monsters and

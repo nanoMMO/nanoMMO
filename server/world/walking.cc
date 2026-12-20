@@ -9,6 +9,10 @@ namespace {
 
 constexpr float kBody = 0.4f;
 
+// How many halvings find how far a step goes before what's in its way, which
+// takes a run's step of 0.35 m to within 1.4 mm.
+constexpr int kHalvings = 8;
+
 }  // namespace
 
 bool Blocks(const Built& built, float x, float z) {
@@ -45,13 +49,40 @@ void Walk(const Terrain& terrain, Coordinate& x, Coordinate& z, Coordinate to_x,
     return terrain.Walkable(at_x.metres(), at_z.metres()) &&
            (built == nullptr || !Blocks(*built, at_x.metres(), at_z.metres()));
   };
+  // As far toward the place as it's open, from where it is, which is up to
+  // what's in the way, whatever the length of the step. A step that stopped
+  // short of it would leave the server and the client's prediction, whose
+  // steps between ticks are shorter, apart by up to a step, and the player
+  // drawn shaking against it.
+  const auto reach = [&open](Coordinate& at_x, Coordinate& at_z,
+                             Coordinate want_x, Coordinate want_z) {
+    const float dx = want_x - at_x;
+    const float dz = want_z - at_z;
+    float open_part = 0.0f;
+    float shut_part = 1.0f;
+    for (int halving = 0; halving < kHalvings; ++halving) {
+      const float middle = (open_part + shut_part) / 2.0f;
+      if (open(at_x + dx * middle, at_z + dz * middle)) {
+        open_part = middle;
+      } else {
+        shut_part = middle;
+      }
+    }
+    at_x = at_x + dx * open_part;
+    at_z = at_z + dz * open_part;
+  };
   if (open(to_x, to_z)) {
     x = to_x;
     z = to_z;
   } else if (open(to_x, z)) {
+    // Along x, sliding along what's in the way, and up to it along z.
     x = to_x;
+    reach(x, z, x, to_z);
   } else if (open(x, to_z)) {
     z = to_z;
+    reach(x, z, to_x, z);
+  } else {
+    reach(x, z, to_x, to_z);
   }
 }
 
