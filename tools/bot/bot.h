@@ -80,6 +80,14 @@ class Bot {
   /// The sky over it, as its world last had it.
   protocol::Sky sky() const { return parts_.world().sky(); }
 
+  /// Where it stands, as its world last had it.
+  protocol::Position place() const {
+    protocol::Position at;
+    at.set_x_cm(static_cast<int32_t>(x_ * 100.0f));
+    at.set_z_cm(static_cast<int32_t>(z_ * 100.0f));
+    return at;
+  }
+
   /// The skills it knows, from its world.
   const std::vector<uint32_t>& skills() const { return skills_; }
 

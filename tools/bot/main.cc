@@ -469,6 +469,23 @@ class Swarm {
       }
       input.mutable_weather()->mutable_wind()->set_x(wind->second);
       keeper->Act(input);
+    } else if (command == "bring" && keeper && who == keeper_ &&
+               !streamer_.empty()) {
+      float x = 0.0f;
+      float z = 0.0f;
+      const std::size_t comma = word.find(',');
+      if (comma == std::string::npos ||
+          !absl::SimpleAtof(word.substr(0, comma), &x) ||
+          !absl::SimpleAtof(word.substr(comma + 1), &z)) {
+        return;
+      }
+      nanommo::protocol::Input back;
+      *back.mutable_teleport() = keeper->place();
+      input.mutable_teleport()->set_x_cm(static_cast<int32_t>(x * 100.0f));
+      input.mutable_teleport()->set_z_cm(static_cast<int32_t>(z * 100.0f));
+      input.mutable_summon()->set_name(streamer_);
+      keeper->Act(input);
+      keeper->Act(back);
     } else if (command == "follow" && bot && !streamer_.empty()) {
       bot->Follow(streamer_, std::chrono::steady_clock::time_point::max());
     } else if (command == "stroll" && bot) {
