@@ -692,7 +692,7 @@ absl::StatusOr<uint32_t> World::ReadyToTrade(uint32_t id, bool ready,
   const absl::Status traded =
       trades_.Complete(id, player.inventory, them.inventory, content_->items);
   if (!traded.ok()) {
-    Tell(other, SentenceOf(traded));
+    Refuse(other, SentenceOf(traded));
     return traded;
   }
   Tell(id, Msg("You traded with $0.", Name(them.name)));
@@ -908,6 +908,10 @@ void World::Dress(Player& player) const {
     }
     if (slot == items::SLOT_MAIN_HAND && item->second.has_weapon()) {
       player.stats.weapon = &item->second.weapon();
+    }
+    if (item->second.has_mount()) {
+      player.stats.pace = {.walk = item->second.mount().walk(),
+                           .run = item->second.mount().run()};
     }
     // A second weapon, in the off hand, adds half its damage.
     if (slot == items::SLOT_OFF_HAND && item->second.has_weapon()) {
@@ -1719,7 +1723,8 @@ void World::Go(Player& player, float to_x, float to_z, bool run,
   Coordinate x = player.x;
   Coordinate z = player.z;
   WalkAlong(terrain_, x, z, to_x, to_z, run,
-            std::chrono::duration<float>(time).count(), &built_);
+            std::chrono::duration<float>(time).count(), &built_,
+            player.stats.pace);
   // Motion comes from how far it actually went, so that a player pushing
   // against the edge or the sea stands still, instead of walking on the spot.
   const float dx = x - player.x;
@@ -1739,7 +1744,8 @@ void World::Follow(Player& player, std::deque<Position>& way,
   player.steered = true;
   const Position next = way.front();
   const float distance = std::hypot(next.x - player.x, next.z - player.z);
-  const float step = kRunSpeed * std::chrono::duration<float>(time).count();
+  const float step =
+      player.stats.pace.run * std::chrono::duration<float>(time).count();
   if (distance > 0.0f) {
     // The last step to each place is shorter, so that it stops there.
     const float share = std::min(distance / step, 1.0f);
@@ -1784,7 +1790,8 @@ void World::Approach(Player& player, float reach,
   }
   player.chase.clear();
   const float distance = std::hypot(to->x - player.x, to->z - player.z);
-  const float step = kRunSpeed * std::chrono::duration<float>(time).count();
+  const float step =
+      player.stats.pace.run * std::chrono::duration<float>(time).count();
   // The last step is shorter, so that it stops within the reach.
   const float share =
       std::clamp((distance - reach * kCloseIn) / step, 0.0f, 1.0f);
@@ -2611,7 +2618,7 @@ void World::Make(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   absl::StatusOr<Inventory> bag = Made(id, player, recipe);
   if (!bag.ok()) {
     // Translators: $1 is why, a sentence of its own.
-    Tell(id, Msg("You couldn't make $0. $1", made, SentenceOf(bag.status())));
+    Refuse(id, Msg("You couldn't make $0. $1", made, SentenceOf(bag.status())));
     return;
   }
   player.inventory = *std::move(bag);
@@ -2721,6 +2728,11 @@ void World::Tell(uint32_t player, Sentence said, protocol::Channel channel) {
                       .text = std::move(said.english),
                       .message = std::move(said.message),
                       .channel = channel});
+}
+
+void World::Refuse(uint32_t player, Sentence why) {
+  Tell(player, std::move(why));
+  notices_.back().refused = true;
 }
 
 std::vector<Event> World::TakeEvents() { return std::exchange(events_, {}); }

@@ -51,6 +51,7 @@ struct Stats {
   int armour = 0;
   /// The weapon in the player's main hand, from the content, or nullptr.
   const items::Weapon* weapon = nullptr;
+  Pace pace;
 };
 
 struct Player {

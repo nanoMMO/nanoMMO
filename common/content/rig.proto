@@ -152,4 +152,5 @@ message Rig {
   // A monster rig's name, which the monsters file's bodies name it by. The
   // players' has none.
   string name = 11;
+  skills.Move ride = 12;
 }

@@ -74,6 +74,7 @@ constexpr float kFigureReach = 3.0f;
 constexpr float kOnTheGround = 0.01f;
 
 constexpr float kHalfBody = 0.5f;
+constexpr float kSaddle = 0.24f;
 
 // How bright a gate's crystals shine by day, and how much more by night, and
 // in metres, how far their light reaches, how far under them it is, and how
@@ -421,6 +422,11 @@ void Renderer::Dress(const Content& content) {
       looks->MoveAt(kWalkSpeed, kRunSpeed);
       pet_looks_[id] = std::move(looks);
     }
+    const items::Mount& mount = item.mount();
+    if (auto looks = LooksOf(content, mount.body(), mount.height())) {
+      looks->MoveAt(mount.walk(), mount.run());
+      mount_looks_[id] = std::move(looks);
+    }
   }
 }
 
@@ -540,7 +546,28 @@ void Renderer::set_figures(std::vector<Figure> figures) {
       figure.slope = SlopeUnder(figure, *terrain_);
     }
   }
+  mounts_.clear();
+  for (Figure& figure : figures) {
+    Ride(figure);
+  }
   figures_ = std::move(figures);
+}
+
+void Renderer::Ride(Figure& rider) {
+  for (const uint32_t item : rider.wearing) {
+    const auto mount = mount_looks_.find(item);
+    if (mount == mount_looks_.end() || rider.to == protocol::MOTION_DEAD) {
+      continue;
+    }
+    mounts_.emplace_back(item, rider);
+    const Torso back = mount->second->TorsoOf(rider);
+    const Vector3 seat = Vector3Lerp(back.hips, back.neck, 0.45f);
+    rider.riding = true;
+    const Vector3 hips = characters_->TorsoOf(rider).hips;
+    rider.position = rider.position + seat - hips;
+    rider.position.y += kSaddle;
+    return;
+  }
 }
 
 void Renderer::set_telegraphs(std::map<uint32_t, Telegraph> telegraphs) {
@@ -1258,6 +1285,9 @@ void Renderer::DrawPets() const {
     if (looks != pet_looks_.end() && looks->second->size() > 0) {
       looks->second->Draw(pet.figure, WHITE);
     }
+  }
+  for (const auto& [item, horse] : mounts_) {
+    mount_looks_.at(item)->Draw(horse, WHITE);
   }
 }
 

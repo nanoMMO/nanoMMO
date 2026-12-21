@@ -166,6 +166,7 @@ Characters::Characters(const rig::Rig& rig, Shader shader,
   const std::vector<figures::Part> hair_body = BodyOf(figures, thick);
   // The rig as it is, without a build.
   builds_by_id_ = rig.builds_by_id();
+  ride_ = rig.ride();
   for (int build = 0; build < std::max(rig.builds_size(), 1); ++build) {
     const std::vector<rig::Joint> joints = Skeleton(rig, build);
     if (joints.empty()) {
@@ -518,6 +519,15 @@ const Characters::Character& Characters::For(const Figure& figure) const {
 
 void Characters::PoseAs(const Character& character,
                         const Figure& figure) const {
+  if (figure.riding) {
+    const Pose rest =
+        PoseFor(character, protocol::MOTION_IDLE, figure.to_time);
+    UpdateModelAnimation(character.model, *rest.clip, rest.frame);
+    Model seated = character.model;
+    Apply(BendAt(ride_, 0.0f), character.joints, 1.0f / character.scale,
+          seated);
+    return;
+  }
   const Pose from = PoseFor(character, figure.from, figure.from_time);
   const Pose to = PoseFor(character, figure.to, figure.to_time);
   // Players share the model's bones, so we pose them right before each draw.

@@ -291,6 +291,13 @@ message Pet {
   float height = 2;
 }
 
+message Mount {
+  string body = 1;
+  float height = 2;
+  float walk = 3;
+  float run = 4;
+}
+
 message Cloak {
   float length = 1;
   float width = 2;
@@ -350,6 +357,7 @@ message Item {
   repeated Roll rolls = 8;
   // Fishes, as a rod.
   Rod rod = 9;
+  Mount mount = 10;
 }
 
 // One of an item, or a stack of them: the item, by its id, how many, and what

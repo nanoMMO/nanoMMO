@@ -12,6 +12,11 @@ namespace nanommo {
 inline constexpr float kWalkSpeed = 1.8f;
 inline constexpr float kRunSpeed = 3.1f;
 
+struct Pace {
+  float walk = kWalkSpeed;
+  float run = kRunSpeed;
+};
+
 /// A straight wall from one place to another, this many metres thick.
 struct Wall {
   Place from;
@@ -57,7 +62,7 @@ void Prowl(const Terrain& terrain, Coordinate& x, Coordinate& z,
 /// both walk with it, which needs them to agree.
 void WalkAlong(const Terrain& terrain, Coordinate& x, Coordinate& z,
                float direction_x, float direction_z, bool run, float seconds,
-               const Built* built = nullptr);
+               const Built* built = nullptr, const Pace& pace = {});
 
 }  // namespace nanommo
 

@@ -900,3 +900,10 @@ items {
     }
   }
 }
+items {
+  id: 37
+  name: "Chestnut Horse"
+  equip { slot: SLOT_MOUNT }
+  mount { body: "horse" height: 2.1 walk: 1.8 run: 6.2 }
+  look { icon: 0xF6F0 tint: 0xB5713FFF }
+}

@@ -210,6 +210,7 @@ class Renderer {
   void DrawFigure(const Figure& figure) const;
   void DrawPosed(const Figure& figure) const;
   void DrawPets() const;
+  void Ride(Figure& rider);
   void Scatter(const Figure& figure);
   std::unique_ptr<Characters> LooksOf(const Content& content,
                                       const std::string& body,
@@ -293,6 +294,7 @@ class Renderer {
   std::map<uint64_t, Pet> pets_;
   std::unique_ptr<Cloaks> cloaks_;
   std::map<uint32_t, std::unique_ptr<Characters>> mount_looks_;
+  std::vector<std::pair<uint32_t, Figure>> mounts_;
   std::unique_ptr<Fx> fx_;
   Reactions reactions_;
   Spiders spiders_;

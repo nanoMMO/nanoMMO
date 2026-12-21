@@ -244,6 +244,7 @@ class Characters {
   std::map<uint32_t, skills::Move> moves_;
   /// The emotes, by id, for their moves.
   std::map<uint32_t, skills::Emote> emotes_;
+  skills::Move ride_;
   Shader shader_;
   /// The light the figure gives off, in the shader, to light it up.
   int emission_ = -1;

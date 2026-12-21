@@ -201,6 +201,18 @@ idle {
   }
 }
 
+ride {
+  keys {
+    turns { joint: RIGHT_LEG pitch: -62 yaw: -34 }
+    turns { joint: LEFT_LEG pitch: -62 yaw: 34 }
+    turns { joint: RIGHT_KNEE pitch: 72 }
+    turns { joint: LEFT_KNEE pitch: 72 }
+    turns { joint: RIGHT_ARM pitch: -24 }
+    turns { joint: LEFT_ARM pitch: -24 }
+    turns { joint: RIGHT_FOREARM pitch: -38 yaw: 24 }
+    turns { joint: LEFT_FOREARM pitch: -38 yaw: -24 }
+  }
+}
 walk {
   speed: 1.8
   cycle_ms: 980

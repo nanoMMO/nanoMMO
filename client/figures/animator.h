@@ -86,6 +86,7 @@ struct Figure {
   float lean = 0.0f;
   float lean_yaw = 0.0f;
   float slope = 0.0f;
+  bool riding = false;
   /// How lit up it is from a blow just landed, from 0 to 1.
   float flash = 0.0f;
   float dissolve = 0.0f;

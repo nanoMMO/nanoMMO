@@ -52,6 +52,7 @@ class Prediction {
   /// The walls and columns your predicted steps stop at, as the server's
   /// do, such as your faction's lobby in Campus Martius.
   void set_built(Built built) { built_ = std::move(built); }
+  void set_pace(const Pace& pace) { pace_ = pace; }
 
  private:
   struct Keys {
@@ -71,6 +72,7 @@ class Prediction {
   float lead_z_ = 0.0f;
   bool placed_ = false;
   Built built_;
+  Pace pace_;
 };
 
 /// The server world with you where the prediction draws you, walking, running

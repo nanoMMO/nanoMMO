@@ -88,7 +88,7 @@ void Walk(const Terrain& terrain, Coordinate& x, Coordinate& z, Coordinate to_x,
 
 void WalkAlong(const Terrain& terrain, Coordinate& x, Coordinate& z,
                float direction_x, float direction_z, bool run, float seconds,
-               const Built* built) {
+               const Built* built, const Pace& pace) {
   // A diagonal goes no faster than a straight line. The server's input is
   // that long at most already, but the client walks you with the keys as they
   // are, and W and D together would take it ahead of the server.
@@ -97,7 +97,7 @@ void WalkAlong(const Terrain& terrain, Coordinate& x, Coordinate& z,
     direction_x /= length;
     direction_z /= length;
   }
-  const float speed = run ? kRunSpeed : kWalkSpeed;
+  const float speed = run ? pace.run : pace.walk;
   Walk(terrain, x, z, InsideEdge(terrain, x + direction_x * speed * seconds),
        InsideEdge(terrain, z + direction_z * speed * seconds), built);
 }

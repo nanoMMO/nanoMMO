@@ -32,7 +32,8 @@ void Prediction::Walk(const Terrain& terrain, uint32_t sequence,
     pending_.pop_front();
   }
   if (placed_) {
-    WalkAlong(terrain, x_, z_, direction_x, direction_z, run, seconds, &built_);
+    WalkAlong(terrain, x_, z_, direction_x, direction_z, run, seconds, &built_,
+              pace_);
   }
 }
 
@@ -46,7 +47,7 @@ void Prediction::Correct(const Terrain& terrain, Position at, uint32_t acked,
   x_ = at.x;
   z_ = at.z;
   for (const Keys& keys : pending_) {
-    WalkAlong(terrain, x_, z_, keys.x, keys.z, keys.run, seconds, &built_);
+    WalkAlong(terrain, x_, z_, keys.x, keys.z, keys.run, seconds, &built_, pace_);
   }
   // What we drew a moment ago stays where it was, and fades into the new.
   if (placed_ && std::hypot(was_x - x_, was_z - z_) < kJump) {
@@ -114,7 +115,8 @@ void Prediction::Lead(const Terrain& terrain, float direction_x,
   }
   Coordinate x = x_;
   Coordinate z = z_;
-  WalkAlong(terrain, x, z, direction_x, direction_z, run, seconds, &built_);
+  WalkAlong(terrain, x, z, direction_x, direction_z, run, seconds, &built_,
+            pace_);
   lead_x_ = x - x_;
   lead_z_ = z - z_;
 }
