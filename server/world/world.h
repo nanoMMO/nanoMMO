@@ -321,6 +321,7 @@ struct Notice {
   /// CHANNEL_LAND for what everyone in the land hears, which the clients
   /// show apart.
   protocol::Channel channel = protocol::CHANNEL_WORLD;
+  bool refused = false;
 };
 
 /// An NPC, by its kind, for a sentence, with its English name.
@@ -907,6 +908,7 @@ class World {
   /// A line for the player, which the server sends them.
   void Tell(uint32_t player, Sentence said,
             protocol::Channel channel = protocol::CHANNEL_WORLD);
+  void Refuse(uint32_t player, Sentence why);
   void Hit(Monster& monster);
   /// A monster's blow on the player, from a swing or a skill: what they wear
   /// takes some of it, down to one, and with no health left, they die.

@@ -692,7 +692,7 @@ absl::StatusOr<uint32_t> World::ReadyToTrade(uint32_t id, bool ready,
   const absl::Status traded =
       trades_.Complete(id, player.inventory, them.inventory, content_->items);
   if (!traded.ok()) {
-    Tell(other, SentenceOf(traded));
+    Refuse(other, SentenceOf(traded));
     return traded;
   }
   Tell(id, Msg("You traded with $0.", Name(them.name)));
@@ -2611,7 +2611,7 @@ void World::Make(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   absl::StatusOr<Inventory> bag = Made(id, player, recipe);
   if (!bag.ok()) {
     // Translators: $1 is why, a sentence of its own.
-    Tell(id, Msg("You couldn't make $0. $1", made, SentenceOf(bag.status())));
+    Refuse(id, Msg("You couldn't make $0. $1", made, SentenceOf(bag.status())));
     return;
   }
   player.inventory = *std::move(bag);
@@ -2721,6 +2721,11 @@ void World::Tell(uint32_t player, Sentence said, protocol::Channel channel) {
                       .text = std::move(said.english),
                       .message = std::move(said.message),
                       .channel = channel});
+}
+
+void World::Refuse(uint32_t player, Sentence why) {
+  Tell(player, std::move(why));
+  notices_.back().refused = true;
 }
 
 std::vector<Event> World::TakeEvents() { return std::exchange(events_, {}); }

@@ -14,6 +14,7 @@
 #include "client/i18n/translations.h"
 #include "client/ui/bag_window.h"
 #include "client/ui/theme.h"
+#include "server/world/inventory.h"
 
 namespace nanommo {
 
@@ -79,16 +80,23 @@ std::optional<protocol::Buy> MerchantWindow::Build(
     ImGui::SetCursorPos({Ui(kNames), top + (picture / 2.0f) - line});
     ImGui::TextUnformatted(NameOf(item->second));
     const bool enough = bag.gold() >= ware.price();
+    const bool fits = Inventory(bag).Add(items_, one) == 0;
     ImGui::SetCursorPos({Ui(kNames), top + (picture / 2.0f)});
     ImGui::TextColored(
         ImGui::ColorConvertU32ToFloat4(enough ? colors::kGold : colors::kFaint),
         "%s", GoldText(ware.price()).c_str());
     ImGui::SetCursorPos(
         {Ui(kButtons), top + ((picture - ImGui::GetFrameHeight()) / 2.0f)});
-    if (GameButton("Buy", Ui(90.0f), true, enough)) {
+    if (GameButton("Buy", Ui(90.0f), true, enough && fits)) {
       buy.emplace();
       buy->set_npc(*npc_);
       buy->set_item(ware.item());
+    }
+    if (!(enough && fits) &&
+        ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
+      ImGui::SetTooltip("%s",
+                        enough ? Tr("Your bag is full. Make room for it first.")
+                               : Tr("You haven't that much gold."));
     }
     ImGui::SetCursorPosY(top + picture + Ui(6.0f));
     ImGui::Dummy({0.0f, 0.0f});

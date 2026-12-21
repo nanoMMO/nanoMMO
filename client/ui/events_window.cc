@@ -18,6 +18,7 @@ constexpr ImVec4 kServer{1.0f, 0.83f, 0.3f, 1.0f};
 constexpr ImVec4 kGuild{0.45f, 0.9f, 0.45f, 1.0f};
 constexpr ImVec4 kLand{1.0f, 0.95f, 0.77f, 1.0f};
 constexpr ImVec4 kWhisper{1.0f, 0.5f, 0.8f, 1.0f};
+constexpr ImVec4 kRefused{1.0f, 0.45f, 0.38f, 1.0f};
 
 }  // namespace
 
@@ -35,7 +36,9 @@ void DrawEvent(const protocol::Chat& line, const Content& content) {
   // pink, as whispers are.
   const bool land = line.channel() == protocol::CHANNEL_LAND;
   ImVec4 colour = land ? kLand : kServer;
-  if (line.channel() == protocol::CHANNEL_GUILD) {
+  if (line.refused()) {
+    colour = kRefused;
+  } else if (line.channel() == protocol::CHANNEL_GUILD) {
     colour = kGuild;
     text = absl::Substitute(Tr("[Guild] $0"), text);
   } else if (line.channel() == protocol::CHANNEL_WHISPER) {

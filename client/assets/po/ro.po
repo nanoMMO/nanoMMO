@@ -1603,6 +1603,14 @@ msgstr "Fără grabă, marfa e la vedere."
 msgid "Buy"
 msgstr "Cumpărare"
 
+#: client/ui/merchant_window.cc
+msgid "Your bag is full. Make room for it first."
+msgstr "Rucsacul e plin. Întâi trebuie făcut loc."
+
+#: client/ui/merchant_window.cc server/world/inventory.cc server/world/trades.cc
+msgid "You haven't that much gold."
+msgstr "Nu sunt destui galbeni."
+
 #: client/ui/party_window.cc
 msgid "Party"
 msgstr "Grup"
@@ -2355,10 +2363,6 @@ msgstr "Nimeni nu iese dintr-o breaslă în război până nu se termină războ
 #: server/world/inventory.cc server/world/trades.cc server/world/world.cc
 msgid "There's nothing there."
 msgstr "Acolo nu e nimic."
-
-#: server/world/inventory.cc server/world/trades.cc
-msgid "You haven't that much gold."
-msgstr "Nu sunt destui galbeni."
 
 #: server/world/inventory.cc
 msgid "You can't wear that."

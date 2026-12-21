@@ -344,6 +344,23 @@ TEST(ChatWindow, PutsALineInTheTabsOfItsChannel) {
   EXPECT_TRUE(nanommo::InTab(wave, ChatTab::kAll, true));
 }
 
+TEST(ChatWindow, ShowsARefusalWhileTheEventsHaveAWindowOfTheirOwn) {
+  using nanommo::ChatTab;
+  nanommo::protocol::Chat loot;
+  loot.mutable_message()->set_text("The $0 dropped $1.");
+  EXPECT_FALSE(nanommo::InTab(loot, ChatTab::kAll, false));
+  EXPECT_FALSE(nanommo::InTab(loot, ChatTab::kServer, false));
+  nanommo::protocol::Chat refusal;
+  refusal.mutable_message()->set_text("Nobody can stand there.");
+  refusal.set_refused(true);
+  EXPECT_TRUE(nanommo::InTab(refusal, ChatTab::kAll, false));
+  EXPECT_TRUE(nanommo::InTab(refusal, ChatTab::kServer, false));
+  EXPECT_FALSE(nanommo::InTab(refusal, ChatTab::kGuild, false));
+  EXPECT_EQ(
+      nanommo::ChatWindow::Unread({refusal, loot, loot}, std::nullopt, false),
+      1u);
+}
+
 TEST(ChatWindow, FindsThePlayersNameAsAWordInAnotherPlayersLine) {
   nanommo::protocol::Chat line;
   line.set_name("Bob");

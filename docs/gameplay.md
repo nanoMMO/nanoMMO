@@ -416,7 +416,8 @@ website shop sells them at the same prices.
 
 - A click on the Merchant lists what it sells. The client sends `Input`'s `buy` with the NPC id and the
   item id, and `World::Buy` checks that the player is in reach, takes the gold and puts one in the bag.
-  Too little gold or a full bag refuses it with a chat line, and leaves the gold where it was.
+  Too little gold or a full bag greys the Buy button, whose tooltip gives the reason. `World::Buy`
+  refuses such a purchase with a chat line, and leaves the gold where it was.
 - Pets move between players through trades, as other items do, once they're out of the slot.
 - The server sends the pet among what its player is `wearing`, and each client moves the pet
   (`Heel`, `client/figures/animator.cc`), which costs a byte a player and puts it in slightly
@@ -529,6 +530,9 @@ name. While the field is open the game keys are off.
 - Server lines without a name, such as that warning, a refusal or guild news, are sentences the
   client translates into the player's language, with names as players gave them (see
   [Translations](translations.md#the-servers-sentences)). Player lines stay as typed.
+- A refusal of what the player asked for, such as a purchase with a full bag, has `refused` (11) set
+  on its `Chat`. The chat shows it in red in the All and Server tabs, as well as in the events
+  window, where loot and what a full bag left behind stay while that window is open.
 - The client keeps the last hundred lines. The server prints the lines and counts them, said,
   whispered, nearby, rolled and refused, in `nanommo_chat_lines_total`, which the dashboard shows per minute.
 

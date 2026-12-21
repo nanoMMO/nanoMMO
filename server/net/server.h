@@ -261,12 +261,15 @@ class Server {
   /// refusal's sentence when it's about what they asked, and with "try again"
   /// when it's MySQL.
   void Refuse(uint32_t id, const absl::Status& why);
+  void Refuse(uint32_t id, const Sentence& why,
+              protocol::Channel channel = protocol::CHANNEL_WORLD);
   /// Sends the player a line from the server, which has no name: a sentence,
   /// which their client says in its player's language.
   void Notify(uint32_t id, const Sentence& said,
               protocol::Channel channel = protocol::CHANNEL_WORLD);
   void Notify(uint32_t id, const protocol::Message& message,
-              protocol::Channel channel = protocol::CHANNEL_WORLD);
+              protocol::Channel channel = protocol::CHANNEL_WORLD,
+              bool refused = false);
   void Receive();
   /// Each player's next numbered input, one a tick, before the world steps.
   void ApplyInputs();

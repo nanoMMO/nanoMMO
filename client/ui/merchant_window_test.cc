@@ -17,7 +17,8 @@ using Built = std::optional<nanommo::protocol::Buy>;
 // Clicks down the window's column of buttons, a few points at a time, with the
 // gold in the bag, until a click asks for something, or nothing, when no click
 // does. ImGui has nothing to draw on, and lays each frame out as the game's.
-Built ClickThrough(nanommo::MerchantWindow& window, uint32_t gold) {
+Built ClickThrough(nanommo::MerchantWindow& window, uint32_t gold,
+                   uint32_t full_slots = 0) {
   ImGui::CreateContext();
   ImGuiIO& io = ImGui::GetIO();
   io.DisplaySize = {1280.0f, 720.0f};
@@ -32,6 +33,9 @@ Built ClickThrough(nanommo::MerchantWindow& window, uint32_t gold) {
   figures[1].npc = true;
   nanommo::protocol::Inventory bag;
   bag.set_gold(gold);
+  for (uint32_t slot = 0; slot < full_slots; ++slot) {
+    (*bag.mutable_bag())[slot].set_item(999999);
+  }
 
   Built asked;
   const auto frame = [&](ImVec2 mouse, bool down) {
@@ -78,4 +82,6 @@ TEST(MerchantWindow, AClickBuysWhatThePlayerHasTheGoldFor) {
 
   // And neither, with a coin less.
   EXPECT_FALSE(ClickThrough(window, 149).has_value());
+  EXPECT_TRUE(ClickThrough(window, 150, nanommo::kBagSlots - 1).has_value());
+  EXPECT_FALSE(ClickThrough(window, 150, nanommo::kBagSlots).has_value());
 }

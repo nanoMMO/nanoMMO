@@ -57,7 +57,9 @@ class LocalConnection final : public Link {
               protocol::Channel channel = protocol::CHANNEL_WORLD);
   /// A sentence of the world's, as a server sends one.
   void Notify(const protocol::Message& message,
-              protocol::Channel channel = protocol::CHANNEL_WORLD);
+              protocol::Channel channel = protocol::CHANNEL_WORLD,
+              bool refused = false);
+  void Refuse(const std::string& why);
   void Say(const std::string& name, const std::string& text,
            protocol::Channel channel = protocol::CHANNEL_WORLD);
   /// Adds a line to the chat, which keeps the newest.
