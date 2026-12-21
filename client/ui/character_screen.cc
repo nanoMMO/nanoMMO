@@ -37,8 +37,9 @@ constexpr Camera3D kPreviewCamera{
 
 // What's worn on the body down the left, from the head to the feet, and
 // what's held on the right, with the pet under it.
-constexpr std::array<items::Slot, 4> kLeft = {
-    items::SLOT_HEAD, items::SLOT_BODY, items::SLOT_LEGS, items::SLOT_FEET};
+constexpr std::array<items::Slot, 5> kLeft = {
+    items::SLOT_HEAD, items::SLOT_BACK, items::SLOT_BODY, items::SLOT_LEGS,
+    items::SLOT_FEET};
 constexpr std::array<items::Slot, 3> kRight = {
     items::SLOT_MAIN_HAND, items::SLOT_OFF_HAND, items::SLOT_PET};
 

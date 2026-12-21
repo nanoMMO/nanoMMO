@@ -14,6 +14,7 @@ enum Slot {
   SLOT_FEET = 5;
   SLOT_LEGS = 6;
   SLOT_PET = 7;
+  SLOT_BACK = 8;
 }
 
 // What an item can add to, while a player wears it.
@@ -289,6 +290,12 @@ message Pet {
   float height = 2;
 }
 
+message Cloak {
+  float length = 1;
+  float width = 2;
+  float stiffness = 3;
+}
+
 // How an item looks: the client's part.
 message Look {
   reserved 1;
@@ -324,6 +331,7 @@ message Look {
   bool dyed = 7;
   Pole pole = 11;
   Pet pet = 17;
+  Cloak cloak = 18;
 }
 
 // An item is the parts it has: the server and the client each go by those,

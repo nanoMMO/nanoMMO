@@ -117,6 +117,8 @@ uint32_t SlotIcon(items::Slot slot) {
       return 0xF696;  // socks
     case items::SLOT_PET:
       return 0xF1B0;  // paw
+    case items::SLOT_BACK:
+      return 0xE085;
     default:
       return kUnknownIcon;
   }

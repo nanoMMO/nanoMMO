@@ -25,6 +25,20 @@ namespace nanommo {
 
 std::string ContentFolder();
 
+struct Limb {
+  Vector3 from;
+  Vector3 to;
+  float radius;
+};
+
+struct Torso {
+  Vector3 left;
+  Vector3 right;
+  Vector3 neck;
+  Vector3 hips;
+  std::vector<Limb> limbs;
+};
+
 class Characters {
  public:
   /// People: one for each of the rig's builds, with its motions, in the
@@ -89,6 +103,8 @@ class Characters {
   /// Where the figure's blade is, in the world, from the hilt to the tip, as
   /// it's posed: none, if it holds nothing.
   std::optional<std::pair<Vector3, Vector3>> Blade(const Figure& figure) const;
+
+  Torso TorsoOf(const Figure& figure) const;
 
   /// Where the figure is in its walk or run: none, if it's doing neither.
   std::optional<Gait> GaitOf(const Figure& figure) const;

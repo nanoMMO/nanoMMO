@@ -8,4 +8,7 @@ return [
     31 => ['name' => 'Kitten', 'price' => 150],
     32 => ['name' => 'Bone Pup', 'price' => 250],
     33 => ['name' => 'Drakeling', 'price' => 500],
+    34 => ['name' => 'Traveler\'s Cloak', 'price' => 80],
+    35 => ['name' => 'Banner Cloak', 'price' => 200],
+    36 => ['name' => 'Night Cloak', 'price' => 400],
 ];

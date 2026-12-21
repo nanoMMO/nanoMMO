@@ -14,6 +14,7 @@
 
 #include "client/figures/animator.h"
 #include "client/figures/characters.h"
+#include "client/figures/cloaks.h"
 #include "client/figures/fx.h"
 #include "client/figures/reactions.h"
 #include "client/figures/spiders.h"
@@ -287,6 +288,7 @@ class Renderer {
   std::map<uint32_t, std::unique_ptr<Characters>> pet_looks_;
   /// The pets out, by Who their owners are.
   std::map<uint64_t, Pet> pets_;
+  std::unique_ptr<Cloaks> cloaks_;
   std::unique_ptr<Fx> fx_;
   Reactions reactions_;
   Spiders spiders_;

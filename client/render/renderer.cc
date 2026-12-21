@@ -303,6 +303,7 @@ Renderer::Renderer(const Content& content)
       limb_(LoadModelFromMesh(GenMeshCylinder(1.0f, 1.0f, 8))),
       characters_(std::make_unique<Characters>(content.rig, character_shader_,
                                                content.figures)),
+      cloaks_(std::make_unique<Cloaks>(content.items, cube_shader_)),
       fx_(std::make_unique<Fx>(content.skills, cube_shader_, content.items)),
       sky_dome_(std::make_unique<Sky>()),
       weather_(std::make_unique<Weather>()),
@@ -327,6 +328,7 @@ void Renderer::UseShaders() {
 void Renderer::Reload(const Content& content) {
   characters_ = std::make_unique<Characters>(content.rig, character_shader_,
                                              content.figures);
+  cloaks_ = std::make_unique<Cloaks>(content.items, cube_shader_);
   fx_ = std::make_unique<Fx>(content.skills, cube_shader_, content.items);
   monsters_.clear();
   pet_looks_.clear();
@@ -597,6 +599,7 @@ void Renderer::Animate(float seconds) {
   reactions_.Apply(figures_);
   fx_->Hold(figures_);
   spiders_.Update(figures_, seconds, terrain_ ? &*terrain_ : nullptr);
+  cloaks_->Update(figures_, *characters_, seconds);
   // Each pet follows who wears it, and goes once they leave or take it off.
   std::map<uint64_t, Pet> pets;
   for (const Figure& figure : figures_) {
@@ -1208,6 +1211,7 @@ void Renderer::DrawPosed(const Figure& figure) const {
   }
   if (looks != nullptr && looks->size() > 0) {
     looks->Draw(figure, color);
+    cloaks_->Draw(figure, color);
     return;
   }
   const Vector3& at = figure.position;

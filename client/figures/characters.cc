@@ -613,6 +613,29 @@ std::optional<std::pair<Vector3, Vector3>> Characters::Blade(
                    Vector3Transform(held->second.tip, world)};
 }
 
+Torso Characters::TorsoOf(const Figure& figure) const {
+  const Character& character = For(figure);
+  PoseAs(character, figure);
+  const Matrix placed = Placed(character, figure);
+  const ModelSkeleton& skeleton = character.model.skeleton;
+  const auto at = [&](std::string_view joint) {
+    int i = 0;
+    while (i + 1 < static_cast<int>(skeleton.boneCount) &&
+           joint != skeleton.bones[i].name) {
+      ++i;
+    }
+    return character.model.currentPose[i].translation * placed;
+  };
+  std::vector<Limb> limbs = {{at("Hips"), at("Neck"), 0.13f}};
+  for (const std::string side : {"Left", "Right"}) {
+    limbs.push_back({at(side + "UpLeg"), at(side + "Leg"), 0.1f});
+    limbs.push_back({at(side + "Leg"), at(side + "Foot"), 0.08f});
+    limbs.push_back({at(side + "Arm"), at(side + "ForeArm"), 0.09f});
+    limbs.push_back({at(side + "ForeArm"), at(side + "Hand"), 0.08f});
+  }
+  return {at("LeftArm"), at("RightArm"), at("Neck"), at("Hips"), limbs};
+}
+
 void Characters::Draw(const Figure& figure, Color color) const {
   const Character& character = For(figure);
   PoseAs(character, figure);

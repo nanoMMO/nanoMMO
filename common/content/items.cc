@@ -53,6 +53,16 @@ absl::Status CheckParts(const items::Item& item) {
     return absl::InvalidArgumentError(
         absl::StrCat("the ", name, "'s look: ", checked.message()));
   }
+  const items::Cloak& cloak = item.look().cloak();
+  if (item.look().has_cloak() != (item.equip().slot() == items::SLOT_BACK)) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("the ", name, " needs both a cloak and the back slot"));
+  }
+  if (item.look().has_cloak() &&
+      (cloak.length() <= 0.0f || cloak.width() <= 0.0f)) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("the ", name, " is a cloak with no size"));
+  }
   for (const items::Roll& roll : item.rolls()) {
     if (roll.stat() == items::STAT_NONE || roll.min() > roll.max()) {
       return absl::InvalidArgumentError(
@@ -147,6 +157,8 @@ std::string_view SlotName(items::Slot slot) {
       return "feet";
     case items::SLOT_PET:
       return "pet";
+    case items::SLOT_BACK:
+      return "back";
     default:
       return "nowhere";
   }
