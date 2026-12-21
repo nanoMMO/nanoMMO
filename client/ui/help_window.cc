@@ -107,8 +107,8 @@ void HelpWindow::Build() {
             "The buttons round it use your skills, a page at a time, which "
             "the last one turns. Trainers teach you more of them.");
         Line(
-            "A monster's attack shows on the ground before it lands, filling "
-            "as it comes: step out of its shape.");
+            "A monster stands still and glows before its skill lands. Step out "
+            "of its reach in time.");
         Line("When you die, wait for the count, then tap Respawn.");
         break;
       }
@@ -122,8 +122,8 @@ void HelpWindow::Build() {
           "1 to 9 use the skills on the hotbar, and with Shift, those on its "
           "second row. Trainers teach you more of them.");
       Line(
-          "A monster's attack shows on the ground before it lands, filling "
-          "as it comes: step out of its shape.");
+          "A monster stands still and glows before its skill lands. Step out "
+          "of its reach in time.");
       Line("When you die, wait for the count, then click Respawn.");
       break;
     case Page::kItems:

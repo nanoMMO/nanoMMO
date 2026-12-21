@@ -218,7 +218,8 @@ void App::Draw() {
 }
 
 void App::DrawLoading() {
-  DrawLoadingScreen(loading_.cover(), loading_.shown());
+  loading_tips_.Follow(loading_.covering(), TouchScreen());
+  DrawLoadingScreen(loading_.cover(), loading_tips_.text());
 }
 
 void App::Reload(Reloaded reloaded) {

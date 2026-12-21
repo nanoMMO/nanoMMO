@@ -167,10 +167,6 @@ msgstr "ws:// transmite parola ca text simplu."
 msgid "A gateway's address starts with ws:// or wss://, as ws://localhost:8090 does."
 msgstr "Adresa unui gateway începe cu ws:// sau wss://, ca ws://localhost:8090."
 
-#: client/render/loading.cc
-msgid "Loading"
-msgstr "Se încarcă"
-
 #: client/ui/bag_window.cc
 msgid "damage"
 msgstr "daune"
@@ -823,8 +819,8 @@ msgid "The buttons round it use your skills, a page at a time, which the last on
 msgstr "Butoanele din jurul lui folosesc abilitățile, câte o pagină, pe care o schimbă ultimul buton. De la antrenori se învață mai multe."
 
 #: client/ui/help_window.cc
-msgid "A monster's attack shows on the ground before it lands, filling as it comes: step out of its shape."
-msgstr "Atacul unui monstru apare pe pământ înainte să lovească și se umple pe măsură ce vine: din forma lui trebuie ieșit la timp."
+msgid "A monster stands still and glows before its skill lands. Step out of its reach in time."
+msgstr "Înainte să lovească abilitatea lui, un monstru stă pe loc și strălucește. E de ieșit la timp din raza ei."
 
 #: client/ui/help_window.cc
 msgid "When you die, wait for the count, then tap Respawn."
@@ -1721,6 +1717,90 @@ msgstr "dragon, castle, gold"
 #: client/ui/talk_window.cc
 msgid "Tell me a story"
 msgstr "Vreau o poveste"
+
+#: client/ui/tips.cc
+msgid "Hold Space to chain three cuts. The third knocks a monster back."
+msgstr "Cu Space ținut apăsat se leagă trei tăieturi. A treia împinge monstrul înapoi."
+
+#: client/ui/tips.cc
+msgid "A monster stands still and glows before it uses its skill. Step away before it lands."
+msgstr "Înainte să-și folosească abilitatea, un monstru stă pe loc și strălucește. E momentul pentru un pas înapoi."
+
+#: client/ui/tips.cc
+msgid "Going up a level fills your health, even in the middle of a fight."
+msgstr "Un nivel nou umple viața, chiar și în mijlocul unei lupte."
+
+#: client/ui/tips.cc
+msgid "A second weapon in the off hand adds half its damage to your blows."
+msgstr "O a doua armă, în mâna cealaltă, adaugă jumătate din daunele ei la fiecare lovitură."
+
+#: client/ui/tips.cc
+msgid "Keep the bones you find. Crafting turns them into swords, bucklers and potions."
+msgstr "Oasele găsite merită păstrate. Din ele se fac săbii, scuturi și poțiuni."
+
+#: client/ui/tips.cc
+msgid "With a fishing rod in your bag, click the water to cast a line, and click again when the float dips."
+msgstr "Cu o undiță în rucsac, un clic pe apă aruncă firul, iar încă unul, când se scufundă pluta, scoate peștele."
+
+#: client/ui/tips.cc
+msgid "Fish bite sooner as your level in Fishing goes up."
+msgstr "Peștii mușcă mai repede pe măsură ce crește nivelul la Pescuit."
+
+#: client/ui/tips.cc
+msgid "Everyone who hurts the world boss enough gets loot of their own, even those who fell in the fight."
+msgstr "Cine îl rănește destul pe boss primește prada lui, chiar dacă a căzut în luptă."
+
+#: client/ui/tips.cc
+msgid "Type /loc in the chat to show others where you stand. A click on it pins the place on their map."
+msgstr "/loc în chat le arată celorlalți locul de pe hartă. Un clic pe el îl marchează pe harta lor."
+
+#: client/ui/tips.cc
+msgid "Type /invite and a name to start a party, which holds up to 40."
+msgstr "/invite și un nume în chat pornesc un grup, în care încap până la 40."
+
+#: client/ui/tips.cc
+msgid "A duel stops at the last blow, and the loser lives. Type /duel and a name to ask for one."
+msgstr "Un duel se oprește la ultima lovitură, iar cine pierde rămâne în viață. Se cere cu /duel și un nume."
+
+#: client/ui/tips.cc
+msgid "Type /roll in the chat, and let the dice settle it."
+msgstr "Cu /roll în chat, hotărăsc zarurile."
+
+#: client/ui/tips.cc
+msgid "Drag the skills you learn from the Skills window (P) onto the hotbar."
+msgstr "Abilitățile învățate se trag din fereastra Abilități (P) în bara de abilități."
+
+#: client/ui/tips.cc
+msgid "Hold Shift and click an item in your bag to show it in the chat."
+msgstr "Un clic cu Shift pe un obiect din rucsac îl arată în chat."
+
+#: client/ui/tips.cc
+msgid "A swing holds you in place until it ends. Let go of Space as a monster starts to glow."
+msgstr "O lovitură ține pe loc până se termină. Când un monstru începe să strălucească, e momentul de lăsat tasta Space."
+
+#: client/ui/tips.cc
+msgid "Monsters give up when you run far enough from their home."
+msgstr "Monștrii renunță la urmărire destul de departe de locul lor."
+
+#: client/ui/tips.cc
+msgid "The armour you wear comes off the blows monsters land."
+msgstr "Armura purtată scade din loviturile monștrilor."
+
+#: client/ui/tips.cc
+msgid "Second Wind heals you in a fight, and a trainer can teach it to you."
+msgstr "Suflu nou vindecă în timpul luptei și se învață de la un antrenor."
+
+#: client/ui/tips.cc
+msgid "Potions heal you in the middle of a fight. Keep a few in your bag."
+msgstr "Poțiunile vindecă și în mijlocul luptei. Câteva în rucsac prind bine."
+
+#: client/ui/tips.cc
+msgid "Whatever was in your bag is still there when you come back."
+msgstr "Tot ce era în rucsac e acolo și la întoarcere."
+
+#: client/ui/tips.cc
+msgid "Tip"
+msgstr "Sfat"
 
 #: client/ui/trade_window.cc
 msgid "Trade with $0"
@@ -4256,6 +4336,12 @@ msgstr "Puternic"
 msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"
+
+#~ msgid "A monster's attack shows on the ground before it lands, filling as it comes: step out of its shape."
+#~ msgstr "Atacul unui monstru apare pe pământ înainte să lovească și se umple pe măsură ce vine: din forma lui trebuie ieșit la timp."
+
+#~ msgid "Loading"
+#~ msgstr "Se încarcă"
 
 #~ msgid "Entering the world"
 #~ msgstr "Intrare în lume"

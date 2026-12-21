@@ -4,9 +4,10 @@
 
 #include <imgui.h>
 
-#include "client/i18n/translations.h"
-#include "client/ui/proclamation.h"
+#include "client/ui/logo.h"
+#include "client/ui/safe_area.h"
 #include "client/ui/theme.h"
+#include "client/ui/tips.h"
 
 namespace nanommo {
 
@@ -16,10 +17,13 @@ namespace {
 // short one, so that the fog doesn't jump.
 constexpr float kLongestFrame = 1.0f / 30.0f;
 
-// How far down the screen the middle of the words is, as a share of its
-// height, and in seconds, how long apart the gleam crosses them.
-constexpr float kWordsAt = 0.45f;
-constexpr double kGleamEvery = 2.5;
+// How wide the logo's letters are, as a share of the screen's width, and how
+// far down it their middle is, as a share of its height.
+constexpr float kLogoWide = 0.46f;
+constexpr float kLogoAt = 0.47f;
+
+// In points, how far the tip ends above the bottom of the screen.
+constexpr float kTipAbove = 48.0f;
 
 // Fast at first, then slower as it ends.
 float EaseOut(float share) {
@@ -28,9 +32,6 @@ float EaseOut(float share) {
 }
 
 }  // namespace
-
-// The loading screen's words come in whole before the cover lifts.
-static_assert(Proclamation::InFull(7) + 0.2 <= Loading::kInFull);
 
 void Loading::Cover() {
   if (stage_ == Stage::kNone) {
@@ -47,7 +48,7 @@ void Loading::Lift() {
   if (stage_ == Stage::kCovering || stage_ == Stage::kCovered) {
     lift_asked_ = true;
   }
-  if (shown_ >= kInFull || stage_ == Stage::kNone) {
+  if (shown_ >= kShortest || stage_ == Stage::kNone) {
     stage_ = Stage::kLifting;
     time_ = 0.0f;
     lift_asked_ = false;
@@ -63,7 +64,7 @@ void Loading::Update(float seconds) {
       stage_ = Stage::kCovered;
       break;
     case Stage::kCovered:
-      if (lift_asked_ && shown_ >= kInFull) {
+      if (lift_asked_ && shown_ >= kShortest) {
         Lift();
       }
       break;
@@ -104,20 +105,18 @@ float Loading::clear() const {
   return 1.0f;
 }
 
-void DrawLoadingScreen(float cover, float shown) {
+void DrawLoadingScreen(float cover, const char* tip) {
   if (cover <= 0.0f) {
     return;
   }
+  const float alpha = std::min(cover, 1.0f);
   ImDrawList* draw = ImGui::GetForegroundDrawList();
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
-  // The login screen's embers, rising on from where they were there.
-  DrawBackdrop(draw, screen, static_cast<float>(ImGui::GetTime()),
-               std::min(cover, 1.0f));
-  // The words stay a little longer than the backdrop behind them, and their
-  // gleam comes round while the cover stays up.
-  Proclamation::DrawAt("nanoMMO", Tr("Loading"), Proclamation::Tone::kPlace,
-                       shown, std::clamp(cover * 1.5f, 0.0f, 1.0f), kWordsAt,
-                       kGleamEvery);
+  draw->AddRectFilled({0.0f, 0.0f}, screen, Faded(colors::kNight, alpha));
+  DrawLogo(draw, {screen.x / 2.0f, screen.y * kLogoAt}, screen.x * kLogoWide,
+           alpha);
+  DrawTip(draw, tip, screen.y - ScreenSafeArea().bottom - Ui(kTipAbove), true,
+          alpha);
 }
 
 }  // namespace nanommo

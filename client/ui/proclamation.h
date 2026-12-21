@@ -29,12 +29,6 @@ class Proclamation {
   /// In seconds, how long the gleam takes to cross the title.
   static constexpr double kGleamTakes = 1.1;
 
-  /// In seconds from its start, when a title this many letters long has all
-  /// come in and its gleam has crossed it once.
-  static constexpr double InFull(int letters) {
-    return kStagger * letters + kRise * 0.6 + kGleamTakes;
-  }
-
   /// Starts a proclamation of a title, with a line under it, which can be
   /// empty, at a moment by ImGui's clock.
   void Proclaim(std::string title, std::string under, Tone tone, double now);
@@ -50,14 +44,6 @@ class Proclamation {
   /// down.
   void Draw(double now, float height_share = 0.3f) const;
 
-  /// Draws a title with a line under it as a proclamation does, a number of
-  /// seconds after it started and with a share of it showing, from 1 to 0. A
-  /// gleam_every above zero brings the gleam round again that many seconds
-  /// apart, for a title that stays up, such as the loading screen's.
-  static void DrawAt(const std::string& title, const std::string& under,
-                     Tone tone, double since, float left, float height_share,
-                     double gleam_every);
-
   /// How far in a letter is, from 0 to 1, a number of seconds after the
   /// proclamation started, by its place in the title.
   static float LetterIn(double since, int letter);
@@ -67,6 +53,10 @@ class Proclamation {
   static float Left(double since, int letters);
 
  private:
+  // Draws it a number of seconds after it started, with a share of it showing,
+  // from 1 to 0.
+  void DrawAt(double since, float left, float height_share) const;
+
   std::string title_;
   std::string under_;
   Tone tone_ = Tone::kPlace;

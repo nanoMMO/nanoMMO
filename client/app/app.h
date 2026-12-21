@@ -137,6 +137,7 @@ class App {
   CombatText combat_text_;
   Bubbles bubbles_;
   Loading loading_;
+  Tips loading_tips_{LoadingTips()};
   DeathScreen death_screen_;
   // The land arrived in, once the cover's off, and a level reached.
   Proclamation proclamation_;

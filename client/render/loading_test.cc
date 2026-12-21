@@ -35,25 +35,25 @@ TEST(Loading, IsCoveredOnlyOnceACoveredFrameIsDrawn) {
   EXPECT_TRUE(loading.covered());
 }
 
-TEST(Loading, StaysUpUntilItsWordsAreInWhole) {
+TEST(Loading, StaysUpLongEnoughToReadHoweverSoonTheLandIsBuilt) {
   nanommo::Loading loading;
   loading.Cover();
   loading.Update(kFrame);
-  // The land's built at once, and the cover waits for its words.
+  // The land's built at once, and the cover stays its shortest time.
   loading.Lift();
   EXPECT_TRUE(loading.covering());
   EXPECT_EQ(loading.cover(), 1.0f);
-  Wait(loading, nanommo::Loading::kInFull / 2.0f);
+  Wait(loading, nanommo::Loading::kShortest / 2.0f);
   EXPECT_TRUE(loading.covering());
-  Wait(loading, nanommo::Loading::kInFull / 2.0f + kFrame);
+  Wait(loading, nanommo::Loading::kShortest / 2.0f + kFrame);
   EXPECT_FALSE(loading.covering());
   EXPECT_GT(loading.cover(), 0.0f);
   // Covered again for another land, it waits again, and a land that takes
-  // longer than the words lifts at once.
+  // longer than that lifts at once.
   Wait(loading, nanommo::Loading::kLift);
   loading.Cover();
   loading.Update(kFrame);
-  Wait(loading, nanommo::Loading::kInFull);
+  Wait(loading, nanommo::Loading::kShortest);
   loading.Lift();
   EXPECT_FALSE(loading.covering());
 }
@@ -62,7 +62,7 @@ TEST(Loading, FadesThenLiftsTheFogNearestFirst) {
   nanommo::Loading loading;
   loading.Cover();
   loading.Update(kFrame);
-  Wait(loading, nanommo::Loading::kInFull);
+  Wait(loading, nanommo::Loading::kShortest);
   loading.Lift();
   EXPECT_FALSE(loading.covering());
 
@@ -85,7 +85,7 @@ TEST(Loading, CoversAgainForTheNextLandWhileTheFogLifts) {
   nanommo::Loading loading;
   loading.Cover();
   loading.Update(kFrame);
-  Wait(loading, nanommo::Loading::kInFull);
+  Wait(loading, nanommo::Loading::kShortest);
   loading.Lift();
   Wait(loading, 0.5f);
 

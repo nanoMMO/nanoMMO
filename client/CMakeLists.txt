@@ -32,7 +32,7 @@ add_library(nanommo_client_core
   scenery/gate.cc scenery/standards.cc scenery/towers.cc figures/spiders.cc scenery/campfires.cc scenery/palisade.cc scenery/stone_wall.cc
   scenery/buildings.cc scenery/shapes.cc scenery/firs.cc
   scenery/lobby.cc
-  render/loading.cc ui/death_screen.cc ui/proclamation.cc render/cube.cc render/cursor.cc ui/map.cc
+  render/loading.cc ui/death_screen.cc ui/logo.cc ui/proclamation.cc ui/tips.cc render/cube.cc render/cursor.cc ui/map.cc
   ui/theme.cc i18n/translations.cc ui/compass.cc net/predicted_bag.cc
 )
 protobuf_generate(TARGET nanommo_client_core
@@ -79,6 +79,9 @@ add_custom_target(nanommo_client_assets ALL
     ${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts
     ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/fonts
   COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
+    ${CMAKE_CURRENT_SOURCE_DIR}/assets/images
+    ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/images
+  COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
     ${CMAKE_CURRENT_SOURCE_DIR}/assets/po
     ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/po
   COMMAND ${CMAKE_COMMAND} -E make_directory
@@ -96,7 +99,7 @@ endif()
 option(NANOMMO_PACK_CONTENT "Ship the content sealed in content.pack"
   ${pack_content})
 set(content_pack ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/content.pack)
-set(shipped fonts po)
+set(shipped fonts images po)
 if(NANOMMO_PACK_CONTENT)
   if(ANDROID)
     set(NANOMMO_HOST_PACKER "" CACHE FILEPATH
@@ -237,6 +240,7 @@ add_executable(nanommo_client_tests
   sound/jukebox_test.cc sound/sound_test.cc ui/settings_test.cc ui/bag_window_test.cc
   ui/quest_window_test.cc figures/combat_text_test.cc figures/nameplates_test.cc ui/boss_bar_test.cc
   ui/login_screen_test.cc
+  ui/tips_test.cc
   render/loading_test.cc ui/death_screen_test.cc scenery/gate_test.cc scenery/standards_test.cc scenery/towers_test.cc figures/spiders_test.cc ui/map_test.cc
   ui/theme_test.cc i18n/translations_test.cc ui/compass_test.cc net/predicted_bag_test.cc ui/chat_window_test.cc ui/hotbar_test.cc
   ui/guild_window_test.cc ui/trade_window_test.cc ui/duel_window_test.cc ui/craft_window_test.cc net/inbox_test.cc

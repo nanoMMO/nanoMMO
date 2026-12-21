@@ -27,6 +27,7 @@ Quaternius's skeleton in 0.116.8.
 | A town's stone wall and buildings | `client/scenery/stone_wall.cc`, `buildings.cc`, `shapes.cc` | A town in `data/world.txtpb` ([Buildings](#buildings)) |
 | Sky, sun, moon, clouds and weather | `client/scenery/sky.cc`, `weather.cc` | [The sky](#the-sky), [The weather](#the-weather) |
 | Panels, buttons, map and compass | `client/ui/theme.cc`, `map.cc`, `compass.cc` | Paths drawn through ImGui ([The interface](#the-interface)) |
+| The logo | `scripts/logo.py`, into a picture the client ships | Cinzel Bold ([The logo](#the-logo)) |
 | Skill sounds and footsteps | `client/sound/synth.cc`, `foley.cc` | [Sound effects](#sound-effects) |
 
 The files that remain from outside the code are the interface's fonts (Alegreya Sans, Cinzel and
@@ -354,19 +355,16 @@ A test checks that the build embeds `world.frag` as the file has it (`client/ren
 
 ## The loading screen
 
-A loading screen (`client/render/loading.h`) covers the world from entry, with the login screen's backdrop of embers
-rising through the dark (`DrawBackdrop`), carrying on from where they were there, and
-nanoMMO and Loading under it drawn as a proclamation is (`Proclamation::DrawAt`), its letters rising in
-from when the cover went up and its gleam crossing them again 2.5 s apart while it stays
-(`kGleamEvery`). Before it, the login screen froze while connecting and gates built
-the new land mid-frame.
+A loading screen (`client/render/loading.h`) covers the world from entry, plain dark with
+[the logo](#the-logo) standing still in the middle and a tip at the bottom
+(`client/ui/tips.h`). Before it, the login screen froze while connecting and gates built the new
+land mid-frame.
 
 - Entering a world and building a land each stall their frame, and wait until a frame of the cover
   is shown. `Loading::covered()` turns true once the frame after `Cover()` is on screen, and the land
   is built in the next one.
-- The cover stays up at least 2.1 s from when it went up (`Loading::kInFull`), however soon the land
-  is built, which lets its words come in whole and their gleam cross them once. A land built later
-  lifts it at once.
+- The cover stays up at least 2.1 s from when it went up (`Loading::kShortest`), however soon the land
+  is built, which keeps it from flashing by. A land built later lifts it at once.
 - The cover then fades over 0.4 s (`kFade`) while the fog lifts over 1.5 s (`kLift`), easing out,
   from two metres to the land's own distance, revealing the nearest things first. The renderer draws
   the atmosphere with the lifted fog (`Renderer::set_clear`) and leaves the land's setting alone.
@@ -378,7 +376,25 @@ the new land mid-frame.
   entry. Until 0.118.22 it connected within the frame and kept drawing the world it was leaving
   until the next one came.
 - `Loading` is kept apart from raylib and ImGui, which lets its tests run without a window.
-  `DrawLoadingScreen` draws on ImGui's foreground list, with the land's name in gold on a dark band.
+  `DrawLoadingScreen` draws on ImGui's foreground list, over the interface.
+
+## The logo
+
+`scripts/logo.py` draws the logo from Cinzel Bold, and the client shows the picture it writes,
+`client/assets/images/logo.png`, over the login and on the loading screen (`DrawLogo` in
+`client/ui/logo.h`). The script needs numpy, scipy and pillow, takes about half a minute, and its
+random numbers come from a seed, which makes the picture the same on each run.
+
+- The letters are a height field with a ridge along the middle of each stroke, lit from the top left
+  in shades of gold.
+- The cracks are the borders of Voronoi cells of two sizes, bent by noise. Wear grows to the right,
+  where small cells fall out and about 100,000 specks of dust take their place, half of them hanging where
+  the gold was, which keeps the last O readable.
+- The client's picture has letters 2000 pixels wide, sharp up to a 4K screen, and is drawn from
+  mipmaps with trilinear filtering. `--hd` writes the whole one, 6302 pixels wide, for videos and
+  the website.
+- Over the login the logo is as wide as the room above the form lets it be, up to 620 points. On the
+  loading screen its letters take 46% of the width of the screen.
 
 ## The interface
 

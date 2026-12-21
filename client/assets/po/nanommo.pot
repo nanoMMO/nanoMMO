@@ -160,10 +160,6 @@ msgstr ""
 msgid "A gateway's address starts with ws:// or wss://, as ws://localhost:8090 does."
 msgstr ""
 
-#: client/render/loading.cc
-msgid "Loading"
-msgstr ""
-
 #: client/ui/bag_window.cc
 msgid "damage"
 msgstr ""
@@ -810,7 +806,7 @@ msgid "The buttons round it use your skills, a page at a time, which the last on
 msgstr ""
 
 #: client/ui/help_window.cc
-msgid "A monster's attack shows on the ground before it lands, filling as it comes: step out of its shape."
+msgid "A monster stands still and glows before its skill lands. Step out of its reach in time."
 msgstr ""
 
 #: client/ui/help_window.cc
@@ -1694,6 +1690,90 @@ msgstr ""
 
 #: client/ui/talk_window.cc
 msgid "Tell me a story"
+msgstr ""
+
+#: client/ui/tips.cc
+msgid "Hold Space to chain three cuts. The third knocks a monster back."
+msgstr ""
+
+#: client/ui/tips.cc
+msgid "A monster stands still and glows before it uses its skill. Step away before it lands."
+msgstr ""
+
+#: client/ui/tips.cc
+msgid "Going up a level fills your health, even in the middle of a fight."
+msgstr ""
+
+#: client/ui/tips.cc
+msgid "A second weapon in the off hand adds half its damage to your blows."
+msgstr ""
+
+#: client/ui/tips.cc
+msgid "Keep the bones you find. Crafting turns them into swords, bucklers and potions."
+msgstr ""
+
+#: client/ui/tips.cc
+msgid "With a fishing rod in your bag, click the water to cast a line, and click again when the float dips."
+msgstr ""
+
+#: client/ui/tips.cc
+msgid "Fish bite sooner as your level in Fishing goes up."
+msgstr ""
+
+#: client/ui/tips.cc
+msgid "Everyone who hurts the world boss enough gets loot of their own, even those who fell in the fight."
+msgstr ""
+
+#: client/ui/tips.cc
+msgid "Type /loc in the chat to show others where you stand. A click on it pins the place on their map."
+msgstr ""
+
+#: client/ui/tips.cc
+msgid "Type /invite and a name to start a party, which holds up to 40."
+msgstr ""
+
+#: client/ui/tips.cc
+msgid "A duel stops at the last blow, and the loser lives. Type /duel and a name to ask for one."
+msgstr ""
+
+#: client/ui/tips.cc
+msgid "Type /roll in the chat, and let the dice settle it."
+msgstr ""
+
+#: client/ui/tips.cc
+msgid "Drag the skills you learn from the Skills window (P) onto the hotbar."
+msgstr ""
+
+#: client/ui/tips.cc
+msgid "Hold Shift and click an item in your bag to show it in the chat."
+msgstr ""
+
+#: client/ui/tips.cc
+msgid "A swing holds you in place until it ends. Let go of Space as a monster starts to glow."
+msgstr ""
+
+#: client/ui/tips.cc
+msgid "Monsters give up when you run far enough from their home."
+msgstr ""
+
+#: client/ui/tips.cc
+msgid "The armour you wear comes off the blows monsters land."
+msgstr ""
+
+#: client/ui/tips.cc
+msgid "Second Wind heals you in a fight, and a trainer can teach it to you."
+msgstr ""
+
+#: client/ui/tips.cc
+msgid "Potions heal you in the middle of a fight. Keep a few in your bag."
+msgstr ""
+
+#: client/ui/tips.cc
+msgid "Whatever was in your bag is still there when you come back."
+msgstr ""
+
+#: client/ui/tips.cc
+msgid "Tip"
 msgstr ""
 
 #: client/ui/trade_window.cc

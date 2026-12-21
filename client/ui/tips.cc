@@ -1,0 +1,147 @@
+#include "client/ui/tips.h"
+
+#include <algorithm>
+#include <array>
+#include <cfloat>
+#include <cstddef>
+#include <span>
+#include <string_view>
+#include <vector>
+
+#include <imgui.h>
+#include <raylib.h>
+
+#include "client/i18n/translations.h"
+#include "client/ui/theme.h"
+
+namespace nanommo {
+
+namespace {
+
+// In points: the sizes of the heading and of the tip, the gap between them,
+// how wide the tip's lines go, and the room kept at the screen's sides.
+constexpr float kHeadingSize = 19.0f;
+constexpr float kTipSize = 25.0f;
+constexpr float kGap = 6.0f;
+constexpr float kWidest = 820.0f;
+constexpr float kSides = 24.0f;
+
+constexpr std::array<Tip, 14> kLoading = {{
+    {N_("Hold Space to chain three cuts. The third knocks a monster back."),
+     true},
+    {N_("A monster stands still and glows before it uses its skill. Step away "
+        "before it lands.")},
+    {N_("Going up a level fills your health, even in the middle of a fight.")},
+    {N_("A second weapon in the off hand adds half its damage to your blows.")},
+    {N_("Keep the bones you find. Crafting turns them into swords, bucklers "
+        "and potions.")},
+    {N_("With a fishing rod in your bag, click the water to cast a line, and "
+        "click again when the float dips."),
+     true},
+    {N_("Fish bite sooner as your level in Fishing goes up.")},
+    {N_("Everyone who hurts the world boss enough gets loot of their own, even "
+        "those who fell in the fight.")},
+    {N_("Type /loc in the chat to show others where you stand. A click on it "
+        "pins the place on their map.")},
+    {N_("Type /invite and a name to start a party, which holds up to 40.")},
+    {N_("A duel stops at the last blow, and the loser lives. Type /duel and a "
+        "name to ask for one.")},
+    {N_("Type /roll in the chat, and let the dice settle it.")},
+    {N_("Drag the skills you learn from the Skills window (P) onto the "
+        "hotbar."),
+     true},
+    {N_("Hold Shift and click an item in your bag to show it in the chat."),
+     true},
+}};
+
+constexpr std::array<Tip, 7> kDeath = {{
+    {N_("A monster stands still and glows before it uses its skill. Step away "
+        "before it lands.")},
+    {N_("A swing holds you in place until it ends. Let go of Space as a "
+        "monster starts to glow."),
+     true},
+    {N_("Monsters give up when you run far enough from their home.")},
+    {N_("The armour you wear comes off the blows monsters land.")},
+    {N_("Second Wind heals you in a fight, and a trainer can teach it to "
+        "you.")},
+    {N_("Potions heal you in the middle of a fight. Keep a few in your bag.")},
+    {N_("Whatever was in your bag is still there when you come back.")},
+}};
+
+// The lines a text wraps into, as it's drawn at this size.
+std::vector<std::string_view> Wrapped(ImFont* font, float size, float width,
+                                      std::string_view text) {
+  std::vector<std::string_view> lines;
+  while (!text.empty()) {
+    const char* end = font->CalcWordWrapPosition(
+        size, text.data(), text.data() + text.size(), width);
+    const auto length =
+        std::max<std::size_t>(1, static_cast<std::size_t>(end - text.data()));
+    lines.push_back(text.substr(0, length));
+    text.remove_prefix(length);
+    text.remove_prefix(std::min(text.find_first_not_of(' '), text.size()));
+  }
+  return lines;
+}
+
+// Text with its middle at x, over a shadow that keeps it readable on the
+// world.
+void DrawCentred(ImDrawList* draw, ImFont* font, float size, float x, float y,
+                 ImU32 color, float alpha, std::string_view text) {
+  const char* end = text.data() + text.size();
+  const float width =
+      font->CalcTextSizeA(size, FLT_MAX, 0.0f, text.data(), end).x;
+  const ImVec2 at{x - width / 2.0f, y};
+  draw->AddText(font, size, {at.x + 1.0f, at.y + 1.0f},
+                Faded(IM_COL32_BLACK, 0.8f * alpha), text.data(), end);
+  draw->AddText(font, size, at, Faded(color, alpha), text.data(), end);
+}
+
+}  // namespace
+
+std::span<const Tip> LoadingTips() { return kLoading; }
+std::span<const Tip> DeathTips() { return kDeath; }
+
+void Tips::Follow(bool up, bool touch) {
+  if (up && !up_) {
+    std::size_t next = at_ ? *at_ + 1
+                           : static_cast<std::size_t>(GetRandomValue(
+                                 0, static_cast<int>(tips_.size()) - 1));
+    for (std::size_t i = 0; i < tips_.size(); ++i) {
+      next %= tips_.size();
+      if (!touch || !tips_[next].keys) {
+        break;
+      }
+      ++next;
+    }
+    at_ = next;
+  }
+  up_ = up;
+}
+
+void DrawTip(ImDrawList* draw, const char* text, float y, bool above,
+             float alpha) {
+  if (text == nullptr || alpha <= 0.0f) {
+    return;
+  }
+  const Fonts& fonts = GetFonts();
+  const float screen = ImGui::GetIO().DisplaySize.x;
+  const float size = Ui(kTipSize);
+  const float heading = Ui(kHeadingSize);
+  const std::vector<std::string_view> lines =
+      Wrapped(fonts.text, size,
+              std::min(Ui(kWidest), screen - 2.0f * Ui(kSides)), Tr(text));
+  if (above) {
+    y -= heading + Ui(kGap) + size * static_cast<float>(lines.size());
+  }
+  const float middle = screen / 2.0f;
+  DrawCentred(draw, fonts.title, heading, middle, y, colors::kGold, alpha,
+              Tr("Tip"));
+  y += heading + Ui(kGap);
+  for (const std::string_view line : lines) {
+    DrawCentred(draw, fonts.text, size, middle, y, colors::kPaper, alpha, line);
+    y += size;
+  }
+}
+
+}  // namespace nanommo

@@ -187,13 +187,13 @@ file (see [Content](content.md)).
   letting go of Space as a monster winds up to step out in time.
 - The world tests the shape against server positions as it lands. Keys take half a round trip to
   arrive and the landing takes half a round trip to reach the client, which means a player has to be
-  out a round trip before the fill ends on their screen
+  out a round trip before the cast bar fills on their screen
   ([decision 35](decisions/0035-a-monsters-skill-lands-where-it-was-aimed.md)).
 - During a skill the world sends its index among the skills of the kind and the time to landing in
   ms (`Monster.skill`, `Monster.lands_in`), resent on all ticks as for a moving monster.
-- The client draws the shape (`client/figures/telegraphs.h`) where the monster stood, the way it faced,
-  filling from the monster out and counting down between worlds, with a cast bar under the monster's
-  health. Both go when the skill lands or the monster dies.
+- The client counts the skill down between worlds (`client/figures/telegraphs.h`), in the glow of the
+  monster and a cast bar under its health, and sweeps the wave over the shape from where the monster
+  stood, the way it faced, as the skill lands. A monster that dies first ends both.
 - The bots run out of a shape straight away from the monster to a metre past its edge, or sideways
   out of a cone where that is nearer, as it is in a narrow one (`StepOut` in `tools/bot/wander.h`),
   and then think again.

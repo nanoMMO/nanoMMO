@@ -7,6 +7,23 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.57 (2026-12-21)
+
+The game has a logo, carved gold letters that crack and blow away as dust, over the login and on a
+loading screen that is now plain dark, and both the loading screen and the death screen show a tip
+([The logo](docs/graphics.md#the-logo), [The loading screen](docs/graphics.md#the-loading-screen)).
+What the client and the servers say to each other stays as it was.
+
+- `scripts/logo.py` draws the logo from Cinzel Bold, and the client ships its picture in `images`,
+  beside `fonts` and `po`, on computers, in browsers and on Android.
+- The loading screen shows the logo standing still in place of the name proclaimed letter by letter
+  over the embers, which stay on the login screen.
+- The loading screen has fourteen tips on the game and the death screen seven on staying alive, in
+  English and Romanian, another one each time (`client/ui/tips.h`). A touch screen leaves out those
+  about keys.
+- The Help window says that a monster glows before its skill lands, where it still spoke of a shape
+  filling on the ground.
+
 ## 0.118.56 (2026-12-20)
 
 Space and the skills at one foe wait for a target, and a run up to one goes round the trees, rocks

@@ -25,6 +25,7 @@
 #include "client/i18n/translations.h"
 #include "client/platform/text_field.h"
 #include "client/render/scene.h"
+#include "client/ui/logo.h"
 #include "client/ui/safe_area.h"
 #include "client/ui/theme.h"
 #include "common/protocol/limits.h"
@@ -197,20 +198,22 @@ void ShowStatus(const std::string& error, bool connecting) {
   }
 }
 
-// The game's name over the login's panel, whose top is at panel_top, in
-// carved gold with a divider under it, as the panels' titles have, where the
-// screen has room for it above the panel.
-void DrawCrest(float panel_top, float width) {
-  const float size = Ui(48.0f);
-  const float below = Ui(22.0f);
-  const float top = panel_top - below - size - Ui(10.0f);
-  if (top < ScreenSafeArea().top + Ui(8.0f)) {
+// The game's logo over the login's panel, whose top is at panel_top, as wide
+// as looks best or as the room above the panel and across the screen lets it
+// be, and left out where that would make it too small to read.
+void DrawCrest(float panel_top) {
+  constexpr float kWidest = 620.0f;
+  constexpr float kNarrowest = 200.0f;
+  const float across = ImGui::GetIO().DisplaySize.x;
+  const float bottom = panel_top - Ui(26.0f);
+  const float room = bottom - ScreenSafeArea().top - Ui(12.0f);
+  const float width =
+      std::min({Ui(kWidest), across - Ui(48.0f), room / LogoHeight(1.0f)});
+  if (width < Ui(kNarrowest)) {
     return;
   }
-  ImDrawList* draw = ImGui::GetBackgroundDrawList();
-  const float middle = ImGui::GetIO().DisplaySize.x / 2.0f;
-  DrawTitle(draw, {middle, top}, size, "nanoMMO");
-  DrawDivider(draw, {middle - width / 2.0f, panel_top - below}, width);
+  DrawLogo(ImGui::GetBackgroundDrawList(),
+           {across / 2.0f, bottom - LogoHeight(width) / 2.0f}, width);
 }
 
 // A row to pick, as a world or a character is: its name, in carved capitals,
@@ -576,13 +579,13 @@ int LoginScreen::CountIn(const std::string& world) const {
 
 std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
   PlaceMiddlePanel(400.0f);
-  // The form stands on the embers alone, under the game's name, its fields
+  // The form stands on the embers alone, under the game's logo, its fields
   // and buttons framed enough by themselves.
   ImGui::Begin("##account", nullptr,
                ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                    ImGuiWindowFlags_NoBackground |
                    ImGuiWindowFlags_NoSavedSettings);
-  DrawCrest(ImGui::GetWindowPos().y, ImGui::GetWindowWidth() * 0.8f);
+  DrawCrest(ImGui::GetWindowPos().y);
   const char* username = Tr("Username");
   const char* password = Tr("Password");
   const ImGuiStyle& style = ImGui::GetStyle();

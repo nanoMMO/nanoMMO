@@ -222,7 +222,7 @@ void DrawSlotIcon(ImDrawList* draw, ImVec2 min, ImVec2 max, const char* icon,
 /// icon in a slot of the size, where the mouse took hold of it.
 void DrawDragged(const char* icon, ImU32 color, float size, ImVec2 grab);
 
-/// The screens before the world and the loading screen, the dark of a fire
+/// The backdrop of the screens before the world, the dark of a fire
 /// gone low with embers rising through it, as much of it as alpha says. Time
 /// is in seconds, which the embers rise by.
 void DrawBackdrop(ImDrawList* draw, ImVec2 size, float time,

@@ -8,6 +8,7 @@
 #include "absl/strings/substitute.h"
 
 #include "client/i18n/translations.h"
+#include "client/platform/device.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -24,6 +25,10 @@ constexpr float kButtonWidth = 260.0f;
 // height.
 constexpr float kWordsAt = 0.4f;
 
+// In points, how far under them Respawn is, and the tip.
+constexpr float kButtonUnder = 110.0f;
+constexpr float kTipUnder = 196.0f;
+
 }  // namespace
 
 void DeathScreen::Update(float seconds, bool dead) {
@@ -33,6 +38,7 @@ void DeathScreen::Update(float seconds, bool dead) {
     words_.Proclaim(Tr("Carpe diem"), "", Proclamation::Tone::kDeath, clock_);
   }
   words_.Hold(dead, clock_);
+  tips_.Follow(dead, TouchScreen());
   if (dead) {
     dark_ = std::min(dark_ + time * kDim / kDarken, kDim);
   } else if (was_dead_) {
@@ -65,9 +71,13 @@ bool DeathScreen::Build(bool dead, uint32_t wait_ms) const {
                                 clear, red);
   draw->AddRectFilledMultiColor({screen.x - edge, 0.0f}, screen, clear, red,
                                 red, clear);
+  // It comes in as the world darkens.
+  DrawTip(draw, tips_.text(), screen.y * kWordsAt + Ui(kTipUnder), false,
+          dark_ / kDim);
   // Respawn under the words and their rule.
-  ImGui::SetNextWindowPos({screen.x / 2.0f, screen.y * kWordsAt + Ui(110.0f)},
-                          ImGuiCond_Always, {0.5f, 0.0f});
+  ImGui::SetNextWindowPos(
+      {screen.x / 2.0f, screen.y * kWordsAt + Ui(kButtonUnder)},
+      ImGuiCond_Always, {0.5f, 0.0f});
   ImGui::Begin("Dead", nullptr,
                ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground |
                    ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove |
