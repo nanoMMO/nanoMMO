@@ -21,7 +21,7 @@ class Cloth {
 
   explicit Cloth(const items::Cloak& cloak);
 
-  void Update(const Torso& torso, float seconds);
+  void Update(const Torso& torso, Vector3 wind, float seconds);
 
   const std::vector<Vector3>& points() const { return points_; }
 
@@ -30,12 +30,15 @@ class Cloth {
     int a;
     int b;
     float length;
+    float pull;
   };
 
   std::vector<Vector3> shape_;
   std::vector<Vector3> points_;
   std::vector<Vector3> speeds_;
   std::vector<Link> links_;
+  float drag_;
+  float clock_ = 0.0f;
 };
 
 class Cloaks {
@@ -44,7 +47,7 @@ class Cloaks {
   ~Cloaks();
 
   void Update(const std::vector<Figure>& figures, const Characters& characters,
-              float seconds);
+              Vector3 wind, float seconds);
 
   void Draw(const Figure& figure, Color color) const;
 

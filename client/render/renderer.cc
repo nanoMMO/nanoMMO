@@ -599,7 +599,6 @@ void Renderer::Animate(float seconds) {
   reactions_.Apply(figures_);
   fx_->Hold(figures_);
   spiders_.Update(figures_, seconds, terrain_ ? &*terrain_ : nullptr);
-  cloaks_->Update(figures_, *characters_, seconds);
   // Each pet follows who wears it, and goes once they leave or take it off.
   std::map<uint64_t, Pet> pets;
   for (const Figure& figure : figures_) {
@@ -649,6 +648,8 @@ void Renderer::Animate(float seconds) {
   if (movers_) {
     movers_->Update(seconds, {shown.wind_x(), shown.wind_z()});
   }
+  cloaks_->Update(figures_, *characters_, {shown.wind_x(), 0, shown.wind_z()},
+                  seconds);
   const Look look = LookOf(land_);
   atmosphere_ =
       sky_ ? AtmosphereUnder(land_, blend_.coming(), showing_, blend_.going())
