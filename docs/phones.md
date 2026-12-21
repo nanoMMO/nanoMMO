@@ -244,4 +244,3 @@ the local network, giving the reason in `NSLocalNetworkUsageDescription`.
 | The app stops at `Loading…` | The page came by a file URL, or a file is missing from `web/` | Build with `client/ports/ios/build.sh` |
 | `couldn't reach the gateway` in the app | The gateway or the tunnel to the Mac is down | `docker compose up -d gateway`, and `ssh -R 8090:localhost:8090 <the Mac>` from the stack's computer |
 | On the simulator, the bar opens with a strip in place of the keyboard | The Mac keyboard typed into the simulator, which iOS takes for a hardware keyboard | Type on the Mac keyboard |
-| `couldn't load /music/background.mp3` in the console | The music isn't in the web build | The game plays without it |

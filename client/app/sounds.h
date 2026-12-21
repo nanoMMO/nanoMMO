@@ -2,6 +2,9 @@
 #define NANOMMO_CLIENT_APP_SOUNDS_H_
 
 #include <memory>
+#include <optional>
+#include <string>
+#include <vector>
 
 #include <raylib.h>
 
@@ -47,6 +50,11 @@ class Sounds {
 
  private:
   std::unique_ptr<AudioDevice> audio_;
+  /// Loads the next song, or says why it can't and leaves the music quiet.
+  void NextSong();
+
+  std::vector<std::string> songs_;
+  std::optional<Playlist> playlist_;
   std::unique_ptr<Track> music_;
   Jukebox jukebox_;
   std::unique_ptr<Soundboard> soundboard_;

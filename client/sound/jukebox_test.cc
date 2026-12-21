@@ -1,5 +1,9 @@
 #include "client/sound/jukebox.h"
 
+#include <cstddef>
+#include <cstdint>
+#include <set>
+
 #include "gtest/gtest.h"
 
 namespace {
@@ -27,4 +31,27 @@ TEST(Jukebox, FadesInRestsBetweenPlaysAndFadesOut) {
   EXPECT_EQ(jukebox.Update(0.75f, false, true), Cue::kNothing);
   EXPECT_FLOAT_EQ(jukebox.volume(), 0.5f);
   EXPECT_EQ(jukebox.Update(0.75f, false, true), Cue::kStop);
+}
+
+TEST(Playlist, PlaysEachSongOnceARoundAndNoneTwiceInARow) {
+  for (uint32_t seed = 0; seed < 50; ++seed) {
+    nanommo::Playlist playlist(5, seed);
+    size_t last = 5;
+    for (int round = 0; round < 4; ++round) {
+      std::set<size_t> heard;
+      for (int i = 0; i < 5; ++i) {
+        const size_t song = playlist.Next();
+        EXPECT_NE(song, last);
+        heard.insert(song);
+        last = song;
+      }
+      EXPECT_EQ(heard, (std::set<size_t>{0, 1, 2, 3, 4}));
+    }
+  }
+}
+
+TEST(Playlist, PlaysAnOnlySongAgain) {
+  nanommo::Playlist playlist(1, 7);
+  EXPECT_EQ(playlist.Next(), 0u);
+  EXPECT_EQ(playlist.Next(), 0u);
 }

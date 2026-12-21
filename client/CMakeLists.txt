@@ -159,8 +159,8 @@ if(NANOMMO_PACK_CONTENT)
   add_dependencies(nanommo_client nanommo_client_pack)
 endif()
 
-# In a browser, a page on WebGL 2 with the client files preloaded, the licensed
-# music left out. SHELL: keeps CMake from dropping a repeated --preload-file,
+# In a browser, a page on WebGL 2 with the client files preloaded, the music
+# left out for its size. SHELL: keeps CMake from dropping a repeated --preload-file,
 # and Asyncify lets raylib's wait for the next frame hand back to the browser.
 if(EMSCRIPTEN)
   set_target_properties(nanommo_client PROPERTIES SUFFIX ".html")
@@ -204,9 +204,9 @@ endif()
 
 # The client as a download, which cmake --install lays out and CPack packs as
 # nanommo-<version>-<system>.tar.gz. The folders are named one by one to leave
-# out the music and the weather sound effects, which are licensed.
+# out the weather sound effects, which are licensed.
 install(TARGETS nanommo_client RUNTIME DESTINATION . COMPONENT client)
-foreach(folder ${shipped})
+foreach(folder ${shipped} music)
   install(DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${folder}
     DESTINATION . COMPONENT client)
 endforeach()

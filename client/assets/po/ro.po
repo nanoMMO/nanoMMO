@@ -1533,10 +1533,6 @@ msgstr "Efecte"
 msgid "Mute"
 msgstr "Fără sunet"
 
-#: client/ui/menu.cc
-msgid "\"Background Music\" by Pavel Bekirov, from Pixabay"
-msgstr "„Background Music” de Pavel Bekirov, de pe Pixabay"
-
 # To check: bloom is the glow round what's bright; or keep "Bloom"?
 #: client/ui/menu.cc
 msgid "Bloom"

@@ -211,6 +211,9 @@ message Shot {
   // seconds.
   float music = 16;
   float music_from = 17;
+  // Which song, by the name of its file in the music folder, such as
+  // "night-train", or the first in name order.
+  string song = 18;
 }
 
 message Film {

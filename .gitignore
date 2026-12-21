@@ -10,7 +10,6 @@ CMakeUserPresets.json
 profile/
 tools/bench/results/
 site/
-client/assets/music/*.mp3
 client/assets/sounds/*.ogg
 tls/
 .env

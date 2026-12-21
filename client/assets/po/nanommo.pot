@@ -1515,10 +1515,6 @@ msgid "Mute"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "\"Background Music\" by Pavel Bekirov, from Pixabay"
-msgstr ""
-
-#: client/ui/menu.cc
 msgid "Bloom"
 msgstr ""
 

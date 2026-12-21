@@ -2,12 +2,15 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <filesystem>  // NOLINT(build/c++17)
 #include <functional>
 #include <memory>
 #include <optional>
 #include <span>
 #include <string>
+#include <system_error>
 #include <utility>
+#include <vector>
 
 #include <raylib.h>
 #include "absl/memory/memory.h"
@@ -20,6 +23,20 @@
 namespace nanommo {
 
 std::string MusicFolder() { return AppFolder() + "music"; }
+
+std::vector<std::string> Songs() {
+  std::vector<std::string> songs;
+  // No folder, as in a browser and on a phone, is no songs.
+  std::error_code error;
+  for (const auto& entry :
+       std::filesystem::directory_iterator(MusicFolder(), error)) {
+    if (entry.path().extension() == ".ogg") {
+      songs.push_back(entry.path().string());
+    }
+  }
+  std::ranges::sort(songs);
+  return songs;
+}
 
 std::optional<Samples> LoadMono(const std::string& path) {
   std::optional<std::pair<Samples, Samples>> both = LoadStereo(path);
@@ -94,8 +111,6 @@ absl::StatusOr<std::unique_ptr<Track>> Track::Load(
 Track::~Track() { UnloadMusicStream(music_); }
 
 void Track::Play() { PlayMusicStream(music_); }
-
-void Track::Stop() { StopMusicStream(music_); }
 
 bool Track::playing() const { return IsMusicStreamPlaying(music_); }
 

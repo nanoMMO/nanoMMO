@@ -7,6 +7,19 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.59 (2026-12-21)
+
+The game has music of its own, nine orchestral and chamber songs in place of the track from Pixabay,
+which it plays in a shuffled order ([Music](docs/graphics.md#music)). What the client and the servers
+say to each other stays as it was.
+
+- The songs are in `client/assets/music`, in git and in the downloads, since they're ours, made with
+  the open model ACE Music v1 Flash. The web page and the APK leave them out for their size, 19 MB.
+- `Playlist` shuffles the `.ogg` files of the folder, each once a round, and the client loads a song
+  as it starts. Adding a song is putting its file in the folder.
+- The film tool's shots name the song under them with `song`, or have the first in name order.
+- The Sound page no longer credits the old track.
+
 ## 0.118.58 (2026-12-21)
 
 Players can have a pet, a Kitten, a Bone Pup or a Drakeling, which is worn in a slot of its own and

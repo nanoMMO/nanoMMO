@@ -19,6 +19,9 @@ namespace nanommo {
 
 std::string MusicFolder();
 
+/// The songs in the music folder, in name order, as paths.
+std::vector<std::string> Songs();
+
 /// Where the recorded sounds are, beside the music.
 std::string SoundsFolder();
 
@@ -66,8 +69,6 @@ class Track {
 
   /// From the start.
   void Play();
-
-  void Stop();
 
   bool playing() const;
 

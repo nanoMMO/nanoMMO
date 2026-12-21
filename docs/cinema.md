@@ -68,6 +68,6 @@ heard from the camera's look point. In slow motion a sound plays slower and lowe
 picture slows.
 
 A shot with a time of day or weather has the [weather's sounds](graphics.md#the-weathers-sounds)
-underneath at the look point, with thunder after each bolt. `music` lays the game's music under it
-all, from 0 to 1 of the game's full volume, starting `music_from` seconds into the track and fading
-in and out with the shot.
+underneath at the look point, with thunder after each bolt. `music` lays one of the game's songs under
+it all, from 0 to 1 of the game's full volume, starting `music_from` seconds into it and fading in and
+out with the shot. `song` names it by its file, such as `old-europe`, or it's the first in name order.

@@ -138,10 +138,16 @@ void Mix(const std::vector<Sound>& sounds, float seconds,
 // says, fading in and, at the end of the shot, out.
 void AddMusic(const Shot& shot, std::vector<float>& left,
               std::vector<float>& right) {
-  Wave wave = LoadWave((nanommo::MusicFolder() + "/background.mp3").c_str());
+  std::string path =
+      absl::StrCat(nanommo::MusicFolder(), "/", shot.song(), ".ogg");
+  if (shot.song().empty()) {
+    const std::vector<std::string> songs = nanommo::Songs();
+    path = songs.empty() ? "" : songs.front();
+  }
+  Wave wave = LoadWave(path.c_str());
   if (!IsWaveValid(wave)) {
-    std::cerr << "nanommo_cinema: no music in " << nanommo::MusicFolder()
-              << '\n';
+    std::cerr << "nanommo_cinema: no music "
+              << (path.empty() ? "in " + nanommo::MusicFolder() : path) << '\n';
     return;
   }
   WaveFormat(&wave, nanommo::kRate, 32, 2);

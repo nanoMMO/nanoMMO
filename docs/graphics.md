@@ -31,8 +31,8 @@ Quaternius's skeleton in 0.116.8.
 | Skill sounds and footsteps | `client/sound/synth.cc`, `foley.cc` | [Sound effects](#sound-effects) |
 
 The files that remain from outside the code are the interface's fonts (Alegreya Sans, Cinzel and
-Cinzel Decorative, under the SIL Open Font License), Font Awesome's icons, which rlImGui carries, and the Pixabay
-recordings of the music and the weather's sounds ([Music](#music), [The weather's sounds](#the-weathers-sounds)).
+Cinzel Decorative, under the SIL Open Font License), Font Awesome's icons, which rlImGui carries, the game's
+own [music](#music), and Pixabay's recordings of [the weather's sounds](#the-weathers-sounds).
 
 ## Characters
 
@@ -479,25 +479,23 @@ waves and edge fog look wrong from above. The texture is four pixels a metre, 20
 
 ## Music
 
-In the world the client plays "Background Music" by
-[Pavel Bekirov](https://pixabay.com/users/paulyudin-27739282/), from [Pixabay](https://pixabay.com/).
-Its licence allows use in the game but not redistribution of the file, which keeps it out of the
-repo, and [client/assets/music/README.md](../client/assets/music/README.md) says where to get it. The
-build copies `client/assets/music` next to the client.
+In the world the client plays the songs in `client/assets/music`, which are the game's own
+([client/assets/music/README.md](../client/assets/music/README.md)). The build copies the folder next to
+the client, and a download has it, while the web page and the APK leave it out for its size.
 
 - `client/sound/audio.h` holds raylib's audio device (miniaudio, opened after the window) and the streamed
-  track. Without a sound card, as in a container, or without the file, the client runs silent and
-  logs why.
+  song, and `Songs` lists the folder's. Without a sound card, as in a container, the client runs silent
+  and logs why, and without songs the music alone is silent.
 - A stream plays from two buffer halves of about 0.25 s, `UpdateMusicStream` decoding one while the
   device plays the other. The client calls it per frame, and the music skips when a frame takes a
   quarter of a second.
-- `client/sound/jukebox.h` fades in over 3 s on entering the world (`kFadeIn`), rests 45 s after the track
-  ends (`kRest`), since one track on repeat wears thin, and fades out over 1.5 s on leaving
-  (`kFadeOut`). It works from the frame time and state, apart from raylib, and its test needs no
-  sound card. The track turns off raylib's default looping.
+- `client/sound/jukebox.h` fades in over 3 s on entering the world (`kFadeIn`), rests 45 s after a song
+  ends (`kRest`), and fades out over 1.5 s on leaving (`kFadeOut`). `Playlist`, beside it, shuffles the
+  songs, playing each once a round, and a round doesn't open on the song that closed the one before.
+  Both work from the frame time and state, apart from raylib, and their tests need no sound card. A
+  song turns off raylib's default looping.
 - The Sound page has Volume (raylib's master volume), Music, Effects (steps, skills, gates and
-  ambience) and Mute, with the track's
-  credit. Sliders span 40 dB, a tenth of the amplitude at the middle, with silence at the bottom,
+  ambience) and Mute. Sliders span 40 dB, a tenth of the amplitude at the middle, with silence at the bottom,
   since loudness is heard logarithmically.
 - Settings are kept in `settings.txtpb` (protobuf text format), in
   `~/Library/Application Support/nanoMMO` on macOS and the XDG config folder elsewhere

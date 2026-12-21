@@ -41,12 +41,9 @@ Sounds::Sounds(const Content& content) {
     return;
   }
   audio_ = *std::move(audio);
-  absl::StatusOr<std::unique_ptr<Track>> music =
-      Track::Load(*audio_, MusicFolder() + "/background.mp3");
-  if (music.ok()) {
-    music_ = *std::move(music);
-  } else {
-    std::cerr << "nanommo client: " << music.status() << "\n";
+  songs_ = Songs();
+  if (!songs_.empty()) {
+    playlist_.emplace(songs_.size(), static_cast<uint32_t>(std::time(nullptr)));
   }
   soundboard_ = MakeSoundboard(*audio_, content);
   ambience_ =
@@ -134,21 +131,34 @@ void Sounds::Hear(Renderer& renderer, const Terrain& terrain, int land,
   }
 }
 
+void Sounds::NextSong() {
+  absl::StatusOr<std::unique_ptr<Track>> song =
+      Track::Load(*audio_, songs_[playlist_->Next()]);
+  if (!song.ok()) {
+    std::cerr << "nanommo client: " << song.status() << "\n";
+    return;
+  }
+  music_ = *std::move(song);
+  music_->Play();
+}
+
 void Sounds::Play(float seconds, bool in_world, bool covering, int land,
                   const SoundSettings& sound) {
-  if (music_) {
-    switch (jukebox_.Update(seconds, in_world, music_->playing())) {
+  if (playlist_) {
+    switch (jukebox_.Update(seconds, in_world, music_ && music_->playing())) {
       case Jukebox::Cue::kStart:
-        music_->Play();
+        NextSong();
         break;
       case Jukebox::Cue::kStop:
-        music_->Stop();
+        music_.reset();
         break;
       case Jukebox::Cue::kNothing:
         break;
     }
-    music_->SetVolume(Gain(sound.music) * jukebox_.volume());
-    music_->Update();
+    if (music_) {
+      music_->SetVolume(Gain(sound.music) * jukebox_.volume());
+      music_->Update();
+    }
   }
   if (ambience_stream_) {
     if (!in_world) {

@@ -83,8 +83,9 @@ project's, and the version code is major × 1,000,000 + minor × 1,000 + patch (
 
 The assets are the fonts and translations at their desktop paths, the content sealed in
 `content.pack` ([The content pack](content.md#the-content-pack)), which the `release` preset's
-`nanommo_pack` seals, and `tls/ca.crt` when the repository has one. The music and weather sound effects stay out, as in a browser, because
-their licences forbid redistribution. The APK is about 6.5 MB.
+`nanommo_pack` seals, and `tls/ca.crt` when the repository has one. As in a browser, the music stays out for
+its size, and the weather sound effects because their licences forbid redistribution. The APK is about
+6.5 MB.
 
 The debug key suits an emulator and a phone in developer mode. A store needs a release key kept out
 of the repository, which belongs with the release builds.
@@ -198,4 +199,3 @@ The servers, the protocol and the offline world are the same as on a computer.
 | A world says it's at `localhost` | Its server started without `NANOMMO_PUBLIC_HOST` | Start it with `NANOMMO_PUBLIC_HOST=10.0.2.2` |
 | The login server rejects the client version | The servers were built from another version | Build the servers from this one |
 | `adb shell input tap` is sometimes missed | The tap lands and lifts within one frame, and raylib reads the screen once a frame | `adb shell input swipe X Y X Y 100`, which holds for 100 ms |
-| `couldn't load music/background.mp3` in the log | The music isn't in the APK | The game plays without it |

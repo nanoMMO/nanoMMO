@@ -298,10 +298,6 @@ void Menu::BuildSettings(Settings& settings, bool* reset_hotbar) {
       SliderPercent(TrLabel("Music"), settings.sound.music);
       SliderPercent(TrLabel("Effects"), settings.sound.effects);
       ImGui::Checkbox(TrLabel("Mute"), &settings.sound.muted);
-      ImGui::Spacing();
-      ImGui::TextDisabled(
-          ICON_FA_MUSIC " %s",
-          Tr("\"Background Music\" by Pavel Bekirov, from Pixabay"));
       break;
     case Page::kGraphics:
       ImGui::SeparatorText(Tr("Graphics"));

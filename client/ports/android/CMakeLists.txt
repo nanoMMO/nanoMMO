@@ -37,8 +37,9 @@ if(NOT EXISTS ${keystore})
 endif()
 
 # The APK, made on each build to carry the current certificate the client trusts
-# servers by, without its key. Licensed music and sound effects stay out, and
-# the library drops the NDK debug info, nine tenths of its size.
+# servers by, without its key. The music, for its size, and the licensed sound
+# effects stay out, and the library drops the NDK debug info, nine tenths of its
+# size.
 set(assets "")
 foreach(folder ${shipped})
   list(APPEND assets
