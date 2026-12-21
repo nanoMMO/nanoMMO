@@ -220,7 +220,10 @@ Mesh Build(const Model& model, const std::vector<figures::Part>& parts,
   }
   for (const Solid& solid : std::span(details, solids.end())) {
     if (solid.ball) {
-      AddBall(out, solid.start, solid.size, solid.color, solid.bone);
+      const Vector3 at = Density(flesh, solid.start, blend) > 1.0f
+                             ? OntoSkin(flesh, solid.start, blend)
+                             : solid.start;
+      AddBall(out, at, solid.size, solid.color, solid.bone);
     } else {
       AddLimb(out, solid.start, solid.end, solid.size.x, solid.size.y,
               solid.flatten, solid.color, solid.bone);

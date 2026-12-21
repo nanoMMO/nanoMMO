@@ -3,9 +3,12 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <functional>
+#include <numeric>
 #include <utility>
 #include <vector>
 
+#include <meshoptimizer.h>
 #include <raymath.h>
 
 #include "client/render/spread.h"
@@ -13,6 +16,8 @@
 namespace nanommo {
 
 namespace {
+
+constexpr int kTriangles = 6000;
 
 Vector3 Outward(const std::vector<Solid>& solids, Vector3 p, float blend) {
   auto along = [&](Vector3 way) {
@@ -24,13 +29,33 @@ Vector3 Outward(const std::vector<Solid>& solids, Vector3 p, float blend) {
 }
 
 SkinCorner CornerAt(const std::vector<Solid>& solids, Vector3 p, float blend) {
-  const auto nearest = std::ranges::min_element(
-      solids, {}, [p](const Solid& solid) { return Distance(solid, p); });
-  return {.at = p,
-          .normal = Vector3Normalize(Outward(solids, p, blend)),
-          .color = nearest->color,
-          .bones = {static_cast<unsigned char>(nearest->bone)},
-          .weights = {1.0f}};
+  std::array<float, 128> pull{};
+  Vector4 color{};
+  float colors = 0.0f;
+  for (const Solid& solid : solids) {
+    const float d = Distance(solid, p) / blend;
+    pull[solid.bone] += std::exp(-d);
+    const float share = std::exp(-8.0f * d);
+    color = Vector4Add(color, Vector4Scale(ColorNormalize(solid.color), share));
+    colors += share;
+  }
+  std::array<unsigned char, 128> bones{};
+  std::iota(bones.begin(), bones.end(), 0);
+  std::ranges::partial_sort(bones, bones.begin() + 4, std::greater(),
+                            [&](int bone) { return pull[bone]; });
+  SkinCorner corner{
+      .at = p,
+      .normal = Vector3Normalize(Outward(solids, p, blend)),
+      .color = ColorFromNormalized(Vector4Scale(color, 1.0f / colors))};
+  float total = 0.0f;
+  for (int i = 0; i < 4; ++i) {
+    corner.bones[i] = bones[i];
+    total += pull[bones[i]];
+  }
+  for (int i = 0; i < 4; ++i) {
+    corner.weights[i] = pull[bones[i]] / total;
+  }
+  return corner;
 }
 
 }
@@ -41,6 +66,15 @@ float Density(const std::vector<Solid>& solids, Vector3 p, float blend) {
     sum += std::exp(-Distance(solid, p) / blend);
   }
   return sum;
+}
+
+Vector3 OntoSkin(const std::vector<Solid>& solids, Vector3 p, float blend) {
+  for (int step = 0; step < 3; ++step) {
+    const Vector3 out = Outward(solids, p, blend);
+    const float deep = blend * std::log(Density(solids, p, blend));
+    p = Vector3Add(p, Vector3Scale(out, deep / Vector3LengthSqr(out)));
+  }
+  return p;
 }
 
 std::vector<SkinCorner> Skin(const std::vector<Solid>& solids, float blend) {
@@ -103,6 +137,12 @@ std::vector<SkinCorner> Skin(const std::vector<Solid>& solids, float blend) {
       faces.insert(faces.end(), {a, in_cell(i - u), c, a, c, in_cell(i - v)});
     }
   }
+  Spread(static_cast<int>(points.size()),
+         [&](int i) { points[i] = OntoSkin(solids, points[i], blend); });
+  faces.resize(meshopt_simplify(faces.data(), faces.data(), faces.size(),
+                                &points[0].x, points.size(), sizeof(Vector3),
+                                3 * kTriangles, 0.01f));
+
   std::vector<SkinCorner> skin(faces.size());
   Spread(static_cast<int>(faces.size()),
          [&](int i) { skin[i] = CornerAt(solids, points[faces[i]], blend); });

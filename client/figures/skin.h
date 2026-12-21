@@ -20,6 +20,8 @@ struct SkinCorner {
 
 float Density(const std::vector<Solid>& solids, Vector3 p, float blend);
 
+Vector3 OntoSkin(const std::vector<Solid>& solids, Vector3 p, float blend);
+
 std::vector<SkinCorner> Skin(const std::vector<Solid>& solids, float blend);
 
 }
