@@ -1,4 +1,4 @@
-{#- The home page has the game's name, the page's own text as the lead, its actions, the game playing, then
+{#- The home page has the game's logo, the page's own text as the lead, its actions, the game playing, then
     each section of the navigation with what it covers (extra.sections in mkdocs.yml) and its pages, a
     group of pages inside one, such as the decisions', as a single link to its first. -#}
 {% extends "main.html" %}
@@ -27,7 +27,9 @@
 
 {% block content %}
   <div class="docs-home">
-    <h1 class="docs-home-title">{{ config.site_name }}</h1>
+    <h1 class="docs-home-title">
+      <img src="{{ 'assets/logo-letters.webp' | url }}" alt="{{ config.site_name }}" width="1200" height="232">
+    </h1>
     <div class="docs-home-lead">{{ page.content }}</div>
     <div class="docs-home-actions">
       {% for action in page.meta.actions %}

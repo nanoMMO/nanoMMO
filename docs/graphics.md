@@ -392,7 +392,7 @@ random numbers come from a seed, which makes the picture the same on each run.
   is hottest in the thin cracks, and lights the gold beside it and the air around it.
 - The client's picture has letters 2000 pixels wide, sharp up to a 4K screen, and is drawn from
   mipmaps with trilinear filtering. `--hd` writes the whole one, 6302 pixels wide, for videos and
-  the website.
+  the website, and the picture on the docs home (`docs/assets/logo-letters.webp`) is cut from it.
 - Over the login the logo is as wide as the room above the form lets it be, up to 620 points. On the
   loading screen its letters take 46% of the width of the screen.
 
