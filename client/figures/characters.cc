@@ -633,7 +633,8 @@ Torso Characters::TorsoOf(const Figure& figure) const {
     limbs.push_back({at(side + "Arm"), at(side + "ForeArm"), 0.09f});
     limbs.push_back({at(side + "ForeArm"), at(side + "Hand"), 0.08f});
   }
-  return {at("LeftArm"), at("RightArm"), at("Neck"), at("Hips"), limbs};
+  return {at("LeftArm"), at("RightArm"),    at("Neck"),
+          at("Hips"),    figure.position.y, limbs};
 }
 
 void Characters::Draw(const Figure& figure, Color color) const {

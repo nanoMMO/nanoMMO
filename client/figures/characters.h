@@ -36,6 +36,7 @@ struct Torso {
   Vector3 right;
   Vector3 neck;
   Vector3 hips;
+  float floor = 0.0f;
   std::vector<Limb> limbs;
 };
 

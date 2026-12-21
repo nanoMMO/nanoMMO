@@ -36,7 +36,7 @@ Camera3D CameraFor(const items::Item& item) {
     case items::SLOT_HEAD:
       return Facing({0.35f, 1.8f, 1.05f}, {0.0f, 1.68f, 0.02f});
     case items::SLOT_BACK:
-      return Facing({0.5f, 1.7f, 1.2f}, {0.0f, 1.4f, 0.0f});
+      return Facing({1.4f, 1.4f, -2.8f}, {0.0f, 0.85f, 0.0f});
     case items::SLOT_BODY:
       return Facing({0.4f, 1.3f, 1.7f}, {0.0f, 1.18f, 0.0f});
     case items::SLOT_LEGS:

@@ -21,7 +21,9 @@ class Cloth {
 
   explicit Cloth(const items::Cloak& cloak);
 
-  void Update(const Torso& torso, Vector3 wind, float seconds);
+  void Update(const Torso& torso, Vector3 wind, float seconds, int steps = 3);
+
+  void Drop();
 
   const std::vector<Vector3>& points() const { return points_; }
 
@@ -47,7 +49,7 @@ class Cloaks {
   ~Cloaks();
 
   void Update(const std::vector<Figure>& figures, const Characters& characters,
-              Vector3 wind, float seconds);
+              const Camera3D& camera, Vector3 wind, float seconds);
 
   void Draw(const Figure& figure, Color color) const;
 
@@ -58,10 +60,12 @@ class Cloaks {
     std::shared_ptr<Mesh> mesh;
     Vector3 position;
     float yaw;
+    float left = 0.0f;
   };
 
   std::map<uint32_t, items::Look> looks_;
   std::map<uint64_t, Worn> worn_;
+  std::map<uint32_t, std::shared_ptr<Mesh>> pictures_;
   Material material_;
 };
 

@@ -648,8 +648,8 @@ void Renderer::Animate(float seconds) {
   if (movers_) {
     movers_->Update(seconds, {shown.wind_x(), shown.wind_z()});
   }
-  cloaks_->Update(figures_, *characters_, {shown.wind_x(), 0, shown.wind_z()},
-                  seconds);
+  cloaks_->Update(figures_, *characters_, camera_,
+                  {shown.wind_x(), 0, shown.wind_z()}, seconds);
   const Look look = LookOf(land_);
   atmosphere_ =
       sky_ ? AtmosphereUnder(land_, blend_.coming(), showing_, blend_.going())
