@@ -13,7 +13,8 @@ namespace nanommo {
 /// Puts the parts in place of the model's meshes, each bound to its bone alone
 /// at the bind pose, which the clips then pose as they did the mesh. `metre` is
 /// a metre in model units, and parts on missing bones are left out.
-void Dress(Model& model, const std::vector<figures::Part>& parts, float metre);
+void Dress(Model& model, const std::vector<figures::Part>& parts, float metre,
+           float blend = 0.0f);
 
 /// The parts' mesh, bound to the model's bones the way Dress binds them, for
 /// something that goes over the model's own, such as the hair.

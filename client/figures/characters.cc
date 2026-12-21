@@ -204,7 +204,7 @@ Characters::Characters(const rig::Rig& rig, const monsters::Body& body,
   Character character{.model = RigModel(joints), .tinted = true};
   // The body first, which the death keeps out of the ground, as a person's.
   const std::vector<figures::Part> parts = Unfold(body.parts());
-  nanommo::Dress(character.model, parts, 1.0f);
+  nanommo::Dress(character.model, parts, 1.0f, body.blend());
   character.dressed = true;
   character.clips = Bake(rig, character.model, &character.clip_count);
   if (character.clip_count < 4) {

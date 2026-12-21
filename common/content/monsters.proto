@@ -59,6 +59,7 @@ message Body {
   // The rig it's on, by its name among the file's rigs, which walks it, runs
   // it and lays it down. Without one, it's on the players' rig.
   string rig = 3;
+  float blend = 4;
 }
 
 // What a kind of monster can drop, which goes into its killer's bag: the

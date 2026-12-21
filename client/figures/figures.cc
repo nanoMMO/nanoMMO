@@ -5,6 +5,7 @@
 #include <cmath>
 #include <map>
 #include <numbers>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -13,6 +14,7 @@
 #include "absl/base/no_destructor.h"
 
 #include "client/figures/hair.h"
+#include "client/figures/skin.h"
 #include "client/figures/solids.h"
 #include "client/render/triangles.h"
 
@@ -57,6 +59,15 @@ class Builder {
       bones_.insert(bones_.end(), {static_cast<unsigned char>(bone), 0, 0, 0});
       weights_.insert(weights_.end(), {1.0f, 0.0f, 0.0f, 0.0f});
     }
+  }
+
+  void Add(const SkinCorner& corner) {
+    const auto& [at, normal, color, bones, weights] = corner;
+    positions_.insert(positions_.end(), {at.x, at.y, at.z});
+    normals_.insert(normals_.end(), {normal.x, normal.y, normal.z});
+    colors_.insert(colors_.end(), {color.r, color.g, color.b, color.a});
+    bones_.insert(bones_.end(), bones.begin(), bones.end());
+    weights_.insert(weights_.end(), weights.begin(), weights.end());
   }
 
   Mesh Upload() const {
@@ -192,11 +203,22 @@ void AddBall(Builder& out, Vector3 middle, Vector3 radii, Color color,
   }
 }
 
+constexpr float kThin = 0.6f;
+
 // The parts' triangles, with their faces' normals.
 Mesh Build(const Model& model, const std::vector<figures::Part>& parts,
-           float metre) {
+           float metre, float blend) {
   Builder out;
-  for (const Solid& solid : SolidsOf(model, parts, metre)) {
+  std::vector<Solid> solids = SolidsOf(model, parts, metre);
+  const auto details = std::stable_partition(
+      solids.begin(), solids.end(), [blend](const Solid& solid) {
+        return blend > 0.0f && Thickness(solid) > kThin * blend;
+      });
+  const std::vector<Solid> flesh(solids.begin(), details);
+  for (const SkinCorner& corner : Skin(flesh, blend)) {
+    out.Add(corner);
+  }
+  for (const Solid& solid : std::span(details, solids.end())) {
     if (solid.ball) {
       AddBall(out, solid.start, solid.size, solid.color, solid.bone);
     } else {
@@ -264,8 +286,9 @@ Mesh GrowHair(const Model& model, const std::vector<figures::Part>& body,
   return out.Upload();
 }
 
-void Dress(Model& model, const std::vector<figures::Part>& parts, float metre) {
-  const Mesh mesh = Build(model, parts, metre);
+void Dress(Model& model, const std::vector<figures::Part>& parts, float metre,
+           float blend) {
+  const Mesh mesh = Build(model, parts, metre, blend);
   for (int i = 0; i < model.meshCount; ++i) {
     UnloadMesh(model.meshes[i]);
   }
@@ -281,7 +304,7 @@ void Dress(Model& model, const std::vector<figures::Part>& parts, float metre) {
 
 Mesh Parts(const Model& model, const std::vector<figures::Part>& parts,
            float metre) {
-  return Build(model, parts, metre);
+  return Build(model, parts, metre, 0.0f);
 }
 
 }  // namespace nanommo
