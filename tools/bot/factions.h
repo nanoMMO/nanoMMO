@@ -10,19 +10,14 @@
 
 namespace nanommo {
 
-/// The faction a bot swears to, by its id in the factions file: each in turn,
-/// by the bot's seed, so that a crowd of bots wears all their colours. 0 for
-/// content without any.
+/// Each faction in turn by the seed, or 0 for content without one.
 uint32_t FactionFor(const Content& content, uint32_t seed);
 
-/// A trip to the faction's herald to swear to it, to the herald in sight or
-/// else to where the NPCs file stands them in the bot's land, by its place in
-/// Lands(). std::nullopt in a land without them.
+/// To its herald, in sight or where the NPCs file has them, if in this land.
 std::optional<Errand> Oath(const Content& content, uint32_t faction,
                            const protocol::World& seen, int land);
 
-/// Whether the world shows the bot sworn to a faction, which comes with its
-/// name, once a second.
+/// The world says once a second, with the names.
 bool Sworn(const protocol::World& seen);
 
 }  // namespace nanommo

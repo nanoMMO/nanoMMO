@@ -98,8 +98,7 @@ uint32_t Objective(const Content& content, uint32_t faction,
     return 0;
   }
   std::ranges::sort(bosses);
-  // Two numbers in a row go for the same boss, one that defends and one that
-  // doesn't, so that each has bots of both kinds.
+  // In pairs, as odd numbers defend and even ones don't.
   return bosses[(number / 2) % bosses.size()];
 }
 

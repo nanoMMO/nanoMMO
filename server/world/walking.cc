@@ -9,8 +9,7 @@ namespace {
 
 constexpr float kBody = 0.4f;
 
-// How many halvings find how far a step goes before what's in its way, which
-// takes a run's step of 0.35 m to within 1.4 mm.
+// Takes a run's step of 0.35 m to within 1.4 mm of what's in the way.
 constexpr int kHalvings = 8;
 
 }  // namespace
@@ -49,11 +48,8 @@ void Walk(const Terrain& terrain, Coordinate& x, Coordinate& z, Coordinate to_x,
     return terrain.Walkable(at_x.metres(), at_z.metres()) &&
            (built == nullptr || !Blocks(*built, at_x.metres(), at_z.metres()));
   };
-  // As far toward the place as it's open, from where it is, which is up to
-  // what's in the way, whatever the length of the step. A step that stopped
-  // short of it would leave the server and the client's prediction, whose
-  // steps between ticks are shorter, apart by up to a step, and the player
-  // drawn shaking against it.
+  // Up to what's in the way, whatever the step's length. Stopping short would
+  // leave the server and the client's shorter steps apart.
   const auto reach = [&open](Coordinate& at_x, Coordinate& at_z,
                              Coordinate want_x, Coordinate want_z) {
     const float dx = want_x - at_x;
@@ -89,9 +85,7 @@ void Walk(const Terrain& terrain, Coordinate& x, Coordinate& z, Coordinate to_x,
 void WalkAlong(const Terrain& terrain, Coordinate& x, Coordinate& z,
                float direction_x, float direction_z, bool run, float seconds,
                const Built* built) {
-  // A diagonal goes no faster than a straight line. The server's input is
-  // that long at most already, but the client walks you with the keys as they
-  // are, and W and D together would take it ahead of the server.
+  // The client walks with the raw keys, and W and D would take it ahead.
   const float length = std::hypot(direction_x, direction_z);
   if (length > 1.0f) {
     direction_x /= length;

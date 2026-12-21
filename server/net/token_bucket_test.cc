@@ -6,7 +6,6 @@
 
 namespace nanommo {
 namespace {
-
 using std::chrono::seconds;
 
 TEST(TokenBucket, LetsABurstThroughThenOneEachRefill) {
@@ -19,7 +18,6 @@ TEST(TokenBucket, LetsABurstThroughThenOneEachRefill) {
   EXPECT_FALSE(bucket.Take(start + seconds(1)));
   EXPECT_TRUE(bucket.Take(start + seconds(2)));
 
-  // A long wait fills the bucket, and no more.
   for (int i = 0; i < 5; ++i) {
     EXPECT_TRUE(bucket.Take(start + seconds(60)));
   }

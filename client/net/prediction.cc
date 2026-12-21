@@ -9,17 +9,13 @@ namespace nanommo {
 
 namespace {
 
-// A correction further than this, in metres, is a jump, such as through a
-// gate, and isn't faded.
+// In meters, past which a correction is a jump, such as through a gate.
 constexpr float kJump = 2.0f;
 
-// How long a correction takes to close, at an even pace: two of the server's
-// ticks, which moves you steadily while it steers you, as its worlds come once
-// a tick, and one can come up to a tick late.
+// In seconds, two of the server's ticks.
 constexpr float kClose = 0.1f;
 
-// Five seconds of ticks: a server that hasn't acked any of them for longer,
-// say while a world hands its players over, won't, and they'd pile up.
+// Five seconds of ticks, past which they won't be acked.
 constexpr std::size_t kMostPending = 100;
 
 }  // namespace

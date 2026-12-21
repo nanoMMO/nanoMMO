@@ -16,8 +16,6 @@ namespace nanommo {
 
 namespace {
 
-// A line of a page, in the player's language, after a dot, wrapped to the
-// page.
 void Line(const char* text) {
   ImGui::Bullet();
   ImGui::TextWrapped("%s", Tr(text));
@@ -41,7 +39,6 @@ void HelpWindow::Build() {
     EndPanel();
     return;
   }
-  // Each with its English name as its ID, as the settings' pages are.
   struct Tab {
     Page page;
     const char* icon;
@@ -69,7 +66,6 @@ void HelpWindow::Build() {
               ImGui::GetItemRectSize().y);
   ImGui::SameLine(0.0f, Ui(16.0f));
   ImGui::BeginChild("Page");
-  // A touch screen has no keys, so its pages say what fingers do.
   const bool touch = TouchScreen();
   switch (page_) {
     case Page::kMoving:

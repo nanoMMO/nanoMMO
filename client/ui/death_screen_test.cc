@@ -3,7 +3,6 @@
 #include "gtest/gtest.h"
 
 namespace {
-
 constexpr float kFrame = 1.0f / 60.0f;
 
 void Wait(nanommo::DeathScreen& screen, float seconds, bool dead) {
@@ -30,8 +29,6 @@ TEST(DeathScreen, ComesBackFromAllDarkAsTheyComeBack) {
   nanommo::DeathScreen screen;
   Wait(screen, 2.0f, true);
 
-  // All dark on the frame they're back, which hides their jump to the
-  // middle, then the world fades in.
   screen.Update(kFrame, false);
   EXPECT_EQ(screen.dark(), 1.0f);
   Wait(screen, nanommo::DeathScreen::kReturn / 2, false);

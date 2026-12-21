@@ -1,8 +1,6 @@
 name: nanommo
 
-# Players reach the login server, the worlds and the website from anywhere. The
-# rest listens on this machine only, as a database, Redis and Consul open to the
-# network, with the passwords in this file or none, are anyone's to take.
+# Players reach the login server, the worlds and the website. The other ports stay on this machine.
 services:
   mysql:
     image: mysql:26.10.0
@@ -109,9 +107,7 @@ services:
       redis:
         condition: service_healthy
 
-  # A browser's page reaches the login server and the worlds through it, over
-  # WebSocket, as a page can't open a socket: ws://localhost:8090 from a page
-  # on this machine, and wss:// behind a reverse proxy in a deployment.
+  # Browsers reach the servers through it, at ws://localhost:8090, or wss:// behind a proxy.
   gateway:
     build:
       context: .
@@ -181,9 +177,7 @@ services:
     healthcheck:
       test: ["CMD", "curl", "-fso", "/dev/null", "consul:8500/v1/agent/health/service/id/Frost-7787"]
 
-  # Each world's Campus Martius, where its factions fight, on its own server as
-  # another instance of the world, running the battle land alone, open on its
-  # hours or when scripts/campus.sh calls it. Bots reach it by the world name.
+  # Runs a world's battle land alone, on its hours or when scripts/campus.sh calls it.
   campus:
     extends:
       service: server
@@ -310,9 +304,7 @@ services:
 
   prometheus:
     image: prom/prometheus:v3.16.0
-    # Tempo writes span metrics into Prometheus, each sample able to carry its
-    # trace as an exemplar. Prometheus keeps 31 days, past its default 15, on
-    # its own volume, which gives a 30-day error budget all its data.
+    # 31 days, for a 30-day error budget. Tempo writes its metrics with exemplars.
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
@@ -369,7 +361,6 @@ services:
     ports:
       - "127.0.0.1:4040:4040"
 
-  # Keeps the spans our servers send, as traces: http://localhost:3200.
   tempo:
     image: grafana/tempo:3.1.1
     command: ["-config.file=/etc/tempo/tempo.yaml"]
@@ -384,8 +375,7 @@ services:
   alloy:
     image: grafana/alloy:v1.22.0
     command: ["run", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
-    # Profiling the servers loads an eBPF program into the kernel, and reads
-    # the processes of the other containers.
+    # It loads an eBPF program into the kernel, and reads the other containers' processes.
     privileged: true
     pid: host
     environment:
@@ -393,8 +383,7 @@ services:
     volumes:
       - ./monitoring/config.alloy:/etc/alloy/config.alloy:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
-    # Spans, in OpenTelemetry's protocol over HTTP, from servers in Compose
-    # at http://alloy:4318, and from ones run on this machine.
+    # OpenTelemetry's protocol over HTTP.
     ports:
       - "127.0.0.1:4318:4318"
     depends_on:
@@ -406,8 +395,7 @@ services:
     image: grafana/grafana:13.3.1
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
-      # An editor's, as Explore, where a trace opens, and a log line's trace
-      # with it, is an editor's. Grafana listens on this machine only.
+      # Explore, where a trace opens, is an editor's. Grafana listens on this machine alone.
       GF_AUTH_ANONYMOUS_ORG_ROLE: Editor
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/nanommo-server.json
       # Installed as Grafana starts, before it reads the data sources.

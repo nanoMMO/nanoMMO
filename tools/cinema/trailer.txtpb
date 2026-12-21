@@ -1,10 +1,7 @@
-# The trailer's shots, in the order they're cut together. Times in a camera
-# key or a pace are the film's seconds; times in a cast, a leg or a charge are
-# the game's.
+# Keys and paces are timed on the film's clock, and the rest on the game's.
 
 # ---- The world --------------------------------------------------------------
 
-# Down from a low sun through the clouds to the Meadows.
 shots {
   id: "sky-open"
   land: "Meadows"
@@ -17,8 +14,6 @@ shots {
   tall { at: 8 eye { x: 0 z: 12 up: 34 sea: true } look { x: -30 z: -200 up: 0 sea: true } }
 }
 
-# Up from the stones of the gate to the Ashlands, as two players run through,
-# to the Meadows' hills and the snow beyond them.
 shots {
   id: "meadows-rise"
   land: "Meadows"
@@ -35,7 +30,6 @@ shots {
     legs { at: 0.5 to { x: 0.5 z: -33 } run: true } }
 }
 
-# Four of them on their way, with the camera alongside, under the clouds.
 shots {
   id: "travellers"
   land: "Meadows"
@@ -52,8 +46,6 @@ shots {
   players { id: 4 name: "morgan" level: 12 weapon: 1 wearing: [5, 9, 11, 7] at { x: -0.4 z: -26.6 } legs { at: 0.1 to { x: 14.6 z: -30.1 } } }
 }
 
-# Along the lava, with the Ash Skeletons standing at its edge and the red sun
-# low in the smoke beyond.
 shots {
   id: "ashlands-lava"
   land: "Ashlands"
@@ -85,7 +77,6 @@ shots {
 
 # ---- The call ---------------------------------------------------------------
 
-# The Crypt's skeletons turn, and come for arthur, from behind his shoulder.
 shots {
   id: "crypt-wake"
   land: "Crypt"
@@ -99,8 +90,6 @@ shots {
   packs { kind: 3 center { x: -1 z: 15 } radius: 4 count: 11 first: 401 face: 1 charge: 1 charge_at: 1.0 }
 }
 
-# Five of them running for the fight, past the gate, with the camera beside
-# them.
 shots {
   id: "charge"
   land: "Meadows"
@@ -119,7 +108,6 @@ shots {
 
 # ---- The skills -------------------------------------------------------------
 
-# Thrust, slowed as the blade goes in.
 shots {
   id: "thrust"
   land: "Meadows"
@@ -138,7 +126,6 @@ shots {
   monsters { id: 503 kind: 1 at { x: -1.4 z: 19.2 } face: 2 }
 }
 
-# Kick, slowed as the skeleton flies back.
 shots {
   id: "kick"
   land: "Meadows"
@@ -156,7 +143,6 @@ shots {
   monsters { id: 512 kind: 1 at { x: -27 z: -58.5 } face: 3 }
 }
 
-# Second Wind, against the red sun.
 shots {
   id: "second-wind"
   land: "Ashlands"
@@ -169,7 +155,6 @@ shots {
   players { id: 4 name: "morgan" level: 12 weapon: 1 wearing: [5, 9, 11, 7] at { x: 7 z: -1 } yaw: 124 casts { at: 0.5 skill: 3 } }
 }
 
-# Whirlwind in a ring of skeletons, from above.
 shots {
   id: "whirlwind"
   land: "Meadows"
@@ -190,8 +175,7 @@ shots {
   monsters { id: 526 kind: 1 at { x: 29.59 z: 46.41 } face: 3 }
 }
 
-# Frost Nova as the Crypt's skeletons reach arthur: the same moment as
-# crypt-wake, a little later, from above.
+# The same moment as crypt-wake, a little later.
 shots {
   id: "frost-nova"
   land: "Crypt"
@@ -209,8 +193,6 @@ shots {
   packs { kind: 3 center { x: -1 z: 15 } radius: 4 count: 11 first: 401 face: 1 charge: 1 charge_at: 1.0 }
 }
 
-# Searing Arc into a charge of Ash Skeletons, over nimue's shoulder, with the
-# sun beyond them.
 shots {
   id: "searing-arc"
   land: "Ashlands"
@@ -228,8 +210,6 @@ shots {
   packs { kind: 2 center { x: 6.5 z: -12 } radius: 3.2 count: 8 first: 531 charge: 6 charge_at: 0.1 }
 }
 
-# Earthsplitter in a ring of skeletons, slowed to a fifth from the leap to the
-# spikes, with the camera going round at the film's own pace.
 shots {
   id: "earthsplitter"
   land: "Meadows"
@@ -249,8 +229,6 @@ shots {
   monsters { id: 105 kind: 1 at { x: -2.4 z: 7.0 } face: 1 }
 }
 
-# Swords at full speed, by the gate to the Crypt: two of them and the
-# skeletons that come at them, which take three blows each.
 shots {
   id: "strikes"
   land: "Meadows"
@@ -267,8 +245,6 @@ shots {
   monsters { id: 544 kind: 1 at { x: 12.5 z: 3 } charge: 2 charge_at: 0.3 hits: 3 }
 }
 
-# Two packs of Ash Skeletons running at nimue and morgan, from the ground
-# between them, with the red sun beyond.
 shots {
   id: "ash-charge"
   land: "Ashlands"
@@ -284,7 +260,6 @@ shots {
   packs { kind: 2 center { x: 4.5 z: -16 } radius: 4 count: 7 first: 571 charge: 6 charge_at: 0.15 }
 }
 
-# Stormcaller, from the ground, looking up at the bolt out of the sky.
 shots {
   id: "stormcaller"
   land: "Meadows"
@@ -306,7 +281,6 @@ shots {
 
 # ---- The battle -------------------------------------------------------------
 
-# Six of them and nineteen skeletons, eight skills at once, from above.
 shots {
   id: "battle"
   land: "Meadows"
@@ -330,8 +304,6 @@ shots {
   packs { kind: 1 center { x: 4 z: 15 } radius: 3.5 count: 6 first: 321 charge: 2 charge_at: 0.7 }
 }
 
-# After it: the six of them among the fallen, as the camera rises away to the
-# land and the sky.
 shots {
   id: "aftermath"
   land: "Meadows"

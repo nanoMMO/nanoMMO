@@ -11,8 +11,6 @@
 #include "common/protocol/places.h"
 
 namespace {
-
-// The game's own items, as the client reads them.
 nanommo::ItemTable Items() {
   return nanommo::ReadContent(NANOMMO_CONTENT)->items;
 }
@@ -64,7 +62,6 @@ TEST(BagWindow, DoubleClickUsesWearsOrTakesOff) {
   ASSERT_TRUE(wear && wear->has_move());
   EXPECT_EQ(wear->move().to().worn(), nanommo::items::SLOT_BODY);
 
-  // Off, into the first slot with nothing in it.
   const std::optional<nanommo::protocol::ItemAction> off = nanommo::QuickAction(
       Items(), bag, nanommo::Worn(nanommo::items::SLOT_MAIN_HAND));
   ASSERT_TRUE(off && off->has_move());

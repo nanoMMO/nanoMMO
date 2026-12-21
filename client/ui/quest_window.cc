@@ -28,7 +28,7 @@ constexpr ImVec4 kTitle{1.0f, 0.82f, 0.3f, 1.0f};
 
 constexpr float kLeave = 6.0f;
 
-// "3 Skeletons", by the monster's kind.
+// "3 Skeletons".
 std::string Monsters(const Content& content, const quests::Kill& kill) {
   const auto kind = content.monsters.kinds.find(kill.monster());
   if (kind == content.monsters.kinds.end()) {
@@ -38,16 +38,12 @@ std::string Monsters(const Content& content, const quests::Kill& kill) {
   return NameOf(kind->second, kill.count());
 }
 
-// The experience a quest gives, a plural, as the servers' is, in a quest's
-// prizes.
 std::string Experience(const quests::Quest& quest) {
   return absl::Substitute(
       TrN("$0 experience", "$0 experience", quest.experience()),
       quest.experience());
 }
 
-// What a quest gives, an item's icon and name and how many: "Health Potion
-// x2".
 std::string Prize(const items::Item& item, uint32_t count) {
   // Translators: An item's name, and how many of it.
   return absl::StrCat(Icon(item.look().icon()), "  ",
@@ -145,12 +141,10 @@ std::optional<protocol::Input> QuestLog::Build(const protocol::Quests& yours) {
   if (!visible_) {
     return std::nullopt;
   }
-  // In the order of their ids, as a protobuf map has none, and those they've
-  // done, the highest id first.
+  // A protobuf map has no order.
   const std::map<uint32_t, uint32_t> on(yours.on().begin(), yours.on().end());
   const std::vector<uint32_t> done(yours.done().rbegin(), yours.done().rend());
   const auto known = [&](uint32_t id) { return content_.quests.contains(id); };
-  // The one picked, while it's still on or done, or else the first on.
   if (!on.contains(picked_) && std::ranges::find(done, picked_) == done.end()) {
     picked_ = on.empty() ? 0 : on.begin()->first;
     giving_up_ = false;
@@ -170,7 +164,6 @@ std::optional<protocol::Input> QuestLog::Build(const protocol::Quests& yours) {
     return ask;
   }
 
-  // The quests, down the left.
   ImGui::BeginChild("List", {Ui(230.0f), 0.0f});
   for (const auto& [id, kills] : on) {
     if (!known(id)) {
@@ -209,7 +202,6 @@ std::optional<protocol::Input> QuestLog::Build(const protocol::Quests& yours) {
               ImGui::GetItemRectSize().y);
   ImGui::SameLine(0.0f, Ui(16.0f));
 
-  // The one picked, on the right.
   ImGui::BeginChild("Quest");
   if (!known(picked_)) {
     ImGui::EndChild();
@@ -232,7 +224,6 @@ std::optional<protocol::Input> QuestLog::Build(const protocol::Quests& yours) {
                   .c_str());
   const auto kills = on.find(picked_);
   if (kills != on.end()) {
-    // How far they've got, as a bar.
     const uint32_t wanted = std::max(quest.kill().count(), 1u);
     const uint32_t got = std::min(kills->second, wanted);
     const ImVec2 at = ImGui::GetCursorScreenPos();
@@ -314,8 +305,6 @@ bool DrawQuestTracker(const Content& content, const protocol::Quests& yours,
   if (yours.on().empty()) {
     return false;
   }
-  // Words with shadows, without a window, lined up on the right, so that
-  // they read on any ground, and hide as little of it as they can.
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   const Fonts& fonts = GetFonts();
   const float top = at.y + Ui(10.0f);
@@ -332,7 +321,6 @@ bool DrawQuestTracker(const Content& content, const protocol::Quests& yours,
   };
   line(fonts.title, Ui(16.0f), colors::kGold, Tr("Quests"));
   y += Ui(4.0f);
-  // In the order of their ids, as a protobuf map has none.
   const std::map<uint32_t, uint32_t> on(yours.on().begin(), yours.on().end());
   for (const auto& [id, kills] : on) {
     const auto quest = content.quests.find(id);
@@ -341,7 +329,6 @@ bool DrawQuestTracker(const Content& content, const protocol::Quests& yours,
     }
     line(fonts.bold, Ui(17.0f), colors::kGoldLight, NameOf(quest->second));
     const std::string wanted = Monsters(content, quest->second.kill());
-    // Done, it says so, until it's turned in.
     if (kills >= quest->second.kill().count()) {
       // Translators: How many they've killed, of so many of a kind of
       // monster, such as 3 Skeletons.

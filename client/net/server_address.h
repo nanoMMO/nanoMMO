@@ -9,7 +9,7 @@
 
 namespace nanommo {
 
-/// The login server's port, for an address that gives none.
+/// The login server's port, for an address without one.
 inline constexpr uint16_t kLoginPort = 7778;
 
 /// Where a login server is, as the player types it on the login screen.
@@ -18,14 +18,13 @@ struct ServerAddress {
   std::string host;
   uint16_t port = kLoginPort;
 
-  /// As it's typed, with its port when it isn't the login server's own.
+  /// With its port when it isn't kLoginPort.
   std::string Text() const;
 
   bool operator==(const ServerAddress&) const = default;
 };
 
-/// The address in the text, host or host:port, as 192.168.1.20 or
-/// play.example.com:7800, or why it isn't one, in the player's language.
+/// host or host:port. The error is in the player's language.
 absl::StatusOr<ServerAddress> ParseServerAddress(std::string_view text);
 
 }  // namespace nanommo

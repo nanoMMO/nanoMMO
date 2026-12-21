@@ -12,7 +12,7 @@ out vec3 normal;
 out vec4 color;
 out float depth;
 out vec3 world;
-// Left at none, as a figure is never cut stone.
+// Left at zero, as a figure isn't cut stone.
 out vec3 local;
 out vec3 extent;
 

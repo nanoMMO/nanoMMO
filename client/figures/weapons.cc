@@ -21,11 +21,10 @@ namespace {
 constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
 constexpr float kPi = std::numbers::pi_v<float>;
 
-// The corners of a square bar's side are this much further out than its
-// middle.
+// The corners of a square bar's side are this much further out than its middle.
 constexpr float kCorner = std::numbers::sqrt2_v<float>;
 
-// A colour a share of the way to black, or past 1 toward white.
+// Toward black, or past 1 toward white.
 Color Shade(Color color, float share) {
   const auto by = [share](unsigned char c) {
     const float to =
@@ -37,8 +36,7 @@ Color Shade(Color color, float share) {
   return {by(color.r), by(color.g), by(color.b), color.a};
 }
 
-// A four-cornered face, as two triangles facing away from inside, leaving
-// out a triangle with no area, as where a blade narrows to its point.
+// Leaves out a triangle with no area, as where a blade narrows to its point.
 void AddQuad(std::vector<Face>& faces, Vector3 a, Vector3 b, Vector3 c,
              Vector3 d, Vector3 inside, Color color) {
   for (const auto& [p, q, r] :
@@ -50,18 +48,14 @@ void AddQuad(std::vector<Face>& faces, Vector3 a, Vector3 b, Vector3 c,
   }
 }
 
-// A point across a sheet of steel, in the plane of its flat, and half how
-// thick the sheet is there, on each side of the flat.
+// A point in the plane of the flat, and half the sheet's thickness there.
 struct Across {
   float x;
   float y;
   float thick;
 };
 
-// A sheet of steel, such as an axe's blade, from rows of points across it,
-// each from its back to its edge, which the rows run along. The points from
-// edge_from on take the edge's colour. The back is closed, unless it's
-// hidden against a shaft or a twin sheet.
+// The rows run from back to edge.
 void AddSheet(std::vector<Face>& faces,
               const std::vector<std::vector<Across>>& rows,
               std::size_t edge_from, Color steel, Color edge, bool back) {
@@ -95,7 +89,6 @@ void AddSheet(std::vector<Face>& faces,
               behind(low[0]), middle(low[0], low[1], high[0], high[1]), steel);
     }
   }
-  // Its two ends, facing away from the rows next to them.
   for (const auto& [end, next] :
        {std::pair{std::size_t{0}, std::size_t{1}},
         std::pair{rows.size() - 1, rows.size() - 2}}) {
@@ -109,7 +102,6 @@ void AddSheet(std::vector<Face>& faces,
   }
 }
 
-// The faces from `from` on, turned and moved by the matrix.
 void Move(std::vector<Face>& faces, std::size_t from, const Matrix& by) {
   for (std::size_t k = from; k < faces.size(); ++k) {
     Face& face = faces[k];
@@ -119,8 +111,6 @@ void Move(std::vector<Face>& faces, std::size_t from, const Matrix& by) {
   }
 }
 
-// A ball of so many sides round y and so many bands from its bottom to its
-// top, low-poly.
 void AddBall(std::vector<Face>& faces, Vector3 at, float radius, int sides,
              int bands, Color color) {
   std::vector<Vector3> path;
@@ -135,8 +125,6 @@ void AddBall(std::vector<Face>& faces, Vector3 at, float radius, int sides,
          std::vector<Color>(static_cast<std::size_t>(bands), color));
 }
 
-// A round bar up y, of rings at heights with radii, each stretch in its
-// colour.
 struct Ring {
   float y;
   float radius;
@@ -157,8 +145,6 @@ void AddPost(std::vector<Face>& faces, const std::vector<Ring>& rings,
   AddBar(faces, path, radii, sides, turn, colors);
 }
 
-// Turns of wrapping, from `from` up as far as each turn takes, round a grip
-// as thick as radius, which the rings go on to.
 void Wrap(std::vector<Ring>& rings, float from, int turns, float each,
           float radius, Color wrap) {
   for (int k = 0; k < turns; ++k) {
@@ -170,8 +156,6 @@ void Wrap(std::vector<Ring>& rings, float from, int turns, float each,
   }
 }
 
-// A spike from its foot to its tip, as wide as width at its foot, of four
-// sides, its outer half in the colour of its point.
 void AddSpike(std::vector<Face>& faces, Vector3 foot, Vector3 tip, float width,
               Color steel, Color point) {
   const Vector3 waist = Vector3Lerp(foot, tip, 0.45f);
@@ -182,8 +166,7 @@ void AddSpike(std::vector<Face>& faces, Vector3 foot, Vector3 tip, float width,
          4, kTurn / 8.0f, {steel, point});
 }
 
-// A flat blade either side of a midrib, its half-width at each share of
-// its length, from y = from as long as length, thickest along the rib.
+// Its half-width at shares of its length, thickest along the rib.
 void AddLeaf(std::vector<Face>& faces, float from, float length, float rib,
              float (*half)(float), float width, Color steel, Color edge) {
   constexpr int kRows = 14;
@@ -219,8 +202,6 @@ std::vector<Face> ForgePolearm(const items::Polearm& given, float length) {
   const float butt = polearm.butt();
   std::vector<Face> faces;
 
-  // The butt, a cap over the shaft's foot, or a spike past it when it's
-  // longer than the shaft is thick.
   if (butt > 0.0f) {
     if (butt > polearm.shaft()) {
       AddPost(faces,
@@ -237,8 +218,6 @@ std::vector<Face> ForgePolearm(const items::Polearm& given, float length) {
     }
   }
 
-  // The shaft, up into the socket, with its bands spread down it from under
-  // the socket, 12 cm apart at the most.
   const float shaft_to = socket_from + std::min(0.01f, polearm.socket());
   std::vector<Ring> shaft{{butt, r, wood}};
   const auto bands = static_cast<int>(polearm.bands());
@@ -255,8 +234,6 @@ std::vector<Face> ForgePolearm(const items::Polearm& given, float length) {
   shaft.push_back({shaft_to, r, wood});
   AddPost(faces, shaft, 8);
 
-  // The socket, a sleeve narrowing up to the head, with a collar at its
-  // foot.
   if (polearm.socket() > 0.0f) {
     const float s = polearm.socket();
     AddPost(faces,
@@ -267,7 +244,6 @@ std::vector<Face> ForgePolearm(const items::Polearm& given, float length) {
             8);
   }
 
-  // The tassel, strands hanging from a tie round the socket's foot.
   const float hang = std::min(polearm.tassel(), socket_from - butt - 0.04f);
   if (hang > 0.01f) {
     const Color tassel = GetColor(polearm.tassel_color());
@@ -277,8 +253,6 @@ std::vector<Face> ForgePolearm(const items::Polearm& given, float length) {
              {tie - 0.012f, r * 1.55f, tassel},
              {tie, r * 1.4f, tassel}},
             8);
-    // A tuft of strands close round the shaft, each a little longer or
-    // shorter than the next, which a horse's hair would be.
     constexpr int kStrands = 14;
     for (int k = 0; k < kStrands; ++k) {
       const float angle = kTurn * static_cast<float>(k) / kStrands;
@@ -297,7 +271,6 @@ std::vector<Face> ForgePolearm(const items::Polearm& given, float length) {
     }
   }
 
-  // The head.
   switch (polearm.head()) {
     case items::Polearm::HEAD_BROAD:
       AddLeaf(
@@ -319,7 +292,6 @@ std::vector<Face> ForgePolearm(const items::Polearm& given, float length) {
               4, kTurn / 8.0f);
       break;
     case items::Polearm::HEAD_HALBERD: {
-      // A spike up the middle.
       const float spike = std::max(0.03f, width * 0.13f);
       AddPost(faces,
               {{head_from, spike * 0.5f * kCorner, steel},
@@ -328,7 +300,6 @@ std::vector<Face> ForgePolearm(const items::Polearm& given, float length) {
                 Shade(steel, 1.3f)},
                {length, 0.0006f, steel}},
               4, kTurn / 8.0f);
-      // The blade on +x, its edge taller than its back, its tips ahead.
       const float low = head_from + 0.02f;
       const float high = head_from + head * 0.42f;
       constexpr int kRows = 9;
@@ -351,7 +322,6 @@ std::vector<Face> ForgePolearm(const items::Polearm& given, float length) {
         rows.push_back(row);
       }
       AddSheet(faces, rows, 3, steel, edge, true);
-      // And a hook on -x, curving down.
       const float hook = head_from + head * 0.28f;
       AddBar(faces,
              {{-spike * 0.3f, hook, 0.0f},
@@ -366,8 +336,6 @@ std::vector<Face> ForgePolearm(const items::Polearm& given, float length) {
       break;
     }
     case items::Polearm::HEAD_GLAIVE: {
-      // A blade with its back on -x and its edge on +x, curving back toward
-      // -x up to its point.
       constexpr int kRows = 16;
       std::vector<std::vector<Across>> rows;
       for (int k = 0; k <= kRows; ++k) {
@@ -390,8 +358,6 @@ std::vector<Face> ForgePolearm(const items::Polearm& given, float length) {
       break;
     }
     default:
-      // A leaf, widest a third of the way up, and narrowing to its point,
-      // with a ridge up its rib.
       AddLeaf(
           faces, head_from, head, std::max(width * 0.09f, 0.007f),
           [](float t) {
@@ -415,18 +381,13 @@ std::vector<Face> ForgeAxe(const items::Axe& given, float length) {
   const Color wrap = GetColor(axe.wrap());
   const float r = axe.haft() / 2.0f;
   const float bit = axe.bit();
-  // The eye round the haft's top, and the head's middle, low enough that
-  // the blade's upper tip is at the top.
   const float eye = std::max(0.07f, bit * 0.42f);
   const float middle = length - std::max(bit / 2.0f, eye / 2.0f + 0.02f);
   std::vector<Face> faces;
 
-  // The haft, with a knob at its foot, its grip wrapped above it, and its
-  // top through the eye.
   std::vector<Ring> haft{{0.0f, r * 1.15f, Shade(wood, 0.8f)},
                          {0.022f, r * 1.3f, Shade(wood, 0.8f)},
                          {0.04f, r, wood}};
-  // As many turns as fit under the head.
   const int wraps =
       std::clamp(static_cast<int>((middle - eye - 0.04f) / 0.032f), 0,
                  static_cast<int>(axe.wraps()));
@@ -435,7 +396,6 @@ std::vector<Face> ForgeAxe(const items::Axe& given, float length) {
   haft.push_back({middle + eye / 2.0f + 0.016f, r * 0.95f, wood});
   AddPost(faces, haft, 8);
 
-  // The eye, a block of steel round the haft.
   const float cheek = 0.016f;
   AddBar(faces,
          {{0.0f, middle - eye / 2.0f, 0.0f},
@@ -448,7 +408,6 @@ std::vector<Face> ForgeAxe(const items::Axe& given, float length) {
           {r + 0.008f, cheek * 1.05f}},
          8, 0.0f, {steel, steel, steel});
 
-  // A blade on +x, and a second on -x.
   const int blades = static_cast<int>(axe.blades());
   for (int b = 0; b < blades; ++b) {
     const float side = b == 0 ? 1.0f : -1.0f;
@@ -475,7 +434,6 @@ std::vector<Face> ForgeAxe(const items::Axe& given, float length) {
     AddSheet(faces, rows, 3, steel, edge, false);
   }
 
-  // Behind a single blade, a spike, or a short poll.
   if (blades == 1) {
     if (axe.spike() > 0.0f) {
       const float spike = axe.spike();
@@ -508,8 +466,6 @@ std::vector<Face> ForgeMace(const items::Mace& given, float length) {
   const float head_from = length - HeadHeight(mace);
   std::vector<Face> faces;
 
-  // The haft, with a pommel of steel at its foot and its grip wrapped above
-  // it, up into the head.
   AddPost(faces,
           {{0.0f, r * 1.2f, steel},
            {0.018f, r * 1.6f, steel},
@@ -523,7 +479,6 @@ std::vector<Face> ForgeMace(const items::Mace& given, float length) {
   haft.push_back({0.05f + 0.034f * static_cast<float>(wraps), r, wood});
   haft.push_back({head_from + 0.02f, r * 1.05f, wood});
   AddPost(faces, haft, 8);
-  // A collar of steel under the head.
   AddPost(faces,
           {{head_from - 0.03f, r * 1.1f, steel},
            {head_from - 0.022f, r * 1.4f, steel},
@@ -570,8 +525,6 @@ std::vector<Face> ForgeMace(const items::Mace& given, float length) {
       const Vector3 at{0.0f, length - (spikes > 0 ? spike : 0.0f) - radius,
                        0.0f};
       AddBall(faces, at, radius, 10, 7, steel);
-      // One straight up, and the rest spread over the ball by the golden
-      // angle, leaving out its underside, where the haft goes in.
       const float width = radius * 0.6f;
       for (int k = 0; k < spikes; ++k) {
         Vector3 out{0.0f, 1.0f, 0.0f};
@@ -589,8 +542,6 @@ std::vector<Face> ForgeMace(const items::Mace& given, float length) {
       break;
     }
     default: {
-      // A block across the haft, with a face flaring at each end, or a beak
-      // on -x, and a spike on top.
       const float side = size * 0.42f;
       const float half = size / 2.0f;
       const float middle = head_from + side / 2.0f;
@@ -620,7 +571,6 @@ std::vector<Face> ForgeMace(const items::Mace& given, float length) {
         points.push_back(point);
         radii.push_back(radius);
       }
-      // Its striking faces, or its beak's point, in the edge's colour.
       std::vector<Color> colors(points.size() - 1, steel);
       colors.front() = edge;
       colors.back() = edge;
@@ -647,9 +597,6 @@ std::vector<Face> ForgeStaff(const items::Staff& given, float length) {
   const float gem_from = length - gem;
   std::vector<Face> faces;
 
-  // The strands of the shaft, twisted round each other, or one strand,
-  // which spirals as it twists and wanders a little when it doesn't, with
-  // knots bulging out along it.
   const auto strands = static_cast<int>(staff.strands());
   const float twist = staff.twist();
   const float out =
@@ -676,7 +623,6 @@ std::vector<Face> ForgeStaff(const items::Staff& given, float length) {
         const float off = (y - knot) / 0.03f;
         bulge += 0.55f * std::exp(-off * off);
       }
-      // Narrower at the foot.
       const float foot = std::min(1.0f, 0.75f + y * 2.5f);
       path.push_back(at);
       radii.push_back({thick * bulge * foot, thick * bulge * foot});
@@ -685,7 +631,6 @@ std::vector<Face> ForgeStaff(const items::Staff& given, float length) {
            std::vector<Color>(static_cast<std::size_t>(rings), wood));
   }
 
-  // The cup the gem sits in.
   AddPost(faces,
           {{cup, r * 1.15f, prong},
            {cup + 0.012f, r * 1.5f, prong},
@@ -693,7 +638,6 @@ std::vector<Face> ForgeStaff(const items::Staff& given, float length) {
            {gem_from + gem * 0.12f, size * 0.36f, prong}},
           8);
 
-  // The prongs, curling up round the gem from the cup.
   const auto prongs = static_cast<int>(staff.prongs());
   const float half = size / 2.0f;
   const std::array<float, 4> up = crystal

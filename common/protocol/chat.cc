@@ -13,8 +13,7 @@ std::optional<std::string> CleanChat(std::string_view text) {
     return std::nullopt;
   }
   std::string clean(text);
-  // UTF-8 writes the characters past ASCII in bytes over 127, which this
-  // leaves alone.
+  // The bytes of characters past ASCII are over 127, which this leaves alone.
   for (char& c : clean) {
     if (absl::ascii_iscntrl(c)) {
       c = ' ';

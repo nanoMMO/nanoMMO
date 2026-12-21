@@ -87,7 +87,6 @@ void App::Frame() {
   FollowLanguage();
   WriteFrameRate();
   if (hot_reload_) {
-    // Held by reference, which Reload() leaves where it is.
     HotReload& hot = *hot_reload_;
     if (std::optional<Reloaded> reloaded = hot.Poll(GetFrameTime())) {
       Reload(*std::move(reloaded));
@@ -97,8 +96,7 @@ void App::Frame() {
       post_.Reshade();
     }
   }
-  // Connecting holds up the frame, so it waits for the loading screen to be
-  // on the screen first.
+  // Connecting holds up the frame, which the loading screen covers.
   if (session_.entering() && loading_.covered()) {
     session_.Enter(content_);
     Restart();
@@ -116,8 +114,7 @@ void App::Frame() {
     const Terrain& terrain = *terrain_;
     UpdateWorld(connection, terrain);
     Click(connection, terrain);
-    // Escape closes what's on top, then lets go of the monster picked, and
-    // then opens the menu.
+    // Escape closes what's on top, then the target, and then opens the menu.
     if (now_.escape && !Typing() && !windows_.CloseTop()) {
       if (target_ != 0 || target_player_ != 0) {
         LetGo();
@@ -134,12 +131,10 @@ void App::Frame() {
     player_frame_.Render(renderer_);
     target_frame_.Render(renderer_, target_, target_player_);
   } else if (!session_.entering()) {
-    // The character picked on the login screen, drawn before the frame.
     login_screen_.Render(renderer_);
   }
 
-  // Before the frame is drawn, so that the frame we're back in is the dark
-  // one, which hides our jump to the middle.
+  // Before Draw, which hides our jump in the dark frame.
   death_screen_.Update(GetFrameTime(), now_.dead);
   Draw();
   loading_.Update(GetFrameTime());
@@ -148,7 +143,6 @@ void App::Frame() {
 }
 
 void App::Draw() {
-  // The world goes into a frame of its own, which the screen gets from there.
   if (now_.in_world) {
     renderer_.set_shadows(settings_.graphics.shadows);
     renderer_.set_soft_light(settings_.graphics.soft_light);
@@ -167,8 +161,6 @@ void App::Draw() {
     renderer_.Clear();
   }
   gui_.Begin(settings_.ui.scale);
-  // The windows of the world fade when left alone, and the login screens'
-  // stay as they are.
   SetFaded(now_.in_world ? kFaded : 1.0f);
   if (now_.in_world && terrain_) {
     Link& connection = *session_.connection();
@@ -200,16 +192,13 @@ void App::Draw() {
       !session_.entering()) {
     session_.StartOffline();
   }
-  // Back on the login screen, there's nothing to cover.
   if (session_.connection() == nullptr && !session_.entering()) {
     loading_ = Loading();
   }
   DrawLoading();
   UpdateCursor(now_.pointing);
   KeepSettings();
-  // The bar a text field types through goes over the HUD.
   DrawTyping();
-  // Held upright, a phone gets a card asking for it on its side.
   if (now_.layout.portrait) {
     DrawSideways(static_cast<float>(GetTime()));
   }
@@ -267,7 +256,7 @@ void App::WriteFrameRate() {
 }
 
 void App::KeepSettings() {
-  // Once a slider lets go, so that a drag across one writes once.
+  // Waits for a slider to be let go, which writes a drag across it once.
   if (settings_ == saved_ || ImGui::IsAnyItemActive()) {
     return;
   }

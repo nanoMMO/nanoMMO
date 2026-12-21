@@ -16,20 +16,17 @@ namespace {
 
 constexpr float kTau = 6.2831853f;
 
-// Each loop is this long, and fades from its end into its start, so that it
-// goes round without a seam.
+// In seconds, a loop's length and the part its end fades into its start.
 constexpr float kLoop = 8.0f;
 constexpr float kSeam = 0.5f;
 
-// How fast a loop glides to a new level: about two thirds of the way in this
-// many seconds.
+// In seconds, for about two thirds of the way to a new level.
 constexpr float kGlide = 1.5f;
 
-// Sound comes this many metres a second, so thunder comes after the flash.
+// In meters a second.
 constexpr float kSoundSpeed = 343.0f;
 
-// Made a little longer than the loop, then folded, so that its last moment
-// leads into its first.
+// A little longer than the loop, for its end to fold into its start.
 Samples Looped(Samples made) {
   const std::size_t length = static_cast<std::size_t>(SamplesIn(kLoop));
   const std::size_t seam = static_cast<std::size_t>(SamplesIn(kSeam));
@@ -42,8 +39,6 @@ Samples Looped(Samples made) {
   return made;
 }
 
-// Folds a sound's last moment into its first, so that it goes round without
-// a seam, and as long as it was, less that moment.
 void Fold(Samples& made, std::size_t seam) {
   if (made.size() <= 2 * seam) {
     return;
@@ -56,7 +51,6 @@ void Fold(Samples& made, std::size_t seam) {
   made.resize(length);
 }
 
-// The loudness of a sound, as the root of its mean square.
 float Rms(const Samples& samples) {
   double sum = 0.0;
   for (const float s : samples) {
@@ -67,8 +61,6 @@ float Rms(const Samples& samples) {
                                sum / static_cast<double>(samples.size())));
 }
 
-// The same sound from a later place in it, which plays beside it as another
-// part of the rain.
 Samples From(const Samples& samples, std::size_t at) {
   Samples moved(samples.size());
   for (std::size_t i = 0; i < samples.size(); ++i) {
@@ -81,8 +73,7 @@ Samples Silence() {
   return Samples(static_cast<std::size_t>(SamplesIn(kLoop + kSeam)), 0.0f);
 }
 
-// A short tone that dies away, added in at a sample: what a drop sounds like
-// on a leaf or the ground, or, rising, on water.
+// A drop on a leaf or the ground, or with the pitch rising, on water.
 void Drop(Samples& into, std::size_t at, float hertz, float rise, float decay,
           float gain) {
   const std::size_t length = static_cast<std::size_t>(SamplesIn(5.0f * decay));
@@ -95,8 +86,7 @@ void Drop(Samples& into, std::size_t at, float hertz, float rise, float decay,
   }
 }
 
-// Rain: drops, many of them, each a short tick of its own, over a soft low
-// bed. Never a hiss, which sounds like a television left on.
+// A plain hiss sounds like a television left on.
 Samples Rain(uint32_t seed, float per_second, float loudness, float body) {
   Noise noise(seed);
   Samples s = Silence();
@@ -128,8 +118,6 @@ Samples OnWater(uint32_t seed) {
   return Looped(std::move(s));
 }
 
-// The wind: noise through a band that wanders up and down, swelling and
-// dying away, which is a whoosh, as slow as a breath.
 Samples Wind(uint32_t seed) {
   Noise noise(seed);
   Samples s = Silence();
@@ -138,7 +126,6 @@ Samples Wind(uint32_t seed) {
   const float b = noise.Between(0.0f, kTau);
   for (std::size_t i = 0; i < s.size(); ++i) {
     const float t = static_cast<float>(i) / kRate;
-    // Whole turns in a loop, so that it goes round smoothly.
     const float slow = std::sin(kTau * t / kLoop + a);
     const float slower = std::sin(kTau * 2.0f * t / kLoop + b);
     const float hertz = 420.0f + 180.0f * slow + 90.0f * slower;
@@ -148,8 +135,6 @@ Samples Wind(uint32_t seed) {
   return Looped(std::move(s));
 }
 
-// Fire falling: crackles in little bursts, a hiss now and then where it lands,
-// and a deep rumble under it all.
 Samples Fire(uint32_t seed) {
   Noise noise(seed);
   Samples s = Silence();
@@ -188,8 +173,6 @@ Samples Fire(uint32_t seed) {
   return Looped(std::move(s));
 }
 
-// Lava: slow, low bubbles, each a tone that drops as it bursts, over a
-// rumble.
 Samples Lava(uint32_t seed) {
   Noise noise(seed);
   Samples s = Silence();
@@ -214,8 +197,6 @@ Samples Lava(uint32_t seed) {
   return Looped(std::move(s));
 }
 
-// Crickets: a few, each chirping on its own pitch and in its own time, a
-// chirp being three quick pulses of a high tone.
 Samples Crickets(uint32_t seed) {
   Noise noise(seed);
   Samples s = Silence();
@@ -240,8 +221,6 @@ Samples Crickets(uint32_t seed) {
   return Looped(std::move(s));
 }
 
-// A bird: a few quick notes, each sliding from one pitch to another, with a
-// little trill on it.
 Samples Bird(Noise& noise) {
   Samples s;
   float at = 0.0f;
@@ -267,7 +246,6 @@ Samples Bird(Noise& noise) {
   return s;
 }
 
-// An owl, far off: hoo, then hoo-hoo, low and soft.
 Samples Owl(Noise& noise) {
   Samples s;
   const float hertz = noise.Between(330.0f, 400.0f);
@@ -288,7 +266,6 @@ Samples Owl(Noise& noise) {
   return s;
 }
 
-// A drop of water off the stone, and its echo off the Crypt's walls.
 Samples Drip(Noise& noise) {
   Samples plink;
   plink.resize(static_cast<std::size_t>(SamplesIn(0.25f)), 0.0f);
@@ -319,8 +296,6 @@ Samples ThunderSound(float metres, uint32_t seed) {
               high.Run(noise.Next(), 900.0f).high;
     }
   }
-  // Then it rolls: low noise, darker as it goes, swelling a few times as
-  // the sound comes back off the clouds and the hills.
   Filter low;
   const float a = noise.Between(0.0f, kTau);
   for (std::size_t i = 0; i < s.size(); ++i) {
@@ -366,7 +341,6 @@ Hearing HearingOf(int land, const protocol::Sky& sky, bool by_water,
     const float dry = Clamp01(1.0f - 1.6f * h.rain);
     h.crickets = dark * dry;
     h.owls = dark * dry;
-    // The birds sing most in the morning, and none at night.
     const float morning =
         1.0f - Clamp01(std::abs(sky.day() - 0.32f) / 0.2f) * 0.6f;
     h.birds = (1.0f - dark) * dry * morning;
@@ -375,7 +349,7 @@ Hearing HearingOf(int land, const protocol::Sky& sky, bool by_water,
 }
 
 Ambience::Ambience(uint32_t seed) : noise_(seed) {
-  // Each channel its own, so that it's wide, all round us.
+  // The two channels differ, which makes the sound wide.
   const uint32_t s = seed * 31u;
   beds_[kRain] = {Rain(s + 1, 420.0f, 0.22f, 0.05f),
                   Rain(s + 2, 420.0f, 0.22f, 0.05f)};
@@ -417,7 +391,6 @@ void Ambience::UseFire(Samples left, Samples right) {
 }
 
 void Ambience::UseGust(const Samples& left, const Samples& right) {
-  // From the middle, as it blows past, at about the loudness of the wind.
   gust_.resize(std::min(left.size(), right.size()));
   for (std::size_t i = 0; i < gust_.size(); ++i) {
     gust_[i] = 0.5f * (left[i] + right[i]);
@@ -432,8 +405,7 @@ void Ambience::UseRain(Samples left, Samples right) {
   if (!Recorded(kRain, left, right)) {
     return;
   }
-  // A downpour is more of it, from other places in the minute, and the rain
-  // on the sea is some more again.
+  // Other parts of the same recording.
   const std::size_t third = left.size() / 3;
   beds_[kDownpour] = {.left = From(left, third), .right = From(right, third)};
   beds_[kWater] = {.left = From(left, 2 * third),
@@ -475,7 +447,6 @@ void Ambience::Fill(std::span<float> left, std::span<float> right,
   }
   played_ += frames;
 
-  // Now and then: birds by day, an owl at night, and drips in the Crypt.
   const float seconds = static_cast<float>(frames) / kRate;
   const auto now_and_then = [&](float& next, float level, float every,
                                 auto&& make, float gain) {
@@ -492,7 +463,6 @@ void Ambience::Fill(std::span<float> left, std::span<float> right,
   now_and_then(next_bird_, hearing.birds, 2.5f, Bird, 0.5f);
   now_and_then(next_owl_, hearing.owls, 28.0f, Owl, 0.45f);
   now_and_then(next_drip_, hearing.drips, 1.6f, Drip, 0.5f);
-  // A gust of wind, the windier the more often, when there's one recorded.
   if (!gust_.empty()) {
     now_and_then(
         next_gust_, hearing.wind, 6.0f, [this](Noise&) { return gust_; }, 0.9f);

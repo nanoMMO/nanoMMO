@@ -80,8 +80,7 @@ target_compile_definitions(nanommo_content_tests PRIVATE
 include(GoogleTest)
 gtest_discover_tests(nanommo_content_tests)
 
-# The seal and the pack, apart from the content tests, which go without
-# OpenSSL.
+# Apart from the content tests, which build without OpenSSL.
 add_executable(nanommo_content_pack_tests pack_test.cc)
 target_link_libraries(nanommo_content_pack_tests PRIVATE
   nanommo_content_pack GTest::gtest_main
@@ -91,9 +90,7 @@ target_compile_definitions(nanommo_content_pack_tests PRIVATE
 )
 gtest_discover_tests(nanommo_content_pack_tests)
 
-# The content as a smollerGraph graph, for reachability checks and sg to serve.
-# Game programs don't link it, and builds of the client alone or for Windows go
-# without smollerGraph, which needs POSIX pread and pwrite.
+# smollerGraph needs POSIX pread and pwrite, which Windows doesn't have.
 if(NOT NANOMMO_CLIENT_ONLY AND NOT WIN32)
 add_library(nanommo_content_graph graph.cc)
 target_link_libraries(nanommo_content_graph PUBLIC

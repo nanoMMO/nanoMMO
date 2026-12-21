@@ -45,7 +45,6 @@ absl::StatusOr<int64_t> Battles::Called(const std::string& world,
 
 absl::Status Battles::Call(const std::string& world, int64_t closes,
                            int64_t fights) {
-  // Redis drops the key as the call ends, so nothing's left to clear up.
   const std::string times =
       fights != 0 ? absl::StrCat(closes, " ", fights) : absl::StrCat(closes);
   return redis_

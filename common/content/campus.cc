@@ -18,8 +18,7 @@ namespace {
 constexpr int64_t kDay = 24 * 60 * 60;
 constexpr uint32_t kMinutesInADay = 24 * 60;
 
-// The midnight before now, in UTC, which has no leap seconds in unix time, so
-// each of its days is kDay long.
+// Unix time has no leap seconds, which makes each UTC day kDay long.
 int64_t MidnightBefore(int64_t now) { return now - (now % kDay + kDay) % kDay; }
 
 int64_t SecondsInto(const campus::Time& time) {
@@ -44,7 +43,6 @@ absl::StatusOr<campus::Campus> ParseCampus(std::string_view text) {
                        time.minute(), ", which isn't a time of day"));
     }
   }
-  // A window longer than a day would still be open as the next one opens.
   if (campus.minutes() == 0 ||
       campus.lobby_minutes() + campus.minutes() > kMinutesInADay) {
     return absl::InvalidArgumentError(

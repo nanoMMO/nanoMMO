@@ -32,7 +32,7 @@ constexpr bool kPackedContent = NANOMMO_PACK_CONTENT;
 
 int main(int argc, char* argv[]) {
 #ifdef __ANDROID__
-  // An app's standard output goes nowhere, so its lines go to Android's log.
+  // An app's standard output goes nowhere.
   nanommo::LogToLogcat();
 #endif
   std::cout << "nanommo client: version " << nanommo::kVersion << '\n';

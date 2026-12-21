@@ -9,8 +9,7 @@
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
 
-// One side's inset, from the probe's padding, which the page's CSS sets to
-// env(safe-area-inset-*) (web/shell.html).
+// From a probe that web/shell.html pads with env(safe-area-inset-*).
 EM_JS(double, nanommo_safe_inset, (const char* side), {
   const probe = document.getElementById('safe-area');
   if (!probe) {
@@ -24,9 +23,7 @@ namespace nanommo {
 
 SafeArea ScreenSafeArea() {
 #ifdef __EMSCRIPTEN__
-  // getComputedStyle lays the page out, so it's asked again when the screen
-  // changes size and once a second, and not each frame. A page in the iPhone
-  // app learns its insets a moment after its first frames, at the same size.
+  // getComputedStyle lays the page out, which is slow each frame.
   static int width = -1;
   static int height = -1;
   static double asked = -1.0;
@@ -43,9 +40,7 @@ SafeArea ScreenSafeArea() {
   }
   return safe;
 #elif defined(__ANDROID__)
-  // Asked once a second, and not as the screen changes size, as a phone
-  // turned end over end keeps its size and moves its cutout to the other
-  // side, which Android tells an app nothing of.
+  // A phone turned end over end moves its cutout and keeps its size.
   static double asked = -1.0;
   static SafeArea safe;
   if (asked < 0.0 || GetTime() - asked >= 1.0) {

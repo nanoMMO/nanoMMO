@@ -18,7 +18,7 @@ namespace nanommo {
 
 namespace {
 
-// Where a Refusal keeps its sentence in a status, by the message's type.
+// The payload of a Refusal's status, by its type.
 constexpr std::string_view kPayload =
     "type.googleapis.com/nanommo.protocol.Message";
 
@@ -26,7 +26,6 @@ Part Made(protocol::Arg arg, std::string english) {
   return {.arg = std::move(arg), .english = std::move(english)};
 }
 
-// The English of so many, from a plural's two forms.
 std::string Plural(const std::pair<std::string, std::string>& forms,
                    uint32_t count) {
   const std::string counted = absl::StrCat(count);
@@ -39,9 +38,7 @@ const auto* Find(const Table& table, uint32_t id) {
   return found != table.end() ? &found->second : nullptr;
 }
 
-// An arg's English, from the content's names by their ids, as it was made.
 std::string EnglishOf(const protocol::Arg& arg, const Content& content) {
-  // What the content hasn't got.
   const std::string something = "something";
   switch (arg.value_case()) {
     case protocol::Arg::kNumber:
@@ -122,8 +119,7 @@ Part Name(std::string_view name) {
 
 std::pair<std::string, std::string> Counted(const items::Item& item) {
   const std::string_view name = item.name();
-  // A name that's plural already, such as trousers, shoes or boots, comes in
-  // pairs.
+  // Trousers, shoes and boots come in pairs.
   if (name.ends_with('s')) {
     return {absl::StrCat("a pair of ", name),
             absl::StrCat("$0 pairs of ", name)};

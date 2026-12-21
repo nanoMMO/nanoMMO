@@ -14,16 +14,13 @@
 namespace nanommo {
 namespace {
 
-// The sky is a ball around the camera, behind everything else, and inside
-// what the camera can see: raylib draws nothing past 1000 metres.
+// In meters, inside the 1000 that raylib draws.
 constexpr float kDome = 800.0f;
-// In metres above the sea.
+// In meters above the sea.
 constexpr float kLowest = 80.0f;
 constexpr float kHighest = 130.0f;
-// How much of the sun's light a cloud's shadow takes away.
 constexpr float kShade = 0.45f;
 
-// The same numbers on every machine, from the seed.
 class Random {
  public:
   explicit Random(uint32_t seed) : state_(seed) {}
@@ -57,7 +54,6 @@ Sky::Sky()
     : dome_shader_(LoadGlslFiles("sky.vert", "sky.frag")),
       cloud_shader_(LoadGlslFiles("clouds.vert", "clouds.frag")),
       dome_(LoadModelFromMesh(GenMeshSphere(1.0f, 24, 32))),
-      // Few rings and slices, so that each ball is made of big flat faces.
       puff_(LoadModelFromMesh(GenMeshSphere(1.0f, 5, 7))) {
   dome_.materials[0].shader = dome_shader_;
   puff_.materials[0].shader = cloud_shader_;
@@ -88,7 +84,6 @@ void Sky::Gather(uint32_t seed) {
                 random.Between(-kSpread / 2, kSpread / 2)};
     cloud.height = random.Between(kLowest, kHighest);
     cloud.rank = random.Between(0.0f, 1.0f);
-    // A row of balls along a line, biggest in the middle, turned any way.
     const float length = random.Between(40.0f, 95.0f);
     const int puffs = static_cast<int>(random.Between(4.0f, 8.0f));
     const float turn = random.Between(0.0f, 2.0f * PI);
@@ -135,7 +130,6 @@ void Sky::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
   SetFloat(dome_shader_, "patches", atmosphere.patches);
   SetFloat(dome_shader_, "stars", atmosphere.stars);
   SetFloat(dome_shader_, "seconds", seconds);
-  // From inside, behind everything, so it hides nothing.
   rlDisableBackfaceCulling();
   rlDisableDepthMask();
   DrawModelEx(dome_, camera.position, {0.0f, 1.0f, 0.0f}, 0.0f,
@@ -148,8 +142,7 @@ void Sky::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
   SetVec3(cloud_shader_, "sun", atmosphere.sun);
   SetVec3(cloud_shader_, "clouds", atmosphere.clouds);
   SetVec3(cloud_shader_, "horizon", atmosphere.sky);
-  // Gone into the horizon before they reach the square's edge, where they
-  // jump to the other side.
+  // Gone before the square's edge, where they jump to the other side.
   SetFloat(cloud_shader_, "fadeNear", 0.28f * kSpread);
   SetFloat(cloud_shader_, "fadeFar", 0.48f * kSpread);
   for (const Cloud& cloud : clouds_) {
@@ -179,7 +172,6 @@ void Sky::Shade(Shader shader, const Camera3D& camera,
                        cloud.height + puff.offset.y, puff.size.x});
     }
   }
-  // Nearest first, to what the camera's looking at.
   const auto away = [&](const Vector4& ball) {
     return Vector2Distance({ball.x, ball.y},
                            {camera.target.x, camera.target.z});

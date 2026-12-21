@@ -20,8 +20,7 @@ Recorder::Recorder(Redis& redis, std::string consumer, Sink sink,
 
 absl::StatusOr<int> Recorder::Record() {
   if (!grouped_) {
-    // From the start of the stream, which MKSTREAM makes if it isn't there. A
-    // group that's there already is fine.
+    // MKSTREAM makes the stream. A group that's there already is fine.
     const absl::StatusOr<std::string> created = redis_.Command(
         {"XGROUP", "CREATE", kEventStream, kGroup, "0", "MKSTREAM"});
     if (!created.ok() &&
@@ -30,8 +29,7 @@ absl::StatusOr<int> Recorder::Record() {
     }
     grouped_ = true;
   }
-  // Zero reads what this consumer took and hasn't acknowledged, and > what
-  // nobody in the group has taken yet, waiting for it.
+  // 0 reads what this consumer hasn't acknowledged, and > what's new.
   std::vector<std::string> words = {"XREADGROUP", "GROUP", kGroup, consumer_};
   words.insert(words.end(), {"COUNT", std::to_string(kBatch)});
   if (!pending_) {
@@ -49,7 +47,6 @@ absl::StatusOr<int> Recorder::Record() {
   std::string rows;
   std::vector<std::string> ack = {"XACK", kEventStream, kGroup};
   for (const Redis::Entry& entry : *entries) {
-    // Fields and values take turns.
     for (std::size_t i = 0; i + 1 < entry.fields.size(); i += 2) {
       if (entry.fields[i] == "row") {
         rows += entry.fields[i + 1];

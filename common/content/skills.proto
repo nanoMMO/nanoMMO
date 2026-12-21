@@ -2,67 +2,49 @@ syntax = "proto3";
 
 package nanommo.skills;
 
-// One blow of a skill that lands more than once, such as a spin that goes round
-// twice.
 message Blow {
-  // How far into the skill it lands.
   uint32 at_ms = 1;
-  // How far it knocks a monster back, in metres.
+  // How far it knocks a monster back, in meters.
   float push = 2;
-  // How high the blow throws the monster, in metres. One in the air goes up
-  // again, which lets blows juggle it for two seconds at most, and a negative
-  // value dashes one down as fast as a fall from that high.
+  // How high it throws the monster, in meters, or dashes it down below zero.
   float lift = 3;
 }
 
-// Where a skill has taken the player by a time into it: how far, in metres,
-// along the way they faced as it started. The server moves them there, so
-// that everyone sees the dash.
+// In meters from the start, the way the player faced as the skill started.
 message Stride {
   uint32 at_ms = 1;
   float ahead = 2;
-  // How they get there from the stride before.
   Ease ease = 3;
 }
 
-// What a skill does, and when: the server's part.
 message Effect {
-  // How long it holds the player, who can't move or swing until it's done.
+  // How long it holds the player.
   uint32 cast_ms = 1;
   // How far into it the skill lands.
   uint32 hit_ms = 2;
-  // In metres.
+  // In meters.
   float reach = 3;
   uint32 damage = 4;
-  // Whether it hits each monster in reach, or the nearest.
+  // Hits all monsters in reach, or the nearest without it.
   bool all = 5;
-  // How far it knocks a monster back, in metres.
+  // In meters.
   float push = 6;
   uint32 heal = 7;
-  // A swing of the weapon in the player's hand, with its reach, its damage
-  // and its timing, in place of the ones above.
+  // Takes the weapon's reach, damage and timing in place of the ones above.
   bool weapon = 8;
-  // In degrees, how wide a slice in front of the player it hits, or all the
-  // way round, without one.
+  // In degrees, or all the way round without one.
   float arc = 9;
-  // A skill that lands more than once: its blows, in order, in place of hit_ms
-  // and push. They share its damage out between them.
+  // In place of hit_ms and push. They share the damage out between them.
   repeated Blow blows = 10;
-  // For a swing of the weapon: the share of the weapon's own swing it takes,
-  // its timing and its damage, so that a chain of quick swings hurts as much
-  // over a second as one slow one. None is the whole swing.
+  // The share of the weapon's time and damage it takes, or all without one.
   float pace = 11;
-  // Where the skill takes the player, in order. They stay where the last
-  // stride leaves them.
   repeated Stride strides = 12;
-  // Fire, which hurts the monsters it lands on by burn a second for burn_ms,
-  // and frost, which slows them to half speed for chill_ms, bosses aside.
+  // Fire's damage a second, and the time that frost slows monsters for.
   uint32 burn = 13;
   uint32 burn_ms = 14;
   uint32 chill_ms = 15;
 }
 
-// The joints a move turns, each a bone of the characters.
 enum Joint {
   HIPS = 0;
   SPINE = 1;
@@ -79,205 +61,153 @@ enum Joint {
   LEFT_KNEE = 12;
 }
 
-// A joint's turn in degrees about the player's own axes, pitch about the
-// shoulder line, yaw about up and roll about facing, each by the right-hand
-// rule along left, up and forward.
+// In degrees, by the right-hand rule along left, up and forward.
 message Turn {
   Joint joint = 1;
   float pitch = 2;
   float yaw = 3;
   float roll = 4;
-  // A bone of the rig by its name, such as "Tail1" on a cat's, which the turn
-  // turns in place of the joint. A figure without the bone stands as it is.
+  // A bone of the rig by its name, which takes the place of the joint.
   string bone = 5;
 }
 
-// How the joints go from the key before to this one.
 enum Ease {
   // Slowly away, and slowly in.
   SMOOTH = 0;
-  // Fast away, and slowly in: a strike.
+  // Fast away, and slowly in.
   SNAP = 1;
-  // Slowly away, then fast: winding up into it.
+  // Slowly away, then fast.
   GATHER = 2;
 }
 
-// A pose, as turns of the joints from the clip under it, at a time into the
-// skill.
+// Turns from the pose of the clip under it.
 message Key {
   uint32 at_ms = 1;
   Ease ease = 2;
   repeated Turn turns = 3;
-  // The whole body, up and forward, in metres: a jump, or a lunge.
+  // The whole body, up and forward, in meters.
   float lift = 4;
   float ahead = 5;
 }
 
-// The player's move, from key to key, starting from the clip under it.
-// A move ends where its last key is, so that key is usually the clip again,
-// with no turns.
+// A move ends at its last key, which is usually without turns.
 message Move {
   repeated Key keys = 1;
 }
 
-// What a skill shows besides the move: its fx.
 message Fx {
   enum Kind {
-    // A ribbon of light where the blade has just been.
+    // A ribbon of light where the blade has been.
     TRAIL = 0;
-    // A ball of light.
     GLOW = 1;
-    // A wave along the ground, spreading out to the size.
+    // A wave along the ground, out to the size.
     RING = 2;
-    // Sparks flying out, and falling.
     SPARKS = 3;
-    // Specks of light rising, and swirling.
     MOTES = 4;
-    // The camera shakes, by the size in metres.
+    // Shakes the camera by the size in meters.
     SHAKE = 5;
-    // Pieces thrown up, which fall back down.
     SHARDS = 6;
-    // Spikes out of the ground, in a ring spreading out to the size.
+    // Spikes out of the ground, out to the size.
     SPIKES = 7;
-    // Lightning, from the sky.
     BOLT = 8;
     // A crescent of light, flying forward to the size.
     WAVE = 9;
-    // The blade, lit along its edge.
     EDGE = 10;
-    // Cuts that hang in the air, each drawn across in a flash, as long as the
-    // size, and fading: as many as the count, each at a slant of its own
-    // about the angle.
+    // Cuts that hang in the air, `count` of them about the angle.
     SLASH = 11;
-    // See-through copies of the player, lit in the colour, where they were a
-    // moment ago, each a twentieth of a second behind the one before: as many
-    // as the count.
+    // See-through copies of the player where they were a moment ago.
     GHOSTS = 12;
-    // The whole view of the player using it, turned towards the colour, and
-    // back: only theirs, as a crowd's would never stop.
+    // Turns the view of the player using it toward the color.
     FLASH = 13;
-    // The camera of the player using it goes in by the size, in metres, and
-    // back out.
+    // Moves the camera of the player using it in by the size in meters.
     ZOOM = 14;
-    // A ring spreading over the water, by the size in metres, with the count
-    // of drops thrown up.
+    // A ring over the water, with `count` drops thrown up.
     SPLASH = 15;
-    // A Greek letter cut in the air in front of the player, stroke by stroke,
-    // as tall as the size with its middle as high as up, flat to the camera.
-    // A point of light runs along the strokes in the order a hand cuts them,
-    // over all but the last 0.45 s, or two fifths of a shorter glyph, and each
-    // bit of a stroke fades out over that time after the point has passed it,
-    // which leaves the strokes going out behind it while it's still cutting.
+    // A Greek letter cut in the air, stroke by stroke, as tall as the size.
     GLYPH = 16;
   }
-  // Where it is.
   enum Place {
     // At the player's feet.
     PLAYER = 0;
-    // At the tip of the player's blade, where it is now.
+    // At the tip of the player's blade.
     BLADE = 1;
-    // At the feet of the monster the player picked: without one, it's left
-    // out.
+    // At the picked monster's feet, or left out without one.
     TARGET = 2;
-    // Where the player's fishing line is in the water, left out while they're
-    // not fishing.
+    // At the fishing line's end in the water.
     FLOAT = 3;
   }
   Kind kind = 1;
   Place at = 2;
-  // From the start of the skill, and for how long.
   uint32 from_ms = 3;
   uint32 for_ms = 4;
   // As 0xRRGGBBAA.
   uint32 color = 5;
-  // In metres.
+  // In meters.
   float size = 6;
-  // Of sparks, motes, shards, spikes, copies or cuts.
   uint32 count = 7;
-  // How far above where it is, in metres: a cut across a monster's chest is
-  // a metre up from its feet.
+  // In meters.
   float up = 8;
-  // In degrees, how a cut slants: none is level, and 90 is straight down, as
-  // the player sees it.
+  // In degrees, from 0 for level to 90 for straight down.
   float angle = 9;
-  // The letter a glyph cuts, in UTF-8, such as Σ, one of those in
-  // common/content/glyphs.cc.
+  // One of those in common/content/glyphs.cc, in UTF-8.
   string letter = 10;
 }
 
-// How a skill looks: the client's part.
 message Look {
-  // Moves and fx came in place of clips and glows.
   reserved 2, 3;
   reserved "clip", "glow";
-  // A Font Awesome icon, by its code point.
+  // A Font Awesome code point.
   uint32 icon = 1;
-  // Without one, the player stands.
   Move move = 4;
   repeated Fx fx = 5;
-  // How long a landing blow freezes the player and its target, in milliseconds,
-  // for the weight of a hit, up to 2.5 times longer for a push or throw. They
-  // catch up after, which keeps the skill's end where the server says.
+  // How long a landing blow freezes the player and its target.
   uint32 stop_ms = 6;
-  // The element of the skill, by the id of its part, such as Fire, whose
-  // colour the trail of the weapon's tip glows in, a faint white for none. A
-  // designed skill takes its element's.
+  // The part whose color the weapon's trail takes, or faint white for none.
   uint32 element = 7;
 }
 
 message Skill {
-  // From one, and a skill keeps its id for good.
+  // From one, and kept for good.
   uint32 id = 1;
   string name = 2;
-  // The level a player can learn it from.
   uint32 level = 3;
-  // How long until a player can use it again.
   uint32 cooldown_ms = 4;
   Effect effect = 5;
   Look look = 6;
-  // A swing that goes on into another: the swing on Space, used again within
-  // window_ms of this one's end, is the next, by its id. Holding Space goes
-  // through the chain.
+  // The swing that Space goes on into within window_ms of this one's end.
   uint32 next = 7;
   uint32 window_ms = 8;
 }
 
-// What a part multiplies a designed skill's numbers by, each one when left
-// out.
+// What a part multiplies a designed skill's numbers by, or 1 when left out.
 message Times {
   float damage = 1;
   float reach = 2;
   float cooldown = 3;
 }
 
-// A part of the skills players design, each made of one shape, one element
-// and at most one modifier.
 message Part {
   enum Kind {
     SHAPE = 0;
     ELEMENT = 1;
     MODIFIER = 2;
   }
-  // From 1 to 255, as a designed skill's id holds its parts' ids.
+  // From 1 to 255, since a designed skill's id holds a byte per part.
   uint32 id = 1;
   string name = 2;
   Kind kind = 3;
-  // The level a player can design with it from.
   uint32 level = 4;
-  // What it adds to the skill's cooldown, damage, reach, burn and chill, and
-  // what it multiplies them by. The rest of the effect, and the look, are the
-  // shape's.
+  // Added to the designed skill's own, and then multiplied by the times.
   uint32 cooldown_ms = 5;
   Effect effect = 6;
   Times times = 7;
-  // A shape's look, or an element's fx, which go on from the shape's hit.
+  // A shape's look, or an element's fx, which start from the shape's hit.
   Look look = 8;
-  // An element's colour, which the shape's fx take on, as 0xRRGGBBAA.
+  // An element's color, as 0xRRGGBBAA.
   uint32 color = 9;
 }
 
-// The skills whose moves and fx a player fishing takes as poses, for casting
-// the line, waiting with it out, feeling a bite and reeling it in.
+// The skills whose moves and fx a player takes while fishing.
 message Fishing {
   uint32 cast = 1;
   uint32 wait = 2;
@@ -287,41 +217,29 @@ message Fishing {
 
 message Skills {
   repeated Skill skills = 1;
-  // What each new player knows, by id. The others they learn from a trainer.
   repeated uint32 starting = 2;
-  // The swing on Space, which every player knows, with the swings it goes on
-  // into.
   uint32 attack = 3;
   repeated Part parts = 4;
-  // The poses of fishing, which the hotbar leaves out.
   Fishing fishing = 5;
 }
 
-// A pose a player strikes with a command in the chat, such as /wave, which the
-// players nearby see, as they read what the player does.
 message Emote {
-  // From one, and an emote keeps its id for good.
+  // From one, and kept for good.
   uint32 id = 1;
-  // The command, without its slash, such as "wave".
+  // The command without its slash, such as "wave".
   string name = 2;
-  // What the players nearby read, in English, with $0 for the name of the
-  // player, such as "$0 waves.", which the client translates.
+  // In English for the client to translate, with $0 for the player's name.
   string says = 3;
-  // On the human rig, over the stance, as a skill's move is.
   Move move = 4;
-  // How the move ends, for as long as the player stands.
   enum Ending {
-    // Done after its last key, as a wave is.
     ONCE = 0;
-    // Its last key held, as a seat is.
+    // Holds its last key.
     HOLD = 1;
-    // Round from its last key to its first again, as a dance goes, which
-    // makes its first and last keys the same pose.
+    // Its first and last keys are the same pose.
     LOOP = 2;
   }
   Ending ending = 5;
-  // A Font Awesome icon, by its code point, which the emote shows in the
-  // skills window and on the hotbar, where it goes as a skill does.
+  // A Font Awesome code point.
   uint32 icon = 6;
 }
 

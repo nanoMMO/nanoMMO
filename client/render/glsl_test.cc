@@ -6,7 +6,6 @@
 #include "gtest/gtest.h"
 
 namespace {
-
 TEST(Glsl, TheBuildEmbedsEachShaderFileAsItIs) {
   std::ifstream file(NANOMMO_SHADERS "/world.frag", std::ios::binary);
   std::stringstream text;

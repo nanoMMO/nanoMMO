@@ -8,13 +8,10 @@
 
 namespace nanommo {
 
-/// The client files' folder, ending in a slash, which a file name follows. It's
-/// the program's folder on a computer or in a page, and empty on Android, where
-/// raylib's fopen reads APK assets by paths from their top.
+/// Ends in a slash, or is empty on Android for the top of the APK's assets.
 std::string AppFolder();
 
-/// Whether the file can be read, found out by opening it. Android's access(),
-/// which raylib's FileExists asks, sees no file inside an APK.
+/// Opens it to find out, as raylib's FileExists sees no file inside an APK.
 bool Readable(const std::string& path);
 
 class ContentWatch {

@@ -12,29 +12,21 @@
 
 namespace nanommo {
 
-/// A faction's lobby in Campus Martius as the client draws it, the campus
-/// file's room at the middle of the land on a cobbled floor above the highest
-/// ground inside it.
+/// A faction's lobby in Campus Martius, on a floor over the highest ground.
 class Lobby {
  public:
-  /// Builds the room of the campus file's `lobby`, in the colours of its
-  /// `lobby_look`, over the terrain.
   Lobby(const campus::Campus& campus, const Terrain& terrain);
   ~Lobby();
 
   Lobby(const Lobby&) = delete;
   Lobby& operator=(const Lobby&) = delete;
 
-  /// Whether the place is within the room's walls, where players stand on
-  /// its floor.
   bool Inside(float x, float z) const;
 
-  /// The walls and columns, which hold the player's own predicted steps as
-  /// the server's hold them.
+  /// The walls and columns, for the player's predicted steps.
   const Built& built() const { return built_; }
-  /// The height of the floor, in metres.
+  /// In meters.
   float floor() const { return floor_; }
-  /// The floor, walls and columns, for the renderer to draw.
   const std::vector<Cube>& cubes() const { return cubes_; }
 
  private:

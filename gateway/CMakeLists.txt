@@ -1,5 +1,3 @@
-# The gateway: WebSocket for browsers' pages, TLS to the servers. Consul's
-# client is in the server's library.
 add_library(nanommo_gateway_core websocket.cc gateway.cc world_list.cc)
 target_include_directories(nanommo_gateway_core PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(nanommo_gateway_core PUBLIC

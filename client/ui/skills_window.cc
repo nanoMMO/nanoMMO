@@ -24,7 +24,6 @@ namespace {
 constexpr float kRow = 60.0f;
 constexpr float kSlot = 48.0f;
 
-// A small brass box with the key the skill's on, as the bar writes it.
 void DrawKey(ImDrawList* draw, ImVec2 right_middle, const std::string& key) {
   ImFont* font = GetFonts().bold;
   const float size = Ui(13.0f);
@@ -100,7 +99,6 @@ void SkillsWindow::Build(Hotbar& hotbar, const protocol::World& world) {
     const bool source = dragging && from.slot < 0 && from.skill == skill->id();
     const bool fresh = fresh_.contains(skill->id());
     if (fresh) {
-      // A new one glows from the left, as a picked tab does.
       draw->AddRectFilledMultiColor(
           min, max, Faded(colors::kGold, 0.18f), Faded(colors::kGold, 0.0f),
           Faded(colors::kGold, 0.0f), Faded(colors::kGold, 0.18f));
@@ -116,7 +114,6 @@ void SkillsWindow::Build(Hotbar& hotbar, const protocol::World& world) {
     if (source) {
       DrawDragged(icon.c_str(), color, Ui(54.0f), from.grab);
     }
-    // Its name, and under it what it is, beside the key it's on.
     const std::optional<std::string> key = hotbar.KeyOf(skill->id());
     const float text_x = icon_max.x + Ui(12.0f);
     const float key_room = Ui(48.0f);
@@ -143,8 +140,6 @@ void SkillsWindow::Build(Hotbar& hotbar, const protocol::World& world) {
   for (const skills::Skill* skill : learnt) {
     row_of(skill);
   }
-  // The emotes, which each player knows, and which go on the bar as skills
-  // do.
   if (!hotbar.emotes().empty()) {
     ImGui::SeparatorText(Tr("Emotes"));
     for (const auto& [id, emote] : hotbar.emotes()) {

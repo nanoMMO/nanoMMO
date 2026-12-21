@@ -15,17 +15,13 @@ absl::StatusOr<std::unique_ptr<Window>> Window::Create(const std::string& title,
                                                        int width, int height,
                                                        Visibility visibility) {
   SetTraceLogLevel(LOG_WARNING);
-  // Any size the player drags it to, as the interface follows its height.
   unsigned int flags = FLAG_WINDOW_RESIZABLE;
 #if !defined(__EMSCRIPTEN__) && !defined(__ANDROID__)
-  // High-DPI screens get all their pixels. A browser stays at the page's size,
-  // scaled up, as raylib would draw a high-DPI canvas into a quarter of it, and
-  // on Android raylib's sizes are pixels already.
+  // raylib would draw a high-DPI canvas into a quarter of it.
   flags |= FLAG_WINDOW_HIGHDPI;
 #endif
 #ifdef __ANDROID__
-  // A phone's window is its screen. raylib fits another size into it with
-  // bars beside it, and takes zero to mean the screen's own.
+  // Zero is the screen's own size, which leaves out raylib's bars on a phone.
   width = 0;
   height = 0;
 #endif
@@ -38,11 +34,10 @@ absl::StatusOr<std::unique_ptr<Window>> Window::Create(const std::string& title,
     return absl::UnavailableError("couldn't open the window");
   }
 #ifdef __ANDROID__
-  // raylib's sizes are the screen's pixels here, and the client is told how
-  // many of them make a point, which is the screen's density over 160.
+  // The screen's density over 160.
   SetPixelsPerPoint(GetWindowScaleDPI().y);
 #endif
-  // raylib closes the window on Escape. In a game, Escape closes menus.
+  // raylib closes the window on Escape.
   SetExitKey(KEY_NULL);
   SetTargetFPS(60);
   return absl::WrapUnique(new Window());

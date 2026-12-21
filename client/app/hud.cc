@@ -1,6 +1,4 @@
-// What's drawn over the world in the frame's GUI, under the windows: the
-// names, what's said nearby, the numbers of the fight, the frames, the bars,
-// the hotbar, the compass, the minimap and the map.
+// What's drawn over the world and under the windows.
 
 #include <algorithm>
 #include <cmath>
@@ -41,8 +39,7 @@ void App::Proclaim() {
         session_.world_name(), Proclamation::Tone::kPlace, now);
   }
   const auto you = std::ranges::find_if(renderer_.figures(), &Figure::you);
-  // Our level comes with our name, once a second, and a character we've just
-  // become starts at the level they have.
+  // A character we've just become starts at the level they have.
   if (you != renderer_.figures().end() && you->level > 0) {
     if (you->id != level_of_) {
       level_of_ = you->id;
@@ -97,21 +94,15 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
                 layout.compass);
   }
   Proclaim();
-  // A touch screen has you in the top left, and a computer beside the hotbar,
-  // below, once it's drawn.
   if (layout.touch &&
       player_frame_.Draw(renderer_.figures(), world, layout.player_frame.min)) {
     windows_.character.Toggle();
   }
-  // A touch screen has no Escape, so a tap on the target's frame lets go of
-  // it.
   if (target_frame_.Draw(renderer_.figures(), target_, target_player_,
                          layout.target_frame.min) &&
       layout.touch) {
     LetGo();
   }
-  // In Campus Martius on a computer, a boss's bar goes under the board, where
-  // it would go elsewhere. On a touch screen the board's at the top.
   float bar = 0.0f;
   if (now_.board) {
     bar = DrawBattleBoard(world.battle(), content_, layout.board);
@@ -120,21 +111,16 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
     DrawBossBar(*boss, content_.monsters, layout.boss_bar,
                 layout.touch ? 0.0f : bar);
   }
-  // A skill learnt, from a trainer or of the player's design, opens the
-  // window that has it, to drag onto the bar.
   if (const std::vector<uint32_t> fresh = hotbar_.Know(world); !fresh.empty()) {
     windows_.skills.Open(fresh);
   }
   windows_.skills.Build(hotbar_, world);
-  // Along the bottom on a computer, and round the attack button on a touch
-  // screen.
   if (const std::optional<uint32_t> skill =
           layout.touch ? hotbar_.BuildArcs(renderer_.figures(), world, target_,
                                            target_player_, layout.controls)
                        : hotbar_.Build(renderer_.figures(), world, target_,
                                        target_player_, layout.hotbar)) {
     protocol::Input use = sent_;
-    // An emote on the bar strikes it, where it stands.
     if (const uint32_t emote = EmoteOf(*skill); emote != 0) {
       use.set_emote(emote);
     } else {
@@ -151,8 +137,7 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
     windows_.character.Toggle();
   }
   LandMap& land_map = windows_.land_map;
-  // A land can keep its map to itself, as Campus Martius does in its lobbies
-  // and on its field.
+  // A land can keep its map to itself, as Campus Martius does.
   const bool mapped = Lands()[land_].minimap;
   const bool minimap = mapped && settings_.ui.minimap;
   if (minimap &&
@@ -164,11 +149,8 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
                            now_.standards)) {
     windows_.map_open = !windows_.map_open;
   }
-  // Without the minimap, what goes under it goes up into the corner.
   const float under = minimap ? land_map.minimap_bottom() : 0.0f;
   const float right = layout.minimap.max.x - Ui(6.0f);
-  // A touch screen has room for the first quest, under the buttons, while the
-  // chat's closed.
   if (!layout.touch) {
     if (DrawQuestTracker(content_, connection.quests(), {right, under},
                          false)) {
@@ -179,7 +161,6 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
                               true)) {
     windows_.quest_log.Open();
   }
-  // Tab shows the map for as long as it's held, unless M left it open.
   bool map_held = mapped && IsKeyDown(KEY_TAB) && !Typing();
   windows_.map_open = windows_.map_open && mapped;
   if (const std::optional<Place> place = land_map.DrawMap(
@@ -205,8 +186,7 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
 }
 
 std::optional<Vector3> App::Pin() {
-  // A mark clicked in the chat pins its place, and opens the map on it, while
-  // a second click on it takes the pin away.
+  // A second click on a mark takes its pin away.
   if (std::optional<protocol::Mark> clicked = windows_.chat.TakePin()) {
     const bool again =
         pin_ && pin_->SerializeAsString() == clicked->SerializeAsString();
@@ -221,7 +201,7 @@ std::optional<Vector3> App::Pin() {
     return std::nullopt;
   }
   const Vector3 at{pin_->x(), 0.0f, pin_->z()};
-  // Reached, as a walk is.
+  // In meters.
   constexpr float kReached = 4.0f;
   if (const auto you = std::ranges::find_if(renderer_.figures(), &Figure::you);
       you != renderer_.figures().end() &&

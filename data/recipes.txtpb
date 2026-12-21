@@ -1,13 +1,7 @@
 # proto-file: common/content/recipes.proto
 # proto-message: nanommo.recipes.Recipes
 
-# Items, by id: 1 the Sword, 2 the Health Potion, 3 the Bone, 6 the Ash
-# Blade, 7 the Ash Buckler, 10 the Plain Shoes, 11 the Leather Boots, 12 the
-# Bone Buckler, 13 the Bone Sword, 14 the Minor Health Potion, 15 the Greater
-# Health Potion, 16 the Strength Potion, 17 the Fishing Rod, 18 the Minnow, 20
-# the Golden Eel, 21 the Ember Eel, 22 the Pale Eel, 23 the Greatsword, 24 the
-# Spear, 25 the Battle Axe, 26 the War Hammer, 27 the Crystal Staff, 28 the
-# Sabre, 29 the Halberd, 30 the Morning Star.
+# The ids are in items.txtpb.
 
 recipes {
   id: 1

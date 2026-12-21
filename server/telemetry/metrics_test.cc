@@ -7,7 +7,6 @@
 #include "prometheus/text_serializer.h"
 
 namespace {
-
 std::string Scrape(const nanommo::Metrics& metrics) {
   return prometheus::TextSerializer().Serialize(metrics.registry()->Collect());
 }
@@ -76,7 +75,6 @@ TEST(Metrics, KeepsTheBroadcastsTimeAndTheDeltasPartOfIt) {
 
 TEST(Metrics, CountsThePlayersDroppedByWhy) {
   nanommo::Metrics metrics;
-  // Both are there before anyone's dropped, at zero.
   const std::string before = Scrape(metrics);
   EXPECT_TRUE(Has(before, R"(nanommo_players_dropped_total{why="lease"} 0)"));
   EXPECT_TRUE(Has(before, R"(nanommo_players_dropped_total{why="trade"} 0)"));
@@ -105,7 +103,6 @@ TEST(Metrics, PutsEachClientsWorldInItsBucket) {
 
 TEST(Metrics, CountsThePiecesByHowTheyWent) {
   nanommo::Metrics metrics;
-  // Each is there before a world's gone, at zero.
   const std::string before = Scrape(metrics);
   EXPECT_TRUE(Has(before, R"(nanommo_world_pieces_total{how="held"} 0)"));
   metrics.AddPieces(250, 17, 0);
@@ -120,7 +117,6 @@ TEST(Metrics, CountsThePiecesByHowTheyWent) {
 TEST(Metrics, CountsCampusMartiussKillsAndCapturesByFaction) {
   nanommo::Metrics metrics;
   metrics.CountFactions({"Concordia", "Fortuna"});
-  // Each faction is there before it's killed or taken anything, at zero.
   const std::string before = Scrape(metrics);
   EXPECT_TRUE(
       Has(before, R"(nanommo_battle_kills_total{faction="Fortuna"} 0)"));
@@ -176,14 +172,12 @@ TEST(LoginMetrics, PutsEachRequestInItsBucketByWhatCameOfIt) {
   EXPECT_TRUE(
       Has(text,
           R"(nanommo_login_duration_seconds_bucket{result="ok",le="0.1"} 1)"));
-  // Seven seconds is past the five a player waits.
   EXPECT_TRUE(Has(
       text,
       R"(nanommo_login_duration_seconds_bucket{result="failed",le="5"} 0)"));
   EXPECT_TRUE(Has(
       text,
       R"(nanommo_login_duration_seconds_bucket{result="failed",le="10"} 1)"));
-  // Nobody's been refused yet, which is there as none.
   EXPECT_TRUE(
       Has(text, R"(nanommo_login_duration_seconds_count{result="refused"} 0)"));
 }

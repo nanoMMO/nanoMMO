@@ -279,7 +279,6 @@ uint32_t Copies::For(int land, uint32_t id) {
   SpawnMonsters(copy.world, land, content_->monsters);
   SpawnNpcs(copy.world, land, content_->npcs);
   LightFires(copy.world, land, content_->world);
-  // Where the factions fight, the field has its standards.
   if (Lands()[land].battle) {
     copy.world.ResetField();
   }
@@ -313,11 +312,9 @@ uint32_t Copies::Lobby(uint32_t faction) {
 }
 
 void Copies::Travel() {
-  // A new copy goes into the map as we go through it, which std::map allows,
-  // and the players who arrive in it are out of its gate.
+  // A new copy can join the map as we go, and players land outside its gate.
   for (auto& [from, copy] : copies_) {
-    // Leaving changes the map we go through, so first we note who's going,
-    // and through which gate.
+    // Leaving changes the map we go through.
     std::vector<std::pair<uint32_t, const Gate*>> travellers;
     for (const auto& [id, player] : copy.world.players()) {
       for (const Gate& gate : Gates()) {

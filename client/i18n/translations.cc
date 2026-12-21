@@ -27,9 +27,7 @@ namespace nanommo {
 
 namespace {
 
-// Works out a Plural-Forms expression for a count, reading it as it goes, from
-// the loosest of C's operators to the tightest. One it can't read, or that
-// divides by nothing, isn't ok.
+// Works out a Plural-Forms expression, from the loosest operator inward.
 class Expression {
  public:
   Expression(std::string_view text, uint64_t n) : text_(text), n_(n) {}
@@ -44,11 +42,9 @@ class Expression {
   }
 
  private:
-  // Expressions inside expressions, in brackets or after a ?, deeper than any
-  // language's rule goes, and nowhere near deep enough to run out of stack.
+  // Deeper than a language's rule goes, and far from running out of stack.
   static constexpr int kDeepest = 32;
 
-  // condition ? then : otherwise, which goes to the right.
   uint64_t Ternary() {
     if (depth_ == kDeepest) {
       ok_ = false;
@@ -128,7 +124,6 @@ class Expression {
     return value;
   }
 
-  // n, a number, or an expression in brackets.
   uint64_t Primary() {
     if (Take("(")) {
       const uint64_t value = Ternary();
@@ -173,8 +168,7 @@ class Expression {
   bool ok_ = true;
 };
 
-// What a PO file says of one string: its context, its English, and its
-// English plural, with a translation for each form, or one.
+// With a translation for each plural form, or one.
 struct Entry {
   std::string context;
   std::string id;
@@ -183,7 +177,6 @@ struct Entry {
   bool fuzzy = false;
 };
 
-// A quoted string, as PO files and C write them, with its escapes.
 absl::StatusOr<std::string> Unquote(std::string_view quoted) {
   if (quoted.size() < 2 || quoted.front() != '"' || quoted.back() != '"') {
     return absl::InvalidArgumentError("expected a string in quotes");
@@ -237,18 +230,14 @@ std::string_view Trimmed(std::string_view line) {
   return line;
 }
 
-// The file's entries in order, header first, as keyword lines with quoted
-// continuation lines and comments, where "#, fuzzy" alone matters here and
-// obsolete "#~" entries count as comments.
+// Of the comments, "#, fuzzy" is the one that counts.
 absl::StatusOr<std::vector<Entry>> ReadEntries(std::string_view po) {
   std::vector<Entry> entries;
   Entry entry;
-  // Whether the entry has its msgctxt or its msgid yet, and its msgid.
   bool started = false;
   bool has_id = false;
   // A "#, fuzzy" for the entry to come.
   bool fuzzy = false;
-  // Where the next line in quotes goes on.
   std::string* last = nullptr;
   const auto finish = [&] {
     if (started) {
@@ -312,7 +301,6 @@ absl::StatusOr<std::vector<Entry>> ReadEntries(std::string_view po) {
     if (!text.ok()) {
       return error(text.status().message());
     }
-    // A new entry starts at its context, or at its English.
     if ((keyword == "msgctxt" || keyword == "msgid") && complete) {
       finish();
     }
@@ -363,8 +351,7 @@ absl::StatusOr<std::vector<Entry>> ReadEntries(std::string_view po) {
   return entries;
 }
 
-// The placeholders a string has, $0 to $9, as absl::Substitute reads them,
-// for whom $$ is a dollar.
+// As absl::Substitute reads them, $0 to $9, for which $$ is a dollar.
 std::bitset<10> Placeholders(std::string_view text) {
   std::bitset<10> found;
   for (std::size_t i = 0; i + 1 < text.size(); ++i) {
@@ -384,7 +371,6 @@ std::string Key(std::string_view context, std::string_view text) {
                          : absl::StrCat(context, "\x04", text);
 }
 
-// A header's field, such as "Plural-Forms", or nothing.
 std::optional<std::string_view> HeaderField(std::string_view header,
                                             std::string_view name) {
   for (std::size_t start = 0; start < header.size();) {
@@ -420,8 +406,7 @@ absl::StatusOr<PluralRule> PluralRule::Parse(std::string_view forms) {
   std::string_view expression = forms.substr(plural + 7);
   expression = Trimmed(expression.substr(0, expression.find(';')));
   rule.plural_ = std::string(expression);
-  // Any count goes round to one of these, as the rules take n % 100 or
-  // n % 10 and no more.
+  // Counts go round to one of these, as the rules take n % 100 or n % 10.
   for (uint64_t n = 0; n < 1000; ++n) {
     const std::optional<uint64_t> form = Expression(expression, n).Evaluate();
     if (!form) {
@@ -450,7 +435,7 @@ absl::StatusOr<Catalog> Catalog::Parse(std::string_view po) {
   }
   Catalog catalog;
   for (const Entry& entry : *entries) {
-    // The header, which is the translation of nothing.
+    // The header is the translation of the empty string.
     if (entry.id.empty() && entry.context.empty()) {
       if (const std::optional<std::string_view> forms =
               HeaderField(entry.strings.front(), "Plural-Forms")) {
@@ -518,8 +503,7 @@ const char* Catalog::Find(std::string_view context, std::string_view one,
 }
 
 std::string Pseudo(std::string_view english) {
-  // Romanian's own marks where it has them, so that the fonts show they've
-  // got them, and another of Latin's elsewhere.
+  // Romanian's own marks where it has them, which tests the fonts.
   static constexpr std::array<std::pair<char, std::string_view>, 20> kMarked = {
       {{'a', "ă"}, {'c', "ç"}, {'e', "é"}, {'i', "î"}, {'n', "ñ"},
        {'o', "ö"}, {'s', "ș"}, {'t', "ț"}, {'u', "ü"}, {'y', "ý"},
@@ -553,8 +537,6 @@ std::string Pseudo(std::string_view english) {
 
 namespace {
 
-// The language in use, and the labels TrLabel has made for it, which ImGui
-// only reads, so each is made once.
 struct InUse {
   std::optional<Catalog> catalog;
   std::map<std::string, std::string, std::less<>> labels;

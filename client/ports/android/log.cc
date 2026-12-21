@@ -10,7 +10,7 @@ namespace nanommo {
 
 namespace {
 
-// A stream's buffer that keeps a line until it ends, and hands it to logcat.
+// Keeps a line until it ends, and hands it to logcat.
 class LogcatBuffer final : public std::streambuf {
  public:
   explicit LogcatBuffer(int priority) : priority_(priority) {}

@@ -9,7 +9,6 @@
 
 namespace nanommo {
 namespace {
-
 std::vector<uint32_t> IdsOf(const IdMap<std::string>& units) {
   std::vector<uint32_t> ids;
   for (const auto& [id, unit] : units) {
@@ -47,7 +46,6 @@ TEST(IdMap, PutsAUnitInPlaceOfOneWithTheSameId) {
   EXPECT_EQ(units.at(5), "new");
   EXPECT_EQ(units.size(), 1U);
 
-  // From a list, as a std::map, in any order, and the first of an id stays.
   const IdMap<std::string> listed = {{3, "three"}, {1, "one"}, {3, "again"}};
   EXPECT_EQ(IdsOf(listed), (std::vector<uint32_t>{1, 3}));
   EXPECT_EQ(listed.at(3), "three");
@@ -66,7 +64,6 @@ TEST(IdMap, KeepsTheOthersInOrderAsUnitsGo) {
 }
 
 TEST(IdMap, ErasesWithATestThatSeesAllUnitsAsTheyWere) {
-  // By whom each was called, as an add goes once its boss has gone.
   IdMap<uint32_t> called_by;
   called_by.insert_or_assign(1, 0);
   called_by.insert_or_assign(2, 1);
@@ -75,8 +72,6 @@ TEST(IdMap, ErasesWithATestThatSeesAllUnitsAsTheyWere) {
   const std::size_t gone = called_by.EraseIf([&](const auto& entry) {
     return entry.second != 0 && !called_by.contains(entry.second);
   });
-  // 4's boss was never there, while 5 still finds 4, which goes in the same
-  // pass.
   EXPECT_EQ(gone, 1U);
   std::vector<uint32_t> ids;
   for (const auto& [id, boss] : called_by) {

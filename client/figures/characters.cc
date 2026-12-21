@@ -22,15 +22,10 @@ namespace nanommo {
 
 namespace {
 
-// The Linen Shirt and the Cloth Trousers of items.txtpb, which a character
-// wears where they have nothing else on.
+// The Linen Shirt and the Cloth Trousers of items.txtpb.
 constexpr uint32_t kPlainShirt = 8;
 constexpr uint32_t kPlainTrousers = 9;
 
-// How someone standing still moves a little, `seconds` into standing, each
-// in their own time from their seed: they breathe, their weight sways from
-// side to side, their arms hang loose, and their head looks about, now and
-// then a little further, in degrees.
 Bend Idling(float seconds, uint32_t seed) {
   const float phase = static_cast<float>(seed % 997) * 0.37f;
   const float t = seconds + phase;
@@ -39,8 +34,6 @@ Bend Idling(float seconds, uint32_t seed) {
   };
   const float breath = wave(0.23f, 0.0f);
   const float sway = 0.6f * wave(0.07f, 1.0f) + 0.4f * wave(0.11f, 2.0f);
-  // A look about of slow waves out of step, which now and then add up to a
-  // glance well to one side.
   const float look = 10.0f * wave(0.05f, 0.5f) + 8.0f * wave(0.083f, 3.1f) +
                      6.0f * wave(0.131f, 4.4f);
   const float nod = 3.0f * wave(0.09f, 2.2f) + 1.5f * breath;
@@ -60,7 +53,6 @@ Bend Idling(float seconds, uint32_t seed) {
   return bend;
 }
 
-// The bend scaled down towards none, by a share from 0 to 1.
 Bend Partly(const Bend& bend, float share) {
   Bend part = bend;
   for (Quaternion& turn : part.turns) {
@@ -76,21 +68,16 @@ Bend Partly(const Bend& bend, float share) {
 constexpr std::string_view kRightHand = "RightHand";
 constexpr std::string_view kLeftHand = "LeftHand";
 
-// The middle of the fist, from the wrist: along the fingers, and a little
-// towards the palm, in metres.
+// In meters from the wrist.
 constexpr Vector3 kFist = {-0.06f, -0.01f, 0.0f};
 
-// The light a blow's flash gives off at its brightest, on top of the sun's,
-// and a copy left behind's: enough to bloom.
 constexpr float kFlash = 2.5f;
 constexpr float kGhostGlow = 1.5f;
 
-// How much of a polearm or a staff the bag's picture shows, from its top, in
-// metres.
+// In meters from the top of a polearm or a staff, in the bag's picture.
 constexpr float kShownOfLong = 1.3f;
 
-// raylib samples glTF clips 60 times a second, and the last frame is the
-// first again, so a loop skips it, and the death stops just before it.
+// The last frame of a loop is its first again.
 float FrameAt(const ModelAnimation& clip, float time, bool loops) {
   const int frames = clip.keyframeCount > 1 ? clip.keyframeCount - 1 : 1;
   if (!loops) {
@@ -103,9 +90,6 @@ float GirthOf(const rig::Build& build) {
   return std::max({build.girth(), build.limbs(), build.belly()});
 }
 
-// Parts on the body's bones as thick as the build has it, with the chest and
-// neck scaled by its girth, the belly and hips by its belly, and the arms and
-// legs by its limbs. The head stays as it is.
 std::vector<figures::Part> Thickened(std::vector<figures::Part> body,
                                      const rig::Build* build) {
   if (build == nullptr) {
@@ -121,7 +105,6 @@ std::vector<figures::Part> Thickened(std::vector<figures::Part> body,
     float by = trunk ? build->girth() : build->limbs();
     if (round && build->belly() > 0.0f) {
       by = build->belly();
-      // As much rounder, front to back, as it's wider.
       if (part.flatten() > 0.0f) {
         part.set_flatten(std::min(1.0f, part.flatten() * std::sqrt(by)));
       }
@@ -139,7 +122,6 @@ std::vector<figures::Part> Thickened(std::vector<figures::Part> body,
   return body;
 }
 
-// The figures' body, as thick as the build has it.
 std::vector<figures::Part> BodyOf(const figures::Figures& figures,
                                   const rig::Build* build) {
   return Thickened(Unfold(figures.body()), build);
@@ -154,7 +136,6 @@ Characters::Characters(const rig::Rig& rig, Shader shader,
     : figures_(figures),
       shader_(shader),
       emission_(GetShaderLocation(shader, "emission")) {
-  // The hair keeps out of the thickest body, which clears them all.
   float thickest = 1.0f;
   const rig::Build* thick = nullptr;
   for (const rig::Build& build : rig.builds()) {
@@ -164,7 +145,6 @@ Characters::Characters(const rig::Rig& rig, Shader shader,
     }
   }
   const std::vector<figures::Part> hair_body = BodyOf(figures, thick);
-  // The rig as it is, without a build.
   builds_by_id_ = rig.builds_by_id();
   for (int build = 0; build < std::max(rig.builds_size(), 1); ++build) {
     const std::vector<rig::Joint> joints = Skeleton(rig, build);
@@ -175,7 +155,7 @@ Characters::Characters(const rig::Rig& rig, Shader shader,
     if (build < rig.builds_size()) {
       character.build = rig.builds(build);
     }
-    // The body first, which the death keeps out of the ground.
+    // The body comes first, which the death keeps out of the ground.
     Dress(character, figures,
           BodyOf(figures,
                  build < rig.builds_size() ? &rig.builds(build) : nullptr),
@@ -186,8 +166,6 @@ Characters::Characters(const rig::Rig& rig, Shader shader,
       Unload(character);
       return;
     }
-    // A player's swing is a skill, with a move of its own, so it stands
-    // without one.
     character.clip_for = {0, 1, 2, 0, 3};
     Ready(character, rig, shader);
     characters_.push_back(character);
@@ -202,7 +180,6 @@ Characters::Characters(const rig::Rig& rig, const monsters::Body& body,
     return;
   }
   Character character{.model = RigModel(joints), .tinted = true};
-  // The body first, which the death keeps out of the ground, as a person's.
   const std::vector<figures::Part> parts = Unfold(body.parts());
   nanommo::Dress(character.model, parts, 1.0f);
   character.dressed = true;
@@ -212,7 +189,6 @@ Characters::Characters(const rig::Rig& rig, const monsters::Body& body,
     Unload(character);
     return;
   }
-  // It strikes with its swing's move, over its stance.
   character.clip_for = {0, 1, 2, 0, 3};
   Ready(character, rig, shader);
   character.scale = height / HeightOf(rig);
@@ -224,7 +200,6 @@ void Characters::Ready(Character& character, const rig::Rig& rig,
   for (int i = 0; i < character.model.materialCount; ++i) {
     character.model.materials[i].shader = shader;
   }
-  // The footsteps are the first two legs', a person's left and right.
   const std::vector<rig::Leg> legs = Legs(rig);
   int left_foot = -1;
   int right_foot = -1;
@@ -265,8 +240,6 @@ void Characters::Dress(Character& character, const figures::Figures& figures,
     if (style.parts().empty() && !style.has_locks()) {
       continue;
     }
-    // Copies of the model, with the hair for their meshes, so they move with
-    // its bones.
     Garment hair{.model = character.model};
     hair.model.meshes = static_cast<Mesh*>(MemAlloc(sizeof(Mesh)));
     hair.model.meshes[0] =
@@ -307,8 +280,6 @@ void Characters::Hold(uint32_t id, const items::Look& look, Shader shader) {
   if (!Forged(look)) {
     return;
   }
-  // A tint makes another item of the same weapon, such as the Ash Blade,
-  // while a flask or a bone has its own colours.
   const bool tinted = look.has_tint() &&
                       (look.has_sword() || look.has_polearm() ||
                        look.has_axe() || look.has_mace() || look.has_staff());
@@ -327,7 +298,6 @@ void Characters::Hold(uint32_t id, const items::Look& look, Shader shader) {
   };
   const Model weapon = upload(ForgeItem(look));
   BoundingBox box = GetModelBoundingBox(weapon);
-  // What glows, a staff's gem, is a model of its own, lit by its glow.
   std::optional<Model> glow;
   if (const std::vector<Face> glowing = ForgeGlow(look); !glowing.empty()) {
     glow = upload(glowing);
@@ -339,22 +309,16 @@ void Characters::Hold(uint32_t id, const items::Look& look, Shader shader) {
   const Matrix sized = MatrixMultiply(
       MatrixTranslate(0.0f, -(box.min.y + look.grip() * height), 0.0f),
       MatrixScale(scale, scale, scale));
-  // The rig's right hand rests with its fingers out to the right, the palm
-  // down and the thumb ahead. The fist holds the blade out past the thumb,
-  // and raises it away from the fingers, which the stance turns down. A
-  // sword leans 20 degrees toward them, and a staff stands upright.
+  // At rest the palm is down, with the fingers right and the thumb ahead.
   const float raise = RaiseOf(look) * DEG2RAD;
   const Matrix along =
       MatrixMultiply(MatrixRotateX(90.0f * DEG2RAD), MatrixRotateY(raise));
   const Matrix in_hand =
       MatrixMultiply(along, MatrixTranslate(kFist.x, kFist.y, kFist.z));
-  // The left hand is the mirror image of the right, with its fingers out to
-  // the left, which raises a blade there the other way.
   const Matrix off_along =
       MatrixMultiply(MatrixRotateX(90.0f * DEG2RAD), MatrixRotateY(-raise));
   const Matrix off_hand =
       MatrixMultiply(off_along, MatrixTranslate(-kFist.x, kFist.y, kFist.z));
-  // The blade runs up the middle of the model, from the grip to the top.
   const float middle_x = (box.min.x + box.max.x) / 2.0f;
   const float middle_z = (box.min.z + box.max.z) / 2.0f;
   if (const auto old = weapons_.find(id); old != weapons_.end()) {
@@ -401,8 +365,6 @@ void Characters::SwingWith(const skills::Skill& skill,
   const auto move_ms = static_cast<float>(move.keys().rbegin()->at_ms());
   const auto hit_ms = static_cast<float>(fight.hit_ms());
   const auto swing_ms = static_cast<float>(fight.swing_ms());
-  // A swing of the weapon lands its blow at its pace of the weapon's, and
-  // another move where it would in the monster's swing.
   float move_hit_ms = move_ms * hit_ms / swing_ms;
   if (skill.effect().weapon() && skill.effect().pace() > 0.0f &&
       weapon.hit_ms() > 0) {
@@ -435,12 +397,9 @@ void Characters::Wear(uint32_t id, const items::Look& look, items::Slot slot) {
   }
   const std::vector<figures::Part> unfolded = Unfold(look.parts());
   for (Character& character : characters_) {
-    // As thick as the body under it, which would hide it on a broader build.
     const std::vector<figures::Part> parts =
         Thickened(unfolded, character.build ? &*character.build : nullptr);
     const float metre = 1.0f / character.scale;
-    // Copies of the model, with the item's parts for meshes, so they move
-    // with its bones.
     Garment garment{
         .model = character.model, .dyed = look.dyed(), .slot = slot};
     garment.model.meshes = static_cast<Mesh*>(MemAlloc(sizeof(Mesh)));
@@ -463,8 +422,6 @@ float Characters::Pace(const Character& character, protocol::Motion motion) {
   const bool running = motion == protocol::MOTION_RUN;
   const float gait = running ? character.run_speed : character.walk_speed;
   const float moves = running ? character.runs_at : character.walks_at;
-  // Its clip covers the gait's speed, times how many of its rig's heights it
-  // stands, while the server moves it as fast as its kind goes.
   if (gait <= 0.0f || moves <= 0.0f) {
     return character.scale;
   }
@@ -479,9 +436,6 @@ Characters::Pose Characters::PoseFor(const Character& character,
   const int index =
       motion >= 0 && motion < std::ssize(character.clip_for) ? motion : 0;
   const ModelAnimation& clip = character.clips[character.clip_for[index]];
-  // Longer legs take longer strides, which slows the steps of something
-  // bigger than its rig, while something faster than its rig's gait steps
-  // quicker.
   if (motion == protocol::MOTION_WALK || motion == protocol::MOTION_RUN) {
     time /= Pace(character, motion);
   }
@@ -495,7 +449,6 @@ std::optional<Gait> Characters::GaitOf(const Figure& figure) const {
   }
   const Character& character = For(figure);
   const ModelAnimation& clip = character.clips[character.clip_for[figure.to]];
-  // As FrameAt plays it, sixty frames a second, and the last is the first.
   const float frames = static_cast<float>(std::max(clip.keyframeCount - 1, 1));
   return Gait{
       .loops = figure.to_time * 60.0f / frames / Pace(character, figure.to),
@@ -503,8 +456,6 @@ std::optional<Gait> Characters::GaitOf(const Figure& figure) const {
 }
 
 const Characters::Character& Characters::For(const Figure& figure) const {
-  // A player who chose their build has it. An NPC looks the same wherever it
-  // stands, so it goes by its kind, and anyone else by their id.
   uint32_t which = figure.npc ? figure.kind : figure.id;
   if (figure.features && figure.features->build) {
     which = *figure.features->build;
@@ -519,7 +470,7 @@ void Characters::PoseAs(const Character& character,
                         const Figure& figure) const {
   const Pose from = PoseFor(character, figure.from, figure.from_time);
   const Pose to = PoseFor(character, figure.to, figure.to_time);
-  // Players share the model's bones, so we pose them right before each draw.
+  // Players share the model's bones, which are posed right before each draw.
   UpdateModelAnimationEx(character.model, *from.clip, from.frame, *to.clip,
                          to.frame, figure.blend);
   const auto move = moves_.find(figure.to_skill);
@@ -528,8 +479,6 @@ void Characters::PoseAs(const Character& character,
     Apply(BendAt(move->second, figure.to_time * 1000.0f), character.joints,
           1.0f / character.scale, model);
   } else if (figure.to == protocol::MOTION_ATTACK && swing_) {
-    // Once a swing, which starts again while it keeps attacking: up to the
-    // move's blow by the swing's, and the rest of it by the rest.
     const Swing& swing = *swing_;
     const float into = std::fmod(figure.to_time * 1000.0f, swing.swing_ms);
     const float at =
@@ -542,8 +491,6 @@ void Characters::PoseAs(const Character& character,
           model);
   } else if (const auto emote = emotes_.find(figure.emote);
              figure.to == protocol::MOTION_IDLE && emote != emotes_.end()) {
-    // A new emote starts the clip again, which times its move from its start,
-    // and its last key holds until the server ends it, unless it loops.
     const skills::Move& move = emote->second.move();
     float ms = figure.to_time * 1000.0f;
     if (emote->second.ending() == skills::Emote::LOOP) {
@@ -561,7 +508,6 @@ void Characters::PoseAs(const Character& character,
           character.joints, 1.0f / character.scale, model);
   } else if (figure.to == protocol::MOTION_IDLE ||
              figure.from == protocol::MOTION_IDLE) {
-    // Standing still, or easing in or out of it, they move a little.
     const bool standing = figure.to == protocol::MOTION_IDLE;
     const float share = standing ? figure.blend : 1.0f - figure.blend;
     const float seconds = standing ? figure.to_time : figure.from_time;
@@ -570,8 +516,6 @@ void Characters::PoseAs(const Character& character,
   }
 }
 
-// Turned, then tipped over towards its lean's way, about its feet, and up
-// off the ground by its lift.
 Matrix Characters::Placed(const Character& character, const Figure& figure) {
   const float scale = character.scale;
   const Vector3 across{std::cos(figure.lean_yaw), 0.0f,
@@ -617,10 +561,8 @@ void Characters::Draw(const Figure& figure, Color color) const {
   const Character& character = For(figure);
   PoseAs(character, figure);
   const Matrix placed = Placed(character, figure);
-  // A blow just landed lights it up.
   const float flash = figure.flash * kFlash;
   SetShaderValue(shader_, emission_, &flash, SHADER_UNIFORM_FLOAT);
-  // Each at the figure's place, its turn and its scale.
   auto draw = [&](Model model, Color tint) {
     model.transform = MatrixMultiply(model.transform, placed);
     DrawModel(model, {0.0f, 0.0f, 0.0f}, 1.0f, tint);
@@ -636,8 +578,6 @@ void Characters::Draw(const Figure& figure, Color color) const {
       draw(hair->second.model, GetColor(features.hair_color));
     }
   }
-  // What it wears has colours of its own, over the figure's, or takes on
-  // the colour it's given.
   bool body = false;
   bool legs = false;
   for (const uint32_t item : figure.wearing) {
@@ -648,8 +588,6 @@ void Characters::Draw(const Figure& figure, Color color) const {
       legs = legs || worn->second.slot == items::SLOT_LEGS;
     }
   }
-  // A player or an NPC with nothing on their body or legs wears a plain shirt
-  // in their colour and plain trousers.
   if (figure.body && character.dressed && !character.tinted) {
     for (const auto& [plain, bare] :
          {std::pair{kPlainShirt, !body}, std::pair{kPlainTrousers, !legs}}) {
@@ -660,7 +598,6 @@ void Characters::Draw(const Figure& figure, Color color) const {
     }
   }
 
-  // A weapon is drawn in the hand, by its bone, held with the grip.
   auto hold = [&](const Weapon& item, int hand, const Matrix& grip) {
     DrawWeapon(item, MatrixMultiply(InHand(character, hand, grip), placed),
                WHITE, true);
@@ -669,7 +606,6 @@ void Characters::Draw(const Figure& figure, Color color) const {
   if (held != weapons_.end() && character.hand >= 0) {
     hold(held->second, character.hand, held->second.grip);
   }
-  // A second weapon, worn in the off hand, is held in the left.
   const Weapon* second = SecondOf(figure);
   if (second != nullptr && character.off_hand >= 0) {
     hold(*second, character.off_hand, second->off_grip);
@@ -678,7 +614,6 @@ void Characters::Draw(const Figure& figure, Color color) const {
   SetShaderValue(shader_, emission_, &kNone, SHADER_UNIFORM_FLOAT);
 }
 
-// The body alone, in the colour, its weapon too, lit so that it glows.
 void Characters::DrawGhost(const Figure& figure, Color color) const {
   const Character& character = For(figure);
   PoseAs(character, figure);
@@ -717,8 +652,6 @@ void Characters::DrawItem(uint32_t item) const {
     const BoundingBox gem = GetModelBoundingBox(*held->second.glow);
     box = {Vector3Min(box.min, gem.min), Vector3Max(box.max, gem.max)};
   }
-  // A long polearm or staff shows its top, its head and the shaft under
-  // it, which would be a thin line drawn whole.
   const float shown = (box.max.y - box.min.y) * held->second.shown;
   const Vector3 middle{(box.min.x + box.max.x) / 2.0f, box.max.y - shown / 2.0f,
                        (box.min.z + box.max.z) / 2.0f};
@@ -739,9 +672,6 @@ void Characters::DrawWeapon(const Weapon& weapon, const Matrix& at, Color color,
   if (!weapon.glow) {
     return;
   }
-  // A gem glows in its colour, past white into the bloom, while a copy left
-  // behind is drawn in its colour alone, and the bag's picture, which has no
-  // bloom to spread the light, draws it lit as the rest.
   Model gem = *weapon.glow;
   gem.transform = at;
   const Shader shader = gem.materials[0].shader;

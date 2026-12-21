@@ -33,13 +33,12 @@
 namespace nanommo {
 namespace {
 
-// The server's tick, 20 a second.
+// The server's tick.
 constexpr std::chrono::milliseconds kTick{50};
 
-// After a long frame, the world catches up a few ticks at once, and no more.
 constexpr int kMostTicksAFrame = 5;
 
-// The NPCs, who don't move, go once a second, as from a server.
+// In ticks, once a second as from a server.
 constexpr int kFullEvery = 20;
 
 constexpr std::size_t kChatLines = 50;
@@ -113,7 +112,7 @@ void LocalConnection::Poll() {
     Tick();
     next_tick_ += kTick;
   }
-  // Too far behind, as after the page was hidden: on from now.
+  // Too far behind, as after the page was hidden.
   if (now >= next_tick_) {
     next_tick_ = now + kTick;
   }
@@ -189,7 +188,6 @@ void LocalConnection::Send(const protocol::Input& input) {
     done.Update(DoFish(world_, kYou, input.fish()));
   }
   if (input.emote() != 0) {
-    // The player is the one player nearby offline.
     const absl::StatusOr<Sentence> struck = world_.Emote(kYou, input.emote());
     if (struck.ok()) {
       Notify(struck->message, protocol::CHANNEL_NEARBY);
@@ -215,7 +213,6 @@ void LocalConnection::Send(const protocol::Input& input) {
     Say(world_.players().at(kYou).name, input.nearby(),
         protocol::CHANNEL_NEARBY);
   }
-  // Offline the bag is the client's own, which needs no check.
   if (input.has_link() && (!input.say().empty() || !input.nearby().empty())) {
     *chat_.back().mutable_item() = input.link();
   }
@@ -267,14 +264,13 @@ void LocalConnection::Tick() {
     Notify(notice.message, notice.channel);
   }
   const Player& you = world_.players().at(kYou);
-  // What happens near us, as a world server shows it.
   for (const Event& event : world_.TakeEvents()) {
     const std::optional<protocol::Event> seen = ForPlayers(event);
     if (seen && Near(CellOf(you.x, you.z), CellOf(event.x, event.z))) {
       events_.push_back(*seen);
     }
   }
-  // A gate takes a player to another land's world, which only a server has.
+  // A gate leads to another land's world, which this client doesn't run.
   const bool in_gate = std::ranges::any_of(Gates(), [this,
                                                      &you](const Gate& gate) {
     return gate.land == land_ && InGate(gate, you.x.metres(), you.z.metres());
@@ -333,17 +329,14 @@ void LocalConnection::Show() {
     }
   }
   world.set_sent(NowMicros());
-  // Our own part goes last, as in a server's datagram.
   const Player& you = world_.players().at(kYou);
   world.MergeFrom(YouIn(kYou, you, kSeed + Lands()[land_].seed, land_,
                         inputs_.acked(kYou)));
   if (full) {
     world.mutable_designs()->insert(you.designs.begin(), you.designs.end());
   }
-  // Offline, the player is the world's game master.
   world.mutable_game_master()->set_invisible(you.unseen);
   world.mutable_game_master()->set_invincible(you.invincible);
-  // The sky the servers would give the land now, with what they've pinned.
   *world.mutable_sky() = SkyAt(land_, UnixMs(), sky_);
   parts_.Add(world);
   shown_ = parts_.world();

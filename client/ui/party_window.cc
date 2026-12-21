@@ -20,8 +20,7 @@ namespace nanommo {
 
 namespace {
 
-// A row, in points at a scale of one, has the name, its level across from it
-// and the health bar after them.
+// In points at a scale of one.
 constexpr float kRow = 22.0f;
 constexpr float kName = 130.0f;
 constexpr float kLevel = 30.0f;
@@ -30,7 +29,6 @@ constexpr float kBarHeight = 10.0f;
 constexpr float kGap = 10.0f;
 constexpr float kText = 15.0f;
 
-// As players' health was over their heads.
 constexpr ImU32 kHealth = IM_COL32(90, 200, 90, 255);
 constexpr ImU32 kHealthDark = IM_COL32(30, 80, 30, 255);
 
@@ -85,7 +83,6 @@ std::optional<protocol::PartyAction> PartyWindow::Build(
     const protocol::Party& party, uint32_t you, Vector2 corner, bool rows) {
   std::optional<protocol::PartyAction> action =
       BuildQuestion(party.invited_by());
-  // You're in your own frame, over it.
   std::vector<const protocol::PartyMember*> others;
   for (const protocol::PartyMember& member : party.members()) {
     if (member.id() != you) {
@@ -144,7 +141,6 @@ std::optional<protocol::PartyAction> PartyWindow::BuildQuestion(
     action.emplace().set_accept(true);
   }
   ImGui::SameLine();
-  // Closing it says no too, so that someone else can ask.
   if (GameButton("Not now", Ui(150.0f)) || !open) {
     action.emplace().set_decline(true);
   }

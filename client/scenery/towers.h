@@ -10,9 +10,7 @@
 
 namespace nanommo {
 
-/// A Campus Martius tower by a base, of stones like a gate's, its base and cap
-/// of the rock given, its shaft in its faction's colours and a pointed stone
-/// on top. Once fallen, a stump with the cap's stones beside it.
+/// A Campus Martius tower in its faction's colors, or its stump once fallen.
 std::vector<Cube> TowerCubes(const Figure& figure, Color rock,
                              float cut = 0.0f);
 

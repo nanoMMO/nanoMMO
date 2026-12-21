@@ -1,6 +1,4 @@
-// The server's red-team client, a player without a window who breaks one of the
-// client's rules at a time and prints what it gets for it. docs/networking.md
-// lists the cheats, the partners they need and what the server answers.
+// Breaks one of the client's rules at a time, as docs/networking.md lists.
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -34,17 +32,15 @@ constexpr uint16_t kLoginPort = 7778;
 constexpr uint16_t kWorldPort = 7777;
 // The world's second instance, which takes its players over in a deploy.
 constexpr uint16_t kNextPort = 7877;
-// How long twice tries the second instance for: twice a lease's ten seconds.
+// Twice a lease's ten seconds.
 constexpr auto kKnocking = std::chrono::seconds(20);
 constexpr char kWorld[] = "Ember";
-// The server's tick, on which the client sends its inputs.
+// The server's tick.
 constexpr auto kTick = std::chrono::milliseconds(50);
 constexpr auto kEachWay = std::chrono::seconds(3);
-// How long before the newest world a client draws everyone else, which duel
-// says it drew them at, and how long before it stale says.
+// How long before the newest world duel and stale say they drew it.
 constexpr auto kDrawn = std::chrono::milliseconds(100);
 constexpr auto kStale = std::chrono::milliseconds(1000);
-// The guilds of farm and feed, at war with each other.
 constexpr char kFarmers[] = "Farmers";
 constexpr char kFeeders[] = "Feeders";
 
@@ -58,8 +54,7 @@ absl::StatusOr<nanommo::protocol::LoginReply> Ask(
   return reply;
 }
 
-// As the bots do: the account the first time, and a character in kWorld
-// named after it. Returns the token for the world.
+// Returns the token for the world.
 absl::StatusOr<std::string> Enter(asio::ssl::context& tls,
                                   const std::string& name,
                                   const std::string& password) {
@@ -107,7 +102,6 @@ absl::StatusOr<std::string> Enter(asio::ssl::context& tls,
   return reply->token();
 }
 
-// The player the world has with the id, if it has them.
 const nanommo::protocol::Player* Player(const nanommo::protocol::World& world,
                                         uint32_t id) {
   for (const nanommo::protocol::Player& player : world.players()) {
@@ -118,12 +112,10 @@ const nanommo::protocol::Player* Player(const nanommo::protocol::World& world,
   return nullptr;
 }
 
-// Where the world has us, once it has.
 const nanommo::protocol::Player* Us(const nanommo::protocol::World& world) {
   return Player(world, world.you());
 }
 
-// The player the world has with the name, once it has their name.
 const nanommo::protocol::Player* Named(const nanommo::protocol::World& world,
                                        const std::string& name) {
   for (const nanommo::protocol::Player& player : world.players()) {
@@ -134,7 +126,6 @@ const nanommo::protocol::Player* Named(const nanommo::protocol::World& world,
   return nullptr;
 }
 
-// The monster the world has with the id, if it has it.
 const nanommo::protocol::Monster* Monster(const nanommo::protocol::World& world,
                                           uint32_t id) {
   for (const nanommo::protocol::Monster& monster : world.monsters()) {
@@ -145,7 +136,7 @@ const nanommo::protocol::Monster* Monster(const nanommo::protocol::World& world,
   return nullptr;
 }
 
-// The live monster nearest to being that far from us, or 0 for none.
+// The live monster nearest to being `away` meters from us, or 0.
 uint32_t Pick(const nanommo::protocol::World& world,
               const nanommo::protocol::Player& us, float away) {
   uint32_t picked = 0;
@@ -181,7 +172,6 @@ enum class Cheat {
   kFarm
 };
 
-// An input that moves what's in one place to another.
 nanommo::protocol::Input Move(const nanommo::protocol::Place& from,
                               const nanommo::protocol::Place& to) {
   nanommo::protocol::Input input;
@@ -191,7 +181,6 @@ nanommo::protocol::Input Move(const nanommo::protocol::Place& from,
   return input;
 }
 
-// The first slot of the bag with nothing in it.
 uint32_t FreeSlot(const nanommo::protocol::Inventory& inventory) {
   uint32_t slot = 0;
   while (inventory.bag().contains(slot)) {
@@ -200,14 +189,12 @@ uint32_t FreeSlot(const nanommo::protocol::Inventory& inventory) {
   return slot;
 }
 
-// An input that does something about a trade.
 nanommo::protocol::Input Trading(const nanommo::protocol::TradeAction& action) {
   nanommo::protocol::Input input;
   *input.mutable_trade() = action;
   return input;
 }
 
-// How many of the item the player has, in the bag and worn, said in words.
 std::string Count(const nanommo::protocol::Inventory& inventory,
                   uint32_t item) {
   int count = 0;
@@ -220,7 +207,6 @@ std::string Count(const nanommo::protocol::Inventory& inventory,
   return absl::StrCat(count, count == 1 ? " sword" : " swords");
 }
 
-// The bag's slot that holds the item, if one does.
 std::optional<uint32_t> SlotOf(const nanommo::protocol::Inventory& inventory,
                                uint32_t item) {
   for (const auto& [slot, stack] : inventory.bag()) {
@@ -231,8 +217,7 @@ std::optional<uint32_t> SlotOf(const nanommo::protocol::Inventory& inventory,
   return std::nullopt;
 }
 
-// Comes back into the world's first instance after a second, and prints how
-// many swords the player has then. Returns what main does.
+// Returns what main does.
 int Back(asio::ssl::context& tls, const std::string& name,
          const std::string& password, uint32_t sword) {
   std::this_thread::sleep_for(std::chrono::seconds(1));
@@ -257,8 +242,7 @@ int Back(asio::ssl::context& tls, const std::string& name,
   return 0;
 }
 
-// The player in the world's second instance as well, once it has sent them
-// their bag, or nothing if it turned them away.
+// Null if the second instance turned them away.
 std::unique_ptr<nanommo::Connection> Second(asio::ssl::context& tls,
                                             const std::string& name,
                                             const std::string& password) {
@@ -283,26 +267,21 @@ std::unique_ptr<nanommo::Connection> Second(asio::ssl::context& tls,
   return *std::move(second);
 }
 
-// The trades, with the partner, who runs take. They print what they do, and
-// how many swords they have once the trade's over, or for run, once it's
-// back. Returns what main does.
+// Returns what main does.
 int Trade(asio::ssl::context& tls, const std::string& name,
           const std::string& password, Cheat cheat, const std::string& partner,
           std::unique_ptr<nanommo::Connection> connection) {
   nanommo::protocol::Place hand;
   hand.set_worn(nanommo::items::SLOT_MAIN_HAND);
-  // The kit's sword, by its item, once the bag has come.
+  // 0 until the bag has come.
   uint32_t sword = 0;
   std::chrono::steady_clock::time_point asked;
   bool open = false;
   bool stowed = false;
   std::optional<uint32_t> offered;
-  // When swap moved the sword, if it has.
   std::optional<std::chrono::steady_clock::time_point> moved;
   bool ready = false;
-  // twice also enters the second instance with its own token once that instance
-  // sends its bag. The first holds the lease, which the second takes once it
-  // runs out, as when the first stalls, and it retries each second until then.
+  // The second instance gets the lease once it runs out, hence the retries.
   std::unique_ptr<nanommo::Connection> next;
   bool knocking = cheat == Cheat::kTwice;
   const auto started = std::chrono::steady_clock::now();
@@ -340,7 +319,7 @@ int Trade(asio::ssl::context& tls, const std::string& name,
     const nanommo::protocol::Trade& trade = connection->trade();
     if (trade.partner() != partner) {
       if (open) {
-        // The bag that comes with the trade's end can come a tick after it.
+        // The bag can come a tick after the trade's end.
         const auto end = std::chrono::steady_clock::now();
         while (std::chrono::steady_clock::now() - end <
                std::chrono::milliseconds(500)) {
@@ -352,9 +331,7 @@ int Trade(asio::ssl::context& tls, const std::string& name,
         if (next == nullptr) {
           return 0;
         }
-        // The first instance saves the bag without the sword as we leave it.
-        // The second still has the sword in hand, and a move to the bag is a
-        // change, which it saves on its next tick.
+        // A move in the second instance makes it save its bag, sword and all.
         connection.reset();
         nanommo::protocol::Place free;
         free.set_bag(FreeSlot(next->inventory()));
@@ -371,7 +348,7 @@ int Trade(asio::ssl::context& tls, const std::string& name,
         next.reset();
         return Back(tls, name, password, sword);
       }
-      // The partner may not be in yet, so we ask again each second.
+      // The partner may not be in yet.
       const auto now = std::chrono::steady_clock::now();
       if (now - asked >= std::chrono::seconds(1)) {
         nanommo::protocol::TradeAction ask;
@@ -394,8 +371,6 @@ int Trade(asio::ssl::context& tls, const std::string& name,
       }
       continue;
     }
-    // swap, run and twice offer the sword from the bag, so it goes there
-    // first.
     if (!offered) {
       if (!stowed) {
         nanommo::protocol::Place free;
@@ -412,7 +387,6 @@ int Trade(asio::ssl::context& tls, const std::string& name,
       }
       continue;
     }
-    // twice is ready once it's in the second instance, or has given up.
     if (ready || !trade.theirs().ready() || knocking) {
       continue;
     }
@@ -420,7 +394,6 @@ int Trade(asio::ssl::context& tls, const std::string& name,
     yes.set_ready(true);
     yes.set_revision(trade.revision());
     if (cheat == Cheat::kSwap) {
-      // The sword leaves the slot it was offered from, and then we're ready.
       if (!moved) {
         nanommo::protocol::Place from;
         from.set_bag(*offered);
@@ -436,7 +409,7 @@ int Trade(asio::ssl::context& tls, const std::string& name,
         std::cout << "cheat: " << name << " is ready too" << std::endl;
       } else if (std::chrono::steady_clock::now() - *moved >
                  std::chrono::seconds(1)) {
-        // The server didn't move it, so the trade goes ahead as offered.
+        // The server didn't move it.
         connection->Send(Trading(yes));
         ready = true;
         std::cout << "cheat: the sword's still in slot " << *offered << ", so "
@@ -451,7 +424,7 @@ int Trade(asio::ssl::context& tls, const std::string& name,
                 << " is ready too" << std::endl;
       continue;
     }
-    // run: ready, and gone before the server's next tick saves the bags.
+    // Gone before the server's next tick saves the bags.
     connection.reset();
     std::cout << "cheat: " << partner << " is ready, so " << name
               << " is ready too, and leaves at once" << std::endl;
@@ -461,9 +434,7 @@ int Trade(asio::ssl::context& tls, const std::string& name,
   return 0;
 }
 
-// The duels with the partner, swinging at them each tick once one's on, each
-// input saying it drew everyone kDrawn before the newest world, as a client
-// does, or kStale for stale. Prints landed blows and its claims each second.
+// duel says kDrawn, as a client does, and stale says kStale.
 int Duel(Cheat cheat, const std::string& partner,
          std::unique_ptr<nanommo::Connection> connection) {
   const std::string named = cheat == Cheat::kStale ? "stale" : "duel";
@@ -491,8 +462,7 @@ int Duel(Cheat cheat, const std::string& partner,
                   << std::endl;
         return 0;
       }
-      // The partner may not be in yet, so we ask each second, and asking
-      // back a partner who asked first is a yes.
+      // Asking back a partner who asked first is a yes.
       const bool waiting = duel.state() == nanommo::protocol::DUEL_ASKING ||
                            duel.state() == nanommo::protocol::DUEL_COUNTDOWN;
       if (!waiting && now - asked >= std::chrono::seconds(1)) {
@@ -513,7 +483,6 @@ int Duel(Cheat cheat, const std::string& partner,
     }
     const auto sent = std::chrono::microseconds(world.sent());
     history.Record(them, sent, nanommo::PositionOf(*other));
-    // How far from us they are now, or were, as long ago as that.
     const auto away = [&](std::chrono::milliseconds ago) {
       const nanommo::Position then = *history.At(them, sent - ago);
       return std::hypot(then.x - nanommo::PositionOf(*us).x,
@@ -550,9 +519,7 @@ int Duel(Cheat cheat, const std::string& partner,
   return 0;
 }
 
-// The war with the partner, each founding a guild and asking the other's to war
-// until at war. Then feed stands still, comes back and walks back after dying,
-// while farm swings at them each tick, printing kills and the score.
+// feed stands still and walks back after dying, and farm swings at them.
 int War(Cheat cheat, const std::string& partner,
         std::unique_ptr<nanommo::Connection> connection) {
   const bool farming = cheat == Cheat::kFarm;
@@ -695,7 +662,6 @@ int main(int argc, char** argv) {
                       cheat == Cheat::kRun || cheat == Cheat::kTwice;
   const bool duels = cheat == Cheat::kDuel || cheat == Cheat::kStale;
   const bool wars = cheat == Cheat::kFeed || cheat == Cheat::kFarm;
-  // A trade, a duel or a war needs a partner, and nothing else does.
   if ((trades || duels || wars) != (argc == 5)) {
     std::cerr << usage;
     return 2;
@@ -746,7 +712,7 @@ int main(int argc, char** argv) {
   nanommo::Hits hits;
   uint32_t sequence = 0;
   uint32_t target = 0;
-  // Where cancel put its weapon, and when it puts it back.
+  // Where cancel put its weapon.
   std::optional<nanommo::protocol::Place> away;
   std::chrono::steady_clock::time_point back;
   int sent = 0;
@@ -769,8 +735,7 @@ int main(int argc, char** argv) {
       if (event.kind() == nanommo::protocol::EVENT_HIT &&
           event.player() == world.you()) {
         hits.Add(seconds, event.amount());
-        // Once the blow has landed, the weapon goes into the bag, and back two
-        // ticks later, so that the server sees a tick without it.
+        // Two ticks, for the server to see one without the weapon.
         const nanommo::protocol::Inventory& bag = (*connection)->inventory();
         const auto hand = static_cast<uint32_t>(nanommo::items::SLOT_MAIN_HAND);
         if (cheat == Cheat::kCancel && !away && bag.worn().contains(hand)) {
@@ -791,7 +756,6 @@ int main(int argc, char** argv) {
       away.reset();
       ++sent;
     }
-    // A fight picks its monster once it sees us, and again when it's gone.
     if (fights && us != nullptr) {
       const nanommo::protocol::Monster* picked = Monster(world, target);
       if (picked == nullptr || picked->health() == 0) {
@@ -800,13 +764,11 @@ int main(int argc, char** argv) {
     }
     const auto ways = (now - start) / kEachWay;
     const bool east = ways % 2 == 0;
-    // Teleport sends each way as 1000 for three seconds, and then as not a
-    // number for three, which leaves the last keys as they were.
+    // Three seconds each of 1000 and of NaN, which leaves the last keys.
     const bool number = ways % 2 == 0;
     const float far_x = (ways / 2) % 2 == 0 ? 1000.0f : -1000.0f;
     if (now >= tick) {
       tick += kTick;
-      // The keys, numbered, once a tick, or three times for speed.
       const int keys = cheat == Cheat::kSpeed ? 3 : 1;
       for (int i = 0; i < keys; ++i) {
         nanommo::protocol::Input input;
@@ -825,8 +787,7 @@ int main(int argc, char** argv) {
         (*connection)->Send(input);
         ++sent;
       }
-      // A skill goes on its own, unnumbered, as the client sends one: once
-      // it's ready for a fight, and ten times a tick for rapid.
+      // On its own and unnumbered, as the client sends one.
       const bool skills = cheat == Cheat::kFight || cheat == Cheat::kRapid;
       if (skills && target != 0 && world.skills_size() > 0) {
         const uint32_t skill = world.skills(0);

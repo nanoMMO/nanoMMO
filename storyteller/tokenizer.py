@@ -6,9 +6,9 @@ PAD = "[PAD]"
 UNK = "[UNK]"
 SPECIALS = [UNK, PAD, EOT]
 
-# A word, or a run of punctuation; whitespace matches neither, so it's dropped.
+# A word or a run of punctuation. Whitespace matches neither, and is dropped.
 PRETOKENIZE = re.compile(r"\w+|[^\w\s]+")
-# The group makes re.split keep the special tokens it splits on.
+# The group keeps the special tokens it splits on.
 SPECIALS_SPLIT = re.compile("(" + "|".join(re.escape(s) for s in SPECIALS) + ")")
 
 
@@ -22,7 +22,7 @@ def build_vocab(paths, size, min_count=2):
         with open(path, encoding="utf-8") as f:
             for line in f:
                 counts.update(pretokenize(line.replace(EOT, " ")))
-    # Most frequent first, and ties in alphabetical order, so the same data gives the same ids.
+    # Ties in alphabetical order, for the same data to give the same ids.
     ranked = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
     words = [word for word, count in ranked if count >= min_count]
     return SPECIALS + words[: size - len(SPECIALS)], counts
@@ -32,7 +32,6 @@ def detokenize(tokens):
     text = " ".join(tokens)
     text = re.sub(r" ([.,!?;:]\S*)", r"\1", text)
     text = re.sub(r"(\w) ' (\w)", r"\1'\2", text)
-    # An opening quote goes against the word after it.
     text = re.sub(r'(^|\s)" ', r'\1"', text)
     return text
 
@@ -73,13 +72,13 @@ class BPETokenizer:
 
         self.merges = [tuple(m) for m in merges]
         self.encoder = bpe.Encoder(self.merges)
-        # Each token's bytes: the 256 single bytes, then, for each merge, its pair's bytes joined.
+        # The 256 single bytes, then the joined bytes of each merge's pair.
         self.token_bytes = [bytes([b]) for b in range(256)]
         for a, b in self.merges:
             self.token_bytes.append(self.token_bytes[a] + self.token_bytes[b])
         self.pad_id = len(self.token_bytes)
         self.eot_id = self.pad_id + 1
-        # Any text is bytes, and each byte is a token, so there's no unknown token.
+        # Each byte is a token, which leaves none unknown.
         self.unk_id = None
         self.id_to_token = [t.decode("utf-8", errors="replace") for t in self.token_bytes] + [PAD, EOT]
 
@@ -104,5 +103,5 @@ class BPETokenizer:
                 pieces.append(self.token_bytes[i])
             elif not skip_special:
                 pieces.append(self.id_to_token[i].encode("utf-8"))
-        # A token can end in the middle of a character, so the joined bytes are decoded at the end.
+        # A token can end in the middle of a character.
         return b"".join(pieces).decode("utf-8", errors="replace")

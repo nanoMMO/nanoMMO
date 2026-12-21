@@ -16,20 +16,15 @@ namespace {
 
 constexpr float kPi = std::numbers::pi_v<float>;
 
-// The alphas that mark a bulb, which the world's shader lights in its own
-// colour and twinkles, a star, which it lights steadily, and needles and
-// bark, which it gives a rim of light, as it does a broad-leaved tree's.
+// The alphas world.frag reads as a bulb, a star and needles.
 constexpr unsigned char kBulb = 250;
 constexpr unsigned char kStarlit = 249;
 constexpr unsigned char kNeedles = 252;
 constexpr unsigned char kBark = 253;
 
-// How tall a fir is whose trunk is as thick as the first fir's, past which a
-// taller one's trunk grows thicker.
+// In meters, past which a taller fir's trunk is thicker too.
 constexpr float kFirstFir = 6.5f;
 
-// A bulb, as eight faces of one colour, whose last bits differ from the next
-// bulb's, which sets it twinkling out of step with it.
 void AddBulb(std::vector<Face>& faces, Vector3 at, float radius, Color color,
              int index) {
   const auto nudge = [](unsigned char channel, int by) {
@@ -54,8 +49,6 @@ void AddBulb(std::vector<Face>& faces, Vector3 at, float radius, Color color,
   }
 }
 
-// A star of five points, `radius` to its points, in the plane of `across`
-// and up, with a ridge from its middle out to each point on both sides.
 void AddStar(std::vector<Face>& faces, Vector3 middle, Vector3 across,
              Vector3 out, float radius, Color color) {
   std::array<Vector3, 10> outline{};
@@ -83,7 +76,6 @@ void AddLights(std::vector<Face>& faces, const world::Lights& lights,
   for (const Dressing::Bough& bough : dressing.boughs) {
     const Vector3 out = Vector3Normalize(
         Vector3Subtract(bough.tip, Vector3Lerp(bough.inside, bough.top, 0.3f)));
-    // The bulbs along the ridge from the top to the tip, in turn.
     for (int b = 0; b < bulbs; ++b) {
       const float along = bulbs > 1 ? 0.9f - 0.4f * static_cast<float>(b) /
                                                  static_cast<float>(bulbs - 1)
@@ -101,7 +93,6 @@ void AddBaubles(std::vector<Face>& faces, const world::Baubles& baubles,
                 const Dressing& dressing) {
   int bauble = 0;
   for (const Dressing::Bough& bough : dressing.boughs) {
-    // A bauble under alternate tips.
     if ((bough.round + bough.tier) % 2 != 0) {
       continue;
     }
@@ -113,7 +104,6 @@ void AddBaubles(std::vector<Face>& faces, const world::Baubles& baubles,
   }
 }
 
-// The presents round the foot, each tied with a ribbon and a bow.
 void AddPresents(std::vector<Face>& faces, const world::Presents& presents,
                  const Dressing& dressing, const Frame& frame, uint32_t seed) {
   const Color ribbon = ColorOf(presents.ribbon());
@@ -149,7 +139,6 @@ Dressing AddFir(std::vector<Face>& faces, const world::Fir& fir,
   const int boughs = static_cast<int>(fir.boughs());
   const float bare = fir.bare() + lift;
   const float height = fir.height() + lift;
-  // How tall each tier is, which the tiers overlap by.
   const float tier =
       (height - bare) / (0.9f * static_cast<float>(tiers) + 0.8f);
   const Color needles = ColorOf(fir.needles(), kNeedles);
@@ -164,15 +153,12 @@ Dressing AddFir(std::vector<Face>& faces, const world::Fir& fir,
   dressing.presents = 0.42f * fir.radius();
   dressing.spread = 0.2f * fir.radius();
   for (int i = 0; i < tiers; ++i) {
-    // Each tier narrower than the one under it, a little higher than the
-    // last overlaps it, and turned half a bough from it.
     const float share = static_cast<float>(i) / static_cast<float>(tiers);
     const float reach = fir.radius() * (1.0f - 0.8f * share);
     const float rim = bare + 0.9f * tier * static_cast<float>(i);
     const float apex = i + 1 == tiers ? height : rim + 1.7f * tier;
     const float turn = kPi / static_cast<float>(boughs) *
                        (static_cast<float>(i % 2) + 0.3f * Roll(seed, i, 0));
-    // The boughs' tips droop, and between them the edge comes in and up.
     std::vector<Vector3> edge;
     for (int k = 0; k < 2 * boughs; ++k) {
       const float angle =
@@ -212,8 +198,6 @@ void AddDecorations(
   for (const world::Decoration& decoration : decorations) {
     switch (decoration.kind_case()) {
       case world::Decoration::kStar: {
-        // Two stars crossed, which shows it from all sides, its lowest
-        // point on the top.
         const float size = decoration.star().size();
         const Color color = ColorOf(decoration.star().color(), kStarlit);
         const Vector3 middle =

@@ -16,7 +16,6 @@
 #include "server/world/world.h"
 
 namespace {
-
 constexpr std::chrono::milliseconds kTick(50);
 
 void RunOneSecond(nanommo::World& world) {
@@ -25,9 +24,6 @@ void RunOneSecond(nanommo::World& world) {
   }
 }
 
-// The test boss has 100 health, a slam all round and a sweep in front, both
-// from 1.5 m, with phases from 100, 60 and 30 health that use the slam, then
-// the sweep with two skeletons, then both with three more. It drops two bones.
 nanommo::MonsterTable Monsters() {
   return *nanommo::ParseMonsters(R"pb(
     kinds {
@@ -99,8 +95,6 @@ nanommo::MonsterTable Monsters() {
 
 nanommo::monsters::Kind Colossus() { return Monsters().kinds.at(1); }
 
-// A blow of ten at the monster the player picked, from up to ten metres,
-// which they can use again as soon as it's over.
 nanommo::SkillTable Smite() {
   return *nanommo::ParseSkills(R"pb(
     skills {
@@ -112,7 +106,6 @@ nanommo::SkillTable Smite() {
   )pb");
 }
 
-// The player smites the monster they picked, so many times over.
 void Smite(nanommo::World& world, uint32_t player, int times = 1) {
   for (int blow = 0; blow < times; ++blow) {
     world.UseSkill(player, 1);
@@ -122,13 +115,11 @@ void Smite(nanommo::World& world, uint32_t player, int times = 1) {
   }
 }
 
-// How many adds the boss has called up, alive or dead.
 std::ptrdiff_t AddsOf(const nanommo::World& world, uint32_t boss) {
   return std::ranges::count(world.monsters() | std::views::values, boss,
                             &nanommo::Monster::called_by);
 }
 
-// The lines the player's heard since the last time, among everyone's.
 std::vector<std::string> Heard(nanommo::World& world, uint32_t player) {
   std::vector<std::string> heard;
   for (const nanommo::Notice& notice : world.TakeNotices()) {
@@ -147,20 +138,17 @@ TEST(World, TheBossChangesPhaseAtItsHealth) {
       nanommo::testing::With(nanommo::testing::Sword(), Smite()));
   world.Join(1, {.x = 4.0f, .skills = {1}});
   const uint32_t id = world.Spawn(nanommo::MonsterOf(Colossus(), 0.0f, 0.0f));
-  // Looked up again when read, as the adds coming in move the monsters.
   const auto colossus = [&]() -> const nanommo::Monster& {
     return world.monsters().at(id);
   };
   world.Pick(1, id);
 
-  // At 70, it's still in its first phase, and at 60, it's in its second.
   Smite(world, 1, 3);
   EXPECT_EQ(colossus().health, 70);
   EXPECT_EQ(colossus().phase, 0u);
   Smite(world, 1);
   EXPECT_EQ(colossus().phase, 1u);
 
-  // There it sweeps, as the second phase has it, though its slam's ready.
   for (int tick = 0; tick < 40 && colossus().motion != nanommo::Motion::kSkill;
        ++tick) {
     world.Step(kTick);
@@ -169,8 +157,6 @@ TEST(World, TheBossChangesPhaseAtItsHealth) {
   EXPECT_EQ(colossus().casting.id(), 2u);
   EXPECT_FALSE(colossus().cooldowns.contains(1));
 
-  // At 30, it's in its third, and once it's dead, it comes back in its
-  // first.
   Smite(world, 1, 3);
   EXPECT_EQ(colossus().phase, 2u);
   Smite(world, 1, 3);
@@ -188,7 +174,6 @@ TEST(World, TheBossFightsWhoHurtItMost) {
   nanommo::World world(
       1, nanommo::Terrain(),
       nanommo::testing::With(nanommo::testing::Sword(), Smite()));
-  // Either side of it, out of its sight, and within its leash.
   world.Join(1, {.x = 4.5f, .skills = {1}});
   world.Join(2, {.x = -4.5f, .skills = {1}});
   const uint32_t id = world.Spawn(nanommo::MonsterOf(Colossus(), 0.0f, 0.0f));
@@ -198,13 +183,11 @@ TEST(World, TheBossFightsWhoHurtItMost) {
   world.Pick(1, id);
   world.Pick(2, id);
 
-  // The second hurt it last, and the first most, so it goes for the first.
   Smite(world, 1, 2);
   Smite(world, 2);
   EXPECT_EQ(colossus().prey, 1u);
   EXPECT_GT(colossus().x, 0.0f);
 
-  // Until the second has hurt it more.
   Smite(world, 2, 2);
   EXPECT_EQ(colossus().threat.at(1), 20);
   EXPECT_EQ(colossus().threat.at(2), 30);
@@ -222,13 +205,10 @@ TEST(World, TheBossGoesHomeWhenNobodysLeft) {
   };
   world.Pick(1, id);
 
-  // Hurt into its second phase, it comes for them.
   Smite(world, 1, 5);
   EXPECT_EQ(colossus().phase, 1u);
   EXPECT_GT(colossus().x, 0.0f);
 
-  // They run past its leash, and it goes home, back at full health, in its
-  // first phase, and it's forgotten them.
   world.SetInput(1, 1.0f, 0.0f, true);
   for (int tick = 0; tick < 100 && !colossus().evading; ++tick) {
     world.Step(kTick);
@@ -238,11 +218,9 @@ TEST(World, TheBossGoesHomeWhenNobodysLeft) {
   EXPECT_EQ(colossus().phase, 0u);
   EXPECT_TRUE(colossus().threat.empty());
 
-  // Nothing hurts it on its way.
   Smite(world, 1);
   EXPECT_EQ(colossus().health, 100);
 
-  // Once it's home, it stays there, as they're still past its leash.
   for (int tick = 0; tick < 100 && colossus().evading; ++tick) {
     world.Step(kTick);
   }
@@ -265,7 +243,6 @@ TEST(World, EachPhaseBringsItsAdds) {
   };
   world.Pick(1, id);
 
-  // Into its second phase, it calls up two skeletons round it.
   Smite(world, 1, 3);
   EXPECT_EQ(AddsOf(world, id), 0);
   Smite(world, 1);
@@ -277,7 +254,6 @@ TEST(World, EachPhaseBringsItsAdds) {
     }
   }
 
-  // Into its third, three more.
   Smite(world, 1, 3);
   EXPECT_EQ(colossus().phase, 2u);
   EXPECT_EQ(AddsOf(world, id), 5);
@@ -296,7 +272,6 @@ TEST(World, TheBossesAddsGoWhenItGoesHome) {
   Smite(world, 1, 7);
   ASSERT_EQ(AddsOf(world, id), 5);
 
-  // Its player runs past its leash, and it goes home without them.
   world.SetInput(1, 1.0f, 0.0f, true);
   for (int tick = 0; tick < 100 && !colossus().evading; ++tick) {
     world.Step(kTick);
@@ -317,7 +292,6 @@ TEST(World, TheBossesAddsFallWithItAndDontComeBack) {
   };
   world.Pick(1, id);
 
-  // They fall as it dies, and lie there while it does.
   Smite(world, 1, 10);
   ASSERT_EQ(colossus().motion, nanommo::Motion::kDead);
   ASSERT_EQ(AddsOf(world, id), 5);
@@ -325,7 +299,6 @@ TEST(World, TheBossesAddsFallWithItAndDontComeBack) {
     EXPECT_EQ(add.motion, nanommo::Motion::kDead);
   }
 
-  // They're gone once it's back, which starts without them.
   for (int second = 0; second < nanommo::World::kRespawnTime.count();
        ++second) {
     RunOneSecond(world);
@@ -341,20 +314,17 @@ TEST(World, EveryoneWhoHelpedGetsALootRoll) {
   world.Join(1, {.name = "alice", .x = 4.5f, .skills = {1}});
   world.Join(2, {.name = "bob", .x = -4.5f, .skills = {1}});
   world.Join(3, {.name = "carol", .z = 4.5f, .skills = {1}});
-  // Near it, and not hitting it.
   world.Join(4, {.name = "dave", .z = -4.5f});
   const uint32_t id = world.Spawn(nanommo::MonsterOf(Colossus(), 0.0f, 0.0f));
   for (const uint32_t player : {1u, 2u, 3u}) {
     world.Pick(player, id);
   }
 
-  // Carol lands the last blow, and alice took the most.
   Smite(world, 1, 4);
   Smite(world, 2, 3);
   Smite(world, 3, 3);
   ASSERT_EQ(world.monsters().at(id).motion, nanommo::Motion::kDead);
 
-  // Each of them gets its experience, and two bones, as each rolls its loot.
   for (const uint32_t player : {1u, 2u, 3u}) {
     const nanommo::Player& helper = world.players().at(player);
     EXPECT_EQ(helper.experience, 500u);
@@ -371,7 +341,6 @@ TEST(World, ALittleHelpIsntEnough) {
   nanommo::World world(
       1, nanommo::Terrain(),
       nanommo::testing::With(nanommo::testing::Gear(), Smite(), Monsters()));
-  // At level 19, a smite takes a hundred.
   world.Join(1,
              {.name = "alice", .x = 4.5f, .experience = 17100, .skills = {1}});
   world.Join(2, {.name = "bob", .x = -4.5f, .skills = {1}});
@@ -386,7 +355,6 @@ TEST(World, ALittleHelpIsntEnough) {
     world.Pick(player, id);
   }
 
-  // Bob takes 4% of its health, carol 5%, and alice the rest.
   Smite(world, 2, 4);
   Smite(world, 3, 5);
   Smite(world, 1, 10);
@@ -395,7 +363,6 @@ TEST(World, ALittleHelpIsntEnough) {
   EXPECT_EQ(colossus().threat.at(2), 40);
   EXPECT_EQ(colossus().threat.at(3), 50);
 
-  // Bob gets nothing, and carol as much as alice.
   EXPECT_EQ(world.players().at(2).experience, 0u);
   EXPECT_EQ(world.players().at(2).inventory.At(nanommo::InBag(1)), nullptr);
   EXPECT_EQ(world.players().at(3).experience, 500u);
@@ -415,14 +382,12 @@ TEST(World, TheLandHearsTheBossFallAndRiseAgain) {
   const uint32_t id = world.Spawn(colossus);
   world.Pick(1, id);
 
-  // Alice takes it all in one blow, and everyone hears.
   Smite(world, 1);
   ASSERT_EQ(world.monsters().at(id).motion, nanommo::Motion::kDead);
   EXPECT_EQ(Heard(world, 2),
             std::vector<std::string>{"The Colossus has fallen to alice. It "
                                      "rises again in 40 seconds."});
 
-  // Thirty seconds before it's back, and as it is.
   for (int second = 0; second < 10; ++second) {
     RunOneSecond(world);
   }
@@ -455,14 +420,11 @@ TEST(World, ABossStandsItsGroundWhereAnotherMonsterIsPushed) {
                                               )pb"),
                                               Monsters()));
   world.Join(1, {.name = "alice", .skills = {1}});
-  // Both within reach of her, so they stand and swing rather than walk.
   const uint32_t colossus =
       world.Spawn(nanommo::MonsterOf(Colossus(), 0.0f, 1.0f));
   const uint32_t skeleton =
       world.Spawn(nanommo::MonsterOf(Monsters().kinds.at(2), 1.0f, 0.0f));
 
-  // The blow lands 100 ms in, on both, and its push plays out over the next
-  // ticks: the skeleton goes a metre further away, and the boss stays put.
   world.UseSkill(1, 1);
   for (int tick = 0; tick < 6; ++tick) {
     world.Step(kTick);
@@ -491,7 +453,6 @@ TEST(World, TheClientsSeeTheBossesPhaseAndHearItsNewsApart) {
   };
   world.Pick(1, id);
 
-  // From one, for its bar, and none for a monster that isn't a boss.
   EXPECT_EQ(nanommo::ToProtocol(id, colossus()).phase(), 1u);
   Smite(world, 1, 4);
   EXPECT_EQ(nanommo::ToProtocol(id, colossus()).phase(), 2u);
@@ -501,7 +462,6 @@ TEST(World, TheClientsSeeTheBossesPhaseAndHearItsNewsApart) {
     }
   }
 
-  // What the land hears comes on a channel of its own.
   world.TakeNotices();
   Smite(world, 1, 6);
   ASSERT_EQ(colossus().motion, nanommo::Motion::kDead);

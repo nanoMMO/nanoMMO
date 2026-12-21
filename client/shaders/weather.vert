@@ -1,7 +1,5 @@
 #version 330
-// A quad's colour is its vertices', and its glow above that rides in the first
-// texture coordinate, letting glows past white bloom. Far off it fades into the
-// fog, or out altogether where it's added onto what's behind.
+// The first texture coordinate has the glow past white.
 
 in vec3 vertexPosition;
 in vec2 vertexTexCoord;

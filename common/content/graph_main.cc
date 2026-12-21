@@ -1,8 +1,4 @@
-// Writes the content as a graph for smollerGraph's sg to serve with its
-// explorer, and lists what a new player can't reach, as in the commands below.
-//
-//   nanommo_graph content content.sg
-//   sg serve content.sg 8474
+// Run nanommo_graph content content.sg, then sg serve content.sg 8474.
 #include <iostream>
 #include <string>
 #include <vector>
@@ -46,7 +42,5 @@ int main(int argc, char** argv) {
   lines->insert(lines->end(), cycles->begin(), cycles->end());
   for (const std::string& line : *lines) std::cout << line << '\n';
   graph.Flush();
-  // Something out of reach, or that goes round, is an error, so a script can
-  // tell.
   return lines->empty() ? 0 : 1;
 }

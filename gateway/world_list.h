@@ -16,23 +16,20 @@
 
 namespace nanommo {
 
-/// A world instance, by the host and port players reach it at, and its own
-/// address, where the gateway connects to it.
 struct ListedWorld {
   std::string public_host;
   uint16_t port = 0;
   std::string address;
 };
 
-/// The worlds Consul lists, which the gateway may connect pages to. A thread
-/// asks Consul once a second, and the list is read and changed on the gateway's
-/// io_context thread alone, which keeps page routes off Consul.
+/// The worlds that pages may reach, from Consul once a second, on its own
+/// thread. The list belongs to the io_context's thread.
 class WorldList {
  public:
   using Clock = std::chrono::steady_clock;
   using Fetch = std::function<absl::StatusOr<std::vector<ListedWorld>>()>;
 
-  /// A list this old says nothing about now, so every world is refused.
+  /// A list this old refuses all worlds.
   static constexpr std::chrono::seconds kStale{10};
 
   WorldList(asio::io_context& io, Fetch fetch);
@@ -43,16 +40,13 @@ class WorldList {
   /// Destroy it once the io_context has stopped.
   ~WorldList();
 
-  /// Asks for the list now, and every second after.
   void Start();
 
-  /// A list that came back at the time, on the io_context's thread. An
-  /// error keeps the list from before, which grows stale.
+  /// On the io_context's thread. An error keeps the list from before.
   void Take(absl::StatusOr<std::vector<ListedWorld>> worlds,
             Clock::time_point at);
 
-  /// The world's own address: NotFound when it isn't on the list, and
-  /// Unavailable when there's no list newer than kStale.
+  /// NotFound when it isn't listed, and Unavailable for a stale list.
   absl::StatusOr<std::string> Find(std::string_view public_host, uint16_t port,
                                    Clock::time_point now) const;
 

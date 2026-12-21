@@ -24,7 +24,7 @@ constexpr float kMargin = 12.0f;
 constexpr float kHeight = 44.0f;
 constexpr float kPadding = 14.0f;
 
-// The character's bytes in UTF-8, on the end of the text.
+// In UTF-8.
 void Append(std::string& text, char32_t character) {
   const auto byte = [](char32_t bits) { return static_cast<char>(bits); };
   if (character < 0x80) {
@@ -50,7 +50,6 @@ TextBar::Keyboard TextBar::Update(TextFields& fields,
                                   std::optional<Vector2> lifted, Box box,
                                   std::u32string_view typed) {
   Keyboard keyboard = Keyboard::kStay;
-  // A field that's gone, with its window, takes the bar with it.
   if (field_ && std::ranges::find(fields.shown(), *field_, &ShownField::id) ==
                     fields.shown().end()) {
     Close();
@@ -114,7 +113,7 @@ void TextBar::Close() {
 }
 
 void TextBar::Erase() {
-  // The bytes after a character's first all start with the bits 10.
+  // The bytes after a UTF-8 character's first all start with the bits 10.
   while (!text_.empty() &&
          (static_cast<unsigned char>(text_.back()) & 0xC0) == 0x80) {
     text_.pop_back();
@@ -141,7 +140,6 @@ void DrawTextBar(const TextBar& bar, Box box, float time) {
   draw->AddRectFilled(min, max, Faded(colors::kNight, 0.96f), Ui(2.0f));
   draw->AddRect(min, max, Faded(colors::kBrass, 0.9f), Ui(2.0f), 0, Ui(1.5f));
 
-  // A password shows as a star for each of its characters.
   std::string shown = bar.text();
   if (bar.password()) {
     const auto characters = std::ranges::count_if(
@@ -153,12 +151,11 @@ void DrawTextBar(const TextBar& bar, Box box, float time) {
   const ImVec2 size = ImGui::CalcTextSize(words.c_str());
   const float left = min.x + Ui(kPadding);
   const float right = max.x - Ui(kPadding);
-  // A line longer than the bar shows its end, where the typing is.
+  // A line longer than the bar shows its end.
   const float x = hint ? left : std::min(left, right - size.x);
   const float y = (min.y + max.y - size.y) / 2.0f;
   draw->PushClipRect({left - Ui(4.0f), min.y}, {right + Ui(3.0f), max.y}, true);
   draw->AddText({x, y}, hint ? colors::kMuted : colors::kPaper, words.c_str());
-  // The caret, after the text, and before a hint.
   const float caret = hint ? left - Ui(3.0f) : x + size.x + Ui(1.0f);
   if (std::fmod(time, 1.0f) < 0.5f) {
     draw->AddLine({caret, y}, {caret, y + size.y}, colors::kPaper, Ui(1.5f));

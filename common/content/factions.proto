@@ -2,17 +2,13 @@ syntax = "proto3";
 
 package nanommo.factions;
 
-// A side a player swears to, at its herald, for good. For now it's a name and
-// a colour by its players' names, and nothing in a fight: anyone can be
-// friends with anyone.
 message Faction {
-  // From one, and a faction keeps its id for good, as each player's is saved
-  // by it.
+  // From one, and kept for good, since players are saved by it.
   uint32 id = 1;
   string name = 2;
-  // As 0xRRGGBBAA, like the NPCs file's: its mark by its players' names.
+  // As 0xRRGGBBAA.
   uint32 color = 3;
-  // Who swears players to it, by their kind's id in the NPCs file.
+  // A kind in the NPCs file.
   uint32 herald = 4;
 }
 

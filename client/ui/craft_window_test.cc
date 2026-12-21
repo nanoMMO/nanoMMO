@@ -5,12 +5,9 @@
 #include "gtest/gtest.h"
 
 namespace {
-
 constexpr uint32_t kSword = 1;
 constexpr uint32_t kBone = 3;
 
-// The game's: the sword and ten bones bind a Bone Sword, in eight seconds,
-// from level 2.
 nanommo::recipes::Recipe Bind() {
   return nanommo::ParseRecipes(R"pb(
            recipes {
@@ -49,7 +46,6 @@ TEST(CraftWindow, MakesWhatTheirLevelAndBagAllow) {
   (*bag.mutable_bag())[0] = Of(kBone, 6);
   (*bag.mutable_bag())[3] = Of(kBone, 5);
   (*bag.mutable_worn())[nanommo::items::SLOT_MAIN_HAND] = Of(kSword);
-  // The sword in hand doesn't count, and one in the bag does.
   EXPECT_FALSE(nanommo::CanMake(Bind(), bag, 2));
   (*bag.mutable_bag())[5] = Of(kSword);
   EXPECT_TRUE(nanommo::CanMake(Bind(), bag, 2));

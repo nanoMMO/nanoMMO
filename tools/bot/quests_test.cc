@@ -8,10 +8,8 @@
 #include "common/content/content.h"
 
 namespace {
-
 using nanommo::Errand;
 
-// Bones by the Gate: the Guard's, for three Skeletons.
 constexpr uint32_t kBones = 1;
 constexpr uint32_t kGuard = 1;
 constexpr uint32_t kSkeleton = 1;
@@ -19,8 +17,6 @@ constexpr uint32_t kAshSkeleton = 2;
 
 nanommo::Content Content() { return *nanommo::ReadContent(NANOMMO_CONTENT); }
 
-// The guard, with an id of its own, at (10, 0), and two Skeletons and an Ash
-// Skeleton around the bot at the middle.
 nanommo::protocol::World Seen() {
   nanommo::protocol::World seen;
   nanommo::protocol::Npc* guard = seen.add_npcs();
@@ -61,7 +57,6 @@ TEST(Quests, GoesForABossNearItFirst) {
   colossus->set_phase(1);
   colossus->set_drawn_z(-50.0f);
 
-  // Before its quest, as players flock to one.
   std::optional<Errand> errand =
       nanommo::NextErrand(Content(), quests, seen, 0.0f, 0.0f);
   ASSERT_TRUE(errand);
@@ -69,7 +64,6 @@ TEST(Quests, GoesForABossNearItFirst) {
   EXPECT_EQ(errand->monster, 9u);
   EXPECT_FLOAT_EQ(errand->z, -50.0f);
 
-  // Not once it's dead, nor from too far.
   colossus->set_motion(nanommo::protocol::MOTION_DEAD);
   EXPECT_EQ(nanommo::NextErrand(Content(), quests, seen, 0.0f, 0.0f)->monster,
             3u);
@@ -87,11 +81,9 @@ TEST(Quests, HuntsTheNearestMonsterItsQuestAsksFor) {
       nanommo::NextErrand(Content(), quests, Seen(), 0.0f, 0.0f);
   ASSERT_TRUE(errand);
   EXPECT_EQ(errand->kind, Errand::Kind::kHunt);
-  // Not the Ash Skeleton, nearer as it is.
   EXPECT_FLOAT_EQ(errand->x, -8.0f);
   EXPECT_EQ(errand->monster, 3u);
 
-  // Another roll takes the next nearest, and one past the last starts over.
   EXPECT_EQ(
       nanommo::NextErrand(Content(), quests, Seen(), 0.0f, 0.0f, 1)->monster,
       1u);
@@ -130,6 +122,5 @@ TEST(Quests, TellsWhenTheMonsterItHuntsIsDead) {
   EXPECT_FALSE(nanommo::Dead(seen, 3));
   seen.mutable_monsters(2)->set_motion(nanommo::protocol::MOTION_DEAD);
   EXPECT_TRUE(nanommo::Dead(seen, 3));
-  // Out of sight isn't dead.
   EXPECT_FALSE(nanommo::Dead(seen, 9));
 }

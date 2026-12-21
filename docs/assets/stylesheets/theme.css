@@ -1,6 +1,4 @@
-/* The docs theme, laid out as GradientHound's docs are (github.com/agent-lab/GradientHound), on Material
-   for MkDocs, in the game's colours (client/ui/theme.h) and fonts (client/assets/fonts, SIL OFL), which
-   docs/theme/hooks.py copies in. Material sizes its lengths in rem, with the root at 20px. */
+/* Lengths are in rem, with Material's root at 20px. */
 
 @font-face {
   font-family: "Alegreya Sans";
@@ -37,7 +35,6 @@
   --docs-radius: 0.4rem;
 }
 
-/* Light. */
 :root,
 [data-md-color-scheme="default"] {
   --docs-ink: #1a0a0c;
@@ -61,7 +58,7 @@
   --docs-title: #4c0b14;
   --docs-shot-shadow: 0 1px 2px rgb(26 10 12 / 0.1), 0 18px 44px -18px rgb(26 10 12 / 0.35);
 
-  /* Code in GitHub's light colours. */
+  /* GitHub's light colors for code. */
   --md-code-fg-color: #1f2328;
   --md-code-hl-keyword-color: #cf222e;
   --md-code-hl-operator-color: #cf222e;
@@ -79,7 +76,6 @@
   --md-code-hl-color--light: rgb(148 18 31 / 0.08);
 }
 
-/* Dark. */
 [data-md-color-scheme="slate"] {
   --docs-ink: #f3e9dc;
   --docs-ink-soft: #e6d8ca;
@@ -102,7 +98,7 @@
   --docs-title: #ffd34d;
   --docs-shot-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 18px 44px -18px rgb(0 0 0 / 0.75);
 
-  /* Code in GitHub's dark colours. */
+  /* GitHub's dark colors for code. */
   --md-code-fg-color: #e6edf3;
   --md-code-hl-keyword-color: #ff7b72;
   --md-code-hl-operator-color: #ff7b72;
@@ -120,8 +116,7 @@
   --md-code-hl-color--light: rgb(255 160 74 / 0.12);
 }
 
-/* The game's interface, the same in both schemes, with its night bar, the flame and crimson of its buttons,
-   each on the hard shadow of a deeper shade, and the brass of its trim. */
+/* The game's interface, the same in both schemes. */
 :root {
   --docs-bar: #0b0507;
   --docs-bar-panel: #1e0e11;
@@ -142,7 +137,6 @@
   --docs-cut: 0.5rem;
 }
 
-/* Material's own names for the same things, in both schemes. */
 [data-md-color-scheme="default"],
 [data-md-color-scheme="slate"] {
   --md-default-bg-color: var(--docs-page);
@@ -277,7 +271,6 @@ body {
   border-bottom-color: var(--docs-flame);
   color: var(--docs-bar-ink);
 }
-/* The API docs and the coverage report are pages of their own, apart from the sections. */
 .docs-sections .docs-elsewhere:first-of-type {
   margin-inline-start: 0.4rem;
   padding-inline-start: 1.6rem;
@@ -298,7 +291,6 @@ body {
   margin-inline-start: auto;
 }
 
-/* The link to the repository, with GitHub's mark, and its name where the header has room. */
 .docs-repo {
   display: flex;
   align-items: center;
@@ -324,8 +316,7 @@ body {
   }
 }
 
-/* The menu, search and theme buttons. The theme's own rule for the palette's checked option (display: block) would
-   otherwise take over after a click and lift the sun or moon to the top of its button. */
+/* Without this, the theme lifts the icon to the top of its button after a click. */
 .md-header__button:not([hidden]),
 .md-option:checked + label.md-header__button:not([hidden]) {
   display: grid;
@@ -489,7 +480,6 @@ body {
   outline: none;
 }
 
-/* The key that opens it (assets/javascripts/search-key.js). */
 .docs-search-key {
   display: none;
 }
@@ -539,8 +529,7 @@ body {
   .md-sidebar--primary {
     width: var(--docs-sidebar-width);
   }
-  /* The text column sits in the middle of the window less the sidebar and as much again on the right, where the
-     page's contents are, and on a narrower window it starts a gutter from the sidebar. */
+  /* The text sits in the middle of the window, or a gutter from the sidebar. */
   .md-content {
     flex: 0 1 auto;
     width: calc(var(--docs-content-width) + 1.2rem);
@@ -576,7 +565,7 @@ body {
   .md-sidebar--primary .md-sidebar__inner {
     padding: 0 0.8rem;
   }
-  /* The theme indents each level of the list and pulls the next one back, and here all levels start at the edge. */
+  /* The theme indents each level of the list, and here they all start at the edge. */
   [dir] .md-nav--primary .md-nav__list {
     padding: 0;
   }
@@ -608,7 +597,6 @@ body {
     color: var(--docs-ink);
   }
 
-  /* A section's name, and the name of a group inside it, small and strong, and not a link. */
   [dir] .md-nav--lifted > .md-nav__list > .md-nav__item--active > .md-nav__link,
   [dir] .md-nav--primary .md-nav__item--section > .md-nav__link {
     margin: 0;
@@ -635,8 +623,7 @@ body {
     margin: 0;
     padding: 0;
   }
-  /* The API docs, the coverage report and the repository, under the section's pages, where the theme shows one
-     section alone. */
+  /* The theme shows one section's pages alone, and these links come under them. */
   .md-nav--lifted > .md-nav__list > .md-nav__item.docs-nav-extra {
     display: block;
   }
@@ -647,7 +634,6 @@ body {
   }
 }
 
-/* The drawer on a phone or a tablet. */
 @media screen and (max-width: 76.2344em) {
   .md-nav--primary,
   .md-nav--primary .md-nav {
@@ -666,7 +652,6 @@ body {
     line-height: 1.8rem;
     color: var(--docs-ink);
   }
-  /* The menu opens under the header, which keeps its place. */
   .md-sidebar--primary {
     height: calc(100% - var(--docs-nav-height));
   }
@@ -796,7 +781,6 @@ body {
   color: var(--docs-link);
 }
 
-/* The opening paragraph carries the page. */
 .md-typeset h1 + p {
   font-size: 1.02rem;
   line-height: 1.55;
@@ -842,7 +826,6 @@ body {
   color: var(--docs-text);
 }
 
-/* Inline code stays quiet, which leaves the links as the one colour in running text. */
 .md-typeset code {
   padding: 0.1em 0.35em;
   border-radius: 0.24rem;
@@ -876,7 +859,6 @@ body {
   color: var(--docs-ink);
 }
 
-/* Tables read as part of the page, with a rule between rows. */
 .md-typeset__scrollwrap {
   margin: 1.2rem 0;
 }
@@ -918,8 +900,7 @@ body {
   box-shadow: none;
 }
 
-/* A block that opens is a bordered box, showing its summary alone until it's opened. The theme draws these as
-   callouts, and colours each kind in rules as long as these. */
+/* The theme draws these as callouts, in rules as specific as these. */
 :root .md-typeset details,
 :root .md-typeset details[class] {
   margin: 1.2rem 0;
@@ -954,7 +935,6 @@ body {
 
 /* ─── Callouts ────────────────────────────────────────────────────────────── */
 
-/* A panel with a bar on the left in the kind's colour, and a title. */
 :root .md-typeset .admonition[class] {
   --docs-aside: var(--docs-note);
   margin: 1.2rem 0;
@@ -1016,7 +996,6 @@ body {
   line-height: 1.65;
   color: var(--md-code-fg-color);
 }
-/* A named block has its name in a plain bar over the code, in the page's type. */
 .md-typeset .highlight span.filename {
   margin: 0;
   padding: 0.44rem 0.8rem;
@@ -1035,7 +1014,6 @@ body {
 .md-typeset .highlight .hll {
   box-shadow: inset 2px 0 0 var(--md-code-hl-color);
 }
-/* The copy button shows when the block is pointed at, or has the focus. */
 .md-typeset .md-code__nav {
   top: 0.3rem;
   right: 0.3rem;
@@ -1088,7 +1066,6 @@ body {
 .md-typeset p:has(> img:only-child) {
   margin-block: 1.6rem;
 }
-/* A click on an image opens it over the page, fitted to the window (javascripts/zoom.js). */
 .md-typeset img:not(:is(.twemoji, .katex, a) img) {
   cursor: zoom-in;
 }
@@ -1183,7 +1160,6 @@ body {
 .docs-home {
   padding-block: 5.2rem 0.8rem;
 }
-/* The game's logo, whose picture has room around its letters for their glow. */
 .md-typeset .docs-home-title {
   margin: 0;
   line-height: 0;
@@ -1197,7 +1173,6 @@ body {
   background: none;
   box-shadow: none;
 }
-/* On the light page the gold is darker, with a shadow that keeps its edges. */
 [data-md-color-scheme="default"] .md-typeset .docs-home-title img {
   filter: brightness(0.8) drop-shadow(0 1px 1px rgb(40 14 4 / 0.7));
 }
@@ -1222,8 +1197,6 @@ body {
   gap: 0.6rem;
   margin-top: 1.6rem;
 }
-/* The buttons are the game's, flat blocks of crimson, and flame for the first, each with a line of light
-   along its top, on a hard shadow in a deeper shade, which they sink into when pressed. */
 .docs-home-actions {
   gap: 0.8rem;
   margin-top: 1.8rem;
@@ -1270,7 +1243,6 @@ body {
     inset 0 2px 0 rgb(255 255 255 / 0.22),
     0 0.05rem 0 var(--docs-flame-shade);
 }
-/* The game playing, in a panel's brass trim, with its corners cut. */
 .md-typeset .docs-screen {
   display: block;
   width: 100%;
@@ -1331,8 +1303,6 @@ body {
 .md-typeset .docs-home-section li {
   margin: 0;
 }
-/* A link in a list has a chain link before it, in the links' colour, which tells it from plain text before
-   the pointer reaches it. */
 .md-typeset .docs-home-section li a {
   display: inline-flex;
   align-items: baseline;
@@ -1368,9 +1338,7 @@ body {
 
 /* ─── Diagrams ────────────────────────────────────────────────────────────── */
 
-/* The client's and the servers' diagrams (docs/theme/diagrams.py), as the series' website draws them, in
-   the game's panels with brass trim and cut corners. Pointing at a box lights its lines (diagrams.js),
-   which run from where they start, and on a phone the same boxes come as a list by column. */
+/* The diagrams that docs/theme/diagrams.py draws. */
 [data-md-color-scheme="default"] {
   --docs-diagram-line: #bfa98c;
   --docs-diagram-lit: var(--docs-link);
@@ -1387,8 +1355,7 @@ body {
 .md-typeset .docs-diagram a {
   text-decoration: none;
 }
-/* On a wide window, on a page without headings for its contents to list, the diagram reaches past the text
-   column into the empty room on its right. */
+/* On a page without headings to list, a diagram reaches into the empty room on the right. */
 @media screen and (min-width: 76.25em) {
   .md-main__inner:not(:has(.md-nav--secondary .md-nav__list)) .md-typeset .docs-diagram {
     margin-inline-end: -13rem;
@@ -1550,9 +1517,7 @@ body {
   color: var(--docs-muted);
 }
 
-/* The API reference (docs/theme/api.py): under a class, its kind and its line on GitHub, then its
-   members as a list of definitions, each signature on a panel of its own with its line at the
-   right. */
+/* The API reference that docs/theme/api.py makes. */
 .md-typeset .api-meta {
   margin-top: -0.4em;
   font-size: 0.8rem;
@@ -1585,7 +1550,6 @@ body {
   border-left-color: var(--docs-accent);
   background: var(--docs-accent-low);
 }
-/* A member that's for its class's own use, which the guide may still explain. */
 .md-typeset .api-private {
   flex: none;
   font-size: 0.68rem;

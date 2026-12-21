@@ -11,21 +11,16 @@
 
 namespace nanommo {
 
-/// When an admin has called each world's Campus Martius open until, out of its
-/// hours, in Redis, which runs the call out by itself.
+/// Campus Martius opened by an admin, out of its hours. Redis ends the call.
 class Battles {
  public:
   explicit Battles(Redis& redis) : redis_(redis) {}
 
-  /// When the world's Campus Martius is called open until, in seconds since
-  /// the epoch, or 0 when nobody's called it, and into `fights`, when the
-  /// call's fight starts after its lobbies, or 0 for a call without them.
+  /// In seconds since the epoch, or 0. `fights` is 0 without lobbies.
   absl::StatusOr<int64_t> Called(const std::string& world,
                                  int64_t* fights = nullptr);
 
-  /// Calls the world's Campus Martius open until closes, in seconds since the
-  /// epoch, as scripts/campus.sh does, with lobbies until `fights`, or none
-  /// for 0.
+  /// In seconds since the epoch, as scripts/campus.sh does.
   absl::Status Call(const std::string& world, int64_t closes,
                     int64_t fights = 0);
 

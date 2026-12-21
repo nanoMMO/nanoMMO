@@ -14,7 +14,6 @@
 #include "common/content/rig.h"
 
 namespace {
-
 int BoneNamed(const Model& model, const std::string& name) {
   for (int i = 0; i < static_cast<int>(model.skeleton.boneCount); ++i) {
     if (name == model.skeleton.bones[i].name) {
@@ -33,7 +32,6 @@ TEST(Figures, BindsEachCornerToItsPartsBone) {
   ASSERT_TRUE(window.ok());
   Model model = nanommo::RigModel(
       nanommo::Skeleton(nanommo::ReadContent(NANOMMO_CONTENT)->rig, 0));
-  // An arm, a head, and a tail, which the rig doesn't have.
   const nanommo::figures::Figures figures = *nanommo::ParseFigures(R"pb(
     body {
       shape: SHAPE_LIMB
@@ -56,8 +54,6 @@ TEST(Figures, BindsEachCornerToItsPartsBone) {
 
   nanommo::Dress(model, nanommo::Unfold(figures.body()), 1.0f);
 
-  // A limb is eight sides of six rings, which is 64 triangles, and a ball is
-  // an icosahedron's 20 faces split in four, and there's no tail.
   ASSERT_EQ(model.meshCount, 1);
   const Mesh& mesh = model.meshes[0];
   ASSERT_EQ(mesh.triangleCount, 64 + 80);

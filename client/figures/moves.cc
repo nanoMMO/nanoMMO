@@ -13,8 +13,7 @@ namespace nanommo {
 
 namespace {
 
-// The key's turns, by joint, in degrees: none for a joint it leaves alone.
-// A turn of a bone by its name is the bone's alone.
+// In degrees, by joint.
 std::array<Vector3, kJointBones.size()> Angles(const skills::Key& key) {
   std::array<Vector3, kJointBones.size()> angles{};
   for (const skills::Turn& turn : key.turns()) {
@@ -26,7 +25,6 @@ std::array<Vector3, kJointBones.size()> Angles(const skills::Key& key) {
   return angles;
 }
 
-// The key's turns of bones by their names, in degrees.
 std::map<std::string, Vector3> BoneAngles(const skills::Key& key) {
   std::map<std::string, Vector3> angles;
   for (const skills::Turn& turn : key.turns()) {
@@ -62,7 +60,6 @@ Joints FindJoints(const Model& model) {
 }
 
 Bend BendAt(const skills::Move& move, float ms) {
-  // Before the first key, it's the clip's own pose: a key with no turns.
   skills::Key from;
   skills::Key to;
   float t = 1.0f;
@@ -83,7 +80,6 @@ Bend BendAt(const skills::Move& move, float ms) {
         Vector3Scale(Vector3Lerp(before[joint], after[joint], t), DEG2RAD);
     bend.turns[joint] = QuaternionFromEuler(angle.x, angle.y, angle.z);
   }
-  // A bone one key leaves alone is as the clip has it there.
   std::map<std::string, Vector3> bones_before = BoneAngles(from);
   const std::map<std::string, Vector3> bones_after = BoneAngles(to);
   for (const auto& [bone, angle] : bones_after) {
@@ -126,7 +122,6 @@ void Turn(const Bend& bend, const Joints& joints, float metre,
       turn[joints[joint]] = bend.turns[joint];
     }
   }
-  // A bone the bend names, which a figure without it does without.
   for (const auto& [name, by] : bend.bones) {
     for (int bone = 0; bone < count; ++bone) {
       if (name == skeleton.bones[bone].name) {
@@ -136,8 +131,7 @@ void Turn(const Bend& bend, const Joints& joints, float metre,
     }
   }
   const std::vector<Transform> clip(pose, pose + count);
-  // Each bone comes after the one it hangs from, so by the time we get to a
-  // bone, its parent's in place, and turned by every joint above it.
+  // A parent comes before its bones, and is in place by then.
   std::vector<Quaternion> turned(count, QuaternionIdentity());
   for (int bone = 0; bone < count; ++bone) {
     const int parent = skeleton.bones[bone].parent;
@@ -161,7 +155,6 @@ void Apply(const Bend& bend, const Joints& joints, float metre, Model& model) {
   Turn(bend, joints, metre, model.skeleton, model.currentPose);
   for (int bone = 0; bone < static_cast<int>(model.skeleton.boneCount);
        ++bone) {
-    // What the GPU skins with: from where the bone was bound to where it is.
     model.boneMatrices[bone] =
         MatrixMultiply(MatrixInvert(ToMatrix(model.skeleton.bindPose[bone])),
                        ToMatrix(model.currentPose[bone]));

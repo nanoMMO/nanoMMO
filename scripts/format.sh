@@ -1,9 +1,6 @@
 #!/bin/sh
-# Lays out the C++ files changed since the last commit, staged or not, with
-# clang-format and the repository's .clang-format, which sorts their includes
-# in the style guide's order too, as CI's lint checks. With --all it lays out
-# all the files CI checks. It takes clang-format 18, the version CI pins, from
-# CLANG_FORMAT, or from the PATH.
+# Formats the C++ files changed since the last commit, or with --all the ones CI checks.
+# CI pins clang-format 18, from CLANG_FORMAT or the PATH.
 set -eu
 cd "$(dirname "$0")/.."
 

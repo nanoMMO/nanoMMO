@@ -21,17 +21,12 @@
 namespace nanommo {
 namespace {
 
-// The ways a player gets from one thing to the next, which paths follow.
-// ASKS_FOR, INTO and CATCHES aren't ways, as one item can't reach a recipe
-// that takes others, which a new player CRAFTS once they reach all, and a
-// land's water gives its catches to a player with a rod alone, who FISHES
-// them once they reach both.
+// The ways in where one is enough, which INTO and CATCHES aren't.
 constexpr std::string_view kWays =
     "STARTS_IN|STARTS_WITH|KNOWS|GATE|SPAWNS|STANDS|DROPS|SUMMONS|SWINGS|"
     "GIVES|REWARDS|TEACHES|SELLS|NEXT|CRAFTS|MAKES|ENLISTS|FIGHTS_IN|FISHES|"
     "POSES";
 
-// Each label, and what it's called in a line of Unreachable's.
 struct Kind {
   std::string_view label;
   std::string_view called;
@@ -42,14 +37,11 @@ constexpr Kind kKinds[] = {
     {"Recipe", "a recipe"}, {"Faction", "a faction"},
 };
 
-// Adds the content's nodes and relationships, a name at a time, and keeps
-// the first thing that goes wrong.
 class Builder {
  public:
   explicit Builder(smollergraph::Graph& graph) : graph_(graph) {}
 
-  // A node of its own for each name, as a name the graph has already would
-  // join two things into one.
+  // A name the graph has already would join two things into one.
   void Node(std::string_view name, std::string_view label) {
     if (!status_.ok()) return;
     if (name.size() > smollergraph::Graph::kMaxName) {
@@ -83,7 +75,6 @@ class Builder {
   absl::Status status_;
 };
 
-// The rows' first column, as strings.
 std::set<std::string> Names(const smollergraph::Result& result) {
   std::set<std::string> names;
   for (const std::vector<smollergraph::Cell>& row : result.rows) {
@@ -93,14 +84,11 @@ std::set<std::string> Names(const smollergraph::Result& result) {
   return names;
 }
 
-// A cell's value as a string, or nothing for Cypher's null.
 std::string Text(const smollergraph::Cell& cell) {
   return cell.value ? smollergraph::ValueText(*cell.value) : "";
 }
 
-// The names of the nodes with the label that a new player reaches: a
-// shortest path from them to each, along the ways a player gets about, and a
-// row for each node that has one.
+// The nodes with the label that a new player has a path to.
 absl::StatusOr<std::set<std::string>> Reached(const smollergraph::Graph& graph,
                                               std::string_view label) {
   absl::StatusOr<smollergraph::Result> reached = smollergraph::Execute(
@@ -111,17 +99,12 @@ absl::StatusOr<std::set<std::string>> Reached(const smollergraph::Graph& graph,
   return Names(*reached);
 }
 
-// A recipe needs all it takes, and a catch its land and a rod, where other
-// things need one way in. A new player crafts a recipe once they reach all its
-// items, and fishes up a catch once they reach its land and one of the rods,
-// round after round since an output or a catch may feed a recipe, until a
-// round adds neither.
+// A recipe needs all its inputs, and its output may feed another round.
 absl::Status Craft(const smollergraph::Graph& graph,
                    const std::set<std::string>& rods, Builder& add) {
   absl::StatusOr<smollergraph::Result> inputs = smollergraph::Execute(
       graph, "MATCH (i:Item)-[:INTO]->(r:Recipe) RETURN r.name, i.name");
   if (!inputs.ok()) return inputs.status();
-  // What each recipe a new player hasn't crafted yet takes.
   std::map<std::string, std::set<std::string>> takes;
   for (const std::vector<smollergraph::Cell>& row : inputs->rows) {
     takes[Text(row[0])].insert(Text(row[1]));
@@ -129,7 +112,6 @@ absl::Status Craft(const smollergraph::Graph& graph,
   absl::StatusOr<smollergraph::Result> waters = smollergraph::Execute(
       graph, "MATCH (l:Land)-[:CATCHES]->(i:Item) RETURN i.name, l.name");
   if (!waters.ok()) return waters.status();
-  // The lands whose water gives each item a new player hasn't caught yet.
   std::map<std::string, std::set<std::string>> catches;
   for (const std::vector<smollergraph::Cell>& row : waters->rows) {
     catches[Text(row[0])].insert(Text(row[1]));
@@ -198,8 +180,6 @@ absl::Status AddContentGraph(const Content& content,
   }
   if (!add.status().ok()) return add.status();
 
-  // A new player starts in the first land, with the kit and the starting
-  // skills, the swing on Space among them.
   add.Relationship(kNewPlayer, "STARTS_IN", content.world.lands(0).name());
   for (const items::Stack& stack : content.items.starting) {
     add.Relationship(kNewPlayer, "STARTS_WITH",
@@ -217,9 +197,6 @@ absl::Status AddContentGraph(const Content& content,
 
   const std::string& battle =
       content.world.lands(BattleLandOf(content.world)).name();
-  // Who's in each land: the monsters that spawn there, alone or in camps, or
-  // hold Campus Martius's standards, its towers, and the NPCs that stand
-  // there.
   for (const monsters::Spawn& spawn : content.monsters.spawns) {
     add.Relationship(spawn.land(), "SPAWNS",
                      content.monsters.kinds.at(spawn.kind()).name());
@@ -243,8 +220,6 @@ absl::Status AddContentGraph(const Content& content,
                      content.npcs.kinds.at(spawn.kind()).name());
   }
 
-  // What each monster drops, the ones a boss calls in as it goes, and the
-  // skill whose move it swings with, which a player meets in its fight.
   for (const auto& [id, kind] : content.monsters.kinds) {
     for (const monsters::Drop& drop : kind.loot()) {
       add.Relationship(kind.name(), "DROPS",
@@ -262,9 +237,6 @@ absl::Status AddContentGraph(const Content& content,
     }
   }
 
-  // What NPCs teach, sell and give, the factions heralds swear players to and
-  // the gateless land each faction fights in from its base, what quests pay and
-  // ask for, and the swing each skill goes on into.
   for (const auto& [id, kind] : content.npcs.kinds) {
     for (const uint32_t skill : kind.teaches()) {
       add.Relationship(kind.name(), "TEACHES",
@@ -300,7 +272,6 @@ absl::Status AddContentGraph(const Content& content,
     }
   }
 
-  // What goes into each recipe, and what it makes.
   for (const auto& [id, recipe] : content.recipes) {
     for (const recipes::ItemCount& input : recipe.inputs()) {
       add.Relationship(content.items.by_id.at(input.item()).name(), "INTO",
@@ -310,8 +281,6 @@ absl::Status AddContentGraph(const Content& content,
                      content.items.by_id.at(recipe.output().item()).name());
   }
 
-  // What each land's water gives, by its biome, and the poses a player with a
-  // rod takes as they fish.
   for (const world::Land& land : content.world.lands()) {
     for (const world::Biome& biome : content.world.biomes()) {
       if (biome.name() != land.biome()) continue;
@@ -355,8 +324,7 @@ absl::StatusOr<std::vector<std::string>> Unreachable(
       }
     }
   }
-  // A quest is finished by killing its monster, so a monster out of reach
-  // leaves its quests unfinished, wherever their givers stand.
+  // A monster out of reach leaves its quests unfinished.
   absl::StatusOr<smollergraph::Result> asks = smollergraph::Execute(
       graph, "MATCH (q:Quest)-[:ASKS_FOR]->(m) RETURN q.name, m.name");
   if (!asks.ok()) return asks.status();
@@ -376,9 +344,7 @@ absl::StatusOr<std::vector<std::string>> Unreachable(
 
 absl::StatusOr<std::vector<std::string>> Cycles(
     const smollergraph::Graph& graph) {
-  // What each recipe leads to, by shortest paths to its outputs and on.
-  // smollerGraph Cypher can't bind both ends to one variable or find a loop,
-  // which makes the way back run from recipe to inputs.
+  // smollerGraph can't bind both ends to one variable, which would find loops.
   absl::StatusOr<smollergraph::Result> leads = smollergraph::Execute(
       graph,
       "MATCH p = shortestPath((r:Recipe)-[:MAKES|INTO*]->(i:Item)) "

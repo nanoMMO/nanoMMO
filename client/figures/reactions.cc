@@ -15,7 +15,6 @@ void Reactions::Update(float seconds) {
   for (auto& [id, blow] : blows_) {
     blow.age += seconds;
   }
-  // By then a monster's done rocking, and come down from any throw.
   std::erase_if(blows_,
                 [](const auto& entry) { return entry.second.age > kHeld; });
 }
@@ -41,7 +40,6 @@ void Reactions::Apply(std::vector<Figure>& figures) {
             std::atan2(figure.position.x - from.x, figure.position.z - from.z);
         blow.aimed = true;
       }
-      // Fast back, as the blow lands, then slowly upright again.
       const float t = blow.age;
       const float rock =
           t < kRockIn ? t / kRockIn : std::exp(-(t - kRockIn) / kRockOut);
@@ -49,8 +47,6 @@ void Reactions::Apply(std::vector<Figure>& figures) {
       figure.lean = blow.aimed ? kRock * rock : 0.0f;
       figure.lean_yaw = blow.away;
     }
-    // Up in the air, it tips over further the higher it's thrown, the way the
-    // last blow sent it, and comes down upright.
     if (figure.lift > 0.0f) {
       figure.lean += kTumble * figure.lift;
       if (found != blows_.end()) {

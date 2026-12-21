@@ -19,12 +19,10 @@ namespace nanommo {
 
 namespace {
 
-// In points from the window's left, so that the buttons line up whatever the
-// skills' names.
+// In points from the window's left.
 constexpr float kButtons = 200.0f;
 
-// In metres, how far the player walks from the trainer before the window
-// closes.
+// In meters, how far the player walks before the window closes.
 constexpr float kLeave = 6.0f;
 
 }  // namespace
@@ -43,7 +41,6 @@ std::optional<protocol::Learn> TrainerWindow::Build(
   }
   const auto you = std::ranges::find_if(figures, &Figure::you);
   const int level = you != figures.end() ? you->level : 0;
-  // Walking away from the trainer closes the window, as it would end a talk.
   if (WalkedAway(figures, *npc_, kLeave)) {
     npc_.reset();
     return std::nullopt;

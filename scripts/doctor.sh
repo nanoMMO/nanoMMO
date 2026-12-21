@@ -1,7 +1,5 @@
 #!/bin/sh
-# Checks this machine has the tools, libraries, Docker, free ports and
-# certificates nanoMMO needs, says how to fix gaps and ends with one Homebrew or
-# apt command, exiting 1 when something blocks the game.
+# Checks this machine for what nanoMMO needs, and exits with 1 when something blocks the game.
 set -u
 cd "$(dirname "$0")/.."
 
@@ -12,12 +10,11 @@ packages=""
 
 ok() { printf '  \033[32m✓\033[0m %s\n' "$1"; }
 note() { printf '  \033[33m!\033[0m %s\n      %s\n' "$1" "$2"; }
-# Something the game needs and this machine hasn't got, and what to do.
 bad() {
   printf '  \033[31m✗\033[0m %s\n      %s\n' "$1" "$2"
   missing=1
 }
-# A missing package, by its Homebrew name, then its apt name.
+# By its Homebrew name, then its apt name.
 want() {
   if $mac; then package=$2; else package=$3; fi
   if $mac; then bad "$1" "brew install $package"; else bad "$1" "sudo apt install $package"; fi
@@ -28,8 +25,7 @@ has() { command -v "$1" > /dev/null; }
 at_least() {
   [ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -n 1)" = "$2" ]
 }
-# Homebrew keeps mysql-client and OpenSSL where pkg-config doesn't look, so
-# point it there, as CMakeLists.txt does for CMake.
+# Homebrew keeps these where pkg-config doesn't look.
 if $mac && has brew; then
   for formula in mysql-client openssl@3; do
     prefix=$(brew --prefix "$formula" 2> /dev/null) &&
@@ -60,9 +56,7 @@ if has ninja; then
 else
   want "ninja: not found" ninja ninja-build
 fi
-# The compiler the release preset uses, CXX if set. C++23 explicit object
-# parameters and two-index subscripts came late (GCC 14, Clang 19, Xcode 16.3),
-# which is why we ask it to compile both.
+# GCC 14, Clang 19 and Xcode 16.3 are the first with the C++23 this tries to compile.
 compiler=${CXX:-c++}
 if ! has "$compiler"; then
   if $mac; then
@@ -82,8 +76,7 @@ else
 fi
 if ! has pkg-config; then
   want "pkg-config: not found" pkgconf pkg-config
-  # Without it there's no telling which libraries are here, so the command at
-  # the end installs them all: a package manager skips what it has.
+  # The command at the end installs all the libraries, as a package manager skips what it has.
   if $mac; then
     note "the libraries: can't tell without pkg-config" \
       "brew install mysql-client libsodium openssl@3"
@@ -165,7 +158,7 @@ if ! $mac && [ -z "${DISPLAY:-}" ]; then
 fi
 
 echo "Ports"
-# What listens on a port, if anything: a container's name, or a program's.
+# A container's name, or a program's.
 listener() {
   if has docker; then
     name=$(docker ps --filter "publish=$1" --format '{{.Names}}' 2> /dev/null)

@@ -9,15 +9,11 @@
 #include "common/content/content.h"
 
 namespace {
-
 using nanommo::Errand;
 
-// The game's: 1 Concordia, 2 Fortuna and 3 Victoria, whose heralds are kinds
-// 7, 8 and 9.
 constexpr uint32_t kConcordia = 1;
 constexpr uint32_t kFortuna = 2;
 constexpr uint32_t kFortunasHerald = 8;
-// Lands, by their places in Lands().
 constexpr int kMeadows = 0;
 constexpr int kAshlands = 1;
 
@@ -32,12 +28,10 @@ TEST(Factions, ACrowdOfBotsSwearsToEachInTurn) {
     ++sworn[nanommo::FactionFor(content, seed)];
   }
   EXPECT_EQ(sworn, (std::map<uint32_t, int>{{1, 100}, {2, 100}, {3, 100}}));
-  // Without any, there's none to swear to.
   EXPECT_EQ(nanommo::FactionFor(nanommo::Content(), 7), 0u);
 }
 
 TEST(Factions, GoesToItsFactionsHeraldOnceItSeesThem) {
-  // Fortuna's herald, with an id of their own, and nobody else's.
   nanommo::protocol::World seen;
   nanommo::protocol::Npc* herald = seen.add_npcs();
   herald->set_id(9);
@@ -52,13 +46,10 @@ TEST(Factions, GoesToItsFactionsHeraldOnceItSeesThem) {
   EXPECT_EQ(oath->herald, 9u);
   EXPECT_FLOAT_EQ(oath->x, -8.5f);
   EXPECT_FLOAT_EQ(oath->z, 1.75f);
-  // There's no faction 9.
   EXPECT_FALSE(nanommo::Oath(Content(), 9, seen, kMeadows));
 }
 
 TEST(Factions, GoesToWhereAHeraldStandsBeforeItSeesThem) {
-  // Concordia's herald isn't in sight, so the bot goes to where they stand
-  // in the Meadows, with nobody to swear at yet.
   const std::optional<Errand> oath =
       nanommo::Oath(Content(), kConcordia, {}, kMeadows);
   ASSERT_TRUE(oath);
@@ -66,7 +57,6 @@ TEST(Factions, GoesToWhereAHeraldStandsBeforeItSeesThem) {
   EXPECT_EQ(oath->herald, 0u);
   EXPECT_FLOAT_EQ(oath->x, -15.25f);
   EXPECT_FLOAT_EQ(oath->z, -9.2f);
-  // The Ashlands have no heralds.
   EXPECT_FALSE(nanommo::Oath(Content(), kConcordia, {}, kAshlands));
 }
 
@@ -78,7 +68,6 @@ TEST(Factions, KnowsOnceItsSworn) {
   nanommo::protocol::Player* other = seen.add_players();
   other->set_id(4);
   other->set_faction(kFortuna);
-  // Another player's faction isn't the bot's.
   EXPECT_FALSE(nanommo::Sworn(seen));
   you->set_faction(kFortuna);
   EXPECT_TRUE(nanommo::Sworn(seen));

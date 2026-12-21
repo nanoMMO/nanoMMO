@@ -16,7 +16,6 @@
 #include "common/content/content.h"
 
 namespace {
-
 nanommo::Content GamesContent() {
   return *nanommo::ReadContent(NANOMMO_CONTENT);
 }
@@ -34,7 +33,6 @@ TEST(Characters, BuildsAPersonForEachOfTheRigsBuilds) {
   const nanommo::Characters people(content.rig, shader, content.figures);
 
   EXPECT_EQ(people.size(), static_cast<std::size_t>(content.rig.builds_size()));
-  // Walking, each foot comes down once a cycle, half a cycle apart.
   const std::optional<nanommo::Gait> gait = people.GaitOf(
       {.id = 1, .to = nanommo::protocol::MOTION_WALK, .to_time = 0.5f});
   ASSERT_TRUE(gait.has_value());
@@ -53,7 +51,6 @@ TEST(Characters, BuildsTheSkeletonOnTheRigWithItsWalk) {
       content.rig, content.monsters.bodies.at("skeleton"), 1.6f, shader);
 
   EXPECT_EQ(monsters.size(), 1u);
-  // It walks as a person does, each foot down once a cycle.
   const std::optional<nanommo::Gait> gait = monsters.GaitOf(
       {.id = 1, .to = nanommo::protocol::MOTION_WALK, .to_time = 0.5f});
   ASSERT_TRUE(gait.has_value());
@@ -73,14 +70,11 @@ TEST(Characters, BuildsTheCatOnItsOwnRigAtItsOwnPace) {
                            shader);
 
   EXPECT_EQ(cats.size(), 1u);
-  // Its footsteps are its hind feet's, half a cycle apart as it walks.
   const nanommo::Figure walking{
       .id = 1, .to = nanommo::protocol::MOTION_WALK, .to_time = 0.5f};
   const std::optional<nanommo::Gait> gait = cats.GaitOf(walking);
   ASSERT_TRUE(gait.has_value());
   EXPECT_NEAR(std::fabs(gait->footfalls[1] - gait->footfalls[0]), 0.5f, 0.05f);
-  // As its own height, it walks at its rig's speed, and moved three times as
-  // fast, it steps three times as often.
   cats.MoveAt(rig.walk().speed(), rig.run().speed());
   const float loops = cats.GaitOf(walking)->loops;
   cats.MoveAt(3.0f * rig.walk().speed(), rig.run().speed());
@@ -95,7 +89,6 @@ TEST(Characters, DrawsTheWildcatOnFourLegs) {
   nanommo::Offscreen target(256, 256);
   nanommo::Renderer renderer(GamesContent());
   renderer.set_background({30 / 255.0f, 144 / 255.0f, 255 / 255.0f});
-  // Facing the camera's right, side on.
   renderer.set_figures(
       {{.id = 1, .monster = true, .kind = 10, .yaw = PI / 2.0f}});
 
@@ -107,12 +100,9 @@ TEST(Characters, DrawsTheWildcatOnFourLegs) {
     return target.ReadPixel(seen.x, seen.y);
   };
   const nanommo::Pixel background{30, 144, 255, 255};
-  // Its back, 0.9 m tall as its kind is, about 0.5 m up, and its tawny fur
-  // there.
   const nanommo::Pixel back = pixel({0.0f, 0.52f, 0.0f});
   EXPECT_NE(back, background);
   EXPECT_GT(back.r, back.b);
-  // Where a person's head would be, high over it, is clear.
   EXPECT_EQ(pixel({0.0f, 1.6f, 0.0f}), background);
 }
 
@@ -134,9 +124,7 @@ TEST(Characters, DrawsTheSkeletonWithItsArmsDown) {
     return target.ReadPixel(seen.x, seen.y);
   };
   const nanommo::Pixel background{30, 144, 255, 255};
-  // Its skull.
   EXPECT_NE(pixel({0.0f, 1.5f, 0.0f}), background);
-  // Where its forearm would be, held out to the side at shoulder height.
   EXPECT_EQ(pixel({0.54f, 1.05f, 0.0f}), background);
 }
 
@@ -148,12 +136,10 @@ TEST(Characters, DrawsAPlayerStandingInTheMiddle) {
   nanommo::Offscreen target(64, 64);
   nanommo::Renderer renderer(GamesContent());
   renderer.set_background({30 / 255.0f, 144 / 255.0f, 255 / 255.0f});
-  // In the Linen Shirt, which is dyed in each player's colour.
   renderer.set_figures({{.id = 1, .wearing = {8}}});
 
   target.Render(renderer);
 
-  // At the chest, the shirt is orange: player one's colour.
   const Vector2 chest =
       GetWorldToScreenEx({0.0f, 1.3f, 0.0f}, nanommo::GameCamera(), 64, 64);
   const nanommo::Pixel body = target.ReadPixel(chest.x, chest.y);
@@ -167,9 +153,6 @@ TEST(Characters, DrawsWhatAPlayerWearsOverTheirFigure) {
                               nanommo::Window::Visibility::kHidden);
   ASSERT_TRUE(window.ok());
   nanommo::Offscreen target(256, 256);
-  // A figure that's just a body, thick enough to cover a few pixels from the
-  // game's camera, in a green skin, and a blue tunic, a ball round the
-  // chest, on the game's rig.
   nanommo::Content content;
   content.rig = GamesContent().rig;
   content.figures = *nanommo::ParseFigures(R"pb(
@@ -218,8 +201,6 @@ TEST(Characters, DrawsWhatAPlayerWearsOverTheirFigure) {
   const Vector2 chest =
       GetWorldToScreenEx({0.0f, 1.3f, 0.0f}, nanommo::GameCamera(), 256, 256);
 
-  // Player one is green, in their skin, and in the tunic, they're blue at
-  // the chest.
   renderer.set_figures({{.id = 1}});
   target.Render(renderer);
   const nanommo::Pixel bare = target.ReadPixel(chest.x, chest.y);
@@ -229,8 +210,6 @@ TEST(Characters, DrawsWhatAPlayerWearsOverTheirFigure) {
   const nanommo::Pixel dressed = target.ReadPixel(chest.x, chest.y);
   EXPECT_GT(dressed.b, dressed.g);
 
-  // The shirt is dyed, so it's in the colour of whoever wears it: player
-  // one's is orange, and player two's is blue.
   renderer.set_figures({{.id = 1, .wearing = {8}}});
   target.Render(renderer);
   const nanommo::Pixel orange = target.ReadPixel(chest.x, chest.y);
@@ -248,8 +227,6 @@ TEST(Characters, DrawsADeadPlayerLyingOnTheGroundLongAfterTheFall) {
       nanommo::Window::Create("test", 64, 64,
                               nanommo::Window::Visibility::kHidden);
   ASSERT_TRUE(window.ok());
-  // From the side and low down, where a body lying on the ground can't be
-  // taken for one standing.
   const Camera3D side{.position = {4.0f, 0.8f, 0.0f},
                       .target = {0.0f, 0.6f, 0.0f},
                       .up = {0.0f, 1.0f, 0.0f},
@@ -259,8 +236,6 @@ TEST(Characters, DrawsADeadPlayerLyingOnTheGroundLongAfterTheFall) {
       static_cast<int>(GetWorldToScreenEx({0.0f, 1.6f, 0.0f}, side, 64, 64).y);
   const int knee =
       static_cast<int>(GetWorldToScreenEx({0.0f, 0.5f, 0.0f}, side, 64, 64).y);
-  // The highest row of the picture's middle column the figure covers, after
-  // dying so long ago, blending in from the idle as the animator does.
   auto top = [&](float since) {
     nanommo::Offscreen target(64, 64);
     nanommo::Renderer renderer(GamesContent());
@@ -283,9 +258,7 @@ TEST(Characters, DrawsADeadPlayerLyingOnTheGroundLongAfterTheFall) {
     return 64;
   };
 
-  // As it's struck, it stands, its head as high as a head.
   EXPECT_LE(top(0.0f), head);
-  // Once the fall is over, and long after, it lies below the knees.
   EXPECT_GT(top(3.0f), knee);
   EXPECT_GT(top(10.0f), knee);
 }

@@ -14,8 +14,7 @@ namespace nanommo {
 namespace {
 
 #ifdef __EMSCRIPTEN__
-// What the page's address asks for, as in nanommo_client.html?touch=1, or
-// none.
+// From nanommo_client.html?touch=1.
 std::optional<bool> PageAsked() {
   const std::string asked = emscripten_run_script_string(
       "new URLSearchParams(window.location.search).get('touch') || ''");
@@ -29,7 +28,6 @@ std::optional<bool> PageAsked() {
 }
 #endif
 
-// One, until the window says otherwise.
 float pixels_per_point = 1.0f;
 
 }  // namespace
@@ -40,8 +38,6 @@ bool TouchFrom(std::optional<bool> asked, bool coarse, bool touched) {
 
 bool TouchScreen() {
 #ifdef __EMSCRIPTEN__
-  // The address and the screen stay the same while the page is open, so
-  // they're asked once.
   static const std::optional<bool> asked = PageAsked();
   static const bool coarse =
       emscripten_run_script_int(

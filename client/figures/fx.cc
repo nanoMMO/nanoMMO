@@ -20,15 +20,14 @@ namespace nanommo {
 
 namespace {
 
-// How much of the blade's path a trail shows, in seconds.
+// In seconds.
 constexpr float kTrail = 0.16f;
 constexpr float kGravity = 9.8f;
 constexpr Vector3 kUp{0.0f, 1.0f, 0.0f};
-// Where a ball of light is, above someone's feet: about their middle.
+// In meters above the feet.
 constexpr float kMiddle = 0.9f;
 
-// The same number in [0, 1) for the same four, every time, so that a spark
-// flies the same way in every frame.
+// In [0, 1), and the same for the same four.
 float Random(uint32_t seed, uint32_t fx, uint32_t i, uint32_t what) {
   uint32_t h = seed * 0x9E3779B1u ^ (fx + 1) * 0x85EBCA77u ^
                (i + 1) * 0xC2B2AE3Du ^ (what + 1) * 0x27D4EB2Fu;
@@ -42,14 +41,12 @@ float Random(uint32_t seed, uint32_t fx, uint32_t i, uint32_t what) {
 
 float EaseOut(float t) { return 1.0f - (1.0f - t) * (1.0f - t) * (1.0f - t); }
 
-// Past the end, and back.
 float Overshoot(float t) {
   constexpr float kBack = 1.7f;
   const float s = t - 1.0f;
   return 1.0f + s * s * ((kBack + 1.0f) * s + kBack);
 }
 
-// Towards white as it's hotter, from 0 to 1.
 Color Hot(Color color, float heat) {
   return ColorLerp(color, WHITE, std::clamp(heat, 0.0f, 1.0f));
 }
@@ -61,7 +58,6 @@ void Vertex(Vector3 at, Color color, float alpha) {
   rlVertex3f(at.x, at.y, at.z);
 }
 
-// Two triangles from a to b on one side, and c to d on the other.
 void Quad(Vector3 a, Color a_color, float a_alpha, Vector3 b, Color b_color,
           float b_alpha, Vector3 c, Color c_color, float c_alpha, Vector3 d,
           Color d_color, float d_alpha) {
@@ -73,8 +69,6 @@ void Quad(Vector3 a, Color a_color, float a_alpha, Vector3 b, Color b_color,
   Vertex(c, c_color, c_alpha);
 }
 
-// A line from a to b, as wide as `width`, turned to face the camera, bright
-// down its middle.
 void Streak(Vector3 a, Vector3 b, float width, Color color, float alpha,
             Vector3 eye) {
   const Vector3 side =
@@ -87,8 +81,6 @@ void Streak(Vector3 a, Vector3 b, float width, Color color, float alpha,
        Vector3Add(b, side), color, 0.0f);
 }
 
-// A round patch of light facing the camera: a bright middle, which blooms,
-// fading fast to nothing at its edge.
 void Blob(Vector3 at, float radius, Color color, float alpha,
           const Camera3D& camera) {
   constexpr int kSides = 20;
@@ -114,7 +106,6 @@ void Blob(Vector3 at, float radius, Color color, float alpha,
   }
 }
 
-// On the ground, at a distance and a turn from somewhere.
 Vector3 Around(const Terrain& terrain, Vector3 at, float distance, float turn,
                float above) {
   const float x = at.x + distance * std::sin(turn);
@@ -122,8 +113,6 @@ Vector3 Around(const Terrain& terrain, Vector3 at, float distance, float turn,
   return {x, terrain.Height(x, z) + above, z};
 }
 
-// A gem: five sides round its middle, coming to a point at the top and at
-// the bottom, a unit tall.
 Mesh Gem() {
   Triangles gem;
   constexpr int kSides = 5;
@@ -163,12 +152,10 @@ Fx::Fx(const SkillTable& skills, Shader lit, const ItemTable& items)
   for (const auto& [id, skill] : skills_) {
     float end = 0.0f;
     for (const skills::Fx& fx : skill.look().fx()) {
-      // A trail fades for a moment after the blade's stopped.
       end = std::max(
           end,
           static_cast<float>(fx.from_ms() + fx.for_ms()) / 1000.0f + kTrail);
     }
-    // And the ribbon fades after the move's done.
     if (!skill.look().move().keys().empty()) {
       end = std::max(end, static_cast<float>(
                               skill.look().move().keys().rbegin()->at_ms()) /
@@ -202,15 +189,13 @@ void Fx::Update(const std::vector<Figure>& figures, float seconds) {
     }
     auto [found, fresh] = casts_.try_emplace(figure.id);
     Cast& cast = found->second;
-    // Another skill, or the same one again, is a cast of its own.
     if (fresh || cast.figure.to_skill != figure.to_skill ||
         figure.to_time < cast.clock - seconds) {
       cast = Cast{.seed = ++seeds_};
     }
     cast.figure = figure;
     cast.clock = figure.to_time;
-    // A monster the skill kills is let go of, so the cast keeps where it
-    // fell, and the rest of its fx still land there.
+    // The fx still land where a killed monster fell.
     for (const Figure& other : figures) {
       if (Picked(other, figure.target, figure.target_player)) {
         cast.target = other.position;
@@ -219,7 +204,6 @@ void Fx::Update(const std::vector<Figure>& figures, float seconds) {
   }
   for (auto& [id, cast] : casts_) {
     const skills::Skill& skill = skills_.at(cast.figure.to_skill);
-    // Each blow, as the cast comes to it, lands or doesn't, for good.
     const std::vector<Beat> blows = BlowsOf(skill, cast.figure);
     while (cast.landed.size() < blows.size() &&
            cast.clock >= blows[cast.landed.size()].at) {
@@ -241,7 +225,7 @@ void Fx::Update(const std::vector<Figure>& figures, float seconds) {
   });
 }
 
-// Half as long again for each metre a blow pushes or throws.
+// Half as long again for each meter a blow pushes or throws.
 std::vector<Fx::Beat> Fx::BlowsOf(const skills::Skill& skill,
                                   const Figure& figure) const {
   static constexpr float kHeaviest = 2.5f;
@@ -256,7 +240,6 @@ std::vector<Fx::Beat> Fx::BlowsOf(const skills::Skill& skill,
   }
   if (blows.empty()) {
     const auto weapon = weapons_.find(figure.weapon);
-    // A quick swing of the weapon lands as much sooner as it's quicker.
     const float pace = effect.pace() > 0.0f ? effect.pace() : 1.0f;
     const float hit = effect.weapon() && weapon != weapons_.end()
                           ? pace * static_cast<float>(weapon->second.hit_ms())
@@ -267,8 +250,6 @@ std::vector<Fx::Beat> Fx::BlowsOf(const skills::Skill& skill,
   return blows;
 }
 
-// Each blow that's landed holds it back while it's still, and then less and
-// less as it catches up.
 float Fx::Lag(const Cast& cast) const {
   const skills::Skill& skill = skills_.at(cast.figure.to_skill);
   const float still = static_cast<float>(skill.look().stop_ms()) / 1000.0f;
@@ -295,8 +276,7 @@ float Fx::Lag(const Cast& cast) const {
 
 bool Fx::Lands(Cast& cast, const skills::Skill& skill,
                const std::vector<Figure>& figures) const {
-  // A little further than the server's reach, as we see everyone a moment
-  // late.
+  // In meters past the server's reach, as we see others a moment late.
   constexpr float kSlack = 0.5f;
   const skills::Effect& effect = skill.effect();
   const Figure& player = cast.figure;
@@ -357,8 +337,6 @@ void Fx::Hold(std::vector<Figure>& figures) const {
                cast != casts_.end() && figure.to == protocol::MOTION_SKILL) {
       lag = cast->second.clock - cast->second.time;
     }
-    // Never back past where its clips started, as one that's just changed
-    // is hardly into its own.
     figure.from_time = std::max(figure.from_time - lag, 0.0f);
     figure.to_time = std::max(figure.to_time - lag, 0.0f);
   }
@@ -366,15 +344,11 @@ void Fx::Hold(std::vector<Figure>& figures) const {
 
 namespace {
 
-// The tip of the weapon, posed again at moments just gone, which leaves a
-// ribbon of light along its path, widest and brightest at the newest end and
-// thinning out towards the oldest. It shows while the tip moves fast, which
-// leaves a weapon that's still, or barely moving, without one.
+// The tip posed again at moments just gone.
 void DrawRibbon(const Figure& figure, float time, Color color, float strength,
                 const Characters& characters, Vector3 eye) {
   constexpr int kSteps = 10;
-  // In metres, how wide it is at its newest end, and in metres a second, how
-  // fast the tip has to go for it to show at all, and in full.
+  // In meters, and in m/s from where it starts to show to in full.
   constexpr float kWidth = 0.16f;
   constexpr float kSlow = 2.0f;
   constexpr float kFast = 6.0f;
@@ -403,7 +377,6 @@ void DrawRibbon(const Figure& figure, float time, Color color, float strength,
     if (quick <= 0.0f) {
       continue;
     }
-    // Clear at the oldest end and full at the newest.
     const float older = static_cast<float>(i) / kSteps;
     const float newer = static_cast<float>(i + 1) / kSteps;
     const Vector3 side = Vector3Normalize(
@@ -412,7 +385,6 @@ void DrawRibbon(const Figure& figure, float time, Color color, float strength,
     const Vector3 side_b = Vector3Scale(side, kWidth * newer / 2.0f);
     const float alpha_a = strength * quick * older * older;
     const float alpha_b = strength * quick * newer * newer;
-    // White hot down its middle, in the element's colour at its sides.
     const Color hot_a = Hot(color, 0.6f * older);
     const Color hot_b = Hot(color, 0.6f * newer);
     Quad(Vector3Subtract(a, side_a), color, 0.0f, Vector3Subtract(b, side_b),
@@ -422,14 +394,11 @@ void DrawRibbon(const Figure& figure, float time, Color color, float strength,
   }
 }
 
-// One fx of a cast, as far as it's got.
 struct Moment {
   const skills::Fx& fx;
-  /// Where it is.
   Vector3 at;
-  /// Which way the player faces.
   float yaw;
-  /// Seconds since it started, and how long it lasts.
+  /// In seconds.
   float age;
   float span;
   uint32_t seed;
@@ -442,8 +411,6 @@ struct Moment {
   }
 };
 
-// The blade, posed again at moments just gone, which makes a ribbon through
-// where it's been, brightest at its tip.
 void DrawTrail(const Figure& figure, float time, float from, float span,
                Color color, const Characters& characters) {
   constexpr int kSteps = 16;
@@ -471,7 +438,6 @@ void DrawTrail(const Figure& figure, float time, float from, float span,
     const auto& [next_hilt, next_tip] = blade[i + 1];
     const Vector3 middle = Vector3Lerp(hilt, tip, 0.6f);
     const Vector3 next_middle = Vector3Lerp(next_hilt, next_tip, 0.6f);
-    // From nothing at the hilt, to half way along, to bright at the tip.
     Quad(hilt, color, 0.0f, next_hilt, color, 0.0f, middle, color,
          0.5f * fade[i], next_middle, color, 0.5f * fade[i + 1]);
     Quad(middle, color, 0.5f * fade[i], next_middle, color, 0.5f * fade[i + 1],
@@ -496,13 +462,11 @@ void DrawRing(const Moment& m, const Terrain& terrain) {
     auto at = [&](float distance, float angle) {
       return Around(terrain, m.at, distance, angle, 0.05f);
     };
-    // On the ground: fading in from inside, to a bright rim.
     Quad(at(radius - width, turn), m.color, 0.0f, at(radius - width, next),
          m.color, 0.0f, at(radius - kRim, turn), m.color, 0.35f * fade,
          at(radius - kRim, next), m.color, 0.35f * fade);
     Quad(at(radius - kRim, turn), hot, fade, at(radius - kRim, next), hot, fade,
          at(radius, turn), hot, fade, at(radius, next), hot, fade);
-    // And a low wall on the rim, fading upwards.
     Quad(at(radius, turn), hot, 0.7f * fade, at(radius, next), hot, 0.7f * fade,
          Vector3Add(at(radius, turn), Vector3Scale(kUp, wall)), m.color, 0.0f,
          Vector3Add(at(radius, next), Vector3Scale(kUp, wall)), m.color, 0.0f);
@@ -559,7 +523,6 @@ void DrawMotes(const Moment& m, const Camera3D& camera) {
 void DrawBolt(const Moment& m, Vector3 eye) {
   constexpr int kSteps = 16;
   constexpr float kFlicker = 0.07f;
-  // A new path every flicker, as lightning strikes again and again.
   const uint32_t strike = static_cast<uint32_t>(m.age / kFlicker);
   const bool lit = std::fmod(m.age, kFlicker) < 0.65f * kFlicker;
   const float bright = std::sqrt(1.0f - m.done()) * (lit ? 1.0f : 0.35f);
@@ -580,7 +543,6 @@ void DrawBolt(const Moment& m, Vector3 eye) {
     Streak(path[i], path[i + 1], 0.45f, m.color, 0.7f * bright, eye);
     Streak(path[i], path[i + 1], 0.12f, WHITE, bright, eye);
   }
-  // Forks, off the path partway down.
   for (uint32_t fork = 0; fork < 3; ++fork) {
     Vector3 at = path[5 + 3 * fork];
     for (uint32_t i = 0; i < 4; ++i) {
@@ -609,14 +571,11 @@ void DrawWave(const Moment& m) {
   for (int i = 0; i < kSteps; ++i) {
     const float a = -kHalf + 2.0f * kHalf * static_cast<float>(i) / kSteps;
     const float b = -kHalf + 2.0f * kHalf * static_cast<float>(i + 1) / kSteps;
-    // Thickest in the middle, and thin at its horns.
     const float thick_a = 0.55f * std::sqrt(std::cos(a / kHalf * PI / 2.0f));
     const float thick_b = 0.55f * std::sqrt(std::cos(b / kHalf * PI / 2.0f));
-    // Flat, from nothing behind to bright at the front.
     Quad(at(a, reach - thick_a, 0.0f), m.color, 0.0f,
          at(b, reach - thick_b, 0.0f), m.color, 0.0f, at(a, reach, 0.0f), hot,
          fade, at(b, reach, 0.0f), hot, fade);
-    // And standing, bright along the middle.
     for (const float side : {-1.0f, 1.0f}) {
       Quad(at(a, reach, 0.0f), hot, fade, at(b, reach, 0.0f), hot, fade,
            at(a, reach - 0.3f * thick_a, side * 0.6f * thick_a), m.color, 0.0f,
@@ -625,7 +584,6 @@ void DrawWave(const Moment& m) {
   }
 }
 
-// Grows fast and fades slowly.
 void DrawGlow(const Moment& m, const Camera3D& camera, bool lifted) {
   const float u = m.done();
   const float radius =
@@ -637,8 +595,6 @@ void DrawGlow(const Moment& m, const Camera3D& camera, bool lifted) {
   Blob(at, radius, m.color, alpha, camera);
 }
 
-// The blade lit along its length: a bright core down the middle, flickering
-// a little, and a glow at the tip. It comes on fast and goes slowly.
 void DrawEdge(const Moment& m, const std::pair<Vector3, Vector3>& blade,
               const Camera3D& camera) {
   constexpr float kOn = 0.06f;
@@ -656,12 +612,9 @@ void DrawEdge(const Moment& m, const std::pair<Vector3, Vector3>& blade,
   Blob(tip, 2.5f * width, m.color, 0.6f * fade, camera);
 }
 
-// Cuts across the air, flat to the camera, so that each reads as the stroke
-// that made it: drawn across from one end in a flash, then thinning away.
 void DrawSlash(const Moment& m, const Camera3D& camera) {
   constexpr int kSteps = 16;
   constexpr float kDraw = 0.07f;
-  // A cut after the first comes a little later, and slants its own way.
   constexpr float kStagger = 0.06f;
   constexpr float kSpread = 50.0f * DEG2RAD;
   const Vector3 forward =
@@ -688,8 +641,6 @@ void DrawSlash(const Moment& m, const Camera3D& camera) {
         m.at, Vector3Add(Vector3Scale(right, 0.3f * (m.Random(j, 1) - 0.5f)),
                          Vector3Scale(up, 0.3f * (m.Random(j, 2) - 0.5f))));
     const float length = m.fx.size();
-    // Widest in the middle and sharp at both ends, bowed a little, and
-    // thinner as it fades.
     const float thick = 0.07f * length * (0.35f + 0.65f * fade);
     auto point = [&](float u, float side) {
       const float width = thick * std::sin(PI * u) * side;
@@ -698,9 +649,6 @@ void DrawSlash(const Moment& m, const Camera3D& camera) {
                         Vector3Add(Vector3Scale(along, length * (u - 0.5f)),
                                    Vector3Scale(bow, curve + width)));
     };
-    // Light over the grass takes on its green, so the glow round it is
-    // faint, and the bloom does the rest, round a white-hot middle that's
-    // nearly solid.
     const Color hot = Hot(m.color, 0.85f);
     for (int i = 0; i < kSteps; ++i) {
       const float a = drawn * static_cast<float>(i) / kSteps;
@@ -719,17 +667,10 @@ void DrawSlash(const Moment& m, const Camera3D& camera) {
   }
 }
 
-// A Greek letter cut in the air in front of the player, flat to the camera,
-// so that it reads the right way round: a point of light runs along its
-// strokes in order at an even speed, and each bit of a stroke is brightest and
-// white hot just behind the point, and fades out over the hang after it,
-// which leaves the letter going out behind the point as it cuts.
 void DrawGlyph(const Moment& m, const Camera3D& camera) {
   constexpr float kHang = 0.45f;
-  // How far in front of the player the letter is, in metres.
+  // In meters.
   constexpr float kAhead = 1.2f;
-  // At most how far apart, in the letter's box, the points that a stroke is
-  // drawn through are, which lets the fade run smoothly along a long line.
   constexpr float kPiece = 0.05f;
   const std::vector<GlyphStroke>* glyph = FindGlyph(m.fx.letter());
   const float size = m.fx.size();
@@ -758,15 +699,11 @@ void DrawGlyph(const Moment& m, const Camera3D& camera) {
   if (length <= 0.0f) {
     return;
   }
-  // How far along the letter the point is, and how bright a bit is by how far
-  // along it is, from full as the point passes to nothing a hang later.
   const float pen = length * std::min(m.age / cutting, 1.0f);
   auto bright = [&](float along) {
     const float since = m.age - cutting * along / length;
     return std::pow(std::clamp(1.0f - since / hang, 0.0f, 1.0f), 1.5f);
   };
-  // A piece of a stroke, with the glow round it faint, as the bloom does the
-  // rest, round a middle that's nearly solid.
   auto piece = [&](Vector3 a, float a_bright, Vector3 b, float b_bright) {
     const Vector3 side =
         Vector3Normalize(Vector3CrossProduct(forward, Vector3Subtract(b, a)));
@@ -819,18 +756,14 @@ void DrawGlyph(const Moment& m, const Camera3D& camera) {
       walked += line;
     }
   }
-  // The point itself, going out fast once the letter's cut.
   const float lit = std::clamp(1.0f - (m.age - cutting) / 0.1f, 0.0f, 1.0f);
   if (lit > 0.0f) {
     Blob(tip, 0.08f * size, m.color, lit, camera);
   }
 }
 
-// A sheet of the colour just in front of the camera, over the whole view:
-// at once, then fading.
 void DrawFlash(const Moment& m, const Camera3D& camera) {
-  // The light's three times as bright as its colour, so a sheet of it
-  // would hide the view: a sixth of the colour's alpha does.
+  // The light is three times as bright as its color, and would hide the view.
   constexpr float kSheet = 1.0f / 6.0f;
   const float u = m.done();
   const float alpha = kSheet * std::pow(1.0f - u, 2.0f);
@@ -840,7 +773,7 @@ void DrawFlash(const Moment& m, const Camera3D& camera) {
   const Vector3 up = Vector3CrossProduct(right, forward);
   const Vector3 middle =
       Vector3Add(camera.position, Vector3Scale(forward, 0.5f));
-  // Wider than any view of 45 degrees, at half a metre.
+  // Wider than a view of 45 degrees at half a meter.
   const Vector3 across = Vector3Scale(right, 2.0f);
   const Vector3 high = Vector3Scale(up, 2.0f);
   Quad(Vector3Subtract(Vector3Subtract(middle, across), high), m.color, alpha,
@@ -892,8 +825,6 @@ Vector3 FloatOf(const Figure& angler, uint32_t bite) {
       Using(angler, bite)
           ? 0.2f * std::sin(PI * std::clamp(angler.to_time / 0.6f, 0.0f, 1.0f))
           : 0.0f;
-  // Each angler's line is out, as Update keeps no other figures, and the
-  // figure's own place stands in for a line that isn't.
   const Vector3 line = angler.fishing.value_or(angler.position);
   return {line.x,
           Terrain::kSeaLevel + 0.03f * std::sin(2.5f * angler.to_time) - dip,
@@ -949,7 +880,6 @@ void Fx::DrawGhosts(const Characters& characters) const {
         any = true;
       }
       const Color color = GetColor(fx.color());
-      // The oldest first, as each goes over the one before.
       for (int k = static_cast<int>(fx.count()); k >= 1; --k) {
         const float then = cast.time - kGhostGap * static_cast<float>(k);
         if (then < from || then > from + span) {
@@ -958,7 +888,6 @@ void Fx::DrawGhosts(const Characters& characters) const {
         Figure ghost = cast.figure;
         ghost.to_time = then;
         ghost.blend = 1.0f;
-        // Where the player was then, between the two places either side.
         for (std::size_t i = 1; i < cast.path.size(); ++i) {
           const auto& [t0, p0] = cast.path[i - 1];
           const auto& [t1, p1] = cast.path[i];
@@ -1010,7 +939,6 @@ void Fx::DrawSolid(const Terrain& terrain) const {
     const skills::Skill& skill = skills_.at(cast.figure.to_skill);
     for (int index = 0; index < skill.look().fx_size(); ++index) {
       const skills::Fx& fx = skill.look().fx(index);
-      // Thrown out by a blow, they fly on through its hold.
       const float age = cast.clock - static_cast<float>(fx.from_ms()) / 1000.0f;
       const float span = static_cast<float>(fx.for_ms()) / 1000.0f;
       const bool there = fx.at() != skills::Fx::TARGET || cast.target;
@@ -1033,7 +961,6 @@ void Fx::DrawSolid(const Terrain& terrain) const {
       for (uint32_t i = 0; i < fx.count(); ++i) {
         const float turn = 2.0f * PI * m.Random(i, 0);
         if (fx.kind() == skills::Fx::SHARDS) {
-          // Thrown up and out, until they land, and shrink away at the end.
           const float rise = (45.0f + 35.0f * m.Random(i, 1)) * DEG2RAD;
           const float speed =
               std::sqrt(fx.size() * kGravity) * (0.6f + 0.6f * m.Random(i, 2));
@@ -1054,8 +981,6 @@ void Fx::DrawSolid(const Terrain& terrain) const {
                axis, (6.0f + 10.0f * m.Random(i, 6)) * t, turn,
                {size, 1.4f * size, size}, m.color);
         } else {
-          // Out of the ground, nearest first, leaning outwards, and back
-          // into it at the end.
           const float distance =
               fx.size() * std::sqrt(0.06f + 0.94f * m.Random(i, 1));
           const float t = age - 0.35f * span * distance / fx.size();
@@ -1103,7 +1028,6 @@ void Fx::Lights(const Terrain& terrain, std::vector<PointLight>& lights) const {
         at = *cast.target;
       }
       at.y = terrain.Height(at.x, at.z) + std::max(fx.up(), 1.0f);
-      // Bright as it comes on, and fading out with it.
       const float left = 1.0f - age / span;
       const Color color = GetColor(fx.color());
       lights.push_back(
@@ -1131,8 +1055,6 @@ void Fx::DrawLight(const Camera3D& camera, const Terrain& terrain,
                  &atmosphere.fog_near, SHADER_UNIFORM_FLOAT);
   SetShaderValue(light_, GetShaderLocation(light_, "fogFar"),
                  &atmosphere.fog_far, SHADER_UNIFORM_FLOAT);
-  // Light goes over what's behind it, in its own colour, so it's drawn last,
-  // without hiding anything, and from both sides.
   rlDrawRenderBatchActive();
   rlDisableBackfaceCulling();
   rlDisableDepthMask();
@@ -1144,8 +1066,6 @@ void Fx::DrawLight(const Camera3D& camera, const Terrain& terrain,
       const skills::Fx& fx = skill.look().fx(index);
       const float from = static_cast<float>(fx.from_ms()) / 1000.0f;
       const float span = static_cast<float>(fx.for_ms()) / 1000.0f;
-      // What goes with the body is held back with it, while what a blow
-      // throws out, such as its sparks, flies through the hold.
       const bool held = fx.kind() == skills::Fx::TRAIL ||
                         fx.kind() == skills::Fx::EDGE ||
                         fx.at() == skills::Fx::BLADE;
@@ -1160,7 +1080,6 @@ void Fx::DrawLight(const Camera3D& camera, const Terrain& terrain,
       }
       Vector3 at = cast.figure.position;
       if (fx.at() == skills::Fx::TARGET) {
-        // Without a monster picked, there's nothing for it to land on.
         if (!cast.target) {
           continue;
         }
@@ -1229,7 +1148,6 @@ void Fx::DrawLight(const Camera3D& camera, const Terrain& terrain,
           DrawSplash(m, camera.position);
           break;
         case skills::Fx::FLASH:
-          // Only our own: in a crowd, everyone's would never stop.
           if (cast.figure.you) {
             DrawFlash(m, camera);
           }
@@ -1240,8 +1158,6 @@ void Fx::DrawLight(const Camera3D& camera, const Terrain& terrain,
       rlEnd();
     }
   }
-  // The ribbons add their light onto what's behind them, which the bloom
-  // spreads, in the element's colour, or a faint white for a plain swing.
   rlDrawRenderBatchActive();
   BeginBlendMode(BLEND_ADDITIVE);
   rlBegin(RL_TRIANGLES);
@@ -1267,7 +1183,6 @@ Vector3 Fx::Shake(Vector3 camera) const {
       if (fx.kind() != skills::Fx::SHAKE || age < 0.0f || age > span) {
         continue;
       }
-      // Full within 15 metres of the camera, and nothing past 40.
       const float near = std::clamp(
           1.0f -
               (Vector3Distance(camera, cast.figure.position) - 15.0f) / 25.0f,
@@ -1297,7 +1212,6 @@ float Fx::Zoom() const {
       if (fx.kind() != skills::Fx::ZOOM || u < 0.0f || u > 1.0f) {
         continue;
       }
-      // In smoothly, held, and smoothly back out.
       auto smooth = [](float t) {
         t = std::clamp(t, 0.0f, 1.0f);
         return t * t * (3.0f - 2.0f * t);

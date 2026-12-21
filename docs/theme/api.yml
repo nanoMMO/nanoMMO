@@ -1,11 +1,4 @@
-# The API reference's areas, which docs/theme/api.py makes a page of each, from the comments in their
-# headers. An area names the guide page that explains it, which links back to the area in its
-# "In the code" section, and its headers, by path without the .h. Each header in the code is in one
-# area, and a header that's in none, or in two, fails the docs' build. The areas follow the folders
-# of the code, so a header's folder says its area.
-#
-# A guide page links to a class, a function or a header with a link to api:, such as
-# [`Server::Broadcast`](api:Server::Broadcast) or [the world](api:server/world/world.h).
+# A header, by its path without the .h, goes in one area, or the docs' build fails.
 
 sections:
   - title: Common
@@ -65,11 +58,6 @@ sections:
         guide: web.md
         intro: The gateway between a browser's WebSocket and the servers.
         headers: [gateway/*]
-      - page: test-helpers
-        title: Test helpers
-        guide: checks.md
-        intro: The content and services the servers' tests run with.
-        headers: [server/testing/*]
 
   - title: Client
     summary: The client, in a window, in a browser or on a phone, from what it draws and plays to how it talks to the servers.

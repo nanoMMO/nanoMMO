@@ -13,7 +13,6 @@
 #include "server/testing/test_services.h"
 
 namespace {
-
 class BattlesTest : public ::testing::Test {
  protected:
   void SetUp() override {
@@ -39,7 +38,6 @@ TEST_F(BattlesTest, AnAdminsCallLastsUntilItsOver) {
   nanommo::Battles battles(*redis_);
   EXPECT_EQ(battles.Called(world_).value_or(-1), 0);
 
-  // Called for ten minutes, until then, which Redis keeps it for.
   const int64_t now = absl::ToUnixSeconds(absl::Now());
   ASSERT_TRUE(battles.Call(world_, now + 600).ok());
   EXPECT_EQ(battles.Called(world_).value_or(-1), now + 600);
@@ -49,7 +47,6 @@ TEST_F(BattlesTest, AnAdminsCallLastsUntilItsOver) {
   EXPECT_GT(left, 590);
   EXPECT_LE(left, 600);
 
-  // A call that's over is gone, as Redis drops it.
   ASSERT_TRUE(battles.Call(world_, now - 1).ok());
   EXPECT_EQ(battles.Called(world_).value_or(-1), 0);
 }

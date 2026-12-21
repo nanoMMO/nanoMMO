@@ -20,13 +20,11 @@ namespace {
 constexpr float kPi = std::numbers::pi_v<float>;
 constexpr uint32_t kSeed = 4343;
 
-// How far under the ground the lowest course starts.
+// In meters under the ground.
 constexpr float kSunk = 0.35f;
-// The gap of mortar between two blocks, in metres.
+// In meters.
 constexpr float kJoint = 0.035f;
 
-// Where the wall's line is out the way at the angle, uneven as the town's
-// edge is, on the ground.
 Vector3 OnWall(const Terrain& terrain, float angle) {
   const float x = std::cos(angle);
   const float z = std::sin(angle);
@@ -34,7 +32,6 @@ Vector3 OnWall(const Terrain& terrain, float angle) {
   return {edge * x, terrain.Height(edge * x, edge * z), edge * z};
 }
 
-// Out of the wall at the angle, level and square to its line.
 Vector3 Outward(const Terrain& terrain, float angle) {
   Vector3 along = Vector3Subtract(OnWall(terrain, angle + 0.02f),
                                   OnWall(terrain, angle - 0.02f));
@@ -43,9 +40,7 @@ Vector3 Outward(const Terrain& terrain, float angle) {
   return {along.z, 0.0f, -along.x};
 }
 
-// The ground along the wall at the angle, evened out over a few metres either
-// side, which the courses and the top follow, so that they rise and fall
-// with the bank in long slopes.
+// Evened out over a few meters, which gives the courses long slopes.
 float Ground(const Terrain& terrain, float angle, float wall) {
   float sum = 0.0f;
   for (int k = -2; k <= 2; ++k) {
@@ -54,8 +49,7 @@ float Ground(const Terrain& terrain, float angle, float wall) {
   return sum / 5.0f;
 }
 
-// The way in nearest the angle, from 0 for the north one, as at 0, east, is
-// the second.
+// From 0 for the north one, as at 0, east, is the second.
 int WayNear(float angle) {
   const int quarter = static_cast<int>(std::lround(angle / (kPi / 2.0f)));
   return ((quarter + 1) % 4 + 4) % 4;
@@ -76,14 +70,11 @@ std::vector<Piece> StoneWall(const Terrain& terrain, const world::Town& town) {
   const Color stone = ColorOf(stones.stone());
   const Color mortar = ColorOf(stones.mortar());
   const Color moss = ColorOf(stones.moss());
-  // How far either side of each way in, in radians round the middle, the
-  // wall stops.
   std::array<float, 4> stops{};
   for (int way = 0; way < 4; ++way) {
     stops.at(way) = WallStops(town, way) / wall;
   }
-  // The angles along the wall are cut short where they run into a way in,
-  // and a stretch that lies wholly in a way in is left out.
+  // False for a stretch that lies wholly in a way in.
   const auto clip = [&](float& from, float& to) {
     for (int quarter = static_cast<int>(std::floor(from / (kPi / 2.0f)));
          quarter <= static_cast<int>(std::ceil(to / (kPi / 2.0f))); ++quarter) {
@@ -119,9 +110,6 @@ std::vector<Piece> StoneWall(const Terrain& terrain, const world::Town& town) {
   const int courses =
       std::max(1, static_cast<int>(std::ceil((height + kSunk) / course)));
   const float joint = kJoint / wall;
-  // A corner of a block at the angle, `out` of the wall's line, `up` over
-  // the wall's evened-out ground, which the lowest course reaches under where
-  // the ground falls away.
   const auto corner = [&](float angle, float out, float up) {
     const Vector3 line = OnWall(terrain, angle);
     const Vector3 outward = Outward(terrain, angle);
@@ -134,7 +122,6 @@ std::vector<Piece> StoneWall(const Terrain& terrain, const world::Town& town) {
       continue;
     }
     Piece piece{.at = OnWall(terrain, middle)};
-    // The core of mortar behind the blocks, which shows between them.
     float from = step * static_cast<float>(b);
     float to = from + step;
     if (!clip(from, to)) {
@@ -152,7 +139,6 @@ std::vector<Piece> StoneWall(const Terrain& terrain, const world::Town& town) {
     std::vector<Vector3> high = core(height - 0.03f);
     AddSolid(piece.faces, low, high, mortar, mortar);
     for (int c = 0; c < courses; ++c) {
-      // Each course half a block on from the one under it.
       float start = step * (static_cast<float>(b) + (c % 2 == 0 ? 0.0f : 0.5f));
       float end = start + step;
       if (!clip(start, end)) {
@@ -166,8 +152,6 @@ std::vector<Piece> StoneWall(const Terrain& terrain, const world::Town& town) {
         continue;
       }
       const float top = std::min(bottom + course, height);
-      // Each block stands out of the wall a little more or less, and moss
-      // grows on some, more of them near the foot.
       const float proud = 0.035f * Roll(kSeed, i, 1);
       const float share =
           stones.moss_share() *
@@ -192,8 +176,6 @@ std::vector<Piece> StoneWall(const Terrain& terrain, const world::Town& town) {
       const std::vector<Vector3> below = face(bottom + 0.5f * kJoint, c == 0);
       const std::vector<Vector3> above =
           face(top - (top >= height ? 0.0f : 0.5f * kJoint), false);
-      // The top course follows the wall's top, and its top is the walkway,
-      // mossier than the sides.
       const bool topmost = top >= height;
       const Color walk =
           topmost && Roll(kSeed, i, 4) < 2.0f * stones.moss_share()
@@ -201,8 +183,6 @@ std::vector<Piece> StoneWall(const Terrain& terrain, const world::Town& town) {
               : Shade(color, 1.06f);
       AddSolid(piece.faces, below, above, color, walk);
     }
-    // Merlons along the outer side of the top, over the blocks' columns
-    // that their spacing falls on.
     if (stones.merlon() > 0.0f) {
       const float length = stones.merlon_length() / wall;
       const float every = (stones.merlon_length() + stones.crenel()) / wall;
@@ -227,8 +207,6 @@ std::vector<Piece> StoneWall(const Terrain& terrain, const world::Town& town) {
     }
     pieces.push_back(std::move(piece));
   }
-  // A pier, a square tower taller than the wall with a cap of stone, at each
-  // side of each way in where the wall stops.
   if (stones.piers() > 0.0f) {
     for (int way = 0; way < 4; ++way) {
       const float middle = kPi / 2.0f * static_cast<float>((way + 3) % 4);

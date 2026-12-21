@@ -6,7 +6,6 @@
 #include "gtest/gtest.h"
 
 namespace {
-
 using nanommo::ParseServerAddress;
 using nanommo::ServerAddress;
 
@@ -27,14 +26,12 @@ TEST(ServerAddress, TakesANameOrAnAddressWithItsPort) {
             (ServerAddress{.host = "localhost", .port = 7778}));
 }
 
-// Written back, it leaves out the login server's own port.
 TEST(ServerAddress, WritesItAsItsTyped) {
   EXPECT_EQ(ParseServerAddress("192.168.1.20:7778")->Text(), "192.168.1.20");
   EXPECT_EQ(ParseServerAddress("play.example.com:7800")->Text(),
             "play.example.com:7800");
 }
 
-// Each address refused beside one it's taken for.
 TEST(ServerAddress, RefusesWhatIsntOne) {
   EXPECT_TRUE(Refused(""));
   EXPECT_FALSE(Refused("a"));

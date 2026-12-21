@@ -10,11 +10,8 @@
 #include "common/content/world.h"
 
 namespace {
-
 nanommo::world::World World() { return *nanommo::ReadWorld(NANOMMO_CONTENT); }
 
-// What ParseWorld says of the world file with a change made to it, or an
-// empty message when it takes it.
 std::string Refusal(const std::function<void(nanommo::world::World&)>& change) {
   nanommo::world::World world = World();
   change(world);
@@ -23,7 +20,6 @@ std::string Refusal(const std::function<void(nanommo::world::World&)>& change) {
   return std::string(nanommo::ParseWorld(text).status().message());
 }
 
-// A building of the Meadows' own, in its own text, in place of the file's.
 void Only(nanommo::world::World& world, const std::string& text) {
   nanommo::world::Town& town = *world.mutable_lands(0)->mutable_town();
   town.clear_buildings();
@@ -31,8 +27,6 @@ void Only(nanommo::world::World& world, const std::string& text) {
       text, town.add_buildings()));
 }
 
-// The Meadows' first building, as the client draws it, with its names given
-// and its defaults filled in.
 nanommo::world::Building First(const nanommo::world::World& world) {
   return nanommo::Filled(nanommo::LandOf(world, 0).town().buildings(0));
 }
@@ -66,7 +60,6 @@ TEST(Trees, ATreesOwnPartsChangeWhatItsNamesGive) {
   EXPECT_EQ(fir.decorations(0).star().color(), 0xF2C94CFFu);
   ASSERT_EQ(fir.decorations(1).lights().colors_size(), 1);
   EXPECT_EQ(fir.decorations(1).lights().bulbs(), 2u);
-  // A decoration of its own, without a name, takes the first of its kind.
   EXPECT_EQ(fir.decorations(2).presents().count(), 2u);
   EXPECT_EQ(fir.decorations(2).presents().paper_size(), 4);
 }
@@ -181,7 +174,6 @@ TEST(Trees, RefusesSpeciesAndDecorationsThatCantGrow) {
               world.mutable_lands(0)->mutable_wild(1)->set_weight(0);
             }),
             "Meadows's wild fir has a weight of 0, which needs to be more");
-  // A wild one's own parts are checked as a tree's are.
   EXPECT_EQ(
       Refusal([](auto& world) {
         world.mutable_lands(0)->mutable_wild(1)->mutable_fir()->set_boughs(3);

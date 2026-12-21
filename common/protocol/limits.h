@@ -3,8 +3,7 @@
 
 namespace nanommo {
 
-/// How many characters an account can have in each world. The login server
-/// turns one more away, and the client doesn't offer to make it.
+/// Per account.
 inline constexpr int kCharactersPerWorld = 4;
 
 }  // namespace nanommo

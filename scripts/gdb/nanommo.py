@@ -175,7 +175,6 @@ OURS = {
 
 MESSAGES = {"google::protobuf::Message", "google::protobuf::MessageLite"}
 
-# Whether each class is a message, by its name, once it's been looked at.
 messages = {}
 
 
@@ -199,7 +198,6 @@ class Printers(gdb.printing.PrettyPrinter):
         if struct.tag in OURS:
             return OURS[struct.tag](value)
         if is_message(struct):
-            # The message it is, where it's passed as a Message.
             return MessagePrinter(str(value.dynamic_type.unqualified()))
         return None
 
@@ -230,8 +228,7 @@ stops it for as long as that takes. A core is only memory."""
         message = message.cast(message.dynamic_type)
         said = text(gdb.parse_and_eval(
             f"(({message.type} *) {int(message.address)})->DebugString()"))
-        # protobuf starts it with a line of its own, goo.gle/debugproto, so
-        # that nobody parses it as text format. It's for people, and so is pb.
+        # protobuf's first line, goo.gle/debugproto, keeps people from parsing this as text format.
         if said.startswith("goo.gle/"):
             said = said.partition("\n")[2]
         gdb.write(said or "(nothing set)\n")

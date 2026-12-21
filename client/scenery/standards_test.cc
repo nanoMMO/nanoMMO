@@ -14,7 +14,6 @@ TEST(Standards, AreInTheColoursOfWhoeverHoldsThem) {
   nanommo::protocol::Battle battle;
   battle.set_left(600);
 
-  // As Campus Martius opens, its wardens hold all four, which are grey.
   std::vector<nanommo::Banner> banners =
       nanommo::Banners(content.campus, battle, content.factions);
   ASSERT_EQ(banners.size(), 4u);
@@ -23,7 +22,6 @@ TEST(Standards, AreInTheColoursOfWhoeverHoldsThem) {
   EXPECT_EQ(banners[0].holder, 0u);
   EXPECT_EQ(banners[0].color.r, banners[3].color.r);
 
-  // Fortuna's taken the Eagle, which is in its gold.
   (*battle.mutable_points())[1] = 2;
   banners = nanommo::Banners(content.campus, battle, content.factions);
   EXPECT_EQ(banners[0].holder, 2u);
@@ -44,8 +42,6 @@ TEST(Standards, AreARingOfStonesRoundAPoleWithItsCloth) {
       std::ranges::count(cubes, nanommo::Shape::kSpire, &nanommo::Cube::shape),
       16);
 
-  // The cloth's the one cube in the banner's colour, and hangs high, from
-  // the bar across the pole's top, over a boss's head.
   const auto cloth = std::ranges::find_if(cubes, [](const nanommo::Cube& cube) {
     return cube.color.r == 40 && cube.color.b == 60;
   });

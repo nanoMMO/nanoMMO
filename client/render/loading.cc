@@ -13,19 +13,16 @@ namespace nanommo {
 
 namespace {
 
-// A frame that took long, such as the one that built the land, counts as a
-// short one, so that the fog doesn't jump.
+// A long frame, such as the one that built the land, counts as a short one.
 constexpr float kLongestFrame = 1.0f / 30.0f;
 
-// How wide the logo's letters are, as a share of the screen's width, and how
-// far down it their middle is, as a share of its height.
+// As shares of the screen's width and height.
 constexpr float kLogoWide = 0.46f;
 constexpr float kLogoAt = 0.47f;
 
-// In points, how far the tip ends above the bottom of the screen.
+// In points above the bottom of the screen.
 constexpr float kTipAbove = 48.0f;
 
-// Fast at first, then slower as it ends.
 float EaseOut(float share) {
   const float left = 1.0f - std::clamp(share, 0.0f, 1.0f);
   return 1.0f - left * left * left;

@@ -1,7 +1,5 @@
 #!/bin/sh
-# Registers the runner with the repository at RUNNER_URL the first time its
-# container starts, with a registration token in RUNNER_TOKEN, and then waits
-# for jobs.
+# Registers the runner the first time its container starts, and waits for jobs.
 set -eu
 
 cd /home/runner

@@ -23,7 +23,6 @@ TEST(Content, ReadsTheGamesContent) {
       nanommo::ReadContent(NANOMMO_CONTENT);
   ASSERT_TRUE(content.ok()) << content.status();
 
-  // A new player has a sword in hand, and potions to drink.
   const nanommo::items::Item& sword =
       content->items.by_id.at(content->items.starting.front().item());
   EXPECT_EQ(sword.name(), "Sword");
@@ -59,12 +58,10 @@ TEST(Content, ReadsTheGamesContent) {
   EXPECT_EQ(content->npcs.kinds.at(bones.giver()).name(), "Guard");
   EXPECT_EQ(bones.kill().monster(), 1u);
   EXPECT_GT(bones.kill().count(), 0u);
-  // The sword and bones make a better one.
   const nanommo::recipes::Recipe& bind = content->recipes.at(2);
   EXPECT_EQ(content->items.by_id.at(bind.inputs(0).item()).name(), "Sword");
   EXPECT_EQ(content->items.by_id.at(bind.inputs(1).item()).name(), "Bone");
   EXPECT_EQ(content->items.by_id.at(bind.output().item()).name(), "Bone Sword");
-  // Three factions, each with its herald where new players start.
   ASSERT_EQ(content->factions.size(), 3u);
   const nanommo::factions::Faction& concordia = content->factions.at(1);
   EXPECT_EQ(concordia.name(), "Concordia");
@@ -80,8 +77,6 @@ TEST(Content, ReadsTheGamesContent) {
     EXPECT_EQ(nanommo::HeraldOf(content->factions, faction.herald()), &faction);
   }
   EXPECT_EQ(nanommo::HeraldOf(content->factions, 1), nullptr);
-  // Campus Martius opens every day at seven in the evening, UTC, for half an
-  // hour, with a base for each faction.
   ASSERT_EQ(content->campus.openings_size(), 1);
   EXPECT_EQ(content->campus.openings(0).hour(), 19u);
   EXPECT_EQ(content->campus.minutes(), 30u);
@@ -101,14 +96,11 @@ TEST(Content, HashesWhatTheClientsRead) {
   content.items.by_id.at(1).mutable_look()->set_length(2.0f);
   EXPECT_NE(nanommo::ClientHash(content), hash);
 
-  // The bag shows what an item adds, so that's the clients' too.
   nanommo::Content stronger = *nanommo::ReadContent(NANOMMO_CONTENT);
   stronger.items.by_id.at(4).mutable_equip()->mutable_modifiers(0)->set_amount(
       9);
   EXPECT_NE(nanommo::ClientHash(stronger), hash);
 
-  // The quest window shows all of a quest, and the crafting window all of a
-  // recipe.
   nanommo::Content quests = *nanommo::ReadContent(NANOMMO_CONTENT);
   quests.quests.at(1).set_experience(1000);
   EXPECT_NE(nanommo::ClientHash(quests), hash);
@@ -116,26 +108,21 @@ TEST(Content, HashesWhatTheClientsRead) {
   recipes.recipes.at(2).set_seconds(9);
   EXPECT_NE(nanommo::ClientHash(recipes), hash);
 
-  // They draw a monster's skill's shape, and not what it does.
   nanommo::Content slam = *nanommo::ReadContent(NANOMMO_CONTENT);
   slam.monsters.kinds.at(2).mutable_skills(0)->set_damage(1000);
   EXPECT_EQ(nanommo::ClientHash(slam), hash);
   slam.monsters.kinds.at(2).mutable_skills(0)->set_size(9.0f);
   EXPECT_NE(nanommo::ClientHash(slam), hash);
 
-  // They mark where a boss's phases start, and not what it does in them.
   nanommo::Content boss = *nanommo::ReadContent(NANOMMO_CONTENT);
   boss.monsters.kinds.at(4).mutable_phases(1)->add_skills(1);
   EXPECT_EQ(nanommo::ClientHash(boss), hash);
   boss.monsters.kinds.at(4).mutable_phases(1)->set_health(50);
   EXPECT_NE(nanommo::ClientHash(boss), hash);
 
-  // The clients work out how the people move from the rig.
   nanommo::Content rig = *nanommo::ReadContent(NANOMMO_CONTENT);
   rig.rig.mutable_walk()->set_cycle_ms(900);
   EXPECT_NE(nanommo::ClientHash(rig), hash);
-  // And the monsters from their bodies, on their own rigs, and not how fast
-  // the servers move them.
   nanommo::Content cat = *nanommo::ReadContent(NANOMMO_CONTENT);
   cat.monsters.kinds.at(10).mutable_fight()->set_run_speed(5.0f);
   EXPECT_EQ(nanommo::ClientHash(cat), hash);
@@ -145,12 +132,10 @@ TEST(Content, HashesWhatTheClientsRead) {
   body.monsters.bodies.at("cat").mutable_parts(0)->set_color(0x000000FF);
   EXPECT_NE(nanommo::ClientHash(body), hash);
 
-  // And mark a faction's players in its colour.
   nanommo::Content factions = *nanommo::ReadContent(NANOMMO_CONTENT);
   factions.factions.at(1).set_color(0x00FF00FF);
   EXPECT_NE(nanommo::ClientHash(factions), hash);
 
-  // And say when Campus Martius opens.
   nanommo::Content campus = *nanommo::ReadContent(NANOMMO_CONTENT);
   campus.campus.mutable_openings(0)->set_hour(20);
   EXPECT_NE(nanommo::ClientHash(campus), hash);
@@ -159,7 +144,6 @@ TEST(Content, HashesWhatTheClientsRead) {
 TEST(Content, HashesThePosesOfFishing) {
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   const uint64_t hash = nanommo::ClientHash(content);
-  // The bite in the pose of the wait, a skill the file has.
   content.skills.fishing.set_bite(content.skills.fishing.wait());
   EXPECT_NE(nanommo::ClientHash(content), hash);
 }
@@ -213,8 +197,6 @@ TEST(Content, PicksEachPlayersFeaturesFromTheFigures) {
       "skins: 0xF1C49CFF skins: 0x80543AFF hair_colors: 0x1C181AFF "
       "hairs {} hairs {} hairs {}");
 
-  // Over the first few players, each skin and each way to wear the hair,
-  // and the one hair colour.
   std::set<uint32_t> skins;
   std::set<int> hairs;
   for (uint32_t id = 1; id <= 8; ++id) {
@@ -226,7 +208,6 @@ TEST(Content, PicksEachPlayersFeaturesFromTheFigures) {
   EXPECT_EQ(skins, (std::set<uint32_t>{0xF1C49CFF, 0x80543AFF}));
   EXPECT_EQ(hairs, (std::set<int>{0, 1, 2}));
 
-  // With none to pick from, white, and no hair.
   const nanommo::Features none = nanommo::FeaturesOf({}, 1);
   EXPECT_EQ(none.skin, 0xFFFFFFFFu);
   EXPECT_EQ(none.hair, -1);
@@ -300,7 +281,6 @@ TEST(Content, RefusesRigsThatDontAddUp) {
                                  "keys { at_ms: 100 } }")),
             "the idle goes back in time");
 
-  // Each part of a figure, or of what it wears, is on a joint of the rig.
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   EXPECT_TRUE(nanommo::CheckContent(content).ok());
   content.items.by_id.at(10).mutable_look()->mutable_parts(1)->set_to(
@@ -333,8 +313,6 @@ TEST(Content, BuildsEachOfTheRigsBuilds) {
       "walk { speed: 1.8 cycle_ms: 1000 stance: 0.6 } "
       "run { speed: 3.1 cycle_ms: 750 stance: 0.4 }");
 
-  // Each twin on the right comes after its own on the left, and hangs from
-  // the right's.
   const std::vector<nanommo::rig::Joint> joints = nanommo::Skeleton(rig, 0);
   ASSERT_EQ(joints.size(), 8u);
   EXPECT_EQ(joints[2].name(), "RightArm");
@@ -343,8 +321,6 @@ TEST(Content, BuildsEachOfTheRigsBuilds) {
   EXPECT_EQ(joints[4].parent(), "RightArm");
   EXPECT_FLOAT_EQ(joints[4].at().x(), -0.7f);
 
-  // The second build's shoulders are wider, and so are its hands, which
-  // hang from them, and the hips stay where they are.
   const std::vector<nanommo::rig::Joint> broad = nanommo::Skeleton(rig, 1);
   EXPECT_FLOAT_EQ(broad[0].at().x(), 0.0f);
   EXPECT_FLOAT_EQ(broad[1].at().x(), 0.23f);
@@ -378,7 +354,6 @@ TEST(Content, RefusesLegsThatDontAddUp) {
       nanommo::ParseRig(absl::StrCat(kJoints, kLeg, kGaits));
   ASSERT_TRUE(rig.ok()) << rig.status();
 
-  // A mirrored leg is two, the left and then its twin on the right.
   const std::vector<nanommo::rig::Leg> legs = nanommo::Legs(*rig);
   ASSERT_EQ(legs.size(), 2u);
   EXPECT_EQ(legs[1].hip(), "RightUpLeg");
@@ -414,7 +389,6 @@ TEST(Content, RefusesLegsThatDontAddUp) {
                                  "ankle: \"LeftFoot\" tip: \"LeftToeBase\" } ",
                                  kGaits)),
             "the leg from LeftUpLeg has the tip of its toes without a ball");
-  // A gait lands each leg, or none, at a share of its cycle.
   EXPECT_TRUE(nanommo::ParseRig(absl::StrCat(kJoints, kLeg,
                                              "walk { speed: 1.8 cycle_ms: 1000 "
                                              "stance: 0.6 lands: [ 0, 0.5 ] } ",
@@ -434,7 +408,6 @@ TEST(Content, RefusesLegsThatDontAddUp) {
                            "run { speed: 3.1 cycle_ms: 750 "
                            "stance: 0.4 lands: [ 0, 1 ] }")),
       "the run lands a leg at 1 of its cycle, which is from 0 to under 1");
-  // Moves turn bones by name that the rig has.
   EXPECT_TRUE(nanommo::ParseRig(absl::StrCat(kJoints, kLeg, kGaits,
                                              "idle { keys { at_ms: 100 "
                                              "turns { bone: \"Tail\" yaw: 10 "
@@ -463,8 +436,6 @@ TEST(Content, RefusesLegsThatDontAddUp) {
 TEST(Content, ReadsTheCatsRig) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
 
-  // The Wildcat's body is on the cat's rig, which stands 0.55 m tall on four
-  // legs, the hind legs first, then the front legs, whose elbows point back.
   const nanommo::monsters::Kind& wildcat = content.monsters.kinds.at(10);
   EXPECT_EQ(wildcat.name(), "Wildcat");
   const nanommo::monsters::Body& body =
@@ -479,13 +450,11 @@ TEST(Content, ReadsTheCatsRig) {
   EXPECT_FALSE(legs[1].backward());
   EXPECT_TRUE(legs[3].backward());
   EXPECT_EQ(cat.walk().lands_size(), 4);
-  // The scorpion's rig walks on eight legs, whose knees point up and out.
   const nanommo::rig::Rig& scorpion = content.monsters.rigs.at("scorpion");
   const std::vector<nanommo::rig::Leg> eight = nanommo::Legs(scorpion);
   ASSERT_EQ(eight.size(), 8u);
   EXPECT_EQ(eight[7].hip(), "RightLeg4");
   EXPECT_GT(eight[7].bend().y(), 0.0f);
-  // And each land with monsters has a creature on a rig of its own.
   for (const std::string land : {"Meadows", "Ashlands", "Crypt"}) {
     EXPECT_TRUE(std::ranges::any_of(
         content.monsters.camps,
@@ -497,7 +466,6 @@ TEST(Content, ReadsTheCatsRig) {
         }))
         << land;
   }
-  // It goes faster than the players' rig as it chases them.
   EXPECT_GT(wildcat.fight().run_speed(), content.rig.run().speed());
 }
 
@@ -538,7 +506,6 @@ TEST(Content, RefusesMonsterRigsThatDontAddUp) {
   EXPECT_EQ(refused("kinds { id: 1 name: \"Hen\" fight { run_speed: -2 } }"),
             "the Hen walks at 0 m/s and runs at -2 m/s");
 
-  // Its parts are on its own rig, and what its swing turns by name too.
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   nanommo::figures::Part* part = content.monsters.bodies.at("cat").add_parts();
   part->set_shape(nanommo::figures::Part::SHAPE_BALL);
@@ -574,7 +541,6 @@ TEST(Content, RefusesItemsThatDontAddUp) {
                 .message(),
             "the Cap is worn, but has no slot to be worn in");
 
-  // What it looks like on a player.
   EXPECT_TRUE(nanommo::ParseItems("items { id: 1 name: \"Cap\" look { parts { "
                                   "shape: SHAPE_BALL bone: \"Head\" "
                                   "size { x: 0.2 y: 0.1 z: 0.2 } } } }")
@@ -585,7 +551,6 @@ TEST(Content, RefusesItemsThatDontAddUp) {
                 .message(),
             "the Cap's look: a ball on the Head needs a size each way");
 
-  // Stacks, and the rolls of what doesn't stack.
   EXPECT_TRUE(
       nanommo::ParseItems("items { id: 1 name: \"Bone\" stack: 50 }").ok());
   EXPECT_EQ(nanommo::ParseItems("items { id: 1 name: \"Bone\" stack: 50 "
@@ -602,7 +567,6 @@ TEST(Content, RefusesItemsThatDontAddUp) {
                 .message(),
             "the Blade rolls from 3 to 2 on STAT_DAMAGE");
 
-  // The kit, and the ids that are gone.
   EXPECT_TRUE(
       nanommo::ParseItems(absl::StrCat(kSword, "starting { item: 1 }")).ok());
   EXPECT_EQ(nanommo::ParseItems(absl::StrCat(kSword, "starting { item: 2 }"))
@@ -622,7 +586,6 @@ TEST(Content, RefusesItemsThatDontAddUp) {
             "the Sword has the id 1, which is retired");
 }
 
-// What is wrong with an item named Pike of the look, or "" when it forges.
 std::string LookProblem(std::string_view look) {
   const absl::StatusOr<nanommo::ItemTable> items = nanommo::ParseItems(
       absl::StrCat("items { id: 1 name: \"Pike\" look { ", look, " } }"));
@@ -630,7 +593,6 @@ std::string LookProblem(std::string_view look) {
 }
 
 TEST(Content, RefusesWeaponsThatWouldntForge) {
-  // A weapon's length and grip, which the mesh is sized and held by.
   EXPECT_EQ(LookProblem("polearm {} length: 2.2 grip: 0.3"), "");
   EXPECT_EQ(LookProblem("polearm {} grip: 0.3"),
             "the Pike's look: a weapon 0 m long, held 0.3 of the way up, "
@@ -639,13 +601,11 @@ TEST(Content, RefusesWeaponsThatWouldntForge) {
             "the Pike's look: a weapon 1 m long, held 1.5 of the way up, "
             "where it's longer than 0 and held from 0 to 1 of the way");
 
-  // How far it's raised in the hand.
   EXPECT_EQ(LookProblem("staff {} length: 1.8 raise: -90"), "");
   EXPECT_EQ(LookProblem("staff {} length: 1.8 raise: 400"),
             "the Pike's look: a weapon is raised 400 degrees, where it's "
             "raised from -180 to 180");
 
-  // A sword's blade, curve and wrapping.
   EXPECT_EQ(LookProblem("sword { curve: 0.1 wraps: 64 } length: 1"), "");
   EXPECT_EQ(LookProblem("sword { blade: 1.2 } length: 1"),
             "the Pike's look: a sword's blade takes 1.2 of its length, where "
@@ -657,7 +617,6 @@ TEST(Content, RefusesWeaponsThatWouldntForge) {
             "the Pike's look: a sword has 5000 turns of wrapping, past the "
             "most, 64");
 
-  // A polearm's head, which leaves room for the shaft, and its sizes.
   EXPECT_EQ(LookProblem("polearm { head: HEAD_HALBERD head_length: 0.9 "
                         "butt: 0.3 tassel: 0.2 bands: 32 } length: 1.5"),
             "");
@@ -672,7 +631,6 @@ TEST(Content, RefusesWeaponsThatWouldntForge) {
   EXPECT_EQ(LookProblem("polearm { bands: 33 } length: 2"),
             "the Pike's look: a polearm has 33 bands, past the most, 32");
 
-  // An axe's blades, and its edge out past the haft.
   EXPECT_EQ(LookProblem("axe { blades: 2 curve: -0.05 } length: 1"), "");
   EXPECT_EQ(LookProblem("axe { blades: 3 } length: 1"),
             "the Pike's look: an axe has 3 blades, where it has 1 or 2");
@@ -683,7 +641,6 @@ TEST(Content, RefusesWeaponsThatWouldntForge) {
             "the Pike's look: an axe's head takes 1.05 m of its 1 m, which "
             "leaves less than 0.1 m of shaft");
 
-  // A mace's spikes, which a typo could make thousands of.
   EXPECT_EQ(LookProblem("mace { head: HEAD_SPIKED points: 48 } length: 1"), "");
   EXPECT_EQ(LookProblem("mace { head: HEAD_SPIKED points: 4000 } length: 1"),
             "the Pike's look: a mace has 4000 flanges or spikes, past the "
@@ -691,7 +648,6 @@ TEST(Content, RefusesWeaponsThatWouldntForge) {
   EXPECT_EQ(LookProblem("mace { size: 0 } length: 1"),
             "the Pike's look: a mace's size is 0, where it needs more than 0");
 
-  // A staff's strands, twist and glow.
   EXPECT_EQ(LookProblem("staff { strands: 6 twist: 3 glow: 0 } length: 1.8"),
             "");
   EXPECT_EQ(LookProblem("staff { strands: 0 } length: 1.8"),
@@ -706,7 +662,6 @@ TEST(Content, RefusesWeaponsThatWouldntForge) {
             "the Pike's look: a staff's head takes 2.435 m of its 1.8 m, which "
             "leaves less than 0.1 m of shaft");
 
-  // How brightly an edge glows.
   EXPECT_EQ(LookProblem("mace { glow: 10 } length: 1"), "");
   EXPECT_EQ(LookProblem("axe { glow: -1 } length: 1"),
             "the Pike's look: an axe's glow is -1, where it glows from 0 to "
@@ -757,8 +712,6 @@ TEST(Content, RefusesBodiesThatDontAddUp) {
             "a body has the name \"bones\", which is empty or another's");
   EXPECT_FALSE(nanommo::ParseMonsters("bodies {}").ok());
 
-  // Its parts are on the rig, and what it holds and swings with are in their
-  // files.
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   EXPECT_TRUE(nanommo::CheckContent(content).ok());
   nanommo::figures::Part* part =
@@ -803,7 +756,6 @@ TEST(Content, RefusesLootThatDoesntAddUp) {
                 .message(),
             "the Skeleton drops from 9 to 2 gold");
 
-  // What a monster drops has to be in the items file.
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   EXPECT_TRUE(std::ranges::any_of(content.monsters.kinds, [](const auto& kind) {
     return !kind.second.loot().empty();
@@ -817,7 +769,6 @@ TEST(Content, RefusesLootThatDoesntAddUp) {
 
 TEST(Content, ReadsTheMonstersSkills) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
-  // The plain skeleton only swings, so that new players learn that first.
   EXPECT_TRUE(content.monsters.kinds.at(1).skills().empty());
 
   const nanommo::monsters::Skill& slam = content.monsters.kinds.at(2).skills(0);
@@ -838,7 +789,6 @@ TEST(Content, RefusesMonsterSkillsThatDontAddUp) {
                             "id: 1 name: \"Slam\" ", skill, " } }"))
         .status();
   };
-  // Seen for half a second, from a metre and a half, in a circle of three.
   EXPECT_TRUE(
       slam("size: 3 range: 1.5 telegraph_ms: 500 cooldown_ms: 500").ok());
   EXPECT_EQ(slam("range: 1.5 telegraph_ms: 500 cooldown_ms: 500").message(),
@@ -864,7 +814,6 @@ TEST(Content, RefusesMonsterSkillsThatDontAddUp) {
       "the Ash Skeleton's Slam cools down in 1999 ms, before it lands, "
       "at 2000");
 
-  // Each has an id of its own among its kind's.
   EXPECT_EQ(nanommo::ParseMonsters(
                 "kinds { id: 1 skills { name: \"Slam\" size: 3 range: 1.5 "
                 "telegraph_ms: 500 cooldown_ms: 500 } }")
@@ -877,8 +826,6 @@ TEST(Content, ReadsTheBoss) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   const nanommo::monsters::Kind& colossus = content.monsters.kinds.at(4);
   EXPECT_EQ(colossus.name(), "Bone Colossus");
-  // Its phases go down its health, each with more of its skills than the
-  // last.
   ASSERT_EQ(colossus.phases_size(), 3);
   EXPECT_EQ(colossus.phases(0).health(), 100u);
   for (int i = 1; i < colossus.phases_size(); ++i) {
@@ -886,14 +833,11 @@ TEST(Content, ReadsTheBoss) {
     EXPECT_GT(colossus.phases(i).skills_size(),
               colossus.phases(i - 1).skills_size());
   }
-  // It has one home, in the Meadows.
   EXPECT_EQ(std::ranges::count(content.monsters.spawns, 4u,
                                &nanommo::monsters::Spawn::kind),
             1);
 }
 
-// The Brood Mother is a boss on a spider's legs, a big one, whose brood
-// comes to its aid, with one home in the Meadows, past the town's wall.
 TEST(Content, ReadsTheBroodMother) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   const nanommo::monsters::Kind& mother = content.monsters.kinds.at(9);
@@ -921,7 +865,6 @@ TEST(Content, RefusesPhasesThatDontAddUp) {
                             "500 cooldown_ms: 500 } ", phases, " }"))
         .status();
   };
-  // From full health, to 60%, each with the slam.
   EXPECT_TRUE(boss("phases { health: 100 skills: 1 } "
                    "phases { health: 60 skills: 1 }")
                   .ok());
@@ -937,7 +880,6 @@ TEST(Content, RefusesPhasesThatDontAddUp) {
   EXPECT_EQ(boss("phases { health: 100 skills: 2 }").message(),
             "the Colossus's phase 1 uses a skill 2 it doesn't have");
 
-  // It calls up some monsters, of a kind in the file.
   const auto calls = [](std::string_view adds) {
     return nanommo::ParseMonsters(
                absl::StrCat("kinds { id: 1 name: \"Colossus\" phases { ",
@@ -990,7 +932,6 @@ TEST(Content, RefusesNpcsThatDontAddUp) {
 
 TEST(Content, RefusesPetsThatDontAddUp) {
   const nanommo::Content whole = *nanommo::ReadContent(NANOMMO_CONTENT);
-  // The Kitten, with one thing wrong with it at a time.
   const auto with = [&whole](auto change) {
     nanommo::Content content = whole;
     change(content.items.by_id.at(31));
@@ -1033,7 +974,6 @@ TEST(Content, RefusesFactionsThatDontAddUp) {
           .message(),
       "two factions have the herald 7");
 
-  // Its herald is in the NPCs file.
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   EXPECT_TRUE(nanommo::CheckContent(content).ok());
   content.factions.at(1).set_herald(99);
@@ -1044,7 +984,6 @@ TEST(Content, RefusesFactionsThatDontAddUp) {
 TEST(Content, PutsEachBaseOnTheFieldInEveryWorld) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   const nanommo::Land& field = nanommo::Lands()[nanommo::BattleLand()];
-  // Ember's seed, and Frost's.
   for (const uint32_t seed : {1, 2}) {
     const nanommo::Terrain campus(
         seed + field.seed,
@@ -1060,7 +999,6 @@ TEST(Content, RefusesBasesThatDontAddUp) {
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   ASSERT_TRUE(nanommo::CheckContent(content).ok());
 
-  // Each faction has a base, for a faction in the factions file, on the field.
   nanommo::Content baseless = content;
   baseless.campus.mutable_bases()->RemoveLast();
   EXPECT_EQ(nanommo::CheckContent(baseless).message(),
@@ -1080,7 +1018,6 @@ TEST(Content, PutsEachStandardOnTheFieldInEveryWorld) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   const nanommo::Land& field = nanommo::Lands()[nanommo::BattleLand()];
   EXPECT_EQ(content.campus.points_size(), 4);
-  // Ember's seed, and Frost's.
   for (const uint32_t seed : {1, 2}) {
     const nanommo::Terrain campus(
         seed + field.seed,
@@ -1096,8 +1033,6 @@ TEST(Content, RefusesStandardsThatDontAddUp) {
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   ASSERT_TRUE(nanommo::CheckContent(content).ok());
 
-  // Each is on the field, held by a warden and a guardian in the monsters
-  // file, each a boss, which calls up no adds.
   nanommo::Content woods = content;
   woods.campus.mutable_points(0)->set_x(60.0f);
   EXPECT_EQ(nanommo::CheckContent(woods).message(),
@@ -1122,7 +1057,6 @@ TEST(Content, RefusesStandardsThatDontAddUp) {
 TEST(Content, PutsThreeTowersByEachBaseOnTheFieldInEveryWorld) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   const nanommo::Land& field = nanommo::Lands()[nanommo::BattleLand()];
-  // Eight metres from their base, towards the field's middle.
   std::map<uint32_t, int> by_faction;
   for (const nanommo::campus::Tower& tower : content.campus.towers()) {
     ++by_faction[tower.faction()];
@@ -1132,7 +1066,6 @@ TEST(Content, PutsThreeTowersByEachBaseOnTheFieldInEveryWorld) {
     EXPECT_LT(std::hypot(tower.x(), tower.z()), std::hypot(base.x, base.z));
   }
   EXPECT_EQ(by_faction, (std::map<uint32_t, int>{{1, 3}, {2, 3}, {3, 3}}));
-  // Ember's seed, and Frost's.
   for (const uint32_t seed : {1, 2}) {
     const nanommo::Terrain campus(
         seed + field.seed,
@@ -1149,8 +1082,6 @@ TEST(Content, RefusesTowersThatDontAddUp) {
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   ASSERT_TRUE(nanommo::CheckContent(content).ok());
 
-  // Each is for a faction there is, on the field, and of a kind in the
-  // monsters file that's drawn as a tower.
   nanommo::Content nobodys = content;
   nobodys.campus.mutable_towers(0)->set_faction(9);
   EXPECT_EQ(nanommo::CheckContent(nobodys).message(),
@@ -1226,7 +1157,6 @@ TEST(Content, RefusesQuestsThatDontAddUp) {
 }
 
 TEST(Content, RefusesRecipesThatDontAddUp) {
-  // Twelve bones make a buckler, in five seconds, from level 1.
   constexpr char kTakes[] = "inputs { item: 3 count: 12 } ";
   constexpr char kMakes[] = "output { item: 12 count: 1 } ";
   const auto carve = [](std::string_view fields) {
@@ -1253,7 +1183,6 @@ TEST(Content, RefusesRecipesThatDontAddUp) {
           .message(),
       "Carve makes none of item 12");
 
-  // What it takes and makes is in the items file, a slot's worth of each.
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   EXPECT_TRUE(nanommo::CheckContent(content).ok());
   content.recipes.at(2).mutable_inputs(0)->set_item(99);

@@ -25,36 +25,29 @@ namespace nanommo {
 
 namespace {
 
-// Half a turn a second.
+// In radians a second.
 constexpr float kTurnSpeed = std::numbers::pi_v<float>;
 
-// For each pixel the mouse moves.
+// In radians for each pixel.
 constexpr float kDragTurn = 0.005f;
 
-// A notch of the wheel brings the camera a tenth of the way closer.
+// As a share of the distance, for a notch of the wheel.
 constexpr float kZoomStep = 0.1f;
 
-// The fingers on the screen, which last to the end of the program without
-// being destroyed, as the style guide asks of a static with a destructor.
+// NoDestructor, as the style guide asks of a static with a destructor.
 Fingers& Touching() {
   static absl::NoDestructor<Fingers> fingers;
   return *fingers;
 }
 
-// The wheel's turn this frame, in notches, up and away from the player being
-// positive.
 float wheel = 0.0f;
 
 #ifdef __EMSCRIPTEN__
-// A page's wheel events as they come, in notches, until the next frame takes
-// them. Emscripten's GLFW rounds each event up to a whole notch, and raylib
-// keeps the last of a frame's, so a trackpad, which sends many small events a
-// second, would zoom a notch on most frames.
+// Emscripten's GLFW rounds each event up to a whole notch.
 float turned = 0.0f;
 
 bool OnWheel(int /*type*/, const EmscriptenWheelEvent* event, void* /*data*/) {
-  // A browser counts down the page as positive, and a notch as about 100
-  // pixels or three lines.
+  // A notch is about 100 pixels or three lines, and down is positive.
   switch (event->deltaMode) {
     case DOM_DELTA_PIXEL:
       turned -= static_cast<float>(event->deltaY) / 100.0f;
@@ -70,9 +63,7 @@ bool OnWheel(int /*type*/, const EmscriptenWheelEvent* event, void* /*data*/) {
 }
 #endif
 
-// The GUI's windows, as they were last frame, where a finger that lands is
-// the GUI's, apart from those the mouse goes through, such as a tooltip.
-// NoInputs would leave out the HUD's too, as it has NoNav's bits.
+// NoInputs would leave out the HUD's windows, as it has NoNav's bits.
 std::vector<Box> Windows() {
   std::vector<Box> windows;
   for (const ImGuiWindow* window : ImGui::GetCurrentContext()->Windows) {
@@ -144,7 +135,6 @@ Vector3 Movement() {
   };
 
   Vector3 direction{0.0f, 0.0f, 0.0f};
-  // A thumb on the stick walks the way it's pushed.
   if (const Finger* thumb = Touching().Owned(Owner::kStick)) {
     direction = StickMovement(thumb->landed, thumb->at);
   }
@@ -232,12 +222,10 @@ float CameraTurn(float seconds) {
   if (!Typing() && IsKeyDown(KEY_E)) {
     turn -= kTurnSpeed * seconds;
   }
-  // A page calls a second finger the right button, so on a touch screen the
-  // world's finger drags the camera round in its place.
+  // A page calls a second finger the right button.
   if (TouchScreen()) {
     return turn - Touching().drag().x / PixelsPerPoint() * kDragTurn;
   }
-  // The mouse is the GUI's while it's over one of its windows.
   if (!ImGui::GetIO().WantCaptureMouse &&
       IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
     turn -= GetMouseDelta().x * kDragTurn;
@@ -257,7 +245,6 @@ float CameraTilt() {
 }
 
 float CameraZoom() {
-  // Two fingers spread twice as far apart bring it twice as close.
   if (TouchScreen()) {
     return 1.0f - 1.0f / Touching().pinch();
   }

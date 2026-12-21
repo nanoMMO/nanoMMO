@@ -32,9 +32,7 @@ def expect(expression, wanted, said=None):
 
 
 def server():
-    # World.KillsMonstersForTheirExperienceAndTheyComeBack: a player with a
-    # sword of 15 damage kills a monster of 10 at (1, 0), which has hurt them
-    # by then. The kill's experience takes them up a level, to 120 health.
+    # A player with a sword of 15 damage kills a monster of 10 at (1, 0), and reaches 120 health.
     gdb.execute("break nanommo::World::Hurt")
     gdb.execute("run")
     expect("monster", r"kind 1, 10 of 10 health, kAttack at "
@@ -57,8 +55,7 @@ def server():
 
 
 def client():
-    # Interpolation.DrawsOthersBetweenTheWorldsAMomentAgo: three worlds, sent
-    # 50 ms apart from 5 s on the server's clock, each with two players.
+    # Three worlds, 50 ms apart from 5 s on the server's clock, each with two players.
     gdb.execute("break nanommo::Interpolation::Shown")
     gdb.execute("run")
     expect("*this", r"3 snapshots, from 5\.00 to 5\.10 s")

@@ -24,21 +24,17 @@ namespace {
 constexpr float kDeadZone = 0.12f;
 constexpr float kRun = 0.75f;
 
-// The touch controls, in points. A disc 52 across is past the 44 a finger
-// needs, and the arcs leave room between their discs.
+// In points. A finger needs a disc 44 across.
 constexpr float kEdge = 16.0f;
 constexpr float kAttackRadius = 36.0f;
 constexpr float kSkillRadius = 26.0f;
 constexpr float kInnerArc = kAttackRadius + kSkillRadius + 8.0f;
 constexpr float kOuterArc = kInnerArc + 2.0f * kSkillRadius + 6.0f;
-// Where each disc is on its arc, in degrees from straight up towards the
-// left, round the attack button. The arcs go a little past up and left, as
-// far as they can without leaving the screen.
+// In degrees from straight up toward the left, round the attack button.
 constexpr std::array<float, 3> kInner = {92.2f, 45.0f, -2.2f};
 constexpr std::array<float, 5> kOuter = {99.0f, 72.0f, 45.0f, 18.0f, -9.0f};
 
-// A length in points, in what the screen is measured in, which on Android is
-// its pixels.
+// Points in what the screen is measured in, which is pixels on Android.
 float OnScreen(float points) { return points * PixelsPerPoint(); }
 
 void Own(Finger& finger, const Zones& zones) {
@@ -103,7 +99,6 @@ void Fingers::Update(std::span<const TouchPoint> points, const Zones& zones,
     finger.held += seconds;
     finger.strayed =
         std::max(finger.strayed, Vector2Distance(finger.landed, point.at));
-    // Once, as it passes half a second, held still on a window.
     if (finger.owner == Owner::kWindow && finger.strayed < OnScreen(kStill) &&
         finger.held >= kLongPress && known->held < kLongPress) {
       long_press = finger.at;
@@ -111,7 +106,6 @@ void Fingers::Update(std::span<const TouchPoint> points, const Zones& zones,
     down.push_back(finger);
   }
   long_press_ = long_press;
-  // Those that lifted, of which a quick one, nearly where it landed, taps.
   tap_.reset();
   lifted_.reset();
   for (const Finger& finger : down_) {
@@ -128,8 +122,6 @@ void Fingers::Update(std::span<const TouchPoint> points, const Zones& zones,
     last_stick_ = thumb->landed;
   }
 
-  // The world's fingers turn the camera, one by dragging, and zoom it, two by
-  // pinching.
   std::vector<const Finger*> world;
   for (const Finger& finger : down_) {
     if (finger.owner == Owner::kWorld) {
@@ -177,7 +169,7 @@ Vector3 StickMovement(Vector2 base, Vector2 thumb) {
   if (Vector2Length(pushed) < kDeadZone * OnScreen(kStickReach)) {
     return {0.0f, 0.0f, 0.0f};
   }
-  // Down the screen is towards the camera.
+  // Down the screen is toward the camera.
   const Vector2 way = Vector2Normalize(pushed);
   return {way.x, 0.0f, way.y};
 }
@@ -199,8 +191,7 @@ TouchControls TouchControlsIn(Box screen) {
   const Vector2 corner{screen.max.x - OnScreen(kEdge) - attack,
                        screen.max.y - OnScreen(kEdge) - attack};
   controls.attack = {.centre = corner, .radius = attack};
-  // The inner arc first, nearest the thumb, from the bottom up, then the
-  // outer, whose last place is the page's.
+  // The outer arc's last place is the page's.
   for (const float degrees : kInner) {
     controls.skills.push_back(
         {.centre = OnArc(corner, OnScreen(kInnerArc), degrees),
@@ -224,7 +215,6 @@ TouchControls TouchControlsIn(Box screen) {
 }
 
 void DrawStick(const Fingers& fingers, const TouchControls& controls) {
-  // Under the windows, as the compass is.
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   const Finger* thumb = fingers.Owned(Owner::kStick);
   const float reach = OnScreen(kStickReach);

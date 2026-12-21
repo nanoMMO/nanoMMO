@@ -8,7 +8,6 @@
 #include "gtest/gtest.h"
 
 namespace {
-
 using Clock = std::chrono::steady_clock;
 
 nanommo::protocol::Monster MonsterAt(uint32_t id, float x, float z) {
@@ -33,19 +32,16 @@ TEST(Follow, KeepsItsPlaceRoundThemWhereverTheyGo) {
 
 TEST(Follow, SlowsAsItArrivesAndStandsOnceThere) {
   nanommo::KeepingUp state;
-  // Far off, at a run, flat out.
   nanommo::protocol::Input input =
       nanommo::KeepUp(state, {.x = 6.0f}, 0.0f, 0.0f, false);
   EXPECT_FLOAT_EQ(input.x(), 1.0f);
   EXPECT_TRUE(input.run());
 
-  // Near, slower, and walking once under a metre and a half.
   input = nanommo::KeepUp(state, {.x = 0.6f}, 0.0f, 0.0f, false);
   EXPECT_GT(input.x(), 0.0f);
   EXPECT_LT(input.x(), 1.0f);
   EXPECT_FALSE(input.run());
 
-  // There, it stands, and a step off its place doesn't set it going again.
   input = nanommo::KeepUp(state, {.x = 0.3f}, 0.0f, 0.0f, false);
   EXPECT_EQ(input.x(), 0.0f);
   EXPECT_EQ(input.z(), 0.0f);
@@ -62,21 +58,17 @@ TEST(Follow, FightsWhatTheyFightUntilItsOver) {
       {4, MonsterAt(4, 1.0f, 0.0f)}, {5, MonsterAt(5, 3.0f, 0.0f)}};
   const Clock::time_point start = Clock::now();
 
-  // Before a swing, a hit or a blow, there's no fight.
   EXPECT_EQ(assist.Foe(them, monsters, start), 0u);
 
-  // A swing at the farther one makes it theirs.
   them.set_motion(nanommo::protocol::MOTION_SKILL);
   them.set_target(5);
   EXPECT_EQ(assist.Foe(them, monsters, start), 5u);
   them.set_motion(nanommo::protocol::MOTION_IDLE);
 
-  // Dead, it's over, and a blow on them makes the nearest theirs.
   monsters[5].set_motion(nanommo::protocol::MOTION_DEAD);
   EXPECT_EQ(assist.Foe(them, monsters, start), 0u);
   assist.Hurt(start + std::chrono::seconds(1));
   EXPECT_EQ(assist.Foe(them, monsters, start + std::chrono::seconds(1)), 4u);
 
-  // Eight seconds without a swing, a hit or a blow, they've stopped.
   EXPECT_EQ(assist.Foe(them, monsters, start + std::chrono::seconds(10)), 0u);
 }

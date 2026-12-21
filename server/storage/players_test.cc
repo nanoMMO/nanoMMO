@@ -29,7 +29,6 @@
 #include "server/world/wars.h"
 
 namespace {
-
 class PlayersTest : public ::testing::Test {
  protected:
   void SetUp() override {
@@ -43,7 +42,6 @@ class PlayersTest : public ::testing::Test {
         nanommo::Accounts(*database_).Create(name_, "hash");
     ASSERT_TRUE(account.ok());
     account_ = *account;
-    // A character in Ember, named after the account, and one in Frost.
     nanommo::Characters characters(*database_);
     const absl::StatusOr<uint32_t> id =
         characters.Create(account_, "Ember", name_);
@@ -87,13 +85,10 @@ class PlayersTest : public ::testing::Test {
   std::unique_ptr<nanommo::Redis> redis_;
   const std::string name_ = nanommo::testing::TestName();
   uint32_t account_ = 0;
-  // The account's characters, in Ember and in Frost.
   uint32_t id_ = 0;
   uint32_t frost_ = 0;
 };
 
-// Twelve bones in the bag, a blade in hand that rolled three more damage, and
-// a pet.
 nanommo::protocol::Inventory Bag(uint32_t revision) {
   nanommo::protocol::Inventory bag;
   nanommo::items::Stack& bones = (*bag.mutable_bag())[0];
@@ -118,7 +113,6 @@ bool Same(const nanommo::protocol::Inventory& a,
   return google::protobuf::util::MessageDifferencer::Equals(a, b);
 }
 
-// A lease's fencing number, which comes after its instance.
 uint64_t Fence(const std::string& lease) {
   uint64_t fence = 0;
   return absl::SimpleAtoi(lease.substr(lease.rfind(' ') + 1), &fence) ? fence
@@ -158,7 +152,6 @@ TEST_F(PlayersTest, LoadsWhereThePlayerWasSavedInThatWorld) {
   EXPECT_EQ(player->land, 1);
   EXPECT_EQ(player->skills, (std::set<uint32_t>{1, 3}));
 
-  // Ember's character is no player of Frost's, and the one in Frost is new.
   EXPECT_TRUE(absl::IsNotFound(players.Load("Frost", id_).status()));
   const absl::StatusOr<nanommo::Player> elsewhere =
       players.Load("Frost", frost_);
@@ -177,11 +170,7 @@ TEST_F(PlayersTest, FlushesThePlayersToMySQL) {
                                       .weapon = 1,
                                       .skills = {1, 2}};
   ASSERT_TRUE(players.Save("Frost", {{frost_, progress}}).ok());
-  // No character has the id zero, so there's no row to update, and it holds
-  // back nobody.
   ASSERT_TRUE(players.Save("Frost", {{0, {.x = 1.0f}}}).ok());
-  // A player saved by its account, before characters, says which account
-  // and not which character, so it's left: Ember's row stays as it was.
   const std::string ember = "player:Ember:" + std::to_string(id_);
   ASSERT_TRUE(redis_
                   ->Pipeline({{"HSET", ember, "world", "Ember", "account",
@@ -203,7 +192,6 @@ TEST_F(PlayersTest, FlushesThePlayersToMySQL) {
                 {"Ember", "0", "0", "0", "", "Meadows", ""},
                 {"Frost", "1500", "2000", "70", "60", "Ashlands", "1"}}));
 
-  // With Redis's copy gone, the skills come back from MySQL's rows.
   ASSERT_TRUE(
       redis_->Command({"DEL", "player:Frost:" + std::to_string(frost_)}).ok());
   const absl::StatusOr<nanommo::Player> player = players.Load("Frost", frost_);
@@ -231,14 +219,11 @@ TEST_F(PlayersTest, ABatchASaverDiedWithIsSavedByTheNextFlush) {
                 {{frost_, {.x = 4.5f, .experience = 30, .items_revision = 3}}},
                 {{frost_, Bag(3)}})
           .ok());
-  // As a flush that took them leaves them, when its saver's killed as it
-  // waits for MySQL: in its batch's sets, and no longer marked unsaved.
   ASSERT_TRUE(
       redis_
           ->Pipeline({{"SMOVE", "players:unsaved", "players:saving", key},
                       {"SMOVE", "items:unsaved", "items:saving", key}})
           .ok());
-  // They're still waiting.
   EXPECT_GE(players.Unsaved().value_or(0), 1);
 
   ASSERT_TRUE(players.Flush().ok());
@@ -257,8 +242,6 @@ TEST_F(PlayersTest, CountsThePlayersInABatchAndMarkedAgainOnce) {
   const std::string key = "player:Frost:" + std::to_string(frost_);
   const absl::StatusOr<int> before = players.Unsaved();
   ASSERT_TRUE(before.ok()) << before.status();
-  // Taken into a batch, as a flush that waits for MySQL has them, and then
-  // changed, so marked unsaved again: in both sets.
   ASSERT_TRUE(players.Save("Frost", {{frost_, {.x = 1.0f}}}).ok());
   ASSERT_TRUE(
       redis_->Command({"SMOVE", "players:unsaved", "players:saving", key})
@@ -270,8 +253,6 @@ TEST_F(PlayersTest, CountsThePlayersInABatchAndMarkedAgainOnce) {
 
 TEST_F(PlayersTest, LoadsTheBagTheyLeftWith) {
   nanommo::Players players(*database_, *redis_);
-  // Never saved, the bag has no revision, which the world takes as a new
-  // player's.
   const absl::StatusOr<nanommo::Player> before = players.Load("Ember", id_);
   ASSERT_TRUE(before.ok());
   EXPECT_EQ(before->inventory.revision(), 0u);
@@ -279,7 +260,6 @@ TEST_F(PlayersTest, LoadsTheBagTheyLeftWith) {
   ASSERT_TRUE(
       players.Save("Ember", {{id_, {.items_revision = 2}}}, {{id_, Bag(2)}})
           .ok());
-  // A save without the bag, as it hasn't changed, leaves the one Redis has.
   ASSERT_TRUE(
       players.Save("Ember", {{id_, {.x = 1.0f, .items_revision = 2}}}).ok());
   const absl::StatusOr<nanommo::Player> player = players.Load("Ember", id_);
@@ -311,15 +291,12 @@ TEST_F(PlayersTest, FlushesTheBagsThatChangedToMySQL) {
                  R"({"rolls": [{"stat": "STAT_DAMAGE", "amount": 3}]})"},
                 {"pet", "31", "1", ""}}));
 
-  // With Redis's copy gone, the bag comes back from the rows.
   ASSERT_TRUE(redis_->Command({"DEL", "player:Ember:" + id}).ok());
   absl::StatusOr<nanommo::Player> player = players.Load("Ember", id_);
   ASSERT_TRUE(player.ok());
   EXPECT_TRUE(Same(player->inventory.items(), Bag(2)))
       << player->inventory.items().DebugString();
 
-  // A save of where they are alone doesn't write the rows again: one we
-  // change by hand stays as it is.
   ASSERT_TRUE(database_
                   ->Run("UPDATE player_items SET count = 7 WHERE player = ? "
                         "AND place = 'bag 0'",
@@ -330,8 +307,6 @@ TEST_F(PlayersTest, FlushesTheBagsThatChangedToMySQL) {
   ASSERT_TRUE(players.Flush().ok());
   EXPECT_EQ(rows().front()[2], "7");
 
-  // A bag that's emptied empties its rows, and keeps its revision, so that
-  // nobody takes it for a new player's.
   nanommo::protocol::Inventory empty;
   empty.set_revision(3);
   ASSERT_TRUE(
@@ -348,7 +323,6 @@ TEST_F(PlayersTest, FlushesTheBagsThatChangedToMySQL) {
 
 TEST_F(PlayersTest, KeepsSerials) {
   nanommo::Players players(*database_, *redis_);
-  // All 64 bits of it, through MySQL's JSON as well as Redis.
   nanommo::protocol::Inventory bag = Bag(2);
   (*bag.mutable_worn())[nanommo::items::SLOT_MAIN_HAND].set_serial(
       0xFEDCBA9876543210);
@@ -369,8 +343,6 @@ TEST_F(PlayersTest, KeepsSerials) {
 }
 
 TEST_F(PlayersTest, FlushesMoreRowsOfBagsThanAStatementTakes) {
-  // Forty players, each with a stack in every slot of the bag, and an item
-  // in every slot that's worn: more rows than go in one statement.
   constexpr int kPlayers = 40;
   std::vector<uint32_t> accounts_made;
   std::vector<uint32_t> ids;
@@ -439,7 +411,6 @@ TEST_F(PlayersTest, KeepsTheQuestsTheyreOnAndHaveDone) {
   EXPECT_EQ(player->quests, (std::map<uint32_t, uint32_t>{{2, 3}}));
   EXPECT_EQ(player->quests_done, (std::set<uint32_t>{1}));
 
-  // MySQL keeps them as JSON, with the player's row.
   ASSERT_TRUE(players.Flush().ok());
   const absl::StatusOr<nanommo::Result> rows =
       database_->Run("SELECT quests FROM players WHERE id = ?", {id});
@@ -447,7 +418,6 @@ TEST_F(PlayersTest, KeepsTheQuestsTheyreOnAndHaveDone) {
   EXPECT_EQ(rows->rows, (std::vector<std::vector<std::string>>{
                             {R"({"on": {"2": 3}, "done": [1]})"}}));
 
-  // So with Redis's copy gone, they come back from there.
   ASSERT_TRUE(redis_->Command({"DEL", "player:Ember:" + id}).ok());
   player = players.Load("Ember", id_);
   ASSERT_TRUE(player.ok());
@@ -462,7 +432,6 @@ TEST_F(PlayersTest, KeepsTheFactionForGood) {
   ASSERT_TRUE(player.ok());
   EXPECT_EQ(player->faction, 0u);
 
-  // Sworn, they're saved into Redis with it, and the saver takes it to MySQL.
   ASSERT_TRUE(players.Save("Ember", {{id_, {.faction = 2}}}).ok());
   player = players.Load("Ember", id_);
   ASSERT_TRUE(player.ok());
@@ -475,8 +444,6 @@ TEST_F(PlayersTest, KeepsTheFactionForGood) {
   };
   EXPECT_EQ(faction(), (std::vector<std::vector<std::string>>{{"2"}}));
 
-  // A save with another, or with none, doesn't switch it in MySQL, which the
-  // player comes back with once Redis's copy is gone.
   ASSERT_TRUE(players.Save("Ember", {{id_, {.faction = 3}}}).ok());
   ASSERT_TRUE(players.Flush().ok());
   ASSERT_TRUE(players.Save("Ember", {{id_, {.x = 1.0f}}}).ok());
@@ -495,20 +462,16 @@ TEST_F(PlayersTest, SavesGoldWithTheBag) {
   bag.set_gold(120);
   ASSERT_TRUE(
       players.Save("Ember", {{id_, {.items_revision = 2}}}, {{id_, bag}}).ok());
-  // Redis has it in the bag's bytes.
   absl::StatusOr<nanommo::Player> player = players.Load("Ember", id_);
   ASSERT_TRUE(player.ok());
   EXPECT_EQ(player->inventory.gold(), 120u);
 
-  // MySQL keeps it in the player's row, with the bag's revision.
   ASSERT_TRUE(players.Flush().ok());
   const absl::StatusOr<nanommo::Result> rows = database_->Run(
       "SELECT items_revision, gold FROM players WHERE id = ?", {id});
   ASSERT_TRUE(rows.ok());
   EXPECT_EQ(rows->rows, (std::vector<std::vector<std::string>>{{"2", "120"}}));
 
-  // A save of where they are alone leaves it, and with Redis's copy gone, it
-  // comes back from there.
   ASSERT_TRUE(
       players.Save("Ember", {{id_, {.x = 2.0f, .items_revision = 2}}}).ok());
   ASSERT_TRUE(players.Flush().ok());
@@ -533,15 +496,12 @@ TEST_F(PlayersTest, AnInstanceThatLostThePlayerCantSaveThem) {
   };
   EXPECT_TRUE(saved(1.0f, *first).empty());
 
-  // The first stalls for longer than a lease, which runs out, and the second
-  // takes them, with a higher fencing number.
   ASSERT_TRUE(redis_->Command({"DEL", Lease()}).ok());
   const absl::StatusOr<std::string> second =
       players.Lease("Ember", id_, "Ember-7877");
   ASSERT_TRUE(second.ok()) << second.status();
   EXPECT_GT(Fence(*second), Fence(*first));
 
-  // The first can't save them over what the second saves, and the second can.
   EXPECT_EQ(saved(2.0f, *first), std::set<uint32_t>{id_});
   absl::StatusOr<nanommo::Player> player = players.Load("Ember", id_);
   ASSERT_TRUE(player.ok()) << player.status();
@@ -554,7 +514,6 @@ TEST_F(PlayersTest, AnInstanceThatLostThePlayerCantSaveThem) {
 
 TEST_F(PlayersTest, AFlushTriedTwiceRecordsATradeOnce) {
   nanommo::Players players(*database_, *redis_);
-  // A second character in Ember, to whom the first gives their blade.
   const absl::StatusOr<uint32_t> other =
       nanommo::Characters(*database_).Create(account_, "Ember", name_ + "b");
   ASSERT_TRUE(other.ok()) << other.status();
@@ -575,9 +534,6 @@ TEST_F(PlayersTest, AFlushTriedTwiceRecordsATradeOnce) {
         {{id_, giver}, {*other, taker}}, {}, trade);
   };
 
-  // The batch goes into MySQL, which commits it. A saver that misses the reply,
-  // as when the connection drops, still has the trade in the stream with its
-  // players unsaved, and tries the batch again.
   ASSERT_TRUE(save().ok());
   ASSERT_TRUE(players.Flush().ok());
   ASSERT_TRUE(save().ok());
@@ -590,7 +546,6 @@ TEST_F(PlayersTest, AFlushTriedTwiceRecordsATradeOnce) {
   EXPECT_EQ(recorded->rows,
             (std::vector<std::vector<std::string>>{
                 {std::to_string(id_), std::to_string(*other), "7"}}));
-  // And the blade with both bags, in the partner's.
   const absl::StatusOr<nanommo::Result> blades = database_->Run(
       "SELECT player FROM player_items WHERE serial = 7 AND player IN (?, ?)",
       {std::to_string(id_), std::to_string(*other)});
@@ -608,7 +563,6 @@ TEST_F(PlayersTest, TheSaverCarriesOnATradesTrace) {
   const absl::StatusOr<uint32_t> other =
       nanommo::Characters(*database_).Create(account_, "Ember", name_ + "c");
   ASSERT_TRUE(other.ok()) << other.status();
-  // Each span, as it's sent.
   std::mutex mutex;
   std::vector<nlohmann::json> spans;
   nanommo::StartTracing("test", [&](const std::string& json) {
@@ -630,13 +584,11 @@ TEST_F(PlayersTest, TheSaverCarriesOnATradesTrace) {
                 nanommo::Traded{.id = name_, .player = id_, .partner = *other})
             .ok());
   }
-  // The saver's flush isn't a request, and is traced only for the trade.
   EXPECT_TRUE(players.Flush().ok());
   nanommo::StopTracing();
 
   const auto named = [&spans](std::string_view name) {
     for (const nlohmann::json& span : spans) {
-      // A string, as MSVC finds json == std::string_view ambiguous.
       if (span["name"] == std::string(name)) {
         return span;
       }
@@ -651,7 +603,6 @@ TEST_F(PlayersTest, TheSaverCarriesOnATradesTrace) {
   EXPECT_EQ(saved["kind"], 5);
   EXPECT_EQ(saved["parentSpanId"], published["spanId"]);
   EXPECT_EQ(saved["traceId"], named("trade")["traceId"]);
-  // And its record into MySQL, in the same trace.
   EXPECT_EQ(named("mysql INSERT trades")["traceId"], saved["traceId"]);
 
   const std::string key = "player:Ember:" + std::to_string(*other);
@@ -659,8 +610,6 @@ TEST_F(PlayersTest, TheSaverCarriesOnATradesTrace) {
   EXPECT_TRUE(database_->Run("DELETE FROM trades WHERE id = ?", {name_}).ok());
 }
 
-// Two guilds in Ember, named after the test's account, at war, and the
-// account's character in Ember killing the one in Frost for either side.
 class WarKillsTest : public PlayersTest {
  protected:
   void SetUp() override {
@@ -694,8 +643,6 @@ class WarKillsTest : public PlayersTest {
     PlayersTest::TearDown();
   }
 
-  // A kill for the challenger's side, 0, or the other's, 1, with an id of
-  // its own, as the server gives it.
   nanommo::WarKill Kill(int side) const {
     uint32_t guild = 0;
     EXPECT_TRUE(absl::SimpleAtoi(guilds_[side], &guild));
@@ -706,7 +653,6 @@ class WarKillsTest : public PlayersTest {
             .guild = guild};
   }
 
-  // Each side's score, as MySQL has it: the war's rows that are its.
   std::vector<std::string> Score() const {
     const absl::StatusOr<nanommo::Result> score = database_->Run(
         "SELECT (SELECT COUNT(*) FROM war_kills WHERE war = ? AND guild = ?), "
@@ -716,7 +662,6 @@ class WarKillsTest : public PlayersTest {
     return score.ok() ? score->rows.front() : std::vector<std::string>();
   }
 
-  // The war's kills in the stream, which the saver hasn't taken out yet.
   std::vector<nanommo::Redis::Entry> Waiting() const {
     std::vector<nanommo::Redis::Entry> ours;
     for (nanommo::Redis::Entry& entry :
@@ -736,8 +681,6 @@ class WarKillsTest : public PlayersTest {
 
 TEST_F(WarKillsTest, AFlushAddsTheWarKillsToEachSidesScore) {
   nanommo::Players players(*database_, *redis_);
-  // The challenger's side kills twice, in a save with a player's, and the
-  // other side once, in a save of its own.
   ASSERT_TRUE(players
                   .Save("Ember", {{id_, {.x = 1.0f}}}, {}, {}, std::nullopt,
                         {Kill(0), Kill(0)})
@@ -745,12 +688,9 @@ TEST_F(WarKillsTest, AFlushAddsTheWarKillsToEachSidesScore) {
   ASSERT_TRUE(players.Save("Ember", {}, {}, {}, std::nullopt, {Kill(1)}).ok());
   ASSERT_TRUE(players.Flush().ok());
   EXPECT_EQ(Score(), (std::vector<std::string>{"2", "1"}));
-  // And they're out of the stream.
   EXPECT_TRUE(Waiting().empty());
 }
 
-// The saver commits a batch's kills, and can't take them out of the stream,
-// as when Redis hangs in between, so it reads them again: they score once.
 TEST_F(WarKillsTest, KillsTheSaverReadsAgainScoreOnce) {
   nanommo::Players players(*database_, *redis_);
   ASSERT_TRUE(
@@ -775,8 +715,6 @@ TEST_F(PlayersTest, CountsTheSerialsHeldTwice) {
   const absl::StatusOr<int> before = players.Duplicates();
   ASSERT_TRUE(before.ok()) << before.status();
 
-  // The same blade, by its serial, in the account's characters in Ember and
-  // in Frost.
   nanommo::protocol::Inventory bag = Bag(2);
   bag.mutable_worn()
       ->at(nanommo::items::SLOT_MAIN_HAND)

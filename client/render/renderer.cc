@@ -31,61 +31,43 @@ namespace nanommo {
 namespace {
 
 constexpr float kRimmed = 1.0f;
-// In seconds, how often a fall drops a ring onto its pool.
+// In seconds.
 constexpr float kSplashing = 0.3f;
 
 constexpr std::array<float, 3> kPreviewBackground = {0.1f, 0.04f, 0.05f};
 
-// A shadow reaches out from a figure's middle about as far as its shoulders
-// are wide, in metres, and it's black, at about a third of the way to opaque.
-// With the sun's shadows on, it's lighter, where the figure touches the
-// ground.
+// In meters.
 constexpr float kShadowRadius = 0.42f;
-// The ring at the foot of a duel's flag, in metres.
+// In meters.
 constexpr float kRingInner = 0.55f;
 constexpr float kRingOuter = 0.68f;
-// A duel's flag, in gold, a pole a little taller than a player, and its
-// furthest ring fainter, as it's there to be seen from inside.
 constexpr Color kFlag = {255, 211, 77, 230};
 constexpr Color kFlagEdge = {255, 211, 77, 110};
 constexpr Vector3 kPole{0.12f, 2.4f, 0.12f};
-// A monster's skill as it lands, in the skill's colour: a wave sweeping out
-// over its shape for this many seconds, this many metres deep, and the
-// glow of a monster winding one up at its brightest.
+// In seconds and meters, for a monster's skill as it lands.
 constexpr float kImpactTime = 0.45f;
 constexpr float kWave = 1.4f;
 constexpr float kWindUp = 0.7f;
-// In metres, the widest band a shape is drawn in, which lies on the ground.
+// In meters. The contact patch is lighter, for when the sun casts shadows.
 constexpr float kBand = 0.5f;
 constexpr float kShadowDarkness = 82.0f;
 constexpr float kContactDarkness = 34.0f;
-// The sun's shadows come in as the sun rises, from its height, along the
-// way to it, where 1 is overhead, and their strength from there to where
-// they're full, from about 3° up to about 15°, which fades them smoothly as
-// the sun sets. They're cast from no lower than 27° (ShadowSun), which keeps a
-// low sun's shadows short and soft where it used to stretch them out.
+// The sun's height, where 1 is overhead, from about 3° to about 15°.
 constexpr float kShadowsFrom = 0.05f;
 constexpr float kShadowsFull = 0.26f;
-// In metres, how far a figure reaches out from where it stands, with what it
-// holds, for the shadow map to take it in.
+// In meters, with what a figure holds.
 constexpr float kFigureReach = 3.0f;
 
-// In metres, how far over the ground someone stands on it, and not on a floor.
+// In meters over the ground, above which it's a floor.
 constexpr float kOnTheGround = 0.01f;
 
-// How bright a gate's crystals shine by day, and how much more by night, and
-// in metres, how far their light reaches, how far under them it is, and how
-// far apart one gate's crystals can be.
+// The reach, drop and spread of a gate's lights are in meters.
 constexpr float kCrystalShine = 1.1f;
 constexpr float kCrystalNight = 2.0f;
 constexpr float kCrystalReach = 9.0f;
 constexpr float kCrystalsDown = 1.8f;
 constexpr float kCrystalsApart = 8.0f;
 
-// A soft dark patch under a figure, dark in the middle and fading out at the
-// edge, with each corner on the ground, so it lies on a slope. It stands in
-// for the figure's shadow while the sun casts none, and sits it on the
-// ground while it does.
 void DrawShadow(const Terrain& terrain, Vector3 at, float radius,
                 unsigned char darkness) {
   constexpr int kSides = 16;
@@ -94,13 +76,12 @@ void DrawShadow(const Terrain& terrain, Vector3 at, float radius,
     const float x = at.x + distance * std::cos(turn);
     const float z = at.z + distance * std::sin(turn);
     rlColor4ub(0, 0, 0, alpha);
-    // A little above it, so the ground doesn't cover it.
+    // A little above it, which keeps the ground from covering it.
     rlVertex3f(x, terrain.Height(x, z) + 0.03f, z);
   };
   const float inner = 0.6f * radius;
   rlBegin(RL_TRIANGLES);
   for (int i = 0; i < kSides; ++i) {
-    // The middle, as dark all over, then a ring that fades out.
     corner(0.0f, i, darkness);
     corner(inner, i + 1, darkness);
     corner(inner, i, darkness);
@@ -114,20 +95,17 @@ void DrawShadow(const Terrain& terrain, Vector3 at, float radius,
   rlEnd();
 }
 
-// A ring at a figure's feet, lying on the slope as a shadow does, or a slice of
-// it arc radians wide about the yaw. A wide one gets more sides, about a metre
-// apiece, to follow the ground.
+// The arc is in radians about the yaw.
 void DrawRing(const Terrain& terrain, Vector3 at, float inner, float outer,
               Color color, float yaw = 0.0f, float arc = 2.0f * PI) {
   const int sides = std::max(32, static_cast<int>(outer * arc));
-  // The yaw goes round from z towards x, and the turns from x towards z.
+  // The yaw goes from z toward x, and the turns from x toward z.
   const float first = PI / 2.0f - yaw - arc / 2.0f;
   auto corner = [&](float distance, int i) {
     const float turn = first + arc * i / sides;
     const float x = at.x + distance * std::cos(turn);
     const float z = at.z + distance * std::sin(turn);
     rlColor4ub(color.r, color.g, color.b, color.a);
-    // A little above the ground, so that the ground doesn't cover it.
     rlVertex3f(x, terrain.Height(x, z) + 0.04f, z);
   };
   rlBegin(RL_TRIANGLES);
@@ -142,14 +120,11 @@ void DrawRing(const Terrain& terrain, Vector3 at, float inner, float outer,
   rlEnd();
 }
 
-// A monster's skill as it lands, `t` of the way from 0 to 1: a wave of its
-// colour sweeping out over its shape, fading as it goes, over a faint wash.
 void DrawImpact(const Terrain& terrain, const Telegraph& telegraph, float t) {
   const monsters::Skill& skill = telegraph.skill;
   const Color color = ColorBrightness(GetColor(skill.color()), 0.3f);
   const Vector3 at{telegraph.at.x, 0.0f, telegraph.at.z};
-  // From the monster out, in bands, each a slice of a ring, so that a wide
-  // shape lies on the ground too.
+  // In bands, for a wide shape to lie on the ground.
   const auto slice = [&](float inner, float outer, float alpha, float yaw,
                          float arc) {
     const int bands = static_cast<int>(std::ceil((outer - inner) / kBand));
@@ -168,8 +143,6 @@ void DrawImpact(const Terrain& terrain, const Telegraph& telegraph, float t) {
   slice(std::max(front - kWave, 0.0f), front, 0.75f * left, telegraph.yaw, arc);
 }
 
-// The fog as far as it's lifted: from all of it within a couple of metres, to
-// the atmosphere's own.
 Atmosphere Lifted(Atmosphere atmosphere, float clear) {
   constexpr float kNearest = 2.0f;
   atmosphere.fog_near *= clear;
@@ -178,7 +151,6 @@ Atmosphere Lifted(Atmosphere atmosphere, float clear) {
 }
 
 void SetFog(Shader shader, const Atmosphere& atmosphere) {
-  // Into the sky's colour, so that far away things fade into the sky.
   SetShaderValue(shader, GetShaderLocation(shader, "fogColor"),
                  atmosphere.sky.data(), SHADER_UNIFORM_VEC3);
   SetShaderValue(shader, GetShaderLocation(shader, "fogNear"),
@@ -215,8 +187,6 @@ void SetAtmosphere(Shader shader, const Atmosphere& atmosphere) {
                  &atmosphere.lamplight, SHADER_UNIFORM_FLOAT);
 }
 
-// Where the glowing crystals of each gate light from, under the middle of
-// them, and their colour, from 0 to 1.
 std::vector<std::pair<Vector3, std::array<float, 3>>> CrystalLights(
     const std::vector<Cube>& cubes) {
   struct Gathered {
@@ -252,7 +222,6 @@ std::vector<std::pair<Vector3, std::array<float, 3>>> CrystalLights(
   return lights;
 }
 
-// The figures on fire, alive or still falling, and how tall each stands.
 std::vector<Ablaze> Ablazes(const std::vector<Figure>& figures) {
   constexpr float kPlayerTall = 1.8f;
   std::vector<Ablaze> ablaze;
@@ -266,7 +235,6 @@ std::vector<Ablaze> Ablazes(const std::vector<Figure>& figures) {
   return ablaze;
 }
 
-// The point lights nearest the eye, as many as the shader takes.
 void SetLights(Shader shader, std::vector<PointLight> lights, Vector3 eye) {
   const auto nearer = [eye](const PointLight& a, const PointLight& b) {
     return Vector3DistanceSqr(a.at, eye) < Vector3DistanceSqr(b.at, eye);
@@ -350,7 +318,7 @@ void Renderer::Reshade(const Content& content) {
 }
 
 void Renderer::Dress(const Content& content) {
-  // Weapons have no bones, so they're drawn with the cube's shader.
+  // Weapons have no bones, which leaves them to the cube's shader.
   for (const auto& [id, item] : content.items.by_id) {
     characters_->Hold(id, item.look(), cube_shader_);
     characters_->Wear(id, item.look(), item.equip().slot());
@@ -364,21 +332,18 @@ void Renderer::Dress(const Content& content) {
   for (const auto& [id, emote] : content.emotes) {
     characters_->LearnEmote(emote);
   }
-  // Each kind builds its body, and two kinds with one body build it twice,
-  // which takes moments for a few kinds. A tower is stones, and a spider
-  // is balls and limbs of its own, and neither has one.
+  // Two kinds with one body build it twice. A tower or a spider has none.
   for (const auto& [id, kind] : content.monsters.kinds) {
     const monsters::Look& look = kind.look();
     const auto body = content.monsters.bodies.find(look.body());
     if (look.tower() || body == content.monsters.bodies.end()) {
       continue;
     }
-    // On the rig its body names, or the players'.
     const auto rig = content.monsters.rigs.find(body->second.rig());
     auto looks = std::make_unique<Characters>(
         rig != content.monsters.rigs.end() ? rig->second : content.rig,
         body->second, look.height(), character_shader_);
-    // The server moves it as fast as its kind says, or as a player.
+    // In m/s, or as a player for a kind without a speed.
     const monsters::Fight& fight = kind.fight();
     looks->MoveAt(fight.walk_speed() > 0.0f ? fight.walk_speed()
                                             : content.rig.walk().speed(),
@@ -396,8 +361,6 @@ void Renderer::Dress(const Content& content) {
     }
     monsters_[id] = std::move(looks);
   }
-  // A pet is a monster's body too, at its own height, and it walks and runs
-  // as fast as the players it follows.
   for (const auto& [id, item] : content.items.by_id) {
     const auto body = content.monsters.bodies.find(item.look().pet().body());
     if (!item.look().has_pet() || body == content.monsters.bodies.end()) {
@@ -442,7 +405,6 @@ void Renderer::set_terrain(const Terrain& terrain, int land) {
     SetShaderValue(shader, GetShaderLocation(shader, "ember"), &ember,
                    SHADER_UNIFORM_VEC3);
   }
-  // The ground and the trees have no bones either.
   const world::Land own = LandOf(world_, land);
   chunks_ = LoadChunks(terrain, look, own, land, cube_shader_);
   sea_ = std::make_unique<Sea>(terrain, look);
@@ -486,16 +448,12 @@ void Renderer::set_figures(std::vector<Figure> figures) {
       Scatter(*found->second);
     }
   }
-  // Each stands on the ground or a floor, so the water at their feet is as
-  // deep as that is under the sea.
   for (const Figure& figure : figures) {
     if (!figure.tower) {
       wake_.Stir(Who(figure), figure.position.x, figure.position.z,
                  Terrain::kSeaLevel - figure.position.y, clock_);
     }
   }
-  // Each fall drops a ring onto its pool a few times a second, each somewhere
-  // else across where its stream goes in.
   if (falls_ && clock_ - splashed_ >= kSplashing) {
     splashed_ = clock_;
     ++splashes_;
@@ -516,8 +474,7 @@ void Renderer::set_telegraphs(std::map<uint32_t, Telegraph> telegraphs) {
   std::erase_if(impacts_, [this](const auto& impact) {
     return clock_ - impact.second > kImpactTime;
   });
-  // One that's gone at the end of its count, or that a new skill took the
-  // place of, has landed, unless its monster died first.
+  // One that's gone, or replaced, has landed, unless its monster died first.
   for (const auto& [monster, telegraph] : telegraphs_) {
     const auto now = telegraphs.find(monster);
     const bool next =
@@ -533,7 +490,6 @@ void Renderer::set_telegraphs(std::map<uint32_t, Telegraph> telegraphs) {
       continue;
     }
     impacts_.emplace_back(telegraph, clock_);
-    // A boss's special that lands near us shakes the frame.
     constexpr float kNear = 30.0f;
     if (alive->phase > 0 &&
         std::hypot(telegraph.at.x - camera_.target.x,
@@ -560,7 +516,6 @@ void Renderer::set_telegraphs(std::map<uint32_t, Telegraph> telegraphs) {
 }
 
 void Renderer::Jolt(float strength) {
-  // A new one takes over from what's left of the last, if it's harder.
   if (strength >= jolt()) {
     jolt_ = std::clamp(strength, 0.0f, 1.0f);
     jolted_at_ = clock_;
@@ -575,12 +530,10 @@ float Renderer::jolt() const {
 void Renderer::Scatter(const Figure& figure) {
   const float height =
       figure.monster && figure.height > 0.0f ? figure.height : 1.8f;
-  // In the colours of who they come from, as the figure is drawn.
   const Color theme = figure.monster || figure.npc ? figure.color
                       : figure.features && figure.features->shirt
                           ? ShirtColor(*figure.features->shirt)
                           : PlayerColor(figure.id);
-  // A body falling is still about as tall as it stands, leaning back.
   if (figure.to != protocol::MOTION_DEAD) {
     weather_->Scatter(figure.position, 0.17f * height, height, theme);
     return;
@@ -597,7 +550,6 @@ void Renderer::Animate(float seconds) {
   reactions_.Apply(figures_);
   fx_->Hold(figures_);
   spiders_.Update(figures_, seconds, terrain_ ? &*terrain_ : nullptr);
-  // Each pet follows who wears it, and goes once they leave or take it off.
   std::map<uint64_t, Pet> pets;
   for (const Figure& figure : figures_) {
     const auto worn = std::ranges::find_if(
@@ -611,7 +563,6 @@ void Renderer::Animate(float seconds) {
                   ? was->second
                   : Pet{.item = *worn};
     Heel(pet.figure, figure, seconds);
-    // On the ground, as its owner is, or on the floor they stand on.
     pet.figure.position.y = figure.position.y;
     if (terrain_ && figure.position.y <=
                         terrain_->Height(figure.position.x, figure.position.z) +
@@ -631,7 +582,6 @@ void Renderer::Animate(float seconds) {
   if (fish_ && terrain_) {
     fish_->Update(seconds, *terrain_, camera_.position, figures_);
   }
-  // The weather eases from what it was into what was sent.
   if (sky_) {
     blend_.Update(seconds, *sky_);
   }
@@ -651,12 +601,11 @@ void Renderer::Animate(float seconds) {
       sky_ ? AtmosphereUnder(land_, blend_.coming(), showing_, blend_.going())
            : look.atmosphere;
   atmosphere_.wetness = weather_->wetness();
-  // The moon's nights go by the wall clock, as the server's days do.
+  // By the wall clock, as the server's days go.
   atmosphere_.moon_phase =
       MoonPhase(std::chrono::duration_cast<std::chrono::milliseconds>(
                     std::chrono::system_clock::now().time_since_epoch())
                     .count());
-  // A bolt lights up the sky, and everything under it, for a moment.
   const float flash = weather_->flash();
   for (int c = 0; c < 3; ++c) {
     atmosphere_.sky[c] += flash * 0.55f;
@@ -673,7 +622,6 @@ void Renderer::Animate(float seconds) {
   if (!soft_light_) {
     atmosphere_.haze = 0.0f;
   } else if (look.sea.emission > 0.0f) {
-    // A glowing sea lights its shores in the colour of its shallows.
     constexpr float kSeaGlow = 0.5f;
     const float glow = kSeaGlow * look.sea.emission;
     atmosphere_.sea_glow = {
@@ -716,14 +664,12 @@ float Renderer::ShadowStrength(const Atmosphere& atmosphere) const {
 
 void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
   ShadowMap& map = *shadow_map_;
-  // From where the player looks, without the shakes, so that a blow doesn't
-  // shake the shadows.
+  // Without the shakes, which keeps a blow from shaking the shadows.
   map.Begin(camera_, atmosphere.sun);
   for (const Shader& shader : {cube_shader_, character_shader_}) {
     ShadowMap::Cast(shader, true);
   }
-  // The ground and the trees in the sun's view, however far they are from
-  // the eye, as a hill out of sight can shade what's in it.
+  // A hill out of sight can shade what's in it.
   for (const Chunk& chunk : chunks_) {
     if (InSight(chunk.box, camera_.position, map.light(),
                 std::numeric_limits<float>::max())) {
@@ -748,8 +694,7 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
     movers_->Draw();
     ++work_.shadow_draws;
   }
-  // Posed as they're about to be drawn, by the same shaders, so that a
-  // shadow swings its sword with its figure.
+  // Posed as they're about to be drawn, for the shadow to match.
   for (const Figure& figure : figures_) {
     if (map.Covers(figure.position, kFigureReach)) {
       DrawFigure(figure);
@@ -769,7 +714,6 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
 void Renderer::Draw() const {
   work_ = {};
   const Atmosphere atmosphere = Lifted(atmosphere_, clear_);
-  // The shadow map first, into its own frame, which the world then reads.
   const float strength = ShadowStrength(atmosphere);
   if (strength > 0.0f) {
     DrawShadowMap(atmosphere);
@@ -779,7 +723,6 @@ void Renderer::Draw() const {
   SetAtmosphere(character_shader_, atmosphere);
   std::vector<PointLight> lights;
   if (soft_light_ && terrain_) {
-    // The campfires flicker, each out of step with the others.
     constexpr std::array<float, 3> kFire = {1.0f, 0.5f, 0.18f};
     for (size_t i = 0; i < campfires_.size(); ++i) {
       const float flicker =
@@ -791,8 +734,6 @@ void Renderer::Draw() const {
                                   kFire[2] * flicker},
                         .reach = 8.0f});
     }
-    // A Christmas tree's strings of lights cast a soft glow of their colours
-    // round it as night falls.
     if (atmosphere.lamplight > 0.0f) {
       const float glow = 1.4f * atmosphere.lamplight;
       for (const Vector3& tree : tree_lights_) {
@@ -801,10 +742,7 @@ void Renderer::Draw() const {
                           .reach = 7.0f});
       }
     }
-    // A gate's crystals light its platform and the ground round it in their
-    // own colour, the sky's where the gate goes, more as night falls, with a
-    // slow pulse. Crystals a few metres apart are one gate's, which shares a
-    // light over its middle, so that a gate takes one of the shader's lights.
+    // Crystals a few meters apart share one of the shader's lights.
     for (const auto& [at, color] : CrystalLights(cubes_)) {
       const float shine =
           (kCrystalShine + kCrystalNight * atmosphere.lamplight) *
@@ -814,7 +752,6 @@ void Renderer::Draw() const {
            .color = {shine * color[0], shine * color[1], shine * color[2]},
            .reach = kCrystalReach});
     }
-    // A figure on fire lights what's round it, flickering as a campfire does.
     for (const Ablaze& body : Ablazes(figures_)) {
       const float flicker = 1.5f + 0.3f * std::sin(clock_ * 11.0f + body.at.x) *
                                        std::sin(clock_ * 3.7f + body.at.z);
@@ -825,7 +762,6 @@ void Renderer::Draw() const {
            .color = {flicker, 0.48f * flicker, 0.16f * flicker},
            .reach = 6.0f});
     }
-    // A fall of lava or ooze lights the cliff and the ground round its pool.
     if (fall_light_ && falls_) {
       for (const Plunge& plunge : falls_->plunges()) {
         lights.push_back({.at = Vector3Add(plunge.at, {0.0f, 1.5f, 0.0f}),
@@ -840,8 +776,6 @@ void Renderer::Draw() const {
     SetShaderValue(shader, GetShaderLocation(shader, "clock"), &clock_,
                    SHADER_UNIFORM_FLOAT);
   }
-  // The figures and monsters, whose shader is theirs alone, have a rim and a
-  // shine, where the world's shader leaves them to the trees' faces.
   SetShaderValue(character_shader_,
                  GetShaderLocation(character_shader_, "rimmed"), &kRimmed,
                  SHADER_UNIFORM_FLOAT);
@@ -850,8 +784,6 @@ void Renderer::Draw() const {
                    SHADER_UNIFORM_VEC3);
     shadow_map_->Shade(shader, strength);
   }
-  // A heavy blow nearby shakes the camera, and a skill of ours can take it
-  // in closer, though never past where it looks.
   Camera3D camera = camera_;
   const Vector3 toward = Vector3Subtract(camera_.target, camera_.position);
   const float zoom = std::min(fx_->Zoom(), 0.6f * Vector3Length(toward));
@@ -865,11 +797,10 @@ void Renderer::Draw() const {
     sky_dome_->Shade(character_shader_, camera, atmosphere, clock_);
   }
   BeginMode3D(camera);
-  // First, as it's behind everything.
   if (terrain_) {
     sky_dome_->Draw(camera, atmosphere, clock_);
   }
-  // As BeginMode3D set them up, so we cull with what the GPU will use.
+  // As BeginMode3D set them up, which are what the GPU will use.
   const Matrix view_projection =
       MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection());
   for (const Chunk& chunk : chunks_) {
@@ -879,8 +810,7 @@ void Renderer::Draw() const {
                   MatrixIdentity());
     }
   }
-  // The earth where things meet the ground, over all of it, blended in and
-  // writing no depth, so that marks that overlap both show.
+  // Without depth, which lets marks that overlap both show.
   rlDrawRenderBatchActive();
   rlDisableDepthMask();
   for (const Chunk& chunk : chunks_) {
@@ -925,8 +855,7 @@ void Renderer::Draw() const {
     ++work_.draws;
     work_.triangles += movers_->triangles();
   }
-  // The shadows are see-through, and lie on the ground, so they go after
-  // what's solid, without hiding what's behind them from what comes next.
+  // After what's solid, without hiding what comes next.
   if (terrain_) {
     rlDisableDepthMask();
     BeginBlendMode(BLEND_ALPHA);
@@ -947,14 +876,11 @@ void Renderer::Draw() const {
       DrawRing(*terrain_, *flag_, Duels::kFlagReach - 0.2f, Duels::kFlagReach,
                kFlagEdge);
     }
-    // raylib batches these, and alpha is its blend already, so ending it
-    // doesn't send them. They go now, while the depth mask's off, or a
-    // telegraph's fill would fight the shape under it for each pixel.
+    // raylib's batch has to go before the depth mask is back.
     rlDrawRenderBatchActive();
     EndBlendMode();
     rlEnableDepthMask();
   }
-  // Last, as we see the ground under it through the water.
   if (sea_) {
     sea_->Draw(camera_, atmosphere, clock_, heat_, wake_.ripples());
     ++work_.draws;
@@ -966,16 +892,13 @@ void Renderer::Draw() const {
     ++work_.draws;
     work_.triangles += falls_->triangles();
   }
-  // Over the sea too, as the rain falls into it.
   weather_->Draw(camera, atmosphere);
   if (terrain_) {
     DrawCampfires(campfires_, *terrain_, camera, atmosphere, shown_,
                   weather_->wetness(), clock_);
     DrawAblaze(Ablazes(figures_), *terrain_, camera, clock_);
   }
-  // See-through, like the light, but lit as the figures are.
   fx_->DrawGhosts(*characters_);
-  // The skills' light goes last, over everything it lights up.
   if (terrain_) {
     fx_->DrawLight(camera, *terrain_, atmosphere, *characters_);
   }
@@ -987,15 +910,14 @@ Image Renderer::Overhead(int pixels) const {
     return {};
   }
   const float half = terrain_->half_size();
-  // Fog by how far a pixel is from the eye, which is the same for each
-  // pixel of a view from straight above, and past where it starts.
+  // The fog would be the same for each pixel from straight above.
   Atmosphere noon = LookOf(land_).atmosphere;
   noon.stars = 0.0f;
   noon.fog_near = 1e5f;
   noon.fog_far = 2e5f;
   noon.wetness = 0.0f;
   constexpr float kNoShade = 0.0f;
-  // High above the highest peak, with north, the way of -z, at the top.
+  // In meters, above the highest peak, with north at the top.
   const Camera3D above{.position = {0.0f, 400.0f, 0.0f},
                        .target = {0.0f, 0.0f, 0.0f},
                        .up = {0.0f, 0.0f, -1.0f},
@@ -1030,17 +952,14 @@ Image Renderer::Overhead(int pixels) const {
 }
 
 void Renderer::BeginPreview(const Camera3D& camera) const {
-  // Clear, so that the interface's own background shows round the figure.
+  // Clear, which lets the interface's own background show round the figure.
   ClearBackground(
       ColorFromNormalized({kPreviewBackground[0], kPreviewBackground[1],
                            kPreviewBackground[2], 0.0f}));
-  // Lit like the first land, the Meadows, wherever we are.
   Atmosphere preview = LookOf(0).atmosphere;
   preview.sky = kPreviewBackground;
   SetAtmosphere(cube_shader_, preview);
   SetAtmosphere(character_shader_, preview);
-  // Nor under the land's clouds or in the sun's shadows, its body or what it
-  // holds.
   constexpr float kNoShade = 0.0f;
   for (const Shader& shader : {cube_shader_, character_shader_}) {
     SetShaderValue(shader, GetShaderLocation(shader, "cloudShade"), &kNoShade,
@@ -1077,7 +996,6 @@ std::optional<Gait> Renderer::GaitOf(const Figure& figure) const {
 }
 
 void Renderer::DrawDrifting(const Model& model, const Cube& cube) const {
-  // Each its own, from where it is.
   const uint32_t seed =
       Hash(static_cast<uint32_t>(std::lround(cube.position.x * 10.0f)),
            static_cast<int32_t>(std::lround(cube.position.z * 10.0f)), 7);
@@ -1085,12 +1003,9 @@ void Renderer::DrawDrifting(const Model& model, const Cube& cube) const {
     return static_cast<float>(Hash(seed, die, round) & 0xffff) / 65535.0f;
   };
   const float t = clock_;
-  // It spins steadily about its length, one way or the other, and bobs.
   const float way = roll(1, 0) < 0.5f ? -1.0f : 1.0f;
   const float spin = way * (40.0f + 30.0f * roll(2, 0)) * t + cube.yaw;
   float rise = 0.3f + 0.1f * std::sin(1.1f * t + 6.2832f * roll(0, 0));
-  // Now and then, at a moment of its own, it turns once end over end about
-  // a level axis, and comes back upright, rising a little to have room.
   const float whiles = t * (0.1f + 0.06f * roll(3, 0)) + roll(4, 0);
   const int now = static_cast<int>(std::floor(whiles));
   float flip = 0.0f;
@@ -1104,8 +1019,6 @@ void Renderer::DrawDrifting(const Model& model, const Cube& cube) const {
     level = {std::cos(across), 0.0f, std::sin(across)};
     rise += 0.2f * std::sin(PI * eased);
   }
-  // The spin first, about its own length, then the flip, about the level
-  // axis in the world.
   const Quaternion turn = QuaternionMultiply(
       QuaternionFromAxisAngle(level, flip * DEG2RAD),
       QuaternionFromAxisAngle({0.0f, 1.0f, 0.0f}, spin * DEG2RAD));
@@ -1142,7 +1055,6 @@ void Renderer::DrawCube(const Cube& cube) const {
     DrawModelEx(model, cube.position, {0.0f, 1.0f, 0.0f}, cube.yaw, cube.size,
                 cube.color);
   }
-  // Back to none, for the weapons and the rest the shader draws.
   if (cube.stone > 0.0f) {
     constexpr float kNone = 0.0f;
     SetShaderValue(cube_shader_, stone_at_, &kNone, SHADER_UNIFORM_FLOAT);

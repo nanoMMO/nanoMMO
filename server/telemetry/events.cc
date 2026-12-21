@@ -49,9 +49,6 @@ std::string_view Name(Event::Kind kind) {
   return "";
 }
 
-// The name of what the event's about: the monster killed, or that killed the
-// player, the item, such as one made, the quest, or the faction that took a
-// standard or a tower.
 std::string What(const Event& event, const Content& content) {
   switch (event.kind) {
     case Event::Kind::kKill:
@@ -91,7 +88,7 @@ std::string What(const Event& event, const Content& content) {
 std::string Row(const Event& event, const Content& content,
                 std::string_view world, absl::Time time) {
   const nlohmann::json row = {
-      // To the millisecond, in UTC, as ClickHouse reads a DateTime64(3).
+      // As ClickHouse reads a DateTime64(3).
       {"time",
        absl::FormatTime("%Y-%m-%d %H:%M:%E3S", time, absl::UTCTimeZone())},
       {"world", world},
@@ -101,7 +98,7 @@ std::string Row(const Event& event, const Content& content,
       {"kind", Name(event.kind)},
       {"what", What(event, content)},
       {"player", event.player},
-      // In metres, as the analytics have them.
+      // In meters.
       {"x", event.x.metres()},
       {"z", event.z.metres()},
       {"monster", event.monster},
@@ -140,8 +137,7 @@ absl::Status Events::Add(const std::vector<std::string>& rows) {
   std::vector<std::vector<std::string>> commands;
   commands.reserve(rows.size());
   for (const std::string& row : rows) {
-    // With ~, Redis trims the stream a block at a time, which costs less than
-    // trimming it to the entry.
+    // With ~, Redis trims a block at a time, which costs less.
     commands.push_back({"XADD", kEventStream, "MAXLEN", "~",
                         std::to_string(kKeep), "*", "row", row});
   }

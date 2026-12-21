@@ -1,19 +1,15 @@
 #version 330
-// Light shafts, as a radial blur: each pixel gathers the bright pixels on its
-// way to the sun on screen, fading with each step, which streaks the sky's
-// light out past the trees, the hills and the figures in front of it.
+// Each pixel gathers the bright ones on its way to the sun.
 
 in vec2 fragTexCoord;
 uniform sampler2D texture0;
-// The sun on screen, from 0 to 1 across and up, which can lie past an edge.
+// On screen, from 0 to 1, or past an edge.
 uniform vec2 sun;
-// The frame's width over its height, which keeps the sun's glow round.
 uniform float aspect;
 out vec4 finalColor;
 
 const int kSteps = 64;
-// How much of the way to the sun the steps go, and how much each gives up of
-// what the one before gave.
+// The share of the way to the sun the steps go, and each step's fade.
 const float kReach = 0.9;
 const float kDecay = 0.97;
 const vec3 luma = vec3(0.2126, 0.7152, 0.0722);
@@ -29,8 +25,7 @@ void main() {
       break;
     }
     vec3 color = texture(texture0, at).rgb;
-    // The sky and the sun's glow, and the bright things near the sun alone,
-    // which leaves snow and white walls across the screen out of it.
+    // Near the sun alone, which leaves out snow and white walls.
     float bright = smoothstep(0.4, 1.1, dot(color, luma));
     vec2 apart = (at - sun) * vec2(aspect, 1.0);
     float near = exp(-dot(apart, apart) * 3.0);

@@ -8,9 +8,7 @@
 
 namespace nanommo {
 
-/// A shader from our GLSL 3.30 sources, which a browser or Android build heads
-/// with the GLSL ES 3.00 version line and float and int precisions. A null
-/// source is raylib's own, as with LoadShaderFromMemory.
+/// From GLSL 3.30, with a GLSL ES 3.00 head in a browser or on Android.
 Shader LoadGlsl(const char* vertex, const char* fragment);
 
 const char* EmbeddedGlsl(std::string_view name);

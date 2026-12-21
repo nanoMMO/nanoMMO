@@ -35,7 +35,6 @@ TEST(Database, RunsATransactionWholeOrNotAtAll) {
         ->rows.size();
   };
 
-  // The second statement fails, so the first doesn't happen either.
   EXPECT_FALSE(
       database
           ->Transaction([&] {
@@ -60,7 +59,6 @@ TEST(Database, PreparesAReadOnceAndRunsItAgain) {
   if (!database) {
     GTEST_SKIP() << "set NANOMMO_MYSQL_HOST to test against MySQL";
   }
-  // How many statements the connection has prepared, this one too.
   const auto prepared = [&] {
     const absl::StatusOr<nanommo::Result> shown =
         database->Run("SHOW SESSION STATUS LIKE 'Com_stmt_prepare'");
@@ -77,9 +75,7 @@ TEST(Database, PreparesAReadOnceAndRunsItAgain) {
         database->Run("SELECT id FROM accounts WHERE username = ?", {name})
             .ok());
   }
-  // The read, once, and the SHOW that counts.
   EXPECT_EQ(prepared(), before + 2);
-  // A write is prepared each time, as it was.
   for (int i = 0; i < 3; ++i) {
     ASSERT_TRUE(
         database->Run("DELETE FROM accounts WHERE username = ?", {name}).ok());
@@ -98,7 +94,6 @@ TEST(Database, RunsAReadAgainOnANewConnectionOnceItsOwnIsGone) {
   const absl::StatusOr<nanommo::Result> first =
       database->Run("SELECT CONNECTION_ID()");
   ASSERT_TRUE(first.ok()) << first.status();
-  // As MySQL does to a connection that's sat idle for eight hours.
   ASSERT_TRUE(other->Run(absl::StrCat("KILL ", first->rows[0][0])).ok());
 
   const absl::StatusOr<nanommo::Result> again =
@@ -133,10 +128,8 @@ TEST(Database, AStatementMysqlDoesntAnswerInTimeFails) {
           host, "nanommo", "nanommo", "nanommo",
           {.answer = seconds(1), .fail_fast = milliseconds(300)});
   ASSERT_TRUE(database.ok()) << database.status();
-  // A statement that answers within the second does.
   ASSERT_TRUE((*database)->Run("SELECT SLEEP(0.1)").ok());
 
-  // One that takes ten seconds, as MySQL hung would, fails, long before that.
   steady_clock::time_point start = steady_clock::now();
   const absl::StatusOr<nanommo::Result> slept =
       (*database)->Run("SELECT SLEEP(10)");
@@ -145,14 +138,12 @@ TEST(Database, AStatementMysqlDoesntAnswerInTimeFails) {
   EXPECT_GE(took, seconds(1));
   EXPECT_LT(took, seconds(5));
 
-  // For the next 300 milliseconds, MySQL isn't asked.
   start = steady_clock::now();
   const absl::StatusOr<nanommo::Result> resting = (*database)->Run("SELECT 1");
   EXPECT_LT(steady_clock::now() - start, milliseconds(50));
   EXPECT_TRUE(absl::StrContains(resting.status().message(), "isn't asked yet"))
       << resting.status();
 
-  // And then on a new connection, as the one that timed out is gone.
   std::this_thread::sleep_for(milliseconds(300));
   const absl::StatusOr<nanommo::Result> again = (*database)->Run("SELECT 1");
   ASSERT_TRUE(again.ok()) << again.status();

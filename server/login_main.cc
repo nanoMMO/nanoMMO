@@ -37,7 +37,7 @@ int main() {
     return 1;
   }
 
-  // To MySQL's client, localhost means a socket file, so we go over TCP.
+  // To MySQL's client, localhost means a socket file.
   absl::StatusOr<std::unique_ptr<nanommo::Database>> database_or =
       nanommo::Database::Create(
           nanommo::Setting("NANOMMO_MYSQL_HOST", "127.0.0.1"), "nanommo",
@@ -60,8 +60,6 @@ int main() {
   nanommo::Characters characters(*database);
   nanommo::Consul consul(nanommo::Setting("NANOMMO_CONSUL_HOST", "127.0.0.1"));
 
-  // How long each request took to answer, and what came of it, for
-  // Prometheus.
   nanommo::LoginMetrics metrics;
   const std::string metrics_port =
       nanommo::Setting("NANOMMO_METRICS_PORT", "9467");
@@ -77,8 +75,6 @@ int main() {
   std::cout << "nanommo login: metrics on port " << metrics_port
             << ", at /metrics" << std::endl;
 
-  // To an OpenTelemetry collector, such as Alloy, when there's one, counting
-  // the spans it drops with the metrics.
   const std::string collector = nanommo::Setting("NANOMMO_OTLP_ENDPOINT", "");
   if (!collector.empty()) {
     nanommo::StartTracing("login", nanommo::PostTo(collector),

@@ -21,7 +21,6 @@ namespace nanommo {
 
 namespace {
 
-// The kinds of part, in the order a skill is made of them, with their titles.
 constexpr std::array<std::pair<skills::Part::Kind, const char*>, 3> kKinds = {{
     {skills::Part::SHAPE, N_("Shape")},
     {skills::Part::ELEMENT, N_("Element")},

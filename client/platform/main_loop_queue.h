@@ -10,33 +10,23 @@
 
 namespace nanommo {
 
-/// Work for the client's main loop from other threads, which the loop runs
-/// once a frame with Run, on its own thread, where the game's state can be
-/// touched without locks. Start makes a slow call, such as a login, on a
-/// thread of its own and hands its result back through the queue, which keeps
-/// the frame drawing while the call waits on the network. The browser build
-/// runs on one thread, where Start makes the call at once and its result still
-/// waits for the next Run.
+/// Hands work from other threads to the main loop. A browser runs it at once.
 class MainLoopQueue {
  public:
   MainLoopQueue() = default;
-  /// Joins the threads Start began, which waits for their calls to return.
+  /// Waits for the calls Start began.
   ~MainLoopQueue();
 
   MainLoopQueue(const MainLoopQueue&) = delete;
   MainLoopQueue& operator=(const MainLoopQueue&) = delete;
 
-  /// Queues work for the next Run, from the main loop's thread or another.
+  /// From the main loop's thread or another.
   void Post(absl::AnyInvocable<void() &&> work);
 
-  /// Runs the work posted since the last Run on the thread that calls it, in
-  /// the order it was posted, and joins the threads Start began once none of
-  /// their calls is still out. Work posted while it runs waits for the next.
+  /// Work posted while it runs waits for the next Run.
   void Run();
 
-  /// Calls work on a thread of its own and posts done with what it returned,
-  /// which a later Run calls on the main loop's thread. Called from the main
-  /// loop's thread, as it counts the call as out until done has run.
+  /// Calls work on its own thread, and done in a later Run.
   template <typename Work, typename Done>
   void Start(Work work, Done done) {
     ++out_;
@@ -58,8 +48,7 @@ class MainLoopQueue {
   std::mutex mutex_;
   std::vector<absl::AnyInvocable<void() &&>> posted_;
   std::vector<std::thread> threads_;
-  // Touched on the main loop's thread alone, by Start and by the work it
-  // posts, which Run calls.
+  // Touched on the main loop's thread alone.
   int out_ = 0;
 };
 

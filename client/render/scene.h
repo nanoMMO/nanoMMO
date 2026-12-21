@@ -7,15 +7,12 @@
 
 namespace nanommo {
 
-/// How many colours there are to dye a player's clothes in.
 inline constexpr int kShirtColors = 6;
 
-/// The colour a player chose for their clothes, the shirt-th of the players'
-/// colours, wrapped round to what there is.
+/// Wrapped round to the colors there are.
 Color ShirtColor(uint32_t shirt);
 
-/// The colour a player's id picks for their clothes, when they didn't choose
-/// one: a character from before there was a colour to choose.
+/// For a character from before there was a color to choose.
 Color PlayerColor(uint32_t id);
 
 }  // namespace nanommo

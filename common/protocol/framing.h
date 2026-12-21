@@ -13,7 +13,7 @@ namespace nanommo {
 
 constexpr std::size_t kHeaderSize = 4;
 
-/// Anything bigger is garbage. Without a cap, we might buffer up to 4 GB.
+/// Without a cap, a bad size could buffer up to 4 GB.
 constexpr std::size_t kMaxMessageSize = 64 * 1024;
 
 std::string Header(std::size_t size);
@@ -25,8 +25,7 @@ class FrameReader {
  public:
   void Append(std::string_view bytes);
 
-  /// After a message that's too large, returns nothing more, and status()
-  /// says why.
+  /// After a message that's too large, it stops, and status() says why.
   std::optional<std::string> Next();
 
   const absl::Status& status() const { return status_; }

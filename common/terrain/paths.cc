@@ -14,12 +14,10 @@ namespace nanommo {
 
 namespace {
 
-// A square is open when a player can stand all over it, on its middle, corners
-// and side middles, as shares of a square from its middle. Straight walks over
-// open squares then have ground all the way and keep clear of tree trunks.
+// A square is open when a player can stand on these shares of it.
 constexpr std::array<float, 3> kOver = {-0.5f, 0.0f, 0.5f};
 
-// A straight walk is checked at points this far apart.
+// In meters, between the points checked along a straight walk.
 constexpr float kLook = 0.25f;
 
 constexpr float kDiagonal = std::numbers::sqrt2_v<float>;
@@ -48,8 +46,7 @@ Paths::Paths(const Terrain& terrain)
 }
 
 int Paths::SquareOf(Place place) const {
-  // Compared while they're floats: a place far off the land, or not a number,
-  // is off it, and isn't made an int it doesn't fit in.
+  // Compared as floats, since a far place or a NaN doesn't fit in an int.
   const float i = std::floor((place.x + half_) / kSquare);
   const float j = std::floor((place.z + half_) / kSquare);
   const auto size = static_cast<float>(size_);
@@ -84,7 +81,7 @@ bool Paths::Clear(Place from, Place to) const {
   return true;
 }
 
-// Octile distance: diagonally as far as it can, then straight.
+// Octile distance.
 float Paths::Estimate(int square, int goal) const {
   const int square_down = square / size_;
   const int goal_down = goal / size_;
@@ -103,13 +100,11 @@ std::vector<Place> Paths::Find(Place from, Place to) {
   if (start < 0 || goal < 0 || !open_[goal]) {
     return {};
   }
-  // Most walks have nothing in the way.
   if (Clear(from, to)) {
     return {to};
   }
   ++search_;
-  // A square can go into the queue more than once, as a shorter way to it
-  // turns up; the longer ones come out later, and are skipped.
+  // A square can be in the queue twice, and its longer ways are skipped later.
   using Entry = std::pair<float, int>;
   std::priority_queue<Entry, std::vector<Entry>, std::greater<>> frontier;
   stamp_[start] = search_;
@@ -144,8 +139,7 @@ std::vector<Place> Paths::Find(Place from, Place to) {
           continue;
         }
         const int next = nj * size_ + ni;
-        // Not between two squares that touch at a corner only, which would
-        // cut through the corner of what's in the way.
+        // Not past a square that's blocked, which would cut its corner.
         const bool diagonal = di != 0 && dj != 0;
         if (!open_[next] ||
             (diagonal && (!open_[j * size_ + ni] || !open_[nj * size_ + i]))) {
@@ -173,8 +167,6 @@ std::vector<Place> Paths::Find(Place from, Place to) {
   return Straighten(from, squares);
 }
 
-// From where we are, on to the farthest square still in sight, and again from
-// there: the way turns only where something's in the way.
 std::vector<Place> Paths::Straighten(Place from,
                                      const std::vector<Place>& squares) const {
   std::vector<Place> way;

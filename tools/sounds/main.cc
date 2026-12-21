@@ -1,5 +1,4 @@
-// Each sound the game makes, to listen to one at a time, outside the game:
-// up and down pick one, and Space plays a new take of it and draws it.
+// Up and down pick a sound, and Space plays a new take of it.
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -26,7 +25,7 @@ namespace {
 
 struct Entry {
   std::string name;
-  /// A take of the sound, from its seed.
+  /// From a seed.
   std::function<nanommo::Samples(uint32_t)> make;
 };
 
@@ -44,7 +43,7 @@ std::vector<Entry> Entries(const nanommo::SkillTable& skills) {
   }
   for (const auto& [id, skill] : skills.by_id) {
     const nanommo::skills::Look look = skill.look();
-    // As cast at a monster, so that its fx at the target sound too.
+    // As cast at a monster, for its fx at the target to sound too.
     entries.push_back({skill.name(), [look](uint32_t seed) {
                          return nanommo::SkillSound(look, seed, true);
                        }});
@@ -59,7 +58,7 @@ std::vector<Entry> Entries(const nanommo::SkillTable& skills) {
   return entries;
 }
 
-// The sound's shape: the highest and lowest sample under each column.
+// The highest and lowest sample under each column.
 void DrawWave(const nanommo::Samples& samples, Rectangle box, Color color) {
   DrawRectangleLinesEx(box, 1.0f, DARKGRAY);
   const float middle = box.y + box.height / 2.0f;
@@ -117,7 +116,6 @@ int main() {
       picked = (picked + static_cast<int>(entries.size()) - 1) %
                static_cast<int>(entries.size());
     }
-    // Each press is a take of its own.
     if (IsKeyPressed(KEY_SPACE)) {
       shown = entries[picked].make(++seed);
       if (audio.ok()) {

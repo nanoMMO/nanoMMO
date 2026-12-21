@@ -30,24 +30,19 @@ namespace nanommo {
 namespace {
 
 constexpr char kUnsaved[] = "players:unsaved";
-// The players whose bags changed, which are in kUnsaved too.
+// Players whose bags changed, who are in kUnsaved too.
 constexpr char kItemsUnsaved[] = "items:unsaved";
-// The players, and the bags, in the batch the saver's taking to MySQL. They
-// stay here until MySQL has them, so that a saver that dies with a batch, or
-// whose MySQL fails, leaves it for the next flush, rather than losing it.
+// The batch on its way to MySQL, kept until it's there for a retry.
 constexpr char kSaving[] = "players:saving";
 constexpr char kItemsSaving[] = "items:saving";
-// The trades that aren't in MySQL yet, oldest first.
 constexpr char kTrades[] = "trades";
-// The war kills that aren't on their wars' scores in MySQL yet, oldest first.
 constexpr char kWarKills[] = "war_kills";
 
 std::string Key(const std::string& world, uint32_t id) {
   return absl::StrCat("player:", world, ":", id);
 }
 
-// The lease on a player, which names the instance of the world that plays
-// them.
+// Names the instance of the world that plays them.
 std::string LeaseKey(const std::string& world, uint32_t id) {
   return absl::StrCat("playing:", world, ":", id);
 }
@@ -57,7 +52,6 @@ std::string FencingKey(const std::string& world) {
   return absl::StrCat("fencing:", world);
 }
 
-// The players whose leases these are, by their keys.
 std::set<uint32_t> Leased(const std::vector<std::string>& keys) {
   std::set<uint32_t> players;
   for (const std::string& key : keys) {
@@ -70,11 +64,8 @@ std::set<uint32_t> Leased(const std::vector<std::string>& keys) {
   return players;
 }
 
-// Redis runs a script whole, which keeps a lease steady from read to write.
-//
-// Takes the lease in KEYS[1] for instance ARGV[1] for ARGV[2] ms, numbered from
-// KEYS[2] unless another has it, spending no number on a refused hello, and
-// renews the instance's own.
+// Takes the lease in KEYS[1] for instance ARGV[1] for ARGV[2] ms, or renews it.
+// A number from KEYS[2] goes to a lease that's taken.
 constexpr char kTake[] = R"lua(
 local lease = redis.call('GET', KEYS[1])
 if not lease then
@@ -86,8 +77,7 @@ end
 return lease
 )lua";
 
-// Each lease in KEYS that's still the same in ARGV, past the first, runs for
-// another ARGV[1] milliseconds. Returns those that aren't.
+// Renews the leases in KEYS for ARGV[1] ms, and returns those that changed.
 constexpr char kRenew[] = R"lua(
 local lost = {}
 for i, key in ipairs(KEYS) do
@@ -108,9 +98,8 @@ end
 return 0
 )lua";
 
-// Hands each lease in KEYS, past the counter in KEYS[1], that's still the
-// same in ARGV, past the first two, to the instance in ARGV[1], with the next
-// number from the counter, for ARGV[2] milliseconds. Returns those it handed.
+// Hands the leases in KEYS, past the counter, to instance ARGV[1] for ARGV[2]
+// ms, and returns those it handed.
 constexpr char kPass[] = R"lua(
 local passed = {}
 for i = 2, #KEYS do
@@ -123,9 +112,7 @@ end
 return passed
 )lua";
 
-// Takes up to ARGV[1] players out of the set in KEYS[1] and into the one in
-// KEYS[2], at once, as SPOP and SADD would one after the other, and returns
-// them.
+// Moves up to ARGV[1] players from KEYS[1] to KEYS[2], and returns them.
 constexpr char kTakeBatch[] = R"lua(
 local taken = redis.call('SPOP', KEYS[1], ARGV[1])
 if #taken > 0 then
@@ -134,14 +121,12 @@ end
 return taken
 )lua";
 
-// How many members the sets in KEYS[1] and KEYS[2] have between them, each
-// once, however many of the two it's in.
+// How many members the two sets have between them, each counted once.
 constexpr char kCountUnion[] = R"lua(
 return #redis.call('SUNION', KEYS[1], KEYS[2])
 )lua";
 
-// In words, as lands are, so that the rows read well: "bag 0" to "bag 35", or
-// the slot that's worn, such as "main hand".
+// "bag 0" to "bag 35", or the slot that's worn, such as "main hand".
 std::string PlaceName(const protocol::Place& place) {
   return place.has_bag() ? absl::StrCat("bag ", place.bag())
                          : std::string(SlotName(place.worn()));
@@ -162,9 +147,7 @@ absl::StatusOr<protocol::Place> PlaceNamed(std::string_view name) {
       absl::StrCat("an item saved in ", name, ", which isn't a place we know"));
 }
 
-// What one of an item has of its own, past its item and count, which have
-// columns of their own, as protobuf's JSON for a stack, or nothing. A field
-// that a later server adds goes in without a migration.
+// What a stack has past its item and count, as JSON, or an empty string.
 std::string StateOf(const items::Stack& stack) {
   items::Stack state = stack;
   state.clear_item();
@@ -177,7 +160,6 @@ std::string StateOf(const items::Stack& stack) {
   return json;
 }
 
-// What one side gave in a trade, as protobuf's JSON, which MySQL keeps.
 std::string GaveOf(protocol::TradeSide side) {
   side.clear_ready();
   std::string json;
@@ -185,7 +167,6 @@ std::string GaveOf(protocol::TradeSide side) {
   return json;
 }
 
-// The value of a stream entry's field, or nothing if it hasn't the field.
 std::string FieldOf(const Redis::Entry& entry, std::string_view name) {
   for (std::size_t i = 0; i + 1 < entry.fields.size(); i += 2) {
     if (entry.fields[i] == name) {
@@ -195,9 +176,7 @@ std::string FieldOf(const Redis::Entry& entry, std::string_view name) {
   return "";
 }
 
-// The span a batch's trades go on with their traces in, from when they were
-// read off the stream: under the oldest's, as a span has one parent, and
-// linked to the rest. None for a batch without traced trades.
+// Under the oldest trade's trace, with links to the others.
 Span StartSavingTrades(const std::vector<Redis::Entry>& trades,
                        absl::Time read) {
   std::vector<SpanContext> published;
@@ -223,8 +202,7 @@ Span StartSavingTrades(const std::vector<Redis::Entry>& trades,
   return span;
 }
 
-// The skills as Redis keeps them, joined with commas, a designed one with its
-// name after an equals sign.
+// "3,7,1001=Fire Ring", with the name of a designed one.
 std::string SkillsOf(const Progress& progress) {
   return absl::StrJoin(progress.skills, ",",
                        [&progress](std::string* out, uint32_t skill) {
@@ -236,8 +214,6 @@ std::string SkillsOf(const Progress& progress) {
                        });
 }
 
-// A player's quests, flags and professions as one message, which Redis keeps
-// the bytes of, and MySQL the JSON.
 protocol::Quests QuestsOf(const Progress& progress) {
   protocol::Quests quests;
   quests.mutable_on()->insert(progress.quests.begin(), progress.quests.end());
@@ -250,9 +226,7 @@ protocol::Quests QuestsOf(const Progress& progress) {
   return quests;
 }
 
-// The bag from its rows: place, item, count and state, with its revision
-// and gold from the player's row. What an earlier server doesn't know of a
-// later one's state, it leaves out.
+// State from a later server that this one doesn't know is left out.
 absl::StatusOr<protocol::Inventory> BagOf(const Result& rows,
                                           const std::string& revision,
                                           const std::string& gold) {
@@ -315,8 +289,7 @@ absl::StatusOr<Player> Players::Load(const std::string& world, uint32_t id) {
   }
   const std::vector<std::string>& row = result->rows.front();
   Player player{.name = row[0]};
-  // How they chose to look, which never changes, so it's only ever in MySQL.
-  // A character from before there were looks to choose has none.
+  // Looks are in MySQL alone. A character from before them has none.
   if (!row[9].empty()) {
     protocol::Looks looks;
     uint32_t build = 0;
@@ -333,8 +306,7 @@ absl::StatusOr<Player> Players::Load(const std::string& world, uint32_t id) {
     looks.set_skin(skin);
     looks.set_hair_color(hair_color);
     looks.set_hair(hair);
-    // And the colour of their clothes, unless they're from before there was
-    // one to choose.
+    // Empty for a character from before there was a color to choose.
     uint32_t shirt = 0;
     if (!row[13].empty()) {
       if (!absl::SimpleAtoi(row[13], &shirt)) {
@@ -344,9 +316,7 @@ absl::StatusOr<Player> Players::Load(const std::string& world, uint32_t id) {
     }
     player.looks = looks;
   }
-  // Where they are, their experience, health and land, and next their skills.
   std::vector<std::string> saved(row.begin() + 1, row.begin() + 6);
-  // A row for each skill, which we join the way Redis keeps them.
   const absl::StatusOr<Result> skills =
       database_.Run("SELECT skill, name FROM player_skills WHERE player = ?",
                     {std::to_string(id)});
@@ -359,7 +329,6 @@ absl::StatusOr<Player> Players::Load(const std::string& world, uint32_t id) {
                                      : absl::StrCat(skill[0], "=", skill[1]));
   }
   saved.push_back(absl::StrJoin(known, ","));
-  // And a row for each stack in the bag, and each item worn.
   const absl::StatusOr<Result> items = database_.Run(
       "SELECT place, item, count, state FROM player_items WHERE player = ?",
       {std::to_string(id)});
@@ -370,7 +339,6 @@ absl::StatusOr<Player> Players::Load(const std::string& world, uint32_t id) {
   if (!bag.ok()) {
     return bag.status();
   }
-  // And the quests, from their JSON.
   protocol::Quests quests;
   google::protobuf::util::JsonParseOptions options;
   options.ignore_unknown_fields = true;
@@ -391,13 +359,10 @@ absl::StatusOr<Player> Players::Load(const std::string& world, uint32_t id) {
   if (!hash[0].empty()) {
     saved.assign(hash.begin(), hash.begin() + 6);
   }
-  // Redis has the bag from when it last changed, and a hash from a server
-  // from before bags, or one written since the bag came from MySQL, has none,
-  // so MySQL's is the newest.
+  // A hash without the bag is from before bags, and then MySQL's is the newest.
   if (!hash[6].empty() && !bag->ParseFromString(hash[6])) {
     return absl::InternalError("a saved bag that isn't one");
   }
-  // The same goes for the quests, from a server from before them.
   if (!hash[7].empty() && !quests.ParseFromString(hash[7])) {
     return absl::InternalError("saved quests that aren't any");
   }
@@ -407,8 +372,7 @@ absl::StatusOr<Player> Players::Load(const std::string& world, uint32_t id) {
   player.professions = {quests.professions().begin(),
                         quests.professions().end()};
   player.quests_revision = quests.revision();
-  // Their faction is for good: MySQL's, once the saver's taken it there, or
-  // Redis's until then. None is empty in both.
+  // In Redis until the saver has taken it to MySQL.
   const std::string& faction = !row[14].empty() ? row[14] : hash[8];
   if (!faction.empty() && !absl::SimpleAtoi(faction, &player.faction)) {
     return absl::InternalError("a saved faction that isn't a number");
@@ -453,7 +417,6 @@ absl::StatusOr<std::string> Players::Lease(const std::string& world,
   if (!lease.ok()) {
     return lease.status();
   }
-  // The instance that has it comes before its number.
   const std::string_view holder =
       std::string_view(*lease).substr(0, lease->rfind(' '));
   if (holder != instance) {
@@ -524,8 +487,6 @@ absl::StatusOr<std::set<uint32_t>> Players::Save(
   std::vector<std::string> unsaved = {"SADD", kUnsaved};
   std::vector<std::string> items_unsaved = {"SADD", kItemsUnsaved};
   for (const auto& [id, progress] : changed) {
-    // A player who's sworn to no faction has none, as in a hash from before
-    // factions.
     const std::string faction =
         progress.faction != 0 ? absl::StrCat(progress.faction) : "";
     std::vector<std::string>& hset =
@@ -543,8 +504,6 @@ absl::StatusOr<std::set<uint32_t>> Players::Save(
             "quests",     QuestsOf(progress).SerializeAsString(),
             "faction",    faction});
     unsaved.push_back(Key(world, id));
-    // The bag goes as its message, in protobuf's bytes, which Redis keeps as
-    // they are.
     if (const auto bag = bags.find(id); bag != bags.end()) {
       hset.insert(hset.end(), {"items", bag->second.SerializeAsString()});
       items_unsaved.push_back(Key(world, id));
@@ -556,9 +515,7 @@ absl::StatusOr<std::set<uint32_t>> Players::Save(
   if (items_unsaved.size() > 2) {
     commands.push_back(items_unsaved);
   }
-  // The trade's record goes with its bags, so the saver takes them to MySQL
-  // together. It's a message to the saver, through the stream, with the
-  // traceparent of this span, which the saver's span for it goes under.
+  // The saver takes a trade's record and its bags to MySQL together.
   const Span publishing =
       traded ? StartChildSpan("publish trade", SpanKind::kProducer) : Span();
   if (traded) {
@@ -574,16 +531,13 @@ absl::StatusOr<std::set<uint32_t>> Players::Save(
                    {"traceparent", Traceparent(publishing.context())});
     }
   }
-  // Each war kill goes to the saver in a stream of its own, with the players
-  // it changed, for its war's score.
   for (const WarKill& kill : kills) {
     commands.push_back(
         {"XADD", kWarKills, "*", "id", kill.id, "war", absl::StrCat(kill.war),
          "world", world, "killer", absl::StrCat(kill.killer), "victim",
          absl::StrCat(kill.victim), "guild", absl::StrCat(kill.guild)});
   }
-  // Another instance that's taken a player has saved them since, and its
-  // saves are the ones to keep.
+  // Another instance that has taken a player saves them from then on.
   std::map<std::string, std::string> holding;
   for (const auto& [id, lease] : leases) {
     holding[LeaseKey(world, id)] = lease;
@@ -597,8 +551,7 @@ absl::StatusOr<std::set<uint32_t>> Players::Save(
 }
 
 absl::Status Players::PutBack() {
-  // SUNIONSTORE takes the set it stores into as one of its sources, so a
-  // player marked unsaved again since stays so, once.
+  // The union keeps players marked unsaved again since.
   return redis_.Transaction(
       {{"SUNIONSTORE", kUnsaved, kUnsaved, kSaving},
        {"DEL", kSaving},
@@ -607,13 +560,10 @@ absl::Status Players::PutBack() {
 }
 
 absl::StatusOr<int> Players::Flush() {
-  // A batch that a flush before took and didn't save, as the saver died, or
-  // MySQL failed, goes back with the unsaved players first.
+  // A batch that an earlier flush took and couldn't save goes first.
   if (const absl::Status back = PutBack(); !back.ok()) {
     return back;
   }
-  // As many as are unsaved now, and as many trades and war kills: whoever
-  // changes meanwhile waits for next time.
   const absl::StatusOr<std::vector<std::vector<std::string>>> counts =
       redis_.Pipeline(
           {{"SCARD", kUnsaved}, {"XLEN", kTrades}, {"XLEN", kWarKills}});
@@ -627,8 +577,7 @@ absl::StatusOr<int> Players::Flush() {
   }
   int saved = 0;
   while (left > 0 || trades_left > 0 || kills_left > 0) {
-    // The oldest trades go first, each with both its players, so that MySQL
-    // has a trade's record and both bags from after it, or none of it.
+    // Trades go first, with both players, whose bags go in with the record.
     std::vector<Redis::Entry> trades;
     const absl::Time read = absl::Now();
     if (trades_left > 0) {
@@ -642,7 +591,6 @@ absl::StatusOr<int> Players::Flush() {
       trades_left =
           trades.empty() ? 0 : trades_left - static_cast<int>(trades.size());
     }
-    // And the oldest war kills, which go onto their wars' scores with it.
     std::vector<Redis::Entry> kills;
     if (kills_left > 0) {
       absl::StatusOr<std::vector<Redis::Entry>> oldest = redis_.Read(
@@ -655,7 +603,6 @@ absl::StatusOr<int> Players::Flush() {
       kills_left =
           kills.empty() ? 0 : kills_left - static_cast<int>(kills.size());
     }
-    // The batch's statements in MySQL go under it.
     const Span saving = StartSavingTrades(trades, read);
     std::vector<std::string> keys;
     const auto take = [&keys](const std::string& key) {
@@ -671,7 +618,6 @@ absl::StatusOr<int> Players::Flush() {
         }
       }
     }
-    // They're in this batch, so they go from the set into the batch's.
     if (!keys.empty()) {
       std::vector<std::vector<std::string>> taken;
       taken.reserve(keys.size());
@@ -684,8 +630,7 @@ absl::StatusOr<int> Players::Flush() {
         return moved.status();
       }
     }
-    // The rest come out of the set and into the batch's together, so one who
-    // changes after this is marked unsaved again, and goes in a later batch.
+    // Moved in one step, which marks one who changes after this unsaved again.
     const int room = std::min(left, kBatch - static_cast<int>(keys.size()));
     if (room > 0) {
       const absl::StatusOr<std::vector<std::vector<std::string>>> popped =
@@ -705,9 +650,7 @@ absl::StatusOr<int> Players::Flush() {
       break;
     }
 
-    // Each player's mark for their bag goes into the batch's before their
-    // hash is read, so that a bag that changes in between is marked again,
-    // for next time.
+    // Before the hash is read, or a bag that changes in between would be lost.
     std::vector<std::vector<std::string>> reads;
     reads.reserve(2 * keys.size());
     for (const std::string& key : keys) {
@@ -724,35 +667,25 @@ absl::StatusOr<int> Players::Flush() {
       return replies.status();
     }
 
-    // The characters' rows are there already, from the login server, so a
-    // batch updates them, as a table of its rows joined to theirs: a character
-    // deleted since leaves nothing to join, and its row stays gone.
+    // An update, which leaves a character deleted since deleted.
     std::string sql = "UPDATE players JOIN (VALUES ";
     std::vector<std::string> values;
     int rows = 0;
-    // IGNORE skips the skills and the bags of a character that's gone, with a
-    // warning, so that one row MySQL refuses doesn't hold back the batch.
+    // IGNORE, as one row that MySQL refuses would hold back the batch.
     std::string skills_sql =
         "INSERT IGNORE INTO player_skills (player, skill, name) VALUES ";
     std::vector<std::string> skill_values;
-    // The bags that changed: their old rows go, and their new ones go in.
     std::string gone_sql = "DELETE FROM player_items WHERE player IN (";
     std::vector<std::string> gone_values;
-    // Five values a row.
     std::vector<std::string> item_values;
     for (std::size_t i = 0; i < keys.size(); ++i) {
       const bool bag_changed = (*replies)[i] == std::vector<std::string>{"1"};
       const std::vector<std::string>& hash = (*replies)[keys.size() + i];
-      // A player whose hash is gone has nothing to save, and one from before
-      // characters, saved by its account, has nothing to say which character
-      // it was: the saver flushed those before the characters came.
+      // The hash is gone, or is from before characters.
       if (hash[0].empty() || hash[1].empty()) {
         continue;
       }
-      // A hash saved before we kept health or weapons has none, which goes in
-      // as NULL, and one saved before lands is in the Meadows. One from before
-      // millimetres has no place, and the player keeps MySQL's. A bag that
-      // hasn't changed keeps the revision and the gold MySQL has.
+      // Fields a hash is too old for are empty, and go in as NULL.
       absl::StrAppend(&sql, rows == 0 ? "" : ", ",
                       "ROW(?, ?, NULLIF(?, ''), NULLIF(?, ''), ?, "
                       "NULLIF(?, ''), "
@@ -786,9 +719,7 @@ absl::StatusOr<int> Players::Flush() {
           add(Worn(static_cast<items::Slot>(slot)), stack);
         }
       }
-      // The quests go with the row, as JSON, and a hash without them, from
-      // before quests, leaves MySQL's. Once they've changed, they have their
-      // revision, so a player who's given up all they were on saves as that.
+      // A hash from before quests keeps MySQL's.
       protocol::Quests quests;
       std::string json;
       if (!hash[10].empty() && quests.ParseFromString(hash[10])) {
@@ -796,10 +727,7 @@ absl::StatusOr<int> Players::Flush() {
             .IgnoreError();
       }
       values.push_back(json);
-      // And their faction, if they've sworn to one.
       values.push_back(hash[11]);
-      // The skills go into a table of their own, a row each, with the name
-      // of one they designed.
       for (const std::string_view skill :
            absl::StrSplit(hash[8], ',', absl::SkipEmpty())) {
         const std::pair<std::string, std::string> named =
@@ -810,9 +738,7 @@ absl::StatusOr<int> Players::Flush() {
                             {player, named.first, named.second});
       }
     }
-    // Each trade's record, from the millisecond Redis took it, by its entry's
-    // id. IGNORE skips one that's in MySQL already, from a batch that MySQL
-    // committed without the saver hearing so, which it tries again.
+    // IGNORE skips a trade that an earlier try has put in MySQL already.
     std::string trades_sql =
         "INSERT IGNORE INTO trades (id, world, player, player_gave, partner, "
         "partner_gave, traded_at) VALUES ";
@@ -828,9 +754,7 @@ absl::StatusOr<int> Players::Flush() {
       trade_values.push_back(trade.id.substr(0, trade.id.find('-')));
       recorded.push_back(trade.id);
     }
-    // A war kill is a row by the world server's id, timed by Redis as a trade
-    // record is. IGNORE skips one MySQL has from a reread batch or whose war is
-    // gone, and a pre-0.92.0 kill, mid-deploy, goes by its entry id.
+    // IGNORE skips a kill that's in MySQL already, or whose war is gone.
     std::string kills_sql =
         "INSERT IGNORE INTO war_kills (id, war, world, killer, victim, guild, "
         "killed_at) VALUES ";
@@ -865,26 +789,21 @@ absl::StatusOr<int> Players::Flush() {
         "COALESCE(saved.items_revision, players.items_revision), "
         "players.gold = COALESCE(saved.gold, players.gold), "
         "players.quests = COALESCE(saved.quests, players.quests), "
-        // A faction is for good, so the saver writes one only where there's
-        // none, and nothing switches it, nor does a hash with none take it.
+        // A faction is for good, and is written where there's none.
         "players.faction = COALESCE(players.faction, saved.faction)");
     absl::StrAppend(&gone_sql, ")");
-    // A bag's rows can't go without the rows that take their place, or a
-    // failure between the two would empty it, so the batch is a transaction.
+    // One transaction, or a failure between the two would empty a bag.
     const absl::Status written = database_.Transaction([&] {
       absl::StatusOr<Result> result =
           rows > 0 ? database_.Run(sql, values) : Result();
-      // A skill once learned stays learned, so each flush inserts each skill
-      // a player knows, and IGNORE skips the ones MySQL has already, and those
-      // of a player whose row it refused.
+      // IGNORE skips the skills MySQL has already.
       if (result.ok() && !skill_values.empty()) {
         result = database_.Run(skills_sql, skill_values);
       }
       if (result.ok() && !gone_values.empty()) {
         result = database_.Run(gone_sql, gone_values);
       }
-      // A statement takes up to 65,535 values, and the rows of 500 full bags
-      // have more, so they go in statements of kItemRows rows.
+      // A statement takes up to 65,535 values, fewer than 500 full bags have.
       constexpr std::size_t kRowValues = 5;
       for (std::size_t first = 0; result.ok() && first < item_values.size();
            first += kItemRows * kRowValues) {
@@ -909,19 +828,16 @@ absl::StatusOr<int> Players::Flush() {
       return result.status();
     });
     if (!written.ok()) {
-      // Back into the sets, so that the next flush tries them again, or, if
-      // that fails too, as the next flush starts.
+      // Back into the sets for the next flush.
       PutBack().IgnoreError();
       return written;
     }
-    // MySQL has them, so the batch's set goes. Should this fail, the next
-    // flush saves them again, as it does the trades, which IGNORE skips.
+    // Should this fail, the next flush saves them again, which does no harm.
     if (!trades.empty()) {
       redis_.Pipeline({recorded, {"DEL", kSaving, kItemsSaving}}).IgnoreError();
     } else {
       redis_.Command({"DEL", kSaving, kItemsSaving}).IgnoreError();
     }
-    // The kills are on their wars' scores, so they leave the stream.
     if (!kills.empty()) {
       redis_.Command(counted).IgnoreError();
     }
@@ -931,8 +847,7 @@ absl::StatusOr<int> Players::Flush() {
 }
 
 absl::StatusOr<int> Players::Unsaved() {
-  // Those in a batch that's being saved, or was and wasn't, aren't saved yet
-  // either, and one who's changed since is in both sets, and counts once.
+  // A player can be in both sets, and counts once.
   const absl::StatusOr<std::string> counted =
       redis_.Command({"EVAL", kCountUnion, "2", kUnsaved, kSaving});
   if (!counted.ok()) {
@@ -946,8 +861,7 @@ absl::StatusOr<int> Players::Unsaved() {
 }
 
 absl::StatusOr<int> Players::Duplicates() {
-  // By player_items' serial, from V13, which MySQL takes from each row's
-  // state, and indexes.
+  // MySQL takes the serial from the row's state, and indexes it.
   const absl::StatusOr<Result> counted = database_.Run(
       "SELECT COUNT(*) FROM (SELECT serial FROM player_items "
       "WHERE serial IS NOT NULL GROUP BY serial HAVING COUNT(*) > 1) AS twice");

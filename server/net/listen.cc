@@ -11,8 +11,7 @@
 namespace nanommo {
 
 absl::Status Listen(asio::ip::tcp::acceptor& acceptor, uint16_t port) {
-  // The steps the acceptor's constructor takes, with the overloads that hand
-  // back an error code.
+  // As the acceptor's constructor, but with error codes and not exceptions.
   const asio::ip::tcp::endpoint endpoint(asio::ip::tcp::v4(), port);
   std::error_code error;
   acceptor.open(endpoint.protocol(), error);

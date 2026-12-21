@@ -15,12 +15,10 @@
 
 namespace nanommo {
 
-/// The spider as HNE trains it: a command to follow, changed every four
-/// seconds, on a ground that's bumpy half the time, for 20 seconds or until
-/// it falls over.
+/// The spider's training, 20 seconds at a time or until it falls over.
 class SpiderEnvironment : public hne::IEnvironment {
  public:
-  /// How often the ground is bumpy, and how high its bumps go at most.
+  /// `rough` is the share of bumpy grounds, and `bumps` their height in meters.
   explicit SpiderEnvironment(uint32_t seed, double rough = 0.5,
                              double bumps = 0.04);
 
@@ -30,12 +28,11 @@ class SpiderEnvironment : public hne::IEnvironment {
   hne::Tensor reset(int32_t seed = -1) override;
   hne::StepResult step(const hne::Action& action) override;
 
-  /// Holds the command at this one, for the walk tool's measurements.
+  /// For the walk tool's measurements.
   void Hold(const SpiderCommand& command) { held_ = command; }
-  /// Makes each ground this many metres from its lowest to its highest.
+  /// In meters, from the ground's lowest to its highest.
   void HoldGround(double height) { held_ground_ = height; }
   const SpiderBody& body() const { return body_; }
-  /// The height of the ground at x, y.
   double Ground(double x, double y) const;
 
  private:

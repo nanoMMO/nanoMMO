@@ -1,7 +1,5 @@
 #!/bin/sh
-# Builds the iPhone simulator app, signed ad hoc and without an Xcode project,
-# from client/ports/ios/App.swift and the four files of a web build (cmake --build
-# --preset web), on a Mac with Xcode.
+# Builds the iPhone simulator app from a web build (cmake --build --preset web).
 set -eu
 
 cd "$(dirname "$0")/../../.."

@@ -1,14 +1,9 @@
-# LLDB's settings for nanoMMO, for lldb on a Mac. lldb reads a .lldbinit in
-# the folder it starts in once ~/.lldbinit allows it, with the line below.
-#
-#   settings set target.load-cwd-lldbinit true
+# For lldb to read this, add the line to ~/.lldbinit.
+# settings set target.load-cwd-lldbinit true
 
-# Our own types as a line each, as gdb's printers have them, from their
-# fields, without Python.
 type summary add nanommo::Player --summary-string "${var.name}, ${var.health} health, ${var.motion} at (${var.x}, ${var.z}), target ${var.target}"
 type summary add nanommo::Monster --summary-string "kind ${var.kind}, ${var.health} of ${var.max_health} health, ${var.motion} at (${var.x}, ${var.z}), prey ${var.prey}"
 type summary add nanommo::Interpolation::Snapshot --summary-string "at ${var.sent} s, ${var.players%#} players, ${var.monsters%#} monsters"
 
-# A Linux build has the sources at /src, where Docker's build had them, and
-# they're here on the Mac.
+# A Linux build has its sources at /src.
 settings set target.source-map /src .

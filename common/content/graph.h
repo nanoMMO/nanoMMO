@@ -12,25 +12,18 @@
 
 namespace nanommo {
 
-/// The node each path starts from: someone who's just made a character, with
-/// the land, the kit and the skills a new player gets.
+/// The Player node, where all paths start.
 inline constexpr char kNewPlayer[] = "A new player";
 
-/// Adds the content to smollerGraph, a labelled node per land, kind, quest,
-/// item, skill, faction and recipe, linked by the ways a new player moves on.
-/// Fails on two things with one name, a name too long or a query error.
+/// Adds the content as labelled nodes, linked by how a player moves on.
 absl::Status AddContentGraph(const Content& content,
                              smollergraph::Graph& graph);
 
-/// What's wrong with the content as a graph, a line each: what no path from a
-/// new player reaches, such as "Leather Cap, an item", and each quest whose
-/// monster is out of reach, which nobody can finish. Or the query's error.
+/// A line for each thing a new player can't reach or finish.
 absl::StatusOr<std::vector<std::string>> Unreachable(
     const smollergraph::Graph& graph);
 
-/// Items that come back round through recipes, a line each with the way, such
-/// as "Bone goes back into itself: (Bone)-[:INTO]->...", as a loop that yields
-/// more than it takes makes items free. Or the query's error.
+/// Items that recipes turn back into themselves, which would make them free.
 absl::StatusOr<std::vector<std::string>> Cycles(
     const smollergraph::Graph& graph);
 

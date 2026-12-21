@@ -47,11 +47,6 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
                 kChunkCells);
     }
   }
-  // Each tree goes in with the ground under its trunk, which is bare earth
-  // round its roots.
-  // A wild one is of the species its place in the land's list and its old
-  // wood's gives, sized by its scale, or a broad-leaved tree of the usual
-  // height in a land without a list.
   const world::Wild plain = Filled(world::Wild());
   std::vector<Face> fir;
   for (const Tree& planted : terrain.trees()) {
@@ -74,8 +69,6 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
     AddFaces(grid[j, i], GrowTree(TreeSeed(planted), metres),
              TreeTransform(planted, terrain, metres), look.trees);
   }
-  // Each rock and boulder too, and the stones round the campfires, grown in
-  // the land's stone.
   const std::vector<Vector3> campfires = CampfireSpots(terrain, own.town());
   const std::vector<Rock> stones = CampfireStones(campfires);
   const Stones colours = StonesOf(own.stones());
@@ -94,14 +87,11 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
                RockTransform(rock, terrain), WHITE);
     }
   }
-  // And each piece of a wall with the ground it stands on, of logs or of
-  // stone.
   std::vector<Piece> walls = Palisade(terrain, own.town());
   for (Piece& piece : StoneWall(terrain, own.town())) {
     walls.push_back(std::move(piece));
   }
   for (const Piece& piece : walls) {
-    // Earth dug up along the wall, round the feet of its logs.
     const float out = std::hypot(piece.at.x, piece.at.z);
     if (out > 0.0f) {
       mark({piece.at.x, piece.at.z}, {-piece.at.z / out, piece.at.x / out},
@@ -115,7 +105,6 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
                    0, across - 1);
     AddFaces(grid[j, i], piece.faces, MatrixIdentity(), WHITE);
   }
-  // Each building, with earth worn bare round its foot.
   const std::vector<Placed> placed = PlaceBuildings(terrain, own.town());
   for (const Placed& building : placed) {
     const Vector3& at = building.frame.origin;
@@ -127,7 +116,6 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
     AddFaces(grid[j, i], piece.faces, MatrixIdentity(), WHITE);
   }
 
-  // Worn earth round the gates' steps, and ash round the campfires.
   for (const Gate& gate : Gates()) {
     if (gate.land == land) {
       mark({gate.place.x, gate.place.z}, {1.0f, 0.0f}, 10.5f, 10.5f, 0.55f);
@@ -168,8 +156,7 @@ bool InSight(const BoundingBox& box, Vector3 eye, const Matrix& view_projection,
   if (Vector3Distance(eye, nearest) > farthest) {
     return false;
   }
-  // On the screen, a point's x, y and z are between -w and w. The box is out
-  // of sight if all eight of its corners are past the same one of those.
+  // Out of sight with all its corners past the same side of the view.
   std::array<int, 6> past{};
   for (int corner = 0; corner < 8; ++corner) {
     const Vector3 point{corner & 1 ? box.max.x : box.min.x,

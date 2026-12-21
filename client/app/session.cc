@@ -71,19 +71,16 @@ bool Session::Poll() {
                       << move.port() << '\n';
           } else {
             std::cerr << "nanommo client: " << next.status() << "\n";
-            // The instance we're on has stopped ticking, so there's nothing
-            // left to play here.
+            // The instance we're on has stopped ticking.
             Lost();
           }
         });
   }
-  // Switch to the next instance once it has sent our world, which keeps the
-  // loading screen up until then.
+  // Once it has sent our world, which keeps the loading screen up until then.
   if (next_) {
     next_->Poll();
     if (next_->world().you() != 0) {
-      // What the instance we're leaving said as it sent us, such as why,
-      // stays in the chat.
+      // What it said as it sent us, such as why, stays in the chat.
       next_->KeepChat(connection_->chat());
       connection_ = std::exchange(next_, nullptr);
       moved = true;
@@ -108,9 +105,7 @@ void Session::LogIn(ServerSettings& settings) {
   login_screen_.set_connecting(connecting_);
   std::optional<protocol::LoginRequest> request = login_screen_.Build();
   offline_ = login_screen_.TakeOffline();
-  // The login that waited goes on once the player trusts the authority they
-  // compared, which replaces one trusted before, with servers made again to
-  // check with it.
+  // With servers made again, to check with the authority trusted now.
   absl::Status answered;
   switch (login_screen_.TakeAnswer()) {
     case LoginScreen::Answer::kTrust:
@@ -148,15 +143,13 @@ void Session::LogIn(ServerSettings& settings) {
        udp = args_.udp, request = *request] {
         Asked asked;
         asked.servers = servers;
-        // The servers are made again for another address, and an address
-        // that isn't one is the player's to put right.
+        // An address that isn't one is the player's to put right.
         if (!asked.servers) {
           absl::StatusOr<std::unique_ptr<Servers>> created =
               Servers::Create(address, udp);
           if (absl::IsNotFound(created.status()) ||
               absl::IsDataLoss(created.status())) {
-            // A server the client hasn't met, or one whose saved authority
-            // holds no certificate, which the player is asked about again.
+            // Not met yet, or saved without a certificate.
             asked.met = LearnServerAuthority(address);
             asked.trusted = TrustedFor(address);
             return asked;
@@ -171,8 +164,7 @@ void Session::LogIn(ServerSettings& settings) {
         if (absl::IsUnauthenticated(asked.reply.status())) {
           asked.trusted = TrustedFor(address);
         }
-        // Another authority than the one the player trusted, which is theirs
-        // to decide on, with the server's owner.
+        // Another authority than the trusted one is the player's to decide on.
         if (asked.trusted) {
           asked.met = LearnServerAuthority(address);
         }
@@ -182,9 +174,7 @@ void Session::LogIn(ServerSettings& settings) {
         connecting_ = false;
         servers_ = std::move(asked.servers);
         servers_at_ = address;
-        // The authority the server at the address sends now, for the player
-        // to compare with what its owner hands out, beside the one they
-        // trusted before, if there's one, while the login waits.
+        // For the player to compare with what the server's owner hands out.
         if (asked.met) {
           if (!asked.met->ok()) {
             login_screen_.ShowError(
@@ -213,13 +203,10 @@ void Session::LogIn(ServerSettings& settings) {
               absl::Substitute(Tr("Couldn't reach the server: $0"),
                                asked.reply.status().message()));
         } else {
-          // The Server row starts with the address of the last login that
-          // succeeded, once the settings are saved.
+          // The Server row starts with it next time.
           if (!request.username().empty() && asked.reply->ok()) {
             settings->last = servers_at_;
           }
-          // A token for the character picked, into its world, behind the
-          // loading screen. Anything else, the screen shows.
           const std::optional<protocol::WorldListing>& world =
               login_screen_.world();
           if (request.enter() && asked.reply->ok() && world) {

@@ -13,20 +13,14 @@ namespace nanommo {
 /// Where a fall's stream lands in its pool, at the sea's level.
 struct Plunge {
   Vector3 at;
-  /// From its middle to its right-hand edge, looking out, as wide as half
-  /// the stream.
+  /// From its middle to its right-hand edge, looking out.
   Vector3 across;
 };
 
-/// The streams of the land's falls, each a sheet that runs along a gorge on
-/// the top of its hill, bends over the lip and falls down the notch cut into
-/// the cliff, clear of its back, into its pool,
-/// which its shader streaks along the flow in the colours of the land's sea.
+/// The streams of the land's falls, from the hills' tops into their pools.
 class Falls {
  public:
-  /// In metres a second, how fast the stream leaves the lip, which with the
-  /// pull of the ground sets the curve it falls in, wide enough to round the
-  /// bend over the lip and short of the mouth of the notch it falls down.
+  /// In m/s, which clears the lip and stays short of the notch's mouth.
   static constexpr float kLeaving = 2.0f;
 
   Falls(const Terrain& terrain, const Look& look);
@@ -35,8 +29,7 @@ class Falls {
   Falls(const Falls&) = delete;
   Falls& operator=(const Falls&) = delete;
 
-  /// Draws them as they are a number of seconds in, lit like the world, after
-  /// the sea, whose depth hides what falls under it.
+  /// Draw them after the sea, whose depth hides what falls under it.
   void Draw(const Camera3D& camera, const Atmosphere& atmosphere,
             float seconds) const;
 

@@ -47,20 +47,17 @@ struct Span::Data {
 
 namespace {
 
-// A batch goes once a second, or as soon as there are this many.
 constexpr std::size_t kBatch = 512;
 constexpr std::chrono::seconds kSendEvery{1};
-// What's left as tracing stops goes within this long, or is dropped, so that a
-// collector that's slow, or gone, can't hold up a server that's stopping.
+// A collector that's slow or gone can't hold up a server that's stopping.
 constexpr std::chrono::seconds kStopWithin{2};
 
 std::string Hex(uint64_t id) {
   return absl::StrCat(absl::Hex(id, absl::kZeroPad16));
 }
 
-// An id nobody else has made: random, and never zero, which is no id.
+// Random, and not zero, which is no id.
 uint64_t RandomId() {
-  // Seeded from the system once per thread, and quick after that.
   thread_local absl::BitGen random;
   uint64_t id = 0;
   while (id == 0) {
@@ -81,15 +78,12 @@ nlohmann::json Attribute(std::string_view key,
   if (const auto* text = std::get_if<std::string>(&value)) {
     written["stringValue"] = *text;
   } else if (const auto* number = std::get_if<int64_t>(&value)) {
-    // OTLP's JSON writes a 64-bit number as a string.
     written["intValue"] = absl::StrCat(*number);
   }
   return {{"key", key}, {"value", written}};
 }
 
-// The spans as OTLP's JSON: a resource, the service, with a scope, ours, with
-// the spans. Ids go in hex, kinds as numbers, and times as strings of
-// nanoseconds since 1970.
+// As OTLP's JSON, with ids in hex and times as strings of nanoseconds.
 std::string Json(const std::string& service,
                  std::span<const Span::Data> spans) {
   nlohmann::json written = nlohmann::json::array();
@@ -135,8 +129,7 @@ std::string Json(const std::string& service,
   return request.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
-// Takes the spans as they end, from any thread, and sends them from its own,
-// so a span ending never waits on the collector.
+// Sends from its own thread, as a span that ends mustn't wait on the network.
 class Exporter {
  public:
   Exporter(std::string service, SendSpans send, prometheus::Counter* dropped)
@@ -163,8 +156,6 @@ class Exporter {
 
   void Take(Span::Data span) {
     std::unique_lock lock(mutex_);
-    // The span may be the tick thread's, which mustn't wait, so when the
-    // queue's full, it's dropped.
     if (waiting_.size() >= kMostWaitingSpans) {
       lock.unlock();
       Drop(1);
@@ -188,8 +179,7 @@ class Exporter {
       spans.swap(waiting_);
       lock.unlock();
       for (std::size_t first = 0; first < spans.size(); first += kBatch) {
-        // Read again for each batch, as tracing may start to stop while the
-        // batches taken before it go.
+        // Read again for each batch, as tracing may start to stop meanwhile.
         if (GaveUp()) {
           Drop(spans.size() - first);
           break;
@@ -208,7 +198,6 @@ class Exporter {
     return std::chrono::steady_clock::now() > give_up_at_;
   }
 
-  // A batch that didn't go is dropped, as the spans after it keep coming.
   void Report(const absl::Status& sent, std::size_t spans) {
     if (!sent.ok()) {
       Drop(spans);
@@ -242,11 +231,8 @@ class Exporter {
   std::thread thread_;
 };
 
-// The exporter while tracing is on, and nullptr while it's off.
 std::atomic<Exporter*> exporter{nullptr};
 
-// The span that's open on this thread, which the next one started on it is
-// part of.
 thread_local SpanContext current;
 
 Span Start(std::string_view name, SpanKind kind, const SpanContext& parent,
@@ -258,7 +244,6 @@ Span Start(std::string_view name, SpanKind kind, const SpanContext& parent,
   data->name = name;
   data->kind = kind;
   data->start = absl::ToUnixNanos(start);
-  // A child is in its parent's trace, and the first span of a trace makes it.
   if (parent.valid()) {
     data->context = parent;
     data->parent = parent.span;
@@ -282,7 +267,7 @@ std::string Traceparent(const SpanContext& context) {
 }
 
 absl::StatusOr<SpanContext> ParseTraceparent(std::string_view traceparent) {
-  // Version 00, the only one there is, has four parts, in lowercase hex.
+  // Version 00 has four parts in lowercase hex.
   const std::vector<std::string_view> parts = absl::StrSplit(traceparent, '-');
   if (parts.size() != 4 || parts[0] != "00" || parts[1].size() != 32 ||
       parts[2].size() != 16 || parts[3].size() != 2 ||
@@ -297,7 +282,6 @@ absl::StatusOr<SpanContext> ParseTraceparent(std::string_view traceparent) {
     return absl::InvalidArgumentError(
         absl::StrCat("not a traceparent: ", traceparent));
   }
-  // All zeros is no trace, and no span.
   if ((context.trace_high == 0 && context.trace_low == 0) ||
       context.span == 0) {
     return absl::InvalidArgumentError(

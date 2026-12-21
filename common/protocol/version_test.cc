@@ -20,8 +20,6 @@ TEST(Version, NorIsWhatIsntAVersion) {
   EXPECT_FALSE(nanommo::Compatible("0.59.x", "0.59.0"));
 }
 
-// Set to 0.60 in CMakeLists.txt, without its patch, it would turn every
-// client away, its own too.
 TEST(Version, OursIsAVersion) {
   EXPECT_TRUE(nanommo::Compatible(nanommo::kVersion, nanommo::kVersion));
 }

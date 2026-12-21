@@ -7,6 +7,14 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.61 (2026-12-21)
+
+The code has about a third of the comments it had. One takes a line, or two where the reason needs
+it, and says what the code can't, and the tests have none. The programs are the same, as is what the
+client and the servers say to each other.
+
+- The API reference leaves out what has no comment now, and the page of the test helpers is gone.
+
 ## 0.118.60 (2026-12-21)
 
 The logo is a brighter cut, whole letters of gold with a few deep cracks and embers burning in the

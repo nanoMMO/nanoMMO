@@ -13,8 +13,7 @@
 
 namespace nanommo {
 
-/// A window to talk to an NPC, such as the storyteller, which opens when the
-/// player clicks it.
+/// A window to talk to an NPC, such as the storyteller.
 class TalkWindow {
  public:
   void Open(uint32_t npc, std::string name);
@@ -22,16 +21,12 @@ class TalkWindow {
   bool open() const { return npc_.has_value(); }
   void Close() { npc_.reset(); }
 
-  /// Draws the window, while it's open. Returns what the player says to the
-  /// NPC, once they ask, and closes, as it does when the player walks away
-  /// from the NPC.
   std::optional<protocol::Talk> Build(const std::vector<Figure>& figures);
 
  private:
   std::optional<uint32_t> npc_;
   std::string name_;
   bool focus_ = false;
-  // One more for the zero at the end.
   std::array<char, kMaxChatLength + 1> words_{};
 };
 

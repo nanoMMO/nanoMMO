@@ -24,11 +24,9 @@ namespace nanommo {
 
 namespace {
 
-// Each faction's place on the board's second line, in points at the
-// interface's scale, when there's room for it.
+// In points, at a scale of one.
 constexpr float kFactionWidth = 150.0f;
 
-// The count the map has for the faction, or 0 for one it hasn't got.
 uint32_t CountOf(const google::protobuf::Map<uint32_t, uint32_t>& counts,
                  uint32_t faction) {
   const auto found = counts.find(faction);
@@ -49,7 +47,7 @@ std::vector<Rank> Ranked(
                       .towers = CountOf(battle.towers(), id),
                       .waiting = CountOf(battle.waiting(), id)});
   }
-  // Stable, so that those level stay in the order of their ids.
+  // Stable, which keeps those level in the order of their ids.
   std::ranges::stable_sort(ranked, std::ranges::greater(), &Rank::score);
   return ranked;
 }
@@ -71,7 +69,6 @@ float DrawBattleBoard(const protocol::Battle& battle, const Content& content,
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   const Fonts& fonts = GetFonts();
   const std::vector<Rank> ranked = Ranked(battle, factions);
-  // As wide as the factions, or the place, if it's narrower.
   const float factions_across =
       static_cast<float>(std::max<std::size_t>(ranked.size(), 2));
   const float faction_width = std::min(
@@ -81,7 +78,6 @@ float DrawBattleBoard(const protocol::Battle& battle, const Content& content,
   const ImVec2 max{min.x + width, place.max.y};
   DrawPanel(draw, min, max, 0.85f);
 
-  // Its name, as the land's, and the time it has left, as a war's is.
   const bool lobbies = battle.lobby() > 0;
   const std::string name = LandName(Lands()[BattleLand()].name);
   const std::string title =
@@ -91,8 +87,6 @@ float DrawBattleBoard(const protocol::Battle& battle, const Content& content,
   DrawTitle(draw, {(min.x + max.x) / 2.0f, min.y + Ui(6.0f)}, Ui(18.0f),
             title.c_str());
 
-  // Each faction in its own place, its mark in its colour, and its score,
-  // and under them, its kills and its towers standing, each by its icon.
   const float size = Ui(17.0f);
   const float line = min.y + Ui(36.0f);
   float left =
@@ -119,8 +113,6 @@ float DrawBattleBoard(const protocol::Battle& battle, const Content& content,
     left += faction_width;
   }
 
-  // And each standard, its mark in the colour of the faction that holds it,
-  // or muted while its warden does, in the width the factions take.
   const std::vector<std::pair<uint32_t, uint32_t>> standards =
       Standards(battle, content.campus);
   if (!standards.empty()) {

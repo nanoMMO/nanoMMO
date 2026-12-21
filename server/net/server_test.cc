@@ -45,13 +45,8 @@
 #include "server/world/walking.h"
 
 namespace {
-
-// The certificates the protocol tests made, with our own authority.
 constexpr char kTls[] = NANOMMO_TEST_TLS "/ours/";
 
-// A player, the way the client is one: over TLS, with a token. It keeps the
-// last world the server sent, and what the server says in English, with the
-// names of the content it's given.
 class TestPlayer {
  public:
   TestPlayer(asio::io_context& io, asio::ssl::context& tls, uint16_t port,
@@ -71,7 +66,6 @@ class TestPlayer {
         });
   }
 
-  // Whether the last world the server sent has the player in it.
   bool Sees(uint32_t id) const {
     return std::ranges::any_of(world_.players(),
                                [id](const nanommo::protocol::Player& player) {
@@ -81,42 +75,32 @@ class TestPlayer {
 
   const nanommo::protocol::World& world() const { return world_; }
 
-  /// What the player carries and wears, as the server last sent it.
   const nanommo::protocol::Inventory& bag() const { return bag_; }
 
-  /// The quests the player's on, as the server last sent them, once it has.
   const std::optional<nanommo::protocol::Quests>& quests() const {
     return quests_;
   }
 
-  /// The player's guild, as the server last sent it, once it has.
   const std::optional<nanommo::protocol::Guild>& guild() const {
     return guild_;
   }
 
-  /// The last guild that asked the player to join, once one has.
   const std::optional<nanommo::protocol::GuildInvite>& invite() const {
     return invite_;
   }
 
-  /// The player's trade, as the server last sent it, once it has.
   const std::optional<nanommo::protocol::Trade>& trade() const {
     return trade_;
   }
 
-  /// The player's duel, as the server last sent it, once it has.
   const std::optional<nanommo::protocol::Duel>& duel() const { return duel_; }
 
-  /// Where the server last told the player to go, once it has.
   const std::optional<nanommo::protocol::Move>& move() const { return move_; }
 
-  /// What the server told the player, which nobody said.
   const std::vector<std::string>& notices() const { return notices_; }
 
-  /// What players said that this player heard, oldest first.
   const std::vector<nanommo::protocol::Chat>& heard() const { return heard_; }
 
-  /// What the player saw happen, oldest first.
   const std::vector<nanommo::protocol::Event>& events() const {
     return events_;
   }
@@ -127,7 +111,6 @@ class TestPlayer {
                       [bytes](std::error_code, std::size_t) {});
   }
 
-  // In one write, so that they arrive together.
   void SendTogether(const std::vector<nanommo::protocol::Input>& inputs) {
     auto bytes = std::make_shared<std::string>();
     for (const nanommo::protocol::Input& input : inputs) {
@@ -144,8 +127,6 @@ class TestPlayer {
     stream_.lowest_layer().close(ignored);
   }
 
-  // Sends the input, and leaves as soon as it's sent, as a client that quits
-  // straight after it would, before the server's next tick.
   void SendAndLeave(const nanommo::protocol::Input& input) {
     auto bytes = std::make_shared<const std::string>(nanommo::Frame(input));
     asio::async_write(stream_, asio::buffer(*bytes),
@@ -176,8 +157,6 @@ class TestPlayer {
           reader_.Append({buffer_.data(), size});
           while (std::optional<std::string> message = reader_.Next()) {
             nanommo::protocol::World world;
-            // Chat, the bag and the quests come in worlds of their own, with
-            // nobody in them.
             if (!world.ParseFromString(*message)) {
               continue;
             }
@@ -233,8 +212,6 @@ class TestPlayer {
   bool closed_ = false;
 };
 
-// Concordia's herald a metre east of where new players start, and Concordia's
-// base in Campus Martius, which opens when it's called, as it has no hours.
 nanommo::Content Heralded() {
   nanommo::Content content;
   content.npcs = *nanommo::ParseNpcs(R"pb(
@@ -254,13 +231,10 @@ nanommo::Content Heralded() {
   return content;
 }
 
-// Where Redis has alice before she goes: by Concordia's herald.
 constexpr nanommo::Place kByTheHerald{.x = 1.5f, .z = 0.5f};
 
 int64_t Now() { return absl::ToUnixSeconds(absl::Now()); }
 
-// Where the world has the player, in the last world it sent, from the
-// land's middle, in metres.
 std::optional<nanommo::Place> PlaceOf(const TestPlayer& player, uint32_t id) {
   for (const nanommo::protocol::Player& seen : player.world().players()) {
     if (seen.id() == id) {
@@ -270,7 +244,6 @@ std::optional<nanommo::Place> PlaceOf(const TestPlayer& player, uint32_t id) {
   return std::nullopt;
 }
 
-// A place in metres as Redis keeps it, in whole millimetres.
 std::string Millimetres(float metres) {
   return absl::StrCat(nanommo::Coordinate(metres).millimetres());
 }
@@ -279,8 +252,6 @@ class ServerTest : public ::testing::Test {
  protected:
   void SetUp() override {
     database_ = nanommo::testing::TestDatabase();
-    // The servers' own timeouts, since a trade's save that Redis doesn't
-    // answer in time is part of what these tests check.
     redis_ = nanommo::testing::TestRedis(nanommo::RedisTimeouts{});
     if (!database_ || !redis_) {
       GTEST_SKIP() << "set NANOMMO_MYSQL_HOST and NANOMMO_REDIS_HOST to test "
@@ -292,7 +263,6 @@ class ServerTest : public ::testing::Test {
     players_ = std::make_unique<nanommo::Players>(*database_, *redis_);
     guilds_ = std::make_unique<nanommo::Guilds>(*database_, *redis_);
     events_ = std::make_unique<nanommo::Events>(*redis_);
-    // Nobody asks it for a story, as the world has no NPCs.
     storyteller_ = std::make_unique<nanommo::Storyteller>(io_, "127.0.0.1");
     server_tls_ = nanommo::ServerTls(absl::StrCat(kTls, "server.crt"),
                                      absl::StrCat(kTls, "server.key"));
@@ -311,8 +281,6 @@ class ServerTest : public ::testing::Test {
   void TearDown() override {
     for (const uint32_t id : characters_) {
       const std::string key = absl::StrCat("player:", world_, ":", id);
-      // The server saved the player in Redis, for the saver to take to MySQL,
-      // and leased them there.
       EXPECT_TRUE(redis_
                       ->Pipeline({{"DEL", key},
                                   {"SREM", "players:unsaved", key},
@@ -323,19 +291,14 @@ class ServerTest : public ::testing::Test {
     }
     if (redis_) {
       EXPECT_TRUE(redis_->Command({"DEL", "fencing:" + world_}).ok());
-      // And an admin's call that opened its Campus Martius.
       EXPECT_TRUE(redis_->Command({"DEL", "campus:" + world_}).ok());
-      // And recorded their trades, for the saver.
       for (const nanommo::Redis::Entry& trade : Trades()) {
         EXPECT_TRUE(redis_->Command({"XDEL", "trades", trade.id}).ok());
       }
-      // And their kills in a war.
       for (const nanommo::Redis::Entry& kill : WarKills()) {
         EXPECT_TRUE(redis_->Command({"XDEL", "war_kills", kill.id}).ok());
       }
     }
-    // Their characters go with them, and their memberships with those, but
-    // not the guilds.
     if (database_) {
       EXPECT_TRUE(
           database_->Run("DELETE FROM guilds WHERE world = ?", {world_}).ok());
@@ -348,8 +311,6 @@ class ServerTest : public ::testing::Test {
     }
   }
 
-  // A new account, with a character in this world, named after it, whose id
-  // it returns.
   uint32_t NewAccount() {
     nanommo::Accounts accounts(*database_);
     const std::string name = nanommo::testing::TestName();
@@ -374,15 +335,12 @@ class ServerTest : public ::testing::Test {
     return absl::StrCat("playing:", world_, ":", id);
   }
 
-  // The instance whose lease the player is on, if any is.
   std::string LeasedTo(uint32_t id) {
     const std::string lease =
         redis_->Command({"GET", LeaseKey(id)}).value_or("");
     return lease.substr(0, lease.rfind(' '));
   }
 
-  // The records of this world's trades, which the server leaves for the
-  // saver.
   std::vector<nanommo::Redis::Entry> Trades() {
     std::vector<nanommo::Redis::Entry> ours;
     for (nanommo::Redis::Entry& trade :
@@ -395,7 +353,6 @@ class ServerTest : public ::testing::Test {
     return ours;
   }
 
-  // The kills in this world's wars, which the server leaves for the saver.
   std::vector<nanommo::Redis::Entry> WarKills() {
     std::vector<nanommo::Redis::Entry> ours;
     for (nanommo::Redis::Entry& kill :
@@ -408,13 +365,10 @@ class ServerTest : public ::testing::Test {
     return ours;
   }
 
-  // An instance of this world, as its leases name it.
   std::string Instance(const nanommo::Server& server) const {
     return absl::StrCat(world_, "-", server.port());
   }
 
-  // Runs the server and the players until done says so, for five seconds at
-  // most, or as long as it's given, for what shouldn't happen.
   bool RunUntil(const std::function<bool()>& done,
                 std::chrono::milliseconds most = std::chrono::seconds(5)) {
     const auto deadline = std::chrono::steady_clock::now() + most;
@@ -425,14 +379,10 @@ class ServerTest : public ::testing::Test {
     }
     return true;
   }
-  // Gives the server a moment to take what the players have sent, before the
-  // test changes something it would take it differently after.
   void Settle() {
     RunUntil([] { return false; }, std::chrono::milliseconds(300));
   }
 
-  // Another instance of this world, with the content, which with battles is
-  // its Campus Martius.
   std::unique_ptr<nanommo::Server> Start(const nanommo::Content& content,
                                          nanommo::Battles* battles = nullptr) {
     absl::StatusOr<std::unique_ptr<nanommo::Server>> server =
@@ -444,7 +394,6 @@ class ServerTest : public ::testing::Test {
     return server.ok() ? *std::move(server) : nullptr;
   }
 
-  // The player, sworn to Concordia, as Redis has them, in the Meadows.
   void Sworn(uint32_t id, nanommo::Place at, std::string_view faction = "1") {
     ASSERT_TRUE(
         redis_
@@ -456,9 +405,6 @@ class ServerTest : public ::testing::Test {
             .ok());
   }
 
-  // alice, sworn to Concordia, plays by the world's herald, its first NPC, and
-  // goes with them to the campus, open until `closes` as Consul tells the
-  // world. Returns her once there and let go by the world.
   std::unique_ptr<TestPlayer> MarchAlice(nanommo::Server& world,
                                          nanommo::Server& campus,
                                          const nanommo::Content& content,
@@ -485,8 +431,6 @@ class ServerTest : public ::testing::Test {
     return there;
   }
 
-  // First, so that it's destroyed last, as the server's sockets and timers
-  // need it while they close.
   asio::io_context io_;
   std::unique_ptr<nanommo::Database> database_;
   std::unique_ptr<nanommo::Redis> redis_;
@@ -501,14 +445,11 @@ class ServerTest : public ::testing::Test {
   std::unique_ptr<nanommo::Events> events_;
   std::unique_ptr<nanommo::Storyteller> storyteller_;
   const std::string world_ = nanommo::testing::TestName();
-  // No items, monsters or NPCs: nothing in the world but the players.
   const nanommo::Content content_{};
   nanommo::Metrics metrics_;
   absl::StatusOr<asio::ssl::context> server_tls_;
   absl::StatusOr<asio::ssl::context> client_tls_;
   std::unique_ptr<nanommo::Server> server_;
-  // Players who've left an instance for another, until the test's over, as
-  // the io's handlers may still be waiting on their sockets.
   std::vector<std::unique_ptr<TestPlayer>> left_;
 };
 
@@ -541,13 +482,9 @@ TEST_F(ServerTest, TakesGameMastersAloneWhereTheyAsk) {
   nanommo::protocol::Input vanish;
   vanish.set_vanish(true);
 
-  // Nobody named her a game master, so the server drops both without a
-  // word, and she stays where she is.
   alice.SendTogether({teleport, vanish});
   Settle();
 
-  // Named one, she's put there, and nobody sees her. The line about it is
-  // the first she hears, so neither before it was answered.
   server_->SetGameMasters({names_[alice_]});
   alice.Send(teleport);
   EXPECT_TRUE(RunUntil(there));
@@ -556,7 +493,6 @@ TEST_F(ServerTest, TakesGameMastersAloneWhereTheyAsk) {
   EXPECT_EQ(alice.notices(),
             std::vector<std::string>{"Nobody can see you now."});
 
-  // Not into the sea, where nobody can stand.
   teleport.mutable_teleport()->set_x_cm(400'000);
   alice.Send(teleport);
   ASSERT_TRUE(RunUntil([&] { return alice.notices().size() == 2; }));
@@ -570,12 +506,10 @@ TEST_F(ServerTest, AGameMasterComesInUnhurtAndHidesFromThePlayers) {
   TestPlayer bob(io_, *client_tls_, server_->port(), Token(bob_));
   ASSERT_TRUE(RunUntil([&] { return alice.Sees(bob_) && bob.Sees(alice_); }));
 
-  // She's told she's a game master, whom nothing hurts, and he isn't.
   EXPECT_TRUE(alice.world().game_master().invincible());
   EXPECT_FALSE(alice.world().game_master().invisible());
   EXPECT_FALSE(bob.world().has_game_master());
 
-  // Hidden, she's gone from his world, and he's still in hers.
   nanommo::protocol::Input vanish;
   vanish.set_vanish(true);
   alice.Send(vanish);
@@ -584,7 +518,6 @@ TEST_F(ServerTest, AGameMasterComesInUnhurtAndHidesFromThePlayers) {
       RunUntil([&] { return alice.world().game_master().invisible(); }));
   EXPECT_TRUE(alice.Sees(bob_));
 
-  // His /invincible goes nowhere, and hers lets her be hurt again.
   nanommo::protocol::Input shield;
   shield.set_invincible(true);
   bob.Send(shield);
@@ -595,7 +528,6 @@ TEST_F(ServerTest, AGameMasterComesInUnhurtAndHidesFromThePlayers) {
   EXPECT_TRUE(
       RunUntil([&] { return !alice.world().game_master().invincible(); }));
 
-  // Seen again, she's back in his world.
   alice.Send(vanish);
   EXPECT_TRUE(RunUntil([&] { return bob.Sees(alice_); }));
   EXPECT_TRUE(bob.notices().empty());
@@ -625,7 +557,6 @@ TEST_F(ServerTest, AGameMasterSummonsAPlayerBesideThem) {
 }
 
 TEST_F(ServerTest, HandsItsPlayersOverToTheNextInstance) {
-  // The world's next instance, in this process, on a port of its own.
   absl::StatusOr<std::unique_ptr<nanommo::Server>> next =
       nanommo::Server::Create(io_, 0, *server_tls_,
                               std::chrono::milliseconds(50), world_, 1,
@@ -637,15 +568,12 @@ TEST_F(ServerTest, HandsItsPlayersOverToTheNextInstance) {
 
   EXPECT_EQ(LeasedTo(alice_), Instance(*server_));
 
-  // Her lease goes to the next instance before she's told to move there.
   EXPECT_EQ(server_->HandOver("localhost", (*next)->port()), 1);
   EXPECT_EQ(LeasedTo(alice_), Instance(**next));
   ASSERT_TRUE(RunUntil([&] { return alice.move().has_value(); }));
   const nanommo::protocol::Move move = *alice.move();
   EXPECT_EQ(move.port(), (*next)->port());
 
-  // With the move's token, alice plays on in the next instance, and the one
-  // before has nobody left once she leaves it, and leaves her lease alone.
   TestPlayer moved(io_, *client_tls_, static_cast<uint16_t>(move.port()),
                    move.token());
   EXPECT_TRUE(RunUntil([&] { return moved.Sees(alice_); }));
@@ -655,8 +583,6 @@ TEST_F(ServerTest, HandsItsPlayersOverToTheNextInstance) {
 }
 
 TEST_F(ServerTest, CampusMartiusOpensWhenAnAdminCallsIt) {
-  // The world's Campus Martius, whose content has no hours, so it opens only
-  // when it's called.
   nanommo::Battles battles(*redis_);
   absl::StatusOr<std::unique_ptr<nanommo::Server>> campus =
       nanommo::Server::Create(io_, 0, *server_tls_,
@@ -666,13 +592,11 @@ TEST_F(ServerTest, CampusMartiusOpensWhenAnAdminCallsIt) {
   ASSERT_TRUE(campus.ok()) << campus.status();
   EXPECT_EQ((*campus)->closes(), 0);
 
-  // Called for ten minutes, it says so within a second, and the world doesn't.
   const int64_t closes = absl::ToUnixSeconds(absl::Now()) + 600;
   ASSERT_TRUE(battles.Call(world_, closes).ok());
   EXPECT_TRUE(RunUntil([&] { return (*campus)->closes() == closes; }));
   EXPECT_EQ(server_->closes(), 0);
 
-  // Once the call's over, it's closed again.
   ASSERT_TRUE(battles.Call(world_, closes - 601).ok());
   EXPECT_TRUE(RunUntil([&] { return (*campus)->closes() == 0; }));
 }
@@ -687,8 +611,6 @@ TEST_F(ServerTest, CampusMartiusOpensWhenAGameMasterCallsIt) {
   nanommo::protocol::Input battle;
   battle.set_battle(10);
 
-  // From a player who isn't a game master, it goes without a word, and the
-  // first she hears is the answer to the one after.
   alice.Send(battle);
   Settle();
   server_->SetGameMasters({names_[alice_]});
@@ -708,7 +630,6 @@ TEST_F(ServerTest, AGameMasterSetsTheTimeOfDay) {
   nanommo::protocol::Input clock;
   clock.mutable_time();
 
-  // From a player, it goes without a word.
   alice.Send(noon);
   EXPECT_FALSE(RunUntil([&] { return alice.world().sky().day() == 0.5f; },
                         std::chrono::milliseconds(500)));
@@ -735,7 +656,6 @@ TEST_F(ServerTest, AGameMasterSetsTheWeatherAndTheWind) {
     return alice.world().sky();
   };
 
-  // From a player, it goes without a word.
   alice.Send(ash);
   EXPECT_FALSE(RunUntil(
       [&] { return sky().weather() == nanommo::protocol::WEATHER_ASH; },
@@ -764,8 +684,6 @@ TEST_F(ServerTest, AHeraldSendsASwornPlayerToTheirBase) {
   const int64_t closes = Now() + 600;
   ASSERT_TRUE(battles.Call(world_, closes).ok());
 
-  // She's at Concordia's base in Campus Martius, which has her lease, and
-  // ten minutes left.
   const std::unique_ptr<TestPlayer> alice =
       MarchAlice(*world, *campus, content, closes);
   ASSERT_NE(alice, nullptr);
@@ -793,14 +711,12 @@ TEST_F(ServerTest, CampusMartiusSendsEveryoneBackAsItCloses) {
   home.set_port(world->port());
   campus->SetHome(home);
 
-  // The call's over: she hears it's closed, and goes back to the world.
   ASSERT_TRUE(battles.Call(world_, Now() - 1).ok());
   ASSERT_TRUE(RunUntil([&] { return alice->move().has_value(); }));
   EXPECT_EQ(alice->notices().back(), "Campus Martius has closed.");
   EXPECT_EQ(alice->move()->port(), world->port());
   EXPECT_EQ(LeasedTo(alice_), Instance(*world));
 
-  // By the herald, where she came from.
   TestPlayer back(io_, *client_tls_, world->port(), alice->move()->token(),
                   content);
   ASSERT_TRUE(RunUntil([&] { return back.Sees(alice_); }));
@@ -812,9 +728,6 @@ TEST_F(ServerTest, CampusMartiusSendsEveryoneBackAsItCloses) {
 }
 
 TEST_F(ServerTest, CampusMartiusCountsEachFactionsKills) {
-  // Concordia's base and Fortuna's, a metre apart, and a sword in each hand,
-  // which Space swings. alice is sworn to Concordia, and bob to Fortuna, with
-  // ten health, which her first blow takes.
   nanommo::Content content{.items = nanommo::testing::Sword(),
                            .skills = nanommo::testing::WithStrike({})};
   content.factions = *nanommo::ParseFactions(R"pb(
@@ -843,8 +756,6 @@ TEST_F(ServerTest, CampusMartiusCountsEachFactionsKills) {
   TestPlayer bob(io_, *client_tls_, campus->port(), Token(bob_), content);
   ASSERT_TRUE(RunUntil([&] { return alice.Sees(bob_) && bob.Sees(alice_); }));
 
-  // She picks him and swings, and her blow kills him, which both hear, and
-  // which counts for Concordia.
   nanommo::protocol::Input swing;
   swing.set_attack(true);
   swing.set_target_player(bob_);
@@ -858,8 +769,6 @@ TEST_F(ServerTest, CampusMartiusCountsEachFactionsKills) {
   ASSERT_TRUE(RunUntil([&] { return bob.world().battle().kills_size() == 1; }));
   EXPECT_EQ(bob.world().battle().kills().at(1), 1u);
 
-  // As it closes, both hear Concordia was ahead, on the kill's score, and
-  // go back to the world.
   ASSERT_TRUE(battles.Call(world_, Now() - 1).ok());
   ASSERT_TRUE(RunUntil(
       [&] { return alice.move().has_value() && bob.move().has_value(); }));
@@ -868,7 +777,6 @@ TEST_F(ServerTest, CampusMartiusCountsEachFactionsKills) {
   EXPECT_EQ(alice.notices().back(), closed);
   EXPECT_EQ(bob.notices().back(), closed);
 
-  // Opened again, the factions start from no kills.
   ASSERT_TRUE(battles.Call(world_, Now() + 600).ok());
   ASSERT_TRUE(RunUntil([&] { return campus->closes() > 0; }));
   const uint32_t carol = NewAccount();
@@ -878,9 +786,6 @@ TEST_F(ServerTest, CampusMartiusCountsEachFactionsKills) {
   EXPECT_EQ(later.world().battle().kills_size(), 0);
 }
 
-// Concordia's base and Fortuna's, a metre either side of the field's middle,
-// where a warden of 20 health holds the Eagle, for a guardian of 30 to hold
-// it for whichever faction takes it, and a sword in each hand.
 nanommo::Content Standards() {
   nanommo::Content content{.items = nanommo::testing::Sword(),
                            .skills = nanommo::testing::WithStrike({})};
@@ -919,7 +824,6 @@ nanommo::Content Standards() {
   return content;
 }
 
-// The boss the player's world has fighting for the faction, if it has one.
 const nanommo::protocol::Monster* BossOf(const TestPlayer& player,
                                          uint32_t faction) {
   for (const nanommo::protocol::Monster& monster : player.world().monsters()) {
@@ -942,12 +846,9 @@ TEST_F(ServerTest, CampusMartiusShowsWhoHoldsEachStandard) {
     return alice.world().battle().left() > 0 && BossOf(alice, 0) != nullptr;
   }));
 
-  // As it opens, the Eagle's warden holds it, for no faction.
   const uint32_t warden = BossOf(alice, 0)->id();
   EXPECT_EQ(alice.world().battle().points_size(), 0);
 
-  // She picks it and swings, and her blows take it for Concordia, which the
-  // worlds say, and she hears.
   nanommo::protocol::Input swing;
   swing.set_attack(true);
   swing.set_target(warden);
@@ -960,8 +861,6 @@ TEST_F(ServerTest, CampusMartiusShowsWhoHoldsEachStandard) {
            alice.notices().back() == "Concordia has taken the Eagle.";
   }));
 
-  // Once the warden's lain five seconds, Concordia's guardian holds it, by an
-  // id of its own.
   const auto guarded = [&] { return BossOf(alice, 1) != nullptr; };
   ASSERT_TRUE(RunUntil(guarded) || RunUntil(guarded));
   EXPECT_NE(BossOf(alice, 1)->id(), warden);
@@ -986,8 +885,6 @@ TEST_F(ServerTest, EachOpeningStartsTheFieldAgain) {
   ASSERT_TRUE(
       RunUntil([&] { return alice.world().battle().points_size() == 1; }));
 
-  // It closes, and opens again: the Eagle's warden is back, and nobody holds
-  // it.
   ASSERT_TRUE(battles.Call(world_, Now() - 1).ok());
   ASSERT_TRUE(RunUntil([&] { return campus->closes() == 0; }));
   ASSERT_TRUE(battles.Call(world_, Now() + 600).ok());
@@ -1000,8 +897,6 @@ TEST_F(ServerTest, EachOpeningStartsTheFieldAgain) {
   EXPECT_EQ(BossOf(bob, 1), nullptr);
 }
 
-// The standards' bases, and in place of the Eagle, a tower of Fortuna's of
-// 20 health, a metre past its base, and three from Concordia's.
 nanommo::Content Towers() {
   nanommo::Content content = Standards();
   content.campus.clear_points();
@@ -1040,12 +935,9 @@ TEST_F(ServerTest, CampusMartiusNamesTheFactionAheadByItsScore) {
            BossOf(alice, 2) != nullptr;
   }));
 
-  // As it opens, Fortuna's tower stands, and nobody's scored.
   EXPECT_EQ(alice.world().battle().towers().at(2), 1u);
   EXPECT_EQ(alice.world().battle().score_size(), 0);
 
-  // She picks it and swings, and her blows take it, Fortuna's last, which
-  // she hears, for a tower and a base broken.
   nanommo::protocol::Input swing;
   swing.set_attack(true);
   swing.set_target(BossOf(alice, 2)->id());
@@ -1064,7 +956,6 @@ TEST_F(ServerTest, CampusMartiusNamesTheFactionAheadByItsScore) {
            BossOf(alice, 2)->motion() == nanommo::protocol::MOTION_DEAD;
   }));
 
-  // As it closes, she hears Concordia was ahead on it, and goes back.
   ASSERT_TRUE(battles.Call(world_, Now() - 1).ok());
   ASSERT_TRUE(RunUntil([&] { return alice.move().has_value(); }));
   EXPECT_EQ(
@@ -1082,7 +973,6 @@ TEST_F(ServerTest, LeavingCampusMartiusSavesWhereTheyCameFrom) {
       MarchAlice(*world, *campus, content, Now() + 600);
   ASSERT_NE(alice, nullptr);
 
-  // Redis has her by the herald, where she came from, and not in the field.
   const auto saved = [&] {
     return redis_
         ->Pipeline({{"HMGET", absl::StrCat("player:", world_, ":", alice_),
@@ -1094,7 +984,6 @@ TEST_F(ServerTest, LeavingCampusMartiusSavesWhereTheyCameFrom) {
       "Meadows", Millimetres(kByTheHerald.x), Millimetres(kByTheHerald.z)};
   EXPECT_EQ(saved(), by_the_herald);
 
-  // She logs out there, and her next login finds her by the herald, at once.
   alice->Leave();
   ASSERT_TRUE(RunUntil([&] { return campus->players() == 0; }));
   EXPECT_EQ(saved(), by_the_herald);
@@ -1113,12 +1002,10 @@ TEST_F(ServerTest, NobodyMarchesWhileItsClosed) {
   nanommo::protocol::Input march;
   march.set_march(1);
 
-  // Closed, she stays.
   alice.Send(march);
   ASSERT_TRUE(RunUntil([&] { return alice.notices().size() == 1; }));
   EXPECT_EQ(alice.notices().back(), "Campus Martius is closed.");
 
-  // As it opens, for ten minutes, she hears, as she's sworn.
   world->SetCampus(nanommo::CampusListing{
       .host = "localhost", .port = 7779, .closes = Now() + 600});
   ASSERT_TRUE(RunUntil([&] { return alice.notices().size() == 2; }));
@@ -1126,7 +1013,6 @@ TEST_F(ServerTest, NobodyMarchesWhileItsClosed) {
             "Campus Martius is open for 10 minutes. Each faction's herald in "
             "the Meadows sends its own there.");
 
-  // With under a minute left, she stays too.
   world->SetCampus(nanommo::CampusListing{
       .host = "localhost", .port = 7779, .closes = Now() + 30});
   alice.Send(march);
@@ -1144,7 +1030,6 @@ TEST_F(ServerTest, ItTurnsAwayThoseSwornToNone) {
   world->SetCampus(nanommo::CampusListing{
       .host = "localhost", .port = campus->port(), .closes = Now() + 600});
 
-  // bob, sworn to none, by the herald, isn't sent.
   TestPlayer bob(io_, *client_tls_, world->port(), Token(bob_), content);
   ASSERT_TRUE(RunUntil([&] { return bob.Sees(bob_); }));
   nanommo::protocol::Input march;
@@ -1157,8 +1042,6 @@ TEST_F(ServerTest, ItTurnsAwayThoseSwornToNone) {
   bob.Leave();
   ASSERT_TRUE(RunUntil([&] { return world->players() == 0; }));
 
-  // Nor does Campus Martius take him, with a token of his own, and his lease
-  // goes again.
   TestPlayer straight(io_, *client_tls_, campus->port(), Token(bob_), content);
   EXPECT_TRUE(RunUntil([&] { return straight.closed(); }));
   EXPECT_EQ(campus->players(), 0);
@@ -1166,7 +1049,6 @@ TEST_F(ServerTest, ItTurnsAwayThoseSwornToNone) {
 }
 
 TEST_F(ServerTest, ACharacterPlaysOnOneInstanceAtATime) {
-  // The world's second instance, which shares its Redis.
   absl::StatusOr<std::unique_ptr<nanommo::Server>> second =
       nanommo::Server::Create(io_, 0, *server_tls_,
                               std::chrono::milliseconds(50), world_, 1,
@@ -1176,8 +1058,6 @@ TEST_F(ServerTest, ACharacterPlaysOnOneInstanceAtATime) {
   TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
   ASSERT_TRUE(RunUntil([&] { return alice.Sees(alice_); }));
 
-  // With a token of her own, she can't play on the second as well, as the
-  // first has her lease.
   TestPlayer again(io_, *client_tls_, (*second)->port(), Token(alice_));
   EXPECT_TRUE(RunUntil([&] { return again.closed(); }));
   EXPECT_EQ((*second)->players(), 0);
@@ -1197,8 +1077,6 @@ TEST_F(ServerTest, ACharacterPlaysOnAnotherInstanceOnceItLeavesTheFirst) {
   alice.Leave();
   ASSERT_TRUE(RunUntil([&] { return server_->players() == 0; }));
 
-  // Her lease went as she left, so the second takes her at once, and not ten
-  // seconds later, once it would have run out.
   TestPlayer later(io_, *client_tls_, (*second)->port(), Token(alice_));
   EXPECT_TRUE(RunUntil([&] { return later.Sees(alice_); }));
   EXPECT_EQ(LeasedTo(alice_), Instance(**second));
@@ -1219,7 +1097,6 @@ TEST_F(ServerTest, AnAccountPlaysOnceAtATime) {
 }
 
 TEST_F(ServerTest, AnInstanceDropsAPlayerWhoseLeaseItsLost) {
-  // Each joins with the kit: a sword in hand, and three potions.
   const nanommo::Content gear{.items = nanommo::testing::Gear()};
   std::vector<std::unique_ptr<nanommo::Server>> instances;
   for (int i = 0; i < 2; ++i) {
@@ -1236,15 +1113,11 @@ TEST_F(ServerTest, AnInstanceDropsAPlayerWhoseLeaseItsLost) {
   TestPlayer alice(io_, *client_tls_, first.port(), Token(alice_));
   ASSERT_TRUE(RunUntil([&] { return alice.bag().revision() > 0; }));
 
-  // The first stalls for longer than a lease, which runs out, and the second
-  // takes her, with a higher fencing number.
   ASSERT_TRUE(redis_->Command({"DEL", LeaseKey(alice_)}).ok());
   TestPlayer again(io_, *client_tls_, second.port(), Token(alice_));
   ASSERT_TRUE(RunUntil([&] { return again.bag().revision() > 0; }));
   EXPECT_EQ(LeasedTo(alice_), Instance(second));
 
-  // On the first, she puts her sword in her bag, which it can't save over
-  // what the second saves, so it drops her.
   nanommo::protocol::Input stow;
   nanommo::protocol::ItemMove* sword = stow.mutable_item()->mutable_move();
   *sword->mutable_from() = nanommo::Worn(nanommo::items::SLOT_MAIN_HAND);
@@ -1254,12 +1127,10 @@ TEST_F(ServerTest, AnInstanceDropsAPlayerWhoseLeaseItsLost) {
   EXPECT_EQ(first.players(), 0);
   EXPECT_EQ(second.players(), 1);
   EXPECT_EQ(LeasedTo(alice_), Instance(second));
-  // Which the metrics count.
   EXPECT_TRUE(absl::StrContains(
       prometheus::TextSerializer().Serialize(metrics_.registry()->Collect()),
       "nanommo_players_dropped_total{why=\"lease\"} 1\n"));
 
-  // Redis has her sword in her hand, as the second has it.
   const absl::StatusOr<std::vector<std::vector<std::string>>> kept =
       redis_->Pipeline(
           {{"HGET", absl::StrCat("player:", world_, ":", alice_), "items"}});
@@ -1271,7 +1142,6 @@ TEST_F(ServerTest, AnInstanceDropsAPlayerWhoseLeaseItsLost) {
 }
 
 TEST_F(ServerTest, KeepsAPlayerInADungeonOutsideIt) {
-  // Alice left the game standing in the Meadows' gate to the Crypt.
   constexpr int kCrypt = 2;
   const nanommo::Gate& gate =
       *std::ranges::find(nanommo::Gates(), kCrypt, &nanommo::Gate::to);
@@ -1283,8 +1153,6 @@ TEST_F(ServerTest, KeepsAPlayerInADungeonOutsideIt) {
                        "", "land", "Meadows", "weapon", "", "skills", ""}})
           .ok());
 
-  // She comes back in it, and goes through, into the Crypt, while what's kept
-  // of her is outside it.
   TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
   ASSERT_TRUE(RunUntil([&] { return alice.world().land() == kCrypt; }));
   const nanommo::Place outside = nanommo::Arrival(nanommo::Twin(gate), 0.0f);
@@ -1295,13 +1163,11 @@ TEST_F(ServerTest, KeepsAPlayerInADungeonOutsideIt) {
             (std::vector<std::string>{"Meadows", Millimetres(outside.x),
                                       Millimetres(outside.z)}));
 
-  // So when she plays again, she's in the Meadows, out of the gate.
   alice.Leave();
   ASSERT_TRUE(RunUntil([&] { return server_->players() == 0; }));
   TestPlayer later(io_, *client_tls_, server_->port(), Token(alice_));
   ASSERT_TRUE(RunUntil([&] { return later.Sees(alice_); }));
   EXPECT_EQ(later.world().land(), 0);
-  // To the centimetre, as the world sends it.
   const std::optional<nanommo::Place> there = PlaceOf(later, alice_);
   ASSERT_TRUE(there.has_value());
   EXPECT_NEAR(there->x, outside.x, 0.005f);
@@ -1317,12 +1183,10 @@ TEST_F(ServerTest, SendsEachPlayerTheirBagAsItChanges) {
   ASSERT_TRUE(armed.ok()) << armed.status();
   TestPlayer alice(io_, *client_tls_, (*armed)->port(), Token(alice_));
 
-  // She joins with the kit: the sword in hand, and three potions.
   ASSERT_TRUE(RunUntil([&] { return alice.bag().revision() > 0; }));
   EXPECT_EQ(alice.bag().worn().at(nanommo::items::SLOT_MAIN_HAND).item(), 1u);
   EXPECT_EQ(alice.bag().bag().at(0).count(), 3u);
 
-  // She moves two of the potions to another slot, and the bag comes again.
   nanommo::protocol::Input move;
   nanommo::protocol::ItemMove* potions = move.mutable_item()->mutable_move();
   *potions->mutable_from() = nanommo::InBag(0);
@@ -1333,14 +1197,12 @@ TEST_F(ServerTest, SendsEachPlayerTheirBagAsItChanges) {
   EXPECT_EQ(alice.bag().bag().at(4).count(), 2u);
   EXPECT_EQ(alice.bag().bag().at(0).count(), 1u);
 
-  // What she can't do comes back as a line from nobody.
   nanommo::protocol::Input drink;
   drink.mutable_item()->set_use(4);
   alice.Send(drink);
   ASSERT_TRUE(RunUntil([&] { return !alice.notices().empty(); }));
   EXPECT_EQ(alice.notices().back(), "You're at full health already.");
 
-  // And Redis has the bag she has.
   const absl::StatusOr<std::vector<std::vector<std::string>>> kept =
       redis_->Pipeline(
           {{"HGET", absl::StrCat("player:", world_, ":", alice_), "items"}});
@@ -1351,7 +1213,6 @@ TEST_F(ServerTest, SendsEachPlayerTheirBagAsItChanges) {
 }
 
 TEST_F(ServerTest, APlayerMakesWhatARecipeMakes) {
-  // Two potions make a cap, in a second.
   const nanommo::Content content{.items = nanommo::testing::Gear(),
                                  .recipes = *nanommo::ParseRecipes(R"pb(
                                    recipes {
@@ -1373,15 +1234,12 @@ TEST_F(ServerTest, APlayerMakesWhatARecipeMakes) {
                    content);
   ASSERT_TRUE(RunUntil([&] { return alice.bag().revision() > 0; }));
 
-  // What she can't make comes back as a line from nobody.
   nanommo::protocol::Input none;
   none.mutable_craft()->set_start(9);
   alice.Send(none);
   ASSERT_TRUE(RunUntil([&] { return !alice.notices().empty(); }));
   EXPECT_EQ(alice.notices().back(), "There's no such recipe.");
 
-  // Her world says how far the cap's got, and once it's made, it's in her
-  // bag, with one potion left, and Redis has the bag she has.
   nanommo::protocol::Input brew;
   brew.mutable_craft()->set_start(1);
   alice.Send(brew);
@@ -1402,7 +1260,6 @@ TEST_F(ServerTest, APlayerMakesWhatARecipeMakes) {
 }
 
 TEST_F(ServerTest, SendsEachPlayerTheirQuestsAsTheyChange) {
-  // A guard where new players start, who asks for bones.
   nanommo::Content content{.items = nanommo::testing::Gear(),
                            .quests = nanommo::testing::Bones()};
   content.npcs = *nanommo::ParseNpcs(R"pb(
@@ -1422,11 +1279,9 @@ TEST_F(ServerTest, SendsEachPlayerTheirQuestsAsTheyChange) {
   TestPlayer alice(io_, *client_tls_, (*guarded)->port(), Token(alice_),
                    content);
 
-  // Her quests come as she joins, on none.
   ASSERT_TRUE(RunUntil([&] { return alice.quests().has_value(); }));
   EXPECT_TRUE(alice.quests()->on().empty());
 
-  // She takes the guard's, and they come again.
   nanommo::protocol::Input take;
   take.mutable_take()->set_npc(1);
   take.mutable_take()->set_quest(1);
@@ -1434,14 +1289,12 @@ TEST_F(ServerTest, SendsEachPlayerTheirQuestsAsTheyChange) {
   ASSERT_TRUE(RunUntil([&] { return alice.quests()->on().contains(1); }));
   EXPECT_EQ(alice.quests()->on().at(1), 0u);
 
-  // What she can't do comes back as a line from nobody.
   alice.Send(take);
   ASSERT_TRUE(RunUntil([&] { return !alice.notices().empty(); }));
   EXPECT_EQ(alice.notices().back(), "You're on Bones already.");
 }
 
 TEST_F(ServerTest, OthersSeeYourFactionWhichStaysWithYou) {
-  // Concordia's herald where new players start.
   nanommo::Content content;
   content.npcs = *nanommo::ParseNpcs(R"pb(
     kinds {
@@ -1462,8 +1315,6 @@ TEST_F(ServerTest, OthersSeeYourFactionWhichStaysWithYou) {
   ASSERT_TRUE(heralded.ok()) << heralded.status();
   const uint16_t port = (*heralded)->port();
   TestPlayer bob(io_, *client_tls_, port, Token(bob_), content);
-  // What bob sees of alice's faction, in the world sent in full once a
-  // second, with her name.
   const auto sworn = [&](uint32_t faction) {
     return std::ranges::any_of(
         bob.world().players(), [&](const nanommo::protocol::Player& player) {
@@ -1474,7 +1325,6 @@ TEST_F(ServerTest, OthersSeeYourFactionWhichStaysWithYou) {
   TestPlayer alice(io_, *client_tls_, port, Token(alice_), content);
   ASSERT_TRUE(RunUntil([&] { return sworn(0); }));
 
-  // alice swears to it, a metre from its herald, the world's first NPC.
   nanommo::protocol::Input enlist;
   enlist.set_enlist(1);
   alice.Send(enlist);
@@ -1486,7 +1336,6 @@ TEST_F(ServerTest, OthersSeeYourFactionWhichStaysWithYou) {
   ASSERT_TRUE(RunUntil([&] { return alice.notices().size() == 2; }));
   EXPECT_EQ(alice.notices().back(), "You're sworn to Concordia already.");
 
-  // Saved as she left, she comes back sworn.
   alice.Leave();
   ASSERT_TRUE(RunUntil([&] { return !bob.Sees(alice_); }));
   TestPlayer back(io_, *client_tls_, port, Token(alice_), content);
@@ -1494,7 +1343,6 @@ TEST_F(ServerTest, OthersSeeYourFactionWhichStaysWithYou) {
 }
 
 TEST_F(ServerTest, ShowsEachHitToThePlayersNearIt) {
-  // A skeleton a step from where new players start, and a sword for each.
   nanommo::Content content{.items = nanommo::testing::Sword(),
                            .skills = nanommo::testing::WithStrike({})};
   content.monsters.kinds[1] = nanommo::testing::Skeleton();
@@ -1513,7 +1361,6 @@ TEST_F(ServerTest, ShowsEachHitToThePlayersNearIt) {
   TestPlayer bob(io_, *client_tls_, (*haunted)->port(), Token(bob_));
   ASSERT_TRUE(RunUntil([&] { return alice.Sees(bob_) && bob.Sees(alice_); }));
 
-  // alice swings, and bob, beside her, sees her hit land.
   nanommo::protocol::Input swing;
   swing.set_attack(true);
   swing.set_target(1);
@@ -1526,14 +1373,12 @@ TEST_F(ServerTest, ShowsEachHitToThePlayersNearIt) {
   EXPECT_EQ(hit(bob)->player(), alice_);
   EXPECT_EQ(hit(bob)->monster(), 1u);
   EXPECT_EQ(hit(bob)->amount(), 15u);
-  // Alice gets it too, though her events can come a moment after bob's.
   EXPECT_TRUE(RunUntil([&] { return hit(alice) != alice.events().end(); }));
 }
 
 TEST_F(ServerTest, FoundsAGuildFromTheGame) {
   TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
   TestPlayer bob(io_, *client_tls_, server_->port(), Token(bob_));
-  // Each hears they're in no guild as they join.
   ASSERT_TRUE(RunUntil([&] { return alice.guild() && bob.guild(); }));
   EXPECT_EQ(alice.guild()->name(), "");
 
@@ -1566,7 +1411,6 @@ TEST_F(ServerTest, OthersSeeTheGuildWithYourName) {
   nanommo::protocol::Input found;
   found.mutable_guild()->set_create("Iron Wolves");
   alice.Send(found);
-  // It comes with her name, in the world sent in full once a second.
   EXPECT_TRUE(RunUntil([&] {
     return std::ranges::any_of(
         bob.world().players(), [&](const nanommo::protocol::Player& player) {
@@ -1584,7 +1428,6 @@ TEST_F(ServerTest, AskedPlayersJoin) {
   alice.Send(found);
   ASSERT_TRUE(RunUntil([&] { return alice.guild()->name() == "Iron Wolves"; }));
 
-  // By their name, whatever its case.
   nanommo::protocol::Input ask;
   ask.mutable_guild()->set_invite(absl::AsciiStrToUpper(names_[bob_]));
   alice.Send(ask);
@@ -1627,8 +1470,6 @@ TEST_F(ServerTest, GuildChatReachesTheGuildAlone) {
   EXPECT_EQ(bob.heard().back().name(), names_[alice_]);
   EXPECT_EQ(bob.heard().back().text(), "meet at the Crypt gate");
   EXPECT_EQ(bob.heard().back().channel(), nanommo::protocol::CHANNEL_GUILD);
-  // Carol hears the world's line alice says after, and not the guild's
-  // before it, over the same connection.
   nanommo::protocol::Input world;
   world.set_say("hello all");
   alice.Send(world);
@@ -1684,7 +1525,6 @@ TEST_F(ServerTest, TheRosterShowsWhosPlaying) {
   }));
   EXPECT_EQ(alice.guild()->members(1).id(), bob_);
 
-  // Bob goes, and alice's roster shows him offline.
   bob->Leave();
   EXPECT_TRUE(RunUntil([&] {
     return alice.guild()->members_size() == 2 &&
@@ -1772,7 +1612,6 @@ TEST_F(ServerTest, DisbandingTakesEveryonesTagOff) {
 }
 
 TEST_F(ServerTest, TwoPlayersTrade) {
-  // Each joins with the kit: a sword in hand, and three potions.
   const nanommo::Content gear{.items = nanommo::testing::Gear()};
   absl::StatusOr<std::unique_ptr<nanommo::Server>> market =
       nanommo::Server::Create(
@@ -1784,7 +1623,6 @@ TEST_F(ServerTest, TwoPlayersTrade) {
   ASSERT_TRUE(RunUntil(
       [&] { return alice.bag().revision() > 0 && bob.bag().revision() > 0; }));
 
-  // Alice asks bob, by his name, and he asks her back.
   nanommo::protocol::Input ask;
   ask.mutable_trade()->set_ask(names_[bob_]);
   alice.Send(ask);
@@ -1799,7 +1637,6 @@ TEST_F(ServerTest, TwoPlayersTrade) {
   EXPECT_EQ(alice.trade()->partner(), names_[bob_]);
   EXPECT_EQ(bob.trade()->partner(), names_[alice_]);
 
-  // She offers her potions, and he sees them.
   nanommo::protocol::Input offer;
   offer.mutable_trade()->mutable_offer()->add_bag(0);
   alice.Send(offer);
@@ -1809,8 +1646,6 @@ TEST_F(ServerTest, TwoPlayersTrade) {
   }));
   EXPECT_EQ(bob.trade()->theirs().bag().at(0).count(), 3u);
 
-  // Once both are ready, for the offers they've seen, the potions go across,
-  // and it's over for both.
   nanommo::protocol::Input ready;
   ready.mutable_trade()->set_ready(true);
   ready.mutable_trade()->set_revision(alice.trade()->revision());
@@ -1828,7 +1663,6 @@ TEST_F(ServerTest, TwoPlayersTrade) {
 }
 
 TEST_F(ServerTest, ATradeAndALeaveLeaveOneSword) {
-  // Each joins with the kit: a sword in hand, and three potions.
   const nanommo::Content gear{.items = nanommo::testing::Gear()};
   absl::StatusOr<std::unique_ptr<nanommo::Server>> market =
       nanommo::Server::Create(
@@ -1837,7 +1671,6 @@ TEST_F(ServerTest, ATradeAndALeaveLeaveOneSword) {
   ASSERT_TRUE(market.ok()) << market.status();
   TestPlayer alice(io_, *client_tls_, (*market)->port(), Token(alice_));
   TestPlayer bob(io_, *client_tls_, (*market)->port(), Token(bob_));
-  // The swords in a bag, and worn.
   const auto swords = [](const nanommo::protocol::Inventory& bag) {
     int count = 0;
     for (const auto& [slot, stack] : bag.bag()) {
@@ -1853,7 +1686,6 @@ TEST_F(ServerTest, ATradeAndALeaveLeaveOneSword) {
   const uint64_t serial =
       alice.bag().worn().at(nanommo::items::SLOT_MAIN_HAND).serial();
 
-  // Alice puts her sword in her bag, and they open a trade.
   nanommo::protocol::Input stow;
   nanommo::protocol::ItemMove* sword = stow.mutable_item()->mutable_move();
   *sword->mutable_from() = nanommo::Worn(nanommo::items::SLOT_MAIN_HAND);
@@ -1867,8 +1699,6 @@ TEST_F(ServerTest, ATradeAndALeaveLeaveOneSword) {
   bob.Send(ask);
   ASSERT_TRUE(RunUntil([&] { return alice.trade() && bob.trade(); }));
 
-  // She offers it, and once bob's ready for it, she's ready too, and gone
-  // before the next tick.
   nanommo::protocol::Input offer;
   offer.mutable_trade()->mutable_offer()->add_bag(1);
   alice.Send(offer);
@@ -1883,7 +1713,6 @@ TEST_F(ServerTest, ATradeAndALeaveLeaveOneSword) {
   alice.SendAndLeave(ready);
   ASSERT_TRUE(RunUntil(
       [&] { return (*market)->players() == 1 && swords(bob.bag()) == 2; }));
-  // The trade's on record, with her sword's serial, as she gave it.
   const std::vector<nanommo::Redis::Entry> trades = Trades();
   ASSERT_EQ(trades.size(), 1u);
   const std::vector<std::string>& fields = trades.front().fields;
@@ -1896,14 +1725,12 @@ TEST_F(ServerTest, ATradeAndALeaveLeaveOneSword) {
   EXPECT_EQ(field("partner"), absl::StrCat(bob_));
   EXPECT_TRUE(absl::StrContains(field("player_gave"), absl::StrCat(serial)));
 
-  // Bob has her sword, and she comes back without it.
   TestPlayer back(io_, *client_tls_, (*market)->port(), Token(alice_));
   ASSERT_TRUE(RunUntil([&] { return back.bag().revision() > 0; }));
   EXPECT_EQ(swords(back.bag()) + swords(bob.bag()), 2);
 }
 
 TEST_F(ServerTest, ATradeRedisCantTakeIsCalledOff) {
-  // Each joins with the kit: a sword in hand, and three potions.
   const nanommo::Content gear{.items = nanommo::testing::Gear()};
   absl::StatusOr<std::unique_ptr<nanommo::Server>> market =
       nanommo::Server::Create(
@@ -1947,21 +1774,15 @@ TEST_F(ServerTest, ATradeRedisCantTakeIsCalledOff) {
   bob.Send(ready);
   ASSERT_TRUE(RunUntil([&] { return alice.trade()->theirs().ready(); }));
 
-  // Redis hangs, so the trade's save times out, as alice is ready too, and
-  // gone, before Redis is back.
   ASSERT_TRUE(redis_->Command({"CLIENT", "PAUSE", "600", "WRITE"}).ok());
   ready.mutable_trade()->set_revision(alice.trade()->revision());
   alice.SendAndLeave(ready);
-  // Neither keeps the trade: bob goes too, unsaved.
   ASSERT_TRUE(
       RunUntil([&] { return (*market)->players() == 0 && bob.closed(); }));
   EXPECT_TRUE(absl::StrContains(
       prometheus::TextSerializer().Serialize(metrics_.registry()->Collect()),
       "nanommo_players_dropped_total{why=\"trade\"} 2\n"));
 
-  // Once Redis is back and asked again, they return as it has them. Redis ran
-  // the trade script the world sent before giving up, which gives both bags
-  // after the trade, and the sword is in one bag, not two as in a dupe.
   std::this_thread::sleep_for(std::chrono::milliseconds(1500));
   TestPlayer alice_back(io_, *client_tls_, (*market)->port(), Token(alice_));
   TestPlayer bob_back(io_, *client_tls_, (*market)->port(), Token(bob_));
@@ -1972,7 +1793,6 @@ TEST_F(ServerTest, ATradeRedisCantTakeIsCalledOff) {
 }
 
 TEST_F(ServerTest, TwoPlayersDuel) {
-  // Each joins with a sword in hand, which Space swings.
   const nanommo::Content swords{.items = nanommo::testing::Sword(),
                                 .skills = nanommo::testing::WithStrike({})};
   absl::StatusOr<std::unique_ptr<nanommo::Server>> arena =
@@ -1989,7 +1809,6 @@ TEST_F(ServerTest, TwoPlayersDuel) {
     return player.duel() && player.duel()->state() == state;
   };
 
-  // Alice asks bob, by his name, and he says yes.
   nanommo::protocol::Input ask;
   ask.mutable_duel()->set_ask(names_[bob_]);
   alice.Send(ask);
@@ -2005,7 +1824,6 @@ TEST_F(ServerTest, TwoPlayersDuel) {
   yes.mutable_duel()->set_accept(true);
   bob.Send(yes);
 
-  // Both hear it count down, and start.
   ASSERT_TRUE(
       RunUntil([&] { return in(alice, nanommo::protocol::DUEL_COUNTDOWN); }));
   EXPECT_LE(alice.duel()->countdown(), 3000u);
@@ -2015,7 +1833,6 @@ TEST_F(ServerTest, TwoPlayersDuel) {
   }));
   EXPECT_EQ(alice.duel()->opponent_id(), bob_);
 
-  // She picks him and swings, and he sees her blow land on him.
   nanommo::protocol::Input swing;
   swing.set_attack(true);
   swing.set_target_player(bob_);
@@ -2028,7 +1845,6 @@ TEST_F(ServerTest, TwoPlayersDuel) {
         });
   }));
 
-  // He yields, and she's won it.
   nanommo::protocol::Input yield;
   yield.mutable_duel()->set_yield(true);
   bob.Send(yield);
@@ -2041,7 +1857,6 @@ TEST_F(ServerTest, TwoPlayersDuel) {
   EXPECT_EQ(bob.notices().back(),
             absl::StrCat(names_[alice_], " won the duel."));
 
-  // She asks again, and leaves, which calls it off.
   alice.Send(ask);
   ASSERT_TRUE(RunUntil([&] { return in(bob, nanommo::protocol::DUEL_ASKED); }));
   alice.Leave();
@@ -2067,8 +1882,6 @@ TEST_F(ServerTest, HandingPlayersOverCallsTheirDuelOff) {
   alice.Send(ask);
   ASSERT_TRUE(RunUntil([&] { return bob.duel().has_value(); }));
 
-  // The next instance has none of this one's duels, so both hear it's off
-  // before they're told to move.
   EXPECT_EQ(server_->HandOver("localhost", (*next)->port()), 2);
   ASSERT_TRUE(RunUntil(
       [&] { return alice.move().has_value() && bob.move().has_value(); }));
@@ -2081,8 +1894,6 @@ TEST_F(ServerTest, HandingPlayersOverCallsTheirDuelOff) {
 }
 
 TEST_F(ServerTest, ADuelBlowLandsWhereTheClientDrewThemUpToTheMost) {
-  // A dagger, whose blow lands a tick after it's swung, so that the test
-  // knows where bob is as it does.
   const nanommo::Content daggers{
       .items = *nanommo::ParseItems(R"pb(
         starting { item: 1 }
@@ -2113,8 +1924,6 @@ TEST_F(ServerTest, ADuelBlowLandsWhereTheClientDrewThemUpToTheMost) {
     return alice.duel() &&
            alice.duel()->state() == nanommo::protocol::DUEL_FIGHTING;
   }));
-  // How far apart they are in alice's newest world, and whether she's using
-  // a skill in it, and how many of her blows have landed on bob.
   const auto apart = [&] {
     std::map<uint32_t, std::pair<float, float>> at;
     for (const nanommo::protocol::Player& player : alice.world().players()) {
@@ -2140,9 +1949,6 @@ TEST_F(ServerTest, ADuelBlowLandsWhereTheClientDrewThemUpToTheMost) {
         });
   };
 
-  // Bob runs off west, where there's no gate, and once her newest world has him
-  // past the dagger's reach she swings, saying her client drew him 150 ms
-  // before, in reach. Her blow lands though he's further off still.
   nanommo::protocol::Input run;
   run.set_x(-1.0f);
   run.set_run(true);
@@ -2159,9 +1965,6 @@ TEST_F(ServerTest, ADuelBlowLandsWhereTheClientDrewThemUpToTheMost) {
   stop.set_sequence(2);
   alice.Send(stop);
 
-  // After that swing she swings again, saying her client drew him a second
-  // before, beside her. The server goes back 200 ms at most, out of reach, and
-  // she runs after him as fast as he runs, which keeps her blow from landing.
   ASSERT_TRUE(RunUntil([&] { return !swinging() && apart() > 3.0f; }));
   swing.set_sequence(3);
   swing.set_drawn(alice.world().sent() - 1'000'000);
@@ -2172,8 +1975,6 @@ TEST_F(ServerTest, ADuelBlowLandsWhereTheClientDrewThemUpToTheMost) {
 }
 
 TEST_F(ServerTest, GuildsGoToWarAndTheirPlayersKillEachOther) {
-  // Each joins with a sword in hand, which Space swings, and bob with ten
-  // health, which her first blow takes.
   ASSERT_TRUE(players_->Save(world_, {{bob_, {.health = 10}}}).ok());
   const nanommo::Content swords{.items = nanommo::testing::Sword(),
                                 .skills = nanommo::testing::WithStrike({})};
@@ -2188,7 +1989,6 @@ TEST_F(ServerTest, GuildsGoToWarAndTheirPlayersKillEachOther) {
   ASSERT_TRUE(RunUntil([&] {
     return alice.guild() && bob.guild() && alice.Sees(bob_) && bob.Sees(alice_);
   }));
-  // Each leads a guild of their own.
   nanommo::protocol::Input input;
   input.mutable_guild()->set_create("Iron Wolves");
   alice.Send(input);
@@ -2199,8 +1999,6 @@ TEST_F(ServerTest, GuildsGoToWarAndTheirPlayersKillEachOther) {
            bob.guild()->name() == "Stone Bears";
   }));
 
-  // Alice asks Stone Bears to war, which bob hears in his guild's chat, and
-  // he asks back, which is a yes.
   input.mutable_guild()->set_war("stone bears");
   alice.Send(input);
   const std::string asked =
@@ -2220,7 +2018,6 @@ TEST_F(ServerTest, GuildsGoToWarAndTheirPlayersKillEachOther) {
   EXPECT_EQ(bob.notices().back(), started);
   EXPECT_GT(alice.guild()->war().left(), 1790u);
 
-  // She picks him and swings, and her blow kills him, which both guilds hear.
   nanommo::protocol::Input swing;
   swing.set_attack(true);
   swing.set_target_player(bob_);
@@ -2231,14 +2028,10 @@ TEST_F(ServerTest, GuildsGoToWarAndTheirPlayersKillEachOther) {
     return !bob.notices().empty() && bob.notices().back() == killed &&
            alice.notices().back() == killed;
   }));
-  // Which the metrics count, as it goes to the saver.
   EXPECT_TRUE(absl::StrContains(
       prometheus::TextSerializer().Serialize(metrics_.registry()->Collect()),
       "nanommo_war_kills_total 1\n"));
 
-  // The kill goes into Redis with the save, for the saver, which adds it to
-  // the war's score in MySQL. Both see the score as the world next reads it,
-  // within five seconds.
   const std::vector<nanommo::Redis::Entry> kills = WarKills();
   ASSERT_EQ(kills.size(), 1u);
   const std::vector<std::string>& fields = kills.front().fields;
@@ -2274,8 +2067,6 @@ TEST_F(ServerTest, AWarStartedElsewhereTakesEffectUntilItsTimeIsUp) {
            bob.guild()->name() == "Stone Bears";
   }));
 
-  // The two go to war on another instance, as during a handover, and this
-  // one has it once it next reads the wars, within five seconds.
   ASSERT_TRUE(guilds_->AskToWar(world_, alice_, "Stone Bears").ok());
   const absl::StatusOr<nanommo::War> war =
       guilds_->AskToWar(world_, bob_, "Iron Wolves");
@@ -2286,7 +2077,6 @@ TEST_F(ServerTest, AWarStartedElsewhereTakesEffectUntilItsTimeIsUp) {
   };
   ASSERT_TRUE(RunUntil(at_war) || RunUntil(at_war));
 
-  // Its time is up, and both hear it's over, as it is.
   ASSERT_TRUE(database_
                   ->Run("UPDATE guild_wars SET ends_at = NOW() - INTERVAL 1 "
                         "SECOND WHERE id = ?",
@@ -2307,7 +2097,6 @@ TEST_F(ServerTest, AppliesNumberedInputsOneATickInOrder) {
   TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
   ASSERT_TRUE(RunUntil([&] { return alice.Sees(alice_); }));
 
-  // Three at once, as a network that held them back would let them through.
   std::vector<nanommo::protocol::Input> held(3);
   for (uint32_t sequence = 1; sequence <= 3; ++sequence) {
     held[sequence - 1].set_x(1.0f);
@@ -2319,7 +2108,6 @@ TEST_F(ServerTest, AppliesNumberedInputsOneATickInOrder) {
     seen.insert(alice.world().acked());
     return alice.world().acked() == 3;
   }));
-  // Each tick took one, so the worlds in between said 1 and 2.
   EXPECT_TRUE(seen.contains(1) && seen.contains(2));
 }
 
@@ -2327,8 +2115,6 @@ TEST_F(ServerTest, DrainsAQueueABurstLeftFull) {
   TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
   ASSERT_TRUE(RunUntil([&] { return alice.Sees(alice_); }));
 
-  // Three at once, and then one each world, as a client keeps up after a slow
-  // frame: two wait behind each new one, until the queue drains them.
   std::vector<nanommo::protocol::Input> held(3);
   for (uint32_t sequence = 1; sequence <= 3; ++sequence) {
     held[sequence - 1].set_sequence(sequence);
@@ -2341,7 +2127,6 @@ TEST_F(ServerTest, DrainsAQueueABurstLeftFull) {
       return false;
     }
     last = alice.world().sent();
-    // Level: the world applied the newest we'd sent before it.
     if (sequence > 3 && alice.world().acked() == sequence) {
       return true;
     }
@@ -2356,7 +2141,6 @@ TEST_F(ServerTest, DrainsNothingFromAClientThatKeepsUp) {
   TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
   ASSERT_TRUE(RunUntil([&] { return alice.Sees(alice_); }));
 
-  // One each world for two seconds: each is applied, and none is dropped.
   uint32_t sequence = 0;
   int64_t last = alice.world().sent();
   std::set<uint32_t> seen;
@@ -2393,8 +2177,6 @@ TEST_F(ServerTest, MoreInputsThanTicksDontRunFaster) {
     return std::pair{0.0f, 0.0f};
   };
 
-  // Three running inputs each world, for two seconds, where the client sends
-  // one a tick: the server still applies one a tick.
   const auto [from_x, from_z] = place();
   const int64_t from = alice.world().sent();
   int64_t last = from;
@@ -2419,7 +2201,6 @@ TEST_F(ServerTest, MoreInputsThanTicksDontRunFaster) {
   const auto [to_x, to_z] = place();
   const double speed = std::hypot(to_x - from_x, to_z - from_z) /
                        (static_cast<double>(last - from) / 1e6);
-  // It ran, and no faster than running.
   EXPECT_GT(speed, nanommo::kRunSpeed * 0.5);
   EXPECT_LE(speed, nanommo::kRunSpeed * 1.05);
 }
@@ -2428,8 +2209,6 @@ TEST_F(ServerTest, CatchesUpWithAClientItFellBehind) {
   TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
   ASSERT_TRUE(RunUntil([&] { return alice.Sees(alice_); }));
 
-  // Five held back and let through together: the server skips the oldest
-  // while more than three wait, and is level again in four ticks.
   std::vector<nanommo::protocol::Input> held(5);
   for (uint32_t sequence = 1; sequence <= 5; ++sequence) {
     held[sequence - 1].set_sequence(sequence);
@@ -2446,16 +2225,13 @@ TEST_F(ServerTest, CatchesUpWithAClientItFellBehind) {
 TEST_F(ServerTest, LeavesOutWhatHasntChangedSinceTheWorldTheClientHas) {
   TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
   TestPlayer bob(io_, *client_tls_, server_->port(), Token(bob_));
-  // A world without names, as most are: names come once a second.
   ASSERT_TRUE(RunUntil([&] {
     return alice.Sees(bob_) && alice.world().players(0).name().empty();
   }));
 
-  // Both stand still, and alice says she has that world whole.
   nanommo::protocol::Input input;
   input.set_seen(alice.world().sent());
   alice.Send(input);
-  // Then bob comes to her by his id alone.
   EXPECT_TRUE(RunUntil([&] {
     const auto& still = alice.world().still_players();
     return std::ranges::find(still, bob_) != still.end() && !alice.Sees(bob_);
@@ -2474,7 +2250,6 @@ TEST_F(ServerTest, AMarkedLineCarriesWhereItsSpeakerStands) {
   const nanommo::protocol::Chat& line = bob.heard().back();
   EXPECT_EQ(line.text(), "meet me at {}");
   ASSERT_TRUE(line.has_mark());
-  // Players start in the middle of the first land, the Meadows.
   EXPECT_EQ(line.mark().land(), 0u);
   EXPECT_LT(std::abs(line.mark().x()), 100.0f);
   EXPECT_LT(std::abs(line.mark().z()), 100.0f);
@@ -2482,8 +2257,6 @@ TEST_F(ServerTest, AMarkedLineCarriesWhereItsSpeakerStands) {
 
 TEST_F(ServerTest, TheGuildHearsWhoComesOnlineAndGoesOffline) {
   TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
-  // Bob's first connection stays to the end of the test after he leaves, since
-  // its read waits on the io_context until the close ends it.
   TestPlayer first(io_, *client_tls_, server_->port(), Token(bob_));
   ASSERT_TRUE(RunUntil([&] { return alice.guild() && first.guild(); }));
   nanommo::protocol::Input input;
@@ -2522,7 +2295,6 @@ TEST_F(ServerTest, APlayerWhoLogsInReadsTheLastLinesAndWhispersThatWaited) {
   said.set_say("remember this");
   alice.Send(said);
   ASSERT_TRUE(RunUntil([&] { return !alice.heard().empty(); }));
-  // Bob's never logged in, and his whisper waits.
   nanommo::protocol::Input whisper;
   whisper.mutable_whisper()->set_name(names_[bob_]);
   whisper.mutable_whisper()->set_text("psst");

@@ -5,18 +5,16 @@ namespace nanommo {
 
 /// How loud the game is, as the player sets it in the settings window.
 struct SoundSettings {
-  /// Where the sliders are, from nothing to full.
+  /// From 0 to 1.
   float master = 1.0f;
   float music = 0.7f;
-  /// The sound effects, apart from the music.
   float effects = 0.8f;
   bool muted = false;
 
   bool operator==(const SoundSettings&) const = default;
 };
 
-/// The gain for a slider at that position. We hear loudness on a logarithmic
-/// scale, so the slider goes through 40 decibels, and its bottom is silence.
+/// The slider covers 40 decibels, as we hear on a logarithmic scale.
 float Gain(float slider);
 
 }  // namespace nanommo

@@ -1,8 +1,5 @@
 #version 330
-// A fall's stream, a sheet that the client lays across the top of its hill
-// and bends over the lip and down into its pool (Falls in falls.cc), which
-// carries how long the water takes to come to each corner and how far across
-// the stream it is.
+// The sheet that Falls in falls.cc lays over its hill and into its pool.
 
 in vec3 vertexPosition;
 in vec2 vertexTexCoord;
@@ -12,12 +9,9 @@ uniform mat4 mvp;
 uniform mat4 matModel;
 out vec3 world;
 out vec3 normal;
-// In seconds, how long the water takes to come here from the source, and in
-// metres, across the stream from its middle.
+// In seconds from the source, and in meters across the stream from its middle.
 out vec2 flow;
-// How far it has fallen, from 0 on the hill's top to 1 a metre down the fall,
-// how far out to its edge, from 0 in its middle to 1, and how far it has
-// welled up out of the ground at its source, from 0 to 1.
+// From 0 to 1, a meter down the fall, at the edge and out of the ground.
 out float fallen;
 out float side;
 out float spring;

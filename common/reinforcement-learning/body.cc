@@ -12,8 +12,7 @@ namespace nanommo {
 
 SpiderBody::SpiderBody() {
   const std::string xml = SpiderXml();
-  // MuJoCo reads its models from files, or from a virtual file system it
-  // keeps in memory, where we put the XML under a name of its own.
+  // MuJoCo reads files, or this virtual file system in memory.
   mjVFS vfs;
   mj_defaultVFS(&vfs);
   CHECK_EQ(mj_addBufferVFS(&vfs, "spider.xml", xml.data(), xml.size()), 0);
@@ -38,8 +37,7 @@ SpiderBody::~SpiderBody() {
 
 void SpiderBody::Reset(double x, double y, double z, double yaw) {
   mj_resetData(model_, data_);
-  // The free joint's position, then its orientation as a quaternion, turned
-  // about z.
+  // The free joint's position, and then its orientation as a quaternion.
   data_->qpos[0] = x;
   data_->qpos[1] = y;
   data_->qpos[2] = z + kStandingHeight + 0.03;
@@ -57,8 +55,7 @@ void SpiderBody::Step(std::span<const float, kSpiderJoints> action) {
 }
 
 SpiderSense SpiderBody::Sense() const {
-  // The body's rotation, row by row, which takes its own frame to the
-  // world's, so its transpose takes the world's to its own.
+  // The rotation from the body's frame to the world's, row by row.
   const mjtNum* r = data_->xmat + 9 * 1;
   SpiderSense sense;
   for (int i = 0; i < 3; i++) {

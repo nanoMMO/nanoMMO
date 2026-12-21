@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# One chaos fault at a time on this machine's Compose stack while bots play,
-# with what the metrics, logs and traces saw, as JSON. It refuses a deployment's
-# stack. docs/benchmarking.md lists the experiments and settings.
+# Causes one fault in this machine's stack, as docs/benchmarking.md lists.
 set -euo pipefail
 
 experiment=${1:?"usage: tools/bench/chaos.sh <experiment> [seconds], or restore"}
@@ -12,18 +10,16 @@ prometheus=${PROMETHEUS_URL:-http://localhost:9090}
 loki=${LOKI_URL:-http://localhost:3100}
 tempo=${TEMPO_URL:-http://localhost:3200}
 grafana=${GRAFANA_URL:-http://localhost:3000}
-# The most a fault lasts, whatever seconds says.
+# The most seconds a fault lasts.
 longest=300
-# How long the game has to be as it should, before and after.
+# The seconds to wait for a steady game, before and after.
 settle=180
 
 say() { echo "chaos: $*" >&2; }
 
 container() { docker compose ps -a -q "$1"; }
 
-# Breaking production on purpose is never the experiment: a deployment's
-# stack is started with compose.prod.yaml, which .env names, and Docker on
-# another machine is DOCKER_HOST.
+# A deployment starts with compose.prod.yaml, or has its Docker at DOCKER_HOST.
 refuse_production() {
   local files=""
   if [[ -n $(container redis) ]]; then
@@ -38,15 +34,14 @@ refuse_production() {
   fi
 }
 
-# Prometheus's answer to a query, now or at a time: its first value, or
-# nothing.
+# Prometheus's first value for a query, now or at the time in $2, or empty.
 query() {
   curl -fsS --max-time 10 --data-urlencode "query=$1" \
     ${2:+--data-urlencode "time=$2"} "$prometheus/api/v1/query" |
     jq -r '.data.result[0].value[1] // empty'
 }
 
-# Its values at a time, by a label, as JSON: {"Ember": 1200, ...}.
+# As {"Ember": 1200, ...}, by the label in $3 at the time in $2.
 by() {
   curl -fsS --max-time 10 --data-urlencode "query=$1" \
     --data-urlencode "time=$2" "$prometheus/api/v1/query" |
@@ -55,22 +50,18 @@ by() {
        | add // {}'
 }
 
-# The values of a query from start to end, every two seconds.
 range() {
   curl -fsS --max-time 30 --data-urlencode "query=$1" \
     --data-urlencode "start=$2" --data-urlencode "end=$3" \
     --data-urlencode step=2 "$prometheus/api/v1/query_range"
 }
 
-# The largest value it had then, or null.
 largest() {
   range "$@" | jq '[.data.result[].values[][1] | select(. != "NaN")
                     | tonumber] | max'
 }
 
-# The game as it should be, with worlds at 20 ticks a second, the bots connected
-# with worlds under 200 ms old, each item unique, and the saver's last good
-# flush under 15 s old. Prints what isn't, and fails.
+# Fails, and prints what isn't as it should be.
 steady() {
   local up ticking age connected copies behind wrong=()
   up=$(query 'count(max by (world) (up{job="nanommo-server"}) == 1)')
@@ -99,7 +90,6 @@ steady() {
   }
 }
 
-# Waits until the game's steady, and prints when it was, or gives up.
 wait_steady() {
   local deadline=$((SECONDS + settle))
   until steady 2>/dev/null; do
@@ -112,9 +102,7 @@ wait_steady() {
   date +%s
 }
 
-# Bots in a container Prometheus finds as bots, the world age from BOTS alone,
-# as probes wait on logins. --no-deps keeps Compose from remaking their
-# dependencies mid-experiment, and a fifth argument, war, sends them to war.
+# --no-deps keeps Compose from remaking their dependencies mid-experiment.
 start_bots() {
   docker compose --progress quiet run -d --rm --no-deps --use-aliases \
     --label nanommo.bench=true --label "nanommo.chaos=$4" \
@@ -126,9 +114,7 @@ stop_bots() {
     >/dev/null
 }
 
-# A backstop undoes a fault a little after it should have ended, should this
-# script be killed first, unless restore kills it. Backstops are named by sh
-# -c's $0, letting restore clear a killed run's before they undo a later fault.
+# Undoes the fault if this script is killed first. restore finds it by its $0.
 backstop() {
   nohup sh -c "sleep $((seconds + 15)); $1" nanommo-chaos-backstop \
     >/dev/null 2>&1 &
@@ -140,8 +126,6 @@ pause() {
   backstop "$undo"
 }
 
-# Delays what the service sends by DELAY milliseconds, with the netem image
-# in the service's network, which takes the delay off again by itself.
 delay() {
   docker run -d --rm --label nanommo.bench=true --cap-add NET_ADMIN \
     --network "container:$(container "$1")" --entrypoint sh "$netem" \
@@ -154,9 +138,7 @@ undelay() {
     --entrypoint tc "$netem" qdisc del dev eth0 root 2>/dev/null || true
 }
 
-# Whatever a fault left, put back: paused containers thawed, a delay taken
-# off, stopped services started, and the backstops gone. Running it twice does
-# no harm.
+# Puts back what a fault left. It can run twice.
 restore() {
   local id stopped
   if [[ -n ${undo:-} ]]; then
@@ -173,8 +155,7 @@ restore() {
     docker ps -q --filter label=nanommo.bench --filter ancestor="$netem" |
       xargs -r docker rm -f >/dev/null
   fi
-  # Started by Docker, not Compose, which would wait for what they depend on
-  # to be healthy, as MySQL isn't for a moment after it's thawed.
+  # Compose would wait for their dependencies, and MySQL may not be healthy yet.
   for stopped in $(docker compose ps -a --status exited --format '{{.Service}}' |
     grep -xE 'redis|mysql|consul|login|server|frost|saver|alloy' || true); do
     docker start "$(container "$stopped")" >/dev/null
@@ -182,7 +163,6 @@ restore() {
   pkill -f nanommo-chaos-backstop || true
 }
 
-# As the script ends, however it ends.
 finish() {
   restore
   stop_bots probes
@@ -227,8 +207,6 @@ trap 'exit 130' INT TERM
 docker compose --progress quiet build bots netem
 netem=$(docker compose config --format json | jq -r .name)-netem
 expected=$bots
-# The war kills the worlds counted, and the wars' scores in MySQL, a row for
-# each kill the saver recorded.
 counted() { query 'sum(nanommo_war_kills_total)'; }
 scored() {
   docker compose exec -T mysql mysql -unanommo -pnanommo -N -B nanommo \
@@ -253,7 +231,7 @@ before=$(wait_steady) || {
   exit 1
 }
 
-# A minute of the war first, so that the guilds are full, and killing.
+# A minute for the guilds to fill and start killing.
 if [[ $experiment == war-replay ]]; then
   sleep 60
 fi
@@ -276,17 +254,13 @@ case $experiment in
     ;;
   mysql-slow) delay mysql "${DELAY:-50}" ;;
   saver-kill)
-    # MySQL hangs first, keeping flushes from saving the bots as they leave.
-    # Leaving marks a bot unsaved in Redis, and the saver's next flush, within
-    # five seconds, takes them from the set and waits on MySQL with them.
+    # With MySQL hung first, the bots stay unsaved in Redis as they leave.
     pause mysql
     stop_bots swarm
     expected=0
     ;;
   war-replay)
-    # MySQL answers late, making flushes wait, and the bots leave. Once the
-    # saver has a batch with kills still in the stream, Redis hangs as MySQL
-    # commits the batch, and the flush after reads the kills again.
+    # Redis hangs as MySQL commits the kills, which the next flush rereads.
     delay mysql "${DELAY:-200}"
     stop_bots swarm
     expected=0
@@ -315,8 +289,7 @@ curl -fsS --max-time 5 -H 'Content-Type: application/json' \
       tags: ["chaos", $e], text: "chaos: \($e)"}')" \
   "$grafana/api/annotations" >/dev/null 2>&1 || true
 
-# What the saver lost: each bot's character, as Redis has it and as MySQL
-# does, which should be the same once the saver's caught up.
+# How many characters differ between Redis and MySQL.
 stale=null
 if [[ $experiment == saver-kill ]]; then
   sleep 10
@@ -330,8 +303,7 @@ if [[ $experiment == saver-kill ]]; then
       $6 - $3 > 0.01 || $4 != $7) { n++ } END { print n + 0 }')
 fi
 
-# Once the saver's caught up, the war kills the worlds counted in the run,
-# and what the wars' scores came to, which should be the same.
+# The kills the worlds counted and MySQL has, which should be the same.
 kills=null
 if [[ $experiment == war-replay ]]; then
   sleep 10
@@ -341,15 +313,12 @@ if [[ $experiment == war-replay ]]; then
 fi
 
 say "injected $injected, restored $restored_at, steady again $recovered"
-# Alloy decides which traces to keep ten seconds after their first span, and
-# a service that was frozen may not have been read by Prometheus since it was
-# thawed, though the game's steady.
+# Alloy picks the traces to keep ten seconds after their first span.
 sleep 15
 from=$((injected - 1))
 end=$(date +%s)
 count() { by "sum by ($2) ($1)" "$3" "$2"; }
-# A world that wasn't there as the window began, as one that started in it,
-# has nothing to count from, so it's left out, as one gone by its end is.
+# A world that started or ended in the window is left out.
 ticks=$(jq -n \
   --argjson c0 "$(count nanommo_tick_duration_seconds_count world "$from")" \
   --argjson c1 "$(count nanommo_tick_duration_seconds_count world "$end")" \
@@ -367,8 +336,7 @@ dropped=$(jq -n \
   --argjson d0 "$(by 'sum by (world) (nanommo_players_dropped_total)' "$from" world)" \
   --argjson d1 "$(by 'sum by (world) (nanommo_players_dropped_total)' "$end" world)" \
   '$d1 | with_entries(.value -= ($d0[.key] // 0))')
-# Each result is there from the login server's start, so an end without
-# counts is one Prometheus couldn't read it at, and the logins are null.
+# An end without counts is one Prometheus couldn't read, and logins are null.
 logins=$(jq -n \
   --argjson c0 "$(count nanommo_login_duration_seconds_count result "$from")" \
   --argjson c1 "$(count nanommo_login_duration_seconds_count result "$end")" \
@@ -379,7 +347,6 @@ logins=$(jq -n \
      | . + {over_5s: ((([$c1[]] | add) - ([$c0[]] | add))
                       - (([$b1[]] | add) - ([$b0[]] | add)))}
    end')
-# And as the bots saw them, from outside.
 bot_logins=$(jq -n \
   --argjson c0 "$(count nanommo_bot_login_duration_seconds_count result "$from")" \
   --argjson c1 "$(count nanommo_bot_login_duration_seconds_count result "$end")" \
@@ -390,8 +357,7 @@ spans_dropped=$(jq -n \
   '$d1 | with_entries(.value -= ($d0[.key] // 0))')
 alerts=$(range 'max by (alertname, alertstate) (ALERTS)' "$from" "$(date +%s)" |
   jq -c '[.data.result[].metric | "\(.alertname) (\(.alertstate))"] | unique')
-# Lines on standard error, by service, in the window, and in as long before
-# it, as some are written all the time.
+# Lines on standard error by service, in the window and in as long before it.
 errors() {
   curl -fsS --max-time 10 --data-urlencode "query=sum by (service)
     (count_over_time({stream=\"stderr\",
@@ -402,9 +368,7 @@ errors() {
 }
 errors=$(jq -n --argjson during "$(errors "$end")" \
   --argjson before "$(errors "$from")" '{during: $during, before: $before}')
-# Tempo 3.1 refuses a search that starts thirty seconds ago to the second: it
-# splits a search there, and one part comes out with no length. So a search
-# it refuses is asked again from a second earlier.
+# Tempo 3.1 refuses a search from exactly thirty seconds ago, hence the retry.
 search() {
   curl -fs --max-time 10 -G --data-urlencode "q=$1" \
     --data-urlencode "start=$2" --data-urlencode "end=$end" \

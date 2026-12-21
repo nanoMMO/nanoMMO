@@ -53,8 +53,6 @@ def percent(part):
     return "–" if value is None else f"{100 * value:.1f}%"
 
 
-# The history.
-
 def key(point):
     """A point's place on the trend: its version's numbers, or before there
     were versions (episode 59), its episode's, where 0.N would be."""
@@ -95,8 +93,6 @@ def history(out, current):
         points[label(point)] = point
     return sorted(points.values(), key=key)
 
-
-# The summary page.
 
 def meter(part):
     value = share(part) or 0
@@ -145,7 +141,7 @@ def chart(points, values, ticks, as_line, show):
                    f'y1="{ty:.1f}" y2="{ty:.1f}"/>'
                    f'<text class="axis" x="{left - 8}" y="{ty + 4:.1f}" '
                    f'text-anchor="end">{show(tick)}</text>')
-    # The versions along the bottom: as many as fit, and always the last.
+    # As many versions as fit, and always the last.
     every = max(1, math.ceil(46 / step))
     for i, point in enumerate(points):
         if (n - 1 - i) % every == 0:
@@ -325,8 +321,7 @@ ran.</p>
 """
 
 
-# The badge, drawn as shields.io draws one, in the report's blue, with
-# Verdana's widths at 11 pixels so the text fits its boxes.
+# As shields.io draws one, with Verdana's widths at 11 pixels.
 
 WIDTHS = {**dict.fromkeys("0123456789", 7.0), ".": 4.0, "%": 11.8, "–": 7.0,
           "c": 5.7, "o": 6.7, "v": 6.5, "e": 6.6, "r": 4.7, "a": 6.6, "g": 6.9}
@@ -349,9 +344,6 @@ def badge(lines):
 </svg>
 """
 
-
-# llvm-cov's pages: this folder's stylesheet after theirs, a title, and a bar
-# on top in place of their heading, which leads back to the summary.
 
 HEADING = re.compile(r"<h1>[^<]*</h1><h2>Coverage Report</h2>")
 SOURCE = re.compile(r"<div class='source-name-title'><pre>([^<]*)</pre>")
@@ -404,8 +396,7 @@ def main():
     restyle(out, number, source_root(summary["data"][0]["files"]))
     (out / "index.html").write_text(page(out, summary, points, number, now, llvm))
     (out / "badge.svg").write_text(badge(totals["lines"]))
-    # The README's badge, which shields.io draws from this, as it draws the
-    # checks' badges beside it.
+    # shields.io draws the README's badge from this.
     (out / "badge.json").write_text(json.dumps({
         "schemaVersion": 1, "label": "coverage", "message": percent(totals["lines"]),
         "color": "1779c4"}) + "\n")

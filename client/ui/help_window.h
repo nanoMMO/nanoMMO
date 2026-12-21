@@ -3,8 +3,7 @@
 
 namespace nanommo {
 
-/// How to play, on H: a page for each part of the game, such as moving,
-/// fighting, items, quests, guilds and chat, and the keys.
+/// How to play, a page for each part of the game, on H.
 class HelpWindow {
  public:
   bool* mutable_visible() { return &visible_; }

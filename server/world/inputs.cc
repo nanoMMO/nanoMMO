@@ -16,8 +16,7 @@ namespace nanommo {
 
 namespace {
 
-// How far behind our clock now the input says its client drew everyone else,
-// up to the most we believe, or nothing for one that doesn't say, as a bot's.
+// Up to the most we believe, or 0 when it doesn't say, as for a bot.
 std::chrono::nanoseconds Behind(const protocol::Input& input) {
   if (input.drawn() == 0) {
     return std::chrono::nanoseconds::zero();
@@ -56,8 +55,7 @@ void Inputs::Apply(const std::function<World*(uint32_t)>& land_of) {
     if (queued.empty() || land == nullptr) {
       continue;
     }
-    // A skipped input counts as applied, and the client corrects the step it
-    // walked for it. Draining needs two waiting, so one is left to apply.
+    // A skipped input counts as applied, and the client corrects its step.
     if (queued.size() > kMostBehind || drain) {
       queued.pop_front();
     }

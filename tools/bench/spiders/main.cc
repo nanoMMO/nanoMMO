@@ -1,6 +1,4 @@
-// What the game's spiders cost the client a frame, as the client walks them,
-// a crowd of spiders following figures round in circles, at 60 frames a
-// second, each walked by its legs' own controller.
+// What a crowd of spiders costs the client a frame, at 60 frames a second.
 //   nanommo_spiders_bench [spiders]
 
 #include <algorithm>
@@ -25,8 +23,7 @@ int main(int argc, char** argv) {
   }
   nanommo::Spiders spiders;
 
-  // Each walks at the monsters' 1.8 m/s on a circle of its own, the first
-  // 3 m round the camera and the others further out.
+  // Each walks at the monsters' 1.8 m/s on a circle of its own.
   std::vector<nanommo::Figure> figures(count);
   for (int i = 0; i < count; ++i) {
     figures[i].id = static_cast<uint32_t>(i + 1);
@@ -43,7 +40,6 @@ int main(int argc, char** argv) {
       const float angle = 1.8f * t / radius + static_cast<float>(i);
       figures[i].position = {radius * std::sin(angle), 0.0f,
                              radius * std::cos(angle)};
-      // It faces the way it goes round.
       figures[i].yaw = angle + std::numbers::pi_v<float> / 2;
     }
     const auto start = std::chrono::steady_clock::now();

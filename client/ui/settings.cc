@@ -41,8 +41,7 @@ std::string Environment(const char* name, const std::string& otherwise) {
 
 std::string SettingsPath() {
 #if defined(__ANDROID__)
-  // An app has no home folder, and Android gives it one of its own to write
-  // in.
+  // An Android app has no home folder.
   return android::DataFolder() + "/settings.txtpb";
 #elif defined(__APPLE__)
   return Environment("HOME", ".") +
@@ -68,9 +67,7 @@ absl::StatusOr<Settings> LoadSettings(const std::string& path) {
     return absl::InvalidArgumentError(
         absl::StrCat(path, ", ", parsed.message()));
   }
-  // The file is the player's to edit, and a volume past full would play many
-  // times louder, which is why volumes are clamped. The text format reads nan
-  // too, which std::clamp passes, and that keeps the default.
+  // std::clamp lets nan through.
   const settings::Sound& sound = file.sound();
   if (sound.has_master() && !std::isnan(sound.master())) {
     loaded.sound.master = std::clamp(sound.master(), 0.0f, 1.0f);
@@ -126,7 +123,7 @@ absl::StatusOr<Settings> LoadSettings(const std::string& path) {
   if (ui.has_bubbles()) {
     loaded.ui.bubbles = ui.bubbles();
   }
-  // Up to a big screen's, which keeps a mistyped file from filling it.
+  // In points, which keeps a mistyped file from filling the screen.
   constexpr float kWidest = 4000.0f;
   if (ui.has_chat_width() && std::isfinite(ui.chat_width())) {
     loaded.ui.chat_width = std::clamp(ui.chat_width(), 0.0f, kWidest);
@@ -199,7 +196,6 @@ absl::Status SaveSettings(const std::string& path, const Settings& player) {
     return absl::InternalError("couldn't print the settings");
   }
 
-  // raylib makes the folders on the way too.
   MakeDirectory(GetDirectoryPath(path.c_str()));
   const std::string written = path + ".new";
   {
@@ -209,8 +205,7 @@ absl::Status SaveSettings(const std::string& path, const Settings& player) {
       return absl::UnavailableError(absl::StrCat("couldn't write ", written));
     }
   }
-  // Windows' rename won't replace a file that's there, as after the first
-  // save, and MoveFileEx will.
+  // rename won't replace an existing file on Windows.
 #if defined(_WIN32)
   if (!MoveFileExA(written.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING)) {
     return absl::UnavailableError(absl::StrCat(

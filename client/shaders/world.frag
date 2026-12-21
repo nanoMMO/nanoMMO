@@ -1,9 +1,4 @@
 #version 330
-// The light is worked out for each pixel, from the normal the vertex shaders
-// hand on, so that it follows the surface. Less of the sun's
-// light gets through where a cloud is between the pixel and the sun, and
-// none of it where a hill, a tree, a stone or a figure near the camera is,
-// which the shadow map says.
 
 in vec3 normal;
 in vec4 color;
@@ -12,50 +7,38 @@ in vec3 world;
 in vec3 local;
 in vec3 extent;
 uniform vec4 colDiffuse;
-// Cut stone, from none to all of it.
+// From 0 to 1, for cut stone.
 uniform float stone;
 uniform sampler2D texture0;
 uniform float tile;
 uniform float dissolve;
 uniform vec3 ember;
-// The middle of each ball the clouds are made of, x and z, its height, and
-// how wide it is, or 0 for none.
+// The middle's x and z, the height and the width, or 0 for none.
 uniform vec4 clouds[64];
 uniform float cloudShade;
-// The sun's shadow map, the depths of what's nearest the sun across a square
-// around the camera, and from the world to the map. In metres, how wide one
-// of its texels is and how deep it goes along the sun's light, and how much
-// of the sun's light its shadows take away, from none to all of it. The GPU
-// compares a depth with the four texels round a point and blends the
-// answers. Its depths need more than the low precision a phone gives a
-// texture by default.
+// In meters. A phone's default precision is too low for the shadow map.
 uniform highp sampler2DShadow shadowMap;
 uniform mat4 lightSpace;
 uniform float shadowTexel;
 uniform float shadowDepth;
 uniform float shadowStrength;
-// The way to the sun the shadow map was cast from, which stays 27° up or
-// higher while the sun goes lower.
+// The way to the sun the map was cast from, at least 27° up.
 uniform vec3 shadowSun;
-// While the world's drawn from the sun into the shadow map, where the depth
-// is what counts and the colour is left out.
+// Drawing into the shadow map, without the color.
 uniform float casting;
 uniform vec3 sun;
 uniform vec3 sunlight;
 uniform vec3 ambient;
-// What the ambient takes from the sky above and the ground below, by which
-// way a face turns, and the sunlight the ground bounces up.
 uniform vec3 skyTint;
 uniform vec3 groundTint;
 uniform vec3 bounce;
-// The light along the edges of what's rimmed: figures, monsters and trees.
+// The light along the edges of figures, monsters and trees.
 uniform vec3 rim;
 uniform float rimmed;
-// The haze in hollows, and how high over the sea it thins out to a third.
+// hazeHeight is how far over the sea it thins out to a third.
 uniform float haze;
 uniform float hazeHeight;
-// The point lights nearest the camera, where each is and how far it reaches,
-// and its colour, and the light a glowing sea casts on what's low beside it.
+// The nearest point lights' places and reaches, and their colors.
 uniform vec4 lights[8];
 uniform vec3 lightColors[8];
 uniform int lightCount;
@@ -64,20 +47,16 @@ uniform vec3 fogColor;
 uniform float fogNear;
 uniform float fogFar;
 uniform float emission;
-// How far the windows of the town's buildings are lit from inside, from none
-// by day to all of them at night.
+// From 0 by day to 1 at night, for the town's windows.
 uniform float lamplight;
-// The seconds since the client started, which bulbs twinkle by.
+// In seconds, for bulbs to twinkle by.
 uniform float clock;
-// After rain: from dry to soaked.
+// From 0, dry, to 1, soaked.
 uniform float wetness;
 uniform vec3 eye;
 out vec4 pixel;
 
-// In metres, how far round a pixel the shadow map is read, about half the
-// width of a shadow's soft edge, and in how many places, fewer on a phone or
-// in a browser, where the map's texels are wider. Then the golden angle, by
-// which each read turns from the one before, spreading them over a disc.
+// In meters, half a shadow's soft edge. A phone's map has wider texels.
 const float kSoftness = 0.08;
 #ifdef GL_ES
 const int kReads = 8;
@@ -94,7 +73,7 @@ float Clouded() {
     if (cloud.w <= 0.0) {
       continue;
     }
-    // Where the line from here to the sun passes the ball's height.
+    // Where the way to the sun passes the ball's height.
     vec2 up = world.xz + toward.xz / max(toward.y, 0.2) * (cloud.z - world.y);
     float far = smoothstep(0.3 * cloud.w, 1.1 * cloud.w, length(up - cloud.xy));
     shade *= 1.0 - cloudShade * (1.0 - far);
@@ -102,15 +81,7 @@ float Clouded() {
   return max(shade, 1.0 - cloudShade);
 }
 
-// How much of the sun reaches the pixel past what the shadow map holds, from
-// 0, hidden, to 1, lit. The reads lie on a disc in a spiral, turned by a
-// different angle at each pixel, and each is compared with the depth the
-// pixel's surface has there, from how its depth changes from one pixel to
-// the next, so that a surface doesn't cast stripes of shadow on its own
-// face. That spreads a shadow's edge into a smooth fall a few centimetres
-// wide. A face that turns almost edge on to the sun leaves its shade to the
-// smooth light of its normal, as the map holds the face's own flat
-// triangle, edge on to the way the map was cast from. Out towards the map's edge, the shadows fade.
+// From 0, hidden, to 1, lit, by reads on a spiral turned at each pixel.
 float Blocked(vec3 face, float towards, vec3 across, vec3 along) {
   float edge_on = smoothstep(0.05, 0.25, dot(face, shadowSun));
   if (shadowStrength <= 0.0 || towards <= 0.0 || edge_on <= 0.0) {
@@ -124,8 +95,7 @@ float Blocked(vec3 face, float towards, vec3 across, vec3 along) {
   if (fade <= 0.0 || at.z >= 1.0) {
     return 1.0;
   }
-  // How far the surface's depth changes across the map, up to a slope of 20
-  // to 1, and the bias that keeps it off itself between texels.
+  // How the depth changes across the map, and the bias against striped faces.
   float size = float(textureSize(shadowMap, 0).x);
   float wide = shadowTexel * size;
   mat3 turn = mat3(lightSpace) * 0.5;
@@ -152,12 +122,11 @@ float Blocked(vec3 face, float towards, vec3 across, vec3 along) {
   return mix(1.0, lit / float(kReads), shadowStrength * fade * edge_on);
 }
 
-// The clouds' shadows and the shadow map's, together.
 float Hash3(vec3 p) {
   return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
 }
 
-// Value noise, smooth between whole numbers.
+// Value noise.
 float Noise3(vec3 p) {
   vec3 i = floor(p);
   vec3 f = fract(p);
@@ -171,19 +140,15 @@ float Noise3(vec3 p) {
              f.z);
 }
 
-// How light a box of cut stone is here, darker along its edges and between
-// the courses of blocks up a tall side, with a grain.
+// Darker along its edges and between the courses of blocks, with a grain.
 float Stone(vec3 facing) {
   vec3 at = local * extent;
   vec3 axis = abs(facing);
-  // In metres, to the box's sides, of which the face this pixel is on is the
-  // nearest, so its edges are the next nearest, however the box is turned.
+  // The pixel's own face is the nearest, which makes its edges the next.
   vec3 from = 0.5 * extent - abs(at);
   float edge = from.x + from.y + from.z - min(from.x, min(from.y, from.z)) -
                max(from.x, max(from.y, from.z));
-  // At least a pixel and a half wide, however far off or steeply seen, so
-  // that an edge stays a crisp line where five centimetres is less than a
-  // pixel.
+  // At least a pixel and a half wide, which keeps a far edge crisp.
   float edge_width = max(0.05, 1.5 * fwidth(edge));
   float shade = mix(0.55, 1.0, smoothstep(0.0, edge_width, edge));
   if (axis.y < 0.5 && extent.y > 1.2) {
@@ -191,9 +156,7 @@ float Stone(vec3 facing) {
     float course_width = max(0.02, 1.5 * fwidth(course));
     shade *= mix(0.7, 1.0, smoothstep(0.0, course_width, course));
   }
-  // The fine grain only where a pixel is small enough to show it, and the
-  // coarse grain stronger in its place where it isn't, as it would only
-  // flicker.
+  // The fine grain would flicker where a pixel is too large to show it.
   float fine = 1.0 - smoothstep(0.03, 0.09, length(fwidth(world)));
   float grain = mix(Noise3(world * 3.0),
                     0.6 * Noise3(world * 3.0) + 0.4 * Noise3(world * 11.0),
@@ -201,8 +164,6 @@ float Stone(vec3 facing) {
   return shade * (0.84 + 0.3 * grain);
 }
 
-// The light of fires and glows near the pixel, fading out to their reach,
-// and wrapping a little round the side turned away.
 vec3 Nearby(vec3 facing) {
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; ++i) {
@@ -239,17 +200,15 @@ void main() {
   vec3 facing = normalize(normal);
   vec3 toward = normalize(sun);
   float towards = dot(facing, toward);
-  // From one pixel to the next, before a branch, where they'd be unknown.
+  // Before a branch, where they'd be unknown.
   vec3 across = dFdx(world);
   vec3 along = dFdy(world);
-  // The triangle's own way, which the shadow map holds, where the normal
-  // the vertices hand on is smoothed with their neighbours'.
+  // The triangle's own normal, as the shadow map holds it.
   vec3 crossed = cross(across, along);
   vec3 face = dot(crossed, crossed) > 1e-20 ? normalize(crossed) : facing;
   face = dot(face, facing) < 0.0 ? -face : face;
   float shade = Shadowed(face, towards, across, along);
-  // Smooth, the sun's light wraps a little past the side turned to it, which
-  // softens where light turns to shade.
+  // Wraps a little past the side turned to the sun, for softer shade.
   float wrapped = clamp((towards + 0.15) / 1.15, 0.0, 1.0);
   float sunlit = wrapped * shade;
   float up = facing.y * 0.5 + 0.5;
@@ -266,7 +225,7 @@ void main() {
            texture(texture0, world.xz / tile).rgb * blend.y +
            texture(texture0, world.xy / tile).rgb * blend.z;
   }
-  // Wood, which its alpha marks, has a grain along it, in streaks.
+  // The color's alpha marks wood, leaves, bark, windows, bulbs and stars.
   bool wood = abs(color.a * 255.0 - 254.0) < 0.5;
   bool leaves = abs(color.a * 255.0 - 252.0) < 0.5;
   if (wood) {
@@ -274,18 +233,12 @@ void main() {
     float fine = Noise3(vec3(world.x * 60.0, world.y * 3.0, world.z * 60.0));
     lit *= 0.72 + 0.38 * streak + 0.12 * fine;
   }
-  // Bark, which its alpha marks too, is its plain colour, flat shaded.
   bool bark = abs(color.a * 255.0 - 253.0) < 0.5;
-  // A window, which its alpha marks, glows warm from a lamp inside as night
-  // falls.
   bool lamp = abs(color.a * 255.0 - 251.0) < 0.5;
   if (lamp) {
     lit = mix(lit, vec3(1.0, 0.66, 0.3) * 1.6, lamplight);
   }
-  // A bulb of a string of lights, which its alpha marks, glows in its own
-  // colour, brighter at night, and twinkles out of step with the next, from
-  // the dice its colour's last bits roll, while a star, marked apart, glows
-  // steadily.
+  // The last bits of a bulb's color set it twinkling out of step.
   bool bulb = abs(color.a * 255.0 - 250.0) < 0.5;
   bool star = abs(color.a * 255.0 - 249.0) < 0.5;
   if (bulb || star) {
@@ -302,23 +255,17 @@ void main() {
   bool bark_or_leaves = bark || leaves;
   float rimming = max(rimmed, bark_or_leaves ? 1.0 : 0.0);
   if (rimming > 0.0) {
-    // Brightest along the edges with the sun behind them, and a soft shine
-    // where the sun comes off a figure to the eye.
     float edge = pow(1.0 - max(dot(facing, view), 0.0), 2.0);
     float behind = 0.35 + 0.65 * max(dot(-view, toward), 0.0);
     lit += rim * edge * behind * rimming;
     float gleam = pow(max(dot(facing, normalize(toward + view)), 0.0), 24.0);
     lit += sunlight * gleam * shade * 0.3 * rimmed;
   }
-  // Wet, what faces up is darker, and the light shines off it, where it
-  // comes back to the eye, out of the shadows.
   float wet = wetness * smoothstep(0.55, 0.9, facing.y);
   vec3 reflected = reflect(-toward, facing);
   float shine = pow(max(dot(reflected, view), 0.0), 60.0);
   lit = lit * (1.0 - 0.38 * wet) + sunlight * shine * shade * 0.45 * wet;
   float fog = clamp((depth - fogNear) / (fogFar - fogNear), 0.0, 1.0);
-  // The haze lies low, gathers with distance, and takes the sun's colour
-  // where the eye looks towards it, as the fog does.
   float lying = exp(-max(world.y, 0.0) * 1.1 / hazeHeight);
   float hazy = haze * lying * (1.0 - exp(-depth * 0.035));
   fog = 1.0 - (1.0 - fog) * (1.0 - hazy);

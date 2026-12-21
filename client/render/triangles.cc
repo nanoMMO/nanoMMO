@@ -12,7 +12,7 @@ namespace {
 
 template <typename T>
 T* Copy(const std::vector<T>& values) {
-  // UnloadMesh frees what's here, so raylib allocates it.
+  // UnloadMesh frees it, which calls for raylib's allocator.
   T* copy = static_cast<T*>(MemAlloc(values.size() * sizeof(T)));
   std::ranges::copy(values, copy);
   return copy;

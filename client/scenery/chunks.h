@@ -13,28 +13,22 @@
 
 namespace nanommo {
 
-/// In cells along each side: 32 metres.
+/// In cells along a side, or 32 m.
 constexpr int kChunkCells = 16;
 
-/// A square of the terrain, its ground and its trees in one mesh, so that
-/// one draw draws all of it.
+/// A square of the terrain with what stands on it in one mesh, for one draw.
 struct Chunk {
   Model model;
   BoundingBox box;
-  /// The bare earth where things meet the ground, drawn over it after all
-  /// the chunks, if there's any in it.
   std::optional<Model> marks;
 };
 
-/// The land's chunks, with what its entry in the world file puts on it, such
-/// as its campfires, its wall and the colours of its stones.
+/// The land's chunks, with what its entry in the world file puts on it.
 std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
                               const world::Land& own, int land, Shader shader);
 
 void UnloadChunks(std::vector<Chunk>& chunks);
 
-/// Whether any of the box is closer to the eye than the farthest we see, and
-/// inside the view: past none of its six sides.
 bool InSight(const BoundingBox& box, Vector3 eye, const Matrix& view_projection,
              float farthest);
 

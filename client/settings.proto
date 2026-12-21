@@ -2,8 +2,7 @@ syntax = "proto3";
 
 package nanommo.settings;
 
-// Each field is optional, so that one the file doesn't have keeps its
-// default, where protobuf would give a plain field zero: no sound.
+// Optional, as a plain field that the file lacks would read as zero.
 message Sound {
   optional float master = 1;
   optional float music = 2;
@@ -25,8 +24,7 @@ message Graphics {
   optional float heavy_blows = 9;
 }
 
-// Whose names show over their heads always, rather than only while they're
-// pointed at or picked, and what shows with the names.
+// Whose names show all the time, as well as when they're pointed at or picked.
 message Nameplates {
   optional bool monsters = 1;
   optional bool players = 2;
@@ -37,32 +35,28 @@ message Nameplates {
   optional bool guilds = 7;
 }
 
-// How the interface looks and is laid out.
 message Interface {
   optional float scale = 1;
   optional bool minimap_turns = 2;
-  // The hotbar's skills after the swing, by their ids, in the player's order.
+  // By skill id, after the swing, in the player's order.
   repeated uint32 hotbar = 3;
   Nameplates nameplates = 4;
   optional bool minimap = 5;
-  // The language the interface is in, by its code: none for English.
+  // By its code, or empty for English.
   optional string language = 6;
   optional bool events = 7;
   optional bool bubbles = 8;
-  // The chat's size, in points at a scale of one, as the player left it, and
-  // whether its lines show when they were said.
+  // In points at a scale of one, and whether the lines show their times.
   optional float chat_width = 9;
   optional float chat_height = 10;
   optional bool chat_times = 11;
 }
 
-// The servers the client logs in to.
 message Servers {
   // The address of the last login that succeeded.
   optional string last = 1;
 }
 
-// What the player sets, which the client keeps between runs.
 message Settings {
   Sound sound = 1;
   Graphics graphics = 2;

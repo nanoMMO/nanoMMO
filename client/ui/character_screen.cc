@@ -25,8 +25,6 @@ constexpr float kSlot = 52.0f;
 constexpr float kGap = 10.0f;
 constexpr ImVec2 kStage{250.0f, 328.0f};
 
-// Four metres in front of the character, level with its middle, which shows
-// all of it in the preview's shape.
 constexpr Camera3D kPreviewCamera{
     .position = {0.0f, 0.95f, 4.2f},
     .target = {0.0f, 0.9f, 0.0f},
@@ -35,8 +33,6 @@ constexpr Camera3D kPreviewCamera{
     .projection = CAMERA_PERSPECTIVE,
 };
 
-// What's worn on the body down the left, from the head to the feet, and
-// what's held on the right, with the pet under it.
 constexpr std::array<items::Slot, 4> kLeft = {
     items::SLOT_HEAD, items::SLOT_BODY, items::SLOT_LEGS, items::SLOT_FEET};
 constexpr std::array<items::Slot, 3> kRight = {
@@ -86,10 +82,9 @@ std::optional<protocol::ItemAction> CharacterScreen::Build(
     const ImVec2 origin = ImGui::GetCursorScreenPos();
     ImDrawList* draw = ImGui::GetWindowDrawList();
 
-    // The stage in the middle, with the character on it.
     const ImVec2 stage_min{origin.x + slot + gap, origin.y};
     const ImVec2 stage_max{stage_min.x + stage.x, stage_min.y + stage.y};
-    // OpenGL keeps the rows bottom up, so the UVs turn the picture over.
+    // OpenGL keeps the rows bottom up, and the UVs turn the picture over.
     draw->AddImage(static_cast<ImTextureID>(preview_.texture().id), stage_min,
                    stage_max, {0.0f, 1.0f}, {1.0f, 0.0f});
 
@@ -106,7 +101,6 @@ std::optional<protocol::ItemAction> CharacterScreen::Build(
     slots(kLeft, origin.x);
     slots(kRight, stage_max.x + gap);
 
-    // Under it, how you are.
     const float width = stage_max.x + gap + slot - origin.x;
     const float bars = stage_max.y + gap;
     const std::string health =
@@ -124,8 +118,6 @@ std::optional<protocol::ItemAction> CharacterScreen::Build(
                                          static_cast<float>(world.next_level())
                                    : 0.0f,
             colors::kGoldDark, IM_COL32(90, 58, 10, 255), experience.c_str());
-    // Your faction's name, in its colour, after a diamond of it, as over your
-    // head.
     const auto faction = factions_.find(you->faction);
     const bool sworn = faction != factions_.end();
     if (sworn) {

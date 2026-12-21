@@ -21,34 +21,28 @@ namespace {
 constexpr int kBoardCells = 6;
 constexpr int kIslandCells = 256;
 
-// How tall a tree stands before its trunk grows thicker, and how much room a
-// giant keeps around its trunk, in metres, where no other tree grows. How big
-// the trees grow, and how many grow tall, is each land's (TreeSizes).
+// A tree's share of the usual size before its trunk thickens.
 constexpr float kTallest = 1.4f;
 constexpr float kRoom = 1.5f;
 
-// The rocks' dice and the noise that gathers them into fields, offset from
-// the seeds the ground and the trees use, in this land and the others, whose
-// seeds are a thousand apart.
+// Offsets from the land's seed, clear of the ones for the ground and the trees.
 constexpr uint32_t kRockDice = 4321;
 constexpr uint32_t kRockFields = 4361;
 
-// Above the water's edge, in metres, where no rock lies in the shallows.
+// In meters above the water's edge.
 constexpr float kDryRock = 0.25f;
 
-// How far from a trunk's reach, in metres, a rock's side keeps.
+// In meters, between a trunk's reach and a rock's side.
 constexpr float kRockRoom = 0.2f;
 
-// How much of its width a rock's middle is from its side, a little less than
-// half, as rocks are knobbly and none is round.
+// A little under half the width, since rocks are knobbly.
 constexpr float kRockHalf = 0.45f;
 
-// From the top 24 bits of a hash, from 0 to 1.
+// From the top 24 bits, from 0 to 1.
 float Unit(uint32_t hash) {
   return static_cast<float>(hash >> 8) / 16777215.0f;
 }
 
-// The way out from the middle to a land's lake, in radians, from its seed.
 float LakeAngle(uint32_t seed) {
   return 2.0f * std::numbers::pi_v<float> * Unit(Hash(seed + 600, 0, 0));
 }
@@ -77,9 +71,7 @@ float IsletHeight(uint32_t seed, float x, float z, float half_size,
   return std::max(sea_floor + mound * (16.5f + 3.0f * hills), causeway);
 }
 
-// The sine of an angle in turns, where 1 is all the way round, from its
-// Taylor series. It takes adds and multiplies alone, which come out the same
-// on each machine, as std::sin's results needn't.
+// By its Taylor series, since std::sin can differ between machines.
 float SineOfTurn(float turn) {
   constexpr float kPi = std::numbers::pi_v<float>;
   float angle = 2.0f * kPi * (turn - std::floor(turn + 0.5f));
@@ -97,9 +89,7 @@ float SineOfTurn(float turn) {
                           (1.0f - squared / 42.0f * (1.0f - squared / 72.0f))));
 }
 
-// How far the town's wall is from the middle, out the way to x, z, from noise
-// round a circle, read from the way's direction alone, which comes out about
-// the town's bulge bigger or smaller, in a few slow bulges.
+// Noise read on a circle, which joins up where it started.
 float TownEdgeOf(uint32_t seed, const Town& town, float x, float z) {
   const float from_middle = std::sqrt(x * x + z * z);
   if (town.radius <= 0.0f || from_middle < 1e-3f) {
@@ -112,10 +102,7 @@ float TownEdgeOf(uint32_t seed, const Town& town, float x, float z) {
                                       1.3f * out_z + 5.0f, 2));
 }
 
-// How far, in metres, a place is from the middle of the winding channel of
-// a land's fjord-th of `fjords` fjords, which go out from the middle about
-// evenly around it, and how far along the channel it is from its head, 70 m
-// out.
+// How far a place is from a fjord's middle, and along it from its head.
 std::pair<float, float> FromFjord(uint32_t seed, int fjord, int fjords, float x,
                                   float z) {
   const float turn =
@@ -156,27 +143,17 @@ std::pair<float, float> FromRoute(const std::vector<Place>& route, float x,
   return {off, along};
 }
 
-// In metres, how far in front of the lip a fall's cliff takes to drop, and
-// the heights of its pool's floor and beach, and how far its stream's bed lies
-// under its hill's top.
+// In meters, the cliff's drop, the pool's floor and beach, and the bed.
 constexpr float kFace = 2.5f;
 constexpr float kPoolBed = -1.8f;
 constexpr float kPoolBeach = 0.4f;
 constexpr float kStreamBed = 0.4f;
-// In metres, how much wider than the stream the notch it falls down is on
-// each side, and how far its walls take to rise to the hill's top, which hide
-// the edges of the falling stream from the sides. Over the last metres before
-// the notch the stream's bed sinks into a gorge, as deep as `kGorgeBed` at its
-// lip.
+// In meters, for the notch it falls down, whose walls hide its edges.
 constexpr float kNotchGap = 2.0f;
 constexpr float kNotchWall = 1.0f;
 constexpr float kGorge = 5.0f;
 constexpr float kGorgeBed = 0.9f;
 
-// The ground as a fall shapes it, lifted to the hill it falls from, flat on
-// top but for its stream's bed, with a cliff in front, a notch cut back into
-// it where the stream falls, gentle slopes behind and to the sides, and dug
-// out in front of the cliff into its pool.
 float FallHeight(const Fall& fall, float x, float z, float land) {
   const auto [out, across] = fall.Out(x, z);
   // In the notch, the cliff and the pool start nearer by its depth.
@@ -190,12 +167,9 @@ float FallHeight(const Fall& fall, float x, float z, float land) {
   const float ahead = std::max(shifted, 0.0f) * spread / kFace;
   const float away =
       std::sqrt(behind * behind + off * off + ahead * ahead) / spread;
-  // Past its slopes, it leaves the ground as it was, under the sea too.
   if (away < 1.0f) {
     land = std::max(land, fall.height * (1.0f - Smooth(away)));
   }
-  // The stream's bed, along the top to the back of the notch, with banks
-  // 1.5 m wide, sinking into its gorge near the lip.
   const float lip = out + Fall::kNotch;
   const float banks = Smooth((std::abs(across) - fall.width / 2.0f) / 1.5f);
   if (lip < 0.0f && out > -fall.back() && banks < 1.0f) {
@@ -203,10 +177,7 @@ float FallHeight(const Fall& fall, float x, float z, float land) {
         kStreamBed + (kGorgeBed - kStreamBed) * Smooth((lip + kGorge) / kGorge);
     land = std::min(land, fall.height - bed * (1.0f - banks));
   }
-  // A bowl, deepest a little out from the foot of the cliff and back into the
-  // notch, with banks that rise half a metre each metre past its beach, out
-  // to where they've risen 10 m, and leave the ground as it is 10 m further
-  // on.
+  // The pool, a bowl that's deepest a little out from the foot of the cliff.
   const float reach = fall.pool / 2.0f;
   const float deepest = out - 0.35f * fall.pool;
   const float from = std::hypot(
@@ -224,8 +195,6 @@ float FallHeight(const Fall& fall, float x, float z, float land) {
   return land;
 }
 
-// Whether a place is in a fall's way, along its stream, at its cliff or in its
-// pool, where trees and rocks keep off.
 bool InFallsWay(const IslandShape& shape, float x, float z) {
   return std::ranges::any_of(shape.falls, [x, z](const Fall& fall) {
     const auto [out, across] = fall.Out(x, z);
@@ -238,9 +207,7 @@ bool InFallsWay(const IslandShape& shape, float x, float z) {
 float IslandHeight(uint32_t seed, float x, float z, float half_size,
                    const IslandShape& shape) {
   const float from_middle = std::sqrt(x * x + z * z);
-  // How much of the land's own shape shows here: none in the middle, where
-  // players start and the monsters and the people are, and all of it past
-  // about 110 m.
+  // The land's own shape starts 50 m out, clear of where players start.
   const float own = Smooth((from_middle - 50.0f) / 60.0f);
   const Relief& relief = shape.relief;
   const float hills =
@@ -256,8 +223,7 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
     height += shape.ridges * own * ridge * ridge * ridge;
   }
   if (shape.ring > 0.0f) {
-    // Gaps where the noise round the ring is low, read on a circle, which
-    // joins up where it started.
+    // Noise read on a circle, which joins up where it started.
     const float out = std::max(from_middle, 1.0f);
     const float gap = Smooth(
         (Noise(seed + 406, 3.0f * x / out + 9.0f, 3.0f * z / out + 9.0f) +
@@ -267,23 +233,20 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
     const float near = std::max(1.0f - off * off / 4.0f, 0.0f);
     height += 11.0f * gap * near * near;
   }
-  // The coast, pushed about by noise, which leaves the middle where it is.
   float cx = x;
   float cz = z;
   if (shape.warp > 0.0f) {
     cx += shape.warp * own * Fractal(seed + 401, x / 110.0f, z / 110.0f, 3);
     cz += shape.warp * own * Fractal(seed + 402, x / 110.0f, z / 110.0f, 3);
   }
-  // Longer along the diagonal from north-west to south-east.
   const float diagonal = (cx + cz) * std::numbers::sqrt2_v<float> / 2.0f;
   const float across = (cz - cx) * std::numbers::sqrt2_v<float> / 2.0f;
-  // A round island's, the same to the bit as it always was.
+  // A round island keeps the same bits as before it could be stretched.
   const float reach =
       shape.warp == 0.0f && shape.stretch == 1.0f
           ? from_middle
           : std::sqrt(diagonal * diagonal / (shape.stretch * shape.stretch) +
                       across * across * shape.stretch);
-  // The land sinks into the sea towards the edge.
   const float coast = Smooth((reach / half_size - relief.coast_falls) / 0.4f);
   height = height * (1.0f - coast) + relief.sea_floor * coast;
   if (shape.skerries > 0.0f) {
@@ -299,15 +262,13 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
     const float slope =
         std::max(1.0f - from_cone / (3.2f * shape.crater), 0.0f);
     if (slope > 0.0f) {
-      // Rough, and gone into the land around its foot.
       height = std::max(
           height,
           shape.cone * slope * std::sqrt(slope) +
               3.0f * slope * Fractal(seed + 407, x / 12.0f, z / 12.0f, 2) +
               relief.sea_floor * (1.0f - slope) * (1.0f - slope));
     }
-    // The crater, a bowl whose floor is under the sea, which in a land of
-    // lava is lava.
+    // The floor is under the sea, which in a land of lava is lava.
     if (from_cone < shape.crater) {
       constexpr float kRim = 1.0f - 1.0f / 3.2f;
       const float rim = shape.cone * kRim * std::sqrt(kRim);
@@ -317,7 +278,6 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
     }
   }
   if (shape.terraces > 0.0f && height > relief.beach_top) {
-    // Flat shelves, with steep steps between them, from above the beach.
     const float step = (height - relief.beach_top) / shape.terraces;
     const float shelf = std::floor(step);
     const float stepped =
@@ -325,16 +285,13 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
         shape.terraces * (shelf + Smooth((step - shelf - 0.75f) / 0.25f));
     height += (stepped - height) * own;
   }
-  // Gentle slopes in the middle, where the players start, from a little
-  // inside the clearing's edge, and never under the sea.
+  // Gentle slopes in the middle, above the sea.
   const float meadow =
       Smooth((from_middle - (shape.clearing - 4.0f)) / shape.clearing_fade);
   float land = 2.0f + (height - 2.0f) * (shape.clearing_flat +
                                          (1.0f - shape.clearing_flat) * meadow);
   if (shape.town.radius > 0.0f && from_middle > 1e-3f) {
-    // A bank of earth under the town's wall, higher in some places than in
-    // others, and low where the ways in go through it at the quarters, with
-    // a hummock or two just outside.
+    // A bank under the town's wall, low at the ways in.
     const Town& town = shape.town;
     const float edge = TownEdgeOf(seed, town, x, z);
     const float across = from_middle - edge;
@@ -346,7 +303,6 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
                                           2.2f * out_z + 9.0f, 2) +
                                       0.3f,
                                   0.0f);
-    // Low across the way in, and rising over 3 m to each side of it.
     const float way_in = std::min(std::abs(x), std::abs(z));
     const float gap = Smooth((way_in - town.way_in / 2.0f) / 3.0f);
     const float ridge = 1.0f - Smooth(std::abs(across + 0.5f) / 5.5f);
@@ -357,19 +313,16 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
   }
   if (shape.lake.across > 0.0f) {
     const Lake& lake = shape.lake;
-    // Low ground near the middle stays dry, as grass.
     const float dry = 1.0f - Smooth((from_middle - 55.0f) / 10.0f);
     land += std::max(lake.dry - land, 0.0f) * dry;
-    // The lake, out from the middle at an angle of the seed's, with a shore
-    // that noise pushes in and out, sloping down from a beach to its bed.
+    // The lake's shore, pushed in and out by noise.
     const float angle = LakeAngle(seed);
     const float lake_x = lake.out * std::cos(angle);
     const float lake_z = lake.out * std::sin(angle);
     const float from_lake = std::hypot(x - lake_x, z - lake_z) +
                             6.0f * Fractal(seed + 601, x / 25.0f, z / 25.0f, 2);
     const float shore = lake.across / 2.0f;
-    // Past the beach, the bank rises half a metre each metre, until it
-    // meets the land.
+    // Past the beach, the bank rises half a meter each meter.
     const float beach = shore + 2.25f;
     land = std::min(
         land, lake.beach + 0.5f * std::max(from_lake - beach, 0.0f) -
@@ -386,7 +339,6 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
     if (along <= 0.0f) {
       continue;
     }
-    // Wider towards the sea, and closed at its head.
     const float head = Smooth(along / 25.0f);
     const float width =
         channel.narrowest +
@@ -458,12 +410,10 @@ Terrain::Terrain(uint32_t seed, const IslandShape& shape)
 void Terrain::Plant() {
   tree_squares_ = static_cast<int>(2.0f * half_size() / kTreeSpacing);
   tree_in_.assign(tree_squares_ * tree_squares_, -1);
-  // Each tree, and the square it's in.
   std::vector<std::pair<Tree, int>> grown;
   for (int j = 0; j < tree_squares_; ++j) {
     for (int i = 0; i < tree_squares_; ++i) {
-      // Each square rolls its own dice: where in the square its tree
-      // stands, whether it grows, which way it faces, and how big it is.
+      // A die per question, which keeps the others' rolls when one is added.
       const auto roll = [this, i, j](uint32_t die) {
         return Unit(Hash(seed_ + 1000 + die, i, j));
       };
@@ -471,8 +421,7 @@ void Terrain::Plant() {
                       kTreeSpacing * (0.2f + 0.6f * roll(0));
       const float z = j * kTreeSpacing - half_size() +
                       kTreeSpacing * (0.2f + 0.6f * roll(1));
-      // Woods where the noise is high, in fewer than half the squares, and a
-      // few lone trees elsewhere.
+      // Woods where the noise is high, and a few lone trees elsewhere.
       const float woods = Fractal(seed_ + 2000, x / 60.0f, z / 60.0f, 3);
       const float chance =
           0.45f * std::clamp(0.5f + 3.0f * woods, 0.05f, 0.95f);
@@ -483,9 +432,6 @@ void Terrain::Plant() {
           InFallsWay(shape_, x, z)) {
         continue;
       }
-      // Now and then a tall tree, and more rarely a giant, from dice of
-      // their own, which leave the others as they were.
-      // In a land with an old wood, there alone, at the wood's shares.
       const TreeSizes& sizes = shape_.trees;
       const bool old = wood_reach_ == 0.0f ||
                        std::hypot(x - wood_x_, z - wood_z_) < wood_reach_;
@@ -499,8 +445,6 @@ void Terrain::Plant() {
       } else if (old && size < giants + tall) {
         scale = sizes.tall_size.smallest + sizes.tall_size.spread * roll(6);
       }
-      // Its species, from a die of its own too, from the old wood's where
-      // it grows in one that has its own.
       const bool in_wood = wood_reach_ > 0.0f &&
                            std::hypot(x - wood_x_, z - wood_z_) < wood_reach_ &&
                            !shape_.old_wood.wild.empty();
@@ -557,15 +501,10 @@ void Terrain::Scatter() {
   }
   rock_squares_ = static_cast<int>(2.0f * half_size() / scatter.spacing);
   boulder_in_.assign(rock_squares_ * rock_squares_, -1);
-  // The clearing, or the town's wall where it's further out.
   const float middle = std::max(shape_.clearing, town());
-  // Where a rock may lie, and the square it's in, from the biggest down.
   std::vector<std::pair<Rock, int>> lying;
   for (int j = 0; j < rock_squares_; ++j) {
     for (int i = 0; i < rock_squares_; ++i) {
-      // Each square rolls its own dice, as the trees' squares do, for where
-      // its rock lies, whether there is one, how big it is, which way it
-      // faces, and which rock it is.
       const auto roll = [this, i, j](uint32_t die) {
         return Unit(Hash(seed_ + kRockDice + die, i, j));
       };
@@ -578,9 +517,7 @@ void Terrain::Scatter() {
       if (out < scatter.out || height < kDryRock || InFallsWay(shape_, x, z)) {
         continue;
       }
-      // Rocks lie where the ground is steep or high, which the client draws
-      // as rock, and along the coast, and few in the meadows between, more
-      // so in fields of them where the noise is high.
+      // Rocks lie on steep, high or coastal ground, and in fields by the noise.
       const float across = Height(x + 1.0f, z) - Height(x - 1.0f, z);
       const float down = Height(x, z + 1.0f) - Height(x, z - 1.0f);
       const float slope = std::sqrt(across * across + down * down) / 2.0f;
@@ -598,8 +535,6 @@ void Terrain::Scatter() {
       if (roll(2) >= chance) {
         continue;
       }
-      // Most are stones and rocks, and a few boulders, more of them where
-      // the ground is rocky, out past where people stand.
       const float kind = roll(3);
       const float big = roll(4);
       float size = 0.25f + 0.35f * big;
@@ -621,8 +556,7 @@ void Terrain::Scatter() {
                        j * rock_squares_ + i});
     }
   }
-  // The biggest first, and none in another's side, though a rock may lean on
-  // a boulder, as they lie in heaps.
+  // The biggest first, though a rock may lean on a boulder.
   std::ranges::stable_sort(lying, std::ranges::greater(),
                            [](const auto& rock) { return rock.first.size; });
   std::vector<int> taken(rock_squares_ * rock_squares_, -1);
@@ -655,7 +589,7 @@ void Terrain::Scatter() {
       rocks_.push_back(rock);
     }
   }
-  // A boulder has one to three stones round its foot, which broke off it.
+  // Stones that broke off the boulder, round its foot.
   const std::size_t boulders = static_cast<std::size_t>(std::ranges::count_if(
       rocks_, [](const Rock& rock) { return rock.size >= kBoulder; }));
   for (std::size_t b = 0; b < boulders; ++b) {
@@ -666,8 +600,6 @@ void Terrain::Scatter() {
     };
     const int stones = 1 + static_cast<int>(roll(-1, 0) * 2.99f);
     for (int k = 0; k < stones; ++k) {
-      // Round the boulder in turns, by the sine's series, the same on each
-      // machine.
       const float turn = roll(k, 0) + static_cast<float>(k) / stones;
       const float size = 0.25f + 0.45f * roll(k, 1);
       const float away =
@@ -705,8 +637,7 @@ void Terrain::Scatter() {
 }
 
 float Terrain::TrunkReach(const Tree& tree) {
-  // How tall it stands, as a share of a tree of the usual size, which for a
-  // tree the client lifts onto a bare trunk, and thickens, is about this.
+  // About as tall as the client draws a tree that it lifts onto a bare trunk.
   const float tall = std::max(tree.scale, 1.8f + 0.55f * tree.scale);
   return kTrunk * std::max(1.0f, tall / kTallest);
 }
@@ -717,8 +648,7 @@ float Fall::side() const {
   return width / 2.0f + std::max(0.5f * height, 5.0f);
 }
 
-// Out along the way it faces, (sin, -cos) with north along -z, and across to
-// the right of that, (cos, sin).
+// Facing is (sin, -cos) with north along -z, and the right of it is (cos, sin).
 std::pair<float, float> Fall::Out(float px, float pz) const {
   const float dx = px - x;
   const float dz = pz - z;
@@ -742,8 +672,7 @@ float Terrain::Height(float x, float z) const {
   const float top_right = Corner(i + 1, j);
   const float bottom_left = Corner(i, j + 1);
   const float bottom_right = Corner(i + 1, j + 1);
-  // Each cell's two triangles meet on the diagonal from top left to bottom
-  // right.
+  // The two triangles meet on the diagonal from top left to bottom right.
   if (u >= v) {
     return top_left + (top_right - top_left) * u +
            (bottom_right - top_right) * v;
@@ -774,8 +703,7 @@ bool Terrain::InTheWall(float x, float z) const {
   if (from_middle < edge - town.wall_in || from_middle > edge + town.wall_out) {
     return false;
   }
-  // The ways in run out along the quarters, north and south along z, east and
-  // west along x.
+  // The ways in run along the axes.
   const float half = town.way_in / 2.0f;
   const bool north_south = std::abs(z) >= std::abs(x);
   return std::abs(north_south ? x : z) >= half;
@@ -803,7 +731,6 @@ bool Terrain::InABuilding(float x, float z) const {
       }
       continue;
     }
-    // Across its front, and out of it, which faces the yaw.
     const float across =
         dx * std::cos(footprint.yaw) + dz * std::sin(footprint.yaw);
     const float ahead =
@@ -820,7 +747,7 @@ bool Terrain::InATree(float x, float z) const {
   const int i = static_cast<int>(std::floor((x + half_size()) / kTreeSpacing));
   const int j = static_cast<int>(std::floor((z + half_size()) / kTreeSpacing));
   const Grid<const int> squares(tree_in_.data(), tree_squares_, tree_squares_);
-  // A trunk near the side of its square is closer to us than its square is.
+  // A trunk in the next square can be closer than its square is.
   for (int down = std::max(j - 1, 0);
        down <= std::min(j + 1, tree_squares_ - 1); ++down) {
     for (int across = std::max(i - 1, 0);
@@ -844,7 +771,7 @@ bool Terrain::OnABoulder(float x, float z) const {
   const int j = static_cast<int>(std::floor((z + half_size()) / spacing));
   const Grid<const int> squares(boulder_in_.data(), rock_squares_,
                                 rock_squares_);
-  // A boulder reaches less than two metres, past its square into the next.
+  // A boulder reaches under two meters, into the next square.
   for (int down = std::max(j - 1, 0);
        down <= std::min(j + 1, rock_squares_ - 1); ++down) {
     for (int across = std::max(i - 1, 0);
@@ -869,8 +796,7 @@ bool Terrain::NearATrunk(float x, float z, float room) const {
   const int i = static_cast<int>(std::floor((x + half_size()) / kTreeSpacing));
   const int j = static_cast<int>(std::floor((z + half_size()) / kTreeSpacing));
   const Grid<const int> squares(tree_in_.data(), tree_squares_, tree_squares_);
-  // Two squares round, as a boulder's side and a giant's trunk together
-  // reach further than one.
+  // Two squares, since a boulder's side and a giant's trunk can reach past one.
   for (int down = std::max(j - 2, 0);
        down <= std::min(j + 2, tree_squares_ - 1); ++down) {
     for (int across = std::max(i - 2, 0);

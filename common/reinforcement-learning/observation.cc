@@ -17,8 +17,7 @@ std::vector<float> Observe(const SpiderBody& body,
   o.reserve(kSpiderObservation);
   for (double x : sense.down) o.push_back(static_cast<float>(x));
   for (double x : sense.velocity) o.push_back(static_cast<float>(x));
-  // Each is scaled to be about one at its usual largest, which the network
-  // learns faster from.
+  // Scaled to be about one at its usual largest, which trains faster.
   for (double x : sense.spin) o.push_back(static_cast<float>(x * 0.25));
   for (int i = 0; i < kSpiderJoints; i++) {
     o.push_back(static_cast<float>(d.qpos[7 + i]));

@@ -13,8 +13,7 @@ import urllib.request
 
 CMAKELISTS = "CMakeLists.txt"
 
-# A FetchContent_Declare of a GitHub archive, by tag or commit, or of a file
-# from a release, and its hash, once it has one.
+# A GitHub archive by tag or commit, or a release's file, and its hash if it has one.
 DECLARE = re.compile(
     r"(?P<head>FetchContent_Declare\(\s*(?P<name>[\w-]+)(?P<indent>\s+)URL )"
     r"(?P<url>https://github\.com/(?P<repo>[^/\s]+/[^/\s]+)/"
@@ -23,8 +22,7 @@ DECLARE = re.compile(
     r"(?P<hash>\s+URL_HASH SHA256=[0-9a-f]{64})?"
 )
 COMMIT = re.compile(r"[0-9a-f]{40}")
-# A tag that's a version, such as v1.18.0, 20250512.1 or asio-1-38-2, and
-# not a release candidate, such as v37.0-rc1.
+# v1.18.0, 20250512.1 or asio-1-38-2, but not a release candidate such as v37.0-rc1.
 VERSION_TAG = re.compile(r"[a-z-]*\d+(?:[.-]\d+)*")
 
 
@@ -87,8 +85,7 @@ def main():
         if not update or not newer and match["hash"]:
             return match[0]
         url = match["url"].replace(pinned, latest)
-        # The hash of what's there now: if the tag's moved, or the file's
-        # changed, by the next build, CMake stops instead of building it.
+        # If the tag moves or the file changes, CMake stops the next build.
         return (f"{match['head']}{url}"
                 f"{match['indent']}URL_HASH SHA256={sha256(url)}")
 

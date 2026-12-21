@@ -9,7 +9,6 @@
 #include "common/content/items.pb.h"
 
 namespace {
-
 struct Extent {
   float lowest = 1.0f;
   float highest = 0.0f;
@@ -32,7 +31,6 @@ TEST(Swords, RunFromThePommelToThePoint) {
   const Extent first = Measure(nanommo::ForgeSword({}));
   EXPECT_FLOAT_EQ(first.lowest, 0.0f);
   EXPECT_FLOAT_EQ(first.highest, 1.0f);
-  // The guard is the widest part of the first sword.
   EXPECT_NEAR(first.widest, 0.158f / 2.0f, 0.01f);
 }
 
@@ -54,7 +52,6 @@ TEST(Swords, FlasksStandAndBonesHaveKnucklesAtBothEnds) {
   const Extent bone = Measure(nanommo::ForgeBone({}));
   EXPECT_FLOAT_EQ(bone.lowest, 0.0f);
   EXPECT_FLOAT_EQ(bone.highest, 1.0f);
-  // The knuckles are wider than the shaft.
   EXPECT_NEAR(bone.widest, 0.05f + 0.065f, 0.01f);
 }
 

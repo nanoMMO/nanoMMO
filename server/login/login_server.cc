@@ -44,15 +44,12 @@ bool Private(const asio::ip::address& address) {
          (bytes[0] == 192 && bytes[1] == 168);
 }
 
-// Says why the reply refuses: in English, as a client before 0.96.0 shows it,
-// and as a sentence, for the client to say in its player's language.
+// In English for clients before 0.96.0, which don't read the sentence.
 void Refuse(protocol::LoginReply& reply, const Sentence& why) {
   reply.set_error(why.english);
   *reply.mutable_why() = why.message;
 }
 
-// The account the name and password are for, or a reply that says why not:
-// a wrong password, or a name that's taken or no good for a new account.
 absl::StatusOr<uint32_t> Authenticate(const protocol::LoginRequest& request,
                                       Accounts& accounts,
                                       protocol::LoginReply& reply) {
@@ -89,7 +86,6 @@ absl::StatusOr<uint32_t> Authenticate(const protocol::LoginRequest& request,
   return account->id;
 }
 
-// What the request asks for, as its span's name.
 std::string_view Asked(const protocol::LoginRequest& request) {
   if (request.list_worlds()) {
     return "list worlds";
@@ -109,8 +105,7 @@ std::string_view Asked(const protocol::LoginRequest& request) {
   return "list characters";
 }
 
-// An error the player can read, from a status a character's request got,
-// or the status itself, when it's the servers' and not theirs.
+// The same status when the fault is the servers', and not the player's.
 absl::Status Readable(const absl::Status& status, protocol::LoginReply& reply) {
   if (absl::IsInvalidArgument(status) || absl::IsAlreadyExists(status) ||
       absl::IsResourceExhausted(status) || absl::IsNotFound(status)) {
@@ -135,8 +130,7 @@ absl::StatusOr<protocol::LoginReply> HandleLogin(
   protocol::LoginReply reply;
   uint32_t account = 0;
   if (request.session().empty()) {
-    // A client of another version would log in, then fail to make sense of
-    // what the world sends it: it's told which version to get instead.
+    // A client of another version couldn't read what the world sends.
     if (!Compatible(request.version(), kVersion)) {
       // Translators: $0 is the servers' version, such as 0.96.0.
       Refuse(reply, request.version().empty()
@@ -150,7 +144,6 @@ absl::StatusOr<protocol::LoginReply> HandleLogin(
                               Name(request.version()), Name(kVersion)));
       return reply;
     }
-    // Logging in, or making an account: a session for what comes next.
     const absl::StatusOr<uint32_t> id = Authenticate(request, accounts, reply);
     if (!id.ok()) {
       return id.status();
@@ -176,8 +169,7 @@ absl::StatusOr<protocol::LoginReply> HandleLogin(
     account = *id;
     reply.set_session(request.session());
   }
-  // A banned account goes back to the login, with a session from before its
-  // ban too.
+  // A session from before the ban goes back to the login too.
   const absl::StatusOr<bool> banned = accounts.Banned(account);
   if (!banned.ok()) {
     return banned.status();
@@ -189,8 +181,6 @@ absl::StatusOr<protocol::LoginReply> HandleLogin(
   }
 
   if (request.enter()) {
-    // A token to enter the character's world as it, which the world checks
-    // the character's in, once we know it's the account's.
     const absl::StatusOr<std::string> world =
         characters.WorldOf(account, request.character());
     if (world.ok()) {
@@ -221,8 +211,6 @@ absl::StatusOr<protocol::LoginReply> HandleLogin(
       return unreadable;
     }
   }
-  // Whatever it asked, the characters as they are now come back, so the
-  // client's list is the server's.
   absl::StatusOr<std::vector<protocol::CharacterListing>> listed =
       characters.List(account);
   if (!listed.ok()) {
@@ -283,7 +271,6 @@ void LoginServer::Accept() {
           session.Close();
           return;
         }
-        // Each request is a trace of its own, from here to its answer.
         const auto start = std::chrono::steady_clock::now();
         Span span = StartSpan(Asked(request), SpanKind::kServer);
         if (request.enter()) {
@@ -308,7 +295,7 @@ void LoginServer::Accept() {
         protocol::LoginReply reply;
         if (handled.ok()) {
           reply = *std::move(handled);
-          // A wrong password, say, is the player's mistake, not the server's.
+          // A refusal, as for a wrong password, isn't the server's error.
           if (!reply.error().empty()) {
             span.SetAttribute("nanommo.refused", reply.error());
           }
@@ -318,8 +305,6 @@ void LoginServer::Accept() {
           span.SetError(handled.status().ToString());
           Refuse(reply, Msg("The server couldn't do that. Try again later."));
         }
-        // A login, as it happens: the requests that follow it go with its
-        // session, without a name.
         if (request.session().empty()) {
           if (reply.ok()) {
             std::cout << "nanommo login: " << request.username()
@@ -331,7 +316,6 @@ void LoginServer::Accept() {
                       << reply.error() << TraceField() << std::endl;
           }
         }
-        // The worlds come with each answer, for the list the client shows.
         if (reply.ok()) {
           reply.mutable_worlds()->CopyFrom(ListWorlds().worlds());
         }
@@ -348,8 +332,7 @@ void LoginServer::Accept() {
 }
 
 protocol::LoginReply LoginServer::ListWorlds() {
-  // A list from the last second is new enough, and a crowd of clients costs
-  // Consul a request a second, while this thread waits for its answer.
+  // A crowd of clients costs Consul one request a second.
   const auto now = std::chrono::steady_clock::now();
   if (worlds_.ok() && now - worlds_at_ < std::chrono::seconds(1)) {
     return worlds_;
@@ -359,8 +342,7 @@ protocol::LoginReply LoginServer::ListWorlds() {
       consul_.Worlds();
   if (!worlds.ok()) {
     std::cerr << "nanommo login: " << worlds.status() << "\n";
-    // The worlds play on without Consul, so the list from the last half a
-    // minute is better than none, which would leave a player nowhere to go.
+    // The worlds play on without Consul, and an older list still leads to them.
     if (worlds_.ok() && now - worlds_at_ < std::chrono::seconds(30)) {
       return worlds_;
     }

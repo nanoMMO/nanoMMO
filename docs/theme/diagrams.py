@@ -113,7 +113,6 @@ SERVERS = {
         "heartbeat": (3, 38),
         "mysql": (4, 46),
         "redis": (4, 32),
-        # Past the services, on their right, where the login server's lines come down.
         "right-mysql": (5, -42),
         "right-redis": (5, -28),
         "right-consul": (5, -14),
@@ -168,7 +167,6 @@ def _route(e, box, tracks, groups):
     """The corners of a line, from the side of a to the side of b."""
     a, b = box[e["a"]], box[e["b"]]
     if e.get("down"):
-        # Down the middle of the narrower, from a's bottom to b's top.
         x = (a[0] + a[2] / 2) if a[2] <= b[2] else (b[0] + b[2] / 2)
         return [(x, a[1] + a[3]), (x, b[1])]
     ya = e.get("ay", a[1] + a[3] / 2)
@@ -180,7 +178,6 @@ def _route(e, box, tracks, groups):
     start = (a[0] + a[2], ya)
     if "lane" in e:
         up, down = (tracks[t] for t in e["lane"])
-        # Over the top and down past b, into its right side.
         return [start, (up, ya), (up, LANE), (down, LANE), (down, yb), (b[0] + b[2], yb)]
     x = tracks[e["track"]]
     return [start, (x, ya), (x, yb), (b[0], yb)]

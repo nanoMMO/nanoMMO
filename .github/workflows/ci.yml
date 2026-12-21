@@ -10,9 +10,8 @@ on:
   workflow_dispatch:
 
 jobs:
-  # Picks this run's checks. Private repositories pay for minutes, which leaves
-  # clang-tidy, sanitizers and fuzzers to nights or by hand there. A tree that
-  # passed before isn't rerun, and time limits allow for slower private runners.
+  # A private repository pays for its minutes, and leaves the slow checks to nights or by hand.
+  # A tree that has passed isn't run again.
   gate:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -24,8 +23,7 @@ jobs:
       sanitize: ${{ steps.scope.outputs.checks == 'all' && (steps.asan.outputs.cache-hit != 'true' || steps.tsan.outputs.cache-hit != 'true') }}
       fuzz: ${{ steps.scope.outputs.checks == 'all' && steps.fuzz.outputs.cache-hit != 'true' }}
       debug: ${{ steps.scope.outputs.checks == 'all' && steps.debug.outputs.cache-hit != 'true' }}
-      # A private repository pays twice as much for Windows' minutes, so there
-      # Windows is one of the slow checks.
+      # Windows' minutes cost twice as much in a private repository.
       windows: ${{ steps.scope.outputs.checks == 'all' && steps.windows.outputs.cache-hit != 'true' }}
     steps:
       - id: scope
@@ -44,8 +42,7 @@ jobs:
           echo "tree=$tree" >> "$GITHUB_OUTPUT"
           echo "checks=$checks" >> "$GITHUB_OUTPUT"
 
-      # Each job leaves a marker in the cache when it passes, keyed by the
-      # tree. A run started by hand doesn't look, and checks everything.
+      # A marker in the cache, by the tree, says it passed. A run by hand checks it all.
       - id: build
         if: github.event_name != 'workflow_dispatch'
         uses: actions/cache/restore@v6
@@ -85,7 +82,7 @@ jobs:
       group: ${{ github.workflow }}-${{ github.ref }}-build
       cancel-in-progress: true
     steps:
-      # Our images outgrow the runner's disk, so we drop toolchains we never use.
+      # Our images outgrow the runner's disk.
       - name: Make room on the disk
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
@@ -93,8 +90,7 @@ jobs:
 
       - uses: actions/checkout@v7
 
-      # ccache's files from this job's last run go into BuildKit's cache
-      # mount before the builds, and back into GitHub's cache after them.
+      # ccache's files go between GitHub's cache and BuildKit's cache mount.
       - id: ccache
         uses: actions/cache@v6
         with:
@@ -143,9 +139,7 @@ jobs:
       - name: Build the runner's image
         run: docker build tools/runner
 
-      # The docs, with their API reference, and the coverage report are
-      # published from a public repository alone, so a private one doesn't
-      # make them.
+      # A public repository alone publishes these.
       - name: Build the docs
         if: needs.gate.outputs.private == 'false'
         run: docker build --target docs --output site .
@@ -174,8 +168,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # ccache's files from this job's last run go into BuildKit's cache
-      # mount before the builds, and back into GitHub's cache after them.
       - id: ccache
         uses: actions/cache@v6
         with:
@@ -195,8 +187,7 @@ jobs:
       - uses: actions/cache/save@v6
         with: { path: .passed, key: "passed-tidy-${{ needs.gate.outputs.tree }}" }
 
-  # The debug image is a second build of the game, at -O0 with all the debug
-  # information, so it's built with the slow checks.
+  # A second build of the game, at -O0.
   debug:
     needs: gate
     if: needs.gate.outputs.debug == 'true'
@@ -213,8 +204,7 @@ jobs:
 
       - uses: actions/checkout@v7
 
-      # The release build's ccache and the debug build's, which has a cache
-      # mount of its own.
+      # The debug build has a cache mount of its own.
       - id: ccache
         uses: actions/cache@v6
         with:
@@ -253,8 +243,7 @@ jobs:
       PRESET: ${{ matrix.preset }}
       COMPOSE_FILE: compose.yaml:compose.sanitize.yaml
     steps:
-      # The sanitizers' images, the bots' among them, and ccache's files
-      # outgrow the runner's disk too.
+      # The images and ccache's files outgrow the runner's disk.
       - name: Make room on the disk
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
@@ -262,8 +251,6 @@ jobs:
 
       - uses: actions/checkout@v7
 
-      # ccache's files from this job's last run go into BuildKit's cache
-      # mount before the builds, and back into GitHub's cache after them.
       - id: ccache
         uses: actions/cache@v6
         with:
@@ -285,8 +272,7 @@ jobs:
       - name: Run the tests against MySQL and Redis with the sanitizers
         run: docker compose run --rm tests
 
-      # And 30 more who march to Ember's Campus Martius, called open, and
-      # fight for its standards, as its field's entities come and go.
+      # 30 more fight in Ember's Campus Martius, called open.
       - name: Play with bots against the servers with the sanitizers
         run: |
           docker compose up -d --build --wait login server saver campus
@@ -315,8 +301,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # ccache's files from this job's last run go into BuildKit's cache
-      # mount before the builds, and back into GitHub's cache after them.
       - id: ccache
         uses: actions/cache@v6
         with:
@@ -341,8 +325,6 @@ jobs:
       - uses: actions/cache/save@v6
         with: { path: .passed, key: "passed-fuzz-${{ needs.gate.outputs.tree }}" }
 
-  # The game on Windows, built with Visual Studio 2026's MSVC and vcpkg's
-  # libraries, as the windows preset in CMakePresets.json has it.
   windows:
     needs: gate
     if: needs.gate.outputs.windows == 'true'
@@ -352,14 +334,12 @@ jobs:
       group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}-windows
       cancel-in-progress: true
     env:
-      # The runner has no GPU, so the client's tests draw with Mesa's
-      # llvmpipe, as they do in Docker.
+      # The runner has no GPU, and Mesa's llvmpipe draws in its place.
       GALLIUM_DRIVER: llvmpipe
     steps:
       - uses: actions/checkout@v7
 
-      # What vcpkg builds, the MySQL client most of all, which takes it a
-      # while, from this job's last run.
+      # The MySQL client takes vcpkg a while.
       - uses: actions/cache/restore@v6
         with:
           path: ${{ runner.temp }}/vcpkg
@@ -380,8 +360,7 @@ jobs:
           set "VCPKG_BINARY_SOURCES=clear;files,%RUNNER_TEMP%\vcpkg,readwrite"
           cmake --workflow --preset windows || exit /b 1
 
-      # Kept even when the build or a test fails, so the next run doesn't
-      # build them again.
+      # Kept even when the build or a test fails.
       - if: always()
         uses: actions/cache/save@v6
         with:
@@ -394,9 +373,8 @@ jobs:
         with: { path: .passed, key: "passed-windows-${{ needs.gate.outputs.tree }}" }
 
   deploy:
-    # A repository with a runner on its server sets NANOMMO_DEPLOY, as the job
-    # would wait for one elsewhere. It deploys once the checks that ran pass,
-    # the slow ones in a private repository being the night's.
+    # NANOMMO_DEPLOY marks a repository with a runner on its server.
+    # It deploys once the checks that ran have passed.
     if: >-
       !cancelled() && needs.build.result == 'success' &&
       !contains(needs.*.result, 'failure') &&
@@ -405,8 +383,7 @@ jobs:
       vars.NANOMMO_DEPLOY == 'true'
     needs: [build, tidy, sanitize, fuzz, windows]
     runs-on: [self-hosted, nanommo]
-    # One deploy at a time: a push while one runs waits for it, and a newer
-    # push takes the place of one that's waiting.
+    # One deploy at a time, with the newest push waiting.
     concurrency: deploy
     steps:
       - uses: actions/checkout@v7

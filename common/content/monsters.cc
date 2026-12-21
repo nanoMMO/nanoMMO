@@ -20,9 +20,7 @@ namespace nanommo {
 
 namespace {
 
-// Whether players can see the skill coming and step out of it: it has a
-// shape, the player it's fighting is in it as it starts, it shows for long
-// enough, and it can't start again before it's landed.
+// Players have to be able to see a skill coming and step out of it.
 absl::Status CheckSkill(const monsters::Kind& kind,
                         const monsters::Skill& skill) {
   const std::string name =
@@ -56,9 +54,7 @@ absl::Status CheckSkill(const monsters::Kind& kind,
   return absl::OkStatus();
 }
 
-// Whether a boss's phases go down its health, from the first, at full health,
-// each lower than the last, while it's alive, use skills it has, and call up
-// some of kinds that there are.
+// A boss's phases go down its health from full, each lower than the last.
 absl::Status CheckPhases(const monsters::Kind& kind,
                          const std::map<uint32_t, monsters::Kind>& kinds) {
   for (int i = 0; i < kind.phases_size(); ++i) {
@@ -136,8 +132,6 @@ absl::StatusOr<MonsterTable> ParseMonsters(std::string_view text) {
           absl::StrCat("the ", kind.name(), " drops from ", kind.gold().min(),
                        " to ", kind.gold().max(), " gold"));
     }
-    // The clients hear which skill a monster's using by its id, as they do
-    // its kind.
     if (const absl::Status ids = ById(kind.skills()).status(); !ids.ok()) {
       return ids;
     }
@@ -158,8 +152,7 @@ absl::StatusOr<MonsterTable> ParseMonsters(std::string_view text) {
     if (!checked.ok()) {
       return checked;
     }
-    // Players come back to life in the middle of their land, so a monster
-    // can't chase them there.
+    // Players come back to life in the middle, out of its leash.
     const monsters::Kind& kind = table.kinds.at(spawn.kind());
     if (std::hypot(spawn.x(), spawn.z()) <= kind.fight().leash()) {
       return absl::InvalidArgumentError(absl::StrCat(
@@ -218,7 +211,7 @@ bool InShape(const monsters::Skill& skill, Position from, float yaw,
   if (skill.shape() != monsters::CONE) {
     return true;
   }
-  // As a player's slice is: half the arc to either side of the way it faced.
+  // Half the arc to either side of the way it faced.
   const float off = std::remainder(std::atan2(dx, dz) - yaw,
                                    2.0f * std::numbers::pi_v<float>);
   return std::abs(off) <=

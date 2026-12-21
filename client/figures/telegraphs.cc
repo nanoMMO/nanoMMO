@@ -37,9 +37,7 @@ void Telegraphs::Update(const protocol::World& world, float seconds,
           .left = left};
       continue;
     }
-    // A world comes twenty times a second, and we draw more often, so it
-    // counts down by itself in between. A world that came late doesn't wind
-    // it back.
+    // A world that came late doesn't wind it back.
     Telegraph telegraph = before->second;
     telegraph.left = std::max(std::min(telegraph.left - seconds, left), 0.0f);
     shown[monster.id()] = std::move(telegraph);

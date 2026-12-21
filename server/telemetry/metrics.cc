@@ -14,25 +14,24 @@ prometheus::Histogram::BucketBoundaries TimeBuckets() {
           0.03,   0.04,    0.05,   0.075, 0.1,    0.25,  0.5,  1};
 }
 
-// The monsters take a share of a tick, from a few microseconds.
+// In seconds, a share of a tick.
 prometheus::Histogram::BucketBoundaries MonsterBuckets() {
   return {0.00001, 0.000025, 0.00005, 0.0001, 0.00025, 0.0005,
           0.001,   0.0025,   0.005,   0.01,   0.025,   0.05};
 }
 
-// A story takes seconds, where a tick takes milliseconds.
+// In seconds.
 prometheus::Histogram::BucketBoundaries StoryBuckets() {
   return {0.25, 0.5, 1, 1.5, 2, 3, 4, 5, 7.5, 10};
 }
 
-// A client's world is a few datagrams of up to 1,200 bytes each, a tick.
+// In bytes, a few datagrams of up to 1,200 each.
 prometheus::Histogram::BucketBoundaries WorldBuckets() {
   return {250,  500,  1000, 1500,  2000,  2500,  3000,  4000,
           5000, 6000, 8000, 10000, 12000, 16000, 24000, 32000};
 }
 
-// A login takes tens of milliseconds, most of it hashing the password, and
-// one that takes over five seconds is one the player's given up on.
+// In seconds, most of it hashing the password.
 prometheus::Histogram::BucketBoundaries LoginBuckets() {
   return {0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10};
 }
@@ -150,16 +149,14 @@ Metrics::Metrics()
                          "be sent to them")
                    .Register(*registry_)
                    .Add({})) {
-  // The version goes in a label, the way Prometheus gives its own, so that
-  // a query can tell the worlds a deploy has reached from the others.
+  // A label tells the worlds a deploy has reached from the others.
   prometheus::BuildGauge()
       .Name("nanommo_build_info")
       .Help("The server's version, in its label; always 1")
       .Register(*registry_)
       .Add({{"version", std::string(kVersion)}})
       .Set(1);
-  // At zero from the start, so that the first player dropped counts as one
-  // more than none, which a rate or an increase sees.
+  // From zero, for a rate to see the first one.
   for (const char* why : {"lease", "trade"}) {
     dropped_.Add({{"why", why}});
   }
@@ -169,7 +166,6 @@ Metrics::Metrics()
 }
 
 void Metrics::SetPlayers(std::string_view land, std::size_t count) {
-  // Add returns the land's gauge if it has one already.
   players_.Add({{"land", std::string(land)}}).Set(static_cast<double>(count));
 }
 
@@ -271,8 +267,7 @@ LoginMetrics::LoginMetrics()
                    .Help("Logins and new accounts turned away for too many "
                          "tries, by the limit, per address or per account")
                    .Register(*registry_)) {
-  // Each result is there from the start, at zero, so that a rate of failures
-  // is zero before the first one, rather than nothing.
+  // From zero, for a rate to see the first one.
   for (const char* result : {"ok", "refused", "failed"}) {
     seconds_.Add({{"result", result}}, LoginBuckets());
   }

@@ -4,7 +4,6 @@ package nanommo.items;
 
 import "common/content/figures.proto";
 
-// Where on a player an item's worn. Each player wears one item in each.
 enum Slot {
   SLOT_NONE = 0;
   SLOT_MAIN_HAND = 1;
@@ -16,12 +15,9 @@ enum Slot {
   SLOT_PET = 7;
 }
 
-// What an item can add to, while a player wears it.
 enum Stat {
   STAT_NONE = 0;
-  // To each blow the player lands, with a weapon or a skill.
   STAT_DAMAGE = 1;
-  // To the most health the player can have.
   STAT_HEALTH = 2;
   // Off each blow a monster lands on the player, down to one.
   STAT_ARMOUR = 3;
@@ -32,9 +28,8 @@ message Modifier {
   int32 amount = 2;
 }
 
-// How a weapon fights: the server's part.
 message Weapon {
-  // In metres.
+  // In meters.
   float reach = 1;
   uint32 swing_ms = 2;
   // How far into the swing the blow lands.
@@ -42,328 +37,240 @@ message Weapon {
   uint32 damage = 4;
 }
 
-// A fishing rod, and how far it casts, in metres.
+// The reach is in meters.
 message Rod {
   float reach = 1;
 }
 
-// Where an item's worn, and what it adds while it is.
 message Equip {
   Slot slot = 1;
   repeated Modifier modifiers = 2;
 }
 
-// A modifier that each one of an item gets as it's made, from min to max.
+// Each one of the item gets from min to max as it's made.
 message Roll {
   Stat stat = 1;
   int32 min = 2;
   int32 max = 3;
 }
 
-// What using one does. Each use uses one up.
+// Each use uses one up.
 message Use {
   uint32 heal = 1;
-  // How long until the player can use another of the item.
   uint32 cooldown_ms = 2;
   repeated Modifier modifiers = 3;
   uint32 lasts_ms = 4;
 }
 
-// A sword, as the client forges it in code, from the end of its pommel to its
-// point, which the look's length sizes. A part left out is as the game's first
-// sword had it, after Quaternius's model.
+// Sizes are shares of the look's length, and colors are 0xRRGGBBAA.
 message Sword {
-  // How much of the length the blade takes, from the guard to its point.
+  // From the guard to the point.
   optional float blade = 1;
-  // How wide the blade is, over the shoulders at its foot, as a share of the
-  // length.
   optional float width = 2;
-  // How much wider it grows in its middle, as a share of that width.
+  // How much wider it grows in its middle, as a share of the width.
   optional float swell = 3;
-  // How much of the blade its point takes.
+  // As a share of the blade.
   optional float point = 4;
-  // How wide the guard is, as a share of the length.
   optional float guard = 5;
-  // How far the guard's ends bend toward the grip, as a share of the length,
-  // or toward the point when it's below zero.
+  // How far the guard's ends bend toward the grip, or the point below zero.
   optional float droop = 6;
-  // How many turns of wrapping the grip has.
+  // Turns of wrapping.
   optional uint32 wraps = 7;
-  // The colours, as 0xRRGGBBAA, of the blade's flat, of its edges, of the
-  // guard and the pommel, and of the grip's wrapping, whose turns alternate
-  // with a lighter shade of it.
   optional uint32 steel = 8;
   optional uint32 edge = 9;
   optional uint32 hilt = 10;
   optional uint32 wrap = 11;
-  // How far the blade bows back from straight at its point, as a share of
-  // the length, which makes a sabre, or toward its edge below zero. Its back
-  // stays thick and its edge alone shines, as on a single-edged blade.
+  // How far the blade bows back at its point, or toward its edge below zero.
   optional float curve = 12;
-  // How brightly what's in the edge's colour glows, past white into the
-  // bloom from about 1, as an ember edge would. Without one, 0, which
-  // doesn't glow.
+  // The edge's glow, which blooms from about 1, or 0 without one.
   optional float glow = 13;
 }
 
-// A spear or another polearm, which the client forges in code as a shaft of
-// wood, with a socket and a head of steel at its top and a butt cap at its
-// foot. Its sizes are in metres, so that a longer shaft keeps the head it
-// has, and the look's length is the whole of it. A part left out is as a
-// plain spear has it.
+// In meters, with the look's length the whole of it and colors as 0xRRGGBBAA.
 message Polearm {
   enum Head {
-    // A leaf, widest a third of the way up, narrowing to a point.
     HEAD_LEAF = 0;
-    // A broad, flat blade with straight edges, widest at its foot.
     HEAD_BROAD = 1;
-    // A square spike, thin and long, as on a pike.
     HEAD_SPIKE = 2;
     // A spike with an axe's blade on one side and a hook on the other.
     HEAD_HALBERD = 3;
-    // A long blade curving back, sharp on its outer edge, as a glaive's.
     HEAD_GLAIVE = 4;
   }
   Head head = 1;
-  // How long the head is from the socket to its point, and how wide, which
-  // for a halberd is how far its blade stands out from the shaft.
+  // A halberd's width is how far its blade stands out from the shaft.
   optional float head_length = 2;
   optional float head_width = 3;
-  // How thick the shaft is, across.
+  // Across.
   optional float shaft = 4;
-  // How long the socket is that holds the head, a tapering sleeve of the
-  // band's colour.
   optional float socket = 5;
-  // How many bands of the band's colour go round the shaft, spread down it
-  // from under the socket.
   optional uint32 bands = 6;
-  // How long the tassel hanging under the socket is, in the tassel's
-  // colour, or none at zero.
+  // The tassel's length, or none at zero.
   optional float tassel = 7;
-  // How long the cap or counterweight at the foot of the shaft is, a spike
-  // when it's longer than the shaft is thick.
+  // The length of the cap at the shaft's foot.
   optional float butt = 8;
-  // The colours, as 0xRRGGBBAA, of the shaft, of the head's flat, of its
-  // edges, of the socket, the bands and the butt, and of the tassel.
   optional uint32 wood = 9;
   optional uint32 steel = 10;
   optional uint32 edge = 11;
   optional uint32 band = 12;
   optional uint32 tassel_color = 13;
-  // How brightly what's in the edge's colour glows, past white into the
-  // bloom from about 1, as an ember edge would. Without one, 0, which
-  // doesn't glow.
+  // The edge's glow, which blooms from about 1, or 0 without one.
   optional float glow = 14;
 }
 
-// An axe, which the client forges in code as a haft of wood, held near its
-// foot, with one blade or two at its top. Its sizes are in metres, and the
-// look's length is the haft's.
+// In meters, with the look's length the haft's and colors as 0xRRGGBBAA.
 message Axe {
-  // How many blades it has, one, or two back to back. Without one, one.
+  // One, or two back to back. One without it.
   optional uint32 blades = 1;
-  // How tall the edge is, from its upper tip to its lower one.
+  // The edge's height, from tip to tip.
   optional float bit = 2;
   // How far the edge stands out from the haft.
   optional float reach = 3;
-  // How far the lower tip hangs below the head as a beard, past the edge's
-  // own height.
+  // How far the lower tip hangs past the edge's own height.
   optional float beard = 4;
-  // How far the edge bows out between its tips, a crescent past about
-  // half the bit.
+  // How far the edge bows out between its tips.
   optional float curve = 5;
-  // How long the spike on the back of a single blade is, or none at zero.
+  // The length of a single blade's back spike, or none at zero.
   optional float spike = 6;
-  // How thick the haft is, across, and how many turns of wrapping its grip
-  // has at the foot, none at zero.
+  // The thickness across, and turns of wrapping.
   optional float haft = 7;
   optional uint32 wraps = 8;
-  // The colours, as 0xRRGGBBAA, of the haft, of the blade's cheeks, of its
-  // edge, and of the wrapping.
   optional uint32 wood = 9;
   optional uint32 steel = 10;
   optional uint32 edge = 11;
   optional uint32 wrap = 12;
-  // How brightly what's in the edge's colour glows, past white into the
-  // bloom from about 1, as an ember edge would. Without one, 0, which
-  // doesn't glow.
+  // The edge's glow, which blooms from about 1, or 0 without one.
   optional float glow = 13;
 }
 
-// A hammer or a mace, which the client forges in code as a haft with a head
-// of steel at its top. Its sizes are in metres, and the look's length is the
-// haft's with its head.
+// In meters, with the look's length the whole of it and colors as 0xRRGGBBAA.
 message Mace {
   enum Head {
-    // A block across the haft, with a flat face at each end, as a war
-    // hammer's.
     HEAD_BLOCK = 0;
-    // A round core with flanges standing out round it.
     HEAD_FLANGED = 1;
-    // A ball studded with spikes.
     HEAD_SPIKED = 2;
   }
   Head head = 1;
-  // How big the head is, as the block's length across the haft, or the
-  // flanged core's or the ball's width.
+  // The block's length across the haft, or the head's width.
   optional float size = 2;
-  // How many flanges or spikes it has. A block with one or more has a spike
-  // on its back, and one on top past two.
+  // Flanges or spikes. A block has one on its back, and one on top past two.
   optional uint32 points = 3;
-  // How far the flanges or the spikes stand out.
+  // How far the flanges or spikes stand out.
   optional float spike = 4;
-  // How thick the haft is, across, and how many turns of wrapping its grip
-  // has, none at zero.
+  // The thickness across, and turns of wrapping.
   optional float haft = 5;
   optional uint32 wraps = 6;
-  // The colours, as 0xRRGGBBAA, of the haft, of the head, and of the
-  // wrapping, and the edge's, of the spikes' tips, the flanges' rims and the
-  // block's faces.
   optional uint32 wood = 7;
   optional uint32 steel = 8;
   optional uint32 wrap = 9;
   optional uint32 edge = 10;
-  // How brightly what's in the edge's colour glows, past white into the
-  // bloom from about 1, as an ember edge would. Without one, 0, which
-  // doesn't glow.
+  // The edge's glow, which blooms from about 1, or 0 without one.
   optional float glow = 11;
 }
 
-// A staff, which the client forges in code as a shaft of wood, held upright,
-// with a gem at its top that glows in its colour. Its sizes are in metres,
-// and the look's length is the whole of it.
+// In meters, with the look's length the whole of it and colors as 0xRRGGBBAA.
 message Staff {
   enum Gem {
-    // A round orb.
     GEM_ORB = 0;
-    // A long crystal of six sides, pointed at both ends.
     GEM_CRYSTAL = 1;
   }
   Gem gem = 1;
-  // How wide the gem is, across.
   optional float size = 2;
-  // How many strands of wood the shaft is twisted from. Without one, one.
+  // One without it.
   optional uint32 strands = 3;
-  // How many times the strands turn round each other, from foot to top.
+  // Turns of the strands from foot to top.
   optional float twist = 4;
-  // How many knots bulge out along the shaft, none at zero.
   optional uint32 knots = 5;
-  // How many prongs curl up round the gem to hold it, none at zero.
   optional uint32 prongs = 6;
-  // How thick the shaft is, across.
+  // Across.
   optional float shaft = 7;
-  // How brightly the gem glows, from none at zero, past white into the
-  // bloom from about 1. Without one, 1.5.
+  // It blooms from about 1, and is 1.5 without one.
   optional float glow = 8;
-  // The colours, as 0xRRGGBBAA, of the wood, of the gem, and of the prongs.
   optional uint32 wood = 9;
   optional uint32 gem_color = 10;
   optional uint32 prong = 11;
 }
 
-// A potion's flask, turned round its middle: a round body full of the
-// liquid, a neck of glass and a cork. The colours are 0xRRGGBBAA.
+// As 0xRRGGBBAA.
 message Flask {
   optional uint32 liquid = 1;
   optional uint32 glass = 2;
   optional uint32 cork = 3;
 }
 
-// A bone with a knuckle of two knobs at each end of its shaft.
+// As 0xRRGGBBAA.
 message Bone {
-  // As 0xRRGGBBAA, with the knobs a shade darker.
   optional uint32 color = 1;
 }
 
-// A fishing rod's look, its wood and its cork grip as 0xRRGGBBAA, brown and
-// cork when left out.
+// As 0xRRGGBBAA.
 message Pole {
   optional uint32 wood = 1;
   optional uint32 cork = 2;
 }
 
-// A pet, as the client draws it after the player who wears it: a body from
-// the monsters file, on its rig, as tall as the height, in metres.
+// A body from the monsters file, with its height in meters.
 message Pet {
   string body = 1;
   float height = 2;
 }
 
-// How an item looks: the client's part.
 message Look {
   reserved 1;
   reserved "model";
-  // A sword, a polearm, an axe, a mace or a staff the client forges in code,
-  // for what's held in the hand.
   Sword sword = 8;
   Polearm polearm = 12;
   Axe axe = 13;
   Mace mace = 14;
   Staff staff = 15;
-  // A flask or a bone the client makes in code, for the bag's picture.
   Flask flask = 9;
   Bone bone = 10;
-  // In metres, from end to end.
+  // In meters, from end to end.
   float length = 2;
   // Where the hand holds it, as a share of its length from the bottom.
   float grip = 3;
-  // How far the hand raises it from pointing ahead, in degrees, or lowers
-  // it below zero. Without one, -20 for a sword, an axe or a mace, whose
-  // point leans a little down, 25 for a polearm, and 70 for a staff, which
-  // stands upright.
+  // In degrees up from ahead. By its kind without it, such as 70 for a staff.
   optional float raise = 16;
-  // A Font Awesome icon, by its code point, for the bag.
+  // A Font Awesome code point.
   uint32 icon = 4;
-  // As 0xRRGGBBAA, over a weapon's own colours and the icon's.
+  // As 0xRRGGBBAA, over the weapon's and the icon's own colors.
   optional uint32 tint = 5;
-  // What it looks like on a player who wears it: parts over the figure's
-  // body, which move with its bones.
+  // Drawn over the figure's body when it's worn.
   repeated figures.Part parts = 6;
-  // Worn, it's drawn in the colour of the player who wears it, which its
-  // white parts take on.
+  // Its white parts take on the color of the player who wears it.
   bool dyed = 7;
   Pole pole = 11;
   Pet pet = 17;
 }
 
-// An item is the parts it has: the server and the client each go by those,
-// and not by a type.
 message Item {
-  // From one, and an item keeps its id for good.
+  // From one, and kept for good.
   uint32 id = 1;
   string name = 2;
   Weapon weapon = 3;
   Look look = 4;
-  // How many go in one slot of a bag. Without one, one.
+  // How many go in one slot of a bag. One without it.
   uint32 stack = 5;
   Equip equip = 6;
   Use use = 7;
   repeated Roll rolls = 8;
-  // Fishes, as a rod.
   Rod rod = 9;
 }
 
-// One of an item, or a stack of them: the item, by its id, how many, and what
-// this one rolled.
 message Stack {
   uint32 item = 1;
-  // Without one, one.
+  // One without it.
   uint32 count = 2;
   repeated Modifier rolls = 3;
-  // One of an item that doesn't stack has a serial of its own, which no other
-  // has, so that a copy of it can be told from it. Zero for one that stacks.
+  // Unique to one of an item that doesn't stack, and zero for one that does.
   uint64 serial = 4;
 }
 
 message Items {
-  // What each new player held, before they had a bag. The kit has it now.
   reserved 1;
   reserved "starting_weapon";
   repeated Item items = 2;
-  // What each new player starts with: worn, if it's worn and the slot's free,
-  // and in their bag if not.
+  // Worn if the slot is free, and in the bag if not.
   repeated Stack starting = 3;
-  // The ids of items that are gone, which no item can take again, as players
-  // may still have them.
+  // Ids no item can take again, since players may still have them.
   repeated uint32 retired = 4;
 }

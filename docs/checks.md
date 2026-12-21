@@ -25,6 +25,11 @@ the same order. An editor that formats on save with clang-format or clangd reads
 | 4 | Other libraries and platforms, those in angle brackets first (`<imgui.h>`, `<raylib.h>`, `<openssl/ssl.h>`, `<jni.h>`), then those in quotes (`"absl/..."`, `"asio/..."`, `"gtest/..."`) |
 | 5 | The project's own, under `client/`, `server/`, `common/`, `gateway/` and `tools/` |
 
+A comment takes a line, or two where the reason needs it, and says what the code can't, such as why
+it does what it does or a unit. Tests have none, and their names say what they check. In headers the
+comments of public classes and functions start with `///`, which the [API reference](api/index.md)
+is made from.
+
 Statics and globals with a destructor live in `absl::NoDestructor`, which the guide asks for, since
 they aren't destroyed at exit while other threads may still read them. Clang's
 `-Wexit-time-destructors`, which clang-tidy turns on (`ExtraArgs` in `.clang-tidy`), finds a new one.

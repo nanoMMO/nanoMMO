@@ -10,23 +10,17 @@
 
 namespace nanommo {
 
-/// How many of the item are in the bag, in all its slots, and not worn, as a
-/// recipe takes from the bag alone.
+/// In the bag alone, since a recipe can't take what's worn.
 uint32_t HowMany(const protocol::Inventory& bag, uint32_t item);
 
-/// Whether a player of the level can start making the recipe, as the server
-/// would let them: it's of their level or below, and the bag has all it
-/// takes. The server checks for room, and for what's offered in a trade.
+/// The server also checks for room, and for what's offered in a trade.
 bool CanMake(const recipes::Recipe& recipe, const protocol::Inventory& bag,
              int level);
 
-/// How far what's being made has got, from 0 to 1, from how long it's been
-/// at, in milliseconds, of its recipe's seconds.
+/// From 0 to 1, with done in milliseconds.
 float MadeShare(const recipes::Recipe& recipe, uint32_t done);
 
-/// The recipes by profession, greyed above the player's level in it, in a
-/// window K toggles with what the picked one takes and makes and a button to
-/// make it. A bar over the hotbar fills as something's made, open or not.
+/// The recipes, on K, with a bar over the hotbar while something's made.
 class CraftWindow {
  public:
   explicit CraftWindow(const Content& content) : content_(content) {}
@@ -35,9 +29,6 @@ class CraftWindow {
   bool* mutable_visible() { return &visible_; }
   void Toggle() { visible_ = !visible_; }
 
-  /// Draws the bar, while the player's making something, and the window,
-  /// while it's open, with their bag and their experience in the professions.
-  /// Returns what they ask for, to start making a recipe or to stop.
   std::optional<protocol::CraftAction> Build(const protocol::Inventory& bag,
                                              const protocol::Quests& yours,
                                              const protocol::Crafting& making);

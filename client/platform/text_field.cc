@@ -24,8 +24,7 @@
 #endif
 
 #ifdef __EMSCRIPTEN__
-// The page's side, in web/library_nanommo.js. Ids go as ints, which is what
-// JavaScript's numbers hold of them.
+// In web/library_nanommo.js. A JavaScript number holds an id as an int.
 extern "C" {
 void nanommo_text_fields_begin();
 void nanommo_text_field(int id, float x, float y, float width, float height,
@@ -42,7 +41,6 @@ namespace nanommo {
 #ifdef __ANDROID__
 namespace {
 
-// The app's bar, and its place on the screen as it is now.
 TextBar& Bar() {
   static TextBar bar;
   return bar;
@@ -117,7 +115,7 @@ void ReadTextFields() {
     case TextBar::Keyboard::kStay:
       break;
   }
-  // While the bar is open the keys are its own, and otherwise the game's.
+  // While the bar is open the keys are its own.
   android::TypeWithKeys(Bar().open());
 #endif
   fields.Clear();
@@ -145,7 +143,7 @@ bool TextField(TextFields& fields, bool touch, const char* label,
                                     flags, callback, user_data);
   }
   const ImGuiID id = ImGui::GetID(label);
-  // What the bar has typed, cut to the field's length, as ImGui's would be.
+  // Cut to the field's length, as ImGui's would be.
   if (const std::optional<std::string> typed = fields.TakeText(id)) {
     const std::size_t length = std::min(typed->size(), text.size() - 1);
     std::copy_n(typed->begin(), length, text.begin());

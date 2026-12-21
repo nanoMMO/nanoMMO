@@ -8,7 +8,6 @@
 #include "gtest/gtest.h"
 
 namespace {
-
 nanommo::items::Item Item(uint32_t id, const std::string& name) {
   nanommo::items::Item item;
   item.set_id(id);
@@ -21,8 +20,6 @@ TEST(Messages, FillEachPlaceholderWithItsArg) {
   EXPECT_EQ(nanommo::Fill("$1 asks $0 in.", args),
             "Iron Wolves asks alice in.");
   EXPECT_EQ(nanommo::Fill("$$5 and $0", args), "$5 and alice");
-  // A placeholder without an arg comes out as nothing, and a $ before
-  // anything else is a $.
   EXPECT_EQ(nanommo::Fill("$0, $7 and $x$", args), "alice,  and $x$");
 }
 
@@ -35,16 +32,13 @@ TEST(Messages, AreTheirEnglishWithTheirArgs) {
   ASSERT_EQ(full.message.args_size(), 1);
   EXPECT_EQ(full.message.args(0).item(), 3);
   EXPECT_EQ(full.message.args(0).count(), 3);
-  // One of an item has its article, and its name alone has none.
   EXPECT_EQ(nanommo::Of(Item(3, "Bone"), 1).english, "a Bone");
   EXPECT_EQ(nanommo::Of(Item(6, "Ash Blade"), 1).english, "an Ash Blade");
   EXPECT_EQ(nanommo::Of(Item(6, "Ash Blade")).english, "Ash Blade");
-  // Trousers, shoes and boots come in pairs.
   EXPECT_EQ(nanommo::Of(Item(9, "Cloth Trousers"), 1).english,
             "a pair of Cloth Trousers");
   EXPECT_EQ(nanommo::Of(Item(9, "Cloth Trousers"), 2).english,
             "2 pairs of Cloth Trousers");
-  // A name stays as it is, and a number is a number.
   EXPECT_EQ(nanommo::Msg("$0 has $1.", nanommo::Name("alice"), 7).english,
             "alice has 7.");
 }
@@ -68,7 +62,6 @@ TEST(Messages, SayWhyInARefusal) {
   const nanommo::Sentence why = nanommo::SentenceOf(refused);
   EXPECT_EQ(why.message.text(), "Make room for $0.");
   EXPECT_EQ(why.english, "Make room for 2 Bones.");
-  // A status that isn't a refusal says what its message says.
   const nanommo::Sentence other =
       nanommo::SentenceOf(absl::InternalError("a grade that isn't a rank"));
   EXPECT_EQ(other.message.text(), "a grade that isn't a rank");

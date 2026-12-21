@@ -35,7 +35,6 @@ int GuiCursor() {
 }  // namespace
 
 void UpdateCursor(Pointing pointing) {
-  // A finger has no cursor.
   if (TouchScreen()) {
     return;
   }
@@ -47,7 +46,7 @@ void UpdateCursor(Pointing pointing) {
   } else if (pointing == Pointing::kMonster) {
     cursor = MOUSE_CURSOR_CROSSHAIR;
   }
-  // Each change asks the window system for a cursor, so only on a change.
+  // Each call asks the window system for a cursor.
   static int shown = -1;
   if (cursor != shown) {
     SetMouseCursor(cursor);

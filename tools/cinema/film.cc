@@ -16,22 +16,21 @@ namespace {
 
 // The server's first world, whose seed each land adds its own to.
 constexpr uint32_t kWorldSeed = 1;
-// The lens when no key says.
+// In degrees, when a key leaves it out.
 constexpr float kFov = 45.0f;
-// In metres a second, as the server's World moves players and monsters.
+// In meters a second, as World moves them.
 constexpr float kWalkSpeed = 1.8f;
 constexpr float kRunSpeed = 3.1f;
 
 float Smooth(float s) { return s * s * (3.0f - 2.0f * s); }
 
-// From linear, at 0, to smoothed in and out, at 1.
+// `ease` goes from 0, linear, to 1.
 float Eased(float s, float ease) {
   s = std::clamp(s, 0.0f, 1.0f);
   return s + ease * (Smooth(s) - s);
 }
 
-// Through b at 0 and c at 1, curving as a and d say, so that a camera passing
-// through several keys turns smoothly at each.
+// Goes through b at 0 and c at 1.
 Vector3 CatmullRom(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float u) {
   const float u2 = u * u;
   const float u3 = u2 * u;
@@ -56,7 +55,7 @@ Camera3D Lens(Vector3 eye, Vector3 look, float fov) {
 
 Camera3D Along(const google::protobuf::RepeatedPtrField<Key>& keys,
                float seconds, float ease, const Terrain& terrain) {
-  // Each key's eye, look and lens, with what a key leaves out carried on.
+  // What a key leaves out carries on from the one before.
   std::vector<Vector3> eyes, looks;
   std::vector<float> fovs, times;
   for (const Key& key : keys) {
@@ -73,8 +72,7 @@ Camera3D Along(const google::protobuf::RepeatedPtrField<Key>& keys,
   if (n == 1) {
     return Lens(eyes[0], looks[0], fovs[0]);
   }
-  // Eased over the whole path, so that it sets off and stops gently, rather
-  // than at each key.
+  // Eased over the whole path, and not at each key.
   const float first = times.front();
   const float span = std::max(times.back() - first, 1e-3f);
   const float t = first + span * Eased((seconds - first) / span, ease);
@@ -100,8 +98,6 @@ Camera3D Round(const Orbit& orbit, float share, const Terrain& terrain) {
   return Lens(eye, center, orbit.fov() > 0.0f ? orbit.fov() : kFov);
 }
 
-// Where someone is, which way they face, and whether they're on their way
-// somewhere, at a moment of the game, after the legs they started by then.
 struct Spot {
   Vector2 at;
   float yaw = 0.0f;
@@ -111,8 +107,7 @@ struct Spot {
 Spot Walked(const Point& start, float yaw,
             const google::protobuf::RepeatedPtrField<Leg>& legs, float game) {
   Spot spot{.at = {start.x(), start.z()}, .yaw = yaw};
-  // When they're free to set off on the next leg: once they've arrived from
-  // the one before.
+  // When they've arrived from the leg before.
   float free = -1e9f;
   for (const Leg& leg : legs) {
     const float off = std::max(leg.at(), free);
@@ -217,7 +212,6 @@ Vector3 Place(const Point& point, const Terrain& terrain) {
 
 namespace {
 
-// The shoulder camera's player, as the shot places them, or none.
 const Player* Watcher(const Shot& shot) {
   for (const Player& player : shot.players()) {
     if (player.id() == shot.shoulder().player()) {
@@ -236,7 +230,6 @@ Camera3D OverShoulder(const Shot& shot, float share, bool tall,
   const Vector3 look = Place(shoulder.look(), terrain);
   const Vector3 forward =
       Vector3Normalize({look.x - feet.x, 0.0f, look.z - feet.z});
-  // To their right, as they face what they watch.
   const Vector3 right = {-forward.z, 0.0f, forward.x};
   const float back = Lerp(shoulder.back(), shoulder.back_end(), share);
   const Vector3 eye = {feet.x - forward.x * back + right.x * shoulder.side(),
@@ -276,8 +269,7 @@ Stage::Stage(const Shot& shot, const Content& content)
                      .yaw = Radians(monster.yaw()),
                      .hits = std::max(monster.hits(), 1u)});
   }
-  // A pack spreads out like the seeds of a sunflower, each a golden angle
-  // round from the one before, and a little further out.
+  // Like the seeds of a sunflower, a golden angle apart.
   constexpr float kGolden = 2.39996f;
   for (const Pack& pack : shot.packs()) {
     for (uint32_t i = 0; i < pack.count(); ++i) {
@@ -291,7 +283,6 @@ Stage::Stage(const Shot& shot, const Content& content)
       monster.set_face(pack.face());
       monster.set_yaw(pack.yaw());
       monster.set_charge(pack.charge());
-      // Not all at once: each a little after the one inside it.
       monster.set_charge_at(pack.charge_at() + 0.04f * static_cast<float>(i));
       monster.set_hits(pack.hits());
       monster.set_level(pack.level());
@@ -345,7 +336,6 @@ void Stage::Land(int player, const Cast& cast, float game) {
   const auto alive = [](const Foe& foe) { return !foe.fallen; };
   std::vector<Foe*> hit;
   if (blow.all) {
-    // Facing the target, if there's one, for a skill that hits a slice.
     float facing = Radians(who.yaw());
     for (const Foe& foe : foes_) {
       if (foe.spec.id() == cast.target()) {
@@ -364,8 +354,7 @@ void Stage::Land(int player, const Cast& cast, float game) {
       }
     }
   } else {
-    // The target, or else the nearest in reach, with a little to spare, as a
-    // film's monsters don't stand where the server would let them.
+    // A meter to spare, as a film's monsters don't stand as the server's do.
     Foe* target = nullptr;
     Foe* nearest = nullptr;
     float best = blow.reach + 1.0f;
@@ -398,7 +387,6 @@ void Stage::Land(int player, const Cast& cast, float game) {
 }
 
 void Stage::Step(float from, float to) {
-  // The blows that land in the step.
   for (int p = 0; p < shot_.players_size(); ++p) {
     const Player& who = shot_.players(p);
     for (const Cast& cast : who.casts()) {
@@ -457,7 +445,7 @@ void Stage::Step(float from, float to) {
       }
     }
   }
-  // Those standing don't stand in each other.
+  // Keeps those standing out of each other.
   constexpr float kApart = 0.75f;
   for (size_t i = 0; i < foes_.size(); ++i) {
     for (size_t j = i + 1; j < foes_.size(); ++j) {
@@ -479,7 +467,7 @@ void Stage::Step(float from, float to) {
 }
 
 protocol::World Stage::At(float game) {
-  // In small steps, so that charges stop in reach and blows land in order.
+  // In small steps, for blows to land in order.
   constexpr float kStep = 1.0f / 120.0f;
   while (now_ < game) {
     const float to = std::min(game, now_ + kStep);
@@ -519,13 +507,11 @@ protocol::World Stage::At(float game) {
     if (spot.motion == protocol::MOTION_IDLE && who.face() != 0) {
       facing(who.face());
     }
-    // Whom the camera watches over, watching what it looks at.
     if (spot.motion == protocol::MOTION_IDLE && shot_.has_shoulder() &&
         shot_.shoulder().player() == who.id()) {
       const Point& look = shot_.shoulder().look();
       spot.yaw = std::atan2(look.x() - spot.at.x, look.z() - spot.at.y);
     }
-    // The last skill they started, while it lasts.
     uint32_t casts = 0;
     for (const Cast& cast : who.casts()) {
       if (cast.at() > game) {

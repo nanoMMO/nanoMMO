@@ -55,17 +55,13 @@ constexpr ImVec4 kNearby{1.0f, 1.0f, 1.0f, 1.0f};
 constexpr ImVec4 kEmote{0.62f, 0.62f, 0.62f, 1.0f};
 constexpr ImVec4 kTime{0.5f, 0.5f, 0.5f, 1.0f};
 
-// The tabs' names, in the order of ChatTab.
 constexpr std::array<const char*, kChatTabs> kTabNames = {
     N_("All"), N_("Guild"), N_("Whispers"), N_("Server")};
 
-// Where the text of a line has the item it links, which each reader names in
-// their own language, and the place it marks.
+// Where a line has the item it links, and the place it marks.
 constexpr std::string_view kLinkMark = "[]";
 constexpr std::string_view kPlaceMark = "{}";
 
-// What /help lists, which stays under the chat's lines until the next line
-// is said, and for a game master, their commands under a heading of their own.
 constexpr std::array<const char*, 16> kHelp = {
     N_("/design opens a window to design a skill of your own."),
     N_("/s and a line says it to the players nearby."),
@@ -110,8 +106,6 @@ constexpr std::array<const char*, 16> kGameMasterHelp = {
     N_("/unban and a name lets that player's account in again."),
 };
 
-// The commands Tab finishes after a slash, with the emotes, and the game
-// masters' for one of them.
 constexpr std::array<std::string_view, 14> kCommands = {
     "/design", "/s",      "/roll",  "/g",   "/w",      "/r",    "/trade",
     "/duel",   "/invite", "/leave", "/war", "/report", "/help", "/loc"};
@@ -120,8 +114,6 @@ constexpr std::array<std::string_view, 16> kGameMasterCommands = {
     "/time", "/weather", "/wind", "/give",      "/gold",       "/learn",
     "/kick", "/mute",    "/ban",  "/unban"};
 
-// The name after a command that takes a name alone, such as /kick, or
-// std::nullopt for another line.
 std::optional<std::string> NameAfter(std::string_view typed,
                                      std::string_view command) {
   const std::vector<std::string_view> parts =
@@ -136,8 +128,6 @@ bool Same(const protocol::Chat& a, const protocol::Chat& b) {
   return a.SerializeAsString() == b.SerializeAsString();
 }
 
-// Who said the line: a player, by the name they gave, or an NPC, by its kind,
-// in the language in use.
 std::string SpeakerOf(const protocol::Chat& line, const Content& content) {
   if (line.npc() == 0) {
     return line.name();
@@ -152,15 +142,12 @@ const items::Item* FindItem(const ItemTable& items, uint32_t id) {
   return found != items.by_id.end() ? &found->second : nullptr;
 }
 
-// The name of the item in brackets, as a line shows its link.
 std::string Bracketed(const ItemTable& items, const items::Stack& stack) {
   const items::Item* item = FindItem(items, stack.item());
   return absl::StrCat("[", item != nullptr ? NameOf(*item) : Tr("something"),
                       "]");
 }
 
-// The colour of the rarity of the stack, which its link draws in, cream for a
-// common one as plain text is, then green, blue and purple.
 ImU32 RarityColor(const ItemTable& items, const items::Stack& stack) {
   const items::Item* item = FindItem(items, stack.item());
   if (item == nullptr) {
@@ -179,9 +166,6 @@ ImU32 RarityColor(const ItemTable& items, const items::Stack& stack) {
   return colors::kPaper;
 }
 
-// Draws a piece of a line after the one before it on the row, a space apart or
-// touching it, or at the start of the next row when it would go past the
-// right edge.
 void Piece(std::string_view piece, bool spaced) {
   ImGui::SameLine(0.0f, spaced ? ImGui::CalcTextSize(" ").x : 0.0f);
   const std::string text(piece);
@@ -191,7 +175,6 @@ void Piece(std::string_view piece, bool spaced) {
   ImGui::TextUnformatted(text.c_str());
 }
 
-// Draws the words of the text as pieces, wrapping as TextWrapped does.
 void Words(std::string_view text, bool spaced) {
   for (std::string_view word : absl::StrSplit(text, ' ', absl::SkipEmpty())) {
     Piece(word, spaced);
@@ -199,12 +182,7 @@ void Words(std::string_view text, bool spaced) {
   }
 }
 
-// Draws the text of a line after its speaker, with the link to the item where
-// the text has [], or at its end when it has none, in brackets in the colour
-// of its rarity, which shows the tooltip of the bag while the mouse is over it,
-// and the place it marks where it has {}, likewise, in sky blue, which a click
-// pins on the map. The words go one at a time, which keeps the names whole and
-// in their places among them. Returns the mark when it was clicked.
+// Returns the mark when it was clicked.
 std::optional<protocol::Mark> DrawLinked(std::string_view text,
                                          const protocol::Chat& line,
                                          const ItemTable& items) {
@@ -322,7 +300,7 @@ std::optional<uint32_t> RollLine(std::string_view typed) {
           absl::StripAsciiWhitespace(typed.substr(kCommand.size())), &most)) {
     return std::nullopt;
   }
-  // Zero is no roll, so the server hears a one, which it refuses.
+  // Zero is no roll, and the server gets a one, which it refuses.
   return std::max(most, 1u);
 }
 
@@ -755,7 +733,6 @@ std::string Completed(std::string_view typed,
   if (found.empty()) {
     return std::string(typed);
   }
-  // As far as they agree, which is all of the one there is.
   std::size_t agree = found.front().size();
   for (const std::string_view other : found) {
     std::size_t same = 0;
@@ -862,7 +839,6 @@ bool InTab(const protocol::Chat& line, ChatTab tab, bool events) {
     case ChatTab::kWhispers:
       return line.channel() == protocol::CHANNEL_WHISPER;
     case ChatTab::kServer:
-      // A server's sentence, but for what a player nearby does.
       return line.name().empty() && line.npc() == 0 &&
              line.channel() != protocol::CHANNEL_NEARBY;
   }
@@ -899,7 +875,6 @@ void ChatWindow::Restore(Vector2 points) {
 }
 
 void ChatWindow::Tabs(const std::deque<protocol::Chat>& lines) {
-  // In the row of the close button, from the left, as far as it.
   const ImVec2 corner = ImGui::GetWindowPos();
   const float padding = ImGui::GetStyle().WindowPadding.x;
   const float row = ImGui::GetFrameHeight();
@@ -921,7 +896,6 @@ void ChatWindow::Tabs(const std::deque<protocol::Chat>& lines) {
   }
   for (int index = 0; index < kChatTabs; ++index) {
     const ChatTab tab = static_cast<ChatTab>(index);
-    // How many came since it was shown, from the newest back.
     std::size_t unread = 0;
     if (tab != tab_) {
       const std::optional<protocol::Chat>& seen = tab_seen_[index];
@@ -960,8 +934,7 @@ void ChatWindow::Tabs(const std::deque<protocol::Chat>& lines) {
 std::size_t ChatWindow::Unread(const std::deque<protocol::Chat>& lines,
                                const std::optional<protocol::Chat>& seen,
                                bool events) {
-  // From the newest back to the one seen, or through them all, when that one
-  // has gone off the top.
+  // The one last seen may have gone off the top.
   std::size_t unread = 0;
   for (const protocol::Chat& line : std::views::reverse(lines)) {
     if (seen && Same(line, *seen)) {
@@ -983,20 +956,14 @@ void ChatWindow::DrawLine(const protocol::Chat& line, const Content& content) {
             .c_str());
     ImGui::SameLine();
   }
-  // A server's sentence is translated as it's shown, as the rest is, and
-  // what a player said is as they said it.
   const std::string text =
       line.has_message() ? Translated(line.message(), content) : line.text();
-  // What a player nearby does, such as "Arthur waves.", is grey, with their
-  // name in it.
   if (line.channel() == protocol::CHANNEL_NEARBY && line.name().empty()) {
     ImGui::PushStyleColor(ImGuiCol_Text, kEmote);
     ImGui::TextWrapped("%s", text.c_str());
     ImGui::PopStyleColor();
     return;
   }
-  // The guild's news from the server, such as who came online, is green
-  // under the guild's mark, without a speaker.
   if (line.channel() == protocol::CHANNEL_GUILD && line.name().empty() &&
       line.npc() == 0) {
     ImGui::PushStyleColor(ImGuiCol_Text, kGuild);
@@ -1008,8 +975,6 @@ void ChatWindow::DrawLine(const protocol::Chat& line, const Content& content) {
     ImGui::PopStyleColor();
     return;
   }
-  // The guild's lines are green, all of them, so they stand apart, while
-  // whispers are pink and lines said nearby white.
   const bool guild = line.channel() == protocol::CHANNEL_GUILD;
   const bool whisper = line.channel() == protocol::CHANNEL_WHISPER;
   const bool nearby = line.channel() == protocol::CHANNEL_NEARBY;
@@ -1032,8 +997,6 @@ void ChatWindow::DrawLine(const protocol::Chat& line, const Content& content) {
     ImGui::TextColored(kName, "%s:", speaker.c_str());
   }
   ImGui::PopFont();
-  // A click on a player's name, or a long press on a touch screen, opens a
-  // menu of what to do with them.
   const std::string& who =
       whisper && !line.to().empty() ? line.to() : line.name();
   if (line.npc() == 0 && !who.empty() && who != you_ &&
@@ -1073,8 +1036,7 @@ std::optional<std::string> ChatWindow::Build(
       break;
     }
   }
-  // The lines since the last frame with the player's name in them chime, and
-  // mark the tabs out of view they show in. The first frame's are older.
+  // The lines of the first frame are older, and don't chime.
   for (const protocol::Chat& line : std::views::reverse(lines)) {
     if (!listening_ || (heard_ && Same(line, *heard_))) {
       break;
@@ -1097,10 +1059,7 @@ std::optional<std::string> ChatWindow::Build(
   const bool enter = !ImGui::GetIO().WantTextInput &&
                      ImGui::IsKeyPressed(ImGuiKey_Enter, false);
   if (!open_) {
-    // A button in the corner, with how many lines are new on it.
     const float radius = Ui(kButton);
-    // Room round the button, as far out as it stays in the corner, and above
-    // and to the right of it for the count of new lines.
     const float room = Ui(kRim);
     ImGui::SetNextWindowPos({button.min.x, button.min.y}, ImGuiCond_Always);
     ImGui::SetNextWindowSize(
@@ -1157,15 +1116,12 @@ std::optional<std::string> ChatWindow::Build(
                                                    ? ImGuiCond_Always
                                                    : ImGuiCond_Appearing);
   ImGui::SetNextWindowSizeConstraints(least, {least.x * 2.5f, least.y * 2.5f});
-  // Quieter while nobody's using it, so that it doesn't hide the world.
   const bool using_it =
       ImGui::GetIO().WantTextInput ||
       ImGui::IsMouseHoveringRect({place.min.x, place.min.y},
                                  {place.max.x, place.max.y}, false);
-  // Space presses the widget that ImGui's keyboard navigation is on, which
-  // would open the field again after each line.
+  // Without NoNavInputs, Space would open the field again after each line.
   bool open = true;
-  // Untitled, as its tabs take the title's row, beside the close button.
   BeginPanel("##Chat", &open,
              ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoNavInputs |
                  ImGuiWindowFlags_NoFocusOnAppearing |
@@ -1178,12 +1134,9 @@ std::optional<std::string> ChatWindow::Build(
 
   Tabs(lines);
   ImGui::BeginChild("Lines", {0.0f, -ImGui::GetFrameHeightWithSpacing()});
-  // A line with the player's name in it lights up, behind its text.
   ImDrawList* lines_draw = ImGui::GetWindowDrawList();
   lines_draw->ChannelsSplit(2);
   lines_draw->ChannelsSetCurrent(1);
-  // The lines said before the player logged in, faded, under a rule that
-  // says so, and a plain rule after them.
   bool earlier = false;
   for (const protocol::Chat& line : lines) {
     if (!InTab(line, tab_, events_)) {
@@ -1232,7 +1185,6 @@ std::optional<std::string> ChatWindow::Build(
     ImGui::PopStyleColor();
   }
   NameMenu();
-  // Follow the newest line, unless the player has scrolled up to read.
   if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY()) {
     ImGui::SetScrollHereY(1.0f);
   }
@@ -1309,7 +1261,6 @@ void ChatWindow::Link(items::Stack stack, const ItemTable& items) {
   }
   const std::string name = Bracketed(items, stack);
   typed += name;
-  // The field can't take it once it's full.
   if (typed.size() > kMaxChatLength) {
     return;
   }
@@ -1324,7 +1275,6 @@ void ChatWindow::Link(items::Stack stack, const ItemTable& items) {
 
 void ChatWindow::Mark(const protocol::Mark& here) {
   std::string typed = typing_.data();
-  // The one before, when there's one, goes, as a line marks one place.
   if (!mark_name_.empty()) {
     if (const std::size_t at = typed.find(mark_name_);
         at != std::string::npos) {

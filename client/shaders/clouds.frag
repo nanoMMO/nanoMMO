@@ -1,6 +1,5 @@
 #version 330
-// Lit by the sun face by face, from the faces' own slopes, as everything else
-// in the world is low-poly too, and fading into the horizon far away.
+// Lit face by face, as the rest of the world is low-poly too.
 
 in vec3 world;
 uniform vec3 eye;
@@ -12,8 +11,7 @@ uniform float fadeFar;
 out vec4 pixel;
 
 void main() {
-  // A face too small for a pixel has no slope to speak of, and normalizing
-  // nothing gives NaN, which the bloom would spread over the whole picture.
+  // A face too small for a pixel gives NaN, which the bloom would spread.
   vec3 across = cross(dFdx(world), dFdy(world));
   float size = length(across);
   vec3 normal = size > 1e-10 ? across / size : vec3(0.0, 1.0, 0.0);

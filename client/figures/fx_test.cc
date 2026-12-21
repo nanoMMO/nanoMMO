@@ -11,7 +11,6 @@
 #include "common/content/skills.h"
 
 TEST(Fx, LastUntilTheSkillsFxAreOver) {
-  // The fx load a shader, which needs a window.
   const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
       nanommo::Window::Create("test", 64, 64,
                               nanommo::Window::Visibility::kHidden);
@@ -33,7 +32,6 @@ TEST(Fx, LastUntilTheSkillsFxAreOver) {
   fx.Update({player}, 0.0f);
   EXPECT_EQ(fx.casts(), 1u);
 
-  // The skill's over after half a second, and its glow a second in.
   player.to = nanommo::protocol::MOTION_IDLE;
   player.to_skill = 0;
   fx.Update({player}, 0.6f);

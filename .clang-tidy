@@ -1,10 +1,5 @@
-# google-* are the checks of Google's C++ style guide that clang-format and
-# cpplint leave, such as explicit constructors and C++ casts.
-#
-# optin.cplusplus.VirtualCall is off: it finds asio's resolver calling its own
-# shutdown() in its destructor, which is defined behaviour, through GCC 15's
-# destroy_at. A call to a pure virtual one, the real bug, is still found, by
-# cplusplus.PureVirtualCall.
+# VirtualCall is off, as it finds asio's resolver calling its own shutdown() in its destructor.
+# PureVirtualCall still finds the real bug.
 Checks: >
   -*,
   bugprone-*,
@@ -24,8 +19,7 @@ Checks: >
 CheckOptions:
   performance-no-automatic-move.AllowedTypes: '::absl::Status'
   bugprone-unused-return-value.CheckedReturnTypes: '::std::expected'
-# A static or global with a destructor, which the style guide asks to be one
-# that isn't destroyed, such as an absl::NoDestructor.
+# The style guide wants statics that aren't destroyed, such as an absl::NoDestructor.
 ExtraArgs: ['-Wexit-time-destructors']
 WarningsAsErrors: '*'
 HeaderFilterRegex: '/(server|gateway|client|common/protocol|common/content|common/terrain|tools/bot|tools/fuzz)/[a-z_]+\.h$'

@@ -18,7 +18,7 @@ namespace nanommo {
 
 namespace {
 
-// The bar's size, in points at a scale of one, when there's room for it.
+// In points, at a scale of one.
 constexpr float kWidth = 520.0f;
 constexpr float kHeight = 18.0f;
 
@@ -36,8 +36,6 @@ const Figure* ShownBoss(const std::vector<Figure>& figures, uint32_t target) {
     if (figure.id == target) {
       return &figure;
     }
-    // A boss at full health isn't in a fight yet, so it gets no bar unless
-    // picked.
     if (you == figures.end() || figure.health >= figure.max_health) {
       continue;
     }
@@ -69,8 +67,6 @@ void DrawBossBar(const Figure& boss, const MonsterTable& monsters,
   DrawBar(draw, min, max, share, colors::kHealth, colors::kHealthDark,
           health.c_str());
 
-  // Where each phase after the first starts, so that everyone can see the
-  // next coming.
   int phases = static_cast<int>(boss.phase);
   if (const auto kind = monsters.kinds.find(boss.kind);
       kind != monsters.kinds.end()) {

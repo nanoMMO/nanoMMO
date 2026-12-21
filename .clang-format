@@ -1,14 +1,8 @@
 BasedOnStyle: Google
-# The style guide's order of includes, in blocks: the file's own header, C
-# system headers, the C++ standard library, other libraries' headers, and the
-# project's own. Google's preset takes a library's <name.h> for a C system
-# header and puts absl's headers among the project's, so these name them. In
-# the libraries' block the ones in angle brackets come first, as cpplint's
-# includeorder=standardcfirst (CPPLINT.cfg) checks.
+# Google's preset takes a library's <name.h> for a C system header, and these name the libraries.
+# cpplint's includeorder in CPPLINT.cfg checks the same order.
 IncludeBlocks: Regroup
 IncludeCategories:
-  # Libraries and platforms whose headers come in angle brackets, as a C
-  # system header's do.
   - Regex: '^<(raylib|raymath|rlgl|rlImGui|imgui|imgui_internal|httplib|sodium|mysql|mysqld_error|errmsg|meshoptimizer|hiredis|android_native_app_glue|jni|emscripten|windows|winsock2)\.h>$'
     Priority: 3
     SortPriority: 3
@@ -21,10 +15,8 @@ IncludeCategories:
     Priority: 1
   - Regex: '^<.*'
     Priority: 2
-  # The project's own folders.
   - Regex: '^"(client|server|common|gateway|tools)/'
     Priority: 5
-  # Other libraries' headers in quotes, such as absl's.
   - Regex: '.*'
     Priority: 3
     SortPriority: 4

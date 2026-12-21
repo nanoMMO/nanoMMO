@@ -1,11 +1,7 @@
 # proto-file: common/content/world.proto
 # proto-message: nanommo.world.World
 
-# The kinds of trees, which towns plant and islands grow wild by their names.
-# A broad-leaved tree grows from the seed of where it stands, in the look of
-# a low-poly autumn tree, and a fir in tiers of boughs that narrow to its
-# top. A wild one's numbers are for a tree of the usual size, which its own
-# size multiplies.
+# For a tree of the usual size, which each tree's own size multiplies.
 species {
   name: "broadleaf"
   broadleaf { height: 5 }
@@ -19,8 +15,6 @@ species {
   }
 }
 
-# What buildings and trees wear by their names, a star on a top, strings of
-# lights and baubles on a fir's boughs, and presents round a foot.
 decorations {
   name: "gold star"
   star { color: 0xF2C94CFF size: 0.5 }
@@ -45,12 +39,9 @@ decorations {
   }
 }
 
-# What each land has where its own entry below is silent. A part that a land
-# gives, such as its own trees or rocks, takes the place of the default's
-# whole. Lengths and heights are in metres, and shares go from 0 to 1.
+# A part that a land gives takes the place of all of the default's.
 defaults {
-  # Players wade into the sea up to their knees, and no tree grows within
-  # 16 m of the middle, where they start.
+  # No tree grows within the clearing, where players start.
   wading: 0.4
   clearing: 16
   clearing_fade: 24
@@ -66,9 +57,6 @@ defaults {
     beach_top: 1.5
   }
   causeway { width: 6 height: 1.2 }
-  # Most trees are from 1.15 to 1.85 times a tree of the usual size, 8 in a
-  # hundred grow tall, from 2.1 to 2.9 times, and one in a hundred grows into
-  # a giant, from 3.5 to 6 times, with room round its trunk.
   trees {
     tall: 0.08
     giants: 0.01
@@ -78,12 +66,7 @@ defaults {
     lowest: 1
     highest: 11
   }
-  # Broad-leaved trees grow wild, unless a land says which species do.
   wild { species: "broadleaf" weight: 1 }
-  # A rock in a square 4 m wide now and then, starting 8 m past the clearing
-  # or the town's wall, and boulders from 14 m past it. They lie more where
-  # the ground is steep, high or by the sea, and one in ten is a boulder, more
-  # on rocky ground.
   rocks {
     spacing: 4
     out: 8
@@ -98,16 +81,11 @@ defaults {
   }
 }
 
-# Green, with bays and headlands, a river from coast to coast bent round the
-# town, skerries off its coast and an islet at the end of a causeway, a lake
-# near the middle, an old wood of tall trees across from it, and a town round
-# the middle.
+# A river, a lake, an old wood and a town round the middle.
 lands {
   name: "Meadows"
   seed: 0
   biome: "meadows"
-  # Ten metres north of the middle to the Ashlands, and twelve east to the
-  # Crypt.
   gates { to: "Ashlands" x: 0 z: -10 }
   gates { to: "Crypt" x: 12 z: 0 }
   islet: 80
@@ -136,18 +114,9 @@ lands {
     route { x: 38 z: 150 }
     route { x: 44 z: 235 }
   }
-  # Twenty-six metres across, 52 m out, past the town's wall, from a beach just
-  # over the water to a bed nearly three metres under it. Low ground near the
-  # middle is lifted out of the water to grass.
   lake { across: 26 out: 52 beach: 0.6 bed: -2.8 dry: 0.7 }
-  # A stream off a hill on the river's west bank, which falls ten metres east
-  # into a pool that runs into the river.
+  # A stream off the river's west bank, into a pool that runs into the river.
   falls { x: -33 z: -117 facing: 90 height: 10 width: 4 pool: 10 }
-  # Across the middle from the lake, where a third of the trees grow tall and
-  # four in a hundred into giants, while the rest of the land's trees keep to
-  # the common size.
-  # A fir grows wild among each six broad-leaved trees, and in the old wood
-  # three firs among each two broad-leaved trees.
   old_wood {
     across: 120 out: 95 tall: 0.35 giants: 0.04
     wild { species: "fir" weight: 3 }
@@ -155,14 +124,8 @@ lands {
   }
   wild { species: "broadleaf" weight: 6 }
   wild { species: "fir" weight: 1 }
-  # No tree grows inside the town, which reaches 33 m out where its wall
-  # bulges furthest.
+  # No tree grows inside the town, which reaches 33 m out where its wall bulges.
   clearing: 33
-  # A palisade about 28 m out, bulging a little under a fifth further out or
-  # in, on a bank from half a metre to over a metre and a half tall, with a
-  # way in 6 m wide at each of the quarters. Its logs stand in fours, 36 cm
-  # apart, leaning out and fanning a little, from 2.5 to 3.1 m tall. Four
-  # campfires burn inside.
   town {
     radius: 28
     bulge: 0.18
@@ -180,15 +143,7 @@ lands {
     campfires { x: -15.5 z: 2.25 }
     campfires { x: 12.75 z: -9.5 }
     campfires { x: -8 z: -17 }
-    # A village round the square, clear of the four ways in, the gates and
-    # where the NPCs stand. A well by the square, a market stall and a flag,
-    # three houses, two of timber, one of them of two storeys, and one of
-    # stone with a hipped roof, and a watchtower by the wall at the north-east
-    # and at the north-west, one roofed and one open, with merlons round its
-    # top, the roofed one wearing a gold star bigger than the fir's. Each
-    # building faces the square, in degrees clockwise from north.
-    # A fir stands in the square, by the middle where players start,
-    # between the ways south and east, decked out for Christmas.
+    # Clear of the ways in, the gates and the NPCs.
     buildings {
       x: 3.25 z: 3.25
       tree { species: "fir" }
@@ -253,7 +208,6 @@ lands {
       tower { radius: 1.5 height: 6 roof: 0 merlons: 9 pennant: 0x9E2E2EFF }
     }
   }
-  # Grey, with moss on their tops and earth at their feet.
   stones {
     color: 0x807870FF
     top: 0x547634FF
@@ -264,8 +218,6 @@ lands {
 }
 
 # --8<-- [start:ashlands]
-# Ragged, and ridged, under a volcano with a crater of lava, where players
-# can't wade.
 lands {
   name: "Ashlands"
   seed: 1000
@@ -275,11 +227,8 @@ lands {
   coast { warp: 90 }
   ridges: 9
   volcano { x: 70 z: -120 height: 42 crater: 24 }
-  # Lava that wells up on the volcano's flank, 40 m out from its middle, and
-  # falls twelve metres towards the land's middle.
+  # On the volcano's flank, 40 m out from its middle.
   falls { x: 50 z: -85.4 facing: 210 height: 12 width: 4 pool: 10 }
-  # Black glass, glossy where a face looks up, and red at the foot, over the
-  # heat underneath.
   stones {
     color: 0x1E1B1EFF
     top: 0x4A4A5AFF
@@ -290,8 +239,6 @@ lands {
 }
 # --8<-- [end:ashlands]
 
-# Long, and in steps, like the tiers of something built long ago, in an ooze
-# that players can't wade into.
 lands {
   name: "Crypt"
   seed: 2000
@@ -301,11 +248,8 @@ lands {
   wading: 0
   coast { warp: 30 stretch: 1.6 }
   terraces: 4
-  # Firs alone grow wild on its terraces, which its biome darkens.
   wild { species: "fir" weight: 1 }
-  # Ooze that runs off the edge of a terrace and falls eight metres.
   falls { x: -61 z: -90 facing: 135 height: 8 width: 3 pool: 8 }
-  # Cold, with a pale lichen.
   stones {
     color: 0x686270FF
     top: 0x788C7EFF
@@ -315,22 +259,17 @@ lands {
   }
 }
 
-# A field 56 m out from the middle, with room for three bases round it, and no
-# gate, in a ring of hills 120 m out.
 lands {
   name: "Campus Martius"
   seed: 3000
-  # Without gates, as players come in at their faction's base, from its
-  # herald.
+  # Without gates, since players come in from their faction's herald.
   battle: true
-  # Hidden in the lobbies and on the field, where it would give away the
-  # other side.
+  # It would give the other side away.
   minimap: false
   biome: "campus"
   clearing: 56
   coast { warp: 25 }
   ring: 120
-  # Warm and dusty, with a dry lichen.
   stones {
     color: 0x8E765EFF
     top: 0xA8A068FF
@@ -340,13 +279,8 @@ lands {
   }
 }
 
-# The biomes, which the lands name: their skies by day, dawn, dusk and night,
-# the colours of their ground, sea and trees, how they sound and the weather
-# they get. A climate is what the client does with a biome's weather, which is
-# code, so a new biome picks one of those the client knows.
+# A climate is code in the client, which a new biome picks from.
 
-# Green under a blue sky, with a turquoise sea, rain and storms, and birds by
-# day and crickets and owls by night.
 biomes {
   name: "meadows"
   climate: CLIMATE_TEMPERATE
@@ -405,18 +339,12 @@ biomes {
   rock: 0x807870FF
   snow: 0xEEF0F5FF
   trees: 0xFFFFFFFF
-  # A rim of light round figures and trees, a soft, wide bloom, and a thin
-  # haze over the low ground.
   glow { rim: 0.45 bloom: 0.3 soft_bloom: 0.3 bloom_reach: 1.4 haze: 0.3 haze_height: 3 }
   flakes { shape: LEAF colors: [0x7FA83EFF, 0xA8B848FF, 0xC9963AFF] edge: 0xFFD98AFF count: 36 size: 0.07 }
-  # A warm grade by day and a cool blue one at night.
   grade { lift: [0.012, 0.008, 0] gain: [1.02, 1, 0.97] }
   night_grade { lift: [0, 0.01, 0.035] gamma: [0.96, 1, 1.05] gain: [0.9, 0.97, 1.08] }
-  # Pollen drifting in the sun.
   motes { colors: [0xFFF2A8FF, 0xF4E890FF, 0xFFFFE0FF] count: 140 size: 0.05 rise: 0.04 wander: 0.7 glow: 0.15 shine: 1.6 }
-  # A sun with a soft ring and slow rays, and a moon with grey seas.
   discs { swell: 2 rays: 12 ray_glow: 0.05 patches: 0.45 }
-  # Clear and turquoise over the sand, and deep blue further out.
   sea {
     deep: 0x144682F0
     shallow: 0x238CA096
@@ -442,8 +370,6 @@ biomes {
 }
 
 # --8<-- [start:ashlands-biome]
-# Ash and charred trees round a sea of lava, under a red sun in the smoke and
-# clouds of ash.
 biomes {
   name: "ashlands"
   climate: CLIMATE_VOLCANIC
@@ -502,18 +428,12 @@ biomes {
   rock: 0x544A48FF
   snow: 0xC45428FF
   trees: 0x3A2E2AFF
-  # Smoke that lies thick in the hollows, and the lava's glow spreading wide.
   glow { rim: 0.45 bloom: 0.35 soft_bloom: 0.2 bloom_reach: 1.6 haze: 0.5 haze_height: 4 }
   flakes { shape: ASH colors: [0x3A3432FF, 0x5A504CFF, 0x8C8078FF] edge: 0xFF7A2EFF count: 60 size: 0.045 }
-  # Warm shadows, a little cooler at night.
   grade { lift: [0.04, 0.012, 0] gain: [1.04, 0.97, 0.9] }
   night_grade { lift: [0.025, 0.006, 0.012] gain: [0.97, 0.93, 0.96] }
-  # Sparks rising off the lava.
   motes { colors: [0xFFB040FF, 0xFF7A2EFF, 0xFFD080FF] count: 110 size: 0.05 rise: 0.6 wander: 0.4 glow: 2.4 }
-  # A big red sun that swells further as it sinks, reddening the smoke round
-  # it, and a dim moon.
   discs { swell: 2.4 sun_low: [4, 0.6, 0.2] sky_glow: 1.5 patches: 0.3 }
-  # Lava, thick and slow, which cools to a crust at the shore.
   sea {
     deep: 0xFF821EFF
     shallow: 0xBE3C14FF
@@ -522,8 +442,6 @@ biomes {
     wavelength: 12
     pace: 0.25
     emission: 0.35
-    # Dark plates of crust drifting on it, with seams of molten rock between
-    # them that glow past white, bubbles that burst, and heat that shimmers.
     crust {
       color: 0x2A1C18FF
       size: 3.5
@@ -546,8 +464,7 @@ biomes {
 }
 # --8<-- [end:ashlands-biome]
 
-# Grey stone round a glowing green ooze, at night with a pale moon, which has
-# no days, its stars out all the time when the mist lets them.
+# Its day is a night with a pale moon.
 biomes {
   name: "crypt"
   climate: CLIMATE_UNDERGROUND
@@ -570,16 +487,11 @@ biomes {
   rock: 0x686270FF
   snow: 0x9692A0FF
   trees: 0x464050FF
-  # A cold mist along the floor.
   glow { rim: 0.3 bloom: 0.3 soft_bloom: 0.25 bloom_reach: 1.3 haze: 0.55 haze_height: 2 }
   flakes { shape: DUST colors: [0x8E8A9CB0, 0x6E6A7AB0] edge: 0x96F0BEFF count: 44 size: 0.08 }
-  # Cold shadows.
   grade { lift: [0, 0.01, 0.04] gamma: [1, 1, 1.03] gain: [0.94, 1, 1.06] }
-  # Dust hanging in the still air.
   motes { colors: [0xC8C4D8FF, 0xA8B8B0FF] count: 120 size: 0.04 rise: -0.03 wander: 0.35 glow: 0.3 shine: 0.6 }
-  # Its disc is a pale moon, whose face has dark patches.
   discs { moon: true patches: 0.5 }
-  # A glowing green ooze.
   sea {
     deep: 0x28C896FF
     shallow: 0x1E785AFF
@@ -589,8 +501,6 @@ biomes {
     pace: 0.4
     glint: 0.3
     emission: 0.3
-    # A green scum in smaller plates, drifting slower, and a bubble now and
-    # then, without the heat.
     crust {
       color: 0x1C3428E0
       size: 2.5
@@ -603,15 +513,13 @@ biomes {
   }
   underfoot { sand: GROUND_STONE grass: GROUND_STONE rock: GROUND_STONE snow: GROUND_STONE }
   catches { item: 22 weight: 1 level: 1 experience: 35 }
-  # A diminished chord, which doesn't settle.
+  # A diminished chord.
   chord: [196, 233.08, 277.18]
   weather { weather: WEATHER_CLEAR weight: 1 }
   weather { weather: WEATHER_MIST weight: 1 }
   ambience { wind: 0.25 drips: 0.9 }
 }
 
-# Trodden grass and dust under a bronze light, where the factions meet, with the
-# Meadows' turns of the day and their weather, which neither falls nor sounds.
 biomes {
   name: "campus"
   climate: CLIMATE_CALM
@@ -672,10 +580,8 @@ biomes {
   trees: 0xCEC4A0FF
   glow { rim: 0.3 bloom: 0.28 soft_bloom: 0.2 bloom_reach: 1.2 haze: 0.2 haze_height: 3 }
   flakes { shape: DUST colors: [0xC8AC7CB0, 0xA8926EB0] edge: 0xFFE0A0FF count: 40 size: 0.07 }
-  # A bronze grade by day and the Meadows' cool one at night.
   grade { lift: [0.015, 0.01, 0] gain: [1.03, 1, 0.95] }
   night_grade { lift: [0, 0.01, 0.035] gamma: [0.96, 1, 1.05] gain: [0.9, 0.97, 1.08] }
-  # Golden dust kicked up off the trodden ground.
   motes { colors: [0xFFE0A0FF, 0xE8C890FF] count: 100 size: 0.05 rise: 0.02 wander: 0.6 glow: 0.1 shine: 1.4 }
   discs { swell: 2 rays: 12 ray_glow: 0.05 patches: 0.45 }
   sea {

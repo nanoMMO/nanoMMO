@@ -9,18 +9,14 @@
 
 namespace nanommo {
 
-/// The weather comes in spells, at most one in each slot of this many
-/// milliseconds, starting at the slot's start and lasting from the shortest
-/// to the whole slot. The rest of the slot is clear.
+/// At most one spell per slot, starting with it.
 inline constexpr int64_t kSlotMs = 15 * 60 * 1000;
 inline constexpr int64_t kShortestSpellMs = 6 * 60 * 1000;
 
 /// How long a spell takes to come, and to go, in milliseconds.
 inline constexpr int64_t kRampMs = 90 * 1000;
 
-/// What game masters have pinned over a land, which stays until they let go:
-/// the time of day, from 0 at midnight, the weather, at a strength from 0 to
-/// 1, and the wind, in metres a second east and south.
+/// A day starts from 0 at midnight, and the wind is in m/s east and south.
 struct SkyOverride {
   std::optional<float> day;
   std::optional<protocol::Weather> weather;
@@ -28,19 +24,15 @@ struct SkyOverride {
   std::optional<protocol::Point> wind;
 };
 
-/// Pins the time of day, or lets go of it, after /time auto.
+/// Lets go of it after /time auto.
 void Pin(SkyOverride& sky, const protocol::SetTime& time);
 
-/// Pins the weather, the wind, or both, or lets go of both, after /weather
-/// auto.
+/// Lets go of both after /weather auto.
 void Pin(SkyOverride& sky, const protocol::SetWeather& weather);
 
-/// The sky over a land, by its place in the lands, at a wall-clock moment in ms
-/// since 1970. It's derived from those two, which lets all servers of the land
-/// agree across restarts without saving, while a game master's fix stays.
+/// Worked out from the land and the time, for all servers to agree.
 protocol::Sky SkyAt(int land, int64_t unix_ms, const SkyOverride& fixed = {});
 
-/// Now, by the wall clock, in milliseconds since 1970.
 int64_t UnixMs();
 
 }  // namespace nanommo

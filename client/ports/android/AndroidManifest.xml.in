@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The game on Android, NativeActivity loading libmain.so (hasCode="false").
-     Predictive back is off, since Android 16 turns it on for target 36, and
-     Back and the edge swipe would then go home without reaching the game. -->
+<!-- Android 16 turns predictive back on for target 36, and Back would then go
+     home without reaching the game. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.nenuadrian.nanommo"
     android:versionCode="@version_code@"
@@ -9,7 +8,6 @@
   <uses-sdk
       android:minSdkVersion="@ANDROID_PLATFORM_LEVEL@"
       android:targetSdkVersion="@NANOMMO_ANDROID_TARGET@" />
-  <!-- The servers are over the network, and the shaders are OpenGL ES 3.0's. -->
   <uses-permission android:name="android.permission.INTERNET" />
   <uses-feature android:glEsVersion="0x00030000" android:required="true" />
   <application android:label="nanoMMO" android:hasCode="false"

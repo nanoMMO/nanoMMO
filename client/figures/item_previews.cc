@@ -26,7 +26,6 @@ constexpr Camera3D Facing(Vector3 position, Vector3 target) {
 }
 
 Camera3D CameraFor(const items::Item& item) {
-  // From before a pet and a little above, from further off the taller it is.
   if (item.look().has_pet()) {
     const float height = item.look().pet().height();
     return Facing({1.3f * height, 0.95f * height, 2.0f * height},

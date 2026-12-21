@@ -15,7 +15,6 @@
 #include "server/testing/test_services.h"
 
 namespace {
-
 class LoginTest : public ::testing::Test {
  protected:
   void SetUp() override {
@@ -57,8 +56,6 @@ class LoginTest : public ::testing::Test {
     return Ask(request);
   }
 
-  // With the session, a new character in Ember, named after the account
-  // and the number.
   nanommo::protocol::LoginReply Create(const std::string& session,
                                        const std::string& name) {
     nanommo::protocol::LoginRequest request;
@@ -91,7 +88,6 @@ TEST_F(LoginTest, ANewAccountGetsASessionAndNoCharacters) {
 TEST_F(LoginTest, MakesCharactersAndEntersAsOne) {
   const std::string session = LogIn("correct horse", true).session();
 
-  // A name of its own, in Ember, fresh: it gets its kit as it enters.
   const auto made = Create(session, name_.substr(0, 12) + "_one");
   ASSERT_TRUE(made.ok()) << made.error();
   ASSERT_EQ(made.characters_size(), 1);
@@ -101,7 +97,6 @@ TEST_F(LoginTest, MakesCharactersAndEntersAsOne) {
   EXPECT_EQ(character.level(), 1u);
   EXPECT_TRUE(character.fresh());
 
-  // Entering as it gives a token for its id, which a world redeems once.
   nanommo::protocol::LoginRequest enter;
   enter.set_session(session);
   enter.set_enter(true);
@@ -110,8 +105,6 @@ TEST_F(LoginTest, MakesCharactersAndEntersAsOne) {
   ASSERT_TRUE(entered.ok()) << entered.error();
   EXPECT_EQ(tokens_->Redeem(entered.token()).value_or(0), character.id());
 
-  // Asking to enter as a character it doesn't have, such as one deleted
-  // elsewhere, gets no token, and the characters it does have, as they are.
   enter.set_character(character.id() + 1000000);
   const auto gone = Ask(enter);
   EXPECT_FALSE(gone.ok());
@@ -119,7 +112,6 @@ TEST_F(LoginTest, MakesCharactersAndEntersAsOne) {
   EXPECT_TRUE(gone.token().empty());
   EXPECT_EQ(gone.characters_size(), 1);
 
-  // Another account can't enter as it.
   enter.set_character(character.id());
   enter.set_session(*tokens_->Open(character.id() + 1000000));
   const auto someone_else = Ask(enter);
@@ -141,7 +133,6 @@ TEST_F(LoginTest, RefusesATakenNameAndTooManyCharacters) {
   EXPECT_EQ(Create(session, "no").error(),
             "Names are 3 to 16 characters long.");
 
-  // Deleted, it makes room for another, and goes from the list.
   nanommo::protocol::LoginRequest gone;
   gone.set_session(session);
   gone.set_delete_character(true);
@@ -200,8 +191,6 @@ TEST_F(LoginTest, TurnsAwayAClientOfAnotherVersion) {
             absl::StrCat("This client is 0.1.0, and the servers are ",
                          nanommo::kVersion, ". Get the ", nanommo::kVersion,
                          " client to play."));
-  // And as a sentence, for a client that translates it, with the versions as
-  // they are.
   EXPECT_EQ(reply.why().text(),
             "This client is $0, and the servers are $1. Get the $1 client to "
             "play.");
@@ -222,9 +211,7 @@ TEST_F(LoginTest, TellsThePlayersMistakesFromTheServers) {
   ASSERT_TRUE(LogIn("correct horse", true).ok());
 
   EXPECT_STREQ(nanommo::Outcome(LogIn("correct horse")), "ok");
-  // A wrong password is answered, and it's the player's.
   EXPECT_STREQ(nanommo::Outcome(LogIn("battery staple")), "refused");
-  // MySQL not answering is the servers'.
   EXPECT_STREQ(
       nanommo::Outcome(absl::UnavailableError("lost the connection to MySQL")),
       "failed");

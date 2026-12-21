@@ -1,10 +1,7 @@
-# Quiet shots of the world under its sky, over the shoulder of someone with
-# their back to us as the camera drifts in, heard through the game's own
-# weather, time of day and music. Times are the film's seconds.
+# Quiet shots for the game's own weather, time of day and music.
 
 # ---- The Meadows ------------------------------------------------------------
 
-# The sun going down over the sea, in a light rain.
 shots {
   id: "rain-at-sunset"
   land: "Meadows"
@@ -16,7 +13,6 @@ shots {
   music_from: 0
 }
 
-# A storm coming in off the sea at dusk: lightning, and the thunder after it.
 shots {
   id: "storm-over-the-sea"
   land: "Meadows"
@@ -28,7 +24,6 @@ shots {
   music_from: 8
 }
 
-# After dusk, the fireflies over the meadow, and the crickets.
 shots {
   id: "fireflies"
   land: "Meadows"
@@ -40,7 +35,6 @@ shots {
   music_from: 16
 }
 
-# The sun coming up out of the sea, on the east coast.
 shots {
   id: "sunrise-over-the-sea"
   land: "Meadows"
@@ -52,7 +46,6 @@ shots {
   music_from: 24
 }
 
-# Up on the mountain, where the rain falls as snow (a spare: a grey day).
 shots {
   id: "snow-above-the-rain"
   land: "Meadows"
@@ -64,7 +57,6 @@ shots {
   music_from: 24
 }
 
-# The morning's mist, lifting as the sun gets up.
 shots {
   id: "morning-mist"
   land: "Meadows"
@@ -76,7 +68,6 @@ shots {
   music_from: 32
 }
 
-# The rain dying away, and the sun on the wet grass.
 shots {
   id: "when-the-rain-stops"
   land: "Meadows"
@@ -88,7 +79,6 @@ shots {
   music_from: 39
 }
 
-# A whole day in a minute, from before dawn to the stars.
 shots {
   id: "a-whole-day"
   land: "Meadows"
@@ -100,7 +90,6 @@ shots {
   music_from: 4
 }
 
-# Two of them, side by side, watching the rain come in at sunset.
 shots {
   id: "watching-the-rain-together"
   land: "Meadows"
@@ -113,7 +102,6 @@ shots {
   music_from: 12
 }
 
-# Low over the water, the rain falling into the sea.
 shots {
   id: "rain-on-the-sea"
   land: "Meadows"
@@ -127,7 +115,6 @@ shots {
 
 # ---- The Ashlands -----------------------------------------------------------
 
-# Fire falling from the sky into the lava.
 shots {
   id: "fire-rain"
   land: "Ashlands"
@@ -139,7 +126,6 @@ shots {
   music_from: 28
 }
 
-# Ash falling at night, over the glowing lava.
 shots {
   id: "ash-at-night"
   land: "Ashlands"
@@ -153,7 +139,6 @@ shots {
 
 # ---- The Crypt --------------------------------------------------------------
 
-# Wisps over the glowing water, in the Crypt's endless night.
 shots {
   id: "crypt-at-night"
   land: "Crypt"

@@ -8,13 +8,11 @@
 
 namespace nanommo {
 
-/// A server sentence in the language in use, its English translated and filled
-/// in, with content names translated and names that players gave as they are.
-/// In English it's the server's own English.
+/// The server's English, translated. Names that players gave stay as they are.
 std::string Translated(const protocol::Message& message,
                        const Content& content);
 
-/// One from the login server, which names nothing of the content's.
+/// From the login server, which names none of the content.
 std::string Translated(const protocol::Message& message);
 
 }  // namespace nanommo

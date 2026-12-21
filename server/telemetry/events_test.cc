@@ -24,14 +24,12 @@ TEST(Events, MakesARowForClickHouse) {
   const std::string row = nanommo::Row(event, content, "Ember",
                                        absl::FromUnixMillis(1'793'318'400'123));
 
-  // A line of its own, as JSONEachRow reads a row a line.
   EXPECT_EQ(row.find('\n'), std::string::npos);
   const nlohmann::json json = nlohmann::json::parse(row);
   EXPECT_EQ(json["time"], "2026-10-30 00:00:00.123");
   EXPECT_EQ(json["world"], "Ember");
   EXPECT_EQ(json["land"], "Ashlands");
   EXPECT_EQ(json["kind"], "loot");
-  // By name, from the content, so that queries read it.
   EXPECT_EQ(json["what"], "Ash Buckler");
   EXPECT_EQ(json["player"], "alice");
   EXPECT_EQ(json["x"], 1.5);
@@ -40,7 +38,6 @@ TEST(Events, MakesARowForClickHouse) {
   EXPECT_EQ(json["count"], 1);
   EXPECT_EQ(json["quest"], 0);
 
-  // What a player made, by its name too.
   const nanommo::Event crafted{
       .kind = nanommo::Event::Kind::kCraft, .item = 13, .count = 1};
   const nlohmann::json made = nlohmann::json::parse(nanommo::Row(
@@ -48,7 +45,6 @@ TEST(Events, MakesARowForClickHouse) {
   EXPECT_EQ(made["kind"], "craft");
   EXPECT_EQ(made["what"], "Bone Sword");
 
-  // A standard taken in Campus Martius, by the faction that took it.
   const nanommo::Event captured{.kind = nanommo::Event::Kind::kCapture,
                                 .player = "alice",
                                 .monster = 5,
@@ -59,7 +55,6 @@ TEST(Events, MakesARowForClickHouse) {
   EXPECT_EQ(taken["what"], "Fortuna");
   EXPECT_EQ(taken["monster"], 5);
 
-  // And a tower, the same way.
   const nanommo::Event razed{.kind = nanommo::Event::Kind::kTower,
                              .player = "alice",
                              .monster = 7,

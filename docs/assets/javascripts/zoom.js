@@ -1,4 +1,4 @@
-// A click on an image in the text opens it over the page, fitted to the window. A click or Esc closes it.
+// A click on an image in the text opens it over the page, until a click or Esc.
 (() => {
   const close = () => document.querySelector(".docs-zoom")?.remove();
   document.addEventListener("click", (event) => {

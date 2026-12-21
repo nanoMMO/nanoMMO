@@ -1,3 +1,2 @@
-# Mesa draws the client's tests in Docker, and orders its threads in code
-# ThreadSanitizer can't follow.
+# ThreadSanitizer can't follow how Mesa orders its threads.
 called_from_lib:libgallium

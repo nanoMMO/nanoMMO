@@ -23,7 +23,7 @@ Windows::Windows(const Content& content)
       bag(content.items),
       item_previews(content.items),
       trade(content.items),
-      // A phone's screen has little room, so its chat starts closed.
+      // A phone's screen has little room, and its chat starts closed.
       chat(!TouchScreen()),
       trainer(content.skills),
       merchant(content.items),
@@ -118,7 +118,6 @@ void Windows::Open(const Figure& npc) {
   } else if (!npc.sells.empty()) {
     merchant.Open(npc.id, npc.name, npc.sells);
   } else if (!npc.quests.empty() || npc.teaches.empty()) {
-    // One that teaches nothing has its lines to say, as a gate guard does.
     quest.Open(npc.id, npc.kind, npc.name, npc.quests);
   } else {
     trainer.Open(npc.id, npc.name, npc.teaches);
@@ -136,8 +135,7 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
                             uint32_t pick_up, Settings& settings,
                             bool* reset_hotbar) {
   const protocol::World& world = connection.world();
-  // On a computer the game's events have a window of their own while it's
-  // open, and the chat shows them otherwise.
+  // On a computer the events have a window of their own while it's open.
   const bool events_apart = settings.ui.events && !layout.touch;
   if (events_apart) {
     BuildEvents(connection.chat(), content, layout.events, &settings.ui.events);
@@ -150,7 +148,6 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
   }
   chat.set_game_master(world.has_game_master());
   {
-    // Tab finishes the names of the players nearby and of the guild.
     std::vector<std::string> names;
     for (const Figure& figure : figures) {
       if (figure.you) {
@@ -178,8 +175,7 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
     protocol::Input say = sent;
     const std::optional<items::Stack> linked = chat.TakeLink(*line);
     say.set_mark(chat.TakeMark(*line));
-    // A command the game doesn't know brings up the ones it does, and stays
-    // out of the chat.
+    // An unknown command brings up the ones the game knows.
     if (const std::optional<uint32_t> emote =
             EmoteLine(*line, content.emotes)) {
       say.set_emote(*emote);
@@ -191,8 +187,7 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
     }
     connection.Send(say);
   }
-  // Kept to the half point, which keeps the settings from being written for
-  // a size that rounds the same.
+  // Keeps the settings from being written for a size that rounds the same.
   if (chat.open()) {
     const Vector2 kept = chat.kept_size();
     if (std::abs(kept.x - settings.ui.chat_width) >= 0.5f ||
@@ -244,14 +239,11 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
     ask.MergeFrom(*given_up);
     connection.Send(ask);
   }
-  // What the player does with their items, in either window, goes with what
-  // we sent last, like a line of chat, into the bag as it'll be, with what
-  // we've just done in it already.
+  // With what we've just done in the bag in it already.
   const protocol::Inventory shown =
       predicted_bag.Shown(connection.inventory(), GetFrameTime());
   std::optional<protocol::ItemAction> item =
       character.Build(figures, world, shown);
-  // A trade that opens opens the bag too, to drag what's offered from.
   if (!connection.trade().partner().empty() && !trading) {
     *bag.mutable_visible() = true;
   }
@@ -299,8 +291,6 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
     *ask.mutable_duel() = *answer;
     connection.Send(ask);
   }
-  // Under your frame, on a computer. A touch screen has the chat's button
-  // there, and shows the question alone.
   if (const std::optional<protocol::PartyAction> answer = party.Build(
           connection.party(), world.you(),
           {layout.player_frame.min.x, layout.player_frame.max.y + Ui(10.0f)},

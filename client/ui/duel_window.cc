@@ -26,7 +26,6 @@ std::optional<protocol::DuelAction> DuelWindow::Build(
     }
     state_ = duel.state();
   }
-  // Big, in gold, over the world and under the windows, as "Carpe diem" is.
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   const auto shout = [&screen](const std::string& words, float alpha) {
     ImFont* title = GetFonts().title;
@@ -62,7 +61,7 @@ std::optional<protocol::DuelAction> DuelWindow::Build(
     action.emplace().set_accept(true);
   }
   ImGui::SameLine();
-  // Closing it says no too, so that someone else can ask either of you.
+  // Closing it says no too, for someone else to be able to ask.
   if (GameButton("Not now", Ui(150.0f)) || !open) {
     action.emplace().set_decline(true);
   }

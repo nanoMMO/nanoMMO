@@ -1,10 +1,7 @@
 # proto-file: common/content/skills.proto
 # proto-message: nanommo.skills.Emotes
 
-# The poses players strike with a command in the chat, by its name, such as
-# /wave, or from the list in the menu, with what the players nearby read. Their
-# moves turn the joints of the human rig over its stance, as the moves of the
-# skills do, and play once unless their ending holds or loops them.
+# Struck by /name in the chat, with moves over the human rig's stance.
 
 emotes {
   id: 1

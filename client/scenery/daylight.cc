@@ -14,8 +14,6 @@ namespace {
 
 using Rgb = std::array<float, 3>;
 
-// A land's looks through the day, beside its own, which is its day.
-// A biome's skies at dawn, at dusk and at night, between which its day turns.
 struct Times {
   Atmosphere dawn;
   Atmosphere dusk;
@@ -61,8 +59,6 @@ Rgb Normalized(const Rgb& v) {
   return {v[0] / length, v[1] / length, v[2] / length};
 }
 
-// The look at that time of day: night until dawn, dawn into day, the day
-// itself, day into dusk, and dusk into night.
 Atmosphere Through(const Atmosphere& day, const Times& times, float d) {
   if (d < 0.18f || d >= 0.82f) {
     return times.night;
@@ -82,7 +78,6 @@ Atmosphere Through(const Atmosphere& day, const Times& times, float d) {
   return Mix(times.dusk, times.night, Smooth(0.75f, 0.82f, d));
 }
 
-// Under the weather, as much of it as there is.
 void Overcast(Atmosphere& a, protocol::Weather weather, float w) {
   const float bright = Luminance(a.sky);
   switch (weather) {
@@ -93,7 +88,6 @@ void Overcast(Atmosphere& a, protocol::Weather weather, float w) {
       break;
     case protocol::WEATHER_RAIN:
     case protocol::WEATHER_STORM: {
-      // Grey, and darker in a storm, at the brightness the sky had.
       const float storm = weather == protocol::WEATHER_STORM ? 1.0f : 0.0f;
       const float dim = 0.85f - 0.3f * storm;
       const Rgb grey = Scale({0.92f, 0.97f, 1.05f}, bright * dim);
@@ -133,7 +127,6 @@ void Overcast(Atmosphere& a, protocol::Weather weather, float w) {
       break;
     }
     case protocol::WEATHER_FIRE: {
-      // The fire lights the smoke from below, whatever the time.
       a.sky = Mix(a.sky, {0.55f, 0.17f, 0.07f}, 0.55f * w);
       a.zenith = Mix(a.zenith, {0.2f, 0.05f, 0.03f}, 0.6f * w);
       a.sunlight = Mix(a.sunlight, {0.9f, 0.4f, 0.2f}, 0.4f * w);
@@ -149,7 +142,6 @@ void Overcast(Atmosphere& a, protocol::Weather weather, float w) {
   }
 }
 
-// A grade of the world file, with the frame as it is where it's silent.
 struct Graded {
   Rgb lift = {0.0f, 0.0f, 0.0f};
   Rgb gamma = {1.0f, 1.0f, 1.0f};
@@ -171,7 +163,6 @@ Graded GradeOf(const world::Grade& grade) {
 
 void Paint(Atmosphere& a, const world::Biome& biome, float night) {
   const world::Glow& glow = biome.glow();
-  // How low the sun or the moon is, from high up to on the horizon.
   const float low = 1.0f - Smooth(0.05f, 0.5f, a.sun[1]);
   const float day = 1.0f - night;
   a.sunlight =
@@ -183,7 +174,6 @@ void Paint(Atmosphere& a, const world::Biome& biome, float night) {
   a.bounce = Scale({a.sunlight[0], a.sunlight[1] * 0.85f, a.sunlight[2] * 0.6f},
                    0.18f * day);
   a.rim = Scale(Mix(a.sunlight, a.sky, 0.3f), glow.rim() * (1.0f + 1.5f * low));
-  // The lamps go on in the windows as dusk falls.
   a.lamplight = Smooth(0.1f, 0.6f, night);
   a.haze = glow.haze();
   a.haze_height = glow.has_haze_height() ? glow.haze_height() : 4.0f;
@@ -191,8 +181,6 @@ void Paint(Atmosphere& a, const world::Biome& biome, float night) {
   a.soft_bloom = glow.soft_bloom();
   a.bloom_reach = glow.has_bloom_reach() ? glow.bloom_reach() : 1.0f;
 
-  // The sun warms towards orange and red on the horizon, and the moon a
-  // little, unless the biome says what they turn to.
   const world::Discs& discs = biome.discs();
   if (!biome.has_night() && discs.moon()) {
     a.moon = 1.0f;
@@ -217,7 +205,7 @@ void Paint(Atmosphere& a, const world::Biome& biome, float night) {
 }
 
 float MoonPhase(int64_t unix_ms) {
-  // Days counted from the noon before, which gives a night one number.
+  // Counted from the noon before, which gives a night one number.
   const int64_t half = kDayMs / 2;
   const int64_t from_noon = unix_ms - half;
   const int64_t nights =
@@ -241,16 +229,12 @@ Atmosphere AtmosphereUnder(int land, const protocol::Sky& sky,
   const world::Biome& biome = BiomeOf(land);
   const Atmosphere day = AtmosphereOf(biome.day());
   Atmosphere a = day;
-  // A biome without a dawn, a dusk and a night keeps its day sky, and the
-  // stars it has in it, at all hours.
   if (biome.has_night() && showing.day_night) {
     const Times times = {.dawn = AtmosphereOf(biome.dawn()),
                          .dusk = AtmosphereOf(biome.dusk()),
                          .night = AtmosphereOf(biome.night())};
     a = Through(day, times, sky.day());
-    // The sun while it's up, and the moon, across from it, while it's down.
-    // Its light fades out as it reaches the horizon, so that the one giving
-    // way to the other is never seen.
+    // Hides the change from the sun to the moon.
     const Rgb sun = SunAt(sky.day());
     const Rgb light =
         sun[1] >= 0.0f ? sun : Normalized({-sun[0], -sun[1], sun[2]});

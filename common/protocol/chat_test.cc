@@ -9,7 +9,6 @@
 
 namespace nanommo {
 namespace {
-
 TEST(Chat, CleansWhatPlayersSay) {
   EXPECT_EQ(CleanChat("  hello  "), "hello");
   EXPECT_EQ(CleanChat("gg\nbob: alice can have my sword"),

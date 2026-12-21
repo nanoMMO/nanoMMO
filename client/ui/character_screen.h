@@ -16,9 +16,7 @@
 
 namespace nanommo {
 
-/// You, as others see you, on C: standing on a lit stage, with a slot round
-/// you for each thing you wear, and your health, your experience and the
-/// faction you've sworn to under it.
+/// You as others see you, with what you wear, on C.
 class CharacterScreen {
  public:
   CharacterScreen(const ItemTable& items,
@@ -33,8 +31,6 @@ class CharacterScreen {
 
   void Render(const Renderer& renderer);
 
-  /// Draws the window, while it's open, with what the player wears, and
-  /// returns what they do with it, as the bag's window does.
   std::optional<protocol::ItemAction> Build(const std::vector<Figure>& figures,
                                             const protocol::World& world,
                                             const protocol::Inventory& bag);

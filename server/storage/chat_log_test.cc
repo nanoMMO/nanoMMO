@@ -12,7 +12,6 @@
 #include "server/testing/test_services.h"
 
 namespace {
-
 class ChatLogTest : public ::testing::Test {
  protected:
   void SetUp() override {
@@ -55,7 +54,6 @@ TEST_F(ChatLogTest, KeepsTheLastLinesOfTheWorldAndOfEachGuild) {
       log.Earlier(world_);
   ASSERT_TRUE(world.ok()) << world.status();
   ASSERT_EQ(world->size(), nanommo::ChatLog::kKept);
-  // Oldest first, the first five gone.
   EXPECT_EQ(world->front().text(), "5");
   EXPECT_EQ(world->back().text(), absl::StrCat(nanommo::ChatLog::kKept + 4));
   const absl::StatusOr<std::vector<nanommo::protocol::Chat>> guild =
@@ -76,7 +74,6 @@ TEST_F(ChatLogTest, HandsTheWhispersThatWaitedOverOnce) {
   EXPECT_EQ(waiting->front().text(), "first");
   EXPECT_EQ(waiting->back().text(), "second");
   EXPECT_TRUE(log.TakeWaiting(world_, "Morgan").value().empty());
-  // A day to wait.
   ASSERT_TRUE(log.Wait(world_, "Morgan", Line("later")).ok());
   const absl::StatusOr<std::string> ttl =
       redis_->Command({"TTL", "whispers:" + world_ + ":morgan"});

@@ -34,33 +34,25 @@
 
 namespace nanommo {
 
-/// The windows over the world, with the keys that open them, the order Escape
-/// closes them in, and what the player asks the server for in them. The
-/// content they're made with lives as long as they do.
+/// The windows over the world. The content has to live as long as they do.
 struct Windows {
   explicit Windows(const Content& content);
 
   Windows(const Windows&) = delete;
   Windows& operator=(const Windows&) = delete;
 
-  /// Closes the window on top, the menu's settings first and the character
-  /// screen last. False when none was open.
+  /// The settings first, the character screen last. False when none was open.
   bool CloseTop();
 
-  /// The keys that open and close the windows while the player isn't typing,
-  /// such as I for the bag and M for the map.
+  /// The keys that open and close windows, while the player isn't typing.
   void Keys();
 
-  /// Opens the window of the NPC the player clicked on.
   void Open(const Figure& npc);
 
-  /// Draws the character and the items into their textures, before the frame.
+  /// Into textures, before the frame.
   void Render(const Renderer& renderer);
 
-  /// Builds the windows in the frame's GUI and sends what the player asks for
-  /// in them with what we sent last, so that we keep moving as we were. The
-  /// item on the ground the player clicked is picked up, unless a window did
-  /// something with an item in this frame.
+  /// Sends what the player asks for on top of sent, which keeps us moving.
   Menu::Choice Build(Link& connection, const protocol::Input& sent,
                      const std::vector<Figure>& figures, const Content& content,
                      const Layout& layout, uint32_t pick_up, Settings& settings,
@@ -88,10 +80,9 @@ struct Windows {
   PredictedBag predicted_bag;
   LandMap land_map;
   bool map_open = false;
-  // Whether we were trading last frame, so that the bag opens as a trade
-  // does.
+  // As of last frame, for the bag to open as a trade does.
   bool trading = false;
-  // Whether the chat has the size the settings kept.
+  // The chat has the size the settings kept.
   bool chat_restored = false;
 };
 

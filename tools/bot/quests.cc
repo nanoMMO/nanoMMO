@@ -11,7 +11,6 @@ namespace nanommo {
 
 namespace {
 
-/// The NPC here who gives the quest, and takes it back, if there is one.
 const protocol::Npc* Giver(const quests::Quest& quest,
                            const protocol::World& seen) {
   const auto found =

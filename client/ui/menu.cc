@@ -22,7 +22,6 @@ namespace nanommo {
 
 namespace {
 
-// A slider from 0 to 100 percent, for a setting from nothing to full.
 void SliderPercent(const char* label, float& value) {
   int percent = static_cast<int>(std::lround(value * 100.0f));
   if (GameSlider(label, &percent, 0, 100, "%d%%")) {
@@ -30,8 +29,6 @@ void SliderPercent(const char* label, float& value) {
   }
 }
 
-// The keys, and what each does, for the keys' page and the help's, translated
-// as they're shown. A key's letter is the same in any language.
 constexpr std::array<std::pair<const char*, const char*>, 24> kKeys = {{
     {N_("W A S D, or the arrows"), N_("Walk")},
     {N_("Shift"), N_("Run")},
@@ -59,7 +56,6 @@ constexpr std::array<std::pair<const char*, const char*>, 24> kKeys = {{
     {N_("Drag an item out of the bag"), N_("Throw it away")},
 }};
 
-// The same, for a touch screen.
 constexpr std::array<std::pair<const char*, const char*>, 13> kTouch = {{
     {N_("The stick, bottom left"), N_("Walk, and pushed far, run")},
     {N_("Tap the ground"), N_("Walk there")},
@@ -76,13 +72,10 @@ constexpr std::array<std::pair<const char*, const char*>, 13> kTouch = {{
     {N_("Hold an item"), N_("Its menu, with Split for half a stack")},
 }};
 
-// In points, half a button's width, as the chat's is, and the room round the
-// row of them.
+// In points.
 constexpr float kRound = 23.0f;
 constexpr float kRimRoom = 4.0f;
 
-// A button in the bottom right row, with an icon, as the chat's is, and a
-// tooltip in the player's language.
 bool BarButton(const char* id, const char* icon, bool on, const char* tip) {
   const float radius = Ui(kRound);
   const bool clicked =
@@ -121,7 +114,6 @@ Menu::Choice Menu::Build(Settings& settings, bool* reset_hotbar,
                          const OpenWindows& windows) {
   Choice choice = Choice::kNothing;
   if (open_) {
-    // The world, dimmed behind it.
     ImGui::GetBackgroundDrawList()->AddRectFilled(
         {0.0f, 0.0f}, ImGui::GetIO().DisplaySize, Faded(IM_COL32_BLACK, 0.45f));
     const ImVec2 display = ImGui::GetIO().DisplaySize;
@@ -135,7 +127,6 @@ Menu::Choice Menu::Build(Settings& settings, bool* reset_hotbar,
     if (GameButton("Back to the game", -1.0f, true)) {
       open_ = false;
     }
-    // The windows, two to a row, as the keys open them on a computer.
     if (touch) {
       const std::array<std::pair<const char*, bool*>, 8> listed = {{
           {N_("Character"), windows.character},
@@ -195,8 +186,6 @@ void Menu::BuildSettings(Settings& settings, bool* reset_hotbar) {
                                       Ui(ImVec2{1100.0f, 900.0f}));
   BeginPanel("Settings", &settings_, ImGuiWindowFlags_NoSavedSettings);
 
-  // The pages down the left, each with its English name as its ID, and the
-  // one picked on the right.
   struct Tab {
     Page page;
     const char* icon;
@@ -225,7 +214,6 @@ void Menu::BuildSettings(Settings& settings, bool* reset_hotbar) {
   switch (page_) {
     case Page::kInterface: {
       ImGui::SeparatorText(Tr("Interface"));
-      // Each language by its own name, and it changes as it's picked.
       const auto chosen =
           std::ranges::find(kLanguages, settings.ui.language, &Language::code);
       if (ImGui::BeginCombo(TrLabel("Language"),
@@ -273,7 +261,6 @@ void Menu::BuildSettings(Settings& settings, bool* reset_hotbar) {
       }
       ImGui::TextDisabled("%s", Tr("Drag a skill onto another to swap them."));
 
-      // Whose names show over their heads, and what with.
       ImGui::SeparatorText(Tr("Names over heads"));
       ImGui::TextDisabled(
           "%s", Tr("Each shows while you point at it, or it's picked."));
@@ -323,7 +310,6 @@ void Menu::BuildSettings(Settings& settings, bool* reset_hotbar) {
 }
 
 void Menu::BuildButtons(const OpenWindows& windows, const Box& place) {
-  // From their place's bottom right, with room round them for their rims.
   const float room = Ui(kRimRoom);
   ImGui::SetNextWindowPos({place.max.x, place.max.y}, ImGuiCond_Always,
                           {1.0f, 1.0f});
@@ -335,7 +321,6 @@ void Menu::BuildButtons(const OpenWindows& windows, const Box& place) {
                    ImGuiWindowFlags_AlwaysAutoResize |
                    ImGuiWindowFlags_NoFocusOnAppearing |
                    ImGuiWindowFlags_NoSavedSettings);
-  // A touch screen has the bag's alone, and the menu lists the rest.
   const bool touch = TouchScreen();
   const auto button = [](const char* id, const char* icon, bool* open,
                          const char* tip) {

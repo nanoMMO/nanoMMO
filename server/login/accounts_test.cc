@@ -26,7 +26,6 @@ TEST(AccountRules, RefusesShortPasswords) {
 }
 
 namespace {
-
 class AccountsTest : public ::testing::Test {
  protected:
   void SetUp() override {

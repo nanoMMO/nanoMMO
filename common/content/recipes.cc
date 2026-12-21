@@ -24,9 +24,7 @@ absl::StatusOr<std::map<uint32_t, recipes::Recipe>> ParseRecipes(
   if (!by_id.ok()) {
     return by_id.status();
   }
-  // Zero is what protobuf gives a field we leave out. A recipe whose level we
-  // forgot would be everyone's, and one that takes nothing makes something
-  // from nothing.
+  // protobuf reads a field that was left out as zero.
   for (const auto& [id, recipe] : *by_id) {
     const std::string& name = recipe.name();
     if (recipe.level() == 0) {

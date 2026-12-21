@@ -24,8 +24,7 @@ Heard Hear(Vector3 source, Vector3 ears, Vector3 right) {
   if (distance >= kFar) {
     return {.volume = 0.0f, .pan = 0.0f};
   }
-  // Sound spreads out as it goes, so past near, it falls as one over the
-  // distance, and it fades out on the way to far.
+  // Falls as one over the distance past kNear, and fades out toward kFar.
   const float volume = std::min(1.0f, kNear / distance) *
                        std::min(1.0f, (kFar - distance) / (kFar - kNear));
   // What's right on top of us comes from both sides.
@@ -43,7 +42,6 @@ Variety::Variety(uint32_t seed, float pitch_spread, float volume_spread)
 Variety::Take Variety::Next(int takes) {
   int take = 0;
   if (takes > 1) {
-    // One of the others: a step on from the last, by one to all but one.
     const int skip =
         1 + static_cast<int>(noise_.Uniform() * static_cast<float>(takes - 1));
     take = last_ < 0 ? skip % takes : (last_ + skip) % takes;
@@ -74,8 +72,7 @@ std::array<float, 2> Footfalls(const ModelAnimation& clip, int left,
       low = std::min(low, height(frame));
       high = std::max(high, height(frame));
     }
-    // Down is within a sixth of the way up from its lowest, and it comes
-    // down on the frame it gets there.
+    // Down is within a sixth of the way up from its lowest.
     const float down = low + (high - low) / 6.0f;
     for (int frame = 0; frame < frames; ++frame) {
       const int before = (frame + frames - 1) % frames;
@@ -100,7 +97,6 @@ std::vector<uint64_t> Footsteps::Update(const std::map<uint64_t, Gait>& gaits) {
       continue;
     }
     for (const float footfall : gait.footfalls) {
-      // Whether the foot's moment came round again since the last update.
       if (std::floor(gait.loops - footfall) >
           std::floor(last->second - footfall)) {
         stepped.push_back(who);

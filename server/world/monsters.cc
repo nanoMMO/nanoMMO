@@ -18,14 +18,12 @@ namespace {
 
 constexpr float kCampsFromTheMiddle = 30.0f;
 
-// So many places tried for each camp, before the land counts as full.
+// Tries per camp before the land counts as full.
 constexpr int kTriesEach = 50;
 
-// Above the beach, and below the rock.
 constexpr float kLowestCamp = 1.0f;
 constexpr float kHighestCamp = 10.0f;
 
-// Where each camp's three monsters stand, from the middle of the camp.
 constexpr std::array<std::pair<float, float>, 3> kCampLayout = {{
     {-1.5f, 0.0f},
     {1.5f, 0.5f},
@@ -44,8 +42,6 @@ void PickTarget(Monster& monster, const Terrain& terrain,
       InsideEdge(terrain, monster.home_z + distance * std::cos(angle));
 }
 
-// Whether the monster uses the skill, by its id, now: a boss, only if its
-// phase does.
 bool Uses(const Monster& monster, uint32_t skill) {
   if (!monster.boss()) {
     return true;
@@ -54,9 +50,7 @@ bool Uses(const Monster& monster, uint32_t skill) {
   return std::ranges::find(skills, skill) != skills.end();
 }
 
-// Runs a boss home, at its running speed. Once it's there, or
-// something's in its way, it's home, so that a tree can't keep it from
-// starting again, and it rests.
+// Something in its way counts as home, or a tree could keep it from resting.
 void GoHome(Monster& monster, const Terrain& terrain,
             std::chrono::nanoseconds time, std::mt19937& random) {
   const float dx = monster.home_x - monster.x;
@@ -115,10 +109,8 @@ void SpawnMonsters(World& land, int index, const MonsterTable& table) {
       land.Spawn(MonsterOf(table.kinds.at(spawn.kind()), spawn.x(), spawn.z()));
     }
   }
-  // The camps of all kinds share one spread of places, dealt out to the kinds
-  // in turn by how many each asks for. Places of their own put each kind on
-  // the same first places, since they come from the same seed, which stacked
-  // eight kinds into each of the Meadows' first camps.
+  // Dealt out in turn from one spread, as places of their own come out the same
+  // for each kind, from the same seed.
   std::vector<std::pair<float, std::uint32_t>> deal;
   for (const monsters::Camps& camps : table.camps) {
     if (LandNamed(camps.land()) != index) {
@@ -150,9 +142,7 @@ std::vector<std::pair<float, float>> Camps(const Terrain& terrain, int count) {
   std::mt19937 random(terrain.seed());
   std::uniform_real_distribution<float> place(-terrain.edge(), terrain.edge());
   std::vector<std::pair<float, float>> camps;
-  // Darts thrown at the land: a place too near a camp we have is thrown
-  // again, as is one in the sea, so the camps spread over the land evenly,
-  // where places picked at random alone bunch up and leave gaps.
+  // A place too near a camp is thrown again, which spreads them evenly.
   const auto spaced = [&camps](float x, float z) {
     return std::ranges::none_of(camps, [x, z](const auto& camp) {
       return std::hypot(camp.first - x, camp.second - z) < kCampSpacing;
@@ -203,7 +193,6 @@ void Wander(Monster& monster, const Terrain& terrain,
           z + dz / distance * step);
     monster.yaw = std::atan2(dx, dz);
   }
-  // There, or stuck at the sea, it rests before it picks another place.
   if (distance <= step || (monster.x == x && monster.z == z)) {
     monster.motion = Motion::kIdle;
     monster.rest = RandomRest(random);
@@ -217,8 +206,7 @@ uint32_t Spot(const Monster& monster, const IdMap<Player>& players,
            std::hypot(player.x - monster.home_x, player.z - monster.home_z) <=
                monster.leash;
   };
-  // Seen or not, so that a kick that knocks it out of sight doesn't make it
-  // forget them. On a tie, it keeps to the one it's fighting.
+  // Seen or not, or a kick out of sight would make it forget them.
   uint32_t hated = 0;
   int most = 0;
   for (const auto& [id, threat] : monster.threat) {
@@ -253,9 +241,7 @@ void Hunt(Monster& monster, const IdMap<Player>& players,
     return;
   }
   monster.prey = Spot(monster, players, around);
-  // Once everyone who's hurt it has died, left or got past its leash, it
-  // forgets them. A boss goes home to start again, healed, so that a fight
-  // that's lost doesn't leave it weaker for the next.
+  // A boss heals, or a lost fight would leave it weaker for the next.
   if (!monster.threat.empty() && !monster.threat.contains(monster.prey)) {
     monster.threat.clear();
     if (monster.boss()) {
@@ -281,9 +267,7 @@ void Hunt(Monster& monster, const IdMap<Player>& players,
   const float dz = player.z - monster.z;
   const float distance = std::hypot(dx, dz);
   monster.yaw = std::atan2(dx, dz);
-  // A skill that's ready goes in place of a swing: the monster stands where
-  // it is, facing the player, while the skill's shape shows. A boss uses its
-  // phase's.
+  // It stands and faces the player while the skill's shape shows.
   for (const monsters::Skill& skill : monster.skills) {
     if (Uses(monster, skill.id()) && distance <= skill.range() &&
         !monster.cooldowns.contains(skill.id())) {
@@ -302,8 +286,7 @@ void Hunt(Monster& monster, const IdMap<Player>& players,
     monster.swing = std::chrono::nanoseconds::zero();
     return;
   }
-  // It stops inside its reach, as a player does, or rounding can leave it a
-  // hair outside, running on the spot.
+  // Inside its reach, or rounding could leave it running on the spot.
   const float step =
       std::min(monster.run_speed * std::chrono::duration<float>(time).count(),
                distance - monster.reach * World::kCloseIn);

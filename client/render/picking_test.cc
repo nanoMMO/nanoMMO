@@ -11,7 +11,6 @@
 #include "common/terrain/terrain.h"
 
 namespace {
-
 nanommo::Figure Npc(uint32_t id, float z, bool talks) {
   nanommo::Figure npc;
   npc.id = id;
@@ -21,7 +20,6 @@ nanommo::Figure Npc(uint32_t id, float z, bool talks) {
   return npc;
 }
 
-// Where the player stands, near enough to talk to the NPCs ahead.
 constexpr Vector3 kHere{0.0f, 0.0f, -6.0f};
 
 }  // namespace
@@ -38,8 +36,6 @@ TEST(Picking, PicksTheNearestNpcThatTalksOrTeaches) {
   EXPECT_EQ(nanommo::PickNpc(figures, ahead, kHere)->id, 3u);
   EXPECT_EQ(nanommo::PickNpc(figures, beside, kHere), nullptr);
 
-  // A trainer is picked too, though it doesn't talk, and so is an NPC who
-  // gives quests, and a herald, who swears players to their faction.
   figures.push_back(Npc(4, -6.0f, false));
   figures.back().teaches = {2};
   EXPECT_EQ(nanommo::PickNpc(figures, ahead, kHere)->id, 4u);
@@ -49,7 +45,6 @@ TEST(Picking, PicksTheNearestNpcThatTalksOrTeaches) {
   figures.push_back(Npc(6, -5.0f, false));
   figures.back().faction = 1;
   EXPECT_EQ(nanommo::PickNpc(figures, ahead, kHere)->id, 6u);
-  // And a merchant.
   figures.push_back(Npc(7, -4.5f, false));
   figures.back().sells.emplace_back().set_item(31);
   EXPECT_EQ(nanommo::PickNpc(figures, ahead, kHere)->id, 7u);
@@ -62,7 +57,6 @@ TEST(Picking, PicksTheNearestLivingMonster) {
     figures[i].monster = true;
     figures[i].position = {0.0f, 0.0f, -4.0f - 2.0f * static_cast<float>(i)};
   }
-  // The nearest is dead, and an NPC in front of them isn't a monster.
   figures[0].to = nanommo::protocol::MOTION_DEAD;
   figures.push_back(Npc(9, -2.0f, true));
   const Ray ahead{.position = {0.0f, 0.5f, 0.0f},
@@ -78,7 +72,6 @@ TEST(Picking, PicksATallMonsterAnywhereOnIt) {
   figures[0].monster = true;
   figures[0].height = 1.6f;
   figures[0].position = {0.0f, 0.0f, -4.0f};
-  // At the height of a boss's chest, and to one side of a skeleton.
   const Ray chest{.position = {0.0f, 3.0f, 0.0f},
                   .direction = {0.0f, 0.0f, -1.0f}};
   const Ray beside{.position = {0.8f, 0.5f, 0.0f},
@@ -86,15 +79,12 @@ TEST(Picking, PicksATallMonsterAnywhereOnIt) {
   EXPECT_EQ(nanommo::PickMonster(figures, chest), nullptr);
   EXPECT_EQ(nanommo::PickMonster(figures, beside), nullptr);
 
-  // Four and a half metres tall, it's wider too.
   figures[0].height = 4.5f;
   EXPECT_EQ(nanommo::PickMonster(figures, chest), &figures[0]);
   EXPECT_EQ(nanommo::PickMonster(figures, beside), &figures[0]);
 }
 
 TEST(Picking, PicksTheOpponentInADuelAsAMonster) {
-  // Two players ahead, and a monster with the further one's id, as players and
-  // monsters have ids of their own.
   std::vector<nanommo::Figure> figures(3);
   figures[0].id = 7;
   figures[0].position = {0.0f, 0.0f, -4.0f};
@@ -106,7 +96,6 @@ TEST(Picking, PicksTheOpponentInADuelAsAMonster) {
   const Ray ahead{.position = {0.0f, 0.5f, 0.0f},
                   .direction = {0.0f, 0.0f, -1.0f}};
 
-  // Out of a duel, a player isn't picked, and in one, the opponent alone is.
   EXPECT_EQ(nanommo::PickMonster(figures, ahead), nullptr);
   ASSERT_NE(nanommo::PickMonster(figures, ahead, 8), nullptr);
   EXPECT_EQ(nanommo::PickMonster(figures, ahead, 8), &figures[1]);
@@ -125,7 +114,6 @@ TEST(Picking, PicksOnlyNpcsNearEnoughToTalkTo) {
 
 TEST(Picking, FindsTheGroundUnderTheMouse) {
   const nanommo::Terrain board;
-  // From above, looking down at an angle, onto the flat board.
   const Ray down{.position = {0.0f, 10.0f, 10.0f},
                  .direction = Vector3Normalize({0.0f, -1.0f, -1.0f})};
   const std::optional<Vector3> ground = nanommo::PickGround(board, down);
@@ -139,7 +127,6 @@ TEST(Picking, FindsTheGroundUnderTheMouse) {
 }
 
 TEST(Picking, PicksAPlayerInTheGuildAtWarWithYoursAsAMonster) {
-  // A guildmate ahead, then a player of the guild at war with ours.
   std::vector<nanommo::Figure> figures(2);
   figures[0].id = 7;
   figures[0].guild = "Iron Wolves";
@@ -150,8 +137,6 @@ TEST(Picking, PicksAPlayerInTheGuildAtWarWithYoursAsAMonster) {
   const Ray ahead{.position = {0.0f, 0.5f, 0.0f},
                   .direction = {0.0f, 0.0f, -1.0f}};
 
-  // Out of a war, neither is picked, and in one, the enemy is, past the
-  // guildmate in front of them, until they're dead.
   EXPECT_EQ(nanommo::PickMonster(figures, ahead), nullptr);
   EXPECT_FALSE(nanommo::Enemy(figures[0], "Stone Bears"));
   EXPECT_TRUE(nanommo::Enemy(figures[1], "Stone Bears"));
@@ -162,7 +147,6 @@ TEST(Picking, PicksAPlayerInTheGuildAtWarWithYoursAsAMonster) {
 }
 
 TEST(Picking, PicksARivalInCampusMartiusAsAMonster) {
-  // One of Concordia ahead, then one of Victoria, and one sworn to none.
   std::vector<nanommo::Figure> figures(3);
   figures[0].id = 7;
   figures[0].faction = 1;
@@ -175,20 +159,16 @@ TEST(Picking, PicksARivalInCampusMartiusAsAMonster) {
   const Ray ahead{.position = {0.0f, 0.5f, 0.0f},
                   .direction = {0.0f, 0.0f, -1.0f}};
 
-  // Outside Campus Martius, nobody's a rival. In it, for one of Concordia,
-  // Victoria's is, past their own in front of them, and nobody else is.
   EXPECT_EQ(nanommo::PickMonster(figures, ahead), nullptr);
   EXPECT_FALSE(nanommo::Enemy(figures[0], "", 1));
   EXPECT_TRUE(nanommo::Enemy(figures[1], "", 1));
   EXPECT_FALSE(nanommo::Enemy(figures[2], "", 1));
   EXPECT_EQ(nanommo::PickMonster(figures, ahead, 0, "", 1), &figures[1]);
-  // Nor is anyone you, whatever your faction.
   figures[1].you = true;
   EXPECT_FALSE(nanommo::Enemy(figures[1], "", 1));
 }
 
 TEST(Picking, LeavesOutAGuardianOfYourOwnInCampusMartius) {
-  // Concordia's guardian ahead, then Victoria's, and a warden, none's.
   std::vector<nanommo::Figure> figures(3);
   for (std::size_t i = 0; i < figures.size(); ++i) {
     figures[i].id = static_cast<uint32_t>(i + 1);
@@ -200,12 +180,10 @@ TEST(Picking, LeavesOutAGuardianOfYourOwnInCampusMartius) {
   const Ray ahead{.position = {0.0f, 0.5f, 0.0f},
                   .direction = {0.0f, 0.0f, -1.0f}};
 
-  // For one of Concordia, theirs is past, and Victoria's is picked.
   EXPECT_TRUE(nanommo::Ours(figures[0], 1));
   EXPECT_FALSE(nanommo::Ours(figures[1], 1));
   EXPECT_FALSE(nanommo::Ours(figures[2], 1));
   EXPECT_EQ(nanommo::PickMonster(figures, ahead, 0, "", 1), &figures[1]);
-  // Outside Campus Martius, or for one of Victoria, the first is.
   EXPECT_FALSE(nanommo::Ours(figures[0], 0));
   EXPECT_EQ(nanommo::PickMonster(figures, ahead), &figures[0]);
   EXPECT_EQ(nanommo::PickMonster(figures, ahead, 0, "", 3), &figures[0]);

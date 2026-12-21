@@ -12,16 +12,14 @@ namespace nanommo {
 
 namespace {
 
-// Where the letters are in the picture, in pixels of the whole one that
-// scripts/logo.py cuts it from (KEPT there), whatever size it's saved at.
+// In pixels of the picture that scripts/logo.py cuts it from.
 constexpr ImVec2 kPicture{5322.0f, 1254.0f};
 constexpr ImVec2 kLettersMin{240.0f, 280.0f};
 constexpr ImVec2 kLettersMax{5082.0f, 974.0f};
 constexpr float kLettersWide = kLettersMax.x - kLettersMin.x;
 constexpr float kLettersTall = kLettersMax.y - kLettersMin.y;
 
-// The picture, read as it's first drawn and kept while the client runs. Its
-// id is 0 where it can't be read.
+// Read once. Its id is 0 where it can't be read.
 const Texture2D& Picture() {
   static const Texture2D picture = [] {
     const std::string path = AppFolder() + "images/logo.png";
@@ -30,7 +28,6 @@ const Texture2D& Picture() {
       texture = LoadTexture(path.c_str());
     }
     if (texture.id != 0) {
-      // It's drawn smaller than it is, from smaller copies of it.
       GenTextureMipmaps(&texture);
       SetTextureFilter(texture, TEXTURE_FILTER_TRILINEAR);
       SetTextureWrap(texture, TEXTURE_WRAP_CLAMP);

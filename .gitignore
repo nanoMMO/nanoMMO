@@ -1,8 +1,7 @@
 .DS_Store
 build/
 build-*/
-# The reinforcement learning runs (tools/reinforcement-learning/train.cc), whose
-# policy and progress are copied into tools/reinforcement-learning/ when a run is kept.
+# The reinforcement learning's runs.
 runs/
 runs-*.log
 dist/
@@ -16,5 +15,4 @@ tls/
 .gdb_history
 cores/
 
-# Python caches, such as the docs hook's.
 __pycache__/

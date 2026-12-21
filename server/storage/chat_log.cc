@@ -18,13 +18,12 @@ std::string ChatKey(const std::string& world, uint32_t guild) {
                     : absl::StrCat("chat:", world, ":guild:", guild);
 }
 
-// By the name in lower case, as names are unique whatever their case.
+// Names are unique whatever their case.
 std::string WaitingKey(const std::string& world, const std::string& name) {
   return absl::StrCat("whispers:", world, ":", absl::AsciiStrToLower(name));
 }
 
-// The lines as Redis lists them, newest first, turned oldest first, leaving
-// out one that doesn't parse.
+// Turned oldest first, without the ones that don't parse.
 std::vector<protocol::Chat> Lines(const std::vector<std::string>& kept) {
   std::vector<protocol::Chat> lines;
   for (const std::string& bytes : std::views::reverse(kept)) {

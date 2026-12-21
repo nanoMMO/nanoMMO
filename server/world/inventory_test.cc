@@ -14,7 +14,6 @@
 #include "server/testing/test_content.h"
 
 namespace {
-
 constexpr uint32_t kSword = 1;
 constexpr uint32_t kPotion = 2;
 constexpr uint32_t kBone = 3;
@@ -28,7 +27,6 @@ nanommo::items::Stack Of(uint32_t item, uint32_t count = 1) {
   return stack;
 }
 
-// What's at the place, as (item, count), or (0, 0) for nothing.
 std::pair<uint32_t, uint32_t> Holds(const nanommo::Inventory& inventory,
                                     const nanommo::protocol::Place& place) {
   const nanommo::items::Stack* stack = inventory.At(place);
@@ -36,7 +34,6 @@ std::pair<uint32_t, uint32_t> Holds(const nanommo::Inventory& inventory,
                           : std::pair(0u, 0u);
 }
 
-// How many of each item, wherever they are.
 std::map<uint32_t, uint32_t> Counts(const nanommo::Inventory& inventory) {
   std::map<uint32_t, uint32_t> counts;
   for (const auto& [slot, stack] : inventory.items().bag()) {
@@ -71,10 +68,8 @@ TEST(Inventory, SaysHowManyDidntFit) {
   }
   ASSERT_EQ(inventory.Add(gear, Of(kBone, 45)), 0u);
 
-  // The last slot has room for five more bones, and caps don't stack.
   EXPECT_EQ(inventory.Add(gear, Of(kBone, 8)), 3u);
   EXPECT_EQ(inventory.Add(gear, Of(kCap)), 1u);
-  // Nor does an item the content doesn't have go anywhere.
   EXPECT_EQ(inventory.Add(gear, Of(99, 2)), 2u);
   EXPECT_EQ(Counts(inventory).at(kBone), 50u);
 }
@@ -89,12 +84,10 @@ TEST(Inventory, SplitsAndMergesStacks) {
   EXPECT_EQ(Holds(inventory, nanommo::InBag(0)), std::pair(kBone, 20u));
   EXPECT_EQ(Holds(inventory, nanommo::InBag(5)), std::pair(kBone, 10u));
 
-  // Back onto the first, all of them, which leaves the slot empty.
   EXPECT_TRUE(inventory.Move(gear, nanommo::InBag(5), nanommo::InBag(0)).ok());
   EXPECT_EQ(Holds(inventory, nanommo::InBag(0)), std::pair(kBone, 30u));
   EXPECT_EQ(Holds(inventory, nanommo::InBag(5)), std::pair(0u, 0u));
 
-  // Onto a stack with room for twenty, of thirty.
   inventory.Add(gear, Of(kBone, 50));
   EXPECT_EQ(Holds(inventory, nanommo::InBag(0)), std::pair(kBone, 50u));
   EXPECT_EQ(Holds(inventory, nanommo::InBag(1)), std::pair(kBone, 30u));
@@ -126,8 +119,6 @@ TEST(Inventory, WearsWhatsWornInItsSlot) {
   EXPECT_EQ(Holds(inventory, nanommo::Worn(nanommo::items::SLOT_HEAD)),
             std::pair(kCap, 1u));
 
-  // Taking the cap off onto the bones would put them on the head, and an empty
-  // slot is fine.
   EXPECT_EQ(inventory
                 .Move(gear, nanommo::Worn(nanommo::items::SLOT_HEAD),
                       nanommo::InBag(1))
@@ -154,7 +145,6 @@ TEST(Inventory, SwapsWhatsWornForWhatsInTheBag) {
   EXPECT_EQ(Holds(inventory, hand), std::pair(kBlade, 1u));
   EXPECT_EQ(Holds(inventory, nanommo::InBag(0)), std::pair(kSword, 1u));
 
-  // Only all of a stack swaps.
   inventory.Add(gear, Of(kBone, 10));
   inventory.Add(gear, Of(kPotion, 2));
   EXPECT_EQ(
@@ -213,8 +203,6 @@ TEST(Inventory, CountsEachChangeAsARevision) {
   ASSERT_TRUE(inventory.Move(gear, nanommo::InBag(0), nanommo::InBag(1)).ok());
   EXPECT_EQ(inventory.revision(), 2u);
 
-  // What changes nothing isn't a change: a refusal, a move to where it is, or
-  // an item that doesn't fit.
   ASSERT_FALSE(inventory.Move(gear, nanommo::InBag(0), nanommo::InBag(1)).ok());
   ASSERT_TRUE(inventory.Move(gear, nanommo::InBag(1), nanommo::InBag(1)).ok());
   inventory.Add(gear, Of(99));
@@ -225,11 +213,8 @@ TEST(Inventory, CarriesGoldUpToTheMost) {
   nanommo::Inventory inventory;
   EXPECT_EQ(inventory.AddGold(40), 0u);
   EXPECT_EQ(inventory.gold(), 40u);
-  // Gold changes the bag, so it goes with the bag's revision.
   EXPECT_EQ(inventory.revision(), 1u);
 
-  // What doesn't fit under the most comes back, and what's none isn't a
-  // change.
   EXPECT_EQ(inventory.AddGold(nanommo::Inventory::kMostGold), 40u);
   EXPECT_EQ(inventory.gold(), nanommo::Inventory::kMostGold);
   EXPECT_EQ(inventory.AddGold(5), 5u);
@@ -271,9 +256,6 @@ TEST(Inventory, KeepsItemsTheContentDoesntHave) {
   EXPECT_EQ(inventory.revision(), 5u);
 }
 
-// Whatever a player does with their bag, moving things around makes no items
-// and loses none, no stack holds more than it can, and what's worn is in a
-// slot it goes in.
 TEST(Inventory, NeverMakesOrLosesItemsAsTheyMove) {
   const nanommo::ItemTable gear = nanommo::testing::Gear();
   std::mt19937 random(7);
@@ -285,9 +267,6 @@ TEST(Inventory, NeverMakesOrLosesItemsAsTheyMove) {
     return nanommo::InBag(std::uniform_int_distribution(
         0u, nanommo::Inventory::kBagSlots)(random));
   };
-  // Mostly from somewhere with something in it, so that most moves move. The
-  // slots go in order, since a protobuf map's order changes from one run to
-  // the next, which would have the same seed pick other stacks.
   const auto any_stack = [&random,
                           &any_place](const nanommo::Inventory& inventory) {
     std::vector<uint32_t> bag;
@@ -318,13 +297,10 @@ TEST(Inventory, NeverMakesOrLosesItemsAsTheyMove) {
   };
   nanommo::Inventory inventory;
   std::map<uint32_t, uint32_t> expected;
-  // So that the moves did split stacks, merge them, and wear things.
   int splits = 0;
   int merges = 0;
   bool wore = false;
   for (int step = 0; step < 20000; ++step) {
-    // Now and then something new comes in, and something goes, so that the bag
-    // never stays full.
     if (step % 20 == 0) {
       const uint32_t item = std::uniform_int_distribution(1u, 5u)(random);
       const uint32_t most =

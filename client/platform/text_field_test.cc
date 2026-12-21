@@ -8,9 +8,6 @@
 #include "gtest/gtest.h"
 
 namespace {
-
-// ImGui, without a window to draw on, each frame laying out a window with
-// the field in it, as the game's frames do.
 class Frames {
  public:
   Frames() {
@@ -18,7 +15,6 @@ class Frames {
     ImGuiIO& io = ImGui::GetIO();
     io.DisplaySize = {852.0f, 393.0f};
     io.IniFilename = nullptr;
-    // The fonts' atlas makes its textures as it goes, which stay in memory.
     io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
   }
   ~Frames() { ImGui::DestroyContext(); }
@@ -26,7 +22,6 @@ class Frames {
   Frames(const Frames&) = delete;
   Frames& operator=(const Frames&) = delete;
 
-  // The field's answer this frame.
   bool Frame(const std::function<bool()>& field) {
     ImGui::GetIO().DeltaTime = 1.0f / 60.0f;
     ImGui::NewFrame();
@@ -54,13 +49,11 @@ TEST(TextField, OnATouchScreenTellsThePageItsPlacePasswordAndHint) {
   EXPECT_TRUE(shown.password);
   EXPECT_EQ(shown.hint, "Secret");
   EXPECT_EQ(shown.text, "");
-  // Inside its window, and as big as ImGui drew it.
   EXPECT_GE(shown.box.min.x, 100.0f);
   EXPECT_GE(shown.box.min.y, 50.0f);
   EXPECT_GT(shown.box.max.x - shown.box.min.x, 0.0f);
   EXPECT_GT(shown.box.max.y - shown.box.min.y, 0.0f);
 
-  // And a field that isn't a password says so.
   fields.Clear();
   std::array<char, 17> name{};
   frames.Frame(
@@ -83,7 +76,6 @@ TEST(TextField, ShowsWhatThePageTypedCutToItsLength) {
   frames.Frame(field);
   EXPECT_EQ(std::string(name.data()), "arthur");
   EXPECT_EQ(fields.shown().front().text, "arthur");
-  // 20 letters into a field of 16 and its zero.
   fields.Typed(id, "abcdefghijklmnopqrst");
   frames.Frame(field);
   EXPECT_EQ(std::string(name.data()), "abcdefghijklmnop");
@@ -99,7 +91,6 @@ TEST(TextField, AnEnterFromThePageEndsItOnce) {
   };
   EXPECT_FALSE(frames.Frame(field));
   const ImGuiID id = fields.shown().front().id;
-  // Another field's Enter isn't this one's.
   fields.Entered(id + 1);
   EXPECT_FALSE(frames.Frame(field));
   fields.Entered(id);

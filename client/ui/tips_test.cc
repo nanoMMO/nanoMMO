@@ -8,7 +8,6 @@
 #include "gtest/gtest.h"
 
 namespace {
-
 constexpr std::array<nanommo::Tip, 3> kThree = {
     {{"Run."}, {"Press W.", true}, {"Hide."}}};
 
@@ -21,7 +20,6 @@ TEST(Tips, ShowsAnotherOneEachTimeTheScreenComesUp) {
   for (int i = 0; i < 3; ++i) {
     tips.Follow(true, false);
     const std::string shown = tips.text();
-    // It stays while the screen's up, and as it fades.
     tips.Follow(true, false);
     EXPECT_EQ(tips.text(), shown);
     tips.Follow(false, false);

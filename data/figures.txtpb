@@ -1,12 +1,8 @@
 # proto-file: common/content/figures.proto
 # proto-message: nanommo.figures.Figures
 
-# A player is a person under their clothes, a limb per arm and leg bone, flat
-# feet, ball hands, chest, belly, hips, neck and a two-eyed head, on the
-# arms-out rig of rig.txtpb. All but the eyes are white, taking the skin colour.
+# White parts take on the skin's color.
 
-# The arm, from the shoulder to the elbow, then to the wrist, a little thinner
-# at each, and the hand, a little past the wrist along the arm.
 body {
   shape: SHAPE_LIMB
   bone: "LeftArm"
@@ -34,8 +30,6 @@ body {
   mirrored: true
 }
 
-# The leg, from the hip to the knee, then to the ankle, and the foot, from
-# the heel to the ball of the foot, flat underneath.
 body {
   shape: SHAPE_LIMB
   bone: "LeftUpLeg"
@@ -67,9 +61,6 @@ body {
   mirrored: true
 }
 
-# The chest, from the middle of the spine to below the neck, widest at the
-# shoulders, and the belly, from the hips up, both flatter front to back than
-# across, then the hips, and the neck.
 body {
   shape: SHAPE_LIMB
   bone: "Spine2"
@@ -109,7 +100,6 @@ body {
   color: 0xFFFFFFFF
 }
 
-# The head, above the neck, and its eyes, at the front.
 body {
   shape: SHAPE_BALL
   bone: "Head"
@@ -134,27 +124,22 @@ skins: 0xDEAA80FF
 skins: 0xC48A62FF
 skins: 0xA06C4CFF
 skins: 0x80543AFF
-# Four more, which the swatches put among the six by how light they are:
-# rosy, olive, a deep brown and the darkest. A player's id picks from
-# the first six, as it did before there were more.
+# A player's id picks from the first six, as it did before these were added.
 skins: 0xE9B59CFF
 skins: 0xC9A273FF
 skins: 0x6A4230FF
 skins: 0x4A2E22FF
 skins_by_id: 6
 
-# Black, brown, red, fair and grey.
 hair_colors: 0x1C181AFF
 hair_colors: 0x5C3822FF
 hair_colors: 0x964224FF
 hair_colors: 0xE2BA5CFF
 hair_colors: 0x969696FF
 
-# Hair grown from code, in locks, with heights in the head's radius, 1 at the
-# crown and 0 at the eyes.
+# Heights are in the head's radius, with 1 at the crown and 0 at the eyes.
 
 # --8<-- [start:short]
-# Short, falling a little over the brow and the ears.
 hairs {
   name: "Short"
   locks {
@@ -165,7 +150,6 @@ hairs {
   }
 }
 # --8<-- [end:short]
-# Long, to the shoulders, and down the back.
 hairs {
   name: "Long"
   locks {
@@ -175,7 +159,6 @@ hairs {
     min_length: 0.4 volume: 0.08 hug: -0.35 roots: 130 triangles: 1400
   }
 }
-# Swept back and lying flat, with a tail tied at the back, which hangs down.
 hairs {
   name: "Tied back"
   locks {
@@ -185,7 +168,6 @@ hairs {
     volume: 0.03 hug: -1 roots: 90 triangles: 900 tail: 1.3
   }
 }
-# Short, with a beard along the jaw and the chin.
 hairs {
   name: "Short, with a beard"
   locks {
@@ -196,10 +178,8 @@ hairs {
     beard: 0.08
   }
 }
-# Bald, with a beard.
 hairs {
   name: "Bald, with a beard"
   locks { bald: true beard: 0.08 triangles: 300 }
 }
-# Bald.
 hairs { name: "Bald" }

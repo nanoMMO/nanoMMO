@@ -27,8 +27,6 @@
 namespace nanommo {
 namespace {
 
-// The file of the authority the player trusts for the address, beside the
-// settings.
 absl::StatusOr<std::string> TrustedFile(const ServerAddress& address) {
   return AuthorityFile(
       (std::filesystem::path(SettingsPath()).parent_path() / "authorities")
@@ -36,7 +34,6 @@ absl::StatusOr<std::string> TrustedFile(const ServerAddress& address) {
       address.host, address.port);
 }
 
-// Whether host is the machine it's said on.
 bool ThisMachine(const std::string& host) {
   return host == "localhost" || host == "127.0.0.1" || host == "::1";
 }
@@ -53,8 +50,7 @@ class NetworkServers final : public Servers {
 
   absl::StatusOr<std::unique_ptr<Link>> Enter(
       const protocol::WorldListing& world, const std::string& token) override {
-    // The login server names the world's host, which has to be one a player
-    // could type, as the certificate's check skips an empty name.
+    // The certificate's check skips an empty name.
     if (!ParseServerAddress(world.host()).ok()) {
       return absl::UnavailableError(
           absl::StrCat(world.name(), " is at an address that isn't one"));
@@ -63,8 +59,7 @@ class NetworkServers final : public Servers {
         world.host(), static_cast<uint16_t>(world.port()), tls_, token, udp_);
     if (!connection.ok()) {
       std::string why(connection.status().message());
-      // A world started without NANOMMO_PUBLIC_HOST gives localhost, which
-      // from another machine is that machine, not the world's.
+      // Without NANOMMO_PUBLIC_HOST, a world gives localhost.
       if (ThisMachine(world.host()) && !ThisMachine(address_.host)) {
         absl::StrAppend(
             &why, ". ", world.name(), " says it's at ", world.host(),
@@ -98,17 +93,14 @@ class NetworkServers final : public Servers {
 
 }  // namespace
 
-// An APK packed without the servers' authority learns one, as a download
-// does.
+// An APK packed without the servers' authority learns one, as a download does.
 bool CanReachServers() { return true; }
 
 std::optional<ServerRow> FirstServerRow(const std::optional<std::string>& host,
                                         const std::string& last) {
 #ifdef __ANDROID__
   const std::string computer(kEmulatorsComputer);
-  // Another app on the phone can start the game with a host, which fills the
-  // row until a login succeeds, as on android-smoke.sh's emulator, and leaves
-  // the player's last address alone after that.
+  // Another app could start the game with a host.
   const bool started_with = host && last.empty();
 #else
   const std::string computer(kThisComputer);
@@ -158,8 +150,7 @@ std::optional<SavedAuthority> TrustedFor(const std::string& address) {
   return file.ok() ? ReadAuthority(*file) : std::nullopt;
 }
 
-// A variable set long ago and forgotten decides on the servers the player
-// hasn't trusted, so the login screen names it.
+// A variable set long ago decides on servers the player hasn't trusted.
 std::string ServerNote(const std::string&) {
   const char* ours = std::getenv("NANOMMO_TLS_CA");
   return ours == nullptr
@@ -175,8 +166,7 @@ absl::StatusOr<std::unique_ptr<Servers>> Servers::Create(
   if (!parsed.ok()) {
     return parsed.status();
   }
-  // The player's for the address first, which ours can't stand in for, then
-  // ours, and otherwise the player's asked.
+  // The one the player trusted comes before ours.
   absl::StatusOr<std::string> saved = TrustedFile(*parsed);
   if (!saved.ok()) {
     return saved.status();

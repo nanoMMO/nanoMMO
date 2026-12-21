@@ -27,8 +27,6 @@ constexpr std::chrono::seconds kRetry(5);
 
 std::atomic<bool> stopping = false;
 
-// Inserts the rows into the events table, in ClickHouse's JSONEachRow format,
-// a row of JSON a line.
 absl::Status Insert(httplib::Client& clickhouse, std::string_view rows) {
   const httplib::Result result =
       clickhouse.Post("/?query=INSERT%20INTO%20events%20FORMAT%20JSONEachRow",
@@ -61,8 +59,8 @@ int main() {
   clickhouse.set_basic_auth(
       "nanommo", nanommo::Setting("NANOMMO_CLICKHOUSE_PASSWORD", "nanommo"));
   clickhouse.set_default_headers({{"X-ClickHouse-Database", "nanommo"}});
-  // Redis keeps what a consumer took and didn't acknowledge by its name, so
-  // the name stays the same from one container to the next.
+  // Redis keeps what a consumer took under its name, which has to stay the
+  // same from one container to the next.
   nanommo::Recorder recorder(*redis,
                              nanommo::Setting("NANOMMO_RECORDER", "recorder"),
                              [&clickhouse](std::string_view rows) {

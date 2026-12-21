@@ -95,7 +95,6 @@ void AddBox(std::vector<Face>& faces, const Frame& frame, Vector3 low,
 void AddBar(std::vector<Face>& faces, Vector3 from, Vector3 to, float half,
             Color color) {
   const Vector3 along = Vector3Normalize(Vector3Subtract(to, from));
-  // Square to the bar, one side level where it can be.
   Vector3 side = Vector3CrossProduct(along, {0.0f, 1.0f, 0.0f});
   if (Vector3Length(side) < 0.1f) {
     side = Vector3CrossProduct(along, {1.0f, 0.0f, 0.0f});
@@ -134,7 +133,6 @@ void AddCone(std::vector<Face>& faces, const Frame& frame, Vector3 base,
   for (int k = 0; k < sides; ++k) {
     const Vector3& from = rim[k];
     const Vector3& to = rim[(k + 1) % sides];
-    // Every other face a little darker, as courses of tiles or shingles.
     AddFacing(faces, from, to, tip, middle, Shade(color, k % 2 ? 0.92f : 1.0f));
   }
   const Vector3 centre = frame.At(base.x, base.y, base.z);
@@ -164,8 +162,6 @@ float HighestOver(const std::vector<Face>& faces, float x, float z,
   float highest = none;
   bool found = false;
   for (const Face& face : faces) {
-    // Where the place falls in the face, seen from above, by the shares of
-    // its corners, all from 0 to 1 inside it.
     const float ax = face.a.x - face.c.x;
     const float az = face.a.z - face.c.z;
     const float bx = face.b.x - face.c.x;

@@ -25,10 +25,9 @@
 
 namespace nanommo {
 
-/// A world server, over TLS, with the worlds over UDP or TCP.
+/// A world server over TLS, with the worlds over UDP or TCP.
 class Connection final : public Link {
  public:
-  /// Connects to the server over TLS, or returns why it couldn't.
   static absl::StatusOr<std::unique_ptr<Connection>> Create(
       const std::string& host, uint16_t port, asio::ssl::context& tls,
       const std::string& token, bool udp);

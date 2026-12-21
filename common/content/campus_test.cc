@@ -8,9 +8,6 @@
 #include "gtest/gtest.h"
 
 namespace {
-
-// Midnight at the start of 23 November 2026, in UTC, in seconds since the
-// epoch, and an hour and a minute in them.
 constexpr int64_t kMidnight = 1795392000;
 constexpr int64_t kHour = 60 * 60;
 constexpr int64_t kMinute = 60;
@@ -19,7 +16,6 @@ nanommo::campus::Campus Parsed(std::string_view text) {
   return *nanommo::ParseCampus(text);
 }
 
-// Open every day at seven in the evening, for half an hour.
 nanommo::campus::Campus AtSeven() {
   return Parsed("openings { hour: 19 minute: 0 } minutes: 30");
 }
@@ -60,7 +56,6 @@ TEST(Campus, IsOpenForHalfAnHourFromSevenInTheEvening) {
   EXPECT_EQ(nanommo::ClosesAt(campus, seven + 30 * kMinute - 1),
             seven + 30 * kMinute);
   EXPECT_EQ(nanommo::ClosesAt(campus, seven + 30 * kMinute), std::nullopt);
-  // And again the next day.
   EXPECT_EQ(nanommo::ClosesAt(campus, seven + 24 * kHour + 10 * kMinute),
             seven + 24 * kHour + 30 * kMinute);
 }
@@ -82,13 +77,10 @@ TEST(Campus, AnAdminCallsItOpenUntilTheCallIsOver) {
   const int64_t noon = kMidnight + 12 * kHour;
   const int64_t seven = kMidnight + 19 * kHour;
 
-  // Called at noon for ten minutes, it's open until then, out of its hours.
   EXPECT_EQ(nanommo::ClosesAt(campus, noon, noon + 10 * kMinute),
             noon + 10 * kMinute);
-  // A call that's over opens nothing.
   EXPECT_EQ(nanommo::ClosesAt(campus, noon + 10 * kMinute, noon + 10 * kMinute),
             std::nullopt);
-  // In its hours, whichever closes later: the window's, or the call's.
   EXPECT_EQ(nanommo::ClosesAt(campus, seven, seven + 5 * kMinute),
             seven + 30 * kMinute);
   EXPECT_EQ(nanommo::ClosesAt(campus, seven, seven + 45 * kMinute),
@@ -100,7 +92,6 @@ TEST(Campus, OpensNextTodayOrTomorrow) {
   const int64_t seven = kMidnight + 19 * kHour;
 
   EXPECT_EQ(nanommo::NextOpening(campus, kMidnight + 12 * kHour), seven);
-  // Once it's opened, the next is tomorrow's.
   EXPECT_EQ(nanommo::NextOpening(campus, seven), seven + 24 * kHour);
   EXPECT_EQ(nanommo::NextOpening(campus, seven + 2 * kHour),
             seven + 24 * kHour);
@@ -150,7 +141,6 @@ TEST(Campus, FindsEachStandardByItsId) {
 }
 
 TEST(Campus, OpensItsLobbiesBeforeTheFight) {
-  // Half an hour of lobbies from seven, then half an hour of fighting.
   const nanommo::campus::Campus campus =
       Parsed("openings { hour: 19 minute: 0 } minutes: 30 lobby_minutes: 30");
   const int64_t seven = kMidnight + 19 * kHour;
@@ -168,7 +158,6 @@ TEST(Campus, OpensItsLobbiesBeforeTheFight) {
   EXPECT_EQ(nanommo::ClosesAt(campus, seven + 45 * kMinute),
             seven + 60 * kMinute);
 
-  // Without lobbies, the fight starts as it opens, which 0 says.
   const std::optional<nanommo::Opening> fight =
       nanommo::OpeningAt(AtSeven(), seven);
   ASSERT_TRUE(fight.has_value());
@@ -180,7 +169,6 @@ TEST(Campus, AnAdminCallsItsLobbiesAndFightOpen) {
   const nanommo::campus::Campus campus = AtSeven();
   const int64_t noon = kMidnight + 12 * kHour;
 
-  // Called at noon for five minutes of lobbies and ten of fighting.
   const nanommo::Opening called{.fights = noon + 5 * kMinute,
                                 .closes = noon + 15 * kMinute};
   const std::optional<nanommo::Opening> opening =

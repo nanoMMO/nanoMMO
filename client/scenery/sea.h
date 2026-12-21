@@ -12,30 +12,24 @@
 
 namespace nanommo {
 
-/// A bubble on lava or ooze, which swells for most of its round and bursts at
-/// the end of it.
 struct Bubble {
-  /// Where its middle is, across and along.
   float x = 0.0f;
   float z = 0.0f;
-  /// In metres, how wide it gets before it bursts.
+  /// In meters.
   float size = 0.0f;
-  /// In seconds, how long its round is, and how long since it last burst.
+  /// In seconds, with since counted from the last burst.
   float round = 0.0f;
   float since = 0.0f;
 };
 
-/// Bubbles rise in squares of this many metres a side, one at most to each.
+/// In meters a side, with one bubble at most to a square.
 inline constexpr float kBubbleSpacing = 4.0f;
 
-/// The bubble of the square that many squares across and along, a number of
-/// seconds in, if it's one of the share of squares that bubble. The sea's
-/// shader works them out the same way, so the sparks of a burst can fly from
-/// where the shader draws it.
+/// The sea's shader works them out the same way, for a burst's sparks to match.
 std::optional<Bubble> BubbleIn(int across, int along, float share,
                                float seconds);
 
-/// The sea around a land, in the land's look, which moves on its own.
+/// The sea around a land, in the land's look.
 class Sea {
  public:
   Sea(const Terrain& terrain, const Look& look);
@@ -44,10 +38,7 @@ class Sea {
   Sea(const Sea&) = delete;
   Sea& operator=(const Sea&) = delete;
 
-  /// Draws it as it is a number of seconds in, lit like the world. A sea
-  /// that shimmers with heat also draws where it does into the heat
-  /// framebuffer, unless it's 0, which shares the depth of the frame it's
-  /// drawn in. Rings spread on it from the ripples, as many as the wake keeps.
+  /// Also draws into the heat framebuffer, unless that's 0.
   void Draw(const Camera3D& camera, const Atmosphere& atmosphere, float seconds,
             unsigned int heat = 0, std::span<const Ripple> ripples = {}) const;
 
@@ -55,10 +46,8 @@ class Sea {
 
  private:
   Shader shader_;
-  /// How much the air over it shimmers, from the land's look.
   float haze_ = 0.0f;
   Model model_;
-  /// The ground's height at each corner of its cells.
   Texture2D ground_{};
 };
 

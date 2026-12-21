@@ -33,7 +33,7 @@ std::optional<Errand> Oath(const Content& content, uint32_t faction,
                   .z = herald->drawn_z(),
                   .herald = herald->id()};
   }
-  // Not in sight yet, as NPCs come once a second, and only those near.
+  // NPCs come once a second, and the near ones alone.
   for (const npcs::Spawn& spawn : content.npcs.spawns) {
     if (spawn.kind() == kind && LandNamed(spawn.land()) == land) {
       return Errand{

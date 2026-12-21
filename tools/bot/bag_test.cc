@@ -8,7 +8,6 @@
 #include "common/content/content.h"
 
 namespace {
-
 constexpr uint32_t kPotion = 2;
 constexpr uint32_t kCap = 4;
 
@@ -34,7 +33,6 @@ TEST(Bag, DrinksOnceItsDownToHalfItsHealth) {
       nanommo::Tend(Items(), bag, 40, 100, true);
   ASSERT_TRUE(drink && drink->has_use());
   EXPECT_EQ(drink->use(), 3u);
-  // Not while the last one's cooling down, nor once it's dead.
   EXPECT_FALSE(nanommo::Tend(Items(), bag, 40, 100, false));
   EXPECT_FALSE(nanommo::Tend(Items(), bag, 0, 100, true));
 }

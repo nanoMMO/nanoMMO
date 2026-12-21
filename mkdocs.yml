@@ -5,8 +5,7 @@ repo_name: nanoMMO
 repo_url: https://github.com/nenuadrian/nanoMMO
 edit_uri: edit/main/docs/
 
-# docs/theme/hooks.py fills the postmortems and the decisions in, from their folders and the groups of
-# the decisions' index, and adds the API reference after them, from docs/theme/api.yml.
+# docs/theme/hooks.py adds the postmortems, the decisions and the API reference.
 nav:
   - Home: index.md
   - Guide:
@@ -68,9 +67,7 @@ hooks:
 validation:
   anchors: warn
 
-# The look follows GradientHound's docs (github.com/agent-lab/GradientHound), in the game's colours
-# and type. docs/theme/overrides holds the header, the end of a page and the home page, and
-# docs/assets/stylesheets/theme.css the rest.
+# The look follows GradientHound's docs (github.com/agent-lab/GradientHound).
 theme:
   name: material
   custom_dir: docs/theme/overrides
@@ -81,7 +78,6 @@ theme:
   icon:
     search: docs/search
   features:
-    # Each section is a tab in the header, and its pages are the sidebar while you're inside it.
     - navigation.tabs
     - navigation.tabs.sticky
     - navigation.instant
@@ -111,7 +107,6 @@ theme:
 
 extra:
   generator: false
-  # What each section is about, on the home page.
   sections:
     - title: Guide
       summary: How to go from a clone to playing, the rules of the game, and the island its worlds stand on.
@@ -131,7 +126,6 @@ extra:
       summary: The records of the choices that shaped the game, each with what forced it and what it cost.
     - title: API
       summary: The C++ code's classes and functions, from the comments in their headers, by the part of the game they make.
-  # At the end of each page.
   links:
     - label: GitHub
       url: https://github.com/nenuadrian/nanoMMO
@@ -167,7 +161,7 @@ markdown_extensions:
   - pymdownx.inlinehilite
   - pymdownx.keys
   - pymdownx.snippets:
-      # The content pages show the protos from common/content and entries from data as they are.
+      # The content pages show files from common/content and data.
       base_path: ["."]
       check_paths: true
   - pymdownx.superfences

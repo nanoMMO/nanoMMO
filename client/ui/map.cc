@@ -30,7 +30,7 @@ namespace {
 
 constexpr float kPi = std::numbers::pi_v<float>;
 
-// How wide the minimap's ring is, in points at a scale of one.
+// In points at a scale of one.
 constexpr float kRing = 9.0f;
 
 constexpr ImU32 kOutline = IM_COL32(0, 0, 0, 210);
@@ -45,16 +45,13 @@ ImU32 Sky(int land) {
   return Opaque(ColorFromNormalized({sky[0], sky[1], sky[2], 1.0f}));
 }
 
-// Where a place goes on the screen, for a view of the land with its middle at
-// centre, where it is on the screen at origin, at scale points to a metre,
-// turned so that the bearing turn is up, which is north when it's zero.
+// From the land to the screen, with the bearing turn up.
 struct View {
   Place centre;
   ImVec2 origin;
   float scale = 1.0f;
   float turn = 0.0f;
 
-  // A way on the ground, as a way on the screen, without its scale.
   ImVec2 Way(float x, float z) const {
     const float c = std::cos(turn);
     const float s = std::sin(turn);
@@ -72,8 +69,6 @@ void DrawDot(ImDrawList* draw, ImVec2 at, float radius, ImU32 color) {
   draw->AddCircleFilled(at, radius, color);
 }
 
-// A tower, as a square in its faction's colour, or that square's edge alone
-// once it's fallen.
 void DrawTower(ImDrawList* draw, ImVec2 at, float half, Color color,
                bool fallen) {
   const float edge = Ui(1.2f);
@@ -101,9 +96,7 @@ void DrawGlyph(ImDrawList* draw, ImVec2 at, float size, ImU32 color,
   draw->AddText(font, size, corner, color, glyph);
 }
 
-// Where a mark is on a round map of the radius round the origin: where it is,
-// or, if it's past the rim and it's one to keep, on the rim, the way it is,
-// or none.
+// Past a round map's rim, a mark goes to the rim when keep is true.
 std::optional<ImVec2> OnDisc(ImVec2 at, const View& view, float radius,
                              bool keep) {
   if (radius <= 0.0f) {
@@ -122,9 +115,7 @@ std::optional<ImVec2> OnDisc(ImVec2 at, const View& view, float radius,
                 view.origin.y + dy / distance * radius};
 }
 
-// Gates, standards, NPCs, monsters, towers, players and your path, with you on
-// top as an arrow. A round map of the radius drops monsters, other players and
-// what's past its rim, but keeps the picked monster and quests on it.
+// A round map drops monsters, other players and what's past its rim.
 void DrawMarkers(ImDrawList* draw, const View& view, int land,
                  const std::vector<Figure>& figures, uint32_t target,
                  std::optional<Vector3> destination, std::optional<Place> pin,
@@ -134,7 +125,6 @@ void DrawMarkers(ImDrawList* draw, const View& view, int land,
     if (gate.land == land) {
       if (const std::optional<ImVec2> at =
               OnDisc(view(gate.place.x, gate.place.z), view, rim, false)) {
-        // A ring of stones round the colour of the land it leads to.
         draw->AddCircleFilled(*at, Ui(4.6f), kOutline);
         draw->AddCircleFilled(*at, Ui(3.4f), Sky(gate.to));
         for (int stone = 0; stone < 7; ++stone) {
@@ -147,7 +137,6 @@ void DrawMarkers(ImDrawList* draw, const View& view, int land,
       }
     }
   }
-  // Each standard as the board has it, in the colour of whoever holds it.
   for (const Banner& standard : standards) {
     if (const std::optional<ImVec2> at =
             OnDisc(view(standard.x, standard.z), view, rim, false)) {
@@ -166,7 +155,6 @@ void DrawMarkers(ImDrawList* draw, const View& view, int land,
         continue;
       }
       if (quest) {
-        // On a dark badge, which keeps it apart from the others round it.
         const char mark[2] = {figure.mark, 0};
         draw->AddCircleFilled(*at, Ui(7.5f), Faded(colors::kNight, 0.85f));
         draw->AddCircle(*at, Ui(7.5f), colors::kGoldDark, 0, Ui(1.4f));
@@ -213,8 +201,6 @@ void DrawMarkers(ImDrawList* draw, const View& view, int land,
       }
     }
   }
-  // A pin from a mark in the chat, standing on its point, which stays on the
-  // rim of a round map, as quests do, to show the way.
   if (pin) {
     if (const std::optional<ImVec2> at =
             OnDisc(view(pin->x, pin->z), view, rim, true)) {
@@ -222,7 +208,6 @@ void DrawMarkers(ImDrawList* draw, const View& view, int land,
       const float size = Ui(17.0f);
       const ImVec2 extent =
           font->CalcTextSizeA(size, FLT_MAX, 0.0f, ICON_FA_MAP_PIN);
-      // Its point on the place.
       const ImVec2 corner{std::floor(at->x - extent.x / 2.0f),
                           std::floor(at->y - extent.y)};
       for (const ImVec2 off : {ImVec2{-1.0f, 0.0f}, ImVec2{1.0f, 0.0f},
@@ -256,9 +241,6 @@ void DrawMarkers(ImDrawList* draw, const View& view, int land,
   }
 }
 
-// The texture, as a disc of the radius round centre on the screen, showing
-// the land round the place, a distance of around from it to the rim, turned
-// as the view is.
 void DrawDisc(ImDrawList* draw, ImTextureID texture, float half,
               const View& view, float radius, float around) {
   constexpr int kSegments = 72;
@@ -273,8 +255,6 @@ void DrawDisc(ImDrawList* draw, ImTextureID texture, float half,
     const float angle = 2.0f * kPi * static_cast<float>(i) / kSegments;
     const float across = std::cos(angle);
     const float down = std::sin(angle);
-    // The way on the ground that this way on the screen shows: the view's turn
-    // the other way round.
     const float c = std::cos(view.turn);
     const float s = std::sin(view.turn);
     const float x = across * c - down * s;
@@ -302,11 +282,10 @@ LandMap::~LandMap() {
 
 namespace {
 
-// How wide the line is where the shallows end, in metres.
+// In meters, how wide the line is where the shallows end.
 constexpr float kShallows = 0.14f;
 
-// The heights at the terrain's corners, read between them as smooth curves,
-// Catmull-Rom's, which have no creases where the ground's triangles meet.
+// Catmull-Rom curves, which have no creases where the ground's triangles meet.
 class Heights {
  public:
   explicit Heights(const Terrain& terrain) : cells_(terrain.cells()) {
@@ -320,7 +299,6 @@ class Heights {
     half_ = terrain.half_size();
   }
 
-  // At a place, in metres from the middle.
   float operator()(float x, float z) const {
     const float u = (x + half_) / Terrain::kCell;
     const float v = (z + half_) / Terrain::kCell;
@@ -396,27 +374,23 @@ Image DrawLand(const Terrain& terrain, int land, const Image& overhead) {
       const float x = (static_cast<float>(across) + 0.5f) * step - half;
       const float z = (static_cast<float>(down) + 0.5f) * step - half;
       const float here = heights(x, z);
-      // The slope, in metres a metre, and how far that puts this place from
-      // a height h, in metres along the ground.
+      // How far this place is from a height h along the ground.
       const float dx =
           (heights(x + step, z) - heights(x - step, z)) / (2.0f * step);
       const float dz =
           (heights(x, z + step) - heights(x, z - step)) / (2.0f * step);
       const float steepness = std::max(std::hypot(dx, dz), 1e-4f);
       auto away = [&](float h) { return std::fabs(here - h) / steepness; };
-      // Lines a pixel wide, softened over half a pixel to each side.
       auto line = [&](float distance, float width) {
         return 1.0f - Ease(width, width + step, distance);
       };
       Color color;
       if (here < Terrain::kSeaLevel) {
         color = Mixed(shallow, deep, Ease(0.2f, 4.0f, -here));
-        // A faint line where the shallows end, and foam along the shore.
         color = Mixed(color, Scaled(color, 1.12f),
                       0.6f * line(away(-1.5f), kShallows));
         color = Mixed(color, foam, 0.85f * line(away(0.0f), 0.35f));
       } else {
-        // The land as the world draws it, from the nearest of its pixels.
         const int i =
             std::min(across * overhead.width / size, overhead.width - 1);
         const int j =
@@ -443,11 +417,9 @@ void LandMap::Build(const Terrain& terrain, int land, Image overhead) {
   }
   texture_ = LoadTextureFromImage(image);
   UnloadImage(image);
-  // The whole land on the map is smaller than the texture, so it's drawn
-  // from smaller copies of it.
   GenTextureMipmaps(&texture_);
   SetTextureFilter(texture_, TEXTURE_FILTER_TRILINEAR);
-  // Past the edge is more sea, rather than the other side of the island.
+  // Past the edge is more sea, and not the other side of the island.
   SetTextureWrap(texture_, TEXTURE_WRAP_CLAMP);
 }
 
@@ -484,7 +456,6 @@ bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
   const ImVec2 centre{corner.x + size.x / 2.0f, corner.y + Ui(6.0f) + outer};
   bottom_ = corner.y + size.y;
 
-  // The land round you, in a disc, with a shade inside its rim.
   const float around = kZooms[zoom_];
   const View view{.centre = {you->position.x, you->position.z},
                   .origin = centre,
@@ -497,7 +468,6 @@ bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
     draw->AddCircle(centre, radius - Ui(2.0f + 2.5f * i),
                     Faded(IM_COL32_BLACK, 0.22f - 0.05f * i), 0, Ui(3.0f));
   }
-  // What the camera looks at, as a soft cone from you.
   {
     const ImVec2 at = view(you->position.x, you->position.z);
     constexpr int kSteps = 12;
@@ -526,8 +496,6 @@ bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
   DrawMarkers(draw, view, land_, figures, target, destination, pin_, standards,
               radius);
 
-  // The ring, brass, lit from the top left and in shade to the bottom right,
-  // with a bevel at each edge.
   const float band = radius + ring / 2.0f;
   draw->AddCircle(centre, band, colors::kBrass, 0, ring);
   draw->PathArcTo(centre, band, kPi * 0.95f, kPi * 1.75f, 32);
@@ -540,7 +508,6 @@ bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
   draw->AddCircle(centre, radius + Ui(1.0f), Faded(colors::kGoldLight, 0.25f),
                   0, Ui(1.0f));
   draw->AddCircle(centre, radius, Faded(colors::kNight, 0.95f), 0, Ui(1.8f));
-  // Notches every quarter, from north, and north's own letter in bold.
   for (int quarter = 0; quarter < 4; ++quarter) {
     const float bearing = static_cast<float>(quarter) * kPi / 2.0f - view.turn;
     const ImVec2 way{std::sin(bearing), -std::cos(bearing)};
@@ -561,8 +528,6 @@ bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
                   colors::kNight, Ui(2.0f));
   }
 
-  // Scrolling over the disc zooms, as it would a map, and a double click on
-  // it opens the map.
   ImGui::SetCursorScreenPos({centre.x - radius, centre.y - radius});
   ImGui::InvisibleButton("##disc", {radius * 2.0f, radius * 2.0f});
   if (ImGui::IsItemHovered() && ImGui::GetIO().MouseWheel != 0.0f) {
@@ -611,10 +576,7 @@ void DrawRose(ImDrawList* draw, ImVec2 centre, float radius, float heading) {
 
 namespace {
 
-// A grid over the land, a line a whole number of metres apart, as a chart's,
-// spaced so that four to eight of them cross what's seen, with each line's
-// metres at its end along the top and the left, the lines or their metres,
-// which go over the frame's shade. Returns the metres between two lines.
+// Four to eight lines. Returns the meters between two.
 float DrawGrid(ImDrawList* draw, ImVec2 min, ImVec2 max, const View& view,
                float seen, bool labels) {
   float step = 10.0f;
@@ -631,8 +593,7 @@ float DrawGrid(ImDrawList* draw, ImVec2 min, ImVec2 max, const View& view,
   const float size = Ui(11.0f);
   const float thin = std::max(1.0f, Ui(1.0f));
   draw->PushClipRect(min, max, true);
-  // The lines are counted in whole steps, which a float counter would drift
-  // from.
+  // Whole steps, which a float counter would drift from.
   const auto lines = [&](float centre) {
     return std::pair{static_cast<int>(std::ceil((centre - seen) / step)),
                      static_cast<int>(std::floor((centre + seen) / step))};
@@ -665,7 +626,6 @@ float DrawGrid(ImDrawList* draw, ImVec2 min, ImVec2 max, const View& view,
   return step;
 }
 
-// The land's edges darkening into the panel, as an old chart's do.
 void DrawShade(ImDrawList* draw, ImVec2 min, ImVec2 max) {
   const float fade = Ui(22.0f);
   const ImU32 dark = Faded(IM_COL32(20, 9, 11, 255), 0.85f);
@@ -680,7 +640,6 @@ void DrawShade(ImDrawList* draw, ImVec2 min, ImVec2 max) {
                                 clear);
 }
 
-// The land's frame, a thin line of brass a little way out from its edges.
 void DrawFrame(ImDrawList* draw, ImVec2 min, ImVec2 max) {
   const float out = Ui(4.0f);
   draw->AddRect({min.x - out, min.y - out}, {max.x + out, max.y + out},
@@ -701,11 +660,8 @@ std::optional<Place> LandMap::DrawMap(const std::vector<Figure>& figures,
   }
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   const float size = std::min(screen.x, screen.y) * 0.72f;
-  // In the middle of the screen at first, and then wherever it's dragged to.
   ImGui::SetNextWindowPos({screen.x / 2, screen.y / 2}, ImGuiCond_FirstUseEver,
                           {0.5f, 0.5f});
-  // The land sits inset in the panel, in a frame, as a chart is, over a strip
-  // with where you are and the scale.
   const float edge = Ui(16.0f);
   const float footer = Ui(30.0f);
   ImGui::SetNextWindowSize({size + 2.0f * edge, size + Ui(40.0f) + footer},
@@ -719,8 +675,7 @@ std::optional<Place> LandMap::DrawMap(const std::vector<Figure>& figures,
   const float top = ImGui::GetCursorPosY();
   ImGui::SetWindowSize({size + 2.0f * edge, top + size + footer});
   ImGui::SetCursorPos({edge, top});
-  // The land's a button, which keeps a click on it, to walk there, from
-  // dragging the window as a click on the rest of it does.
+  // A button, which keeps a click on the land from dragging the window.
   ImGui::PushItemFlag(ImGuiItemFlags_NoTabStop, true);
   ImGui::InvisibleButton("##land", {size, size});
   ImGui::PopItemFlag();
@@ -730,8 +685,6 @@ std::optional<Place> LandMap::DrawMap(const std::vector<Figure>& figures,
   const ImVec2 origin{(min.x + max.x) / 2, (min.y + max.y) / 2};
   const ImVec2 mouse = ImGui::GetMousePos();
   const bool hovered = ImGui::IsItemHovered();
-  // The wheel as the input reads it, which counts a trackpad's small turns
-  // as parts of a notch in a browser too.
   if (const float wheel = WheelMove(); hovered && wheel != 0.0f) {
     const float before = size * wide_ / (2.0f * half_);
     const Place under{.x = middle_.x + (mouse.x - origin.x) / before,
@@ -767,8 +720,6 @@ std::optional<Place> LandMap::DrawMap(const std::vector<Figure>& figures,
   DrawMarkers(draw, view, land_, figures, target, destination, pin_, standards);
   draw->PopClipRect();
   DrawFrame(draw, min, max);
-  // Under the land, where you are, in metres, on the left, and a bar as long
-  // as a square of the grid on the right, with how far it is.
   const float row = max.y + footer / 2.0f;
   ImFont* bold = GetFonts().bold;
   const float text_size = Ui(14.0f);
@@ -780,7 +731,6 @@ std::optional<Place> LandMap::DrawMap(const std::vector<Figure>& figures,
     const std::string shown = absl::StrCat(ICON_FA_SHARE_NODES "  ", place);
     const ImVec2 extent =
         bold->CalcTextSizeA(text_size, FLT_MAX, 0.0f, shown.c_str());
-    // A click on it shares it in the chat.
     ImGui::SetCursorScreenPos({min.x + Ui(2.0f), row - extent.y / 2.0f});
     share_ = ImGui::InvisibleButton("##share", extent);
     const bool over = ImGui::IsItemHovered();

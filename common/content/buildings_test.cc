@@ -14,11 +14,8 @@
 #include "common/terrain/terrain.h"
 
 namespace {
-
 nanommo::world::World World() { return *nanommo::ReadWorld(NANOMMO_CONTENT); }
 
-// What ParseWorld says of the world file with a change made to it, or
-// an empty message when it takes it.
 std::string Refusal(const std::function<void(nanommo::world::World&)>& change) {
   nanommo::world::World world = World();
   change(world);
@@ -31,7 +28,6 @@ nanommo::world::Town& Town(nanommo::world::World& world) {
   return *world.mutable_lands(0)->mutable_town();
 }
 
-// A building of the Meadows' own, in its own text, in place of the file's.
 nanommo::world::Building& Only(nanommo::world::World& world,
                                const std::string& text) {
   Town(world).clear_buildings();
@@ -40,7 +36,6 @@ nanommo::world::Building& Only(nanommo::world::World& world,
   return building;
 }
 
-// Adds a building, in its own text, to the Meadows' first.
 void Add(nanommo::world::World& world, const std::string& text) {
   EXPECT_TRUE(google::protobuf::TextFormat::ParseFromString(
       text, Town(world).add_buildings()));
@@ -61,7 +56,6 @@ TEST(Buildings, FillsTheDefaultsWhereABuildingIsSilent) {
   EXPECT_EQ(filled.house().windows(), 2u);
   EXPECT_FLOAT_EQ(filled.x(), 5.0f);
 
-  // A stall's goods of its own take the place of the first stall's.
   nanommo::world::Building stall;
   stall.mutable_stall();
   EXPECT_EQ(nanommo::Filled(stall).stall().goods_size(), 3);
@@ -69,7 +63,6 @@ TEST(Buildings, FillsTheDefaultsWhereABuildingIsSilent) {
   ASSERT_EQ(nanommo::Filled(stall).stall().goods_size(), 1);
   EXPECT_EQ(nanommo::Filled(stall).stall().goods(0), 0x112233FFu);
 
-  // A roof of 0 is the building's own, and leaves the tower open.
   nanommo::world::Building tower;
   tower.mutable_tower()->set_roof(0.0f);
   EXPECT_FLOAT_EQ(nanommo::Filled(tower).tower().roof(), 0.0f);
@@ -86,17 +79,13 @@ TEST(Buildings, StandOnFootprintsThatPlayersWalkRound) {
   Only(world, "x: 8 z: 8 facing: 90 house { width: 6 depth: 2 }");
   Add(world, "gatehouse { way: SOUTH }");
   const nanommo::IslandShape shape = nanommo::ShapeOf(world, 0);
-  // The house, the gatehouse's two towers and four pillars a gate.
   ASSERT_EQ(shape.buildings.size(),
             3u + 4u * static_cast<size_t>(world.lands(0).gates_size()));
   const nanommo::Terrain terrain(7, shape);
-  // Facing east, the house is 6 m across from north to south and 2 m deep
-  // from east to west.
   EXPECT_FALSE(terrain.Walkable(8.0f, 10.5f));
   EXPECT_FALSE(terrain.Walkable(8.9f, 8.0f));
   EXPECT_TRUE(terrain.Walkable(8.0f, 11.6f));
   EXPECT_TRUE(terrain.Walkable(9.5f, 8.0f));
-  // The gatehouse's passage is the south way in, between its towers.
   const nanommo::Place south = terrain.WayIn(2);
   EXPECT_NEAR(south.x, 0.0f, 1e-3f);
   EXPECT_GT(south.z, 15.0f);
@@ -104,7 +93,6 @@ TEST(Buildings, StandOnFootprintsThatPlayersWalkRound) {
   EXPECT_TRUE(terrain.Walkable(2.5f, south.z));
   EXPECT_FALSE(terrain.Walkable(4.0f, south.z));
   EXPECT_FALSE(terrain.Walkable(-4.0f, south.z));
-  // Past the gatehouse, the palisade stands in the way.
   EXPECT_FALSE(terrain.Walkable(6.0f, south.z));
   EXPECT_TRUE(terrain.InTheWall(6.0f, south.z));
 }
@@ -112,14 +100,11 @@ TEST(Buildings, StandOnFootprintsThatPlayersWalkRound) {
 TEST(Buildings, PlayersWalkRoundTheWallAndTheGatesPillars) {
   const nanommo::world::World world = World();
   const nanommo::Terrain terrain(7, nanommo::ShapeOf(world, 0));
-  // Through the north way in, and not through the wall beside it, though
-  // just inside and outside the wall are clear.
   const nanommo::Place north = terrain.WayIn(0);
   EXPECT_TRUE(terrain.Walkable(0.0f, north.z));
   EXPECT_TRUE(terrain.InTheWall(5.0f, north.z));
   EXPECT_FALSE(terrain.InTheWall(5.0f, north.z + 1.0f));
   EXPECT_FALSE(terrain.InTheWall(5.0f, north.z - 1.2f));
-  // A gate's middle is clear, and its pillars aren't.
   const nanommo::world::Gate& gate = world.lands(0).gates(0);
   EXPECT_TRUE(terrain.Walkable(gate.x(), gate.z()));
   EXPECT_FALSE(terrain.Walkable(gate.x() + nanommo::kGatePillars,
@@ -139,7 +124,6 @@ TEST(Buildings, TheFilesVillageStandsClearOfThePathsAndThePeople) {
   const nanommo::world::World world = World();
   EXPECT_GE(nanommo::LandOf(world, 0).town().buildings_size(), 6);
   const nanommo::Terrain terrain(0, nanommo::ShapeOf(world, 0));
-  // Down the middle of each way in, out from the square.
   for (int step = 0; step <= 18; ++step) {
     const auto out = static_cast<float>(step);
     for (const auto& [x, z] : std::vector<std::array<float, 2>>{
@@ -163,7 +147,6 @@ TEST(Buildings, RefusesBuildingsThatDontFit) {
             }),
             "Meadows has a town.buildings.house.width of -2, which is below "
             "zero");
-  // Facing is a bearing, which can be below zero, and a chimney of 0 is none.
   EXPECT_EQ(Refusal([](auto& world) {
               Only(world, "x: 6 z: 6 facing: -45 house { chimney: 0 }");
             }),
@@ -228,8 +211,6 @@ TEST(Buildings, RefusesBuildingsInTheWayOfTheTown) {
             }),
             "Meadows's gatehouse at its west way in stands where another "
             "gatehouse does");
-  // The gate to the Crypt is 12 m east, where the wall of a town of 17 m can
-  // be as near as 13.94 m and the gatehouse 1.6 m deep.
   EXPECT_EQ(Refusal([](auto& world) {
               Town(world).set_radius(17.0f);
               Town(world).clear_campfires();
@@ -237,10 +218,8 @@ TEST(Buildings, RefusesBuildingsInTheWayOfTheTown) {
             }),
             "Meadows's gatehouse at its east way in stands on the gate at 12, "
             "0 or where players arrive from it");
-  // The town's own wall is far enough out for one.
   EXPECT_EQ(
       Refusal([](auto& world) { Only(world, "gatehouse { way: EAST }"); }), "");
-  // At its way in, a gatehouse can stand anywhere the wall crosses it.
   EXPECT_EQ(Refusal([](auto& world) {
               Only(world, "gatehouse { way: WEST }");
               Add(world, "x: -22.2 z: 2 flag {}");

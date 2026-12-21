@@ -12,8 +12,6 @@
 #include "common/protocol/messages.h"
 
 namespace {
-
-// Romanian for a sentence from a server, and for the item in it.
 constexpr char kPo[] = R"po(msgid ""
 msgstr ""
 "Language: ro\n"
@@ -46,11 +44,8 @@ class Messages : public testing::Test {
     content_.items.by_id[4] = cap;
   }
 
-  // The interface goes back to English after each test.
   void TearDown() override { ASSERT_TRUE(nanommo::UseLanguage("", "").ok()); }
 
-  // From a folder named after the test, which keeps tests that ctest runs
-  // side by side off each other's files.
   void InRomanian() {
     const std::string folder =
         testing::TempDir() + "messages-" +
@@ -81,7 +76,6 @@ TEST_F(Messages, AreTranslatedWithTheContentsNames) {
             "Rucsacul e plin. E nevoie de loc pentru o căciulă.");
   EXPECT_EQ(nanommo::Translated(Full(20).message, content_),
             "Rucsacul e plin. E nevoie de loc pentru 20 de căciuli.");
-  // The name alone, as the item's own.
   EXPECT_EQ(
       nanommo::Translated(
           nanommo::Msg("$0", nanommo::Of(content_.items.by_id[4])).message,
@@ -90,8 +84,6 @@ TEST_F(Messages, AreTranslatedWithTheContentsNames) {
 }
 
 TEST_F(Messages, AreInTheLanguagesFileWithTheContentsNames) {
-  // The servers' sentences, and so many of each item, are in the template
-  // that scripts/po.py writes, and in Romanian.
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   ASSERT_TRUE(nanommo::UseLanguage("ro", NANOMMO_PO).ok());
   const nanommo::Sentence dropped = nanommo::Msg(
@@ -106,7 +98,6 @@ TEST_F(Messages, AreInTheLanguagesFileWithTheContentsNames) {
   EXPECT_EQ(nanommo::Translated(full.message, content),
             "Rucsacul e plin. Întâi trebuie făcut loc pentru o Lamă de "
             "cenușă.");
-  // A faction, by its id, whose name stays as it is, and its herald.
   const nanommo::factions::Faction& concordia = content.factions.at(1);
   EXPECT_EQ(
       nanommo::Translated(
@@ -136,7 +127,6 @@ TEST_F(Messages, SayWhatTheContentHasntGotIsSomething) {
   message.set_text("You made $0.");
   message.add_args()->set_item(99);
   EXPECT_EQ(nanommo::Translated(message, content_), "You made something.");
-  // And without the content, there's nothing to name.
   message.mutable_args(0)->set_item(4);
   EXPECT_EQ(nanommo::Translated(message), "You made something.");
 }

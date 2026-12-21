@@ -53,12 +53,10 @@ TEST(Interest, WatchesTheCellsThePlayersGet) {
   nanommo::Watched watched;
   watched.Fill(nanommo::CellsOf(players));
 
-  // The cell they share, and two each way round it.
   EXPECT_EQ(watched.size(), 25);
   EXPECT_TRUE(watched.contains(nanommo::CellOf(5.0f, 5.0f)));
   EXPECT_TRUE(watched.contains(nanommo::CellOf(-60.0f, 90.0f)));
   EXPECT_FALSE(watched.contains(nanommo::CellOf(100.0f, 5.0f)));
-  // What's in a cell that's watched is in a player's view, as the rest isn't.
   const std::map<uint32_t, nanommo::Monster> monsters = {
       {7, {.x = -60.0f, .z = 90.0f}},
       {8, {.x = 100.0f, .z = 5.0f}},
@@ -80,8 +78,6 @@ TEST(Interest, FindsTheIdsInACellAndTheEightRoundIt) {
   };
   const nanommo::Cells cells = nanommo::CellsOf(players);
 
-  // Two metres apart, across the edge of a cell, each is around the other,
-  // and whoever's two cells off isn't.
   std::vector<uint32_t> around =
       nanommo::Around(cells, nanommo::CellOf(31.0f, 5.0f));
   std::ranges::sort(around);

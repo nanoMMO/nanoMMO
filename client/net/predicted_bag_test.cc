@@ -8,7 +8,6 @@
 #include "common/protocol/places.h"
 
 namespace {
-
 nanommo::ItemTable Items() {
   return nanommo::ReadContent(NANOMMO_CONTENT)->items;
 }
@@ -41,12 +40,10 @@ TEST(PredictedBag, MovesAnItemAtOnceUntilTheServersBagComes) {
   (*server.mutable_bag())[0] = Of(kSword);
 
   predicted.Act(server, Move(nanommo::InBag(0), nanommo::InBag(5)));
-  // Before the server's answered, the sword's where it was dropped.
   nanommo::protocol::Inventory shown = predicted.Shown(server, 0.05f);
   EXPECT_FALSE(shown.bag().contains(0));
   EXPECT_EQ(shown.bag().at(5).item(), kSword);
 
-  // The server's bag at the next revision takes over.
   nanommo::protocol::Inventory answered;
   answered.set_revision(5);
   (*answered.mutable_bag())[5] = Of(kSword);
@@ -63,7 +60,6 @@ TEST(PredictedBag, PutsItBackWhenTheServerDoesntAnswer) {
   (*server.mutable_bag())[0] = Of(kSword);
   predicted.Act(server, Move(nanommo::InBag(0), nanommo::InBag(5)));
 
-  // As when the server refused: the same revision, past our patience.
   const nanommo::protocol::Inventory shown =
       predicted.Shown(server, nanommo::PredictedBag::kPatience + 0.1f);
   EXPECT_EQ(shown.bag().at(0).item(), kSword);
@@ -75,11 +71,9 @@ TEST(PredictedBag, DoesNothingTheRulesRefuse) {
   nanommo::PredictedBag predicted(items);
   nanommo::protocol::Inventory server;
   (*server.mutable_bag())[0] = Of(kPotion, 3);
-  // A potion isn't worn, so it can't go on the head.
   predicted.Act(server, Move(nanommo::InBag(0),
                              nanommo::Worn(nanommo::items::SLOT_HEAD)));
   EXPECT_FALSE(predicted.ahead());
-  // Its valid twin, into an empty slot of the bag, goes ahead.
   predicted.Act(server, Move(nanommo::InBag(0), nanommo::InBag(1)));
   EXPECT_TRUE(predicted.ahead());
 }

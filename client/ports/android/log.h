@@ -3,9 +3,7 @@
 
 namespace nanommo {
 
-/// Sends what the client writes to std::cout and std::cerr to Android's log,
-/// a line at a time, under the tag nanommo, as an app's standard output goes
-/// nowhere. `adb logcat -s nanommo` shows the lines a terminal would.
+/// std::cout and std::cerr go to Android's log, under the tag nanommo.
 void LogToLogcat();
 
 }  // namespace nanommo

@@ -35,8 +35,6 @@ Color Shade(Color color, float shade) {
   return {scaled(color.r), scaled(color.g), scaled(color.b), color.a};
 }
 
-// A log from its base to its top, with a point that far past the top, which
-// is the colour of fresh wood, as it was cut.
 void AddLog(std::vector<Face>& faces, Vector3 base, Vector3 top, float radius,
             float point, Color bark, Color cut) {
   const Vector3 axis = Vector3Normalize(Vector3Subtract(top, base));
@@ -64,24 +62,20 @@ void AddLog(std::vector<Face>& faces, Vector3 base, Vector3 top, float radius,
   }
 }
 
-// In metres along the wall, from the angle to the middle of the nearest way
-// in, of which there are four, at the quarters.
+// In meters along the wall to the middle of the nearest of four ways in.
 float FromWayIn(float angle, float wall) {
   const float quarter = kPi / 2.0f;
   const float off = std::remainder(angle, quarter);
   return std::abs(off) * wall;
 }
 
-// Whether the wall stands at the angle, past where it stops either side of
-// the nearest way in, which at 0, east, is the second way from the north.
+// 0 is east, which is the second way from the north.
 bool PastWayIn(const world::Town& town, float angle, float wall) {
   const int quarter = static_cast<int>(std::lround(angle / (kPi / 2.0f)));
   const int way = ((quarter + 1) % 4 + 4) % 4;
   return FromWayIn(angle, wall) >= WallStops(town, way);
 }
 
-// Where the wall is out the way at the angle, on the ground, uneven as the
-// town's edge is.
 Vector3 OnWall(const Terrain& terrain, float angle) {
   const float x = std::cos(angle);
   const float z = std::sin(angle);
@@ -97,25 +91,18 @@ std::vector<Piece> Palisade(const Terrain& terrain, const world::Town& town) {
   if (wall <= 0.0f || !town.has_palisade()) {
     return pieces;
   }
-  // How wide each way in is, how many logs stand in a bundle and how far
-  // apart, and how far they lean out and fan apart, in radians.
   const world::Palisade& palisade = town.palisade();
   const float way_in = terrain.shape().town.way_in;
   const int bundle = palisade.bundle();
   const float stake_gap = palisade.stake_gap();
-  // As many as fill the wall where it bulges furthest out, so the bundles
-  // stand a little closer where it dips in.
   const int bundles =
       static_cast<int>(2.0f * kPi * 1.15f * wall / (bundle * stake_gap));
   const float step = 2.0f * kPi / static_cast<float>(bundles);
   const auto standing = [&](float angle) {
     const Vector3 at = OnWall(terrain, angle);
-    // A building on the wall's line, such as a gatehouse's tower, hides the
-    // wall's end, which runs into it.
     return PastWayIn(town, angle, wall) &&
            (terrain.GroundFree(at.x, at.z) || terrain.InABuilding(at.x, at.z));
   };
-  // How far out a log that leans out is at a height, which the rails follow.
   const float out_by = std::tan(palisade.lean());
   for (int b = 0; b < bundles; ++b) {
     const float angle = step * (static_cast<float>(b) + 0.5f);
@@ -123,14 +110,12 @@ std::vector<Piece> Palisade(const Terrain& terrain, const world::Town& town) {
       continue;
     }
     const Vector3 at = OnWall(terrain, angle);
-    // Along the wall as it winds, and out from it, square to that.
     Vector3 along = Vector3Subtract(OnWall(terrain, angle + 0.02f),
                                     OnWall(terrain, angle - 0.02f));
     along.y = 0.0f;
     along = Vector3Normalize(along);
     const Vector3 outward = {along.z, 0.0f, -along.x};
     Piece piece{.at = at};
-    // Beside a way in, a post stands straight up, taller and thicker.
     const float from_way = FromWayIn(angle, wall);
     if (from_way < way_in / 2.0f + step * wall) {
       const Vector3 post = Vector3Add(
@@ -140,7 +125,6 @@ std::vector<Piece> Palisade(const Terrain& terrain, const world::Town& town) {
       AddLog(piece.faces, {post.x, post.y - 0.4f, post.z},
              {post.x, post.y + 3.8f, post.z}, 0.26f, 0.3f, kBark, kCut);
     }
-    // The logs fan out from their feet, side by side, each leaning out.
     for (int k = 0; k < bundle; ++k) {
       const int i = b * bundle + k;
       const float spread =
@@ -162,8 +146,6 @@ std::vector<Piece> Palisade(const Terrain& terrain, const world::Town& town) {
              0.15f + 0.04f * Roll(i, 1), 0.45f,
              Shade(kBark, 0.85f + 0.3f * Roll(i, 4)), kCut);
     }
-    // Two rails on the inside of the logs, to the next bundle, which hold the
-    // wall together.
     if (standing(angle + step)) {
       for (const float rail : {1.0f, 2.0f}) {
         const float out = rail * out_by - 0.22f;

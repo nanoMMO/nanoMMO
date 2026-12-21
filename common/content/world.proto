@@ -2,205 +2,153 @@ syntax = "proto3";
 
 package nanommo.world;
 
-// A size that a die rolls, from `smallest` up to `smallest + spread`.
+// Lengths are in meters and colors 0xRRGGBBAA, unless a field says otherwise.
+
+// From `smallest` up to `smallest + spread`.
 message Size {
   float smallest = 1;
   float spread = 2;
 }
 
-// A place in a land, in metres from its middle, east along x and south
-// along z.
+// From the middle of the land, east along x and south along z.
 message Place {
   float x = 1;
   float z = 2;
 }
 
-// How the coast runs round a land's island.
 message Coast {
   reserved 3;
   reserved "fjords";
-  // How far, in metres, noise pushes the coast in and out, into bays and
-  // headlands, past about 110 m from the middle.
+  // How far noise pushes the coast in and out.
   float warp = 1;
-  // How much longer the island is from north-west to south-east than across,
-  // where 1, or leaving it out, is round.
+  // Its length from north-west to south-east over its width, or 1 without it.
   optional float stretch = 2;
-  // How many metres of rock off the coast rise into skerries and islets.
+  // How high the rock off the coast rises.
   float skerries = 4;
 }
 
-// A volcano, whose crater's floor is under the sea, which in a land of lava
-// is lava.
+// The crater's floor is under the sea, which in a land of lava is lava.
 message Volcano {
-  // Where it stands, in metres from the middle.
   float x = 1;
   float z = 2;
-  // How high its cone is, in metres, or 0 for none.
+  // 0 for none.
   float height = 3;
-  // How far across its crater is, in metres. Its slopes reach out 3.2 times
-  // that from its middle.
+  // Its slopes reach out 3.2 times this from its middle.
   float crater = 4;
 }
 
-// A lake out from the middle, at an angle that the world's seed picks, in
-// place of the puddles that low ground near the middle would hold.
+// At an angle that the world's seed picks.
 message Lake {
-  // About how many metres across it is, from shore to shore, or 0 for none.
+  // From shore to shore, or 0 for none.
   float across = 1;
-  // How far its middle is from the land's middle, in metres.
+  // From the land's middle to its own.
   float out = 2;
-  // The height of its beach and of its bed, in metres over the sea.
+  // Heights over the sea.
   float beach = 3;
   float bed = 4;
-  // In a land with a lake, the height, in metres, that low ground within
-  // about 60 m of the middle is lifted to, as grass.
+  // The height that low ground within about 60 m of the middle is lifted to.
   float dry = 5;
 }
 
-// An old wood, across the middle from the lake, where trees grow tall and
-// into giants, while elsewhere they grow to a common size.
+// Across the middle from the lake. Outside it, trees grow to a common size.
 message OldWood {
-  // About how many metres across it is, or 0 for none, which lets tall trees
-  // and giants grow anywhere at the land's own shares.
+  // 0 for none, which lets tall trees and giants grow anywhere.
   float across = 1;
-  // How far its middle is from the land's middle, in metres.
+  // From the land's middle to its own.
   float out = 2;
-  // The shares of its trees that grow tall, and that grow into giants, from
-  // 0 to 1, in place of the land's.
+  // Shares from 0 to 1, in place of the land's.
   float tall = 3;
   float giants = 4;
-  // The species that grow wild in it, in place of the land's, or the land's
-  // for none.
+  // In place of the land's, or the land's for none.
   repeated Wild wild = 5;
 }
 
-// A wall of sharpened logs, leaning out, in bundles, with two rails along
-// its inside.
 message Palisade {
-  // How many logs stand in each bundle.
+  // Logs in a bundle.
   int32 bundle = 1;
-  // How far apart the logs of a bundle stand, in metres.
+  // Between the logs of a bundle.
   float stake_gap = 2;
-  // How far each log leans out from upright, and how far the logs of a
-  // bundle fan out from each other, in radians.
+  // In radians.
   float lean = 3;
   float fan = 4;
-  // How tall each log is, in metres.
+  // The height of a log.
   Size stake = 5;
 }
 
-// A wall of stone blocks laid in courses, the courses of each block's stretch
-// stepping with the ground, with merlons along its top, on the outer side of
-// its walkway. A part left out is as the first stone wall had it.
 message StoneWall {
-  // How tall it stands to its walkway, in metres, without its merlons, and
-  // how thick it is.
+  // To its walkway, without its merlons.
   optional float height = 1;
   optional float thickness = 2;
-  // How tall each course of blocks is, and about how long a block is, in
-  // metres. Each course is laid half a block on from the one under it.
+  // The height of a course and the length of a block.
   optional float course = 3;
   optional float block = 4;
-  // How tall the merlons on its top are, or 0 for a flat top, how long each
-  // is along the wall, and how wide the gaps between them are, in metres.
+  // The merlons' height, or 0 for a flat top, and their gaps.
   optional float merlon = 5;
   optional float merlon_length = 6;
   optional float crenel = 7;
-  // A pier, a square tower this much taller than the wall, at each side of
-  // a way in, or 0 for none, in metres.
+  // How much taller than the wall the piers at a way in are, or 0 for none.
   optional float piers = 8;
-  // The colours, as 0xRRGGBBAA, of its stone, each block a little lighter or
-  // darker, of the mortar between the blocks, and of the moss on the blocks,
-  // which covers about `moss_share` of them, from 0 to 1, more near the foot.
   optional uint32 stone = 9;
   optional uint32 mortar = 10;
   optional uint32 moss = 11;
+  // The share of the blocks with moss, from 0 to 1.
   optional float moss_share = 12;
 }
 
-// A round watchtower of stone, a little narrower at its top, with arrow slits
-// up its shaft, a wider band of stone it stands its parapet on, and a cone of
-// a roof on posts over the parapet, with a pennant on the roof's tip that the
-// wind blows. A part left out is as the first watchtower had it.
 message Tower {
-  // How tall its shaft is to the parapet's floor, and how far its foot is
-  // from its middle, in metres.
+  // To the parapet's floor.
   optional float height = 1;
   optional float radius = 2;
-  // How much narrower it is at its top than at its foot, as a share.
+  // How much narrower it is at its top, as a share.
   optional float taper = 3;
-  // How many sides it has round, from 5.
+  // From 5.
   optional uint32 sides = 4;
-  // How many arrow slits look out of its shaft, spread round it and up it.
+  // Arrow slits.
   optional uint32 slits = 5;
-  // How many merlons stand round its parapet, or 0 for a plain parapet.
+  // 0 for a plain parapet.
   optional uint32 merlons = 6;
-  // How tall its roof is, or 0 for an open top, and how far its eaves reach
-  // past the parapet, in metres.
+  // 0 for an open top.
   optional float roof = 7;
   optional float overhang = 8;
-  // The colours, as 0xRRGGBBAA, of its stone, of its roof, of the posts and
-  // the pole, and of the pennant, or a pennant of 0 for none.
   optional uint32 stone = 9;
   optional uint32 roof_color = 10;
   optional uint32 wood = 11;
+  // 0 for none.
   optional uint32 pennant = 12;
 }
 
-// A house of a storey or more, with a door in its front, windows either side
-// of it, over it and on its ends, a pitched roof, and a chimney through the
-// roof with smoke rising from it. A part left
-// out is as the first house had it.
 message House {
-  // How wide its front is, how deep it is from front to back, and how tall
-  // its walls are to the eaves, in metres.
   optional float width = 1;
   optional float depth = 2;
+  // To the eaves.
   optional float height = 3;
-  // How steep its roof is, in degrees, from 10 to 70, how far the roof
-  // reaches past the walls, in metres, and whether it slopes down to all
-  // four sides, as a hipped roof does, or to the front and back, with a
-  // gable at each end.
+  // In degrees, from 10 to 70.
   optional float pitch = 4;
   optional float overhang = 5;
   optional bool hipped = 6;
-  // Whether dark beams frame its walls, as a timber house's do, or quoins of
-  // stone mark its corners, as a stone house's do.
   optional bool timbered = 7;
-  // How many windows its front has, shared out either side of the door.
+  // On its front.
   optional uint32 windows = 8;
-  // How far its chimney rises past the ridge, in metres, or 0 for none.
+  // Its height past the ridge, or 0 for none.
   optional float chimney = 9;
-  // The colours, as 0xRRGGBBAA, of its walls, of the beams or quoins, of its
-  // roof, of its door, and of its windows, which are lit from inside at
-  // night.
   optional uint32 walls = 10;
   optional uint32 beams = 11;
   optional uint32 roof = 12;
   optional uint32 door = 13;
   optional uint32 glass = 14;
-  // How many storeys it has, from 1 to 4, each about `height` tall, and how
-  // far each storey over the ground floor juts out past the one under it, in
-  // metres, as a timber house's upper floors do.
+  // From 1 to 4, each `height` tall and `jetty` further out than the one below.
   optional uint32 storeys = 15;
   optional float jetty = 16;
-  // The colour, as 0xRRGGBBAA, of the smoke from its chimney, or 0 for none.
+  // 0 for none.
   optional uint32 smoke = 17;
 }
 
-// A well of stone, round, with water down in it, a little roof on two posts
-// over it, a winch between the posts and a bucket on its rope. A part left
-// out is as the first well had it.
 message Well {
-  // How far its ring of stone is from its middle, and how tall the ring
-  // stands, in metres.
+  // Of the stone ring.
   optional float radius = 1;
   optional float height = 2;
-  // How high the roof's ridge is over the ring, in metres, or 0 for no roof,
-  // posts or winch.
+  // The ridge's height over the ring, or 0 for no roof, posts or winch.
   optional float roof = 3;
-  // The colours, as 0xRRGGBBAA, of its stone, of its roof, of the posts and
-  // the winch, of the water and of the bucket.
   optional uint32 stone = 4;
   optional uint32 roof_color = 5;
   optional uint32 wood = 6;
@@ -208,11 +156,7 @@ message Well {
   optional uint32 bucket = 8;
 }
 
-// A gatehouse of stone, two square towers with an arch between them, and a
-// walkway with merlons over the arch. At a way in it stands where the wall
-// crosses the way, as wide as the way, facing out, while elsewhere it stands
-// at its building's place, as an arch over the street. A part left out is as
-// the first gatehouse had it.
+// At a way in it's as wide as the way and faces out.
 message Gatehouse {
   enum Way {
     // At its building's place.
@@ -223,123 +167,84 @@ message Gatehouse {
     WEST = 4;
   }
   optional Way way = 1;
-  // How wide the passage under the arch is, away from a way in, which takes
-  // the way's own width, how tall the towers are, and how tall the arch is
-  // at its top, in metres.
+  // The passage's width away from a way in, which has its own.
   optional float span = 2;
   optional float height = 3;
   optional float arch = 4;
-  // How wide each tower is, and how deep the gatehouse is, from front to
-  // back, in metres.
+  // The width of each tower.
   optional float tower = 5;
   optional float depth = 6;
-  // How tall the cone of a roof on each tower is, in metres, or 0 for
-  // merlons round the towers' tops in place of roofs.
+  // The towers' roofs, or 0 for merlons.
   optional float roof = 7;
-  // The colours, as 0xRRGGBBAA, of its stone, of its roofs, of the
-  // portcullis raised under the arch, or 0 for none, and of the pennants on
-  // its roofs, or 0 for none.
   optional uint32 stone = 8;
   optional uint32 roof_color = 9;
+  // This and the pennants can be 0 for none.
   optional uint32 portcullis = 10;
   optional uint32 pennant = 11;
 }
 
-// A windmill, a round tower of a few sides that narrows to its top, with a
-// cap on top and sails on its front, which turn in the wind. A part left out
-// is as the first windmill had it.
 message Windmill {
-  // How tall its tower is to its cap, and how far its foot is from its
-  // middle, in metres, and how much narrower it is at its top, as a share.
   optional float height = 1;
   optional float radius = 2;
+  // How much narrower it is at its top, as a share.
   optional float taper = 3;
-  // How many sides its tower has round, from 5.
+  // From 5.
   optional uint32 sides = 4;
-  // How many sails it has, from 2 to 8, and how long and how wide each is,
-  // in metres.
+  // From 2 to 8.
   optional uint32 sails = 5;
   optional float sail_length = 6;
   optional float sail_width = 7;
-  // How many turns its sails make in a minute in a light wind, faster in a
-  // stronger one.
+  // Turns a minute in a light wind.
   optional float turns = 8;
-  // The colours, as 0xRRGGBBAA, of its tower, of its cap, of the sails'
-  // frames, and of their cloth.
   optional uint32 body = 9;
   optional uint32 cap = 10;
   optional uint32 wood = 11;
   optional uint32 cloth = 12;
 }
 
-// A market stall, a counter under an awning of striped cloth on four posts,
-// with crates of goods on the counter. A part left out is as the first stall
-// had it.
 message Stall {
-  // How wide it is along its front, how deep, and how tall its awning is at
-  // the front, in metres.
   optional float width = 1;
   optional float depth = 2;
+  // The awning's height at the front.
   optional float height = 3;
-  // How many stripes its awning has, in turns of its two colours.
   optional uint32 stripes = 4;
-  // The colours, as 0xRRGGBBAA, of the awning's stripes, of its wood, and of
-  // the goods in its crates, one crate a colour, in turn.
   optional uint32 awning = 5;
   optional uint32 stripe = 6;
   optional uint32 wood = 7;
+  // One crate a color, in turn.
   repeated uint32 goods = 8;
 }
 
-// A banner on a tall pole, which flies from its top and ripples, blown the
-// way the wind blows. A part left out is as the first banner had it.
 message Flag {
-  // How tall its pole is, how far its cloth flies out from the pole, and how
-  // far the cloth hangs down it, in metres.
   optional float height = 1;
+  // How far the cloth flies out from the pole, and hangs down it.
   optional float fly = 2;
   optional float drop = 3;
-  // How many tails its free end is cut into, from 1 for a plain end.
+  // 1 for a plain end.
   optional uint32 tails = 4;
-  // The colours, as 0xRRGGBBAA, of the cloth, of a band along its top and
-  // bottom edges, or 0 for none, and of the pole.
   optional uint32 cloth = 5;
+  // 0 for none.
   optional uint32 band = 6;
   optional uint32 pole = 7;
 }
 
-// The shape of a fir, tiers of boughs that narrow to its top, round a
-// trunk. A part a species, a tree or a wild one leaves out is as the first
-// fir had it.
 message Fir {
-  // How tall it is to its top, and how far its lowest boughs reach from its
-  // middle, in metres.
   optional float height = 1;
   optional float radius = 2;
-  // How many tiers of boughs it has, from 2 to 12, and how many boughs round
-  // each tier, from 4 to 16.
+  // From 2 to 12 tiers, with 4 to 16 boughs round each.
   optional uint32 tiers = 3;
   optional uint32 boughs = 4;
-  // How high the tips of its lowest boughs are over its foot, in metres, on
-  // the bare trunk under them.
+  // The height of the bare trunk under the boughs.
   optional float bare = 5;
-  // The colours, as 0xRRGGBBAA, of its needles and of its trunk.
   optional uint32 needles = 6;
   optional uint32 trunk = 7;
 }
 
-// The shape of a broad-leaved tree, which the seed of where it stands grows,
-// in the look of a low-poly autumn tree, forked, spreading or tall, with
-// clouds of leaves in greens or autumn's colours. A part left out is as the
-// first broad-leaved tree had it.
 message Broadleaf {
-  // How tall it is, in metres, for a planted one, and for a wild one of the
-  // usual size, before it grows to lift its leaves out of the camera's view.
+  // For a planted tree, or a wild one of the usual size.
   optional float height = 1;
 }
 
-// A kind of tree, which the world file names once and then plants in towns
-// and lets grow wild on islands, by its name.
 message Species {
   string name = 1;
   oneof shape {
@@ -348,9 +253,7 @@ message Species {
   }
 }
 
-// A tree of one of the world's species, its shape the species' with the
-// parts it gives of its own in their place, which have to be of the species'
-// shape.
+// The shape has to be of the species' own kind, whose parts it can replace.
 message Tree {
   string species = 1;
   oneof shape {
@@ -359,8 +262,7 @@ message Tree {
   }
 }
 
-// A species that grows wild, with its weight out of the sum of the weights,
-// and parts of its shape of its own, as a tree's.
+// The weight is out of the sum of the weights.
 message Wild {
   string species = 1;
   uint32 weight = 2;
@@ -370,49 +272,35 @@ message Wild {
   }
 }
 
-// A star of five points on the top of what wears it, which glows steadily,
-// more brightly at night.
 message Star {
-  // Its colour, as 0xRRGGBBAA, and how far its points reach from its middle,
-  // in metres.
   optional uint32 color = 1;
+  // From its middle to a point.
   optional float size = 2;
 }
 
-// Strings of bulbs along a fir's boughs, from its top out to each tip, which
-// glow in their colours and twinkle, more brightly at night, and cast a soft
-// light of their colours round the tree.
 message Lights {
-  // How many bulbs hang along each bough, from 1 to 4.
+  // On each bough, from 1 to 4.
   optional uint32 bulbs = 1;
-  // The bulbs' colours, as 0xRRGGBBAA, in turn along each bough and from one
-  // tier to the next, from 1 to 16.
+  // In turn, from 1 to 16.
   repeated uint32 colors = 2;
 }
 
-// Baubles hung under the tips of alternate boughs of a fir.
 message Baubles {
-  // How far each reaches from its middle, in metres.
+  // From its middle.
   optional float size = 1;
-  // Their colours, as 0xRRGGBBAA, in turn, from 1 to 16.
+  // In turn, from 1 to 16.
   repeated uint32 colors = 2;
 }
 
-// Presents round the foot of what wears them, each tied with a ribbon and a
-// bow.
 message Presents {
-  // How many, from 1 to 12.
+  // From 1 to 12.
   optional uint32 count = 1;
-  // The colours, as 0xRRGGBBAA, of their wrapping paper, in turn, from 1 to
-  // 16, and of their ribbons.
+  // The papers in turn, from 1 to 16.
   repeated uint32 paper = 2;
   optional uint32 ribbon = 3;
 }
 
-// Something a building or a tree wears. The world file names the ones it
-// shares, which a building wears by the name, with the parts it gives of its
-// own in their place, and a building can wear one of its own without a name.
-// A part left out is as the first decoration of its kind had it.
+// The world file names the ones it shares. A building's own needs no name.
 message Decoration {
   string name = 1;
   oneof kind {
@@ -423,14 +311,11 @@ message Decoration {
   }
 }
 
-// A building inside a town, which the client draws in code from a few numbers
-// and colours, and which players and monsters walk round.
+// The parts its kind leaves out come from common/content/buildings.cc.
 message Building {
-  // Where its middle stands, in metres from the land's middle, east along x
-  // and south along z, and the way its front faces, in degrees clockwise from
-  // north, as a compass reads them.
   float x = 1;
   float z = 2;
+  // In degrees clockwise from north.
   float facing = 3;
   oneof kind {
     Tower tower = 4;
@@ -444,101 +329,75 @@ message Building {
   }
   reserved 11;
   reserved "christmas_tree";
-  // What it wears, a star on its top, presents round its foot, and on a fir
-  // its lights and baubles.
   repeated Decoration decorations = 13;
 }
 
-// A town round the land's middle, which monsters keep out of.
 message Town {
-  // How far its wall is from the middle, in metres, or 0 for no town.
+  // 0 for no town.
   float radius = 1;
-  // How much further out or in the wall goes, in a few slow bulges, as a
-  // share of the radius.
+  // How far the wall bulges in and out, as a share of the radius.
   float bulge = 2;
-  // The bank of earth under the wall, in metres, as tall as `bank_low` where
-  // noise is low and up to about `bank_rise` taller where it's high.
+  // The bank under the wall is `bank_low` tall, and up to `bank_rise` taller.
   float bank_low = 3;
   float bank_rise = 4;
-  // How wide each of the four ways in is, in metres, at the quarters, where
-  // the wall stops and the bank is low.
+  // The width of the four ways in.
   float way_in = 5;
-  // What its wall is made of, which the client draws, or none.
   oneof wall {
     Palisade palisade = 6;
     StoneWall stone_wall = 8;
   }
-  // Campfires inside the wall, which the client draws and lights at night.
   repeated Place campfires = 7;
-  // The buildings inside the wall, and gatehouses at its ways in.
   repeated Building buildings = 9;
 }
 
-// How big a land's trees grow.
 message Trees {
-  // The shares of the trees that grow tall, and that grow into giants, from
-  // 0 to 1, outside an old wood.
+  // The shares of the trees, from 0 to 1, outside an old wood.
   float tall = 1;
   float giants = 2;
-  // How tall a tree is as a share of one of the usual size, for most trees,
-  // for the tall ones, and for the giants. A tree at least the giants'
-  // smallest keeps room round its trunk where no other tree grows.
+  // As shares of a tree of the usual size.
   Size size = 3;
   Size tall_size = 4;
   Size giant_size = 5;
-  // The heights in metres trees grow between.
+  // The heights that all trees stay between.
   float lowest = 6;
   float highest = 7;
 }
 
-// How the rocks and boulders lie on a land.
 message Rocks {
-  // The rocks lie on a grid of squares this many metres wide, at most one in
-  // each, with a few smaller stones round a boulder's foot.
+  // The width of a grid square, which has one rock at most.
   float spacing = 1;
-  // How far past the clearing's edge, or the town's wall, the first rocks
-  // lie, and the first boulders, in metres.
+  // Past the clearing's edge or the town's wall.
   float out = 2;
   float boulders_out = 3;
-  // The chance that a square has a rock, as `chance` anywhere, and `steep`,
-  // `high` and `coast` more where the ground is steep, high or by the sea, at
-  // most `most`. Fields of rocks, where noise is high, have more.
+  // The chance in a square, with more on steep, high or coastal ground.
   float chance = 4;
   float steep = 5;
   float high = 6;
   float coast = 7;
   float most = 8;
-  // The share of the rocks that are boulders, and how much more of them are
-  // where the ground is steep or high.
+  // The share that are boulders, and how much more on steep or high ground.
   float boulders = 9;
   float rocky_boulders = 10;
 }
 
-// The colours of a land's rocks and boulders, as 0xRRGGBBAA.
 message Stones {
-  // Their own colour, which each face's is a little lighter or darker than.
   uint32 color = 1;
-  // What grows or shines in patches on the faces that look up, such as moss,
-  // and how much of a face it covers, from 0 to 1.
+  // What patches the faces that look up, such as moss. The share is 0 to 1.
   uint32 top = 2;
   float top_share = 3;
-  // What their faces take on near the ground, such as earth, or the glow of
-  // lava under black rock, and how much, from 0 to 1.
+  // What the faces take on near the ground, such as earth.
   uint32 foot = 4;
   float foot_share = 5;
 }
 
-// A ring of standing stones that takes players to another land, whose own gate
-// leads back.
+// The land it leads to needs a gate back.
 message Gate {
-  // The land it takes players to, by its name.
   string to = 1;
-  // In metres east and south of the middle of its land.
   float x = 2;
   float z = 3;
 }
 
-// How the land rises and falls, as docs/world.md has it.
+// docs/world.md explains these.
 message Relief {
   float height = 1;
   float hills = 2;
@@ -550,14 +409,12 @@ message Relief {
   float beach_top = 8;
 }
 
-// The causeway out to the islet, its flat top's width and height in metres.
 message Causeway {
   float width = 1;
   float height = 2;
 }
 
-// A fjord or a river, as docs/world.md has it. Without a route, the seed
-// winds it in from the coast.
+// Without a route, the seed winds it in from the coast.
 message Channel {
   float narrowest = 1;
   float widest = 2;
@@ -567,61 +424,46 @@ message Channel {
   float ford = 6;
 }
 
-// A waterfall, a stream that runs across the flat top of a hill and falls off
-// its cliff into a pool, all of the land's own sea, which is water, lava or
-// ooze as its biome has it.
+// It's made of the land's own sea.
 message Fall {
-  // Where the middle of its lip is, in metres from the land's middle, east
-  // along x and south along z, and the way it falls, in degrees clockwise
-  // from north.
+  // The middle of its lip.
   float x = 1;
   float z = 2;
+  // In degrees clockwise from north.
   float facing = 3;
-  // How high its lip is over the sea, in metres, which its hill is lifted to
-  // where the ground is lower.
+  // The lip's height over the sea.
   float height = 4;
-  // How wide the falling stream is, in metres.
   float width = 5;
-  // How far across its pool is, in metres, from the foot of the cliff out.
+  // From the foot of the cliff out.
   float pool = 6;
 }
 
-// What one land is, and what its island is like. A part of the island that a
-// land's entry leaves out comes whole from the defaults, while the land's own
-// name, seed, kind, biome and gates are never the defaults'.
+// A part of the island left out comes whole from the defaults.
 message Land {
-  // Its name, which saves, spawns and the server's logs go by. The lands are
-  // in the order of the file, the first being where new players start, and
-  // the server tells a client its land by its place in that order.
+  // Saves go by the name, and the server and its clients by the order here.
   string name = 1;
-  // Added to the world's seed, which gives each land an island of its own.
+  // Added to the world's seed.
   uint32 seed = 16;
-  // Whether each player who goes in gets a copy of the land of their own,
-  // made at its gate, in place of the one copy the world shares.
+  // Each player who goes in gets a copy of their own.
   bool dungeon = 17;
-  // Whether the factions fight there, on a server of its own, its world's
-  // Campus Martius, while it's open.
+  // Campus Martius, on a server of its own.
   bool battle = 18;
-  // Its sky, colours, sea, sounds and weather, by the biome's name.
   string biome = 19;
   repeated Gate gates = 20;
-  // Whether the minimap and the map show the land, as they do unless it says
-  // not, which Campus Martius does, where they would give away the other side.
+  // True unless set. It would give the other side away on Campus Martius.
   optional bool minimap = 26;
-  // How deep into its sea players can wade, in metres.
+  // The deepest water players can walk in.
   optional float wading = 2;
-  // How far its treeless middle goes, where players start, in metres.
+  // The radius of its treeless middle.
   optional float clearing = 3;
-  // How far across the islet off its south-east shore is, at the end of a
-  // causeway, in metres, or 0 for none.
+  // The width of the islet to the south-east, or 0 for none.
   float islet = 4;
   Coast coast = 5;
-  // How high, in metres, sharp ridges stand over the hills.
+  // The ridges' height over the hills.
   float ridges = 6;
-  // The ground in level steps this many metres high, or 0 for slopes.
+  // The height of a step, or 0 for slopes.
   float terraces = 7;
-  // A ridge in a ring this far from the middle, in metres, like an
-  // amphitheatre's, broken by gaps to walk through, or 0 for none.
+  // The radius of a ring of ridges with gaps, or 0 for none.
   float ring = 8;
   Volcano volcano = 9;
   Lake lake = 10;
@@ -630,21 +472,17 @@ message Land {
   Trees trees = 13;
   Rocks rocks = 14;
   Stones stones = 15;
-  // The land's shape past what the parts above set, each from the defaults
-  // when left out.
   Relief relief = 21;
   Causeway causeway = 22;
   optional float clearing_fade = 23;
   optional float clearing_flat = 24;
   repeated Channel channels = 25;
   repeated Fall falls = 27;
-  // The species that grow wild on its island, or broad-leaved trees of the
-  // first one's shape for none.
+  // Broad-leaved trees for none.
   repeated Wild wild = 28;
 }
 
-// The weathers a biome has, as the server's messages name them, with the same
-// numbers.
+// The numbers match the ones in the server's messages.
 enum Weather {
   WEATHER_CLEAR = 0;
   WEATHER_CLOUDY = 1;
@@ -655,14 +493,13 @@ enum Weather {
   WEATHER_FIRE = 6;
 }
 
-// How often a weather comes, out of the sum of a biome's weights.
+// Out of the sum of a biome's weights.
 message Odds {
   Weather weather = 1;
   uint32 weight = 2;
 }
 
-// What a biome's water gives a player fishing, by the weight among those
-// their level in fishing reaches, for the experience in it.
+// The weight counts among the catches that the player's level reaches.
 message Catch {
   uint32 item = 1;
   uint32 weight = 2;
@@ -670,21 +507,14 @@ message Catch {
   uint32 experience = 4;
 }
 
-// What the client does with a biome's weather, and what it hears there, which
-// is code. A new biome picks one of these, and a new climate is new code.
+// Weather and sounds that are in code, which a new climate needs too.
 enum Climate {
-  // Nothing falls, and nothing lives there that makes a sound.
   CLIMATE_CALM = 0;
-  // Rain and storms that wet the ground, lightning, fireflies at dusk, and
-  // birds, crickets and owls.
   CLIMATE_TEMPERATE = 1;
-  // Ash and firestorms, and sparks rising off the lava.
   CLIMATE_VOLCANIC = 2;
-  // Pale wisps drifting, and water dripping.
   CLIMATE_UNDERGROUND = 3;
 }
 
-// What a surface sounds like underfoot.
 enum Ground {
   GROUND_GRASS = 0;
   GROUND_SAND = 1;
@@ -695,75 +525,59 @@ enum Ground {
   GROUND_WATER = 6;
 }
 
-// The sky at a time of day, and its light. Colours are red, green and blue
-// from 0 to 1, or brighter for the sun's disc, which the bloom spreads.
+// Colors are red, green and blue from 0 to 1, or brighter for the sun's disc.
 message Sky {
-  // At the horizon, which the fog fades into.
+  // The fog fades into it.
   repeated float horizon = 1;
-  // In metres from the camera, where the fog starts and where it hides all.
+  // Meters from the camera, to where the fog starts and to where it hides all.
   float fog_near = 2;
   float fog_far = 3;
-  // Towards the sun, by day. A biome whose day turns moves it with the time.
+  // The direction of the sun by day, which the time of day moves.
   repeated float sun = 4;
-  // What the sun adds to a face turned to it, and what a face gets turned
-  // away.
   repeated float sunlight = 5;
   repeated float ambient = 6;
-  // Overhead, where the sky is deepest.
   repeated float zenith = 7;
-  // The sun's disc, and how wide it looks across, in degrees, 2.5 when unset.
   repeated float disc = 8;
+  // In degrees, 2.5 when unset.
   optional float disc_across = 9;
-  // The clouds where the sun is on them, and how many of them are out, from 0
-  // to 1, 0.5 when unset.
   repeated float clouds = 10;
+  // From 0 to 1, 0.5 when unset.
   optional float cloudiness = 11;
-  // How many of the stars show, from 0 to 1.
+  // The share that shows, from 0 to 1.
   float stars = 12;
 }
 
-// What a biome's sea is made of, water, lava or ooze. Colours are 0xRRGGBBAA.
 message Sea {
-  // Out where it's deep, and near the shore, with alpha as how much of the
-  // ground under it hides.
+  // Alpha is how much of the ground it hides.
   uint32 deep = 1;
   uint32 shallow = 2;
-  // Where it meets the ground, such as foam on water or a crust on lava.
+  // Such as foam on water or a crust on lava.
   uint32 edge = 3;
-  // In metres, from the still surface to the top of a wave, and from the top
-  // of the longest wave to the next, 10 when unset.
+  // From the still surface to a wave's top.
   float height = 4;
+  // 10 when unset.
   optional float wavelength = 5;
-  // How fast its waves go, where 1, the default, is water's.
+  // A multiple of water's speed, 1 when unset.
   optional float pace = 6;
-  // How much of the sun and the sky it reflects, and the light it gives off
-  // of its own, where 1 is a face turned to a white sun.
   float glint = 7;
+  // Light of its own, where 1 is a face turned to a white sun.
   float emission = 8;
-  // What floats and bubbles on lava or ooze, which the clients alone draw.
   Crust crust = 9;
 }
 
-// Plates of crust on a sea of lava or ooze, with molten seams between them,
-// bubbles that swell and burst, and the air over it shimmering with heat.
 message Crust {
-  // The plates' colour, with alpha as how much of what's under them they
-  // hide, and in metres, how wide a plate is across, none at 0.
+  // Alpha is how much the plates hide, and a size of 0 is for none.
   uint32 color = 1;
   float size = 2;
-  // The molten rock in the seams between the plates, how bright it glows,
-  // where past 1 is brighter than white and blooms, and in metres, how wide a
-  // seam is.
   uint32 seam = 3;
+  // Past 1 it's brighter than white and blooms.
   float glow = 4;
   float seam_width = 5;
-  // In metres a second, how fast the plates drift with the flow.
+  // In meters a second.
   float drift = 6;
-  // Of the spots a few metres apart where bubbles rise, the share that swell
-  // and burst, from none at 0 to all at 1.
+  // The share of the spots that bubble, from 0 to 1.
   float bubbles = 7;
-  // How much the air over it shimmers with the heat, where 1 wobbles what's
-  // behind it by a few pixels.
+  // The shimmer of the heat, where 1 is a wobble of a few pixels.
   float haze = 8;
 }
 
@@ -780,7 +594,6 @@ message Flakes {
   float size = 5;
 }
 
-// What each of a biome's surfaces is underfoot.
 message Underfoot {
   Ground sand = 1;
   Ground grass = 2;
@@ -788,106 +601,80 @@ message Underfoot {
   Ground snow = 4;
 }
 
-// How loud the sounds of a biome are at rest, from 0 to 1, which its climate's
-// weather adds to.
+// From 0 to 1, before the weather's own.
 message Ambience {
   float wind = 1;
   float lava = 2;
   float drips = 3;
 }
 
-// How many shoals swim in a biome's shallows, and the colours their fish
-// take, a colour a shoal, as 0xRRGGBBAA. Without colours, there are no fish.
+// Without colors, there are no fish.
 message Shoals {
   int32 count = 1;
   repeated uint32 colors = 2;
 }
 
-// How a biome's light glows, softer than a flat light, which the clients alone
-// draw.
 message Glow {
-  // How strong the rim of light along the edges of figures, monsters and trees
-  // is, from 0, which a low sun makes stronger.
+  // From 0. A low sun makes it stronger.
   float rim = 1;
-  // How much of the bloom goes on the frame, 0.25 when unset, how far short of
-  // white a colour still blooms, from 0, and how wide it spreads, where 1, the
-  // default, is the bloom's own.
+  // 0.25 when unset.
   optional float bloom = 2;
+  // How far short of white a color still blooms.
   float soft_bloom = 3;
+  // 1 when unset.
   optional float bloom_reach = 4;
-  // The haze that gathers in hollows, from none at 0 to thick, and in metres
-  // over the sea, how high it thins out to a third, 4 when unset.
   float haze = 5;
+  // It thins out to a third at this height over the sea, 4 when unset.
   optional float haze_height = 6;
 }
 
-// A colour grade, which the clients alone apply to the whole frame as it goes
-// to the screen. Each takes red, green and blue, and leaves the frame as it is
-// when unset. The lift raises the shadows towards a colour, the gamma bends the
-// middle tones, where above 1 brightens them, and the gain scales the whole.
+// As red, green and blue for the shadows, the middle tones and the whole.
 message Grade {
   repeated float lift = 1;
   repeated float gamma = 2;
   repeated float gain = 3;
 }
 
-// Slow specks that drift in the air round the camera and catch the light, such
-// as pollen, sparks or dust, which the clients alone draw.
 message Motes {
-  // Their colours, as 0xRRGGBBAA, a colour a mote. Without colours, there are
-  // none.
+  // Without colors, there are none.
   repeated uint32 colors = 1;
-  // How many float round the camera in clear weather, which rain and snow thin
-  // out, and in metres, how wide one is.
+  // In clear weather, round the camera.
   uint32 count = 2;
   float size = 3;
-  // In metres a second, how fast they rise, or sink below 0, and how far they
-  // wander from side to side, in metres.
+  // In meters a second, sinking below 0, and in meters from side to side.
   float rise = 4;
   float wander = 5;
-  // The light they give off of their own, as sparks do, where past 1 blooms,
-  // and how much of the sun they catch, where 1 is a face turned to it.
+  // Light of their own, which blooms past 1, and their share of the sun's.
   float glow = 6;
   float shine = 7;
 }
 
-// How the sun and the moon look as they cross the sky, which the clients alone
-// draw. Each is a flat disc as wide as the sky's disc_across overhead, which
-// swells as it nears the horizon.
 message Discs {
-  // How many times as wide as overhead the sun and the moon are on the
-  // horizon, 2 when unset.
+  // The width on the horizon as a multiple of the width overhead, 2 when unset.
   optional float swell = 1;
-  // The colour the sun takes on the horizon, brighter than white so that it
-  // blooms, which its colour overhead turns into as it sinks, and the moon's.
+  // On the horizon, brighter than white for a sun that blooms.
   repeated float sun_low = 2;
   repeated float moon_low = 3;
-  // How strongly the sky round the sun takes its colour at sunrise and sunset,
-  // from none at 0, 1 when unset.
+  // From 0, or 1 when unset.
   optional float sky_glow = 4;
-  // How many rays turn slowly round the sun, none at 0, and how bright they
-  // are.
+  // 0 for none.
   uint32 rays = 5;
   float ray_glow = 6;
-  // The moon's darker patches, from none at 0 to as dark as the sky.
+  // From 0 to as dark as the sky.
   float patches = 7;
-  // Whether the disc of a biome without a night is the moon, as over the
-  // Crypt, in place of the sun.
+  // The disc is the moon in a biome without a night, as in the Crypt.
   bool moon = 8;
 }
 
-// What a land looks, sounds and feels like, which lands name and share.
 message Biome {
   string name = 1;
   Climate climate = 2;
-  // Its sky by day, and at dawn, dusk and night. A biome without the three
-  // keeps its day sky at all hours, with no sun or moon crossing it.
+  // A biome without a dawn, dusk and night keeps its day sky.
   Sky day = 3;
   Sky dawn = 4;
   Sky dusk = 5;
   Sky night = 6;
-  // The colours of its ground, as 0xRRGGBBAA, from the beach to the peaks,
-  // and what multiplies the colours of its trees.
+  // From the beach to the peaks. `trees` multiplies the trees' colors.
   uint32 sand = 7;
   uint32 grass = 8;
   uint32 rock = 9;
@@ -896,31 +683,26 @@ message Biome {
   Sea sea = 12;
   Flakes flakes = 25;
   Glow glow = 26;
-  // Its colour grade by day, and by night, which the day turns between. A
-  // biome without a night keeps its day grade.
+  // A biome without a night keeps its day grade.
   Grade grade = 27;
   Grade night_grade = 28;
   Motes motes = 29;
   Discs discs = 30;
   Underfoot underfoot = 13;
-  // The chord that greets a player coming in, in hertz.
+  // In hertz.
   repeated float chord = 14;
   repeated Odds weather = 15;
   Ambience ambience = 16;
   Shoals shoals = 17;
-  // The servers' alone, which the clients' hash leaves out.
+  // Left out of the clients' hash, since the servers alone use it.
   repeated Catch catches = 18;
 }
 
-// The world's lands, their islands and their biomes, which the servers and the
-// clients build alike from the world's seed and this file.
 message World {
-  // What a land's island has where its entry is silent, without a name.
+  // What the lands leave out comes from here.
   Land defaults = 1;
   repeated Land lands = 2;
   repeated Biome biomes = 3;
-  // The kinds of trees that towns plant and islands grow wild, and the
-  // decorations that buildings and trees wear, by their names.
   repeated Species species = 4;
   repeated Decoration decorations = 5;
 }

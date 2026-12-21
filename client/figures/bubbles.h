@@ -27,8 +27,7 @@ std::vector<std::string> BubbleRows(std::string_view text);
 
 class Bubbles {
  public:
-  /// Takes the nearby lines said since the last call, with their words as
-  /// `text` gives them, which names an item a line links.
+  /// text names an item a line links.
   void Hear(const std::deque<protocol::Chat>& lines,
             const std::function<std::string(const protocol::Chat&)>& text);
   void Update(float seconds);
@@ -36,7 +35,6 @@ class Bubbles {
   const std::vector<SpeechBubble>& bubbles() const { return bubbles_; }
 
  private:
-  // The newest line heard, which the next ones come after.
   std::optional<protocol::Chat> seen_;
   std::vector<SpeechBubble> bubbles_;
 };

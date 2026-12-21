@@ -7,19 +7,16 @@ namespace nanommo {
 
 namespace {
 
-// Up to the player's chest, so that they're in the middle of the screen.
+// In meters, up to the player's chest.
 constexpr float kChest = 1.2f;
 
 constexpr float kAboveGround = 1.0f;
 
-// Past straight down, the camera would go over the top of the player and look
-// back the other way. Near level, it looks along the ground, and any rise in
-// between hides the player.
+// Short of flipping over, and of the ground hiding the player.
 constexpr float kLowest = 5.0f * DEG2RAD;
 constexpr float kHighest = 80.0f * DEG2RAD;
 
-// How quickly it closes on the distance asked for, per second, which leaves a
-// twentieth of the way to go after a fifth of a second.
+// Per second, as an exponential.
 constexpr float kGlide = 15.0f;
 
 }  // namespace

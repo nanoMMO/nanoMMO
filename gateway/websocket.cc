@@ -22,13 +22,11 @@
 namespace nanommo {
 namespace {
 
-// RFC 6455's, the same for every server.
 constexpr std::string_view kGuid = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
 // A control frame's payload fits in its first length byte.
 constexpr std::size_t kMaxControl = 125;
 
-// Whether a comma-separated header value has the token, in any case.
 bool HasToken(std::string_view value, std::string_view token) {
   for (const std::string_view part : absl::StrSplit(value, ',')) {
     if (absl::EqualsIgnoreCase(absl::StripAsciiWhitespace(part), token)) {
@@ -53,8 +51,7 @@ std::string_view Reason(int status) {
   }
 }
 
-// The length, in the shortest of the three ways the protocol has, after the
-// first byte; masked or not in the length byte's top bit.
+// In the shortest of the protocol's three ways.
 void AppendLength(std::string& frame, std::size_t size, bool masked) {
   const auto mask_bit = static_cast<unsigned char>(masked ? 0x80 : 0);
   if (size <= kMaxControl) {
@@ -75,7 +72,6 @@ void AppendLength(std::string& frame, std::size_t size, bool masked) {
 
 absl::StatusOr<Handshake> ParseHandshake(std::string_view request) {
   std::vector<std::string_view> lines = absl::StrSplit(request, "\r\n");
-  // GET <path> HTTP/1.1, then a header a line.
   const std::vector<std::string_view> first = absl::StrSplit(lines[0], ' ');
   if (first.size() != 3 || first[0] != "GET" ||
       !absl::StartsWith(first[2], "HTTP/1.1") || first[1].empty() ||
@@ -228,7 +224,7 @@ std::optional<Message> FrameDecoder::Next() {
     if (control && (!fin || size > kMaxControl)) {
       return Fail("a control frame has to be whole, and 125 bytes at most");
     }
-    // Refused before it's all here, so a client can't make us hold more.
+    // Refused before it's all here, or a client could make us hold more.
     if (!control && fragments_.size() + size > max_) {
       return Fail(absl::StrCat("a message over ", max_, " bytes"));
     }

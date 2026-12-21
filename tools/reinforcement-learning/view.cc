@@ -1,5 +1,4 @@
-// The spider's world, which MuJoCo simulates and raylib draws, each foot
-// green while it's down and red in the air. W A S D Q E command a policy.
+// A foot is green while it's down. W A S D Q E command a policy.
 //   nanommo_rl_view [policy.json]
 
 #include <algorithm>
@@ -26,9 +25,7 @@ constexpr Color kGround = {118, 128, 96, 255};
 constexpr Color kDown = {64, 216, 90, 255};
 constexpr Color kUp = {242, 64, 51, 255};
 
-// MuJoCo's z is up and raylib's y is, so a point (x, y, z) in the spider's
-// world is (x, z, -y) in the window's, which is a turn about x and keeps
-// both right-handed.
+// From MuJoCo's z up to raylib's y up.
 Vector3 ToScreen(const double* p) {
   return {static_cast<float>(p[0]), static_cast<float>(p[2]),
           static_cast<float>(-p[1])};
@@ -48,7 +45,6 @@ class Painter {
     UnloadShader(material_.shader);
   }
 
-  // A sphere scaled along the geom's own axes, which makes an ellipsoid.
   void Ellipsoid(const double* p, const double* r, const double* size,
                  Color color) {
     Matrix m = Rotation(r);
@@ -56,7 +52,6 @@ class Painter {
     Draw(sphere_, Place(m, ToScreen(p)), color);
   }
 
-  // A cylinder from a to b, with a sphere at each end.
   void Capsule(Vector3 a, Vector3 b, float radius, Color color) {
     const Vector3 axis = Vector3Subtract(b, a);
     const float length = Vector3Length(axis);
@@ -94,7 +89,7 @@ class Painter {
   }
 
  private:
-  // The geom's rotation, rows in MuJoCo's frame, turned into the window's.
+  // From the rows of MuJoCo's frame to the window's.
   static Matrix Rotation(const double* r) {
     const Vector3 cx = ToScreen(std::array<double, 3>{r[0], r[3], r[6]}.data());
     const Vector3 cy = ToScreen(std::array<double, 3>{r[1], r[4], r[7]}.data());
@@ -159,8 +154,7 @@ void DrawSpider(Painter& painter, const SpiderBody& spider) {
   }
 }
 
-// The command from the keys held down: 0.4 m/s ahead, 0.15 back, 0.25 to
-// the side, and 0.8 radians a second of turn.
+// In m/s, and in radians a second for the turn.
 SpiderCommand FromKeys() {
   SpiderCommand c;
   if (IsKeyDown(KEY_W)) c.forward += 0.4;
@@ -204,7 +198,7 @@ int main(int argc, char** argv) {
         if (walker) walker->Reset(0, 0, 0);
       }
       const nanommo::SpiderCommand command = nanommo::FromKeys();
-      // The world moves on 50 times a second, whatever the window's rate.
+      // 50 steps a second, whatever the window's rate.
       ahead += GetFrameTime();
       for (int k = 0; ahead >= SpiderBody::kControlStep && k < 5; k++) {
         if (walker) {

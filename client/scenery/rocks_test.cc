@@ -16,12 +16,10 @@
 #include "common/content/world.h"
 
 namespace {
-
 using Corner = std::tuple<float, float, float>;
 
 Corner Key(Vector3 at) { return {at.x, at.y, at.z}; }
 
-// A land's stone colours, from the world file, by its place in Lands().
 nanommo::Stones StonesIn(int land) {
   return nanommo::StonesOf(
       nanommo::LandOf(*nanommo::ReadWorld(NANOMMO_CONTENT), land).stones());
@@ -50,12 +48,7 @@ TEST(Rocks, AreClosedWithEachFaceTurnedOut) {
     for (const float metres : {0.3f, 0.9f, 2.5f, 4.0f}) {
       const std::vector<nanommo::Face> faces =
           nanommo::GrowRock(seed, metres, meadows);
-      // Each edge goes one way round the face on one side of it, and the
-      // other way round the face on its other side, which only a closed
-      // surface with its faces turned the same way has.
       std::map<std::pair<Corner, Corner>, int> edges;
-      // And, by the divergence theorem, the faces turned out hold a volume
-      // above none.
       float volume = 0.0f;
       for (const nanommo::Face& face : faces) {
         ++edges[{Key(face.a), Key(face.b)}];
@@ -95,10 +88,8 @@ TEST(Rocks, AreAsWideAsAskedAndSunkALittle) {
     const float height = highest - lowest;
     EXPECT_NEAR(reach, metres / 2.0f, 1e-4f * metres) << seed;
     EXPECT_NEAR(lowest, -nanommo::kRockSunk * height, 1e-4f * metres) << seed;
-    // Lower than it's wide.
     EXPECT_GT(height, 0.2f * metres) << seed;
     EXPECT_LT(height, metres) << seed;
-    // A boulder has four times a stone's facets.
     EXPECT_EQ(faces.size(), metres >= nanommo::Terrain::kBoulder ? 320u : 80u);
   }
 }
@@ -118,8 +109,6 @@ TEST(Rocks, AreBlackInTheAshlandsAndMossyInTheMeadows) {
       mossy += face.color.g > face.color.r + 10 ? 1 : 0;
     }
   }
-  // The brightest face of black rock is darker than the Meadows' rock on
-  // average.
   EXPECT_LT(ashlands, meadows / (20.0f * 320.0f));
   EXPECT_GT(mossy, 100);
 }

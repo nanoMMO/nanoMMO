@@ -10,7 +10,6 @@
 #include "common/protocol/nanommo.pb.h"
 
 namespace {
-
 constexpr int kMeadows = 0;
 constexpr int kAshlands = 1;
 constexpr int kCrypt = 2;
@@ -78,8 +77,6 @@ TEST(Weather, GivesEachLandOnlyItsOwnWeather) {
 }
 
 TEST(Weather, ComesAndGoesInSpellsOfSixToFifteenMinutes) {
-  // Each slot's spell, a minute at a time: it starts as the slot does, from
-  // nothing, and once it's over the rest of the slot is clear.
   for (int64_t slot = 0; slot < 200; ++slot) {
     const int64_t start = slot * nanommo::kSlotMs;
     const nanommo::protocol::Sky first = nanommo::SkyAt(kMeadows, start);
@@ -98,7 +95,6 @@ TEST(Weather, ComesAndGoesInSpellsOfSixToFifteenMinutes) {
     }
     EXPECT_GE(lasts, nanommo::kShortestSpellMs);
     EXPECT_LE(lasts, nanommo::kSlotMs);
-    // Fully in, once it's had time to come.
     EXPECT_GE(nanommo::SkyAt(kMeadows, start + nanommo::kRampMs).strength(),
               0.55f);
   }
@@ -110,7 +106,6 @@ TEST(Weather, BringsMistOnlyInTheMorning) {
     if (sky.weather() != nanommo::protocol::WEATHER_MIST) {
       continue;
     }
-    // The slot it came in started between night's end and mid morning.
     const int64_t start = t - t % nanommo::kSlotMs;
     const float day = nanommo::SkyAt(kMeadows, start).day();
     EXPECT_GE(day, 0.1f);

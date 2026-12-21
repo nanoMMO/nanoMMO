@@ -22,8 +22,7 @@ absl::Status Inbox::Take(std::string_view message) {
   if (!world.ParseFromArray(message.data(), static_cast<int>(message.size()))) {
     return absl::DataLossError("couldn't read the server's message");
   }
-  // Chat, moves, our bag, our quests, our guild, our trade, our duel, our
-  // party and the events come on their own, with nothing of the world in them.
+  // These come on their own, without the rest of the world.
   if (world.has_move()) {
     move_ = world.move();
   } else if (world.has_inventory()) {

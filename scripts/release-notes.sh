@@ -1,7 +1,6 @@
 #!/bin/sh
-# Prints a version's GitHub release notes, its CHANGELOG.md section without the
-# heading, as in "scripts/release-notes.sh 0.115.0", with relative links sent to
-# the tag of GITHUB_REPOSITORY, or the public repository on a laptop.
+# Prints a version's notes from CHANGELOG.md, as in scripts/release-notes.sh 0.115.0, with links
+# sent to the tag of GITHUB_REPOSITORY.
 set -eu
 
 if [ $# -ne 1 ]; then
@@ -13,9 +12,7 @@ repository=${GITHUB_REPOSITORY:-nenuadrian/nanoMMO}
 at="https://github.com/$repository/blob/v$version"
 cd "$(dirname "$0")/.."
 
-# A link that starts with a letter, a digit or a dot and holds no colon is a
-# path in the repository, while https:, mailto: and #a-heading stay as they
-# are. The blank lines at the section's start and end are left out.
+# A link without a colon is a path in the repository, unless it's a #heading.
 awk -v version="$version" -v at="$at" '
   function absolute(text,    out) {
     out = ""

@@ -1,12 +1,9 @@
-// The browser's client as an iPhone app. A WKWebView covers the screen and
-// plays the game's page, which the web build made, from the app's own web/
-// folder (client/ports/ios/build.sh puts it there).
+// A WKWebView that plays the web build's page, from the app's web/ folder.
 import UIKit
 import WebKit
 
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
-  // The app has one scene, a window with the game in it.
   func application(
     _ application: UIApplication,
     configurationForConnecting session: UISceneSession,
@@ -37,12 +34,9 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
   private lazy var webView: WKWebView = {
     let configuration = WKWebViewConfiguration()
     configuration.setURLSchemeHandler(GameFiles(), forURLScheme: GameFiles.scheme)
-    // The game's sound starts with the game, as an app's own would, where a
-    // page waits for the player's first tap.
+    // Lets the sound start before the player's first tap.
     configuration.mediaTypesRequiringUserActionForPlayback = []
-    // The page's console.log and console.warn, which carry the client's own
-    // lines, go to the app's standard output as well, which
-    // xcrun simctl launch --console shows.
+    // For xcrun simctl launch --console to show the page's console.
     configuration.userContentController.addUserScript(
       WKUserScript(
         source: """
@@ -57,9 +51,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
         injectionTime: .atDocumentStart, forMainFrameOnly: true))
     configuration.userContentController.add(ConsoleLines(), name: "console")
     let webView = WKWebView(frame: .zero, configuration: configuration)
-    // The page fills the screen, cutout included, keeping the HUD clear by its
-    // own safe area, as the scroll view's inset left black bars. It's black,
-    // not white, before the page draws.
+    // The page keeps clear of the cutout by its own safe area.
     webView.scrollView.contentInsetAdjustmentBehavior = .never
     webView.scrollView.isScrollEnabled = false
     webView.scrollView.bounces = false
@@ -67,7 +59,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
     webView.isOpaque = false
     webView.backgroundColor = .black
     webView.scrollView.backgroundColor = .black
-    // Safari's Web Inspector attaches to the page, from Develop's menu.
+    // For Safari's Web Inspector.
     webView.isInspectable = true
     return webView
   }()
@@ -79,9 +71,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
 
   override func viewDidLoad() {
     super.viewDidLoad()
-    // The gateway comes from the launch arguments, as iOS keeps a
-    // "-gateway ws://localhost:8090" pair in the defaults. Without one the
-    // page plays offline.
+    // iOS keeps the launch argument -gateway in the defaults.
     var page = URLComponents()
     page.scheme = GameFiles.scheme
     page.host = "game"
@@ -92,22 +82,17 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
     webView.load(URLRequest(url: page.url!))
   }
 
-  // iOS shows a keyboard for the first responder alone, and the page focuses
-  // its bar in a tap the game keeps from WebKit, which then doesn't promote the
-  // web view. It takes first responder on load, as Safari's does.
+  // iOS shows a keyboard for the first responder alone.
   func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
     webView.becomeFirstResponder()
   }
 
-  // The game is laid out for a phone on its side, and has the whole screen.
   override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .landscape }
   override var prefersStatusBarHidden: Bool { true }
   override var prefersHomeIndicatorAutoHidden: Bool { true }
 }
 
-// Serves the app's web/ folder at nanommo://game/, with the type of each file,
-// which a file URL leaves out, and an origin of the page's own that lets it
-// fetch its module and its data.
+// A file URL has no type, and no origin to fetch from.
 final class GameFiles: NSObject, WKURLSchemeHandler {
   static let scheme = "nanommo"
 
@@ -143,12 +128,11 @@ final class GameFiles: NSObject, WKURLSchemeHandler {
     task.didFinish()
   }
 
-  // A file is sent whole in start, so a stop finds its task finished.
+  // A file is sent whole in start, which leaves none to stop.
   func webView(_ webView: WKWebView, stop task: any WKURLSchemeTask) {}
 }
 
-// Prints the page's console lines on the app's standard output, a line at a
-// time, so they show as they come.
+// Flushed a line at a time, for them to show as they come.
 final class ConsoleLines: NSObject, WKScriptMessageHandler {
   func userContentController(
     _ controller: WKUserContentController, didReceive message: WKScriptMessage

@@ -16,16 +16,14 @@ namespace nanommo {
 
 namespace {
 
-// In seconds after the start, when the rule starts to draw itself out and how
-// long it takes.
+// In seconds after the start.
 constexpr double kRuleFrom = 0.15;
 constexpr double kRuleTakes = 0.8;
 
-// In points, the sizes of the title and of the line under it.
+// In points.
 constexpr float kTitleSize = 84.0f;
 constexpr float kUnderSize = 22.0f;
 
-// Eases from 0 to 1, fast at first and slow at the end.
 float EaseOut(float t) {
   const float clamped = std::clamp(t, 0.0f, 1.0f);
   return 1.0f - (1.0f - clamped) * (1.0f - clamped) * (1.0f - clamped);
@@ -45,8 +43,6 @@ ImU32 Mixed(ImU32 from, ImU32 to, float share) {
          channel(IM_COL32_B_SHIFT) | (from & IM_COL32_A_MASK);
 }
 
-// The colours of a tone: the top and bottom of its letters, the glow round
-// them, and its rule.
 struct Colors {
   ImU32 top;
   ImU32 bottom;
@@ -54,7 +50,6 @@ struct Colors {
   ImU32 rule;
 };
 
-// How many letters a line has, counting a letter of several bytes once.
 int CountLetters(const std::string& text) {
   return static_cast<int>(std::ranges::count_if(text, [](char byte) {
     return (static_cast<unsigned char>(byte) & 0xC0u) != 0x80u;
@@ -76,7 +71,6 @@ Colors ColorsOf(Proclamation::Tone tone) {
           colors::kGold};
 }
 
-// The letters of a line, each as its text and where it starts across.
 std::vector<std::pair<std::string, float>> LettersOf(ImFont* font, float size,
                                                      const std::string& text,
                                                      float spacing) {
@@ -100,8 +94,6 @@ std::vector<std::pair<std::string, float>> LettersOf(ImFont* font, float size,
   return letters;
 }
 
-// A curl at the end of the rule, turning up and back in towards the middle,
-// `way` 1 at the right end and -1 at the left.
 void DrawCurl(ImDrawList* draw, ImVec2 end, float way, float size, ImU32 color,
               float thickness) {
   const float r = size * 0.11f;
@@ -193,13 +185,11 @@ void Proclamation::DrawAt(double since, float left, float height_share) const {
                             font->CalcTextSizeA(size, FLT_MAX, 0.0f,
                                                 letters.back().first.c_str())
                                 .x;
-  // Drifting up as it fades.
   const float middle = screen.y * height_share - (1.0f - left) * Ui(22.0f);
   const float top = middle - extent.y / 2.0f;
   const float x0 = (screen.x - width) / 2.0f;
   ImDrawList* draw = ImGui::GetForegroundDrawList();
 
-  // A dark band across the screen behind it, darkest along the middle.
   const float band = EaseOut(Clamped(0.0, 0.4, since)) * left;
   const float reach = size * 1.15f;
   const ImU32 dark = Faded(IM_COL32(8, 3, 5, 255), 0.5f * band);
@@ -209,7 +199,6 @@ void Proclamation::DrawAt(double since, float left, float height_share) const {
   draw->AddRectFilledMultiColor({0.0f, middle}, {screen.x, middle + reach},
                                 dark, dark, clear, clear);
 
-  // The letters, each rising into place as it comes in, in a soft glow.
   const int first = draw->VtxBuffer.Size;
   for (int k = 0; k < count; ++k) {
     const float in = EaseOut(LetterIn(since, k));
@@ -228,8 +217,6 @@ void Proclamation::DrawAt(double since, float left, float height_share) const {
     DrawGradientText(draw, font, size, at, Faded(colors.top, shown),
                      Faded(colors.bottom, shown), letter.c_str());
   }
-  // A gleam across the letters once they're all in, which whitens them in a
-  // band that moves left to right.
   const float gleam =
       Clamped(kStagger * count + kRise * 0.6, kGleamTakes, since);
   if (gleam > 0.0f && gleam < 1.0f) {
@@ -245,8 +232,6 @@ void Proclamation::DrawAt(double since, float left, float height_share) const {
     }
   }
 
-  // The rule under the title, drawing itself out from a diamond in the
-  // middle, with a curl at each end.
   const float drawn = EaseOut(Clamped(kRuleFrom, kRuleTakes, since)) * left;
   const float rule_y = top + extent.y + Ui(6.0f);
   const float half = (width / 2.0f + size * 0.5f) * drawn;
@@ -272,7 +257,6 @@ void Proclamation::DrawAt(double since, float left, float height_share) const {
     }
   }
 
-  // The line under the rule, in spaced capitals, last.
   if (!under_.empty()) {
     const float under_in =
         EaseOut(Clamped(kStagger * count + kRise * 0.5, 0.6, since)) * left;

@@ -14,13 +14,11 @@ namespace nanommo {
 namespace {
 
 constexpr double kPi = std::numbers::pi;
-/// 20 seconds of control steps.
+/// 20 seconds.
 constexpr int kEpisodeSteps = 1000;
 constexpr int kCommandSteps = 200;
 
-/// All the spiders' steps so far. The gait is worth what it was for 8
-/// million, while the spider learns to walk, then grows fivefold by 24
-/// million, when a raised leg costs more than walking gains from it.
+/// All the spiders' steps, by which the gait's weight grows.
 std::atomic<int64_t> trained{0};
 
 double GaitWeight() {
@@ -59,7 +57,7 @@ hne::Tensor SpiderEnvironment::reset(int32_t seed) {
   const double x = Uniform(-2, 2);
   const double y = Uniform(-2, 2);
   body_.Reset(x, y, Ground(x, y), yaw);
-  // A little noise in each joint, so it doesn't learn to start from one pose.
+  // Noise in each joint, to learn from more than one starting pose.
   std::normal_distribution<double> joint(0.0, 0.05);
   for (int i = 0; i < kSpiderJoints; i++) {
     body_.data().qpos[7 + i] = joint(random_);
@@ -69,7 +67,6 @@ hne::Tensor SpiderEnvironment::reset(int32_t seed) {
   feet_ = body_.Feet();
   steps_ = 0;
   command_ = NewCommand();
-  // The clock starts anywhere in its cycle.
   phase_ = Uniform(0, 1);
   return Seen();
 }
@@ -84,17 +81,13 @@ hne::StepResult SpiderEnvironment::step(const hne::Action& action) {
   const SpiderSense s = body_.Sense();
   const mjData& d = body_.data();
   const SpiderCommand& c = command_;
-  // Following the command, which is worth one at best and falls off as the
-  // speed or the turn misses it, slowly enough that a first clumsy step
-  // the right way earns something.
+  // Falls off slowly enough that a first clumsy step the right way scores.
   const double miss =
       (s.velocity[0] - c.forward) * (s.velocity[0] - c.forward) +
       (s.velocity[1] - c.left) * (s.velocity[1] - c.left);
   const double follow = std::exp(-miss / 0.05);
   const double turn =
       std::exp(-(s.spin[2] - c.turn) * (s.spin[2] - c.turn) / 0.25);
-  // And what a spider shouldn't do: bob, roll, tilt, twitch, strain or
-  // sink onto its belly.
   const double height = d.qpos[2] - Ground(d.qpos[0], d.qpos[1]);
   double twitch = 0;
   double strain = 0;
@@ -110,9 +103,7 @@ hne::StepResult SpiderEnvironment::step(const hne::Action& action) {
       2.0 * (s.down[0] * s.down[0] + s.down[1] * s.down[1]) + 0.02 * twitch +
       0.0005 * strain + 0.00005 * swing + 2.0 * std::max(0.0, 0.07 - height);
 
-  // The gait, with a foot down as planned worth twice one up as planned,
-  // and each foot scored on its own planned height, so a raised leg costs
-  // its share. Sliding feet and a pose far from the middle cost too.
+  // A foot down as planned is worth twice one up as planned.
   const bool moving = Moving(c);
   const std::array<bool, 8> plan = PlannedDown(phase_, moving);
   const std::array<double, 8> planned = PlannedHeights(phase_, moving);
@@ -148,8 +139,6 @@ hne::StepResult SpiderEnvironment::step(const hne::Action& action) {
       held / holding + (swinging > 0 ? 0.5 * lifted / swinging : 0.5);
   phase_ = std::fmod(phase_ + kGaitHz * SpiderBody::kControlStep, 1.0);
 
-  // Following the command is worth three at best, and the gait one at
-  // first, then five once the spider walks.
   trained.fetch_add(1, std::memory_order_relaxed);
   double reward = 2 * follow + turn + GaitWeight() * (gait / 1.5 + heights) -
                   (penalties + 0.5 * slip + 0.02 * pose) + 0.2;
@@ -176,9 +165,7 @@ hne::Tensor SpiderEnvironment::Seen() const {
 
 SpiderCommand SpiderEnvironment::NewCommand() {
   if (held_) return *held_;
-  // A tenth of the time it's asked to stand still, and otherwise to walk at
-  // up to 0.6 m/s forward, 0.2 back, 0.3 sideways, and to turn at up to a
-  // radian a second, now and then only turning or only walking ahead.
+  // In m/s and radians a second, with a tenth of the commands to stand still.
   if (Uniform(0, 1) < 0.1) return {};
   SpiderCommand c{Uniform(-0.2, 0.6), Uniform(-0.3, 0.3), Uniform(-1.0, 1.0)};
   const double r = Uniform(0, 1);
@@ -220,8 +207,7 @@ void SpiderEnvironment::MakeGround(double height) {
     const double span = *hi - *lo + 1e-9;
     for (double& g : ground_) g = (g - low) / span;
   }
-  // MuJoCo's height field holds heights from 0 to 1, scaled by its size's
-  // third number.
+  // MuJoCo's height field takes 0 to 1, scaled by the third size.
   mjModel& m = body_.model();
   for (int i = 0; i < n * n; i++) {
     m.hfield_data[i] = static_cast<float>(ground_[i]);

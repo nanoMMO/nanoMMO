@@ -18,8 +18,7 @@ namespace {
 
 constexpr float kPi = std::numbers::pi_v<float>;
 
-// The grid the hair's surface is found on, in head units, and how many of
-// its cells a coarse cell spans, whose corners say where to look closer.
+// In head units, with kCoarse cells to a coarse one.
 constexpr float kCell = 0.03f;
 constexpr int kCoarse = 4;
 constexpr Vector3 kLow = {-1.8f, -2.6f, -1.8f};
@@ -41,7 +40,7 @@ uint32_t Mixed(uint32_t x) {
   return x;
 }
 
-// A number in [0, 1) that a point and a seed pick, the same each time.
+// In [0, 1), the same for the same point and seed.
 float Hashed(Vector3 p, uint32_t seed) {
   auto quantized = [](float v) {
     return static_cast<uint32_t>(
@@ -61,7 +60,6 @@ float Ellipsoid(Vector3 p, Vector3 radii) {
                    : -std::min({radii.x, radii.y, radii.z});
 }
 
-// Unions and intersections that round the seam over about k.
 float SmoothMin(float a, float b, float k) {
   const float h = std::max(k - std::fabs(a - b), 0.0f) / k;
   return std::min(a, b) - h * h * k * 0.25f;
@@ -78,7 +76,6 @@ Vector3 Gradient(const Field& f, Vector3 p) {
        f({p.x, p.y, p.z + kStep}) - f({p.x, p.y, p.z - kStep})});
 }
 
-// Where a line out from the head's middle leaves the field's inside.
 Vector3 Project(const Field& f, Vector3 way) {
   float inside = 0.02f;
   float outside = inside;
@@ -93,8 +90,6 @@ Vector3 Project(const Field& f, Vector3 way) {
   return Vector3Scale(way, 0.5f * (inside + outside));
 }
 
-// Between four heights round the head, from the front, at 0, to the back,
-// at 1, by how far round a point is.
 float Round(float round, float front, float temple, float side, float back) {
   if (round < 0.25f) {
     return Lerp(front, temple, Smooth(0.08f, 0.25f, round));
@@ -107,8 +102,6 @@ float Round(float round, float front, float temple, float side, float back) {
 
 float RoundOf(Vector3 p) { return std::fabs(std::atan2(p.x, p.z)) / kPi; }
 
-// A lock of hair, a path with, at each point, which way is across it and
-// which way is out, and how wide and thick it is there, in a box.
 struct Lock {
   std::vector<Vector3> path;
   std::vector<Vector3> side;
@@ -119,8 +112,6 @@ struct Lock {
   Vector3 high{};
 };
 
-// The distance to a piece of a lock, from its point i to the next, a tube
-// flattened across its way out from the head.
 float PieceDistance(const Lock& lock, size_t i, Vector3 p) {
   {
     const Vector3 a = lock.path[i];
@@ -148,8 +139,6 @@ float LockDistance(const Lock& lock, Vector3 p) {
   return best;
 }
 
-// The locks' pieces filed by where they are, in boxes of the coarse grid's
-// size, so a point looks only at the pieces near it.
 class Pieces {
  public:
   static constexpr float kBox = kCell * kCoarse;
@@ -163,7 +152,6 @@ class Pieces {
     for (size_t l = 0; l < locks.size(); ++l) {
       const Lock& lock = locks[l];
       for (size_t i = 0; i + 1 < lock.path.size(); ++i) {
-        // Far enough round it that past it, the smooth join doesn't reach.
         const float pad = std::max({lock.width[i], lock.thickness[i],
                                     lock.width[i + 1], lock.thickness[i + 1]}) +
                           0.1f;
@@ -185,15 +173,13 @@ class Pieces {
     }
   }
 
-  // The nearest lock to the point, by its place in the list, how far it is,
-  // and how far the next nearest is; -1 for none near.
+  // The lock is -1 for none near.
   struct Near {
     int lock = -1;
     float first = 1e9f;
     float second = 1e9f;
   };
 
-  // Each lock near the point, run smoothly into the distance by about k.
   float Join(float d, Vector3 p, float k, Near* near = nullptr) const {
     const auto [i, j, kk] = BoxOf(p);
     int lock = -1;
@@ -254,8 +240,6 @@ bool InBox(const Lock& lock, Vector3 p) {
          p.x <= lock.high.x && p.y <= lock.high.y && p.z <= lock.high.z;
 }
 
-// A lock along the path, its width and thickness at the root, narrowing to
-// the tip by the taper.
 Lock Shaped(std::vector<Vector3> path, float width, float thickness,
             float taper) {
   std::vector<float> at(path.size(), 0.0f);
@@ -268,7 +252,6 @@ Lock Shaped(std::vector<Vector3> path, float width, float thickness,
     const float t = at[i] / at.back();
     const Vector3 along = Vector3Normalize(Vector3Subtract(
         path[std::min(i + 1, path.size() - 1)], path[i > 0 ? i - 1 : 0]));
-    // Out from the line down the middle of the head and the back.
     const Vector3 axis = {0.0f, std::clamp(path[i].y, -2.5f, 0.0f), -0.1f};
     Vector3 out = Vector3Subtract(path[i], axis);
     out = Vector3Subtract(out,
@@ -293,8 +276,7 @@ Lock Shaped(std::vector<Vector3> path, float width, float thickness,
   return lock;
 }
 
-// Locks from roots spread evenly over the head, above the hairline, along
-// paths that flow away from the crown and fall, kept out of the solid.
+// Roots spread evenly above the hairline, and paths fall from the crown.
 std::vector<Lock> Locks(const figures::Locks& style, const Field& scalp,
                         const Field& solid) {
   constexpr Vector3 kCrown = {0.0f, 1.2f, -0.15f};
@@ -332,7 +314,6 @@ std::vector<Lock> Locks(const figures::Locks& style, const Field& scalp,
     float length = 0.0f;
     const float clearance = style.thickness() * 0.8f;
     for (int i = 0; i < 120; ++i) {
-      // Out from the middle as it falls, which gives the hair its volume.
       Vector3 outward = {p.x, 0.0f, p.z + 0.1f};
       outward = Vector3Length(outward) > 1e-3f ? Vector3Normalize(outward)
                                                : Vector3Zero();
@@ -340,8 +321,6 @@ std::vector<Lock> Locks(const figures::Locks& style, const Field& scalp,
           Vector3Add(heading, {0.0f, -style.gravity(), 0.0f}),
           Vector3Scale(outward, style.flare() * Smooth(0.0f, -1.0f, p.y))));
       Vector3 next = Vector3Add(p, Vector3Scale(heading, kStep));
-      // Out of the solid, and lying on the head while it faces up or
-      // across; where it turns to face down, the lock falls.
       for (int push = 0; push < 3; ++push) {
         const float d = solid(next);
         if (d < clearance) {
@@ -374,7 +353,6 @@ std::vector<Lock> Locks(const figures::Locks& style, const Field& scalp,
   return locks;
 }
 
-// A tail tied at the back of the head, which hangs down its back.
 Lock Tail(const figures::Locks& style) {
   std::vector<Vector3> path;
   const float top = 0.25f;
@@ -387,7 +365,6 @@ Lock Tail(const figures::Locks& style) {
          -1.05f - style.volume() - 0.25f * std::sin(t * kPi * 0.6f)});
   }
   Lock lock = Shaped(std::move(path), 0.16f, 0.16f, 0.0f);
-  // Round, gathered at the tie and full below it, to a soft point.
   for (size_t i = 0; i < lock.width.size(); ++i) {
     const float t = static_cast<float>(i) / static_cast<float>(steps);
     const float r = 0.25f * Lerp(0.7f, 1.0f, Smooth(0.0f, 0.3f, t)) *
@@ -398,10 +375,7 @@ Lock Tail(const figures::Locks& style) {
   return lock;
 }
 
-// The surface where the field is 0, by surface nets on the grid, with a corner
-// in each cell it crosses, at the middle of where it crosses the cell's edges,
-// moved onto it, and a quad over each edge it crosses. The field is looked at
-// closely near its surface, which the coarse grid's corners show.
+// Surface nets, with a corner in each cell the surface crosses.
 struct Surface {
   std::vector<Vector3> points;
   std::vector<unsigned int> indices;
@@ -441,10 +415,7 @@ Surface Nets(const Field& f) {
       }
     }
   });
-  // Near the surface, each point on its own, and far from it, as the coarse
-  // cell's corners have it. The field changes by no more than the distance
-  // moved, so a coarse cell whose corners are all further from the surface
-  // than its middle is from them has none of the surface in it.
+  // The field changes by no more than the distance moved.
   const float near = kCell * kCoarse * 0.9f;
   std::vector<unsigned char> close(static_cast<size_t>(cx) * cy * cz, 0);
   auto cell = [&](int i, int j, int k) {
@@ -474,7 +445,6 @@ Surface Nets(const Field& f) {
         }
         const int i0 = std::min(i / kCoarse, cx - 1);
         const int i1 = i % kCoarse == 0 ? std::max(i / kCoarse - 1, 0) : i0;
-        // On a coarse cell's face, edge or corner, it's in each cell there.
         bool exact = false;
         for (int c = 0; c < 8 && !exact; ++c) {
           exact = close[cell((c & 1) != 0 ? i1 : i0, (c & 2) != 0 ? j1 : j0,
@@ -536,8 +506,7 @@ Surface Nets(const Field& f) {
       }
     }
   }
-  // Onto the surface, by no more than part of a cell at a time, which keeps
-  // thin tips from folding over.
+  // By part of a cell at a time, which keeps thin tips from folding over.
   Spread(static_cast<int>(s.points.size()), [&](int i) {
     Vector3& p = s.points[i];
     for (int step = 0; step < 2; ++step) {
@@ -550,7 +519,6 @@ Surface Nets(const Field& f) {
     if (q[0] < 0 || q[1] < 0 || q[2] < 0 || q[3] < 0) {
       return;
     }
-    // Split one way or the other, as the corners pick.
     const int o = (Mixed(static_cast<uint32_t>(q[0]) * 7919U +
                          static_cast<uint32_t>(q[2])) &
                    1U) != 0U
@@ -593,14 +561,10 @@ Surface Nets(const Field& f) {
 
 Grown Grow(const figures::Locks& style, const Field& body) {
   const float volume = style.volume();
-  // The head, a ball of radius 1, and the hair's inside over it, a little
-  // fuller on top.
   auto head = [](Vector3 p) { return Vector3Length(p) - 1.0f; };
   auto scalp = [&](Vector3 p) {
     return head(p) - volume - 0.05f * Smooth(0.3f, 1.0f, p.y);
   };
-  // Where the locks can't go, the head, the body, and a mask over the face
-  // from the brows down.
   auto solid = [&](Vector3 p) {
     return std::min({scalp(p) + 0.02f, body(p),
                      Ellipsoid(Vector3Subtract(p, {0.0f, -0.35f, 0.75f}),
@@ -627,8 +591,6 @@ Grown Grow(const figures::Locks& style, const Field& body) {
                                 {0.17f, 0.17f, 0.14f}));
     }
     if (style.beard() > 0.0f) {
-      // Over the head below the cheeks and in front of the ears, and down
-      // over the chin.
       const float shell = head(p) - style.beard();
       const float frontal = p.z / std::max(Vector3Length(p), 1e-3f);
       const float below =
@@ -655,7 +617,6 @@ Grown Grow(const figures::Locks& style, const Field& body) {
                                   surface.points.size(), sizeof(Vector3),
                                   wanted, 0.05f, 0, &error));
   }
-  // The corners the triangles left use, in their own list.
   Grown grown;
   std::vector<int> kept(surface.points.size(), -1);
   for (unsigned int& corner : fewer) {
@@ -665,8 +626,6 @@ Grown Grow(const figures::Locks& style, const Field& body) {
     }
     corner = static_cast<unsigned int>(kept[corner]);
   }
-  // Each corner moved in or out a little, so neighbouring facets catch the
-  // light differently, as a low-poly model made by hand does.
   grown.normals.resize(grown.points.size());
   Spread(static_cast<int>(grown.points.size()), [&](int i) {
     Vector3& p = grown.points[i];
@@ -693,8 +652,6 @@ Grown Grow(const figures::Locks& style, const Field& body) {
       std::swap(t[1], t[2]);
     }
     grown.triangles[i] = t;
-    // Darker in among the hair, near the head, each lock a shade of its own,
-    // and darker still along the seams where two locks meet.
     const float deep = Smooth(0.0f, 0.18f, scalp(middle));
     Pieces::Near near;
     pieces.Join(0.0f, middle, 0.06f, &near);

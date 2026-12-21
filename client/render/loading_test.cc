@@ -3,7 +3,6 @@
 #include "gtest/gtest.h"
 
 namespace {
-
 constexpr float kFrame = 1.0f / 60.0f;
 
 void Wait(nanommo::Loading& loading, float seconds) {
@@ -30,7 +29,6 @@ TEST(Loading, IsCoveredOnlyOnceACoveredFrameIsDrawn) {
 
   loading.Update(kFrame);
   EXPECT_TRUE(loading.covered());
-  // Asked again while it's up, as each frame without the world does.
   loading.Cover();
   EXPECT_TRUE(loading.covered());
 }
@@ -39,7 +37,6 @@ TEST(Loading, StaysUpLongEnoughToReadHoweverSoonTheLandIsBuilt) {
   nanommo::Loading loading;
   loading.Cover();
   loading.Update(kFrame);
-  // The land's built at once, and the cover stays its shortest time.
   loading.Lift();
   EXPECT_TRUE(loading.covering());
   EXPECT_EQ(loading.cover(), 1.0f);
@@ -48,8 +45,6 @@ TEST(Loading, StaysUpLongEnoughToReadHoweverSoonTheLandIsBuilt) {
   Wait(loading, nanommo::Loading::kShortest / 2.0f + kFrame);
   EXPECT_FALSE(loading.covering());
   EXPECT_GT(loading.cover(), 0.0f);
-  // Covered again for another land, it waits again, and a land that takes
-  // longer than that lifts at once.
   Wait(loading, nanommo::Loading::kLift);
   loading.Cover();
   loading.Update(kFrame);
@@ -66,14 +61,12 @@ TEST(Loading, FadesThenLiftsTheFogNearestFirst) {
   loading.Lift();
   EXPECT_FALSE(loading.covering());
 
-  // The frame that built the land took long, and counts as a short one.
   loading.Update(2.0f);
   EXPECT_GT(loading.cover(), 0.5f);
   EXPECT_LT(loading.clear(), 0.2f);
 
   Wait(loading, nanommo::Loading::kFade);
   EXPECT_EQ(loading.cover(), 0.0f);
-  // The fog lifts fast at first, then slower.
   EXPECT_GT(loading.clear(), 0.5f);
   EXPECT_LT(loading.clear(), 1.0f);
 

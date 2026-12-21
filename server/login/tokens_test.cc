@@ -12,7 +12,6 @@
 #include "server/testing/test_services.h"
 
 namespace {
-
 class TokensTest : public ::testing::Test {
  protected:
   void SetUp() override {
@@ -53,10 +52,8 @@ TEST_F(TokensTest, CarriesOnTheTraceThatIssuedIt) {
 
   nanommo::SpanContext issuer;
   EXPECT_EQ(tokens.Redeem(*token, &issuer).value_or(0), 7u);
-  // Issuing it was a span of the request's, in its trace.
   EXPECT_EQ(issuer.trace_id(), entering.trace_id());
   EXPECT_NE(issuer.span, entering.span);
-  // Without tracing, a token is as it was, and carries on nothing.
   const absl::StatusOr<std::string> untraced = tokens.Issue(8);
   ASSERT_TRUE(untraced.ok());
   EXPECT_EQ(tokens.Redeem(*untraced, &issuer).value_or(0), 8u);

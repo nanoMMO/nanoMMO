@@ -16,8 +16,7 @@ NpcPlace PlaceOf(const Terrain& terrain, const npcs::Spawn& spawn) {
   if (spawn.way() == npcs::Spawn::NONE) {
     return {.x = spawn.x(), .z = spawn.z(), .yaw = spawn.yaw()};
   }
-  // As a building at a way in is placed: out the way, and across it to the
-  // right, looking out. Facing out is a yaw of pi less the way's turn.
+  // As buildings at a way in are placed, looking out.
   const int way = static_cast<int>(spawn.way()) - 1;
   const float turn = std::numbers::pi_v<float> / 2.0f * static_cast<float>(way);
   const Place wall = terrain.WayIn(way);

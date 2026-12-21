@@ -13,10 +13,8 @@
 #include "common/terrain/terrain.h"
 
 namespace {
-
 nanommo::world::World World() { return *nanommo::ReadWorld(NANOMMO_CONTENT); }
 
-// What ParseWorld says of the world file with a change made to it.
 std::string Refusal(const std::function<void(nanommo::world::World&)>& change) {
   nanommo::world::World world = World();
   change(world);
@@ -50,7 +48,6 @@ TEST(World, ReadsEachLandWithTheDefaultsWhereItIsSilent) {
   EXPECT_EQ(nanommo::LandOf(world, 0).town().campfires_size(), 4);
   EXPECT_TRUE(nanommo::LandOf(world, 0).town().has_palisade());
 
-  // A wading depth of 0 is the land's own, and isn't the default's.
   const nanommo::IslandShape ashlands = nanommo::ShapeOf(world, 1);
   EXPECT_FLOAT_EQ(ashlands.wading, 0.0f);
   EXPECT_FLOAT_EQ(ashlands.stretch, 1.0f);
@@ -60,7 +57,6 @@ TEST(World, ReadsEachLandWithTheDefaultsWhereItIsSilent) {
   EXPECT_FLOAT_EQ(nanommo::ShapeOf(world, nanommo::BattleLand()).clearing,
                   56.0f);
 
-  // The plain island has the defaults' trees and rocks alone.
   const nanommo::IslandShape plain = nanommo::PlainShape(world);
   EXPECT_FLOAT_EQ(plain.clearing, 16.0f);
   EXPECT_FLOAT_EQ(plain.warp, 0.0f);
@@ -70,7 +66,6 @@ TEST(World, ReadsEachLandWithTheDefaultsWhereItIsSilent) {
 
 TEST(World, TakesALandsOwnPartWhole) {
   nanommo::world::World world = World();
-  // Trees of the Meadows' own, which leave out the giants.
   nanommo::world::Trees& trees = *Meadows(world).mutable_trees();
   trees.set_tall(0.5f);
   trees.mutable_size()->set_smallest(1.0f);
@@ -208,13 +203,11 @@ TEST(World, RefusesAChannelRouteWithALegOfNoLength) {
 }
 
 TEST(World, RefusesATownOverItsLakeOrAGate) {
-  // The lake's beach 24.75 m out, inside the wall's furthest bulge.
   EXPECT_EQ(Refusal([](auto& world) {
               Meadows(world).mutable_lake()->set_out(40.0f);
             }),
             "Meadows's town, out to 33.04 m, runs into its lake, from 24.75 m "
             "out");
-  // A smaller town, whose wall runs past the gate to the Ashlands, 10 m out.
   EXPECT_EQ(Refusal([](auto& world) {
               Meadows(world).mutable_town()->set_radius(14.0f);
               Meadows(world).mutable_town()->clear_campfires();
@@ -231,7 +224,6 @@ TEST(World, RefusesCampfiresOutsideTheTownOrInTheLake) {
               fire.set_x(24.0f);
             }),
             "Meadows has a campfire at 24, 0, outside its town");
-  // With the lake nearer, though the town would then run into it.
   EXPECT_EQ(Refusal([](auto& world) {
               Meadows(world).mutable_lake()->set_out(36.0f);
               nanommo::world::Place& fire =
@@ -239,7 +231,6 @@ TEST(World, RefusesCampfiresOutsideTheTownOrInTheLake) {
               fire.set_z(22.0f);
             }),
             "Meadows has a campfire at 0, 22, where its lake can be");
-  // The Ashlands have no town to have a campfire in.
   EXPECT_EQ(Refusal([](auto& world) {
               nanommo::world::Place& fire =
                   *world.mutable_lands(1)->mutable_town()->add_campfires();
@@ -255,7 +246,6 @@ TEST(World, RefusesAFallWiderThanItsPoolOrOverTheMiddleOrTheLake) {
             }),
             "Meadows has a fall at -33, -117, 4 m wide, into a pool 4 m "
             "across, which needs to be wider");
-  // Its twin, a little wider than the stream.
   EXPECT_EQ(Refusal([](auto& world) {
               Meadows(world).mutable_falls(0)->set_pool(4.5f);
             }),
@@ -277,7 +267,6 @@ TEST(World, RefusesAFallWiderThanItsPoolOrOverTheMiddleOrTheLake) {
 TEST(World, IsInTheClientsHash) {
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   const uint64_t hash = nanommo::ClientHash(content);
-  // What a biome's water gives is the server's alone, and its fish are drawn.
   content.world.mutable_biomes(0)->mutable_catches(0)->set_weight(1);
   EXPECT_EQ(nanommo::ClientHash(content), hash);
   content.world.mutable_biomes(0)->mutable_shoals()->set_count(1);
@@ -297,11 +286,9 @@ TEST(World, GivesEachBiomeItsShoalsAndCatches) {
   EXPECT_EQ(biomes.at("meadows").shoals().colors_size(), 3);
   EXPECT_EQ(biomes.at("meadows").shoals().colors(0), 0x3A4E4AFFu);
   EXPECT_EQ(biomes.at("campus").shoals().count(), 24);
-  // No fish swim in the lava or the ooze.
   EXPECT_TRUE(biomes.at("ashlands").shoals().colors().empty());
   EXPECT_TRUE(biomes.at("crypt").shoals().colors().empty());
 
-  // The Meadows give more as a player's level in fishing goes up.
   const nanommo::world::Biome& meadows = biomes.at("meadows");
   ASSERT_EQ(meadows.catches_size(), 3);
   for (int i = 0; i < meadows.catches_size(); ++i) {
@@ -315,8 +302,6 @@ TEST(World, GivesEachBiomeItsShoalsAndCatches) {
 }
 
 TEST(World, ShapesAWorldWithoutAFileWithTheCodesNumbers) {
-  // A test or tool without a world file gets the island the code had before
-  // the file held its numbers.
   const nanommo::IslandShape plain;
   const nanommo::IslandShape shape =
       nanommo::ShapeOf(nanommo::world::World(), 0);
@@ -328,7 +313,6 @@ TEST(World, ShapesAWorldWithoutAFileWithTheCodesNumbers) {
   EXPECT_EQ(shape.clearing_flat, plain.clearing_flat);
   EXPECT_EQ(shape.trees.lowest, plain.trees.lowest);
   EXPECT_EQ(shape.trees.highest, plain.trees.highest);
-  // And the world file's own numbers where it has them.
   nanommo::world::World world = World();
   world.mutable_defaults()->mutable_relief()->set_hill_scale(45.0f);
   EXPECT_EQ(nanommo::ShapeOf(world, 0).relief.hill_scale, 45.0f);

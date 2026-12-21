@@ -25,7 +25,6 @@ std::optional<Position> History::At(uint32_t id,
     return std::nullopt;
   }
   const std::deque<Moment>& moments = found->second;
-  // The first place after the time, and the one before it.
   const auto after = std::ranges::upper_bound(moments, time, {}, &Moment::time);
   if (after == moments.begin()) {
     return moments.front().place;

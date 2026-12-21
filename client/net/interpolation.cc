@@ -18,12 +18,10 @@ namespace nanommo {
 
 namespace {
 
-// A second of worlds, which is plenty to draw from, and to learn the clocks
-// from.
+// A second of worlds.
 constexpr std::size_t kMostSnapshots = 20;
 
-// From a to b, by the share of the way from one to the other, in metres, from
-// the exact difference between the two.
+// In meters, from the exact difference between the two.
 float Mix(Coordinate a, Coordinate b, float share) {
   return a.metres() + (b - a) * share;
 }
@@ -32,7 +30,6 @@ float Mix(Coordinate a, Coordinate b, float share) {
 
 void Interpolation::Add(const protocol::World& world, double now) {
   const double sent = static_cast<double>(world.sent()) / 1e6;
-  // A part of an older world came late, and is no use now.
   if (!snapshots_.empty() && sent < snapshots_.back().sent) {
     return;
   }
@@ -64,8 +61,7 @@ void Interpolation::Add(const protocol::World& world, double now) {
 }
 
 double Interpolation::Then(double now) const {
-  // The world that took least to come shows best how far apart the clocks
-  // are: the others were held up on the way by that much more.
+  // The world that took least to come shows best how far apart the clocks are.
   double ahead = std::numeric_limits<double>::infinity();
   for (const Snapshot& snapshot : snapshots_) {
     ahead = std::min(ahead, snapshot.ahead);
@@ -91,7 +87,6 @@ std::optional<Interpolation::Place> Interpolation::At(
   const auto in = [&places, id](const Snapshot& snapshot) {
     return places(snapshot).contains(id);
   };
-  // Its last snapshot at or before then, and its first after.
   const auto from =
       std::find_if(std::make_reverse_iterator(after), snapshots_.crend(), in);
   if (from == snapshots_.crend()) {
@@ -100,7 +95,6 @@ std::optional<Interpolation::Place> Interpolation::At(
   auto to = std::find_if(after, snapshots_.cend(), in);
   auto start = from;
   if (to == snapshots_.cend()) {
-    // With none after then, its last two carry it on.
     start = std::find_if(std::next(from), snapshots_.crend(), in);
     if (start == snapshots_.crend()) {
       const Position& at = places(*from).at(id);
@@ -123,16 +117,12 @@ protocol::World Interpolation::Shown(const protocol::World& newest,
     return shown;
   }
   const double then = Then(now);
-  // The first snapshot after then. With none, the next world is late or
-  // lost, and each unit's last two carry it on, kMostAhead at most.
   const auto after = std::ranges::find_if(
       snapshots_, [then](const Snapshot& s) { return s.sent > then; });
   if (after == snapshots_.begin()) {
     return shown;
   }
-  // Each between the snapshots it's in, which for one the server's held back
-  // can be several worlds apart, and that one, with none after then, is
-  // carried on for longer, kMostHeld, as its next world can be a while.
+  // The server can hold one back for several worlds.
   const std::set<uint32_t> held(newest.held_players().begin(),
                                 newest.held_players().end());
   for (protocol::Player& player : *shown.mutable_players()) {

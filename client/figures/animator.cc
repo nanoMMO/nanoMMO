@@ -18,17 +18,13 @@ namespace nanommo {
 
 namespace {
 
-// In metres, how near a pet keeps to who wears it: it comes up to kPetNear of
-// them and stands within kPetStand, sets off once they're kPetSetOff away,
-// runs to them from kPetRun, and from out of reach, as after a teleport, it's
-// back behind them at once.
+// In meters, how near a pet comes, sets off, runs and is put back.
 constexpr float kPetNear = 1.0f;
 constexpr float kPetStand = 1.1f;
 constexpr float kPetSetOff = 2.0f;
 constexpr float kPetRun = 5.0f;
 constexpr float kPetReach = 15.0f;
 
-// Whether a player or a monster has the affliction on them.
 template <typename Shown>
 bool Afflicted(const Shown& shown, protocol::Affliction affliction) {
   return std::ranges::find(shown.afflictions(), affliction) !=
@@ -40,7 +36,6 @@ float Turn(float from, float to, float step) {
   return from + std::clamp(gap, -step, step);
 }
 
-// A monster uses no skills, so its skill is zero.
 template <typename Unit>
 Figure Follow(const std::map<uint32_t, Figure>& figures, const Unit& unit,
               uint32_t skill, uint32_t casts, float seconds) {
@@ -57,8 +52,6 @@ Figure Follow(const std::map<uint32_t, Figure>& figures, const Unit& unit,
                                .from_skill = skill,
                                .to = unit.motion(),
                                .to_skill = skill};
-  // Back from the dead, it forms again, which also hides it while the
-  // smoothing still has it where it fell.
   if (back) {
     figure.rise = 0.0f;
   }
@@ -70,7 +63,6 @@ Figure Follow(const std::map<uint32_t, Figure>& figures, const Unit& unit,
 
   figure.from_time += seconds;
   figure.to_time += seconds;
-  // One skill straight after another, or after itself, is a new clip too.
   if (unit.motion() != figure.to || skill != figure.to_skill ||
       casts != figure.casts) {
     figure.from = figure.to;
@@ -84,8 +76,7 @@ Figure Follow(const std::map<uint32_t, Figure>& figures, const Unit& unit,
   figure.casts = casts;
   figure.blend = std::min(figure.blend + seconds / Animator::kBlendTime, 1.0f);
 
-  // Where the world puts them, which the interpolation has made smooth: an
-  // easing on top would only draw them further behind.
+  // The interpolation has smoothed it already.
   figure.position = target;
   const float follow = 1.0f - std::exp(-Animator::kFollowRate * seconds);
   if constexpr (std::is_same_v<Unit, protocol::Monster>) {
@@ -95,16 +86,12 @@ Figure Follow(const std::map<uint32_t, Figure>& figures, const Unit& unit,
   return figure;
 }
 
-// The faction's colour, or none for no faction, or one this client's content
-// hasn't got.
 Color ColorOf(const std::map<uint32_t, factions::Faction>& factions,
               uint32_t faction) {
   const auto found = factions.find(faction);
   return found != factions.end() ? GetColor(found->second.color()) : BLANK;
 }
 
-// NPCs stand still, so each is where the server says, and only its clip's time
-// goes on.
 Figure Stand(const std::map<uint32_t, Figure>& figures,
              const protocol::Npc& npc, const Content& content, float seconds) {
   const NpcTable& table = content.npcs;
@@ -113,7 +100,6 @@ Figure Stand(const std::map<uint32_t, Figure>& figures,
   figure.id = npc.id();
   figure.npc = true;
   figure.kind = npc.kind();
-  // A kind from a newer server stays nameless, and undressed.
   const auto kind = table.kinds.find(npc.kind());
   if (kind != table.kinds.end()) {
     const npcs::Look& look = kind->second.look();
@@ -129,7 +115,6 @@ Figure Stand(const std::map<uint32_t, Figure>& figures,
                       kind->second.teaches().end()};
     figure.sells = {kind->second.sells().begin(), kind->second.sells().end()};
   }
-  // A herald, of their faction.
   const factions::Faction* heralded = HeraldOf(content.factions, npc.kind());
   figure.faction = heralded != nullptr ? heralded->id() : 0;
   figure.faction_color = ColorOf(content.factions, figure.faction);
@@ -174,8 +159,6 @@ Features FeaturesOf(const figures::Figures& figures,
 }
 
 void Heel(Figure& pet, const Figure& owner, float seconds) {
-  // A new pet, which hasn't its owner's id yet, or one out of reach starts
-  // behind them.
   if (pet.id != owner.id ||
       std::hypot(owner.position.x - pet.position.x,
                  owner.position.z - pet.position.z) > kPetReach) {
@@ -188,8 +171,6 @@ void Heel(Figure& pet, const Figure& owner, float seconds) {
   const float dx = owner.position.x - pet.position.x;
   const float dz = owner.position.z - pet.position.z;
   const float distance = std::hypot(dx, dz);
-  // It sets off as its owner goes, or once they're a few steps away, keeps
-  // up in their gait, and stands once it's come up to them.
   const auto going = [](const Figure& figure) {
     return figure.to == protocol::MOTION_WALK ||
            figure.to == protocol::MOTION_RUN;
@@ -215,8 +196,6 @@ void Heel(Figure& pet, const Figure& owner, float seconds) {
   if (motion == protocol::MOTION_IDLE) {
     return;
   }
-  // As fast as a player in that gait, faster the further behind it is, and
-  // slower as it comes up to them.
   const float speed =
       (motion == protocol::MOTION_RUN ? kRunSpeed : kWalkSpeed) *
       std::clamp(distance / kPetSetOff, 0.5f, 1.5f);
@@ -233,8 +212,6 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
   std::map<uint32_t, Figure> npcs;
   std::vector<Figure> figures;
   const auto& death = content_.rig.death().keys();
-  // A body crumbles as it falls, from a moment in until a moment after it
-  // lands, scattering its flakes as it starts.
   const float fall =
       death.empty() ? 0.0f
                     : static_cast<float>(death.rbegin()->at_ms()) / 1000.0f;
@@ -299,7 +276,6 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
       figure.tower = look.tower();
       figure.spider = look.spider();
     }
-    // A guardian or a tower in Campus Martius is in its faction's colours.
     if (figure.faction_color.a != 0) {
       figure.color = figure.faction_color;
     }
@@ -312,7 +288,6 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
     npcs[npc.id()] = figure;
     figures.push_back(std::move(figure));
   }
-  // Players who left, and monsters and NPCs that went, drop out here.
   players_ = std::move(players);
   monsters_ = std::move(monsters);
   npcs_ = std::move(npcs);

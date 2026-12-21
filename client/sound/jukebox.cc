@@ -22,7 +22,6 @@ Jukebox::Cue Jukebox::Update(float seconds, bool in_world, bool playing) {
     volume_ = std::min(volume_ + seconds / kFadeIn, 1.0f);
     return Cue::kNothing;
   }
-  // The song has played through, so the music rests before the next.
   if (started_) {
     started_ = false;
     rest_ = kRest;

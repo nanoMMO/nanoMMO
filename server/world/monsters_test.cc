@@ -18,7 +18,6 @@
 #include "server/world/world.h"
 
 namespace {
-
 constexpr std::chrono::milliseconds kTick(50);
 
 }
@@ -69,7 +68,6 @@ TEST(Monsters, RunsAtPlayersItSeesThenSwings) {
   for (int tick = 0; tick < 10; ++tick) {
     nanommo::Hunt(monster, players, {1}, board, kTick, random);
   }
-  // Within its reach, and no nearer than a player closes in.
   EXPECT_LE(2.5f - monster.x, monster.reach);
   EXPECT_GE(2.5f - monster.x,
             monster.reach * nanommo::World::kCloseIn - 0.001f);
@@ -78,7 +76,6 @@ TEST(Monsters, RunsAtPlayersItSeesThenSwings) {
 
 TEST(Monsters, RunsAndWalksAtItsKindsSpeeds) {
   std::mt19937 random(7);
-  // A skeleton goes as fast as a player, and a kind can go faster.
   const nanommo::Monster skeleton =
       nanommo::MonsterOf(nanommo::testing::Skeleton(), 0.0f, 0.0f);
   EXPECT_FLOAT_EQ(skeleton.walk_speed, nanommo::World::kWalkSpeed);
@@ -91,8 +88,6 @@ TEST(Monsters, RunsAndWalksAtItsKindsSpeeds) {
   nanommo::Monster monster = nanommo::MonsterOf(cat, 0.0f, 0.0f);
   EXPECT_FLOAT_EQ(monster.walk_speed, 1.2f);
 
-  // Half a second after a player far off, it's run 3 m, where a skeleton
-  // would have run 1.55.
   const nanommo::IdMap<nanommo::Player> players = {{1, {.x = 15.0f}}};
   const nanommo::Terrain board;
   for (int tick = 0; tick < 10; ++tick) {
@@ -117,7 +112,6 @@ TEST(Monsters, SpotsLivingPlayersInSightAndNearHome) {
   EXPECT_EQ(
       nanommo::Spot(monster, {{1, {.x = -1.0f}}, {2, {.x = 0.5f}}}, {1, 2}),
       2u);
-  // Nor a game master who's hidden from it, however near.
   EXPECT_EQ(nanommo::Spot(monster,
                           {{1, {.x = -1.0f}}, {2, {.x = 0.5f, .unseen = true}}},
                           {1, 2}),
@@ -131,10 +125,8 @@ TEST(Monsters, SpotsOnlyThePlayersAroundIt) {
                                                    {2, {.x = 2.0f}}};
 
   EXPECT_EQ(nanommo::Spot(monster, players, {1, 2}), 1u);
-  // Whoever isn't around it, it doesn't look at.
   EXPECT_EQ(nanommo::Spot(monster, players, {2}), 2u);
   EXPECT_EQ(nanommo::Spot(monster, players, {}), 0u);
-  // Someone who's hurt it, it goes for, around it or not.
   monster.threat[1] = 10;
   EXPECT_EQ(nanommo::Spot(monster, players, {}), 1u);
 }
@@ -167,7 +159,6 @@ TEST(Monsters, CampsSpreadOverTheLand) {
                 nanommo::kCampSpacing);
     }
   }
-  // In each quarter of the island.
   for (const float x : {-1.0f, 1.0f}) {
     for (const float z : {-1.0f, 1.0f}) {
       EXPECT_TRUE(std::ranges::any_of(camps, [x, z](const auto& camp) {
@@ -177,8 +168,6 @@ TEST(Monsters, CampsSpreadOverTheLand) {
   }
 }
 
-// Each camp holds one kind, where the kinds of a land once took the same
-// places from its seed and stacked up.
 TEST(Monsters, CampsOfDifferentKindsStandApart) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   nanommo::World meadows(
@@ -200,15 +189,12 @@ TEST(Monsters, CampsOfDifferentKindsStandApart) {
   EXPECT_EQ(stacked, 0);
 }
 
-// From all round a player, at all sorts of places, each monster that gets
-// there swings, without running on the spot a hair out of its reach.
 TEST(Monsters, SwingsOnceItGetsThereFromAllRound) {
   const nanommo::Terrain board;
   int stuck = 0;
   for (int k = 0; k < 360; ++k) {
     std::mt19937 random(k);
     const float angle = static_cast<float>(k) * 0.0174533f;
-    // Within its sight, which is three metres.
     const float far = 1.5f + static_cast<float>(k % 7) * 0.21f;
     const float px = 1.234f + static_cast<float>(k % 5) * 0.1111f;
     const float pz = -0.777f + static_cast<float>(k % 3) * 0.3333f;

@@ -23,8 +23,6 @@ namespace {
 
 std::unique_ptr<Soundboard> MakeSoundboard(const AudioDevice& audio,
                                            const Content& content) {
-  // Going through a gate sounds like a teleport, if there's a recording of
-  // one.
   return std::make_unique<Soundboard>(
       audio, content.skills, LoadMono(SoundsFolder() + "/teleport.ogg"));
 }
@@ -48,7 +46,6 @@ Sounds::Sounds(const Content& content) {
   soundboard_ = MakeSoundboard(*audio_, content);
   ambience_ =
       std::make_unique<Ambience>(static_cast<uint32_t>(std::time(nullptr)));
-  // Real rain, fire and wind, where there are recordings of them.
   UseRecordings(*ambience_);
   ambience_stream_ = Stream::Open(*audio_);
 }
@@ -88,8 +85,6 @@ void Sounds::Hear(Renderer& renderer, const Terrain& terrain, int land,
                        figure.target != 0 || figure.target_player != 0,
                        nanommo::Hear(figure.position, here, right));
   }
-  // By the sea, if there's water a few steps from us, which the rain falls
-  // on.
   bool by_water = false;
   for (const auto& [dx, dz] : {std::pair{0.0f, 0.0f},
                                {8.0f, 0.0f},
@@ -106,9 +101,7 @@ void Sounds::Hear(Renderer& renderer, const Terrain& terrain, int land,
   hearing_.fire = std::max(
       hearing_.fire,
       Crackle(renderer.campfires(), here, renderer.weather().wetness()));
-  // The rush of a fall, loudest within a few metres of where it lands and
-  // gone 36 m off, as water splashing and roaring or lava hissing and
-  // crackling.
+  // Loudest within a few meters of where a fall lands, and gone 36 m off.
   float roar = 0.0f;
   for (const Plunge& plunge : renderer.plunges()) {
     roar = std::max(
@@ -182,7 +175,6 @@ void Sounds::Play(float seconds, bool in_world, bool covering, int land,
         break;
     }
   }
-  // The master volume covers each sound the game makes.
   if (audio_) {
     SetMasterVolume(sound.muted ? 0.0f : Gain(sound.master));
   }

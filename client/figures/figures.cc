@@ -21,25 +21,21 @@ namespace {
 
 constexpr float kPi = std::numbers::pi_v<float>;
 
-// Eight sides round each limb, and each end's cap is two rings of a ball: its
-// pole, and one this far round from it.
+// A cap is a pole and a ring this far round from it.
 constexpr int kSides = 8;
 constexpr float kCapAngle = 55.0f * DEG2RAD;
 
 template <typename T>
 T* Copy(const std::vector<T>& values) {
-  // UnloadMesh frees what's here, so raylib allocates it.
+  // UnloadMesh frees it, which calls for raylib's allocator.
   T* copy = static_cast<T*>(MemAlloc(values.size() * sizeof(T)));
   std::ranges::copy(values, copy);
   return copy;
 }
 
-// Triangles that share no corners, like the ground's, so each is lit flat,
-// with each corner bound to one bone.
 class Builder {
  public:
-  // The shape's smooth normal at each corner says which side is outside, so
-  // the corners can come in either order.
+  // By the shape's normals, as the corners can come in either order.
   void Add(Vector3 a, Vector3 b, Vector3 c, Vector3 na, Vector3 nb, Vector3 nc,
            Color color, int bone) {
     Vector3 face = FaceNormal(a, b, c);
@@ -51,8 +47,6 @@ class Builder {
       positions_.insert(positions_.end(), {corner.x, corner.y, corner.z});
       normals_.insert(normals_.end(), {face.x, face.y, face.z});
       colors_.insert(colors_.end(), {color.r, color.g, color.b, color.a});
-      // Up to four bones can move a corner, each by its weight, and each of
-      // ours moves with one, all the way.
       bones_.insert(bones_.end(), {static_cast<unsigned char>(bone), 0, 0, 0});
       weights_.insert(weights_.end(), {1.0f, 0.0f, 0.0f, 0.0f});
     }
@@ -79,8 +73,7 @@ class Builder {
   std::vector<float> weights_;
 };
 
-// Two ways across the axis, square to it and to each other: the first across
-// the figure, or for a limb that goes across it, as the arms do, to the front.
+// Two ways square to the axis.
 std::pair<Vector3, Vector3> Across(Vector3 axis) {
   const Vector3 hint = std::fabs(axis.x) > 0.8f ? Vector3{0.0f, 0.0f, 1.0f}
                                                 : Vector3{1.0f, 0.0f, 0.0f};
@@ -89,22 +82,17 @@ std::pair<Vector3, Vector3> Across(Vector3 axis) {
   return {u, Vector3CrossProduct(axis, u)};
 }
 
-// A ring of corners round a limb: its middle, its radius, and how far its
-// normals lean from the axis, from none at a pole to a quarter turn round
-// the side.
+// The lean goes from none at a pole to a quarter turn round the side.
 struct Ring {
   Vector3 middle;
   float radius;
   float lean;
 };
 
-// Six rings from end to end: a cap at each end, of a pole and a ring part way
-// round, and between them, the limb's sides, from one radius to the other.
 void AddLimb(Builder& out, Vector3 a, Vector3 b, float ra, float rb,
              float flatten, Color color, int bone) {
   const Vector3 axis = Vector3Normalize(Vector3Subtract(b, a));
-  // Named, not bound, as clang-tidy's analyzer loses a structured binding's
-  // value in a lambda that captures it.
+  // clang-tidy's analyzer loses a structured binding in the lambda.
   const std::pair<Vector3, Vector3> across = Across(axis);
   const Vector3 u = across.first;
   const Vector3 v = across.second;
@@ -137,8 +125,6 @@ void AddLimb(Builder& out, Vector3 a, Vector3 b, float ra, float rb,
       const auto [a1, n1] = corner(rings[r], (i + 1) % kSides);
       const auto [b0, m0] = corner(rings[r + 1], i);
       const auto [b1, m1] = corner(rings[r + 1], (i + 1) % kSides);
-      // At a pole, each ring's corners meet in one point, so its quads are
-      // triangles.
       if (r == 0) {
         out.Add(a0, b1, b0, n0, m1, m0, color, bone);
       } else if (r + 2 == rings.size()) {
@@ -151,8 +137,6 @@ void AddLimb(Builder& out, Vector3 a, Vector3 b, float ra, float rb,
   }
 }
 
-// An icosahedron's twenty faces, each split into four, out to the radii: a
-// ball that's round, but low-poly, like the rest of the world.
 void AddBall(Builder& out, Vector3 middle, Vector3 radii, Color color,
              int bone) {
   const float t = (1.0f + std::sqrt(5.0f)) / 2.0f;
@@ -179,7 +163,6 @@ void AddBall(Builder& out, Vector3 middle, Vector3 radii, Color color,
   auto place = [&](Vector3 p) {
     return Vector3Add(middle, {p.x * radii.x, p.y * radii.y, p.z * radii.z});
   };
-  // An egg's normals lean away from its long axis.
   auto normal = [&](Vector3 p) {
     return Vector3Normalize({p.x / radii.x, p.y / radii.y, p.z / radii.z});
   };
@@ -214,11 +197,9 @@ Vector3 Metres(const figures::Offset& offset, float metre) {
   return {offset.x() * metre, offset.y() * metre, offset.z() * metre};
 }
 
-// The parts' triangles, with their faces' normals.
 Mesh Build(const Model& model, const std::vector<figures::Part>& parts,
            float metre) {
   Builder out;
-  // The bind pose is where each bone rests, in the model's own space.
   const Transform* rest = model.skeleton.bindPose;
   for (const figures::Part& part : parts) {
     const int bone = BoneNamed(model, part.bone());
@@ -243,8 +224,6 @@ Mesh Build(const Model& model, const std::vector<figures::Part>& parts,
   return out.Upload();
 }
 
-// How far a point is from a limb, a stick with round ends from a to b, its
-// radius going from ra to rb, flattened front to back.
 float LimbDistance(Vector3 p, Vector3 a, Vector3 b, float ra, float rb,
                    float flatten) {
   const Vector3 ab = Vector3Subtract(b, a);
@@ -269,7 +248,6 @@ Mesh GrowHair(const Model& model, const std::vector<figures::Part>& body,
   if (head < 0) {
     return {};
   }
-  // The head's middle and radius, from its biggest ball.
   Vector3 middle = rest[head].translation;
   float radius = 0.0f;
   for (const figures::Part& part : body) {
@@ -283,8 +261,6 @@ Mesh GrowHair(const Model& model, const std::vector<figures::Part>& body,
   if (radius <= 0.0f) {
     return {};
   }
-  // The rest of the body, as a distance in the head's units, from its balls
-  // and limbs, placed once.
   struct Solid {
     bool ball;
     Vector3 start;
@@ -331,8 +307,7 @@ Mesh GrowHair(const Model& model, const std::vector<figures::Part>& body,
     }
     return d / radius;
   };
-  // Grown once a style, for all the builds, whose bodies differ too little
-  // below the head to change it.
+  // Grown once a style, as the builds differ too little below the head.
   static absl::NoDestructor<std::map<std::string, Grown>> grown_before;
   const std::string key = style.SerializeAsString();
   auto found = grown_before->find(key);
@@ -365,7 +340,6 @@ void Dress(Model& model, const std::vector<figures::Part>& parts, float metre) {
   model.meshes = static_cast<Mesh*>(MemAlloc(sizeof(Mesh)));
   model.meshes[0] = mesh;
   model.meshMaterial = static_cast<int*>(MemAlloc(sizeof(int)));
-  // The parts' colours are their corners', so the material's is white.
   model.materials[0].maps[MATERIAL_MAP_DIFFUSE].color = WHITE;
 }
 

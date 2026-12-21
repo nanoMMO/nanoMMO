@@ -12,23 +12,19 @@ TEST(Shown, TellsAPlayerTheirOwnPartWithTheLastInputApplied) {
   nanommo::Player player{.name = "alice", .x = 2.0f, .z = -1.0f};
   player.skills = {3};
 
-  const nanommo::protocol::World you =
-      nanommo::YouIn(7, player, /*seed=*/99, /*land=*/1, /*acked=*/12);
+  const nanommo::protocol::World you = nanommo::YouIn(7, player, 99, 1, 12);
   EXPECT_EQ(you.you(), 7u);
   EXPECT_EQ(you.seed(), 99u);
   EXPECT_EQ(you.land(), 1u);
   EXPECT_EQ(you.acked(), 12u);
   ASSERT_EQ(you.skills_size(), 1);
   EXPECT_EQ(you.skills(0), 3u);
-  // Where they are goes with it, without what the world sends now and then.
   ASSERT_EQ(you.players_size(), 1);
   EXPECT_EQ(you.players(0).x_cm(), 200);
   EXPECT_TRUE(you.players(0).name().empty());
 
-  // Before any numbered input's applied, there's none to say.
   EXPECT_EQ(nanommo::YouIn(7, player, 99, 1, std::nullopt).acked(), 0u);
 
-  // What they're making, and how far it's got, while they're making it.
   EXPECT_FALSE(you.has_crafting());
   player.crafting = 2;
   player.crafted = std::chrono::milliseconds(4000);
@@ -50,7 +46,6 @@ TEST(Shown, ShowsThePlayersTheBlowsAndNotTheirQuests) {
   EXPECT_EQ(hit->monster(), 9u);
   EXPECT_EQ(hit->amount(), 15u);
 
-  // A level's amount is the level reached.
   const std::optional<nanommo::protocol::Event> level = nanommo::ForPlayers(
       {.kind = nanommo::Event::Kind::kLevel, .player_id = 3, .level = 7});
   ASSERT_TRUE(level.has_value());

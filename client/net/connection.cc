@@ -36,7 +36,7 @@ absl::Status Connection::Start(const std::string& host, uint16_t port,
                                const std::string& token, bool udp) {
   asio::ip::tcp::resolver resolver(io_);
   std::error_code error;
-  // IPv4, which the servers listen on, as LogIn looks up.
+  // The servers listen on IPv4.
   const asio::ip::tcp::resolver::results_type endpoints =
       resolver.resolve(asio::ip::tcp::v4(), host, std::to_string(port), error);
   if (!error) {

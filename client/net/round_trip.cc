@@ -15,8 +15,7 @@ namespace nanommo {
 
 namespace {
 
-// How much each new round trip moves the one shown, so that it doesn't jump
-// with each tick.
+// The share of a new round trip in the one shown.
 constexpr float kSmoothing = 0.1f;
 
 }  // namespace
@@ -32,7 +31,7 @@ void RoundTrip::Acked(uint32_t acked, double now) {
   milliseconds_ = milliseconds_ == 0.0f
                       ? measured
                       : milliseconds_ + (measured - milliseconds_) * kSmoothing;
-  // Those before it won't be acked on their own any more.
+  // Those before it won't be acked on their own.
   sent_.erase(sent_.begin(), std::next(sent));
 }
 

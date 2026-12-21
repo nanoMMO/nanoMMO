@@ -1,4 +1,4 @@
-// The search box shows the key that opens it, and Cmd K (Ctrl K off a Mac) opens it, beside the theme's own / and S.
+// Cmd K, or Ctrl K off a Mac, opens the search, beside the theme's own / and S.
 (() => {
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
   const form = document.querySelector(".md-search__form");

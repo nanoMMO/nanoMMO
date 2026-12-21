@@ -32,7 +32,6 @@ namespace nanommo {
 
 namespace {
 
-// What a bot says now and then, when it gets where it was going.
 constexpr std::array<const char*, 6> kLines = {
     "hi all",
     "anyone up for the Ashlands?",
@@ -42,8 +41,7 @@ constexpr std::array<const char*, 6> kLines = {
     "brb",
 };
 
-// What a bot asks the storyteller for a story about: three words from the
-// game, which the model knows.
+// Words of the game, which the storyteller's model knows.
 constexpr std::array<const char*, 12> kWords = {
     "sword",  "gate",   "skeleton", "meadow", "ash",    "knight",
     "dragon", "castle", "forest",   "river",  "island", "gold",
@@ -51,37 +49,29 @@ constexpr std::array<const char*, 12> kWords = {
 
 constexpr double kAskForAStory = 0.125;
 
-// In a fight, a bot uses a skill it knows at what it fights with one look in
-// four, as players do. Out of one it keeps them, since the server drops a
-// skill at one foe with none picked.
+// The share of its looks in a fight on which a bot uses a skill.
 constexpr double kUseASkill = 0.25;
 
-// How often a bot that follows a player looks again, near them, and how
-// often it asks the world again for the way to them from further off, as they
-// move. Past kFarBehind metres from its place it takes the way, which goes
-// round trees, rocks and walls, until it's back within kNearBehind.
+// How often it looks at a player it follows, and asks for the way.
 constexpr std::chrono::milliseconds kHeel{200};
 constexpr auto kWalkAgain = std::chrono::seconds(1);
+// In meters from its place, where it starts to take that way and stops.
 constexpr float kFarBehind = 8.0f;
 constexpr float kNearBehind = 6.0f;
 
-// A potion's cooldown, so that a bot doesn't ask for one the server refuses.
+// As long as a potion's cooldown on the server.
 constexpr std::chrono::seconds kDrinkEvery{10};
 
-// How close a bot gets for an errand, in metres. Near enough to swing for a
-// monster, as the server runs it the rest of the way, which still hits a moving
-// boss, and within the four metres an NPC hears you from.
+// In meters. An NPC hears a player from four.
 constexpr float kSwing = 6.0f;
 constexpr float kTalk = 3.0f;
-// The longest a bot at war waits at its camp for the rest of its side.
+// The longest a bot waits at its camp for the rest of its side.
 constexpr auto kMuster = std::chrono::seconds(90);
 
-// How far from its town's middle a strolling bot goes when it hunts, in
-// metres, past the wall, where the monsters are.
+// In meters from the town's middle, past the wall.
 constexpr float kHuntReach = 60.0f;
 
-// How soon a bot thinks again once the monster it hunts is dead: soon, but
-// not before what it sent last has gone out.
+// Long enough for what it sent last to go out.
 constexpr std::chrono::milliseconds kRethink{100};
 
 std::string RandomWords(std::mt19937& random) {
@@ -140,7 +130,7 @@ void Bot::Greet(const std::string& token, const std::string& host,
               << HandshakeError(stream_, host, error) << '\n';
     return;
   }
-  // Blocking is fine: a hello this small fits in the socket's buffer.
+  // Blocking is fine, as a hello this small fits in the socket's buffer.
   protocol::Hello hello;
   hello.set_token(token);
   asio::write(stream_, asio::buffer(Frame(hello)), error);
@@ -165,7 +155,7 @@ void Bot::Greet(const std::string& token, const std::string& host,
   }
 }
 
-// Reading every world keeps the server's writes to us from backing up.
+// Reading keeps the server's writes from backing up.
 void Bot::Read() {
   stream_.async_read_some(asio::buffer(buffer_),
                           [this](std::error_code error, std::size_t size) {
@@ -220,8 +210,6 @@ void Bot::Receive(std::string_view bytes) {
   if (!world.ParseFromArray(bytes.data(), static_cast<int>(bytes.size()))) {
     return;
   }
-  // A bot hears the blows the player it follows strikes and takes, to fight
-  // with them.
   for (const protocol::Event& event : world.events()) {
     if (followed_ == 0 || event.player() != followed_) {
       continue;
@@ -232,8 +220,7 @@ void Bot::Receive(std::string_view bytes) {
       assist_.Hurt(std::chrono::steady_clock::now());
     }
   }
-  // Chat and events have no land in them, which would read as the Meadows,
-  // and neither does a move. The bot goes by the world for the rest.
+  // Chat, events and moves have no land, which would read as the Meadows.
   if (!world.chat().empty() || !world.events().empty()) {
     return;
   }
@@ -241,7 +228,6 @@ void Bot::Receive(std::string_view bytes) {
     move_ = world.move();
     return;
   }
-  // Our bag comes on its own too, with nothing of the world in it.
   if (world.has_inventory()) {
     bag_ = world.inventory();
     return;
@@ -250,9 +236,6 @@ void Bot::Receive(std::string_view bytes) {
     quests_ = world.quests();
     return;
   }
-  // A bot doesn't say yes to a duel or a party, nor to a guild that asks it
-  // in, unless it's at war and that's its side's guild, or it's the guild it
-  // joins. It keeps its guild's news, for the war.
   if (world.has_guild()) {
     guild_ = world.guild();
     return;
@@ -267,13 +250,11 @@ void Bot::Receive(std::string_view bytes) {
     return;
   }
   parts_.Add(world);
-  // Once the monster it hunts is dead, the bot thinks again, and doesn't swing
-  // at the body for as long as it holds its input.
+  // Thinks again, or it would go on swinging at the body.
   if (hunting_ != 0 && Dead(world, hunting_)) {
     hunting_ = 0;
     WanderIn(kRethink);
   }
-  // And so does one at war once the enemy it's after is dead.
   if (enemy_ != 0 &&
       std::ranges::any_of(world.players(),
                           [this](const protocol::Player& player) {
@@ -290,7 +271,6 @@ void Bot::Receive(std::string_view bytes) {
   }
   for (const protocol::Player& player : world.players()) {
     if (player.id() == world.you()) {
-      // From the part's origin, as it came.
       const Position at = PositionIn(world, player);
       x_ = at.x.metres();
       z_ = at.z.metres();
@@ -300,16 +280,14 @@ void Bot::Receive(std::string_view bytes) {
       }
       can_respawn_ = dead_ && world.respawn() == 0;
       health_ = static_cast<int>(player.health());
-      // The most comes once a second, with the names.
+      // The most comes once a second.
       if (player.max_health() != 0) {
         max_health_ = static_cast<int>(player.max_health());
       }
     }
   }
   skills_ = {world.skills().begin(), world.skills().end()};
-  // In a monster's coming skill the bot runs out of it, as players learn to,
-  // and sets the rest aside until it's clear. Then it thinks again from where
-  // it is, as its trip counted on getting closer and boss skills come in a row.
+  // Runs out of a monster's coming skill, and thinks again once clear.
   if (const std::optional<protocol::Input> out =
           dead_ ? std::nullopt
                 : StepOut(content_.monsters, parts_.monsters(), x_, z_)) {
@@ -324,7 +302,6 @@ void Bot::Receive(std::string_view bytes) {
   } else {
     stepping_out_ = false;
   }
-  // Through a gate: the trip was for the land we left.
   if (world.land() != land_ && world.land() < Lands().size()) {
     land_ = world.land();
     trip_.reset();
@@ -343,9 +320,6 @@ void Bot::Receive(std::string_view bytes) {
 void Bot::Wander() {
   hunting_ = 0;
   enemy_ = 0;
-  // A bot does one thing at a time about its guild, with its keys as they
-  // are: says yes to the guild it was waiting for, once it's asked, or at war
-  // as its side's leader, founds it, takes it to war and asks the rest in.
   std::optional<protocol::GuildAction> action;
   if (asked_in_) {
     asked_in_ = false;
@@ -358,7 +332,6 @@ void Bot::Wander() {
     *keys.mutable_guild() = *action;
     Send(keys);
   }
-  // A dead bot comes back as soon as it can, as most players do.
   if (dead_) {
     if (can_respawn_) {
       protocol::Input respawn;
@@ -373,9 +346,7 @@ void Bot::Wander() {
     Stroll();
     return;
   }
-  // At war a bot waits at its side's camp until the whole side is in the guild,
-  // letting the sides charge in lines, not where each bot spawns. After a
-  // minute and a half it goes anyway, for a side whose bots don't all log in.
+  // The whole side charges together, or after kMuster, as some may not log in.
   if (side_ && !charged_) {
     const auto now = std::chrono::steady_clock::now();
     const bool in = guild_.name() == side_->guild;
@@ -391,14 +362,9 @@ void Bot::Wander() {
       return;
     }
   }
-  // In its guild, it goes for the nearest enemy it can see, before anything
-  // else, and the server runs it up to them.
   if (side_ && guild_.name() == side_->guild) {
     enemy_ = NearestEnemy(*side_, parts_.world(), x_, z_);
   }
-  // In Campus Martius a defender first fights a rival who comes near. Otherwise
-  // it goes for a standard's boss not its faction's, or with two held a rival
-  // tower, which the server runs it up to, or the nearest rival in sight.
   const bool fighting = campus_ && Lands()[land_].battle;
   if (fighting) {
     const protocol::World seen = parts_.world();
@@ -431,25 +397,18 @@ void Bot::Wander() {
     WanderIn(std::chrono::seconds(1));
     return;
   }
-  // And with none in sight, it makes for the middle of the field, where the
-  // charges from the three bases meet.
+  // The charges from the three bases meet in the middle.
   if (fighting) {
     Trip middle{.to_x = 0.0f, .to_z = 0.0f};
     Send(Travel(middle, x_, z_).value_or(RandomDirection(random_)));
     WanderIn(std::chrono::seconds(1));
     return;
   }
-  // Quests come first: a bot hunts what they ask for, and takes and turns them
-  // in, as players do, whenever its world has some of that around it.
   if (!trip_ && stay_ == 0) {
     const protocol::World seen = parts_.world();
-    // Before them, it swears to its faction, at its herald, where it sees them
-    // or where they stand in its land, as a new player might on their first
-    // day.
     errand_ = !swore_ && !Sworn(seen)
                   ? Oath(content_, faction_, seen, static_cast<int>(land_))
                   : std::nullopt;
-    // Sworn, it goes to Campus Martius with its herald while it's open.
     if (!errand_ && campus_) {
       errand_ = March(content_, seen, static_cast<int>(land_));
     }
@@ -463,13 +422,9 @@ void Bot::Wander() {
                .there = errand_->kind == Errand::Kind::kHunt ? kSwing : kTalk};
     }
   }
-  // Otherwise, like players, a bot goes somewhere on the island, and stays
-  // around there for a while. One trip in eight goes to the storyteller, once
-  // the bot has seen it, for a story.
   if (!trip_ && stay_ == 0) {
     asking_ =
         storyteller_ && std::bernoulli_distribution(kAskForAStory)(random_);
-    // A strolling bot out hunting keeps near its town, and to its land.
     trip_ =
         asking_ ? Trip{.to_x = storyteller_->drawn_x(),
                        .to_z = storyteller_->drawn_z()}
@@ -483,22 +438,19 @@ void Bot::Wander() {
   if (trip_) {
     input = Travel(*trip_, x_, z_);
     if (!input && errand_) {
-      // There, unless it stopped getting closer, at the sea or a lake, when it
-      // wanders around for a while instead. The next errand goes after
-      // whatever's nearest then, as monsters move.
+      // It may have stopped short, at the sea or a lake, and wanders then.
       if (std::hypot(trip_->to_x - x_, trip_->to_z - z_) < trip_->there) {
         input.emplace();
         if (errand_->kind == Errand::Kind::kHunt) {
           input->set_attack(true);
-          // Picked first, as a player clicks it, so the swings go for it.
+          // The swings go for the monster picked.
           input->set_target(errand_->monster);
           hunting_ = errand_->monster;
           UseASkill(*input);
         } else if (errand_->kind == Errand::Kind::kTake) {
           *input->mutable_take() = errand_->quest;
         } else if (errand_->kind == Errand::Kind::kSwear) {
-          // A bot that set off before it saw the herald sees them here, or
-          // gives up, as nobody stands there.
+          // It may have set off before it saw the herald.
           const std::optional<Errand> oath =
               errand_->herald != 0 ? errand_
                                    : Oath(content_, faction_, parts_.world(),
@@ -508,7 +460,6 @@ void Bot::Wander() {
           }
           swore_ = true;
         } else if (errand_->kind == Errand::Kind::kMarch) {
-          // As for an oath, whoever it sees there.
           const std::optional<Errand> march =
               errand_->herald != 0
                   ? errand_
@@ -542,8 +493,7 @@ void Bot::Wander() {
     --stay_;
     input = RandomDirection(random_);
   }
-  // As a player would, a bot drinks a potion when it's hurt, and wears what
-  // it finds, which keeps the servers saving and sending bags.
+  // Keeps the servers saving and sending bags.
   const auto now = std::chrono::steady_clock::now();
   if (const std::optional<protocol::ItemAction> item =
           Tend(content_.items, bag_, health_, max_health_,
@@ -617,8 +567,6 @@ void Bot::Challenge(std::string name,
 void Bot::Stroll() {
   const auto now = std::chrono::steady_clock::now();
   const protocol::World seen = parts_.world();
-  // A duel comes first: it says yes to whoever asks, waits through the
-  // countdown, and fights until it's over, as a player would.
   const protocol::Duel& duel = seen.duel();
   if (duel.state() != protocol::DUEL_NONE) {
     protocol::Input input;
@@ -635,7 +583,6 @@ void Bot::Stroll() {
     WanderIn(std::chrono::seconds(1));
     return;
   }
-  // Going up to the one it challenges, and asking them, every few seconds.
   if (!challenging_.empty() && now < challenge_until_) {
     const auto them = std::ranges::find_if(
         seen.players(),
@@ -656,8 +603,6 @@ void Bot::Stroll() {
   } else {
     challenging_.clear();
   }
-  // After the player it follows, while it can see them, it fights what they
-  // fight, which the server runs it up to, round what's in the way.
   if (!following_.empty() && now < follow_until_) {
     const auto them = std::ranges::find_if(
         seen.players(),
@@ -677,9 +622,7 @@ void Bot::Stroll() {
         WanderIn(std::chrono::milliseconds(500));
         return;
       }
-      // Otherwise it keeps to a place of its own round them, taking the
-      // world's way up to them from further off, and near them the keys,
-      // slowing as it gets there.
+      // From further off it takes the world's way, and near them the keys.
       const Place place =
           FollowPlace(number_, them->drawn_x(), them->drawn_z());
       const float behind = std::hypot(place.x - x_, place.z - z_);
@@ -713,7 +656,7 @@ void Bot::Stroll() {
   if (trip_) {
     input = Travel(*trip_, x_, z_);
     if (!input) {
-      // There, or as near as the houses let it get, where it stands a while.
+      // There, or as near as the houses let it get.
       trip_.reset();
       stay_ = std::uniform_int_distribution<int>(3, 8)(random_);
     }
@@ -734,7 +677,6 @@ void Bot::Send(const protocol::Input& input) {
   keys_.set_attack(input.attack());
   keys_.set_target(input.target());
   keys_.set_target_player(input.target_player());
-  // With the newest world it has whole, as the client does.
   protocol::Input with = input;
   with.set_seen(parts_.whole());
   Write(Frame(with));
@@ -744,7 +686,7 @@ void Bot::Tick() {
   if (!connected_) {
     return;
   }
-  // The keys alone, so that nothing else it did happens again.
+  // The keys alone, as the rest would happen again.
   protocol::Input keys = keys_;
   keys.set_seen(parts_.whole());
   Write(Frame(keys));
@@ -758,7 +700,7 @@ void Bot::Tick() {
 
 void Bot::Write(std::string frame) {
   outbox_.push_back(std::move(frame));
-  // One write at a time on a stream: the next starts as this one ends.
+  // One write at a time on a stream.
   if (outbox_.size() > 1) {
     return;
   }

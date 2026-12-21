@@ -11,15 +11,11 @@
 #include "common/terrain/terrain.h"
 
 namespace {
-
-// The round island of seed 1, with the world file's trees and rocks.
 nanommo::Terrain Island() {
   return nanommo::Terrain(
       1, nanommo::PlainShape(*nanommo::ReadWorld(NANOMMO_CONTENT)));
 }
 
-// Each leg of the way is a straight walk over open squares, from where the
-// last one ended.
 void ExpectWalkable(const nanommo::Paths& paths, nanommo::Place from,
                     const std::vector<nanommo::Place>& way) {
   nanommo::Place at = from;
@@ -45,14 +41,12 @@ TEST(Paths, WalksStraightWithNothingInTheWay) {
 TEST(Paths, GoesNowhereItCantStand) {
   const nanommo::Terrain island = Island();
   nanommo::Paths paths(island);
-  // Out at sea, past the island.
   EXPECT_TRUE(paths.Find({0, 0}, {250, 250}).empty());
   EXPECT_TRUE(paths.Find({0, 0}, {900, 0}).empty());
 }
 
 TEST(Paths, GoesNowhereFarOffTheLand) {
   nanommo::Paths paths{nanommo::Terrain()};
-  // As far as a float goes, which a client can ask to walk to.
   EXPECT_TRUE(paths.Find({0, 0}, {2.3e18f, 0}).empty());
   EXPECT_TRUE(paths.Find({0, 0}, {0, -3.4e38f}).empty());
   EXPECT_FALSE(paths.Open({std::nanf(""), 0}));
@@ -61,7 +55,6 @@ TEST(Paths, GoesNowhereFarOffTheLand) {
 TEST(Paths, GoesAroundATree) {
   const nanommo::Terrain island = Island();
   nanommo::Paths paths(island);
-  // A tree with open ground two metres either side of it.
   std::optional<nanommo::Tree> found;
   for (const nanommo::Tree& tree : island.trees()) {
     if (paths.Open({tree.x - 2, tree.z}) && paths.Open({tree.x + 2, tree.z}) &&
@@ -86,7 +79,6 @@ TEST(Paths, GoesAroundATree) {
 TEST(Paths, CrossesTheIslandOrGetsAsNearAsItCan) {
   const nanommo::Terrain island = Island();
   nanommo::Paths paths(island);
-  // From the middle to open ground far off in each direction.
   for (const nanommo::Place far :
        {nanommo::Place{-150, -150}, nanommo::Place{150, -150},
         nanommo::Place{-150, 150}, nanommo::Place{150, 150}}) {
@@ -105,9 +97,6 @@ TEST(Paths, CrossesTheIslandOrGetsAsNearAsItCan) {
 TEST(Paths, PutsGroundUnderEveryStep) {
   const nanommo::Terrain island = Island();
   nanommo::Paths paths(island);
-  // Ways between places all over the island, each leg walked five centimetres
-  // at a time: every step is on ground a player can stand on, as the server
-  // gives up on a walk at the first step that isn't.
   const float edge = island.half_size() * 0.8f;
   int ways = 0;
   for (float from_x = -edge; from_x < edge; from_x += 37.0f) {

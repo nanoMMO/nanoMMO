@@ -13,12 +13,9 @@ namespace nanommo {
 
 namespace {
 
-// How much of the sun's light the shafts add, where the sky behind them is
-// white.
 constexpr float kShafts = 3.0f;
 
-// Like raylib's LoadRenderTexture, with half a float to each of a pixel's
-// channels, which can go past white, where raylib's eight bits stop at it.
+// raylib's LoadRenderTexture with half floats, which go past white.
 RenderTexture2D LoadFrame(int width, int height) {
   constexpr int kFormat = PIXELFORMAT_UNCOMPRESSED_R16G16B16A16;
   RenderTexture2D frame{};
@@ -38,9 +35,7 @@ RenderTexture2D LoadFrame(int width, int height) {
   return frame;
 }
 
-// A frame for the heat over lava, with eight bits a channel, which draws
-// into the depth of the frame it's the size of, so what's in front of the lava
-// hides it.
+// Shares the frame's depth, which hides heat behind what's in front of it.
 RenderTexture2D LoadHeat(const RenderTexture2D& frame) {
   const int width = frame.texture.width;
   const int height = frame.texture.height;
@@ -59,8 +54,7 @@ RenderTexture2D LoadHeat(const RenderTexture2D& frame) {
   return heat;
 }
 
-// The frame's depth is let go of first, as raylib would delete it with the
-// framebuffer.
+// raylib would delete the frame's depth with the framebuffer.
 void UnloadHeat(const RenderTexture2D& heat) {
   if (heat.id == 0) {
     return;
@@ -70,9 +64,7 @@ void UnloadHeat(const RenderTexture2D& heat) {
   UnloadRenderTexture(heat);
 }
 
-// Draws a texture over the whole of a target. OpenGL keeps a texture's rows
-// from the bottom up, so it's drawn with a negative height, which flips it the
-// right way up.
+// OpenGL keeps rows from the bottom up, and a negative height flips them.
 void DrawOver(const Texture2D& texture, float width, float height) {
   DrawTexturePro(texture,
                  {0.0f, 0.0f, static_cast<float>(texture.width),
@@ -89,7 +81,6 @@ void DrawInto(const RenderTexture2D& target, const Texture2D& texture) {
 
 }  // namespace
 
-// raylib's own vertex shader passes the texture's coordinates on.
 PostProcess::PostProcess()
     : bright_(LoadGlslFiles(nullptr, "bright.frag")),
       spread_(LoadGlslFiles(nullptr, "spread.frag")),
@@ -126,8 +117,7 @@ void PostProcess::Reshade() {
 }
 
 void PostProcess::Begin(const GraphicsSettings& graphics) {
-  // In pixels, as a high-DPI screen has more of them than points. It's made
-  // again when the window changes size.
+  // In pixels, of which a high-DPI screen has more than points.
   Begin(graphics, GetRenderWidth(), GetRenderHeight());
 }
 
@@ -137,7 +127,7 @@ void PostProcess::Begin(const GraphicsSettings& graphics, int width,
   if (frame_.texture.width != width || frame_.texture.height != height) {
     Resize(width, height);
   }
-  // Clearing it clears the frame's depth too, before the world's drawn.
+  // Clears the frame's depth too, before the world's drawn.
   BeginTextureMode(heat_);
   ClearBackground(BLANK);
   EndTextureMode();
@@ -148,25 +138,19 @@ void PostProcess::Resize(int width, int height) {
   UnloadHeat(heat_);
   UnloadRenderTexture(frame_);
   frame_ = LoadFrame(width, height);
-  // Read without blending pixels, as a way halfway between two of them bends
-  // the frame wrong at the lava's edge.
+  // Blended pixels would bend the frame wrong at the lava's edge.
   heat_ = LoadHeat(frame_);
   SetTextureFilter(heat_.texture, TEXTURE_FILTER_POINT);
   SetTextureWrap(heat_.texture, TEXTURE_WRAP_CLAMP);
-  // Halving a texture with the bilinear filter averages each two by two block
-  // of its pixels.
   SetTextureFilter(frame_.texture, TEXTURE_FILTER_BILINEAR);
   SetTextureWrap(frame_.texture, TEXTURE_WRAP_CLAMP);
-  // Eight bits a channel, as it's past the bloom, and white is as bright as
-  // the screen goes. FXAA reads it between its pixels.
   UnloadRenderTexture(picture_);
   picture_ = LoadRenderTexture(width, height);
   SetTextureFilter(picture_.texture, TEXTURE_FILTER_BILINEAR);
   UnloadRenderTexture(shafts_);
   shafts_ = LoadFrame(std::max(width / 4, 1), std::max(height / 4, 1));
   SetTextureFilter(shafts_.texture, TEXTURE_FILTER_BILINEAR);
-  // Smoothed across its edges, a frame that repeats would take the light at
-  // its top onto its bottom row.
+  // A frame that repeats would take the light at its top onto its bottom row.
   SetTextureWrap(shafts_.texture, TEXTURE_WRAP_CLAMP);
   for (RenderTexture2D& half : halves_) {
     width = std::max(width / 2, 1);
@@ -195,8 +179,6 @@ void PostProcess::set_sun(const Camera3D& camera,
   if (facing <= 0.05f || camera.projection != CAMERA_PERSPECTIVE) {
     return;
   }
-  // Across and up from the middle of the screen, as the camera's lens bends
-  // the sun's way onto it.
   const Vector3 right = Vector3Normalize(Vector3CrossProduct(ahead, camera.up));
   const Vector3 up = Vector3CrossProduct(right, ahead);
   const float tall = std::tan(camera.fovy * DEG2RAD / 2.0f);
@@ -207,8 +189,6 @@ void PostProcess::set_sun(const Camera3D& camera,
   sun_ = {
       0.5f + Vector3DotProduct(sun, right) / facing / (tall * aspect) / 2.0f,
       0.5f + Vector3DotProduct(sun, up) / facing / tall / 2.0f};
-  // Strongest with the sun on screen, fading out over half a screen past its
-  // edge, and as it sets.
   const float past = std::max({-sun_.x, sun_.x - 1.0f, -sun_.y, sun_.y - 1.0f});
   const float shown = 1.0f - std::clamp(past / 0.5f, 0.0f, 1.0f);
   const float risen = std::clamp(sun.y / 0.1f, 0.0f, 1.0f);
@@ -218,18 +198,14 @@ void PostProcess::set_sun(const Camera3D& camera,
 }
 
 void PostProcess::Bloom() {
-  // What's bright, in a frame half the size.
   BeginShaderMode(bright_);
   SetShaderValue(bright_, GetShaderLocation(bright_, "soft"), &soft_bloom_,
                  SHADER_UNIFORM_FLOAT);
   DrawInto(halves_[0], frame_.texture);
   EndShaderMode();
-  // Halved again and again, so that the smallest half spreads its light the
-  // widest, for few pixels.
   for (int i = 1; i < kHalves; ++i) {
     DrawInto(halves_[i], halves_[i - 1].texture);
   }
-  // And added back up, from the smallest, each spread as it doubles.
   BeginBlendMode(BLEND_ADDITIVE);
   BeginShaderMode(spread_);
   for (int i = kHalves - 1; i > 0; --i) {
@@ -272,8 +248,7 @@ void PostProcess::Show(const RenderTexture2D* into) {
   if (shafts_on()) {
     Shafts();
   }
-  // FXAA smooths the picture as the screen would show it, so the frame and its
-  // bloom go into the picture first.
+  // FXAA smooths the picture as the screen would show it, bloom and all.
   if (graphics_.antialias) {
     BeginTextureMode(picture_);
     Combine(static_cast<float>(picture_.texture.width),
@@ -288,9 +263,7 @@ void PostProcess::Show(const RenderTexture2D* into) {
   if (into != nullptr) {
     BeginTextureMode(*into);
   }
-  // The frame goes to the screen fitted to its points, as raylib draws in
-  // points. The sea and glows leave the frame see-through, and both shaders
-  // write it opaque to cover what's on screen.
+  // raylib draws in points.
   if (graphics_.antialias) {
     BeginShaderMode(fxaa_);
     const Vector2 pixel = {1.0f / static_cast<float>(picture_.texture.width),

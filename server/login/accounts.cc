@@ -41,8 +41,7 @@ absl::Status CheckPassword(std::string_view password) {
 
 absl::StatusOr<uint32_t> Accounts::Create(const std::string& username,
                                           const std::string& password_hash) {
-  // The unique key on the name decides, with an AlreadyExists error. Checking
-  // first and inserting after would let two people take one name in between.
+  // The unique key decides, as two at once could both pass a check before this.
   const absl::StatusOr<Result> result = database_.Run(
       "INSERT INTO accounts (username, password_hash) VALUES (?, ?)",
       {username, password_hash});

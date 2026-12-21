@@ -16,7 +16,6 @@ namespace nanommo {
 
 namespace {
 
-// A joint on the left has Left in its name where its twin has Right.
 std::string ToTheRight(std::string name) {
   if (name.starts_with("Left")) {
     name.replace(0, 4, "Right");
@@ -55,8 +54,6 @@ absl::Status CheckMove(const skills::Move& move, std::string_view name,
   return absl::OkStatus();
 }
 
-// Each of the leg's joints, from the hip down, is in the rig and hangs from
-// the one before it.
 absl::Status CheckLeg(const rig::Leg& leg,
                       const std::vector<rig::Joint>& skeleton) {
   const auto parent_of = [&skeleton](const std::string& name) {
@@ -119,7 +116,6 @@ absl::StatusOr<rig::Rig> ParseRig(std::string_view text) {
 }
 
 absl::Status CheckRig(const rig::Rig& rig) {
-  // The joints so far, by name, with the twins on the right.
   std::set<std::string> joints;
   for (const rig::Joint& joint : rig.joints()) {
     if (joint.name().empty()) {
@@ -218,8 +214,7 @@ std::vector<rig::Joint> Skeleton(const rig::Rig& rig, int build) {
     return joints;
   }
   for (const rig::Shift& shift : rig.builds(build).shifts()) {
-    // The joint, and the joints that hang from it, which come after it, as a
-    // joint comes after its parent. Its twin moves the other way across.
+    // Joints come after their parents, which moves all that hang from this one.
     const std::string twin = ToTheRight(shift.joint());
     for (const bool right : {false, true}) {
       if (right && twin == shift.joint()) {

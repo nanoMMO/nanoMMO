@@ -13,7 +13,6 @@
 #include "common/content/seal.h"
 
 namespace {
-
 constexpr nanommo::ContentKey kKey = *nanommo::KeyFromHex(
     "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f");
 
@@ -23,7 +22,6 @@ nanommo::ContentKey OtherKey() {
   return key;
 }
 
-// The pack's bytes in a file of the test's own, and its path.
 std::string Written(const std::string& name, const std::string& bytes) {
   const std::string path = ::testing::TempDir() + name;
   std::ofstream(path, std::ios::binary) << bytes;
@@ -36,7 +34,6 @@ TEST(Seal, ReadsAKeyFromSixtyFourHexDigits) {
   EXPECT_EQ(kKey[0], 0x00);
   EXPECT_EQ(kKey[1], 0x01);
   EXPECT_EQ(kKey[31], 0x1f);
-  // As openssl rand -hex 32 writes it, in lower case and whole.
   EXPECT_EQ(nanommo::KeyFromHex("0A"), std::nullopt);
   EXPECT_EQ(
       nanommo::KeyFromHex(
@@ -55,11 +52,9 @@ TEST(Seal, ReadsAKeyFromSixtyFourHexDigits) {
 TEST(Seal, OpensWithItsKeyAloneAndAsSealed) {
   const absl::StatusOr<std::string> sealed = nanommo::Seal("the content", kKey);
   ASSERT_TRUE(sealed.ok()) << sealed.status();
-  // A nonce of 12 bytes before it and a tag of 16 after it.
   EXPECT_EQ(sealed->size(), 12u + 11u + 16u);
   EXPECT_EQ(sealed->find("the content"), std::string::npos);
   EXPECT_EQ(nanommo::Unseal(*sealed, kKey).value_or(""), "the content");
-  // Each seal has a nonce of its own.
   EXPECT_NE(nanommo::Seal("the content", kKey).value_or(""), *sealed);
 
   EXPECT_FALSE(nanommo::Unseal(*sealed, OtherKey()).ok());
@@ -89,11 +84,9 @@ TEST(Pack, HoldsTheContentAsTheFolderHasIt) {
   EXPECT_EQ(packed->skills.starting, content->skills.starting);
   EXPECT_EQ(packed->skills.attack, content->skills.attack);
   EXPECT_EQ(packed->skills.designs.size(), content->skills.designs.size());
-  // The poses of fishing, which the client draws an angler with.
   EXPECT_NE(content->skills.fishing.wait(), 0u);
   EXPECT_EQ(packed->skills.fishing.SerializeAsString(),
             content->skills.fishing.SerializeAsString());
-  // And the catches, which the hash leaves out.
   EXPECT_EQ(packed->world.SerializeAsString(),
             content->world.SerializeAsString());
 }

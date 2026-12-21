@@ -14,33 +14,23 @@ namespace nanommo {
 
 namespace {
 
-// Two square steps of cobbles, the upper one smaller, each rising this far
-// above the one under it.
+// In meters across the two steps, and up for each.
 constexpr float kLower = 7.2f;
 constexpr float kUpper = 4.8f;
 constexpr float kStep = 0.12f;
 
-// A cobble's square, with the joint between it and the next, which shows the
-// darker stone under them.
 constexpr float kCobble = 0.6f;
 constexpr float kJoint = 0.07f;
 
-// A pillar at each corner of the lower step, in from its edges by this much,
-// of a plinth, a shaft and a capital.
 constexpr float kInset = 0.6f;
-// Where players are kept from the pillars, which the terrain has.
+// The terrain keeps players from the pillars.
 static_assert(kLower / 2 - kInset == kGatePillars);
 constexpr Vector3 kPlinth{0.95f, 0.4f, 0.95f};
 constexpr Vector3 kShaft{0.6f, 3.0f, 0.6f};
 constexpr Vector3 kCapital{0.9f, 0.3f, 0.9f};
-// On each capital, a crystal in the colour of the sky where the gate goes.
 constexpr Vector3 kCrystal{0.36f, 0.9f, 0.36f};
-// How much light of their own the crystals have, a soft glow by night that
-// the day's light all but drowns.
 constexpr float kCrystalGlow = 0.45f;
 
-// The platform: a rim of stone, and the sky's colour inside it, a little
-// higher, so that it shows.
 constexpr float kRim = 0.3f;
 constexpr float kPlatform = 0.3f;
 constexpr float kInside = 0.36f;
@@ -56,9 +46,7 @@ float Unit(uint32_t hash) {
   return static_cast<float>(hash & 0xffff) / 65535.0f;
 }
 
-// A step, across wide with its top at top, down into the ground to below its
-// lowest corner, in dark stone under cobbles of the rock's colour. The
-// cobbles that leave is left out, as something else covers them.
+// leave says which cobbles to leave out, where something else covers them.
 void AddStep(std::vector<Cube>& cubes, const Terrain& terrain, Vector3 middle,
              float across, float top, Color rock, auto leave) {
   float lowest = top;
@@ -122,8 +110,7 @@ std::vector<Cube> GateCubes(const Terrain& terrain, int land) {
       for (const float sz : {-1.0f, 1.0f}) {
         const float x = place.x + sx * (kLower / 2 - kInset);
         const float z = place.z + sz * (kLower / 2 - kInset);
-        // A cube's position is its middle, so each goes up by half its
-        // height.
+        // A cube's position is its middle.
         cubes.push_back({.position = {x, lower + kPlinth.y / 2, z},
                          .size = kPlinth,
                          .color = Shaded(rock, 0.9f),

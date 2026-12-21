@@ -7,7 +7,6 @@
 
 namespace nanommo {
 
-/// Looking down at the middle of the board, from above and behind.
 Camera3D GameCamera();
 
 /// Follows your player around, from behind and above.
@@ -16,24 +15,20 @@ class FollowCamera {
   static constexpr float kNearest = 4.0f;
   static constexpr float kFarthest = 40.0f;
 
-  /// Turns and tilts by the angles, in radians, and zooms in by the share of
-  /// the distance it's heading for, which it glides to over a few frames,
-  /// then looks at the player from there.
+  /// In radians, with zoom as a share of the distance it's gliding to.
   void Update(Vector3 player, float turn, float tilt, float zoom,
               const Terrain& terrain, float seconds);
 
-  /// Turns the keys' direction from the screen's to the world's, so that W
-  /// always walks away from the camera.
+  /// From the screen's direction to the world's.
   Vector3 Relative(Vector3 direction) const;
 
   const Camera3D& camera() const { return camera_; }
 
  private:
   float yaw_ = 0.0f;
-  /// How far above the player it looks down from, in radians.
+  /// In radians.
   float pitch_ = 30.0f * DEG2RAD;
-  /// How far from the player's chest it is, in metres, and how far the wheel
-  /// has asked it to be.
+  /// In meters from the player's chest.
   float distance_ = 15.0f;
   float wanted_ = 15.0f;
   Camera3D camera_ = GameCamera();

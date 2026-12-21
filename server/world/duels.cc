@@ -70,8 +70,7 @@ std::vector<Duels::Duel> Duels::Step(std::chrono::nanoseconds time) {
       }
       continue;
     }
-    // Both sides hear as each second of the countdown goes, so that each
-    // shows the seconds the server has left, and as it ends.
+    // Both sides hear each second of the countdown.
     if (duel.left <= std::chrono::nanoseconds::zero()) {
       duel.state = State::kFighting;
       duel.left = std::chrono::nanoseconds::zero();

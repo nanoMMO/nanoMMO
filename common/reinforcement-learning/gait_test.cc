@@ -6,10 +6,6 @@
 
 namespace nanommo {
 namespace {
-
-// A quarter of the way through, L1, R2, L3 and R4 are up, at their
-// highest, while the other four hold the body, and three quarters through
-// they've traded.
 TEST(GaitTest, TheTwoHalvesTrade) {
   const std::array<double, 8> first = PlannedHeights(0.225, true);
   const std::array<double, 8> second = PlannedHeights(0.725, true);
@@ -25,7 +21,6 @@ TEST(GaitTest, TheTwoHalvesTrade) {
   }
 }
 
-// Between the halves, and whenever it's asked to stand, all eight are down.
 TEST(GaitTest, AllDownBetweenTheHalvesAndStandingStill) {
   for (bool down : PlannedDown(0.47, true)) EXPECT_TRUE(down);
   for (bool down : PlannedDown(0.225, false)) EXPECT_TRUE(down);

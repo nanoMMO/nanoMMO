@@ -58,7 +58,6 @@ TEST(Renderer, DrawsTheTerrainBelowTheSky) {
   renderer.set_terrain(nanommo::Terrain(1, nanommo::PlainShape(content.world)),
                        0);
   renderer.set_background({30 / 255.0f, 144 / 255.0f, 255 / 255.0f});
-  // Looking out to sea, level with the horizon.
   renderer.set_camera({.position = {0.0f, 10.0f, 0.0f},
                        .target = {0.0f, 10.0f, 100.0f},
                        .up = {0.0f, 1.0f, 0.0f},
@@ -67,14 +66,10 @@ TEST(Renderer, DrawsTheTerrainBelowTheSky) {
 
   target.Render(renderer);
 
-  // The sky, which goes from the background at the horizon to the deeper blue
-  // overhead, so it's blue, but not the background's own colour up there.
   const nanommo::Pixel sky = target.ReadPixel(32, 2);
   EXPECT_GT(sky.b, sky.r + 100);
   EXPECT_NE(sky, (nanommo::Pixel{30, 144, 255, 255}));
   EXPECT_NE(target.ReadPixel(32, 48), sky);
-  // The sea, and of the island's 256 squares, the few ahead of us, with
-  // the earth marked in some of them.
   EXPECT_GT(renderer.work().draws, 1);
   EXPECT_LT(renderer.work().draws, 64);
 }

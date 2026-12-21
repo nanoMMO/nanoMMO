@@ -27,7 +27,6 @@ namespace {
 // Room for the longest value we read back, a password hash.
 constexpr int kValueSize = 256;
 
-// The C API's own type for a length, whatever it is on this system.
 using Length = std::remove_pointer_t<decltype(MYSQL_BIND::length)>;
 
 struct Value {
@@ -40,8 +39,7 @@ absl::Status Error(unsigned int code, const char* message) {
   if (code == ER_DUP_ENTRY) {
     return absl::AlreadyExistsError(message);
   }
-  // Another transaction held what this one needed for too long, or the two
-  // waited for each other: it's worth trying again.
+  // A lock timeout or a deadlock, which is worth trying again.
   if (code == ER_LOCK_WAIT_TIMEOUT || code == ER_LOCK_DEADLOCK) {
     return absl::AbortedError(absl::StrCat("MySQL gave up: ", message));
   }
@@ -57,9 +55,7 @@ absl::Status StatementError(MYSQL_STMT* statement) {
   return Error(mysql_stmt_errno(statement), mysql_stmt_error(statement));
 }
 
-// A statement, as a span under the request it's run for, named by what it does
-// and to which table, such as SELECT players. Its SQL has a ? for each value,
-// so the values stay out of it.
+// Named by what it does and to which table, such as SELECT players.
 Span StartStatement(std::string_view sql) {
   if (!InTrace()) {
     return Span();
@@ -84,8 +80,7 @@ Span StartStatement(std::string_view sql) {
   span.SetAttribute("db.system", "mysql");
   span.SetAttribute("db.operation", operation);
   span.SetAttribute("db.sql.table", table);
-  // The saver's statements run to thousands of ?, so a few hundred characters
-  // say which one it is.
+  // The saver's statements run to thousands of ?.
   span.SetAttribute("db.statement", sql.substr(0, 300));
   return span;
 }
@@ -144,15 +139,13 @@ absl::Status Database::Connect() {
     failing_until_ = std::chrono::steady_clock::now() + timeouts_.fail_fast;
     return status;
   }
-  // A world's tick waits for what it asks of MySQL, so a statement waits two
-  // seconds at most for a lock another transaction holds, not MySQL's fifty.
+  // The tick waits for this. MySQL's own limit is fifty seconds.
   if (mysql_query(mysql, "SET SESSION innodb_lock_wait_timeout = 2") != 0) {
     const absl::Status status = Error(mysql_errno(mysql), mysql_error(mysql));
     mysql_close(mysql);
     return status;
   }
-  // The old connection goes once the new one works, and the statements
-  // prepared on it with it.
+  // The prepared statements go with the old connection.
   reads_.clear();
   mysql_close(mysql_);
   mysql_ = mysql;
@@ -203,20 +196,17 @@ absl::StatusOr<Result> Database::RunOnce(
     if (result.ok()) {
       return result;
     }
-    // It's prepared again next time.
     reads_.erase(kept);
-    // A connection gone stale since the prepare fails as it runs. A read
-    // changed no data and runs again on a new connection unless a transaction
-    // went with the old one, while a timeout means MySQL isn't answering.
+    // The connection went stale. A read is safe to run again, outside a
+    // transaction and unless MySQL timed out.
     if (!absl::IsUnavailable(result.status()) || in_transaction_ ||
         TimedOut(start)) {
       return result;
     }
   }
   absl::StatusOr<Statement> prepared = Prepare(mysql_, sql);
-  // MySQL drops a connection idle for eight hours, and a restart drops them
-  // all. No statement has run yet, which makes reconnecting safe, unless a
-  // transaction went with the connection or MySQL didn't answer in time.
+  // MySQL drops a connection idle for eight hours. No statement has run yet,
+  // and connecting again is safe outside a transaction.
   if (absl::IsUnavailable(prepared.status()) && !in_transaction_ &&
       !TimedOut(start)) {
     const absl::Status connected = Connect();
@@ -243,7 +233,7 @@ absl::StatusOr<Result> Database::Execute(
         "the statement needs a different number of values");
   }
 
-  // Each value goes in as text, and MySQL converts it to its column's type.
+  // Values go in as text, and MySQL converts them to the column's type.
   std::vector<MYSQL_BIND> params(values.size());
   for (std::size_t i = 0; i < values.size(); ++i) {
     params[i].buffer_type = MYSQL_TYPE_STRING;
@@ -295,15 +285,12 @@ absl::StatusOr<Result> Database::Execute(
 
 absl::Status Database::Transaction(
     const std::function<absl::Status()>& statements) {
-  // Its statements' spans go under it, and the commit's time is its own.
   const Span span = StartChildSpan("mysql transaction", SpanKind::kInternal);
   if (const absl::Status ready = Ready(); !ready.ok()) {
     return ready;
   }
   const auto start = std::chrono::steady_clock::now();
-  // Turning autocommit off is the first thing to reach MySQL, so a connection
-  // that's gone stale fails there, before anything has run, and we connect
-  // again.
+  // A stale connection fails here, before a statement has run.
   if (mysql_autocommit(mysql_, false) != 0) {
     const absl::Status connected =
         TimedOut(start) ? absl::UnavailableError("MySQL didn't answer in time")

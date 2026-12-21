@@ -120,8 +120,7 @@ int main(int argc, char* argv[]) {
   }
 
   nanommo::Metrics metrics;
-  // civetweb throws when the port's taken, as by another world on this
-  // machine, which would end the server without a word on why.
+  // civetweb throws when the port's taken.
   std::optional<prometheus::Exposer> exposer;
   try {
     exposer.emplace("0.0.0.0:" + std::to_string(*metrics_port));
@@ -210,25 +209,19 @@ int main(int argc, char* argv[]) {
       .campus = campus,
   };
   const std::string instance = nanommo::InstanceId(registration);
-  // As the instance, as two of a world's can run at once, to an OpenTelemetry
-  // collector, such as Alloy, when there's one.
   const std::string collector = nanommo::Setting("NANOMMO_OTLP_ENDPOINT", "");
   if (!collector.empty()) {
     nanommo::StartTracing(instance, nanommo::PostTo(collector),
                           metrics.registry().get());
     std::cout << "nanommo server: sending spans to " << collector << std::endl;
   }
-  // Consul gets its own thread, so that a slow answer can't hold up a tick.
   asio::thread_pool consul_thread(1);
   asio::post(consul_thread, [] { nanommo::NameThisThread("consul"); });
-  // A beat still waiting on Consul is enough, so that beats can't pile up.
+  // A beat that waits on Consul is enough, or beats could pile up.
   std::atomic<bool> waiting = false;
-  // The players, and when Campus Martius closes, as Consul has them.
   std::optional<std::tuple<int, int64_t, int64_t>> listed;
   std::string said;
-  // Campus Martius finds its world, which it sends its players back to, and a
-  // world its Campus Martius, on Consul's thread too, a look at a time, and
-  // tells the server on the server's. Without an answer, it keeps what it had.
+  // Looks on Consul's thread, and tells the server on its own.
   std::atomic<bool> looking = false;
   auto look = [&consul, &io, &server, &looking, campus, &name] {
     if (campus) {
@@ -254,9 +247,8 @@ int main(int argc, char* argv[]) {
   };
   constexpr std::chrono::seconds kHeartbeat{2};
   asio::steady_timer heartbeat(io);
-  // The lambda gets its own object as its first parameter, self, so that it
-  // can wait on the timer again. It names its return type, which async_wait
-  // checks, so that it doesn't depend on its early return coming first.
+  // self is the lambda, which waits on the timer again. async_wait checks the
+  // return type.
   auto beat = [&](this auto self, std::error_code error) -> void {
     if (error) {
       return;
@@ -273,23 +265,20 @@ int main(int argc, char* argv[]) {
             if (listed != shown) {
               status = consul.Register(registration);
             }
-            // Registering again keeps a critical check critical, so each beat
-            // passes it.
+            // Registering keeps a critical check critical, which Pass clears.
             if (status.ok()) {
               status = consul.Pass(nanommo::InstanceId(registration));
             }
             if (status.ok()) {
               listed = shown;
             } else {
-              // Consul forgets the worlds when it restarts, so the next beat
-              // registers ours again.
+              // Consul forgets the worlds when it restarts.
               listed.reset();
             }
             const std::string news = status.ok()
                                          ? "registered with Consul as " +
                                                nanommo::InstanceId(registration)
                                          : status.ToString();
-            // Once when it changes, not with each heartbeat.
             if (news != said) {
               said = news;
               std::cout << "nanommo server: " << news << std::endl;
@@ -305,7 +294,6 @@ int main(int argc, char* argv[]) {
   };
   beat({});
 
-  // Each client leaves once it's in the next instance, within a few seconds.
   constexpr std::chrono::seconds kHandOverTime{10};
   asio::steady_timer leaving(io);
   std::chrono::steady_clock::time_point deadline;
@@ -318,7 +306,7 @@ int main(int argc, char* argv[]) {
     leaving.async_wait(self);
   };
 
-  // As process one in a container, SIGTERM does nothing unless we handle it.
+  // Process one in a container ignores SIGTERM unless it's handled.
   asio::signal_set signals(io, SIGINT, SIGTERM);
   signals.async_wait([&](std::error_code, int) {
     heartbeat.cancel();
@@ -327,8 +315,7 @@ int main(int argc, char* argv[]) {
     if (!deregistered.ok()) {
       std::cerr << "nanommo server: " << deregistered << "\n";
     }
-    // A deploy starts the world's next instance before it stops this one, so
-    // with us gone from Consul, the world's newest instance is the next one.
+    // A deploy starts the next instance first, which is the newest one by now.
     const absl::StatusOr<std::vector<nanommo::protocol::WorldListing>> worlds =
         consul.Worlds();
     const nanommo::protocol::WorldListing* next = nullptr;

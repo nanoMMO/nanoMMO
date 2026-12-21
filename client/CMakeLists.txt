@@ -49,15 +49,13 @@ target_link_libraries(nanommo_client_core PUBLIC
   nanommo_world asio
   absl::any_invocable absl::memory absl::no_destructor absl::status absl::statusor absl::strings
 )
-# The servers are over sockets on a computer, and through the gateway over a
-# WebSocket in a browser, which gives a page no sockets.
+# A browser gives a page no sockets, which leaves it the gateway's WebSocket.
 if(EMSCRIPTEN)
   target_sources(nanommo_client_core PRIVATE net/servers_web.cc net/websocket_link.cc)
 else()
   target_sources(nanommo_client_core PRIVATE net/authorities.cc net/connection.cc net/servers.cc)
 endif()
-# What's Android's own, behind ports/android/. Its activity is the NDK's glue's,
-# which raylib compiles in and whose header is in the NDK.
+# raylib compiles in the NDK glue, whose header is in the NDK.
 if(ANDROID)
   target_sources(nanommo_client_core PRIVATE
     ports/android/activity.cc ports/android/insets.cc ports/android/intent.cc
@@ -126,23 +124,18 @@ else()
   list(PREPEND shipped content)
 endif()
 
-# The client as it runs, a frame at a time (app/app.h), which main.cc makes
-# once the content is read and the window is up.
 add_library(nanommo_client_app
   app/app.cc app/hot_reload.cc app/hud.cc app/session.cc app/sounds.cc
   app/windows.cc app/world.cc
 )
 target_link_libraries(nanommo_client_app PUBLIC nanommo_client_core)
 
-# On Android the client is libmain.so, which NativeActivity loads. The linker
-# keeps its entry point, ANativeActivity_onCreate in the NDK glue, which our
-# code doesn't call, and raylib's android_main calls our main.
+# On Android the client is libmain.so, whose entry point our code doesn't call.
 if(ANDROID)
   add_library(nanommo_client SHARED main.cc)
   set_target_properties(nanommo_client PROPERTIES OUTPUT_NAME main)
   target_link_options(nanommo_client PRIVATE -u ANativeActivity_onCreate)
-  # raylib links OpenGL ES 2.0's library, and the 3.0 calls it makes for us
-  # are in GLESv3.
+  # raylib links OpenGL ES 2.0's library, and its 3.0 calls are in GLESv3.
   target_link_libraries(nanommo_client PRIVATE GLESv3)
 else()
   add_executable(nanommo_client main.cc)
@@ -159,9 +152,8 @@ if(NANOMMO_PACK_CONTENT)
   add_dependencies(nanommo_client nanommo_client_pack)
 endif()
 
-# In a browser, a page on WebGL 2 with the client files preloaded, the music
-# left out for its size. SHELL: keeps CMake from dropping a repeated --preload-file,
-# and Asyncify lets raylib's wait for the next frame hand back to the browser.
+# The music stays out for its size. SHELL: keeps CMake from dropping a repeated
+# --preload-file, and Asyncify lets raylib's wait hand back to the browser.
 if(EMSCRIPTEN)
   set_target_properties(nanommo_client PROPERTIES SUFFIX ".html")
   set(preloads "")
@@ -181,8 +173,6 @@ if(EMSCRIPTEN)
     --shell-file ${CMAKE_CURRENT_SOURCE_DIR}/ports/web/shell.html
     --js-library ${CMAKE_CURRENT_SOURCE_DIR}/ports/web/library_nanommo.js
   )
-  # The page around the canvas is the game's own (ports/web/shell.html), with its
-  # side of the text fields (ports/web/library_nanommo.js).
   set_property(TARGET nanommo_client APPEND PROPERTY
     LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/ports/web/shell.html
     ${CMAKE_CURRENT_SOURCE_DIR}/ports/web/library_nanommo.js)
@@ -190,21 +180,17 @@ if(EMSCRIPTEN)
   return()
 endif()
 
-# On Android the APK comes next, and the rest runs on this machine too.
 if(ANDROID)
   add_subdirectory(ports/android)
   return()
 endif()
 
-# A download brings its own C++ runtime, as the system's may be older than the
-# compiler's, and takes the C library, OpenGL, X11 and OpenSSL from the system.
+# The system's C++ runtime may be older than the compiler's.
 if(NANOMMO_PACKAGE AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
   target_link_options(nanommo_client PRIVATE -static-libstdc++ -static-libgcc)
 endif()
 
-# The client as a download, which cmake --install lays out and CPack packs as
-# nanommo-<version>-<system>.tar.gz. The folders are named one by one to leave
-# out the weather sound effects, which are licensed.
+# Named one by one to leave out the weather's sounds, which are licensed.
 install(TARGETS nanommo_client RUNTIME DESTINATION . COMPONENT client)
 foreach(folder ${shipped} music)
   install(DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${folder}
@@ -216,16 +202,14 @@ endif()
 install(FILES ${PROJECT_SOURCE_DIR}/deploy/client-README.md
   DESTINATION . RENAME README.md COMPONENT client)
 install(FILES ${PROJECT_SOURCE_DIR}/LICENSE DESTINATION . COMPONENT client)
-# The system and the processor end the name, as linux-x86_64, unless it's
-# given one, as the release names them as Docker does, linux-amd64.
+# As linux-x86_64, unless it's given one, such as the release's linux-amd64.
 if(NOT CPACK_SYSTEM_NAME)
   string(TOLOWER "${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}"
     CPACK_SYSTEM_NAME)
 endif()
 set(CPACK_PACKAGE_NAME nanommo)
 set(CPACK_GENERATOR TGZ)
-# The client's component alone, in a folder of its name, which leaves out the
-# install rules of the libraries we fetch.
+# Leaves out the install rules of the libraries we fetch.
 set(CPACK_ARCHIVE_COMPONENT_INSTALL ON)
 set(CPACK_COMPONENTS_ALL client)
 set(CPACK_COMPONENTS_GROUPING ALL_COMPONENTS_IN_ONE)
@@ -261,8 +245,7 @@ target_compile_definitions(nanommo_client_tests PRIVATE
 include(GoogleTest)
 gtest_discover_tests(nanommo_client_tests)
 
-# The printers' check of the client's interpolation, in a debug build, with
-# the gdb the server's CMakeLists.txt found.
+# The printers' check of the client's interpolation, in a debug build.
 if(GDB AND CMAKE_BUILD_TYPE STREQUAL "Debug")
   add_test(NAME GdbPrinters.Client
     COMMAND ${GDB} -batch -nx -x ${PROJECT_SOURCE_DIR}/scripts/gdb/check.py

@@ -1,15 +1,11 @@
-// A film made in the game: shots of the lands, each with who's in it, what
-// they do and when, where the camera goes, and how fast the game's clock runs
-// against the film's.
+// Keys and paces are timed on the film's clock, and the rest on the game's.
 syntax = "proto3";
 
 package nanommo.cinema;
 
 import "common/protocol/nanommo.proto";
 
-// A place in a land, in metres. `up` is how far above the ground beneath it,
-// or above the sea's still surface when `sea` is set, so that the keys of a
-// camera flying over hills can be at one height.
+// In meters, with `up` over the ground, or over the still sea with `sea`.
 message Point {
   float x = 1;
   float z = 2;
@@ -17,48 +13,40 @@ message Point {
   bool sea = 4;
 }
 
-// Where the camera is, at a moment of the film, and what it looks at. A key
-// with no `look` looks where the key before it did.
+// A key without a `look` keeps the one before's.
 message Key {
   // In seconds of the film, from the shot's start.
   float at = 1;
   Point eye = 2;
   Point look = 3;
-  // The lens, as the angle from the bottom of the picture to its top, in
-  // degrees. 0 keeps the key before's (45 at first).
+  // In degrees from bottom to top, or 0 for the key before's (45 at first).
   float fov = 4;
 }
 
-// The camera going round a point, looking at it.
 message Orbit {
   Point center = 1;
-  // In metres, out from the center along the ground, and up from it.
+  // In meters from the center.
   float radius = 2;
   float up = 3;
-  // In degrees round from the north (+z) towards the east (+x), at the shot's
-  // start and at its end.
+  // In degrees from the north (+z) towards the east (+x), at the start and end.
   float from = 4;
   float to = 5;
   float fov = 6;
 }
 
-// How fast the game runs from a moment of the film: 1 as fast as the film,
-// 0.25 four times slower. It eases from one pace to the next.
+// 1 is as fast as the film, and 0.25 four times slower.
 message Pace {
   float at = 1;
   float speed = 2;
 }
 
-// A skill used, at a moment of the game's clock.
 message Cast {
   float at = 1;
   uint32 skill = 2;
-  // The monster it's at, by its id here, or 0 for none.
+  // A monster's id here, or 0 for none.
   uint32 target = 3;
 }
 
-// A walk or a run to a place, from a moment of the game's clock, at the
-// game's own speeds.
 message Leg {
   float at = 1;
   Point to = 2;
@@ -69,136 +57,117 @@ message Player {
   uint32 id = 1;
   string name = 2;
   Point at = 3;
-  // In degrees round from the north towards the east.
+  // In degrees from the north towards the east.
   float yaw = 4;
   uint32 level = 5;
   uint32 weapon = 6;
   repeated uint32 wearing = 7;
   repeated Cast casts = 8;
   repeated Leg legs = 9;
-  // Faces this monster, by id, while standing.
+  // The id of a monster to face while standing.
   uint32 face = 10;
-  // How they look, as a player chose, or else as their id picks.
+  // Unset, their id picks.
   nanommo.protocol.Looks looks = 11;
 }
 
 message Monster {
   uint32 id = 1;
-  // By its id in the monsters file.
+  // By its id in monsters.txtpb.
   uint32 kind = 2;
   Point at = 3;
-  // Faces this player, by id, or `yaw` when it's 0.
+  // A player's id, or 0 to face `yaw`.
   uint32 face = 4;
   float yaw = 5;
   uint32 level = 6;
-  // When it falls, on the game's clock, whatever hits it, or 0 for when the
-  // skills' hits have taken its last.
+  // 0 for when the skills' hits have taken its last.
   float dies = 7;
   repeated Leg legs = 8;
-  // The player it runs at, by id, from that moment, to swing at them once
-  // it's in reach.
+  // The id of the player it runs at, from `charge_at`.
   uint32 charge = 9;
   float charge_at = 10;
-  // How many hits it takes to fall: 1 without.
+  // 1 if unset.
   uint32 hits = 11;
 }
 
-// Many monsters of a kind, spread round a place, which act together.
 message Pack {
   uint32 kind = 1;
   Point center = 2;
-  // In metres.
+  // In meters.
   float radius = 3;
   uint32 count = 4;
-  // Their ids, counting up from this one.
+  // Their ids count up from this one.
   uint32 first = 5;
   uint32 face = 6;
   uint32 charge = 7;
   float charge_at = 8;
   uint32 hits = 9;
   uint32 level = 10;
-  // Which way they face, in degrees round from the north towards the east,
-  // when they face no one.
+  // In degrees from the north towards the east, for a `face` of 0.
   float yaw = 11;
-  // When those still standing fall, a little apart, or 0 for when the
-  // skills' hits have taken their last.
+  // 0 for when the skills' hits have taken their last.
   float dies = 12;
 }
 
-// Which way, as from a point towards the sun.
+// Towards the sun.
 message Direction {
   float x = 1;
   float y = 2;
   float z = 3;
 }
 
-// Changes to the land's sky for this shot.
 message Sky {
   float fog_near = 1;
   float fog_far = 2;
   Direction sun = 3;
-  // How many of the land's clouds are out, from none to all.
+  // The share of the land's clouds, from 0 to 1.
   optional float cloudiness = 4;
-  // More of the sun's and the sky's light on everything, or less: 1 as the
-  // land has it.
+  // Times the land's own light, or 0 for the same.
   float light = 5;
-  // The time of day the shot starts at, as the server sends it: 0 midnight,
-  // 0.25 sunrise, 0.5 noon, 0.75 sunset. Unset, with no weather either, the
-  // land has its own look, with the sun where `sun` puts it.
+  // 0 is midnight, 0.25 sunrise, 0.5 noon and 0.75 sunset.
   optional float day = 6;
-  // How fast the day goes by, in days a second of the film: 1/60 is a whole
-  // day in a minute.
+  // Days a second of the film, with 1/60 for a day in a minute.
   float days = 7;
-  // The weather, by its name without WEATHER_: RAIN, STORM, MIST, ASH, FIRE.
+  // RAIN, STORM, MIST, ASH or FIRE.
   string weather = 8;
-  // How much of it as the shot starts, and as it ends, if it comes or goes
-  // in the shot.
+  // From the shot's start to its end.
   float strength = 9;
   optional float strength_to = 10;
-  // How wet the ground is at the start, rather than as wet as the weather
-  // makes it: still wet after rain, say.
+  // At the start, or else as wet as the weather makes it.
   optional float wetness = 11;
-  // Where the wind blows, in metres a second: unset, a light breeze, or a
-  // gale in a storm.
+  // In meters a second. Unset, a light breeze, or a gale in a storm.
   optional float wind_x = 12;
   optional float wind_z = 13;
 }
 
-// The camera behind a player, over their shoulder, looking past them at
-// something far off, for a player who stands and watches. It drifts in
-// towards them as the shot goes on.
+// Over a player's shoulder, drifting in towards them.
 message Shoulder {
-  // The player, by their id in the shot, who turns to face what we look at.
+  // By their id in the shot.
   uint32 player = 1;
-  // What the camera looks at.
   Point look = 2;
-  // In metres: behind them as the shot starts and as it ends, above the
-  // ground at their feet, and to their right, or their left if less than 0.
+  // In meters, with `side` to their right, or to their left below 0.
   float back = 3;
   float back_end = 4;
   float up = 5;
   float side = 6;
-  // In degrees, top to bottom, and for a tall picture.
+  // In degrees, top to bottom.
   float fov = 7;
   float tall_fov = 8;
 }
 
 message Shot {
   string id = 1;
-  // By its name: Meadows, Ashlands or Crypt.
+  // Meadows, Ashlands or Crypt.
   string land = 2;
-  // How long, in seconds of the film.
+  // Of the film.
   float seconds = 3;
   // Where the game's clock starts.
   float from = 4;
   repeated Key camera = 5;
   Orbit orbit = 6;
-  // The camera for a tall picture, such as a short's, when it needs to be
-  // somewhere else to frame the shot: keys, or an orbit.
+  // For a tall picture, when it needs a camera of its own.
   repeated Key tall = 7;
   Orbit tall_orbit = 8;
-  // Eases the camera in at the start and out at the end, from 0, not at all,
-  // to 1.
+  // From 0 to 1, how much the camera eases in and out.
   float ease = 9;
   repeated Pace pace = 10;
   repeated Player players = 11;
@@ -206,19 +175,16 @@ message Shot {
   Sky sky = 13;
   repeated Pack packs = 14;
   Shoulder shoulder = 15;
-  // The game's music under the shot: how loud, from 0, none, to 1, as loud
-  // as the game plays it at full, and how far into the track it starts, in
-  // seconds.
+  // From 0 to 1, as loud as the game's, and in seconds into the track.
   float music = 16;
   float music_from = 17;
-  // Which song, by the name of its file in the music folder, such as
-  // "night-train", or the first in name order.
+  // A file's name in the music folder, or the first in name order.
   string song = 18;
 }
 
 message Film {
   repeated Shot shots = 1;
-  // Cel shading's, which the game no longer has, though older films set it.
+  // Cel shading's, which older films set.
   reserved 2;
   reserved "cel_shading";
 }

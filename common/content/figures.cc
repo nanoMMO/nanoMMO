@@ -13,7 +13,6 @@ namespace nanommo {
 
 namespace {
 
-// A bone on the left has Left in its name where its twin has Right.
 std::string ToTheRight(std::string bone) {
   if (bone.starts_with("Left")) {
     bone.replace(0, 4, "Right");
@@ -74,9 +73,7 @@ absl::StatusOr<figures::Figures> ParseFigures(std::string_view text) {
 }
 
 Features FeaturesOf(const figures::Figures& figures, uint32_t id) {
-  // The id times a large odd number scatters its bits, so that players who
-  // join one after another don't look alike, and each feature picks with
-  // the bits from a byte further up.
+  // Scatters the bits of ids that follow each other, for looks that differ.
   const uint32_t mixed = id * 2654435761u;
   auto pick = [&](int count, int byte) {
     return static_cast<int>((mixed >> (8 * byte)) % count);

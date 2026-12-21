@@ -7,7 +7,6 @@
 #include "gtest/gtest.h"
 
 namespace {
-
 nanommo::protocol::World WorldWith(float x, float z, float yaw,
                                    nanommo::protocol::Motion motion) {
   nanommo::protocol::World world;
@@ -41,8 +40,6 @@ TEST(Animator, BlendsIntoTheNextClip) {
   EXPECT_EQ(figures[0].blend, 1.0f);
 }
 
-// The interpolation has made the places smooth, so the animator takes each as
-// it comes, without easing behind it.
 TEST(Animator, DrawsEachWhereTheWorldPutsThem) {
   nanommo::Animator animator;
   animator.Update(WorldWith(0, 0, 0, nanommo::protocol::MOTION_WALK), 0.0f);
@@ -62,7 +59,6 @@ TEST(Animator, TurnsTheShortWayRound) {
   EXPECT_NEAR(figures[0].yaw, pi + 0.1f, 0.001f);
 }
 
-// A new pet stands behind who wears it, and runs after them as they run.
 TEST(Animator, HeelsAPetAfterWhoWearsIt) {
   nanommo::Figure owner{.id = 1};
   nanommo::Figure pet;
@@ -145,8 +141,6 @@ TEST(Animator, MarksPlayersAndHeraldsWithTheirFactions) {
     factions { id: 2 name: "Fortuna" color: 0xE8C547FF herald: 8 }
   )pb");
 
-  // alice is sworn to Fortuna, and bob to nothing; the herald is Fortuna's,
-  // and the guard nobody's.
   const auto figures = nanommo::Animator(content).Update(world, 0.1f);
   ASSERT_EQ(figures.size(), 4u);
   EXPECT_EQ(figures[0].faction, 2u);
@@ -181,8 +175,6 @@ TEST(Animator, DrawsAGuardianInItsFactionsColours) {
     }
   )pb");
 
-  // The guardian fights for Fortuna, in its gold, and the warden for nobody,
-  // in its kind's bronze.
   const auto figures = nanommo::Animator(content).Update(world, 0.1f);
   ASSERT_EQ(figures.size(), 3u);
   EXPECT_EQ(figures[1].faction, 2u);
@@ -211,7 +203,6 @@ TEST(Animator, DrawsATowerInItsFactionsColours) {
     }
   )pb");
 
-  // Of stones, with no model, as tall as its look, in Fortuna's gold.
   const auto figures = nanommo::Animator(content).Update(world, 0.1f);
   ASSERT_EQ(figures.size(), 2u);
   EXPECT_TRUE(figures[1].tower);
@@ -255,7 +246,6 @@ TEST(Animator, StartsASkillAgainWhenItsCastAgain) {
   animator.Update(world, 0.0f);
   EXPECT_FLOAT_EQ(animator.Update(world, 1.5f)[0].to_time, 1.5f);
 
-  // The next swing, straight after: the skill's the same, and its count isn't.
   player->set_casts(2);
   EXPECT_FLOAT_EQ(animator.Update(world, 0.1f)[0].to_time, 0.0f);
 }

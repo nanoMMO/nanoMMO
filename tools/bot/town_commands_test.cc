@@ -7,7 +7,6 @@
 #include "gtest/gtest.h"
 
 namespace {
-
 TEST(TownCommands, WaitsForLoginOnceWithoutBlockingTheKeeperOrOtherPlayers) {
   nanommo::TownCommands lines;
   using Command = nanommo::TownCommands::Command;

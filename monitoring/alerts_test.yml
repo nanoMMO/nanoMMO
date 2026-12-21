@@ -19,8 +19,6 @@ tests:
             exp_annotations:
               summary: Frost runs 15.0 ticks a second, out of 20
 
-  # Campus Martius keeps to its 20 ticks a second while Ember falls behind,
-  # and Ember's alert fires all the same.
   - name: Ember falls behind beside its Campus Martius
     interval: 2s
     input_series:
@@ -81,8 +79,6 @@ tests:
           - exp_annotations:
               summary: "Serials that more than one item has, as an item and its copy do: 1"
 
-  # Ember ticks on time all along, 40 ticks between scrapes two seconds
-  # apart, and Frost freezes after an hour: its counter of ticks on time stops.
   - name: Frost freezes, and spends its budget
     interval: 2s
     input_series:
@@ -113,9 +109,6 @@ tests:
             exp_annotations:
               summary: Frost misses its ticks 242 times as fast as its error budget allows
 
-  # A freeze of six seconds misses 120 ticks: over five minutes, about 20
-  # times the rate the budget allows, but over the hour, about 2. Nobody's
-  # paged.
   - name: A six-second freeze pages nobody
     interval: 2s
     input_series:
@@ -139,8 +132,6 @@ tests:
         alertname: TicksBurningBudget
         exp_alerts: []
 
-  # Frost goes, and Prometheus forgets its series: it misses every tick,
-  # rather than none.
   - name: Frost is gone, and spends its budget
     interval: 2s
     input_series:
@@ -156,9 +147,6 @@ tests:
             exp_annotations:
               summary: Frost misses its ticks 250 times as fast as its error budget allows
 
-  # A Prometheus that started three minutes ago has three minutes of
-  # samples, not an hour's, which no window mistakes for a world that missed
-  # its ticks.
   - name: A new Prometheus pages nobody
     interval: 2s
     input_series:
@@ -174,8 +162,6 @@ tests:
         alertname: TicksDrainingBudget
         exp_alerts: []
 
-  # The saver flushes as the test goes, its last good flush never more than
-  # 15 seconds old, and then, an hour in, it's stuck: its gauge stays put.
   - name: The saver stops
     interval: 15s
     input_series:
@@ -203,9 +189,6 @@ tests:
             exp_annotations:
               summary: MySQL has been over 30 seconds behind Redis 242 times as long as its error budget allows
 
-  # Twenty logins a minute, two refused for wrong passwords, which is fine, then
-  # half failing from an hour in, burning the budget 11.9 times over the hour,
-  # short of 14.4, and about 9 over the six-hour window's 75 minutes, past 6.
   - name: Logins fail
     interval: 1m
     input_series:

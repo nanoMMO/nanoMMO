@@ -27,7 +27,7 @@ bool IsPlace(const protocol::Place& place) {
   return false;
 }
 
-// The bag's slots and the worn ones are each a map, by number.
+// The bag and the worn slots are maps of their own, each by number.
 uint32_t Key(const protocol::Place& place) {
   return place.has_bag() ? place.bag() : static_cast<uint32_t>(place.worn());
 }
@@ -55,8 +55,7 @@ uint32_t StackSizeOf(const ItemTable& table, uint32_t id) {
   return item != nullptr ? StackSize(*item) : 1;
 }
 
-// Whether the stack can go at the place: anything goes in the bag, and a slot
-// that's worn takes what's worn in it.
+// A slot that's worn takes what's worn in it, and the bag takes all.
 absl::Status CheckFits(const ItemTable& table, const items::Stack& stack,
                        const protocol::Place& place) {
   if (!place.has_worn()) {

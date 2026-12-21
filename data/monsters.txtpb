@@ -151,8 +151,7 @@ kinds {
   loot { item: 23 chance: 0.05 }
   loot { item: 29 chance: 0.05 }
   gold { min: 40 max: 90 }
-  # It tries them in this order, those its phase uses: the storm first, as
-  # soon as it's ready.
+  # It uses the first one that's ready of those in its phase.
   skills {
     id: 1
     name: "Bone Storm"
@@ -218,8 +217,7 @@ kinds {
   name: "Warden of Mars"
   level: 10
   max_health: 2000
-  # Campus Martius's standards are fought over for themselves: their bosses
-  # give no experience and drop nothing.
+  # The standards' bosses and towers give no experience and drop no loot.
   experience: 0
   fight {
     damage: 14
@@ -227,7 +225,7 @@ kinds {
     hit_ms: 1000
     reach: 3
     sight: 8
-    # Its standard's 28 metres from the next, so it keeps to its own.
+    # The next standard is 28 m away.
     leash: 12
     wander: 1
   }
@@ -238,8 +236,7 @@ kinds {
     holds: 1
     swing: 5
   }
-  # The Bone Colossus's slam and sweep, without its storm, whose nine metres
-  # would reach across a standard's crowd.
+  # Without the storm, which would reach across a standard's crowd.
   skills {
     id: 1
     name: "Colossal Slam"
@@ -271,7 +268,6 @@ kinds {
   name: "Guardian"
   level: 10
   max_health: 3000
-  # Fought over for its standard, as the warden is.
   experience: 0
   fight {
     damage: 14
@@ -282,7 +278,6 @@ kinds {
     leash: 12
     wander: 1
   }
-  # The clients have it in its faction's colours.
   look {
     body: "skeleton"
     height: 3.6
@@ -332,10 +327,8 @@ kinds {
   name: "Tower"
   level: 10
   max_health: 3000
-  # Taken for itself, as the standards are.
   experience: 0
-  # It stands, and does nothing back, so it has no fight. The clients draw it
-  # in stones, in its faction's colours.
+  # It stands and doesn't hit back.
   look {
     tower: true
     height: 6
@@ -357,8 +350,7 @@ kinds {
     leash: 4
     wander: 4
   }
-  # The client walks its eight legs by hand (docs/spiders.md), and its height
-  # is where its name goes, over its back.
+  # The client walks its legs (docs/spiders.md). The height is for its name.
   look {
     spider: true
     height: 1.0
@@ -383,8 +375,6 @@ kinds {
     leash: 20
     wander: 2
   }
-  # The Spider at 3.2 times its size, about 8 m across, dark and red. Its
-  # strike follows its swing.
   look {
     spider: true
     height: 3.2
@@ -423,7 +413,6 @@ kinds {
     range: 3.5
     color: 0xE6E6F0FF
   }
-  # Its brood comes to its aid, three Spiders at 60% and four more at 30%.
   phases { health: 100 skills: [ 1 ] }
   phases {
     health: 60
@@ -438,9 +427,6 @@ kinds {
 }
 
 # --8<-- [start:wildcat]
-# A cat as big as a lynx, on the cat's rig, which walks on four legs and
-# gallops after a player, faster than they run. It pounces with its front
-# paws out, and now and then has a fish on it.
 kinds {
   id: 10
   name: "Wildcat"
@@ -470,8 +456,6 @@ kinds {
 }
 # --8<-- [end:wildcat]
 # --8<-- [start:cinder-scorpion]
-# A scorpion as long as a person is tall, which scuttles over the ash on
-# eight legs and strikes with the sting over its back.
 kinds {
   id: 11
   name: "Cinder Scorpion"
@@ -500,8 +484,6 @@ kinds {
 }
 # --8<-- [end:cinder-scorpion]
 # --8<-- [start:ember-salamander]
-# A salamander the length of a horse, black as cooled lava, which trots
-# through the Ashlands swinging its body and bites with a mouth of fire.
 kinds {
   id: 12
   name: "Ember Salamander"
@@ -530,8 +512,6 @@ kinds {
 }
 # --8<-- [end:ember-salamander]
 # --8<-- [start:bone-hound]
-# The bones of a hound that still hunts the Crypt, a cold light in its
-# skull, which runs a player down faster than they run.
 kinds {
   id: 13
   name: "Bone Hound"
@@ -561,8 +541,6 @@ kinds {
 }
 # --8<-- [end:bone-hound]
 # --8<-- [start:grove-stag]
-# A stag of the old groves, its antlers glowing at their tips, which keeps
-# its distance until it's crossed.
 kinds {
   id: 14
   name: "Grove Stag"
@@ -591,7 +569,6 @@ kinds {
 }
 # --8<-- [end:grove-stag]
 # --8<-- [start:tusked-boar]
-# A boar with burning eyes, which charges a player who comes near.
 kinds {
   id: 15
   name: "Tusked Boar"
@@ -620,8 +597,6 @@ kinds {
 }
 # --8<-- [end:tusked-boar]
 # --8<-- [start:mossback-tortoise]
-# An old tortoise, slow and hard to hurt, with a tree in blossom growing
-# out of its shell.
 kinds {
   id: 16
   name: "Mossback Tortoise"
@@ -650,8 +625,6 @@ kinds {
 }
 # --8<-- [end:mossback-tortoise]
 # --8<-- [start:blade-mantis]
-# A mantis as tall as a person, which stands still as a leaf until its
-# scythes come down.
 kinds {
   id: 17
   name: "Blade Mantis"
@@ -680,8 +653,6 @@ kinds {
 }
 # --8<-- [end:blade-mantis]
 # --8<-- [start:woolly-mammoth]
-# A mammoth that grazes the far Meadows, as tall as a house, which
-# leaves players be until they strike it.
 kinds {
   id: 18
   name: "Woolly Mammoth"
@@ -710,8 +681,6 @@ kinds {
 }
 # --8<-- [end:woolly-mammoth]
 # --8<-- [start:magma-beetle]
-# A beetle the size of a boar, its wing cases cracked with lava, which
-# tosses its prey on its horn.
 kinds {
   id: 19
   name: "Magma Beetle"
@@ -740,8 +709,6 @@ kinds {
 }
 # --8<-- [end:magma-beetle]
 # --8<-- [start:ash-drake]
-# A drake of the Ashlands, a dragon the size of a horse with a fire inside
-# it, which spreads its wings as it roars.
 kinds {
   id: 20
   name: "Ash Drake"
@@ -770,7 +737,6 @@ kinds {
 }
 # --8<-- [end:ash-drake]
 # --8<-- [start:ash-raptor]
-# A raptor of the ash plains, crested in red, which runs a player down.
 kinds {
   id: 21
   name: "Ash Raptor"
@@ -799,8 +765,6 @@ kinds {
 }
 # --8<-- [end:ash-raptor]
 # --8<-- [start:grave-spider]
-# A spider of the graves, a skull on its back, which drops on players
-# from the dark.
 kinds {
   id: 22
   name: "Grave Spider"
@@ -829,8 +793,6 @@ kinds {
 }
 # --8<-- [end:grave-spider]
 # --8<-- [start:tomb-centipede]
-# A centipede as long as a cart, with a light between its plates, which
-# ripples through the Crypt on eighteen legs.
 kinds {
   id: 23
   name: "Tomb Centipede"
@@ -859,7 +821,6 @@ kinds {
 }
 # --8<-- [end:tomb-centipede]
 # --8<-- [start:plague-rat]
-# A rat the size of a dog, sick with a plague that glows in its sores.
 kinds {
   id: 24
   name: "Plague Rat"
@@ -892,11 +853,9 @@ kinds {
 spawns { kind: 2 land: "Ashlands" x: -3.5 z: -3 }
 spawns { kind: 2 land: "Ashlands" x: 3.5 z: -2.5 }
 spawns { kind: 2 land: "Ashlands" x: 3 z: 3.5 }
-# The Bone Colossus, on open ground past the gate to the Ashlands, with room
-# for a crowd round it.
+# On open ground, with room for a crowd.
 spawns { kind: 4 land: "Meadows" x: 8 z: -44 }
-# The Brood Mother, 90 m from the middle on open, nearly level ground, well
-# away from the town's wall, the lake and the Bone Colossus.
+# On open ground, clear of the town, the lake and the Bone Colossus.
 spawns { kind: 9 land: "Meadows" x: -26 z: 86 }
 
 camps { kind: 1 land: "Meadows" count: 40 }
@@ -920,14 +879,10 @@ camps { kind: 23 land: "Crypt" count: 8 }
 camps { kind: 24 land: "Crypt" count: 8 }
 # --8<-- [end:homes]
 
-# The skeletons' body, on the players' rig, which walks, runs and falls as
-# they do: a bone for each of a person's, and the ribs, the hips and a skull as
-# big as a person's head. Each part is off white, so a kind's tint colours it.
+# The parts are off white, for a kind's tint to color them.
 bodies {
   name: "skeleton"
 
-  # The skull, as big as a person's head, and the face under it, with the dark of
-  # its eyes, its nose and its mouth.
   parts {
     shape: SHAPE_BALL
     bone: "Head"
@@ -968,7 +923,6 @@ bodies {
     flush: true
   }
 
-  # The neck, and the spine down to the hips, with a knob at each of its joints.
   parts {
     shape: SHAPE_LIMB
     bone: "Neck"
@@ -1021,8 +975,6 @@ bodies {
     color: 0xE6DCC6FF
   }
 
-  # Four ribs a side, each from the spine round to the front, and the
-  # breastbone they meet.
   parts {
     shape: SHAPE_LIMB
     bone: "Spine2"
@@ -1123,8 +1075,6 @@ bodies {
     color: 0xE6DCC6FF
   }
 
-  # The collarbone, the upper arm with a knob at each end, the forearm's two
-  # bones, and the hand, a palm and three fingers and a thumb.
   parts {
     shape: SHAPE_LIMB
     bone: "LeftShoulder"
@@ -1234,8 +1184,6 @@ bodies {
     mirrored: true
   }
 
-  # The hips, the bone at the foot of the spine with a wing each side, and the
-  # front of the pelvis.
   parts {
     shape: SHAPE_BALL
     bone: "Hips"
@@ -1263,8 +1211,6 @@ bodies {
     mirrored: true
   }
 
-  # The thighbone with a knob at the hip, the knee and its cap, the shin's two
-  # bones, the ankle, and the foot, flat underneath, with its toes.
   parts {
     shape: SHAPE_BALL
     bone: "LeftUpLeg"
@@ -1350,12 +1296,7 @@ bodies {
 }
 
 # --8<-- [start:cat-rig]
-# The skeleton of a cat, 0.55 m to the tips of its ears, with its hips at the
-# back, the spine forward to the chest, the neck and the head, a tail of five
-# joints, and four legs. A hind leg bends at the knee, forward, and again at
-# the hock, which carries the foot to the toes. A front leg's elbow points
-# back. The Hips, Spine, Spine2 and Head joints have a person's names, which
-# lets the moves' joints turn them too.
+# The joints with a person's names let the moves turn them too.
 rigs {
   name: "cat"
   height: 0.55
@@ -1468,8 +1409,7 @@ rigs {
     at { x: 0.07 z: 0.15 }
     mirrored: true
   }
-  # The hind legs, then the front legs, with their twins on the right, in the
-  # order the gaits' lands go.
+  # In the order the gaits' lands go, with a twin on the right after each.
   legs {
     hip: "LeftHindUpLeg"
     knee: "LeftHindLeg"
@@ -1487,8 +1427,6 @@ rigs {
     mirrored: true
     backward: true
   }
-  # Its tail held up and curling, swaying slowly from side to side, while it
-  # breathes and its weight settles.
   idle {
     keys {
       at_ms: 0
@@ -1514,9 +1452,6 @@ rigs {
       turns { bone: "Tail4" pitch: 15 }
     }
   }
-  # A walk with the feet down in turn, the left hind first, then the left
-  # front, the right hind and the right front, while the tail sways against
-  # its steps.
   walk {
     speed: 0.4
     cycle_ms: 850
@@ -1550,9 +1485,6 @@ rigs {
       }
     }
   }
-  # A gallop, the hind feet down one after the other, then the front feet,
-  # and then none, the body rocking front down as the front feet land and up
-  # as the hind feet push off, with the head kept level and the tail out.
   run {
     speed: 1.1
     cycle_ms: 480
@@ -1584,8 +1516,6 @@ rigs {
       }
     }
   }
-  # Struck, it flinches, then rolls over onto its right side, its legs out
-  # and its tail along the ground.
   death {
     keys { at_ms: 0 }
     keys {
@@ -1623,15 +1553,10 @@ rigs {
 # --8<-- [end:cat-rig]
 
 # --8<-- [start:cat-body]
-# The cat's body, on its rig, a tabby with tawny fur, dark stripes round its
-# body, legs and tail, a cream chest, muzzle and paws, green eyes and a pink
-# nose.
 bodies {
   name: "cat"
   rig: "cat"
 
-  # The body, from the haunches along the back to the chest, round, a little
-  # deeper than it's wide.
   parts {
     shape: SHAPE_BALL
     bone: "Hips"
@@ -1662,7 +1587,6 @@ bodies {
     size { x: 0.092 y: 0.102 z: 0.105 }
     color: 0xC98A4BFF
   }
-  # The cream of the chest and the belly under it.
   parts {
     shape: SHAPE_BALL
     bone: "Spine2"
@@ -1680,8 +1604,6 @@ bodies {
     end_radius: 0.06
     color: 0xEEDDC0FF
   }
-  # Three dark stripes round the back, thin discs a little wider than the
-  # body.
   parts {
     shape: SHAPE_BALL
     bone: "Hips"
@@ -1704,7 +1626,6 @@ bodies {
     color: 0x6E4527FF
   }
 
-  # The neck, and the head with its muzzle, nose, eyes and ears.
   parts {
     shape: SHAPE_LIMB
     bone: "Spine2"
@@ -1787,7 +1708,6 @@ bodies {
     flush: true
   }
 
-  # The tail, thinning to a dark tip, with two stripes round it.
   parts {
     shape: SHAPE_LIMB
     bone: "Tail1"
@@ -1835,8 +1755,6 @@ bodies {
     color: 0x6E4527FF
   }
 
-  # The hind legs, a thick thigh to the knee, the shin to the hock and the
-  # foot to a cream paw.
   parts {
     shape: SHAPE_LIMB
     bone: "LeftHindUpLeg"
@@ -1881,8 +1799,6 @@ bodies {
     mirrored: true
   }
 
-  # The front legs, from the shoulder to the elbow, the forearm to the
-  # wrist and the foot to a cream paw.
   parts {
     shape: SHAPE_LIMB
     bone: "LeftFrontUpLeg"
@@ -1929,9 +1845,6 @@ bodies {
 }
 # --8<-- [end:cat-body]
 # --8<-- [start:scorpion-rig]
-# The skeleton of a scorpion, low on eight legs, with a pair of pincers
-# held out in front and a tail of five joints that curls up over its back
-# to the sting. Its knees point up and out, as a spider's do.
 rigs {
   name: "scorpion"
   height: 0.58
@@ -1962,12 +1875,10 @@ rigs {
   joints { name: "LeftLeg4" parent: "Spine" at { x: 0.06 y: 0.14 z: -0.04 } mirrored: true }
   joints { name: "LeftKnee4" parent: "LeftLeg4" at { x: 0.15 y: 0.23 z: -0.09 } mirrored: true }
   joints { name: "LeftFoot4" parent: "LeftKnee4" at { x: 0.24 y: 0.015 z: -0.17 } mirrored: true }
-  # Four legs and their twins on the right, from the front.
   legs { hip: "LeftLeg1" knee: "LeftKnee1" ankle: "LeftFoot1" mirrored: true bend { x: 1 y: 2 } }
   legs { hip: "LeftLeg2" knee: "LeftKnee2" ankle: "LeftFoot2" mirrored: true bend { x: 1 y: 2 } }
   legs { hip: "LeftLeg3" knee: "LeftKnee3" ankle: "LeftFoot3" mirrored: true bend { x: 1 y: 2 } }
   legs { hip: "LeftLeg4" knee: "LeftKnee4" ankle: "LeftFoot4" mirrored: true bend { x: 1 y: 2 } }
-  # Its sting bobbing over its back, its claws opening and closing.
   idle {
     keys {
       at_ms: 0
@@ -1991,8 +1902,6 @@ rigs {
       turns { bone: "RightClaw" }
     }
   }
-  # A wave of steps from the back legs to the front on each side, the
-  # two sides half a cycle apart, with the tail swaying over it.
   walk {
     speed: 0.35
     cycle_ms: 900
@@ -2020,7 +1929,6 @@ rigs {
       }
     }
   }
-  # The same wave, quicker, with the claws drawn in and the tail low.
   run {
     speed: 0.9
     cycle_ms: 500
@@ -2054,8 +1962,6 @@ rigs {
       }
     }
   }
-  # Struck, it rears its tail, then flips onto its back, its legs curled
-  # in.
   death {
     keys { at_ms: 0 }
     keys {
@@ -2098,22 +2004,17 @@ rigs {
 }
 # --8<-- [end:scorpion-rig]
 # --8<-- [start:scorpion-body]
-# The scorpion's body, a shell of black stone with embers glowing between
-# its plates, along its tail and in the sting.
 bodies {
   name: "scorpion"
   rig: "scorpion"
-  # The shell over its front, its back and its belly.
   parts { shape: SHAPE_BALL bone: "Spine2" from_offset { y: 0.005 } size { x: 0.1 y: 0.055 z: 0.11 } color: 0x2B1E1AFF }
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: 0.005 } size { x: 0.105 y: 0.05 z: 0.085 } color: 0x2B1E1AFF }
   parts { shape: SHAPE_BALL bone: "Hips" from_offset { y: 0.005 z: -0.01 } size { x: 0.095 y: 0.048 z: 0.1 } color: 0x2B1E1AFF }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { y: 0.01 z: -0.01 } size { x: 0.06 y: 0.035 z: 0.05 } color: 0x3E2B24FF }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { x: 0.025 y: 0.035 z: -0.005 } size { x: 0.012 y: 0.012 z: 0.012 } color: 0xFFE08AFF mirrored: true }
-  # Embers between the plates of its back.
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: 0.006 z: 0.062 } size { x: 0.092 y: 0.052 z: 0.012 } color: 0xFF6A1AFF }
   parts { shape: SHAPE_BALL bone: "Hips" from_offset { y: 0.006 z: 0.045 } size { x: 0.088 y: 0.05 z: 0.012 } color: 0xFF6A1AFF }
   parts { shape: SHAPE_BALL bone: "Hips" from_offset { y: 0.006 z: -0.04 } size { x: 0.082 y: 0.046 z: 0.012 } color: 0xFF6A1AFF }
-  # Its legs, thin and jointed.
   parts { shape: SHAPE_LIMB bone: "LeftLeg1" to: "LeftKnee1" start_radius: 0.026 end_radius: 0.021 color: 0x34241FFF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftKnee1" to: "LeftFoot1" start_radius: 0.021 end_radius: 0.009 color: 0x34241FFF mirrored: true }
   parts { shape: SHAPE_BALL bone: "LeftKnee1" size { x: 0.024 y: 0.024 z: 0.024 } color: 0x3E2B24FF mirrored: true }
@@ -2126,13 +2027,11 @@ bodies {
   parts { shape: SHAPE_LIMB bone: "LeftLeg4" to: "LeftKnee4" start_radius: 0.026 end_radius: 0.021 color: 0x34241FFF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftKnee4" to: "LeftFoot4" start_radius: 0.021 end_radius: 0.009 color: 0x34241FFF mirrored: true }
   parts { shape: SHAPE_BALL bone: "LeftKnee4" size { x: 0.024 y: 0.024 z: 0.024 } color: 0x3E2B24FF mirrored: true }
-  # The pincers, from the arm to the claw and its finger.
   parts { shape: SHAPE_LIMB bone: "LeftPincer" to: "LeftPincerArm" start_radius: 0.022 end_radius: 0.028 color: 0x2B1E1AFF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftPincerArm" to: "LeftClaw" start_radius: 0.028 end_radius: 0.04 color: 0x2B1E1AFF mirrored: true }
   parts { shape: SHAPE_BALL bone: "LeftClaw" from_offset { x: -0.005 z: 0.03 } size { x: 0.045 y: 0.032 z: 0.06 } color: 0x3E2B24FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftClaw" from_offset { x: 0.012 z: 0.04 } to: "LeftClawTip" start_radius: 0.026 end_radius: 0.006 color: 0x2B1E1AFF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftClaw" from_offset { x: -0.02 z: 0.04 } to: "LeftClawTip" to_offset { x: -0.025 z: -0.02 } start_radius: 0.016 end_radius: 0.004 color: 0x2B1E1AFF mirrored: true }
-  # The tail, in segments, glowing where they meet.
   parts { shape: SHAPE_LIMB bone: "Hips" from_offset { y: 0.01 z: -0.08 } to: "Tail1" start_radius: 0.055 end_radius: 0.045 color: 0x2B1E1AFF }
   parts { shape: SHAPE_LIMB bone: "Tail1" to: "Tail2" start_radius: 0.045 end_radius: 0.04 color: 0x2B1E1AFF }
   parts { shape: SHAPE_LIMB bone: "Tail2" to: "Tail3" start_radius: 0.04 end_radius: 0.036 color: 0x2B1E1AFF }
@@ -2143,14 +2042,11 @@ bodies {
   parts { shape: SHAPE_BALL bone: "Tail3" size { x: 0.033 y: 0.033 z: 0.033 } color: 0xFF6A1AFF }
   parts { shape: SHAPE_BALL bone: "Tail4" size { x: 0.03 y: 0.03 z: 0.03 } color: 0xFF6A1AFF }
   parts { shape: SHAPE_BALL bone: "Tail5" size { x: 0.028 y: 0.028 z: 0.028 } color: 0xFF6A1AFF }
-  # The sting, a glowing bulb and its barb.
   parts { shape: SHAPE_BALL bone: "Sting" from_offset { y: -0.01 z: 0.01 } size { x: 0.045 y: 0.04 z: 0.05 } color: 0xFFB347FF }
   parts { shape: SHAPE_LIMB bone: "Sting" to: "StingTip" start_radius: 0.018 end_radius: 0.003 color: 0x2B1E1AFF }
 }
 # --8<-- [end:scorpion-body]
 # --8<-- [start:salamander-rig]
-# The skeleton of a salamander, low and long, its legs out to the sides
-# with their knees and elbows up, and a tail as long as its body.
 rigs {
   name: "salamander"
   height: 0.2
@@ -2172,10 +2068,8 @@ rigs {
   joints { name: "LeftFrontLeg" parent: "LeftFrontUpLeg" at { x: 0.15 y: 0.13 z: 0.13 } mirrored: true }
   joints { name: "LeftFrontFoot" parent: "LeftFrontLeg" at { x: 0.19 y: 0.02 z: 0.19 } mirrored: true }
   joints { name: "LeftFrontPaw" parent: "LeftFrontFoot" at { x: 0.21 y: 0.006 z: 0.23 } mirrored: true }
-  # The hind legs, then the front legs, their knees up and out.
   legs { hip: "LeftHindUpLeg" knee: "LeftHindLeg" ankle: "LeftHindFoot" ball: "LeftHindPaw" mirrored: true bend { x: 1 y: 1 } }
   legs { hip: "LeftFrontUpLeg" knee: "LeftFrontLeg" ankle: "LeftFrontFoot" ball: "LeftFrontPaw" mirrored: true bend { x: 1 y: 1 z: -.3 } }
-  # It lifts its head to taste the air, its tail curling.
   idle {
     keys {
       at_ms: 0
@@ -2199,8 +2093,6 @@ rigs {
       turns { joint: HEAD }
     }
   }
-  # A trot, each hind foot down with the front foot across from it, while
-  # its body and tail swing from side to side in a wave.
   walk {
     speed: 0.3
     cycle_ms: 900
@@ -2243,7 +2135,6 @@ rigs {
       }
     }
   }
-  # The same, quicker, its whole body swinging.
   run {
     speed: 0.8
     cycle_ms: 520
@@ -2286,7 +2177,6 @@ rigs {
       }
     }
   }
-  # Struck, it thrashes and rolls onto its back.
   death {
     keys { at_ms: 0 }
     keys {
@@ -2316,37 +2206,30 @@ rigs {
 }
 # --8<-- [end:salamander-rig]
 # --8<-- [start:salamander-body]
-# The salamander's body, black as cooled lava, with lava glowing through
-# the cracks along its back and tail, and in its eyes.
 bodies {
   name: "salamander"
   rig: "salamander"
-  # Its body, flat and wide, and its belly.
   parts { shape: SHAPE_BALL bone: "Hips" from_offset { z: 0.02 } size { x: 0.075 y: 0.05 z: 0.1 } color: 0x2A2321FF }
   parts { shape: SHAPE_LIMB bone: "Hips" to: "Spine" start_radius: 0.07 end_radius: 0.072 flatten: 0.7 color: 0x2A2321FF }
   parts { shape: SHAPE_LIMB bone: "Spine" to: "Spine2" start_radius: 0.072 end_radius: 0.068 flatten: 0.7 color: 0x2A2321FF }
   parts { shape: SHAPE_BALL bone: "Spine2" size { x: 0.07 y: 0.048 z: 0.08 } color: 0x2A2321FF }
   parts { shape: SHAPE_LIMB bone: "Hips" from_offset { y: -0.03 } to: "Spine2" to_offset { y: -0.03 } start_radius: 0.045 end_radius: 0.045 flatten: 0.6 color: 0x8A3A1CFF }
-  # The head, flat, with its eyes and the lava in them.
   parts { shape: SHAPE_LIMB bone: "Spine2" to: "Neck" start_radius: 0.06 end_radius: 0.052 flatten: 0.7 color: 0x2A2321FF }
   parts { shape: SHAPE_LIMB bone: "Neck" to: "Head" start_radius: 0.055 end_radius: 0.058 flatten: 0.6 color: 0x3C3330FF }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { z: 0.01 } size { x: 0.062 y: 0.034 z: 0.07 } color: 0x3C3330FF }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { y: -0.004 z: 0.03 } to: "Head" to_offset { y: -0.008 z: 0.1 } start_radius: 0.052 end_radius: 0.036 flatten: 0.5 color: 0x3C3330FF }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { x: 0.04 y: 0.026 z: 0.02 } size { x: 0.017 y: 0.017 z: 0.017 } color: 0xFFC845FF mirrored: true }
-  # Lava along its back.
   parts { shape: SHAPE_BALL bone: "Hips" from_offset { y: 0.045 z: 0.02 } size { x: 0.022 y: 0.012 z: 0.05 } color: 0xFF7A1EFF }
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: 0.05 z: -0.08 } size { x: 0.024 y: 0.012 z: 0.07 } color: 0xFF7A1EFF }
   parts { shape: SHAPE_BALL bone: "Spine2" from_offset { y: 0.046 z: -0.02 } size { x: 0.022 y: 0.012 z: 0.05 } color: 0xFF7A1EFF }
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { x: 0.045 y: 0.03 z: -0.05 } size { x: 0.016 y: 0.01 z: 0.03 } color: 0xFFC845FF mirrored: true }
   parts { shape: SHAPE_BALL bone: "Spine2" from_offset { x: 0.04 y: 0.03 z: -0.02 } size { x: 0.014 y: 0.01 z: 0.025 } color: 0xFFC845FF mirrored: true }
-  # The legs, out to the sides, and the feet.
   parts { shape: SHAPE_LIMB bone: "LeftHindUpLeg" to: "LeftHindLeg" start_radius: 0.034 end_radius: 0.028 color: 0x2A2321FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftHindLeg" to: "LeftHindFoot" start_radius: 0.028 end_radius: 0.02 color: 0x2A2321FF mirrored: true }
   parts { shape: SHAPE_BALL bone: "LeftHindFoot" from_offset { y: -0.01 z: 0.02 } size { x: 0.03 y: 0.012 z: 0.04 } color: 0x3C3330FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftFrontUpLeg" to: "LeftFrontLeg" start_radius: 0.032 end_radius: 0.026 color: 0x2A2321FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftFrontLeg" to: "LeftFrontFoot" start_radius: 0.026 end_radius: 0.019 color: 0x2A2321FF mirrored: true }
   parts { shape: SHAPE_BALL bone: "LeftFrontFoot" from_offset { y: -0.01 z: 0.02 } size { x: 0.028 y: 0.012 z: 0.038 } color: 0x3C3330FF mirrored: true }
-  # The tail, tapering, with lava along it.
   parts { shape: SHAPE_LIMB bone: "Hips" to: "Tail1" start_radius: 0.072 end_radius: 0.06 flatten: 0.7 color: 0x2A2321FF }
   parts { shape: SHAPE_LIMB bone: "Tail1" to: "Tail2" start_radius: 0.06 end_radius: 0.048 flatten: 0.75 color: 0x2A2321FF }
   parts { shape: SHAPE_LIMB bone: "Tail2" to: "Tail3" start_radius: 0.048 end_radius: 0.036 flatten: 0.8 color: 0x2A2321FF }
@@ -2358,8 +2241,6 @@ bodies {
 }
 # --8<-- [end:salamander-body]
 # --8<-- [start:hound-rig]
-# The skeleton of a hound, long in the leg, with a jaw that opens and a
-# tail of four joints, its legs a cat's, longer.
 rigs {
   name: "hound"
   height: 0.75
@@ -2383,10 +2264,8 @@ rigs {
   joints { name: "LeftFrontFoot" parent: "LeftFrontLeg" at { x: 0.09 y: 0.06 z: 0.11 } mirrored: true }
   joints { name: "LeftFrontPaw" parent: "LeftFrontFoot" at { x: 0.09 y: 0.02 z: 0.14 } mirrored: true }
   joints { name: "LeftFrontToe" parent: "LeftFrontPaw" at { x: 0.09 z: 0.19 } mirrored: true }
-  # The hind legs, then the front legs, whose elbows point back.
   legs { hip: "LeftHindUpLeg" knee: "LeftHindLeg" ankle: "LeftHindFoot" ball: "LeftHindPaw" tip: "LeftHindToe" mirrored: true }
   legs { hip: "LeftFrontUpLeg" knee: "LeftFrontLeg" ankle: "LeftFrontFoot" ball: "LeftFrontPaw" tip: "LeftFrontToe" mirrored: true backward: true }
-  # It looks about, its jaw clacking, its tail stirring.
   idle {
     keys {
       at_ms: 0
@@ -2420,7 +2299,6 @@ rigs {
       turns { joint: HEAD }
     }
   }
-  # A prowl, the feet down in turn as a cat's, its head low.
   walk {
     speed: 0.5
     cycle_ms: 850
@@ -2453,7 +2331,6 @@ rigs {
       }
     }
   }
-  # A gallop with its jaws open, its body rocking.
   run {
     speed: 2
     cycle_ms: 520
@@ -2488,7 +2365,6 @@ rigs {
       }
     }
   }
-  # Struck, it yelps without a sound and falls onto its side.
   death {
     keys { at_ms: 0 }
     keys {
@@ -2524,12 +2400,9 @@ rigs {
 }
 # --8<-- [end:hound-rig]
 # --8<-- [start:hound-body]
-# The hound's body, old bones with a cold light in its skull and between
-# its ribs.
 bodies {
   name: "hound"
   rig: "hound"
-  # The backbone, from the pelvis to the neck.
   parts { shape: SHAPE_BALL bone: "Hips" from_offset { y: -0.01 } size { x: 0.075 y: 0.05 z: 0.07 } color: 0xDCD3B8FF }
   parts { shape: SHAPE_LIMB bone: "Hips" to: "Spine" start_radius: 0.028 end_radius: 0.026 color: 0xDCD3B8FF }
   parts { shape: SHAPE_LIMB bone: "Spine" to: "Spine2" start_radius: 0.026 end_radius: 0.028 color: 0xDCD3B8FF }
@@ -2540,7 +2413,6 @@ bodies {
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: 0.015 z: 0.05 } size { x: 0.032 y: 0.032 z: 0.03 } color: 0xA99F86FF }
   parts { shape: SHAPE_BALL bone: "Spine2" from_offset { y: 0.015 z: -0.05 } size { x: 0.032 y: 0.032 z: 0.03 } color: 0xA99F86FF }
   parts { shape: SHAPE_BALL bone: "Spine2" from_offset { y: 0.015 z: 0.04 } size { x: 0.032 y: 0.032 z: 0.03 } color: 0xA99F86FF }
-  # The ribs, round a cold light.
   parts { shape: SHAPE_BALL bone: "Spine2" from_offset { y: -0.08 z: -0.03 } size { x: 0.05 y: 0.05 z: 0.05 } color: 0x1E8FA8FF }
   parts { shape: SHAPE_LIMB bone: "Spine" from_offset { x: 0.02 y: -0.005 z: 0.04 } to: "Spine" to_offset { x: 0.095 y: -0.08 z: 0.03 } start_radius: 0.014 end_radius: 0.012 color: 0xDCD3B8FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "Spine" from_offset { x: 0.095 y: -0.08 z: 0.03 } to: "Spine" to_offset { x: 0.03 y: -0.17 z: 0.04 } start_radius: 0.012 end_radius: 0.01 color: 0xDCD3B8FF mirrored: true }
@@ -2549,13 +2421,11 @@ bodies {
   parts { shape: SHAPE_LIMB bone: "Spine2" from_offset { x: 0.02 y: -0.005 z: 0.02 } to: "Spine2" to_offset { x: 0.095 y: -0.08 z: 0.01 } start_radius: 0.014 end_radius: 0.012 color: 0xDCD3B8FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "Spine2" from_offset { x: 0.095 y: -0.08 z: 0.01 } to: "Spine2" to_offset { x: 0.03 y: -0.17 z: 0.02 } start_radius: 0.012 end_radius: 0.01 color: 0xDCD3B8FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "Spine" from_offset { y: -0.17 z: 0.04 } to: "Spine2" to_offset { y: -0.17 z: 0.02 } start_radius: 0.016 end_radius: 0.018 color: 0xDCD3B8FF }
-  # The skull, its snout, its jaw and its eyes.
   parts { shape: SHAPE_BALL bone: "Head" from_offset { y: 0.012 z: -0.01 } size { x: 0.072 y: 0.062 z: 0.08 } color: 0xDCD3B8FF }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { z: 0.03 } to: "Head" to_offset { y: -0.025 z: 0.17 } start_radius: 0.052 end_radius: 0.036 flatten: 0.85 color: 0xDCD3B8FF }
   parts { shape: SHAPE_LIMB bone: "Jaw" from_offset { y: -0.01 } to: "Jaw" to_offset { y: -0.03 z: 0.15 } start_radius: 0.03 end_radius: 0.022 color: 0xA99F86FF }
   parts { shape: SHAPE_LIMB bone: "Jaw" from_offset { x: 0.02 y: 0.005 z: 0.11 } to: "Jaw" to_offset { x: 0.02 y: 0.03 z: 0.12 } start_radius: 0.006 end_radius: 0.003 color: 0xDCD3B8FF mirrored: true }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { x: 0.032 y: 0.02 z: 0.045 } size { x: 0.022 y: 0.02 z: 0.02 } color: 0x48E6FFFF mirrored: true }
-  # The legs, bone by bone, knobbed at the joints.
   parts { shape: SHAPE_LIMB bone: "LeftHindUpLeg" to: "LeftHindLeg" start_radius: 0.024 end_radius: 0.018 color: 0xDCD3B8FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftHindLeg" to: "LeftHindFoot" start_radius: 0.018 end_radius: 0.015 color: 0xDCD3B8FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftHindFoot" to: "LeftHindPaw" start_radius: 0.015 end_radius: 0.015 color: 0xDCD3B8FF mirrored: true }
@@ -2568,7 +2438,6 @@ bodies {
   parts { shape: SHAPE_LIMB bone: "LeftFrontPaw" to: "LeftFrontToe" start_radius: 0.016 end_radius: 0.01 color: 0xA99F86FF mirrored: true }
   parts { shape: SHAPE_BALL bone: "LeftFrontUpLeg" size { x: 0.04 y: 0.035 z: 0.045 } color: 0xDCD3B8FF mirrored: true }
   parts { shape: SHAPE_BALL bone: "LeftFrontLeg" size { x: 0.024 y: 0.024 z: 0.024 } color: 0xA99F86FF mirrored: true }
-  # The tail, a string of bones.
   parts { shape: SHAPE_LIMB bone: "Hips" to: "Tail1" start_radius: 0.02 end_radius: 0.018 color: 0xDCD3B8FF }
   parts { shape: SHAPE_LIMB bone: "Tail1" to: "Tail2" start_radius: 0.018 end_radius: 0.015 color: 0xDCD3B8FF }
   parts { shape: SHAPE_LIMB bone: "Tail2" to: "Tail3" start_radius: 0.015 end_radius: 0.012 color: 0xDCD3B8FF }
@@ -2579,9 +2448,6 @@ bodies {
 }
 # --8<-- [end:hound-body]
 # --8<-- [start:stag-rig]
-# The skeleton of a stag, tall on thin legs with hooves, a long neck and a
-# head held high, its hind legs bending forward at the knee and back at
-# the hock, and its front legs back at the elbow.
 rigs {
   name: "stag"
   height: 1.6
@@ -2601,10 +2467,8 @@ rigs {
   joints { name: "LeftFrontFoot" parent: "LeftFrontLeg" at { x: 0.12 y: 0.48 z: 0.2 } mirrored: true }
   joints { name: "LeftFrontPaw" parent: "LeftFrontFoot" at { x: 0.12 y: 0.1 z: 0.22 } mirrored: true }
   joints { name: "LeftFrontToe" parent: "LeftFrontPaw" at { x: 0.12 z: 0.28 } mirrored: true }
-  # The hind legs, then the front legs, whose elbows point back.
   legs { hip: "LeftHindUpLeg" knee: "LeftHindLeg" ankle: "LeftHindFoot" ball: "LeftHindPaw" tip: "LeftHindToe" mirrored: true }
   legs { hip: "LeftFrontUpLeg" knee: "LeftFrontLeg" ankle: "LeftFrontFoot" ball: "LeftFrontPaw" tip: "LeftFrontToe" mirrored: true backward: true }
-  # It grazes, then lifts its head to look about, its tail flicking.
   idle {
     keys {
       at_ms: 0
@@ -2641,7 +2505,6 @@ rigs {
       turns { bone: "Tail1" }
     }
   }
-  # A walk, a foot down at a time, its head nodding.
   walk {
     speed: 0.5
     cycle_ms: 900
@@ -2671,7 +2534,6 @@ rigs {
       }
     }
   }
-  # A bounding gallop, its hind feet down together, then its front.
   run {
     speed: 2.2
     cycle_ms: 560
@@ -2703,7 +2565,6 @@ rigs {
       }
     }
   }
-  # Struck, it throws its head back and falls onto its side.
   death {
     keys { at_ms: 0 }
     keys {
@@ -2736,19 +2597,15 @@ rigs {
 }
 # --8<-- [end:stag-rig]
 # --8<-- [start:stag-body]
-# The stag's body, red-brown with a pale belly, spotted along its back,
-# with antlers that glow green at their tips, as the grove's stags do.
 bodies {
   name: "stag"
   rig: "stag"
-  # Its body, the barrel, the chest and the rump.
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { z: 0.05 } size { x: 0.19 y: 0.23 z: 0.45 } color: 0x8A5A35FF }
   parts { shape: SHAPE_BALL bone: "Spine2" from_offset { y: -0.03 z: 0.02 } size { x: 0.18 y: 0.25 z: 0.2 } color: 0x8A5A35FF }
   parts { shape: SHAPE_BALL bone: "Hips" from_offset { y: 0.02 z: -0.04 } size { x: 0.18 y: 0.21 z: 0.2 } color: 0x8A5A35FF }
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: -0.14 z: 0.05 } size { x: 0.15 y: 0.12 z: 0.35 } color: 0xE8D9B8FF }
   parts { shape: SHAPE_LIMB bone: "Spine2" from_offset { y: 0.02 z: 0.04 } to: "Neck" start_radius: 0.14 end_radius: 0.1 color: 0x8A5A35FF }
   parts { shape: SHAPE_LIMB bone: "Neck" to: "Head" start_radius: 0.1 end_radius: 0.085 color: 0x8A5A35FF }
-  # The legs, thin, to their hooves.
   parts { shape: SHAPE_LIMB bone: "LeftHindUpLeg" to: "LeftHindLeg" start_radius: 0.1 end_radius: 0.065 color: 0x8A5A35FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftHindLeg" to: "LeftHindFoot" start_radius: 0.06 end_radius: 0.04 color: 0x8A5A35FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftHindFoot" to: "LeftHindPaw" start_radius: 0.032 end_radius: 0.028 color: 0x6A4228FF mirrored: true }
@@ -2757,32 +2614,27 @@ bodies {
   parts { shape: SHAPE_LIMB bone: "LeftFrontLeg" to: "LeftFrontFoot" start_radius: 0.055 end_radius: 0.04 color: 0x8A5A35FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftFrontFoot" to: "LeftFrontPaw" start_radius: 0.032 end_radius: 0.028 color: 0x6A4228FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftFrontPaw" to: "LeftFrontToe" start_radius: 0.036 end_radius: 0.03 color: 0x2A2018FF mirrored: true }
-  # The head, its muzzle, its nose and its ears.
   parts { shape: SHAPE_BALL bone: "Head" from_offset { z: 0.02 } size { x: 0.08 y: 0.09 z: 0.11 } color: 0x8A5A35FF }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { y: -0.03 z: 0.06 } to: "Head" to_offset { y: -0.1 z: 0.25 } start_radius: 0.07 end_radius: 0.045 color: 0x8A5A35FF }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { y: -0.1 z: 0.26 } size { x: 0.035 y: 0.03 z: 0.03 } color: 0x2A2018FF }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { x: 0.06 y: 0.06 z: -0.02 } to: "Head" to_offset { x: 0.17 y: 0.12 z: -0.08 } start_radius: 0.032 end_radius: 0.012 flatten: 0.45 color: 0x6A4228FF mirrored: true }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { x: 0.065 y: 0.02 z: 0.07 } size { x: 0.018 y: 0.018 z: 0.018 } color: 0x2A2018FF mirrored: true }
-  # The antlers, a beam and its tines on each side.
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { x: 0.05 y: 0.1 z: -0.02 } to: "Head" to_offset { x: 0.2 y: 0.4 z: -0.12 } start_radius: 0.026 end_radius: 0.02 color: 0xD8C8A4FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { x: 0.2 y: 0.4 z: -0.12 } to: "Head" to_offset { x: 0.27 y: 0.62 z: -0.02 } start_radius: 0.02 end_radius: 0.013 color: 0xD8C8A4FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { x: 0.08 y: 0.15 z: -0.02 } to: "Head" to_offset { x: 0.09 y: 0.22 z: 0.12 } start_radius: 0.016 end_radius: 0.006 color: 0xD8C8A4FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { x: 0.13 y: 0.25 z: -0.06 } to: "Head" to_offset { x: 0.1 y: 0.4 z: 0.06 } start_radius: 0.016 end_radius: 0.006 color: 0xD8C8A4FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { x: 0.2 y: 0.4 z: -0.12 } to: "Head" to_offset { x: 0.33 y: 0.48 z: -0.22 } start_radius: 0.014 end_radius: 0.005 color: 0xD8C8A4FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { x: 0.24 y: 0.52 z: -0.07 } to: "Head" to_offset { x: 0.2 y: 0.68 z: 0.05 } start_radius: 0.013 end_radius: 0.005 color: 0xD8C8A4FF mirrored: true }
-  # Pale spots along its back.
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { x: 0.1 y: 0.2 z: 0.2 } size { x: 0.028 y: 0.02 z: 0.028 } color: 0xE8D9B8FF mirrored: true }
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { x: 0.12 y: 0.18 z: -0.05 } size { x: 0.026 y: 0.02 z: 0.026 } color: 0xE8D9B8FF mirrored: true }
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { x: 0.06 y: 0.22 z: 0.08 } size { x: 0.024 y: 0.02 z: 0.024 } color: 0xE8D9B8FF mirrored: true }
   parts { shape: SHAPE_BALL bone: "Hips" from_offset { x: 0.1 y: 0.17 z: -0.02 } size { x: 0.026 y: 0.02 z: 0.026 } color: 0xE8D9B8FF mirrored: true }
   parts { shape: SHAPE_BALL bone: "Hips" from_offset { x: 0.05 y: 0.2 z: -0.12 } size { x: 0.022 y: 0.018 z: 0.022 } color: 0xE8D9B8FF mirrored: true }
   parts { shape: SHAPE_BALL bone: "Spine2" from_offset { x: 0.09 y: 0.2 z: 0.02 } size { x: 0.024 y: 0.02 z: 0.024 } color: 0xE8D9B8FF mirrored: true }
-  # Its tail, white beneath, and moss on its shoulders.
   parts { shape: SHAPE_BALL bone: "Tail1" from_offset { y: -0.02 } size { x: 0.05 y: 0.08 z: 0.04 } color: 0x8A5A35FF }
   parts { shape: SHAPE_BALL bone: "Tail1" from_offset { y: -0.03 z: -0.02 } size { x: 0.04 y: 0.07 z: 0.03 } color: 0xE8D9B8FF }
   parts { shape: SHAPE_BALL bone: "Spine2" from_offset { y: 0.22 z: -0.02 } size { x: 0.12 y: 0.06 z: 0.1 } color: 0x5E8A3AFF }
   parts { shape: SHAPE_BALL bone: "Spine2" from_offset { x: 0.12 y: 0.16 z: 0.02 } size { x: 0.05 y: 0.04 z: 0.06 } color: 0x5E8A3AFF mirrored: true }
-  # A glow at each tine's tip and in its eyes.
   parts { shape: SHAPE_BALL bone: "Head" from_offset { x: 0.27 y: 0.62 z: -0.02 } size { x: 0.03 y: 0.03 z: 0.03 } color: 0xA6FF8AFF mirrored: true }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { x: 0.33 y: 0.48 z: -0.22 } size { x: 0.022 y: 0.022 z: 0.022 } color: 0xA6FF8AFF mirrored: true }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { x: 0.2 y: 0.68 z: 0.05 } size { x: 0.022 y: 0.022 z: 0.022 } color: 0xA6FF8AFF mirrored: true }
@@ -2791,8 +2643,6 @@ bodies {
 }
 # --8<-- [end:stag-body]
 # --8<-- [start:boar-rig]
-# The skeleton of a boar, heavy in the shoulder, its head low on a short
-# neck, on short legs.
 rigs {
   name: "boar"
   height: 0.95
@@ -2813,10 +2663,8 @@ rigs {
   joints { name: "LeftFrontFoot" parent: "LeftFrontLeg" at { x: 0.13 y: 0.24 z: 0.2 } mirrored: true }
   joints { name: "LeftFrontPaw" parent: "LeftFrontFoot" at { x: 0.13 y: 0.05 z: 0.22 } mirrored: true }
   joints { name: "LeftFrontToe" parent: "LeftFrontPaw" at { x: 0.13 z: 0.28 } mirrored: true }
-  # The hind legs, then the front legs, whose elbows point back.
   legs { hip: "LeftHindUpLeg" knee: "LeftHindLeg" ankle: "LeftHindFoot" ball: "LeftHindPaw" tip: "LeftHindToe" mirrored: true }
   legs { hip: "LeftFrontUpLeg" knee: "LeftFrontLeg" ankle: "LeftFrontFoot" ball: "LeftFrontPaw" tip: "LeftFrontToe" mirrored: true backward: true }
-  # It roots in the ground with its snout, its tail twitching, then looks up.
   idle {
     keys {
       at_ms: 0
@@ -2855,7 +2703,6 @@ rigs {
       turns { bone: "Tail1" }
     }
   }
-  # A trot, a hind foot down with the front foot across from it.
   walk {
     speed: 0.45
     cycle_ms: 760
@@ -2885,7 +2732,6 @@ rigs {
       }
     }
   }
-  # A charge, its head down and its tail straight up.
   run {
     speed: 1.6
     cycle_ms: 460
@@ -2917,7 +2763,6 @@ rigs {
       }
     }
   }
-  # Struck, it squeals and rolls onto its side, its legs stiff.
   death {
     keys { at_ms: 0 }
     keys {
@@ -2950,17 +2795,13 @@ rigs {
 }
 # --8<-- [end:boar-rig]
 # --8<-- [start:boar-body]
-# The boar's body, a barrel of dark bristly hide, with a mane along its
-# back, ivory tusks and eyes that burn.
 bodies {
   name: "boar"
   rig: "boar"
-  # Its body, heavy in the shoulder.
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: -0.02 } size { x: 0.24 y: 0.26 z: 0.48 } color: 0x4A3426FF }
   parts { shape: SHAPE_BALL bone: "Spine2" size { x: 0.25 y: 0.3 z: 0.24 } color: 0x4A3426FF }
   parts { shape: SHAPE_BALL bone: "Hips" from_offset { z: -0.02 } size { x: 0.22 y: 0.24 z: 0.22 } color: 0x4A3426FF }
   parts { shape: SHAPE_LIMB bone: "Spine2" from_offset { y: -0.02 z: 0.1 } to: "Head" start_radius: 0.2 end_radius: 0.14 color: 0x4A3426FF }
-  # The legs, short, to their hooves.
   parts { shape: SHAPE_LIMB bone: "LeftHindUpLeg" to: "LeftHindLeg" start_radius: 0.1 end_radius: 0.07 color: 0x4A3426FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftHindLeg" to: "LeftHindFoot" start_radius: 0.065 end_radius: 0.045 color: 0x4A3426FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftHindFoot" to: "LeftHindPaw" start_radius: 0.04 end_radius: 0.035 color: 0x231812FF mirrored: true }
@@ -2969,32 +2810,25 @@ bodies {
   parts { shape: SHAPE_LIMB bone: "LeftFrontLeg" to: "LeftFrontFoot" start_radius: 0.065 end_radius: 0.045 color: 0x4A3426FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftFrontFoot" to: "LeftFrontPaw" start_radius: 0.04 end_radius: 0.035 color: 0x231812FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftFrontPaw" to: "LeftFrontToe" start_radius: 0.04 end_radius: 0.03 color: 0x1E1612FF mirrored: true }
-  # The head, long, to its snout.
   parts { shape: SHAPE_BALL bone: "Head" from_offset { y: 0.02 z: -0.02 } size { x: 0.13 y: 0.14 z: 0.16 } color: 0x4A3426FF }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { y: -0.02 z: 0.06 } to: "Head" to_offset { y: -0.09 z: 0.3 } start_radius: 0.1 end_radius: 0.075 color: 0x4A3426FF }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { y: -0.09 z: 0.31 } size { x: 0.075 y: 0.065 z: 0.03 } color: 0x8C5A4AFF }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { x: 0.085 y: 0.06 z: 0.07 } size { x: 0.022 y: 0.022 z: 0.022 } color: 0x1E1612FF mirrored: true }
-  # The tusks, curling up from its jaw.
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { x: 0.06 y: -0.12 z: 0.2 } to: "Head" to_offset { x: 0.11 y: -0.03 z: 0.3 } start_radius: 0.026 end_radius: 0.016 color: 0xF1E6C8FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { x: 0.11 y: -0.03 z: 0.3 } to: "Head" to_offset { x: 0.09 y: 0.07 z: 0.25 } start_radius: 0.016 end_radius: 0.004 color: 0xF1E6C8FF mirrored: true }
-  # A mane of bristles along its back.
   parts { shape: SHAPE_LIMB bone: "Spine2" from_offset { y: 0.22 z: 0.14 } to: "Spine2" to_offset { y: 0.4 z: 0.02 } start_radius: 0.05 end_radius: 0.012 color: 0x231812FF }
   parts { shape: SHAPE_LIMB bone: "Spine2" from_offset { y: 0.26 } to: "Spine2" to_offset { y: 0.42 z: -0.12 } start_radius: 0.05 end_radius: 0.012 color: 0x231812FF }
   parts { shape: SHAPE_LIMB bone: "Spine" from_offset { y: 0.24 z: 0.16 } to: "Spine" to_offset { y: 0.38 z: 0.04 } start_radius: 0.045 end_radius: 0.01 color: 0x231812FF }
   parts { shape: SHAPE_LIMB bone: "Spine" from_offset { y: 0.24 z: -0.02 } to: "Spine" to_offset { y: 0.36 z: -0.14 } start_radius: 0.042 end_radius: 0.01 color: 0x231812FF }
   parts { shape: SHAPE_LIMB bone: "Hips" from_offset { y: 0.22 z: 0.06 } to: "Hips" to_offset { y: 0.32 z: -0.06 } start_radius: 0.038 end_radius: 0.01 color: 0x231812FF }
-  # Its ears, and its tail with a tuft.
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { x: 0.08 y: 0.12 z: -0.05 } to: "Head" to_offset { x: 0.16 y: 0.24 z: -0.12 } start_radius: 0.045 end_radius: 0.012 flatten: 0.4 color: 0x4A3426FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "Hips" from_offset { y: 0.1 z: -0.16 } to: "Tail1" start_radius: 0.022 end_radius: 0.016 color: 0x4A3426FF }
   parts { shape: SHAPE_LIMB bone: "Tail1" to: "TailTip" start_radius: 0.016 end_radius: 0.01 color: 0x4A3426FF }
   parts { shape: SHAPE_BALL bone: "TailTip" size { x: 0.025 y: 0.04 z: 0.025 } color: 0x231812FF }
-  # Eyes that burn.
   parts { shape: SHAPE_BALL bone: "Head" from_offset { x: 0.088 y: 0.06 z: 0.075 } size { x: 0.026 y: 0.026 z: 0.026 } color: 0xFF5A2AFF mirrored: true }
 }
 # --8<-- [end:boar-body]
 # --8<-- [start:tortoise-rig]
-# The skeleton of a tortoise, low under a high shell, its legs out to the
-# sides with their knees up, and a neck that reaches out.
 rigs {
   name: "tortoise"
   height: 1
@@ -3013,10 +2847,8 @@ rigs {
   joints { name: "LeftFrontLeg" parent: "LeftFrontUpLeg" at { x: 0.42 y: 0.36 z: 0.24 } mirrored: true }
   joints { name: "LeftFrontFoot" parent: "LeftFrontLeg" at { x: 0.46 y: 0.07 z: 0.22 } mirrored: true }
   joints { name: "LeftFrontPaw" parent: "LeftFrontFoot" at { x: 0.48 z: 0.28 } mirrored: true }
-  # The hind legs, then the front legs, their knees up and out.
   legs { hip: "LeftHindUpLeg" knee: "LeftHindLeg" ankle: "LeftHindFoot" ball: "LeftHindPaw" mirrored: true bend { x: 1 y: 1 } }
   legs { hip: "LeftFrontUpLeg" knee: "LeftFrontLeg" ankle: "LeftFrontFoot" ball: "LeftFrontPaw" mirrored: true bend { x: 1 y: 1 } }
-  # Slowly it looks about, and down at the grass, and about again.
   idle {
     keys {
       at_ms: 0
@@ -3045,7 +2877,6 @@ rigs {
       turns { bone: "Neck" }
     }
   }
-  # A plod, a foot at a time, its neck swinging.
   walk {
     speed: 0.18
     cycle_ms: 1400
@@ -3074,7 +2905,6 @@ rigs {
       }
     }
   }
-  # The same, as fast as it goes, its neck out.
   run {
     speed: 0.4
     cycle_ms: 900
@@ -3100,7 +2930,6 @@ rigs {
       }
     }
   }
-  # Struck, it draws its head in and sinks onto its shell, its legs drawn in.
   death {
     keys { at_ms: 0 }
     keys {
@@ -3122,31 +2951,24 @@ rigs {
 }
 # --8<-- [end:tortoise-rig]
 # --8<-- [start:tortoise-body]
-# The tortoise's body, old and mossy, with a little tree in blossom growing
-# out of its shell.
 bodies {
   name: "tortoise"
   rig: "tortoise"
-  # Its belly plate.
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: -0.14 } size { x: 0.36 y: 0.08 z: 0.48 } color: 0x9A8A5AFF }
-  # The legs, thick and scaled, and the feet.
   parts { shape: SHAPE_LIMB bone: "LeftHindUpLeg" to: "LeftHindLeg" start_radius: 0.1 end_radius: 0.09 color: 0x6E6A48FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftHindLeg" to: "LeftHindFoot" start_radius: 0.09 end_radius: 0.08 color: 0x6E6A48FF mirrored: true }
   parts { shape: SHAPE_BALL bone: "LeftHindFoot" from_offset { y: -0.02 z: 0.02 } size { x: 0.09 y: 0.06 z: 0.1 } color: 0x4E4A32FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftFrontUpLeg" to: "LeftFrontLeg" start_radius: 0.1 end_radius: 0.09 color: 0x6E6A48FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftFrontLeg" to: "LeftFrontFoot" start_radius: 0.09 end_radius: 0.08 color: 0x6E6A48FF mirrored: true }
   parts { shape: SHAPE_BALL bone: "LeftFrontFoot" from_offset { y: -0.02 z: 0.03 } size { x: 0.09 y: 0.06 z: 0.1 } color: 0x4E4A32FF mirrored: true }
-  # The shell, high and round, and its rim.
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: 0.08 } size { x: 0.42 y: 0.34 z: 0.54 } color: 0x4F4A32FF }
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: -0.06 } size { x: 0.45 y: 0.08 z: 0.57 } color: 0x3B3826FF }
-  # The neck, the head and its beak, and the tail.
   parts { shape: SHAPE_LIMB bone: "Spine2" from_offset { y: -0.02 } to: "Neck" start_radius: 0.1 end_radius: 0.085 color: 0x6E6A48FF }
   parts { shape: SHAPE_LIMB bone: "Neck" to: "Head" start_radius: 0.085 end_radius: 0.075 color: 0x6E6A48FF }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { z: 0.04 } size { x: 0.1 y: 0.085 z: 0.13 } color: 0x6E6A48FF }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { y: -0.03 z: 0.1 } to: "Head" to_offset { y: -0.06 z: 0.2 } start_radius: 0.06 end_radius: 0.03 color: 0x4E4A32FF }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { x: 0.075 y: 0.03 z: 0.1 } size { x: 0.02 y: 0.02 z: 0.02 } color: 0x1A1A12FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "Hips" from_offset { y: -0.06 z: -0.1 } to: "TailTip" start_radius: 0.06 end_radius: 0.015 color: 0x6E6A48FF }
-  # The plates of the shell.
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: 0.41 z: 0.02 } size { x: 0.13 y: 0.05 z: 0.14 } color: 0x6B6440FF }
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: 0.38 z: 0.26 } size { x: 0.11 y: 0.05 z: 0.12 } color: 0x6B6440FF }
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: 0.38 z: -0.24 } size { x: 0.11 y: 0.05 z: 0.12 } color: 0x6B6440FF }
@@ -3154,12 +2976,10 @@ bodies {
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { x: 0.24 y: 0.3 z: -0.14 } size { x: 0.1 y: 0.05 z: 0.11 } color: 0x6B6440FF mirrored: true }
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { x: 0.34 y: 0.14 z: 0.3 } size { x: 0.09 y: 0.05 z: 0.1 } color: 0x6B6440FF mirrored: true }
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { x: 0.34 y: 0.14 z: -0.3 } size { x: 0.09 y: 0.05 z: 0.1 } color: 0x6B6440FF mirrored: true }
-  # Moss over the shell.
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: 0.38 z: -0.02 } size { x: 0.28 y: 0.08 z: 0.34 } color: 0x4E7A2EFF }
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { x: 0.22 y: 0.31 z: 0.2 } size { x: 0.14 y: 0.06 z: 0.16 } color: 0x7AA845FF mirrored: true }
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { x: 0.26 y: 0.28 z: -0.22 } size { x: 0.12 y: 0.06 z: 0.14 } color: 0x4E7A2EFF mirrored: true }
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: 0.34 z: -0.38 } size { x: 0.1 y: 0.05 z: 0.1 } color: 0x7AA845FF }
-  # A little tree in blossom on its back.
   parts { shape: SHAPE_LIMB bone: "Spine" from_offset { y: 0.4 z: -0.04 } to: "Spine" to_offset { x: 0.03 y: 0.92 z: -0.08 } start_radius: 0.05 end_radius: 0.03 color: 0x5A4128FF }
   parts { shape: SHAPE_LIMB bone: "Spine" from_offset { x: 0.02 y: 0.72 z: -0.06 } to: "Spine" to_offset { x: 0.2 y: 0.86 z: -0.02 } start_radius: 0.025 end_radius: 0.012 color: 0x5A4128FF }
   parts { shape: SHAPE_LIMB bone: "Spine" from_offset { x: 0.02 y: 0.66 z: -0.07 } to: "Spine" to_offset { x: -0.17 y: 0.8 z: -0.12 } start_radius: 0.022 end_radius: 0.01 color: 0x5A4128FF }
@@ -3174,9 +2994,6 @@ bodies {
 }
 # --8<-- [end:tortoise-body]
 # --8<-- [start:mantis-rig]
-# The skeleton of a mantis, its body long and raised at the front, on four
-# thin legs with their knees up and out, and a pair of scythes folded under
-# its head.
 rigs {
   name: "mantis"
   height: 1.5
@@ -3198,10 +3015,8 @@ rigs {
   joints { name: "LeftLeg2" parent: "Spine" at { x: 0.06 y: 0.62 z: -0.06 } mirrored: true }
   joints { name: "LeftKnee2" parent: "LeftLeg2" at { x: 0.3 y: 0.74 z: -0.24 } mirrored: true }
   joints { name: "LeftFoot2" parent: "LeftKnee2" at { x: 0.4 z: -0.44 } mirrored: true }
-  # The middle legs, then the hind legs, their knees up and out.
   legs { hip: "LeftLeg1" knee: "LeftKnee1" ankle: "LeftFoot1" mirrored: true bend { x: 1 y: 1 } }
   legs { hip: "LeftLeg2" knee: "LeftKnee2" ankle: "LeftFoot2" mirrored: true bend { x: 1 y: 1 } }
-  # It rocks from side to side as a leaf in the wind, its head tilting.
   idle {
     keys {
       at_ms: 0
@@ -3236,7 +3051,6 @@ rigs {
       turns { joint: HEAD }
     }
   }
-  # A stalk, each front foot down with the hind foot across from it.
   walk {
     speed: 0.45
     cycle_ms: 900
@@ -3264,7 +3078,6 @@ rigs {
       }
     }
   }
-  # The same, quicker, leaning in.
   run {
     speed: 1.4
     cycle_ms: 500
@@ -3289,7 +3102,6 @@ rigs {
       }
     }
   }
-  # Struck, it rears with its scythes up, then topples onto its side.
   death {
     keys { at_ms: 0 }
     keys {
@@ -3324,48 +3136,37 @@ rigs {
 }
 # --8<-- [end:mantis-rig]
 # --8<-- [start:mantis-body]
-# The mantis's body, leaf green, with wings folded over its back and
-# scythes whose edges shine.
 bodies {
   name: "mantis"
   rig: "mantis"
-  # Its body, the long neck and the belly behind.
   parts { shape: SHAPE_LIMB bone: "Spine" to: "Spine2" start_radius: 0.06 end_radius: 0.05 color: 0x5FA83AFF }
   parts { shape: SHAPE_LIMB bone: "Spine2" to: "Neck" start_radius: 0.05 end_radius: 0.04 color: 0x5FA83AFF }
   parts { shape: SHAPE_BALL bone: "Hips" size { x: 0.09 y: 0.08 z: 0.14 } color: 0x5FA83AFF }
   parts { shape: SHAPE_LIMB bone: "Hips" to: "Tail1" start_radius: 0.1 end_radius: 0.11 color: 0x5FA83AFF }
   parts { shape: SHAPE_LIMB bone: "Tail1" to: "Tail2" start_radius: 0.11 end_radius: 0.08 color: 0x5FA83AFF }
   parts { shape: SHAPE_LIMB bone: "Tail2" to: "TailTip" start_radius: 0.08 end_radius: 0.03 color: 0x3E7A28FF }
-  # Its four legs, long and thin.
   parts { shape: SHAPE_LIMB bone: "LeftLeg1" to: "LeftKnee1" start_radius: 0.022 end_radius: 0.016 color: 0x5FA83AFF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftKnee1" to: "LeftFoot1" start_radius: 0.016 end_radius: 0.008 color: 0x3E7A28FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftLeg2" to: "LeftKnee2" start_radius: 0.024 end_radius: 0.016 color: 0x5FA83AFF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftKnee2" to: "LeftFoot2" start_radius: 0.016 end_radius: 0.008 color: 0x3E7A28FF mirrored: true }
-  # The head, three-cornered, with its great eyes.
   parts { shape: SHAPE_LIMB bone: "Neck" to: "Head" start_radius: 0.035 end_radius: 0.03 color: 0x5FA83AFF }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { z: 0.01 } size { x: 0.08 y: 0.055 z: 0.05 } color: 0x5FA83AFF }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { y: -0.02 z: 0.03 } to: "Head" to_offset { y: -0.1 z: 0.06 } start_radius: 0.03 end_radius: 0.01 color: 0xB8E07AFF }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { x: 0.075 y: 0.02 z: 0.01 } size { x: 0.04 y: 0.048 z: 0.04 } color: 0xE8FF6AFF mirrored: true }
-  # The scythes, folded, spined along their blades.
   parts { shape: SHAPE_LIMB bone: "LeftScythe" to: "LeftScytheArm" start_radius: 0.034 end_radius: 0.03 color: 0x5FA83AFF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftScytheArm" to: "LeftScytheBlade" start_radius: 0.03 end_radius: 0.022 color: 0x5FA83AFF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftScytheBlade" to: "LeftScytheTip" start_radius: 0.02 end_radius: 0.005 color: 0x3E7A28FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftScytheArm" from_offset { x: -0.01 y: 0.07 } to: "LeftScytheArm" to_offset { x: -0.03 y: 0.1 z: -0.03 } start_radius: 0.01 end_radius: 0.003 color: 0x3E7A28FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftScytheArm" from_offset { x: -0.012 y: 0.14 } to: "LeftScytheArm" to_offset { x: -0.035 y: 0.17 z: -0.03 } start_radius: 0.01 end_radius: 0.003 color: 0x3E7A28FF mirrored: true }
-  # Wings folded over its back.
   parts { shape: SHAPE_LIMB bone: "Spine2" from_offset { x: 0.04 y: 0.06 z: -0.05 } to: "Tail2" to_offset { x: 0.04 y: 0.1 z: 0.02 } start_radius: 0.09 end_radius: 0.05 flatten: 0.25 color: 0x8DC85AFF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "Spine2" from_offset { x: 0.02 y: 0.08 z: -0.05 } to: "Tail2" to_offset { x: 0.02 y: 0.12 z: 0.06 } start_radius: 0.06 end_radius: 0.03 flatten: 0.2 color: 0xB8E07AFF mirrored: true }
-  # Its feelers.
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { x: 0.03 y: 0.05 z: 0.03 } to: "Head" to_offset { x: 0.16 y: 0.4 z: 0.18 } start_radius: 0.006 end_radius: 0.003 color: 0x3E7A28FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { x: 0.16 y: 0.4 z: 0.18 } to: "Head" to_offset { x: 0.28 y: 0.5 z: 0.05 } start_radius: 0.004 end_radius: 0.002 color: 0x3E7A28FF mirrored: true }
-  # Edges that shine along the scythes.
   parts { shape: SHAPE_LIMB bone: "LeftScytheBlade" from_offset { x: -0.012 y: -0.01 } to: "LeftScytheTip" to_offset { x: -0.012 y: -0.012 } start_radius: 0.01 end_radius: 0.003 color: 0xD8FFF0FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftScytheArm" from_offset { x: -0.02 y: 0.01 z: -0.01 } to: "LeftScytheBlade" to_offset { x: -0.02 y: -0.02 z: -0.01 } start_radius: 0.01 end_radius: 0.006 color: 0xD8FFF0FF mirrored: true }
 }
 # --8<-- [end:mantis-body]
 # --8<-- [start:mammoth-rig]
-# The skeleton of a mammoth, as tall as a house, on four legs like
-# pillars, with a hump, a trunk of five joints and a short tail.
 rigs {
   name: "mammoth"
   height: 3.3
@@ -3389,10 +3190,8 @@ rigs {
   joints { name: "LeftFrontLeg" parent: "LeftFrontUpLeg" at { x: 0.45 y: 1.2 z: -0.08 } mirrored: true }
   joints { name: "LeftFrontFoot" parent: "LeftFrontLeg" at { x: 0.45 y: 0.3 z: 0.3 } mirrored: true }
   joints { name: "LeftFrontPaw" parent: "LeftFrontFoot" at { x: 0.45 z: 0.38 } mirrored: true }
-  # The hind legs, then the front legs, whose elbows point back.
   legs { hip: "LeftHindUpLeg" knee: "LeftHindLeg" ankle: "LeftHindFoot" ball: "LeftHindPaw" mirrored: true }
   legs { hip: "LeftFrontUpLeg" knee: "LeftFrontLeg" ankle: "LeftFrontFoot" ball: "LeftFrontPaw" mirrored: true backward: true }
-  # Its trunk swings and curls, its head nodding, its tail swishing.
   idle {
     keys {
       at_ms: 0
@@ -3431,7 +3230,6 @@ rigs {
       turns { bone: "Tail1" }
     }
   }
-  # A slow walk, a foot down at a time, its trunk swaying.
   walk {
     speed: 0.7
     cycle_ms: 1400
@@ -3464,7 +3262,6 @@ rigs {
       }
     }
   }
-  # A charge, as fast as it goes, its trunk up.
   run {
     speed: 1.6
     cycle_ms: 900
@@ -3497,7 +3294,6 @@ rigs {
       }
     }
   }
-  # Struck, it raises its trunk to the sky, sinks and falls onto its side.
   death {
     keys { at_ms: 0 }
     keys {
@@ -3533,51 +3329,41 @@ rigs {
 }
 # --8<-- [end:mammoth-rig]
 # --8<-- [start:mammoth-body]
-# The mammoth's body, under long brown hair, with great curving tusks.
 bodies {
   name: "mammoth"
   rig: "mammoth"
-  # Its body, the hump over its shoulders and the rump.
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: 0.02 } size { x: 0.78 y: 0.72 z: 1.25 } color: 0x6A4426FF }
   parts { shape: SHAPE_BALL bone: "Spine2" from_offset { y: 0.12 } size { x: 0.7 y: 0.72 z: 0.6 } color: 0x6A4426FF }
   parts { shape: SHAPE_BALL bone: "Hips" from_offset { y: 0.02 z: 0.05 } size { x: 0.68 y: 0.66 z: 0.55 } color: 0x6A4426FF }
-  # The legs, as thick as trees, and the feet.
   parts { shape: SHAPE_LIMB bone: "LeftHindUpLeg" to: "LeftHindLeg" start_radius: 0.34 end_radius: 0.28 color: 0x6A4426FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftHindLeg" to: "LeftHindFoot" start_radius: 0.28 end_radius: 0.24 color: 0x6A4426FF mirrored: true }
   parts { shape: SHAPE_BALL bone: "LeftHindFoot" from_offset { y: -0.14 z: 0.04 } size { x: 0.26 y: 0.2 z: 0.28 } color: 0x3A302AFF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftFrontUpLeg" to: "LeftFrontLeg" start_radius: 0.36 end_radius: 0.3 color: 0x6A4426FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftFrontLeg" to: "LeftFrontFoot" start_radius: 0.3 end_radius: 0.25 color: 0x6A4426FF mirrored: true }
   parts { shape: SHAPE_BALL bone: "LeftFrontFoot" from_offset { y: -0.14 z: 0.04 } size { x: 0.27 y: 0.2 z: 0.29 } color: 0x3A302AFF mirrored: true }
-  # The head, domed, and its eyes.
   parts { shape: SHAPE_LIMB bone: "Spine2" from_offset { y: -0.1 z: 0.1 } to: "Head" start_radius: 0.55 end_radius: 0.45 color: 0x6A4426FF }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { z: 0.02 } size { x: 0.42 y: 0.5 z: 0.44 } color: 0x6A4426FF }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { y: 0.4 z: -0.06 } size { x: 0.32 y: 0.3 z: 0.3 } color: 0x4A2E1AFF }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { x: 0.33 y: 0.12 z: 0.2 } size { x: 0.04 y: 0.04 z: 0.04 } color: 0x1A120CFF mirrored: true }
-  # The trunk, to its tip.
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { y: -0.1 z: 0.25 } to: "Trunk1" start_radius: 0.28 end_radius: 0.2 color: 0x5A4A40FF }
   parts { shape: SHAPE_LIMB bone: "Trunk1" to: "Trunk2" start_radius: 0.2 end_radius: 0.16 color: 0x5A4A40FF }
   parts { shape: SHAPE_LIMB bone: "Trunk2" to: "Trunk3" start_radius: 0.16 end_radius: 0.13 color: 0x5A4A40FF }
   parts { shape: SHAPE_LIMB bone: "Trunk3" to: "Trunk4" start_radius: 0.13 end_radius: 0.1 color: 0x5A4A40FF }
   parts { shape: SHAPE_LIMB bone: "Trunk4" to: "TrunkTip" start_radius: 0.1 end_radius: 0.07 color: 0x5A4A40FF }
-  # The tusks, curving down, out and up.
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { x: 0.2 y: -0.35 z: 0.2 } to: "Head" to_offset { x: 0.45 y: -1 z: 0.8 } start_radius: 0.1 end_radius: 0.09 color: 0xEDE2C4FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { x: 0.45 y: -1 z: 0.8 } to: "Head" to_offset { x: 0.45 y: -0.9 z: 1.5 } start_radius: 0.09 end_radius: 0.07 color: 0xEDE2C4FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { x: 0.45 y: -0.9 z: 1.5 } to: "Head" to_offset { x: 0.18 y: -0.35 z: 1.8 } start_radius: 0.07 end_radius: 0.03 color: 0xEDE2C4FF mirrored: true }
-  # Long hair hanging from its flanks, its shoulders and its legs.
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: -0.55 } size { x: 0.8 y: 0.3 z: 1.1 } color: 0x4A2E1AFF }
   parts { shape: SHAPE_BALL bone: "Spine2" from_offset { y: -0.5 z: 0.1 } size { x: 0.66 y: 0.3 z: 0.45 } color: 0x4A2E1AFF }
   parts { shape: SHAPE_BALL bone: "LeftFrontUpLeg" from_offset { x: 0.02 y: -0.42 } size { x: 0.34 y: 0.38 z: 0.34 } color: 0x4A2E1AFF mirrored: true }
   parts { shape: SHAPE_BALL bone: "LeftHindUpLeg" from_offset { x: 0.02 y: -0.4 } size { x: 0.32 y: 0.34 z: 0.32 } color: 0x4A2E1AFF mirrored: true }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { y: -0.3 z: 0.12 } size { x: 0.26 y: 0.34 z: 0.18 } color: 0x4A2E1AFF }
-  # Its little ears and its tail.
   parts { shape: SHAPE_BALL bone: "Head" from_offset { x: 0.42 y: 0.1 z: -0.25 } size { x: 0.08 y: 0.2 z: 0.16 } color: 0x4A2E1AFF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "Hips" from_offset { y: 0.1 z: -0.3 } to: "TailTip" start_radius: 0.08 end_radius: 0.03 color: 0x4A2E1AFF }
   parts { shape: SHAPE_BALL bone: "TailTip" size { x: 0.08 y: 0.14 z: 0.08 } color: 0x4A2E1AFF }
 }
 # --8<-- [end:mammoth-body]
 # --8<-- [start:beetle-rig]
-# The skeleton of a beetle, low and broad on six legs with their knees up
-# and out, a horn rising from its head.
 rigs {
   name: "beetle"
   height: 0.9
@@ -3594,11 +3380,9 @@ rigs {
   joints { name: "LeftLeg3" parent: "Hips" at { x: 0.14 y: 0.4 z: -0.2 } mirrored: true }
   joints { name: "LeftKnee3" parent: "LeftLeg3" at { x: 0.42 y: 0.6 z: -0.35 } mirrored: true }
   joints { name: "LeftFoot3" parent: "LeftKnee3" at { x: 0.55 z: -0.52 } mirrored: true }
-  # The front, middle and hind legs, their knees up and out.
   legs { hip: "LeftLeg1" knee: "LeftKnee1" ankle: "LeftFoot1" mirrored: true bend { x: 1 y: 1.5 } }
   legs { hip: "LeftLeg2" knee: "LeftKnee2" ankle: "LeftFoot2" mirrored: true bend { x: 1 y: 1.5 } }
   legs { hip: "LeftLeg3" knee: "LeftKnee3" ankle: "LeftFoot3" mirrored: true bend { x: 1 y: 1.5 } }
-  # It raises its horn and turns it about, its back rising.
   idle {
     keys {
       at_ms: 0
@@ -3623,8 +3407,6 @@ rigs {
       turns { bone: "Hips" }
     }
   }
-  # A tripod walk, the front and hind legs of one side down with the middle
-  # leg of the other, then the other three.
   walk {
     speed: 0.45
     cycle_ms: 700
@@ -3649,7 +3431,6 @@ rigs {
       }
     }
   }
-  # The same, quicker, its horn down.
   run {
     speed: 1.4
     cycle_ms: 420
@@ -3674,7 +3455,6 @@ rigs {
       }
     }
   }
-  # Struck, it rears, then flips onto its back, its legs curled in.
   death {
     keys { at_ms: 0 }
     keys {
@@ -3710,44 +3490,33 @@ rigs {
 }
 # --8<-- [end:beetle-rig]
 # --8<-- [start:beetle-body]
-# The beetle's body, a shell of black stone cracked with lava, with a
-# great horn.
 bodies {
   name: "beetle"
   rig: "beetle"
-  # Its body, the plate over its front and its belly.
   parts { shape: SHAPE_BALL bone: "Spine2" from_offset { y: 0.02 } size { x: 0.2 y: 0.13 z: 0.16 } color: 0x241210FF }
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: -0.06 z: -0.08 } size { x: 0.26 y: 0.12 z: 0.4 } color: 0x3A1E18FF }
-  # Its six legs, jointed.
   parts { shape: SHAPE_LIMB bone: "LeftLeg1" to: "LeftKnee1" start_radius: 0.03 end_radius: 0.024 color: 0x1A0E0CFF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftKnee1" to: "LeftFoot1" start_radius: 0.024 end_radius: 0.01 color: 0x1A0E0CFF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftLeg2" to: "LeftKnee2" start_radius: 0.032 end_radius: 0.025 color: 0x1A0E0CFF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftKnee2" to: "LeftFoot2" start_radius: 0.025 end_radius: 0.01 color: 0x1A0E0CFF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftLeg3" to: "LeftKnee3" start_radius: 0.032 end_radius: 0.025 color: 0x1A0E0CFF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftKnee3" to: "LeftFoot3" start_radius: 0.025 end_radius: 0.01 color: 0x1A0E0CFF mirrored: true }
-  # The wing cases over its back.
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { x: 0.1 y: 0.06 z: -0.1 } size { x: 0.15 y: 0.17 z: 0.44 } color: 0x241210FF mirrored: true }
-  # The head and its horn.
   parts { shape: SHAPE_BALL bone: "Head" from_offset { z: 0.02 } size { x: 0.12 y: 0.08 z: 0.1 } color: 0x241210FF }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { y: 0.04 z: 0.06 } to: "Head" to_offset { y: 0.34 z: 0.24 } start_radius: 0.06 end_radius: 0.03 color: 0x3A1E18FF }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { y: 0.34 z: 0.24 } to: "Head" to_offset { y: 0.48 z: 0.1 } start_radius: 0.03 end_radius: 0.008 color: 0x3A1E18FF }
-  # Two horns more on its front plate, and its jaws.
   parts { shape: SHAPE_LIMB bone: "Spine2" from_offset { x: 0.08 y: 0.1 z: 0.06 } to: "Spine2" to_offset { x: 0.12 y: 0.28 z: 0.2 } start_radius: 0.035 end_radius: 0.008 color: 0x3A1E18FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { x: 0.05 y: -0.04 z: 0.1 } to: "Head" to_offset { x: 0.02 y: -0.06 z: 0.2 } start_radius: 0.02 end_radius: 0.006 color: 0x1A0E0CFF mirrored: true }
-  # Lava along the seam of its wing cases and in their cracks.
   parts { shape: SHAPE_LIMB bone: "Spine" from_offset { y: 0.22 z: 0.3 } to: "Spine" to_offset { y: 0.2 z: -0.5 } start_radius: 0.018 end_radius: 0.012 color: 0xFF6A1AFF }
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { x: 0.12 y: 0.2 z: 0.1 } size { x: 0.04 y: 0.018 z: 0.08 } color: 0xFFB347FF mirrored: true }
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { x: 0.18 y: 0.14 z: -0.22 } size { x: 0.035 y: 0.016 z: 0.07 } color: 0xFF6A1AFF mirrored: true }
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { x: 0.08 y: 0.21 z: -0.3 } size { x: 0.03 y: 0.014 z: 0.05 } color: 0xFFB347FF mirrored: true }
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: -0.15 z: -0.08 } size { x: 0.22 y: 0.04 z: 0.34 } color: 0xFF6A1AFF }
-  # Its eyes and its feelers.
   parts { shape: SHAPE_BALL bone: "Head" from_offset { x: 0.08 y: 0.03 z: 0.07 } size { x: 0.022 y: 0.022 z: 0.022 } color: 0xFFE08AFF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { x: 0.07 y: 0.03 z: 0.08 } to: "Head" to_offset { x: 0.22 y: 0.2 z: 0.3 } start_radius: 0.007 end_radius: 0.003 color: 0x1A0E0CFF mirrored: true }
 }
 # --8<-- [end:beetle-body]
 # --8<-- [start:drake-rig]
-# The skeleton of a drake, a dragon the size of a horse, on four legs, with
-# a long neck and tail, a jaw that opens, and wings folded along its sides.
 rigs {
   name: "drake"
   height: 1.5
@@ -3776,11 +3545,8 @@ rigs {
   joints { name: "LeftFrontFoot" parent: "LeftFrontLeg" at { x: 0.22 y: 0.28 z: 0.28 } mirrored: true }
   joints { name: "LeftFrontPaw" parent: "LeftFrontFoot" at { x: 0.22 y: 0.05 z: 0.3 } mirrored: true }
   joints { name: "LeftFrontToe" parent: "LeftFrontPaw" at { x: 0.22 z: 0.4 } mirrored: true }
-  # The hind legs, then the front legs, whose elbows point back.
   legs { hip: "LeftHindUpLeg" knee: "LeftHindLeg" ankle: "LeftHindFoot" ball: "LeftHindPaw" tip: "LeftHindToe" mirrored: true }
   legs { hip: "LeftFrontUpLeg" knee: "LeftFrontLeg" ankle: "LeftFrontFoot" ball: "LeftFrontPaw" tip: "LeftFrontToe" mirrored: true backward: true }
-  # It spreads its wings and beats them, roaring, then folds them and looks
-  # about.
   idle {
     keys {
       at_ms: 0
@@ -3834,7 +3600,6 @@ rigs {
       turns { bone: "Tail2" }
     }
   }
-  # A prowl, a foot down at a time, its tail swinging.
   walk {
     speed: 0.55
     cycle_ms: 900
@@ -3873,7 +3638,6 @@ rigs {
       }
     }
   }
-  # A gallop, its wings half out.
   run {
     speed: 1.8
     cycle_ms: 540
@@ -3908,7 +3672,6 @@ rigs {
       }
     }
   }
-  # Struck, it rears with its wings wide, then falls onto its side.
   death {
     keys { at_ms: 0 }
     keys {
@@ -3942,19 +3705,15 @@ rigs {
 }
 # --8<-- [end:drake-rig]
 # --8<-- [start:drake-body]
-# The drake's body, scaled in dark red, with a fire inside that glows
-# through its throat and belly.
 bodies {
   name: "drake"
   rig: "drake"
-  # Its body, its neck and its belly.
   parts { shape: SHAPE_BALL bone: "Spine" size { x: 0.25 y: 0.26 z: 0.5 } color: 0x5A1E18FF }
   parts { shape: SHAPE_BALL bone: "Spine2" from_offset { z: 0.02 } size { x: 0.24 y: 0.26 z: 0.2 } color: 0x5A1E18FF }
   parts { shape: SHAPE_BALL bone: "Hips" from_offset { z: -0.02 } size { x: 0.22 y: 0.22 z: 0.2 } color: 0x5A1E18FF }
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: -0.14 z: 0.02 } size { x: 0.18 y: 0.14 z: 0.45 } color: 0xB8742EFF }
   parts { shape: SHAPE_LIMB bone: "Spine2" from_offset { y: 0.02 z: 0.02 } to: "Neck" start_radius: 0.14 end_radius: 0.1 color: 0x5A1E18FF }
   parts { shape: SHAPE_LIMB bone: "Neck" to: "Head" start_radius: 0.1 end_radius: 0.08 color: 0x5A1E18FF }
-  # The legs, clawed.
   parts { shape: SHAPE_LIMB bone: "LeftHindUpLeg" to: "LeftHindLeg" start_radius: 0.1 end_radius: 0.07 color: 0x5A1E18FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftHindLeg" to: "LeftHindFoot" start_radius: 0.065 end_radius: 0.045 color: 0x5A1E18FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftHindFoot" to: "LeftHindPaw" start_radius: 0.045 end_radius: 0.04 color: 0x3A1210FF mirrored: true }
@@ -3963,26 +3722,22 @@ bodies {
   parts { shape: SHAPE_LIMB bone: "LeftFrontLeg" to: "LeftFrontFoot" start_radius: 0.06 end_radius: 0.045 color: 0x5A1E18FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftFrontFoot" to: "LeftFrontPaw" start_radius: 0.045 end_radius: 0.04 color: 0x3A1210FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftFrontPaw" to: "LeftFrontToe" start_radius: 0.045 end_radius: 0.012 color: 0x1E1614FF mirrored: true }
-  # The head, its jaw, and the horns swept back.
   parts { shape: SHAPE_BALL bone: "Head" from_offset { y: 0.01 } size { x: 0.1 y: 0.09 z: 0.13 } color: 0x5A1E18FF }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { z: 0.06 } to: "Head" to_offset { y: -0.01 z: 0.26 } start_radius: 0.08 end_radius: 0.05 color: 0x5A1E18FF }
   parts { shape: SHAPE_LIMB bone: "Jaw" from_offset { y: -0.02 z: 0.02 } to: "Jaw" to_offset { y: -0.03 z: 0.24 } start_radius: 0.06 end_radius: 0.035 color: 0x3A1210FF }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { x: 0.06 y: 0.08 z: -0.04 } to: "Head" to_offset { x: 0.14 y: 0.18 z: -0.28 } start_radius: 0.035 end_radius: 0.02 color: 0x1E1614FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { x: 0.14 y: 0.18 z: -0.28 } to: "Head" to_offset { x: 0.16 y: 0.3 z: -0.42 } start_radius: 0.02 end_radius: 0.005 color: 0x1E1614FF mirrored: true }
-  # The tail, long, to a blade at its end.
   parts { shape: SHAPE_LIMB bone: "Hips" to: "Tail1" start_radius: 0.14 end_radius: 0.11 color: 0x5A1E18FF }
   parts { shape: SHAPE_LIMB bone: "Tail1" to: "Tail2" start_radius: 0.11 end_radius: 0.085 color: 0x5A1E18FF }
   parts { shape: SHAPE_LIMB bone: "Tail2" to: "Tail3" start_radius: 0.085 end_radius: 0.065 color: 0x5A1E18FF }
   parts { shape: SHAPE_LIMB bone: "Tail3" to: "Tail4" start_radius: 0.065 end_radius: 0.045 color: 0x5A1E18FF }
   parts { shape: SHAPE_LIMB bone: "Tail4" to: "TailTip" start_radius: 0.045 end_radius: 0.02 color: 0x5A1E18FF }
   parts { shape: SHAPE_LIMB bone: "TailTip" to: "TailTip" to_offset { y: 0.06 z: -0.16 } start_radius: 0.03 end_radius: 0.005 flatten: 0.3 color: 0x1E1614FF }
-  # The wings, folded along its sides.
   parts { shape: SHAPE_LIMB bone: "LeftWing" to: "LeftWingArm" start_radius: 0.04 end_radius: 0.035 color: 0x3A1210FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftWingArm" to: "LeftWingHand" start_radius: 0.035 end_radius: 0.025 color: 0x3A1210FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftWingHand" to: "LeftWingTip" start_radius: 0.025 end_radius: 0.008 color: 0x3A1210FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftWingArm" from_offset { x: -0.03 y: -0.08 z: -0.05 } to: "LeftWingTip" to_offset { x: -0.02 y: 0.1 z: 0.1 } start_radius: 0.16 end_radius: 0.05 flatten: 0.12 color: 0x7A2A20FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftWingHand" from_offset { x: -0.02 y: -0.04 z: 0.05 } to: "LeftWing" to_offset { y: -0.04 z: -0.1 } start_radius: 0.14 end_radius: 0.06 flatten: 0.12 color: 0x7A2A20FF mirrored: true }
-  # Spines along its back and tail.
   parts { shape: SHAPE_LIMB bone: "Spine2" from_offset { y: 0.24 z: 0.05 } to: "Spine2" to_offset { y: 0.4 z: -0.05 } start_radius: 0.03 end_radius: 0.005 color: 0x1E1614FF }
   parts { shape: SHAPE_LIMB bone: "Spine" from_offset { y: 0.25 z: 0.15 } to: "Spine" to_offset { y: 0.42 z: 0.04 } start_radius: 0.03 end_radius: 0.005 color: 0x1E1614FF }
   parts { shape: SHAPE_LIMB bone: "Spine" from_offset { y: 0.25 z: -0.15 } to: "Spine" to_offset { y: 0.4 z: -0.26 } start_radius: 0.03 end_radius: 0.005 color: 0x1E1614FF }
@@ -3990,7 +3745,6 @@ bodies {
   parts { shape: SHAPE_LIMB bone: "Tail1" from_offset { y: 0.1 z: -0.1 } to: "Tail1" to_offset { y: 0.22 z: -0.2 } start_radius: 0.024 end_radius: 0.004 color: 0x1E1614FF }
   parts { shape: SHAPE_LIMB bone: "Tail2" from_offset { y: 0.08 z: -0.12 } to: "Tail2" to_offset { y: 0.18 z: -0.22 } start_radius: 0.02 end_radius: 0.004 color: 0x1E1614FF }
   parts { shape: SHAPE_LIMB bone: "Neck" from_offset { y: 0.08 z: -0.06 } to: "Neck" to_offset { y: 0.2 z: -0.14 } start_radius: 0.022 end_radius: 0.004 color: 0x1E1614FF }
-  # The fire inside it, through its throat, its belly and its eyes.
   parts { shape: SHAPE_LIMB bone: "Spine2" from_offset { y: -0.06 z: 0.08 } to: "Head" to_offset { y: -0.06 z: 0.04 } start_radius: 0.06 end_radius: 0.04 color: 0xFF7A1EFF }
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: -0.24 z: 0.04 } size { x: 0.12 y: 0.06 z: 0.3 } color: 0xFF7A1EFF }
   parts { shape: SHAPE_BALL bone: "Jaw" from_offset { y: 0.02 z: 0.14 } size { x: 0.04 y: 0.02 z: 0.12 } color: 0xFF7A1EFF }
@@ -3998,8 +3752,6 @@ bodies {
 }
 # --8<-- [end:drake-body]
 # --8<-- [start:raptor-rig]
-# The skeleton of a raptor, on two legs whose heels stand high, its body
-# level between its head and a long stiff tail, with small clawed arms.
 rigs {
   name: "raptor"
   height: 1.4
@@ -4021,9 +3773,7 @@ rigs {
   joints { name: "LeftHeel" parent: "LeftShin" at { x: 0.14 y: 0.25 z: -0.1 } mirrored: true }
   joints { name: "LeftBall" parent: "LeftHeel" at { x: 0.14 y: 0.03 z: 0.06 } mirrored: true }
   joints { name: "LeftToe" parent: "LeftBall" at { x: 0.14 z: 0.2 } mirrored: true }
-  # The legs, whose heels stand high.
   legs { hip: "LeftThigh" knee: "LeftShin" ankle: "LeftHeel" ball: "LeftBall" tip: "LeftToe" mirrored: true }
-  # Its head snaps from side to side as a bird's, and it hisses.
   idle {
     keys {
       at_ms: 0
@@ -4063,7 +3813,6 @@ rigs {
       turns { bone: "Tail2" }
     }
   }
-  # A stride, its head bobbing.
   walk {
     speed: 0.8
     cycle_ms: 800
@@ -4093,7 +3842,6 @@ rigs {
       }
     }
   }
-  # A sprint, leaning in, its tail straight out behind it.
   run {
     speed: 3
     cycle_ms: 520
@@ -4126,7 +3874,6 @@ rigs {
       }
     }
   }
-  # Struck, it shrieks and falls onto its side.
   death {
     keys { at_ms: 0 }
     keys {
@@ -4158,23 +3905,18 @@ rigs {
 }
 # --8<-- [end:raptor-rig]
 # --8<-- [start:raptor-body]
-# The raptor's body, ash grey with dark stripes, a crest of red feathers
-# and a fan of them at its tail.
 bodies {
   name: "raptor"
   rig: "raptor"
-  # Its body.
   parts { shape: SHAPE_BALL bone: "Spine" size { x: 0.15 y: 0.19 z: 0.36 } color: 0x6B5A48FF }
   parts { shape: SHAPE_BALL bone: "Hips" size { x: 0.14 y: 0.16 z: 0.16 } color: 0x6B5A48FF }
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: -0.1 z: 0.04 } size { x: 0.11 y: 0.1 z: 0.28 } color: 0xA8987AFF }
-  # The legs, to their heels and three toes.
   parts { shape: SHAPE_LIMB bone: "LeftThigh" to: "LeftShin" start_radius: 0.09 end_radius: 0.05 color: 0x6B5A48FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftShin" to: "LeftHeel" start_radius: 0.045 end_radius: 0.03 color: 0x6B5A48FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftHeel" to: "LeftBall" start_radius: 0.03 end_radius: 0.025 color: 0x3A2E24FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftBall" to: "LeftToe" start_radius: 0.02 end_radius: 0.006 color: 0x1E1814FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftBall" to: "LeftBall" to_offset { x: 0.05 y: -0.01 z: 0.11 } start_radius: 0.016 end_radius: 0.005 color: 0x1E1814FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftBall" to: "LeftBall" to_offset { x: -0.05 y: -0.01 z: 0.11 } start_radius: 0.016 end_radius: 0.005 color: 0x1E1814FF mirrored: true }
-  # The neck, the head and its jaw full of teeth.
   parts { shape: SHAPE_LIMB bone: "Spine2" to: "Neck" start_radius: 0.09 end_radius: 0.06 color: 0x6B5A48FF }
   parts { shape: SHAPE_LIMB bone: "Neck" to: "Head" start_radius: 0.06 end_radius: 0.05 color: 0x6B5A48FF }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { y: 0.01 } size { x: 0.06 y: 0.065 z: 0.08 } color: 0x6B5A48FF }
@@ -4183,23 +3925,19 @@ bodies {
   parts { shape: SHAPE_LIMB bone: "Jaw" from_offset { x: 0.025 z: 0.12 } to: "Jaw" to_offset { x: 0.025 y: 0.025 z: 0.14 } start_radius: 0.005 end_radius: 0.002 color: 0xF4ECD8FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "Jaw" from_offset { x: 0.022 z: 0.18 } to: "Jaw" to_offset { x: 0.022 y: 0.024 z: 0.2 } start_radius: 0.005 end_radius: 0.002 color: 0xF4ECD8FF mirrored: true }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { x: 0.05 y: 0.03 z: 0.05 } size { x: 0.016 y: 0.016 z: 0.016 } color: 0x1E1814FF mirrored: true }
-  # The tail, long and stiff.
   parts { shape: SHAPE_LIMB bone: "Hips" to: "Tail1" start_radius: 0.12 end_radius: 0.08 color: 0x6B5A48FF }
   parts { shape: SHAPE_LIMB bone: "Tail1" to: "Tail2" start_radius: 0.08 end_radius: 0.055 color: 0x6B5A48FF }
   parts { shape: SHAPE_LIMB bone: "Tail2" to: "Tail3" start_radius: 0.055 end_radius: 0.035 color: 0x6B5A48FF }
   parts { shape: SHAPE_LIMB bone: "Tail3" to: "TailTip" start_radius: 0.035 end_radius: 0.012 color: 0x6B5A48FF }
-  # The arms, and the sickle claw on each foot.
   parts { shape: SHAPE_LIMB bone: "LeftClawArm" to: "LeftClawHand" start_radius: 0.03 end_radius: 0.02 color: 0x6B5A48FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftClawHand" to: "LeftClawTip" start_radius: 0.018 end_radius: 0.004 color: 0x1E1814FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftBall" from_offset { x: -0.02 y: 0.03 z: -0.02 } to: "LeftBall" to_offset { x: -0.03 y: 0.12 z: 0.06 } start_radius: 0.02 end_radius: 0.004 color: 0x1E1814FF mirrored: true }
-  # Stripes across its back and tail.
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: 0.07 z: 0.2 } size { x: 0.155 y: 0.04 z: 0.03 } color: 0x3A2E24FF }
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: 0.08 z: 0.06 } size { x: 0.16 y: 0.04 z: 0.03 } color: 0x3A2E24FF }
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: 0.07 z: -0.1 } size { x: 0.155 y: 0.04 z: 0.03 } color: 0x3A2E24FF }
   parts { shape: SHAPE_BALL bone: "Hips" from_offset { y: 0.07 z: -0.06 } size { x: 0.14 y: 0.04 z: 0.03 } color: 0x3A2E24FF }
   parts { shape: SHAPE_BALL bone: "Tail1" from_offset { y: 0.04 z: -0.12 } size { x: 0.08 y: 0.04 z: 0.03 } color: 0x3A2E24FF }
   parts { shape: SHAPE_BALL bone: "Tail2" from_offset { y: 0.03 z: -0.15 } size { x: 0.055 y: 0.03 z: 0.03 } color: 0x3A2E24FF }
-  # A crest of feathers, more on its arms, and a fan at its tail.
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { y: 0.06 z: -0.02 } to: "Head" to_offset { y: 0.2 z: -0.16 } start_radius: 0.03 end_radius: 0.006 color: 0xE0482AFF }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { y: 0.05 z: -0.06 } to: "Head" to_offset { y: 0.14 z: -0.22 } start_radius: 0.025 end_radius: 0.005 color: 0xFF9A3AFF }
   parts { shape: SHAPE_LIMB bone: "Neck" from_offset { y: 0.06 z: -0.02 } to: "Neck" to_offset { y: 0.14 z: -0.16 } start_radius: 0.025 end_radius: 0.005 color: 0xE0482AFF }
@@ -4209,8 +3947,6 @@ bodies {
 }
 # --8<-- [end:raptor-body]
 # --8<-- [start:grave-spider-rig]
-# The skeleton of a spider, its body slung low between eight long legs
-# whose knees rise high above it, with fangs under its eyes.
 rigs {
   name: "grave-spider"
   height: 0.9
@@ -4234,13 +3970,10 @@ rigs {
   joints { name: "LeftLeg4" parent: "Spine" at { x: 0.07 y: 0.5 z: -0.06 } mirrored: true }
   joints { name: "LeftKnee4" parent: "LeftLeg4" at { x: 0.4 y: 0.9 z: -0.4 } mirrored: true }
   joints { name: "LeftFoot4" parent: "LeftKnee4" at { x: 0.8 z: -0.76 } mirrored: true }
-  # Four legs and their twins on the right, from the front, their knees up.
   legs { hip: "LeftLeg1" knee: "LeftKnee1" ankle: "LeftFoot1" mirrored: true bend { x: 1 y: 2 } }
   legs { hip: "LeftLeg2" knee: "LeftKnee2" ankle: "LeftFoot2" mirrored: true bend { x: 1 y: 2 } }
   legs { hip: "LeftLeg3" knee: "LeftKnee3" ankle: "LeftFoot3" mirrored: true bend { x: 1 y: 2 } }
   legs { hip: "LeftLeg4" knee: "LeftKnee4" ankle: "LeftFoot4" mirrored: true bend { x: 1 y: 2 } }
-  # It tastes the air with a front leg, its fangs working, its belly
-  # throbbing.
   idle {
     keys {
       at_ms: 0
@@ -4278,8 +4011,6 @@ rigs {
       turns { bone: "RightFang" }
     }
   }
-  # Four legs down at a time, the first and third of one side with the
-  # second and fourth of the other.
   walk {
     speed: 0.6
     cycle_ms: 700
@@ -4304,7 +4035,6 @@ rigs {
       }
     }
   }
-  # The same, quicker, its belly low.
   run {
     speed: 2.2
     cycle_ms: 400
@@ -4329,7 +4059,6 @@ rigs {
       }
     }
   }
-  # Struck, it rears, then flips onto its back with its legs curled in.
   death {
     keys { at_ms: 0 }
     keys {
@@ -4371,15 +4100,11 @@ rigs {
 }
 # --8<-- [end:grave-spider-rig]
 # --8<-- [start:grave-spider-body]
-# The grave spider's body, black and furred, with a skull on its back that
-# glows as its eyes do.
 bodies {
   name: "grave-spider"
   rig: "grave-spider"
-  # Its front body.
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: 0.02 z: 0.04 } size { x: 0.17 y: 0.1 z: 0.2 } color: 0x16121AFF }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { y: 0.02 } size { x: 0.1 y: 0.08 z: 0.08 } color: 0x221C28FF }
-  # Its eight legs, long and jointed.
   parts { shape: SHAPE_LIMB bone: "LeftLeg1" to: "LeftKnee1" start_radius: 0.032 end_radius: 0.026 color: 0x16121AFF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftKnee1" to: "LeftFoot1" start_radius: 0.026 end_radius: 0.008 color: 0x16121AFF mirrored: true }
   parts { shape: SHAPE_BALL bone: "LeftKnee1" size { x: 0.032 y: 0.032 z: 0.032 } color: 0x221C28FF mirrored: true }
@@ -4392,22 +4117,17 @@ bodies {
   parts { shape: SHAPE_LIMB bone: "LeftLeg4" to: "LeftKnee4" start_radius: 0.032 end_radius: 0.026 color: 0x16121AFF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftKnee4" to: "LeftFoot4" start_radius: 0.026 end_radius: 0.008 color: 0x16121AFF mirrored: true }
   parts { shape: SHAPE_BALL bone: "LeftKnee4" size { x: 0.032 y: 0.032 z: 0.032 } color: 0x221C28FF mirrored: true }
-  # The belly, round and heavy, behind.
   parts { shape: SHAPE_LIMB bone: "Hips" from_offset { z: 0.04 } to: "Tail1" start_radius: 0.05 end_radius: 0.1 color: 0x221C28FF }
   parts { shape: SHAPE_BALL bone: "Tail1" from_offset { y: 0.02 z: -0.06 } size { x: 0.27 y: 0.24 z: 0.33 } color: 0x16121AFF }
-  # Its fangs, and the feelers beside them.
   parts { shape: SHAPE_LIMB bone: "LeftFang" to: "LeftFangTip" start_radius: 0.03 end_radius: 0.006 color: 0x221C28FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { x: 0.06 y: -0.02 z: 0.06 } to: "Head" to_offset { x: 0.1 y: -0.1 z: 0.18 } start_radius: 0.016 end_radius: 0.01 color: 0x221C28FF mirrored: true }
-  # Eight eyes, glowing.
   parts { shape: SHAPE_BALL bone: "Head" from_offset { x: 0.03 y: 0.07 z: 0.07 } size { x: 0.022 y: 0.022 z: 0.022 } color: 0x7CFF6AFF mirrored: true }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { x: 0.065 y: 0.06 z: 0.05 } size { x: 0.018 y: 0.018 z: 0.018 } color: 0x7CFF6AFF mirrored: true }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { x: 0.02 y: 0.09 z: 0.04 } size { x: 0.014 y: 0.014 z: 0.014 } color: 0x7CFF6AFF mirrored: true }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { x: 0.06 y: 0.085 z: 0.02 } size { x: 0.012 y: 0.012 z: 0.012 } color: 0x7CFF6AFF mirrored: true }
-  # A skull on its back.
   parts { shape: SHAPE_BALL bone: "Tail1" from_offset { y: 0.25 z: -0.02 } size { x: 0.1 y: 0.03 z: 0.1 } color: 0x9CFF8AFF }
   parts { shape: SHAPE_BALL bone: "Tail1" from_offset { y: 0.22 z: -0.13 } size { x: 0.07 y: 0.03 z: 0.05 } color: 0x9CFF8AFF }
   parts { shape: SHAPE_BALL bone: "Tail1" from_offset { x: 0.04 y: 0.27 } size { x: 0.025 y: 0.02 z: 0.025 } color: 0x16121AFF mirrored: true }
-  # Pale bands and hair on its legs.
   parts { shape: SHAPE_BALL bone: "LeftKnee1" from_offset { x: 0.055 y: -0.18 z: 0.01 } size { x: 0.03 y: 0.03 z: 0.03 } color: 0x8A8070FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftLeg1" from_offset { y: 0.01 } to: "LeftKnee1" to_offset { y: 0.01 } start_radius: 0.045 end_radius: 0.035 flatten: 0.6 color: 0x2C2430FF mirrored: true }
   parts { shape: SHAPE_BALL bone: "LeftKnee2" from_offset { x: 0.07 y: -0.18 z: 0.01 } size { x: 0.03 y: 0.03 z: 0.03 } color: 0x8A8070FF mirrored: true }
@@ -4419,8 +4139,6 @@ bodies {
 }
 # --8<-- [end:grave-spider-body]
 # --8<-- [start:centipede-rig]
-# The skeleton of a centipede, nine joints from its head to its tail, each
-# with a pair of legs, their knees up and out.
 rigs {
   name: "centipede"
   height: 0.45
@@ -4461,7 +4179,6 @@ rigs {
   joints { name: "LeftLeg9" parent: "Tail4" at { x: 0.1 y: 0.28 z: -1.2 } mirrored: true }
   joints { name: "LeftKnee9" parent: "LeftLeg9" at { x: 0.3 y: 0.46 z: -1.18 } mirrored: true }
   joints { name: "LeftFoot9" parent: "LeftKnee9" at { x: 0.42 z: -1.14 } mirrored: true }
-  # Nine legs and their twins on the right, from the head.
   legs { hip: "LeftLeg1" knee: "LeftKnee1" ankle: "LeftFoot1" mirrored: true bend { x: 1 y: 1.5 } }
   legs { hip: "LeftLeg2" knee: "LeftKnee2" ankle: "LeftFoot2" mirrored: true bend { x: 1 y: 1.5 } }
   legs { hip: "LeftLeg3" knee: "LeftKnee3" ankle: "LeftFoot3" mirrored: true bend { x: 1 y: 1.5 } }
@@ -4471,7 +4188,6 @@ rigs {
   legs { hip: "LeftLeg7" knee: "LeftKnee7" ankle: "LeftFoot7" mirrored: true bend { x: 1 y: 1.5 } }
   legs { hip: "LeftLeg8" knee: "LeftKnee8" ankle: "LeftFoot8" mirrored: true bend { x: 1 y: 1.5 } }
   legs { hip: "LeftLeg9" knee: "LeftKnee9" ankle: "LeftFoot9" mirrored: true bend { x: 1 y: 1.5 } }
-  # Its head lifts and turns about, its body rippling.
   idle {
     keys {
       at_ms: 0
@@ -4522,8 +4238,6 @@ rigs {
       turns { bone: "Tail4" }
     }
   }
-  # Waves of steps from its tail to its head, the two sides half a cycle
-  # apart, while its body ripples from side to side.
   walk {
     speed: 0.5
     cycle_ms: 800
@@ -4569,7 +4283,6 @@ rigs {
       }
     }
   }
-  # The same, quicker.
   run {
     speed: 1.6
     cycle_ms: 450
@@ -4615,7 +4328,6 @@ rigs {
       }
     }
   }
-  # Struck, it writhes and rolls onto its back, its legs curled in.
   death {
     keys { at_ms: 0 }
     keys {
@@ -4699,16 +4411,12 @@ rigs {
 }
 # --8<-- [end:centipede-rig]
 # --8<-- [start:centipede-body]
-# The centipede's body, dark violet plates on legs the colour of bone, with
-# a light between its plates.
 bodies {
   name: "centipede"
   rig: "centipede"
-  # Its back, from its head to its tail.
   parts { shape: SHAPE_LIMB bone: "Head" to: "Neck" start_radius: 0.05 end_radius: 0.05 color: 0x2A1F2AFF }
   parts { shape: SHAPE_LIMB bone: "Neck" to: "Hips" start_radius: 0.05 end_radius: 0.05 color: 0x2A1F2AFF }
   parts { shape: SHAPE_LIMB bone: "Hips" to: "Tail4" start_radius: 0.05 end_radius: 0.04 color: 0x2A1F2AFF }
-  # Its legs, a pair on each joint.
   parts { shape: SHAPE_LIMB bone: "LeftLeg1" to: "LeftKnee1" start_radius: 0.022 end_radius: 0.018 color: 0xD8CDB8FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftKnee1" to: "LeftFoot1" start_radius: 0.018 end_radius: 0.006 color: 0xD8CDB8FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftLeg2" to: "LeftKnee2" start_radius: 0.022 end_radius: 0.018 color: 0xD8CDB8FF mirrored: true }
@@ -4727,7 +4435,6 @@ bodies {
   parts { shape: SHAPE_LIMB bone: "LeftKnee8" to: "LeftFoot8" start_radius: 0.018 end_radius: 0.006 color: 0xD8CDB8FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftLeg9" to: "LeftKnee9" start_radius: 0.022 end_radius: 0.018 color: 0xD8CDB8FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftKnee9" to: "LeftFoot9" start_radius: 0.018 end_radius: 0.006 color: 0xD8CDB8FF mirrored: true }
-  # The plates over each joint.
   parts { shape: SHAPE_BALL bone: "Neck" from_offset { y: 0.02 } size { x: 0.15 y: 0.08 z: 0.16 } color: 0x3E2E40FF }
   parts { shape: SHAPE_BALL bone: "Spine2" from_offset { y: 0.02 } size { x: 0.15 y: 0.08 z: 0.16 } color: 0x2A1F2AFF }
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: 0.02 } size { x: 0.15 y: 0.08 z: 0.16 } color: 0x3E2E40FF }
@@ -4736,15 +4443,12 @@ bodies {
   parts { shape: SHAPE_BALL bone: "Tail2" from_offset { y: 0.02 } size { x: 0.15 y: 0.08 z: 0.16 } color: 0x2A1F2AFF }
   parts { shape: SHAPE_BALL bone: "Tail3" from_offset { y: 0.02 } size { x: 0.15 y: 0.08 z: 0.16 } color: 0x3E2E40FF }
   parts { shape: SHAPE_BALL bone: "Tail4" from_offset { y: 0.02 } size { x: 0.15 y: 0.08 z: 0.16 } color: 0x2A1F2AFF }
-  # The head and its great curved fangs.
   parts { shape: SHAPE_BALL bone: "Head" from_offset { y: 0.02 z: 0.04 } size { x: 0.13 y: 0.07 z: 0.12 } color: 0x3E2E40FF }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { x: 0.06 y: -0.03 z: 0.12 } to: "Head" to_offset { x: 0.12 y: -0.04 z: 0.26 } start_radius: 0.03 end_radius: 0.015 color: 0x1A1218FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { x: 0.12 y: -0.04 z: 0.26 } to: "Head" to_offset { x: 0.03 y: -0.05 z: 0.34 } start_radius: 0.015 end_radius: 0.004 color: 0x1A1218FF mirrored: true }
-  # Its feelers, and the two at its tail.
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { x: 0.05 y: 0.06 z: 0.12 } to: "Head" to_offset { x: 0.25 y: 0.3 z: 0.5 } start_radius: 0.012 end_radius: 0.004 color: 0xD8CDB8FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { x: 0.25 y: 0.3 z: 0.5 } to: "Head" to_offset { x: 0.38 y: 0.24 z: 0.75 } start_radius: 0.006 end_radius: 0.003 color: 0xD8CDB8FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "Tail4" from_offset { x: 0.04 } to: "Tail4" to_offset { x: 0.2 y: 0.12 z: -0.45 } start_radius: 0.02 end_radius: 0.004 color: 0xD8CDB8FF mirrored: true }
-  # A light between its plates.
   parts { shape: SHAPE_BALL bone: "Head" from_offset { y: 0.03 z: -0.15 } size { x: 0.09 y: 0.05 z: 0.05 } color: 0xB066FFFF }
   parts { shape: SHAPE_BALL bone: "Neck" from_offset { y: 0.03 z: -0.15 } size { x: 0.09 y: 0.05 z: 0.05 } color: 0xB066FFFF }
   parts { shape: SHAPE_BALL bone: "Spine2" from_offset { y: 0.03 z: -0.15 } size { x: 0.09 y: 0.05 z: 0.05 } color: 0xB066FFFF }
@@ -4753,7 +4457,6 @@ bodies {
   parts { shape: SHAPE_BALL bone: "Tail1" from_offset { y: 0.03 z: -0.15 } size { x: 0.09 y: 0.05 z: 0.05 } color: 0xB066FFFF }
   parts { shape: SHAPE_BALL bone: "Tail2" from_offset { y: 0.03 z: -0.15 } size { x: 0.09 y: 0.05 z: 0.05 } color: 0xB066FFFF }
   parts { shape: SHAPE_BALL bone: "Tail3" from_offset { y: 0.03 z: -0.15 } size { x: 0.09 y: 0.05 z: 0.05 } color: 0xB066FFFF }
-  # Eyes, and a spur on each leg.
   parts { shape: SHAPE_BALL bone: "Head" from_offset { x: 0.07 y: 0.07 z: 0.1 } size { x: 0.02 y: 0.02 z: 0.02 } color: 0xB066FFFF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftKnee1" from_offset { y: 0.01 } to: "LeftKnee1" to_offset { x: 0.06 y: 0.1 z: -0.02 } start_radius: 0.012 end_radius: 0.003 color: 0x2A1F2AFF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftKnee2" from_offset { y: 0.01 } to: "LeftKnee2" to_offset { x: 0.06 y: 0.1 z: -0.02 } start_radius: 0.012 end_radius: 0.003 color: 0x2A1F2AFF mirrored: true }
@@ -4767,8 +4470,6 @@ bodies {
 }
 # --8<-- [end:centipede-body]
 # --8<-- [start:rat-rig]
-# The skeleton of a rat, its back arched over short legs, a pointed head
-# and a long tail of five joints.
 rigs {
   name: "rat"
   height: 0.5
@@ -4792,10 +4493,8 @@ rigs {
   joints { name: "LeftFrontFoot" parent: "LeftFrontLeg" at { x: 0.08 y: 0.04 z: 0.16 } mirrored: true }
   joints { name: "LeftFrontPaw" parent: "LeftFrontFoot" at { x: 0.08 y: 0.01 z: 0.2 } mirrored: true }
   joints { name: "LeftFrontToe" parent: "LeftFrontPaw" at { x: 0.08 z: 0.24 } mirrored: true }
-  # The hind legs, then the front legs, whose elbows point back.
   legs { hip: "LeftHindUpLeg" knee: "LeftHindLeg" ankle: "LeftHindFoot" ball: "LeftHindPaw" tip: "LeftHindToe" mirrored: true }
   legs { hip: "LeftFrontUpLeg" knee: "LeftFrontLeg" ankle: "LeftFrontFoot" ball: "LeftFrontPaw" tip: "LeftFrontToe" mirrored: true backward: true }
-  # It rears up to sniff the air, its tail lashing, then noses the ground.
   idle {
     keys {
       at_ms: 0
@@ -4852,7 +4551,6 @@ rigs {
       turns { bone: "Tail4" }
     }
   }
-  # A scurry, a foot down at a time, its tail swinging behind it.
   walk {
     speed: 0.35
     cycle_ms: 600
@@ -4888,7 +4586,6 @@ rigs {
       }
     }
   }
-  # A bounding run, its back arching.
   run {
     speed: 1.2
     cycle_ms: 360
@@ -4926,7 +4623,6 @@ rigs {
       }
     }
   }
-  # Struck, it squeals and rolls onto its side, its legs in the air.
   death {
     keys { at_ms: 0 }
     keys {
@@ -4959,47 +4655,38 @@ rigs {
 }
 # --8<-- [end:rat-rig]
 # --8<-- [start:rat-body]
-# The plague rat's body, mangy and grey, with a long pink tail and sores
-# on its back that glow as its eyes do.
 bodies {
   name: "rat"
   rig: "rat"
-  # Its body, its back arched.
   parts { shape: SHAPE_BALL bone: "Spine" size { x: 0.14 y: 0.13 z: 0.26 } color: 0x5A5048FF }
   parts { shape: SHAPE_BALL bone: "Hips" from_offset { z: -0.02 } size { x: 0.13 y: 0.12 z: 0.14 } color: 0x5A5048FF }
   parts { shape: SHAPE_BALL bone: "Spine2" from_offset { y: -0.01 } size { x: 0.11 y: 0.1 z: 0.1 } color: 0x5A5048FF }
-  # The legs and the little feet.
   parts { shape: SHAPE_LIMB bone: "LeftHindUpLeg" to: "LeftHindLeg" start_radius: 0.05 end_radius: 0.035 color: 0x5A5048FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftHindLeg" to: "LeftHindFoot" start_radius: 0.03 end_radius: 0.02 color: 0x5A5048FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftHindFoot" to: "LeftHindToe" start_radius: 0.02 end_radius: 0.012 color: 0xC88A80FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftFrontUpLeg" to: "LeftFrontLeg" start_radius: 0.04 end_radius: 0.03 color: 0x5A5048FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftFrontLeg" to: "LeftFrontFoot" start_radius: 0.025 end_radius: 0.018 color: 0x5A5048FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftFrontFoot" to: "LeftFrontToe" start_radius: 0.018 end_radius: 0.01 color: 0xC88A80FF mirrored: true }
-  # The head, its snout and its nose.
   parts { shape: SHAPE_LIMB bone: "Spine2" from_offset { z: 0.02 } to: "Head" start_radius: 0.09 end_radius: 0.07 color: 0x5A5048FF }
   parts { shape: SHAPE_BALL bone: "Head" size { x: 0.07 y: 0.065 z: 0.08 } color: 0x5A5048FF }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { y: -0.01 z: 0.04 } to: "Head" to_offset { y: -0.03 z: 0.18 } start_radius: 0.055 end_radius: 0.02 color: 0x5A5048FF }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { y: -0.03 z: 0.185 } size { x: 0.016 y: 0.014 z: 0.014 } color: 0xC88A80FF }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { x: 0.045 y: 0.03 z: 0.05 } size { x: 0.014 y: 0.014 z: 0.014 } color: 0x3E3630FF mirrored: true }
-  # The tail, long and pink.
   parts { shape: SHAPE_LIMB bone: "Hips" from_offset { z: -0.1 } to: "Tail1" start_radius: 0.035 end_radius: 0.03 color: 0xC88A80FF }
   parts { shape: SHAPE_LIMB bone: "Tail1" to: "Tail2" start_radius: 0.03 end_radius: 0.024 color: 0xC88A80FF }
   parts { shape: SHAPE_LIMB bone: "Tail2" to: "Tail3" start_radius: 0.024 end_radius: 0.018 color: 0xC88A80FF }
   parts { shape: SHAPE_LIMB bone: "Tail3" to: "Tail4" start_radius: 0.018 end_radius: 0.012 color: 0xC88A80FF }
   parts { shape: SHAPE_LIMB bone: "Tail4" to: "TailTip" start_radius: 0.012 end_radius: 0.004 color: 0xC88A80FF }
-  # The ears, the whiskers and its yellow teeth.
   parts { shape: SHAPE_BALL bone: "Head" from_offset { x: 0.05 y: 0.07 z: -0.02 } size { x: 0.04 y: 0.045 z: 0.012 } color: 0xC88A80FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { x: 0.02 y: -0.02 z: 0.16 } to: "Head" to_offset { x: 0.14 y: -0.01 z: 0.14 } start_radius: 0.003 end_radius: 0.001 color: 0xD8D0C8FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { x: 0.02 y: -0.025 z: 0.16 } to: "Head" to_offset { x: 0.13 y: -0.06 z: 0.16 } start_radius: 0.003 end_radius: 0.001 color: 0xD8D0C8FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { x: 0.006 y: -0.05 z: 0.17 } to: "Head" to_offset { x: 0.006 y: -0.08 z: 0.17 } start_radius: 0.01 end_radius: 0.006 color: 0xE8D27AFF mirrored: true }
-  # Mangy patches and sores along its back.
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { x: 0.08 y: 0.1 z: 0.08 } size { x: 0.06 y: 0.04 z: 0.07 } color: 0x3E3630FF mirrored: true }
   parts { shape: SHAPE_BALL bone: "Hips" from_offset { x: 0.06 y: 0.1 z: -0.06 } size { x: 0.05 y: 0.04 z: 0.05 } color: 0x3E3630FF mirrored: true }
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { x: 0.05 y: 0.13 z: -0.04 } size { x: 0.026 y: 0.02 z: 0.026 } color: 0x7CFF4AFF mirrored: true }
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { x: -0.02 y: 0.135 z: 0.14 } size { x: 0.022 y: 0.018 z: 0.022 } color: 0x7CFF4AFF }
   parts { shape: SHAPE_BALL bone: "Hips" from_offset { x: 0.03 y: 0.12 z: 0.02 } size { x: 0.024 y: 0.018 z: 0.024 } color: 0x7CFF4AFF }
   parts { shape: SHAPE_BALL bone: "Spine2" from_offset { x: 0.05 y: 0.09 z: 0.02 } size { x: 0.02 y: 0.016 z: 0.02 } color: 0x7CFF4AFF mirrored: true }
-  # Eyes that glow.
   parts { shape: SHAPE_BALL bone: "Head" from_offset { x: 0.047 y: 0.032 z: 0.055 } size { x: 0.018 y: 0.018 z: 0.018 } color: 0x9CFF5AFF mirrored: true }
 }
 # --8<-- [end:rat-body]

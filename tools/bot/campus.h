@@ -11,56 +11,38 @@
 
 namespace nanommo {
 
-/// In seconds: with this long left, or less, the heralds send nobody to
-/// Campus Martius.
+/// In seconds left, from which the heralds send nobody.
 inline constexpr uint32_t kLastMarch = 60;
 
-/// In metres: anywhere the bot can see.
 inline constexpr float kAnywhere = std::numeric_limits<float>::infinity();
 
-/// In metres: a rival this near, a bot that defends fights first, before a
-/// standard's boss.
+/// In meters, how near a rival is before a defender fights them first.
 inline constexpr float kDefend = 6.0f;
 
-/// Whether the bot fights a rival near it before a standard's boss: one in
-/// two, by its number, so that a standard has some who fight for it, and some
-/// who fight those round it.
+/// One bot in two fights a rival near it before a standard's boss.
 inline bool Defends(uint32_t number) { return number % 2 == 1; }
 
-/// Once its faction holds this many standards, a bot storms the towers by
-/// the other bases before the standards, so that a faction that's won the
-/// field's middle charges.
+/// The standards a faction holds before its bots storm the towers.
 inline constexpr uint32_t kStorm = 2;
 
-/// The faction the world shows the bot sworn to, which comes with its name,
-/// once a second, or 0 for none.
+/// 0 for none, and until the world says, which it does once a second.
 uint32_t FactionOf(const protocol::World& seen);
 
-/// A trip to the faction's herald for Campus Martius, for a sworn bot in the
-/// land at its place in Lands(), while Campus Martius is open with over
-/// kLastMarch left. It goes as Oath does, and is std::nullopt otherwise.
+/// To the herald for Campus Martius, while it's open over kLastMarch longer.
 std::optional<Errand> March(const Content& content, const protocol::World& seen,
                             int land);
 
-/// The id of the nearest living player, other than the bot at x and z, that it
-/// sees sworn to a faction other than the one given, within so many metres if
-/// given, or 0. A faction of 0, not known yet, has no rivals.
+/// By id, or 0. `within` is in meters.
 uint32_t NearestRival(uint32_t faction, const protocol::World& seen, float x,
                       float z, float within = kAnywhere);
 
-/// How many of Campus Martius's standards the world shows the faction
-/// holding.
 uint32_t Held(uint32_t faction, const protocol::World& seen);
 
-/// The nearest tower standing that the bot at x and z can see, of a faction
-/// other than its own, by its id, or 0 for none. A tower is a monster whose
-/// kind's look is one.
+/// By id, or 0. Towers are monsters, known by the look of their kind.
 uint32_t NearestTower(const Content& content, uint32_t faction,
                       const protocol::World& seen, float x, float z);
 
-/// The id the bot at x and z goes for, or 0, the nearest rival tower in sight
-/// once its faction holds kStorm standards, or else a living standard boss in
-/// sight not fighting for it, picked by number to spread the faction's bots.
+/// The id of the tower or the standard's boss it goes for, or 0.
 uint32_t Objective(const Content& content, uint32_t faction,
                    const protocol::World& seen, uint32_t number, float x,
                    float z);

@@ -27,7 +27,6 @@ namespace {
 constexpr std::chrono::seconds kInterval(5);
 constexpr uint16_t kMetricsPort = 9466;
 
-// What the saver's metrics say.
 struct Gauges {
   prometheus::Gauge& duplicates;
   prometheus::Gauge& flushed;
@@ -40,9 +39,7 @@ void Flush(nanommo::Players& players, const Gauges& gauges) {
   if (!saved.ok()) {
     std::cerr << "nanommo saver: " << saved.status() << "\n";
   } else {
-    // When MySQL last had everything Redis had as the flush began, which an
-    // alert can tell the age of, whether the saver's failing or stuck. One
-    // that's gone takes its gauge with it, which up says.
+    // An alert watches its age, for a saver that fails or is stuck.
     gauges.flushed.Set(absl::ToDoubleSeconds(absl::Now() - absl::UnixEpoch()));
     if (*saved > 0) {
       std::cout << "nanommo saver: saved " << *saved << " players in "
@@ -51,13 +48,10 @@ void Flush(nanommo::Players& players, const Gauges& gauges) {
                 << std::endl;
     }
   }
-  // Those who changed since, for the next flush.
   const absl::StatusOr<int> waiting = players.Unsaved();
   if (waiting.ok()) {
     gauges.unsaved.Set(*waiting);
   }
-  // Two items with one serial are an item and its copy, which the alerts
-  // watch for.
   const absl::StatusOr<int> twice = players.Duplicates();
   if (!twice.ok()) {
     std::cerr << "nanommo saver: " << twice.status() << "\n";
@@ -110,12 +104,9 @@ int main() {
   };
   prometheus::Exposer exposer("0.0.0.0:" + std::to_string(kMetricsPort));
   exposer.RegisterCollectable(registry);
-  // It has as long to make its first good flush as it has for each after,
-  // from now.
+  // The first good flush gets as long as each one after it.
   gauges.flushed.Set(absl::ToDoubleSeconds(absl::Now() - absl::UnixEpoch()));
 
-  // The trades it saves carry on their traces, to an OpenTelemetry collector,
-  // such as Alloy, when there's one.
   const std::string collector = nanommo::Setting("NANOMMO_OTLP_ENDPOINT", "");
   if (!collector.empty()) {
     nanommo::StartTracing("saver", nanommo::PostTo(collector), registry.get());
@@ -124,8 +115,8 @@ int main() {
 
   asio::io_context io;
   asio::steady_timer timer(io, kInterval);
-  // self is the lambda, which waits on the timer again, with its return type
-  // named, as async_wait checks it.
+  // self is the lambda, which waits on the timer again. async_wait checks the
+  // return type.
   auto tick = [&](this auto self, std::error_code error) -> void {
     if (error) {
       return;

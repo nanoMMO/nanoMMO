@@ -10,7 +10,6 @@
 TEST(ChatWindow, SendsALineThatStartsWithSlashGToTheGuild) {
   EXPECT_EQ(nanommo::GuildLine("/g meet at the gate"), "meet at the gate");
   EXPECT_EQ(nanommo::GuildLine("meet at the gate"), std::nullopt);
-  // Nothing for the guild is still for the guild, not the world.
   EXPECT_EQ(nanommo::GuildLine("/g "), "");
   EXPECT_EQ(nanommo::GuildLine("/go away"), std::nullopt);
 }
@@ -54,11 +53,9 @@ TEST(ChatWindow, TakesAGameMasterToTheTwoNumbersAfterSlashTp) {
   EXPECT_EQ(place->x_cm(), 18'400);
   EXPECT_EQ(place->z_cm(), -1'250);
   EXPECT_TRUE(nanommo::TeleportPlace("/tp  3   4").has_value());
-  // Two numbers, and nothing else.
   EXPECT_FALSE(nanommo::TeleportPlace("/tp 184").has_value());
   EXPECT_FALSE(nanommo::TeleportPlace("/tp 1 2 3").has_value());
   EXPECT_FALSE(nanommo::TeleportPlace("/tp here there").has_value());
-  // Numbers that are places.
   EXPECT_FALSE(nanommo::TeleportPlace("/tp nan 2").has_value());
   EXPECT_FALSE(nanommo::TeleportPlace("/tp 1 inf").has_value());
   EXPECT_FALSE(nanommo::TeleportPlace("/tpx 1 2").has_value());
@@ -85,7 +82,6 @@ TEST(ChatWindow, PutsAGameMastersCommandIntoTheInput) {
   EXPECT_TRUE(nanommo::GameMasterLine("/wind 5 north", input));
   EXPECT_TRUE(input.weather().has_wind());
 
-  // A line that isn't one, such as a mistyped command, is said as it is.
   nanommo::protocol::Input said;
   EXPECT_FALSE(nanommo::GameMasterLine("/tme noon", said));
   EXPECT_FALSE(nanommo::GameMasterLine("hello", said));
@@ -118,7 +114,6 @@ TEST(ChatWindow, TakesTheLobbyMinutesBeforeTheFightMinutes) {
   EXPECT_EQ(nanommo::BattleMinutes("/battle 10 30"), 30u);
   EXPECT_EQ(nanommo::LobbyMinutes("/battle 10 30"), 10u);
   EXPECT_EQ(nanommo::LobbyMinutes("/battle 0 30"), 0u);
-  // With one number, the lobbies last as long as the campus file says.
   EXPECT_EQ(nanommo::LobbyMinutes("/battle 30"), std::nullopt);
   EXPECT_EQ(nanommo::LobbyMinutes("/battle"), std::nullopt);
   EXPECT_EQ(nanommo::BattleMinutes("/battle 10 soon"), std::nullopt);
@@ -213,10 +208,8 @@ TEST(ChatWindow, NamesTheItemALineLinksWhereItsTextHasBrackets) {
   nanommo::items::Stack stack;
   stack.set_item(999999);
   stack.set_count(1);
-  // An item the client doesn't know is named as something.
   EXPECT_EQ(nanommo::LinkedText("look at [] here", stack, items),
             "look at [something] here");
-  // A line without brackets has the link at its end.
   EXPECT_EQ(nanommo::LinkedText("look ", stack, items), "look [something]");
 }
 
@@ -289,7 +282,6 @@ TEST(ChatWindow, SendsTheMarkInTheFieldAsBraces) {
   std::string line = "come to [Meadows 3, 4] now";
   EXPECT_TRUE(chat.TakeMark(line));
   EXPECT_EQ(line, "come to {} now");
-  // Once, and not when the name was taken out of the line.
   EXPECT_FALSE(chat.TakeMark(line));
   chat.Mark(here);
   std::string plain = "come now";
@@ -311,7 +303,6 @@ TEST(ChatWindow, TheMenuOnANameSendsACommandOrFillsTheField) {
   const auto report = nanommo::ChatWindow::ChoiceFor(Action::kReport, "Bob");
   EXPECT_EQ(report.line, "/report Bob ");
   EXPECT_FALSE(report.send);
-  // Each line it sends is a command the chat knows.
   for (const Action action : {Action::kTrade, Action::kDuel, Action::kInvite}) {
     nanommo::protocol::Input input;
     EXPECT_TRUE(nanommo::ChatLine(
@@ -333,7 +324,6 @@ TEST(ChatWindow, PutsALineInTheTabsOfItsChannel) {
   whisper.set_name("Bob");
   whisper.set_channel(nanommo::protocol::CHANNEL_WHISPER);
   EXPECT_TRUE(nanommo::InTab(whisper, ChatTab::kWhispers, true));
-  // A server's sentence, and not what a player nearby does.
   nanommo::protocol::Chat notice;
   notice.mutable_message()->set_text("You're talking too fast.");
   EXPECT_TRUE(nanommo::InTab(notice, ChatTab::kServer, true));
@@ -351,10 +341,8 @@ TEST(ChatWindow, FindsThePlayersNameAsAWordInAnotherPlayersLine) {
   EXPECT_TRUE(nanommo::Mentions(line, "Alice"));
   line.set_text("alice");
   EXPECT_TRUE(nanommo::Mentions(line, "Alice"));
-  // Inside another word, it's not her.
   line.set_text("malice aforethought");
   EXPECT_FALSE(nanommo::Mentions(line, "Alice"));
-  // Her own line, an NPC's and the server's don't chime.
   line.set_text("alice here");
   line.set_name("alice");
   EXPECT_FALSE(nanommo::Mentions(line, "Alice"));

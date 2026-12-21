@@ -17,18 +17,11 @@ namespace nanommo {
 
 namespace {
 
-// Room for fields besides players and monsters, term by term, 65 for sent,
-// part, parts, you, experience, next level, seed, land, respawn, acked and
-// steered (two-byte tags), 10 per hotbar cooldown, 2 plus 1 per known skill, 60
-// for its player without the name, 25 sky, 15 crafting, 10 battle time, 14 per
-// faction's kills, 8 per standard holder, 14 per score, 8 per towers count,
-// 7 for game master rank and 15 for the origin.
+// The most bytes for fields besides players and monsters, term by term.
 constexpr std::size_t kRoom = 65 + 9 * 10 + 2 + 9 + 60 + 25 + 15 + 10 + 3 * 14 +
                               4 * 8 + 3 * 14 + 3 * 8 + 7 + 15;
 
-// Names, kinds, levels, weapons and looks come once a second, and protobuf
-// drops empty fields, which a name, level or kind isn't, keeping the last.
-// Empty weapons and looks go with the name, as do guild and faction.
+// Names, kinds, levels and looks come once a second, and stay until then.
 template <typename Unit>
 void Update(Unit& known, const Unit& now) {
   Unit merged = now;
@@ -56,7 +49,7 @@ void Update(Unit& known, const Unit& now) {
   known = std::move(merged);
 }
 
-// Protobuf's wire types, as a field's tag carries them.
+// Protobuf's wire types.
 constexpr uint32_t kVarint = 0;
 constexpr uint32_t kLengthDelimited = 2;
 
@@ -81,22 +74,19 @@ void AppendVarint(std::string& bytes, uint64_t value) {
   bytes.push_back(static_cast<char>(value));
 }
 
-// As protobuf writes a sint32, which keeps a small number small, whichever
-// side of zero it's on.
+// As protobuf writes a sint32.
 uint32_t ZigZag(int32_t value) {
   return (static_cast<uint32_t>(value) << 1) ^
          static_cast<uint32_t>(value >> 31);
 }
 
-// How far the coordinate is from the origin's, held within 32 bits, which a
-// unit near the client always is.
 int32_t From(int32_t coordinate, int32_t origin) {
   return static_cast<int32_t>(std::clamp<int64_t>(
       int64_t{coordinate} - origin, std::numeric_limits<int32_t>::min(),
       std::numeric_limits<int32_t>::max()));
 }
 
-// The world's list a unit goes in, and its x_cm and z_cm, by field number.
+// The unit's list in the world, and its x_cm and z_cm, by field number.
 struct Fields {
   uint32_t list = 0;
   uint32_t x = 0;
@@ -127,8 +117,6 @@ Fields FieldsOf(Piece::Kind kind) {
   return {};
 }
 
-// The bytes of the unit's place from the origin, each coordinate with its
-// tag, or none at zero.
 std::size_t PlaceSize(const Fields& fields, const Piece& piece, Origin origin) {
   std::size_t size = 0;
   for (const auto& [field, value] :
@@ -141,8 +129,7 @@ std::size_t PlaceSize(const Fields& fields, const Piece& piece, Origin origin) {
   return size;
 }
 
-// Puts the unit from the land's middle, from where it was from the world's
-// origin, and draws it there.
+// From the world's origin to the land's middle.
 template <typename Unit>
 void FromOrigin(Unit& unit, const protocol::Position& origin) {
   unit.set_x_cm(AddCentimetres(unit.x_cm(), origin.x_cm()));
@@ -226,9 +213,7 @@ void AppendTo(std::string& world, const Piece& piece, Origin origin) {
       PlaceSize(fields, piece, origin) + piece.bytes.size();
   AppendVarint(world, Tag(fields.list, kLengthDelimited));
   AppendVarint(world, unit);
-  // The place goes in front of the rest, since protobuf takes a message's
-  // fields in whatever order they come, with a coordinate of zero left out, as
-  // protobuf leaves a zero out.
+  // Protobuf takes fields in whatever order they come, and leaves zeros out.
   const uint32_t x = ZigZag(From(piece.x_cm, origin.x_cm));
   const uint32_t z = ZigZag(From(piece.z_cm, origin.z_cm));
   if (x != 0) {
@@ -284,7 +269,7 @@ void Parts::Add(const protocol::World& part) {
     held_.clear();
     held_monsters_.clear();
   }
-  // Each land has NPCs of its own, which may have the last one's ids.
+  // Another land's NPCs may have the same ids.
   if (part.land() != land_) {
     npcs_.clear();
     ground_.clear();
@@ -304,13 +289,11 @@ void Parts::Add(const protocol::World& part) {
       part.has_game_master() ? std::optional(part.game_master()) : std::nullopt;
   cooldowns_ = {part.cooldowns().begin(), part.cooldowns().end()};
   skills_ = {part.skills().begin(), part.skills().end()};
-  // Their names come once a second, in one of the parts, as the NPCs do.
+  // They come once a second, in one of the parts.
   if (!part.designs().empty()) {
     designs_ = {part.designs().begin(), part.designs().end()};
   }
   arrived_.insert(part.part());
-  // Each unit came from the part's origin, which we keep from the land's
-  // middle, as each part can have one of its own.
   for (protocol::Player player : part.players()) {
     FromOrigin(player, part.origin());
     seen_.insert(player.id());
@@ -321,8 +304,6 @@ void Parts::Add(const protocol::World& part) {
     seen_monsters_.insert(monster.id());
     Update(monsters_[monster.id()], monster);
   }
-  // Those that haven't changed since the world we have whole are as we have
-  // them, and still here, and so are those the server held back.
   seen_.insert(part.still_players().begin(), part.still_players().end());
   seen_monsters_.insert(part.still_monsters().begin(),
                         part.still_monsters().end());
@@ -334,8 +315,7 @@ void Parts::Add(const protocol::World& part) {
                         part.held_monsters().end());
   for (protocol::Npc npc : part.npcs()) {
     FromOrigin(npc, part.origin());
-    // The id first, as the right of an assignment goes before its left, and
-    // a moved NPC's id is gone.
+    // The id first, since the right side of an assignment goes before its left.
     const uint32_t id = npc.id();
     npcs_[id] = {.npc = std::move(npc), .sent = part.sent()};
   }

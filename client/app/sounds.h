@@ -23,35 +23,29 @@
 
 namespace nanommo {
 
-/// What the game plays, which is the music, the weather and the time of day as
-/// sound all the time, and the steps, the skills and the gates from where they
-/// happen. Without a sound card, as in a container, the game plays on in
-/// silence.
+/// What the game plays. Without a sound card, as in a container, it's silent.
 class Sounds {
  public:
   explicit Sounds(const Content& content);
 
-  /// The skills' sounds and the monsters' swings, from content read again.
+  /// For content read again.
   void Reload(const Content& content);
 
-  /// What the player hears of the world in this frame, from where they stand,
-  /// with the eye's right to their right, under the sky as it's shown.
+  /// From where the player stands, under the sky as it's shown.
   void Hear(Renderer& renderer, const Terrain& terrain, int land, Vector3 here,
             const Camera3D& eye, protocol::Sky sky,
             const GraphicsSettings& graphics);
 
-  /// Plays the music, the ambience and the passages through gates at the
-  /// volumes of the settings, once the frame is drawn. Out of the world, the
-  /// ambience fades to quiet.
+  /// Call it once the frame is drawn.
   void Play(float seconds, bool in_world, bool covering, int land,
             const SoundSettings& sound);
 
-  /// The chime of a line in the chat with the player's name in it.
+  /// For a chat line with the player's name in it.
   void Mention();
 
  private:
   std::unique_ptr<AudioDevice> audio_;
-  /// Plays song `index`, or says why it can't and leaves the music quiet.
+  /// Logs an error for one it can't load, and leaves the music quiet.
   void PlaySong(size_t index);
 
   std::vector<std::string> songs_;

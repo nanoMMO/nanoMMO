@@ -2,8 +2,7 @@ discovery.docker "containers" {
   host             = "unix:///var/run/docker.sock"
   refresh_interval = "5s"
 
-  // The Compose project's containers alone, nanommo unless
-  // NANOMMO_COMPOSE_PROJECT names another, such as the stream's playlive.
+  // This Compose project's containers alone.
   filter {
     name   = "label"
     values = ["com.docker.compose.project=" + coalesce(sys.env("NANOMMO_COMPOSE_PROJECT"), "nanommo")]
@@ -55,8 +54,7 @@ loki.write "loki" {
   }
 }
 
-// Our servers' processes, sampled from the kernel, with no change to their
-// code: where their CPU goes, as flame graphs in Pyroscope.
+// Sampled from the kernel, for flame graphs in Pyroscope.
 discovery.relabel "servers" {
   targets = discovery.relabel.containers.output
 
@@ -80,7 +78,7 @@ discovery.relabel "servers" {
 pyroscope.ebpf "servers" {
   targets    = discovery.relabel.servers.output
   forward_to = [pyroscope.write.pyroscope.receiver]
-  // nanommo::Server::Tick, rather than _ZN7nanommo6Server4TickEv.
+  // nanommo::Server::Tick, and not _ZN7nanommo6Server4TickEv.
   demangle   = "simplified"
 }
 
@@ -90,9 +88,6 @@ pyroscope.write "pyroscope" {
   }
 }
 
-// Spans from our servers, in OpenTelemetry's protocol over HTTP, as JSON.
-// Alloy keeps the traces worth keeping, gathers them into batches, and sends
-// those on to Tempo, over gRPC.
 otelcol.receiver.otlp "servers" {
   http {
     endpoint = "0.0.0.0:4318"
@@ -103,22 +98,16 @@ otelcol.receiver.otlp "servers" {
   }
 }
 
-// Which traces to keep is decided once each is whole, from all its spans, so
-// it can keep the ones that went wrong or were slow, which a decision made as
-// a trace starts couldn't know. A trace is taken as whole ten seconds after its
-// first span, as a trade's waits up to five seconds for the saver. A trace is
-// kept if any of these keeps it.
+// A trace counts as whole ten seconds after its first span. A policy that matches keeps it.
 otelcol.processor.tail_sampling "servers" {
   decision_wait = "10s"
 
-  // A span that comes after its trace's decision, such as a hello from a token
-  // issued thirty seconds before, follows it.
+  // For a span after the decision, such as a hello from a token issued before.
   decision_cache = {
     sampled_cache_size     = 100000,
     non_sampled_cache_size = 100000,
   }
 
-  // Each trace with an error: those are the ones we'll want to read.
   policy {
     name = "errors"
     type = "status_code"
@@ -129,7 +118,6 @@ otelcol.processor.tail_sampling "servers" {
   }
 
   // Each trace that took over 100 milliseconds: a slow request is what the
-  // metrics can't explain.
   policy {
     name = "slow"
     type = "latency"
@@ -139,9 +127,7 @@ otelcol.processor.tail_sampling "servers" {
     }
   }
 
-  // And a tenth of the rest, by their ids, to see what a normal one looks
-  // like. Tempo's metrics are made from what's kept, so they count a tenth of
-  // the quick ones.
+  // By their ids. Tempo's metrics count a tenth of the quick ones.
   policy {
     name = "a_tenth_of_the_rest"
     type = "probabilistic"
@@ -166,7 +152,7 @@ otelcol.exporter.otlp "tempo" {
   client {
     endpoint = "tempo:4317"
 
-    // Inside Compose's network, as Loki and Pyroscope are reached.
+    // It's inside Compose's network.
     tls {
       insecure = true
     }

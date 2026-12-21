@@ -16,7 +16,6 @@ import api as reference  # noqa: E402
 import diagrams as drawings  # noqa: E402
 
 log = logging.getLogger("mkdocs.hooks.api")
-# The API reference, as api.py made it as the build started.
 API = None
 
 GITHUB = "https://github.com/nenuadrian/nanoMMO/blob/main/"
@@ -25,10 +24,8 @@ GITHUB = "https://github.com/nenuadrian/nanoMMO/blob/main/"
 LINK = re.compile(r"(\]\()([^)\s]+)")
 # A row of the decisions' index, which starts with the record's number as a link to it.
 RECORD = re.compile(r"^\|\s*\[\d+\]\(([^)]+\.md)\)")
-# Where a page shows a diagram, which Markdown leaves in the HTML as it is.
 DIAGRAM = re.compile(r"<!--\s*diagram:\s*([a-z]+)\s*-->")
-# The headings the diagrams' boxes link to, as (the page with the diagram, the page linked, the heading),
-# which on_post_build checks once the pages are written.
+# Each as (the diagram's page, the page linked, the heading), which on_post_build checks.
 HEADINGS = []
 
 
@@ -70,7 +67,7 @@ def on_config(config):
     root = Path(config["config_file_path"]).parent
     try:
         API, pages = reference.make(root, docs / "theme" / "api.yml", config["nav"])
-    except Exception as error:  # Doxygen missing or failing: the rest of the docs still build.
+    except Exception as error:  # Without Doxygen, the rest of the docs still build.
         log.warning("The API reference wasn't made: %s", error)
         API = None
         return config

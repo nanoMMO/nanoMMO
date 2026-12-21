@@ -61,7 +61,6 @@ std::optional<protocol::Input> HeraldWindow::Build(
   bool open = true;
   BeginPanel(name_.c_str(), &open,
              ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings);
-  // The faction's name, in its colour, as it goes by its players' names.
   const Color color = GetColor(theirs->second.color());
   ImGui::PushFont(GetFonts().title, 22.0f);
   ImGui::TextColored(
@@ -96,8 +95,6 @@ std::optional<protocol::Input> HeraldWindow::Build(
                          Clock(NextOpening(campus_, now + battle.left())))
             .c_str());
   } else if (yours == theirs && battle.left() > kLastMinute) {
-    // Their own go to Campus Martius while it's open, with over a minute left,
-    // as the server has it.
     const uint32_t minutes = (battle.left() + 59) / 60;
     ImGui::TextWrapped(
         "%s", absl::Substitute(
@@ -117,7 +114,6 @@ std::optional<protocol::Input> HeraldWindow::Build(
                                Clock(NextOpening(campus_, now)))
                   .c_str());
   } else if (yours != factions_.end()) {
-    // Another, which is for good.
     ImGui::TextWrapped("%s", absl::Substitute(Tr("You're sworn to $0 already."),
                                               NameOf(yours->second))
                                  .c_str());

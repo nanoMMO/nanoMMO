@@ -12,7 +12,6 @@
 #include "common/protocol/nanommo.pb.h"
 
 namespace {
-
 constexpr int kMeadowsLand = 0;
 constexpr int kAshlandsLand = 1;
 constexpr int kCryptLand = 2;
@@ -26,7 +25,6 @@ nanommo::protocol::Sky At(float day, nanommo::protocol::Weather weather,
   return sky;
 }
 
-// So many seconds of it, the left channel and the right one after it.
 std::vector<float> Listen(nanommo::Ambience& ambience,
                           const nanommo::Hearing& hearing, float seconds) {
   const auto frames = static_cast<std::size_t>(nanommo::SamplesIn(seconds));
@@ -55,7 +53,6 @@ TEST(Ambience, HearsEachLandsOwnWeather) {
   EXPECT_FLOAT_EQ(rain.rain, 0.8f);
   EXPECT_FLOAT_EQ(rain.water, 0.0f);
   EXPECT_FLOAT_EQ(rain.fire, 0.0f);
-  // By the sea, it falls on the water too.
   EXPECT_FLOAT_EQ(
       nanommo::HearingOf(kMeadowsLand, At(0.5f, WEATHER_RAIN, 0.8f), true, true)
           .water,
@@ -72,7 +69,6 @@ TEST(Ambience, HearsEachLandsOwnWeather) {
           .drips,
       0.0f);
 
-  // Turned off, the rain's quiet.
   EXPECT_FLOAT_EQ(nanommo::HearingOf(kMeadowsLand, At(0.5f, WEATHER_RAIN, 0.8f),
                                      false, false)
                       .rain,
@@ -90,7 +86,6 @@ TEST(Ambience, HasBirdsByDayAndCricketsAndOwlsByNight) {
   EXPECT_FLOAT_EQ(night.birds, 0.0f);
   EXPECT_GT(night.crickets, 0.5f);
   EXPECT_GT(night.owls, 0.5f);
-  // And none of them sing out in a downpour.
   EXPECT_FLOAT_EQ(
       nanommo::HearingOf(kMeadowsLand,
                          At(0.0f, nanommo::protocol::WEATHER_STORM, 1.0f),
@@ -116,7 +111,6 @@ TEST(Ambience, FadesTheRainInRatherThanAllAtOnce) {
 
 TEST(Ambience, HearsTheThunderAsLongAfterTheFlashAsSoundTakesToCome) {
   nanommo::Ambience ambience(7);
-  // 343 metres away is a second away.
   ambience.Thunder(343.0f, 0.0f);
   const std::vector<float> before = Listen(ambience, {}, 0.95f);
   const std::vector<float> after = Listen(ambience, {}, 1.0f);
@@ -127,7 +121,6 @@ TEST(Ambience, HearsTheThunderAsLongAfterTheFlashAsSoundTakesToCome) {
 TEST(Ambience, MakesThunderLouderNearby) {
   const nanommo::Samples near = nanommo::ThunderSound(100.0f, 3);
   const nanommo::Samples far = nanommo::ThunderSound(400.0f, 3);
-  // Near, it cracks first: more of it in its first moment.
   const std::size_t moment = static_cast<std::size_t>(nanommo::SamplesIn(0.1f));
   EXPECT_GT(Loudness(std::span(near).first(moment)),
             Loudness(std::span(far).first(moment)));
@@ -138,7 +131,6 @@ TEST(Ambience, PlaysRecordedRainAsLoudAsTheRainItMakes) {
   Listen(made, {.rain = 1.0f}, 6.0f);
   const float made_loudness = Loudness(Listen(made, {.rain = 1.0f}, 2.0f));
 
-  // A recording ten times louder, and of another length.
   nanommo::Noise noise(3);
   nanommo::Samples left(static_cast<std::size_t>(nanommo::SamplesIn(5.0f)));
   nanommo::Samples right(left.size());
@@ -174,7 +166,6 @@ TEST(Ambience, PlaysRecordedFireAsLoudAsTheFireItMakes) {
 }
 
 TEST(Ambience, BlowsAGustNowAndThenInTheWind) {
-  // A gust that's easy to hear: a second of a tone, over a quiet wind.
   nanommo::Samples gust(static_cast<std::size_t>(nanommo::SamplesIn(1.0f)));
   for (std::size_t i = 0; i < gust.size(); ++i) {
     gust[i] = std::sin(0.05f * static_cast<float>(i));
@@ -183,11 +174,9 @@ TEST(Ambience, BlowsAGustNowAndThenInTheWind) {
   calm.UseGust(gust, gust);
   nanommo::Ambience windy(7);
   windy.UseGust(gust, gust);
-  // Over a minute, a strong wind has more gusts in it than none at all.
   const std::vector<float> still = Listen(calm, {}, 60.0f);
   const std::vector<float> blowing = Listen(windy, {.wind = 1.0f}, 60.0f);
   EXPECT_EQ(Loudness(still), 0.0f);
-  // Louder at its loudest than the same wind without the gusts.
   nanommo::Ambience plain(7);
   const std::vector<float> wind = Listen(plain, {.wind = 1.0f}, 60.0f);
   EXPECT_GT(*std::max_element(blowing.begin(), blowing.end()),

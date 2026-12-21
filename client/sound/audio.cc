@@ -26,7 +26,7 @@ std::string MusicFolder() { return AppFolder() + "music"; }
 
 std::vector<std::string> Songs() {
   std::vector<std::string> songs;
-  // No folder, as in a browser and on a phone, is no songs.
+  // A browser and a phone have no such folder, and play no songs.
   std::error_code error;
   for (const auto& entry :
        std::filesystem::directory_iterator(MusicFolder(), error)) {
@@ -102,8 +102,7 @@ absl::StatusOr<std::unique_ptr<Track>> Track::Load(
   if (!IsMusicValid(music)) {
     return absl::NotFoundError(absl::StrCat("couldn't load ", path));
   }
-  // raylib loops music by default, and the jukebox decides when it plays
-  // again.
+  // raylib loops music by default.
   music.looping = false;
   return absl::WrapUnique(new Track(music));
 }
@@ -120,7 +119,6 @@ void Track::Update() { UpdateMusicStream(music_); }
 
 std::unique_ptr<Clip> Clip::Load(const AudioDevice& /*device*/,
                                  const Samples& samples, int voices) {
-  // raylib copies the samples into its own format as it loads them.
   Wave wave = {
       .frameCount = static_cast<unsigned int>(samples.size()),
       .sampleRate = kRate,
@@ -144,7 +142,7 @@ Clip::~Clip() {
 
 namespace {
 
-// Samples a channel in each buffer: about a twentieth of a second.
+// In samples a channel, about a twentieth of a second.
 constexpr int kStreamBuffer = 2048;
 
 }  // namespace
@@ -167,7 +165,7 @@ void Stream::Feed(
     std::fill(left_.begin(), left_.end(), 0.0f);
     std::fill(right_.begin(), right_.end(), 0.0f);
     fill(left_, right_);
-    // raylib takes the channels in turn, a sample of each.
+    // raylib takes a sample of each channel in turn.
     for (std::size_t i = 0; i < left_.size(); ++i) {
       both_[2 * i] = left_[i];
       both_[2 * i + 1] = right_[i];

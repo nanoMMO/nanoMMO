@@ -20,8 +20,7 @@
 #include "common/content/content.h"
 #include "common/terrain/terrain.h"
 
-// Walks once around the middle of the island, through the woods, and draws
-// the same frames each time, as fast as it can.
+// Walks the same circle round the island each time, as fast as it can.
 int main(int argc, char* argv[]) {
   int frames = 1200;
   uint32_t seed = 1;
@@ -43,15 +42,14 @@ int main(int argc, char* argv[]) {
     std::cerr << "nanommo client bench: " << content.status() << "\n";
     return 1;
   }
-  // The round island, as the bench has always walked, so that its times
-  // compare with earlier runs.
+  // The round island, to compare with earlier runs.
   const nanommo::Terrain terrain(seed, nanommo::PlainShape(content->world));
   nanommo::Renderer renderer(*content);
   renderer.set_terrain(terrain, 0);
   nanommo::FollowCamera camera;
 
   constexpr float kRadius = 80.0f;
-  // The first frames load and warm up the GPU, so they don't count.
+  // Frames left out, as the first ones load and warm up the GPU.
   constexpr int kWarmUp = 60;
   const float step = 2.0f * std::numbers::pi_v<float> / frames;
   std::vector<double> times;
@@ -63,7 +61,7 @@ int main(int argc, char* argv[]) {
     const float angle = std::max(frame, 0) * step;
     const float x = kRadius * std::sin(angle);
     const float z = kRadius * std::cos(angle);
-    // Turning with us, so that it looks over us at the middle of the island.
+    // Turns with the walk, to look over the player at the island's middle.
     camera.Update({x, terrain.Height(x, z), z}, frame > 0 ? step : 0.0f, 0.0f,
                   0.0f, terrain, 0.0f);
     renderer.set_camera(camera.camera());
@@ -95,7 +93,6 @@ int main(int argc, char* argv[]) {
             << "frame time p99: " << percentile(0.99) << " ms\n"
             << "draws a frame: " << draws / std::ssize(times) << "\n"
             << "triangles a frame: " << triangles / std::ssize(times) << "\n";
-  // And as JSON, for scripts and charts to read.
   if (argc > 3) {
     std::ofstream json(argv[3]);
     json << "{\"frames\": " << times.size() << ", \"fps\": " << fps

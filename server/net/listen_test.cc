@@ -15,10 +15,6 @@
 #include "gtest/gtest.h"
 
 namespace {
-
-// A port someone else has for UDP, and that's free for TCP, the way Docker's
-// DNS can have the one the system gives a server's TCP. The system picks a
-// free TCP port, and the socket takes its number for UDP.
 asio::ip::udp::socket TakenForUdp(asio::io_context& io) {
   for (;;) {
     asio::ip::tcp::acceptor tcp(io, {asio::ip::tcp::v4(), 0});
@@ -33,9 +29,6 @@ asio::ip::udp::socket TakenForUdp(asio::io_context& io) {
   }
 }
 
-// The ports a server on port 0 tries, as Server::Start asks for them, since
-// the number the system gives TCP can be one taken for UDP, now and then on
-// Windows as in Docker.
 TEST(ListenAndBind, ListensAndBindsOnePortForPortZero) {
   asio::io_context io;
   asio::ip::tcp::acceptor acceptor(io);
@@ -59,13 +52,10 @@ TEST(ListenAndBind, NamesAPortTakenForUdp) {
   EXPECT_TRUE(absl::StrContains(
       status.message(), absl::StrCat("couldn't bind UDP port ", port, ":")))
       << status;
-  // And it let go of the port's TCP.
   EXPECT_FALSE(acceptor.is_open());
   EXPECT_FALSE(socket.is_open());
 }
 
-// What a server on port 0 does when the system gives its TCP a port taken for
-// UDP: it tries the next, and listens and binds there.
 TEST(ListenAndBind, MovesOnFromAPortTakenForUdp) {
   asio::io_context io;
   const asio::ip::udp::socket taken = TakenForUdp(io);
@@ -85,9 +75,6 @@ TEST(PortsToTry, TriesAGivenPortAlone) {
   EXPECT_EQ(nanommo::PortsToTry(7777), std::vector<uint16_t>{7777});
 }
 
-// The system's pick first, and then ports at random from the dynamic range,
-// since asking the system again can hand out the next number, in the block
-// Windows reserves for UDP.
 TEST(PortsToTry, TriesTheSystemsPickAndThenOthersAtRandom) {
   const std::vector<uint16_t> ports = nanommo::PortsToTry(0);
   ASSERT_GT(ports.size(), 1u);

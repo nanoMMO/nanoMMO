@@ -40,13 +40,9 @@
 #include "common/protocol/nanommo.pb.h"
 
 namespace {
-
-// Two authorities the build made for this test: ours, and someone else's.
 constexpr char kOurs[] = NANOMMO_TEST_TLS "/ours/";
 constexpr char kTheirs[] = NANOMMO_TEST_TLS "/theirs/";
 
-// Why a client that checks the certificate for host's name can't shake hands
-// with the server, over this machine's loopback: empty when it can.
 std::string Refusal(asio::ssl::context& server_tls,
                     asio::ssl::context& client_tls, const std::string& host) {
   asio::io_context io;
@@ -75,9 +71,6 @@ std::string Refusal(asio::ssl::context& server_tls,
   return result ? nanommo::HandshakeError(client, host, result) : "";
 }
 
-// A server on this machine's loopback, on a thread of its own, which shakes
-// hands with each client that connects, and counts the handshakes that
-// succeeded and the bytes the clients send after, until it's gone.
 class Server {
  public:
   explicit Server(asio::ssl::context tls) : tls_(std::move(tls)) {
@@ -91,8 +84,6 @@ class Server {
 
   uint16_t port() const { return acceptor_.local_endpoint().port(); }
 
-  // The bytes heard after the handshakes, once as many clients as given have
-  // closed their connections, or after two seconds.
   std::size_t HeardOnceClosed(int clients) const {
     const auto until =
         std::chrono::steady_clock::now() + std::chrono::seconds(2);
@@ -148,17 +139,11 @@ class Server {
   std::thread thread_;
 };
 
-// The text of a certificate file, with its lines ending in \n. OpenSSL on
-// Windows writes the build's certificates with \r\n, which ReadFile keeps,
-// while it writes one in memory, as a learned authority is, with \n.
 std::string Read(const std::string& path) {
   absl::StatusOr<std::string> text = nanommo::ReadFile(path);
   return text.ok() ? absl::StrReplaceAll(*text, {{"\r\n", "\n"}}) : "";
 }
 
-// A file of the test's own, with text in it, for a server's chain or a
-// learned authority, in a folder named after the test, which keeps tests that
-// ctest runs side by side off each other's files.
 std::string Write(const std::string& name, const std::string& text) {
   const testing::TestInfo* test =
       testing::UnitTest::GetInstance()->current_test_info();
@@ -171,16 +156,12 @@ std::string Write(const std::string& name, const std::string& text) {
   return path.string();
 }
 
-// The servers' certificate alone, which server.crt starts with, from the
-// authority's folder.
 std::string Alone(const std::string& folder) {
   const std::string chain = Read(absl::StrCat(folder, "server.crt"));
   constexpr char kEnd[] = "-----END CERTIFICATE-----\n";
   return chain.substr(0, chain.find(kEnd) + std::string(kEnd).size());
 }
 
-// A server that sends the chain in the file, with the servers' key from the
-// authority's folder, ours unless it's given.
 asio::ssl::context SendingChain(const std::string& chain,
                                 const std::string& folder = kOurs) {
   absl::StatusOr<asio::ssl::context> tls =
@@ -214,9 +195,6 @@ std::string Pem(X509* certificate) {
   return {text, static_cast<std::size_t>(size)};
 }
 
-// A certificate for key, named name, which issuer signs with its key, an
-// authority's when it's one and otherwise the servers', at the names in
-// names, which are this machine's unless they're given.
 Certificate Signed(EVP_PKEY* key, const char* name, X509* issuer,
                    EVP_PKEY* issuer_key, bool authority,
                    const char* names = "DNS:localhost,IP:127.0.0.1") {
@@ -242,8 +220,6 @@ Certificate Signed(EVP_PKEY* key, const char* name, X509* issuer,
   return made;
 }
 
-// A chain of a certificate our authority signs for the servers' key at the
-// names in names, then our authority, in a file of the test's own.
 std::string OursAt(const std::string& file,
                    const char* names = "DNS:localhost,IP:127.0.0.1") {
   const Key authority_key = KeyIn(absl::StrCat(kOurs, "ca.key"));
@@ -259,7 +235,6 @@ std::string OursAt(const std::string& file,
   return Write(file, Pem(made.get()) + Pem(authority.get()));
 }
 
-// The SHA-256 of the certificate in the file, in hexadecimal.
 std::string Sha256Of(const std::string& path) {
   std::array<unsigned char, EVP_MAX_MD_SIZE> digest{};
   unsigned int size = 0;
@@ -288,8 +263,6 @@ TEST(Tls, TrustsOurAuthorityOnly) {
   EXPECT_FALSE(nanommo::ClientTls(absl::StrCat(kOurs, "missing.crt")).ok());
 }
 
-// The certificate names localhost, 127.0.0.1, login and server, and nothing
-// else, so a client that asks for another name or address is told which.
 TEST(Tls, SaysWhichNameTheCertificateLacks) {
   absl::StatusOr<asio::ssl::context> server = nanommo::ServerTls(
       absl::StrCat(kOurs, "server.crt"), absl::StrCat(kOurs, "server.key"));
@@ -303,8 +276,6 @@ TEST(Tls, SaysWhichNameTheCertificateLacks) {
                                 "scripts/certificates.sh tls 192.168.1.20"));
 }
 
-// The fingerprint the player compares is the SHA-256 of the certificate the
-// client saves, which the owner's ca.crt has too.
 TEST(LearnAuthority, LearnsTheAuthorityAtTheEndOfTheChain) {
   Server server(SendingChain(absl::StrCat(kOurs, "server.crt")));
 
@@ -321,9 +292,6 @@ TEST(LearnAuthority, LearnsTheAuthorityAtTheEndOfTheChain) {
             learned->fingerprint);
 }
 
-// The connection it learns on closes after its handshake, without a byte on
-// it from the client, where a login sends its request. The server's side of
-// each handshake succeeded, which a count of zero bytes needs.
 TEST(LearnAuthority, SendsNoBytesAfterTheHandshake) {
   Server learning(SendingChain(absl::StrCat(kOurs, "server.crt")));
   ASSERT_TRUE(nanommo::LearnAuthority("127.0.0.1", learning.port()).ok());
@@ -343,7 +311,6 @@ TEST(LearnAuthority, SendsNoBytesAfterTheHandshake) {
   EXPECT_EQ(logging_in.Shaken(), 1);
 }
 
-// Learned once, the authority is checked as ours is, with the name too.
 TEST(LearnAuthority, ConnectsWithTheAuthorityItLearned) {
   Server server(SendingChain(absl::StrCat(kOurs, "server.crt")));
   absl::StatusOr<nanommo::LearnedAuthority> learned =
@@ -364,8 +331,6 @@ TEST(LearnAuthority, ConnectsWithTheAuthorityItLearned) {
                         "isn't from the authority we trust"));
 }
 
-// An impostor can send our authority after a certificate of its own, which
-// would put our fingerprint on the panel, if it weren't checked.
 TEST(LearnAuthority, RefusesAChainThatDoesntEndWithTheAuthorityThatSignedIt) {
   const std::string alone = Alone(kOurs);
   Server without(SendingChain(Write("alone.crt", alone)));
@@ -393,9 +358,6 @@ TEST(LearnAuthority, RefusesAChainThatDoesntEndWithTheAuthorityThatSignedIt) {
   EXPECT_TRUE(nanommo::LearnAuthority("127.0.0.1", ours.port()).ok());
 }
 
-// The player trusts the authority that signed the servers' certificate, which
-// an authority between them would hide, whether the chain sends the one
-// above it or not.
 TEST(LearnAuthority, RefusesAChainWithAnAuthorityBetween) {
   const Key above_key = KeyIn(absl::StrCat(kTheirs, "ca.key"));
   const Key between_key = KeyIn(absl::StrCat(kOurs, "ca.key"));
@@ -420,9 +382,6 @@ TEST(LearnAuthority, RefusesAChainWithAnAuthorityBetween) {
       "isn't an authority's"));
 }
 
-// A certificate our authority signed for elsewhere.example alone is refused
-// at 127.0.0.1, which it doesn't name, while its twin, which names the
-// address, is taken.
 TEST(LearnAuthority, RefusesACertificateThatDoesntNameTheAddress) {
   Server unnamed(
       SendingChain(OursAt("elsewhere.crt", "DNS:elsewhere.example")));
@@ -434,8 +393,6 @@ TEST(LearnAuthority, RefusesACertificateThatDoesntNameTheAddress) {
   EXPECT_TRUE(nanommo::LearnAuthority("127.0.0.1", named.port()).ok());
 }
 
-// An empty name would turn the certificate's check off, and OpenSSL won't
-// check one with a NUL in it, which a login server could send as a world's.
 TEST(Tls, RefusesANameItCantCheck) {
   absl::StatusOr<asio::ssl::context> ours =
       nanommo::ClientTls(absl::StrCat(kOurs, "ca.crt"));
@@ -454,9 +411,6 @@ TEST(Tls, RefusesANameItCantCheck) {
   EXPECT_FALSE(nanommo::LearnAuthority("", server.port()).ok());
 }
 
-// A login tells another authority, which the player decides on, from a name
-// the certificate lacks, which the server's owner puts right, here a
-// certificate of ours for elsewhere.example at 127.0.0.1.
 TEST(LogIn, TellsAnotherAuthorityFromANameTheCertificateLacks) {
   Server server(SendingChain(absl::StrCat(kOurs, "server.crt")));
   Server unnamed(

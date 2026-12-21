@@ -14,7 +14,6 @@
 #include "server/testing/test_services.h"
 
 namespace {
-
 class RecorderTest : public ::testing::Test {
  protected:
   void SetUp() override {
@@ -22,11 +21,9 @@ class RecorderTest : public ::testing::Test {
     if (!redis_) {
       GTEST_SKIP() << "set NANOMMO_REDIS_HOST to test against Redis";
     }
-    // A stream of our own, from nothing.
     ASSERT_TRUE(redis_->Command({"DEL", nanommo::kEventStream}).ok());
   }
 
-  // A recorder that keeps what it stores, or fails while fail is set.
   nanommo::Recorder Recorder(std::vector<std::string>& stored,
                              const bool& fail) {
     return nanommo::Recorder(
@@ -50,7 +47,6 @@ TEST_F(RecorderTest, StoresTheEventsABatchAtATime) {
   std::vector<std::string> stored;
   const bool fail = false;
   nanommo::Recorder recorder = Recorder(stored, fail);
-  // The group comes from the first batch, which finds nothing.
   ASSERT_EQ(recorder.Record().value_or(-1), 0);
   nanommo::Events events(*redis_);
   ASSERT_TRUE(events.Add({R"({"kind":"kill"})", R"({"kind":"loot"})"}).ok());
@@ -58,7 +54,6 @@ TEST_F(RecorderTest, StoresTheEventsABatchAtATime) {
   ASSERT_EQ(recorder.Record().value_or(-1), 2);
   EXPECT_EQ(stored, std::vector<std::string>{
                         "{\"kind\":\"kill\"}\n{\"kind\":\"loot\"}\n"});
-  // Each event goes once.
   EXPECT_EQ(recorder.Record().value_or(-1), 0);
   EXPECT_EQ(stored.size(), 1u);
 }
@@ -73,7 +68,6 @@ TEST_F(RecorderTest, KeepsWhatItCouldntStoreForTheNextTry) {
   fail = true;
   EXPECT_FALSE(recorder.Record().ok());
   fail = false;
-  // The one it took first comes back, though nobody's added anything since.
   ASSERT_EQ(recorder.Record().value_or(-1), 1);
   EXPECT_EQ(stored, std::vector<std::string>{"{\"kind\":\"kill\"}\n"});
 }

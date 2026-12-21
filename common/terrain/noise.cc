@@ -22,7 +22,7 @@ float Mix(float a, float b, float t) { return a + (b - a) * t; }
 uint32_t Hash(uint32_t seed, int32_t x, int32_t z) {
   uint32_t hash = seed ^ (static_cast<uint32_t>(x) * 0x9E3779B1u) ^
                   (static_cast<uint32_t>(z) * 0x85EBCA77u);
-  // MurmurHash3's last step, which mixes each bit into all the others.
+  // MurmurHash3's last step.
   hash ^= hash >> 16;
   hash *= 0x85EBCA6Bu;
   hash ^= hash >> 13;

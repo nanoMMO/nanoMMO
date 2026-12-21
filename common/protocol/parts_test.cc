@@ -10,9 +10,6 @@
 #include "common/protocol/positions.h"
 
 namespace {
-
-// Players 1 m apart, east of the land's middle, from 1 m, and as far again
-// south, moved east by `shift_cm`.
 nanommo::protocol::World MakeWorld(int players, int64_t sent,
                                    int32_t shift_cm = 0) {
   nanommo::protocol::World world;
@@ -29,9 +26,6 @@ nanommo::protocol::World MakeWorld(int players, int64_t sent,
   return world;
 }
 
-// The world's players and monsters, each in a piece, from the land's middle,
-// split into parts from the origin, which each part has, as a server's own
-// part gives it. The strings the pieces read stay put in a deque.
 std::vector<std::string> Split(const nanommo::protocol::World& world,
                                nanommo::Origin origin = {}) {
   std::deque<std::string> unplaced;
@@ -80,8 +74,6 @@ TEST(Parts, SplitsAWorldIntoDatagrams) {
   for (uint32_t faction = 1; faction <= 3; ++faction) {
     (*you.mutable_battle()->mutable_kills())[faction] = 4'000'000'000;
   }
-  // And the four standards, each held by a faction, whose ids are small, and
-  // each faction's score and its three towers standing.
   for (uint32_t point = 1; point <= 4; ++point) {
     (*you.mutable_battle()->mutable_points())[point] = 3;
   }
@@ -94,7 +86,6 @@ TEST(Parts, SplitsAWorldIntoDatagrams) {
   }
   you.mutable_game_master()->set_invisible(true);
   you.mutable_game_master()->set_invincible(true);
-  // And an origin as far out as a place goes.
   you.mutable_origin()->set_x_cm(-2'000'000'000);
   you.mutable_origin()->set_z_cm(-2'000'000'000);
   int players = 0;
@@ -162,8 +153,6 @@ TEST(Parts, KeepsNamesAndLevelsBetweenTheTicksThatSendThem) {
   EXPECT_EQ(result.players(0).faction(), 2u);
   EXPECT_EQ(result.players(0).x_cm(), 150);
 
-  // A world with their name, and no weapon or guild: they've put it away, and
-  // left the guild.
   assembled.Add(MakeWorld(3, 3));
   EXPECT_EQ(assembled.world().players(0).weapon(), 0u);
   EXPECT_EQ(assembled.world().players(0).guild(), "");
@@ -187,15 +176,12 @@ TEST(Parts, KeepsWhetherYoureAGameMasterAsTheNewestWorldHasIt) {
   assembled.Add(first);
   EXPECT_TRUE(assembled.world().game_master().invisible());
 
-  // Shown again, the newest has a game master who isn't hidden, which
-  // protobuf sends as an empty part.
   nanommo::protocol::World second = MakeWorld(1, 2);
   second.mutable_game_master();
   assembled.Add(second);
   EXPECT_TRUE(assembled.world().has_game_master());
   EXPECT_FALSE(assembled.world().game_master().invisible());
 
-  // And a world without it isn't a game master's.
   assembled.Add(MakeWorld(1, 3));
   EXPECT_FALSE(assembled.world().has_game_master());
 }
@@ -223,7 +209,6 @@ TEST(Parts, TakesYourWaitToComeBackFromTheNewestWorld) {
   assembled.Add(dead);
   EXPECT_EQ(assembled.world().respawn(), 7000u);
 
-  // Back, with no wait in the world, as protobuf leaves out a zero.
   assembled.Add(MakeWorld(1, 2));
   EXPECT_EQ(assembled.world().respawn(), 0u);
 }
@@ -237,7 +222,6 @@ TEST(Parts, TakesWhatYoureMakingFromTheNewestWorld) {
   EXPECT_EQ(assembled.world().crafting().recipe(), 2u);
   EXPECT_EQ(assembled.world().crafting().done(), 4000u);
 
-  // Made, or stopped, it's nothing.
   assembled.Add(MakeWorld(1, 2));
   EXPECT_EQ(assembled.world().crafting().recipe(), 0u);
 }
@@ -249,7 +233,6 @@ TEST(Parts, TakesCampusMartiussTimeLeftFromTheNewestWorld) {
   assembled.Add(open);
   EXPECT_EQ(assembled.world().battle().left(), 600u);
 
-  // Closed, it's none.
   assembled.Add(MakeWorld(1, 2));
   EXPECT_EQ(assembled.world().battle().left(), 0u);
 }
@@ -280,7 +263,6 @@ TEST(Parts, KeepsNpcsBetweenTheWorldsThatSendThemUntilTheyAreGone) {
   nanommo::Parts assembled;
   assembled.Add(full);
 
-  // The next full world, a second later, was lost.
   assembled.Add(MakeWorld(1, 3 * kSecond));
   ASSERT_EQ(assembled.world().npcs_size(), 1);
   EXPECT_EQ(assembled.world().npcs(0).kind(), 1u);
@@ -336,7 +318,6 @@ TEST(Parts, KeepsTheStillAsTheyWereAndSaysWhichWorldCameWhole) {
   assembled.Add(first);
   EXPECT_EQ(assembled.whole(), 1);
 
-  // A whole world with player 1 in it and the others still: none of them go.
   nanommo::protocol::World next = MakeWorld(1, 2, 500);
   next.add_still_players(next.players(0).id() + 1);
   next.add_still_players(next.players(0).id() + 2);
@@ -355,8 +336,6 @@ TEST(Parts, KeepsThoseTheServerHeldBackAsTheyWere) {
   monster->set_x_cm(400);
   assembled.Add(first);
 
-  // A whole world with player 1 in it, and the others and the monster held
-  // back: none of them go, and each is where it was.
   nanommo::protocol::World next = MakeWorld(1, 2, 500);
   next.add_held_players(next.players(0).id() + 1);
   next.add_held_players(next.players(0).id() + 2);
@@ -369,11 +348,9 @@ TEST(Parts, KeepsThoseTheServerHeldBackAsTheyWere) {
   ASSERT_EQ(result.monsters_size(), 1);
   EXPECT_EQ(result.monsters(0).x_cm(), 400);
   EXPECT_EQ(assembled.whole(), 2);
-  // And it says which, as where it has them isn't where they are.
   EXPECT_EQ(result.held_players_size(), 2);
   EXPECT_EQ(result.held_monsters_size(), 1);
 
-  // In the next, nobody's held or still but player 1: the rest have gone.
   assembled.Add(MakeWorld(1, 3, 600));
   EXPECT_EQ(assembled.world().players_size(), 1);
   EXPECT_EQ(assembled.world().monsters_size(), 0);
@@ -391,7 +368,6 @@ TEST(Parts, HasItsMonstersWithoutCopyingTheWorld) {
   }
   assembled.Add(world);
 
-  // The same monsters as its world has, by their ids.
   const auto& monsters = assembled.monsters();
   const nanommo::protocol::World whole = assembled.world();
   ASSERT_EQ(monsters.size(), 2u);
@@ -417,8 +393,6 @@ TEST(Parts, PutsAPiecesPlaceFromTheOriginAsProtobufWould) {
   std::string bytes;
   nanommo::AppendTo(bytes, piece, origin);
 
-  // As if the server had the monster from the origin, which leaves out z_cm
-  // at zero, as protobuf leaves a zero out.
   nanommo::protocol::World expected;
   nanommo::protocol::Monster* from_origin = expected.add_monsters();
   *from_origin = monster;
@@ -439,15 +413,11 @@ TEST(Parts, TakesTwoBytesEachWayForAUnitWithin80MetresOfTheOrigin) {
   const std::string unplaced = nanommo::Unplaced(player);
   const nanommo::Piece piece = nanommo::Placed(player, unplaced);
 
-  // The list's tag and length, and a tag and two bytes for each coordinate.
   EXPECT_EQ(nanommo::SizeOf(piece, origin), 2 + unplaced.size() + 3 + 3);
-  // From the land's middle, 32 km out, x takes four bytes, and z three.
   EXPECT_EQ(nanommo::SizeOf(piece, {}), 2 + unplaced.size() + 5 + 4);
 }
 
 TEST(Parts, KeepsUnitsFromTheLandsMiddleWhicheverOriginTheyCameFrom) {
-  // A player far out in the land, as each part gives it, from the middle of
-  // the cell the client's player was in, which moves as they do.
   nanommo::protocol::World first = MakeWorld(2, 1, 5'000'000);
   nanommo::Parts assembled;
   for (const std::string& part :
@@ -461,12 +431,9 @@ TEST(Parts, KeepsUnitsFromTheLandsMiddleWhicheverOriginTheyCameFrom) {
   EXPECT_EQ(result.players(1).x_cm(), 5'000'200);
   EXPECT_EQ(result.players(1).z_cm(), 200);
   EXPECT_FALSE(result.has_origin());
-  // Where it's drawn is where it is, in metres.
   EXPECT_FLOAT_EQ(result.players(1).drawn_x(), 50'002.0f);
   EXPECT_FLOAT_EQ(result.players(1).drawn_z(), 2.0f);
 
-  // The next comes from another origin, with player 2 still, which stays
-  // where it was, and player 1 moved.
   for (const std::string& part :
        Split(MakeWorld(1, 2, 5'000'050), {.x_cm = 4'998'400, .z_cm = -1'600})) {
     nanommo::protocol::World parsed;

@@ -7,7 +7,6 @@
 #include "gtest/gtest.h"
 
 namespace {
-
 std::string TestPath(const std::string& name) {
   return testing::TempDir() + "settings/" + name;
 }
@@ -30,7 +29,6 @@ TEST(Settings, KeepsThemBetweenRuns) {
              .hotbar = {3, 1, 2},
              .language = "ro"}};
   ASSERT_TRUE(nanommo::SaveSettings(path, settings).ok());
-  // Saved again, over the first, as each change after it is.
   const absl::Status again = nanommo::SaveSettings(path, settings);
   ASSERT_TRUE(again.ok()) << again;
 
@@ -72,8 +70,6 @@ TEST(Settings, KeepsTheVolumesBetweenNothingAndFull) {
   EXPECT_EQ(odd->sound.music, nanommo::SoundSettings().music);
 }
 
-// The Server row starts with the last address a login succeeded at, and
-// with none before the first.
 TEST(Settings, KeepsTheLastAddressALoginSucceededAt) {
   const std::string path = TestPath("servers.txtpb");
   ASSERT_TRUE(nanommo::SaveSettings(path, nanommo::Settings()).ok());

@@ -19,30 +19,24 @@
 #include "server/world/npcs.h"
 #include "server/world/walking.h"
 
-// A client can send any input, so the fuzzer plays with any input, and checks
-// what the world has to keep true.
+// Plays with a client's inputs, and checks what the world has to keep true.
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, std::size_t size) {
-  // Held without a destructor, as the guide asks of statics, since they're
-  // used until the process exits.
   static const absl::NoDestructor<std::shared_ptr<const nanommo::Content>>
       loaded(std::make_shared<const nanommo::Content>(
           *nanommo::ReadContent(NANOMMO_CONTENT_FOLDER)));
   const std::shared_ptr<const nanommo::Content>& content = *loaded;
-  // Making the island takes a while, so each input plays in a world of the
-  // same one, made once with its paths. A world can't be copied, as Campus
-  // Martius's field's entities can't.
+  // Made once, as making the island takes a while.
   static const nanommo::Terrain* const island =
       new nanommo::Terrain(1, nanommo::PlainShape(content->world));
   static const absl::NoDestructor<std::shared_ptr<nanommo::Paths>> found(
       std::make_shared<nanommo::Paths>(*island));
   const std::shared_ptr<nanommo::Paths>& paths = *found;
   FuzzedDataProvider input(data, size);
-  // Any 32 bits make a float, NaNs and infinities too, as a client could send.
+  // NaNs and infinities too.
   const auto any_float = [&input] {
     return std::bit_cast<float>(input.ConsumeIntegral<uint32_t>());
   };
-  // A place in the bag or worn, past the ends and in slots that aren't
-  // slots too, as a client could send.
+  // Past the ends and in slots that don't exist too.
   const auto any_place = [&input] {
     return input.ConsumeBool()
                ? nanommo::InBag(input.ConsumeIntegralInRange<uint32_t>(0, 30))
@@ -81,7 +75,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, std::size_t size) {
             .IgnoreError();
         break;
       case 5:
-        // Beside a move of an item, as what's bought is worn next.
         world
             .Buy(id, input.ConsumeIntegralInRange<uint32_t>(0, 9),
                  input.ConsumeIntegralInRange<uint32_t>(0, 34))
@@ -117,8 +110,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, std::size_t size) {
         world.Pick(id, input.ConsumeIntegralInRange<uint32_t>(0, 9));
         break;
       case 12: {
-        // Any centimetres, as a client could send, far past the land's edge
-        // too.
         nanommo::protocol::Position place;
         place.set_x_cm(input.ConsumeIntegral<int32_t>());
         place.set_z_cm(input.ConsumeIntegral<int32_t>());
@@ -133,13 +124,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, std::size_t size) {
     }
   }
   for (const auto& [id, player] : world.players()) {
-    // A player walks on the land, which keeps them inside its edge.
     ABSL_CHECK(player.x == nanommo::InsideEdge(*island, player.x));
     ABSL_CHECK(player.z == nanommo::InsideEdge(*island, player.z));
     ABSL_CHECK_GE(player.health, 0);
     ABSL_CHECK_LE(player.health, nanommo::MaxHealthOf(player));
-    // No stack holds more than it can, nor nothing, in a slot that's there,
-    // and what's worn is in a slot it goes in.
     for (const auto& [slot, stack] : player.inventory.items().bag()) {
       ABSL_CHECK_LT(slot, nanommo::kBagSlots);
       ABSL_CHECK_GE(stack.count(), 1u);
@@ -151,8 +139,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, std::size_t size) {
       ABSL_CHECK(nanommo::GoesIn(content->items.by_id.at(stack.item()),
                                  static_cast<nanommo::items::Slot>(slot)));
     }
-    // Each quest they're on is one we have, with no more kills than it asks
-    // for, and not one they've done.
     for (const auto& [quest, kills] : player.quests) {
       ABSL_CHECK_LE(kills, content->quests.at(quest).kill().count());
       ABSL_CHECK(!player.quests_done.contains(quest));

@@ -6,17 +6,15 @@ namespace nanommo {
 
 namespace {
 
-// In metres: as tall as the kind's look, six, all told.
+// In meters, six in all, as tall as the kind's look.
 constexpr Vector3 kBase{2.8f, 0.5f, 2.8f};
 constexpr Vector3 kShaft{2.0f, 3.9f, 2.0f};
 constexpr Vector3 kCap{2.5f, 0.5f, 2.5f};
 constexpr Vector3 kTop{1.3f, 1.1f, 1.3f};
-// Sunk into the ground a bit, so that it sits on a slope too.
 constexpr float kSunk = 0.1f;
-// A fallen tower's shaft, broken off this far up.
+// In meters up a fallen tower.
 constexpr float kStump = 1.0f;
 
-// Darker, as stones that have fallen into the dust.
 Color Fallen(Color color) {
   return {static_cast<unsigned char>(color.r * 0.55f),
           static_cast<unsigned char>(color.g * 0.55f),
@@ -39,7 +37,6 @@ std::vector<Cube> TowerCubes(const Figure& figure, Color rock, float cut) {
                      .size = {kShaft.x, kStump, kShaft.z},
                      .color = stone,
                      .stone = cut});
-    // The cap's stones lie where they fell, off the base on two sides.
     for (const float side : {-1.0f, 1.0f}) {
       cubes.push_back(
           {.position = {at.x + side * kBase.x * 0.7f, at.y + kCap.y / 2 - kSunk,

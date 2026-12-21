@@ -1,8 +1,7 @@
 # proto-file: common/content/items.proto
 # proto-message: nanommo.items.Items
 
-# A new player has the sword in hand, a shirt, trousers and shoes on, and
-# three potions in the bag.
+# Worn if the slot is free, and in the bag if not.
 starting { item: 1 }
 starting { item: 8 }
 starting { item: 9 }
@@ -36,7 +35,6 @@ items {
     cooldown_ms: 10000
   }
   look {
-    # A round flask of the red, under a neck of glass and a cork.
     flask { liquid: 0xE04848FF }
     length: 0.25
     grip: 0.5
@@ -67,8 +65,6 @@ items {
   look {
     icon: 0xF8C0
     tint: 0xA0703CFF
-    # A cap over the top of the head and the hair, wider than them, and a
-    # peak at the front, above the eyes.
     parts {
       shape: SHAPE_BALL
       bone: "Head"
@@ -96,8 +92,6 @@ items {
   look {
     icon: 0xF553
     tint: 0xA0703CFF
-    # Over the body, a little bigger than it: the chest, the belly and a hem
-    # over the tops of the legs, and short sleeves.
     parts {
       shape: SHAPE_LIMB
       bone: "Spine2"
@@ -142,7 +136,6 @@ items {
       color: 0x9A6238FF
       mirrored: true
     }
-    # A belt round the waist, with a buckle at the front.
     parts {
       shape: SHAPE_BALL
       bone: "Hips"
@@ -196,8 +189,6 @@ items {
   look {
     icon: 0xF3ED
     tint: 0xF07838FF
-    # A round shield on the back of the left forearm, over the sleeve, of
-    # dark iron, with an ember at its middle.
     parts {
       shape: SHAPE_BALL
       bone: "LeftForeArm"
@@ -222,9 +213,6 @@ items {
     icon: 0xF553
     tint: 0xE8E0D0FF
     dyed: true
-    # Over the chest and the belly, a little bigger than them, with long
-    # sleeves down to the wrists, all white, which takes on the colour of
-    # whoever wears it.
     parts {
       shape: SHAPE_LIMB
       bone: "Spine2"
@@ -275,8 +263,6 @@ items {
   look {
     icon: 0xF554
     tint: 0xA07A58FF
-    # Over the hips, and down each leg to the ankle, a little bigger than
-    # them, with a belt at the waist, over the shirt.
     parts {
       shape: SHAPE_BALL
       bone: "Hips"
@@ -318,8 +304,6 @@ items {
   look {
     icon: 0xF54B
     tint: 0x9A94A8FF
-    # Round the ankle, which moves with the foot, and round the foot, from
-    # the heel to the toes, flat underneath.
     parts {
       shape: SHAPE_LIMB
       bone: "LeftFoot"
@@ -355,9 +339,6 @@ items {
   look {
     icon: 0xF54B
     tint: 0xA0703CFF
-    # Up the shin from the ankle, over the trousers, with a cuff at the top,
-    # which move with the shin, and round the foot, from the heel to the
-    # toe, which moves with the foot.
     parts {
       shape: SHAPE_LIMB
       bone: "LeftLeg"
@@ -402,8 +383,6 @@ items {
   look {
     icon: 0xF3ED
     tint: 0xE8E0C8FF
-    # A round shield of bone on the back of the left forearm, over the
-    # sleeve, with a knuckle of bone at its middle.
     parts {
       shape: SHAPE_BALL
       bone: "LeftForeArm"
@@ -438,7 +417,6 @@ items {
       guard: 0.2
       droop: 0.03
       wraps: 5
-      # Bone white, with a paler edge, an ivory hilt and a leather grip.
       steel: 0xE6DDC6FF
       edge: 0xF6F1E4FF
       hilt: 0xC2B596FF
@@ -561,8 +539,6 @@ items {
   }
 }
 
-# The greatsword forged in five edits for the item short (17 Dec 2026), longer
-# and slower than the Ash Blade, with a dark blade, an ember edge and a gold hilt.
 items {
   id: 23
   name: "Greatsword"
@@ -591,9 +567,6 @@ items {
     icon: 0xF715
   }
 }
-# The weapons forged in code besides the sword (0.118.41), each from a
-# handful of sizes and colours, which are a polearm, an axe, a mace and a
-# staff, and a sword curved into a sabre.
 # --8<-- [start:spear]
 items {
   id: 24
@@ -606,8 +579,6 @@ items {
   }
   equip { slot: SLOT_MAIN_HAND }
   look {
-    # A leaf-shaped head on an ash shaft, with a red tassel under its
-    # socket, held a third of the way up.
     polearm {
       head: HEAD_LEAF
       tassel: 0.16
@@ -630,7 +601,6 @@ items {
   equip { slot: SLOT_MAIN_HAND }
   rolls { stat: STAT_DAMAGE min: 0 max: 4 }
   look {
-    # A bearded blade with a spike behind it, held near the haft's foot.
     axe {
       bit: 0.26
       reach: 0.19
@@ -655,7 +625,6 @@ items {
   equip { slot: SLOT_MAIN_HAND }
   rolls { stat: STAT_DAMAGE min: 0 max: 5 }
   look {
-    # A block with a striking face, a beak behind it and a spike on top.
     mace {
       head: HEAD_BLOCK
       size: 0.22
@@ -678,9 +647,6 @@ items {
   equip { slot: SLOT_MAIN_HAND }
   rolls { stat: STAT_DAMAGE min: 0 max: 3 }
   look {
-    # Three strands of wood twisted round each other, and a crystal held in
-    # three brass prongs, glowing the pale green of the Pale Eel it's made
-    # from.
     staff {
       gem: GEM_CRYSTAL
       strands: 3
@@ -706,7 +672,6 @@ items {
   equip { slot: SLOT_MAIN_HAND }
   rolls { stat: STAT_DAMAGE min: 0 max: 3 }
   look {
-    # A narrow blade bowed back, with a small guard and a long grip.
     sword {
       curve: 0.07
       width: 0.08
@@ -736,9 +701,6 @@ items {
   equip { slot: SLOT_MAIN_HAND }
   rolls { stat: STAT_DAMAGE min: 0 max: 6 }
   look {
-    # An axe's blade and a hook either side of a spike, on a banded shaft
-    # with a spike at its foot, its edge glowing a cold blue, as the Bone
-    # Colossus left it.
     polearm {
       head: HEAD_HALBERD
       bands: 4
@@ -764,8 +726,6 @@ items {
   equip { slot: SLOT_MAIN_HAND }
   rolls { stat: STAT_DAMAGE min: 0 max: 5 }
   look {
-    # A ball studded with spikes, of dark iron, their points glowing as
-    # embers do.
     mace {
       head: HEAD_SPIKED
       steel: 0x3A3C44FF
@@ -778,9 +738,7 @@ items {
   }
 }
 
-# The pets, which are worn in the pet slot and add nothing to a fight. Each
-# follows the player who wears it as a smaller copy of a monster's body, the
-# Wildcat's, the Bone Hound's and the Ash Drake's.
+# Each follows its player as a smaller copy of a monster's body.
 items {
   id: 31
   name: "Kitten"

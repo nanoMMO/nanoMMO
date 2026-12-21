@@ -14,22 +14,18 @@
 
 namespace nanommo {
 
-/// What a world server sent us, filed by kind for the game to read each frame,
-/// with the world put together from its parts. A socket on a computer or a
-/// WebSocket in a browser hands the messages to one of these.
+/// A world server's messages, filed by kind for the game to read each frame.
 class Inbox {
  public:
-  /// Files one of the server's messages, or returns why it isn't one.
   absl::Status Take(std::string_view message);
 
-  /// A part of the world that came on its own, as a datagram brings it.
   void Add(const protocol::World& part);
 
-  /// Puts the lines said on the instance we're moving from ahead of ours.
+  /// The lines said on the instance we're moving from.
   void KeepChat(const std::deque<protocol::Chat>& earlier);
 
   const protocol::World& world() const { return world_; }
-  /// The newest lines said in the world, oldest first.
+  /// The oldest first.
   const std::deque<protocol::Chat>& chat() const { return chat_; }
   int64_t whole() const { return parts_.whole(); }
   const std::optional<protocol::Move>& move() const { return move_; }
@@ -40,9 +36,9 @@ class Inbox {
   const protocol::Duel& duel() const { return duel_; }
   const protocol::Party& party() const { return party_; }
 
-  /// The events since the last time, oldest first, handed over once.
+  /// The oldest first, handed over once.
   std::vector<protocol::Event> TakeEvents();
-  /// The guild that asked us to join since the last time, once.
+  /// The guild that asked us to join, handed over once.
   std::optional<protocol::GuildInvite> TakeInvite();
 
  private:

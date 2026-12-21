@@ -2,64 +2,50 @@ syntax = "proto3";
 
 package nanommo.npcs;
 
-// How a kind of NPC is drawn: as a person, like the players, in what it
-// wears.
 message Look {
   reserved 2;
   reserved "radius";
-  // As 0xRRGGBBAA: what it wears that's dyed comes in this colour.
+  // The color of dyed clothes, as 0xRRGGBBAA.
   uint32 color = 1;
-  // As 0xRRGGBBAA, like the figures file's.
+  // As 0xRRGGBBAA.
   uint32 skin = 3;
   uint32 hair_color = 4;
-  // Which way it wears its hair, by its place in the figures file's hairs,
-  // from zero.
+  // An index into the figures file's hairs, from zero.
   uint32 hair = 5;
-  // What it holds in its main hand, and what else it wears, by their ids in
-  // the items file.
+  // Ids in the items file.
   uint32 weapon = 6;
   repeated uint32 wearing = 7;
 }
 
-// What an NPC says over the quests it gives, to a player with all of the
-// flags it needs and none of those in unless.
+// Said to a player with all of the flags in needs and none of those in unless.
 message Line {
   string text = 1;
   repeated string needs = 2;
   repeated string unless = 3;
 }
 
-// Something an NPC sells.
 message Ware {
-  // By its id in the items file.
+  // An id in the items file.
   uint32 item = 1;
-  // In gold, for one of it.
+  // In gold, for one.
   uint32 price = 2;
 }
 
 message Kind {
-  // From one, and a kind keeps its id for good.
+  // From one, and kept for good.
   uint32 id = 1;
   string name = 2;
-  // Whether players can talk to it. An NPC that talks tells stories.
   bool talks = 3;
   Look look = 4;
-  // The skills it teaches, by their ids in the skills file. An NPC that
-  // teaches is a trainer.
+  // Ids in the skills file.
   repeated uint32 teaches = 5;
   repeated Line lines = 6;
-  // What it sells, in the order its window lists it. An NPC that sells is a
-  // merchant.
   repeated Ware sells = 7;
 }
 
-// Where an NPC stands, in metres from the middle of its land, and which way
-// it faces, in radians.
+// In meters from the middle of its land, with yaw in radians.
 message Spawn {
-  // One of the town's ways in, where an NPC can stand by the wall, which a
-  // world's seed moves.
   enum Way {
-    // From the middle of the land.
     NONE = 0;
     NORTH = 1;
     EAST = 2;
@@ -71,8 +57,7 @@ message Spawn {
   float x = 3;
   float z = 4;
   float yaw = 5;
-  // At a way in, x is across the way, to the right looking out, z is out
-  // from where the wall crosses it, and a yaw of 0 faces out along the way.
+  // At a way in, x is right and z out from the wall, where a yaw of 0 faces.
   Way way = 6;
 }
 

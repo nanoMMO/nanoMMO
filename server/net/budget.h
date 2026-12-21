@@ -16,32 +16,24 @@
 
 namespace nanommo {
 
-/// The bytes of players and monsters that go whole in a client's world each
-/// tick, those in the player's fight first, and then the most owed, as Ryzom's
-/// frontend fills its 332: two datagrams' worth, 48 KB a second.
+/// In bytes a tick, two datagrams' worth, which makes 48 KB a second.
 constexpr std::size_t kBudget = 2400;
 
-/// The most ids in a piece of ids, at five bytes each at most, so that the
-/// piece fits in a datagram, with the client's own part.
+/// At five bytes each at most, this fits in a datagram with the own part.
 constexpr int kMostIds = 128;
 
-/// How much more a piece is owed per tick it waits at `distance` metres, ten
-/// thousand over the millimetres from 0.1 m up as in Ryzom's frontend (Olivier
-/// Cado, 2002), twice as often at half the distance.
+/// 10,000 over the distance in millimeters, from 0.1 m up, as in Ryzom's
+/// frontend (Olivier Cado, 2002).
 float Growth(float distance);
 
-/// The players and monsters in the worlds of a tick, by how each went:
-/// whole, by its id as the client has it, or held back by the budget.
 struct Tally {
   std::size_t whole = 0;
   std::size_t still = 0;
   std::size_t held = 0;
 };
 
-/// Pieces for the client in the world Remembered started, ids first for still_*
-/// and held_* units, then changed or name-due units in view whole, the player's
-/// fight always and the rest most owed first, which the budget counts at
-/// their size from the origin. Each is tallied.
+/// The player's fight goes whole first, and then what's owed the most, up to
+/// kBudget. The rest go by their ids.
 std::vector<Piece> Choose(
     Remembered& remembered, const View& view, uint32_t you,
     const Player& player,

@@ -1,5 +1,4 @@
-# The APK, made with the SDK's build tools a step at a time, without Gradle,
-# as there's no Java to compile. The SDK is at ANDROID_HOME.
+# The SDK's build tools make the APK, without Gradle.
 set(NANOMMO_ANDROID_SDK "$ENV{ANDROID_HOME}" CACHE PATH "The Android SDK")
 set(NANOMMO_ANDROID_BUILD_TOOLS 36.0.0 CACHE STRING
   "The SDK's build tools the APK is made with")
@@ -15,16 +14,13 @@ if(NOT EXISTS ${tools}/aapt2 OR NOT EXISTS ${android_jar})
     "\"${NANOMMO_ANDROID_SDK}\"")
 endif()
 
-# Android wants a whole number that goes up with each version, beside the
-# version's name.
+# Android wants a whole number that goes up with each version.
 math(EXPR version_code "${PROJECT_VERSION_MAJOR} * 1000000
   + ${PROJECT_VERSION_MINOR} * 1000 + ${PROJECT_VERSION_PATCH}")
 set(apk ${CMAKE_BINARY_DIR}/apk)
 configure_file(AndroidManifest.xml.in ${apk}/AndroidManifest.xml @ONLY)
 
-# Android's debug key, which signs an APK for an emulator, or for a phone with
-# its developer options on. It's the one Android Studio makes, and it's made
-# here where there's none yet.
+# The debug key Android Studio makes, or one made here.
 set(keystore $ENV{HOME}/.android/debug.keystore)
 if(NOT EXISTS ${keystore})
   file(MAKE_DIRECTORY $ENV{HOME}/.android)
@@ -36,10 +32,8 @@ if(NOT EXISTS ${keystore})
   )
 endif()
 
-# The APK, made on each build to carry the current certificate the client trusts
-# servers by, without its key. The music, for its size, and the licensed sound
-# effects stay out, and the library drops the NDK debug info, nine tenths of its
-# size.
+# Made on each build, for the current certificate to be in it. The licensed
+# sounds and the library's debug info stay out.
 set(assets "")
 foreach(folder ${shipped})
   list(APPEND assets
@@ -65,8 +59,7 @@ add_custom_target(nanommo_apk ALL
     ${apk}/res.zip
   COMMAND ${CMAKE_COMMAND} -E chdir ${apk} zip -q -r unaligned.apk lib
   COMMAND ${tools}/zipalign -f 4 ${apk}/unaligned.apk ${apk}/aligned.apk
-  # Java warns in four lines with each build that apksigner loads native code,
-  # and -J hands Java the option that says it may.
+  # Keeps Java from warning that apksigner loads native code.
   COMMAND ${tools}/apksigner -J-enable-native-access=ALL-UNNAMED sign
     --ks ${keystore} --ks-pass pass:android
     --out ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/nanommo.apk ${apk}/aligned.apk

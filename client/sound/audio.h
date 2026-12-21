@@ -19,32 +19,26 @@ namespace nanommo {
 
 std::string MusicFolder();
 
-/// The songs in the music folder, in name order, as paths.
+/// As paths, in name order.
 std::vector<std::string> Songs();
 
-/// Where the recorded sounds are, beside the music.
 std::string SoundsFolder();
 
-/// A sound file's two channels, at our rate, or nothing if there's no such
-/// file. It needs no audio device, so a film can read one too.
+/// At kRate, or std::nullopt without the file. It needs no audio device.
 std::optional<std::pair<Samples, Samples>> LoadStereo(const std::string& path);
 
-/// The same, with its two channels as one.
+/// The two channels as one.
 std::optional<Samples> LoadMono(const std::string& path);
 
 class Ambience;
 
-/// Gives the ambience the recordings in the sounds folder, of the rain, the
-/// fire and a gust of wind, in place of what it makes from numbers, for each
-/// that's there.
+/// Plays the sounds folder's recordings in place of the made sounds.
 void UseRecordings(Ambience& ambience);
 
-/// raylib's audio device, which plays our sound through the system's. Like
-/// the window, there's one, opened after the window and closed before it.
+/// There's one, opened after the window and closed before it.
 class AudioDevice {
  public:
-  /// The device, or why there's none, such as in a container with no sound
-  /// card.
+  /// An error where there's no sound card, such as in a container.
   static absl::StatusOr<std::unique_ptr<AudioDevice>> Create();
   ~AudioDevice();
 
@@ -55,11 +49,10 @@ class AudioDevice {
   AudioDevice() = default;
 };
 
-/// A piece of music, which raylib streams from its file as it plays, a little
-/// at a time, so that the whole song never sits decoded in memory.
+/// A song, streamed from its file as it plays.
 class Track {
  public:
-  /// Loading needs the device, so it takes one, even though it doesn't use it.
+  /// Loading needs the device open.
   static absl::StatusOr<std::unique_ptr<Track>> Load(const AudioDevice& device,
                                                      const std::string& path);
   ~Track();
@@ -67,17 +60,14 @@ class Track {
   Track(const Track&) = delete;
   Track& operator=(const Track&) = delete;
 
-  /// From the start.
   void Play();
 
   bool playing() const;
 
-  /// From nothing to the file's own loudness.
+  /// From 0 to 1.
   void SetVolume(float volume);
 
-  /// Refills the buffer the track plays from with what comes next in its file.
-  /// raylib needs this each frame, or the buffer runs dry and the track goes
-  /// quiet.
+  /// Call it each frame, or the buffer runs dry and the track goes quiet.
   void Update();
 
  private:
@@ -86,8 +76,7 @@ class Track {
   Music music_;
 };
 
-/// A sound we made, ready to play, on a few voices that share its samples, so
-/// that it can play again before it's over, as steps do.
+/// A sound on a few voices, which lets it play again before it's over.
 class Clip {
  public:
   static std::unique_ptr<Clip> Load(const AudioDevice& device,
@@ -97,22 +86,18 @@ class Clip {
   Clip(const Clip&) = delete;
   Clip& operator=(const Clip&) = delete;
 
-  /// On the voice that started longest ago: at a volume from 0 to 1, a pan
-  /// from -1 for the left to 1 for the right, and a pitch, where 2 is an
-  /// octave up.
+  /// The pan goes from -1 to 1, the right, and a pitch of 2 is an octave up.
   void Play(float volume, float pan, float pitch);
 
  private:
   explicit Clip(Sound sound) : sound_(sound) {}
 
   Sound sound_;
-  /// raylib's aliases of the sound, which play its samples without copies.
   std::vector<Sound> voices_;
   std::size_t next_ = 0;
 };
 
-/// Sound we make as it plays, two channels a buffer at a time, for what goes
-/// on and on, such as the rain.
+/// Sound made as it plays, such as the rain.
 class Stream {
  public:
   static std::unique_ptr<Stream> Open(const AudioDevice& device);
@@ -121,12 +106,11 @@ class Stream {
   Stream(const Stream&) = delete;
   Stream& operator=(const Stream&) = delete;
 
-  /// Asks for more, into the left and the right, for each buffer that's
-  /// played out. raylib needs this each frame, as a track's Update.
+  /// Call it each frame. It asks for the next of the left and the right.
   void Feed(
       const std::function<void(std::span<float>, std::span<float>)>& fill);
 
-  /// From nothing to full.
+  /// From 0 to 1.
   void SetVolume(float volume);
 
  private:

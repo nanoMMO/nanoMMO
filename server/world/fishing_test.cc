@@ -15,14 +15,11 @@
 #include "server/world/world.h"
 
 namespace {
-
 constexpr std::chrono::milliseconds kTick(50);
 
 constexpr uint32_t kRod = 17;
 constexpr uint32_t kMinnow = 18;
 
-// A rod that casts 12 m, and the Minnow, which the Meadows' water gives from
-// level 1 in fishing, ahead of the Herring at 2 and the Golden Eel at 3.
 std::shared_ptr<const nanommo::Content> Tackle() {
   return std::make_shared<const nanommo::Content>(
       nanommo::Content{.items = *nanommo::ParseItems(R"pb(
@@ -43,13 +40,10 @@ nanommo::items::Stack Of(uint32_t item) {
   return stack;
 }
 
-// The round island with the code's numbers, whose coast is a few hundred
-// metres out from the middle.
 nanommo::Terrain Island() {
   return nanommo::Terrain(1, nanommo::IslandShape{});
 }
 
-// The first place east of the middle where the sea starts, in metres.
 float Shore(const nanommo::Terrain& terrain) {
   float x = 0.0f;
   while (x < terrain.edge() &&
@@ -59,8 +53,6 @@ float Shore(const nanommo::Terrain& terrain) {
   return x;
 }
 
-// A player on the beach a few metres from the sea, with a rod in the bag or
-// none.
 nanommo::Player Angler(const nanommo::Terrain& terrain, bool rod) {
   nanommo::Player player{.name = "alice", .x = Shore(terrain) - 3.0f};
   if (rod) {
@@ -79,7 +71,6 @@ uint32_t Minnows(const nanommo::Player& player) {
   return minnows;
 }
 
-// Steps the world until the player's fish bites.
 void WaitForABite(nanommo::World& world, uint32_t id) {
   for (int tick = 0; tick < 400; ++tick) {
     const nanommo::Player& player = world.players().at(id);
@@ -112,7 +103,6 @@ TEST(Fishing, ARodCastsIntoTheWaterWithinItsReach) {
   ASSERT_TRUE(world.Cast(2, {.x = shore + 4.0f}).ok());
   ASSERT_TRUE(world.players().at(2).fishing);
   EXPECT_EQ(world.players().at(2).fishing->x, shore + 4.0f);
-  // A bite comes from 3 to 15 s in, at level 1.
   EXPECT_GE(world.players().at(2).bite, nanommo::World::kSoonestBite);
   EXPECT_LE(world.players().at(2).bite, nanommo::World::kLatestBite);
   EXPECT_EQ(world.Cast(2, {.x = shore + 4.0f}).code(),
@@ -128,7 +118,6 @@ TEST(Fishing, ReelsInAMinnowAfterABiteForExperienceInFishing) {
   WaitForABite(world, 1);
   ASSERT_TRUE(world.Reel(1).ok());
 
-  // At level 1, the Meadows give Minnows alone, for 20 experience each.
   const nanommo::Player& player = world.players().at(1);
   EXPECT_FALSE(player.fishing);
   EXPECT_EQ(Minnows(player), 1u);
@@ -141,13 +130,11 @@ TEST(Fishing, LosesTheFishReeledInTooSoonOrTooLate) {
   world.Join(1, Angler(terrain, true));
   const float water = Shore(terrain) + 4.0f;
 
-  // Before the bite, the line comes in empty.
   ASSERT_TRUE(world.Cast(1, {.x = water}).ok());
   EXPECT_EQ(world.Reel(1).code(), absl::StatusCode::kFailedPrecondition);
   EXPECT_FALSE(world.players().at(1).fishing);
   EXPECT_EQ(world.Reel(1).code(), absl::StatusCode::kFailedPrecondition);
 
-  // Past the time to reel after the bite, the fish gets away.
   ASSERT_TRUE(world.Cast(1, {.x = water}).ok());
   WaitForABite(world, 1);
   for (auto run = std::chrono::nanoseconds::zero();

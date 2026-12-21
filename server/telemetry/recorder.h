@@ -13,27 +13,20 @@
 
 namespace nanommo {
 
-/// Takes the game's events from the Redis stream the worlds add them to, a
-/// batch at a time, to the sink, which puts them into ClickHouse.
+/// Takes the events from the worlds' Redis stream to the sink, in batches.
 class Recorder {
  public:
-  /// Stores a batch of rows, one a line, or says why it couldn't.
   using Sink = std::function<absl::Status(std::string_view rows)>;
 
-  /// The consumer group the recorders read the stream as. Redis gives each
-  /// entry to one consumer of the group, and remembers which it's given out
-  /// and not had acknowledged.
+  /// Redis gives each entry to one consumer of this group, until acknowledged.
   static constexpr char kGroup[] = "recorder";
 
-  /// The most rows a batch takes.
   static constexpr int kBatch = 10'000;
 
-  /// Waits up to wait each time for events to come, as the consumer.
   Recorder(Redis& redis, std::string consumer, Sink sink,
            std::chrono::milliseconds wait = std::chrono::seconds(1));
 
-  /// Records a batch: first what it took before and couldn't store, then
-  /// what's new. Returns how many it stored.
+  /// Takes what it couldn't store before first. Returns how many it stored.
   absl::StatusOr<int> Record();
 
  private:
@@ -42,7 +35,6 @@ class Recorder {
   Sink sink_;
   std::chrono::milliseconds wait_;
   bool grouped_ = false;
-  /// Whether to look at what it took before first.
   bool pending_ = true;
 };
 

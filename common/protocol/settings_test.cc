@@ -1,14 +1,12 @@
 #include "common/protocol/settings.h"
 
 #include <cstdlib>
-// POSIX's getcwd, chdir and mkdir are different on Windows.
 #include <filesystem>  // NOLINT(build/c++17)
 #include <string>
 
 #include "gtest/gtest.h"
 
 namespace {
-
 bool Exists(const std::string& path) { return std::filesystem::exists(path); }
 
 void SetEnvironment(const char* name, const char* value) {
@@ -19,7 +17,6 @@ void SetEnvironment(const char* name, const char* value) {
 #endif
 }
 
-// On Windows, setting a variable to nothing takes it away.
 void UnsetEnvironment(const char* name) {
 #if defined(_WIN32)
   _putenv_s(name, "");
@@ -28,8 +25,6 @@ void UnsetEnvironment(const char* name) {
 #endif
 }
 
-// Runs each test from a temporary folder, outside the repository, and goes
-// back after.
 class FileSettingTest : public testing::Test {
  protected:
   void SetUp() override {

@@ -2,46 +2,39 @@ syntax = "proto3";
 
 package nanommo.campus;
 
-// A time of day, in UTC.
+// In UTC.
 message Time {
   uint32 hour = 1;
   uint32 minute = 2;
 }
 
-// Where a faction's players come into Campus Martius, and back to life.
+// Where a faction's players arrive and come back to life.
 message Base {
-  // By its id in the factions file.
   uint32 faction = 1;
-  // In metres from the field's middle.
+  // In meters from the field's middle.
   float x = 2;
   float z = 3;
 }
 
-// A standard on the field, which a boss holds: one of the field's own as
-// Campus Martius opens, and then one for the faction that beats it, which
-// another takes by beating that one.
+// A standard that a boss holds, and factions take by beating it.
 message Point {
-  // From one.
   uint32 id = 1;
   string name = 2;
-  // In metres from the field's middle.
+  // In meters from the field's middle.
   float x = 3;
   float z = 4;
-  // The boss that holds it as Campus Martius opens, and the one that holds it
-  // for a faction, by their ids in the monsters file.
+  // Kinds in the monsters file, the first at the opening and then a faction's.
   uint32 warden = 5;
   uint32 guardian = 6;
 }
 
-// A tower by a faction's base, which another faction takes by beating it,
-// and which stays down once it's fallen, until Campus Martius opens again.
+// It stays down once it falls, until Campus Martius opens again.
 message Tower {
-  // By its id in the factions file.
   uint32 faction = 1;
-  // In metres from the field's middle.
+  // In meters from the field's middle.
   float x = 2;
   float z = 3;
-  // By its id in the monsters file, a kind whose look is a tower.
+  // A kind in the monsters file whose look is a tower.
   uint32 kind = 4;
 }
 
@@ -50,9 +43,7 @@ message TowerLook {
   float cut = 2;
 }
 
-// A faction's lobby, a room round the middle of its land, in metres, with a
-// wall per side between corners the size out from the middle, and columns on
-// a ring of that radius.
+// In meters, with a wall per side and columns on a ring of radius `ring`.
 message Room {
   uint32 sides = 1;
   float size = 2;
@@ -64,16 +55,13 @@ message Room {
   float column_height = 8;
 }
 
-// A lobby's colours, as 0xRRGGBBAA.
+// As 0xRRGGBBAA.
 message RoomLook {
   uint32 wall = 1;
   uint32 floor = 2;
   uint32 column = 3;
 }
 
-// When each world's Campus Martius opens, for how long, the factions' bases in
-// it, its standards, and the towers by the bases. An admin can open it at
-// other times too, for as long as they like.
 message Campus {
   repeated Time openings = 1;
   uint32 minutes = 2;
@@ -81,8 +69,7 @@ message Campus {
   repeated Point points = 4;
   repeated Tower towers = 5;
   TowerLook tower_look = 6;
-  // How long each opening's lobbies last before its fight, which the minutes
-  // above count from, or 0 for none.
+  // The lobbies' time before `minutes` counts, or 0 for none.
   uint32 lobby_minutes = 7;
   Room lobby = 8;
   RoomLook lobby_look = 9;

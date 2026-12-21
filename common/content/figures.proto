@@ -2,119 +2,88 @@ syntax = "proto3";
 
 package nanommo.figures;
 
-// Along a figure's own axes, as it stands in the pose its rig was made in, in
-// metres: x to its left, y up and z forward.
+// In meters along the figure's own axes, x to its left, y up and z forward.
 message Offset {
   float x = 1;
   float y = 2;
   float z = 3;
 }
 
-// A shape that moves with one of a figure's bones, as part of its body or of
-// something it wears. Lengths are in metres, for a figure 1.8 metres tall.
+// A shape on one of a figure's bones. Lengths are for a figure 1.8 m tall.
 message Part {
   enum Shape {
     SHAPE_NONE = 0;
-    // A stick with round ends, which can be thicker at one end.
+    // A stick with round ends.
     SHAPE_LIMB = 1;
-    // A ball, or an egg when its radii differ.
     SHAPE_BALL = 2;
   }
   Shape shape = 1;
-  // The bone it moves with, by its joint's name in the rig, such as "LeftArm".
+  // A joint's name in the rig, such as "LeftArm".
   string bone = 2;
-  // Where it starts: at this bone's joint, or at its own bone's when it's
-  // empty, moved by the offset. A ball's middle is there.
+  // The joint it starts at, or its own bone's when empty.
   string from = 3;
   Offset from_offset = 4;
-  // Where a limb ends: at this bone's joint, moved by the offset.
   string to = 5;
   Offset to_offset = 6;
-  // A limb's radius at each end.
   float start_radius = 7;
   float end_radius = 8;
-  // How thick a limb is from front to back, or from top to bottom when it
-  // lies along the ground, as a share of how wide it is. Without one, it's
-  // round.
+  // Thickness front to back as a share of the width, or round without one.
   float flatten = 9;
-  // A ball's radii.
   Offset size = 10;
-  // As 0xRRGGBBAA. A white part takes on the colour it's drawn in: the
-  // skin's, on the body, and the hair's, on the hair.
+  // As 0xRRGGBBAA. White takes on the color of the skin or the hair.
   uint32 color = 11;
-  // On the left, and the same again on the right.
+  // On the left, with a twin on the right.
   bool mirrored = 12;
-  // In a bigger part's surface, such as an eye in the head, which cel
-  // shading's outline left out. The client draws it as it does the others, and
-  // the field stays while servers with the content that sets it are up, as
-  // it's in the hash that the client and the server compare.
+  // Unused, but kept while servers hash content that sets it.
   bool flush = 13;
 }
 
-// Hair grown from code over the head, a cap down to the hairline with locks
-// that start above it, lie on the head, flow away from the crown and fall,
-// kept out of the face and the body. Heights and lengths are in the head's
-// radius from its middle, with 1 at the crown and 0 at the eyes' height.
+// Grown in code, in the head's radius from its middle, with 1 at the crown.
 message Locks {
-  // How high the hairline comes at the front, the temples, over the ears
-  // and at the back.
   float line_front = 1;
   float line_temple = 2;
   float line_side = 3;
   float line_back = 4;
-  // How far down the locks fall at the front, the temples, the sides and the
-  // back, as heights.
+  // How far down the locks fall, as heights.
   float end_front = 5;
   float end_temple = 6;
   float end_side = 7;
   float end_back = 8;
-  // How fast a lock turns to fall, how far it stands out from the head as it
-  // starts, and how far it drifts out as it falls.
   float gravity = 9;
   float lift = 10;
   float flare = 11;
-  // A lock's half-width and thickness at its root, how it narrows to its
-  // tip, 1 evenly, and how long it is at least.
+  // A lock's half-width.
   float width = 12;
   float thickness = 13;
   float taper = 14;
   float min_length = 15;
-  // How far the hair stands off the head.
   float volume = 16;
-  // A lock lies on the head while the head under it faces further up than
-  // this, as the up part of its normal, and falls from there.
+  // Locks lie on the head until its normal's up part falls below this.
   float hug = 17;
-  // How many places over the whole head a lock might start, and about how
-  // many triangles there are in all.
+  // For the whole head.
   uint32 roots = 18;
   uint32 triangles = 19;
-  // A tail tied at the back, as long as this, or none at 0.
+  // The length of a tail tied at the back, or none at 0.
   float tail = 20;
-  // A beard over the jaw and the chin, as thick as this, or none at 0.
+  // The thickness of a beard, or none at 0.
   float beard = 21;
-  // No hair on the head, for a beard alone.
   bool bald = 22;
 }
 
-// A way to wear the hair, over the head, in white, which takes on the hair's
-// colour, made of parts or of locks grown from code. One with neither is bald.
+// White takes on the hair's color. One without parts or locks is bald.
 message Hair {
   repeated Part parts = 1;
-  // As a player picks it, making their character, such as "Long".
+  // As a player picks it, such as "Long".
   string name = 2;
   Locks locks = 3;
 }
 
 message Figures {
-  // A player's body, under what they wear.
   repeated Part body = 1;
-  // As 0xRRGGBBAA. Each player has one skin, one hair colour and one way to
-  // wear their hair from these, which they pick as they make their character,
-  // or, from before there was a pick, their id picks.
+  // As 0xRRGGBBAA.
   repeated uint32 skins = 2;
   repeated uint32 hair_colors = 3;
   repeated Hair hairs = 4;
-  // How many skins, from the first, a player's id picks from, which keeps
-  // those players as they were when skins are added. 0 is all of them.
+  // How many skins, from the first, an id picks from, or all of them at 0.
   uint32 skins_by_id = 5;
 }

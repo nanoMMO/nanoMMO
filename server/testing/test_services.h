@@ -22,9 +22,6 @@
 #include "server/storage/redis.h"
 
 namespace nanommo::testing {
-
-/// MySQL at NANOMMO_MYSQL_HOST, or nullptr if that isn't set. If it's set and
-/// we can't connect, the test fails.
 inline std::unique_ptr<Database> TestDatabase() {
   const char* host = std::getenv("NANOMMO_MYSQL_HOST");
   if (host == nullptr) {
@@ -39,14 +36,8 @@ inline std::unique_ptr<Database> TestDatabase() {
   return *std::move(database);
 }
 
-/// How long a test waits for Redis, which on a shared CI runner can stall for
-/// a moment as it writes its append-only file. The servers' 250 ms is for a
-/// world tick, and a test that checks how they time out passes RedisTimeouts{}.
 inline constexpr std::chrono::seconds kTestRedisAnswer{2};
 
-/// The host and port of NANOMMO_REDIS_HOST, which can name its port as
-/// host:port, as MySQL's can, for a Redis beside another on the same machine,
-/// or 6379. Its host is empty when the variable isn't set.
 inline std::pair<std::string, int> TestRedisAt() {
   const char* host = std::getenv("NANOMMO_REDIS_HOST");
   if (host == nullptr) {
@@ -60,7 +51,6 @@ inline std::pair<std::string, int> TestRedisAt() {
   return {named[0], port};
 }
 
-/// Redis at NANOMMO_REDIS_HOST, like TestDatabase.
 inline std::unique_ptr<Redis> TestRedis(RedisTimeouts timeouts = {
                                             .answer = kTestRedisAnswer}) {
   const auto [host, port] = TestRedisAt();
@@ -76,8 +66,6 @@ inline std::unique_ptr<Redis> TestRedis(RedisTimeouts timeouts = {
   return *std::move(redis);
 }
 
-/// A port that takes connections, as the kernel does for a listening socket,
-/// and never answers: a server that's hung, as it looks from outside.
 class SilentListener {
  public:
   uint16_t port() const { return acceptor_.local_endpoint().port(); }

@@ -32,10 +32,8 @@ LEFT, RIGHT, TOP, BOTTOM = (round(v * K) for v in (170, 560, 330, 210))
 # Gold, from in shadow to in full light.
 GOLD = np.array([(70, 32, 10), (150, 88, 28), (220, 160, 66), (250, 218, 140), (255, 252, 238)], float)
 LIGHT = np.array([-0.52, -0.62, 0.59])
-# The fire, from its edge to its middle.
 EMBER, FLAME, HOTTEST = np.array([(255, 74, 34), (255, 150, 58), (255, 232, 178)], float)
-# The client's picture: the part of the whole it keeps, and how wide its letters are. client/ui/logo.cc has where
-# the letters are in it.
+# The part of the picture the client keeps. client/ui/logo.cc has where the letters are in it.
 KEPT = (100, 380, 5422, 1634)
 CLIENT_LETTERS = 2000
 
@@ -99,21 +97,18 @@ def draw():
     bend = [noise(shape, EM * 0.07, rng, 4) * EM * 0.013 for _ in range(2)]
     rough = noise(shape, EM * 0.02, rng, 4)
     plate, to_plate, plates = cells(shape, EM * 0.46, rng, bend)
-    # The draws of a second, smaller set of cells that an earlier cut of the logo had. Without them the cracks
-    # would fall somewhere else.
+    # An earlier cut drew these cells. Without the draws the cracks would fall somewhere else.
     unused = int(h * w / (EM * 0.058) ** 2)
     rng.uniform(size=2 * unused)
     inside = nd.distance_transform_edt(solid)
     uneven = np.clip(1 + 0.5 * noise(shape, EM * 0.09, rng, 2) + 0.15 * rough, 0, None)
     rng.uniform(size=unused)
 
-    # What's left of the gold: between the cracks, and in from the edges where it's worn.
     crack = EM * 0.0161 * np.clip(wear * 1.2 + 0.22, 0, 1.2) * uneven
     keep = solid & (to_plate > crack)
     keep &= inside > EM * 0.008 * np.clip(rough * 0.8 + wear * 2 - 0.9, 0, None)
     cover = nd.gaussian_filter(keep.astype(float), 0.6 * K**0.5) * np.where(solid, 1, ink)
 
-    # Carved, then lit: each plate a little askew, and dark in the cracks' lips.
     to_crack = nd.distance_transform_edt(keep)
     height = nd.gaussian_filter(np.minimum(inside, EM * 0.075), 1.6 * K)
     height += nd.gaussian_filter(np.minimum(to_crack, EM * 0.012), 0.7 * K)
@@ -138,7 +133,6 @@ def draw():
     below = np.clip(ny * 0.85 + nx * 0.25, 0, 1) * (0.35 + 0.9 * wear) * 0.10
     colour += below[..., None] * (EMBER * 0.55 + FLAME * 0.45)
 
-    # The fire: hottest in the thin cracks, seen through what's gone, lighting the gold beside it and the air.
     hole = solid & ~keep
     heat = hole * np.clip(wear * 1.5 - 0.12, 0, 1.15) * np.clip(0.75 + 0.4 * noise(shape, EM * 0.12, rng, 3), 0.1, 1.5)
     heat *= 1.5 * np.clip(1.25 - nd.distance_transform_edt(hole) / (EM * 0.030), 0.12, 1)
@@ -150,7 +144,6 @@ def draw():
     fire += (HOTTEST - FLAME) * np.clip(core * 1.6 - 1.25, 0, 1)
     glow = fire * hole[..., None] * 0.9 + (far * 0.75 + wide * 1.15)[..., None] * EMBER
 
-    # The glow over the gold, with as much alpha around the letters as its light needs.
     over = np.clip(colour, 0, 255) / 255 * cover[..., None]
     seen = 1 - (1 - over) * (1 - np.clip(glow / 255, 0, 1) * (1 - 0.55 * cover[..., None]))
     alpha = np.clip(np.maximum(cover, seen.max(axis=2)), 0, 1)
@@ -172,7 +165,7 @@ def for_client(whole):
     small = np.dstack([np.asarray(Image.fromarray(part[..., c].astype(np.float32)).resize(size, Image.LANCZOS)) for c in range(4)])
     small[..., 3] = np.clip(small[..., 3], 0, 255)
     small[..., :3] = np.clip(small[..., :3] * 255 / np.maximum(small[..., 3:], 1), 0, 255)
-    # Clear pixels are gold too, as the smaller copies the client draws from mix them in.
+    # Clear pixels are gold too, as smaller copies mix them in.
     small[small[..., 3] < 3] = (*gold(0.5), 0)
     return Image.fromarray(small.round().astype(np.uint8), "RGBA")
 

@@ -23,28 +23,25 @@ namespace nanommo {
 
 namespace {
 
-// In seconds, and a quarter of a second more for each word after the first.
+// In seconds, with kPerWord more for each word after the first.
 constexpr float kLife = 4.0f;
 constexpr float kPerWord = 0.25f;
-// A player says two lines at most at once, the newest under the other.
+// In lines a player says at once.
 constexpr int kStacked = 2;
-// Rows of about 30 characters, which a long line wraps into, three at most.
+// In characters.
 constexpr std::size_t kRow = 30;
 constexpr std::size_t kRows = 3;
-// In metres, and nearer than kNear a bubble has its full size, while further
-// it shrinks, to kSmallest.
+// In meters. Nearer than kNear a bubble has its full size.
 constexpr float kFarthest = 40.0f;
 constexpr float kNear = 12.0f;
 constexpr float kSmallest = 0.6f;
-// In lines of text, how far over the foot of the nameplate the bubble points,
-// clear of the name and the guild, and the room round its text.
+// In lines of text, clear of the name and the guild.
 constexpr float kOverName = 3.4f;
 constexpr float kPad = 0.4f;
 
 float DrawBubble(ImDrawList* draw, const SpeechBubble& bubble, ImVec2 tip,
                  float scale, bool pointed) {
   ImFont* font = ImGui::GetFont();
-  // As large as the names on the nameplates.
   const float size = ImGui::GetFontSize() * 1.4f * scale;
   const float pad = size * kPad;
   const std::vector<std::string> rows = BubbleRows(bubble.text);
@@ -56,9 +53,7 @@ float DrawBubble(ImDrawList* draw, const SpeechBubble& bubble, ImVec2 tip,
   const ImVec2 min{tip.x - width / 2 - pad,
                    tip.y - static_cast<float>(rows.size()) * size - 3 * pad};
   const ImVec2 max{tip.x + width / 2 + pad, tip.y - pad};
-  // It fades over its last second.
   const float alpha = std::clamp(bubble.life - bubble.age, 0.0f, 1.0f);
-  // The look of the game's windows, night blue under a brass edge.
   const ImU32 fill = Faded(colors::kNight, 0.85f * alpha);
   draw->AddRectFilled(min, max, fill);
   std::vector<ImVec2> edge = {min, {max.x, min.y}, max};
@@ -88,7 +83,7 @@ std::vector<std::string> BubbleRows(std::string_view text) {
       absl::StrAppend(&rows.back(), " ", word);
       continue;
     }
-    // A word longer than a row is cut, where a character starts.
+    // A word longer than a row is cut where a UTF-8 character starts.
     while (word.size() > kRow) {
       std::size_t cut = kRow;
       while ((static_cast<unsigned char>(word[cut]) & 0xC0) == 0x80) {
@@ -109,8 +104,6 @@ std::vector<std::string> BubbleRows(std::string_view text) {
 void Bubbles::Hear(
     const std::deque<protocol::Chat>& lines,
     const std::function<std::string(const protocol::Chat&)>& text) {
-  // The lines after the newest one heard before, or all of them, once it has
-  // gone off the top.
   std::size_t fresh = lines.size();
   while (fresh > 0 && !(seen_ && lines[fresh - 1].SerializeAsString() ==
                                      seen_->SerializeAsString())) {
@@ -157,7 +150,6 @@ void DrawBubbles(const Bubbles& bubbles, const std::vector<Figure>& figures,
     }
     const Vector3 away = Vector3Subtract(figure.position, camera.position);
     const float distance = Vector3Length(away);
-    // Behind the camera, GetWorldToScreen would put it on the screen.
     if (distance > kFarthest || Vector3DotProduct(away, forward) <= 0.0f) {
       continue;
     }
@@ -166,7 +158,6 @@ void DrawBubbles(const Bubbles& bubbles, const std::vector<Figure>& figures,
                           figure.position.z},
                          camera);
     const float scale = std::clamp(kNear / distance, kSmallest, 1.0f);
-    // The newest points at the head, and the one before goes over it.
     ImVec2 tip{at.x, at.y - ImGui::GetFontSize() * kOverName};
     bool newest = true;
     for (const SpeechBubble& bubble : std::views::reverse(bubbles.bubbles())) {

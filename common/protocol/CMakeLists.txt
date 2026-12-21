@@ -1,7 +1,7 @@
 add_library(nanommo_protocol
   nanommo.proto chat.cc framing.cc messages.cc parts.cc places.cc settings.cc version.cc
 )
-# Logging in, over TLS, takes sockets, which a browser doesn't give us.
+# A browser has no sockets for the login's TLS.
 if(NOT EMSCRIPTEN)
   target_sources(nanommo_protocol PRIVATE login_client.cc tls.cc)
   target_link_libraries(nanommo_protocol PUBLIC OpenSSL::SSL absl::time)
@@ -12,16 +12,12 @@ protobuf_generate(TARGET nanommo_protocol
 set_source_files_properties(${CMAKE_CURRENT_BINARY_DIR}/nanommo.pb.cc
   PROPERTIES COMPILE_OPTIONS -w
 )
-# The version, from project(), as a header next to the generated protocol.
 configure_file(version.h.in version.h @ONLY)
 target_include_directories(nanommo_protocol PUBLIC ${PROJECT_SOURCE_DIR} ${PROJECT_BINARY_DIR})
-# Where the repository is, for the files the programs read from it.
 set_source_files_properties(settings.cc PROPERTIES
   COMPILE_DEFINITIONS NANOMMO_SOURCE_DIR="${PROJECT_SOURCE_DIR}"
 )
-# A download's client trusts the authorities its player compared, and the one
-# in NANOMMO_TLS_CA, and leaves a tls/ca.crt in the repository it was built
-# from, or in the folder it starts in, alone.
+# A download's client doesn't trust a tls/ca.crt from the folder it starts in.
 if(NANOMMO_PACKAGE)
   target_compile_definitions(nanommo_protocol PUBLIC NANOMMO_PACKAGE)
 endif()
@@ -30,7 +26,6 @@ target_link_libraries(nanommo_protocol PUBLIC
   asio
 )
 
-# The tests run on this machine, not in a browser or on a phone.
 if(NANOMMO_CLIENT_ONLY)
   return()
 endif()
@@ -41,7 +36,7 @@ add_executable(nanommo_protocol_tests
 )
 target_link_libraries(nanommo_protocol_tests PRIVATE nanommo_protocol GTest::gtest_main)
 
-# The TLS test's certificates, from two authorities: ours and someone else's.
+# Certificates from two authorities, ours and someone else's.
 set(test_tls ${CMAKE_CURRENT_BINARY_DIR}/tls)
 foreach(authority ours theirs)
   add_custom_command(

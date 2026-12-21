@@ -11,8 +11,7 @@
 
 namespace nanommo {
 
-/// The recipes in text format by id, or what's wrong, such as an unknown field,
-/// a missing or shared id, no level or time, or a zero count taken or made.
+/// The recipes by id.
 absl::StatusOr<std::map<uint32_t, recipes::Recipe>> ParseRecipes(
     std::string_view text);
 

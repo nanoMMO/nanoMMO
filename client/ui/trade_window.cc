@@ -23,11 +23,9 @@ namespace {
 // In points, at a scale of one.
 constexpr float kSlot = 46.0f;
 constexpr float kBetween = 28.0f;
-// Each side shows eight slots, or as many as it offers, four to a row.
 constexpr std::size_t kSlots = 8;
 constexpr std::size_t kColumns = 4;
 
-// The side's places in the bag, in order, as a map's come in none.
 std::vector<uint32_t> PlacesOf(const protocol::TradeSide& side) {
   std::vector<uint32_t> places;
   for (const auto& [place, stack] : side.bag()) {
@@ -65,7 +63,7 @@ std::optional<protocol::TradeAction> TradeWindow::Build(
   ImGui::SetNextWindowPos({display.x * 0.5f, display.y * 0.45f},
                           ImGuiCond_FirstUseEver, {0.5f, 0.5f});
   bool open = true;
-  // The same window, whoever it's with.
+  // The ### keeps one window whoever it's with.
   const std::string title =
       absl::StrCat(absl::Substitute(Tr("Trade with $0"), partner), "###Trade");
   if (BeginPanel(title.c_str(), &open,
@@ -74,8 +72,6 @@ std::optional<protocol::TradeAction> TradeWindow::Build(
     const float slot = Ui(kSlot);
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, Ui(ImVec2{5.0f, 5.0f}));
 
-    // Yours: what's dragged onto it from the bag goes in, and a click on one
-    // takes it back. Each change is a new offer, in place of this one.
     protocol::TradeOffer offer = OfferOf(yours);
     bool changed = false;
     const std::vector<uint32_t> offered = PlacesOf(yours);
@@ -108,7 +104,6 @@ std::optional<protocol::TradeAction> TradeWindow::Build(
       }
       ImGui::PopID();
     }
-    // What's typed stays as it's typed, and goes once it's done with.
     if (!typing_) {
       gold_ = yours.gold();
     }
@@ -127,7 +122,6 @@ std::optional<protocol::TradeAction> TradeWindow::Build(
       *action.emplace().mutable_offer() = offer;
     }
 
-    // Theirs, to look at.
     ImGui::SameLine(0.0f, Ui(kBetween));
     ImGui::BeginGroup();
     ImGui::TextUnformatted(absl::Substitute(Tr("$0 offers"), partner).c_str());

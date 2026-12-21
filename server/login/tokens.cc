@@ -33,8 +33,7 @@ Tokens::Tokens(Redis& redis) : redis_(redis) {
 }
 
 absl::StatusOr<std::string> Tokens::Issue(uint32_t player_id) {
-  // The token is a message to the world, through Redis, and the world's span
-  // for the player's hello goes under this one, in its trace.
+  // The world's span for the player's hello goes under this one.
   Span span = StartChildSpan("issue token", SpanKind::kProducer);
   std::string token = RandomHex();
   std::string record = absl::StrCat(player_id);
@@ -58,7 +57,6 @@ absl::StatusOr<uint32_t> Tokens::Redeem(const std::string& token,
   if (!record.ok()) {
     return record.status();
   }
-  // The id, and the traceparent, if it was issued in a trace.
   const std::pair<std::string_view, std::string_view> parts =
       absl::StrSplit(*record, absl::MaxSplits(' ', 1));
   uint32_t id = 0;
@@ -84,7 +82,6 @@ absl::StatusOr<std::string> Tokens::Open(uint32_t account_id) {
 }
 
 absl::StatusOr<uint32_t> Tokens::AccountOf(const std::string& session) {
-  // GETEX reads it and starts its lifetime again, at once.
   const absl::StatusOr<std::string> account = redis_.Command(
       {"GETEX", absl::StrCat(kSessionPrefix, session), "EX",
        absl::StrCat(std::chrono::seconds(kSessionLifetime).count())});

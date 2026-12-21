@@ -18,29 +18,20 @@ namespace nanommo {
 
 namespace {
 
-// So that the trunk doesn't float over a slope.
+// In meters, which keeps the trunk from floating over a slope.
 constexpr float kSunk = 0.15f;
 
-// How much taller than wide a tree stands, as a tree's height grows faster
-// than its girth.
 constexpr float kStretch = 1.2f;
 
-// The lowest leaves are this high, in metres, over the line from the camera
-// behind a player, which looks down from about 9 m, to the player.
+// In meters, which keeps leaves out of the view from behind a player.
 constexpr float kClear = 10.0f;
 
 constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
 
-// The bark, a plain brown, and the leaves, which each land's look tints. Their
-// alphas mark them as bark and as leaves, which the shader gives a rim of
-// light.
+// The alphas world.frag reads as bark and as leaves.
 constexpr Color kBark{124, 88, 76, 253};
 constexpr unsigned char kLeafy = 252;
 
-// The leaves a tree grows, in three colours that its clouds of leaves take in
-// turn, the greens the trees had before, a deeper green, a yellow green, the
-// straw and orange of autumn, or a russet, with the share of trees that grow
-// them.
 struct Leaves {
   std::array<Color, 3> colors;
   float share;
@@ -60,12 +51,11 @@ constexpr std::array<Leaves, 5> kLeaves{{
      0.06f},
 }};
 
-// How many sides the trunk, a bough, a twig and a root have round.
 constexpr int kTrunkSides = 7;
 constexpr int kBoughSides = 5;
 constexpr int kTwigSides = 4;
 
-// Numbers from a seed, the same on each computer, by splitmix32.
+// splitmix32, the same on each computer.
 class Dice {
  public:
   explicit Dice(uint32_t seed) : state_(seed) {}
@@ -83,8 +73,6 @@ class Dice {
   uint32_t state_;
 };
 
-// A trunk, a bough or a root along the path, as thick as the radii at its
-// points, of `sides` sides round, closed in a point at its end.
 void AddLimb(std::vector<Face>& faces, const std::vector<Vector3>& path,
              const std::vector<float>& radii, float turn, int sides) {
   const auto along = [&](std::size_t k) {
@@ -92,8 +80,7 @@ void AddLimb(std::vector<Face>& faces, const std::vector<Vector3>& path,
     const std::size_t to = std::min(k + 1, path.size() - 1);
     return Vector3Normalize(Vector3Subtract(path[to], path[from]));
   };
-  // Each ring square to the limb where it is, turned as little as it can be
-  // from the one before, which keeps its sides from twisting.
+  // Turned as little as it can be, which keeps the sides from twisting.
   Vector3 side = Vector3CrossProduct(along(0), {0.0f, 1.0f, 0.0f});
   if (Vector3Length(side) < 0.1f) {
     side = Vector3CrossProduct(along(0), {1.0f, 0.0f, 0.0f});
@@ -133,9 +120,7 @@ void AddLimb(std::vector<Face>& faces, const std::vector<Vector3>& path,
   }
 }
 
-// The path of a limb that sets off from `from` along `way` and bends toward
-// `toward` as it grows, by `bend` of the way there over its whole length, in
-// `pieces` pieces.
+// The bend is the share of the way toward it over the whole length.
 std::vector<Vector3> Grow(Vector3 from, Vector3 way, Vector3 toward, float bend,
                           float length, int pieces) {
   std::vector<Vector3> path{from};
@@ -149,16 +134,12 @@ std::vector<Vector3> Grow(Vector3 from, Vector3 way, Vector3 toward, float bend,
   return path;
 }
 
-// The place a share of the way along the path, from 0 at its start to 1 at
-// its end, by the count of its pieces.
 Vector3 Along(const std::vector<Vector3>& path, float share) {
   const float at = share * static_cast<float>(path.size() - 1);
   const auto k = std::min(static_cast<std::size_t>(at), path.size() - 2);
   return Vector3Lerp(path[k], path[k + 1], at - static_cast<float>(k));
 }
 
-// A lump of leaves, a ball of twenty faces, knobbly, wider than it's tall,
-// longer one way than the other, and flattened underneath.
 void AddLump(std::vector<Face>& faces, Dice& dice, Vector3 centre, float radius,
              Color color) {
   constexpr float kPhi = std::numbers::phi_v<float>;
@@ -190,7 +171,6 @@ void AddLump(std::vector<Face>& faces, Dice& dice, Vector3 centre, float radius,
   for (std::size_t i = 0; i < kCorners.size(); ++i) {
     Vector3 at = Vector3Scale(Vector3Normalize(kCorners[i]),
                               radius * dice.Between(0.86f, 1.12f));
-    // The lower half pressed nearly flat, as a cloud's foot is.
     const float y = at.y < 0.0f ? at.y * 0.32f : at.y * tall;
     at = Vector3RotateByAxisAngle({at.x * long_way, y, at.z * short_way},
                                   {0.0f, 1.0f, 0.0f}, turn);
@@ -201,9 +181,6 @@ void AddLump(std::vector<Face>& faces, Dice& dice, Vector3 centre, float radius,
   }
 }
 
-// A cloud of leaves over the end of a bough, a big lump with one or two
-// smaller ones heaped beside it and a little higher, each a little lighter or
-// darker.
 void AddCloud(std::vector<Face>& faces, Dice& dice, Vector3 centre,
               float radius, Color color) {
   AddLump(faces, dice, centre, radius, color);
@@ -224,22 +201,14 @@ void AddCloud(std::vector<Face>& faces, Dice& dice, Vector3 centre,
   }
 }
 
-// How a tree grows. A forked tree's trunk splits at its top into two or three
-// leaders, with a bough or two lower down, as the low-poly autumn tree's does,
-// a spreading tree is short, with boughs reaching out wide and low, and a tall
-// tree's long trunk splits near its top into leaders that keep close
-// together.
 enum class Habit { kForked, kSpreading, kTall };
 
-// The end of a bough or of a twig, where a cloud of leaves sits, and how big.
 struct Tip {
   Vector3 at;
   float size;
 };
 
-// How thick the trunk is up its height, from 0 at its foot to 1 at its top,
-// as a share of its thickness at the foot above the flare, wide at the foot,
-// where it flares, and thinning upward.
+// From 0 at the foot to 1 at the top.
 float Taper(float up) {
   return (1.0f - 0.62f * std::pow(std::clamp(up, 0.0f, 1.0f), 0.9f)) *
          (1.0f + 0.6f * std::exp(-up * 20.0f));
@@ -251,9 +220,7 @@ std::vector<Face> GrowTree(uint32_t seed, float metres) {
   Dice dice(seed);
   std::vector<Face> faces;
   const Vector3 up{0.0f, 1.0f, 0.0f};
-  // 0 for a tree of the usual size, up to 1 for the tallest giants, whose
-  // trunks are longer and thicker for their height, with more boughs, and
-  // more clouds of leaves, each smaller for its height.
+  // 0 for a tree of the usual size, up to 1 for the tallest giants.
   const float big = std::clamp((metres - 7.0f) / 23.0f, 0.0f, 1.0f);
 
   const float habit_roll = dice.Between(0.0f, 1.0f);
@@ -272,7 +239,6 @@ std::vector<Face> GrowTree(uint32_t seed, float metres) {
   int cloud = static_cast<int>(dice.Between(0.0f, 3.0f));
   const auto next_color = [&] { return leaves->colors[cloud++ % 3]; };
 
-  // The trunk, which leans a little, more so toward its top, and wobbles.
   const float lean_way = dice.Between(0.0f, kTurn);
   const Vector3 lean =
       Vector3Scale({std::cos(lean_way), 0.0f, std::sin(lean_way)},
@@ -283,10 +249,6 @@ std::vector<Face> GrowTree(uint32_t seed, float metres) {
                        0.06f * big;
   const std::array<float, 2> wobbles = {dice.Between(-0.015f, 0.015f),
                                         dice.Between(-0.015f, 0.015f)};
-  // How it bends, from dice of its own. Most sweep over gently as they lean,
-  // some kink one way low down and grow back the other, and a few bend out
-  // hard at the foot, as on a slope, and then grow straight up. Big trees
-  // bend less.
   Dice bends(seed * 2654435761u + 17u);
   const float bend = 1.0f - 0.5f * big;
   const float kind = bends.Between(0.0f, 1.0f);
@@ -296,8 +258,6 @@ std::vector<Face> GrowTree(uint32_t seed, float metres) {
   const float kink = kind < 0.55f ? 0.0f : bends.Between(0.03f, 0.06f);
   const float foot = kind < 0.85f ? 0.0f : bends.Between(0.05f, 0.1f);
   const Vector3 lean_out = Vector3Normalize({lean.x + 1e-6f, 0.0f, lean.z});
-  // Closer together near the foot, where it flares, and the first piece
-  // straight up, which keeps the foot level on the ground.
   constexpr std::array<float, 9> kUp = {0.0f,  0.04f, 0.12f, 0.25f, 0.4f,
                                         0.55f, 0.7f,  0.85f, 1.0f};
   std::vector<Vector3> trunk;
@@ -322,9 +282,7 @@ std::vector<Face> GrowTree(uint32_t seed, float metres) {
 
   std::vector<Tip> tips;
   float way = dice.Between(0.0f, kTurn);
-  // A bough from the trunk, `t` of the way up it, which sets off `tilt`
-  // radians from straight up and bends upward, and now and then forks into a
-  // twig, which carries a cloud of its own.
+  // t is the share of the way up, and tilt is in radians from straight up.
   const auto bough = [&](float t, float tilt, float length, float curl,
                          float tip, float twig_chance) {
     const Vector3 out{std::cos(way), 0.0f, std::sin(way)};
@@ -356,7 +314,6 @@ std::vector<Face> GrowTree(uint32_t seed, float metres) {
     }
     way += dice.Between(1.7f, 2.6f);
   };
-  // A leader from the top of the trunk, which splits there, up and out.
   const auto leader = [&](float tilt, float length, float tip) {
     const Vector3 out{std::cos(way), 0.0f, std::sin(way)};
     const Vector3 setting = Vector3Add(Vector3Scale(up, std::cos(tilt)),
@@ -413,14 +370,11 @@ std::vector<Face> GrowTree(uint32_t seed, float metres) {
       break;
     }
   }
-  // The clouds of leaves sit over the ends, which reach into them from
-  // below.
   for (const Tip& tip : tips) {
     AddCloud(faces, dice, Vector3Add(tip.at, {0.0f, tip.size * 0.35f, 0.0f}),
              tip.size, next_color());
   }
 
-  // On the ground and a metre tall with its trunk, which stands on y = 0.
   float lowest = 0.0f;
   float tallest = top.y;
   for (const Face& face : faces) {
@@ -432,9 +386,7 @@ std::vector<Face> GrowTree(uint32_t seed, float metres) {
   const auto stand = [&](Vector3 at) {
     return Vector3{at.x / span, (at.y - lowest) / span, at.z / span};
   };
-  // A tree whose leaves come lower than kClear grows bigger, up to twice its
-  // size, and stands on a bare trunk of the rest, which makes it taller than
-  // a metre, while its trunk grows as much thicker as it grew bigger.
+  // Under kClear, a tree grows up to twice its size, and then a bare trunk.
   float lowest_leaves = 1.0f;
   for (Face& face : faces) {
     face = {.a = stand(face.a),
@@ -456,8 +408,6 @@ std::vector<Face> GrowTree(uint32_t seed, float metres) {
     }
   }
 
-  // The trunk, from the ground, which flares at its foot, up to where the
-  // boughs and the leaders leave it, and its roots.
   std::vector<Vector3> stem;
   if (lift > 0.0f) {
     for (const float share : {0.0f, 0.04f, 0.2f, 0.5f, 0.8f}) {
@@ -477,8 +427,6 @@ std::vector<Face> GrowTree(uint32_t seed, float metres) {
   }
   std::vector<Face> wood;
   AddLimb(wood, stem, radii, trunk_turn, kTrunkSides);
-  // Roots, three to five, which leave the foot of the trunk round it, arch
-  // out and dive into the ground.
   const int roots = 3 + static_cast<int>(dice.Between(0.0f, 2.99f));
   float root_way = dice.Between(0.0f, kTurn);
   for (int k = 0; k < roots; ++k) {
@@ -493,7 +441,6 @@ std::vector<Face> GrowTree(uint32_t seed, float metres) {
             dice.Between(0.0f, kTurn), kTwigSides);
     root_way += kTurn / static_cast<float>(roots) + dice.Between(-0.5f, 0.5f);
   }
-  // What reaches under the ground is cut off at it.
   for (Face& face : wood) {
     face.a.y = std::max(face.a.y, 0.0f);
     face.b.y = std::max(face.b.y, 0.0f);

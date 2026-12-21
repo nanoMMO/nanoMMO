@@ -21,8 +21,6 @@ namespace nanommo {
 
 namespace {
 
-// Reads one of the folder's files into its table, with the file's name in
-// front of what's wrong with it.
 template <typename Table>
 absl::Status Read(const std::string& folder, const char* file,
                   absl::StatusOr<Table> (*parse)(std::string_view),
@@ -41,8 +39,7 @@ absl::Status Read(const std::string& folder, const char* file,
   return absl::OkStatus();
 }
 
-// FNV-1a, 64 bits wide, which gives the same hash on each machine, where
-// std::hash and absl::Hash don't promise to.
+// 64-bit FNV-1a, since std::hash and absl::Hash can differ between machines.
 constexpr uint64_t kOffsetBasis = 14695981039346656037u;
 constexpr uint64_t kPrime = 1099511628211u;
 
@@ -51,11 +48,8 @@ void Add(uint64_t& hash, const google::protobuf::Message& message) {
   {
     google::protobuf::io::StringOutputStream stream(&bytes);
     google::protobuf::io::CodedOutputStream coded(&stream);
-    // So that equal messages give equal bytes, whatever order they were
-    // built in.
+    // Equal messages then give equal bytes, whatever order they were built in.
     coded.SetSerializationDeterministic(true);
-    // Writing to memory fails only for a message that lacks a required field,
-    // and the content was read whole.
     static_cast<void>(message.SerializeToCodedStream(&coded));
   }
   for (const char byte : bytes) {
@@ -115,7 +109,6 @@ absl::StatusOr<Content> ReadContent(const std::string& folder) {
 }
 
 absl::Status CheckContent(const Content& content) {
-  // Monsters and NPCs stand in lands of the world file.
   std::set<std::string> lands;
   for (const world::Land& land : content.world.lands()) {
     lands.insert(land.name());
@@ -138,9 +131,7 @@ absl::Status CheckContent(const Content& content) {
           absl::StrCat("there's no land called ", land));
     }
   }
-  // An NPC stands clear of its town's buildings, where players can reach it.
-  // One at a way in stands by the wall, where the seed puts it, which the
-  // server checks is walkable as it spawns it.
+  // The seed places one at a way in, which the server checks as it spawns it.
   for (const npcs::Spawn& spawn : content.npcs.spawns) {
     if (spawn.way() != npcs::Spawn::NONE) {
       continue;
@@ -155,8 +146,6 @@ absl::Status CheckContent(const Content& content) {
       }
     }
   }
-  // A part moves with a joint of its rig, and starts and ends at one, on the
-  // players' rig or on the rig a monster's body names.
   const std::set<std::string> joints = JointNames(content.rig);
   const auto on_a_rig =
       [](const std::set<std::string>& joints,
@@ -217,7 +206,6 @@ absl::Status CheckContent(const Content& content) {
           absl::StrCat("the ", kind.name(), " swings with a skill ",
                        look.swing(), " that isn't in the skills file"));
     }
-    // The bones its swing turns by name are on its body's rig.
     const auto body = content.monsters.bodies.find(look.body());
     if (look.swing() != 0 && body != content.monsters.bodies.end()) {
       const skills::Skill& swing = content.skills.by_id.at(look.swing());
@@ -241,7 +229,6 @@ absl::Status CheckContent(const Content& content) {
           absl::StrCat("the ", kind.name(), " has a hair ", look.hair(),
                        " that isn't in the figures file"));
     }
-    // What it holds, if anything, and what else it wears.
     std::vector<uint32_t> worn(look.wearing().begin(), look.wearing().end());
     if (look.weapon() != 0) {
       worn.push_back(look.weapon());
@@ -274,8 +261,6 @@ absl::Status CheckContent(const Content& content) {
       }
     }
   }
-  // A pet is drawn as a body from the monsters file, and it's worn in the pet
-  // slot, where the clients look for one.
   for (const auto& [id, item] : content.items.by_id) {
     const bool pet = item.equip().slot() == items::SLOT_PET;
     if (pet != item.look().has_pet()) {
@@ -316,8 +301,7 @@ absl::Status CheckContent(const Content& content) {
       }
     }
   }
-  // What a recipe takes and makes is in the items file, and as many as go in
-  // a slot of the bag, so that what it makes always has room in an empty one.
+  // What a recipe makes has to fit in an empty slot of the bag.
   const auto in_a_slot = [&content](const recipes::Recipe& recipe,
                                     std::string_view verb,
                                     const recipes::ItemCount& some) {
@@ -366,7 +350,7 @@ absl::Status CheckContent(const Content& content) {
           absl::StrCat(faction.name(), " has no base in Campus Martius"));
     }
   }
-  // Each base is on the field, where no tree grows.
+  // No tree grows on the field.
   const float field =
       ShapeOf(content.world, BattleLandOf(content.world)).clearing;
   for (const campus::Base& base : content.campus.bases()) {
@@ -381,9 +365,7 @@ absl::Status CheckContent(const Content& content) {
                        "'s base in Campus Martius is past its field"));
     }
   }
-  // Each standard is on the field, and held by bosses in the monsters file
-  // that call up no adds, as the adds are the world's monsters and the
-  // standards' bosses aren't.
+  // Adds belong to the world's monsters, which a standard's boss isn't one of.
   for (const campus::Point& point : content.campus.points()) {
     if (std::hypot(point.x(), point.z()) >= field) {
       return absl::InvalidArgumentError(absl::StrCat(
@@ -411,9 +393,6 @@ absl::Status CheckContent(const Content& content) {
       }
     }
   }
-  // Each tower is on the field, for a faction there is, and of a kind the
-  // monsters file has drawn as a tower, which stands still and fights back
-  // with nothing.
   for (const campus::Tower& tower : content.campus.towers()) {
     const auto faction = content.factions.find(tower.faction());
     if (faction == content.factions.end()) {
@@ -443,17 +422,14 @@ absl::Status CheckContent(const Content& content) {
 
 uint64_t ClientHash(const Content& content) {
   uint64_t hash = kOffsetBasis;
-  // The clients draw the players from the figures, on the rig.
   Add(hash, content.figures);
   Add(hash, content.rig);
-  // A copy of each with what the clients read, by id. They show all of an
-  // item but how its weapon fights.
+  // A copy of each entry, without the fields that the server alone reads.
   for (const auto& [id, item] : content.items.by_id) {
     items::Item seen = item;
     seen.clear_weapon();
     Add(hash, seen);
   }
-  // They draw the monsters' bodies, on their rigs.
   for (const auto& [name, body] : content.monsters.bodies) {
     Add(hash, body);
   }
@@ -465,17 +441,12 @@ uint64_t ClientHash(const Content& content) {
     seen.set_id(id);
     seen.set_name(kind.name());
     *seen.mutable_look() = kind.look();
-    // They draw its skills' shapes, filling for as long as each shows, and
-    // say their names, but how hard each hits, how often, and from how near
-    // it starts are the server's.
     for (monsters::Skill skill : kind.skills()) {
       skill.clear_damage();
       skill.clear_cooldown_ms();
       skill.clear_range();
       *seen.add_skills() = std::move(skill);
     }
-    // A boss's bar marks where each phase starts, and what it uses in each
-    // is the server's.
     for (const monsters::Phase& phase : kind.phases()) {
       seen.add_phases()->set_health(phase.health());
     }
@@ -492,45 +463,32 @@ uint64_t ClientHash(const Content& content) {
     *seen.mutable_lines() = kind.lines();
     Add(hash, seen);
   }
-  // The clients show all of a quest, and of a recipe.
   for (const auto& [id, quest] : content.quests) {
     Add(hash, quest);
   }
   for (const auto& [id, recipe] : content.recipes) {
     Add(hash, recipe);
   }
-  // The clients mark each player's name in their faction's colour, and open
-  // a herald's window on a click, which says when Campus Martius opens.
   for (const auto& [id, faction] : content.factions) {
     Add(hash, faction);
   }
   Add(hash, content.campus);
-  // The clients show each skill's level and cooldown, and the effect is the
-  // server's alone.
   for (const auto& [id, skill] : content.skills.by_id) {
     skills::Skill seen = skill;
     seen.clear_effect();
-    // The trail's colour is the clients' alone.
     seen.mutable_look()->clear_element();
     Add(hash, seen);
   }
-  // And the parts, which the clients draw designed skills with.
   for (const auto& [id, part] : content.skills.parts) {
     skills::Part seen = part;
     seen.clear_effect();
     Add(hash, seen);
   }
-  // The clients pose a player who fishes in the moves of these skills, and
-  // leave them off the hotbar.
   Add(hash, content.skills.fishing);
-  // The clients send the emotes by their names, and pose players in their
-  // moves.
   for (const auto& [id, emote] : content.emotes) {
     Add(hash, emote);
   }
-  // The clients build each land's island from it, as the server does, and
-  // light it, grade it, draw its motes, its sun and moon and the crust on its
-  // sea as they please.
+  // The client alone reads these looks, which don't change the island's shape.
   world::World seen = content.world;
   for (world::Biome& biome : *seen.mutable_biomes()) {
     biome.clear_catches();

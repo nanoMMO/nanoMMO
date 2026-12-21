@@ -32,15 +32,14 @@ namespace nanommo {
 
 namespace {
 
-// The line before the certificate starts so, and ends with the day.
+// The line before the certificate starts with this, and ends with the day.
 constexpr std::string_view kTrustedFor = "# trusted for ";
 constexpr std::string_view kOn = " on ";
 
 // The longest name DNS has room for.
 constexpr std::size_t kLongestName = 253;
 
-// Writes text to a new file at path, which the player alone can read, and
-// onto the disk before it's closed. A link someone left there isn't followed.
+// Readable by the player alone, and doesn't follow a link someone left there.
 absl::Status WriteNew(const std::filesystem::path& path,
                       const std::string& text) {
 #if defined(_WIN32)
@@ -78,7 +77,7 @@ absl::Status WriteNew(const std::filesystem::path& path,
 #endif
 }
 
-// Puts the folder's list of files onto the disk, with a rename in it.
+// Puts a rename in the folder onto the disk.
 void SyncFolder([[maybe_unused]] const std::filesystem::path& folder) {
 #if !defined(_WIN32)
   if (const int list = open(folder.c_str(), O_RDONLY | O_CLOEXEC); list >= 0) {
@@ -114,8 +113,7 @@ absl::Status SaveAuthority(const std::string& file, const std::string& address,
   const std::filesystem::path folder = path.parent_path();
   std::error_code error;
   std::filesystem::create_directories(folder, error);
-  // Someone who could write in the folder could choose whom the client
-  // trusts.
+  // Whoever could write in the folder could choose whom the client trusts.
   if (!error) {
     std::filesystem::permissions(folder, std::filesystem::perms::owner_all,
                                  error);
@@ -124,8 +122,7 @@ absl::Status SaveAuthority(const std::string& file, const std::string& address,
     return absl::InternalError(
         absl::StrCat("couldn't make ", folder.string(), ": ", error.message()));
   }
-  // Written beside it and then put in its place, so a client that stops
-  // halfway, or a computer that loses its power, leaves the one it had.
+  // Put in place by a rename, which keeps the old file whole after a crash.
   std::filesystem::path written = path;
   written += ".new";
   std::filesystem::remove(written, error);

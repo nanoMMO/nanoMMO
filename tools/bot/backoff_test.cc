@@ -7,7 +7,6 @@
 #include "gtest/gtest.h"
 
 namespace {
-
 using std::chrono::milliseconds;
 
 TEST(Backoff, DoublesWithEachFailureUpToThirtySeconds) {
@@ -31,8 +30,6 @@ TEST(Backoff, SpreadsBotsThatFailedTogether) {
   for (int bot = 0; bot < 100; ++bot) {
     waits.insert(nanommo::Backoff(3, random).count());
   }
-  // A hundred bots, dropped together, come back over four seconds, not at
-  // once.
   EXPECT_GT(waits.size(), 90u);
   EXPECT_GE(*waits.begin(), 4000);
   EXPECT_LE(*waits.rbegin(), 8000);

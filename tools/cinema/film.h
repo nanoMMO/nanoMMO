@@ -14,25 +14,23 @@
 
 namespace nanommo::cinema {
 
-/// The shots in a text file, as the content files are written.
 absl::StatusOr<Film> ReadFilm(const std::string& path);
 
-/// The land a shot is in, by its place in Lands().
+/// Its place in Lands().
 int LandOf(const Shot& shot);
 
-/// The land's terrain, as the server builds it for the first world.
+/// As the server builds it for the first world.
 Terrain TerrainOf(const world::World& world, int land);
 
-/// How fast the game runs at that second of the shot.
+/// 1 for as fast as the film, and 0.25 for four times slower.
 float SpeedAt(const Shot& shot, float seconds);
 
-/// The game's clock, which runs as fast as the shot's pace says against the
-/// film's.
+/// The game's clock against the film's.
 class Clock {
  public:
   explicit Clock(const Shot& shot) : shot_(shot), game_(shot.from()) {}
 
-  /// Moves the film on by the seconds, and gives how far the game moved.
+  /// Returns how far the game moved.
   float Advance(float seconds);
 
   float film() const { return film_; }
@@ -44,24 +42,18 @@ class Clock {
   float game_ = 0.0f;
 };
 
-/// The point in the land, with its height worked out from the ground or the
-/// sea.
 Vector3 Place(const Point& point, const Terrain& terrain);
 
-/// Where the camera is at that second of the shot, and what it looks at: the
-/// tall camera's, for a tall picture.
+/// `tall` takes the camera for a tall picture.
 Camera3D CameraAt(const Shot& shot, float seconds, bool tall,
                   const Terrain& terrain);
 
-/// A shot's world on the game clock, players walking their legs and using
-/// skills on cue. Monsters stand, walk or charge their player and swing in
-/// reach, and skill hits land as the server's would, pushing back and felling.
+/// Plays a shot, with its walks, charges, skills and hits.
 class Stage {
  public:
   Stage(const Shot& shot, const Content& content);
 
-  /// Plays the world on to that moment, which can't be before the last, and
-  /// gives it as the server would send it.
+  /// `game` can't be before the last one.
   protocol::World At(float game);
 
  private:
@@ -72,14 +64,12 @@ class Stage {
     uint32_t hits = 1;
     bool fallen = false;
     protocol::Motion motion = protocol::MOTION_IDLE;
-    /// While it's knocked back: from where, to where, and since when.
+    /// While it's knocked back.
     Vector2 pushed_from{};
     Vector2 pushed_to{};
     float pushed_at = -1.0f;
   };
 
-  /// What a cast does, from its skill, or its weapon's swing for a skill
-  /// that swings it.
   struct Blow {
     float lasts = 0.0f;
     float lands = 0.0f;
@@ -90,7 +80,6 @@ class Stage {
   };
   Blow BlowOf(const Player& player, const Cast& cast) const;
 
-  /// Where the player is at that moment of the game.
   Vector2 PlayerAt(int player, float game) const;
 
   void Step(float from, float to);

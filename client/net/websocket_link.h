@@ -21,12 +21,10 @@
 
 namespace nanommo {
 
-/// A browser's WebSocket, to the gateway: the bytes it's sent, as they come,
-/// for whoever reads them. In a browser.
+/// A browser's WebSocket to the gateway.
 class WebSocket {
  public:
-  /// Opens the url, and waits for it to open, letting the page carry on
-  /// meanwhile, or returns why it didn't.
+  /// Waits for it to open, and lets the page carry on meanwhile.
   static absl::StatusOr<std::unique_ptr<WebSocket>> Open(
       const std::string& url);
 
@@ -36,13 +34,12 @@ class WebSocket {
 
   absl::Status Send(std::string_view bytes);
 
-  /// What's come since the last time.
+  /// What's come since the last call.
   std::string Take();
 
   bool open() const { return opened_ && !closed_; }
 
-  /// Waits for something to come, or the socket to close, letting the page
-  /// carry on meanwhile, for up to the milliseconds.
+  /// Until something comes or the socket closes, as the page carries on.
   void Wait(int milliseconds);
 
  private:
@@ -63,15 +60,12 @@ class WebSocket {
   std::string received_;
 };
 
-/// The login server's answer to the request, through the gateway at url.
 absl::StatusOr<protocol::LoginReply> AskOverWebSocket(
     const std::string& url, const protocol::LoginRequest& request);
 
-/// A world server, through the gateway, over a browser's WebSocket: the same
-/// messages as over TLS on a computer, with the world over the same stream.
+/// The same messages as over TLS, with the worlds over the same stream.
 class WebSocketLink final : public Link {
  public:
-  /// Opens the world's url at the gateway, and says hello with the token.
   static absl::StatusOr<std::unique_ptr<WebSocketLink>> Open(
       const std::string& url, const std::string& token);
 

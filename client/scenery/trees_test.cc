@@ -6,7 +6,6 @@
 #include <gtest/gtest.h>
 
 namespace {
-
 TEST(Trees, GrowTheSameTreeFromTheSameSeed) {
   const std::vector<nanommo::Face> one = nanommo::GrowTree(7);
   const std::vector<nanommo::Face> again = nanommo::GrowTree(7);

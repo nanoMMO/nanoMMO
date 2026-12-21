@@ -24,7 +24,6 @@
 #include "common/protocol/tls.h"
 
 namespace {
-
 using std::chrono::milliseconds;
 using std::chrono::steady_clock;
 
@@ -38,8 +37,6 @@ nanommo::protocol::LoginRequest Request() {
 }
 
 TEST(LogIn, GivesUpOnALoginServerThatDoesntAnswer) {
-  // The kernel takes the connection, as it does for a login server that's
-  // hung, and nothing ever answers.
   asio::io_context io;
   const asio::ip::tcp::acceptor silent(
       io, {asio::ip::make_address("127.0.0.1"), 0});
@@ -66,8 +63,6 @@ TEST(LogIn, GetsTheAnswerOfOneThatAnswersInTime) {
   absl::StatusOr<asio::ssl::context> tls =
       nanommo::ClientTls(absl::StrCat(kOurs, "ca.crt"));
   ASSERT_TRUE(server_tls.ok() && tls.ok());
-  // A login server that answers each request with a session, after 50
-  // milliseconds.
   asio::io_context io;
   asio::ip::tcp::acceptor acceptor(io,
                                    {asio::ip::make_address("127.0.0.1"), 0});

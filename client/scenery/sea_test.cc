@@ -12,15 +12,12 @@
 #include "common/terrain/terrain.h"
 
 namespace {
-
-// Out to sea, north of the Meadows' island, looking down at the water.
 constexpr Camera3D kOutToSea{.position = {0.0f, 6.0f, -200.0f},
                              .target = {0.0f, 0.0f, -215.0f},
                              .up = {0.0f, 1.0f, 0.0f},
                              .fovy = 50.0f,
                              .projection = CAMERA_PERSPECTIVE};
 
-// The sea alone, as it is a number of seconds in, as each pixel's colour.
 std::vector<Color> Picture(const nanommo::Sea& sea, float seconds) {
   const RenderTexture2D target = LoadRenderTexture(64, 64);
   BeginTextureMode(target);

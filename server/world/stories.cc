@@ -20,8 +20,7 @@ namespace {
 
 constexpr std::string_view kSentenceEnds = ".!?";
 
-// Whether the word ends a sentence, with one of those, or with one of those
-// and the quote that closes what someone says.
+// A quote can come after the mark that ends a sentence.
 bool EndsSentence(std::string_view word) {
   if (word.ends_with('"')) {
     word.remove_suffix(1);
@@ -29,14 +28,13 @@ bool EndsSentence(std::string_view word) {
   return !word.empty() && kSentenceEnds.contains(word.back());
 }
 
-// Where to cut a word longer than a line. In UTF-8, each byte after a
-// character's first starts with the bits 10, so the cut goes back past those.
+// Goes back past UTF-8's continuation bytes, which start with the bits 10.
 std::size_t Cut(std::string_view word) {
   std::size_t cut = kMaxChatLength;
   while (cut > 0 && (static_cast<unsigned char>(word[cut]) & 0xC0) == 0x80) {
     --cut;
   }
-  // Nothing but those isn't UTF-8, so any cut will do.
+  // All continuation bytes isn't UTF-8, and can be cut wherever.
   return cut > 0 ? cut : kMaxChatLength;
 }
 
@@ -61,7 +59,6 @@ std::optional<std::string> StoryPrompt(std::string_view words) {
 std::vector<std::string> StoryLines(std::string_view story) {
   std::size_t end = story.find_last_of(kSentenceEnds);
   if (end != std::string_view::npos) {
-    // A sentence can end inside the quotes of what someone says.
     if (end + 1 < story.size() && story[end + 1] == '"') {
       ++end;
     }
@@ -69,7 +66,6 @@ std::vector<std::string> StoryLines(std::string_view story) {
   }
   std::vector<std::string> lines;
   std::string line;
-  // How much of the line is whole sentences.
   std::size_t sentences = 0;
   for (std::string_view word :
        absl::StrSplit(story, absl::ByAsciiWhitespace(), absl::SkipEmpty())) {

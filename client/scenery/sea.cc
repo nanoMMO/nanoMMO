@@ -16,7 +16,7 @@ namespace nanommo {
 
 namespace {
 
-// In metres from the camera to each side of the sea, a little past the fog.
+// In meters to each side of the camera, a little past the fog.
 constexpr float kReach = 160.0f;
 
 void Set(Shader shader, const char* name, const void* value, int type) {
@@ -28,7 +28,7 @@ void SetColor(Shader shader, const char* name, Color color) {
   Set(shader, name, &normalized, SHADER_UNIFORM_VEC4);
 }
 
-// The weather's hash, which sea.frag has too.
+// sea.frag has the same hash.
 uint32_t Hash(uint32_t x) {
   x ^= x >> 16;
   x *= 0x7FEB352Du;
@@ -42,7 +42,6 @@ uint32_t Hash(uint32_t a, uint32_t b) {
   return Hash(a ^ Hash(b + 0x9E3779B9u));
 }
 
-// From 0 to 1.
 float Unit(uint32_t h) {
   return static_cast<float>(h >> 8) * (1.0f / 16777216.0f);
 }
@@ -58,8 +57,7 @@ std::optional<Bubble> BubbleIn(int across, int along, float share,
   if (Unit(h) >= share) {
     return std::nullopt;
   }
-  // Well inside its square, as the shader looks for a pixel's bubble in its
-  // own square alone, and the ring of its burst spreads past its size.
+  // The shader looks for a pixel's bubble in its own square alone.
   Bubble bubble = {
       .x = (static_cast<float>(across) + 0.3f + 0.4f * Unit(Hash(h, 1))) *
            kBubbleSpacing,
@@ -74,9 +72,7 @@ std::optional<Bubble> BubbleIn(int across, int along, float share,
 
 Sea::Sea(const Terrain& terrain, const Look& look)
     : shader_(LoadGlslFiles("sea.vert", "sea.frag")), haze_(look.sea.haze) {
-  // A square around the camera, cut into the ground's cells, two triangles
-  // each, the way the ground's are, which the waves move. So the ground under
-  // each triangle is flat, and the gap up to the water is right at each pixel.
+  // On the ground's cells, which gives each pixel the right depth of water.
   const int cells = static_cast<int>(2.0f * kReach / Terrain::kCell);
   const auto corner = [](int i, int j) {
     return Vector3{i * Terrain::kCell - kReach, 0.0f,
@@ -112,8 +108,6 @@ Sea::Sea(const Terrain& terrain, const Look& look)
   Set(shader_, "bubbleSpacing", &kBubbleSpacing, SHADER_UNIFORM_FLOAT);
   Set(shader_, "haze", &liquid.haze, SHADER_UNIFORM_FLOAT);
 
-  // The ground's heights, one float a corner, as a texture the vertex shader
-  // can read.
   const int corners = terrain.cells() + 1;
   std::vector<float> heights(corners * corners);
   const Grid<float> ground(heights.data(), corners, corners);
@@ -127,7 +121,6 @@ Sea::Sea(const Terrain& terrain, const Look& look)
                                   .height = corners,
                                   .mipmaps = 1,
                                   .format = PIXELFORMAT_UNCOMPRESSED_R32});
-  // raylib hands the material's textures to the shader as it draws.
   model_.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = ground_;
   shader_.locs[SHADER_LOC_MAP_DIFFUSE] = GetShaderLocation(shader_, "ground");
   const float half_size = terrain.half_size();
@@ -154,7 +147,6 @@ void Sea::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
   Set(shader_, "fogFar", &atmosphere.fog_far, SHADER_UNIFORM_FLOAT);
   Set(shader_, "eye", &camera.position, SHADER_UNIFORM_VEC3);
   Set(shader_, "seconds", &seconds, SHADER_UNIFORM_FLOAT);
-  // Each ring as where it started, when and how strong, the newest last.
   std::vector<Vector4> rings;
   for (const Ripple& ripple :
        ripples.last(std::min<std::size_t>(ripples.size(), Wake::kMost))) {
@@ -166,17 +158,13 @@ void Sea::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
     SetShaderValueV(shader_, GetShaderLocation(shader_, "ripples"),
                     rings.data(), SHADER_UNIFORM_VEC4, count);
   }
-  // It follows the camera a whole cell at a time, so that each corner of it
-  // stays where a corner of the ground is, and the waves, which go by where
-  // they are in the world, don't move with it.
+  // A whole cell at a time, which keeps its corners over the ground's.
   const float x =
       std::round(camera.position.x / Terrain::kCell) * Terrain::kCell;
   const float z =
       std::round(camera.position.z / Terrain::kCell) * Terrain::kCell;
   const Matrix place = MatrixTranslate(x, Terrain::kSeaLevel, z);
   if (heat != 0 && haze_ > 0.0f) {
-    // Into the heat framebuffer first, tested against the depth of what's
-    // solid and writing none, before the sea's own depth is in it.
     constexpr float kHeat = 1.0f;
     constexpr float kColour = 0.0f;
     rlDrawRenderBatchActive();

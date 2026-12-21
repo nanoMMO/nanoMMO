@@ -198,7 +198,6 @@ skills {
     reach: 2.5
     damage: 25
     all: true
-    # A blow on each spin, as the blade comes round in front.
     blows { at_ms: 690 push: 0.25 }
     blows { at_ms: 990 push: 0.25 }
   }
@@ -230,7 +229,7 @@ skills {
         turns { joint: RIGHT_KNEE pitch: 30 }
         turns { joint: LEFT_KNEE pitch: 30 }
       }
-      # Two turns round is where it started, so it ends there.
+      # Two turns round is where it started.
       keys {
         at_ms: 1650
         turns { joint: HIPS yaw: -720 }
@@ -337,7 +336,7 @@ skills {
   }
   look {
     icon: 0xF6FC
-    # Its weapon leaves a trail of fire.
+    # Fire.
     element: 4
     stop_ms: 90
     move {
@@ -452,7 +451,7 @@ skills {
   }
   look {
     icon: 0xF2DC
-    # Its weapon leaves a trail of frost.
+    # Frost.
     element: 5
     stop_ms: 70
     move {
@@ -536,7 +535,7 @@ skills {
   }
   look {
     icon: 0xF06D
-    # Its weapon leaves a trail of fire.
+    # Fire.
     element: 4
     stop_ms: 70
     move {
@@ -606,7 +605,7 @@ skills {
   }
   look {
     icon: 0xF0E7
-    # Its weapon leaves a trail of lightning.
+    # Lightning.
     element: 6
     stop_ms: 80
     move {
@@ -847,7 +846,7 @@ skills {
     cast_ms: 1500
     reach: 7
     damage: 55
-    # Through the monster and past it, then the cut lands.
+    # Past the monster first, and then the cut lands.
     strides { at_ms: 260 }
     strides { at_ms: 420 ahead: 7.5 ease: SNAP }
     blows { at_ms: 760 push: 1 }
@@ -974,7 +973,6 @@ skills {
     damage: 70
     all: true
     arc: 140
-    # Up with a rising cut, a cut in the air, and down with them.
     blows { at_ms: 430 push: 0.3 lift: 2.4 }
     blows { at_ms: 760 push: 0.2 }
     blows { at_ms: 1180 push: 1.2 lift: -3 }
@@ -1141,7 +1139,6 @@ skills {
     cast_ms: 2400
     reach: 2.4
     damage: 72
-    # Eight cuts, each its own way, and a thrust that throws it up.
     blows { at_ms: 300 push: 0.12 }
     blows { at_ms: 430 push: 0.12 }
     blows { at_ms: 560 push: 0.12 }
@@ -1157,7 +1154,7 @@ skills {
   }
   look {
     icon: 0xF66D
-    # Its weapon leaves a trail of lightning.
+    # Lightning.
     element: 6
     stop_ms: 55
     move {
@@ -1413,7 +1410,6 @@ skills {
     reach: 2.6
     damage: 60
     all: true
-    # A blow each time round, and a last one that throws them off.
     blows { at_ms: 650 push: 0.4 }
     blows { at_ms: 1010 push: 0.4 }
     blows { at_ms: 1370 push: 0.4 }
@@ -1535,8 +1531,7 @@ skills {
     damage: 95
     all: true
     arc: 160
-    # Drawn back, still, then one cut across all in front, and a step through after it, so
-    # that what's close in front is still in front as the cut lands.
+    # The step comes after the cut, which keeps what's close in front of the player.
     blows { at_ms: 1060 push: 2.2 lift: 0.6 }
     strides { at_ms: 1060 }
     strides { at_ms: 1180 ahead: 1.4 ease: SNAP }
@@ -1671,7 +1666,6 @@ skills {
     damage: 40
     all: true
     arc: 120
-    # A cut for each line of the Σ, and the last pushes them back.
     blows { at_ms: 360 push: 0.1 }
     blows { at_ms: 520 push: 0.1 }
     blows { at_ms: 680 push: 0.1 }
@@ -1776,7 +1770,6 @@ skills {
       kind: TRAIL from_ms: 220 for_ms: 700
       color: 0xFFE6A8FF
     }
-    # The Σ, cut a line at a time in front of the player as the blade goes.
     fx {
       kind: GLYPH from_ms: 200 for_ms: 1150
       color: 0xFFC850FF size: 2 up: 1.5 letter: "Σ"
@@ -1802,8 +1795,6 @@ skills {
     damage: 56
     all: true
     arc: 180
-    # Up from the left foot, round over the top and down to the right, and
-    # out along the right foot, which throws them back.
     blows { at_ms: 380 push: 0.1 }
     blows { at_ms: 560 push: 0.1 }
     blows { at_ms: 740 push: 0.1 }
@@ -1908,7 +1899,6 @@ skills {
       kind: TRAIL from_ms: 220 for_ms: 760
       color: 0xDCCBFFFF
     }
-    # The Ω, round in one stroke, as the blade goes up and over.
     fx {
       kind: GLYPH from_ms: 200 for_ms: 1200
       color: 0xA77CFFFF size: 2 up: 1.5 letter: "Ω"
@@ -1936,8 +1926,6 @@ skills {
     cast_ms: 1550
     reach: 2.6
     damage: 70
-    # Down the left of the cup, round its foot and up the right, and the stem
-    # cut down through it with a step in.
     blows { at_ms: 340 push: 0.1 }
     blows { at_ms: 500 push: 0.1 }
     blows { at_ms: 820 push: 0.9 }
@@ -2041,7 +2029,6 @@ skills {
       kind: TRAIL from_ms: 200 for_ms: 700
       color: 0xC8F6FFFF
     }
-    # The Ψ, its cup and then its stem, cut down through it.
     fx {
       kind: GLYPH from_ms: 180 for_ms: 1150
       color: 0x58E6FFFF size: 2 up: 1.5 letter: "Ψ"
@@ -2231,9 +2218,7 @@ skills {
 }
 
 # --8<-- [start:pounce]
-# The wildcat's swing, which no player learns. It crouches with its tail up,
-# leaps with its front paws out and its hind legs back, lands on its prey as
-# the blow lands, and settles back where it stood.
+# From here to Gnaw, the swings are the monsters' own.
 skills {
   id: 24
   name: "Pounce"
@@ -2291,9 +2276,6 @@ skills {
 }
 # --8<-- [end:pounce]
 # --8<-- [start:sting]
-# The cinder scorpion's swing, which no player learns. It raises its
-# pincers and draws its tail back, then drives the sting down over its
-# head onto its prey as the blow lands.
 skills {
   id: 25
   name: "Sting"
@@ -2351,8 +2333,6 @@ skills {
 }
 # --8<-- [end:sting]
 # --8<-- [start:ember-bite]
-# The ember salamander's swing, which no player learns. It rears its
-# head and snaps forward with its whole body behind it.
 skills {
   id: 26
   name: "Ember Bite"
@@ -2390,8 +2370,6 @@ skills {
 }
 # --8<-- [end:ember-bite]
 # --8<-- [start:grave-bite]
-# The bone hound's swing, which no player learns. It lowers its head with
-# its jaws wide, lunges and snaps them shut as the blow lands.
 skills {
   id: 27
   name: "Grave Bite"
@@ -2430,8 +2408,6 @@ skills {
 }
 # --8<-- [end:grave-bite]
 # --8<-- [start:antler-charge]
-# The grove stag's swing, which no player learns. It lowers its antlers
-# and drives them forward.
 skills {
   id: 28
   name: "Antler Charge"
@@ -2465,8 +2441,6 @@ skills {
 }
 # --8<-- [end:antler-charge]
 # --8<-- [start:gore]
-# The tusked boar's swing, which no player learns. It drops its head and
-# hooks its tusks up into its prey.
 skills {
   id: 29
   name: "Gore"
@@ -2500,8 +2474,6 @@ skills {
 }
 # --8<-- [end:gore]
 # --8<-- [start:snapping-bite]
-# The mossback tortoise's swing, which no player learns. It draws its
-# head back, then snaps it out.
 skills {
   id: 30
   name: "Snapping Bite"
@@ -2534,8 +2506,6 @@ skills {
 }
 # --8<-- [end:snapping-bite]
 # --8<-- [start:scythe-strike]
-# The blade mantis's swing, which no player learns. It raises its scythes
-# and brings them down on its prey.
 skills {
   id: 31
   name: "Scythe Strike"
@@ -2575,8 +2545,6 @@ skills {
 }
 # --8<-- [end:scythe-strike]
 # --8<-- [start:tusk-sweep]
-# The woolly mammoth's swing, which no player learns. It raises its trunk,
-# then sweeps its tusks across.
 skills {
   id: 32
   name: "Tusk Sweep"
@@ -2613,8 +2581,6 @@ skills {
 }
 # --8<-- [end:tusk-sweep]
 # --8<-- [start:horn-toss]
-# The magma beetle's swing, which no player learns. It lowers its horn,
-# then throws it up.
 skills {
   id: 33
   name: "Horn Toss"
@@ -2649,8 +2615,6 @@ skills {
 }
 # --8<-- [end:horn-toss]
 # --8<-- [start:flame-snap]
-# The ash drake's swing, which no player learns. It rears with its jaws
-# wide and snaps down on its prey.
 skills {
   id: 34
   name: "Flame Snap"
@@ -2688,8 +2652,6 @@ skills {
 }
 # --8<-- [end:flame-snap]
 # --8<-- [start:rending-claw]
-# The ash raptor's swing, which no player learns. It crouches, leaps and
-# rakes with its claws.
 skills {
   id: 35
   name: "Rending Claw"
@@ -2727,8 +2689,6 @@ skills {
 }
 # --8<-- [end:rending-claw]
 # --8<-- [start:venom-fang]
-# The grave spider's swing, which no player learns. It rears on its hind
-# legs and drives its fangs down.
 skills {
   id: 36
   name: "Venom Fang"
@@ -2766,8 +2726,6 @@ skills {
 }
 # --8<-- [end:venom-fang]
 # --8<-- [start:pincer-bite]
-# The tomb centipede's swing, which no player learns. It lifts its head
-# and strikes with its fangs.
 skills {
   id: 37
   name: "Pincer Bite"
@@ -2801,7 +2759,6 @@ skills {
 }
 # --8<-- [end:pincer-bite]
 # --8<-- [start:gnaw]
-# The plague rat's swing, which no player learns. It lunges and bites.
 skills {
   id: 38
   name: "Gnaw"
@@ -2835,8 +2792,7 @@ skills {
 }
 # --8<-- [end:gnaw]
 
-# The parts players design skills from, a shape, an element and a modifier or
-# none. A shape's fx take the colour of the element they're designed with.
+# A shape, an element and a modifier or none make a skill.
 parts {
   id: 1
   name: "Bolt"

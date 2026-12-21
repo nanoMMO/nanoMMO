@@ -1,9 +1,8 @@
 #!/bin/sh
-# Makes our certificate authority and a server certificate it signs in folder
-# (default the repo's tls) for the names after it, re-signing for new names or
-# expiry from the same trusted authority, and prints its fingerprint.
+# Makes the authority and the servers' certificate in a folder, for the names after it.
+# An existing authority signs again for new names, or once the certificate has expired.
 set -eu
-# Git for Windows' sh would take /CN=... for a path, and turn it into one.
+# Git for Windows' sh would turn /CN=... into a path.
 export MSYS_NO_PATHCONV=1
 
 if [ $# -gt 0 ]; then
@@ -14,7 +13,7 @@ else
   cd "$(dirname "$0")/.."
   dir=tls
 fi
-# A name where the folder goes would quietly make a folder of that name.
+# A name in the folder's place would make a folder of that name.
 case $dir in
   */*) ;;
   *.*)
@@ -28,14 +27,11 @@ esac
 mkdir -p "$dir"
 cd "$dir"
 
-# The SHA-256 of the certificate that comes in.
 sha256() {
   openssl x509 -noout -fingerprint -sha256 | sed 's/.*=//'
 }
 
-# The SHA-256 of the authority at the end of server.crt, which the servers
-# send, in four lines of eight bytes, as a client that hasn't met them shows
-# it before its player trusts them.
+# Of the authority at the end of server.crt, in four lines as the client shows it.
 fingerprint() {
   [ "$(grep -c 'BEGIN CERTIFICATE' server.crt)" -ge 2 ] || return 0
   sent=$(awk '/BEGIN CERTIFICATE/ { last = "" } { last = last $0 "\n" }
@@ -55,7 +51,7 @@ fingerprint() {
 
 names="DNS:localhost, IP:127.0.0.1, DNS:login, DNS:server"
 for name in "$@"; do
-  # An address goes on as an IP, which clients check apart from domain names.
+  # Clients check an IP address apart from domain names.
   case $name in
     *:*) names="$names, IP:$name" ;;
     *[!0-9.]*) names="$names, DNS:$name" ;;
@@ -64,7 +60,7 @@ for name in "$@"; do
 done
 
 if [ -f server.crt ]; then
-  # The names it has, written as we write them: openssl prints "IP Address:".
+  # openssl prints "IP Address:".
   have=$(openssl x509 -in server.crt -noout -text |
     sed -n '/Subject Alternative Name/{n;s/^ *//;s/IP Address:/IP:/g;p;}')
   lacking=$(echo "$names" | tr ',' '\n' | sed 's/^ *//' | while read -r name; do
@@ -73,13 +69,11 @@ if [ -f server.crt ]; then
       (*) echo "$name" ;;
     esac
   done)
-  # One that's run out is signed again, with the names it has.
   expired=
   openssl x509 -in server.crt -noout -checkend 0 > /dev/null || expired=yes
   if [ -z "$lacking" ] && [ -z "$expired" ]; then
     echo "certificates: $dir has them already, for $have"
-    # One from before 0.116.0 came without its authority after it, which goes
-    # on once it's checked that it signed it.
+    # A certificate from before 0.116.0 came without its authority after it.
     if [ "$(grep -c 'BEGIN CERTIFICATE' server.crt)" = 1 ] && [ -f ca.crt ]; then
       if ! openssl verify -CAfile ca.crt server.crt > /dev/null; then
         echo "certificates: ca.crt didn't sign server.crt, which stays as" \
@@ -97,7 +91,7 @@ if [ -f server.crt ]; then
     echo "certificates: $dir has no ca.key to sign a new certificate with" >&2
     exit 1
   fi
-  # Each name is a word of its own, so the shell splits them for printf.
+  # Unquoted, for the shell to split the names for printf.
   [ -n "$lacking" ] && names="$have$(printf ', %s' $lacking)" || names=$have
 fi
 
@@ -116,7 +110,7 @@ subjectAltName = $names
 END
 
 if [ ! -f ca.key ]; then
-  # The authority's key signs certificates, so nobody else gets to read it.
+  # The authority's key signs certificates, and is for this user alone.
   (umask 077 && openssl ecparam -name prime256v1 -genkey -noout -out ca.key)
   openssl req -new -x509 -key ca.key -days 3650 -subj "/CN=nanoMMO authority" \
     -config openssl.cnf -extensions authority -out ca.crt
@@ -134,8 +128,7 @@ openssl req -new -key server.key -subj "/CN=nanoMMO servers" \
 openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key \
   -set_serial "0x$(openssl rand -hex 16)" -days 825 \
   -extfile openssl.cnf -extensions servers -out server.crt
-# The servers send the chain in the file, which ends with the authority, so a
-# client that hasn't met them can learn it.
+# The chain ends with the authority, for a client that hasn't met the servers to learn it.
 cat ca.crt >> server.crt
 
 rm openssl.cnf server.csr

@@ -1,30 +1,23 @@
 # proto-file: common/content/campus.proto
 # proto-message: nanommo.campus.Campus
 
-# Every day at seven in the evening, UTC, half an hour in the lobbies and then
-# half an hour of fighting, as long as a guild war.
+# In UTC.
 openings { hour: 19 minute: 0 }
 minutes: 30
 lobby_minutes: 30
 
-# Forty metres out from the middle of the field, a third of the way round from
-# each other: Concordia's to the north, Fortuna's to the south-east and
-# Victoria's to the south-west.
+# 40 m out from the middle, a third of the way round from each other.
 bases { faction: 1 x: 0 z: -40 }
 bases { faction: 2 x: 34.6 z: 20 }
 bases { faction: 3 x: -34.6 z: 20 }
 
-# Four standards named after the legions' before the eagle, the Eagle in the
-# middle, 40 m from each base, and three 28 m out between bases, 35.5 m from
-# both. A Warden of Mars holds each, then a Guardian of whoever beats it.
+# The Eagle is in the middle and the rest are 28 m out, between the bases.
 points { id: 1 name: "Eagle" x: 0 z: 0 warden: 5 guardian: 6 }
 points { id: 2 name: "Wolf" x: 24.2 z: -14 warden: 5 guardian: 6 }
 points { id: 3 name: "Horse" x: 0 z: 28 warden: 5 guardian: 6 }
 points { id: 4 name: "Boar" x: -24.2 z: -14 warden: 5 guardian: 6 }
 
-# Three towers by each base, 8 m towards the middle and 50 degrees apart, where
-# its dead come back to defend them. Another faction takes one by beating it,
-# and a base whose towers have all fallen is broken.
+# Three by each base, 8 m towards the middle and 50 degrees apart.
 towers { faction: 1 x: 0 z: -32 kind: 7 }
 towers { faction: 1 x: 6.1 z: -34.9 kind: 7 }
 towers { faction: 1 x: -6.1 z: -34.9 kind: 7 }

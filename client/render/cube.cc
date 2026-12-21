@@ -13,16 +13,13 @@ namespace nanommo {
 
 namespace {
 
-// Around the edge of a disc.
 constexpr int kSides = 24;
 
-// Where a spire's sides stop and its point starts, and how wide it is there,
-// from the middle, with the bottom half a unit wide.
+// From the middle, with the bottom half a unit wide.
 constexpr float kShoulder = 0.2f;
 constexpr float kNarrow = 0.38f;
 
-// Both shapes are convex, so a face points out when it points away from the
-// middle: a triangle that doesn't is turned over.
+// Out is away from the middle, as the shapes are convex.
 void AddOutward(Triangles& triangles, Vector3 a, Vector3 b, Vector3 c,
                 Vector3 middle) {
   const Vector3 centre =
@@ -48,7 +45,6 @@ Triangles Disc() {
     const Vector3 next_top = rim(side + 1, 0.5f);
     const Vector3 bottom = rim(side, -0.5f);
     const Vector3 next_bottom = rim(side + 1, -0.5f);
-    // From the top's middle, so that it points up, not out.
     AddOutward(disc, {0.0f, 0.5f, 0.0f}, top, next_top, middle);
     AddOutward(disc, bottom, next_bottom, next_top, middle);
     AddOutward(disc, bottom, next_top, top, middle);
@@ -59,7 +55,6 @@ Triangles Disc() {
 Triangles Spire() {
   Triangles spire;
   const Vector3 middle{0.0f, 0.0f, 0.0f};
-  // Its corners, around the vertical, at the bottom and at the shoulder.
   constexpr std::array<Vector2, 4> kCorners = {
       {{-1.0f, -1.0f}, {1.0f, -1.0f}, {1.0f, 1.0f}, {-1.0f, 1.0f}}};
   const Vector3 point{0.0f, 0.5f, 0.0f};

@@ -9,9 +9,7 @@
 
 namespace nanommo {
 
-/// The bag a step ahead of the server, an item action done at once to a copy by
-/// the server's rules, saving a round trip. The server's bag replaces it at a
-/// new revision, or the copy goes if that's late, as when refused.
+/// Does an item action at once on a copy, until the server's bag comes.
 class PredictedBag {
  public:
   /// In seconds.
@@ -19,11 +17,9 @@ class PredictedBag {
 
   explicit PredictedBag(const ItemTable& items) : items_(items) {}
 
-  /// The bag to show, with the frame's seconds gone by: ours while we're
-  /// ahead, or the server's.
   protocol::Inventory Shown(const protocol::Inventory& server, float seconds);
 
-  /// What the player asked for, done to the bag shown, if the rules allow it.
+  /// Done to the bag shown, if the rules allow it.
   void Act(const protocol::Inventory& server,
            const protocol::ItemAction& action);
 
@@ -32,7 +28,7 @@ class PredictedBag {
  private:
   const ItemTable& items_;
   std::optional<protocol::Inventory> ahead_;
-  // The server's revision when we went ahead, and how long we've waited.
+  // The server's revision when we went ahead, and the seconds since.
   uint32_t revision_ = 0;
   float waited_ = 0.0f;
 };

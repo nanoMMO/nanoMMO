@@ -44,7 +44,6 @@ std::optional<protocol::Talk> TalkWindow::Build(
              ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings);
   ImGui::TextWrapped("%s",
                      Tr("Give me a few words, and I'll tell you a story."));
-  // So that the player can type straight away.
   if (focus_) {
     ImGui::SetKeyboardFocusHere();
     focus_ = false;

@@ -19,7 +19,6 @@ Serialized::Serialized(Piece::Kind kind, Position at, std::string bytes,
     : kind(kind),
       at(at),
       piece(std::move(bytes)),
-      // As the client gets the place, to the centimetre.
       hash(absl::HashOf(std::string_view(piece), at.x.centimetres(),
                         at.z.centimetres())),
       named(std::move(with_name)) {}
@@ -37,15 +36,13 @@ void Remembered::Start(int64_t sent, uint32_t copy, int64_t seen, bool full,
     worlds_.clear();
     pieces_.clear();
   }
-  // A piece goes on being the same only from the world just before, in the
-  // same copy, as ids are a copy's own.
+  // Ids are a copy's own, and don't carry on into another.
   before_ = !worlds_.empty() && worlds_.back().second == copy
                 ? worlds_.back().first
                 : 0;
   if (before_ == 0) {
     pieces_.clear();
   } else {
-    // One that wasn't in it starts again whenever it's next in one.
     absl::erase_if(pieces_, [this](const auto& entry) {
       return entry.second.last != before_;
     });

@@ -9,8 +9,6 @@
 #include "common/protocol/nanommo.pb.h"
 
 namespace {
-
-// bot1 leads Red, against Blue, and asks in bot3 and bot5.
 const nanommo::Side kLeader{.guild = "Red",
                             .enemy = "Blue",
                             .recruits = {"bot3", "bot5"},
@@ -39,8 +37,6 @@ TEST(War, TheLeaderFoundsTheGuildGoesToWarAndAsksItsSideIn) {
   ASSERT_TRUE(asks);
   EXPECT_EQ(asks->war(), "Blue");
 
-  // At war, each of its side, one at a time, round the list, past those who
-  // are in.
   nanommo::protocol::Guild red = Red(true);
   EXPECT_EQ(nanommo::Enlist(kLeader, red, next)->invite(), "bot3");
   EXPECT_EQ(nanommo::Enlist(kLeader, red, next)->invite(), "bot5");
@@ -52,7 +48,6 @@ TEST(War, TheLeaderFoundsTheGuildGoesToWarAndAsksItsSideIn) {
 }
 
 TEST(War, ALeaderWithNobodyElseOnItsSideStillGoesToWar) {
-  // With two bots, bot1 leads Red and bot2 Blue, each on its own.
   const nanommo::Side alone{.guild = "Red", .enemy = "Blue", .leads = true};
   std::size_t next = 0;
   EXPECT_EQ(nanommo::Enlist(alone, {}, next)->create(), "Red");

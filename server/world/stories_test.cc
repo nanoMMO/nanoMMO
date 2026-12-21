@@ -11,7 +11,6 @@
 
 namespace nanommo {
 namespace {
-
 TEST(Stories, PromptsWithThreeWords) {
   EXPECT_EQ(StoryPrompt("Dragon castle gold"),
             "Words: dragon, castle, gold\nStory:");
@@ -39,7 +38,6 @@ TEST(Stories, BreaksAStoryIntoLinesOfChat) {
 }
 
 TEST(Stories, CutsAWordLongerThanALineBetweenCharacters) {
-  // é is two bytes, so the first cut can't be at 200, which is inside one.
   std::string word = "A";
   for (int i = 0; i < 150; ++i) {
     word += "é";

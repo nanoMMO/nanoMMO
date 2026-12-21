@@ -1,6 +1,4 @@
-// Pointing at a box in a diagram (docs/theme/diagrams.py), or at a group, lights the lines that touch it
-// and the boxes at their other ends, and dims the rest. A box in a group lights the group's lines too, as
-// those are its lines. The listeners sit on the document, which keeps them working as Material swaps pages.
+// Pointing at a box or a group lights its lines and the boxes at their ends.
 (() => {
   const light = (svg, el) => {
     svg.classList.toggle("lit", !!el);
@@ -15,7 +13,7 @@
         near.add(edge.dataset.a).add(edge.dataset.b);
       }
     }
-    // A group's boxes light with it, but not the boxes beside the one pointed at.
+    // A group's boxes light, but not the ones beside the one pointed at.
     const own = el?.dataset.group;
     for (const thing of svg.querySelectorAll("[data-id]")) {
       const group = thing.dataset.group;

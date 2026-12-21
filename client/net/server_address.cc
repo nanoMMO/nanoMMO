@@ -21,7 +21,7 @@ namespace {
 // The longest name DNS has room for.
 constexpr std::size_t kLongestName = 253;
 
-// Why, marked with N_ where it's written, in the player's language.
+// why is marked with N_ where it's written.
 absl::Status Refused(const char* why) {
   return absl::InvalidArgumentError(Tr(why));
 }
@@ -39,8 +39,7 @@ absl::StatusOr<ServerAddress> ParseServerAddress(std::string_view text) {
   if (std::ranges::any_of(text, absl::ascii_isspace)) {
     return Refused(N_("A server's address has no spaces in it."));
   }
-  // The servers listen on IPv4 alone (server/net/listen.cc), and an IPv6
-  // address has colons in it, or brackets round it before a port.
+  // The servers listen on IPv4 alone (server/net/listen.cc).
   if (text.front() == '[' || std::ranges::count(text, ':') > 1) {
     return Refused(
         N_("The servers listen on IPv4, so type an IPv4 address or a name."));
@@ -59,8 +58,7 @@ absl::StatusOr<ServerAddress> ParseServerAddress(std::string_view text) {
   if (host.size() > kLongestName) {
     return Refused(N_("That's longer than a server's name can be."));
   }
-  // Names are letters, digits and dashes between dots, as an IPv4 address is
-  // digits between them, which keeps a path or a drive's letter out.
+  // Letters, digits and dashes, which keeps out a path or a drive's letter.
   for (const std::string_view label : absl::StrSplit(host, '.')) {
     if (label.empty() || !std::ranges::all_of(label, [](char c) {
           return absl::ascii_isalnum(static_cast<unsigned char>(c)) || c == '-';

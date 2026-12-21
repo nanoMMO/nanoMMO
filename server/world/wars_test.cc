@@ -14,7 +14,6 @@
 #include "server/world/world.h"
 
 namespace {
-
 constexpr std::chrono::milliseconds kTick(50);
 
 void Wait(nanommo::World& world, std::chrono::milliseconds time) {
@@ -23,7 +22,6 @@ void Wait(nanommo::World& world, std::chrono::milliseconds time) {
   }
 }
 
-// A sword, and a whirl of it that hits all around, as Whirlwind does.
 std::shared_ptr<const nanommo::Content> Swords() {
   return nanommo::testing::With(
       nanommo::testing::Sword(), *nanommo::ParseSkills(R"pb(
@@ -36,12 +34,8 @@ std::shared_ptr<const nanommo::Content> Swords() {
       )pb"));
 }
 
-// War 7, between guilds 1 and 2.
 nanommo::War War() { return {.id = 7, .challenger = 1, .challenged = 2}; }
 
-// Alice (player 1) swings her sword at bob (player 2) a metre away, and he runs
-// at 0.65 s. Her blow comes at 0.9 s with him 1.78 m off, past the sword's 1.6,
-// while three ticks (150 ms) before he was 1.47 m away.
 void SwingAsBobRunsOff(nanommo::World& world) {
   world.Pick(1, 0, 2);
   world.SetInput(1, 0.0f, 0.0f, false, true);
@@ -59,15 +53,12 @@ TEST(Wars, MembersOfGuildsAtWarHitEachOther) {
   world.Join(1, {.name = "alice", .guild = 1});
   world.Join(2, {.name = "bob", .guild = 2, .x = 1.0f});
 
-  // Until their guilds are at war, neither can pick the other.
   world.Pick(1, 0, 2);
   EXPECT_EQ(world.players().at(1).target_player, 0u);
   world.SetWars({War()});
   EXPECT_TRUE(world.Hostile(1, 2));
   EXPECT_TRUE(world.Hostile(2, 1));
 
-  // Each picks the other, as they would a monster, and swings a sword, for
-  // fifteen, 0.9 seconds in.
   world.Pick(1, 0, 2);
   world.Pick(2, 0, 1);
   EXPECT_EQ(world.players().at(1).target_player, 2u);
@@ -77,8 +68,6 @@ TEST(Wars, MembersOfGuildsAtWarHitEachOther) {
   EXPECT_EQ(world.players().at(1).health, 100 - 15);
   EXPECT_EQ(world.players().at(2).health, 100 - 15);
 
-  // Once the war's over, neither is the other's to pick, and their next
-  // swings go at the air.
   world.SetWars({});
   EXPECT_FALSE(world.Hostile(1, 2));
   world.Pick(1, 0, 2);
@@ -97,8 +86,6 @@ TEST(Wars, NobodyElseCanHurtAPlayer) {
   world.Join(4, {.name = "dave", .guild = 3, .z = 1.0f, .skills = {1}});
   world.SetWars({War()});
 
-  // Carol picks alice, of her own guild, and dave picks her, whose guild
-  // isn't at war with his: neither is picked. Bob, her enemy, picks her.
   world.Pick(3, 0, 1);
   world.Pick(4, 0, 1);
   world.Pick(2, 0, 1);
@@ -106,8 +93,6 @@ TEST(Wars, NobodyElseCanHurtAPlayer) {
   EXPECT_EQ(world.players().at(4).target_player, 0u);
   EXPECT_EQ(world.players().at(2).target_player, 1u);
 
-  // Alice's whirl hits all around her: bob, and not carol or dave, beside
-  // her too. Dave's hits none of them.
   world.UseSkill(1, 1);
   world.UseSkill(4, 1);
   Wait(world, std::chrono::seconds(1));
@@ -124,8 +109,6 @@ TEST(Wars, AnEnemysBlowKillsAndCountsForTheirSide) {
   world.SetWars({War()});
   world.TakeEvents();
 
-  // Alice's fifteen leaves bob nothing, and he's dead, as a monster would
-  // have him, until he comes back.
   world.Pick(1, 0, 2);
   world.SetInput(1, 0.0f, 0.0f, false, true);
   Wait(world, std::chrono::seconds(1));
@@ -140,8 +123,6 @@ TEST(Wars, AnEnemysBlowKillsAndCountsForTheirSide) {
   }
   EXPECT_EQ(deaths, 1);
 
-  // The kill is handed over once, for the war's score, and gives alice
-  // nothing: no experience, and nothing in her bag.
   const std::vector<nanommo::WarKill> kills = world.TakeWarKills();
   ASSERT_EQ(kills.size(), 1u);
   EXPECT_EQ(kills[0].war, 7u);
@@ -152,7 +133,6 @@ TEST(Wars, AnEnemysBlowKillsAndCountsForTheirSide) {
   EXPECT_EQ(world.players().at(1).experience, 0u);
   EXPECT_TRUE(world.players().at(1).inventory.items().bag().empty());
 
-  // Once his wait's over, he comes back at full health.
   Wait(world, nanommo::World::kRespawnTime);
   world.Respawn(2);
   EXPECT_EQ(bob.motion, nanommo::Motion::kIdle);
@@ -171,8 +151,6 @@ TEST(Wars, ADuellistAnEnemyKillsLosesTheDuel) {
   ASSERT_EQ(world.DuelOf(1).state(), nanommo::protocol::DUEL_FIGHTING);
   world.TakeNotices();
 
-  // Bob isn't her opponent, but he's her enemy, and his blow kills her, which
-  // ends the duel, as a monster's would.
   world.Pick(2, 0, 1);
   world.SetInput(2, 0.0f, 0.0f, false, true);
   Wait(world, std::chrono::seconds(1));
@@ -201,9 +179,6 @@ TEST(Wars, ABlowOnAnEnemyIsCheckedWhereTheAttackerSawThem) {
     return world.players().at(2);
   };
 
-  // Checked where bob is as her blow lands, it misses. Her inputs say her
-  // client draws everyone 150 milliseconds behind, when he was in reach, and
-  // it lands, where he's run to.
   EXPECT_EQ(bob_after(std::chrono::milliseconds(0)).health, 100);
   const nanommo::Player bob = bob_after(std::chrono::milliseconds(150));
   EXPECT_EQ(bob.health, 100 - 15);
@@ -217,13 +192,11 @@ TEST(Wars, AVictimScoresOnceEveryFiveMinutes) {
   const auto start = std::chrono::steady_clock::now();
   const nanommo::WarKill kill{.war = 7, .killer = 1, .victim = 2, .guild = 1};
   EXPECT_TRUE(scoring.Scores(kill, start));
-  // Killed again, by anyone, they don't score, until five minutes on.
   EXPECT_FALSE(scoring.Scores(kill, start + minutes(1)));
   EXPECT_FALSE(scoring.Scores({.war = 7, .killer = 3, .victim = 2, .guild = 1},
                               start + minutes(4) + seconds(59)));
   EXPECT_TRUE(scoring.Scores(kill, start + minutes(5)));
   EXPECT_FALSE(scoring.Scores(kill, start + minutes(9)));
-  // Anyone else scores, and so do they in another war.
   EXPECT_TRUE(scoring.Scores({.war = 7, .killer = 2, .victim = 1, .guild = 2},
                              start + minutes(9)));
   EXPECT_TRUE(scoring.Scores({.war = 8, .killer = 1, .victim = 2, .guild = 1},
@@ -238,8 +211,6 @@ TEST(Rivals, FactionsFightInCampusMartiusAlone) {
   world.Join(3, {.name = "carol", .faction = 1, .z = 1.0f, .land = field});
   world.Join(4, {.name = "dave", .x = -1.0f, .land = field});
 
-  // There, those sworn to two factions may hurt each other, and nobody may
-  // hurt their own, or someone sworn to none.
   EXPECT_TRUE(world.Hostile(1, 2));
   EXPECT_TRUE(world.Hostile(2, 3));
   EXPECT_FALSE(world.Hostile(1, 3));
@@ -248,7 +219,6 @@ TEST(Rivals, FactionsFightInCampusMartiusAlone) {
   world.Pick(1, 0, 2);
   EXPECT_EQ(world.players().at(1).target_player, 2u);
 
-  // In the Meadows, factions are friends.
   nanommo::World meadows(1, nanommo::Terrain(), Swords());
   meadows.Join(1, {.name = "alice", .faction = 1});
   meadows.Join(2, {.name = "bob", .faction = 2, .x = 1.0f});
@@ -265,7 +235,6 @@ TEST(Rivals, AKillThereCountsForTheKillersFaction) {
       2, {.name = "bob", .faction = 2, .x = 1.0f, .health = 10, .land = field});
   world.Join(3, {.name = "carol", .faction = 3, .z = 4.0f, .land = field});
 
-  // Her sword's blow, for fifteen, kills him, for Concordia, and no war.
   world.Pick(1, 0, 2);
   world.SetInput(1, 0.0f, 0.0f, false, true);
   Wait(world, std::chrono::seconds(1));
@@ -277,7 +246,6 @@ TEST(Rivals, AKillThereCountsForTheKillersFaction) {
   EXPECT_EQ(kills[0].faction, 1u);
   EXPECT_TRUE(world.TakeWarKills().empty());
 
-  // Everyone there hears it.
   std::vector<uint32_t> heard;
   for (const nanommo::Notice& notice : world.TakeNotices()) {
     if (notice.text == "alice killed bob.") {

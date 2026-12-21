@@ -6,7 +6,6 @@ datasources:
     type: tempo
     url: http://tempo:3200
     jsonData:
-      # Who calls whom, from the metrics Tempo writes into Prometheus.
       serviceMap:
         datasourceUid: prometheus
       nodeGraph:

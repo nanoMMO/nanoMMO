@@ -29,10 +29,6 @@ bool IsEvent(const protocol::Chat& line) {
 void DrawEvent(const protocol::Chat& line, const Content& content) {
   std::string text =
       line.has_message() ? Translated(line.message(), content) : line.text();
-  // What everyone in the land hears, such as a boss's fall, is in bold, in the
-  // light gold of a title, and what the guild alone hears, such as a kill in
-  // its war, is green, as its players' lines are, while a whisper's notice is
-  // pink, as whispers are.
   const bool land = line.channel() == protocol::CHANNEL_LAND;
   ImVec4 colour = land ? kLand : kServer;
   if (line.channel() == protocol::CHANNEL_GUILD) {

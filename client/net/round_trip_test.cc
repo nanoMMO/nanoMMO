@@ -10,7 +10,6 @@ TEST(RoundTrip, IsFromSendingAnInputToHearingItApplied) {
   round_trip.Acked(1, 10.15);
   EXPECT_FLOAT_EQ(round_trip.milliseconds(), 150.0f);
 
-  // A later one moves it a tenth of the way, and one acked again doesn't.
   round_trip.Acked(2, 10.30);
   EXPECT_FLOAT_EQ(round_trip.milliseconds(), 160.0f);
   round_trip.Acked(2, 11.0);

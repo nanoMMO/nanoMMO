@@ -13,31 +13,20 @@
 
 namespace nanommo {
 
-/// Units by their ids, packed in a vector in the order of their ids, which
-/// keeps the loops of a step walking them in the order the ordered map gave
-/// before, with ties and tests coming out the same. A unit is found by a
-/// binary search over a vector of the ids alone, which stays small enough to
-/// sit in the cache.
-///
-/// A unit added or taken away moves the ones after it, which means a reference
-/// to a unit lasts until the next unit comes or goes, where a std::map kept it
-/// for as long as the unit stayed. A loop over the units mustn't add or take
-/// one away, and code that adds one while it holds another, as a boss calling
-/// up its adds, copies what it needs first.
+/// Units packed in a vector in the order of their ids. Adding or erasing one
+/// moves the others, which ends references and loops over them.
 template <typename T>
 class IdMap {
  public:
   using key_type = uint32_t;
   using mapped_type = T;
-  /// The id is there to read, and changing it would put the units out of
-  /// order.
+  /// Changing the id would put the units out of order.
   using value_type = std::pair<uint32_t, T>;
   using iterator = typename std::vector<value_type>::iterator;
   using const_iterator = typename std::vector<value_type>::const_iterator;
 
   IdMap() = default;
-  /// The units, by their ids, in any order, where the first of an id stays,
-  /// as a std::map keeps it.
+  /// The first of an id stays, as with std::map.
   IdMap(std::initializer_list<value_type> units) {
     for (const value_type& unit : units) {
       try_emplace(unit.first, unit.second);
@@ -69,8 +58,6 @@ class IdMap {
   bool contains(uint32_t id) const { return Holds(Lower(id), id); }
   std::size_t count(uint32_t id) const { return contains(id) ? 1 : 0; }
 
-  /// The unit, which throws std::out_of_range when there's none by the id, as
-  /// std::map::at does.
   T& at(uint32_t id) {
     const std::size_t index = Lower(id);
     if (!Holds(index, id)) {
@@ -86,11 +73,8 @@ class IdMap {
     return units_[index].second;
   }
 
-  /// The unit by the id, made as T() when there's none.
   T& operator[](uint32_t id) { return Emplace(Lower(id), id).first->second; }
 
-  /// Puts the unit in by the id, in place of one that was there, and says
-  /// whether it's new.
   template <typename U>
   std::pair<iterator, bool> insert_or_assign(uint32_t id, U&& unit) {
     const std::size_t index = Lower(id);
@@ -101,7 +85,6 @@ class IdMap {
     return Emplace(index, id, std::forward<U>(unit));
   }
 
-  /// Puts a unit made of the arguments in by the id, unless one's there.
   template <typename... Args>
   std::pair<iterator, bool> try_emplace(uint32_t id, Args&&... args) {
     const std::size_t index = Lower(id);
@@ -111,7 +94,6 @@ class IdMap {
     return Emplace(index, id, std::forward<Args>(args)...);
   }
 
-  /// Takes the unit by the id away, and says how many went, one or none.
   std::size_t erase(uint32_t id) {
     const std::size_t index = Lower(id);
     if (!Holds(index, id)) {
@@ -128,9 +110,7 @@ class IdMap {
     return units_.erase(unit);
   }
 
-  /// Takes away the units the test holds for, which it's given as the id and
-  /// the unit, and says how many went. The test sees all of them as they
-  /// were before any went, so it can look others up.
+  /// The test sees all the units as they were, before they go.
   template <typename Test>
   std::size_t EraseIf(Test test) {
     std::vector<bool> going(units_.size());
@@ -164,7 +144,7 @@ class IdMap {
     return static_cast<std::ptrdiff_t>(index);
   }
 
-  /// Where the id is, or would go, among the ids.
+  /// Where the id is, or would go.
   std::size_t Lower(uint32_t id) const {
     return static_cast<std::size_t>(std::ranges::lower_bound(ids_, id) -
                                     ids_.begin());
@@ -188,9 +168,8 @@ class IdMap {
     return {unit, true};
   }
 
-  /// The ids, in order, apart from the units, for the binary search.
+  /// Apart from the units, to keep the binary search in the cache.
   std::vector<uint32_t> ids_;
-  /// The units, by the ids at the same places.
   std::vector<value_type> units_;
 };
 

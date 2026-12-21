@@ -17,10 +17,9 @@ namespace nanommo {
 
 namespace {
 
-// As long as the server keeps an invitation.
+// In seconds, as long as the server keeps an invitation.
 constexpr double kInvitationLife = 60.0;
 
-// As the enemies' names over their heads are.
 constexpr ImVec4 kEnemy{1.0f, 0.31f, 0.27f, 1.0f};
 
 }  // namespace
@@ -49,8 +48,6 @@ void GuildWindow::Invited(protocol::GuildInvite invite) {
 std::optional<protocol::GuildAction> GuildWindow::Build(
     const protocol::Guild& yours, uint32_t you) {
   std::optional<protocol::GuildAction> action = BuildQuestion();
-  // The news comes as the war starts, or its score moves, so its time left
-  // counts down here in between.
   if (yours.war().left() != war_left_) {
     war_left_ = yours.war().left();
     war_news_at_ = ImGui::GetTime();
@@ -80,7 +77,6 @@ std::optional<protocol::GuildAction> GuildWindow::Build(
     } else {
       ImGui::TextUnformatted(yours.name().c_str());
       ImGui::TextDisabled("%s", RankName(yours.rank()));
-      // At war: with whom, the score from our side, and how long it has left.
       if (yours.has_war()) {
         const protocol::GuildWar& war = yours.war();
         const auto since =
@@ -100,7 +96,6 @@ std::optional<protocol::GuildAction> GuildWindow::Build(
                       .c_str());
         ImGui::Spacing();
       }
-      // The roster, the highest rank first, and those playing in white.
       if (ImGui::BeginTable(
               "Roster", 3,
               ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp,
@@ -113,7 +108,6 @@ std::optional<protocol::GuildAction> GuildWindow::Build(
         for (const protocol::GuildMember& member : yours.members()) {
           ImGui::TableNextRow();
           ImGui::PushID(static_cast<int>(member.id()));
-          // Grey for those who aren't playing, but not their menu.
           const ImVec4 color = ImGui::GetStyleColorVec4(
               member.online() ? ImGuiCol_Text : ImGuiCol_TextDisabled);
           ImGui::PushStyleColor(ImGuiCol_Text, color);
@@ -152,7 +146,6 @@ std::optional<protocol::GuildAction> GuildWindow::Build(
       ImGui::TextDisabled("%s", absl::Substitute(Tr("$0 of $1 playing now."),
                                                  online, yours.members_size())
                                     .c_str());
-      // Officers and the leader ask players in, by name.
       if (yours.rank() != protocol::RANK_MEMBER) {
         ImGui::Spacing();
         ImGui::SetNextItemWidth(width);
@@ -236,7 +229,7 @@ std::optional<protocol::GuildAction> GuildWindow::BuildQuestion() {
     open = false;
   }
   ImGui::SameLine();
-  // Saying no tells the server, so that another guild can ask.
+  // Saying no tells the server, for another guild to be able to ask.
   if (GameButton("Not now", Ui(150.0f))) {
     action.emplace().set_decline(true);
     open = false;

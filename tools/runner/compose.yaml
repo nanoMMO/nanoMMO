@@ -1,5 +1,4 @@
-# The runner, in a Compose project of its own: a deploy starts each container
-# of the game's project again, and this one runs the deploy.
+# A project of its own, as a deploy starts the game's containers again.
 name: nanommo-runner
 
 services:
@@ -9,21 +8,15 @@ services:
       RUNNER_URL: ${RUNNER_URL:-}
       RUNNER_TOKEN: ${RUNNER_TOKEN:-}
       NANOMMO_HOME: ${HOME}
-      # The container may have no home for the user, so they get the runner's
-      # folder, where Docker and git keep their settings.
+      # For Docker's and git's settings, as the user may have no home here.
       HOME: /home/runner
-    # The user who started it, so that it can write in their home folder, and
-    # what it writes there is theirs.
+    # What it writes in the home folder stays the user's.
     user: ${NANOMMO_USER:?the user's id and group}
     volumes:
       # The server's Docker, which a deploy builds and starts the game with.
       - /var/run/docker.sock:/var/run/docker.sock
-      # The home folder, where the releases are, at the same path as on the
-      # server: Compose hands Docker the paths of what a container mounts, and
-      # Docker looks for them on the server.
+      # At the server's own path, where Docker looks for what's mounted.
       - ${HOME}:${HOME}
-    # The socket belongs to the server's docker group, which the container
-    # knows by its number alone.
     group_add:
       - ${DOCKER_GROUP:?the group of Docker's socket}
     restart: unless-stopped

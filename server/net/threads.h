@@ -12,12 +12,10 @@
 
 namespace nanommo {
 
-/// Names the thread that calls it, which gdb's info threads, top -H and perf
-/// show in place of the program's name. Linux keeps 15 characters of it.
+/// The name shows in gdb, top -H and perf. Linux keeps 15 characters.
 inline void NameThisThread(const char* name) {
 #if defined(_WIN32)
-  // Windows takes the name in UTF-16, which an ASCII name widens to, and
-  // Visual Studio's debugger shows it.
+  // Windows takes the name in UTF-16, which ASCII widens to.
   const std::string_view ascii(name);
   const std::wstring wide(ascii.begin(), ascii.end());
   SetThreadDescription(GetCurrentThread(), wide.c_str());

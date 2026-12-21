@@ -1,8 +1,5 @@
-/* The coverage report in the API docs' look: their colours, faces and sizes,
- * which are doxygen-awesome-css's (MIT, github.com/jothepro/doxygen-awesome-css),
- * and like theirs, dark when the system is. The summary page is body.summary,
- * and llvm-cov's own pages, which link this file after their style.css, are
- * body.llvm-cov. */
+/* The colors, faces and sizes are doxygen-awesome-css's
+ * (MIT, github.com/jothepro/doxygen-awesome-css). */
 
 html {
   --primary-color: #1779c4;
@@ -91,8 +88,7 @@ a:hover {
   text-decoration: underline;
 }
 
-/* The side bar, as the API docs have it: the project's name, its version and
- * its brief, and the pages under them. */
+/* The side bar. */
 
 body.summary {
   display: flex;
@@ -177,8 +173,6 @@ body.summary {
   background: var(--primary-color);
 }
 
-/* The page beside it. */
-
 .page {
   flex: 1;
   min-width: 0;
@@ -250,7 +244,7 @@ code {
   font-variant-numeric: tabular-nums;
 }
 
-/* The totals: one tile each, with a bar of the share run. */
+/* The totals. */
 
 .totals {
   display: grid;
@@ -288,7 +282,7 @@ code {
   color: var(--primary-color);
 }
 
-/* A share as a bar: the part run over a lighter track of the same blue. */
+/* A share as a bar. */
 
 .meter {
   display: block;
@@ -305,7 +299,7 @@ code {
   background: var(--primary-color);
 }
 
-/* The trend: two charts side by side, sharing their versions. */
+/* The trend. */
 
 .charts {
   display: grid;
@@ -402,7 +396,7 @@ details.table summary {
   color: var(--primary-color);
 }
 
-/* Tables: the trend's numbers, and the folders and their files. */
+/* Tables. */
 
 table.numbers {
   border-collapse: separate;
@@ -537,7 +531,7 @@ table.numbers td:first-child {
   font-weight: normal;
 }
 
-/* Phones and narrow windows: the side bar goes on top, as in the API docs. */
+/* Phones and narrow windows. */
 
 @media screen and (max-width: 767px) {
   body.summary {
@@ -609,7 +603,7 @@ table.numbers td:first-child {
   }
 }
 
-/* llvm-cov's pages: its tables and its code, in the same colours. */
+/* llvm-cov's own pages, which link this file after their style.css. */
 
 body.llvm-cov {
   padding: 0;

@@ -12,7 +12,6 @@
 #include "common/content/items.pb.h"
 
 namespace {
-
 struct Extent {
   float lowest = 1e9f;
   float highest = -1e9f;
@@ -59,7 +58,6 @@ TEST(Weapons, AHalberdsBladeStandsOutOnOneSideAndItsHookOnTheOther) {
   const Extent extent = Measure(nanommo::ForgePolearm(halberd, 2.4f));
   EXPECT_NEAR(extent.right, 0.3f, 0.01f);
   EXPECT_NEAR(extent.left, -0.15f, 0.01f);
-  // A leaf is as wide either way, and narrower.
   const Extent leaf = Measure(nanommo::ForgePolearm({}, 2.4f));
   EXPECT_NEAR(leaf.right, -leaf.left, 1e-4f);
   EXPECT_LT(leaf.right, extent.right);
@@ -91,7 +89,6 @@ TEST(Weapons, MacesEndInTheirHeadsAtTheirLength) {
       EXPECT_NEAR(extent.highest, 1.0f, 0.01f) << head << " " << points;
     }
   }
-  // A block's faces are as far out as half its size.
   nanommo::items::Mace hammer;
   hammer.set_size(0.3f);
   EXPECT_NEAR(Measure(nanommo::ForgeMace(hammer, 1.0f)).right, 0.15f, 1e-4f);
@@ -107,7 +104,6 @@ TEST(Weapons, AStaffsGemIsAtItsTopAndGlows) {
       staff.set_twist(2.0f);
       const Extent body = Measure(nanommo::ForgeStaff(staff, 1.8f));
       const Extent jewel = Measure(nanommo::ForgeGem(staff, 1.8f));
-      // The strands' rings lean as they twist, a millimetre past the foot.
       EXPECT_NEAR(body.lowest, 0.0f, 0.003f);
       EXPECT_LT(body.highest, 1.8f);
       EXPECT_NEAR(jewel.highest, 1.8f, 1e-4f);
@@ -119,10 +115,8 @@ TEST(Weapons, AStaffsGemIsAtItsTopAndGlows) {
   look.set_length(1.8f);
   EXPECT_FLOAT_EQ(nanommo::GlowOf(look), 2.0f);
   EXPECT_FALSE(nanommo::ForgeGlow(look).empty());
-  // The rest of the staff is forged without its gem.
   EXPECT_EQ(nanommo::ForgeItem(look).size(),
             nanommo::ForgeStaff(look.staff(), 1.8f).size());
-  // A sword glows with nothing.
   look.mutable_sword();
   EXPECT_FLOAT_EQ(nanommo::GlowOf(look), 0.0f);
 }
@@ -135,11 +129,9 @@ TEST(Weapons, AGlowingEdgeIsForgedApartFromTheRest) {
   EXPECT_TRUE(nanommo::ForgeGlow(look).empty());
   look.mutable_mace()->set_glow(1.4f);
   const std::size_t glowing = nanommo::ForgeGlow(look).size();
-  // The spikes' points glow, and the ball and the haft don't.
   EXPECT_GT(glowing, 0U);
   EXPECT_EQ(nanommo::ForgeItem(look).size() + glowing, whole);
   EXPECT_FLOAT_EQ(nanommo::GlowOf(look), 1.4f);
-  // A polearm, an axe and a sword glow along their edges as well.
   nanommo::items::Look polearm;
   polearm.set_length(2.0f);
   polearm.mutable_polearm()->set_glow(1.0f);

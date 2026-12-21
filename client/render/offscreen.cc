@@ -34,7 +34,7 @@ void Offscreen::RenderPreview(const Renderer& renderer, uint32_t item,
 
 Pixel Offscreen::ReadPixel(int x, int y) const {
   Image image = LoadImageFromTexture(target_.texture);
-  // OpenGL stores a texture's rows from the bottom up, so we flip the image.
+  // OpenGL stores a texture's rows from the bottom up.
   ImageFlipVertical(&image);
   const Color color = GetImageColor(image, x, y);
   UnloadImage(image);

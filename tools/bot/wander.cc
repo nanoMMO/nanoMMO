@@ -42,8 +42,7 @@ Place RandomGate(std::mt19937& random, int land) {
       gates.push_back(gate.place);
     }
   }
-  // Each land but Campus Martius has a gate, as the way back to the land
-  // before. There, the middle of the field will do.
+  // Campus Martius is without gates.
   if (gates.empty()) {
     return Place{};
   }
@@ -54,11 +53,11 @@ Place RandomGate(std::mt19937& random, int land) {
 Trip RandomTrip(std::mt19937& random, const Place& gate) {
   std::uniform_real_distribution<float> unit(0.0f, 1.0f);
   if (unit(random) < kThroughTheGate) {
-    // All the way to its middle: three metres short, it would stop outside.
+    // Three meters short, it would stop outside.
     return {.to_x = gate.x, .to_z = gate.z, .there = kGateRadius / 2};
   }
   const float angle = 2.0f * std::numbers::pi_v<float> * unit(random);
-  // The square root spreads the trips evenly over the circle's area.
+  // The square root spreads them evenly over the circle.
   const float distance = kReach * std::sqrt(unit(random));
   return {.to_x = distance * std::cos(angle),
           .to_z = distance * std::sin(angle)};
@@ -113,15 +112,14 @@ std::optional<protocol::Input> StepOut(
                  monster.yaw(), {.x = x, .z = z})) {
       continue;
     }
-    // Away from the monster: out of a circle, and out of the far end of a
-    // cone, unless its nearer side is nearer, as a narrow one's is.
+    // Out of the far end of a cone, unless its side is nearer.
     const float dx = x - monster.drawn_x();
     const float dz = z - monster.drawn_z();
     const float away = std::hypot(dx, dz);
     float out_x = away > 0.0f ? dx / away : 1.0f;
     float out_z = away > 0.0f ? dz / away : 0.0f;
     if (skill->shape() == monsters::CONE && skill->arc() < 180.0f) {
-      // Along the way it's aimed, and across it, to the side the bot's on.
+      // Along its aim, and across it.
       const float ahead_x = std::sin(monster.yaw());
       const float ahead_z = std::cos(monster.yaw());
       const float along = dx * ahead_x + dz * ahead_z;

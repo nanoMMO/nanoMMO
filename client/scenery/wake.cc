@@ -7,18 +7,16 @@ namespace nanommo {
 
 namespace {
 
-// In metres, how far a figure goes between one ring and the next, which a
-// walk covers in about a third of a second.
+// In meters between rings, about a third of a second of walking.
 constexpr float kStep = 0.45f;
-// In seconds, how often one standing in the water stirs it.
+// In seconds between the rings of one who stands.
 constexpr float kStill = 1.5f;
-// In metres of water, how deep it is where a ring is at its strongest, and how
-// shallow it can be before there's none.
+// In meters of water, for a ring at its strongest and for none.
 constexpr float kDeep = 0.25f;
 constexpr float kDamp = 0.02f;
-// In seconds, how long a figure out of sight is remembered for.
+// In seconds.
 constexpr float kForget = 5.0f;
-// In metres from where we look from, how far off a ring can still be seen.
+// In meters from the eye.
 constexpr float kSeen = 60.0f;
 
 }  // namespace
@@ -62,7 +60,6 @@ void Wake::Settle(float now, float eye_x, float eye_z) {
            std::hypot(ripple.x - eye_x, ripple.z - eye_z) > kSeen;
   });
   if (std::ssize(ripples_) > kMost) {
-    // The newest, which are the strongest, at the back.
     std::ranges::stable_sort(ripples_, {}, &Ripple::born);
     ripples_.erase(ripples_.begin(), ripples_.end() - kMost);
   }

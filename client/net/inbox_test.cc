@@ -9,7 +9,6 @@
 
 namespace nanommo {
 namespace {
-
 TEST(Inbox, FilesEachKindOfMessageWhereTheGameReadsIt) {
   Inbox inbox;
   protocol::World chat;
@@ -29,7 +28,6 @@ TEST(Inbox, FilesEachKindOfMessageWhereTheGameReadsIt) {
   EXPECT_EQ(inbox.chat()[0].text(), "hello");
   EXPECT_EQ(inbox.inventory().gold(), 7u);
   EXPECT_EQ(inbox.TakeEvents().size(), 1u);
-  // Events come once.
   EXPECT_TRUE(inbox.TakeEvents().empty());
   ASSERT_TRUE(inbox.move().has_value());
   EXPECT_EQ(inbox.move()->port(), 7778u);
@@ -49,7 +47,6 @@ TEST(Inbox, KeepsTheChatFromBeforeAMove) {
   EXPECT_EQ(inbox.chat()[0].text(), "Campus Martius closes in a minute.");
   EXPECT_EQ(inbox.chat()[1].text(), "Campus Martius has closed.");
   EXPECT_EQ(inbox.chat()[2].text(), "Welcome back.");
-  // However long the chat before, it keeps the newest hundred lines.
   inbox.KeepChat(std::deque<protocol::Chat>(200));
   EXPECT_EQ(inbox.chat().size(), 100u);
   EXPECT_EQ(inbox.chat().back().text(), "Welcome back.");

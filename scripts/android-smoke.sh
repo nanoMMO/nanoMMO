@@ -1,8 +1,6 @@
 #!/bin/sh
-# Installs the Android APK on the device adb reaches, or ANDROID_SERIAL's, and
-# screenshots it offline and at the login screen for host (default 10.0.2.2,
-# this machine to the emulator). Run by hand, as CI tests Linux and Windows.
-#   cmake --build --preset android && scripts/android-smoke.sh [folder] [host]
+# Installs the APK and screenshots the client offline and at the login screen, by hand.
+# cmake --build --preset android && scripts/android-smoke.sh [folder] [host]
 set -eu
 
 cd "$(dirname "$0")/.."
@@ -26,13 +24,11 @@ fail() {
   exit 1
 }
 
-# The client's own lines in Android's log, since the app started.
 lines() {
   "$adb" logcat -d -s nanommo
 }
 
-# Waits for a line of the client's that has the words given, for as many
-# seconds as given, while the app is up.
+# Fails when the app dies, or after that many seconds.
 wait_for() {
   seconds=$2
   while [ "$seconds" -gt 0 ]; do
@@ -59,8 +55,7 @@ mkdir -p "$out"
 "$adb" install -r "$apk" > /dev/null
 echo "android-smoke: installed $apk"
 
-# Offline, the client runs a world of its own, so it gets to the Meadows
-# without the servers.
+# Offline, the client gets to the Meadows without the servers.
 "$adb" shell am force-stop "$app"
 "$adb" logcat -c
 "$adb" shell am start -n "$activity" --ez offline true > /dev/null
@@ -71,8 +66,7 @@ sleep 2
 "$adb" exec-out screencap -p > "$out/offline.png"
 echo "android-smoke: offline, it's in the Meadows ($out/offline.png)"
 
-# Towards the servers, it stays at the login screen until someone logs in, so
-# the check is that it's up there.
+# With the servers, it stays at the login screen.
 "$adb" shell am force-stop "$app"
 "$adb" logcat -c
 "$adb" shell am start -n "$activity" --es host "$host" > /dev/null

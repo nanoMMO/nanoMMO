@@ -1,6 +1,5 @@
 #version 330
-// Keeps what's past white, from none of a colour whose brightest channel is
-// `soft` short of it, to all of one at twice as bright.
+// Keeps what's past white, fading in from `soft` below it.
 
 in vec2 fragTexCoord;
 uniform sampler2D texture0;

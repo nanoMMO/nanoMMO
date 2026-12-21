@@ -1,9 +1,7 @@
 # proto-file: common/content/quests.proto
 # proto-message: nanommo.quests.Quests
 
-# Givers are NPC kinds: 1 the Guard, 3 the Healer, 4 the Ash Warden. Monsters
-# by kind: 1 the Skeleton, 2 the Ash Skeleton, 3 the Crypt Skeleton. Prizes
-# are items: 2 the Health Potion, 7 the Ash Buckler, 11 the Leather Boots.
+# The ids are in npcs.txtpb, monsters.txtpb and items.txtpb.
 
 quests {
   id: 1

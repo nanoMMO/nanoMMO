@@ -14,15 +14,12 @@
 
 namespace nanommo {
 namespace {
-
 Content GamesContent() {
   absl::StatusOr<Content> content = ReadContent(NANOMMO_CONTENT);
   EXPECT_TRUE(content.ok()) << content.status();
   return *std::move(content);
 }
 
-// What Unreachable and Cycles find in the content, a line each, or the error,
-// as the one line.
 std::vector<std::string> Problems(const Content& content) {
   smollergraph::Graph graph;
   if (absl::Status added = AddContentGraph(content, graph); !added.ok()) {
@@ -41,8 +38,6 @@ TEST(ContentGraph, ANewPlayerCanReachAllOfTheGame) {
 }
 
 TEST(ContentGraph, FindsAQuestNobodyCanTake) {
-  // The Guard gives Bones by the Gate. Taken out of the Meadows, he stands
-  // nowhere, which CheckContent is fine with, as he's still in the NPCs file.
   Content content = GamesContent();
   std::erase_if(content.npcs.spawns, [&](const npcs::Spawn& spawn) {
     return content.npcs.kinds.at(spawn.kind()).name() == "Guard";
@@ -55,7 +50,6 @@ TEST(ContentGraph, FindsAQuestNobodyCanTake) {
 }
 
 TEST(ContentGraph, FindsAFactionNobodyCanJoin) {
-  // Victoria's herald, taken out of the Meadows, stands nowhere.
   Content content = GamesContent();
   std::erase_if(content.npcs.spawns, [&](const npcs::Spawn& spawn) {
     return content.npcs.kinds.at(spawn.kind()).name() == "Herald of Victoria";
@@ -68,9 +62,6 @@ TEST(ContentGraph, FindsAFactionNobodyCanJoin) {
 }
 
 TEST(ContentGraph, FindsALandNobodyFightsIn) {
-  // Campus Martius has no gate, and players come into it from their bases,
-  // so without them, nobody reaches its standards' wardens or its towers
-  // either.
   Content content = GamesContent();
   content.campus.clear_bases();
   content.factions.clear();
@@ -83,7 +74,6 @@ TEST(ContentGraph, FindsALandNobodyFightsIn) {
 }
 
 TEST(ContentGraph, FindsAQuestNobodyCanFinish) {
-  // The Crypt's skeletons live in camps there and nowhere else.
   Content content = GamesContent();
   std::erase_if(content.monsters.camps, [&](const monsters::Camps& camps) {
     return content.monsters.kinds.at(camps.kind()).name() == "Crypt Skeleton";
@@ -97,7 +87,6 @@ TEST(ContentGraph, FindsAQuestNobodyCanFinish) {
 }
 
 TEST(ContentGraph, FindsAnItemNothingGives) {
-  // The Skeleton is all that drops the Leather Cap.
   Content content = GamesContent();
   for (auto& [id, kind] : content.monsters.kinds) {
     auto* loot = kind.mutable_loot();
@@ -114,11 +103,6 @@ TEST(ContentGraph, FindsAnItemNothingGives) {
 }
 
 TEST(ContentGraph, ARecipeNeedsAllItTakes) {
-  // A Bone Sword's binding takes a Silver Ingot, which no monster drops,
-  // barring new players despite their sword and bones. Nor can they temper an
-  // Ash Blade, which takes a Bone Sword, though Ashlands skeletons drop one,
-  // or forge a Battle Axe or a War Hammer from one, though skeletons drop
-  // those as well.
   Content content = GamesContent();
   content.items.by_id[99].set_id(99);
   content.items.by_id[99].set_name("Silver Ingot");
@@ -135,7 +119,6 @@ TEST(ContentGraph, ARecipeNeedsAllItTakes) {
                                    "Temper an Ash Blade, a recipe",
                                }));
 
-  // Once the Skeleton drops ingots, a new player can make all of them.
   monsters::Drop* drop = content.monsters.kinds.at(1).add_loot();
   drop->set_item(99);
   drop->set_chance(0.1f);
@@ -143,7 +126,6 @@ TEST(ContentGraph, ARecipeNeedsAllItTakes) {
 }
 
 TEST(ContentGraph, RefusesAnItemThatGoesBackIntoItself) {
-  // Breaking a Bone Sword gives a Leather Cap, which goes into nothing.
   Content content = GamesContent();
   recipes::Recipe& breaks = content.recipes[99];
   breaks.set_id(99);
@@ -155,8 +137,6 @@ TEST(ContentGraph, RefusesAnItemThatGoesBackIntoItself) {
   breaks.mutable_output()->set_count(1);
   EXPECT_EQ(Problems(content), std::vector<std::string>{});
 
-  // Twenty bones back from it, for the ten that bind it, would make bones from
-  // nothing, ten at a time, which CheckContent and Unreachable are fine with.
   breaks.mutable_output()->set_item(3);
   breaks.mutable_output()->set_count(20);
   EXPECT_EQ(CheckContent(content), absl::OkStatus());
@@ -172,8 +152,6 @@ TEST(ContentGraph, RefusesAnItemThatGoesBackIntoItself) {
 }
 
 TEST(ContentGraph, RefusesTwoThingsWithOneName) {
-  // An item called after an NPC would be one node, and the graph would have
-  // the Guard dropped by skeletons.
   Content content = GamesContent();
   content.items.by_id.begin()->second.set_name("Guard");
   EXPECT_EQ(Problems(content),

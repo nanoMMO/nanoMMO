@@ -1,5 +1,4 @@
-// Trains the spider's policy with HNE's PPO, ten spiders at a time on ten
-// threads, and writes it as JSON every two million steps and at the end.
+// Trains the spider's policy with HNE's PPO, and writes it as JSON.
 //   nanommo_rl_train <folder> [steps]
 
 #include <chrono>
@@ -33,13 +32,10 @@ int main(int argc, char** argv) {
   config.gae_lambda = 0.95f;
   config.eval_interval = 0;
   config.checkpoint_interval = 0;
-  // An actor and a critic of their own, each two layers of 256 and 128.
   config.hidden_sizes = {256, 128};
   config.shared_trunk = false;
   config.activation = "elu";
   config.init_log_std = -0.7f;
-  // The observation's numbers and the rewards, scaled by their running
-  // averages as training goes.
   config.normalize_observations = true;
   config.normalize_rewards = true;
   config.ppo.mini_batch_size = 2560;

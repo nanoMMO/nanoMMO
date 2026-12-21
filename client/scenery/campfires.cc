@@ -15,7 +15,6 @@ namespace nanommo {
 
 namespace {
 
-// Each fire has from this many stones to two more, some left out of the ring.
 constexpr int kStones = 6;
 constexpr float kRing = 0.6f;
 constexpr Color kAshes = {48, 42, 38, 255};
@@ -108,7 +107,6 @@ std::vector<Rock> CampfireStones(const std::vector<Vector3>& spots) {
     };
     const int count = kStones + static_cast<int>(roll(-1, 0) * 2.99f);
     for (int i = 0; i < count; ++i) {
-      // Now and then a gap where a stone rolled away.
       if (i > 0 && roll(i, 0) < 0.15f) {
         continue;
       }
@@ -116,7 +114,6 @@ std::vector<Rock> CampfireStones(const std::vector<Vector3>& spots) {
                          (static_cast<float>(i) + 0.6f * (roll(i, 1) - 0.5f)) /
                          static_cast<float>(count);
       const float out = kRing * (0.9f + 0.25f * roll(i, 2));
-      // Lying along the ring, give or take a little.
       stones.push_back(
           {.x = at.x + out * std::cos(turn),
            .z = at.z + out * std::sin(turn),
@@ -245,7 +242,7 @@ void DrawAblaze(const std::vector<Ablaze>& ablaze, const Terrain& terrain,
   constexpr int kLicks = 18;
   const Vector3 ahead = Vector3Subtract(camera.target, camera.position);
   const Vector3 right = Vector3Normalize({-ahead.z, 0.0f, ahead.x});
-  // A little towards the camera, so that the body hides fewer of them.
+  // A little toward the camera, which keeps the body from hiding them.
   const Vector3 near =
       Vector3Scale(Vector3Normalize({-ahead.x, 0.0f, -ahead.z}), 0.3f);
   rlDisableBackfaceCulling();
@@ -253,15 +250,12 @@ void DrawAblaze(const std::vector<Ablaze>& ablaze, const Terrain& terrain,
   BeginBlendMode(BLEND_ADDITIVE);
   rlBegin(RL_TRIANGLES);
   for (std::size_t k = 0; k < ablaze.size(); ++k) {
-    // From the ground under its feet, which the figure's place leaves out.
     Ablaze body = ablaze[k];
     body.at.y = terrain.Height(body.at.x, body.at.z);
     const float phase = 2.3f * static_cast<float>(k);
     const float flicker = 0.85f + 0.15f * std::sin(clock * 13.0f + phase) *
                                       std::sin(clock * 4.7f);
     Pool(terrain, body.at, 1.2f, Fade(kGlow, 0.3f * flicker));
-    // Tongues that start low round the body and rise past its head, each
-    // shrinking and reddening as it goes.
     for (int i = 0; i < kLicks; ++i) {
       const float age = std::fmod(
           clock * 1.9f + phase + 0.618f * static_cast<float>(i), 1.0f);

@@ -10,8 +10,7 @@
 
 namespace nanommo {
 
-/// Parses protobuf's text format into the message, or says on which line it
-/// went wrong, such as at a field the message doesn't have.
+/// Parses protobuf's text format, or says on which line it went wrong.
 absl::Status ParseText(std::string_view text,
                        google::protobuf::Message& message);
 

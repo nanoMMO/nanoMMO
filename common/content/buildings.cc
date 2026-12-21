@@ -27,8 +27,6 @@ using google::protobuf::FieldDescriptor;
 constexpr float kPi = std::numbers::pi_v<float>;
 constexpr float kDegree = kPi / 180.0f;
 
-// The first stone wall, watchtower, house, well, gatehouse, windmill, stall
-// and flag, which a part a building leaves out comes from.
 world::StoneWall FirstStoneWall() {
   world::StoneWall wall;
   wall.set_height(2.6f);
@@ -158,7 +156,6 @@ world::Flag FirstFlag() {
   return flag;
 }
 
-// The kind's name, as the world file has it.
 std::string_view KindOf(const world::Building& building) {
   switch (building.kind_case()) {
     case world::Building::kTower:
@@ -199,7 +196,7 @@ std::string_view WayName(world::Gatehouse::Way way) {
   return "no";
 }
 
-// The way in, from 0 for the north one, or -1 for none.
+// From 0 for the north one, or -1 for none.
 int WayOf(const world::Building& building) {
   const world::Gatehouse::Way way = building.gatehouse().way();
   return building.has_gatehouse() && way != world::Gatehouse::NONE &&
@@ -208,15 +205,13 @@ int WayOf(const world::Building& building) {
              : -1;
 }
 
-// The sizes of a kind that can be 0, for none, where the rest need to be
-// above it.
+// The sizes where 0 means none.
 bool CanBeZero(std::string_view field) {
   return field == "merlon" || field == "piers" || field == "moss_share" ||
          field == "taper" || field == "roof" || field == "overhang" ||
          field == "chimney" || field == "jetty";
 }
 
-// The first size of the message that's 0 where it can't be.
 absl::Status SizesAboveZero(const google::protobuf::Message& message,
                             std::string_view what) {
   const google::protobuf::Reflection* reflection = message.GetReflection();
@@ -247,8 +242,6 @@ absl::Status CountBetween(std::string_view what, std::string_view field,
   return absl::OkStatus();
 }
 
-// What's wrong with the counts and shares of a building with its defaults,
-// whose sizes are above zero.
 absl::Status CheckShape(const world::Building& filled, std::string_view what) {
   switch (filled.kind_case()) {
     case world::Building::kTower: {
@@ -329,7 +322,6 @@ absl::Status CheckShape(const world::Building& filled, std::string_view what) {
   return absl::OkStatus();
 }
 
-// The message of the building's kind, or null for none.
 const google::protobuf::Message* KindMessage(const world::Building& building) {
   const google::protobuf::OneofDescriptor* kind =
       building.GetDescriptor()->FindOneofByName("kind");
@@ -339,16 +331,13 @@ const google::protobuf::Message* KindMessage(const world::Building& building) {
   return field == nullptr ? nullptr : &reflection->GetMessage(building, field);
 }
 
-// A convex outline round the ground a building stands on, in the land, its
-// corners going round one way. A gatehouse at a way in covers the way from
-// where the wall is at its nearest to where it's at its furthest.
+// The building's convex outline on the ground, its corners in order.
 std::vector<Place> Outline(const world::Building& filled,
                            const world::Town& town) {
   const int way = WayOf(filled);
   float x = filled.x();
   float z = filled.z();
   float yaw = filled.facing() * kDegree;
-  // How far it reaches across its front, and behind and before its middle.
   float half_x = 0.0f;
   float near = 0.0f;
   float far = 0.0f;
@@ -406,8 +395,7 @@ std::vector<Place> Outline(const world::Building& filled,
   return corners;
 }
 
-// Whether two convex outlines overlap, as no line along one of their sides
-// parts them.
+// Convex outlines are apart when a line along one of their sides parts them.
 bool Overlap(const std::vector<Place>& one, const std::vector<Place>& other) {
   for (const std::vector<Place>* outline : {&one, &other}) {
     for (std::size_t k = 0; k < outline->size(); ++k) {
@@ -435,10 +423,8 @@ bool Overlap(const std::vector<Place>& one, const std::vector<Place>& other) {
   return true;
 }
 
-// How far the place is from the outline, or 0 inside it.
 float Distance(const std::vector<Place>& outline, float x, float z) {
-  // Inside, the place is on the same side of each side, whichever way the
-  // corners go round.
+  // Inside, the place is on the same side of each edge.
   int left = 0;
   int right = 0;
   float nearest = std::numeric_limits<float>::max();
@@ -489,7 +475,6 @@ world::Building Filled(const world::Building& building) {
     case world::Building::kStall: {
       world::Stall& stall = *filled.mutable_stall();
       stall = FirstStall();
-      // Goods of its own take the place of the first stall's.
       if (building.stall().goods_size() > 0) {
         stall.clear_goods();
       }
@@ -548,8 +533,7 @@ std::vector<Footprint> FootprintsOf(const world::Building& filled,
     case world::Building::kFlag:
       return round(0.15f);
     case world::Building::kTree:
-      // Players walk under the tips of a fir's lowest boughs, and up to a
-      // broad-leaved tree's trunk, as they do a wild one's.
+      // Players can walk under a fir's lowest boughs.
       return round(filled.tree().has_fir()
                        ? 0.75f * filled.tree().fir().radius()
                        : Terrain::TrunkReach(
@@ -672,7 +656,6 @@ absl::Status CheckBuildings(const world::Land& land) {
         }
       }
     }
-    // New players, and those whose place is gone, start in the middle.
     if (Distance(outline, 0.0f, 0.0f) < 1.0f) {
       return absl::InvalidArgumentError(
           absl::StrCat(what, " stands over the middle, where players start"));

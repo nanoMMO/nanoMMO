@@ -20,7 +20,6 @@ from pathlib import Path
 import yaml
 
 GITHUB = "https://github.com/nenuadrian/nanoMMO/blob/main/"
-# The code that the reference covers, from the root of the repository.
 SOURCES = ["common", "server", "gateway", "client", "tools/bot", "tools/cheat", "tools/cinema"]
 
 DOXYFILE = """\
@@ -75,7 +74,7 @@ class Api:
     def __init__(self):
         self.sections = []
         self.areas = []
-        # A name, such as Server::Broadcast or Broadcast, to where its entries are, as (page, anchor).
+        # A name, such as Server::Broadcast or Broadcast, to its entries' (page, anchor).
         self.symbols = {}
         self.problems = []
 
@@ -103,7 +102,6 @@ def short(name):
     return re.sub(r"\s+([&*]+)", r"\1", name)
 
 
-# Text, as Markdown that shows it as it is.
 def plain(text):
     text = re.sub(r"([\\`*_\[\]])", r"\\\1", text)
     return text.replace("<", "&lt;")
@@ -176,7 +174,7 @@ class Writer:
         parts = []
         for tag in ("briefdescription", "detaileddescription", "inbodydescription"):
             parts += self.blocks(node.find(tag))
-        # A paragraph inside a list item is read again by iter(), so keep each once.
+        # iter() reads a paragraph inside a list item again.
         seen, unique = set(), []
         for p in parts:
             if p not in seen:
@@ -266,7 +264,7 @@ def area_of(api, header):
 def read(api, xml):
     """Each documented entry, under its header, in its area."""
     index = ET.parse(xml / "index.xml").getroot()
-    entries = {}  # Its id, to what it is, for the classes' members and nested classes.
+    entries = {}
 
     def place(entry):
         area = area_of(api, entry.header)
@@ -294,7 +292,6 @@ def read(api, xml):
                         members.append(member)
             if not documented(root) and not members:
                 continue
-            # In the order of the header, whatever each member's access.
             members.sort(key=lambda member: int(member.find("location").get("line")))
             meta = []
             template = root.find("templateparamlist")
@@ -441,7 +438,6 @@ def area_page(api, area):
 def member_lines(writer, member, anchor, header, scope=""):
     line = member.find("location").get("line")
     sig = signature(member)
-    # A function in a namespace inside the game's, with that namespace's name.
     if "::" in scope:
         outer = scope.rsplit("::", 1)[0]
         sig = re.sub(rf"\b{re.escape(text_of(member, 'name'))}\b", f"{outer}::{text_of(member, 'name')}", sig, count=1)

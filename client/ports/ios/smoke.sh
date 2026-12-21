@@ -1,7 +1,6 @@
 #!/bin/sh
-# Installs the app on the SIMULATOR (a name or UDID, or the booted one), checks
-# it reaches the Meadows offline and the login screen with the gateway, and
-# screenshots both. Run by hand after build.sh.
+# Checks the app on the SIMULATOR (a name, a UDID or the booted one), offline
+# and with the gateway. Run it by hand after build.sh.
 set -eu
 
 cd "$(dirname "$0")/../../.."
@@ -14,14 +13,11 @@ console=$out/console.log
 
 fail() {
   echo "ios-smoke: $1" >&2
-  # The client's last lines often say why.
   tail -5 "$console" >&2 2> /dev/null || true
   exit 1
 }
 
-# Starts the app with the arguments given, its console going to the log, and
-# waits for a line with the words given, for as many seconds as given, while
-# the app is up.
+# start WORDS SECONDS [ARG...] waits for a line with the words.
 start() {
   words=$1
   seconds=$2
@@ -55,8 +51,7 @@ mkdir -p "$out"
 xcrun simctl install "$device" "$app"
 echo "ios-smoke: installed $app"
 
-# Without a gateway the page plays offline, in a world of its own, so it gets
-# to the Meadows without the servers.
+# Without a gateway the page plays offline, in a world of its own.
 if ! start "in the Meadows" 60; then
   fail "offline, the client didn't get to the Meadows within a minute"
 fi
@@ -64,8 +59,7 @@ sleep 2
 xcrun simctl io "$device" screenshot "$out/offline.png" > /dev/null 2>&1
 echo "ios-smoke: offline, it's in the Meadows ($out/offline.png)"
 
-# Towards the gateway, it stays at the login screen until someone logs in, so
-# the check is that it's up there and not playing offline.
+# Toward the gateway, it stays at the login screen until someone logs in.
 if ! start "nanommo client: content" 30 -gateway "$gateway"; then
   fail "the client didn't start towards $gateway"
 fi

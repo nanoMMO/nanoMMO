@@ -9,8 +9,7 @@
 
 namespace nanommo {
 
-// The town reads commands faster than it discovers and logs in new players.
-// Keep their lines in order without holding up the rest of the town.
+// Keeps a player's commands in order until they've logged in.
 class TownCommands {
  public:
   using Clock = std::chrono::steady_clock;

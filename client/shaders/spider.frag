@@ -1,6 +1,4 @@
 #version 330
-// A light from above and to the side, with enough of it everywhere that the
-// side in shadow still shows its shape.
 
 in vec3 normal;
 uniform vec4 colDiffuse;

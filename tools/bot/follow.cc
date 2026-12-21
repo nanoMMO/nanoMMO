@@ -10,25 +10,22 @@ namespace nanommo {
 
 namespace {
 
-// In metres from its place: there, and far enough off to set out again.
+// In meters from its place.
 constexpr float kThere = 0.5f;
 constexpr float kSetOff = 1.5f;
 
-// In metres behind its place, past which it runs, and under which it walks
-// again unless they run.
+// In meters behind its place.
 constexpr float kRunFrom = 4.0f;
 constexpr float kWalkUnder = 1.5f;
 
-// In seconds: it asks for the speed that would close the gap in this long,
-// a couple of its looks at the world, so that it slows as it arrives.
+// In seconds, how long it takes to close the gap.
 constexpr float kClosing = 0.4f;
 
-// In metres: how near them a monster that hurt them is, and how far from
-// them one stops being their fight.
+// In meters from the player it follows.
 constexpr float kNear = 6.0f;
 constexpr float kLeash = 20.0f;
 
-// How long a fight lasts after their last swing, hit or blow.
+// How long a fight lasts after the last swing, hit or blow.
 constexpr auto kCalm = std::chrono::seconds(8);
 
 bool Alive(const std::map<uint32_t, protocol::Monster>& monsters, uint32_t id) {
@@ -96,7 +93,7 @@ uint32_t Assist::Foe(const protocol::Player& them,
     if (Alive(monsters, monster_)) {
       fought_ = std::max(fought_, *hurt_);
     } else {
-      // Whatever's nearest them is what hurt them, as far as the bot can tell.
+      // The nearest is taken for the one that hurt them.
       float nearest = kNear;
       for (const auto& [id, monster] : monsters) {
         if (monster.motion() != protocol::MOTION_DEAD &&

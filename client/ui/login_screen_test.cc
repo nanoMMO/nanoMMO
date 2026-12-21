@@ -18,9 +18,6 @@
 #include "common/content/rig.pb.h"
 
 namespace {
-
-// A sword and a shirt worn from the start, a second sword, which doesn't fit
-// the hand the first holds, and potions, which nobody wears.
 nanommo::ItemTable Kit() {
   return *nanommo::ParseItems(R"pb(
     starting { item: 1 }
@@ -51,9 +48,6 @@ nanommo::ItemTable Kit() {
 
 using Built = std::optional<nanommo::protocol::LoginRequest>;
 
-// A hidden window, which raylib needs for the texture the screen draws its
-// character into, and ImGui frames over it, which take the keys, the
-// characters and the mouse the test gives them, as the game's frames do.
 class Frames {
  public:
   Frames()
@@ -63,8 +57,6 @@ class Frames {
     ImGuiIO& io = ImGui::GetIO();
     io.DisplaySize = {1280.0f, 720.0f};
     io.IniFilename = nullptr;
-    // The fonts' atlas makes its textures as it goes, which stay unuploaded
-    // here, as no renderer draws the frames.
     io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
     nanommo::LoadFonts(nanommo::FontFolder());
   }
@@ -87,7 +79,6 @@ class Frames {
     return built;
   }
 
-  // The key down for a frame and up for the next, and what either asked.
   Built Press(const std::function<Built()>& build, ImGuiKey key) {
     ImGui::GetIO().AddKeyEvent(key, true);
     Built down = Frame(build);
@@ -96,15 +87,11 @@ class Frames {
     return down ? down : up;
   }
 
-  // The text, typed into the field that has the keyboard.
   void Type(const std::function<Built()>& build, const char* text) {
     ImGui::GetIO().AddInputCharactersUTF8(text);
     Frame(build);
   }
 
-  // Clicks down the middle of the screen, a few points at a time, as a player
-  // does who reads the panel and clicks its button, and returns the first
-  // request a click asks for. It stops early, without one, once `done` holds.
   Built ClickThrough(
       const std::function<Built()>& build,
       const std::function<bool()>& done = [] { return false; }) {
@@ -125,15 +112,11 @@ class Frames {
   absl::StatusOr<std::unique_ptr<nanommo::Window>> window_;
 };
 
-// Whether the last frame drew the window, by its ImGui name.
 bool Drawn(const char* name) {
   const ImGuiWindow* window = ImGui::FindWindowByName(name);
   return window != nullptr && window->Active;
 }
 
-// The login screen's first frames, a window that fits its fields showing
-// from its second, with the player's name typed into the field that takes
-// the keyboard as it opens, then their password after a Tab.
 void FillTheLogin(Frames& frames, const std::function<Built()>& build) {
   for (int frame = 0; frame < 3; ++frame) {
     frames.Frame(build);
@@ -153,7 +136,6 @@ TEST(LoginScreen, DrawsANewCharacterInTheKitItllStartWith) {
   fresh.set_fresh(true);
   const nanommo::Figure figure = nanommo::LoginScreen::FigureOf(fresh, Kit());
   EXPECT_EQ(figure.id, 7u);
-  // The first sword in the hand, the shirt on, and nothing of the rest.
   EXPECT_EQ(figure.weapon, 1u);
   EXPECT_EQ(figure.wearing, std::vector<uint32_t>{2});
   EXPECT_EQ(figure.to, nanommo::protocol::MOTION_IDLE);
@@ -179,7 +161,6 @@ TEST(LoginScreen, AsksTheLoginServerNothingWhileTheLostPanelIsUp) {
   const auto build = [&] { return screen.Build(); };
   FillTheLogin(frames, build);
 
-  // Enter in the password field, which logs in while the panel is down.
   screen.ShowLost(kLost);
   EXPECT_FALSE(frames.Press(build, ImGuiKey_Enter));
   EXPECT_TRUE(Drawn("##lost"));
@@ -197,8 +178,6 @@ TEST(LoginScreen, ShowsTheLoginAgainOnceContinueTakesTheLostPanelAway) {
   FillTheLogin(frames, build);
   screen.ShowLost(kLost);
 
-  // Continue sends no request, and the login under it logs in with what was
-  // typed before the panel came up.
   EXPECT_FALSE(frames.ClickThrough(build, [] { return !Drawn("##lost"); }));
   const Built asked = frames.ClickThrough(build);
   ASSERT_TRUE(asked.has_value());

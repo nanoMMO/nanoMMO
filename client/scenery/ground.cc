@@ -17,7 +17,7 @@ constexpr float kBeach = 0.6f;
 constexpr float kTreeLine = 12.0f;
 constexpr float kSnowLine = 19.0f;
 
-// The y of a face's normal: below this, it's too steep for grass.
+// The y of a face's normal, below which it's too steep for grass.
 constexpr float kSteep = 0.8f;
 
 }  // namespace
@@ -48,13 +48,9 @@ Color GroundColor(const Look& look, float height, float up) {
 
 namespace {
 
-// How much of each corner's own normal its faces take, over their face's,
-// which blends neighbouring faces' light and keeps a little of their facets.
+// The share of the corners' own normals in a face's, which softens its facets.
 constexpr float kSmooth = 0.4f;
 
-// Lighter or darker by a share, from noise that changes slowly across the
-// land, and from each face's own roll, so that the ground isn't one flat
-// colour and faces of one colour still stand apart a little.
 Color Vary(Color color, float shade) {
   const auto scaled = [shade](unsigned char value) {
     return static_cast<unsigned char>(std::min(value * shade, 255.0f));
@@ -75,7 +71,6 @@ void AddGround(Triangles& triangles, const Terrain& terrain, const Look& look,
     return Vector3{i * Terrain::kCell - half_size, terrain.Corner(i, j),
                    j * Terrain::kCell - half_size};
   };
-  // Across the corners around it, the way the ground slopes there.
   const auto normal = [&](int i, int j) {
     return Vector3Normalize({height(i - 1, j) - height(i + 1, j),
                              2.0f * Terrain::kCell,
@@ -121,8 +116,7 @@ Color EarthOf(const Look& look) {
 void AddMark(Triangles& triangles, const Terrain& terrain, Vector2 at,
              Vector2 way, float along, float across, Color earth, float share) {
   constexpr int kSides = 18;
-  // A few centimetres over the ground, as the ground's triangles are flat
-  // between corners two metres apart, and the mark's may cut across them.
+  // In meters, as the mark's triangles may cut across the ground's.
   constexpr float kOver = 0.05f;
   const Vector2 side{-way.y, way.x};
   const auto point = [&](float reach, int k) {
@@ -134,7 +128,7 @@ void AddMark(Triangles& triangles, const Terrain& terrain, Vector2 at,
     return Vector3{x, terrain.Height(x, z) + kOver, z};
   };
   const auto tint = [&](float strength) {
-    // Not quite opaque, as 254 marks wood to the shader.
+    // 254 marks wood to the shader.
     return Color{earth.r, earth.g, earth.b,
                  static_cast<unsigned char>(
                      std::clamp(250.0f * share * strength, 0.0f, 250.0f))};

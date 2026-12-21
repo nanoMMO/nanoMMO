@@ -22,12 +22,10 @@ constexpr Color kHurt = {235, 70, 60, 255};
 constexpr Color kHeal = {90, 220, 90, 255};
 constexpr Color kLevel = {255, 205, 60, 255};
 
-// The others' are smaller, so that your own fight stands out in a crowd.
 constexpr float kTheirs = 0.7f;
 constexpr float kLevelScale = 1.5f;
 
-// In metres: where a popup starts, over the figure's nameplate, and how far
-// it rises over its life.
+// In meters over the figure's nameplate.
 constexpr float kStart = 0.4f;
 constexpr float kRise = 1.2f;
 
@@ -57,7 +55,6 @@ void CombatText::Add(const protocol::Event& event, uint32_t you) {
       popup.scale *= kLevelScale;
       break;
     default:
-      // A kind from a newer server, which this client can't show.
       return;
   }
   popups_.push_back(std::move(popup));
@@ -90,13 +87,11 @@ void DrawCombatText(const CombatText& text, const std::vector<Figure>& figures,
         figure->position.x,
         figure->position.y + Above(*figure) + kStart + kRise * share,
         figure->position.z};
-    // Behind the camera, GetWorldToScreen would put it on the screen.
     if (Vector3DotProduct(Vector3Subtract(over, camera.position), forward) <=
         0.0f) {
       continue;
     }
     const Vector2 at = GetWorldToScreen(over, camera);
-    // Each fades out over the second half of its life.
     const float alpha = std::clamp(2.0f * (1.0f - share), 0.0f, 1.0f);
     const float size = ImGui::GetFontSize() * 2.4f * popup.scale;
     const ImVec2 extent =

@@ -14,14 +14,12 @@ namespace nanommo {
 
 namespace {
 
-// Out in the open, mist settles in the night and lifts in the morning: it
-// only comes in a slot that starts between these two times of day. In a biome
-// whose day doesn't turn, such as the Crypt's, its mist comes whenever it
-// likes.
+// As times of day. Mist comes in slots that start between the two, unless the
+// biome's day doesn't turn.
 constexpr float kMistFrom = 0.1f;
 constexpr float kMistTo = 0.35f;
 
-// The same numbers from the same seed, wherever they're worked out.
+// SplitMix64, for the same numbers from a seed on all servers.
 uint64_t Mixed(uint64_t z) {
   z += 0x9E3779B97F4A7C15ull;
   z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
@@ -29,7 +27,6 @@ uint64_t Mixed(uint64_t z) {
   return z ^ (z >> 31);
 }
 
-// From 0 to 1, the nth number from the seed.
 float Fraction(uint64_t seed, int n) {
   return static_cast<float>(Mixed(seed + static_cast<uint64_t>(n)) >> 40) /
          static_cast<float>(1ull << 24);
@@ -49,7 +46,6 @@ static_assert(static_cast<int>(world::WEATHER_RAIN) ==
 static_assert(static_cast<int>(world::WEATHER_CLOUDY) ==
               static_cast<int>(protocol::WEATHER_CLOUDY));
 
-// A weather from the biome's odds, out of the sum of their weights.
 protocol::Weather PickFor(int land, float roll) {
   const auto& odds = BiomeOf(land).weather();
   int total = 0;
@@ -97,7 +93,6 @@ protocol::Sky SkyAt(int land, int64_t unix_ms, const SkyOverride& fixed) {
                            static_cast<float>(kSlotMs - kShortestSpellMs));
   const float peak = 0.55f + 0.45f * Fraction(seed, 2);
   const int64_t into = unix_ms - start;
-  // Up from nothing as it comes, down to nothing as it goes.
   const float ramp =
       std::clamp(static_cast<float>(std::min(into, lasts - into)) /
                      static_cast<float>(kRampMs),

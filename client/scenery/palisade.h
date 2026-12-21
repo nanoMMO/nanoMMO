@@ -11,21 +11,16 @@
 
 namespace nanommo {
 
-/// The alpha of a colour that's wood, which the world's shader gives a grain
-/// and draws as solid.
+/// The alpha of wood, which the world's shader gives a grain.
 inline constexpr unsigned char kWood = 254;
 
-/// Part of a wall, and where it stands, which says which square of the ground
-/// it's drawn with.
+/// A part of a wall, and the place that says which chunk it goes in.
 struct Piece {
   Vector3 at;
   std::vector<Face> faces;
 };
 
-/// The wall round the land's town, if it has one of logs, sharpened, in
-/// bundles that lean out and fan apart, with a way in at each side between
-/// upright posts, and rails along its inside, as the town's entry in the
-/// world file says.
+/// The wall round the land's town, if it has one of logs.
 std::vector<Piece> Palisade(const Terrain& terrain, const world::Town& town);
 
 }  // namespace nanommo

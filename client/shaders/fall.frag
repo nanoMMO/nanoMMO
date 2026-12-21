@@ -1,9 +1,5 @@
 #version 330
-// A fall's stream, in the colours of the land's sea. Streaks long along the
-// flow and narrow across it move with the stream, slowly on the hill's top
-// and fast down the fall. On water the streaks are foam, more of it the
-// further it has fallen. On lava and ooze, which have a crust, they're plates
-// of crust carried on the molten flow, which break up as it falls.
+// Streaks of foam on water, and plates of crust on lava and ooze.
 
 in vec3 world;
 in vec3 normal;
@@ -31,8 +27,7 @@ uniform vec4 seam;
 uniform float seamGlow;
 out vec4 pixel;
 
-// How many streaks pass a point a second, along the stream, which the fall
-// stretches long as it speeds up.
+// How many streaks pass a point a second.
 const float kStreaks = 1.4;
 
 // sea.frag's hash.
@@ -45,8 +40,7 @@ uint Hash(uint x) {
   return x;
 }
 
-// From 0 to 1, smooth between the corners of a square grid, each of which
-// has a number of its own.
+// Value noise, from 0 to 1.
 float Noise(vec2 at) {
   vec2 corner = floor(at);
   vec2 t = at - corner;
@@ -64,13 +58,10 @@ float Noise(vec2 at) {
 
 void main() {
   float fog = clamp((depth - fogNear) / (fogFar - fogNear), 0.0, 1.0);
-  // When this pixel's water left the source, which the streaks go by, so
-  // that they move as fast as the water does, slowly on top and faster and
-  // faster down the fall.
+  // When this pixel's water left the source, which the streaks move by.
   float carried = flow.x - seconds;
   vec2 at = vec2(flow.y * 4.0, carried * kStreaks);
   float streak = 0.65 * Noise(at) + 0.35 * Noise(at * 2.3 + 7.0);
-  // Its edges ragged, eaten into more as it falls and spreads.
   float ragged =
       0.9 - 0.3 * fallen * Noise(vec2(flow.y * 1.7, carried * 2.0) + 3.0);
   float soft = max(fwidth(side), 0.02);
@@ -85,8 +76,6 @@ void main() {
   vec3 color;
   float alpha;
   if (plate > 0.0) {
-    // Molten, glowing past white in its hottest streaks, under plates of
-    // crust that the fall tears apart.
     float crusted = smoothstep(0.5 + 0.2 * fallen, 0.68 + 0.2 * fallen,
                                streak) * crust.a;
     float hot = Noise(at * vec2(1.0, 0.6) + 21.0);
@@ -94,14 +83,11 @@ void main() {
     color = mix(molten, crust.rgb * light, crusted);
     alpha = body;
   } else {
-    // Clear where it runs smooth, and white with foam where it breaks, which
-    // it does more and more as it falls.
     float foam = smoothstep(0.55 - 0.3 * fallen, 0.8 - 0.25 * fallen, streak);
     vec3 water = mix(shallow.rgb, deep.rgb, 0.4) * light +
                  emission * shallow.rgb;
     color = mix(water, edge.rgb * light, foam);
     alpha = mix(mix(shallow.a, 0.75, fallen), 0.95, foam) * body;
-    // The sun off its face, where it comes back to the eye.
     vec3 eyeward = normalize(eye - world);
     float toward = max(dot(reflect(-normalize(sun), facing), eyeward), 0.0);
     color += sunlight * glint * 0.4 * pow(toward, 24.0) * (1.0 - foam);

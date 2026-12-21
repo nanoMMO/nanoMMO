@@ -39,28 +39,24 @@ constexpr ImGuiWindowFlags kWindowFlags = ImGuiWindowFlags_NoMove |
                                           ImGuiWindowFlags_NoResize |
                                           ImGuiWindowFlags_NoSavedSettings;
 
-// A window that's only a place to draw in, and to take the mouse.
 constexpr ImGuiWindowFlags kBare =
     ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
     ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings |
     ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoBringToFrontOnFocus;
 
-// How far a pixel of a drag turns the character, in radians.
+// In radians.
 constexpr float kTurnPerPixel = 0.012f;
 
-// In seconds, how often the list of worlds asks for itself again.
+// In seconds, how often the list of worlds is asked for again.
 constexpr double kRelist = 5.0;
 
-// In points, from the corner of the window to the version.
+// In points.
 constexpr float kCornerMargin = 14.0f;
 
-// Under this height, in points at the interface's scale, as on a phone on its
-// side, the panels on the right have their rows closer together, so they fit.
+// Under this height in points, the panels' rows are closer together.
 constexpr float kShortScreen = 560.0f;
 
-// Places the next panel on the right, as the characters' and a new one's
-// are, halfway down the screen's safe area, with its rows closer together on
-// a short screen. PopStyleVar after its EndPanel.
+// PopStyleVar after its EndPanel.
 void PlaceRightPanel(float width) {
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   const SafeArea safe = ScreenSafeArea();
@@ -75,9 +71,7 @@ void PlaceRightPanel(float width) {
       {spacing.x, screen.y < Ui(kShortScreen) ? spacing.y * 0.4f : spacing.y});
 }
 
-// Places the next panel in the middle of the screen's safe area, as the
-// login's is, with its rows closer together on a short screen. PopStyleVar
-// after its EndPanel.
+// PopStyleVar after its EndPanel.
 void PlaceMiddlePanel(float width) {
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   const bool short_screen = screen.y < Ui(kShortScreen);
@@ -91,8 +85,7 @@ void PlaceMiddlePanel(float width) {
                       {spacing.x, short_screen ? spacing.y * 0.4f : spacing.y});
 }
 
-// A fingerprint in four lines of eight bytes, as scripts/certificates.sh
-// prints it.
+// In four lines of eight bytes, as scripts/certificates.sh prints it.
 void FourLines(const std::string& fingerprint) {
   const std::vector<std::string_view> pairs = absl::StrSplit(fingerprint, ':');
   for (std::size_t i = 0; i < pairs.size(); i += 8) {
@@ -102,22 +95,16 @@ void FourLines(const std::string& fingerprint) {
   }
 }
 
-// In points, how wide the buttons that do something are, such as entering
-// the world, which side by side are one width.
+// In points.
 constexpr float kActionWidth = 300.0f;
 
-// In points, the space above and below the text in the login's fields, which
-// makes them taller than the other windows' fields.
+// In points.
 constexpr float kLoginFieldPadding = 11.0f;
 
-// A field drawn as a well as wide as the panel, with its hint, already in the
-// player's language, inside it while it's empty. Returns what TextField does.
 bool WellField(const char* id, const char* hint, std::span<char> text,
                ImGuiInputTextFlags flags = 0) {
   ImDrawList* draw = ImGui::GetWindowDrawList();
-  // The field on top, and its well, drawn once the field's place is known,
-  // beneath it. The well's gold rim shows the keys' focus, in place of
-  // ImGui's square box round it.
+  // Its gold rim stands in for ImGui's focus box.
   ImGui::PushStyleColor(ImGuiCol_NavCursor, IM_COL32(0, 0, 0, 0));
   ImGui::PushStyleColor(ImGuiCol_FrameBg, IM_COL32(0, 0, 0, 0));
   ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, IM_COL32(0, 0, 0, 0));
@@ -138,9 +125,6 @@ bool WellField(const char* id, const char* hint, std::span<char> text,
   return done;
 }
 
-// Words to click, in small carved capitals, muted, and gold under the mouse,
-// for what a player does less often than the buttons above them do. Returns
-// whether they were clicked.
 bool Link(const char* label) {
   const char* text = Tr(label);
   ImFont* font = GetFonts().title;
@@ -161,13 +145,10 @@ bool Link(const char* label) {
   return clicked;
 }
 
-// How wide Link draws its words.
 float LinkWidth(const char* label) {
   return GetFonts().title->CalcTextSizeA(Ui(14.0f), FLT_MAX, 0.0f, Tr(label)).x;
 }
 
-// A notice across the panel, as an error is, on a band of wine that fades to
-// the right, with an edge on its left in the colour, its words wrapped.
 void Notice(const char* text, ImU32 color) {
   ImDrawList* draw = ImGui::GetWindowDrawList();
   ImFont* font = GetFonts().text;
@@ -188,8 +169,6 @@ void Notice(const char* text, ImU32 color) {
                 nullptr, wrap);
 }
 
-// Under a panel's buttons, Connecting… while the client asks the servers on
-// another thread, or else the last error, while there is one.
 void ShowStatus(const std::string& error, bool connecting) {
   if (connecting) {
     Notice(Tr("Connecting…"), colors::kGoldDark);
@@ -198,9 +177,6 @@ void ShowStatus(const std::string& error, bool connecting) {
   }
 }
 
-// The game's logo over the login's panel, whose top is at panel_top, as wide
-// as looks best or as the room above the panel and across the screen lets it
-// be, and left out where that would make it too small to read.
 void DrawCrest(float panel_top) {
   constexpr float kWidest = 620.0f;
   constexpr float kNarrowest = 200.0f;
@@ -216,9 +192,7 @@ void DrawCrest(float panel_top) {
            {across / 2.0f, bottom - LogoHeight(width) / 2.0f}, width);
 }
 
-// A row to pick, as a world or a character is: its name, in carved capitals,
-// with a line under it, lit while it's picked, with an ember's edge. Returns
-// whether it was clicked, and sets twice when that was a double click.
+// Sets twice on a double click.
 bool Row(const char* id, const std::string& name, const std::string& line,
          bool picked, bool* twice = nullptr) {
   const float height = Ui(58.0f);
@@ -250,14 +224,11 @@ bool Row(const char* id, const std::string& name, const std::string& line,
   return clicked;
 }
 
-// A button with a triangle on it, pointing the way: left, for a way below
-// zero, or right.
+// Points left for a way below zero, or right.
 bool Arrow(const char* id, float width, float way) {
   const bool clicked = GameButton(id, width);
   const ImVec2 min = ImGui::GetItemRectMin();
   const ImVec2 max = ImGui::GetItemRectMax();
-  // In the middle of the button's face, which sinks onto its block while it's
-  // held.
   const float depth = ButtonShadow(max.y - min.y);
   const float sunk = ImGui::IsItemActive() ? depth : 0.0f;
   const ImVec2 centre{(min.x + max.x) / 2.0f,
@@ -275,9 +246,6 @@ bool Arrow(const char* id, float width, float way) {
   return clicked;
 }
 
-// One of a few, by its name, between an arrow back and an arrow on, which go
-// round them, under its label, in the player's language. With only one,
-// there's nothing to choose, so it isn't shown.
 void Stepper(const char* label, const std::vector<std::string>& names,
              uint32_t* at) {
   if (names.size() < 2) {
@@ -312,7 +280,7 @@ void Stepper(const char* label, const std::vector<std::string>& names,
   ImGui::PopID();
 }
 
-// The players' colours, as 0xRRGGBBAA, for the shirt's swatches.
+// 0xRRGGBBAA.
 google::protobuf::RepeatedField<uint32_t> Shirts() {
   google::protobuf::RepeatedField<uint32_t> colors;
   for (int shirt = 0; shirt < kShirtColors; ++shirt) {
@@ -322,9 +290,7 @@ google::protobuf::RepeatedField<uint32_t> Shirts() {
   return colors;
 }
 
-// Colours, as 0xRRGGBBAA, each a round swatch to click, with gold round the
-// one picked, under its label, in the player's language, unless there's only
-// one.
+// The palette is 0xRRGGBBAA. Hidden with one color.
 void Swatches(const char* label,
               const google::protobuf::RepeatedField<uint32_t>& palette,
               uint32_t* at, bool by_lightness = false) {
@@ -336,8 +302,6 @@ void Swatches(const char* label,
   ImGui::PushID(label);
   const float size = Ui(34.0f);
   ImDrawList* draw = ImGui::GetWindowDrawList();
-  // In the list's order, or from the lightest to the darkest, as many to a
-  // row as fit.
   std::vector<int> order(palette.size());
   std::iota(order.begin(), order.end(), 0);
   if (by_lightness) {
@@ -381,8 +345,6 @@ void Swatches(const char* label,
   ImGui::PopID();
 }
 
-// What each build or way to wear the hair is called, in the player's
-// language, or, without a name, its number.
 template <typename Named>
 std::vector<std::string> NamesOf(
     const google::protobuf::RepeatedPtrField<Named>& each) {
@@ -409,8 +371,6 @@ Figure LoginScreen::FigureOf(const protocol::CharacterListing& character,
   figure.level = static_cast<int>(character.level());
   figure.weapon = character.weapon();
   figure.wearing = {character.wearing().begin(), character.wearing().end()};
-  // A character that's never entered gets the kit as it does: it's shown in
-  // it now, the way the world will dress it.
   if (character.fresh()) {
     std::vector<items::Slot> taken;
     for (const items::Stack& stack : items.starting) {
@@ -441,9 +401,6 @@ std::optional<protocol::LoginRequest> LoginScreen::Build() {
   ImDrawList* back = ImGui::GetBackgroundDrawList();
   DrawBackdrop(back, screen, static_cast<float>(ImGui::GetTime()));
 
-  // The version, in the corner, as most other games show it, so a player can
-  // tell which one they have.
-  // Clear of a phone's rounded corner.
   const SafeArea safe = ScreenSafeArea();
   const std::string version = absl::StrCat("nanoMMO ", kVersion);
   ImFont* font = GetFonts().text;
@@ -484,14 +441,10 @@ std::optional<protocol::LoginRequest> LoginScreen::Build() {
 }
 
 void LoginScreen::Show(const protocol::LoginReply& reply) {
-  // The server's sentence, in the language in use. A login server before
-  // 0.96.0, which turns this client away for its version, sends the English
-  // alone.
+  // A login server before 0.96.0 sends the English alone.
   error_ = reply.ok()        ? ""
            : reply.has_why() ? Translated(reply.why())
                              : reply.error();
-  // Without a session, the login failed, or the one we had ran out: back to
-  // the login, with what the server said.
   if (reply.session().empty()) {
     session_.clear();
     step_ = Step::kAccount;
@@ -507,15 +460,12 @@ void LoginScreen::Show(const protocol::LoginReply& reply) {
         selected_world_, 0, std::max(static_cast<int>(worlds_.size()) - 1, 0));
   }
   characters_ = {reply.characters().begin(), reply.characters().end()};
-  // The one just made, by its name, or else the one picked, while it's
-  // still there, or else the first.
   const std::vector<const protocol::CharacterListing*> here = Here();
   const auto named = std::ranges::find_if(
       here, [&](const auto* c) { return c->name() == new_name_.data(); });
   if (reply.ok() && named != here.end() && new_name_[0] != '\0') {
     picked_ = (*named)->id();
     new_name_.fill('\0');
-    // Made: back to the characters, with them picked.
     if (step_ == Step::kCreate) {
       step_ = Step::kCharacters;
     }
@@ -579,8 +529,6 @@ int LoginScreen::CountIn(const std::string& world) const {
 
 std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
   PlaceMiddlePanel(400.0f);
-  // The form stands on the embers alone, under the game's logo, its fields
-  // and buttons framed enough by themselves.
   ImGui::Begin("##account", nullptr,
                ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                    ImGuiWindowFlags_NoBackground |
@@ -602,7 +550,6 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
   ImGui::PopStyleVar();
   ImGui::Spacing();
   ImGui::Spacing();
-  // Side by side, halves of the fields' width.
   const float half =
       (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) /
       2.0f;
@@ -610,9 +557,6 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
   ImGui::SameLine();
   const bool create = GameButton("Register", half);
   ImGui::Spacing();
-  // What's done less often, as links in a line under them, in the middle, the
-  // one that opens the Server row, where there's a row to open, and a world
-  // of the client's own, for a download without a server.
   const float gap = Ui(30.0f);
   const float links =
       (server_hint_ ? LinkWidth(N_("Server host")) + gap : 0.0f) +
@@ -630,8 +574,6 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
   offline_ = Link(N_("Play offline"));
   if (server_hint_ && server_open_) {
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, padding);
-    // The address takes the keys as the row opens, which a player opens it
-    // for.
     if (opened) {
       ImGui::SetKeyboardFocusHere();
     }
@@ -653,8 +595,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
   request.set_password(password_.data());
   request.set_new_account(create);
   request.set_version(kVersion);
-  // We don't keep the password once it's on its way: the session the reply
-  // brings stands in for it.
+  // The session stands in for the password from here.
   password_.fill('\0');
   error_.clear();
   return request;
@@ -674,9 +615,7 @@ void LoginScreen::BuildQuestion() {
   }
   ImGui::PushTextWrapPos(0.0f);
   if (changed) {
-    // Remade certificates bring a new authority, as would someone in between,
-    // and the player tells the two apart by asking the server's owner. The
-    // trusted one stays until the player trusts the new one.
+    // Remade certificates and someone in between look the same here.
     ImGui::TextUnformatted(
         (question.day.empty()
              ? absl::Substitute(Tr("The server at $0 sent a certificate from "
@@ -713,14 +652,11 @@ void LoginScreen::BuildQuestion() {
   }
   ImGui::PopTextWrapPos();
   ImGui::Spacing();
-  // Cancel comes first, which a keyboard reaches before Trust.
   const float half =
       (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) /
       2.0f;
   const bool cancel = GameButton("Cancel", half);
   ImGui::SameLine();
-  // A changed authority stopped the login, which is what its panel is for, so
-  // its Trust is a plain button.
   const bool trust = GameButton("Trust", half, !changed);
   EndPanel();
   ImGui::PopStyleVar();
@@ -749,11 +685,8 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildWorlds() {
   ImGui::SetNextWindowPos({screen.x / 2.0f, screen.y * 0.5f}, ImGuiCond_Always,
                           {0.5f, 0.5f});
   ImGui::SetNextWindowSize({Ui(480.0f), 0.0f});
-  // The arrow keys and Enter pick a world, so ImGui's own keyboard navigation
-  // stays out of this window.
+  // The arrow keys and Enter pick a world, which ImGui's navigation would take.
   BeginPanel("Choose a world", nullptr, kWindowFlags | ImGuiWindowFlags_NoNav);
-  // The list asks again as it opens, on F5, and every few seconds while it's
-  // open, so that a world that comes up shows by itself.
   const double now = ImGui::GetTime();
   bool refresh = ImGui::IsWindowAppearing() ||
                  ImGui::IsKeyPressed(ImGuiKey_F5) ||
@@ -791,7 +724,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildWorlds() {
     ImGui::PopID();
   }
   if (count == 0) {
-    // A world is a nanommo_server, which Consul lists once it's started.
+    // Consul lists a nanommo_server once it's started.
     ImGui::TextDisabled("%s", Tr("No worlds are up."));
     ImGui::TextDisabled("%s", Tr("Start nanommo_server, and it shows here."));
   }
@@ -814,8 +747,6 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildWorlds() {
   }
   if (pick && count > 0) {
     const protocol::WorldListing& picked = worlds_[selected_world_];
-    // A client draws what the world sends from its own content, so with
-    // other content, it would draw the wrong things, or nothing.
     if (picked.content() != content_) {
       error_ = absl::Substitute(Tr("$0 has other content than this client, so "
                                    "they can't play together."),
@@ -827,7 +758,6 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildWorlds() {
       step_ = Step::kCharacters;
       const std::vector<const protocol::CharacterListing*> here = Here();
       picked_ = here.empty() ? 0 : here.front()->id();
-      // Nobody here yet: straight to making someone.
       if (here.empty()) {
         StartCreating();
       }
@@ -863,13 +793,11 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCharacters() {
     }
   }
 
-  // Back to the worlds, in the top left.
   ImGui::SetNextWindowPos({ScreenSafeArea().left + Ui(24.0f), Ui(24.0f)});
   ImGui::Begin("##back", nullptr, kBare | ImGuiWindowFlags_AlwaysAutoResize);
   const bool back = GameButton("«  Worlds");
   ImGui::End();
 
-  // Its buttons to enter the world, at the bottom, under the stage.
   const float buttons = screen.y - ScreenSafeArea().bottom -
                         Ui(36.0f + kButtonHeight) -
                         2.0f * ImGui::GetStyle().WindowPadding.y;
@@ -877,11 +805,9 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCharacters() {
     DrawStage(buttons);
   }
 
-  // The characters, and a way to make a new one, on the right.
   PlaceRightPanel(360.0f);
   BeginPanel((world.name() + "###characters").c_str(), nullptr,
              kWindowFlags | ImGuiWindowFlags_NoNav);
-  // Back from the world, or in from the worlds: the list as it is now.
   const bool refresh = ImGui::IsWindowAppearing();
   for (const protocol::CharacterListing* each : here) {
     ImGui::PushID(static_cast<int>(each->id()));
@@ -893,8 +819,6 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCharacters() {
       picked_ = each->id();
       deleting_ = false;
     }
-    // A right click on a character offers to delete them, which the buttons
-    // at the bottom then ask about.
     if (ImGui::BeginPopupContextItem("##more")) {
       ImGui::PushStyleColor(ImGuiCol_Text, colors::kEmber);
       if (ImGui::Selectable(Tr("Delete"))) {
@@ -909,7 +833,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCharacters() {
   if (here.empty()) {
     ImGui::TextDisabled("%s", Tr("Nobody yet."));
   }
-  // The login server would turn a fifth away, so we don't ask it to.
+  // The login server would turn a fifth away.
   const bool room = static_cast<int>(here.size()) < kCharactersPerWorld;
   if (!room) {
     ImGui::Spacing();
@@ -924,7 +848,6 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCharacters() {
   EndPanel();
   ImGui::PopStyleVar();
 
-  // A new one, under the list, as wide as it.
   bool create = false;
   if (room) {
     ImGui::SetNextWindowPos({list_min.x, list_min.y + list_size.y + Ui(6.0f)});
@@ -934,8 +857,6 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCharacters() {
     ImGui::End();
   }
 
-  // Into the world, at the bottom, or whether to delete the one picked, once
-  // a right click on them has asked to.
   bool enter = false;
   bool delete_it = false;
   if (character != nullptr) {
@@ -990,7 +911,6 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
     return std::nullopt;
   }
 
-  // Back to the characters, in the top left.
   ImGui::SetNextWindowPos({ScreenSafeArea().left + Ui(24.0f), Ui(24.0f)});
   ImGui::Begin("##back", nullptr, kBare | ImGuiWindowFlags_AlwaysAutoResize);
   const bool back = GameButton("«  Characters");
@@ -998,8 +918,6 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
 
   DrawStage(ImGui::GetIO().DisplaySize.y - ScreenSafeArea().bottom);
 
-  // Their name, and how they look, on the right. Each change shows on the
-  // stage straight away.
   PlaceRightPanel(380.0f);
   BeginPanel("Create adventurer###create", nullptr,
              kWindowFlags | ImGuiWindowFlags_NoNav);
@@ -1031,7 +949,6 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
   const float half =
       (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) /
       2.0f;
-  // Side by side, and as big as each other, though only Create's lit.
   if (GameButton("Random", half)) {
     PickAnyLooks();
   }
@@ -1049,9 +966,6 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
   if (!create || !world_) {
     return std::nullopt;
   }
-  // The reply lists them, and Show picks them and goes back to the
-  // characters; or it says what's wrong, such as a name that's taken, and we
-  // stay, with all that was chosen.
   protocol::LoginRequest request = WithSession();
   request.set_create_character(true);
   request.set_world(world_->name());
@@ -1063,8 +977,6 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
 
 void LoginScreen::DrawStage(float bottom) {
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
-  // As tall as it can be, so a phone on its side has a smaller one, higher
-  // up, and as wide, for the sword as the character turns.
   const float tall = std::min(Ui(600.0f), bottom - Ui(kCornerMargin));
   const ImVec2 stage{tall, tall};
   const ImVec2 stage_min{
@@ -1077,7 +989,6 @@ void LoginScreen::DrawStage(float bottom) {
   ImGui::Begin("##stage", nullptr, kBare);
   ImGui::PopStyleVar();
   ImDrawList* draw = ImGui::GetWindowDrawList();
-  // The fire's glow behind, and nothing on the floor.
   const ImVec2 middle{(stage_min.x + stage_max.x) / 2.0f,
                       (stage_min.y + stage_max.y) / 2.0f};
   for (int ring = 8; ring >= 1; --ring) {
@@ -1088,7 +999,6 @@ void LoginScreen::DrawStage(float bottom) {
   }
   ImGui::SetCursorScreenPos(stage_min);
   ImGui::InvisibleButton("##preview", stage);
-  // OpenGL keeps the rows bottom up, so the UVs turn the picture over.
   draw->AddImage(static_cast<ImTextureID>(preview_.texture().id), stage_min,
                  stage_max, {0.0f, 1.0f}, {1.0f, 0.0f});
   const ImGuiIO& io = ImGui::GetIO();
@@ -1131,7 +1041,6 @@ protocol::CharacterListing LoginScreen::Draft() const {
 }
 
 void LoginScreen::Render(const Renderer& renderer) {
-  // The one being made, or the one picked.
   std::optional<protocol::CharacterListing> shown;
   if (step_ == Step::kCreate) {
     shown = Draft();
@@ -1147,11 +1056,8 @@ void LoginScreen::Render(const Renderer& renderer) {
   }
   Figure figure = FigureOf(*shown, items_, figures_);
   figure.yaw = turn_;
-  // Its idle, from when the client started: it breathes, and looks round.
   figure.to_time = static_cast<float>(GetTime());
-  // Five metres in front of the character and a little above its middle, the
-  // camera shows all of it from the feet to above the head, the sword
-  // included, however it's turned.
+  // Fits the feet, the head and the sword at each turn.
   const Camera3D camera{
       .position = {0.0f, 1.05f, 5.0f},
       .target = {0.0f, 0.95f, 0.0f},

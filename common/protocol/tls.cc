@@ -42,9 +42,7 @@ absl::Status LoadError(const std::string& path, const std::error_code& error) {
                    ". scripts/certificates.sh makes them."));
 }
 
-// Has a check of a certificate expect host on it, a name or an address. An
-// empty name would turn the check off, and OpenSSL sets no name with a NUL in
-// it, so neither is taken.
+// An empty name would turn the check off, and OpenSSL ignores one with a NUL.
 absl::Status ExpectNameIn(X509_VERIFY_PARAM* check, const std::string& host) {
   std::error_code not_an_address;
   asio::ip::make_address(host, not_an_address);
@@ -63,8 +61,7 @@ absl::Status ExpectNameIn(X509_VERIFY_PARAM* check, const std::string& host) {
 
 bool FromAnotherAuthority(int64_t result) {
   switch (result) {
-    // The authorities scripts/certificates.sh makes all have the same name,
-    // so another one's certificate fails on its signature.
+    // Our authorities share one name, and fail on the signature instead.
     case X509_V_ERR_CERT_SIGNATURE_FAILURE:
     case X509_V_ERR_UNABLE_TO_GET_ISSUER_CERT_LOCALLY:
     case X509_V_ERR_SELF_SIGNED_CERT_IN_CHAIN:
@@ -75,8 +72,6 @@ bool FromAnotherAuthority(int64_t result) {
   }
 }
 
-// What a check of host's certificate found, for what the server's owner can
-// put right.
 std::optional<std::string> Explain(int64_t result, const std::string& host) {
   switch (result) {
     case X509_V_ERR_HOSTNAME_MISMATCH:
@@ -93,8 +88,7 @@ std::optional<std::string> Explain(int64_t result, const std::string& host) {
   }
 }
 
-// The SHA-256 of a certificate, in pairs of hexadecimal digits between
-// colons.
+// The SHA-256, in pairs of hexadecimal digits between colons.
 absl::StatusOr<std::string> FingerprintOf(X509* certificate) {
   std::array<unsigned char, EVP_MAX_MD_SIZE> digest{};
   unsigned int size = 0;
@@ -109,9 +103,6 @@ absl::StatusOr<std::string> FingerprintOf(X509* certificate) {
   return absl::StrJoin(pairs, ":");
 }
 
-// The file NANOMMO_TLS_CA names, when the authority in it is the one the
-// stream checks the server with, which a download names in place of the
-// authorities folder.
 [[maybe_unused]] std::optional<std::string> CheckedWithVariable(
     TlsStream& stream) {
   const char* variable = std::getenv("NANOMMO_TLS_CA");
@@ -134,9 +125,6 @@ absl::StatusOr<std::string> FingerprintOf(X509* certificate) {
   return std::nullopt;
 }
 
-// The authority at the end of the chain a server sent, once it's checked
-// that the chain is the servers' certificate, which names host, and the
-// authority that signed it.
 absl::StatusOr<LearnedAuthority> AuthorityOf(STACK_OF(X509) * chain,
                                              const std::string& host) {
   const int length = chain == nullptr ? 0 : sk_X509_num(chain);
@@ -146,8 +134,7 @@ absl::StatusOr<LearnedAuthority> AuthorityOf(STACK_OF(X509) * chain,
         "server, run scripts/certificates.sh again, and start the servers "
         "again");
   }
-  // The player trusts the authority that signed the servers' certificate,
-  // which one between them would hide.
+  // One between them would hide the authority the player is asked to trust.
   if (length > 2) {
     return absl::FailedPreconditionError(
         absl::StrCat("the server sends ", length,
@@ -156,13 +143,11 @@ absl::StatusOr<LearnedAuthority> AuthorityOf(STACK_OF(X509) * chain,
   }
   X509* first = sk_X509_value(chain, 0);
   X509* last = sk_X509_value(chain, 1);
-  // An authority, which may sign certificates, and signed its own.
   if (X509_check_ca(last) != 1 || X509_self_signed(last, 1) != 1) {
     return absl::FailedPreconditionError(
         "the last certificate the server sends isn't an authority's");
   }
-  // The check a client that trusts the authority, and no other, makes, with
-  // the authority as the one issuer it can find.
+  // The check of a client that trusts this authority alone.
   const std::unique_ptr<X509_STORE, decltype(&X509_STORE_free)> trusted(
       X509_STORE_new(), X509_STORE_free);
   const std::unique_ptr<X509_STORE_CTX, decltype(&X509_STORE_CTX_free)> check(
@@ -236,7 +221,6 @@ absl::StatusOr<asio::ssl::context> ClientTls(const std::string& authority) {
 }
 
 absl::Status ExpectName(TlsStream& stream, const std::string& host) {
-  // OpenSSL checks the name itself, and keeps why it failed for us to read.
   return ExpectNameIn(SSL_get0_param(stream.native_handle()), host);
 }
 
@@ -244,9 +228,6 @@ std::string HandshakeError(TlsStream& stream, const std::string& host,
                            const std::error_code& error) {
   if (AnotherAuthority(stream)) {
 #ifdef NANOMMO_PACKAGE
-    // A download trusts the authority its player compared for the address,
-    // or the one in NANOMMO_TLS_CA, and a tls/ca.crt in the folder it starts
-    // in doesn't count.
     if (const std::optional<std::string> variable =
             CheckedWithVariable(stream)) {
       return absl::StrCat("its certificate isn't from the authority in ",
@@ -285,16 +266,14 @@ absl::StatusOr<std::string> Fingerprint(const std::string& pem) {
 absl::StatusOr<LearnedAuthority> LearnAuthority(
     const std::string& host, uint16_t port,
     std::chrono::milliseconds deadline) {
-  // Without an authority yet, the handshake checks that the server holds the
-  // key of the certificate it sends, AuthorityOf checks the signatures, dates
-  // and name after, and the connection closes before a login goes on it.
+  // The chain is checked after the handshake, before a login is sent.
   asio::ssl::context tls(asio::ssl::context::tlsv13_client);
   tls.set_verify_mode(asio::ssl::verify_none);
   asio::io_context io;
   TlsStream stream(io, tls);
   asio::ip::tcp::resolver resolver(io);
   std::optional<std::error_code> shaken;
-  // On IPv4 alone, as LogIn looks the servers up.
+  // IPv4 alone, as in LogIn.
   resolver.async_resolve(
       asio::ip::tcp::v4(), host, std::to_string(port),
       [&](std::error_code error,

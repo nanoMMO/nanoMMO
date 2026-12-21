@@ -18,7 +18,6 @@ namespace nanommo {
 
 namespace {
 
-// What one item's parts can't be together, or what's wrong with one of them.
 absl::Status CheckParts(const items::Item& item) {
   const std::string& name = item.name();
   if (item.has_weapon() && item.equip().slot() != items::SLOT_MAIN_HAND) {
@@ -29,8 +28,7 @@ absl::Status CheckParts(const items::Item& item) {
     return absl::InvalidArgumentError(
         absl::StrCat("the ", name, " is worn, but has no slot to be worn in"));
   }
-  // Worn items, and items that roll, are each one of a kind, which a stack of
-  // them can't be.
+  // Worn items and items that roll are one of a kind, which a stack can't be.
   if (StackSize(item) > 1 && (item.has_equip() || !item.rolls().empty())) {
     return absl::InvalidArgumentError(absl::StrCat(
         "the ", name, " stacks, so it can't be worn, or roll its own"));

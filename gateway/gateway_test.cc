@@ -30,12 +30,10 @@
 
 namespace nanommo {
 namespace {
-
 using asio::ip::tcp;
 
 constexpr char kTls[] = NANOMMO_TEST_TLS "/ours/";
 
-// A world at localhost:7777 to its own address; nothing anywhere else.
 absl::StatusOr<std::string> OneWorld(std::string_view host, uint16_t port) {
   if (host == "localhost" && port == 7777) {
     return std::string("10.0.0.5");
@@ -51,14 +49,12 @@ TEST(GatewayRoutes, LeadsToTheLoginServerAndToWorldsTheLookupFinds) {
   EXPECT_EQ(login->host, "login");
   EXPECT_EQ(login->port, 7778);
 
-  // A world is reached at its own address, and checked by its public name.
   const absl::StatusOr<Upstream> world = route("/world/localhost/7777");
   ASSERT_TRUE(world.ok()) << world.status();
   EXPECT_EQ(world->host, "10.0.0.5");
   EXPECT_EQ(world->port, 7777);
   EXPECT_EQ(world->name, "localhost");
 
-  // The same host on another port, a port that isn't one, and anywhere else.
   EXPECT_EQ(route("/world/localhost/22").status().code(),
             absl::StatusCode::kNotFound);
   EXPECT_EQ(route("/world/localhost/77777").status().code(),
@@ -71,7 +67,6 @@ TEST(WorldList, FindsAListedWorldAndRefusesAStaleOrEmptyList) {
   WorldList worlds(io, [] { return std::vector<ListedWorld>{}; });
   const WorldList::Clock::time_point start = WorldList::Clock::now();
 
-  // Before Consul has answered once, nothing is let through.
   EXPECT_EQ(worlds.Find("localhost", 7777, start).status().code(),
             absl::StatusCode::kUnavailable);
 
@@ -83,11 +78,9 @@ TEST(WorldList, FindsAListedWorldAndRefusesAStaleOrEmptyList) {
       worlds.Find("localhost", 7777, start + std::chrono::seconds(1));
   ASSERT_TRUE(found.ok()) << found.status();
   EXPECT_EQ(*found, "10.0.0.5");
-  // The same host on a port the list doesn't have.
   EXPECT_EQ(worlds.Find("localhost", 7778, start).status().code(),
             absl::StatusCode::kNotFound);
 
-  // Consul failing keeps the list, until it's too old to trust.
   worlds.Take(absl::UnavailableError("Consul is down"),
               start + std::chrono::seconds(5));
   EXPECT_TRUE(
@@ -97,7 +90,6 @@ TEST(WorldList, FindsAListedWorldAndRefusesAStaleOrEmptyList) {
                 .code(),
             absl::StatusCode::kUnavailable);
 
-  // An empty list, fresh, has no worlds in it.
   worlds.Take(std::vector<ListedWorld>{}, start + std::chrono::seconds(12));
   EXPECT_EQ(worlds.Find("localhost", 7777, start + std::chrono::seconds(12))
                 .status()
@@ -112,7 +104,6 @@ TEST(WorldList, AsksOnAThreadOfItsOwnAndTakesTheAnswerOnTheIoThread) {
         {.public_host = "localhost", .port = 7777, .address = "10.0.0.5"}};
   });
   worlds.Start();
-  // The answer comes back on this thread, while the io_context runs.
   for (int i = 0;
        i < 100 && !worlds.Find("localhost", 7777, WorldList::Clock::now()).ok();
        ++i) {
@@ -122,7 +113,6 @@ TEST(WorldList, AsksOnAThreadOfItsOwnAndTakesTheAnswerOnTheIoThread) {
   io.stop();
 }
 
-// A TLS server that sends back what it's sent, as a world would answer.
 class Echo {
  public:
   Echo()
@@ -131,9 +121,6 @@ class Echo {
     thread_ = std::thread([this] { Serve(); });
   }
   ~Echo() {
-    // A test that didn't reach the echo leaves its thread waiting in accept.
-    // Closing the acceptor here would be a second thread on it, which asio
-    // forbids, and a connection of our own, closed straight away, lets it go.
     {
       asio::io_context io;
       tcp::socket wake(io);
@@ -193,8 +180,6 @@ class GatewayTest : public ::testing::Test {
   }
 
   void TearDown() override {
-    // The echo ends once the gateway, still running, closes its side of the
-    // page's connection, which the test closed.
     echo_.reset();
     io_.stop();
     if (thread_.joinable()) {
@@ -202,8 +187,6 @@ class GatewayTest : public ::testing::Test {
     }
   }
 
-  // Opens the path as a page would, and returns the gateway's answer to the
-  // handshake, up to its blank line.
   std::string Open(tcp::socket& socket, const std::string& path) {
     socket.connect({asio::ip::address_v4::loopback(), gateway_->port()});
     asio::write(socket,
@@ -234,7 +217,6 @@ TEST_F(GatewayTest, CarriesAPagesMessagesToTheServerAndItsAnswerBack) {
   EXPECT_NE(answer.find("s3pPLMBiTxaQ9kYGzzhZRbK+xOo="), std::string::npos);
 
   asio::write(socket, asio::buffer(ClientFrame(Opcode::kBinary, "hello", 7)));
-  // The echo comes back as the server's frame: binary, unmasked, 5 bytes.
   std::array<char, 7> frame{};
   asio::read(socket, asio::buffer(frame));
   EXPECT_EQ(std::string(frame.data(), frame.size()),

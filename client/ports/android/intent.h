@@ -6,12 +6,10 @@
 
 namespace nanommo::android {
 
-/// A string that came with the intent the activity was started by, as
-/// `am start --es host 10.0.2.2` sends one called host, or none.
+/// As in `am start --es host 10.0.2.2`, which sends one called host.
 std::optional<std::string> StringExtra(const char* name);
 
-/// A boolean that came with it, as `--ez offline true` sends, which is false
-/// when there's none.
+/// As in `--ez offline true`, and false when there's none.
 bool BooleanExtra(const char* name);
 
 }  // namespace nanommo::android

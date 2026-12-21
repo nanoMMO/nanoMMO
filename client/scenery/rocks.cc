@@ -22,11 +22,10 @@ namespace {
 
 constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
 
-// How far out from a rock's middle, as a share of its width, the ground is
-// looked at for where its foot goes.
+// As a share of a rock's width, where the ground is looked at for its foot.
 constexpr float kFoot = 0.25f;
 
-// Numbers from a seed, the same on each computer, one after another.
+// The same numbers from a seed on each computer.
 class Dice {
  public:
   explicit Dice(uint32_t seed) : seed_(seed) {}
@@ -46,15 +45,13 @@ float Smooth(float t) {
   return clamped * clamped * (3.0f - 2.0f * clamped);
 }
 
-// From -1 to 1 at each whole point of space.
 float Lattice(uint32_t seed, int32_t x, int32_t y, int32_t z) {
   return static_cast<float>(Hash(Hash(seed, x, y), z, 0) >> 8) *
              (2.0f / 16777215.0f) -
          1.0f;
 }
 
-// Value noise in three dimensions, from -1 to 1, random at whole points and
-// smooth between them.
+// Value noise, from -1 to 1.
 float Noise3(uint32_t seed, Vector3 at) {
   const Vector3 low{std::floor(at.x), std::floor(at.y), std::floor(at.z)};
   const auto x = static_cast<int32_t>(low.x);
@@ -71,15 +68,12 @@ float Noise3(uint32_t seed, Vector3 at) {
               Lerp(along(0, 1), along(1, 1), v), w);
 }
 
-// A ball of triangles round the middle, on a sphere of radius 1, with each
-// triangle's corners anticlockwise seen from outside.
+// On a sphere of radius 1, with triangles anticlockwise from outside.
 struct Ball {
   std::vector<Vector3> corners;
   std::vector<std::array<int, 3>> faces;
 };
 
-// The twenty triangles of an icosahedron, each split into four, and those
-// again, `levels` times, with the new corners pushed out onto the sphere.
 Ball Icosphere(int levels) {
   constexpr float kPhi = std::numbers::phi_v<float>;
   Ball ball;
@@ -106,7 +100,6 @@ Ball Icosphere(int levels) {
       {4, 9, 5},  {2, 4, 11}, {6, 2, 10},  {8, 6, 7},  {9, 8, 1},
   };
   for (int level = 0; level < levels; ++level) {
-    // Each edge's middle, made once and shared by the triangles on its sides.
     std::map<std::pair<int, int>, int> middles;
     const auto middle = [&](int a, int b) {
       const std::pair<int, int> edge = std::minmax(a, b);
@@ -136,7 +129,6 @@ Ball Icosphere(int levels) {
   return ball;
 }
 
-// The colour, each of its channels multiplied by its own share.
 Color Shaded(Color color, float red, float green, float blue) {
   const auto scaled = [](unsigned char value, float share) {
     return static_cast<unsigned char>(
@@ -167,8 +159,6 @@ std::vector<Face> GrowRock(uint32_t seed, float metres, const Stones& stones) {
   const bool boulder = metres >= Terrain::kBoulder;
   Ball ball = Icosphere(boulder ? 2 : 1);
 
-  // Lumpy, from noise that's smooth across the ball, in big lumps and smaller
-  // ones on them.
   const Vector3 offset{dice.Between(0.0f, 64.0f), dice.Between(0.0f, 64.0f),
                        dice.Between(0.0f, 64.0f)};
   const float lumpy = dice.Between(0.18f, 0.3f);
@@ -179,8 +169,6 @@ std::vector<Face> GrowRock(uint32_t seed, float metres, const Stones& stones) {
     corner = Vector3Scale(corner, 1.0f + bump);
   }
 
-  // A few faces cut flat, as where the rock broke, the first across its top
-  // and the rest round its sides. Each corner past a cut goes back onto it.
   const int cuts = 4 + static_cast<int>(dice.Between(0.0f, 3.99f));
   std::vector<std::pair<Vector3, float>> planes;
   for (int cut = 0; cut < cuts; ++cut) {
@@ -199,8 +187,7 @@ std::vector<Face> GrowRock(uint32_t seed, float metres, const Stones& stones) {
     }
     planes.push_back({out, depth});
   }
-  // Which of the cuts each corner lies on, as a later cut can take a corner
-  // off an earlier one, so that the faces of one cut share a shade.
+  // The faces of one cut share a shade.
   std::vector<uint32_t> on(ball.corners.size(), 0);
   for (std::size_t k = 0; k < ball.corners.size(); ++k) {
     for (std::size_t cut = 0; cut < planes.size(); ++cut) {
@@ -215,13 +202,10 @@ std::vector<Face> GrowRock(uint32_t seed, float metres, const Stones& stones) {
   for (std::size_t cut = 0; cut < planes.size(); ++cut) {
     cut_shades.push_back(dice.Between(0.84f, 1.14f));
   }
-  // Flat underneath, where it lies in the earth.
   for (Vector3& corner : ball.corners) {
     corner.y = std::max(corner.y, -0.6f);
   }
 
-  // Lower than it's wide, longer one way than the other, and leaning a
-  // little. A boulder stands taller for its width than a stone.
   const float tall =
       boulder ? dice.Between(0.55f, 0.8f) : dice.Between(0.45f, 0.7f);
   const float wide = dice.Between(0.75f, 0.95f);
@@ -237,7 +221,6 @@ std::vector<Face> GrowRock(uint32_t seed, float metres, const Stones& stones) {
     lowest = std::min(lowest, corner.y);
     highest = std::max(highest, corner.y);
   }
-  // As wide as it should be, with its foot a little under the ground.
   const float scale = metres / (2.0f * reach);
   const float height = (highest - lowest) * scale;
   const float lift = -kRockSunk * height - lowest * scale;
@@ -245,9 +228,6 @@ std::vector<Face> GrowRock(uint32_t seed, float metres, const Stones& stones) {
     corner = {corner.x * scale, corner.y * scale + lift, corner.z * scale};
   }
 
-  // Each face a little lighter or darker, and a touch warmer or cooler, with
-  // the foot's colour near the ground, and the top's in patches on the faces
-  // that look up.
   const Vector3 patches{dice.Between(0.0f, 64.0f), dice.Between(0.0f, 64.0f),
                         dice.Between(0.0f, 64.0f)};
   std::vector<Face> faces;

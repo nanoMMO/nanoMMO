@@ -8,8 +8,6 @@
 #include "gtest/gtest.h"
 
 namespace {
-
-// A key that bows the chest forward by the pitch, in degrees.
 nanommo::skills::Key Bow(uint32_t at_ms, float pitch,
                          nanommo::skills::Ease ease = nanommo::skills::SMOOTH) {
   nanommo::skills::Key key;
@@ -21,7 +19,6 @@ nanommo::skills::Key Bow(uint32_t at_ms, float pitch,
   return key;
 }
 
-// How far the bend bows the chest, in degrees.
 float Pitch(const nanommo::Bend& bend) {
   return QuaternionToEuler(bend.turns[nanommo::skills::CHEST]).x * RAD2DEG;
 }
@@ -33,7 +30,6 @@ TEST(Moves, StartFromTheClipAndHoldTheLastKey) {
   *move.add_keys() = Bow(200, 40.0f);
 
   EXPECT_NEAR(Pitch(nanommo::BendAt(move, 0.0f)), 0.0f, 0.01f);
-  // Smooth is half way there, half way through.
   EXPECT_NEAR(Pitch(nanommo::BendAt(move, 100.0f)), 20.0f, 0.01f);
   EXPECT_NEAR(Pitch(nanommo::BendAt(move, 900.0f)), 40.0f, 0.01f);
 }
@@ -49,7 +45,6 @@ TEST(Moves, SnapGetsThereSoonerThanSmooth) {
 }
 
 TEST(Moves, TurnTheBonesBelowAJoint) {
-  // Three bones a metre apart, up the y axis: the hips, the chest, the head.
   std::array<BoneInfo, 3> bones{};
   std::array<Transform, 3> bind{};
   std::array<Transform, 3> pose{};
@@ -75,19 +70,16 @@ TEST(Moves, TurnTheBonesBelowAJoint) {
 
   nanommo::Apply(nanommo::BendAt(move, 100.0f), joints, 1.0f, model);
 
-  // The chest stays where it is, and the head bows forward with it, along z.
   const Vector3 head = pose[2].translation;
   EXPECT_NEAR(head.x, 0.0f, 1e-5f);
   EXPECT_NEAR(head.y, 1.0f, 1e-5f);
   EXPECT_NEAR(head.z, 1.0f, 1e-5f);
-  // And the GPU takes what was bound at the head there too.
   const Vector3 skinned = Vector3Transform({0.0f, 2.0f, 0.0f}, skin[2]);
   EXPECT_NEAR(skinned.y, 1.0f, 1e-5f);
   EXPECT_NEAR(skinned.z, 1.0f, 1e-5f);
 }
 
 TEST(Moves, TurnABoneByItsName) {
-  // A tail of two bones, 1 m apart, back along z from the hips.
   std::array<BoneInfo, 3> bones{};
   std::strncpy(bones[0].name, "Hips", sizeof(bones[0].name) - 1);
   std::strncpy(bones[1].name, "Tail1", sizeof(bones[1].name) - 1);
@@ -105,7 +97,6 @@ TEST(Moves, TurnABoneByItsName) {
       .boneCount = 3, .bones = bones.data(), .bindPose = bind.data()};
   nanommo::Joints joints;
   joints.fill(-1);
-  // The tail swings 90 degrees to the left by halfway through, from none.
   nanommo::skills::Move move;
   nanommo::skills::Key& key = *move.add_keys();
   key.set_at_ms(200);
@@ -121,12 +112,10 @@ TEST(Moves, TurnABoneByItsName) {
   nanommo::Turn(nanommo::BendAt(move, 200.0f), joints, 1.0f, skeleton,
                 pose.data());
 
-  // The bone stays where it is, and the one below goes round with it.
   EXPECT_NEAR(pose[1].translation.z, -1.0f, 1e-5f);
   EXPECT_NEAR(pose[2].translation.x, 1.0f, 1e-5f);
   EXPECT_NEAR(pose[2].translation.z, -1.0f, 1e-5f);
 
-  // A figure without the bone stands as it is.
   std::strncpy(bones[1].name, "Neck", sizeof(bones[1].name) - 1);
   pose = bind;
   nanommo::Turn(nanommo::BendAt(move, 200.0f), joints, 1.0f, skeleton,

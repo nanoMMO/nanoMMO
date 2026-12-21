@@ -38,15 +38,12 @@ namespace nanommo {
 
 namespace {
 
-// For the monster a player picked, wherever it is.
 constexpr float kAnyDistance = std::numeric_limits<float>::infinity();
 
-// Two monsters after players keep this share of their mean reach between
-// them, which leaves room round a player for a ring of them.
+// The share of their mean reach that two monsters keep between them.
 constexpr float kSpreadRoom = 0.7f;
 
-// The most a monster is moved aside in a tick, which keeps the spreading a
-// shuffle and not a jump.
+// In meters a tick.
 constexpr float kMostSpread = 0.25f;
 
 float Distance(const Player& player, const Monster& monster) {
@@ -61,8 +58,6 @@ float Distance(const Player& player, Position place) {
   return std::hypot(place.x - player.x, place.z - player.z);
 }
 
-// Where the unit is, a monster or a player, by its id among them, while it's
-// alive and within reach of the player, or nothing.
 template <typename Unit>
 std::optional<Position> Within(const IdMap<Unit>& units, uint32_t id,
                                const Player& player, float reach) {
@@ -74,14 +69,12 @@ std::optional<Position> Within(const IdMap<Unit>& units, uint32_t id,
   return Position{.x = found->second.x, .z = found->second.z};
 }
 
-// What's offered in a trade stays where it is until the trade's over, as the
-// trade takes it from there.
+// The trade takes what's offered from where it lies, which can't change.
 absl::Status Offered() {
   return Refusal(absl::StatusCode::kFailedPrecondition,
                  Msg("You can't, while it's offered in your trade."));
 }
 
-// Why a player who's dead can't.
 absl::Status Dead() {
   return Refusal(absl::StatusCode::kFailedPrecondition,
                  Msg("You can't, while you're dead."));
@@ -100,9 +93,7 @@ const Entry* Named(const std::map<uint32_t, Entry>& table,
   return found != table.end() ? &found->second : nullptr;
 }
 
-// Whether the unit, a monster or a duel's opponent, is within the slice in
-// front of the player, as wide as the arc, in degrees. Without one, it's all
-// the way round.
+// The arc is in degrees, in front of the player. 0 is all the way round.
 template <typename Unit>
 bool InArc(const Player& player, const Unit& unit, float arc) {
   if (arc <= 0.0f) {
@@ -114,7 +105,6 @@ bool InArc(const Player& player, const Unit& unit, float arc) {
   return std::abs(off) <= arc / 2.0f * std::numbers::pi_v<float> / 180.0f;
 }
 
-// Whether the monster's health has fallen to the phase's share of its most.
 bool FallenTo(const Monster& monster, const monsters::Phase& phase) {
   return monster.health * 100 <=
          monster.max_health * static_cast<int>(phase.health());
@@ -145,9 +135,7 @@ void Add(Stats& stats, const items::Modifier& modifier) {
   }
 }
 
-// "A", "A and B", or "A, B and C", of one thing or more, in the client's
-// language too: from the end, the last two in a sentence, and each before
-// them in a sentence with the rest.
+// "A", "A and B", or "A, B and C", built from the end.
 Part List(std::vector<Part> things) {
   Part list = std::move(things.back());
   things.pop_back();
@@ -164,7 +152,6 @@ Part List(std::vector<Part> things) {
   return list;
 }
 
-// So much gold, as loot.
 Part Gold(uint32_t gold) { return Of(MsgN("$0 gold", "$0 gold", gold, gold)); }
 
 }  // namespace
@@ -175,9 +162,7 @@ int MaxHealthOf(const Player& player) {
 
 namespace {
 
-// Adds to the player's experience, and heals them fully as they reach a new
-// level. Returns whether they did. A boss's helpers who died in the fight get
-// their share too, and come back at full health anyway.
+// Returns whether they reached a level, which heals them fully.
 bool Gain(Player& player, uint32_t experience) {
   const int level = LevelFor(player.experience).number;
   player.experience += experience;
@@ -190,7 +175,6 @@ bool Gain(Player& player, uint32_t experience) {
   return false;
 }
 
-// Their level in the profession, from their experience in it.
 int LevelIn(const Player& player, recipes::Profession profession) {
   const auto found = player.professions.find(profession);
   const uint32_t experience =
@@ -198,8 +182,6 @@ int LevelIn(const Player& player, recipes::Profession profession) {
   return LevelFor(experience).number;
 }
 
-// What the water of the player's land gives at their level in fishing, the
-// catches with a weight from the land's biome.
 std::vector<world::Catch> Catchable(const Player& player) {
   std::vector<world::Catch> catchable;
   const int level = LevelIn(player, recipes::FISHING);
@@ -211,7 +193,6 @@ std::vector<world::Catch> Catchable(const Player& player) {
   return catchable;
 }
 
-// A profession's name, which the client translates.
 Part Of(recipes::Profession profession) {
   switch (profession) {
     case recipes::WEAPONSMITHING:
@@ -276,21 +257,18 @@ World::World(World&&) noexcept = default;
 World& World::operator=(World&&) noexcept = default;
 
 void World::Join(uint32_t id, Player player) {
-  // What they picked, the way they walked, and what they were making, were
-  // another land's.
+  // These were another land's.
   player.target = 0;
   player.target_player = 0;
   player.way.clear();
   player.crafting = 0;
   player.fishing.reset();
-  // Saved somewhere that's sea now, such as on a terrain from another seed.
+  // The place can be sea now, as on a terrain from another seed.
   if (!terrain_.Walkable(player.x.metres(), player.z.metres())) {
     player.x = 0.0f;
     player.z = 0.0f;
   }
-  // A bag that's never had a revision has never been anyone's: a new player,
-  // or one from before bags, gets the kit, once, which a trip through a gate
-  // doesn't give them again.
+  // A revision of 0 is a bag that's new, which gets the kit once.
   const ItemTable& items = content_->items;
   if (player.inventory.revision() == 0) {
     for (const items::Stack& stack : items.starting) {
@@ -299,11 +277,9 @@ void World::Join(uint32_t id, Player player) {
       }
     }
   }
-  // The kit's items get their serials here, and so do those from before
-  // serials, the first time they're back.
   player.inventory.Number(items);
   Dress(player);
-  // Zero when none was saved, as for a player from before we kept health.
+  // Zero when none was saved.
   if (player.health <= 0) {
     player.health = MaxHealthOf(player);
   }
@@ -313,7 +289,6 @@ void World::Join(uint32_t id, Player player) {
 }
 
 void World::Leave(uint32_t id) {
-  // Both have to be here to trade, or to duel.
   const Part gone = Name(players_.at(id).name);
   if (const uint32_t other = trades_.End(id); other != 0) {
     Tell(other, Msg("$0 has gone, so the trade's off.", gone));
@@ -507,7 +482,6 @@ absl::Status World::Craft(uint32_t id, uint32_t recipe) {
                           making.output().count()),
                        making.level(), Of(making.profession())));
   }
-  // The same check as once it's made, so that it says now what's missing.
   if (const absl::StatusOr<Inventory> bag = Made(id, player->second, making);
       !bag.ok()) {
     return bag.status();
@@ -648,8 +622,7 @@ absl::Status World::AskToTrade(uint32_t id, std::string_view name) {
          Msg("$0 asks to trade. Type /trade $0 to say yes.", asker));
     Tell(id, Msg("You asked $0 to trade.", asked));
   } else {
-    // A trade holds what each offers, which may be what they're making
-    // something from, so both stop.
+    // Either may be making something out of what they offer.
     Interrupt(id, player->second);
     Interrupt(other->first, other->second);
   }
@@ -687,7 +660,6 @@ absl::StatusOr<uint32_t> World::ReadyToTrade(uint32_t id, bool ready,
   if (!*both) {
     return 0;
   }
-  // Both are ready, so they trade, here and now.
   const absl::Status traded =
       trades_.Complete(id, player.inventory, them.inventory, content_->items);
   if (!traded.ok()) {
@@ -774,14 +746,12 @@ absl::Status World::AnswerDuel(uint32_t id, bool yes) {
     Tell(asker, Msg("$0 said no to a duel.", Name(player.name)));
     return absl::OkStatus();
   }
-  // They may have walked apart while the ask waited.
   if (Distance(player, challenger) > Duels::kReach) {
     return Refusal(
         absl::StatusCode::kOutOfRange,
         Msg("You're too far away to duel $0.", Name(challenger.name)));
   }
   duels_.Accept(id, {.x = challenger.x, .z = challenger.z});
-  // Both stop what they were making, to fight.
   Interrupt(id, players_.at(id));
   Interrupt(asker, players_.at(asker));
   return absl::OkStatus();
@@ -849,7 +819,6 @@ void World::SetWars(const std::vector<War>& wars) {
 }
 
 bool Rivals(const Player& player, const Player& other) {
-  // Outside it, factions are friends.
   return Lands()[player.land].battle && player.faction != 0 &&
          other.faction != 0 && player.faction != other.faction;
 }
@@ -884,8 +853,6 @@ std::vector<BattleKill> World::TakeBattleKills() {
 
 void World::Dress(Player& player) const {
   const items::Weapon* before = player.stats.weapon;
-  // Whether the skill they're using has landed its first blow, with the
-  // weapon they held for it.
   bool landed = false;
   if (player.motion == Motion::kSkill) {
     const skills::Effect& effect = player.effect;
@@ -923,9 +890,7 @@ void World::Dress(Player& player) const {
       Add(player.stats, modifier);
     }
   }
-  // Less to wear can mean less health, and putting a weapon away ends its swing
-  // before the blow lands. After the blow the swing plays out as it began, or
-  // swapping the weapon would cut it short for a quicker next swing.
+  // A swing that has landed plays on, or a swap would cut it short.
   player.health = std::min(player.health, MaxHealthOf(player));
   if (player.motion == Motion::kSkill && player.stats.weapon != before &&
       !landed && player.effect.weapon()) {
@@ -947,14 +912,11 @@ uint32_t World::Spawn(Monster monster) {
 uint32_t World::NextId() { return next_monster_++; }
 
 void World::ResetField() {
-  // What was on the field before goes, with each unit, and the new ones have
-  // new ids, so that no client takes one for another.
+  // New units get new ids, which keeps clients from taking one for another.
   field_ = std::make_unique<Field>();
   for (const campus::Point& point : content_->campus.points()) {
     Raise(point, 0);
   }
-  // And each base's towers, whole, which stand where they are and fight
-  // nobody, so they're no monsters.
   entt::registry& units = field_->units();
   for (const campus::Tower& tower : content_->campus.towers()) {
     const auto kind = content_->monsters.kinds.find(tower.kind());
@@ -981,7 +943,6 @@ void World::Raise(const campus::Point& point, uint32_t faction) {
   if (kind == content_->monsters.kinds.end()) {
     return;
   }
-  // A boss, made as the world's monsters are, at home at its standard.
   Monster boss = MonsterOf(kind->second, point.x(), point.z());
   boss.home_x = boss.x;
   boss.home_z = boss.z;
@@ -1012,8 +973,7 @@ void World::SetInput(uint32_t id, float x, float z, bool run, bool attack) {
   if (found == players_.end() || !std::isfinite(x) || !std::isfinite(z)) {
     return;
   }
-  // So that moving diagonally isn't faster, and a modified client can't ask
-  // for more speed.
+  // Diagonals aren't faster, and a modified client can't ask for more speed.
   const float length = std::hypot(x, z);
   if (length > 1.0f) {
     x /= length;
@@ -1030,8 +990,6 @@ void World::Pick(uint32_t id, uint32_t monster, uint32_t player) {
   if (found == players_.end()) {
     return;
   }
-  // A player they may hurt goes in place of a monster, and anyone else is
-  // nobody.
   const bool hostile = player != 0 && Hostile(id, player);
   found->second.target = hostile ? 0 : monster;
   found->second.target_player = hostile ? player : 0;
@@ -1054,8 +1012,6 @@ void World::Respawn(uint32_t id) {
       player.respawn > std::chrono::nanoseconds::zero()) {
     return;
   }
-  // In Campus Martius, at their faction's base, among their own, and in a
-  // lobby, in the middle of its room.
   const Place back =
       Lands()[player.land].battle && built_.walls.empty()
           ? BaseOf(content_->campus, player.faction).value_or(Place{})
@@ -1202,8 +1158,6 @@ void World::UseSkill(uint32_t id, uint32_t skill) {
 }
 
 absl::Status World::Design(uint32_t id, const protocol::Design& design) {
-  // One part of a kind at most, and an unknown part or a second of a kind
-  // makes no skill.
   std::map<skills::Part::Kind, uint32_t> kinds;
   for (const uint32_t part : design.parts()) {
     const auto found = content_->skills.parts.find(part);
@@ -1235,7 +1189,6 @@ absl::Status World::Design(uint32_t id, const protocol::Design& design) {
     return Refusal(absl::StatusCode::kResourceExhausted,
                    Msg("You have as many designed skills as you can keep."));
   }
-  // Words of letters, as a guild's name is.
   const std::string& name = design.name();
   const bool letters = std::ranges::all_of(name, [](char c) {
     return c == ' ' || absl::ascii_isalpha(static_cast<unsigned char>(c));
@@ -1297,7 +1250,7 @@ absl::Status World::Buy(uint32_t id, uint32_t npc, uint32_t item) {
         Msg("You're too far away to buy from the $0.", Of(merchant->second)));
   }
   const uint32_t price = merchant->second.sells.at(item);
-  // On a copy of the bag, so that a refusal leaves the gold where it was.
+  // On a copy, which a refusal leaves behind with the gold taken.
   Inventory bag = player->second.inventory;
   if (!bag.TakeGold(price).ok()) {
     return Refusal(absl::StatusCode::kFailedPrecondition,
@@ -1363,7 +1316,6 @@ absl::Status World::Enlist(uint32_t id, uint32_t npc) {
         absl::StatusCode::kOutOfRange,
         Msg("You're too far away to talk to the $0.", Of(herald->second)));
   }
-  // For now, there's no leaving a faction, nor swearing to another.
   if (const auto sworn = content_->factions.find(player->second.faction);
       sworn != content_->factions.end()) {
     // Translators: $0 is a faction, as "Concordia".
@@ -1404,7 +1356,6 @@ absl::Status World::MayMarch(uint32_t id, uint32_t npc) const {
     return Refusal(absl::StatusCode::kFailedPrecondition,
                    Msg("You can't, while you're dead."));
   }
-  // Each herald sends their own, who fight for their faction there.
   if (player->second.faction != faction->id()) {
     // Translators: $0 is a faction, as "Concordia", and $1 its herald.
     return Refusal(
@@ -1455,7 +1406,7 @@ absl::Status World::TurnIn(uint32_t id, uint32_t npc, uint32_t quest) {
                    Msg("$0 asks for $1, and you've killed $2.", Of(done),
                        done.kill().count(), on->second));
   }
-  // The prizes go into a copy of the bag, so that it's all of them or none.
+  // On a copy of the bag, for all of the prizes or none.
   Inventory bag = player->second.inventory;
   std::vector<Part> prizes = {Of(MsgN("$0 experience", "$0 experience",
                                       done.experience(), done.experience()))};
@@ -1494,8 +1445,6 @@ absl::Status World::TurnIn(uint32_t id, uint32_t npc, uint32_t quest) {
 
 void World::Step(std::chrono::nanoseconds time) {
   ZoneScoped;
-  // The time this step takes the world to, as the worlds sent after it will
-  // show it.
   clock_ += time;
   std::erase_if(ground_, [this](const auto& dropped) {
     return dropped.second.expires <= clock_;
@@ -1503,26 +1452,19 @@ void World::Step(std::chrono::nanoseconds time) {
   for (auto& [id, player] : players_) {
     Act(id, player, time);
   }
-  // Called up while the blows land, adds would be hit by the blow that called
-  // them, so they come once they've all landed.
+  // After the blows, or the blow that called the adds would hit them.
   for (const auto& [boss, phase] : std::exchange(calls_, {})) {
     CallAdds(boss, phase);
   }
-  // A standard whose boss fell changes hands now, after all the blows, so
-  // that its next boss isn't hit by the blow that took it, and a tower that
-  // fell is taken.
+  // After the blows, or the next boss would take the one that felled the last.
   if (field_ != nullptr) {
     Settle(time);
     Raze();
   }
-  // Who's in each cell, for the monsters, and the field's units, to look
-  // round.
   {
     ZoneScopedN("monsters");
     const auto start = std::chrono::steady_clock::now();
-    // Nobody's sent what's outside the cells near players, and a monster there
-    // has nobody in sight or leash, which lets it think once in kFarTicks with
-    // the time missed. A boss thinks per tick, as its whole land hears it rise.
+    // Monsters far from players think once in kFarTicks, and bosses each tick.
     players_in_.Fill(players_);
     watched_.Fill(players_in_);
     thinking_ = {};
@@ -1532,9 +1474,7 @@ void World::Step(std::chrono::nanoseconds time) {
       const Cell cell = CellOf(monster.x, monster.z);
       if (watched_.contains(cell) || monster.boss() ||
           (steps_ + id) % kFarTicks == 0) {
-        // Its sight is metres, so whoever it can see is in its cell or one
-        // round it: those are the players it looks at, not everyone in the
-        // land.
+        // Whoever it can see is in its cell or one round it.
         Act(monster, Around(players_in_, cell),
             std::exchange(monster.missed, {}));
         ++thinking_.monsters;
@@ -1543,9 +1483,6 @@ void World::Step(std::chrono::nanoseconds time) {
     Spread();
     thinking_.took = std::chrono::steady_clock::now() - start;
   }
-  // Field units are bosses that think per tick of the players they fight in and
-  // round their cell, a guardian those outside its faction. Settle has the
-  // fallen, and a boss gone home forgets its foes and restarts its contest.
   if (field_ != nullptr) {
     ZoneScopedN("field");
     const auto start = std::chrono::steady_clock::now();
@@ -1564,13 +1501,11 @@ void World::Step(std::chrono::nanoseconds time) {
             contest.by_faction.clear();
           }
         });
-    // And its towers, which think of nothing, mend.
     Mend(time);
     thinking_.field = std::chrono::steady_clock::now() - start;
   }
   ++steps_;
-  // An add goes once its boss is back in its first phase, at home or alive
-  // again, so that the next fight starts without it.
+  // The next fight starts without the last one's adds.
   monsters_.EraseIf([this](const auto& entry) {
     const uint32_t boss = entry.second.called_by;
     if (boss == 0) {
@@ -1587,7 +1522,6 @@ void World::Step(std::chrono::nanoseconds time) {
 }
 
 void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
-  // Cooldowns run down whatever the player's doing.
   RunDown(player.cooldowns, time);
   RunDown(player.item_cooldowns, time);
   const std::size_t boosted = player.boosts.size();
@@ -1595,14 +1529,11 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   if (player.boosts.size() < boosted) {
     Dress(player);
   }
-  // A fire walked into burns them, which can kill them.
   if (player.motion != Motion::kDead) {
     Scorch(id, player, time);
   }
-  // A skill moves them as it goes, and the dead don't move.
   player.steered =
       player.motion == Motion::kSkill || player.motion == Motion::kDead;
-  // The dead wait, and then stay down until they ask to come back.
   if (player.motion == Motion::kDead) {
     player.input_skill = 0;
     player.respawn =
@@ -1633,15 +1564,13 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
       return;
     }
     player.motion = Motion::kIdle;
-    // A swing that goes on into another leaves a moment to use it.
     const skills::Skill& done = *FindSkill(content_->skills, player.skill);
     player.chain = done.next();
     player.chain_left = std::chrono::milliseconds(done.window_ms());
   }
   player.chain_left =
       std::max(player.chain_left - time, std::chrono::nanoseconds::zero());
-  // Space is the skill everyone has, a swing of what they hold, and the next
-  // in its chain while there's time to use it.
+  // Space swings what they hold, or goes on with the chain in time.
   if (player.input_attack && player.input_skill == 0) {
     player.input_skill =
         player.chain != 0 &&
@@ -1649,24 +1578,17 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
             ? player.chain
             : content_->skills.attack;
   }
-  // A skill asked for while the player was busy waits until now, and one they
-  // can't use yet goes before it stops what they're doing, which a swing or a
-  // skill at one foe does with nobody picked. A swing or a skill at the
-  // monster they picked, out of reach, runs them up to it first, unless they
-  // walk off themselves.
+  // Checked first, or a skill they can't use would stop what they're doing.
   if (player.input_skill != 0 &&
       Usable(player, player.input_skill) == nullptr) {
     player.input_skill = 0;
   }
   const bool walking = player.input_x != 0.0f || player.input_z != 0.0f;
-  // What they're making goes on while they stand still, and moving, a swing
-  // or a skill stops it.
   if (walking || !player.way.empty() || player.input_skill != 0) {
     Interrupt(id, player);
   } else {
     Make(id, player, time);
     Fish(id, player, time);
-    // An emote ends with its move, unless they move first.
     if (player.emote_left > std::chrono::nanoseconds::zero()) {
       player.emote_left -= time;
       if (player.emote_left <= std::chrono::nanoseconds::zero()) {
@@ -1699,7 +1621,6 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
     }
     player.input_skill = 0;
   }
-  // A run up that's over leaves no way behind for the next.
   player.chase.clear();
   player.chase_left = std::chrono::nanoseconds::zero();
   if (!player.way.empty()) {
@@ -1719,8 +1640,7 @@ void World::Go(Player& player, float to_x, float to_z, bool run,
   Coordinate z = player.z;
   WalkAlong(terrain_, x, z, to_x, to_z, run,
             std::chrono::duration<float>(time).count(), &built_);
-  // Motion comes from how far it actually went, so that a player pushing
-  // against the edge or the sea stands still, instead of walking on the spot.
+  // From how far it went, or pushing against the sea would walk on the spot.
   const float dx = x - player.x;
   const float dz = z - player.z;
   if (dx == 0.0f && dz == 0.0f) {
@@ -1740,13 +1660,11 @@ void World::Follow(Player& player, std::deque<Position>& way,
   const float distance = std::hypot(next.x - player.x, next.z - player.z);
   const float step = kRunSpeed * std::chrono::duration<float>(time).count();
   if (distance > 0.0f) {
-    // The last step to each place is shorter, so that it stops there.
     const float share = std::min(distance / step, 1.0f);
     const Coordinate x = player.x;
     const Coordinate z = player.z;
     Go(player, (next.x - x) / distance * share, (next.z - z) / distance * share,
        true, time);
-    // Something the squares missed is in the way after all: they stop.
     if (player.x == x && player.z == z) {
       way.clear();
       return;
@@ -1764,8 +1682,7 @@ void World::Approach(Player& player, float reach,
   if (!to) {
     return;
   }
-  // Round a tree, a rock or a wall in the way, along the squares' shortest
-  // way, found again now and then as what they picked moves.
+  // Found again now and then, as what they picked moves.
   const Place from = PlaceOf({.x = player.x, .z = player.z});
   if (!paths_->Clear(from, PlaceOf(*to))) {
     player.chase_left -= time;
@@ -1784,7 +1701,6 @@ void World::Approach(Player& player, float reach,
   player.chase.clear();
   const float distance = std::hypot(to->x - player.x, to->z - player.z);
   const float step = kRunSpeed * std::chrono::duration<float>(time).count();
-  // The last step is shorter, so that it stops within the reach.
   const float share =
       std::clamp((distance - reach * kCloseIn) / step, 0.0f, 1.0f);
   Go(player, (to->x - player.x) / distance * share,
@@ -1796,9 +1712,7 @@ std::optional<Position> World::Target(const Player& player, float reach) const {
       (field_ == nullptr || monsters_.contains(player.target))) {
     return Within(monsters_, player.target, player, reach);
   }
-  // Or a unit of the field, which is picked as a monster is, by the id the
-  // clients know it by, if it's one the player fights: a guardian of their
-  // own faction is nobody to them.
+  // A guardian of their own faction can't be picked.
   if (player.target_player == 0) {
     const entt::registry& units = field_->units();
     const entt::entity unit = field_->Find(player.target);
@@ -1806,7 +1720,6 @@ std::optional<Position> World::Target(const Player& player, float reach) const {
         !Fights(units.get<Side>(unit).faction, player.faction)) {
       return std::nullopt;
     }
-    // A boss, or a tower that stands.
     std::optional<Position> at;
     if (const Monster* boss = units.try_get<Monster>(unit)) {
       if (boss->motion != Motion::kDead) {
@@ -1821,8 +1734,7 @@ std::optional<Position> World::Target(const Player& player, float reach) const {
     }
     return at;
   }
-  // A player is where the player saw them, as for their blows, so that's
-  // what they aim at, and run up to.
+  // Where the player saw them, as for blows.
   if (!Within(players_, player.target_player, player, kAnyDistance)) {
     return std::nullopt;
   }
@@ -1844,8 +1756,6 @@ Position World::Seen(const Player& player, uint32_t other) const {
   return {.x = them.x, .z = them.z};
 }
 
-// Turns the player towards what they picked, if it's within reach. Without
-// it, as for a skill all round them, they keep the way they face.
 void World::Aim(Player& player, float reach) {
   if (const std::optional<Position> at = Target(player, reach)) {
     player.yaw = std::atan2(at->x - player.x, at->z - player.z);
@@ -1890,7 +1800,7 @@ void World::Start(Player& player, const skills::Skill& skill) {
   player.chase_left = std::chrono::nanoseconds::zero();
   player.skill = skill.id();
   player.cast = std::chrono::nanoseconds::zero();
-  // Any skill uses up the chain, which the swing's end starts again.
+  // A skill uses up the chain, which the swing's end starts again.
   player.chain = 0;
   ++player.casts;
   player.effect = EffectOf(player, skill);
@@ -1904,8 +1814,6 @@ void World::Start(Player& player, const skills::Skill& skill) {
   player.cast_z = player.z;
 }
 
-// Along the way they faced as it started, which Aim turned them to, and like
-// a walk where something's in the way.
 void World::Stride(Player& player, const skills::Effect& effect) {
   if (effect.strides_size() == 0) {
     return;
@@ -1927,9 +1835,7 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
   if (effect.damage() == 0) {
     return;
   }
-  // The blows share the damage, and the last takes what doesn't divide. A
-  // quick swing takes its share of what the level and the gear add, as it does
-  // of the weapon's.
+  // The last blow takes what doesn't divide.
   const float pace =
       effect.weapon() && effect.pace() > 0.0f ? effect.pace() : 1.0f;
   const int total =
@@ -1937,15 +1843,13 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
       static_cast<int>(std::lround(
           pace * static_cast<float>(ExtraDamage(level) + player.stats.damage)));
   const int damage = total / blows + (index == blows - 1 ? total % blows : 0);
-  // A boss on its way home can't be hurt, so that nobody wears it down from
-  // past its leash.
+  // Or it could be worn down from past its leash.
   for (auto& [monster_id, monster] : monsters_) {
     if ((effect.all() || monster_id == player.target) &&
         monster.motion != Motion::kDead && !monster.evading &&
         Distance(player, monster) <= effect.reach() &&
         InArc(player, monster, effect.arc())) {
-      // A boss stands its ground: a crowd's blows would shove it about, and
-      // out of its own leash.
+      // A crowd's blows would shove a boss out of its leash.
       if (!monster.boss()) {
         Push(player, monster, blow.push());
         Throw(monster, blow.lift());
@@ -1960,8 +1864,6 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
       Hurt(id, player, monster_id, monster, damage);
     }
   }
-  // And the field's units the player fights, as they're picked by the id
-  // the clients know them by, which stand their ground, as a boss does.
   if (field_ != nullptr) {
     field_->units().view<const Unit, Monster, const Side, Contest>().each(
         [&](const Unit& unit, Monster& boss, const Side& side,
@@ -1974,7 +1876,6 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
             Wound(id, player, unit.id, boss, contest, damage);
           }
         });
-    // And the towers that stand, which nobody of their own faction hurts.
     field_->units()
         .view<const Unit, Tower, const Side, Contest>(entt::exclude<Razed>)
         .each([&](const Unit& unit, Tower& tower, const Side& side,
@@ -1988,10 +1889,8 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
           }
         });
   }
-  // Players they may hurt, a duel opponent or war enemy, take blows at them or
-  // all round but aren't pushed, as keys move them. A player can outrun a blow,
-  // which checks where their client drew them, while a monster stands to swing
-  // and is hit where it is. Most blows are by players who can't hurt one.
+  // Players aren't pushed, and are hit where the client drew them. A monster
+  // stands to swing, and is hit where it is.
   if (duels_.Opponent(id) == 0 && !wars_.contains(player.guild) &&
       !Lands()[player.land].battle) {
     return;
@@ -2009,7 +1908,6 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
   }
 }
 
-// A second at a time, counted down from how long the fire lasts.
 void World::Burn(uint32_t id, Monster& monster, std::chrono::nanoseconds time) {
   if (monster.burning <= std::chrono::nanoseconds::zero()) {
     return;
@@ -2026,8 +1924,7 @@ void World::Burn(uint32_t id, Monster& monster, std::chrono::nanoseconds time) {
   }
 }
 
-// Away from the player. A push that comes while another is going on starts
-// again from where the monster is.
+// A new push starts again from where the monster is.
 void World::Push(const Player& player, Monster& monster, float metres) {
   const float distance = Distance(player, monster);
   if (metres == 0.0f || distance == 0.0f) {
@@ -2040,9 +1937,7 @@ void World::Push(const Player& player, Monster& monster, float metres) {
   monster.pushed = std::chrono::nanoseconds::zero();
 }
 
-// Like a walk: where the sea or a tree is in the way, it slides along it, or
-// stays put. Each tick goes to where the push has reached by then, eased out,
-// so that it's fast at first and slows to a stop at its whole length.
+// Eased out, fast at first and slowing to a stop at its whole length.
 bool World::Slide(Monster& monster, std::chrono::nanoseconds time) {
   if (monster.pushed >= kPushTime) {
     return false;
@@ -2058,19 +1953,15 @@ bool World::Slide(Monster& monster, std::chrono::nanoseconds time) {
   return true;
 }
 
-// As a ball thrown straight up: fast at first, slowing to the top, and back
-// down.
 void World::Throw(Monster& monster, float lift) {
   const bool flying = monster.height > 0.0f || monster.rise > 0.0f;
-  // Long enough up, or just down, nothing throws it up again, though a blow
-  // can still dash it down.
+  // Up for kMostInAir, or just down, it can be dashed down but not thrown.
   const bool spent = flying ? monster.in_air >= kMostInAir
                             : monster.steady > std::chrono::nanoseconds::zero();
   if (spent && lift >= 0.0f) {
     return;
   }
-  // Up to the lift's height off the ground, however high it is already, so
-  // that blow after blow doesn't send it ever higher.
+  // To the lift's height off the ground, or blow after blow would add up.
   if (lift > monster.height) {
     monster.rise = std::max(
         monster.rise, std::sqrt(2.0f * kGravity * (lift - monster.height)));
@@ -2081,7 +1972,6 @@ void World::Throw(Monster& monster, float lift) {
   } else {
     return;
   }
-  // Thrown, it drops the swing or the skill it was in the middle of.
   if (monster.motion == Motion::kAttack || monster.motion == Motion::kSkill) {
     monster.motion = Motion::kIdle;
   }
@@ -2094,7 +1984,6 @@ bool World::Fly(Monster& monster, std::chrono::nanoseconds time) {
     return false;
   }
   monster.in_air += time;
-  // Its time up there's over: it goes no higher.
   if (monster.in_air >= kMostInAir) {
     monster.rise = std::min(monster.rise, 0.0f);
   }
@@ -2113,7 +2002,6 @@ bool World::Fly(Monster& monster, std::chrono::nanoseconds time) {
 
 void World::Hurt(uint32_t id, Player& player, uint32_t monster_id,
                  Monster& monster, int damage) {
-  // What the blow takes is the player's threat, which the monster goes by.
   const int taken = std::min(damage, monster.health);
   monster.threat[id] += taken;
   monster.health -= taken;
@@ -2122,7 +2010,6 @@ void World::Hurt(uint32_t id, Player& player, uint32_t monster_id,
   hit.monster_id = monster_id;
   hit.amount = static_cast<uint32_t>(damage);
   if (monster.health > 0) {
-    // A boss goes into each phase its health has fallen to, in turn.
     while (monster.phase + 1 < monster.phases.size() &&
            FallenTo(monster, monster.phases[monster.phase + 1])) {
       ++monster.phase;
@@ -2132,7 +2019,6 @@ void World::Hurt(uint32_t id, Player& player, uint32_t monster_id,
   }
   monster.motion = Motion::kDead;
   monster.respawn = monster.respawn_time;
-  // A boss's adds fall with it.
   for (auto& [add_id, add] : monsters_) {
     if (add.called_by == monster_id) {
       add.health = 0;
@@ -2143,9 +2029,7 @@ void World::Hurt(uint32_t id, Player& player, uint32_t monster_id,
     Reward(id, player, monster);
     return;
   }
-  // A boss takes a crowd, so it's everyone's who took enough of its health,
-  // and not the last blow's, each with a roll of their own, and the land hears
-  // who took the most.
+  // Each helper gets a roll of their own, and the land hears who took most.
   const Player* most = nullptr;
   int taken_most = 0;
   int helped = 0;
@@ -2185,8 +2069,6 @@ void World::Hurt(uint32_t id, Player& player, uint32_t monster_id,
 
 void World::Wound(uint32_t id, Player& player, uint32_t unit, Monster& boss,
                   Contest& contest, int damage) {
-  // As on a monster, what the blow takes is the player's threat, and it's
-  // their faction's too, for its standard.
   const int taken = std::min(damage, boss.health);
   boss.threat[id] += taken;
   boss.health -= taken;
@@ -2203,8 +2085,6 @@ void World::Wound(uint32_t id, Player& player, uint32_t unit, Monster& boss,
 
 void World::Wound(uint32_t id, Player& player, uint32_t unit, Tower& tower,
                   Contest& contest, int damage) {
-  // What it takes is the player's faction's, for the tower, which starts to
-  // wait for its mending again.
   const int taken = std::min(damage, tower.health);
   tower.health -= taken;
   tower.quiet = {};
@@ -2225,8 +2105,6 @@ void World::Credit(uint32_t id, const Player& player, uint32_t unit,
 
 void World::Settle(std::chrono::nanoseconds time) {
   entt::registry& units = field_->units();
-  // Those that fell this step, which haven't yet: their standards go to the
-  // factions that took the most from them, from whoever held them.
   std::vector<entt::entity> fell;
   units.view<const Monster>(entt::exclude<Fallen>)
       .each([&](entt::entity unit, const Monster& boss) {
@@ -2286,8 +2164,6 @@ void World::Settle(std::chrono::nanoseconds time) {
       Tell(id, taken, protocol::CHANNEL_LAND);
     }
   }
-  // Those that have lain long enough: the standard's next boss rises, the
-  // faction's that holds it, or a warden again where no faction took it.
   std::vector<entt::entity> lain;
   units.view<Fallen>().each([&](entt::entity unit, Fallen& fallen) {
     fallen.lain += time;
@@ -2307,8 +2183,6 @@ void World::Settle(std::chrono::nanoseconds time) {
 
 void World::Raze() {
   entt::registry& units = field_->units();
-  // Those that fell this step, which haven't yet: each stays down, and goes
-  // to the faction that took the most from it.
   std::vector<entt::entity> fell;
   units.view<const Tower>(entt::exclude<Razed>)
       .each([&](entt::entity unit, const Tower& tower) {
@@ -2385,10 +2259,8 @@ void World::Hurt(uint32_t from, uint32_t id, Player& player, int damage) {
   if (player.invincible) {
     return;
   }
-  // A blow stops what they're making, as moving does.
   Interrupt(id, player);
-  // At war, or in Campus Martius, a blow kills, as a monster's does, but gives
-  // no experience, and nothing drops. The kill counts for the killer's side.
+  // A kill gives no experience or loot, and counts for the killer's side.
   if (from != duels_.Opponent(id)) {
     const int taken = std::min(damage, player.health);
     player.health -= taken;
@@ -2422,8 +2294,7 @@ void World::Hurt(uint32_t from, uint32_t id, Player& player, int damage) {
     }
     return;
   }
-  // Nobody dies in a duel: the blow that would leave them nothing leaves them
-  // one, and they've lost.
+  // A blow that would kill leaves one health, and the duel's lost.
   const int taken = std::min(damage, player.health - 1);
   if (taken > 0) {
     player.health -= taken;
@@ -2529,8 +2400,7 @@ uint32_t World::Give(Inventory& bag, uint32_t item, uint32_t count) {
   if (found == content_->items.by_id.end()) {
     return 0;
   }
-  // What stacks goes as one stack, and what doesn't one at a time, each with
-  // rolls and a serial of its own.
+  // What doesn't stack goes one at a time, each with its rolls and serial.
   const bool stacks = StackSize(found->second) > 1;
   const uint32_t each = stacks ? count : 1;
   uint32_t fitted = 0;
@@ -2555,11 +2425,9 @@ uint32_t World::Give(Inventory& bag, uint32_t item, uint32_t count) {
 absl::StatusOr<Inventory> World::Made(uint32_t id, const Player& player,
                                       const recipes::Recipe& recipe) {
   const recipes::ItemCount& output = recipe.output();
-  // Into a copy, so that it's all of it or none, which goes into the bag as
-  // one change, and one save.
+  // On a copy, for all of it or none.
   Inventory bag = player.inventory;
   for (const recipes::ItemCount& input : recipe.inputs()) {
-    // From the first slot on, as many as it takes, a stack at a time.
     uint32_t left = input.count();
     for (uint32_t slot = 0; slot < kBagSlots && left > 0; ++slot) {
       const items::Stack* stack = bag.At(InBag(slot));
@@ -2568,7 +2436,6 @@ absl::StatusOr<Inventory> World::Made(uint32_t id, const Player& player,
         continue;
       }
       const uint32_t taken = std::min(left, CountOf(*stack));
-      // Take refuses a stack shorter than it says, and then nothing's made.
       if (absl::Status took = bag.Take(InBag(slot), taken); !took.ok()) {
         return took;
       }
@@ -2583,7 +2450,6 @@ absl::StatusOr<Inventory> World::Made(uint32_t id, const Player& player,
                          Of(content_->items, output.item(), output.count())));
     }
   }
-  // As loot is, each one of what doesn't stack with a serial of its own.
   if (Give(bag, output.item(), output.count()) < output.count()) {
     return Refusal(absl::StatusCode::kResourceExhausted,
                    Msg("Your bag is full. Make room for $0 first.",
@@ -2593,7 +2459,6 @@ absl::StatusOr<Inventory> World::Made(uint32_t id, const Player& player,
 }
 
 void World::Make(uint32_t id, Player& player, std::chrono::nanoseconds time) {
-  // No recipe has the id 0, which is making nothing.
   const auto found = content_->recipes.find(player.crafting);
   if (found == content_->recipes.end()) {
     return;
@@ -2670,8 +2535,7 @@ absl::StatusOr<Sentence> World::Emote(uint32_t id, uint32_t emote) {
   player.emote_left = struck->second.ending() == skills::Emote::ONCE
                           ? length
                           : std::chrono::milliseconds::zero();
-  // Counted with the skills, which starts the same emote again on the
-  // clients.
+  // A new count starts the same emote again on the clients.
   ++player.casts;
   return Msg(struck->second.says(), Name(player.name));
 }
@@ -2738,7 +2602,7 @@ void World::Referee(std::chrono::nanoseconds time) {
     Tell(asked.challenger, Msg("$0 didn't answer, so there's no duel.",
                                Name(players_.at(asked.challenged).name)));
   }
-  // Losing ends a duel, so the losers are found first, and lose after.
+  // Losing erases a duel, which can't happen while going through them.
   std::vector<uint32_t> losers;
   for (const auto& [challenger, duel] : duels_.all()) {
     if (duel.state != Duels::State::kFighting) {
@@ -2765,7 +2629,7 @@ void World::Referee(std::chrono::nanoseconds time) {
 
 void World::Lose(uint32_t id) {
   const uint32_t winner = duels_.End(id);
-  // Neither can hit the other any more.
+  // Neither can hit the other now.
   players_.at(id).target_player = 0;
   players_.at(winner).target_player = 0;
   Tell(id, Msg("$0 won the duel.", Name(players_.at(winner).name)));
@@ -2774,24 +2638,19 @@ void World::Lose(uint32_t id) {
 
 void World::Act(Monster& monster, const std::vector<uint32_t>& around,
                 std::chrono::nanoseconds time, uint32_t side) {
-  // As a player's, its cooldowns run down whatever it's doing, and so does a
-  // chill.
   RunDown(monster.cooldowns, time);
   const bool chilled = monster.chilled > std::chrono::nanoseconds::zero();
   monster.chilled =
       std::max(monster.chilled - time, std::chrono::nanoseconds::zero());
   if (monster.motion == Motion::kDead) {
-    // A push the killing blow started ends with the monster, but one thrown
-    // up still comes down.
+    // One thrown up still comes down.
     monster.pushed = kPushTime;
     Fly(monster, time);
-    // An add doesn't come back. It goes with its boss.
     if (monster.called_by != 0) {
       return;
     }
     const std::chrono::nanoseconds before = monster.respawn;
     Revive(monster, time, random_);
-    // The land hears that a boss is about to come back, and that it has.
     if (monster.boss() && monster.motion != Motion::kDead) {
       Announce(monster, [](Part boss) {
         return Msg("The $0 has risen.", std::move(boss));
@@ -2810,7 +2669,6 @@ void World::Act(Monster& monster, const std::vector<uint32_t>& around,
   if (Fly(monster, time)) {
     return;
   }
-  // Chilled, it does all else at half speed.
   if (chilled) {
     time /= 2;
   }
@@ -2843,7 +2701,7 @@ void World::Act(Monster& monster, const std::vector<uint32_t>& around,
 }
 
 void World::CallAdds(uint32_t id, std::size_t phase) {
-  // A copy, as the adds coming in move the monsters, the boss too.
+  // A copy, as the adds coming in move the monsters.
   const Monster boss = monsters_.at(id);
   if (boss.motion == Motion::kDead) {
     return;
@@ -2853,7 +2711,6 @@ void World::CallAdds(uint32_t id, std::size_t phase) {
     if (kind == content_->monsters.kinds.end()) {
       continue;
     }
-    // Round the boss, evenly spaced, or where it stands, over the sea.
     for (uint32_t i = 0; i < add.count(); ++i) {
       const float angle = 2.0f * std::numbers::pi_v<float> *
                           static_cast<float>(i) /
@@ -2864,7 +2721,6 @@ void World::CallAdds(uint32_t id, std::size_t phase) {
         x = boss.x;
         z = boss.z;
       }
-      // It fights where its boss does, for whoever it sees there.
       Monster called = MonsterOf(kind->second, x, z);
       called.called_by = id;
       called.sight = boss.sight;
@@ -2923,7 +2779,7 @@ void World::Shift(Monster& monster, float dx, float dz) {
   const Player& player = found->second;
   float x = (monster.x - player.x) + dx;
   float z = (monster.z - player.z) + dz;
-  // One already swinging slides round the player and stays within its reach.
+  // One already swinging stays within its reach.
   const float away = std::hypot(x, z);
   const float most = monster.reach * kCloseIn;
   if (monster.motion == Motion::kAttack && away > most) {
@@ -2951,9 +2807,8 @@ void World::Hit(uint32_t id, Player& player, const Monster& monster, int blow) {
   if (player.invincible) {
     return;
   }
-  // As a player's blow does, it stops what they're making.
   Interrupt(id, player);
-  // What the player wears takes the blow, down to one.
+  // Armor takes some of the blow, down to one.
   Suffer(id, player, std::max(blow - player.stats.armour, 1), monster.kind);
 }
 

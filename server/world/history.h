@@ -11,24 +11,18 @@
 
 namespace nanommo {
 
-/// Where each player has been, a place per tick for the last second, kept by a
-/// World. Clients draw others a moment in the past, which lets a blow be
-/// checked against where its target was then.
+/// A place per tick, to check a blow against where its target was drawn.
 class History {
  public:
-  /// A second: more than any blow goes back.
+  /// A second, which is more than a blow goes back.
   static constexpr std::chrono::seconds kKept{1};
 
-  /// The player is at the place at the time, on the world's clock, which only
-  /// goes on. Their places from more than kKept before it go.
+  /// Times go up. Places more than kKept before it are dropped.
   void Record(uint32_t id, std::chrono::nanoseconds time, Position place);
 
-  /// Where the player was at the time, between their places on either side of
-  /// it. Before their oldest, it's that, and after their newest, that. Or
-  /// nothing, for a player it has no places of.
+  /// Between the two nearest places, or the oldest or newest one past the ends.
   std::optional<Position> At(uint32_t id, std::chrono::nanoseconds time) const;
 
-  /// Forgets a player who's left.
   void Leave(uint32_t id);
 
  private:

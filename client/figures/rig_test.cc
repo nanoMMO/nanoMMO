@@ -17,7 +17,6 @@
 #include "common/content/rig.h"
 
 namespace {
-
 nanommo::Content GamesContent() {
   return *nanommo::ReadContent(NANOMMO_CONTENT);
 }
@@ -31,7 +30,6 @@ int BoneNamed(const Model& model, std::string_view name) {
   return -1;
 }
 
-// The rig's model, with its clips, freed when it goes.
 struct Baked {
   explicit Baked(const nanommo::rig::Rig& rig)
       : model(nanommo::RigModel(nanommo::Skeleton(rig, 0))),
@@ -61,7 +59,6 @@ TEST(Rig, MakesABoneForEachJointWhereItRests) {
   ASSERT_GE(forearm, 0);
   EXPECT_EQ(model.skeleton.bones[hips].parent, -1);
   EXPECT_EQ(model.skeleton.bones[forearm].parent, arm);
-  // On the right, so x is below zero, and in metres.
   EXPECT_LT(model.skeleton.bindPose[forearm].translation.x, -0.3f);
   EXPECT_GT(model.skeleton.bindPose[forearm].translation.y, 1.3f);
   UnloadModel(model);
@@ -73,7 +70,6 @@ TEST(Rig, BakesTheIdleTheWalkTheRunAndTheDeath) {
   ASSERT_EQ(baked.count, 4);
   EXPECT_STREQ(baked.clips[0].name, "idle");
   EXPECT_STREQ(baked.clips[3].name, "death");
-  // A loop ends where it starts.
   for (const int loop : {0, 1, 2}) {
     const ModelAnimation& clip = baked.clips[loop];
     for (unsigned bone = 0; bone < clip.boneCount; ++bone) {
@@ -96,8 +92,6 @@ TEST(Rig, KeepsAFootThatsDownWhereItWasPutDown) {
     for (int frame = 1; frame < gait.keyframeCount; ++frame) {
       const Transform* before = gait.keyframePoses[frame - 1];
       const Transform* now = gait.keyframePoses[frame];
-      // The tip of the toes on the ground in both frames goes back as fast
-      // as the body goes forward, which is no speed at all on the ground.
       if (before[tip].translation.y < 0.001f &&
           now[tip].translation.y < 0.001f) {
         const float back =
@@ -105,10 +99,8 @@ TEST(Rig, KeepsAFootThatsDownWhereItWasPutDown) {
         EXPECT_NEAR(back, speed, 0.02f) << gait.name << " frame " << frame;
         ++down;
       }
-      // The ankle never goes under the ground.
       EXPECT_GT(now[ankle].translation.y, 0.05f);
     }
-    // Down for a good part of the cycle.
     EXPECT_GT(down, gait.keyframeCount / 5) << gait.name;
   }
 }
@@ -133,7 +125,6 @@ TEST(Rig, BendsTheLegsWithoutStretchingThem) {
       EXPECT_NEAR(
           Vector3Distance(pose[knee].translation, pose[ankle].translation),
           shin, 1e-4f);
-      // The shin goes where the knee's turn takes it, as the GPU draws it.
       const Vector3 drawn = Vector3Add(
           pose[knee].translation,
           Vector3RotateByQuaternion(
@@ -177,7 +168,6 @@ TEST(Rig, DiesLyingOnTheGroundNotUnderIt) {
     }
     EXPECT_GT(lowest, -0.001f) << "frame " << frame;
   }
-  // At the end, the hips are down by the ground.
   const Transform* lying = death.keyframePoses[death.keyframeCount - 1];
   EXPECT_LT(lying[BoneNamed(model, "Hips")].translation.y, 0.25f);
   UnloadModelAnimations(clips, count);
@@ -185,7 +175,6 @@ TEST(Rig, DiesLyingOnTheGroundNotUnderIt) {
 }
 
 TEST(Rig, WalksEachMonsterOnItsFeetEachDownWhereItWasPutDown) {
-  // The cat on four feet, the scorpion on eight, and the others.
   for (const auto& [name, rig] : GamesContent().monsters.rigs) {
     const Baked baked(rig);
     ASSERT_EQ(baked.count, 4) << name;
@@ -195,8 +184,6 @@ TEST(Rig, WalksEachMonsterOnItsFeetEachDownWhereItWasPutDown) {
       const ModelAnimation& motion = baked.clips[clip];
       const int frames = motion.keyframeCount - 1;
       for (std::size_t leg = 0; leg < legs.size(); ++leg) {
-        // The foot's lowest joint, the tip of its toes, its ball or its
-        // ankle, and how high it is standing.
         const nanommo::rig::Leg& foot = legs[leg];
         const int tip =
             BoneNamed(baked.model, !foot.tip().empty()    ? foot.tip()
@@ -205,9 +192,6 @@ TEST(Rig, WalksEachMonsterOnItsFeetEachDownWhereItWasPutDown) {
         const float ground =
             baked.model.skeleton.bindPose[tip].translation.y + 0.001f;
         ASSERT_GE(tip, 0);
-        // How far round its own cycle the foot is, from when it lands, as its
-        // gait says, the left hind first, then the left front, the right hind
-        // and the right front as it walks.
         const float lands = gait->lands(static_cast<int>(leg));
         const auto own = [&](int frame) {
           const float phase = static_cast<float>(frame) / frames - lands;
@@ -218,8 +202,6 @@ TEST(Rig, WalksEachMonsterOnItsFeetEachDownWhereItWasPutDown) {
           if (own(frame - 1) >= own(frame) || own(frame) >= gait->stance()) {
             continue;
           }
-          // Down in both frames, the toes go back as fast as the body goes
-          // forward.
           const Transform* before = motion.keyframePoses[frame - 1];
           const Transform* now = motion.keyframePoses[frame];
           EXPECT_LT(now[tip].translation.y, ground)
@@ -234,7 +216,6 @@ TEST(Rig, WalksEachMonsterOnItsFeetEachDownWhereItWasPutDown) {
         }
         EXPECT_GT(down, frames / 5)
             << name << " " << motion.name << " leg " << leg;
-        // And it's off the ground halfway through the rest of the cycle.
         const int swinging =
             static_cast<int>(std::lround(
                 (lands + (1.0f + gait->stance()) / 2.0f) * frames)) %
@@ -248,7 +229,6 @@ TEST(Rig, WalksEachMonsterOnItsFeetEachDownWhereItWasPutDown) {
 }
 
 TEST(Rig, BendsEachKneeTheWayItsLegSays) {
-  // A cat's knees forward and its elbows back, a scorpion's knees up and out.
   for (const auto& [name, rig] : GamesContent().monsters.rigs) {
     const Baked baked(rig);
     const Transform* rest = baked.model.skeleton.bindPose;
@@ -268,15 +248,12 @@ TEST(Rig, BendsEachKneeTheWayItsLegSays) {
           Vector3Distance(rest[knee].translation, rest[ankle].translation);
       for (int frame = 0; frame < walk.keyframeCount; ++frame) {
         const Transform* pose = walk.keyframePoses[frame];
-        // The bones keep their lengths.
         EXPECT_NEAR(
             Vector3Distance(pose[hip].translation, pose[knee].translation),
             upper, 1e-4f);
         EXPECT_NEAR(
             Vector3Distance(pose[knee].translation, pose[ankle].translation),
             lower, 1e-4f);
-        // The knee is off the line from the hip to the ankle the way the leg
-        // bends.
         const Vector3 middle =
             Vector3Lerp(pose[hip].translation, pose[ankle].translation, 0.5f);
         EXPECT_GT(Vector3DotProduct(

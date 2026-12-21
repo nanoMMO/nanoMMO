@@ -1,12 +1,9 @@
-# Tempo, Grafana's trace store, in a single process, with the traces on a
-# volume of its own, as Loki keeps the logs.
 stream_over_http_enabled: true
 
 server:
   http_listen_port: 3200
   log_level: warn
 
-# Alloy sends it the spans, in OpenTelemetry's protocol over gRPC.
 distributor:
   receivers:
     otlp:
@@ -22,8 +19,7 @@ storage:
     local:
       path: /var/tempo/blocks
 
-# Metrics made from the spans as they come, written into Prometheus: who calls
-# whom, and how often and how long each kind of span takes.
+# Metrics made from the spans go into Prometheus.
 metrics_generator:
   registry:
     external_labels:

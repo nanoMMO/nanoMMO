@@ -6,9 +6,7 @@
 
 namespace nanommo {
 
-/// How long a bot waits to log in again after `failed` failures in a row, a
-/// second doubling up to thirty, of which a random half to all, letting bots
-/// dropped together come back apart.
+/// Doubles from a second up to thirty, and takes a random half to all of it.
 std::chrono::milliseconds Backoff(int failed, std::mt19937& random);
 
 }  // namespace nanommo

@@ -24,15 +24,12 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 PO = ROOT / "client" / "assets" / "po"
 TEMPLATE = PO / "nanommo.pot"
 
-# The functions whose arguments are strings to translate: for each, by how
-# many arguments it's called with (None for any), the places, from 1, of its
-# context, its English and its plural.
+# By how many arguments a call has, the places of its context, English and plural, from 1.
 KEYWORDS = {
     "Tr": {1: (None, 1, None), 2: (1, 2, None)},
     "TrN": {3: (None, 1, 2), 4: (1, 2, 3)},
     "TrLabel": {1: (None, 1, None)},
     "N_": {1: (None, 1, None), 2: (1, 2, None)},
-    # The game's own helpers, which translate what they're given.
     "GameButton": {None: (None, 1, None)},
     "BeginPanel": {None: (None, 1, None)},
     "Line": {None: (None, 1, None)},
@@ -43,17 +40,13 @@ KEYWORDS = {
 # Those whose string is an ImGui label, of which what's before "##" shows.
 LABELS = {"TrLabel", "GameButton", "BeginPanel"}
 
-# The servers' sentences, which go to the client as messages, by their English
-# (common/protocol/messages.h), and the plurals', by their English for one and
-# for more. The offline world, which runs the servers' rules, makes them too.
+# The servers' sentences (common/protocol/messages.h), which the offline world makes too.
 SERVER_KEYWORDS = {
     "Msg": {None: (None, 1, None)},
     "MsgN": {None: (None, 1, 2)},
 }
 
-# The content's names, by the file, the field its list is in, and the context
-# each is looked up in: its kind, and its id where it has one
-# (client/i18n/names.h).
+# By file, list, and the context a name is looked up in (client/i18n/names.h).
 CONTENT = [
     ("data/items.txtpb", "items", "item", "An item's name."),
     ("data/skills.txtpb", "skills", "skill", "A skill's name."),
@@ -75,7 +68,6 @@ CONTENT = [
      "A build, a character's shape."),
 ]
 LANDS = "data/world.txtpb"
-# The emotes, whose sentences the servers send as they send those of Msg.
 EMOTES = "data/emotes.txtpb"
 
 HEADER = """\
@@ -89,13 +81,10 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\\n"
 """
 
-# An old translation is offered for a changed string, fuzzy, while they're at
-# least this alike, from 0 to 1.
+# From 0 to 1, how alike a changed string has to be for the old translation, fuzzy.
 ALIKE = 0.6
 
-# Letters a language's translations shouldn't have, by its code, with the one
-# meant: Romanian's s and t take a comma below, which old fonts drew as a
-# cedilla, and keyboards still type.
+# Romanian's s and t take a comma below, where old fonts drew a cedilla.
 MISTAKES = {"ro": {"ş": "ș", "ţ": "ț", "Ş": "Ș", "Ţ": "Ț"}}
 
 
@@ -111,8 +100,7 @@ class Entry:
         self.id = id
         self.plural = plural
         self.strings = [""] * (2 if plural is not None else 1)
-        # Translators' own comments, the sources', where it's from, and flags
-        # such as fuzzy.
+        # The translators' comments, the sources', where it's from, and flags such as fuzzy.
         self.comments = []
         self.extracted = []
         self.references = []
@@ -369,7 +357,6 @@ def from_content():
         entry.extracted = [note]
         found.append(entry)
 
-    # The kinds of monster a quest asks for so many of.
     counted = {
         field(field(quest, "kill", []), "monster")
         for key, quest in read_text_format("data/quests.txtpb")
@@ -473,8 +460,6 @@ def extract():
     return list(entries.values())
 
 
-# PO files.
-
 def quote(text):
     return '"' + (text.replace("\\", "\\\\").replace('"', '\\"')
                   .replace("\n", "\\n").replace("\t", "\\t")
@@ -520,8 +505,7 @@ def read_po(path):
     """The header, as its text and as an entry, and the other entries, as
     the file has them, obsolete ones too."""
     entries = []
-    # Each entry's comments come before it, so a new one starts empty, and
-    # the line in quotes after a keyword goes on its string: last says which.
+    # Last says which string a line in quotes goes on.
     entry = Entry(None)
     entry.strings = []
     last = None
@@ -534,8 +518,7 @@ def read_po(path):
             line = line[2:].strip()
         if not line:
             continue
-        # A comment, msgctxt or msgid after an entry's strings is the next
-        # entry's.
+        # These start the next entry after an entry's strings.
         if entry.strings and line.startswith(("#", "msgctxt ", "msgid ")):
             entries.append(entry)
             entry = Entry(None)
@@ -670,8 +653,7 @@ def languages():
     return sorted(PO.glob("*.po"))
 
 
-# Plural-Forms, read and worked out as the client does, in
-# client/i18n/translations.cc.
+# Worked out as the client does, in client/i18n/translations.cc.
 
 PLURAL_TOKEN = re.compile(r"\s*(\|\||&&|==|!=|<=|>=|[<>%?:()n]|\d+)")
 
@@ -829,8 +811,7 @@ def problems_in(path, template):
             for wrong, right in MISTAKES.get(path.stem, {}).items():
                 if wrong in text:
                     problems.append(f"{where} has {wrong}, for {right}")
-        # A plural's forms can leave out the count, as one for 1 might, but
-        # between them they say what the English says, and nothing else.
+        # One form can leave out the count, but between them they say what the English does.
         if e.plural is not None and all(e.strings) and used != english:
             problems.append(
                 f"{where} has {listed(used)}, for {listed(english)}")

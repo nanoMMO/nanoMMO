@@ -17,8 +17,6 @@ namespace nanommo {
 
 namespace {
 
-// A piece the client doesn't have as it is, or whose name is due, waiting
-// its turn.
 struct Owed {
   Remembered::Piece* piece = nullptr;
   Piece whole;
@@ -28,9 +26,7 @@ struct Owed {
   bool monster = false;
 };
 
-// Whether the unit goes whatever the budget: the player's own, what they've
-// picked, whoever's fighting them, and a monster whose skill under way could
-// land on them, so that they see it in time to step out.
+// These go whatever the budget, a monster whose skill could hit them included.
 bool InTheFight(uint32_t you, const Player& player, uint32_t id, bool monster,
                 const Serialized& unit, float distance) {
   if (monster) {
@@ -56,7 +52,6 @@ std::vector<Piece> Choose(
   whole.reserve(view.players.size() + view.monsters.size());
   std::vector<Owed> owed;
   owed.reserve(view.players.size() + view.monsters.size());
-  // The ids go in pieces of their own, kMostIds to a piece.
   std::vector<protocol::World> by_id;
   int in_last = kMostIds;
   const auto by_id_piece = [&by_id, &in_last]() -> protocol::World& {
@@ -70,12 +65,11 @@ std::vector<Piece> Choose(
   std::size_t spent = 0;
   const auto look = [&](uint32_t id, bool monster) {
     const Serialized& unit = monster ? monsters.at(id) : players.at(id);
-    // A monster's id goes above a player's, as the two count apart.
+    // Monsters' and players' ids count apart.
     Remembered::Piece& piece =
         remembered.Note(monster ? uint64_t{1} << 32 | id : id, unit.hash);
     const bool due = remembered.Due(piece);
     if (remembered.Has(piece) && !due) {
-      // The client has it as it is, so it's owed nothing.
       piece.priority = 0.0f;
       ++tally.still;
       if (monster) {
@@ -111,9 +105,8 @@ std::vector<Piece> Choose(
     look(id, true);
   }
 
-  // Unless they all fit, the most owed go first, until the budget's spent:
-  // the last of them goes over it, as Ryzom's frontend lets it, so that no
-  // piece is too big to ever go. The first `held` of owed are left.
+  // The last one goes over the budget, or a big piece would wait forever. The
+  // first `held` of owed are left.
   std::size_t owing = 0;
   for (const Owed& each : owed) {
     owing += each.size;
@@ -138,8 +131,7 @@ std::vector<Piece> Choose(
     whole.push_back(owed[i].whole);
     remembered.Sent(*owed[i].piece, owed[i].named);
   }
-  // What's held back goes by its id, and the client keeps what it has. If
-  // it has the piece as it is, only its name waits, and it's still.
+  // If the client has the piece as it is, its name alone waits.
   for (std::size_t i = 0; i < held; ++i) {
     const Owed& each = owed[i];
     const bool had = remembered.Has(*each.piece);

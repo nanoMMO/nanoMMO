@@ -16,7 +16,6 @@
 namespace nanommo {
 namespace {
 
-// The source as the GPU takes it: on a computer, as it is.
 std::optional<std::string> ForThisGpu(const char* source) {
   if (source == nullptr) {
     return std::nullopt;

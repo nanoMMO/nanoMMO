@@ -1,7 +1,4 @@
-# nanoMMO servers from a release's images on your own Linux machine, set up as
-# in "From a release" in docs/deployment.md. Players reach login on 7778, worlds
-# on 7777 and 7787, campuses on 7779 and 7789 over TCP and UDP, and browsers the
-# gateway on 8090, while MySQL, Redis and Consul stay inside.
+# Runs a release's images on your own Linux machine, as in docs/deployment.md.
 name: nanommo
 
 services:
@@ -20,8 +17,7 @@ services:
       retries: 30
     restart: unless-stopped
 
-  # The release's migrations, in an image of Flyway with db/ inside, as a
-  # machine that runs a release has no db/ folder to mount.
+  # A machine that runs a release has no db/ folder to mount.
   migrations:
     image: ${NANOMMO_IMAGES:?set it in .env}/migrations:${NANOMMO_VERSION:?set it in .env}
     environment:
@@ -52,9 +48,7 @@ services:
       retries: 30
     restart: unless-stopped
 
-  # The authority and server certificate, in a volume, signed for the address
-  # players reach this machine at, which it has to name. A rerun with another
-  # address signs a new one from the same authority.
+  # Signed for the address players use. A rerun with another address signs a new one.
   certificates:
     image: ${NANOMMO_IMAGES:?set it in .env}/certificates:${NANOMMO_VERSION:?set it in .env}
     command: ["/tls", "${NANOMMO_PUBLIC_HOST:?set it in .env}"]
@@ -85,8 +79,7 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
-  # A browser's page reaches the login server and the worlds through it, over
-  # WebSocket, at ws://<this machine>:8090.
+  # Browsers reach the servers through it, at ws://<this machine>:8090.
   gateway:
     image: ${NANOMMO_IMAGES:?set it in .env}/gateway:${NANOMMO_VERSION:?set it in .env}
     environment:
@@ -104,9 +97,7 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
-  # The storyteller is in the repository's own compose.yaml, which this file
-  # leaves out, as it downloads a model. Without it, an NPC asked for a story
-  # answers that it can't think of one right now.
+  # Without the storyteller, which downloads a model, NPCs have no stories to tell.
   server:
     image: ${NANOMMO_IMAGES:?set it in .env}/server:${NANOMMO_VERSION:?set it in .env}
     environment:
@@ -153,8 +144,7 @@ services:
     healthcheck:
       test: ["CMD", "curl", "-fso", "/dev/null", "consul:8500/v1/agent/health/service/id/Frost-7787"]
 
-  # Each world's Campus Martius, its world's server as another of its
-  # instances, which runs the battle land alone.
+  # Runs its world's battle land alone.
   campus:
     extends:
       service: server

@@ -9,7 +9,6 @@
 #include "common/protocol/nanommo.pb.h"
 
 namespace {
-
 constexpr int kMeadowsLand = 0;
 constexpr int kAshlandsLand = 1;
 constexpr int kCryptLand = 2;
@@ -46,7 +45,6 @@ TEST(Daylight, RisesInTheEastAndSetsInTheWest) {
   EXPECT_GT(noon[1], 0.85f);
   EXPECT_LT(setting[0], -0.85f);
   EXPECT_NEAR(setting[1], 0.0f, 1e-5f);
-  // Down under the land at midnight.
   EXPECT_LT(nanommo::SunAt(0.0f)[1], -0.85f);
 }
 
@@ -56,7 +54,6 @@ TEST(Daylight, KeepsTheLandsOwnLookAtNoon) {
   EXPECT_EQ(noon.sky, nanommo::LookOf(kMeadowsLand).atmosphere.sky);
   EXPECT_EQ(noon.ambient, nanommo::LookOf(kMeadowsLand).atmosphere.ambient);
   EXPECT_FLOAT_EQ(noon.stars, 0.0f);
-  // The sun's overhead, so all of its light comes through.
   EXPECT_EQ(noon.sunlight, nanommo::LookOf(kMeadowsLand).atmosphere.sunlight);
 }
 
@@ -69,7 +66,6 @@ TEST(Daylight, IsDarkerAtNightWithTheMoonUpAndTheStarsOut) {
   EXPECT_LT(Brightness(night.ambient), Brightness(noon.ambient));
   EXPECT_LT(Brightness(night.sunlight), Brightness(noon.sunlight));
   EXPECT_FLOAT_EQ(night.stars, 1.0f);
-  // The light comes down from the moon, not up from under the land.
   EXPECT_GT(night.sun[1], 0.85f);
 }
 
@@ -81,13 +77,11 @@ TEST(Daylight, GreysAndDarkensTheSkyInTheRain) {
   EXPECT_LT(Brightness(wet.sunlight), Brightness(dry.sunlight));
   EXPECT_LT(wet.fog_far, dry.fog_far);
   EXPECT_FLOAT_EQ(wet.cloudiness, 1.0f);
-  // Grey: its colours closer together than the blue sky's.
   const auto spread = [](const std::array<float, 3>& c) {
     return std::max({c[0], c[1], c[2]}) - std::min({c[0], c[1], c[2]});
   };
   EXPECT_LT(spread(wet.sky), spread(dry.sky));
 
-  // None of it, when it's gone.
   const nanommo::Atmosphere gone = nanommo::AtmosphereUnder(
       kMeadowsLand, At(0.5f, nanommo::protocol::WEATHER_RAIN, 0.0f), {});
   EXPECT_EQ(gone.sky, dry.sky);
@@ -98,7 +92,6 @@ TEST(Daylight, LightsTheSmokeRedFromBelowInAFirestorm) {
       nanommo::AtmosphereUnder(kAshlandsLand, At(0.0f), {});
   const nanommo::Atmosphere fire = nanommo::AtmosphereUnder(
       kAshlandsLand, At(0.0f, nanommo::protocol::WEATHER_FIRE, 1.0f), {});
-  // Brighter than the night, whatever the time, and red.
   EXPECT_GT(Brightness(fire.sky), Brightness(night.sky));
   EXPECT_GT(fire.sky[0], 2.0f * fire.sky[1]);
   EXPECT_FLOAT_EQ(fire.cloudiness, 1.0f);

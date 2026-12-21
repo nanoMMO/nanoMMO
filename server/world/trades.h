@@ -14,68 +14,49 @@
 
 namespace nanommo {
 
-/// The trades in one copy of a land, kept by its World with both players in it,
-/// opening when the asked player asks back and swapping offered stacks and gold
-/// once both are ready. Trusting no client, it holds offers in place, makes a
-/// ready name the latest revision and checks places still hold their offers.
+/// The trades in one copy of a land. What's offered stays in its place, and is
+/// checked again as the trade completes, as clients aren't trusted.
 class Trades {
  public:
-  /// The player asks the other to trade, in place of anyone they asked before.
-  /// If the other asked them first, the trade between them opens, and it
-  /// returns true. Neither may be trading already.
+  /// Returns whether the trade opened, as it does if the other asked first.
   bool Ask(uint32_t id, uint32_t other);
 
-  /// Who the player's trading with, by their id, or 0 for nobody.
   uint32_t With(uint32_t id) const;
 
-  /// What the player offers, and whether they're ready, while they trade.
   const protocol::TradeSide& SideOf(uint32_t id) const;
 
-  /// The revision of the player's trade, from 0 as it opens, which each change
-  /// to either offer takes to the next.
+  /// Goes up with each change to either offer.
   uint32_t RevisionOf(uint32_t id) const;
 
-  /// Whether the place is one the player offers from, which stays as it is
-  /// until the trade's over, as the trade takes what was offered from there.
+  /// Whether the player offers what's there, which has to stay.
   bool Holds(uint32_t id, const protocol::Place& place) const;
 
-  /// Replaces the player's offer with copies of whole stacks at its places and
-  /// gold they have, unreadying both sides at the trade's next revision. Or the
-  /// error says why not, in words for the player.
+  /// Offers whole stacks and gold, in place of the last offer. Both sides stop
+  /// being ready.
   absl::Status Offer(uint32_t id, const Inventory& bag, const ItemTable& items,
                      const protocol::TradeOffer& offer);
 
-  /// Whether the player's ready to trade what's offered, both ways, at the
-  /// revision they saw. Returns whether both sides are now, or the error if
-  /// they aren't trading, or are ready for offers that have changed since.
+  /// The revision is the one they saw. Returns whether both are ready now.
   absl::StatusOr<bool> Ready(uint32_t id, bool ready, uint32_t revision);
 
-  /// Once both are ready, each bag swaps its offer for the other's, all or
-  /// none, ending the trade. Places need as many of the same item with the same
-  /// rolls, with bag room and gold, or neither is ready and both get the error.
+  /// Swaps all or none. After an error neither side is ready.
   absl::Status Complete(uint32_t id, Inventory& bag, Inventory& other_bag,
                         const ItemTable& items);
 
-  /// Ends the player's trade, if they're in one, their asking, and anyone's
-  /// asking them. Returns who they were trading with, or 0.
+  /// Ends their asking too. Returns who they were trading with, or 0.
   uint32_t End(uint32_t id);
 
-  /// The players whose trade has opened, changed or ended since the last
-  /// time, which it hands over.
+  /// Hands over the players whose trade has changed since the last call.
   std::set<uint32_t> TakeNews();
 
  private:
-  /// One player's side of a trade: who with, by their id, their offer, and
-  /// the trade's revision, the same on both sides.
   struct Side {
     uint32_t with = 0;
     protocol::TradeSide offer;
     uint32_t revision = 0;
   };
 
-  /// Who each player has asked to trade, by their ids.
   std::map<uint32_t, uint32_t> asked_;
-  /// Both sides of each trade, by each player's id.
   std::map<uint32_t, Side> sides_;
   std::set<uint32_t> news_;
 };

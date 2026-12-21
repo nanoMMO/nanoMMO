@@ -24,7 +24,7 @@ class ItemPreviews {
 
   static constexpr int kPixels = 192;
 
-  /// Takes the items of content read again, and draws all previews afresh.
+  /// For content read again, which draws the previews afresh.
   void Reload(ItemTable items) {
     items_ = std::move(items);
     previews_.clear();

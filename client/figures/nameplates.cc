@@ -28,24 +28,19 @@ constexpr ImU32 kNpcName = IM_COL32(150, 230, 140, 255);
 constexpr ImU32 kEnemyName = IM_COL32(255, 80, 70, 255);
 constexpr ImU32 kGuild = IM_COL32(205, 190, 150, 255);
 constexpr float kGuildScale = 0.85f;
-// A quest's mark, over an NPC's name, in gold, and twice its size.
 constexpr ImU32 kMark = IM_COL32(255, 205, 60, 255);
 constexpr float kMarkScale = 2.0f;
-// A faction's mark, a diamond half as wide as the name is high, and a fifth
-// of its height apart from it.
+// As shares of the name's height.
 constexpr float kFactionMark = 0.5f;
 constexpr float kFactionGap = 0.2f;
 constexpr ImU32 kMonsterHealth = IM_COL32(220, 70, 60, 255);
 
 constexpr ImVec2 kBar{64.0f, 6.0f};
-// A monster's skill on its way: a thinner bar, a little under its health, and
-// the skill's name, smaller than the monster's.
 constexpr float kCastBar = 4.0f;
 constexpr float kCastGap = 3.0f;
 constexpr float kCastScale = 0.85f;
 
-// Further than this, in metres, figures fade into the fog, and their
-// nameplates would float over the hills in front of them.
+// In meters, past which figures fade into the fog.
 constexpr float kFarthest = 50.0f;
 
 void DrawShadowedText(ImDrawList* draw, float size, ImVec2 at, ImU32 color,
@@ -55,22 +50,16 @@ void DrawShadowedText(ImDrawList* draw, float size, ImVec2 at, ImU32 color,
   draw->AddText(font, size, at, color, text.c_str());
 }
 
-// The space a faction's mark takes before a name of the height, if there's
-// one.
 float MarkWidth(const std::optional<Color>& faction, float height) {
   return faction ? height * (kFactionMark + kFactionGap) : 0.0f;
 }
 
-// The mark at the left of a line of text, of the height, whose top is at.
 void DrawFactionMark(ImDrawList* draw, Color color, ImVec2 at, float height) {
   const float radius = height * kFactionMark / 2.0f;
   DrawDiamond(draw, {at.x + radius, at.y + height / 2.0f}, radius,
               IM_COL32(color.r, color.g, color.b, 255), kShadow);
 }
 
-// Yours stands out from the other players', so that you can find yourself in
-// a crowd, and an enemy's is red, as they can hurt you, as is a guardian of
-// another faction's in Campus Martius.
 ImU32 NameColor(const Figure& figure, std::string_view enemy,
                 uint32_t rival_of) {
   if (figure.monster) {
@@ -86,7 +75,6 @@ ImU32 NameColor(const Figure& figure, std::string_view enemy,
 
 }  // namespace
 
-// Over a tall monster's head, such as a boss's.
 float Above(const Figure& figure) {
   return figure.monster ? std::max(1.9f, figure.height + 0.3f) : 2.35f;
 }
@@ -99,8 +87,7 @@ std::optional<Color> FactionMark(const Figure& figure) {
 }
 
 bool HasNameplate(const Figure& figure) {
-  // A dead monster's goes at once, and a player's once the body has
-  // crumbled away, until they stand whole again.
+  // A dead monster's goes at once, and a player's once it has crumbled.
   return !figure.name.empty() &&
          !(figure.monster && figure.to == protocol::MOTION_DEAD) &&
          figure.dissolve < 1.0f;
@@ -138,7 +125,6 @@ void DrawNameplates(const std::vector<Figure>& figures, const Camera3D& camera,
       continue;
     }
     const bool named = ShowsName(figure, noticed);
-    // An NPC's quest mark shows without its name.
     if (!named && !(figure.npc && figure.mark != 0)) {
       continue;
     }
@@ -152,7 +138,6 @@ void DrawNameplates(const std::vector<Figure>& figures, const Camera3D& camera,
     const Vector2 at = GetWorldToScreen(
         {position.x, position.y + Above(figure), position.z}, camera);
     const std::optional<Color> faction = FactionMark(figure);
-    // NPCs don't fight, so they have a name and no level or health.
     if (figure.npc) {
       const ImVec2 size =
           font->CalcTextSizeA(font_size, FLT_MAX, 0.0f, figure.name.c_str());
@@ -177,8 +162,6 @@ void DrawNameplates(const std::vector<Figure>& figures, const Camera3D& camera,
       continue;
     }
 
-    // A player's health and level show in the party panel and the target's
-    // frame, which leaves a player's nameplate the name alone.
     const bool health = with.health && figure.monster;
     const ImVec2 bar_min{at.x - kBar.x / 2, at.y - kBar.y};
     const ImVec2 bar_max{at.x + kBar.x / 2, at.y};
@@ -192,8 +175,6 @@ void DrawNameplates(const std::vector<Figure>& figures, const Camera3D& camera,
       draw->AddRectFilled(bar_min, {bar_min.x + kBar.x * share, bar_max.y},
                           kMonsterHealth);
     }
-    // A monster's skill on its way goes under its health, filling as its
-    // shape does.
     if (const auto cast = telegraphs.find(figure.id);
         figure.monster && cast != telegraphs.end()) {
       const Telegraph& telegraph = cast->second;
@@ -218,10 +199,7 @@ void DrawNameplates(const std::vector<Figure>& figures, const Camera3D& camera,
         font->CalcTextSizeA(font_size, FLT_MAX, 0.0f, level.c_str()).x;
     const ImVec2 name_size =
         font->CalcTextSizeA(font_size, FLT_MAX, 0.0f, figure.name.c_str());
-    // Over the health, or where it'd be.
     float top = health ? bar_min.y - 2.0f : at.y;
-    // A player's guild goes under their name, smaller, in the angle brackets
-    // games put a guild in.
     if (with.guilds && !figure.guild.empty()) {
       const std::string guild = "<" + figure.guild + ">";
       const float guild_size = font_size * kGuildScale;

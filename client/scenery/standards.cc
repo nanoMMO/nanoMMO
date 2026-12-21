@@ -15,22 +15,17 @@ namespace nanommo {
 
 namespace {
 
-// The board's muted grey, for a standard its warden holds.
 constexpr Color kNobodys{181, 162, 151, 255};
 
-// A ring wide enough for the crowd round its boss to stand in.
 constexpr int kStones = 8;
 constexpr float kRing = 3.5f;
 constexpr Vector3 kStone{0.45f, 1.1f, 0.45f};
 constexpr Vector3 kBase{0.7f, 0.25f, 0.7f};
 constexpr float kSunk = 0.1f;
 
-// The pole stands taller than a boss, so that its cloth shows over the
-// fight, and from across the field.
 constexpr Vector3 kPole{0.16f, 7.0f, 0.16f};
 constexpr Vector3 kBar{1.7f, 0.12f, 0.12f};
 constexpr Vector3 kCloth{1.4f, 1.6f, 0.06f};
-// The bar is a little under the pole's top.
 constexpr float kBarDown = 0.25f;
 constexpr Color kWood{92, 64, 40, 255};
 
@@ -63,7 +58,6 @@ std::vector<Cube> StandardCubes(const Terrain& terrain,
       const float angle = 2.0f * std::numbers::pi_v<float> * i / kStones;
       const float x = banner.x + kRing * std::cos(angle);
       const float z = banner.z + kRing * std::sin(angle);
-      // A cube's position is its middle, so it goes up by half its height.
       const float ground = terrain.Height(x, z);
       cubes.push_back({.position = {x, ground + kBase.y / 2 - kSunk, z},
                        .size = kBase,

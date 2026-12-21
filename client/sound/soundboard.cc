@@ -15,7 +15,6 @@ constexpr float kStepVolume = 0.3f;
 constexpr float kSkillPitch = 0.04f;
 constexpr float kSkillVolume = 0.1f;
 
-// Steps sit under everything else.
 constexpr float kStepLevel = 0.6f;
 
 }  // namespace
@@ -26,7 +25,6 @@ Soundboard::Soundboard(const AudioDevice& device, const SkillTable& skills,
   for (const Ground ground : kGrounds) {
     Takes& takes = steps_[ground];
     for (int take = 0; take < kStepTakes; ++take) {
-      // A seed for each take of each ground.
       const auto seed = static_cast<uint32_t>(
           static_cast<int>(ground) * kStepTakes + take + 1);
       takes.push_back(Clip::Load(device, nanommo::Step(ground, seed), 4));
@@ -47,7 +45,7 @@ Soundboard::Soundboard(const AudioDevice& device, const SkillTable& skills,
       }
     }
   }
-  // A recording plays as loud as the sound it replaces, at its loudest.
+  // At the loudness of the sound it replaces.
   Samples made = nanommo::Departure(1);
   if (departure && Peak(*departure) > 0.0f) {
     Normalize(*departure, Peak(made));

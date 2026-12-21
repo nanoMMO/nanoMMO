@@ -11,7 +11,6 @@ namespace nanommo::android {
 
 namespace {
 
-// The activity's getIntent().
 jobject Intent(const Java& java) {
   return java.Get(Activity(), "getIntent", "()Landroid/content/Intent;");
 }

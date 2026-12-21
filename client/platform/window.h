@@ -10,7 +10,7 @@ namespace nanommo {
 
 class Window {
  public:
-  /// raylib needs a window even to draw into a texture, so tests hide theirs.
+  /// raylib needs a window even to draw into a texture, and tests hide theirs.
   enum class Visibility { kShown, kHidden };
 
   static absl::StatusOr<std::unique_ptr<Window>> Create(

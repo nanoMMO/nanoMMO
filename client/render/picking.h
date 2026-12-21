@@ -17,43 +17,30 @@
 
 namespace nanommo {
 
-/// The nearest NPC along the ray that the player, standing at you, is near
-/// enough to talk to, learn from or take a quest from, such as the one under
-/// the mouse, or nullptr if there's none.
+/// The player stands at you, and the NPC has to be near enough to talk to.
 const Figure* PickNpc(const std::vector<Figure>& figures, const Ray& ray,
                       Vector3 you);
 
-/// Whether the figure is a monster that fights for your faction, rival_of,
-/// while you're in Campus Martius, as its guardians do, which you can't hurt
-/// and it won't hurt you.
+/// On our side in Campus Martius, where rival_of is our faction.
 bool Ours(const Figure& figure, uint32_t rival_of);
 
-/// Whether the figure is another player in the guild at war with yours, by
-/// its name, or none for no war, or, while you're in Campus Martius, sworn to
-/// a faction other than yours, rival_of, which is 0 elsewhere.
+/// enemy is the guild at war with ours.
 bool Enemy(const Figure& figure, std::string_view enemy, uint32_t rival_of = 0);
 
-/// The nearest living monster along the ray, or in a duel, the opponent, by
-/// their id, or an enemy, at war or in Campus Martius, whom the player picks
-/// as they would a monster. Or nullptr, if there's none of them.
+/// An opponent in a duel or an enemy counts as a monster.
 const Figure* PickMonster(const std::vector<Figure>& figures, const Ray& ray,
                           uint32_t opponent = 0, std::string_view enemy = {},
                           uint32_t rival_of = 0);
 
-/// The nearest figure along the ray but you, of any kind, alive or not, such
-/// as the one under the mouse, whose name shows while it's there: or nullptr.
+/// Of all kinds but you, alive or not.
 const Figure* PickAnyone(const std::vector<Figure>& figures, const Ray& ray);
 
-/// Whether the figure is the one the player picked: the monster, by its id,
-/// or the player, in a duel or at war, by theirs, as each has ids of their own.
 bool Picked(const Figure& figure, uint32_t target, uint32_t target_player);
 
-/// Where the ray first meets the ground, if it does within the farthest
-/// anyone sees, such as the spot under the mouse.
+/// Within the farthest a player sees.
 std::optional<Vector3> PickGround(const Terrain& terrain, const Ray& ray);
 
-/// Where the ray meets the sea's surface, when the ground it meets first is
-/// under the water, such as the spot under the mouse to cast a line to.
+/// Where the ground under the ray is under water.
 std::optional<Vector3> PickWater(const Terrain& terrain, const Ray& ray);
 
 std::vector<Cube> GroundCubes(const protocol::World& world,

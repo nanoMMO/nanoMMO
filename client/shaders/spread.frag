@@ -1,7 +1,5 @@
 #version 330
-// Spreads a half as it doubles, over the nine of its pixels around each one,
-// so that the light fades out smoothly, where doubling alone would leave
-// blocks.
+// Blurs a half as it doubles, which alone would leave blocks.
 
 in vec2 fragTexCoord;
 uniform sampler2D texture0;

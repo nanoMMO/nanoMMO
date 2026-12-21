@@ -18,8 +18,7 @@ namespace nanommo {
 
 namespace {
 
-// In points: the sizes of the heading and of the tip, the gap between them,
-// how wide the tip's lines go, and the room kept at the screen's sides.
+// In points.
 constexpr float kHeadingSize = 19.0f;
 constexpr float kTipSize = 25.0f;
 constexpr float kGap = 6.0f;
@@ -70,7 +69,6 @@ constexpr std::array<Tip, 7> kDeath = {{
     {N_("Whatever was in your bag is still there when you come back.")},
 }};
 
-// The lines a text wraps into, as it's drawn at this size.
 std::vector<std::string_view> Wrapped(ImFont* font, float size, float width,
                                       std::string_view text) {
   std::vector<std::string_view> lines;
@@ -86,8 +84,6 @@ std::vector<std::string_view> Wrapped(ImFont* font, float size, float width,
   return lines;
 }
 
-// Text with its middle at x, over a shadow that keeps it readable on the
-// world.
 void DrawCentred(ImDrawList* draw, ImFont* font, float size, float x, float y,
                  ImU32 color, float alpha, std::string_view text) {
   const float width = font->CalcTextSizeA(size, FLT_MAX, 0.0f, text.data(),

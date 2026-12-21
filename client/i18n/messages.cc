@@ -25,9 +25,7 @@ const auto* Find(const Table& table, uint32_t id) {
 std::string Translated(const protocol::Message& message,
                        const Content* content);
 
-// The content's name, by the arg's id, in the language in use, or nothing
-// for what this client's content hasn't got, which ClientHash keeps from
-// happening.
+// std::nullopt for what this client's content lacks.
 std::optional<std::string> NameIn(const protocol::Arg& arg,
                                   const Content& content) {
   switch (arg.value_case()) {
@@ -72,7 +70,6 @@ std::optional<std::string> NameIn(const protocol::Arg& arg,
   return std::nullopt;
 }
 
-// An arg as the language in use says it.
 std::string Shown(const protocol::Arg& arg, const Content* content) {
   switch (arg.value_case()) {
     case protocol::Arg::kNumber:

@@ -20,7 +20,6 @@ namespace nanommo {
 
 namespace {
 
-// What a part multiplies by, which is one where it leaves it out.
 float Factor(float times) { return times != 0.0f ? times : 1.0f; }
 
 uint32_t Scaled(uint32_t number, float times) {
@@ -61,8 +60,6 @@ skills::Skill Designed(const skills::Part& shape, const skills::Part& element,
   effect.set_burn(Scaled(effect.burn(), damage));
   effect.set_reach(effect.reach() * reach);
   skill.set_cooldown_ms(Scaled(skill.cooldown_ms(), cooldown));
-  // The shape's fx take the element's colour, and those round the player grow
-  // with the reach.
   for (skills::Fx& fx : *skill.mutable_look()->mutable_fx()) {
     if (fx.color() != 0) {
       fx.set_color(element.color());
@@ -91,8 +88,6 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
     return by_id.status();
   }
   for (const auto& [id, skill] : *by_id) {
-    // Zero is what protobuf gives a level we leave out, so a skill whose
-    // level we forgot would be everyone's, with no error.
     if (skill.level() == 0) {
       return absl::InvalidArgumentError(
           absl::StrCat("the ", skill.name(), " has no level"));
@@ -119,14 +114,14 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
         return absl::InvalidArgumentError(
             absl::StrCat("the ", skill.name(), "'s strides go back in time"));
       }
-      // A swing's as long as the weapon's, so only the others are checked.
+      // A swing lasts as long as its weapon's, which this can't check.
       if (!skill.effect().weapon() && each.at_ms() > skill.effect().cast_ms()) {
         return absl::InvalidArgumentError(absl::StrCat(
             "the ", skill.name(), " takes a stride after it's over"));
       }
       stride = each.at_ms();
     }
-    // A swing's as long as the weapon's, so only the others are checked.
+    // A swing lasts as long as its weapon's, which this can't check.
     uint32_t last = 0;
     for (const skills::Key& key : skill.look().move().keys()) {
       if (key.at_ms() < last) {
@@ -139,7 +134,6 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
       return absl::InvalidArgumentError(absl::StrCat(
           "the ", skill.name(), "'s move runs on after it's over"));
     }
-    // A letter the client can't cut would leave the skill without it.
     for (const skills::Fx& fx : skill.look().fx()) {
       if (fx.kind() == skills::Fx::GLYPH && FindGlyph(fx.letter()) == nullptr) {
         return absl::InvalidArgumentError(
@@ -161,7 +155,6 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
           "the ", skill.name(), " goes on into a skill that isn't there"));
     }
   }
-  // Everyone has the swing, and the swings it goes on into, from the start.
   if (file.attack() != 0) {
     if (!by_id->contains(file.attack())) {
       return absl::InvalidArgumentError(
@@ -230,8 +223,6 @@ absl::StatusOr<std::map<uint32_t, skills::Emote>> ParseEmotes(
   if (!by_id.ok()) {
     return by_id.status();
   }
-  // The chat finds an emote by its name, which makes two of one name a
-  // mistake.
   std::set<std::string> names;
   for (const auto& [id, emote] : *by_id) {
     if (emote.name().empty() || !names.insert(emote.name()).second) {

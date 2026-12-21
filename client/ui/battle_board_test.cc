@@ -14,12 +14,9 @@ TEST(BattleBoard, RanksTheFactionsByTheirScore) {
   battle.set_left(600);
   using Ranking = std::vector<nanommo::Rank>;
 
-  // Before anyone's scored, all three, with none, in the order of their ids.
   EXPECT_EQ(nanommo::Ranked(battle, content.factions),
             (Ranking{{.faction = 1}, {.faction = 2}, {.faction = 3}}));
 
-  // Victoria leads on a tower and ten kills, and Concordia and Fortuna are
-  // level, in that order, though Fortuna has killed more.
   (*battle.mutable_score())[3] = 35;
   (*battle.mutable_kills())[3] = 10;
   (*battle.mutable_towers())[3] = 3;
@@ -40,11 +37,9 @@ TEST(BattleBoard, HasEachStandardWithWhoeverHoldsIt) {
   battle.set_left(600);
   using Held = std::vector<std::pair<uint32_t, uint32_t>>;
 
-  // As Campus Martius opens, its wardens hold all four.
   EXPECT_EQ(nanommo::Standards(battle, content.campus),
             (Held{{1, 0}, {2, 0}, {3, 0}, {4, 0}}));
 
-  // Fortuna's taken the Eagle, and Victoria the Boar.
   (*battle.mutable_points())[1] = 2;
   (*battle.mutable_points())[4] = 3;
   EXPECT_EQ(nanommo::Standards(battle, content.campus),

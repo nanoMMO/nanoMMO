@@ -15,16 +15,13 @@
 namespace nanommo {
 namespace {
 
-// The gateway the page was opened with, as in
-// nanommo_client.html?gateway=ws://localhost:8090, or nothing.
+// From nanommo_client.html?gateway=ws://localhost:8090.
 std::string PageGateway() {
   return emscripten_run_script_string(
       "new URLSearchParams(window.location.search).get('gateway') || ''");
 }
 
-// A page can't open a socket, but it can open a WebSocket, to the gateway,
-// which carries each one to the login server or a world, over TLS. The worlds
-// come over that one stream, as a page has no UDP either.
+// A page has WebSockets alone, which the gateway carries over TLS.
 class GatewayServers final : public Servers {
  public:
   explicit GatewayServers(std::string gateway) : gateway_(std::move(gateway)) {}
@@ -45,8 +42,6 @@ class GatewayServers final : public Servers {
   }
 
  private:
-  // The world at host and port, as the login server lists it, through the
-  // gateway.
   absl::StatusOr<std::unique_ptr<Link>> Open(const std::string& host,
                                              uint32_t port,
                                              const std::string& token) {
@@ -65,8 +60,7 @@ class GatewayServers final : public Servers {
 
 bool CanReachServers() { return !PageGateway().empty(); }
 
-// A page opened with a gateway has it in the Server row, and a page opened
-// without one plays offline from the start.
+// A page opened without a gateway plays offline from the start.
 std::optional<ServerRow> FirstServerRow(const std::optional<std::string>&,
                                         const std::string&) {
   std::string gateway = PageGateway();
@@ -77,8 +71,7 @@ std::optional<ServerRow> FirstServerRow(const std::optional<std::string>&,
                    .hint = "ws://localhost:8090"};
 }
 
-// The browser checks the gateway's certificate with the authorities it
-// trusts, and the gateway checks the servers' with ours.
+// The browser checks the gateway's certificate, and the gateway the servers'.
 absl::StatusOr<ServerAuthority> LearnServerAuthority(const std::string&) {
   return absl::UnimplementedError("a page trusts the browser's authorities");
 }
@@ -91,9 +84,7 @@ std::optional<SavedAuthority> TrustedFor(const std::string&) {
   return std::nullopt;
 }
 
-// A ws:// gateway gets the password readable by the network in between, where
-// wss:// keeps it private. localhost or 127.0.0.1 keeps it on this machine,
-// unless a name and an @ come before, which would send the page elsewhere.
+// A name and an @ before localhost would send the page elsewhere.
 std::string ServerNote(const std::string& address) {
   constexpr std::string_view kPlain = "ws://";
   if (!address.starts_with(kPlain)) {
@@ -107,8 +98,6 @@ std::string ServerNote(const std::string& address) {
   return here ? "" : Tr("ws:// carries the password as plain text.");
 }
 
-// The Server row has the gateway's address, which the page opens its
-// WebSockets to.
 absl::StatusOr<std::unique_ptr<Servers>> Servers::Create(
     const std::string& address, bool) {
   if (!address.starts_with("ws://") && !address.starts_with("wss://")) {

@@ -15,8 +15,7 @@ namespace nanommo::android {
 
 namespace {
 
-// Android's own, KeyCharacterMap.VIRTUAL_KEYBOARD and
-// KeyCharacterMap.COMBINING_ACCENT.
+// KeyCharacterMap.VIRTUAL_KEYBOARD and KeyCharacterMap.COMBINING_ACCENT.
 constexpr jint kVirtualKeyboard = -1;
 constexpr jint kCombiningAccent = INT32_MIN;
 
@@ -27,9 +26,7 @@ bool back = false;
 // raylib's handler, which ours stands in front of.
 int32_t (*raylibs)(android_app*, AInputEvent*) = nullptr;
 
-// The character a key types with the modifiers held, or 0 for none. The NDK
-// leaves this to Java's KeyCharacterMap, asked with the keyboard's own map,
-// then the one all Androids have.
+// Or 0 for none. The NDK leaves this to Java's KeyCharacterMap.
 char32_t Character(int32_t device, int32_t key, int32_t meta) {
   const Java java;
   const jclass maps = java->FindClass("android/view/KeyCharacterMap");
@@ -44,7 +41,7 @@ char32_t Character(int32_t device, int32_t key, int32_t meta) {
   }
   const jint character =
       java->CallIntMethod(map, java.Method(map, "get", "(II)I"), key, meta);
-  // An accent that waits for its letter isn't a character yet.
+  // An accent waits for its letter.
   if (java.Threw() || (character & kCombiningAccent) != 0) {
     return 0;
   }
@@ -53,8 +50,7 @@ char32_t Character(int32_t device, int32_t key, int32_t meta) {
 
 int32_t OnInput(android_app* app, AInputEvent* event) {
   if (AInputEvent_getType(event) != AINPUT_EVENT_TYPE_KEY) {
-    // Android cancels the fingers it takes for a gesture of its own, which
-    // raylib counts as their lifting.
+    // raylib counts a finger Android takes for a gesture as lifting.
     cancelled = cancelled ||
                 (AInputEvent_getType(event) == AINPUT_EVENT_TYPE_MOTION &&
                  (AMotionEvent_getAction(event) & AMOTION_EVENT_ACTION_MASK) ==
@@ -97,7 +93,7 @@ int32_t OnInput(android_app* app, AInputEvent* event) {
   return 1;
 }
 
-// The activity's getSystemService(Context.INPUT_METHOD_SERVICE).
+// getSystemService(Context.INPUT_METHOD_SERVICE)
 jobject Keyboards(const Java& java) {
   return java->CallObjectMethod(
       Activity(),
@@ -106,7 +102,7 @@ jobject Keyboards(const Java& java) {
       java->NewStringUTF("input_method"));
 }
 
-// Puts our handler in front of raylib's, which the window set as it opened.
+// raylib's is set as the window opens.
 void Listen() {
   if (raylibs == nullptr) {
     raylibs = App()->onInputEvent;
@@ -116,9 +112,7 @@ void Listen() {
 
 }  // namespace
 
-// ANativeActivity_showSoftInput asks on the content view, which Android turns
-// down, as the focused view is the window's top one. InputMethodManager is
-// asked with that view instead.
+// ANativeActivity_showSoftInput asks on a view that isn't the focused one.
 void ShowKeyboard() {
   const Java java;
   const jobject manager = Keyboards(java);

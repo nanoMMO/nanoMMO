@@ -12,75 +12,55 @@
 
 namespace nanommo {
 
-/// How loud each of the weather's sounds and the time of day's should be,
-/// from nothing to full.
+/// How loud each sound should be, from 0 to 1.
 struct Hearing {
-  /// Drops on the ground and the leaves, and more of them, harder, in a
-  /// storm.
   float rain = 0.0f;
   float downpour = 0.0f;
-  /// Drops on the sea, when we're by it.
+  /// On the sea, when we're by it.
   float water = 0.0f;
   float wind = 0.0f;
-  /// Fire falling: crackling, and hissing where it lands.
   float fire = 0.0f;
-  /// The lava, bubbling.
   float lava = 0.0f;
   float crickets = 0.0f;
   float birds = 0.0f;
   float owls = 0.0f;
-  /// Water dripping in the Crypt, off the stone.
+  /// Off the Crypt's stone.
   float drips = 0.0f;
 };
 
-/// What a land sounds like under its sky, such as the Meadows' rain and birds
-/// or the Ashlands' lava. By the sea the rain falls on water, and with the
-/// weather off the sound follows the time of day alone.
+/// With the weather off, the sound follows the time of day alone.
 Hearing HearingOf(int land, const protocol::Sky& sky, bool by_water,
                   bool weather);
 
-/// The weather and the time of day, as sound: a few loops made as the game
-/// starts, that play all the time, each as loud as it should be now, and
-/// birds, owls, drips and thunder now and then, made as they come.
+/// The weather and the time of day, as loops with birds, owls and thunder.
 class Ambience {
  public:
   explicit Ambience(uint32_t seed);
 
-  /// Rain recorded from the real thing, in place of the rain made from
-  /// numbers, its two channels as long as each other. It loops, its end
-  /// fading into its start, and plays as loud as the one it replaces.
+  /// A recording in place of the sound made from numbers, as loud as it.
   void UseRain(Samples left, Samples right);
 
-  /// Fire recorded crackling, in place of the fire made from numbers, the
-  /// same way.
   void UseFire(Samples left, Samples right);
 
-  /// A gust of wind recorded, which blows now and then over the wind made
-  /// from numbers, more often the windier it is.
+  /// Blows now and then, more often the windier it is.
   void UseGust(const Samples& left, const Samples& right);
 
-  /// Adds the next of the sound into the two channels, as many samples as
-  /// they have, while each loop glides to how loud the hearing says.
+  /// Adds into the channels, as each loop glides to the loudness in hearing.
   void Fill(std::span<float> left, std::span<float> right,
             const Hearing& hearing);
 
-  /// The thunder of a bolt this many metres away, from that side, from -1
-  /// for the left to 1 for the right. It comes as long after the flash as
-  /// sound takes to come that far.
+  /// The pan goes from -1, the left, to 1, the right.
   void Thunder(float metres, float pan);
 
  private:
   enum Bed { kRain, kDownpour, kWater, kWind, kFire, kLava, kCrickets, kBeds };
 
-  /// Each loop goes round at its own length, so a long recording and a
-  /// short one made from numbers can play side by side.
   struct Loop {
     Samples left;
     Samples right;
     float level = 0.0f;
   };
 
-  /// A sound that plays once, after a wait, from one side.
   struct Voice {
     Samples samples;
     std::size_t at = 0;
@@ -91,9 +71,7 @@ class Ambience {
 
   void Call(const Samples& samples, float gain, float pan, float wait = 0.0f);
 
-  /// Makes a recording into a loop to play in place of the bed: its end
-  /// folded into its start, and as loud as the bed. False if there's
-  /// nothing in it.
+  /// False for an empty recording.
   bool Recorded(Bed bed, Samples& left, Samples& right) const;
 
   Noise noise_;
@@ -108,7 +86,6 @@ class Ambience {
   uint32_t takes_ = 0;
 };
 
-/// A bolt's thunder: a crack when it's near, then a long low roll.
 Samples ThunderSound(float metres, uint32_t seed);
 
 }  // namespace nanommo

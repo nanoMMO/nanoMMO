@@ -30,9 +30,6 @@ TEST(GuildRules, AcceptsGoodNamesOnly) {
 }
 
 namespace {
-
-// Three characters of one account in a world of the test's own, so the
-// guilds' names are free, and one in another world.
 class GuildsTest : public ::testing::Test {
  protected:
   void SetUp() override {
@@ -62,15 +59,12 @@ class GuildsTest : public ::testing::Test {
     dave_ = *dave;
   }
 
-  // The accounts take their characters, and those their memberships, but a
-  // guild stays until it's deleted.
   void TearDown() override {
     if (redis_) {
       for (const uint32_t id : {alice_, bob_, carol_, dave_}) {
         EXPECT_TRUE(
             redis_->Command({"DEL", absl::StrCat("guild_invite:", id)}).ok());
       }
-      // And the asks to war between its guilds that nobody answered.
       const absl::StatusOr<std::vector<std::vector<std::string>>> asks =
           redis_->Pipeline({{"KEYS", absl::StrCat("war_ask:", world_, ":*")}});
       ASSERT_TRUE(asks.ok()) << asks.status();
@@ -89,7 +83,6 @@ class GuildsTest : public ::testing::Test {
     }
   }
 
-  // Alice's Iron Wolves, with bob in it, at war with dave's Stone Bears.
   absl::StatusOr<nanommo::War> AtWar(nanommo::Guilds& guilds) {
     for (const absl::Status& done :
          {guilds.Create(world_, alice_, "Iron Wolves").status(),
@@ -103,7 +96,6 @@ class GuildsTest : public ::testing::Test {
     return guilds.AskToWar(world_, dave_, "Iron Wolves");
   }
 
-  // Its time is up.
   absl::Status End(const nanommo::War& war) {
     return database_
         ->Run(
@@ -159,7 +151,6 @@ TEST_F(GuildsTest, ACharacterFoundsOneGuildAtMost) {
 
   EXPECT_TRUE(absl::IsAlreadyExists(
       guilds.Create(world_, alice_, "Stone Bears").status()));
-  // The refused guild went with its leader, so its name is still free.
   EXPECT_TRUE(guilds.Create(world_, bob_, "Stone Bears").ok());
 }
 
@@ -224,7 +215,6 @@ TEST_F(GuildsTest, TheLeaderLeavingHandsTheGuildOn) {
 
   const absl::StatusOr<nanommo::Left> left = guilds.Leave(alice_);
   ASSERT_TRUE(left.ok()) << left.status();
-  // Bob joined before dave.
   EXPECT_EQ(left->successor, bob_);
   EXPECT_FALSE(left->ended);
   EXPECT_TRUE(absl::IsNotFound(guilds.Of(alice_).status()));
@@ -240,7 +230,6 @@ TEST_F(GuildsTest, TheLastOutEndsTheGuild) {
   ASSERT_TRUE(left.ok()) << left.status();
   EXPECT_TRUE(left->ended);
   EXPECT_TRUE(absl::IsNotFound(guilds.Leave(alice_).status()));
-  // So its name is free again.
   EXPECT_TRUE(guilds.Create(world_, bob_, "Iron Wolves").ok());
 }
 
@@ -289,7 +278,6 @@ TEST_F(GuildsTest, OnlyTheLeaderChangesRanks) {
   ASSERT_TRUE(promoted.ok()) << promoted.status();
   EXPECT_EQ(promoted->player_name, name_ + "b");
   EXPECT_EQ(guilds.Of(bob_)->rank, nanommo::protocol::RANK_OFFICER);
-  // An officer asks people in, and changes nobody's rank.
   EXPECT_TRUE(absl::IsPermissionDenied(
       guilds.SetRank(bob_, dave_, nanommo::protocol::RANK_OFFICER).status()));
   EXPECT_TRUE(absl::IsNotFound(
@@ -322,9 +310,6 @@ TEST_F(GuildsTest, RanksSayWhoRemovesWhom) {
   EXPECT_TRUE(guilds.Kick(alice_, bob_).ok());
 }
 
-// A kick and a leave at once, on two connections, as two instances of the
-// world would: the guild's row makes one wait for the other, and neither
-// deadlocks.
 TEST_F(GuildsTest, AKickAndALeaveAtOnceGoOneAfterTheOther) {
   nanommo::Guilds guilds(*database_, *redis_);
   ASSERT_TRUE(guilds.Create(world_, alice_, "Iron Wolves").ok());
@@ -342,7 +327,6 @@ TEST_F(GuildsTest, AKickAndALeaveAtOnceGoOneAfterTheOther) {
   kicking.join();
   leaving.join();
 
-  // Whichever went second found bob gone.
   EXPECT_NE(kicked.ok(), left.ok()) << kicked << " " << left;
   EXPECT_TRUE(absl::IsNotFound(kicked.ok() ? left : kicked));
   EXPECT_TRUE(absl::IsNotFound(guilds.Of(bob_).status()));
@@ -367,7 +351,6 @@ TEST_F(GuildsTest, AGuildAsksAnotherToWarAndAskingBackIsAYes) {
   ASSERT_TRUE(guilds.Create(world_, alice_, "Iron Wolves").ok());
   ASSERT_TRUE(guilds.Create(world_, dave_, "Stone Bears").ok());
 
-  // By its name, whatever its case, and once until it's answered.
   const absl::StatusOr<nanommo::War> asked =
       guilds.AskToWar(world_, alice_, "stone bears");
   ASSERT_TRUE(asked.ok()) << asked.status();
@@ -378,7 +361,6 @@ TEST_F(GuildsTest, AGuildAsksAnotherToWarAndAskingBackIsAYes) {
             "You've asked Stone Bears already.");
   EXPECT_TRUE(guilds.Wars(world_)->empty());
 
-  // Stone Bears' leader asks back, and the war starts, for half an hour.
   const absl::StatusOr<nanommo::War> war =
       guilds.AskToWar(world_, dave_, "Iron Wolves");
   ASSERT_TRUE(war.ok()) << war.status();
@@ -443,7 +425,6 @@ TEST_F(GuildsTest, AGuildIsInOneWarAtATimeUntilItsTimeIsUp) {
   EXPECT_EQ(guilds.AskToWar(world_, alice_, "Ash Hounds").status().message(),
             "Your guild is at war already.");
 
-  // Once its time is up, it's over, and either can go to war again.
   ASSERT_TRUE(database_
                   ->Run("UPDATE guild_wars SET ends_at = NOW() - INTERVAL 1 "
                         "SECOND WHERE id = ?",
@@ -453,9 +434,6 @@ TEST_F(GuildsTest, AGuildIsInOneWarAtATimeUntilItsTimeIsUp) {
   EXPECT_TRUE(guilds.AskToWar(world_, bob_, "Iron Wolves").ok());
 }
 
-// Each guild asked the other, as two instances could at once, and each
-// leader says yes, at once, on two connections: both guilds' rows go in one
-// order, so one waits for the other, and finds them at war.
 TEST_F(GuildsTest, TwoYesesAtOnceStartOneWar) {
   nanommo::Guilds guilds(*database_, *redis_);
   const absl::StatusOr<nanommo::Membership> wolves =
@@ -495,9 +473,6 @@ TEST_F(GuildsTest, TwoYesesAtOnceStartOneWar) {
   EXPECT_EQ(guilds.Wars(world_)->size(), 1u);
 }
 
-// While its guild is at war, a member can't leave it, nor go with their
-// character, so that a losing side can't dodge the war. Once it's over,
-// they can.
 TEST_F(GuildsTest, NobodyLeavesAGuildAtWarUntilItsOver) {
   nanommo::Guilds guilds(*database_, *redis_);
   const absl::StatusOr<nanommo::War> war = AtWar(guilds);
@@ -518,8 +493,6 @@ TEST_F(GuildsTest, NobodyLeavesAGuildAtWarUntilItsOver) {
   EXPECT_TRUE(characters.Delete(account_, alice_).ok());
 }
 
-// Nor can anyone be removed from it, or the guild be disbanded, which would
-// take the war, and its kills, with it.
 TEST_F(GuildsTest, NobodysRemovedFromAGuildAtWarNorIsItDisbanded) {
   nanommo::Guilds guilds(*database_, *redis_);
   const absl::StatusOr<nanommo::War> war = AtWar(guilds);

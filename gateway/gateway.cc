@@ -35,17 +35,15 @@ namespace {
 
 using asio::ip::tcp;
 
-// An opening handshake is a few hundred bytes; one this long is something else.
 constexpr std::size_t kMaxRequest = 8 * 1024;
 
-// A page that's silent this long has gone: the client sends its keys each
-// tick in a world, and a login waits a moment for its answer.
+// The client sends its keys each tick, and a page this quiet has gone.
 constexpr std::chrono::seconds kIdle(60);
 
 // What's waiting to go to a page that reads too slowly, before it's dropped.
 constexpr std::size_t kMaxQueued = 4 * 1024 * 1024;
 
-// RFC 6455's close codes: done, gone away, and the protocol broken.
+// RFC 6455's close codes.
 constexpr uint16_t kNormal = 1000;
 constexpr uint16_t kGoingAway = 1001;
 constexpr uint16_t kProtocolError = 1002;
@@ -69,8 +67,6 @@ int HttpStatus(const absl::Status& status) {
   }
 }
 
-// One page's connection: its handshake, then its messages to the server it
-// asked for, and that server's bytes back, until either side goes.
 class Session : public std::enable_shared_from_this<Session> {
  public:
   Session(tcp::socket page, asio::ssl::context& tls, const Route& route)
@@ -98,7 +94,6 @@ class Session : public std::enable_shared_from_this<Session> {
             return;
           }
           const std::string head = request_.substr(0, size);
-          // Anything after the handshake is the page's first frames.
           decoder_.Append(std::string_view(request_).substr(size));
           request_.clear();
           absl::StatusOr<Handshake> handshake = ParseHandshake(head);
@@ -117,7 +112,7 @@ class Session : public std::enable_shared_from_this<Session> {
   }
 
   void Connect(const Upstream& upstream, const std::string& key) {
-    // IPv4, which the servers listen on, as LogIn looks up.
+    // The servers listen on IPv4.
     resolver_.async_resolve(
         tcp::v4(), upstream.host, std::to_string(upstream.port),
         [this, self = shared_from_this(), upstream, key](
@@ -167,15 +162,12 @@ class Session : public std::enable_shared_from_this<Session> {
           std::cout << "nanommo gateway: " << peer_ << " opened " << path_
                     << ", to " << upstream.host << ":" << upstream.port
                     << std::endl;
-          // The page's first frames may have come with its handshake.
           Relay();
           ReadPage();
           ReadUpstream();
         });
   }
 
-  // An HTTP answer instead of the switch to WebSocket, then the connection
-  // closes.
   void TurnDown(const absl::Status& why) {
     std::cerr << "nanommo gateway: turned " << peer_ << " down: " << why
               << "\n";
@@ -199,8 +191,7 @@ class Session : public std::enable_shared_from_this<Session> {
                           });
   }
 
-  // Hands the page's messages on to the server, and answers its pings. False
-  // once the page or the protocol has ended the connection.
+  // Returns false once the page or the protocol has ended the connection.
   bool Relay() {
     while (std::optional<Message> message = decoder_.Next()) {
       switch (message->opcode) {
@@ -237,15 +228,12 @@ class Session : public std::enable_shared_from_this<Session> {
         [this, self = shared_from_this()](std::error_code error,
                                           std::size_t size) {
           if (error) {
-            // The server went, so the page goes too.
             closing_ = true;
             why_ = "the server closed it";
             ToPage(ServerFrame(Opcode::kClose,
                                CloseBody(kGoingAway, "the server closed")));
             return;
           }
-          // The server's bytes as they come, which the page puts back
-          // together into the game's messages, as it would from TCP.
           ToPage(ServerFrame(Opcode::kBinary, {upstream_buffer_.data(), size}));
           ReadUpstream();
         });
@@ -318,8 +306,7 @@ class Session : public std::enable_shared_from_this<Session> {
     });
   }
 
-  // Closes both sides, and says why, for a page that got as far as the
-  // server; a page turned down was said already.
+  // Says why, unless the page was turned down, which has been said.
   void Close(std::string_view why) {
     if (closed_) {
       return;

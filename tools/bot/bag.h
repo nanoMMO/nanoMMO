@@ -8,9 +8,7 @@
 
 namespace nanommo {
 
-/// What a bot does with its bag, if anything: drinks something that heals,
-/// once it's down to half its health and can drink again, or else wears
-/// something that's worn in a slot it has free.
+/// Drinks at half health or less, or else wears what goes in a free slot.
 std::optional<protocol::ItemAction> Tend(const ItemTable& items,
                                          const protocol::Inventory& bag,
                                          int health, int max_health,

@@ -21,18 +21,15 @@ namespace nanommo {
 
 namespace {
 
-// What falls, each in a box around the camera that it fills, from its top
-// down to the ground. Each one lands somewhere new each time round, and
-// starts again at the top.
 struct Fall {
   int count;
-  /// In metres across.
+  /// In meters across.
   float box;
-  /// In metres from the ground up.
+  /// In meters from the ground up.
   float height;
-  /// In metres a second.
+  /// In m/s.
   float speed;
-  /// How far a flake sways from side to side as it falls, in metres.
+  /// In meters from side to side.
   float sway;
   uint32_t salt;
 };
@@ -62,22 +59,21 @@ constexpr Fall kAsh = {.count = 1700,
                        .sway = 0.5f,
                        .salt = 41};
 
-// In metres in front of the camera: the middle of what falls and glows.
+// In meters in front of the camera.
 constexpr float kAhead = 12.0f;
 
-// Up from here, rain falls as snow, where the ground is white too.
+// In meters, above which rain falls as snow.
 constexpr float kSnowLine = 19.0f;
-// A drop's splash, or an ember's sparks, last this long, in seconds.
+// In seconds.
 constexpr float kSplash = 0.3f;
 constexpr float kSparks = 0.45f;
 
-// What glows, a few to each cell of the ground around the camera.
 struct Swarm {
-  /// In metres along a side.
+  /// In meters along a side.
   float cell;
-  /// How far out from the camera, in metres.
+  /// In meters.
   float reach;
-  /// Of the cells, the share that have one, at the most.
+  /// The share of the cells that have one, at the most.
   float density;
   uint32_t salt;
 };
@@ -105,31 +101,24 @@ uint32_t Hash(uint32_t a, uint32_t b) {
   return Hash(a ^ Hash(b + 0x9E3779B9u));
 }
 
-// From 0 to 1.
 float Unit(uint32_t h) {
   return static_cast<float>(h >> 8) * (1.0f / 16777216.0f);
 }
 
 float Wrap(float v, float size) { return v - size * std::floor(v / size); }
 
-// The world's x or z, moved by whole boxes into the box around the middle.
 float InBox(float world, float middle, float box) {
   const float low = middle - box / 2.0f;
   return low + Wrap(world - low, box);
 }
 
-// Where one of what falls is now, and where it landed the last time round,
-// how long ago.
 struct Spot {
   Vector3 at;
   Vector3 landed;
   float since;
-  /// Where it lands this time round.
   Vector3 lands;
 };
 
-// The wind as it gusts at a place, stronger and weaker in waves that blow
-// through along it, and swinging a little either way, from the clock alone.
 Vector2 Gust(Vector2 wind, float clock, Vector3 at) {
   const float speed = Vector2Length(wind);
   if (speed < 0.01f) {
@@ -172,21 +161,19 @@ Spot Falling(const Fall& fall, int i, float clock, Vector3 middle, Vector2 wind,
           .lands = lands};
 }
 
-// A corner of a triangle, in a colour, glowing as bright as that.
+// The glow goes in the texture's u.
 void Corner(Vector3 at, Color color, float glow) {
   rlColor4ub(color.r, color.g, color.b, color.a);
   rlTexCoord2f(glow, 0.0f);
   rlVertex3f(at.x, at.y, at.z);
 }
 
-// A quad's four corners, in one colour, as two triangles.
 void Quad(const std::array<Vector3, 4>& corners, Color color, float glow) {
   for (const int i : {0, 1, 2, 0, 2, 3}) {
     Corner(corners[i], color, glow);
   }
 }
 
-// From the tail to the head, as wide as that, turned to face the eye.
 void Streak(Vector3 head, Vector3 tail, float width, Vector3 eye,
             Color head_color, Color tail_color, float glow) {
   const Vector3 along = Vector3Subtract(head, tail);
@@ -205,9 +192,7 @@ void Streak(Vector3 head, Vector3 tail, float width, Vector3 eye,
   Corner(d, tail_color, glow * 0.6f);
 }
 
-// From nothing within a metre and a half of the eye to all of it from four
-// metres on: what falls past the lens fades away, rather than cross the
-// picture as a bar.
+// What falls past the lens fades away between 4 and 1.5 m.
 float AwayFromTheEye(Vector3 at, Vector3 eye) {
   return std::clamp((Vector3Distance(at, eye) - 1.5f) / 2.5f, 0.0f, 1.0f);
 }
@@ -217,9 +202,6 @@ Color Faded(Color color, float by) {
   return color;
 }
 
-// A round glow facing the eye: full in the middle, and nothing at its edge,
-// as a firefly's light is, rather than a square of it. One that's nearly at
-// the eye fades away, rather than fill the picture.
 void Glow(Vector3 at, float radius, Vector3 eye, Vector3 right, Vector3 up,
           Color color, float glow) {
   const float near =
@@ -243,7 +225,6 @@ void Glow(Vector3 at, float radius, Vector3 eye, Vector3 right, Vector3 up,
   }
 }
 
-// A square facing the eye, with its sides along the camera's right and up.
 void Facing(Vector3 at, float half, Vector3 right, Vector3 up, Color color,
             float glow) {
   const Vector3 r = Vector3Scale(right, half);
@@ -254,7 +235,6 @@ void Facing(Vector3 at, float half, Vector3 right, Vector3 up, Color color,
        color, glow);
 }
 
-// A ring lying on the ground or the water, from inner to outer.
 void Ring(Vector3 at, float inner, float outer, Color color,
           float glow = 1.0f) {
   constexpr int kSides = 7;
@@ -282,7 +262,6 @@ void SetFloat(Shader shader, const char* name, float value) {
                  SHADER_UNIFORM_FLOAT);
 }
 
-// Rain and a storm both fall as drops.
 bool FallAlike(protocol::Weather a, protocol::Weather b) {
   const auto wet = [](protocol::Weather w) {
     return w == protocol::WEATHER_RAIN || w == protocol::WEATHER_STORM;
@@ -307,8 +286,6 @@ void SkyBlend::Update(float seconds, const protocol::Sky& sent) {
     wind_x_ = sent.wind_x();
     wind_z_ = sent.wind_z();
   } else if (sent.weather() != to_) {
-    // Whichever of the two shows the more now is the one that goes, from as
-    // much of it as is shown, and a new turn starts towards the sent one.
     const float left = from_strength_ * (1.0f - turned_);
     const float reached = to_strength_ * turned_;
     if (reached >= left) {
@@ -341,8 +318,6 @@ void SkyBlend::Update(float seconds, const protocol::Sky& sent) {
   falling_ = coming_;
   if (from_ == protocol::WEATHER_CLEAR || to_ == protocol::WEATHER_CLEAR ||
       FallAlike(from_, to_)) {
-    // Out of a clear sky, into one, or from rain into a storm, it crosses all
-    // the way.
     falling_.set_weather(to_ == protocol::WEATHER_CLEAR ? from_ : to_);
     falling_.set_strength(
         std::min(1.0f, going_.strength() + coming_.strength()));
@@ -417,8 +392,6 @@ void Weather::Update(float seconds, const protocol::Sky& sky, bool on,
   if (next_bolt_ > 0.0f) {
     return;
   }
-  // Somewhere off in the storm, most often ahead of us, where we'd see it,
-  // from the clouds to the ground, in a jagged line with a fork off it.
   const uint32_t h = Hash(seed_, ++bolts_struck_);
   const Vector3 ahead = Vector3Subtract(camera.target, camera.position);
   const float wide = Unit(Hash(h, 3)) < 0.7f ? 0.7f : 2.4f;
@@ -449,7 +422,6 @@ void Weather::Update(float seconds, const protocol::Sky& sky, bool on,
   strike_.at = clock_;
   strike_.near = 1.0f - 0.5f * (away - 110.0f) / 230.0f;
   bolts_.push_back({.at = {x, ground, z}});
-  // The stronger the storm, the more often.
   next_bolt_ = (5.0f + 11.0f * Unit(Hash(h, 2))) / (0.5f + sky.strength());
 }
 
@@ -458,7 +430,6 @@ float Weather::StrikeLight() const {
   if (since < 0.0f || since > 0.45f) {
     return 0.0f;
   }
-  // It flickers: on, nearly off, on again, then fades.
   if (since < 0.07f) {
     return 1.0f;
   }
@@ -491,8 +462,6 @@ void Weather::Draw(const Camera3D& camera, const Atmosphere& atmosphere) const {
   BeginShaderMode(shader_);
   BeginBlendMode(BLEND_ALPHA);
   SetFloat(shader_, "added", 0.0f);
-  // What falls fills a box a little in front of the camera, where we'd see
-  // it, however far off it looks, and what glows is round there too.
   const Vector3 ahead = Vector3Subtract(camera.target, camera.position);
   const Vector3 level = Vector3Normalize({ahead.x, 0.0f, ahead.z});
   const Vector3 middle =
@@ -513,7 +482,6 @@ void Weather::Draw(const Camera3D& camera, const Atmosphere& atmosphere) const {
   }
   DrawSpray(camera, true);
   rlEnd();
-  // The lightning's seen through the fog and the rain, however far off.
   rlDrawRenderBatchActive();
   SetFloat(shader_, "fogNear", 1e5f);
   SetFloat(shader_, "fogFar", 2e5f);
@@ -537,7 +505,6 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
   const Vector3 right =
       Vector3Normalize(Vector3CrossProduct(forward, camera.up));
   const Vector3 up = Vector3CrossProduct(right, forward);
-  // Lit as much as the sky and the land around it are.
   std::array<float, 3> lit;
   for (int c = 0; c < 3; ++c) {
     lit[c] = 0.5f * atmosphere.sky[c] +
@@ -564,8 +531,6 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
       const Color seen = Faded(drop, AwayFromTheEye(spot.at, camera.position));
       Streak(spot.at, tail, 0.03f, camera.position, seen,
              {seen.r, seen.g, seen.b, 0}, 1.0f);
-      // Where it landed a moment ago, a ring that spreads and fades, wider on
-      // the water.
       if (spot.since < kSplash && spot.landed.y <= kSnowLine) {
         const float t = spot.since / kSplash;
         const bool water = spot.landed.y <= Terrain::kSeaLevel + 0.001f;
@@ -597,7 +562,6 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
     for (int i = 0; i < flakes; ++i) {
       const Spot spot =
           Falling(kAsh, i, clock_, middle, Vector2Scale(wind, 0.8f), terrain);
-      // Tumbling: bigger and smaller as it turns.
       const float turn = 0.6f + 0.4f * std::sin(clock_ * 2.7f + i * 1.7f);
       Facing(spot.at, 0.045f * turn, right, up,
              Faded(flake, AwayFromTheEye(spot.at, camera.position)), 1.0f);
@@ -616,8 +580,6 @@ void Weather::DrawGlows(const Camera3D& camera, const Terrain& terrain,
   const float dark = Darkness(sky_.day());
   const Vector2 wind = {sky_.wind_x(), sky_.wind_z()};
 
-  // Each cell of the ground near the camera that has one, by the share
-  // that's out now.
   const auto swarm = [&](const Swarm& s, float share, auto&& draw) {
     if (share <= 0.0f) {
       return;
@@ -642,8 +604,6 @@ void Weather::DrawGlows(const Camera3D& camera, const Terrain& terrain,
   };
 
   if (climate_ == world::CLIMATE_TEMPERATE) {
-    // Fireflies, as the light goes, over the grass: not in the rain, on the
-    // water, or up in the snow.
     const bool wet = sky_.weather() == protocol::WEATHER_RAIN ||
                      sky_.weather() == protocol::WEATHER_STORM;
     const float out =
@@ -660,7 +620,6 @@ void Weather::DrawGlows(const Camera3D& camera, const Terrain& terrain,
                               0.35f * std::sin(clock_ * 0.6f + b),
                           z + 1.1f * std::sin(clock_ * 0.31f + b) +
                               0.4f * std::sin(clock_ * 0.8f + a)};
-      // Each blinks in its own time: a slow glow up, and down again.
       const float beat = 0.9f + 0.9f * Unit(Hash(h, 6));
       const float on =
           std::pow(std::max(0.0f, std::sin(clock_ * beat + a)), 3.0f);
@@ -669,7 +628,6 @@ void Weather::DrawGlows(const Camera3D& camera, const Terrain& terrain,
     });
   }
   if (climate_ == world::CLIMATE_UNDERGROUND) {
-    // Pale wisps, drifting slowly, all the time.
     swarm(kWisps, 1.0f, [&](uint32_t h, float x, float z, float ground) {
       if (ground < Terrain::kSeaLevel) {
         return;
@@ -685,8 +643,6 @@ void Weather::DrawGlows(const Camera3D& camera, const Terrain& terrain,
     });
   }
   if (climate_ == world::CLIMATE_VOLCANIC) {
-    // Sparks rising off the lava, more of them in the dark, and fire falling
-    // from the sky in a firestorm.
     swarm(kSparksOffLava, 0.35f + 0.65f * dark,
           [&](uint32_t h, float x, float z, float ground) {
             if (ground > -0.05f) {
@@ -711,8 +667,6 @@ void Weather::DrawGlows(const Camera3D& camera, const Terrain& terrain,
         const float away = AwayFromTheEye(spot.at, camera.position);
         Streak(spot.at, tail, 0.09f, camera.position,
                Faded({255, 205, 120, 255}, away), {255, 80, 15, 0}, 4.5f);
-        // Where it landed, sparks fly out and fall, and on the lava, a ring
-        // of light spreads.
         if (spot.since < kSparks) {
           const float t = spot.since;
           const uint32_t h = Hash(static_cast<uint32_t>(i), 977u);
@@ -758,8 +712,7 @@ void Weather::DrawSpits(const Camera3D& camera, const Terrain& terrain,
       static_cast<int>(std::floor((middle.z + kReach) / kBubbleSpacing));
   for (int cx = x0; cx <= x1; ++cx) {
     for (int cz = z0; cz <= z1; ++cz) {
-      // The sea's shader draws the bubbles on the renderer's clock, which
-      // moves on by the same seconds as ours.
+      // On the renderer's clock, which the sea's shader draws the bubbles by.
       const std::optional<Bubble> bubble = BubbleIn(cx, cz, bubbles_, clock_);
       if (!bubble || bubble->since >= kSparks ||
           terrain.Height(bubble->x, bubble->z) > Terrain::kSeaLevel - 0.8f) {
@@ -800,9 +753,6 @@ void Weather::DrawSpray(const Camera3D& camera, bool glowing) const {
       continue;
     }
     const uint32_t h = Hash(static_cast<uint32_t>(f) + 1u, 83u);
-    // Drops, or sparks, thrown up and out from somewhere across where the
-    // stream goes in, which fall back into the pool, each on a round of its
-    // own.
     for (int i = 0; i < kDrops; ++i) {
       const auto roll = [&](uint32_t die) {
         return Unit(Hash(h, static_cast<uint32_t>(i) * 8u + die));
@@ -836,7 +786,6 @@ void Weather::DrawSpray(const Camera3D& camera, bool glowing) const {
     if (glowing) {
       continue;
     }
-    // Mist, in puffs that swell and rise off the pool and thin away.
     for (int i = 0; i < kPuffs; ++i) {
       const auto roll = [&](uint32_t die) {
         return Unit(Hash(h, 1000u + static_cast<uint32_t>(i) * 8u + die));
@@ -874,15 +823,13 @@ void Weather::DrawStrike(const Camera3D& camera) const {
 
 void Weather::DrawMotes(const Camera3D& camera,
                         const Atmosphere& atmosphere) const {
-  // In metres, the box round the camera they fill, and how high over the
-  // ground they float.
+  // In meters.
   constexpr float kBox = 26.0f;
   constexpr float kHigh = 6.0f;
   constexpr uint32_t kSalt = 71;
   if (!terrain_ || motes_.colors().empty() || motes_.count() == 0) {
     return;
   }
-  // Rain and snow wash most of them out of the air.
   float thin = 1.0f;
   if (on_ && (sky_.weather() == protocol::WEATHER_RAIN ||
               sky_.weather() == protocol::WEATHER_STORM)) {
@@ -902,7 +849,6 @@ void Weather::DrawMotes(const Camera3D& camera,
   const Vector3 middle =
       Vector3Add(camera.position, Vector3Scale(level, kBox / 4.0f));
   const Vector2 wind = {sky_.wind_x(), sky_.wind_z()};
-  // They shine brighter the more light there is to catch, besides their own.
   const float light =
       0.3f * atmosphere.sunlight[0] + 0.59f * atmosphere.sunlight[1] +
       0.11f * atmosphere.sunlight[2] +
@@ -924,7 +870,6 @@ void Weather::DrawMotes(const Camera3D& camera,
     const uint32_t h = Hash(static_cast<uint32_t>(i), kSalt);
     const float a = 40.0f * Unit(Hash(h, 1));
     const float b = 40.0f * Unit(Hash(h, 2));
-    // The wind carries them slowly, while each wanders in loops of its own.
     const float x = kBox * Unit(Hash(h, 3)) + 0.25f * wind.x * clock_ +
                     wander * std::sin(clock_ * 0.23f + a);
     const float z = kBox * Unit(Hash(h, 4)) + 0.25f * wind.y * clock_ +
@@ -937,8 +882,6 @@ void Weather::DrawMotes(const Camera3D& camera,
                         InBox(z, middle.z, kBox)};
     const float ground =
         std::max(terrain_->Height(at.x, at.z), Terrain::kSeaLevel);
-    // Faded in at the box's sides, and at the top and bottom, where they
-    // come round, so none pops in or out.
     const float side =
         std::max(std::abs(at.x - middle.x), std::abs(at.z - middle.z));
     const float fade =
@@ -949,7 +892,6 @@ void Weather::DrawMotes(const Camera3D& camera,
     }
     const Color color =
         GetColor(motes_.colors(static_cast<int>(h % motes_.colors().size())));
-    // Each catches the light now and then as it turns.
     const float twinkle =
         0.6f + 0.4f * std::sin(clock_ * (1.0f + Unit(Hash(h, 6))) + a);
     const float radius =
@@ -1016,10 +958,8 @@ void Weather::DrawFlakes(const Camera3D& camera,
                               0.12f * std::cos(clock_ * 1.7f + phase)};
       Color own = GetColor(flakes_.colors(static_cast<int>(
           Hash(h, 8) % static_cast<uint32_t>(flakes_.colors_size()))));
-      // Checked as a copy, since clang-tidy's unchecked-optional-access loses
-      // track of a check on a field of the loop's burst.
+      // A copy, for clang-tidy's unchecked-optional-access.
       if (const std::optional<Color> theme = burst.theme) {
-        // From a third darker to a third lighter than who they came from.
         const float shade = Unit(Hash(h, 9)) * 2.0f - 1.0f;
         own = shade < 0.0f ? ColorLerp(*theme, BLACK, -shade / 3.0f)
                            : ColorLerp(*theme, WHITE, shade / 3.0f);

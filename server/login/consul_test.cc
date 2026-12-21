@@ -33,7 +33,6 @@ TEST(ConsulTest, ListsEachWorldsNewestInstanceUntilItDeregisters) {
   ASSERT_TRUE(consul.Register(older).ok());
   ASSERT_TRUE(consul.Register(newer).ok());
 
-  // Both instances are up, and the world is listed once, at the newer one.
   const absl::StatusOr<std::vector<WorldListing>> listed = consul.Worlds();
   ASSERT_TRUE(listed.ok()) << listed.status();
   EXPECT_EQ(std::ranges::count(*listed, name, &WorldListing::name), 1);
@@ -87,7 +86,6 @@ TEST(ConsulTest, ListsEachInstanceWithItsOwnAddress) {
     return std::optional<std::string>();
   };
 
-  // Its own address is the one Consul sees it at, not the public one.
   const std::optional<std::string> address = listed();
   ASSERT_TRUE(address.has_value());
   EXPECT_FALSE(address->empty());
@@ -109,7 +107,6 @@ TEST(ConsulTest, FindsEachWorldsCampusMartiusApartFromTheWorld) {
                                             .port = 7030,
                                             .metrics_port = 9030,
                                             .started = 100};
-  // Its Campus Martius started after it, open until 19:30 on 23 November 2026.
   nanommo::WorldRegistration campus = world;
   campus.port = 7032;
   campus.metrics_port = 9032;
@@ -119,7 +116,6 @@ TEST(ConsulTest, FindsEachWorldsCampusMartiusApartFromTheWorld) {
   ASSERT_TRUE(consul.Register(world).ok());
   ASSERT_TRUE(consul.Register(campus).ok());
 
-  // The world is listed at its own instance, though the campus is newer.
   const absl::StatusOr<std::vector<WorldListing>> listed = consul.Worlds();
   ASSERT_TRUE(listed.ok()) << listed.status();
   EXPECT_EQ(std::ranges::count(*listed, name, &WorldListing::name), 1);
@@ -127,7 +123,6 @@ TEST(ConsulTest, FindsEachWorldsCampusMartiusApartFromTheWorld) {
   ASSERT_NE(found, listed->end());
   EXPECT_EQ(found->port(), 7030u);
 
-  // Its world's servers find it by the world's name, with when it closes.
   const absl::StatusOr<std::optional<nanommo::CampusListing>> field =
       consul.Campus(name);
   ASSERT_TRUE(field.ok()) << field.status();
@@ -137,7 +132,6 @@ TEST(ConsulTest, FindsEachWorldsCampusMartiusApartFromTheWorld) {
   EXPECT_EQ((*field)->closes, 1795462200);
   EXPECT_EQ(consul.Campus("Elsewhere").value_or(std::nullopt), std::nullopt);
 
-  // The gateway lets a page reach it, as players go there from their world.
   const absl::StatusOr<std::vector<nanommo::WorldInstance>> instances =
       consul.Instances();
   ASSERT_TRUE(instances.ok()) << instances.status();

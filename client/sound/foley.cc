@@ -14,14 +14,13 @@ namespace nanommo {
 
 namespace {
 
-// How loud the loudest moment of a step is, whatever it's on.
 constexpr float kStepPeak = 0.6f;
 
 float Seconds(std::size_t i) { return static_cast<float>(i) / kRate; }
 
 enum class Pass { kLow, kBand, kHigh };
 
-// The band at one loudness, whatever its q.
+// At one loudness, whatever the q.
 float Take(const Filter::Out& out, Pass pass, float q) {
   switch (pass) {
     case Pass::kLow:
@@ -34,7 +33,6 @@ float Take(const Filter::Out& out, Pass pass, float q) {
   return out.low;
 }
 
-// Noise through a filter, rising over attack and dying away over decay.
 Samples Hiss(Noise& noise, float seconds, float hertz, float q, Pass pass,
              float attack, float decay) {
   Samples hiss(SamplesIn(seconds));
@@ -47,9 +45,7 @@ Samples Hiss(Noise& noise, float seconds, float hertz, float q, Pass pass,
   return hiss;
 }
 
-// Clicks at random times, about per_second of them while the envelope's at
-// its top and fewer as it dies away, each ringing around hertz: grit, crunch
-// and crackle, depending on how many and how high.
+// About per_second clicks at the envelope's top, each ringing around hertz.
 Samples Crackle(Noise& noise, float seconds, float per_second, float hertz,
                 float q, float attack, float decay) {
   Samples crackle(SamplesIn(seconds));
@@ -58,20 +54,18 @@ Samples Crackle(Noise& noise, float seconds, float per_second, float hertz,
     const float chance =
         per_second / kRate * Envelope(Seconds(i), attack, decay);
     const float click = noise.Uniform() < chance ? noise.Next() : 0.0f;
-    // An impulse through a narrow band rings quietly, so it starts loud.
+    // An impulse rings quietly through a narrow band.
     crackle[i] = 4.0f * filter.Run(click, hertz, q).band;
   }
   FadeOut(crackle);
   return crackle;
 }
 
-// The snap at the very start of a hit: a few milliseconds of noise, high up.
 Samples Click(Noise& noise, float hertz) {
   return Hiss(noise, 0.03f, hertz, 0.7f, Pass::kBand, 0.0005f, 0.004f);
 }
 
-// A sine that glides from one frequency to the other over its length, by the
-// one ratio each moment, as we hear pitch.
+// The ratio is the same each moment, as we hear pitch.
 Samples Tone(float seconds, float from, float to, float attack, float decay) {
   Samples tone(SamplesIn(seconds));
   Oscillator oscillator;
@@ -84,7 +78,7 @@ Samples Tone(float seconds, float from, float to, float attack, float decay) {
   return tone;
 }
 
-// The sound again, quieter and duller, as it comes back off walls.
+// Duller too, as it comes back off walls.
 void Echo(Samples& sound, float after, float gain) {
   Samples echo = sound;
   Filter filter;
@@ -131,7 +125,7 @@ Ground GroundAt(const Terrain& terrain, int land, float x, float z) {
   if (height < Terrain::kSeaLevel) {
     return Ground::kWater;
   }
-  // How steep it is, from the height half a metre either way.
+  // In meters either way, for the slope.
   constexpr float kStep = 0.5f;
   const float dx = terrain.Height(x + kStep, z) - terrain.Height(x - kStep, z);
   const float dz = terrain.Height(x, z + kStep) - terrain.Height(x, z - kStep);
@@ -153,12 +147,10 @@ Ground GroundAt(const Terrain& terrain, int land, float x, float z) {
 
 Samples Step(Ground ground, uint32_t seed) {
   Noise noise(seed);
-  // The rest of the foot comes down a moment after the heel.
   const float toe = noise.Between(0.04f, 0.07f);
   Samples step;
   switch (ground) {
     case Ground::kGrass:
-      // A soft thud, the blades brushing past, and a few snapping.
       Mix(step,
           Hiss(noise, 0.15f, noise.Between(250.0f, 400.0f), 0.7f, Pass::kLow,
                0.002f, 0.03f),
@@ -177,7 +169,6 @@ Samples Step(Ground ground, uint32_t seed) {
           toe, 0.6f);
       break;
     case Ground::kSand:
-      // Sand gives under the foot, with a hiss of fine grains.
       Mix(step,
           Hiss(noise, 0.15f, noise.Between(150.0f, 250.0f), 0.7f, Pass::kLow,
                0.004f, 0.04f),
@@ -192,7 +183,6 @@ Samples Step(Ground ground, uint32_t seed) {
           toe, 0.3f);
       break;
     case Ground::kSnow:
-      // Snow crunches, as the flakes are pressed together.
       Mix(step,
           Hiss(noise, 0.15f, noise.Between(120.0f, 180.0f), 0.7f, Pass::kLow,
                0.006f, 0.04f),
@@ -207,7 +197,6 @@ Samples Step(Ground ground, uint32_t seed) {
           toe, 0.4f);
       break;
     case Ground::kAsh:
-      // Cinders, which break with a dry crack.
       Mix(step,
           Hiss(noise, 0.15f, noise.Between(160.0f, 220.0f), 0.7f, Pass::kLow,
                0.003f, 0.05f),
@@ -222,7 +211,6 @@ Samples Step(Ground ground, uint32_t seed) {
           toe, 0.35f);
       break;
     case Ground::kRock:
-      // A hard knock, and grit rolling off.
       Mix(step, Click(noise, 4500.0f), 0.0f, 0.4f);
       Mix(step,
           Hiss(noise, 0.1f, noise.Between(1000.0f, 1400.0f), 3.0f, Pass::kBand,
@@ -238,7 +226,6 @@ Samples Step(Ground ground, uint32_t seed) {
           toe, 0.6f);
       break;
     case Ground::kStone:
-      // A knock that rings, and comes back off the walls.
       Mix(step, Click(noise, 4000.0f), 0.0f, 0.3f);
       Mix(step,
           Hiss(noise, 0.2f, noise.Between(600.0f, 800.0f), 8.0f, Pass::kBand,
@@ -252,7 +239,6 @@ Samples Step(Ground ground, uint32_t seed) {
       Echo(step, 0.13f, 0.15f);
       break;
     case Ground::kWater:
-      // A splash, and bubbles, each a note that rises as it closes.
       Mix(step,
           Hiss(noise, 0.3f, noise.Between(1200.0f, 2000.0f), 0.6f, Pass::kBand,
                0.005f, 0.06f),
@@ -275,16 +261,14 @@ namespace {
 
 constexpr float kPi = std::numbers::pi_v<float>;
 
-// Up from nothing to its top at peak, a share of the way through, and back
-// down to nothing at 1.
+// Up from 0 to 1 at peak, a share of the way through, and back to 0 at 1.
 float Swell(float t, float peak) {
   const float s = t < peak ? std::sin(0.5f * kPi * t / peak)
                            : std::cos(0.5f * kPi * (t - peak) / (1.0f - peak));
   return std::max(s, 0.0f) * std::max(s, 0.0f);
 }
 
-// Air pushed aside: noise in a band that moves from one frequency towards the
-// other as it swells, and back as it fades.
+// Noise in a band that moves from one frequency toward the other and back.
 Samples Whoosh(Noise& noise, float seconds, float from, float to, float peak) {
   Samples whoosh(SamplesIn(seconds));
   Filter filter;
@@ -297,8 +281,6 @@ Samples Whoosh(Noise& noise, float seconds, float from, float to, float peak) {
   return whoosh;
 }
 
-// How loud the loudest moment of each kind of fx is: the light's chord stays
-// under the rest, and the shake's boom and the bolt are the loudest.
 float Level(skills::Fx::Kind kind) {
   switch (kind) {
     case skills::Fx::GLOW:
@@ -349,12 +331,9 @@ Samples FxSound(const skills::Fx& fx, uint32_t seed) {
   Samples sound;
   switch (fx.kind()) {
     case skills::Fx::TRAIL:
-      // The blade cutting the air.
       sound = Whoosh(noise, span + 0.1f, 300.0f, 2000.0f, 0.4f);
       break;
     case skills::Fx::GLOW: {
-      // A chord that swells and fades with the light: the note, its fifth and
-      // its octave, each played twice a little apart, so that they beat.
       sound.resize(SamplesIn(span + 0.5f));
       std::array<Oscillator, 6> voices;
       constexpr std::array<float, 6> kRatios = {1.0f,   1.004f, 1.5f,
@@ -370,8 +349,6 @@ Samples FxSound(const skills::Fx& fx, uint32_t seed) {
       break;
     }
     case skills::Fx::RING: {
-      // A thump, deeper for a bigger ring, and air rushing out along the
-      // ground.
       const float low = std::clamp(80.0f / std::sqrt(size), 35.0f, 90.0f);
       Mix(sound, Tone(0.5f, 2.0f * low, low, 0.004f, 0.18f), 0.0f, 0.9f);
       Samples rush(SamplesIn(span));
@@ -388,9 +365,7 @@ Samples FxSound(const skills::Fx& fx, uint32_t seed) {
       break;
     }
     case skills::Fx::SPARKS: {
-      // Each spark a bright ping, high and short, like metal on metal, most
-      // of them as they fly off. Two partials that aren't whole multiples of
-      // each other ring like metal, where one alone would whistle.
+      // Partials that aren't whole multiples of each other ring like metal.
       for (int i = 0; i < std::min(count, 24); ++i) {
         const float at = 0.6f * span * noise.Uniform() * noise.Uniform();
         const float hertz = noise.Between(2500.0f, 5000.0f);
@@ -401,16 +376,13 @@ Samples FxSound(const skills::Fx& fx, uint32_t seed) {
             Tone(0.1f, 2.76f * hertz, 2.7f * hertz, 0.0005f, 0.5f * decay), at,
             0.3f * gain);
       }
-      // Where they fly off someone, a blow landed: a low note that drops
-      // fast, like a drum.
       if (fx.at() == skills::Fx::TARGET) {
         Mix(sound, Tone(0.3f, 160.0f, 50.0f, 0.001f, 0.07f), 0.0f, 3.0f);
       }
       break;
     }
     case skills::Fx::MOTES: {
-      // A note for each speck, from a scale with no notes that clash, two
-      // octaves above the colour's, and rising as they do.
+      // A scale whose notes don't clash.
       constexpr std::array<float, 6> kScale = {
           1.0f, 9.0f / 8.0f, 5.0f / 4.0f, 3.0f / 2.0f, 5.0f / 3.0f, 2.0f};
       for (int i = 0; i < std::min(count, 32); ++i) {
@@ -422,7 +394,6 @@ Samples FxSound(const skills::Fx& fx, uint32_t seed) {
       break;
     }
     case skills::Fx::SHAKE:
-      // Felt as much as heard: a boom below the notes, and a rumble.
       Mix(sound, Tone(span + 0.4f, 60.0f, 32.0f, 0.005f, 0.5f * span + 0.1f),
           0.0f, 1.0f);
       Mix(sound,
@@ -431,8 +402,6 @@ Samples FxSound(const skills::Fx& fx, uint32_t seed) {
           0.0f, 1.0f);
       break;
     case skills::Fx::SHARDS:
-      // A crack as the ground breaks, and the pieces coming back down: ice
-      // rings like glass, and earth knocks.
       Mix(sound, Click(noise, 2500.0f), 0.0f, 1.0f);
       for (int i = 0; i < std::min(count, 32); ++i) {
         const float at = span * noise.Between(0.4f, 0.95f);
@@ -447,9 +416,6 @@ Samples FxSound(const skills::Fx& fx, uint32_t seed) {
       }
       break;
     case skills::Fx::SPIKES: {
-      // The ground heaves, with a rumble below the notes, and bursts open
-      // spike by spike as the ring goes out: each a thunk, a low note that
-      // drops fast, and a short knock above it. Ice rings like glass, too.
       Mix(sound, Tone(span, 55.0f, 40.0f, 0.15f * span, 0.4f * span), 0.0f,
           0.8f);
       Mix(sound,
@@ -472,8 +438,6 @@ Samples FxSound(const skills::Fx& fx, uint32_t seed) {
       break;
     }
     case skills::Fx::BOLT: {
-      // A crack, the buzz of the bolt, which jumps from one pitch to another,
-      // and thunder rolling after it.
       Mix(sound, Click(noise, 2500.0f), 0.0f, 1.0f);
       Samples buzz(SamplesIn(span));
       Filter high;
@@ -490,8 +454,7 @@ Samples FxSound(const skills::Fx& fx, uint32_t seed) {
         }
         phase += hertz / kRate;
         phase -= std::floor(phase);
-        // A sawtooth, which is rich in overtones, and some noise, between
-        // 400 hertz and 5,000.
+        // A sawtooth, for its overtones, between 400 hertz and 5,000.
         const float raw = 2.0f * phase - 1.0f + 0.5f * noise.Next();
         buzz[i] = low.Run(high.Run(raw, 400.0f).high, 5000.0f).low * level *
                   Envelope(Seconds(i), 0.003f, 0.6f * span);
@@ -503,7 +466,6 @@ Samples FxSound(const skills::Fx& fx, uint32_t seed) {
       break;
     }
     case skills::Fx::WAVE: {
-      // Fire roaring past, and popping.
       Samples roar(SamplesIn(span + 0.2f));
       Filter filter;
       for (std::size_t i = 0; i < roar.size(); ++i) {
@@ -517,9 +479,6 @@ Samples FxSound(const skills::Fx& fx, uint32_t seed) {
       break;
     }
     case skills::Fx::EDGE: {
-      // The blade singing while it's lit: a high note, two octaves above the
-      // colour's, wavering a little, and a second that isn't a whole multiple
-      // of it, so that it rings like metal, from a ping as it lights.
       const float hertz = 4.0f * note;
       Samples sing(SamplesIn(span + 0.2f));
       Oscillator first;
@@ -538,12 +497,9 @@ Samples FxSound(const skills::Fx& fx, uint32_t seed) {
       break;
     }
     case skills::Fx::GHOSTS:
-      // Air torn as the player goes past, faster than a swing.
       sound = Whoosh(noise, span + 0.15f, 200.0f, 3500.0f, 0.3f);
       break;
     case skills::Fx::SLASH: {
-      // Each cut a hiss of air, high up, a snap and a short ring of metal,
-      // a little after the one before, as they're drawn.
       const int cuts = static_cast<int>(std::max(fx.count(), 1u));
       for (int i = 0; i < std::min(cuts, 8); ++i) {
         const float at = 0.06f * static_cast<float>(i);
@@ -559,9 +515,6 @@ Samples FxSound(const skills::Fx& fx, uint32_t seed) {
       break;
     }
     case skills::Fx::GLYPH: {
-      // The air hissing past the point as it cuts the letter, and a run of
-      // quick cuts along it, each a snap and a short ring of metal, a little
-      // higher than the one before, ending as the letter's done.
       const float cutting = span - std::min(0.45f, 0.4f * span);
       Mix(sound,
           Hiss(noise, cutting + 0.1f, 4500.0f, 0.9f, Pass::kHigh, 0.03f,
@@ -597,7 +550,6 @@ Samples FxSound(const skills::Fx& fx, uint32_t seed) {
       break;
     }
     case skills::Fx::FLASH:
-      // A crack, and a thump below it that drops away.
       Mix(sound, Click(noise, 3000.0f), 0.0f, 1.0f);
       Mix(sound, Tone(0.5f, 140.0f, 38.0f, 0.002f, 0.12f), 0.0f, 1.4f);
       break;
@@ -631,7 +583,6 @@ Samples Departure(uint32_t seed) {
   float wobble = 0.0f;
   for (std::size_t i = 0; i < sound.size(); ++i) {
     const float t = Seconds(i) / kLength;
-    // Two octaves up, wobbling faster and faster.
     const float hertz = 160.0f * std::exp2(2.0f * t);
     wobble += (4.0f + 14.0f * t) / kRate;
     const float tremolo = 0.7f + 0.3f * std::sin(2.0f * kPi * wobble);
@@ -651,7 +602,7 @@ Samples Departure(uint32_t seed) {
 
 Samples Mention() {
   Samples mention;
-  // A, then the E above it, each with a quiet octave over it for the ring.
+  // A, then the E above it.
   constexpr float kFirst = 880.0f;
   constexpr float kSecond = kFirst * 1.5f;
   constexpr float kApart = 0.11f;
@@ -668,24 +619,21 @@ Samples Mention() {
 Samples Arrival(int land) {
   const LandSound sound = SoundOf(land);
   Noise noise(static_cast<uint32_t>(land));
-  // When we land, after the air has risen to it.
+  // In seconds, when we land.
   constexpr float kLand = 0.4f;
   Samples arrival;
   Mix(arrival, Whoosh(noise, kLand + 0.15f, 300.0f, 3500.0f, 0.75f), 0.0f,
       1.2f);
-  // A deep thump, falling in pitch, and the ground rumbling under it.
   Mix(arrival, Tone(1.0f, 95.0f, 36.0f, 0.004f, 0.25f), kLand, 1.6f);
   Mix(arrival, Hiss(noise, 1.2f, 180.0f, 0.7f, Pass::kLow, 0.005f, 0.35f),
       kLand, 1.4f);
-  // The land's root two octaves down and its fifth, a low drone with no third
-  // to make it happy or sad, each with a twin a little sharp of it.
+  // The root and its fifth, without a third to make it happy or sad.
   const float root = sound.chord[0] / 4.0f;
   for (const float hertz : {root, root * 1.5f, root * 2.0f}) {
     Mix(arrival, Tone(2.5f, hertz, hertz, 0.06f, 0.8f), kLand, 0.4f);
     Mix(arrival, Tone(2.5f, hertz * 1.006f, hertz * 1.006f, 0.06f, 0.8f), kLand,
         0.4f);
   }
-  // The air settling after it.
   Mix(arrival, Whoosh(noise, 1.2f, 2500.0f, 250.0f, 0.1f), kLand, 0.6f);
   Echo(arrival, 0.23f, 0.3f);
   Normalize(arrival, 0.6f);

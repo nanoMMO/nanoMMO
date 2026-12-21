@@ -8,7 +8,6 @@
 
 namespace nanommo {
 namespace {
-
 TEST(Coordinate, KeepsMetresToTheNearestMillimetre) {
   EXPECT_EQ(Coordinate(2.5f).millimetres(), 2500);
   EXPECT_EQ(Coordinate(-0.0004f).millimetres(), 0);
@@ -27,12 +26,10 @@ TEST(Coordinate, GoesToTheNearestCentimetreWithHalvesAwayFromZero) {
 }
 
 TEST(Coordinate, SaysHowFarApartTwoAreFromTheirMillimetres) {
-  // 2,000 km out, where a float in metres has steps of 12.5 cm.
   const Coordinate distant = Coordinate::FromMillimetres(2'000'000'000);
   const Coordinate next = Coordinate::FromMillimetres(2'000'000'037);
   EXPECT_FLOAT_EQ(next - distant, 0.037f);
   EXPECT_FLOAT_EQ(distant - next, -0.037f);
-  // Both ends of the range, apart, which takes more than 32 bits.
   const Coordinate east =
       Coordinate::FromMillimetres(std::numeric_limits<int32_t>::max());
   const Coordinate west =

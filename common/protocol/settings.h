@@ -11,14 +11,10 @@ inline std::string Setting(const char* name, const std::string& fallback) {
   return value != nullptr ? value : fallback;
 }
 
-/// A file or folder a program reads, from setting name if set, else path in the
-/// repository it was built from. Without the repository, as in Docker, path is
-/// from the working folder, and neither returns the repository path.
+/// The setting's file, or path in the repository, or in the working folder.
 std::string FileSetting(const char* name, const std::string& path);
 
-/// The same for a file kept at path in the repository and at released beside a
-/// release's programs, as the content is. The repository path wins where the
-/// repository has it, and released, from the working folder, otherwise.
+/// Falls back to `released`, in the working folder, without the repository.
 std::string FileSetting(const char* name, const std::string& path,
                         const std::string& released);
 

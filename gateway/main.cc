@@ -20,9 +20,7 @@
 #include "gateway/world_list.h"
 #include "server/login/consul.h"
 
-// The gateway between browsers' pages and the servers: WebSocket on its port,
-// TLS to the login server and to the worlds Consul lists. In a deployment, a
-// reverse proxy with a certificate browsers trust puts wss:// in front of it.
+// A reverse proxy with a certificate browsers trust goes in front of this.
 int main() {
   std::cout << "nanommo gateway: version " << nanommo::kVersion << std::endl;
   uint32_t port = 0;
@@ -32,7 +30,6 @@ int main() {
     std::cerr << "nanommo gateway: NANOMMO_GATEWAY_PORT isn't a port\n";
     return 1;
   }
-  // The servers' certificates, checked as a client on a computer checks them.
   absl::StatusOr<asio::ssl::context> tls =
       nanommo::ClientTls(nanommo::FileSetting("NANOMMO_TLS_CA", "tls/ca.crt"));
   if (!tls.ok()) {
@@ -44,7 +41,7 @@ int main() {
       nanommo::Setting("NANOMMO_CONSUL_HOST", "127.0.0.1"));
 
   asio::io_context io;
-  // The worlds a page may reach, from Consul, asked on a thread of their own.
+  // On its own thread, for a slow Consul.
   nanommo::WorldList worlds(
       io, [&consul]() -> absl::StatusOr<std::vector<nanommo::ListedWorld>> {
         absl::StatusOr<std::vector<nanommo::WorldInstance>> instances =

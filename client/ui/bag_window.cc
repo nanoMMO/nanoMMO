@@ -34,19 +34,16 @@ constexpr float kBagSlot = 52.0f;
 constexpr float kPictureMargin = 5.0f;
 constexpr int kColumns = 6;
 constexpr float kHoverPreview = 96.0f;
-// Font Awesome's circle-question, for an item this client doesn't have.
+// Font Awesome's circle-question.
 constexpr uint32_t kUnknownIcon = 0xF059;
 
-// Where a dragged item comes from, and where in its slot the mouse took hold
-// of it. ImGui copies a payload byte for byte, so it's plain data, not the
-// Place message.
+// ImGui copies a payload byte for byte, which rules out the Place message.
 struct Dragged {
   bool worn = false;
   uint32_t slot = 0;
   ImVec2 grab;
 };
 
-// The item the player's holding, while they drag one.
 std::optional<Dragged> Held() {
   const ImGuiPayload* payload = ImGui::GetDragDropPayload();
   if (payload == nullptr || !payload->IsDataType(kPayload)) {
@@ -100,7 +97,6 @@ std::string Added(const items::Modifier& modifier) {
                       StatName(modifier.stat()));
 }
 
-// An empty slot that's worn shows what goes in it, greyed out.
 uint32_t SlotIcon(items::Slot slot) {
   switch (slot) {
     case items::SLOT_MAIN_HAND:
@@ -131,8 +127,6 @@ void DrawPreview(ImDrawList* draw, ImVec2 min, ImVec2 max, Texture2D preview,
                  {1.0f, 0.0f}, Faded(IM_COL32_WHITE, alpha));
 }
 
-// An item's tooltip, its turning preview over its name and the rest of its
-// lines, with a last line under them, when there's one.
 void ItemTooltip(uint32_t item, std::vector<std::string> lines,
                  const char* last = nullptr) {
   const std::optional<Texture2D> preview = ItemPreviews::Turning(item);
@@ -155,8 +149,6 @@ protocol::ItemAction MoveTo(const protocol::Place& from,
   return action;
 }
 
-// Where wearing it puts it, which is its slot, or the off hand for a second
-// weapon while the main hand holds one and the off hand is free.
 protocol::Place WornPlace(const items::Item& item,
                           const protocol::Inventory& bag) {
   const bool second = item.has_weapon() &&
@@ -165,8 +157,6 @@ protocol::Place WornPlace(const items::Item& item,
   return Worn(second ? items::SLOT_OFF_HAND : item.equip().slot());
 }
 
-// Whether the server would move what's at from to to: the bag's own rules,
-// which it keeps, tried on a copy.
 bool Fits(const ItemTable& items, const protocol::Inventory& bag,
           const protocol::Place& from, const protocol::Place& to) {
   Inventory copy(bag);
@@ -179,7 +169,7 @@ uint32_t TintOf(const items::Item* item) {
   if (item == nullptr || !item->look().has_tint()) {
     return colors::kPaper;
   }
-  // As 0xRRGGBBAA in the file.
+  // 0xRRGGBBAA in the file.
   const uint32_t rgba = item->look().tint();
   return IM_COL32((rgba >> 24) & 0xFF, (rgba >> 16) & 0xFF, (rgba >> 8) & 0xFF,
                   rgba & 0xFF);
@@ -275,8 +265,6 @@ std::optional<protocol::ItemAction> ItemSlot(
   const ImVec2 min = ImGui::GetItemRectMin();
   const ImVec2 max = ImGui::GetItemRectMax();
 
-  // Taken hold of, it follows the mouse, from where it was held. Offered in
-  // a trade, it stays, as the trade takes it from here.
   if (stack != nullptr && !locked &&
       ImGui::BeginDragDropSource(ImGuiDragDropFlags_SourceNoPreviewTooltip)) {
     const ImVec2 down = ImGui::GetIO().MouseClickedPos[ImGuiMouseButton_Left];
@@ -290,8 +278,6 @@ std::optional<protocol::ItemAction> ItemSlot(
   const std::optional<Dragged> held = Held();
   const bool source = held && SamePlace(PlaceOf(*held), place);
 
-  // Lit green where what's held would go, by the server's own rules, and red
-  // where it wouldn't.
   ImU32 edge = 0;
   if (held && !source && ImGui::BeginDragDropTarget()) {
     const protocol::Place from = PlaceOf(*held);
@@ -301,7 +287,6 @@ std::optional<protocol::ItemAction> ItemSlot(
             kPayload, ImGuiDragDropFlags_AcceptBeforeDelivery |
                           ImGuiDragDropFlags_AcceptNoDrawDefaultRect);
         payload != nullptr && payload->IsDelivery() && fits) {
-      // With Shift, half the stack goes, and the rest stays.
       const items::Stack* moving = StackAt(bag, from);
       const uint32_t count =
           ImGui::GetIO().KeyShift && moving != nullptr && moving->count() > 1
@@ -316,8 +301,7 @@ std::optional<protocol::ItemAction> ItemSlot(
 
   DrawSlot(ImGui::GetWindowDrawList(), min, max, edge);
   ImDrawList* draw = ImGui::GetWindowDrawList();
-  // What's held is drawn over the slot under it, so the verdict goes round the
-  // slot as well, where it still shows.
+  // Round the held item, which covers the slot under it.
   if (held && !source && edge != 0) {
     const float out = Ui(3.0f);
     draw->AddRect({min.x - out, min.y - out}, {max.x + out, max.y + out}, edge,
@@ -329,8 +313,6 @@ std::optional<protocol::ItemAction> ItemSlot(
     const std::string icon =
         preview ? ""
                 : Icon(item != nullptr ? item->look().icon() : kUnknownIcon);
-    // Its place stays, faint, while it's held, and what's offered in a trade
-    // is faint until it's over.
     const float alpha = source ? 0.25f : locked ? 0.45f : 1.0f;
     DrawSlotIcon(draw, min, max, icon.c_str(), tint, alpha);
     if (preview) {
@@ -357,7 +339,6 @@ std::optional<protocol::ItemAction> ItemSlot(
       }
     }
   } else if (place.has_worn()) {
-    // An empty slot that's worn shows what goes in it, faint.
     DrawSlotIcon(draw, min, max, Icon(SlotIcon(place.worn())).c_str(),
                  colors::kMuted, 0.3f);
   }
@@ -392,15 +373,12 @@ std::optional<protocol::ItemAction> ItemSlot(
       action = MoveTo(place, WornPlace(*item, bag));
     }
     const std::optional<uint32_t> empty = FirstEmptySlot(bag);
-    // Greyed out when the bag has no room for it.
     if (place.has_worn() &&
         ImGui::MenuItem(TrLabel("Take off"), nullptr, false,
                         empty.has_value()) &&
         empty) {
       action = MoveTo(place, InBag(*empty));
     }
-    // Half a stack, into the bag's first empty slot, as a drag with Shift
-    // does, which a finger can't.
     if (place.has_bag() && stack->count() > 1 &&
         ImGui::MenuItem(TrLabel("Split"), nullptr, false, empty.has_value()) &&
         empty) {
@@ -465,8 +443,6 @@ std::optional<protocol::Place> AcceptItem() {
 std::optional<protocol::ItemAction> BagWindow::Build(
     const protocol::Inventory& bag, const protocol::TradeSide& offered) {
   std::optional<protocol::ItemAction> action;
-  // Let go of over nothing, from the bag or from what's worn, it's thrown
-  // away, once the player says so.
   if (const std::optional<Dragged> held = Held();
       held && ImGui::IsMouseReleased(ImGuiMouseButton_Left) &&
       !ImGui::IsWindowHovered(ImGuiHoveredFlags_AnyWindow |
@@ -482,7 +458,6 @@ std::optional<protocol::ItemAction> BagWindow::Build(
     return action;
   }
   const ImVec2 display = ImGui::GetIO().DisplaySize;
-  // On the right, inside the screen's safe area.
   ImGui::SetNextWindowPos(
       {display.x - ScreenSafeArea().right - Ui(18.0f), display.y * 0.55f},
       ImGuiCond_FirstUseEver, {1.0f, 0.5f});
@@ -502,7 +477,6 @@ std::optional<protocol::ItemAction> BagWindow::Build(
       }
     }
     ImGui::PopStyleVar();
-    // Gold takes no slot, so it goes under them.
     ImGui::TextColored(
         ImGui::ColorConvertU32ToFloat4(colors::kGold), ICON_FA_COINS " %s",
         absl::Substitute(TrN("$0 gold", "$0 gold", bag.gold()), bag.gold())

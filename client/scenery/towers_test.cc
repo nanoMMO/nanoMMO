@@ -10,8 +10,6 @@
 #include "client/render/cube.h"
 
 namespace {
-
-// How high the cubes reach above the ground under the figure.
 float Top(const std::vector<nanommo::Cube>& cubes, float ground) {
   float top = ground;
   for (const nanommo::Cube& cube : cubes) {
@@ -33,8 +31,6 @@ TEST(Towers, AreStonesInTheirFactionsColoursAndAStumpOnceDown) {
                               &nanommo::Cube::shape);
   };
 
-  // Standing, as tall as its kind's look, with its pointed top in its
-  // faction's colour, on a base of the land's rock.
   const std::vector<nanommo::Cube> standing = nanommo::TowerCubes(tower, kRock);
   EXPECT_NEAR(Top(standing, 1.0f), 6.0f, 0.2f);
   EXPECT_EQ(pointed(standing), 1);
@@ -44,7 +40,6 @@ TEST(Towers, AreStonesInTheirFactionsColoursAndAStumpOnceDown) {
   EXPECT_FLOAT_EQ(top->position.x, 3.0f);
   EXPECT_EQ(standing.front().color.r, kRock.r);
 
-  // Down, a stump, a little over a metre high, with nothing pointed.
   tower.to = nanommo::protocol::MOTION_DEAD;
   const std::vector<nanommo::Cube> stump = nanommo::TowerCubes(tower, kRock);
   EXPECT_LT(Top(stump, 1.0f), 2.0f);

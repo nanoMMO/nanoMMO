@@ -15,12 +15,12 @@
 
 namespace nanommo {
 
-/// In metres, like the client's chunks.
+/// In meters, like the client's chunks.
 constexpr float kCellSize = 32.0f;
 constexpr int32_t kCellMillimetres = 32'000;
 static_assert(Coordinate(kCellSize).millimetres() == kCellMillimetres);
 
-/// Cells each way, so that a player gets everyone within 64 metres.
+/// Cells each way, for 64 meters.
 constexpr int kInterestCells = 2;
 
 struct Cell {
@@ -32,22 +32,15 @@ struct Cell {
 
 Cell CellOf(float x, float z);
 
-/// The cell a place is in, from its whole millimetres, which is exact however
-/// far out it is.
 Cell CellOf(Coordinate x, Coordinate z);
 
-/// The middle of the cell, which a world sent to a player in it has its
-/// units from.
+/// Which a world sent to a player in the cell counts its units' places from.
 Position MiddleOf(Cell cell);
 
-/// Whether the players in one cell see what happens in the other: within
-/// kInterestCells of it each way, as they get the units there.
 bool Near(Cell from, Cell to);
 
-/// A map from cells to values, stored in one flat vector over the rectangle of
-/// cells it has been given, which grows to take in a new cell. It iterates by x
-/// and then z, as std::map<Cell, T> did, and clear() keeps the values' memory,
-/// so that filling it again each tick seldom allocates.
+/// One flat vector over a rectangle of cells, which grows. It goes by x and
+/// then z, and clear() keeps the memory for the next tick.
 template <typename T>
 class CellGrid {
  public:
@@ -169,7 +162,6 @@ class CellGrid {
   std::vector<std::size_t> places_;
 };
 
-/// The ids of what's in each cell.
 class Cells : public CellGrid<std::vector<uint32_t>> {
  public:
   template <typename Units>
@@ -188,19 +180,15 @@ Cells CellsOf(const Units& units) {
   return cells;
 }
 
-/// The cells whose units a player gets, from the cells the players are in:
-/// those, and the cells within kInterestCells of them. What's in any other,
-/// nobody's sent.
+/// The cells within kInterestCells of a player. What's outside isn't sent.
 class Watched : public CellGrid<std::monostate> {
  public:
   void Fill(const Cells& players);
 };
 
-/// The ids in the cell and the eight round it: everyone within a cell's
-/// width of anywhere in it.
+/// Takes in everyone within a cell's width of the cell.
 std::vector<uint32_t> Around(const Cells& cells, Cell cell);
 
-/// What the players in a cell get: the players, monsters and NPCs near it.
 struct View {
   std::vector<uint32_t> here;
   std::vector<uint32_t> players;
@@ -208,9 +196,7 @@ struct View {
   std::vector<uint32_t> npcs;
 };
 
-/// Players and monsters move and go into their cells each time, while NPCs
-/// stand still and go in once as they spawn. Campus Martius units go with the
-/// monsters, as clients know them as monsters.
+/// NPCs stand still, and go in once as they spawn.
 class Views : public CellGrid<View> {
  public:
   template <typename PlayerUnits, typename MonsterUnits>

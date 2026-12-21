@@ -7,8 +7,7 @@
 
 namespace nanommo {
 
-// Seeds next to each other start far apart: MurmurHash3's last steps mix each
-// bit of the seed into the others.
+// MurmurHash3's last steps, which start seeds next to each other far apart.
 Noise::Noise(uint32_t seed) : state_(seed + 0x9E3779B9u) {
   state_ ^= state_ >> 16;
   state_ *= 0x85EBCA6Bu;
@@ -27,10 +26,9 @@ float Noise::Between(float low, float high) {
   return low + (high - low) * Uniform();
 }
 
-// A state variable filter, as Andrew Simper solved it for a sample at a time:
-// it stays steady however fast the frequency moves.
+// Andrew Simper's, which stays steady however fast the frequency moves.
 Filter::Out Filter::Run(float in, float hertz, float q) {
-  // Up to just under half the rate, the highest it can carry.
+  // Just under half the rate, the highest it can carry.
   const float limited = std::clamp(hertz, 20.0f, 0.45f * kRate);
   const float g = std::tan(std::numbers::pi_v<float> * limited / kRate);
   const float k = 1.0f / q;

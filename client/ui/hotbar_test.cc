@@ -26,8 +26,6 @@ TEST(Hotbar, TakesEmotesAsSkillsEachPlayerKnows) {
   EXPECT_EQ(found->look().icon(), 0xf256u);
   ASSERT_EQ(hotbar.emotes().size(), 1u);
 
-  // On the bar, without the world saying the player knows it, and kept in
-  // the order the settings keep.
   hotbar.Place(wave, 0);
   nanommo::Figure you;
   you.you = true;
@@ -58,8 +56,6 @@ TEST(Hotbar, ShowsTheSwingWithoutATargetUntilAMonsterIsPicked) {
   skeleton.id = 9;
   const nanommo::protocol::World world;
 
-  // The swing hurts one foe, which leaves it red with no target picked, and
-  // Space or a click on it unused, as for the other skills at one foe.
   const std::vector<nanommo::HotbarSlot> alone =
       hotbar.Slots({you, skeleton}, world, 0);
   ASSERT_FALSE(alone.empty());

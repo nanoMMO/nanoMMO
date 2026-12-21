@@ -22,9 +22,7 @@
 
 namespace nanommo {
 
-/// A world of the client's own, without a server: the world's library, run
-/// in the client at the server's tick, for one player, in the first land.
-/// Nothing is saved, and there's nobody else.
+/// The world's library run in the client for one player, without a save.
 class LocalConnection final : public Link {
  public:
   LocalConnection(const Content& content, std::string name, int land = 0);
@@ -55,12 +53,10 @@ class LocalConnection final : public Link {
   void Show();
   void Notify(const std::string& text,
               protocol::Channel channel = protocol::CHANNEL_WORLD);
-  /// A sentence of the world's, as a server sends one.
   void Notify(const protocol::Message& message,
               protocol::Channel channel = protocol::CHANNEL_WORLD);
   void Say(const std::string& name, const std::string& text,
            protocol::Channel channel = protocol::CHANNEL_WORLD);
-  /// Adds a line to the chat, which keeps the newest.
   void Add(protocol::Chat line);
 
   static constexpr uint32_t kYou = 1;
@@ -69,7 +65,7 @@ class LocalConnection final : public Link {
   int land_;
   std::shared_ptr<const Content> content_;
   World world_;
-  // What the player, as a game master, has pinned over the land.
+  // What the player, as a game master, has pinned.
   SkyOverride sky_;
   Inputs inputs_;
   Cells npc_cells_;

@@ -14,19 +14,14 @@
 
 namespace nanommo {
 namespace {
-
 constexpr float kFrame = 1.0f / 60;
 
 Vector3 CentreOf(const SpiderPart& part) {
   return {part.transform.m12, part.transform.m13, part.transform.m14};
 }
 
-// After the thorax, the abdomen and the eyes, each leg is a ball at its hip,
-// then the femur and the tibia, each a limb and a ball at both ends, and the
-// tibia's last ball is the foot.
 std::size_t Foot(int leg) { return 4 + 7 * leg + 6; }
 
-// How high a part is over the figure's ground.
 float Height(const std::vector<SpiderPart>& parts, std::size_t i,
              const Figure& figure) {
   return parts[i].transform.m13 - figure.position.y;
@@ -40,7 +35,6 @@ float Facing(const std::vector<SpiderPart>& parts) {
 
 float Across(Vector3 a, Vector3 b) { return std::hypot(a.x - b.x, a.z - b.z); }
 
-// A foot's ball rests on the ground, its middle the tibia's radius up.
 constexpr float kDown = 0.04f + 1e-3f;
 
 Figure SpiderFigure(uint32_t id = 3) {
@@ -50,7 +44,6 @@ Figure SpiderFigure(uint32_t id = 3) {
   return figure;
 }
 
-// The thorax is the body's first part, and the abdomen its second.
 TEST(Spiders, StandsOnTheGroundAtItsFigureFacingItsWay) {
   const Spiders spiders;
   Figure figure = SpiderFigure();
@@ -61,11 +54,9 @@ TEST(Spiders, StandsOnTheGroundAtItsFigureFacingItsWay) {
     ASSERT_EQ(parts.size(), 4u + 7 * 8);
     const Vector3 thorax = CentreOf(parts[0]);
     const Vector3 abdomen = CentreOf(parts[1]);
-    // About 13 cm up at the model's size, and five times that in the game.
     EXPECT_NEAR(thorax.y - figure.position.y, 0.65f, 0.05f);
     EXPECT_NEAR(thorax.x, figure.position.x, 1e-4f);
     EXPECT_NEAR(thorax.z, figure.position.z, 1e-4f);
-    // The abdomen trails behind it, against the way it faces.
     const Vector3 ahead = {std::sin(yaw), 0.0f, std::cos(yaw)};
     const float behind =
         (abdomen.x - thorax.x) * ahead.x + (abdomen.z - thorax.z) * ahead.z;
@@ -77,14 +68,11 @@ TEST(Spiders, StandsOnTheGroundAtItsFigureFacingItsWay) {
       lowest = std::min(lowest, at.y);
       widest = std::max(widest, Across(at, figure.position));
     }
-    // The feet touch the ground, and reach out about 1.3 m.
     EXPECT_NEAR(lowest, figure.position.y + 0.04f, 0.01f);
     EXPECT_NEAR(widest, 1.3f, 0.05f);
   }
 }
 
-// A limb's cylinder runs from the ball at one end to the ball at the other,
-// and isn't mirrored, which would turn its faces inside out.
 TEST(Spiders, DrawsEachLimbBetweenItsEnds) {
   const Spiders spiders;
   Figure figure = SpiderFigure();
@@ -104,13 +92,9 @@ TEST(Spiders, DrawsEachLimbBetweenItsEnds) {
   for (const SpiderPart& part : parts) {
     EXPECT_GT(MatrixDeterminant(part.transform), 0.0f);
   }
-  // A femur and a tibia on each leg.
   EXPECT_EQ(limbs, 16);
 }
 
-// Walking at the monsters' 1.8 m/s and then running at 3.1, the body stays
-// on its figure at its height, at least four feet hold it up, a foot that's
-// down stays where it was put, and all eight step, faster when it runs.
 TEST(Spiders, WalksAndRunsWhereItsFigureGoesOnAllEightLegs) {
   Spiders spiders;
   Figure figure = SpiderFigure();
@@ -144,15 +128,11 @@ TEST(Spiders, WalksAndRunsWhereItsFigureGoesOnAllEightLegs) {
     before = parts;
   }
   for (int leg = 0; leg < 8; ++leg) {
-    // A foot lifts about one and a half times a second walking, with a
-    // half's swing of 0.3 s, and nearly three times running.
     EXPECT_GE(walked[leg], 3) << "leg " << leg;
     EXPECT_GT(ran[leg], walked[leg]) << "leg " << leg;
   }
 }
 
-// Its figure turns to face along x without moving, and the spider turns on
-// the spot after it, stepping round, then stands on all eight.
 TEST(Spiders, TurnsOnTheSpotAndSettles) {
   Spiders spiders;
   Figure figure = SpiderFigure();
@@ -174,7 +154,6 @@ TEST(Spiders, TurnsOnTheSpotAndSettles) {
   }
 }
 
-// Stopped after walking, it takes its last steps and stands still.
 TEST(Spiders, StopsAndStandsStill) {
   Spiders spiders;
   Figure figure = SpiderFigure();
@@ -198,8 +177,6 @@ TEST(Spiders, StopsAndStandsStill) {
   }
 }
 
-// On a hillside, each foot stands on the terrain under it, the body stands
-// over them, and it leans with the slope, its up tipped downhill.
 TEST(Spiders, StandsOnTheSlopeOfTheGround) {
   const Terrain island(1, PlainShape(*ReadWorld(NANOMMO_CONTENT)));
   Vector3 at{};
@@ -235,13 +212,10 @@ TEST(Spiders, StandsOnTheSlopeOfTheGround) {
   }
   const Matrix& thorax = parts[0].transform;
   EXPECT_NEAR(thorax.m13 - feet, 0.61f, 0.05f);
-  // The thorax's third column is its up, scaled by its half height.
   const Vector3 up = Vector3Normalize({thorax.m8, thorax.m9, thorax.m10});
   EXPECT_LT(Vector3DotProduct(up, uphill), -0.05f);
 }
 
-// Attacking, it rears up with its front legs raised, then stabs them down
-// ahead as the blow lands, 0.6 s into the swing.
 TEST(Spiders, StrikesWithItsFrontLegs) {
   Spiders spiders;
   Figure figure = SpiderFigure();
@@ -262,19 +236,15 @@ TEST(Spiders, StrikesWithItsFrontLegs) {
   for (const int leg : {0, 4}) {
     EXPECT_GT(Height(reared, Foot(leg), figure), 0.8f) << "leg " << leg;
     EXPECT_LT(Height(stabbed, Foot(leg), figure), 0.4f) << "leg " << leg;
-    // Ahead is along z.
     EXPECT_GT(CentreOf(stabbed[Foot(leg)]).z,
               CentreOf(standing[Foot(leg)]).z + 0.3f)
         << "leg " << leg;
   }
-  // The other six stay down.
   for (const int leg : {1, 2, 3, 5, 6, 7}) {
     EXPECT_LT(Height(stabbed, Foot(leg), figure), kDown) << "leg " << leg;
   }
 }
 
-// Dead, it sinks onto the ground with its legs folded in, and stands again
-// when its figure is back.
 TEST(Spiders, CollapsesWhenItDies) {
   Spiders spiders;
   Figure figure = SpiderFigure();
@@ -295,9 +265,6 @@ TEST(Spiders, CollapsesWhenItDies) {
   EXPECT_NEAR(Height(spiders.Parts(figure), 0, figure), 0.65f, 0.05f);
 }
 
-// A spider of height 3.2, as the Brood Mother is, stands 3.2 times as high
-// and as wide as the Spider, and walks on slower, longer steps, its feet
-// planted while they're down.
 TEST(Spiders, GrowsWithItsFiguresHeight) {
   constexpr float kSize = 3.2f;
   const float down = 0.04f * kSize + 1e-3f;
@@ -354,9 +321,6 @@ TEST(Spiders, GrowsWithItsFiguresHeight) {
   }
 }
 
-// A strike follows its kind's swing. The Brood Mother's blow lands 1 s into
-// a swing of 1.6 s, and at 0.75 s it's reared up with its front legs high,
-// where the Spider's swing would have it stabbing already.
 TEST(Spiders, StrikesInTimeWithItsKindsSwing) {
   Spiders spiders;
   Figure big = SpiderFigure();
@@ -376,7 +340,6 @@ TEST(Spiders, StrikesInTimeWithItsKindsSwing) {
   }
 }
 
-// All its spiders walk, and one whose figure has gone is forgotten.
 TEST(Spiders, WalksAllItsSpidersAndForgetsTheOnesThatGo) {
   Spiders spiders;
   std::vector<Figure> figures;

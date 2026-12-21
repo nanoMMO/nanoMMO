@@ -6,17 +6,16 @@
 
 namespace nanommo {
 
-/// How long the server takes to apply an input of ours and say so: from
-/// sending each numbered input to the world that says it was applied.
+/// From sending a numbered input to the world that says it was applied.
 class RoundTrip {
  public:
-  /// We sent the input of that sequence, at the time, in seconds.
+  /// now is in seconds.
   void Sent(uint32_t sequence, double now);
 
-  /// The world says the server applied the inputs up to acked.
+  /// The inputs up to acked were applied.
   void Acked(uint32_t acked, double now);
 
-  /// In milliseconds, smoothed over the last few, or 0 before any.
+  /// Smoothed, or 0 at first.
   float milliseconds() const { return milliseconds_; }
 
  private:
@@ -24,9 +23,7 @@ class RoundTrip {
   float milliseconds_ = 0.0f;
 };
 
-/// The round trip, in the top right, at the top given, right-aligned to the
-/// right given, under the minimap. Returns how tall it is, for what goes
-/// under it.
+/// Returns how tall it is, for what goes under it.
 float DrawRoundTrip(float milliseconds, float top, float right);
 
 }  // namespace nanommo

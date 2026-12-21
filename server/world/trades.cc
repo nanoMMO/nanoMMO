@@ -16,8 +16,7 @@ namespace nanommo {
 
 namespace {
 
-// Whether what's there is the item that was offered, with the same rolls,
-// however many of it there are.
+// With the same rolls, however many there are.
 bool SameItem(const items::Stack* there, const items::Stack& offered) {
   if (there == nullptr) {
     return false;
@@ -94,8 +93,7 @@ absl::Status Trades::Offer(uint32_t id, const Inventory& bag,
   }
   offered.set_gold(offer.gold());
   side->second.offer = std::move(offered);
-  // There's something new to look at, so neither side is ready, and a ready
-  // sent for what was there before is for the revision before.
+  // A ready on its way is for the offers from before, and won't count.
   const uint32_t other = side->second.with;
   sides_.at(other).offer.set_ready(false);
   sides_.at(other).revision = ++side->second.revision;
@@ -108,8 +106,7 @@ absl::StatusOr<bool> Trades::Ready(uint32_t id, bool ready, uint32_t revision) {
   if (side == sides_.end()) {
     return NotTrading();
   }
-  // An offer can change while a ready's on its way, and the ready is for the
-  // offers the player saw.
+  // The ready is for offers that have changed since.
   if (ready && revision != side->second.revision) {
     return Refusal(absl::StatusCode::kFailedPrecondition,
                    Msg("The trade has changed, so look at it again."));
@@ -124,7 +121,7 @@ absl::Status Trades::Complete(uint32_t id, Inventory& bag, Inventory& other_bag,
                               const ItemTable& items) {
   const uint32_t other = With(id);
   const std::array offers = {&SideOf(id), &SideOf(other)};
-  // Into copies, so that it's all of it or none.
+  // Into copies, for all of it or none.
   std::array<Inventory, 2> after = {bag, other_bag};
   const auto refuse = [&](const absl::Status& why) {
     sides_.at(id).offer.set_ready(false);
@@ -132,9 +129,7 @@ absl::Status Trades::Complete(uint32_t id, Inventory& bag, Inventory& other_bag,
     news_.insert({id, other});
     return why;
   };
-  // Each side gives up its offer before it gets, which makes room in its bag.
-  // Take fails unless each place still has the item, at least as many as
-  // offered, while a kill's addition to an offered stack stays the player's.
+  // Both give first, which makes room. Take fails if there's less than offered.
   for (std::size_t side = 0; side < 2; ++side) {
     for (const auto& [slot, stack] : offers[side]->bag()) {
       if (!SameItem(after[side].At(InBag(slot)), stack) ||
@@ -149,7 +144,6 @@ absl::Status Trades::Complete(uint32_t id, Inventory& bag, Inventory& other_bag,
                             Msg("The gold offered isn't all there any more.")));
     }
   }
-  // Then each gets the copies of what the other offered.
   for (std::size_t side = 0; side < 2; ++side) {
     Inventory& to = after[1 - side];
     for (const auto& [slot, stack] : offers[side]->bag()) {

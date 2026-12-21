@@ -8,9 +8,7 @@
 
 namespace nanommo {
 
-/// When the music plays and how loud, kept apart from raylib for tests without
-/// a sound card. It fades in as the player enters, plays a song through, rests
-/// in silence and plays the next, then fades out as they leave.
+/// When the music plays and how loud, apart from raylib for tests.
 class Jukebox {
  public:
   /// In seconds.
@@ -18,14 +16,11 @@ class Jukebox {
   static constexpr float kFadeOut = 1.5f;
   static constexpr float kRest = 45.0f;
 
-  /// What the music should do this frame.
   enum class Cue { kNothing, kStart, kStop };
 
-  /// Moves on by the frame's time, from whether the player is in the world,
-  /// and whether a song is playing.
   Cue Update(float seconds, bool in_world, bool playing);
 
-  /// From nothing to the song's full volume.
+  /// From 0 to 1.
   float volume() const { return volume_; }
 
  private:
@@ -34,19 +29,17 @@ class Jukebox {
   bool started_ = false;
 };
 
-/// The order the songs play in, which is shuffled, each song once a round, and
-/// the last of a round isn't the first of the next.
+/// Shuffled, with each song once a round.
 class Playlist {
  public:
   Playlist(size_t songs, uint32_t seed) : songs_(songs), random_(seed) {}
 
-  /// Which song is next, from 0. There has to be one.
+  /// From 0. There has to be a song.
   size_t Next();
 
  private:
   size_t songs_;
   std::mt19937 random_;
-  /// What's left of the round, the next at the back.
   std::vector<size_t> round_;
   bool played_ = false;
   size_t last_ = 0;

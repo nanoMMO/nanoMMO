@@ -5,9 +5,7 @@
 
 namespace nanommo::android {
 
-/// How far in from each edge of the window the system's bars and the screen's
-/// cutout come, in pixels, as Android's WindowInsets has them now. The game
-/// draws under them, and the HUD keeps clear.
+/// In pixels, in to the system's bars and the camera's cutout.
 SafeArea Insets();
 
 }  // namespace nanommo::android

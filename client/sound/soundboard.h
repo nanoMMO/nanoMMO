@@ -15,34 +15,29 @@
 
 namespace nanommo {
 
-/// The game's sounds, each made in a few takes as the game starts, and played
-/// a take at a time.
+/// The game's sounds, made in a few takes as it starts.
 class Soundboard {
  public:
-  /// Takes of each step, and of each skill.
   static constexpr int kStepTakes = 8;
   static constexpr int kSkillTakes = 3;
 
-  /// With a recording to go through a gate with, in place of the sound made
-  /// from numbers, if there's one.
+  /// departure is a recording to play in place of the sound made from numbers.
   Soundboard(const AudioDevice& device, const SkillTable& skills,
              std::optional<Samples> departure = std::nullopt);
 
-  /// How loud the sounds are, from the settings, from 0 to 1.
+  /// From 0 to 1.
   void set_volume(float volume) { volume_ = volume; }
 
   void Step(Ground ground, Heard heard);
 
-  /// The skill's sound, by the skill's id, with the fx at the target if a
-  /// monster was picked.
+  /// target is true with a monster picked, for the fx there.
   void Skill(uint32_t skill, bool target, Heard heard);
 
   void Departure();
 
-  /// Into the land, by its place in the lands.
+  /// By the land's place in Lands().
   void Arrival(int land);
 
-  /// A line in the chat with the player's name in it.
   void Mention();
 
  private:

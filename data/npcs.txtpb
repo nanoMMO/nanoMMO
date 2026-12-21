@@ -1,11 +1,7 @@
 # proto-file: common/content/npcs.proto
 # proto-message: nanommo.npcs.Npcs
 
-# People like the players, with skin and hair from the figures file. Hairs are 0
-# short, 1 long, 2 tail, 3 short and bearded, 4 bald and bearded, 5 bald, and
-# items 1 Sword, 4 Leather Cap, 5 Leather Tunic, 6 Ash Blade, 7 Ash Buckler, 8
-# Linen Shirt (look colour), 9 Cloth Trousers, 10 Plain Shoes, 11 Leather Boots,
-# 31 Kitten.
+# The ids are in items.txtpb, and hair counts figures.txtpb's from 0.
 kinds {
   id: 1
   name: "Guard"
@@ -30,7 +26,7 @@ kinds {
 kinds {
   id: 2
   name: "Merchant"
-  # The pets, at the webshop's prices (web/config/shop.php).
+  # The webshop's prices, as in web/config/shop.php.
   sells { item: 31 price: 150 }
   sells { item: 32 price: 250 }
   sells { item: 33 price: 500 }
@@ -94,8 +90,6 @@ kinds {
 }
 # --8<-- [end:trainer]
 
-# The factions' heralds, each in their faction's colour, from the factions
-# file, who swear players to it.
 kinds {
   id: 7
   name: "Herald of Concordia"
@@ -131,7 +125,6 @@ kinds {
   }
 }
 
-# Who keeps the town's gates, two at each way in, inside its wall.
 kinds {
   id: 10
   name: "Gate Guard"
@@ -151,17 +144,15 @@ kinds {
 # --8<-- [start:meadows]
 spawns { kind: 1 land: "Meadows" x: -3.2 z: -5.6 yaw: 0 }
 spawns { kind: 5 land: "Meadows" x: 3.2 z: -5.6 yaw: 0 }
-# The merchant behind the market stall, facing over its counter.
+# Behind the market stall, facing over its counter.
 spawns { kind: 2 land: "Meadows" x: -6 z: 16.3 yaw: 3.14 }
 spawns { kind: 3 land: "Meadows" x: 6 z: -4.5 yaw: -1.57 }
 spawns { kind: 6 land: "Meadows" x: -2.5 z: -3 yaw: 0.69 }
-# The heralds, round the open watchtower at the north-west of the town,
-# facing the square.
+# Round the open watchtower, facing the square.
 spawns { kind: 7 land: "Meadows" x: -15.25 z: -9.2 yaw: 0.32 }
 spawns { kind: 8 land: "Meadows" x: -13.7 z: -10.3 yaw: 0.92 }
 spawns { kind: 9 land: "Meadows" x: -13.05 z: -12.1 yaw: 1.52 }
-# Two gate guards at each of the four ways in, just outside the palisade,
-# beside the posts either side of the way, facing out along the road.
+# Two at each way in, outside the palisade.
 spawns { kind: 10 land: "Meadows" way: NORTH x: -4 z: 1.5 }
 spawns { kind: 10 land: "Meadows" way: NORTH x: 4 z: 1.5 }
 spawns { kind: 10 land: "Meadows" way: EAST x: -4 z: 1.5 }

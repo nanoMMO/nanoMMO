@@ -15,9 +15,7 @@
 
 namespace nanommo {
 
-/// A Campus Martius standard as the client shows it, where it stands from the
-/// campus file, the id of the faction holding it or 0 while its warden does,
-/// and its holder's colour or the board's muted grey.
+/// The holder is a faction's id, or 0 while the warden has it.
 struct Banner {
   uint32_t point = 0;
   float x = 0.0f;
@@ -26,15 +24,12 @@ struct Banner {
   Color color = BLANK;
 };
 
-/// Each of the campus file's standards, in its order, as the battle has who
-/// holds them.
+/// In the campus file's order.
 std::vector<Banner> Banners(
     const campus::Campus& campus, const protocol::Battle& battle,
     const std::map<uint32_t, factions::Faction>& factions);
 
-/// At each standard, a ring of low stones on flat bases, as round a gate, and
-/// in its middle a pole with a bar across its top, from which a cloth hangs
-/// in the banner's colour, as a legion's vexillum did.
+/// A ring of low stones at each standard, round a pole with its holder's cloth.
 std::vector<Cube> StandardCubes(const Terrain& terrain,
                                 const std::vector<Banner>& banners);
 

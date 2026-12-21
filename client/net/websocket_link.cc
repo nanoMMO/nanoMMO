@@ -14,12 +14,11 @@
 namespace nanommo {
 namespace {
 
-// How long a socket has to open, and a login to be answered, in
-// milliseconds: the game waits, and the browser has the page meanwhile.
+// In milliseconds.
 constexpr int kOpenWait = 10000;
 constexpr int kAnswerWait = 10000;
 
-// How often a wait looks again, in milliseconds.
+// In milliseconds.
 constexpr int kTick = 10;
 
 }  // namespace
@@ -39,8 +38,7 @@ absl::StatusOr<std::unique_ptr<WebSocket>> WebSocket::Open(
   emscripten_websocket_set_onmessage_callback(handle, socket.get(), OnMessage);
   emscripten_websocket_set_onerror_callback(handle, socket.get(), OnError);
   emscripten_websocket_set_onclose_callback(handle, socket.get(), OnClose);
-  // Asyncify lets the sleep hand the page back to the browser, which opens
-  // the socket and calls us back meanwhile.
+  // Asyncify lets the sleep hand the page back to the browser.
   for (int waited = 0;
        !socket->opened_ && !socket->closed_ && waited < kOpenWait;
        waited += kTick) {

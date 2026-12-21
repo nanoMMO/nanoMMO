@@ -2,41 +2,34 @@ syntax = "proto3";
 
 package nanommo.protocol;
 
-// Items, their slots and their stacks are the items file's.
 import "common/content/items.proto";
 
-// What a player says to an NPC that talks, by the NPC's id.
 message Talk {
   uint32 npc = 1;
   string words = 2;
 }
 
-// A skill to learn from a trainer, by the NPC's id and the skill's.
 message Learn {
   uint32 npc = 1;
   uint32 skill = 2;
 }
 
-// One of an item to buy from an NPC who sells it, by their ids.
 message Buy {
   uint32 npc = 1;
   uint32 item = 2;
 }
 
-// A skill to design, from its parts, by their ids in the skills file, and the
-// name the player gives it.
 message Design {
   repeated uint32 parts = 1;
   string name = 2;
 }
 
-// A quest an NPC gives, by the NPC's id and the quest's in the quests file.
 message Quest {
   uint32 npc = 1;
   uint32 quest = 2;
 }
 
-// Where an item is: in a slot of the bag, from zero, or worn.
+// A slot of the bag counts from zero.
 message Place {
   oneof where {
     uint32 bag = 1;
@@ -44,21 +37,18 @@ message Place {
   }
 }
 
-// Some of what's at one place, to another: how many, or all of them given
-// none.
+// All of them without a count.
 message ItemMove {
   Place from = 1;
   Place to = 2;
   uint32 count = 3;
 }
 
-// Something a player does with an item.
 message ItemAction {
   oneof action {
     ItemMove move = 1;
-    // Use one of what's in this slot of the bag.
+    // The slot of the bag.
     uint32 use = 2;
-    // Throw away all of what's there.
     Place destroy = 3;
     Place drop = 4;
     uint32 pick_up = 5;
@@ -72,135 +62,90 @@ message Input {
   bool attack = 4;
   string say = 5;
   Talk talk = 6;
-  // A skill to use, by its id in the skills file. The client sends it once,
-  // as its key goes down.
+  // The fields for one action are sent once, as the player asks for it.
   uint32 skill = 7;
   Learn learn = 8;
-  // Sent once, like a skill.
   ItemAction item = 9;
-  // A quest to take, sent once.
   Quest take = 10;
-  // A quest to turn in, done, to the NPC who gave it.
   Quest turn_in = 11;
-  // Back to life, once the wait is over. Sent once.
+  // Back to life, once the wait is over.
   bool respawn = 12;
-  // The monster the player picked, by its id, or 0 for none: what their
-  // swings and skills go for. It comes with each input, like the keys.
+  // The picked monster, or 0 for none, sent with each input as the keys are.
   uint32 target = 13;
-  // Somewhere to walk to by itself, around what's in the way. Sent once; the
-  // keys, a swing or a skill call the walk off.
+  // Walks there round what's in the way, until a key, a swing or a skill.
   Position walk_to = 14;
-  // Something to do about the player's guild. Sent once, like an item's.
   GuildAction guild = 15;
-  // Which of the player's inputs this is, from 1: the client sends one each
-  // tick, with the keys as they are then, and the server applies them in
-  // order, one a tick. 0 for keys the server applies at once, as a bot's.
+  // From 1, applied in order, one a tick. 0 applies at once, as for a bot's.
   uint32 sequence = 16;
-  // The newest world the client has whole, every part of it, by when it was
-  // sent: the server leaves out of the next ones what hasn't changed since.
+  // The newest world the client has whole, by when it was sent.
   int64 seen = 17;
-  // Something to do about a trade with another player. Sent once, like an
-  // item's.
   TradeAction trade = 18;
-  // Something to do about a duel with another player. Sent once, like a
-  // trade's.
   DuelAction duel = 19;
-  // The player the player picked, by their id, in place of a monster: their
-  // opponent in a duel, or an enemy at war, as nobody else can be. It comes
-  // with each input, like the monster.
+  // An opponent picked in place of a monster, sent with each input.
   uint32 target_player = 20;
-  // The moment on the server's clock, in microseconds, that the client drew
-  // everyone else at as it sent this, a moment in the past: a blow on another
-  // player, in a duel or at war, is checked against where they were then.
+  // Server microseconds the client drew others at, for blows on players.
   int64 drawn = 21;
-  // Something to make, or to stop making. Sent once, like an item's.
   CraftAction craft = 22;
-  // A quest to give up, by its id in the quests file, sent once: what was
-  // killed for it goes with it, and its giver gives it again.
+  // What was killed for the quest goes with it.
   uint32 give_up = 23;
-  // A herald to swear to its faction at, by the NPC's id, sent once. It's for
-  // good.
+  // An NPC's id. It's for good.
   uint32 enlist = 24;
-  // A herald to go to Campus Martius with, by the NPC's id, sent once, while
-  // it's open: they send those sworn to their faction to its base there.
+  // The id of the herald to go to Campus Martius with.
   uint32 march = 25;
-  // The game masters' commands, each sent once, which the server drops from
-  // anyone else without a word. A place to be put at once.
+  // From here to unban, a game master's commands, dropped from other players.
   Position teleport = 26;
-  // Hides a game master from the monsters and the players, or shows them
-  // again.
   bool vanish = 27;
-  // Opens the world's Campus Martius, for so many minutes, or with 0 for as
-  // long as the content has it open.
+  // In minutes, or 0 for the content's own time.
   optional uint32 battle = 28;
   SetTime time = 29;
   SetWeather weather = 30;
-  // Lets a game master be hurt again, or not.
   bool invincible = 31;
   Give give = 32;
   uint32 gold = 33;
   string teach = 34;
-  // Closes the session of the player of that name, playing here.
   string kick = 35;
   Mute mute = 36;
-  // Keeps the account of the world's character of that name from logging in,
-  // and closes its session here, or lets it in again.
   string ban = 37;
   string unban = 38;
-  // Open to all players, unlike the game masters' commands above.
+  // Open to all players, unlike the commands above.
   Report report = 39;
-  // Sent once, like a skill to learn.
   Design design = 40;
-  // Casts a line into the water or reels it in, sent once.
   FishAction fish = 41;
-  // With battle, the minutes of Campus Martius's lobbies before its fight, or
-  // 0 for none. Without it, as long as the content has them.
+  // Minutes of lobbies before the fight, or the content's without it.
   optional uint32 lobby = 42;
   Summon summon = 43;
   Side side = 44;
   Whisper whisper = 45;
   string nearby = 46;
-  // An emote to strike, by its id in the emotes file, sent once, like a skill.
   uint32 emote = 47;
-  // Something to do about the player's party. Sent once, like a guild's.
   PartyAction party = 48;
-  // An item the player holds, in the bag or worn, which the line they say
-  // links where its text has []. The server sends the line with the stack as
-  // the player holds it, and refuses the line when they hold none.
+  // Goes where the line has [], if the player holds it.
   items.Stack link = 49;
-  // Dice for the server to roll, from 1 to this, which the players nearby
-  // read. Sent once, like a line.
+  // Dice from 1 to this.
   uint32 roll = 50;
-  // Whether the line marks where the player stands where its text has {},
-  // which the server fills in from their land and place.
+  // Marks the player's place where the line has {}.
   bool mark = 51;
-  // Sent once, like a skill to learn.
   Buy buy = 52;
 }
 
-// Keeps the player of that name, playing here, from talking for so many
-// minutes, from 1 to 1440.
+// From 1 to 1440 minutes.
 message Mute {
   string name = 1;
   uint32 minutes = 2;
 }
 
-// What a player did, in the reporter's words, by the name of their character
-// in this world, for the website to list.
+// By the character's name.
 message Report {
   string name = 1;
   string reason = 2;
 }
 
-// The time of day a game master pins over their land, as the sky has it, from
-// 0 at midnight to 0.5 at noon, or without it, the server's clock again.
+// From 0 at midnight to 0.5 at noon, or the server's clock without it.
 message SetTime {
   optional float day = 1;
 }
 
-// The weather a game master pins over their land, at a strength from 0 to 1,
-// and the wind, in metres a second east and south. Without either, the
-// forecast has both again.
+// Strength is from 0 to 1. The forecast has back what's left out.
 message SetWeather {
   optional Weather weather = 1;
   float strength = 2;
@@ -222,45 +167,32 @@ message Side {
   string with = 2;
 }
 
-// A line for one player alone, by their name.
 message Whisper {
   string name = 1;
   string text = 2;
 }
 
-// What a game master is, in each datagram to one and in none to the other
-// players, which is how their client knows to take their commands.
+// Sent to game masters alone.
 message GameMaster {
-  // After /invisible, until they ask again or leave: nobody but the other
-  // game masters sees them, monsters included.
   bool invisible = 1;
-  // From the moment they join, until they ask otherwise with /invincible,
-  // they can't be hurt.
   bool invincible = 2;
 }
 
-// Two floats, east and south, such as the wind's speed each way, in metres a
-// second.
+// East and south, in meters a second for the wind.
 message Point {
   float x = 1;
   float z = 2;
 }
 
-// A place in a land, in whole centimetres east and south of its middle, which
-// 32 bits take out to about 21,000 km each way.
+// In whole centimeters east and south of the land's middle.
 message Position {
   sint32 x_cm = 1;
   sint32 z_cm = 2;
 }
 
-// What hurts or holds a player or a monster for a while, which the clients
-// show on them.
 enum Affliction {
   AFFLICTION_NONE = 0;
-  // On fire, from a fire walked into or a skill's, which hurts them each
-  // second.
   AFFLICTION_BURNING = 1;
-  // Chilled by a skill's frost, which slows them.
   AFFLICTION_CHILLED = 2;
 }
 
@@ -275,10 +207,7 @@ enum Motion {
 
 message Player {
   uint32 id = 1;
-  // Where they are, in whole centimetres east and south of the world's
-  // origin, which is near the player it goes to and keeps a coordinate within
-  // 80 m of it to two bytes and its tag. The numbers stay those of the floats
-  // they were before 0.118.32, as a number below 16 takes a byte.
+  // In centimeters from the world's origin, near the player, to take two bytes.
   sint32 x_cm = 2;
   sint32 z_cm = 3;
   string name = 4;
@@ -287,64 +216,44 @@ message Player {
   uint32 level = 7;
   uint32 health = 8;
   uint32 max_health = 9;
-  // What the player holds, by its id in the items file.
   uint32 weapon = 10;
-  // While its motion is a skill's, which skill, by its id in the skills file.
+  // The skill in use, by its id.
   uint32 skill = 11;
-  // What else the player wears, from the off hand to the feet and the pet, by
-  // its ids in the items file, so that everyone sees them in it.
+  // What else they wear, by ids in the items file.
   repeated uint32 wearing = 12;
-  // While they use a skill, the monster they picked, by its id, so that
-  // everyone sees it land there.
+  // The monster they use a skill on.
   uint32 target = 13;
-  // While they use a skill or strike an emote, how many of both they've
-  // started, so that a skill straight after itself, such as a swing held down,
-  // or the same emote again, starts again on everyone's screen.
+  // Counts the skills and emotes started, which tells two of the same apart.
   uint32 casts = 14;
-  // The name of the guild they're in, which comes with their name.
   string guild = 15;
-  // While they use a skill on another player, in a duel or at war, the player
-  // they picked, by their id, in place of a monster.
+  // The player they use a skill on.
   uint32 target_player = 16;
-  // How they chose to look, so that everyone draws them so. A character made
-  // before there were looks to choose has none, and their id picks theirs.
+  // Without it, for an old character, the id picks the looks.
   Looks looks = 17;
-  // The faction they've sworn to, by its id in the factions file, or none,
-  // which comes with their name.
   uint32 faction = 18;
-  // Where their line went into the water, while they fish.
   Position fishing = 19;
-  // Where the client draws them, in metres east and south of the land's
-  // middle, which Parts sets to where they are, for bots and tools to go by
-  // too, and which the client's interpolation and prediction then move. The
-  // server leaves it out.
+  // In meters from the land's middle, which the client sets, not the server.
   float drawn_x = 20;
   float drawn_z = 21;
-  // The emote whose pose they strike, by its id in the emotes file, while they
-  // stand.
   uint32 emote = 22;
   repeated Affliction afflictions = 23;
 }
 
-// How a player looks under their clothes, as chosen at character making, as
-// places in the rig builds, the figures file's skin, hair colour and hair style
-// lists, and the player colours for dyed clothes.
+// Indexes into the content's lists of each.
 message Looks {
   uint32 build = 1;
   uint32 skin = 2;
   uint32 hair_color = 3;
   uint32 hair = 4;
-  // A character made before 0.94.1 has none, and their id picks theirs.
+  // Without it, the id picks the color.
   optional uint32 shirt = 5;
 }
 
 message Monster {
-  // Its name comes from its kind now. A number we've used stays retired, so
-  // that an old client never reads a new field as an old one.
+  // Numbers stay retired, since an old client would misread a new field.
   reserved 2;
   reserved "name";
   uint32 id = 1;
-  // Where it is, as a player is, from the world's origin.
   sint32 x_cm = 3;
   sint32 z_cm = 4;
   float yaw = 5;
@@ -352,74 +261,56 @@ message Monster {
   uint32 level = 7;
   uint32 health = 8;
   uint32 max_health = 9;
-  // By its id in the monsters file.
   uint32 kind = 10;
-  // How high a blow's thrown it, in metres, while it's in the air.
+  // In meters, while a blow has it in the air.
   float height = 11;
-  // While its motion is a skill's, which of its kind's skills, by its id among
-  // them, and how long until it lands, in milliseconds, so that everyone sees
-  // its shape coming.
+  // By its id among the kind's skills, with the milliseconds until it lands.
   uint32 skill = 12;
   uint32 lands_in = 13;
-  // A boss's phase, from one, which its bar at the top of the screen shows.
+  // From one.
   uint32 phase = 14;
-  // A boss of Campus Martius's field that fights for a faction, a standard's
-  // guardian, by the faction's id, or none for any other. It's in every
-  // piece, as it's so small and so few have one.
+  // The faction it guards a standard for, or none.
   uint32 faction = 15;
-  // Where the client draws it, as a player's, which the server leaves out.
+  // As a player's.
   float drawn_x = 16;
   float drawn_z = 17;
   repeated Affliction afflictions = 18;
 }
 
-// Someone who stands in one place, and doesn't fight. Each comes once a
-// second, with its kind, whose name and look are in the NPCs file.
+// Sent once a second.
 message Npc {
   reserved 2, 6 to 8;
   reserved "name", "color", "radius", "talks";
   uint32 id = 1;
-  // Where it stands, as a player is, from the world's origin.
   sint32 x_cm = 3;
   sint32 z_cm = 4;
   float yaw = 5;
   uint32 kind = 9;
-  // Where the client draws it, as a player's, which the server leaves out.
+  // As a player's.
   float drawn_x = 10;
   float drawn_z = 11;
 }
 
-// What a player carries and wears. Each change takes it to its next
-// revision, so whoever keeps a copy can tell it's changed by the number alone,
-// and a player with no revision has never had any.
+// Each change raises the revision.
 message Inventory {
   // By slot.
   map<uint32, items.Stack> bag = 1;
-  // By items.Slot, which can't be a map's key itself.
+  // By items.Slot, which a map's key can't be.
   map<uint32, items.Stack> worn = 2;
   uint32 revision = 3;
-  // In no slot, and changed with the bag, as a trade gives items and gold
-  // together.
   uint32 gold = 4;
 }
 
-// The quests a player is on, by their ids, with how many they've killed for
-// each, and the ones they've done. Each change takes them to their next
-// revision, as a bag's.
+// Quest ids with their kills. Each change raises the revision.
 message Quests {
   map<uint32, uint32> on = 1;
   uint32 revision = 2;
   repeated uint32 done = 3;
-  // The flags set on the player, by name, which go with their quests.
   repeated string flags = 4;
-  // Their experience in the crafting professions, by their numbers in
-  // recipes.Profession, which goes with their quests too.
+  // Experience by recipes.Profession.
   map<uint32, uint32> professions = 5;
 }
 
-// Who hears a line: the whole world, or the guild of the one who said it, or
-// everyone in a land, from nobody, as when a world boss falls, or one player
-// alone, in a whisper, or the players within 64 metres of the one who said it.
 enum Channel {
   CHANNEL_WORLD = 0;
   CHANNEL_GUILD = 1;
@@ -428,44 +319,33 @@ enum Channel {
   CHANNEL_NEARBY = 4;
 }
 
-// A server sentence the client says in its player's language, keyed by its
-// English as client strings are, which shows where a translation is missing. $0
-// to $9 in it are its args, in order.
+// The English is the translations' key, with $0 to $9 for the args in order.
 message Message {
   string text = 1;
-  // A plural: text is its English for one, and this its English for any
-  // other count, which picks the form in the player's language.
+  // The English for counts other than one, which `count` picks between.
   string plural = 2;
   uint64 count = 3;
   repeated Arg args = 4;
 }
 
-// What goes into one of a Message's placeholders.
 message Arg {
   oneof value {
-    // A number, as it is.
     uint64 number = 1;
-    // A name a player gave, a character's, a guild's or a world's, or a
-    // version, which stays as it is in every language.
+    // Stays as it is in all languages.
     string name = 2;
-    // A sentence of its own inside the other, translated on its own, such as
-    // so much gold.
+    // Translated on its own.
     Message phrase = 3;
-    // The content's, by their ids, which the client names in its player's
-    // language, as it does wherever it shows them.
     uint32 item = 4;
     uint32 monster = 5;
     uint32 npc = 6;
     uint32 quest = 7;
     uint32 skill = 8;
     items.Slot slot = 9;
-    // 10 is count's, below.
     uint32 faction = 11;
-    // A standard in Campus Martius, by its id in the campus file.
+    // A standard in the campus file.
     uint32 point = 12;
   }
-  // With an item, so many of it, "a Bone" or "3 Bones", and with a monster,
-  // "3 Skeletons". With none, its name alone.
+  // With an item or a monster, "3 Bones", or the name alone without it.
   uint32 count = 10;
 }
 
@@ -473,41 +353,30 @@ message Chat {
   string name = 1;
   string text = 2;
   Channel channel = 3;
-  // What the server says, in place of a text, for the client to translate.
+  // In place of a text, for the client to translate.
   Message message = 4;
-  // An NPC who speaks, in place of a name, by its kind, which the client
-  // names in its player's language, as the storyteller does.
+  // A kind of NPC, in place of a name.
   uint32 npc = 5;
-  // Set on the copy of a whisper that goes back to its sender alone, as the
-  // name of the player it went to.
+  // Set on the sender's own copy of a whisper.
   string to = 6;
-  // The item a player links in the line, by its id, with what it rolled and
-  // its serial, which the client names in its player's language where the
-  // text has [].
+  // Shown where the text has [].
   items.Stack item = 7;
-  // Where the player stood when they said the line, which the client shows as
-  // a link to a pin on the map where the text has {}.
+  // Shown where the text has {}.
   Mark mark = 8;
-  // When the line was said, in seconds since 1970, which the chat shows when
-  // the player asks for times. The client stamps a line that comes without
-  // one as it arrives.
+  // In seconds since 1970, which the client fills in when it's missing.
   int64 at = 9;
-  // Said before the player logged in, which the client shows in grey under a
-  // line that says "Earlier".
+  // Said before the player logged in.
   bool earlier = 10;
 }
 
-// A place in a land: the land by its place in the world's list, and east and
-// south in metres, as the map has them in its corner.
+// The land's place in the world's list, with meters from its middle.
 message Mark {
   uint32 land = 1;
   float x = 2;
   float z = 3;
 }
 
-// Where a player goes when their world's instance hands its players over to
-// the next one: the host and port players reach it at, and a token to say
-// hello there with.
+// The world's next instance, with a token to say hello there with.
 message Move {
   string host = 1;
   uint32 port = 2;
@@ -521,26 +390,21 @@ enum EventKind {
   EVENT_LEVEL = 3;
 }
 
-// Something that happened in the world, for the players near it to see, such
-// as a hit. A unit comes again each tick, and the newest replaces the one
-// before it, while each event comes once.
+// Each comes once, where units come again each tick.
 message Event {
   EventKind kind = 1;
-  // Who hit, was hit, healed or reached a level, by their id.
   uint32 player = 2;
-  // The monster they hit, by its id.
   uint32 monster = 3;
-  // The damage, the health given back, or the level reached.
+  // Damage, healing or the level reached.
   uint32 amount = 4;
 }
 
 message GroundItem {
   uint32 id = 1;
   items.Stack stack = 2;
-  // Where it lies, as a player is, from the world's origin.
   sint32 x_cm = 3;
   sint32 z_cm = 4;
-  // Where the client draws it, as a player's, which the server leaves out.
+  // As a player's.
   float drawn_x = 5;
   float drawn_z = 6;
 }
@@ -558,73 +422,47 @@ message World {
   uint32 land = 10;
   repeated Chat chat = 11;
   repeated Npc npcs = 12;
-  // Your skills that aren't ready yet: how long until each one is, in
-  // milliseconds, by its id.
+  // Milliseconds until each skill is ready, by its id.
   map<uint32, uint32> cooldowns = 13;
-  // The skills you know, by their ids.
   repeated uint32 skills = 14;
   Move move = 15;
-  // Your bag, which comes on its own, over TCP, as you join and as it
-  // changes.
+  // This, quests and events come over TCP, which loses none of them.
   Inventory inventory = 16;
-  // Your quests, which come the same way.
   Quests quests = 17;
-  // What happened near you since the last tick, which comes on its own, over
-  // TCP, so that none of it is lost.
   repeated Event events = 18;
-  // While you're dead: how long until you can come back, in milliseconds.
+  // Milliseconds until you can come back.
   uint32 respawn = 19;
-  // Your guild, which comes on its own, over TCP, as you join and as it
-  // changes.
+  // From here to invite, each comes on its own over TCP.
   Guild guild = 20;
-  // A guild asking you to join, which comes on its own, over TCP.
   GuildInvite invite = 21;
-  // The last of your inputs the server has applied, by its sequence.
+  // The last of your inputs applied, by its sequence.
   uint32 acked = 22;
-  // Whether the server moved you itself this tick, along a walk you asked
-  // for, up to a monster or with a skill, or you're dead: your keys didn't.
+  // The server moved you this tick, not your keys.
   bool steered = 23;
-  // The players and monsters near you that haven't changed since the world
-  // your client said it has whole, by their ids alone.
+  // Those near you that haven't changed since the world your client has whole.
   repeated uint32 still_players = 24;
   repeated uint32 still_monsters = 25;
-  // Your trade, which comes on its own, over TCP, as it opens and as it
-  // changes, and with nobody in it as it ends.
+  // Over TCP as it changes, with nobody in it as it ends.
   Trade trade = 26;
-  // Your duel, which comes the same way, as it's asked for, counts down,
-  // starts and ends.
+  // Over TCP as it changes.
   Duel duel = 27;
-  // The sky over your land, in every datagram, as it's so small.
+  // In each datagram, as the crafting and the battle are.
   Sky sky = 28;
-  // While you're making something, what, and how far it's got, in every
-  // datagram, as how long until you can come back is.
   Crafting crafting = 29;
-  // While your world's Campus Martius is open, in every datagram, as the sky
-  // is, in your world and in it.
   Battle battle = 30;
-  // The players and monsters near you that have changed, which the server
-  // held back from this world for its budget, by their ids alone: your client
-  // keeps them as it has them, and as still near you.
+  // Changed, but held back for the budget. Your client keeps the old ones.
   repeated uint32 held_players = 31;
   repeated uint32 held_monsters = 32;
   repeated GroundItem ground = 33;
-  // To a game master alone, in each datagram, as your part is.
   GameMaster game_master = 34;
-  // The skills you've designed, by their ids, with the names you gave them,
-  // once a second, as the NPCs come.
+  // Your names for the skills you designed, by their ids.
   map<uint32, string> designs = 35;
-  // Where the players, monsters, NPCs and ground items of this world are
-  // from, which is the middle of the 32 m cell you were in as it went. It
-  // comes with your part, in each datagram, and with none, it's the land's
-  // middle, as in a world from Parts.
+  // What positions are from, the middle of your 32 m cell or else the land's.
   Position origin = 36;
-  // Your party, which comes on its own, over TCP, as it changes, its players'
-  // health too.
+  // Over TCP as it changes.
   Party party = 37;
 }
 
-// What's falling, or hanging in the air. Each land has its own: rain and
-// storms over the Meadows, ash and fire over the Ashlands, mist in the Crypt.
 enum Weather {
   WEATHER_CLEAR = 0;
   WEATHER_CLOUDY = 1;
@@ -635,58 +473,47 @@ enum Weather {
   WEATHER_FIRE = 6;
 }
 
-// The time of day and the weather, which the server works out from the clock,
-// so that everyone in a land sees the same sky.
 message Sky {
-  // How far through the day: 0 is midnight, 0.25 sunrise, 0.5 noon and 0.75
-  // sunset.
+  // 0 is midnight, 0.25 sunrise, 0.5 noon and 0.75 sunset.
   float day = 1;
   Weather weather = 2;
-  // How much of it, from 0 to 1, which rises as it comes and falls as it goes.
+  // From 0 to 1.
   float strength = 3;
-  // Which way the wind blows, and how hard, in metres a second.
+  // In meters a second.
   float wind_x = 4;
   float wind_z = 5;
 }
 
-// To the login server: log in with a name and password, or make an account,
-// and then, with the session the reply gave in their place, make, delete or
-// pick a character to enter a world as.
+// Logs in or makes an account, and then goes by the reply's session.
 message LoginRequest {
   string username = 1;
   string password = 2;
   bool new_account = 3;
   bool list_worlds = 4;
   string session = 5;
-  // A new character in the world, with the name, and the looks.
+  // With world, name and looks.
   bool create_character = 6;
   string world = 7;
   string name = 8;
   Looks looks = 13;
-  // The character to delete, or to enter its world as, by its id.
+  // With the character's id.
   bool delete_character = 9;
   bool enter = 10;
   uint32 character = 11;
-  // The client's version, for the login server to turn away one that doesn't
-  // speak its protocol. A client from before versions sends none.
+  // The login server turns away a version that doesn't match its own.
   string version = 12;
 }
 
-// One of an account's characters, as the login server knows it, enough to
-// list it and draw it.
 message CharacterListing {
   uint32 id = 1;
   string name = 2;
   string world = 3;
   uint32 level = 4;
   string land = 5;
-  // What's in its main hand, and what else it wears, by their ids in the
-  // items file.
   uint32 weapon = 6;
   repeated uint32 wearing = 7;
-  // One that's never entered its world, where it gets the starting kit.
+  // It hasn't entered its world yet, where it gets the starting kit.
   bool fresh = 8;
-  // How it looks, unless it's from before there were looks to choose.
   Looks looks = 9;
 }
 
@@ -695,23 +522,20 @@ message WorldListing {
   string host = 2;
   uint32 port = 3;
   uint32 players = 4;
-  // The world's ClientHash. Its high bits are as likely set as not, so it
-  // takes 8 bytes as a fixed64, where a varint would take up to 10.
+  // The world's ClientHash, whose high bits are as likely set as not.
   fixed64 content = 5;
 }
 
 message LoginReply {
   bool ok = 1;
-  // To enter the world with, once a character's picked.
+  // To enter the world with.
   string token = 2;
-  // What's wrong, in English, which a client before 0.96.0 shows, as one of
-  // another version reads it to hear which version to get.
+  // In English, which clients of other versions can read too.
   string error = 3;
-  // The same, for the client to say in its player's language.
+  // The same, for the client to translate.
   Message why = 7;
   repeated WorldListing worlds = 4;
-  // Once logged in: the session to ask with next, and the account's
-  // characters in all the worlds.
+  // To ask with next.
   string session = 5;
   repeated CharacterListing characters = 6;
 }
@@ -720,205 +544,157 @@ message Hello {
   string token = 1;
 }
 
-// A guild member's rank, from the least. MySQL keeps it as the member's grade.
+// MySQL keeps the number as the member's grade.
 enum Rank {
   RANK_MEMBER = 0;
   RANK_OFFICER = 1;
   RANK_LEADER = 2;
 }
 
-// What a player does about their guild. The server says why not in a line
-// from nobody.
 message GuildAction {
   oneof action {
-    // Found a guild of that name, and lead it.
     string create = 1;
-    // Ask a player in this world to join, by their name.
+    // A player's name, for the ones below too.
     string invite = 2;
-    // Join the guild that asked.
     bool accept = 3;
-    // Say no to the guild that asked, so that another can.
     bool decline = 4;
-    // A line of chat for the guild alone.
     string say = 5;
-    // Leave the guild.
     bool leave = 6;
-    // The leader makes a member an officer, or an officer a member again, by
-    // their character's id.
+    // A character's id.
     uint32 promote = 7;
     uint32 demote = 8;
-    // Take a player of a lower rank out of the guild, by their character's
-    // id.
     uint32 kick = 9;
-    // The leader ends the guild, for everyone in it.
     bool disband = 10;
-    // The leader asks the guild of that name in this world to war, or says
-    // yes to it asking first.
+    // Asks a guild for war, or agrees to one that asked.
     string war = 11;
   }
 }
 
-// A guild asking you to join it, which waits a minute for your answer.
+// It waits a minute for an answer.
 message GuildInvite {
   string guild = 1;
-  // Who asked, by their name.
   string from = 2;
 }
 
-// Your guild, and your rank in it, or no name for none.
+// No name for none.
 message Guild {
   string name = 1;
   Rank rank = 2;
-  // Who's in it, the highest rank first, and by name.
+  // The highest rank first, then by name.
   repeated GuildMember members = 3;
-  // While it's at war, the war.
   GuildWar war = 4;
 }
 
-// Your guild's war with another, as the world last read it from MySQL, a few
-// seconds behind the game.
+// As last read from MySQL, a few seconds behind.
 message GuildWar {
-  // The other guild, by its name.
   string enemy = 1;
-  // How many of their players yours have killed, and of yours they have.
   uint32 kills = 2;
   uint32 enemy_kills = 3;
-  // How long it had left, in seconds, until it ends.
+  // In seconds.
   uint32 left = 4;
 }
 
-// One of a guild's players, for its roster.
 message GuildMember {
   uint32 id = 1;
   string name = 2;
   Rank rank = 3;
   uint32 level = 4;
-  // Whether they're playing in the world now.
   bool online = 5;
 }
 
-// What one side of a trade offers: the stacks at these places of their bag,
-// whole, and gold.
+// Whole stacks, by their slots of the bag.
 message TradeOffer {
   repeated uint32 bag = 1;
   uint32 gold = 2;
 }
 
-// What a player does about a trade. The server says why not in a line from
-// nobody.
 message TradeAction {
   oneof action {
-    // Ask the player of that name, near you in your land, to trade, or say
-    // yes to them asking you first.
+    // Asks the player of that name, or agrees to one who asked.
     string ask = 1;
-    // What you offer, in place of what you offered before.
+    // Takes the place of the last offer.
     TradeOffer offer = 2;
-    // Whether you'll trade what's offered, both ways. Once both of you will,
-    // you trade.
     bool ready = 3;
-    // Call the trade off.
     bool cancel = 4;
   }
-  // With ready, the revision of the trade it's for, as the server last sent
-  // it. A ready for an earlier one does nothing, as it's for offers that have
-  // changed since.
+  // With ready, the trade it's for. An older one is ignored.
   uint32 revision = 5;
 }
 
-// One side of a trade: copies of the stacks offered, by their places in the
-// bag they came from, the gold, and whether that side is ready.
 message TradeSide {
   map<uint32, items.Stack> bag = 1;
   uint32 gold = 2;
   bool ready = 3;
 }
 
-// Your trade: who it's with, by their name, or nobody once it's over, and
-// what each of you offers.
+// Nobody once it's over.
 message Trade {
   string partner = 1;
   TradeSide yours = 2;
   TradeSide theirs = 3;
-  // Goes up with each change to either offer, and a ready names it.
+  // Goes up with each change to either offer.
   uint32 revision = 4;
 }
 
-// What a player does about a duel. The server says why not in a line from
-// nobody.
 message DuelAction {
   oneof action {
-    // Ask the player of that name, near you in your land, to duel.
+    // A player's name.
     string ask = 1;
-    // Say yes to the player who asked you, which starts the countdown.
     bool accept = 2;
-    // Say no to them.
     bool decline = 3;
-    // Give the duel up, to the other side, or call it off before it starts.
+    // Loses the duel, or calls it off before it starts.
     bool yield = 4;
   }
 }
 
-// How far a duel has got, from the ask to the fight.
 enum DuelState {
   DUEL_NONE = 0;
-  // You asked them, and they haven't answered.
+  // You asked them.
   DUEL_ASKING = 1;
   // They asked you.
   DUEL_ASKED = 2;
-  // It starts once the countdown's over.
   DUEL_COUNTDOWN = 3;
-  // Each of you can hit the other, and nobody else.
   DUEL_FIGHTING = 4;
 }
 
-// Your duel: who it's with, by their name and their id, or nobody once it's
-// over, and how far it's got.
+// Nobody once it's over.
 message Duel {
   string opponent = 1;
   uint32 opponent_id = 2;
   DuelState state = 3;
-  // During the countdown, how long until the duel starts, in milliseconds.
+  // Milliseconds until it starts.
   uint32 countdown = 4;
-  // From the countdown on, where the one who asked stood as the other said
-  // yes, which neither of you may go far from.
+  // Where it started, which neither of you may go far from.
   Position flag = 5;
 }
 
-// What a player does about crafting. The server says why not in a line from
-// nobody.
 message CraftAction {
   oneof action {
-    // Start making the recipe, by its id in the recipes file.
     uint32 start = 1;
-    // Stop making it, which loses nothing.
+    // Loses none of the inputs.
     bool stop = 2;
   }
 }
 
-// What you're making: the recipe, by its id, and how long you've been at it,
-// in milliseconds, of its seconds.
+// In milliseconds of the recipe's seconds.
 message Crafting {
   uint32 recipe = 1;
   uint32 done = 2;
 }
 
-// Campus Martius while open, with seconds left, faction kills by faction id,
-// each standard's holder by campus file id, none while its warden holds, and
-// faction scores from kills, standards and towers taken, and towers standing.
+// Seconds left, and maps by faction id, besides points, by standard id.
 message Battle {
   uint32 left = 1;
   map<uint32, uint32> kills = 2;
   map<uint32, uint32> points = 3;
   map<uint32, uint32> score = 4;
   map<uint32, uint32> towers = 5;
-  // For an opening with lobbies, the seconds until its fight starts, which
-  // are 0 once it has.
+  // Seconds until the fight, for an opening with lobbies.
   optional uint32 lobby = 6;
-  // The players waiting in each faction's lobby, by faction id.
+  // Players in the lobbies, by faction id.
   map<uint32, uint32> waiting = 7;
 }
 
-// A cast to a place in the water, or a reel.
 message FishAction {
   oneof action {
     Position cast = 1;
@@ -926,21 +702,16 @@ message FishAction {
   }
 }
 
-// What a player does about their party. The server says why not in a line
-// from nobody.
 message PartyAction {
   oneof action {
-    // Ask the player of that name, playing in this world, to join your party,
-    // which starts one, led by you, while you're in none.
+    // A player's name. It starts a party if you're in none.
     string invite = 1;
-    // Join the party that asked, or say no to it.
     bool accept = 2;
     bool decline = 3;
     bool leave = 4;
   }
 }
 
-// One of a party's players, as they are now.
 message PartyMember {
   uint32 id = 1;
   string name = 2;
@@ -949,8 +720,7 @@ message PartyMember {
   uint32 max_health = 5;
 }
 
-// Your party, its leader first, or nobody in it for none. While you're in
-// none, who asked you to join theirs, by their name, for a minute.
+// The leader first. `invited_by` lasts a minute.
 message Party {
   repeated PartyMember members = 1;
   string invited_by = 2;

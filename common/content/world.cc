@@ -30,16 +30,13 @@ namespace {
 
 using google::protobuf::FieldDescriptor;
 
-// In metres, how far in from the wall's line a palisade's rails stand, and
-// how far out its logs lean at a player's height.
+// In meters, how far in the rails stand and how far the logs lean out.
 constexpr float kPalisadeIn = 0.45f;
 constexpr float kPalisadeOut = 0.7f;
 
-// How far from the beach's edge the lake's bank can reach, with the noise
-// that pushes its shore in and out, in metres.
+// In meters, how far the shore's noise can push the lake's bank out.
 constexpr float kLakeBeach = 2.25f;
 
-// A fall as the terrain takes it, its facing in radians.
 Fall FallOf(const world::Fall& fall) {
   return {.x = fall.x(),
           .z = fall.z(),
@@ -49,10 +46,6 @@ Fall FallOf(const world::Fall& fall) {
           .pool = fall.pool()};
 }
 
-// What's wrong with a land's falls, such as one whose height or width is 0,
-// one whose stream is as wide as its pool or wider, which it would fall past
-// the sides of, or one whose hill and pool, as far as the corners of its
-// hill's top, reach into the middle, the town, a gate or the lake.
 absl::Status CheckFalls(const world::Land& land) {
   const std::string_view name = land.name();
   const world::Town& town = land.town();
@@ -98,7 +91,6 @@ absl::Status CheckFalls(const world::Land& land) {
   return absl::OkStatus();
 }
 
-// The defaults with each part that the land's entry gives in their place.
 world::Land Merged(const world::Land& defaults, world::Land given) {
   world::Land merged = defaults;
   const google::protobuf::Reflection* reflection = given.GetReflection();
@@ -108,9 +100,7 @@ world::Land Merged(const world::Land& defaults, world::Land given) {
   return merged;
 }
 
-// The first number below zero in the message, with where it is, such as
-// lake.across. Places can be below zero, as can the bed of a lake or a
-// channel and the sea floor, which are under the sea.
+// Places can be below zero, as can the beds under the sea.
 absl::Status NoneBelowZero(const google::protobuf::Message& message,
                            std::string_view land, const std::string& path) {
   const google::protobuf::Reflection* reflection = message.GetReflection();
@@ -154,7 +144,6 @@ absl::Status NoneBelowZero(const google::protobuf::Message& message,
   return absl::OkStatus();
 }
 
-// What's wrong with a land's island, with the defaults filled in.
 absl::Status CheckLand(const world::Land& land) {
   const std::string_view name = land.name();
   if (const absl::Status sizes = NoneBelowZero(land, name, ""); !sizes.ok()) {
@@ -171,9 +160,7 @@ absl::Status CheckLand(const world::Land& land) {
     return absl::InvalidArgumentError(
         absl::StrCat(name, "'s hills and peaks need noise scales above 0"));
   }
-  // The terrain divides the distance past a channel's bed by its banks, and
-  // a place's share of a leg of its route by the leg's length, which a banks
-  // of 0 or two places in a row at one spot leave at 0.
+  // The terrain divides by a channel's banks and by the length of its legs.
   for (const world::Channel& channel : land.channels()) {
     if (channel.banks() <= 0.0f) {
       return absl::InvalidArgumentError(
@@ -197,11 +184,9 @@ absl::Status CheckLand(const world::Land& land) {
   }
   const world::Lake& lake = land.lake();
   const world::Town& town = land.town();
-  // The wall's nearest and furthest from the middle, as it bulges.
   const float inside = town.radius() * (1.0f - town.bulge());
   const float outside = town.radius() * (1.0f + town.bulge());
-  // Where the lake's water and beach can reach, at whatever angle the seed
-  // puts it.
+  // How far the lake and its beach reach, at whatever angle the seed puts it.
   const float lake_reach = lake.across() / 2.0f + kLakeBeach;
   for (const world::Place& fire : town.campfires()) {
     const float out = std::hypot(fire.x(), fire.z());
@@ -240,8 +225,7 @@ absl::Status CheckLand(const world::Land& land) {
         name, "'s town, out to ", outside, " m, runs into its lake, from ",
         lake.out() - lake_reach, " m out"));
   }
-  // A player who comes through a gate comes out kArrival past its middle,
-  // inside the wall and off its bank.
+  // Players come out kArrival past the gate's middle, clear of the wall.
   for (const world::Gate& gate : land.gates()) {
     const float out = std::hypot(gate.x(), gate.z());
     const float reach = kGateRadius + kArrival;
@@ -254,8 +238,6 @@ absl::Status CheckLand(const world::Land& land) {
   return absl::OkStatus();
 }
 
-// A colour of a sky, as red, green and blue, which `required` says it can't
-// leave out.
 absl::Status CheckRgb(const google::protobuf::RepeatedField<float>& rgb,
                       std::string_view biome, std::string_view sky,
                       std::string_view field, bool required) {
@@ -269,7 +251,7 @@ absl::Status CheckRgb(const google::protobuf::RepeatedField<float>& rgb,
 
 absl::Status CheckSky(const world::Sky& sky, std::string_view biome,
                       std::string_view when) {
-  // The sun's place is the day's alone, as the time of day moves it.
+  // The day alone places the sun, since the time of day moves it.
   const bool day = when == "day";
   for (const auto& [rgb, field, required] :
        {std::tuple{&sky.horizon(), "horizon", true},
@@ -332,7 +314,6 @@ absl::Status CheckBiome(const world::Biome& biome) {
   return absl::OkStatus();
 }
 
-// What's wrong with the lands' names, kinds, biomes and gates.
 absl::Status CheckLands(const world::World& world) {
   const world::Land& defaults = world.defaults();
   if (!defaults.name().empty() || defaults.seed() != 0 || defaults.dungeon() ||
@@ -412,7 +393,6 @@ absl::Status CheckLands(const world::World& world) {
   return absl::OkStatus();
 }
 
-// Each land's biome, by its place in Lands(), which UseWorld sets.
 std::vector<world::Biome>& StoredBiomes() {
   static absl::NoDestructor<std::vector<world::Biome>> biomes;
   return *biomes;
@@ -436,7 +416,6 @@ IslandShape ShapeFrom(const world::Land& land) {
       buildings.push_back(footprint);
     }
   }
-  // A gate's pillars stand in players' way as a building does.
   for (const world::Gate& gate : land.gates()) {
     for (const float sx : {-1.0f, 1.0f}) {
       for (const float sz : {-1.0f, 1.0f}) {
@@ -447,8 +426,6 @@ IslandShape ShapeFrom(const world::Land& land) {
       }
     }
   }
-  // How far either side of its line the town's wall is in players' way: a
-  // palisade's logs, which lean out, and a stone wall's thickness.
   float wall_in = 0.0f;
   float wall_out = 0.0f;
   if (town.has_palisade()) {
@@ -482,9 +459,7 @@ IslandShape ShapeFrom(const world::Land& land) {
         }
         return weights;
       };
-  // A world without these parts, such as the empty one of a test or tool that
-  // reads no world file, keeps the numbers the code had before the file held
-  // them, which IslandShape's defaults are.
+  // A test's world without these parts keeps IslandShape's defaults.
   const IslandShape plain;
   return {
       .wading = land.wading(),

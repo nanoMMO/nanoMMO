@@ -20,7 +20,6 @@
 #include "prometheus/registry.h"
 
 namespace {
-
 using ::nanommo::ParseTraceparent;
 using ::nanommo::Span;
 using ::nanommo::SpanContext;
@@ -29,12 +28,9 @@ using ::nanommo::StartChildSpan;
 using ::nanommo::StartSpan;
 using ::nanommo::Traceparent;
 
-// W3C Trace Context's own example.
 constexpr char kExample[] =
     "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
 
-// Turns tracing on, as the service "test", for one test, and keeps each batch
-// it sends, as JSON.
 class TracingTest : public ::testing::Test {
  protected:
   void SetUp() override {
@@ -49,7 +45,6 @@ class TracingTest : public ::testing::Test {
   }
   void TearDown() override { nanommo::StopTracing(); }
 
-  // Every span sent, once tracing has stopped.
   std::vector<nlohmann::json> Spans() {
     nanommo::StopTracing();
     std::vector<nlohmann::json> spans;
@@ -78,26 +73,16 @@ TEST(Traceparent, ReadsAndWritesTheStandardsExample) {
 }
 
 TEST(Traceparent, RefusesWhatIsNotWrittenAsTheStandardSays) {
-  // Each of these is the example with one thing wrong, which the example
-  // itself, above, doesn't have.
   for (const char* wrong : {
-           // Uppercase hex.
            "00-4BF92F3577B34DA6A3CE929D0E0E4736-00f067aa0ba902b7-01",
-           // A version there isn't.
            "01-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
-           // A trace id a digit short, and one a digit long.
            "00-4bf92f3577b34da6a3ce929d0e0e473-00f067aa0ba902b7-01",
            "00-4bf92f3577b34da6a3ce929d0e0e47366-00f067aa0ba902b7-01",
-           // A character that isn't hex.
            "00-4bf92f3577b34da6a3ce929d0e0e473g-00f067aa0ba902b7-01",
-           // A span id with a sign, which a parser of numbers would take.
            "00-4bf92f3577b34da6a3ce929d0e0e4736-+0f067aa0ba902b7-01",
-           // A part missing, and one too many.
            "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7",
            "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01-00",
-           // Spaces round it.
            " 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01 ",
-           // No trace, and no span.
            "00-00000000000000000000000000000000-00f067aa0ba902b7-01",
            "00-4bf92f3577b34da6a3ce929d0e0e4736-0000000000000000-01",
            "",
@@ -137,7 +122,6 @@ TEST_F(TracingTest, SendsEachSpanAsOtlpJson) {
   EXPECT_EQ(span["attributes"][1]["value"]["stringValue"], "logged in");
   EXPECT_EQ(span["status"]["code"], 2);
   EXPECT_EQ(span["status"]["message"], "MySQL is down");
-  // Nanoseconds since 1970, as strings, the end after the start.
   const std::string start = span["startTimeUnixNano"];
   const std::string end = span["endTimeUnixNano"];
   EXPECT_EQ(start.size(), 19u);
@@ -154,7 +138,6 @@ TEST_F(TracingTest, ASpanStartedInsideAnotherIsItsChild) {
   EXPECT_EQ(lookup.context().trace_id(), login.context().trace_id());
   EXPECT_NE(lookup.context().span, login.context().span);
   lookup.End();
-  // Once the child's ended, its parent's current again.
   Span token = StartChildSpan("redis SET", SpanKind::kClient);
   EXPECT_TRUE(token.recording());
   token.End();
@@ -169,7 +152,6 @@ TEST_F(TracingTest, ASpanStartedInsideAnotherIsItsChild) {
 
 TEST_F(TracingTest, AChildSpanNeedsAParent) {
   EXPECT_FALSE(StartChildSpan("redis GET", SpanKind::kClient).recording());
-  // With one, the same call records.
   Span hello = StartSpan("hello", SpanKind::kServer);
   EXPECT_TRUE(StartChildSpan("redis GET", SpanKind::kClient).recording());
 }
@@ -191,7 +173,6 @@ TEST_F(TracingTest, LinksToTheOtherSpansItWasFor) {
   }
   const std::vector<nlohmann::json> spans = Spans();
   ASSERT_EQ(spans.size(), 3u);
-  // Under the first, in its trace, and linked to the second, in another.
   EXPECT_EQ(spans[2]["traceId"], first.trace_id());
   EXPECT_EQ(spans[2]["parentSpanId"], spans[0]["spanId"]);
   EXPECT_EQ(spans[2]["links"],
@@ -216,8 +197,6 @@ TEST_F(TracingTest, EachTraceAndSpanHasAnIdOfItsOwn) {
 }
 
 TEST(Tracing, DropsSpansWhileTheQueueIsFull) {
-  // The collector takes the first batch, and holds on to it until we let it
-  // go, while the queue fills up behind it.
   std::mutex mutex;
   std::condition_variable changed;
   bool sending = false;
@@ -261,7 +240,6 @@ TEST(Tracing, DropsSpansWhileTheQueueIsFull) {
 }
 
 TEST(Tracing, GivesUpOnWhatsLeftAfterTwoSecondsAsItStops) {
-  // A collector that takes half a second over each batch.
   std::mutex mutex;
   std::size_t sent = 0;
   prometheus::Registry registry;
@@ -277,7 +255,6 @@ TEST(Tracing, GivesUpOnWhatsLeftAfterTwoSecondsAsItStops) {
         return absl::OkStatus();
       },
       &registry);
-  // Eight batches, which would take four seconds.
   for (std::size_t i = 0; i < nanommo::kMostWaitingSpans; ++i) {
     StartSpan("hello", SpanKind::kServer).End();
   }
@@ -285,19 +262,15 @@ TEST(Tracing, GivesUpOnWhatsLeftAfterTwoSecondsAsItStops) {
   nanommo::StopTracing();
   const auto stopped = std::chrono::steady_clock::now();
 
-  // Within the two seconds, and the batch it was sending then.
   EXPECT_LT(stopped - stopping, std::chrono::milliseconds(3500));
   EXPECT_GT(sent, 0u);
   EXPECT_LT(sent, nanommo::kMostWaitingSpans);
-  // What it didn't send, it counts.
   EXPECT_EQ(
       static_cast<double>(sent) + registry.Collect()[0].metric[0].counter.value,
       static_cast<double>(nanommo::kMostWaitingSpans));
 }
 
 TEST(Tracing, GivesUpOnTheSpansItTookBeforeItStopped) {
-  // As GivesUpOnWhatsLeftAfterTwoSecondsAsItStops, with each span taken, by the
-  // second that sends them, before tracing stops, as a slow machine does.
   std::mutex mutex;
   std::size_t sent = 0;
   prometheus::Registry registry;
@@ -329,13 +302,11 @@ TEST(Tracing, GivesUpOnTheSpansItTookBeforeItStopped) {
 }
 
 TEST(Tracing, PostsToACollector) {
-  // A collector of our own, on a port the system picks.
   httplib::Server collector;
   std::mutex mutex;
   std::vector<std::string> bodies;
   collector.Post("/v1/traces", [&](const httplib::Request& request,
                                    httplib::Response& response) {
-    // As a collector that's overloaded answers.
     if (request.body == "refuse") {
       response.status = 503;
       return;
@@ -362,6 +333,5 @@ TEST(Tracing, PostsToACollector) {
   const nlohmann::json batch = nlohmann::json::parse(bodies[0], nullptr, false);
   EXPECT_EQ(batch["resourceSpans"][0]["scopeSpans"][0]["spans"][0]["name"],
             "login");
-  // Nobody's listening on a port it's just stopped listening on.
   EXPECT_TRUE(absl::IsUnavailable(post("{}")));
 }

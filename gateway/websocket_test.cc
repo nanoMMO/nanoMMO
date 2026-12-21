@@ -8,7 +8,6 @@
 
 namespace nanommo {
 namespace {
-
 constexpr char kKey[] = "dGhlIHNhbXBsZSBub25jZQ==";
 
 std::string Request(const std::string& headers) {
@@ -20,13 +19,11 @@ constexpr char kUpgrade[] =
     "Upgrade: websocket\r\nConnection: keep-alive, Upgrade\r\n"
     "Sec-WebSocket-Version: 13\r\n";
 
-// Why the handshake turns the request down.
 std::string Refusal(const std::string& request) {
   return std::string(ParseHandshake(request).status().message());
 }
 
 TEST(WebSocket, AcceptsTheKeyAsTheRfcsExampleDoes) {
-  // RFC 6455, section 1.3.
   EXPECT_EQ(AcceptKey(kKey), "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=");
   EXPECT_NE(Accept(kKey).find("Sec-WebSocket-Accept: "
                               "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=\r\n"),
@@ -40,7 +37,6 @@ TEST(WebSocket, ReadsAHandshakeAndRefusesWhatIsntOne) {
   EXPECT_EQ(handshake->path, "/login");
   EXPECT_EQ(handshake->key, kKey);
 
-  // The handshake above with one thing changed each time, refused for it.
   EXPECT_EQ(Refusal(Request(absl::StrCat("Sec-WebSocket-Version: 13\r\n",
                                          "Sec-WebSocket-Key: ", kKey, "\r\n"))),
             "not an upgrade to websocket");
@@ -69,7 +65,6 @@ TEST(WebSocket, ReadsAMaskedMessageBackAsItWasSent) {
 }
 
 TEST(WebSocket, WaitsForAFrameThatComesInPieces) {
-  // 300 bytes takes the two-byte length.
   const std::string payload(300, 'x');
   const std::string frame = ClientFrame(Opcode::kBinary, payload, 0xA1B2C3D4);
   FrameDecoder decoder(1024);
@@ -85,7 +80,7 @@ TEST(WebSocket, WaitsForAFrameThatComesInPieces) {
 
 TEST(WebSocket, PutsAMessageTogetherFromItsFragmentsAroundAPing) {
   FrameDecoder decoder(1024);
-  decoder.Append(ClientFrame(Opcode::kBinary, "one, ", 1, /*fin=*/false));
+  decoder.Append(ClientFrame(Opcode::kBinary, "one, ", 1, false));
   decoder.Append(ClientFrame(Opcode::kPing, "are you there", 2));
   decoder.Append(ClientFrame(Opcode::kContinuation, "two, ", 3, false));
   decoder.Append(ClientFrame(Opcode::kContinuation, "three", 4));
@@ -100,13 +95,11 @@ TEST(WebSocket, PutsAMessageTogetherFromItsFragmentsAroundAPing) {
 }
 
 TEST(WebSocket, RefusesAnUnmaskedFrameATooLargeMessageAndAStrayContinuation) {
-  // A server's frame, as a client mustn't send one.
   FrameDecoder unmasked(1024);
   unmasked.Append(ServerFrame(Opcode::kBinary, "hello"));
   EXPECT_FALSE(unmasked.Next().has_value());
   EXPECT_EQ(unmasked.status().message(), "a client's frame has to be masked");
 
-  // 11 bytes against a limit of 10, as two fragments, and its twin of 10.
   FrameDecoder large(10);
   large.Append(ClientFrame(Opcode::kBinary, "123456", 1, false));
   large.Append(ClientFrame(Opcode::kContinuation, "78901", 2));

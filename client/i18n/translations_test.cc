@@ -9,7 +9,6 @@
 #include "common/content/text.h"
 
 namespace {
-
 constexpr char kPo[] = R"po(# A translator's comment.
 msgid ""
 msgstr ""
@@ -53,8 +52,6 @@ msgstr "$1 joacă"
 #~ msgstr "Dus"
 )po";
 
-// The interface goes back to English after each test, as the other tests'
-// words are English.
 class Translations : public testing::Test {
  protected:
   void TearDown() override { ASSERT_TRUE(nanommo::UseLanguage("", "").ok()); }
@@ -64,22 +61,18 @@ TEST(Catalog, ReadsAPoFile) {
   const absl::StatusOr<nanommo::Catalog> catalog = nanommo::Catalog::Parse(kPo);
   ASSERT_TRUE(catalog.ok()) << catalog.status();
   EXPECT_STREQ(catalog->Find("", "Settings"), "Setări");
-  // In its context, and only there.
   EXPECT_STREQ(catalog->Find("item 1", "Sword"), "Sabie");
   EXPECT_EQ(catalog->Find("", "Sword"), nullptr);
-  // Strings go on over lines, with their escapes.
   EXPECT_STREQ(catalog->Find("", "Two lines, and a \"quote\".\n"),
                "Două rânduri\nși un „citat”.\n");
   EXPECT_STREQ(catalog->Find("", "$0 asks you to join $1."),
                "Invitație de la $0 în $1.");
-  // What's fuzzy, untranslated or obsolete isn't there, so it stays English.
   EXPECT_EQ(catalog->Find("", "Bag"), nullptr);
   EXPECT_EQ(catalog->Find("", "Quit"), nullptr);
   EXPECT_EQ(catalog->Find("", "Gone"), nullptr);
 }
 
 TEST(Catalog, LeavesOutAPlaceholderTheEnglishHasnt) {
-  // absl::Substitute would have no $1 to fill in.
   const absl::StatusOr<nanommo::Catalog> catalog = nanommo::Catalog::Parse(kPo);
   ASSERT_TRUE(catalog.ok()) << catalog.status();
   EXPECT_EQ(catalog->Find("", "$0 playing"), nullptr);
@@ -104,8 +97,6 @@ TEST(Catalog, PicksAPluralsFormByTheCount) {
 }
 
 TEST(Catalog, ReadsEachFileTheClientShipsWith) {
-  // CI checks them with scripts/po.py, and the client reads them with this:
-  // each has to read them the same.
   const FilePathList found =
       LoadDirectoryFilesEx(NANOMMO_PO, ".po;.pot", false);
   const std::vector<std::string> files(found.paths, found.paths + found.count);
@@ -128,15 +119,12 @@ TEST(PluralRule, PicksRomaniansForms) {
       ": 2);");
   ASSERT_TRUE(rule.ok()) << rule.status();
   EXPECT_EQ(rule->forms(), 3);
-  // 1 galben, 0 galbeni, 19 galbeni, 20 de galbeni, 101 galbeni, 100 de
-  // galbeni.
   EXPECT_EQ(rule->Form(1), 0);
   EXPECT_EQ(rule->Form(0), 1);
   EXPECT_EQ(rule->Form(19), 1);
   EXPECT_EQ(rule->Form(20), 2);
   EXPECT_EQ(rule->Form(101), 1);
   EXPECT_EQ(rule->Form(100), 2);
-  // And English's, by default.
   EXPECT_EQ(nanommo::PluralRule().Form(1), 0);
   EXPECT_EQ(nanommo::PluralRule().Form(2), 1);
 }
@@ -145,14 +133,12 @@ TEST(PluralRule, RefusesARuleItCantFollow) {
   EXPECT_FALSE(nanommo::PluralRule::Parse("nplurals=2; plural=n >;").ok());
   EXPECT_FALSE(nanommo::PluralRule::Parse("nplurals=2; plural=(n != 1;").ok());
   EXPECT_FALSE(nanommo::PluralRule::Parse("nplurals=2; plural=n % 0;").ok());
-  // n itself is a form for every count, of which there are only two.
   EXPECT_FALSE(nanommo::PluralRule::Parse("nplurals=2; plural=n;").ok());
   EXPECT_TRUE(nanommo::PluralRule::Parse("nplurals=1; plural=0;").ok());
 }
 
 TEST(Pseudo, MarksTheLettersAndMakesItLonger) {
   EXPECT_EQ(nanommo::Pseudo("Settings"), "[Șéțțîñgș ~~~]");
-  // Placeholders stay, for absl::Substitute.
   EXPECT_EQ(nanommo::Pseudo("$0 gold"), "[$0 göld ~~]");
 }
 
@@ -167,10 +153,8 @@ TEST_F(Translations, AreEnglishUntilALanguageIsPicked) {
 TEST_F(Translations, ComeFromTheLanguagesFile) {
   ASSERT_TRUE(nanommo::UseLanguage("ro", NANOMMO_PO).ok());
   EXPECT_STRNE(nanommo::Tr("Settings"), "Settings");
-  // What has no translation stays English.
   EXPECT_STREQ(nanommo::Tr("Nothing translates this."),
                "Nothing translates this.");
-  // A label keeps its English as its ID.
   EXPECT_EQ(std::string(nanommo::TrLabel("Mute")),
             std::string(nanommo::Tr("Mute")) + "###Mute");
 }
@@ -178,8 +162,6 @@ TEST_F(Translations, ComeFromTheLanguagesFile) {
 TEST_F(Translations, ComeFromTheTemplateInPseudo) {
   ASSERT_TRUE(nanommo::UseLanguage(nanommo::kPseudo, NANOMMO_PO).ok());
   EXPECT_EQ(nanommo::Tr("Settings"), nanommo::Pseudo("Settings"));
-  // What isn't in the template shows as it is, which is how pseudo shows
-  // what nobody marked for translation.
   EXPECT_STREQ(nanommo::Tr("Nothing translates this."),
                "Nothing translates this.");
 }

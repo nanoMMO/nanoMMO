@@ -14,28 +14,21 @@ namespace nanommo {
 
 namespace {
 
-// In metres, how far apart the sheet's corners are across it and along the
-// stream on the hill's top, and in seconds, along the fall.
+// In meters across and along the hill's top, and in seconds along the fall.
 constexpr float kAcross = 0.5f;
 constexpr float kAlong = 0.5f;
 constexpr float kTick = 0.04f;
-// In metres, how high the stream runs over its bed, how far clear of the
-// cliff the falling sheet stays, how far back up the hill it starts, and how
-// far under the sea it ends, hidden.
+// In meters over the bed, clear of the cliff, up the hill and under the sea.
 constexpr float kOver = 0.12f;
 constexpr float kClear = 0.35f;
 constexpr float kSource = 12.0f;
 constexpr float kUnder = 0.1f;
-// In metres, how far the ground can dip under the stream on the hill's top
-// before it's the cliff.
+// In meters the ground can dip on the hill's top before it's the cliff.
 constexpr float kDrop = 0.3f;
-// In metres a second squared, how fast it falls faster, and in metres a
-// second, how fast it runs across the hill's top.
+// In m/s², and in m/s across the hill's top.
 constexpr float kPull = 9.8f;
 constexpr float kRunning = 1.2f;
-// In metres out for each metre down, the most the falling sheet leans out,
-// which bends it out a little ahead of where the cliff pushes it, so it
-// curves out and keeps clear of a sudden step.
+// The most the sheet leans out, in meters for each meter down.
 constexpr float kLean = 0.6f;
 
 void Set(Shader shader, const char* name, const void* value, int type) {
@@ -47,9 +40,7 @@ void SetColor(Shader shader, const char* name, Color color) {
   Set(shader, name, &normalized, SHADER_UNIFORM_VEC4);
 }
 
-// A point along a fall's stream, as how far out from the lip, how high, how
-// far it has fallen as a share, from 0 on the hill's top to 1 a metre down, and
-// in seconds, how long the water takes to come to it from the source.
+// fallen goes from 0 to 1 a meter down, and the time is in seconds.
 struct Step {
   float out;
   float y;
@@ -57,19 +48,13 @@ struct Step {
   float since;
 };
 
-// The line down the middle of a fall's stream, from its source on the hill's
-// top, over the lip, to under the sea in its pool. On top it lies a little
-// over its bed's middle, its edges tucked under the banks, which the ground's
-// cells, 2 m across, smooth up over them. Off the lip it falls in a curve,
-// kept clear of the cliff, however the ground's triangles cut its face.
+// The middle of the stream, from its source to under the sea.
 std::vector<Step> Course(const Terrain& terrain, const Fall& fall,
                          const std::vector<float>& acrosses) {
   const auto ground = [&](float out) {
     const auto [x, z] = fall.At(out, 0.0f);
     return terrain.Height(x, z);
   };
-  // How far out the cliff's face is, the furthest of it across the stream,
-  // at a height, looking out from a little behind the lip.
   const auto face = [&](float y, float lip) {
     float furthest = lip;
     for (const float across : acrosses) {
@@ -88,12 +73,9 @@ std::vector<Step> Course(const Terrain& terrain, const Fall& fall,
   std::vector<Step> course;
   const float source = std::min(kSource, 0.8f * fall.back());
   float since = 0.0f;
-  // As far as the back of the notch, where the cliff falls away under it.
   for (int k = 0; -source + static_cast<float>(k) * kAlong <= -Fall::kNotch;
        ++k) {
     const float out = -source + static_cast<float>(k) * kAlong;
-    // Until the ground starts down the cliff, which the triangles of the
-    // cell at the lip can do a little behind it.
     const float y = ground(out) + kOver;
     if (!course.empty() && y < course.back().y - kDrop) {
       break;
@@ -114,7 +96,6 @@ std::vector<Step> Course(const Terrain& terrain, const Fall& fall,
       break;
     }
   }
-  // Leaning out early, where the cliff would push it out at once.
   for (std::size_t k = course.size() - 1; k > off; --k) {
     course[k - 1].out =
         std::max(course[k - 1].out,
@@ -123,7 +104,7 @@ std::vector<Step> Course(const Terrain& terrain, const Fall& fall,
   return course;
 }
 
-// Into memory of raylib's, which UnloadModel frees.
+// UnloadModel frees it, which calls for raylib's memory.
 template <typename T>
 T* Copied(const std::vector<T>& from) {
   T* to = static_cast<T*>(
@@ -160,13 +141,10 @@ Falls::Falls(const Terrain& terrain, const Look& look)
       if (k > 0) {
         along += Vector3Distance(at(course[k], 0.0f), at(course[k - 1], 0.0f));
       }
-      // Along the stream here, and up off it, out of the side the eye sees
-      // from in front of the fall or above its top.
       const Vector3 ahead =
           Vector3Subtract(at(course[std::min(k + 1, course.size() - 1)], 0.0f),
                           at(course[k > 0 ? k - 1 : 0], 0.0f));
       const Vector3 up = Vector3Normalize(Vector3CrossProduct(right, ahead));
-      // It wells up out of the ground at its source.
       const float spring = std::clamp(along / 3.0f, 0.0f, 1.0f);
       for (int j = 0; j <= columns; ++j) {
         const Vector3 p = at(course[k], acrosses[j]);
@@ -189,7 +167,6 @@ Falls::Falls(const Terrain& terrain, const Look& look)
         }
       }
     }
-    // Where its last step before the sea is, as it goes in.
     const Vector3 in =
         at(course[course.size() >= 2 ? course.size() - 2 : 0], 0.0f);
     plunges_.push_back({.at = {in.x, Terrain::kSeaLevel, in.z},
@@ -246,7 +223,6 @@ void Falls::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
   Set(shader_, "fogFar", &atmosphere.fog_far, SHADER_UNIFORM_FLOAT);
   Set(shader_, "eye", &camera.position, SHADER_UNIFORM_VEC3);
   Set(shader_, "seconds", &seconds, SHADER_UNIFORM_FLOAT);
-  // Seen through, from both sides, and leaving the depth to what's solid.
   rlDrawRenderBatchActive();
   rlDisableBackfaceCulling();
   rlDisableDepthMask();

@@ -12,7 +12,7 @@ namespace nanommo {
 
 namespace {
 
-// MAJOR.MINOR.PATCH as three numbers, or nothing if it isn't that.
+// std::nullopt unless it's MAJOR.MINOR.PATCH.
 std::optional<std::array<int, 3>> Parse(std::string_view version) {
   const std::vector<std::string_view> parts = absl::StrSplit(version, '.');
   if (parts.size() != 3) {

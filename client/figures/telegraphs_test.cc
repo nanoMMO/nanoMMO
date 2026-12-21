@@ -8,8 +8,6 @@
 #include "common/protocol/nanommo.pb.h"
 
 namespace {
-
-// An Ash Skeleton, whose slam shows for two seconds.
 nanommo::MonsterTable AshSkeleton() {
   return *nanommo::ParseMonsters(R"pb(
     kinds {
@@ -27,8 +25,6 @@ nanommo::MonsterTable AshSkeleton() {
   )pb");
 }
 
-// A world with the skeleton in it, where it stands, facing a radian round
-// from z, with the slam on its way, or with whatever its motion is.
 nanommo::protocol::World Slamming(
     float x, uint32_t lands_in,
     nanommo::protocol::Motion motion = nanommo::protocol::MOTION_SKILL) {
@@ -58,18 +54,13 @@ TEST(Telegraphs, FillUntilTheSkillLandsWhereTheMonsterAimedIt) {
   EXPECT_FLOAT_EQ(slam.yaw, 1.0f);
   EXPECT_FLOAT_EQ(slam.Filled(), 0.0f);
 
-  // Between worlds, it fills by itself, a frame at a time.
   telegraphs.Update(Slamming(2.0f, 2000), 0.5f);
   EXPECT_FLOAT_EQ(telegraphs.shown().at(7).Filled(), 0.25f);
-  // A world that comes late doesn't empty it again, and the next on time
-  // puts it where the server has it.
   telegraphs.Update(Slamming(2.0f, 1600), 0.0f);
   EXPECT_FLOAT_EQ(telegraphs.shown().at(7).Filled(), 0.25f);
   telegraphs.Update(Slamming(2.0f, 1000), 0.0f);
   EXPECT_FLOAT_EQ(telegraphs.shown().at(7).Filled(), 0.5f);
 
-  // A kick knocks the skeleton three metres back, and the shape stays where
-  // it was aimed, as it does on the server.
   telegraphs.Update(Slamming(5.0f, 950), 0.05f);
   EXPECT_FLOAT_EQ(telegraphs.shown().at(7).at.x, 2.0f);
 }
@@ -84,7 +75,6 @@ TEST(Telegraphs, GoOnceTheSkillLandsOrTheMonsterDies) {
   telegraphs.Update(Slamming(0.0f, 0, nanommo::protocol::MOTION_DEAD), 0.05f);
   EXPECT_TRUE(telegraphs.shown().empty());
 
-  // And once the skeleton's too far away to be sent.
   telegraphs.Update(Slamming(0.0f, 1500), 0.0f);
   telegraphs.Update(nanommo::protocol::World(), 0.05f);
   EXPECT_TRUE(telegraphs.shown().empty());
@@ -93,12 +83,10 @@ TEST(Telegraphs, GoOnceTheSkillLandsOrTheMonsterDies) {
 TEST(Telegraphs, TheNextSkillStartsAfresh) {
   nanommo::Telegraphs telegraphs(AshSkeleton());
   telegraphs.Update(Slamming(0.0f, 100), 0.0f);
-  // Straight after the last, from where the skeleton stands now.
   telegraphs.Update(Slamming(1.0f, 2000), 0.05f);
   EXPECT_FLOAT_EQ(telegraphs.shown().at(7).Filled(), 0.0f);
   EXPECT_FLOAT_EQ(telegraphs.shown().at(7).at.x, 1.0f);
 
-  // A skill the content doesn't have, from a newer server, isn't drawn.
   nanommo::protocol::World newer = Slamming(0.0f, 2000);
   newer.mutable_monsters(0)->set_skill(9);
   telegraphs.Update(newer, 0.05f);
@@ -106,12 +94,10 @@ TEST(Telegraphs, TheNextSkillStartsAfresh) {
 }
 
 TEST(Telegraphs, LeaveOutTheSkillsOfThoseOnYourSide) {
-  // The skeleton fights for Fortuna, as a guardian in Campus Martius does.
   nanommo::protocol::World world = Slamming(2.0f, 1500);
   world.mutable_monsters(0)->set_faction(2);
   nanommo::Telegraphs telegraphs(AshSkeleton());
 
-  // For one of Fortuna, it can't hurt them, and for anyone else, it can.
   telegraphs.Update(world, 0.05f, 2);
   EXPECT_TRUE(telegraphs.shown().empty());
   telegraphs.Update(world, 0.05f, 1);

@@ -1,9 +1,7 @@
 # proto-file: common/content/rig.proto
 # proto-message: nanommo.rig.Rig
 
-# The skeleton of people, about 1.8 m tall with arms out, from the hips up the
-# spine to the head and down each arm to the wrist and leg to the toe tip, in
-# adult shares of height, the leg nearly half and the arm under a third.
+# A person about 1.8 m tall, with the arms out.
 joints {
   name: "Hips"
   at { y: 1.0 }
@@ -88,8 +86,6 @@ joints {
   mirrored: true
 }
 
-# The legs a person walks on, the left and its twin on the right, from the hip
-# down to the tip of the toes.
 legs {
   hip: "LeftUpLeg"
   knee: "LeftLeg"
@@ -100,10 +96,7 @@ legs {
 }
 
 # --8<-- [start:builds]
-# The builds are the rig as it is, one broader at the shoulders, with its hips a
-# little wider too, one broad with thick arms and legs, and one heavy all
-# over, round in the belly. A player's id picks from the first two, as it did
-# before there were more.
+# A player's id picks from the first two, by builds_by_id.
 builds { name: "Slight" }
 builds {
   name: "Broad"
@@ -146,8 +139,7 @@ builds {
 builds_by_id: 2
 # --8<-- [end:builds]
 
-# The arms down by the sides, a little out from the body and bent a little at
-# the elbow, and the sword hand turned so the blade points ahead.
+# The arms down, and the sword hand turned for the blade to point ahead.
 stance {
   turns {
     joint: LEFT_ARM
@@ -173,7 +165,6 @@ stance {
   }
 }
 
-# Breathing in and out, and the weight going over to one foot, then back.
 idle {
   keys {
     at_ms: 0
@@ -239,9 +230,7 @@ run {
   arms_back: 14
 }
 
-# Struck, the figure jerks back, doubles over and sits down hard as its knees
-# give, then rolls onto its back to lie arms out, head aside, blade along the
-# ground. The ground holds it up, which lets the keys go lower than it can.
+# The ground holds the figure up, which lets the keys go lower than it can.
 death {
   keys {
     at_ms: 0

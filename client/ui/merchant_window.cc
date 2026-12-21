@@ -19,14 +19,12 @@ namespace nanommo {
 
 namespace {
 
-// In points: an item's picture, and where the names and the buttons start from
-// the window's left, so that they line up whatever the names.
+// In points, where the names and the buttons start from the window's left.
 constexpr float kPicture = 52.0f;
 constexpr float kNames = 82.0f;
 constexpr float kButtons = 250.0f;
 
-// In metres, how far the player walks from the merchant before the window
-// closes.
+// In meters, how far the player walks before the window closes.
 constexpr float kLeave = 6.0f;
 
 std::string GoldText(uint32_t gold) {
@@ -47,7 +45,6 @@ std::optional<protocol::Buy> MerchantWindow::Build(
   if (!npc_) {
     return std::nullopt;
   }
-  // Walking away from the merchant closes the window, as it does a trainer's.
   if (WalkedAway(figures, *npc_, kLeave)) {
     npc_.reset();
     return std::nullopt;
@@ -64,7 +61,6 @@ std::optional<protocol::Buy> MerchantWindow::Build(
   std::optional<protocol::Buy> buy;
   for (const npcs::Ware& ware : sells_) {
     const auto item = items_.by_id.find(ware.item());
-    // One from a newer server, which this client can't show.
     if (item == items_.by_id.end()) {
       continue;
     }
@@ -74,7 +70,6 @@ std::optional<protocol::Buy> MerchantWindow::Build(
     const float top = ImGui::GetCursorPosY();
     const float picture = Ui(kPicture);
     StackSlot(items_, &one, picture);
-    // The name over the price, both beside the middle of the picture.
     const float line = ImGui::GetTextLineHeightWithSpacing();
     ImGui::SetCursorPos({Ui(kNames), top + (picture / 2.0f) - line});
     ImGui::TextUnformatted(NameOf(item->second));

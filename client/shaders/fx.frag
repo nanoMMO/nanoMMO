@@ -1,5 +1,5 @@
 #version 330
-// Light is brighter than white, so that it blooms, and fades into the fog.
+// Brighter than white, which makes it bloom.
 
 in vec4 color;
 in float depth;

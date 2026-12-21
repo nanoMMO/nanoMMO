@@ -19,11 +19,6 @@
 #include "common/terrain/lands.h"
 
 namespace {
-
-// The world file, parsed without UseWorld, which leaves Lands() and Gates() as
-// the binary's environment set them (world_for_tests.cc). ReadWorld would put
-// new vectors there, and the first call can come inside a loop over them, as
-// ctest runs a test in a process of its own.
 const nanommo::world::World& World() {
   static const auto* const world = [] {
     std::ifstream file(std::string(NANOMMO_CONTENT) + "/world.txtpb");
@@ -34,20 +29,16 @@ const nanommo::world::World& World() {
   return *world;
 }
 
-// The round island of the seed, with the world file's trees and rocks.
 nanommo::Terrain Plain(uint32_t seed) {
   return nanommo::Terrain(seed, nanommo::PlainShape(World()));
 }
 
-// A land's island, by its place in Lands(), as the first world's.
 nanommo::IslandShape Shape(int land) { return nanommo::ShapeOf(World(), land); }
 
 nanommo::Terrain Island(uint32_t seed, int land) {
   return nanommo::Terrain(seed + nanommo::Lands()[land].seed, Shape(land));
 }
 
-// FNV-1a, over the bits of every corner's height, and of where every tree
-// stands.
 uint32_t Fingerprint(const nanommo::Terrain& terrain) {
   uint32_t hash = 2166136261u;
   const auto add = [&hash](float value) {
@@ -73,8 +64,6 @@ TEST(GridDeathTest, ReadsByRowAndColumnAndStopsOutsideThem) {
   const nanommo::Grid<int> grid(cells.data(), 2, 3);
   grid[1, 0] = 7;
 
-  // A comma inside square brackets still splits a macro's arguments, so each
-  // read goes in parentheses.
   EXPECT_EQ((grid[1, 0]), 7);
   EXPECT_EQ(cells[3], 7);
   EXPECT_DEATH((grid[0, 3]), "outside");
@@ -128,9 +117,6 @@ TEST(Terrain, GrowsAFewTallTreesAndGiantsWithRoomAroundThem) {
 }
 
 TEST(Terrain, GrowsEachLandsWildSpeciesByTheirWeights) {
-  // The Meadows grow a fir among each six broad-leaved trees, by its list,
-  // and in the old wood three firs among each two, by the wood's list, which
-  // comes after the land's.
   const nanommo::Terrain meadows = Island(1, nanommo::LandNamed("Meadows"));
   std::array<int, 4> grown{};
   for (const nanommo::Tree& tree : meadows.trees()) {
@@ -143,8 +129,6 @@ TEST(Terrain, GrowsEachLandsWildSpeciesByTheirWeights) {
   };
   EXPECT_NEAR(share(grown[1], grown[0]), 1.0f / 7.0f, 0.04f);
   EXPECT_NEAR(share(grown[2], grown[3]), 3.0f / 5.0f, 0.08f);
-  // The Crypt grows firs alone, and the Ashlands the defaults' broad-leaved
-  // trees.
   for (const std::string_view name : {"Crypt", "Ashlands"}) {
     const nanommo::Terrain island = Island(1, nanommo::LandNamed(name));
     EXPECT_FALSE(island.trees().empty()) << name;
@@ -153,7 +137,6 @@ TEST(Terrain, GrowsEachLandsWildSpeciesByTheirWeights) {
         [](const nanommo::Tree& tree) { return tree.wild == 0; }))
         << name;
   }
-  // A shape without species grows the first broad-leaved tree.
   nanommo::IslandShape plain = Shape(nanommo::LandNamed("Meadows"));
   plain.wild.clear();
   plain.old_wood.wild.clear();
@@ -163,9 +146,7 @@ TEST(Terrain, GrowsEachLandsWildSpeciesByTheirWeights) {
 }
 
 TEST(Terrain, GrowsNoTreeInTheClearing) {
-  // The lands' sixteen metres, and Campus Martius's field.
   const nanommo::IslandShape field = Shape(nanommo::BattleLand());
-  // A round island with the field's clearing.
   nanommo::IslandShape round = nanommo::PlainShape(World());
   round.wading = field.wading;
   round.clearing = field.clearing;
@@ -201,14 +182,11 @@ TEST(Terrain, StandsOnTheTrianglesBetweenTheCorners) {
 TEST(Terrain, HasRoomAtEachGate) {
   for (const uint32_t seed : {1, 2, 3}) {
     for (const nanommo::Gate& gate : nanommo::Gates()) {
-      // A round island, wading as deep as the land's.
       nanommo::IslandShape round = nanommo::PlainShape(World());
       round.wading = Shape(gate.land).wading;
       const nanommo::Terrain island(seed + nanommo::Lands()[gate.land].seed,
                                     round);
       EXPECT_TRUE(island.Walkable(gate.place.x, gate.place.z));
-      // Whichever way a player comes through the twin, they land on the
-      // island, out of each of its gates.
       for (float yaw = 0.0f; yaw < 6.3f; yaw += 0.5f) {
         const nanommo::Place arrival =
             nanommo::Arrival(nanommo::Twin(gate), yaw);
@@ -236,8 +214,6 @@ TEST(Terrain, ComesOutOfTheGateThatLeadsBack) {
 
 TEST(Terrain, KeepsTheMiddleOfEachLandWhateverItsShape) {
   for (int land = 0; land < std::ssize(nanommo::Lands()); ++land) {
-    // A lake and a town are near the middle, with a river bent round it, as
-    // they're for the players to see.
     const nanommo::IslandShape own = Shape(land);
     const nanommo::Terrain round(1 + nanommo::Lands()[land].seed,
                                  {.wading = own.wading,
@@ -248,8 +224,6 @@ TEST(Terrain, KeepsTheMiddleOfEachLandWhateverItsShape) {
                                   .channels = own.channels});
     const nanommo::Terrain shaped = Island(1, land);
     const std::string& name = nanommo::Lands()[land].name;
-    // Where players start, and the monsters and the people stand, every
-    // 3 m out to 48 m.
     for (int i = -16; i <= 16; ++i) {
       for (int j = -16; j <= 16; ++j) {
         const float x = 3.0f * static_cast<float>(i);
@@ -260,7 +234,6 @@ TEST(Terrain, KeepsTheMiddleOfEachLandWhateverItsShape) {
         }
       }
     }
-    // And further out, the shape is the land's own.
     float changed = 0.0f;
     for (int i = -30; i <= 30; ++i) {
       const float x = 8.0f * static_cast<float>(i);
@@ -274,16 +247,12 @@ TEST(Terrain, KeepsTheMiddleOfEachLandWhateverItsShape) {
 TEST(Terrain, CutsTheMeadowsRiverWithFordsWhereTheWaysCrossIt) {
   const nanommo::Terrain meadows = Island(1, 0);
   const float wading = Shape(0).wading;
-  // On its route, west of the town and north of it, away from the ways, the
-  // bed is 2.5 m down, too deep to wade.
   constexpr std::array<std::pair<float, float>, 3> kDeep = {
       {{-27.0f, -89.0f}, {-42.0f, -51.0f}, {-36.0f, 43.0f}}};
   for (const auto& [x, z] : kDeep) {
     EXPECT_NEAR(meadows.Height(x, z), -2.5f, 0.01f) << x << ", " << z;
     EXPECT_FALSE(meadows.Walkable(x, z)) << x << ", " << z;
   }
-  // Where it crosses the way west and the way south, a ford 0.3 m deep takes
-  // players over.
   constexpr std::array<std::pair<float, float>, 2> kFords = {
       {{-50.5f, 0.0f}, {0.0f, 66.0f}}};
   for (const auto& [x, z] : kFords) {
@@ -299,29 +268,20 @@ TEST(Terrain, FallsOffAHillIntoAPoolOfTheSea) {
     const nanommo::Terrain terrain = Island(1, land);
     ASSERT_EQ(Shape(land).falls.size(), 1u) << land;
     for (const nanommo::Fall& fall : Shape(land).falls) {
-      // The hill's flat top, beside the stream, as high as the lip.
       const auto [tx, tz] =
           fall.At(-fall.back() / 2.0f, fall.width / 2.0f + 3.5f);
       EXPECT_GT(terrain.Height(tx, tz), fall.height - 0.1f) << land;
-      // The stream's bed, down its middle, under the top, and deeper in its
-      // gorge near the lip.
       const auto [bx, bz] = fall.At(-0.8f * fall.back(), 0.0f);
       EXPECT_NEAR(terrain.Height(bx, bz), fall.height - 0.4f, 0.15f) << land;
       const auto [gx, gz] = fall.At(-3.0f, 0.0f);
       EXPECT_LT(terrain.Height(gx, gz), fall.height - 0.6f) << land;
-      // The notch it falls down, cut back into the cliff, between walls as
-      // high as the hill's top.
       const auto [nx, nz] = fall.At(-0.5f, 0.0f);
       EXPECT_LT(terrain.Height(nx, nz), fall.height / 2.0f) << land;
       const auto [wx, wz] = fall.At(-2.0f, fall.width / 2.0f + 5.0f);
       EXPECT_GT(terrain.Height(wx, wz), fall.height - 0.5f) << land;
-      // The pool, out from the foot of the cliff, under the sea and too deep
-      // to wade.
       const auto [px, pz] = fall.At(0.35f * fall.pool, 0.0f);
       EXPECT_LT(terrain.Height(px, pz), -1.0f) << land;
       EXPECT_FALSE(terrain.Walkable(px, pz)) << land;
-      // Further off, the ground is as it would be without the fall, the sea
-      // floor too.
       nanommo::IslandShape without = Shape(land);
       without.falls.clear();
       const nanommo::Terrain bare(1 + nanommo::Lands()[land].seed, without);
@@ -335,7 +295,6 @@ TEST(Terrain, FallsOffAHillIntoAPoolOfTheSea) {
           }
         }
       }
-      // No tree grows along the stream or in the pool.
       for (const nanommo::Tree& tree : terrain.trees()) {
         const auto [out, across] = fall.Out(tree.x, tree.z);
         EXPECT_FALSE(out > -fall.back() && out < fall.pool &&
@@ -386,7 +345,6 @@ TEST(Terrain, LaysRocksAndBouldersOutsideTheMiddleTheSeaAndTheTrunks) {
         };
         in_a_trunk += std::ranges::any_of(island.trees(), trunk) ? 1 : 0;
       }
-      // Hundreds of stones and rocks, and some tens of boulders.
       EXPECT_GT(smaller, 300) << name;
       EXPECT_GT(boulders, 40) << name;
       EXPECT_LT(boulders, smaller) << name;
@@ -406,14 +364,12 @@ TEST(Terrain, StopsPlayersAtBouldersAndLetsThemStepOverStones) {
     }
   }
   ASSERT_FALSE(boulders.empty());
-  // In each boulder's middle, and halfway to its side whichever way.
   for (const nanommo::Rock& boulder : boulders) {
     const float half = nanommo::Terrain::RockReach(boulder) / 2.0f;
     EXPECT_FALSE(island.Walkable(boulder.x, boulder.z));
     EXPECT_FALSE(island.Walkable(boulder.x + half, boulder.z));
     EXPECT_FALSE(island.Walkable(boulder.x, boulder.z - half));
   }
-  // A stone away from the boulders is underfoot, like the ground round it.
   int stepped = 0;
   for (const nanommo::Rock& rock : island.rocks()) {
     const bool alone = std::ranges::none_of(boulders, [&](const auto& boulder) {

@@ -11,8 +11,7 @@ namespace nanommo {
 
 namespace {
 
-// The most of a part that a weapon's mesh is made with, past which a typo
-// such as a spike count of 4000 would build a mesh too big to draw.
+// Past these, a typo such as 4000 spikes would build a mesh too big to draw.
 constexpr uint32_t kMostWraps = 64;
 constexpr uint32_t kMostBands = 32;
 constexpr uint32_t kMostPoints = 48;
@@ -22,16 +21,14 @@ constexpr uint32_t kMostProngs = 12;
 constexpr float kMostTwist = 24.0f;
 constexpr float kMostGlow = 10.0f;
 
-// How much of a polearm, an axe, a mace or a staff its shaft keeps at the
-// least, in metres, under its head.
+// The shaft left under the head, in meters.
 constexpr float kLeastShaft = 0.1f;
 
-// "a" or "an" before the weapon's name.
 std::string_view A(std::string_view weapon) {
   return weapon.starts_with('a') ? "an" : "a";
 }
 
-// A look's part that has to be more than zero, which a NaN isn't either.
+// Written as a negation to catch NaN too.
 absl::Status Positive(std::string_view weapon, std::string_view part,
                       float value) {
   if (!(value > 0.0f)) {
@@ -42,7 +39,6 @@ absl::Status Positive(std::string_view weapon, std::string_view part,
   return absl::OkStatus();
 }
 
-// One that can be zero, as a part it can go without.
 absl::Status NotBelowZero(std::string_view weapon, std::string_view part,
                           float value) {
   if (!(value >= 0.0f)) {
@@ -62,7 +58,6 @@ absl::Status AtMost(std::string_view weapon, std::string_view part,
   return absl::OkStatus();
 }
 
-// The head, which is as tall as taken, leaves the shaft room under it.
 absl::Status Fits(std::string_view weapon, float taken, float length) {
   if (!(taken + kLeastShaft <= length)) {
     return absl::InvalidArgumentError(absl::StrCat(
@@ -72,7 +67,6 @@ absl::Status Fits(std::string_view weapon, float taken, float length) {
   return absl::OkStatus();
 }
 
-// How brightly an edge or a gem glows.
 absl::Status Glows(std::string_view weapon, float glow) {
   if (!(glow >= 0.0f && glow <= kMostGlow)) {
     return absl::InvalidArgumentError(
@@ -255,7 +249,6 @@ absl::Status CheckStaff(const items::Staff& given, float length) {
 }  // namespace
 
 items::Polearm Filled(const items::Polearm& polearm) {
-  // The head's own length and width, by its shape.
   float head_length = 0.34f;
   float head_width = 0.1f;
   switch (polearm.head()) {
@@ -312,8 +305,6 @@ items::Axe Filled(const items::Axe& axe) {
 }
 
 items::Mace Filled(const items::Mace& mace) {
-  // The head's own size, how many points it has and how far they stand
-  // out, by its shape.
   float size = 0.2f;
   uint32_t points = 0;
   float spike = 0.07f;

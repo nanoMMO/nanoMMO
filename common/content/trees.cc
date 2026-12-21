@@ -15,9 +15,6 @@ namespace nanommo {
 
 namespace {
 
-// The first fir, broad-leaved tree and decoration of each kind, which a part
-// one leaves out comes from. The fir is the one the Meadows' square had
-// first, a Christmas tree, with its bulbs, baubles, star and presents.
 world::Fir FirstFir() {
   world::Fir fir;
   fir.set_height(6.5f);
@@ -76,8 +73,7 @@ world::Decoration First(world::Decoration::KindCase kind) {
   return first;
 }
 
-// Puts the parts `over` gives of its kind in place of `under`'s, which is of
-// the same kind, colours of its own taking the place of all of `under`'s.
+// Merges `over` into `under`, whose colors go if `over` has its own.
 void Over(world::Decoration& under, const world::Decoration& over) {
   switch (over.kind_case()) {
     case world::Decoration::kStar:
@@ -106,8 +102,7 @@ void Over(world::Decoration& under, const world::Decoration& over) {
   }
 }
 
-// The shape of a tree or a wild one, which have the same oneof, with the
-// species' under the parts it gives of its own, or the defaults' under them.
+// The shape over its species', over the defaults.
 template <typename Planted>
 void FillShape(Planted& planted, const world::Species* species) {
   if (species != nullptr && species->has_fir()) {
@@ -149,7 +144,6 @@ absl::Status FirstWrong(std::initializer_list<absl::Status> statuses) {
   return absl::OkStatus();
 }
 
-// What's wrong with a filled fir or broad-leaved tree.
 absl::Status CheckShape(const world::Fir& fir, std::string_view what) {
   if (fir.bare() < 0.0f || fir.bare() >= fir.height()) {
     return absl::InvalidArgumentError(
@@ -174,7 +168,6 @@ absl::Status CheckFilledShape(const Planted& filled, std::string_view what) {
                           : CheckShape(filled.broadleaf(), what);
 }
 
-// What's wrong with a decoration with its defaults filled in.
 absl::Status CheckDecoration(const world::Decoration& filled,
                              std::string_view what) {
   switch (filled.kind_case()) {
@@ -226,7 +219,6 @@ std::string_view ShapeName(const Planted& planted) {
   return planted.has_fir() ? "a fir" : "a broad-leaved tree";
 }
 
-// The world's species and decorations by their names.
 struct Names {
   std::map<std::string, const world::Species*, std::less<>> species;
   std::map<std::string, const world::Decoration*, std::less<>> decorations;
@@ -251,8 +243,6 @@ struct Names {
   }
 };
 
-// What's wrong with the species a tree or a wild one names, and the shape it
-// gives of its own.
 template <typename Planted>
 absl::Status CheckSpecies(const Names& names, const Planted& planted,
                           std::string_view what) {
@@ -262,8 +252,7 @@ absl::Status CheckSpecies(const Names& names, const Planted& planted,
         absl::StrCat(what, " is of the species \"", planted.species(),
                      "\", which isn't in the file"));
   }
-  // The oneofs' cases are their field numbers, which differ from one message
-  // to the next, so the shapes are compared by which one each has.
+  // The oneofs' case numbers differ from one message to the other.
   if ((planted.has_fir() && !species->has_fir()) ||
       (planted.has_broadleaf() && !species->has_broadleaf())) {
     return absl::InvalidArgumentError(absl::StrCat(

@@ -1,22 +1,16 @@
-# The bag's rules, which the client runs too, to show a move before the
-# server's done it.
+# The bag's rules, which the client runs too, to show a move at once.
 add_library(nanommo_inventory world/inventory.cc)
 target_include_directories(nanommo_inventory PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(nanommo_inventory PUBLIC
   nanommo_protocol nanommo_content absl::status absl::strings
 )
 
-# How a player walks, which the client runs too, to walk you before the
-# server's answer comes. Like the rest of the build, it keeps a multiply and an
-# add apart, while its steps land on whole millimetres, which makes a step come
-# out the same on the client and the server.
+# How a player walks, which the client runs too, to predict its own walking.
 add_library(nanommo_walking world/walking.cc)
 target_include_directories(nanommo_walking PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(nanommo_walking PUBLIC nanommo_terrain)
 
-# The world's rules, from players, monsters and NPCs to trades, duels, wars,
-# interest and the Campus Martius field, whose units are EnTT entities. They
-# need neither database nor network, which lets the client run them too.
+# The world's rules, without a database or a network, for the client to run too.
 add_library(nanommo_world
   world/world.cc world/trades.cc world/duels.cc world/history.cc world/monsters.cc world/npcs.cc world/levels.cc net/interest.cc world/inputs.cc net/shown.cc
   world/weather.cc world/field.cc
@@ -27,17 +21,13 @@ target_link_libraries(nanommo_world PUBLIC
   absl::status absl::strings absl::flat_hash_map EnTT::EnTT
 )
 
-# The rest are the servers, which a browser and a phone don't run. Tracy's
-# zones compile to nothing without TRACY_ENABLE, so there, the world takes its
-# header alone.
+# A browser and a phone don't run the servers. The world needs Tracy's header alone there.
 if(NANOMMO_CLIENT_ONLY)
   target_include_directories(nanommo_world SYSTEM PUBLIC ${tracy_SOURCE_DIR}/public)
   return()
 endif()
 target_link_libraries(nanommo_world PUBLIC Tracy::TracyClient)
 
-# The spans of the servers' work, which go to an OpenTelemetry collector as
-# traces.
 add_library(nanommo_tracing telemetry/tracing.cc)
 target_include_directories(nanommo_tracing PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(nanommo_tracing
@@ -94,8 +84,7 @@ target_compile_definitions(nanommo_server_tests PRIVATE
 include(GoogleTest)
 gtest_discover_tests(nanommo_server_tests)
 
-# In a debug build, with gdb there, gdb runs a test of the world to a blow and
-# checks what scripts/gdb's printers say about the player and the monster.
+# Runs a test of the world in gdb, to check scripts/gdb's printers.
 find_program(GDB gdb)
 if(GDB AND CMAKE_BUILD_TYPE STREQUAL "Debug")
   add_test(NAME GdbPrinters.Server

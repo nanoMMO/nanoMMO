@@ -20,8 +20,7 @@ namespace {
 
 constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
 
-// The first sword's parts, as shares of its length, as they were measured on
-// Quaternius's model.
+// As shares of its length, measured on Quaternius's model.
 constexpr float kBlade = 0.718f;
 constexpr float kWidth = 0.112f;
 constexpr float kSwell = 0.0f;
@@ -34,27 +33,23 @@ constexpr uint32_t kEdge = 0x8F8E90FF;
 constexpr uint32_t kHilt = 0x7E7E74FF;
 constexpr uint32_t kWrap = 0x63484BFF;
 
-// And those the items leave as they are, from the same model.
-constexpr float kPommel = 0.03f;       // How tall the pommel is.
-constexpr float kPommelWide = 0.027f;  // How far out it reaches across.
-constexpr float kPommelDeep = 0.018f;  // And toward the flat.
-constexpr float kCore = 0.012f;       // How thick the grip is, from its middle.
-constexpr float kWrapped = 0.016f;    // And over its wrapping.
-constexpr float kGuardTall = 0.027f;  // How tall the guard is at its ends.
-constexpr float kGuardDeep = 0.0127f;  // How far it stands out of the flat.
-constexpr float kPeak = 0.011f;        // How far its middle rises over the
-                                       // blade's foot.
-constexpr float kShoulder = 1.2f;      // How much wider the blade's foot is.
+constexpr float kPommel = 0.03f;
+constexpr float kPommelWide = 0.027f;
+constexpr float kPommelDeep = 0.018f;
+constexpr float kCore = 0.012f;  // How thick the grip is, from its middle.
+constexpr float kWrapped = 0.016f;
+constexpr float kGuardTall = 0.027f;
+constexpr float kGuardDeep = 0.0127f;
+constexpr float kPeak = 0.011f;
+constexpr float kShoulder = 1.2f;  // How much wider the blade's foot is.
 constexpr float kTaper = 0.82f;    // How narrow it is where its point starts.
-constexpr float kThick = 0.0053f;  // Half the blade's thickness.
-constexpr float kFlat = 0.76f;     // How much of the blade's width is flat.
-constexpr int kRound = 6;          // How many sides the grip has.
+constexpr float kThick = 0.0053f;
+constexpr float kFlat = 0.76f;  // How much of the blade's width is flat.
+constexpr int kRound = 6;
 
-// The corners of a square bar's side are this much further out than its
-// middle.
+// The corners of a square bar's side are this much further out than its middle.
 constexpr float kCorner = std::numbers::sqrt2_v<float>;
 
-// The grip's core, under its wrapping.
 Color Darker(Color color) {
   const auto down = [](unsigned char c) {
     return static_cast<unsigned char>(c * 2 / 3);
@@ -72,8 +67,6 @@ void AddBar(std::vector<Face>& faces, const std::vector<Vector3>& path,
     const std::size_t to = std::min(k + 1, path.size() - 1);
     return Vector3Normalize(Vector3Subtract(path[to], path[from]));
   };
-  // Each ring square to the bar where it is, turned as little as it can be
-  // from the one before.
   Vector3 side = Vector3CrossProduct({0.0f, 0.0f, 1.0f}, along(0));
   if (Vector3Length(side) < 0.1f) {
     side = Vector3CrossProduct({1.0f, 0.0f, 0.0f}, along(0));
@@ -105,7 +98,6 @@ void AddBar(std::vector<Face>& faces, const std::vector<Vector3>& path,
                 colors[k]);
     }
   }
-  // The ends, flat, each facing away from a point a little inside the bar.
   const std::size_t last = path.size() - 1;
   const Vector3 into_first = Vector3Add(path[0], Vector3Scale(along(0), 0.01f));
   const Vector3 into_last =
@@ -120,24 +112,16 @@ void AddBar(std::vector<Face>& faces, const std::vector<Vector3>& path,
 
 namespace {
 
-// The blade, from the guard, at from, as long as length, its half-width at
-// each share of its length, from its foot to its point, and its flat and
-// edges in their colours, with the flat facing along z. A curved blade bows
-// back toward -x by curve at its point, with its back blunt and thick and
-// its edge on +x alone.
+// The profile is its half-width at shares of its length.
 void AddBlade(std::vector<Face>& faces, float from, float length,
               const std::vector<std::pair<float, float>>& profile, Color steel,
               Color edge, float curve) {
   const bool single = curve != 0.0f;
-  // Around it, the left edge, the front's flat, the right edge, the back's
-  // flat, and each side's colour.
   const std::array<Color, 6> colors =
       single ? std::array<Color, 6>{steel, steel, edge, edge, steel, steel}
              : std::array<Color, 6>{edge, steel, edge, edge, steel, edge};
-  // How far the blade's middle is bowed back at a share of its length.
   const auto bow = [&](float t) { return -curve * t * t; };
   const auto ring = [&](float t, float half) {
-    // It thins toward its point.
     const float thick = kThick * std::clamp((1.0f - t) * 4.0f, 0.35f, 1.0f);
     const float y = from + t * length;
     const float x = bow(t);
@@ -178,8 +162,6 @@ void AddBlade(std::vector<Face>& faces, float from, float length,
   }
 }
 
-// Whether what the look makes is a staff, which comes after the other
-// weapons in ForgeItem.
 bool HeldStaff(const items::Look& look) {
   return look.has_staff() && !look.has_sword() && !look.has_polearm() &&
          !look.has_axe() && !look.has_mace();
@@ -204,7 +186,6 @@ std::vector<Face> ForgeSword(const items::Sword& sword) {
   const float foot = 1.0f - blade;
   std::vector<Face> faces;
 
-  // The pommel, a block that flares a little and then narrows into the grip.
   AddBar(faces,
          {{0.0f, 0.0f, 0.0f},
           {0.0f, kPommel * 0.63f, 0.0f},
@@ -214,7 +195,6 @@ std::vector<Face> ForgeSword(const items::Sword& sword) {
           {kCore * kCorner, kCore * kCorner}},
          4, kTurn / 8.0f, {hilt, hilt});
 
-  // The grip, its turns of wrapping fuller than the dark core between them.
   const float grip_to = foot - 0.042f;
   const float turn = (grip_to - kPommel) / static_cast<float>(wraps);
   std::vector<Vector3> grip;
@@ -237,9 +217,6 @@ std::vector<Face> ForgeSword(const items::Sword& sword) {
   grip_colors.push_back(Darker(wrap));
   AddBar(faces, grip, grip_radii, kRound, 0.0f, grip_colors);
 
-  // The guard, across the blade's foot, taller toward its ends, which bend
-  // toward the grip as far as its droop, and its middle rising in a peak onto
-  // the blade.
   const float middle = foot - kGuardTall * 0.55f;
   std::vector<Vector3> bar;
   std::vector<Vector2> bar_radii;
@@ -252,7 +229,6 @@ std::vector<Face> ForgeSword(const items::Sword& sword) {
   }
   AddBar(faces, bar, bar_radii, 4, kTurn / 8.0f,
          std::vector<Color>(kGuardSteps, hilt));
-  // A wedge over its middle, its ridge running through the blade.
   const float spread = width * kShoulder / 2.0f;
   const float top = foot + kPeak;
   const std::array<Vector3, 6> wedge{{{-spread, middle, -kGuardDeep},
@@ -270,15 +246,12 @@ std::vector<Face> ForgeSword(const items::Sword& sword) {
                                                                   {0, 4, 1}}}) {
     AddFacing(faces, wedge[a], wedge[b], wedge[c], in_wedge, hilt);
   }
-  // And a collar under it, round the top of the grip.
   constexpr float kCollar = 0.018f;
   AddBar(faces, {{0.0f, grip_to, 0.0f}, {0.0f, middle, 0.0f}},
          {{kCollar * kCorner, kCollar * kCorner},
           {kCollar * kCorner, kCollar * kCorner}},
          4, kTurn / 8.0f, {hilt});
 
-  // The blade's half-width up its length, wider at the shoulders with a notch
-  // each side, then narrowing to the point unless it swells in the middle.
   const float half = width / 2.0f;
   std::vector<std::pair<float, float>> profile{{0.0f, half * kShoulder},
                                                {0.093f, half},
@@ -309,8 +282,7 @@ std::vector<Face> ForgeFlask(const items::Flask& flask) {
       GetColor(flask.has_liquid() ? flask.liquid() : 0xD83A3AFF);
   const Color glass = GetColor(flask.has_glass() ? flask.glass() : 0xCFE6EEFF);
   const Color cork = GetColor(flask.has_cork() ? flask.cork() : 0x9C6B3FFF);
-  // Its radius at each height, from the bottom up: the body, two thirds full,
-  // the shoulder and the neck, the lip and the cork.
+  // The radius at each height, from the body to the cork.
   constexpr std::array<std::pair<float, float>, 15> kProfile = {{
       {0.0f, 0.15f},
       {0.015f, 0.22f},
@@ -350,7 +322,6 @@ std::vector<Face> ForgeBone(const items::Bone& bone) {
                       static_cast<unsigned char>(color.g * 9 / 10),
                       static_cast<unsigned char>(color.b * 9 / 10), color.a};
   std::vector<Face> faces;
-  // The shaft, narrowest in its middle.
   AddBar(faces,
          {{0.0f, 0.14f, 0.0f},
           {0.0f, 0.3f, 0.0f},
@@ -363,7 +334,6 @@ std::vector<Face> ForgeBone(const items::Bone& bone) {
           {0.042f, 0.042f},
           {0.05f, 0.05f}},
          8, 0.0f, {color, color, color, color});
-  // Two knobs side by side at each end, each rounded off at both of its own.
   constexpr std::array<std::pair<float, float>, 5> kKnob = {{{0.0f, 0.02f},
                                                              {0.03f, 0.055f},
                                                              {0.08f, 0.065f},
@@ -413,7 +383,6 @@ std::vector<Face> ForgePole(const items::Pole& pole) {
 
 namespace {
 
-// All of a look's faces, its glowing edge's among them.
 std::vector<Face> ForgeWhole(const items::Look& look) {
   if (look.has_sword()) {
     return ForgeSword(look.sword());
@@ -442,8 +411,6 @@ std::vector<Face> ForgeWhole(const items::Look& look) {
   return {};
 }
 
-// How brightly a sword's, a polearm's, an axe's or a mace's edge glows, and
-// the edge's colour, whose faces glow.
 std::pair<float, Color> EdgeGlowOf(const items::Look& look) {
   if (look.has_sword()) {
     return {look.sword().glow(),
@@ -468,7 +435,6 @@ bool Same(Color a, Color b) {
   return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
 }
 
-// The faces of a look in its glowing edge's colour, or the rest of them.
 std::vector<Face> EdgeFaces(const items::Look& look, bool glowing) {
   std::vector<Face> faces = ForgeWhole(look);
   const auto [glow, edge] = EdgeGlowOf(look);

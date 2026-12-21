@@ -23,23 +23,16 @@
 
 namespace nanommo {
 
-/// Answers a login or new account with a session and characters, then new or
-/// deleted characters or a world token, with the characters after. Player
-/// mistakes are readable errors, and a status means MySQL or Redis is down.
+/// A status means MySQL or Redis is down. A player's mistakes go in the reply.
 absl::StatusOr<protocol::LoginReply> HandleLogin(
     const protocol::LoginRequest& request, Accounts& accounts, Tokens& tokens,
     Characters& characters);
 
-/// What came of a request, for the metrics: "ok", "refused" when the reply
-/// says why not, as for a wrong password, which is the player's mistake, or
-/// "failed" when the servers couldn't answer it.
+/// "ok", "refused" for the player's mistakes, or "failed" for the servers'.
 const char* Outcome(const absl::StatusOr<protocol::LoginReply>& handled);
 
 class LoginServer {
  public:
-  /// Starts listening on the port, or returns why it couldn't. Each client
-  /// talks to it over TLS, with the context. Each request it answers goes
-  /// into the metrics, with how long it took.
   static absl::StatusOr<std::unique_ptr<LoginServer>> Create(
       asio::io_context& io, uint16_t port, asio::ssl::context& tls,
       Accounts& accounts, Tokens& tokens, Characters& characters,

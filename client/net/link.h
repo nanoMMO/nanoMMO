@@ -10,8 +10,7 @@
 
 namespace nanommo {
 
-/// Where the client's world comes from, and where what the player does goes:
-/// a world server, over the network, in Connection.
+/// Where the client's world comes from, and where what the player does goes.
 class Link {
  public:
   virtual ~Link() = default;
@@ -25,37 +24,31 @@ class Link {
 
   virtual const protocol::World& world() const = 0;
 
-  /// The newest lines said in the world, oldest first.
+  /// The oldest first.
   virtual const std::deque<protocol::Chat>& chat() const = 0;
 
-  /// Puts the lines said on the instance we're moving from ahead of this
-  /// one's, so the chat carries over a move.
+  /// The lines said on the instance we're moving from.
   virtual void KeepChat(const std::deque<protocol::Chat>& earlier) = 0;
 
-  /// The newest world that's come whole, by when it was sent, for the server
-  /// to leave out what hasn't changed since.
+  /// When the newest world was sent, for the server to send what changed since.
   virtual int64_t whole() const = 0;
 
-  /// Where the world's instance told us to go, once it hands its players over.
+  /// Where to go, once the instance hands its players over.
   virtual const std::optional<protocol::Move>& move() const = 0;
 
-  /// What we carry and wear, as the world last sent it.
   virtual const protocol::Inventory& inventory() const = 0;
   virtual const protocol::Quests& quests() const = 0;
-  /// Our guild, with no name for none.
+  /// Without a name for none.
   virtual const protocol::Guild& guild() const = 0;
-  /// Our trade, with nobody in it for none.
+  /// These have nobody in them for none.
   virtual const protocol::Trade& trade() const = 0;
-  /// Our duel, the same.
   virtual const protocol::Duel& duel() const = 0;
-  /// Our party, with nobody in it for none.
   virtual const protocol::Party& party() const = 0;
 
-  /// What happened near us since the last time, oldest first, which it hands
-  /// over, as each event comes once.
+  /// The oldest first, handed over once.
   virtual std::vector<protocol::Event> TakeEvents() = 0;
 
-  /// The guild that asked us to join since the last time, once.
+  /// The guild that asked us to join, handed over once.
   virtual std::optional<protocol::GuildInvite> TakeInvite() = 0;
 };
 

@@ -11,19 +11,16 @@
 
 namespace nanommo {
 
-/// Asks mvGPT's completions API, the storyteller service, for stories, on
-/// threads of its own, so that a tick never waits for the model.
+/// Asks mvGPT for stories on its own threads, as a tick mustn't wait on it.
 class Storyteller {
  public:
   static constexpr uint16_t kPort = 8000;
 
-  /// Gets the story, or why there isn't one.
   using Told = std::function<void(absl::StatusOr<std::string>)>;
 
   Storyteller(asio::io_context& io, std::string host);
 
-  /// Asks for a story that goes on from the prompt, and calls told with it on
-  /// the io_context's thread, where the rest of the server runs.
+  /// Calls told on the io_context's thread.
   void Tell(std::string prompt, Told told);
 
  private:

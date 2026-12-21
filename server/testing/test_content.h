@@ -13,9 +13,6 @@
 #include "common/content/skills.h"
 
 namespace nanommo::testing {
-
-// The tests' own content, so that the game's can change.
-
 inline ItemTable Sword() {
   return *ParseItems(R"pb(
     starting { item: 1 }
@@ -39,7 +36,6 @@ inline SkillTable Kick() {
   )pb");
 }
 
-// What a player might carry: what stacks, what's worn, and what rolls.
 inline ItemTable Gear() {
   return *ParseItems(R"pb(
     starting { item: 1 }
@@ -79,13 +75,8 @@ inline ItemTable Gear() {
   )pb");
 }
 
-/// Content with these items, skills, monsters and quests, and nothing else,
-/// for a World.
-// The swing on Space, by its id in every test's skills.
 inline constexpr uint32_t kStrike = 100;
 
-// Every world has a swing on Space, a skill with the weapon's reach, damage
-// and timing, as the game's does.
 inline SkillTable WithStrike(SkillTable skills) {
   skills::Skill strike;
   strike.set_id(kStrike);
@@ -108,8 +99,6 @@ inline std::shared_ptr<const Content> With(
               .skills = WithStrike(std::move(skills))});
 }
 
-/// The first kind of NPC asks for three of the first kind of monster, for
-/// experience and two of the second item.
 inline std::map<uint32_t, quests::Quest> Bones() {
   return *ParseQuests(R"pb(
     quests {

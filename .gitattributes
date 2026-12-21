@@ -1,3 +1,2 @@
-# Checked out with LF everywhere, Windows too: the scripts and configs run
-# in Linux containers, where a CR ends up in #!/bin/sh.
+# LF on Windows too, as a CR would end up in #!/bin/sh in the containers.
 * text=auto eol=lf

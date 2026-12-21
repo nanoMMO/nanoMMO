@@ -47,7 +47,6 @@ absl::StatusOr<std::vector<protocol::CharacterListing>> Characters::List(
     character.set_land(row[4]);
     character.set_weapon(weapon);
     character.set_fresh(row[6] == "1");
-    // Its looks, unless it's from before there were looks to choose.
     if (!row[7].empty()) {
       uint32_t build = 0;
       uint32_t skin = 0;
@@ -64,8 +63,6 @@ absl::StatusOr<std::vector<protocol::CharacterListing>> Characters::List(
       looks.set_skin(skin);
       looks.set_hair_color(hair_color);
       looks.set_hair(hair);
-      // And the colour of their clothes, unless they're from before there was
-      // one to choose.
       uint32_t shirt = 0;
       if (!row[11].empty()) {
         if (!absl::SimpleAtoi(row[11], &shirt)) {
@@ -81,8 +78,8 @@ absl::StatusOr<std::vector<protocol::CharacterListing>> Characters::List(
   if (characters.empty()) {
     return characters;
   }
-  // What they wear: whatever's in a slot, not in the bag. The main hand's is
-  // the weapon, which the column above had for a character from before bags.
+  // A place without a bag slot is worn. A character from before bags has its
+  // weapon in the column above.
   const absl::StatusOr<Result> worn = database_.Run(
       "SELECT player_items.player, player_items.place, player_items.item "
       "FROM player_items JOIN players ON players.id = player_items.player "
@@ -117,9 +114,8 @@ absl::StatusOr<uint32_t> Characters::Create(
   if (const absl::Status checked = CheckUsername(name); !checked.ok()) {
     return checked;
   }
-  // The login server has no content to count the looks, which keeps those that
-  // fit their columns while clients wrap each round to what exists. An
-  // out-of-range look draws the same for all, giving a cheat no edge.
+  // The login server doesn't know how many looks there are. Clients wrap a
+  // number past the last one round.
   std::vector<std::string> values = {absl::StrCat(account), world, name};
   const char* chosen = "NULL, NULL, NULL, NULL, NULL";
   if (looks) {
@@ -132,8 +128,7 @@ absl::StatusOr<uint32_t> Characters::Create(
       values.push_back(absl::StrCat(look));
     }
     chosen = "?, ?, ?, ?, NULL";
-    // A 0.94.0 client sends no colour for their clothes, and their id picks
-    // it, as it did then.
+    // A 0.94.0 client sends no color, and the character's id picks it.
     if (looks->has_shirt()) {
       if (looks->shirt() > kMostLook) {
         return Refusal(absl::StatusCode::kInvalidArgument,
@@ -145,9 +140,8 @@ absl::StatusOr<uint32_t> Characters::Create(
   }
   values.insert(values.end(), {absl::StrCat(account), world,
                                absl::StrCat(kCharactersPerWorld)});
-  // Counting and inserting in one statement, so that two at once can't both
-  // fit in the last place. The unique key on the world and the name says
-  // whether it's taken.
+  // One statement counts and inserts, or two at once could both take the last
+  // place. The unique key says whether the name's taken.
   const absl::StatusOr<Result> inserted = database_.Run(
       absl::StrCat("INSERT INTO players (account_id, world, name, x_mm, z_mm, "
                    "build, skin, hair_color, hair, shirt) "
@@ -173,8 +167,7 @@ absl::StatusOr<uint32_t> Characters::Create(
 }
 
 absl::Status Characters::Delete(uint32_t account, uint32_t id) {
-  // Only the account's own, which hands on a guild it leads as it goes, in
-  // one transaction, so that the guild changes only if the character goes.
+  // One transaction, or the guild could change without the character going.
   return database_.Transaction([&]() -> absl::Status {
     if (const absl::StatusOr<std::string> world = WorldOf(account, id);
         !world.ok()) {

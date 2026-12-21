@@ -24,8 +24,7 @@ absl::StatusOr<std::map<uint32_t, factions::Faction>> ParseFactions(
   if (!by_id.ok()) {
     return by_id.status();
   }
-  // Zero is what protobuf gives a field we leave out: a faction nobody could
-  // see by a name, or swear to. A herald swears players to one faction.
+  // A herald swears players to one faction.
   std::set<uint32_t> heralds;
   for (const auto& [id, faction] : *by_id) {
     if (faction.color() == 0) {

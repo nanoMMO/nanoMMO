@@ -135,8 +135,7 @@ protocol::World YouIn(uint32_t id, const Player& player, uint32_t seed,
     you.set_acked(*acked);
   }
   you.set_steered(player.steered);
-  // Where you are, with the last input applied, in every datagram, so the
-  // two always come together, whichever part has you otherwise.
+  // In each datagram, for the place and its input to come together.
   *you.mutable_origin() = ToProtocol(origin);
   protocol::Player* here = you.add_players();
   *here = ToProtocol(id, player);

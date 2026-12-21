@@ -16,11 +16,8 @@
 #include "server/world/world.h"
 
 namespace {
-
 constexpr std::chrono::milliseconds kTick(50);
 
-// An island, as a duel reaches further than the tests' board. Its players
-// start in a clearing, sixteen metres around the middle, where no tree grows.
 nanommo::World Island() {
   return nanommo::World(
       1,
@@ -35,7 +32,6 @@ void Wait(nanommo::World& world, std::chrono::milliseconds time) {
   }
 }
 
-// A sword, and a whirl of it that hits all around, as Whirlwind does.
 std::shared_ptr<const nanommo::Content> Swords() {
   return nanommo::testing::With(
       nanommo::testing::Sword(), *nanommo::ParseSkills(R"pb(
@@ -48,8 +44,6 @@ std::shared_ptr<const nanommo::Content> Swords() {
       )pb"));
 }
 
-// Alice, player 1, asks bob, player 2, and he says yes, and the countdown
-// runs out.
 void StartDuel(nanommo::World& world) {
   ASSERT_TRUE(world.AskToDuel(1, "bob").ok());
   ASSERT_TRUE(world.AnswerDuel(2, true).ok());
@@ -58,9 +52,6 @@ void StartDuel(nanommo::World& world) {
   world.TakeNotices();
 }
 
-// Alice swings her sword at bob, a metre away, and 0.65 seconds in, he runs
-// off. Her blow comes at 0.9 seconds, as he's 1.78 metres from her, past the
-// sword's 1.6. Three ticks before, 150 milliseconds, he was 1.47 metres away.
 void SwingAsBobRunsOff(nanommo::World& world) {
   world.Pick(1, 0, 2);
   world.SetInput(1, 0.0f, 0.0f, false, true);
@@ -78,7 +69,6 @@ TEST(Duels, AChallengeWaitsForAYes) {
   world.Join(1, {.name = "alice", .x = -2.0f});
   world.Join(2, {.name = "bob", .x = 3.0f});
 
-  // By their name, whatever its case.
   ASSERT_TRUE(world.AskToDuel(1, "BOB").ok());
   const std::vector<nanommo::Notice> notices = world.TakeNotices();
   ASSERT_EQ(notices.size(), 2u);
@@ -91,20 +81,17 @@ TEST(Duels, AChallengeWaitsForAYes) {
   EXPECT_EQ(world.DuelOf(2).opponent(), "alice");
   EXPECT_EQ(world.TakeDuelNews(), (std::set<uint32_t>{1, 2}));
 
-  // Nothing starts until bob says yes, and alice can't say it for him.
   Wait(world, std::chrono::seconds(10));
   EXPECT_EQ(world.DuelOf(2).state(), nanommo::protocol::DUEL_ASKED);
   EXPECT_EQ(world.AnswerDuel(1, true).message(), "Nobody's asked you to duel.");
   ASSERT_TRUE(world.AnswerDuel(2, true).ok());
 
-  // The flag goes down where alice stands, and the countdown starts.
   nanommo::protocol::Duel duel = world.DuelOf(2);
   EXPECT_EQ(duel.state(), nanommo::protocol::DUEL_COUNTDOWN);
   EXPECT_EQ(duel.countdown(), 3000u);
   EXPECT_EQ(duel.flag().x_cm(), -200);
   EXPECT_EQ(world.TakeDuelNews(), (std::set<uint32_t>{1, 2}));
 
-  // Both hear as each second goes, and it starts three seconds on.
   Wait(world, std::chrono::seconds(1));
   EXPECT_EQ(world.DuelOf(1).countdown(), 2000u);
   EXPECT_EQ(world.TakeDuelNews(), (std::set<uint32_t>{1, 2}));
@@ -165,8 +152,6 @@ TEST(Duels, LeavingTheFlagLosesTheDuel) {
   ASSERT_EQ(world.DuelOf(2).state(), nanommo::protocol::DUEL_FIGHTING);
   world.TakeNotices();
 
-  // Bob walks off, round any trees, and the duel's on until he's more than
-  // 25 metres from the flag, where alice stood.
   const nanommo::Place away{.x = 40.0f, .z = 0.0f};
   ASSERT_TRUE(world.terrain().Walkable(away.x, away.z));
   world.WalkTo(2, nanommo::PositionOf(away));
@@ -195,8 +180,6 @@ TEST(Duels, DuelistsHitEachOther) {
   world.Join(2, {.name = "bob", .x = 1.0f});
   StartDuel(world);
 
-  // Each picks the other, as they would a monster, and swings a sword, for
-  // fifteen, 0.9 seconds in.
   world.Pick(1, 0, 2);
   world.Pick(2, 0, 1);
   world.SetInput(1, 0.0f, 0.0f, false, true);
@@ -205,7 +188,6 @@ TEST(Duels, DuelistsHitEachOther) {
   Wait(world, std::chrono::seconds(1));
   EXPECT_EQ(world.players().at(1).health, 100 - 15);
   EXPECT_EQ(world.players().at(2).health, 100 - 15);
-  // Each blow is an event, for the players near it to see.
   int hurt = 0;
   for (const nanommo::Event& event : world.TakeEvents()) {
     if (event.kind == nanommo::Event::Kind::kHurt) {
@@ -224,8 +206,6 @@ TEST(Duels, OthersCantHitADuelist) {
   world.Join(3, {.name = "carol", .x = -1.0f, .skills = {1}});
   StartDuel(world);
 
-  // Carol picks alice, who isn't hers to fight, and alice picks carol, who
-  // isn't bob: neither is picked, and each swings at the air.
   world.Pick(3, 0, 1);
   world.Pick(1, 0, 3);
   EXPECT_EQ(world.players().at(3).target_player, 0u);
@@ -237,8 +217,6 @@ TEST(Duels, OthersCantHitADuelist) {
   EXPECT_EQ(world.players().at(2).health, 100);
   EXPECT_EQ(world.players().at(3).health, 100);
 
-  // Alice's whirl hits all around her: bob, and not carol, beside her too. So
-  // does carol's, and it hits neither.
   world.SetInput(1, 0.0f, 0.0f, false);
   world.SetInput(3, 0.0f, 0.0f, false);
   Wait(world, std::chrono::seconds(2));
@@ -256,8 +234,6 @@ TEST(Duels, ADuelEndsAtOneHealthAndNobodyDies) {
   world.Join(2, {.name = "bob", .x = 1.0f, .health = 10});
   StartDuel(world);
 
-  // Alice's fifteen would leave bob nothing, so it leaves him one, and he's
-  // lost.
   world.Pick(1, 0, 2);
   world.SetInput(1, 0.0f, 0.0f, false, true);
   Wait(world, std::chrono::seconds(1));
@@ -272,8 +248,6 @@ TEST(Duels, ADuelEndsAtOneHealthAndNobodyDies) {
   EXPECT_EQ(notices[1].player, 1u);
   EXPECT_EQ(notices[1].text, "You won the duel against bob.");
 
-  // It's over, so her swings go at the air, and his health stays as the duel
-  // left it.
   EXPECT_EQ(world.players().at(1).target_player, 0u);
   Wait(world, std::chrono::seconds(4));
   EXPECT_EQ(bob.health, 1);
@@ -285,9 +259,6 @@ TEST(Duels, ASwingAtWhereTheyWereMissesWithoutCompensation) {
   world.Join(2, {.name = "bob", .x = 1.0f});
   StartDuel(world);
 
-  // Alice's client draws bob 100 ms in the past, and a 50 ms round trip on top
-  // puts the latest she's seen of him as her blow lands 150 ms back, in reach.
-  // The server checks where he is now, which misses.
   SwingAsBobRunsOff(world);
   EXPECT_EQ(world.players().at(2).health, 100);
 }
@@ -298,9 +269,6 @@ TEST(Duels, AHitOnWhereTheyWereLands) {
   world.Join(2, {.name = "bob", .x = 1.0f});
   StartDuel(world);
 
-  // Alice's inputs say her client draws everyone 150 milliseconds behind,
-  // so her blow is checked against where bob was then, and lands. He's hit
-  // where he's run to: the history's only looked at.
   world.SetBehind(1, std::chrono::milliseconds(150));
   SwingAsBobRunsOff(world);
   EXPECT_EQ(world.players().at(2).health, 100 - 15);

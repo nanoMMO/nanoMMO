@@ -7,7 +7,6 @@
 #include "gtest/gtest.h"
 
 namespace {
-
 using nanommo::Args;
 
 TEST(Args, ACommandLineWithoutWordsNamesNoHostAndUsesUdp) {
@@ -45,7 +44,6 @@ TEST(Args, ACommandLinesPackComesFirstAndTheRestAsWithout) {
       nanommo::ArgsFromCommandLine(host),
       (Args{
           .host = "192.168.1.20", .udp = false, .pack = "/tmp/content.pack"}));
-  // Without a file after it, it's taken as the host, as other words are.
   const std::array alone = {"--pack"};
   EXPECT_EQ(nanommo::ArgsFromCommandLine(alone).pack, std::nullopt);
 }

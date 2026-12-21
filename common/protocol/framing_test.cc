@@ -8,7 +8,6 @@
 #include "common/protocol/nanommo.pb.h"
 
 namespace {
-
 nanommo::protocol::Input MakeInput(float x, float z) {
   nanommo::protocol::Input message;
   message.set_x(x);

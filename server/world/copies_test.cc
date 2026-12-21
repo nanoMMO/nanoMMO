@@ -17,22 +17,17 @@
 #include "server/world/world.h"
 
 namespace {
-
 constexpr std::chrono::milliseconds kTick(50);
 
-// By their places in Lands().
 constexpr int kMeadows = 0;
 constexpr int kAshlands = 1;
 constexpr int kCrypt = 2;
 constexpr int kCampus = 3;
 
-// The first gate that leads to the land, which for the others is the
-// Meadows' one.
 nanommo::Place GateTo(int land) {
   return std::ranges::find(nanommo::Gates(), land, &nanommo::Gate::to)->place;
 }
 
-// The id of the copy the player's in.
 uint32_t CopyOf(const nanommo::Copies& copies, uint32_t id) {
   for (const auto& [copy_id, copy] : copies.all()) {
     if (copy.world.players().contains(id)) {
@@ -48,7 +43,6 @@ void RunFor(nanommo::Copies& copies, std::chrono::seconds time) {
   }
 }
 
-// A skeleton in the Crypt, away from where players come in.
 nanommo::Content CryptWithASkeleton() {
   nanommo::Content content;
   content.monsters = *nanommo::ParseMonsters(R"pb(
@@ -78,7 +72,6 @@ nanommo::Content CryptWithASkeleton() {
 TEST(Copies, StartWithACopyOfEachOpenLand) {
   const nanommo::Copies copies(1, {});
 
-  // The Meadows and the Ashlands, and not Campus Martius, which runs apart.
   ASSERT_EQ(copies.all().size(), 2);
   for (const auto& [id, copy] : copies.all()) {
     EXPECT_FALSE(nanommo::Lands()[copy.land].dungeon);
@@ -92,8 +85,6 @@ TEST(Copies, CampusMartiusRunsItsFieldAlone) {
   ASSERT_EQ(campus.all().size(), 1);
   EXPECT_EQ(campus.all().begin()->second.land, kCampus);
 
-  // Someone saved in a land it doesn't run starts in the middle of the field,
-  // and someone saved in the field starts in the Meadows' middle in the world.
   campus.Join(7, {.name = "alice", .x = 3.0f, .z = 4.0f, .land = kMeadows});
   EXPECT_EQ(campus.Of(7)->land, kCampus);
   EXPECT_EQ(campus.Of(7)->world.players().at(7).land, kCampus);
@@ -152,7 +143,6 @@ TEST(Copies, KeepAnEmptyDungeonForItsPlayerForAWhile) {
   const uint32_t crypt = CopyOf(copies, 7);
   copies.Leave(7);
 
-  // Back in before it goes, she finds the copy she left.
   copies.Step(nanommo::Copies::kEmptyLife - std::chrono::seconds(1));
   copies.Join(7, alice);
   copies.Step(kTick);
@@ -173,13 +163,11 @@ TEST(Copies, StopADungeonWithNobodyInIt) {
   ASSERT_EQ(crypt.world.monsters().size(), 1);
   const nanommo::Monster& skeleton = crypt.world.monsters().begin()->second;
 
-  // With alice in it, the skeleton wanders off.
   const nanommo::Coordinate start_x = skeleton.x;
   const nanommo::Coordinate start_z = skeleton.z;
   RunFor(copies, std::chrono::seconds(10));
   EXPECT_TRUE(skeleton.x != start_x || skeleton.z != start_z);
 
-  // With nobody in it, it stands where it is.
   copies.Leave(7);
   const nanommo::Coordinate left_x = skeleton.x;
   const nanommo::Coordinate left_z = skeleton.z;
@@ -194,8 +182,6 @@ TEST(Copies, AddUpTheMonstersInTheCopiesTheyStep) {
   copies.Join(7, {.name = "alice", .x = gate.x, .z = gate.z, .land = kMeadows});
   copies.Step(kTick);
 
-  // In her copy of the Crypt, the skeleton thinks, and the time is all the
-  // copies' time.
   copies.Step(kTick);
   EXPECT_EQ(copies.thinking().monsters, 1);
   std::chrono::nanoseconds took{0};
@@ -204,7 +190,6 @@ TEST(Copies, AddUpTheMonstersInTheCopiesTheyStep) {
   }
   EXPECT_EQ(copies.thinking().took, took);
 
-  // With nobody in it, the copy stops, and so does its skeleton.
   copies.Leave(7);
   copies.Step(kTick);
   EXPECT_EQ(copies.thinking().monsters, 0);
@@ -232,8 +217,6 @@ TEST(Copies, CampusMartiusHoldsEachFactionInALobbyUntilTheFight) {
   ASSERT_NE(campus.field(), nullptr);
   EXPECT_EQ(campus.field()->phase(), nanommo::Phase::kLobby);
 
-  // While the lobbies last, each faction waits in a copy of its own, in the
-  // middle of its room.
   campus.Join(7, {.name = "alice", .faction = 1, .land = kCampus});
   campus.Join(8, {.name = "bob", .faction = 2, .land = kCampus});
   campus.Join(9, {.name = "carol", .faction = 1, .land = kCampus});
@@ -244,7 +227,6 @@ TEST(Copies, CampusMartiusHoldsEachFactionInALobbyUntilTheFight) {
   EXPECT_EQ(campus.Of(8)->world.players().at(8).x, 0.0f);
   EXPECT_EQ(campus.Waiting(), (std::map<uint32_t, uint32_t>{{1, 2}, {2, 1}}));
 
-  // The fight takes them all to the field, each at their faction's base.
   const std::vector<uint32_t> mustered = campus.Muster();
   EXPECT_EQ(mustered.size(), 3u);
   EXPECT_EQ(campus.field()->phase(), nanommo::Phase::kFight);
@@ -255,7 +237,6 @@ TEST(Copies, CampusMartiusHoldsEachFactionInALobbyUntilTheFight) {
   EXPECT_EQ(campus.Of(7)->world.players().at(7).z, -40.0f);
   EXPECT_EQ(campus.Of(8)->world.players().at(8).x, 34.6f);
 
-  // Once it's fighting, a newcomer goes straight to the field.
   campus.Join(10, {.name = "dave", .faction = 2, .land = kCampus});
   EXPECT_EQ(CopyOf(campus, 10), CopyOf(campus, 7));
 }

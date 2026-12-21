@@ -1,14 +1,10 @@
-// The page side of the client's touch-screen text fields (client/platform/text_field.h),
-// linked with --js-library. Phones open a keyboard solely for a focus inside
-// the player's tap, which this focuses as a finger lifts off a field.
+// The page's side of client/platform/text_field.h.
 
 addToLibrary({
   $nanommoText: {
-    // The fields shown last frame, and those of the frame being told.
     fields: [],
     next: [],
-    // The field the bar is typing into, or 0, its text after a change, and the
-    // field Enter ended, or 0.
+    // The bar's field, its text after a change, and the field Enter ended.
     editing: 0,
     changed: null,
     entered: 0,
@@ -50,7 +46,7 @@ addToLibrary({
           nanommoText.close();
         }
       });
-      // The keyboard put away, or a tap elsewhere on the page.
+      // The keyboard was put away, or the player tapped elsewhere.
       bar.addEventListener('blur', () => {
         if (nanommoText.editing) {
           nanommoText.close();

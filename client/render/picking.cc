@@ -16,13 +16,11 @@
 namespace nanommo {
 namespace {
 
-// A box around a person standing there, in metres: as wide as their arms
-// hang, and as tall as them.
+// In meters.
 constexpr float kHalfWidth = 0.4f;
 constexpr float kHeight = 1.8f;
 
-// For the ground: half a metre at a time, up to as far as the fog lets anyone
-// see.
+// In meters, as far as the fog lets a player see.
 constexpr float kStep = 0.5f;
 constexpr float kFarthest = 150.0f;
 // Counted in whole steps, as a float that's added to drifts.
@@ -31,7 +29,6 @@ constexpr int kSteps = static_cast<int>(kFarthest / kStep);
 constexpr float kGroundBox = 0.35f;
 constexpr Color kBrass{181, 148, 66, 255};
 
-// The nearest of the figures along the ray that the test lets through.
 template <typename Test>
 const Figure* Pick(const std::vector<Figure>& figures, const Ray& ray,
                    Test test) {
@@ -42,7 +39,6 @@ const Figure* Pick(const std::vector<Figure>& figures, const Ray& ray,
       continue;
     }
     const Vector3& at = figure.position;
-    // A monster taller than a person, such as a boss, is as much wider.
     const float height = std::max(kHeight, figure.height);
     const float half = kHalfWidth * height / kHeight;
     const RayCollision hit = GetRayCollisionBox(
@@ -108,8 +104,6 @@ std::optional<Vector3> PickGround(const Terrain& terrain, const Ray& ray) {
         Vector3Add(ray.position, Vector3Scale(ray.direction, along));
     return at.y < terrain.Height(at.x, at.z);
   };
-  // In steps along the ray, until one's under the ground, then halving the
-  // last step, back and forth, to where it went under.
   float near = 0.0f;
   for (int step = 1; step <= kSteps; ++step) {
     float far = static_cast<float>(step) * kStep;

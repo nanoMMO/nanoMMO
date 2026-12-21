@@ -1,6 +1,4 @@
-// Films a film's shots through the game renderer a frame at a time, letting the
-// game clock run slower than the film's, into videos with the game sounds heard
-// from the camera. docs/cinema.md has the usage.
+// Films shots through the game's renderer, as docs/cinema.md explains.
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -50,31 +48,27 @@ struct Options {
   int height = 1080;
   float fps = 30.0f;
   bool tall = false;
-  /// A single frame, at this second of each shot, as a picture: -1 for none.
+  /// One frame, at this second of each shot, or -1 for the film.
   float still = -1.0f;
 };
 
-// A sound the game would play, at a moment of the film, from somewhere.
 struct Sound {
   nanommo::Samples samples;
   float at = 0.0f;
-  /// How fast the game ran then, which slows the sound down too.
+  /// The game's speed then, which slows the sound too.
   float speed = 1.0f;
   float level = 1.0f;
   nanommo::Heard heard;
 };
 
-// A sound the game is going to play once its clock gets there: one of a
-// skill's fx, at its own moment, so that a slowed skill's sounds come with
-// what they go with.
+// A sound to play once the game's clock gets to `game`.
 struct Pending {
   float game = 0.0f;
   nanommo::Samples samples;
   Vector3 at;
 };
 
-// Slowed sounds drop in pitch, as on a tape played slower, but by less than
-// the picture slows, or a quarter speed would take them two octaves down.
+// Less than the picture slows, or a quarter speed would drop two octaves.
 float Rate(float speed) { return std::clamp(std::sqrt(speed), 0.4f, 1.0f); }
 
 void WriteWave(const std::string& path, const std::vector<float>& left,
@@ -102,8 +96,6 @@ void WriteWave(const std::string& path, const std::vector<float>& left,
   }
 }
 
-// The shot's sounds, mixed over what's playing all along, the weather and the
-// music, into two channels as long as the shot.
 void Mix(const std::vector<Sound>& sounds, float seconds,
          std::vector<float> left, std::vector<float> right,
          const std::string& path) {
@@ -128,14 +120,12 @@ void Mix(const std::vector<Sound>& sounds, float seconds,
       right[start + i] += s * to_right;
     }
   }
-  // Sounds at once can add up past one: rounded off, as a skill's own are.
+  // Sounds at once can add up past one.
   nanommo::Limit(left);
   nanommo::Limit(right);
   WriteWave(path, left, right);
 }
 
-// The game's own music, as loud as the shot says, from where in the track it
-// says, fading in and, at the end of the shot, out.
 void AddMusic(const Shot& shot, std::vector<float>& left,
               std::vector<float>& right) {
   std::string path =
@@ -178,8 +168,6 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
   nanommo::Renderer renderer(content);
   renderer.set_terrain(terrain, land);
   renderer.set_cubes(nanommo::GateCubes(terrain, land));
-  // The shot's own fog, sun, light and clouds, over the time of day and the
-  // weather, each frame.
   renderer.set_adjust([&shot](nanommo::Atmosphere& sky) {
     if (shot.sky().fog_near() > 0.0f) {
       sky.fog_near = shot.sky().fog_near();
@@ -203,9 +191,6 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
       sky.cloudiness = shot.sky().cloudiness();
     }
   });
-  // The time of day and the weather, as the server would send them, if the
-  // shot has either: the day goes on as fast as the shot says, and the
-  // weather comes or goes.
   const bool skied = shot.sky().has_day() || !shot.sky().weather().empty();
   nanommo::protocol::Weather weather = nanommo::protocol::WEATHER_CLEAR;
   if (!shot.sky().weather().empty() &&
@@ -237,7 +222,7 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
   };
   const nanommo::Showing showing = {.day_night = shot.sky().has_day(),
                                     .weather = true};
-  // Its lightning strikes where it did the last time the shot was filmed.
+  // The same lightning each time the shot is filmed.
   const uint32_t shot_seed =
       static_cast<uint32_t>(std::hash<std::string>()(shot.id()));
   renderer.weather().set_seed(shot_seed);
@@ -306,8 +291,7 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
     }
     renderer.Animate(moved);
 
-    // What the game would play now, heard where the camera looks, with the
-    // camera's right to the right.
+    // Heard where the camera looks, with its right to the right.
     const Vector3 right = Vector3Normalize(Vector3CrossProduct(
         Vector3Subtract(camera.target, camera.position), camera.up));
     const float speed = nanommo::cinema::SpeedAt(shot, now);
@@ -334,8 +318,7 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
       if (skill == content.skills.by_id.end()) {
         continue;
       }
-      // Each of its fx's sounds at the fx's own moment of the game, as the
-      // fx is drawn then, however slowly the game runs by then.
+      // At the fx's own moment of the game, however slowly it runs by then.
       for (const nanommo::skills::Fx& fx : skill->second.look().fx()) {
         if (fx.at() == nanommo::skills::Fx::TARGET && figure.target == 0) {
           continue;
@@ -345,7 +328,6 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
                            .at = figure.position});
       }
     }
-    // Those whose moment has come.
     for (auto it = pending.begin(); it != pending.end();) {
       if (it->game > game) {
         ++it;
@@ -376,8 +358,6 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
       }
       UnloadImage(image);
     }
-    // The weather's sound, and the thunder of each bolt, heard where the
-    // camera looks, up to the end of this frame.
     if (video != nullptr && skied) {
       const Vector3 ears = camera.target;
       for (const nanommo::Bolt& bolt : renderer.weather().TakeBolts()) {
@@ -434,8 +414,7 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
   return 0;
 }
 
-// The highest places in a land, or the shore's, a dozen of them apart, for
-// someone to stand and look out from.
+// A dozen of the highest places, or the shore's, to look out from.
 int Heights(const std::string& name, bool shore) {
   if (!nanommo::IsLand(name)) {
     std::cerr << "nanommo_cinema: no land called " << name << '\n';
@@ -460,7 +439,7 @@ int Heights(const std::string& name, bool shore) {
       if (!terrain.Walkable(x, z)) {
         continue;
       }
-      // On the shore: dry, with the sea a few steps out on some side.
+      // Dry, with the sea a few steps out on some side.
       const bool by_sea =
           height > 0.4f && height < 2.5f &&
           std::ranges::any_of(
@@ -495,8 +474,7 @@ int Heights(const std::string& name, bool shore) {
   return 0;
 }
 
-// The flattest open places in a land, with no tree and no water within the
-// radius, for a fight to be staged on, best first.
+// The flattest open places for a fight, best first.
 int Scout(const std::string& name, float radius) {
   if (!nanommo::IsLand(name)) {
     std::cerr << "nanommo_cinema: no land called " << name << '\n';
@@ -536,7 +514,6 @@ int Scout(const std::string& name, float radius) {
     }
   }
   std::ranges::sort(places, {}, &Place::rise);
-  // Not two places on top of each other.
   std::vector<Place> kept;
   for (const Place& place : places) {
     if (std::ranges::none_of(kept, [&](const Place& k) {
@@ -607,8 +584,7 @@ int main(int argc, char** argv) {
     options.height = 1920;
   }
 
-  // First, as the film names lands, which the world file in the content
-  // holds.
+  // The content's world file has the lands that a film names.
   const auto content = nanommo::ReadContent(nanommo::ContentFolder());
   if (!content.ok()) {
     std::cerr << "nanommo_cinema: " << content.status().message() << '\n';
@@ -620,8 +596,7 @@ int main(int argc, char** argv) {
     std::cerr << "nanommo_cinema: " << film.status().message() << '\n';
     return 1;
   }
-  // The window only gives us a GL context: the frames are drawn into render
-  // textures of the film's size, whatever the screen's.
+  // The window is for its GL context, as the frames go to render textures.
   SetTraceLogLevel(LOG_WARNING);
   SetConfigFlags(FLAG_WINDOW_HIDDEN);
   InitWindow(320, 180, "nanoMMO cinema");

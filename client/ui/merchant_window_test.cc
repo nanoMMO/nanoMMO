@@ -11,18 +11,13 @@
 #include "common/content/content.h"
 
 namespace {
-
 using Built = std::optional<nanommo::protocol::Buy>;
 
-// Clicks down the window's column of buttons, a few points at a time, with the
-// gold in the bag, until a click asks for something, or nothing, when no click
-// does. ImGui has nothing to draw on, and lays each frame out as the game's.
 Built ClickThrough(nanommo::MerchantWindow& window, uint32_t gold) {
   ImGui::CreateContext();
   ImGuiIO& io = ImGui::GetIO();
   io.DisplaySize = {1280.0f, 720.0f};
   io.IniFilename = nullptr;
-  // The fonts' atlas makes its textures as it goes, which nothing uploads.
   io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
   nanommo::LoadFonts(nanommo::FontFolder());
   std::vector<nanommo::Figure> figures(2);
@@ -43,7 +38,6 @@ Built ClickThrough(nanommo::MerchantWindow& window, uint32_t gold) {
     ImGui::Render();
     return asked.has_value();
   };
-  // A window that fits what's in it shows from its second frame.
   frame({5.0f, 5.0f}, false);
   frame({5.0f, 5.0f}, false);
   bool done = false;
@@ -63,7 +57,6 @@ TEST(MerchantWindow, AClickBuysWhatThePlayerHasTheGoldFor) {
   ASSERT_GE(sells.size(), 2);
   nanommo::MerchantWindow window(content.items);
 
-  // The second of them, when the first costs more than there is.
   std::vector<nanommo::npcs::Ware> wares(2);
   wares[0].set_item(sells[1].item());
   wares[0].set_price(250);
@@ -76,6 +69,5 @@ TEST(MerchantWindow, AClickBuysWhatThePlayerHasTheGoldFor) {
   EXPECT_EQ(asked->item(), sells[0].item());
   EXPECT_TRUE(window.open());
 
-  // And neither, with a coin less.
   EXPECT_FALSE(ClickThrough(window, 149).has_value());
 }

@@ -5,157 +5,125 @@ package nanommo.monsters;
 import "common/content/figures.proto";
 import "common/content/rig.proto";
 
-// How a kind of monster fights, and how far it goes: the server's part.
 message Fight {
   uint32 damage = 1;
   uint32 swing_ms = 2;
   // How far into its swing the blow lands.
   uint32 hit_ms = 3;
-  // In metres, like the rest.
+  // In meters, as the rest are.
   float reach = 4;
   // How close a player comes before it gives chase.
   float sight = 5;
   // It gives up on a player this far from its home.
   float leash = 6;
-  // How far from its home it wanders.
   float wander = 7;
-  // In m/s, how fast it wanders, and how fast it chases a player and runs
-  // home. Without them, as fast as a player walks and runs, 1.8 and 3.1.
+  // In m/s, or 1.8 and 3.1 without them.
   float walk_speed = 8;
   float run_speed = 9;
 }
 
-// How a kind of monster is drawn: the client's part.
 message Look {
   reserved 1;
   reserved "model";
-  // In m, which scales its body from its rig's height.
+  // In meters.
   float height = 2;
-  // As 0xRRGGBBAA, over the body's own colours. Without one, they're as they
-  // are.
+  // As 0xRRGGBBAA, over the body's own colors.
   optional uint32 tint = 3;
-  // A tower of stones, as a gate's are, which the client draws in its
-  // faction's colours, without a body, and as a stump once it's fallen.
+  // A tower of stones in its faction's colors, without a body.
   bool tower = 4;
-  // Its body, by its name in the file's bodies, on the rig the body names,
-  // or on the players' rig, which walks, runs, stands and falls as they do.
+  // A name among the file's bodies.
   string body = 5;
-  // What it holds in its right hand, by the item's id in the items file. The
-  // client draws it there, as it draws a player's sword.
+  // An item's id, for its right hand.
   uint32 holds = 6;
-  // The skill whose move it swings with, by its id in the skills file, as a
-  // player swings with Strike. A weapon's skill plays its move at its pace,
-  // so the blow lands when the monster's does.
+  // The skill whose move it swings with, played at the monster's pace.
   uint32 swing = 7;
-  // A spider of eight legs, which the client simulates in MuJoCo, five
-  // times the size it was trained at, without a body from the file.
+  // A spider that the client simulates in MuJoCo, without a body from the file.
   bool spider = 8;
 }
 
-// A body of parts on a rig, for the monsters whose look names it.
 message Body {
   string name = 1;
   repeated figures.Part parts = 2;
-  // The rig it's on, by its name among the file's rigs, which walks it, runs
-  // it and lays it down. Without one, it's on the players' rig.
+  // A name among the file's rigs, or the players' rig without one.
   string rig = 3;
 }
 
-// What a kind of monster can drop, which goes into its killer's bag: the
-// item, by its id in the items file, the chance of it, from nothing to one,
-// and how many, from min to max.
+// An id in the items file, with a chance from 0 to 1.
 message Drop {
   uint32 item = 1;
   float chance = 2;
-  // Without them, one.
+  // One without them.
   uint32 min = 3;
   uint32 max = 4;
 }
 
-// How much gold a kind of monster drops each time, from min to max, which
-// goes to its killer without a slot of the bag. Without it, none.
 message Gold {
   uint32 min = 1;
   uint32 max = 2;
 }
 
-// Where a monster's skill lands, around it or in front of it.
 enum Shape {
-  // All the way round the monster, out to the size.
+  // All the way round the monster.
   CIRCLE = 0;
-  // A slice in front of it, as wide as the arc, out to the size.
+  // A slice in front of it, as wide as the arc.
   CONE = 1;
 }
 
-// A big blow a monster telegraphs: the shape it lands on shows on the ground
-// first, for long enough to step out of, and it hits whoever's still in it.
+// The shape shows on the ground first, for players to step out of.
 message Skill {
   // From one, among its kind's skills.
   uint32 id = 1;
   string name = 2;
   Shape shape = 3;
-  // In metres, how far the shape goes out from the monster.
+  // In meters.
   float size = 4;
-  // In degrees, how wide a cone is.
+  // In degrees.
   float arc = 5;
-  // How long the shape shows before the skill lands, while the monster stands
-  // still.
   uint32 telegraph_ms = 6;
   uint32 damage = 7;
-  // How long until it can use it again, from when it starts.
+  // Counted from when it starts.
   uint32 cooldown_ms = 8;
-  // It starts the skill once the player it's fighting is this near, in
-  // metres.
+  // How near its foe has to be for it to start, in meters.
   float range = 9;
-  // The shape's colour, as 0xRRGGBBAA.
+  // As 0xRRGGBBAA.
   uint32 color = 10;
 }
 
-// Monsters a boss calls up round it as a phase starts: so many of a kind, by
-// its id.
 message Add {
   uint32 kind = 1;
   uint32 count = 2;
 }
 
-// A stretch of a boss's fight, from a share of its health down, with skills of
-// its own.
+// A stretch of a boss's fight, from a share of its health down.
 message Phase {
-  // In percent of its most health: it's in this phase from there down to the
-  // next phase's. The first is from 100.
+  // In percent. The first is from 100.
   uint32 health = 1;
-  // The skills it uses in this phase, by their ids among its kind's, which it
-  // tries in its kind's order.
+  // Ids among its kind's skills.
   repeated uint32 skills = 2;
-  // They fight for it until it's dead, when they fall with it, or it goes
-  // home, when they go too.
+  // They fall when it dies and leave when it goes home.
   repeated Add adds = 3;
 }
 
 message Kind {
-  // From one, and a kind keeps its id for good.
+  // From one, and kept for good.
   uint32 id = 1;
   string name = 2;
   uint32 level = 3;
   uint32 max_health = 4;
-  // What a player gets for killing one.
   uint32 experience = 5;
   Fight fight = 6;
   Look look = 7;
   repeated Drop loot = 8;
   Gold gold = 9;
-  // It uses each of them in place of a swing once it's ready, the first first.
+  // It uses the first one that's ready in place of a swing.
   repeated Skill skills = 10;
-  // A kind with phases is a boss: as its health goes down, it goes from one
-  // phase to the next, and uses the skills each names.
+  // A kind with phases is a boss.
   repeated Phase phases = 11;
-  // How long it lies dead before it comes back to life, in milliseconds.
-  // Without it, ten seconds.
+  // Ten seconds without it.
   uint32 respawn_ms = 12;
 }
 
-// A monster that always has its home in the same place, in metres from the
-// middle of its land.
+// In meters from the middle of its land.
 message Spawn {
   uint32 kind = 1;
   string land = 2;
@@ -163,7 +131,7 @@ message Spawn {
   float z = 4;
 }
 
-// Camps of monsters of a kind, in places that the land's seed picks.
+// The land's seed picks the places.
 message Camps {
   uint32 kind = 1;
   string land = 2;
@@ -175,7 +143,5 @@ message Monsters {
   repeated Spawn spawns = 2;
   repeated Camps camps = 3;
   repeated Body bodies = 4;
-  // Skeletons of other shapes than a person's, such as a cat's on four legs,
-  // with their legs, walks, runs, idles and deaths.
   repeated rig.Rig rigs = 5;
 }

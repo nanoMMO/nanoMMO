@@ -5,150 +5,103 @@ package nanommo.rig;
 import "common/content/figures.proto";
 import "common/content/skills.proto";
 
-// One of the skeleton's joints, where its bone starts. Its bone goes from it
-// to the joints that hang from it.
 message Joint {
-  // Such as "LeftArm", the name the figures' and the items' parts move with.
+  // Such as "LeftArm".
   string name = 1;
-  // The joint it hangs from, listed before it, or none for the one that
-  // carries the rest: the hips.
+  // Listed before it, or empty for the hips, which carry the rest.
   string parent = 2;
-  // Where it is, in metres, along the figure's own axes as it stands with its
-  // arms out to the sides: x to its left, y up from the ground and z forward.
+  // In meters, as the figure stands with its arms out to the sides.
   figures.Offset at = 3;
-  // On the left, and the same again on the right, named Right for Left, x the
-  // other way across.
+  // On the left, with a twin on the right named Right for Left.
   bool mirrored = 4;
 }
 
-// A joint, and every joint that hangs from it, moved: one on the left moves
-// its twin on the right too, the other way across.
+// Moves the joint and all that hang from it, and mirrors a left one's twin.
 message Shift {
   string joint = 1;
   figures.Offset by = 2;
 }
 
-// A build of body: the rig, with some of its joints moved, such as the
-// shoulders out wider. Each player has one, which they pick as they make
-// their character, or, from before there was a pick, their id picks.
 message Build {
   repeated Shift shifts = 1;
   // As a player picks it, such as "Broad".
   string name = 2;
-  // How thick the chest and the neck are, and the arms and the legs, as a
-  // share of the figures' body. 0 is as it is.
+  // Thickness as a share of the figures' body, where 0 leaves it as it is.
   float girth = 3;
   float limbs = 4;
-  // The belly and the hips, rounder front to back too, or as the girth at 0.
+  // The belly and the hips, or as the girth at 0.
   float belly = 5;
 }
 
-// A walk or a run. The client places each foot along the cycle and bends the
-// legs to reach it, a planted foot sliding back as fast as the server moves the
-// body, which keeps it still on the ground until it lifts and swings forward.
 message Gait {
-  // In m/s, the server's speed for a player. A monster's clip plays faster
-  // or slower, which keeps its feet still on the ground at its height and its
-  // kind's speed.
+  // In m/s for a player. A monster's clip plays at its own speed.
   float speed = 1;
-  // A step with each foot, in milliseconds.
+  // A step with each foot.
   uint32 cycle_ms = 2;
-  // The share of the cycle each foot is down: over a half in a walk, so that
-  // both are down for a moment, and under a half in a run, so that for a
-  // moment neither is.
+  // The share of the cycle each foot is down, over a half in a walk.
   float stance = 3;
-  // How high a foot lifts as it swings forward, at most, in metres.
+  // The most a foot lifts, in meters.
   float lift = 4;
-  // How far apart the feet are, from the middle of one to the other, in
-  // metres.
+  // Between the middles of the feet, in meters.
   float width = 5;
-  // How far the hips are below where they are in the rig, in metres, and how
-  // far they rise as each foot passes under them, or, when it's below zero,
-  // sink, as a runner lands on a bent knee.
+  // In meters, how far the hips sit below the rig's and rise in each step.
   float crouch = 6;
   float bob = 7;
-  // How far the hips go over to the side of the foot that's down, in metres.
+  // How far the hips go over the foot that's down, in meters.
   float sway = 8;
-  // Degrees of forward lean, hip turn with the forward leg and chest turn
-  // against it, arm swing, and elbow bend, growing as the arm comes forward.
-  // The sword hand bends back with its elbow, keeping the blade ahead.
+  // In degrees, with the chest turning against the hips.
   float lean = 9;
   float hips_turn = 10;
   float chest_turn = 11;
   float arm_swing = 12;
   float elbow = 13;
-  // In degrees: how far a foot tips onto its toes as it leaves the ground, and
-  // back onto its heel as it lands.
+  // In degrees.
   float toe_off = 14;
   float heel_strike = 15;
-  // In degrees: how far behind the body the arms are held, as they swing.
+  // In degrees.
   float arms_back = 16;
-  // When the rig's legs land, as shares of the cycle, in the order of its
-  // legs, with a mirrored leg's twin after it, such as 0, 0.5, 0.25 and 0.75
-  // for a cat's hind and front legs as it walks. Without them, a leg lands
-  // half a cycle after the one before it, as a person's feet do.
+  // Shares of the cycle when the legs land, or half a cycle apart when empty.
   repeated float lands = 17;
-  // Turns of the joints and bones along the cycle, from when the first leg
-  // lands, over the turns above, such as a tail that swings from side to
-  // side. Its last key, at cycle_ms, is its first again, as it loops.
+  // Turns over the ones above, whose last key, at cycle_ms, is its first again.
   skills.Move move = 18;
 }
 
-// A leg that the walk and the run step with, by its joints from the top
-// down, each hanging from the one before. The client bends it at the knee to
-// put the ankle where the step needs it, and carries the foot under the
-// ankle as one piece.
+// Joints from the top down, each hanging from the one before.
 message Leg {
-  // Such as "LeftUpLeg", "LeftLeg" and "LeftFoot".
   string hip = 1;
   string knee = 2;
   string ankle = 3;
-  // The ball of the foot and the tip of the toes, which the foot rolls onto
-  // as it leaves the ground. Without them, it stays flat.
+  // The foot stays flat without them.
   string ball = 4;
   string tip = 5;
-  // On the left, and the same again on the right, named Right for Left, as a
-  // joint is.
+  // On the left, with a twin on the right named Right for Left.
   bool mirrored = 6;
-  // Its knee points back, as an elbow does, such as on a cat's front leg,
-  // where a person's points forward.
+  // The knee points back, as on a cat's front leg.
   bool backward = 7;
-  // The way its knee points, in the figure's axes, such as { x: 1 y: 2 } up
-  // and out for a scorpion's leg on the left, whose twin on the right points
-  // out to the right. Without it, forward, or back when the leg is backward.
+  // The way the knee points in the figure's axes, or by `backward` without it.
   figures.Offset bend = 8;
 }
 
-// The skeleton every person is built on, and how it moves. The client builds
-// each player's body on it, from the figures' parts, and works out each
-// motion's poses from it. The monsters file can hold rigs of other shapes,
-// such as a cat's on four legs, for the bodies of its monsters.
+// The players' skeleton and motions, or a monster's in the monsters file.
 message Rig {
-  // Parent first.
+  // Parents first.
   repeated Joint joints = 1;
-  // At least one: the rig as it is takes none.
+  // At least one. The rig as it is takes no shifts.
   repeated Build builds = 2;
-  // How a figure stands, from the rig's pose, with its arms out: its turns,
-  // such as the arms down by its sides.
+  // How a figure stands, from the rig's pose with its arms out.
   skills.Key stance = 3;
-  // Each over the stance. The idle loops, so its last key is its first again.
-  // Its feet stay where they are, and the legs bend to keep them there.
+  // It loops, which makes its last key its first again.
   skills.Move idle = 4;
   Gait walk = 5;
   Gait run = 6;
-  // Holds its last key, where the figure lies.
+  // Holds its last key.
   skills.Move death = 7;
-  // How many of the builds, from the first, a player's id picks from, for a
-  // player from before there was a pick and for an NPC, which keeps them as
-  // they were when builds are added. 0 is all of them.
+  // How many builds, from the first, an id picks from, or all of them at 0.
   uint32 builds_by_id = 8;
-  // The legs it walks and runs on, from the front of the list, with a
-  // mirrored leg's twin after it. At least one.
+  // At least one.
   repeated Leg legs = 9;
-  // How tall a figure on it stands, in m, which a monster's look scales it
-  // from to its own height. Without it, 1.8, as a person stands.
+  // In meters, or 1.8 without it.
   float height = 10;
-  // A monster rig's name, which the monsters file's bodies name it by. The
-  // players' has none.
+  // Empty for the players' rig.
   string name = 11;
 }

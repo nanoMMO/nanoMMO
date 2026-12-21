@@ -1,10 +1,5 @@
-# The servers built for gdb from the Dockerfile debug stage over compose.yaml,
-# for your own machine, with the client offline under gdb on a virtual display.
-#
-#   export COMPOSE_FILE=compose.yaml:compose.debug.yaml
-#   docker compose up -d --wait server
-#   docker compose exec server gdb -q -p 1
-#   docker compose run --rm client
+# For gdb, with COMPOSE_FILE=compose.yaml:compose.debug.yaml, then
+# docker compose exec server gdb -q -p 1, or docker compose run --rm client.
 
 services:
   server:
@@ -14,16 +9,13 @@ services:
     entrypoint: ["/src/build-debug/bin/nanommo_server"]
     environment:
       NANOMMO_CONTENT: /src/data
-    # gdb attaching to a process it didn't start. Ubuntu's kernel lets it only
-    # with this capability, while Docker Desktop's needs none.
+    # Ubuntu's kernel lets gdb attach with this capability alone.
     cap_add:
       - SYS_PTRACE
-    # Docker's seccomp profile refuses the call gdb's run makes to turn off
-    # address randomisation, so that each run has the same addresses.
+    # gdb's run turns off address randomization, which Docker's seccomp profile refuses.
     security_opt:
       - seccomp=unconfined
-    # A core as big as the process, where a crash leaves one, and the folder
-    # for them on this machine.
+    # A crash leaves a core as big as the process.
     ulimits:
       core: -1
     volumes:
@@ -45,9 +37,7 @@ services:
     volumes:
       - ./cores:/src/cores
 
-  # The client in its own world, offline, under gdb, drawn on xvfb-run's
-  # display, where xdotool can press its keys. gdbserver listens on 2345, for
-  # a debugger elsewhere.
+  # Offline in its own world. gdbserver listens on 2345.
   client:
     image: nanommo-debug
     build:
@@ -55,8 +45,7 @@ services:
       target: debug
     profiles:
       - debug
-    # xvfb-run as a container's first process waits for its X server forever,
-    # so Docker's init comes first.
+    # xvfb-run waits for its X server forever as a container's first process.
     init: true
     entrypoint: ["xvfb-run", "-a"]
     command: ["gdb", "-q", "--args", "build-debug/bin/nanommo_client", "--offline"]

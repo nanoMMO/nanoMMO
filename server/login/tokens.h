@@ -12,35 +12,28 @@
 
 namespace nanommo {
 
-/// 32 random bytes, in hex, which nobody can guess or make again: a token, a
-/// session, or a trade's id. Tokens initialises libsodium, which it needs.
+/// 32 random bytes, in hex. Tokens starts libsodium, which this needs.
 std::string RandomHex();
 
 class Tokens {
  public:
   static constexpr std::chrono::seconds kLifetime{30};
-  /// How long a login's session lasts after its last request.
+  /// After its last request.
   static constexpr std::chrono::minutes kSessionLifetime{30};
 
   explicit Tokens(Redis& redis);
 
-  /// A token to enter a world with, once, as the player with the id: a
-  /// character, from the login server, or one moving to another instance.
-  /// Issued for a traced request, its record carries on the trace.
+  /// Good for one entry to a world. It carries the request's trace on.
   absl::StatusOr<std::string> Issue(uint32_t player_id);
 
-  /// Returns NotFound for an unknown, used or expired token. With an issuer, it
-  /// gets the span that issued the token, for the redeeming request to carry on
-  /// from, or none if that wasn't traced.
+  /// NotFound for an unknown, used or expired token. The issuer gets the span
+  /// that issued it.
   absl::StatusOr<uint32_t> Redeem(const std::string& token,
                                   SpanContext* issuer = nullptr);
 
-  /// A session for the account, which its next requests to the login server
-  /// go with in place of the name and the password.
   absl::StatusOr<std::string> Open(uint32_t account_id);
 
-  /// The account the session is for, which keeps it going for another
-  /// kSessionLifetime, or a NotFound error once it's run out.
+  /// Starts kSessionLifetime again. NotFound once it's run out.
   absl::StatusOr<uint32_t> AccountOf(const std::string& session);
 
  private:

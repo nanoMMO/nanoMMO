@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Filled in by client/ports/ios/build.sh. An empty UILaunchScreen has iOS run the
-     app at the screen's size, and App Transport Security lets the page reach
-     a local gateway over ws://, the internet's staying behind wss. -->
+<!-- An empty UILaunchScreen has iOS run the app at the screen's size, and App
+     Transport Security lets the page reach a local gateway over ws://. -->
 <plist version="1.0">
 <dict>
   <key>CFBundleIdentifier</key>

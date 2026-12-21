@@ -16,13 +16,8 @@
 #include "client/ui/theme.h"
 
 namespace {
-
-// The interface's scale at a phone's height, which is its smallest.
 constexpr float kPhoneScale = 0.75f;
 
-// The reference phones on their sides, an iPhone SE, an iPhone 16, with 59
-// points of notch on each side and 21 of home bar, Android's Medium Phone,
-// and an iPhone 16 Plus.
 struct Phone {
   std::string name;
   Vector2 size;
@@ -39,8 +34,6 @@ const std::vector<Phone> kPhones = {
      .safe = {.left = 59.0f, .right = 59.0f, .bottom = 21.0f}},
 };
 
-// Each piece that's on the screen, by its name, and each of the touch
-// controls, as the square round its disc.
 std::vector<std::pair<std::string, nanommo::Box>> Pieces(
     const nanommo::Layout& layout, bool battle) {
   std::vector<std::pair<std::string, nanommo::Box>> pieces = {
@@ -91,7 +84,6 @@ TEST(Layout, OnAPhoneNoTwoPiecesOverlapAndEachIsInsideTheSafeArea) {
         EXPECT_LE(box.max.y, phone.size.y - phone.safe.bottom)
             << phone.name << ", " << name;
         for (std::size_t j = i + 1; j < pieces.size(); ++j) {
-          // The arcs' discs are apart as discs, which touch_test checks.
           if (name.starts_with("touch") &&
               pieces[j].first.starts_with("touch")) {
             continue;
@@ -112,7 +104,6 @@ TEST(Layout, OnAPhoneEachTouchControlIsAtLeast44PointsAcross) {
     for (const nanommo::Circle& disc : layout.controls.Buttons()) {
       EXPECT_GE(2.0f * disc.radius, 44.0f) << phone.name;
     }
-    // The stick's zone is the left 40%, inside the safe area.
     EXPECT_FLOAT_EQ(layout.controls.stick.min.x, phone.safe.left);
     EXPECT_FLOAT_EQ(layout.controls.stick.max.x - layout.controls.stick.min.x,
                     (phone.size.x - phone.safe.left - phone.safe.right) * 0.4f);
@@ -129,7 +120,6 @@ TEST(Layout, InCampusMartiusAPhonesBoardTakesTheCompasssPlace) {
   EXPECT_FALSE(battle.compass_shown);
   EXPECT_FLOAT_EQ(battle.board.min.y, field.compass.min.y);
   EXPECT_GT(battle.target_frame.min.y, field.target_frame.min.y);
-  // A computer has room for both.
   EXPECT_TRUE(
       nanommo::LayOut({1280.0f, 720.0f}, {}, false, 0.75f, true).compass_shown);
 }
@@ -149,14 +139,10 @@ TEST(Layout, TellsAPhoneHeldUprightApart) {
       nanommo::LayOut({393.0f, 852.0f}, {}, true, kPhoneScale, false).portrait);
   EXPECT_FALSE(
       nanommo::LayOut({852.0f, 393.0f}, {}, true, kPhoneScale, false).portrait);
-  // A computer's window can be a tall one.
   EXPECT_FALSE(
       nanommo::LayOut({720.0f, 1280.0f}, {}, false, 1.0f, false).portrait);
 }
 
-// A Pixel 6 on Android, on its side. Its screen is measured in pixels, 2.625
-// of them to a point, with 128 under the camera's cutout on the left and 63
-// under the bar a swipe goes home from.
 TEST(Layout, InAndroidsPixelsEachPieceIsWhereItIsInPoints) {
   constexpr float kPixels = 2.625f;
   const Vector2 size{2400.0f, 1080.0f};
@@ -168,7 +154,6 @@ TEST(Layout, InAndroidsPixelsEachPieceIsWhereItIsInPoints) {
                         nanommo::InterfaceScale(size.y, 1.0f, kPixels), battle),
         battle);
     nanommo::SetPixelsPerPoint(1.0f);
-    // The same phone as a page would have it, in points.
     const auto points = Pieces(
         nanommo::LayOut(
             {size.x / kPixels, size.y / kPixels},
@@ -183,15 +168,12 @@ TEST(Layout, InAndroidsPixelsEachPieceIsWhereItIsInPoints) {
       EXPECT_NEAR(box.min.y, point.min.y * kPixels, 0.01f) << name;
       EXPECT_NEAR(box.max.x, point.max.x * kPixels, 0.01f) << name;
       EXPECT_NEAR(box.max.y, point.max.y * kPixels, 0.01f) << name;
-      // And clear of the cutout and the bar.
       EXPECT_GE(box.min.x, safe.left) << name;
       EXPECT_LE(box.max.y, size.y - safe.bottom) << name;
     }
   }
 }
 
-// Where each piece went before the layout, from its own constants, as the
-// pieces' code had it.
 TEST(Layout, OnAComputerEachPieceIsWhereItWas) {
   for (const auto& [size, s] : {std::pair{Vector2{1280.0f, 720.0f}, 0.75f},
                                 std::pair{Vector2{3840.0f, 2160.0f}, 2.0f}}) {
@@ -199,47 +181,35 @@ TEST(Layout, OnAComputerEachPieceIsWhereItWas) {
     const float h = size.y;
     const nanommo::Layout layout = nanommo::LayOut(size, {}, false, s, false);
     EXPECT_FALSE(layout.touch);
-    // You, 18 in from the corner (player_frame.cc).
     EXPECT_FLOAT_EQ(layout.player_frame.min.x, 18 * s);
     EXPECT_FLOAT_EQ(layout.player_frame.min.y, 18 * s);
-    // The compass, 620 wide or 60% of the screen, 14 down (compass.cc).
     const float compass = std::min(620 * s, w * 0.6f);
     EXPECT_FLOAT_EQ(layout.compass.min.x, (w - compass) / 2);
     EXPECT_FLOAT_EQ(layout.compass.min.y, 14 * s);
     EXPECT_FLOAT_EQ(layout.compass.max.x - layout.compass.min.x, compass);
     EXPECT_FLOAT_EQ(layout.compass.max.y - layout.compass.min.y, 48 * s);
-    // The target's frame, whose box keeps 6 left of its ring for the rim. The
-    // ring and its plate are centred together (player_frame.cc).
     const float radius = 26 * s;
     const float width = radius + 250 * s;
     EXPECT_FLOAT_EQ(layout.target_frame.min.x, (w - width) / 2 - 6 * s);
     EXPECT_FLOAT_EQ(layout.target_frame.min.y,
                     70 * s + 33 * s - 33 * s + 6 * s - 4 * s);
-    // The board and a boss's bar, 146 down (battle_board.cc, boss_bar.cc).
     EXPECT_FLOAT_EQ(layout.board.min.x, (w - 3 * 150 * s) / 2);
     EXPECT_FLOAT_EQ(layout.board.min.y, 146 * s);
     EXPECT_FLOAT_EQ(layout.boss_bar.min.x, (w - 520 * s) / 2);
     EXPECT_FLOAT_EQ(layout.boss_bar.min.y, 146 * s);
-    // The minimap, its window 18 in from the top right, round a disc of 100
-    // in a ring of 7 (map.cc).
     EXPECT_FLOAT_EQ(layout.minimap_radius, 100);
     EXPECT_FLOAT_EQ(layout.minimap.max.x, w - 18 * s);
     EXPECT_FLOAT_EQ(layout.minimap.min.y, 18 * s);
     EXPECT_FLOAT_EQ(layout.minimap.max.x - layout.minimap.min.x,
                     2 * (100 * s + 7 * s) + 8 * s);
-    // The hotbar, 14 up from the bottom's middle (hotbar.cc).
     EXPECT_FLOAT_EQ(layout.hotbar.x, w / 2);
     EXPECT_FLOAT_EQ(layout.hotbar.y, h - 14 * s);
-    // The chat, 440 by 240, 18 in from the bottom left, and its button,
-    // with 4 of room round it (chat_window.cc).
     EXPECT_FLOAT_EQ(layout.chat.min.x, 18 * s);
     EXPECT_FLOAT_EQ(layout.chat.max.y, h - 18 * s);
     EXPECT_FLOAT_EQ(layout.chat.max.x - layout.chat.min.x, 440 * s);
     EXPECT_FLOAT_EQ(layout.chat.max.y - layout.chat.min.y, 240 * s);
     EXPECT_FLOAT_EQ(layout.chat_button.min.x, 18 * s - 4 * s);
     EXPECT_FLOAT_EQ(layout.chat_button.max.y, h - 18 * s + 4 * s);
-    // The buttons, their row's bottom right as far in as the chat's
-    // (menu.cc).
     EXPECT_FLOAT_EQ(layout.buttons.max.x, w - 18 * s + 4 * s);
     EXPECT_FLOAT_EQ(layout.buttons.max.y, h - 18 * s + 4 * s);
   }

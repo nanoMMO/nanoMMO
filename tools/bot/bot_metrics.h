@@ -20,9 +20,7 @@ class BotMetrics {
 
   void SetConnected(int bots);
 
-  /// A bot's login from its first request to its world token, by result (ok,
-  /// refused, failed, or timeout past LogIn's deadline), as players see it,
-  /// which the login server misses for requests it doesn't get or finish.
+  /// `result` is ok, refused, failed or timeout.
   void ObserveLogin(const char* result, std::chrono::nanoseconds time);
 
   const std::shared_ptr<prometheus::Registry>& registry() const {

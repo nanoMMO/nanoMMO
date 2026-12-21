@@ -21,25 +21,21 @@ namespace {
 constexpr float kPi = std::numbers::pi_v<float>;
 constexpr float kFramesPerSecond = 60.0f;
 
-// The heel is this far behind the ankle: where a foot lands, and rocks
-// forward from.
+// In meters behind the ankle.
 constexpr float kHeel = 0.04f;
 
-// Each foot, and so each knee, points this far out from straight ahead.
 constexpr float kToesOut = 6.0f * DEG2RAD;
 
-// How much of the body's lean the head takes back, to look ahead.
+// The share of the body's lean the head takes back, to look ahead.
 constexpr float kLookUp = 0.6f;
 
-// How far the sword hand bends back, as a share of how far its elbow bends.
+// As a share of the elbow's bend.
 constexpr float kWrist = 0.8f;
 
-// The share of a leg's length past which it straightens more slowly than
-// its foot goes.
+// The share of its length past which a leg straightens more slowly.
 constexpr float kStraight = 0.97f;
 
-// Into a foot's time on the ground, as shares of it: until here it rolls off
-// its heel, and from here onto its toes.
+// As shares of a foot's time on the ground.
 constexpr float kFlat = 0.15f;
 constexpr float kRoll = 0.6f;
 
@@ -59,11 +55,7 @@ int BoneNamed(const ModelSkeleton& skeleton, std::string_view name) {
   return -1;
 }
 
-// A turn that takes one frame to another, each given by the way a bone goes
-// and the way its front faces, square to it.
 Quaternion Aim(Vector3 from, Vector3 from_front, Vector3 to, Vector3 to_front) {
-  // The turn from the rig's own axes to the frame: y along the bone, z to its
-  // front.
   auto frame = [](Vector3 along, Vector3 front) {
     const Vector3 y = Vector3Normalize(along);
     const Vector3 z = Vector3Normalize(
@@ -77,9 +69,7 @@ Quaternion Aim(Vector3 from, Vector3 from_front, Vector3 to, Vector3 to_front) {
       frame(to, to_front), QuaternionInvert(frame(from, from_front))));
 }
 
-// A leg, by its bones, which side it's on, one to the left and minus one to
-// the right, which way its knee points, and when it lands in the walk and
-// the run, as a share of the cycle.
+// 1 is left and -1 right, and the landings are shares of the cycle.
 struct Leg {
   int hip = -1;
   int knee = -1;
@@ -87,14 +77,12 @@ struct Leg {
   int ball = -1;
   int tip = -1;
   float side = 1.0f;
-  // The way the knee points, in the figure's axes, on this leg's side.
   Vector3 bend{0.0f, 0.0f, 1.0f};
   float walk_lands = 0.0f;
   float run_lands = 0.0f;
 };
 
-// When the leg lands, as the gait has it, or half a cycle after the leg
-// before it.
+// As the gait has it, or half a cycle after the leg before it.
 float Lands(const rig::Gait& gait, std::size_t leg) {
   if (std::cmp_less(leg, gait.lands_size())) {
     return gait.lands(static_cast<int>(leg));
@@ -102,7 +90,6 @@ float Lands(const rig::Gait& gait, std::size_t leg) {
   return leg % 2 == 0 ? 0.0f : 0.5f;
 }
 
-// Where a foot is: its ankle, and how far it tips, toes down.
 struct Step {
   Vector3 ankle;
   float pitch = 0.0f;
@@ -119,7 +106,6 @@ class Poser {
     for (std::size_t i = 0; i < legs.size(); ++i) {
       const rig::Leg& leg = legs[i];
       const int hip = Bone(leg.hip());
-      // On the side of the middle its hip is.
       const float side =
           hip >= 0 && rest_[hip].translation.x < 0.0f ? -1.0f : 1.0f;
       const Vector3 bend =
@@ -150,22 +136,18 @@ class Poser {
 
   const std::vector<Leg>& legs() const { return legs_; }
 
-  // The figure standing, turned by the bend.
   Pose Bent(const Bend& bend) const {
     Pose pose = standing_;
     Turn(bend, joints_, 1.0f, skeleton_, pose.data());
     return pose;
   }
 
-  // Where the foot is when it stands: under its ankle in the rig.
   Vector3 Under(const Leg& leg) const {
     const Vector3 ankle = rest_[leg.ankle].translation;
     return {ankle.x, 0.0f, ankle.z};
   }
 
-  // Where the ankle is, for a foot whose point under its ankle, as it would
-  // be flat, is on the ground here, tipped so far onto its toes, or back onto
-  // its heel, which stays where it touches the ground.
+  // ground is the point under the ankle, as it would be with the foot flat.
   Step Place(const Leg& leg, Vector3 ground, float pitch) const {
     const Vector3 rest_ankle = rest_[leg.ankle].translation;
     const Vector3 under = {rest_ankle.x, 0.0f, rest_ankle.z};
@@ -182,8 +164,6 @@ class Poser {
             .pitch = pitch};
   }
 
-  // The leg bent to put its ankle where the step says, with the knee over the
-  // foot.
   void Reach(Pose& pose, const Leg& leg, const Step& step) const {
     const Vector3 rest_ankle = rest_[leg.ankle].translation;
     const Quaternion yaw = Yaw(leg);
@@ -195,13 +175,8 @@ class Poser {
     const float thigh = Vector3Distance(rest_hip, rest_knee);
     const float shin = Vector3Distance(rest_knee, rest_ankle);
     const Vector3 front = Vector3RotateByQuaternion({0.0f, 0.0f, 1.0f}, yaw);
-    // The knee bends forward, an elbow back, or a scorpion's knee up and out,
-    // in the plane of the hip, the ankle and the way the knee points, turned
-    // as the foot is, as far as the two bones' lengths say.
     const Vector3 bends = Vector3RotateByQuaternion(leg.bend, yaw);
     const Vector3 gap = Vector3Subtract(ankle, hip);
-    // Past most of the leg's length, the foot falls a little short, more so
-    // the further it is, so the knee straightens smoothly rather than snap.
     const float length = thigh + shin;
     const float soft = kStraight * length;
     float reach = std::max(Vector3Length(gap), std::fabs(thigh - shin));
@@ -230,7 +205,6 @@ class Poser {
         .scale = {1.0f, 1.0f, 1.0f}};
     pose[leg.ankle] = {
         .translation = placed, .rotation = foot, .scale = {1.0f, 1.0f, 1.0f}};
-    // The foot is one piece, toes and all.
     if (leg.ball >= 0) {
       pose[leg.ball] = {
           .translation = Vector3Add(
@@ -272,8 +246,7 @@ class Poser {
   std::vector<Leg> legs_;
 };
 
-// The turns of a gait's upper body, a share of the way round its cycle, from
-// when the left foot lands.
+// From when the left foot lands, as a share of the cycle.
 Bend Swing(const rig::Gait& gait, float phase) {
   const float wave = std::cos(2.0f * kPi * phase);
   skills::Key key;
@@ -283,17 +256,12 @@ Bend Swing(const rig::Gait& gait, float phase) {
     turn.set_pitch(pitch);
     turn.set_yaw(yaw);
   };
-  // The hips turn with the leg that's forward, the left at first, and the
-  // chest the other way, with the arm that's forward, and the head looks
-  // ahead all the while.
   const float hips = -gait.hips_turn() * wave;
   const float chest = gait.chest_turn() * wave;
   turn(skills::HIPS, gait.lean() / 2.0f, hips);
   turn(skills::SPINE, gait.lean() / 2.0f, chest / 2.0f - hips);
   turn(skills::CHEST, 0.0f, chest / 2.0f);
   turn(skills::HEAD, -gait.lean() * kLookUp, -chest);
-  // Each arm swings against its leg, and bends more as it comes forward, and
-  // the sword hand bends back as its elbow does.
   const float left_forward = (1.0f - wave) / 2.0f;
   const float left_elbow = gait.elbow() * (0.7f + 0.6f * left_forward);
   const float right_elbow =
@@ -306,8 +274,6 @@ Bend Swing(const rig::Gait& gait, float phase) {
   skills::Move move;
   *move.add_keys() = key;
   Bend bend = BendAt(move, 0.0f);
-  // Highest, or lowest, as each foot passes under the hips, and over the
-  // side of the one that's down.
   const float middle = phase - gait.stance() / 2.0f;
   bend.shift = {gait.sway() * std::cos(2.0f * kPi * middle),
                 -gait.crouch() +
@@ -316,9 +282,6 @@ Bend Swing(const rig::Gait& gait, float phase) {
   return bend;
 }
 
-// Where a foot is, a share of the way round the gait's cycle from when it
-// lands. While it's down, it goes back as fast as the body goes forward, over a
-// stretch whose middle is the centre's distance ahead of where it stands.
 Step Footing(const Poser& poser, const Leg& leg, const rig::Gait& gait,
              float seconds, float phase, float centre) {
   const float stance = gait.stance();
@@ -340,12 +303,9 @@ Step Footing(const Poser& poser, const Leg& leg, const rig::Gait& gait,
   if (phase < stance) {
     return on_ground(phase / stance);
   }
-  // Off the ground: from where it left it to where it lands, as fast as the
-  // ground at each end, lifted on the way, highest a little before halfway.
   const float t = (phase - stance) / (1.0f - stance);
   const Step from = on_ground(1.0f);
   const Step to = on_ground(0.0f);
-  // Half as fast as the ground, which eases the foot off it and onto it.
   const float moving = -gait.speed() * (1.0f - stance) * seconds / 2.0f;
   const float t2 = t * t;
   const float t3 = t2 * t;
@@ -380,8 +340,6 @@ int Frames(float ms) {
       1, static_cast<int>(std::lround(ms * kFramesPerSecond / 1000.0f)));
 }
 
-// The body's turns along the gait, a share of the way round its cycle, which
-// are the swing of its numbers and its move over them.
 Bend Stride(const rig::Gait& gait, float phase) {
   Bend swing = Swing(gait, phase);
   if (gait.move().keys().empty()) {
@@ -391,14 +349,12 @@ Bend Stride(const rig::Gait& gait, float phase) {
               BendAt(gait.move(), phase * static_cast<float>(gait.cycle_ms())));
 }
 
-// A share of the way round a cycle, from 0 to under 1.
 float Around(float phase) {
   phase = std::fmod(phase, 1.0f);
   return phase < 0.0f ? phase + 1.0f : phase;
 }
 
-// Where the middle of a foot's time down is, ahead of where it stands: so far
-// that the leg reaches as far to land as it does to leave the ground, behind.
+// Ahead of where it stands, for an even reach to both ends of the step.
 float Centre(const Poser& poser, const Leg& leg, float lands,
              const rig::Gait& gait, float seconds) {
   const Vector3 landing = poser.Bent(Stride(gait, lands))[leg.hip].translation;
@@ -423,7 +379,6 @@ float Centre(const Poser& poser, const Leg& leg, float lands,
 std::vector<Pose> Loop(const Poser& poser, const rig::Gait& gait,
                        float Leg::*lands) {
   const int frames = Frames(static_cast<float>(gait.cycle_ms()));
-  // A whole number of frames, so the cycle the feet keep up with is this.
   const float seconds = static_cast<float>(frames) / kFramesPerSecond;
   std::vector<float> centres;
   for (const Leg& leg : poser.legs()) {
@@ -434,8 +389,6 @@ std::vector<Pose> Loop(const Poser& poser, const rig::Gait& gait,
     const float phase = static_cast<float>(frame % frames) / frames;
     Pose pose = poser.Bent(Stride(gait, phase));
     for (std::size_t i = 0; i < poser.legs().size(); ++i) {
-      // Each foot is as far round its own cycle as it's been since it
-      // landed.
       const Leg& leg = poser.legs()[i];
       float own = phase - leg.*lands;
       if (own < 0.0f) {
@@ -458,7 +411,6 @@ std::vector<Pose> Idle(const Poser& poser, const skills::Move& idle) {
   for (int frame = 0; frame <= frames; ++frame) {
     const float at = ms * static_cast<float>(frame % frames) / frames;
     Pose pose = poser.Bent(BendAt(idle, at));
-    // The feet stay where they stand, and the knees give.
     for (const Leg& leg : poser.legs()) {
       poser.Reach(pose, leg, poser.Place(leg, poser.Under(leg), 0.0f));
     }
@@ -467,8 +419,7 @@ std::vector<Pose> Idle(const Poser& poser, const skills::Move& idle) {
   return poses;
 }
 
-// How far below the ground the lowest corner of the model's body is, posed:
-// below zero when it's above it.
+// In meters below the ground, or below zero when it's above it.
 float Sunk(const Model& model, const Pose& pose) {
   float lowest = 0.0f;
   bool any = false;
@@ -481,7 +432,6 @@ float Sunk(const Model& model, const Pose& pose) {
       const int bone = mesh.boneIndices[4 * v];
       const Vector3 corner{mesh.vertices[3 * v], mesh.vertices[3 * v + 1],
                            mesh.vertices[3 * v + 2]};
-      // Each bone rests unturned, so a corner moves as its bone does.
       const float y =
           Vector3Add(Vector3RotateByQuaternion(
                          Vector3Subtract(
@@ -507,8 +457,6 @@ std::vector<Pose> Fall(const Poser& poser, const Model& model,
   for (int frame = 0; frame <= frames + 1; ++frame) {
     const float at = std::min(ms, frame * 1000.0f / kFramesPerSecond);
     Pose pose = poser.Bent(BendAt(death, at));
-    // The ground holds the body up: what the keys put under it comes up out
-    // of it.
     const float sunk = Sunk(model, pose);
     if (sunk > 0.0f) {
       for (Transform& bone : pose) {

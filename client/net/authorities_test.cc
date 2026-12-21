@@ -16,9 +16,6 @@
 #include "client/net/servers.h"
 
 namespace {
-
-// Two authorities' certificates, each with the fingerprint that
-// openssl x509 -fingerprint -sha256 prints for it.
 constexpr char kPem[] = R"(-----BEGIN CERTIFICATE-----
 MIIBUTCB+KADAgECAhQ1XAUbHLzuf36fOo2OM3ZLL5G9/zAKBggqhkjOPQQDAjAP
 MQ0wCwYDVQQDDARvdXJzMB4XDTI2MTIxMjE3MTkwOVoXDTI2MTIxMzE3MTkwOVow
@@ -57,7 +54,6 @@ std::string Read(const std::string& path) {
   return text.str();
 }
 
-// A file of the test's own, in the folder, with the text in it.
 std::string Written(const std::string& host, const std::string& text) {
   const std::string file = *nanommo::AuthorityFile(Folder(), host, 7778);
   std::filesystem::create_directories(Folder());
@@ -65,8 +61,6 @@ std::string Written(const std::string& host, const std::string& text) {
   return file;
 }
 
-// Sets NANOMMO_TLS_CA, or takes it away, which Windows does by setting it
-// empty.
 void SetOurs(const char* file) {
 #if defined(_WIN32)
   _putenv_s("NANOMMO_TLS_CA", file == nullptr ? "" : file);
@@ -79,10 +73,6 @@ void SetOurs(const char* file) {
 #endif
 }
 
-// Runs each test without NANOMMO_TLS_CA, from a folder with someone else's
-// tls/ca.crt in it, as a download unpacked beside one would be, and goes back
-// after. The folder is named after the test, which keeps tests that ctest runs
-// side by side off each other's files.
 class TrustTest : public testing::Test {
  protected:
   void SetUp() override {
@@ -116,14 +106,12 @@ TEST(Authorities, NamesTheFileAfterTheAddress) {
       *nanommo::AuthorityFile(Folder(), "Play.Example.com", 7800),
       (std::filesystem::path(Folder()) / "server-play.example.com_7800.pem")
           .string());
-  // Windows takes nul.example.com_7778.pem for its device, and not this one.
   EXPECT_EQ(
       std::filesystem::path(*nanommo::AuthorityFile(Folder(), "nul", 7778))
           .filename(),
       "server-nul_7778.pem");
 }
 
-// Each host refused beside one that names a file.
 TEST(Authorities, KeepsAPathOutOfTheFileName) {
   const auto named = [](const std::string& host) {
     return nanommo::AuthorityFile(Folder(), host, 7778).ok();
@@ -145,7 +133,6 @@ TEST(Authorities, KeepsAPathOutOfTheFileName) {
   EXPECT_FALSE(nanommo::AuthorityFile(Folder(), "x", 0).ok());
 }
 
-// The fingerprint of a saved authority is the one openssl prints for it.
 TEST(Authorities, KeepsTheAuthorityWithTheDayItWasTrusted) {
   const std::string file = *nanommo::AuthorityFile(Folder(), "kept", 7778);
   std::filesystem::remove(file);
@@ -167,7 +154,6 @@ TEST(Authorities, KeepsTheAuthorityWithTheDayItWasTrusted) {
 #endif
 }
 
-// Trusted again, the file has the new one alone, without a .new beside it.
 TEST(Authorities, ReplacesTheAuthority) {
   const std::string file = *nanommo::AuthorityFile(Folder(), "changed", 7778);
   ASSERT_TRUE(nanommo::SaveAuthority(file, "changed", kPem, "2026-12-11").ok());
@@ -178,7 +164,6 @@ TEST(Authorities, ReplacesTheAuthority) {
   EXPECT_FALSE(std::filesystem::exists(file + ".new"));
 }
 
-// A careful player can copy a server's ca.crt in by hand, without the line.
 TEST(Authorities, TakesAFileCopiedByHand) {
   const std::optional<nanommo::SavedAuthority> copied =
       nanommo::ReadAuthority(Written("copied", kPem));
@@ -187,8 +172,6 @@ TEST(Authorities, TakesAFileCopiedByHand) {
   EXPECT_EQ(copied->fingerprint, kFingerprint);
 }
 
-// A file cut short, as a computer that lost its power can leave one, or
-// garbled, holds no certificate, which the login screen asks about.
 TEST(Authorities, TellsAFileWithoutACertificateApart) {
   const std::optional<nanommo::SavedAuthority> cut = nanommo::ReadAuthority(
       Written("cut", "# trusted for cut on 2026-12-11\n"));
@@ -202,8 +185,6 @@ TEST(Authorities, TellsAFileWithoutACertificateApart) {
             "");
 }
 
-// What the player trusted for the address comes before ours, which covers the
-// servers they haven't, in a download and in a developer's build.
 TEST_F(TrustTest, TakesTheOneTrustedForTheAddressBeforeOurs) {
   const std::string saved = *nanommo::AuthorityFile(Folder(), "order", 7778);
   std::filesystem::remove(saved);
@@ -216,9 +197,6 @@ TEST_F(TrustTest, TakesTheOneTrustedForTheAddressBeforeOurs) {
   EXPECT_EQ(nanommo::AuthorityFor(saved, false), saved);
 }
 
-// A download asks its player about a server it hasn't met, whatever tls/ca.crt
-// the folder it starts in has, which a developer's build takes, or the
-// repository's.
 TEST_F(TrustTest, LeavesATlsFolderToADevelopersBuild) {
   const std::string saved = *nanommo::AuthorityFile(Folder(), "unmet", 7778);
   std::filesystem::remove(saved);
@@ -229,9 +207,6 @@ TEST_F(TrustTest, LeavesATlsFolderToADevelopersBuild) {
   EXPECT_TRUE(developers->ends_with("tls/ca.crt")) << *developers;
 }
 
-// The login server names a world's host, and a world the host it hands a
-// player to, which have to be addresses a player could type, as the
-// certificate's check skips an empty name and stops at a NUL.
 TEST_F(TrustTest, RefusesAWorldAtAnAddressThatIsntOne) {
   const std::string ours = testing::TempDir() + "ours.crt";
   std::ofstream(ours, std::ios::binary) << kPem;

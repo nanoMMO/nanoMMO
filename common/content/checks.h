@@ -11,9 +11,7 @@
 
 namespace nanommo {
 
-/// Items, or kinds of monster or NPC, by id, or what's wrong with an id: an
-/// id of zero, which is what protobuf gives a field we leave out, or one that
-/// two of them have.
+/// By id, or an error for an id that's zero or shared.
 template <typename Entry>
 absl::StatusOr<std::map<uint32_t, Entry>> ById(
     const google::protobuf::RepeatedPtrField<Entry>& entries) {
@@ -31,8 +29,7 @@ absl::StatusOr<std::map<uint32_t, Entry>> ById(
   return by_id;
 }
 
-/// Whether a spawn names a kind we have. CheckContent checks its land, which
-/// the world file has.
+/// CheckContent checks the spawn's land, which the world file has.
 template <typename Kind, typename Spawn>
 absl::Status CheckSpawn(const std::map<uint32_t, Kind>& kinds,
                         const Spawn& spawn) {

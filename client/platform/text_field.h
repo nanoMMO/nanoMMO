@@ -15,8 +15,7 @@
 
 namespace nanommo {
 
-/// A field to type in, as the page is told of it on a touch screen, with its
-/// place, in points, and what it shows.
+/// In points.
 struct ShownField {
   ImGuiID id = 0;
   Box box;
@@ -25,21 +24,18 @@ struct ShownField {
   std::string text;
 };
 
-/// Text fields on a touch screen. A canvas brings up no keyboard, and phones
-/// open one solely for a focus inside the player's tap, which is why the page
-/// focuses its own text bar as a finger lifts off a field.
+/// Phones open a keyboard for a focus inside a tap alone.
 class TextFields {
  public:
-  /// A new frame, whose fields are shown as it goes.
   void Clear() { shown_.clear(); }
 
   void Show(ShownField field) { shown_.push_back(std::move(field)); }
   const std::vector<ShownField>& shown() const { return shown_; }
 
-  /// The bar's text for the field, as it is after each change.
+  /// The bar's text for the field.
   void Typed(ImGuiID id, std::string text);
 
-  /// The bar's Enter, or a phone keyboard's Done, which ends the field.
+  /// The bar's Enter, or a phone keyboard's Done.
   void Entered(ImGuiID id);
 
   /// The field the bar is typing into, while it's open.
@@ -59,28 +55,21 @@ class TextFields {
   std::optional<ImGuiID> editing_;
 };
 
-/// The client's, which its page talks to.
 TextFields& PageFields();
 
-/// Hands the page last frame's fields and takes what its bar typed since. Call
-/// once a frame, after fingers are read and before the GUI is built. Android
-/// apps have no page, and there the game keeps the bar (text_bar.h).
+/// Call it once a frame, after the fingers are read and before the GUI.
 void ReadTextFields();
 
-/// Draws the app's bar on Android while it's open. Once a frame, as the GUI is
-/// built. A page draws its own.
+/// On Android, as a page draws its own bar.
 void DrawTyping();
 
-/// A text field, as ImGui::InputTextWithHint on a computer, which calls the
-/// callback, when there's one, for the keys its flags ask for. On touch ImGui's
-/// field shows the text while the page's bar types it, and it returns whether
-/// Enter ended it, as ImGuiInputTextFlags_EnterReturnsTrue would.
+/// ImGui::InputTextWithHint, typed through the bar on touch. True on Enter.
 bool TextField(const char* label, const char* hint, std::span<char> text,
                ImGuiInputTextFlags flags = 0,
                ImGuiInputTextCallback callback = nullptr,
                void* user_data = nullptr);
 
-/// The same, with the fields and whether it's a touch screen given.
+/// The same, with the fields and the touch screen given.
 bool TextField(TextFields& fields, bool touch, const char* label,
                const char* hint, std::span<char> text,
                ImGuiInputTextFlags flags,
