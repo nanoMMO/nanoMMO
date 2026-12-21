@@ -7,6 +7,14 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.60 (2026-12-21)
+
+The logo is a brighter cut, whole letters of gold with a few deep cracks and embers burning in the
+last ones, in place of the one that blew away as dust ([The logo](docs/graphics.md#the-logo)). What
+the client and the servers say to each other stays as it was.
+
+- `scripts/logo.py` draws the fire in the cracks and its glow, and the picture is 0.75 MB.
+
 ## 0.118.59 (2026-12-21)
 
 The game has music of its own, nine orchestral and chamber songs in place of the track from Pixabay,

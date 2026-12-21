@@ -387,9 +387,9 @@ random numbers come from a seed, which makes the picture the same on each run.
 
 - The letters are a height field with a ridge along the middle of each stroke, lit from the top left
   in shades of gold.
-- The cracks are the borders of Voronoi cells of two sizes, bent by noise. Wear grows to the right,
-  where small cells fall out and about 100,000 specks of dust take their place, half of them hanging where
-  the gold was, which keeps the last O readable.
+- The cracks are the borders of Voronoi cells about half a letter across, bent by noise. Wear grows to
+  the right, where the cracks widen and the gold has come off the edges. The fire that shows through
+  is hottest in the thin cracks, and lights the gold beside it and the air around it.
 - The client's picture has letters 2000 pixels wide, sharp up to a 4K screen, and is drawn from
   mipmaps with trilinear filtering. `--hd` writes the whole one, 6302 pixels wide, for videos and
   the website.

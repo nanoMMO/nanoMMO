@@ -14,9 +14,9 @@ namespace {
 
 // Where the letters are in the picture, in pixels of the whole one that
 // scripts/logo.py cuts it from (KEPT there), whatever size it's saved at.
-constexpr ImVec2 kPicture{6000.0f, 1240.0f};
-constexpr ImVec2 kLettersMin{80.0f, 460.0f};
-constexpr ImVec2 kLettersMax{4922.0f, 1154.0f};
+constexpr ImVec2 kPicture{5322.0f, 1254.0f};
+constexpr ImVec2 kLettersMin{240.0f, 280.0f};
+constexpr ImVec2 kLettersMax{5082.0f, 974.0f};
 constexpr float kLettersWide = kLettersMax.x - kLettersMin.x;
 constexpr float kLettersTall = kLettersMax.y - kLettersMin.y;
 

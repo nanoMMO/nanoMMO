@@ -8,11 +8,11 @@ namespace nanommo {
 /// How tall the logo's letters are when they're so wide.
 float LogoHeight(float width);
 
-/// The game's logo, carved gold letters whose last ones blow away as dust,
-/// from the picture scripts/logo.py draws. The letters are so wide and
-/// centred on the middle, with their dust reaching past them up and to the
-/// right, and show as much as alpha says. Where the picture can't be read, the
-/// name stands there as a panel's title does.
+/// The game's logo, carved gold letters with embers in the last ones, from the
+/// picture scripts/logo.py draws. The letters are so wide and centred on the
+/// middle, with their glow reaching past them, and show as much as alpha says.
+/// Where the picture can't be read, the name stands there as a panel's title
+/// does.
 void DrawLogo(ImDrawList* draw, ImVec2 middle, float width, float alpha = 1.0f);
 
 }  // namespace nanommo
