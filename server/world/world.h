@@ -170,6 +170,7 @@ struct Player {
   /// or 0 for none, and how long until its move is over and it ends, or 0 for
   /// one held or looped. Walking, a skill or a blow ends it before then.
   uint32_t emote = 0;
+  bool riding = false;
   std::chrono::nanoseconds emote_left{0};
   /// While they're on fire, how long until it goes out, how much it hurts
   /// them each second, which armour doesn't take, and how long since it last
@@ -628,6 +629,7 @@ class World {
   /// which stops what they're making or their fishing, and it returns what the
   /// players nearby read, or the error says why not, in words for the player.
   absl::StatusOr<Sentence> Emote(uint32_t id, uint32_t emote);
+  absl::Status Ride(uint32_t id);
 
   /// The most a roll goes up to.
   static constexpr uint32_t kMostRolled = 1'000'000;
@@ -763,6 +765,8 @@ class World {
 
   /// After what the player wears has changed: works out their stats again.
   void Dress(Player& player) const;
+  bool CanRide(const Player& player) const;
+  void Dismount(Player& player) const;
   void Act(uint32_t id, Player& player, std::chrono::nanoseconds time);
   void Move(Player& player, std::chrono::nanoseconds time);
   /// Moves the player along the direction, at most a step of the speed long,

@@ -256,6 +256,9 @@ std::vector<uint32_t> WornOf(const Player& player) {
        {items::SLOT_OFF_HAND, items::SLOT_HEAD, items::SLOT_BODY,
         items::SLOT_LEGS, items::SLOT_FEET, items::SLOT_PET,
         items::SLOT_BACK, items::SLOT_MOUNT}) {
+    if (slot == items::SLOT_MOUNT && !player.riding) {
+      continue;
+    }
     if (const items::Stack* item = player.inventory.At(Worn(slot))) {
       worn.push_back(item->item());
     }
@@ -909,7 +912,7 @@ void World::Dress(Player& player) const {
     if (slot == items::SLOT_MAIN_HAND && item->second.has_weapon()) {
       player.stats.weapon = &item->second.weapon();
     }
-    if (item->second.has_mount()) {
+    if (player.riding && item->second.has_mount()) {
       player.stats.pace = {.walk = item->second.mount().walk(),
                            .run = item->second.mount().run()};
     }
@@ -1595,6 +1598,10 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   // Cooldowns run down whatever the player's doing.
   RunDown(player.cooldowns, time);
   RunDown(player.item_cooldowns, time);
+  if (player.motion == Motion::kSkill || player.motion == Motion::kDead ||
+      !CanRide(player)) {
+    Dismount(player);
+  }
   const std::size_t boosted = player.boosts.size();
   RunDown(player.boosts, time);
   if (player.boosts.size() < boosted) {
@@ -2395,6 +2402,7 @@ void World::Hurt(uint32_t from, uint32_t id, Player& player, int damage) {
   }
   // A blow stops what they're making, as moving does.
   Interrupt(id, player);
+  Dismount(player);
   // At war, or in Campus Martius, a blow kills, as a monster's does, but gives
   // no experience, and nothing drops. The kill counts for the killer's side.
   if (from != duels_.Opponent(id)) {
@@ -2684,6 +2692,43 @@ absl::StatusOr<Sentence> World::Emote(uint32_t id, uint32_t emote) {
   return Msg(struck->second.says(), Name(player.name));
 }
 
+bool World::CanRide(const Player& player) const {
+  return !Lands()[player.land].battle &&
+         !terrain_.InTown(player.x.metres(), player.z.metres());
+}
+
+void World::Dismount(Player& player) const {
+  if (!player.riding) {
+    return;
+  }
+  player.riding = false;
+  Dress(player);
+}
+
+absl::Status World::Ride(uint32_t id) {
+  const auto found = players_.find(id);
+  if (found == players_.end()) {
+    return Refusal(absl::StatusCode::kNotFound, Msg("You aren't playing."));
+  }
+  Player& player = found->second;
+  if (player.riding) {
+    Dismount(player);
+    return absl::OkStatus();
+  }
+  if (player.inventory.At(Worn(items::SLOT_MOUNT)) == nullptr) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("You have no mount to ride."));
+  }
+  if (!CanRide(player)) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("You can't ride here."));
+  }
+  Interrupt(id, player);
+  player.riding = true;
+  Dress(player);
+  return absl::OkStatus();
+}
+
 absl::StatusOr<Sentence> World::Roll(uint32_t id, uint32_t most) {
   const auto found = players_.find(id);
   if (found == players_.end()) {
@@ -2966,6 +3011,7 @@ void World::Hit(uint32_t id, Player& player, const Monster& monster, int blow) {
   }
   // As a player's blow does, it stops what they're making.
   Interrupt(id, player);
+  Dismount(player);
   // What the player wears takes the blow, down to one.
   Suffer(id, player, std::max(blow - player.stats.armour, 1), monster.kind);
 }

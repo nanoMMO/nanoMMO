@@ -130,6 +130,11 @@ void App::Frame() {
     if (!Typing() && IsKeyPressed(KEY_Z)) {
       photo_ = !photo_;
     }
+    if (!Typing() && IsKeyPressed(KEY_X)) {
+      protocol::Input ride = sent_;
+      ride.set_ride(true);
+      connection.Send(ride);
+    }
     windows_.Render(renderer_);
     player_frame_.Render(renderer_);
     target_frame_.Render(renderer_, target_, target_player_);
