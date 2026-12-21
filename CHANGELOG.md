@@ -9,14 +9,26 @@ its own major and minor version, and turns any other away.
 
 ## 0.118.62 (2026-12-21)
 
-What the servers refuse shows in the chat too, in red in its All and Server tabs, since a purchase
-that a full bag had stopped left a small line in the Events window and looked as if it had worked. A
-chat line carries a new field for this, which older clients leave unread.
+The Merchant sells cloaks, which hang from the shoulders as cloth and blow with the wind
+([Cloaks](docs/gameplay.md#cloaks)), and a horse, which runs twice as fast as a player
+([Mounts](docs/gameplay.md#mounts)). What the servers refuse shows in the chat too, in red. The clients
+and the servers have to be updated together, since the content of the two has to match.
 
+- `SLOT_BACK` and `SLOT_MOUNT` are two new slots on the character screen. An item goes on the back when
+  its look has a `cloak`, and in the mount slot when it has a `mount`.
+- X gets on the mount in the slot and off it, with `Input`'s `ride`. Towns and Campus Martius refuse it,
+  and a blow, a swing or a skill ends the ride. Touch screens don't have a button for it yet.
+- A player's speed is a `Pace` that the server and the client's prediction read from the mount.
+- A monster's body with a `blend` has one skin over its parts, which bends with up to four bones. The
+  stag, the boar and the mammoth have one, as does the Wild Horse, a new monster of the Meadows, which
+  walks, gallops and grazes.
+- Creatures on four legs lean with the ground under them, and a gait's `fold` turns the hooves back in
+  the air.
 - A refusal answers what the player asked for, such as buying, picking up, crafting, trading,
-  teleporting or talking too fast. Loot, and what a full bag leaves behind after a kill, stay in the
-  Events window.
+  teleporting or talking too fast, and shows in the All and Server tabs. A chat line carries `refused`
+  for this. Loot, and what a full bag leaves behind after a kill, stay in the Events window.
 - Buy is grey with a full bag, as it was with too little gold, and its tooltip gives the reason.
+- The keeper of a town of bots stands still, and its `bring` command moves the streamer to a place.
 
 ## 0.118.61 (2026-12-21)
 

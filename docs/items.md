@@ -23,6 +23,7 @@ the client from this file, are on the website's [About page](https://nanommo.nen
 | `use` | server | What using one does (`heal`, and `modifiers` that last `lasts_ms`) and its `cooldown_ms` |
 | `rolls` | server | Modifiers rolled from `min` to `max` as each one is made |
 | `rod` | both | How far a fishing rod casts, its `reach` in metres, which the client reads to know a click on the water casts ([Fishing](gameplay.md#fishing)) |
+| `mount` | both | The body of a monster from the monsters file, its `height` in meters, and how fast it walks and runs in m/s ([Mounts](gameplay.md#mounts)) |
 | `look` | client | How it is drawn, below |
 
 The file also lists `starting`, the kit a new player gets, and `retired`, ids of removed items that
@@ -44,6 +45,7 @@ model comes from the first of these that the look has.
 | `bone` | A shaft with a knuckle of two knobs at each end, in `color` | `ForgeBone` |
 | `pole` | A fishing rod a metre long, tapering from a `cork` grip to its tip in `wood`, with a reel above the grip, as `0xRRGGBBAA` with brown and cork when unset | `ForgePole` |
 | `pet` | The body of a monster from the monsters file, on its rig, `height` metres tall, which follows the player who wears it ([Pets](gameplay.md#pets)) | `Heel`, `client/figures/animator.cc` |
+| `cloak` | Cloth from the shoulders, `length` and `width` in meters and a `stiffness` from 0 to 1, with `parts` for its collar and clasp ([Cloaks](gameplay.md#cloaks)) | `client/figures/cloaks.cc` |
 | `parts` | Limbs and balls over the bones of a figure's rig, worn by a figure without a body | `client/figures/figures.cc` |
 | `icon` alone | A Font Awesome glyph | |
 

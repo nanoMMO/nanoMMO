@@ -16,7 +16,7 @@ Vector3 Metres(const figures::Offset& offset, float metre) {
   return {offset.x() * metre, offset.y() * metre, offset.z() * metre};
 }
 
-}
+}  // namespace
 
 int BoneNamed(const Model& model, const char* name) {
   for (int i = 0; i < static_cast<int>(model.skeleton.boneCount); ++i) {
@@ -97,4 +97,4 @@ float Distance(const Solid& solid, Vector3 p) {
          std::min(solid.flatten, 1.0f);
 }
 
-}
+}  // namespace nanommo

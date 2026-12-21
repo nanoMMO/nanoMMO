@@ -383,7 +383,7 @@ cooldowns, after the world, by id.
 | Inventory | |
 |---|---|
 | Bag | 36 slots |
-| Worn | Main hand, off hand, head, body, legs, feet, pet |
+| Worn | Main hand, off hand, head, back, body, legs, feet, pet, mount |
 | Starting kit (`starting` in the items file) | Sword in hand, Linen Shirt, Cloth Trousers and Plain Shoes worn, 3 Health Potions in the bag |
 | Gold | Up to a billion (`Inventory::kMostGold`) |
 | Health Potion | Heals 40, one per 10 s |
@@ -426,6 +426,37 @@ website shop sells them at the same prices.
   2 m away, runs from 5 m, and is back behind them at once from more than 15 m, as after a teleport.
 - It walks in a straight line, through trees and walls, and stands on the ground or on the floor its
   player stands on.
+
+#### Cloaks
+
+A cloak is an item worn on the back, which hangs from the shoulders as cloth and adds nothing to a
+fight. The Merchant and the website shop sell three.
+
+| Cloak | Length | Width | Stiffness | Price |
+|---|---|---|---|---|
+| Traveler's Cloak | 0.8 m | 0.55 m | 0.2 | 80 gold |
+| Banner Cloak, in the color of its player | 1.05 m | 0.7 m | 0.4 | 200 gold |
+| Night Cloak | 1.2 m | 0.85 m | 0.8 | 400 gold |
+
+- The cloth is a grid of 7 by 8 points joined by links, moved by each client
+  (`client/figures/cloaks.cc`). The top row stays on the shoulders, and the other points fall, blow
+  with the wind of the weather and are pushed out of the body and off the ground.
+- A cloak within 18 m of the camera takes three steps a frame and one farther away takes one. Past
+  60 m, or behind the camera, it keeps its shape until it's near or in view again.
+
+#### Mounts
+
+A mount is an item worn in the mount slot, and X gets on it and off it. The Chestnut Horse costs 600
+gold at the Merchant and in the website shop. It walks at 1.8 m/s, as a player does on foot, and runs at
+6.2 m/s, which is twice as fast as a player runs.
+
+- The client sends `Input`'s `ride`, and `World::Ride` answers it. The speeds come from the item, and
+  the client's prediction reads them from its own copy of the item, which keeps the two in step.
+- Riding is refused in towns and in Campus Martius, and entering one ends the ride. A blow, a swing or
+  a skill ends it too.
+- The mount is among what its player is `wearing` for as long as they ride, and the clients draw the
+  body with the player on its back.
+- The body leans with the slope under it while the rider stays upright.
 
 #### Bag and character windows
 

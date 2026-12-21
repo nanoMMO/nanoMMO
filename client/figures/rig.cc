@@ -378,7 +378,7 @@ float Centre(const Poser& poser, const Leg& leg, float lands,
 }
 
 std::vector<Pose> Loop(const Poser& poser, const rig::Gait& gait,
-                       float Leg::* lands) {
+                       float Leg::*lands) {
   const int frames = Frames(static_cast<float>(gait.cycle_ms()));
   const float seconds = static_cast<float>(frames) / kFramesPerSecond;
   std::vector<float> centres;

@@ -43,7 +43,8 @@ void Prediction::Correct(const Terrain& terrain, Position at, uint32_t acked,
   x_ = at.x;
   z_ = at.z;
   for (const Keys& keys : pending_) {
-    WalkAlong(terrain, x_, z_, keys.x, keys.z, keys.run, seconds, &built_, pace_);
+    WalkAlong(terrain, x_, z_, keys.x, keys.z, keys.run, seconds, &built_,
+              pace_);
   }
   // What we drew a moment ago stays where it was, and fades into the new.
   if (placed_ && std::hypot(was_x - x_, was_z - z_) < kJump) {

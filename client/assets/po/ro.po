@@ -70,6 +70,14 @@ msgid "pet"
 msgstr "companion"
 
 #: client/i18n/names.cc
+msgid "back"
+msgstr "spate"
+
+#: client/i18n/names.cc
+msgid "mount"
+msgstr "montură"
+
+#: client/i18n/names.cc
 msgid "nowhere"
 msgstr "nicăieri"
 
@@ -1291,6 +1299,10 @@ msgstr "Grupul"
 #: client/ui/menu.cc
 msgid "Settings"
 msgstr "Setări"
+
+#: client/ui/menu.cc
+msgid "Get on your mount, or off it"
+msgstr "Urcare pe montură sau coborâre"
 
 #: client/ui/menu.cc
 msgid "Photo mode, the world without the interface"
@@ -2942,6 +2954,14 @@ msgid "You aren't playing."
 msgstr "Personajul nu e în joc."
 
 #: server/world/world.cc
+msgid "You have no mount to ride."
+msgstr "Nu există o montură de călărit."
+
+#: server/world/world.cc
+msgid "You can't ride here."
+msgstr "Aici nu se poate călări."
+
+#: server/world/world.cc
 msgid "A roll goes from 1 up to a number from 2 to $0."
 msgstr "Zarul merge de la 1 până la un număr între 2 și $0."
 
@@ -3531,6 +3551,66 @@ msgstr[0] "un Pui de dragon"
 msgstr[1] "$0 Pui de dragon"
 msgstr[2] "$0 de Pui de dragon"
 
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 34"
+msgid "Traveler's Cloak"
+msgstr "Pelerina călătorului"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 34"
+msgid "a Traveler's Cloak"
+msgid_plural "$0 Traveler's Cloaks"
+msgstr[0] "o Pelerină a călătorului"
+msgstr[1] "$0 Pelerine ale călătorului"
+msgstr[2] "$0 de Pelerine ale călătorului"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 35"
+msgid "Banner Cloak"
+msgstr "Pelerină de stindard"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 35"
+msgid "a Banner Cloak"
+msgid_plural "$0 Banner Cloaks"
+msgstr[0] "o Pelerină de stindard"
+msgstr[1] "$0 Pelerine de stindard"
+msgstr[2] "$0 de Pelerine de stindard"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 36"
+msgid "Night Cloak"
+msgstr "Pelerina nopții"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 36"
+msgid "a Night Cloak"
+msgid_plural "$0 Night Cloaks"
+msgstr[0] "o Pelerină a nopții"
+msgstr[1] "$0 Pelerine ale nopții"
+msgstr[2] "$0 de Pelerine ale nopții"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 37"
+msgid "Chestnut Horse"
+msgstr "Cal roib"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 37"
+msgid "a Chestnut Horse"
+msgid_plural "$0 Chestnut Horses"
+msgstr[0] "un Cal roib"
+msgstr[1] "$0 Cai roibi"
+msgstr[2] "$0 de Cai roibi"
+
 #. A skill's name.
 #: data/skills.txtpb
 msgctxt "skill 1"
@@ -4008,6 +4088,12 @@ msgstr "Copoi de oase"
 msgctxt "monster 14"
 msgid "Grove Stag"
 msgstr "Cerb al crângului"
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 25"
+msgid "Wild Horse"
+msgstr "Cal sălbatic"
 
 #. A kind of monster's name.
 #: data/monsters.txtpb

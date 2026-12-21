@@ -32,6 +32,6 @@ float Thickness(const Solid& solid);
 
 float Distance(const Solid& solid, Vector3 p);
 
-}
+}  // namespace nanommo
 
 #endif

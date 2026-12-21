@@ -7,7 +7,7 @@ ground isn't walkable, which another world seed can cause.
 | Id | Kind | Stands in | Does |
 |---|---|---|---|
 | 1 | Guard | Meadows, beside the road to the gate | gives quests ([Quests](gameplay.md#quests)) |
-| 2 | Merchant | Meadows, behind the market stall, and Ashlands | sells pets ([Pets](gameplay.md#pets)) |
+| 2 | Merchant | Meadows, behind the market stall, and Ashlands | sells pets, cloaks and a horse ([Pets](gameplay.md#pets), [Cloaks](gameplay.md#cloaks), [Mounts](gameplay.md#mounts)) |
 | 3 | Healer | Meadows and Ashlands | gives quests |
 | 4 | Ash Warden | Ashlands | gives quests |
 | 5 | Storyteller | Meadows (opposite the guard) and Ashlands | tells stories ([The storyteller](ai/storyteller.md)) |
@@ -47,7 +47,8 @@ Cloth Trousers and Leather Boots (items 8, 9 and 11) with the Sword in hand.
 --8<-- "data/npcs.txtpb:trainer"
 ```
 
-The Merchant sells the three pets and wears the first of them, which sits behind the stall.
+The Merchant sells the pets, the cloaks and the horse, and wears the first pet, which sits behind the
+stall.
 
 ```protobuf
 --8<-- "data/npcs.txtpb:merchant"

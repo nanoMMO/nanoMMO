@@ -35,6 +35,18 @@ TEST(Prediction, WalksAgainThroughWhatTheServerHasntApplied) {
   EXPECT_FLOAT_EQ(prediction.shown_x(), prediction.x().metres());
 }
 
+TEST(Prediction, WalksYouAtThePaceOfYourMount) {
+  const nanommo::Terrain flat;
+  nanommo::Prediction prediction;
+  prediction.set_pace({.walk = 2.0f, .run = 6.0f});
+  prediction.Correct(flat, {.x = 0.0f, .z = 0.0f}, 0, kTick);
+  prediction.Walk(flat, 1, 1.0f, 0.0f, true, kTick);
+  prediction.Walk(flat, 2, 1.0f, 0.0f, false, kTick);
+  EXPECT_NEAR(prediction.x().metres(), 8.0f * kTick, 0.002f);
+  prediction.Correct(flat, {.x = 6.0f * kTick, .z = 0.0f}, 1, kTick);
+  EXPECT_NEAR(prediction.x().metres(), 8.0f * kTick, 0.002f);
+}
+
 TEST(Prediction, TheServerWinsAndTheDifferenceFades) {
   const nanommo::Terrain flat;
   nanommo::Prediction prediction;

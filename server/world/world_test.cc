@@ -910,6 +910,80 @@ TEST(World, BuysFromAMerchantForGoldAndWearsAPet) {
   EXPECT_EQ(world.players().at(2).inventory.gold(), 150u);
 }
 
+TEST(World, CarriesAPlayerAtThePaceOfTheMountTheyWear) {
+  const auto content = std::make_shared<nanommo::Content>(
+      *nanommo::testing::With(nanommo::testing::Sword()));
+  nanommo::items::Item& horse = content->items.by_id[37];
+  horse.set_id(37);
+  horse.set_name("Horse");
+  horse.mutable_equip()->set_slot(nanommo::items::SLOT_MOUNT);
+  horse.mutable_mount()->set_walk(2.0f);
+  horse.mutable_mount()->set_run(6.0f);
+  nanommo::World world(1, nanommo::Terrain(), content);
+  world.Join(1, {});
+  ASSERT_TRUE(world.GiveItem(1, "Horse", 1).ok());
+  float way = 1.0f;
+  const auto pace = [&](bool run) {
+    const float from = world.players().at(1).x.metres();
+    world.SetInput(1, way, 0.0f, run);
+    for (int tick = 0; tick < 10; ++tick) {
+      world.Step(kTick);
+    }
+    way = -way;
+    return 2.0f * std::fabs(world.players().at(1).x.metres() - from);
+  };
+  const nanommo::protocol::Place saddle =
+      nanommo::Worn(nanommo::items::SLOT_MOUNT);
+
+  EXPECT_NEAR(pace(true), nanommo::World::kRunSpeed, 0.01f);
+  ASSERT_TRUE(world.MoveItem(1, nanommo::InBag(0), saddle, 0).ok());
+  EXPECT_TRUE(nanommo::WornOf(world.players().at(1)).empty());
+  EXPECT_NEAR(pace(true), nanommo::World::kRunSpeed, 0.01f);
+
+  ASSERT_TRUE(world.Ride(1).ok());
+  EXPECT_EQ(nanommo::WornOf(world.players().at(1)),
+            (std::vector<uint32_t>{37}));
+  EXPECT_NEAR(pace(true), 6.0f, 0.01f);
+  EXPECT_NEAR(pace(false), 2.0f, 0.01f);
+  ASSERT_TRUE(world.Ride(1).ok());
+  EXPECT_TRUE(nanommo::WornOf(world.players().at(1)).empty());
+  EXPECT_NEAR(pace(true), nanommo::World::kRunSpeed, 0.01f);
+
+  ASSERT_TRUE(world.Ride(1).ok());
+  ASSERT_TRUE(world.MoveItem(1, saddle, nanommo::InBag(0), 0).ok());
+  EXPECT_NEAR(pace(true), nanommo::World::kRunSpeed, 0.01f);
+}
+
+TEST(World, ThrowsARiderOffInAFight) {
+  const auto content = std::make_shared<nanommo::Content>(
+      *nanommo::testing::With(nanommo::testing::Sword()));
+  nanommo::items::Item& horse = content->items.by_id[37];
+  horse.set_id(37);
+  horse.set_name("Horse");
+  horse.mutable_equip()->set_slot(nanommo::items::SLOT_MOUNT);
+  horse.mutable_mount()->set_run(6.0f);
+  nanommo::World world(1, nanommo::Terrain(), content);
+  world.Join(1, {});
+  EXPECT_EQ(world.Ride(1).message(), "You have no mount to ride.");
+  ASSERT_TRUE(world.GiveItem(1, "Horse", 1).ok());
+  ASSERT_TRUE(world
+                  .MoveItem(1, nanommo::InBag(0),
+                            nanommo::Worn(nanommo::items::SLOT_MOUNT), 0)
+                  .ok());
+  ASSERT_TRUE(world.Ride(1).ok());
+  world.SetInput(1, 0.0f, 0.0f, false, true);
+  world.Step(kTick);
+  world.Step(kTick);
+  EXPECT_TRUE(world.players().at(1).riding);
+
+  world.Pick(1, world.Spawn(nanommo::MonsterOf(nanommo::testing::Skeleton(),
+                                               1.0f, 0.0f)));
+  world.SetInput(1, 0.0f, 0.0f, false, true);
+  world.Step(kTick);
+  world.Step(kTick);
+  EXPECT_FALSE(world.players().at(1).riding);
+}
+
 TEST(World, KeepsTheGoldOfAPlayerWithNoRoomForWhatTheyBuy) {
   nanommo::ItemTable items = nanommo::testing::Sword();
   items.by_id.at(1).set_name("Sword");

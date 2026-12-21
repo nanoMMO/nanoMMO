@@ -168,6 +168,7 @@ On a computer these keys play it, and Help (H) lists them in the game too.
 | Y | The party, once closed |
 | H | Help |
 | O | Settings |
+| X | Gets on the mount in the mount slot, and off it |
 | Z | Photo mode, which hides the interface and shows the world alone, and Z again brings it back |
 | Enter | The chat, with `/g` and a space first for the guild |
 | Escape | Closes what's open, or opens the menu, with Settings and Log out |

@@ -2,7 +2,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <map>
+#include <memory>
 #include <utility>
+#include <vector>
 
 #include <raymath.h>
 #include <rlgl.h>
@@ -59,7 +62,7 @@ void KeepOut(Vector3& point, const Limb& limb) {
   }
 }
 
-}
+}  // namespace
 
 Cloth::Cloth(const items::Cloak& cloak)
     : speeds_(kPoints), drag_(std::lerp(2.6f, 1.4f, cloak.stiffness())) {
@@ -69,7 +72,8 @@ Cloth::Cloth(const items::Cloak& cloak)
   for (int i = 0; i < kPoints; ++i) {
     const int column = i % kAcross;
     const float across = 1.0f - 2.0f * column / (kAcross - 1);
-    const float down = static_cast<float>(i / kAcross) / (kDown - 1);
+    const int row = i / kAcross;
+    const float down = static_cast<float>(row) / (kDown - 1);
     const float half = std::lerp(kShoulders, cloak.width() / 2.0f, down);
     shape_.push_back({half * across,
                       -0.03f - 0.04f * across * across - cloak.length() * down,
@@ -231,4 +235,4 @@ void Cloaks::Draw(const Figure& figure, Color color) const {
   }
 }
 
-}
+}  // namespace nanommo

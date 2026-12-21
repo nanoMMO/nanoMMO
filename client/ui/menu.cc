@@ -29,7 +29,7 @@ void SliderPercent(const char* label, float& value) {
   }
 }
 
-constexpr std::array<std::pair<const char*, const char*>, 24> kKeys = {{
+constexpr std::array<std::pair<const char*, const char*>, 25> kKeys = {{
     {N_("W A S D, or the arrows"), N_("Walk")},
     {N_("Shift"), N_("Run")},
     {N_("Space"), N_("Swing what you hold")},
@@ -49,6 +49,7 @@ constexpr std::array<std::pair<const char*, const char*>, 24> kKeys = {{
     {"Y", N_("Your party")},
     {"H", N_("Help")},
     {"O", N_("Settings")},
+    {"X", N_("Get on your mount, or off it")},
     {"Z", N_("Photo mode, the world without the interface")},
     {N_("Enter"), N_("Chat")},
     {N_("Enter, then /g and a space"), N_("Talk to your guild")},

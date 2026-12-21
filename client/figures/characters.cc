@@ -471,8 +471,7 @@ const Characters::Character& Characters::For(const Figure& figure) const {
 void Characters::PoseAs(const Character& character,
                         const Figure& figure) const {
   if (figure.riding) {
-    const Pose rest =
-        PoseFor(character, protocol::MOTION_IDLE, figure.to_time);
+    const Pose rest = PoseFor(character, protocol::MOTION_IDLE, figure.to_time);
     UpdateModelAnimation(character.model, *rest.clip, rest.frame);
     Model seated = character.model;
     Apply(BendAt(ride_, 0.0f), character.joints, 1.0f / character.scale,

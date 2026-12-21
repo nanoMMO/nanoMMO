@@ -65,6 +65,14 @@ msgid "pet"
 msgstr ""
 
 #: client/i18n/names.cc
+msgid "back"
+msgstr ""
+
+#: client/i18n/names.cc
+msgid "mount"
+msgstr ""
+
+#: client/i18n/names.cc
 msgid "nowhere"
 msgstr ""
 
@@ -1272,6 +1280,10 @@ msgstr ""
 
 #: client/ui/menu.cc
 msgid "Settings"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Get on your mount, or off it"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -2879,6 +2891,14 @@ msgid "You aren't playing."
 msgstr ""
 
 #: server/world/world.cc
+msgid "You have no mount to ride."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You can't ride here."
+msgstr ""
+
+#: server/world/world.cc
 msgid "A roll goes from 1 up to a number from 2 to $0."
 msgstr ""
 
@@ -3429,6 +3449,62 @@ msgid_plural "$0 Drakelings"
 msgstr[0] ""
 msgstr[1] ""
 
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 34"
+msgid "Traveler's Cloak"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 34"
+msgid "a Traveler's Cloak"
+msgid_plural "$0 Traveler's Cloaks"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 35"
+msgid "Banner Cloak"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 35"
+msgid "a Banner Cloak"
+msgid_plural "$0 Banner Cloaks"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 36"
+msgid "Night Cloak"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 36"
+msgid "a Night Cloak"
+msgid_plural "$0 Night Cloaks"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 37"
+msgid "Chestnut Horse"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 37"
+msgid "a Chestnut Horse"
+msgid_plural "$0 Chestnut Horses"
+msgstr[0] ""
+msgstr[1] ""
+
 #. A skill's name.
 #: data/skills.txtpb
 msgctxt "skill 1"
@@ -3895,6 +3971,12 @@ msgstr ""
 #: data/monsters.txtpb
 msgctxt "monster 14"
 msgid "Grove Stag"
+msgstr ""
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 25"
+msgid "Wild Horse"
 msgstr ""
 
 #. A kind of monster's name.

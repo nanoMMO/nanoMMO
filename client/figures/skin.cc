@@ -58,7 +58,7 @@ SkinCorner CornerAt(const std::vector<Solid>& solids, Vector3 p, float blend) {
   return corner;
 }
 
-}
+}  // namespace
 
 float Density(const std::vector<Solid>& solids, Vector3 p, float blend) {
   float sum = 0.0f;
@@ -85,7 +85,8 @@ std::vector<SkinCorner> Skin(const std::vector<Solid>& solids, float blend) {
   Vector3 low = solids[0].start;
   Vector3 high = low;
   for (const Solid& solid : solids) {
-    const float r = 1.5f * std::max({solid.size.x, solid.size.y, solid.size.z});
+    const float r = 1.5f * std::max(solid.flatten, 1.0f) *
+                    std::max({solid.size.x, solid.size.y, solid.size.z});
     const Vector3 by = Vector3AddValue({r, r, r}, 4.0f * blend);
     for (const Vector3& end : {solid.start, solid.end}) {
       low = Vector3Min(low, Vector3Subtract(end, by));
@@ -115,8 +116,8 @@ std::vector<SkinCorner> Skin(const std::vector<Solid>& solids, float blend) {
   auto in_cell = [&](int i) {
     if (corner[i] < 0) {
       corner[i] = static_cast<int>(points.size());
-      points.push_back(
-          place(i % nx + 0.5f, i / nx % ny + 0.5f, i / (nx * ny) + 0.5f));
+      const int layer = i / (nx * ny);
+      points.push_back(place(i % nx + 0.5f, i / nx % ny + 0.5f, layer + 0.5f));
     }
     return static_cast<unsigned int>(corner[i]);
   };
@@ -149,4 +150,4 @@ std::vector<SkinCorner> Skin(const std::vector<Solid>& solids, float blend) {
   return skin;
 }
 
-}
+}  // namespace nanommo

@@ -69,6 +69,6 @@ class Cloaks {
   Material material_;
 };
 
-}
+}  // namespace nanommo
 
 #endif

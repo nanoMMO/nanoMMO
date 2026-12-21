@@ -102,6 +102,7 @@ their sores glowing.
 | Tusked Boar | Meadows | `boar` | 4, a trot and a charge | Gore |
 | Mossback Tortoise | Meadows | `tortoise` | 4, out to the sides, a plod | Snapping Bite |
 | Blade Mantis | Meadows | `mantis` | 4, thin, with their knees up, and two scythes | Scythe Strike |
+| Wild Horse | Meadows | `horse` | 4, on hooves, a walk and a gallop, with its head down to graze in its idle | Antler Charge |
 | Woolly Mammoth | Meadows | `mammoth` | 4, like pillars, with a trunk of five joints | Tusk Sweep |
 | Magma Beetle | Ashlands | `beetle` | 6, three down at a time | Horn Toss |
 | Ash Drake | Ashlands | `drake` | 4, with wings it spreads in its idle | Flame Snap |
@@ -113,6 +114,13 @@ their sores glowing.
 ```protobuf
 --8<-- "data/monsters.txtpb:scorpion-rig"
 ```
+
+A body with a `blend`, in meters, gets one skin over its parts (`client/figures/skin.cc`), where the
+others show each limb and ball. The stag, the boar, the mammoth and the horse have one. The client
+adds up how close a point is to all the parts, finds where the sum crosses the surface on a grid,
+moves the points onto it and thins the mesh to about 6,000 triangles. A corner follows up to four
+bones by how near they are, which bends a knee without a crease. Its color fades over a shorter
+distance, which keeps the edges of the patches.
 
 A new creature needs a rig, a body on it, a kind whose look names the body, and a camp or a spawn
 to put it in a land, while a skill of its own gives it a swing that suits its shape. The client
