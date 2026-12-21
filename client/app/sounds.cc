@@ -131,9 +131,9 @@ void Sounds::Hear(Renderer& renderer, const Terrain& terrain, int land,
   }
 }
 
-void Sounds::NextSong() {
+void Sounds::PlaySong(size_t index) {
   absl::StatusOr<std::unique_ptr<Track>> song =
-      Track::Load(*audio_, songs_[playlist_->Next()]);
+      Track::Load(*audio_, songs_[index]);
   if (!song.ok()) {
     std::cerr << "nanommo client: " << song.status() << "\n";
     return;
@@ -147,7 +147,7 @@ void Sounds::Play(float seconds, bool in_world, bool covering, int land,
   if (playlist_) {
     switch (jukebox_.Update(seconds, in_world, music_ && music_->playing())) {
       case Jukebox::Cue::kStart:
-        NextSong();
+        PlaySong(playlist_->Next());
         break;
       case Jukebox::Cue::kStop:
         music_.reset();

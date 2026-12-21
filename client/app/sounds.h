@@ -1,6 +1,7 @@
 #ifndef NANOMMO_CLIENT_APP_SOUNDS_H_
 #define NANOMMO_CLIENT_APP_SOUNDS_H_
 
+#include <cstddef>
 #include <memory>
 #include <optional>
 #include <string>
@@ -50,8 +51,8 @@ class Sounds {
 
  private:
   std::unique_ptr<AudioDevice> audio_;
-  /// Loads the next song, or says why it can't and leaves the music quiet.
-  void NextSong();
+  /// Plays song `index`, or says why it can't and leaves the music quiet.
+  void PlaySong(size_t index);
 
   std::vector<std::string> songs_;
   std::optional<Playlist> playlist_;
