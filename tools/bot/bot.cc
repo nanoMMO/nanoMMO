@@ -368,6 +368,10 @@ void Bot::Wander() {
     WanderIn(std::chrono::seconds(1));
     return;
   }
+  if (still_) {
+    WanderIn(std::chrono::seconds(1));
+    return;
+  }
   const bool hunting = std::chrono::steady_clock::now() < hunt_until_;
   if (stroll_ && !hunting) {
     Stroll();

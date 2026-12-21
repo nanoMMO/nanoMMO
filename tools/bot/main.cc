@@ -325,6 +325,7 @@ class Swarm {
         std::make_unique<nanommo::Bot>(io_, tls_, static_cast<uint32_t>(number),
                                        udp_, content_, SideOf(number), campus_);
     bot->set_stroll(!town_.empty());
+    bot->set_still(!keeper_.empty() && number == first_);
     if (!town_.empty() && (keeper_.empty() || number != first_)) {
       bot->set_joins(guild_);
     }

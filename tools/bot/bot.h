@@ -60,6 +60,9 @@ class Bot {
   /// does, without quests, fights or trips through a gate.
   void set_stroll(bool stroll) { stroll_ = stroll; }
 
+  /// Has it stand where it is, as a game master who walks through no gate.
+  void set_still(bool still) { still_ = still; }
+
   /// Sends what's set in `input` once, on top of the keys it holds, as a
   /// player's one-off action: something to say, a skill, or a game master's
   /// command. Nothing while it's not connected.
@@ -209,6 +212,7 @@ class Bot {
   /// its number, which picks the standard it goes for there.
   bool campus_ = false;
   bool stroll_ = false;
+  bool still_ = false;
   uint32_t number_ = 0;
   /// Whether it's sworn to its faction, or given up, as its herald isn't
   /// where they stand, and which that is, by its id.
