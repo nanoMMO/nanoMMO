@@ -115,19 +115,11 @@ uint32_t SlotIcon(items::Slot slot) {
       return 0xF554;  // person-walking
     case items::SLOT_FEET:
       return 0xF696;  // socks
+    case items::SLOT_PET:
+      return 0xF1B0;  // paw
     default:
       return kUnknownIcon;
   }
-}
-
-// The item's icon's colour, from its tint, as 0xRRGGBBAA, or the paper's.
-ImU32 TintOf(const items::Item* item) {
-  if (item == nullptr || !item->look().has_tint()) {
-    return colors::kPaper;
-  }
-  const uint32_t rgba = item->look().tint();
-  return IM_COL32((rgba >> 24) & 0xFF, (rgba >> 16) & 0xFF, (rgba >> 8) & 0xFF,
-                  rgba & 0xFF);
 }
 
 void DrawPreview(ImDrawList* draw, ImVec2 min, ImVec2 max, Texture2D preview,
@@ -182,6 +174,16 @@ bool Fits(const ItemTable& items, const protocol::Inventory& bag,
 }
 
 }  // namespace
+
+uint32_t TintOf(const items::Item* item) {
+  if (item == nullptr || !item->look().has_tint()) {
+    return colors::kPaper;
+  }
+  // As 0xRRGGBBAA in the file.
+  const uint32_t rgba = item->look().tint();
+  return IM_COL32((rgba >> 24) & 0xFF, (rgba >> 16) & 0xFF, (rgba >> 8) & 0xFF,
+                  rgba & 0xFF);
+}
 
 std::vector<std::string> ItemLines(const ItemTable& items,
                                    const items::Stack& stack) {

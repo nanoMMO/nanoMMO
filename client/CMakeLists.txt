@@ -26,7 +26,7 @@ add_library(nanommo_client_core
   ui/bag_window.cc ui/guild_window.cc ui/trade_window.cc ui/duel_window.cc ui/party_window.cc ui/craft_window.cc ui/skills_window.cc net/round_trip.cc net/prediction.cc
   net/interpolation.cc
   ui/character_screen.cc
-  ui/chat_window.cc ui/events_window.cc ui/talk_window.cc ui/trainer_window.cc ui/design_window.cc ui/quest_window.cc ui/herald_window.cc render/picking.cc
+  ui/chat_window.cc ui/events_window.cc ui/talk_window.cc ui/trainer_window.cc ui/merchant_window.cc ui/design_window.cc ui/quest_window.cc ui/herald_window.cc render/picking.cc
   figures/animator.cc figures/characters.cc figures/rig.cc figures/moves.cc figures/fx.cc figures/reactions.cc figures/telegraphs.cc figures/figures.cc figures/hair.cc render/spread.cc render/triangles.cc scenery/ground.cc scenery/trees.cc scenery/rocks.cc figures/swords.cc figures/weapons.cc scenery/chunks.cc
   scenery/sea.cc scenery/wake.cc scenery/falls.cc scenery/fish.cc scenery/sky.cc render/shadows.cc
   scenery/gate.cc scenery/standards.cc scenery/towers.cc figures/spiders.cc scenery/campfires.cc scenery/palisade.cc scenery/stone_wall.cc
@@ -240,7 +240,7 @@ add_executable(nanommo_client_tests
   sound/jukebox_test.cc sound/sound_test.cc ui/settings_test.cc ui/bag_window_test.cc
   ui/quest_window_test.cc figures/combat_text_test.cc figures/nameplates_test.cc ui/boss_bar_test.cc
   ui/login_screen_test.cc
-  ui/tips_test.cc
+  ui/tips_test.cc ui/merchant_window_test.cc
   render/loading_test.cc ui/death_screen_test.cc scenery/gate_test.cc scenery/standards_test.cc scenery/towers_test.cc figures/spiders_test.cc ui/map_test.cc
   ui/theme_test.cc i18n/translations_test.cc ui/compass_test.cc net/predicted_bag_test.cc ui/chat_window_test.cc ui/hotbar_test.cc
   ui/guild_window_test.cc ui/trade_window_test.cc ui/duel_window_test.cc ui/craft_window_test.cc net/inbox_test.cc

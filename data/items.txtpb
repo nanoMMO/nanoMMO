@@ -777,3 +777,37 @@ items {
     icon: 0xF6E3
   }
 }
+
+# The pets, which are worn in the pet slot and add nothing to a fight. Each
+# follows the player who wears it as a smaller copy of a monster's body, the
+# Wildcat's, the Bone Hound's and the Ash Drake's.
+items {
+  id: 31
+  name: "Kitten"
+  equip { slot: SLOT_PET }
+  look {
+    icon: 0xF6BE
+    tint: 0xC98A4BFF
+    pet { body: "cat" height: 0.4 }
+  }
+}
+items {
+  id: 32
+  name: "Bone Pup"
+  equip { slot: SLOT_PET }
+  look {
+    icon: 0xF6D3
+    tint: 0xDCD3B8FF
+    pet { body: "hound" height: 0.5 }
+  }
+}
+items {
+  id: 33
+  name: "Drakeling"
+  equip { slot: SLOT_PET }
+  look {
+    icon: 0xF6D5
+    tint: 0xC0402AFF
+    pet { body: "drake" height: 0.6 }
+  }
+}

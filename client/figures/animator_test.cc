@@ -62,6 +62,20 @@ TEST(Animator, TurnsTheShortWayRound) {
   EXPECT_NEAR(figures[0].yaw, pi + 0.1f, 0.001f);
 }
 
+// A new pet stands behind who wears it, and runs after them as they run.
+TEST(Animator, HeelsAPetAfterWhoWearsIt) {
+  nanommo::Figure owner{.id = 1};
+  nanommo::Figure pet;
+  nanommo::Heel(pet, owner, 0.1f);
+  EXPECT_FLOAT_EQ(pet.position.z, -1.0f);
+  EXPECT_EQ(pet.to, nanommo::protocol::MOTION_IDLE);
+
+  owner.position.z = 3.0f;
+  owner.to = nanommo::protocol::MOTION_RUN;
+  nanommo::Heel(pet, owner, 0.1f);
+  EXPECT_EQ(pet.to, nanommo::protocol::MOTION_RUN);
+}
+
 TEST(Animator, KeepsPlayersAndMonstersApart) {
   nanommo::protocol::World world =
       WorldWith(0, 0, 0, nanommo::protocol::MOTION_IDLE);

@@ -7,6 +7,26 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.58 (2026-12-21)
+
+Players can have a pet, a Kitten, a Bone Pup or a Drakeling, which is worn in a slot of its own and
+follows its player where everyone sees it, and the Merchant in town sells them
+([Pets](docs/gameplay.md#pets)). The clients and the servers have to be updated together, since a
+client of 0.118.57 has no pets in its content and stays out of a world that has them.
+
+- `SLOT_PET` is a seventh slot, under the off hand on the character screen. The bag, trades, the chat
+  links and what's saved handle a pet as they handle gear.
+- A pet is an item whose look has a `pet`, the body of a monster and a height. Each client moves the
+  pets it sees after their players (`Heel`), walking and running in their gait, and the bag shows a
+  pet turning, as it shows a weapon.
+- NPCs can sell items for gold, with `sells` in `data/npcs.txtpb` and `Input`'s `buy`. A click on the
+  Merchant opens a window with what there is, and the website shop sells the pets at the same prices.
+- The content check refuses a pet without a height or with a body the monsters file doesn't have, and
+  something sold that doesn't exist or has no price. The content graph counts what NPCs sell as a way
+  to an item.
+- A bot whose quest asks for a kind of monster picks one of those it sees at random, where all bots
+  went for the nearest, which spreads them over the land.
+
 ## 0.118.57 (2026-12-21)
 
 The game has a logo, carved gold letters that crack and blow away as dust, over the login and on a

@@ -306,6 +306,9 @@ struct Npc {
   bool talks = false;
   /// The skills it teaches, by their ids in the skills file.
   std::set<uint32_t> teaches;
+  /// What one of each item it sells costs, in gold, by the item's id in the
+  /// items file.
+  std::map<uint32_t, uint32_t> sells;
 };
 
 /// A line the world has for one of its players, such as what a monster
@@ -410,8 +413,8 @@ int MaxHealthOf(const Player& player);
 /// zero.
 uint32_t MainHandOf(const Player& player);
 
-/// What else the player wears, in each slot from the off hand to the feet that
-/// has something in it, by its ids in the items file.
+/// What else the player wears, in each slot from the off hand to the feet and
+/// the pet that has something in it, by its ids in the items file.
 std::vector<uint32_t> WornOf(const Player& player);
 
 /// What the monsters cost a step: how many thought, and how long they took,
@@ -557,6 +560,11 @@ class World {
   /// The NPC, a trainer in this land, teaches the player the skill, or the
   /// error says why not, in words for the player.
   absl::Status Learn(uint32_t id, uint32_t npc, uint32_t skill);
+
+  /// The NPC, a merchant in this land, sells the player one of the item, for
+  /// its price in gold, into their bag, or the error says why not, in words
+  /// for the player.
+  absl::Status Buy(uint32_t id, uint32_t npc, uint32_t item);
 
   /// The player takes the quest from the NPC, who gives it, in this land, or
   /// the error says why not, in words for the player.

@@ -5,4 +5,7 @@ return [
     15 => ['name' => 'Greater Health Potion', 'price' => 20],
     16 => ['name' => 'Strength Potion', 'price' => 30],
     6 => ['name' => 'Ash Blade', 'price' => 100],
+    31 => ['name' => 'Kitten', 'price' => 150],
+    32 => ['name' => 'Bone Pup', 'price' => 250],
+    33 => ['name' => 'Drakeling', 'price' => 500],
 ];

@@ -24,6 +24,7 @@
 #include "common/content/text.h"
 #include "common/terrain/noise.h"
 #include "server/world/duels.h"
+#include "server/world/walking.h"
 
 namespace nanommo {
 
@@ -68,6 +69,9 @@ constexpr float kShadowsFull = 0.26f;
 // In metres, how far a figure reaches out from where it stands, with what it
 // holds, for the shadow map to take it in.
 constexpr float kFigureReach = 3.0f;
+
+// In metres, how far over the ground someone stands on it, and not on a floor.
+constexpr float kOnTheGround = 0.01f;
 
 // How bright a gate's crystals shine by day, and how much more by night, and
 // in metres, how far their light reaches, how far under them it is, and how
@@ -325,6 +329,7 @@ void Renderer::Reload(const Content& content) {
                                              content.figures);
   fx_ = std::make_unique<Fx>(content.skills, cube_shader_, content.items);
   monsters_.clear();
+  pet_looks_.clear();
   world_ = content.world;
   tower_look_ = content.campus.tower_look();
   Dress(content);
@@ -390,6 +395,20 @@ void Renderer::Dress(const Content& content) {
       looks->SwingWith(swing->second, kind.fight(), weapon);
     }
     monsters_[id] = std::move(looks);
+  }
+  // A pet is a monster's body too, at its own height, and it walks and runs
+  // as fast as the players it follows.
+  for (const auto& [id, item] : content.items.by_id) {
+    const auto body = content.monsters.bodies.find(item.look().pet().body());
+    if (!item.look().has_pet() || body == content.monsters.bodies.end()) {
+      continue;
+    }
+    const auto rig = content.monsters.rigs.find(body->second.rig());
+    auto looks = std::make_unique<Characters>(
+        rig != content.monsters.rigs.end() ? rig->second : content.rig,
+        body->second, item.look().pet().height(), character_shader_);
+    looks->MoveAt(kWalkSpeed, kRunSpeed);
+    pet_looks_[id] = std::move(looks);
   }
 }
 
@@ -578,6 +597,31 @@ void Renderer::Animate(float seconds) {
   reactions_.Apply(figures_);
   fx_->Hold(figures_);
   spiders_.Update(figures_, seconds, terrain_ ? &*terrain_ : nullptr);
+  // Each pet follows who wears it, and goes once they leave or take it off.
+  std::map<uint64_t, Pet> pets;
+  for (const Figure& figure : figures_) {
+    const auto worn = std::ranges::find_if(
+        figure.wearing,
+        [this](uint32_t item) { return pet_looks_.contains(item); });
+    if (worn == figure.wearing.end()) {
+      continue;
+    }
+    const auto was = pets_.find(Who(figure));
+    Pet pet = was != pets_.end() && was->second.item == *worn
+                  ? was->second
+                  : Pet{.item = *worn};
+    Heel(pet.figure, figure, seconds);
+    // On the ground, as its owner is, or on the floor they stand on.
+    pet.figure.position.y = figure.position.y;
+    if (terrain_ && figure.position.y <=
+                        terrain_->Height(figure.position.x, figure.position.z) +
+                            kOnTheGround) {
+      pet.figure.position.y =
+          terrain_->Height(pet.figure.position.x, pet.figure.position.z);
+    }
+    pets.emplace(Who(figure), std::move(pet));
+  }
+  pets_ = std::move(pets);
   for (Figure& figure : leaving_) {
     figure.dissolve += seconds / Animator::kCrumble;
   }
@@ -715,6 +759,7 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
   for (const Figure& figure : leaving_) {
     DrawFigure(figure);
   }
+  DrawPets();
   for (const Shader& shader : {cube_shader_, character_shader_}) {
     ShadowMap::Cast(shader, false);
   }
@@ -866,6 +911,7 @@ void Renderer::Draw() const {
   for (const Figure& figure : leaving_) {
     DrawFigure(figure);
   }
+  DrawPets();
   if (terrain_) {
     fx_->DrawSolid(*terrain_);
   }
@@ -1012,7 +1058,12 @@ void Renderer::DrawPreview(const Figure& figure, const Camera3D& camera) const {
 
 void Renderer::DrawPreview(uint32_t item, const Camera3D& camera) const {
   BeginPreview(camera);
-  characters_->DrawItem(item);
+  const auto pet = pet_looks_.find(item);
+  if (pet != pet_looks_.end()) {
+    pet->second->Draw(Figure{}, WHITE);
+  } else {
+    characters_->DrawItem(item);
+  }
   EndMode3D();
 }
 
@@ -1162,6 +1213,15 @@ void Renderer::DrawPosed(const Figure& figure) const {
   const Vector3& at = figure.position;
   DrawModelEx(cube_, {at.x, at.y + 0.5f, at.z}, {0.0f, 1.0f, 0.0f}, 0.0f,
               {1.0f, 1.0f, 1.0f}, color);
+}
+
+void Renderer::DrawPets() const {
+  for (const auto& [owner, pet] : pets_) {
+    const auto looks = pet_looks_.find(pet.item);
+    if (looks != pet_looks_.end() && looks->second->size() > 0) {
+      looks->second->Draw(pet.figure, WHITE);
+    }
+  }
 }
 
 void Renderer::Clear() const {

@@ -976,6 +976,43 @@ TEST(Content, RefusesNpcsThatDontAddUp) {
   content.npcs.kinds.at(1).add_teaches(99);
   EXPECT_EQ(nanommo::CheckContent(content).message(),
             "the Guard teaches a skill 99 that isn't in the skills file");
+  content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  nanommo::npcs::Ware* ware = content.npcs.kinds.at(1).add_sells();
+  ware->set_item(31);
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "the Guard sells the Kitten for nothing, where it needs a price");
+  ware->set_price(5);
+  EXPECT_TRUE(nanommo::CheckContent(content).ok());
+  ware->set_item(99);
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "the Guard sells an item 99 that isn't in the items file");
+}
+
+TEST(Content, RefusesPetsThatDontAddUp) {
+  const nanommo::Content whole = *nanommo::ReadContent(NANOMMO_CONTENT);
+  // The Kitten, with one thing wrong with it at a time.
+  const auto with = [&whole](auto change) {
+    nanommo::Content content = whole;
+    change(content.items.by_id.at(31));
+    return nanommo::CheckContent(content);
+  };
+  EXPECT_TRUE(with([](nanommo::items::Item&) {}).ok());
+  EXPECT_EQ(with([](nanommo::items::Item& item) {
+              item.mutable_look()->mutable_pet()->set_body("owl");
+            }).message(),
+            "the Kitten has a body owl that isn't in the monsters file");
+  EXPECT_EQ(with([](nanommo::items::Item& item) {
+              item.mutable_look()->mutable_pet()->clear_height();
+            }).message(),
+            "the Kitten is a pet with no height");
+  EXPECT_EQ(with([](nanommo::items::Item& item) {
+              item.mutable_look()->clear_pet();
+            }).message(),
+            "the Kitten goes in the pet slot, but its look has no pet");
+  EXPECT_EQ(with([](nanommo::items::Item& item) {
+              item.mutable_equip()->set_slot(nanommo::items::SLOT_HEAD);
+            }).message(),
+            "the Kitten has a pet in its look, but doesn't go in the pet slot");
 }
 
 TEST(Content, RefusesFactionsThatDontAddUp) {

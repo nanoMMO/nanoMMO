@@ -13,6 +13,7 @@ enum Slot {
   SLOT_BODY = 4;
   SLOT_FEET = 5;
   SLOT_LEGS = 6;
+  SLOT_PET = 7;
 }
 
 // What an item can add to, while a player wears it.
@@ -281,6 +282,13 @@ message Pole {
   optional uint32 cork = 2;
 }
 
+// A pet, as the client draws it after the player who wears it: a body from
+// the monsters file, on its rig, as tall as the height, in metres.
+message Pet {
+  string body = 1;
+  float height = 2;
+}
+
 // How an item looks: the client's part.
 message Look {
   reserved 1;
@@ -315,6 +323,7 @@ message Look {
   // white parts take on.
   bool dyed = 7;
   Pole pole = 11;
+  Pet pet = 17;
 }
 
 // An item is the parts it has: the server and the client each go by those,

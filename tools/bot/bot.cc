@@ -454,7 +454,7 @@ void Bot::Wander() {
       errand_ = March(content_, seen, static_cast<int>(land_));
     }
     if (!errand_) {
-      errand_ = NextErrand(content_, quests_, seen, x_, z_);
+      errand_ = NextErrand(content_, quests_, seen, x_, z_, random_());
     }
     if (errand_) {
       trip_ =

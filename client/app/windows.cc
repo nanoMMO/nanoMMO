@@ -26,6 +26,7 @@ Windows::Windows(const Content& content)
       // A phone's screen has little room, so its chat starts closed.
       chat(!TouchScreen()),
       trainer(content.skills),
+      merchant(content.items),
       design(content.skills),
       herald(content.factions, content.campus),
       quest(content),
@@ -46,9 +47,11 @@ bool Windows::CloseTop() {
     quest_log.Toggle();
   } else if (design.open()) {
     design.Close();
-  } else if (talk.open() || trainer.open() || quest.open() || herald.open()) {
+  } else if (talk.open() || trainer.open() || merchant.open() || quest.open() ||
+             herald.open()) {
     talk.Close();
     trainer.Close();
+    merchant.Close();
     quest.Close();
     herald.Close();
   } else if (bag.visible()) {
@@ -112,6 +115,8 @@ void Windows::Open(const Figure& npc) {
     talk.Open(npc.id, npc.name);
   } else if (npc.faction != 0) {
     herald.Open(npc.id, npc.name, npc.faction);
+  } else if (!npc.sells.empty()) {
+    merchant.Open(npc.id, npc.name, npc.sells);
   } else if (!npc.quests.empty() || npc.teaches.empty()) {
     // One that teaches nothing has its lines to say, as a gate guard does.
     quest.Open(npc.id, npc.kind, npc.name, npc.quests);
@@ -205,6 +210,12 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
           trainer.Build(figures, world)) {
     protocol::Input ask = sent;
     *ask.mutable_learn() = *learn;
+    connection.Send(ask);
+  }
+  if (const std::optional<protocol::Buy> bought =
+          merchant.Build(figures, connection.inventory())) {
+    protocol::Input ask = sent;
+    *ask.mutable_buy() = *bought;
     connection.Send(ask);
   }
   if (chat.TakeDesign()) {

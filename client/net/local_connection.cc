@@ -146,6 +146,9 @@ void LocalConnection::Send(const protocol::Input& input) {
   if (input.has_learn()) {
     done.Update(world_.Learn(kYou, input.learn().npc(), input.learn().skill()));
   }
+  if (input.has_buy()) {
+    done.Update(world_.Buy(kYou, input.buy().npc(), input.buy().item()));
+  }
   if (input.has_design()) {
     done.Update(world_.Design(kYou, input.design()));
   }

@@ -158,6 +158,7 @@ class Server {
   void SendNearby(uint32_t id, const protocol::World& told);
   void Talk(uint32_t id, const protocol::Talk& talk);
   void Learn(uint32_t id, const protocol::Learn& learn);
+  void Buy(uint32_t id, const protocol::Buy& buy);
   void TakeQuest(uint32_t id, const protocol::Quest& quest);
   void TurnIn(uint32_t id, const protocol::Quest& quest);
   void GiveUp(uint32_t id, uint32_t quest);

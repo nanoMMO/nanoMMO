@@ -260,6 +260,42 @@ absl::Status CheckContent(const Content& content) {
                          " that isn't in the skills file"));
       }
     }
+    for (const npcs::Ware& ware : kind.sells()) {
+      if (!content.items.by_id.contains(ware.item())) {
+        return absl::InvalidArgumentError(
+            absl::StrCat("the ", kind.name(), " sells an item ", ware.item(),
+                         " that isn't in the items file"));
+      }
+      if (ware.price() == 0) {
+        return absl::InvalidArgumentError(
+            absl::StrCat("the ", kind.name(), " sells the ",
+                         content.items.by_id.at(ware.item()).name(),
+                         " for nothing, where it needs a price"));
+      }
+    }
+  }
+  // A pet is drawn as a body from the monsters file, and it's worn in the pet
+  // slot, where the clients look for one.
+  for (const auto& [id, item] : content.items.by_id) {
+    const bool pet = item.equip().slot() == items::SLOT_PET;
+    if (pet != item.look().has_pet()) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          "the ", item.name(),
+          pet ? " goes in the pet slot, but its look has no pet"
+              : " has a pet in its look, but doesn't go in the pet slot"));
+    }
+    if (!pet) {
+      continue;
+    }
+    if (!content.monsters.bodies.contains(item.look().pet().body())) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          "the ", item.name(), " has a body ", item.look().pet().body(),
+          " that isn't in the monsters file"));
+    }
+    if (item.look().pet().height() <= 0.0f) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", item.name(), " is a pet with no height"));
+    }
   }
   for (const auto& [id, quest] : content.quests) {
     if (!content.npcs.kinds.contains(quest.giver())) {
@@ -452,6 +488,7 @@ uint64_t ClientHash(const Content& content) {
     seen.set_talks(kind.talks());
     *seen.mutable_look() = kind.look();
     *seen.mutable_teaches() = kind.teaches();
+    *seen.mutable_sells() = kind.sells();
     *seen.mutable_lines() = kind.lines();
     Add(hash, seen);
   }

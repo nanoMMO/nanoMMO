@@ -92,7 +92,8 @@ class PlayersTest : public ::testing::Test {
   uint32_t frost_ = 0;
 };
 
-// Twelve bones in the bag, and a blade in hand that rolled three more damage.
+// Twelve bones in the bag, a blade in hand that rolled three more damage, and
+// a pet.
 nanommo::protocol::Inventory Bag(uint32_t revision) {
   nanommo::protocol::Inventory bag;
   nanommo::items::Stack& bones = (*bag.mutable_bag())[0];
@@ -105,6 +106,9 @@ nanommo::protocol::Inventory Bag(uint32_t revision) {
   nanommo::items::Modifier* roll = blade.add_rolls();
   roll->set_stat(nanommo::items::STAT_DAMAGE);
   roll->set_amount(3);
+  nanommo::items::Stack& pet = (*bag.mutable_worn())[nanommo::items::SLOT_PET];
+  pet.set_item(31);
+  pet.set_count(1);
   bag.set_revision(revision);
   return bag;
 }
@@ -244,7 +248,7 @@ TEST_F(PlayersTest, ABatchASaverDiedWithIsSavedByTheNextFlush) {
       {std::to_string(frost_)});
   ASSERT_TRUE(row.ok()) << row.status();
   EXPECT_EQ(row->rows,
-            (std::vector<std::vector<std::string>>{{"4500", "30", "2"}}));
+            (std::vector<std::vector<std::string>>{{"4500", "30", "3"}}));
   EXPECT_EQ(players.Unsaved().value_or(-1), 0);
 }
 
@@ -304,7 +308,8 @@ TEST_F(PlayersTest, FlushesTheBagsThatChangedToMySQL) {
             (std::vector<std::vector<std::string>>{
                 {"bag 0", "3", "12", ""},
                 {"main hand", "6", "1",
-                 R"({"rolls": [{"stat": "STAT_DAMAGE", "amount": 3}]})"}}));
+                 R"({"rolls": [{"stat": "STAT_DAMAGE", "amount": 3}]})"},
+                {"pet", "31", "1", ""}}));
 
   // With Redis's copy gone, the bag comes back from the rows.
   ASSERT_TRUE(redis_->Command({"DEL", "player:Ember:" + id}).ok());
@@ -386,7 +391,7 @@ TEST_F(PlayersTest, FlushesMoreRowsOfBagsThanAStatementTakes) {
     (*full.mutable_bag())[slot].set_item(3);
     (*full.mutable_bag())[slot].set_count(slot + 1);
   }
-  for (int worn = 1; worn <= 5; ++worn) {
+  for (int worn = 1; worn <= nanommo::items::Slot_MAX; ++worn) {
     (*full.mutable_worn())[worn].set_item(1);
     (*full.mutable_worn())[worn].set_count(1);
   }
@@ -399,8 +404,9 @@ TEST_F(PlayersTest, FlushesMoreRowsOfBagsThanAStatementTakes) {
   }
   nanommo::Players players(*database_, *redis_);
   ASSERT_TRUE(players.Save("Ember", changed, bags).ok());
-  ASSERT_GT(kPlayers * (nanommo::Inventory::kBagSlots + 5),
-            nanommo::Players::kItemRows);
+  ASSERT_GT(
+      kPlayers * (nanommo::Inventory::kBagSlots + nanommo::items::Slot_MAX),
+      nanommo::Players::kItemRows);
   ASSERT_TRUE(players.Flush().ok());
 
   std::vector<std::string> keys = {"DEL"};
@@ -410,7 +416,8 @@ TEST_F(PlayersTest, FlushesMoreRowsOfBagsThanAStatementTakes) {
                        {std::to_string(id)});
     ASSERT_TRUE(rows.ok()) << rows.status();
     EXPECT_EQ(rows->rows.front().front(),
-              std::to_string(nanommo::Inventory::kBagSlots + 5));
+              std::to_string(nanommo::Inventory::kBagSlots +
+                             nanommo::items::Slot_MAX));
     keys.push_back("player:Ember:" + std::to_string(id));
   }
   for (const uint32_t account : accounts_made) {

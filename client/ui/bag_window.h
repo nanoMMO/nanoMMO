@@ -21,6 +21,9 @@ std::vector<std::string> ItemLines(const ItemTable& items,
 /// on, such as the link to an item in a line of chat.
 void StackTooltip(const ItemTable& items, const items::Stack& stack);
 
+/// The colour of the item's icon, from its tint, or the paper's.
+uint32_t TintOf(const items::Item* item);
+
 /// The first slot of the bag with nothing in it, if it has one.
 std::optional<uint32_t> FirstEmptySlot(const protocol::Inventory& bag);
 

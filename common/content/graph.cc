@@ -28,7 +28,8 @@ namespace {
 // them once they reach both.
 constexpr std::string_view kWays =
     "STARTS_IN|STARTS_WITH|KNOWS|GATE|SPAWNS|STANDS|DROPS|SUMMONS|SWINGS|"
-    "GIVES|REWARDS|TEACHES|NEXT|CRAFTS|MAKES|ENLISTS|FIGHTS_IN|FISHES|POSES";
+    "GIVES|REWARDS|TEACHES|SELLS|NEXT|CRAFTS|MAKES|ENLISTS|FIGHTS_IN|FISHES|"
+    "POSES";
 
 // Each label, and what it's called in a line of Unreachable's.
 struct Kind {
@@ -261,13 +262,17 @@ absl::Status AddContentGraph(const Content& content,
     }
   }
 
-  // What NPCs teach and give, the factions heralds swear players to and the
-  // gateless land each faction fights in from its base, what quests pay and ask
-  // for, and the swing each skill goes on into.
+  // What NPCs teach, sell and give, the factions heralds swear players to and
+  // the gateless land each faction fights in from its base, what quests pay and
+  // ask for, and the swing each skill goes on into.
   for (const auto& [id, kind] : content.npcs.kinds) {
     for (const uint32_t skill : kind.teaches()) {
       add.Relationship(kind.name(), "TEACHES",
                        content.skills.by_id.at(skill).name());
+    }
+    for (const npcs::Ware& ware : kind.sells()) {
+      add.Relationship(kind.name(), "SELLS",
+                       content.items.by_id.at(ware.item()).name());
     }
   }
   for (const auto& [id, faction] : content.factions) {

@@ -34,9 +34,12 @@ inline constexpr float kJoinTheFight = 60.0f;
 /// A bot's next errand from what it sees, the nearest boss within kJoinTheFight
 /// as players flock to one, or for its quests, a turn-in, a monster one asks
 /// for, or a new quest from an NPC here. std::nullopt with none of these.
+/// `roll` picks among the monsters its quests ask for, nearest first, so bots
+/// spread over the land in place of all going to the nearest.
 std::optional<Errand> NextErrand(const Content& content,
                                  const protocol::Quests& quests,
-                                 const protocol::World& seen, float x, float z);
+                                 const protocol::World& seen, float x, float z,
+                                 uint32_t roll = 0);
 
 /// Whether the world shows the monster dead, by its id. One the world doesn't
 /// have isn't, as it may be out of sight.

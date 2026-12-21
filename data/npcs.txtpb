@@ -4,7 +4,8 @@
 # People like the players, with skin and hair from the figures file. Hairs are 0
 # short, 1 long, 2 tail, 3 short and bearded, 4 bald and bearded, 5 bald, and
 # items 1 Sword, 4 Leather Cap, 5 Leather Tunic, 6 Ash Blade, 7 Ash Buckler, 8
-# Linen Shirt (look colour), 9 Cloth Trousers, 10 Plain Shoes, 11 Leather Boots.
+# Linen Shirt (look colour), 9 Cloth Trousers, 10 Plain Shoes, 11 Leather Boots,
+# 31 Kitten.
 kinds {
   id: 1
   name: "Guard"
@@ -25,17 +26,23 @@ kinds {
     wearing: [4, 5, 9, 11]
   }
 }
+# --8<-- [start:merchant]
 kinds {
   id: 2
   name: "Merchant"
+  # The pets, at the webshop's prices (web/config/shop.php).
+  sells { item: 31 price: 150 }
+  sells { item: 32 price: 250 }
+  sells { item: 33 price: 500 }
   look {
     color: 0xE3B53BFF
     skin: 0xDEAA80FF
     hair_color: 0x5C3822FF
     hair: 1
-    wearing: [8, 9, 10]
+    wearing: [8, 9, 10, 31]
   }
 }
+# --8<-- [end:merchant]
 kinds {
   id: 3
   name: "Healer"

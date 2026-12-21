@@ -145,6 +145,8 @@ std::string_view SlotName(items::Slot slot) {
       return "legs";
     case items::SLOT_FEET:
       return "feet";
+    case items::SLOT_PET:
+      return "pet";
     default:
       return "nowhere";
   }

@@ -25,8 +25,14 @@ constexpr Camera3D Facing(Vector3 position, Vector3 target) {
           .projection = CAMERA_PERSPECTIVE};
 }
 
-Camera3D CameraFor(items::Slot slot) {
-  switch (slot) {
+Camera3D CameraFor(const items::Item& item) {
+  // From before a pet and a little above, from further off the taller it is.
+  if (item.look().has_pet()) {
+    const float height = item.look().pet().height();
+    return Facing({1.3f * height, 0.95f * height, 2.0f * height},
+                  {0.0f, 0.45f * height, 0.0f});
+  }
+  switch (item.equip().slot()) {
     case items::SLOT_HEAD:
       return Facing({0.35f, 1.8f, 1.05f}, {0.0f, 1.68f, 0.02f});
     case items::SLOT_BODY:
@@ -58,8 +64,9 @@ void ItemPreviews::Render(const Renderer& renderer) {
   }
   if (drawn_for_ != you->id) {
     for (const auto& [id, item] : items_.by_id) {
-      if (!item.look().parts().empty() || Forged(item.look())) {
-        Draw(renderer, *you, id, CameraFor(item.equip().slot()),
+      if (!item.look().parts().empty() || item.look().has_pet() ||
+          Forged(item.look())) {
+        Draw(renderer, *you, id, CameraFor(item),
              previews_.try_emplace(id, kPixels, kPixels).first->second);
       }
     }
@@ -67,7 +74,7 @@ void ItemPreviews::Render(const Renderer& renderer) {
   }
   const auto pointed = items_.by_id.find(pointed_);
   if (pointed != items_.by_id.end()) {
-    Camera3D camera = CameraFor(pointed->second.equip().slot());
+    Camera3D camera = CameraFor(pointed->second);
     const Vector3 from = Vector3Subtract(camera.position, camera.target);
     camera.position = Vector3Add(
         camera.target,

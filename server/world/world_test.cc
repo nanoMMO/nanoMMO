@@ -928,6 +928,65 @@ TEST(World, LearnsSkillsFromATrainerFromTheirLevel) {
             "You're too far away to learn from the Trainer.");
 }
 
+TEST(World, BuysFromAMerchantForGoldAndWearsAPet) {
+  const auto content = std::make_shared<nanommo::Content>(
+      *nanommo::testing::With(nanommo::testing::Sword()));
+  nanommo::items::Item& kitten = content->items.by_id[31];
+  kitten.set_id(31);
+  kitten.set_name("Kitten");
+  kitten.mutable_equip()->set_slot(nanommo::items::SLOT_PET);
+  nanommo::World world(1, nanommo::Terrain(), content);
+  const uint32_t merchant = world.Spawn(
+      nanommo::Npc{.name = "Merchant", .x = 3.0f, .sells = {{31, 150}}});
+  world.Join(1, {});
+  world.Join(2, {.x = -2.0f});
+
+  // One gold short, and then with as much as it costs.
+  ASSERT_TRUE(world.GiveGold(1, 149).ok());
+  EXPECT_EQ(world.Buy(1, merchant, 31).message(),
+            "The Kitten costs 150 gold, and you have less.");
+  EXPECT_EQ(world.players().at(1).inventory.gold(), 149u);
+  ASSERT_TRUE(world.GiveGold(1, 1).ok());
+  ASSERT_TRUE(world.Buy(1, merchant, 31).ok());
+  EXPECT_EQ(world.players().at(1).inventory.gold(), 0u);
+  const nanommo::items::Stack* bought =
+      world.players().at(1).inventory.At(nanommo::InBag(0));
+  ASSERT_NE(bought, nullptr);
+  EXPECT_EQ(bought->item(), 31u);
+
+  // Worn, it's among what everyone sees them in.
+  ASSERT_TRUE(world
+                  .MoveItem(1, nanommo::InBag(0),
+                            nanommo::Worn(nanommo::items::SLOT_PET), 0)
+                  .ok());
+  EXPECT_EQ(nanommo::WornOf(world.players().at(1)),
+            (std::vector<uint32_t>{31}));
+
+  EXPECT_EQ(world.Buy(1, merchant, 1).message(), "Nobody here sells that.");
+  ASSERT_TRUE(world.GiveGold(2, 150).ok());
+  EXPECT_EQ(world.Buy(2, merchant, 31).message(),
+            "You're too far away to buy from the Merchant.");
+  EXPECT_EQ(world.players().at(2).inventory.gold(), 150u);
+}
+
+TEST(World, KeepsTheGoldOfAPlayerWithNoRoomForWhatTheyBuy) {
+  nanommo::ItemTable items = nanommo::testing::Sword();
+  items.by_id.at(1).set_name("Sword");
+  nanommo::World world(1, nanommo::Terrain(),
+                       nanommo::testing::With(std::move(items)));
+  const uint32_t merchant = world.Spawn(
+      nanommo::Npc{.name = "Merchant", .x = 1.0f, .sells = {{1, 10}}});
+  world.Join(1, {});
+  const uint32_t slots = nanommo::Inventory::kBagSlots;
+  ASSERT_TRUE(world.GiveGold(1, 10 * (slots + 1)).ok());
+  for (uint32_t bought = 0; bought < slots; ++bought) {
+    ASSERT_TRUE(world.Buy(1, merchant, 1).ok());
+  }
+  EXPECT_EQ(world.Buy(1, merchant, 1).message(),
+            "Your bag is full. Make room for a Sword first.");
+  EXPECT_EQ(world.players().at(1).inventory.gold(), 10u);
+}
+
 TEST(World, SwearsPlayersToAHeraldsFactionForGood) {
   nanommo::Content content = *nanommo::testing::With(nanommo::testing::Sword());
   content.factions = *nanommo::ParseFactions(R"pb(

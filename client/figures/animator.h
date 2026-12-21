@@ -43,6 +43,8 @@ struct Figure {
   bool talks = false;
   /// The skills an NPC teaches, by their ids, when it's a trainer.
   std::vector<uint32_t> teaches;
+  /// What an NPC sells, when it's a merchant.
+  std::vector<npcs::Ware> sells;
   /// The quests an NPC gives, by their ids in the quests file.
   std::vector<uint32_t> quests;
   /// Over an NPC with a quest for you: '!' for one to take, or '?' for one
@@ -129,6 +131,9 @@ uint64_t Who(const Figure& figure);
 /// to each list's length so that looks out of range still draw as someone.
 Features FeaturesOf(const figures::Figures& figures,
                     const protocol::Looks& looks);
+
+/// Moves the pet on by the seconds, after the figure who wears it.
+void Heel(Figure& pet, const Figure& owner, float seconds);
 
 class Animator {
  public:

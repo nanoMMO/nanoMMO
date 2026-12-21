@@ -17,6 +17,12 @@ message Learn {
   uint32 skill = 2;
 }
 
+// One of an item to buy from an NPC who sells it, by their ids.
+message Buy {
+  uint32 npc = 1;
+  uint32 item = 2;
+}
+
 // A skill to design, from its parts, by their ids in the skills file, and the
 // name the player gives it.
 message Design {
@@ -168,6 +174,8 @@ message Input {
   // Whether the line marks where the player stands where its text has {},
   // which the server fills in from their land and place.
   bool mark = 51;
+  // Sent once, like a skill to learn.
+  Buy buy = 52;
 }
 
 // Keeps the player of that name, playing here, from talking for so many
@@ -283,8 +291,8 @@ message Player {
   uint32 weapon = 10;
   // While its motion is a skill's, which skill, by its id in the skills file.
   uint32 skill = 11;
-  // What else the player wears, from the off hand to the feet, by its ids in
-  // the items file, so that everyone sees them in it.
+  // What else the player wears, from the off hand to the feet and the pet, by
+  // its ids in the items file, so that everyone sees them in it.
   repeated uint32 wearing = 12;
   // While they use a skill, the monster they picked, by its id, so that
   // everyone sees it land there.

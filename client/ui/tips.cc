@@ -26,7 +26,7 @@ constexpr float kGap = 6.0f;
 constexpr float kWidest = 820.0f;
 constexpr float kSides = 24.0f;
 
-constexpr std::array<Tip, 14> kLoading = {{
+constexpr std::array<Tip, 15> kLoading = {{
     {N_("Hold Space to chain three cuts. The third knocks a monster back."),
      true},
     {N_("A monster stands still and glows before it uses its skill. Step away "
@@ -46,6 +46,8 @@ constexpr std::array<Tip, 14> kLoading = {{
     {N_("Type /invite and a name to start a party, which holds up to 40.")},
     {N_("A duel stops at the last blow, and the loser lives. Type /duel and a "
         "name to ask for one.")},
+    {N_("The Merchant in town sells pets. Put one in the pet slot, and it "
+        "follows you.")},
     {N_("Type /roll in the chat, and let the dice settle it.")},
     {N_("Drag the skills you learn from the Skills window (P) onto the "
         "hotbar."),
@@ -88,13 +90,15 @@ std::vector<std::string_view> Wrapped(ImFont* font, float size, float width,
 // world.
 void DrawCentred(ImDrawList* draw, ImFont* font, float size, float x, float y,
                  ImU32 color, float alpha, std::string_view text) {
-  const char* end = text.data() + text.size();
-  const float width =
-      font->CalcTextSizeA(size, FLT_MAX, 0.0f, text.data(), end).x;
+  const float width = font->CalcTextSizeA(size, FLT_MAX, 0.0f, text.data(),
+                                          text.data() + text.size())
+                          .x;
   const ImVec2 at{x - width / 2.0f, y};
   draw->AddText(font, size, {at.x + 1.0f, at.y + 1.0f},
-                Faded(IM_COL32_BLACK, 0.8f * alpha), text.data(), end);
-  draw->AddText(font, size, at, Faded(color, alpha), text.data(), end);
+                Faded(IM_COL32_BLACK, 0.8f * alpha), text.data(),
+                text.data() + text.size());
+  draw->AddText(font, size, at, Faded(color, alpha), text.data(),
+                text.data() + text.size());
 }
 
 }  // namespace

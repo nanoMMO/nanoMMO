@@ -254,7 +254,7 @@ std::vector<uint32_t> WornOf(const Player& player) {
   std::vector<uint32_t> worn;
   for (const items::Slot slot :
        {items::SLOT_OFF_HAND, items::SLOT_HEAD, items::SLOT_BODY,
-        items::SLOT_LEGS, items::SLOT_FEET}) {
+        items::SLOT_LEGS, items::SLOT_FEET, items::SLOT_PET}) {
     if (const items::Stack* item = player.inventory.At(Worn(slot))) {
       worn.push_back(item->item());
     }
@@ -1278,6 +1278,39 @@ absl::Status World::Learn(uint32_t id, uint32_t npc, uint32_t skill) {
                    Msg("You know $0 already.", Of(taught->second)));
   }
   player->second.skills.insert(skill);
+  return absl::OkStatus();
+}
+
+absl::Status World::Buy(uint32_t id, uint32_t npc, uint32_t item) {
+  const auto player = players_.find(id);
+  const auto merchant = npcs_.find(npc);
+  const auto sold = content_->items.by_id.find(item);
+  if (player == players_.end() || merchant == npcs_.end() ||
+      !merchant->second.sells.contains(item) ||
+      sold == content_->items.by_id.end()) {
+    return Refusal(absl::StatusCode::kNotFound, Msg("Nobody here sells that."));
+  }
+  if (std::hypot(merchant->second.x - player->second.x,
+                 merchant->second.z - player->second.z) > kTalkReach) {
+    return Refusal(
+        absl::StatusCode::kOutOfRange,
+        Msg("You're too far away to buy from the $0.", Of(merchant->second)));
+  }
+  const uint32_t price = merchant->second.sells.at(item);
+  // On a copy of the bag, so that a refusal leaves the gold where it was.
+  Inventory bag = player->second.inventory;
+  if (!bag.TakeGold(price).ok()) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("The $0 costs $1, and you have less.", Of(sold->second),
+                       Gold(price)));
+  }
+  if (Give(bag, item, 1) == 0) {
+    return Refusal(
+        absl::StatusCode::kResourceExhausted,
+        Msg("Your bag is full. Make room for $0 first.", Of(sold->second, 1)));
+  }
+  player->second.inventory = std::move(bag);
+  Tell(id, Msg("You bought $0 for $1.", Of(sold->second, 1), Gold(price)));
   return absl::OkStatus();
 }
 

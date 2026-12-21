@@ -1,7 +1,9 @@
 #include "server/world/npcs.h"
 
 #include <cmath>
+#include <cstdint>
 #include <iostream>
+#include <map>
 #include <numbers>
 #include <utility>
 #include <vector>
@@ -49,13 +51,18 @@ void SpawnNpcs(World& land, int index, const NpcTable& table) {
                 << ": the ground isn't walkable there\n";
       continue;
     }
+    std::map<uint32_t, uint32_t> sells;
+    for (const npcs::Ware& ware : kind.sells()) {
+      sells[ware.item()] = ware.price();
+    }
     land.Spawn(Npc{.name = kind.name(),
                    .kind = kind.id(),
                    .x = place.x,
                    .z = place.z,
                    .yaw = place.yaw,
                    .talks = kind.talks(),
-                   .teaches = {kind.teaches().begin(), kind.teaches().end()}});
+                   .teaches = {kind.teaches().begin(), kind.teaches().end()},
+                   .sells = std::move(sells)});
   }
 }
 

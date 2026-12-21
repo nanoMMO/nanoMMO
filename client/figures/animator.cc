@@ -12,10 +12,21 @@
 
 #include "client/i18n/names.h"
 #include "common/protocol/positions.h"
+#include "server/world/walking.h"
 
 namespace nanommo {
 
 namespace {
+
+// In metres, how near a pet keeps to who wears it: it comes up to kPetNear of
+// them and stands within kPetStand, sets off once they're kPetSetOff away,
+// runs to them from kPetRun, and from out of reach, as after a teleport, it's
+// back behind them at once.
+constexpr float kPetNear = 1.0f;
+constexpr float kPetStand = 1.1f;
+constexpr float kPetSetOff = 2.0f;
+constexpr float kPetRun = 5.0f;
+constexpr float kPetReach = 15.0f;
 
 // Whether a player or a monster has the affliction on them.
 template <typename Shown>
@@ -116,6 +127,7 @@ Figure Stand(const std::map<uint32_t, Figure>& figures,
     figure.talks = kind->second.talks();
     figure.teaches = {kind->second.teaches().begin(),
                       kind->second.teaches().end()};
+    figure.sells = {kind->second.sells().begin(), kind->second.sells().end()};
   }
   // A herald, of their faction.
   const factions::Faction* heralded = HeraldOf(content.factions, npc.kind());
@@ -159,6 +171,59 @@ Features FeaturesOf(const figures::Figures& figures,
     features.shirt = looks.shirt();
   }
   return features;
+}
+
+void Heel(Figure& pet, const Figure& owner, float seconds) {
+  // A new pet, which hasn't its owner's id yet, or one out of reach starts
+  // behind them.
+  if (pet.id != owner.id ||
+      std::hypot(owner.position.x - pet.position.x,
+                 owner.position.z - pet.position.z) > kPetReach) {
+    pet.id = owner.id;
+    pet.position = {owner.position.x - kPetNear * std::sin(owner.yaw),
+                    owner.position.y,
+                    owner.position.z - kPetNear * std::cos(owner.yaw)};
+    pet.yaw = owner.yaw;
+  }
+  const float dx = owner.position.x - pet.position.x;
+  const float dz = owner.position.z - pet.position.z;
+  const float distance = std::hypot(dx, dz);
+  // It sets off as its owner goes, or once they're a few steps away, keeps
+  // up in their gait, and stands once it's come up to them.
+  const auto going = [](const Figure& figure) {
+    return figure.to == protocol::MOTION_WALK ||
+           figure.to == protocol::MOTION_RUN;
+  };
+  const float away = going(pet) ? (going(owner) ? kPetNear : kPetStand)
+                                : (going(owner) ? kPetStand : kPetSetOff);
+  protocol::Motion motion = protocol::MOTION_IDLE;
+  if (distance > away) {
+    motion = going(owner)         ? owner.to
+             : distance > kPetRun ? protocol::MOTION_RUN
+                                  : protocol::MOTION_WALK;
+  }
+  pet.from_time += seconds;
+  pet.to_time += seconds;
+  if (motion != pet.to) {
+    pet.from = pet.to;
+    pet.from_time = pet.to_time;
+    pet.to = motion;
+    pet.to_time = 0.0f;
+    pet.blend = 0.0f;
+  }
+  pet.blend = std::min(pet.blend + seconds / Animator::kBlendTime, 1.0f);
+  if (motion == protocol::MOTION_IDLE) {
+    return;
+  }
+  // As fast as a player in that gait, faster the further behind it is, and
+  // slower as it comes up to them.
+  const float speed =
+      (motion == protocol::MOTION_RUN ? kRunSpeed : kWalkSpeed) *
+      std::clamp(distance / kPetSetOff, 0.5f, 1.5f);
+  const float step = std::min(speed * seconds, distance - kPetNear);
+  pet.position.x += dx / distance * step;
+  pet.position.z += dz / distance * step;
+  pet.yaw = Turn(pet.yaw, std::atan2(dx, dz), Animator::kTurnRate * seconds);
 }
 
 std::vector<Figure> Animator::Update(const protocol::World& world,

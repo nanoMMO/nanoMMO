@@ -91,6 +91,14 @@ TEST(Quests, HuntsTheNearestMonsterItsQuestAsksFor) {
   EXPECT_FLOAT_EQ(errand->x, -8.0f);
   EXPECT_EQ(errand->monster, 3u);
 
+  // Another roll takes the next nearest, and one past the last starts over.
+  EXPECT_EQ(
+      nanommo::NextErrand(Content(), quests, Seen(), 0.0f, 0.0f, 1)->monster,
+      1u);
+  EXPECT_EQ(
+      nanommo::NextErrand(Content(), quests, Seen(), 0.0f, 0.0f, 2)->monster,
+      3u);
+
   nanommo::protocol::World dead = Seen();
   for (nanommo::protocol::Monster& monster : *dead.mutable_monsters()) {
     monster.set_motion(nanommo::protocol::MOTION_DEAD);

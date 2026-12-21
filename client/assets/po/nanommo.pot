@@ -61,6 +61,10 @@ msgid "feet"
 msgstr ""
 
 #: client/i18n/names.cc
+msgid "pet"
+msgstr ""
+
+#: client/i18n/names.cc
 msgid "nowhere"
 msgstr ""
 
@@ -232,7 +236,7 @@ msgstr ""
 msgid "Bag"
 msgstr ""
 
-#: client/ui/bag_window.cc client/ui/trade_window.cc server/world/world.cc
+#: client/ui/bag_window.cc client/ui/merchant_window.cc client/ui/trade_window.cc server/world/world.cc
 msgid "$0 gold"
 msgid_plural "$0 gold"
 msgstr[0] ""
@@ -1574,6 +1578,14 @@ msgstr ""
 msgid "Menu (Escape)"
 msgstr ""
 
+#: client/ui/merchant_window.cc
+msgid "Take your time, and tell me what you like."
+msgstr ""
+
+#: client/ui/merchant_window.cc
+msgid "Buy"
+msgstr ""
+
 #: client/ui/party_window.cc
 msgid "Party"
 msgstr ""
@@ -1734,6 +1746,10 @@ msgstr ""
 
 #: client/ui/tips.cc
 msgid "A duel stops at the last blow, and the loser lives. Type /duel and a name to ask for one."
+msgstr ""
+
+#: client/ui/tips.cc
+msgid "The Merchant in town sells pets. Put one in the pet slot, and it follows you."
 msgstr ""
 
 #: client/ui/tips.cc
@@ -2696,6 +2712,22 @@ msgid "You can learn $0 from level $1."
 msgstr ""
 
 #: server/world/world.cc
+msgid "Nobody here sells that."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You're too far away to buy from the $0."
+msgstr ""
+
+#: server/world/world.cc
+msgid "The $0 costs $1, and you have less."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You bought $0 for $1."
+msgstr ""
+
+#: server/world/world.cc
 msgid "Nobody here gives that quest."
 msgstr ""
 
@@ -3352,6 +3384,48 @@ msgstr ""
 msgctxt "item 30"
 msgid "a Morning Star"
 msgid_plural "$0 Morning Stars"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 31"
+msgid "Kitten"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 31"
+msgid "a Kitten"
+msgid_plural "$0 Kittens"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 32"
+msgid "Bone Pup"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 32"
+msgid "a Bone Pup"
+msgid_plural "$0 Bone Pups"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 33"
+msgid "Drakeling"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 33"
+msgid "a Drakeling"
+msgid_plural "$0 Drakelings"
 msgstr[0] ""
 msgstr[1] ""
 

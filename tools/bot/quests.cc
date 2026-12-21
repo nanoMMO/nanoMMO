@@ -3,8 +3,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <limits>
 #include <optional>
+#include <utility>
+#include <vector>
 
 namespace nanommo {
 
@@ -29,8 +30,8 @@ Errand AtGiver(Errand::Kind kind, const protocol::Npc& npc, uint32_t quest) {
 
 std::optional<Errand> NextErrand(const Content& content,
                                  const protocol::Quests& quests,
-                                 const protocol::World& seen, float x,
-                                 float z) {
+                                 const protocol::World& seen, float x, float z,
+                                 uint32_t roll) {
   std::optional<Errand> hunt;
   float nearest = kJoinTheFight;
   for (const protocol::Monster& monster : seen.monsters()) {
@@ -48,7 +49,7 @@ std::optional<Errand> NextErrand(const Content& content,
   if (hunt) {
     return hunt;
   }
-  nearest = std::numeric_limits<float>::infinity();
+  std::vector<std::pair<float, Errand>> hunts;
   for (const auto& [id, killed] : quests.on()) {
     const auto quest = content.quests.find(id);
     if (quest == content.quests.end()) {
@@ -61,20 +62,20 @@ std::optional<Errand> NextErrand(const Content& content,
       continue;
     }
     for (const protocol::Monster& monster : seen.monsters()) {
-      const float distance =
-          std::hypot(monster.drawn_x() - x, monster.drawn_z() - z);
       if (monster.kind() == quest->second.kill().monster() &&
-          monster.motion() != protocol::MOTION_DEAD && distance < nearest) {
-        nearest = distance;
-        hunt = Errand{.kind = Errand::Kind::kHunt,
-                      .x = monster.drawn_x(),
-                      .z = monster.drawn_z(),
-                      .monster = monster.id()};
+          monster.motion() != protocol::MOTION_DEAD) {
+        hunts.emplace_back(
+            std::hypot(monster.drawn_x() - x, monster.drawn_z() - z),
+            Errand{.kind = Errand::Kind::kHunt,
+                   .x = monster.drawn_x(),
+                   .z = monster.drawn_z(),
+                   .monster = monster.id()});
       }
     }
   }
-  if (hunt) {
-    return hunt;
+  if (!hunts.empty()) {
+    std::ranges::sort(hunts, {}, &std::pair<float, Errand>::first);
+    return hunts[roll % hunts.size()].second;
   }
   for (const auto& [id, quest] : content.quests) {
     if (quests.on().contains(id) ||

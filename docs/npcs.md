@@ -7,7 +7,7 @@ ground isn't walkable, which another world seed can cause.
 | Id | Kind | Stands in | Does |
 |---|---|---|---|
 | 1 | Guard | Meadows, beside the road to the gate | gives quests ([Quests](gameplay.md#quests)) |
-| 2 | Merchant | Meadows, behind the market stall, and Ashlands | has no function yet |
+| 2 | Merchant | Meadows, behind the market stall, and Ashlands | sells pets ([Pets](gameplay.md#pets)) |
 | 3 | Healer | Meadows and Ashlands | gives quests |
 | 4 | Ash Warden | Ashlands | gives quests |
 | 5 | Storyteller | Meadows (opposite the guard) and Ashlands | tells stories ([The storyteller](ai/storyteller.md)) |
@@ -31,6 +31,7 @@ NPCs on in the settings, and the mark of a quest for you either way.
 | `id`, `name` | both | An id from 1, kept for good, and the English name, translated as `npc <id>` ([Translations](translations.md)) |
 | `talks` | both | Whether players can talk to it, which makes it a storyteller |
 | `teaches` | both | The skills it teaches, by id, which makes it a trainer |
+| `sells` | both | The items it sells, by id, with the `price` of one in gold, which makes it a merchant |
 | `lines` | client | What it says over its quests, a `text` per line, translated as `npc <id>`, which shows to a player with the flags in its `needs` and none of those in its `unless` |
 | `look` | client | Skin, hair colour, hair by its place in the figures file, the item in its main hand (`weapon`), the items it is `wearing`, and the `color` of what is dyed |
 
@@ -44,6 +45,12 @@ Cloth Trousers and Leather Boots (items 8, 9 and 11) with the Sword in hand.
 
 ```protobuf
 --8<-- "data/npcs.txtpb:trainer"
+```
+
+The Merchant sells the three pets and wears the first of them, which sits behind the stall.
+
+```protobuf
+--8<-- "data/npcs.txtpb:merchant"
 ```
 
 In the Meadows, the guard, the healer, the storyteller and the trainer stand within ten metres of
@@ -63,8 +70,9 @@ ground isn't walkable, as it does other NPCs.
 
 A kind has a skin (`the <name> has no skin`, `common/content/npcs.cc`), and each spawn names a kind
 and a land that exist. Across files, a kind's hair is in the figures file, what it wears and holds in
-the items file, and what it teaches in the skills file ([Content](content.md#reading-and-checking)).
-Kinds go into the content hash with their names, `talks`, looks, `teaches` and `lines`, which makes
+the items file, what it teaches in the skills file, and what it sells in the items file at a price
+above 0 ([Content](content.md#reading-and-checking)).
+Kinds go into the content hash with their names, `talks`, looks, `teaches`, `sells` and `lines`, which makes
 a change to them a client rebuild.
 
 ## On the server and the client

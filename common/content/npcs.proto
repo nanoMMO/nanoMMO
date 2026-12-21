@@ -29,6 +29,14 @@ message Line {
   repeated string unless = 3;
 }
 
+// Something an NPC sells.
+message Ware {
+  // By its id in the items file.
+  uint32 item = 1;
+  // In gold, for one of it.
+  uint32 price = 2;
+}
+
 message Kind {
   // From one, and a kind keeps its id for good.
   uint32 id = 1;
@@ -40,6 +48,9 @@ message Kind {
   // teaches is a trainer.
   repeated uint32 teaches = 5;
   repeated Line lines = 6;
+  // What it sells, in the order its window lists it. An NPC that sells is a
+  // merchant.
+  repeated Ware sells = 7;
 }
 
 // Where an NPC stands, in metres from the middle of its land, and which way

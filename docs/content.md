@@ -119,7 +119,7 @@ covers the following.
 - Items without their `weapon`.
 - Monster kinds' ids, names, looks, skills without `damage`, `cooldown_ms` and `range`, and phase
   start health, with the monsters' bodies and rigs.
-- NPC kinds' ids, names, `talks`, looks and `teaches`.
+- NPC kinds' ids, names, `talks`, looks, `teaches` and `sells`.
 - Quests, recipes, factions and the campus file in full.
 - Skills and parts without their `effect`, and the skills' `fishing` poses.
 - The emotes in full.
@@ -209,7 +209,7 @@ servers' own content and checks stay what decides the game.
 ## Checked as a graph
 
 `CheckContent` can't tell whether a player can reach each thing, such as a quest whose giver stands
-in no land, a monster without spawns or camps, an item that no drop, gift or recipe
+in no land, a monster without spawns or camps, an item that no drop, gift, sale or recipe
 produces, or a recipe that takes one, nor whether recipes loop. The content tests (`common/content/graph_test.cc`)
 check this as a graph in [smollerGraph](https://github.com/nenuadrian/smollerGraph), the graph
 database from its own series, which the build fetches at a pinned version
@@ -222,7 +222,7 @@ gets from one to the next.
 | Group | Names |
 |---|---|
 | Labels | `Player`, `Land`, `Monster`, `Npc`, `Quest`, `Item`, `Skill`, `Recipe`, `Faction` |
-| Ways | `STARTS_IN`, `STARTS_WITH`, `KNOWS`, `GATE`, `SPAWNS`, `STANDS`, `DROPS`, `SUMMONS`, `SWINGS` (monster to the skill it swings with, which a player sees), `GIVES`, `REWARDS`, `TEACHES`, `NEXT`, `CRAFTS`, `MAKES`, `ENLISTS` (herald to faction), `FIGHTS_IN` (faction with a base to Campus Martius, which has no gate), `FISHES` (new player to a catch), `POSES` (an item with a `rod` to the skills of `fishing`) |
+| Ways | `STARTS_IN`, `STARTS_WITH`, `KNOWS`, `GATE`, `SPAWNS`, `STANDS`, `DROPS`, `SUMMONS`, `SWINGS` (monster to the skill it swings with, which a player sees), `GIVES`, `REWARDS`, `TEACHES`, `SELLS`, `NEXT`, `CRAFTS`, `MAKES`, `ENLISTS` (herald to faction), `FIGHTS_IN` (faction with a base to Campus Martius, which has no gate), `FISHES` (new player to a catch), `POSES` (an item with a `rod` to the skills of `fishing`) |
 | Not ways | `ASKS_FOR` (quest to its monster), `INTO` (item to a recipe that takes it), `CATCHES` (land to an item its biome's water gives) |
 
 - Campus Martius `SPAWNS` the standards' wardens and guardians and the towers' kind, which no spawn

@@ -365,6 +365,9 @@ void Server::Accept() {
           if (input.has_learn()) {
             Learn(*id, input.learn());
           }
+          if (input.has_buy()) {
+            Buy(*id, input.buy());
+          }
           if (input.has_design()) {
             if (const absl::Status designed = land->Design(*id, input.design());
                 !designed.ok()) {
@@ -954,6 +957,17 @@ void Server::Learn(uint32_t id, const protocol::Learn& learn) {
     return;
   }
   std::cout << land.players().at(id).name << " learned skill " << learn.skill()
+            << std::endl;
+}
+
+void Server::Buy(uint32_t id, const protocol::Buy& buy) {
+  World& land = *WorldOf(id);
+  const absl::Status bought = land.Buy(id, buy.npc(), buy.item());
+  if (!bought.ok()) {
+    Notify(id, SentenceOf(bought));
+    return;
+  }
+  std::cout << land.players().at(id).name << " bought item " << buy.item()
             << std::endl;
 }
 

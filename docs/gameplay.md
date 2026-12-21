@@ -383,7 +383,7 @@ cooldowns, after the world, by id.
 | Inventory | |
 |---|---|
 | Bag | 36 slots |
-| Worn | Main hand, off hand, head, body, legs, feet |
+| Worn | Main hand, off hand, head, body, legs, feet, pet |
 | Starting kit (`starting` in the items file) | Sword in hand, Linen Shirt, Cloth Trousers and Plain Shoes worn, 3 Health Potions in the bag |
 | Gold | Up to a billion (`Inventory::kMostGold`) |
 | Health Potion | Heals 40, one per 10 s |
@@ -401,6 +401,30 @@ down, to the blows as worn items add theirs, which takes a quick Strike with two
 12 at the first level. A potion with `modifiers` adds them the same way for its `lasts_ms`. The
 server sums it all when worn items change and when a potion starts or runs out. Some items roll
 modifiers as they're made, such as the damage of an Ash Blade, which stay with that item.
+
+#### Pets
+
+A pet is an item worn in the pet slot, which follows its player and adds nothing to a fight. The
+Merchant sells pets for gold, in the Meadows behind the market stall and in the Ashlands, and the
+website shop sells them at the same prices.
+
+| Pet | Body | Height | Price |
+|---|---|---|---|
+| Kitten | Wildcat | 0.4 m | 150 gold |
+| Bone Pup | Bone Hound | 0.5 m | 250 gold |
+| Drakeling | Ash Drake | 0.6 m | 500 gold |
+
+- A click on the Merchant lists what it sells. The client sends `Input`'s `buy` with the NPC id and the
+  item id, and `World::Buy` checks that the player is in reach, takes the gold and puts one in the bag.
+  Too little gold or a full bag refuses it with a chat line, and leaves the gold where it was.
+- Pets move between players through trades, as other items do, once they're out of the slot.
+- The server sends the pet among what its player is `wearing`, and each client moves the pet
+  (`Heel`, `client/figures/animator.cc`), which costs a byte a player and puts it in slightly
+  different places on two screens.
+- A pet sets off with its player in their gait, stands within 1.1 m of them, walks up once they're
+  2 m away, runs from 5 m, and is back behind them at once from more than 15 m, as after a teleport.
+- It walks in a straight line, through trees and walls, and stands on the ground or on the floor its
+  player stands on.
 
 #### Bag and character windows
 

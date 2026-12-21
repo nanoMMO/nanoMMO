@@ -43,6 +43,7 @@ model comes from the first of these that the look has.
 | `flask` | A potion's flask turned round its middle, two thirds full of `liquid`, with a neck of `glass` and a `cork` | `ForgeFlask` |
 | `bone` | A shaft with a knuckle of two knobs at each end, in `color` | `ForgeBone` |
 | `pole` | A fishing rod a metre long, tapering from a `cork` grip to its tip in `wood`, with a reel above the grip, as `0xRRGGBBAA` with brown and cork when unset | `ForgePole` |
+| `pet` | The body of a monster from the monsters file, on its rig, `height` metres tall, which follows the player who wears it ([Pets](gameplay.md#pets)) | `Heel`, `client/figures/animator.cc` |
 | `parts` | Limbs and balls over the bones of a figure's rig, worn by a figure without a body | `client/figures/figures.cc` |
 | `icon` alone | A Font Awesome glyph | |
 
@@ -87,9 +88,10 @@ which gives it 2.6 m of reach.
 1. Add an `items` entry with the next free id, one that `retired` doesn't list, and the parts it
    needs.
 2. Give it a look, a `sword`, `polearm`, `axe`, `mace`, `staff`, `flask` or `bone` with its
-   colours, `parts` for something worn, or an `icon`.
+   colours, `parts` for something worn, a `pet`, or an `icon`.
 3. Put it where players get it, as `loot` of a kind of monster (`monsters.txtpb`), a quest reward
-   (`quests.txtpb`), a recipe output (`recipes.txtpb`) or the `starting` kit.
+   (`quests.txtpb`), a recipe output (`recipes.txtpb`), something an NPC `sells` (`npcs.txtpb`) or the
+   `starting` kit.
 4. Run `scripts/po.py` to add its name and plural to the translations, and translate them in
    `client/assets/po/ro.po`.
 
@@ -109,6 +111,9 @@ the error (`common/content/items.cc`).
 | Counts stay under a ceiling (64 turns of wrapping, 32 bands, 48 flanges or spikes, 6 strands, 16 knots, 12 prongs) | the `<name>`'s look: a mace has 4000 flanges or spikes, past the most, 48 |
 | A head leaves 10 cm of shaft under it | the `<name>`'s look: a polearm's head takes 1.47 m of its 1.5 m, which leaves less than 0.1 m of shaft |
 | A sword's blade and point are shares of it, and its curve is from -0.5 to 0.5, an axe has 1 or 2 blades with its edge past the haft, and a staff's twist and a glow stay in range, a glow from 0 to 10 | the `<name>`'s look: an axe has 3 blades, where it has 1 or 2 |
+
+Across files, an item goes in `SLOT_PET` when its look has a `pet` and in another slot when it has
+none, and the pet has a height and a body from the monsters file (`common/content/content.cc`).
 
 Items without their `weapon` go into the content hash that the login server lists with each world,
 and a client marks a world whose hash differs from its own and doesn't log in to it

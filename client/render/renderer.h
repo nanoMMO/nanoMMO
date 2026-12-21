@@ -140,7 +140,8 @@ class Renderer {
 
   /// Moves the skill fx, waves, clouds and weather on by the seconds, with the
   /// figures as they are now. Monsters take their blows, a fresh hit holds both
-  /// sides still a moment, and the sky light follows the time and weather.
+  /// sides still a moment, the sky light follows the time and weather, and
+  /// each pet follows who wears it.
   void Animate(float seconds);
 
   /// The player hit the monster, both by their ids.
@@ -186,8 +187,15 @@ class Renderer {
   void set_heat(unsigned int framebuffer) { heat_ = framebuffer; }
 
  private:
+  /// A pet out with the player or NPC who wears it: its item, by its id, and
+  /// its figure.
+  struct Pet {
+    uint32_t item = 0;
+    Figure figure;
+  };
+
   // Gives the figures the items' and skills' looks and builds each monster
-  // kind's body.
+  // kind's body and each pet's.
   void Dress(const Content& content);
   void UseShaders();
   void UnloadTerrain();
@@ -200,6 +208,7 @@ class Renderer {
   /// Draws the figure, crumbling while it dissolves.
   void DrawFigure(const Figure& figure) const;
   void DrawPosed(const Figure& figure) const;
+  void DrawPets() const;
   void Scatter(const Figure& figure);
   /// How strong the sun's shadows are, from none, while they're off or the
   /// sun's down, to full, once the sun's high enough.
@@ -274,6 +283,10 @@ class Renderer {
   std::unique_ptr<Characters> characters_;
   /// Each kind of monster, by id, as its model at its height.
   std::map<uint32_t, std::unique_ptr<Characters>> monsters_;
+  /// Each pet, by its item's id, as its model at its height.
+  std::map<uint32_t, std::unique_ptr<Characters>> pet_looks_;
+  /// The pets out, by Who their owners are.
+  std::map<uint64_t, Pet> pets_;
   std::unique_ptr<Fx> fx_;
   Reactions reactions_;
   Spiders spiders_;

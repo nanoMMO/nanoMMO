@@ -47,7 +47,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, std::size_t size) {
     return input.ConsumeBool()
                ? nanommo::InBag(input.ConsumeIntegralInRange<uint32_t>(0, 30))
                : nanommo::Worn(static_cast<nanommo::items::Slot>(
-                     input.ConsumeIntegralInRange(0, 7)));
+                     input.ConsumeIntegralInRange(0, 8)));
   };
   nanommo::World world(1, *island, content, paths);
   nanommo::SpawnMonsters(world, 0, content->monsters);
@@ -81,6 +81,11 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, std::size_t size) {
             .IgnoreError();
         break;
       case 5:
+        // Beside a move of an item, as what's bought is worn next.
+        world
+            .Buy(id, input.ConsumeIntegralInRange<uint32_t>(0, 9),
+                 input.ConsumeIntegralInRange<uint32_t>(0, 34))
+            .IgnoreError();
         world
             .MoveItem(id, any_place(), any_place(),
                       input.ConsumeIntegralInRange<uint32_t>(0, 60))

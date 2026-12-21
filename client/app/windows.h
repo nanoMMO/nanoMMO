@@ -21,6 +21,7 @@
 #include "client/ui/layout.h"
 #include "client/ui/map.h"
 #include "client/ui/menu.h"
+#include "client/ui/merchant_window.h"
 #include "client/ui/party_window.h"
 #include "client/ui/quest_window.h"
 #include "client/ui/settings.h"
@@ -77,6 +78,7 @@ struct Windows {
   ChatWindow chat;
   TalkWindow talk;
   TrainerWindow trainer;
+  MerchantWindow merchant;
   DesignWindow design;
   HeraldWindow herald;
   QuestWindow quest;
