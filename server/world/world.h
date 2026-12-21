@@ -48,6 +48,7 @@ struct Stats {
   int health = 0;
   int armour = 0;
   const items::Weapon* weapon = nullptr;
+  Pace pace;
 };
 
 struct Player {
@@ -117,6 +118,7 @@ struct Player {
   std::chrono::nanoseconds bite{0};
   std::chrono::nanoseconds fished{0};
   uint32_t emote = 0;
+  bool riding = false;
   std::chrono::nanoseconds emote_left{0};
   /// How long until the fire on them goes out, and its damage a second.
   std::chrono::nanoseconds burning{0};
@@ -435,6 +437,7 @@ class World {
 
   /// Returns what the players nearby read.
   absl::StatusOr<Sentence> Emote(uint32_t id, uint32_t emote);
+  absl::Status Ride(uint32_t id);
 
   static constexpr uint32_t kMostRolled = 1'000'000;
 
@@ -520,6 +523,8 @@ class World {
   };
 
   void Dress(Player& player) const;
+  bool CanRide(const Player& player) const;
+  void Dismount(Player& player) const;
   void Act(uint32_t id, Player& player, std::chrono::nanoseconds time);
   void Move(Player& player, std::chrono::nanoseconds time);
   /// Moves at most a step of the speed, less for a direction shorter than 1.

@@ -197,7 +197,7 @@ void main() {
     pixel = vec4(1.0);
     return;
   }
-  vec3 facing = normalize(normal);
+  vec3 facing = normalize(gl_FrontFacing ? normal : -normal);
   vec3 toward = normalize(sun);
   float towards = dot(facing, toward);
   // Before a branch, where they'd be unknown.

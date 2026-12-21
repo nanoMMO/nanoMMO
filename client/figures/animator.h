@@ -67,6 +67,8 @@ struct Figure {
   /// In radians, with lean_yaw as the way it tips.
   float lean = 0.0f;
   float lean_yaw = 0.0f;
+  float slope = 0.0f;
+  bool riding = false;
   /// From 0 to 1, after a blow.
   float flash = 0.0f;
   float dissolve = 0.0f;

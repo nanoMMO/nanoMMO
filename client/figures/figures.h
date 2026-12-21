@@ -11,7 +11,8 @@
 namespace nanommo {
 
 /// Replaces the model's meshes. `metre` is a meter in model units.
-void Dress(Model& model, const std::vector<figures::Part>& parts, float metre);
+void Dress(Model& model, const std::vector<figures::Part>& parts, float metre,
+           float blend = 0.0f);
 
 /// The parts' mesh, for what goes over the model's own.
 Mesh Parts(const Model& model, const std::vector<figures::Part>& parts,

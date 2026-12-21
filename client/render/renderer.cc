@@ -61,6 +61,9 @@ constexpr float kFigureReach = 3.0f;
 // In meters over the ground, above which it's a floor.
 constexpr float kOnTheGround = 0.01f;
 
+constexpr float kHalfBody = 0.5f;
+constexpr float kSaddle = 0.24f;
+
 // The reach, drop and spread of a gate's lights are in meters.
 constexpr float kCrystalShine = 1.1f;
 constexpr float kCrystalNight = 2.0f;
@@ -257,6 +260,18 @@ void SetLights(Shader shader, std::vector<PointLight> lights, Vector3 eye) {
                  SHADER_UNIFORM_INT);
 }
 
+float SlopeUnder(const Figure& figure, const Terrain& terrain) {
+  const float x = kHalfBody * std::sin(figure.yaw);
+  const float z = kHalfBody * std::cos(figure.yaw);
+  const Vector3& at = figure.position;
+  if (at.y > terrain.Height(at.x, at.z) + kOnTheGround) {
+    return 0.0f;
+  }
+  return std::atan2(
+      terrain.Height(at.x + x, at.z + z) - terrain.Height(at.x - x, at.z - z),
+      2.0f * kHalfBody);
+}
+
 }  // namespace
 
 Renderer::Renderer(const Content& content)
@@ -271,6 +286,7 @@ Renderer::Renderer(const Content& content)
       limb_(LoadModelFromMesh(GenMeshCylinder(1.0f, 1.0f, 8))),
       characters_(std::make_unique<Characters>(content.rig, character_shader_,
                                                content.figures)),
+      cloaks_(std::make_unique<Cloaks>(content.items, cube_shader_)),
       fx_(std::make_unique<Fx>(content.skills, cube_shader_, content.items)),
       sky_dome_(std::make_unique<Sky>()),
       weather_(std::make_unique<Weather>()),
@@ -295,9 +311,11 @@ void Renderer::UseShaders() {
 void Renderer::Reload(const Content& content) {
   characters_ = std::make_unique<Characters>(content.rig, character_shader_,
                                              content.figures);
+  cloaks_ = std::make_unique<Cloaks>(content.items, cube_shader_);
   fx_ = std::make_unique<Fx>(content.skills, cube_shader_, content.items);
   monsters_.clear();
   pet_looks_.clear();
+  mount_looks_.clear();
   world_ = content.world;
   tower_look_ = content.campus.tower_look();
   Dress(content);
@@ -362,17 +380,31 @@ void Renderer::Dress(const Content& content) {
     monsters_[id] = std::move(looks);
   }
   for (const auto& [id, item] : content.items.by_id) {
-    const auto body = content.monsters.bodies.find(item.look().pet().body());
-    if (!item.look().has_pet() || body == content.monsters.bodies.end()) {
-      continue;
+    const items::Pet& pet = item.look().pet();
+    if (auto looks = LooksOf(content, pet.body(), pet.height())) {
+      looks->MoveAt(kWalkSpeed, kRunSpeed);
+      pet_looks_[id] = std::move(looks);
     }
-    const auto rig = content.monsters.rigs.find(body->second.rig());
-    auto looks = std::make_unique<Characters>(
-        rig != content.monsters.rigs.end() ? rig->second : content.rig,
-        body->second, item.look().pet().height(), character_shader_);
-    looks->MoveAt(kWalkSpeed, kRunSpeed);
-    pet_looks_[id] = std::move(looks);
+    const items::Mount& mount = item.mount();
+    if (auto looks = LooksOf(content, mount.body(), mount.height())) {
+      looks->MoveAt(mount.walk(), mount.run());
+      mount_looks_[id] = std::move(looks);
+    }
   }
+}
+
+std::unique_ptr<Characters> Renderer::LooksOf(const Content& content,
+                                              const std::string& body,
+                                              float height) const {
+  const auto found = content.monsters.bodies.find(body);
+  if (found == content.monsters.bodies.end()) {
+    return nullptr;
+  }
+  const auto rig = content.monsters.rigs.find(found->second.rig());
+  auto looks = std::make_unique<Characters>(
+      rig != content.monsters.rigs.end() ? rig->second : content.rig,
+      found->second, height, character_shader_);
+  return looks->size() > 0 ? std::move(looks) : nullptr;
 }
 
 // UnloadModel leaves the model's shader alone, as models can share one.
@@ -467,7 +499,33 @@ void Renderer::set_figures(std::vector<Figure> figures) {
     }
   }
   wake_.Settle(clock_, camera_.position.x, camera_.position.z);
+  if (terrain_) {
+    for (Figure& figure : figures) {
+      figure.slope = SlopeUnder(figure, *terrain_);
+    }
+  }
+  mounts_.clear();
+  for (Figure& figure : figures) {
+    Ride(figure);
+  }
   figures_ = std::move(figures);
+}
+
+void Renderer::Ride(Figure& rider) {
+  for (const uint32_t item : rider.wearing) {
+    const auto mount = mount_looks_.find(item);
+    if (mount == mount_looks_.end() || rider.to == protocol::MOTION_DEAD) {
+      continue;
+    }
+    mounts_.emplace_back(item, rider);
+    const Torso back = mount->second->TorsoOf(rider);
+    const Vector3 seat = Vector3Lerp(back.hips, back.neck, 0.45f);
+    rider.riding = true;
+    const Vector3 hips = characters_->TorsoOf(rider).hips;
+    rider.position = rider.position + seat - hips;
+    rider.position.y += kSaddle;
+    return;
+  }
 }
 
 void Renderer::set_telegraphs(std::map<uint32_t, Telegraph> telegraphs) {
@@ -564,9 +622,11 @@ void Renderer::Animate(float seconds) {
                   : Pet{.item = *worn};
     Heel(pet.figure, figure, seconds);
     pet.figure.position.y = figure.position.y;
-    if (terrain_ && figure.position.y <=
-                        terrain_->Height(figure.position.x, figure.position.z) +
-                            kOnTheGround) {
+    if (terrain_ &&
+        (figure.riding ||
+         figure.position.y <=
+             terrain_->Height(figure.position.x, figure.position.z) +
+                 kOnTheGround)) {
       pet.figure.position.y =
           terrain_->Height(pet.figure.position.x, pet.figure.position.z);
     }
@@ -596,6 +656,8 @@ void Renderer::Animate(float seconds) {
   if (movers_) {
     movers_->Update(seconds, {shown.wind_x(), shown.wind_z()});
   }
+  cloaks_->Update(figures_, *characters_, camera_,
+                  {shown.wind_x(), 0, shown.wind_z()}, seconds);
   const Look look = LookOf(land_);
   atmosphere_ =
       sky_ ? AtmosphereUnder(land_, blend_.coming(), showing_, blend_.going())
@@ -980,6 +1042,9 @@ void Renderer::DrawPreview(uint32_t item, const Camera3D& camera) const {
   const auto pet = pet_looks_.find(item);
   if (pet != pet_looks_.end()) {
     pet->second->Draw(Figure{}, WHITE);
+  } else if (const auto mount = mount_looks_.find(item);
+             mount != mount_looks_.end()) {
+    mount->second->Draw(Figure{}, WHITE);
   } else {
     characters_->DrawItem(item);
   }
@@ -1120,6 +1185,7 @@ void Renderer::DrawPosed(const Figure& figure) const {
   }
   if (looks != nullptr && looks->size() > 0) {
     looks->Draw(figure, color);
+    cloaks_->Draw(figure, color);
     return;
   }
   const Vector3& at = figure.position;
@@ -1133,6 +1199,9 @@ void Renderer::DrawPets() const {
     if (looks != pet_looks_.end() && looks->second->size() > 0) {
       looks->second->Draw(pet.figure, WHITE);
     }
+  }
+  for (const auto& [item, horse] : mounts_) {
+    mount_looks_.at(item)->Draw(horse, WHITE);
   }
 }
 

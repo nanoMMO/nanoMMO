@@ -84,14 +84,14 @@ void Walk(const Terrain& terrain, Coordinate& x, Coordinate& z, Coordinate to_x,
 
 void WalkAlong(const Terrain& terrain, Coordinate& x, Coordinate& z,
                float direction_x, float direction_z, bool run, float seconds,
-               const Built* built) {
+               const Built* built, const Pace& pace) {
   // The client walks with the raw keys, and W and D would take it ahead.
   const float length = std::hypot(direction_x, direction_z);
   if (length > 1.0f) {
     direction_x /= length;
     direction_z /= length;
   }
-  const float speed = run ? kRunSpeed : kWalkSpeed;
+  const float speed = run ? pace.run : pace.walk;
   Walk(terrain, x, z, InsideEdge(terrain, x + direction_x * speed * seconds),
        InsideEdge(terrain, z + direction_z * speed * seconds), built);
 }

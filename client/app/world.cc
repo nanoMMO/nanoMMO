@@ -32,6 +32,17 @@ namespace {
 // The server's tick, 20 a second.
 constexpr float kInputTick = 0.05f;
 
+Pace PaceOf(const protocol::Player& player, const ItemTable& items) {
+  for (const uint32_t id : player.wearing()) {
+    const auto item = items.by_id.find(id);
+    if (item != items.by_id.end() && item->second.has_mount()) {
+      return {.walk = item->second.mount().walk(),
+              .run = item->second.mount().run()};
+    }
+  }
+  return {};
+}
+
 // In meters, near enough to where we walk to.
 constexpr float kThere = 0.6f;
 
@@ -146,6 +157,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
     corrected_at_ = world.sent();
     for (const protocol::Player& player : world.players()) {
       if (player.id() == world.you()) {
+        prediction_.set_pace(PaceOf(player, content_.items));
         prediction_.Correct(terrain, PositionOf(player), world.acked(),
                             kInputTick);
       }

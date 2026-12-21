@@ -25,6 +25,21 @@ namespace nanommo {
 
 std::string ContentFolder();
 
+struct Limb {
+  Vector3 from;
+  Vector3 to;
+  float radius;
+};
+
+struct Torso {
+  Vector3 left;
+  Vector3 right;
+  Vector3 neck;
+  Vector3 hips;
+  float floor = 0.0f;
+  std::vector<Limb> limbs;
+};
+
 class Characters {
  public:
   /// The players and NPCs, one character for each build of the rig.
@@ -71,6 +86,8 @@ class Characters {
   /// From the hilt to the tip in the world.
   std::optional<std::pair<Vector3, Vector3>> Blade(const Figure& figure) const;
 
+  Torso TorsoOf(const Figure& figure) const;
+
   /// std::nullopt while the figure neither walks nor runs.
   std::optional<Gait> GaitOf(const Figure& figure) const;
 
@@ -94,6 +111,7 @@ class Characters {
     std::array<int, 5> clip_for{};
     std::array<std::array<float, 2>, 5> footfalls{};
     float scale = 1.0f;
+    bool leans = false;
     /// In m/s, with 0 for the rig's own speed.
     float walk_speed = 0.0f;
     float run_speed = 0.0f;
@@ -169,6 +187,7 @@ class Characters {
   std::optional<Swing> swing_;
   std::map<uint32_t, skills::Move> moves_;
   std::map<uint32_t, skills::Emote> emotes_;
+  skills::Move ride_;
   Shader shader_;
   int emission_ = -1;
 };

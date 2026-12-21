@@ -41,6 +41,7 @@ class Prediction {
 
   /// The walls your steps stop at, such as a lobby's in Campus Martius.
   void set_built(Built built) { built_ = std::move(built); }
+  void set_pace(const Pace& pace) { pace_ = pace; }
 
  private:
   struct Keys {
@@ -60,6 +61,7 @@ class Prediction {
   float lead_z_ = 0.0f;
   bool placed_ = false;
   Built built_;
+  Pace pace_;
 };
 
 /// The server's world, with you where the prediction has you.

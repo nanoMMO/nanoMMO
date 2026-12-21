@@ -146,6 +146,7 @@ Characters::Characters(const rig::Rig& rig, Shader shader,
   }
   const std::vector<figures::Part> hair_body = BodyOf(figures, thick);
   builds_by_id_ = rig.builds_by_id();
+  ride_ = rig.ride();
   for (int build = 0; build < std::max(rig.builds_size(), 1); ++build) {
     const std::vector<rig::Joint> joints = Skeleton(rig, build);
     if (joints.empty()) {
@@ -181,7 +182,7 @@ Characters::Characters(const rig::Rig& rig, const monsters::Body& body,
   }
   Character character{.model = RigModel(joints), .tinted = true};
   const std::vector<figures::Part> parts = Unfold(body.parts());
-  nanommo::Dress(character.model, parts, 1.0f);
+  nanommo::Dress(character.model, parts, 1.0f, body.blend());
   character.dressed = true;
   character.clips = Bake(rig, character.model, &character.clip_count);
   if (character.clip_count < 4) {
@@ -201,6 +202,7 @@ void Characters::Ready(Character& character, const rig::Rig& rig,
     character.model.materials[i].shader = shader;
   }
   const std::vector<rig::Leg> legs = Legs(rig);
+  character.leans = legs.size() >= 4;
   int left_foot = -1;
   int right_foot = -1;
   for (int i = 0; i < static_cast<int>(character.model.skeleton.boneCount);
@@ -468,6 +470,15 @@ const Characters::Character& Characters::For(const Figure& figure) const {
 
 void Characters::PoseAs(const Character& character,
                         const Figure& figure) const {
+  if (figure.riding) {
+    const Pose rest =
+        PoseFor(character, protocol::MOTION_IDLE, figure.to_time);
+    UpdateModelAnimation(character.model, *rest.clip, rest.frame);
+    Model seated = character.model;
+    Apply(BendAt(ride_, 0.0f), character.joints, 1.0f / character.scale,
+          seated);
+    return;
+  }
   const Pose from = PoseFor(character, figure.from, figure.from_time);
   const Pose to = PoseFor(character, figure.to, figure.to_time);
   // Players share the model's bones, which are posed right before each draw.
@@ -521,9 +532,13 @@ Matrix Characters::Placed(const Character& character, const Figure& figure) {
   const Vector3 across{std::cos(figure.lean_yaw), 0.0f,
                        -std::sin(figure.lean_yaw)};
   return MatrixMultiply(
-      MatrixMultiply(MatrixMultiply(MatrixScale(scale, scale, scale),
-                                    MatrixRotateY(figure.yaw)),
-                     MatrixRotate(across, figure.lean)),
+      MatrixMultiply(
+          MatrixMultiply(
+              MatrixMultiply(
+                  MatrixScale(scale, scale, scale),
+                  MatrixRotateX(character.leans ? -figure.slope : 0.0f)),
+              MatrixRotateY(figure.yaw)),
+          MatrixRotate(across, figure.lean)),
       MatrixTranslate(figure.position.x, figure.position.y + figure.lift,
                       figure.position.z));
 }
@@ -555,6 +570,30 @@ std::optional<std::pair<Vector3, Vector3>> Characters::Blade(
                      Placed(character, figure));
   return std::pair{Vector3Transform(held->second.hilt, world),
                    Vector3Transform(held->second.tip, world)};
+}
+
+Torso Characters::TorsoOf(const Figure& figure) const {
+  const Character& character = For(figure);
+  PoseAs(character, figure);
+  const Matrix placed = Placed(character, figure);
+  const ModelSkeleton& skeleton = character.model.skeleton;
+  const auto at = [&](std::string_view joint) {
+    int i = 0;
+    while (i + 1 < static_cast<int>(skeleton.boneCount) &&
+           joint != skeleton.bones[i].name) {
+      ++i;
+    }
+    return character.model.currentPose[i].translation * placed;
+  };
+  std::vector<Limb> limbs = {{at("Hips"), at("Neck"), 0.13f}};
+  for (const std::string side : {"Left", "Right"}) {
+    limbs.push_back({at(side + "UpLeg"), at(side + "Leg"), 0.1f});
+    limbs.push_back({at(side + "Leg"), at(side + "Foot"), 0.08f});
+    limbs.push_back({at(side + "Arm"), at(side + "ForeArm"), 0.09f});
+    limbs.push_back({at(side + "ForeArm"), at(side + "Hand"), 0.08f});
+  }
+  return {at("LeftArm"), at("RightArm"),    at("Neck"),
+          at("Hips"),    figure.position.y, limbs};
 }
 
 void Characters::Draw(const Figure& figure, Color color) const {

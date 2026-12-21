@@ -422,6 +422,12 @@ void Server::Accept() {
           if (input.has_fish()) {
             Fish(*id, input.fish());
           }
+          if (input.ride()) {
+            const absl::Status done = WorldOf(*id)->Ride(*id);
+            if (!done.ok()) {
+              Refuse(*id, SentenceOf(done));
+            }
+          }
           if (input.has_mute()) {
             Mute(*id, input.mute());
           }

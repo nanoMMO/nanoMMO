@@ -46,6 +46,7 @@ message Body {
   repeated figures.Part parts = 2;
   // A name among the file's rigs, or the players' rig without one.
   string rig = 3;
+  float blend = 4;
 }
 
 // An id in the items file, with a chance from 0 to 1.

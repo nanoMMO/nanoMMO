@@ -85,6 +85,10 @@ const char* NameOf(items::Slot slot) {
       return Tr("feet");
     case items::SLOT_PET:
       return Tr("pet");
+    case items::SLOT_BACK:
+      return Tr("back");
+    case items::SLOT_MOUNT:
+      return Tr("mount");
     default:
       return Tr("nowhere");
   }

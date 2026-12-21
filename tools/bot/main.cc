@@ -301,6 +301,7 @@ class Swarm {
         std::make_unique<nanommo::Bot>(io_, tls_, static_cast<uint32_t>(number),
                                        udp_, content_, SideOf(number), campus_);
     bot->set_stroll(!town_.empty());
+    bot->set_still(!keeper_.empty() && number == first_);
     if (!town_.empty() && (keeper_.empty() || number != first_)) {
       bot->set_joins(guild_);
     }
@@ -440,6 +441,28 @@ class Swarm {
       }
       input.mutable_weather()->mutable_wind()->set_x(wind->second);
       keeper->Act(input);
+    } else if (command == "bring" && keeper && who == keeper_ &&
+               !streamer_.empty()) {
+      float x = 0.0f;
+      float z = 0.0f;
+      const std::size_t comma = word.find(',');
+      if (comma == std::string::npos ||
+          !absl::SimpleAtof(word.substr(0, comma), &x) ||
+          !absl::SimpleAtof(word.substr(comma + 1), &z)) {
+        return;
+      }
+      nanommo::protocol::Input come;
+      come.mutable_summon()->set_name(keeper_);
+      come.mutable_summon()->set_to(streamer_);
+      keeper->Act(come);
+      nanommo::protocol::Input back;
+      back.mutable_teleport()->set_x_cm(-7850);
+      back.mutable_teleport()->set_z_cm(-7350);
+      input.mutable_teleport()->set_x_cm(static_cast<int32_t>(x * 100.0f));
+      input.mutable_teleport()->set_z_cm(static_cast<int32_t>(z * 100.0f));
+      input.mutable_summon()->set_name(streamer_);
+      keeper->Act(input);
+      keeper->Act(back);
     } else if (command == "follow" && bot && !streamer_.empty()) {
       bot->Follow(streamer_, std::chrono::steady_clock::time_point::max());
     } else if (command == "stroll" && bot) {

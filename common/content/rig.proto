@@ -64,6 +64,7 @@ message Gait {
   repeated float lands = 17;
   // Turns over the ones above, whose last key, at cycle_ms, is its first again.
   skills.Move move = 18;
+  float fold = 19;
 }
 
 // Joints from the top down, each hanging from the one before.
@@ -104,4 +105,5 @@ message Rig {
   float height = 10;
   // Empty for the players' rig.
   string name = 11;
+  skills.Move ride = 12;
 }

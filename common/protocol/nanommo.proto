@@ -126,6 +126,7 @@ message Input {
   // Marks the player's place where the line has {}.
   bool mark = 51;
   Buy buy = 52;
+  bool ride = 53;
 }
 
 // From 1 to 1440 minutes.

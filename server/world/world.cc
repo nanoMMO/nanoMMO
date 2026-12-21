@@ -235,7 +235,11 @@ std::vector<uint32_t> WornOf(const Player& player) {
   std::vector<uint32_t> worn;
   for (const items::Slot slot :
        {items::SLOT_OFF_HAND, items::SLOT_HEAD, items::SLOT_BODY,
-        items::SLOT_LEGS, items::SLOT_FEET, items::SLOT_PET}) {
+        items::SLOT_LEGS, items::SLOT_FEET, items::SLOT_PET,
+        items::SLOT_BACK, items::SLOT_MOUNT}) {
+    if (slot == items::SLOT_MOUNT && !player.riding) {
+      continue;
+    }
     if (const items::Stack* item = player.inventory.At(Worn(slot))) {
       worn.push_back(item->item());
     }
@@ -874,6 +878,10 @@ void World::Dress(Player& player) const {
     }
     if (slot == items::SLOT_MAIN_HAND && item->second.has_weapon()) {
       player.stats.weapon = &item->second.weapon();
+    }
+    if (player.riding && item->second.has_mount()) {
+      player.stats.pace = {.walk = item->second.mount().walk(),
+                           .run = item->second.mount().run()};
     }
     // A second weapon, in the off hand, adds half its damage.
     if (slot == items::SLOT_OFF_HAND && item->second.has_weapon()) {
@@ -1524,6 +1532,10 @@ void World::Step(std::chrono::nanoseconds time) {
 void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   RunDown(player.cooldowns, time);
   RunDown(player.item_cooldowns, time);
+  if (player.motion == Motion::kSkill || player.motion == Motion::kDead ||
+      !CanRide(player)) {
+    Dismount(player);
+  }
   const std::size_t boosted = player.boosts.size();
   RunDown(player.boosts, time);
   if (player.boosts.size() < boosted) {
@@ -1639,7 +1651,8 @@ void World::Go(Player& player, float to_x, float to_z, bool run,
   Coordinate x = player.x;
   Coordinate z = player.z;
   WalkAlong(terrain_, x, z, to_x, to_z, run,
-            std::chrono::duration<float>(time).count(), &built_);
+            std::chrono::duration<float>(time).count(), &built_,
+            player.stats.pace);
   // From how far it went, or pushing against the sea would walk on the spot.
   const float dx = x - player.x;
   const float dz = z - player.z;
@@ -1658,7 +1671,8 @@ void World::Follow(Player& player, std::deque<Position>& way,
   player.steered = true;
   const Position next = way.front();
   const float distance = std::hypot(next.x - player.x, next.z - player.z);
-  const float step = kRunSpeed * std::chrono::duration<float>(time).count();
+  const float step =
+      player.stats.pace.run * std::chrono::duration<float>(time).count();
   if (distance > 0.0f) {
     const float share = std::min(distance / step, 1.0f);
     const Coordinate x = player.x;
@@ -1700,7 +1714,8 @@ void World::Approach(Player& player, float reach,
   }
   player.chase.clear();
   const float distance = std::hypot(to->x - player.x, to->z - player.z);
-  const float step = kRunSpeed * std::chrono::duration<float>(time).count();
+  const float step =
+      player.stats.pace.run * std::chrono::duration<float>(time).count();
   const float share =
       std::clamp((distance - reach * kCloseIn) / step, 0.0f, 1.0f);
   Go(player, (to->x - player.x) / distance * share,
@@ -2260,6 +2275,7 @@ void World::Hurt(uint32_t from, uint32_t id, Player& player, int damage) {
     return;
   }
   Interrupt(id, player);
+  Dismount(player);
   // A kill gives no experience or loot, and counts for the killer's side.
   if (from != duels_.Opponent(id)) {
     const int taken = std::min(damage, player.health);
@@ -2540,6 +2556,43 @@ absl::StatusOr<Sentence> World::Emote(uint32_t id, uint32_t emote) {
   return Msg(struck->second.says(), Name(player.name));
 }
 
+bool World::CanRide(const Player& player) const {
+  return !Lands()[player.land].battle &&
+         !terrain_.InTown(player.x.metres(), player.z.metres());
+}
+
+void World::Dismount(Player& player) const {
+  if (!player.riding) {
+    return;
+  }
+  player.riding = false;
+  Dress(player);
+}
+
+absl::Status World::Ride(uint32_t id) {
+  const auto found = players_.find(id);
+  if (found == players_.end()) {
+    return Refusal(absl::StatusCode::kNotFound, Msg("You aren't playing."));
+  }
+  Player& player = found->second;
+  if (player.riding) {
+    Dismount(player);
+    return absl::OkStatus();
+  }
+  if (player.inventory.At(Worn(items::SLOT_MOUNT)) == nullptr) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("You have no mount to ride."));
+  }
+  if (!CanRide(player)) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("You can't ride here."));
+  }
+  Interrupt(id, player);
+  player.riding = true;
+  Dress(player);
+  return absl::OkStatus();
+}
+
 absl::StatusOr<Sentence> World::Roll(uint32_t id, uint32_t most) {
   const auto found = players_.find(id);
   if (found == players_.end()) {
@@ -2813,6 +2866,7 @@ void World::Hit(uint32_t id, Player& player, const Monster& monster, int blow) {
     return;
   }
   Interrupt(id, player);
+  Dismount(player);
   // Armor takes some of the blow, down to one.
   Suffer(id, player, std::max(blow - player.stats.armour, 1), monster.kind);
 }

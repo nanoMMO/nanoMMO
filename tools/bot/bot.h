@@ -56,6 +56,8 @@ class Bot {
   /// Walks round the town without quests, fights or gates, as a visitor does.
   void set_stroll(bool stroll) { stroll_ = stroll; }
 
+  void set_still(bool still) { still_ = still; }
+
   /// Sends `input` once, on top of the keys it holds, if it's connected.
   void Act(const protocol::Input& input);
 
@@ -160,6 +162,7 @@ class Bot {
   bool charged_ = false;
   bool campus_ = false;
   bool stroll_ = false;
+  bool still_ = false;
   uint32_t number_ = 0;
   /// Or it has given up, as its herald wasn't there.
   bool swore_ = false;

@@ -14,6 +14,7 @@
 
 #include "client/figures/animator.h"
 #include "client/figures/characters.h"
+#include "client/figures/cloaks.h"
 #include "client/figures/fx.h"
 #include "client/figures/reactions.h"
 #include "client/figures/spiders.h"
@@ -164,7 +165,11 @@ class Renderer {
   void DrawFigure(const Figure& figure) const;
   void DrawPosed(const Figure& figure) const;
   void DrawPets() const;
+  void Ride(Figure& rider);
   void Scatter(const Figure& figure);
+  std::unique_ptr<Characters> LooksOf(const Content& content,
+                                      const std::string& body,
+                                      float height) const;
   /// From 0, with the sun down or shadows off, to 1.
   float ShadowStrength(const Atmosphere& atmosphere) const;
   void DrawShadowMap(const Atmosphere& atmosphere) const;
@@ -224,6 +229,9 @@ class Renderer {
   std::map<uint32_t, std::unique_ptr<Characters>> monsters_;
   std::map<uint32_t, std::unique_ptr<Characters>> pet_looks_;
   std::map<uint64_t, Pet> pets_;
+  std::unique_ptr<Cloaks> cloaks_;
+  std::map<uint32_t, std::unique_ptr<Characters>> mount_looks_;
+  std::vector<std::pair<uint32_t, Figure>> mounts_;
   std::unique_ptr<Fx> fx_;
   Reactions reactions_;
   Spiders spiders_;

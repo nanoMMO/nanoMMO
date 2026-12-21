@@ -33,10 +33,12 @@ constexpr Camera3D kPreviewCamera{
     .projection = CAMERA_PERSPECTIVE,
 };
 
-constexpr std::array<items::Slot, 4> kLeft = {
-    items::SLOT_HEAD, items::SLOT_BODY, items::SLOT_LEGS, items::SLOT_FEET};
-constexpr std::array<items::Slot, 3> kRight = {
-    items::SLOT_MAIN_HAND, items::SLOT_OFF_HAND, items::SLOT_PET};
+constexpr std::array<items::Slot, 5> kLeft = {
+    items::SLOT_HEAD, items::SLOT_BACK, items::SLOT_BODY, items::SLOT_LEGS,
+    items::SLOT_FEET};
+constexpr std::array<items::Slot, 4> kRight = {
+    items::SLOT_MAIN_HAND, items::SLOT_OFF_HAND, items::SLOT_PET,
+    items::SLOT_MOUNT};
 
 }  // namespace
 
@@ -56,6 +58,7 @@ void CharacterScreen::Render(const Renderer& renderer) {
   idle.to = protocol::MOTION_IDLE;
   idle.to_time = static_cast<float>(GetTime());
   idle.blend = 1.0f;
+  idle.riding = false;
   preview_.RenderPreview(renderer, idle, kPreviewCamera);
 }
 

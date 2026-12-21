@@ -317,7 +317,8 @@ Step Footing(const Poser& poser, const Leg& leg, const rig::Gait& gait,
       std::sin(kPi * std::pow(t, std::log(0.5f) / std::log(0.4f)));
   return {.ankle = {Lerp(from.ankle.x, to.ankle.x, Smooth(t)),
                     Lerp(from.ankle.y, to.ankle.y, Smooth(t)) + lift, z},
-          .pitch = Lerp(from.pitch, to.pitch, Smooth(t))};
+          .pitch = Lerp(from.pitch, to.pitch, Smooth(t)) +
+                   gait.fold() * DEG2RAD * std::sin(kPi * t)};
 }
 
 ModelAnimation Clip(const char* name, const std::vector<Pose>& frames) {
@@ -377,7 +378,7 @@ float Centre(const Poser& poser, const Leg& leg, float lands,
 }
 
 std::vector<Pose> Loop(const Poser& poser, const rig::Gait& gait,
-                       float Leg::*lands) {
+                       float Leg::* lands) {
   const int frames = Frames(static_cast<float>(gait.cycle_ms()));
   const float seconds = static_cast<float>(frames) / kFramesPerSecond;
   std::vector<float> centres;

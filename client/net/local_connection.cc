@@ -187,6 +187,9 @@ void LocalConnection::Send(const protocol::Input& input) {
   if (input.has_fish()) {
     done.Update(DoFish(world_, kYou, input.fish()));
   }
+  if (input.ride()) {
+    done.Update(world_.Ride(kYou));
+  }
   if (input.emote() != 0) {
     const absl::StatusOr<Sentence> struck = world_.Emote(kYou, input.emote());
     if (struck.ok()) {
