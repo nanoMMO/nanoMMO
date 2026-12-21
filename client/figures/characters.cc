@@ -226,6 +226,7 @@ void Characters::Ready(Character& character, const rig::Rig& rig,
   }
   // The footsteps are the first two legs', a person's left and right.
   const std::vector<rig::Leg> legs = Legs(rig);
+  character.leans = legs.size() >= 4;
   int left_foot = -1;
   int right_foot = -1;
   for (int i = 0; i < static_cast<int>(character.model.skeleton.boneCount);
@@ -577,9 +578,13 @@ Matrix Characters::Placed(const Character& character, const Figure& figure) {
   const Vector3 across{std::cos(figure.lean_yaw), 0.0f,
                        -std::sin(figure.lean_yaw)};
   return MatrixMultiply(
-      MatrixMultiply(MatrixMultiply(MatrixScale(scale, scale, scale),
-                                    MatrixRotateY(figure.yaw)),
-                     MatrixRotate(across, figure.lean)),
+      MatrixMultiply(
+          MatrixMultiply(
+              MatrixMultiply(
+                  MatrixScale(scale, scale, scale),
+                  MatrixRotateX(character.leans ? -figure.slope : 0.0f)),
+              MatrixRotateY(figure.yaw)),
+          MatrixRotate(across, figure.lean)),
       MatrixTranslate(figure.position.x, figure.position.y + figure.lift,
                       figure.position.z));
 }

@@ -92,6 +92,7 @@ message Gait {
   // lands, over the turns above, such as a tail that swings from side to
   // side. Its last key, at cycle_ms, is its first again, as it loops.
   skills.Move move = 18;
+  float fold = 19;
 }
 
 // A leg that the walk and the run step with, by its joints from the top

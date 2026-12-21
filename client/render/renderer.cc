@@ -73,6 +73,8 @@ constexpr float kFigureReach = 3.0f;
 // In metres, how far over the ground someone stands on it, and not on a floor.
 constexpr float kOnTheGround = 0.01f;
 
+constexpr float kHalfBody = 0.5f;
+
 // How bright a gate's crystals shine by day, and how much more by night, and
 // in metres, how far their light reaches, how far under them it is, and how
 // far apart one gate's crystals can be.
@@ -287,6 +289,18 @@ void SetLights(Shader shader, std::vector<PointLight> lights, Vector3 eye) {
                   colors.data(), SHADER_UNIFORM_VEC3, kPointLights);
   SetShaderValue(shader, GetShaderLocation(shader, "lightCount"), &count,
                  SHADER_UNIFORM_INT);
+}
+
+float SlopeUnder(const Figure& figure, const Terrain& terrain) {
+  const float x = kHalfBody * std::sin(figure.yaw);
+  const float z = kHalfBody * std::cos(figure.yaw);
+  const Vector3& at = figure.position;
+  if (at.y > terrain.Height(at.x, at.z) + kOnTheGround) {
+    return 0.0f;
+  }
+  return std::atan2(
+      terrain.Height(at.x + x, at.z + z) - terrain.Height(at.x - x, at.z - z),
+      2.0f * kHalfBody);
 }
 
 }  // namespace
@@ -511,6 +525,11 @@ void Renderer::set_figures(std::vector<Figure> figures) {
     }
   }
   wake_.Settle(clock_, camera_.position.x, camera_.position.z);
+  if (terrain_) {
+    for (Figure& figure : figures) {
+      figure.slope = SlopeUnder(figure, *terrain_);
+    }
+  }
   figures_ = std::move(figures);
 }
 

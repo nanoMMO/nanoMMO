@@ -139,6 +139,7 @@ class Characters {
     /// Where the first two legs' feet come down in the motions' clips.
     std::array<std::array<float, 2>, 5> footfalls{};
     float scale = 1.0f;
+    bool leans = false;
     /// How fast the rig's walk and run go, and how fast the server moves the
     /// figure as it walks and runs, in m/s. A 0 is as fast as the rig's gait,
     /// scaled by the figure's height.
