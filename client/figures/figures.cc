@@ -13,6 +13,7 @@
 #include "absl/base/no_destructor.h"
 
 #include "client/figures/hair.h"
+#include "client/figures/solids.h"
 #include "client/render/triangles.h"
 
 namespace nanommo {
@@ -78,16 +79,6 @@ class Builder {
   std::vector<unsigned char> bones_;
   std::vector<float> weights_;
 };
-
-// Two ways across the axis, square to it and to each other: the first across
-// the figure, or for a limb that goes across it, as the arms do, to the front.
-std::pair<Vector3, Vector3> Across(Vector3 axis) {
-  const Vector3 hint = std::fabs(axis.x) > 0.8f ? Vector3{0.0f, 0.0f, 1.0f}
-                                                : Vector3{1.0f, 0.0f, 0.0f};
-  const Vector3 u = Vector3Normalize(
-      Vector3Subtract(hint, Vector3Scale(axis, Vector3DotProduct(hint, axis))));
-  return {u, Vector3CrossProduct(axis, u)};
-}
 
 // A ring of corners round a limb: its middle, its radius, and how far its
 // normals lean from the axis, from none at a pole to a quarter turn round
@@ -201,63 +192,19 @@ void AddBall(Builder& out, Vector3 middle, Vector3 radii, Color color,
   }
 }
 
-int BoneNamed(const Model& model, const std::string& name) {
-  for (int i = 0; i < static_cast<int>(model.skeleton.boneCount); ++i) {
-    if (name == model.skeleton.bones[i].name) {
-      return i;
-    }
-  }
-  return -1;
-}
-
-Vector3 Metres(const figures::Offset& offset, float metre) {
-  return {offset.x() * metre, offset.y() * metre, offset.z() * metre};
-}
-
 // The parts' triangles, with their faces' normals.
 Mesh Build(const Model& model, const std::vector<figures::Part>& parts,
            float metre) {
   Builder out;
-  // The bind pose is where each bone rests, in the model's own space.
-  const Transform* rest = model.skeleton.bindPose;
-  for (const figures::Part& part : parts) {
-    const int bone = BoneNamed(model, part.bone());
-    const int from = part.from().empty() ? bone : BoneNamed(model, part.from());
-    const int to = BoneNamed(model, part.to());
-    if (bone < 0 || from < 0) {
-      continue;
-    }
-    const Color color = GetColor(part.color());
-    const Vector3 start =
-        Vector3Add(rest[from].translation, Metres(part.from_offset(), metre));
-    if (part.shape() == figures::Part::SHAPE_BALL) {
-      AddBall(out, start, Metres(part.size(), metre), color, bone);
-    } else if (part.shape() == figures::Part::SHAPE_LIMB && to >= 0) {
-      const Vector3 end =
-          Vector3Add(rest[to].translation, Metres(part.to_offset(), metre));
-      const float flatten = part.flatten() > 0.0f ? part.flatten() : 1.0f;
-      AddLimb(out, start, end, part.start_radius() * metre,
-              part.end_radius() * metre, flatten, color, bone);
+  for (const Solid& solid : SolidsOf(model, parts, metre)) {
+    if (solid.ball) {
+      AddBall(out, solid.start, solid.size, solid.color, solid.bone);
+    } else {
+      AddLimb(out, solid.start, solid.end, solid.size.x, solid.size.y,
+              solid.flatten, solid.color, solid.bone);
     }
   }
   return out.Upload();
-}
-
-// How far a point is from a limb, a stick with round ends from a to b, its
-// radius going from ra to rb, flattened front to back.
-float LimbDistance(Vector3 p, Vector3 a, Vector3 b, float ra, float rb,
-                   float flatten) {
-  const Vector3 ab = Vector3Subtract(b, a);
-  const float h = std::clamp(
-      Vector3DotProduct(Vector3Subtract(p, a), ab) / Vector3DotProduct(ab, ab),
-      0.0f, 1.0f);
-  const Vector3 off = Vector3Subtract(p, Vector3Add(a, Vector3Scale(ab, h)));
-  const std::pair<Vector3, Vector3> across = Across(Vector3Normalize(ab));
-  const float u = Vector3DotProduct(off, across.first);
-  const float v = Vector3DotProduct(off, across.second) / flatten;
-  const float w = Vector3DotProduct(off, Vector3Normalize(ab));
-  return (std::sqrt(u * u + v * v + w * w) - Lerp(ra, rb, h)) *
-         std::min(flatten, 1.0f);
 }
 
 }  // namespace
@@ -276,58 +223,21 @@ Mesh GrowHair(const Model& model, const std::vector<figures::Part>& body,
     if (part.shape() == figures::Part::SHAPE_BALL && part.bone() == "Head" &&
         part.from().empty() && part.size().x() * metre > radius) {
       radius = part.size().x() * metre;
-      middle =
-          Vector3Add(rest[head].translation, Metres(part.from_offset(), metre));
+      const figures::Offset& off = part.from_offset();
+      middle = Vector3Add(rest[head].translation,
+                          {off.x() * metre, off.y() * metre, off.z() * metre});
     }
   }
   if (radius <= 0.0f) {
     return {};
   }
-  // The rest of the body, as a distance in the head's units, from its balls
-  // and limbs, placed once.
-  struct Solid {
-    bool ball;
-    Vector3 start;
-    Vector3 end;
-    Vector3 size;
-    float flatten;
-  };
-  std::vector<Solid> solids;
-  for (const figures::Part& part : body) {
-    const int bone = BoneNamed(model, part.bone());
-    const int from = part.from().empty() ? bone : BoneNamed(model, part.from());
-    if (bone < 0 || from < 0 || bone == head) {
-      continue;
-    }
-    const Vector3 start =
-        Vector3Add(rest[from].translation, Metres(part.from_offset(), metre));
-    if (part.shape() == figures::Part::SHAPE_BALL) {
-      solids.push_back({true, start, start, Metres(part.size(), metre), 1.0f});
-    } else if (const int to = BoneNamed(model, part.to()); to >= 0) {
-      const Vector3 end =
-          Vector3Add(rest[to].translation, Metres(part.to_offset(), metre));
-      solids.push_back(
-          {false,
-           start,
-           end,
-           {part.start_radius() * metre, part.end_radius() * metre, 0.0f},
-           part.flatten() > 0.0f ? part.flatten() : 1.0f});
-    }
-  }
+  std::vector<Solid> solids = SolidsOf(model, body, metre);
+  std::erase_if(solids, [&](const Solid& s) { return s.bone == head; });
   auto inside = [&](Vector3 p) {
     const Vector3 at = Vector3Add(middle, Vector3Scale(p, radius));
     float d = 1e9f;
     for (const Solid& solid : solids) {
-      if (solid.ball) {
-        const Vector3 q =
-            Vector3Divide(Vector3Subtract(at, solid.start), solid.size);
-        d = std::min(d,
-                     (Vector3Length(q) - 1.0f) *
-                         std::min({solid.size.x, solid.size.y, solid.size.z}));
-      } else {
-        d = std::min(d, LimbDistance(at, solid.start, solid.end, solid.size.x,
-                                     solid.size.y, solid.flatten));
-      }
+      d = std::min(d, Distance(solid, at));
     }
     return d / radius;
   };
