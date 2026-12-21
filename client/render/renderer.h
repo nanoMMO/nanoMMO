@@ -211,6 +211,9 @@ class Renderer {
   void DrawPosed(const Figure& figure) const;
   void DrawPets() const;
   void Scatter(const Figure& figure);
+  std::unique_ptr<Characters> LooksOf(const Content& content,
+                                      const std::string& body,
+                                      float height) const;
   /// How strong the sun's shadows are, from none, while they're off or the
   /// sun's down, to full, once the sun's high enough.
   float ShadowStrength(const Atmosphere& atmosphere) const;
@@ -289,6 +292,7 @@ class Renderer {
   /// The pets out, by Who their owners are.
   std::map<uint64_t, Pet> pets_;
   std::unique_ptr<Cloaks> cloaks_;
+  std::map<uint32_t, std::unique_ptr<Characters>> mount_looks_;
   std::unique_ptr<Fx> fx_;
   Reactions reactions_;
   Spiders spiders_;

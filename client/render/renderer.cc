@@ -346,6 +346,7 @@ void Renderer::Reload(const Content& content) {
   fx_ = std::make_unique<Fx>(content.skills, cube_shader_, content.items);
   monsters_.clear();
   pet_looks_.clear();
+  mount_looks_.clear();
   world_ = content.world;
   tower_look_ = content.campus.tower_look();
   Dress(content);
@@ -415,17 +416,26 @@ void Renderer::Dress(const Content& content) {
   // A pet is a monster's body too, at its own height, and it walks and runs
   // as fast as the players it follows.
   for (const auto& [id, item] : content.items.by_id) {
-    const auto body = content.monsters.bodies.find(item.look().pet().body());
-    if (!item.look().has_pet() || body == content.monsters.bodies.end()) {
-      continue;
+    const items::Pet& pet = item.look().pet();
+    if (auto looks = LooksOf(content, pet.body(), pet.height())) {
+      looks->MoveAt(kWalkSpeed, kRunSpeed);
+      pet_looks_[id] = std::move(looks);
     }
-    const auto rig = content.monsters.rigs.find(body->second.rig());
-    auto looks = std::make_unique<Characters>(
-        rig != content.monsters.rigs.end() ? rig->second : content.rig,
-        body->second, item.look().pet().height(), character_shader_);
-    looks->MoveAt(kWalkSpeed, kRunSpeed);
-    pet_looks_[id] = std::move(looks);
   }
+}
+
+std::unique_ptr<Characters> Renderer::LooksOf(const Content& content,
+                                              const std::string& body,
+                                              float height) const {
+  const auto found = content.monsters.bodies.find(body);
+  if (found == content.monsters.bodies.end()) {
+    return nullptr;
+  }
+  const auto rig = content.monsters.rigs.find(found->second.rig());
+  auto looks = std::make_unique<Characters>(
+      rig != content.monsters.rigs.end() ? rig->second : content.rig,
+      found->second, height, character_shader_);
+  return looks->size() > 0 ? std::move(looks) : nullptr;
 }
 
 // UnloadModel leaves the model's shader alone, as models can share one.
@@ -1084,6 +1094,9 @@ void Renderer::DrawPreview(uint32_t item, const Camera3D& camera) const {
   const auto pet = pet_looks_.find(item);
   if (pet != pet_looks_.end()) {
     pet->second->Draw(Figure{}, WHITE);
+  } else if (const auto mount = mount_looks_.find(item);
+             mount != mount_looks_.end()) {
+    mount->second->Draw(Figure{}, WHITE);
   } else {
     characters_->DrawItem(item);
   }

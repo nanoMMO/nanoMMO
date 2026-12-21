@@ -159,6 +159,8 @@ std::string_view SlotName(items::Slot slot) {
       return "pet";
     case items::SLOT_BACK:
       return "back";
+    case items::SLOT_MOUNT:
+      return "mount";
     default:
       return "nowhere";
   }

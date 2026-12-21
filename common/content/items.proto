@@ -15,6 +15,7 @@ enum Slot {
   SLOT_LEGS = 6;
   SLOT_PET = 7;
   SLOT_BACK = 8;
+  SLOT_MOUNT = 9;
 }
 
 // What an item can add to, while a player wears it.

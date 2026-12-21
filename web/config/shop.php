@@ -11,4 +11,5 @@ return [
     34 => ['name' => 'Traveler\'s Cloak', 'price' => 80],
     35 => ['name' => 'Banner Cloak', 'price' => 200],
     36 => ['name' => 'Night Cloak', 'price' => 400],
+    37 => ['name' => 'Chestnut Horse', 'price' => 600],
 ];
