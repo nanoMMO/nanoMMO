@@ -480,8 +480,13 @@ class Swarm {
           !absl::SimpleAtof(word.substr(comma + 1), &z)) {
         return;
       }
+      nanommo::protocol::Input come;
+      come.mutable_summon()->set_name(keeper_);
+      come.mutable_summon()->set_to(streamer_);
+      keeper->Act(come);
       nanommo::protocol::Input back;
-      *back.mutable_teleport() = keeper->place();
+      back.mutable_teleport()->set_x_cm(-7850);
+      back.mutable_teleport()->set_z_cm(-7350);
       input.mutable_teleport()->set_x_cm(static_cast<int32_t>(x * 100.0f));
       input.mutable_teleport()->set_z_cm(static_cast<int32_t>(z * 100.0f));
       input.mutable_summon()->set_name(streamer_);
