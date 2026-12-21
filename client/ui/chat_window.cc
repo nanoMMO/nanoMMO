@@ -828,7 +828,7 @@ void ChatWindow::NameMenu() {
 }
 
 bool InTab(const protocol::Chat& line, ChatTab tab, bool events) {
-  if (IsEvent(line)) {
+  if (IsEvent(line) && !line.refused()) {
     return events && (tab == ChatTab::kAll || tab == ChatTab::kServer);
   }
   switch (tab) {
@@ -940,7 +940,7 @@ std::size_t ChatWindow::Unread(const std::deque<protocol::Chat>& lines,
     if (seen && Same(line, *seen)) {
       break;
     }
-    if (events || !IsEvent(line)) {
+    if (events || line.refused() || !IsEvent(line)) {
       ++unread;
     }
   }

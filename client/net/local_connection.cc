@@ -204,7 +204,7 @@ void LocalConnection::Send(const protocol::Input& input) {
     }
   }
   if (!done.ok()) {
-    Notify(SentenceOf(done).message);
+    Notify(SentenceOf(done).message, protocol::CHANNEL_WORLD, true);
   }
   if (!input.say().empty()) {
     Say(world_.players().at(kYou).name, input.say());
@@ -224,26 +224,26 @@ void LocalConnection::Send(const protocol::Input& input) {
     mark->set_z(you.z.metres());
   }
   if (input.has_talk()) {
-    Notify(
+    Refuse(
         Tr("The stories come from a server's storyteller, and there's none "
            "offline."));
   }
   if (input.has_guild()) {
-    Notify(Tr("Guilds are kept by the servers, so there are none offline."));
+    Refuse(Tr("Guilds are kept by the servers, so there are none offline."));
   }
   if (input.has_trade()) {
-    Notify(
+    Refuse(
         Tr("A trade takes another player, and there's nobody else offline."));
   }
   if (input.has_duel()) {
-    Notify(Tr("A duel takes another player, and there's nobody else offline."));
+    Refuse(Tr("A duel takes another player, and there's nobody else offline."));
   }
   if (input.has_party()) {
-    Notify(
+    Refuse(
         Tr("A party takes another player, and there's nobody else offline."));
   }
   if (input.has_whisper()) {
-    Notify(
+    Refuse(
         Tr("A whisper takes another player, and there's nobody else "
            "offline."));
   }
@@ -261,7 +261,7 @@ void LocalConnection::Tick() {
   inputs_.Apply([this](uint32_t) { return &world_; });
   world_.Step(kTick);
   for (const Notice& notice : world_.TakeNotices()) {
-    Notify(notice.message, notice.channel);
+    Notify(notice.message, notice.channel, notice.refused);
   }
   const Player& you = world_.players().at(kYou);
   for (const Event& event : world_.TakeEvents()) {
@@ -276,7 +276,7 @@ void LocalConnection::Tick() {
     return gate.land == land_ && InGate(gate, you.x.metres(), you.z.metres());
   });
   if (in_gate && !in_gate_) {
-    Notify(
+    Refuse(
         Tr("The gates lead to the servers' other lands, and there are none "
            "offline."));
   }
@@ -348,11 +348,17 @@ void LocalConnection::Notify(const std::string& text,
 }
 
 void LocalConnection::Notify(const protocol::Message& message,
-                             protocol::Channel channel) {
+                             protocol::Channel channel, bool refused) {
   protocol::Chat line;
   *line.mutable_message() = message;
   line.set_channel(channel);
+  line.set_refused(refused);
   Add(std::move(line));
+}
+
+void LocalConnection::Refuse(const std::string& why) {
+  Say("", why);
+  chat_.back().set_refused(true);
 }
 
 void LocalConnection::Say(const std::string& name, const std::string& text,

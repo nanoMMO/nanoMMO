@@ -7,6 +7,17 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client of
 its own major and minor version, and turns any other away.
 
+## 0.118.62 (2026-12-21)
+
+What the servers refuse shows in the chat too, in red in its All and Server tabs, since a purchase
+that a full bag had stopped left a small line in the Events window and looked as if it had worked. A
+chat line carries a new field for this, which older clients leave unread.
+
+- A refusal answers what the player asked for, such as buying, picking up, crafting, trading,
+  teleporting or talking too fast. Loot, and what a full bag leaves behind after a kill, stay in the
+  Events window.
+- Buy is grey with a full bag, as it was with too little gold, and its tooltip gives the reason.
+
 ## 0.118.61 (2026-12-21)
 
 The code has about a third of the comments it had. One takes a line, or two where the reason needs

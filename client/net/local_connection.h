@@ -54,7 +54,9 @@ class LocalConnection final : public Link {
   void Notify(const std::string& text,
               protocol::Channel channel = protocol::CHANNEL_WORLD);
   void Notify(const protocol::Message& message,
-              protocol::Channel channel = protocol::CHANNEL_WORLD);
+              protocol::Channel channel = protocol::CHANNEL_WORLD,
+              bool refused = false);
+  void Refuse(const std::string& why);
   void Say(const std::string& name, const std::string& text,
            protocol::Channel channel = protocol::CHANNEL_WORLD);
   void Add(protocol::Chat line);

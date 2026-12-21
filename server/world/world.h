@@ -228,6 +228,7 @@ struct Notice {
   protocol::Message message;
   /// CHANNEL_LAND for what everyone in the land hears.
   protocol::Channel channel = protocol::CHANNEL_WORLD;
+  bool refused = false;
 };
 
 Part Of(const Npc& npc);
@@ -593,6 +594,7 @@ class World {
                 const std::function<Sentence(Part boss)>& news);
   void Tell(uint32_t player, Sentence said,
             protocol::Channel channel = protocol::CHANNEL_WORLD);
+  void Refuse(uint32_t player, Sentence why);
   void Hit(Monster& monster);
   /// Armor takes some of the blow, down to one.
   void Hit(uint32_t id, Player& player, const Monster& monster, int blow);

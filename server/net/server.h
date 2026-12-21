@@ -196,10 +196,13 @@ class Server {
   void RefreshGuild(uint32_t guild);
   /// Says "try again" for MySQL's errors, and the refusal's words for others.
   void Refuse(uint32_t id, const absl::Status& why);
+  void Refuse(uint32_t id, const Sentence& why,
+              protocol::Channel channel = protocol::CHANNEL_WORLD);
   void Notify(uint32_t id, const Sentence& said,
               protocol::Channel channel = protocol::CHANNEL_WORLD);
   void Notify(uint32_t id, const protocol::Message& message,
-              protocol::Channel channel = protocol::CHANNEL_WORLD);
+              protocol::Channel channel = protocol::CHANNEL_WORLD,
+              bool refused = false);
   void Receive();
   /// One input per player a tick, before the world steps.
   void ApplyInputs();

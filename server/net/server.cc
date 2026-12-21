@@ -347,7 +347,7 @@ void Server::Accept() {
           if (input.has_design()) {
             if (const absl::Status designed = land->Design(*id, input.design());
                 !designed.ok()) {
-              Notify(*id, SentenceOf(designed));
+              Refuse(*id, SentenceOf(designed));
             }
           }
           if (input.has_take()) {
@@ -619,7 +619,7 @@ void Server::Say(uint32_t id, const std::string& text, const items::Stack& link,
   }
   if (!limits_.at(id).chat.Take(std::chrono::steady_clock::now())) {
     metrics_.AddChatLine("refused");
-    Notify(id, Msg("You're talking too fast, so nobody heard that."));
+    Refuse(id, Msg("You're talking too fast, so nobody heard that."));
     return;
   }
   const std::optional<std::string> clean = CleanChat(text);
@@ -654,7 +654,7 @@ void Server::Whisper(uint32_t id, const protocol::Whisper& whisper,
   }
   if (!limits_.at(id).chat.Take(std::chrono::steady_clock::now())) {
     metrics_.AddChatLine("refused");
-    Notify(id, Msg("You're talking too fast, so nobody heard that."));
+    Refuse(id, Msg("You're talking too fast, so nobody heard that."));
     return;
   }
   const std::optional<std::string> clean = CleanChat(whisper.text());
@@ -670,7 +670,7 @@ void Server::Whisper(uint32_t id, const protocol::Whisper& whisper,
                              : absl::NotFoundError("no chat log");
     if (!named.ok()) {
       metrics_.AddChatLine("refused");
-      Notify(id, Msg("Nobody of that name is playing in $0 now.", Name(name_)),
+      Refuse(id, Msg("Nobody of that name is playing in $0 now.", Name(name_)),
              protocol::CHANNEL_WHISPER);
       return;
     }
@@ -688,7 +688,7 @@ void Server::Whisper(uint32_t id, const protocol::Whisper& whisper,
     if (const absl::Status waits = chat_log_->Wait(name_, *named, line);
         !waits.ok()) {
       std::cerr << "couldn't keep a whisper: " << waits << "\n";
-      Notify(id, Msg("That didn't work. Try again."));
+      Refuse(id, Msg("That didn't work. Try again."));
       return;
     }
     metrics_.AddChatLine("whispered");
@@ -733,7 +733,7 @@ void Server::SayNearby(uint32_t id, const std::string& text,
   }
   if (!limits_.at(id).chat.Take(std::chrono::steady_clock::now())) {
     metrics_.AddChatLine("refused");
-    Notify(id, Msg("You're talking too fast, so nobody heard that."));
+    Refuse(id, Msg("You're talking too fast, so nobody heard that."));
     return;
   }
   const std::optional<std::string> clean = CleanChat(text);
@@ -768,12 +768,12 @@ void Server::Mark(uint32_t id, protocol::Chat& line) {
 
 void Server::Emote(uint32_t id, uint32_t emote) {
   if (!limits_.at(id).chat.Take(std::chrono::steady_clock::now())) {
-    Notify(id, Msg("You're doing that too fast."));
+    Refuse(id, Msg("You're doing that too fast."));
     return;
   }
   const absl::StatusOr<Sentence> struck = WorldOf(id)->Emote(id, emote);
   if (!struck.ok()) {
-    Notify(id, SentenceOf(struck.status()));
+    Refuse(id, SentenceOf(struck.status()));
     return;
   }
   protocol::World told;
@@ -789,12 +789,12 @@ void Server::Roll(uint32_t id, uint32_t most) {
     return;
   }
   if (!limits_.at(id).chat.Take(std::chrono::steady_clock::now())) {
-    Notify(id, Msg("You're doing that too fast."));
+    Refuse(id, Msg("You're doing that too fast."));
     return;
   }
   const absl::StatusOr<Sentence> rolled = WorldOf(id)->Roll(id, most);
   if (!rolled.ok()) {
-    Notify(id, SentenceOf(rolled.status()));
+    Refuse(id, SentenceOf(rolled.status()));
     return;
   }
   metrics_.AddChatLine("rolled");
@@ -836,7 +836,7 @@ std::optional<items::Stack> Server::Linked(uint32_t id,
       }
     }
   }
-  Notify(id, Msg("You don't have that item, so nobody heard that."));
+  Refuse(id, Msg("You don't have that item, so nobody heard that."));
   return std::nullopt;
 }
 
@@ -852,7 +852,7 @@ void Server::Talk(uint32_t id, const protocol::Talk& talk) {
   const Npc& npc = found->second;
   if (std::hypot(npc.x - player.x, npc.z - player.z) > World::kTalkReach) {
     metrics_.AddStory("refused");
-    Notify(id, Msg("You're too far away to talk to the $0.", Of(npc)));
+    Refuse(id, Msg("You're too far away to talk to the $0.", Of(npc)));
     return;
   }
   const std::optional<std::string> words = CleanChat(talk.words());
@@ -866,7 +866,7 @@ void Server::Talk(uint32_t id, const protocol::Talk& talk) {
   if (!limits_.at(id).story.Take(asked)) {
     metrics_.AddStory("refused");
     // Translators: $0 is an NPC who tells stories.
-    Notify(id, Msg("The $0 needs a moment before the next story.", Of(npc)));
+    Refuse(id, Msg("The $0 needs a moment before the next story.", Of(npc)));
     return;
   }
   std::cout << player.name << " asked the " << npc.name
@@ -909,7 +909,7 @@ void Server::Learn(uint32_t id, const protocol::Learn& learn) {
   World& land = *WorldOf(id);
   const absl::Status learned = land.Learn(id, learn.npc(), learn.skill());
   if (!learned.ok()) {
-    Notify(id, SentenceOf(learned));
+    Refuse(id, SentenceOf(learned));
     return;
   }
   std::cout << land.players().at(id).name << " learned skill " << learn.skill()
@@ -920,7 +920,7 @@ void Server::Buy(uint32_t id, const protocol::Buy& buy) {
   World& land = *WorldOf(id);
   const absl::Status bought = land.Buy(id, buy.npc(), buy.item());
   if (!bought.ok()) {
-    Notify(id, SentenceOf(bought));
+    Refuse(id, SentenceOf(bought));
     return;
   }
   std::cout << land.players().at(id).name << " bought item " << buy.item()
@@ -931,7 +931,7 @@ void Server::TakeQuest(uint32_t id, const protocol::Quest& quest) {
   World& land = *WorldOf(id);
   const absl::Status taken = land.TakeQuest(id, quest.npc(), quest.quest());
   if (!taken.ok()) {
-    Notify(id, SentenceOf(taken));
+    Refuse(id, SentenceOf(taken));
     return;
   }
   std::cout << land.players().at(id).name << " took quest " << quest.quest()
@@ -942,7 +942,7 @@ void Server::TurnIn(uint32_t id, const protocol::Quest& quest) {
   World& land = *WorldOf(id);
   const absl::Status turned = land.TurnIn(id, quest.npc(), quest.quest());
   if (!turned.ok()) {
-    Notify(id, SentenceOf(turned));
+    Refuse(id, SentenceOf(turned));
     return;
   }
   std::cout << land.players().at(id).name << " turned in quest "
@@ -953,7 +953,7 @@ void Server::GiveUp(uint32_t id, uint32_t quest) {
   World& land = *WorldOf(id);
   const absl::Status given_up = land.GiveUp(id, quest);
   if (!given_up.ok()) {
-    Notify(id, SentenceOf(given_up));
+    Refuse(id, SentenceOf(given_up));
     return;
   }
   std::cout << land.players().at(id).name << " gave up quest " << quest
@@ -972,7 +972,7 @@ void Server::Teleport(uint32_t id, const protocol::Position& to) {
   World& land = *WorldOf(id);
   const absl::Status moved = land.Teleport(id, FromProtocol(to));
   if (!moved.ok()) {
-    Notify(id, SentenceOf(moved));
+    Refuse(id, SentenceOf(moved));
   }
 }
 
@@ -983,11 +983,11 @@ void Server::Summon(uint32_t id, const protocol::Summon& summon) {
   const uint32_t summoned = PlayerNamed(summon.name());
   const uint32_t to = summon.to().empty() ? id : PlayerNamed(summon.to());
   if (summoned == 0 || to == 0) {
-    Notify(id, Msg("Nobody of that name is playing in $0 now.", Name(name_)));
+    Refuse(id, Msg("Nobody of that name is playing in $0 now.", Name(name_)));
     return;
   }
   if (const absl::Status moved = copies_.Summon(summoned, to); !moved.ok()) {
-    Notify(id, SentenceOf(moved));
+    Refuse(id, SentenceOf(moved));
     return;
   }
   const std::string& summoned_name =
@@ -1005,13 +1005,13 @@ void Server::SideWith(uint32_t id, const protocol::Side& side) {
   const uint32_t sided = PlayerNamed(side.name());
   const uint32_t with = PlayerNamed(side.with());
   if (sided == 0 || with == 0) {
-    Notify(id, Msg("Nobody of that name is playing in $0 now.", Name(name_)));
+    Refuse(id, Msg("Nobody of that name is playing in $0 now.", Name(name_)));
     return;
   }
   const Player& them = WorldOf(with)->players().at(with);
   const auto faction = copies_.content().factions.find(them.faction);
   if (faction == copies_.content().factions.end()) {
-    Notify(id, Msg("$0 isn't sworn to a faction.", Name(them.name)));
+    Refuse(id, Msg("$0 isn't sworn to a faction.", Name(them.name)));
     return;
   }
   World& land = *WorldOf(sided);
@@ -1053,7 +1053,7 @@ void Server::CallBattle(uint32_t id, uint32_t minutes,
   const int64_t fights = waits > 0 ? now + int64_t{waits} * 60 : 0;
   const int64_t closes = now + int64_t{waits + minutes} * 60;
   if (caller_ == nullptr || !caller_->Call(name_, closes, fights).ok()) {
-    Notify(id, Msg("That didn't work. Try again."));
+    Refuse(id, Msg("That didn't work. Try again."));
     return;
   }
   if (waits == 0) {
@@ -1092,7 +1092,7 @@ void Server::GiveItem(uint32_t id, const protocol::Give& give) {
   World& land = *WorldOf(id);
   const absl::Status given = land.GiveItem(id, give.item(), give.count());
   if (!given.ok()) {
-    Notify(id, SentenceOf(given));
+    Refuse(id, SentenceOf(given));
     return;
   }
   std::cout << land.players().at(id).name << " gave themself "
@@ -1107,7 +1107,7 @@ void Server::GiveGold(uint32_t id, uint32_t gold) {
   World& land = *WorldOf(id);
   const absl::Status given = land.GiveGold(id, gold);
   if (!given.ok()) {
-    Notify(id, SentenceOf(given));
+    Refuse(id, SentenceOf(given));
     return;
   }
   std::cout << land.players().at(id).name << " gave themself " << gold
@@ -1121,7 +1121,7 @@ void Server::Teach(uint32_t id, const std::string& skill) {
   World& land = *WorldOf(id);
   const absl::Status taught = land.Teach(id, skill);
   if (!taught.ok()) {
-    Notify(id, SentenceOf(taught));
+    Refuse(id, SentenceOf(taught));
     return;
   }
   std::cout << land.players().at(id).name << " taught themself skill " << skill
@@ -1145,7 +1145,7 @@ void Server::KickOut(uint32_t id, const std::string& name) {
   }
   const uint32_t kicked = PlayerNamed(name);
   if (kicked == 0) {
-    Notify(id, Msg("Nobody of that name is playing in $0 now.", Name(name_)));
+    Refuse(id, Msg("Nobody of that name is playing in $0 now.", Name(name_)));
     return;
   }
   const std::string& kicked_name = WorldOf(kicked)->players().at(kicked).name;
@@ -1162,7 +1162,7 @@ void Server::Mute(uint32_t id, const protocol::Mute& mute) {
   }
   const uint32_t muted = PlayerNamed(mute.name());
   if (muted == 0) {
-    Notify(id, Msg("Nobody of that name is playing in $0 now.", Name(name_)));
+    Refuse(id, Msg("Nobody of that name is playing in $0 now.", Name(name_)));
     return;
   }
   const uint32_t minutes = std::clamp<uint32_t>(mute.minutes(), 1, 24 * 60);
@@ -1185,7 +1185,7 @@ bool Server::Muted(uint32_t id) {
   const auto minutes =
       std::chrono::ceil<std::chrono::minutes>(mute->second - now).count();
   metrics_.AddChatLine("refused");
-  Notify(id, MsgN("You're muted for $0 more minute.",
+  Refuse(id, MsgN("You're muted for $0 more minute.",
                   "You're muted for $0 more minutes.", minutes, minutes));
   return true;
 }
@@ -1210,12 +1210,12 @@ void Server::Ban(uint32_t id, const std::string& name, bool banned) {
 
 void Server::Report(uint32_t id, const protocol::Report& report) {
   if (!limits_.at(id).report.Take(std::chrono::steady_clock::now())) {
-    Notify(id, Msg("You're doing that too fast."));
+    Refuse(id, Msg("You're doing that too fast."));
     return;
   }
   const std::optional<std::string> reason = CleanChat(report.reason());
   if (!reason) {
-    Notify(id, Msg("A report needs a name, then what they did."));
+    Refuse(id, Msg("A report needs a name, then what they did."));
     return;
   }
   if (const absl::Status kept =
@@ -1234,7 +1234,7 @@ void Server::Enlist(uint32_t id, uint32_t npc) {
   World& land = *WorldOf(id);
   const absl::Status sworn = land.Enlist(id, npc);
   if (!sworn.ok()) {
-    Notify(id, SentenceOf(sworn));
+    Refuse(id, SentenceOf(sworn));
     return;
   }
   const Player& player = land.players().at(id);
@@ -1244,26 +1244,26 @@ void Server::Enlist(uint32_t id, uint32_t npc) {
 void Server::March(uint32_t id, uint32_t npc) {
   World& land = *WorldOf(id);
   if (const absl::Status may = land.MayMarch(id, npc); !may.ok()) {
-    Notify(id, SentenceOf(may));
+    Refuse(id, SentenceOf(may));
     return;
   }
   const std::optional<CampusListing> campus = campus_;
   const int64_t now = UnixMs() / 1000;
   if (!campus || campus->closes <= now) {
-    Notify(id, Msg("Campus Martius is closed."));
+    Refuse(id, Msg("Campus Martius is closed."));
     return;
   }
   if (campus->fights != 0 && campus->fights <= now) {
-    Notify(id, Msg("The fight in Campus Martius has started, so the heralds "
+    Refuse(id, Msg("The fight in Campus Martius has started, so the heralds "
                    "send nobody until it opens again."));
     return;
   }
   if (campus->fights != 0 && campus->fights - now <= kLastMinute) {
-    Notify(id, Msg("The lobbies of Campus Martius close in under a minute."));
+    Refuse(id, Msg("The lobbies of Campus Martius close in under a minute."));
     return;
   }
   if (campus->closes - now <= kLastMinute) {
-    Notify(id, Msg("Campus Martius closes in under a minute."));
+    Refuse(id, Msg("Campus Martius closes in under a minute."));
     return;
   }
   // The other side of a trade or a duel hears they've gone.
@@ -1337,12 +1337,12 @@ void Server::Item(uint32_t id, const protocol::ItemAction& action) {
     return;
   }
   if (!limits_.at(id).item.Take(std::chrono::steady_clock::now())) {
-    Notify(id, Msg("You're moving things too fast."));
+    Refuse(id, Msg("You're moving things too fast."));
     return;
   }
   const absl::Status done = DoItem(*WorldOf(id), id, action);
   if (!done.ok()) {
-    Notify(id, SentenceOf(done));
+    Refuse(id, SentenceOf(done));
   }
 }
 
@@ -1351,7 +1351,7 @@ void Server::Trade(uint32_t id, const protocol::TradeAction& action) {
     return;
   }
   if (!limits_.at(id).item.Take(std::chrono::steady_clock::now())) {
-    Notify(id, Msg("You're moving things too fast."));
+    Refuse(id, Msg("You're moving things too fast."));
     return;
   }
   World& land = *WorldOf(id);
@@ -1408,7 +1408,7 @@ void Server::Trade(uint32_t id, const protocol::TradeAction& action) {
       return;
   }
   if (!done.ok()) {
-    Notify(id, SentenceOf(done));
+    Refuse(id, SentenceOf(done));
   }
 }
 
@@ -1417,7 +1417,7 @@ void Server::Duel(uint32_t id, const protocol::DuelAction& action) {
     return;
   }
   if (!limits_.at(id).duel.Take(std::chrono::steady_clock::now())) {
-    Notify(id, Msg("You're asking for duels too fast."));
+    Refuse(id, Msg("You're asking for duels too fast."));
     return;
   }
   World& land = *WorldOf(id);
@@ -1439,7 +1439,7 @@ void Server::Duel(uint32_t id, const protocol::DuelAction& action) {
       return;
   }
   if (!done.ok()) {
-    Notify(id, SentenceOf(done));
+    Refuse(id, SentenceOf(done));
   }
 }
 
@@ -1448,12 +1448,12 @@ void Server::Craft(uint32_t id, const protocol::CraftAction& action) {
     return;
   }
   if (!limits_.at(id).craft.Take(std::chrono::steady_clock::now())) {
-    Notify(id, Msg("You're crafting too fast."));
+    Refuse(id, Msg("You're crafting too fast."));
     return;
   }
   const absl::Status done = DoCraft(*WorldOf(id), id, action);
   if (!done.ok()) {
-    Notify(id, SentenceOf(done));
+    Refuse(id, SentenceOf(done));
   }
 }
 
@@ -1462,12 +1462,12 @@ void Server::Fish(uint32_t id, const protocol::FishAction& action) {
     return;
   }
   if (!limits_.at(id).craft.Take(std::chrono::steady_clock::now())) {
-    Notify(id, Msg("You're fishing too fast."));
+    Refuse(id, Msg("You're fishing too fast."));
     return;
   }
   const absl::Status done = DoFish(*WorldOf(id), id, action);
   if (!done.ok()) {
-    Notify(id, SentenceOf(done));
+    Refuse(id, SentenceOf(done));
   }
 }
 
@@ -1482,7 +1482,7 @@ void Server::Guild(uint32_t id, const protocol::GuildAction& action,
     return;
   }
   if (!limits_.at(id).guild.Take(std::chrono::steady_clock::now())) {
-    Notify(id, Msg("You're doing that too fast."));
+    Refuse(id, Msg("You're doing that too fast."));
     return;
   }
   switch (action.action_case()) {
@@ -1540,12 +1540,12 @@ void Server::Found(uint32_t id, const std::string& name) {
 void Server::Ask(uint32_t id, const std::string& name) {
   const uint32_t asked = PlayerNamed(name);
   if (asked == 0) {
-    Notify(id, Msg("Nobody of that name is playing in $0 now.", Name(name_)));
+    Refuse(id, Msg("Nobody of that name is playing in $0 now.", Name(name_)));
     return;
   }
   const std::string& asked_name = WorldOf(asked)->players().at(asked).name;
   if (members_.contains(asked)) {
-    Notify(id, Msg("$0 is in a guild already.", Name(asked_name)));
+    Refuse(id, Msg("$0 is in a guild already.", Name(asked_name)));
     return;
   }
   const absl::StatusOr<Membership> guild = guilds_.Invite(id, asked);
@@ -1761,7 +1761,7 @@ void Server::Deliver(const Delivery& delivery) {
   }
   const bool waits = absl::IsResourceExhausted(handed);
   if (!waits || waiting_.insert(delivery.id).second) {
-    Notify(id, SentenceOf(handed));
+    Refuse(id, SentenceOf(handed));
   }
   deliveries_->Return(delivery.id, !waits);
 }
@@ -1927,7 +1927,7 @@ void Server::GuildSay(uint32_t id, const std::string& text,
                       const items::Stack& link, bool mark) {
   const auto member = members_.find(id);
   if (member == members_.end()) {
-    Notify(id, Msg("You're in no guild."));
+    Refuse(id, Msg("You're in no guild."));
     return;
   }
   if (Muted(id)) {
@@ -1935,7 +1935,7 @@ void Server::GuildSay(uint32_t id, const std::string& text,
   }
   if (!limits_.at(id).chat.Take(std::chrono::steady_clock::now())) {
     metrics_.AddChatLine("refused");
-    Notify(id, Msg("You're talking too fast, so nobody heard that."));
+    Refuse(id, Msg("You're talking too fast, so nobody heard that."));
     return;
   }
   const std::optional<std::string> clean = CleanChat(text);
@@ -2068,10 +2068,15 @@ void Server::Refuse(uint32_t id, const absl::Status& why) {
   if (absl::IsUnavailable(why) || absl::IsInternal(why) ||
       absl::IsAborted(why)) {
     std::cerr << "an action of player " << id << " failed: " << why << "\n";
-    Notify(id, Msg("That didn't work. Try again."));
+    Refuse(id, Msg("That didn't work. Try again."));
     return;
   }
-  Notify(id, SentenceOf(why));
+  Refuse(id, SentenceOf(why));
+}
+
+void Server::Refuse(uint32_t id, const Sentence& why,
+                    protocol::Channel channel) {
+  Notify(id, why.message, channel, true);
 }
 
 void Server::Notify(uint32_t id, const Sentence& said,
@@ -2080,11 +2085,12 @@ void Server::Notify(uint32_t id, const Sentence& said,
 }
 
 void Server::Notify(uint32_t id, const protocol::Message& message,
-                    protocol::Channel channel) {
+                    protocol::Channel channel, bool refused) {
   protocol::World notice;
   protocol::Chat* line = notice.add_chat();
   *line->mutable_message() = message;
   line->set_channel(channel);
+  line->set_refused(refused);
   sessions_.at(id)->Send(Frame(notice));
 }
 
@@ -2159,7 +2165,7 @@ void Server::Tick() {
   }
   for (const Notice& notice : copies_.TakeNotices()) {
     if (sessions_.contains(notice.player)) {
-      Notify(notice.player, notice.message, notice.channel);
+      Notify(notice.player, notice.message, notice.channel, notice.refused);
     }
   }
   std::vector<WarKill> kills = copies_.TakeWarKills();
@@ -2770,7 +2776,7 @@ void Server::SendDuels() {
 
 void Server::ActInParty(uint32_t id, const protocol::PartyAction& action) {
   if (!limits_.at(id).duel.Take(std::chrono::steady_clock::now())) {
-    Notify(id, Msg("You're doing that too fast."));
+    Refuse(id, Msg("You're doing that too fast."));
     return;
   }
   switch (action.action_case()) {
@@ -2802,7 +2808,7 @@ void Server::ActInParty(uint32_t id, const protocol::PartyAction& action) {
       break;
     case protocol::PartyAction::kLeave:
       if (parties_.Of(id) == 0) {
-        Notify(id, Msg("You're in no party."));
+        Refuse(id, Msg("You're in no party."));
         break;
       }
       LeaveParty(id);
@@ -2816,12 +2822,12 @@ void Server::ActInParty(uint32_t id, const protocol::PartyAction& action) {
 void Server::InviteToParty(uint32_t id, const std::string& name) {
   const uint32_t asked = PlayerNamed(name);
   if (asked == 0) {
-    Notify(id, Msg("Nobody of that name is playing in $0 now.", Name(name_)));
+    Refuse(id, Msg("Nobody of that name is playing in $0 now.", Name(name_)));
     return;
   }
   const std::string& asked_name = WorldOf(asked)->players().at(asked).name;
   if (asked != id && parties_.Of(asked) != 0) {
-    Notify(id, Msg("$0 is in a party already.", Name(asked_name)));
+    Refuse(id, Msg("$0 is in a party already.", Name(asked_name)));
     return;
   }
   if (const absl::Status invited =

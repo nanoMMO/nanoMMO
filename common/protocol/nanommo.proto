@@ -367,6 +367,7 @@ message Chat {
   int64 at = 9;
   // Said before the player logged in.
   bool earlier = 10;
+  bool refused = 11;
 }
 
 // The land's place in the world's list, with meters from its middle.
