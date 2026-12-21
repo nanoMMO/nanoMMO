@@ -62,6 +62,7 @@ void CharacterScreen::Render(const Renderer& renderer) {
   idle.to = protocol::MOTION_IDLE;
   idle.to_time = static_cast<float>(GetTime());
   idle.blend = 1.0f;
+  idle.riding = false;
   preview_.RenderPreview(renderer, idle, kPreviewCamera);
 }
 

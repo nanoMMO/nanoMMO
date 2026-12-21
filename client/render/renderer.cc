@@ -671,9 +671,11 @@ void Renderer::Animate(float seconds) {
     Heel(pet.figure, figure, seconds);
     // On the ground, as its owner is, or on the floor they stand on.
     pet.figure.position.y = figure.position.y;
-    if (terrain_ && figure.position.y <=
-                        terrain_->Height(figure.position.x, figure.position.z) +
-                            kOnTheGround) {
+    if (terrain_ &&
+        (figure.riding ||
+         figure.position.y <=
+             terrain_->Height(figure.position.x, figure.position.z) +
+                 kOnTheGround)) {
       pet.figure.position.y =
           terrain_->Height(pet.figure.position.x, pet.figure.position.z);
     }
