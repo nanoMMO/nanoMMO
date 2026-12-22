@@ -20,6 +20,10 @@ out vec3 local;
 out vec3 extent;
 out vec3 corner;
 out vec2 still;
+out vec3 rounded;
+out vec4 massed;
+
+#include "round.glsl"
 
 void main() {
   mat4 skin = boneMatrices[int(vertexBoneIndices.x)] * vertexBoneWeights.x
@@ -27,6 +31,8 @@ void main() {
             + boneMatrices[int(vertexBoneIndices.z)] * vertexBoneWeights.z
             + boneMatrices[int(vertexBoneIndices.w)] * vertexBoneWeights.w;
   normal = mat3(matNormal) * mat3(skin) * vertexNormal;
+  rounded = mat3(matNormal) * mat3(skin) * Rounded(vertexNormal);
+  massed = Massed(vertexColor.rgb);
   color = vertexColor;
   local = vec3(0.0);
   extent = vec3(0.0);

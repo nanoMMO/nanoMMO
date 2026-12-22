@@ -44,14 +44,17 @@ class Builder {
     Vector3 face = FaceNormal(a, b, c);
     if (Vector3DotProduct(face, Vector3Add(Vector3Add(na, nb), nc)) < 0.0f) {
       std::swap(b, c);
+      std::swap(nb, nc);
       face = Vector3Negate(face);
     }
-    for (const Vector3& corner : {a, b, c}) {
+    for (const auto& [corner, round] :
+         {std::pair{a, na}, std::pair{b, nb}, std::pair{c, nc}}) {
       positions_.insert(positions_.end(), {corner.x, corner.y, corner.z});
       normals_.insert(normals_.end(), {face.x, face.y, face.z});
       colors_.insert(colors_.end(), {color.r, color.g, color.b, color.a});
       bones_.insert(bones_.end(), {static_cast<unsigned char>(bone), 0, 0, 0});
       weights_.insert(weights_.end(), {1.0f, 0.0f, 0.0f, 0.0f});
+      Round(corner, round, color);
     }
   }
 
@@ -62,6 +65,16 @@ class Builder {
     colors_.insert(colors_.end(), {color.r, color.g, color.b, color.a});
     bones_.insert(bones_.end(), bones.begin(), bones.end());
     weights_.insert(weights_.end(), weights.begin(), weights.end());
+    Round(at, normal, color);
+  }
+
+  // From here on a corner's rounded normal leans this far, from 0 to 1, to the
+  // way out of a ball about `middle`, and it's one color among its neighbors
+  // and takes a band of light, as hair does.
+  void Bend(Vector3 middle, float share, Color mass) {
+    middle_ = middle;
+    bent_ = share;
+    mass_ = mass;
   }
 
   void Rebase(Vector3 origin, float scale) {
@@ -83,16 +96,33 @@ class Builder {
       mesh.boneIndices = Copy(bones_);
       mesh.boneWeights = Copy(weights_);
     }
+    mesh.texcoords2 = Copy(rounded_);
     UploadMesh(&mesh, false);
     return mesh;
   }
 
  private:
+  // The shape's own normal there, which lights its faces as one round shape
+  // under the looks of style.h.
+  void Round(Vector3 at, Vector3 normal, Color color) {
+    const Vector3 out = Vector3Normalize(Vector3Subtract(at, middle_));
+    const Vector3 round =
+        bent_ > 0.0f ? Vector3Normalize(Vector3Lerp(normal, out, bent_))
+                     : normal;
+    rounded_.resize(rounded_.size() + 2);
+    PackRounded(round, bent_ > 0.0f ? mass_ : color, bent_ > 0.0f,
+                &rounded_[rounded_.size() - 2]);
+  }
+
   std::vector<float> positions_;
   std::vector<float> normals_;
   std::vector<unsigned char> colors_;
   std::vector<unsigned char> bones_;
   std::vector<float> weights_;
+  std::vector<float> rounded_;
+  Vector3 middle_{};
+  float bent_ = 0.0f;
+  Color mass_ = WHITE;
 };
 
 // The lean goes from none at a pole to a quarter turn round the side.
@@ -272,6 +302,13 @@ Mesh GrowHair(const Model& model, const std::vector<figures::Part>& body,
   }
   const Grown& grown = found->second;
   Builder out;
+  float shades = 0.0f;
+  for (const float shade : grown.shades) {
+    shades += shade;
+  }
+  const auto mean = static_cast<unsigned char>(std::lround(
+      255.0f * shades / std::max<float>(grown.shades.size(), 1.0f)));
+  out.Bend(middle, 0.55f, {mean, mean, mean, 255});
   for (size_t i = 0; i < grown.triangles.size(); ++i) {
     const auto& [a, b, c] = grown.triangles[i];
     auto place = [&](int corner) {

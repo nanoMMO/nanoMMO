@@ -481,11 +481,50 @@ void AddWildFir(std::vector<Face>& faces, const world::Fir& fir,
 
 void AddFaces(Triangles& triangles, const std::vector<Face>& faces,
               const Matrix& transform, Color tint) {
+  // The leaves together are one crown, a third of the way up which its
+  // middle is, in the mean of their colors.
+  Vector3 sum{};
+  Vector3 paint{};
+  float lowest = 1e9f;
+  float highest = -1e9f;
+  int leaves = 0;
   for (const Face& face : faces) {
-    triangles.Add(Vector3Transform(face.a, transform),
-                  Vector3Transform(face.b, transform),
-                  Vector3Transform(face.c, transform),
-                  ColorTint(face.color, tint));
+    if (face.color.a != kLeafy) {
+      continue;
+    }
+    for (const Vector3& corner : {face.a, face.b, face.c}) {
+      const Vector3 at = Vector3Transform(corner, transform);
+      sum = Vector3Add(sum, at);
+      lowest = std::min(lowest, at.y);
+      highest = std::max(highest, at.y);
+    }
+    const Color color = ColorTint(face.color, tint);
+    paint = Vector3Add(
+        paint, {static_cast<float>(color.r), static_cast<float>(color.g),
+                static_cast<float>(color.b)});
+    ++leaves;
+  }
+  Triangles::Ball crown;
+  if (leaves > 0) {
+    const float corners = 3.0f * static_cast<float>(leaves);
+    crown.middle = {sum.x / corners, std::lerp(lowest, highest, 0.33f),
+                    sum.z / corners};
+    const auto mean = [&](float channel) {
+      return static_cast<unsigned char>(
+          std::lround(channel / static_cast<float>(leaves)));
+    };
+    crown.color = {mean(paint.x), mean(paint.y), mean(paint.z), kLeafy};
+  }
+  for (const Face& face : faces) {
+    const Vector3 a = Vector3Transform(face.a, transform);
+    const Vector3 b = Vector3Transform(face.b, transform);
+    const Vector3 c = Vector3Transform(face.c, transform);
+    const Color color = ColorTint(face.color, tint);
+    if (face.color.a == kLeafy) {
+      triangles.Add(a, b, c, color, crown);
+    } else {
+      triangles.Add(a, b, c, color);
+    }
   }
 }
 

@@ -1,0 +1,147 @@
+#include "client/render/triangles.h"
+
+#include <array>
+#include <cmath>
+#include <memory>
+
+#include <raylib.h>
+#include <raymath.h>
+#include "absl/status/statusor.h"
+#include "gtest/gtest.h"
+
+#include "client/platform/window.h"
+
+namespace {
+
+Vector3 Unpacked(const float* packed) {
+  const float code = std::abs(packed[0]);
+  const float x = (std::floor(code / 4096.0f) - 1.0f) / 2047.0f - 1.0f;
+  const float y = (std::fmod(code, 4096.0f) - 1.0f) / 2047.0f - 1.0f;
+  Vector3 normal{x, y, 1.0f - std::abs(x) - std::abs(y)};
+  if (normal.z < 0.0f) {
+    normal.x = (1.0f - std::abs(y)) * (x >= 0.0f ? 1.0f : -1.0f);
+    normal.y = (1.0f - std::abs(x)) * (y >= 0.0f ? 1.0f : -1.0f);
+  }
+  return Vector3Normalize(normal);
+}
+
+Color Painted(const float* packed) {
+  const int code = static_cast<int>(packed[1]);
+  return {static_cast<unsigned char>(code >> 16),
+          static_cast<unsigned char>(code >> 8 & 0xFF),
+          static_cast<unsigned char>(code & 0xFF), 255};
+}
+
+class Rounded : public testing::Test {
+ protected:
+  Rounded()
+      : window_(nanommo::Window::Create(
+            "test", 32, 32, nanommo::Window::Visibility::kHidden)) {}
+
+  absl::StatusOr<std::unique_ptr<nanommo::Window>> window_;
+};
+
+TEST(PackRounded, GivesTheNormalBackWithinAThirdOfADegree) {
+  for (const Vector3 normal :
+       {Vector3{0.0f, 1.0f, 0.0f}, Vector3{0.0f, -1.0f, 0.0f},
+        Vector3{1.0f, 0.0f, 0.0f}, Vector3{0.0f, 0.0f, -1.0f},
+        Vector3Normalize({0.3f, -0.8f, 0.52f}),
+        Vector3Normalize({-0.7f, 0.1f, -0.7f})}) {
+    std::array<float, 2> packed{};
+    nanommo::PackRounded(normal, WHITE, false, packed.data());
+
+    EXPECT_GT(Vector3DotProduct(Unpacked(packed.data()), normal), 0.99998f);
+    EXPECT_GT(packed[0], 4096.5f);
+  }
+}
+
+TEST(PackRounded, KeepsTheColorAndMarksHairByTheSign) {
+  std::array<float, 2> packed{};
+
+  nanommo::PackRounded({0.0f, 1.0f, 0.0f}, {12, 200, 255, 255}, true,
+                       packed.data());
+
+  EXPECT_LT(packed[0], -4096.5f);
+  EXPECT_EQ(Painted(packed.data()).r, 12);
+  EXPECT_EQ(Painted(packed.data()).g, 200);
+  EXPECT_EQ(Painted(packed.data()).b, 255);
+}
+
+TEST(PackRounded, IsTintedAsTheColorIs) {
+  std::array<float, 2> packed{};
+  nanommo::PackRounded({0.0f, 1.0f, 0.0f}, {200, 100, 50, 255}, false,
+                       packed.data());
+  const Color tint{128, 255, 0, 255};
+
+  packed[1] = nanommo::TintRounded(packed[1], tint);
+
+  const Color expected = ColorTint({200, 100, 50, 255}, tint);
+  EXPECT_EQ(Painted(packed.data()).r, expected.r);
+  EXPECT_EQ(Painted(packed.data()).g, expected.g);
+  EXPECT_EQ(Painted(packed.data()).b, expected.b);
+}
+
+TEST_F(Rounded, TwoFacesThatMeetGentlyShareANormalAndAColorAlongTheirEdge) {
+  nanommo::Triangles triangles;
+  triangles.Add({0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}, {1.0f, 0.2f, 0.0f},
+                {100, 150, 60, 255});
+  triangles.Add({0.0f, 0.0f, 0.0f}, {-1.0f, 0.2f, 0.0f}, {0.0f, 0.0f, 1.0f},
+                {120, 170, 80, 255});
+
+  Mesh mesh = triangles.Upload();
+
+  ASSERT_NE(mesh.texcoords2, nullptr);
+  const Vector3 shared = Unpacked(mesh.texcoords2);
+  EXPECT_NEAR(shared.x, 0.0f, 0.01f);
+  EXPECT_NEAR(shared.y, 1.0f, 0.01f);
+  EXPECT_GT(Vector3DotProduct(shared, Unpacked(mesh.texcoords2 + 2 * 3)),
+            0.9999f);
+  EXPECT_NEAR(Painted(mesh.texcoords2).r, 110, 1);
+  EXPECT_NEAR(Painted(mesh.texcoords2).g, 160, 1);
+  const Vector3 alone = Unpacked(mesh.texcoords2 + 2 * 2);
+  EXPECT_LT(alone.x, -0.1f);
+  EXPECT_EQ(Painted(mesh.texcoords2 + 2 * 2).r, 100);
+  UnloadMesh(mesh);
+}
+
+TEST_F(Rounded, ASharpEdgeAndAnotherPaintStayAsTheyAre) {
+  nanommo::Triangles triangles;
+  triangles.Add({0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f},
+                {230, 230, 220, 255});
+  triangles.Add({0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f},
+                {230, 230, 220, 255});
+  triangles.Add({0.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, -1.0f},
+                {200, 40, 40, 255});
+
+  Mesh mesh = triangles.Upload();
+
+  EXPECT_GT(Unpacked(mesh.texcoords2).y, 0.999f);
+  EXPECT_GT(Unpacked(mesh.texcoords2 + 2 * 3).x, 0.999f);
+  EXPECT_GT(Unpacked(mesh.texcoords2 + 2 * 6).y, 0.999f);
+  EXPECT_EQ(Painted(mesh.texcoords2).r, 230);
+  EXPECT_EQ(Painted(mesh.texcoords2 + 2 * 6).r, 200);
+  EXPECT_EQ(Painted(mesh.texcoords2 + 2 * 6).g, 40);
+  UnloadMesh(mesh);
+}
+
+TEST_F(Rounded, APartOfABallLooksOutOfItsMiddleInItsColor) {
+  nanommo::Triangles triangles;
+  const nanommo::Triangles::Ball ball{.middle = {0.0f, 5.0f, 0.0f},
+                                      .color = {90, 140, 70, 252}};
+  triangles.Add({3.0f, 5.0f, 0.0f}, {3.0f, 6.0f, 0.0f}, {3.0f, 5.0f, 1.0f},
+                {200, 120, 40, 252}, ball);
+  triangles.Add({0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f},
+                {200, 120, 40, 252});
+
+  Mesh mesh = triangles.Upload();
+
+  EXPECT_GT(Unpacked(mesh.texcoords2).x, 0.999f);
+  EXPECT_EQ(Painted(mesh.texcoords2).g, 140);
+  EXPECT_GT(Unpacked(mesh.texcoords2 + 2 * 3).y, 0.999f);
+  EXPECT_EQ(Painted(mesh.texcoords2 + 2 * 3).g, 120);
+  EXPECT_EQ(mesh.normals[0], 1.0f);
+  EXPECT_EQ(mesh.colors[0], 200);
+  UnloadMesh(mesh);
+}
+
+}  // namespace

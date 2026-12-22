@@ -38,6 +38,7 @@ add_library(nanommo_client_core
   scenery/carpentry.cc scenery/houses.cc scenery/street.cc scenery/paving.cc scenery/lamplight.cc
   scenery/lobby.cc
   render/loading.cc render/login_scene.cc scenery/arch.cc scenery/basalt.cc ui/death_screen.cc ui/logo.cc ui/proclamation.cc ui/announcements.cc ui/tips.cc render/cube.cc render/wires.cc render/tally.cc render/cursor.cc ui/map.cc scenery/eruption.cc scenery/vista.cc
+  render/style.cc
   ui/looks/carve.cc ui/looks/castle_print.cc ui/looks/chart.cc ui/looks/dark.cc ui/looks/fight.cc ui/looks/grounds.cc ui/looks/hand.cc ui/looks/town_print.cc ui/looks/woodblock.cc
   ui/looks/headpiece.cc ui/looks/icons.cc ui/looks/pages.cc ui/looks/parts.cc ui/looks/plates.cc ui/looks/sight.cc
   ui/looks/strips.cc
@@ -231,6 +232,7 @@ add_executable(nanommo_client_tests
   ${PROJECT_SOURCE_DIR}/common/content/world_for_tests.cc
   render/glsl_test.cc render/wires_test.cc ui/nerd_window_test.cc ui/announcements_test.cc render/renderer_test.cc scenery/sea_test.cc scenery/lilies_test.cc figures/animator_test.cc figures/footing_test.cc figures/characters_test.cc
   physics/physics_test.cc figures/limbs_test.cc figures/moves_test.cc figures/rig_test.cc figures/fx_test.cc figures/telegraphs_test.cc figures/growth_test.cc
+  render/triangles_test.cc render/style_test.cc
   figures/figures_test.cc figures/outfits_test.cc render/camera_test.cc render/picking_test.cc render/shadows_test.cc render/reflections_test.cc
   sound/jukebox_test.cc sound/sound_test.cc sound/strikes_test.cc sound/skill_sounds_test.cc ui/settings_test.cc ui/bag_window_test.cc
   scenery/castle/castle_test.cc

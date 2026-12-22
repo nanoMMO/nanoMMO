@@ -22,9 +22,16 @@ out vec3 extent;
 // 1 at one corner of its triangle, for wires.glsl.
 out vec3 corner;
 out vec2 still;
+// Over the shape's faces, for the looks of style.glsl that light by it.
+out vec3 rounded;
+out vec4 massed;
+
+#include "round.glsl"
 
 void main() {
   normal = mat3(matNormal) * vertexNormal;
+  rounded = mat3(matNormal) * Rounded(vertexNormal);
+  massed = Massed(vertexColor.rgb);
   color = vertexColor;
   local = vertexPosition;
   extent = vec3(length(matModel[0].xyz), length(matModel[1].xyz),
