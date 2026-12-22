@@ -149,6 +149,44 @@ TEST(World, RefusesBiomesThatDontAddUp) {
             "the meadows biome needs a weather, each with a weight above 0");
 }
 
+TEST(World, RefusesLightThatDoesntAddUp) {
+  const auto biome = [](auto& world) -> auto& {
+    return *world.mutable_biomes(0);
+  };
+  EXPECT_EQ(Refusal([&](auto& world) {
+              nanommo::world::Aurora& aurora = *biome(world).mutable_aurora();
+              aurora.mutable_low()->Add(0.2f);
+              aurora.mutable_low()->Add(0.9f);
+              aurora.mutable_low()->Add(0.5f);
+              aurora.set_strength(0.5f);
+            }),
+            "");
+  EXPECT_EQ(Refusal([&](auto& world) {
+              biome(world).mutable_aurora()->set_strength(0.5f);
+            }),
+            "the meadows biome's aurora needs a low color and a strength "
+            "above 0");
+  EXPECT_EQ(Refusal([&](auto& world) {
+              biome(world).mutable_glow()->mutable_under()->Add(0.4f);
+            }),
+            "the meadows biome has 1 numbers for its glow.under, where a "
+            "color has three");
+  EXPECT_EQ(Refusal([&](auto& world) {
+              biome(world).mutable_night_grade()->mutable_gain()->Add(1.0f);
+            }),
+            "the meadows biome has 4 numbers for its night_grade.gain, where "
+            "a color has three");
+  EXPECT_EQ(Refusal([&](auto& world) {
+              biome(world).mutable_grade()->set_contrast(1.0f);
+            }),
+            "");
+  EXPECT_EQ(Refusal([&](auto& world) {
+              biome(world).mutable_grade()->set_contrast(1.5f);
+            }),
+            "the meadows biome has a grade.contrast of 1.5, which goes from 0 "
+            "to 1");
+}
+
 TEST(World, RefusesGrassThatDoesntAddUp) {
   const auto turf = [](auto& world) -> auto& {
     return *world.mutable_biomes(0)->mutable_turf();
@@ -358,6 +396,8 @@ TEST(World, IsInTheClientsHash) {
   content.world.mutable_lands(0)->add_pastures()->set_across(9.0f);
   content.world.mutable_lands(0)->add_roads()->set_width(9.0f);
   content.world.mutable_lands(0)->add_landmarks()->set_size(9.0f);
+  content.world.mutable_biomes(0)->mutable_night()->set_stars(0.2f);
+  content.world.mutable_biomes(0)->mutable_aurora()->set_strength(0.2f);
   EXPECT_EQ(nanommo::ClientHash(content), hash);
   content.world.mutable_biomes(0)->mutable_shoals()->set_count(1);
   EXPECT_NE(nanommo::ClientHash(content), hash);

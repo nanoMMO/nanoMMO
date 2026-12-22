@@ -861,6 +861,8 @@ message Glow {
   float haze = 5;
   // It thins out to a third at this height over the sea, 4 when unset.
   optional float haze_height = 6;
+  // What lights the clouds from below at all hours, such as lava.
+  repeated float under = 7;
 }
 
 // As red, green and blue for the shadows, the middle tones and the whole.
@@ -868,6 +870,19 @@ message Grade {
   repeated float lift = 1;
   repeated float gamma = 2;
   repeated float gain = 3;
+  // From 0 to 1, how much further from grey the colors go, the dull ones the most.
+  float vibrance = 4;
+  // From 0 to 1, how much the shadows darken and the lights brighten.
+  float contrast = 5;
+}
+
+// Curtains of light over the land while the stars are out.
+message Aurora {
+  // Low on the curtains and at their tops.
+  repeated float low = 1;
+  repeated float high = 2;
+  // From 0.
+  float strength = 3;
 }
 
 message Motes {
@@ -882,6 +897,10 @@ message Motes {
   // Light of their own, which blooms past 1, and their share of the sun's.
   float glow = 6;
   float shine = 7;
+  // Fireflies in their place at night, which light the ground under them. The
+  // glow is as above, and without colors the motes stay as they are by day.
+  repeated uint32 night_colors = 8;
+  float night_glow = 9;
 }
 
 message Discs {
@@ -1160,6 +1179,7 @@ message Biome {
   Motes motes = 29;
   Discs discs = 30;
   Turf turf = 31;
+  Aurora aurora = 34;
   repeated Plant plants = 40;
   Floor floor = 41;
   repeated Flyers flyers = 42;

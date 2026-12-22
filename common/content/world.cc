@@ -314,8 +314,60 @@ absl::Status CheckSky(const world::Sky& sky, std::string_view biome,
   return absl::OkStatus();
 }
 
+absl::Status CheckColor(const google::protobuf::RepeatedField<float>& rgb,
+                        std::string_view biome, std::string_view field) {
+  if (rgb.empty() || rgb.size() == 3) {
+    return absl::OkStatus();
+  }
+  return absl::InvalidArgumentError(
+      absl::StrCat("the ", biome, " biome has ", rgb.size(),
+                   " numbers for its ", field, ", where a color has three"));
+}
+
+// What the client alone draws with.
+absl::Status CheckLight(const world::Biome& biome) {
+  const std::string& name = biome.name();
+  for (const auto& [rgb, field] :
+       {std::pair{&biome.glow().under(), "glow.under"},
+        std::pair{&biome.grade().lift(), "grade.lift"},
+        std::pair{&biome.grade().gamma(), "grade.gamma"},
+        std::pair{&biome.grade().gain(), "grade.gain"},
+        std::pair{&biome.night_grade().lift(), "night_grade.lift"},
+        std::pair{&biome.night_grade().gamma(), "night_grade.gamma"},
+        std::pair{&biome.night_grade().gain(), "night_grade.gain"},
+        std::pair{&biome.aurora().low(), "aurora.low"},
+        std::pair{&biome.aurora().high(), "aurora.high"}}) {
+    if (const absl::Status checked = CheckColor(*rgb, name, field);
+        !checked.ok()) {
+      return checked;
+    }
+  }
+  for (const auto& [share, field] :
+       {std::pair{biome.grade().vibrance(), "grade.vibrance"},
+        std::pair{biome.grade().contrast(), "grade.contrast"},
+        std::pair{biome.night_grade().vibrance(), "night_grade.vibrance"},
+        std::pair{biome.night_grade().contrast(), "night_grade.contrast"}}) {
+    if (share < 0.0f || share > 1.0f) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", name, " biome has a ", field, " of ", share,
+                       ", which goes from 0 to 1"));
+    }
+  }
+  if (biome.has_aurora() &&
+      (biome.aurora().low().empty() || biome.aurora().strength() <= 0.0f)) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("the ", name,
+                     " biome's aurora needs a low color and a strength above "
+                     "0"));
+  }
+  return absl::OkStatus();
+}
+
 absl::Status CheckBiome(const world::Biome& biome) {
   const std::string& name = biome.name();
+  if (const absl::Status light = CheckLight(biome); !light.ok()) {
+    return light;
+  }
   if (const absl::Status day = CheckSky(biome.day(), name, "day"); !day.ok()) {
     return day;
   }

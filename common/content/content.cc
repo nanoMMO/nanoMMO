@@ -508,6 +508,11 @@ uint64_t ClientHash(const Content& content) {
   world::World seen = content.world;
   for (world::Biome& biome : *seen.mutable_biomes()) {
     biome.clear_catches();
+    biome.clear_day();
+    biome.clear_dawn();
+    biome.clear_dusk();
+    biome.clear_night();
+    biome.clear_aurora();
     biome.clear_glow();
     biome.clear_grade();
     biome.clear_night_grade();
