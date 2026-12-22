@@ -78,8 +78,9 @@ class Weather {
   void Update(float seconds, const protocol::Sky& sky, bool on,
               const Camera3D& camera);
 
+  /// A burst of the biome's flakes, or of a share of them for something small.
   void Scatter(Vector3 at, float radius, float height,
-               std::optional<Color> theme = std::nullopt);
+               std::optional<Color> theme = std::nullopt, float share = 1.0f);
   /// The same flakes the other way, from the air round it into the body.
   void Gather(Vector3 at, float radius, float height,
               std::optional<Color> theme = std::nullopt);
@@ -112,6 +113,7 @@ class Weather {
     uint32_t seed = 0;
     std::optional<Color> theme;
     bool gathers = false;
+    float share = 1.0f;
   };
 
   void DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,

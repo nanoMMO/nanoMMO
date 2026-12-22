@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <map>
+#include <set>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -14,6 +16,7 @@
 
 #include "client/figures/figures.h"
 #include "client/figures/rig.h"
+#include "client/figures/solids.h"
 #include "client/figures/swords.h"
 #include "client/platform/files.h"
 #include "client/render/triangles.h"
@@ -77,6 +80,10 @@ constexpr std::size_t kOutfits = 256;
 
 constexpr float kFlash = 2.5f;
 constexpr float kGhostGlow = 1.5f;
+
+// Takes all a bone's corners to one point.
+constexpr Matrix kShrunk = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                            0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f};
 
 // In meters from the top of a polearm or a staff, in the bag's picture.
 constexpr float kShownOfLong = 1.3f;
@@ -273,6 +280,9 @@ Characters::~Characters() {
 }
 
 void Characters::Unload(Character& character) {
+  for (auto& [bone, piece] : character.pieces) {
+    UnloadModel(piece.model);
+  }
   for (auto& [id, garment] : character.garments) {
     UnloadMesh(garment.model.meshes[0]);
     MemFree(garment.model.meshes);
@@ -415,6 +425,119 @@ void Characters::Wear(uint32_t id, const items::Look& look, items::Slot slot) {
     garment.model.meshes[0] = Parts(character.model, parts, metre);
     character.garments[id] = garment;
   }
+}
+
+void Characters::Loosen(const monsters::Body& body, Shader solid) {
+  solid_ = solid;
+  solid_dissolve_ = GetShaderLocation(solid, "dissolve");
+  const std::vector<figures::Part> parts = Unfold(body.parts());
+  for (Character& character : characters_) {
+    for (auto& [bone, piece] : character.pieces) {
+      UnloadModel(piece.model);
+    }
+    character.pieces.clear();
+    const Model& model = character.model;
+    const int count = static_cast<int>(model.skeleton.boneCount);
+    // The bone that each comes off at, or -1 for one that stays.
+    std::vector<int> off_at(count, -1);
+    for (const monsters::Piece& piece : body.pieces()) {
+      const int bone = BoneNamed(model, piece.bone().c_str());
+      if (bone >= 0) {
+        off_at[bone] = bone;
+      }
+    }
+    // A parent comes before its bones, and a piece of its own goes first.
+    for (int bone = 0; bone < count; ++bone) {
+      const int parent = model.skeleton.bones[bone].parent;
+      if (off_at[bone] < 0 && parent >= 0) {
+        off_at[bone] = off_at[parent];
+      }
+    }
+    for (int at = 0; at < count; ++at) {
+      if (off_at[at] != at) {
+        continue;
+      }
+      std::vector<figures::Part> own;
+      for (const figures::Part& part : parts) {
+        const int bone = BoneNamed(model, part.bone().c_str());
+        if (bone >= 0 && off_at[bone] == at) {
+          own.push_back(part);
+        }
+      }
+      Piece piece{.model = LoadModelFromMesh(
+                      Loosened(model, own, 1.0f, at, character.scale))};
+      piece.model.materials[0].shader = solid;
+      for (int bone = 0; bone < count; ++bone) {
+        if (off_at[bone] == at) {
+          piece.bones.push_back(bone);
+        }
+      }
+      character.pieces.emplace(at, std::move(piece));
+    }
+  }
+}
+
+int Characters::BoneOf(std::string_view joint) const {
+  return characters_.empty()
+             ? -1
+             : BoneNamed(characters_[0].model, std::string(joint).c_str());
+}
+
+std::vector<Vector3> Characters::CornersOf(int bone) const {
+  std::vector<Vector3> corners;
+  if (characters_.empty() || !characters_[0].pieces.contains(bone)) {
+    return corners;
+  }
+  const Mesh& mesh = characters_[0].pieces.at(bone).model.meshes[0];
+  // A corner is in each of the triangles that meet at it.
+  std::set<std::array<int, 3>> seen;
+  for (int i = 0; i < mesh.vertexCount; ++i) {
+    const Vector3 corner{mesh.vertices[3 * i], mesh.vertices[3 * i + 1],
+                         mesh.vertices[3 * i + 2]};
+    if (seen.insert({static_cast<int>(std::lround(corner.x * 1e4f)),
+                     static_cast<int>(std::lround(corner.y * 1e4f)),
+                     static_cast<int>(std::lround(corner.z * 1e4f))})
+            .second) {
+      corners.push_back(corner);
+    }
+  }
+  return corners;
+}
+
+Color Characters::ShadeOf(int bone) const {
+  if (characters_.empty() || !characters_[0].pieces.contains(bone)) {
+    return WHITE;
+  }
+  const Mesh& mesh = characters_[0].pieces.at(bone).model.meshes[0];
+  // By how much of the surface each color has.
+  std::map<std::array<unsigned char, 3>, float> shades;
+  for (int i = 0; i + 2 < mesh.vertexCount; i += 3) {
+    const Vector3* corner = reinterpret_cast<const Vector3*>(mesh.vertices) + i;
+    const unsigned char* color = mesh.colors + 4 * i;
+    shades[{color[0], color[1], color[2]}] += Vector3Length(
+        Vector3CrossProduct(Vector3Subtract(corner[1], corner[0]),
+                            Vector3Subtract(corner[2], corner[0])));
+  }
+  const auto most = std::ranges::max_element(
+      shades, {}, [](const auto& shade) { return shade.second; });
+  return most == shades.end()
+             ? WHITE
+             : Color{most->first[0], most->first[1], most->first[2], 255};
+}
+
+Placing Characters::BoneAt(const Figure& figure, int bone) const {
+  const Character& character = For(figure);
+  PoseAs(character, figure);
+  const Vector3 joint = character.model.skeleton.bindPose[bone].translation;
+  const float size = 1.0f / character.scale;
+  // From a piece's own meters to the model's rest, its pose and the world.
+  const Matrix placed = MatrixMultiply(
+      MatrixMultiply(MatrixMultiply(MatrixScale(size, size, size),
+                                    MatrixTranslate(joint.x, joint.y, joint.z)),
+                     character.model.boneMatrices[bone]),
+      Placed(character, figure));
+  return {.at = Vector3Transform({0.0f, 0.0f, 0.0f}, placed),
+          .turn = QuaternionNormalize(QuaternionFromMatrix(placed))};
 }
 
 void Characters::Learn(uint32_t skill, const skills::Look& look) {
@@ -684,6 +807,20 @@ void Characters::Draw(const Figure& figure, Color color) const {
   const Character& character = For(figure);
   PoseAs(character, figure);
   const Matrix placed = Placed(character, figure);
+  // What has come off shrinks to a point, which draws none of it.
+  bool right_hand = true;
+  bool left_hand = true;
+  for (const Loose& loose : figure.loose) {
+    const auto piece = character.pieces.find(loose.bone);
+    if (piece == character.pieces.end() || loose.regrown) {
+      continue;
+    }
+    for (const int bone : piece->second.bones) {
+      character.model.boneMatrices[bone] = kShrunk;
+      right_hand = right_hand && bone != character.hand;
+      left_hand = left_hand && bone != character.off_hand;
+    }
+  }
   const float flash = figure.flash * kFlash;
   SetShaderValue(shader_, emission_, &flash, SHADER_UNIFORM_FLOAT);
   std::vector<std::pair<const Mesh*, Color>> parts;
@@ -735,15 +872,38 @@ void Characters::Draw(const Figure& figure, Color color) const {
                WHITE, true);
   };
   const auto held = weapons_.find(WeaponOf(figure));
-  if (held != weapons_.end() && character.hand >= 0) {
+  if (held != weapons_.end() && character.hand >= 0 && right_hand) {
     hold(held->second, character.hand, held->second.grip);
   }
   const Weapon* second = SecondOf(figure);
-  if (second != nullptr && character.off_hand >= 0) {
+  if (second != nullptr && character.off_hand >= 0 && left_hand) {
     hold(*second, character.off_hand, second->off_grip);
   }
   constexpr float kNone = 0.0f;
   SetShaderValue(shader_, emission_, &kNone, SHADER_UNIFORM_FLOAT);
+  DrawLoose(character, figure, color);
+}
+
+void Characters::DrawLoose(const Character& character, const Figure& figure,
+                           Color color) const {
+  if (figure.loose.empty()) {
+    return;
+  }
+  for (const Loose& loose : figure.loose) {
+    const auto piece = character.pieces.find(loose.bone);
+    const float dissolve = std::max(figure.dissolve, loose.dissolve);
+    if (piece == character.pieces.end() || dissolve >= 1.0f) {
+      continue;
+    }
+    SetShaderValue(solid_, solid_dissolve_, &dissolve, SHADER_UNIFORM_FLOAT);
+    const Vector3& at = loose.where.at;
+    Model model = piece->second.model;
+    model.transform = MatrixMultiply(QuaternionToMatrix(loose.where.turn),
+                                     MatrixTranslate(at.x, at.y, at.z));
+    DrawModel(model, {0.0f, 0.0f, 0.0f}, 1.0f, color);
+  }
+  SetShaderValue(solid_, solid_dissolve_, &figure.dissolve,
+                 SHADER_UNIFORM_FLOAT);
 }
 
 void Characters::DrawGhost(const Figure& figure, Color color) const {

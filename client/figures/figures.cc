@@ -64,15 +64,25 @@ class Builder {
     weights_.insert(weights_.end(), weights.begin(), weights.end());
   }
 
-  Mesh Upload() const {
+  void Rebase(Vector3 origin, float scale) {
+    for (std::size_t i = 0; i < positions_.size(); i += 3) {
+      positions_[i] = (positions_[i] - origin.x) * scale;
+      positions_[i + 1] = (positions_[i + 1] - origin.y) * scale;
+      positions_[i + 2] = (positions_[i + 2] - origin.z) * scale;
+    }
+  }
+
+  Mesh Upload(bool boned = true) const {
     Mesh mesh{};
     mesh.vertexCount = static_cast<int>(positions_.size() / 3);
     mesh.triangleCount = mesh.vertexCount / 3;
     mesh.vertices = Copy(positions_);
     mesh.normals = Copy(normals_);
     mesh.colors = Copy(colors_);
-    mesh.boneIndices = Copy(bones_);
-    mesh.boneWeights = Copy(weights_);
+    if (boned) {
+      mesh.boneIndices = Copy(bones_);
+      mesh.boneWeights = Copy(weights_);
+    }
     UploadMesh(&mesh, false);
     return mesh;
   }
@@ -189,8 +199,8 @@ void AddBall(Builder& out, Vector3 middle, Vector3 radii, Color color,
 
 constexpr float kThin = 0.6f;
 
-Mesh Build(const Model& model, const std::vector<figures::Part>& parts,
-           float metre, float blend) {
+Builder Shaped(const Model& model, const std::vector<figures::Part>& parts,
+               float metre, float blend) {
   Builder out;
   std::vector<Solid> solids = SolidsOf(model, parts, metre);
   const auto details = std::stable_partition(
@@ -212,7 +222,12 @@ Mesh Build(const Model& model, const std::vector<figures::Part>& parts,
               solid.flatten, solid.color, solid.bone);
     }
   }
-  return out.Upload();
+  return out;
+}
+
+Mesh Build(const Model& model, const std::vector<figures::Part>& parts,
+           float metre, float blend) {
+  return Shaped(model, parts, metre, blend).Upload();
 }
 
 }  // namespace
@@ -288,6 +303,13 @@ void Dress(Model& model, const std::vector<figures::Part>& parts, float metre,
 Mesh Parts(const Model& model, const std::vector<figures::Part>& parts,
            float metre) {
   return Build(model, parts, metre, 0.0f);
+}
+
+Mesh Loosened(const Model& model, const std::vector<figures::Part>& parts,
+              float metre, int bone, float scale) {
+  Builder out = Shaped(model, parts, metre, 0.0f);
+  out.Rebase(model.skeleton.bindPose[bone].translation, scale);
+  return out.Upload(false);
 }
 
 }  // namespace nanommo

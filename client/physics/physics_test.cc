@@ -198,6 +198,24 @@ TEST(Physics, MakesNoShapeOfPointsInALineAndDropsNoneWithoutALand) {
   EXPECT_FALSE(physics.Drop({.shape = *box + 1}).has_value());
 }
 
+TEST(Physics, ForgetsItsShapesWithTheirBodies) {
+  nanommo::Physics physics;
+  physics.set_land(nanommo::Terrain());
+  const int box = *physics.Shape(Box(0.1f, 0.1f, 0.1f));
+  const nanommo::Physics::Id dropped =
+      *physics.Drop({.shape = box, .from = {.at = {0.0f, 1.0f, 0.0f}}});
+
+  physics.Forget();
+
+  EXPECT_EQ(physics.bodies(), 0);
+  EXPECT_EQ(physics.awake(), 0);
+  EXPECT_FALSE(physics.At(dropped).has_value());
+  EXPECT_FALSE(physics.Drop({.shape = box}).has_value());
+  const int again = *physics.Shape(Box(0.2f, 0.1f, 0.1f));
+  EXPECT_EQ(again, box);
+  EXPECT_TRUE(physics.Drop({.shape = again}).has_value());
+}
+
 TEST(Physics, DropsTheBodiesOfTheLandBefore) {
   nanommo::Physics physics;
   physics.set_land(nanommo::Terrain());

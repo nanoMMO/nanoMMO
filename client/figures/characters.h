@@ -7,6 +7,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -14,6 +15,7 @@
 
 #include "client/figures/animator.h"
 #include "client/figures/moves.h"
+#include "client/physics/physics.h"
 #include "client/sound/soundscape.h"
 #include "common/content/figures.pb.h"
 #include "common/content/items.pb.h"
@@ -74,6 +76,23 @@ class Characters {
   void Wear(uint32_t id, const items::Look& look,
             items::Slot slot = items::SLOT_NONE);
 
+  /// Has the body's pieces ready to come off. The shader is one for what has
+  /// no bones.
+  void Loosen(const monsters::Body& body, Shader solid);
+
+  /// A bone by its joint's name, or -1.
+  int BoneOf(std::string_view joint) const;
+
+  /// The corners of what comes off at a bone, in meters from its joint and
+  /// unturned. None for a bone that no piece comes off at.
+  std::vector<Vector3> CornersOf(int bone) const;
+
+  /// The color of most of it.
+  Color ShadeOf(int bone) const;
+
+  /// Where a bone's joint is in the world, as Draw poses the figure.
+  Placing BoneAt(const Figure& figure, int bone) const;
+
   void Learn(uint32_t skill, const skills::Look& look);
 
   void LearnEmote(const skills::Emote& emote);
@@ -109,6 +128,12 @@ class Characters {
     int drawn = 0;
   };
 
+  /// A part that comes off at a bone, with the bones that go with it.
+  struct Piece {
+    Model model;
+    std::vector<int> bones;
+  };
+
   struct Character {
     Model model;
     bool dressed = false;
@@ -130,6 +155,8 @@ class Characters {
     int hand = -1;
     int off_hand = -1;
     Joints joints{};
+    /// By the bone each comes off at.
+    std::map<int, Piece> pieces;
   };
 
   struct Pose {
@@ -178,6 +205,10 @@ class Characters {
   static void DrawWeapon(const Weapon& weapon, const Matrix& at, Color color,
                          bool glows);
 
+  /// What has come off the figure, each where it lies.
+  void DrawLoose(const Character& character, const Figure& figure,
+                 Color color) const;
+
   const Character& For(const Figure& figure) const;
 
   uint32_t WeaponOf(const Figure& figure) const;
@@ -206,6 +237,8 @@ class Characters {
   skills::Move ride_;
   Shader shader_;
   int emission_ = -1;
+  Shader solid_{};
+  int solid_dissolve_ = -1;
 };
 
 }  // namespace nanommo

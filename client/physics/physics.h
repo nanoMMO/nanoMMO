@@ -47,6 +47,9 @@ class Physics {
     Vector3 spin{0.0f, 0.0f, 0.0f};
   };
 
+  /// Removes the bodies and forgets the shapes, for shapes made anew.
+  void Forget();
+
   /// std::nullopt without a land.
   std::optional<Id> Drop(const Fall& fall);
 

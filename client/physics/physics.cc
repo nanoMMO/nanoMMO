@@ -113,10 +113,10 @@ JPH::ShapeRefC GroundOf(const Terrain& terrain) {
 
 struct Physics::World {
   World()
-      : phases(kLayers, kLayers),
+      : jobs(JPH::cMaxPhysicsJobs),
+        phases(kLayers, kLayers),
         pairs(kLayers),
-        scratch(kScratch),
-        jobs(JPH::cMaxPhysicsJobs) {
+        scratch(kScratch) {
     phases.MapObjectToBroadPhaseLayer(kStill, JPH::BroadPhaseLayer(0));
     phases.MapObjectToBroadPhaseLayer(kMoving, JPH::BroadPhaseLayer(1));
     pairs.EnableCollision(kMoving, kStill);
@@ -125,15 +125,21 @@ struct Physics::World {
         phases, kLayers, pairs, kLayers);
   }
 
-  JPH::BroadPhaseLayerInterfaceTable phases;
-  JPH::ObjectLayerPairFilterTable pairs;
-  std::unique_ptr<JPH::ObjectVsBroadPhaseLayerFilterTable> meets;
-  JPH::TempAllocatorImplWithMallocFallback scratch;
+  // The system goes before the layers it was made with.
+  ~World() { system.reset(); }
+
+  World(const World&) = delete;
+  World& operator=(const World&) = delete;
+
   // A step for a few dozen bodies is over before a second thread would have
   // woken, and a browser's page may have no threads to give.
   JPH::JobSystemSingleThreaded jobs;
-  std::vector<JPH::ShapeRefC> shapes;
+  std::unique_ptr<JPH::ObjectVsBroadPhaseLayerFilterTable> meets;
   std::unique_ptr<JPH::PhysicsSystem> system;
+  std::vector<JPH::ShapeRefC> shapes;
+  JPH::BroadPhaseLayerInterfaceTable phases;
+  JPH::ObjectLayerPairFilterTable pairs;
+  JPH::TempAllocatorImplWithMallocFallback scratch;
 };
 
 Physics::Physics() {
@@ -179,6 +185,13 @@ std::optional<int> Physics::Shape(const std::vector<Vector3>& points) {
   }
   world_->shapes.push_back(hull.Get());
   return static_cast<int>(world_->shapes.size()) - 1;
+}
+
+void Physics::Forget() {
+  while (!dropped_.empty()) {
+    Remove(dropped_.back());
+  }
+  world_->shapes.clear();
 }
 
 std::optional<Physics::Id> Physics::Drop(const Fall& fall) {

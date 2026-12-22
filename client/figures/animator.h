@@ -13,11 +13,23 @@
 
 #include <raylib.h>
 
+#include "client/physics/physics.h"
 #include "common/content/content.h"
 #include "common/content/figures.h"
 #include "common/protocol/nanommo.pb.h"
 
 namespace nanommo {
+
+/// A part that has come off a monster, where it fell.
+struct Loose {
+  /// The bone it came off at, in its kind's model.
+  int bone = 0;
+  Placing where;
+  /// From 0 to 1, as a figure's.
+  float dissolve = 0.0f;
+  /// The body has its own again, while this one crumbles.
+  bool regrown = false;
+};
 
 struct Figure {
   uint32_t id = 0;
@@ -88,6 +100,8 @@ struct Figure {
   /// A skill whose move an idle figure holds, such as fishing's wait, or 0.
   uint32_t stance = 0;
   uint32_t emote = 0;
+  /// Each is drawn where it is, and the body without it.
+  std::vector<Loose> loose;
 };
 
 inline bool WalkedAway(const std::vector<Figure>& figures, uint32_t npc,

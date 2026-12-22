@@ -355,13 +355,14 @@ void Weather::set_land(const Terrain& terrain, int land) {
 }
 
 void Weather::Scatter(Vector3 at, float radius, float height,
-                      std::optional<Color> theme) {
+                      std::optional<Color> theme, float share) {
   bursts_.push_back({.at = at,
                      .radius = radius,
                      .height = height,
                      .start = clock_,
                      .seed = Hash(seed_, ++scattered_),
-                     .theme = theme});
+                     .theme = theme,
+                     .share = share});
 }
 
 void Weather::Gather(Vector3 at, float radius, float height,
@@ -1007,7 +1008,9 @@ void Weather::DrawFlakes(const Camera3D& camera,
   rlBegin(RL_TRIANGLES);
   for (const Burst& burst : bursts_) {
     const float age = clock_ - burst.start;
-    for (uint32_t i = 0; i < flakes_.count(); ++i) {
+    const auto count = static_cast<uint32_t>(
+        std::ceil(burst.share * static_cast<float>(flakes_.count())));
+    for (uint32_t i = 0; i < count; ++i) {
       const uint32_t h = Hash(burst.seed, i);
       // One that gathers goes the way back, from the air to the body.
       const float t = burst.gathers

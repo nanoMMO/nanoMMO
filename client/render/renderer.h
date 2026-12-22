@@ -17,6 +17,7 @@
 #include "client/figures/characters.h"
 #include "client/figures/cloaks.h"
 #include "client/figures/fx.h"
+#include "client/figures/limbs.h"
 #include "client/figures/reactions.h"
 #include "client/figures/spiders.h"
 #include "client/figures/telegraphs.h"
@@ -376,6 +377,7 @@ class Renderer {
   std::map<uint64_t, Limb> saddles_;
   std::unique_ptr<Fx> fx_;
   Reactions reactions_;
+  Limbs limbs_;
   Spiders spiders_;
   std::unique_ptr<Sky> sky_dome_;
   std::unique_ptr<Weather> weather_;

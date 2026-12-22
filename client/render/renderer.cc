@@ -84,6 +84,8 @@ constexpr float kForming = 1.1f;
 constexpr float kNearBy = 40.0f;
 // How far the loading screen's fog has to have cleared.
 constexpr float kSeen = 0.3f;
+// The share of a body's burst of flakes that a piece of one crumbles into.
+constexpr float kLimbFlakes = 0.25f;
 
 constexpr float kHalfBody = 0.5f;
 constexpr float kSaddle = 0.24f;
@@ -391,6 +393,7 @@ void Renderer::Reload(const Content& content) {
   cloaks_ = std::make_unique<Cloaks>(content.items, cube_shader_);
   fx_ = std::make_unique<Fx>(content.skills, content.items);
   monsters_.clear();
+  limbs_.Forget();
   pet_looks_.clear();
   mount_looks_.clear();
   world_ = content.world;
@@ -454,6 +457,11 @@ void Renderer::Dress(const Content& content) {
     if (swing != content.skills.by_id.end()) {
       looks->SwingWith(swing->second, kind.fight(), weapon);
     }
+    if (!body->second.pieces().empty()) {
+      looks->Loosen(body->second, cube_shader_);
+      limbs_.Learn(id, LimbsOf(body->second, *looks),
+                   body->second.falls_apart());
+    }
     monsters_[id] = std::move(looks);
   }
   for (const auto& [id, item] : content.items.by_id) {
@@ -513,6 +521,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   wake_ = Wake{};
   atmosphere_ = look.atmosphere;
   weather_->set_land(terrain, land);
+  limbs_.set_land(terrain);
   blend_.Reset();
   const Vector4 ember = ColorNormalize(GetColor(BiomeOf(land).flakes().edge()));
   for (const Shader& shader : {cube_shader_, character_shader_}) {
@@ -796,6 +805,16 @@ void Renderer::Animate(float seconds) {
     }
   }
   spiders_.Update(figures_, seconds, terrain_ ? &*terrain_ : nullptr);
+  limbs_.Update(
+      figures_,
+      [this](const Figure& figure, int bone) {
+        return monsters_.at(figure.kind)->BoneAt(figure, bone);
+      },
+      seconds);
+  for (const Limbs::Crumb& crumb : limbs_.crumbled()) {
+    weather_->Scatter(crumb.at, crumb.reach, crumb.reach, crumb.color,
+                      kLimbFlakes);
+  }
   std::map<uint64_t, Pet> pets;
   for (const Figure& figure : figures_) {
     const auto worn = std::ranges::find_if(
@@ -1188,6 +1207,21 @@ std::vector<Foot> Renderer::Feet() const {
     feet.push_back({.at = {loot.position.x, loot.position.z},
                     .radius = kLoot,
                     .weight = 1.0f});
+  }
+  // A piece shows where it lies, and passes over the grass while it falls.
+  // Both are per meter of its monster's height.
+  constexpr float kLimbNest = 0.3f;
+  constexpr float kLimbLies = 0.2f;
+  for (const Figure& figure : figures_) {
+    for (const Loose& loose : figure.loose) {
+      const Vector3& at = loose.where.at;
+      if (loose.dissolve < 1.0f && terrain_ &&
+          at.y - terrain_->Height(at.x, at.z) < kLimbLies * figure.height) {
+        feet.push_back({.at = {at.x, at.z},
+                        .radius = kLimbNest * figure.height,
+                        .weight = 1.0f});
+      }
+    }
   }
   // The wave of a blow lies on the ground, and would go under the blades.
   for (const auto& [telegraph, landed] : impacts_) {
