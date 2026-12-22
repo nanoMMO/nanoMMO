@@ -56,7 +56,7 @@ vec3 PaintCrown(vec3 own, vec3 lamps, vec3 at, vec3 facing, vec3 built,
 // of a wall in a street is more than its top.
 vec3 PaintSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 facing,
                   float sunny, float shut, float kind) {
-  vec3 sun = normalize(styleSun);
+  vec3 sun = normalize(styleFrom);
   vec3 view = normalize(styleEye - at);
   float away = distance(at, styleEye);
   // The face as it's built, which the rounded normal leans from at the edges

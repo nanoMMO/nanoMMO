@@ -13,6 +13,8 @@ uniform vec3 styleShade;
 uniform vec3 styleFull;
 // The way to the sun or the moon.
 uniform vec3 styleSun;
+// Where the light comes from, which a low sun leaves higher than its disc.
+uniform vec3 styleFrom;
 uniform vec3 styleEye;
 // 1 for a look with lines, which the grass stays bare of.
 uniform float styleLined;

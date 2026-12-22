@@ -205,6 +205,7 @@ void ShadeStyle(Shader shader, const Style& style, const Atmosphere& atmosphere,
   Set(shader, "styleShade", lights.shade);
   Set(shader, "styleFull", lights.full);
   Set(shader, "styleSun", atmosphere.sun);
+  Set(shader, "styleFrom", atmosphere.light_from.value_or(atmosphere.sun));
   Set(shader, "styleSky", atmosphere.sky);
   const Vector3 eye = camera.position;
   Set(shader, "styleEye", {eye.x, eye.y, eye.z});

@@ -68,7 +68,7 @@ float FlatPatch(vec2 at) {
 
 vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
                  vec3 facing, float sunny, float sheen, float kind) {
-  vec3 sun = normalize(styleSun);
+  vec3 sun = normalize(styleFrom);
   vec3 view = normalize(styleEye - at);
   // The light a shape is drawn by, which leans to the camera on a figure and
   // to the sky on a tree, while the land keeps the sun's own.
