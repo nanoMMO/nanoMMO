@@ -505,24 +505,43 @@ side of the gates, and a new one is made beside a brazier a few steps from them.
 - `BasaltColumns` and `VolcanoSlopes` (`client/scenery/basalt.h`) work out the cliffs and the volcano
   from a seed, and `ArchStones` (`client/scenery/arch.h`) the stones of a gate. The renderer draws
   them as a `Prop`, a model of the caller's in the light and the shadows of the world.
-- The mist, the smoke, the embers, the lava on the slopes and the swirl in the gates come from one
-  shader (`login.frag`), which draws half the detail on a phone or in a browser.
-- The light of a gate goes by a hash of its world's name (`GateLight`), which keeps a world's color
-  from one login to the next. It's brighter with more players in the world, brightest for the one
-  picked, and out for a world that can't be entered.
+- `login.frag` draws the mist, the lava on the slopes, the runes and the light, `plume.frag` the ash
+  over the crater and `gate.frag` the land behind a gate. On a phone and in a browser all three work
+  out half the detail or less, and there are fewer sparks and embers (`kFewer`).
+- `Eruption` (`client/scenery/eruption.h`) works out what the volcano throws, which is a fountain of
+  lava, bombs that land in the sea on an arc, and lightning in the ash. A surge makes all of it
+  stronger for a few seconds, as when a login is accepted or a character enters the world. The bombs,
+  their splashes and the lightning are lamps for the scene as well.
+- The lava glows with what the player does. It stirs a little with each key, swells while the login
+  server is asked something, and dims for 1.3 s when the server says no (`Renderer::set_lava_glow`).
+- The land behind a gate goes by a hash of its world's name (`VistaOf` in `client/scenery/vista.h`),
+  one of eight with a sky, a sun, hills and something on the air of its own, and it keeps a world's
+  color from one login to the next. The hills are planes at three distances behind the arch, which
+  the shader meets with a ray from the camera, and that moves them against the stones as the camera
+  moves.
+- A gate that isn't picked is half covered by a swirl. The one picked lights its runes from the ground
+  up over 1.5 s (`ArchRunes`), and then the swirl clears. It's brighter with more players in the world,
+  and dark for a world that can't be entered.
 - The camera follows a curve through the four places (`PoseAt`), through the gate that was picked and
-  back out of it, starting and stopping softly. While it stands still it drifts by up to 24 cm from side
-  to side.
+  back out of it, starting and stopping softly. It leans toward the pointer, by up to 1.5 m on the
+  shore and 20 cm at the fire, except on a touch screen, and drifts by up to 24 cm from side to side.
 - A character forms out of embers in the way of [Crumbling away](#crumbling-away), and crumbles as
-  they're deleted. The one picked takes a step toward the camera, a drag turns them, and an owner of a
-  mount sits in its saddle.
+  they're deleted. They sit by the fire in the pose of the emote `sit` until they're picked, then stand
+  up and step toward the camera while the fire flares and the others turn to look. A drag turns the one
+  picked, and an owner of a mount sits in its saddle.
+- `GraphicsSettings::heavy_blows` scales the shaking, the widening view and the streaks of light on the
+  way through a gate, and the flash of the lightning. At 0 the camera keeps still in an eruption.
+- The form's rows come up one after the other, and its fields, buttons and links can all be reached
+  with Tab and the arrow keys. Their bottom edges take the light of the lava (`LoginSpots::glow`).
+- `Sounds::HearLogin` plays the lava, the wind, the campfire and the thunder at the volume of the
+  effects, by how near the camera is to each.
 - `LoginScreen` (`client/ui/login_screen.h`) knows the steps, the lists and the text, and gives the
   scene a `LoginView` of them once a frame. The scene answers with the places of the gates and the
   characters in the window (`LoginSpots`), where the screen writes their names and takes the clicks.
   Without a scene it lays them out side by side, as its tests do.
 - The first frame shows the form over a dark screen with embers, before the scene is built, which
-  takes about 45 ms on an M-series Mac. The scene then fades in over 1.4 s. The `App` drops it, and
-  frees its models and its shader, once the loading screen covers the way into the world.
+  takes about 100 ms on an M4 Pro. The scene then fades in over 1.4 s. The `App` drops it, and
+  frees its models and its shaders, once the loading screen covers the way into the world.
 
 ## The interface
 

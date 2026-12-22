@@ -198,6 +198,7 @@ void App::MoveLogin() {
   login_scene_->Update(view, seconds, static_cast<float>(GetScreenWidth()),
                        static_cast<float>(GetScreenHeight()));
   login_screen_.set_scene(login_scene_->spots(), login_shown_);
+  sounds_.HearLogin(*login_scene_);
 }
 
 void App::Draw() {

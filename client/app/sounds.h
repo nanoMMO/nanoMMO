@@ -10,6 +10,7 @@
 #include <raylib.h>
 
 #include "client/render/graphics.h"
+#include "client/render/login_scene.h"
 #include "client/render/renderer.h"
 #include "client/sound/ambience.h"
 #include "client/sound/audio.h"
@@ -36,6 +37,9 @@ class Sounds {
             const Camera3D& eye, protocol::Sky sky,
             const GraphicsSettings& graphics);
 
+  /// From where the login screens' camera is, by the volcano or the campfire.
+  void HearLogin(LoginScene& scene);
+
   /// Call it once the frame is drawn.
   void Play(float seconds, bool in_world, bool covering, int land,
             const SoundSettings& sound);
@@ -59,6 +63,7 @@ class Sounds {
   std::unique_ptr<Ambience> ambience_;
   std::unique_ptr<Stream> ambience_stream_;
   Hearing hearing_;
+  bool at_login_ = false;
 };
 
 }  // namespace nanommo

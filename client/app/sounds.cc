@@ -14,6 +14,7 @@
 #include <raymath.h>
 #include "absl/status/statusor.h"
 
+#include "client/render/login_scene.h"
 #include "client/scenery/campfires.h"
 #include "client/scenery/weather.h"
 #include "client/sound/foley.h"
@@ -124,6 +125,25 @@ void Sounds::Hear(Renderer& renderer, const Terrain& terrain, int land,
   }
 }
 
+void Sounds::HearLogin(LoginScene& scene) {
+  // Under the music.
+  constexpr float kLava = 0.6f;
+  constexpr float kFire = 0.55f;
+  constexpr float kWind = 0.2f;
+  hearing_ = {.wind = kWind,
+              .fire = kFire * scene.by_fire(),
+              .lava = kLava * scene.by_lava()};
+  at_login_ = true;
+  for (const LoginScene::Thunder& thunder : scene.TakeThunder()) {
+    if (ambience_) {
+      ambience_->Thunder(thunder.away, thunder.pan);
+    }
+  }
+  if (scene.TakePassed() && soundboard_) {
+    soundboard_->Departure();
+  }
+}
+
 void Sounds::PlaySong(size_t index) {
   absl::StatusOr<std::unique_ptr<Track>> song =
       Track::Load(*audio_, songs_[index]);
@@ -154,9 +174,10 @@ void Sounds::Play(float seconds, bool in_world, bool covering, int land,
     }
   }
   if (ambience_stream_) {
-    if (!in_world) {
+    if (!in_world && !at_login_) {
       hearing_ = Hearing();
     }
+    at_login_ = false;
     ambience_stream_->SetVolume(Gain(sound.effects));
     ambience_stream_->Feed([&](std::span<float> left, std::span<float> right) {
       ambience_->Fill(left, right, hearing_);
