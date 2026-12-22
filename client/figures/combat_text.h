@@ -20,6 +20,8 @@ struct Popup {
   bool monster = false;
   Color color = WHITE;
   float scale = 1.0f;
+  /// Counts the hits, which take turns at where they rise.
+  uint32_t turn = 0;
   /// In seconds.
   float age = 0.0f;
 };
@@ -38,6 +40,8 @@ class CombatText {
 
  private:
   std::vector<Popup> popups_;
+  uint32_t yours_ = 0;
+  uint32_t theirs_ = 0;
 };
 
 void DrawCombatText(const CombatText& text, const std::vector<Figure>& figures,

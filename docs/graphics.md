@@ -677,8 +677,8 @@ events have windows over the world as well.
   by its title. `looks::Reink` goes over the vertices of a window once it's built and turns the colors
   of `theme.h` into the inks of its ground, which covers ImGui's own widgets. What `AsDrawn` or
   `OnSheet` drew, such as a paper tile on a dark window, keeps its colors.
-- A window over the world fades a little once left alone for 3 s (`kLeftAlone`), over 0.6 s, to nine
-  tenths. The mouse over a window, or something in it in use, such as a field being typed in, brings it back
+- A window over the world fades a little once left alone for 3 s (`kLeftAlone`), over 0.6 s, to 95
+  percent. The mouse over a window, or something in it in use, such as a field being typed in, brings it back
   at once, and a window that opens starts whole. `FadeWhenLeftAlone` thins the alpha of each vertex
   the window and the windows inside it drew.
 - A window wider or taller than the screen shrinks to it, and one left past an edge by a smaller

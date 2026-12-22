@@ -435,9 +435,9 @@ void FadeWhenLeftAlone() {
   if (kept >= 1.0f || looks::GroundNow() == looks::Ground::kInk) {
     return;
   }
-  // Paper's hardly seen through.
-  constexpr float kLeastPaper = 0.9f;
-  const float share = Showing(now - found->second, std::max(kept, kLeastPaper));
+  // Less, and what's behind it gets in the way of its words.
+  constexpr float kLeast = 0.95f;
+  const float share = Showing(now - found->second, std::max(kept, kLeast));
   if (share < 1.0f) {
     Thin(window, share);
   }

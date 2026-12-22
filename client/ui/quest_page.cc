@@ -183,20 +183,18 @@ std::optional<protocol::Input> QuestLog::BuildPicked(
   const float left = origin.x;
   float y = origin.y;
   const float read = std::min(Ui(760.0f), page.wide() - Ui(12.0f));
-  if (!page.small) {
-    const float edge = Ui(12.0f);
-    const float tall = Ui(262.0f);
-    looks::DrawScene(draw, {left + edge, y + edge}, {left + read, y + tall},
-                     SceneOf(content_, picked_, quest));
-    y += tall + Ui(28.0f);
-  }
+  const float edge = Ui(page.small ? 6.0f : 12.0f);
+  const float tall = Ui(page.small ? 142.0f : 262.0f);
+  looks::DrawScene(draw, {left + edge, y + edge}, {left + read, y + tall},
+                   SceneOf(content_, picked_, quest));
+  y += tall + Ui(page.small ? 10.0f : 28.0f);
   y += looks::Say(draw, fonts.title, Ui(page.small ? 38.0f : 60.0f), {left, y},
                   looks::kChalk, NameOf(quest), page.wide());
   y += looks::Say(draw, fonts.text, Ui(18.0f), {left, y}, looks::kAsh,
                   absl::Substitute(Tr("From $0"), giver));
   y += Ui(page.small ? 12.0f : 24.0f);
   y += looks::DrawStory(draw, {left, y}, read, TextOf(quest));
-  y += Ui(page.small ? 18.0f : 32.0f);
+  y += Ui(page.small ? 34.0f : 32.0f);
 
   const uint32_t wanted = std::max(quest.kill().count(), 1u);
   const float number = Ui(page.small ? 34.0f : 48.0f);

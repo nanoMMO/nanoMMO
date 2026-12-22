@@ -61,7 +61,7 @@ bool DeathScreen::Build(bool dead, uint32_t wait_ms) const {
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
 
-  DrawTip(draw, GetFonts().title, GetFonts().text, tips_.text(),
+  DrawTip(draw, GetFonts().bold, GetFonts().text, tips_.text(),
           screen.y * kWordsAt + Ui(kTipUnder), false, dark_ / kDim);
   ImGui::SetNextWindowPos(
       {screen.x / 2.0f, screen.y * kWordsAt + Ui(kButtonUnder)},

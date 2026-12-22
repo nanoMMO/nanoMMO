@@ -1,6 +1,7 @@
 #include "client/figures/combat_text.h"
 
 #include <algorithm>
+#include <array>
 #include <cfloat>
 #include <cmath>
 #include <cstdint>
@@ -10,7 +11,6 @@
 
 #include <imgui.h>
 #include <raymath.h>
-#include "absl/hash/hash.h"
 #include "absl/strings/substitute.h"
 
 #include "client/figures/nameplates.h"
@@ -36,9 +36,12 @@ constexpr float kLevelScale = 1.5f;
 constexpr float kStart = 0.4f;
 constexpr float kRise = 1.2f;
 
-// As a share of its height, and in points across.
+// As a share of a monster's height.
 constexpr float kBesideFrom = 0.45f;
-constexpr float kBesideWide = 170.0f;
+
+// In points from the middle of a monster, yours to the right of it.
+constexpr std::array<float, 2> kYourPlaces = {62.0f, 150.0f};
+constexpr std::array<float, 3> kTheirPlaces = {-48.0f, -128.0f, -88.0f};
 
 ImU32 InkOf(const Color& color, bool yours) {
   if (ColorIsEqual(color, kHurt)) {
@@ -75,6 +78,7 @@ void CombatText::Add(const protocol::Event& event, uint32_t you) {
       popup.unit = event.monster();
       popup.monster = true;
       popup.color = kHit;
+      popup.turn = event.player() == you ? yours_++ : theirs_++;
       break;
     case protocol::EVENT_HURT:
       popup.text = "-" + std::to_string(event.amount());
@@ -129,11 +133,11 @@ void DrawCombatText(const CombatText& text, const std::vector<Figure>& figures,
     }
     Vector2 at = GetWorldToScreen(over, camera);
     if (beside) {
-      const auto seed = static_cast<uint32_t>(absl::HashOf(popup.text));
-      at.x += Ui((looks::Chance(seed) - 0.5f) * kBesideWide);
+      at.x += Ui(popup.scale >= 1.0f
+                     ? kYourPlaces[popup.turn % kYourPlaces.size()]
+                     : kTheirPlaces[popup.turn % kTheirPlaces.size()]);
     }
     DrawCut(draw, popup, at, share);
-    continue;
   }
 }
 

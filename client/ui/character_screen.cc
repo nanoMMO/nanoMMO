@@ -92,9 +92,7 @@ std::optional<protocol::ItemAction> CharacterScreen::BuildPage(
         {0.0f, 1.0f}, {1.0f, 0.0f});
   }
   DrawNumbers(page, *you, world, bag);
-  if (!page.small) {
-    DrawWorth(page, *you, bag);
-  }
+  DrawWorth(page, *you, bag);
   return BuildGear(page, bag);
 }
 
@@ -103,7 +101,7 @@ void CharacterScreen::DrawNumbers(const MenuPage& page, const Figure& you,
                                   const protocol::Inventory& bag) const {
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const Fonts& fonts = GetFonts();
-  const float wide = Ui(page.small ? 250.0f : 380.0f);
+  const float wide = Ui(page.small ? 290.0f : 380.0f);
   const float left = page.min.x;
   float y = page.min.y;
   y += looks::Say(draw, fonts.title, Ui(page.small ? 36.0f : 60.0f), {left, y},
@@ -126,14 +124,15 @@ void CharacterScreen::DrawNumbers(const MenuPage& page, const Figure& you,
                                NameOf(faction->second));
   }
   y += Ui(page.small ? 10.0f : 38.0f);
-  const float row = Ui(page.small ? 30.0f : 44.0f);
+  const float row = Ui(page.small ? 36.0f : 44.0f);
+  const float under = Ui(page.small ? 4.0f : 11.0f);
   const auto number = [&](const std::string& name, const std::string& value) {
     looks::Say(draw, fonts.text, Ui(18.0f), {left, y + Ui(3.0f)}, looks::kAsh,
                name);
     looks::SayRight(draw, fonts.bold, Ui(22.0f), {left + wide, y},
                     looks::kChalk, value);
     y += row;
-    looks::Hairline(draw, {left, y - Ui(11.0f)}, {left + wide, y - Ui(11.0f)},
+    looks::Hairline(draw, {left, y - under}, {left + wide, y - under},
                     Faded(looks::kChalk, 0.18f));
   };
   number(Tr("Health"), absl::StrCat(you.health, " / ", you.max_health));
@@ -148,8 +147,8 @@ void CharacterScreen::DrawWorth(const MenuPage& page, const Figure& you,
       WorthOf(items_, skills_, static_cast<int>(you.level), bag);
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const Fonts& fonts = GetFonts();
-  const float column = Ui(146.0f);
-  const float row = Ui(94.0f);
+  const float column = Ui(page.small ? 104.0f : 146.0f);
+  const float row = Ui(page.small ? 70.0f : 94.0f);
   const float top =
       page.max.y - (worth.swings.empty() ? 1.0f : 2.0f) * row - Ui(6.0f);
   int shown = 0;
@@ -158,9 +157,11 @@ void CharacterScreen::DrawWorth(const MenuPage& page, const Figure& you,
                     top + static_cast<float>(shown / 3) * row};
     ++shown;
     const float tall =
-        looks::Say(draw, fonts.number, Ui(38.0f), at, looks::kChalk, value);
-    looks::Say(draw, fonts.text, Ui(16.0f), {at.x, at.y + tall - Ui(2.0f)},
-               looks::kAsh, name, column - Ui(14.0f));
+        looks::Say(draw, fonts.number, Ui(page.small ? 28.0f : 38.0f), at,
+                   looks::kChalk, value);
+    looks::Say(draw, fonts.text, Ui(page.small ? 14.0f : 16.0f),
+               {at.x, at.y + tall - Ui(2.0f)}, looks::kAsh, name,
+               column - Ui(14.0f));
   };
   const auto tenth = [](float value) { return absl::StrFormat("%.1f", value); };
   if (!worth.swings.empty()) {
