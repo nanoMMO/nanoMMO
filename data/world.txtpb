@@ -2427,8 +2427,8 @@ biomes {
     horizon: [0.92, 0.7, 0.62]
     fog_near: 60
     fog_far: 300
-    sunlight: [0.95, 0.68, 0.5]
-    ambient: [0.34, 0.34, 0.45]
+    sunlight: [0.96, 0.77, 0.58]
+    ambient: [0.36, 0.37, 0.5]
     zenith: [0.36, 0.42, 0.68]
     disc: [4, 2.7, 1.7]
     disc_across: 4
@@ -2436,11 +2436,11 @@ biomes {
     cloudiness: 0.55
   }
   dusk {
-    horizon: [0.95, 0.52, 0.36]
+    horizon: [0.9, 0.58, 0.43]
     fog_near: 60
     fog_far: 300
-    sunlight: [1, 0.55, 0.32]
-    ambient: [0.32, 0.28, 0.43]
+    sunlight: [0.98, 0.74, 0.5]
+    ambient: [0.35, 0.35, 0.52]
     zenith: [0.24, 0.22, 0.5]
     disc: [4, 2, 0.85]
     disc_across: 4.5
@@ -2448,11 +2448,11 @@ biomes {
     cloudiness: 0.55
   }
   night {
-    horizon: [0.07, 0.09, 0.18]
+    horizon: [0.09, 0.14, 0.25]
     fog_near: 110
     fog_far: 460
-    sunlight: [0.27, 0.32, 0.48]
-    ambient: [0.12, 0.14, 0.24]
+    sunlight: [0.24, 0.3, 0.53]
+    ambient: [0.17, 0.205, 0.35]
     zenith: [0.012, 0.018, 0.055]
     disc: [1.9, 2, 2.3]
     disc_across: 3.6
