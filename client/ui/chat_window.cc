@@ -31,6 +31,7 @@
 #include "client/i18n/messages.h"
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
+#include "client/platform/device.h"
 #include "client/platform/text_field.h"
 #include "client/ui/bag_window.h"
 #include "client/ui/events_window.h"
@@ -1207,7 +1208,7 @@ std::optional<std::string> ChatWindow::Build(
   const ImVec2 field{place.min.x, place.max.y - ImGui::GetFrameHeight()};
   ImDrawList* draw = ImGui::GetWindowDrawList();
   draw->PushClipRectFullScreen();
-  if (bare && typing_[0] == '\0') {
+  if (bare && !TouchScreen() && typing_[0] == '\0') {
     looks::DrawKeyCap(
         draw,
         {place.min.x + ImGui::GetStyle().WindowPadding.x - Ui(2.0f),
@@ -1225,11 +1226,12 @@ std::optional<std::string> ChatWindow::Build(
   ImGui::PushStyleColor(ImGuiCol_FrameBgActive, IM_COL32_BLACK_TRANS);
   ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.0f);
   std::optional<std::string> said;
-  const bool entered = TextField("##say", "", typing_,
-                                 ImGuiInputTextFlags_EnterReturnsTrue |
-                                     ImGuiInputTextFlags_CallbackHistory |
-                                     ImGuiInputTextFlags_CallbackCompletion,
-                                 &ChatWindow::Keys, this);
+  const bool entered =
+      TextField("##say", TouchScreen() ? Tr("Say something") : "", typing_,
+                ImGuiInputTextFlags_EnterReturnsTrue |
+                    ImGuiInputTextFlags_CallbackHistory |
+                    ImGuiInputTextFlags_CallbackCompletion,
+                &ChatWindow::Keys, this);
   typing_here_ = ImGui::IsItemActive() || typing_[0] != '\0';
   if (to_end_ && ImGui::IsItemActive()) {
     if (ImGuiInputTextState* state =

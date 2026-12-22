@@ -205,7 +205,9 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
        .party = &connection.party(),
        .taken = looks::TakenBy(layout, connection.party().members_size() > 0)});
   if (settings_.ui.bubbles) {
-    DrawBubbles(bubbles_, renderer_.figures(), renderer_.camera());
+    const bool target = target_ != 0 || target_player_ != 0;
+    DrawBubbles(bubbles_, renderer_.figures(), renderer_.camera(),
+                target ? layout.target_frame : Box());
   }
   DrawCombatText(combat_text_, renderer_.figures(), renderer_.camera());
   if (now_.pointed_item) {

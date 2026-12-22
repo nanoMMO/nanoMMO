@@ -40,7 +40,7 @@ ImU32 Shown(ImU32 color) { return InkFor(color, GroundNow()); }
 void DrawSlab(ImDrawList* draw, const PanelFace& face, Ground ground) {
   if (face.alpha > 0.5f) {
     Block(draw, face.min, face.max, SeedOf(face.min, face.max),
-          Faded(kSoot, std::min(1.02f * face.alpha, 1.0f)));
+          Faded(kSoot, std::min(1.05f * face.alpha, 1.0f)));
   }
   if (!face.title.empty()) {
     const Fonts& fonts = GetFonts();

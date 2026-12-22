@@ -22,6 +22,7 @@
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/grounds.h"
+#include "client/ui/looks/fight.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/sight.h"
 #include "client/ui/theme.h"
@@ -168,6 +169,12 @@ std::vector<ImVec4> TakenBy(const Layout& layout, bool party) {
     return taken;
   }
   take(layout.player_frame);
+  if (party) {
+    take({layout.party,
+          {layout.party.x + 4.0f * Ui(kHood.x), layout.party.y + Ui(kHood.y)}});
+  }
+  take({layout.quests,
+        {layout.quests.x + Ui(200.0f), layout.quests.y + Ui(56.0f)}});
   const auto disc = [&](const Circle& circle) {
     take({{circle.centre.x - circle.radius, circle.centre.y - circle.radius},
           {circle.centre.x + circle.radius, circle.centre.y + circle.radius}});

@@ -56,9 +56,9 @@ and bottom rows of the desktop HUD are wider than the screen. `LayOut`
 
 | Piece | On a computer | On a phone |
 |---|---|---|
-| Announcements | Top left | Top left, over 30 % of its width and 20 % of its height |
+| Announcements | Top left | Top left, over the party |
 | Your health | Over the hotbar | At the foot, between the thumbs |
-| Chat | Open, bottom left | Closed, as a button beside the other two, opening at the left |
+| Chat | Open, bottom left | Closed, as a button beside the other two, opening at the left in place of the party and the quest |
 | Bag and menu | By their keys | Two buttons beside the minimap |
 | Quests | Under the minimap | The first one, at the left, while the chat is closed |
 | Compass | Top middle, in a land without a map | Top middle, in a land without a map |

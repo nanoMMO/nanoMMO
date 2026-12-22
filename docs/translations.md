@@ -58,8 +58,9 @@ The code is in English and translates strings at display time with these calls.
 | `point 1` | a standard in Campus Martius |
 | `hair`, `build`, `land` | kinds without ids |
 
-Cinzel, the title and button face, lacks ș, ț and ă, and the client merges Alegreya Sans Bold into it
-as a fallback (`LoadFonts` in `client/ui/theme.cc`).
+Grenze Gotisch and Commissioner have the Romanian letters. Cinzel, which the login uses, lacks ș, ț and
+ă, and the client merges Alegreya Sans Bold into it as a fallback (`LoadFonts` in
+`client/ui/gilded.cc`).
 
 ## The servers' sentences
 

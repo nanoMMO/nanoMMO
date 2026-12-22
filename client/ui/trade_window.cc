@@ -12,6 +12,7 @@
 #include "absl/strings/substitute.h"
 
 #include "client/i18n/translations.h"
+#include "client/platform/device.h"
 #include "client/ui/bag_window.h"
 #include "client/ui/looks/pages.h"
 #include "client/ui/theme.h"
@@ -60,8 +61,11 @@ std::optional<protocol::TradeAction> TradeWindow::Build(
   const char* partner = trade.partner().c_str();
   std::optional<protocol::TradeAction> action;
   const ImVec2 display = ImGui::GetIO().DisplaySize;
-  ImGui::SetNextWindowPos({display.x * 0.5f, display.y * 0.45f},
-                          ImGuiCond_FirstUseEver, {0.5f, 0.5f});
+  // Beside the bag, which its items come from.
+  ImGui::SetNextWindowPos({display.x * (TouchScreen() ? 0.0f : 0.42f),
+                           display.y * (TouchScreen() ? 0.5f : 0.45f)},
+                          ImGuiCond_FirstUseEver,
+                          {TouchScreen() ? 0.0f : 0.5f, 0.5f});
   bool open = true;
   // The ### keeps one window whoever it's with.
   const std::string title =

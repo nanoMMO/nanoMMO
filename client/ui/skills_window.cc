@@ -158,11 +158,15 @@ void SkillsWindow::BuildFront(const MenuPage& page, Hotbar& hotbar) {
   y += Ui(6.0f);
   y += looks::Say(draw, fonts.text, Ui(19.0f), {page.min.x, y}, looks::kChalk,
                   SkillLine(*skill), page.wide());
+  const std::optional<std::string> key = hotbar.KeyOf(front_);
   if (page.small) {
+    if (key) {
+      looks::Say(draw, fonts.text, Ui(17.0f), {page.min.x, y + Ui(8.0f)},
+                 looks::kAsh, Tr("On your skill buttons."), page.wide());
+    }
     return;
   }
   y += Ui(20.0f);
-  const std::optional<std::string> key = hotbar.KeyOf(front_);
   looks::Say(draw, fonts.text, Ui(17.0f), {page.min.x, y}, looks::kAsh,
              key ? absl::Substitute(
                        Tr("On $0. Press another number to move it."), *key)

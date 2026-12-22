@@ -11,6 +11,7 @@
 #include <raylib.h>
 
 #include "client/figures/animator.h"
+#include "client/platform/touch.h"
 #include "common/protocol/nanommo.pb.h"
 
 namespace nanommo {
@@ -39,8 +40,10 @@ class Bubbles {
   std::vector<SpeechBubble> bubbles_;
 };
 
+/// They keep off a box of the HUD, such as the target's frame, and off each
+/// other, for which older ones go without.
 void DrawBubbles(const Bubbles& bubbles, const std::vector<Figure>& figures,
-                 const Camera3D& camera);
+                 const Camera3D& camera, const Box& off);
 
 }  // namespace nanommo
 

@@ -531,6 +531,10 @@ msgstr ""
 msgid "Enter"
 msgstr ""
 
+#: client/ui/chat_window.cc
+msgid "Say something"
+msgstr ""
+
 #: client/ui/compass.cc client/ui/looks/chart.cc
 msgctxt "compass"
 msgid "N"
@@ -1843,6 +1847,10 @@ msgstr ""
 
 #: client/ui/skills_window.cc
 msgid "Emotes"
+msgstr ""
+
+#: client/ui/skills_window.cc
+msgid "On your skill buttons."
 msgstr ""
 
 #: client/ui/skills_window.cc

@@ -543,6 +543,10 @@ msgstr "Pentru maeștrii de joc"
 msgid "Enter"
 msgstr "Enter"
 
+#: client/ui/chat_window.cc
+msgid "Say something"
+msgstr "Un mesaj"
+
 #: client/ui/compass.cc client/ui/looks/chart.cc
 msgctxt "compass"
 msgid "N"
@@ -1868,6 +1872,10 @@ msgstr "Abilitățile învățate de la antrenori apar aici."
 #: client/ui/skills_window.cc
 msgid "Emotes"
 msgstr "Gesturi"
+
+#: client/ui/skills_window.cc
+msgid "On your skill buttons."
+msgstr "E pe butoanele de abilități."
 
 #: client/ui/skills_window.cc
 msgid "On $0. Press another number to move it."

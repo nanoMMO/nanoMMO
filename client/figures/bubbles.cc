@@ -5,6 +5,8 @@
 #include <cstddef>
 #include <deque>
 #include <functional>
+#include <map>
+#include <optional>
 #include <ranges>
 #include <string>
 #include <string_view>
@@ -41,8 +43,16 @@ constexpr float kSmallest = 0.6f;
 constexpr float kOverName = 3.4f;
 constexpr float kPad = 0.4f;
 
-float DrawBubble(ImDrawList* draw, const SpeechBubble& bubble, ImVec2 tip,
-                 float scale, bool pointed) {
+bool Meet(const Box& a, const Box& b) {
+  return a.min.x < b.max.x && a.max.x > b.min.x && a.min.y < b.max.y &&
+         a.max.y > b.min.y;
+}
+
+// Nothing where another box is, of which the first is the HUD's. Someone's
+// newest line goes under that one.
+std::optional<Box> DrawBubble(ImDrawList* draw, const SpeechBubble& bubble,
+                              ImVec2 tip, float scale, bool newest,
+                              const std::vector<Box>& taken) {
   ImFont* font = ImGui::GetFont();
   const float size = ImGui::GetFontSize() * 1.4f * scale;
   const float pad = size * kPad;
@@ -52,12 +62,23 @@ float DrawBubble(ImDrawList* draw, const SpeechBubble& bubble, ImVec2 tip,
     width = std::max(width,
                      font->CalcTextSizeA(size, FLT_MAX, 0.0f, row.c_str()).x);
   }
-  const ImVec2 min{tip.x - width / 2 - pad,
-                   tip.y - static_cast<float>(rows.size()) * size - 3 * pad};
-  const ImVec2 max{tip.x + width / 2 + pad, tip.y - pad};
+  Box box{.min = {tip.x - width / 2 - pad,
+                  tip.y - static_cast<float>(rows.size()) * size - 3 * pad},
+          .max = {tip.x + width / 2 + pad, tip.y - pad}};
+  if (newest && Meet(box, taken.front())) {
+    const float down = taken.front().max.y - box.min.y;
+    box.min.y += down;
+    box.max.y += down;
+    tip.y += down;
+  }
+  if (std::ranges::any_of(
+          taken, [&box](const Box& other) { return Meet(box, other); })) {
+    return std::nullopt;
+  }
   const float alpha = std::clamp(bubble.life - bubble.age, 0.0f, 1.0f);
-  looks::DrawBubble(draw, min, max, tip, pointed, font, size, rows, alpha);
-  return min.y;
+  looks::DrawBubble(draw, {box.min.x, box.min.y}, {box.max.x, box.max.y}, tip,
+                    newest, font, size, rows, alpha);
+  return box;
 }
 
 }  // namespace
@@ -126,31 +147,36 @@ void Bubbles::Update(float seconds) {
 }
 
 void DrawBubbles(const Bubbles& bubbles, const std::vector<Figure>& figures,
-                 const Camera3D& camera) {
+                 const Camera3D& camera, const Box& off) {
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   const Vector3 forward =
       Vector3Normalize(Vector3Subtract(camera.target, camera.position));
-  for (const Figure& figure : figures) {
-    if (figure.monster || figure.npc) {
+  std::vector<Box> taken = {off};
+  // By who's speaking, the top of what's over them so far.
+  std::map<std::string, float> tops;
+  for (const SpeechBubble& bubble : std::views::reverse(bubbles.bubbles())) {
+    const auto figure = std::ranges::find_if(figures, [&](const Figure& one) {
+      return !one.monster && !one.npc && one.name == bubble.name;
+    });
+    if (figure == figures.end()) {
       continue;
     }
-    const Vector3 away = Vector3Subtract(figure.position, camera.position);
+    const Vector3 away = Vector3Subtract(figure->position, camera.position);
     const float distance = Vector3Length(away);
     if (distance > kFarthest || Vector3DotProduct(away, forward) <= 0.0f) {
       continue;
     }
-    const Vector2 at =
-        GetWorldToScreen({figure.position.x, figure.position.y + Above(figure),
-                          figure.position.z},
-                         camera);
+    const Vector2 at = GetWorldToScreen(
+        {figure->position.x, figure->position.y + Above(*figure),
+         figure->position.z},
+        camera);
     const float scale = std::clamp(kNear / distance, kSmallest, 1.0f);
-    ImVec2 tip{at.x, at.y - ImGui::GetFontSize() * kOverName};
-    bool newest = true;
-    for (const SpeechBubble& bubble : std::views::reverse(bubbles.bubbles())) {
-      if (bubble.name == figure.name) {
-        tip.y = DrawBubble(draw, bubble, tip, scale, newest);
-        newest = false;
-      }
+    const auto [top, newest] =
+        tops.try_emplace(bubble.name, at.y - ImGui::GetFontSize() * kOverName);
+    if (const std::optional<Box> box = DrawBubble(
+            draw, bubble, {at.x, top->second}, scale, newest, taken)) {
+      taken.push_back(*box);
+      top->second = box->min.y;
     }
   }
 }

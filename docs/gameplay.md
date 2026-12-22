@@ -307,9 +307,9 @@ skill tree, and a trainer teaches its skills to players who have reached their l
 
 The hotbar has Strike on Space (the chain swings share it), then 18 slots on 1 to 9 and Shift+1 to
 Shift+9, whose Shift row shows while it holds a skill or one is being dragged. Learnt skills go to
-the Skills window (P), which opens by itself when one is learnt, marks it as new, and shows the key
-each skill is on. A skill goes onto the bar by a drag from the window, or a double click or a tap
-there, which takes the first empty slot. Slots are clicked to use, dragged onto another to swap, and
+the Skills tab of the menu (P), which marks one as new, as an announcement says too, and shows the key
+of the skill picked. A skill goes onto the bar by a drag from there, by a press of the number it
+should have, or by a double click or a tap, which takes the first empty slot. Slots are clicked to use, dragged onto another to swap, and
 dragged off the bar to empty them. The client keeps the slots in its settings, with the empty ones,
 and a slot kept for a skill the character has not learnt shows empty. Without saved slots, or after
 the Interface page puts the bar back in order, the bar fills with the learnt skills by level. A
@@ -659,8 +659,8 @@ the speaker, the speaker among them. A plain Enter stays world chat.
 
 ### Speech bubbles
 
-A line said nearby also shows in a bubble over the head of the speaker, in the night blue and brass
-of the game windows, for 4 s and a quarter of a second more per word after the first, fading over its
+A line said nearby also shows in a bubble over the head of the speaker, on a dark strip,
+for 4 s and a quarter of a second more per word after the first, fading over its
 last second. A player shows their two newest lines at most, the newest pointing down at the head with
 the older one over it, and a third line pushes the oldest out. The speaker sees their own bubble too.
 
@@ -671,7 +671,7 @@ the older one over it, and a third line pushes the oldest out. The speaker sees 
   shrink past that, to 60% from 20 m.
 - The tip sits 3.4 lines of text over the foot of the nameplate, clear of the name and the guild.
   Bubbles are drawn after the nameplates and before the combat text, which keeps the numbers of a fight
-  on top.
+  on top. They keep off the frame of the target and off each other, for which older ones go without.
 - `Bubbles::Hear` turns the nearby lines that arrived since the newest line it saw into bubbles, finds
   the speaker among the players by name, and skips lines from nobody, such as emote sentences.
 - "Show speech bubbles over heads" on the Interface page hides them, saved as `bubbles` (8) under `ui`

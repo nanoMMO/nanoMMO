@@ -85,7 +85,9 @@ TEST(Layout, OnAPhoneNoTwoPiecesOverlapAndEachIsInsideTheSafeArea) {
             "the announcements",
             nanommo::Box{layout.announcements,
                          Vector2Add(layout.announcements,
-                                    Vector2Scale(phone.size, 0.2f))});
+                                    {phone.size.x * 0.25f,
+                                     std::min(150.0f * kPhoneScale,
+                                              phone.size.y * 0.3f)})});
         pieces.emplace_back("the party",
                             nanommo::Box{layout.party, layout.party});
         pieces.emplace_back("the quests",

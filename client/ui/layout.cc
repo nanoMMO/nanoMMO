@@ -57,10 +57,13 @@ constexpr float kMinimapOnTouch = 56.0f;
 // hotbar.cc
 constexpr float kHotbarFoot = 34.0f;
 constexpr float kHotbarHalf = 374.0f;
-// What announcements.cc writes over, from the top on a computer, and as a
-// share of a phone.
+// What announcements.cc writes over, from the top, and the most of the screen
+// that's kept for it. On a phone that's down to its last words.
 constexpr float kSaid = 336.0f;
-constexpr Vector2 kSaidOnTouch{0.3f, 0.2f};
+constexpr float kSaidMost = 0.42f;
+constexpr float kSaidOnTouch = 158.0f;
+constexpr float kSaidMostOnTouch = 0.34f;
+constexpr float kSaidWideOnTouch = 0.3f;
 
 Box At(Vector2 min, Vector2 size) {
   return {.min = min, .max = {min.x + size.x, min.y + size.y}};
@@ -86,7 +89,8 @@ void PlaceOnDesk(Vector2 display, float scale, bool mapped, Layout& layout) {
   const float chat =
       raised ? margin + ui(looks::kMemberWide + kPad + kGap) : margin;
   const float most = raised ? middle - chat : beside;
-  layout.party = {margin, std::min(ui(kSaid), display.y * 0.42f) + ui(kGap)};
+  layout.party = {margin,
+                  std::min(ui(kSaid), display.y * kSaidMost) + ui(kGap)};
   layout.player_frame = {{margin, layout.party.y}, {margin, layout.party.y}};
   layout.minimap_radius = kMinimapRadius;
   const float map = ui(2.0f * kMinimapRadius);
@@ -153,11 +157,17 @@ Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
          sized(kChatButton));
   right = layout.chat_button.min.x - gap;
   const float left =
-      screen.min.x + (screen.max.x - screen.min.x) * kSaidOnTouch.x;
-  const float under =
-      screen.min.y + (screen.max.y - screen.min.y) * kSaidOnTouch.y + gap;
+      screen.min.x + (screen.max.x - screen.min.x) * kSaidWideOnTouch;
+  const float under = screen.min.y +
+                      std::min(ui(kSaidOnTouch), (screen.max.y - screen.min.y) *
+                                                     kSaidMostOnTouch) +
+                      gap;
   layout.party = {screen.min.x + margin, under};
-  layout.chat = At(layout.party, sized(kChatOnTouch));
+  layout.chat = At(layout.party,
+                   {ui(kChatOnTouch.x),
+                    std::min(ui(kChatOnTouch.y),
+                             layout.controls.stick_rest.centre.y -
+                                 layout.controls.stick_rest.radius - under)});
   layout.quests = {layout.party.x, under + ui(looks::kHood.y + 2.0f * kGap)};
   // Between the thumbs.
   const float from = layout.controls.stick.max.x + gap;

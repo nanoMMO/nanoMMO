@@ -262,6 +262,10 @@ void Dress(ImGuiStyle& style, Ground ground) {
   c[ImGuiCol_Separator] = Of(of.line);
   c[ImGuiCol_SeparatorHovered] = Of(of.text);
   c[ImGuiCol_SeparatorActive] = Of(kRed);
+  // It shows once the mouse is on it.
+  c[ImGuiCol_ResizeGrip] = Of(of.line, 0.0f);
+  c[ImGuiCol_ResizeGripHovered] = Of(of.text, 0.7f);
+  c[ImGuiCol_ResizeGripActive] = Of(kRed);
   c[ImGuiCol_InputTextCursor] = Of(kRed);
   c[ImGuiCol_Tab] = Of(of.ground, 0.0f);
   c[ImGuiCol_TabHovered] = Of(of.over);
