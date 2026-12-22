@@ -17,7 +17,6 @@
 #include "client/render/shadows.h"
 #include "client/scenery/chunks.h"
 #include "client/scenery/ground.h"
-#include "client/scenery/sky.h"
 #include "common/terrain/noise.h"
 
 namespace nanommo {
@@ -206,27 +205,6 @@ unsigned int Texture(const void* data, int width, int height, int format,
 
 }  // namespace
 
-float CloudShade(std::span<const Vector4> clouds, Vector3 at,
-                 const std::array<float, 3>& sun) {
-  const Vector3 toward = Vector3Normalize({sun[0], sun[1], sun[2]});
-  const float slant = 1.0f / std::max(toward.y, 0.2f);
-  float shade = 1.0f;
-  for (const Vector4& cloud : clouds) {
-    if (cloud.w <= 0.0f) {
-      continue;
-    }
-    const float up = cloud.z - at.y;
-    const float away = std::hypot(at.x + toward.x * slant * up - cloud.x,
-                                  at.z + toward.z * slant * up - cloud.y);
-    if (away < 1.1f * cloud.w) {
-      const float t =
-          std::clamp((away - 0.3f * cloud.w) / (0.8f * cloud.w), 0.0f, 1.0f);
-      shade *= 1.0f - Sky::kShade * (1.0f - t * t * (3.0f - 2.0f * t));
-    }
-  }
-  return std::max(shade, 1.0f - Sky::kShade);
-}
-
 float GrassLeft(float metres, GrassDetail detail) {
   const Detail own = DetailOf(detail);
   if (metres >= own.reach) {
@@ -247,15 +225,6 @@ Grass::Grass(const Terrain& terrain, const GroundPaint& paint,
                    turf.tall_size().smallest() + turf.tall_size().spread())),
       shader_(LoadGlslFiles("grass.vert", "grass.frag")) {
   const int tiles = meadow_.tiles();
-  for (int j = 0; j <= tiles; ++j) {
-    for (int i = 0; i <= tiles; ++i) {
-      corners_.push_back(
-          terrain.Height(static_cast<float>(i) * Meadow::kTile - half_size_,
-                         static_cast<float>(j) * Meadow::kTile - half_size_));
-    }
-  }
-  shade_.resize(corners_.size());
-
   vertices_ = rlLoadVertexArray();
   rlEnableVertexArray(vertices_);
   corners_buffer_ =
@@ -380,12 +349,9 @@ void Grass::Update(float seconds, Vector2 wind, Vector2 middle,
 }
 
 void Grass::Gather(const Camera3D& camera, const Matrix& view_projection,
-                   const Atmosphere& atmosphere,
-                   std::span<const Vector4> clouds,
-                   std::span<const PointLight> lights, GrassDetail detail) {
+                   const Atmosphere& atmosphere, GrassDetail detail) {
   for (auto& [key, batch] : batches_) {
     batch.places.clear();
-    batch.shades.clear();
   }
   const float reach = std::min(DetailOf(detail).reach, atmosphere.fog_far);
   const int tiles = meadow_.tiles();
@@ -396,23 +362,6 @@ void Grass::Gather(const Camera3D& camera, const Matrix& view_projection,
   const int right = std::min(tile_at(camera.position.x + reach), tiles - 1);
   const int top = std::max(tile_at(camera.position.z - reach), 0);
   const int bottom = std::min(tile_at(camera.position.z + reach), tiles - 1);
-  constexpr float kUnknown = -1.0f;
-  for (int j = top; j <= bottom + 1; ++j) {
-    for (int i = left; i <= right + 1; ++i) {
-      shade_[j * (tiles + 1) + i] = kUnknown;
-    }
-  }
-  const auto shade = [&](int i, int j) {
-    float& kept = shade_[j * (tiles + 1) + i];
-    if (kept < 0.0f) {
-      kept = CloudShade(clouds,
-                        {static_cast<float>(i) * Meadow::kTile - half_size_,
-                         corners_[j * (tiles + 1) + i],
-                         static_cast<float>(j) * Meadow::kTile - half_size_},
-                        atmosphere.sun);
-    }
-    return kept;
-  };
   for (int j = top; j <= bottom; ++j) {
     for (int i = left; i <= right; ++i) {
       const Meadow::Tile& tile = meadow_.TileAt(i, j);
@@ -442,17 +391,9 @@ void Grass::Gather(const Camera3D& camera, const Matrix& view_projection,
              away >= kShapes[shape + 1].from) {
         ++shape;
       }
-      const bool lit = std::ranges::any_of(lights, [&](const PointLight& l) {
-        const Vector3 near = Vector3Clamp(l.at, box.min, box.max);
-        return Vector3DistanceSqr(near, l.at) < l.reach * l.reach;
-      });
       const uint32_t hash = Hash(seed_ + 6007, i, j);
       Batch& batch = batches_[{shape, -blades}];
-      batch.places.push_back(
-          {x, z, static_cast<float>(hash & 3) + (lit ? 4.0f : 0.0f),
-           Unit(hash)});
-      batch.shades.push_back(
-          {shade(i, j), shade(i + 1, j), shade(i, j + 1), shade(i + 1, j + 1)});
+      batch.places.push_back({x, z, static_cast<float>(hash & 3), Unit(hash)});
     }
   }
 }
@@ -466,7 +407,6 @@ void Grass::Flush(int shape, int blades, const Batch& batch) {
     const int count = static_cast<int>(
         std::min<std::size_t>(batch.places.size() - first, kTilesADraw));
     Set("tiles", &batch.places[first], SHADER_UNIFORM_VEC4, count);
-    Set("shades", &batch.shades[first], SHADER_UNIFORM_VEC4, count);
     rlEnableShader(shader_.id);
     rlDrawVertexArrayElementsInstanced(
         kShapes[shape].first, kShapes[shape].count, nullptr, count * blades);
@@ -476,14 +416,13 @@ void Grass::Flush(int shape, int blades, const Batch& batch) {
 }
 
 void Grass::Draw(const Camera3D& camera, const Matrix& view_projection,
-                 const Atmosphere& atmosphere, std::span<const Vector4> clouds,
-                 std::span<const PointLight> lights, GrassDetail detail) {
+                 const Atmosphere& atmosphere, GrassDetail detail) {
   draws_ = 0;
   triangles_ = 0;
   if (detail == GrassDetail::kOff) {
     return;
   }
-  Gather(camera, view_projection, atmosphere, clouds, lights, detail);
+  Gather(camera, view_projection, atmosphere, detail);
 
   const Detail own = DetailOf(detail);
   const Vector4 thins{own.share * kBlades, own.near, own.reach,

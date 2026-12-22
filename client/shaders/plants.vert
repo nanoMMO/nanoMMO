@@ -7,8 +7,8 @@ in vec3 vertexNormal;
 in vec4 vertexColor;
 // Where it stands and its scale.
 in vec4 place;
-// Its yaw, its dice, its color and what the clouds leave of the sun.
-in vec4 own;
+// Its yaw, its dice and its color.
+in vec3 own;
 // How the ground rises east and south, and the way feet push it.
 in vec4 lay;
 uniform mat4 mvp;
@@ -26,6 +26,7 @@ uniform float shadowDepth;
 uniform float shadowStrength;
 uniform vec3 shadowSun;
 uniform vec3 sun;
+uniform vec3 lightFrom;
 uniform vec3 sunlight;
 uniform vec3 ambient;
 uniform vec3 skyTint;
@@ -33,9 +34,15 @@ uniform vec3 groundTint;
 uniform vec3 bounce;
 uniform float haze;
 uniform float hazeHeight;
-uniform vec4 lights[8];
-uniform vec3 lightColors[8];
-uniform int lightCount;
+uniform sampler2D cloudMap;
+uniform vec3 cloudPlace;
+uniform vec2 slant;
+uniform float cloudShade;
+uniform highp sampler2D glowColor;
+uniform highp sampler2D glowFrom;
+uniform vec3 glowPlace;
+uniform highp sampler2D groundMap;
+uniform float landHalf;
 uniform vec3 seaGlow;
 uniform vec3 fogColor;
 uniform float fogNear;
@@ -71,18 +78,23 @@ float Shadow(vec3 at) {
 }
 
 vec3 Nearby(vec3 at, vec3 facing) {
-  vec3 sum = vec3(0.0);
-  for (int i = 0; i < 8; ++i) {
-    if (i >= lightCount) {
-      break;
-    }
-    vec3 apart = lights[i].xyz - at;
-    float far = length(apart);
-    float fall = clamp(1.0 - far / lights[i].w, 0.0, 1.0);
-    float turned = dot(facing, apart / max(far, 0.001)) * 0.6 + 0.4;
-    sum += lightColors[i] * fall * fall * max(turned, 0.0);
+  if (glowPlace.z <= 0.0) {
+    return vec3(0.0);
   }
-  return sum;
+  vec2 where = (at.xz - glowPlace.xy) * glowPlace.z + 0.5;
+  vec4 from = textureLod(glowFrom, where, 0.0);
+  if (from.w < 1e-4) {
+    return vec3(0.0);
+  }
+  vec3 apart = from.xyz / from.w - vec3(0.0, at.y, 0.0);
+  float turned = dot(facing, apart / max(length(apart), 0.001)) * 0.6 + 0.4;
+  float off = max(abs(apart.y) - 1.5, 0.0);
+  vec2 edge = abs(where - 0.5);
+  vec3 glow = textureLod(glowColor, where, 0.0).rgb;
+  return glow / (1.0 + 0.4 * max(glow.r, max(glow.g, glow.b))) *
+         max(turned, 0.0) *
+         exp(-off * off / 14.0) *
+         (1.0 - smoothstep(0.44, 0.5, max(edge.x, edge.y)));
 }
 
 void main() {
@@ -127,13 +139,26 @@ void main() {
   float rooted = glows ? 1.0 : mix(0.68, 1.0, smoothstep(0.0, 0.45, up));
 
   vec3 toward = normalize(sun);
-  float shade = own.w * Shadow(at);
-  float wrapped = clamp((dot(facing, toward) + 0.15) / 1.15, 0.0, 1.0);
+  float shade = Shadow(at);
+  if (cloudShade > 0.0) {
+    vec2 below = place.xz - slant * place.y;
+    shade *= textureLod(cloudMap,
+                        (below - cloudPlace.xy) * cloudPlace.z + 0.5, 0.0).r;
+  }
+  float wrapped = clamp((dot(facing, lightFrom) + 0.15) / 1.15, 0.0, 1.0);
   float skyward = facing.y * 0.5 + 0.5;
-  vec3 light = ambient * mix(groundTint, skyTint, skyward) +
-               bounce * (1.0 - skyward) + sunlight * wrapped * shade +
-               Nearby(at, facing) + seaGlow * exp(-max(at.y, 0.0) / 1.2);
-  vec3 lit = albedo * light * rooted;
+  vec4 soil = landHalf > 0.0
+                  ? textureLod(groundMap, place.xz / (2.0 * landHalf) + 0.5, 0.0)
+                  : vec4(0.0);
+  vec3 light = (ambient * mix(groundTint, skyTint, skyward) +
+                bounce * (1.0 - skyward)) * (1.0 - 0.5 * soil.r) +
+               sunlight * wrapped * shade +
+               seaGlow * exp(-max(at.y, 0.0) / 1.2);
+  vec3 near = Nearby(at, facing);
+  vec3 lit = rooted * (albedo * light +
+                       near * mix(albedo,
+                                  vec3(dot(albedo, vec3(0.3, 0.59, 0.11))),
+                                  0.35));
   // The sun shines through a leaf that stands between it and the eye.
   float through = pow(max(dot(-look, toward), 0.0), 3.0);
   lit += albedo * sunlight * shade * nature.y * up * (0.08 + 0.5 * through);
@@ -146,11 +171,13 @@ void main() {
   gl_Position = mvp * vec4(at, 1.0);
   float depth = gl_Position.w;
   float fog = clamp((depth - fogNear) / (fogFar - fogNear), 0.0, 1.0);
-  float lying = exp(-max(at.y, 0.0) * 1.1 / hazeHeight);
-  float hazy = haze * lying * (1.0 - exp(-depth * 0.035));
+  float lying =
+      exp(-max(at.y, 0.0) * 1.1 / hazeHeight) * (1.0 + 1.5 * soil.a);
+  float hazy = min(haze * lying, 0.9) * (1.0 - exp(-depth * 0.035));
   fog = 1.0 - (1.0 - fog) * (1.0 - hazy);
   vec3 misted =
-      fogColor + sunlight * 0.45 * pow(max(dot(-look, toward), 0.0), 8.0);
+      fogColor + sunlight * 0.35 * pow(max(dot(-look, toward), 0.0), 8.0) +
+      near * 0.35 * (1.0 - fog);
   shown = mix(lit, misted, fog);
   ink = albedo;
   int nth = gl_VertexID % 3;

@@ -32,6 +32,9 @@ class Plan {
   /// Runs the shader for each pixel, which has whole.vert as its other half.
   void Fill(Shader shader) const;
 
+  /// Runs it for that many squares of two triangles, which it places by number.
+  void DrawSquares(Shader shader, int squares) const;
+
   /// The middle's x and z, and a meter as a share of the square.
   Vector3 place() const { return {middle_.x, middle_.y, 1.0f / across_}; }
 

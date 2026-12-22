@@ -70,6 +70,8 @@ class PostProcess {
   std::array<float, 3> lift_ = {0.0f, 0.0f, 0.0f};
   std::array<float, 3> gamma_ = {1.0f, 1.0f, 1.0f};
   std::array<float, 3> gain_ = {1.0f, 1.0f, 1.0f};
+  float vibrance_ = 0.0f;
+  float contrast_ = 0.0f;
   float jolt_ = 0.0f;
   RenderTexture2D picture_{};
   /// The way the heat bends the frame, from 0 to 1 each way, and how much.

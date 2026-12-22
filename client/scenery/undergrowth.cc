@@ -226,7 +226,7 @@ std::vector<Planted> PlacePlants(
 
 std::vector<PlantLight> NearestLights(std::span<const PlantLight> lights,
                                       Vector3 eye, std::size_t most) {
-  constexpr float kFar = 26.0f;
+  constexpr float kFar = 48.0f;
   constexpr float kFades = 3.0f;
   std::vector<std::pair<float, const PlantLight*>> near;
   for (const PlantLight& light : lights) {
@@ -387,8 +387,7 @@ void Undergrowth::Update(float seconds, Vector2 wind) {
 }
 
 void Undergrowth::Gather(const Camera3D& camera, const Matrix& view_projection,
-                         const Atmosphere& atmosphere,
-                         std::span<const Vector4> clouds, const Tread* tread,
+                         const Atmosphere& atmosphere, const Tread* tread,
                          GrassDetail detail) {
   const Detail own = DetailOf(detail);
   for (Kind& kind : kinds_) {
@@ -402,8 +401,6 @@ void Undergrowth::Gather(const Camera3D& camera, const Matrix& view_projection,
                  std::min(own.reach * tile.seen, atmosphere.fog_far))) {
       continue;
     }
-    const float shade = CloudShade(
-        clouds, Vector3Lerp(tile.box.min, tile.box.max, 0.5f), atmosphere.sun);
     for (int k = tile.first; k < tile.first + tile.count; ++k) {
       const Planted& plant = planted_[k];
       Kind& kind = kinds_[plant.plant];
@@ -434,7 +431,7 @@ void Undergrowth::Gather(const Camera3D& camera, const Matrix& view_projection,
       kind.shown[shape].push_back(
           {.place = {plant.at.x, plant.at.y, plant.at.z,
                      plant.scale * grown * (1.0f - 0.5f * down)},
-           .own = {plant.yaw, plant.dice, kind.colors[plant.color], shade},
+           .own = {plant.yaw, plant.dice, kind.colors[plant.color]},
            .lay = {plant.slope.x, plant.slope.y, push.x, push.y}});
       --left;
     }
@@ -442,15 +439,14 @@ void Undergrowth::Gather(const Camera3D& camera, const Matrix& view_projection,
 }
 
 void Undergrowth::Draw(const Camera3D& camera, const Matrix& view_projection,
-                       const Atmosphere& atmosphere,
-                       std::span<const Vector4> clouds, const Tread* tread,
+                       const Atmosphere& atmosphere, const Tread* tread,
                        GrassDetail detail) {
   draws_ = 0;
   triangles_ = 0;
   if (detail == GrassDetail::kOff) {
     return;
   }
-  Gather(camera, view_projection, atmosphere, clouds, tread, detail);
+  Gather(camera, view_projection, atmosphere, tread, detail);
   upload_.clear();
   for (const Kind& kind : kinds_) {
     for (const std::vector<Instance>& instances : kind.shown) {
@@ -488,12 +484,16 @@ void Undergrowth::Draw(const Camera3D& camera, const Matrix& view_projection,
       }
       rlEnableShader(shader_.id);
       rlEnableVertexBuffer(buffers_[turn_]);
-      for (int part = 0; part < 3; ++part) {
+      constexpr std::array<std::pair<int, std::size_t>, 3> kParts = {
+          {{4, offsetof(Instance, place)},
+           {3, offsetof(Instance, own)},
+           {4, offsetof(Instance, lay)}}};
+      for (std::size_t part = 0; part < kParts.size(); ++part) {
         if (attributes_[part] >= 0) {
-          rlSetVertexAttribute(attributes_[part], 4, RL_FLOAT, false,
-                               sizeof(Instance),
+          rlSetVertexAttribute(attributes_[part], kParts[part].first, RL_FLOAT,
+                               false, sizeof(Instance),
                                static_cast<int>(first * sizeof(Instance) +
-                                                part * sizeof(Vector4)));
+                                                kParts[part].second));
         }
       }
       const Stretch& stretch = kind.shapes[shape];

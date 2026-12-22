@@ -41,7 +41,7 @@ int Changed(const std::vector<Color>& a, const std::vector<Color>& b) {
 void Light(Shader shader) {
   constexpr Vector3 kWhite{1.0f, 1.0f, 1.0f};
   for (const char* name :
-       {"sun", "sunlight", "ambient", "skyTint", "groundTint"}) {
+       {"lightFrom", "sunlight", "ambient", "skyTint", "groundTint"}) {
     SetShaderValue(shader, GetShaderLocation(shader, name), &kWhite,
                    SHADER_UNIFORM_VEC3);
   }
@@ -85,7 +85,7 @@ class GrassTest : public testing::Test {
     Light(grass_->shader());
     grass_->Draw(
         camera, MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()),
-        atmosphere, {}, {}, detail);
+        atmosphere, detail);
     EndMode3D();
     EndTextureMode();
     Image image = LoadImageFromTexture(target.texture);

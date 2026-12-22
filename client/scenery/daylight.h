@@ -1,6 +1,7 @@
 #ifndef NANOMMO_CLIENT_SCENERY_DAYLIGHT_H_
 #define NANOMMO_CLIENT_SCENERY_DAYLIGHT_H_
 
+#include <array>
 #include <cstdint>
 
 #include "client/scenery/atmosphere.h"
@@ -21,6 +22,10 @@ struct Showing {
 
 /// Lights it by the biome's glow, discs and grades. night goes from 0 to 1.
 void Paint(Atmosphere& a, const world::Biome& biome, float night);
+
+/// From 0 to 1, by how wet the land still is, how hard it rains and the height
+/// of the sun, as a share of the way to overhead.
+float Rainbow(float wetness, float raining, float height);
 
 /// The moon goes through its phases in this many nights.
 inline constexpr int kMoonNights = 8;

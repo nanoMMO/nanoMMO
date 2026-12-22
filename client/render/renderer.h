@@ -23,6 +23,7 @@
 #include "client/figures/telegraphs.h"
 #include "client/render/camera.h"
 #include "client/render/cube.h"
+#include "client/render/glow.h"
 #include "client/render/graphics.h"
 #include "client/render/reflections.h"
 #include "client/render/shadows.h"
@@ -37,6 +38,7 @@
 #include "client/scenery/fish.h"
 #include "client/scenery/flocks.h"
 #include "client/scenery/grass.h"
+#include "client/scenery/ground_map.h"
 #include "client/scenery/lilies.h"
 #include "client/scenery/roads.h"
 #include "client/scenery/sea.h"
@@ -251,6 +253,10 @@ class Renderer {
   void UnloadTerrain();
   /// Those that light the land and what stands on it.
   std::vector<Shader> WorldShaders() const;
+  /// Lights the land by a bolt, while it lasts.
+  void Strike();
+  /// Without the shadows, the clouds and the fires that Draw gave the shaders.
+  void LightAlone() const;
   void BeginPreview(const Camera3D& camera) const;
   /// What a chunk is made of.
   void DrawStill(const Model& model) const;
@@ -285,11 +291,11 @@ class Renderer {
   /// What presses the grass down, for it to hide neither figures nor loot.
   std::vector<Foot> Feet() const;
   void DrawPlants(const Camera3D& camera, const Matrix& view_projection,
-                  const Atmosphere& atmosphere, float shadow_strength,
-                  const std::vector<PointLight>& lights) const;
+                  const Atmosphere& atmosphere, float shadow_strength) const;
   void DrawGrass(const Camera3D& camera, const Matrix& view_projection,
-                 const Atmosphere& atmosphere, float shadow_strength,
-                 const std::vector<PointLight>& lights) const;
+                 const Atmosphere& atmosphere, float shadow_strength) const;
+  /// Of fires, windows, crystals, skills and the like.
+  std::vector<PointLight> Lights(const Atmosphere& atmosphere) const;
 
   Atmosphere atmosphere_ = LookOf(0).atmosphere;
   int land_ = 0;
@@ -313,6 +319,7 @@ class Renderer {
   std::vector<StillLight> village_lanterns_;
   std::vector<Chimney> chimneys_;
   std::vector<Bulk> bulks_;
+  std::vector<PointLight> window_lights_;
   std::vector<Cube> stones_;
   std::vector<Prop> props_;
   std::vector<PointLight> lamps_;
@@ -390,6 +397,8 @@ class Renderer {
   /// Drawn into during Draw, which is const.
   std::unique_ptr<ShadowMap> shadow_map_;
   std::unique_ptr<Reflections> reflections_;
+  std::unique_ptr<GlowMap> glow_map_;
+  std::unique_ptr<GroundMap> ground_map_;
   world::World world_;
   campus::TowerLook tower_look_;
 };

@@ -15,6 +15,9 @@ uniform vec3 sunlight;
 uniform vec3 ambient;
 uniform vec3 fogColor;
 uniform vec3 zenith;
+// From above, as glow.frag added it up.
+uniform highp sampler2D glowColor;
+uniform vec3 glowPlace;
 uniform float fogNear;
 uniform float fogFar;
 uniform float emission;
@@ -91,6 +94,31 @@ vec2 Slope(vec2 at) {
   slope += 0.05 * vec2(sin(at.x * 2.3 + at.y * 1.1 + t * 1.9),
                        cos(at.y * 3.1 - at.x * 0.8 + t * 2.3));
   return slope;
+}
+
+vec3 Glowing(vec2 ground) {
+  if (glowPlace.z <= 0.0) {
+    return vec3(0.0);
+  }
+  vec2 at = (ground - glowPlace.xy) * glowPlace.z + 0.5;
+  vec2 edge = abs(at - 0.5);
+  vec3 glow = texture(glowColor, at).rgb;
+  return glow / (1.0 + 0.4 * max(glow.r, max(glow.g, glow.b))) *
+         (1.0 - smoothstep(0.44, 0.5, max(edge.x, edge.y)));
+}
+
+// Smooth small waves that lean every way, for the light to break up on.
+vec3 Rippled(vec2 at) {
+  float t = seconds * pace;
+  vec2 slope = vec2(0.0);
+  for (int i = 0; i < 4; ++i) {
+    float turn = 1.0 + 2.4 * float(i);
+    float k = 1.7 + 1.35 * float(i);
+    vec2 way = vec2(cos(turn), sin(turn));
+    slope += way * cos(dot(way, at) * k + t * (1.1 + 0.5 * float(i)) +
+                       1.7 * sin(dot(way.yx, at) * 0.6 * k - 0.4 * t));
+  }
+  return normalize(vec3(-0.08 * slope.x, 1.0, -0.08 * slope.y));
 }
 
 // What stands round the water, where the waves turn the way to it.
@@ -180,7 +208,8 @@ void main() {
 
   float thick = 1.0 - exp(-max(under, 0.0) / kClearness);
   vec4 color = mix(shallow, deep, thick);
-  vec3 light = ambient + sunlight * sunlit + emission * 4.0 * crest * crest;
+  vec3 light = ambient + sunlight * sunlit + emission * 4.0 * crest * crest +
+               0.6 * Glowing(world.xz);
   vec3 added = color.rgb * light * color.a;
   float hidden = color.a;
 
@@ -214,6 +243,20 @@ void main() {
   float toward = max(dot(reflect(-normalize(sun), surface), eyeward), 0.0);
   vec3 spark =
       sunlight * glint * (3.0 * pow(toward, 160.0) + 0.15 * pow(toward, 12.0));
+  if (glint > 0.0) {
+    // A path of glitter to the sun or the moon, and to the fires by the shore.
+    vec3 rippled = Rippled(world.xz);
+    vec3 way = reflect(-eyeward, rippled);
+    float path = max(dot(way, normalize(sun)), 0.0);
+    float fine = 1.0 - smoothstep(20.0, 80.0, depth);
+    spark += sunlight * glint *
+             (0.16 * pow(path, 40.0) + 1.8 * fine * pow(path, 500.0));
+    vec2 out_there = normalize(way.xz + vec2(1e-4));
+    vec3 lamps = Glowing(world.xz + 2.5 * out_there) +
+                 Glowing(world.xz + 6.0 * out_there);
+    spark += lamps * glint * (0.25 + 1.6 * smoothstep(0.97, 1.0, rippled.y) *
+                                         pow(1.0 - facing, 2.0));
+  }
   added += spark;
   hidden = max(hidden, min(max(spark.r, max(spark.g, spark.b)), 1.0));
 
@@ -314,8 +357,12 @@ void main() {
   float pieces = smoothstep(-0.2, 0.5, scatter);
   float wash = 1.0 - smoothstep(0.04, 0.04 + 2.0 * blur, abs(shore - tide));
   foam = max(foam, 0.5 * wash * pieces * min(2.0 * glint, 1.0));
-  float covered = foam * edge.a;
-  added = added * (1.0 - covered) + edge.rgb * light * covered;
+  // Laced with holes, more of them where it thins out.
+  float holes = sin(world.x * 7.3 + 2.0 * sin(world.z * 4.1 + moment * 0.7)) *
+                sin(world.z * 6.7 + 2.0 * sin(world.x * 3.7 - moment * 0.6));
+  float lace = smoothstep(-0.5, 0.25, holes + 0.9 - 1.1 * shore / width);
+  float covered = foam * edge.a * mix(1.0, lace, min(2.0 * glint, 1.0));
+  added = added * (1.0 - covered) + edge.rgb * min(light, 0.95) * covered;
   hidden = 1.0 - (1.0 - hidden) * (1.0 - covered);
 
   // The rings of one who walks lie close, and show as a wake by the line round

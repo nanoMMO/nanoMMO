@@ -76,8 +76,6 @@ struct Swarm {
   uint32_t salt;
 };
 
-constexpr Swarm kFireflies = {
-    .cell = 2.5f, .reach = 40.0f, .density = 0.6f, .salt = 53};
 constexpr Swarm kWisps = {
     .cell = 6.0f, .reach = 55.0f, .density = 0.5f, .salt = 59};
 constexpr Swarm kSparksOffLava = {
@@ -211,18 +209,27 @@ void Glow(Vector3 at, float radius, Vector3 eye, Vector3 right, Vector3 up,
     return;
   }
   glow *= near;
-  constexpr int kSides = 8;
+  // A small bright middle in a wide faint edge, which looks round up close.
+  constexpr int kSides = 10;
+  constexpr float kMiddle = 0.4f;
   const Color edge = {color.r, color.g, color.b, 0};
+  const Color faint = {color.r, color.g, color.b,
+                       static_cast<unsigned char>(0.22f * color.a)};
+  const auto rim = [&](int k, float share) {
+    const float turn = 2.0f * PI * static_cast<float>(k) / kSides;
+    return at + Vector3Scale(right, share * radius * std::cos(turn)) +
+           Vector3Scale(up, share * radius * std::sin(turn));
+  };
   for (int i = 0; i < kSides; ++i) {
-    const auto rim = [&](int k) {
-      const float turn = 2.0f * PI * static_cast<float>(k) / kSides;
-      return Vector3Add(at,
-                        Vector3Add(Vector3Scale(right, radius * std::cos(turn)),
-                                   Vector3Scale(up, radius * std::sin(turn))));
-    };
     Corner(at, color, glow);
-    Corner(rim(i), edge, glow);
-    Corner(rim(i + 1), edge, glow);
+    Corner(rim(i, kMiddle), faint, glow);
+    Corner(rim(i + 1, kMiddle), faint, glow);
+    Corner(rim(i, kMiddle), faint, glow);
+    Corner(rim(i, 1.0f), edge, glow);
+    Corner(rim(i + 1, 1.0f), edge, glow);
+    Corner(rim(i, kMiddle), faint, glow);
+    Corner(rim(i + 1, 1.0f), edge, glow);
+    Corner(rim(i + 1, kMiddle), faint, glow);
   }
 }
 
@@ -453,6 +460,14 @@ float Weather::StrikeLight() const {
 
 float Weather::flash() const { return 0.85f * strike_.near * StrikeLight(); }
 
+Vector3 Weather::StruckFrom(Vector3 at) const {
+  if (strike_.points.empty()) {
+    return {0.0f, 1.0f, 0.0f};
+  }
+  // The brightest is a third of the way down.
+  return Vector3Normalize(strike_.points[strike_.points.size() / 3] - at);
+}
+
 std::vector<Bolt> Weather::TakeBolts() { return std::exchange(bolts_, {}); }
 
 void Weather::Draw(const Camera3D& camera, const Atmosphere& atmosphere) const {
@@ -676,30 +691,6 @@ void Weather::DrawGlows(const Camera3D& camera, const Terrain& terrain,
     }
   };
 
-  if (climate_ == world::CLIMATE_TEMPERATE) {
-    const bool wet = sky_.weather() == protocol::WEATHER_RAIN ||
-                     sky_.weather() == protocol::WEATHER_STORM;
-    const float out =
-        dark * (wet ? std::max(0.0f, 1.0f - 2.0f * strength) : 1.0f);
-    swarm(kFireflies, out, [&](uint32_t h, float x, float z, float ground) {
-      if (ground < 0.3f || ground > 14.0f) {
-        return;
-      }
-      const float a = 40.0f * Unit(Hash(h, 3));
-      const float b = 40.0f * Unit(Hash(h, 4));
-      const Vector3 at = {x + 1.1f * std::sin(clock_ * 0.37f + a) +
-                              0.4f * std::sin(clock_ * 0.9f + b),
-                          ground + 0.7f + 1.3f * Unit(Hash(h, 5)) +
-                              0.35f * std::sin(clock_ * 0.6f + b),
-                          z + 1.1f * std::sin(clock_ * 0.31f + b) +
-                              0.4f * std::sin(clock_ * 0.8f + a)};
-      const float beat = 0.9f + 0.9f * Unit(Hash(h, 6));
-      const float on =
-          std::pow(std::max(0.0f, std::sin(clock_ * beat + a)), 3.0f);
-      Glow(at, 0.09f, camera.position, right, up, {190, 255, 90, 255},
-           0.5f + 8.0f * on);
-    });
-  }
   if (climate_ == world::CLIMATE_UNDERGROUND) {
     swarm(kWisps, 1.0f, [&](uint32_t h, float x, float z, float ground) {
       if (ground < Terrain::kSeaLevel) {
@@ -894,14 +885,17 @@ void Weather::DrawStrike(const Camera3D& camera) const {
   }
 }
 
-void Weather::DrawMotes(const Camera3D& camera,
-                        const Atmosphere& atmosphere) const {
+std::vector<Weather::Mote> Weather::Motes(const Camera3D& camera,
+                                          const Atmosphere& atmosphere) const {
   // In meters.
   constexpr float kBox = 26.0f;
   constexpr float kHigh = 6.0f;
+  // Closer to the camera they'd be plain discs.
+  constexpr float kNearest = 2.0f;
   constexpr uint32_t kSalt = 71;
+  std::vector<Mote> motes;
   if (!terrain_ || motes_.colors().empty() || motes_.count() == 0) {
-    return;
+    return motes;
   }
   float thin = 1.0f;
   if (on_ && (sky_.weather() == protocol::WEATHER_RAIN ||
@@ -910,14 +904,8 @@ void Weather::DrawMotes(const Camera3D& camera,
   }
   const int count =
       static_cast<int>(std::lround(static_cast<float>(motes_.count()) * thin));
-  if (count <= 0) {
-    return;
-  }
   const Vector3 forward =
       Vector3Normalize(Vector3Subtract(camera.target, camera.position));
-  const Vector3 right =
-      Vector3Normalize(Vector3CrossProduct(forward, camera.up));
-  const Vector3 up = Vector3CrossProduct(right, forward);
   const Vector3 level = Vector3Normalize({forward.x, 0.0f, forward.z});
   const Vector3 middle =
       Vector3Add(camera.position, Vector3Scale(level, kBox / 4.0f));
@@ -927,18 +915,9 @@ void Weather::DrawMotes(const Camera3D& camera,
       0.11f * atmosphere.sunlight[2] +
       0.5f * (0.3f * atmosphere.ambient[0] + 0.59f * atmosphere.ambient[1] +
               0.11f * atmosphere.ambient[2]);
-  const float glow = motes_.glow() + motes_.shine() * light;
+  const float by_day = motes_.glow() + motes_.shine() * light;
+  const bool flies = motes_.night_colors_size() > 0;
   const float wander = motes_.wander();
-  SetShaderValue(shader_, GetShaderLocation(shader_, "fogColor"),
-                 atmosphere.sky.data(), SHADER_UNIFORM_VEC3);
-  SetFloat(shader_, "fogNear", atmosphere.fog_near);
-  SetFloat(shader_, "fogFar", atmosphere.fog_far);
-  rlDisableBackfaceCulling();
-  rlDisableDepthMask();
-  BeginShaderMode(shader_);
-  BeginBlendMode(BLEND_ADDITIVE);
-  SetFloat(shader_, "added", 1.0f);
-  rlBegin(RL_TRIANGLES);
   for (int i = 0; i < count; ++i) {
     const uint32_t h = Hash(static_cast<uint32_t>(i), kSalt);
     const float a = 40.0f * Unit(Hash(h, 1));
@@ -947,6 +926,9 @@ void Weather::DrawMotes(const Camera3D& camera,
                     wander * std::sin(clock_ * 0.23f + a);
     const float z = kBox * Unit(Hash(h, 4)) + 0.25f * wind.y * clock_ +
                     wander * std::sin(clock_ * 0.19f + b);
+    // They come out one after the other as it gets dark, and fly low.
+    const bool fly =
+        flies && Unit(Hash(h, 8)) < 1.4f * atmosphere.lamplight - 0.2f;
     const float high =
         Wrap(kHigh * Unit(Hash(h, 5)) + motes_.rise() * clock_ +
                  0.5f * wander * std::sin(clock_ * 0.31f + a + b),
@@ -959,18 +941,79 @@ void Weather::DrawMotes(const Camera3D& camera,
         std::max(std::abs(at.x - middle.x), std::abs(at.z - middle.z));
     const float fade =
         std::clamp((kBox / 2.0f - side) / (kBox / 8.0f), 0.0f, 1.0f) *
-        std::clamp(std::min(high, kHigh - high) / 1.0f, 0.0f, 1.0f);
+        std::clamp(std::min(high, kHigh - high) / 1.0f, 0.0f, 1.0f) *
+        std::clamp(
+            (std::hypot(at.x - camera.position.x, at.z - camera.position.z) -
+             kNearest) /
+                kNearest,
+            0.0f, 1.0f);
     if (fade <= 0.0f) {
       continue;
     }
-    const Color color =
-        GetColor(motes_.colors(static_cast<int>(h % motes_.colors().size())));
+    const auto& colors = fly ? motes_.night_colors() : motes_.colors();
+    const Color color = GetColor(colors[static_cast<int>(h % colors.size())]);
+    const float beat = std::sin(clock_ * (1.0f + Unit(Hash(h, 6))) + a);
+    // A firefly is dark for about a quarter of the time.
     const float twinkle =
-        0.6f + 0.4f * std::sin(clock_ * (1.0f + Unit(Hash(h, 6))) + a);
-    const float radius =
-        0.5f * motes_.size() * (0.7f + 0.6f * Unit(Hash(h, 7)));
-    Glow({at.x, ground + 0.15f + high, at.z}, radius, camera.position, right,
-         up, Faded(color, fade), glow * twinkle);
+        fly ? std::max(0.0f, 0.4f + 0.6f * beat) : 0.6f + 0.4f * beat;
+    motes.push_back(
+        {.at = {at.x, ground + 0.15f + (fly ? 0.4f : 1.0f) * high, at.z},
+         .radius = (fly ? 1.1f : 0.5f) * motes_.size() *
+                   (0.7f + 0.6f * Unit(Hash(h, 7))),
+         .color = Faded(color, fade),
+         .glow = (fly ? motes_.night_glow() : by_day) * twinkle});
+  }
+  return motes;
+}
+
+void Weather::Lights(const Camera3D& camera, const Atmosphere& atmosphere,
+                     std::vector<PointLight>& lights) const {
+  // In meters.
+  constexpr float kReach = 2.6f;
+  constexpr float kShine = 0.085f;
+  if (motes_.night_colors().empty() || atmosphere.lamplight <= 0.0f) {
+    return;
+  }
+  for (const Mote& mote : Motes(camera, atmosphere)) {
+    const float shine = kShine * atmosphere.lamplight *
+                        std::min(mote.glow, 2.0f) *
+                        static_cast<float>(mote.color.a) / 255.0f;
+    if (shine < 0.02f) {
+      continue;
+    }
+    lights.push_back(
+        {.at = mote.at,
+         .color = {shine * static_cast<float>(mote.color.r) / 255.0f,
+                   shine * static_cast<float>(mote.color.g) / 255.0f,
+                   shine * static_cast<float>(mote.color.b) / 255.0f},
+         .reach = kReach});
+  }
+}
+
+void Weather::DrawMotes(const Camera3D& camera,
+                        const Atmosphere& atmosphere) const {
+  const std::vector<Mote> motes = Motes(camera, atmosphere);
+  if (motes.empty()) {
+    return;
+  }
+  const Vector3 forward =
+      Vector3Normalize(Vector3Subtract(camera.target, camera.position));
+  const Vector3 right =
+      Vector3Normalize(Vector3CrossProduct(forward, camera.up));
+  const Vector3 up = Vector3CrossProduct(right, forward);
+  SetShaderValue(shader_, GetShaderLocation(shader_, "fogColor"),
+                 atmosphere.sky.data(), SHADER_UNIFORM_VEC3);
+  SetFloat(shader_, "fogNear", atmosphere.fog_near);
+  SetFloat(shader_, "fogFar", atmosphere.fog_far);
+  rlDisableBackfaceCulling();
+  rlDisableDepthMask();
+  BeginShaderMode(shader_);
+  BeginBlendMode(BLEND_ADDITIVE);
+  SetFloat(shader_, "added", 1.0f);
+  rlBegin(RL_TRIANGLES);
+  for (const Mote& mote : motes) {
+    Glow(mote.at, mote.radius, camera.position, right, up, mote.color,
+         mote.glow);
   }
   rlEnd();
   EndBlendMode();

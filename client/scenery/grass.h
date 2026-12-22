@@ -25,10 +25,6 @@ namespace nanommo {
 /// The share of a tile's blades that are drawn that far away, from 0 to 1.
 float GrassLeft(float metres, GrassDetail detail);
 
-/// What the clouds' balls leave of the sun at a place, from 0 to 1.
-float CloudShade(std::span<const Vector4> clouds, Vector3 at,
-                 const std::array<float, 3>& sun);
-
 /// The grass of a land, whose blades the vertex shader places and bends.
 class Grass {
  public:
@@ -49,10 +45,9 @@ class Grass {
   void Update(float seconds, Vector2 wind, Vector2 middle,
               std::span<const Foot> feet);
 
-  /// Inside BeginMode3D, with the balls that Sky::Shadows gives.
+  /// Inside BeginMode3D.
   void Draw(const Camera3D& camera, const Matrix& view_projection,
-            const Atmosphere& atmosphere, std::span<const Vector4> clouds,
-            std::span<const PointLight> lights, GrassDetail detail);
+            const Atmosphere& atmosphere, GrassDetail detail);
 
   const Meadow& meadow() const { return meadow_; }
   const Tread& tread() const { return trodden_; }
@@ -65,12 +60,10 @@ class Grass {
   /// The tiles that one draw call takes, as many blades in each.
   struct Batch {
     std::vector<Vector4> places;
-    std::vector<Vector4> shades;
   };
 
   void Gather(const Camera3D& camera, const Matrix& view_projection,
-              const Atmosphere& atmosphere, std::span<const Vector4> clouds,
-              std::span<const PointLight> lights, GrassDetail detail);
+              const Atmosphere& atmosphere, GrassDetail detail);
   void Flush(int shape, int blades, const Batch& batch);
   void Set(const char* name, const void* value, int type, int count = 1);
 
@@ -78,8 +71,6 @@ class Grass {
   uint32_t seed_ = 0;
   float half_size_ = 0.0f;
   float tallest_ = 0.0f;
-  /// The ground's heights at the tiles' corners.
-  std::vector<float> corners_;
   Tread trodden_;
   Shader shader_{};
   std::map<std::string, int> places_;
@@ -99,7 +90,6 @@ class Grass {
   float clock_ = 0.0f;
   /// By the blades' shape, and then by how many a tile has.
   std::map<std::pair<int, int>, Batch> batches_;
-  std::vector<float> shade_;
   int draws_ = 0;
   int triangles_ = 0;
 };

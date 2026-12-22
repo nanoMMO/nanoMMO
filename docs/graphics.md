@@ -450,10 +450,11 @@ which a triangle is dark with its edges in the color it would have had.
   from OpenGL ES and WebGL. A vertex says which corner of its triangle it is, as (1, 0, 0),
   (0, 1, 0) or (0, 0, 1), and a pixel is on an edge where one of the three numbers it gets is close
   to zero.
-- A mesh without an index gets its corners from `gl_VertexID % 3` in `world.vert`. A cloak and a
-  waterfall share vertices between triangles, and say the corner in `vertexTangent` with a `w` of 2,
-  which sets them apart from raylib's default tangent. A blade of grass carries its corner in
-  `vertexPosition.z`.
+- A mesh without an index gets its corners from `gl_VertexID % 3` in `world.vert`. A cloak, a
+  waterfall and an outfit share vertices between triangles, and say the corner in `vertexTangent` with a
+  `w` of 2, which sets them apart from raylib's default tangent. `Weld` numbers an outfit's corners
+  face by face, and keeps a second copy of a corner where two faces can't agree on its number. A blade
+  of grass carries its corner in `vertexPosition.z`.
 - `client/shaders/wires.glsl` holds the edge's width, the look and the wave, and the shaders of the
   ground, the figures, the grass with its plants, the sea, the falls, the sky and the clouds pull it in
   with `#include "wires.glsl"` ([Shaders](#shaders)). The width is 1.1 pixels on a frame 1,080 high,
@@ -815,7 +816,9 @@ by a building's frame, whose x runs across its front, y up and z out of its fron
 - Wood has the alpha 254, which gives it the world shader's grain, as the palisade's logs have.
   Windows and arrow slits have the alpha 251 (`kLamplit`), and the shader mixes them towards a warm
   lamp's light as night falls, from the atmosphere's `lamplight`, which `Paint` raises from 0 by day
-  to 1 at night.
+  to 1 at night. `WindowLights` (`client/scenery/ground_map.h`) finds the panes of each window in a
+  chunk's mesh by that alpha and puts one warm point light 0.9 m outside of it, which lights the
+  street in front of a house at night.
 - A planted fir and a wild one are drawn by `AddFir` (`client/scenery/firs.cc`), a trunk and tiers
   of drooping boughs, and a planted broad-leaved tree by `GrowTree`, as a wild one is.
   `AddDecorations` hangs what a building wears where `AddFir` says its boughs are, or on the highest
@@ -823,8 +826,7 @@ by a building's frame, whose x runs across its front, y up and z out of its fron
   shader draws in their own colour, brighter as `lamplight` rises, and the bulbs twinkle by the
   renderer's `clock`, out of step with one another, from a hash of the last bits of their colours,
   which `AddBulb` nudges from one bulb to the next. At night a fir that wears lights also casts a
-  warm point light round it (`TreeLights`), which takes one of the eight the shader has, as a
-  campfire does.
+  warm point light round it (`TreeLights`), as a campfire does.
 - What stands still goes into the chunk it stands in, with the ground and the trees, which draws it
   in the chunk's one draw call, culls it with the chunk and casts its shadow into the shadow map.
   The ground round each building's foot is marked bare earth.
@@ -921,8 +923,8 @@ stands tall, low or not at all ([The world file](world.md#biomes)).
 - Past 9 to 12 m, by the setting, blades shrink into the ground one by one as others grow wider, and
   their color fades into the ground's. A blade is 5 triangles near the camera, 3 from there and 1 far
   off, and at least about a pixel wide, which keeps it from flickering.
-- The light, the clouds' shade, the shadow map, the fires, the haze and the fog are worked out per
-  corner of a blade as `world.frag` does per pixel. The sun shines through blades that stand between it
+- The light, the clouds' shade, the shadow map, the light map of the fires and windows, the haze and the
+  fog are worked out per corner of a blade as `world.frag` does per pixel, from the same textures. The sun shines through blades that stand between it
   and the camera, by the turf's `shine`. Grass casts no shadow, and the water doesn't mirror it.
 - The weather's wind bends it, in gusts that roll across the land along the wind. It hardly moves in
   calm air and lies almost flat in a storm. The gusts move by a distance that adds up from frame to
@@ -959,14 +961,15 @@ What grows, lies and glows between the grass comes from the `plants` of a land's
 - Drifts come from noise. `Habitat` samples the noise once for the height that leaves the share of the
   land that the world file asks for, and fades the plants out over the edge of a drift.
 - The plants stand in tiles of 8 m. A frame goes through the tiles in sight and fills one buffer with an
-  instance of 48 bytes a plant, up to 16,384 of them. Three buffers take turns, since the graphics
+  instance of 44 bytes a plant, up to 16,384 of them. Three buffers take turns, since the graphics
   card may still read the last frame's.
 - Plants take their plainer mesh from 16 to 20 m away, and grow out of the ground over the last seventh
   of the distance that they show from.
-- The shader lights a plant per corner as the grass does. A plant that glows gives off its color times
-  its `glow`, which the bloom spreads.
-- The four plants with a `light`, such as candles, that are nearest to the player join the lights of the
-  world. Their light fades as another gets as near.
+- The shader lights a plant per corner from the textures that the grass reads, which hold the clouds'
+  shade, the light map, the cover of trees and the damp of the hollows. A plant that glows gives off its
+  color times its `glow`, which the bloom spreads.
+- The 48 plants with a `light`, such as candles, that are nearest to the player within 48 m join the
+  lights of the world. The light of the furthest fades as another gets as near.
 - Bushes, logs and crystals darken the ground under them with the same marks as trunks and boulders.
 - Flowers, ferns, reeds and bushes sway in the same gusts as the grass and bend away from the feet that
   the grass's `Tread` keeps.
@@ -978,8 +981,8 @@ once as the land loads, for the ground's mesh and for the feet of the grass alik
 heights and slopes give, it lays the biome's `floor`, the `blush` of the drifts and the land's roads.
 
 `RoadPath` (`client/scenery/roads.h`) turns a road's places into a step about each meter along a curve
-through them, which the survey, the ground, the grass and the lanterns follow. The eight lights
-nearest the camera light the world, lanterns among them.
+through them, which the survey, the ground, the grass and the lanterns follow. Each
+lantern joins the lights of the world at its flame.
 
 ## Flocks
 
@@ -1016,7 +1019,19 @@ low in the Ashlands' smoke and a pale moon over the Crypt.
   `moon_low`), orange and red by default. Their height above the horizon sets both, from the light
   `Paint` (`client/scenery/daylight.h`) places by the time of day.
 - At sunrise and sunset the sky round the sun takes its low colour in a wide glow along the horizon,
-  as strong as the biome's `sky_glow`.
+  as strong as the biome's `sky_glow`, and a band of rose stands over the horizon on the other side.
+  Clouds and the ceiling of bad weather are lit from below then (`under`), while lava lights the
+  Ashlands' smoke from below at all hours, from the biome's `glow.under`.
+- The stars turn over the night, with the moon, round a pole 30° over the horizon. `sky.frag` turns the way the camera looks
+  before it cuts the sky into the stars' cells, and draws the milky way as a band of smooth noise with
+  darker lanes through it, on the same turning sky.
+- A biome with an `aurora`, as the Crypt has, gets curtains of light in the sky while the stars are out.
+  The shader steps through 9 heights of a sheet folded by noise, which it does for the pixels of the
+  sky alone, and colors them from the biome's `low` to its `high`.
+- A rainbow stands opposite the sun after rain, once the rain has stopped and while the ground is wet,
+  with a fainter one outside it whose colors run the other way. `Rainbow` in
+  `client/scenery/daylight.h` fades it in with the sun between about 2° and 40° up, since the bow is
+  under the horizon with the sun higher than 42°.
 - The sun has a core brighter than its edge, a soft ring just past it and, where the biome gives it
   `rays`, rays that turn slowly round it, all of which the bloom spreads. The Ashlands' sun has no
   rays and swells to 2.4 times its size as it sinks into a deep red.
@@ -1042,7 +1057,7 @@ low in the Ashlands' smoke and a pale moon over the Crypt.
   nearest the camera target into a picture of 128 pixels square over 400 m of land (`Plan`,
   `client/render/plan.h`), by where the way to the sun would meet the sea's level. The world shader
   follows the way to the sun down to that level and reads the picture once, where it used to go
-  through all 64 balls for each pixel, which took over a third of a frame.
+  through all 64 balls for each pixel, which took over a third of a frame. A clear day skips both.
 - The sea and the clouds run on the renderer's clock, advanced by `Animate`, which a film can slow
   (see [Cinema](cinema.md)).
 
@@ -1059,6 +1074,13 @@ the atmosphere from it each frame.
 - The sun rises in the east, passes a little south of overhead and sets in the west (`SunAt`). While
   it's down the moon lights the land from the opposite side, with a pale disc. Both lights fade out
   at the horizon, which hides the switch.
+- A sun or a moon under 27° lights the land from 27° up on the same way across the ground
+  (`light_from` in the `Atmosphere`), as its shadows are cast ([Post-processing](#post-processing)).
+  Flat ground would otherwise get next to no light at dawn and dusk, with long shadows that hardly
+  show in it. The disc, the glow round it, the rim of light and the glitter on water stay with the real
+  sun.
+- The night is blue-green and bright enough to tell a figure's colors by, with the moon's light three
+  times as strong as the shade's, and the fires and windows bring back the warm colors round them.
 - At night stars come out on the sky ball, a few per cell of the sky seen from below, bright enough
   to bloom, twinkling at their own phases. Weather that covers the sky hides them.
 - The Crypt keeps its night and moon, with stars out when the mist allows.
@@ -1086,14 +1108,19 @@ brown under ash and red under fire, with the clouds out and the sun dimmed. `Wea
   Above 19 m, where the ground is white, it falls as slow, swaying snow.
 - Rain soaks the ground over about a minute and the sun dries it over about three. The world shader
   darkens wet upward faces and adds a specular highlight.
+- Puddles gather on wet, flat ground, in hollows and in patches of noise that the
+  [ground map](#post-processing) holds, larger the wetter it is, and stay for a while after the rain.
+  They mirror the color of the sky the reflected way, the light of the fires and windows near them and
+  the sun, while rings spread on them where drops land.
 - A storm throws lightning, more often the stronger it is, mostly ahead of the camera, as a jagged
-  blooming line with a fork, flickering, and a flash that lights the sky and land.
+  blooming line with a fork, flickering. For as long as it lasts the land is lit from the bolt
+  (`Renderer::Strike`), which throws the shadows of trees and figures away from it, and the clouds
+  light up from within round it.
 - The Ashlands get ash (grey tumbling flakes) and fire (trailing embers that burst into sparks and
   spread a ring of light on lava).
-- Glows are round additive lights fading to zero at the edge. Fireflies blink over the Meadows' grass
-  from dusk to dawn, except in rain, wisps drift in the Crypt, and sparks rise off the Ashlands'
-  lava, more at night. They sit in ground cells around the camera, placed by a hash of the cell,
-  which keeps them fixed as the camera moves.
+- Glows are round additive lights fading to zero at the edge. Wisps drift in the Crypt, and sparks rise
+  off the Ashlands' lava, more at night. They sit in ground cells around the camera, placed by a hash
+  of the cell, which keeps them fixed as the camera moves.
 - Motes drift in the air round the camera in all weathers, from the biome's `motes` in the
   [world file](world.md#biomes), as pollen in the Meadows, sparks rising off the Ashlands, dust in the
   Crypt and golden dust over Campus Martius. They fill a box 26 m wide a little ahead of the camera,
@@ -1101,6 +1128,8 @@ brown under ash and red under fire, with the clouds out and the sun dimmed. `Wea
   they fade in at the box's sides and where they come round at its top and bottom. Each is a round
   additive glow, as bright as its own `glow` and the light it catches (`shine`), which twinkles as it
   turns, and rain and storms wash out up to 85% of them.
+- At night the motes of a biome with `night_colors` give way to fireflies one after the other as it gets
+  dark. They fly lower, are dark for about a quarter of the time as they blink, and light the ground within 2.6 m of them.
 - Weather, in the Graphics settings, turns it and its sounds off, while the flakes of a body
   crumbling away and the motes still show ([Crumbling away](#crumbling-away)).
 
@@ -1169,11 +1198,27 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   and a fir's needles are marked by an alpha of 252 and bark by 253, which the shader reads.
 - A haze lies in hollows, thinning out to a third at the biome's `haze_height` over the sea and
   gathering with distance, and the fog and the haze take the sunlight's colour where the eye looks
-  towards the sun, which gives distance layers of depth.
-- Campfires, the glows of skills and a sea of lava light the ground and the figures near them. The
-  eight point lights nearest the camera go to the world shader, each fading out over its reach and
-  wrapping a little round the side turned away, the campfires flickering out of step with each
-  other, and a glowing sea lights what's low beside it in the colour of its shallows.
+  towards the sun, which gives distance layers of depth. The haze is up to two and a half times as thick
+  in the bottom of a hollow, and it glows near fires and windows.
+- Campfires, lit windows, a fir's lights, a gate's crystals, fireflies, the glows of skills and a sea of
+  lava light the ground, the grass, the water and the figures near them. `GlowMap`
+  (`client/render/glow.h`) draws the lights within 64 m of a point 24 m ahead of what the camera looks at
+  into two half-float pictures of 256 pixels square seen from above, one square per light, adding them
+  up. One picture holds the color that reaches each place, and the other where that light comes from
+  on average, weighted by its brightness. The shaders read both once, which costs them the same for one
+  light as for hundreds, and work out how far a face is turned to the light and how high it is over it.
+  A light fades out over its reach and wraps a little round the side turned away, the campfires flicker
+  out of step with each other, and a glowing sea lights what's low beside it in the colour of its
+  shallows.
+- A light shows its own color on what has little of it. The shader mixes the color of a face 60% of the
+  way to its brightness before a lamp lights it, since a green meadow would reflect hardly any of a
+  fire's red.
+- `GroundMap` (`client/scenery/ground_map.h`) is a picture of 512 pixels square of the whole land, worked
+  out once as the land loads, that holds how much of the sky the leaves, roofs and walls over a place
+  cover, how soon it has puddles, its height, and how far it lies under the ground within about 14 m of
+  it. The world shader takes up to half of the sky's fill off under cover, fading from 1 m to 4.5 m over
+  the ground, and darkens the foot of whatever stands up from the ground. That grounds trees, walls and
+  figures without a screen-space pass.
 - All of it works with cel shading, which puts the rim and the shine in flat bands like the sun's
   light.
 - Lava and ooze add emission to the sun's light, strongest at wave tops, which takes them past white
@@ -1214,8 +1259,12 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
 - The glowing crystals on a gate's pillars light its platform and the ground round it in their own
   colour, the sky's where the gate goes, from one point light per gate 1.8 m under the middle of its
   crystals, which reaches 9 m and shines 1.1 by day and up to 3.1 by night, with a slow pulse
-  (`CrystalLights`). Crystals within 8 m of each other count as one gate's, which keeps a gate to one
-  of the shader's eight lights.
+  (`CrystalLights`). Crystals within 8 m of each other count as one gate's, which gives a gate one
+  light.
+- Water glitters on the way to the sun or the moon, and to the fires by the shore. `sea.frag`
+  reflects the way to the camera off four small waves of its own, which lean different ways, and raises
+  how closely it meets the light to a high power, which breaks the path into sparks. Foam runs along the shore in a
+  laced line that comes and goes.
 - Heat shimmers over lava. Before drawing its own colours, the sea's shader draws into an eight-bit
   heat frame that shares the frame's depth, writing which way and how much the air over each of its
   pixels bends, fading out past 25 m. The final pass moves where it reads the frame by up to 0.4% of the screen,
@@ -1238,9 +1287,9 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   of the map's shade, since the map holds its flat triangle while the light follows the normals
   smoothed between triangles. The map is cast from the sun while it's 27° up or higher, and below
   that from a sun on the same way across the ground lifted to 27° (`ShadowSun`), which keeps a
-  shadow within about twice the height of what casts it, as games keep them, while the light's
-  colour and the shading of faces follow the real sun. The shadows fade out towards the map's edge
-  and, smoothly, as the sun goes down from about 15° to about 3° above the horizon, and they
+  shadow within about twice the height of what casts it, as games keep them. The faces are shaded from
+  there too, while the light's colour follows the real sun. The shadows fade out towards the map's edge
+  and, smoothly, as the sun goes down from about 6° to about 1° above the horizon, and they
   multiply with the clouds' shadows. A figure keeps a lighter dark patch at its feet, which is as
   dark as before when shadows are off.
 - Water mirrors what stands round it. After the shadow map, `Renderer::DrawReflections` draws the
@@ -1259,8 +1308,13 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   [world file](world.md#biomes) gives a `grade` by day and a `night_grade`, whose `lift` raises the
   shadows towards a colour, `gamma` bends the middle tones and `gain` scales the whole, as
   `gain * (c + lift * (1 - c))` raised to `1 / gamma`, per channel. `Paint` turns between them by how
-  dark the hour is, which gives the Ashlands warm shadows, the Crypt cold ones and nights a cooler
-  blue, for three uniforms and a few instructions per pixel.
+  dark the hour is, which gives the Ashlands purple shadows, the Crypt cold ones and nights a cooler
+  blue. A grade's `vibrance` then moves colors away from grey, the dull ones the most, which leaves
+  faces and what's bright already as they are, and its `contrast` mixes in a curve that darkens the
+  shadows and brightens the lights. The grade is five uniforms and a few instructions per pixel, over the
+  world alone, since the interface is drawn after it.
+- A pixel that's far past white is mixed up to halfway to white, which gives a fire, the sun and a bolt a
+  pale core in a colored glow.
 - A heavy blow jolts the frame (`Renderer::Jolt`). A hit that takes a tenth or more of the player's
   health, or a boss's special landing within 30 m of the camera, darkens the edges of the screen
   towards a deep red and pulls red and blue apart from the middle outwards, by up to 1.4% of the
@@ -1275,7 +1329,7 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
 | Anti-aliasing | on |
 | Shadows | on |
 | Light shafts | on, and off on phones and in the browser |
-| Soft light (the haze and the point lights) | on, and off on phones and in the browser |
+| Soft light (the haze and the lights of fires, windows, crystals and fireflies) | on, and off on phones and in the browser |
 | Reflections (the land and the figures in the water) | on, and off on phones and in the browser |
 | [Grass](#grass) (Off, Low, Medium or High) | High, and Low on phones and in the browser |
 | Heavy blows (the dark edges and split colours of a heavy blow) | 100% |

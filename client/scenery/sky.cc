@@ -153,6 +153,13 @@ void Sky::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
   SetFloat(dome_shader_, "seconds", seconds);
   SetFloat(dome_shader_, "overcast", atmosphere.overcast);
   SetVec3(dome_shader_, "clouds", atmosphere.clouds);
+  SetVec3(dome_shader_, "under", atmosphere.under);
+  SetVec3(dome_shader_, "auroraLow", atmosphere.aurora_low);
+  SetVec3(dome_shader_, "auroraHigh", atmosphere.aurora_high);
+  SetFloat(dome_shader_, "aurora", atmosphere.aurora);
+  SetFloat(dome_shader_, "rainbow", atmosphere.rainbow);
+  SetFloat(dome_shader_, "flash", atmosphere.flash);
+  SetVec3(dome_shader_, "strike", atmosphere.strike);
   rlDisableBackfaceCulling();
   rlDisableDepthMask();
   DrawModelEx(dome_, camera.position, {0.0f, 1.0f, 0.0f}, 0.0f,
@@ -164,6 +171,7 @@ void Sky::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
           {camera.position.x, camera.position.y, camera.position.z});
   SetVec3(cloud_shader_, "sun", atmosphere.sun);
   SetVec3(cloud_shader_, "clouds", atmosphere.clouds);
+  SetVec3(cloud_shader_, "under", atmosphere.under);
   SetVec3(cloud_shader_, "horizon", atmosphere.sky);
   // Gone before the square's edge, where they jump to the other side.
   SetFloat(cloud_shader_, "fadeNear", 0.28f * kSpread);

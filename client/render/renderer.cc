@@ -57,9 +57,9 @@ constexpr float kWindUp = 0.7f;
 constexpr float kBand = 0.5f;
 constexpr float kShadowDarkness = 82.0f;
 constexpr float kContactDarkness = 34.0f;
-// The sun's height, where 1 is overhead, from about 3° to about 15°.
-constexpr float kShadowsFrom = 0.05f;
-constexpr float kShadowsFull = 0.26f;
+// The sun's height, where 1 is overhead, from about 1° to about 6°.
+constexpr float kShadowsFrom = 0.02f;
+constexpr float kShadowsFull = 0.1f;
 // In meters, with what a figure holds.
 constexpr float kFigureReach = 3.0f;
 constexpr float kFallReach = 12.0f;
@@ -108,6 +108,7 @@ constexpr float kFineFar = 24.0f;
 #else
 constexpr float kFineFar = 46.0f;
 #endif
+constexpr float kFireReach = 15.0f;
 
 void DrawShadow(const Terrain& terrain, Vector3 at, float radius,
                 unsigned char darkness) {
@@ -203,6 +204,12 @@ Atmosphere Unfogged(Atmosphere atmosphere) {
   return atmosphere;
 }
 
+Vector3 LightFrom(const Atmosphere& atmosphere) {
+  const std::array<float, 3> from =
+      atmosphere.light_from.value_or(atmosphere.sun);
+  return Vector3Normalize({from[0], from[1], from[2]});
+}
+
 void SetFog(Shader shader, const Atmosphere& atmosphere) {
   SetShaderValue(shader, GetShaderLocation(shader, "fogColor"),
                  atmosphere.sky.data(), SHADER_UNIFORM_VEC3);
@@ -214,8 +221,15 @@ void SetFog(Shader shader, const Atmosphere& atmosphere) {
 
 void SetAtmosphere(Shader shader, const Atmosphere& atmosphere) {
   SetFog(shader, atmosphere);
+  SetShaderValue(shader, GetShaderLocation(shader, "zenith"),
+                 atmosphere.zenith.data(), SHADER_UNIFORM_VEC3);
+  SetShaderValue(shader, GetShaderLocation(shader, "raining"),
+                 &atmosphere.raining, SHADER_UNIFORM_FLOAT);
   SetShaderValue(shader, GetShaderLocation(shader, "sun"),
                  atmosphere.sun.data(), SHADER_UNIFORM_VEC3);
+  const Vector3 from = LightFrom(atmosphere);
+  SetShaderValue(shader, GetShaderLocation(shader, "lightFrom"), &from,
+                 SHADER_UNIFORM_VEC3);
   SetShaderValue(shader, GetShaderLocation(shader, "sunlight"),
                  atmosphere.sunlight.data(), SHADER_UNIFORM_VEC3);
   SetShaderValue(shader, GetShaderLocation(shader, "ambient"),
@@ -323,28 +337,6 @@ std::vector<Ablaze> Ablazes(const std::vector<Figure>& figures) {
   return ablaze;
 }
 
-void SetLights(Shader shader, std::vector<PointLight> lights, Vector3 eye) {
-  const auto nearer = [eye](const PointLight& a, const PointLight& b) {
-    return Vector3DistanceSqr(a.at, eye) < Vector3DistanceSqr(b.at, eye);
-  };
-  const int count = std::min(static_cast<int>(lights.size()), kPointLights);
-  std::partial_sort(lights.begin(), lights.begin() + count, lights.end(),
-                    nearer);
-  std::array<Vector4, kPointLights> places{};
-  std::array<Vector3, kPointLights> colors{};
-  for (int i = 0; i < count; ++i) {
-    const PointLight& light = lights[i];
-    places[i] = {light.at.x, light.at.y, light.at.z, light.reach};
-    colors[i] = {light.color[0], light.color[1], light.color[2]};
-  }
-  SetShaderValueV(shader, GetShaderLocation(shader, "lights"), places.data(),
-                  SHADER_UNIFORM_VEC4, kPointLights);
-  SetShaderValueV(shader, GetShaderLocation(shader, "lightColors"),
-                  colors.data(), SHADER_UNIFORM_VEC3, kPointLights);
-  SetShaderValue(shader, GetShaderLocation(shader, "lightCount"), &count,
-                 SHADER_UNIFORM_INT);
-}
-
 float SlopeUnder(const Figure& figure, const Terrain& terrain) {
   const float x = kHalfBody * std::sin(figure.yaw);
   const float z = kHalfBody * std::cos(figure.yaw);
@@ -389,6 +381,7 @@ Renderer::Renderer(const Content& content)
       weather_(std::make_unique<Weather>()),
       shadow_map_(std::make_unique<ShadowMap>()),
       reflections_(std::make_unique<Reflections>()),
+      glow_map_(std::make_unique<GlowMap>()),
       world_(content.world),
       tower_look_(content.campus.tower_look()) {
   UseShaders();
@@ -403,6 +396,7 @@ void Renderer::UseShaders() {
   stone_at_ = GetShaderLocation(cube_shader_, "stone");
   for (const Shader& shader : {cube_shader_, character_shader_}) {
     shadow_map_->Shade(shader, 0.0f);
+    glow_map_->Shade(shader);
   }
 }
 
@@ -428,6 +422,7 @@ void Renderer::Reshade(const Content& content) {
   UseShaders();
   sky_dome_->Reshade();
   weather_->Reshade();
+  glow_map_->Reshade();
   Reload(content);
   if (terrain_) {
     set_terrain(*terrain_, land_);
@@ -570,6 +565,12 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
     weather_->set_spouts(std::move(spouts));
     shadow_map_->Shade(castle_->shader(), 0.0f);
   }
+  std::vector<Mesh> meshes;
+  for (const Chunk& chunk : chunks_) {
+    meshes.push_back(chunk.model.meshes[0]);
+  }
+  ground_map_ = std::make_unique<GroundMap>(terrain, meshes);
+  window_lights_ = WindowLights(meshes);
   sea_ = std::make_unique<Sea>(terrain, look);
   falls_ = std::make_unique<Falls>(terrain, look);
   weather_->set_falls(falls_->plunges());
@@ -920,13 +921,6 @@ void Renderer::Animate(float seconds) {
       MoonPhase(std::chrono::duration_cast<std::chrono::milliseconds>(
                     std::chrono::system_clock::now().time_since_epoch())
                     .count());
-  const float flash = weather_->flash();
-  for (int c = 0; c < 3; ++c) {
-    atmosphere_.sky[c] += flash * 0.55f;
-    atmosphere_.zenith[c] += flash * 0.4f;
-    atmosphere_.ambient[c] += flash * 0.45f;
-    atmosphere_.clouds[c] += flash * 0.6f;
-  }
   if (adjust_) {
     adjust_(atmosphere_);
   }
@@ -947,8 +941,45 @@ void Renderer::Animate(float seconds) {
         glow * static_cast<float>(look.sea.shallow.g) / 255.0f,
         glow * static_cast<float>(look.sea.shallow.b) / 255.0f};
   }
+  const bool rainy =
+      showing_.weather && (shown.weather() == protocol::WEATHER_RAIN ||
+                           shown.weather() == protocol::WEATHER_STORM);
+  atmosphere_.raining = rainy ? shown.strength() : 0.0f;
+  if (turns && atmosphere_.moon <= 0.0f) {
+    atmosphere_.rainbow =
+        Rainbow(atmosphere_.wetness, atmosphere_.raining, atmosphere_.sun[1]);
+  }
+  Strike();
   if (finish_) {
+    const std::array<float, 3> sun = atmosphere_.sun;
     finish_(atmosphere_);
+    // A scene that moves the sun is lit from there, in colors of its own.
+    if (atmosphere_.sun != sun) {
+      atmosphere_.light_from.reset();
+      atmosphere_.under = {};
+      atmosphere_.vibrance = 0.0f;
+      atmosphere_.contrast = 0.0f;
+    }
+  }
+}
+
+void Renderer::Strike() {
+  const float flash = weather_->flash();
+  if (flash <= 0.0f) {
+    return;
+  }
+  // Mostly from the bolt, which throws shadows for as long as it lasts.
+  constexpr std::array<float, 3> kBolt = {1.0f, 1.15f, 1.45f};
+  const Vector3 from = weather_->StruckFrom(camera_.target);
+  atmosphere_.flash = flash;
+  atmosphere_.strike = {from.x, from.y, from.z};
+  atmosphere_.light_from = ShadowSun(atmosphere_.strike);
+  for (int c = 0; c < 3; ++c) {
+    atmosphere_.sunlight[c] += flash * kBolt[c];
+    atmosphere_.sky[c] += flash * 0.28f * kBolt[c];
+    atmosphere_.zenith[c] += flash * 0.16f * kBolt[c];
+    atmosphere_.ambient[c] += flash * 0.14f * kBolt[c];
+    atmosphere_.clouds[c] += flash * 0.3f * kBolt[c];
   }
 }
 
@@ -1002,13 +1033,14 @@ float Renderer::ShadowStrength(const Atmosphere& atmosphere) const {
   const float rise = std::clamp(
       (sun[1] / length - kShadowsFrom) / (kShadowsFull - kShadowsFrom), 0.0f,
       1.0f);
-  return rise * rise * (3.0f - 2.0f * rise);
+  return std::max(rise * rise * (3.0f - 2.0f * rise),
+                  std::min(2.0f * atmosphere.flash, 1.0f));
 }
 
 void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
   ShadowMap& map = *shadow_map_;
   // Without the shakes, which keeps a blow from shaking the shadows.
-  map.Begin(camera_, atmosphere.sun);
+  map.Begin(camera_, atmosphere.light_from.value_or(atmosphere.sun));
   casting_ = map.light();
   // A hill out of sight can shade what's in it.
   for (const Chunk& chunk : chunks_) {
@@ -1257,31 +1289,115 @@ std::vector<Foot> Renderer::Feet() const {
 }
 
 void Renderer::DrawGrass(const Camera3D& camera, const Matrix& view_projection,
-                         const Atmosphere& atmosphere, float shadow_strength,
-                         const std::vector<PointLight>& lights) const {
+                         const Atmosphere& atmosphere,
+                         float shadow_strength) const {
   const Shader shader = grass_->shader();
   SetAtmosphere(shader, parts_.fog ? atmosphere : Unfogged(atmosphere));
-  SetLights(shader, lights, camera_.position);
+  glow_map_->Shade(shader);
+  ground_map_->Shade(shader);
+  sky_dome_->Shade(shader, atmosphere);
   shadow_map_->Shade(shader, shadow_strength);
-  grass_->Draw(camera, view_projection, atmosphere,
-               sky_dome_->Shadows(camera, atmosphere, clock_), lights,
-               grass_detail_);
+  grass_->Draw(camera, view_projection, atmosphere, grass_detail_);
   work_.draws += grass_->draws();
   work_.triangles += grass_->triangles();
 }
 
 void Renderer::DrawPlants(const Camera3D& camera, const Matrix& view_projection,
-                          const Atmosphere& atmosphere, float shadow_strength,
-                          const std::vector<PointLight>& lights) const {
+                          const Atmosphere& atmosphere,
+                          float shadow_strength) const {
   const Shader shader = undergrowth_->shader();
-  SetAtmosphere(shader, atmosphere);
-  SetLights(shader, lights, camera_.position);
+  SetAtmosphere(shader, parts_.fog ? atmosphere : Unfogged(atmosphere));
+  glow_map_->Shade(shader);
+  ground_map_->Shade(shader);
+  sky_dome_->Shade(shader, atmosphere);
   shadow_map_->Shade(shader, shadow_strength);
   undergrowth_->Draw(camera, view_projection, atmosphere,
-                     sky_dome_->Shadows(camera, atmosphere, clock_),
                      grass_ ? &grass_->tread() : nullptr, grass_detail_);
   work_.draws += undergrowth_->draws();
   work_.triangles += undergrowth_->triangles();
+}
+
+std::vector<PointLight> Renderer::Lights(const Atmosphere& atmosphere) const {
+  std::vector<PointLight> lights = lamps_;
+  if (!soft_light_ || !terrain_) {
+    return lights;
+  }
+  constexpr std::array<float, 3> kFire = {1.0f, 0.42f, 0.12f};
+  for (size_t i = 0; i < campfires_.size(); ++i) {
+    const float flicker =
+        fire_shine_ *
+        (2.2f + 0.25f * std::sin(clock_ * 9.0f + static_cast<float>(i) * 2.1f) +
+         0.15f * std::sin(clock_ * 23.0f + static_cast<float>(i)));
+    lights.push_back(
+        {.at = Vector3Add(campfires_[i], {0.0f, 0.7f, 0.0f}),
+         .color = {kFire[0] * flicker, kFire[1] * flicker, kFire[2] * flicker},
+         .reach = kFireReach});
+  }
+  if (atmosphere.lamplight > 0.0f) {
+    const float glow = 1.4f * atmosphere.lamplight;
+    for (const Vector3& tree : tree_lights_) {
+      lights.push_back({.at = tree,
+                        .color = {glow, 0.8f * glow, 0.6f * glow},
+                        .reach = 7.0f});
+    }
+    const float flame = 1.7f * atmosphere.lamplight;
+    for (const Lantern& lantern : lanterns_) {
+      lights.push_back({.at = lantern.flame,
+                        .color = {flame, 0.6f * flame, 0.24f * flame},
+                        .reach = 11.0f});
+    }
+  }
+  if (undergrowth_ && grass_detail_ != GrassDetail::kOff) {
+    constexpr std::size_t kPlantLights = 48;
+    for (const PlantLight& light : NearestLights(
+             undergrowth_->lights(), camera_.target, kPlantLights)) {
+      const Vector4 color = ColorNormalize(light.color);
+      const float shine = 0.55f * light.glow *
+                          (1.0f + 0.1f * std::sin(clock_ * 7.0f + light.at.x) +
+                           0.06f * std::sin(clock_ * 17.0f + light.at.z));
+      lights.push_back(
+          {.at = light.at,
+           .color = {shine * color.x, shine * color.y, shine * color.z},
+           .reach = light.reach});
+    }
+  }
+  if (atmosphere.lamplight > 0.0f) {
+    for (PointLight light : window_lights_) {
+      for (float& channel : light.color) {
+        channel *= 0.42f * atmosphere.lamplight;
+      }
+      lights.push_back(light);
+    }
+  }
+  for (const auto& [at, color] : CrystalLights(cubes_)) {
+    const float shine = (kCrystalShine + kCrystalNight * atmosphere.lamplight) *
+                        (1.0f + 0.12f * std::sin(clock_ * 1.7f + at.x + at.z));
+    lights.push_back(
+        {.at = at,
+         .color = {shine * color[0], shine * color[1], shine * color[2]},
+         .reach = kCrystalReach});
+  }
+  for (const Ablaze& body : Ablazes(figures_)) {
+    const float flicker = 1.5f + 0.3f * std::sin(clock_ * 11.0f + body.at.x) *
+                                     std::sin(clock_ * 3.7f + body.at.z);
+    lights.push_back(
+        {.at = {body.at.x,
+                terrain_->HeightUnder(body.at.x, body.at.y, body.at.z) +
+                    0.6f * body.tall,
+                body.at.z},
+         .color = {flicker, 0.48f * flicker, 0.16f * flicker},
+         .reach = 6.0f});
+  }
+  if (fall_light_ && falls_) {
+    for (const Plunge& plunge : falls_->plunges()) {
+      lights.push_back({.at = Vector3Add(plunge.at, {0.0f, 1.5f, 0.0f}),
+                        .color = *fall_light_,
+                        .reach = 12.0f});
+    }
+  }
+  weather_->Lights(camera_, atmosphere, lights);
+  fx_->Lights(camera_, *terrain_, lights);
+  return lights;
 }
 
 void Renderer::Draw() const {
@@ -1330,95 +1446,29 @@ void Renderer::Draw() const {
   for (const Shader& shader : wired) {
     wires_.Shade(shader, GetRenderHeight());
   }
-  std::vector<PointLight> lights = lamps_;
-  if (soft_light_ && terrain_) {
-    constexpr std::array<float, 3> kFire = {1.0f, 0.5f, 0.18f};
-    for (size_t i = 0; i < campfires_.size(); ++i) {
-      const float flicker =
-          fire_shine_ *
-          (2.2f +
-           0.25f * std::sin(clock_ * 9.0f + static_cast<float>(i) * 2.1f) +
-           0.15f * std::sin(clock_ * 23.0f + static_cast<float>(i)));
-      lights.push_back({.at = Vector3Add(campfires_[i], {0.0f, 0.7f, 0.0f}),
-                        .color = {kFire[0] * flicker, kFire[1] * flicker,
-                                  kFire[2] * flicker},
-                        .reach = 8.0f});
-    }
-    if (atmosphere.lamplight > 0.0f) {
-      const float glow = 1.4f * atmosphere.lamplight;
-      for (const Vector3& tree : tree_lights_) {
-        lights.push_back({.at = tree,
-                          .color = {glow, 0.8f * glow, 0.6f * glow},
-                          .reach = 7.0f});
-      }
-      const float flame = 1.7f * atmosphere.lamplight;
-      for (const Lantern& lantern : lanterns_) {
-        lights.push_back({.at = lantern.flame,
-                          .color = {flame, 0.7f * flame, 0.32f * flame},
-                          .reach = 8.0f});
-      }
-    }
-    if (undergrowth_ && grass_detail_ != GrassDetail::kOff) {
-      constexpr std::size_t kPlantLights = 4;
-      for (const PlantLight& light : NearestLights(
-               undergrowth_->lights(), camera_.target, kPlantLights)) {
-        const Vector4 color = ColorNormalize(light.color);
-        const float shine =
-            0.55f * light.glow *
-            (1.0f + 0.1f * std::sin(clock_ * 7.0f + light.at.x) +
-             0.06f * std::sin(clock_ * 17.0f + light.at.z));
-        lights.push_back(
-            {.at = light.at,
-             .color = {shine * color.x, shine * color.y, shine * color.z},
-             .reach = light.reach});
-      }
-    }
-    // Crystals a few meters apart share one of the shader's lights.
-    for (const auto& [at, color] : CrystalLights(cubes_)) {
-      const float shine =
-          (kCrystalShine + kCrystalNight * atmosphere.lamplight) *
-          (1.0f + 0.12f * std::sin(clock_ * 1.7f + at.x + at.z));
-      lights.push_back(
-          {.at = at,
-           .color = {shine * color[0], shine * color[1], shine * color[2]},
-           .reach = kCrystalReach});
-    }
-    for (const Ablaze& body : Ablazes(figures_)) {
-      const float flicker = 1.5f + 0.3f * std::sin(clock_ * 11.0f + body.at.x) *
-                                       std::sin(clock_ * 3.7f + body.at.z);
-      lights.push_back(
-          {.at = {body.at.x,
-                  terrain_->HeightUnder(body.at.x, body.at.y, body.at.z) +
-                      0.6f * body.tall,
-                  body.at.z},
-           .color = {flicker, 0.48f * flicker, 0.16f * flicker},
-           .reach = 6.0f});
-    }
-    if (fall_light_ && falls_) {
-      for (const Plunge& plunge : falls_->plunges()) {
-        lights.push_back({.at = Vector3Add(plunge.at, {0.0f, 1.5f, 0.0f}),
-                          .color = *fall_light_,
-                          .reach = 12.0f});
-      }
-    }
-    fx_->Lights(camera_, *terrain_, lights);
-  }
-  // The town is painted with its lanterns' light, which leaves the figures.
-  std::vector<PointLight> walking = lights;
+  std::vector<PointLight> lights = Lights(atmosphere);
+  // A town is painted with most of its lanterns' light, which stops at a wall.
+  // The rest is for who walks under them.
   if (soft_light_ && atmosphere.lamplight > 0.0f) {
     for (const StillLight& lantern : village_lanterns_) {
-      const float glow = 1.3f * lantern.strength * atmosphere.lamplight;
-      walking.push_back({.at = lantern.at,
-                         .color = {glow, 0.62f * glow, 0.28f * glow},
-                         .reach = lantern.reach});
+      const float glow = 0.55f * lantern.strength * atmosphere.lamplight;
+      lights.push_back({.at = lantern.at,
+                        .color = {glow, 0.62f * glow, 0.28f * glow},
+                        .reach = lantern.reach});
     }
   }
-  SetLights(cube_shader_, lights, camera_.position);
-  SetLights(character_shader_, walking, camera_.target);
-  if (castle_) {
-    SetLights(castle_->shader(), lights, camera_.position);
+  if (castle_ && soft_light_) {
+    castle_->Lights(camera_.target, atmosphere.lamplight, clock_, lights);
+  }
+  glow_map_->Cast(camera_, lights);
+  if (ground_map_) {
+    ground_map_->Bind();
   }
   for (const Shader& shader : WorldShaders()) {
+    glow_map_->Shade(shader);
+    if (ground_map_) {
+      ground_map_->Shade(shader);
+    }
     SetShaderValue(shader, GetShaderLocation(shader, "clock"), &clock_,
                    SHADER_UNIFORM_FLOAT);
   }
@@ -1430,8 +1480,6 @@ void Renderer::Draw() const {
   if (castle_) {
     // The castle's own light is baked into its walls, but not into figures.
     SetAtmosphere(character_shader_, Indoors(seen, indoors_, torchlit_));
-    castle_->Lights(camera_.target, atmosphere.lamplight, clock_, lights);
-    SetLights(character_shader_, lights, camera_.target);
   }
   SetShaderValue(character_shader_,
                  GetShaderLocation(character_shader_, "rimmed"), &kRimmed,
@@ -1463,9 +1511,11 @@ void Renderer::Draw() const {
       }
     }
   }
+  rlDrawRenderBatchActive();
+  const Tally unmirrored = DrawnSoFar();
   const bool reflected = DrawReflections(camera, atmosphere);
   rlDrawRenderBatchActive();
-  work_.mirror = DrawnSoFar() - before - work_.shadows;
+  work_.mirror = DrawnSoFar() - unmirrored;
   BeginMode3D(camera);
   auto solid = std::make_optional<Solid>();
   if (terrain_ && parts_.sky) {
@@ -1476,10 +1526,10 @@ void Renderer::Draw() const {
       MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection());
   // Before the ground, which it hides, and never into the shadow map.
   if (grass_ && parts_.grass && grass_detail_ != GrassDetail::kOff) {
-    DrawGrass(camera, view_projection, atmosphere, strength, lights);
+    DrawGrass(camera, view_projection, atmosphere, strength);
   }
   if (undergrowth_ && parts_.grass && grass_detail_ != GrassDetail::kOff) {
-    DrawPlants(camera, view_projection, atmosphere, strength, lights);
+    DrawPlants(camera, view_projection, atmosphere, strength);
   }
   // From the nearest on, and what lies on a wall or a lane before what's under
   // it, for the GPU to skip what they hide.
@@ -1563,7 +1613,6 @@ void Renderer::Draw() const {
     if (castle_ && indoors_ > 0.0f) {
       // Blades and cloaks share the ground's shader, which is drawn by now.
       SetAtmosphere(cube_shader_, Indoors(seen, indoors_, torchlit_));
-      SetLights(cube_shader_, lights, camera_.target);
     }
     const auto in_view = [&](Vector3 at, float reach) {
       const Vector3 room{reach, reach, reach};
@@ -1641,6 +1690,7 @@ void Renderer::Draw() const {
     rlEnableDepthMask();
   }
   if (sea_ && parts_.water) {
+    glow_map_->Shade(sea_->shader());
     sea_->Draw(camera_, seen, clock_, heat_, wake_.ripples(),
                reflected ? reflections_->texture() : 0);
     ++work_.draws;
@@ -1696,18 +1746,15 @@ Image Renderer::Overhead(int pixels) const {
   noon.fog_near = 1e5f;
   noon.fog_far = 2e5f;
   noon.wetness = 0.0f;
-  constexpr float kNoShade = 0.0f;
   // In meters, above the highest peak, with north at the top.
   const Camera3D above{.position = {0.0f, 400.0f, 0.0f},
                        .target = {0.0f, 0.0f, 0.0f},
                        .up = {0.0f, 0.0f, -1.0f},
                        .fovy = 2.0f * half,
                        .projection = CAMERA_ORTHOGRAPHIC};
+  LightAlone();
   for (const Shader& shader : WorldShaders()) {
     SetAtmosphere(shader, noon);
-    SetShaderValue(shader, GetShaderLocation(shader, "cloudShade"), &kNoShade,
-                   SHADER_UNIFORM_FLOAT);
-    shadow_map_->Shade(shader, 0.0f);
     SetShaderValue(shader, GetShaderLocation(shader, "eye"), &above.position,
                    SHADER_UNIFORM_VEC3);
   }
@@ -1741,6 +1788,20 @@ Image Renderer::Overhead(int pixels) const {
   return image;
 }
 
+void Renderer::LightAlone() const {
+  constexpr float kNone = 0.0f;
+  constexpr Vector3 kNowhere{0.0f, 0.0f, 0.0f};
+  for (const Shader& shader : {cube_shader_, character_shader_}) {
+    for (const char* name : {"cloudShade", "landHalf"}) {
+      SetShaderValue(shader, GetShaderLocation(shader, name), &kNone,
+                     SHADER_UNIFORM_FLOAT);
+    }
+    SetShaderValue(shader, GetShaderLocation(shader, "glowPlace"), &kNowhere,
+                   SHADER_UNIFORM_VEC3);
+    shadow_map_->Shade(shader, 0.0f);
+  }
+}
+
 void Renderer::BeginPreview(const Camera3D& camera) const {
   // Clear, which lets the interface's own background show round the figure.
   ClearBackground(
@@ -1750,12 +1811,7 @@ void Renderer::BeginPreview(const Camera3D& camera) const {
   preview.sky = kPreviewBackground;
   SetAtmosphere(cube_shader_, preview);
   SetAtmosphere(character_shader_, preview);
-  constexpr float kNoShade = 0.0f;
-  for (const Shader& shader : {cube_shader_, character_shader_}) {
-    SetShaderValue(shader, GetShaderLocation(shader, "cloudShade"), &kNoShade,
-                   SHADER_UNIFORM_FLOAT);
-    shadow_map_->Shade(shader, 0.0f);
-  }
+  LightAlone();
   BeginMode3D(camera);
 }
 

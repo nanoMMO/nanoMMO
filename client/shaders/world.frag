@@ -31,6 +31,8 @@ uniform float shadowStrength;
 // The way to the sun the map was cast from, at least 27° up.
 uniform vec3 shadowSun;
 uniform vec3 sun;
+// Where its light comes from, which is higher than a low sun, for the ground.
+uniform vec3 lightFrom;
 uniform vec3 sunlight;
 uniform vec3 ambient;
 uniform vec3 skyTint;
@@ -42,12 +44,18 @@ uniform float rimmed;
 // hazeHeight is how far over the sea it thins out to a third.
 uniform float haze;
 uniform float hazeHeight;
-// The nearest point lights' places and reaches, and their colors.
-uniform vec4 lights[8];
-uniform vec3 lightColors[8];
-uniform int lightCount;
+// The light of fires and the like from above, and where it comes from, weighed
+// by how bright it is. The last of glowPlace is 0 without any.
+uniform highp sampler2D glowColor;
+uniform highp sampler2D glowFrom;
+uniform vec3 glowPlace;
+// How covered the ground is, how soon it has puddles, its height and how deep
+// in a hollow it is. landHalf is 0 without a land.
+uniform highp sampler2D groundMap;
+uniform float landHalf;
 uniform vec3 seaGlow;
 uniform vec3 fogColor;
+uniform vec3 zenith;
 uniform float fogNear;
 uniform float fogFar;
 uniform float emission;
@@ -57,6 +65,8 @@ uniform float lamplight;
 uniform float clock;
 // From 0, dry, to 1, soaked.
 uniform float wetness;
+// From 0 to 1, how hard it rains.
+uniform float raining;
 uniform vec3 eye;
 out vec4 pixel;
 
@@ -69,7 +79,7 @@ const int kReads = 8;
 #else
 const int kReads = 16;
 #endif
-const vec3 kLantern = vec3(1.9, 1.1, 0.5);
+const vec3 kLantern = vec3(1.15, 0.67, 0.31);
 const mat2 kGolden = mat2(-0.737369, 0.675490, -0.675490, -0.737369);
 
 float Clouded() {
@@ -174,19 +184,47 @@ float Stone(vec3 facing) {
   return shade * (0.84 + 0.3 * grain);
 }
 
+// As glow.frag added it up.
+vec3 Glowing(vec2 ground) {
+  vec2 at = (ground - glowPlace.xy) * glowPlace.z + 0.5;
+  vec2 edge = abs(at - 0.5);
+  vec3 glow = texture(glowColor, at).rgb;
+  // A house of lit windows would be far past white where they all reach.
+  return glow / (1.0 + 0.4 * max(glow.r, max(glow.g, glow.b))) *
+         (1.0 - smoothstep(0.44, 0.5, max(edge.x, edge.y)));
+}
+
 vec3 Nearby(vec3 facing) {
-  vec3 sum = vec3(0.0);
-  for (int i = 0; i < 8; ++i) {
-    if (i >= lightCount) {
-      break;
-    }
-    vec3 apart = lights[i].xyz - world;
-    float far = length(apart);
-    float fall = clamp(1.0 - far / lights[i].w, 0.0, 1.0);
-    float turned = dot(facing, apart / max(far, 0.001)) * 0.6 + 0.4;
-    sum += lightColors[i] * fall * fall * max(turned, 0.0);
+  vec3 sum = seaGlow * exp(-max(world.y, 0.0) / 1.2);
+  if (glowPlace.z <= 0.0) {
+    return sum;
   }
-  return sum + seaGlow * exp(-max(world.y, 0.0) / 1.2);
+  vec4 from = texture(glowFrom, (world.xz - glowPlace.xy) * glowPlace.z + 0.5);
+  if (from.w < 1e-4) {
+    return sum;
+  }
+  vec3 apart = from.xyz / from.w - vec3(0.0, world.y, 0.0);
+  float turned = dot(facing, apart / max(length(apart), 0.001)) * 0.6 + 0.4;
+  // Less for what's high over the light or far below it.
+  float off = max(abs(apart.y) - 1.5, 0.0);
+  return sum + Glowing(world.xz) * max(turned, 0.0) * exp(-off * off / 14.0);
+}
+
+// From 0 to 1, where drops have just hit a puddle.
+float Drops(vec2 at) {
+  float rings = 0.0;
+  for (int i = 0; i < 2; ++i) {
+    vec2 spot = at * (i == 0 ? 2.6 : 3.7) + float(i) * 17.3;
+    vec2 cell = floor(spot);
+    float dice = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
+    float t = fract(clock * (1.1 + 0.5 * dice) + dice * 13.0);
+    float turn = floor(clock * (1.1 + 0.5 * dice) + dice * 13.0);
+    vec2 hit = 0.3 + 0.4 * vec2(fract(dice * 57.0 + turn * 0.37),
+                                fract(dice * 91.0 + turn * 0.61));
+    float away = length(spot - cell - hit);
+    rings += (1.0 - t) * (1.0 - smoothstep(0.0, 0.07, abs(away - 0.3 * t)));
+  }
+  return min(rings, 1.0);
 }
 
 float Shadowed(vec3 face, float towards, vec3 across, vec3 along) {
@@ -216,7 +254,7 @@ void main() {
   facing = work.facing;
 #endif
   vec3 toward = normalize(sun);
-  float towards = dot(facing, toward);
+  float towards = dot(facing, lightFrom);
   // Before a branch, where they'd be unknown.
   vec3 across = dFdx(world);
   vec3 along = dFdy(world);
@@ -225,6 +263,43 @@ void main() {
   vec3 face = dot(crossed, crossed) > 1e-20 ? normalize(crossed) : facing;
   face = dot(face, facing) < 0.0 ? -face : face;
   float shade = Shadowed(face, towards, across, along);
+
+  // The color's alpha marks wood, leaves, bark, windows, bulbs and stars.
+  bool wood = abs(color.a * 255.0 - 254.0) < 0.5;
+  bool bark = abs(color.a * 255.0 - 253.0) < 0.5;
+  bool leaves = abs(color.a * 255.0 - 252.0) < 0.5;
+  bool lamp = abs(color.a * 255.0 - 251.0) < 0.5;
+  bool bulb = abs(color.a * 255.0 - 250.0) < 0.5;
+  bool star = abs(color.a * 255.0 - 249.0) < 0.5;
+  vec3 base = colDiffuse.rgb * color.rgb;
+  if (stone > 0.0 && extent.x > 0.0) {
+    base *= mix(1.0, Stone(facing), stone);
+  }
+  if (tile > 0.0) {
+    vec3 blend = pow(abs(facing), vec3(4.0));
+    blend /= blend.x + blend.y + blend.z;
+    base *= texture(texture0, world.zy / tile).rgb * blend.x +
+            texture(texture0, world.xz / tile).rgb * blend.y +
+            texture(texture0, world.xy / tile).rgb * blend.z;
+  }
+  if (wood) {
+    float streak = Noise3(vec3(world.x * 18.0, world.y * 0.9, world.z * 18.0));
+    float fine = Noise3(vec3(world.x * 60.0, world.y * 3.0, world.z * 60.0));
+    base *= 0.72 + 0.38 * streak + 0.12 * fine;
+  }
+
+  // Less of the sky's light under trees and at the foot of what stands up.
+  float level = smoothstep(0.5, 0.9, facing.y);
+  vec4 spot = vec4(0.0, 0.0, -1000.0, 0.0);
+  float over = 1000.0;
+  if (landHalf > 0.0) {
+    spot = texture(groundMap, world.xz / (2.0 * landHalf) + 0.5);
+    over = max(world.y - spot.b, 0.0);
+  }
+  float open =
+      1.0 - mix(0.25, 0.5, level) * spot.r * (1.0 - smoothstep(1.0, 4.5, over));
+  open *= 1.0 - 0.3 * exp(-over * 2.0) * (1.0 - level);
+
   // Wraps a little past the side turned to the sun, for softer shade.
   float wrapped = clamp((towards + 0.15) / 1.15, 0.0, 1.0);
   float sunlit = wrapped * shade;
@@ -232,36 +307,26 @@ void main() {
   vec3 fill = ambient * mix(groundTint, skyTint, up) + bounce * (1.0 - up);
   fill *= 1.0 - 0.62 * still.y;
 #ifdef MASONRY
+  // Its corners have what reaches them of the sky and the torches.
   fill = fill * work.sky + work.torchlight;
+  open = 1.0;
+  base = work.color;
   sunlit *= Indoors(work, world, lightSpace, shadowStrength);
 #endif
-  vec3 light = fill + sunlight * sunlit + emission + Nearby(facing) +
-               kLantern * still.x * lamplight;
-  vec3 lit = colDiffuse.rgb * color.rgb * light;
+  vec3 lit = base * (fill * open + sunlight * sunlit + emission +
+                     kLantern * still.x * lamplight);
 #ifdef MASONRY
-  lit = work.color * light +
-        work.glow * mix(fill + sunlight, vec3(1.0), work.own);
+  lit += work.glow * mix(fill + sunlight, vec3(1.0), work.own);
 #endif
-  if (stone > 0.0 && extent.x > 0.0) {
-    lit *= mix(1.0, Stone(facing), stone);
-  }
-  if (tile > 0.0) {
-    vec3 blend = pow(abs(facing), vec3(4.0));
-    blend /= blend.x + blend.y + blend.z;
-    lit *= texture(texture0, world.zy / tile).rgb * blend.x +
-           texture(texture0, world.xz / tile).rgb * blend.y +
-           texture(texture0, world.xy / tile).rgb * blend.z;
-  }
-  // The color's alpha marks wood, leaves, bark, windows, bulbs and stars.
-  bool wood = abs(color.a * 255.0 - 254.0) < 0.5;
-  bool leaves = abs(color.a * 255.0 - 252.0) < 0.5;
-  if (wood) {
-    float streak = Noise3(vec3(world.x * 18.0, world.y * 0.9, world.z * 18.0));
-    float fine = Noise3(vec3(world.x * 60.0, world.y * 3.0, world.z * 60.0));
-    lit *= 0.72 + 0.38 * streak + 0.12 * fine;
-  }
-  bool bark = abs(color.a * 255.0 - 253.0) < 0.5;
-  bool lamp = abs(color.a * 255.0 - 251.0) < 0.5;
+  // A fire shows its own color on land that has none of it, as grass has no red,
+  // while a figure keeps its own.
+  vec3 near = Nearby(facing);
+#ifdef MASONRY
+  // Seen from above, the lights outside would shine through its floors.
+  near *= work.outdoors;
+#endif
+  lit += near * mix(base, vec3(dot(base, vec3(0.3, 0.59, 0.11))),
+                    mix(0.6, 0.1, rimmed));
   if (lamp) {
     // Some rooms burn low and some bright, by the pane's own color.
     float glow = 0.55 + 1.1 * dot(color.rgb, vec3(0.45, 0.4, 0.15)) / 0.42;
@@ -270,8 +335,6 @@ void main() {
     lit = mix(lit, flame * 1.25 * clamp(glow, 0.5, 1.5), lamplight);
   }
   // The last bits of a bulb's color set it twinkling out of step.
-  bool bulb = abs(color.a * 255.0 - 250.0) < 0.5;
-  bool star = abs(color.a * 255.0 - 249.0) < 0.5;
   if (bulb || star) {
     float dice = fract(sin(dot(floor(color.rgb * 255.0 + 0.5),
                                vec3(12.9898, 78.233, 37.719))) * 43758.5453);
@@ -292,21 +355,52 @@ void main() {
     float gleam = pow(max(dot(facing, normalize(toward + view)), 0.0), 24.0);
     lit += sunlight * gleam * shade * 0.3 * rimmed;
   }
-  float wet = wetness * smoothstep(0.55, 0.9, facing.y);
 #ifdef MASONRY
-  wet *= work.outdoors;
   lit += sunlight * shade * work.gloss *
          pow(max(dot(reflect(-toward, facing), view), 0.0), 40.0);
 #endif
-  vec3 reflected = reflect(-toward, facing);
-  float shine = pow(max(dot(reflected, view), 0.0), 60.0);
-  lit = lit * (1.0 - 0.38 * wet) + sunlight * shine * shade * 0.45 * wet;
+  if (wetness > 0.0) {
+    float wet = wetness * smoothstep(0.55, 0.9, facing.y);
+#ifdef MASONRY
+    wet *= work.outdoors;
+#endif
+    lit *= 1.0 - 0.24 * wet;
+    // The puddles lie on the ground alone, where it's flat.
+    float bar = mix(1.0, 0.6, wetness);
+    float pool = smoothstep(bar, bar + 0.045, spot.g) *
+                 smoothstep(0.95, 0.985, facing.y) *
+                 (1.0 - smoothstep(0.12, 0.25, world.y - spot.b)) *
+                 (1.0 - rimmed) * smoothstep(0.02, 0.1, world.y);
+#ifdef MASONRY
+    pool = 0.0;
+#endif
+    vec3 surface = facing;
+    if (pool > 0.0) {
+      float ring = raining > 0.0 ? raining * Drops(world.xz) : 0.0;
+      surface = normalize(vec3(0.12 * ring, 1.0, 0.12 * ring));
+      vec3 bounced = reflect(-view, surface);
+      vec3 mirrored = mix(fogColor, zenith, smoothstep(0.0, 0.6, bounced.y));
+      if (glowPlace.z > 0.0) {
+        mirrored += 0.8 * Glowing(world.xz + 1.5 * bounced.xz);
+      }
+      float flatly = pow(1.0 - max(dot(surface, view), 0.0), 2.5);
+      lit = mix(lit * (1.0 - 0.45 * pool), mirrored,
+                pool * (0.2 + 0.75 * flatly)) +
+            mirrored * 0.3 * ring * pool;
+    }
+    float shine = max(dot(reflect(-toward, surface), view), 0.0);
+    lit += sunlight * shade *
+           (0.45 * wet * pow(shine, 60.0) + 1.5 * pool * pow(shine, 240.0));
+  }
   float fog = clamp((depth - fogNear) / (fogFar - fogNear), 0.0, 1.0);
-  float lying = exp(-max(world.y, 0.0) * 1.1 / hazeHeight);
-  float hazy = haze * lying * (1.0 - exp(-depth * 0.035));
+  float lying = exp(-max(world.y, 0.0) * 1.1 / hazeHeight) *
+                (1.0 + 1.5 * spot.a * exp(-over / 1.5));
+  float hazy = min(haze * lying, 0.9) * (1.0 - exp(-depth * 0.035));
   fog = 1.0 - (1.0 - fog) * (1.0 - hazy);
   float sunward = pow(max(dot(-view, toward), 0.0), 8.0);
-  vec3 misted = fogColor + sunlight * 0.45 * sunward;
+  // Thick mist hides the lamps' light in it as well.
+  vec3 misted =
+      fogColor + sunlight * 0.35 * sunward + near * 0.35 * (1.0 - fog);
   vec3 own = colDiffuse.rgb * color.rgb;
 #ifdef MASONRY
   own = work.color;

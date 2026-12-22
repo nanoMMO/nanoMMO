@@ -3,6 +3,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 
 #include <raylib.h>
 
@@ -18,6 +19,8 @@ struct Atmosphere {
   float fog_near;
   float fog_far;
   std::array<float, 3> sun;
+  /// Where its light comes from, when that isn't where the disc is.
+  std::optional<std::array<float, 3>> light_from;
   std::array<float, 3> sunlight;
   std::array<float, 3> ambient;
   /// Overhead.
@@ -41,6 +44,18 @@ struct Atmosphere {
   /// How far a ceiling of cloud has closed over the sky, from 0 to 1.
   float overcast = 0.0f;
   float stars = 0.0f;
+  /// On the clouds from below, by a low sun or by lava.
+  std::array<float, 3> under = {};
+  /// Low on its curtains and at their tops, with a strength of 0 for none.
+  std::array<float, 3> aurora_low = {};
+  std::array<float, 3> aurora_high = {};
+  float aurora = 0.0f;
+  float rainbow = 0.0f;
+  /// How hard it rains, from 0 to 1.
+  float raining = 0.0f;
+  /// The light of a bolt, and the way to it.
+  float flash = 0.0f;
+  std::array<float, 3> strike = {0.0f, 1.0f, 0.0f};
   /// How far the windows are lit from inside, from 0 to 1.
   float lamplight = 0.0f;
   /// From dry at 0 to soaked at 1.
@@ -60,6 +75,8 @@ struct Atmosphere {
   std::array<float, 3> lift = {0.0f, 0.0f, 0.0f};
   std::array<float, 3> gamma = {1.0f, 1.0f, 1.0f};
   std::array<float, 3> gain = {1.0f, 1.0f, 1.0f};
+  float vibrance = 0.0f;
+  float contrast = 0.0f;
 };
 
 /// A light such as a campfire's, with its reach in meters.
@@ -68,9 +85,6 @@ struct PointLight {
   std::array<float, 3> color;
   float reach;
 };
-
-/// How many point lights the world's shader takes, the nearest to the camera.
-inline constexpr int kPointLights = 8;
 
 struct Liquid {
   /// The alpha is how much of the ground it hides.

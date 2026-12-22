@@ -172,6 +172,8 @@ void PostProcess::set_sun(const Camera3D& camera,
   lift_ = atmosphere.lift;
   gamma_ = atmosphere.gamma;
   gain_ = atmosphere.gain;
+  vibrance_ = atmosphere.vibrance;
+  contrast_ = atmosphere.contrast;
   const Vector3 ahead =
       Vector3Normalize(Vector3Subtract(camera.target, camera.position));
   const Vector3 sun = {atmosphere.sun[0], atmosphere.sun[1], atmosphere.sun[2]};
@@ -301,6 +303,10 @@ void PostProcess::Combine(float width, float height) {
                  SHADER_UNIFORM_VEC3);
   SetShaderValue(combine_, GetShaderLocation(combine_, "gain"), gain_.data(),
                  SHADER_UNIFORM_VEC3);
+  SetShaderValue(combine_, GetShaderLocation(combine_, "vibrance"), &vibrance_,
+                 SHADER_UNIFORM_FLOAT);
+  SetShaderValue(combine_, GetShaderLocation(combine_, "contrast"), &contrast_,
+                 SHADER_UNIFORM_FLOAT);
   SetShaderValue(combine_, GetShaderLocation(combine_, "jolt"), &jolt_,
                  SHADER_UNIFORM_FLOAT);
   const float aspect = static_cast<float>(frame_.texture.width) /

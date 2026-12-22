@@ -6,6 +6,8 @@
 #include "gtest/gtest.h"
 
 #include "client/scenery/atmosphere.h"
+#include "common/content/world.h"
+#include "common/content/world.pb.h"
 #include "common/protocol/nanommo.pb.h"
 
 namespace {
@@ -126,4 +128,71 @@ TEST(Daylight, KeepsTheCryptsNightAllDay) {
   EXPECT_EQ(noon.sky, midnight.sky);
   EXPECT_EQ(noon.sun, nanommo::LookOf(kCryptLand).atmosphere.sun);
   EXPECT_GT(noon.stars, 0.0f);
+}
+
+TEST(Daylight, KeepsTheLightOfALowSunHighEnoughToReachTheGround) {
+  const nanommo::Atmosphere dusk =
+      nanommo::AtmosphereUnder(kMeadowsLand, At(0.74f), {});
+  nanommo::Atmosphere painted = dusk;
+  nanommo::Paint(painted, nanommo::BiomeOf(kMeadowsLand),
+                 nanommo::Darkness(0.74f));
+  ASSERT_TRUE(painted.light_from.has_value());
+  const std::array<float, 3> from =
+      painted.light_from.value_or(std::array<float, 3>{});
+  EXPECT_LT(painted.sun[1], 0.1f);
+  EXPECT_GT(from[1], 0.4f);
+  EXPECT_LT(from[0], 0.0f);
+
+  nanommo::Atmosphere noon =
+      nanommo::AtmosphereUnder(kMeadowsLand, At(0.5f), {});
+  nanommo::Paint(noon, nanommo::BiomeOf(kMeadowsLand), 0.0f);
+  EXPECT_NEAR(noon.light_from.value_or(std::array<float, 3>{})[1], noon.sun[1],
+              1e-4f);
+}
+
+TEST(Daylight, LightsTheCloudsFromBelowAtSunsetAndAlwaysOverLava) {
+  const auto under = [](int land, float day) {
+    nanommo::Atmosphere a = nanommo::AtmosphereUnder(land, At(day), {});
+    nanommo::Paint(a, nanommo::BiomeOf(land), nanommo::Darkness(day));
+    return Brightness(a.under);
+  };
+  EXPECT_GT(under(kMeadowsLand, 0.735f), 0.5f);
+  EXPECT_FLOAT_EQ(under(kMeadowsLand, 0.5f), 0.0f);
+  EXPECT_FLOAT_EQ(under(kMeadowsLand, 0.0f), 0.0f);
+  EXPECT_GT(under(kAshlandsLand, 0.5f), 0.3f);
+  EXPECT_GT(under(kAshlandsLand, 0.0f), 0.3f);
+}
+
+TEST(Daylight, GradesTheNightApartFromTheDay) {
+  nanommo::world::Biome biome;
+  biome.mutable_grade()->set_vibrance(0.2f);
+  biome.mutable_grade()->set_contrast(0.4f);
+  biome.mutable_night_grade()->set_vibrance(0.6f);
+  nanommo::Atmosphere a;
+  nanommo::Paint(a, biome, 0.0f);
+  EXPECT_FLOAT_EQ(a.vibrance, 0.2f);
+  EXPECT_FLOAT_EQ(a.contrast, 0.4f);
+  nanommo::Paint(a, biome, 1.0f);
+  EXPECT_FLOAT_EQ(a.vibrance, 0.6f);
+  EXPECT_FLOAT_EQ(a.contrast, 0.0f);
+}
+
+TEST(Daylight, HangsTheAuroraInTheStarsAlone) {
+  const nanommo::world::Biome& crypt = nanommo::BiomeOf(kCryptLand);
+  const auto aurora = [&](nanommo::protocol::Weather weather) {
+    nanommo::Atmosphere a =
+        nanommo::AtmosphereUnder(kCryptLand, At(0.0f, weather, 1.0f), {});
+    nanommo::Paint(a, crypt, 1.0f);
+    return a.aurora;
+  };
+  EXPECT_GT(aurora(nanommo::protocol::WEATHER_CLEAR), 0.5f);
+  EXPECT_FLOAT_EQ(aurora(nanommo::protocol::WEATHER_MIST), 0.0f);
+}
+
+TEST(Daylight, HasARainbowAfterTheRainWithTheSunLow) {
+  EXPECT_GT(nanommo::Rainbow(1.0f, 0.0f, 0.3f), 0.9f);
+  EXPECT_FLOAT_EQ(nanommo::Rainbow(1.0f, 1.0f, 0.3f), 0.0f);
+  EXPECT_FLOAT_EQ(nanommo::Rainbow(0.0f, 0.0f, 0.3f), 0.0f);
+  EXPECT_FLOAT_EQ(nanommo::Rainbow(1.0f, 0.0f, 0.8f), 0.0f);
+  EXPECT_FLOAT_EQ(nanommo::Rainbow(1.0f, 0.0f, 0.0f), 0.0f);
 }

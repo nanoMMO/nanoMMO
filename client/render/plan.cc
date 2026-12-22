@@ -78,6 +78,17 @@ void Plan::Fill(Shader shader) const {
   rlEnableColorBlend();
 }
 
+void Plan::DrawSquares(Shader shader, int squares) const {
+  constexpr int kCorners = 6;
+  rlDisableBackfaceCulling();
+  rlEnableShader(shader.id);
+  rlEnableVertexArray(corners_);
+  rlDrawVertexArrayInstanced(0, kCorners, squares);
+  rlDisableVertexArray();
+  rlDisableShader();
+  rlEnableBackfaceCulling();
+}
+
 void Plan::Bind(int picture, int slot) const {
   rlActiveTextureSlot(slot);
   rlEnableTexture(textures_[picture]);

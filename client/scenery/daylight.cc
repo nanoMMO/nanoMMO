@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 
+#include "client/render/shadows.h"
 #include "common/content/world.h"
 #include "common/terrain/lands.h"
 
@@ -95,8 +96,9 @@ void Overcast(Atmosphere& a, protocol::Weather weather, float w) {
       const Rgb grey = Scale({0.92f, 0.97f, 1.05f}, bright * dim);
       a.sky = Mix(a.sky, grey, 0.8f * w);
       a.zenith = Mix(a.zenith, Scale(grey, 0.75f), 0.85f * w);
-      a.sunlight = Scale(a.sunlight, 1.0f - (0.65f + 0.15f * storm) * w);
-      a.ambient = Scale(a.ambient, 1.0f - (0.12f + 0.06f * storm) * w);
+      a.sunlight = Scale(a.sunlight, 1.0f - (0.55f + 0.2f * storm) * w);
+      // What the sun loses comes back in part from all over the sky.
+      a.ambient = Scale(a.ambient, 1.0f + (0.24f - 0.16f * storm) * w);
       a.fog_near = Mix(a.fog_near, a.fog_near * 0.45f, w);
       a.fog_far = Mix(a.fog_far, a.fog_far * (0.62f - 0.12f * storm), w);
       a.disc = Scale(a.disc, 1.0f - 0.92f * w);
@@ -151,6 +153,8 @@ struct Graded {
   Rgb lift = {0.0f, 0.0f, 0.0f};
   Rgb gamma = {1.0f, 1.0f, 1.0f};
   Rgb gain = {1.0f, 1.0f, 1.0f};
+  float vibrance = 0.0f;
+  float contrast = 0.0f;
 };
 
 Rgb Or(const google::protobuf::RepeatedField<float>& rgb, const Rgb& unset) {
@@ -161,7 +165,9 @@ Graded GradeOf(const world::Grade& grade) {
   const Graded plain;
   return {.lift = Or(grade.lift(), plain.lift),
           .gamma = Or(grade.gamma(), plain.gamma),
-          .gain = Or(grade.gain(), plain.gain)};
+          .gain = Or(grade.gain(), plain.gain),
+          .vibrance = grade.vibrance(),
+          .contrast = grade.contrast()};
 }
 
 }  // namespace
@@ -174,7 +180,8 @@ void Paint(Atmosphere& a, const world::Biome& biome, float night) {
       Mix(a.sunlight,
           {a.sunlight[0] * 1.3f, a.sunlight[1] * 1.05f, a.sunlight[2] * 0.75f},
           0.7f * low * day);
-  a.sky_tint = Mix(Rgb{1.0f, 1.02f, 1.12f}, Rgb{0.8f, 0.92f, 1.35f}, night);
+  a.light_from = ShadowSun(a.sun);
+  a.sky_tint = Mix(Rgb{1.0f, 1.02f, 1.12f}, Rgb{0.94f, 1.0f, 1.14f}, night);
   a.ground_tint = {0.8f, 0.7f, 0.6f};
   a.bounce = Scale({a.sunlight[0], a.sunlight[1] * 0.85f, a.sunlight[2] * 0.6f},
                    0.18f * day);
@@ -187,8 +194,10 @@ void Paint(Atmosphere& a, const world::Biome& biome, float night) {
   a.bloom_reach = glow.has_bloom_reach() ? glow.bloom_reach() : 1.0f;
 
   const world::Discs& discs = biome.discs();
+  // A land the moon always lights is as good as at night.
   if (!biome.has_night() && discs.moon()) {
     a.moon = 1.0f;
+    a.lamplight = 1.0f;
   }
   const Rgb sun_low =
       Or(discs.sun_low(), {a.disc[0], a.disc[1] * 0.5f, a.disc[2] * 0.25f});
@@ -207,6 +216,26 @@ void Paint(Atmosphere& a, const world::Biome& biome, float night) {
   a.lift = Mix(day_grade.lift, night_grade.lift, night);
   a.gamma = Mix(day_grade.gamma, night_grade.gamma, night);
   a.gain = Mix(day_grade.gain, night_grade.gain, night);
+  a.vibrance = Mix(day_grade.vibrance, night_grade.vibrance, night);
+  a.contrast = Mix(day_grade.contrast, night_grade.contrast, night);
+
+  // The sun reaches under the clouds once it's low.
+  const float setting = (1.0f - Smooth(0.06f, 0.34f, a.sun[1])) *
+                        (1.0f - a.moon) * (1.0f - 0.7f * a.overcast);
+  const float most = std::max({a.disc_low[0], a.disc_low[1], a.disc_low[2]});
+  a.under = Or(glow.under(), {});
+  for (int c = 0; c < 3; ++c) {
+    a.under[c] += 0.8f * setting * a.disc_low[c] / std::max(most, 0.001f);
+  }
+  a.aurora_low = Or(biome.aurora().low(), {});
+  a.aurora_high = Or(biome.aurora().high(), a.aurora_low);
+  a.aurora = biome.aurora().strength() * a.stars;
+}
+
+float Rainbow(float wetness, float raining, float height) {
+  // The bow is under the horizon with the sun more than 42 degrees up.
+  return Smooth(0.2f, 0.55f, wetness) * (1.0f - Smooth(0.1f, 0.6f, raining)) *
+         Smooth(0.03f, 0.12f, height) * (1.0f - Smooth(0.5f, 0.66f, height));
 }
 
 float MoonPhase(int64_t unix_ms) {

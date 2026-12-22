@@ -13,6 +13,8 @@ uniform sampler2D heat;
 uniform vec3 lift;
 uniform vec3 gamma;
 uniform vec3 gain;
+uniform float vibrance;
+uniform float contrast;
 // From 0 to 1, a heavy blow's jolt.
 uniform float jolt;
 uniform float aspect;
@@ -51,8 +53,18 @@ void main() {
   // Cutting each channel at white would turn a bright orange yellow.
   float brightest = max(color.r, max(color.g, color.b));
   color /= max(brightest, 1.0);
+  // What's far past white goes pale in the middle, as a flame does.
+  color = mix(color, vec3(1.0), clamp(0.12 * (brightest - 1.2), 0.0, 0.5));
   color = gain * (color + lift * (1.0 - color));
   color = pow(max(color, vec3(0.0)), 1.0 / max(gamma, vec3(0.01)));
+  // Further from grey, the dull colors the most, which spares the skin and
+  // what's bright already.
+  float grey = dot(color, vec3(0.3, 0.59, 0.11));
+  float spread = max(color.r, max(color.g, color.b)) -
+                 min(color.r, min(color.g, color.b));
+  color = max(mix(vec3(grey), color, 1.0 + vibrance * (1.0 - spread)), 0.0);
+  color = min(color, 1.0);
+  color = mix(color, color * color * (3.0 - 2.0 * color), contrast);
   vec2 off = (fragTexCoord - 0.5) * vec2(aspect, 1.0);
   float edge = smoothstep(0.35, 0.95, length(off));
   color *= mix(vec3(1.0), vec3(0.3, 0.08, 0.06), jolt * edge);

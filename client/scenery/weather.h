@@ -93,6 +93,12 @@ class Weather {
 
   /// From 0 to 1, after a bolt.
   float flash() const;
+  /// The way to the last bolt from there.
+  Vector3 StruckFrom(Vector3 at) const;
+
+  /// Adds those of the fireflies.
+  void Lights(const Camera3D& camera, const Atmosphere& atmosphere,
+              std::vector<PointLight>& lights) const;
 
   /// The bolts since the last call.
   std::vector<Bolt> TakeBolts();
@@ -126,6 +132,15 @@ class Weather {
   void DrawStrike(const Camera3D& camera) const;
   void DrawSpray(const Camera3D& camera, bool glowing) const;
   void DrawFlakes(const Camera3D& camera, const Atmosphere& atmosphere) const;
+  struct Mote {
+    Vector3 at;
+    float radius;
+    Color color;
+    float glow;
+  };
+  /// Round the camera.
+  std::vector<Mote> Motes(const Camera3D& camera,
+                          const Atmosphere& atmosphere) const;
   void DrawMotes(const Camera3D& camera, const Atmosphere& atmosphere) const;
   float StrikeLight() const;
 

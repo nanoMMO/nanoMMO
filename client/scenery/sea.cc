@@ -21,8 +21,9 @@ namespace {
 // In meters to each side of the camera, a little past the fog.
 constexpr float kReach = 160.0f;
 
-// Past the units raylib binds a material's maps to, and the shadow map's.
-constexpr int kReflectionSlot = 13;
+// One of a material's units that the water's own doesn't use, since the shadow
+// map, the clouds and the lights have those past them.
+constexpr int kReflectionSlot = 5;
 // In meters, how far the waves can move a reflection over the water.
 constexpr float kStray = 2.0f;
 
