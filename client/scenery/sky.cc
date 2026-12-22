@@ -196,7 +196,10 @@ void Sky::Shade(Shader shader, const Camera3D& camera,
       Shadows(camera, atmosphere, seconds);
   SetShaderValueV(shader, GetShaderLocation(shader, "clouds"), shadows.data(),
                   SHADER_UNIFORM_VEC4, kShadows);
-  SetFloat(shader, "cloudShade", kShade);
+  // Spares each pixel the way through them on a clear day.
+  const bool clear = std::ranges::none_of(
+      shadows, [](const Vector4& shadow) { return shadow.w > 0.0f; });
+  SetFloat(shader, "cloudShade", clear ? 0.0f : kShade);
 }
 
 }  // namespace nanommo

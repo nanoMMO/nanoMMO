@@ -73,6 +73,9 @@ const int kReads = 16;
 const mat2 kGolden = mat2(-0.737369, 0.675490, -0.675490, -0.737369);
 
 float Clouded() {
+  if (cloudShade <= 0.0) {
+    return 1.0;
+  }
   vec3 toward = normalize(sun);
   float shade = 1.0;
   for (int i = 0; i < 64; ++i) {
