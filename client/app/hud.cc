@@ -68,6 +68,8 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
     frame_.held = world.held_players_size() + world.held_monsters_size();
     frame_.sent = world.sent();
     frame_.round_trip = round_trip_.milliseconds();
+    frame_.behind =
+        static_cast<float>(interpolation_.Behind(GetTime()) * 1000.0);
     frame_.waiting = static_cast<int>(prediction_.pending());
     frame_.traffic = connection.traffic();
     nerd_.Add(frame_, GetTime());

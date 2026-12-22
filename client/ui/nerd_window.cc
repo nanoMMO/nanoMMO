@@ -249,6 +249,10 @@ void NerdWindow::Build() {
   ImGui::SeparatorText(Tr("The network"));
   if (last_.online) {
     Row(Tr("To the server and back"), Milliseconds(last_.round_trip));
+    Row(Tr("Everyone else is drawn"),
+        absl::Substitute(
+            Tr("$0 ms ago"),
+            absl::StrFormat("%.0f", static_cast<double>(last_.behind))));
     Row(Tr("Updates a second"), absl::StrFormat("%.0f", n.updates));
     Row(Tr("Received"), KilobytesASecond(n.received));
     Row(Tr("An update"),

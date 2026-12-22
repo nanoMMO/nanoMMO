@@ -43,6 +43,8 @@ struct NerdFrame {
   int64_t sent = 0;
   /// In milliseconds.
   float round_trip = 0.0f;
+  /// How far in the past everyone else is drawn, in milliseconds.
+  float behind = 0.0f;
   /// Inputs sent that no world has answered.
   int waiting = 0;
   Traffic traffic;

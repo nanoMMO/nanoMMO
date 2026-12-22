@@ -356,6 +356,7 @@ windows fade when left alone, and closing it puts the world back as it was.
 | Draw calls and triangles | `DrawnSoFar` (`client/render/tally.h`), which counts where raylib calls OpenGL, with the shadow map and the mirror of the water apart |
 | Characters and pixels | The figures the renderer was given and the size of the frame |
 | To the server and back | `RoundTrip`, from an input's number to the world that answers it |
+| Everyone else is drawn | `Interpolation::Behind`, the 60 to 150 ms in the past that the link needs ([Everyone else, a moment in the past](networking.md#everyone-else-a-moment-in-the-past)) |
 | Updates a second, received and sent | `Link::traffic()`, which `Connection` counts as bytes and messages over TCP and UDP |
 | An update | The bytes of the worlds divided by how many came |
 | Held back for the budget | The players and monsters that a world left for a later tick ([A budget for each client](networking.md#a-budget-for-each-client)) |

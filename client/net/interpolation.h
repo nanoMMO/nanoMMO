@@ -34,6 +34,10 @@ class Interpolation {
   /// In microseconds on the server's clock, or 0 before a world has come.
   int64_t Drawn(double now) const;
 
+  /// In seconds, how far it draws behind our clock, which goes to what's wanted
+  /// too slowly to see in how they walk.
+  double Behind(double now) const;
+
  private:
   struct Place {
     float x = 0.0f;
@@ -70,9 +74,6 @@ class Interpolation {
     std::map<uint32_t, Position> monsters;
   };
   double Then(double now) const { return now - Behind(now); }
-  /// How far it draws behind our clock, which goes to what's wanted too slowly
-  /// to see in how they walk.
-  double Behind(double now) const;
   /// How far to draw behind our clock for a world to have come by then.
   double Wanted() const;
 

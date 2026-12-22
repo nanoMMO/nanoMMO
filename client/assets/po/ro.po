@@ -1728,6 +1728,14 @@ msgid "To the server and back"
 msgstr "Până la server și înapoi"
 
 #: client/ui/nerd_window.cc
+msgid "Everyone else is drawn"
+msgstr "Ceilalți sunt desenați"
+
+#: client/ui/nerd_window.cc
+msgid "$0 ms ago"
+msgstr "cu $0 ms în urmă"
+
+#: client/ui/nerd_window.cc
 msgid "Updates a second"
 msgstr "Actualizări pe secundă"
 

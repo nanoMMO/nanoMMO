@@ -1707,6 +1707,14 @@ msgid "To the server and back"
 msgstr ""
 
 #: client/ui/nerd_window.cc
+msgid "Everyone else is drawn"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "$0 ms ago"
+msgstr ""
+
+#: client/ui/nerd_window.cc
 msgid "Updates a second"
 msgstr ""
 
