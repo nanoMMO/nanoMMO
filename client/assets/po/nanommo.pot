@@ -180,6 +180,26 @@ msgstr ""
 msgid "A gateway's address starts with ws:// or wss://, as ws://localhost:8090 does."
 msgstr ""
 
+#: client/render/style.cc
+msgid "Original"
+msgstr ""
+
+#: client/render/style.cc
+msgid "Flat color"
+msgstr ""
+
+#: client/render/style.cc
+msgid "Flat color with lines"
+msgstr ""
+
+#: client/render/style.cc
+msgid "Painted"
+msgstr ""
+
+#: client/render/style.cc
+msgid "Woodblock print"
+msgstr ""
+
 #: client/ui/bag_window.cc client/ui/merchant_window.cc client/ui/trade_window.cc server/world/world.cc
 msgid "$0 gold"
 msgid_plural "$0 gold"
@@ -1800,6 +1820,10 @@ msgstr ""
 
 #: client/ui/settings_page.cc
 msgid "Guilds"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Art style"
 msgstr ""
 
 #: client/ui/settings_page.cc

@@ -187,6 +187,26 @@ msgstr "ws:// transmite parola ca text simplu."
 msgid "A gateway's address starts with ws:// or wss://, as ws://localhost:8090 does."
 msgstr "Adresa unui gateway începe cu ws:// sau wss://, ca ws://localhost:8090."
 
+#: client/render/style.cc
+msgid "Original"
+msgstr "Original"
+
+#: client/render/style.cc
+msgid "Flat color"
+msgstr "Culori plate"
+
+#: client/render/style.cc
+msgid "Flat color with lines"
+msgstr "Culori plate cu contur"
+
+#: client/render/style.cc
+msgid "Painted"
+msgstr "Pictat"
+
+#: client/render/style.cc
+msgid "Woodblock print"
+msgstr "Xilogravură"
+
 # To check: galbeni, the old gold coins; or "$0 aur"?
 #: client/ui/bag_window.cc client/ui/merchant_window.cc client/ui/trade_window.cc server/world/world.cc
 msgid "$0 gold"
@@ -1825,6 +1845,10 @@ msgstr "Nivelul"
 #: client/ui/settings_page.cc
 msgid "Guilds"
 msgstr "Breasla"
+
+#: client/ui/settings_page.cc
+msgid "Art style"
+msgstr "Stil grafic"
 
 #: client/ui/settings_page.cc
 msgid "Heavy blows"

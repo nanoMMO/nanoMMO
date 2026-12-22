@@ -38,6 +38,9 @@ struct GraphicsSettings {
   /// From 0 to 1, the darkening and color split of a heavy blow.
   float heavy_blows = 1.0f;
 
+  /// The world's look, by its place in Styles(), with the game's own at 0.
+  int style = 0;
+
   bool operator==(const GraphicsSettings&) const = default;
 };
 

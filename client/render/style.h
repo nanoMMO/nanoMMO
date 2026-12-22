@@ -1,0 +1,82 @@
+#ifndef NANOMMO_CLIENT_RENDER_STYLE_H_
+#define NANOMMO_CLIENT_RENDER_STYLE_H_
+
+#include <array>
+#include <span>
+#include <string_view>
+
+#include <raylib.h>
+
+#include "client/scenery/atmosphere.h"
+
+namespace nanommo {
+
+/// A look of the world, which the player picks in the settings. One is a row of
+/// Styles() and, for its surfaces, functions of its own in style.glsl.
+struct Style {
+  /// Which of style.glsl's surfaces draws the world.
+  enum class Surface { kOwn, kFlat };
+
+  /// In the settings file.
+  const char* key = "";
+  /// In the settings window, in English.
+  const char* name = "";
+  Surface surface = Surface::kOwn;
+
+  /// From 0 to 1, how much of the sun a surface in the light takes.
+  float sun = 1.0f;
+  /// The shade as a share of the light, and the color it turns to by
+  /// `shade_turn`, from 0 to 1, which the sky overhead tints by `shade_sky`.
+  float shade_depth = 1.0f;
+  std::array<float, 3> shade = {1.0f, 1.0f, 1.0f};
+  float shade_turn = 0.0f;
+  float shade_sky = 0.0f;
+  /// From 0 to 1, how much of its color the light gives up under a moon.
+  float calm = 0.0f;
+
+  /// From 0 to 1, how strong the lines are where the depth breaks, with their
+  /// width in pixels on a frame 1080 high.
+  float lines = 0.0f;
+  float line_width = 1.0f;
+  /// How dark a line is beside the surface it borders, from 0 to 1.
+  float line_dark = 0.3f;
+  /// In meters, where a line has thinned to a third, with twice as far for
+  /// where it's gone.
+  float line_reach = 60.0f;
+  /// How sharp a fold takes a line, as the change in a face's slope.
+  float fold = 1.0f;
+
+  /// 1 and 0 leave the picture's colors and its contrast alone.
+  float saturation = 1.0f;
+  float contrast = 0.0f;
+
+  /// Whether it does something to the whole frame, for which the post
+  /// processing keeps the frame's depth.
+  bool finishes() const;
+};
+
+/// The game's own first.
+std::span<const Style> Styles();
+
+/// The game's own for a number that isn't one's place in Styles().
+const Style& StyleAt(int index);
+
+/// Its place in Styles(), or 0 for a key that isn't one's.
+int StyleOf(std::string_view key);
+
+/// What a look lights a white surface with in the open and in the shade, and
+/// the most that the sun and the sky give together.
+struct StyleLight {
+  std::array<float, 3> light;
+  std::array<float, 3> shade;
+  std::array<float, 3> full;
+};
+StyleLight LightOf(const Style& style, const Atmosphere& atmosphere);
+
+/// For a shader that includes style.glsl.
+void ShadeStyle(Shader shader, const Style& style, const Atmosphere& atmosphere,
+                Vector3 eye, float clock);
+
+}  // namespace nanommo
+
+#endif  // NANOMMO_CLIENT_RENDER_STYLE_H_

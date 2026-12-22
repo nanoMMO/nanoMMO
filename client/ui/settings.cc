@@ -19,6 +19,7 @@
 #include "google/protobuf/text_format.h"
 
 #include "client/platform/files.h"
+#include "client/render/style.h"
 #include "client/settings.pb.h"
 #include "common/content/text.h"
 
@@ -109,6 +110,9 @@ absl::StatusOr<Settings> LoadSettings(const std::string& path) {
   if (graphics.has_grass() && settings::Grass_IsValid(graphics.grass())) {
     loaded.graphics.grass = static_cast<GrassDetail>(graphics.grass());
   }
+  if (graphics.has_style()) {
+    loaded.graphics.style = StyleOf(graphics.style());
+  }
   if (graphics.has_heavy_blows() && !std::isnan(graphics.heavy_blows())) {
     loaded.graphics.heavy_blows =
         std::clamp(graphics.heavy_blows(), 0.0f, 1.0f);
@@ -176,6 +180,7 @@ absl::Status SaveSettings(const std::string& path, const Settings& player) {
   file.mutable_graphics()->set_grass(
       static_cast<settings::Grass>(player.graphics.grass));
   file.mutable_graphics()->set_heavy_blows(player.graphics.heavy_blows);
+  file.mutable_graphics()->set_style(StyleAt(player.graphics.style).key);
   file.mutable_ui()->set_scale(player.ui.scale);
   file.mutable_ui()->set_minimap(player.ui.minimap);
   file.mutable_ui()->set_minimap_turns(player.ui.minimap_turns);

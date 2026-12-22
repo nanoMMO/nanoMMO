@@ -1,10 +1,13 @@
 #include "client/ui/settings.h"
 
 #include <fstream>
+#include <iterator>
 #include <string>
 
 #include <raylib.h>
 #include "gtest/gtest.h"
+
+#include "client/render/style.h"
 
 namespace {
 std::string TestPath(const std::string& name) {
@@ -64,6 +67,32 @@ TEST(Settings, KeepsTheGrassOff) {
   ASSERT_TRUE(nanommo::SaveSettings(path, settings).ok());
   EXPECT_EQ(nanommo::LoadSettings(path)->graphics.grass,
             nanommo::GrassDetail::kOff);
+}
+
+TEST(Settings, KeepsTheWorldsLookByItsKey) {
+  const std::string path = TestPath("style.txtpb");
+  nanommo::Settings settings;
+  settings.graphics.style = nanommo::StyleOf("inked");
+  ASSERT_GT(settings.graphics.style, 0);
+  ASSERT_TRUE(nanommo::SaveSettings(path, settings).ok());
+
+  EXPECT_EQ(nanommo::LoadSettings(path)->graphics.style,
+            settings.graphics.style);
+  std::ifstream file(path);
+  const std::string text((std::istreambuf_iterator<char>(file)),
+                         std::istreambuf_iterator<char>());
+  EXPECT_NE(text.find("style: \"inked\""), std::string::npos) << text;
+}
+
+TEST(Settings, TakesTheGamesOwnLookForAKeyItDoesntKnow) {
+  const std::string path = TestPath("unknown_style.txtpb");
+  MakeDirectory(GetDirectoryPath(path.c_str()));
+  std::ofstream(path) << "graphics { style: \"watercolor\" }";
+
+  const absl::StatusOr<nanommo::Settings> loaded = nanommo::LoadSettings(path);
+
+  ASSERT_TRUE(loaded.ok()) << loaded.status();
+  EXPECT_EQ(loaded->graphics.style, 0);
 }
 
 TEST(Settings, SkipsALookThatAnOldFileKept) {

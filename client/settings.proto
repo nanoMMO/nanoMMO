@@ -32,6 +32,8 @@ message Graphics {
   optional bool reflections = 10;
   // How thick it stands and how far it goes.
   optional Grass grass = 11;
+  // The world's look, by its key in the client's Styles().
+  optional string style = 12;
 }
 
 // Whose names show all the time, as well as when they're pointed at or picked.
