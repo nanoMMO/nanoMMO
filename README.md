@@ -52,8 +52,8 @@ Long-term questions:
 
 <table>
   <tr>
-    <td width="50%" align="center"><a href="docs/screens/palisade.webp"><img src="docs/screens/palisade.webp" alt="The Meadows town at sunset, with houses, two watchtowers, a market stall and a Christmas tree inside the palisade, by the river"></a><br><sub>The Meadows town at sunset, with houses, two watchtowers, a market stall and a Christmas tree inside the palisade, by the river</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/village.webp"><img src="docs/screens/village.webp" alt="The square of the Meadows town with its fir, houses, well and stall, placed from data, among trees grown from code"></a><br><sub>The square of the Meadows town with its fir, houses, well and stall, placed from data, among trees grown from code</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/high-street.webp"><img src="docs/screens/high-street.webp" alt="The high street of Kindlewick, the town of the Meadows, at night, with crooked houses, shop signs and lanterns grown from a few numbers in a file"></a><br><sub>The high street of Kindlewick, the town of the Meadows, at night, with crooked houses, shop signs and lanterns grown from a few numbers in a file</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/village.webp"><img src="docs/screens/village.webp" alt="The square of Kindlewick with its fir, well and clock tower, lit by the windows and the lanterns round it"></a><br><sub>The square of Kindlewick with its fir, well and clock tower, lit by the windows and the lanterns round it</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/christmas-tree.webp"><img src="docs/screens/christmas-tree.webp" alt="Elaine by the Christmas tree in the town square after sunset, a fir that wears lights, baubles, a star and presents"></a><br><sub>Elaine by the Christmas tree in the town square after sunset, a fir that wears lights, baubles, a star and presents</sub></td>
@@ -120,7 +120,7 @@ animations, the buildings, the weapons and the rest of the assets come from math
 repository, in place of models, textures and animations made in an editor and downloaded. The world
 in the pictures above is built that way, from a few numbers in `data/` that the client turns into
 meshes as it loads, such as a sword's blade and guard, the rig and limbs of a figure, or a town's
-palisade and campfires. I think this is worth doing because a change to how the game looks becomes a
+houses and campfires. I think this is worth doing because a change to how the game looks becomes a
 diff that's reviewed and tested like the rest of the code, and a look made of numbers is one an agent
 could write while a world runs, which is one of the long-term questions above. The game started on Mixamo's characters and
 Quaternius's sword and skeleton, which are all gone now, while the fonts, the icons, the music and
