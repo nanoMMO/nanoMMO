@@ -68,10 +68,13 @@ vec3 PaintSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 facing,
   // Worn paint, in broad patches and in finer ones that run down a wall.
   float flat_on = step(0.7, abs(built.y));
   float broad = StyleNoise(at * 0.45) - 0.5;
-  float fine = StyleNoise(vec3(at.x * 2.4, at.y * mix(0.4, 2.4, flat_on),
-                               at.z * 2.4) + 7.0) - 0.5;
+  // Finer on the ground, where it has to show inside a paving stone.
+  float grit = mix(2.4, 5.2, flat_on);
+  float fine = StyleNoise(vec3(at.x * grit, at.y * mix(0.4, 2.4, flat_on),
+                               at.z * grit) + 7.0) - 0.5;
   float near = 1.0 - smoothstep(60.0, 140.0, away);
-  float worn = 1.0 + stylePaint * near * (0.3 * broad + 0.22 * fine);
+  float worn = 1.0 + stylePaint * near *
+                         (0.3 * broad + mix(0.22, 0.34, flat_on) * fine);
   // Warm where it's stained and cool where it's bare, and deeper and warmer
   // toward the foot of a wall.
   vec3 paint = own * worn *
@@ -87,16 +90,23 @@ vec3 PaintSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 facing,
     past = 0.15;
     sunny = 1.0;
   }
-  // A wall is in the light or out of it as a whole, by the way it's built.
-  float form = dot(kind == kBark ? facing : built, key) + past;
+  // A wall is in the light or out of it as a whole, by the way it's built,
+  // while the ground turns from the light as smoothly as it rolls.
+  float form =
+      dot(kind == kBark ? facing : mix(built, facing, flat_on), key) + past;
   // A cast shadow is a clear shape with a soft edge.
   float open = smoothstep(0.15, 0.85, sunny);
-  float tone = smoothstep(-0.07, 0.07, form) * open;
+  float turn = mix(0.07, 0.3, flat_on);
+  float tone = smoothstep(-turn, turn, form) * open;
   tone = mix(tone, 0.8, 0.85 * smoothstep(90.0, 260.0, away));
   // A stone is lighter at the edge that leans to the sun, and darker at the
   // one that leans away.
   float lean = clamp(dot(facing - built, key), -0.4, 0.4) * near;
-  vec3 shown = paint * mix(styleShade, styleLight, tone) *
+  // A shadow is laid in one color, which takes the hues of what's in it
+  // nearer to one another.
+  vec3 calm = mix(paint, vec3(dot(paint, vec3(0.3, 0.59, 0.11))),
+                  0.55 * stylePaint);
+  vec3 shown = mix(calm * styleShade, paint * styleLight, tone) *
                (1.0 + 0.9 * lean * (0.45 + 0.55 * tone));
   return shown + paint * lamps + aglow;
 }

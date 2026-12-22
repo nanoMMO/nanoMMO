@@ -111,7 +111,11 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
   }
   float form = dot(turned, key) + past;
   float away = distance(at, styleEye);
-  vec3 light = own * styleLight;
+  // A figure on a painted land keeps more of its own colors than the land
+  // does, with half of the sun's tint.
+  vec3 sunned = mix(styleLight, vec3(dot(styleLight, vec3(0.3, 0.59, 0.11))),
+                    0.5 * stylePaint);
+  vec3 light = own * sunned;
   vec3 shade = own * styleShade;
   if (Printed()) {
     // Strokes cut across the edge of the shade, which stay where they are on
