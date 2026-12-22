@@ -1,6 +1,7 @@
 #include "client/figures/cloaks.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <map>
 #include <memory>
@@ -8,58 +9,228 @@
 #include <vector>
 
 #include <raymath.h>
-#include <rlgl.h>
+
+#include "client/render/scene.h"
 
 namespace nanommo {
 
 namespace {
 
+// A row of the mantle round the neck, in meters from it. It turns this far to
+// each side from the back, and rises this much over the shoulders.
+struct Ring {
+  float turn;
+  float wide;
+  float deep;
+  float high;
+  float rise;
+};
+
+constexpr std::array<Ring, Cloth::kMantle> kRings = {{
+    {.turn = 2.75f, .wide = 0.1f, .deep = 0.1f, .high = 0.045f, .rise = -0.01f},
+    {.turn = 2.1f,
+     .wide = 0.19f,
+     .deep = 0.14f,
+     .high = -0.01f,
+     .rise = 0.085f},
+    {.turn = 1.75f,
+     .wide = 0.29f,
+     .deep = 0.17f,
+     .high = -0.13f,
+     .rise = 0.115f},
+}};
+
 constexpr int kAcross = Cloth::kAcross;
 constexpr int kDown = Cloth::kDown;
 constexpr int kPoints = kAcross * kDown;
+constexpr int kCarried = Cloth::kMantle * kAcross;
 
 constexpr int kPasses = 6;
 constexpr float kGravity = 9.8f;
 constexpr float kClose = 18.0f;
 constexpr float kSeen = 60.0f;
 constexpr float kJump = 1.0f;
-constexpr float kShoulders = 0.18f;
-constexpr float kFold = 0.015f;
+constexpr float kFlutter = 1.6f;
+// The share of its speed that cloth keeps in a step where it touches a body.
+constexpr float kRub = 0.35f;
 
-void Fill(const Mesh& mesh, const std::vector<Vector3>& points) {
-  std::vector<Vector3> normals;
-  for (int i = 0; i < kPoints; ++i) {
-    const int column = i % kAcross;
-    const Vector3 across = points[column < kAcross - 1 ? i + 1 : i] -
-                           points[column > 0 ? i - 1 : i];
-    const Vector3 down =
-        points[std::min(i + kAcross, kPoints - kAcross + column)] -
-        points[std::max(i - kAcross, column)];
-    normals.push_back(Vector3Normalize(Vector3CrossProduct(down, across)));
+// The cloth that is drawn, finer than the points that move, with a face for
+// the lining. Two columns and rows lie close together beside the trim.
+constexpr int kColumns = 37;
+constexpr int kRows = 23;
+constexpr int kFace = kColumns * kRows;
+
+// In meters.
+constexpr float kThick = 0.008f;
+constexpr float kFoldWide = 0.13f;
+constexpr float kFoldDeep = 0.05f;
+constexpr float kTrim = 0.035f;
+
+struct Colors {
+  Color cloth;
+  Color lining;
+  Color trim;
+};
+
+Colors ColorsOf(const items::Cloak& cloak, Color cloth) {
+  return {cloth,
+          cloak.lining() != 0 ? GetColor(cloak.lining())
+                              : ColorBrightness(cloth, -0.4f),
+          cloak.trim() != 0 ? GetColor(cloak.trim()) : cloth};
+}
+
+// From 0 to 1 over `count` lines, with a band of `edge` at the end, and at the
+// start too with `both`.
+float Line(int i, int count, float edge, bool both) {
+  constexpr float kGap = 0.001f;
+  const int last = count - 1;
+  if (both && i > last / 2) {
+    return 1.0f - Line(last - i, count, edge, both);
   }
-  const int size = kPoints * sizeof(Vector3);
-  UpdateMeshBuffer(mesh, 0, points.data(), size, 0);
-  UpdateMeshBuffer(mesh, 2, normals.data(), size, 0);
+  if (both) {
+    return i < 2 ? edge * i
+                 : std::lerp(edge + kGap, 1.0f - edge - kGap,
+                             static_cast<float>(i - 2) / (last - 4));
+  }
+  return i == last ? 1.0f
+                   : (1.0f - edge) * std::min(1.0f, static_cast<float>(i) /
+                                                        (last - 2)) -
+                         (i == last - 2 ? kGap : 0.0f);
+}
+
+// Along a curve through `count` points, `stride` apart.
+Vector3 Along(const Vector3* points, int count, int stride, float share) {
+  const float at = share * (count - 1);
+  const int i = std::min(static_cast<int>(at), count - 2);
+  const float t = at - i;
+  const Vector3& a = points[std::max(i - 1, 0) * stride];
+  const Vector3& b = points[i * stride];
+  const Vector3& c = points[(i + 1) * stride];
+  const Vector3& d = points[std::min(i + 2, count - 1) * stride];
+  const float t2 = t * t;
+  const float t3 = t2 * t;
+  return a * (-0.5f * t3 + t2 - 0.5f * t) + b * (1.5f * t3 - 2.5f * t2 + 1.0f) +
+         c * (-1.5f * t3 + 2.0f * t2 + 0.5f * t) + d * (0.5f * t3 - 0.5f * t2);
+}
+
+std::vector<Vector3> NormalsOf(const Vector3* points) {
+  std::vector<Vector3> normals(kFace);
+  for (int i = 0; i < kFace; ++i) {
+    const int column = i % kColumns;
+    const Vector3 across = points[column < kColumns - 1 ? i + 1 : i] -
+                           points[column > 0 ? i - 1 : i];
+    const Vector3 down = points[i + kColumns < kFace ? i + kColumns : i] -
+                         points[i >= kColumns ? i - kColumns : i];
+    normals[i] = Vector3Normalize(Vector3CrossProduct(down, across));
+  }
+  return normals;
+}
+
+void Fill(const Mesh& mesh, const std::vector<Vector3>& points,
+          const items::Cloak& cloak, const Colors& colors) {
+  auto* at = reinterpret_cast<Vector3*>(mesh.vertices);
+  auto* out = reinterpret_cast<Vector3*>(mesh.normals);
+  auto* color = reinterpret_cast<Color*>(mesh.colors);
+  const float side = kTrim / cloak.width();
+  const float hem = kTrim / cloak.length();
+  const float mantle = static_cast<float>(Cloth::kMantle - 1) / (kDown - 1);
+  const float folds = std::round(cloak.width() / kFoldWide);
+  for (int row = 0; row < kRows; ++row) {
+    std::array<Vector3, kAcross> line;
+    for (int i = 0; i < kAcross; ++i) {
+      line[i] = Along(&points[i], kDown, kAcross, Line(row, kRows, hem, false));
+    }
+    for (int column = 0; column < kColumns; ++column) {
+      at[row * kColumns + column] =
+          Along(line.data(), kAcross, 1, Line(column, kColumns, side, true));
+    }
+  }
+  const std::vector<Vector3> flat = NormalsOf(at);
+  std::array<float, kFace> lit;
+  for (int i = 0; i < kFace; ++i) {
+    const float across = Line(i % kColumns, kColumns, side, true) - 0.5f;
+    const float down = Line(i / kColumns, kRows, hem, false);
+    const float fall =
+        std::clamp((down - mantle) / (1.0f - mantle), 0.0f, 1.0f);
+    // Folds of one width all the way across would look ruled.
+    const float wave =
+        0.5f +
+        0.5f * std::cos(2.0f * PI *
+                        (folds * across + 0.22f * std::sin(9.0f * across)));
+    const float deep = std::sqrt(fall);
+    at[i] = at[i] + flat[i] * (kFoldDeep * deep * wave);
+    lit[i] = std::lerp(1.0f, 0.62f + 0.38f * wave, deep);
+  }
+  const std::vector<Vector3> normals = NormalsOf(at);
+  for (int i = 0; i < kFace; ++i) {
+    const int column = i % kColumns;
+    const bool trim =
+        column < 2 || column > kColumns - 3 || i / kColumns > kRows - 3;
+    out[i] = normals[i];
+    out[kFace + i] = Vector3Negate(normals[i]);
+    at[kFace + i] = at[i] - normals[i] * kThick;
+    color[i] =
+        ColorBrightness(trim ? colors.trim : colors.cloth, lit[i] - 1.0f);
+    color[kFace + i] = ColorBrightness(colors.lining, 0.5f * (0.62f - lit[i]));
+  }
+  UpdateMeshBuffer(mesh, 0, at, 2 * kFace * sizeof(Vector3), 0);
+  UpdateMeshBuffer(mesh, 2, out, 2 * kFace * sizeof(Vector3), 0);
+  UpdateMeshBuffer(mesh, 3, color, 2 * kFace * sizeof(Color), 0);
 }
 
 std::shared_ptr<Mesh> ClothMesh() {
-  return {new Mesh(GenMeshPlane(1.0f, 1.0f, kAcross - 1, kDown - 1)),
-          [](Mesh* old) {
+  std::vector<uint16_t> corners;
+  const auto quad = [&corners](int a, int b, int c, int d) {
+    for (const int corner : {a, b, c, a, c, d}) {
+      corners.push_back(static_cast<uint16_t>(corner));
+    }
+  };
+  for (int i = 0; i + kColumns < kFace; ++i) {
+    if (i % kColumns < kColumns - 1) {
+      quad(i, i + kColumns, i + kColumns + 1, i + 1);
+      quad(kFace + i + 1, kFace + i + kColumns + 1, kFace + i + kColumns,
+           kFace + i);
+    }
+  }
+  for (int i = 0; i + kColumns < kFace; i += kColumns) {
+    const int right = i + kColumns - 1;
+    quad(kFace + i, kFace + i + kColumns, i + kColumns, i);
+    quad(right, right + kColumns, kFace + right + kColumns, kFace + right);
+  }
+  for (int i = 0; i < kColumns - 1; ++i) {
+    const int low = kFace - kColumns + i;
+    quad(low, kFace + low, kFace + low + 1, low + 1);
+    quad(kFace + i, i, i + 1, kFace + i + 1);
+  }
+  auto mesh = std::make_unique<Mesh>();
+  mesh->vertexCount = 2 * kFace;
+  mesh->triangleCount = static_cast<int>(corners.size() / 3);
+  mesh->vertices = static_cast<float*>(MemAlloc(2 * kFace * sizeof(Vector3)));
+  mesh->normals = static_cast<float*>(MemAlloc(2 * kFace * sizeof(Vector3)));
+  mesh->colors =
+      static_cast<unsigned char*>(MemAlloc(2 * kFace * sizeof(Color)));
+  mesh->indices = static_cast<uint16_t*>(
+      MemAlloc(static_cast<unsigned int>(corners.size() * sizeof(uint16_t))));
+  std::ranges::copy(corners, mesh->indices);
+  UploadMesh(mesh.get(), true);
+  return {mesh.release(), [](Mesh* old) {
             UnloadMesh(*old);
             delete old;
           }};
 }
 
-void KeepOut(Vector3& point, const Limb& limb) {
+bool KeepOut(Vector3& point, const Limb& limb) {
   const Vector3 along = limb.to - limb.from;
   const float share = Vector3DotProduct(point - limb.from, along) /
                       Vector3DotProduct(along, along);
   const Vector3 middle = limb.from + along * std::clamp(share, 0.0f, 1.0f);
   const Vector3 out = point - middle;
   const float distance = std::max(Vector3Length(out), 0.001f);
-  if (distance < limb.radius) {
-    point = middle + out * (limb.radius / distance);
+  if (distance >= limb.radius) {
+    return false;
   }
+  point = middle + out * (limb.radius / distance);
+  return true;
 }
 
 }  // namespace
@@ -73,15 +244,20 @@ Cloth::Cloth(const items::Cloak& cloak)
     const int column = i % kAcross;
     const float across = 1.0f - 2.0f * column / (kAcross - 1);
     const int row = i / kAcross;
-    const float down = static_cast<float>(row) / (kDown - 1);
-    const float half = std::lerp(kShoulders, cloak.width() / 2.0f, down);
-    shape_.push_back({half * across,
-                      -0.03f - 0.04f * across * across - cloak.length() * down,
-                      0.12f - 0.03f * across * across + 0.05f * down +
-                          kFold * (1.0f + std::sin(column * PI / 2.0f))});
-    if (i < kAcross) {
+    if (row < kMantle) {
+      const Ring& ring = kRings[row];
+      const float turn = across * ring.turn;
+      const float side = std::sin(turn);
+      shape_.push_back({ring.wide * side, ring.high + ring.rise * side * side,
+                        ring.deep * std::cos(turn)});
       continue;
     }
+    const float down =
+        static_cast<float>(row - kMantle + 1) / (kDown - kMantle);
+    const float half = std::lerp(0.22f, cloak.width() / 2.0f, down);
+    shape_.push_back(
+        {half * across, std::lerp(kRings.back().high, -cloak.length(), down),
+         kRings.back().deep + 0.05f * down - 0.07f * across * across});
     link(i, i - kAcross);
     if (column > 0) {
       link(i, i - 1);
@@ -118,12 +294,18 @@ void Cloth::Update(const Torso& torso, Vector3 wind, float seconds, int steps) {
   for (int n = 0; n < steps && step > 0.0f; ++n) {
     const std::vector<Vector3> before = points_;
     for (int i = 0; i < kPoints; ++i) {
-      if (i < kAcross) {
+      if (i < kCarried) {
         points_[i] = Vector3Lerp(points_[i], hung(i), 1.0f / (steps - n));
         continue;
       }
       const float gust = 0.7f + 0.3f * std::sin(3.0f * clock_ + 0.4f * i);
-      speeds_[i] += (wind * gust - speeds_[i]) * (drag_ * step);
+      const Vector3 air = wind * gust - speeds_[i];
+      const float down = static_cast<float>(i / kAcross) / (kDown - 1);
+      const float ripple =
+          std::sin(11.0f * clock_ - 7.0f * down + 0.5f * (i % kAcross));
+      speeds_[i] +=
+          air * (drag_ * step) +
+          back * (kFlutter * down * Vector3Length(air) * ripple * step);
       speeds_[i].y -= kGravity * step;
       points_[i] += speeds_[i] * step;
     }
@@ -132,17 +314,18 @@ void Cloth::Update(const Torso& torso, Vector3 wind, float seconds, int steps) {
         const Vector3 gap = points_[link.b] - points_[link.a];
         const float length = std::max(Vector3Length(gap), 0.001f);
         const Vector3 pull = gap * (link.pull * (1.0f - link.length / length));
-        const bool pinned = link.b < kAcross;
+        const bool pinned = link.b < kCarried;
         points_[link.a] += pull * (pinned ? 1.0f : 0.5f);
         points_[link.b] -= pull * (pinned ? 0.0f : 0.5f);
       }
     }
-    for (int i = kAcross; i < kPoints; ++i) {
+    for (int i = 2 * kAcross; i < kPoints; ++i) {
+      bool rubs = false;
       for (const Limb& limb : torso.limbs) {
-        KeepOut(points_[i], limb);
+        rubs = KeepOut(points_[i], limb) || rubs;
       }
       points_[i].y = std::max(points_[i].y, torso.floor + 0.02f);
-      speeds_[i] = (points_[i] - before[i]) / step;
+      speeds_[i] = (points_[i] - before[i]) * ((rubs ? kRub : 1.0f) / step);
     }
   }
 }
@@ -157,7 +340,9 @@ Cloaks::Cloaks(const ItemTable& items, Shader shader)
       cloth.Update({{0.16f, 1.42f, 0}, {-0.16f, 1.42f, 0}, {0, 1.48f, 0}, {}},
                    {}, 0.0f);
       pictures_[id] = ClothMesh();
-      Fill(*pictures_[id], cloth.points());
+      Fill(*pictures_[id], cloth.points(), item.look().cloak(),
+           ColorsOf(item.look().cloak(),
+                    item.look().dyed() ? WHITE : GetColor(item.look().tint())));
     }
   }
 }
@@ -165,8 +350,9 @@ Cloaks::Cloaks(const ItemTable& items, Shader shader)
 Cloaks::~Cloaks() { MemFree(material_.maps); }
 
 void Cloaks::Update(const std::vector<Figure>& figures,
-                    const Characters& characters, const Camera3D& camera,
-                    Vector3 wind, float seconds) {
+                    const Characters& characters,
+                    const std::map<uint64_t, Limb>& mounts,
+                    const Camera3D& camera, Vector3 wind, float seconds) {
   const Vector3 ahead = Vector3Normalize(camera.target - camera.position);
   std::map<uint64_t, Worn> worn;
   for (const Figure& figure : figures) {
@@ -195,9 +381,15 @@ void Cloaks::Update(const std::vector<Figure>& figures,
       }
       cloak.position = figure.position;
       cloak.yaw = figure.yaw;
-      cloak.cloth.Update(characters.TorsoOf(figure), wind, seconds,
-                         distance < kClose ? 3 : 1);
-      Fill(*cloak.mesh, cloak.cloth.points());
+      Torso torso = characters.TorsoOf(figure);
+      if (const auto mount = mounts.find(Who(figure)); mount != mounts.end()) {
+        torso.limbs.push_back(mount->second);
+      }
+      cloak.cloth.Update(torso, wind, seconds, distance < kClose ? 3 : 1);
+      const items::Look& look = looks_[*item];
+      Fill(*cloak.mesh, cloak.cloth.points(), look.cloak(),
+           ColorsOf(look.cloak(),
+                    look.dyed() ? ColorOf(figure) : GetColor(look.tint())));
     }
     worn.insert(worn_.extract(was));
   }
@@ -218,8 +410,7 @@ void Cloaks::Draw(const Figure& figure, Color color) const {
       continue;
     }
     material_.maps[MATERIAL_MAP_DIFFUSE].color =
-        look->second.dyed() ? color : GetColor(look->second.tint());
-    rlDisableBackfaceCulling();
+        !figure.body && look->second.dyed() ? color : WHITE;
     if (!figure.body) {
       DrawMesh(*pictures_.at(item), material_, MatrixIdentity());
     } else if (worn != worn_.end() && worn->second.item == item) {
@@ -231,7 +422,6 @@ void Cloaks::Draw(const Figure& figure, Color color) const {
                    MatrixRotateY(figure.yaw - cloak.yaw) *
                    MatrixTranslate(to.x, to.y, to.z));
     }
-    rlEnableBackfaceCulling();
   }
 }
 

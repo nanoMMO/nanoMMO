@@ -584,12 +584,12 @@ Torso Characters::TorsoOf(const Figure& figure) const {
     }
     return character.model.currentPose[i].translation * placed;
   };
-  std::vector<Limb> limbs = {{at("Hips"), at("Neck"), 0.13f}};
+  std::vector<Limb> limbs = {{at("Hips"), at("Neck"), 0.155f}};
   for (const std::string side : {"Left", "Right"}) {
     limbs.push_back({at(side + "UpLeg"), at(side + "Leg"), 0.1f});
     limbs.push_back({at(side + "Leg"), at(side + "Foot"), 0.08f});
-    limbs.push_back({at(side + "Arm"), at(side + "ForeArm"), 0.09f});
-    limbs.push_back({at(side + "ForeArm"), at(side + "Hand"), 0.08f});
+    limbs.push_back({at(side + "Arm"), at(side + "ForeArm"), 0.12f});
+    limbs.push_back({at(side + "ForeArm"), at(side + "Hand"), 0.1f});
   }
   return {at("LeftArm"), at("RightArm"),    at("Neck"),
           at("Hips"),    figure.position.y, limbs};

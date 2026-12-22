@@ -777,24 +777,13 @@ items {
   look {
     icon: 0xE085
     tint: 0x6E7F52FF
-    cloak { length: 0.8 width: 0.55 stiffness: 0.2 }
-    parts {
-      shape: SHAPE_LIMB
-      bone: "Spine2"
-      from: "Neck"
-      from_offset { y: -0.03 }
-      to: "LeftArm"
-      start_radius: 0.08
-      end_radius: 0.085
-      color: 0x6E7F52FF
-      mirrored: true
-    }
+    cloak { length: 0.8 width: 0.55 stiffness: 0.2 lining: 0x8A6B45FF }
     parts {
       shape: SHAPE_BALL
       bone: "Spine2"
       from: "Neck"
-      from_offset { y: -0.08 z: 0.11 }
-      size { x: 0.03 y: 0.03 z: 0.02 }
+      from_offset { y: 0.015 z: 0.1 }
+      size { x: 0.045 y: 0.032 z: 0.02 }
       color: 0xD9B25AFF
     }
   }
@@ -807,24 +796,13 @@ items {
     icon: 0xE085
     tint: 0xE8E0D0FF
     dyed: true
-    cloak { length: 1.05 width: 0.7 stiffness: 0.4 }
-    parts {
-      shape: SHAPE_LIMB
-      bone: "Spine2"
-      from: "Neck"
-      from_offset { y: -0.03 }
-      to: "LeftArm"
-      start_radius: 0.08
-      end_radius: 0.085
-      color: 0xFFFFFFFF
-      mirrored: true
-    }
+    cloak { length: 1.05 width: 0.7 stiffness: 0.4 lining: 0xE8E0D0FF trim: 0xD9B25AFF }
     parts {
       shape: SHAPE_BALL
       bone: "Spine2"
       from: "Neck"
-      from_offset { y: -0.08 z: 0.11 }
-      size { x: 0.03 y: 0.03 z: 0.02 }
+      from_offset { y: 0.015 z: 0.1 }
+      size { x: 0.045 y: 0.032 z: 0.02 }
       color: 0xD9B25AFF
     }
   }
@@ -836,24 +814,13 @@ items {
   look {
     icon: 0xE085
     tint: 0x2E2B45FF
-    cloak { length: 1.2 width: 0.85 stiffness: 0.8 }
-    parts {
-      shape: SHAPE_LIMB
-      bone: "Spine2"
-      from: "Neck"
-      from_offset { y: -0.03 }
-      to: "LeftArm"
-      start_radius: 0.08
-      end_radius: 0.085
-      color: 0x2E2B45FF
-      mirrored: true
-    }
+    cloak { length: 1.2 width: 0.85 stiffness: 0.8 lining: 0x4C5E9EFF trim: 0xB8C4D8FF }
     parts {
       shape: SHAPE_BALL
       bone: "Spine2"
       from: "Neck"
-      from_offset { y: -0.08 z: 0.11 }
-      size { x: 0.03 y: 0.03 z: 0.02 }
+      from_offset { y: 0.015 z: 0.1 }
+      size { x: 0.045 y: 0.032 z: 0.02 }
       color: 0xB8C4D8FF
     }
   }

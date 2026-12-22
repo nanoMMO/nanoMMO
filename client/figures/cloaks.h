@@ -16,8 +16,10 @@ namespace nanommo {
 
 class Cloth {
  public:
-  static constexpr int kAcross = 7;
-  static constexpr int kDown = 8;
+  static constexpr int kAcross = 9;
+  static constexpr int kDown = 11;
+  /// The rows from the collar over the shoulders, which the body carries.
+  static constexpr int kMantle = 3;
 
   explicit Cloth(const items::Cloak& cloak);
 
@@ -48,8 +50,10 @@ class Cloaks {
   Cloaks(const ItemTable& items, Shader shader);
   ~Cloaks();
 
+  /// The backs of the mounts are by their riders.
   void Update(const std::vector<Figure>& figures, const Characters& characters,
-              const Camera3D& camera, Vector3 wind, float seconds);
+              const std::map<uint64_t, Limb>& mounts, const Camera3D& camera,
+              Vector3 wind, float seconds);
 
   void Draw(const Figure& figure, Color color) const;
 

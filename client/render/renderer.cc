@@ -64,6 +64,10 @@ constexpr float kOnTheGround = 0.01f;
 constexpr float kHalfBody = 0.5f;
 constexpr float kSaddle = 0.24f;
 
+// In meters, the round of a mount under its back, which a cloak lies on.
+constexpr float kBarrel = 0.335f;
+constexpr float kBarrelBelow = 0.07f;
+
 // The reach, drop and spread of a gate's lights are in meters.
 constexpr float kCrystalShine = 1.1f;
 constexpr float kCrystalNight = 2.0f;
@@ -505,6 +509,7 @@ void Renderer::set_figures(std::vector<Figure> figures) {
     }
   }
   mounts_.clear();
+  saddles_.clear();
   for (Figure& figure : figures) {
     Ride(figure);
   }
@@ -519,6 +524,8 @@ void Renderer::Ride(Figure& rider) {
     }
     mounts_.emplace_back(item, rider);
     const Torso back = mount->second->TorsoOf(rider);
+    const Vector3 lower{0.0f, -kBarrelBelow, 0.0f};
+    saddles_[Who(rider)] = {back.hips + lower, back.neck + lower, kBarrel};
     const Vector3 seat = Vector3Lerp(back.hips, back.neck, 0.45f);
     rider.riding = true;
     const Vector3 hips = characters_->TorsoOf(rider).hips;
@@ -655,7 +662,7 @@ void Renderer::Animate(float seconds) {
   if (movers_) {
     movers_->Update(seconds, {shown.wind_x(), shown.wind_z()});
   }
-  cloaks_->Update(figures_, *characters_, camera_,
+  cloaks_->Update(figures_, *characters_, saddles_, camera_,
                   {shown.wind_x(), 0, shown.wind_z()}, seconds);
   const Look look = LookOf(land_);
   atmosphere_ =
@@ -1176,12 +1183,7 @@ void Renderer::DrawPosed(const Figure& figure) const {
     const auto kind = monsters_.find(figure.kind);
     looks = kind != monsters_.end() ? kind->second.get() : nullptr;
   }
-  Color color = figure.color;
-  if (!figure.monster && !figure.npc) {
-    color = figure.features && figure.features->shirt
-                ? ShirtColor(*figure.features->shirt)
-                : PlayerColor(figure.id);
-  }
+  const Color color = ColorOf(figure);
   if (looks != nullptr && looks->size() > 0) {
     looks->Draw(figure, color);
     cloaks_->Draw(figure, color);

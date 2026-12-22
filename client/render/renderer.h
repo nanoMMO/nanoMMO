@@ -233,6 +233,7 @@ class Renderer {
   std::unique_ptr<Cloaks> cloaks_;
   std::map<uint32_t, std::unique_ptr<Characters>> mount_looks_;
   std::vector<std::pair<uint32_t, Figure>> mounts_;
+  std::map<uint64_t, Limb> saddles_;
   std::unique_ptr<Fx> fx_;
   Reactions reactions_;
   Spiders spiders_;

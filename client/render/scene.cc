@@ -23,4 +23,13 @@ Color ShirtColor(uint32_t shirt) {
 
 Color PlayerColor(uint32_t id) { return ShirtColor(id - 1); }
 
+Color ColorOf(const Figure& figure) {
+  if (figure.monster || figure.npc) {
+    return figure.color;
+  }
+  return figure.features && figure.features->shirt
+             ? ShirtColor(*figure.features->shirt)
+             : PlayerColor(figure.id);
+}
+
 }  // namespace nanommo

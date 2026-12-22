@@ -5,6 +5,8 @@
 
 #include <raylib.h>
 
+#include "client/figures/animator.h"
+
 namespace nanommo {
 
 inline constexpr int kShirtColors = 6;
@@ -14,6 +16,9 @@ Color ShirtColor(uint32_t shirt);
 
 /// For a character from before there was a color to choose.
 Color PlayerColor(uint32_t id);
+
+/// The shirt of a player, and the figure's own color for the others.
+Color ColorOf(const Figure& figure);
 
 }  // namespace nanommo
 

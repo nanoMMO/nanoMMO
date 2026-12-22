@@ -227,6 +227,10 @@ message Cloak {
   float length = 1;
   float width = 2;
   float stiffness = 3;
+  // As 0xRRGGBBAA. The lining is a darker shade of the cloth when unset, and
+  // the hem goes without a trim.
+  uint32 lining = 4;
+  uint32 trim = 5;
 }
 
 message Look {
