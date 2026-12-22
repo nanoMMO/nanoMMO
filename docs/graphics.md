@@ -1325,6 +1325,113 @@ Loops are eight seconds, made slightly longer and crossfaded end into start.
   which keeps them out of git like the music, and a browser synthesises its own.
 - The level follows the Effects setting, and the ambience is silent outside the world.
 
+## Art styles
+
+"Art style" in the graphics settings picks how the world is drawn. Original is the game as the rest
+of this page describes it and stays the default, while the others keep its shapes and change what the
+light does on them. The setting is `GraphicsSettings::style`, the settings file keeps it by the
+style's key, and a key the client doesn't know loads as Original.
+
+| Key | In the settings | What it draws |
+|---|---|---|
+| `original` | Original | The world as it was, pixel for pixel |
+| `flat` | Flat color | A surface in two tones with a crisp edge between them, as a film drawn by hand has it |
+| `inked` | Flat color with lines | The same, with fine lines along figures, buildings and trees |
+
+### What a style is
+
+A style is a row of `Styles()` in `client/render/style.cc`, with numbers for its light, its shade,
+its lines and its grade, and a `Surface` that names the functions of `client/shaders/style.glsl` that
+draw the world for it.
+
+- `Renderer::set_style` takes the setting, and `ShadeStyle` hands the row to the shaders of the
+  ground, the figures, the grass, the sea, the sky and the clouds as uniforms whose names start with
+  `style`. `LightOf` works out the light and the shade from the hour's atmosphere, which gives a land
+  and an hour their own pair of colors.
+- These shaders pull in `style.glsl` and call one of its functions near their end, which gives back
+  what it was handed for Original. `world.frag` calls `StyleFacing`, `StyledFog` and `Styled`,
+  `grass.frag` calls `StyledGrass`, `sea.frag` calls `StyledWater`, `sky.frag` calls `StyledSky` and
+  `clouds.frag` calls `StyledCloud`.
+- A look's surfaces are in a file of their own, which is `flat.glsl` for flat color, and the two flat
+  styles share it.
+- What a look does to the whole frame is in `finish.glsl`, which `combine.frag` calls as `Finished`
+  after the bloom and the land's grade. `PostProcess` keeps the frame's depth as a texture while the
+  style has a finish (`Style::finishes`), and as a render buffer for Original.
+- The view for nerds ([The world as its wires](#the-world-as-its-wires)) works under each style. The
+  wires alone look the same in all of them, since `Finished` leaves a pixel as it is where the wires
+  stand alone, and follows the wave between the two.
+- The character preview of the login and the bag is lit by the style too, without the finish.
+
+A later look is a row in `Styles()`, a value of `Style::Surface` with its constant in `style.glsl`,
+a file of its own beside `flat.glsl`, a branch in the functions of `style.glsl` it draws differently,
+and its name in the translations ([Translations](translations.md)).
+
+### Rounded normals
+
+The world is lit face by face, which a tone with a crisp edge would follow, one facet at a time. A
+corner therefore carries a second normal and a second color in the mesh's second texture coordinates,
+which Original leaves unread.
+
+- `RoundNormals` (`client/render/triangles.h`) gives a corner the mean of the faces that meet at its
+  place less than 66° apart, weighted by the corner's angle in each. A trunk of six sides and a rock
+  come out round, while a wall keeps its corners. It gives the corner the mean color of those faces
+  whose paint is close to its own as well, which hides the tint that the ground has triangle by
+  triangle and keeps a striped awning striped.
+- `PackRounded` packs the two as whole numbers under 2^24, which a float holds exactly. The normal
+  takes 12 bits each way of an octahedron's unfolding, the color 8 bits a channel, and a negative
+  number marks hair. `round.glsl` unpacks them in `world.vert` and `world_skinned.vert` as `rounded`
+  and `massed`, and a mesh without them gets its own normal and color.
+- A figure's parts take the normals of the shapes they were cut from, a limb's capsule, a ball or the
+  skin's own slope (`Builder` in `client/figures/figures.cc`). Hair leans 55% of the way to the
+  normals of a ball about the head and takes the mean of its shades, which draws it as one mass.
+  `Characters::Joined` tints the packed colors as it tints an outfit's parts.
+- A tree's leaves are one crown. `AddFaces` (`client/scenery/trees.cc`) gives them the normals of a
+  ball about a point a third of the way up the crown, in the mean of their colors
+  (`Triangles::Ball`).
+- A mesh with indices, such as a cloak or a waterfall, keeps the normals it has.
+
+### Flat color
+
+`flat.glsl` draws a surface as its own color in the light or in the shade.
+
+| Part | How it's drawn |
+|---|---|
+| Light and shade | The light is 80% of the sun's with the sky's, and the shade is 70% of the light, turned 42% of the way to a violet (0.42, 0.36, 0.92) that takes 30% of the color of the sky overhead |
+| Land and buildings | Lit by the sun's own direction, with the shadow map's shadows as crisp shapes. Ground that faces up is in three tones, in patches about 13 m across |
+| Figures | Lit from the side, by a light that leans to the camera, which leaves about two thirds of a figure in the light and runs the shade down the side of a face. One read of the shadow map, 0.7 m toward the sun, says whether the figure stands in the sun, which keeps the shadows of its own hair and limbs off it. A thin edge of light is on the sun's side and wider against the sun, and hair has a ragged band of light |
+| Trees | A crown is in two tones, lit from the sky, with an edge clumped by noise. The shadow map's shadows fall from trees and stay off them |
+| Grass | A blade takes the color of the ground under it and the tone of its patch, which makes a meadow one mass. The tips of one blade in three are lighter, one in fourteen is drawn lighter along its length, and flowers keep their colors |
+| Water | Four flat steps of its light, with white dashes across the camera's view that hold for 0.4 s each, more of them where the sun comes off the water |
+| Sky | The gradient in three steps, with two banks of cumulus along the horizon, white where the sun is on them and in one tone elsewhere. A cloud is a mound of twelve discs with a flat foot, and its lit side is what its own shape leaves bare when moved from the sun |
+| Clouds over the land | A ball in two tones |
+| Fires, lamps and glows | What a pixel has past the most that the sun and the sky give goes on in two flat steps, the outer one faint, and a light past the second stays as it is |
+| Distance | Past 90 m a surface goes to one tone, and the fog comes on in six steps, which sets far hills and trees apart as flat layers |
+
+### Lines
+
+`inked` adds lines in `finish.glsl`, from the frame's depth alone.
+
+- The depth that OpenGL keeps is even across a flat face however it leans, so twice a pixel's depth
+  less its neighbors' is zero on a face, and large where two faces fold or one thing ends before
+  another. The shader turns it into how far the slope turns there, and draws a line past a turn of
+  1.15, on the nearer side of a break.
+- A fold that turns in, such as a wall's foot, takes a fainter line, and the far side of a break
+  takes none.
+- A line is a dark of the color under it with more color to it, 1.1 pixels wide on a frame 1,080
+  high and up to 1.7 times that up close. It swells and thins along its way by a noise in the
+  world, thins to 40% by 45 m and is gone by 90 m, which leaves far trees and clouds bare.
+- Grass stays bare of lines. A blade writes an alpha of 0.25 into the frame, which the grass draws
+  without blending for this, and `Finished` draws lines where the alpha is high.
+
+### Checks
+
+Tests check that the settings keep a style by its key and take Original for a key they don't know
+(`client/ui/settings_test.cc`), that Original is the same frame once the other styles have been and
+gone, that each style draws a frame of its own, that flat color has fewer colors than Original, that
+the lines add dark pixels, and that the wires alone look the same under each style
+(`client/render/style_test.cc`). `client/render/triangles_test.cc` checks what a corner packs and
+which faces round together.
+
 ## Post-processing
 
 The client draws the world into a render texture and puts it on screen under the GUI, as raylib's
