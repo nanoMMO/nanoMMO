@@ -59,7 +59,7 @@ void DrawGraph(const std::array<float, NerdWindow::kGraph>& graph, int next) {
   const ImVec2 size = Ui({kWidth, kGraphHeight});
   const ImVec2 max{min.x + size.x, min.y + size.y};
   ImDrawList* draw = ImGui::GetWindowDrawList();
-  DrawWell(draw, min, max, false, false);
+  DrawWell(draw, min, max, 0.0f);
   const auto height = [&](float milliseconds) {
     return max.y - Ui(3.0f) -
            (size.y - Ui(6.0f)) * std::min(milliseconds / kSlowest, 1.0f);
