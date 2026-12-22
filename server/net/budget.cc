@@ -24,6 +24,7 @@ struct Owed {
   bool named = false;
   uint32_t id = 0;
   bool monster = false;
+  const Serialized* unit = nullptr;
 };
 
 // These go whatever the budget, a monster whose skill could hit them included.
@@ -54,12 +55,13 @@ std::vector<Piece> Choose(
   owed.reserve(view.players.size() + view.monsters.size());
   std::vector<protocol::World> by_id;
   int in_last = kMostIds;
-  const auto by_id_piece = [&by_id, &in_last]() -> protocol::World& {
-    if (in_last == kMostIds) {
+  const auto by_id_piece = [&by_id,
+                            &in_last](int size = 1) -> protocol::World& {
+    if (in_last + size > kMostIds) {
       by_id.emplace_back();
       in_last = 0;
     }
-    ++in_last;
+    in_last += size;
     return by_id.back();
   };
   std::size_t spent = 0;
@@ -96,7 +98,8 @@ std::vector<Piece> Choose(
                     .size = size,
                     .named = due,
                     .id = id,
-                    .monster = monster});
+                    .monster = monster,
+                    .unit = &unit});
   };
   for (const uint32_t id : view.players) {
     look(id, false);
@@ -112,8 +115,11 @@ std::vector<Piece> Choose(
     owing += each.size;
   }
   std::size_t held = 0;
+  std::size_t placed = 0;
   if (spent + owing > budget) {
     ZoneScopedN("budget");
+    placed = std::min(owed.size(), budget / 4 / kPlaceSize);
+    spent += placed * kPlaceSize;
     const auto less_owed = [](const Owed& a, const Owed& b) {
       return a.piece->priority < b.piece->priority;
     };
@@ -126,6 +132,14 @@ std::vector<Piece> Choose(
       --held;
       spent += owed[held].size;
     }
+    if (placed < held) {
+      std::ranges::nth_element(
+          owed.begin(), owed.begin() + static_cast<std::ptrdiff_t>(placed),
+          owed.begin() + static_cast<std::ptrdiff_t>(held),
+          [&less_owed](const Owed& a, const Owed& b) {
+            return less_owed(b, a);
+          });
+    }
   }
   for (std::size_t i = held; i < owed.size(); ++i) {
     whole.push_back(owed[i].whole);
@@ -136,7 +150,8 @@ std::vector<Piece> Choose(
     const Owed& each = owed[i];
     const bool had = remembered.Has(*each.piece);
     remembered.Hold(*each.piece);
-    protocol::World& piece = by_id_piece();
+    const bool place = !had && i < placed;
+    protocol::World& piece = by_id_piece(place ? 1 + kPlaceIds : 1);
     if (had) {
       ++tally.still;
       if (each.monster) {
@@ -150,6 +165,13 @@ std::vector<Piece> Choose(
         piece.add_held_monsters(each.id);
       } else {
         piece.add_held_players(each.id);
+      }
+      if (place) {
+        auto& places = each.monster ? *piece.mutable_held_monster_places()
+                                    : *piece.mutable_held_player_places();
+        places.Add(each.whole.x_cm - origin.x_cm);
+        places.Add(each.whole.z_cm - origin.z_cm);
+        places.Add(each.unit->gait);
       }
     }
   }

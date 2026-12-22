@@ -2466,6 +2466,7 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
       entry.clear_weapon();
       entry.clear_faction();
       entry.clear_guild();
+      const int32_t gait = PackGait(entry.yaw(), entry.motion());
       Serialized& serialized =
           players
               .emplace(id,
@@ -2473,6 +2474,7 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
                                   {.x = player.x, .z = player.z},
                                   Unplaced(std::move(entry)), std::move(named)))
               .first->second;
+      serialized.gait = gait;
       serialized.after = player.target_player;
     }
     // After is the player it fights, and reach how far its skill goes.
@@ -2483,12 +2485,14 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
       entry.clear_kind();
       entry.clear_level();
       entry.clear_max_health();
+      const int32_t gait = PackGait(entry.yaw(), entry.motion());
       Serialized& serialized =
           monsters
               .emplace(id,
                        Serialized(Piece::Kind::kMonster, at,
                                   Unplaced(std::move(entry)), std::move(named)))
               .first->second;
+      serialized.gait = gait;
       serialized.after = after;
       serialized.reach = reach;
     };

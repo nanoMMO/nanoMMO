@@ -29,6 +29,8 @@ struct Serialized {
   std::size_t hash = 0;
   /// The piece with what rarely changes, such as its name and looks.
   std::string named;
+  /// As PackGait has it.
+  int32_t gait = 0;
   uint32_t after = 0;
   /// In meters, how far the skill it's using goes out from it, or 0.
   float reach = 0.0f;

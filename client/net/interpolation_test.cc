@@ -139,6 +139,50 @@ TEST(Interpolation, ClosesOnTheirPlaceAfterAWrongGuess) {
   EXPECT_NEAR(before, 0.2f, 0.01f);
 }
 
+TEST(Interpolation, KeepsOneHeldForLongWhereItWasCarriedTo) {
+  nanommo::Interpolation interpolation;
+  interpolation.Add(At(5.00, 0.0f), 1005.00);
+  interpolation.Add(At(5.05, 0.1f), 1005.05);
+  float before = 0.0f;
+  float least = 1.0f;
+  for (int world = 2; world <= 40; ++world) {
+    const nanommo::protocol::World newest = Held(5.00 + 0.05 * world, 0.1f);
+    interpolation.Add(newest, 1005.00 + 0.05 * world);
+    const float x = interpolation.Shown(newest, 1005.00 + 0.05 * world)
+                        .players(0)
+                        .drawn_x();
+    least = std::min(least, x - before);
+    before = x;
+  }
+  EXPECT_NEAR(before, 1.1f, 0.01f);
+  EXPECT_GT(least, -1e-3f);
+}
+
+TEST(Interpolation, WaitsWhereOneComesInUntilItDoes) {
+  nanommo::Interpolation interpolation;
+  nanommo::protocol::World empty;
+  for (const double sent : {4.90, 4.95}) {
+    empty.set_sent(static_cast<int64_t>(sent * 1e6));
+    interpolation.Add(empty, 1000.0 + sent);
+  }
+  interpolation.Add(At(5.00, 2.0f), 1005.00);
+  const nanommo::protocol::World newest = At(5.05, 3.0f);
+  interpolation.Add(newest, 1005.05);
+  EXPECT_NEAR(interpolation.Shown(newest, 1005.06).players(0).drawn_x(), 2.0f,
+              1e-4f);
+}
+
+TEST(Interpolation, LeapsAtOnce) {
+  nanommo::Interpolation interpolation;
+  interpolation.Add(At(5.00, 0.0f), 1005.00);
+  const nanommo::protocol::World newest = At(5.05, 50.0f);
+  interpolation.Add(newest, 1005.05);
+  EXPECT_NEAR(interpolation.Shown(newest, 1005.13).players(0).drawn_x(), 0.0f,
+              1e-4f);
+  EXPECT_NEAR(interpolation.Shown(newest, 1005.16).players(0).drawn_x(), 50.0f,
+              1e-4f);
+}
+
 TEST(Interpolation, LeavesOneStandingStillWhereItStands) {
   nanommo::Interpolation interpolation;
   interpolation.Add(At(5.00, 0.0f), 1005.03);

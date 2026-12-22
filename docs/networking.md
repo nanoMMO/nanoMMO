@@ -214,13 +214,14 @@ worlds the client already has.
   One the budget (below) held back from a few worlds therefore walks on in a straight line between
   the worlds it came in. The client leaves held-back units out of a world's snapshot, since its copy
   of them is stale. Without a later world, a held-back unit is carried on for up to 0.5 s past its
-  last world (`kMostHeld`), then waits, as its next world can be a while. Once that world arrives the
+  last world (`kMostHeld`), then waits there, as its next world can be a while. Once that world arrives the
   unit is drawn between its own worlds again. A unit the client has unchanged stands where it is in
   all worlds.
 - One that turned or stopped while it was carried on is somewhere else than it was drawn. The client
   keeps that difference and closes it over about a quarter of a second (`Interpolation::Eased`),
   where it used to jump there in one frame. A difference of 1.5 m or more (`kMostWrong`) is a leap,
-  such as through a gate, and is drawn at once.
+  such as through a gate, and is drawn at once. So is a move faster than 40 m/s (`kLeap`) between two
+  worlds, such as a monster coming back at its home.
 
 ## Only what's changed
 
@@ -273,8 +274,14 @@ client's world now works to a budget, as Ryzom Core's frontend does
   has picked them, and a monster using a skill whose shape reaches them, which lets them see it in
   time to step out.
 - Units the budget holds back go by their ids in `held_players` or `held_monsters`. The client keeps
-  those as it has them, as it does still ones, which keeps them from being taken for gone, and draws
-  them walking on (see [Everyone else, a moment in the past](#everyone-else-a-moment-in-the-past)).
+  those as it has them, as it does still ones, which keeps them from being taken for gone.
+- Those owed the most also go with where they are, for up to a quarter of the budget (`kPlaceSize`),
+  which is a hundred units. A place is three numbers of about two bytes each, an `x_cm`, a `z_cm` and
+  a gait that packs the yaw to 1.4 degrees with whether the unit stands, walks or runs (`PackGait`).
+  The client moves its copy there and draws it as one that came whole, while its health and the rest
+  wait. In a crowd of 106 a monster 20 m off used to wait up to a second for its turn, and jumped to
+  its place when it came. Those without a place are drawn walking on (see
+  [Everyone else, a moment in the past](#everyone-else-a-moment-in-the-past)).
 - A held-back piece doesn't count as sent. `Remembered` marks it held, and the client lacks it until
   it next goes whole, keeping what it had.
 - With room for all, all go, and the ordering by priority matters once room runs out.
@@ -282,6 +289,7 @@ client's world now works to a budget, as Ryzom Core's frontend does
 | Message | Field | What |
 |---|---|---|
 | `World` | `held_players`, 31, and `held_monsters`, 32 | The changed players and monsters near you that the server held back from this world for its budget, by their ids. The client keeps them as it has them, still near you |
+| `World` | `held_player_places`, 38, and `held_monster_places`, 39 | Three numbers for each of the first of those, in their order, an `x_cm` and a `z_cm` from the world's origin and a gait |
 
 With 500 bots spread over the island, on an Apple M4 Pro, a client gets 63 KB a second, down from
 170, and with 1,200 the server sends 61 MB a second, down from 177

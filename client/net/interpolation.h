@@ -37,6 +37,8 @@ class Interpolation {
     float z = 0.0f;
     /// Past its last world, where it would be if it had gone on.
     bool guessed = false;
+    /// From a single world, which doesn't say where it's going.
+    bool alone = false;
     /// When the later of the worlds it's from was sent.
     double sent = 0.0;
   };
@@ -67,6 +69,9 @@ class Interpolation {
                           double most) const;
 
   Place Eased(Last& last, Place place, double now) const;
+  /// Where to draw it, or std::nullopt for where its newest world has it.
+  std::optional<Place> Draw(std::map<uint32_t, Last>& units, uint32_t id,
+                            const std::optional<Place>& place, double now);
 
   std::deque<Snapshot> snapshots_;
   std::map<uint32_t, Last> players_;

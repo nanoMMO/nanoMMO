@@ -25,6 +25,8 @@ constexpr std::size_t kMostSnapshots = 20;
 constexpr float kPuttingRight = 12.0f;
 // In meters. Further off, it wasn't a guess but a leap, such as a gate's.
 constexpr float kMostWrong = 1.5f;
+// In m/s, past what legs or a skill do.
+constexpr float kLeap = 40.0f;
 // In seconds without a frame, after which it starts afresh.
 constexpr double kUnseen = 0.25;
 
@@ -96,24 +98,36 @@ std::optional<Interpolation::Place> Interpolation::At(
   };
   const auto from =
       std::find_if(std::make_reverse_iterator(after), snapshots_.crend(), in);
-  if (from == snapshots_.crend()) {
-    return std::nullopt;
-  }
   auto to = std::find_if(after, snapshots_.cend(), in);
+  if (from == snapshots_.crend()) {
+    if (to == snapshots_.cend()) {
+      return std::nullopt;
+    }
+    // It comes in then, and waits there until it does.
+    const Position& at = places(*to).at(id);
+    return Place{.x = at.x.metres(), .z = at.z.metres(), .sent = to->sent};
+  }
   auto start = from;
   if (to == snapshots_.cend()) {
     start = std::find_if(std::next(from), snapshots_.crend(), in);
     if (start == snapshots_.crend()) {
       const Position& at = places(*from).at(id);
-      return Place{.x = at.x.metres(), .z = at.z.metres(), .sent = from->sent};
+      return Place{.x = at.x.metres(),
+                   .z = at.z.metres(),
+                   .alone = true,
+                   .sent = from->sent};
     }
     to = std::prev(from.base());
   }
   const double gap = to->sent - start->sent;
-  const float share = static_cast<float>(
+  float share = static_cast<float>(
       std::min((then - start->sent) / gap, 1.0 + most / gap));
   const Position& a = places(*start).at(id);
   const Position& b = places(*to).at(id);
+  const float distance = std::hypot(b.x - a.x, b.z - a.z);
+  if (distance > kMostWrong && distance > kLeap * static_cast<float>(gap)) {
+    share = share < 1.0f ? 0.0f : 1.0f;
+  }
   return Place{.x = Mix(a.x, b.x, share),
                .z = Mix(a.z, b.z, share),
                .guessed = share > 1.0f,
@@ -153,6 +167,23 @@ Interpolation::Place Interpolation::Eased(Last& last, Place place,
   return {.x = place.x + last.off_x, .z = place.z + last.off_z};
 }
 
+std::optional<Interpolation::Place> Interpolation::Draw(
+    std::map<uint32_t, Last>& units, uint32_t id,
+    const std::optional<Place>& place, double now) {
+  const auto last = units.find(id);
+  const bool drawn = last != units.end() && now - last->second.at <= kUnseen;
+  if (!place && !drawn) {
+    return std::nullopt;
+  }
+  // It stays where it was carried to, not back where it last came.
+  if (drawn && (!place || place->alone)) {
+    Place kept = last->second.place;
+    kept.guessed = true;
+    return Eased(last->second, kept, now);
+  }
+  return Eased(units[id], *place, now);
+}
+
 protocol::World Interpolation::Shown(const protocol::World& newest,
                                      double now) {
   protocol::World shown = newest;
@@ -173,24 +204,26 @@ protocol::World Interpolation::Shown(const protocol::World& newest,
       continue;
     }
     const std::optional<Place> place =
-        At(false, player.id(), then, after,
-           held.contains(player.id()) ? kMostHeld : kMostAhead);
+        Draw(players_, player.id(),
+             At(false, player.id(), then, after,
+                held.contains(player.id()) ? kMostHeld : kMostAhead),
+             now);
     if (place) {
-      const Place eased = Eased(players_[player.id()], *place, now);
-      player.set_drawn_x(eased.x);
-      player.set_drawn_z(eased.z);
+      player.set_drawn_x(place->x);
+      player.set_drawn_z(place->z);
     }
   }
   const std::set<uint32_t> held_monsters(newest.held_monsters().begin(),
                                          newest.held_monsters().end());
   for (protocol::Monster& monster : *shown.mutable_monsters()) {
     const std::optional<Place> place =
-        At(true, monster.id(), then, after,
-           held_monsters.contains(monster.id()) ? kMostHeld : kMostAhead);
+        Draw(monsters_, monster.id(),
+             At(true, monster.id(), then, after,
+                held_monsters.contains(monster.id()) ? kMostHeld : kMostAhead),
+             now);
     if (place) {
-      const Place eased = Eased(monsters_[monster.id()], *place, now);
-      monster.set_drawn_x(eased.x);
-      monster.set_drawn_z(eased.z);
+      monster.set_drawn_x(place->x);
+      monster.set_drawn_z(place->z);
     }
   }
   for (std::map<uint32_t, Last>* units : {&players_, &monsters_}) {

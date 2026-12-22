@@ -2,9 +2,13 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <map>
+#include <numbers>
+#include <set>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -138,7 +142,58 @@ void FromOrigin(Unit& unit, const protocol::Position& origin) {
   unit.set_drawn_z(Metres(unit.z_cm()));
 }
 
+constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
+constexpr int32_t kYaws = 256;
+// Standing, walking and running, or it's doing something else.
+constexpr int32_t kGaits = 4;
+constexpr int32_t kElse = 3;
+
+template <typename Unit>
+void TakeGait(Unit& unit, int32_t gait) {
+  const float turn =
+      static_cast<float>(gait / kGaits) / static_cast<float>(kYaws);
+  unit.set_yaw((turn > 0.5f ? turn - 1.0f : turn) * kTurn);
+  const bool on_foot = unit.motion() == protocol::MOTION_IDLE ||
+                       unit.motion() == protocol::MOTION_WALK ||
+                       unit.motion() == protocol::MOTION_RUN;
+  const int32_t motion = gait % kGaits;
+  if (motion != kElse) {
+    unit.set_motion(static_cast<protocol::Motion>(motion));
+  } else if (on_foot) {
+    unit.set_motion(protocol::MOTION_IDLE);
+  }
+}
+
 }  // namespace
+
+int32_t PackGait(float yaw, protocol::Motion motion) {
+  const auto step = static_cast<int32_t>(
+      std::lround(std::remainder(yaw, kTurn) / kTurn * kYaws));
+  const int32_t gait = motion == protocol::MOTION_IDLE ||
+                               motion == protocol::MOTION_WALK ||
+                               motion == protocol::MOTION_RUN
+                           ? static_cast<int32_t>(motion)
+                           : kElse;
+  return ((step + kYaws) % kYaws) * kGaits + gait;
+}
+
+template <typename Unit, typename Ids, typename Places>
+void Parts::Move(std::map<uint32_t, Unit>& units, const Ids& held,
+                 const Places& places, const protocol::Position& origin,
+                 std::set<uint32_t>& without) {
+  for (int i = 0; i < held.size(); ++i) {
+    const auto unit = units.find(held[i]);
+    if (3 * i + 2 >= places.size() || places[3 * i + 2] < 0 ||
+        unit == units.end()) {
+      without.insert(held[i]);
+      continue;
+    }
+    unit->second.set_x_cm(places[3 * i]);
+    unit->second.set_z_cm(places[3 * i + 1]);
+    FromOrigin(unit->second, origin);
+    TakeGait(unit->second, places[3 * i + 2]);
+  }
+}
 
 std::string Unplaced(protocol::Player player) {
   player.clear_x_cm();
@@ -310,9 +365,10 @@ void Parts::Add(const protocol::World& part) {
   seen_.insert(part.held_players().begin(), part.held_players().end());
   seen_monsters_.insert(part.held_monsters().begin(),
                         part.held_monsters().end());
-  held_.insert(part.held_players().begin(), part.held_players().end());
-  held_monsters_.insert(part.held_monsters().begin(),
-                        part.held_monsters().end());
+  Move(players_, part.held_players(), part.held_player_places(), part.origin(),
+       held_);
+  Move(monsters_, part.held_monsters(), part.held_monster_places(),
+       part.origin(), held_monsters_);
   for (protocol::Npc npc : part.npcs()) {
     FromOrigin(npc, part.origin());
     // The id first, since the right side of an assignment goes before its left.
@@ -379,6 +435,17 @@ protocol::World Parts::world() const {
   world.mutable_held_players()->Add(held_.begin(), held_.end());
   world.mutable_held_monsters()->Add(held_monsters_.begin(),
                                      held_monsters_.end());
+  // Those in a part that's still on its way, or lost, are as they last came.
+  for (const auto& [id, player] : players_) {
+    if (!seen_.contains(id)) {
+      world.add_held_players(id);
+    }
+  }
+  for (const auto& [id, monster] : monsters_) {
+    if (!seen_monsters_.contains(id)) {
+      world.add_held_monsters(id);
+    }
+  }
   return world;
 }
 

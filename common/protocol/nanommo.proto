@@ -463,6 +463,10 @@ message World {
   Position origin = 36;
   // Over TCP as it changes.
   Party party = 37;
+  // Where the first of those held back are, three numbers each, an x_cm, a
+  // z_cm and a gait, which common/protocol/parts.h packs.
+  repeated sint32 held_player_places = 38;
+  repeated sint32 held_monster_places = 39;
 }
 
 enum Weather {

@@ -54,6 +54,9 @@ Piece Placed(const protocol::GroundItem& item, std::string_view unplaced);
 std::size_t SizeOf(const Piece& piece, Origin origin);
 void AppendTo(std::string& world, const Piece& piece, Origin origin);
 
+/// The yaw to 1.4 degrees, and whether it stands, walks or runs.
+int32_t PackGait(float yaw, protocol::Motion motion);
+
 /// Datagrams of up to max_size bytes.
 std::vector<std::string> Split(const std::vector<Piece>& pieces, Origin origin,
                                int64_t sent,
@@ -103,6 +106,12 @@ class Parts {
   std::map<uint32_t, protocol::GroundItem> ground_;
   int64_t ground_sent_ = 0;
   std::set<uint32_t> arrived_;
+  /// For the first of the held, places three numbers each.
+  template <typename Unit, typename Ids, typename Places>
+  static void Move(std::map<uint32_t, Unit>& units, const Ids& held,
+                   const Places& places, const protocol::Position& origin,
+                   std::set<uint32_t>& without);
+
   std::set<uint32_t> seen_;
   std::set<uint32_t> seen_monsters_;
   std::set<uint32_t> held_;

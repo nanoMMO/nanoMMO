@@ -57,6 +57,7 @@ struct Went {
   std::set<uint32_t> still_monsters;
   std::set<uint32_t> held_players;
   std::set<uint32_t> held_monsters;
+  std::size_t places = 0;
   std::size_t bytes = 0;
   std::vector<std::size_t> ids;
   bool ids_first = true;
@@ -97,6 +98,9 @@ Went Read(const std::vector<Piece>& pieces, Origin origin = {}) {
                              piece.held_players().end());
     went.held_monsters.insert(piece.held_monsters().begin(),
                               piece.held_monsters().end());
+    went.places += static_cast<std::size_t>(piece.held_player_places_size() +
+                                            piece.held_monster_places_size()) /
+                   3;
   }
   return went;
 }
@@ -302,6 +306,65 @@ TEST_F(Budget, TheIdsComeFirstInPiecesThatFitADatagram) {
   EXPECT_EQ(went.still_players.size(), 299u);
   EXPECT_EQ(went.ids, (std::vector<std::size_t>{128, 128, 43}));
   EXPECT_TRUE(went.ids_first);
+}
+
+TEST_F(Budget, ThoseOwedTheMostGoWithTheirPlacesForAQuarterOfIt) {
+  for (uint32_t id = 2; id <= 201; ++id) {
+    players_.emplace(id, PlayerAt(id, static_cast<float>(id), 0.0f, 100));
+    monsters_.emplace(id, MonsterAt(id, static_cast<float>(id), 5.0f, 100));
+  }
+  const Went went = Tick(1'200);
+  EXPECT_EQ(went.places, 1'200u / 4 / kPlaceSize);
+  EXPECT_LE(went.bytes, 1'200u);
+  EXPECT_EQ(went.held_players.size() + went.players.size(), 200u);
+  EXPECT_EQ(went.held_monsters.size() + went.monsters.size(), 200u);
+}
+
+TEST_F(Budget, OneHeldBackIsWhereItsPlaceSaysWithTheRestAsItWas) {
+  const auto at = [](uint32_t id, float x, float z, uint32_t health) {
+    protocol::Player player;
+    player.set_id(id);
+    player.set_health(health);
+    player.set_guild("Knights of the Round Table");
+    return Serialized(Piece::Kind::kPlayer, {.x = x, .z = z}, Unplaced(player));
+  };
+  players_.emplace(2, at(2, 1.0f, 0.0f, 100));
+  players_.emplace(3, at(3, 40.0f, 10.0f, 100));
+  const Origin origin{.x_cm = 1'600, .z_cm = -1'600};
+  Parts client;
+  const auto tick = [&](std::size_t budget) {
+    sent_ += 50'000;
+    view_.players = {2, 3};
+    remembered_.Start(sent_, 1, client.whole(), false, 2);
+    protocol::World own;
+    own.mutable_origin()->set_x_cm(origin.x_cm);
+    own.mutable_origin()->set_z_cm(origin.z_cm);
+    for (const std::string& part :
+         Split(Choose(remembered_, view_, 1, you_, players_, monsters_, origin,
+                      budget, ids_, tally_),
+               origin, sent_)) {
+      protocol::World datagram;
+      ASSERT_TRUE(datagram.ParseFromString(part + own.SerializeAsString()));
+      client.Add(datagram);
+    }
+  };
+  tick(10'000);
+  players_.insert_or_assign(2, at(2, 1.5f, 0.0f, 90));
+  Serialized moved = at(3, 40.25f, -9.5f, 80);
+  moved.gait = PackGait(-1.0f, protocol::MOTION_RUN);
+  players_.insert_or_assign(3, moved);
+  tick(24);
+  protocol::World world = client.world();
+  ASSERT_EQ(world.players_size(), 2);
+  EXPECT_EQ(world.players(0).health(), 90u);
+  EXPECT_EQ(world.players(1).x_cm(), 4'025);
+  EXPECT_EQ(world.players(1).z_cm(), -950);
+  EXPECT_NEAR(world.players(1).yaw(), -1.0f, 0.013f);
+  EXPECT_EQ(world.players(1).motion(), protocol::MOTION_RUN);
+  EXPECT_EQ(world.players(1).health(), 100u);
+  EXPECT_EQ(world.held_players_size(), 0);
+  tick(10'000);
+  EXPECT_EQ(client.world().players(1).health(), 80u);
 }
 
 TEST(BudgetedWorlds, NeverLoseAnyoneInViewAndHaveTheRestAsTheyAre) {

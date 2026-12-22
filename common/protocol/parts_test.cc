@@ -357,6 +357,46 @@ TEST(Parts, KeepsThoseTheServerHeldBackAsTheyWere) {
   EXPECT_EQ(assembled.world().held_players_size(), 0);
 }
 
+TEST(Parts, SaysThatThoseOfALostPartAreAsTheyLastCame) {
+  nanommo::Parts assembled;
+  assembled.Add(MakeWorld(3, 1));
+  nanommo::protocol::World next = MakeWorld(1, 2, 500);
+  next.set_parts(2);
+  assembled.Add(next);
+  EXPECT_EQ(assembled.world().players_size(), 3);
+  EXPECT_EQ(assembled.world().held_players_size(), 2);
+}
+
+TEST(Parts, PacksAYawAndWhetherItWalks) {
+  nanommo::Parts assembled;
+  nanommo::protocol::World first = MakeWorld(1, 1);
+  first.mutable_players(0)->set_motion(nanommo::protocol::MOTION_WALK);
+  assembled.Add(first);
+  int64_t sent = 1;
+  for (const auto& [yaw, motion, shown] :
+       {std::tuple{0.0f, nanommo::protocol::MOTION_RUN,
+                   nanommo::protocol::MOTION_RUN},
+        {3.1f, nanommo::protocol::MOTION_WALK, nanommo::protocol::MOTION_WALK},
+        {-3.1f, nanommo::protocol::MOTION_ATTACK,
+         nanommo::protocol::MOTION_IDLE},
+        {-0.7f, nanommo::protocol::MOTION_IDLE,
+         nanommo::protocol::MOTION_IDLE}}) {
+    nanommo::protocol::World next;
+    next.set_sent(++sent);
+    next.add_held_players(first.players(0).id());
+    next.add_held_player_places(100);
+    next.add_held_player_places(-200);
+    next.add_held_player_places(nanommo::PackGait(yaw, motion));
+    assembled.Add(next);
+    const nanommo::protocol::Player player = assembled.world().players(0);
+    EXPECT_EQ(player.x_cm(), 100);
+    EXPECT_EQ(player.z_cm(), -200);
+    EXPECT_FLOAT_EQ(player.drawn_z(), -2.0f);
+    EXPECT_NEAR(player.yaw(), yaw, 0.013f);
+    EXPECT_EQ(player.motion(), shown);
+  }
+}
+
 TEST(Parts, HasItsMonstersWithoutCopyingTheWorld) {
   nanommo::Parts assembled;
   nanommo::protocol::World world = MakeWorld(2, 1);

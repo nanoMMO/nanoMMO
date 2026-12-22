@@ -22,6 +22,10 @@ constexpr std::size_t kBudget = 2400;
 /// At five bytes each at most, this fits in a datagram with the own part.
 constexpr int kMostIds = 128;
 
+/// What the place of one held back takes, in ids and about in bytes.
+constexpr int kPlaceIds = 2;
+constexpr std::size_t kPlaceSize = 6;
+
 /// 10,000 over the distance in millimeters, from 0.1 m up, as in Ryzom's
 /// frontend (Olivier Cado, 2002).
 float Growth(float distance);
@@ -33,7 +37,7 @@ struct Tally {
 };
 
 /// The player's fight goes whole first, and then what's owed the most, up to
-/// kBudget. The rest go by their ids.
+/// the budget. The rest go by their ids, with their places for a quarter of it.
 std::vector<Piece> Choose(
     Remembered& remembered, const View& view, uint32_t you,
     const Player& player,
