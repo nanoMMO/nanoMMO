@@ -852,7 +852,8 @@ and a character is in one guild at most.
 ## Parties
 
 A party holds up to 40 players (`kMaxParty`), who see the name, level and health of the others in a
-panel under their own frame. `/invite` and a name, whatever its case, asks a player on this instance,
+panel under their own frame, titled with the number in the party. It shows ten at a time and scrolls
+to the rest (`PartyWindow::kShown`). `/invite` and a name, whatever its case, asks a player on this instance,
 who answers from a question, "Join a party?", with Join or Not now. `/leave` takes a player out.
 
 - The leader is the first player of the party, and invites alone. A player in no party can invite

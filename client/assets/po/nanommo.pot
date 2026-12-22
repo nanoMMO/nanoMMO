@@ -1635,10 +1635,6 @@ msgid "Party"
 msgstr ""
 
 #: client/ui/party_window.cc
-msgid "+$0 more"
-msgstr ""
-
-#: client/ui/party_window.cc
 msgid "Join a party?"
 msgstr ""
 

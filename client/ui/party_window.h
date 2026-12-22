@@ -15,6 +15,7 @@ namespace nanommo {
 /// The others in your party, and the question when someone asks you to join.
 class PartyWindow {
  public:
+  /// The rest are a scroll away.
   static constexpr std::size_t kShown = 10;
 
   /// In seconds, as a duel's answer does.

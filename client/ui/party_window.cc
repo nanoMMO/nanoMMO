@@ -32,6 +32,8 @@ constexpr float kText = 15.0f;
 constexpr ImU32 kHealth = IM_COL32(90, 200, 90, 255);
 constexpr ImU32 kHealthDark = IM_COL32(30, 80, 30, 255);
 
+float RowWidth() { return Ui(kName + kLevel + kBar + 2.0f * kGap); }
+
 float Share(uint32_t value, uint32_t most) {
   return most > 0 ? std::clamp(static_cast<float>(value) / most, 0.0f, 1.0f)
                   : 0.0f;
@@ -40,7 +42,7 @@ float Share(uint32_t value, uint32_t most) {
 void DrawRow(ImDrawList* draw, const protocol::PartyMember& member,
              bool leader) {
   const ImVec2 at = ImGui::GetCursorScreenPos();
-  const float width = Ui(kName + kLevel + kBar + 2.0f * kGap);
+  const float width = RowWidth();
   ImGui::Dummy({width, Ui(kRow)});
   const bool dead = member.health() == 0;
   const float size = Ui(kText);
@@ -97,22 +99,29 @@ std::optional<protocol::PartyAction> PartyWindow::Build(
     return action;
   }
   ImGui::SetNextWindowPos({corner.x, corner.y}, ImGuiCond_FirstUseEver);
-  BeginPanel("Party", &visible_,
+  // What follows ### is its ID, which the count in its title would change.
+  const std::string title =
+      absl::StrCat(Tr("Party"), " (", party.members_size(), ")###Party");
+  BeginPanel(title.c_str(), &visible_,
              ImGuiWindowFlags_NoResize | ImGuiWindowFlags_AlwaysAutoResize |
                  ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoFocusOnAppearing |
                  ImGuiWindowFlags_NoSavedSettings |
                  ImGuiWindowFlags_NoBringToFrontOnFocus,
              0.92f);
+  const ImGuiStyle& style = ImGui::GetStyle();
+  const auto rows_shown = static_cast<float>(std::min(others.size(), kShown));
+  const float width =
+      RowWidth() +
+      (others.size() > kShown ? style.ScrollbarSize + Ui(kGap) : 0.0f);
+  ImGui::BeginChild(
+      "Rows",
+      {width, rows_shown * Ui(kRow) + (rows_shown - 1) * style.ItemSpacing.y});
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const uint32_t leader = party.members(0).id();
-  for (std::size_t i = 0; i < std::min(others.size(), kShown); ++i) {
-    DrawRow(draw, *others[i], others[i]->id() == leader);
+  for (const protocol::PartyMember* member : others) {
+    DrawRow(draw, *member, member->id() == leader);
   }
-  if (others.size() > kShown) {
-    ImGui::TextColored(
-        ImGui::ColorConvertU32ToFloat4(colors::kMuted), "%s",
-        absl::Substitute(Tr("+$0 more"), others.size() - kShown).c_str());
-  }
+  ImGui::EndChild();
   EndPanel();
   return action;
 }

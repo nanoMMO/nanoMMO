@@ -1656,10 +1656,6 @@ msgid "Party"
 msgstr "Grup"
 
 #: client/ui/party_window.cc
-msgid "+$0 more"
-msgstr "+încă $0"
-
-#: client/ui/party_window.cc
 msgid "Join a party?"
 msgstr "Intrare în grup?"
 
@@ -4527,6 +4523,9 @@ msgstr "Puternic"
 msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"
+
+#~ msgid "+$0 more"
+#~ msgstr "+încă $0"
 
 #~ msgid "A monster's attack shows on the ground before it lands, filling as it comes: step out of its shape."
 #~ msgstr "Atacul unui monstru apare pe pământ înainte să lovească și se umple pe măsură ce vine: din forma lui trebuie ieșit la timp."
