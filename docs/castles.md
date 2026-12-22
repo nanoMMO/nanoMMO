@@ -102,6 +102,23 @@ boards out from the corner's texture coordinates, with a color per block, mortar
 feet of the walls and wear along the ways people walk. Joints widen with the size of a pixel and fade out
 into the mean of the blocks, which keeps far walls from shimmering.
 
+### What it costs
+
+The counts below are for one frame in Candlemere with a hundred characters round the player at the
+highest settings, with the Meadows for comparison. Shadows and the mirror in the lake have draws of
+their own. The castle takes 11 to 19 ms to lay out and about 750 ms to build its meshes when the land
+loads on an M4 Pro, and a frame takes 6 to 8 ms of processor time to draw there, as in the Meadows.
+
+| From | Draws | Shadow draws | Mirrored draws | Triangles |
+|---|---|---|---|---|
+| The Meadows, near the spawn | 98 | 417 | 30 | 604,000 |
+| The gate to Candlemere, with the whole castle in view | 164 | 265 | 73 | 926,000 |
+| The bridge | 128 | 121 | 64 | 574,000 |
+| The great court | 83 | 129 | 10 | 816,000 |
+| The great hall | 130 | 123 | 26 | 703,000 |
+| The library | 72 | 136 | 9 | 698,000 |
+| The round stair of the great tower | 183 | 132 | 45 | 1,151,000 |
+
 ## The camera indoors
 
 The camera looks for a clear way from the player's chest to where it wants to be (`Storeys::Clear`), and

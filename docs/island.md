@@ -146,8 +146,9 @@ A land with a [castle](castles.md) has a crag under it (`CragOf` in `common/cont
 sides fall by `cliff` meters outward with an edge that wanders by `ragged`, and a ring of water `lake`
 wide lies round its foot. A pad at the far end of the bridge levels the land there, and a strip of
 `open` meters beyond it stays free of trees. `Scatter` stands outcrops of 1.8 to 6 m on the cliff in
-place of the land's loose rocks, and the client sinks each into the slope by 0.3 of its size at most
-(`RockTransform` in `client/scenery/rocks.cc`), which leaves it jutting out.
+place of the land's loose rocks, and the client leans them with the face and sets their feet into it
+(`RockTransform` in `client/scenery/rocks.cc`), which it does for rocks on slopes steeper than 45 degrees
+in the other lands too.
 
 ## Falls
 
