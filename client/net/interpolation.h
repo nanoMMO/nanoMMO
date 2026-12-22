@@ -42,6 +42,7 @@ class Interpolation {
   struct Place {
     float x = 0.0f;
     float z = 0.0f;
+    int storey = 0;
     /// Past its last world, where it would be if it had gone on.
     bool guessed = false;
     /// From a single world, which doesn't say where it's going.

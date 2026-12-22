@@ -146,7 +146,10 @@ std::optional<Interpolation::Place> Interpolation::At(
     }
     // It comes in then, and waits there until it does.
     const Position& at = places(*to).at(id);
-    return Place{.x = at.x.metres(), .z = at.z.metres(), .sent = to->sent};
+    return Place{.x = at.x.metres(),
+                 .z = at.z.metres(),
+                 .storey = at.storey,
+                 .sent = to->sent};
   }
   auto start = from;
   if (to == snapshots_.cend()) {
@@ -155,6 +158,7 @@ std::optional<Interpolation::Place> Interpolation::At(
       const Position& at = places(*from).at(id);
       return Place{.x = at.x.metres(),
                    .z = at.z.metres(),
+                   .storey = at.storey,
                    .alone = true,
                    .sent = from->sent};
     }
@@ -171,6 +175,7 @@ std::optional<Interpolation::Place> Interpolation::At(
   }
   return Place{.x = Mix(a.x, b.x, share),
                .z = Mix(a.z, b.z, share),
+               .storey = share < 0.5f ? a.storey : b.storey,
                .guessed = share > 1.0f,
                .sent = to->sent};
 }
@@ -183,7 +188,9 @@ Interpolation::Place Interpolation::Eased(Last& last, Place place,
     return place;
   }
   if (seconds <= 0.0f) {
-    return {.x = place.x + last.off_x, .z = place.z + last.off_z};
+    return {.x = place.x + last.off_x,
+            .z = place.z + last.off_z,
+            .storey = place.storey};
   }
   float x = 0.0f;
   float z = 0.0f;
@@ -205,7 +212,9 @@ Interpolation::Place Interpolation::Eased(Last& last, Place place,
   last.speed_z = (place.z - last.place.z + z) / seconds;
   last.place = place;
   last.at = now;
-  return {.x = place.x + last.off_x, .z = place.z + last.off_z};
+  return {.x = place.x + last.off_x,
+          .z = place.z + last.off_z,
+          .storey = place.storey};
 }
 
 std::optional<Interpolation::Place> Interpolation::Draw(
@@ -252,6 +261,7 @@ protocol::World Interpolation::Shown(const protocol::World& newest,
     if (place) {
       player.set_drawn_x(place->x);
       player.set_drawn_z(place->z);
+      player.set_storey(place->storey);
     }
   }
   const std::set<uint32_t> held_monsters(newest.held_monsters().begin(),
@@ -265,6 +275,7 @@ protocol::World Interpolation::Shown(const protocol::World& newest,
     if (place) {
       monster.set_drawn_x(place->x);
       monster.set_drawn_z(place->z);
+      monster.set_storey(place->storey);
     }
   }
   for (std::map<uint32_t, Last>* units : {&players_, &monsters_}) {

@@ -28,7 +28,7 @@ void Prediction::Walk(const Terrain& terrain, uint32_t sequence,
     pending_.pop_front();
   }
   if (placed_) {
-    WalkAlong(terrain, x_, z_, direction_x, direction_z, run, seconds, &built_,
+    WalkAlong(terrain, at_, direction_x, direction_z, run, seconds, &built_,
               pace_);
   }
 }
@@ -38,18 +38,15 @@ void Prediction::Correct(const Terrain& terrain, Position at, uint32_t acked,
   while (!pending_.empty() && pending_.front().sequence <= acked) {
     pending_.pop_front();
   }
-  const Coordinate was_x = x_;
-  const Coordinate was_z = z_;
-  x_ = at.x;
-  z_ = at.z;
+  const Position was = at_;
+  at_ = at;
   for (const Keys& keys : pending_) {
-    WalkAlong(terrain, x_, z_, keys.x, keys.z, keys.run, seconds, &built_,
-              pace_);
+    WalkAlong(terrain, at_, keys.x, keys.z, keys.run, seconds, &built_, pace_);
   }
   // What we drew a moment ago stays where it was, and fades into the new.
-  if (placed_ && std::hypot(was_x - x_, was_z - z_) < kJump) {
-    error_x_ += was_x - x_;
-    error_z_ += was_z - z_;
+  if (placed_ && std::hypot(was.x - at_.x, was.z - at_.z) < kJump) {
+    error_x_ += was.x - at_.x;
+    error_z_ += was.z - at_.z;
   } else {
     error_x_ = 0.0f;
     error_z_ = 0.0f;
@@ -73,6 +70,7 @@ protocol::World Predicted(const protocol::World& world,
     }
     player.set_drawn_x(prediction.shown_x());
     player.set_drawn_z(prediction.shown_z());
+    player.set_storey(prediction.storey());
     if (shown.steered()) {
       continue;
     }
@@ -110,12 +108,11 @@ void Prediction::Lead(const Terrain& terrain, float direction_x,
   if (!placed_ || (direction_x == 0.0f && direction_z == 0.0f)) {
     return;
   }
-  Coordinate x = x_;
-  Coordinate z = z_;
-  WalkAlong(terrain, x, z, direction_x, direction_z, run, seconds, &built_,
+  Position ahead = at_;
+  WalkAlong(terrain, ahead, direction_x, direction_z, run, seconds, &built_,
             pace_);
-  lead_x_ = x - x_;
-  lead_z_ = z - z_;
+  lead_x_ = ahead.x - at_.x;
+  lead_z_ = ahead.z - at_.z;
 }
 
 }  // namespace nanommo

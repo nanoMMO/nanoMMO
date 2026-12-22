@@ -30,10 +30,11 @@ class Prediction {
             bool run, float seconds);
 
   /// In meters for the shown places, with the correction still to fade.
-  Coordinate x() const { return x_; }
-  Coordinate z() const { return z_; }
-  float shown_x() const { return x_.metres() + error_x_ + lead_x_; }
-  float shown_z() const { return z_.metres() + error_z_ + lead_z_; }
+  Coordinate x() const { return at_.x; }
+  Coordinate z() const { return at_.z; }
+  int storey() const { return at_.storey; }
+  float shown_x() const { return at_.x.metres() + error_x_ + lead_x_; }
+  float shown_z() const { return at_.z.metres() + error_z_ + lead_z_; }
   bool placed() const { return placed_; }
 
   /// Inputs sent and not yet acked.
@@ -51,8 +52,7 @@ class Prediction {
     bool run = false;
   };
   std::deque<Keys> pending_;
-  Coordinate x_;
-  Coordinate z_;
+  Position at_;
   float error_x_ = 0.0f;
   float error_z_ = 0.0f;
   // In m/s.
