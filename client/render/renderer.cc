@@ -236,12 +236,14 @@ void SetAtmosphere(Shader shader, const Atmosphere& atmosphere) {
                  &atmosphere.lamplight, SHADER_UNIFORM_FLOAT);
 }
 
-// For figures, from 0 in the open to 1 in a room.
-Atmosphere Indoors(Atmosphere atmosphere, float indoors) {
+// For figures, from 0 in the open to 1 in a room, and as torchlit as it is.
+Atmosphere Indoors(Atmosphere atmosphere, float indoors, float torchlit) {
   constexpr float kAmbient = 0.42f;
   constexpr float kSun = 0.15f;
-  for (float& light : atmosphere.ambient) {
-    light *= std::lerp(1.0f, kAmbient, indoors);
+  constexpr std::array<float, 3> kTorches{0.38f, 0.26f, 0.17f};
+  for (size_t c = 0; c < atmosphere.ambient.size(); ++c) {
+    atmosphere.ambient[c] *= std::lerp(1.0f, kAmbient, indoors);
+    atmosphere.ambient[c] += indoors * torchlit * kTorches[c];
   }
   for (float& light : atmosphere.sunlight) {
     light *= std::lerp(1.0f, kSun, indoors);
@@ -836,7 +838,9 @@ void Renderer::Animate(float seconds) {
   if (castle_) {
     // In half a second or so.
     const float inside = castle_->Indoors(camera_.target) ? 1.0f : 0.0f;
-    indoors_ += (inside - indoors_) * (1.0f - std::exp(-6.0f * seconds));
+    const float share = 1.0f - std::exp(-6.0f * seconds);
+    indoors_ += (inside - indoors_) * share;
+    torchlit_ += (castle_->Torchlit(camera_.target) - torchlit_) * share;
   }
   if (fish_ && terrain_) {
     fish_->Update(seconds, *terrain_, camera_.position, figures_);
@@ -1379,7 +1383,7 @@ void Renderer::Draw() const {
                  SHADER_UNIFORM_VEC2);
   if (castle_) {
     // The castle's own light is baked into its walls, but not into figures.
-    SetAtmosphere(character_shader_, Indoors(seen, indoors_));
+    SetAtmosphere(character_shader_, Indoors(seen, indoors_, torchlit_));
     castle_->Lights(camera_.target, atmosphere.lamplight, clock_, lights);
     SetLights(character_shader_, lights, camera_.target);
   }
@@ -1402,6 +1406,14 @@ void Renderer::Draw() const {
   if (terrain_) {
     for (const Shader& shader : WorldShaders()) {
       sky_dome_->Shade(shader, camera, atmosphere, clock_);
+    }
+    // A cloud's shadow stops at the roof, and costs each pixel a lot to find.
+    if (castle_ && indoors_ > 0.5f) {
+      constexpr float kNone = 0.0f;
+      for (const Shader& shader : {character_shader_, castle_->shader()}) {
+        SetShaderValue(shader, GetShaderLocation(shader, "cloudShade"), &kNone,
+                       SHADER_UNIFORM_FLOAT);
+      }
     }
   }
   const bool reflected = DrawReflections(camera, atmosphere);
@@ -1500,6 +1512,11 @@ void Renderer::Draw() const {
     }
   }
   if (parts_.figures) {
+    if (castle_ && indoors_ > 0.0f) {
+      // Blades and cloaks share the ground's shader, which is drawn by now.
+      SetAtmosphere(cube_shader_, Indoors(seen, indoors_, torchlit_));
+      SetLights(cube_shader_, lights, camera_.target);
+    }
     for (const Figure& figure : figures_) {
       // With your back to a wall, the camera's in your own head.
       if (!figure.you ||

@@ -175,6 +175,18 @@ bool Castle::Indoors(Vector3 at) const {
   });
 }
 
+float Castle::Torchlit(Vector3 at) const {
+  // Light that has bounced about a room goes further than a torch's own.
+  constexpr float kFurther = 1.5f;
+  float light = 0.0f;
+  for (const Lamp& lamp : lamps_) {
+    const float fall = std::max(
+        1.0f - Vector3Distance(lamp.at, at) / (kFurther * lamp.reach), 0.0f);
+    light += lamp.power * fall * fall;
+  }
+  return std::min(light, 1.0f);
+}
+
 void Castle::Lights(Vector3 at, float lamplight, float clock,
                     std::vector<PointLight>& lights) const {
   constexpr float kShine = 0.8f;
