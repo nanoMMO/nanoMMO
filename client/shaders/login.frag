@@ -1,11 +1,12 @@
 #version 330
-// What the login screens add to the world: mist, lava, and the gates' light.
+// What the login screens add to the world: mist, lava, runes and light.
 
 in vec2 uv;
 in vec4 color;
 in vec3 world;
 in float depth;
-// 0 for mist, 1 for a plain glow, 2 for lava on a slope and 3 for a gate.
+// 0 for mist, 1 for a plain glow, 2 for lava on a slope, 3 for a rune, 4 for
+// the light a gate's way through goes by in and 5 for a spark out of focus.
 uniform int kind;
 uniform float seconds;
 uniform vec3 fogColor;
@@ -13,9 +14,6 @@ uniform float fogNear;
 uniform float fogFar;
 // How far past white the color goes.
 uniform float shine;
-// A gate's middle, and its brighter color.
-uniform vec3 middle;
-uniform vec3 light;
 out vec4 pixel;
 
 float Hash(vec2 p) {
@@ -51,6 +49,31 @@ float Clouds(vec2 p) {
   return sum / (1.0 - share * 2.0);
 }
 
+float Stroke(vec2 p, vec2 a, vec2 b) {
+  vec2 along = b - a;
+  return length(p - a - along * clamp(dot(p - a, along) / dot(along, along),
+                                      0.0, 1.0));
+}
+
+// How far the nearest stroke is of a stem with a few twigs, as runes are cut.
+float Rune(vec2 p, float number) {
+  float nearest = Stroke(p, vec2(0.0, -0.82), vec2(0.0, 0.82));
+  for (int i = 0; i < 3; ++i) {
+    vec2 dice = vec2(number * 1.7 + 3.0, float(i) * 5.3 + 1.0);
+    float side = Hash(dice) < 0.5 ? -1.0 : 1.0;
+    float from = 0.82 - 0.55 * float(i);
+    float rise = Hash(dice + 9.0) < 0.35 ? 0.34 : -0.38;
+    vec2 tip = vec2(0.46 * side, from + rise);
+    if (Hash(dice + 4.0) < 0.78) {
+      nearest = min(nearest, Stroke(p, vec2(0.0, from), tip));
+      if (Hash(dice + 6.0) < 0.35) {
+        nearest = min(nearest, Stroke(p, tip, vec2(0.0, from + 2.0 * rise)));
+      }
+    }
+  }
+  return nearest;
+}
+
 void main() {
   float fog = clamp((depth - fogNear) / (fogFar - fogNear), 0.0, 1.0);
   if (kind == 0) {
@@ -84,24 +107,29 @@ void main() {
                                       (1.0 - 0.35 * fog));
     return;
   }
-  // From 0 on the rim to 1 in the middle.
-  float in_from = uv.x;
-  vec2 from = world.xy - middle.xy;
-  from.y *= 0.62;
-  float away = length(from);
-  float turn = atan(from.y, from.x);
-  // Turns faster near the middle, which winds the noise into arms.
-  float wound = turn + 1.9 / (away + 0.55) - seconds * 0.16;
-  vec2 arms = vec2(cos(wound), sin(wound));
-  float cloud = Clouds(arms * (0.7 + away * 1.25) + vec2(0.0, seconds * 0.05));
-  float fine = Clouds(arms * (1.4 + away * 3.2) - seconds * 0.07 + 11.0);
-  float rim = exp(-in_from * 9.0);
-  float heart = exp(-away * away * 1.6);
-  float glow = smoothstep(0.36, 0.92, cloud * 0.75 + fine * 0.4);
-  vec3 lit = mix(color.rgb * 0.07, color.rgb, glow);
-  lit = mix(lit, light, clamp(heart * 0.8 + glow * glow * 0.45, 0.0, 1.0));
-  lit += light * rim * 1.1;
-  // It parts for the camera on its way through.
-  float open = smoothstep(1.5, 9.0, depth);
-  pixel = vec4(lit * shine, color.a * open * smoothstep(0.0, 0.03, in_from));
+  vec2 at = fract(uv) * 2.0 - 1.0;
+  if (kind == 3) {
+    float line = Rune(at * 1.25, floor(uv.x));
+    float cut = 1.0 - smoothstep(0.05, 0.10, line);
+    float around = exp(-line * 7.0) * (1.0 - smoothstep(0.7, 1.0, length(at)));
+    pixel = vec4(mix(color.rgb, vec3(1.0), 0.45 * cut) * shine,
+                 color.a * clamp(cut + 0.42 * around, 0.0, 1.0));
+    return;
+  }
+  if (kind == 4) {
+    float away = length(at);
+    float turn = atan(at.y, at.x);
+    // Streaks out from the middle, which go by faster near the edge.
+    vec2 way = vec2(cos(turn), sin(turn));
+    float rush = 0.55 * log(away + 0.02) - seconds * 1.1;
+    float thin = Clouds(way * 9.0 + vec2(rush, -rush) * 1.3);
+    float wide = Clouds(way * 3.2 + vec2(-rush, rush) * 0.8 + 5.0);
+    float streaks = smoothstep(0.50, 0.85, thin) + 0.5 * smoothstep(0.4, 0.9, wide);
+    float middle = exp(-away * away * 5.0);
+    pixel = vec4(color.rgb * shine * (streaks * smoothstep(0.05, 0.6, away) +
+                                      1.6 * middle + 0.12), color.a);
+    return;
+  }
+  float disc = 1.0 - smoothstep(0.45, 1.0, length(at));
+  pixel = vec4(color.rgb * shine, color.a * disc);
 }
