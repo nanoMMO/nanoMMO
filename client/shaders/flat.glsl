@@ -117,16 +117,21 @@ float FlatFog(float fog) {
   return mix(fog, stepped, smoothstep(0.06, 0.2, fog));
 }
 
-// `mass` is the ground's color under the blade with how far up the blade the
-// pixel is, or under 0 on a flower's head, `lightly` what the clouds and the
+// `mass` is the color of the turf that the blade is a part of with how far up
+// the blade the pixel is, a plant's own color with 2, or under 0 on what keeps the color it
+// was lit with, as a flower's head does. `lightly` is what the clouds and the
 // shadows leave of the sun, and `lamps` the light of the fires on it.
 vec3 FlatGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
                vec2 where) {
   if (mass.a < 0.0) {
     return shown;
   }
-  vec3 ground = mass.rgb * FlatPatch(where);
   float tone = smoothstep(0.42, 0.58, lightly);
+  // A plant among the grass, in its own color.
+  if (mass.a > 1.5) {
+    return mass.rgb * (mix(styleShade, styleLight, tone) + FlatGlow(lamps));
+  }
+  vec3 turf = mass.rgb * FlatPatch(where);
   // The blade's own, which is the same all the way up it.
   float dice =
       abs(fract(dot(blade, vec3(71.3, 113.7, 57.1)) * 3.0) * 2.0 - 1.0);
@@ -135,8 +140,8 @@ vec3 FlatGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
   float tip = smoothstep(0.0, 0.04, mass.a - mix(0.9, 0.7, dice)) *
               smoothstep(0.64, 0.66, dice);
   float drawn = smoothstep(0.93, 0.95, dice);
-  vec3 tipped = mix(ground, blade, 0.3) * 1.07;
-  vec3 own = mix(ground, tipped, max(tip, drawn) * mix(0.4, 1.0, tone));
+  vec3 tipped = mix(turf, blade, 0.3) * 1.07;
+  vec3 own = mix(turf, tipped, max(tip, drawn) * mix(0.4, 1.0, tone));
   // One in seven stands a little darker at its foot.
   own *= 1.0 - 0.07 * (1.0 - smoothstep(0.12, 0.14, dice)) *
                    (1.0 - smoothstep(0.3, 0.5, mass.a));

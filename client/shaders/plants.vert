@@ -55,6 +55,12 @@ out vec3 ink;
 out vec3 which;
 out vec2 where;
 out float fogged;
+// These are for style.glsl, as grass.vert has them. A plant is its own mass.
+out vec4 mass;
+out float lightly;
+out vec3 lamped;
+// How high over the sea it is and how far from the camera, in meters.
+out vec2 placed;
 
 vec3 Unpacked(float color) {
   return vec3(floor(color / 65536.0), mod(floor(color / 256.0), 256.0),
@@ -159,6 +165,7 @@ void main() {
                        near * mix(albedo,
                                   vec3(dot(albedo, vec3(0.3, 0.59, 0.11))),
                                   0.35));
+  lamped = near + seaGlow * exp(-max(at.y, 0.0) / 1.2);
   // The sun shines through a leaf that stands between it and the eye.
   float through = pow(max(dot(-look, toward), 0.0), 3.0);
   lit += albedo * sunlight * shade * nature.y * up * (0.08 + 0.5 * through);
@@ -184,4 +191,8 @@ void main() {
   which = vec3(nth == 0, nth == 1, nth == 2);
   where = at.xz;
   fogged = fog;
+  placed = vec2(at.y, depth);
+  // What glows keeps the color it has, and the rest is a mass of its own.
+  mass = vec4(albedo * (1.0 - 0.22 * wetness), glows ? -1.0 : 2.0);
+  lightly = shade * smoothstep(-0.35, 0.05, dot(facing, toward));
 }

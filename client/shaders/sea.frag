@@ -415,5 +415,6 @@ void main() {
   vec3 water = Wired(mix(added / hidden, fogColor, fog), shallow.rgb, corner,
                      Behind(world.xz), fog);
   // Alone, the wires of the bed show through the water's.
-  pixel = vec4(water, max(mix(hidden, 0.12, wired.y), wired.x));
+  pixel = vec4(water,
+               max(mix(StyledWaterMark(hidden), 0.12, wired.y), wired.x));
 }

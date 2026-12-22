@@ -106,6 +106,12 @@ float StyledMark(float kind) {
   return style != kOwn && styleLined > 0.5 && kind == kLeaves ? 0.96 : 1.0;
 }
 
+// How much the water hides of what's under it, which a look with lines keeps
+// a tenth short of all. That tells finish.glsl to draw no folds on it.
+float StyledWaterMark(float hidden) {
+  return style != kOwn && styleLined > 0.5 ? min(hidden, 0.9) : hidden;
+}
+
 vec3 StyledWater(vec3 water, vec3 at) {
   if (style == kFlat) {
     return FlatWater(water, at);
