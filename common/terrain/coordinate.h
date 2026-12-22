@@ -95,6 +95,8 @@ class Coordinate {
 struct Position {
   Coordinate x;
   Coordinate z;
+  /// 0 on the ground, over it from 1 up, and -1 in a cellar.
+  int storey = 0;
 
   friend constexpr bool operator==(Position a, Position b) = default;
 };

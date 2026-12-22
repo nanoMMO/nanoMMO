@@ -3,12 +3,15 @@
 
 #include <cmath>
 #include <cstdint>
+#include <memory>
+#include <optional>
 #include <utility>
 #include <vector>
 
 #include "absl/log/check.h"
 
 #include "common/terrain/coordinate.h"
+#include "common/terrain/storeys.h"
 
 namespace nanommo {
 
@@ -208,6 +211,33 @@ struct Footprint {
   int way = -1;
 };
 
+/// A flat-topped rock in a lake, for a castle, in meters.
+struct Crag {
+  float x = 0.0f;
+  float z = 0.0f;
+  float half_x = 0.0f;
+  float half_z = 0.0f;
+  float corner = 0.0f;
+  /// Over the sea, or 0 for no crag.
+  float top = 0.0f;
+  /// How far noise pushes its edge out, and how far out its foot is.
+  float ragged = 0.0f;
+  float cliff = 0.0f;
+  /// How wide the water round it is, and its bed under the sea.
+  float lake = 0.0f;
+  float bed = 0.0f;
+  float shore = 0.0f;
+};
+
+/// Ground leveled at a height, which fades back into the land, in meters.
+struct Pad {
+  float x = 0.0f;
+  float z = 0.0f;
+  float radius = 0.0f;
+  float height = 0.0f;
+  float fade = 0.0f;
+};
+
 /// What makes a land's island its own, in meters. ShapeOf() fills it in.
 struct IslandShape {
   float wading = 0.0f;
@@ -242,6 +272,10 @@ struct IslandShape {
   Relief relief;
   std::vector<Channel> channels;
   std::vector<Fall> falls;
+  Crag crag;
+  std::vector<Pad> pads;
+  /// A castle's floors and walls, or none.
+  std::shared_ptr<const Storeys> storeys;
   std::vector<Footprint> buildings;
   /// The weights of the wild species, or none for broad-leaved trees.
   std::vector<uint32_t> wild;
@@ -267,6 +301,9 @@ class Terrain {
   /// In meters.
   static constexpr float kBuildingRoom = 0.3f;
 
+  /// In meters up or down, how far a blow reaches from storey to storey.
+  static constexpr float kLevel = 2.0f;
+
   /// A flat board twelve meters across, for tests.
   Terrain();
 
@@ -277,6 +314,26 @@ class Terrain {
   float Height(float x, float z) const;
 
   bool Walkable(float x, float z) const;
+
+  /// None in a land with the ground alone.
+  const Storeys* storeys() const { return shape_.storeys.get(); }
+
+  /// Of the storey's floor, or of the ground where it has none.
+  float Height(Position at) const;
+
+  bool Walkable(Position at) const;
+
+  /// The storey a step from one place to another ends on, or none if it can't.
+  std::optional<int> Step(Position from, Coordinate x, Coordinate z) const;
+
+  /// For places within reach by x and z, whether no floor or wall is between.
+  bool Meets(Position a, Position b) const;
+
+  /// Of the floor at the feet, for what's drawn at a height.
+  float HeightUnder(float x, float y, float z) const;
+
+  /// Of the ground or the highest roof over it, for the rain.
+  float Top(float x, float z) const;
 
   /// As Walkable, but for the town's wall.
   bool GroundFree(float x, float z) const;
@@ -298,6 +355,7 @@ class Terrain {
   /// From the land's middle, those at a way in too.
   const std::vector<Footprint>& footprints() const { return footprints_; }
 
+  bool OnTheCliff(float x, float z) const;
   bool InABuilding(float x, float z) const;
 
   const std::vector<Tree>& trees() const { return trees_; }

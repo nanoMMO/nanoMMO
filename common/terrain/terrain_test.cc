@@ -221,7 +221,10 @@ TEST(Terrain, KeepsTheMiddleOfEachLandWhateverItsShape) {
                                   .islet = own.islet,
                                   .lake = own.lake,
                                   .town = own.town,
-                                  .channels = own.channels});
+                                  .relief = own.relief,
+                                  .channels = own.channels,
+                                  .crag = own.crag,
+                                  .pads = own.pads});
     const nanommo::Terrain shaped = Island(1, land);
     const std::string& name = nanommo::Lands()[land].name;
     for (int i = -16; i <= 16; ++i) {

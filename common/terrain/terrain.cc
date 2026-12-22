@@ -8,6 +8,7 @@
 #include <limits>
 #include <numbers>
 #include <numeric>
+#include <optional>
 #include <ranges>
 #include <utility>
 #include <vector>
@@ -204,6 +205,38 @@ bool InFallsWay(const IslandShape& shape, float x, float z) {
   });
 }
 
+// How far out of the crag's edge, below 0 on its top.
+float OutOfCrag(uint32_t seed, const Crag& crag, float x, float z) {
+  const float across =
+      std::max(std::abs(x - crag.x) - crag.half_x + crag.corner, 0.0f);
+  const float down =
+      std::max(std::abs(z - crag.z) - crag.half_z + crag.corner, 0.0f);
+  const float out = std::sqrt(across * across + down * down) - crag.corner;
+  const float noise = Fractal(seed + 5200, x / 22.0f, z / 22.0f, 3);
+  return out - crag.ragged * std::clamp(0.5f + 0.9f * noise, 0.0f, 1.0f);
+}
+
+// Steep at the top and at the foot, with a ledge between that noise moves.
+float CragHeight(uint32_t seed, const Crag& crag, float x, float z,
+                 float land) {
+  const float out = OutOfCrag(seed, crag, x, z);
+  if (out <= 0.0f) {
+    return crag.top;
+  }
+  if (out < crag.cliff) {
+    const float down = out / crag.cliff;
+    const float ledge = std::clamp(
+        0.45f + 0.5f * Noise(seed + 5210, x / 14.0f, z / 14.0f), 0.2f, 0.7f);
+    const float share = 0.55f * Smooth(down / ledge) +
+                        0.45f * Smooth((down - ledge) / (1.0f - ledge));
+    const float crumbs = 1.6f * Fractal(seed + 5220, x / 5.0f, z / 5.0f, 2) *
+                         Smooth(4.0f * down) * Smooth(4.0f - 4.0f * down);
+    return crag.top + (crag.bed - crag.top) * share + crumbs;
+  }
+  const float shore = Smooth((out - crag.cliff - crag.lake) / crag.shore);
+  return std::min(land, crag.bed + (land - crag.bed) * shore);
+}
+
 float IslandHeight(uint32_t seed, float x, float z, float half_size,
                    const IslandShape& shape) {
   const float from_middle = std::sqrt(x * x + z * z);
@@ -353,9 +386,32 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
   for (const Fall& fall : shape.falls) {
     land = FallHeight(fall, x, z, land);
   }
+  if (shape.crag.top > 0.0f) {
+    land = CragHeight(seed, shape.crag, x, z, land);
+  }
+  for (const Pad& pad : shape.pads) {
+    const float dx = x - pad.x;
+    const float dz = z - pad.z;
+    const float out = std::sqrt(dx * dx + dz * dz) - pad.radius;
+    land = pad.height + (land - pad.height) * Smooth(out / pad.fade);
+  }
   return shape.islet > 0.0f
              ? std::max(land, IsletHeight(seed, x, z, half_size, shape))
              : land;
+}
+
+// For the trees and the rocks to keep off a crag and the leveled ground.
+bool Built(uint32_t seed, const IslandShape& shape, float x, float z) {
+  if (shape.crag.top > 0.0f &&
+      OutOfCrag(seed, shape.crag, x, z) < shape.crag.cliff) {
+    return true;
+  }
+  return std::ranges::any_of(shape.pads, [x, z](const Pad& pad) {
+    const float dx = x - pad.x;
+    const float dz = z - pad.z;
+    const float reach = pad.radius + 1.0f;
+    return dx * dx + dz * dz < reach * reach;
+  });
 }
 
 }  // namespace
@@ -432,7 +488,7 @@ void Terrain::Plant() {
       if (roll(2) >= chance || height < shape_.trees.lowest ||
           height > shape_.trees.highest ||
           std::sqrt(x * x + z * z) < shape_.clearing ||
-          InFallsWay(shape_, x, z)) {
+          InFallsWay(shape_, x, z) || Built(seed_, shape_, x, z)) {
         continue;
       }
       const TreeSizes& sizes = shape_.trees;
@@ -517,7 +573,8 @@ void Terrain::Scatter() {
                       scatter.spacing * (0.15f + 0.7f * roll(1));
       const float out = std::sqrt(x * x + z * z) - middle;
       const float height = Height(x, z);
-      if (out < scatter.out || height < kDryRock || InFallsWay(shape_, x, z)) {
+      if (out < scatter.out || height < kDryRock || InFallsWay(shape_, x, z) ||
+          Built(seed_, shape_, x, z)) {
         continue;
       }
       // Rocks lie on steep, high or coastal ground, and in fields by the noise.
@@ -693,7 +750,100 @@ bool Terrain::Walkable(float x, float z) const {
 bool Terrain::GroundFree(float x, float z) const {
   return std::abs(x) <= edge() && std::abs(z) <= edge() &&
          Height(x, z) >= kSeaLevel - shape_.wading && !InATree(x, z) &&
-         !OnABoulder(x, z) && !InABuilding(x, z);
+         !OnABoulder(x, z) && !InABuilding(x, z) && !OnTheCliff(x, z) &&
+         (storeys() == nullptr || (storeys()->GroundOpen(x, z) &&
+                                   !storeys()->Blocked(x, z, Height(x, z))));
+}
+
+bool Terrain::OnTheCliff(float x, float z) const {
+  if (shape_.crag.top <= 0.0f) {
+    return false;
+  }
+  const float out = OutOfCrag(seed_, shape_.crag, x, z);
+  return out > 0.0f && out < shape_.crag.cliff;
+}
+
+float Terrain::Height(Position at) const {
+  const float x = at.x.metres();
+  const float z = at.z.metres();
+  if (at.storey != 0 && storeys() != nullptr) {
+    if (const std::optional<float> floor = storeys()->Height(at.storey, x, z)) {
+      return *floor;
+    }
+  }
+  return Height(x, z);
+}
+
+bool Terrain::Walkable(Position at) const {
+  const float x = at.x.metres();
+  const float z = at.z.metres();
+  if (at.storey == 0) {
+    return Walkable(x, z);
+  }
+  if (storeys() == nullptr) {
+    return false;
+  }
+  const std::optional<float> floor = storeys()->Height(at.storey, x, z);
+  return floor && !storeys()->Blocked(x, z, *floor);
+}
+
+std::optional<int> Terrain::Step(Position from, Coordinate to_x,
+                                 Coordinate to_z) const {
+  const float x = to_x.metres();
+  const float z = to_z.metres();
+  if (storeys() == nullptr || !storeys()->bounds().Has(x, z)) {
+    return from.storey == 0 && Walkable(x, z) ? std::optional<int>(0)
+                                              : std::nullopt;
+  }
+  const std::optional<Storeys::Footing> found =
+      storeys()->Find(from.storey, Height(from), x, z, Height(x, z));
+  if (!found) {
+    return std::nullopt;
+  }
+  const bool open = found->storey == 0
+                        ? Walkable(x, z)
+                        : !storeys()->Blocked(x, z, found->height);
+  return open ? std::optional<int>(found->storey) : std::nullopt;
+}
+
+bool Terrain::Meets(Position a, Position b) const {
+  if (storeys() == nullptr) {
+    return true;
+  }
+  const float ax = a.x.metres();
+  const float az = a.z.metres();
+  const float bx = b.x.metres();
+  const float bz = b.z.metres();
+  if (!storeys()->bounds().Has(ax, az) && !storeys()->bounds().Has(bx, bz)) {
+    return true;
+  }
+  const float over = Height(a);
+  const float other = Height(b);
+  if (a.storey != b.storey && std::abs(over - other) > kLevel) {
+    return false;
+  }
+  // At the chest, which goes over a table and under a doorway's top.
+  constexpr float kChest = 1.3f;
+  return storeys()->Clear({ax, over + kChest, az}, {bx, other + kChest, bz},
+                          0.0f) >= 1.0f;
+}
+
+float Terrain::HeightUnder(float x, float y, float z) const {
+  const float ground = Height(x, z);
+  if (storeys() == nullptr || !storeys()->bounds().Has(x, z)) {
+    return ground;
+  }
+  const std::optional<Storeys::Footing> found =
+      storeys()->Find(0, y, x, z, ground);
+  return found ? found->height : ground;
+}
+
+float Terrain::Top(float x, float z) const {
+  const float ground = Height(x, z);
+  if (storeys() == nullptr) {
+    return ground;
+  }
+  return std::max(ground, storeys()->Top(x, z).value_or(ground));
 }
 
 bool Terrain::InTheWall(float x, float z) const {
