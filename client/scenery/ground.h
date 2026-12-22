@@ -5,6 +5,7 @@
 
 #include "client/render/triangles.h"
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/castle/courts.h"
 #include "client/scenery/paving.h"
 #include "common/terrain/terrain.h"
 
@@ -42,11 +43,11 @@ void AddMark(Triangles& triangles, const Terrain& terrain, Vector2 at,
 
 Color EarthOf(const Look& look);
 
-/// Sunk under the cobbles of what's paved, with the land's earth beside them.
-/// But for the cells in `built`, in meters, which have a floor of their own.
+/// Sunk under the cobbles of what's paved, with the land's earth beside them,
+/// but for the cells that a castle's courts cover.
 void AddGround(Triangles& triangles, const Terrain& terrain,
                const GroundPaint& paint, const Paved& paved, Color earth,
-               int left, int top, int cells, const Rectangle& built = {});
+               int left, int top, int cells, const Courts* courts = nullptr);
 
 }  // namespace nanommo
 

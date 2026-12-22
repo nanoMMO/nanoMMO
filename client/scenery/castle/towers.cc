@@ -14,14 +14,35 @@ namespace {
 
 constexpr int kSides = 32;
 
-// All round a tower's face at a height.
-void Band(Masonry& masonry, Vector3 middle, float radius, float v,
+// All round a tower's face at a height, but for its doorways.
+void Band(Masonry& masonry, const CastleRing& ring, float radius, float v,
           const std::vector<Vector2>& profile, const Skin& skin) {
   std::vector<Vector2> turned;
   for (const Vector2& point : profile) {
     turned.push_back({radius + point.y, v + point.x});
   }
-  AddLathe(masonry, {middle.x, 0.0f, middle.z}, turned, kSides, true, skin);
+  const auto cut = [&](int side) {
+    const float middle = (static_cast<float>(side) + 0.5f) / kSides;
+    return std::ranges::any_of(
+        ring.openings, [&](const CastleOpening& opening) {
+          const float apart = middle - opening.at;
+          return !opening.window() && opening.sill < v + profile.back().x &&
+                 opening.top > v + profile.front().x &&
+                 std::abs(apart - std::round(apart)) * 2.0f * PI * radius <
+                     opening.width / 2.0f + PI * radius / kSides;
+        });
+  };
+  int from = 0;
+  for (int side = 0; side <= kSides; ++side) {
+    if (side == kSides || cut(side)) {
+      if (side > from) {
+        AddLathe(masonry, {ring.x, 0.0f, ring.z}, turned, side - from, true,
+                 skin, static_cast<float>(from) / kSides,
+                 static_cast<float>(side - from) / kSides);
+      }
+      from = side + 1;
+    }
+  }
 }
 
 const std::vector<Vector2> kString = {
@@ -158,7 +179,9 @@ void AddCone(Works& works, const Quarry& quarry, const Cone& cone,
                        {0.0f, base + 3.0f},
                        {0.8f, base + 1.7f}}},
             quarry.plaster);
+    const int from = works.main.corners();
     AddPane(works.main, frame, window, -0.1f, quarry.glass);
+    works.main.Shine(from, k % 2 == 0 ? 1.0f : 0.2f);
     const auto spot = [&](float u, float v, float in) {
       return frame.At(u, v, -in);
     };
@@ -243,15 +266,15 @@ void AddTower(Works& works, const Quarry& quarry, const castle::Castle& castle,
   };
   shell(ring.outer, foot, cone ? corbels : EavesOf(ring), false);
   // A battered foot.
-  Band(works.main, middle, ring.outer, plan.ground,
+  Band(works.main, ring, ring.outer, plan.ground,
        {{-2.0f, 0.45f}, {0.4f, 0.4f}, {1.8f, 0.0f}}, quarry.stone);
   for (int storey = 1; storey < top; storey += 2) {
-    Band(works.main, middle, ring.outer, FloorOf(castle, storey) - 0.1f,
-         kString, quarry.trim);
+    Band(works.main, ring, ring.outer, FloorOf(castle, storey) - 0.1f, kString,
+         quarry.trim);
   }
   if (cone) {
     shell(upper, corbels + 1.0f, EavesOf(ring), true);
-    Band(works.main, middle, ring.outer, corbels,
+    Band(works.main, ring, ring.outer, corbels,
          {{-0.7f, 0.0f},
           {-0.3f, 0.12f},
           {0.1f, 0.3f * over + 0.1f},
@@ -260,7 +283,7 @@ void AddTower(Works& works, const Quarry& quarry, const castle::Castle& castle,
           {1.06f, over + 0.14f},
           {1.14f, over}},
          quarry.trim);
-    Band(works.main, middle, upper, EavesOf(ring) - 0.45f,
+    Band(works.main, ring, upper, EavesOf(ring) - 0.45f,
          {{-0.4f, 0.0f}, {-0.1f, 0.22f}, {0.4f, 0.3f}, {0.42f, 0.0f}},
          quarry.trim);
   }
@@ -501,8 +524,9 @@ void AddTowerInside(Works& works, const Quarry& quarry,
         // Hollow in the middle, where the feet go.
         const float half = (stair + ring.inner) / 2.0f;
         const float worn = height - 0.025f;
-        Skin tread = quarry.flags;
-        tread.tint = Tinted(tread.tint, 0.92f + 0.14f * Dice(seed, k, storey));
+        Skin tread = quarry.trim;
+        tread.tint =
+            Tinted(quarry.flags.tint, 0.96f + 0.14f * Dice(seed, k, storey));
         Skin riser = quarry.trim;
         riser.tint = Tinted(riser.tint, 0.72f);
         const float before = height - rise / static_cast<float>(steps);

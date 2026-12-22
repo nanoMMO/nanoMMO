@@ -123,7 +123,7 @@ TEST_F(CastleScenery, HasAFloorUnderWalkersFeetWhereTheyWalk) {
   int walked = 0;
   int off = 0;
   for (const int storey : storeys_->storeys()) {
-    for (int k = 0; k < 60; ++k) {
+    for (int k = 0; k < 240; ++k) {
       const float x =
           std::lerp(bounds.x0, bounds.x1, nanommo::Dice(70, k, storey + 2));
       const float z =

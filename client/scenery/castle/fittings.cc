@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -29,24 +30,27 @@ struct Bench {
 void Flame(Works& works, const Quarry& quarry, Vector3 at, float tall,
            float wide) {
   // Its uv goes up from 0 at the wick to 1 at the tip.
+  const std::vector<Vector2> outline = {
+      {0.26f, 0.0f}, {0.5f, 0.2f}, {0.44f, 0.42f}, {0.2f, 0.72f}, {0.0f, 1.0f}};
   for (int k = 0; k < 2; ++k) {
     const float angle = PI / 2.0f * static_cast<float>(k) + 0.4f;
     const Vector3 along{std::cos(angle), 0.0f, std::sin(angle)};
     const Vector3 out{-along.z, 0.0f, along.x};
     for (const float side : {-1.0f, 1.0f}) {
-      const Vector3 normal = Vector3Scale(out, side);
       const auto corner = [&](float u, float v) {
         return Masonry::Corner{{at.x + along.x * u * wide, at.y + v * tall,
                                 at.z + along.z * u * wide},
-                               normal,
+                               Vector3Scale(out, side),
                                {u, v},
                                quarry.flame.tint};
       };
-      works.main.Add(corner(-0.35f, 0.0f), corner(0.35f, 0.0f),
-                     corner(0.5f, 0.35f), corner(-0.5f, 0.35f),
-                     quarry.flame.stuff);
-      works.main.Add(corner(-0.5f, 0.35f), corner(0.5f, 0.35f),
-                     corner(0.0f, 1.0f), quarry.flame.stuff);
+      for (std::size_t row = 0; row + 1 < outline.size(); ++row) {
+        const Vector2 low = outline[row];
+        const Vector2 high = outline[row + 1];
+        works.main.Add(corner(-low.x, low.y), corner(low.x, low.y),
+                       corner(high.x, high.y), corner(-high.x, high.y),
+                       quarry.flame.stuff);
+      }
     }
   }
 }
@@ -80,7 +84,7 @@ void AddTorch(Works& works, const Quarry& quarry, Vector3 at, Vector3 out,
                                 {0.0f, 0.36f}},
            7, false, quarry.iron);
   Flame(works, quarry, off(0.27f, 0.26f), 0.42f, 0.2f);
-  lamps.push_back({.at = off(0.45f, 0.45f), .reach = 8.5f, .power = 1.0f});
+  lamps.push_back({.at = off(0.6f, 0.5f), .reach = 9.5f, .power = 0.85f});
 }
 
 void AddFitting(Works& works, const Quarry& quarry,
@@ -224,8 +228,8 @@ void AddFitting(Works& works, const Quarry& quarry,
               quarry.iron);
       for (const float side : {-0.5f, 0.5f}) {
         lamps.push_back({.at = own.At(side * radius, 0.1f, 0.0f),
-                         .reach = 13.0f,
-                         .power = 0.75f});
+                         .reach = 16.0f,
+                         .power = 0.95f});
       }
       break;
     }
@@ -239,9 +243,11 @@ void AddFitting(Works& works, const Quarry& quarry,
              {0.14f, 2.8f},
              {0.0f, 2.84f}},
             8, quarry.iron);
+      const int from = main.corners();
       lathe(0, 2.86f, 0,
             {{0.12f, 0.0f}, {0.2f, 0.1f}, {0.24f, 0.5f}, {0.05f, 0.52f}}, 6,
             {.stuff = Stuff::kGlass, .tint = {255, 190, 110, 255}}, false);
+      main.Shine(from, 1.6f);
       lathe(0, 3.36f, 0, {{0.32f, 0.0f}, {0.1f, 0.22f}, {0.0f, 0.42f}}, 6,
             quarry.iron, false);
       lamps.push_back(
@@ -415,10 +421,19 @@ void AddFitting(Works& works, const Quarry& quarry,
         box(side * (w - 0.27f), 0.85f, 0, 0.27f, 0.85f, d, quarry.trim);
       }
       box(0, 1.8f, 0.04f, w + 0.08f, 0.14f, d + 0.06f, quarry.trim);
-      AddLoft(main,
-              std::vector<Ring>{{own.At(0, 1.9f, 0), 1.3f * w, 1.2f * d},
-                                {own.At(0, h, -0.3f * d), 0.8f * w, 0.9f * d}},
-              4, quarry.trim);
+      // The hood goes in to the wall as it goes up.
+      const auto hood = [&](float x, float z, float up) {
+        const float in = 1.0f - 0.42f * up;
+        return own.At(x * (w + 0.02f) * in, std::lerp(1.92f, h, up),
+                      z > 0.0f ? std::lerp(d, -0.4f * d, up) : -d);
+      };
+      main.AddFlat(hood(-1, 1, 0), hood(1, 1, 0), hood(1, 1, 1), hood(-1, 1, 1),
+                   own.ahead, quarry.trim);
+      for (const float side : {-1.0f, 1.0f}) {
+        main.AddFlat(hood(side, 1, 0), hood(side, 0, 0), hood(side, 0, 1),
+                     hood(side, 1, 1), Vector3Scale(own.right, side),
+                     quarry.trim);
+      }
       main.AddFlat(own.At(-open, 0.0f, -d + 0.05f),
                    own.At(open, 0.0f, -d + 0.05f),
                    own.At(open, 1.7f, -d + 0.05f),
@@ -439,7 +454,7 @@ void AddFitting(Works& works, const Quarry& quarry,
               0.5f + 0.5f * Dice(seed, k, 13), 0.34f);
       }
       lamps.push_back(
-          {.at = own.At(0, 0.9f, d + 0.7f), .reach = 11.0f, .power = 1.5f});
+          {.at = own.At(0, 1.0f, d + 1.3f), .reach = 12.0f, .power = 1.1f});
       break;
     }
     case castle::Fitting::CARPET: {

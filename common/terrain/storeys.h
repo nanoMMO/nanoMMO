@@ -136,7 +136,7 @@ class Storeys {
   const StoreyPlan& plan() const { return plan_; }
   const Bounds& bounds() const { return bounds_; }
 
-  /// Of the storey's floor there, or none.
+  /// Of the storey's floor there or a centimeter or two away, or none.
   std::optional<float> Height(int storey, float x, float z) const;
 
   /// False under a stair or over a cellar's.
@@ -145,6 +145,9 @@ class Storeys {
   /// The floor nearest in height within a step, where ground is the terrain's.
   std::optional<Footing> Find(int storey, float height, float x, float z,
                               float ground) const;
+
+  /// The highest floor or ground up to a step over the height.
+  Footing Under(float height, float x, float z, float ground) const;
 
   /// Whether a wall is in the way of a walker with their feet at the height.
   bool Blocked(float x, float z, float height) const;

@@ -414,6 +414,14 @@ bool Built(uint32_t seed, const IslandShape& shape, float x, float z) {
   });
 }
 
+bool InAnOpening(const IslandShape& shape, float x, float z) {
+  return std::ranges::any_of(shape.pads, [x, z](const Pad& pad) {
+    const float dx = x - pad.x;
+    const float dz = z - pad.z;
+    return dx * dx + dz * dz < pad.open * pad.open;
+  });
+}
+
 }  // namespace
 
 std::pair<float, float> LakeMiddle(uint32_t seed, const Lake& lake) {
@@ -488,7 +496,8 @@ void Terrain::Plant() {
       if (roll(2) >= chance || height < shape_.trees.lowest ||
           height > shape_.trees.highest ||
           std::sqrt(x * x + z * z) < shape_.clearing ||
-          InFallsWay(shape_, x, z) || Built(seed_, shape_, x, z)) {
+          InFallsWay(shape_, x, z) || Built(seed_, shape_, x, z) ||
+          InAnOpening(shape_, x, z)) {
         continue;
       }
       const TreeSizes& sizes = shape_.trees;
@@ -787,6 +796,25 @@ bool Terrain::Walkable(Position at) const {
   return floor && !storeys()->Blocked(x, z, *floor);
 }
 
+std::optional<Position> Terrain::Standing(Position at) const {
+  if (Walkable(at)) {
+    return at;
+  }
+  at.storey = 0;
+  if (Walkable(at)) {
+    return at;
+  }
+  if (storeys() != nullptr) {
+    for (const int storey : storeys()->storeys()) {
+      at.storey = storey;
+      if (Walkable(at)) {
+        return at;
+      }
+    }
+  }
+  return std::nullopt;
+}
+
 std::optional<int> Terrain::Step(Position from, Coordinate to_x,
                                  Coordinate to_z) const {
   const float x = to_x.metres();
@@ -833,9 +861,15 @@ float Terrain::HeightUnder(float x, float y, float z) const {
   if (storeys() == nullptr || !storeys()->bounds().Has(x, z)) {
     return ground;
   }
-  const std::optional<Storeys::Footing> found =
-      storeys()->Find(0, y, x, z, ground);
-  return found ? found->height : ground;
+  return storeys()->Under(y, x, z, ground).height;
+}
+
+Position Terrain::Under(float x, float y, float z) const {
+  Position under{.x = x, .z = z};
+  if (storeys() != nullptr && storeys()->bounds().Has(x, z)) {
+    under.storey = storeys()->Under(y, x, z, Height(x, z)).storey;
+  }
+  return under;
 }
 
 float Terrain::Top(float x, float z) const {

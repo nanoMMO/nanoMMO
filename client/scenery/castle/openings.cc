@@ -226,7 +226,13 @@ void DressWindow(Works& works, const Quarry& quarry, const WallFrame& frame,
     pane.tint = Stained(pane.tint, seed, 0);
     pane.shift = {7.0f * Dice(seed, 0, 1), 0.0f};
   }
+  const int from = works.main.corners();
   AddPane(works.main, frame, glass, -kDeep, pane);
+  // Some of the rooms are dark at night.
+  const float awake = Dice(seed, 0, 2);
+  works.main.Shine(from, gap.round || great ? 1.15f
+                         : awake < 0.62f    ? 0.65f + 0.8f * awake
+                                            : 0.1f);
   Masonry& tracery = great ? works.main : works.fine;
   AddTracery(tracery, frame, glass, opening.kind, -kDeep, quarry.trim);
   if (slit) {

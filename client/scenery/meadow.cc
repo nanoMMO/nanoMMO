@@ -283,7 +283,7 @@ void Meadow::Wear(const Terrain& terrain, const world::Land& own, int land) {
            [&](Spot& spot, float at_x, float at_z) {
              if (!courts.Grass(at_x, at_z) || courts.Built(at_x, at_z, -0.4f)) {
                spot.cover = 0.0f;
-             } else if (CheckCollisionPointRec({at_x, at_z}, ground)) {
+             } else if (courts.Cover(at_x, at_z)) {
                // Mown.
                spot.tall = 0.0f;
              }

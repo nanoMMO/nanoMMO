@@ -55,6 +55,10 @@ class Castle {
   /// Whether there's a roof over the place, with walls round it.
   bool Indoors(Vector3 at) const;
 
+  /// Adds the torches near the place, and at night the lanterns.
+  void Lights(Vector3 at, float lamplight, float clock,
+              std::vector<PointLight>& lights) const;
+
   const std::vector<CastlePart>& parts() const { return parts_; }
 
  private:

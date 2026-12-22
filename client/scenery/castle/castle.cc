@@ -20,6 +20,8 @@ namespace nanommo {
 
 namespace {
 
+constexpr Vector3 kTorch{1.42f, 0.92f, 0.55f};
+
 // Four sizes of noise that wrap round, each spread from 0 to 1.
 Texture2D Noise() {
   constexpr int kSide = 128;
@@ -93,7 +95,6 @@ Castle::Castle(const castle::Castle& castle, const Terrain& terrain,
   const Vector4 moss = ColorNormalize(GetColor(castle.look().moss()));
   SetShaderValue(shader_, GetShaderLocation(shader_, "mossTint"), &moss,
                  SHADER_UNIFORM_VEC3);
-  constexpr Vector3 kTorch{1.42f, 0.92f, 0.55f};
   SetShaderValue(shader_, GetShaderLocation(shader_, "torchTint"), &kTorch,
                  SHADER_UNIFORM_VEC3);
 
@@ -172,6 +173,31 @@ bool Castle::Indoors(Vector3 at) const {
     return at.x > room.min.x && at.x < room.max.x && at.y > room.min.y &&
            at.y < room.max.y && at.z > room.min.z && at.z < room.max.z;
   });
+}
+
+void Castle::Lights(Vector3 at, float lamplight, float clock,
+                    std::vector<PointLight>& lights) const {
+  constexpr float kShine = 0.8f;
+  const auto add = [&](const Lamp& lamp, float share) {
+    if (Vector3Distance(lamp.at, at) > lamp.reach + 12.0f) {
+      return;
+    }
+    const float shine =
+        kShine * share * lamp.power *
+        (1.0f + 0.08f * std::sin(9.0f * clock + 3.0f * lamp.at.x + lamp.at.z));
+    lights.push_back(
+        {.at = lamp.at,
+         .color = {shine * kTorch.x, shine * kTorch.y, shine * kTorch.z},
+         .reach = lamp.reach});
+  };
+  for (const Lamp& lamp : lamps_) {
+    add(lamp, 1.0f);
+  }
+  if (lamplight > 0.05f) {
+    for (const Lamp& lamp : lanterns_) {
+      add(lamp, lamplight);
+    }
+  }
 }
 
 }  // namespace nanommo

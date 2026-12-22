@@ -16,8 +16,11 @@ class Courts {
  public:
   explicit Courts(const castle::Castle& castle);
 
-  /// Whole cells of the terrain, in meters.
+  /// In meters.
   const Rectangle& ground() const { return ground_; }
+  /// Whether a place is in one of the terrain's cells that the courts cover,
+  /// which are all on the crag's level top.
+  bool Cover(float x, float z) const;
   float height() const { return height_; }
 
   bool Grass(float x, float z) const;
@@ -26,6 +29,7 @@ class Courts {
 
  private:
   Rectangle ground_{};
+  Crag crag_;
   float height_ = 0.0f;
   Rectangle walls_{};
   /// From outside to the gate.

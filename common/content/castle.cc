@@ -76,6 +76,7 @@ class Builder {
     for (int k = 0; k < castle_.towers_size(); ++k) {
       RaiseTower(k);
     }
+    EndAtTowers();
     if (castle_.has_bridge()) {
       Span(castle_.bridge());
     }
@@ -186,6 +187,50 @@ class Builder {
       cover.kind = Cover::Kind::kGableZ;
     }
     plan_.walk.covers.push_back(cover);
+  }
+
+  /// Parapets stop at a tower's wall instead of running on through it.
+  void EndAtTowers() {
+    std::vector<CastleWall> walls;
+    for (const CastleWall& wall : plan_.walls) {
+      if (wall.kind != CastleWall::Kind::kParapet) {
+        walls.push_back(wall);
+        continue;
+      }
+      std::vector<CastleWall> left{wall};
+      for (const CastleRing& ring : plan_.rings) {
+        std::vector<CastleWall> pieces;
+        for (const CastleWall& piece : left) {
+          const float length = piece.length();
+          const float ux = (piece.to.x - piece.from.x) / length;
+          const float uz = (piece.to.z - piece.from.z) / length;
+          const float dx = ring.x - piece.from.x;
+          const float dz = ring.z - piece.from.z;
+          const float along = dx * ux + dz * uz;
+          const float off = dx * uz - dz * ux;
+          const float under = ring.outer * ring.outer - off * off;
+          const float half = std::sqrt(std::max(under, 0.0f)) - 0.05f;
+          if (ring.high < piece.low || half <= 0.0f || along + half <= 0.0f ||
+              along - half >= length) {
+            pieces.push_back(piece);
+            continue;
+          }
+          const auto keep = [&](float from, float to) {
+            if (to - from > 0.3f) {
+              CastleWall kept = piece;
+              kept.from = {piece.from.x + from * ux, piece.from.z + from * uz};
+              kept.to = {piece.from.x + to * ux, piece.from.z + to * uz};
+              pieces.push_back(kept);
+            }
+          };
+          keep(0.0f, along - half);
+          keep(along + half, length);
+        }
+        left = std::move(pieces);
+      }
+      walls.insert(walls.end(), left.begin(), left.end());
+    }
+    plan_.walls = std::move(walls);
   }
 
   void AddParapet(Place from, Place to, float walk, bool battlements) {
@@ -1044,7 +1089,8 @@ std::vector<Pad> PadsOf(const Castle& castle) {
            .z = castle.z() + bridge.z1() + 0.6f * bridge.pad(),
            .radius = bridge.pad(),
            .height = castle.crag().height() + bridge.height(),
-           .fade = 1.6f * bridge.pad()}};
+           .fade = 1.6f * bridge.pad(),
+           .open = bridge.open()}};
 }
 
 absl::Status CheckCastle(const Castle& castle, std::string_view land) {

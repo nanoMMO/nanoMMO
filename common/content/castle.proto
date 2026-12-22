@@ -150,6 +150,8 @@ message Bridge {
   int32 arches = 6;
   // How far the land's end is leveled.
   float pad = 7;
+  // How far from there the trees start, for the castle to show from the land.
+  float open = 8;
 }
 
 // Cut through the walls at x and z, for people going through toward a side.

@@ -118,6 +118,21 @@ void Masonry::Light(int corner, float sky, float torches) {
   light_[2 * corner + 1] = torches;
 }
 
+void Masonry::Warm(int corner, float torches) {
+  const auto k = static_cast<std::size_t>(corner);
+  const auto stuff = static_cast<Stuff>(colors_[4 * k + 3] / 8);
+  if (stuff != Stuff::kGlass && stuff != Stuff::kPane &&
+      stuff != Stuff::kFlame) {
+    light_[2 * k + 1] = std::min(light_[2 * k + 1] + torches, 1.4f);
+  }
+}
+
+void Masonry::Shine(int from, float glow) {
+  for (int corner = from; corner < corners(); ++corner) {
+    Light(corner, 1.0f, glow);
+  }
+}
+
 Mesh Masonry::Upload() const {
   Mesh mesh{};
   mesh.vertexCount = corners();
@@ -242,10 +257,11 @@ std::vector<Vector2> Gap::Outline() const {
 
 Gap Gap::Inside(float by) const {
   Gap inner = *this;
+  const bool flat = spring >= top;
   inner.half -= by;
   inner.sill += by;
   inner.top -= by;
-  if (inner.top < inner.spring) {
+  if (flat || inner.top < inner.spring) {
     inner.spring = inner.top;
   }
   return inner;

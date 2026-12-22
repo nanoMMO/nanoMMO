@@ -224,6 +224,12 @@ CastleModel ModelOf(const castle::Castle& castle, const Storeys& storeys,
                                                     : ring.high + 3.0f,
           ring.z + inner}});
   }
+  for (CastleModel::Part& part : model.parts) {
+    if (!part.inside) {
+      BakeNight(part.works.main, model.lanterns);
+      BakeNight(part.works.fine, model.lanterns);
+    }
+  }
   return model;
 }
 

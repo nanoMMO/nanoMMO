@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <map>
+#include <optional>
 #include <span>
 #include <utility>
 #include <vector>
@@ -91,12 +92,14 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
     const auto [j, i] = square(at.x, at.y);
     AddMark(marks[j, i], terrain, at, way, along, wide, earth, share);
   };
-  const Rectangle courts =
-      own.has_castle() ? Courts(own.castle()).ground() : Rectangle{};
+  std::optional<Courts> courts;
+  if (own.has_castle()) {
+    courts.emplace(own.castle());
+  }
   for (int j = 0; j < across; ++j) {
     for (int i = 0; i < across; ++i) {
       AddGround(grid[j, i], terrain, paint, paved, earth, i * kChunkCells,
-                j * kChunkCells, kChunkCells, courts);
+                j * kChunkCells, kChunkCells, courts ? &*courts : nullptr);
     }
   }
   const world::Wild plain = Filled(world::Wild());

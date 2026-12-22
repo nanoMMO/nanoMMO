@@ -38,6 +38,7 @@ struct Extent {
 Courts::Courts(const castle::Castle& castle) {
   const CastlePlan plan = PlanOf(castle);
   height_ = plan.ground;
+  crag_ = CragOf(castle);
   Extent walls;
   for (const castle::Wing& wing : castle.wings()) {
     const castle::Rect& in = wing.in();
@@ -63,6 +64,10 @@ Courts::Courts(const castle::Castle& castle) {
   constexpr float kWayIn = 9.0f;
   way_in_ = {castle.x() + castle.bridge().x() - kWayIn / 2.0f, walls.z1 - 1.0f,
              kWayIn, 60.0f};
+  if (castle.has_bridge()) {
+    const float end = up(castle.z() + castle.bridge().z0());
+    ground_.height = std::max(ground_.height, end - ground_.y);
+  }
   for (const CastleFitting& fitting : plan.fittings) {
     if (fitting.kind == castle::Fitting::LAWN) {
       lawns_.push_back({fitting.x - fitting.width / 2.0f,
@@ -74,6 +79,23 @@ Courts::Courts(const castle::Castle& castle) {
           {fitting.x, fitting.z, fitting.width / 2.0f + kRoundIt});
     }
   }
+}
+
+bool Courts::Cover(float x, float z) const {
+  if (!Has(ground_, x, z)) {
+    return false;
+  }
+  const auto across = [](float at, float middle, float half) {
+    const float low = Terrain::kCell * std::floor(at / Terrain::kCell);
+    return std::max(std::abs(low - middle),
+                    std::abs(low + Terrain::kCell - middle)) -
+           half;
+  };
+  const float beyond_x =
+      std::max(across(x, crag_.x, crag_.half_x) + crag_.corner, 0.0f);
+  const float beyond_z =
+      std::max(across(z, crag_.z, crag_.half_z) + crag_.corner, 0.0f);
+  return std::hypot(beyond_x, beyond_z) <= crag_.corner;
 }
 
 bool Courts::Grass(float x, float z) const {
@@ -114,6 +136,9 @@ void AddCourts(Works& works, const Quarry& quarry, const Courts& courts,
     for (int i = 0; i < columns; ++i) {
       const float x = ground.x + kCell * static_cast<float>(i);
       const float z = ground.y + kCell * static_cast<float>(j);
+      if (!courts.Cover(x + kCell / 2.0f, z + kCell / 2.0f)) {
+        continue;
+      }
       constexpr float kUnder = 0.3f;
       if (courts.Built(x, z, kUnder) && courts.Built(x + kCell, z, kUnder) &&
           courts.Built(x, z + kCell, kUnder) &&

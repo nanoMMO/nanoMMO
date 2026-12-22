@@ -256,7 +256,9 @@ void AddRoof(Works& works, const Quarry& quarry, const castle::Castle& castle,
               quarry.plaster);
       Skin pane = quarry.glass;
       pane.tint = Tinted(pane.tint, 0.7f + 0.5f * Dice(seed, k, 71));
+      const int from = works.main.corners();
       AddPane(works.main, frame, window, -0.12f, pane);
+      works.main.Shine(from, Dice(seed, k, 72) < 0.6f ? 1.0f : 0.1f);
       for (const float edge : {-kWide, 0.0f, kWide}) {
         AddBox(works.fine, frame.At(edge, base + kTall / 2.0f, 0.03f),
                {edge == 0.0f ? 0.04f : 0.1f, kTall / 2.0f, 0.1f},
@@ -346,8 +348,8 @@ void AddWing(Works& works, const Quarry& quarry, const castle::Castle& castle,
                     .v0 = foot,
                     .v1 = eaves,
                     .gaps = gaps,
-                    .step_u = 5.0f,
-                    .step_v = 6.0f};
+                    .step_u = 2.6f,
+                    .step_v = 2.6f};
     const float middle = (u0 + u1) / 2.0f;
     const float peak = eaves + wing.rise() + 0.55f;
     if (gable) {
@@ -461,9 +463,7 @@ void AddRafters(Masonry& masonry, const Quarry& quarry,
   Skin boards = quarry.wood;
   boards.tint = Tinted(boards.tint, 0.72f);
   const int bays = std::max(2, static_cast<int>(length / 5.0f));
-  constexpr int kRows = 5;
-  // From over the wall, whose top is the lowest row.
-  const float eaves_y = ridge - wing.rise();
+  constexpr int kRows = 4;
   for (const float side : {-1.0f, 1.0f}) {
     for (int i = 0; i < 2 * bays; ++i) {
       for (int j = 0; j < kRows; ++j) {
@@ -471,13 +471,21 @@ void AddRafters(Masonry& masonry, const Quarry& quarry,
           const float up = static_cast<float>(j + dj) / kRows;
           return at(length * static_cast<float>(i + di) /
                         static_cast<float>(2 * bays),
-                    side * outer * (1.0f - up), std::lerp(eaves_y, ridge, up));
+                    side * half * (1.0f - up), std::lerp(wall_y, ridge, up));
         };
         masonry.AddFlat(place(0, 0), place(1, 0), place(1, 1), place(0, 1),
                         Vector3Add(Vector3Scale(across, -side), {0, -1, 0}),
                         boards);
       }
     }
+  }
+  for (const float side : {-1.0f, 1.0f}) {
+    // Boarded up from the wall's top to the roof.
+    masonry.AddFlat(at(0.0f, side * half, eaves - 0.05f),
+                    at(length, side * half, eaves - 0.05f),
+                    at(length, side * half, wall_y + 0.05f),
+                    at(0.0f, side * half, wall_y + 0.05f),
+                    Vector3Scale(across, -side), quarry.wood);
   }
   const float rise = ridge - wall_y;
   const bool great = wing.hall() > 0.0f && half > 6.0f;
@@ -801,11 +809,13 @@ void AddBridge(Works& works, const Quarry& quarry, const castle::Castle& castle,
                                     {0.0f, 2.06f}},
                8, true, quarry.iron);
       const Vector3 light{post.x, post.y + 2.32f, post.z};
+      const int glazed = works.main.corners();
       AddLathe(works.main, {light.x, light.y - 0.28f, light.z},
                std::vector<Vector2>{
                    {0.12f, 0.0f}, {0.2f, 0.1f}, {0.24f, 0.5f}, {0.05f, 0.52f}},
                6, false,
                {.stuff = Stuff::kGlass, .tint = {255, 190, 110, 255}});
+      works.main.Shine(glazed, 1.6f);
       AddLathe(
           works.main, {light.x, light.y + 0.22f, light.z},
           std::vector<Vector2>{{0.32f, 0.0f}, {0.1f, 0.22f}, {0.0f, 0.42f}}, 6,

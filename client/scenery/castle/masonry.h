@@ -10,7 +10,7 @@
 
 namespace nanommo {
 
-/// What masonry.frag makes a face look like, by its color's alpha.
+/// What masonry.glsl makes a face look like, by its color's alpha.
 enum class Stuff {
   kAshlar,
   kFlags,
@@ -68,6 +68,10 @@ class Masonry {
   Vector3 NormalAt(int corner) const;
   /// The share of the sky's light, where 1 is the open air, and torchlight.
   void Light(int corner, float sky, float torches);
+  /// More torchlight than it has, but for panes and flames.
+  void Warm(int corner, float torches);
+  /// How bright the panes from that corner on are at night, or a lantern's.
+  void Shine(int from, float glow);
 
   Mesh Upload() const;
 

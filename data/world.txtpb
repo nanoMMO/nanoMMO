@@ -1237,10 +1237,10 @@ lands {
     beach_top: 1.5
   }
   trees {
-    tall: 0.16
-    giants: 0.02
-    size { smallest: 1.15 spread: 0.7 }
-    tall_size { smallest: 2.1 spread: 0.8 }
+    tall: 0.08
+    giants: 0.006
+    size { smallest: 1 spread: 0.6 }
+    tall_size { smallest: 1.8 spread: 0.6 }
     giant_size { smallest: 3.5 spread: 2.5 }
     lowest: 1.2
     highest: 20
@@ -1263,7 +1263,9 @@ lands {
       ragged: 5 cliff: 13
       lake: 24 bed: -6 shore: 16
     }
-    bridge { x: 0 z0: 53 z1: 108 width: 6.4 height: -5 arches: 5 pad: 8 }
+    bridge {
+      x: 0 z0: 53 z1: 108 width: 6.4 height: -5 arches: 5 pad: 8 open: 56
+    }
 
     wings {
       name: "gatehouse"
@@ -1667,7 +1669,7 @@ lands {
     fittings { kind: GLOBE x: -52 z: -32 storey: 7 width: 2.6 height: 3 }
 
     look {
-      stone: 0xA39C8EFF warm: 0xB3A386FF cool: 0x858A8EFF
+      stone: 0xA8A295FF warm: 0xB3A68CFF cool: 0x858A8EFF
       mortar: 0x7A7468FF trim: 0xBDB5A3FF
       slate: 0x47505EFF wood: 0x553C2AFF plaster: 0xB5A88EFF
       flags: 0x938D80FF moss: 0x5E6E3AFF ivy: 0x3F6B33FF
@@ -2423,8 +2425,8 @@ biomes {
   }
   night {
     horizon: [0.07, 0.09, 0.18]
-    fog_near: 60
-    fog_far: 300
+    fog_near: 110
+    fog_far: 460
     sunlight: [0.27, 0.32, 0.48]
     ambient: [0.12, 0.14, 0.24]
     zenith: [0.012, 0.018, 0.055]

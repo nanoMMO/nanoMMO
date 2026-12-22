@@ -236,6 +236,8 @@ struct Pad {
   float radius = 0.0f;
   float height = 0.0f;
   float fade = 0.0f;
+  /// How far from it the trees start.
+  float open = 0.0f;
 };
 
 /// What makes a land's island its own, in meters. ShapeOf() fills it in.
@@ -323,14 +325,19 @@ class Terrain {
 
   bool Walkable(Position at) const;
 
+  /// The place, or the same x and z on the ground or on the lowest floor that
+  /// can be walked on, or none.
+  std::optional<Position> Standing(Position at) const;
+
   /// The storey a step from one place to another ends on, or none if it can't.
   std::optional<int> Step(Position from, Coordinate x, Coordinate z) const;
 
   /// For places within reach by x and z, whether no floor or wall is between.
   bool Meets(Position a, Position b) const;
 
-  /// Of the floor at the feet, for what's drawn at a height.
+  /// Of the floor or the ground that something at a height is over.
   float HeightUnder(float x, float y, float z) const;
+  Position Under(float x, float y, float z) const;
 
   /// Of the ground or the highest roof over it, for the rain.
   float Top(float x, float z) const;

@@ -15,7 +15,6 @@ namespace nanommo {
 namespace {
 
 constexpr float kThick = 0.4f;
-constexpr float kDado = 1.15f;
 constexpr float kTile = 2.0f;
 
 struct Inner {
@@ -240,7 +239,10 @@ void AddRooms(Works& works, const Quarry& quarry, const castle::Castle& castle,
                  .z0 = castle.z() + wing.in().z0() + wing.wall(),
                  .x1 = castle.x() + wing.in().x1() - wing.wall(),
                  .z1 = castle.z() + wing.in().z1() - wing.wall()};
-  const bool plain = hall || storey <= 0 || wing.floors() < 3;
+  const bool plain = !hall && (storey <= 0 || wing.floors() < 3);
+  // In meters, how far up the oak goes.
+  const float panels = hall ? 2.7f : 1.15f;
+  const Skin& over = plain || hall ? quarry.stone : quarry.plaster;
   Masonry& main = works.main;
   const auto face = [&](const CastleWall& wall, bool left, float u0, float u1,
                         uint32_t seed) {
@@ -272,7 +274,7 @@ void AddRooms(Works& works, const Quarry& quarry, const castle::Castle& castle,
       }
       shape.gaps.push_back(gap);
     }
-    Skin skin = plain ? quarry.stone : quarry.plaster;
+    Skin skin = over;
     skin.shift = {11.0f * static_cast<float>(seed % 97), 0.0f};
     skin.foot = 0.62f;
     skin.head = 0.7f;
@@ -282,28 +284,28 @@ void AddRooms(Works& works, const Quarry& quarry, const castle::Castle& castle,
     }
     // Plaster over a dado of oak.
     FaceShape dado = shape;
-    dado.v1 = low + kDado;
+    dado.v1 = low + panels;
     Skin oak = quarry.wood;
     oak.tint = Tinted(oak.tint, 0.85f);
     AddFace(main, frame, dado, oak);
-    shape.v0 = low + kDado;
+    shape.v0 = low + panels;
     AddFace(main, frame, shape, skin);
-    for (const Vector2& run : Runs(u0, u1, low + kDado, shape.gaps)) {
+    for (const Vector2& run : Runs(u0, u1, low + panels, shape.gaps)) {
       AddMould(
           main, frame,
-          std::vector<Vector2>{{run.x, low + kDado}, {run.y, low + kDado}},
+          std::vector<Vector2>{{run.x, low + panels}, {run.y, low + panels}},
           false,
           std::vector<Vector2>{
               {-0.05f, 0.0f}, {-0.04f, 0.05f}, {0.03f, 0.07f}, {0.05f, 0.0f}},
           quarry.wood);
-      const int panels = std::max(1, static_cast<int>((run.y - run.x) / 0.9f));
-      for (int k = 0; k <= panels; ++k) {
+      const int stiles = std::max(1, static_cast<int>((run.y - run.x) / 0.9f));
+      for (int k = 0; k <= stiles; ++k) {
         const float u =
             std::lerp(run.x + 0.06f, run.y - 0.06f,
-                      static_cast<float>(k) / static_cast<float>(panels));
-        const Vector3 at = frame.At(u, low + kDado / 2.0f, 0.01f);
+                      static_cast<float>(k) / static_cast<float>(stiles));
+        const Vector3 at = frame.At(u, low + panels / 2.0f, 0.01f);
         const Vector3 out = frame.Out(u);
-        AddBox(main, at, {0.05f, kDado / 2.0f - 0.03f, 0.02f},
+        AddBox(main, at, {0.05f, panels / 2.0f - 0.03f, 0.02f},
                std::atan2(out.x, out.z), quarry.wood);
       }
     }
@@ -397,7 +399,7 @@ void AddRooms(Works& works, const Quarry& quarry, const castle::Castle& castle,
                       .v0 = high,
                       .v1 = high,
                       .crest = {{end, high + shoulder},
-                                {length / 2.0f, high + wing.rise() - 0.3f},
+                                {length / 2.0f, high + wing.rise() - 0.1f},
                                 {length - end, high + shoulder}},
                       .step_u = kTile,
                       .step_v = kTile};
@@ -406,8 +408,7 @@ void AddRooms(Works& works, const Quarry& quarry, const castle::Castle& castle,
           gable.gaps.push_back(GapOf(opening).Inside(-0.3f));
         }
       }
-      Skin skin = plain ? quarry.stone : quarry.plaster;
-      AddFace(main, FaceOf(wall, false), gable, skin);
+      AddFace(main, FaceOf(wall, false), gable, over);
     }
   } else {
     // Beams across the shorter way.
@@ -451,6 +452,22 @@ void AddRooms(Works& works, const Quarry& quarry, const castle::Castle& castle,
   }
 }
 
+void BakeNight(Masonry& masonry, const std::vector<Lamp>& lamps) {
+  for (const Lamp& lamp : lamps) {
+    for (int k = 0; k < masonry.corners(); ++k) {
+      const Vector3 way = Vector3Subtract(lamp.at, masonry.At(k));
+      const float far = Vector3Length(way);
+      if (far < lamp.reach) {
+        const float fall = 1.0f - far / lamp.reach;
+        const float turned =
+            Vector3DotProduct(masonry.NormalAt(k), way) / std::max(far, 0.01f);
+        masonry.Warm(k, lamp.power * fall * fall *
+                            (0.15f + 0.85f * std::max(turned, 0.0f)));
+      }
+    }
+  }
+}
+
 std::vector<Daylight> DaylightOf(const CastleRing& ring) {
   std::vector<Daylight> daylight;
   for (const CastleOpening& opening : ring.openings) {
@@ -478,7 +495,7 @@ void Bake(Masonry& masonry, const std::vector<Lamp>& lamps,
       walls.push_back(&wall);
     }
   }
-  constexpr float kDusk = 0.13f;
+  constexpr float kDusk = 0.17f;
   constexpr float kMostSky = 0.9f;
   constexpr float kFar = 24.0f;
   for (int k = 0; k < masonry.corners(); ++k) {
@@ -512,10 +529,13 @@ void Bake(Masonry& masonry, const std::vector<Lamp>& lamps,
       if (leaves <= -0.1f || lands <= 0.0f || Walled(walls, window.at, at)) {
         continue;
       }
-      sky += window.area * (0.12f + leaves) * lands /
+      // More than its true share, as eyes get used to a dim room.
+      constexpr float kUsedTo = 3.2f;
+      sky += kUsedTo * window.area * (0.12f + leaves) * lands /
              (PI * (far * far + window.area));
     }
-    masonry.Light(k, std::min(sky, kMostSky), std::min(torches, 1.6f));
+    masonry.Light(k, std::min(sky, kMostSky),
+                  1.15f * torches / (0.55f + torches));
   }
 }
 

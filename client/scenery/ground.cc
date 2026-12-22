@@ -104,7 +104,7 @@ Color PatchyGroundColor(const Terrain& terrain, const Look& look, Vector3 at,
 
 void AddGround(Triangles& triangles, const Terrain& terrain,
                const GroundPaint& paint, const Paved& paved, Color earth,
-               int left, int top, int cells, const Rectangle& built) {
+               int left, int top, int cells, const Courts* courts) {
   const float half_size = terrain.half_size();
   const int last = terrain.cells();
   const auto corner = [&](int i, int j) {
@@ -133,9 +133,9 @@ void AddGround(Triangles& triangles, const Terrain& terrain,
   };
   for (int j = top; j < std::min(top + cells, last); ++j) {
     for (int i = left; i < std::min(left + cells, last); ++i) {
-      if (CheckCollisionPointRec({(i + 0.5f) * Terrain::kCell - half_size,
-                                  (j + 0.5f) * Terrain::kCell - half_size},
-                                 built)) {
+      if (courts != nullptr &&
+          courts->Cover((i + 0.5f) * Terrain::kCell - half_size,
+                        (j + 0.5f) * Terrain::kCell - half_size)) {
         continue;
       }
       face({{{i, j}, {i + 1, j + 1}, {i + 1, j}}},

@@ -282,8 +282,26 @@ std::optional<float> Storeys::Height(int storey, float x, float z) const {
   if (storey == 0 || storey < kLowest || storey >= kLowest + kMost) {
     return std::nullopt;
   }
-  const float height = At(x, z)[storey - kLowest];
-  return std::isnan(height) ? std::nullopt : std::optional<float>(height);
+  // A place that came over the wire can be a centimeter past the floor's edge.
+  constexpr float kPast = 0.02f;
+  constexpr std::array<std::array<float, 2>, 9> kAround = {{
+      {0.0f, 0.0f},
+      {kPast, 0.0f},
+      {-kPast, 0.0f},
+      {0.0f, kPast},
+      {0.0f, -kPast},
+      {kPast, kPast},
+      {-kPast, kPast},
+      {kPast, -kPast},
+      {-kPast, -kPast},
+  }};
+  for (const auto& [dx, dz] : kAround) {
+    const float height = At(x + dx, z + dz)[storey - kLowest];
+    if (!std::isnan(height)) {
+      return height;
+    }
+  }
+  return std::nullopt;
 }
 
 bool Storeys::GroundOpen(float x, float z) const {
@@ -310,6 +328,21 @@ std::optional<Storeys::Footing> Storeys::Find(int storey, float height, float x,
     }
   }
   return found;
+}
+
+Storeys::Footing Storeys::Under(float height, float x, float z,
+                                float ground) const {
+  const Heights heights = At(x, z);
+  Footing under{.storey = 0, .height = ground};
+  bool open = !std::isnan(heights[-kLowest]) && ground <= height + kStep;
+  for (int k = 0; k < kMost; ++k) {
+    if (k != -kLowest && !std::isnan(heights[k]) &&
+        heights[k] <= height + kStep && (!open || heights[k] > under.height)) {
+      open = true;
+      under = {.storey = k + kLowest, .height = heights[k]};
+    }
+  }
+  return under;
 }
 
 bool Storeys::Through(float x, float z, float height, float room) const {
