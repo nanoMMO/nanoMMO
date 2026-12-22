@@ -25,11 +25,16 @@ Gui::Gui() {
   rlImGuiSetup(true);
   ShareIcons();
   ImGui::GetIO().IniFilename = nullptr;
+  ImGui::GetIO().BackendFlags |= GuiRenderer::kBackendFlags;
+  renderer_.emplace();
   ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
   ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
 }
 
-Gui::~Gui() { rlImGuiShutdown(); }
+Gui::~Gui() {
+  renderer_.reset();
+  rlImGuiShutdown();
+}
 
 void Gui::Begin(float player_scale, UiLook look) {
   // In points, as ImGui lays out, which halves a Retina screen's pixels.
@@ -66,10 +71,9 @@ void Gui::Touch(const Fingers& fingers) {
 }
 
 void Gui::End(bool shown) {
+  ImGui::Render();
   if (shown) {
-    rlImGuiEnd();
-  } else {
-    ImGui::Render();
+    renderer_->Draw(*ImGui::GetDrawData());
   }
 }
 

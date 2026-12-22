@@ -1,12 +1,14 @@
 #include "client/ui/bag_window.h"
 
 #include <algorithm>
+#include <array>
 #include <cfloat>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -18,7 +20,11 @@
 #include "client/figures/item_previews.h"
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
+#include "client/platform/device.h"
 #include "client/ui/icon.h"
+#include "client/ui/looks/carve.h"
+#include "client/ui/looks/look.h"
+#include "client/ui/looks/pages.h"
 #include "client/ui/safe_area.h"
 #include "client/ui/theme.h"
 #include "common/protocol/places.h"
@@ -31,6 +37,18 @@ namespace {
 constexpr char kPayload[] = "ITEM";
 // In points, at a scale of one.
 constexpr float kBagSlot = 52.0f;
+// In points over the screen's foot, clear of the corner's buttons, and of the
+// woodcut's hotbar, which is wider.
+constexpr float kOverButtons = 84.0f;
+constexpr float kOverCut = 184.0f;
+
+// Down the first column, and then the second.
+constexpr std::size_t kWornRows = 5;
+constexpr std::array<items::Slot, 9> kWornSlots = {
+    items::SLOT_HEAD,     items::SLOT_BACK, items::SLOT_BODY,
+    items::SLOT_LEGS,     items::SLOT_FEET, items::SLOT_MAIN_HAND,
+    items::SLOT_OFF_HAND, items::SLOT_PET,  items::SLOT_MOUNT};
+
 constexpr float kPictureMargin = 5.0f;
 constexpr int kColumns = 6;
 constexpr float kHoverPreview = 96.0f;
@@ -79,6 +97,10 @@ const items::Item* Find(const ItemTable& items, uint32_t id) {
   return found != items.by_id.end() ? &found->second : nullptr;
 }
 
+std::string GoldLine(const protocol::Inventory& bag) {
+  return absl::Substitute(TrN("$0 gold", "$0 gold", bag.gold()), bag.gold());
+}
+
 const char* StatName(items::Stat stat) {
   switch (stat) {
     case items::STAT_DAMAGE:
@@ -122,8 +144,44 @@ uint32_t SlotIcon(items::Slot slot) {
   }
 }
 
+std::string_view SlotDrawing(items::Slot slot) {
+  switch (slot) {
+    case items::SLOT_MAIN_HAND:
+      return "sword";
+    case items::SLOT_OFF_HAND:
+      return "buckler";
+    case items::SLOT_HEAD:
+      return "cap";
+    case items::SLOT_BODY:
+      return "tunic";
+    case items::SLOT_LEGS:
+      return "trousers";
+    case items::SLOT_FEET:
+      return "boots";
+    case items::SLOT_BACK:
+      return "cloak";
+    case items::SLOT_MOUNT:
+      return "horse";
+    default:
+      return "";
+  }
+}
+
+void DrawEmptyWorn(ImDrawList* draw, ImVec2 min, ImVec2 max, items::Slot slot) {
+  if (const std::string_view drawing = SlotDrawing(slot);
+      looks::Woodcut() && !drawing.empty()) {
+    looks::DrawWanting(draw, min, max, drawing);
+    return;
+  }
+  DrawSlotIcon(draw, min, max, Icon(SlotIcon(slot)).c_str(), colors::kMuted,
+               0.3f);
+}
+
 void DrawPreview(ImDrawList* draw, ImVec2 min, ImVec2 max, Texture2D preview,
                  float alpha = 1.0f) {
+  if (looks::Woodcut()) {
+    return looks::DrawItem(draw, min, max, preview, alpha);
+  }
   const float margin = Ui(kPictureMargin);
   min = {min.x + margin, min.y + margin};
   max = {max.x - margin, max.y - margin};
@@ -142,6 +200,28 @@ void ItemTooltip(uint32_t item, std::vector<std::string> lines,
   CentredTooltip(title, lines,
                  preview ? static_cast<ImTextureID>(preview->id) : 0,
                  Ui(kHoverPreview));
+}
+
+void DrawItemPlace(ImDrawList* draw, ImVec2 min, ImVec2 max, ImU32 edge,
+                   bool empty) {
+  if (looks::Woodcut()) {
+    looks::DrawPlace(draw, min, max, edge, empty);
+  } else {
+    DrawSlot(draw, min, max, edge);
+  }
+}
+
+void DrawItemCount(ImDrawList* draw, ImVec2 max, uint32_t count) {
+  if (looks::Woodcut()) {
+    return looks::DrawCount(draw, max, count);
+  }
+  const std::string text = absl::StrCat(count);
+  ImFont* bold = GetFonts().bold;
+  const float size = Ui(14.0f);
+  const ImVec2 extent = bold->CalcTextSizeA(size, FLT_MAX, 0.0f, text.c_str());
+  DrawShadowedText(draw, bold, size,
+                   {max.x - extent.x - Ui(4.0f), max.y - extent.y - Ui(2.0f)},
+                   colors::kPaper, text.c_str());
 }
 
 protocol::ItemAction MoveTo(const protocol::Place& from,
@@ -303,8 +383,8 @@ std::optional<protocol::ItemAction> ItemSlot(
     edge = colors::kGold;
   }
 
-  DrawSlot(ImGui::GetWindowDrawList(), min, max, edge);
   ImDrawList* draw = ImGui::GetWindowDrawList();
+  DrawItemPlace(draw, min, max, edge, stack == nullptr && place.has_bag());
   // Round the held item, which covers the slot under it.
   if (held && !source && edge != 0) {
     const float out = Ui(3.0f);
@@ -323,15 +403,7 @@ std::optional<protocol::ItemAction> ItemSlot(
       DrawPreview(draw, min, max, *preview, alpha);
     }
     if (stack->count() > 1 && !source) {
-      const std::string count = absl::StrCat(stack->count());
-      ImFont* bold = GetFonts().bold;
-      const float count_size = Ui(14.0f);
-      const ImVec2 extent =
-          bold->CalcTextSizeA(count_size, FLT_MAX, 0.0f, count.c_str());
-      DrawShadowedText(
-          draw, bold, count_size,
-          {max.x - extent.x - Ui(4.0f), max.y - extent.y - Ui(2.0f)},
-          colors::kPaper, count.c_str());
+      DrawItemCount(draw, max, stack->count());
     }
     if (source) {
       DrawDragged(icon.c_str(), tint, size, held->grab);
@@ -343,8 +415,7 @@ std::optional<protocol::ItemAction> ItemSlot(
       }
     }
   } else if (place.has_worn()) {
-    DrawSlotIcon(draw, min, max, Icon(SlotIcon(place.worn())).c_str(),
-                 colors::kMuted, 0.3f);
+    DrawEmptyWorn(draw, min, max, place.worn());
   }
 
   if (stack != nullptr && !locked && hovered &&
@@ -403,7 +474,7 @@ bool StackSlot(const ItemTable& items, const items::Stack* stack, float size,
   const ImVec2 min = ImGui::GetItemRectMin();
   const ImVec2 max = ImGui::GetItemRectMax();
   ImDrawList* draw = ImGui::GetWindowDrawList();
-  DrawSlot(draw, min, max, edge);
+  DrawItemPlace(draw, min, max, edge, stack == nullptr);
   if (stack == nullptr) {
     return false;
   }
@@ -419,14 +490,7 @@ bool StackSlot(const ItemTable& items, const items::Stack* stack, float size,
     DrawPreview(draw, min, max, *preview);
   }
   if (stack->count() > 1) {
-    const std::string count = absl::StrCat(stack->count());
-    ImFont* bold = GetFonts().bold;
-    const float count_size = Ui(14.0f);
-    const ImVec2 extent =
-        bold->CalcTextSizeA(count_size, FLT_MAX, 0.0f, count.c_str());
-    DrawShadowedText(draw, bold, count_size,
-                     {max.x - extent.x - Ui(4.0f), max.y - extent.y - Ui(2.0f)},
-                     colors::kPaper, count.c_str());
+    DrawItemCount(draw, max, stack->count());
   }
   if (ImGui::IsItemHovered()) {
     ItemTooltip(stack->item(), ItemLines(items, *stack));
@@ -462,13 +526,24 @@ std::optional<protocol::ItemAction> BagWindow::Build(
     return action;
   }
   const ImVec2 display = ImGui::GetIO().DisplaySize;
-  ImGui::SetNextWindowPos(
-      {display.x - ScreenSafeArea().right - Ui(18.0f), display.y * 0.55f},
-      ImGuiCond_FirstUseEver, {1.0f, 0.5f});
+  const bool cut = looks::Woodcut();
+  if (TouchScreen()) {
+    ImGui::SetNextWindowPos(
+        {display.x - ScreenSafeArea().right - Ui(18.0f), display.y * 0.55f},
+        ImGuiCond_FirstUseEver, {1.0f, 0.5f});
+  } else {
+    ImGui::SetNextWindowPos({display.x - Ui(cut ? 26.0f : 18.0f),
+                             display.y - Ui(cut ? kOverCut : kOverButtons)},
+                            ImGuiCond_FirstUseEver, {1.0f, 1.0f});
+  }
   if (BeginPanel("Bag", &visible_,
                  ImGuiWindowFlags_AlwaysAutoResize |
                      ImGuiWindowFlags_NoSavedSettings)) {
     const float slot = Ui(kBagSlot);
+    if (cut) {
+      action = BuildWorn(bag, slot);
+    }
+    ImGui::BeginGroup();
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, Ui(ImVec2{5.0f, 5.0f}));
     for (uint32_t index = 0; index < kBagSlots; ++index) {
       if (index % kColumns != 0) {
@@ -481,12 +556,43 @@ std::optional<protocol::ItemAction> BagWindow::Build(
       }
     }
     ImGui::PopStyleVar();
-    ImGui::TextColored(
-        ImGui::ColorConvertU32ToFloat4(colors::kGold), ICON_FA_COINS " %s",
-        absl::Substitute(TrN("$0 gold", "$0 gold", bag.gold()), bag.gold())
-            .c_str());
+    ImGui::EndGroup();
+    if (!cut) {
+      ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(colors::kGold),
+                         ICON_FA_COINS " %s", GoldLine(bag).c_str());
+    }
   }
   EndPanel();
+  return action;
+}
+
+std::optional<protocol::ItemAction> BagWindow::BuildWorn(
+    const protocol::Inventory& bag, float slot) {
+  std::optional<protocol::ItemAction> action;
+  const float gap = Ui(5.0f);
+  const ImVec2 origin = ImGui::GetCursorScreenPos();
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  for (std::size_t i = 0; i < kWornSlots.size(); ++i) {
+    const auto column = static_cast<float>(i / kWornRows);
+    const auto row = static_cast<float>(i % kWornRows);
+    ImGui::SetCursorScreenPos(
+        {origin.x + column * (slot + gap), origin.y + row * (slot + gap)});
+    if (std::optional<protocol::ItemAction> done =
+            ItemSlot(items_, bag, Worn(kWornSlots[i]), slot, false, &link_)) {
+      action = std::move(done);
+    }
+  }
+  const float wide = 2.0f * slot + gap;
+  const float foot = origin.y + static_cast<float>(kWornRows) * (slot + gap);
+  ImGui::SetCursorScreenPos({origin.x, foot});
+  ImGui::Dummy({wide, slot});
+  looks::DrawGold(draw, {origin.x, foot}, wide, slot, bag.gold());
+  if (ImGui::IsItemHovered()) {
+    ImGui::SetTooltip("%s", GoldLine(bag).c_str());
+  }
+  looks::Plumb(draw, {origin.x + wide + Ui(10.0f), origin.y},
+               foot + slot - origin.y);
+  ImGui::SetCursorScreenPos({origin.x + wide + Ui(20.0f), origin.y});
   return action;
 }
 

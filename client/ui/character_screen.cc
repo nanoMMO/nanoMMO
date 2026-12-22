@@ -13,6 +13,8 @@
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/ui/bag_window.h"
+#include "client/ui/looks/look.h"
+#include "client/ui/looks/press.h"
 #include "client/ui/theme.h"
 #include "common/protocol/places.h"
 
@@ -88,8 +90,13 @@ std::optional<protocol::ItemAction> CharacterScreen::Build(
     const ImVec2 stage_min{origin.x + slot + gap, origin.y};
     const ImVec2 stage_max{stage_min.x + stage.x, stage_min.y + stage.y};
     // OpenGL keeps the rows bottom up, and the UVs turn the picture over.
-    draw->AddImage(static_cast<ImTextureID>(preview_.texture().id), stage_min,
-                   stage_max, {0.0f, 1.0f}, {1.0f, 0.0f});
+    const ImTextureID picture =
+        looks::Woodcut()
+            ? looks::Printed(preview_.texture(),
+                             {.tint = 1.0f, .line = 0.007f, .gap = 0.026f},
+                             true)
+            : static_cast<ImTextureID>(preview_.texture().id);
+    draw->AddImage(picture, stage_min, stage_max, {0.0f, 1.0f}, {1.0f, 0.0f});
 
     const auto slots = [&](auto column, float x) {
       for (std::size_t i = 0; i < column.size(); ++i) {

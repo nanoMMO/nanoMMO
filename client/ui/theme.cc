@@ -414,6 +414,54 @@ void DragByTitle(bool closes) {
   ImGui::SetCursorPos(saved);
 }
 
+// In points between a window and the screen's edge. A sheet's title stands out
+// over its corner.
+float ScreenEdge() { return Ui(looks::Woodcut() ? 20.0f : 8.0f); }
+
+// A window no larger than the screen.
+void KeepSmall() {
+  const ImVec2 screen = ImGui::GetIO().DisplaySize;
+  const float edge = ScreenEdge();
+  const ImVec2 most{std::max(screen.x - 2.0f * edge, 1.0f),
+                    std::max(screen.y - 2.0f * edge, 1.0f)};
+  ImGuiNextWindowData& next = ImGui::GetCurrentContext()->NextWindowData;
+  if ((next.HasFlags & ImGuiNextWindowDataFlags_HasSizeConstraint) == 0) {
+    ImGui::SetNextWindowSizeConstraints({0.0f, 0.0f}, most);
+    return;
+  }
+  ImRect& sizes = next.SizeConstraintRect;
+  sizes.Min = {std::min(sizes.Min.x, most.x), std::min(sizes.Min.y, most.y)};
+  sizes.Max = {std::min(sizes.Max.x, most.x), std::min(sizes.Max.y, most.y)};
+}
+
+// Back onto the screen once it opens, or once the screen or the interface has
+// another size. It can still be dragged partly off.
+void KeepInside() {
+  ImGuiWindow* window = ImGui::GetCurrentWindow();
+  const ImVec2 screen = ImGui::GetIO().DisplaySize;
+  const float now = screen.x * 7.0f + screen.y * 3.0f + scale * 1000.0f;
+  float* seen = window->StateStorage.GetFloatRef(ImGui::GetID("##seen"));
+  int* left = window->StateStorage.GetIntRef(ImGui::GetID("##settling"));
+  if (window->Appearing || *seen != now) {
+    *seen = now;
+    // It takes a frame or two to fit itself to what's in it.
+    *left = 4;
+  }
+  if (*left == 0) {
+    return;
+  }
+  --*left;
+  const float edge = ScreenEdge();
+  const auto kept = [edge](float at, float size, float screen) {
+    return std::max(std::min(at, screen - size - edge), edge);
+  };
+  const ImVec2 at{kept(window->Pos.x, window->Size.x, screen.x),
+                  kept(window->Pos.y, window->Size.y, screen.y)};
+  if (at.x != window->Pos.x || at.y != window->Pos.y) {
+    ImGui::SetWindowPos(at);
+  }
+}
+
 }  // namespace
 
 float CloseSize() { return Ui(20.0f); }
@@ -421,12 +469,16 @@ float CloseSize() { return Ui(20.0f); }
 bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
                 float alpha) {
   const bool movable = (flags & ImGuiWindowFlags_NoMove) == 0;
+  KeepSmall();
   const bool shown = ImGui::Begin(
       name, nullptr,
       flags | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoBackground |
           ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar |
           ImGuiWindowFlags_NoMove);
   const std::string title = Tr(Shown(name).c_str());
+  if (movable && (flags & ImGuiWindowFlags_NoFocusOnAppearing) == 0) {
+    KeepInside();
+  }
   if (movable && !title.empty()) {
     DragByTitle(open != nullptr);
   }

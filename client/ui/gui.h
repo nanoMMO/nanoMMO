@@ -1,7 +1,10 @@
 #ifndef NANOMMO_CLIENT_UI_GUI_H_
 #define NANOMMO_CLIENT_UI_GUI_H_
 
+#include <optional>
+
 #include "client/platform/touch.h"
+#include "client/ui/gui_renderer.h"
 #include "client/ui/looks/look.h"
 
 namespace nanommo {
@@ -23,6 +26,7 @@ class Gui {
   /// Call it before rlImGui hands over the page's first finger as the mouse.
   void Touch(const Fingers& fingers);
 
+  std::optional<GuiRenderer> renderer_;
   float applied_ = 0.0f;
   bool lifted_ = false;
 };

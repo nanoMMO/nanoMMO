@@ -57,6 +57,9 @@ class BagWindow {
   }
 
  private:
+  /// What's worn, and the gold, beside the woodcut's bag.
+  std::optional<protocol::ItemAction> BuildWorn(const protocol::Inventory& bag,
+                                                float slot);
   std::optional<protocol::ItemAction> BuildThrowAway(
       const protocol::Inventory& bag);
 
