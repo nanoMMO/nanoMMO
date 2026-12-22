@@ -293,9 +293,7 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
   }
   party.Follow(connection.party(), figures, content.items);
   if (const std::optional<protocol::PartyAction> answer = party.Build(
-          connection.party(), world.you(),
-          {layout.player_frame.min.x, layout.player_frame.max.y + Ui(10.0f)},
-          !layout.touch)) {
+          connection.party(), world.you(), layout.party, !layout.touch)) {
     protocol::Input ask = sent;
     *ask.mutable_party() = *answer;
     connection.Send(ask);

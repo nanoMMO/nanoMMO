@@ -48,9 +48,12 @@ struct HealthFace {
   float experience = 0.0f;
 };
 
-/// Over and under the skills' row.
+/// Over and under the skills' row, or in a phone's corner.
 void DrawHealth(ImDrawList* draw, const Box& health, const Box& experience,
                 ImVec2 number_right, const HealthFace& face);
+
+/// In points, at a scale of one, with the number at its left.
+inline constexpr ImVec2 kHealthOnTouch{290.0f, 60.0f};
 
 struct TargetFace {
   std::string name;
@@ -90,6 +93,28 @@ struct MemberFace {
 /// leaves the cloak out.
 void DrawMember(ImDrawList* draw, ImVec2 at, bool small,
                 const MemberFace& face);
+
+/// In points, at a scale of one.
+inline constexpr ImVec2 kHood{50.0f, 52.0f};
+
+/// A cloak over its health, for a phone's row of them.
+void DrawHood(ImDrawList* draw, ImVec2 at, const MemberFace& face);
+
+/// Under a thumb, or where one can land.
+struct StickFace {
+  ImVec2 rest;
+  float reach = 0.0f;
+  std::optional<ImVec2> knob;
+  bool running = false;
+};
+void DrawStick(ImDrawList* draw, const StickFace& face);
+
+/// Turns to the next page of skills, with the page it's on under its cuts.
+void DrawPageDisc(ImDrawList* draw, ImVec2 centre, float radius,
+                  const std::string& page, bool held);
+
+/// How many lines are new, at a button's corner.
+void DrawBadge(ImDrawList* draw, ImVec2 corner, const std::string& count);
 
 /// A window's button in the corner, with its key under it.
 void DrawCornerButton(ImDrawList* draw, ImVec2 min, float side,

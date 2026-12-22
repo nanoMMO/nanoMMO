@@ -153,6 +153,27 @@ bool DrawCutBeside(const Figure& you, const protocol::World& world,
   return clicked;
 }
 
+bool DrawCutCorner(const Figure& you, const protocol::World& world,
+                   Vector2 corner) {
+  const ImVec2 size = Ui(looks::kHealthOnTouch);
+  const ImVec2 max{corner.x + size.x, corner.y + size.y};
+  const float left = corner.x + Ui(74.0f);
+  const Box health{{left, corner.y + Ui(9.0f)}, {max.x, corner.y + Ui(37.0f)}};
+  const Box experience{{left, corner.y + Ui(45.0f)},
+                       {max.x, corner.y + Ui(54.0f)}};
+  BeginFrame("You", {corner.x, corner.y}, max);
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  draw->PushClipRectFullScreen();
+  looks::DrawHealth(draw, health, experience,
+                    {left - Ui(8.0f), corner.y + Ui(56.0f)},
+                    HealthOf(you, world));
+  draw->PopClipRect();
+  const bool clicked =
+      ImGui::IsWindowHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
+  ImGui::End();
+  return clicked;
+}
+
 }  // namespace
 
 Camera3D PortraitCamera(const Figure& figure) {
@@ -261,6 +282,9 @@ bool PlayerFrame::Draw(const std::vector<Figure>& figures,
   const auto you = std::ranges::find_if(figures, &Figure::you);
   if (you == figures.end() || you->level == 0) {
     return false;
+  }
+  if (looks::Woodcut()) {
+    return DrawCutCorner(*you, world, corner);
   }
   const float radius = Ui(kPortrait);
   const ImVec2 centre{corner.x + radius + Ui(4.0f),

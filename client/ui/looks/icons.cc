@@ -246,6 +246,12 @@ const std::vector<Named>& Drawings() {
         {kScore, "M 36 23 L 62 19", 4.0f},
         {kOver, "M 45 38 L 58 36 L 55 96 L 41 95 Z"},
         {kScore, "M 50 52 L 48 86", 3.0f}}},
+      {"chat",
+       {{kBody,
+         "M 6 12 C 30 5 70 4 95 11 C 98 30 97 50 93 66 L 50 70 L 28 94 L 27 "
+         "71 L 8 69 C 3 50 3 30 6 12 Z"},
+        {kScore, "M 22 29 L 78 26", 5.5f},
+        {kScore, "M 22 46 L 60 44", 5.5f}}},
       {"settings",
        {{kBody, "M 41 20 L 44 3 L 56 3 L 59 20 Z", 0.0f, 8, 8.0f},
         {kBody,

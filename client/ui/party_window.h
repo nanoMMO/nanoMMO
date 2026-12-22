@@ -12,6 +12,7 @@
 #include <raylib.h>
 
 #include "client/figures/animator.h"
+#include "client/ui/looks/fight.h"
 #include "common/content/items.h"
 #include "common/protocol/nanommo.pb.h"
 
@@ -40,6 +41,10 @@ class PartyWindow {
 
  private:
   std::optional<protocol::PartyAction> BuildQuestion(const std::string& from);
+  void DrawHoods(const std::vector<const protocol::PartyMember*>& others,
+                 Vector2 corner) const;
+  looks::MemberFace FaceOf(const protocol::PartyMember& member,
+                           bool leader) const;
 
   bool visible_ = true;
   int members_ = 0;

@@ -70,31 +70,54 @@ bool Overlap(const nanommo::Box& a, const nanommo::Box& b) {
 }  // namespace
 
 TEST(Layout, OnAPhoneNoTwoPiecesOverlapAndEachIsInsideTheSafeArea) {
-  for (const Phone& phone : kPhones) {
-    for (const bool battle : {false, true}) {
-      const nanommo::Layout layout =
-          nanommo::LayOut(phone.size, phone.safe, true, kPhoneScale, battle);
-      const auto pieces = Pieces(layout, battle);
-      for (std::size_t i = 0; i < pieces.size(); ++i) {
-        const auto& [name, box] = pieces[i];
-        EXPECT_GE(box.min.x, phone.safe.left) << phone.name << ", " << name;
-        EXPECT_GE(box.min.y, phone.safe.top) << phone.name << ", " << name;
-        EXPECT_LE(box.max.x, phone.size.x - phone.safe.right)
-            << phone.name << ", " << name;
-        EXPECT_LE(box.max.y, phone.size.y - phone.safe.bottom)
-            << phone.name << ", " << name;
-        for (std::size_t j = i + 1; j < pieces.size(); ++j) {
-          if (name.starts_with("touch") &&
-              pieces[j].first.starts_with("touch")) {
-            continue;
+  for (const nanommo::UiLook look :
+       {nanommo::UiLook::kWineAndGold, nanommo::UiLook::kWoodcut}) {
+    for (const Phone& phone : kPhones) {
+      for (const bool battle : {false, true}) {
+        for (const bool mapped : {true, false}) {
+          const nanommo::Layout layout = nanommo::LayOut(
+              phone.size, phone.safe, true, kPhoneScale, battle, mapped, look);
+          auto pieces = Pieces(layout, battle);
+          if (!mapped) {
+            std::erase_if(pieces, [](const auto& piece) {
+              return piece.first == "the minimap";
+            });
           }
-          EXPECT_FALSE(Overlap(box, pieces[j].second))
-              << phone.name << ", " << name << " and " << pieces[j].first
-              << (battle ? ", in Campus Martius" : "");
+          const std::string where =
+              phone.name + (battle ? ", in a battle" : "") +
+              (mapped ? "" : ", without a map") +
+              (look == nanommo::UiLook::kWoodcut ? ", in the woodcut" : "");
+          for (std::size_t i = 0; i < pieces.size(); ++i) {
+            const auto& [name, box] = pieces[i];
+            EXPECT_GE(box.min.x, phone.safe.left) << where << ", " << name;
+            EXPECT_GE(box.min.y, phone.safe.top) << where << ", " << name;
+            EXPECT_LE(box.max.x, phone.size.x - phone.safe.right)
+                << where << ", " << name;
+            EXPECT_LE(box.max.y, phone.size.y - phone.safe.bottom)
+                << where << ", " << name;
+            for (std::size_t j = i + 1; j < pieces.size(); ++j) {
+              if (name.starts_with("touch") &&
+                  pieces[j].first.starts_with("touch")) {
+                continue;
+              }
+              EXPECT_FALSE(Overlap(box, pieces[j].second))
+                  << where << ", " << name << " and " << pieces[j].first;
+            }
+          }
         }
       }
     }
   }
+}
+
+TEST(Layout, OnAPhoneTheWoodcutsMapTakesTheCompasssPlace) {
+  const Phone& phone = kPhones[1];
+  const auto laid = [&](bool mapped) {
+    return nanommo::LayOut(phone.size, phone.safe, true, kPhoneScale, false,
+                           mapped, nanommo::UiLook::kWoodcut);
+  };
+  EXPECT_FALSE(laid(true).compass_shown);
+  EXPECT_TRUE(laid(false).compass_shown);
 }
 
 TEST(Layout, OnAPhoneEachTouchControlIsAtLeast44PointsAcross) {

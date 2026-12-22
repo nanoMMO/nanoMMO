@@ -51,6 +51,13 @@ float Share(int value, int most) {
                   : 0.0f;
 }
 
+void Disc(ImDrawList* draw, ImVec2 centre, float radius, uint32_t seed,
+          ImU32 color) {
+  Stamped(draw, centre, StampKey("disc", seed, color, radius), [&](ImVec2 at) {
+    Fill(draw, Knifed(Round(at, radius, 26), seed, Ui(13.0f), Ui(1.6f)), color);
+  });
+}
+
 void DrawFigure(ImDrawList* draw, uint32_t code, ImVec2 middle, float side,
                 float lean, const IconInks& inks) {
   if (const std::string_view icon = SkillIcon(code); !icon.empty()) {
@@ -126,19 +133,10 @@ void DrawSkillBlock(ImDrawList* draw, ImVec2 min, ImVec2 max,
 
 void DrawSkillDisc(ImDrawList* draw, ImVec2 centre, float radius,
                    const SkillFace& face, bool held) {
-  const auto disc = [&](float grown, uint32_t seed, ImU32 color) {
-    Stamped(
-        draw, centre, StampKey("disc", seed, color, radius + grown),
-        [&](ImVec2 at) {
-          Fill(draw,
-               Knifed(Round(at, radius + grown, 26), seed, Ui(13.0f), Ui(1.6f)),
-               color);
-        });
-  };
   if (held) {
-    disc(Ui(4.0f), 409, kOchre);
+    Disc(draw, centre, radius + Ui(4.0f), 409, kOchre);
   }
-  disc(0.0f, 400u + static_cast<uint32_t>(radius) % 13u, kInk);
+  Disc(draw, centre, radius, 400u + static_cast<uint32_t>(radius) % 13u, kInk);
   if (face.icon != 0) {
     DrawFace(draw, face, centre, radius * 1.72f, 0.0f);
   }
@@ -270,6 +268,81 @@ void DrawMember(ImDrawList* draw, ImVec2 at, bool small,
   Meter(draw, {x, end.y + Ui(small ? 0.0f : 3.0f)},
         {right, end.y + Ui(small ? 9.0f : 15.0f)}, face.share, face.seed + 1u,
         kRed);
+}
+
+void DrawHood(ImDrawList* draw, ImVec2 at, const MemberFace& face) {
+  const float hood = Ui(36.0f);
+  const bool dead = face.share <= 0.0f;
+  const ImU32 cloth = dead ? kUncut : face.cloth;
+  const ImVec2 middle{at.x + Ui(kHood.x) / 2.0f, at.y + hood / 2.0f};
+  CarvedOver(draw, "cloak", middle, hood,
+             {.body = cloth, .other = cloth, .cut = kInk}, Ui(3.0f));
+  const float y = at.y + hood + Ui(4.0f);
+  Meter(draw, {at.x + Ui(3.0f), y},
+        {at.x + Ui(kHood.x) - Ui(3.0f), y + Ui(10.0f)}, face.share,
+        face.seed + 1u, kRed);
+}
+
+void DrawStick(ImDrawList* draw, const StickFace& face) {
+  const float strong = face.knob ? 0.82f : 0.4f;
+  const ImU32 ring = Faded(kInk, strong);
+  const ImU32 way = Faded(kBone, face.knob ? 1.0f : 0.6f);
+  const float reach = face.reach;
+  Stamped(draw, face.rest, StampKey("stick", 490, ring, reach), [&](ImVec2 at) {
+    Stroke(draw, Knifed(Round(at, reach, 40), 490, Ui(14.0f), Ui(1.4f)),
+           Even(Ui(12.0f)), ring, true);
+    for (int i = 0; i < 4; ++i) {
+      const float turn = std::numbers::pi_v<float> / 2.0f * i;
+      const ImVec2 along{std::cos(turn), std::sin(turn)};
+      const auto on = [&](float far, float over) {
+        return ImVec2{at.x + along.x * far - along.y * over,
+                      at.y + along.y * far + along.x * over};
+      };
+      Fill(draw,
+           Clockwise({on(reach + Ui(12.0f), 0.0f),
+                      on(reach - Ui(4.0f), Ui(9.0f)),
+                      on(reach - Ui(4.0f), -Ui(9.0f))}),
+           way);
+    }
+  });
+  if (!face.knob) {
+    return;
+  }
+  const float knob = reach * 0.4f;
+  const ImU32 top = face.running ? kOchre : kBone;
+  Stamped(draw, *face.knob, StampKey("knob", 491, top, knob), [&](ImVec2 at) {
+    Fill(draw, Knifed(Round(at, knob + Ui(4.0f), 24), 491, Ui(12.0f), Ui(1.4f)),
+         kInk);
+    const Path cut = Knifed(Round(at, knob, 24), 492, Ui(12.0f), Ui(1.2f));
+    Fill(draw, cut, top);
+    Hatch(draw, cut, 0.62f, Ui(6.0f), knob * 0.8f, Ui(3.0f), 493, kInk);
+  });
+}
+
+void DrawPageDisc(ImDrawList* draw, ImVec2 centre, float radius,
+                  const std::string& page, bool held) {
+  if (held) {
+    Disc(draw, centre, radius + Ui(4.0f), 409, kOchre);
+  }
+  Disc(draw, centre, radius, 480, kInk);
+  const float y = centre.y - radius * 0.16f;
+  for (const float side : {-1.0f, 1.0f}) {
+    Fill(draw,
+         Clockwise({{centre.x + side * radius * 0.6f, y},
+                    {centre.x + side * radius * 0.12f, y - radius * 0.38f},
+                    {centre.x + side * radius * 0.18f, y + radius * 0.38f}}),
+         side > 0.0f ? kBone : kWaiting);
+  }
+  WriteMiddle(draw, GetFonts().bold, radius * 0.44f,
+              {centre.x, centre.y + radius * 0.55f}, kBone, page);
+}
+
+void DrawBadge(ImDrawList* draw, ImVec2 corner, const std::string& count) {
+  ImFont* font = GetFonts().bold;
+  const ImVec2 size = RibbonSize(font, Ui(15.0f), count);
+  Ribbon(draw, font, Ui(15.0f),
+         {corner.x - size.x * 0.6f, corner.y - size.y * 0.4f}, count, 520, kInk,
+         kOchre);
 }
 
 void DrawCornerButton(ImDrawList* draw, ImVec2 min, float side,

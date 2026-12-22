@@ -33,6 +33,8 @@ constexpr float kGap = 10.0f;
 constexpr float kText = 15.0f;
 // More than this many get smaller rows in the woodcut.
 constexpr std::size_t kLarge = 5;
+// On a phone.
+constexpr std::size_t kHoods = 4;
 
 constexpr ImU32 kHealth = IM_COL32(90, 200, 90, 255);
 constexpr ImU32 kHealthDark = IM_COL32(30, 80, 30, 255);
@@ -137,10 +139,13 @@ std::optional<protocol::PartyAction> PartyWindow::Build(
     visible_ = true;
   }
   members_ = party.members_size();
+  const bool cut = looks::Woodcut();
+  if (cut && !rows) {
+    DrawHoods(others, corner);
+  }
   if (!rows || others.empty() || !visible_) {
     return action;
   }
-  const bool cut = looks::Woodcut();
   const bool small = others.size() > kLarge;
   if (cut) {
     // Its rows line up with the chat under it.
@@ -174,16 +179,10 @@ std::optional<protocol::PartyAction> PartyWindow::Build(
   const uint32_t leader = party.members(0).id();
   for (const protocol::PartyMember* member : others) {
     if (cut) {
-      const auto cloth = cloths_.find(member->id());
       const ImVec2 at = ImGui::GetCursorScreenPos();
       ImGui::Dummy({Ui(looks::kMemberWide), Ui(tall)});
-      looks::DrawMember(
-          draw, at, small,
-          {.name = member->name(),
-           .share = Share(member->health(), member->max_health()),
-           .leader = member->id() == leader,
-           .cloth = cloth != cloths_.end() ? cloth->second : looks::kBone,
-           .seed = 210u + 13u * member->id() % 97u});
+      looks::DrawMember(draw, at, small,
+                        FaceOf(*member, member->id() == leader));
       MemberTip(*member);
       continue;
     }
@@ -192,6 +191,33 @@ std::optional<protocol::PartyAction> PartyWindow::Build(
   ImGui::EndChild();
   EndPanel();
   return action;
+}
+
+void PartyWindow::DrawHoods(
+    const std::vector<const protocol::PartyMember*>& others,
+    Vector2 corner) const {
+  ImDrawList* draw = ImGui::GetBackgroundDrawList();
+  ImVec2 at{corner.x, corner.y};
+  const std::size_t shown = std::min(others.size(), kHoods);
+  for (std::size_t i = 0; i < shown; ++i) {
+    looks::DrawHood(draw, at, FaceOf(*others[i], false));
+    at.x += Ui(looks::kHood.x);
+  }
+  if (others.size() > shown) {
+    looks::Ribbon(draw, GetFonts().bold, Ui(16.0f),
+                  {at.x + Ui(4.0f), at.y + Ui(10.0f)},
+                  absl::StrCat("+", others.size() - shown), 230);
+  }
+}
+
+looks::MemberFace PartyWindow::FaceOf(const protocol::PartyMember& member,
+                                      bool leader) const {
+  const auto cloth = cloths_.find(member.id());
+  return {.name = member.name(),
+          .share = Share(member.health(), member.max_health()),
+          .leader = leader,
+          .cloth = cloth != cloths_.end() ? cloth->second : looks::kBone,
+          .seed = 210u + 13u * member.id() % 97u};
 }
 
 std::optional<protocol::PartyAction> PartyWindow::BuildQuestion(

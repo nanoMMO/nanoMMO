@@ -1085,22 +1085,32 @@ std::optional<std::string> ChatWindow::Build(
       ImGui::SetTooltip("%s", Tr("Chat (Enter)"));
     }
     ImDrawList* draw = ImGui::GetWindowDrawList();
-    DrawIconButton(draw, centre, radius, ICON_FA_COMMENTS, hovered);
+    const bool cut = looks::Woodcut();
+    if (cut) {
+      looks::DrawCornerButton(draw, {centre.x - radius, centre.y - radius},
+                              radius * 2.0f, "chat", "", false, hovered);
+    } else {
+      DrawIconButton(draw, centre, radius, ICON_FA_COMMENTS, hovered);
+    }
     if (const std::size_t unread = Unread(lines, seen_, events_); unread > 0) {
       const std::string count = unread > 99 ? "99+" : std::to_string(unread);
-      ImFont* bold = GetFonts().bold;
-      const float size = Ui(13.0f);
-      const ImVec2 count_extent =
-          bold->CalcTextSizeA(size, FLT_MAX, 0.0f, count.c_str());
       const ImVec2 badge{centre.x + radius * 0.75f, centre.y - radius * 0.75f};
-      const float badge_radius =
-          std::max(Ui(9.0f), count_extent.x / 2.0f + Ui(4.0f));
-      draw->AddCircleFilled(badge, badge_radius, colors::kEmber);
-      draw->AddCircle(badge, badge_radius, colors::kNight, 0, Ui(1.5f));
-      draw->AddText(
-          bold, size,
-          {badge.x - count_extent.x / 2.0f, badge.y - count_extent.y / 2.0f},
-          colors::kNight, count.c_str());
+      if (cut) {
+        looks::DrawBadge(draw, badge, count);
+      } else {
+        ImFont* bold = GetFonts().bold;
+        const float size = Ui(13.0f);
+        const ImVec2 count_extent =
+            bold->CalcTextSizeA(size, FLT_MAX, 0.0f, count.c_str());
+        const float badge_radius =
+            std::max(Ui(9.0f), count_extent.x / 2.0f + Ui(4.0f));
+        draw->AddCircleFilled(badge, badge_radius, colors::kEmber);
+        draw->AddCircle(badge, badge_radius, colors::kNight, 0, Ui(1.5f));
+        draw->AddText(
+            bold, size,
+            {badge.x - count_extent.x / 2.0f, badge.y - count_extent.y / 2.0f},
+            colors::kNight, count.c_str());
+      }
     }
     FadeWhenLeftAlone();
     ImGui::End();

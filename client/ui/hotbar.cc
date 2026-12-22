@@ -554,6 +554,12 @@ std::optional<uint32_t> Hotbar::BuildArcs(const std::vector<Figure>& figures,
   }
   if (pages > 1) {
     const ImVec2 centre{controls.page.centre.x, controls.page.centre.y};
+    if (looks::Woodcut()) {
+      looks::DrawPageDisc(draw, centre, controls.page.radius,
+                          absl::StrCat(page_ + 1, "/", pages),
+                          fingers.Held(kPageButton));
+      return used;
+    }
     DrawIconButton(draw, centre, controls.page.radius, ICON_FA_ROTATE,
                    fingers.Held(kPageButton));
     DrawCentered(draw, GetFonts().bold,

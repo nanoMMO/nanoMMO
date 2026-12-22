@@ -134,8 +134,11 @@ Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
   layout.controls = TouchControlsIn(screen);
   const float margin = ui(kMargin);
   const float rim = ui(kRim);
-  layout.player_frame =
-      At({screen.min.x + margin, screen.min.y + margin}, sized(kPlayerFrame));
+  const bool cut = look == UiLook::kWoodcut;
+  layout.player_frame = At({screen.min.x + margin, screen.min.y + margin},
+                           sized(touch && cut ? Vector2{looks::kHealthOnTouch.x,
+                                                        looks::kHealthOnTouch.y}
+                                              : kPlayerFrame));
   layout.minimap_radius = touch ? kMinimapOnTouch : kMinimapRadius;
   const Vector2 minimap = sized(MinimapSize(layout.minimap_radius));
   layout.minimap =
@@ -171,9 +174,11 @@ Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
                          sized(kBossBar));
     layout.hotbar = {display.x / 2.0f, display.y - ui(kHotbarMargin)};
     layout.player_frame.max.y = layout.player_frame.min.y;
-    if (look == UiLook::kWoodcut) {
+    if (cut) {
       PlaceWoodcut(display, scale, layout);
     }
+    layout.party = {layout.player_frame.min.x,
+                    layout.player_frame.max.y + ui(kGap)};
     return layout;
   }
 
@@ -183,13 +188,25 @@ Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
          sized(kChatButton));
   layout.buttons = At({layout.chat_button.max.x, layout.chat_button.min.y},
                       sized(ButtonRow(2.0f)));
+  layout.party = {layout.player_frame.min.x, layout.player_frame.max.y + gap};
   layout.chat = At({layout.player_frame.min.x, layout.buttons.max.y + gap},
                    sized(kChatOnTouch));
   layout.quests = layout.chat.min;
 
   const float left = layout.player_frame.max.x + gap;
-  const float right =
-      mapped ? layout.minimap.min.x - gap : screen.max.x - margin;
+  float right = mapped ? layout.minimap.min.x - gap : screen.max.x - margin;
+  Vector2 target_size = kTargetFrame;
+  if (cut) {
+    // The windows' buttons are beside the map, which has the compass's marks.
+    layout.buttons = At({right - ui(ButtonRow(2.0f).x), screen.min.y + margin},
+                        sized(ButtonRow(2.0f)));
+    right = layout.buttons.min.x - gap;
+    layout.party = {layout.chat_button.max.x + ui(6.0f),
+                    layout.chat_button.min.y};
+    layout.compass_shown = !mapped;
+    target_size = {std::min(looks::kTargetOnTouch.x, (right - left) / scale),
+                   looks::kTargetOnTouch.y};
+  }
   const float middle = (left + right) / 2.0f;
   const float room = right - left;
   float top = screen.min.y + ui(kCompassTop);
@@ -198,17 +215,26 @@ Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
     const float board = std::min(ui(kBoard.x), room);
     layout.board = At({middle - board / 2.0f, top}, {board, ui(kBoard.y)});
     top = layout.board.max.y + gap;
-  } else {
-    const float compass = std::min(ui(kCompass.x), room);
-    layout.compass =
-        At({middle - compass / 2.0f, top}, {compass, ui(kCompass.y)});
+  } else if (layout.compass_shown) {
+    const Vector2 size = cut ? kCutCompass : kCompass;
+    const float compass = std::min(ui(size.x), room);
+    layout.compass = At({middle - compass / 2.0f, top}, {compass, ui(size.y)});
     top = layout.compass.max.y + gap;
   }
   layout.target_frame =
-      At({middle - ui(kTargetFrame.x / 2.0f + 3.0f), top}, sized(kTargetFrame));
-  const float bar = std::min(ui(kBossBar.x), room);
-  layout.boss_bar = At({middle - bar / 2.0f, layout.target_frame.max.y + gap},
-                       {bar, ui(kBossBar.y)});
+      At({middle - ui(target_size.x / 2.0f + (cut ? 0.0f : 3.0f)), top},
+         sized(target_size));
+  // Under a board it can be as low as the skills, and keeps left of them.
+  const float bar_top = layout.target_frame.max.y + gap;
+  float bar_right = right;
+  for (const Circle& disc : layout.controls.Buttons()) {
+    if (disc.centre.y - disc.radius < bar_top + ui(kBossBar.y)) {
+      bar_right = std::min(bar_right, disc.centre.x - disc.radius - gap);
+    }
+  }
+  const float bar = std::min(ui(kBossBar.x), bar_right - left);
+  const float bar_left = std::min(middle - bar / 2.0f, bar_right - bar);
+  layout.boss_bar = At({bar_left, bar_top}, {bar, ui(kBossBar.y)});
   return layout;
 }
 

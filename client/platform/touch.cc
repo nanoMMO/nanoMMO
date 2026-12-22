@@ -14,6 +14,8 @@
 #include <raymath.h>
 
 #include "client/platform/device.h"
+#include "client/ui/looks/fight.h"
+#include "client/ui/looks/look.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -219,6 +221,19 @@ void DrawStick(const Fingers& fingers, const TouchControls& controls) {
   const Finger* thumb = fingers.Owned(Owner::kStick);
   const float reach = OnScreen(kStickReach);
   const float line = OnScreen(2.0f);
+  if (looks::Woodcut()) {
+    looks::StickFace face{
+        .rest = Im(thumb != nullptr ? thumb->landed
+                                    : fingers.last_stick().value_or(
+                                          controls.stick_rest.centre)),
+        .reach = reach};
+    if (thumb != nullptr) {
+      face.knob = Im(StickKnob(thumb->landed, thumb->at));
+      face.running = StickRunning(thumb->landed, thumb->at);
+    }
+    looks::DrawStick(draw, face);
+    return;
+  }
   if (thumb == nullptr) {
     const ImVec2 rest =
         Im(fingers.last_stick().value_or(controls.stick_rest.centre));

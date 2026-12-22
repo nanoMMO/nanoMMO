@@ -16,6 +16,7 @@ struct Layout {
   bool portrait = false;
   /// Empty on a computer, where it says where the party goes.
   Box player_frame;
+  Vector2 party{};
   Box chat_button;
   Box chat;
   Box buttons;
