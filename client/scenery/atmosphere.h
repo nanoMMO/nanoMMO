@@ -14,19 +14,19 @@ namespace nanommo {
 /// The sky and the light, which the shaders read each frame.
 struct Atmosphere {
   /// At the horizon, which the fog fades into.
-  std::array<float, 3> sky;
+  std::array<float, 3> sky = {};
   /// In meters from the camera.
-  float fog_near;
-  float fog_far;
-  std::array<float, 3> sun;
+  float fog_near = 0.0f;
+  float fog_far = 0.0f;
+  std::array<float, 3> sun = {};
   /// Where its light comes from, when that isn't where the disc is.
   std::optional<std::array<float, 3>> light_from;
-  std::array<float, 3> sunlight;
-  std::array<float, 3> ambient;
+  std::array<float, 3> sunlight = {};
+  std::array<float, 3> ambient = {};
   /// Overhead.
-  std::array<float, 3> zenith;
+  std::array<float, 3> zenith = {};
   /// Its color is past white, and its size is in degrees across.
-  std::array<float, 3> disc;
+  std::array<float, 3> disc = {};
   float disc_size = 2.5f;
   /// On the horizon, with swell as a multiple of the width overhead.
   std::array<float, 3> disc_low = {};
@@ -39,7 +39,7 @@ struct Atmosphere {
   float moon_phase = 0.5f;
   float patches = 0.0f;
   /// The share of the land's clouds that are out.
-  std::array<float, 3> clouds;
+  std::array<float, 3> clouds = {};
   float cloudiness = 0.5f;
   /// How far a ceiling of cloud has closed over the sky, from 0 to 1.
   float overcast = 0.0f;
