@@ -51,7 +51,7 @@ screen:
 
 Learn how a Massive Multiplayer Online Role-Playing Game brings together the most fundamental and
 advanced techniques and algorithms to drive a persistent world as a distributed-system simulation at
-scale. nanoMMO is an open-source MMORPG (attempt) that I'm building from scratch in C++ (and other
+scale. nanoMMO is an open-source MMORPG (attempt) being built from scratch in C++ (and other
 languages), alongside a devlog on YouTube, with the mission of a project as professional as possible,
 which works and is representative of what you might find yourself facing as a senior software
 engineer in the industry, even in the age of AI.
