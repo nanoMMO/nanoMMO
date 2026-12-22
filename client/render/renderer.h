@@ -7,6 +7,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -25,6 +26,7 @@
 #include "client/render/cube.h"
 #include "client/render/glow.h"
 #include "client/render/graphics.h"
+#include "client/render/parting.h"
 #include "client/render/reflections.h"
 #include "client/render/shadows.h"
 #include "client/render/style.h"
@@ -123,7 +125,11 @@ class Renderer {
   const std::vector<Plunge>& plunges() const;
 
   const Camera3D& camera() const { return camera_; }
-  void set_camera(const Camera3D& camera) { camera_ = camera; }
+  /// One that follows the player at its target has the trees give way to it.
+  void set_camera(const Camera3D& camera, bool follows = false) {
+    camera_ = camera;
+    follows_ = follows;
+  }
 
   /// Off, a figure has a dark patch in place of its shadow.
   void set_shadows(bool on) { shadows_ = on; }
@@ -264,6 +270,11 @@ class Renderer {
   void BeginPreview(const Camera3D& camera, bool lit = true) const;
   /// What a chunk is made of.
   void DrawStill(const Model& model) const;
+  /// Finds the trees and buildings near the camera or before the player.
+  void Part(const Camera3D& camera) const;
+  /// Without those that give way, which DrawParting draws.
+  void DrawWhole(const Model& model) const;
+  void DrawParting(std::span<const Model* const> models) const;
   void DrawCounted(const Mesh& mesh, const Material& material,
                    const Matrix& transform) const;
   void DrawDrifting(const Model& model, const Cube& cube) const;
@@ -309,6 +320,7 @@ class Renderer {
   std::function<void(Atmosphere&)> adjust_;
   std::function<void(Atmosphere&)> finish_;
   Camera3D camera_ = GameCamera();
+  bool follows_ = false;
   std::vector<Cube> cubes_;
   std::vector<Cube> ground_;
   std::vector<Vector3> campfires_;
@@ -355,6 +367,10 @@ class Renderer {
   Shader cube_shader_;
   int stone_at_ = -1;
   Shader character_shader_;
+  /// Of world.frag with a discard in it, for what gives way.
+  Shader parting_shader_;
+  mutable std::optional<Parting> gives_;
+  mutable std::map<const Model*, std::vector<Chunk::Stand>> parting_;
   bool shadows_ = true;
   bool soft_light_ = true;
   bool reflections_on_ = true;

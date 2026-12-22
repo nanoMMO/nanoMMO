@@ -2,11 +2,13 @@
 #define NANOMMO_CLIENT_UI_LOOKS_SIGHT_H_
 
 #include <cstdint>
+#include <optional>
 #include <unordered_map>
 #include <vector>
 
 #include <raylib.h>
 
+#include "client/render/parting.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo::looks {
@@ -15,8 +17,10 @@ namespace nanommo::looks {
 /// heights that are near enough for a name.
 class Sight {
  public:
-  /// With the trees near the eye, for a frame's worth of heads.
-  Sight(const Terrain& land, Vector3 eye);
+  /// With the trees near the eye, for a frame's worth of heads. What gives way
+  /// to the camera hides none of them.
+  Sight(const Terrain& land, Vector3 eye,
+        const std::optional<Parting>& parting = std::nullopt);
 
   bool Hides(Vector3 head) const;
 
@@ -24,9 +28,11 @@ class Sight {
   bool BehindTheGround(Vector3 head) const;
   bool BehindABuilding(Vector3 head) const;
   bool BehindATree(Vector3 head) const;
+  bool Parted(Vector3 at, Parting::Of what) const;
 
   const Terrain* land_;
   Vector3 eye_;
+  std::optional<Parting> parting_;
   std::vector<Tree> trees_;
 };
 

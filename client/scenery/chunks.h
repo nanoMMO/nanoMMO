@@ -24,15 +24,26 @@ constexpr int kChunkCells = 16;
 
 /// A square of the terrain with what stands on it in one mesh, for one draw.
 struct Chunk {
+  /// Where a model has a part of a tree or of a building, in triangles.
+  struct Stand {
+    int first = 0;
+    int count = 0;
+    BoundingBox box;
+    bool built = false;
+  };
   Model model;
   BoundingBox box;
+  /// In the order that the model has them.
+  std::vector<Stand> stands;
   std::optional<Model> marks;
   /// Of its buildings, what's too small to cast a shadow.
   std::optional<Model> trim;
+  std::vector<Stand> trims;
   /// And what's too small to show from afar, in squares kPatch meters across.
   struct Patch {
     Model model;
     BoundingBox box;
+    std::vector<Stand> stands;
   };
   std::vector<Patch> fine;
   /// One each, to leave out of the player's way.

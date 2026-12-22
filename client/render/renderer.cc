@@ -323,6 +323,28 @@ bool Crumbles(const Figure& figure) {
          });
 }
 
+// Drawing an attribute's array leaves what a mesh without one reads unknown.
+void ResetExtras() {
+  constexpr std::array<float, 4> kNone{};
+  rlSetVertexAttributeDefault(RL_DEFAULT_SHADER_ATTRIB_LOCATION_TANGENT,
+                              kNone.data(), RL_SHADER_ATTRIB_VEC4, 4);
+}
+
+// More of a mesh, with the uniforms and the textures that DrawMesh left.
+void DrawRanges(const Mesh& mesh, const Shader& shader,
+                std::span<const std::pair<int, int>> ranges) {
+  rlEnableShader(shader.id);
+  rlActiveTextureSlot(0);
+  rlEnableTexture(rlGetTextureIdDefault());
+  rlEnableVertexArray(mesh.vaoId);
+  for (const auto& [first, count] : ranges) {
+    rlDrawVertexArray(3 * first, 3 * count);
+  }
+  rlDisableVertexArray();
+  rlDisableTexture();
+  rlDisableShader();
+}
+
 // What's drawn while it lives has no blending. The GPU can then skip what
 // something nearer hides.
 class Solid {
@@ -382,6 +404,7 @@ Color ThemeOf(const Figure& figure) {
 Renderer::Renderer(const Content& content)
     : cube_shader_(LoadGlslFiles("world.vert", "world.frag")),
       character_shader_(LoadGlslFiles("world_skinned.vert", "world.frag")),
+      parting_shader_(LoadGlslFiles("world.vert", "parting.frag")),
       cube_(LoadModelFromMesh(Block().Upload())),
       disc_(LoadModelFromMesh(Disc().Upload())),
       spire_(LoadModelFromMesh(Spire().Upload())),
@@ -410,7 +433,8 @@ void Renderer::UseShaders() {
     model->materials[0].shader = cube_shader_;
   }
   stone_at_ = GetShaderLocation(cube_shader_, "stone");
-  for (const Shader& shader : {cube_shader_, character_shader_}) {
+  for (const Shader& shader :
+       {cube_shader_, character_shader_, parting_shader_}) {
     shadow_map_->Shade(shader, 0.0f);
     glow_map_->Shade(shader);
   }
@@ -433,8 +457,10 @@ void Renderer::Reload(const Content& content) {
 void Renderer::Reshade(const Content& content) {
   UnloadShader(cube_shader_);
   UnloadShader(character_shader_);
+  UnloadShader(parting_shader_);
   cube_shader_ = LoadGlslFiles("world.vert", "world.frag");
   character_shader_ = LoadGlslFiles("world_skinned.vert", "world.frag");
+  parting_shader_ = LoadGlslFiles("world.vert", "parting.frag");
   UseShaders();
   sky_dome_->Reshade();
   weather_->Reshade();
@@ -534,6 +560,7 @@ Renderer::~Renderer() {
   UnloadModel(limb_);
   UnloadShader(character_shader_);
   UnloadShader(cube_shader_);
+  UnloadShader(parting_shader_);
 }
 
 void Renderer::set_terrain(const Terrain& terrain, int land) {
@@ -1041,10 +1068,14 @@ std::vector<Shader> Renderer::WorldShaders() const {
   if (castle_) {
     shaders.push_back(castle_->shader());
   }
+  if (!parting_.empty()) {
+    shaders.push_back(parting_shader_);
+  }
   return shaders;
 }
 
 void Renderer::UnloadTerrain() {
+  parting_.clear();
   UnloadChunks(chunks_);
   castle_.reset();
   weather_->set_spouts({});
@@ -1060,10 +1091,102 @@ void Renderer::UnloadTerrain() {
 
 void Renderer::DrawStill(const Model& model) const {
   DrawMesh(model.meshes[0], model.materials[0], MatrixIdentity());
-  // Drawing an attribute's array leaves what a mesh without one reads unknown.
-  constexpr std::array<float, 4> kNone{};
-  rlSetVertexAttributeDefault(RL_DEFAULT_SHADER_ATTRIB_LOCATION_TANGENT,
-                              kNone.data(), RL_SHADER_ATTRIB_VEC4, 4);
+  ResetExtras();
+}
+
+void Renderer::Part(const Camera3D& camera) const {
+  parting_.clear();
+  gives_.reset();
+  if (!follows_ || !parts_.land) {
+    return;
+  }
+  gives_.emplace(camera);
+  const auto part = [&](const Model& model,
+                        const std::vector<Chunk::Stand>& stands) {
+    std::vector<Chunk::Stand> giving;
+    std::ranges::copy_if(stands, std::back_inserter(giving),
+                         [&](const Chunk::Stand& stand) {
+                           return gives_->Reaches(stand.box, stand.built);
+                         });
+    if (!giving.empty()) {
+      parting_[&model] = std::move(giving);
+    }
+  };
+  for (const Chunk& chunk : chunks_) {
+    if (!gives_->Reaches(chunk.box, false)) {
+      continue;
+    }
+    part(chunk.model, chunk.stands);
+    if (chunk.trim) {
+      part(*chunk.trim, chunk.trims);
+    }
+    for (const Chunk::Patch& patch : chunk.fine) {
+      part(patch.model, patch.stands);
+    }
+  }
+}
+
+void Renderer::DrawWhole(const Model& model) const {
+  const auto parting = parting_.find(&model);
+  if (parting == parting_.end()) {
+    DrawStill(model);
+    return;
+  }
+  const std::vector<Chunk::Stand>& stands = parting->second;
+  std::vector<std::pair<int, int>> ranges;
+  int from = stands.front().first + stands.front().count;
+  for (const Chunk::Stand& stand : std::span(stands).subspan(1)) {
+    if (stand.first > from) {
+      ranges.push_back({from, stand.first - from});
+    }
+    from = stand.first + stand.count;
+  }
+  if (from < model.meshes[0].triangleCount) {
+    ranges.push_back({from, model.meshes[0].triangleCount - from});
+  }
+  Model before = model;
+  Mesh mesh = model.meshes[0];
+  mesh.vertexCount = 3 * stands.front().first;
+  before.meshes = &mesh;
+  DrawStill(before);
+  DrawRanges(mesh, cube_shader_, ranges);
+  ResetExtras();
+}
+
+void Renderer::DrawParting(std::span<const Model* const> models) const {
+  const auto draw = [&](const Shader& shader, bool built) {
+    gives_->Shade(shader, built);
+    for (const Model* model : models) {
+      std::vector<std::pair<int, int>> ranges;
+      for (const Chunk::Stand& stand : parting_.at(model)) {
+        if (stand.built != built) {
+          continue;
+        }
+        if (!ranges.empty() &&
+            ranges.back().first + ranges.back().second == stand.first) {
+          ranges.back().second += stand.count;
+        } else {
+          ranges.push_back({stand.first, stand.count});
+        }
+      }
+      if (ranges.empty()) {
+        continue;
+      }
+      Material material = model->materials[0];
+      material.shader = shader;
+      Mesh none = model->meshes[0];
+      none.vertexCount = 0;
+      DrawMesh(none, material, MatrixIdentity());
+      DrawRanges(none, shader, ranges);
+      work_.draws += static_cast<int>(ranges.size());
+    }
+  };
+  if (models.empty()) {
+    return;
+  }
+  draw(parting_shader_, false);
+  draw(parting_shader_, true);
+  ResetExtras();
 }
 
 void Renderer::DrawCounted(const Mesh& mesh, const Material& material,
@@ -1468,6 +1591,15 @@ void Renderer::Draw() const {
     SetShaderValue(fx_->shader(), GetShaderLocation(fx_->shader(), "eye"),
                    &camera_.position, SHADER_UNIFORM_VEC3);
   }
+  Camera3D camera = camera_;
+  const Vector3 toward = Vector3Subtract(camera_.target, camera_.position);
+  const float zoom = std::min(fx_->Zoom(), 0.6f * Vector3Length(toward));
+  camera.position =
+      Vector3Add(camera.position, Vector3Scale(Vector3Normalize(toward), zoom));
+  const Vector3 shake = fx_->Shake(camera_.position);
+  camera.position = Vector3Add(camera.position, shake);
+  camera.target = Vector3Add(camera.target, shake);
+  Part(camera);
   if (strength > 0.0f) {
     DrawShadowMap(atmosphere);
   }
@@ -1519,8 +1651,10 @@ void Renderer::Draw() const {
   const float wind = std::hypot(shown_.wind_x(), shown_.wind_z());
   const Vector2 swing = {1.7f * std::fmod(clock_, 3600.0f),
                          0.25f + 0.22f * std::min(wind, 6.0f)};
-  SetShaderValue(cube_shader_, GetShaderLocation(cube_shader_, "swing"), &swing,
-                 SHADER_UNIFORM_VEC2);
+  for (const Shader& shader : {cube_shader_, parting_shader_}) {
+    SetShaderValue(shader, GetShaderLocation(shader, "swing"), &swing,
+                   SHADER_UNIFORM_VEC2);
+  }
   if (castle_) {
     // The castle's own light is baked into its walls, but not into figures.
     SetAtmosphere(character_shader_, Indoors(seen, indoors_, torchlit_));
@@ -1533,14 +1667,6 @@ void Renderer::Draw() const {
                    SHADER_UNIFORM_VEC3);
     shadow_map_->Shade(shader, strength);
   }
-  Camera3D camera = camera_;
-  const Vector3 toward = Vector3Subtract(camera_.target, camera_.position);
-  const float zoom = std::min(fx_->Zoom(), 0.6f * Vector3Length(toward));
-  camera.position =
-      Vector3Add(camera.position, Vector3Scale(Vector3Normalize(toward), zoom));
-  const Vector3 shake = fx_->Shake(camera_.position);
-  camera.position = Vector3Add(camera.position, shake);
-  camera.target = Vector3Add(camera.target, shake);
   if (terrain_) {
     sky_dome_->CastShade(camera, atmosphere, clock_);
     for (const Shader& shader : WorldShaders()) {
@@ -1590,8 +1716,12 @@ void Renderer::Draw() const {
   }
   std::ranges::stable_sort(standing, {},
                            &std::pair<float, const Chunk*>::first);
-  const auto still = [this](const Model& model) {
-    DrawStill(model);
+  std::vector<const Model*> giving;
+  const auto still = [&](const Model& model) {
+    DrawWhole(model);
+    if (parting_.contains(&model)) {
+      giving.push_back(&model);
+    }
     ++work_.draws;
     work_.triangles += model.meshes[0].triangleCount;
   };
@@ -1624,6 +1754,8 @@ void Renderer::Draw() const {
           DrawCounted(mesh, material, MatrixIdentity());
         });
   }
+  // Last, where what's nearer has hidden all it will.
+  DrawParting(giving);
   solid.reset();
   // Without depth, which lets marks that overlap both show.
   rlDisableDepthMask();

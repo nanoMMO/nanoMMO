@@ -64,6 +64,23 @@ void HangLine(Triangles& triangles, const HungLine& line) {
   });
 }
 
+// In runs short enough for few of them to reach where they'd have to give way.
+void Stand(Triangles& triangles, std::vector<Chunk::Stand>& stands,
+           const std::vector<Face>& faces, const Matrix& transform, Color tint,
+           bool built = false) {
+  constexpr int kRun = 48;
+  int first = triangles.size();
+  AddFaces(triangles, faces, transform, tint);
+  while (first < triangles.size()) {
+    const int count = std::min(kRun, triangles.size() - first);
+    stands.push_back({.first = first,
+                      .count = count,
+                      .box = triangles.Box(first, count),
+                      .built = built});
+    first += count;
+  }
+}
+
 }  // namespace
 
 std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
@@ -102,6 +119,8 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
                 j * kChunkCells, kChunkCells, courts ? &*courts : nullptr);
     }
   }
+  std::vector<std::vector<Chunk::Stand>> standing(across * across);
+  const Grid<std::vector<Chunk::Stand>> stands(standing.data(), across, across);
   const world::Wild plain = Filled(world::Wild());
   std::vector<Face> fir;
   for (const Tree& planted : terrain.trees()) {
@@ -117,12 +136,12 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
     if (wild.has_fir()) {
       fir.clear();
       AddWildFir(fir, wild.fir(), planted, terrain);
-      AddFaces(grid[j, i], fir, MatrixIdentity(), look.trees);
+      Stand(grid[j, i], stands[j, i], fir, MatrixIdentity(), look.trees);
       continue;
     }
     const float metres = wild.broadleaf().height() * planted.scale;
-    AddFaces(grid[j, i], GrowTree(TreeSeed(planted), metres),
-             TreeTransform(planted, terrain, metres), look.trees);
+    Stand(grid[j, i], stands[j, i], GrowTree(TreeSeed(planted), metres),
+          TreeTransform(planted, terrain, metres), look.trees);
   }
   const std::vector<Vector3> campfires = CampfireSpots(terrain, own.town());
   const std::vector<Rock> stones = CampfireStones(campfires);
@@ -165,7 +184,7 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
     const int j =
         std::clamp(static_cast<int>((piece.at.z + terrain.half_size()) / size),
                    0, across - 1);
-    AddFaces(grid[j, i], piece.faces, MatrixIdentity(), WHITE);
+    Stand(grid[j, i], stands[j, i], piece.faces, MatrixIdentity(), WHITE, true);
   }
   for (const Placed& building : placed) {
     const Vector3& at = building.frame.origin;
@@ -178,16 +197,32 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
   }
   std::vector<Triangles> trims(across * across);
   const Grid<Triangles> trim(trims.data(), across, across);
-  std::map<std::pair<int, int>, Triangles> patches;
+  std::vector<std::vector<Chunk::Stand>> trimmed(across * across);
+  const Grid<std::vector<Chunk::Stand>> trims_of(trimmed.data(), across,
+                                                 across);
+  struct Square {
+    Triangles triangles;
+    std::vector<Chunk::Stand> stands;
+  };
+  std::map<std::pair<int, int>, Square> patches;
   for (const Raised& piece : town) {
     const auto [j, i] = square(piece.at.x, piece.at.z);
     const BuiltParts& parts = piece.parts;
-    AddFaces(grid[j, i], parts.solid, MatrixIdentity(), WHITE);
-    AddFaces(trim[j, i], parts.trim, MatrixIdentity(), WHITE);
-    Triangles& patch =
+    Square& patch =
         patches[{static_cast<int>(std::floor(piece.at.z / kPatch)),
                  static_cast<int>(std::floor(piece.at.x / kPatch))}];
-    AddFaces(patch, parts.fine, MatrixIdentity(), WHITE);
+    const auto add = [&](Triangles& triangles,
+                         std::vector<Chunk::Stand>& standing_there,
+                         const std::vector<Face>& faces) {
+      if (piece.stands) {
+        Stand(triangles, standing_there, faces, MatrixIdentity(), WHITE, true);
+      } else {
+        AddFaces(triangles, faces, MatrixIdentity(), WHITE);
+      }
+    };
+    add(grid[j, i], stands[j, i], parts.solid);
+    add(trim[j, i], trims_of[j, i], parts.trim);
+    add(patch.triangles, patch.stands, parts.fine);
     for (const HungLine& line : parts.lines) {
       HangLine(trim[j, i], line);
     }
@@ -247,31 +282,35 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
         lamplight.Paint(trim[j, i]);
       }
       const Mesh mesh = grid[j, i].Upload();
-      Chunk chunk{.model = model(mesh), .box = GetMeshBoundingBox(mesh)};
+      Chunk chunk{.model = model(mesh),
+                  .box = GetMeshBoundingBox(mesh),
+                  .stands = std::move(stands[j, i])};
       if (marks[j, i].size() > 0) {
         chunk.marks = model(marks[j, i].Upload());
       }
       if (trim[j, i].size() > 0) {
-        const Mesh trimmed = trim[j, i].Upload();
-        const BoundingBox box = GetMeshBoundingBox(trimmed);
+        const Mesh trimming = trim[j, i].Upload();
+        const BoundingBox box = GetMeshBoundingBox(trimming);
         chunk.box = {Vector3Min(chunk.box.min, box.min),
                      Vector3Max(chunk.box.max, box.max)};
-        chunk.trim = model(trimmed);
+        chunk.trim = model(trimming);
+        chunk.trims = std::move(trims_of[j, i]);
       }
       chunks.push_back(std::move(chunk));
     }
   }
   for (auto& [cell, patch] : patches) {
-    if (patch.size() == 0) {
+    if (patch.triangles.size() == 0) {
       continue;
     }
-    lamplight.Paint(patch);
-    const Mesh mesh = patch.Upload();
+    lamplight.Paint(patch.triangles);
+    const Mesh mesh = patch.triangles.Upload();
     const auto [j, i] =
         square((static_cast<float>(cell.second) + 0.5f) * kPatch,
                (static_cast<float>(cell.first) + 0.5f) * kPatch);
-    chunks[j * across + i].fine.push_back(
-        {.model = model(mesh), .box = GetMeshBoundingBox(mesh)});
+    chunks[j * across + i].fine.push_back({.model = model(mesh),
+                                           .box = GetMeshBoundingBox(mesh),
+                                           .stands = std::move(patch.stands)});
   }
   for (const Raised& piece : town) {
     for (const HungSign& sign : piece.parts.signs) {

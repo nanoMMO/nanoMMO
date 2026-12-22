@@ -243,6 +243,9 @@ float Shadowed(vec3 face, float towards, vec3 across, vec3 along) {
 #ifdef MASONRY
 #include "masonry.glsl"
 #endif
+#ifdef PARTING
+#include "parting.glsl"
+#endif
 
 void main() {
   // Blended away. With a discard in it, the shader would run for what's hidden
@@ -270,6 +273,12 @@ void main() {
   // Before a branch, where they'd be unknown.
   vec3 across = dFdx(world);
   vec3 along = dFdy(world);
+#ifdef PARTING
+  float whole = Left(world, color);
+  if (Parted(whole)) {
+    discard;
+  }
+#endif
   // The triangle's own normal, as the shadow map holds it.
   vec3 crossed = cross(across, along);
   vec3 face = dot(crossed, crossed) > 1e-20 ? normalize(crossed) : facing;
@@ -457,4 +466,8 @@ void main() {
                colDiffuse.a * StyledMark(kind) *
                    (wood || bark_or_leaves || lamp || bulb || star ? 1.0
                                                                    : color.a));
+#ifdef PARTING
+  // No lines round the dots, as none are drawn round blades.
+  pixel.a = whole < 1.0 ? StyledGrassMark() : pixel.a;
+#endif
 }

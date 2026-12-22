@@ -201,6 +201,18 @@ std::array<Vector3, 3> Triangles::Corners(int triangle) const {
   return corners;
 }
 
+BoundingBox Triangles::Box(int first, int count) const {
+  const Vector3 any = Corners(first)[0];
+  BoundingBox box = {any, any};
+  for (int triangle = first; triangle < first + count; ++triangle) {
+    for (const Vector3& corner : Corners(triangle)) {
+      box.min = Vector3Min(box.min, corner);
+      box.max = Vector3Max(box.max, corner);
+    }
+  }
+  return box;
+}
+
 void Triangles::Prepare() { extras_.resize(colors_.size()); }
 
 void Triangles::Light(int corner, float lamp, float shut) {

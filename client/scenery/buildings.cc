@@ -1000,7 +1000,8 @@ Townscape RaiseTown(const Terrain& terrain, const std::vector<Placed>& placed,
         building.building.has_gatehouse() ? SpanOf(building, town) : 0.0f;
     townscape.pieces.push_back(
         {.at = building.frame.origin,
-         .parts = Build(building, span, town.snow(), townscape)});
+         .parts = Build(building, span, town.snow(), townscape),
+         .stands = true});
   }
   const Paved paved(town.paving());
   for (std::vector<Raised> laid :

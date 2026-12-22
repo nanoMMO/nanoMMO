@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <optional>
 #include <unordered_map>
 
 #include <raylib.h>
@@ -36,7 +37,9 @@ float HeightOf(const Footprint& building) {
 
 }  // namespace
 
-Sight::Sight(const Terrain& land, Vector3 eye) : land_(&land), eye_(eye) {
+Sight::Sight(const Terrain& land, Vector3 eye,
+             const std::optional<Parting>& parting)
+    : land_(&land), eye_(eye), parting_(parting) {
   for (const Tree& tree : land.trees()) {
     if (std::hypot(tree.x - eye.x, tree.z - eye.z) < kFarthest) {
       trees_.push_back(tree);
@@ -46,6 +49,10 @@ Sight::Sight(const Terrain& land, Vector3 eye) : land_(&land), eye_(eye) {
 
 bool Sight::Hides(Vector3 head) const {
   return BehindTheGround(head) || BehindABuilding(head) || BehindATree(head);
+}
+
+bool Sight::Parted(Vector3 at, Parting::Of what) const {
+  return parting_ && parting_->Left(at, what) < 0.5f;
 }
 
 bool Sight::BehindTheGround(Vector3 head) const {
@@ -96,7 +103,7 @@ bool Sight::BehindABuilding(Vector3 head) const {
                               ? std::hypot(dx, dz) < building.half_x
                               : std::abs(dx * c + dz * s) < building.half_x &&
                                     std::abs(dx * s - dz * c) < building.half_z;
-      if (inside) {
+      if (inside && !Parted(at, Parting::Of::kBuilt)) {
         return true;
       }
     }
@@ -119,10 +126,12 @@ bool Sight::BehindATree(Vector3 head) const {
       continue;
     }
     const float up = at.y - land_->Height(tree.x, tree.z);
-    if (aside < Terrain::TrunkReach(tree) * 0.7f && up < kTrunk * tree.scale) {
+    if (aside < Terrain::TrunkReach(tree) * 0.7f && up < kTrunk * tree.scale &&
+        !Parted(at, Parting::Of::kWood)) {
       return true;
     }
-    if (std::hypot(aside, up - kCrownUp * tree.scale) < kCrown * tree.scale) {
+    if (std::hypot(aside, up - kCrownUp * tree.scale) < kCrown * tree.scale &&
+        !Parted(at, Parting::Of::kLeaves)) {
       return true;
     }
   }

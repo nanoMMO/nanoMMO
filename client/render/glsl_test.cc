@@ -53,4 +53,21 @@ TEST(Glsl, HasOneVersionWhenAShaderIncludesAnother) {
   EXPECT_NE(whole.find("void main()"), std::string::npos);
 }
 
+TEST(Glsl, DiscardsInTheShaderOfWhatPartsAlone) {
+  const std::string world = nanommo::EmbeddedGlsl("world.frag");
+  const std::string whole =
+      nanommo::WithIncludes(nanommo::EmbeddedGlsl("parting.frag"));
+  EXPECT_TRUE(whole.starts_with("#version 330\n#define PARTING\n"));
+  EXPECT_EQ(whole.find("#version", 1), std::string::npos);
+  EXPECT_NE(whole.find("bool Parted("), std::string::npos);
+
+  const std::size_t discards = world.find("discard;");
+  ASSERT_NE(discards, std::string::npos);
+  EXPECT_EQ(world.find("discard;", discards + 1), std::string::npos);
+  EXPECT_EQ(world.rfind("#ifdef PARTING", discards),
+            world.rfind("#if", discards));
+  EXPECT_GT(world.rfind("#ifdef PARTING", discards),
+            world.rfind("#endif", discards));
+}
+
 }  // namespace

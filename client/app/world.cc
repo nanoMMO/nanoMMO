@@ -194,7 +194,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   if (you != figures.end()) {
     camera_.Update(you->position, CameraTurn(GetFrameTime()), CameraTilt(),
                    CameraZoom(), terrain, renderer_.bulks(), GetFrameTime());
-    renderer_.set_camera(camera_.camera());
+    renderer_.set_camera(camera_.camera(), true);
   }
   now_.here = you != figures.end() ? you->position : Vector3{0.0f, 0.0f, 0.0f};
   if (destination_) {

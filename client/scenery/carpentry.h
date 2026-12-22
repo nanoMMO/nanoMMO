@@ -57,6 +57,8 @@ struct BuiltParts {
 struct Raised {
   Vector3 at{};
   BuiltParts parts;
+  /// Gives way before the player, as what lies on the ground doesn't.
+  bool stands = false;
 };
 
 /// A wall's face. Its quarter counts from the front, 0, by way of the right, 1.

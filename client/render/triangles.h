@@ -61,6 +61,9 @@ class Triangles {
 
   std::array<Vector3, 3> Corners(int triangle) const;
 
+  /// Round so many triangles from `first` on.
+  BoundingBox Box(int first, int count) const;
+
   /// Makes room for what Light and Sway set, which world.vert takes in place of
   /// a tangent. Light may then run on several threads.
   void Prepare();
