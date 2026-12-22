@@ -241,8 +241,32 @@ TEST(Content, RefusesAPieceThatIsntAPartOfTheBodyOnItsRig) {
       [](const nanommo::figures::Part& part) { return part.bone() == "Head"; });
   headless.mutable_parts()->erase(on_the_head.begin(), on_the_head.end());
   EXPECT_EQ(nanommo::CheckPieces(headless, content.rig).message(),
-            "the body \"skeleton\"'s piece \"Head\" has no part of the body on "
-            "it");
+            "the body \"skeleton\"'s piece \"Head\" has no part of the body of "
+            "its own");
+}
+
+TEST(Content, RefusesAPieceWhosePartsAllComeOffWithAnother) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const auto without_the_upper_arm = [](nanommo::monsters::Body body) {
+    const auto on_it = std::ranges::remove_if(
+        *body.mutable_parts(), [](const nanommo::figures::Part& part) {
+          return part.bone() == "LeftArm";
+        });
+    body.mutable_parts()->erase(on_it.begin(), on_it.end());
+    return body;
+  };
+
+  EXPECT_TRUE(nanommo::CheckPieces(
+                  without_the_upper_arm(Skeleton(content, {{"LeftArm", 40}})),
+                  content.rig)
+                  .ok());
+  EXPECT_EQ(nanommo::CheckPieces(
+                without_the_upper_arm(
+                    Skeleton(content, {{"LeftForeArm", 70}, {"LeftArm", 40}})),
+                content.rig)
+                .message(),
+            "the body \"skeleton\"'s piece \"LeftArm\" has no part of the body "
+            "of its own");
 }
 
 TEST(Content, RefusesAPieceThatComesOffAtFullHealthOrAtNone) {

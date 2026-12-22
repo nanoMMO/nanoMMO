@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <map>
 #include <numbers>
+#include <set>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -219,12 +220,17 @@ absl::Status CheckPieces(const monsters::Body& body, const rig::Rig& rig) {
   for (const rig::Joint& joint : Skeleton(rig, -1)) {
     parents[joint.name()] = joint.parent();
   }
-  const auto hangs_from = [&](std::string joint, const std::string& other) {
-    while (!joint.empty() && joint != other) {
+  std::set<std::string> off;
+  for (const monsters::Piece& piece : body.pieces()) {
+    off.insert(piece.bone());
+  }
+  // The joint that a joint's parts come off at, or none for parts that stay.
+  const auto comes_off_at = [&](std::string joint) {
+    while (!joint.empty() && !off.contains(joint)) {
       const auto parent = parents.find(joint);
       joint = parent != parents.end() ? parent->second : "";
     }
-    return joint == other;
+    return joint;
   };
   const std::vector<figures::Part> parts = Unfold(body.parts());
   std::map<std::string, uint32_t> healths;
@@ -241,10 +247,10 @@ absl::Status CheckPieces(const monsters::Body& body, const rig::Rig& rig) {
           absl::StrCat(which, " is the joint that carries the rest"));
     }
     if (std::ranges::none_of(parts, [&](const figures::Part& part) {
-          return hangs_from(part.bone(), piece.bone());
+          return comes_off_at(part.bone()) == piece.bone();
         })) {
       return absl::InvalidArgumentError(
-          absl::StrCat(which, " has no part of the body on it"));
+          absl::StrCat(which, " has no part of the body of its own"));
     }
     if (piece.health() < 1 || piece.health() > 99) {
       return absl::InvalidArgumentError(
