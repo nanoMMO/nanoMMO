@@ -1350,6 +1350,7 @@ msgstr ""
 msgid "Stats for nerds, and the world as its wires"
 msgstr ""
 
+#: client/ui/menu.cc
 msgid "Enter, then /g and a space"
 msgstr ""
 

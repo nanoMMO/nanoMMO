@@ -1368,6 +1368,7 @@ msgstr "Modul foto, lumea fără interfață"
 msgid "Stats for nerds, and the world as its wires"
 msgstr "Statistici pentru tocilari și lumea ca rețea de sârme"
 
+#: client/ui/menu.cc
 msgid "Enter, then /g and a space"
 msgstr "Enter, apoi /g și un spațiu"
 
