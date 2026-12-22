@@ -1,6 +1,7 @@
 #ifndef NANOMMO_CLIENT_SCENERY_SKY_H_
 #define NANOMMO_CLIENT_SCENERY_SKY_H_
 
+#include <array>
 #include <cstdint>
 #include <vector>
 
@@ -18,6 +19,8 @@ class Sky {
   static constexpr int kShadows = 64;
   /// In m/s.
   static constexpr Vector2 kWind = {2.5f, 1.0f};
+  /// How much of the sun a cloud takes, from 0 to 1.
+  static constexpr float kShade = 0.45f;
   /// In meters across. A cloud that leaves comes back in at the other side.
   static constexpr float kSpread = 900.0f;
 
@@ -35,6 +38,12 @@ class Sky {
   /// Call it first in BeginMode3D.
   void Draw(const Camera3D& camera, const Atmosphere& atmosphere,
             float seconds) const;
+
+  /// The middle's x and z, the height and the width of the clouds' balls that
+  /// shade the land, or a width of 0 for none.
+  std::array<Vector4, kShadows> Shadows(const Camera3D& camera,
+                                        const Atmosphere& atmosphere,
+                                        float seconds) const;
 
   void Shade(Shader shader, const Camera3D& camera,
              const Atmosphere& atmosphere, float seconds) const;

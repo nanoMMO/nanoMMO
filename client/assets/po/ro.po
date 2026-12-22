@@ -1201,6 +1201,26 @@ msgid "Share where you stand in the chat"
 msgstr "Locul personajului, trimis în chat"
 
 #: client/ui/menu.cc
+msgid "Off"
+msgstr "Oprită"
+
+#: client/ui/menu.cc
+msgid "Low"
+msgstr "Scăzută"
+
+#: client/ui/menu.cc
+msgid "Medium"
+msgstr "Medie"
+
+#: client/ui/menu.cc
+msgid "High"
+msgstr "Ridicată"
+
+#: client/ui/menu.cc
+msgid "Grass"
+msgstr "Iarbă"
+
+#: client/ui/menu.cc
 msgid "W A S D, or the arrows"
 msgstr "W A S D sau săgețile"
 

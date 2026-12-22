@@ -22,6 +22,7 @@
 #include "client/figures/telegraphs.h"
 #include "client/render/camera.h"
 #include "client/render/cube.h"
+#include "client/render/graphics.h"
 #include "client/render/reflections.h"
 #include "client/render/shadows.h"
 #include "client/scenery/atmosphere.h"
@@ -30,6 +31,7 @@
 #include "client/scenery/daylight.h"
 #include "client/scenery/falls.h"
 #include "client/scenery/fish.h"
+#include "client/scenery/grass.h"
 #include "client/scenery/lilies.h"
 #include "client/scenery/sea.h"
 #include "client/scenery/sky.h"
@@ -118,6 +120,7 @@ class Renderer {
   void set_soft_light(bool on) { soft_light_ = on; }
   /// Off, the water has the sky's colors in place of what stands round it.
   void set_reflections(bool on) { reflections_on_ = on; }
+  void set_grass(GrassDetail detail) { grass_detail_ = detail; }
 
   /// The land is a place in Lands().
   void set_terrain(const Terrain& terrain, int land);
@@ -215,6 +218,11 @@ class Renderer {
   /// False without water in sight that mirrors it.
   bool DrawReflections(const Camera3D& camera,
                        const Atmosphere& atmosphere) const;
+  /// What presses the grass down, for it to hide neither figures nor loot.
+  std::vector<Foot> Feet() const;
+  void DrawGrass(const Camera3D& camera, const Matrix& view_projection,
+                 const Atmosphere& atmosphere, float shadow_strength,
+                 const std::vector<PointLight>& lights) const;
 
   Atmosphere atmosphere_ = LookOf(0).atmosphere;
   int land_ = 0;
@@ -271,6 +279,9 @@ class Renderer {
   std::optional<std::array<float, 3>> fall_light_;
   std::unique_ptr<Fish> fish_;
   std::unique_ptr<Lilies> lilies_;
+  /// None in a land whose biome has no turf.
+  std::unique_ptr<Grass> grass_;
+  GrassDetail grass_detail_ = GraphicsSettings().grass;
   std::unique_ptr<Movers> movers_;
   std::optional<Terrain> terrain_;
   std::unique_ptr<Characters> characters_;

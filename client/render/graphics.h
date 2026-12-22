@@ -3,6 +3,9 @@
 
 namespace nanommo {
 
+/// How thick the grass stands and how far it goes.
+enum class GrassDetail { kOff, kLow, kMedium, kHigh };
+
 /// How the world looks, as the player sets it in the settings window.
 struct GraphicsSettings {
   bool bloom = true;
@@ -23,6 +26,13 @@ struct GraphicsSettings {
   bool light_shafts = true;
   bool soft_light = true;
   bool reflections = true;
+#endif
+
+  /// Phones and the browser start with less of it.
+#if defined(__ANDROID__) || defined(__EMSCRIPTEN__)
+  GrassDetail grass = GrassDetail::kLow;
+#else
+  GrassDetail grass = GrassDetail::kHigh;
 #endif
 
   /// From 0 to 1, the darkening and color split of a heavy blow.

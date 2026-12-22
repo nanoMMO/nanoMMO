@@ -421,6 +421,99 @@ absl::Status CheckLands(const world::World& world) {
   return absl::OkStatus();
 }
 
+absl::Status CheckTurf(const world::Turf& turf, std::string_view biome) {
+  const auto refuse = [&](const auto&... why) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("the ", biome, " biome's turf ", why...));
+  };
+  for (const auto& [value, field] :
+       {std::pair{turf.cover(), "cover"}, std::pair{turf.tall(), "tall"},
+        std::pair{turf.lean(), "lean"}, std::pair{turf.shine(), "shine"},
+        std::pair{turf.heads().share(), "heads.share"}}) {
+    if (!(value >= 0.0f && value <= 1.0f)) {
+      return refuse("has a ", field, " of ", value, ", which goes from 0 to 1");
+    }
+  }
+  if (turf.cover() <= 0.0f) {
+    return absl::OkStatus();
+  }
+  constexpr float kTallest = 3.0f;
+  for (const auto& [size, field] :
+       {std::pair{&turf.size(), "size"},
+        std::pair{&turf.tall_size(), "tall_size"}}) {
+    if (!(size->smallest() > 0.0f && size->spread() >= 0.0f &&
+          size->smallest() + size->spread() <= kTallest)) {
+      return refuse("has blades of a ", field, " from ", size->smallest(),
+                    " to ", size->smallest() + size->spread(),
+                    " m, which needs to be above 0 and up to ", kTallest);
+    }
+  }
+  if (!(turf.width() > 0.0f)) {
+    return refuse("has blades ", turf.width(),
+                  " m wide, which needs to be above 0");
+  }
+  if (!(turf.patch() > 0.0f)) {
+    return refuse("has patches ", turf.patch(),
+                  " m across, which needs to be above 0");
+  }
+  if (!(turf.highest() > turf.lowest())) {
+    return refuse("grows from ", turf.lowest(), " to ", turf.highest(),
+                  " m over the sea, which needs to go up");
+  }
+  constexpr int kColors = 3;
+  if (turf.tips().empty() || turf.tips_size() > kColors) {
+    return refuse("has ", turf.tips_size(), " colors of tips, from 1 to ",
+                  kColors);
+  }
+  const world::Heads& heads = turf.heads();
+  if (heads.share() > 0.0f &&
+      (heads.colors().empty() || heads.colors_size() > kColors)) {
+    return refuse("has ", heads.colors_size(), " colors of heads, from 1 to ",
+                  kColors);
+  }
+  if (heads.share() > 0.0f && !(heads.size() > 0.0f && heads.glow() >= 0.0f)) {
+    return refuse("has heads ", heads.size(), " m across with a glow of ",
+                  heads.glow(),
+                  ", which need a size above 0 and a glow of 0 or more");
+  }
+  return absl::OkStatus();
+}
+
+absl::Status CheckGrass(const world::World& world) {
+  std::set<std::string> bare;
+  for (const world::Biome& biome : world.biomes()) {
+    if (const absl::Status turf = CheckTurf(biome.turf(), biome.name());
+        !turf.ok()) {
+      return turf;
+    }
+    if (biome.turf().cover() <= 0.0f) {
+      bare.insert(biome.name());
+    }
+  }
+  for (int i = 0; i < world.lands_size(); ++i) {
+    const world::Land land = LandOf(world, i);
+    for (const world::Pasture& pasture : land.pastures()) {
+      const std::string where = absl::StrCat(land.name(), " has a pasture at ",
+                                             pasture.x(), ", ", pasture.z());
+      if (pasture.grass() == world::Pasture::NONE) {
+        return absl::InvalidArgumentError(
+            absl::StrCat(where, ", whose grass is BARE, LOW or TALL"));
+      }
+      if (!(pasture.across() > 0.0f)) {
+        return absl::InvalidArgumentError(
+            absl::StrCat(where, ", ", pasture.across(),
+                         " m across, which needs to be above 0"));
+      }
+      if (bare.contains(land.biome())) {
+        return absl::InvalidArgumentError(
+            absl::StrCat(where, ", while the ", land.biome(),
+                         " biome has no turf to grow there"));
+      }
+    }
+  }
+  return absl::OkStatus();
+}
+
 std::vector<world::Biome>& StoredBiomes() {
   static absl::NoDestructor<std::vector<world::Biome>> biomes;
   return *biomes;
@@ -581,6 +674,9 @@ absl::StatusOr<world::World> ParseWorld(std::string_view text) {
         !checked.ok()) {
       return checked;
     }
+  }
+  if (const absl::Status grass = CheckGrass(world); !grass.ok()) {
+    return grass;
   }
   return world;
 }

@@ -277,6 +277,16 @@ lands {
   clearing: 56
   coast { warp: 25 }
   ring: 120
+  # Trodden round the standards and in the bases.
+  pastures { x: 0 z: 0 across: 13 grass: BARE }
+  pastures { x: 24.2 z: -14 across: 13 grass: BARE }
+  pastures { x: 0 z: 28 across: 13 grass: BARE }
+  pastures { x: -24.2 z: -14 across: 13 grass: BARE }
+  pastures { x: 0 z: -40 across: 24 grass: BARE }
+  pastures { x: 34.6 z: 20 across: 24 grass: BARE }
+  pastures { x: -34.6 z: 20 across: 24 grass: BARE }
+  # Low where they fight, while tall patches grow by the woods.
+  pastures { x: 0 z: 0 across: 100 grass: LOW }
   stones {
     color: 0x8E765EFF
     top: 0xA8A068FF
@@ -352,6 +362,20 @@ biomes {
   night_grade { lift: [0, 0.01, 0.035] gamma: [0.96, 1, 1.05] gain: [0.9, 0.97, 1.08] }
   motes { colors: [0xFFF2A8FF, 0xF4E890FF, 0xFFFFE0FF] count: 140 size: 0.05 rise: 0.04 wander: 0.7 glow: 0.15 shine: 1.6 }
   discs { swell: 2 rays: 12 ray_glow: 0.05 patches: 0.45 }
+  turf {
+    cover: 1
+    tall: 0.3
+    patch: 26
+    size { smallest: 0.16 spread: 0.14 }
+    tall_size { smallest: 0.7 spread: 0.45 }
+    width: 0.034
+    lean: 0.3
+    tips: [0x9CC858FF, 0xB9CF62FF, 0x7DB84EFF]
+    lowest: 0.6
+    highest: 12
+    shine: 0.6
+    heads { share: 0.02 colors: [0xFFF6E0FF, 0xF6D860FF, 0xC9A2E8FF] size: 0.06 }
+  }
   sea {
     deep: 0x144682F0
     shallow: 0x238CA096
@@ -441,6 +465,20 @@ biomes {
   night_grade { lift: [0.025, 0.006, 0.012] gain: [0.97, 0.93, 0.96] }
   motes { colors: [0xFFB040FF, 0xFF7A2EFF, 0xFFD080FF] count: 110 size: 0.05 rise: 0.6 wander: 0.4 glow: 2.4 }
   discs { swell: 2.4 sun_low: [4, 0.6, 0.2] sky_glow: 1.5 patches: 0.3 }
+  # Burnt, with embers still in a few of the tips.
+  turf {
+    cover: 0.35
+    tall: 0.15
+    patch: 20
+    size { smallest: 0.12 spread: 0.16 }
+    tall_size { smallest: 0.35 spread: 0.35 }
+    width: 0.03
+    lean: 0.6
+    tips: [0x2A2220FF, 0x3E322CFF]
+    lowest: 2
+    highest: 12
+    heads { share: 0.03 colors: [0xFF7A2EFF, 0xFFB040FF] size: 0.02 glow: 2.5 }
+  }
   sea {
     deep: 0xFF821EFF
     shallow: 0xBE3C14FF
@@ -499,6 +537,18 @@ biomes {
   grade { lift: [0, 0.01, 0.04] gamma: [1, 1, 1.03] gain: [0.94, 1, 1.06] }
   motes { colors: [0xC8C4D8FF, 0xA8B8B0FF] count: 120 size: 0.04 rise: -0.03 wander: 0.35 glow: 0.3 shine: 0.6 }
   discs { moon: true patches: 0.5 }
+  turf {
+    cover: 0.1
+    patch: 14
+    size { smallest: 0.1 spread: 0.14 }
+    tall_size { smallest: 0.3 spread: 0.2 }
+    width: 0.026
+    lean: 0.45
+    tips: [0x7E8A7CFF, 0x9A9AA4FF]
+    lowest: 1.2
+    highest: 12
+    shine: 0.3
+  }
   sea {
     deep: 0x28C896FF
     shallow: 0x1E785AFF
@@ -591,6 +641,21 @@ biomes {
   night_grade { lift: [0, 0.01, 0.035] gamma: [0.96, 1, 1.05] gain: [0.9, 0.97, 1.08] }
   motes { colors: [0xFFE0A0FF, 0xE8C890FF] count: 100 size: 0.05 rise: 0.02 wander: 0.6 glow: 0.1 shine: 1.4 }
   discs { swell: 2 rays: 12 ray_glow: 0.05 patches: 0.45 }
+  # Dry, with ears on the tall stalks.
+  turf {
+    cover: 0.7
+    tall: 0.16
+    patch: 24
+    size { smallest: 0.13 spread: 0.14 }
+    tall_size { smallest: 0.5 spread: 0.35 }
+    width: 0.03
+    lean: 0.4
+    tips: [0xD8C878FF, 0xC9B45EFF, 0xE4D494FF]
+    lowest: 0.6
+    highest: 12
+    shine: 0.6
+    heads { share: 0.04 colors: [0xE8D49AFF] size: 0.04 }
+  }
   sea {
     deep: 0x28628AE6
     shallow: 0x3296965A

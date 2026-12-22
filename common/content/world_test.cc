@@ -149,6 +149,67 @@ TEST(World, RefusesBiomesThatDontAddUp) {
             "the meadows biome needs a weather, each with a weight above 0");
 }
 
+TEST(World, RefusesGrassThatDoesntAddUp) {
+  const auto turf = [](auto& world) -> auto& {
+    return *world.mutable_biomes(0)->mutable_turf();
+  };
+  EXPECT_EQ(Refusal([&](auto& world) { turf(world).set_cover(1.5f); }),
+            "the meadows biome's turf has a cover of 1.5, which goes from 0 "
+            "to 1");
+  EXPECT_EQ(Refusal([&](auto& world) {
+              turf(world).mutable_heads()->set_share(-1.0f);
+            }),
+            "the meadows biome's turf has a heads.share of -1, which goes "
+            "from 0 to 1");
+  EXPECT_EQ(Refusal([&](auto& world) {
+              turf(world).mutable_tall_size()->set_spread(4.0f);
+              turf(world).mutable_tall_size()->set_smallest(1.0f);
+            }),
+            "the meadows biome's turf has blades of a tall_size from 1 to 5 "
+            "m, which needs to be above 0 and up to 3");
+  EXPECT_EQ(Refusal([&](auto& world) { turf(world).set_width(0.0f); }),
+            "the meadows biome's turf has blades 0 m wide, which needs to be "
+            "above 0");
+  EXPECT_EQ(Refusal([&](auto& world) { turf(world).set_patch(0.0f); }),
+            "the meadows biome's turf has patches 0 m across, which needs to "
+            "be above 0");
+  EXPECT_EQ(Refusal([&](auto& world) { turf(world).set_highest(0.5f); }),
+            "the meadows biome's turf grows from 0.6 to 0.5 m over the sea, "
+            "which needs to go up");
+  EXPECT_EQ(Refusal([&](auto& world) { turf(world).clear_tips(); }),
+            "the meadows biome's turf has 0 colors of tips, from 1 to 3");
+  EXPECT_EQ(
+      Refusal([&](auto& world) { turf(world).mutable_heads()->add_colors(1); }),
+      "the meadows biome's turf has 4 colors of heads, from 1 to 3");
+  EXPECT_EQ(Refusal([&](auto& world) {
+              turf(world).mutable_heads()->set_size(0.0f);
+            }),
+            "the meadows biome's turf has heads 0 m across with a glow of 0, "
+            "which need a size above 0 and a glow of 0 or more");
+}
+
+TEST(World, RefusesPasturesThatDontAddUp) {
+  const auto pasture = [](auto& world) -> auto& {
+    nanommo::world::Pasture& added = *Meadows(world).add_pastures();
+    added.set_x(5.0f);
+    added.set_across(20.0f);
+    added.set_grass(nanommo::world::Pasture::TALL);
+    return added;
+  };
+  EXPECT_EQ(Refusal([&](auto& world) { pasture(world); }), "");
+  EXPECT_EQ(Refusal([&](auto& world) { pasture(world).clear_grass(); }),
+            "Meadows has a pasture at 5, 0, whose grass is BARE, LOW or TALL");
+  EXPECT_EQ(Refusal([&](auto& world) { pasture(world).clear_across(); }),
+            "Meadows has a pasture at 5, 0, 0 m across, which needs to be "
+            "above 0");
+  EXPECT_EQ(Refusal([&](auto& world) {
+              pasture(world);
+              world.mutable_biomes(0)->clear_turf();
+            }),
+            "Meadows has a pasture at 5, 0, while the meadows biome has no "
+            "turf to grow there");
+}
+
 TEST(World, RefusesSizesBelowZero) {
   EXPECT_EQ(Refusal([](auto& world) {
               Meadows(world).mutable_lake()->set_across(-3.0f);
@@ -288,6 +349,8 @@ TEST(World, IsInTheClientsHash) {
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   const uint64_t hash = nanommo::ClientHash(content);
   content.world.mutable_biomes(0)->mutable_catches(0)->set_weight(1);
+  content.world.mutable_biomes(0)->mutable_turf()->set_tall(0.9f);
+  content.world.mutable_lands(0)->add_pastures()->set_across(9.0f);
   EXPECT_EQ(nanommo::ClientHash(content), hash);
   content.world.mutable_biomes(0)->mutable_shoals()->set_count(1);
   EXPECT_NE(nanommo::ClientHash(content), hash);

@@ -29,6 +29,24 @@ void SliderPercent(const char* label, float& value) {
   }
 }
 
+// By GrassDetail.
+constexpr std::array<const char*, 4> kGrass = {N_("Off"), N_("Low"),
+                                               N_("Medium"), N_("High")};
+
+void BuildGrass(GrassDetail& detail) {
+  if (!ImGui::BeginCombo(TrLabel("Grass"),
+                         Tr(kGrass[static_cast<std::size_t>(detail)]))) {
+    return;
+  }
+  for (std::size_t k = 0; k < kGrass.size(); ++k) {
+    const auto choice = static_cast<GrassDetail>(k);
+    if (ImGui::Selectable(TrLabel(kGrass[k]), detail == choice)) {
+      detail = choice;
+    }
+  }
+  ImGui::EndCombo();
+}
+
 constexpr std::array<std::pair<const char*, const char*>, 25> kKeys = {{
     {N_("W A S D, or the arrows"), N_("Walk")},
     {N_("Shift"), N_("Run")},
@@ -295,6 +313,7 @@ void Menu::BuildSettings(Settings& settings, bool* reset_hotbar) {
       ImGui::Checkbox(TrLabel("Soft light"), &settings.graphics.soft_light);
       ImGui::Checkbox(TrLabel("Reflections"), &settings.graphics.reflections);
       ImGui::Checkbox(TrLabel("Anti-aliasing"), &settings.graphics.antialias);
+      BuildGrass(settings.graphics.grass);
       SliderPercent(TrLabel("Heavy blows"), settings.graphics.heavy_blows);
       ImGui::SeparatorText(
           absl::StrCat(ICON_FA_CLOUD_SUN "  ", Tr("Sky")).c_str());

@@ -465,6 +465,9 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   fish_ = std::make_unique<Fish>(terrain, BiomeOf(land).shoals(), cube_shader_);
   lilies_ = std::make_unique<Lilies>(terrain, own.lake(), look, cube_shader_);
   sky_dome_->Gather(terrain.seed());
+  if (const world::Turf& turf = BiomeOf(land).turf(); turf.cover() > 0.0f) {
+    grass_ = std::make_unique<Grass>(terrain, look, turf, own, land);
+  }
   campfires_ = CampfireSpots(terrain, own.town());
   fire_shine_ = 1.0f;
   stones_ = CampfireCubes(campfires_);
@@ -688,6 +691,10 @@ void Renderer::Animate(float seconds) {
   }
   cloaks_->Update(figures_, *characters_, saddles_, camera_,
                   {shown.wind_x(), 0, shown.wind_z()}, seconds);
+  if (grass_ && grass_detail_ != GrassDetail::kOff) {
+    grass_->Update(seconds, {shown.wind_x(), shown.wind_z()},
+                   {camera_.target.x, camera_.target.z}, Feet());
+  }
   const Look look = LookOf(land_);
   atmosphere_ =
       sky_ ? AtmosphereUnder(land_, blend_.coming(), showing_, blend_.going())
@@ -732,6 +739,7 @@ void Renderer::UnloadTerrain() {
   falls_.reset();
   fish_.reset();
   lilies_.reset();
+  grass_.reset();
   movers_.reset();
 }
 
@@ -904,6 +912,80 @@ bool Renderer::DrawReflections(const Camera3D& camera,
   return true;
 }
 
+std::vector<Foot> Renderer::Feet() const {
+  // In meters. A monster lies in a nest of its own, which shows it from afar.
+  constexpr float kPlayer = 0.55f;
+  constexpr float kNest = 0.7f;
+  constexpr float kPicked = 1.5f;
+  constexpr float kLoot = 1.0f;
+  std::vector<Foot> feet;
+  for (const Figure& figure : figures_) {
+    const Vector2 at{figure.position.x, figure.position.z};
+    if (figure.dissolve >= 1.0f || figure.lift > 0.5f) {
+      continue;
+    }
+    if (Picked(figure, target_, target_player_)) {
+      feet.push_back({.at = at, .radius = kPicked, .weight = 0.9f});
+    } else if (figure.monster) {
+      feet.push_back(
+          {.at = at, .radius = kNest + 0.3f * figure.height, .weight = 0.85f});
+    } else {
+      feet.push_back({.at = at, .radius = kPlayer, .weight = 0.9f});
+    }
+  }
+  for (const auto& [item, mount] : mounts_) {
+    const Vector2 ahead{std::sin(mount.yaw), std::cos(mount.yaw)};
+    for (const float along : {-0.7f, 0.0f, 0.7f}) {
+      feet.push_back({.at = {mount.position.x + along * ahead.x,
+                             mount.position.z + along * ahead.y},
+                      .radius = 0.55f,
+                      .weight = 0.85f});
+    }
+  }
+  for (const auto& [owner, pet] : pets_) {
+    feet.push_back({.at = {pet.figure.position.x, pet.figure.position.z},
+                    .radius = 0.3f,
+                    .weight = 0.6f});
+  }
+  for (const Cube& loot : ground_) {
+    feet.push_back({.at = {loot.position.x, loot.position.z},
+                    .radius = kLoot,
+                    .weight = 1.0f});
+  }
+  // The wave of a blow lies on the ground, and would go under the blades.
+  for (const auto& [telegraph, landed] : impacts_) {
+    const bool cone = telegraph.skill.shape() == monsters::CONE;
+    const float out = cone ? 0.55f * telegraph.skill.size() : 0.0f;
+    feet.push_back({.at = {telegraph.at.x + out * std::sin(telegraph.yaw),
+                           telegraph.at.z + out * std::cos(telegraph.yaw)},
+                    .radius = telegraph.skill.size() - out,
+                    .weight = 1.0f});
+  }
+  if (flag_) {
+    const Vector2 at{flag_->x, flag_->z};
+    feet.push_back({.at = at, .radius = 1.0f, .weight = 1.0f});
+    feet.push_back({.at = at,
+                    .radius = Duels::kFlagReach + 0.3f,
+                    .weight = 1.0f,
+                    .inner = Duels::kFlagReach - 0.5f});
+  }
+  return feet;
+}
+
+void Renderer::DrawGrass(const Camera3D& camera, const Matrix& view_projection,
+                         const Atmosphere& atmosphere, float shadow_strength,
+                         const std::vector<PointLight>& lights) const {
+  const Shader shader = grass_->shader();
+  SetAtmosphere(shader, atmosphere);
+  SetLights(shader, lights, camera_.position);
+  shadow_map_->Shade(shader, shadow_strength);
+  grass_->Draw(camera, view_projection, atmosphere,
+               sky_dome_->Shadows(camera, atmosphere, clock_), lights,
+               grass_detail_);
+  work_.draws += grass_->draws();
+  work_.triangles += grass_->triangles();
+}
+
 void Renderer::Draw() const {
   work_ = {};
   const Atmosphere atmosphere = Lifted(atmosphere_, clear_);
@@ -998,6 +1080,10 @@ void Renderer::Draw() const {
   // As BeginMode3D set them up, which are what the GPU will use.
   const Matrix view_projection =
       MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection());
+  // Before the ground, which it hides, and never into the shadow map.
+  if (grass_ && grass_detail_ != GrassDetail::kOff) {
+    DrawGrass(camera, view_projection, atmosphere, strength, lights);
+  }
   for (const Chunk& chunk : chunks_) {
     if (InSight(chunk.box, camera_.position, view_projection,
                 atmosphere.fog_far)) {

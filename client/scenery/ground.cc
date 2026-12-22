@@ -35,21 +35,34 @@ Surface SurfaceAt(float height, float up) {
   return Surface::kGrass;
 }
 
+namespace {
+
+float Band(float value, float edge, float width) {
+  return std::clamp((value - edge) / width + 0.5f, 0.0f, 1.0f);
+}
+
+float RockShare(float height, float up) {
+  return std::max(Band(height, kTreeLine, 1.5f), 1.0f - Band(up, kSteep, 0.1f));
+}
+
+float SnowShare(float height) { return Band(height, kSnowLine, 1.5f); }
+
+float SandShare(float height) { return 1.0f - Band(height, kBeach, 0.8f); }
+
+}  // namespace
+
+float GrassShare(float height, float up) {
+  return (1.0f - RockShare(height, up)) * (1.0f - SnowShare(height)) *
+         (1.0f - SandShare(height));
+}
+
 Color GroundColor(const Look& look, float height, float up) {
-  const auto band = [](float value, float edge, float width) {
-    return std::clamp((value - edge) / width + 0.5f, 0.0f, 1.0f);
-  };
-  Color color = ColorLerp(
-      look.grass, look.rock,
-      std::max(band(height, kTreeLine, 1.5f), 1.0f - band(up, kSteep, 0.1f)));
-  color = ColorLerp(color, look.snow, band(height, kSnowLine, 1.5f));
-  return ColorLerp(color, look.sand, 1.0f - band(height, kBeach, 0.8f));
+  Color color = ColorLerp(look.grass, look.rock, RockShare(height, up));
+  color = ColorLerp(color, look.snow, SnowShare(height));
+  return ColorLerp(color, look.sand, SandShare(height));
 }
 
 namespace {
-
-// The share of the corners' own normals in a face's, which softens its facets.
-constexpr float kSmooth = 0.4f;
 
 Color Vary(Color color, float shade) {
   const auto scaled = [shade](unsigned char value) {
@@ -60,26 +73,31 @@ Color Vary(Color color, float shade) {
 
 }  // namespace
 
+Vector3 GroundNormal(const Terrain& terrain, int i, int j) {
+  const int last = terrain.cells();
+  const auto height = [&](int across, int down) {
+    return terrain.Corner(std::clamp(across, 0, last),
+                          std::clamp(down, 0, last));
+  };
+  return Vector3Normalize({height(i - 1, j) - height(i + 1, j),
+                           2.0f * Terrain::kCell,
+                           height(i, j - 1) - height(i, j + 1)});
+}
+
+Color PatchyGroundColor(const Terrain& terrain, const Look& look, Vector3 at,
+                        float up) {
+  const float shade =
+      1.0f + 0.04f * Fractal(terrain.seed() + 77, at.x / 9.0f, at.z / 9.0f, 2);
+  return Vary(GroundColor(look, at.y, up), shade);
+}
+
 void AddGround(Triangles& triangles, const Terrain& terrain, const Look& look,
                int left, int top, int cells) {
   const float half_size = terrain.half_size();
   const int last = terrain.cells();
-  const auto height = [&](int i, int j) {
-    return terrain.Corner(std::clamp(i, 0, last), std::clamp(j, 0, last));
-  };
   const auto corner = [&](int i, int j) {
     return Vector3{i * Terrain::kCell - half_size, terrain.Corner(i, j),
                    j * Terrain::kCell - half_size};
-  };
-  const auto normal = [&](int i, int j) {
-    return Vector3Normalize({height(i - 1, j) - height(i + 1, j),
-                             2.0f * Terrain::kCell,
-                             height(i, j - 1) - height(i, j + 1)});
-  };
-  const auto color = [&](Vector3 at, Vector3 up) {
-    const float shade = 1.0f + 0.04f * Fractal(terrain.seed() + 77, at.x / 9.0f,
-                                               at.z / 9.0f, 2);
-    return Vary(GroundColor(look, at.y, up.y), shade);
   };
   const auto face = [&](std::array<std::pair<int, int>, 3> ij, uint32_t hash) {
     const float own_shade =
@@ -92,9 +110,10 @@ void AddGround(Triangles& triangles, const Terrain& terrain, const Look& look,
     std::array<Vector3, 3> normals;
     std::array<Color, 3> colors;
     for (std::size_t k = 0; k < 3; ++k) {
-      const Vector3 own = normal(ij[k].first, ij[k].second);
-      normals[k] = Vector3Normalize(Vector3Lerp(flat, own, kSmooth));
-      colors[k] = Vary(color(at[k], own), own_shade);
+      const Vector3 own = GroundNormal(terrain, ij[k].first, ij[k].second);
+      normals[k] = Vector3Normalize(Vector3Lerp(flat, own, kGroundSmooth));
+      colors[k] =
+          Vary(PatchyGroundColor(terrain, look, at[k], own.y), own_shade);
     }
     triangles.Add(at, normals, colors);
   };

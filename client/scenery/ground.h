@@ -16,6 +16,20 @@ Surface SurfaceAt(float height, float up);
 /// The surface's color, mixed with the next one's where the two meet.
 Color GroundColor(const Look& look, float height, float up);
 
+/// How much of that color is the grass's, from 0 to 1.
+float GrassShare(float height, float up);
+
+/// The share of the corners' own normals in a face's, which softens its facets.
+inline constexpr float kGroundSmooth = 0.4f;
+
+/// At a corner of the terrain's cells.
+Vector3 GroundNormal(const Terrain& terrain, int i, int j);
+
+/// As a corner of the ground's mesh has it, a little lighter or darker by its
+/// place.
+Color PatchyGroundColor(const Terrain& terrain, const Look& look, Vector3 at,
+                        float up);
+
 /// An oval that fades out to its rim, along and across in meters.
 void AddMark(Triangles& triangles, const Terrain& terrain, Vector2 at,
              Vector2 way, float along, float across, Color earth, float share);

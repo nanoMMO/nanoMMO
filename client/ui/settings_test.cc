@@ -21,7 +21,8 @@ TEST(Settings, KeepsThemBetweenRuns) {
                    .antialias = false,
                    .day_night = false,
                    .weather = false,
-                   .reflections = false},
+                   .reflections = false,
+                   .grass = nanommo::GrassDetail::kLow},
       .ui = {.scale = 1.25f,
              .minimap_turns = true,
              .chat_width = 420.0f,
@@ -54,6 +55,15 @@ TEST(Settings, TakesTheDefaultsForWhatTheFileLeavesOut) {
 
   std::ofstream(path) << "sound { musik: 0.25 }";
   EXPECT_FALSE(nanommo::LoadSettings(path).ok());
+}
+
+TEST(Settings, KeepsTheGrassOff) {
+  const std::string path = TestPath("grass.txtpb");
+  nanommo::Settings settings;
+  settings.graphics.grass = nanommo::GrassDetail::kOff;
+  ASSERT_TRUE(nanommo::SaveSettings(path, settings).ok());
+  EXPECT_EQ(nanommo::LoadSettings(path)->graphics.grass,
+            nanommo::GrassDetail::kOff);
 }
 
 TEST(Settings, KeepsTheVolumesBetweenNothingAndFull) {

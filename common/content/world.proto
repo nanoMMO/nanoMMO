@@ -454,6 +454,21 @@ message Fall {
   float pool = 6;
 }
 
+// A round place where the grass grows as told, whatever the biome's patches
+// say.
+message Pasture {
+  enum Grass {
+    NONE = 0;
+    BARE = 1;
+    LOW = 2;
+    TALL = 3;
+  }
+  float x = 1;
+  float z = 2;
+  float across = 3;
+  Grass grass = 4;
+}
+
 // A part of the island left out comes whole from the defaults.
 message Land {
   // Saves go by the name, and the server and its clients by the order here.
@@ -496,6 +511,8 @@ message Land {
   repeated Fall falls = 27;
   // Broad-leaved trees for none.
   repeated Wild wild = 28;
+  // The client alone reads them, as it does the biome's turf.
+  repeated Pasture pastures = 29;
 }
 
 // The numbers match the ones in the server's messages.
@@ -682,6 +699,41 @@ message Discs {
   bool moon = 8;
 }
 
+// What some of the blades end in, such as flowers or embers.
+message Heads {
+  // Of the blades, from 0 to 1.
+  float share = 1;
+  // In turn, from 1 to 3.
+  repeated uint32 colors = 2;
+  float size = 3;
+  // Light of its own, which blooms past 1.
+  float glow = 4;
+}
+
+// The grass on the ground that has the biome's `grass` color.
+message Turf {
+  // The share of that ground it covers, from 0 to 1, or 0 for none.
+  float cover = 1;
+  // The share that grows tall, from 0 to 1, in patches about this wide.
+  float tall = 2;
+  float patch = 3;
+  // How tall the blades stand.
+  Size size = 4;
+  Size tall_size = 5;
+  // Of a blade at its foot.
+  float width = 6;
+  // From 0, upright, to 1, lying down.
+  float lean = 7;
+  // Of the tips by patches, from 1 to 3. The feet take the ground's color.
+  repeated uint32 tips = 8;
+  // The heights over the sea that it grows between.
+  float lowest = 9;
+  float highest = 10;
+  // How much of the sun shines through a blade, from 0 to 1.
+  float shine = 11;
+  Heads heads = 12;
+}
+
 message Biome {
   string name = 1;
   Climate climate = 2;
@@ -704,6 +756,7 @@ message Biome {
   Grade night_grade = 28;
   Motes motes = 29;
   Discs discs = 30;
+  Turf turf = 31;
   Underfoot underfoot = 13;
   // In hertz.
   repeated float chord = 14;

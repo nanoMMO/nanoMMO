@@ -656,6 +656,50 @@ by a building's frame, whose x runs across its front, y up and z out of its fron
 The client builds them again with the land, so that saving `world.txtpb` while the client runs with
 `--watch` redraws them, as it does the palisade.
 
+## Grass
+
+Grass grows on the ground that has the color of grass, as opaque blades that the graphics card places
+from their numbers. A biome says how it grows with its `turf`, and a land adds `pastures` where it
+stands tall, low or not at all ([The world file](world.md#biomes)).
+
+| Part | Where | What it does |
+|---|---|---|
+| Where it grows | `Meadow`, `client/scenery/meadow.h` | Works out for each square meter of a land how much of it is covered, how much of that is tall and how well it grows, from the land's seed and the world file, as the land loads |
+| What presses it down | `Tread`, `client/scenery/tread.h` | Keeps which way the grass is pushed in squares of 0.25 m, 32 m across round the player, and lets it rise again |
+| Drawing | `Grass`, `client/scenery/grass.h` with `grass.vert` and `grass.frag` | Picks the tiles in sight, and places, bends and lights their blades |
+
+- It keeps off water, beaches and steep rock through the ground's height and slope, and off trunks,
+  boulders, gates, campfires, falls, buildings, the town with its wall and the trodden ways in.
+- The land is cut into tiles of 8 m. A tile holds up to 8,192 blades, whose places, facing and clumps
+  come from one texture that all tiles share, turned by quarters from tile to tile. The first blades of
+  the texture are spread as evenly as all of them, which lets a far tile draw fewer of them and still
+  look even.
+- The shader reads the ground's height, normal and color from a texture with a texel per corner of the
+  ground, on the same triangle that the ground draws. A blade starts from the ground's own color and
+  runs to the color of its tip, which varies by patches.
+- Past 9 to 12 m, by the setting, blades shrink into the ground one by one as others grow wider, and
+  their color fades into the ground's. A blade is 5 triangles near the camera, 3 from there and 1 far
+  off, and at least about a pixel wide, which keeps it from flickering.
+- The light, the clouds' shade, the shadow map, the fires, the haze and the fog are worked out per
+  corner of a blade as `world.frag` does per pixel. The sun shines through blades that stand between it
+  and the camera, by the turf's `shine`. Grass casts no shadow, and the water doesn't mirror it.
+- The weather's wind bends it, in gusts that roll across the land along the wind. It hardly moves in
+  calm air and lies almost flat in a storm. The gusts move by a distance that adds up from frame to
+  frame, since a turn of the wind would otherwise throw them across the land.
+- Players, monsters, mounts and pets push it aside, and it rises again behind them over about a second.
+
+Tall grass would hide what matters in a fight, so `Renderer::Feet` presses it flat there. It lies down
+round monsters by their size, 1.5 m round the player's target, 1 m round loot, over the reach of a
+monster's blow as the blow lands, and along the ring of a duel's flag within 16 m of the player.
+
+The Grass setting has Off, Low, Medium and High.
+
+| Setting | Share of the blades | Thins out from | Ends at |
+|---|---|---|---|
+| Low, the default on phones and in the browser | 40% | 9 m | 40 m |
+| Medium | 70% | 11 m | 58 m |
+| High, the default on computers | 100% | 12 m | 78 m |
+
 ## The sky
 
 The sky is a ball around the camera, drawn first (`client/scenery/sky.h`), from the land's `sky` colour at
@@ -929,6 +973,7 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
 | Light shafts | on, and off on phones and in the browser |
 | Soft light (the haze and the point lights) | on, and off on phones and in the browser |
 | Reflections (the land and the figures in the water) | on, and off on phones and in the browser |
+| [Grass](#grass) (Off, Low, Medium or High) | High, and Low on phones and in the browser |
 | Heavy blows (the dark edges and split colours of a heavy blow) | 100% |
 
 The client keeps them with the sound settings in `settings.txtpb` (see [Music](#music)).

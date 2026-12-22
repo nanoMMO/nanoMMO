@@ -497,9 +497,16 @@ uint64_t ClientHash(const Content& content) {
     biome.clear_night_grade();
     biome.clear_motes();
     biome.clear_discs();
+    biome.clear_turf();
     if (biome.has_sea()) {
       biome.mutable_sea()->clear_crust();
     }
+  }
+  if (seen.has_defaults()) {
+    seen.mutable_defaults()->clear_pastures();
+  }
+  for (world::Land& land : *seen.mutable_lands()) {
+    land.clear_pastures();
   }
   Add(hash, seen);
   return hash;

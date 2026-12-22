@@ -199,6 +199,7 @@ void App::Draw() {
     renderer_.set_shadows(settings_.graphics.shadows);
     renderer_.set_soft_light(settings_.graphics.soft_light);
     renderer_.set_reflections(settings_.graphics.reflections);
+    renderer_.set_grass(settings_.graphics.grass);
     renderer_.set_clear(loading_.clear());
     post_.Begin(settings_.graphics);
     post_.set_sun(renderer_.camera(), renderer_.atmosphere());

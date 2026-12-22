@@ -1,0 +1,73 @@
+#ifndef NANOMMO_CLIENT_SCENERY_MEADOW_H_
+#define NANOMMO_CLIENT_SCENERY_MEADOW_H_
+
+#include <vector>
+
+#include "common/content/world.pb.h"
+#include "common/terrain/terrain.h"
+
+namespace nanommo {
+
+/// Where a land's grass grows, from its seed and the world file.
+class Meadow {
+ public:
+  /// In meters, a square of the map and a tile that's drawn or left out whole.
+  static constexpr float kCell = 1.0f;
+  static constexpr float kTile = 8.0f;
+
+  struct Spot {
+    /// The share of the blades that grow, from 0 to 1.
+    float cover = 0.0f;
+    /// From 0 in the short grass to 1 in the tall.
+    float tall = 0.0f;
+    /// The share of their height that feet have left them.
+    float vigor = 1.0f;
+  };
+
+  struct Tile {
+    /// The most of its spots.
+    float cover = 0.0f;
+    float tall = 0.0f;
+    /// Of its ground, in meters.
+    float lowest = 0.0f;
+    float highest = 0.0f;
+  };
+
+  /// The land is a place in Lands().
+  Meadow(const Terrain& terrain, const world::Turf& turf,
+         const world::Land& own, int land);
+
+  /// Squares along each side.
+  int side() const { return side_; }
+  const std::vector<Spot>& spots() const { return spots_; }
+  /// Between the middles of the four squares round it.
+  Spot At(float x, float z) const;
+
+  /// Tiles along each side.
+  int tiles() const { return tiles_; }
+  const Tile& TileAt(int i, int j) const { return map_[j * tiles_ + i]; }
+
+ private:
+  void Sow(const Terrain& terrain, const world::Turf& turf);
+  void Fence(const world::Land& own);
+  void Wear(const Terrain& terrain, const world::Land& own, int land);
+  void Tally(const Terrain& terrain);
+
+  float Middle(int i) const { return (i + 0.5f) * kCell - half_size_; }
+  /// Calls visit(spot, x, z) for the squares that far round a place.
+  template <typename Visit>
+  void Around(float x, float z, float reach, const Visit& visit);
+  /// Bare within `bare` of a place, and as it was from `full` on.
+  void Clear(float x, float z, float bare, float full);
+
+  float half_size_ = 0.0f;
+  uint32_t seed_ = 0;
+  int side_ = 0;
+  int tiles_ = 0;
+  std::vector<Spot> spots_;
+  std::vector<Tile> map_;
+};
+
+}  // namespace nanommo
+
+#endif  // NANOMMO_CLIENT_SCENERY_MEADOW_H_

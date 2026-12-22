@@ -19,7 +19,6 @@ constexpr float kDome = 800.0f;
 // In meters above the sea.
 constexpr float kLowest = 80.0f;
 constexpr float kHighest = 130.0f;
-constexpr float kShade = 0.45f;
 
 class Random {
  public:
@@ -166,8 +165,9 @@ void Sky::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
   }
 }
 
-void Sky::Shade(Shader shader, const Camera3D& camera,
-                const Atmosphere& atmosphere, float seconds) const {
+std::array<Vector4, Sky::kShadows> Sky::Shadows(const Camera3D& camera,
+                                                const Atmosphere& atmosphere,
+                                                float seconds) const {
   std::vector<Vector4> balls;
   for (const Cloud& cloud : clouds_) {
     if (cloud.rank >= Out(atmosphere)) {
@@ -187,6 +187,13 @@ void Sky::Shade(Shader shader, const Camera3D& camera,
   std::array<Vector4, kShadows> shadows{};
   std::copy_n(balls.begin(), std::min<size_t>(balls.size(), kShadows),
               shadows.begin());
+  return shadows;
+}
+
+void Sky::Shade(Shader shader, const Camera3D& camera,
+                const Atmosphere& atmosphere, float seconds) const {
+  const std::array<Vector4, kShadows> shadows =
+      Shadows(camera, atmosphere, seconds);
   SetShaderValueV(shader, GetShaderLocation(shader, "clouds"), shadows.data(),
                   SHADER_UNIFORM_VEC4, kShadows);
   SetFloat(shader, "cloudShade", kShade);

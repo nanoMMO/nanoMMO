@@ -17,6 +17,7 @@
 #include <rlgl.h>
 
 #include "client/render/glsl.h"
+#include "client/render/graphics.h"
 #include "client/render/triangles.h"
 #include "client/scenery/shapes.h"
 #include "common/protocol/nanommo.pb.h"
@@ -312,6 +313,8 @@ LoginScene::LoginScene(Renderer& renderer, const Content& content)
                .seed = 12},
       shader_(LoadGlslFiles("login.vert", "login.frag")) {
   const int land = LandNamed(kLand);
+  // The game sets its own once in a world.
+  renderer_.set_grass(GrassDetail::kOff);
   renderer_.set_terrain(terrain_, land, Ashen(land));
   renderer_.set_cubes({});
   renderer_.set_ground({});

@@ -10,6 +10,13 @@ message Sound {
   optional float effects = 4;
 }
 
+enum Grass {
+  GRASS_OFF = 0;
+  GRASS_LOW = 1;
+  GRASS_MEDIUM = 2;
+  GRASS_HIGH = 3;
+}
+
 message Graphics {
   optional bool bloom = 1;
   // Cel shading's, which the game no longer has, though an older file can.
@@ -23,6 +30,8 @@ message Graphics {
   optional bool soft_light = 8;
   optional float heavy_blows = 9;
   optional bool reflections = 10;
+  // How thick it stands and how far it goes.
+  optional Grass grass = 11;
 }
 
 // Whose names show all the time, as well as when they're pointed at or picked.

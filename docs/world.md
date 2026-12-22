@@ -88,6 +88,7 @@ look at a land.
 | `rocks.boulders`, `rocky_boulders` | share | 0.1, 0.25 | terrain | the share of rocks that are boulders, and how much more on rocky ground |
 | `stones` (`color`, `top`, `top_share`, `foot`, `foot_share`) | colour, share | none | client | the colours `GrowRock` gives a land's rocks, boulders and campfire stones |
 | `channels` | | none | terrain | channels of sea cut through the island, below |
+| `pastures` | | none | client | round places where the grass grows tall, low or not at all, below |
 | `falls` | | none | terrain, client | waterfalls of the land's sea off the cliffs of hills, below |
 
 A land's `channels` are fjords and rivers ([Channels and fords](island.md#channels-and-fords)). A
@@ -241,6 +242,16 @@ The Meadows grow a fir among each six broad-leaved trees, and in their old wood 
 each two, while the Crypt grows firs alone, which its biome darkens. The other lands grow the
 defaults' broad-leaved trees.
 
+A land's `pastures` override the patches that its biome's `turf` grows in
+([Grass](graphics.md#grass)). A later pasture lies over an earlier one, although it can't grow grass
+back where an earlier one is bare. The client hash leaves them out, since the client alone draws grass.
+
+| Field | Unit | Meaning |
+|---|---|---|
+| `x`, `z` | m | its middle |
+| `across` | m | how wide it is, with a ragged edge over the last 3 m |
+| `grass` | | `BARE` for none, `LOW` for short grass or `TALL` for tall |
+
 ## Biomes
 
 A biome holds what a land looks, sounds and feels like, which lands name and can share.
@@ -262,7 +273,22 @@ A biome holds what a land looks, sounds and feels like, which lands name and can
 | `grade`, `night_grade` | client | The colour grade of the whole frame by day and by night ([Post-processing](graphics.md#post-processing)), each a `lift` that raises the shadows towards a colour, a `gamma` that bends the middle tones and a `gain` that scales the whole, as red, green and blue, leaving the frame as it is where unset. The day turns between them, and a biome without a night keeps its day grade. The client hash leaves them out |
 | `motes` | client | Specks drifting in the air round the camera, `count` of them in clear weather, `size` metres wide, in `colors` as 0xRRGGBBAA, which `rise` in metres a second (sinking below 0), `wander` metres from side to side, give off a `glow` of their own and catch the sun as much as `shine` says ([The weather](graphics.md#the-weather)). A biome without colours has none, and the client hash leaves them out |
 | `discs` | client | How the sun and the moon look ([The sky](graphics.md#the-sky)), how many times as wide they `swell` on the horizon (2 unset), the colours they warm to there (`sun_low`, `moon_low`), how strongly the sky round a low sun takes its colour (`sky_glow`, 1 unset), the sun's `rays` and `ray_glow`, the darker `patches` on the moon's face, and whether the disc of a biome without a night is the `moon`. The client hash leaves them out |
+| `turf` | client | The grass ([Grass](graphics.md#grass)), below. A biome without it has none, and the client hash leaves it out |
 | `catches` | server | What its water gives a player fishing, each an `item` with a `weight` out of the sum of those the player's level reaches, the `level` in Fishing it takes and the `experience` it gives ([Fishing](gameplay.md#fishing)). The client hash leaves them out |
+
+A biome's `turf` grows on the ground that has its `grass` color.
+
+| Field | Unit | Meaning |
+|---|---|---|
+| `cover` | share | how much of that ground it covers, or 0 for no grass |
+| `tall`, `patch` | share, m | how much of it grows tall, in patches about `patch` wide |
+| `size`, `tall_size` | m | how high short and tall blades stand, from `smallest` up to `spread` more |
+| `width` | m | how wide a blade is at its foot |
+| `lean` | share | how far the blades lean in calm air, from upright to lying down |
+| `tips` | color | the colors of the tips by patches, from 1 to 3, while the feet take the color of the ground |
+| `lowest`, `highest` | m | the heights over the sea that it grows between |
+| `shine` | share | how much of the sun shines through a blade |
+| `heads` | | what a `share` of the blades end in, such as flowers, ears or embers, in 1 to 3 `colors`, `size` m across, with a `glow` of their own that blooms past 1 |
 
 | Climate | What the client does |
 |---|---|
@@ -316,6 +342,9 @@ The terrain test pins a fingerprint of the round island's heights and trees.
   a dungeon without a gate, which is its way out.
 - A sky colour without three numbers, fog that doesn't go out from 0, a biome with one or two of
   dawn, dusk and night, a chord without three notes, or a biome without a weather of a weight above 0.
+- A `turf` with a share outside 0 to 1, blades of no height or over 3 m, a `width` or a `patch` of 0, a
+  `highest` that isn't above its `lowest`, or tips or heads without a color or with more than three.
+- A pasture without its kind of `grass` or a width, or in a land whose biome has no `turf`.
 - A number below zero, apart from places, the bed of a lake or a channel and the sea floor, a
   `coast.stretch` of 0, and hills or peaks whose noise has a size of 0.
 - Lilies without colors, with a `largest` under their `smallest`, a `blooming` over 1, or in bloom
