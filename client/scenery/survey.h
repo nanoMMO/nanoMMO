@@ -20,8 +20,8 @@ class Survey {
   /// The land is a place in Lands().
   Survey(const Terrain& terrain, const world::Land& own, int land);
 
-  /// Off trunks, boulders, buildings, the town, gates, fires, falls, roads and
-  /// their lanterns.
+  /// Off trunks, boulders, buildings, the town, its paving, gates, fires,
+  /// falls, roads and their lanterns.
   bool Free(float x, float z) const { return !At(taken_, x, z); }
 
   /// In meters from the bark of the nearest tree, or kFar.

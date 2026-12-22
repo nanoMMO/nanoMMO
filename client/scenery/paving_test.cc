@@ -9,6 +9,9 @@
 
 #include "client/scenery/lamplight.h"
 #include "client/scenery/meadow.h"
+#include "client/scenery/roads.h"
+#include "client/scenery/survey.h"
+#include "client/scenery/undergrowth.h"
 #include "common/content/world.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
@@ -57,6 +60,55 @@ TEST(Paving, CobblesLieOnThePavingAsHighAsPlayersWalk) {
     }
   }
   EXPECT_GT(cobbles, 10000);
+}
+
+TEST(Paving, NoPlantGrowsOnItOrInsideAHouse) {
+  const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  const nanommo::world::Land own = nanommo::LandOf(world, 0);
+  const nanommo::Paved paved(own.town().paving());
+  for (const uint32_t seed : {1u, 2u, 7u, 90u}) {
+    const nanommo::Terrain terrain(seed, nanommo::ShapeOf(world, 0));
+    const nanommo::Survey survey(terrain, own, 0);
+    const std::vector<nanommo::Planted> planted =
+        nanommo::PlacePlants(terrain, survey, nanommo::BiomeOf(0).plants());
+    EXPECT_GT(planted.size(), 1000u);
+    for (const nanommo::Planted& plant : planted) {
+      EXPECT_LT(paved.Inside(plant.at.x, plant.at.z), 0.0f)
+          << plant.at.x << ", " << plant.at.z << " of seed " << seed;
+      for (const nanommo::Footprint& house : terrain.footprints()) {
+        const float dx = plant.at.x - house.x;
+        const float dz = plant.at.z - house.z;
+        const float across =
+            std::abs(dx * std::cos(house.yaw) + dz * std::sin(house.yaw));
+        const float ahead =
+            std::abs(dx * std::sin(house.yaw) - dz * std::cos(house.yaw));
+        EXPECT_FALSE(house.round
+                         ? std::hypot(dx, dz) < house.half_x
+                         : across < house.half_x && ahead < house.half_z)
+            << plant.at.x << ", " << plant.at.z << " of seed " << seed;
+      }
+    }
+  }
+}
+
+TEST(Paving, ARoadGoesOnFromEachWayIn) {
+  const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  const nanommo::world::Land own = nanommo::LandOf(world, 0);
+  const nanommo::Paved paved(own.town().paving());
+  const float edge = own.town().radius();
+  int met = 0;
+  for (const nanommo::world::Road& road : own.roads()) {
+    const nanommo::RoadStep start = nanommo::RoadPath(road).front();
+    if (std::hypot(start.at.x, start.at.y) > edge + 5.0f) {
+      continue;
+    }
+    ++met;
+    EXPECT_GT(paved.Inside(start.at.x, start.at.y), 0.5f * road.width())
+        << start.at.x << ", " << start.at.y;
+    const Vector2 back = {start.at.x - start.way.x, start.at.y - start.way.y};
+    EXPECT_GT(paved.Inside(back.x, back.y), 0.4f * road.width());
+  }
+  EXPECT_EQ(met, 4);
 }
 
 TEST(Paving, NoGrassGrowsThroughIt) {

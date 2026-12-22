@@ -7,7 +7,11 @@
 #include <utility>
 #include <vector>
 
+#include <raylib.h>
+#include <raymath.h>
+
 #include "client/scenery/campfires.h"
+#include "client/scenery/paving.h"
 #include "client/scenery/roads.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/noise.h"
@@ -117,6 +121,23 @@ Survey::Survey(const Terrain& terrain, const world::Land& own, int land)
                taken_[k] = 1;
              }
            });
+  }
+
+  const Paved paved(own.town().paving());
+  for (const Paved::Round& square : paved.squares()) {
+    Take(square.at.x, square.at.y, square.radius);
+  }
+  for (const Paved::Way& lane : paved.lanes()) {
+    for (std::size_t k = 1; k < lane.route.size(); ++k) {
+      const Vector2 from = lane.route[k - 1];
+      const Vector2 to = lane.route[k];
+      const int steps = 1 + static_cast<int>(Vector2Distance(from, to));
+      for (int step = 0; step <= steps; ++step) {
+        const Vector2 at = Vector2Lerp(
+            from, to, static_cast<float>(step) / static_cast<float>(steps));
+        Take(at.x, at.y, lane.half);
+      }
+    }
   }
 
   const Lake& lake = terrain.shape().lake;
