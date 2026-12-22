@@ -360,12 +360,14 @@ A loading screen (`client/render/loading.h`) covers the world from entry, plain 
 (`client/ui/tips.h`). Before it, the login screen froze while connecting and gates built the new
 land mid-frame.
 
-- Entering a world and building a land each stall their frame, and wait until a frame of the cover
-  is shown. `Loading::covered()` turns true once the frame after `Cover()` is on screen, and the land
-  is built in the next one.
+- The cover fades in over 0.4 s (`Loading::kFade`), over the login screen or over the last picture of
+  the land the player leaves.
+- Entering a world and building a land each stall their frame, and wait until the cover hides
+  everything. `Loading::covered()` turns true once a frame with the full cover is on screen, and the
+  land is built in the next one.
 - The cover stays up at least 2.1 s from when it went up (`Loading::kShortest`), however soon the land
   is built, which keeps it from flashing by. A land built later lifts it at once.
-- The cover then fades over 0.4 s (`kFade`) while the fog lifts over 1.5 s (`kLift`), easing out,
+- The cover then fades out over 0.4 s as well while the fog lifts over 1.5 s (`kLift`), easing out,
   from two metres to the land's own distance, revealing the nearest things first. The renderer draws
   the atmosphere with the lifted fog (`Renderer::set_clear`) and leaves the land's setting alone.
 - A long frame counts as 1/30 s, which stops the fade and fog jumping.

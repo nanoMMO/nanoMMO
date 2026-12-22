@@ -45,7 +45,7 @@ model comes from the first of these that the look has.
 | `bone` | A shaft with a knuckle of two knobs at each end, in `color` | `ForgeBone` |
 | `pole` | A fishing rod a metre long, tapering from a `cork` grip to its tip in `wood`, with a reel above the grip, as `0xRRGGBBAA` with brown and cork when unset | `ForgePole` |
 | `pet` | The body of a monster from the monsters file, on its rig, `height` metres tall, which follows the player who wears it ([Pets](gameplay.md#pets)) | `Heel`, `client/figures/animator.cc` |
-| `cloak` | Cloth from the shoulders, `length` and `width` in meters and a `stiffness` from 0 to 1, with `parts` for its collar and clasp ([Cloaks](gameplay.md#cloaks)) | `client/figures/cloaks.cc` |
+| `cloak` | Cloth from the shoulders, `length` and `width` in meters, a `stiffness` from 0 to 1 and the colors of its `lining` and `trim`, with `parts` for its clasp ([Cloaks](gameplay.md#cloaks)) | `client/figures/cloaks.cc` |
 | `parts` | Limbs and balls over the bones of a figure's rig, worn by a figure without a body | `client/figures/figures.cc` |
 | `icon` alone | A Font Awesome glyph | |
 

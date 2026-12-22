@@ -432,15 +432,19 @@ website shop sells them at the same prices.
 A cloak is an item worn on the back, which hangs from the shoulders as cloth and adds nothing to a
 fight. The Merchant and the website shop sell three.
 
-| Cloak | Length | Width | Stiffness | Price |
-|---|---|---|---|---|
-| Traveler's Cloak | 0.8 m | 0.55 m | 0.2 | 80 gold |
-| Banner Cloak, in the color of its player | 1.05 m | 0.7 m | 0.4 | 200 gold |
-| Night Cloak | 1.2 m | 0.85 m | 0.8 | 400 gold |
+| Cloak | Length | Width | Stiffness | Lining | Trim | Price |
+|---|---|---|---|---|---|---|
+| Traveler's Cloak | 0.8 m | 0.55 m | 0.2 | brown | none | 80 gold |
+| Banner Cloak, in the color of its player | 1.05 m | 0.7 m | 0.4 | cream | gold | 200 gold |
+| Night Cloak | 1.2 m | 0.85 m | 0.8 | blue | silver | 400 gold |
 
-- The cloth is a grid of 7 by 8 points joined by links, moved by each client
-  (`client/figures/cloaks.cc`). The top row stays on the shoulders, and the other points fall, blow
-  with the wind of the weather and are pushed out of the body and off the ground.
+- The cloth is a grid of 9 by 11 points joined by links, moved by each client
+  (`client/figures/cloaks.cc`). The top three rows are the mantle, which the body carries from the
+  collar over the shoulders. The other points fall, blow with the wind of the weather and the speed of
+  the player, and are pushed out of the body, out of the mount under it and off the ground.
+- What is drawn is a finer grid of 37 by 23 points through those, 8 mm thick, with folds that deepen
+  toward the hem. The inside has the color of the lining, and a band of 3.5 cm along the sides and the
+  hem has the color of the trim.
 - A cloak within 18 m of the camera takes three steps a frame and one farther away takes one. Past
   60 m, or behind the camera, it keeps its shape until it's near or in view again.
 
