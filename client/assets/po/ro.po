@@ -1229,6 +1229,18 @@ msgid "Grass"
 msgstr "Iarbă"
 
 #: client/ui/menu.cc
+msgid "Wine and gold"
+msgstr "Vin și auriu"
+
+#: client/ui/menu.cc
+msgid "Woodcut"
+msgstr "Xilogravură"
+
+#: client/ui/menu.cc
+msgid "Look"
+msgstr "Aspect"
+
+#: client/ui/menu.cc
 msgid "W A S D, or the arrows"
 msgstr "W A S D sau săgețile"
 

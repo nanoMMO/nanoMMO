@@ -24,6 +24,7 @@ TEST(Settings, KeepsThemBetweenRuns) {
                    .reflections = false,
                    .grass = nanommo::GrassDetail::kLow},
       .ui = {.scale = 1.25f,
+             .look = nanommo::UiLook::kWoodcut,
              .minimap_turns = true,
              .chat_width = 420.0f,
              .chat_height = 260.0f,
@@ -64,6 +65,17 @@ TEST(Settings, KeepsTheGrassOff) {
   ASSERT_TRUE(nanommo::SaveSettings(path, settings).ok());
   EXPECT_EQ(nanommo::LoadSettings(path)->graphics.grass,
             nanommo::GrassDetail::kOff);
+}
+
+TEST(Settings, StartsInTheLookTheGameHasAndKeepsItForOneItDoesntKnow) {
+  EXPECT_EQ(nanommo::Settings().ui.look, nanommo::UiLook::kWineAndGold);
+  const std::string path = TestPath("look.txtpb");
+  MakeDirectory(GetDirectoryPath(path.c_str()));
+  std::ofstream(path) << "ui { look: LOOK_WOODCUT }";
+  EXPECT_EQ(nanommo::LoadSettings(path)->ui.look, nanommo::UiLook::kWoodcut);
+  std::ofstream(path) << "ui { look: 7 }";
+  EXPECT_EQ(nanommo::LoadSettings(path)->ui.look,
+            nanommo::UiLook::kWineAndGold);
 }
 
 TEST(Settings, KeepsTheVolumesBetweenNothingAndFull) {

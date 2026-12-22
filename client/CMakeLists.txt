@@ -33,11 +33,12 @@ add_library(nanommo_client_core
   physics/physics.cc figures/limbs.cc
   scenery/gate.cc scenery/standards.cc scenery/towers.cc figures/spiders.cc scenery/campfires.cc scenery/palisade.cc scenery/stone_wall.cc
   scenery/buildings.cc scenery/shapes.cc scenery/firs.cc
+  scenery/castle/castle.cc scenery/castle/courts.cc scenery/castle/fittings.cc scenery/castle/gargoyle.cc scenery/castle/ivy.cc scenery/castle/masonry.cc scenery/castle/model.cc
+  scenery/castle/openings.cc scenery/castle/rooms.cc scenery/castle/towers.cc scenery/castle/walls.cc
   scenery/carpentry.cc scenery/houses.cc scenery/street.cc scenery/paving.cc scenery/lamplight.cc
   scenery/lobby.cc
   render/loading.cc render/login_scene.cc scenery/arch.cc scenery/basalt.cc ui/death_screen.cc ui/logo.cc ui/proclamation.cc ui/announcements.cc ui/tips.cc render/cube.cc render/wires.cc render/tally.cc render/cursor.cc ui/map.cc scenery/eruption.cc scenery/vista.cc
-  scenery/castle/castle.cc scenery/castle/courts.cc scenery/castle/fittings.cc scenery/castle/gargoyle.cc scenery/castle/ivy.cc scenery/castle/masonry.cc scenery/castle/model.cc
-  scenery/castle/openings.cc scenery/castle/rooms.cc scenery/castle/towers.cc scenery/castle/walls.cc
+  ui/looks/carve.cc ui/looks/hand.cc ui/looks/icons.cc ui/looks/look.cc ui/looks/woodcut.cc
   ui/theme.cc i18n/translations.cc ui/compass.cc net/predicted_bag.cc
 )
 protobuf_generate(TARGET nanommo_client_core
@@ -52,7 +53,7 @@ target_include_directories(nanommo_client_core PUBLIC
 target_link_libraries(nanommo_client_core PUBLIC
   nanommo_glsl raylib imgui meshoptimizer nanommo_protocol nanommo_content nanommo_inventory nanommo_walking nanommo_terrain
   nanommo_world asio
-  absl::any_invocable absl::memory absl::no_destructor absl::status absl::statusor absl::strings
+  absl::any_invocable absl::hash absl::memory absl::no_destructor absl::status absl::statusor absl::strings
 )
 # Jolt's compiler flags stay with the files that include it.
 target_link_libraries(nanommo_client_core PRIVATE Jolt)
@@ -131,10 +132,9 @@ else()
   list(PREPEND shipped content)
 endif()
 
-# Three looks for the HUD to pick from, which the client doesn't link.
+# Drawings of two more looks for the HUD, which the client doesn't link.
 add_library(nanommo_looks EXCLUDE_FROM_ALL
-  ui/looks/hand.cc ui/looks/icons.cc ui/looks/view.cc ui/looks/woodcut.cc
-  ui/looks/cloth.cc ui/looks/stone.cc
+  ui/looks/view.cc ui/looks/cloth.cc ui/looks/stone.cc
 )
 target_link_libraries(nanommo_looks PUBLIC nanommo_client_core)
 

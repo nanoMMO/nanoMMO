@@ -47,6 +47,24 @@ void BuildGrass(GrassDetail& detail) {
   ImGui::EndCombo();
 }
 
+// By UiLook.
+constexpr std::array<const char*, 2> kLooks = {N_("Wine and gold"),
+                                               N_("Woodcut")};
+
+void BuildLook(UiLook& look) {
+  if (!ImGui::BeginCombo(TrLabel("Look"),
+                         Tr(kLooks[static_cast<std::size_t>(look)]))) {
+    return;
+  }
+  for (std::size_t k = 0; k < kLooks.size(); ++k) {
+    const auto choice = static_cast<UiLook>(k);
+    if (ImGui::Selectable(TrLabel(kLooks[k]), look == choice)) {
+      look = choice;
+    }
+  }
+  ImGui::EndCombo();
+}
+
 constexpr std::array<std::pair<const char*, const char*>, 26> kKeys = {{
     {N_("W A S D, or the arrows"), N_("Walk")},
     {N_("Shift"), N_("Run")},
@@ -248,6 +266,7 @@ void Menu::BuildSettings(Settings& settings, bool* reset_hotbar) {
         }
         ImGui::EndCombo();
       }
+      BuildLook(settings.ui.look);
       if (!ImGui::IsAnyItemActive() || scale_ == 0.0f) {
         scale_ = settings.ui.scale;
       }

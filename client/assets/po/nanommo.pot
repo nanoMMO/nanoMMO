@@ -1211,6 +1211,18 @@ msgid "Grass"
 msgstr ""
 
 #: client/ui/menu.cc
+msgid "Wine and gold"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Woodcut"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Look"
+msgstr ""
+
+#: client/ui/menu.cc
 msgid "W A S D, or the arrows"
 msgstr ""
 

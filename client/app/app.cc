@@ -239,7 +239,8 @@ void App::Draw() {
   } else {
     renderer_.Clear();
   }
-  gui_.Begin(settings_.ui.scale);
+  gui_.Begin(settings_.ui.scale,
+             now_.in_world ? settings_.ui.look : UiLook::kWineAndGold);
   SetFaded(now_.in_world ? kFaded : 1.0f);
   if (now_.in_world && terrain_) {
     Link& connection = *session_.connection();

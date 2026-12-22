@@ -40,11 +40,16 @@ struct Fonts {
   ImFont* bold = nullptr;
   ImFont* title = nullptr;
   ImFont* proclamation = nullptr;
+  /// For a page of reading.
+  ImFont* read = nullptr;
 };
+/// The current look's.
 const Fonts& GetFonts();
 
 /// Call it in ImGui's font loading.
 void LoadFonts(const std::string& folder);
+/// Gives each look the icons that rlImGui adds after LoadFonts.
+void ShareIcons();
 
 std::string FontFolder();
 

@@ -18,12 +18,16 @@
 
 #include "client/i18n/translations.h"
 #include "client/platform/files.h"
+#include "client/ui/looks/carve.h"
+#include "client/ui/looks/look.h"
+#include "client/ui/looks/woodcut.h"
 
 namespace nanommo {
 
 namespace {
 
 Fonts fonts;
+Fonts woodcut;
 float scale = 1.0f;
 
 ImVec4 Float4(ImU32 color) { return ImGui::ColorConvertU32ToFloat4(color); }
@@ -80,10 +84,10 @@ const Fonts& GetFonts() {
   static Fonts fallback;
   if (fonts.text == nullptr) {
     fallback.text = fallback.bold = fallback.title = fallback.proclamation =
-        ImGui::GetFont();
+        fallback.read = ImGui::GetFont();
     return fallback;
   }
-  return fonts;
+  return looks::Woodcut() ? woodcut : fonts;
 }
 
 void LoadFonts(const std::string& folder) {
@@ -100,9 +104,44 @@ void LoadFonts(const std::string& folder) {
   }
   fonts.proclamation =
       fonts.proclamation != nullptr ? fonts.proclamation : fonts.title;
+  // The woodcut's have no Greek or Cyrillic, which Alegreya Sans fills in.
+  const auto cut = [&folder](const char* file, const char* others) {
+    ImFont* font = AddFont(folder, file);
+    if (font != nullptr) {
+      AddFont(folder, others, true);
+    }
+    return OrDefault(font);
+  };
+  woodcut.text = cut("Grenze-Medium.ttf", "AlegreyaSans-Medium.ttf");
+  woodcut.bold = cut("Grenze-Bold.ttf", "AlegreyaSans-Bold.ttf");
+  woodcut.title = cut("GrenzeGotisch-SemiBold.ttf", "AlegreyaSans-Bold.ttf");
+  woodcut.read = cut("IMFellDWPica.ttf", "AlegreyaSans-Medium.ttf");
+  woodcut.proclamation = woodcut.title;
   // Last, as rlImGui merges Font Awesome's icons into the last font added.
   fonts.text = OrDefault(AddFont(folder, "AlegreyaSans-Medium.ttf"));
+  fonts.read = fonts.text;
   ImGui::GetIO().FontDefault = fonts.text;
+}
+
+void ShareIcons() {
+  if (fonts.text == nullptr || fonts.text->Sources.empty() ||
+      !fonts.text->Sources.back()->MergeMode) {
+    return;
+  }
+  const ImFontConfig& icons = *fonts.text->Sources.back();
+  ImFontConfig config;
+  config.FontData = icons.FontData;
+  config.FontDataSize = icons.FontDataSize;
+  config.FontDataOwnedByAtlas = false;
+  config.SizePixels = icons.SizePixels;
+  config.PixelSnapH = true;
+  config.OversampleH = icons.OversampleH;
+  config.OversampleV = icons.OversampleV;
+  config.RasterizerMultiply = icons.RasterizerMultiply;
+  config.GlyphRanges = icons.GlyphRanges;
+  config.MergeMode = true;
+  config.DstFont = woodcut.text;
+  ImGui::GetIO().Fonts->AddFont(&config);
 }
 
 std::string FontFolder() { return AppFolder() + "fonts"; }
@@ -215,7 +254,13 @@ void ApplyTheme(float at) {
   style.MouseCursorScale = std::max(at, 1.5f);
   style.FontSizeBase = kTextSize;
   style.FontScaleMain = at;
+  if (looks::Woodcut()) {
+    looks::Dress(style, looks::Ground::kInk);
+  }
   ImGui::GetStyle() = style;
+  if (fonts.text != nullptr) {
+    ImGui::GetIO().FontDefault = GetFonts().text;
+  }
   scale = at;
 }
 
@@ -254,6 +299,11 @@ void DrawDiamond(ImDrawList* draw, ImVec2 centre, float radius, ImU32 fill,
 }
 
 void DrawPanel(ImDrawList* draw, ImVec2 min, ImVec2 max, float alpha) {
+  if (looks::Woodcut()) {
+    looks::DrawGround(draw, {.min = min, .max = max, .alpha = alpha},
+                      looks::Ground::kInk);
+    return;
+  }
   const float cut = Ui(10.0f);
   const ImVec2 drop = Ui(ImVec2{3.0f, 4.0f});
   PathPanel(draw, {min.x + drop.x, min.y + drop.y},
@@ -274,6 +324,11 @@ void DrawPanel(ImDrawList* draw, ImVec2 min, ImVec2 max, float alpha) {
 }
 
 void DrawDivider(ImDrawList* draw, ImVec2 left, float width) {
+  if (looks::Woodcut()) {
+    looks::Rule(draw, left.x, left.x + width, left.y, 830,
+                looks::InkFor(colors::kPaper, looks::GroundNow()));
+    return;
+  }
   const float middle = left.x + width / 2.0f;
   const float thickness = std::max(1.0f, Ui(1.0f));
   draw->AddRectFilledMultiColor({left.x, left.y}, {middle, left.y + thickness},
@@ -288,12 +343,19 @@ void DrawDivider(ImDrawList* draw, ImVec2 left, float width) {
 
 void DrawShadowedText(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
                       ImU32 color, const char* text) {
+  if (looks::Woodcut()) {
+    color = looks::InkFor(color, looks::GroundNow());
+  }
   draw->AddText(font, std::round(size), {std::floor(at.x), std::floor(at.y)},
                 color, text);
 }
 
 void DrawGradientText(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
                       ImU32 top, ImU32 bottom, const char* text) {
+  if (looks::Woodcut()) {
+    looks::DrawCutTitle(draw, font, size, at, top, text);
+    return;
+  }
   const float offset = std::max(1.0f, size / 14.0f);
   const float alpha =
       static_cast<float>((top >> IM_COL32_A_SHIFT) & 0xFF) / 255.0f;
@@ -372,10 +434,26 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
   const ImVec2 min = ImGui::GetWindowPos();
   const ImVec2 size = ImGui::GetWindowSize();
   const ImVec2 max{min.x + size.x, min.y + size.y};
+  const bool resizes = (flags & (ImGuiWindowFlags_NoResize |
+                                 ImGuiWindowFlags_AlwaysAutoResize)) == 0;
+  const bool cut = looks::Woodcut();
   draw->PushClipRectFullScreen();
-  DrawPanel(draw, min, max, alpha);
-  if ((flags &
-       (ImGuiWindowFlags_NoResize | ImGuiWindowFlags_AlwaysAutoResize)) == 0) {
+  if (cut) {
+    // What doesn't take the focus is over the world all the time.
+    looks::EnterGround((flags & ImGuiWindowFlags_NoFocusOnAppearing) != 0
+                           ? looks::Ground::kInk
+                           : looks::Ground::kPaper);
+    looks::DrawGround(draw,
+                      {.min = min,
+                       .max = max,
+                       .title = title,
+                       .alpha = alpha,
+                       .resizes = resizes},
+                      looks::GroundNow());
+  } else {
+    DrawPanel(draw, min, max, alpha);
+  }
+  if (resizes && !cut) {
     const float thin = std::max(1.0f, Ui(1.2f));
     for (int stroke = 1; stroke <= 3; ++stroke) {
       const float reach = Ui(4.0f) * static_cast<float>(stroke) + Ui(3.0f);
@@ -387,7 +465,7 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
   }
   // The window keeps its English name as its ID.
   const float title_size = Ui(19.0f);
-  if (!title.empty()) {
+  if (!title.empty() && !cut) {
     DrawTitle(draw, {min.x + size.x / 2.0f, min.y + Ui(9.0f)}, title_size,
               title.c_str());
     DrawDivider(draw, {min.x + Ui(18.0f), min.y + TitleHeight()},
@@ -408,15 +486,23 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
     const bool hovered = ImGui::IsItemHovered();
     const ImVec2 middle{corner.x + button / 2.0f, corner.y + button / 2.0f};
     const float arm = button * 0.22f;
-    const ImU32 ink = hovered ? colors::kEmber : colors::kMuted;
-    if (hovered) {
-      draw->AddCircleFilled(middle, button * 0.5f, Faded(colors::kWine, 0.9f));
+    if (cut) {
+      looks::DrawCross(draw, middle, arm, hovered,
+                       looks::GroundNow() == looks::Ground::kPaper ||
+                           alpha > 0.5f || alpha <= 0.0f);
+      ImGui::SetCursorPos(saved);
+    } else {
+      const ImU32 ink = hovered ? colors::kEmber : colors::kMuted;
+      if (hovered) {
+        draw->AddCircleFilled(middle, button * 0.5f,
+                              Faded(colors::kWine, 0.9f));
+      }
+      draw->AddLine({middle.x - arm, middle.y - arm},
+                    {middle.x + arm, middle.y + arm}, ink, Ui(2.0f));
+      draw->AddLine({middle.x - arm, middle.y + arm},
+                    {middle.x + arm, middle.y - arm}, ink, Ui(2.0f));
+      ImGui::SetCursorPos(saved);
     }
-    draw->AddLine({middle.x - arm, middle.y - arm},
-                  {middle.x + arm, middle.y + arm}, ink, Ui(2.0f));
-    draw->AddLine({middle.x - arm, middle.y + arm},
-                  {middle.x + arm, middle.y - arm}, ink, Ui(2.0f));
-    ImGui::SetCursorPos(saved);
   }
   if (!title.empty()) {
     ImGui::SetCursorPosY(
@@ -426,8 +512,15 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
 }
 
 void EndPanel() {
+  const bool cut = looks::Woodcut();
+  if (cut) {
+    looks::Reink(ImGui::GetCurrentWindow(), looks::GroundNow());
+  }
   FadeWhenLeftAlone();
   ImGui::End();
+  if (cut) {
+    looks::LeaveGround();
+  }
 }
 
 namespace {
@@ -476,7 +569,9 @@ void FadeWhenLeftAlone() {
   if (in_use || window->Appearing) {
     found->second = now;
   }
-  if (kept >= 1.0f) {
+  // Ink half there looks washed out.
+  if (kept >= 1.0f ||
+      (looks::Woodcut() && looks::GroundNow() == looks::Ground::kInk)) {
     return;
   }
   const float share = Showing(now - found->second, kept);
@@ -497,6 +592,9 @@ float ButtonShadow(float height) {
 
 ButtonFace DrawButtonFace(ImDrawList* draw, ImVec2 min, ImVec2 max, bool lit,
                           bool hovered, bool held, bool enabled) {
+  if (looks::Woodcut()) {
+    return looks::DrawCutButton(draw, min, max, lit, hovered, held, enabled);
+  }
   const float depth = ButtonShadow(max.y - min.y);
   const float sunk = held ? depth : 0.0f;
   ImU32 top = lit ? IM_COL32(242, 196, 96, 255) : IM_COL32(104, 18, 30, 255);
@@ -544,8 +642,9 @@ ButtonFace DrawButtonFace(ImDrawList* draw, ImVec2 min, ImVec2 max, bool lit,
 bool GameButton(const char* label, float width, bool primary, bool enabled,
                 ImGuiButtonFlags flags) {
   const std::string text = Tr(Shown(label).c_str());
-  ImFont* font = GetFonts().title;
-  float text_size = primary ? Ui(17.0f) : Ui(15.0f);
+  const bool cut = looks::Woodcut();
+  ImFont* font = cut ? GetFonts().bold : GetFonts().title;
+  float text_size = Ui((primary ? 17.0f : 15.0f) + (cut ? 4.0f : 0.0f));
   ImVec2 extent = font->CalcTextSizeA(text_size, FLT_MAX, 0.0f, text.c_str());
   if (width < 0.0f) {
     width = ImGui::GetContentRegionAvail().x;
@@ -576,6 +675,10 @@ bool GameButton(const char* label, float width, bool primary, bool enabled,
 
 void DrawBar(ImDrawList* draw, ImVec2 min, ImVec2 max, float share, ImU32 color,
              ImU32 /*dark*/, const char* text) {
+  if (looks::Woodcut()) {
+    looks::DrawCutBar(draw, min, max, share, color, text);
+    return;
+  }
   share = std::clamp(share, 0.0f, 1.0f);
   draw->AddRectFilled(min, max, Faded(colors::kNight, 0.9f));
   if (share > 0.0f) {
@@ -597,6 +700,10 @@ void DrawBar(ImDrawList* draw, ImVec2 min, ImVec2 max, float share, ImU32 color,
 }
 
 void DrawSlot(ImDrawList* draw, ImVec2 min, ImVec2 max, ImU32 edge) {
+  if (looks::Woodcut()) {
+    looks::DrawCutSlot(draw, min, max, edge);
+    return;
+  }
   draw->AddRectFilled({min.x + Ui(1.0f), min.y + Ui(2.0f)},
                       {max.x + Ui(1.0f), max.y + Ui(2.0f)},
                       Faded(IM_COL32_BLACK, 0.5f));
@@ -619,6 +726,10 @@ void DrawSlot(ImDrawList* draw, ImVec2 min, ImVec2 max, ImU32 edge) {
 }
 
 void DrawWell(ImDrawList* draw, ImVec2 min, ImVec2 max, float lit) {
+  if (looks::Woodcut()) {
+    looks::DrawCutWell(draw, min, max, lit);
+    return;
+  }
   const float cut = Ui(4.0f);
   PathPanel(draw, min, max, cut);
   FillPathGradient(draw, min.y, max.y, IM_COL32(6, 3, 4, 240),
@@ -643,6 +754,11 @@ bool SideTab(const char* id, const char* icon, const char* text, bool picked,
   const ImVec2 max = ImGui::GetItemRectMax();
   ImDrawList* draw = ImGui::GetWindowDrawList();
   draw->PushClipRect(min, max, true);
+  if (looks::Woodcut()) {
+    looks::DrawCutTab(draw, min, max, icon, text, picked, hovered, carved, ink);
+    draw->PopClipRect();
+    return clicked;
+  }
   const float line = std::max(1.0f, Ui(1.0f));
   if (picked) {
     draw->AddRectFilledMultiColor(
@@ -690,6 +806,11 @@ bool SideTab(const char* id, const char* icon, const char* text, bool picked,
 }
 
 void DrawUpright(ImDrawList* draw, ImVec2 top, float height) {
+  if (looks::Woodcut()) {
+    looks::Plumb(draw, top, height,
+                 looks::InkFor(colors::kPaper, looks::GroundNow()));
+    return;
+  }
   const float middle = top.y + height / 2.0f;
   const float thickness = std::max(1.0f, Ui(1.0f));
   const ImVec2 left{top.x - thickness / 2.0f, top.y};
@@ -707,8 +828,14 @@ void DrawUpright(ImDrawList* draw, ImVec2 top, float height) {
 void CentredTooltip(const std::string& title,
                     const std::vector<std::string>& lines, ImTextureID picture,
                     float picture_size) {
+  const bool cut = looks::Woodcut();
+  if (cut) {
+    looks::EnterGround(looks::Ground::kInk);
+  }
+  ImFont* title_font = cut ? GetFonts().bold : GetFonts().title;
+  const float title_size = cut ? 21.0f : 15.0f;
   ImGui::BeginTooltip();
-  ImGui::PushFont(GetFonts().title, 15.0f);
+  ImGui::PushFont(title_font, title_size);
   float width = ImGui::CalcTextSize(title.c_str()).x;
   ImGui::PopFont();
   for (const std::string& line : lines) {
@@ -726,16 +853,20 @@ void CentredTooltip(const std::string& title,
     ImGui::Image(picture, {picture_size, picture_size}, {0.0f, 1.0f},
                  {1.0f, 0.0f});
   }
-  ImGui::PushFont(GetFonts().title, 15.0f);
+  ImGui::PushFont(title_font, title_size);
   centre(ImGui::CalcTextSize(title.c_str()).x);
-  ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(colors::kGoldLight), "%s",
-                     title.c_str());
+  ImGui::TextColored(
+      ImGui::ColorConvertU32ToFloat4(cut ? looks::kOchre : colors::kGoldLight),
+      "%s", title.c_str());
   ImGui::PopFont();
   for (const std::string& line : lines) {
     centre(ImGui::CalcTextSize(line.c_str()).x);
     ImGui::TextDisabled("%s", line.c_str());
   }
   ImGui::EndTooltip();
+  if (cut) {
+    looks::LeaveGround();
+  }
 }
 
 bool GameSlider(const char* label, int* value, int lowest, int highest,
@@ -783,6 +914,11 @@ bool GameSlider(const char* label, int* value, int lowest, int highest,
   const float middle = (min.y + max.y) / 2.0f;
   const float thick = std::max(1.0f, Ui(2.0f));
   ImDrawList* draw = ImGui::GetWindowDrawList();
+  if (looks::Woodcut()) {
+    looks::DrawCutSlider(draw, {left, middle}, {right, middle}, share,
+                         held || hovered);
+    return changed;
+  }
   draw->AddRectFilled({left, middle - thick / 2.0f},
                       {right, middle + thick / 2.0f},
                       Faded(colors::kBrass, 0.55f));
@@ -799,6 +935,10 @@ bool GameSlider(const char* label, int* value, int lowest, int highest,
 
 void DrawIconButton(ImDrawList* draw, ImVec2 centre, float radius,
                     const char* icon, bool hovered, bool on) {
+  if (looks::Woodcut()) {
+    looks::DrawCutIconButton(draw, centre, radius, icon, hovered, on);
+    return;
+  }
   const ButtonFace face = DrawButtonFace(
       draw, {centre.x - radius, centre.y - radius},
       {centre.x + radius, centre.y + radius}, on, hovered, false, true);
@@ -813,6 +953,10 @@ void DrawIconButton(ImDrawList* draw, ImVec2 centre, float radius,
 
 void DrawSlotIcon(ImDrawList* draw, ImVec2 min, ImVec2 max, const char* icon,
                   ImU32 color, float alpha) {
+  if (looks::Woodcut()) {
+    looks::DrawCutGlyph(draw, min, max, icon, color, alpha);
+    return;
+  }
   const ImVec2 middle{(min.x + max.x) / 2.0f, (min.y + max.y) / 2.0f};
   const float size = (max.y - min.y) * 0.48f;
   const float glow = (max.y - min.y) * 0.42f;

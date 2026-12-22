@@ -45,6 +45,12 @@ message Nameplates {
   optional bool guilds = 7;
 }
 
+// How the interface is drawn.
+enum Look {
+  LOOK_WINE_AND_GOLD = 0;
+  LOOK_WOODCUT = 1;
+}
+
 message Interface {
   optional float scale = 1;
   optional bool minimap_turns = 2;
@@ -60,6 +66,7 @@ message Interface {
   optional float chat_width = 9;
   optional float chat_height = 10;
   optional bool chat_times = 11;
+  optional Look look = 12;
 }
 
 message Servers {
