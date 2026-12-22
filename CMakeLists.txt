@@ -217,6 +217,27 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(hne)
 
+# Rigid bodies on the client, for the pieces that fall off monsters. Our own code derives from its
+# classes with RTTI on, and AVX2 would leave out computers from before 2013.
+set(CPP_RTTI_ENABLED ON CACHE BOOL "" FORCE)
+set(CPP_EXCEPTIONS_ENABLED ON CACHE BOOL "" FORCE)
+foreach(option
+    ENABLE_ALL_WARNINGS ENABLE_INSTALL ENABLE_OBJECT_STREAM GENERATE_DEBUG_SYMBOLS OVERRIDE_CXX_FLAGS
+    INTERPROCEDURAL_OPTIMIZATION FLOATING_POINT_EXCEPTIONS_ENABLED USE_STATIC_MSVC_RUNTIME_LIBRARY
+    DEBUG_RENDERER_IN_DEBUG_AND_RELEASE PROFILER_IN_DEBUG_AND_RELEASE
+    USE_AVX USE_AVX2 USE_LZCNT USE_TZCNT USE_F16C USE_FMADD
+    JPH_USE_DX12 JPH_USE_VK JPH_USE_MTL JPH_USE_WGPU JPH_USE_CPU_COMPUTE)
+  set(${option} OFF CACHE BOOL "" FORCE)
+endforeach()
+FetchContent_Declare(
+  jolt
+  URL https://github.com/jrouwe/JoltPhysics/archive/refs/tags/v5.7.0.tar.gz
+  URL_HASH SHA256=9a0a405f2375dc4bd9f72486c56e1cbc7794c6a62e42fc48fadea45dfc93dacc
+  SOURCE_SUBDIR Build
+  SYSTEM
+)
+FetchContent_MakeAvailable(jolt)
+
 FetchContent_Declare(
   meshoptimizer
   URL https://github.com/zeux/meshoptimizer/archive/refs/tags/v0.22.tar.gz

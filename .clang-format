@@ -9,6 +9,13 @@ IncludeCategories:
   - Regex: '^<(openssl|mujoco|gtest|gmock|fuzzer|android|emscripten)/'
     Priority: 3
     SortPriority: 3
+  # Jolt asks for its Jolt.h before the rest of its headers.
+  - Regex: '^<Jolt/Jolt\.h>$'
+    Priority: 3
+    SortPriority: 3
+  - Regex: '^<Jolt/'
+    Priority: 3
+    SortPriority: 4
   - Regex: '^<ext/.*\.h>'
     Priority: 2
   - Regex: '^<.*\.h>'
