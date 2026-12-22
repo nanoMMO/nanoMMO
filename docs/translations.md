@@ -142,7 +142,7 @@ scripts/po.py check
 2. Translate it, and run `scripts/po.py update` and `scripts/po.py check`.
 3. Add it to `kLanguages`, in `client/i18n/translations.h`, with its name in its own language.
 4. Check the fonts have its letters. Alegreya Sans covers Latin, Greek and Cyrillic, and Cinzel
-   takes its missing letters from it. Another script needs a font that covers it, merged in
+   and the woodcut look's fonts take their missing letters from it. Another script needs a font that covers it, merged in
    `LoadFonts`.
 
 ## Pseudo

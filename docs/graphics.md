@@ -32,7 +32,8 @@ Quaternius's skeleton in 0.116.8.
 | Skill sounds and footsteps | `client/sound/synth.cc`, `foley.cc` | [Sound effects](#sound-effects) |
 
 The files that remain from outside the code are the interface's fonts (Alegreya Sans, Cinzel and
-Cinzel Decorative, under the SIL Open Font License), Font Awesome's icons, which rlImGui carries, the game's
+Cinzel Decorative, with Grenze, Grenze Gotisch and IM Fell DW Pica for
+[the woodcut look](#the-woodcut-look), all under the SIL Open Font License), Font Awesome's icons, which rlImGui carries, the game's
 own [music](#music), and Pixabay's recordings of [the weather's sounds](#the-weathers-sounds).
 
 ## Characters
@@ -679,6 +680,50 @@ Alegreya Sans. Letters Cinzel lacks, such as ș, ț and ă, come from Alegreya S
 - The compass (`client/ui/compass.h`) covers a quarter turn either side of the camera heading, with the
   picked monster, quest NPCs, gates and the walk target, and the distance to the one nearest the
   middle. Markers behind you wait at its ends.
+
+- `GuiRenderer` (`client/ui/gui_renderer.h`) uploads what ImGui laid out once per frame, in one vertex
+  and one index buffer, then draws its commands from them. rlImGui, which still loads the fonts,
+  sent off raylib's batch at each change of texture or clip instead, and an open bag changes texture
+  once per item. Lists longer than 65,536 vertices work, since the renderer takes ImGui's `VtxOffset`.
+- A window wider or taller than the screen shrinks to it, and one left past an edge by a smaller
+  screen or a larger interface size comes back inside (`KeepInside`, in `theme.cc`).
+
+### The woodcut look
+
+Settings, Interface, Look picks how the interface is drawn. "Wine and gold" is the default, described
+above, and "Woodcut" draws the same windows and controls as black prints on paper. The setting is
+`look` in `settings.txtpb`, `UiLook` in the code, and `looks::Woodcut()` tells a widget which one the
+frame has. The login keeps wine and gold.
+
+| Piece | File in `client/ui/looks` |
+|---|---|
+| The look of the frame, and the ink that stands for each color of the theme | `look.cc` |
+| Strokes that swell, knife-cut edges and hatching, from a seed | `hand.cc` |
+| Blocks, strips, meters and paper | `carve.cc` |
+| Icons, drawn as paths | `icons.cc` |
+| Health, skills, target, party, stick and corner buttons | `fight.cc` |
+| Names over heads | `plates.cc`, `sight.cc` |
+| The map | `chart.cc` |
+| Item places, headpieces, stories and tallies in windows | `pages.cc` |
+| Pictures of items and figures as prints | `press.cc`, `client/shaders/woodcut.frag` |
+
+- Windows are ink on paper and the HUD is paper on ink (`looks::Ground`). A window that isn't drawn
+  separately for the woodcut gets its frame, buttons and fields from `theme.cc`, and `InkFor` turns
+  its text colors into inks that read on its ground. Windows left alone fade to 0.9, and the HUD
+  stays whole.
+- Shapes are cut once and kept as vertices, by kind, seed, size and color (`Stamped`), and moved to
+  where they're drawn. The land map is drawn into a texture once per land. Text is laid out per frame.
+- `woodcut.frag` turns the picture of an item, a face or your character into a print of 384 pixels, with
+  an outline, slanted cuts where it's dark, and the picture's own colors where `tint` asks for them.
+  Items are printed again after 240 frames, and faces and a hovered item in each frame.
+- Names go to those the player asked for in the settings, then the party in ochre, then up to six
+  others within 11 m, where there's room between the names and the HUD. The rest get a small mark. A
+  hurt monster has a meter, and the target a red wedge. Heads behind the ground, a building or a tree
+  lose theirs, which `Sight` tests against the land's shapes.
+- On a phone, health and the party's cloaks are at the top left, and the bag and menu buttons beside
+  the map. The compass shows in lands without a minimap, since the minimap has its marks.
+- Titles are in Grenze Gotisch, labels in Grenze and stories in IM Fell DW Pica. Alegreya Sans is
+  merged into each for the letters they lack, such as Greek and Cyrillic.
 
 ## The map and the minimap
 

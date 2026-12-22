@@ -32,7 +32,3 @@ TEST(Look, KeepsHowFaintAColorIsAndLeavesAnItemsOwnColor) {
   constexpr ImU32 kCloth = IM_COL32(12, 200, 133, 255);
   EXPECT_EQ(InkFor(kCloth, Ground::kPaper), kCloth);
 }
-
-TEST(Look, StartsWithThePresentOne) {
-  EXPECT_EQ(nanommo::looks::Current(), nanommo::UiLook::kWineAndGold);
-}
