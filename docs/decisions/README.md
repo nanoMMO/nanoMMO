@@ -85,6 +85,7 @@ The records by what they're about, each group in the order they were written.
 | [0046](0046-the-servers-send-their-sentences-as-their-english-and-args-for-the-client-to-translate.md) | The servers send their sentences as their English and args, which the client translates | Accepted | 96 |
 | [0052](0052-each-clients-world-takes-its-nearest-first-under-a-budget-of-bytes-a-tick.md) | Each client's world takes its nearest first, under a budget of bytes a tick | Accepted, amended by [0066](0066-a-units-place-goes-apart-and-a-world-is-its-changes-alone.md) | 103 |
 | [0066](0066-a-units-place-goes-apart-and-a-world-is-its-changes-alone.md) | A unit's place goes apart from the rest of it, and a world is its changes alone | Accepted | 0.118.63 |
+| [0067](0067-a-place-has-a-storey-and-a-step-finds-the-floor-it-lands-on.md) | A place has a storey, and a step finds the floor it lands on | Accepted | 0.119 |
 
 ### Saving
 
