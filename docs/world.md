@@ -178,13 +178,13 @@ passage as wide as the way, and the wall, of either kind, stops inside its tower
 | | `shopfront`, `sign` | false, `TRADE_NONE` | a bay of small panes beside the door, and the shape on the board that hangs over the street, a sword, a potion, a boot, a loaf, a fish, a book, a tankard, a sack or a hammer |
 | | `passage` | 0 | the width of an arch through the ground floor in place of a door, for a house with a floor over it |
 | | `chimneys`, `chimney` | 1, 1.3 | its stacks, from 0 to 4, and how far they rise past the ridge |
-| | `stone`, `flowers` | grey, 0 | the stones of the ground floor, 0 for walls as those over it, and the flowers in the window boxes, 0 for no boxes |
+| | `stone`, `flowers` | gray, 0 | the stones of the ground floor, 0 for walls as those over it, and the flowers in the window boxes, 0 for no boxes |
 | | `walls`, `beams`, `roof`, `door`, `glass`, `smoke` | cream, dark brown, red-brown, brown, dark blue, pale grey | its colours, the beams' being the quoins' on a stone house, the windows' by day, which are lit from inside at night, and the chimney's smoke, 0 for none |
 | `clock_tower` | `width`, `depth`, `height`, `spire` | 5.4, 4.6, 13, 10.5 | a tower with a clock on each side, whose hands tell the land's time of day, its height to the eaves and its spire's from there to the tip |
 | | `passage`, `crooked` | 3.2, 0.6 | the width of the arch through it, 0 for none, and how far it leans |
-| | `stone`, `walls`, `beams`, `roof`, `face`, `hands` | | its colours |
+| | `stone`, `walls`, `beams`, `roof`, `face`, `hands` | | its colors |
 | `lamp` | `height`, `reach` | 3, 8 | a lantern on a post, which lights up at dusk, and how far its light falls |
-| | `iron`, `glass` | dark grey, amber | its colours |
+| | `iron`, `glass` | dark gray, amber | its colors |
 | `prop` | `kind` | `BARRELS` | `BARRELS`, `CRATES` or `SACKS` in a heap, a `CART`, a `BENCH`, a `NOTICE_BOARD`, a `WOODPILE` or a `PLANTER` |
 | | `count`, `wood`, `color` | 3, brown, by its kind | how many barrels, crates or sacks, from 1 to 6, its wood, and the color of its goods, its flowers or its roof |
 | `well` | `radius`, `height`, `roof` | 0.9, 0.8, 2.3 | the ring of stones, its height, and how high the ridge of the roof on two posts is over it, 0 for no roof, posts or winch |
@@ -252,11 +252,11 @@ garlands {
 
 | Kind | Field | Meaning |
 |---|---|---|
-| `paving` | `cobble`, `stone`, `joint` | about how long a cobble is, from 0.2 m, its colour and the colour between the cobbles |
+| `paving` | `cobble`, `stone`, `joint` | about how long a cobble is, from 0.2 m, its color and the color between the cobbles |
 | | `squares` | round places `across` meters wide, paved in rings round `x`, `z` |
 | | `lanes` | streets `width` meters wide along a `route` of two places or more, whose bends are rounded |
 | `garlands` | `from`, `to`, `height`, `sag` | the two ends of a string of lights, their height over the ground, and how far its middle hangs under them, which has to leave 2.5 m for a rider |
-| | `bulbs`, `colors` | its bulbs, from 1 to 60, in their colours in turn, from 1 to 16 |
+| | `bulbs`, `colors` | its bulbs, from 1 to 60, in their colors in turn, from 1 to 16 |
 
 ## Trees and decorations
 
@@ -287,8 +287,8 @@ at most, and lights and baubles hang on a fir alone. Colours of its own, such as
 | Kind | Field | Default | Meaning |
 |---|---|---|---|
 | `star` | `color`, `size` | gold, 0.5 | a star of five points on the top, `size` from its middle to its points, which glows steadily, more brightly at night. A building's top is the highest of its faces over its middle, such as a pennant's pole on a watchtower's roof |
-| `lights` | `bulbs`, `colors` | 2, red, gold, blue, green and pink | strings of bulbs along a fir's boughs, from 1 to 4 a bough, from the top out to each tip, which glow and twinkle, more brightly at night, in their colours in turn, from 1 to 16. A fir that wears them casts a warm light round it at night |
-| `baubles` | `size`, `colors` | 0.12, red, gold and silver | baubles hung under the tips of alternate boughs of a fir, in their colours in turn, from 1 to 16 |
+| `lights` | `bulbs`, `colors` | 2, red, gold, blue, green and pink | strings of bulbs along a fir's boughs, from 1 to 4 a bough, from the top out to each tip, which glow and twinkle, more brightly at night, in their colors in turn, from 1 to 16. A fir that wears them casts a warm light round it at night |
+| `baubles` | `size`, `colors` | 0.12, red, gold and silver | baubles hung under the tips of alternate boughs of a fir, in their colors in turn, from 1 to 16 |
 | `presents` | `count`, `paper`, `ribbon` | 5, red, green, blue and cream, gold | presents round the foot, under a fir's lowest boughs or out past a building's walls, from 1 to 12, wrapped in the papers in turn, from 1 to 16, each tied with a ribbon and a bow |
 
 The Meadows grow a fir among each six broad-leaved trees, and in their old wood three firs among

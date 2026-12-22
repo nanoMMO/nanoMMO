@@ -54,7 +54,7 @@ stall.
 --8<-- "data/npcs.txtpb:merchant"
 ```
 
-In the Meadows, the NPCs stand round the square where players start, up to 14 metres from its middle.
+In the Meadows, the NPCs stand round the square where players start, up to 14 meters from its middle.
 The merchant stands behind the market stall, facing over its counter, the healer by the apothecary, the
 trainer by the armory, the storyteller by the bookshop and the heralds by their hall, while the gate
 guards stand 1.5 m outside the wall, beside the posts 4 m either side of each way in, facing out along the road. A spawn with a `way` stands by where
