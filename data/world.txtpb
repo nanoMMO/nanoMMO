@@ -1725,7 +1725,7 @@ biomes {
     fog_near: 40
     fog_far: 140
     sunlight: [1, 0.68, 0.46]
-    ambient: [0.33, 0.37, 0.52]
+    ambient: [0.42, 0.42, 0.56]
     zenith: [0.33, 0.45, 0.74]
     disc: [4, 2.7, 1.7]
     disc_across: 4
@@ -1737,7 +1737,7 @@ biomes {
     fog_near: 40
     fog_far: 140
     sunlight: [1.05, 0.56, 0.3]
-    ambient: [0.3, 0.29, 0.5]
+    ambient: [0.36, 0.33, 0.54]
     zenith: [0.17, 0.2, 0.5]
     disc: [4, 2, 0.85]
     disc_across: 4.5
@@ -1764,7 +1764,7 @@ biomes {
   trees: 0xFFFFFFFF
   glow { rim: 0.45 bloom: 0.3 soft_bloom: 0.3 bloom_reach: 1.4 haze: 0.3 haze_height: 3 }
   flakes { shape: LEAF colors: [0x7FA83EFF, 0xA8B848FF, 0xC9963AFF] edge: 0xFFD98AFF count: 36 size: 0.07 }
-  grade { lift: [0.004, 0.006, 0.014] gain: [1.02, 1, 0.98] vibrance: 0.12 contrast: 0.2 }
+  grade { lift: [0.004, 0.006, 0.014] gain: [1.02, 1, 0.98] vibrance: 0.14 contrast: 0.15 }
   night_grade { lift: [0.002, 0.008, 0.026] gain: [1, 1, 1.04] vibrance: 0.05 contrast: 0.12 }
   motes { colors: [0xFFF2A8FF, 0xF4E890FF, 0xFFFFE0FF] count: 140 size: 0.05 rise: 0.04 wander: 0.7 glow: 0.15 shine: 1.6 night_colors: [0xFFC850FF, 0xFFDC68FF, 0xF2E46CFF] night_glow: 3.2 }
   discs { swell: 2 sun_low: [4, 2, 0.8] rays: 12 ray_glow: 0.05 patches: 0.45 }
@@ -2288,7 +2288,7 @@ biomes {
     fog_far: 170
     sun: [-0.5, 0.6, 0.45]
     sunlight: [0.94, 0.79, 0.6]
-    ambient: [0.34, 0.38, 0.47]
+    ambient: [0.4, 0.44, 0.54]
     zenith: [0.3, 0.48, 0.76]
     disc: [4, 3.2, 2.2]
     disc_across: 3.5
@@ -2300,7 +2300,7 @@ biomes {
     fog_near: 40
     fog_far: 140
     sunlight: [1, 0.68, 0.46]
-    ambient: [0.33, 0.37, 0.52]
+    ambient: [0.42, 0.42, 0.56]
     zenith: [0.33, 0.45, 0.74]
     disc: [4, 2.7, 1.7]
     disc_across: 4
@@ -2312,7 +2312,7 @@ biomes {
     fog_near: 40
     fog_far: 140
     sunlight: [1.05, 0.56, 0.3]
-    ambient: [0.3, 0.29, 0.5]
+    ambient: [0.38, 0.35, 0.56]
     zenith: [0.17, 0.2, 0.5]
     disc: [4, 2, 0.85]
     disc_across: 4.5
@@ -2324,7 +2324,7 @@ biomes {
     fog_near: 25
     fog_far: 125
     sunlight: [0.35, 0.42, 0.66]
-    ambient: [0.125, 0.155, 0.25]
+    ambient: [0.16, 0.19, 0.3]
     zenith: [0.012, 0.024, 0.085]
     disc: [1.8, 1.9, 2.3]
     disc_across: 3.2
@@ -2339,8 +2339,8 @@ biomes {
   trees: 0xCEC4A0FF
   glow { rim: 0.3 bloom: 0.28 soft_bloom: 0.2 bloom_reach: 1.2 haze: 0.2 haze_height: 3 }
   flakes { shape: DUST colors: [0xC8AC7CB0, 0xA8926EB0] edge: 0xFFE0A0FF count: 40 size: 0.07 }
-  grade { lift: [0.006, 0.006, 0.016] gain: [1.02, 1, 0.98] vibrance: 0.05 contrast: 0.2 }
-  night_grade { lift: [0.002, 0.008, 0.026] gain: [1, 1, 1.04] vibrance: 0.05 contrast: 0.12 }
+  grade { lift: [0.006, 0.006, 0.016] gain: [1.02, 1, 0.98] vibrance: 0.1 contrast: 0.12 }
+  night_grade { lift: [0.002, 0.008, 0.026] gain: [1, 1, 1.04] vibrance: 0.05 contrast: 0.08 }
   motes { colors: [0xFFE0A0FF, 0xE8C890FF] count: 100 size: 0.05 rise: 0.02 wander: 0.6 glow: 0.1 shine: 1.4 night_colors: [0xFFCC6CFF, 0xFFDC70FF] night_glow: 2.6 }
   discs { swell: 2 sun_low: [4, 2, 0.8] rays: 12 ray_glow: 0.05 patches: 0.45 }
   # Dry, with ears on the tall stalks.

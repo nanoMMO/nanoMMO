@@ -214,7 +214,7 @@ void main() {
   float setting = (1.0 - smoothstep(0.05, 0.3, toward.y)) * sunny *
                   min(0.25 * disc.r, 1.0);
   float rose = exp(-pow((look.y - 0.16) / 0.1, 2.0));
-  color += vec3(0.22, 0.07, 0.12) * sky_glow * setting * rose *
+  color += vec3(0.13, 0.04, 0.06) * sky_glow * setting * rose *
            (0.7 - 0.5 * facing);
   if (rainbow > 0.0 && look.y > 0.0) {
     float off = degrees(acos(clamp(-facing, -1.0, 1.0)));

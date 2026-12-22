@@ -1216,8 +1216,8 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
 - `GroundMap` (`client/scenery/ground_map.h`) is a picture of 512 pixels square of the whole land, worked
   out once as the land loads, that holds how much of the sky the leaves, roofs and walls over a place
   cover, how soon it has puddles, its height, and how far it lies under the ground within about 14 m of
-  it. The world shader takes up to half of the sky's fill off under cover, fading from 1 m to 4.5 m over
-  the ground, and darkens the foot of whatever stands up from the ground. That grounds trees, walls and
+  it. The world shader takes up to half of the sky's fill off flat ground under cover and a quarter off
+  what stands on it, fading from 1 m to 4.5 m over the ground, and darkens the foot of whatever stands up. That grounds trees, walls and
   figures without a screen-space pass.
 - All of it works with cel shading, which puts the rim and the shine in flat bands like the sun's
   light.
