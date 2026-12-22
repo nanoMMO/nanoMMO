@@ -1,6 +1,7 @@
 #include "client/app/app.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <fstream>
@@ -256,10 +257,14 @@ void App::WriteFrameRate() {
   if (frames_file_ == nullptr) {
     return;
   }
+  // GetFPS averages its last 30 calls, half a minute of them at one a second.
   frames_clock_ += GetFrameTime();
+  ++frames_;
   if (frames_clock_ >= 1.0f) {
-    frames_clock_ = 0;
-    std::ofstream(frames_file_) << GetFPS() << '\n';
+    std::ofstream(frames_file_)
+        << std::lround(static_cast<float>(frames_) / frames_clock_) << '\n';
+    frames_clock_ = 0.0f;
+    frames_ = 0;
   }
 }
 

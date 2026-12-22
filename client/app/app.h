@@ -105,6 +105,7 @@ class App {
   // From NANOMMO_FPS_FILE, written once a second.
   const char* frames_file_;
   float frames_clock_ = 0.0f;
+  int frames_ = 0;
   const std::string settings_path_;
   Settings settings_;
   Settings saved_;
