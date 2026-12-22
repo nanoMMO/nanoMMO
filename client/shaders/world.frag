@@ -327,10 +327,6 @@ void main() {
   // A fire shows its own color on land that has none of it, as grass has no red,
   // while a figure keeps its own.
   vec3 near = Nearby(facing);
-#ifdef MASONRY
-  // Seen from above, the lights outside would shine through its floors.
-  near *= work.outdoors;
-#endif
   lit += near * mix(base, vec3(dot(base, vec3(0.3, 0.59, 0.11))),
                     mix(0.6, 0.1, rimmed));
   if (lamp) {

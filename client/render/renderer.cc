@@ -98,7 +98,7 @@ constexpr float kBarrelBelow = 0.07f;
 
 // The reach, drop and spread of a gate's lights are in meters.
 constexpr float kCrystalShine = 1.1f;
-constexpr float kCrystalNight = 2.0f;
+constexpr float kCrystalNight = 1.1f;
 constexpr float kCrystalReach = 9.0f;
 constexpr float kCrystalsDown = 1.8f;
 constexpr float kCrystalsApart = 8.0f;
@@ -266,7 +266,7 @@ void SetAtmosphere(Shader shader, const Atmosphere& atmosphere) {
 Atmosphere Indoors(Atmosphere atmosphere, float indoors, float torchlit) {
   constexpr float kAmbient = 0.42f;
   constexpr float kSun = 0.15f;
-  constexpr std::array<float, 3> kTorches{0.38f, 0.26f, 0.17f};
+  constexpr std::array<float, 3> kTorches{0.66f, 0.43f, 0.26f};
   for (size_t c = 0; c < atmosphere.ambient.size(); ++c) {
     atmosphere.ambient[c] *= std::lerp(1.0f, kAmbient, indoors);
     atmosphere.ambient[c] += indoors * torchlit * kTorches[c];
@@ -915,8 +915,13 @@ void Renderer::Animate(float seconds) {
   clock_ += seconds;
   if (castle_) {
     // In half a second or so.
-    const float inside = castle_->Indoors(camera_.target) ? 1.0f : 0.0f;
+    const std::optional<Vector2> storey = castle_->StoreyAt(camera_.target);
+    const float inside = storey ? 1.0f : 0.0f;
     const float share = 1.0f - std::exp(-6.0f * seconds);
+    if (storey) {
+      storey_ =
+          indoors_ < 0.05f ? *storey : Vector2Lerp(storey_, *storey, share);
+    }
     indoors_ += (inside - indoors_) * share;
     torchlit_ += (castle_->Torchlit(camera_.target) - torchlit_) * share;
   }
@@ -1485,7 +1490,8 @@ void Renderer::Draw() const {
   }
   std::vector<PointLight> lights = Lights(atmosphere);
   if (castle_ && soft_light_) {
-    castle_->Lights(camera_.target, atmosphere.lamplight, clock_, lights);
+    castle_->Lights(camera_.target, indoors_, storey_, atmosphere.lamplight,
+                    clock_, lights);
   }
   glow_map_->Cast(camera_, lights);
   if (ground_map_) {

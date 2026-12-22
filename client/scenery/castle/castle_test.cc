@@ -3,18 +3,24 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <memory>
 #include <optional>
 #include <vector>
 
 #include <raylib.h>
 #include <raymath.h>
+#include "absl/status/statusor.h"
 #include "gtest/gtest.h"
 
+#include "client/platform/window.h"
+#include "client/scenery/castle/castle.h"
 #include "client/scenery/castle/courts.h"
 #include "client/scenery/castle/masonry.h"
 #include "client/scenery/castle/model.h"
 #include "common/content/world.h"
+#include "common/terrain/lands.h"
 #include "common/terrain/storeys.h"
+#include "common/terrain/terrain.h"
 
 namespace {
 
@@ -196,6 +202,51 @@ TEST_F(CastleScenery, KeepsGrassOutOfTheWayInAndTheRooms) {
   EXPECT_TRUE(courts.Built(x - 5.0f, z - 34.0f, 0.5f));
   EXPECT_TRUE(courts.Grass(x + 48.0f, z));
   EXPECT_TRUE(courts.Grass(x - 24.0f, z - 4.0f));
+}
+
+TEST(CastleLights, ShowTheStoreyYouAreOnAndTheLanternsFromOutside) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  const int land = nanommo::LandNamed("Candlemere");
+  const nanommo::Terrain terrain(1, nanommo::ShapeOf(world, land));
+  const nanommo::Castle castle(nanommo::LandOf(world, land).castle(), terrain,
+                               nanommo::Look{});
+  const auto lamp =
+      std::ranges::find_if(castle.lamps(), [&](const nanommo::Lamp& torch) {
+        return castle.StoreyAt(torch.at).has_value();
+      });
+  ASSERT_NE(lamp, castle.lamps().end());
+  const Vector3 you = Vector3Add(lamp->at, {0.0f, -1.0f, 0.0f});
+  const Vector2 storey = *castle.StoreyAt(lamp->at);
+
+  std::vector<nanommo::PointLight> inside = {
+      {.at = you, .color = {1.0f, 1.0f, 1.0f}, .reach = 5.0f},
+      {.at = {you.x, storey.x - 3.0f, you.z},
+       .color = {1.0f, 1.0f, 1.0f},
+       .reach = 5.0f}};
+  castle.Lights(you, 1.0f, storey, 1.0f, 0.0f, inside);
+  EXPECT_EQ(inside[0].color[0], 1.0f);
+  EXPECT_EQ(inside[1].color[0], 0.0f);
+  EXPECT_TRUE(std::ranges::any_of(inside, [&](const auto& light) {
+    return light.painted && Vector3Distance(light.at, lamp->at) < 0.01f;
+  }));
+  for (const nanommo::PointLight& light : inside) {
+    if (light.painted) {
+      EXPECT_GT(light.at.y, storey.x - 1.0f);
+      EXPECT_LT(light.at.y, storey.y + 1.0f);
+    }
+  }
+
+  const Vector3 near_lantern = castle.lanterns().front().at;
+  std::vector<nanommo::PointLight> by_day;
+  castle.Lights(near_lantern, 0.0f, storey, 0.0f, 0.0f, by_day);
+  EXPECT_TRUE(by_day.empty());
+  std::vector<nanommo::PointLight> by_night;
+  castle.Lights(near_lantern, 0.0f, storey, 1.0f, 0.0f, by_night);
+  EXPECT_FALSE(by_night.empty());
 }
 
 }  // namespace

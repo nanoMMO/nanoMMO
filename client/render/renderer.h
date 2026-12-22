@@ -379,6 +379,8 @@ class Renderer {
   std::unique_ptr<Movers> movers_;
   std::unique_ptr<Castle> castle_;
   float indoors_ = 0.0f;
+  /// From how low to how high the storey round you goes.
+  Vector2 storey_{};
   float torchlit_ = 0.0f;
   std::optional<Terrain> terrain_;
   std::unique_ptr<Characters> characters_;

@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -168,16 +169,23 @@ void Castle::Draw(
   }
 }
 
-bool Castle::Indoors(Vector3 at) const {
-  return std::ranges::any_of(rooms_, [at](const BoundingBox& room) {
-    return at.x > room.min.x && at.x < room.max.x && at.y > room.min.y &&
-           at.y < room.max.y && at.z > room.min.z && at.z < room.max.z;
-  });
+std::optional<Vector2> Castle::StoreyAt(Vector3 at) const {
+  std::optional<Vector2> storey;
+  for (const BoundingBox& room : rooms_) {
+    const bool in = at.x > room.min.x && at.x < room.max.x &&
+                    at.y > room.min.y && at.y < room.max.y &&
+                    at.z > room.min.z && at.z < room.max.z;
+    // A tower goes up through the storeys of the wing it stands in.
+    if (in && (!storey || room.max.y - room.min.y < storey->y - storey->x)) {
+      storey = Vector2{room.min.y, room.max.y};
+    }
+  }
+  return storey;
 }
 
 float Castle::Torchlit(Vector3 at) const {
   // Light that has bounced about a room goes further than a torch's own.
-  constexpr float kFurther = 1.5f;
+  constexpr float kFurther = 2.0f;
   float light = 0.0f;
   for (const Lamp& lamp : lamps_) {
     const float fall = std::max(
@@ -187,11 +195,24 @@ float Castle::Torchlit(Vector3 at) const {
   return std::min(light, 1.0f);
 }
 
-void Castle::Lights(Vector3 at, float lamplight, float clock,
-                    std::vector<PointLight>& lights) const {
-  constexpr float kShine = 0.8f;
+void Castle::Lights(Vector3 at, float indoors, Vector2 storey, float lamplight,
+                    float clock, std::vector<PointLight>& lights) const {
+  constexpr float kShine = 1.25f;
+  // In meters, for a light to come and go gently on a stair.
+  constexpr float kEdge = 1.0f;
+  constexpr float kLevel = 3.0f;
+  const auto within = [&](float y) {
+    return std::clamp((y - storey.x) / kEdge + 1.0f, 0.0f, 1.0f) *
+           std::clamp((storey.y - y) / kEdge + 1.0f, 0.0f, 1.0f);
+  };
+  for (PointLight& light : lights) {
+    const float share = std::lerp(1.0f, within(light.at.y), indoors);
+    for (float& channel : light.color) {
+      channel *= share;
+    }
+  }
   const auto add = [&](const Lamp& lamp, float share) {
-    if (Vector3Distance(lamp.at, at) > lamp.reach + 12.0f) {
+    if (share <= 0.0f || Vector3Distance(lamp.at, at) > lamp.reach + 12.0f) {
       return;
     }
     const float shine =
@@ -200,15 +221,16 @@ void Castle::Lights(Vector3 at, float lamplight, float clock,
     lights.push_back(
         {.at = lamp.at,
          .color = {shine * kTorch.x, shine * kTorch.y, shine * kTorch.z},
-         .reach = lamp.reach});
+         .reach = lamp.reach,
+         .painted = true});
   };
   for (const Lamp& lamp : lamps_) {
-    add(lamp, 1.0f);
+    const float over = std::max(std::abs(lamp.at.y - at.y) - kLevel, 0.0f);
+    add(lamp,
+        indoors * within(lamp.at.y) * std::max(1.0f - over / lamp.reach, 0.0f));
   }
-  if (lamplight > 0.05f) {
-    for (const Lamp& lamp : lanterns_) {
-      add(lamp, lamplight);
-    }
+  for (const Lamp& lamp : lanterns_) {
+    add(lamp, (1.0f - indoors) * lamplight);
   }
 }
 

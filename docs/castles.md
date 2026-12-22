@@ -87,9 +87,17 @@ off, a dark pane stands in each doorway in their place.
   where a point light costs a loop. A stair tower that bulges into a room gets the light of that room on
   the part inside it (`BakeWithin`).
 - Figures indoors, with their blades and cloaks, get less of the sky and the sun, and warmth from the
-  torches round the player (`Castle::Torchlit`, `Indoors` in `client/render/renderer.cc`). The point
-  lights of the torches nearest to the player shine on them on top of that. Clouds cast their shadows
-  outdoors alone, since finding them is a good part of what a figure costs up close.
+  torches round the player (`Castle::Torchlit`, `Indoors` in `client/render/renderer.cc`). The torches
+  shine on them from their own sides on top of that, by way of the `GlowMap`
+  ([Post-processing](graphics.md#post-processing)).
+- The glow map is seen from above and would light one floor by the torches of another. While the player is
+  indoors, `Castle::Lights` puts the lights between the floor and the ceiling of their storey in it
+  (`StoreyAt`), which for a hall goes up to the roof, and it lets lights further up or down a stair tower
+  fade with the height. From outside, the map has the lanterns of the courts and the bridge. The land and the
+  walls leave this light out, since it's baked into them, and a spell cast in a room lights its walls.
+- The shadow map takes the castle's glass and flames for holes. `castle.vert` folds their triangles away
+  while it's drawn (`casting`), since a shader that discards pixels would have to run for all of them.
+- Clouds cast their shadows outdoors alone.
 
 The land around it takes its plants, birds and road from the world file as other lands do
 ([Undergrowth](graphics.md#undergrowth)). `Survey` in `client/scenery/survey.h` marks the top of the crag, the way

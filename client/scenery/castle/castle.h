@@ -2,6 +2,7 @@
 #define NANOMMO_CLIENT_SCENERY_CASTLE_CASTLE_H_
 
 #include <functional>
+#include <optional>
 #include <vector>
 
 #include <raylib.h>
@@ -52,15 +53,18 @@ class Castle {
   const std::vector<Lamp>& lanterns() const { return lanterns_; }
   const std::vector<Spout>& spouts() const { return spouts_; }
 
-  /// Whether there's a roof over the place, with walls round it.
-  bool Indoors(Vector3 at) const;
-
   /// How brightly its torches light the place from all round, from 0 to 1.
   float Torchlit(Vector3 at) const;
 
-  /// Adds the torches near the place, and at night the lanterns.
-  void Lights(Vector3 at, float lamplight, float clock,
-              std::vector<PointLight>& lights) const;
+  /// From how low to how high the storey round the place goes, or the hall.
+  /// The open air has none.
+  std::optional<Vector2> StoreyAt(Vector3 at) const;
+
+  /// Adds the lights near the place to those of the land, all seen from above.
+  /// Someone indoors has those of their own storey, and who's outside has the
+  /// lanterns once it's dark.
+  void Lights(Vector3 at, float indoors, Vector2 storey, float lamplight,
+              float clock, std::vector<PointLight>& lights) const;
 
   const std::vector<CastlePart>& parts() const { return parts_; }
 
