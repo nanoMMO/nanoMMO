@@ -46,6 +46,9 @@ float DrawStory(ImDrawList* draw, ImVec2 at, float width,
 /// The key of a skill in a list, in bone on ink.
 void DrawRowKey(ImDrawList* draw, ImVec2 right_middle, const std::string& key);
 
+/// One of a few to pick from, by its name alone. True when it's clicked.
+bool DrawOption(const char* name, bool picked);
+
 }  // namespace nanommo::looks
 
 #endif  // NANOMMO_CLIENT_UI_LOOKS_PAGES_H_

@@ -36,7 +36,7 @@ constexpr std::array<std::pair<int, MenuTab>, 7> kTabKeys = {{
 }  // namespace
 
 Windows::Windows(const Content& content)
-    : character(content.items, content.factions),
+    : character(content.items, content.factions, content.skills),
       bag(content.items),
       item_previews(content.items),
       trade(content.items),

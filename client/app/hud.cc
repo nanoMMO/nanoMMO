@@ -285,6 +285,13 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   if (hotbar_.TakeRearranged()) {
     settings_.ui.hotbar = hotbar_.Order();
   }
+  if (looks::Modern() && !layout.touch) {
+    const Box& skills = hotbar_.box();
+    const ImVec2 screen = ImGui::GetIO().DisplaySize;
+    looks::Dusk({skills.min.x - Ui(170.0f), skills.min.y - Ui(120.0f)},
+                {skills.max.x + Ui(170.0f), screen.y}, {0.5f, 0.9f},
+                0.35f + 0.27f * looks::Stirred());
+  }
   if (!layout.touch &&
       player_frame_.DrawBeside(renderer_.figures(), world, hotbar_.box())) {
     windows_.character.Toggle();

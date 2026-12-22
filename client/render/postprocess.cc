@@ -290,7 +290,9 @@ void PostProcess::Show(const RenderTexture2D* into) {
 // The bloom's halves are done with by now.
 void PostProcess::Veil(float width, float height) {
   constexpr int kDeepest = 3;
-  constexpr float kDark = 0.7f;
+  constexpr float kDark = 0.5f;
+  // Of a warm black over it, which takes the color out too.
+  constexpr float kSoot = 0.56f;
   DrawInto(halves_[0], picture_.texture);
   for (int i = 1; i <= kDeepest; ++i) {
     DrawInto(halves_[i], halves_[i - 1].texture);
@@ -317,6 +319,8 @@ void PostProcess::Veil(float width, float height) {
   }
   DrawOver(halves_[1].texture, width, height,
            {light, light, light, channel(1.6f * veil_)});
+  DrawRectangleV({0.0f, 0.0f}, {width, height},
+                 {18, 16, 15, channel(kSoot * veil_)});
   if (part) {
     EndScissorMode();
   }

@@ -33,6 +33,31 @@ void Clip(const ImDrawCmd& cmd, const ImDrawData& data) {
             static_cast<int>((max.y - min.y) * scale.y));
 }
 
+// By raylib's own batch, which has the shader that a callback began.
+void DrawInBatch(const ImDrawList& list, const ImDrawCmd& cmd) {
+  rlSetTexture(static_cast<unsigned int>(cmd.GetTexID()));
+  rlBegin(RL_TRIANGLES);
+  for (unsigned int i = 0; i + 2 < cmd.ElemCount; i += 3) {
+    rlCheckRenderBatchLimit(3);
+    for (unsigned int k = 0; k < 3; ++k) {
+      const auto index = static_cast<int>(cmd.IdxOffset + i + k);
+      const ImDrawVert& vertex =
+          list.VtxBuffer[static_cast<int>(cmd.VtxOffset) +
+                         list.IdxBuffer[index]];
+      const ImU32 color = vertex.col;
+      rlColor4ub(static_cast<unsigned char>(color >> IM_COL32_R_SHIFT),
+                 static_cast<unsigned char>(color >> IM_COL32_G_SHIFT),
+                 static_cast<unsigned char>(color >> IM_COL32_B_SHIFT),
+                 static_cast<unsigned char>(color >> IM_COL32_A_SHIFT));
+      rlTexCoord2f(vertex.uv.x, vertex.uv.y);
+      rlVertex2f(vertex.pos.x, vertex.pos.y);
+    }
+  }
+  rlEnd();
+  rlSetTexture(0);
+  rlDrawRenderBatchActive();
+}
+
 }  // namespace
 
 GuiRenderer::~GuiRenderer() {
@@ -123,24 +148,38 @@ void GuiRenderer::Draw(ImDrawData& data) {
                  RL_SHADER_UNIFORM_INT, 1);
     rlActiveTextureSlot(kSlot);
   };
-  start();
   int bound = -1;
   int vertices = 0;
   int indices = 0;
   for (const ImDrawList* list : data.CmdLists) {
+    // Callbacks come in pairs, one to put a shader on and one to take it off.
+    bool batched = false;
     for (const ImDrawCmd& cmd : list->CmdBuffer) {
       if (cmd.UserCallback != nullptr) {
-        if (cmd.UserCallback != ImDrawCallback_ResetRenderState) {
+        if (cmd.UserCallback == ImDrawCallback_ResetRenderState) {
+          batched = false;
+        } else {
+          batched = !batched;
+          rlDisableVertexArray();
+          rlDisableShader();
           cmd.UserCallback(list, &cmd);
           rlDrawRenderBatchActive();
         }
-        start();
         bound = -1;
         continue;
       }
       if (cmd.ElemCount == 0 || cmd.ClipRect.z <= cmd.ClipRect.x ||
           cmd.ClipRect.w <= cmd.ClipRect.y) {
         continue;
+      }
+      if (batched) {
+        Clip(cmd, data);
+        DrawInBatch(*list, cmd);
+        bound = -1;
+        continue;
+      }
+      if (bound == -1) {
+        start();
       }
       if (const int first = vertices + static_cast<int>(cmd.VtxOffset);
           first != bound) {

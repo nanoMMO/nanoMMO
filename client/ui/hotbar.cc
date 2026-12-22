@@ -37,6 +37,7 @@ namespace {
 // In points, at a scale of one.
 constexpr float kSlot = 54.0f;
 constexpr float kGap = 6.0f;
+constexpr float kKeysUnder = 26.0f;
 constexpr float kPadding = 12.0f;
 
 constexpr ImU32 kNoTarget = IM_COL32(242, 77, 64, 255);
@@ -122,8 +123,13 @@ void DrawDisc(ImDrawList* draw, const Circle& disc, const HotbarSlot& slot,
 
 // 1 to 9, and s1 to s9 on Shift.
 std::string KeyLabel(std::size_t slot) {
-  return (slot >= static_cast<std::size_t>(Hotbar::kRow) ? "s" : "") +
-         std::to_string(slot % Hotbar::kRow + 1);
+  const bool above = slot >= static_cast<std::size_t>(Hotbar::kRow);
+  const std::string number = std::to_string(slot % Hotbar::kRow + 1);
+  if (!above) {
+    return number;
+  }
+  return looks::Modern() ? absl::StrCat(Tr("Shift"), " ", number)
+                         : absl::StrCat("s", number);
 }
 
 }  // namespace
@@ -373,6 +379,8 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
   const bool cut = looks::Drawn();
   const float slot_size = Ui(cut ? looks::kSkillSlot : kSlot);
   const float gap = Ui(cut ? looks::kSkillGap : kGap);
+  // The keys are under the slots in the modern look.
+  const float row_gap = looks::Modern() ? Ui(kKeysUnder) : gap;
   const float padding = Ui(kPadding);
   const float swing_size = cut ? Ui(looks::kFirstSlot) : slot_size;
   const float swing_gap = cut ? Ui(looks::kFirstGap) : gap;
@@ -391,7 +399,7 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
                   [](const HotbarSlot& slot) { return slot.skill != nullptr; });
   const float rows = two_rows ? 2.0f : 1.0f;
   const float swings = first != 0 ? swing_size + swing_gap : 0.0f;
-  const float tall = rows * slot_size + (rows - 1.0f) * gap;
+  const float tall = rows * slot_size + (rows - 1.0f) * row_gap;
   const ImVec2 size{
       swings + kRow * slot_size + (kRow - 1) * gap + 2.0f * padding,
       (first != 0 ? std::max(tall, swing_size) : tall) + 2.0f * padding};
@@ -431,7 +439,7 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
       continue;
     }
     const float side = swing ? swing_size : slot_size;
-    const float up = above ? slot_size + gap : 0.0f;
+    const float up = above ? slot_size + row_gap : 0.0f;
     const ImVec2 min{corner.x + padding +
                          (swing ? 0.0f
                                 : swings + static_cast<float>(slot % kRow) *

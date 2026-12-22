@@ -13,6 +13,7 @@
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/ui/bag_window.h"
+#include "client/ui/looks/look.h"
 #include "client/ui/theme.h"
 #include "server/world/inventory.h"
 
@@ -82,7 +83,7 @@ std::optional<protocol::Buy> MerchantWindow::Build(
         "%s", GoldText(ware.price()).c_str());
     ImGui::SetCursorPos(
         {Ui(kButtons), top + ((picture - ImGui::GetFrameHeight()) / 2.0f)});
-    if (GameButton("Buy", Ui(90.0f), true, enough && fits)) {
+    if (GameButton("Buy", Ui(90.0f), !looks::Modern(), enough && fits)) {
       buy.emplace();
       buy->set_npc(*npc_);
       buy->set_item(ware.item());

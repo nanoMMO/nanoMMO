@@ -38,14 +38,15 @@ bool Clear(ImU32 color) { return (color & IM_COL32_A_MASK) == 0; }
 // The name's large, over a dark that's flat to its edges.
 void DrawPane(ImDrawList* draw, const PanelFace& face, Ground ground) {
   if (face.alpha > 0.5f) {
-    draw->AddRectFilled(face.min, face.max, Faded(kSoot, 0.95f * face.alpha));
+    draw->AddRectFilled(face.min, face.max,
+                        Faded(kSoot, std::min(1.02f * face.alpha, 1.0f)));
   }
   if (!face.title.empty()) {
     const Fonts& fonts = GetFonts();
     if (ground == Ground::kPaper) {
       const float inset = ImGui::GetStyle().WindowPadding.x;
-      Write(draw, fonts.title, Ui(27.0f),
-            {face.min.x + inset, face.min.y + Ui(14.0f)}, kChalk, face.title);
+      Write(draw, fonts.title, Ui(32.0f),
+            {face.min.x + inset, face.min.y + Ui(16.0f)}, kChalk, face.title);
     } else if (face.alpha > 0.5f || face.alpha <= 0.0f) {
       WriteOver(draw, fonts.bold, Ui(15.0f),
                 {face.min.x + ImGui::GetStyle().WindowPadding.x,

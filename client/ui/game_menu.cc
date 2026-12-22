@@ -3,8 +3,10 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <optional>
 #include <string>
+#include <utility>
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -30,14 +32,17 @@ namespace {
 constexpr float kOpens = 0.18f;
 constexpr float kTurns = 0.16f;
 constexpr float kReels = 0.9f;
+// Your health stays up this long after a blow, and goes in kFades.
+constexpr float kTells = 4.0f;
+constexpr float kFades = 0.5f;
 
 // In points, at a scale of one.
 constexpr float kMargin = 96.0f;
 constexpr float kMarginSmall = 28.0f;
-constexpr float kPicked = 42.0f;
-constexpr float kPickedSmall = 30.0f;
-constexpr float kOther = 19.0f;
-constexpr float kGap = 34.0f;
+constexpr float kTab = 25.0f;
+constexpr float kTabSmall = 21.0f;
+constexpr float kGap = 46.0f;
+constexpr float kGapSmall = 26.0f;
 constexpr float kBaseline = 92.0f;
 constexpr float kBaselineSmall = 46.0f;
 
@@ -103,7 +108,7 @@ float GameMenu::veiled() const {
 
 Vector2 GameMenu::bar() {
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
-  return {screen.x / 2.0f, screen.y - Ui(112.0f)};
+  return {screen.x / 2.0f, screen.y - Ui(72.0f)};
 }
 
 std::optional<MenuPage> GameMenu::Begin(const MenuHealth& health) {
@@ -114,11 +119,13 @@ std::optional<MenuPage> GameMenu::Begin(const MenuHealth& health) {
   viewed_ = std::clamp(viewed_ + (view_ && open_ ? seconds : -seconds) / kOpens,
                        0.0f, 1.0f);
   struck_ = std::max(struck_ - seconds / kReels, 0.0f);
-  if (health.health < health_ && health.health > 0 && open_) {
-    lost_ = health_ - health.health;
+  since_ += seconds;
+  if (health.health < health_.health && health.health > 0 && open_) {
+    lost_ = health_.health - health.health;
     struck_ = 1.0f;
+    since_ = 0.0f;
   }
-  health_ = health.health;
+  health_ = health;
   if (!showing()) {
     return std::nullopt;
   }
@@ -128,7 +135,7 @@ std::optional<MenuPage> GameMenu::Begin(const MenuHealth& health) {
   const float margin = Ui(small ? kMarginSmall : kMargin);
   const float top = Ui(small ? kBaselineSmall + 22.0f : kBaseline + 58.0f);
   const float foot = Ui(small ? 70.0f : 128.0f);
-  const MenuPage page{
+  page_ = {
       .min = {safe.left + margin, safe.top + top},
       .max = {screen.x - safe.right - margin, screen.y - safe.bottom - foot},
       .small = small};
@@ -143,11 +150,9 @@ std::optional<MenuPage> GameMenu::Begin(const MenuHealth& health) {
                    ImGuiWindowFlags_NoBringToFrontOnFocus);
   ImGui::PopStyleVar();
   looks::EnterGround(looks::Ground::kPaper);
-  DrawTabs(page);
-  DrawHealth(page, health);
   const float slide = (1.0f - Eased(turned_)) * side_ * Ui(70.0f);
   const float rise = (1.0f - Eased(shown_)) * Ui(30.0f);
-  MenuPage moved = page;
+  MenuPage moved = page_;
   moved.min.x += slide;
   moved.max.x += slide;
   moved.min.y += rise;
@@ -156,6 +161,8 @@ std::optional<MenuPage> GameMenu::Begin(const MenuHealth& health) {
 }
 
 void GameMenu::End() {
+  DrawTabs(page_);
+  DrawHealth(page_);
   looks::Reink(ImGui::GetCurrentWindow(), looks::Ground::kPaper);
   const float clear = Eased(shown_);
   FadeWindow(open_ ? clear * (0.25f + 0.75f * Eased(turned_)) : clear);
@@ -168,28 +175,41 @@ void GameMenu::DrawTabs(const MenuPage& page) {
   const Fonts& fonts = GetFonts();
   const float base =
       ScreenSafeArea().top + Ui(page.small ? kBaselineSmall : kBaseline);
-  const float large = page.small ? kPickedSmall : kPicked;
-  const float little = page.small ? kOther + 2.0f : kOther;
-  float x = page.min.x;
-  const auto letter = [&](const char* key, float at) {
+  const float cross = Ui(page.small ? 9.0f : 8.0f);
+  // Each has the room of its name in bold, and they stay where they are.
+  std::array<std::string, kMenuTabs> names;
+  std::array<float, kMenuTabs> wide{};
+  float size = Ui(page.small ? kTabSmall : kTab);
+  float gap = Ui(page.small ? kGapSmall : kGap);
+  float sum = gap * static_cast<float>(kMenuTabs - 1);
+  for (std::size_t i = 0; i < names.size(); ++i) {
+    names[i] = Tr(kNames[i]);
+    wide[i] = std::max(looks::Extent(fonts.title, size, names[i]).x,
+                       looks::Extent(fonts.text, size, names[i]).x);
+    sum += wide[i];
+  }
+  const float room = page.wide() - 2.0f * cross - Ui(60.0f);
+  const float fit = std::min(1.0f, room / sum);
+  size *= fit;
+  gap *= fit;
+  const auto letter = [&](const char* key, float middle) {
     const ImVec2 extent = looks::Extent(fonts.bold, Ui(14.0f), key);
-    looks::Say(draw, fonts.bold, Ui(14.0f), {at, base - extent.y - Ui(2.0f)},
-               looks::kDust, key);
+    looks::Say(draw, fonts.bold, Ui(14.0f),
+               {middle - extent.x / 2.0f, base - extent.y * 0.79f}, looks::kAsh,
+               key);
   };
+  float x = page.min.x;
   if (!page.small) {
-    letter("Q", x - Ui(36.0f));
+    letter("Q", x - Ui(52.0f));
   }
   for (int i = 0; i < kMenuTabs; ++i) {
+    const auto each = static_cast<std::size_t>(i);
     const auto tab = static_cast<MenuTab>(i);
-    const std::string name = Tr(kNames[static_cast<std::size_t>(i)]);
-    // Grows as it comes to the front.
-    const float grown = tab == tab_ ? Eased(turned_) : 0.0f;
-    ImFont* font = tab == tab_ ? fonts.title : fonts.text;
-    const float size = std::round(Ui(little + (large - little) * grown));
-    const ImVec2 extent = looks::Extent(font, size, name);
-    ImGui::SetCursorScreenPos({x - Ui(kGap) / 2.0f, base - Ui(44.0f)});
+    const bool picked = tab == tab_;
+    const float across = wide[each] * fit;
+    ImGui::SetCursorScreenPos({x - gap / 2.0f, base - Ui(40.0f)});
     ImGui::PushID(i);
-    if (ImGui::InvisibleButton("##tab", {extent.x + Ui(kGap), Ui(60.0f)})) {
+    if (ImGui::InvisibleButton("##tab", {across + gap, Ui(60.0f)})) {
       Open(tab);
     }
     ImGui::PopID();
@@ -197,42 +217,60 @@ void GameMenu::DrawTabs(const MenuPage& page) {
     if (hovered) {
       ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
     }
-    // Their letters stand on one line, whatever their size.
-    const float up = extent.y * 0.79f;
-    looks::Say(draw, font, size, {x, base - up},
-               tab == tab_ || hovered ? looks::kChalk : looks::kAsh, name);
-    x += extent.x + Ui(kGap);
+    ImFont* font = picked ? fonts.title : fonts.text;
+    const float up = looks::Extent(font, size, names[each]).y;
+    looks::Say(draw, font, size, {x, base - up * 0.79f},
+               picked || hovered ? looks::kChalk : looks::kAsh, names[each]);
+    if (picked) {
+      const float tall = up * 0.86f * Eased(turned_);
+      looks::DrawNick(draw, {x - Ui(18.0f) * fit, base - up * 0.3f}, tall);
+    }
+    x += across + gap;
   }
   if (!page.small) {
-    letter("E", x);
+    letter("E", x + Ui(6.0f));
   }
-  const float cross = Ui(page.small ? 9.0f : 8.0f);
-  const ImVec2 middle{page.max.x - cross, base - Ui(9.0f)};
+  const ImVec2 middle{page.max.x - cross, base - Ui(8.0f)};
   const float reach = Ui(24.0f);
   ImGui::SetCursorScreenPos({middle.x - reach, middle.y - reach});
   if (ImGui::InvisibleButton("##close", {2.0f * reach, 2.0f * reach})) {
     Close();
   }
   const ImU32 ink = ImGui::IsItemHovered() ? looks::kVermilion : looks::kChalk;
-  draw->AddLine({middle.x - cross, middle.y - cross},
-                {middle.x + cross, middle.y + cross}, ink, Ui(2.0f));
-  draw->AddLine({middle.x + cross, middle.y - cross},
-                {middle.x - cross, middle.y + cross}, ink, Ui(2.0f));
+  for (const auto& [color, thick] :
+       {std::pair{Faded(looks::kSoot, 0.5f), 5.0f}, std::pair{ink, 2.0f}}) {
+    draw->AddLine({middle.x - cross, middle.y - cross},
+                  {middle.x + cross, middle.y + cross}, color, Ui(thick));
+    draw->AddLine({middle.x + cross, middle.y - cross},
+                  {middle.x - cross, middle.y + cross}, color, Ui(thick));
+  }
 }
 
-void GameMenu::DrawHealth(const MenuPage& page, const MenuHealth& health) {
+void GameMenu::DrawHealth(const MenuPage& page) {
+  const bool own = tab_ == MenuTab::kCharacter;
+  const float shown =
+      own ? 1.0f : std::clamp((kTells - since_) / kFades, 0.0f, 1.0f);
+  if (shown <= 0.0f) {
+    return;
+  }
   ImDrawList* draw = ImGui::GetWindowDrawList();
+  const int first = draw->VtxBuffer.Size;
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
-  const float foot =
-      screen.y - ScreenSafeArea().bottom - Ui(page.small ? 16.0f : 44.0f);
+  // On the other tabs it's the screen's own edge, under what they show.
+  const float foot = screen.y - ScreenSafeArea().bottom -
+                     (own ? Ui(page.small ? 16.0f : 44.0f) : 0.0f);
   const float thin = std::max(1.0f, std::round(Ui(2.0f)));
   looks::Stir(true, 0.0f);
-  looks::DrawHealth(draw, {{page.min.x, foot - Ui(46.0f)}, {page.max.x, foot}},
-                    {{0.0f, screen.y - thin}, {screen.x, screen.y}}, {},
-                    {.health = health.health,
-                     .most = health.most,
-                     .level = health.level,
-                     .experience = health.experience});
+  Box line{{own ? page.min.x : 0.0f, foot - Ui(46.0f)},
+           {own ? page.max.x : screen.x, foot}};
+  looks::DrawHealth(
+      draw, line,
+      own ? Box{{0.0f, screen.y - thin}, {screen.x, screen.y}} : Box{}, {},
+      {.health = health_.health,
+       .most = health_.most,
+       .level = health_.level,
+       .experience = health_.experience});
+  looks::FadeSince(draw, first, shown);
   if (struck_ <= 0.0f) {
     return;
   }
@@ -244,7 +282,7 @@ void GameMenu::DrawHealth(const MenuPage& page, const MenuHealth& health) {
   const float size = Ui(page.small ? 34.0f : 54.0f);
   const ImVec2 extent = looks::Extent(GetFonts().title, size, lost);
   looks::WriteOver(draw, GetFonts().title, size,
-                   {(screen.x - extent.x) / 2.0f, foot - extent.y - Ui(8.0f)},
+                   {(screen.x - extent.x) / 2.0f, foot - extent.y - Ui(12.0f)},
                    Faded(looks::kVermilion, std::min(1.0f, 2.5f * struck_)),
                    lost);
 }

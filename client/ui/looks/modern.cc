@@ -4,12 +4,14 @@
 #include <array>
 #include <cfloat>
 #include <cmath>
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <utility>
 
 #include <imgui.h>
 
+#include "client/ui/icon.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/icons.h"
@@ -105,6 +107,68 @@ void CutOver(ImDrawList* draw, std::string_view icon, ImVec2 centre, float size,
     DrawIcon(draw, IconNamed(icon), at, size,
              {.body = color, .other = other, .cut = kSoot});
   });
+}
+
+void GlyphOver(ImDrawList* draw, uint32_t code, ImVec2 centre, float size,
+               ImU32 color) {
+  ImFont* font = GetFonts().text;
+  const std::string text = nanommo::Icon(code);
+  constexpr float kMeasured = 32.0f;
+  ImFontGlyph* glyph =
+      font->GetFontBaked(kMeasured)->FindGlyph(static_cast<ImWchar>(code));
+  if (glyph == nullptr) {
+    return;
+  }
+  const float most =
+      std::max({glyph->X1 - glyph->X0, glyph->Y1 - glyph->Y0, 1.0f});
+  const float grown = std::round(kMeasured * 0.94f * size / most);
+  const float share = grown / kMeasured;
+  WriteOver(draw, font, grown,
+            {centre.x - share * (glyph->X0 + glyph->X1) / 2.0f,
+             centre.y - share * (glyph->Y0 + glyph->Y1) / 2.0f},
+            color, text);
+}
+
+void Dusk(ImVec2 min, ImVec2 max, ImVec2 anchor, float strength) {
+  constexpr int kCells = 10;
+  constexpr int kAcross = kCells + 1;
+  ImDrawList* draw = ImGui::GetBackgroundDrawList();
+  const ImVec2 white = ImGui::GetFontTexUvWhitePixel();
+  const float wide = std::max(anchor.x, 1.0f - anchor.x);
+  const float tall = std::max(anchor.y, 1.0f - anchor.y);
+  draw->PrimReserve(kCells * kCells * 6, kAcross * kAcross);
+  const unsigned int first = draw->_VtxCurrentIdx;
+  for (int row = 0; row < kAcross; ++row) {
+    for (int column = 0; column < kAcross; ++column) {
+      const float u = static_cast<float>(column) / kCells;
+      const float v = static_cast<float>(row) / kCells;
+      const float out =
+          std::hypot((u - anchor.x) / wide, (v - anchor.y) / tall);
+      const float left = std::clamp(1.55f * (1.0f - out), 0.0f, 1.0f);
+      draw->PrimWriteVtx(
+          {min.x + u * (max.x - min.x), min.y + v * (max.y - min.y)}, white,
+          Faded(kSoot, strength * left * left * (3.0f - 2.0f * left)));
+    }
+  }
+  for (int row = 0; row < kCells; ++row) {
+    for (int column = 0; column < kCells; ++column) {
+      const auto corner = [&](int down, int right) {
+        return static_cast<ImDrawIdx>(
+            first +
+            static_cast<unsigned int>((row + down) * kAcross + column + right));
+      };
+      for (const ImDrawIdx index : {corner(0, 0), corner(0, 1), corner(1, 1),
+                                    corner(0, 0), corner(1, 1), corner(1, 0)}) {
+        draw->PrimWriteIdx(index);
+      }
+    }
+  }
+}
+
+void FadeSince(ImDrawList* draw, int vertex, float alpha) {
+  for (int i = vertex; i < draw->VtxBuffer.Size; ++i) {
+    draw->VtxBuffer[i].col = Faded(draw->VtxBuffer[i].col, alpha);
+  }
 }
 
 float Say(ImDrawList* draw, ImFont* font, float size, ImVec2 at, ImU32 color,

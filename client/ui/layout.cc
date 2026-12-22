@@ -64,6 +64,7 @@ constexpr float kCutButtons = 66.0f;
 
 // The modern look's, where it differs.
 constexpr float kModernMargin = 44.0f;
+constexpr float kModernPad = 24.0f;
 constexpr float kModernFoot = 44.0f;
 constexpr float kModernHotbar = 34.0f;
 constexpr float kModernOver = 196.0f;
@@ -103,8 +104,10 @@ void PlaceWoodcut(Vector2 display, float scale, Layout& layout) {
                     {display.x - margin, ui(24.0f + looks::kMapSide)}};
   // Text at twice the size leaves little height under the map and the board.
   const float under = ui(kCutBossTop + kBoard.y + kGap);
-  layout.chat = {{margin, std::max(foot - ui(kChat.y), under)},
-                 {margin + std::min(ui(kChat.x), most), foot}};
+  // Their words line up with the margin, inside their windows' padding.
+  const float pad = ui(kModernPad);
+  layout.chat = {{margin - pad, std::max(foot - ui(kChat.y), under)},
+                 {margin + std::min(ui(kChat.x), most), foot + pad * 0.6f}};
   layout.chat_button = {{margin - ui(kRim), foot - ui(kChatButton.y)},
                         {margin + ui(kChatButton.x), foot}};
   const float row = std::min(ui(ButtonRow(7.0f).x), most);
@@ -144,12 +147,14 @@ void PlaceModern(Vector2 display, float scale, bool mapped, Layout& layout) {
   layout.minimap = {{display.x - margin - ui(kModernMap), margin * 0.75f},
                     {display.x - margin, margin * 0.75f + ui(kModernMap)}};
   const float under = ui(kCutBossTop + kBoard.y + kGap);
-  layout.chat = {{margin, std::max(foot - ui(kChat.y), under)},
-                 {margin + std::min(ui(kChat.x), most), foot}};
+  // Their words line up with the margin, inside their windows' padding.
+  const float pad = ui(kModernPad);
+  layout.chat = {{margin - pad, std::max(foot - ui(kChat.y), under)},
+                 {margin + std::min(ui(kChat.x), most), foot + pad * 0.6f}};
   layout.chat_button = {{margin - ui(kRim), foot - ui(kChatButton.y)},
                         {margin + ui(kChatButton.x), foot}};
   layout.events = {{display.x - margin - ui(kEvents.x), foot - ui(kEvents.y)},
-                   {display.x - margin, foot}};
+                   {display.x - margin + pad, foot + pad * 0.6f}};
   const auto centred = [&](Vector2 size, float top) {
     const float half = std::min(ui(size.x), display.x * 0.38f) / 2.0f;
     return Box{{middle - half, ui(top)}, {middle + half, ui(top + size.y)}};

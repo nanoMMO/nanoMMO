@@ -175,7 +175,8 @@ void DrawGold(ImDrawList* draw, ImVec2 at, float wide, float tall,
   Stamped(draw, centre, StampKey("gold", 942, kOchre, coin), [&](ImVec2 to) {
     DrawSilhouette(draw, IconNamed("coin"), to, coin, kInk, Ui(1.0f));
     DrawIcon(draw, IconNamed("coin"), to, coin,
-             {.body = kOchre, .other = kSheet, .cut = kInk});
+             Modern() ? IconInks{.body = kInk, .other = kSheet, .cut = kSheet}
+                      : IconInks{.body = kOchre, .other = kSheet, .cut = kInk});
   });
   Write(draw, font, size, {left + coin + gap, middle - extent.y / 2.0f}, kInk,
         text);
@@ -280,6 +281,25 @@ void DrawRowKey(ImDrawList* draw, ImVec2 right_middle, const std::string& key) {
   Block(draw, min, {right_middle.x, min.y + extent.y}, SeedAt(min));
   Write(draw, font, size, {min.x + (wide - extent.x) / 2.0f, min.y}, kBone,
         key);
+}
+
+bool DrawOption(const char* name, bool picked) {
+  const float size = Ui(19.0f);
+  const float nick = Ui(16.0f);
+  const float wide = std::max(Extent(GetFonts().bold, size, name).x,
+                              Extent(GetFonts().text, size, name).x);
+  const ImVec2 at = ImGui::GetCursorScreenPos();
+  const float tall = Ui(28.0f);
+  const bool clicked =
+      ImGui::InvisibleButton(name, {wide + nick + Ui(4.0f), tall});
+  const bool lit = ImGui::IsItemHovered();
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  if (picked) {
+    DrawNick(draw, {at.x + Ui(2.0f), at.y + tall / 2.0f}, tall * 0.7f);
+  }
+  Say(draw, picked ? GetFonts().bold : GetFonts().text, size,
+      {at.x + nick, at.y + Ui(3.0f)}, picked || lit ? kChalk : kAsh, name);
+  return clicked;
 }
 
 }  // namespace nanommo::looks

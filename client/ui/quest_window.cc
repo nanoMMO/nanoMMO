@@ -11,6 +11,7 @@
 #include <vector>
 
 #include <imgui.h>
+#include <imgui_internal.h>
 #include "absl/strings/str_cat.h"
 #include "absl/strings/substitute.h"
 #include "extras/IconsFontAwesome6.h"
@@ -22,6 +23,7 @@
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/look.h"
+#include "client/ui/looks/modern.h"
 #include "client/ui/looks/pages.h"
 #include "client/ui/theme.h"
 
@@ -408,6 +410,16 @@ bool DrawQuestTracker(const Content& content, const protocol::Quests& yours,
   float y = top;
   float widest = 0.0f;
   const bool cut = looks::Drawn();
+  if (const ImGuiWindow* last = ImGui::FindWindowByName("##tracker");
+      last != nullptr && looks::Modern()) {
+    // As large as the last frame's were.
+    const ImVec2 size = last->Size;
+    const float out = Ui(150.0f);
+    looks::Dusk({touch ? 0.0f : at.x - size.x - out, top - out * 0.6f},
+                {touch ? at.x + size.x + out : ImGui::GetIO().DisplaySize.x,
+                 top + size.y + out * 0.6f},
+                {touch ? 0.0f : 1.0f, 0.5f}, 0.62f);
+  }
   uint32_t seed = 330;
   const auto line = [&](ImFont* font, float size, ImU32 color,
                         const std::string& text) {

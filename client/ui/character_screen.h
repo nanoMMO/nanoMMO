@@ -13,6 +13,7 @@
 #include "client/ui/game_menu.h"
 #include "common/content/factions.h"
 #include "common/content/items.h"
+#include "common/content/skills.h"
 #include "common/protocol/nanommo.pb.h"
 
 namespace nanommo {
@@ -21,8 +22,9 @@ namespace nanommo {
 class CharacterScreen {
  public:
   CharacterScreen(const ItemTable& items,
-                  const std::map<uint32_t, factions::Faction>& factions)
-      : items_(items), factions_(factions) {}
+                  const std::map<uint32_t, factions::Faction>& factions,
+                  const SkillTable& skills)
+      : items_(items), factions_(factions), skills_(skills) {}
 
   CharacterScreen(const CharacterScreen&) = delete;
   CharacterScreen& operator=(const CharacterScreen&) = delete;
@@ -48,10 +50,13 @@ class CharacterScreen {
 
   const ItemTable& items_;
   const std::map<uint32_t, factions::Faction>& factions_;
+  const SkillTable& skills_;
   bool visible_ = false;
   void DrawNumbers(const MenuPage& page, const Figure& you,
                    const protocol::World& world,
                    const protocol::Inventory& bag) const;
+  void DrawWorth(const MenuPage& page, const Figure& you,
+                 const protocol::Inventory& bag) const;
   std::optional<protocol::ItemAction> BuildGear(
       const MenuPage& page, const protocol::Inventory& bag) const;
 

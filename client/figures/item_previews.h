@@ -23,6 +23,8 @@ class ItemPreviews {
   ItemPreviews& operator=(const ItemPreviews&) = delete;
 
   static constexpr int kPixels = 192;
+  /// The one that turns, which a page shows large.
+  static constexpr int kTurningPixels = 640;
 
   /// For content read again, which draws the previews afresh.
   void Reload(ItemTable items) {

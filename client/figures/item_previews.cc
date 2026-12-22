@@ -84,7 +84,7 @@ void ItemPreviews::Render(const Renderer& renderer) {
         Vector3RotateByAxisAngle(from, {0.0f, 1.0f, 0.0f},
                                  static_cast<float>(GetTime()) * kTurn));
     if (!turning_) {
-      turning_.emplace(kPixels, kPixels);
+      turning_.emplace(kTurningPixels, kTurningPixels);
     }
     Draw(renderer, *you, pointed_, camera, *turning_);
     turning_for_ = pointed_;

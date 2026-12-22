@@ -70,16 +70,18 @@ class GameMenu {
   /// How far from the left the veil goes, as a share of the screen.
   float veiled() const;
 
-  /// The tabs and your health. Returns where the tab's content goes, for End to
+  /// Returns where the tab's content goes, for End to
   /// be called after it, and std::nullopt while it's closed.
   std::optional<MenuPage> Begin(const MenuHealth& health);
   /// The middle of the hotbar's foot, under the skills.
   static Vector2 bar();
+  /// Goes over the content with the tabs, and with your health on the
+  /// character's tab, or on each for a while after a blow.
   void End();
 
  private:
   void DrawTabs(const MenuPage& page);
-  void DrawHealth(const MenuPage& page, const MenuHealth& health);
+  void DrawHealth(const MenuPage& page);
 
   bool open_ = false;
   bool view_ = false;
@@ -91,8 +93,11 @@ class GameMenu {
   float side_ = 0.0f;
   /// From 1 as a blow lands to 0.
   float struck_ = 0.0f;
-  int health_ = 0;
+  /// In seconds since the last one.
+  float since_ = 1e9f;
   int lost_ = 0;
+  MenuHealth health_;
+  MenuPage page_;
 };
 
 }  // namespace nanommo

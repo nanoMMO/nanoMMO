@@ -58,8 +58,9 @@ std::optional<protocol::PartyAction> PartyWindow::BuildPage(
   const float row = Ui(page.small ? 40.0f : 54.0f);
   const float foot = page.max.y - Ui(page.small ? 90.0f : 150.0f);
   ImGui::SetCursorScreenPos({left, y});
-  const float tall = std::clamp(static_cast<float>(party.members_size()) * row,
-                                1.0f, std::max(foot - y, row));
+  const float tall =
+      std::clamp(static_cast<float>(party.members_size()) * row + Ui(14.0f),
+                 1.0f, std::max(foot - y, row));
   ImGui::BeginChild("##party", {wide, tall});
   ImDrawList* inner = ImGui::GetWindowDrawList();
   ImVec2 at = ImGui::GetCursorScreenPos();

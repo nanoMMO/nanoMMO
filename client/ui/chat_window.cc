@@ -37,6 +37,7 @@
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/fight.h"
 #include "client/ui/looks/look.h"
+#include "client/ui/looks/modern.h"
 #include "client/ui/looks/strips.h"
 #include "client/ui/theme.h"
 #include "common/content/items.h"
@@ -1170,6 +1171,11 @@ std::optional<std::string> ChatWindow::Build(
   looks::Strips strips(lines_draw, bare  ? looks::Strips::Behind::kAll
                                    : cut ? looks::Strips::Behind::kNamed
                                          : looks::Strips::Behind::kNone);
+  if (looks::Modern() && bare && !lines.empty()) {
+    looks::Dusk({0.0f, place.min.y - Ui(110.0f)},
+                {place.max.x + Ui(170.0f), ImGui::GetIO().DisplaySize.y},
+                {0.0f, 0.72f}, 0.7f);
+  }
   bool earlier = false;
   for (const protocol::Chat& line : lines) {
     if (!InTab(line, tab_, events_)) {
@@ -1238,8 +1244,11 @@ std::optional<std::string> ChatWindow::Build(
   ImDrawList* draw = ImGui::GetWindowDrawList();
   draw->PushClipRectFullScreen();
   if (bare && typing_[0] == '\0') {
-    looks::DrawKeyCap(draw, {place.min.x + Ui(14.0f), field.y + Ui(4.0f)},
-                      Tr("Enter"), 520);
+    looks::DrawKeyCap(
+        draw,
+        {place.min.x + ImGui::GetStyle().WindowPadding.x - Ui(2.0f),
+         field.y + Ui(4.0f)},
+        Tr("Enter"), 520);
   } else if (cut) {
     looks::Rule(draw, place.min.x + Ui(8.0f), place.max.x - Ui(8.0f), field.y,
                 521, looks::kWaiting);

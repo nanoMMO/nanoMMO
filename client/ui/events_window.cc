@@ -9,6 +9,7 @@
 #include "client/i18n/messages.h"
 #include "client/i18n/translations.h"
 #include "client/ui/looks/look.h"
+#include "client/ui/looks/modern.h"
 #include "client/ui/looks/strips.h"
 #include "client/ui/theme.h"
 
@@ -79,6 +80,10 @@ void BuildEvents(const std::deque<protocol::Chat>& lines,
     }
   }
   strips.End();
+  if (looks::Modern() && !hovered && ImGui::GetCursorPosY() > Ui(20.0f)) {
+    looks::Dusk({place.min.x - Ui(110.0f), place.min.y - Ui(110.0f)},
+                ImGui::GetIO().DisplaySize, {1.0f, 0.72f}, 0.62f);
+  }
   if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY()) {
     ImGui::SetScrollHereY(1.0f);
   }

@@ -20,6 +20,7 @@
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/icons.h"
 #include "client/ui/looks/look.h"
+#include "client/ui/looks/modern.h"
 #include "client/ui/looks/modern_fight.h"
 #include "client/ui/theme.h"
 
@@ -30,7 +31,7 @@ namespace {
 // Below it, health's number is red.
 constexpr float kLow = 0.3f;
 
-constexpr std::array<std::pair<uint32_t, std::string_view>, 15> kDrawn = {{
+constexpr std::array<std::pair<uint32_t, std::string_view>, 18> kDrawn = {{
     {0xE4DC, "strike"},
     {0xF140, "thrust"},
     {0xF54B, "kick"},
@@ -46,6 +47,9 @@ constexpr std::array<std::pair<uint32_t, std::string_view>, 15> kDrawn = {{
     {0xF751, "cyclone"},
     {0xF186, "severing moon"},
     {0xF578, "rod"},
+    {0xF5B7, "sigma cut"},
+    {0xF55B, "omega cut"},
+    {0xF5AD, "psi cut"},
 }};
 
 float Share(int value, int most) {
@@ -401,6 +405,14 @@ void DrawKeyCap(ImDrawList* draw, ImVec2 at, const std::string& key,
                 uint32_t seed) {
   ImFont* font = GetFonts().bold;
   const ImVec2 extent = Extent(font, Ui(15.0f), key);
+  if (Modern()) {
+    WriteOver(draw, font, Ui(15.0f), {at.x + Ui(4.5f), at.y}, kChalk, key);
+    draw->AddRect({std::round(at.x), std::round(at.y - Ui(2.0f))},
+                  {std::round(at.x + extent.x + Ui(9.0f)),
+                   std::round(at.y + extent.y + Ui(2.0f))},
+                  Faded(kChalk, 0.7f), 0.0f, 0, std::max(1.0f, Ui(1.0f)));
+    return;
+  }
   Block(draw, at, {at.x + extent.x + Ui(9.0f), at.y + extent.y}, seed, kBone);
   Write(draw, font, Ui(15.0f), {at.x + Ui(4.5f), at.y}, kInk, key);
 }

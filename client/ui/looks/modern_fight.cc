@@ -11,7 +11,6 @@
 #include "extras/IconsFontAwesome6.h"
 
 #include "client/i18n/translations.h"
-#include "client/ui/icon.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/modern.h"
@@ -41,13 +40,7 @@ void DrawFigure(ImDrawList* draw, uint32_t code, ImVec2 middle, float side,
     CutOver(draw, icon, middle, side, body, other);
     return;
   }
-  const std::string glyph = nanommo::Icon(code);
-  ImFont* font = GetFonts().text;
-  const float size = side * 0.62f;
-  const ImVec2 extent = Extent(font, size, glyph);
-  WriteOver(draw, font, size,
-            {middle.x - extent.x / 2.0f, middle.y - extent.y / 2.0f}, body,
-            glyph);
+  GlyphOver(draw, code, middle, side * 0.86f, body);
 }
 
 void DrawSeconds(ImDrawList* draw, ImVec2 middle, float size, float seconds) {
@@ -148,15 +141,15 @@ void DrawHealth(ImDrawList* draw, const Box& health, const Box& experience,
     WriteOver(draw, fonts.title, big, {min.x, base - wide.y},
               Faded(hurt || share < kLow ? kVermilion : kChalk, shown), number);
     const std::string most = absl::Substitute(Tr("of $0"), face.most);
-    const ImVec2 small = Extent(fonts.text, Ui(15.0f), most);
-    WriteOver(draw, fonts.text, Ui(15.0f),
-              {min.x + wide.x + Ui(8.0f), base - small.y - Ui(5.0f)},
-              Faded(kChalk, 0.86f * shown), most);
+    const ImVec2 small = Extent(fonts.text, Ui(17.0f), most);
+    WriteOver(draw, fonts.text, Ui(17.0f),
+              {min.x + wide.x + Ui(8.0f), base - small.y - Ui(4.0f)},
+              Faded(kChalk, 0.94f * shown), most);
     const std::string level = absl::Substitute(Tr("Level $0"), face.level);
-    const ImVec2 last = Extent(fonts.text, Ui(15.0f), level);
-    WriteOver(draw, fonts.text, Ui(15.0f),
-              {max.x - last.x, base - last.y - Ui(5.0f)},
-              Faded(kChalk, 0.86f * shown), level);
+    const ImVec2 last = Extent(fonts.text, Ui(17.0f), level);
+    WriteOver(draw, fonts.text, Ui(17.0f),
+              {max.x - last.x, base - last.y - Ui(4.0f)},
+              Faded(kChalk, 0.94f * shown), level);
   }
   if (experience.max.x > experience.min.x) {
     Level(draw, {experience.min.x, experience.min.y},
@@ -169,6 +162,8 @@ void DrawTarget(ImDrawList* draw, ImVec2 min, ImVec2 max,
                 const TargetFace& face) {
   const Fonts& fonts = GetFonts();
   const bool small = max.y - min.y < Ui(90.0f);
+  Dusk({min.x - Ui(120.0f), 0.0f}, {max.x + Ui(120.0f), max.y + Ui(90.0f)},
+       {0.5f, 0.0f}, 0.6f);
   const float middle = (min.x + max.x) / 2.0f;
   const float half = (max.x - min.x) * 0.5f;
   const std::string level = absl::Substitute(Tr("Level $0"), face.level);

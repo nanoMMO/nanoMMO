@@ -253,12 +253,21 @@ void ApplyTheme(float at) {
   c[ImGuiCol_NavWindowingDimBg] = ImVec4(0.0f, 0.0f, 0.0f, 0.5f);
   c[ImGuiCol_ModalWindowDimBg] = ImVec4(0.0f, 0.0f, 0.0f, 0.6f);
 
+  if (looks::Modern()) {
+    style.WindowPadding = {24.0f, 20.0f};
+    style.ItemSpacing = {9.0f, 9.0f};
+    style.ScrollbarSize = 5.0f;
+    style.ScrollbarRounding = 0.0f;
+    style.SeparatorTextAlign = {0.0f, 0.5f};
+    style.SeparatorTextPadding = {0.0f, 6.0f};
+  }
   style.ScaleAllSizes(at);
   // Scaling rounds down, which would lose a one-point border or cursor.
   style.FrameBorderSize = std::max(style.FrameBorderSize, 1.0f);
   style.InputTextCursorSize = std::max(style.InputTextCursorSize, 1.0f);
   style.PopupBorderSize = std::max(style.PopupBorderSize, 1.0f);
-  style.SeparatorTextBorderSize = std::max(style.SeparatorTextBorderSize, 1.0f);
+  style.SeparatorTextBorderSize =
+      looks::Modern() ? 0.0f : std::max(style.SeparatorTextBorderSize, 1.0f);
   // ImGui multiplies a tooltip's distance from the mouse by this.
   style.MouseCursorScale = std::max(at, 1.5f);
   style.FontSizeBase = kTextSize;
@@ -538,7 +547,10 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
     // Further out than the padding, it would make the window grow each frame.
     const float button = CloseSize();
     const float inset = ImGui::GetStyle().WindowPadding.x;
-    const ImVec2 corner{max.x - button - inset, min.y + Ui(8.0f)};
+    const float down =
+        looks::Modern() && looks::GroundNow() == looks::Ground::kPaper ? 18.0f
+                                                                       : 8.0f;
+    const ImVec2 corner{max.x - button - inset, min.y + Ui(down)};
     const ImVec2 saved = ImGui::GetCursorPos();
     ImGui::SetCursorScreenPos(corner);
     if (ImGui::InvisibleButton("##close", {button, button})) {
@@ -566,8 +578,10 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
     }
   }
   if (!title.empty()) {
-    ImGui::SetCursorPosY(
-        std::max(ImGui::GetCursorPosY(), TitleHeight() + Ui(10.0f)));
+    const bool airy =
+        looks::Modern() && looks::GroundNow() == looks::Ground::kPaper;
+    ImGui::SetCursorPosY(std::max(
+        ImGui::GetCursorPosY(), airy ? Ui(64.0f) : TitleHeight() + Ui(10.0f)));
   }
   return shown;
 }

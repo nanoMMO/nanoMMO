@@ -76,6 +76,7 @@ std::optional<protocol::TradeAction> TradeWindow::Build(
     bool changed = false;
     const std::vector<uint32_t> offered = PlacesOf(yours);
     ImGui::BeginGroup();
+    ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted(Tr("You offer"));
     for (std::size_t i = 0; i < SlotsFor(offered.size()); ++i) {
       if (i % kColumns != 0) {
@@ -124,6 +125,7 @@ std::optional<protocol::TradeAction> TradeWindow::Build(
 
     ImGui::SameLine(0.0f, Ui(kBetween));
     ImGui::BeginGroup();
+    ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted(absl::Substitute(Tr("$0 offers"), partner).c_str());
     const std::vector<uint32_t> places = PlacesOf(theirs);
     for (std::size_t i = 0; i < SlotsFor(places.size()); ++i) {

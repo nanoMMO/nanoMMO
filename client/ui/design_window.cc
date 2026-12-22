@@ -15,6 +15,8 @@
 #include "client/i18n/translations.h"
 #include "client/platform/text_field.h"
 #include "client/ui/icon.h"
+#include "client/ui/looks/look.h"
+#include "client/ui/looks/pages.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -26,6 +28,14 @@ constexpr std::array<std::pair<skills::Part::Kind, const char*>, 3> kKinds = {{
     {skills::Part::ELEMENT, N_("Element")},
     {skills::Part::MODIFIER, N_("Modifier")},
 }};
+
+void Offer(const char* name, int& picked, int value) {
+  if (!looks::Modern()) {
+    ImGui::RadioButton(name, &picked, value);
+  } else if (looks::DrawOption(name, picked == value)) {
+    picked = value;
+  }
+}
 
 }  // namespace
 
@@ -46,7 +56,7 @@ std::optional<protocol::Design> DesignWindow::Build(
     ImGui::SeparatorText(Tr(title));
     int& picked = picked_[kind];
     if (kind == skills::Part::MODIFIER) {
-      ImGui::RadioButton(Tr("None"), &picked, 0);
+      Offer(Tr("None"), picked, 0);
       ImGui::SameLine();
     }
     for (const auto& [id, part] : skills_.parts) {
@@ -55,7 +65,7 @@ std::optional<protocol::Design> DesignWindow::Build(
       }
       ImGui::PushID(static_cast<int>(id));
       ImGui::BeginDisabled(level < static_cast<int>(part.level()));
-      ImGui::RadioButton(NameOf(part), &picked, static_cast<int>(id));
+      Offer(NameOf(part), picked, static_cast<int>(id));
       ImGui::EndDisabled();
       ImGui::PopID();
       ImGui::SameLine();

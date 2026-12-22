@@ -12,6 +12,7 @@
 
 #include <imgui.h>
 #include "absl/strings/str_cat.h"
+#include "absl/strings/str_format.h"
 #include "absl/strings/substitute.h"
 
 #include "client/i18n/names.h"
@@ -21,6 +22,7 @@
 #include "client/ui/looks/modern.h"
 #include "client/ui/looks/press.h"
 #include "client/ui/theme.h"
+#include "client/ui/worth.h"
 #include "common/protocol/places.h"
 
 namespace nanommo {
@@ -50,24 +52,6 @@ constexpr Camera3D kLargeCamera{
     .fovy = 22.5f,
     .projection = CAMERA_PERSPECTIVE,
 };
-
-int FromGear(const ItemTable& items, const protocol::Inventory& bag,
-             items::Stat stat) {
-  int sum = 0;
-  const auto add = [&](const auto& modifiers) {
-    for (const items::Modifier& modifier : modifiers) {
-      sum += modifier.stat() == stat ? modifier.amount() : 0;
-    }
-  };
-  for (const auto& [slot, stack] : bag.worn()) {
-    add(stack.rolls());
-    if (const auto item = items.by_id.find(stack.item());
-        item != items.by_id.end()) {
-      add(item->second.equip().modifiers());
-    }
-  }
-  return sum;
-}
 
 constexpr std::array<items::Slot, 5> kLeft = {
     items::SLOT_HEAD, items::SLOT_BACK, items::SLOT_BODY, items::SLOT_LEGS,
@@ -128,6 +112,9 @@ std::optional<protocol::ItemAction> CharacterScreen::BuildPage(
         {0.0f, 1.0f}, {1.0f, 0.0f});
   }
   DrawNumbers(page, *you, world, bag);
+  if (!page.small) {
+    DrawWorth(page, *you, bag);
+  }
   return BuildGear(page, bag);
 }
 
@@ -172,14 +159,41 @@ void CharacterScreen::DrawNumbers(const MenuPage& page, const Figure& you,
   number(Tr("Health"), absl::StrCat(you.health, " / ", you.max_health));
   number(Tr("Experience"),
          absl::StrCat(world.experience(), " / ", world.next_level()));
-  for (const items::Stat stat : {items::STAT_DAMAGE, items::STAT_ARMOUR}) {
-    if (const int worn = FromGear(items_, bag, stat); worn != 0) {
-      // Translators: How much of a stat, such as damage, comes from the gear.
-      number(absl::Substitute(Tr("Gear adds $0"), StatName(stat)),
-             absl::StrCat(worn));
-    }
-  }
   number(Tr("Gold"), absl::StrCat(bag.gold()));
+}
+
+void CharacterScreen::DrawWorth(const MenuPage& page, const Figure& you,
+                                const protocol::Inventory& bag) const {
+  const Worth worth =
+      WorthOf(items_, skills_, static_cast<int>(you.level), bag);
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  const Fonts& fonts = GetFonts();
+  const float column = Ui(146.0f);
+  const float row = Ui(94.0f);
+  const float top =
+      page.max.y - (worth.swings.empty() ? 1.0f : 2.0f) * row - Ui(6.0f);
+  int shown = 0;
+  const auto large = [&](const std::string& value, const std::string& name) {
+    const ImVec2 at{page.min.x + static_cast<float>(shown % 3) * column,
+                    top + static_cast<float>(shown / 3) * row};
+    ++shown;
+    const float tall =
+        looks::Say(draw, fonts.title, Ui(38.0f), at, looks::kChalk, value);
+    looks::Say(draw, fonts.text, Ui(16.0f), {at.x, at.y + tall - Ui(2.0f)},
+               looks::kAsh, name, column - Ui(14.0f));
+  };
+  const auto tenth = [](float value) { return absl::StrFormat("%.1f", value); };
+  if (!worth.swings.empty()) {
+    const auto [least, most] = std::ranges::minmax(worth.swings);
+    large(least == most ? absl::StrCat(least) : absl::StrCat(least, "–", most),
+          Tr("damage a swing"));
+    large(tenth(worth.damage_a_second), Tr("damage a second"));
+    large(tenth(worth.reach), Tr("meters of reach"));
+  }
+  large(absl::StrCat(worth.armour), Tr("armour"));
+  large(absl::StrCat("+", worth.health), Tr("health from gear"));
+  large(tenth(worth.runs), worth.rides ? Tr("meters a second, riding")
+                                       : Tr("meters a second, running"));
 }
 
 std::optional<protocol::ItemAction> CharacterScreen::BuildGear(

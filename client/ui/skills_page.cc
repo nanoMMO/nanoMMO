@@ -16,7 +16,6 @@
 #include "client/platform/device.h"
 #include "client/platform/input.h"
 #include "client/ui/game_menu.h"
-#include "client/ui/icon.h"
 #include "client/ui/looks/fight.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/modern.h"
@@ -35,12 +34,7 @@ void DrawFigure(ImDrawList* draw, const skills::Skill& skill, ImVec2 middle,
                    color == looks::kChalk ? looks::kAsh : color);
     return;
   }
-  const std::string glyph = Icon(skill.look().icon());
-  const float size = side * 0.62f;
-  const ImVec2 extent = looks::Extent(GetFonts().text, size, glyph);
-  looks::Say(draw, GetFonts().text, size,
-             {middle.x - extent.x / 2.0f, middle.y - extent.y / 2.0f}, color,
-             glyph);
+  looks::GlyphOver(draw, skill.look().icon(), middle, side * 0.9f, color);
 }
 
 }  // namespace
@@ -53,7 +47,7 @@ void SkillsWindow::BuildPage(const MenuPage& page, Hotbar& hotbar,
     front_ = learnt.empty() ? 0 : learnt.front()->id();
   }
   // The hotbar's under it on a computer.
-  const float foot = page.max.y - (page.small ? 0.0f : Ui(140.0f));
+  const float foot = page.max.y - (page.small ? 0.0f : Ui(110.0f));
   const float wide = page.wide() * 0.6f;
   ImGui::SetCursorScreenPos(page.min);
   ImGui::BeginChild("##skills", {wide, foot - page.min.y});
@@ -103,9 +97,14 @@ void SkillsWindow::BuildPage(const MenuPage& page, Hotbar& hotbar,
       DrawFigure(draw, *skill, middle, figure,
                  front ? looks::kChalk : looks::kAsh);
       const std::string name = NameOf(*skill);
-      const ImVec2 extent = looks::Extent(fonts.bold, size, name);
+      ImVec2 extent = looks::Extent(fonts.bold, size, name);
+      float letters = size;
+      if (extent.x > cell - Ui(6.0f)) {
+        letters = std::floor(size * (cell - Ui(6.0f)) / extent.x);
+        extent = looks::Extent(fonts.bold, letters, name);
+      }
       const float under = middle.y + figure * 0.58f;
-      looks::Say(draw, front ? fonts.bold : fonts.text, size,
+      looks::Say(draw, front ? fonts.bold : fonts.text, letters,
                  {middle.x - extent.x / 2.0f, under},
                  front ? looks::kChalk : looks::kAsh, name);
       if (fresh_.contains(skill->id())) {
@@ -119,9 +118,9 @@ void SkillsWindow::BuildPage(const MenuPage& page, Hotbar& hotbar,
     ImGui::Dummy({1.0f, 1.0f});
   };
   if (page.small) {
-    grid(learnt, wide / 5.0f, Ui(64.0f), Ui(15.0f));
+    grid(learnt, wide / 5.0f, Ui(64.0f), Ui(17.0f));
   } else {
-    grid(learnt, wide / 5.0f, Ui(104.0f), Ui(18.0f));
+    grid(learnt, wide / 5.0f, Ui(112.0f), Ui(23.0f));
   }
   std::vector<const skills::Skill*> emotes;
   for (const auto& [id, emote] : hotbar.emotes()) {
@@ -132,7 +131,7 @@ void SkillsWindow::BuildPage(const MenuPage& page, Hotbar& hotbar,
     looks::Say(draw, fonts.text, Ui(17.0f), {at.x + Ui(6.0f), at.y + Ui(6.0f)},
                looks::kAsh, Tr("Emotes"));
     ImGui::SetCursorScreenPos({at.x, at.y + Ui(38.0f)});
-    grid(emotes, wide / 9.0f, Ui(40.0f), Ui(16.0f));
+    grid(emotes, wide / 9.0f, Ui(40.0f), Ui(17.0f));
   }
   ImGui::EndChild();
   MenuPage rest = page;
