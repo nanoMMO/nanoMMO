@@ -8,6 +8,8 @@
 
 #include <raymath.h>
 
+#include <raymath.h>
+
 namespace nanommo {
 
 namespace {
@@ -33,7 +35,7 @@ constexpr float kLetOut = 4.0f;
 
 // In meters from a castle's wall or ceiling, and from the player's chest.
 constexpr float kRoom = 0.2f;
-constexpr float kClosest = 0.5f;
+constexpr float kClosest = 0.35f;
 
 }  // namespace
 
@@ -141,6 +143,13 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
   position.y = std::max(
       position.y, terrain.HeightUnder(position.x, position.y, position.z) +
                       std::min(kAboveGround, 0.3f * distance()));
+  if (terrain.storeys() != nullptr) {
+    // Higher over a stair, it can be in the ceiling.
+    position = Vector3Lerp(
+        target, position,
+        terrain.storeys()->Clear({target.x, target.y, target.z},
+                                 {position.x, position.y, position.z}, 0.0f));
+  }
   camera_.position = position;
   camera_.target = target;
 }

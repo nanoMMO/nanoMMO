@@ -66,6 +66,9 @@ class Weather {
   void set_land(const Terrain& terrain, int land);
   void set_falls(std::vector<Plunge> plunges) { plunges_ = std::move(plunges); }
 
+  /// Where water leaves a roof in the rain, and which way.
+  void set_spouts(std::vector<Ray> spouts) { spouts_ = std::move(spouts); }
+
   /// A film's bolts strike in the same places with the same seed.
   void set_seed(uint32_t seed) { seed_ = seed; }
 
@@ -117,6 +120,7 @@ class Weather {
                  Vector3 middle) const;
   void DrawSpits(const Camera3D& camera, const Terrain& terrain,
                  Vector3 middle) const;
+  void DrawSpouts(const Camera3D& camera, const Atmosphere& atmosphere) const;
   void DrawStrike(const Camera3D& camera) const;
   void DrawSpray(const Camera3D& camera, bool glowing) const;
   void DrawFlakes(const Camera3D& camera, const Atmosphere& atmosphere) const;
@@ -144,6 +148,7 @@ class Weather {
   float bubbles_ = 0.0f;
   Color spit_{};
   std::vector<Plunge> plunges_;
+  std::vector<Ray> spouts_;
   Color spray_{};
   bool molten_ = false;
   std::vector<Burst> bursts_;

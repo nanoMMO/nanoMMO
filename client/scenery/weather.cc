@@ -477,6 +477,7 @@ void Weather::Draw(const Camera3D& camera, const Atmosphere& atmosphere) const {
   rlBegin(RL_TRIANGLES);
   if (on_) {
     DrawFalling(camera, atmosphere, terrain, middle);
+    DrawSpouts(camera, atmosphere);
   }
   DrawSpray(camera, false);
   rlEnd();
@@ -573,6 +574,49 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
       const float turn = 0.6f + 0.4f * std::sin(clock_ * 2.7f + i * 1.7f);
       Facing(spot.at, 0.045f * turn, right, up,
              Faded(flake, AwayFromTheEye(spot.at, camera.position)), 1.0f);
+    }
+  }
+}
+
+void Weather::DrawSpouts(const Camera3D& camera,
+                         const Atmosphere& atmosphere) const {
+  // They run on for a while after the rain.
+  const float running = std::clamp(2.0f * wetness() - 0.6f, 0.0f, 1.0f);
+  if (running <= 0.0f || climate_ != world::CLIMATE_TEMPERATE) {
+    return;
+  }
+  constexpr int kLengths = 16;
+  constexpr float kFall = 1.5f;
+  constexpr float kOut = 1.7f;
+  constexpr float kGravity = 9.8f;
+  constexpr float kSeen = 90.0f;
+  for (std::size_t s = 0; s < spouts_.size(); ++s) {
+    const Ray& spout = spouts_[s];
+    if (Vector3Distance(spout.position, camera.position) > kSeen) {
+      continue;
+    }
+    const auto at = [&](float t) {
+      return Vector3{spout.position.x + kOut * t * spout.direction.x,
+                     spout.position.y - 0.5f * kGravity * t * t,
+                     spout.position.z + kOut * t * spout.direction.z};
+    };
+    // Whole at the mouth, and more and more broken on its way down.
+    const auto water = [&](float share) {
+      const float fresh =
+          clock_ / kFall - share + 0.37f * static_cast<float>(s);
+      const float gaps = 0.5f + 0.3f * std::sin(43.0f * fresh) +
+                         0.2f * std::sin(97.0f * fresh);
+      return Shade({0.6f * atmosphere.sky[0] + 0.5f * atmosphere.ambient[0],
+                    0.6f * atmosphere.sky[1] + 0.53f * atmosphere.ambient[1],
+                    0.6f * atmosphere.sky[2] + 0.58f * atmosphere.ambient[2]},
+                   running * 0.55f * (1.0f - share) *
+                       (1.0f - 0.8f * std::sqrt(share) * gaps));
+    };
+    for (int k = 0; k < kLengths; ++k) {
+      const float from = static_cast<float>(k) / kLengths;
+      const float to = static_cast<float>(k + 1) / kLengths;
+      Streak(at(kFall * to), at(kFall * from), 0.06f + 0.12f * to,
+             camera.position, water(to), water(from), 1.0f);
     }
   }
 }

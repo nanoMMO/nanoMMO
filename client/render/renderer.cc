@@ -63,6 +63,8 @@ constexpr float kShadowsFull = 0.26f;
 // In meters, with what a figure holds.
 constexpr float kFigureReach = 3.0f;
 constexpr float kFallReach = 12.0f;
+// In meters from the camera to your chest.
+constexpr float kOutOfYourHead = 1.1f;
 // In meters, past which the water shows the land and the sky alone.
 constexpr float kMirrored = 40.0f;
 /// How near the castle's gargoyles and finials show, and shade.
@@ -531,6 +533,11 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
                        placed, town.pieces, cube_shader_);
   if (own.has_castle()) {
     castle_ = std::make_unique<Castle>(own.castle(), terrain, look);
+    std::vector<Ray> spouts;
+    for (const Spout& spout : castle_->spouts()) {
+      spouts.push_back({spout.at, spout.way});
+    }
+    weather_->set_spouts(std::move(spouts));
     shadow_map_->Shade(castle_->shader(), 0.0f);
   }
   sea_ = std::make_unique<Sea>(terrain, look);
@@ -914,6 +921,7 @@ std::vector<Shader> Renderer::WorldShaders() const {
 void Renderer::UnloadTerrain() {
   UnloadChunks(chunks_);
   castle_.reset();
+  weather_->set_spouts({});
   sea_.reset();
   falls_.reset();
   fish_.reset();
@@ -1493,7 +1501,11 @@ void Renderer::Draw() const {
   }
   if (parts_.figures) {
     for (const Figure& figure : figures_) {
-      DrawFigure(figure);
+      // With your back to a wall, the camera's in your own head.
+      if (!figure.you ||
+          Vector3Distance(camera_.target, camera_.position) > kOutOfYourHead) {
+        DrawFigure(figure);
+      }
     }
     for (const Figure& figure : leaving_) {
       DrawFigure(figure);

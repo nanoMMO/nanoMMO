@@ -33,8 +33,8 @@ float Footing::HeightOf(uint64_t who, float x, float z, int storey,
   }
   const std::optional<Storeys::Footing> near =
       storeys->Find(storey, last.y, x, z, terrain.Height(x, z));
-  if (!near || std::abs(near->height - told) < Storeys::kStep) {
-    last.y = near ? near->height : told;
+  if (!near || std::abs(told - last.y) < Storeys::kStep) {
+    last.y = told;
     last.doubt = 0.0f;
   } else {
     last.doubt += seconds;
