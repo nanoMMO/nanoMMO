@@ -35,7 +35,8 @@ Vector3 Along(Vector3 from, Vector3 to, float share) {
 }
 
 // A shape's front with its sides, whose corners go round it, without a back.
-void AddRelief(std::vector<Face>& faces, const std::vector<Vector3>& front,
+void AddRelief(std::vector<Face>& faces, std::vector<Face>& sides,
+               const std::vector<Vector3>& front,
                const std::vector<Vector3>& back, Color color, Color edges) {
   Vector3 middle{};
   for (const Vector3& corner : back) {
@@ -55,8 +56,8 @@ void AddRelief(std::vector<Face>& faces, const std::vector<Vector3>& front,
   const Vector3 within = Vector3Lerp(middle, ahead, 0.5f);
   for (std::size_t k = 0; k < front.size(); ++k) {
     const std::size_t next = (k + 1) % front.size();
-    AddFacing(faces, front[k], front[next], back[next], within, edges);
-    AddFacing(faces, front[k], back[next], back[k], within, edges);
+    AddFacing(sides, front[k], front[next], back[next], within, edges);
+    AddFacing(sides, front[k], back[next], back[k], within, edges);
   }
 }
 
@@ -196,7 +197,8 @@ void Carpenter::Plate(std::vector<Face>& faces, const Side& side, float left,
         On(side, left, low, off), On(side, right, low, off),
         On(side, right, high, off), On(side, left, high, off)};
   };
-  AddRelief(faces, ring(to), ring(-0.02f), color, Shade(color, 0.86f));
+  AddRelief(faces, parts_.fine, ring(to), ring(-0.02f), color,
+            Shade(color, 0.86f));
 }
 
 void Carpenter::Box(std::vector<Face>& faces, Vector3 low, Vector3 high,
@@ -233,7 +235,8 @@ void Carpenter::Timber(const Side& side, float u0, float y0, float u1, float y1,
                                 On(side, u0 - across_u, y0 - across_y, off)};
   };
   const Color own = Shade(color, 0.84f + 0.32f * Dice(i, 3));
-  AddRelief(parts_.trim, ring(out), ring(-0.02f), own, Shade(own, 0.8f));
+  AddRelief(parts_.trim, parts_.fine, ring(out), ring(-0.02f), own,
+            Shade(own, 0.8f));
 }
 
 void Carpenter::Pattern(const Side& side, const Hole& panel, int pattern,
@@ -445,8 +448,8 @@ void Carpenter::Window(const Side& side, const Glazing& glazing) {
             On(side, a.x, a.y, off), On(side, b.x, b.y, off),
             On(side, c.x, c.y, off), On(side, e.x, e.y, off)};
       };
-      AddRelief(parts_.trim, ring(kFrameOut), ring(-0.02f), glazing.frame,
-                Shade(glazing.frame, 0.85f));
+      AddRelief(parts_.trim, parts_.fine, ring(kFrameOut), ring(-0.02f),
+                glazing.frame, Shade(glazing.frame, 0.85f));
     }
   } else {
     Plate(parts_.trim, side, left - kBar - 0.03f, high, right + kBar + 0.03f,
