@@ -1327,10 +1327,18 @@ Loops are eight seconds, made slightly longer and crossfaded end into start.
 
 ## Art styles
 
-"Art style" in the graphics settings picks how the world is drawn. Original is the game as the rest
-of this page describes it and stays the default, while the others keep its shapes and change what the
-light does on them. The setting is `GraphicsSettings::style`, the settings file keeps it by the
-style's key, and a key the client doesn't know loads as Original.
+"Art style" in the graphics part of the menu's Settings tab picks how the world is drawn, and the
+world changes with it while the menu is open, since the renderer takes the setting once per frame.
+Original is the game as the rest of this page describes it and stays the default, while the others
+keep its shapes and change what the light does on them. The setting is `GraphicsSettings::style`,
+the settings file keeps it by the style's key, and a key the client doesn't know loads as Original.
+
+`world.frag` hands a style its inputs under `style != kOwn`, where the moon's dimming beside a lamp
+and the shut-in share of a place are worked out a second time from the vertex and the ground map.
+A term that the style shared with the game's own light made the shader compiler round that light
+another way, which moved a value by 1 of 255 in a few pixels of Original. With the two apart,
+Original matches a build without the styles in all values of five of the six views that were
+compared. The sixth is a fight, where the cloth of one cloak differs between two runs of one build.
 
 | Key | In the settings | What it draws |
 |---|---|---|
