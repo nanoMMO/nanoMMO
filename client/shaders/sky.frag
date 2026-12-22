@@ -19,6 +19,9 @@ uniform float phase;
 uniform float patches;
 uniform float stars;
 uniform float seconds;
+// How far the ceiling of cloud has closed, in the color of the clouds.
+uniform float overcast;
+uniform vec3 clouds;
 out vec4 pixel;
 
 const float kPi = 3.14159265;
@@ -37,6 +40,39 @@ float Noise(vec2 p) {
   float c = Hash(cell + vec2(0.0, 1.0));
   float d = Hash(cell + vec2(1.0, 1.0));
   return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+float Billows(vec2 p) {
+  return 0.52 * Noise(p) + 0.28 * Noise(p * 2.1 + 5.2)
+         + 0.2 * Noise(p * 4.3 + 11.7);
+}
+
+// The ceiling in faces, as the rest of the world is low-poly. The alpha is how
+// much of the sky it hides.
+vec4 Ceiling(vec3 look) {
+  const vec2 kDrift = vec2(0.06, 0.024);
+  vec2 at = look.xz / (look.y + 0.18) * 5.5 + seconds * kDrift;
+  // A grid of triangles, each lit as one face over the heights at its corners.
+  vec2 skew = at + (at.x + at.y) * 0.36602540;
+  vec2 cell = floor(skew);
+  vec2 f = skew - cell;
+  vec2 mid = f.x > f.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+  vec3 high;
+  for (int i = 0; i < 3; ++i) {
+    vec2 corner = cell + (i == 0 ? vec2(0.0) : i == 1 ? mid : vec2(1.0));
+    corner -= (corner.x + corner.y) * 0.21132487;
+    high[i] = Billows(corner * 0.24 - seconds * 0.006);
+  }
+  float mean = (high.x + high.y + high.z) / 3.0;
+  float slope = high.z - high.x + 0.6 * (high.y - high.x);
+  float soft = Billows(at * 0.24 - seconds * 0.006);
+  float thick = mix(mean, soft, 0.5);
+  // Dark where it hangs low, and lighter where the day comes through.
+  float light = 1.0 - smoothstep(0.25, 0.75, thick);
+  vec3 color = mix(clouds, zenith, 0.5) * (mix(1.0, 0.62, overcast)
+               + 0.62 * light + 0.45 * slope);
+  float closed = smoothstep(0.95 - overcast, 1.2 - overcast, thick + 0.2);
+  return vec4(color, closed * smoothstep(0.0, 0.22, look.y));
 }
 
 void main() {
@@ -101,5 +137,10 @@ void main() {
     vec3 pale = tint / max(max(tint.r, tint.g), max(tint.b, 0.001)) * 1.1;
     face = mix(color + pale * 0.04, pale * (1.0 - dark), lit);
   }
-  pixel = vec4(mix(color, face, inside), 1.0);
+  color = mix(color, face, inside);
+  if (overcast > 0.0 && look.y > 0.0) {
+    vec4 ceiling = Ceiling(look);
+    color = mix(color, ceiling.rgb, ceiling.a);
+  }
+  pixel = vec4(color, 1.0);
 }

@@ -48,6 +48,11 @@ void SetFloat(Shader shader, const char* name, float value) {
                  SHADER_UNIFORM_FLOAT);
 }
 
+// The share of the clouds that are out on their own, and not in the ceiling.
+float Out(const Atmosphere& atmosphere) {
+  return atmosphere.cloudiness * (1.0f - atmosphere.overcast);
+}
+
 }  // namespace
 
 Sky::Sky()
@@ -130,6 +135,8 @@ void Sky::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
   SetFloat(dome_shader_, "patches", atmosphere.patches);
   SetFloat(dome_shader_, "stars", atmosphere.stars);
   SetFloat(dome_shader_, "seconds", seconds);
+  SetFloat(dome_shader_, "overcast", atmosphere.overcast);
+  SetVec3(dome_shader_, "clouds", atmosphere.clouds);
   rlDisableBackfaceCulling();
   rlDisableDepthMask();
   DrawModelEx(dome_, camera.position, {0.0f, 1.0f, 0.0f}, 0.0f,
@@ -146,7 +153,7 @@ void Sky::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
   SetFloat(cloud_shader_, "fadeNear", 0.28f * kSpread);
   SetFloat(cloud_shader_, "fadeFar", 0.48f * kSpread);
   for (const Cloud& cloud : clouds_) {
-    if (cloud.rank >= atmosphere.cloudiness) {
+    if (cloud.rank >= Out(atmosphere)) {
       continue;
     }
     const Vector2 at = Blown(cloud, camera, seconds);
@@ -163,7 +170,7 @@ void Sky::Shade(Shader shader, const Camera3D& camera,
                 const Atmosphere& atmosphere, float seconds) const {
   std::vector<Vector4> balls;
   for (const Cloud& cloud : clouds_) {
-    if (cloud.rank >= atmosphere.cloudiness) {
+    if (cloud.rank >= Out(atmosphere)) {
       continue;
     }
     const Vector2 at = Blown(cloud, camera, seconds);

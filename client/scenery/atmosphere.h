@@ -38,6 +38,8 @@ struct Atmosphere {
   /// The share of the land's clouds that are out.
   std::array<float, 3> clouds;
   float cloudiness = 0.5f;
+  /// How far a ceiling of cloud has closed over the sky, from 0 to 1.
+  float overcast = 0.0f;
   float stars = 0.0f;
   /// How far the windows are lit from inside, from 0 to 1.
   float lamplight = 0.0f;

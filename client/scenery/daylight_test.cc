@@ -77,6 +77,7 @@ TEST(Daylight, GreysAndDarkensTheSkyInTheRain) {
   EXPECT_LT(Brightness(wet.sunlight), Brightness(dry.sunlight));
   EXPECT_LT(wet.fog_far, dry.fog_far);
   EXPECT_FLOAT_EQ(wet.cloudiness, 1.0f);
+  EXPECT_FLOAT_EQ(wet.overcast, 1.0f);
   const auto spread = [](const std::array<float, 3>& c) {
     return std::max({c[0], c[1], c[2]}) - std::min({c[0], c[1], c[2]});
   };

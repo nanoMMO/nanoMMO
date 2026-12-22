@@ -50,6 +50,7 @@ Atmosphere Mix(const Atmosphere& a, const Atmosphere& b, float t) {
   m.disc_size = Mix(a.disc_size, b.disc_size, t);
   m.clouds = Mix(a.clouds, b.clouds, t);
   m.cloudiness = Mix(a.cloudiness, b.cloudiness, t);
+  m.overcast = Mix(a.overcast, b.overcast, t);
   m.stars = Mix(a.stars, b.stars, t);
   return m;
 }
@@ -85,11 +86,12 @@ void Overcast(Atmosphere& a, protocol::Weather weather, float w) {
       a.cloudiness = std::max(a.cloudiness, Mix(a.cloudiness, 1.0f, w));
       a.sunlight = Scale(a.sunlight, 1.0f - 0.3f * w);
       a.disc = Scale(a.disc, 1.0f - 0.5f * w);
+      a.overcast = Mix(a.overcast, 0.55f, w);
       break;
     case protocol::WEATHER_RAIN:
     case protocol::WEATHER_STORM: {
       const float storm = weather == protocol::WEATHER_STORM ? 1.0f : 0.0f;
-      const float dim = 0.85f - 0.3f * storm;
+      const float dim = 0.72f - 0.27f * storm;
       const Rgb grey = Scale({0.92f, 0.97f, 1.05f}, bright * dim);
       a.sky = Mix(a.sky, grey, 0.8f * w);
       a.zenith = Mix(a.zenith, Scale(grey, 0.75f), 0.85f * w);
@@ -100,6 +102,7 @@ void Overcast(Atmosphere& a, protocol::Weather weather, float w) {
       a.disc = Scale(a.disc, 1.0f - 0.92f * w);
       a.clouds = Mix(a.clouds, Scale(a.clouds, 0.55f - 0.15f * storm), w);
       a.cloudiness = Mix(a.cloudiness, 1.0f, w);
+      a.overcast = Mix(a.overcast, 1.0f, w);
       a.stars *= 1.0f - w;
       break;
     }
@@ -122,6 +125,7 @@ void Overcast(Atmosphere& a, protocol::Weather weather, float w) {
       a.sunlight = Scale(a.sunlight, 1.0f - 0.4f * w);
       a.clouds = Mix(a.clouds, Scale({0.3f, 0.29f, 0.28f}, bright * 2.0f), w);
       a.cloudiness = Mix(a.cloudiness, 1.0f, w);
+      a.overcast = Mix(a.overcast, 1.0f, w);
       a.disc = Scale(a.disc, 1.0f - 0.6f * w);
       a.stars *= 1.0f - w;
       break;
@@ -133,6 +137,7 @@ void Overcast(Atmosphere& a, protocol::Weather weather, float w) {
       a.ambient = Mix(a.ambient, {0.36f, 0.18f, 0.12f}, 0.5f * w);
       a.clouds = Mix(a.clouds, {0.34f, 0.1f, 0.05f}, w);
       a.cloudiness = Mix(a.cloudiness, 1.0f, w);
+      a.overcast = Mix(a.overcast, 0.8f, w);
       a.fog_far = Mix(a.fog_far, a.fog_far * 0.7f, w);
       a.stars *= 1.0f - w;
       break;

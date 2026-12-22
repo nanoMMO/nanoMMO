@@ -324,6 +324,16 @@ The app's files are the library `nanommo_client_app`, which the client links on 
 browsers and on Android alike. A line typed in the chat turns into the input it sends in `ChatLine`
 (`client/ui/chat_window.h`), which tests call without a window.
 
+### Crowds
+
+- What a player wears is joined into one mesh the first time it is drawn (`Characters::Joined`), with
+  the colors of the skin, the hair and the clothes in it. A player is then one draw call for the body
+  and one each for the weapon and the cloak, where the body, the hair and each piece of clothing took
+  one each. The 256 outfits drawn last are kept.
+- `Window` gives raylib a batch of 32 vertex buffers in turn. With one, the interface and the names
+  waited for the GPU at each flush, which took over half of the main thread's time.
+- The bot's `town` mode with a file of 100 names fills the town to try this.
+
 ## Shaders
 
 The client's shaders are GLSL 3.30 in files of their own in `client/shaders`, a `.vert` or a
@@ -643,6 +653,10 @@ low in the Ashlands' smoke and a pale moon over the Crypt.
   wind moves them at 2.5 m/s through a 900 m square around the camera, and a cloud leaving it fades
   into the horizon and wraps to the other side. `cloudiness` sets how many of a land's 40 are out,
   changed by the time of day and weather (see [The weather](#the-weather)).
+- In bad weather a ceiling of cloud closes over the sky (`overcast`), all of it in rain, a storm or
+  ash, and with gaps in cloudy weather. The sky shader draws it as a grid of triangles with heights
+  from smooth noise, lit face by face, dark where the cloud hangs low. The clouds on their own go
+  into it as it closes.
 - Faces are lit from their slope, computed in the shader from screen-space derivatives of the
   position, which keeps the clouds faceted. A face under a pixel is lit as facing up, since
   normalising a zero vector gives NaN, which the bloom would spread over the picture.
