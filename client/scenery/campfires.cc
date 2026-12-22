@@ -297,7 +297,7 @@ void DrawAblaze(const std::vector<Ablaze>& ablaze, const Terrain& terrain,
   rlBegin(RL_TRIANGLES);
   for (std::size_t k = 0; k < ablaze.size(); ++k) {
     Ablaze body = ablaze[k];
-    body.at.y = terrain.Height(body.at.x, body.at.z);
+    body.at.y = terrain.HeightUnder(body.at.x, body.at.y, body.at.z);
     const float phase = 2.3f * static_cast<float>(k);
     const float flicker = 0.85f + 0.15f * std::sin(clock * 13.0f + phase) *
                                       std::sin(clock * 4.7f);

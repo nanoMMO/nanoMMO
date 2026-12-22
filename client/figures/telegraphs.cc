@@ -33,6 +33,7 @@ void Telegraphs::Update(const protocol::World& world, float seconds,
       shown[monster.id()] = {
           .skill = *skill,
           .at = {.x = monster.drawn_x(), .z = monster.drawn_z()},
+          .storey = monster.storey(),
           .yaw = monster.yaw(),
           .left = left};
       continue;

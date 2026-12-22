@@ -61,6 +61,7 @@ struct Figure {
   uint32_t target = 0;
   uint32_t target_player = 0;
   Vector3 position{0.0f, 0.0f, 0.0f};
+  int storey = 0;
   float yaw = 0.0f;
   /// In meters off the ground.
   float lift = 0.0f;

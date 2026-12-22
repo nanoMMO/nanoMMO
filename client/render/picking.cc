@@ -12,6 +12,7 @@
 #include <raymath.h>
 
 #include "common/content/npcs.h"
+#include "common/terrain/storeys.h"
 
 namespace nanommo {
 namespace {
@@ -98,12 +99,41 @@ bool Picked(const Figure& figure, uint32_t target, uint32_t target_player) {
   return !figure.npc && target_player != 0 && figure.id == target_player;
 }
 
+// The first of a castle's floors that the ray goes down through.
+std::optional<Vector3> PickFloor(const Terrain& terrain, const Ray& ray) {
+  const Storeys* storeys = terrain.storeys();
+  if (storeys == nullptr || ray.direction.y >= 0.0f) {
+    return std::nullopt;
+  }
+  constexpr float kFine = 0.1f;
+  constexpr float kFar = 60.0f;
+  float before = ray.position.y;
+  for (float along = kFine; along < kFar; along += kFine) {
+    const Vector3 at =
+        Vector3Add(ray.position, Vector3Scale(ray.direction, along));
+    if (storeys->bounds().Has(at.x, at.z)) {
+      const float ground = terrain.Height(at.x, at.z);
+      // Without the step up that Under allows.
+      const Storeys::Footing under =
+          storeys->Under(before - Storeys::kStep, at.x, at.z, ground);
+      if (under.height >= at.y && under.height <= before) {
+        return Vector3{at.x, under.height, at.z};
+      }
+    }
+    before = at.y;
+  }
+  return std::nullopt;
+}
+
 std::optional<Vector3> PickGround(const Terrain& terrain, const Ray& ray) {
   const auto below = [&terrain, &ray](float along) {
     const Vector3 at =
         Vector3Add(ray.position, Vector3Scale(ray.direction, along));
     return at.y < terrain.Height(at.x, at.z);
   };
+  if (const std::optional<Vector3> floor = PickFloor(terrain, ray)) {
+    return floor;
+  }
   float near = 0.0f;
   for (int step = 1; step <= kSteps; ++step) {
     float far = static_cast<float>(step) * kStep;
@@ -138,7 +168,9 @@ std::vector<Cube> GroundCubes(const protocol::World& world,
         kind != items.by_id.end() && kind->second.look().has_tint();
     cubes.push_back(
         {.position = {item.drawn_x(),
-                      terrain.Height(item.drawn_x(), item.drawn_z()) +
+                      terrain.Height({.x = item.drawn_x(),
+                                      .z = item.drawn_z(),
+                                      .storey = item.storey()}) +
                           kGroundBox / 2.0f,
                       item.drawn_z()},
          .size = {kGroundBox, kGroundBox, kGroundBox},

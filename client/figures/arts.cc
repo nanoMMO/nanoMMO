@@ -104,7 +104,8 @@ void DrawScatter(const Moment& m, Canvas& canvas) {
       const Vector3 start = Vector3Add(m.at, Vector3Scale(way, 0.15f));
       at = Vector3Add(start, Vector3Scale(way, speed * t));
       at.y -= 0.5f * kGravity * t * t;
-      const float ground = canvas.terrain.Height(at.x, at.z) + 0.04f;
+      const float ground =
+          canvas.terrain.HeightUnder(at.x, m.at.y, at.z) + 0.04f;
       if (at.y < ground) {
         // It lies where it came down.
         const float vy = speed * way.y;
@@ -114,7 +115,7 @@ void DrawScatter(const Moment& m, Canvas& canvas) {
             kGravity;
         const float then = std::min(landed, t);
         at = Vector3Add(start, Vector3Scale(way, speed * then));
-        at.y = canvas.terrain.Height(at.x, at.z) + 0.04f;
+        at.y = canvas.terrain.HeightUnder(at.x, m.at.y, at.z) + 0.04f;
         spin = 9.0f * then;
       } else {
         spin = 9.0f * t;
@@ -131,7 +132,8 @@ void DrawScatter(const Moment& m, Canvas& canvas) {
       const float slow = std::max(t - 0.2f, 0.0f);
       at.y -= kind.falls * (0.7f + 0.6f * m.Random(i, 6)) * slow * slow /
               (slow + 0.35f);
-      const float ground = canvas.terrain.Height(at.x, at.z) + 0.05f;
+      const float ground =
+          canvas.terrain.HeightUnder(at.x, m.at.y, at.z) + 0.05f;
       const float aloft = std::max(at.y - ground, 0.0f);
       at.y = ground + aloft;
       spin =
@@ -160,7 +162,8 @@ void DrawPull(const Moment& m, Canvas& canvas) {
     Vector3 at = Vector3Add(
         m.at, {far * std::cos(rise) * std::sin(turn), far * std::sin(rise),
                far * std::cos(rise) * std::cos(turn)});
-    at.y = std::max(at.y, canvas.terrain.Height(at.x, at.z) + 0.06f);
+    at.y =
+        std::max(at.y, canvas.terrain.HeightUnder(at.x, m.at.y, at.z) + 0.06f);
     AddPiece(m, canvas, i, kind, at, m.age, 5.0f * m.age,
              std::min(t / 0.2f, 1.0f) * (0.35f + 0.65f * in), 1.0f);
   }
@@ -212,7 +215,8 @@ void DrawWhirl(const Moment& m, Canvas& canvas) {
       spin = 8.0f * turning + 4.0f * (1.0f - std::exp(-since)) * 2.0f;
     }
     Vector3 at = Vector3Add(m.feet, off);
-    at.y = std::max(at.y, canvas.terrain.Height(at.x, at.z) + 0.05f);
+    at.y = std::max(at.y,
+                    canvas.terrain.HeightUnder(at.x, m.feet.y, at.z) + 0.05f);
     const float ending = std::clamp((mine - t) / (0.3f * mine), 0.0f, 1.0f);
     AddPiece(m, canvas, i, kind, at, t, spin,
              std::min(t / 0.12f, 1.0f) * std::sqrt(ending),
@@ -248,7 +252,8 @@ void DrawWind(const Moment& m, Canvas& canvas) {
       Vector3 at = Vector3Add(
           m.feet, {out * std::sin(turn), high + wave - 0.25f * (1.0f - along),
                    out * std::cos(turn)});
-      at.y = std::max(at.y, canvas.terrain.Height(at.x, at.z) + 0.1f);
+      at.y = std::max(at.y,
+                      canvas.terrain.HeightUnder(at.x, m.feet.y, at.z) + 0.1f);
       const float full =
           std::pow(std::sin(PI * std::pow(along, 1.7f) * 0.97f + 0.05f), 0.8f);
       const Vector3 lean = Vector3Normalize(
@@ -339,7 +344,8 @@ void DrawBrush(const Moment& m, Canvas& canvas) {
                        std::min(1.0f, 12.0f * (1.0f - share) + 0.12f);
     const float half = 0.5f * wide * full + 0.006f;
     Vector3 at = Vector3Add(sweep->pivot, Vector3Scale(out, far - 0.6f * half));
-    at.y = std::max(at.y, canvas.terrain.Height(at.x, at.z) + 0.08f);
+    at.y = std::max(
+        at.y, canvas.terrain.HeightUnder(at.x, sweep->pivot.y, at.z) + 0.08f);
     if (i > 0) {
       along += Vector3Distance(at, ribs[i - 1].at);
     }
@@ -754,7 +760,10 @@ Vector3 OnGround(const Terrain& terrain, Vector3 middle, Vector2 off,
                  float above) {
   const float x = middle.x + off.x;
   const float z = middle.z + off.y;
-  return {x, std::max(terrain.Height(x, z), Terrain::kSeaLevel) + above, z};
+  return {
+      x,
+      std::max(terrain.HeightUnder(x, middle.y, z), Terrain::kSeaLevel) + above,
+      z};
 }
 
 float Moment::Done() const {

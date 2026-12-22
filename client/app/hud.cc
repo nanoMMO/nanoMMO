@@ -223,8 +223,12 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
           renderer_.figures(), target_, destination_,
           Heading(renderer_.camera()),
           windows_.map_open ? &windows_.map_open : &map_held, now_.standards);
-      place && terrain.Walkable(place->x, place->z)) {
-    WalkTo(connection, terrain, place->x, place->z);
+      place) {
+    // The map shows the land from above, and a castle's rooms by its ground.
+    if (const std::optional<Position> to =
+            terrain.Standing(PositionOf(*place))) {
+      WalkTo(connection, terrain, *to);
+    }
   }
   // /loc, or a click on where you stand under the map, puts it in the line.
   const bool share = land_map.TakeShare();

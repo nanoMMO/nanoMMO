@@ -113,7 +113,7 @@ struct Ground {
   float flat = 0.0f;
 
   float At(float x, float z) const {
-    return terrain != nullptr ? terrain->Height(x, z) : flat;
+    return terrain != nullptr ? terrain->HeightUnder(x, flat, z) : flat;
   }
 };
 

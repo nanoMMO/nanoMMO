@@ -406,7 +406,7 @@ std::optional<Vector3> Fx::PlaceOf(const Cast& cast, const skills::Fx& fx,
   const Vector3 ahead = AheadOf(cast.figure.yaw);
   at.x += fx.ahead() * ahead.x;
   at.z += fx.ahead() * ahead.z;
-  at.y = terrain.Height(at.x, at.z) + fx.up();
+  at.y = terrain.HeightUnder(at.x, at.y, at.z) + fx.up();
   return at;
 }
 

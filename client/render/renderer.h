@@ -363,6 +363,7 @@ class Renderer {
   GrassDetail grass_detail_ = GraphicsSettings().grass;
   std::unique_ptr<Movers> movers_;
   std::unique_ptr<Castle> castle_;
+  float indoors_ = 0.0f;
   std::optional<Terrain> terrain_;
   std::unique_ptr<Characters> characters_;
   std::map<uint32_t, std::unique_ptr<Characters>> monsters_;

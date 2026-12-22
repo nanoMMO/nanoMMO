@@ -183,8 +183,11 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
     figure.position.y =
         lobby_ && lobby_->Inside(figure.position.x, figure.position.z)
             ? lobby_->floor()
-            : terrain.Height(figure.position.x, figure.position.z);
+            : footing_.HeightOf(Who(figure), figure.position.x,
+                                figure.position.z, figure.storey, terrain,
+                                GetFrameTime());
   }
+  footing_.Tidy();
   const auto you = std::ranges::find_if(figures, &Figure::you);
   now_.dead = you != figures.end() && you->to == protocol::MOTION_DEAD;
   if (you != figures.end() && Lands()[land_].battle) {
@@ -326,18 +329,20 @@ void App::Click(Link& connection, const Terrain& terrain) {
   }
   if (npc == nullptr && monster == nullptr && !now_.pointed_item &&
       WalkHere()) {
-    if (const std::optional<Vector3> ground = PickGround(terrain, ray);
-        ground && terrain.Walkable(ground->x, ground->z)) {
-      WalkTo(connection, terrain, ground->x, ground->z);
+    if (const std::optional<Vector3> ground = PickGround(terrain, ray)) {
+      const Position to = terrain.Under(ground->x, ground->y, ground->z);
+      if (terrain.Walkable(to)) {
+        WalkTo(connection, terrain, to);
+      }
     }
   }
 }
 
-void App::WalkTo(Link& connection, const Terrain& terrain, float x, float z) {
+void App::WalkTo(Link& connection, const Terrain& terrain, Position to) {
   protocol::Input walk = sent_;
-  *walk.mutable_walk_to() = ToProtocol({.x = x, .z = z});
+  *walk.mutable_walk_to() = ToProtocol(to);
   connection.Send(walk);
-  destination_ = Vector3{x, terrain.Height(x, z), z};
+  destination_ = Vector3{to.x.metres(), terrain.Height(to), to.z.metres()};
   walking_for_ = 0.0f;
 }
 
@@ -346,9 +351,8 @@ void App::Show(Link& connection, const Terrain& terrain) {
   renderer_.set_destination(destination_);
   std::optional<Vector3> flag;
   if (const protocol::Duel& duel = connection.duel(); duel.has_flag()) {
-    const float x = Metres(duel.flag().x_cm());
-    const float z = Metres(duel.flag().z_cm());
-    flag = Vector3{x, terrain.Height(x, z), z};
+    const Position at = FromProtocol(duel.flag());
+    flag = Vector3{at.x.metres(), terrain.Height(at), at.z.metres()};
   }
   renderer_.set_flag(flag);
   telegraphs_.Update(connection.world(), GetFrameTime(), now_.rival_of);

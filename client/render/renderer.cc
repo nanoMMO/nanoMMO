@@ -112,7 +112,7 @@ void DrawShadow(const Terrain& terrain, Vector3 at, float radius,
     const float z = at.z + distance * std::sin(turn);
     rlColor4ub(0, 0, 0, alpha);
     // A little above it, which keeps the ground from covering it.
-    rlVertex3f(x, terrain.Height(x, z) + 0.03f, z);
+    rlVertex3f(x, terrain.HeightUnder(x, at.y, z) + 0.03f, z);
   };
   const float inner = 0.6f * radius;
   rlBegin(RL_TRIANGLES);
@@ -141,7 +141,7 @@ void DrawRing(const Terrain& terrain, Vector3 at, float inner, float outer,
     const float x = at.x + distance * std::cos(turn);
     const float z = at.z + distance * std::sin(turn);
     rlColor4ub(color.r, color.g, color.b, color.a);
-    rlVertex3f(x, terrain.Height(x, z) + 0.04f, z);
+    rlVertex3f(x, terrain.HeightUnder(x, at.y, z) + 0.04f, z);
   };
   rlBegin(RL_TRIANGLES);
   for (int i = 0; i < sides; ++i) {
@@ -158,7 +158,11 @@ void DrawRing(const Terrain& terrain, Vector3 at, float inner, float outer,
 void DrawImpact(const Terrain& terrain, const Telegraph& telegraph, float t) {
   const monsters::Skill& skill = telegraph.skill;
   const Color color = ColorBrightness(GetColor(skill.color()), 0.3f);
-  const Vector3 at{telegraph.at.x, 0.0f, telegraph.at.z};
+  const Vector3 at{telegraph.at.x,
+                   terrain.Height({.x = telegraph.at.x,
+                                   .z = telegraph.at.z,
+                                   .storey = telegraph.storey}),
+                   telegraph.at.z};
   // In bands, for a wide shape to lie on the ground.
   const auto slice = [&](float inner, float outer, float alpha, float yaw,
                          float arc) {
@@ -228,6 +232,22 @@ void SetAtmosphere(Shader shader, const Atmosphere& atmosphere) {
                  atmosphere.sea_glow.data(), SHADER_UNIFORM_VEC3);
   SetShaderValue(shader, GetShaderLocation(shader, "lamplight"),
                  &atmosphere.lamplight, SHADER_UNIFORM_FLOAT);
+}
+
+// For figures, from 0 in the open to 1 in a room.
+Atmosphere Indoors(Atmosphere atmosphere, float indoors) {
+  constexpr float kAmbient = 0.42f;
+  constexpr float kSun = 0.15f;
+  for (float& light : atmosphere.ambient) {
+    light *= std::lerp(1.0f, kAmbient, indoors);
+  }
+  for (float& light : atmosphere.sunlight) {
+    light *= std::lerp(1.0f, kSun, indoors);
+  }
+  for (float& light : atmosphere.rim) {
+    light *= 1.0f - 0.8f * indoors;
+  }
+  return atmosphere;
 }
 
 std::vector<std::pair<Vector3, std::array<float, 3>>> CrystalLights(
@@ -304,12 +324,12 @@ float SlopeUnder(const Figure& figure, const Terrain& terrain) {
   const float x = kHalfBody * std::sin(figure.yaw);
   const float z = kHalfBody * std::cos(figure.yaw);
   const Vector3& at = figure.position;
-  if (at.y > terrain.Height(at.x, at.z) + kOnTheGround) {
+  if (at.y > terrain.HeightUnder(at.x, at.y, at.z) + kOnTheGround) {
     return 0.0f;
   }
-  return std::atan2(
-      terrain.Height(at.x + x, at.z + z) - terrain.Height(at.x - x, at.z - z),
-      2.0f * kHalfBody);
+  return std::atan2(terrain.HeightUnder(at.x + x, at.y, at.z + z) -
+                        terrain.HeightUnder(at.x - x, at.y, at.z - z),
+                    2.0f * kHalfBody);
 }
 
 float HeightOf(const Figure& figure) {
@@ -665,10 +685,13 @@ void Renderer::set_telegraphs(std::map<uint32_t, Telegraph> telegraphs) {
     const monsters::Skill& skill = telegraph.skill;
     const float reach =
         skill.shape() == monsters::CONE ? skill.size() / 2.0f : 0.0f;
-    const Vector3 middle = {
-        telegraph.at.x + reach * std::sin(telegraph.yaw),
-        terrain_ ? terrain_->Height(telegraph.at.x, telegraph.at.z) : 0.0f,
-        telegraph.at.z + reach * std::cos(telegraph.yaw)};
+    const Vector3 middle = {telegraph.at.x + reach * std::sin(telegraph.yaw),
+                            terrain_
+                                ? terrain_->Height({.x = telegraph.at.x,
+                                                    .z = telegraph.at.z,
+                                                    .storey = telegraph.storey})
+                                : 0.0f,
+                            telegraph.at.z + reach * std::cos(telegraph.yaw)};
     weather_->Scatter(middle, 0.45f * skill.size(), 0.6f,
                       GetColor(skill.color()));
   }
@@ -779,12 +802,14 @@ void Renderer::Animate(float seconds) {
     Heel(pet.figure, figure, seconds);
     pet.figure.position.y = figure.position.y;
     pet.figure.dissolve = figure.dissolve;
-    if (terrain_ && (figure.riding ||
-                     figure.position.y <= terrain_->Height(figure.position.x,
-                                                           figure.position.z) +
-                                              kOnTheGround)) {
-      pet.figure.position.y =
-          terrain_->Height(pet.figure.position.x, pet.figure.position.z);
+    if (terrain_ &&
+        (figure.riding ||
+         figure.position.y <= terrain_->HeightUnder(figure.position.x,
+                                                    figure.position.y,
+                                                    figure.position.z) +
+                                  kOnTheGround)) {
+      pet.figure.position.y = terrain_->HeightUnder(
+          pet.figure.position.x, figure.position.y, pet.figure.position.z);
     }
     pets.emplace(Who(figure), std::move(pet));
   }
@@ -801,6 +826,11 @@ void Renderer::Animate(float seconds) {
   std::erase_if(leaving_,
                 [](const Figure& figure) { return figure.dissolve >= 1.0f; });
   clock_ += seconds;
+  if (castle_) {
+    // In half a second or so.
+    const float inside = castle_->Indoors(camera_.target) ? 1.0f : 0.0f;
+    indoors_ += (inside - indoors_) * (1.0f - std::exp(-6.0f * seconds));
+  }
   if (fish_ && terrain_) {
     fish_->Update(seconds, *terrain_, camera_.position, figures_);
   }
@@ -1300,7 +1330,8 @@ void Renderer::Draw() const {
                                        std::sin(clock_ * 3.7f + body.at.z);
       lights.push_back(
           {.at = {body.at.x,
-                  terrain_->Height(body.at.x, body.at.z) + 0.6f * body.tall,
+                  terrain_->HeightUnder(body.at.x, body.at.y, body.at.z) +
+                      0.6f * body.tall,
                   body.at.z},
            .color = {flicker, 0.48f * flicker, 0.16f * flicker},
            .reach = 6.0f});
@@ -1338,6 +1369,12 @@ void Renderer::Draw() const {
                          0.25f + 0.22f * std::min(wind, 6.0f)};
   SetShaderValue(cube_shader_, GetShaderLocation(cube_shader_, "swing"), &swing,
                  SHADER_UNIFORM_VEC2);
+  if (castle_) {
+    // The castle's own light is baked into its walls, but not into figures.
+    SetAtmosphere(character_shader_, Indoors(seen, indoors_));
+    castle_->Lights(camera_.target, atmosphere.lamplight, clock_, lights);
+    SetLights(character_shader_, lights, camera_.target);
+  }
   SetShaderValue(character_shader_,
                  GetShaderLocation(character_shader_, "rimmed"), &kRimmed,
                  SHADER_UNIFORM_FLOAT);

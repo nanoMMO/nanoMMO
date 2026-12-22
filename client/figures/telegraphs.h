@@ -14,6 +14,7 @@ namespace nanommo {
 struct Telegraph {
   monsters::Skill skill;
   Place at;
+  int storey = 0;
   float yaw = 0.0f;
   float left = 0.0f;
 

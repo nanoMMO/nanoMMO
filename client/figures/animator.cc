@@ -57,6 +57,7 @@ Figure Follow(const std::map<uint32_t, Figure>& figures, const Unit& unit,
   }
   figure.rise = std::min(figure.rise + seconds / Animator::kRise, 1.0f);
   figure.id = unit.id();
+  figure.storey = unit.storey();
   figure.level = static_cast<int>(unit.level());
   figure.health = static_cast<int>(unit.health());
   figure.max_health = static_cast<int>(unit.max_health());
@@ -125,6 +126,7 @@ Figure Stand(const std::map<uint32_t, Figure>& figures,
     }
   }
   figure.position = {npc.drawn_x(), 0.0f, npc.drawn_z()};
+  figure.storey = npc.storey();
   figure.yaw = npc.yaw();
   figure.to_time += seconds;
   return figure;

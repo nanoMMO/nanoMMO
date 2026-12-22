@@ -16,6 +16,7 @@
 #include "client/figures/animator.h"
 #include "client/figures/bubbles.h"
 #include "client/figures/combat_text.h"
+#include "client/figures/footing.h"
 #include "client/figures/telegraphs.h"
 #include "client/net/interpolation.h"
 #include "client/net/link.h"
@@ -94,7 +95,7 @@ class App {
   void Arrive(Link& connection);
   void UpdateWorld(Link& connection, const Terrain& terrain);
   void Click(Link& connection, const Terrain& terrain);
-  void WalkTo(Link& connection, const Terrain& terrain, float x, float z);
+  void WalkTo(Link& connection, const Terrain& terrain, Position to);
   void LetGo();
   void Show(Link& connection, const Terrain& terrain);
 
@@ -125,6 +126,7 @@ class App {
   LoginScreen login_screen_;
   Renderer renderer_;
   PostProcess post_;
+  Footing footing_;
   Animator animator_;
   Telegraphs telegraphs_;
   CombatText combat_text_;

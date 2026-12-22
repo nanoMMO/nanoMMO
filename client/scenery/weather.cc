@@ -146,7 +146,7 @@ Spot Falling(const Fall& fall, int i, float clock, Vector3 middle, Vector2 wind,
         Hash(h, static_cast<uint32_t>(static_cast<int64_t>(cycle)));
     const float x = InBox(Unit(c) * fall.box, middle.x, fall.box);
     const float z = InBox(Unit(Hash(c, 7)) * fall.box, middle.z, fall.box);
-    return Vector3{x, std::max(terrain.Height(x, z), Terrain::kSeaLevel), z};
+    return Vector3{x, std::max(terrain.Top(x, z), Terrain::kSeaLevel), z};
   };
   const Vector3 lands = landing(k);
   const Vector2 gust = Gust(wind, clock, lands);
@@ -407,7 +407,7 @@ void Weather::Update(float seconds, const protocol::Sky& sky, bool on,
   const float away = 110.0f + 230.0f * Unit(Hash(h, 1));
   const float x = camera.position.x + away * std::cos(turn);
   const float z = camera.position.z + away * std::sin(turn);
-  const float ground = std::max(terrain_->Height(x, z), Terrain::kSeaLevel);
+  const float ground = std::max(terrain_->Top(x, z), Terrain::kSeaLevel);
   constexpr int kSegments = 12;
   constexpr float kCloud = 115.0f;
   strike_.points.clear();
@@ -889,7 +889,7 @@ void Weather::DrawMotes(const Camera3D& camera,
     const Vector3 at = {InBox(x, middle.x, kBox), 0.0f,
                         InBox(z, middle.z, kBox)};
     const float ground =
-        std::max(terrain_->Height(at.x, at.z), Terrain::kSeaLevel);
+        std::max(terrain_->Top(at.x, at.z), Terrain::kSeaLevel);
     const float side =
         std::max(std::abs(at.x - middle.x), std::abs(at.z - middle.z));
     const float fade =
