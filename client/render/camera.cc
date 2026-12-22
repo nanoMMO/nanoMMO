@@ -72,6 +72,19 @@ float ClearFor(Vector3 from, Vector3 way, float far,
   return far;
 }
 
+bool Hides(const BoundingBox& box, Vector3 eye, Vector3 target) {
+  constexpr float kRoom = 0.35f;
+  const Vector3 middle = Vector3Lerp(box.min, box.max, 0.5f);
+  const Bulk bulk = {.at = middle,
+                     .half_x = 0.5f * (box.max.x - box.min.x) + kRoom,
+                     .half_z = 0.5f * (box.max.z - box.min.z) + kRoom,
+                     .low = box.min.y - kRoom,
+                     .high = box.max.y + kRoom};
+  const float far = Vector3Distance(eye, target);
+  const Vector3 way = Vector3Normalize(Vector3Subtract(target, eye));
+  return ClearFor(eye, way, far, {&bulk, 1}) < far;
+}
+
 void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
                           const Terrain& terrain, std::span<const Bulk> bulks,
                           float seconds) {

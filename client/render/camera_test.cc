@@ -45,6 +45,19 @@ TEST(FollowCamera, ComesInFrontOfAHouseAndBacksOutAgain) {
   EXPECT_NEAR(Behind(camera), open, 0.1f);
 }
 
+TEST(Hides, WhatHangsBeforeThePlayerAlone) {
+  const Vector3 eye = {0.0f, 4.0f, 10.0f};
+  const Vector3 player = {0.0f, 1.0f, 0.0f};
+  const BoundingBox sign = {{-0.5f, 2.5f, 6.9f}, {0.5f, 3.5f, 7.1f}};
+  EXPECT_TRUE(nanommo::Hides(sign, eye, player));
+  const auto moved = [&](Vector3 by) {
+    return BoundingBox{Vector3Add(sign.min, by), Vector3Add(sign.max, by)};
+  };
+  EXPECT_FALSE(nanommo::Hides(moved({2.0f, 0.0f, 0.0f}), eye, player));
+  EXPECT_FALSE(nanommo::Hides(moved({0.0f, 0.0f, -9.0f}), eye, player));
+  EXPECT_FALSE(nanommo::Hides(moved({0.0f, 0.0f, 5.0f}), eye, player));
+}
+
 TEST(FollowCamera, LooksFromHigherInACorner) {
   nanommo::FollowCamera camera;
   Settle(camera, {}, 2.0f);

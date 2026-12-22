@@ -25,6 +25,9 @@ struct Bulk {
 float ClearFor(Vector3 from, Vector3 way, float far,
                std::span<const Bulk> bulks);
 
+/// Whether what fills the box would stand before a player at `target`.
+bool Hides(const BoundingBox& box, Vector3 eye, Vector3 target);
+
 /// Follows your player around, from behind and above.
 class FollowCamera {
  public:

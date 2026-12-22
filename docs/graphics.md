@@ -835,7 +835,8 @@ The windows glow in colors a little apart, since panes differ from each other, a
 
 `BulksOf` gives the camera a box for the walls and the roof of each house and tower. `FollowCamera` comes in
 front of one that stands between it and the player at once, backs out again at leisure, and looks from
-higher up where the player stands with their back to a wall, 2.4 m away at its nearest (`kCornered`).
+higher up where the player stands with their back to a wall, 2.4 m away at its nearest (`kCornered`). A sign
+that hangs between the two isn't drawn (`Hides`).
 
 The client builds the town again with the land, so that saving `world.txtpb` while the client runs with
 `--watch` redraws them, as it does the palisade.

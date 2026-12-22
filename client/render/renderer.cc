@@ -1360,6 +1360,13 @@ void Renderer::Draw() const {
         still(patch.model);
       }
     }
+    for (const Chunk::Patch& sign : chunk->signs) {
+      if (InSight(sign.box, camera_.position, view_projection,
+                  atmosphere.fog_far) &&
+          !Hides(sign.box, camera_.position, camera_.target)) {
+        still(sign.model);
+      }
+    }
     if (chunk->trim) {
       still(*chunk->trim);
     }

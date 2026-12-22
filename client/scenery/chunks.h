@@ -34,6 +34,8 @@ struct Chunk {
     BoundingBox box;
   };
   std::vector<Patch> fine;
+  /// One each, to leave out of the player's way.
+  std::vector<Patch> signs;
 };
 
 /// The land's chunks, with what its entry in the world file puts on it.

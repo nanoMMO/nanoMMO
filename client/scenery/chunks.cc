@@ -31,34 +31,36 @@ namespace nanommo {
 
 namespace {
 
-// The signs and the lines, with how far the wind swings each of their corners.
-void AddHung(Triangles& triangles, const BuiltParts& parts) {
-  const auto add = [&](const std::vector<Face>& faces, Vector3 along,
-                       const auto& far) {
-    const Vector2 across = Vector2Normalize({-along.z, along.x});
-    const int from = 3 * triangles.size();
-    AddFaces(triangles, faces, MatrixIdentity(), WHITE);
-    triangles.Prepare();
-    for (int corner = from; corner < 3 * triangles.size(); ++corner) {
-      const Vector3 at = triangles.Corners(corner / 3).at(corner % 3);
-      triangles.Sway(corner, Vector2Scale(across, far(at)));
-    }
-  };
-  for (const HungSign& sign : parts.signs) {
-    constexpr float kSwing = 0.13f;
-    add(sign.faces, sign.along,
-        [&](Vector3 at) { return kSwing * std::max(0.0f, sign.at.y - at.y); });
+// With how far the wind swings each of their corners across `along`.
+template <typename Far>
+void AddSwaying(Triangles& triangles, const std::vector<Face>& faces,
+                Vector3 along, const Far& far) {
+  const Vector2 across = Vector2Normalize({-along.z, along.x});
+  const int from = 3 * triangles.size();
+  AddFaces(triangles, faces, MatrixIdentity(), WHITE);
+  triangles.Prepare();
+  for (int corner = from; corner < 3 * triangles.size(); ++corner) {
+    const Vector3 at = triangles.Corners(corner / 3).at(corner % 3);
+    triangles.Sway(corner, Vector2Scale(across, far(at)));
   }
-  for (const HungLine& line : parts.lines) {
-    const Vector3 way = Vector3Subtract(line.to, line.from);
-    const float length = Vector3DotProduct(way, way);
-    add(line.faces, way, [&](Vector3 at) {
-      const float share = std::clamp(
-          Vector3DotProduct(Vector3Subtract(at, line.from), way) / length, 0.0f,
-          1.0f);
-      return 0.22f * std::sin(PI * share);
-    });
-  }
+}
+
+void HangSign(Triangles& triangles, const HungSign& sign) {
+  constexpr float kSwing = 0.13f;
+  AddSwaying(triangles, sign.faces, sign.along, [&](Vector3 at) {
+    return kSwing * std::max(0.0f, sign.at.y - at.y);
+  });
+}
+
+void HangLine(Triangles& triangles, const HungLine& line) {
+  const Vector3 way = Vector3Subtract(line.to, line.from);
+  const float length = Vector3DotProduct(way, way);
+  AddSwaying(triangles, line.faces, way, [&](Vector3 at) {
+    const float share = std::clamp(
+        Vector3DotProduct(Vector3Subtract(at, line.from), way) / length, 0.0f,
+        1.0f);
+    return 0.22f * std::sin(PI * share);
+  });
 }
 
 }  // namespace
@@ -174,7 +176,9 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
         patches[{static_cast<int>(std::floor(piece.at.z / kPatch)),
                  static_cast<int>(std::floor(piece.at.x / kPatch))}];
     AddFaces(patch, parts.fine, MatrixIdentity(), WHITE);
-    AddHung(trim[j, i], parts);
+    for (const HungLine& line : parts.lines) {
+      HangLine(trim[j, i], line);
+    }
     lights.insert(lights.end(), parts.lights.begin(), parts.lights.end());
   }
 
@@ -259,6 +263,17 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
     chunks[j * across + i].fine.push_back(
         {.model = model(mesh), .box = GetMeshBoundingBox(mesh)});
   }
+  for (const Raised& piece : town) {
+    for (const HungSign& sign : piece.parts.signs) {
+      Triangles hung;
+      HangSign(hung, sign);
+      lamplight.Paint(hung);
+      const Mesh mesh = hung.Upload();
+      const auto [j, i] = square(piece.at.x, piece.at.z);
+      chunks[j * across + i].signs.push_back(
+          {.model = model(mesh), .box = GetMeshBoundingBox(mesh)});
+    }
+  }
   return chunks;
 }
 
@@ -271,8 +286,11 @@ void UnloadChunks(std::vector<Chunk>& chunks) {
     if (chunk.trim) {
       UnloadModel(*chunk.trim);
     }
-    for (const Chunk::Patch& patch : chunk.fine) {
-      UnloadModel(patch.model);
+    for (const std::vector<Chunk::Patch>* patches :
+         {&chunk.fine, &chunk.signs}) {
+      for (const Chunk::Patch& patch : *patches) {
+        UnloadModel(patch.model);
+      }
     }
   }
   chunks.clear();
