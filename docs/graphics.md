@@ -1489,11 +1489,12 @@ from the place in the world, which leaves it still when the camera moves.
 
 | Part | How it's made |
 |---|---|
-| Wear | Two noises over the place in the world change how light a surface is and turn it warm or cool, with the finer one drawn out down a wall |
+| Wear | Two noises over the place in the world change how light a surface is and turn it warm or cool, with the finer one drawn out down a wall and fine enough on the ground to show inside a paving stone |
 | Stones | A wall is in the light or out of it as a whole, by the normal of its face, and the rounded normal of a corner lightens the edge of a stone that leans to the sun and darkens the other |
-| Foot of a wall | The share of the sky that a place is shut in from, which the village bakes at its corners, deepens and warms the color |
+| Foot of a wall | The share of the sky that a place is shut in from, which the village bakes at its corners and the ground's map has under trees and at the foot of what stands up, deepens and warms the color |
 | Crowns | `PaintCrown` lays dabs of leaves across a face of a crown, each in one of three tones by where the light is, with gaps of deep shade among them, more of them where a face turns from the camera |
-| Light | The sun is multiplied by `sun_tint`, and the shade turns to wine (`shade`, `shade_turn`) |
+| Light | The sun is multiplied by `sun_tint`, of which a figure takes half, and the shade turns to wine (`shade`, `shade_turn`). What lies in shade is drawn a little over halfway to gray before the shade's color goes on, which lays a shadow in one color across stones of many |
+| Ground | The ground turns from the light by its smooth normal and over a wider step than a wall, which leaves a rolling bank without facets |
 | Cast shadows | The shadow map's own softness is kept at the edge |
 | Sky | A deeper blue overhead, with the banks of cloud soft at the edge |
 | Lines | A figure leaves 0.98 in the frame's alpha and takes a whole line. The land's line is brown (`line_color`), fine and broken, and is gone by twice `line_reach` |
@@ -1505,23 +1506,23 @@ of a face.
 
 ### What a style costs
 
-Measured on the M4 Pro at 2560x1440 with 100 characters in the village, as the least of 16 rounds
-of GPU time per frame, on a machine that other programs were drawing on at the same time. The
-numbers are therefore upper bounds, and a measurement on a quiet machine is still owed.
+Measured on the M4 Pro at 2560x1440 in a street of the village at night with 100 characters in it,
+as GPU time per frame over 16 rounds. The low settings ran on a quiet machine and are medians. The
+full settings ran while other programs were drawing, which put the median of all five styles
+between 10.0 and 11.0 ms, and the table has the least of the rounds for them.
 
-| Style | Full settings | Over Original | Low settings | Over Original |
+| Style | Low settings | Over Original | Full settings | Over Original |
 |---|---|---|---|---|
-| Original | 17.4 ms | | 12.9 ms | |
-| Flat color | 21.3 ms | 3.9 ms | 16.4 ms | 3.6 ms |
-| Flat color with lines | 22.4 ms | 5.0 ms | 16.5 ms | 3.7 ms |
-| Painted | 23.5 ms | 6.1 ms | 18.5 ms | 5.6 ms |
-| Woodblock print | 27.4 ms | 10.0 ms | 22.1 ms | 9.3 ms |
+| Original | 3.5 ms | | 5.7 ms | |
+| Flat color | 4.0 ms | 0.5 ms | 5.9 ms | 0.2 ms |
+| Flat color with lines | 4.3 ms | 0.8 ms | 6.5 ms | 0.8 ms |
+| Painted | 4.7 ms | 1.2 ms | 7.4 ms | 1.7 ms |
+| Woodblock print | 6.2 ms | 2.7 ms | 8.8 ms | 3.1 ms |
 
-The CPU's share of a frame is the same under each style, within 0.3 ms. With the surfaces of a
-style switched off and its frame pass left on, a frame takes as long as Original's within 0.2 ms,
-which puts the cost in what `world.frag` and `grass.frag` do per pixel. The largest single part is
-the print's match of a color against eight inks, which depends on a corner's color alone and can
-move to the vertex shaders.
+Over five more runs of Original against Painted on full settings, Painted took between 1.2 and
+1.7 ms more by the least of the rounds and between 0.5 and 0.9 ms more by the median. The largest
+single part of the print is its match of a color against eight inks, which depends on a corner's
+color alone and can move to the vertex shaders.
 
 ### Checks
 
