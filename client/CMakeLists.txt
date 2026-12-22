@@ -131,6 +131,13 @@ else()
   list(PREPEND shipped content)
 endif()
 
+# Three looks for the HUD to pick from, which the client doesn't link.
+add_library(nanommo_looks EXCLUDE_FROM_ALL
+  ui/looks/hand.cc ui/looks/icons.cc ui/looks/view.cc ui/looks/woodcut.cc
+  ui/looks/cloth.cc ui/looks/stone.cc
+)
+target_link_libraries(nanommo_looks PUBLIC nanommo_client_core)
+
 add_library(nanommo_client_app
   app/app.cc app/hot_reload.cc app/hud.cc app/session.cc app/sounds.cc
   app/windows.cc app/world.cc
