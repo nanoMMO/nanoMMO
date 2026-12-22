@@ -140,8 +140,8 @@ The client logs in at `localhost` over three screens.
 | Screen | Do |
 |---|---|
 | Login | A name and a password, then Register the first time, and Log in after |
-| Choose a world | Ember, with the arrow keys and Enter, or a click |
-| Characters | Create adventurer, which an account without characters goes straight to. A name, a build, a skin and hair, then Create, and Enter the world. A right click on a character deletes them, after Delete is clicked again |
+| Choose a world | The gate of Ember, with the arrow keys and Enter, or a click and Continue |
+| Characters | Create adventurer, which an account without characters goes straight to. A name, a build, a skin and hair, then Create, and Enter the world. The arrow keys or a click pick another character, a drag turns the one picked, and the bin beside their name deletes them, after a question |
 
 On a computer these keys play it, and Help (H) lists them in the game too.
 

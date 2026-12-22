@@ -32,7 +32,7 @@ msgstr "Nu am putut ajunge la server: $0"
 msgid "Lost the connection to the server."
 msgstr "S-a pierdut legătura cu serverul."
 
-#: client/app/session.cc
+#: client/app/session.cc client/ui/login_screen.cc
 msgid "Offline"
 msgstr "Offline"
 
@@ -690,7 +690,7 @@ msgstr "Uciși: $0 la $1"
 msgid "$0 left"
 msgstr "Mai sunt $0"
 
-#: client/ui/guild_window.cc client/ui/login_screen.cc
+#: client/ui/guild_window.cc
 msgid "Name"
 msgstr "Nume"
 
@@ -1083,10 +1083,6 @@ msgstr "Încredere"
 msgid "Continue"
 msgstr "Continuare"
 
-#: client/ui/login_screen.cc
-msgid "Choose a world"
-msgstr "Alegerea lumii"
-
 #. How many are playing in the world.
 #: client/ui/login_screen.cc
 msgid "$0 playing"
@@ -1096,12 +1092,16 @@ msgstr[1] "$0 jucători"
 msgstr[2] "$0 de jucători"
 
 #: client/ui/login_screen.cc
+msgid "other content"
+msgstr "alt conținut"
+
+#: client/ui/login_screen.cc
 msgid "$0 of your characters"
 msgstr "$0 dintre personajele contului"
 
 #: client/ui/login_screen.cc
-msgid "other content"
-msgstr "alt conținut"
+msgid "Choose a world"
+msgstr "Alegerea lumii"
 
 #: client/ui/login_screen.cc
 msgid "No worlds are up."
@@ -1116,8 +1116,16 @@ msgid "Log out"
 msgstr "Deconectare"
 
 #: client/ui/login_screen.cc
+msgid "$0 is offline."
+msgstr "$0 e offline."
+
+#: client/ui/login_screen.cc
 msgid "$0 has other content than this client, so they can't play together."
 msgstr "$0 are alt conținut decât acest client, așa că nu pot juca împreună."
+
+#: client/ui/login_screen.cc
+msgid "Delete"
+msgstr "Ștergere"
 
 #: client/ui/login_screen.cc
 msgid "«  Worlds"
@@ -1129,24 +1137,12 @@ msgid "Level $0, $1"
 msgstr "Nivelul $0, $1"
 
 #: client/ui/login_screen.cc
-msgid "Delete"
-msgstr "Ștergere"
-
-#: client/ui/login_screen.cc
 msgid "Nobody yet."
 msgstr "Nimeni încă."
 
 #: client/ui/login_screen.cc
-msgid "$0 is the most a world has room for."
-msgstr "Într-o lume încap cel mult $0."
-
-#: client/ui/login_screen.cc
 msgid "Create adventurer"
 msgstr "Creare aventurier"
-
-#: client/ui/login_screen.cc
-msgid "Enter the world"
-msgstr "Intrare în lume"
 
 #: client/ui/login_screen.cc
 msgid "Delete $0 for good?"
@@ -1155,6 +1151,14 @@ msgstr "Se șterge personajul $0 pentru totdeauna?"
 #: client/ui/login_screen.cc
 msgid "Keep"
 msgstr "Păstrare"
+
+#: client/ui/login_screen.cc
+msgid "Enter the world"
+msgstr "Intrare în lume"
+
+#: client/ui/login_screen.cc
+msgid "$0 is the most a world has room for."
+msgstr "Într-o lume încap cel mult $0."
 
 #: client/ui/login_screen.cc
 msgid "«  Characters"

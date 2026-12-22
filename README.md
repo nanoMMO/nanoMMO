@@ -88,7 +88,7 @@ Long-term questions:
     <td width="50%" align="center"><a href="docs/screens/whirlwind.webp"><img src="docs/screens/whirlwind.webp" alt="Whirlwind catches a circle of skeletons in the Meadows"></a><br><sub>Whirlwind catches a circle of skeletons in the Meadows</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="docs/screens/login.webp"><img src="docs/screens/login.webp" alt="The login screen, with the logo in carved gold over drifting embers"></a><br><sub>The login screen, with the logo in carved gold over drifting embers</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/login.webp"><img src="docs/screens/login.webp" alt="The login screen, with the logo in carved gold over a volcano and its lava"></a><br><sub>The login screen, with the logo in carved gold over a volcano and its lava</sub></td>
     <td width="50%" align="center"><a href="docs/screens/character.webp"><img src="docs/screens/character.webp" alt="Adrian on the character selection screen"></a><br><sub>Adrian on the character selection screen</sub></td>
   </tr>
   <tr>

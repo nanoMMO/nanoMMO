@@ -475,6 +475,12 @@ void FadeWhenLeftAlone() {
   }
 }
 
+void FadeWindow(float share) {
+  if (share < 1.0f) {
+    Thin(ImGui::GetCurrentWindow(), std::max(share, 0.0f));
+  }
+}
+
 float ButtonShadow(float height) {
   return std::max(Ui(2.0f), std::round(height * 0.06f));
 }

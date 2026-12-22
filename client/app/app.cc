@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
+#include <memory>
 #include <optional>
 #include <string>
 #include <utility>
@@ -93,9 +94,15 @@ void App::Frame() {
       Reload(*std::move(reloaded));
     }
     if (hot.ShadersSaved(GetFrameTime())) {
+      login_scene_.reset();
       renderer_.Reshade(content_);
       post_.Reshade();
     }
+  }
+  if (!LoggingIn()) {
+    login_scene_.reset();
+    login_shown_ = 0.0f;
+    login_drawn_ = false;
   }
   // Connecting holds up the frame, which the loading screen covers.
   if (session_.entering() && loading_.covered()) {
@@ -136,8 +143,8 @@ void App::Frame() {
     windows_.Render(renderer_);
     player_frame_.Render(renderer_);
     target_frame_.Render(renderer_, target_, target_player_);
-  } else if (!session_.entering() || !loading_.covered()) {
-    login_screen_.Render(renderer_);
+  } else if (LoggingIn()) {
+    MoveLogin();
   }
 
   // Before Draw, which hides our jump in the dark frame.
@@ -148,7 +155,46 @@ void App::Frame() {
                settings_.sound);
 }
 
+bool App::LoggingIn() const {
+  return session_.connection() == nullptr &&
+         (session_.entering() ? !loading_.covered() : !session_.offline());
+}
+
+void App::MoveLogin() {
+  // In seconds. The backdrop's embers fade out over the first.
+  constexpr float kShown = 1.4f;
+  constexpr float kLongest = 0.05f;
+  // Building it holds up the frame, which the first one doesn't wait for.
+  if (!login_scene_ && login_drawn_ && !session_.entering()) {
+    login_scene_ = std::make_unique<LoginScene>(renderer_, content_);
+  }
+  login_drawn_ = true;
+  if (!login_scene_) {
+    login_screen_.set_scene({}, 0.0f);
+    return;
+  }
+  const float seconds = std::min(GetFrameTime(), kLongest);
+  login_shown_ = std::min(login_shown_ + seconds / kShown, 1.0f);
+  LoginView view = login_screen_.View();
+  view.entering = session_.entering();
+  login_scene_->Update(view, seconds, static_cast<float>(GetScreenWidth()),
+                       static_cast<float>(GetScreenHeight()));
+  login_screen_.set_scene(login_scene_->spots(), login_shown_);
+}
+
 void App::Draw() {
+  if (login_scene_ && !now_.in_world) {
+    renderer_.set_shadows(settings_.graphics.shadows);
+    renderer_.set_soft_light(settings_.graphics.soft_light);
+    post_.Begin(settings_.graphics);
+    post_.set_sun(renderer_.camera(), login_scene_->ShaftLight());
+    post_.set_jolt(0.0f);
+    // The heat over the lava would ripple the gates in front of it.
+    renderer_.set_heat(0);
+    renderer_.Draw();
+    login_scene_->Draw();
+    post_.End();
+  }
   if (now_.in_world) {
     renderer_.set_shadows(settings_.graphics.shadows);
     renderer_.set_soft_light(settings_.graphics.soft_light);
@@ -163,7 +209,7 @@ void App::Draw() {
   }
   BeginDrawing();
   // The last picture of a land we leave stays under the cover as it fades in.
-  if (now_.in_world || (terrain_ && loading_.covering())) {
+  if (now_.in_world || login_scene_ || (terrain_ && loading_.covering())) {
     post_.Draw();
   } else {
     renderer_.Clear();
@@ -192,9 +238,7 @@ void App::Draw() {
     if (windows_.chat.TakeNamed()) {
       sounds_.Mention();
     }
-  } else if (session_.connection() == nullptr &&
-             (session_.entering() ? !loading_.covered()
-                                  : !session_.offline())) {
+  } else if (LoggingIn()) {
     session_.LogIn(settings_.servers);
   }
   if (session_.offline() && session_.connection() == nullptr &&
@@ -232,6 +276,7 @@ void App::Reload(Reloaded reloaded) {
   telegraphs_ = Telegraphs(content_.monsters);
   hotbar_ = Hotbar(content_.skills, content_.emotes);
   hotbar_.Arrange(settings_.ui.hotbar);
+  login_scene_.reset();
   renderer_.Reload(content_);
   windows_.item_previews.Reload(content_.items);
   sounds_.Reload(content_);

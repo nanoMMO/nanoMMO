@@ -43,6 +43,20 @@ namespace nanommo {
 
 class Movers;
 
+/// A model of the caller's, in the world's light, which casts a shadow.
+struct Prop {
+  /// Its material has world_shader(), and it outlives its last Draw.
+  const Model* model = nullptr;
+  Vector3 at{0.0f, 0.0f, 0.0f};
+  /// In radians, about the up axis.
+  float yaw = 0.0f;
+  Color color = WHITE;
+  /// Light of its own, or 0 for none.
+  float glow = 0.0f;
+  /// In meters, which the shadows look for it within.
+  float reach = 4.0f;
+};
+
 class Renderer {
  public:
   explicit Renderer(const Content& content = Content());
@@ -77,6 +91,11 @@ class Renderer {
     adjust_ = std::move(adjust);
   }
 
+  /// As set_adjust, but after the biome has painted its glow and its grade.
+  void set_finish(std::function<void(Atmosphere&)> finish) {
+    finish_ = std::move(finish);
+  }
+
   /// As the last frame drew it.
   const Atmosphere& atmosphere() const { return atmosphere_; }
 
@@ -85,6 +104,9 @@ class Renderer {
   const protocol::Sky& shown_sky() const { return blend_.falling(); }
 
   const std::vector<Vector3>& campfires() const { return campfires_; }
+  /// In place of the land's own, until the next set_terrain. The shine is a
+  /// share of the light they give.
+  void set_campfires(std::vector<Vector3> campfires, float shine = 1.0f);
   const std::vector<Plunge>& plunges() const;
 
   const Camera3D& camera() const { return camera_; }
@@ -99,11 +121,18 @@ class Renderer {
 
   /// The land is a place in Lands().
   void set_terrain(const Terrain& terrain, int land);
+  /// In other colors than the land's own.
+  void set_terrain(const Terrain& terrain, int land, const Look& look);
 
   void set_cubes(std::vector<Cube> cubes) { cubes_ = std::move(cubes); }
 
   const std::vector<Cube>& ground() const { return ground_; }
   void set_ground(std::vector<Cube> ground) { ground_ = std::move(ground); }
+
+  Shader world_shader() const { return cube_shader_; }
+  void set_props(std::vector<Prop> props) { props_ = std::move(props); }
+  /// On top of the land's own point lights.
+  void set_lamps(std::vector<PointLight> lamps) { lamps_ = std::move(lamps); }
 
   /// For content read again, which shows a change without a restart.
   void Reload(const Content& content);
@@ -168,7 +197,10 @@ class Renderer {
                    const Matrix& transform) const;
   void DrawDrifting(const Model& model, const Cube& cube) const;
   void DrawCube(const Cube& cube) const;
+  void DrawProp(const Prop& prop) const;
   void DrawFigure(const Figure& figure) const;
+  /// What's drawn next has that share of it gone to embers.
+  void Crumble(float dissolve) const;
   void DrawPosed(const Figure& figure) const;
   /// And what's ridden, all of them or those where shown says.
   void DrawPets(const std::function<bool(Vector3)>& shown = nullptr) const;
@@ -190,12 +222,16 @@ class Renderer {
   SkyBlend blend_;
   Showing showing_;
   std::function<void(Atmosphere&)> adjust_;
+  std::function<void(Atmosphere&)> finish_;
   Camera3D camera_ = GameCamera();
   std::vector<Cube> cubes_;
   std::vector<Cube> ground_;
   std::vector<Vector3> campfires_;
+  float fire_shine_ = 1.0f;
   std::vector<Vector3> tree_lights_;
   std::vector<Cube> stones_;
+  std::vector<Prop> props_;
+  std::vector<PointLight> lamps_;
   protocol::Sky shown_;
   std::vector<Figure> figures_;
   std::vector<Figure> leaving_;

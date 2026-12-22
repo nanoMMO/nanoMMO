@@ -92,6 +92,8 @@ void SetFaded(float share);
 
 /// Call it last, before ImGui's End.
 void FadeWhenLeftAlone();
+/// The share of its alpha that the window keeps. Call it as the one before.
+void FadeWindow(float share);
 inline constexpr double kLeftAlone = 3.0;
 inline constexpr double kFading = 0.6;
 inline constexpr float kFaded = 0.5f;

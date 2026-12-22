@@ -434,13 +434,16 @@ Renderer::~Renderer() {
 }
 
 void Renderer::set_terrain(const Terrain& terrain, int land) {
+  set_terrain(terrain, land, LookOf(land));
+}
+
+void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   UnloadTerrain();
   figures_.clear();
   leaving_.clear();
   terrain_ = terrain;
   land_ = land;
   wake_ = Wake{};
-  const Look look = LookOf(land);
   atmosphere_ = look.atmosphere;
   weather_->set_land(terrain, land);
   blend_.Reset();
@@ -463,11 +466,18 @@ void Renderer::set_terrain(const Terrain& terrain, int land) {
   lilies_ = std::make_unique<Lilies>(terrain, own.lake(), look, cube_shader_);
   sky_dome_->Gather(terrain.seed());
   campfires_ = CampfireSpots(terrain, own.town());
+  fire_shine_ = 1.0f;
   stones_ = CampfireCubes(campfires_);
   const std::vector<Placed> placed = PlaceBuildings(terrain, own.town());
   tree_lights_ = TreeLights(placed);
   movers_ = std::make_unique<Movers>(BuildingMovers(placed, own.town()),
                                      cube_shader_);
+}
+
+void Renderer::set_campfires(std::vector<Vector3> campfires, float shine) {
+  campfires_ = std::move(campfires);
+  fire_shine_ = shine;
+  stones_ = CampfireCubes(campfires_);
 }
 
 const std::vector<Plunge>& Renderer::plunges() const {
@@ -638,6 +648,7 @@ void Renderer::Animate(float seconds) {
                   : Pet{.item = *worn};
     Heel(pet.figure, figure, seconds);
     pet.figure.position.y = figure.position.y;
+    pet.figure.dissolve = figure.dissolve;
     if (terrain_ && (figure.riding ||
                      figure.position.y <= terrain_->Height(figure.position.x,
                                                            figure.position.z) +
@@ -710,6 +721,9 @@ void Renderer::Animate(float seconds) {
         glow * static_cast<float>(look.sea.shallow.g) / 255.0f,
         glow * static_cast<float>(look.sea.shallow.b) / 255.0f};
   }
+  if (finish_) {
+    finish_(atmosphere_);
+  }
 }
 
 void Renderer::UnloadTerrain() {
@@ -766,6 +780,12 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
         DrawCube(cube);
         ++work_.shadow_draws;
       }
+    }
+  }
+  for (const Prop& prop : props_) {
+    if (map.Covers(prop.at, prop.reach)) {
+      DrawProp(prop);
+      ++work_.shadow_draws;
     }
   }
   if (fish_ && fish_->triangles() > 0) {
@@ -894,14 +914,15 @@ void Renderer::Draw() const {
   Clear();
   SetAtmosphere(cube_shader_, atmosphere);
   SetAtmosphere(character_shader_, atmosphere);
-  std::vector<PointLight> lights;
+  std::vector<PointLight> lights = lamps_;
   if (soft_light_ && terrain_) {
     constexpr std::array<float, 3> kFire = {1.0f, 0.5f, 0.18f};
     for (size_t i = 0; i < campfires_.size(); ++i) {
       const float flicker =
-          2.2f +
-          0.25f * std::sin(clock_ * 9.0f + static_cast<float>(i) * 2.1f) +
-          0.15f * std::sin(clock_ * 23.0f + static_cast<float>(i));
+          fire_shine_ *
+          (2.2f +
+           0.25f * std::sin(clock_ * 9.0f + static_cast<float>(i) * 2.1f) +
+           0.15f * std::sin(clock_ * 23.0f + static_cast<float>(i)));
       lights.push_back({.at = Vector3Add(campfires_[i], {0.0f, 0.7f, 0.0f}),
                         .color = {kFire[0] * flicker, kFire[1] * flicker,
                                   kFire[2] * flicker},
@@ -1004,6 +1025,11 @@ void Renderer::Draw() const {
   }
   for (const Cube& cube : stones_) {
     DrawCube(cube);
+  }
+  for (const Prop& prop : props_) {
+    DrawProp(prop);
+    ++work_.draws;
+    work_.triangles += prop.model->meshes[0].triangleCount;
   }
   if (flag_) {
     DrawModelEx(spire_, {flag_->x, flag_->y + kPole.y / 2.0f, flag_->z},
@@ -1254,6 +1280,18 @@ void Renderer::DrawCube(const Cube& cube) const {
   }
 }
 
+void Renderer::DrawProp(const Prop& prop) const {
+  Material& material = prop.model->materials[0];
+  material.maps[MATERIAL_MAP_DIFFUSE].color = prop.color;
+  const int emission = GetShaderLocation(cube_shader_, "emission");
+  SetShaderValue(cube_shader_, emission, &prop.glow, SHADER_UNIFORM_FLOAT);
+  DrawMesh(prop.model->meshes[0], material,
+           MatrixMultiply(MatrixRotateY(prop.yaw),
+                          MatrixTranslate(prop.at.x, prop.at.y, prop.at.z)));
+  constexpr float kNone = 0.0f;
+  SetShaderValue(cube_shader_, emission, &kNone, SHADER_UNIFORM_FLOAT);
+}
+
 void Renderer::DrawFigure(const Figure& figure) const {
   if (figure.dissolve <= 0.0f) {
     DrawPosed(figure);
@@ -1262,15 +1300,16 @@ void Renderer::DrawFigure(const Figure& figure) const {
   if (figure.dissolve >= 1.0f) {
     return;
   }
-  const auto crumble = [this](float dissolve) {
-    for (const Shader& shader : {cube_shader_, character_shader_}) {
-      SetShaderValue(shader, GetShaderLocation(shader, "dissolve"), &dissolve,
-                     SHADER_UNIFORM_FLOAT);
-    }
-  };
-  crumble(figure.dissolve);
+  Crumble(figure.dissolve);
   DrawPosed(figure);
-  crumble(0.0f);
+  Crumble(0.0f);
+}
+
+void Renderer::Crumble(float dissolve) const {
+  for (const Shader& shader : {cube_shader_, character_shader_}) {
+    SetShaderValue(shader, GetShaderLocation(shader, "dissolve"), &dissolve,
+                   SHADER_UNIFORM_FLOAT);
+  }
 }
 
 void Renderer::DrawPosed(const Figure& figure) const {
@@ -1307,20 +1346,32 @@ void Renderer::DrawPosed(const Figure& figure) const {
 }
 
 void Renderer::DrawPets(const std::function<bool(Vector3)>& shown) const {
+  const auto draw = [this](const Characters& looks, const Figure& figure) {
+    if (figure.dissolve >= 1.0f) {
+      return;
+    }
+    if (figure.dissolve > 0.0f) {
+      Crumble(figure.dissolve);
+    }
+    looks.Draw(figure, WHITE);
+    if (figure.dissolve > 0.0f) {
+      Crumble(0.0f);
+    }
+  };
   for (const auto& [owner, pet] : pets_) {
     if (shown && !shown(pet.figure.position)) {
       continue;
     }
     const auto looks = pet_looks_.find(pet.item);
     if (looks != pet_looks_.end() && looks->second->size() > 0) {
-      looks->second->Draw(pet.figure, WHITE);
+      draw(*looks->second, pet.figure);
     }
   }
   for (const auto& [item, horse] : mounts_) {
     if (shown && !shown(horse.position)) {
       continue;
     }
-    mount_looks_.at(item)->Draw(horse, WHITE);
+    draw(*mount_looks_.at(item), horse);
   }
 }
 

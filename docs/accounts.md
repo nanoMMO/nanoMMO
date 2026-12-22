@@ -46,6 +46,9 @@ main loop's thread.
 - `MainLoopQueue::Start` counts a call as out from when it starts until its result has run on the
   main loop, and `Run` joins the threads once none of their calls is out. As the client quits, the
   queue waits for the calls still out to return.
+- The list of worlds is asked for again each 5 s while it's on screen (`kRelist` in
+  `client/ui/login_screen.cc`), and the world picked stays picked as others come and go. A world with
+  a character of the account in it that isn't listed is shown as offline.
 - While a call is out, the login screen's buttons are off and Connecting… shows under them in place
   of the last error, which keeps the client to one call at a time.
 - The browser build runs on one thread, where `Start` makes the call at once, and its answer

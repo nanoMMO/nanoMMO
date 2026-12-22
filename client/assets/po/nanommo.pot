@@ -28,7 +28,7 @@ msgstr ""
 msgid "Lost the connection to the server."
 msgstr ""
 
-#: client/app/session.cc
+#: client/app/session.cc client/ui/login_screen.cc
 msgid "Offline"
 msgstr ""
 
@@ -677,7 +677,7 @@ msgstr ""
 msgid "$0 left"
 msgstr ""
 
-#: client/ui/guild_window.cc client/ui/login_screen.cc
+#: client/ui/guild_window.cc
 msgid "Name"
 msgstr ""
 
@@ -1066,10 +1066,6 @@ msgstr ""
 msgid "Continue"
 msgstr ""
 
-#: client/ui/login_screen.cc
-msgid "Choose a world"
-msgstr ""
-
 #. How many are playing in the world.
 #: client/ui/login_screen.cc
 msgid "$0 playing"
@@ -1078,11 +1074,15 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: client/ui/login_screen.cc
+msgid "other content"
+msgstr ""
+
+#: client/ui/login_screen.cc
 msgid "$0 of your characters"
 msgstr ""
 
 #: client/ui/login_screen.cc
-msgid "other content"
+msgid "Choose a world"
 msgstr ""
 
 #: client/ui/login_screen.cc
@@ -1098,7 +1098,15 @@ msgid "Log out"
 msgstr ""
 
 #: client/ui/login_screen.cc
+msgid "$0 is offline."
+msgstr ""
+
+#: client/ui/login_screen.cc
 msgid "$0 has other content than this client, so they can't play together."
+msgstr ""
+
+#: client/ui/login_screen.cc
+msgid "Delete"
 msgstr ""
 
 #: client/ui/login_screen.cc
@@ -1111,23 +1119,11 @@ msgid "Level $0, $1"
 msgstr ""
 
 #: client/ui/login_screen.cc
-msgid "Delete"
-msgstr ""
-
-#: client/ui/login_screen.cc
 msgid "Nobody yet."
 msgstr ""
 
 #: client/ui/login_screen.cc
-msgid "$0 is the most a world has room for."
-msgstr ""
-
-#: client/ui/login_screen.cc
 msgid "Create adventurer"
-msgstr ""
-
-#: client/ui/login_screen.cc
-msgid "Enter the world"
 msgstr ""
 
 #: client/ui/login_screen.cc
@@ -1136,6 +1132,14 @@ msgstr ""
 
 #: client/ui/login_screen.cc
 msgid "Keep"
+msgstr ""
+
+#: client/ui/login_screen.cc
+msgid "Enter the world"
+msgstr ""
+
+#: client/ui/login_screen.cc
+msgid "$0 is the most a world has room for."
 msgstr ""
 
 #: client/ui/login_screen.cc

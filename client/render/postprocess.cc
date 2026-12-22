@@ -157,6 +157,7 @@ void PostProcess::Resize(int width, int height) {
     UnloadRenderTexture(half);
     half = LoadFrame(width, height);
     SetTextureFilter(half.texture, TEXTURE_FILTER_BILINEAR);
+    SetTextureWrap(half.texture, TEXTURE_WRAP_CLAMP);
   }
 }
 

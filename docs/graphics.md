@@ -317,7 +317,7 @@ need each other. Until 0.118.24 all of it was in `main.cc`, which had grown past
 | Connection | `Session` | Enters the world behind the loading screen, polls it, moves to the next instance a `Move` names and goes back to the login screen when the connection is lost |
 | World | `world.cc` | Sends the keys once a server tick, builds a new land behind the loading screen, places the figures, moves the camera and takes the clicks in the world |
 | Windows | `Windows` | Closes the window on top at Escape, opens the others by their keys and draws the previews of the character and the items before the frame |
-| Drawing | `App::Draw` | Draws the world into a frame of its own for the post-processing, then the HUD (`hud.cc`), the windows or the login screen, the loading screen and the typing bar |
+| Drawing | `App::Draw` | Draws the world into a frame of its own for the post-processing, or the scene of the login screens ([The login scene](#the-login-scene)), then the HUD (`hud.cc`), the windows or the login screen, the loading screen and the typing bar |
 | Sound | `Sounds` | Plays the music, the ambience and the gates once the frame is drawn |
 
 The app's files are the library `nanommo_client_app`, which the client links on computers, in
@@ -405,8 +405,40 @@ random numbers come from a seed, which makes the picture the same on each run.
 - The client's picture has letters 2000 pixels wide, sharp up to a 4K screen, and is drawn from
   mipmaps with trilinear filtering. `--hd` writes the whole one, 6302 pixels wide, for videos and
   the website, and the picture on the docs home (`docs/assets/logo-letters.webp`) is cut from it.
-- Over the login the logo is as wide as the room above the form lets it be, up to 620 points. On the
+- Over the login the logo is as wide as the room above the form lets it be, up to 780 points. On the
   loading screen its letters take 46% of the width of the screen.
+
+## The login scene
+
+The screens before the world stand in one place, a lava sea at dusk under a volcano, which a single
+camera travels through (`LoginScene` in `client/render/login_scene.h`). The login looks over the lava
+from the shore, the worlds are gates that rise out of it, the characters stand by a fire on the other
+side of the gates, and a new one is made beside a brazier a few steps from them.
+
+- The scene is drawn by the world's own `Renderer`, with the sea, the ash, the figures, the campfires,
+  the shadows and the post-processing of the game. The land is an island of its own in the colors of
+  the Ashlands, and `Renderer::set_finish` sets the light of the dusk after the biome's.
+- `BasaltColumns` and `VolcanoSlopes` (`client/scenery/basalt.h`) work out the cliffs and the volcano
+  from a seed, and `ArchStones` (`client/scenery/arch.h`) the stones of a gate. The renderer draws
+  them as a `Prop`, a model of the caller's in the light and the shadows of the world.
+- The mist, the smoke, the embers, the lava on the slopes and the swirl in the gates come from one
+  shader (`login.frag`), which draws half the detail on a phone or in a browser.
+- The light of a gate goes by a hash of its world's name (`GateLight`), which keeps a world's color
+  from one login to the next. It's brighter with more players in the world, brightest for the one
+  picked, and out for a world that can't be entered.
+- The camera follows a curve through the four places (`PoseAt`), through the gate that was picked and
+  back out of it, starting and stopping softly. While it stands still it drifts by up to 24 cm from side
+  to side.
+- A character forms out of embers in the way of [Crumbling away](#crumbling-away), and crumbles as
+  they're deleted. The one picked takes a step toward the camera, a drag turns them, and an owner of a
+  mount sits in its saddle.
+- `LoginScreen` (`client/ui/login_screen.h`) knows the steps, the lists and the text, and gives the
+  scene a `LoginView` of them once a frame. The scene answers with the places of the gates and the
+  characters in the window (`LoginSpots`), where the screen writes their names and takes the clicks.
+  Without a scene it lays them out side by side, as its tests do.
+- The first frame shows the form over a dark screen with embers, before the scene is built, which
+  takes about 45 ms on an M-series Mac. The scene then fades in over 1.4 s. The `App` drops it, and
+  frees its models and its shader, once the loading screen covers the way into the world.
 
 ## The interface
 

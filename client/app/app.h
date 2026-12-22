@@ -2,6 +2,7 @@
 #define NANOMMO_CLIENT_APP_APP_H_
 
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -25,6 +26,7 @@
 #include "client/render/camera.h"
 #include "client/render/cursor.h"
 #include "client/render/loading.h"
+#include "client/render/login_scene.h"
 #include "client/render/postprocess.h"
 #include "client/render/renderer.h"
 #include "client/scenery/lobby.h"
@@ -78,6 +80,9 @@ class App {
   void Reload(Reloaded reloaded);
   void FollowLanguage();
   void WriteFrameRate();
+  // The login's screens are up, with no more over them than a cover fading in.
+  bool LoggingIn() const;
+  void MoveLogin();
   void Draw();
   void DrawLoading();
   void KeepSettings();
@@ -132,6 +137,11 @@ class App {
   uint32_t level_of_ = 0;
   int level_seen_ = 0;
   Session session_;
+
+  // On renderer_'s land, which one for the world takes the place of.
+  std::unique_ptr<LoginScene> login_scene_;
+  float login_shown_ = 0.0f;
+  bool login_drawn_ = false;
 
   std::optional<Terrain> terrain_;
   int land_ = 0;

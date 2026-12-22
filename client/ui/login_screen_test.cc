@@ -4,6 +4,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <string>
 #include <vector>
 
 #include <imgui.h>
@@ -12,10 +13,12 @@
 #include "gtest/gtest.h"
 
 #include "client/platform/window.h"
+#include "client/render/login_scene.h"
 #include "client/ui/theme.h"
 #include "common/content/figures.pb.h"
 #include "common/content/items.h"
 #include "common/content/rig.pb.h"
+#include "common/protocol/nanommo.pb.h"
 
 namespace {
 nanommo::ItemTable Kit() {
@@ -92,6 +95,16 @@ class Frames {
     Frame(build);
   }
 
+  Built Click(const std::function<Built()>& build, ImVec2 at) {
+    Built last;
+    for (const bool down : {false, false, true, false, false}) {
+      if (Built built = Frame(build, at, down)) {
+        last = built;
+      }
+    }
+    return last;
+  }
+
   Built ClickThrough(
       const std::function<Built()>& build,
       const std::function<bool()>& done = [] { return false; }) {
@@ -125,6 +138,72 @@ void FillTheLogin(Frames& frames, const std::function<Built()>& build) {
   frames.Press(build, ImGuiKey_Tab);
   frames.Type(build, "secret");
 }
+
+// Of a window's own row of buttons at its bottom, from 0 on its left to 1.
+ImVec2 ButtonIn(const char* name, float across) {
+  const ImGuiWindow* window = ImGui::FindWindowByName(name);
+  if (window == nullptr) {
+    return {0.0f, 0.0f};
+  }
+  return {window->Pos.x + across * window->Size.x,
+          window->Pos.y + window->Size.y - 30.0f};
+}
+
+constexpr uint64_t kContent = 7;
+
+// Two worlds that are up, one with other content, and characters in the
+// first and in one that's down.
+nanommo::protocol::LoginReply LoggedIn() {
+  nanommo::protocol::LoginReply reply;
+  reply.set_ok(true);
+  reply.set_session("session");
+  for (const char* name : {"Ember", "Frost"}) {
+    nanommo::protocol::WorldListing& world = *reply.add_worlds();
+    world.set_name(name);
+    world.set_players(3);
+    world.set_content(kContent);
+  }
+  nanommo::protocol::WorldListing& other = *reply.add_worlds();
+  other.set_name("Gale");
+  other.set_content(kContent + 1);
+  uint32_t id = 11;
+  for (const char* world : {"Ember", "Ember", "Umbra"}) {
+    nanommo::protocol::CharacterListing& character = *reply.add_characters();
+    character.set_id(id);
+    character.set_name(std::string("Hero ") + std::to_string(id++));
+    character.set_world(world);
+    character.set_level(5);
+  }
+  return reply;
+}
+
+class LoginScreens : public testing::Test {
+ protected:
+  void SetUp() override {
+    ASSERT_TRUE(frames_.open());
+    frames_.Frame(build_);
+    screen_.Show(LoggedIn());
+    Wait();
+  }
+
+  void Wait() {
+    for (int frame = 0; frame < 40; ++frame) {
+      frames_.Frame(build_);
+    }
+  }
+
+  Built Press(ImGuiKey key) { return frames_.Press(build_, key); }
+  Built Click(ImVec2 at) { return frames_.Click(build_, at); }
+
+  Frames frames_;
+  const nanommo::ItemTable items_ = Kit();
+  const nanommo::figures::Figures figures_;
+  const nanommo::rig::Rig rig_;
+  nanommo::LoginScreen screen_{kContent, items_, figures_, rig_};
+  const std::function<Built()> build_ = [this] { return screen_.Build(); };
+};
+
+using Place = nanommo::LoginView::Place;
 
 constexpr char kLost[] = "The connection to the world was lost.";
 
@@ -182,4 +261,117 @@ TEST(LoginScreen, ShowsTheLoginAgainOnceContinueTakesTheLostPanelAway) {
   const Built asked = frames.ClickThrough(build);
   ASSERT_TRUE(asked.has_value());
   EXPECT_EQ(asked->username(), "adrian");
+}
+
+TEST_F(LoginScreens, GoIntoTheWorldOnTwoPressesOfEnter) {
+  EXPECT_EQ(screen_.View().place, Place::kGates);
+  Press(ImGuiKey_Enter);
+  EXPECT_EQ(screen_.View().place, Place::kCamp);
+  const Built asked = Press(ImGuiKey_Enter);
+  ASSERT_TRUE(asked.has_value());
+  EXPECT_TRUE(asked->enter());
+  EXPECT_EQ(asked->character(), 11u);
+}
+
+TEST_F(LoginScreens, ListAWorldThatsDownAfterTheRestWhenACharacterIsInIt) {
+  const nanommo::LoginView view = screen_.View();
+  ASSERT_EQ(view.worlds.size(), 4u);
+  EXPECT_TRUE(view.worlds[0].open);
+  EXPECT_FALSE(view.worlds[2].open);
+  EXPECT_EQ(view.worlds[3].name, "Umbra");
+  EXPECT_FALSE(view.worlds[3].open);
+}
+
+TEST_F(LoginScreens, StayAtTheGatesForAWorldThatCantBeEntered) {
+  for (int world = 1; world < 4; ++world) {
+    Press(ImGuiKey_RightArrow);
+    EXPECT_EQ(screen_.View().world, world);
+  }
+  Press(ImGuiKey_RightArrow);
+  EXPECT_EQ(screen_.View().world, 3);
+  Press(ImGuiKey_Enter);
+  EXPECT_EQ(screen_.View().place, Place::kGates);
+  Press(ImGuiKey_LeftArrow);
+  Press(ImGuiKey_Enter);
+  EXPECT_EQ(screen_.View().place, Place::kGates);
+  Press(ImGuiKey_LeftArrow);
+  Press(ImGuiKey_Enter);
+  EXPECT_NE(screen_.View().place, Place::kGates);
+}
+
+TEST_F(LoginScreens, TakeTheWorldWhoseGateIsClicked) {
+  nanommo::LoginSpots spots;
+  for (int i = 0; i < 4; ++i) {
+    const float x = 160.0f + 320.0f * static_cast<float>(i);
+    spots.worlds.push_back({.top = {x, 250.0f},
+                            .foot = {x, 480.0f},
+                            .half = 90.0f,
+                            .shown = 1.0f});
+  }
+  screen_.set_scene(spots, 1.0f);
+  Click({480.0f, 400.0f});
+  EXPECT_EQ(screen_.View().world, 1);
+  Click({320.0f, 400.0f});
+  EXPECT_EQ(screen_.View().world, 1);
+}
+
+TEST_F(LoginScreens, KeepTheWorldPickedAsOthersComeUp) {
+  Press(ImGuiKey_RightArrow);
+  nanommo::protocol::LoginReply reply = LoggedIn();
+  nanommo::protocol::WorldListing& early = *reply.add_worlds();
+  early.set_name("Aurora");
+  reply.mutable_worlds()->SwapElements(0, reply.worlds_size() - 1);
+  reply.mutable_worlds()->SwapElements(1, reply.worlds_size() - 1);
+  screen_.Show(reply);
+  const nanommo::LoginView view = screen_.View();
+  EXPECT_EQ(view.worlds[view.world].name, "Frost");
+}
+
+TEST_F(LoginScreens, TakeClicksOnTheButtonsOverTheScene) {
+  Click(ButtonIn("##worlds", 0.75f));
+  EXPECT_EQ(screen_.View().place, Place::kCamp);
+  Wait();
+  Click(ButtonIn("##enter", 0.25f));
+  EXPECT_EQ(screen_.View().place, Place::kNew);
+  EXPECT_TRUE(screen_.View().draft.has_value());
+  Wait();
+  frames_.Type(build_, "Vesper");
+  const Built asked = Click(ButtonIn("##create", 0.75f));
+  ASSERT_TRUE(asked.has_value());
+  EXPECT_TRUE(asked->create_character());
+  EXPECT_EQ(asked->name(), "Vesper");
+  EXPECT_EQ(asked->world(), "Ember");
+  Click(ButtonIn("##back", 0.5f));
+  EXPECT_EQ(screen_.View().place, Place::kCamp);
+}
+
+TEST_F(LoginScreens, TurnTheNewCharacterOnADragAndNotTheOthers) {
+  Press(ImGuiKey_RightArrow);
+  Press(ImGuiKey_Enter);
+  Wait();
+  EXPECT_FLOAT_EQ(screen_.View().turn, 0.0f);
+  frames_.Frame(build_, {300.0f, 400.0f});
+  frames_.Frame(build_, {300.0f, 400.0f}, true);
+  frames_.Frame(build_, {380.0f, 400.0f}, true);
+  frames_.Frame(build_, {380.0f, 400.0f});
+  EXPECT_GT(screen_.View().turn, 0.5f);
+  Click(ButtonIn("##back", 0.5f));
+  EXPECT_EQ(screen_.View().place, Place::kCamp);
+  EXPECT_FLOAT_EQ(screen_.View().turn, 0.0f);
+}
+
+TEST_F(LoginScreens, GoThroughTheCharactersWithTheArrowKeys) {
+  Press(ImGuiKey_Enter);
+  EXPECT_EQ(screen_.View().characters.size(), 2u);
+  EXPECT_EQ(screen_.View().picked, 11u);
+  Press(ImGuiKey_RightArrow);
+  EXPECT_EQ(screen_.View().picked, 12u);
+  Press(ImGuiKey_RightArrow);
+  EXPECT_EQ(screen_.View().picked, 12u);
+}
+
+TEST_F(LoginScreens, CreateACharacterAtOnceInAWorldWithoutOne) {
+  Press(ImGuiKey_RightArrow);
+  Press(ImGuiKey_Enter);
+  EXPECT_EQ(screen_.View().place, Place::kNew);
 }

@@ -9,8 +9,7 @@
 #include <vector>
 
 #include "client/figures/animator.h"
-#include "client/render/offscreen.h"
-#include "client/render/renderer.h"
+#include "client/render/login_scene.h"
 #include "common/content/figures.pb.h"
 #include "common/content/items.h"
 #include "common/content/rig.pb.h"
@@ -21,10 +20,6 @@ namespace nanommo {
 /// The screens before the world, from the login to the character.
 class LoginScreen {
  public:
-  /// In pixels, enough to be sharp on a 4K screen.
-  static constexpr int kPreviewWidth = 1200;
-  static constexpr int kPreviewHeight = 1200;
-
   /// content is this client's ClientHash, to tell which worlds match.
   LoginScreen(uint64_t content, const ItemTable& items,
               const figures::Figures& figures, const rig::Rig& rig)
@@ -33,8 +28,13 @@ class LoginScreen {
   /// Returns what to ask the login server.
   std::optional<protocol::LoginRequest> Build();
 
-  /// Draws the preview, before the frame.
-  void Render(const Renderer& renderer);
+  /// What the scene behind it shows.
+  LoginView View() const;
+  /// Where the scene has it, with how much of the scene shows, from 0 to 1.
+  void set_scene(LoginSpots spots, float shown) {
+    spots_ = std::move(spots);
+    scene_ = shown;
+  }
 
   void Show(const protocol::LoginReply& reply);
   void ShowError(std::string error) { error_ = std::move(error); }
@@ -67,13 +67,31 @@ class LoginScreen {
  private:
   enum class Step { kAccount, kWorlds, kCharacters, kCreate };
 
+  struct Entry {
+    std::string name;
+    int players = 0;
+    bool listed = false;
+    bool matches = false;
+  };
+
   std::optional<protocol::LoginRequest> BuildAccount();
   void BuildQuestion();
   void BuildLost();
   std::optional<protocol::LoginRequest> BuildWorlds();
   std::optional<protocol::LoginRequest> BuildCharacters();
   std::optional<protocol::LoginRequest> BuildCreate();
-  void DrawStage(float bottom);
+  /// The worlds listed, and then those that are down with characters in them.
+  std::vector<Entry> Entries() const;
+  LoginSpot SpotOf(const std::vector<LoginSpot>& spots, int i, int count) const;
+  /// To those off the screen beside this one. Returns -1, 1, or 0 for neither.
+  int SideArrows(const std::vector<LoginSpot>& spots, int at, int count) const;
+  /// Returns one that's double-clicked.
+  std::optional<int> BuildGates(const std::vector<Entry>& entries);
+  /// Whether the one who's picked is double-clicked.
+  bool BuildCamp(const std::vector<const protocol::CharacterListing*>& here);
+  bool BuildBack(const char* label);
+  /// From 0 to 1, since the step began.
+  float Appeared() const;
   void StartCreating();
   void PickAnyLooks();
   protocol::CharacterListing Draft() const;
@@ -118,7 +136,11 @@ class LoginScreen {
   protocol::Looks looks_;
   std::string error_;
   std::string lost_;
-  Offscreen preview_{kPreviewWidth, kPreviewHeight};
+  LoginSpots spots_;
+  float scene_ = 0.0f;
+  Step shown_step_ = Step::kAccount;
+  double shown_since_ = 0.0;
+  int pointed_world_ = -1;
 };
 
 }  // namespace nanommo
