@@ -169,6 +169,8 @@ message Summon {
 message Side {
   string name = 1;
   string with = 2;
+  // In place of the player they side with.
+  uint32 faction = 3;
 }
 
 message Whisper {

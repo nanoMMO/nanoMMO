@@ -61,6 +61,8 @@ constexpr float kNearBehind = 6.0f;
 // The places nearest a player it follows, whose bots help them fight. A crowd
 // would all run at one monster.
 constexpr uint32_t kFighters = 12;
+// In meters, how far a bot in a town goes for an enemy at war.
+constexpr float kWarReach = 18.0f;
 
 // As long as a potion's cooldown on the server.
 constexpr std::chrono::seconds kDrinkEvery{10};
@@ -224,6 +226,13 @@ void Bot::Receive(std::string_view bytes) {
       assist_.Hurt(std::chrono::steady_clock::now());
     }
   }
+  if (!joins_.empty()) {
+    for (const protocol::Chat& line : world.chat()) {
+      if (std::string guild = AsksToWar(line); !guild.empty()) {
+        asked_to_war_ = std::move(guild);
+      }
+    }
+  }
   // Chat, events and moves have no land, which would read as the Meadows.
   if (!world.chat().empty() || !world.events().empty()) {
     return;
@@ -335,6 +344,11 @@ void Bot::Wander() {
   if (asked_in_) {
     asked_in_ = false;
     action.emplace().set_accept(true);
+  } else if (!asked_to_war_.empty()) {
+    if (guild_.rank() == protocol::RANK_LEADER) {
+      action.emplace().set_war(asked_to_war_);
+    }
+    asked_to_war_.clear();
   } else if (side_) {
     action = Enlist(*side_, guild_, recruit_);
   }
@@ -556,6 +570,15 @@ void Bot::Follow(std::string name,
   stay_ = 0;
 }
 
+uint32_t Bot::SeenFaction(std::string_view name) const {
+  for (const auto& [id, player] : parts_.players()) {
+    if (player.name() == name) {
+      return player.faction();
+    }
+  }
+  return 0;
+}
+
 std::chrono::steady_clock::duration Bot::lost() const {
   const auto now = std::chrono::steady_clock::now();
   if (!lost_since_ || dead_ || following_.empty() || now >= follow_until_ ||
@@ -598,6 +621,22 @@ void Bot::Stroll() {
     Send(input);
     WanderIn(std::chrono::seconds(1));
     return;
+  }
+  if (!guild_.war().enemy().empty()) {
+    enemy_ =
+        NearestEnemy({.guild = guild_.name(), .enemy = guild_.war().enemy()},
+                     seen, x_, z_, kWarReach);
+    if (enemy_ != 0) {
+      protocol::Input input;
+      input.set_attack(true);
+      input.set_target_player(enemy_);
+      walking_up_ = false;
+      lost_since_.reset();
+      UseASkill(input);
+      Send(input);
+      WanderIn(std::chrono::milliseconds(500));
+      return;
+    }
   }
   if (!challenging_.empty() && now < challenge_until_) {
     const auto them = std::ranges::find_if(

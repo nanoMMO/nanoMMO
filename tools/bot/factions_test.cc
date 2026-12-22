@@ -31,6 +31,14 @@ TEST(Factions, ACrowdOfBotsSwearsToEachInTurn) {
   EXPECT_EQ(nanommo::FactionFor(nanommo::Content(), 7), 0u);
 }
 
+TEST(Factions, ARivalIsInTheFactionAfter) {
+  const nanommo::Content content = Content();
+  EXPECT_EQ(nanommo::RivalFaction(content, kConcordia, 1), kFortuna);
+  EXPECT_EQ(nanommo::RivalFaction(content, 3, 1), kConcordia);
+  EXPECT_EQ(nanommo::RivalFaction(content, kFortuna, 0), kFortuna);
+  EXPECT_EQ(nanommo::RivalFaction(content, 0, 1), 0u);
+}
+
 TEST(Factions, GoesToItsFactionsHeraldOnceItSeesThem) {
   nanommo::protocol::World seen;
   nanommo::protocol::Npc* herald = seen.add_npcs();

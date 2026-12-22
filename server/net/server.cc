@@ -1015,14 +1015,16 @@ void Server::SideWith(uint32_t id, const protocol::Side& side) {
   }
   const uint32_t sided = PlayerNamed(side.name());
   const uint32_t with = PlayerNamed(side.with());
-  if (sided == 0 || with == 0) {
+  if (sided == 0 || (with == 0 && side.faction() == 0)) {
     Refuse(id, Msg("Nobody of that name is playing in $0 now.", Name(name_)));
     return;
   }
-  const Player& them = WorldOf(with)->players().at(with);
-  const auto faction = copies_.content().factions.find(them.faction);
+  const uint32_t theirs = side.faction() != 0
+                              ? side.faction()
+                              : WorldOf(with)->players().at(with).faction;
+  const auto faction = copies_.content().factions.find(theirs);
   if (faction == copies_.content().factions.end()) {
-    Refuse(id, Msg("$0 isn't sworn to a faction.", Name(them.name)));
+    Refuse(id, Msg("$0 isn't sworn to a faction.", Name(side.with())));
     return;
   }
   World& land = *WorldOf(sided);
@@ -1030,8 +1032,7 @@ void Server::SideWith(uint32_t id, const protocol::Side& side) {
   const std::string& sided_name = land.players().at(sided).name;
   Notify(id,
          Msg("You've sworn $0 to $1.", Name(sided_name), Of(faction->second)));
-  std::cout << sided_name << " joined faction " << them.faction << " with "
-            << them.name << std::endl;
+  std::cout << sided_name << " joined faction " << theirs << std::endl;
 }
 
 void Server::Vanish(uint32_t id) {

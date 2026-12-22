@@ -23,6 +23,7 @@
 #include "absl/status/statusor.h"
 #include "absl/strings/ascii.h"
 #include "absl/strings/numbers.h"
+#include "absl/strings/str_split.h"
 #include "asio/io_context.hpp"
 #include "asio/ip/tcp.hpp"
 #include "asio/signal_set.hpp"
@@ -40,6 +41,7 @@
 #include "tools/bot/backoff.h"
 #include "tools/bot/bot.h"
 #include "tools/bot/bot_metrics.h"
+#include "tools/bot/factions.h"
 #include "tools/bot/town_commands.h"
 
 namespace {
@@ -78,6 +80,7 @@ constexpr auto kSummonEvery = std::chrono::seconds(20);
 constexpr auto kFoundAgain = std::chrono::seconds(30);
 // An invitation runs out after a minute.
 constexpr auto kAskAgain = std::chrono::seconds(61);
+constexpr int kLeaveAtOnce = 5;
 
 // In meters a second from the west.
 constexpr std::pair<std::string_view, float> kWinds[] = {
@@ -107,6 +110,21 @@ uint32_t Hash(std::string_view text) {
     hash = (hash ^ static_cast<uint8_t>(c)) * 16777619u;
   }
   return hash;
+}
+
+struct TownGuild {
+  std::string name;
+  std::chrono::steady_clock::time_point founded;
+};
+
+// Its guilds, with commas between them.
+std::vector<TownGuild> TownGuilds(const std::string& names) {
+  std::vector<TownGuild> guilds;
+  for (const std::string_view name :
+       absl::StrSplit(names, ',', absl::SkipWhitespace())) {
+    guilds.push_back({.name = std::string(absl::StripAsciiWhitespace(name))});
+  }
+  return guilds;
 }
 
 struct Who {
@@ -304,7 +322,8 @@ class Swarm {
     bot->set_stroll(!town_.empty());
     bot->set_still(!keeper_.empty() && number == first_);
     if (!town_.empty() && (keeper_.empty() || number != first_)) {
-      bot->set_joins(guild_);
+      const auto place = static_cast<std::size_t>(number - first_);
+      bot->set_joins(guilds_.empty() ? "" : guilds_[GuildOf(place)].name);
     }
     if (!town_.empty() && !streamer_.empty() &&
         (keeper_.empty() || number != first_)) {
@@ -511,18 +530,34 @@ class Swarm {
     }
     const auto now = std::chrono::steady_clock::now();
     for (std::size_t i = 1; i < bots_.size(); ++i) {
-      const nanommo::Bot& bot = *bots_[i];
+      nanommo::Bot& bot = *bots_[i];
       if (!bot.connected() || bot.name().empty()) {
         continue;
       }
       const bool summon =
           bot.lost() >= kLostFor && now - summoned_[bot.name()] >= kSummonEvery;
-      if (!sided_.insert(&bot).second && !summon) {
+      const std::size_t guild = guilds_.empty() ? 0 : GuildOf(i);
+      const uint32_t rival =
+          guild == 0 ? 0
+                     : nanommo::RivalFaction(content_,
+                                             bot.SeenFaction(streamer_), guild);
+      const bool sides = !sided_.contains(&bot) && (guild == 0 || rival != 0);
+      if (!sides && !summon) {
         continue;
       }
       nanommo::protocol::Input input;
-      input.mutable_side()->set_name(bot.name());
-      input.mutable_side()->set_with(streamer_);
+      if (sides) {
+        sided_.insert(&bot);
+        input.mutable_side()->set_name(bot.name());
+        if (guild == 0) {
+          input.mutable_side()->set_with(streamer_);
+        } else {
+          input.mutable_side()->set_faction(rival);
+          nanommo::protocol::Input alone;
+          alone.mutable_party()->set_leave(true);
+          bot.Act(alone);
+        }
+      }
       if (summon) {
         summoned_[bot.name()] = now;
         input.mutable_summon()->set_name(bot.name());
@@ -530,35 +565,94 @@ class Swarm {
       }
       bots_[0]->Act(input);
       std::cout << "nanommo bot: " << bot.name()
-                << (summon ? " summoned to " : " sides with ") << streamer_
-                << std::endl;
+                << (summon       ? " summoned to "
+                    : guild == 0 ? " sides with "
+                                 : " sides against ")
+                << streamer_ << std::endl;
     }
+  }
+
+  // The keeper is in the first, and a name stays in the same one.
+  std::size_t GuildOf(std::size_t bot) const {
+    return bot == 0 ? 0 : Hash(named_[bot]) % guilds_.size();
   }
 
   // The server lets a player act on guilds once a second.
   void Enrol() {
-    if (town_.empty() || keeper_.empty() || guild_.empty() || bots_.empty() ||
+    if (town_.empty() || keeper_.empty() || guilds_.empty() || bots_.empty() ||
         !bots_[0]->connected()) {
       return;
     }
-    nanommo::Bot& keeper = *bots_[0];
-    const nanommo::protocol::Guild& guild = keeper.guild();
+    LeaveOthers();
+    for (std::size_t k = 0; k < guilds_.size(); ++k) {
+      Enrol(k);
+    }
+  }
+
+  // Out of a guild of the town that isn't its own.
+  void LeaveOthers() {
+    const auto now = std::chrono::steady_clock::now();
+    int leaving = 0;
+    for (std::size_t i = 1; i < bots_.size() && leaving < kLeaveAtOnce; ++i) {
+      nanommo::Bot& bot = *bots_[i];
+      const std::string& in = bot.guild().name();
+      if (!bot.connected() || in.empty() || in == guilds_[GuildOf(i)].name ||
+          !bot.guild().war().enemy().empty() ||
+          std::ranges::find(guilds_, in, &TownGuild::name) == guilds_.end() ||
+          now - left_at_[bot.name()] < kAskAgain) {
+        continue;
+      }
+      left_at_[bot.name()] = now;
+      nanommo::protocol::Input input;
+      input.mutable_guild()->set_leave(true);
+      bot.Act(input);
+      ++leaving;
+      std::cout << "nanommo bot: " << bot.name() << " leaves " << in
+                << std::endl;
+    }
+  }
+
+  // An officer or the leader, or else the first who could found it.
+  nanommo::Bot* Recruiter(std::size_t guild) {
+    nanommo::Bot* founder = nullptr;
+    for (std::size_t i = 0; i < bots_.size(); ++i) {
+      nanommo::Bot& bot = *bots_[i];
+      if (!bot.connected() || bot.name().empty() || GuildOf(i) != guild) {
+        continue;
+      }
+      if (bot.guild().name() == guilds_[guild].name &&
+          bot.guild().rank() != nanommo::protocol::RANK_MEMBER) {
+        return &bot;
+      }
+      if (founder == nullptr && bot.guild().name().empty()) {
+        founder = &bot;
+      }
+    }
+    return founder;
+  }
+
+  void Enrol(std::size_t k) {
+    TownGuild& guild = guilds_[k];
+    nanommo::Bot* recruiter = Recruiter(k);
+    if (recruiter == nullptr) {
+      return;
+    }
     const auto now = std::chrono::steady_clock::now();
     nanommo::protocol::Input input;
-    if (guild.name().empty()) {
-      if (now - founded_ < kFoundAgain) {
+    if (recruiter->guild().name().empty()) {
+      if (now - guild.founded < kFoundAgain) {
         return;
       }
-      founded_ = now;
-      input.mutable_guild()->set_create(guild_);
-    } else if (guild.name() == guild_) {
+      guild.founded = now;
+      input.mutable_guild()->set_create(guild.name);
+    } else {
       for (std::size_t i = 1; i < bots_.size(); ++i) {
         const nanommo::Bot& bot = *bots_[i];
-        if (!bot.connected() || bot.name().empty() ||
+        if (!bot.connected() || bot.name().empty() || GuildOf(i) != k ||
             !bot.guild().name().empty() ||
             now - asked_in_[bot.name()] < kAskAgain ||
             std::ranges::any_of(
-                guild.members(),
+                recruiter->guild().members(),
                 [&bot](const nanommo::protocol::GuildMember& member) {
                   return member.name() == bot.name();
                 })) {
@@ -571,14 +665,13 @@ class Swarm {
       if (!input.has_guild()) {
         return;
       }
-    } else {
-      return;
     }
-    keeper.Act(input);
-    std::cout << "nanommo bot: " << keeper_
+    recruiter->Act(input);
+    std::cout << "nanommo bot: " << recruiter->name()
               << (input.guild().has_create()
-                      ? " founds " + guild_
-                      : " asks " + input.guild().invite() + " into " + guild_)
+                      ? " founds " + guild.name
+                      : " asks " + input.guild().invite() + " into " +
+                            guild.name)
               << std::endl;
   }
 
@@ -755,8 +848,9 @@ class Swarm {
   nanommo::protocol::Weather weather_ = nanommo::protocol::WEATHER_CLEAR;
   std::string streamer_ = nanommo::Setting("NANOMMO_TOWN_FOLLOW", "");
   std::string keeper_ = nanommo::Setting("NANOMMO_TOWN_KEEPER", "");
-  std::string guild_ = nanommo::Setting("NANOMMO_TOWN_GUILD", "");
-  std::chrono::steady_clock::time_point founded_;
+  std::vector<TownGuild> guilds_ =
+      TownGuilds(nanommo::Setting("NANOMMO_TOWN_GUILD", ""));
+  std::map<std::string, std::chrono::steady_clock::time_point> left_at_;
   std::map<std::string, std::chrono::steady_clock::time_point> asked_in_;
   std::set<const nanommo::Bot*> sided_;
   std::map<std::string, std::chrono::steady_clock::time_point> summoned_;

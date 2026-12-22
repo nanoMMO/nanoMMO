@@ -4,7 +4,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <limits>
 #include <optional>
 #include <string>
 
@@ -41,9 +40,9 @@ std::optional<protocol::GuildAction> Enlist(const Side& side,
 }
 
 uint32_t NearestEnemy(const Side& side, const protocol::World& seen, float x,
-                      float z) {
+                      float z, float within) {
   uint32_t nearest = 0;
-  float best = std::numeric_limits<float>::max();
+  float best = within;
   for (const protocol::Player& player : seen.players()) {
     const float away = std::hypot(player.drawn_x() - x, player.drawn_z() - z);
     if (player.guild() == side.enemy &&
@@ -53,6 +52,14 @@ uint32_t NearestEnemy(const Side& side, const protocol::World& seen, float x,
     }
   }
   return nearest;
+}
+
+std::string AsksToWar(const protocol::Chat& line) {
+  const protocol::Message& message = line.message();
+  return message.text().starts_with("$0 asks $1 to war.") &&
+                 message.args_size() > 0
+             ? message.args(0).name()
+             : "";
 }
 
 }  // namespace nanommo

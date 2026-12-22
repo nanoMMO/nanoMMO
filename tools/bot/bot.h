@@ -81,6 +81,9 @@ class Bot {
 
   std::chrono::steady_clock::duration lost() const;
 
+  /// The faction of a player in sight, or 0.
+  uint32_t SeenFaction(std::string_view name) const;
+
  private:
   void Greet(const std::string& token, const std::string& host,
              std::error_code error);
@@ -137,6 +140,8 @@ class Bot {
   bool stepping_out_ = false;
   bool asked_in_ = false;
   std::string joins_;
+  /// The guild that asked ours to war, for its leader to say yes.
+  std::string asked_to_war_;
   protocol::Inventory bag_;
   std::chrono::steady_clock::time_point drank_;
   Parts parts_;

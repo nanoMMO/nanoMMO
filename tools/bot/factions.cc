@@ -1,6 +1,7 @@
 #include "tools/bot/factions.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <iterator>
 #include <optional>
@@ -16,6 +17,17 @@ uint32_t FactionFor(const Content& content, uint32_t seed) {
   const auto picked =
       std::next(content.factions.begin(), seed % content.factions.size());
   return picked->first;
+}
+
+uint32_t RivalFaction(const Content& content, uint32_t faction,
+                      std::size_t turns) {
+  const auto found = content.factions.find(faction);
+  if (found == content.factions.end()) {
+    return 0;
+  }
+  const auto place =
+      static_cast<std::size_t>(std::distance(content.factions.begin(), found));
+  return FactionFor(content, static_cast<uint32_t>(place + turns));
 }
 
 std::optional<Errand> Oath(const Content& content, uint32_t faction,
