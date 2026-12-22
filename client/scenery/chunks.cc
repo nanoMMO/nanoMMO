@@ -13,6 +13,7 @@
 #include "client/render/triangles.h"
 #include "client/scenery/buildings.h"
 #include "client/scenery/campfires.h"
+#include "client/scenery/castle/courts.h"
 #include "client/scenery/firs.h"
 #include "client/scenery/ground.h"
 #include "client/scenery/lamplight.h"
@@ -90,10 +91,12 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
     const auto [j, i] = square(at.x, at.y);
     AddMark(marks[j, i], terrain, at, way, along, wide, earth, share);
   };
+  const Rectangle courts =
+      own.has_castle() ? Courts(own.castle()).ground() : Rectangle{};
   for (int j = 0; j < across; ++j) {
     for (int i = 0; i < across; ++i) {
       AddGround(grid[j, i], terrain, paint, paved, earth, i * kChunkCells,
-                j * kChunkCells, kChunkCells);
+                j * kChunkCells, kChunkCells, courts);
     }
   }
   const world::Wild plain = Filled(world::Wild());

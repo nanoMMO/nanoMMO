@@ -13,6 +13,8 @@ out vec3 world;
 out vec3 local;
 out vec3 extent;
 out vec2 still;
+// 1 at one corner of its triangle, for wires.glsl.
+out vec3 corner;
 // Meters along the wall and up it, and the light baked at the corner.
 out vec2 uv;
 out vec2 baked;
@@ -24,9 +26,9 @@ void main() {
   // A flame leans about by its height, which its uv has.
   if (abs(vertexColor.a * 255.0 - (8.0 * kFlame + 4.0)) < 3.0) {
     float seed = at.x * 1.7 + at.z * 2.3;
-    at.x += vertexTexCoord.y * vertexTexCoord.y * 0.1 *
+    at.x += vertexTexCoord.y * vertexTexCoord.y * 0.05 *
             sin(clock * 7.0 + seed);
-    at.z += vertexTexCoord.y * vertexTexCoord.y * 0.1 *
+    at.z += vertexTexCoord.y * vertexTexCoord.y * 0.05 *
             sin(clock * 5.3 + seed * 1.3);
   }
   normal = vertexNormal;
@@ -39,4 +41,6 @@ void main() {
   baked = vertexTexCoord2;
   gl_Position = mvp * vec4(at, 1.0);
   depth = gl_Position.w;
+  int nth = gl_VertexID % 3;
+  corner = vec3(nth == 0, nth == 1, nth == 2);
 }

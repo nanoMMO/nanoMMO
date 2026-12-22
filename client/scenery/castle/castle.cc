@@ -1,0 +1,177 @@
+#include "client/scenery/castle/castle.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <functional>
+#include <utility>
+#include <vector>
+
+#include <raylib.h>
+#include <raymath.h>
+#include <rlgl.h>
+
+#include "client/render/glsl.h"
+#include "client/scenery/castle/model.h"
+#include "common/content/castle.h"
+#include "common/terrain/noise.h"
+
+namespace nanommo {
+
+namespace {
+
+// Four sizes of noise that wrap round, each spread from 0 to 1.
+Texture2D Noise() {
+  constexpr int kSide = 128;
+  constexpr int kCells[] = {42, 22, 11, 6};
+  std::vector<unsigned char> pixels(4 * kSide * kSide);
+  for (int channel = 0; channel < 4; ++channel) {
+    for (int k = 0; k < kSide * kSide; ++k) {
+      float value = 0.0f;
+      float most = 0.0f;
+      float strength = 1.0f;
+      int cells = kCells[channel];
+      for (int octave = 0; octave < 3 && cells <= kSide; ++octave) {
+        const float x = static_cast<float>(k % kSide * cells) / kSide;
+        const float y = static_cast<float>(k / kSide * cells) / kSide;
+        const int i = static_cast<int>(x);
+        const int j = static_cast<int>(y);
+        const auto smooth = [](float t) { return t * t * (3.0f - 2.0f * t); };
+        const auto corner = [&](int right, int down) {
+          return Dice(4100u + 10u * static_cast<uint32_t>(channel) +
+                          static_cast<uint32_t>(octave),
+                      (i + right) % cells, (j + down) % cells);
+        };
+        const float u = smooth(x - static_cast<float>(i));
+        value += strength * std::lerp(std::lerp(corner(0, 0), corner(1, 0), u),
+                                      std::lerp(corner(0, 1), corner(1, 1), u),
+                                      smooth(y - static_cast<float>(j)));
+        most += strength;
+        strength *= 0.55f;
+        cells *= 2;
+      }
+      const float spread =
+          std::clamp(1.7f * (value / most - 0.5f) + 0.5f, 0.0f, 1.0f);
+      pixels[4 * k + channel] = static_cast<unsigned char>(255.0f * spread);
+    }
+  }
+  Texture2D texture =
+      LoadTextureFromImage({.data = pixels.data(),
+                            .width = kSide,
+                            .height = kSide,
+                            .mipmaps = 1,
+                            .format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8});
+  GenTextureMipmaps(&texture);
+  SetTextureFilter(texture, TEXTURE_FILTER_TRILINEAR);
+  SetTextureWrap(texture, TEXTURE_WRAP_REPEAT);
+  return texture;
+}
+
+void Free(Mesh& mesh) {
+  if (mesh.vertexCount > 0) {
+    UnloadMesh(mesh);
+  }
+}
+
+BoundingBox Joined(const BoundingBox& a, const BoundingBox& b) {
+  return {Vector3Min(a.min, b.min), Vector3Max(a.max, b.max)};
+}
+
+}  // namespace
+
+Castle::Castle(const castle::Castle& castle, const Terrain& terrain,
+               const Look& look)
+    : shader_(LoadGlslFiles("castle.vert", "castle.frag")),
+      noise_(Noise()),
+      material_(LoadMaterialDefault()) {
+  material_.shader = shader_;
+  material_.maps[MATERIAL_MAP_METALNESS].texture = noise_;
+  const Storeys& storeys = *terrain.storeys();
+  const float courts = castle.crag().height();
+  SetShaderValue(shader_, GetShaderLocation(shader_, "courts"), &courts,
+                 SHADER_UNIFORM_FLOAT);
+  const Vector4 moss = ColorNormalize(GetColor(castle.look().moss()));
+  SetShaderValue(shader_, GetShaderLocation(shader_, "mossTint"), &moss,
+                 SHADER_UNIFORM_VEC3);
+  constexpr Vector3 kTorch{1.42f, 0.92f, 0.55f};
+  SetShaderValue(shader_, GetShaderLocation(shader_, "torchTint"), &kTorch,
+                 SHADER_UNIFORM_VEC3);
+
+  CastleModel model = ModelOf(castle, storeys, look);
+  for (const CastleModel::Part& part : model.parts) {
+    Keep(part);
+  }
+  lamps_ = std::move(model.lamps);
+  lanterns_ = std::move(model.lanterns);
+  spouts_ = std::move(model.spouts);
+  rooms_ = std::move(model.rooms);
+}
+
+Castle::~Castle() {
+  for (CastlePart& part : parts_) {
+    Free(part.main);
+    Free(part.fine);
+    Free(part.shut);
+  }
+  UnloadTexture(noise_);
+  // The material's own texture and shader aren't its to unload.
+  MemFree(material_.maps);
+  UnloadShader(shader_);
+}
+
+void Castle::Keep(const CastleModel::Part& made) {
+  const Works& works = made.works;
+  CastlePart part{.near = made.near, .inside = made.inside};
+  if (works.main.triangles() > 0) {
+    part.main = works.main.Upload();
+    part.box = GetMeshBoundingBox(part.main);
+  }
+  if (works.fine.triangles() > 0) {
+    part.fine = works.fine.Upload();
+    const BoundingBox box = GetMeshBoundingBox(part.fine);
+    part.box = works.main.triangles() > 0 ? Joined(part.box, box) : box;
+  }
+  if (works.shut.triangles() > 0) {
+    part.shut = works.shut.Upload();
+  }
+  parts_.push_back(part);
+}
+
+void Castle::Draw(
+    Vector3 eye, float fine,
+    const std::function<bool(const BoundingBox&)>& shown,
+    const std::function<void(const Mesh&, const Material&)>& draw) const {
+  const auto far = [eye](const BoundingBox& box) {
+    return Vector3Distance(eye, Vector3Clamp(eye, box.min, box.max));
+  };
+  // The rooms first, which hide the rest from someone inside.
+  for (const bool inside : {true, false}) {
+    for (const CastlePart& part : parts_) {
+      const float away = far(part.box);
+      if (part.inside != inside || !shown(part.box)) {
+        continue;
+      }
+      if (part.near > 0.0f && away > part.near) {
+        if (part.shut.vertexCount > 0) {
+          draw(part.shut, material_);
+        }
+        continue;
+      }
+      if (part.main.vertexCount > 0) {
+        draw(part.main, material_);
+      }
+      if (part.fine.vertexCount > 0 && away < fine) {
+        draw(part.fine, material_);
+      }
+    }
+  }
+}
+
+bool Castle::Indoors(Vector3 at) const {
+  return std::ranges::any_of(rooms_, [at](const BoundingBox& room) {
+    return at.x > room.min.x && at.x < room.max.x && at.y > room.min.y &&
+           at.y < room.max.y && at.z > room.min.z && at.z < room.max.z;
+  });
+}
+
+}  // namespace nanommo

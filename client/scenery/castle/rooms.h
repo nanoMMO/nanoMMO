@@ -1,0 +1,36 @@
+#ifndef NANOMMO_CLIENT_SCENERY_CASTLE_ROOMS_H_
+#define NANOMMO_CLIENT_SCENERY_CASTLE_ROOMS_H_
+
+#include <vector>
+
+#include "client/scenery/castle/parts.h"
+#include "common/content/castle.h"
+#include "common/terrain/storeys.h"
+
+namespace nanommo {
+
+/// Daylight that comes in at a window, in square meters.
+struct Daylight {
+  Vector3 at;
+  Vector3 in;
+  float area;
+};
+
+/// One floor of a wing from inside, or all of a hall.
+void AddRooms(Works& works, const Quarry& quarry, const castle::Castle& castle,
+              const CastlePlan& plan, const Storeys& storeys, int wing,
+              int storey, std::vector<Daylight>& daylight);
+
+std::vector<Daylight> DaylightOf(const CastleRing& ring);
+
+/// Lights the corners by the lamps and the windows that no wall hides.
+void Bake(Masonry& masonry, const std::vector<Lamp>& lamps,
+          const std::vector<Daylight>& daylight, const CastlePlan& plan,
+          float tallest);
+
+/// A wall walk's paving between its parapets, or a flat roof's.
+void AddWalks(Works& works, const Quarry& quarry, const castle::Castle& castle);
+
+}  // namespace nanommo
+
+#endif  // NANOMMO_CLIENT_SCENERY_CASTLE_ROOMS_H_

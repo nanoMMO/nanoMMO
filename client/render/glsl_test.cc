@@ -44,4 +44,13 @@ TEST(Glsl, ASourceWithoutIncludesStaysAsItIs) {
   EXPECT_EQ(nanommo::WithIncludes("void main() {}\n"), "void main() {}\n");
 }
 
+TEST(Glsl, HasOneVersionWhenAShaderIncludesAnother) {
+  const std::string whole = nanommo::WithIncludes(
+      "#version 330\n#define MASONRY\n#include \"world.frag\"\n");
+  EXPECT_TRUE(whole.starts_with("#version 330\n#define MASONRY\n"));
+  EXPECT_EQ(whole.find("#version", 1), std::string::npos);
+  EXPECT_NE(whole.find("Stonework Lay("), std::string::npos);
+  EXPECT_NE(whole.find("void main()"), std::string::npos);
+}
+
 }  // namespace

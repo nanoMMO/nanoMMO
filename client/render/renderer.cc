@@ -65,6 +65,9 @@ constexpr float kFigureReach = 3.0f;
 constexpr float kFallReach = 12.0f;
 // In meters, past which the water shows the land and the sky alone.
 constexpr float kMirrored = 40.0f;
+/// How near the castle's gargoyles and finials show, and shade.
+constexpr float kCastleFine = 95.0f;
+constexpr float kCastleShadesFine = 30.0f;
 // How much sooner the fog hides the land in the water.
 constexpr float kMistier = 0.7f;
 
@@ -506,6 +509,10 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   Townscape town = RaiseTown(terrain, placed, own.town());
   chunks_ = LoadChunks(terrain, look, paint, own, land, BiomeOf(land), planted,
                        placed, town.pieces, cube_shader_);
+  if (own.has_castle()) {
+    castle_ = std::make_unique<Castle>(own.castle(), terrain, look);
+    shadow_map_->Shade(castle_->shader(), 0.0f);
+  }
   sea_ = std::make_unique<Sea>(terrain, look);
   falls_ = std::make_unique<Falls>(terrain, look);
   weather_->set_falls(falls_->plunges());
@@ -866,8 +873,17 @@ void Renderer::Animate(float seconds) {
   }
 }
 
+std::vector<Shader> Renderer::WorldShaders() const {
+  std::vector<Shader> shaders = {cube_shader_, character_shader_};
+  if (castle_) {
+    shaders.push_back(castle_->shader());
+  }
+  return shaders;
+}
+
 void Renderer::UnloadTerrain() {
   UnloadChunks(chunks_);
+  castle_.reset();
   sea_.reset();
   falls_.reset();
   fish_.reset();
@@ -913,7 +929,7 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
   ShadowMap& map = *shadow_map_;
   // Without the shakes, which keeps a blow from shaking the shadows.
   map.Begin(camera_, atmosphere.sun);
-  for (const Shader& shader : {cube_shader_, character_shader_}) {
+  for (const Shader& shader : WorldShaders()) {
     ShadowMap::Cast(shader, true);
   }
   // A hill out of sight can shade what's in it.
@@ -923,6 +939,18 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
       DrawStill(chunk.model);
       ++work_.shadow_draws;
     }
+  }
+  if (castle_ && parts_.land) {
+    castle_->Draw(
+        camera_.target, kCastleShadesFine,
+        [&](const BoundingBox& box) {
+          return InSight(box, camera_.position, map.light(),
+                         std::numeric_limits<float>::max());
+        },
+        [this](const Mesh& mesh, const Material& material) {
+          DrawMesh(mesh, material, MatrixIdentity());
+          ++work_.shadow_draws;
+        });
   }
   for (const std::vector<Cube>* cubes : {&cubes_, &ground_, &stones_}) {
     for (const Cube& cube : *cubes) {
@@ -966,7 +994,7 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
     }
     DrawPets();
   }
-  for (const Shader& shader : {cube_shader_, character_shader_}) {
+  for (const Shader& shader : WorldShaders()) {
     ShadowMap::Cast(shader, false);
   }
   map.End();
@@ -993,7 +1021,7 @@ bool Renderer::DrawReflections(const Camera3D& camera,
   }
   const auto mirror = [this](const Vector3& eye, const Atmosphere& air,
                              float mirrored) {
-    for (const Shader& shader : {cube_shader_, character_shader_}) {
+    for (const Shader& shader : WorldShaders()) {
       SetFog(shader, air);
       SetShaderValue(shader, GetShaderLocation(shader, "eye"), &eye,
                      SHADER_UNIFORM_VEC3);
@@ -1023,6 +1051,15 @@ bool Renderer::DrawReflections(const Camera3D& camera,
         ++work_.reflected_draws;
       }
     }
+  }
+  if (castle_ && parts_.land) {
+    castle_->Draw(
+        under.position, 0.0f,
+        [&](const BoundingBox& box) { return shown(box, mistier.fog_far); },
+        [this](const Mesh& mesh, const Material& material) {
+          DrawMesh(mesh, material, MatrixIdentity());
+          ++work_.reflected_draws;
+        });
   }
   for (const std::vector<Cube>* cubes : {&cubes_, &ground_, &stones_}) {
     for (const Cube& cube : *cubes) {
@@ -1184,11 +1221,12 @@ void Renderer::Draw() const {
   Clear();
   // Culling still goes by the fog, which shows where the drawing stops.
   const Atmosphere seen = parts_.fog ? atmosphere : Unfogged(atmosphere);
-  SetAtmosphere(cube_shader_, seen);
-  SetAtmosphere(character_shader_, seen);
-  std::vector<Shader> wired = {cube_shader_, character_shader_,
-                               sky_dome_->dome_shader(),
-                               sky_dome_->cloud_shader()};
+  std::vector<Shader> wired = WorldShaders();
+  for (const Shader& shader : wired) {
+    SetAtmosphere(shader, seen);
+  }
+  wired.push_back(sky_dome_->dome_shader());
+  wired.push_back(sky_dome_->cloud_shader());
   if (grass_) {
     wired.push_back(grass_->shader());
   }
@@ -1288,7 +1326,10 @@ void Renderer::Draw() const {
   }
   SetLights(cube_shader_, lights, camera_.position);
   SetLights(character_shader_, walking, camera_.target);
-  for (const Shader& shader : {cube_shader_, character_shader_}) {
+  if (castle_) {
+    SetLights(castle_->shader(), lights, camera_.position);
+  }
+  for (const Shader& shader : WorldShaders()) {
     SetShaderValue(shader, GetShaderLocation(shader, "clock"), &clock_,
                    SHADER_UNIFORM_FLOAT);
   }
@@ -1300,7 +1341,7 @@ void Renderer::Draw() const {
   SetShaderValue(character_shader_,
                  GetShaderLocation(character_shader_, "rimmed"), &kRimmed,
                  SHADER_UNIFORM_FLOAT);
-  for (const Shader& shader : {cube_shader_, character_shader_}) {
+  for (const Shader& shader : WorldShaders()) {
     SetShaderValue(shader, GetShaderLocation(shader, "eye"), &camera_.position,
                    SHADER_UNIFORM_VEC3);
     shadow_map_->Shade(shader, strength);
@@ -1314,8 +1355,9 @@ void Renderer::Draw() const {
   camera.position = Vector3Add(camera.position, shake);
   camera.target = Vector3Add(camera.target, shake);
   if (terrain_) {
-    sky_dome_->Shade(cube_shader_, camera, atmosphere, clock_);
-    sky_dome_->Shade(character_shader_, camera, atmosphere, clock_);
+    for (const Shader& shader : WorldShaders()) {
+      sky_dome_->Shade(shader, camera, atmosphere, clock_);
+    }
   }
   const bool reflected = DrawReflections(camera, atmosphere);
   rlDrawRenderBatchActive();
@@ -1371,6 +1413,17 @@ void Renderer::Draw() const {
       still(*chunk->trim);
     }
     still(chunk->model);
+  }
+  if (castle_ && parts_.land) {
+    castle_->Draw(
+        camera_.position, kCastleFine,
+        [&](const BoundingBox& box) {
+          return InSight(box, camera_.position, view_projection,
+                         atmosphere.fog_far);
+        },
+        [this](const Mesh& mesh, const Material& material) {
+          DrawCounted(mesh, material, MatrixIdentity());
+        });
   }
   // Without depth, which lets marks that overlap both show.
   rlDrawRenderBatchActive();
@@ -1527,7 +1580,7 @@ Image Renderer::Overhead(int pixels) const {
                        .up = {0.0f, 0.0f, -1.0f},
                        .fovy = 2.0f * half,
                        .projection = CAMERA_ORTHOGRAPHIC};
-  for (const Shader& shader : {cube_shader_, character_shader_}) {
+  for (const Shader& shader : WorldShaders()) {
     SetAtmosphere(shader, noon);
     SetShaderValue(shader, GetShaderLocation(shader, "cloudShade"), &kNoShade,
                    SHADER_UNIFORM_FLOAT);
@@ -1545,6 +1598,13 @@ Image Renderer::Overhead(int pixels) const {
     if (chunk.trim) {
       DrawStill(*chunk.trim);
     }
+  }
+  if (castle_) {
+    castle_->Draw(
+        above.position, 0.0f, [](const BoundingBox&) { return true; },
+        [](const Mesh& mesh, const Material& material) {
+          DrawMesh(mesh, material, MatrixIdentity());
+        });
   }
   for (const Cube& cube : cubes_) {
     DrawCube(cube);

@@ -10,6 +10,7 @@
 #include <raylib.h>
 
 #include "client/scenery/campfires.h"
+#include "client/scenery/castle/courts.h"
 #include "client/scenery/ground.h"
 #include "client/scenery/paving.h"
 #include "client/scenery/roads.h"
@@ -271,6 +272,22 @@ void Meadow::Wear(const Terrain& terrain, const world::Land& own, int land) {
                 std::min(spot.tall, Ramp(away, half + 0.6f, half + 2.2f));
           });
     }
+  }
+  if (own.has_castle()) {
+    const Courts courts(own.castle());
+    const Rectangle& ground = courts.ground();
+    const float x = ground.x + ground.width / 2.0f;
+    const float z = ground.y + ground.height / 2.0f;
+    constexpr float kWayIn = 20.0f;
+    Around(x, z, std::max(ground.width, ground.height) / 2.0f + kWayIn,
+           [&](Spot& spot, float at_x, float at_z) {
+             if (!courts.Grass(at_x, at_z) || courts.Built(at_x, at_z, -0.4f)) {
+               spot.cover = 0.0f;
+             } else if (CheckCollisionPointRec({at_x, at_z}, ground)) {
+               // Mown.
+               spot.tall = 0.0f;
+             }
+           });
   }
   if (terrain.town() <= 0.0f) {
     return;

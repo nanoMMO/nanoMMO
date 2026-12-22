@@ -29,6 +29,7 @@
 #include "client/render/wires.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/campfires.h"
+#include "client/scenery/castle/castle.h"
 #include "client/scenery/chunks.h"
 #include "client/scenery/daylight.h"
 #include "client/scenery/falls.h"
@@ -247,6 +248,8 @@ class Renderer {
   void Dress(const Content& content);
   void UseShaders();
   void UnloadTerrain();
+  /// Those that light the land and what stands on it.
+  std::vector<Shader> WorldShaders() const;
   void BeginPreview(const Camera3D& camera) const;
   /// What a chunk is made of.
   void DrawStill(const Model& model) const;
@@ -359,6 +362,7 @@ class Renderer {
   std::unique_ptr<Undergrowth> undergrowth_;
   GrassDetail grass_detail_ = GraphicsSettings().grass;
   std::unique_ptr<Movers> movers_;
+  std::unique_ptr<Castle> castle_;
   std::optional<Terrain> terrain_;
   std::unique_ptr<Characters> characters_;
   std::map<uint32_t, std::unique_ptr<Characters>> monsters_;

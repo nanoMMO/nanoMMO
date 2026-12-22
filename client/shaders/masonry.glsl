@@ -1,5 +1,5 @@
-// Goes ahead of world.frag's main, which MASONRY has call it for a castle.
-#define MASONRY
+// What a castle's walls, floors, roofs and windows look like, for world.frag
+// with MASONRY defined.
 
 in vec2 uv;
 in vec2 baked;
@@ -108,7 +108,9 @@ Stonework Lay(vec3 facing, vec3 world, vec3 eye, vec3 sun) {
   work.gloss = 0.0;
   float flicker = 0.92 + 0.05 * sin(clock * 9.0 + world.x * 0.7) +
                   0.05 * sin(clock * 13.7 + world.z * 0.9);
-  work.torchlight = torchTint * baked.y * flicker;
+  // In the open, torches show once it's dark.
+  work.torchlight = torchTint * baked.y * flicker *
+                    mix(1.0, 1.3 * lamplight, work.outdoors);
 
   bool wall = Is(0.0);
   bool flags = Is(1.0);
@@ -143,7 +145,7 @@ Stonework Lay(vec3 facing, vec3 world, vec3 eye, vec3 sun) {
     } else if (work.outdoors > 0.5) {
       // Rain's dark runs, lichen, and moss from the ground up.
       float run = smoothstep(0.5, 0.85, streak.g) * (0.4 + 0.6 * broad.r);
-      work.color *= 1.0 - 0.34 * run;
+      work.color *= 1.0 - 0.24 * run;
       float pale = smoothstep(0.72, 0.8, grain.b) * smoothstep(0.45, 0.7, broad.g);
       work.color = mix(work.color, vec3(0.62, 0.61, 0.52), 0.35 * pale);
       float low = 1.0 - smoothstep(0.0, 3.6, world.y - courts);
@@ -275,7 +277,9 @@ Stonework Lay(vec3 facing, vec3 world, vec3 eye, vec3 sun) {
   if (Is(12.0)) {
     // Its uv goes up from 0 at the wick to 1 at the tip.
     work.color = vec3(0.0);
-    work.glow = color.rgb * mix(2.6, 1.1, uv.y) * (0.85 + 0.3 * sin(clock * 11.0 + world.x * 3.0 + world.z));
+    float heart = (1.0 - smoothstep(0.0, 0.42, abs(uv.x))) * (1.0 - smoothstep(0.25, 0.8, uv.y));
+    work.glow = mix(color.rgb * vec3(1.0, 0.62, 0.4), vec3(1.0, 0.86, 0.52), heart) *
+                mix(1.5, 2.3, heart) * (0.9 + 0.15 * sin(clock * 11.0 + world.x * 3.0 + world.z));
     return work;
   }
   if (Is(13.0)) {

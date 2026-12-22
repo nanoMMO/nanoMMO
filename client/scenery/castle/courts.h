@@ -1,0 +1,45 @@
+#ifndef NANOMMO_CLIENT_SCENERY_CASTLE_COURTS_H_
+#define NANOMMO_CLIENT_SCENERY_CASTLE_COURTS_H_
+
+#include <vector>
+
+#include <raylib.h>
+
+#include "client/scenery/castle/parts.h"
+#include "common/content/castle.pb.h"
+
+namespace nanommo {
+
+/// The ground between a castle's walls, which its own mesh covers in place of
+/// the land's.
+class Courts {
+ public:
+  explicit Courts(const castle::Castle& castle);
+
+  /// Whole cells of the terrain, in meters.
+  const Rectangle& ground() const { return ground_; }
+  float height() const { return height_; }
+
+  bool Grass(float x, float z) const;
+  /// Under a wing or a tower, at least so far in from its walls.
+  bool Built(float x, float z, float in) const;
+
+ private:
+  Rectangle ground_{};
+  float height_ = 0.0f;
+  Rectangle walls_{};
+  /// From outside to the gate.
+  Rectangle way_in_{};
+  std::vector<Rectangle> wings_;
+  std::vector<Rectangle> lawns_;
+  /// By x, z and radius.
+  std::vector<Vector3> towers_;
+  std::vector<Vector3> fountains_;
+};
+
+void AddCourts(Works& works, const Quarry& quarry, const Courts& courts,
+               Color grass);
+
+}  // namespace nanommo
+
+#endif  // NANOMMO_CLIENT_SCENERY_CASTLE_COURTS_H_
