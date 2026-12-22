@@ -86,8 +86,10 @@ off, a dark pane stands in each doorway in their place.
   the land loads (`Bake` in `client/scenery/castle/rooms.cc`). A torch then costs a pixel two numbers,
   where a point light costs a loop. A stair tower that bulges into a room gets the light of that room on
   the part inside it (`BakeWithin`).
-- Figures indoors get less of the sky and the sun, and the point lights of the torches nearest to the
-  player (`Castle::Lights`).
+- Figures indoors, with their blades and cloaks, get less of the sky and the sun, and warmth from the
+  torches round the player (`Castle::Torchlit`, `Indoors` in `client/render/renderer.cc`). The point
+  lights of the torches nearest to the player shine on them on top of that. Clouds cast their shadows
+  outdoors alone, since finding them is a good part of what a figure costs up close.
 
 `castle.frag` is `world.frag` with `MASONRY` defined, which puts `masonry.glsl` in front of its lighting.
 A corner's alpha says what it's made of, and the shader lays courses of blocks, flagstones, slates or
