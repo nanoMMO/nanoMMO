@@ -372,19 +372,31 @@ void main() {
     lit += sunlight * gleam * shade * 0.3 * rimmed;
   }
   float kind = rimmed > 0.5 ? kFigure : leaves ? kLeaves : bark ? kBark : kLand;
+  if (style != kOwn) {
+    // What a style takes of the light is worked out apart from the game's
+    // own, since a term that the two shared would be rounded another way.
+    float dimmed = max(1.0 - 1.125 * still.x * lamplight, 0.25);
+    float flatness = smoothstep(0.5, 0.92, facing.y);
+    float roofed = spot.r * (1.0 - smoothstep(1.0, 4.4, world.y - spot.b));
+    float foot = exp(-2.1 * max(world.y - spot.b, 0.0)) * (1.0 - flatness);
+    float shut = 1.0 - (1.0 - still.y) *
+                           (1.0 - mix(0.15, 0.25, flatness) * roofed) *
+                           (1.0 - 0.3 * foot);
 #ifdef MASONRY
-  // A style takes the castle's stones as masonry.glsl lays and lights them.
-  lit = Styled(lit, work.color, lamped + work.torchlight,
-               aglow + work.glow * mix(fill + sunlight, vec3(1.0), work.own),
-               world, local, facing,
-               shade * moon * Indoors(work, world, lightSpace, shadowStrength),
-               0.0, 1.0 - work.sky, kind);
+    lit = Styled(lit, work.color, lamped + work.torchlight,
+                 aglow + work.glow * mix(fill + sunlight, vec3(1.0), work.own),
+                 world, local, facing,
+                 min(min(shade, dimmed),
+                     Indoors(work, world, lightSpace, shadowStrength)),
+                 0.0, 1.0 - work.sky, kind);
+#else
+    lit = Styled(lit, colDiffuse.rgb * massed.rgb, lamped, aglow, world, local,
+                 facing, min(shade, dimmed), massed.a, shut, kind);
+#endif
+  }
+#ifdef MASONRY
   lit += sunlight * shade * work.gloss *
          pow(max(dot(reflect(-toward, facing), view), 0.0), 40.0);
-#else
-  lit = Styled(lit, colDiffuse.rgb * massed.rgb, lamped, aglow, world, local,
-               facing, shade * moon, massed.a, 1.0 - (1.0 - still.y) * open,
-               kind);
 #endif
   if (wetness > 0.0) {
     float wet = wetness * smoothstep(0.55, 0.9, facing.y);
@@ -423,7 +435,7 @@ void main() {
   float lying = exp(-max(world.y, 0.0) * 1.1 / hazeHeight) *
                 (1.0 + 1.5 * spot.a * exp(-over / 1.5));
   float hazy = min(haze * lying, 0.9) * (1.0 - exp(-depth * 0.035));
-  fog = StyledFog(1.0 - (1.0 - fog) * (1.0 - hazy), world.y, depth);
+  fog = 1.0 - (1.0 - fog) * (1.0 - hazy);
   float sunward = pow(max(dot(-view, toward), 0.0), 8.0);
   // Thick mist hides the lamps' light in it as well.
   vec3 misted =
@@ -433,6 +445,10 @@ void main() {
   own = work.color;
 #endif
   vec3 shown = Wired(mix(lit, misted, fog), own, corner, Behind(world.xz), fog);
+  if (style != kOwn) {
+    fog = StyledFog(fog, world.y, depth);
+    shown = Wired(mix(lit, misted, fog), own, corner, Behind(world.xz), fog);
+  }
 #ifdef MASONRY
   pixel = vec4(shown, 1.0);
   return;
