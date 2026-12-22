@@ -132,10 +132,10 @@ void GuiRenderer::Draw(ImDrawData& data) {
   }
 
   Upload(data);
+  rlDisableBackfaceCulling();
+  rlEnableScissorTest();
   const auto start = [] {
     const int* locations = rlGetShaderLocsDefault();
-    rlDisableBackfaceCulling();
-    rlEnableScissorTest();
     rlEnableShader(rlGetShaderIdDefault());
     rlSetUniformMatrix(
         locations[RL_SHADER_LOC_MATRIX_MVP],
