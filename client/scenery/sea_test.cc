@@ -1,5 +1,6 @@
 #include "client/scenery/sea.h"
 
+#include <algorithm>
 #include <memory>
 #include <vector>
 
@@ -60,4 +61,38 @@ TEST(Sea, MovesWithTheTime) {
 
   EXPECT_TRUE(Match(now, Picture(sea, 10.0f)));
   EXPECT_FALSE(Match(now, Picture(sea, 10.5f)));
+}
+
+TEST(Sea, ShowsWhatStandsOverItUpsideDown) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  const nanommo::Sea sea(nanommo::Terrain(), nanommo::LookOf(0));
+  const Vector3 eye = {0.0f, 4.0f, 0.0f};
+
+  EXPECT_TRUE(sea.Shows({{-0.5f, 0.0f, 19.5f}, {0.5f, 2.0f, 20.5f}}, eye));
+  EXPECT_FALSE(sea.Shows({{-0.5f, 0.0f, 2.5f}, {0.5f, 2.0f, 3.5f}}, eye));
+  EXPECT_FALSE(sea.Shows({{-0.5f, -3.0f, 19.5f}, {0.5f, -1.0f, 20.5f}}, eye));
+}
+
+TEST(Waters, AreTheOpenSeaAndTheLandsOwn) {
+  EXPECT_EQ(nanommo::Waters(nanommo::Terrain()).size(), 4u);
+
+  const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  const nanommo::Terrain meadows(1, nanommo::ShapeOf(world, 0));
+  const std::vector<BoundingBox> waters = nanommo::Waters(meadows);
+  const auto wet = [&waters](float x, float z) {
+    return std::ranges::any_of(waters, [x, z](const BoundingBox& water) {
+      return x >= water.min.x && x <= water.max.x && z >= water.min.z &&
+             z <= water.max.z;
+    });
+  };
+  for (float z = -250.0f; z <= 250.0f; z += 5.0f) {
+    for (float x = -250.0f; x <= 250.0f; x += 5.0f) {
+      if (meadows.Height(x, z) < nanommo::Terrain::kSeaLevel) {
+        EXPECT_TRUE(wet(x, z)) << x << ", " << z;
+      }
+    }
+  }
 }

@@ -293,6 +293,7 @@ void Menu::BuildSettings(Settings& settings, bool* reset_hotbar) {
       ImGui::Checkbox(TrLabel("Shadows"), &settings.graphics.shadows);
       ImGui::Checkbox(TrLabel("Light shafts"), &settings.graphics.light_shafts);
       ImGui::Checkbox(TrLabel("Soft light"), &settings.graphics.soft_light);
+      ImGui::Checkbox(TrLabel("Reflections"), &settings.graphics.reflections);
       ImGui::Checkbox(TrLabel("Anti-aliasing"), &settings.graphics.antialias);
       SliderPercent(TrLabel("Heavy blows"), settings.graphics.heavy_blows);
       ImGui::SeparatorText(

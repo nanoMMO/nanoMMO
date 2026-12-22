@@ -11,6 +11,7 @@
 
 #include "client/render/glsl.h"
 #include "client/render/triangles.h"
+#include "client/scenery/chunks.h"
 
 namespace nanommo {
 
@@ -18,6 +19,11 @@ namespace {
 
 // In meters to each side of the camera, a little past the fog.
 constexpr float kReach = 160.0f;
+
+// Past the units raylib binds a material's maps to, and the shadow map's.
+constexpr int kReflectionSlot = 13;
+// In meters, how far the waves can move a reflection over the water.
+constexpr float kStray = 2.0f;
 
 void Set(Shader shader, const char* name, const void* value, int type) {
   SetShaderValue(shader, GetShaderLocation(shader, name), value, type);
@@ -70,8 +76,50 @@ std::optional<Bubble> BubbleIn(int across, int along, float share,
   return bubble;
 }
 
+std::vector<BoundingBox> Waters(const Terrain& terrain) {
+  std::vector<BoundingBox> waters;
+  const float half = terrain.half_size();
+  const auto add = [&waters](float left, float top, float right, float bottom) {
+    waters.push_back({.min = {left, Terrain::kSeaLevel, top},
+                      .max = {right, Terrain::kSeaLevel, bottom}});
+  };
+  for (int top = 0; top < terrain.cells(); top += kChunkCells) {
+    for (int left = 0; left < terrain.cells(); left += kChunkCells) {
+      const int right = std::min(left + kChunkCells, terrain.cells());
+      const int bottom = std::min(top + kChunkCells, terrain.cells());
+      int west = right;
+      int east = left;
+      int north = bottom;
+      int south = top;
+      for (int j = top; j <= bottom; ++j) {
+        for (int i = left; i <= right; ++i) {
+          if (terrain.Corner(i, j) < Terrain::kSeaLevel) {
+            west = std::min(west, std::max(i - 1, left));
+            east = std::max(east, std::min(i + 1, right));
+            north = std::min(north, std::max(j - 1, top));
+            south = std::max(south, std::min(j + 1, bottom));
+          }
+        }
+      }
+      if (west < east && north < south) {
+        add(west * Terrain::kCell - half, north * Terrain::kCell - half,
+            east * Terrain::kCell - half, south * Terrain::kCell - half);
+      }
+    }
+  }
+  const float out = half + kReach;
+  add(-out, -out, out, -half);
+  add(-out, half, out, out);
+  add(-out, -half, -half, half);
+  add(half, -half, out, half);
+  return waters;
+}
+
 Sea::Sea(const Terrain& terrain, const Look& look)
-    : shader_(LoadGlslFiles("sea.vert", "sea.frag")), haze_(look.sea.haze) {
+    : shader_(LoadGlslFiles("sea.vert", "sea.frag")),
+      haze_(look.sea.haze),
+      mirrors_(look.sea.glint > 0.0f && look.sea.plate <= 0.0f),
+      waters_(Waters(terrain)) {
   // On the ground's cells, which gives each pixel the right depth of water.
   const int cells = static_cast<int>(2.0f * kReach / Terrain::kCell);
   const auto corner = [](int i, int j) {
@@ -137,7 +185,7 @@ Sea::~Sea() {
 
 void Sea::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
                float seconds, unsigned int heat,
-               std::span<const Ripple> ripples) const {
+               std::span<const Ripple> ripples, unsigned int reflection) const {
   Set(shader_, "sun", atmosphere.sun.data(), SHADER_UNIFORM_VEC3);
   Set(shader_, "sunlight", atmosphere.sunlight.data(), SHADER_UNIFORM_VEC3);
   Set(shader_, "ambient", atmosphere.ambient.data(), SHADER_UNIFORM_VEC3);
@@ -158,6 +206,11 @@ void Sea::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
     SetShaderValueV(shader_, GetShaderLocation(shader_, "ripples"),
                     rings.data(), SHADER_UNIFORM_VEC4, count);
   }
+  // Another unit's texture could be of a kind the GPU refuses here.
+  const int slot = reflection != 0 ? kReflectionSlot : 0;
+  const float reflecting = reflection != 0 ? 1.0f : 0.0f;
+  Set(shader_, "reflection", &slot, SHADER_UNIFORM_INT);
+  Set(shader_, "reflecting", &reflecting, SHADER_UNIFORM_FLOAT);
   // A whole cell at a time, which keeps its corners over the ground's.
   const float x =
       std::round(camera.position.x / Terrain::kCell) * Terrain::kCell;
@@ -177,7 +230,53 @@ void Sea::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
     rlEnableDepthMask();
     rlEnableFramebuffer(frame);
   }
+  if (reflection != 0) {
+    rlActiveTextureSlot(kReflectionSlot);
+    rlEnableTexture(reflection);
+    rlActiveTextureSlot(0);
+  }
   DrawMesh(model_.meshes[0], model_.materials[0], place);
+  if (reflection != 0) {
+    // WebGL refuses to draw into a texture that's still bound.
+    rlActiveTextureSlot(kReflectionSlot);
+    rlDisableTexture();
+    rlActiveTextureSlot(0);
+  }
+}
+
+bool Sea::InView(Vector3 eye, const Matrix& view_projection,
+                 float farthest) const {
+  return std::ranges::any_of(waters_, [&](const BoundingBox& water) {
+    return InSight(water, eye, view_projection, farthest);
+  });
+}
+
+bool Sea::Shows(const BoundingBox& box, Vector3 eye) const {
+  const float up = eye.y - Terrain::kSeaLevel;
+  if (up <= 0.0f || box.max.y <= Terrain::kSeaLevel) {
+    return false;
+  }
+  // The way to a point's reflection meets the water at this share of it.
+  const auto share = [up](float y) {
+    return up / (up + std::max(y - Terrain::kSeaLevel, 0.0f));
+  };
+  Vector2 from = {eye.x + share(box.min.y) * (box.min.x - eye.x),
+                  eye.z + share(box.min.y) * (box.min.z - eye.z)};
+  Vector2 to = from;
+  for (const float y : {box.min.y, box.max.y}) {
+    for (const float x : {box.min.x, box.max.x}) {
+      for (const float z : {box.min.z, box.max.z}) {
+        const Vector2 at = {eye.x + share(y) * (x - eye.x),
+                            eye.z + share(y) * (z - eye.z)};
+        from = Vector2Min(from, at);
+        to = Vector2Max(to, at);
+      }
+    }
+  }
+  return std::ranges::any_of(waters_, [&](const BoundingBox& water) {
+    return from.x <= water.max.x + kStray && to.x >= water.min.x - kStray &&
+           from.y <= water.max.z + kStray && to.y >= water.min.z - kStray;
+  });
 }
 
 }  // namespace nanommo

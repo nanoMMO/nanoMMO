@@ -1543,6 +1543,10 @@ msgid "Soft light"
 msgstr ""
 
 #: client/ui/menu.cc
+msgid "Reflections"
+msgstr ""
+
+#: client/ui/menu.cc
 msgid "Anti-aliasing"
 msgstr ""
 

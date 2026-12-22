@@ -3,6 +3,7 @@
 
 #include <optional>
 #include <span>
+#include <vector>
 
 #include <raylib.h>
 
@@ -29,6 +30,9 @@ inline constexpr float kBubbleSpacing = 4.0f;
 std::optional<Bubble> BubbleIn(int across, int along, float share,
                                float seconds);
 
+/// Where the land's ground is under the sea, and the open sea round it.
+std::vector<BoundingBox> Waters(const Terrain& terrain);
+
 /// The sea around a land, in the land's look.
 class Sea {
  public:
@@ -38,15 +42,27 @@ class Sea {
   Sea(const Sea&) = delete;
   Sea& operator=(const Sea&) = delete;
 
-  /// Also draws into the heat framebuffer, unless that's 0.
+  /// Also draws into the heat framebuffer, unless that's 0. The reflection is
+  /// a texture of what the camera sees in still water, or 0 for the sky alone.
   void Draw(const Camera3D& camera, const Atmosphere& atmosphere, float seconds,
-            unsigned int heat = 0, std::span<const Ripple> ripples = {}) const;
+            unsigned int heat = 0, std::span<const Ripple> ripples = {},
+            unsigned int reflection = 0) const;
+
+  /// Lava and ooze have a crust in place of a mirror.
+  bool mirrors() const { return mirrors_; }
+
+  bool InView(Vector3 eye, const Matrix& view_projection, float farthest) const;
+
+  /// Whether there's water where the eye would see the box upside down.
+  bool Shows(const BoundingBox& box, Vector3 eye) const;
 
   int triangles() const { return model_.meshes[0].triangleCount; }
 
  private:
   Shader shader_;
   float haze_ = 0.0f;
+  bool mirrors_ = false;
+  std::vector<BoundingBox> waters_;
   Model model_;
   Texture2D ground_{};
 };

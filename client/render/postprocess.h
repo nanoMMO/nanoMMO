@@ -10,6 +10,9 @@
 
 namespace nanommo {
 
+/// raylib's LoadRenderTexture with half floats, which go past white.
+RenderTexture2D LoadFrame(int width, int height);
+
 /// Takes the drawn world to the screen through the bloom, the shafts and FXAA.
 class PostProcess {
  public:

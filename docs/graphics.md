@@ -858,6 +858,19 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   and, smoothly, as the sun goes down from about 15° to about 3° above the horizon, and they
   multiply with the clouds' shadows. A figure keeps a lighter dark patch at its feet, which is as
   dark as before when shadows are off.
+- Water mirrors what stands round it. After the shadow map, `Renderer::DrawReflections` draws the
+  world from the camera turned upside down under the water (`Mirrored`,
+  `client/render/reflections.h`), into a half-float picture half as wide and high as the frame, which
+  comes out turned left to right and so keeps the fronts of its triangles. The world's shader leaves
+  out what's more than 12 cm under the still water. The picture holds the sky, the hills with their
+  trees and buildings, a fall, and within 40 m the cubes, the campfires, the figures, their pets and
+  mounts, while the rain and the glow of skills stay out. `Sea::Shows` skips what would be mirrored
+  where the ground is dry, and the pass is skipped where the camera has no water in its view, or the
+  land has lava or ooze, whose crust hides a mirror. Clouds cast their shadows in the world alone,
+  since they would double the cost of the pass, and the fog in the picture starts and ends at 0.7 of
+  its distance. `sea.frag` reads the picture where the smooth slope of its waves, a fifth as steep,
+  turns the way to a point 10 m off, with less of a bend within a tenth of the picture's edges, and
+  mixes it in where the sky's colors go without it, a little more strongly.
 - The combine pass grades the frame in the colours of its land. Each biome in the
   [world file](world.md#biomes) gives a `grade` by day and a `night_grade`, whose `lift` raises the
   shadows towards a colour, `gamma` bends the middle tones and `gain` scales the whole, as
@@ -879,6 +892,7 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
 | Shadows | on |
 | Light shafts | on, and off on phones and in the browser |
 | Soft light (the haze and the point lights) | on, and off on phones and in the browser |
+| Reflections (the land and the figures in the water) | on, and off on phones and in the browser |
 | Heavy blows (the dark edges and split colours of a heavy blow) | 100% |
 
 The client keeps them with the sound settings in `settings.txtpb` (see [Music](#music)).

@@ -22,6 +22,7 @@
 #include "client/figures/telegraphs.h"
 #include "client/render/camera.h"
 #include "client/render/cube.h"
+#include "client/render/reflections.h"
 #include "client/render/shadows.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/campfires.h"
@@ -92,6 +93,8 @@ class Renderer {
   void set_shadows(bool on) { shadows_ = on; }
   /// The haze in hollows and the light of fires, which cost more than the rest.
   void set_soft_light(bool on) { soft_light_ = on; }
+  /// Off, the water has the sky's colors in place of what stands round it.
+  void set_reflections(bool on) { reflections_on_ = on; }
 
   /// The land is a place in Lands().
   void set_terrain(const Terrain& terrain, int land);
@@ -111,6 +114,7 @@ class Renderer {
     int draws = 0;
     int triangles = 0;
     int shadow_draws = 0;
+    int reflected_draws = 0;
   };
   const Work& work() const { return work_; }
 
@@ -165,7 +169,8 @@ class Renderer {
   void DrawCube(const Cube& cube) const;
   void DrawFigure(const Figure& figure) const;
   void DrawPosed(const Figure& figure) const;
-  void DrawPets() const;
+  /// And what's ridden, all of them or those where shown says.
+  void DrawPets(const std::function<bool(Vector3)>& shown = nullptr) const;
   void Ride(Figure& rider);
   void Scatter(const Figure& figure);
   std::unique_ptr<Characters> LooksOf(const Content& content,
@@ -174,6 +179,9 @@ class Renderer {
   /// From 0, with the sun down or shadows off, to 1.
   float ShadowStrength(const Atmosphere& atmosphere) const;
   void DrawShadowMap(const Atmosphere& atmosphere) const;
+  /// False without water in sight that mirrors it.
+  bool DrawReflections(const Camera3D& camera,
+                       const Atmosphere& atmosphere) const;
 
   Atmosphere atmosphere_ = LookOf(0).atmosphere;
   int land_ = 0;
@@ -208,6 +216,7 @@ class Renderer {
   Shader character_shader_;
   bool shadows_ = true;
   bool soft_light_ = true;
+  bool reflections_on_ = true;
   Model cube_;
   Model disc_;
   Model spire_;
@@ -241,6 +250,7 @@ class Renderer {
   std::unique_ptr<Weather> weather_;
   /// Drawn into during Draw, which is const.
   std::unique_ptr<ShadowMap> shadow_map_;
+  std::unique_ptr<Reflections> reflections_;
   world::World world_;
   campus::TowerLook tower_look_;
 };

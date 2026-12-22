@@ -22,6 +22,7 @@ message Graphics {
   optional bool light_shafts = 7;
   optional bool soft_light = 8;
   optional float heavy_blows = 9;
+  optional bool reflections = 10;
 }
 
 // Whose names show all the time, as well as when they're pointed at or picked.

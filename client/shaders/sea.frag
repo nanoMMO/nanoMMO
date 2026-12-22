@@ -37,8 +37,18 @@ uniform vec4 ripples[96];
 uniform int rippleCount;
 // Above 0, it draws the heat's bend into the heat frame in place of the color.
 uniform float heatPass;
+// What the camera would see in still water, turned left to right.
+uniform mediump sampler2D reflection;
+uniform float reflecting;
+uniform float height;
+uniform mat4 matView;
+uniform mat4 matProjection;
 out vec4 pixel;
 
+// The share of the waves' slope that bends a reflection, and in meters, how far
+// off what it shows is taken to be.
+const float kBend = 0.2;
+const float kAway = 10.0;
 // In meters of water, how far light goes before the deep color takes over.
 const float kClearness = 0.7;
 // In meters along the ground, the foam's average width.
@@ -63,6 +73,38 @@ float Swell(vec2 at) {
     wave += sin(dot(way, at) * k + seconds * pace * sqrt(9.8 * k)) / 3.0;
   }
   return 0.5 + 0.5 * wave;
+}
+
+// Of the same waves, with small ones over them that the faces are too large for.
+vec2 Slope(vec2 at) {
+  vec2 slope = vec2(0.0);
+  for (int i = 0; i < 3; ++i) {
+    vec2 way = normalize(kWays[i]);
+    float k = 6.2831853 / (wavelength * kLengths[i]);
+    slope += way * k * cos(dot(way, at) * k + seconds * pace * sqrt(9.8 * k));
+  }
+  slope *= height / 3.0;
+  float t = seconds * pace;
+  slope += 0.05 * vec2(sin(at.x * 2.3 + at.y * 1.1 + t * 1.9),
+                       cos(at.y * 3.1 - at.x * 0.8 + t * 2.3));
+  return slope;
+}
+
+// What stands round the water, where the waves turn the way to it.
+vec3 Mirrored(vec3 eyeward) {
+  vec2 slope = kBend * Slope(world.xz) * (1.0 - smoothstep(30.0, 90.0, depth));
+  vec3 bounced = reflect(-eyeward, normalize(vec3(-slope.x, 1.0, -slope.y)));
+  // The picture has it as far under the water as it is over it.
+  vec3 under = vec3(bounced.x, -max(bounced.y, 0.01), bounced.z);
+  vec3 from = (matView * vec4(world, 1.0)).xyz;
+  vec3 to = from + mat3(matView) * under * kAway;
+  vec2 wide = 0.5 * vec2(matProjection[0][0], matProjection[1][1]);
+  vec2 still = 0.5 + wide * from.xy / -from.z;
+  vec2 bent = wide * to.xy / max(-to.z, 0.1) + 0.5 - still;
+  // Less by the picture's edges, past which it has nothing.
+  bent *= smoothstep(0.0, 0.1, min(still, 1.0 - still));
+  vec2 at = still + bent;
+  return texture(reflection, vec2(1.0 - at.x, at.y)).rgb;
 }
 
 // The weather's hash, as BubbleIn in sea.cc has it.
@@ -154,8 +196,15 @@ void main() {
   vec3 bounced = reflect(-eyeward, surface);
   vec3 reflected =
       mix(fogColor, zenith, smoothstep(0.0, 0.6, max(bounced.y, 0.0)));
+  if (reflecting > 0.0) {
+    reflected = Mirrored(eyeward);
+  }
   float facing = clamp(dot(eyeward, surface), 0.0, 1.0);
   float mirror = glint * mix(0.06, 0.6, pow(1.0 - facing, 4.0));
+  if (reflecting > 0.0) {
+    // Stronger than the sky alone, for shapes to show from above too.
+    mirror = glint * mix(0.12, 0.8, pow(1.0 - facing, 3.0));
+  }
   added = added * (1.0 - mirror) + reflected * mirror;
   hidden = 1.0 - (1.0 - hidden) * (1.0 - mirror);
 

@@ -5,6 +5,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstddef>
+#include <functional>
 #include <limits>
 #include <map>
 #include <memory>
@@ -17,6 +18,7 @@
 
 #include "client/render/glsl.h"
 #include "client/render/picking.h"
+#include "client/render/reflections.h"
 #include "client/render/scene.h"
 #include "client/scenery/buildings.h"
 #include "client/scenery/sky.h"
@@ -57,6 +59,11 @@ constexpr float kShadowsFrom = 0.05f;
 constexpr float kShadowsFull = 0.26f;
 // In meters, with what a figure holds.
 constexpr float kFigureReach = 3.0f;
+constexpr float kFallReach = 12.0f;
+// In meters, past which the water shows the land and the sky alone.
+constexpr float kMirrored = 40.0f;
+// How much sooner the fog hides the land in the water.
+constexpr float kMistier = 0.7f;
 
 // In meters over the ground, above which it's a floor.
 constexpr float kOnTheGround = 0.01f;
@@ -295,6 +302,7 @@ Renderer::Renderer(const Content& content)
       sky_dome_(std::make_unique<Sky>()),
       weather_(std::make_unique<Weather>()),
       shadow_map_(std::make_unique<ShadowMap>()),
+      reflections_(std::make_unique<Reflections>()),
       world_(content.world),
       tower_look_(content.campus.tower_look()) {
   UseShaders();
@@ -779,6 +787,93 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
   map.End();
 }
 
+bool Renderer::DrawReflections(const Camera3D& camera,
+                               const Atmosphere& atmosphere) const {
+  if (!reflections_on_ || !terrain_ || !sea_ || !sea_->mirrors() ||
+      camera.position.y <= Terrain::kSeaLevel) {
+    return false;
+  }
+  Atmosphere mistier = atmosphere;
+  mistier.fog_near *= kMistier;
+  mistier.fog_far *= kMistier;
+  const Camera3D under = Mirrored(camera, Terrain::kSeaLevel);
+  BeginMode3D(under);
+  const Matrix view_projection =
+      MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection());
+  // The water's own height is the same to both cameras.
+  if (!sea_->InView(under.position, view_projection, atmosphere.fog_far) ||
+      !reflections_->Begin()) {
+    EndMode3D();
+    return false;
+  }
+  const auto mirror = [this](const Vector3& eye, const Atmosphere& air,
+                             float mirrored) {
+    for (const Shader& shader : {cube_shader_, character_shader_}) {
+      SetFog(shader, air);
+      SetShaderValue(shader, GetShaderLocation(shader, "eye"), &eye,
+                     SHADER_UNIFORM_VEC3);
+      SetShaderValue(shader, GetShaderLocation(shader, "mirrored"), &mirrored,
+                     SHADER_UNIFORM_FLOAT);
+    }
+  };
+  const auto shown = [&](const BoundingBox& box, float farthest) {
+    return InSight(box, under.position, view_projection, farthest) &&
+           sea_->Shows(box, camera.position);
+  };
+  const auto close = [&](Vector3 at, float reach) {
+    const Vector3 room{reach, reach, reach};
+    return shown({Vector3Subtract(at, room), Vector3Add(at, room)}, kMirrored);
+  };
+  mirror(under.position, mistier, 1.0f);
+  Clear();
+  sky_dome_->Draw(under, atmosphere, clock_);
+  for (const Chunk& chunk : chunks_) {
+    if (shown(chunk.box, mistier.fog_far)) {
+      DrawMesh(chunk.model.meshes[0], chunk.model.materials[0],
+               MatrixIdentity());
+      ++work_.reflected_draws;
+    }
+  }
+  for (const std::vector<Cube>* cubes : {&cubes_, &ground_, &stones_}) {
+    for (const Cube& cube : *cubes) {
+      if (close(cube.position, Vector3Length(cube.size))) {
+        DrawCube(cube);
+        ++work_.reflected_draws;
+      }
+    }
+  }
+  for (const std::vector<Figure>* figures : {&figures_, &leaving_}) {
+    for (const Figure& figure : *figures) {
+      if (close(figure.position, kFigureReach)) {
+        DrawFigure(figure);
+        ++work_.reflected_draws;
+      }
+    }
+  }
+  DrawPets([&](Vector3 at) { return close(at, kFigureReach); });
+  fx_->DrawSolid(*terrain_);
+  if (movers_ && movers_->triangles() > 0) {
+    movers_->Draw();
+    ++work_.reflected_draws;
+  }
+  if (falls_ && std::ranges::any_of(falls_->plunges(), [&](const Plunge& in) {
+        return close(in.at, kFallReach);
+      })) {
+    falls_->Draw(under, mistier, clock_);
+    ++work_.reflected_draws;
+  }
+  if (std::ranges::any_of(campfires_, [&](const Vector3& fire) {
+        return close(fire, kFigureReach);
+      })) {
+    DrawCampfires(campfires_, *terrain_, under, mistier, shown_,
+                  weather_->wetness(), clock_);
+  }
+  reflections_->End();
+  EndMode3D();
+  mirror(camera_.position, atmosphere, 0.0f);
+  return true;
+}
+
 void Renderer::Draw() const {
   work_ = {};
   const Atmosphere atmosphere = Lifted(atmosphere_, clear_);
@@ -864,6 +959,7 @@ void Renderer::Draw() const {
     sky_dome_->Shade(cube_shader_, camera, atmosphere, clock_);
     sky_dome_->Shade(character_shader_, camera, atmosphere, clock_);
   }
+  const bool reflected = DrawReflections(camera, atmosphere);
   BeginMode3D(camera);
   if (terrain_) {
     sky_dome_->Draw(camera, atmosphere, clock_);
@@ -950,7 +1046,8 @@ void Renderer::Draw() const {
     rlEnableDepthMask();
   }
   if (sea_) {
-    sea_->Draw(camera_, atmosphere, clock_, heat_, wake_.ripples());
+    sea_->Draw(camera_, atmosphere, clock_, heat_, wake_.ripples(),
+               reflected ? reflections_->texture() : 0);
     ++work_.draws;
     work_.triangles += sea_->triangles();
   }
@@ -1194,14 +1291,20 @@ void Renderer::DrawPosed(const Figure& figure) const {
               {1.0f, 1.0f, 1.0f}, color);
 }
 
-void Renderer::DrawPets() const {
+void Renderer::DrawPets(const std::function<bool(Vector3)>& shown) const {
   for (const auto& [owner, pet] : pets_) {
+    if (shown && !shown(pet.figure.position)) {
+      continue;
+    }
     const auto looks = pet_looks_.find(pet.item);
     if (looks != pet_looks_.end() && looks->second->size() > 0) {
       looks->second->Draw(pet.figure, WHITE);
     }
   }
   for (const auto& [item, horse] : mounts_) {
+    if (shown && !shown(horse.position)) {
+      continue;
+    }
     mount_looks_.at(item)->Draw(horse, WHITE);
   }
 }

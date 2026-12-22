@@ -1563,6 +1563,10 @@ msgid "Soft light"
 msgstr "Lumină blândă"
 
 #: client/ui/menu.cc
+msgid "Reflections"
+msgstr "Reflexii"
+
+#: client/ui/menu.cc
 msgid "Anti-aliasing"
 msgstr "Margini netede"
 

@@ -15,26 +15,6 @@ namespace {
 
 constexpr float kShafts = 3.0f;
 
-// raylib's LoadRenderTexture with half floats, which go past white.
-RenderTexture2D LoadFrame(int width, int height) {
-  constexpr int kFormat = PIXELFORMAT_UNCOMPRESSED_R16G16B16A16;
-  RenderTexture2D frame{};
-  frame.id = rlLoadFramebuffer();
-  frame.texture = {.id = rlLoadTexture(nullptr, width, height, kFormat, 1),
-                   .width = width,
-                   .height = height,
-                   .mipmaps = 1,
-                   .format = kFormat};
-  frame.depth = {.id = rlLoadTextureDepth(width, height, true),
-                 .width = width,
-                 .height = height};
-  rlFramebufferAttach(frame.id, frame.texture.id, RL_ATTACHMENT_COLOR_CHANNEL0,
-                      RL_ATTACHMENT_TEXTURE2D, 0);
-  rlFramebufferAttach(frame.id, frame.depth.id, RL_ATTACHMENT_DEPTH,
-                      RL_ATTACHMENT_RENDERBUFFER, 0);
-  return frame;
-}
-
 // Shares the frame's depth, which hides heat behind what's in front of it.
 RenderTexture2D LoadHeat(const RenderTexture2D& frame) {
   const int width = frame.texture.width;
@@ -80,6 +60,25 @@ void DrawInto(const RenderTexture2D& target, const Texture2D& texture) {
 }
 
 }  // namespace
+
+RenderTexture2D LoadFrame(int width, int height) {
+  constexpr int kFormat = PIXELFORMAT_UNCOMPRESSED_R16G16B16A16;
+  RenderTexture2D frame{};
+  frame.id = rlLoadFramebuffer();
+  frame.texture = {.id = rlLoadTexture(nullptr, width, height, kFormat, 1),
+                   .width = width,
+                   .height = height,
+                   .mipmaps = 1,
+                   .format = kFormat};
+  frame.depth = {.id = rlLoadTextureDepth(width, height, true),
+                 .width = width,
+                 .height = height};
+  rlFramebufferAttach(frame.id, frame.texture.id, RL_ATTACHMENT_COLOR_CHANNEL0,
+                      RL_ATTACHMENT_TEXTURE2D, 0);
+  rlFramebufferAttach(frame.id, frame.depth.id, RL_ATTACHMENT_DEPTH,
+                      RL_ATTACHMENT_RENDERBUFFER, 0);
+  return frame;
+}
 
 PostProcess::PostProcess()
     : bright_(LoadGlslFiles(nullptr, "bright.frag")),

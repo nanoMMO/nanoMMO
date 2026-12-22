@@ -18,9 +18,11 @@ struct GraphicsSettings {
 #if defined(__ANDROID__) || defined(__EMSCRIPTEN__)
   bool light_shafts = false;
   bool soft_light = false;
+  bool reflections = false;
 #else
   bool light_shafts = true;
   bool soft_light = true;
+  bool reflections = true;
 #endif
 
   /// From 0 to 1, the darkening and color split of a heavy blow.

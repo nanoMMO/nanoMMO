@@ -26,6 +26,8 @@ uniform float shadowStrength;
 uniform vec3 shadowSun;
 // Drawing into the shadow map, without the color.
 uniform float casting;
+// Drawing what the water mirrors, which is what's over it.
+uniform float mirrored;
 uniform vec3 sun;
 uniform vec3 sunlight;
 uniform vec3 ambient;
@@ -58,6 +60,8 @@ out vec4 pixel;
 
 // In meters, half a shadow's soft edge. A phone's map has wider texels.
 const float kSoftness = 0.08;
+// In meters under the still water, for a wave's trough to have its reflection.
+const float kDip = 0.12;
 #ifdef GL_ES
 const int kReads = 8;
 #else
@@ -180,10 +184,15 @@ vec3 Nearby(vec3 facing) {
 }
 
 float Shadowed(vec3 face, float towards, vec3 across, vec3 along) {
-  return Clouded() * Blocked(face, towards, across, along);
+  // The clouds' shadows would double what a reflection costs.
+  float clouded = mirrored > 0.0 ? 1.0 : Clouded();
+  return clouded * Blocked(face, towards, across, along);
 }
 
 void main() {
+  if (mirrored > 0.0 && world.y < -kDip) {
+    discard;
+  }
   float burning = 0.0;
   if (dissolve > 0.0) {
     float grain = 0.6 * Noise3(world * 6.0) + 0.4 * Noise3(world * 19.0);
