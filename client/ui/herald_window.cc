@@ -14,6 +14,8 @@
 
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
+#include "client/ui/looks/carve.h"
+#include "client/ui/looks/look.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -62,10 +64,19 @@ std::optional<protocol::Input> HeraldWindow::Build(
   BeginPanel(name_.c_str(), &open,
              ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings);
   const Color color = GetColor(theirs->second.color());
-  ImGui::PushFont(GetFonts().title, 22.0f);
-  ImGui::TextColored(
-      ImGui::ColorConvertU32ToFloat4(IM_COL32(color.r, color.g, color.b, 255)),
-      "%s", faction);
+  const ImU32 theirs_in = IM_COL32(color.r, color.g, color.b, 255);
+  ImGui::PushFont(GetFonts().title, looks::Woodcut() ? 28.0f : 22.0f);
+  if (looks::Woodcut()) {
+    const ImVec2 at = ImGui::GetCursorScreenPos();
+    looks::Block(ImGui::GetWindowDrawList(), {at.x, at.y + Ui(4.0f)},
+                 {at.x + Ui(10.0f), at.y + ImGui::GetTextLineHeight()}, 570,
+                 theirs_in);
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + Ui(18.0f));
+    ImGui::TextUnformatted(faction);
+  } else {
+    ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(theirs_in), "%s",
+                       faction);
+  }
   ImGui::PopFont();
   ImGui::Separator();
   std::optional<protocol::Input> asked;

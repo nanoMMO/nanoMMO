@@ -16,6 +16,8 @@ struct PressCut {
   float line = 0.012f;
   float gap = 0.05f;
   float around = 0.0f;
+  /// Left clear round it, for the outline of one that fills its picture.
+  float margin = 0.0f;
 };
 
 /// A picture drawn off the screen, as a woodcut, the same way up. One that

@@ -15,6 +15,7 @@
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/render/picking.h"
+#include "client/ui/boss_bar.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/fight.h"
 #include "client/ui/looks/look.h"
@@ -355,12 +356,8 @@ bool TargetFrame::Draw(const std::vector<Figure>& figures, uint32_t target,
       face.portrait =
           looks::Printed(portrait_.texture(), {.around = 0.045f}, true);
     }
-    if (const auto kind = monsters.kinds.find(picked->kind);
-        picked->monster && picked->phase != 0 && kind != monsters.kinds.end()) {
-      for (int i = 1; i < kind->second.phases_size(); ++i) {
-        face.phases.push_back(
-            static_cast<float>(kind->second.phases(i).health()) / 100.0f);
-      }
+    if (picked->monster && picked->phase != 0) {
+      face.phases = PhasesOf(monsters, picked->kind);
     }
     if (const auto cast = telegraphs.find(picked->id);
         picked->monster && cast != telegraphs.end()) {

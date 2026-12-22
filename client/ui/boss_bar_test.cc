@@ -28,3 +28,12 @@ TEST(BossBar, ShowsTheBossYouPickedOrOneInAFightNearYou) {
   figures[1].to = nanommo::protocol::MOTION_DEAD;
   EXPECT_EQ(nanommo::ShownBoss(figures, 7), nullptr);
 }
+
+TEST(BossBar, TellsWhereItsBossChanges) {
+  nanommo::MonsterTable monsters;
+  for (const uint32_t health : {100u, 60u, 30u}) {
+    monsters.kinds[7].add_phases()->set_health(health);
+  }
+  EXPECT_EQ(nanommo::PhasesOf(monsters, 7), (std::vector<float>{0.6f, 0.3f}));
+  EXPECT_TRUE(nanommo::PhasesOf(monsters, 8).empty());
+}

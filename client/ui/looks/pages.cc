@@ -105,12 +105,15 @@ void DrawPlace(ImDrawList* draw, ImVec2 min, ImVec2 max, ImU32 edge,
   }
 }
 
+ImTextureID PrintItem(const Texture2D& preview, bool moves) {
+  return Printed(preview,
+                 {.tint = 1.0f, .line = 0.016f, .gap = 0.07f, .margin = 0.045f},
+                 moves);
+}
+
 void DrawItem(ImDrawList* draw, ImVec2 min, ImVec2 max,
               const Texture2D& preview, float alpha) {
-  const float margin = (max.x - min.x) * 0.04f;
-  draw->AddImage(Printed(preview, {.tint = 1.0f, .line = 0.016f, .gap = 0.07f}),
-                 {min.x + margin, min.y + margin},
-                 {max.x - margin, max.y - margin}, {0.0f, 1.0f}, {1.0f, 0.0f},
+  draw->AddImage(PrintItem(preview), min, max, {0.0f, 1.0f}, {1.0f, 0.0f},
                  Faded(IM_COL32_WHITE, alpha));
 }
 

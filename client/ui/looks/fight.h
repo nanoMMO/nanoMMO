@@ -61,6 +61,8 @@ struct TargetFace {
   int health = 0;
   int most = 1;
   std::optional<ImTextureID> portrait;
+  /// False for a bar as wide as its box.
+  bool pictured = true;
   /// Where a boss changes, as shares of its health.
   std::vector<float> phases;
   int phase = 0;

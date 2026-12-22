@@ -12,6 +12,7 @@ uniform float tint;
 uniform float line;
 uniform float gap;
 uniform float around;
+uniform float margin;
 out vec4 finalColor;
 
 const vec3 luma = vec3(0.299, 0.587, 0.114);
@@ -41,7 +42,7 @@ vec4 At(vec2 at) {
 }
 
 void main() {
-  vec2 at = fragTexCoord + 0.5 * line *
+  vec2 at = (fragTexCoord - 0.5) * (1.0 + 2.0 * margin) + 0.5 + 0.5 * line *
             (vec2(Wander(fragTexCoord * 19.0), Wander(fragTexCoord * 23.0 + 7.0)) - 0.5);
   float here = At(at).a;
   float in_reach = here;

@@ -168,8 +168,11 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   // The woodcut's target has a boss's phases on it.
   if (const Figure* boss = ShownBoss(renderer_.figures(), target_);
       boss != nullptr && !(looks::Woodcut() && boss->id == target_)) {
-    DrawBossBar(*boss, content_.monsters, layout.boss_bar,
-                layout.touch ? 0.0f : bar);
+    // Which is where it goes until there's one.
+    const bool free = looks::Woodcut() && target_ == 0 && target_player_ == 0;
+    DrawBossBar(*boss, content_.monsters,
+                free ? layout.target_frame : layout.boss_bar,
+                layout.touch || free ? 0.0f : bar);
   }
   if (const std::vector<uint32_t> fresh = hotbar_.Know(world); !fresh.empty()) {
     windows_.skills.Open(fresh);

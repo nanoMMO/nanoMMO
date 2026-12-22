@@ -9,6 +9,7 @@
 
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
+#include "client/ui/looks/look.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -59,13 +60,15 @@ bool DeathScreen::Build(bool dead, uint32_t wait_ms) const {
   }
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
-  const float edge = std::min(screen.x, screen.y) * 0.3f;
-  const ImU32 red = Faded(colors::kWine, 0.7f);
-  const ImU32 clear = Faded(colors::kWine, 0.0f);
-  draw->AddRectFilledMultiColor({0.0f, 0.0f}, {edge, screen.y}, red, clear,
-                                clear, red);
-  draw->AddRectFilledMultiColor({screen.x - edge, 0.0f}, screen, clear, red,
-                                red, clear);
+  if (!looks::Woodcut()) {
+    const float edge = std::min(screen.x, screen.y) * 0.3f;
+    const ImU32 red = Faded(colors::kWine, 0.7f);
+    const ImU32 clear = Faded(colors::kWine, 0.0f);
+    draw->AddRectFilledMultiColor({0.0f, 0.0f}, {edge, screen.y}, red, clear,
+                                  clear, red);
+    draw->AddRectFilledMultiColor({screen.x - edge, 0.0f}, screen, clear, red,
+                                  red, clear);
+  }
   DrawTip(draw, tips_.text(), screen.y * kWordsAt + Ui(kTipUnder), false,
           dark_ / kDim);
   ImGui::SetNextWindowPos(

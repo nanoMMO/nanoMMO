@@ -51,7 +51,10 @@ void Press(const Texture2D& picture, const PressCut& cut, Print& print) {
   set("line", cut.line, SHADER_UNIFORM_FLOAT);
   set("gap", cut.gap, SHADER_UNIFORM_FLOAT);
   set("around", cut.around, SHADER_UNIFORM_FLOAT);
+  set("margin", cut.margin, SHADER_UNIFORM_FLOAT);
   SetTextureFilter(picture, TEXTURE_FILTER_BILINEAR);
+  // Its foot would show through at its top.
+  SetTextureWrap(picture, TEXTURE_WRAP_CLAMP);
   BeginTextureMode(print.sheet);
   ClearBackground(BLANK);
   rlDisableColorBlend();

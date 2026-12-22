@@ -197,9 +197,12 @@ void ItemTooltip(uint32_t item, std::vector<std::string> lines,
   }
   const std::string title = lines.front();
   lines.erase(lines.begin());
-  CentredTooltip(title, lines,
-                 preview ? static_cast<ImTextureID>(preview->id) : 0,
-                 Ui(kHoverPreview));
+  ImTextureID picture = 0;
+  if (preview) {
+    picture = looks::Woodcut() ? looks::PrintItem(*preview, true)
+                               : static_cast<ImTextureID>(preview->id);
+  }
+  CentredTooltip(title, lines, picture, Ui(kHoverPreview));
 }
 
 void DrawItemPlace(ImDrawList* draw, ImVec2 min, ImVec2 max, ImU32 edge,

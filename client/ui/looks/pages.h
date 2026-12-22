@@ -16,6 +16,7 @@ void DrawPlace(ImDrawList* draw, ImVec2 min, ImVec2 max, ImU32 edge,
                bool empty);
 
 /// An item's preview, printed in its own colors.
+ImTextureID PrintItem(const Texture2D& preview, bool moves = false);
 void DrawItem(ImDrawList* draw, ImVec2 min, ImVec2 max,
               const Texture2D& preview, float alpha = 1.0f);
 

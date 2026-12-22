@@ -907,6 +907,11 @@ void CentredTooltip(const std::string& title,
     ImGui::SetCursorPosX(start + (width - wide) / 2.0f);
   };
   if (picture != 0) {
+    if (cut) {
+      const ImVec2 at = ImGui::GetCursorScreenPos();
+      looks::Block(ImGui::GetWindowDrawList(), at,
+                   {at.x + width, at.y + picture_size}, 580, looks::kSheet);
+    }
     centre(picture_size);
     ImGui::Image(picture, {picture_size, picture_size}, {0.0f, 1.0f},
                  {1.0f, 0.0f});

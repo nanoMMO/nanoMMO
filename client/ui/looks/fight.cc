@@ -173,7 +173,7 @@ void DrawTarget(ImDrawList* draw, ImVec2 min, ImVec2 max,
     draw->AddImage(*face.portrait, min, {min.x + picture, min.y + picture},
                    {kCrop, 1.0f - kCrop}, {1.0f - kCrop, kCrop});
   }
-  const float left = min.x + picture + Ui(4.0f);
+  const float left = face.pictured ? min.x + picture + Ui(4.0f) : min.x;
   const bool small = picture < Ui(90.0f);
   float size = Ui(small ? 32.0f : 44.0f);
   const std::string level = absl::Substitute(Tr("Level $0"), face.level);

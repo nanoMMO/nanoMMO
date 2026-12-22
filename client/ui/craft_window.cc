@@ -29,6 +29,7 @@ namespace {
 constexpr float kBarWidth = 300.0f;
 constexpr float kBarHeight = 18.0f;
 constexpr float kBarAbove = 200.0f;
+constexpr float kCutBarAbove = 230.0f;
 
 constexpr ImVec4 kTitle{1.0f, 0.82f, 0.3f, 1.0f};
 constexpr ImVec4 kEnough{0.49f, 0.84f, 0.44f, 1.0f};
@@ -249,7 +250,8 @@ void CraftWindow::DrawProgress(const protocol::Crafting& making) const {
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   const ImVec2 display = ImGui::GetIO().DisplaySize;
   const float width = Ui(kBarWidth);
-  const ImVec2 min{(display.x - width) / 2.0f, display.y - Ui(kBarAbove)};
+  const ImVec2 min{(display.x - width) / 2.0f,
+                   display.y - Ui(looks::Woodcut() ? kCutBarAbove : kBarAbove)};
   const ImVec2 max{min.x + width, min.y + Ui(kBarHeight)};
   const float around = Ui(10.0f);
   DrawPanel(draw, {min.x - around, min.y - around},
