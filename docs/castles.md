@@ -111,7 +111,7 @@ loads on an M4 Pro, and a frame takes 6 to 8 ms of processor time to draw there,
 
 | From | Draws | Shadow draws | Mirrored draws | Triangles |
 |---|---|---|---|---|
-| The Meadows, near the spawn | 98 | 417 | 30 | 604,000 |
+| The Meadows, in the village | 118 | 415 | 35 | 775,000 |
 | The gate to Candlemere, with the whole castle in view | 164 | 265 | 73 | 926,000 |
 | The bridge | 128 | 121 | 64 | 574,000 |
 | The great court | 83 | 129 | 10 | 816,000 |
