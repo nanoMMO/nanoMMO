@@ -222,7 +222,7 @@ TEST(Houses, WearSnowWhereTheresSnow) {
          {&parts.solid, &parts.trim, &parts.fine}) {
       count += static_cast<int>(
           std::ranges::count_if(*faces, [](const nanommo::Face& face) {
-            return face.color.r > 200 && face.color.b >= face.color.r &&
+            return face.color.r > 175 && face.color.b >= face.color.r &&
                    face.color.a == 255;
           }));
     }

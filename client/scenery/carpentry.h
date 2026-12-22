@@ -254,7 +254,7 @@ void AddBracket(Carpenter& carpenter, const Side& side, float u, float top,
 void AddSign(Carpenter& carpenter, const Side& side, float u, float y,
              world::Trade trade, Color iron);
 
-inline constexpr Color kSnowWhite = {232, 238, 248, 255};
+inline constexpr Color kSnowWhite = {205, 214, 230, 255};
 
 }  // namespace nanommo
 

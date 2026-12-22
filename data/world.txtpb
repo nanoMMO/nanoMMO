@@ -154,7 +154,7 @@ lands {
       moss_share: 0.4
     }
     # How much snow lies on the roofs this month.
-    snow: 0.62
+    snow: 0.56
     paving {
       cobble: 0.36
       stone: 0x9A948AFF

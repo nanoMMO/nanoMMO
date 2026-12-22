@@ -811,7 +811,7 @@ void AddRoof(Carpenter& carpenter, const RoofShape& roof, Color tiles,
           }
           const Color own =
               Shade(kSnowWhite,
-                    0.95f + 0.06f * Roll(seed, 4096 * slope + 64 * j + i, 56));
+                    0.9f + 0.14f * Roll(seed, 4096 * slope + 64 * j + i, 56));
           const Vector3 a = crest(i, j, depths[0]);
           const Vector3 b = crest(i + 1, j, depths[1]);
           quad(parts.trim, a, b, crest(i + 1, j + 1, depths[2]),
