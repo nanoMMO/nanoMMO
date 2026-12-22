@@ -991,6 +991,13 @@ camps { kind: 25 land: "Meadows" count: 6 }
 # The parts are off white, for a kind's tint to color them.
 bodies {
   name: "skeleton"
+  # --8<-- [start:pieces]
+  # The arm without the weapon goes before the head.
+  pieces { bone: "LeftForeArm" health: 70 }
+  pieces { bone: "LeftArm" health: 40 }
+  pieces { bone: "Head" health: 15 }
+  falls_apart: true
+  # --8<-- [end:pieces]
 
   parts {
     shape: SHAPE_BALL
