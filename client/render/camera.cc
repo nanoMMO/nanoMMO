@@ -8,8 +8,6 @@
 
 #include <raymath.h>
 
-#include <raymath.h>
-
 namespace nanommo {
 
 namespace {
@@ -129,12 +127,12 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
   } else {
     // In at once, or it would see through the wall, and out gently.
     const Vector3 far = behind(kFarthest);
-    const float open =
+    const float roofed =
         kFarthest * terrain.storeys()->Clear({target.x, target.y, target.z},
                                              {far.x, far.y, far.z}, kRoom);
     room_ = std::max(
-        std::min(open, room_ + (open - room_) *
-                                   (1.0f - std::exp(-kLetOut * seconds))),
+        std::min(roofed, room_ + (roofed - room_) *
+                                     (1.0f - std::exp(-kLetOut * seconds))),
         kClosest);
     room_ = std::min(room_, kFarthest);
   }
