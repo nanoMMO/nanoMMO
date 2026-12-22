@@ -25,6 +25,7 @@ Quaternius's skeleton in 0.116.8.
 | Sea and fish | `client/scenery/sea.cc`, `fish.cc` | [Fish](island.md#fish) |
 | Towers, gates, standards, the palisade, campfires and lobbies | `client/scenery/` | `data/world.txtpb`, `data/campus.txtpb` |
 | A town's stone wall, buildings and streets | `client/scenery/stone_wall.cc`, `buildings.cc`, `houses.cc`, `carpentry.cc`, `street.cc`, `paving.cc`, `lamplight.cc`, `shapes.cc` | A town in `data/world.txtpb` ([Buildings](#buildings)) |
+| Castles, with their rooms, stairs, furniture and gargoyles | `client/scenery/castle/` | A castle in `data/world.txtpb` ([Castles](castles.md#drawing)) |
 | Sky, sun, moon, clouds and weather | `client/scenery/sky.cc`, `weather.cc` | [The sky](#the-sky), [The weather](#the-weather) |
 | Panels, buttons, map and compass | `client/ui/theme.cc`, `map.cc`, `compass.cc` | Paths drawn through ImGui ([The interface](#the-interface)) |
 | The logo | `scripts/logo.py`, into a picture the client ships | Cinzel Bold ([The logo](#the-logo)) |
@@ -692,7 +693,8 @@ sound files for them out of the repo.
 - `client/sound/foley.h` has the sounds. A step is the heel, then the rest of the foot 40 to 70 ms later,
   shaped by the ground. `GroundAt` returns the sea, or else the surface the ground colour comes from
   (`SurfaceAt` in `client/scenery/ground.h`), mapped per biome (`underfoot` in the
-  [world file](world.md#biomes), `SoundOf`).
+  [world file](world.md#biomes), `SoundOf`). On a [castle's](castles.md) floors and under its roofs it's
+  stone.
 
 | Ground | Step |
 |---|---|

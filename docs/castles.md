@@ -53,6 +53,9 @@ storey, a small integer that is 0 on the ground, for the reasons in
   by its place, sloping for a flight and winding for a spiral.
 - A step in a castle goes in parts of at most 25 cm (`Walk` in `server/world/walking.cc`), which keeps a
   runner from stepping over a wall or past a floor's edge.
+- A player's place is rounded to a whole centimeter after each tick on both sides (`RoundOff`), since
+  places are sent in centimeters. The client's prediction then starts from the server's own place and
+  ends up in the same one, storey included.
 - `World::Reaches` asks `Terrain::Meets` for blows, skills, monsters' sight, talk, trades, picking up and
   duels. Two places meet on one storey or within 2 m in height, with no wall and no floor between them at
   the height of a chest. A swing on the first floor stops at the ceiling of the ground floor.
@@ -69,7 +72,8 @@ A unit's storey goes with its place ([Only what's changed](networking.md#only-wh
 
 `ModelOf` (`client/scenery/castle/model.h`) builds the meshes in parts when the land loads. Wings,
 towers, walls, cloisters, ivy, the bridge and the courts are each a part that's seen from afar, with a
-second mesh of fine work, such as corbels, tracery and quoins, that's drawn from nearby. The rooms of
+second mesh of fine work, such as corbels, tracery and quoins, that's drawn from nearby. The cellar is
+groined in stone from the heads of its pillars, a bay to each (`AddVault`). The rooms of
 each floor are parts of their own, drawn from 26 m, or from 48 m where a door leads outside. Further
 off, a dark pane stands in each doorway in their place.
 
@@ -80,7 +84,8 @@ off, a dark pane stands in each doorway in their place.
   ground is wet (`Weather::DrawSpouts`).
 - The walls of a room keep how much sky and how much torchlight reaches their corners, worked out once as
   the land loads (`Bake` in `client/scenery/castle/rooms.cc`). A torch then costs a pixel two numbers,
-  where a point light costs a loop.
+  where a point light costs a loop. A stair tower that bulges into a room gets the light of that room on
+  the part inside it (`BakeWithin`).
 - Figures indoors get less of the sky and the sun, and the point lights of the torches nearest to the
   player (`Castle::Lights`).
 
@@ -94,15 +99,17 @@ into the mean of the blocks, which keeps far walls from shimmering.
 
 The camera looks for a clear way from the player's chest to where it wants to be (`Storeys::Clear`), and
 comes in at once to 20 cm short of the first wall, floor or roof on it. It goes back out over about a
-second once there's room (`FollowCamera::Update` in `client/render/camera.cc`). A ceiling fades out in
-some games instead, which shows a room from above and hides what makes it one.
+second once there's room (`FollowCamera::Update` in `client/render/camera.cc`). With the player's back to
+a wall it ends up in their head, and the player is left out of the picture from 1.1 m. A ceiling fades
+out in some games instead, which shows a room from above and hides what makes it one.
 
 ## Tests
 
 | Test | What it checks |
 |---|---|
 | `CastleWorld` (`server/world/castle_test.cc`) | A walk from the land's gate to the top of the great tower and back, walkers in all directions who stay on floors and out of walls, blows and skills that stop at a floor and land beside it, a hunt up a stair, and that a player can walk to each inhabitant |
-| `Prediction.GoesUpAndDownACastlesStairsWithTheServer` | The client's steps on the stairs against the server's |
+| `Prediction.GoesUpAndDownACastlesStairsWithTheServer` | The client's place and storey against the server's, equal to the millimeter for 120 walks of five seconds, half of them on stairs, with the server's word four ticks late |
+| `Walking.RoundsOffToWholeCentimetersOutOfTheWallsOfAStorey` | A walk into a wall that ends on a centimeter outside of it |
 | `Paths.GoUpACastlesStairsFromTheLandAroundItAndDownAgain` | Ways between the land and the floors |
 | `Budget`, `Parts` | A storey that travels with a place, whole or on its own, though worlds are lost |
 | `Footing`, `FollowCamera` | Figures without a jump where storeys meet, and a camera on the player's side of walls and ceilings |

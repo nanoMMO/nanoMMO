@@ -35,17 +35,26 @@ file from before it should go on working where a land has the ground alone.
   castle's meshes from the same plan (`common/content/castle.h`), which keeps what blocks and what
   shows the same.
 - **The same code predicts.** The client calls the server's `Walk` with the storey the server last sent,
-  and gets the storey after a step together with the place.
+  and gets the storey after a step together with the place. Both round a player's place in a land with
+  storeys to whole centimeters after each tick (`RoundOff` in `server/world/walking.h`), as that's what
+  the wire carries. A client that started a few millimeters off could pass a doorpost that stops the
+  server's player, and be half a meter away four ticks later.
 - **In reach means past no floor and no wall.** Two places in reach by x and z also have to be on one
   storey or within 2 m in height (`Terrain::Meets`), which lets a fight go on across the foot of a stair
   and stops it at a ceiling. A wall between the two stops it as well, unless a doorway is in line. Blows,
-  skills, monsters' sight, talk and trades all ask this one question.
+  skills, monsters' sight, talk, trades, duels and picking up all ask this one question.
 - **Paths know the stairs.** `Paths` keeps its grid of 1 m squares for the ground and adds one of half a
   meter for the storeys of a castle, where two squares are neighbors when a step leads from one to the
   other.
 - **The wire has one more field.** `sint32 storey` in the messages for a player, a monster, an NPC, an
   item on the ground and a position is left out at 0, as proto3 does, and takes two or three bytes
-  on a floor.
+  on a floor. It belongs to the part of a unit that says where it is, which travels apart from the rest.
+  A unit whose place alone changed has its storey in its gait, over the 256 steps of the yaw (`PackGait`
+  in `common/protocol/parts.h`), where it takes no room on the ground and a client from before it reads
+  whole turns.
+- **The storey isn't saved.** A player who comes back stands on the ground at their x and z, or on the
+  lowest floor there where the ground is closed (`Terrain::Standing`), which leaves the database as it
+  was.
 
 ## Alternatives considered
 

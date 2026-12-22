@@ -1,6 +1,7 @@
 #include "client/scenery/gate.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <iterator>
 #include <vector>
 
@@ -16,8 +17,11 @@ TEST(Gate, IsARoundPlatformOnTwoCobbledStepsWithCrystalPillars) {
   const auto count = [&cubes](nanommo::Shape shape) {
     return std::ranges::count(cubes, shape, &nanommo::Cube::shape);
   };
-  EXPECT_EQ(count(nanommo::Shape::kCrystal), 8);
-  EXPECT_EQ(count(nanommo::Shape::kDisc), 4);
+  const std::ptrdiff_t gates =
+      std::ranges::count(nanommo::Gates(), 0, &nanommo::Gate::land);
+  ASSERT_GE(gates, 2);
+  EXPECT_EQ(count(nanommo::Shape::kCrystal), 4 * gates);
+  EXPECT_EQ(count(nanommo::Shape::kDisc), 2 * gates);
   EXPECT_GT(count(nanommo::Shape::kBox), 2 * (2 + 4 * 3 + 100));
 
   std::vector<nanommo::Cube> discs;

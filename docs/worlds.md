@@ -92,7 +92,7 @@ the order of the file, since the server tells a client its land by its place in 
 
 | Land | Seed | Look | Gates |
 |---|---|---|---|
-| Meadows | the world's seed | where players start | 10 metres north of the middle, to the Ashlands; 12 metres east, to the Crypt; 63 metres east, outside the wall, to Candlemere |
+| Meadows | the world's seed | where players start | 10 metres north of the middle, to the Ashlands; 12 metres east, to the Crypt; 62 metres east and 12 metres south, outside the wall, to Candlemere |
 | Ashlands | the world's seed + 1000 | ash and charred trees around lava, red haze | 10 metres north of the middle, to the Meadows |
 | Crypt | the world's seed + 2000 | dungeon of grey stone around a green ooze | 10 metres north of the middle, to the Meadows |
 | Candlemere | the world's seed + 4000 | a [castle](castles.md) on a crag over a lake, among firs under a pale sky | 10 metres south of the middle, to the Meadows |

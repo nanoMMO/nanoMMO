@@ -139,6 +139,16 @@ middle line at the head to 4 m, banks of 8 m, and fords 0.3 m deep. Players wade
 passes within 50 m of the middle, so the terrain test that compares each land's middle with the
 round island's gives the round island the land's channels as well.
 
+## Crags
+
+A land with a [castle](castles.md) has a crag under it (`CragOf` in `common/content/castle.h`), which
+`Terrain::Height` shapes after the rest of the island. Its top is level at the height of the courts, its
+sides fall by `cliff` meters outward with an edge that wanders by `ragged`, and a ring of water `lake`
+wide lies round its foot. A pad at the far end of the bridge levels the land there, and a strip of
+`open` meters beyond it stays free of trees. `Scatter` stands outcrops of 1.8 to 6 m on the cliff in
+place of the land's loose rocks, and the client sinks each into the slope by 0.3 of its size at most
+(`RockTransform` in `client/scenery/rocks.cc`), which leaves it jutting out.
+
 ## Falls
 
 A land's `falls` ([The world file](world.md#fields-of-an-island)) shape the ground after its
