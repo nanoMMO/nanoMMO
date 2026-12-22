@@ -377,13 +377,14 @@ void main() {
   lit = Styled(lit, work.color, lamped + work.torchlight,
                aglow + work.glow * mix(fill + sunlight, vec3(1.0), work.own),
                world, local, facing,
-               shade * Indoors(work, world, lightSpace, shadowStrength), 0.0,
-               1.0 - work.sky, kind);
+               shade * moon * Indoors(work, world, lightSpace, shadowStrength),
+               0.0, 1.0 - work.sky, kind);
   lit += sunlight * shade * work.gloss *
          pow(max(dot(reflect(-toward, facing), view), 0.0), 40.0);
 #else
   lit = Styled(lit, colDiffuse.rgb * massed.rgb, lamped, aglow, world, local,
-               facing, shade, massed.a, 1.0 - (1.0 - still.y) * open, kind);
+               facing, shade * moon, massed.a, 1.0 - (1.0 - still.y) * open,
+               kind);
 #endif
   if (wetness > 0.0) {
     float wet = wetness * smoothstep(0.55, 0.9, facing.y);
