@@ -105,7 +105,7 @@ vec3 Stars(vec3 look, vec3 toward) {
   for (int layer = 0; layer < 2; ++layer) {
     vec2 at = face * (layer == 0 ? 42.0 : 85.0) + 100.0 * number;
     vec2 cell = floor(at);
-    float bar = layer == 0 ? 0.955 : mix(0.985, 0.86, milky);
+    float bar = layer == 0 ? 0.93 : mix(0.965, 0.86, milky);
     if (Hash(cell) < bar) {
       continue;
     }
@@ -214,7 +214,7 @@ void main() {
   float setting = (1.0 - smoothstep(0.05, 0.3, toward.y)) * sunny *
                   min(0.25 * disc.r, 1.0);
   float rose = exp(-pow((look.y - 0.16) / 0.1, 2.0));
-  color += vec3(0.34, 0.1, 0.16) * sky_glow * setting * rose *
+  color += vec3(0.22, 0.07, 0.12) * sky_glow * setting * rose *
            (0.7 - 0.5 * facing);
   if (rainbow > 0.0 && look.y > 0.0) {
     float off = degrees(acos(clamp(-facing, -1.0, 1.0)));

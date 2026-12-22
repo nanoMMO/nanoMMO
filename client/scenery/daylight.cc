@@ -97,8 +97,11 @@ void Overcast(Atmosphere& a, protocol::Weather weather, float w) {
       a.sky = Mix(a.sky, grey, 0.8f * w);
       a.zenith = Mix(a.zenith, Scale(grey, 0.75f), 0.85f * w);
       a.sunlight = Scale(a.sunlight, 1.0f - (0.55f + 0.2f * storm) * w);
-      // What the sun loses comes back in part from all over the sky.
-      a.ambient = Scale(a.ambient, 1.0f + (0.24f - 0.16f * storm) * w);
+      // What the sun loses comes back in part from all over the sky, more of it
+      // at night, which would be too dark to fight in.
+      const float dark = 1.0f - Smooth(0.15f, 0.36f, Luminance(a.ambient));
+      a.ambient =
+          Scale(a.ambient, 1.0f + (0.24f - 0.16f * storm + 0.8f * dark) * w);
       a.fog_near = Mix(a.fog_near, a.fog_near * 0.45f, w);
       a.fog_far = Mix(a.fog_far, a.fog_far * (0.62f - 0.12f * storm), w);
       a.disc = Scale(a.disc, 1.0f - 0.92f * w);

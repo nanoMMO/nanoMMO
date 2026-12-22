@@ -90,6 +90,16 @@ TEST(Daylight, GreysAndDarkensTheSkyInTheRain) {
   EXPECT_EQ(gone.sky, dry.sky);
 }
 
+TEST(Daylight, KeepsARainyNightLightEnoughToSeeIn) {
+  const auto light = [](float day, float strength) {
+    const nanommo::Atmosphere a = nanommo::AtmosphereUnder(
+        kMeadowsLand, At(day, nanommo::protocol::WEATHER_RAIN, strength), {});
+    return Brightness(a.ambient) + 0.5f * Brightness(a.sunlight);
+  };
+  EXPECT_GT(light(0.0f, 1.0f), 0.9f * light(0.0f, 0.0f));
+  EXPECT_LT(light(0.5f, 1.0f), 0.95f * light(0.5f, 0.0f));
+}
+
 TEST(Daylight, LightsTheSmokeRedFromBelowInAFirestorm) {
   const nanommo::Atmosphere night =
       nanommo::AtmosphereUnder(kAshlandsLand, At(0.0f), {});
