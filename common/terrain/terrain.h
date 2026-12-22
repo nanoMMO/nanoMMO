@@ -362,6 +362,10 @@ class Terrain {
   /// From the land's middle, those at a way in too.
   const std::vector<Footprint>& footprints() const { return footprints_; }
 
+  /// In meters out of the crag's edge, below 0 on its top, or infinity on a
+  /// land without one.
+  float FromCrag(float x, float z) const;
+
   bool OnTheCliff(float x, float z) const;
   bool InABuilding(float x, float z) const;
 

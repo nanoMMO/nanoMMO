@@ -791,11 +791,13 @@ bool Terrain::GroundFree(float x, float z) const {
                                    !storeys()->Blocked(x, z, Height(x, z))));
 }
 
+float Terrain::FromCrag(float x, float z) const {
+  return shape_.crag.top > 0.0f ? OutOfCrag(seed_, shape_.crag, x, z)
+                                : std::numeric_limits<float>::infinity();
+}
+
 bool Terrain::OnTheCliff(float x, float z) const {
-  if (shape_.crag.top <= 0.0f) {
-    return false;
-  }
-  const float out = OutOfCrag(seed_, shape_.crag, x, z);
+  const float out = FromCrag(x, z);
   return out > 0.0f && out < shape_.crag.cliff;
 }
 

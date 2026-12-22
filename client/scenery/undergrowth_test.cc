@@ -184,6 +184,28 @@ TEST(Habitat, FollowsTreesAndFreshWater) {
   EXPECT_EQ(inland.At(78.0f, 8.0f), 0.0f);
 }
 
+TEST(Plants, KeepOffACastleAndGrowByTheLakeRoundIt) {
+  const Seen seen(nanommo::LandNamed("Candlemere"));
+  const nanommo::Crag& crag = seen.terrain.shape().crag;
+  const nanommo::Storeys& storeys = *seen.terrain.storeys();
+  const nanommo::Pad& landing = seen.terrain.shape().pads.front();
+  int near = 0;
+  int reeds = 0;
+  for (const nanommo::Planted& plant : seen.planted) {
+    const float out = seen.terrain.FromCrag(plant.at.x, plant.at.z);
+    ASSERT_GT(out, 0.0f) << seen.plants[plant.plant].name() << " at "
+                         << plant.at.x << ", " << plant.at.z;
+    ASSERT_TRUE(storeys.GroundOpen(plant.at.x, plant.at.z));
+    ASSERT_FALSE(storeys.Blocked(plant.at.x, plant.at.z, plant.at.y));
+    ASSERT_FALSE(std::abs(plant.at.x - landing.x) < 3.0f &&
+                 plant.at.z > crag.z && plant.at.z < landing.z);
+    near += out < crag.cliff + crag.lake + 40.0f ? 1 : 0;
+    reeds += seen.plants[plant.plant].inland() ? 1 : 0;
+  }
+  EXPECT_GT(near, 500);
+  EXPECT_GT(reeds, 50);
+}
+
 TEST(Plants, GrowWithinTheirSizeAndMakeDoWithLessFromAfar) {
   for (const nanommo::world::Biome& biome : World().biomes()) {
     for (const nanommo::world::Plant& plant : biome.plants()) {

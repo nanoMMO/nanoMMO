@@ -11,6 +11,7 @@
 #include <raymath.h>
 
 #include "client/scenery/campfires.h"
+#include "client/scenery/castle/courts.h"
 #include "client/scenery/paving.h"
 #include "client/scenery/roads.h"
 #include "common/terrain/lands.h"
@@ -138,6 +139,23 @@ Survey::Survey(const Terrain& terrain, const world::Land& own, int land)
         Take(at.x, at.y, lane.half);
       }
     }
+  }
+
+  if (own.has_castle()) {
+    const Courts courts(own.castle());
+    const Crag& crag = terrain.shape().crag;
+    // About the middle of the shore that rises out of the lake round it.
+    const float shore = crag.cliff + crag.lake + crag.shore / 2.0f;
+    Around(crag.x, crag.z, std::hypot(crag.half_x, crag.half_z) + shore + kFar,
+           [&](std::size_t k, float x, float z, float) {
+             const float out = terrain.FromCrag(x, z);
+             Nearer(water_[k], out - shore);
+             // By a square's middle, so its corners may be nearer.
+             if (out < 0.71f || !courts.Grass(x, z) ||
+                 courts.Built(x, z, -kWallRoom)) {
+               taken_[k] = 1;
+             }
+           });
   }
 
   const Lake& lake = terrain.shape().lake;
