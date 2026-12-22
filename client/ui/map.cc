@@ -61,6 +61,7 @@ LandMap::~LandMap() {
   if (sheet_.id != 0) {
     UnloadRenderTexture(sheet_);
   }
+  DropCastles(0);
 }
 
 looks::ChartMarks LandMap::MarksOf(uint32_t target,
@@ -73,10 +74,16 @@ looks::ChartMarks LandMap::MarksOf(uint32_t target,
           .pin = pin_,
           .standards = &standards,
           .party = party_,
+          .level = level_,
+          .town = town_.empty() ? "" : TownName(town_),
+          .town_radius = town_radius_,
           .all = all};
 }
 
-void LandMap::Build(const Terrain& terrain, int land) {
+void LandMap::Build(const Terrain& terrain, int land,
+                    const world::Land& entry) {
+  town_ = entry.town().name();
+  town_radius_ = terrain.town();
   land_ = land;
   half_ = terrain.half_size();
   wide_ = 1.0f;
@@ -84,7 +91,63 @@ void LandMap::Build(const Terrain& terrain, int land) {
   if (sheet_.id != 0) {
     UnloadRenderTexture(sheet_);
   }
-  sheet_ = looks::CutLand(terrain, LookOf(land).sea.emission > 0.0f);
+  sheet_ = looks::CutLand(terrain, entry, LookOf(land).sea.emission > 0.0f);
+  DropCastles(0);
+  level_.reset();
+  if (terrain.storeys() != nullptr) {
+    ShowCastle(terrain, level_);
+  }
+}
+
+void LandMap::DropCastles(std::size_t kept) {
+  while (castles_.size() > kept) {
+    UnloadRenderTexture(castles_.back().sheet);
+    castles_.pop_back();
+  }
+}
+
+void LandMap::ShowCastle(const Terrain& terrain, std::optional<float> level) {
+  constexpr std::size_t kKept = 5;
+  auto print = std::ranges::find(castles_, level, &looks::CastlePrint::level);
+  if (print == castles_.end()) {
+    DropCastles(kKept - 1);
+    castles_.push_back(looks::CutCastle(terrain, level));
+    print = castles_.end() - 1;
+  }
+  std::rotate(castles_.begin(), print, print + 1);
+}
+
+void LandMap::Follow(const Terrain& terrain,
+                     const std::vector<Figure>& figures) {
+  const auto you = std::ranges::find_if(figures, &Figure::you);
+  if (castles_.empty() || you == figures.end()) {
+    return;
+  }
+  const std::optional<float> level = looks::LevelAt(terrain, you->position);
+  if (level == level_) {
+    return;
+  }
+  level_ = level;
+  ShowCastle(terrain, level_);
+}
+
+void LandMap::DrawSheets(ImDrawList* draw, const MapView& view, ImVec2 min,
+                         ImVec2 max) const {
+  DrawSquare(draw, static_cast<ImTextureID>(sheet_.texture.id), half_, view,
+             min, max);
+  if (castles_.empty()) {
+    return;
+  }
+  const looks::CastlePrint& castle = castles_.front();
+  const float half = castle.half;
+  const auto corner = [&](float x, float z) {
+    return view(castle.middle.x + x * half, castle.middle.z + z * half);
+  };
+  draw->PushClipRect(min, max, true);
+  draw->AddImageQuad(static_cast<ImTextureID>(castle.sheet.texture.id),
+                     corner(-1.0f, -1.0f), corner(1.0f, -1.0f),
+                     corner(1.0f, 1.0f), corner(-1.0f, 1.0f));
+  draw->PopClipRect();
 }
 
 void LandMap::set_zoom(int zoom) {
@@ -126,8 +189,7 @@ bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
   const ImVec2 max{corner.x + size.x, corner.y + size.y};
   draw->PushClipRectFullScreen();
   looks::DrawMapSheet(draw, corner, max);
-  DrawSquare(draw, static_cast<ImTextureID>(sheet_.texture.id), half_, view,
-             corner, max);
+  DrawSheets(draw, view, corner, max);
   draw->PushClipRect(corner, max, true);
   looks::DrawChartMarks(draw, ChartOf(view, corner, max), figures,
                         MarksOf(target, destination, standards, false));
@@ -183,7 +245,7 @@ void LandMap::BuildPage(const MenuPage& page,
   const std::string land(LandName(Lands()[land_].name));
   if (sheet_.id == 0 || !Lands()[land_].minimap) {
     looks::Say(draw, fonts.title, Ui(page.small ? 36.0f : 60.0f), page.min,
-               looks::kChalk, absl::Substitute(Tr("The $0"), land));
+               looks::kChalk, LandTitle(Lands()[land_]));
     looks::Say(draw, fonts.text, Ui(20.0f),
                {page.min.x, page.min.y + Ui(page.small ? 50.0f : 84.0f)},
                looks::kAsh, Tr("Nobody has drawn a map of this land."));
@@ -223,8 +285,7 @@ void LandMap::BuildPage(const MenuPage& page,
   }
   const MapView view{.centre = middle_, .origin = origin, .scale = scale};
   looks::DrawMapSheet(draw, min, max);
-  DrawSquare(draw, static_cast<ImTextureID>(sheet_.texture.id), half_, view,
-             min, max);
+  DrawSheets(draw, view, min, max);
   draw->PushClipRect(min, max, true);
   looks::DrawChartMarks(
       draw, ChartOf(view, min, max), figures,

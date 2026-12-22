@@ -11,88 +11,37 @@
 #include <vector>
 
 #include <imgui.h>
+#include <imgui_internal.h>
 #include <raylib.h>
-#include <rlgl.h>
 #include "absl/strings/substitute.h"
 #include "extras/IconsFontAwesome6.h"
 
+#include "client/i18n/names.h"
 #include "client/i18n/translations.h"
+#include "client/platform/device.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/icons.h"
 #include "client/ui/looks/parts.h"
+#include "client/ui/looks/town_print.h"
+#include "client/ui/looks/woodblock.h"
 #include "client/ui/theme.h"
+#include "common/content/world.pb.h"
 #include "common/terrain/lands.h"
+#include "common/terrain/storeys.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo::looks {
 
 namespace {
 
-constexpr float kTau = 2.0f * std::numbers::pi_v<float>;
-constexpr int kMostPixels = 2048;
+constexpr int kMostPixels = 3072;
+constexpr int kMostOnTouch = 2048;
 constexpr float kPixelsAMeter = 8.0f;
-// As many as a list's indices reach, with room for one more shape.
-constexpr int kFull = 40000;
 
-// Shapes in the land's meters, printed on a texture as the list fills up.
-class Plate {
- public:
-  Plate(float half, float scale)
-      : half_(half), scale_(scale), list_(ImGui::GetDrawListSharedData()) {
-    Clean();
-  }
-
-  ImVec2 At(float x, float z) const {
-    return {(x + half_) * scale_, (z + half_) * scale_};
-  }
-  float Wide(float meters) const { return meters * scale_; }
-
-  ImDrawList* list() {
-    if (list_.VtxBuffer.Size > kFull) {
-      Print();
-    }
-    return &list_;
-  }
-
-  void Print() {
-    const float tall = 2.0f * half_ * scale_;
-    rlSetTexture(0);
-    rlBegin(RL_TRIANGLES);
-    for (int i = 0; i + 2 < list_.IdxBuffer.Size; i += 3) {
-      rlCheckRenderBatchLimit(3);
-      for (int k = 0; k < 3; ++k) {
-        const ImDrawVert& vertex = list_.VtxBuffer[list_.IdxBuffer[i + k]];
-        const ImU32 color = vertex.col;
-        rlColor4ub(static_cast<unsigned char>(color >> IM_COL32_R_SHIFT),
-                   static_cast<unsigned char>(color >> IM_COL32_G_SHIFT),
-                   static_cast<unsigned char>(color >> IM_COL32_B_SHIFT),
-                   static_cast<unsigned char>(color >> IM_COL32_A_SHIFT));
-        // Its first row is north, as in the painted map.
-        rlVertex2f(vertex.pos.x, tall - vertex.pos.y);
-      }
-    }
-    rlEnd();
-    rlDrawRenderBatchActive();
-    Clean();
-  }
-
- private:
-  void Clean() {
-    list_._ResetForNewFrame();
-    list_.Flags |= ImDrawListFlags_AntiAliasedFill;
-    list_.PushTexture(ImGui::GetIO().Fonts->TexRef);
-    list_.PushClipRect({-1e6f, -1e6f}, {1e6f, 1e6f});
-  }
-
-  float half_;
-  float scale_;
-  ImDrawList list_;
-};
-
-void CutShore(Plate& plate, const Terrain& land) {
+void CutShore(Woodblock& block, const Terrain& land) {
   const float cell = 1.0f;
   const int cells = static_cast<int>(2.0f * land.half_size() / cell);
   const float half = land.half_size();
@@ -119,7 +68,7 @@ void CutShore(Plate& plate, const Terrain& land) {
           continue;
         }
         const float t = h[e] / (h[e] - h[f]);
-        crossed.push_back(plate.At((static_cast<float>(i) + corners[e].x +
+        crossed.push_back(block.At((static_cast<float>(i) + corners[e].x +
                                     (corners[f].x - corners[e].x) * t) *
                                            cell -
                                        half,
@@ -134,9 +83,9 @@ void CutShore(Plate& plate, const Terrain& land) {
         const ImVec2 b = crossed[p + 1];
         const float long_ = std::max(std::hypot(b.x - a.x, b.y - a.y), 0.1f);
         const ImVec2 over{(b.x - a.x) / long_, (b.y - a.y) / long_};
-        Stroke(plate.list(),
+        Stroke(block.list(),
                {{a.x - over.x, a.y - over.y}, {b.x + over.x, b.y + over.y}},
-               Even(plate.Wide(0.85f)), kInk);
+               Even(block.Wide(0.85f)), kInk);
       }
     }
     std::swap(row, next);
@@ -144,11 +93,24 @@ void CutShore(Plate& plate, const Terrain& land) {
 }
 
 // Water is lines across it, close to the shore, and fewer further out.
-void CutWater(Plate& plate, const Terrain& land, ImU32 color) {
+void CutWater(Woodblock& block, const Terrain& land, ImU32 color) {
   constexpr float kRow = 1.9f;
   constexpr float kStep = 0.75f;
   constexpr float kDeep = 1.6f;
   const float half = land.half_size() - 1.0f;
+  // A lake with steep sides has lines as far from its shore as others do.
+  const Storeys* castle = land.storeys();
+  const auto by_a_cliff = [&](float x, float z, float reach) {
+    constexpr float kMoat = 40.0f;
+    if (castle == nullptr || x < castle->bounds().x0 - kMoat ||
+        x > castle->bounds().x1 + kMoat || z < castle->bounds().z0 - kMoat ||
+        z > castle->bounds().z1 + kMoat) {
+      return false;
+    }
+    return land.Height(x - reach, z) > 0.0f ||
+           land.Height(x + reach, z) > 0.0f ||
+           land.Height(x, z - reach) > 0.0f || land.Height(x, z + reach) > 0.0f;
+  };
   uint32_t seed = 70;
   int j = 0;
   for (float z = -half; z < half; z += kRow, ++j) {
@@ -161,13 +123,14 @@ void CutWater(Plate& plate, const Terrain& land, ImU32 color) {
         reach =
             kDeep * (j % 2 == 0 ? 1.7f : 0.7f) * (0.6f + 0.8f * Chance(++seed));
       }
-      const bool here = height < 0.0f && height > -reach && x + kStep < half;
+      const bool here = height < 0.0f && x + kStep < half &&
+                        (height > -reach || by_a_cliff(x, z, 2.5f * reach));
       if (here && !wet) {
         from = x;
       } else if (!here && wet && x - from > 1.4f) {
-        Stroke(plate.list(),
-               Between(plate.At(from, z), plate.At(x - 0.7f, z), 5),
-               Swelling(plate.Wide(0.8f)), color);
+        Stroke(block.list(),
+               Between(block.At(from, z), block.At(x - 0.7f, z), 5),
+               Swelling(block.Wide(0.8f)), color);
       }
       if (!here) {
         reach = 0.0f;
@@ -178,7 +141,7 @@ void CutWater(Plate& plate, const Terrain& land, ImU32 color) {
 }
 
 // Short cuts down the steeper slopes.
-void CutSlopes(Plate& plate, const Terrain& land) {
+void CutSlopes(Woodblock& block, const Terrain& land) {
   constexpr float kApart = 2.6f;
   constexpr float kSteep = 0.42f;
   const float half = land.half_size() - 3.0f;
@@ -201,16 +164,16 @@ void CutSlopes(Plate& plate, const Terrain& land) {
         continue;
       }
       const float reach = 1.3f + 1.4f * std::min(steep - kSteep, 1.0f);
-      const ImVec2 from = plate.At(at_x, at_z);
+      const ImVec2 from = block.At(at_x, at_z);
       const ImVec2 to =
-          plate.At(at_x - dx / steep * reach, at_z - dz / steep * reach);
-      Stroke(plate.list(), Between(from, to, 4), Tapering(plate.Wide(0.62f)),
+          block.At(at_x - dx / steep * reach, at_z - dz / steep * reach);
+      Stroke(block.list(), Between(from, to, 4), Tapering(block.Wide(0.62f)),
              kInk);
     }
   }
 }
 
-void CutTrees(Plate& plate, const Terrain& land) {
+void CutTrees(Woodblock& block, const Terrain& land) {
   constexpr float kApart = 4.6f;
   std::vector<Tree> planted;
   std::vector<Tree> trees = land.trees();
@@ -225,82 +188,8 @@ void CutTrees(Plate& plate, const Terrain& land) {
   }
   std::ranges::sort(planted, {}, &Tree::z);
   for (const Tree& tree : planted) {
-    const ImVec2 at = plate.At(tree.x, tree.z);
-    const float r =
-        plate.Wide(1.75f * std::clamp(std::sqrt(tree.scale), 0.85f, 2.0f));
-    const float lean = (Chance(static_cast<uint32_t>(at.x)) - 0.5f) * 0.4f * r;
-    const auto crown = [&](float grown) {
-      return Clockwise({{at.x + lean, at.y - 2.0f * r - 1.6f * grown},
-                        {at.x + r + grown, at.y - 0.3f * r + 0.4f * grown},
-                        {at.x + 0.3f * r, at.y + grown},
-                        {at.x - r - grown, at.y - 0.2f * r + 0.4f * grown}});
-    };
-    Fill(plate.list(), crown(plate.Wide(0.4f)), kSheet);
-    Fill(plate.list(), crown(0.0f), kInk);
-    Stroke(plate.list(),
-           Between({at.x - 0.6f * r, at.y - 0.5f * r},
-                   {at.x + lean * 0.6f, at.y - 1.3f * r}, 3),
-           Swelling(plate.Wide(0.54f)), kSheet);
-    Stroke(plate.list(), Between(at, {at.x, at.y + 0.6f * r}, 2),
-           Even(plate.Wide(0.54f)), kInk);
-  }
-}
-
-void CutTown(Plate& plate, const Terrain& land) {
-  if (land.town() > 0.0f) {
-    const auto stakes = static_cast<int>(kTau * land.town() / 1.5f);
-    for (int i = 0; i < stakes; ++i) {
-      const float turn =
-          kTau * static_cast<float>(i) / static_cast<float>(stakes);
-      const float out = land.TownEdge(std::cos(turn), std::sin(turn));
-      const float x = out * std::cos(turn);
-      const float z = out * std::sin(turn);
-      if (!land.InTheWall(x, z)) {
-        continue;
-      }
-      const ImVec2 at = plate.At(x, z);
-      Stroke(
-          plate.list(),
-          Between({at.x, at.y + plate.Wide(1.0f)},
-                  {at.x, at.y - plate.Wide(1.7f)}, 3),
-          [&](float s) {
-            return plate.Wide(0.57f) * (s < 0.6f ? 1.0f : 1.2f - s);
-          },
-          kInk);
-    }
-  }
-  std::vector<Footprint> buildings = land.footprints();
-  std::ranges::sort(buildings, {}, &Footprint::z);
-  for (const Footprint& building : buildings) {
-    const ImVec2 at = plate.At(building.x, building.z);
-    if (building.round && building.half_x < 0.8f) {
-      continue;
-    }
-    if (building.round && building.half_x < 1.5f) {
-      const Path ring = Round(at, plate.Wide(0.9f), 10);
-      Fill(plate.list(), ring, kSheet);
-      Stroke(plate.list(), ring, Even(plate.Wide(0.5f)), kInk, true);
-      continue;
-    }
-    const bool tower = building.round;
-    const bool stall =
-        !tower && std::min(building.half_x, building.half_z) < 1.6f;
-    const float r = plate.Wide(tower ? 1.9f : stall ? 2.0f : 3.05f);
-    const float tall = plate.Wide(tower ? 5.0f : stall ? 1.2f : 2.3f);
-    const float roof = plate.Wide(stall ? 1.4f : 3.05f);
-    const ImVec2 low{at.x - r, at.y - tall / 2.0f};
-    const ImVec2 high{at.x + r, at.y + tall / 2.0f};
-    const float eaves = plate.Wide(0.95f);
-    const auto gable = [&](float grown) {
-      return Path{{at.x, low.y - roof - 1.4f * grown},
-                  {high.x + eaves + 1.5f * grown, low.y + grown * 0.6f},
-                  {low.x - eaves - 1.5f * grown, low.y + grown * 0.6f}};
-    };
-    const float edge = plate.Wide(0.35f);
-    Fill(plate.list(), gable(edge * 1.6f), kInk);
-    Fill(plate.list(), Rect(low, high), kSheet);
-    Stroke(plate.list(), Rect(low, high), Even(plate.Wide(0.6f)), kInk, true);
-    Fill(plate.list(), gable(0.0f), tower ? kInk : kRed);
+    CutTree(block, block.At(tree.x, tree.z),
+            block.Wide(1.75f * std::clamp(std::sqrt(tree.scale), 0.85f, 2.0f)));
   }
 }
 
@@ -334,35 +223,61 @@ void DrawYou(ImDrawList* draw, ImVec2 at, ImVec2 ahead) {
   Stroke(draw, arrow, Even(Ui(1.6f)), kInk, true);
 }
 
+// What a land's gates lead to, and its town, where they have room.
+void DrawNames(ImDrawList* draw, const ChartView& view,
+               const ChartMarks& marks) {
+  // In points to a meter, below which a town's own gates are too close.
+  constexpr float kClose = 5.0f;
+  const ImVec2 middle = view.on(0.0f, 0.0f);
+  const ImVec2 aside = view.on(1.0f, 0.0f);
+  const float scale = std::hypot(aside.x - middle.x, aside.y - middle.y);
+  std::vector<ImRect> taken;
+  const auto name = [&](const std::string& text, ImVec2 at, float size) {
+    ImFont* font = GetFonts().title;
+    const ImVec2 extent = Extent(font, size, text);
+    const ImRect box(at.x - extent.x / 2.0f, at.y, at.x + extent.x / 2.0f,
+                     at.y + extent.y);
+    if (!ImRect(view.min, view.max).Contains(box) ||
+        std::ranges::any_of(
+            taken, [&](const ImRect& other) { return other.Overlaps(box); })) {
+      return;
+    }
+    taken.push_back(box);
+    WriteCut(draw, font, size, box.Min, kInk, kSheet, Ui(4.0f), text);
+  };
+  if (!marks.town.empty()) {
+    name(marks.town, view.on(0.0f, marks.town_radius + 2.0f), Ui(30.0f));
+  }
+  for (const Gate& gate : Gates()) {
+    const bool in_town =
+        std::hypot(gate.place.x, gate.place.z) < marks.town_radius;
+    if (gate.land == marks.land && (!in_town || scale > Ui(kClose))) {
+      const ImVec2 at = view.on(gate.place.x, gate.place.z);
+      name(std::string(LandName(Lands()[gate.to].name)),
+           {at.x, at.y + Ui(11.0f)}, Ui(24.0f));
+    }
+  }
+}
+
 }  // namespace
 
-RenderTexture2D CutLand(const Terrain& land, bool lava) {
+RenderTexture2D CutLand(const Terrain& land, const world::Land& entry,
+                        bool lava) {
   const float half = land.half_size();
   const float scale =
-      std::min(kPixelsAMeter, static_cast<float>(kMostPixels) / (2.0f * half));
-  const int size = static_cast<int>(2.0f * half * scale);
-  RenderTexture2D sheet = LoadRenderTexture(size, size);
-  BeginTextureMode(sheet);
-  ClearBackground(GetColor(0xE5D6B5FF));
-  rlDisableBackfaceCulling();
-  // The ink's soft edges would cut holes in the paper.
-  rlColorMask(true, true, true, false);
-  Plate plate(half, scale);
-  CutWater(plate, land, lava ? kRed : kInk);
-  CutShore(plate, land);
-  CutSlopes(plate, land);
-  CutTrees(plate, land);
-  CutTown(plate, land);
+      std::min(kPixelsAMeter,
+               static_cast<float>(TouchScreen() ? kMostOnTouch : kMostPixels) /
+                   (2.0f * half));
+  Woodblock block({}, half, scale, true);
+  CutWater(block, land, lava ? kRed : kInk);
+  CutShore(block, land);
+  CutSlopes(block, land);
+  CutRoads(block, entry);
+  CutTrees(block, land);
+  CutTown(block, land, entry);
   const float all = 2.0f * half * scale;
-  plate.list()->AddRect({0.0f, 0.0f}, {all, all}, kSheet, 0.0f, 0, 8.0f);
-  plate.Print();
-  rlColorMask(true, true, true, true);
-  rlEnableBackfaceCulling();
-  EndTextureMode();
-  GenTextureMipmaps(&sheet.texture);
-  SetTextureFilter(sheet.texture, TEXTURE_FILTER_TRILINEAR);
-  SetTextureWrap(sheet.texture, TEXTURE_WRAP_CLAMP);
-  return sheet;
+  block.list()->AddRect({0.0f, 0.0f}, {all, all}, kSheet, 0.0f, 0, 8.0f);
+  return block.Finish();
 }
 
 void DrawMapSheet(ImDrawList* draw, ImVec2 min, ImVec2 max) {
@@ -405,6 +320,13 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
       }
     }
   }
+  if (marks.all) {
+    DrawNames(draw, view, marks);
+  }
+  // Somebody on a floor over you or under you isn't where they seem to be.
+  const auto beside = [&](const Figure& figure) {
+    return !marks.level || std::abs(figure.position.y - *marks.level) < 3.0f;
+  };
   if (marks.standards != nullptr) {
     for (const Banner& standard : *marks.standards) {
       if (const ImVec2 at = view.on(standard.x, standard.z); in(at)) {
@@ -419,7 +341,7 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
     if (figure.you) {
       you = &figure;
     } else if (figure.npc) {
-      if (figure.mark == 0 && in(at)) {
+      if (figure.mark == 0 && in(at) && beside(figure)) {
         Dot(draw, at, Ui(2.2f), kSheet, kInk);
       }
     } else if (figure.monster) {
@@ -437,14 +359,14 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
                Rect({at.x - half, at.y - half}, {at.x + half, at.y + half}),
                Solid(figure.color));
         }
-      } else if (marks.all && !dead && in(at)) {
+      } else if (marks.all && !dead && in(at) && beside(figure)) {
         Dot(draw, at, Ui(2.4f), kRed, kSheet);
       }
     } else if (std::ranges::contains(marks.party, figure.id)) {
       if (in(at)) {
         Dot(draw, at, Ui(3.2f), kOchre, kInk);
       }
-    } else if (marks.all && in(at)) {
+    } else if (marks.all && in(at) && beside(figure)) {
       Dot(draw, at, Ui(2.2f), kInk, kSheet);
     }
   }

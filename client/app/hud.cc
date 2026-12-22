@@ -144,9 +144,15 @@ void App::DrawUnderMenu(Link& connection, const Terrain& terrain) {
                  .destination = destination_,
                  .heading = Heading(renderer_.camera()),
                  .standards = now_.standards});
-  if (const std::optional<Place> place = land_map.TakeWalk();
-      place && terrain.Walkable(place->x, place->z)) {
-    WalkTo(connection, terrain, place->x, place->z);
+  if (const std::optional<Place> place = land_map.TakeWalk()) {
+    Position at = PositionOf(*place);
+    const auto you = std::ranges::find_if(renderer_.figures(), &Figure::you);
+    if (land_map.indoors() && you != renderer_.figures().end()) {
+      at.storey = you->storey;
+    }
+    if (const std::optional<Position> to = terrain.Standing(at)) {
+      WalkTo(connection, terrain, *to);
+    }
   }
   // Its line in the chat is under the menu.
   if (land_map.TakeShare()) {

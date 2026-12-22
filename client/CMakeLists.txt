@@ -38,7 +38,7 @@ add_library(nanommo_client_core
   scenery/carpentry.cc scenery/houses.cc scenery/street.cc scenery/paving.cc scenery/lamplight.cc
   scenery/lobby.cc
   render/loading.cc render/login_scene.cc scenery/arch.cc scenery/basalt.cc ui/death_screen.cc ui/logo.cc ui/proclamation.cc ui/announcements.cc ui/tips.cc render/cube.cc render/wires.cc render/tally.cc render/cursor.cc ui/map.cc scenery/eruption.cc scenery/vista.cc
-  ui/looks/carve.cc ui/looks/chart.cc ui/looks/dark.cc ui/looks/fight.cc ui/looks/grounds.cc ui/looks/hand.cc
+  ui/looks/carve.cc ui/looks/castle_print.cc ui/looks/chart.cc ui/looks/dark.cc ui/looks/fight.cc ui/looks/grounds.cc ui/looks/hand.cc ui/looks/town_print.cc ui/looks/woodblock.cc
   ui/looks/headpiece.cc ui/looks/icons.cc ui/looks/pages.cc ui/looks/parts.cc ui/looks/plates.cc ui/looks/sight.cc
   ui/looks/strips.cc
   ui/game_menu.cc ui/craft_page.cc ui/quest_page.cc ui/settings_page.cc ui/social_page.cc ui/worth.cc
@@ -238,7 +238,7 @@ add_executable(nanommo_client_tests
   ui/login_screen_test.cc
   ui/tips_test.cc ui/merchant_window_test.cc ui/game_menu_test.cc ui/worth_test.cc figures/item_previews_test.cc
   render/loading_test.cc ui/death_screen_test.cc scenery/arch_test.cc scenery/basalt_test.cc scenery/eruption_test.cc scenery/gate_test.cc scenery/standards_test.cc scenery/towers_test.cc figures/spiders_test.cc
-  ui/gui_renderer_test.cc ui/looks/grounds_test.cc ui/looks/headpiece_test.cc ui/looks/plates_test.cc ui/looks/sight_test.cc
+  ui/gui_renderer_test.cc ui/looks/castle_print_test.cc ui/looks/grounds_test.cc ui/looks/headpiece_test.cc ui/looks/plates_test.cc ui/looks/sight_test.cc
   ui/theme_test.cc i18n/translations_test.cc ui/compass_test.cc net/predicted_bag_test.cc ui/chat_window_test.cc ui/hotbar_test.cc
   ui/guild_window_test.cc ui/trade_window_test.cc ui/duel_window_test.cc ui/craft_window_test.cc net/inbox_test.cc
   net/round_trip_test.cc net/datagrams_test.cc net/prediction_test.cc net/interpolation_test.cc i18n/messages_test.cc

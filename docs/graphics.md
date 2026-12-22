@@ -743,7 +743,7 @@ events have windows over the world as well.
 | Lines, levels, rows and words over the dark | `dark.cc` |
 | Health, skills, target, party, the stick and a phone's buttons | `fight.cc` |
 | Names over heads | `plates.cc`, `sight.cc` |
-| The maps | `chart.cc` |
+| The maps, and the texture they're printed on | `chart.cc`, `town_print.cc`, `castle_print.cc`, `woodblock.cc` |
 | Item places, stories and tallies | `pages.cc` |
 | The picture over a quest | `headpiece.cc` |
 
@@ -763,14 +763,26 @@ events have windows over the world as well.
 ## The map and the minimap
 
 `CutLand` (`client/ui/looks/chart.cc`) draws a land's map once, as the land is built, from its terrain.
-The coast, the hills, the trees, the walls and the houses are cut in ink on a clear texture, and both
-maps lay that over a sheet of paper (`LandMap`, `client/ui/map.h`).
+The coast, the hills, the trees and the roads are cut in ink on a texture of 6 pixels a meter for a land
+512 m across, or 4 on a phone, and both maps lay that over a sheet of paper (`LandMap`,
+`client/ui/map.h`). A town comes from its entry in the world file (`CutTown` in `town_print.cc`), with its
+streets and squares as one shape, its wall as stakes or stones, and a small shape to a building, which goes
+by the building's kind. Lamps, flags and props are left out.
+
+A castle is on a texture of its own over the land's (`CutCastle` in `castle_print.cc`), at 6 pixels a
+meter, and it comes from the floors, walls and roofs that players walk in
+([Storeys](castles.md#storeys)). In the open it shows the roofs and the towers from the south. Under a
+roof it shows the storey you're on, cut at 1.4 m over the floor, with its walls, doorways, stairs and
+furniture (`LevelAt`). The map keeps the last five it cut. The maps then leave out the NPCs, the
+monsters and the players on other storeys, apart from your party, your target and those with a quest, and
+a click on the Map walks to the storey it shows.
 
 | | Minimap | Map |
 |---|---|---|
 | Area | a square of 25, 45 or 80 m around you (plus, minus, wheel) | the whole land, which a drag moves and the wheel zooms |
 | Gates, NPCs, quest marks, walk target, party, you | yes | yes |
 | Monsters and other players | the picked monster | all |
+| Names of the town and of the lands its gates lead to | | where they have room |
 | Past the edge | the picked monster and quests wait on the rim | |
 | Up | north, or the camera heading (Interface page) | north |
 

@@ -13,8 +13,10 @@
 #include "client/figures/animator.h"
 #include "client/scenery/standards.h"
 #include "client/ui/game_menu.h"
+#include "client/ui/looks/castle_print.h"
 #include "client/ui/looks/chart.h"
 #include "client/ui/looks/grounds.h"
+#include "common/content/world.pb.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
 
@@ -56,7 +58,10 @@ class LandMap {
   LandMap(const LandMap&) = delete;
   LandMap& operator=(const LandMap&) = delete;
 
-  void Build(const Terrain& terrain, int land);
+  void Build(const Terrain& terrain, int land, const world::Land& entry);
+
+  /// Shows a castle's roofs, or the storey that you're on under them.
+  void Follow(const Terrain& terrain, const std::vector<Figure>& figures);
 
   /// The radius is in points at a scale of one. True on a double click.
   bool DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
@@ -91,6 +96,9 @@ class LandMap {
   void BuildPage(const MenuPage& page, const std::vector<Figure>& figures);
   std::optional<Place> TakeWalk() { return std::exchange(walk_, std::nullopt); }
 
+  /// Whether it shows the storey you're on, which a click is then on too.
+  bool indoors() const { return level_.has_value(); }
+
  private:
   /// Closer by a factor, round a place on the screen that stays where it is.
   void Zoom(float by, ImVec2 at, ImVec2 origin, float across);
@@ -99,7 +107,17 @@ class LandMap {
                             const std::vector<Banner>& standards,
                             bool all) const;
 
+  void ShowCastle(const Terrain& terrain, std::optional<float> level);
+  void DropCastles(std::size_t kept);
+  void DrawSheets(ImDrawList* draw, const MapView& view, ImVec2 min,
+                  ImVec2 max) const;
+
   RenderTexture2D sheet_{};
+  // The latest one first, for going up and down a stair to cut each one once.
+  std::vector<looks::CastlePrint> castles_;
+  std::optional<float> level_;
+  std::string town_;
+  float town_radius_ = 0.0f;
   std::vector<uint32_t> party_;
   float half_ = 0.0f;
   int land_ = 0;

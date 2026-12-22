@@ -12,6 +12,7 @@
 
 #include "client/figures/animator.h"
 #include "client/scenery/standards.h"
+#include "common/content/world.pb.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
 
@@ -19,7 +20,8 @@ namespace nanommo::looks {
 
 /// The land's map, cut in wood, with its north at the picture's first row. Its
 /// edge is bare paper, for what's past the land.
-RenderTexture2D CutLand(const Terrain& land, bool lava);
+RenderTexture2D CutLand(const Terrain& land, const world::Land& entry,
+                        bool lava);
 
 /// The sheet the map is printed on, under it.
 void DrawMapSheet(ImDrawList* draw, ImVec2 min, ImVec2 max);
@@ -32,7 +34,12 @@ struct ChartMarks {
   const std::vector<Banner>* standards = nullptr;
   /// By their ids.
   std::vector<uint32_t> party;
-  /// The big map has the monsters and the other players too.
+  /// Of the castle's storey it shows, which leaves out who's on another one.
+  std::optional<float> level;
+  /// As it's shown, or empty, with its radius in meters.
+  std::string town;
+  float town_radius = 0.0f;
+  /// The big map has the monsters, the other players and names too.
   bool all = false;
 };
 

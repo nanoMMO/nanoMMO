@@ -10,11 +10,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n==1 ? 0 : (n==0 || (n%100 > 0 && n%100 < 20)) ? 1 : 2);\n"
 
-# The lands' names are titles already, with their articles.
-#: client/app/hud.cc client/ui/map.cc
-msgid "The $0"
-msgstr "$0"
-
 #: client/app/hud.cc
 msgid "Quest complete"
 msgstr "Misiune încheiată"
@@ -105,6 +100,12 @@ msgstr "Pescuit"
 #: client/i18n/names.cc server/world/world.cc
 msgid "Armorsmithing"
 msgstr "Făurirea armurilor"
+
+# The lands' names are titles already, with their articles.
+#. $0 is the land's name, which this makes a title.
+#: client/i18n/names.cc
+msgid "The $0"
+msgstr "$0"
 
 #: client/net/local_connection.cc
 msgid "You're playing offline: the world is yours alone, and nothing is saved."
@@ -3254,6 +3255,12 @@ msgctxt "land"
 msgid "Campus Martius"
 msgstr "Câmpul lui Marte"
 
+#. A land's name, which "The $0" makes a title.
+#: data/world.txtpb
+msgctxt "land"
+msgid "Candlemere"
+msgstr "Candlemere"
+
 #. What the players nearby read as a player strikes an emote, where $0 is the name of the player.
 #: data/emotes.txtpb
 msgid "$0 waves."
@@ -4381,6 +4388,24 @@ msgctxt "monster 24"
 msgid "Plague Rat"
 msgstr "Șobolan al ciumei"
 
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 26"
+msgid "Living Armor"
+msgstr "Armură vie"
+
+#. A monster's skill.
+#: data/monsters.txtpb
+msgctxt "monster 26 skill 1"
+msgid "Halberd Sweep"
+msgstr "Secerat de halebardă"
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 27"
+msgid "Sleepless Scholar"
+msgstr "Învățat fără somn"
+
 #. An NPC's name.
 #: data/npcs.txtpb
 msgctxt "npc 1"
@@ -4459,6 +4484,30 @@ msgstr "Străjer de la poartă"
 msgctxt "npc 10"
 msgid "The road's yours, and the gate stays open for you, though the skeletons out past it don't keep the same hours."
 msgstr "Drumul e liber și poarta stă deschisă, doar că scheleții de dincolo de ea nu țin același program."
+
+#. An NPC's name.
+#: data/npcs.txtpb
+msgctxt "npc 11"
+msgid "Librarian"
+msgstr "Bibliotecar"
+
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 11"
+msgid "Read what you like in here, and there's more on the gallery, up the stair in the star tower. Please keep your voice down, since the armor in the corridors wakes easily."
+msgstr "Aici se poate citi orice, iar pe galerie mai sunt cărți, sus pe scara din turnul stelei. Se vorbește în șoaptă, pentru că armurile de pe coridoare se trezesc ușor."
+
+#. An NPC's name.
+#: data/npcs.txtpb
+msgctxt "npc 12"
+msgid "Steward"
+msgstr "Intendent"
+
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 12"
+msgid "Sit anywhere but the high table. The library is up the stair by the west door, and the cellar is where the scholars go who never finish their books."
+msgstr "Se stă oriunde, numai la masa înaltă nu. La bibliotecă se ajunge pe scara de lângă ușa de vest, iar în pivniță ajung învățații care nu-și termină niciodată cărțile."
 
 #. A quest's name.
 #: data/quests.txtpb

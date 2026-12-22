@@ -123,7 +123,7 @@ void App::Arrive(Link& connection) {
     terrain_.emplace(world.seed(), ShapeOf(content_.world, land_));
     renderer_.set_terrain(*terrain_, land_);
     renderer_.set_cubes(GateCubes(*terrain_, land_));
-    windows_.land_map.Build(*terrain_, land_);
+    windows_.land_map.Build(*terrain_, land_, content_.world.lands(land_));
     std::cout << "nanommo client: in the " << Lands()[land_].name << '\n';
     arrival_due_ = true;
     LetGo();
@@ -185,6 +185,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
                                 GetFrameTime());
   }
   footing_.Tidy();
+  windows_.land_map.Follow(terrain, figures);
   const auto you = std::ranges::find_if(figures, &Figure::you);
   now_.dead = you != figures.end() && you->to == protocol::MOTION_DEAD;
   if (you != figures.end() && Lands()[land_].battle) {

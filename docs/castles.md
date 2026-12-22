@@ -147,3 +147,4 @@ out in some games instead, which shows a room from above and hides what makes it
 | `Budget`, `Parts` | A storey that travels with a place, whole or on its own, though worlds are lost |
 | `Footing`, `FollowCamera` | Figures without a jump where storeys meet, and a camera on the player's side of walls and ceilings |
 | `CastleScenery` | Meshes with doorways that are open and floors where players walk |
+| `CastlePrint` | The storey the map shows inside, and the roofs for those in the open |
