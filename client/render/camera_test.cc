@@ -49,7 +49,6 @@ House Built(const std::vector<nanommo::Face>& faces) {
   return house;
 }
 
-// What of the houses' fronts is between them, at its most whole.
 struct Between {
   bool covered = false;
   float left = 0.0f;
