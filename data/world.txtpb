@@ -371,6 +371,10 @@ lands {
   # Trails of trodden cinders to the coast, the hills in the west and the volcano.
   # Trails of trodden cinders to the coast, the hills in the west and the volcano.
   # Trails of trodden cinders to the coast, the hills in the west and the volcano.
+  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
+  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
+  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
+  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
   roads {
     width: 2.2
     earth: 0x3A3032FF
@@ -466,6 +470,10 @@ lands {
     foot: 0x46424AFF
     foot_share: 0.35
   }
+  # Old paths of pale flagstones.
+  # Old paths of pale flagstones.
+  # Old paths of pale flagstones.
+  # Old paths of pale flagstones.
   # Old paths of pale flagstones.
   # Old paths of pale flagstones.
   # Old paths of pale flagstones.
@@ -705,6 +713,18 @@ biomes {
     spacing: 0.75 share: 0.7 drift: 22 drifts: 0.5 lowest: 4.5 highest: 14 blush: 0.4
   }
   plants {
+    name: "scree"
+    litter { colors: [0x6E6A62FF, 0x5E584EFF, 0x7E786CFF] count: 12 across: 1 }
+    size { smallest: 0.09 spread: 0.12 }
+    spacing: 1.5 share: 0.6 drift: 11 drifts: 0.3 lowest: 7 highest: 40 seen: 32
+  }
+  plants {
+    name: "tussock"
+    reeds { color: 0xC2AE6CFF blades: 15 }
+    size { smallest: 0.26 spread: 0.24 }
+    spacing: 1 share: 0.55 drift: 15 drifts: 0.4 lowest: 6.5 highest: 24 blush: 0.15
+  }
+  plants {
     name: "gorse"
     bush { colors: [0x4C7434FF, 0x5A7E38FF] berries: 0xFFD62CFF bloom: 0.7 }
     size { smallest: 0.55 spread: 0.45 }
@@ -920,6 +940,18 @@ biomes {
     spacing: 2.8 share: 0.6 drift: 24 drifts: 0.34 lowest: 0.7 highest: 34 glow: 2.2 light: 3.2 seen: 75
   }
   plants {
+    name: "ridge seam"
+    crack { color: 0xFF7A22FF rim: 0x1C1412FF }
+    size { smallest: 1.6 spread: 1.9 }
+    spacing: 4.6 share: 0.45 lowest: 5.5 highest: 36 glow: 2.2 light: 3.2 seen: 85
+  }
+  plants {
+    name: "cinders"
+    litter { colors: [0x2A2428FF, 0x3A3036FF, 0x1E1A1EFF] count: 14 across: 1.2 }
+    size { smallest: 0.1 spread: 0.16 }
+    spacing: 1.6 share: 0.6 drift: 12 drifts: 0.45 lowest: 7 highest: 40 seen: 34
+  }
+  plants {
     name: "sulfur"
     litter { colors: [0xE0CC3AFF, 0xC8AC2CFF, 0xF0E070FF] count: 22 across: 1.7 }
     size { smallest: 0.13 spread: 0.08 }
@@ -948,19 +980,19 @@ biomes {
     name: "ember bush"
     bush { colors: [0x4A342EFF, 0x3A2C2AFF, 0x584038FF] berries: 0xFFB43CFF bare: true }
     size { smallest: 0.55 spread: 0.55 }
-    spacing: 3.4 share: 0.4 drift: 22 drifts: 0.4 lowest: 1 highest: 12 nearest: 0.9 glow: 1.6 seen: 60
+    spacing: 3.4 share: 0.4 drift: 22 drifts: 0.4 lowest: 1 highest: 21 nearest: 0.9 glow: 1.6 seen: 60
   }
   plants {
     name: "charred trunk"
-    log { bark: 0x2A2220FF wood: 0xE05A20FF }
+    log { bark: 0x2A2220FF wood: 0xC4501EFF }
     size { smallest: 1.9 spread: 1.7 }
-    spacing: 6 share: 0.4 lowest: 0.8 highest: 13 nearest: 1.4 furthest: 9 glow: 0.7 seen: 60
+    spacing: 6 share: 0.4 lowest: 0.8 highest: 13 nearest: 1.4 furthest: 9 glow: 0.5 seen: 60
   }
   plants {
     name: "charred stump"
-    log { bark: 0x30282AFF wood: 0xF07028FF standing: true }
+    log { bark: 0x30282AFF wood: 0xC4501EFF standing: true }
     size { smallest: 0.4 spread: 0.4 }
-    spacing: 7 share: 0.4 lowest: 0.8 highest: 13 nearest: 2 furthest: 10 glow: 1.1 light: 3.6 seen: 55
+    spacing: 7 share: 0.4 lowest: 0.8 highest: 13 nearest: 2 furthest: 10 glow: 0.6 light: 3.6 seen: 55
   }
   # Glass from the volcano, cool against the embers.
   plants {
@@ -1097,6 +1129,12 @@ biomes {
     crystals { colors: [0x8C6CF4FF, 0x5C8EF0FF, 0xB878E8FF] count: 6 }
     size { smallest: 0.5 spread: 0.9 }
     spacing: 5.5 share: 0.35 drift: 22 drifts: 0.28 lowest: 0.5 highest: 40 glow: 0.45 seen: 75
+  }
+  plants {
+    name: "high crystal"
+    crystals { colors: [0x8C6CF4FF, 0x5C8EF0FF, 0xB878E8FF] count: 6 }
+    size { smallest: 0.5 spread: 0.9 }
+    spacing: 5 share: 0.45 drift: 16 drifts: 0.45 lowest: 6 highest: 36 glow: 0.45 seen: 75
   }
   # Out in the ooze.
   plants {
