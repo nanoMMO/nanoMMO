@@ -260,11 +260,15 @@ class Renderer {
   void DrawCube(const Cube& cube) const;
   void DrawProp(const Prop& prop) const;
   void DrawFigure(const Figure& figure) const;
+  /// Those that shown picks. Returns how many it drew.
+  int DrawFigures(const std::function<bool(const Figure&)>& shown) const;
   /// What's drawn next has that share of it gone to embers.
   void Crumble(float dissolve) const;
+  /// What's drawn next is that many meters lower, as it is in the light's view.
+  void Sink(const Matrix& light, float meters) const;
   void DrawPosed(const Figure& figure) const;
-  /// And what's ridden, all of them or those where shown says.
-  void DrawPets(const std::function<bool(Vector3)>& shown = nullptr) const;
+  /// And what's ridden, where shown says.
+  void DrawPets(const std::function<bool(Vector3)>& shown) const;
   void Ride(Figure& rider);
   void Scatter(const Figure& figure);
   /// Has those who weren't here a moment ago form.
@@ -333,6 +337,8 @@ class Renderer {
   mutable Work work_;
   Parts parts_;
   Wires wires_;
+  /// From the world to the shadow map, while that is drawn.
+  mutable std::optional<Matrix> casting_;
 
   Shader cube_shader_;
   int stone_at_ = -1;

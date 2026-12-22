@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include <raylib.h>
+#include <raymath.h>
 #include <rlgl.h>
 
 #include "client/render/postprocess.h"
@@ -22,6 +23,25 @@ Camera3D Mirrored(const Camera3D& camera, float height) {
   mirrored.target.y = 2.0f * height - camera.target.y;
   mirrored.up.y = -camera.up.y;
   return mirrored;
+}
+
+// Eric Lengyel's oblique near plane.
+Matrix CutBelow(const Matrix& projection, const Matrix& view, float height) {
+  const Matrix back = MatrixInvert(view);
+  // A plane goes by the inverse, turned over.
+  const Vector4 plane = {back.m1, back.m5, back.m9, back.m13 - height};
+  const auto sign = [](float x) { return x < 0.0f ? -1.0f : 1.0f; };
+  const Vector4 corner = {(sign(plane.x) + projection.m8) / projection.m0,
+                          (sign(plane.y) + projection.m9) / projection.m5,
+                          -1.0f, (1.0f + projection.m10) / projection.m14};
+  const float scale = 2.0f / (plane.x * corner.x + plane.y * corner.y +
+                              plane.z * corner.z + plane.w * corner.w);
+  Matrix cut = projection;
+  cut.m2 = plane.x * scale;
+  cut.m6 = plane.y * scale;
+  cut.m10 = plane.z * scale + 1.0f;
+  cut.m14 = plane.w * scale;
+  return cut;
 }
 
 Reflections::~Reflections() { UnloadRenderTexture(picture_); }

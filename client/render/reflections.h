@@ -8,6 +8,10 @@ namespace nanommo {
 /// The camera as still water at this height shows it, turned left to right.
 Camera3D Mirrored(const Camera3D& camera, float height);
 
+/// The projection with its near side laid along that height, which cuts away
+/// what's below it. The camera is below it too.
+Matrix CutBelow(const Matrix& projection, const Matrix& view, float height);
+
 /// What the water mirrors, at half the size of the frame it's in.
 class Reflections {
  public:

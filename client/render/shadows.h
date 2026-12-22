@@ -43,8 +43,6 @@ class ShadowMap {
   /// From 0 to 1, where the shadows take all of the sun's light.
   void Shade(Shader shader, float strength) const;
 
-  static void Cast(Shader shader, bool casting);
-
  private:
   int size_ = 0;
   unsigned int framebuffer_ = 0;

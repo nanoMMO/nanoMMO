@@ -72,12 +72,6 @@ Block BlockAt(vec2 at) {
 
 bool Is(float stuff) { return abs(floor(color.a * 255.0 / 8.0) - stuff) < 0.5; }
 
-void LetLightIn() {
-  if (Is(4.0) || Is(5.0) || Is(12.0)) {
-    discard;
-  }
-}
-
 vec3 Bent(vec3 facing, vec3 across, vec3 up, vec2 lean) {
   return normalize(facing + across * lean.x + up * lean.y);
 }

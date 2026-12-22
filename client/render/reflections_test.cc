@@ -64,6 +64,35 @@ TEST(Mirrored, SeesAPointWhereTheCameraSeesItsReflectionLeftToRight) {
   EXPECT_NEAR(reflection.z, seen.z, 1e-4f);
 }
 
+TEST(CutBelow, KeepsWhatIsOverTheHeightWhereItWasOnScreen) {
+  const Camera3D camera{.position = {3.0f, -7.0f, 12.0f},
+                        .target = {-2.0f, 1.0f, 0.0f},
+                        .up = {0.0f, -1.0f, 0.0f},
+                        .fovy = 50.0f,
+                        .projection = CAMERA_PERSPECTIVE};
+  const Matrix view = GetCameraMatrix(camera);
+  const Matrix whole = MatrixPerspective(50.0 * DEG2RAD, 1.5, 0.05, 4000.0);
+  const Matrix cut = nanommo::CutBelow(whole, view, -0.5f);
+  const auto clip = [&](const Matrix& projection, Vector3 at) {
+    const Matrix all = MatrixMultiply(view, projection);
+    return Vector4{all.m0 * at.x + all.m4 * at.y + all.m8 * at.z + all.m12,
+                   all.m1 * at.x + all.m5 * at.y + all.m9 * at.z + all.m13,
+                   all.m2 * at.x + all.m6 * at.y + all.m10 * at.z + all.m14,
+                   all.m3 * at.x + all.m7 * at.y + all.m11 * at.z + all.m15};
+  };
+
+  for (const float away : {1.0f, 20.0f, 90.0f}) {
+    const Vector3 over{-2.0f, -0.4f, -away};
+    const Vector3 under{-2.0f, -0.6f, -away};
+    EXPECT_GT(clip(cut, over).z, -clip(cut, over).w) << away;
+    EXPECT_LT(clip(cut, over).z, clip(cut, over).w) << away;
+    EXPECT_LT(clip(cut, under).z, -clip(cut, under).w) << away;
+    EXPECT_GT(clip(whole, under).z, -clip(whole, under).w) << away;
+    EXPECT_FLOAT_EQ(clip(cut, over).x, clip(whole, over).x);
+    EXPECT_FLOAT_EQ(clip(cut, over).w, clip(whole, over).w);
+  }
+}
+
 TEST(Reflections, AreDrawnWithWaterInSightAndLeaveTheRestAsItWas) {
   const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
       nanommo::Window::Create("test", 64, 64,

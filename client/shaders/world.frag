@@ -16,8 +16,11 @@ uniform sampler2D texture0;
 uniform float tile;
 uniform float dissolve;
 uniform vec3 ember;
-// The middle's x and z, the height and the width, or 0 for none.
-uniform vec4 clouds[64];
+// What the clouds leave of the sun, by where its light would meet the sea, and
+// how far across the ground it goes for a meter down.
+uniform sampler2D cloudMap;
+uniform vec3 cloudPlace;
+uniform vec2 slant;
 uniform float cloudShade;
 // In meters. A phone's default precision is too low for the shadow map.
 uniform highp sampler2DShadow shadowMap;
@@ -27,10 +30,6 @@ uniform float shadowDepth;
 uniform float shadowStrength;
 // The way to the sun the map was cast from, at least 27° up.
 uniform vec3 shadowSun;
-// Drawing into the shadow map, without the color.
-uniform float casting;
-// Drawing what the water mirrors, which is what's over it.
-uniform float mirrored;
 uniform vec3 sun;
 uniform vec3 sunlight;
 uniform vec3 ambient;
@@ -65,8 +64,6 @@ out vec4 pixel;
 
 // In meters, half a shadow's soft edge. A phone's map has wider texels.
 const float kSoftness = 0.08;
-// In meters under the still water, for a wave's trough to have its reflection.
-const float kDip = 0.12;
 #ifdef GL_ES
 const int kReads = 8;
 #else
@@ -79,19 +76,8 @@ float Clouded() {
   if (cloudShade <= 0.0) {
     return 1.0;
   }
-  vec3 toward = normalize(sun);
-  float shade = 1.0;
-  for (int i = 0; i < 64; ++i) {
-    vec4 cloud = clouds[i];
-    if (cloud.w <= 0.0) {
-      continue;
-    }
-    // Where the way to the sun passes the ball's height.
-    vec2 up = world.xz + toward.xz / max(toward.y, 0.2) * (cloud.z - world.y);
-    float far = smoothstep(0.3 * cloud.w, 1.1 * cloud.w, length(up - cloud.xy));
-    shade *= 1.0 - cloudShade * (1.0 - far);
-  }
-  return max(shade, 1.0 - cloudShade);
+  vec2 ground = world.xz - slant * world.y;
+  return texture(cloudMap, (ground - cloudPlace.xy) * cloudPlace.z + 0.5).r;
 }
 
 // From 0, hidden, to 1, lit, by reads on a spiral turned at each pixel.
@@ -126,8 +112,19 @@ float Blocked(vec3 face, float towards, vec3 across, vec3 along) {
                                gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   vec2 way = vec2(cos(spin), sin(spin));
   float lit = 0.0;
-  for (int i = 0; i < kReads; ++i) {
-    vec2 shift = way * (radius * sqrt((float(i) + 0.5) / float(kReads)));
+  for (int i = 0; i < 4; ++i) {
+    vec2 shift = way * (radius * sqrt((float(i) + 0.5) / 4.0));
+    lit += texture(shadowMap,
+                   vec3(at.xy + shift, at.z - bias + dot(slope, shift)));
+    way = kGolden * way;
+  }
+  // Most pixels are far from a shadow's edge, and need no more reads.
+  bool edgeless = lit < 0.001 || lit > 3.999;
+  if (edgeless) {
+    return mix(1.0, 0.25 * lit, shadowStrength * fade * edge_on);
+  }
+  for (int i = 4; i < kReads; ++i) {
+    vec2 shift = way * (radius * sqrt((float(i) - 3.5) / float(kReads - 4)));
     lit += texture(shadowMap,
                    vec3(at.xy + shift, at.z - bias + dot(slope, shift)));
     way = kGolden * way;
@@ -193,9 +190,7 @@ vec3 Nearby(vec3 facing) {
 }
 
 float Shadowed(vec3 face, float towards, vec3 across, vec3 along) {
-  // The clouds' shadows would double what a reflection costs.
-  float clouded = mirrored > 0.0 ? 1.0 : Clouded();
-  return clouded * Blocked(face, towards, across, along);
+  return Clouded() * Blocked(face, towards, across, along);
 }
 
 #ifdef MASONRY
@@ -203,24 +198,17 @@ float Shadowed(vec3 face, float towards, vec3 across, vec3 along) {
 #endif
 
 void main() {
-  if (mirrored > 0.0 && world.y < -kDip) {
-    discard;
-  }
+  // Blended away. With a discard in it, the shader would run for what's hidden
+  // behind other things too.
   float burning = 0.0;
   if (dissolve > 0.0) {
     float grain = 0.6 * Noise3(world * 6.0) + 0.4 * Noise3(world * 19.0);
     float left = grain - (1.2 * dissolve - 0.1);
     if (left < 0.0) {
-      discard;
+      pixel = vec4(0.0);
+      return;
     }
     burning = 1.0 - smoothstep(0.0, 0.06, left);
-  }
-  if (casting > 0.0) {
-#ifdef MASONRY
-    LetLightIn();
-#endif
-    pixel = vec4(1.0);
-    return;
   }
   vec3 facing = normalize(gl_FrontFacing ? normal : -normal);
 #ifdef MASONRY

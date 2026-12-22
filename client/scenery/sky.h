@@ -7,6 +7,7 @@
 
 #include <raylib.h>
 
+#include "client/render/plan.h"
 #include "client/scenery/atmosphere.h"
 
 namespace nanommo {
@@ -15,8 +16,9 @@ namespace nanommo {
 class Sky {
  public:
   static constexpr int kClouds = 40;
-  /// The world's shader can't afford all the clouds' balls for each pixel.
   static constexpr int kShadows = 64;
+  /// The GPU's unit that has where the clouds shade the land.
+  static constexpr int kShadeSlot = 11;
   /// In m/s.
   static constexpr Vector2 kWind = {2.5f, 1.0f};
   /// How much of the sun a cloud takes, from 0 to 1.
@@ -48,8 +50,11 @@ class Sky {
                                         const Atmosphere& atmosphere,
                                         float seconds) const;
 
-  void Shade(Shader shader, const Camera3D& camera,
-             const Atmosphere& atmosphere, float seconds) const;
+  /// Draws where they shade the land, for Shade. Call it once a frame.
+  void CastShade(const Camera3D& camera, const Atmosphere& atmosphere,
+                 float seconds) const;
+  /// For a shader that reads what CastShade drew.
+  void Shade(Shader shader, const Atmosphere& atmosphere) const;
 
  private:
   /// In meters from the cloud's middle.
@@ -66,10 +71,15 @@ class Sky {
 
   Vector2 Blown(const Cloud& cloud, const Camera3D& camera,
                 float seconds) const;
+  /// Not on a clear day, which spares the map and the reads of it.
+  bool Shades(const Atmosphere& atmosphere) const;
 
   std::vector<Cloud> clouds_;
   Shader dome_shader_;
   Shader cloud_shader_;
+  Shader shade_shader_;
+  /// Drawn into by CastShade, which is const.
+  mutable Plan shade_;
   Model dome_;
   Model puff_;
 };

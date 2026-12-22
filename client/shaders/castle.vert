@@ -6,6 +6,8 @@ in vec2 vertexTexCoord2;
 in vec4 vertexColor;
 uniform mat4 mvp;
 uniform float clock;
+// 1 while drawn into the shadow map, for its glass and flames to leave out.
+uniform float casting;
 out vec3 normal;
 out vec4 color;
 out float depth;
@@ -19,12 +21,18 @@ out vec3 corner;
 out vec2 uv;
 out vec2 baked;
 
+const float kGlass = 4.0;
+const float kPane = 5.0;
 const float kFlame = 12.0;
+
+bool Is(float stuff) {
+  return abs(vertexColor.a * 255.0 - (8.0 * stuff + 4.0)) < 4.0;
+}
 
 void main() {
   vec3 at = vertexPosition;
   // A flame leans about by its height, which its uv has.
-  if (abs(vertexColor.a * 255.0 - (8.0 * kFlame + 4.0)) < 3.0) {
+  if (Is(kFlame)) {
     float seed = at.x * 1.7 + at.z * 2.3;
     at.x += vertexTexCoord.y * vertexTexCoord.y * 0.05 *
             sin(clock * 7.0 + seed);
@@ -41,6 +49,9 @@ void main() {
   baked = vertexTexCoord2;
   gl_Position = mvp * vec4(at, 1.0);
   depth = gl_Position.w;
+  if (casting > 0.0 && (Is(kGlass) || Is(kPane) || Is(kFlame))) {
+    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  }
   int nth = gl_VertexID % 3;
   corner = vec3(nth == 0, nth == 1, nth == 2);
 }

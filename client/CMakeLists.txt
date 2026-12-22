@@ -28,8 +28,8 @@ add_library(nanommo_client_core
   net/interpolation.cc
   ui/character_screen.cc
   ui/chat_window.cc ui/events_window.cc ui/talk_window.cc ui/trainer_window.cc ui/merchant_window.cc ui/design_window.cc ui/quest_window.cc ui/herald_window.cc render/picking.cc
-  figures/animator.cc figures/footing.cc figures/characters.cc figures/rig.cc figures/moves.cc figures/fx.cc figures/arts.cc figures/showpieces.cc figures/growth.cc figures/pieces.cc figures/strokes.cc figures/vertex_stream.cc figures/reactions.cc figures/telegraphs.cc figures/figures.cc figures/solids.cc figures/skin.cc figures/hair.cc figures/cloaks.cc render/spread.cc render/triangles.cc scenery/ground.cc scenery/trees.cc scenery/rocks.cc figures/swords.cc figures/weapons.cc scenery/chunks.cc
-  scenery/sea.cc scenery/wake.cc scenery/falls.cc scenery/fish.cc scenery/lilies.cc scenery/meadow.cc scenery/tread.cc scenery/grass.cc scenery/roads.cc scenery/survey.cc scenery/plants.cc scenery/undergrowth.cc scenery/ground_paint.cc scenery/flocks.cc scenery/landmarks.cc scenery/sky.cc render/shadows.cc render/reflections.cc
+  figures/animator.cc figures/footing.cc figures/characters.cc figures/rig.cc figures/moves.cc figures/fx.cc figures/arts.cc figures/showpieces.cc figures/growth.cc figures/pieces.cc figures/strokes.cc figures/vertex_stream.cc figures/reactions.cc figures/telegraphs.cc figures/figures.cc figures/solids.cc figures/skin.cc figures/hair.cc figures/outfits.cc figures/cloaks.cc render/spread.cc render/triangles.cc scenery/ground.cc scenery/trees.cc scenery/rocks.cc figures/swords.cc figures/weapons.cc scenery/chunks.cc
+  scenery/sea.cc scenery/wake.cc scenery/falls.cc scenery/fish.cc scenery/lilies.cc scenery/meadow.cc scenery/tread.cc scenery/grass.cc scenery/roads.cc scenery/survey.cc scenery/plants.cc scenery/undergrowth.cc scenery/ground_paint.cc scenery/flocks.cc scenery/landmarks.cc scenery/sky.cc render/shadows.cc render/reflections.cc render/plan.cc
   physics/physics.cc figures/limbs.cc
   scenery/gate.cc scenery/standards.cc scenery/towers.cc figures/spiders.cc scenery/campfires.cc scenery/palisade.cc scenery/stone_wall.cc
   scenery/buildings.cc scenery/shapes.cc scenery/firs.cc
@@ -227,7 +227,7 @@ add_executable(nanommo_client_tests
   ${PROJECT_SOURCE_DIR}/common/content/world_for_tests.cc
   render/glsl_test.cc render/wires_test.cc ui/nerd_window_test.cc ui/announcements_test.cc render/renderer_test.cc scenery/sea_test.cc scenery/lilies_test.cc figures/animator_test.cc figures/footing_test.cc figures/characters_test.cc
   physics/physics_test.cc figures/limbs_test.cc figures/moves_test.cc figures/rig_test.cc figures/fx_test.cc figures/telegraphs_test.cc figures/growth_test.cc
-  figures/figures_test.cc render/camera_test.cc render/picking_test.cc render/shadows_test.cc render/reflections_test.cc
+  figures/figures_test.cc figures/outfits_test.cc render/camera_test.cc render/picking_test.cc render/shadows_test.cc render/reflections_test.cc
   sound/jukebox_test.cc sound/sound_test.cc ui/settings_test.cc ui/bag_window_test.cc
   ui/quest_window_test.cc figures/cloaks_test.cc figures/combat_text_test.cc figures/nameplates_test.cc ui/boss_bar_test.cc
   ui/login_screen_test.cc

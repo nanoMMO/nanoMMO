@@ -301,8 +301,10 @@ smoothing of positions still has it where it fell.
 - The world shader drops the pixels of a crumbling figure where two layers of value noise over the
   world position, in cells of 1/6 m and 1/19 m, fall under a bar that rises with `dissolve`. A thin
   band along what is left glows in the `edge` colour of the biome's `flakes`
-  ([Biomes](world.md#biomes)), at four times its brightness, which blooms. The figure crumbles in
-  the sun's shadow map as well, while the dark patch at its feet fades out.
+  ([Biomes](world.md#biomes)), at four times its brightness, which blooms. The shader blends the
+  dropped pixels away and leaves its depth, which is why crumbling figures are drawn after the others.
+  In the sun's shadow map the figure sinks into the ground in step with it, while the dark patch at its
+  feet fades out.
 - A player who drops out of the world the server sends, on logging out or going out of range, stays
   where it was last drawn and crumbles away over a second (`Animator::kCrumble`, `leaving_` in
   `client/render/renderer.h`). A dead player whose body has crumbled away leaves without a trace,
@@ -395,10 +397,17 @@ browsers and on Android alike. A line typed in the chat turns into the input it 
 
 ### Crowds
 
-- What a player wears is joined into one mesh the first time it is drawn (`Characters::Joined`), with
-  the colors of the skin, the hair and the clothes in it. A player is then one draw call for the body
-  and one each for the weapon and the cloak, where the body, the hair and each piece of clothing took
-  one each. The 256 outfits drawn last are kept.
+- What a player wears is joined into one mesh the first time it is drawn (`Outfits`,
+  `client/figures/outfits.h`), with the colors of the skin, the hair and the clothes in it. A player is
+  then one draw call for the body and one each for the weapon and the cloak, where the body, the hair
+  and each piece of clothing took one each. `Weld` keeps a corner that several faces share once, which
+  takes the 75,000 corners of a dressed player to about a fifth. The 256 outfits drawn last are kept.
+- Figures, pets and mounts out of the camera's sight are left out of the frame, and those outside the
+  shadow map's square out of the map (`Renderer::DrawFigures`).
+- What is solid is drawn with blending turned off (`Solid` in `client/render/renderer.cc`), and the
+  world's shader has no `discard` in it. A GPU that sorts a frame in tiles, as Apple's and those of
+  phones do, then lights a pixel for the nearest thing on it alone. With a hundred players in front of
+  a forest, this halved the time of a frame.
 - The 14 cloaks nearest the camera are worked out each frame, those up to the 34th each second frame
   and the rest each third. With more than six to work out, `Cloaks::Update` spreads them over up to
   eight threads and sends the vertices to the GPU from the main thread afterwards.
@@ -1029,9 +1038,11 @@ low in the Ashlands' smoke and a pale moon over the Crypt.
 - Faces are lit from their slope, computed in the shader from screen-space derivatives of the
   position, which keeps the clouds faceted. A face under a pixel is lit as facing up, since
   normalising a zero vector gives NaN, which the bloom would spread over the picture.
-- Cloud shadows drift over the land. The world shader takes the 64 balls nearest the camera target
-  and per pixel follows the ray to the sun up to each ball's height, dimming the sun where it passes
-  through one.
+- Cloud shadows drift over the land. Once per frame `Sky::CastShade` draws the shade of the 64 balls
+  nearest the camera target into a picture of 128 pixels square over 400 m of land (`Plan`,
+  `client/render/plan.h`), by where the way to the sun would meet the sea's level. The world shader
+  follows the way to the sun down to that level and reads the picture once, where it used to go
+  through all 64 balls for each pixel, which took over a third of a frame.
 - The sea and the clouds run on the renderer's clock, advanced by `Animate`, which a film can slow
   (see [Cinema](cinema.md)).
 
@@ -1215,11 +1226,12 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   sun, with an orthographic projection, into a depth texture of 2048 texels square (1024 in a
   browser or on a phone). It covers 44 m across the sun's view, centred 14 m ahead of what the camera
   looks at, and moves by whole texels so that shadow edges stay put as the camera moves. The world's
-  own shaders draw it, told by a uniform to write depth alone, which poses the figures' shadows with
-  the same bones as the figures. The fragment shader reads the map through a shadow sampler, whose
-  linear filter compares a depth with the four texels round a point and blends the answers. It reads
-  16 points (8 in a browser or on a phone) on a golden-angle spiral over a disc of 8 cm radius, turned
-  by an angle that changes from pixel to pixel, which gives a shadow a soft edge about 16 cm wide.
+  own shaders draw it, which poses the figures' shadows with the same bones as the figures, and the
+  shadow of a body that crumbles sinks into the ground as it goes. The fragment shader reads the map
+  through a shadow sampler, whose linear filter compares a depth with the four texels round a point and
+  blends the answers. It reads 4 points of a disc of 8 cm radius, turned by an angle that changes from
+  pixel to pixel, and where some are lit and some are not, 12 more (4 in a browser or on a phone) on a
+  golden-angle spiral, which gives a shadow a soft edge about 16 cm wide.
   The depth a point is compared with is the one the surface has there, found from how its depth in
   the map changes between neighbouring pixels, with 2 cm to spare, which keeps a surface from
   casting stripes of shadow on its own face. A face turned nearly edge on to the map's sun fades out
@@ -1234,13 +1246,12 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
 - Water mirrors what stands round it. After the shadow map, `Renderer::DrawReflections` draws the
   world from the camera turned upside down under the water (`Mirrored`,
   `client/render/reflections.h`), into a half-float picture half as wide and high as the frame, which
-  comes out turned left to right and so keeps the fronts of its triangles. The world's shader leaves
-  out what's more than 12 cm under the still water. The picture holds the sky, the hills with their
+  comes out turned left to right and so keeps the fronts of its triangles. The near side of the
+  projection lies along the water (`CutBelow`), which leaves out what's more than 12 cm under it. The picture holds the sky, the hills with their
   trees and buildings, a fall, and within 40 m the cubes, the campfires, the figures, their pets and
   mounts, while the rain and the glow of skills stay out. `Sea::Shows` skips what would be mirrored
   where the ground is dry, and the pass is skipped where the camera has no water in its view, or the
-  land has lava or ooze, whose crust hides a mirror. Clouds cast their shadows in the world alone,
-  since they would double the cost of the pass, and the fog in the picture starts and ends at 0.7 of
+  land has lava or ooze, whose crust hides a mirror. The fog in the picture starts and ends at 0.7 of
   its distance. `sea.frag` reads the picture where the smooth slope of its waves, a fifth as steep,
   turns the way to a point 10 m off, with less of a bend within a tenth of the picture's edges, and
   mixes it in where the sky's colors go without it, a little more strongly.

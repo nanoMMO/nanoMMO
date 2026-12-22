@@ -8,6 +8,8 @@ in vec4 vertexTangent;
 uniform mat4 mvp;
 uniform mat4 matModel;
 uniform mat4 matNormal;
+// How far down the screen it's drawn, for the shadow of a body that crumbles.
+uniform vec4 sink;
 uniform mat4 boneMatrices[128];
 out vec3 normal;
 out vec4 color;
@@ -32,6 +34,7 @@ void main() {
   world = (matModel * skin * vec4(vertexPosition, 1.0)).xyz;
   gl_Position = mvp * skin * vec4(vertexPosition, 1.0);
   depth = gl_Position.w;
+  gl_Position += sink;
   int nth = gl_VertexID % 3;
   // A mesh that shares its corners says in its tangents which each is, with a
   // 2 that raylib's own tangents don't have.

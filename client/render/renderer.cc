@@ -70,6 +70,8 @@ constexpr float kMirrored = 40.0f;
 /// How near the castle's gargoyles and finials show, and shade.
 constexpr float kCastleFine = 95.0f;
 constexpr float kCastleShadesFine = 30.0f;
+// In meters under the still water, for a wave's trough to have its reflection.
+constexpr float kDip = 0.12f;
 // How much sooner the fog hides the land in the water.
 constexpr float kMistier = 0.7f;
 
@@ -290,6 +292,23 @@ std::vector<std::pair<Vector3, std::array<float, 3>>> CrystalLights(
   }
   return lights;
 }
+
+// What's drawn while it lives has no blending. The GPU can then skip what
+// something nearer hides.
+class Solid {
+ public:
+  Solid() {
+    rlDrawRenderBatchActive();
+    rlDisableColorBlend();
+  }
+  ~Solid() {
+    rlDrawRenderBatchActive();
+    rlEnableColorBlend();
+  }
+
+  Solid(const Solid&) = delete;
+  Solid& operator=(const Solid&) = delete;
+};
 
 std::vector<Ablaze> Ablazes(const std::vector<Figure>& figures) {
   constexpr float kPlayerTall = 1.8f;
@@ -990,9 +1009,7 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
   ShadowMap& map = *shadow_map_;
   // Without the shakes, which keeps a blow from shaking the shadows.
   map.Begin(camera_, atmosphere.sun);
-  for (const Shader& shader : WorldShaders()) {
-    ShadowMap::Cast(shader, true);
-  }
+  casting_ = map.light();
   // A hill out of sight can shade what's in it.
   for (const Chunk& chunk : chunks_) {
     if (parts_.land && InSight(chunk.box, camera_.position, map.light(),
@@ -1002,6 +1019,11 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
     }
   }
   if (castle_ && parts_.land) {
+    // Glass and flames cast none.
+    const int casting = GetShaderLocation(castle_->shader(), "casting");
+    constexpr float kOn = 1.0f;
+    constexpr float kOff = 0.0f;
+    SetShaderValue(castle_->shader(), casting, &kOn, SHADER_UNIFORM_FLOAT);
     castle_->Draw(
         camera_.target, kCastleShadesFine,
         [&](const BoundingBox& box) {
@@ -1012,6 +1034,7 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
           DrawMesh(mesh, material, MatrixIdentity());
           ++work_.shadow_draws;
         });
+    SetShaderValue(castle_->shader(), casting, &kOff, SHADER_UNIFORM_FLOAT);
   }
   for (const std::vector<Cube>* cubes : {&cubes_, &ground_, &stones_}) {
     for (const Cube& cube : *cubes) {
@@ -1044,20 +1067,12 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
   }
   if (parts_.figures) {
     // Posed as they're about to be drawn, for the shadow to match.
-    for (const Figure& figure : figures_) {
-      if (map.Covers(figure.position, kFigureReach)) {
-        DrawFigure(figure);
-        ++work_.shadow_draws;
-      }
-    }
-    for (const Figure& figure : leaving_) {
-      DrawFigure(figure);
-    }
-    DrawPets();
+    work_.shadow_draws += DrawFigures([&](const Figure& figure) {
+      return map.Covers(figure.position, kFigureReach);
+    });
+    DrawPets([&](Vector3 at) { return map.Covers(at, kFigureReach); });
   }
-  for (const Shader& shader : WorldShaders()) {
-    ShadowMap::Cast(shader, false);
-  }
+  casting_.reset();
   map.End();
 }
 
@@ -1080,14 +1095,11 @@ bool Renderer::DrawReflections(const Camera3D& camera,
     EndMode3D();
     return false;
   }
-  const auto mirror = [this](const Vector3& eye, const Atmosphere& air,
-                             float mirrored) {
+  const auto mirror = [this](const Vector3& eye, const Atmosphere& air) {
     for (const Shader& shader : WorldShaders()) {
       SetFog(shader, air);
       SetShaderValue(shader, GetShaderLocation(shader, "eye"), &eye,
                      SHADER_UNIFORM_VEC3);
-      SetShaderValue(shader, GetShaderLocation(shader, "mirrored"), &mirrored,
-                     SHADER_UNIFORM_FLOAT);
     }
   };
   const auto shown = [&](const BoundingBox& box, float farthest) {
@@ -1098,11 +1110,16 @@ bool Renderer::DrawReflections(const Camera3D& camera,
     const Vector3 room{reach, reach, reach};
     return shown({Vector3Subtract(at, room), Vector3Add(at, room)}, kMirrored);
   };
-  mirror(under.position, parts_.fog ? mistier : Unfogged(mistier), 1.0f);
+  mirror(under.position, parts_.fog ? mistier : Unfogged(mistier));
   Clear();
+  auto solid = std::make_optional<Solid>();
   if (parts_.sky) {
     sky_dome_->Draw(under, atmosphere, clock_);
   }
+  // The sky is too far away for a projection that's cut.
+  const Matrix whole = rlGetMatrixProjection();
+  rlSetMatrixProjection(
+      CutBelow(whole, rlGetMatrixModelview(), Terrain::kSeaLevel - kDip));
   for (const Chunk& chunk : chunks_) {
     if (parts_.land && shown(chunk.box, mistier.fog_far)) {
       DrawStill(chunk.model);
@@ -1122,6 +1139,7 @@ bool Renderer::DrawReflections(const Camera3D& camera,
           ++work_.reflected_draws;
         });
   }
+  solid.reset();
   for (const std::vector<Cube>* cubes : {&cubes_, &ground_, &stones_}) {
     for (const Cube& cube : *cubes) {
       if (parts_.props && close(cube.position, Vector3Length(cube.size))) {
@@ -1130,15 +1148,10 @@ bool Renderer::DrawReflections(const Camera3D& camera,
       }
     }
   }
-  for (const std::vector<Figure>* figures : {&figures_, &leaving_}) {
-    for (const Figure& figure : *figures) {
-      if (parts_.figures && close(figure.position, kFigureReach)) {
-        DrawFigure(figure);
-        ++work_.reflected_draws;
-      }
-    }
-  }
   if (parts_.figures) {
+    work_.reflected_draws += DrawFigures([&](const Figure& figure) {
+      return close(figure.position, kFigureReach);
+    });
     DrawPets([&](Vector3 at) { return close(at, kFigureReach); });
   }
   if (parts_.effects) {
@@ -1163,8 +1176,7 @@ bool Renderer::DrawReflections(const Camera3D& camera,
   }
   reflections_->End();
   EndMode3D();
-  mirror(camera_.position, parts_.fog ? atmosphere : Unfogged(atmosphere),
-         0.0f);
+  mirror(camera_.position, parts_.fog ? atmosphere : Unfogged(atmosphere));
   return true;
 }
 
@@ -1438,10 +1450,11 @@ void Renderer::Draw() const {
   camera.position = Vector3Add(camera.position, shake);
   camera.target = Vector3Add(camera.target, shake);
   if (terrain_) {
+    sky_dome_->CastShade(camera, atmosphere, clock_);
     for (const Shader& shader : WorldShaders()) {
-      sky_dome_->Shade(shader, camera, atmosphere, clock_);
+      sky_dome_->Shade(shader, atmosphere);
     }
-    // A cloud's shadow stops at the roof, and costs each pixel a lot to find.
+    // A cloud's shadow stops at the roof, and its light is baked.
     if (castle_ && indoors_ > 0.5f) {
       constexpr float kNone = 0.0f;
       for (const Shader& shader : {character_shader_, castle_->shader()}) {
@@ -1454,6 +1467,7 @@ void Renderer::Draw() const {
   rlDrawRenderBatchActive();
   work_.mirror = DrawnSoFar() - before - work_.shadows;
   BeginMode3D(camera);
+  auto solid = std::make_optional<Solid>();
   if (terrain_ && parts_.sky) {
     sky_dome_->Draw(camera, atmosphere, clock_);
   }
@@ -1516,8 +1530,8 @@ void Renderer::Draw() const {
           DrawCounted(mesh, material, MatrixIdentity());
         });
   }
+  solid.reset();
   // Without depth, which lets marks that overlap both show.
-  rlDrawRenderBatchActive();
   rlDisableDepthMask();
   for (const Chunk& chunk : chunks_) {
     if (parts_.land && chunk.marks &&
@@ -1551,21 +1565,29 @@ void Renderer::Draw() const {
       SetAtmosphere(cube_shader_, Indoors(seen, indoors_, torchlit_));
       SetLights(cube_shader_, lights, camera_.target);
     }
-    for (const Figure& figure : figures_) {
-      // With your back to a wall, the camera's in your own head.
-      if (!figure.you ||
-          Vector3Distance(camera_.target, camera_.position) > kOutOfYourHead) {
-        DrawFigure(figure);
+    const auto in_view = [&](Vector3 at, float reach) {
+      const Vector3 room{reach, reach, reach};
+      return InSight({Vector3Subtract(at, room), Vector3Add(at, room)},
+                     camera.position, view_projection,
+                     std::numeric_limits<float>::max());
+    };
+    // With your back to a wall, the camera's in your own head.
+    const bool shown =
+        Vector3Distance(camera_.target, camera_.position) > kOutOfYourHead;
+    work_.draws += DrawFigures([&](const Figure& figure) {
+      if (figure.you && !shown) {
+        return false;
       }
-    }
-    for (const Figure& figure : leaving_) {
-      DrawFigure(figure);
-    }
-    DrawPets();
+      return figure.tower ||
+             in_view(figure.position,
+                     std::max(kFigureReach, 1.5f * figure.height));
+    });
+    DrawPets([&](Vector3 at) { return in_view(at, kFigureReach); });
   }
   if (terrain_ && parts_.effects) {
     fx_->DrawSolid();
   }
+  solid.emplace();
   if (parts_.water && fish_ && fish_->triangles() > 0) {
     fish_->Draw();
     ++work_.draws;
@@ -1586,6 +1608,7 @@ void Renderer::Draw() const {
     ++work_.draws;
     work_.triangles += movers_->triangles();
   }
+  solid.reset();
   // After what's solid, without hiding what comes next.
   if (terrain_) {
     rlDisableDepthMask();
@@ -1861,9 +1884,55 @@ void Renderer::DrawFigure(const Figure& figure) const {
   if (figure.dissolve >= 1.0f) {
     return;
   }
+  // The shadow map has no colors to blend a hole into, and the shadow sinks
+  // into the ground in place of crumbling.
+  if (casting_) {
+    constexpr float kTall = 1.8f;
+    const float tall = figure.height > 0.0f ? figure.height : kTall;
+    Sink(*casting_, 1.2f * tall * figure.dissolve);
+    DrawPosed(figure);
+    Sink(*casting_, 0.0f);
+    return;
+  }
   Crumble(figure.dissolve);
   DrawPosed(figure);
   Crumble(0.0f);
+}
+
+int Renderer::DrawFigures(
+    const std::function<bool(const Figure&)>& shown) const {
+  int drawn = 0;
+  std::vector<const Figure*> crumbling;
+  {
+    const Solid solid;
+    for (const std::vector<Figure>* figures : {&figures_, &leaving_}) {
+      for (const Figure& figure : *figures) {
+        if (figure.dissolve >= 1.0f || !shown(figure)) {
+          continue;
+        }
+        ++drawn;
+        if (figure.dissolve > 0.0f) {
+          crumbling.push_back(&figure);
+        } else {
+          DrawFigure(figure);
+        }
+      }
+    }
+  }
+  // Last, since what comes after them doesn't show through their holes.
+  for (const Figure* figure : crumbling) {
+    DrawFigure(*figure);
+  }
+  return drawn;
+}
+
+void Renderer::Sink(const Matrix& light, float meters) const {
+  const Vector4 sink = {-meters * light.m4, -meters * light.m5,
+                        -meters * light.m6, -meters * light.m7};
+  for (const Shader& shader : {cube_shader_, character_shader_}) {
+    SetShaderValue(shader, GetShaderLocation(shader, "sink"), &sink,
+                   SHADER_UNIFORM_VEC4);
+  }
 }
 
 void Renderer::Crumble(float dissolve) const {
@@ -1922,7 +1991,7 @@ void Renderer::DrawPets(const std::function<bool(Vector3)>& shown) const {
     }
   };
   for (const auto& [owner, pet] : pets_) {
-    if (shown && !shown(pet.figure.position)) {
+    if (!shown(pet.figure.position)) {
       continue;
     }
     const auto looks = pet_looks_.find(pet.item);
@@ -1931,7 +2000,7 @@ void Renderer::DrawPets(const std::function<bool(Vector3)>& shown) const {
     }
   }
   for (const auto& [item, horse] : mounts_) {
-    if (shown && !shown(horse.position)) {
+    if (!shown(horse.position)) {
       continue;
     }
     draw(*mount_looks_.at(item), horse);

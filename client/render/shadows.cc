@@ -177,10 +177,4 @@ void ShadowMap::Shade(Shader shader, float strength) const {
                  SHADER_UNIFORM_VEC3);
 }
 
-void ShadowMap::Cast(Shader shader, bool casting) {
-  const float value = casting ? 1.0f : 0.0f;
-  SetShaderValue(shader, GetShaderLocation(shader, "casting"), &value,
-                 SHADER_UNIFORM_FLOAT);
-}
-
 }  // namespace nanommo

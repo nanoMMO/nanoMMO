@@ -19,6 +19,9 @@ constexpr float kDome = 800.0f;
 // In meters above the sea.
 constexpr float kLowest = 80.0f;
 constexpr float kHighest = 130.0f;
+// The picture of the clouds' shade, in pixels and in meters.
+constexpr int kShadePixels = 128;
+constexpr float kShadeAcross = 400.0f;
 
 class Random {
  public:
@@ -47,6 +50,14 @@ void SetFloat(Shader shader, const char* name, float value) {
                  SHADER_UNIFORM_FLOAT);
 }
 
+// How far across the ground the light goes for a meter down.
+Vector2 Slant(const Atmosphere& atmosphere) {
+  constexpr float kLowest = 0.2f;
+  const std::array<float, 3>& sun = atmosphere.sun;
+  const Vector3 toward = Vector3Normalize({sun[0], sun[1], sun[2]});
+  return Vector2Scale({toward.x, toward.z}, 1.0f / std::max(toward.y, kLowest));
+}
+
 // The share of the clouds that are out on their own, and not in the ceiling.
 float Out(const Atmosphere& atmosphere) {
   return atmosphere.cloudiness * (1.0f - atmosphere.overcast);
@@ -57,6 +68,9 @@ float Out(const Atmosphere& atmosphere) {
 Sky::Sky()
     : dome_shader_(LoadGlslFiles("sky.vert", "sky.frag")),
       cloud_shader_(LoadGlslFiles("clouds.vert", "clouds.frag")),
+      shade_shader_(LoadGlslFiles("whole.vert", "shade.frag")),
+      shade_(kShadePixels, kShadeAcross, 1,
+             RL_PIXELFORMAT_UNCOMPRESSED_R8G8B8A8),
       dome_(LoadModelFromMesh(GenMeshSphere(1.0f, 24, 32))),
       puff_(LoadModelFromMesh(GenMeshSphere(1.0f, 5, 7))) {
   dome_.materials[0].shader = dome_shader_;
@@ -68,11 +82,14 @@ Sky::~Sky() {
   UnloadModel(puff_);
   UnloadShader(dome_shader_);
   UnloadShader(cloud_shader_);
+  UnloadShader(shade_shader_);
 }
 
 void Sky::Reshade() {
   UnloadShader(dome_shader_);
   UnloadShader(cloud_shader_);
+  UnloadShader(shade_shader_);
+  shade_shader_ = LoadGlslFiles("whole.vert", "shade.frag");
   dome_shader_ = LoadGlslFiles("sky.vert", "sky.frag");
   cloud_shader_ = LoadGlslFiles("clouds.vert", "clouds.frag");
   dome_.materials[0].shader = dome_shader_;
@@ -190,16 +207,45 @@ std::array<Vector4, Sky::kShadows> Sky::Shadows(const Camera3D& camera,
   return shadows;
 }
 
-void Sky::Shade(Shader shader, const Camera3D& camera,
-                const Atmosphere& atmosphere, float seconds) const {
+bool Sky::Shades(const Atmosphere& atmosphere) const {
+  return shade_.ready() && std::ranges::any_of(clouds_, [&](const Cloud& c) {
+           return c.rank < Out(atmosphere);
+         });
+}
+
+void Sky::CastShade(const Camera3D& camera, const Atmosphere& atmosphere,
+                    float seconds) const {
+  if (!Shades(atmosphere)) {
+    return;
+  }
+  const Vector2 slant = Slant(atmosphere);
+  const Vector3& at = camera.target;
+  shade_.Begin({at.x - slant.x * at.y, at.z - slant.y * at.y});
   const std::array<Vector4, kShadows> shadows =
       Shadows(camera, atmosphere, seconds);
-  SetShaderValueV(shader, GetShaderLocation(shader, "clouds"), shadows.data(),
-                  SHADER_UNIFORM_VEC4, kShadows);
-  // Spares each pixel the way through them on a clear day.
-  const bool clear = std::ranges::none_of(
-      shadows, [](const Vector4& shadow) { return shadow.w > 0.0f; });
-  SetFloat(shader, "cloudShade", clear ? 0.0f : kShade);
+  SetShaderValueV(shade_shader_, GetShaderLocation(shade_shader_, "clouds"),
+                  shadows.data(), SHADER_UNIFORM_VEC4, kShadows);
+  const Vector3 place = shade_.place();
+  SetShaderValue(shade_shader_, GetShaderLocation(shade_shader_, "place"),
+                 &place, SHADER_UNIFORM_VEC3);
+  SetShaderValue(shade_shader_, GetShaderLocation(shade_shader_, "slant"),
+                 &slant, SHADER_UNIFORM_VEC2);
+  SetFloat(shade_shader_, "shade", kShade);
+  shade_.Fill(shade_shader_);
+  shade_.End();
+  shade_.Bind(0, kShadeSlot);
+}
+
+void Sky::Shade(Shader shader, const Atmosphere& atmosphere) const {
+  const Vector3 place = shade_.place();
+  SetShaderValue(shader, GetShaderLocation(shader, "cloudPlace"), &place,
+                 SHADER_UNIFORM_VEC3);
+  const Vector2 slant = Slant(atmosphere);
+  SetShaderValue(shader, GetShaderLocation(shader, "slant"), &slant,
+                 SHADER_UNIFORM_VEC2);
+  SetShaderValue(shader, GetShaderLocation(shader, "cloudMap"), &kShadeSlot,
+                 SHADER_UNIFORM_INT);
+  SetFloat(shader, "cloudShade", Shades(atmosphere) ? kShade : 0.0f);
 }
 
 }  // namespace nanommo

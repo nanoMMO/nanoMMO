@@ -10,6 +10,8 @@ uniform mat4 matModel;
 uniform mat4 matNormal;
 // How far along its swing the wind is, in radians, and its strength.
 uniform vec2 swing;
+// How far down the screen it's drawn, for the shadow of a body that crumbles.
+uniform vec4 sink;
 out vec3 normal;
 out vec4 color;
 out float depth;
@@ -39,6 +41,7 @@ void main() {
   world = (matModel * vec4(at, 1.0)).xyz;
   gl_Position = mvp * vec4(at, 1.0);
   depth = gl_Position.w;
+  gl_Position += sink;
   int nth = gl_VertexID % 3;
   corner = shares
       ? vertexTangent.xyz
