@@ -21,7 +21,8 @@ Stones StonesOf(const world::Stones& stones);
 /// The same for the same seed, with its foot under y = 0.
 std::vector<Face> GrowRock(uint32_t seed, float metres, const Stones& stones);
 
-/// As low as the ground round its foot, which keeps it from floating.
+/// As low as the ground round its foot, which keeps it from floating. On a
+/// cliff it leans with the face, with its foot in it.
 Matrix RockTransform(const Rock& rock, const Terrain& terrain);
 
 }  // namespace nanommo

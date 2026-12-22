@@ -14,6 +14,8 @@
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/campfires.h"
 #include "common/content/world.h"
+#include "common/terrain/lands.h"
+#include "common/terrain/terrain.h"
 
 namespace {
 using Corner = std::tuple<float, float, float>;
@@ -121,6 +123,38 @@ TEST(Rocks, SitOnTheGround) {
   EXPECT_FLOAT_EQ(at.x, 1.0f);
   EXPECT_FLOAT_EQ(at.y, board.Height(1.0f, -2.0f));
   EXPECT_FLOAT_EQ(at.z, -2.0f);
+}
+
+TEST(Rocks, LodgeInACliffWithTheirFeetInTheFace) {
+  const auto world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  const int land = nanommo::LandNamed("Candlemere");
+  const nanommo::Terrain terrain(7 + nanommo::Lands()[land].seed,
+                                 nanommo::ShapeOf(world, land));
+  int lodged = 0;
+  for (const nanommo::Rock& rock : terrain.rocks()) {
+    const float reach = 0.25f * rock.size;
+    const float rise = std::hypot(terrain.Height(rock.x + reach, rock.z) -
+                                      terrain.Height(rock.x - reach, rock.z),
+                                  terrain.Height(rock.x, rock.z + reach) -
+                                      terrain.Height(rock.x, rock.z - reach)) /
+                       (2.0f * reach);
+    if (rise < 1.6f || rock.size < 1.8f) {
+      continue;
+    }
+    ++lodged;
+    const Matrix set = nanommo::RockTransform(rock, terrain);
+    const Vector3 foot = Vector3Transform({0.0f, 0.0f, 0.0f}, set);
+    const Vector3 up =
+        Vector3Subtract(Vector3Transform({0.0f, 1.0f, 0.0f}, set), foot);
+    EXPECT_LT(foot.y, terrain.Height(foot.x, foot.z))
+        << rock.x << " " << rock.z;
+    EXPECT_NEAR(Vector3Length(up), 1.0f, 1e-3f);
+    EXPECT_LT(up.y, 0.6f) << rock.x << " " << rock.z;
+    EXPECT_LT(terrain.Height(foot.x + up.x, foot.z + up.z),
+              terrain.Height(foot.x, foot.z))
+        << rock.x << " " << rock.z;
+  }
+  EXPECT_GT(lodged, 10);
 }
 
 TEST(Rocks, RingEachCampfireWithAFewSmallStones) {

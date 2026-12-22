@@ -269,11 +269,32 @@ Matrix RockTransform(const Rock& rock, const Terrain& terrain) {
     ground = std::min(ground, terrain.Height(rock.x + out * std::cos(angle),
                                              rock.z + out * std::sin(angle)));
   }
-  // On a cliff it juts out, where it would be under the ground.
-  constexpr float kJut = 0.3f;
-  ground = std::max(ground, terrain.Height(rock.x, rock.z) - kJut * rock.size);
-  return MatrixMultiply(MatrixRotateY(rock.yaw),
-                        MatrixTranslate(rock.x, ground, rock.z));
+  // Lodged in a cliff, its foot goes into the face and not straight down.
+  constexpr float kCliff = 1.0f;
+  constexpr float kSheer = 1.6f;
+  constexpr float kLodged = 0.12f;
+  const float middle = terrain.Height(rock.x, rock.z);
+  const Vector2 rise{(terrain.Height(rock.x + out, rock.z) -
+                      terrain.Height(rock.x - out, rock.z)) /
+                         (2.0f * out),
+                     (terrain.Height(rock.x, rock.z + out) -
+                      terrain.Height(rock.x, rock.z - out)) /
+                         (2.0f * out)};
+  const float lean = Smooth((Vector2Length(rise) - kCliff) / (kSheer - kCliff));
+  if (lean <= 0.0f) {
+    return MatrixMultiply(MatrixRotateY(rock.yaw),
+                          MatrixTranslate(rock.x, ground, rock.z));
+  }
+  const Vector3 up{0.0f, 1.0f, 0.0f};
+  const Vector3 face = Vector3Normalize({-rise.x, 1.0f, -rise.y});
+  const Vector3 on = Vector3Subtract({rock.x, middle, rock.z},
+                                     Vector3Scale(face, kLodged * rock.size));
+  const Vector3 at = Vector3Lerp({rock.x, ground, rock.z}, on, lean);
+  return MatrixMultiply(
+      MatrixMultiply(MatrixRotateY(rock.yaw),
+                     QuaternionToMatrix(QuaternionFromVector3ToVector3(
+                         up, Vector3Normalize(Vector3Lerp(up, face, lean))))),
+      MatrixTranslate(at.x, at.y, at.z));
 }
 
 }  // namespace nanommo
