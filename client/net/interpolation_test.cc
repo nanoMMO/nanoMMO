@@ -3,6 +3,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <deque>
+#include <random>
+#include <utility>
 
 #include "gtest/gtest.h"
 
@@ -193,4 +196,92 @@ TEST(Interpolation, LeavesOneStandingStillWhereItStands) {
 
   EXPECT_NEAR(interpolation.Shown(newest, 1005.255).players(0).drawn_x(), 1.0f,
               1e-4f);
+}
+
+namespace {
+
+struct Link {
+  double latency = 0.02;
+  double jitter = 0.0;
+  /// Of a hundred.
+  uint32_t lost = 0;
+};
+
+struct Drawing {
+  double delay = 0.0;
+  double slowest = 1.0;
+  double quickest = 1.0;
+};
+
+// Draws at 60 frames a second, and says how it went in the last ten.
+Drawing Watch(nanommo::Interpolation& interpolation, std::mt19937& random,
+              const Link& link, double from, double seconds) {
+  std::uniform_real_distribution<double> jitter(0.0, link.jitter);
+  std::deque<std::pair<double, double>> coming;
+  double next = from;
+  double newest = 0.0;
+  Drawing drawing;
+  double before = 0.0;
+  for (double now = from; now < from + seconds; now += 1.0 / 60.0) {
+    for (; next <= now; next += 0.05) {
+      if (random() % 100 >= link.lost) {
+        coming.emplace_back(next + link.latency + jitter(random), next);
+      }
+    }
+    std::ranges::sort(coming);
+    for (; !coming.empty() && coming.front().first <= now; coming.pop_front()) {
+      if (coming.front().second > newest) {
+        newest = coming.front().second;
+        interpolation.Add(At(newest, 0.0f), 1000.0 + coming.front().first);
+      }
+    }
+    const double drawn =
+        static_cast<double>(interpolation.Drawn(1000.0 + now)) / 1e6;
+    if (now > from + 1.5) {
+      const double speed = (drawn - before) * 60.0;
+      drawing.slowest = std::min(drawing.slowest, speed);
+      drawing.quickest = std::max(drawing.quickest, speed);
+    }
+    before = drawn;
+    drawing.delay = now - link.latency - drawn;
+  }
+  return drawing;
+}
+
+}  // namespace
+
+TEST(Interpolation, DrawsCloserBehindAGoodLinkAndFurtherBehindABadOne) {
+  std::mt19937 random(103);
+  nanommo::Interpolation good;
+  EXPECT_NEAR(Watch(good, random, {}, 5.0, 10.0).delay, 0.06, 0.02);
+  nanommo::Interpolation jittery;
+  const double delay =
+      Watch(jittery, random, {.jitter = 0.03}, 5.0, 10.0).delay;
+  EXPECT_GT(delay, 0.07);
+  EXPECT_LT(delay, 0.11);
+  nanommo::Interpolation lossy;
+  EXPECT_GT(Watch(lossy, random, {.jitter = 0.03, .lost = 10}, 5.0, 10.0).delay,
+            0.11);
+}
+
+TEST(Interpolation, WaitsNoLongerThanTheServerGoesBackForABlow) {
+  std::mt19937 random(103);
+  nanommo::Interpolation interpolation;
+  EXPECT_LE(Watch(interpolation, random, {.jitter = 0.2, .lost = 30}, 5.0, 10.0)
+                .delay,
+            nanommo::Interpolation::kMostDelay + 0.1);
+}
+
+TEST(Interpolation, ItsClockGoesNoMoreThanATwentiethFasterOrSlower) {
+  std::mt19937 random(103);
+  nanommo::Interpolation interpolation;
+  double from = 5.0;
+  for (const Link& link :
+       {Link{}, Link{.jitter = 0.05, .lost = 5}, Link{},
+        Link{.latency = 0.09, .jitter = 0.02}, Link{.latency = 0.03}}) {
+    const Drawing drawing = Watch(interpolation, random, link, from, 12.0);
+    EXPECT_GT(drawing.slowest, 0.92) << from;
+    EXPECT_LT(drawing.quickest, 1.08) << from;
+    from += 12.0;
+  }
 }

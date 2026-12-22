@@ -31,8 +31,8 @@ class Inputs {
   static constexpr std::size_t kMostSteady = 2;
   static constexpr int kSteadyTicks = 20;
 
-  /// The most a blow in a duel looks back, 100 ms of drawing behind and
-  /// 100 ms of round trip.
+  /// The most a blow in a duel looks back, for what its client draws behind and
+  /// the round trip.
   static constexpr std::chrono::milliseconds kMostRewind{200};
 
   /// Keys without a number are set at once, unless the player numbers theirs.

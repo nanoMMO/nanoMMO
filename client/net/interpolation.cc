@@ -5,12 +5,14 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <functional>
 #include <iterator>
 #include <limits>
 #include <map>
 #include <optional>
 #include <set>
 #include <utility>
+#include <vector>
 
 #include "common/protocol/positions.h"
 
@@ -20,6 +22,16 @@ namespace {
 
 // A second of worlds.
 constexpr std::size_t kMostSnapshots = 20;
+
+// Four seconds of worlds, of which this many may come later than it waits for.
+constexpr std::size_t kMostArrivals = 80;
+constexpr std::size_t kMayBeLate = 2;
+// In seconds, on top of what the worlds needed.
+constexpr double kSpare = 0.004;
+// The share of a second by which its clock goes faster or slower in one.
+constexpr double kSlewing = 0.05;
+// In seconds. Further off, it's another server's clock or a stall.
+constexpr double kClockLeap = 0.25;
 
 // The share of a wrong guess left after a second is e to the minus this.
 constexpr float kPuttingRight = 12.0f;
@@ -43,9 +55,22 @@ void Interpolation::Add(const protocol::World& world, double now) {
     return;
   }
   if (snapshots_.empty() || sent > snapshots_.back().sent) {
-    snapshots_.push_back({.sent = sent, .ahead = now - sent});
+    arrivals_.push_back(
+        {.gap = snapshots_.empty() ? 0.0 : sent - snapshots_.back().sent,
+         .ahead = now - sent});
+    if (arrivals_.size() > kMostArrivals) {
+      arrivals_.pop_front();
+    }
+    snapshots_.push_back({.sent = sent});
     if (snapshots_.size() > kMostSnapshots) {
       snapshots_.pop_front();
+    }
+    behind_ = Behind(now);
+    since_ = now;
+    wanted_ = Wanted();
+    if (arrivals_.size() < kMostSnapshots ||
+        std::abs(wanted_ - behind_) > kClockLeap) {
+      behind_ = wanted_;
     }
   }
   Snapshot& snapshot = snapshots_.back();
@@ -69,13 +94,29 @@ void Interpolation::Add(const protocol::World& world, double now) {
   }
 }
 
-double Interpolation::Then(double now) const {
+double Interpolation::Behind(double now) const {
+  const double most = kSlewing * std::max(now - since_, 0.0);
+  return behind_ + std::clamp(wanted_ - behind_, -most, most);
+}
+
+double Interpolation::Wanted() const {
   // The world that took least to come shows best how far apart the clocks are.
   double ahead = std::numeric_limits<double>::infinity();
-  for (const Snapshot& snapshot : snapshots_) {
-    ahead = std::min(ahead, snapshot.ahead);
+  for (const Arrival& arrival : arrivals_) {
+    ahead = std::min(ahead, arrival.ahead);
   }
-  return now - ahead - kDelay;
+  if (arrivals_.size() < kMostSnapshots) {
+    return ahead + kDelay;
+  }
+  // Until a world comes, the one before it is the newest there is to draw.
+  std::vector<double> needed;
+  needed.reserve(arrivals_.size());
+  for (const Arrival& arrival : arrivals_) {
+    needed.push_back(arrival.gap + arrival.ahead - ahead);
+  }
+  const auto late = needed.begin() + static_cast<std::ptrdiff_t>(kMayBeLate);
+  std::ranges::nth_element(needed, late, std::greater<>());
+  return ahead + std::clamp(*late + kSpare, kLeastDelay, kMostDelay);
 }
 
 int64_t Interpolation::Drawn(double now) const {
