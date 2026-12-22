@@ -4,7 +4,7 @@ An item is an entry in `data/items.txtpb`, in protobuf text format, whose schema
 `common/content/items.proto`. It has parts and no type. The server reads the parts that change the
 game (`weapon`, `use`, `equip`, `rolls`, `stack`, `rod`), and the client reads its `look`, which makes an
 item that combines existing parts a new entry without new code. The pictures of all items, drawn by
-the client from this file, are on the website's [About page](https://nanommo.nenuadrian.com/about/).
+the client from this file, are on the website's [About page](https://nanommo.github.io/about/).
 
 ## The schema
 

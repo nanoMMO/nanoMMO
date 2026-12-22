@@ -132,7 +132,7 @@ extra:
     - label: The series on YouTube
       url: https://www.youtube.com/playlist?list=PLJcOiy0pkaG4
     - label: The series' website
-      url: https://nanommo.nenuadrian.com
+      url: https://nanommo.github.io
 
 extra_css:
   - assets/stylesheets/theme.css

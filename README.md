@@ -9,7 +9,7 @@ To accomplish this, A.I. is used extensively throughout the development project,
   <a href="docs/getting-started.md">Build locally</a> ·
   <a href="docs/networking.md">Explore the architecture</a> ·
   <a href="https://www.youtube.com/playlist?list=PLJcOiy0pkaG4">Watch the series</a> ·
-  <a href="https://nanommo.nenuadrian.com">Website</a> ·
+  <a href="https://nanommo.github.io">Website</a> ·
   <a href="https://nanommo.github.io/nanoMMO/">Documentation</a> ·
   <a href="docs/web.md#offline">Offline browser client</a>
 </p>
@@ -230,7 +230,7 @@ playing on two worlds.
 
 ## Catalog preview
 
-[Explore the full catalogue](https://nanommo.nenuadrian.com/about/#in-the-game) to see the skills in motion and inspect the maps up close.
+[Explore the full catalogue](https://nanommo.github.io/about/#in-the-game) to see the skills in motion and inspect the maps up close.
 
 ### Items
 

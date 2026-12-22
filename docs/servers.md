@@ -30,4 +30,4 @@ services it shares with the worlds.
 | Saver and recorder | Move the players from Redis into MySQL, and the events from the Redis stream into ClickHouse, as programs of their own beside the worlds | `server/saver_main.cc`, `server/recorder_main.cc` |
 
 The website of the series draws the whole game, from the clients to the storage and the monitoring, on
-[its home page](https://nanommo.nenuadrian.com).
+[its home page](https://nanommo.github.io).
