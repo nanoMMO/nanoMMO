@@ -1258,7 +1258,7 @@ void LoginScene::DrawEruption() const {
     streak(at, way, 1.5f * bomb.size, 1.15f * bomb.size, {255, 206, 118, 255});
   }
   for (const Eruption::Splash& splash : eruption_.splashes()) {
-    constexpr int kDrops = 22;
+    constexpr int kDrops = kFewer ? 18 : 40;
     const float t = splash.since;
     const float left = 1.0f - t / Eruption::kSplash;
     const float wide = splash.size * (2.5f + 7.5f * std::sqrt(1.0f - left));
@@ -1281,12 +1281,18 @@ void LoginScene::DrawEruption() const {
       if (at.y < 0.1f) {
         continue;
       }
-      streak(
-          at, {drop.speed.x, up - Eruption::kGravity * t, drop.speed.z},
-          0.16f + 0.02f * up, 0.10f + 0.06f * roll(3),
-          WithAlpha(ColorLerp(Color{255, 206, 118, 255},
-                              Color{226, 60, 20, 255}, t / Eruption::kSplash),
-                    left));
+      // Those by the camera would be as large as the runes.
+      const float near =
+          std::clamp(Vector3Distance(at, camera_.position) / 14.0f, 0.3f, 1.0f);
+      const float small = near * (0.35f + 0.65f * roll(3) * roll(3));
+      const Vector3 going{drop.speed.x, up - Eruption::kGravity * t,
+                          drop.speed.z};
+      streak(at, going, small * (0.10f + 0.035f * Vector3Length(going)),
+             0.085f * small,
+             WithAlpha(
+                 ColorLerp(Color{255, 206, 118, 255}, Color{226, 60, 20, 255},
+                           std::min(1.0f, t * (0.7f + roll(4)))),
+                 left));
     }
   }
   const float bright = (0.35f + 0.65f * jolts_) * eruption_.flash();
