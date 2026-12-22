@@ -11,6 +11,7 @@
 #include <raymath.h>
 
 #include "client/render/scene.h"
+#include "client/render/spread.h"
 
 namespace nanommo {
 
@@ -48,6 +49,7 @@ constexpr int kPasses = 6;
 // The rest take turns over three, and go along with their figure in between.
 constexpr int kFine = 14;
 constexpr int kOften = 34;
+constexpr std::size_t kAlone = 6;
 constexpr float kGravity = 9.8f;
 constexpr float kClose = 18.0f;
 constexpr float kSeen = 60.0f;
@@ -312,9 +314,12 @@ void Fill(const Mesh& mesh, const std::vector<Vector3>& points,
         ColorBrightness(trim ? colors.trim : colors.cloth, lit[i] - 1.0f);
     color[kFace + i] = ColorBrightness(colors.lining, 0.5f * (0.62f - lit[i]));
   }
-  UpdateMeshBuffer(mesh, 0, at, 2 * kFace * sizeof(Vector3), 0);
-  UpdateMeshBuffer(mesh, 2, out, 2 * kFace * sizeof(Vector3), 0);
-  UpdateMeshBuffer(mesh, 3, color, 2 * kFace * sizeof(Color), 0);
+}
+
+void Send(const Mesh& mesh) {
+  UpdateMeshBuffer(mesh, 0, mesh.vertices, 2 * kFace * sizeof(Vector3), 0);
+  UpdateMeshBuffer(mesh, 2, mesh.normals, 2 * kFace * sizeof(Vector3), 0);
+  UpdateMeshBuffer(mesh, 3, mesh.colors, 2 * kFace * sizeof(Color), 0);
 }
 
 std::shared_ptr<Mesh> ClothMesh() {
@@ -504,6 +509,7 @@ Cloaks::Cloaks(const ItemTable& items, Shader shader)
       Fill(*pictures_[id], cloth.points(), torso, true, item.look().cloak(),
            ColorsOf(item.look().cloak(),
                     item.look().dyed() ? WHITE : GetColor(item.look().tint())));
+      Send(*pictures_[id]);
     }
   }
 }
@@ -546,6 +552,14 @@ void Cloaks::Update(const std::vector<Figure>& figures,
     worn.insert(worn_.extract(was));
   }
   std::ranges::sort(seen, {}, &Seen::distance);
+  struct Moving {
+    Worn* cloak;
+    const items::Look* look;
+    Torso torso;
+    Color color;
+    bool fine;
+  };
+  std::vector<Moving> moving;
   for (int i = 0; i < static_cast<int>(seen.size()); ++i) {
     const auto& [distance, figure] = seen[i];
     Worn& cloak = worn.at(Who(*figure));
@@ -563,12 +577,32 @@ void Cloaks::Update(const std::vector<Figure>& figures,
     if (const auto mount = mounts.find(Who(*figure)); mount != mounts.end()) {
       torso.mount = mount->second;
     }
-    const bool fine = i < kFine && distance < kClose;
-    cloak.cloth.Update(torso, wind, std::exchange(cloak.waited, 0.0f), fine);
-    const items::Look& look = looks_[cloak.item];
-    Fill(*cloak.mesh, cloak.cloth.points(), torso, fine, look.cloak(),
-         ColorsOf(look.cloak(),
-                  look.dyed() ? ColorOf(*figure) : GetColor(look.tint())));
+    const items::Look& look = looks_.at(cloak.item);
+    moving.push_back(
+        {.cloak = &cloak,
+         .look = &look,
+         .torso = std::move(torso),
+         .color = look.dyed() ? ColorOf(*figure) : GetColor(look.tint()),
+         .fine = i < kFine && distance < kClose});
+  }
+  const auto move = [&](int i) {
+    Moving& one = moving[i];
+    Worn& cloak = *one.cloak;
+    cloak.cloth.Update(one.torso, wind, std::exchange(cloak.waited, 0.0f),
+                       one.fine);
+    Fill(*cloak.mesh, cloak.cloth.points(), one.torso, one.fine,
+         one.look->cloak(), ColorsOf(one.look->cloak(), one.color));
+  };
+  // A few are done before the other cores have started.
+  if (moving.size() > kAlone) {
+    Spread(static_cast<int>(moving.size()), move);
+  } else {
+    for (int i = 0; i < static_cast<int>(moving.size()); ++i) {
+      move(i);
+    }
+  }
+  for (const Moving& one : moving) {
+    Send(*one.cloak->mesh);
   }
   for (auto& [who, cloak] : worn_) {
     cloak.left += seconds;

@@ -330,6 +330,9 @@ browsers and on Android alike. A line typed in the chat turns into the input it 
   the colors of the skin, the hair and the clothes in it. A player is then one draw call for the body
   and one each for the weapon and the cloak, where the body, the hair and each piece of clothing took
   one each. The 256 outfits drawn last are kept.
+- The 14 cloaks nearest the camera are worked out each frame, those up to the 34th each second frame
+  and the rest each third. With more than six to work out, `Cloaks::Update` spreads them over up to
+  eight threads and sends the vertices to the GPU from the main thread afterwards.
 - `Window` gives raylib a batch of 32 vertex buffers in turn. With one, the interface and the names
   waited for the GPU at each flush, which took over half of the main thread's time.
 - The bot's `town` mode with a file of 100 names fills the town to try this.
