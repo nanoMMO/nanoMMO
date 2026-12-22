@@ -51,6 +51,8 @@ struct BuiltParts {
   std::vector<StillLight> lights;
   std::vector<HungSign> signs;
   std::vector<HungLine> lines;
+  /// Lets the lamplight by, as a lamp's own post and a lit tree's boughs do.
+  bool open = false;
 };
 
 /// A part of a town, and the place that says which chunk it goes in.

@@ -1334,24 +1334,35 @@ void Renderer::Draw() const {
   if (undergrowth_ && parts_.grass && grass_detail_ != GrassDetail::kOff) {
     DrawPlants(camera, view_projection, atmosphere, strength, lights);
   }
-  const auto still = [this](const Model& model) {
-    DrawStill(model);
-    ++work_.draws;
-    work_.triangles += model.meshes[0].triangleCount;
+  // From the nearest on, for the GPU to skip what they hide.
+  std::vector<std::pair<float, const Model*>> standing;
+  const auto stand = [&](const BoundingBox& box, const Model& model) {
+    standing.push_back(
+        {Vector3Distance(camera_.position,
+                         Vector3Clamp(camera_.position, box.min, box.max)),
+         &model});
   };
   for (const Chunk& chunk : chunks_) {
-    if (parts_.land && InSight(chunk.box, camera_.position, view_projection,
-                               atmosphere.fog_far)) {
-      still(chunk.model);
-      if (chunk.trim) {
-        still(*chunk.trim);
-      }
-      for (const Chunk::Patch& patch : chunk.fine) {
-        if (InSight(patch.box, camera_.position, view_projection, kFineFar)) {
-          still(patch.model);
-        }
+    if (!parts_.land || !InSight(chunk.box, camera_.position, view_projection,
+                                 atmosphere.fog_far)) {
+      continue;
+    }
+    stand(chunk.box, chunk.model);
+    if (chunk.trim) {
+      stand(chunk.box, *chunk.trim);
+    }
+    for (const Chunk::Patch& patch : chunk.fine) {
+      if (InSight(patch.box, camera_.position, view_projection, kFineFar)) {
+        stand(patch.box, patch.model);
       }
     }
+  }
+  std::ranges::stable_sort(standing, {},
+                           &std::pair<float, const Model*>::first);
+  for (const auto& [away, model] : standing) {
+    DrawStill(*model);
+    ++work_.draws;
+    work_.triangles += model->meshes[0].triangleCount;
   }
   // Without depth, which lets marks that overlap both show.
   rlDrawRenderBatchActive();

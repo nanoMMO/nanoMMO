@@ -269,7 +269,8 @@ void AddWell(BuiltParts& parts, const Placed& placed, float snow) {
     AddBox(faces, frame, {side * post - 0.08f, tall - 0.1f, -0.08f},
            {side * post + 0.08f, ridge - 0.08f, 0.08f}, wood);
   }
-  Carpenter carpenter(frame, seed, 0.0f, snow, parts);
+  // Less lies on so small a roof.
+  Carpenter carpenter(frame, seed, 0.0f, 0.8f * snow, parts);
   const float under = tall + 0.66f * well.roof();
   AddRoof(carpenter,
           {.along = outer,
@@ -779,6 +780,7 @@ BuiltParts Build(const Placed& placed, float span, float snow,
       for (const Vector3& lit : TreeLights({placed})) {
         parts.lights.push_back(
             {.at = lit, .reach = 9.5f, .strength = 0.9f, .lantern = false});
+        parts.open = true;
       }
       break;
     case world::Building::KIND_NOT_SET:

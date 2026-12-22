@@ -61,8 +61,10 @@ Lamplight::Lamplight(const std::vector<Raised>& pieces,
   deep_ = cubes(least_.z, most_.z);
   cubes_.assign(static_cast<std::size_t>(wide_) * tall_ * deep_, 0);
   for (const Raised& piece : pieces) {
-    for (const Face& face : piece.parts.solid) {
-      Fill(face);
+    if (!piece.parts.open) {
+      for (const Face& face : piece.parts.solid) {
+        Fill(face);
+      }
     }
   }
 }

@@ -328,6 +328,7 @@ void BuildPlanter(Carpenter& carpenter, Color wood, Color flowers) {
 
 BuiltParts BuildLamp(const Placed& placed, float snow) {
   BuiltParts parts;
+  parts.open = true;
   const world::Lamp& lamp = placed.building.lamp();
   Carpenter carpenter(placed.frame, QuirksOf(placed.building), 0.0f, snow,
                       parts);
@@ -496,8 +497,8 @@ std::vector<Raised> DriftSnow(const Terrain& terrain,
                       : quarter == 1 ? -u
                       : quarter == 2 ? -out
                                      : u;
-      const float long_way = 0.5f + 0.9f * Roll(seed, k, 3);
-      const float deep = 0.28f + 0.3f * Roll(seed, k, 4);
+      const float long_way = 0.35f + 0.6f * Roll(seed, k, 3);
+      const float deep = 0.24f + 0.22f * Roll(seed, k, 4);
       const float tall = 0.1f + 0.22f * Roll(seed, k, 5);
       const auto spot = [&](float along, float away) {
         const Vector3 at = wide ? building.frame.At(x + along, 0.0f, z + away)

@@ -72,7 +72,7 @@ const int kReads = 8;
 #else
 const int kReads = 16;
 #endif
-const vec3 kLantern = vec3(1.65, 1.0, 0.48);
+const vec3 kLantern = vec3(1.9, 1.1, 0.5);
 const mat2 kGolden = mat2(-0.737369, 0.675490, -0.675490, -0.737369);
 
 float Clouded() {
