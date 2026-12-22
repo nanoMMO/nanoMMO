@@ -20,6 +20,8 @@ uniform float jolt;
 uniform float aspect;
 out vec4 finalColor;
 
+#include "finish.glsl"
+
 // As a share of the frame, the most the heat moves it.
 const float kBend = 0.004;
 // A blow's wave moves it further, and doesn't rise as the heat does.
@@ -68,5 +70,6 @@ void main() {
   vec2 off = (fragTexCoord - 0.5) * vec2(aspect, 1.0);
   float edge = smoothstep(0.35, 0.95, length(off));
   color *= mix(vec3(1.0), vec3(0.3, 0.08, 0.06), jolt * edge);
+  color = Finished(color, at, texture(texture0, at).a);
   finalColor = vec4(color, 1.0);
 }

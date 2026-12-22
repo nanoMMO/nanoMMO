@@ -7,6 +7,10 @@ in vec3 world;
 in vec3 local;
 in vec3 extent;
 in vec3 corner;
+#ifndef MASONRY
+in vec3 rounded;
+in vec4 massed;
+#endif
 // The lamplight and the shade that a town's own walls leave.
 in vec2 still;
 uniform vec4 colDiffuse;
@@ -71,6 +75,8 @@ uniform vec3 eye;
 out vec4 pixel;
 
 #include "wires.glsl"
+#define STYLE_CASTS
+#include "style.glsl"
 
 // In meters, half a shadow's soft edge. A phone's map has wider texels.
 const float kSoftness = 0.08;
@@ -256,6 +262,9 @@ void main() {
   Stonework work = Lay(facing, world, eye, sun);
   facing = work.facing;
 #endif
+#ifndef MASONRY
+  facing = StyleFacing(facing, rounded);
+#endif
   vec3 toward = normalize(sun);
   float towards = dot(facing, lightFrom);
   // Before a branch, where they'd be unknown.
@@ -329,6 +338,9 @@ void main() {
   vec3 near = Nearby(facing);
   lit += near * mix(base, vec3(dot(base, vec3(0.3, 0.59, 0.11))),
                     mix(0.6, 0.1, rimmed));
+  // What the fires, the lamps and a glow of its own add, for a look's pools.
+  vec3 lamped = emission + kLantern * lamps + near;
+  vec3 unlit = lit;
   if (lamp) {
     // Some rooms burn low and some bright, by the pane's own color.
     float glow = 0.55 + 1.1 * dot(color.rgb, vec3(0.45, 0.4, 0.15)) / 0.42;
@@ -347,6 +359,8 @@ void main() {
           lit * 0.25 * (1.0 - lamplight);
   }
   lit += ember * 4.0 * burning;
+  // What a window, a bulb, a star or an ember shines with.
+  vec3 aglow = max(lit - unlit, 0.0);
   vec3 view = normalize(eye - world);
   bool bark_or_leaves = bark || leaves;
   float rimming = max(rimmed, bark_or_leaves ? 1.0 : 0.0);
@@ -357,9 +371,19 @@ void main() {
     float gleam = pow(max(dot(facing, normalize(toward + view)), 0.0), 24.0);
     lit += sunlight * gleam * shade * 0.3 * rimmed;
   }
+  float kind = rimmed > 0.5 ? kFigure : leaves ? kLeaves : bark ? kBark : kLand;
 #ifdef MASONRY
+  // A style takes the castle's stones as masonry.glsl lays and lights them.
+  lit = Styled(lit, work.color, lamped + work.torchlight,
+               aglow + work.glow * mix(fill + sunlight, vec3(1.0), work.own),
+               world, local, facing,
+               shade * Indoors(work, world, lightSpace, shadowStrength), 0.0,
+               1.0 - work.sky, kind);
   lit += sunlight * shade * work.gloss *
          pow(max(dot(reflect(-toward, facing), view), 0.0), 40.0);
+#else
+  lit = Styled(lit, colDiffuse.rgb * massed.rgb, lamped, aglow, world, local,
+               facing, shade, massed.a, 1.0 - (1.0 - still.y) * open, kind);
 #endif
   if (wetness > 0.0) {
     float wet = wetness * smoothstep(0.55, 0.9, facing.y);
@@ -398,7 +422,7 @@ void main() {
   float lying = exp(-max(world.y, 0.0) * 1.1 / hazeHeight) *
                 (1.0 + 1.5 * spot.a * exp(-over / 1.5));
   float hazy = min(haze * lying, 0.9) * (1.0 - exp(-depth * 0.035));
-  fog = 1.0 - (1.0 - fog) * (1.0 - hazy);
+  fog = StyledFog(1.0 - (1.0 - fog) * (1.0 - hazy), world.y, depth);
   float sunward = pow(max(dot(-view, toward), 0.0), 8.0);
   // Thick mist hides the lamps' light in it as well.
   vec3 misted =
@@ -413,7 +437,7 @@ void main() {
   return;
 #endif
   pixel = vec4(shown,
-               colDiffuse.a * (wood || bark_or_leaves || lamp || bulb || star
-                                  ? 1.0
-                                  : color.a));
+               colDiffuse.a * StyledMark(kind) *
+                   (wood || bark_or_leaves || lamp || bulb || star ? 1.0
+                                                                   : color.a));
 }

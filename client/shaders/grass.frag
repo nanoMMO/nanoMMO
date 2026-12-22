@@ -6,10 +6,16 @@ in vec3 ink;
 in vec3 which;
 in vec2 where;
 in float fogged;
+in vec4 mass;
+in float lightly;
+in vec3 lamped;
 out vec4 color;
 
 #include "wires.glsl"
+#include "style.glsl"
 
 void main() {
-  color = vec4(Wired(shown, ink, which, Behind(where), fogged), 1.0);
+  vec3 blade = StyledGrass(shown, ink, mass, lightly, lamped, where, fogged);
+  color = vec4(Wired(blade, ink, which, Behind(where), fogged),
+               StyledGrassMark());
 }

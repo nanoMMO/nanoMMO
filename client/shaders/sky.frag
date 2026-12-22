@@ -35,6 +35,7 @@ uniform vec3 strike;
 out vec4 pixel;
 
 #include "wires.glsl"
+#include "style.glsl"
 
 const float kPi = 3.14159265;
 
@@ -256,6 +257,7 @@ void main() {
     vec4 ceiling = Ceiling(look);
     color = mix(color, ceiling.rgb, ceiling.a);
   }
+  color = StyledSky(color, look, horizon, zenith, 1.0 - overcast);
   if (wires.x + wires.y > 0.0) {
     // The wave reaches the sky as it nears the end of its way.
     float turned = smoothstep(0.5 * wave.w, 0.8 * wave.w, wave.z);

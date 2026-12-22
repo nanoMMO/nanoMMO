@@ -206,8 +206,10 @@ void App::Draw() {
   if (login_scene_ && !now_.in_world) {
     renderer_.set_shadows(settings_.graphics.shadows);
     renderer_.set_soft_light(settings_.graphics.soft_light);
+    renderer_.set_style(settings_.graphics.style);
     post_.Begin(settings_.graphics);
     post_.set_sun(renderer_.camera(), login_scene_->ShaftLight());
+    post_.set_wires(renderer_.wires());
     post_.set_jolt(0.0f);
     // The heat over the lava would ripple the gates in front of it.
     renderer_.set_heat(0);
@@ -221,9 +223,11 @@ void App::Draw() {
     renderer_.set_soft_light(graphics.soft_light);
     renderer_.set_reflections(graphics.reflections);
     renderer_.set_grass(graphics.grass);
+    renderer_.set_style(graphics.style);
     renderer_.set_clear(loading_.clear());
     post_.Begin(graphics);
     post_.set_sun(renderer_.camera(), renderer_.atmosphere());
+    post_.set_wires(renderer_.wires());
     post_.set_jolt(renderer_.jolt() * settings_.graphics.heavy_blows);
     renderer_.set_heat(post_.heat());
     renderer_.Draw();

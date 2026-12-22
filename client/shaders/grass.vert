@@ -75,6 +75,13 @@ out vec3 ink;
 out vec3 which;
 out vec2 where;
 out float fogged;
+// For the looks of style.glsl, the ground's color under the blade with how far
+// up it the corner is, or -1 on a head, and what's left of the sun there.
+out vec4 mass;
+out float lightly;
+out vec3 lamped;
+// How high over the sea it is and how far from the camera, in meters.
+out vec2 placed;
 
 const float kTile = 8.0;
 const float kCell = 2.0;
@@ -131,6 +138,10 @@ void main() {
   which = vec3(1.0);
   where = vec2(0.0);
   fogged = 0.0;
+  placed = vec2(0.0);
+  mass = vec4(0.0);
+  lightly = 0.0;
+  lamped = vec3(0.0);
   // Past the far side, for a blade that isn't there.
   gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
 
@@ -257,6 +268,7 @@ void main() {
   vec4 patches = textureLod(noise, at / 55.0, 0.0);
   vec3 color = mix(tips[0], tips[1], smoothstep(0.35, 0.75, patches.b));
   color = mix(color, tips[2], smoothstep(0.6, 0.9, patches.a) * 0.8);
+  vec3 turf = color;
   color *= 0.9 + 0.1 * clump + 0.1 * dice;
   color = mix(color, earth, max(0.8 * far, 0.22 * (1.0 - tall)));
   float rooted = mix(mix(0.9, 0.62, tall), 1.0, far);
@@ -307,4 +319,10 @@ void main() {
   which = vec3(nth == 0, nth == 1, nth == 2);
   where = point.xz;
   fogged = fog;
+  placed = vec2(point.y, depth);
+  mass = vec4(mix(turf, earth, max(0.8 * far, 0.3)) * 0.9 *
+                  (1.0 - 0.38 * wetness),
+              crown ? -1.0 : t);
+  lightly = shade;
+  lamped = near + seaGlow * exp(-max(point.y, 0.0) / 1.2);
 }

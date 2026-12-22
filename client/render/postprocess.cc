@@ -8,6 +8,7 @@
 #include <rlgl.h>
 
 #include "client/render/glsl.h"
+#include "client/render/style.h"
 
 namespace nanommo {
 
@@ -16,7 +17,7 @@ namespace {
 constexpr float kShafts = 3.0f;
 
 // Shares the frame's depth, which hides heat behind what's in front of it.
-RenderTexture2D LoadHeat(const RenderTexture2D& frame) {
+RenderTexture2D LoadHeat(const RenderTexture2D& frame, bool sampled) {
   const int width = frame.texture.width;
   const int height = frame.texture.height;
   constexpr int kFormat = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
@@ -29,8 +30,9 @@ RenderTexture2D LoadHeat(const RenderTexture2D& frame) {
                   .format = kFormat};
   rlFramebufferAttach(heat.id, heat.texture.id, RL_ATTACHMENT_COLOR_CHANNEL0,
                       RL_ATTACHMENT_TEXTURE2D, 0);
-  rlFramebufferAttach(heat.id, frame.depth.id, RL_ATTACHMENT_DEPTH,
-                      RL_ATTACHMENT_RENDERBUFFER, 0);
+  rlFramebufferAttach(
+      heat.id, frame.depth.id, RL_ATTACHMENT_DEPTH,
+      sampled ? RL_ATTACHMENT_TEXTURE2D : RL_ATTACHMENT_RENDERBUFFER, 0);
   return heat;
 }
 
@@ -62,7 +64,7 @@ void DrawInto(const RenderTexture2D& target, const Texture2D& texture) {
 
 }  // namespace
 
-RenderTexture2D LoadFrame(int width, int height) {
+RenderTexture2D LoadFrame(int width, int height, bool sampled) {
   constexpr int kFormat = PIXELFORMAT_UNCOMPRESSED_R16G16B16A16;
   RenderTexture2D frame{};
   frame.id = rlLoadFramebuffer();
@@ -71,13 +73,14 @@ RenderTexture2D LoadFrame(int width, int height) {
                    .height = height,
                    .mipmaps = 1,
                    .format = kFormat};
-  frame.depth = {.id = rlLoadTextureDepth(width, height, true),
+  frame.depth = {.id = rlLoadTextureDepth(width, height, !sampled),
                  .width = width,
                  .height = height};
   rlFramebufferAttach(frame.id, frame.texture.id, RL_ATTACHMENT_COLOR_CHANNEL0,
                       RL_ATTACHMENT_TEXTURE2D, 0);
-  rlFramebufferAttach(frame.id, frame.depth.id, RL_ATTACHMENT_DEPTH,
-                      RL_ATTACHMENT_RENDERBUFFER, 0);
+  rlFramebufferAttach(
+      frame.id, frame.depth.id, RL_ATTACHMENT_DEPTH,
+      sampled ? RL_ATTACHMENT_TEXTURE2D : RL_ATTACHMENT_RENDERBUFFER, 0);
   return frame;
 }
 
@@ -124,7 +127,10 @@ void PostProcess::Begin(const GraphicsSettings& graphics) {
 void PostProcess::Begin(const GraphicsSettings& graphics, int width,
                         int height) {
   graphics_ = graphics;
-  if (frame_.texture.width != width || frame_.texture.height != height) {
+  const bool sampled = StyleAt(graphics.style).finishes();
+  if (frame_.texture.width != width || frame_.texture.height != height ||
+      sampled != sampled_) {
+    sampled_ = sampled;
     Resize(width, height);
   }
   // Clears the frame's depth too, before the world's drawn.
@@ -137,9 +143,9 @@ void PostProcess::Begin(const GraphicsSettings& graphics, int width,
 void PostProcess::Resize(int width, int height) {
   UnloadHeat(heat_);
   UnloadRenderTexture(frame_);
-  frame_ = LoadFrame(width, height);
+  frame_ = LoadFrame(width, height, sampled_);
   // Blended pixels would bend the frame wrong at the lava's edge.
-  heat_ = LoadHeat(frame_);
+  heat_ = LoadHeat(frame_, sampled_);
   SetTextureFilter(heat_.texture, TEXTURE_FILTER_POINT);
   SetTextureWrap(heat_.texture, TEXTURE_WRAP_CLAMP);
   SetTextureFilter(frame_.texture, TEXTURE_FILTER_BILINEAR);
@@ -167,6 +173,7 @@ void PostProcess::End() { EndTextureMode(); }
 void PostProcess::set_sun(const Camera3D& camera,
                           const Atmosphere& atmosphere) {
   shaft_light_ = {};
+  camera_ = camera;
   bloom_ = atmosphere.bloom;
   soft_bloom_ = atmosphere.soft_bloom;
   bloom_reach_ = atmosphere.bloom_reach;
@@ -357,8 +364,53 @@ void PostProcess::Combine(float width, float height) {
                        static_cast<float>(std::max(frame_.texture.height, 1));
   SetShaderValue(combine_, GetShaderLocation(combine_, "aspect"), &aspect,
                  SHADER_UNIFORM_FLOAT);
+  Finish();
   DrawOver(frame_.texture, width, height);
   EndShaderMode();
+}
+
+void PostProcess::Finish() {
+  const Style& style = StyleAt(graphics_.style);
+  const float finish = style.finishes() && sampled_ ? 1.0f : 0.0f;
+  SetShaderValue(combine_, GetShaderLocation(combine_, "finish"), &finish,
+                 SHADER_UNIFORM_FLOAT);
+  if (finish <= 0.0f) {
+    return;
+  }
+  const auto wide = static_cast<float>(frame_.texture.width);
+  const auto high = static_cast<float>(frame_.texture.height);
+  SetShaderValueTexture(combine_, GetShaderLocation(combine_, "depthMap"),
+                        {.id = frame_.depth.id,
+                         .width = frame_.texture.width,
+                         .height = frame_.texture.height,
+                         .mipmaps = 1,
+                         .format = PIXELFORMAT_UNCOMPRESSED_R32});
+  const Vector2 pixel = {1.0f / wide, 1.0f / high};
+  SetShaderValue(combine_, GetShaderLocation(combine_, "finishPixel"), &pixel,
+                 SHADER_UNIFORM_VEC2);
+  const auto near = static_cast<float>(rlGetCullDistanceNear());
+  const auto far = static_cast<float>(rlGetCullDistanceFar());
+  const float tall = std::tan(camera_.fovy * DEG2RAD / 2.0f);
+  const Vector3 view = {near, far, 2.0f * tall / high};
+  SetShaderValue(combine_, GetShaderLocation(combine_, "finishView"), &view,
+                 SHADER_UNIFORM_VEC3);
+  const Matrix seen = MatrixMultiply(
+      GetCameraMatrix(camera_),
+      MatrixPerspective(camera_.fovy * DEG2RAD, wide / high, near, far));
+  SetShaderValueMatrix(combine_, GetShaderLocation(combine_, "finishBack"),
+                       MatrixInvert(seen));
+  const float scale = high / 1080.0f;
+  const std::array<float, 4> line = {style.lines,
+                                     std::max(style.line_width * scale, 1.0f),
+                                     style.line_dark, style.fold};
+  SetShaderValue(combine_, GetShaderLocation(combine_, "finishLine"),
+                 line.data(), SHADER_UNIFORM_VEC4);
+  SetShaderValue(combine_, GetShaderLocation(combine_, "finishReach"),
+                 &style.line_reach, SHADER_UNIFORM_FLOAT);
+  const Vector2 grade = {style.saturation, style.contrast};
+  SetShaderValue(combine_, GetShaderLocation(combine_, "finishGrade"), &grade,
+                 SHADER_UNIFORM_VEC2);
+  wires_.Shade(combine_, frame_.texture.height);
 }
 
 }  // namespace nanommo

@@ -27,6 +27,7 @@
 #include "client/render/graphics.h"
 #include "client/render/reflections.h"
 #include "client/render/shadows.h"
+#include "client/render/style.h"
 #include "client/render/tally.h"
 #include "client/render/wires.h"
 #include "client/scenery/atmosphere.h"
@@ -134,6 +135,8 @@ class Renderer {
   const std::vector<Bulk>& bulks() const { return bulks_; }
 
   void set_grass(GrassDetail detail) { grass_detail_ = detail; }
+  /// The world's look, by its place in Styles().
+  void set_style(int style) { style_ = style; }
 
   /// What Draw leaves out, to see what each part of the picture is and costs.
   struct Parts {
@@ -377,6 +380,7 @@ class Renderer {
   std::unique_ptr<Grass> grass_;
   std::unique_ptr<Undergrowth> undergrowth_;
   GrassDetail grass_detail_ = GraphicsSettings().grass;
+  int style_ = 0;
   std::unique_ptr<Movers> movers_;
   std::unique_ptr<Castle> castle_;
   float indoors_ = 0.0f;

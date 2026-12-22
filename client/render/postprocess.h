@@ -6,12 +6,14 @@
 #include <raylib.h>
 
 #include "client/render/graphics.h"
+#include "client/render/wires.h"
 #include "client/scenery/atmosphere.h"
 
 namespace nanommo {
 
-/// raylib's LoadRenderTexture with half floats, which go past white.
-RenderTexture2D LoadFrame(int width, int height);
+/// raylib's LoadRenderTexture with half floats, which go past white. Its depth
+/// is a texture where `sampled` asks for one that a shader can read.
+RenderTexture2D LoadFrame(int width, int height, bool sampled = false);
 
 /// Takes the drawn world to the screen through the bloom, the shafts and FXAA.
 class PostProcess {
@@ -34,6 +36,9 @@ class PostProcess {
 
   /// From 0 to 1.
   void set_jolt(float jolt) { jolt_ = jolt; }
+
+  /// The view for nerds, which a look's finish leaves alone.
+  void set_wires(const Wires& wires) { wires_ = wires; }
 
   /// For the shimmer over lava, sharing the frame's depth and cleared at Begin.
   unsigned int heat() const { return heat_.id; }
@@ -59,6 +64,8 @@ class PostProcess {
   void Shafts();
   bool shafts_on() const;
   void Combine(float width, float height);
+  /// What the look in the settings does to the whole frame.
+  void Finish();
   void Veil(float width, float height);
 
   Shader bright_;
@@ -79,9 +86,15 @@ class PostProcess {
   std::array<float, 3> lift_ = {0.0f, 0.0f, 0.0f};
   std::array<float, 3> gamma_ = {1.0f, 1.0f, 1.0f};
   std::array<float, 3> gain_ = {1.0f, 1.0f, 1.0f};
+  /// The land's key ink, with 0 last for a land without one.
+  std::array<float, 4> line_ink_ = {};
   float vibrance_ = 0.0f;
   float contrast_ = 0.0f;
   float jolt_ = 0.0f;
+  Wires wires_;
+  Camera3D camera_{};
+  /// Whether the frame keeps its depth as a texture, for a look to read.
+  bool sampled_ = false;
   float veil_ = 0.0f;
   float veil_until_ = 1.0f;
   RenderTexture2D picture_{};

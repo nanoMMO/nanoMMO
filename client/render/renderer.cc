@@ -1454,7 +1454,8 @@ std::vector<PointLight> Renderer::Lights(const Atmosphere& atmosphere) const {
 void Renderer::Draw() const {
   work_ = {};
   const Tally before = DrawnSoFar();
-  const Atmosphere atmosphere = Lifted(atmosphere_, clear_);
+  const Atmosphere atmosphere =
+      StyledAir(StyleAt(style_), Lifted(atmosphere_, clear_));
   const float strength = ShadowStrength(atmosphere);
   if (terrain_) {
     fx_->Gather({.terrain = *terrain_,
@@ -1496,6 +1497,7 @@ void Renderer::Draw() const {
   }
   for (const Shader& shader : wired) {
     wires_.Shade(shader, GetRenderHeight());
+    ShadeStyle(shader, StyleAt(style_), atmosphere, camera_, clock_);
   }
   std::vector<PointLight> lights = Lights(atmosphere);
   if (castle_ && soft_light_) {
@@ -1700,6 +1702,17 @@ void Renderer::Draw() const {
     work_.triangles += movers_->triangles();
   }
   solid.reset();
+  // What's see-through leaves the frame's alpha as it finds it, which marks
+  // the grass for the lines of a style that has them. The water writes its
+  // own, and takes the lines off its bed where it hides it.
+  const bool lined = StyleAt(style_).lines > 0.0f;
+  const auto mark = [lined](bool written) {
+    if (lined) {
+      rlDrawRenderBatchActive();
+      rlColorMask(true, true, true, written);
+    }
+  };
+  mark(false);
   // After what's solid, without hiding what comes next.
   if (terrain_) {
     rlDisableDepthMask();
@@ -1731,6 +1744,7 @@ void Renderer::Draw() const {
     EndBlendMode();
     rlEnableDepthMask();
   }
+  mark(true);
   if (sea_ && parts_.water) {
     glow_map_->Shade(sea_->shader());
     sea_->Draw(camera_, seen, clock_, heat_, wake_.ripples(),
@@ -1738,6 +1752,7 @@ void Renderer::Draw() const {
     ++work_.draws;
     work_.triangles += sea_->triangles();
   }
+  mark(false);
   for (const Lamp& lamp : lighthouses_) {
     const float away = Vector3Distance(lamp.at, camera_.position);
     const float strength =
@@ -1770,9 +1785,12 @@ void Renderer::Draw() const {
   }
   if (terrain_ && parts_.effects) {
     fx_->DrawLight(atmosphere);
+    // A bend's alpha says what kind it is.
+    mark(true);
     fx_->DrawBends(heat_);
     work_.triangles += fx_->triangles();
   }
+  mark(true);
   EndMode3D();
   work_.world = DrawnSoFar() - before - work_.shadows - work_.mirror;
 }
@@ -1808,6 +1826,9 @@ void Renderer::BeginPreview(const Camera3D& camera, bool lit) const {
   SetAtmosphere(cube_shader_, preview);
   SetAtmosphere(character_shader_, preview);
   LightAlone();
+  for (const Shader& shader : {cube_shader_, character_shader_}) {
+    ShadeStyle(shader, StyleAt(style_), preview, camera, clock_);
+  }
   BeginMode3D(camera);
 }
 

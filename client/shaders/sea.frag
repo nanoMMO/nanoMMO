@@ -50,6 +50,7 @@ uniform mat4 matProjection;
 out vec4 pixel;
 
 #include "wires.glsl"
+#include "style.glsl"
 
 // The share of the waves' slope that bends a reflection, and in meters, how far
 // off what it shows is taken to be.
@@ -410,6 +411,7 @@ void main() {
   }
 
   hidden = max(hidden, 0.001);
+  added = StyledWater(added / hidden, world) * hidden;
   vec3 water = Wired(mix(added / hidden, fogColor, fog), shallow.rgb, corner,
                      Behind(world.xz), fog);
   // Alone, the wires of the bed show through the water's.
