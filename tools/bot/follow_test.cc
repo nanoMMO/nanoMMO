@@ -25,9 +25,18 @@ TEST(Follow, KeepsItsPlaceRoundThemWhereverTheyGo) {
   const nanommo::Place there = nanommo::FollowPlace(7, 10.0f, -4.0f);
   EXPECT_FLOAT_EQ(there.x - here.x, 10.0f);
   EXPECT_FLOAT_EQ(there.z - here.z, -4.0f);
-  const float ring = std::hypot(here.x, here.z);
-  EXPECT_GE(ring, 2.5f - 1e-4f);
-  EXPECT_LE(ring, 5.0f + 1e-4f);
+}
+
+TEST(Follow, GivesAHundredFollowersPlacesApart) {
+  for (uint32_t one = 1; one <= 100; ++one) {
+    const nanommo::Place place = nanommo::FollowPlace(one, 0.0f, 0.0f);
+    EXPECT_GE(std::hypot(place.x, place.z), 2.5f);
+    EXPECT_LE(std::hypot(place.x, place.z), 15.5f);
+    for (uint32_t other = 1; other < one; ++other) {
+      const nanommo::Place next = nanommo::FollowPlace(other, 0.0f, 0.0f);
+      EXPECT_GE(std::hypot(place.x - next.x, place.z - next.z), 1.5f);
+    }
+  }
 }
 
 TEST(Follow, SlowsAsItArrivesAndStandsOnceThere) {

@@ -10,6 +10,11 @@ namespace nanommo {
 
 namespace {
 
+// In meters from the player, and how many square meters over pi each place
+// takes.
+constexpr float kFirst = 2.4f;
+constexpr float kEach = 2.2f;
+
 // In meters from its place.
 constexpr float kThere = 0.5f;
 constexpr float kSetOff = 1.5f;
@@ -43,7 +48,7 @@ float Apart(const protocol::Player& them, const protocol::Monster& monster) {
 
 Place FollowPlace(uint32_t number, float x, float z) {
   const float angle = static_cast<float>(number) * 2.39996f;
-  const float ring = 2.5f + static_cast<float>(number % 3) * 1.25f;
+  const float ring = std::sqrt(kFirst * kFirst + kEach * number);
   return {.x = x + std::cos(angle) * ring, .z = z + std::sin(angle) * ring};
 }
 

@@ -11,7 +11,8 @@
 
 namespace nanommo {
 
-/// 2.5, 3.75 or 5 m out, a golden angle apart by number.
+/// A golden angle apart by number and farther out, as seeds in a sunflower. The
+/// hundredth is 15 m away.
 Place FollowPlace(uint32_t number, float x, float z);
 
 struct KeepingUp {

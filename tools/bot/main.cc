@@ -64,7 +64,8 @@ constexpr std::chrono::seconds kGrace(5);
 // Each waits for the login server, and the other bots for it.
 constexpr int kRejoinsPerSecond = 5;
 
-// How far apart a town's bots log in, and seconds between file reads.
+// How far apart a town's bots log in without a ramp, and seconds between file
+// reads.
 constexpr std::chrono::milliseconds kTownGap(2000);
 constexpr int kTownRead = 10;
 
@@ -245,7 +246,7 @@ class Swarm {
         read_to_ = 0;
       }
       count_ = static_cast<int>(named_.size());
-      gap_ = kTownGap;
+      gap_ = ramp.count() > 0 && count_ > 0 ? ramp / count_ : kTownGap;
     }
     Add();
     Report();
