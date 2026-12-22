@@ -521,6 +521,9 @@ uint64_t ClientHash(const Content& content) {
     }
     land.clear_roads();
     land.clear_landmarks();
+    if (land.has_castle()) {
+      land.mutable_castle()->clear_look();
+    }
   }
   Add(hash, seen);
   return hash;

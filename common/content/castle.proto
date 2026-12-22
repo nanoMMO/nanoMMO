@@ -1,0 +1,289 @@
+// A castle's plan, which the servers walk in and the clients build. Lengths
+// are in meters, x east and z south of the castle's middle, heights over its
+// courts, storeys from 0 at the courts up and -1 for a cellar.
+syntax = "proto3";
+
+package nanommo.castle;
+
+// The rock it stands on, in a lake.
+message Crag {
+  float half_x = 1;
+  float half_z = 2;
+  // How round its corners are.
+  float corner = 3;
+  // Of the courts over the sea.
+  float height = 4;
+  // How far noise pushes the edge out.
+  float ragged = 5;
+  // How far out of the edge the foot of the cliff is.
+  float cliff = 6;
+  float lake = 7;
+  // Below the sea.
+  float bed = 8;
+  float shore = 9;
+}
+
+enum Side {
+  NORTH = 0;
+  EAST = 1;
+  SOUTH = 2;
+  WEST = 3;
+}
+
+message Rect {
+  float x0 = 1;
+  float z0 = 2;
+  float x1 = 3;
+  float z1 = 4;
+}
+
+// Along each outer wall, on each floor, centered between its ends.
+message Windows {
+  enum Kind {
+    // Two lights under a pointed arch, with a ring over them.
+    LANCET = 0;
+    // One narrow light.
+    SLIT = 1;
+    // Square-headed, with a mullion.
+    CROSS = 2;
+  }
+  Kind kind = 1;
+  float every = 2;
+  float width = 3;
+  float height = 4;
+  float sill = 5;
+  // The storeys with them, or all of a wing's for none.
+  repeated int32 storeys = 6;
+}
+
+// Rooms in a rectangle under one roof.
+message Wing {
+  enum Roof {
+    GABLE_EAST = 0;
+    GABLE_SOUTH = 1;
+    HIPPED = 2;
+    // A flat roof to walk on, behind battlements.
+    WALK = 3;
+  }
+  string name = 1;
+  // To the outer sides of its walls.
+  Rect in = 2;
+  float wall = 3;
+  int32 lowest = 4;
+  int32 floors = 5;
+  // One room up to the roof, this tall to the eaves in place of its floors.
+  float hall = 6;
+  Roof roof = 7;
+  // The ridge over the eaves.
+  float rise = 8;
+  repeated Windows windows = 9;
+  // A round window of this width in each gable, or none.
+  float rose = 10;
+  // Buttresses this far apart along its long sides, or none.
+  float buttresses = 11;
+  // On these sides alone, or on both long ones.
+  repeated Side buttressed = 12;
+  // Flying ones, with a pier this far out.
+  float flying = 13;
+  // Dormers along the roof, and chimneys.
+  int32 dormers = 14;
+  int32 chimneys = 15;
+}
+
+message Tower {
+  enum Top {
+    CONE = 0;
+    BATTLEMENTS = 1;
+  }
+  string name = 1;
+  float x = 2;
+  float z = 3;
+  // To the outer side of its wall.
+  float radius = 4;
+  float wall = 5;
+  int32 lowest = 6;
+  int32 floors = 7;
+  // A spiral stair along the wall, round a middle of this radius, or none.
+  float stair = 8;
+  // The storey whose floor the stair starts from, and where it ends.
+  int32 from = 9;
+  int32 to = 10;
+  // A floor on each storey within the stair, or else a well with a rail.
+  bool rooms = 11;
+  // The middle of the landings, clockwise from north, and how far round they
+  // go, in degrees.
+  float landing = 12;
+  float level = 18;
+  Top top = 13;
+  // The roof over the eaves.
+  float roof = 14;
+  // How far the top storey is corbeled out.
+  float overhang = 15;
+  int32 slits = 16;
+  // On the top floor, all round it.
+  int32 arches = 17;
+}
+
+// A thick wall with a walk along its top.
+message Rampart {
+  float x0 = 1;
+  float z0 = 2;
+  float x1 = 3;
+  float z1 = 4;
+  float thickness = 5;
+  // The storey of its walk.
+  int32 storey = 6;
+  // The side of its battlements, or on both sides.
+  Side outer = 7;
+  bool both = 8;
+}
+
+// From the land to the gate, on arches, along z.
+message Bridge {
+  float x = 1;
+  // Its ends, at the castle and on the land.
+  float z0 = 2;
+  float z1 = 3;
+  float width = 4;
+  // Of the end on the land over the courts, below 0 for one lower down.
+  float height = 5;
+  int32 arches = 6;
+  // How far the land's end is leveled.
+  float pad = 7;
+}
+
+// Cut through the walls at x and z, for people going through toward a side.
+message Door {
+  enum Kind {
+    // An archway.
+    OPEN = 0;
+    // Its leaves stand open.
+    WOOD = 1;
+    PORTCULLIS = 2;
+  }
+  float x = 1;
+  float z = 2;
+  int32 storey = 3;
+  bool along_x = 4;
+  float width = 5;
+  float height = 6;
+  Kind kind = 7;
+}
+
+// Between rooms, on a storey and those over it.
+message Partition {
+  float x0 = 1;
+  float z0 = 2;
+  float x1 = 3;
+  float z1 = 4;
+  float thickness = 5;
+  int32 storey = 6;
+  int32 floors = 7;
+}
+
+// A floor besides those of the wings, such as a gallery, or a hole in one.
+message Slab {
+  Rect in = 1;
+  int32 storey = 2;
+  bool hole = 3;
+  // The sides with a rail along them.
+  repeated Side rails = 4;
+  // Over the courts, for a dais, on a storey whose number is free there.
+  float raised = 5;
+}
+
+// A straight flight up to a storey from the one under it.
+message Steps {
+  Rect in = 1;
+  int32 storey = 2;
+  Side up = 3;
+}
+
+// A lean-to roof on arches along a court, open on the side it faces.
+message Cloister {
+  Rect in = 1;
+  Side open = 2;
+  float every = 3;
+  float height = 4;
+  float rise = 5;
+}
+
+message Fitting {
+  enum Kind {
+    TABLE = 0;
+    BENCH = 1;
+    SHELF = 2;
+    TORCH = 3;
+    CANDLES = 4;
+    LANTERN = 5;
+    FOUNTAIN = 6;
+    STATUE = 7;
+    THRONE = 8;
+    BED = 9;
+    FIREPLACE = 10;
+    CARPET = 11;
+    BANNER = 12;
+    PILLAR = 13;
+    DESK = 14;
+    BARREL = 15;
+    ARMOR = 16;
+    LAWN = 17;
+    TREE = 18;
+    GLOBE = 19;
+    CELL = 20;
+  }
+  Kind kind = 1;
+  float x = 2;
+  float z = 3;
+  int32 storey = 4;
+  // Clockwise from north in degrees, a whole number of quarters.
+  float facing = 5;
+  // Of its front, from front to back, and up, or its kind's own for 0.
+  float width = 6;
+  float depth = 7;
+  float height = 8;
+  // Over its storey's floor.
+  float up = 9;
+  // As many in a row or a grid, this far apart.
+  int32 along = 10;
+  float every_x = 11;
+  int32 down = 12;
+  float every_z = 13;
+}
+
+message Look {
+  uint32 stone = 1;
+  // Each block is mixed from the stone toward one of these.
+  uint32 warm = 2;
+  uint32 cool = 3;
+  uint32 mortar = 4;
+  uint32 trim = 5;
+  uint32 slate = 6;
+  uint32 wood = 7;
+  uint32 plaster = 8;
+  uint32 flags = 9;
+  uint32 moss = 10;
+  uint32 ivy = 11;
+  uint32 glass = 12;
+  uint32 cloth = 13;
+  uint32 gold = 14;
+}
+
+message Castle {
+  float x = 1;
+  float z = 2;
+  // From floor to floor.
+  float storey = 3;
+  Crag crag = 4;
+  repeated Wing wings = 5;
+  repeated Tower towers = 6;
+  repeated Rampart ramparts = 7;
+  Bridge bridge = 8;
+  repeated Door doors = 9;
+  repeated Partition partitions = 10;
+  repeated Slab slabs = 11;
+  repeated Steps steps = 12;
+  repeated Cloister cloisters = 13;
+  repeated Fitting fittings = 14;
+  Look look = 15;
+}

@@ -88,6 +88,7 @@ lands {
   biome: "meadows"
   gates { to: "Ashlands" x: 0 z: -10 }
   gates { to: "Crypt" x: 12 z: 0 }
+  gates { to: "Candlemere" x: 62 z: 12 }
   islet: 80
   coast { warp: 70 skerries: 6 }
   channels {
@@ -1216,6 +1217,279 @@ lands {
   }
 }
 
+# A castle on a crag over a lake, across a bridge from the middle.
+# --8<-- [start:candlemere]
+lands {
+  name: "Candlemere"
+  seed: 4000
+  biome: "highlands"
+  gates { to: "Meadows" x: 0 z: 10 }
+  coast { warp: 60 skerries: 5 }
+  ridges: 5
+  relief {
+    height: 12
+    hills: 9
+    peaks: 75
+    hill_scale: 80
+    peak_scale: 120
+    coast_falls: 0.6
+    sea_floor: -12
+    beach_top: 1.5
+  }
+  trees {
+    tall: 0.16
+    giants: 0.02
+    size { smallest: 1.15 spread: 0.7 }
+    tall_size { smallest: 2.1 spread: 0.8 }
+    giant_size { smallest: 3.5 spread: 2.5 }
+    lowest: 1.2
+    highest: 20
+  }
+  wild { species: "fir" weight: 4 }
+  wild { species: "broadleaf" weight: 1 }
+  stones {
+    color: 0x6E6C70FF
+    top: 0x5C6B42FF
+    top_share: 0.5
+    foot: 0x4E4C50FF
+    foot_share: 0.4
+  }
+  castle {
+    x: 0 z: -138
+    storey: 6
+    crag {
+      half_x: 66 half_z: 54 corner: 18
+      height: 20
+      ragged: 5 cliff: 13
+      lake: 24 bed: -6 shore: 16
+    }
+    bridge { x: 0 z0: 53 z1: 108 width: 6.4 height: -5 arches: 5 pad: 8 }
+
+    wings {
+      name: "gatehouse"
+      in { x0: -9 z0: 36 x1: 9 z1: 49 }
+      wall: 1.4 floors: 2 roof: WALK
+      windows { kind: LANCET every: 4.4 width: 1.5 height: 3 sill: 1.4 storeys: 1 }
+    }
+    wings {
+      name: "west range"
+      in { x0: -61 z0: -26.2 x1: -43 z1: 38.9 }
+      wall: 1.3 lowest: -1 floors: 5 roof: GABLE_SOUTH rise: 11
+      windows { kind: CROSS every: 4.6 width: 1.7 height: 2.4 sill: 1.2 storeys: 0 }
+      windows { kind: LANCET every: 4.6 width: 1.9 height: 4 sill: 1 storeys: 1 storeys: 2 }
+      windows { kind: CROSS every: 4.6 width: 1.5 height: 2.2 sill: 1.4 storeys: 3 }
+      buttresses: 9.2
+      dormers: 5 chimneys: 3
+    }
+    wings {
+      name: "entrance"
+      in { x0: -46.2 z0: -42 x1: -31 z1: -24 }
+      wall: 1.4 floors: 3 roof: HIPPED rise: 8
+      windows { kind: LANCET every: 4.2 width: 1.7 height: 3.8 sill: 1.2 storeys: 1 storeys: 2 }
+      windows { kind: SLIT every: 4.2 width: 0.5 height: 1.8 sill: 1.8 storeys: 0 }
+      chimneys: 1
+    }
+    wings {
+      name: "great hall"
+      in { x0: -31.2 z0: -44 x1: 20.2 z1: -24 }
+      wall: 1.6 hall: 15 roof: GABLE_EAST rise: 13
+      windows { kind: LANCET every: 6 width: 2.8 height: 7.6 sill: 6 }
+      buttresses: 6 flying: 6.2
+    }
+    wings {
+      name: "porch"
+      in { x0: -12 z0: -25.2 x1: 2 z1: -11.5 }
+      wall: 1.4 hall: 12.5 roof: GABLE_SOUTH rise: 9 rose: 6.4
+      windows { kind: LANCET every: 5 width: 1.8 height: 5.4 sill: 5 }
+    }
+    wings {
+      name: "east range"
+      in { x0: 21.5 z0: -28.2 x1: 39.5 z1: 44.5 }
+      wall: 1.3 floors: 4 roof: GABLE_SOUTH rise: 11 rose: 5
+      windows { kind: CROSS every: 4.6 width: 1.7 height: 2.4 sill: 1.2 storeys: 0 storeys: 3 }
+      windows { kind: LANCET every: 4.6 width: 1.9 height: 3.8 sill: 1.1 storeys: 1 storeys: 2 }
+      buttresses: 9.2
+      dormers: 6 chimneys: 3
+    }
+
+    towers {
+      name: "west gate tower"
+      x: -12.2 z: 46 radius: 4.8 wall: 1.1
+      floors: 3
+      stair: 0.9 from: 0 to: 2 landing: 90 level: 150
+      roof: 9.5 slits: 4 overhang: 0.5
+    }
+    towers {
+      name: "east gate tower"
+      x: 12.2 z: 46 radius: 4.8 wall: 1.1
+      floors: 3 roof: 9.5 slits: 4 overhang: 0.5
+    }
+    # Open at the top, over the court and the lake.
+    towers {
+      name: "watch tower"
+      x: -54.5 z: 44 radius: 6.6 wall: 1.3
+      lowest: -1 floors: 6
+      stair: 2.2 from: -1 to: 4 landing: 55 level: 140
+      top: BATTLEMENTS slits: 5 overhang: 0.7
+    }
+    towers {
+      name: "star tower"
+      x: -52 z: -32 radius: 7.4 wall: 1.4
+      floors: 8
+      stair: 3.2 from: 0 to: 7 rooms: true landing: 135 level: 130
+      roof: 16 slits: 5 overhang: 0.9 arches: 12
+    }
+    towers {
+      name: "great tower"
+      x: 28.4 z: -36 radius: 9.6 wall: 1.6
+      floors: 9
+      stair: 5.4 from: 0 to: 8 landing: 225 level: 125
+      roof: 20 slits: 6 overhang: 1.1 arches: 14
+    }
+    towers {
+      name: "garden tower"
+      x: 55.5 z: 44 radius: 6.2 wall: 1.2
+      floors: 5
+      stair: 1.6 from: 0 to: 4 landing: 315 level: 150
+      roof: 12 slits: 5 overhang: 0.6
+    }
+    towers {
+      name: "lake tower"
+      x: 57 z: -30 radius: 5.6 wall: 1.1
+      floors: 6
+      stair: 1.3 from: 0 to: 5 landing: 225 level: 140
+      roof: 12 slits: 4 overhang: 0.6
+    }
+
+    ramparts { x0: -49.4 z0: 46 x1: -15.9 z1: 46 thickness: 3 storey: 1 outer: SOUTH }
+    ramparts { x0: 15.9 z0: 46 x1: 50.6 z1: 46 thickness: 3 storey: 1 outer: SOUTH }
+    ramparts { x0: 57 z0: -25.6 x1: 57 z1: 39.2 thickness: 3 storey: 1 outer: EAST }
+    ramparts { x0: 36.6 z0: -31 x1: 52.6 z1: -31 thickness: 3 storey: 1 outer: NORTH }
+
+    cloisters { in { x0: -43 z0: -24 x1: -12 z1: -18.4 } open: SOUTH every: 4.4 height: 4.2 rise: 2 }
+    cloisters { in { x0: 2 z0: -24 x1: 21.5 z1: -18.4 } open: SOUTH every: 4.4 height: 4.2 rise: 2 }
+    cloisters { in { x0: -43 z0: -18.4 x1: -37.4 z1: 30 } open: EAST every: 4.4 height: 4.2 rise: 2 }
+    cloisters { in { x0: 15.9 z0: -18.4 x1: 21.5 z1: 30 } open: WEST every: 4.4 height: 4.2 rise: 2 }
+
+    # The way in.
+    doors { x: 0 z: 48.3 width: 4.6 height: 5.2 kind: PORTCULLIS }
+    doors { x: 0 z: 36.7 width: 4.6 height: 5.2 }
+    doors { x: -3.3 z: 40 along_x: true width: 1.6 height: 2.7 kind: WOOD }
+    doors { x: 3.3 z: 40 along_x: true width: 1.6 height: 2.7 kind: WOOD }
+    doors { x: -8.2 z: 45.4 along_x: true width: 1.6 height: 2.7 kind: WOOD }
+    doors { x: 8.2 z: 45.4 along_x: true width: 1.6 height: 2.7 kind: WOOD }
+    # From the gatehouse along the ramparts.
+    doors { x: -8.2 z: 45.4 storey: 1 along_x: true width: 1.6 height: 2.7 }
+    doors { x: 8.2 z: 45.4 storey: 1 along_x: true width: 1.6 height: 2.7 }
+    doors { x: -8.2 z: 45.4 storey: 2 along_x: true width: 1.6 height: 2.7 }
+    doors { x: 8.2 z: 45.4 storey: 2 along_x: true width: 1.6 height: 2.7 }
+    doors { x: -16.4 z: 46 storey: 1 along_x: true width: 1.6 height: 2.7 }
+    doors { x: 16.4 z: 46 storey: 1 along_x: true width: 1.6 height: 2.7 }
+    doors { x: -49.4 z: 46 storey: 1 along_x: true width: 1.6 height: 2.7 }
+    doors { x: 50.6 z: 46 storey: 1 along_x: true width: 1.6 height: 2.7 }
+    doors { x: 57 z: 39.2 storey: 1 width: 1.6 height: 2.7 }
+    doors { x: 57 z: -25.4 storey: 1 width: 1.6 height: 2.7 }
+    doors { x: 52.4 z: -31 storey: 1 along_x: true width: 1.6 height: 2.7 }
+    doors { x: 30 z: 44.2 storey: 1 width: 1.8 height: 2.7 kind: WOOD }
+    # The watch tower.
+    doors { x: -49.2 z: 41 along_x: true width: 1.6 height: 2.7 kind: WOOD }
+    doors { x: -54.5 z: 38.4 storey: -1 width: 1.6 height: 2.7 }
+    doors { x: -54.5 z: 38.4 storey: 0 width: 1.6 height: 2.7 kind: WOOD }
+    doors { x: -54.5 z: 38.4 storey: 1 width: 1.6 height: 2.7 kind: WOOD }
+    doors { x: -54.5 z: 38.4 storey: 2 width: 1.6 height: 2.7 kind: WOOD }
+    doors { x: -54.5 z: 38.4 storey: 3 width: 1.6 height: 2.7 kind: WOOD }
+    # The star tower.
+    doors { x: -52 z: -26.1 storey: 0 width: 1.8 height: 2.8 kind: WOOD }
+    doors { x: -52 z: -26.1 storey: 1 width: 1.8 height: 2.8 kind: WOOD }
+    doors { x: -52 z: -26.1 storey: 2 width: 1.8 height: 2.8 kind: WOOD }
+    doors { x: -52 z: -26.1 storey: 3 width: 1.8 height: 2.8 kind: WOOD }
+    doors { x: -45.9 z: -32 storey: 0 along_x: true width: 1.8 height: 2.8 kind: WOOD }
+    doors { x: -45.9 z: -32 storey: 1 along_x: true width: 1.8 height: 2.8 kind: WOOD }
+    doors { x: -45.9 z: -32 storey: 2 along_x: true width: 1.8 height: 2.8 kind: WOOD }
+    # The hall, its porch and the entrance.
+    doors { x: -31.1 z: -34 along_x: true width: 3 height: 4.6 kind: WOOD }
+    doors { x: -31.1 z: -34 storey: 1 along_x: true width: 1.8 height: 2.8 kind: WOOD }
+    doors { x: -38.8 z: -24.7 width: 2.6 height: 3.4 kind: WOOD }
+    doors { x: -5 z: -24.4 width: 4 height: 5.6 }
+    doors { x: -5 z: -12.2 width: 4.4 height: 6 kind: WOOD }
+    doors { x: 19.6 z: -36 along_x: true width: 3 height: 4.6 kind: WOOD }
+    # The great tower to the east range.
+    doors { x: 28.4 z: -27.9 storey: 0 width: 1.8 height: 2.8 kind: WOOD }
+    doors { x: 28.4 z: -27.9 storey: 1 width: 1.8 height: 2.8 kind: WOOD }
+    doors { x: 28.4 z: -27.9 storey: 2 width: 1.8 height: 2.8 kind: WOOD }
+    doors { x: 28.4 z: -27.9 storey: 3 width: 1.8 height: 2.8 kind: WOOD }
+    # The ranges to the courts.
+    doors { x: 22.1 z: 6 along_x: true width: 2.4 height: 3.2 kind: WOOD }
+    doors { x: 38.9 z: 6 along_x: true width: 2.4 height: 3.2 kind: WOOD }
+    doors { x: -43.6 z: 6 along_x: true width: 2.4 height: 3.2 kind: WOOD }
+    doors { x: 50.4 z: 41 along_x: true width: 1.6 height: 2.7 kind: WOOD }
+    doors { x: 52.6 z: -28 along_x: true width: 1.6 height: 2.7 kind: WOOD }
+
+    # Guard rooms either side of the way in.
+    partitions { x0: -3.3 z0: 37.4 x1: -3.3 z1: 47.6 thickness: 0.6 }
+    partitions { x0: 3.3 z0: 37.4 x1: 3.3 z1: 47.6 thickness: 0.6 }
+    # Up from the entrance to the hall's gallery.
+    steps { in { x0: -40.6 z0: -38.3 x1: -37 z1: -28.3 } storey: 1 up: NORTH }
+
+    # Under the west range.
+    partitions { x0: -51.8 z0: -24.9 x1: -51.8 z1: 37.6 thickness: 0.6 storey: -1 }
+    partitions { x0: -51.5 z0: -4 x1: -44.3 z1: -4 thickness: 0.6 storey: -1 }
+    partitions { x0: -51.5 z0: 17 x1: -44.3 z1: 17 thickness: 0.6 storey: -1 }
+    doors { x: -51.8 z: -14 storey: -1 along_x: true width: 1.8 height: 2.7 }
+    doors { x: -51.8 z: 6 storey: -1 along_x: true width: 1.8 height: 2.7 }
+    doors { x: -51.8 z: 27 storey: -1 along_x: true width: 1.8 height: 2.7 }
+    # Its rooms, with the corridors on the court's side.
+    partitions { x0: -48.2 z0: -24.9 x1: -48.2 z1: 37.6 thickness: 0.6 }
+    partitions { x0: -59.7 z0: -5 x1: -48.5 z1: -5 thickness: 0.6 }
+    partitions { x0: -59.7 z0: 17 x1: -48.5 z1: 17 thickness: 0.6 }
+    partitions { x0: -59.7 z0: 12 x1: -44.3 z1: 12 thickness: 0.7 storey: 1 floors: 2 }
+    partitions { x0: -48.2 z0: 12.4 x1: -48.2 z1: 37.6 thickness: 0.6 storey: 1 floors: 2 }
+    partitions { x0: -48.2 z0: -24.9 x1: -48.2 z1: 37.6 thickness: 0.6 storey: 3 }
+    partitions { x0: -59.7 z0: 5 x1: -48.5 z1: 5 thickness: 0.6 storey: 3 }
+    doors { x: -48.2 z: -15 along_x: true width: 1.7 height: 2.6 kind: WOOD }
+    doors { x: -48.2 z: 6 along_x: true width: 1.7 height: 2.6 kind: WOOD }
+    doors { x: -48.2 z: 27 along_x: true width: 1.7 height: 2.6 kind: WOOD }
+    doors { x: -46.2 z: 12 storey: 1 width: 2 height: 3 kind: WOOD }
+    doors { x: -46.2 z: 12 storey: 2 width: 1.8 height: 2.6 kind: WOOD }
+    doors { x: -48.2 z: 26 storey: 1 along_x: true width: 1.7 height: 2.6 kind: WOOD }
+    doors { x: -48.2 z: 26 storey: 2 along_x: true width: 1.7 height: 2.6 kind: WOOD }
+    doors { x: -48.2 z: -12 storey: 3 along_x: true width: 1.7 height: 2.6 kind: WOOD }
+    doors { x: -48.2 z: 22 storey: 3 along_x: true width: 1.7 height: 2.6 kind: WOOD }
+    # The library, two floors tall round a gallery.
+    slabs { in { x0: -57 z0: -21.5 x1: -47.4 z1: 8.6 } storey: 2 hole: true rails: [NORTH, EAST, SOUTH, WEST] }
+
+    # The east range's rooms, with the corridors on the court's side.
+    partitions { x0: 26.3 z0: -26.9 x1: 26.3 z1: 43.2 thickness: 0.6 floors: 4 }
+    partitions { x0: 26.6 z0: -4 x1: 38.2 z1: -4 thickness: 0.6 floors: 4 }
+    partitions { x0: 26.6 z0: 20 x1: 38.2 z1: 20 thickness: 0.6 floors: 4 }
+    doors { x: 26.3 z: -14 along_x: true width: 1.7 height: 2.6 kind: WOOD }
+    doors { x: 26.3 z: 6 along_x: true width: 2 height: 2.8 }
+    doors { x: 26.3 z: 32 along_x: true width: 1.7 height: 2.6 kind: WOOD }
+    doors { x: 26.3 z: -14 storey: 1 along_x: true width: 1.7 height: 2.6 kind: WOOD }
+    doors { x: 26.3 z: 8 storey: 1 along_x: true width: 1.7 height: 2.6 kind: WOOD }
+    doors { x: 26.3 z: 32 storey: 1 along_x: true width: 1.7 height: 2.6 kind: WOOD }
+    doors { x: 26.3 z: -14 storey: 2 along_x: true width: 1.7 height: 2.6 kind: WOOD }
+    doors { x: 26.3 z: 8 storey: 2 along_x: true width: 1.7 height: 2.6 kind: WOOD }
+    doors { x: 26.3 z: 32 storey: 2 along_x: true width: 1.7 height: 2.6 kind: WOOD }
+    doors { x: 26.3 z: -14 storey: 3 along_x: true width: 1.7 height: 2.6 kind: WOOD }
+    doors { x: 26.3 z: 8 storey: 3 along_x: true width: 1.7 height: 2.6 kind: WOOD }
+    doors { x: 26.3 z: 32 storey: 3 along_x: true width: 1.7 height: 2.6 kind: WOOD }
+
+    # The hall's gallery over its west door, and the dais at its east end.
+    slabs { in { x0: -31.2 z0: -42.4 x1: -25.4 z1: -25.6 } storey: 1 rails: EAST }
+    slabs { in { x0: 8.6 z0: -42.4 x1: 18.6 z1: -25.6 } storey: 2 raised: 0.45 }
+
+    look {
+      stone: 0x8D8A84FF warm: 0xA6977EFF cool: 0x70777FFF
+      mortar: 0x5A5751FF trim: 0xA8A294FF
+      slate: 0x47505EFF wood: 0x4E3828FF plaster: 0xB5A88EFF
+      flags: 0x8A857AFF moss: 0x5E7038FF ivy: 0x3F6B33FF
+      glass: 0xF0B45AFF cloth: 0x7A2230FF gold: 0xC9A24BFF
+    }
+  }
+}
+# --8<-- [end:candlemere]
+
 # A climate is code in the client, which a new biome picks from.
 
 biomes {
@@ -1918,3 +2192,104 @@ biomes {
   flyers { name: "crows" colors: [0x26242CFF, 0x302E38FF] span: 0.9 body: 0.55 groups: 10 count: 6 startle: 9 circle: 13 high: 9 pace: 8 beat: 3 hours: DAY lowest: 0.9 highest: 11 }
   flyers { name: "butterflies" colors: [0xFFF2D8FF, 0xF6DC4AFF] span: 0.18 groups: 24 count: 3 circle: 2 high: 0.85 pace: 1.7 beat: 5 hours: DAY among: ["poppy", "thistle"] }
 }
+
+# --8<-- [start:highlands-biome]
+biomes {
+  name: "highlands"
+  climate: CLIMATE_TEMPERATE
+  day {
+    horizon: [0.66, 0.76, 0.86]
+    fog_near: 90
+    fog_far: 380
+    sun: [0.62, 0.55, 0.5]
+    sunlight: [0.86, 0.76, 0.6]
+    ambient: [0.38, 0.42, 0.5]
+    zenith: [0.27, 0.45, 0.74]
+    disc: [4, 3.6, 2.9]
+    disc_across: 3
+    clouds: [1, 0.99, 0.97]
+    cloudiness: 0.6
+  }
+  dawn {
+    horizon: [0.92, 0.7, 0.62]
+    fog_near: 60
+    fog_far: 300
+    sunlight: [0.95, 0.68, 0.5]
+    ambient: [0.34, 0.34, 0.45]
+    zenith: [0.36, 0.42, 0.68]
+    disc: [4, 2.7, 1.7]
+    disc_across: 4
+    clouds: [1, 0.8, 0.72]
+    cloudiness: 0.55
+  }
+  dusk {
+    horizon: [0.95, 0.52, 0.36]
+    fog_near: 60
+    fog_far: 300
+    sunlight: [1, 0.55, 0.32]
+    ambient: [0.32, 0.28, 0.43]
+    zenith: [0.24, 0.22, 0.5]
+    disc: [4, 2, 0.85]
+    disc_across: 4.5
+    clouds: [1, 0.6, 0.52]
+    cloudiness: 0.55
+  }
+  night {
+    horizon: [0.07, 0.09, 0.18]
+    fog_near: 60
+    fog_far: 300
+    sunlight: [0.27, 0.32, 0.48]
+    ambient: [0.12, 0.14, 0.24]
+    zenith: [0.012, 0.018, 0.055]
+    disc: [1.9, 2, 2.3]
+    disc_across: 3.6
+    clouds: [0.17, 0.19, 0.28]
+    cloudiness: 0.5
+    stars: 1
+  }
+  sand: 0x8E8A7CFF
+  grass: 0x64803FFF
+  rock: 0x6E6C70FF
+  snow: 0xE8ECF2FF
+  trees: 0xC8D8C8FF
+  glow { rim: 0.35 bloom: 0.3 soft_bloom: 0.2 bloom_reach: 1.2 haze: 0.35 haze_height: 5 }
+  flakes { shape: LEAF colors: [0x8AA860C0, 0xC8B060C0] edge: 0xFFE0A0FF count: 40 size: 0.08 }
+  grade { lift: [0, 0.005, 0.02] gamma: [1, 1, 1.02] gain: [1, 1, 1.01] }
+  night_grade { lift: [0, 0.01, 0.035] gamma: [0.96, 1, 1.05] gain: [0.9, 0.97, 1.08] }
+  motes { colors: [0xFFF0D0FF, 0xE8E0C8FF] count: 90 size: 0.04 rise: 0.01 wander: 0.5 glow: 0.1 shine: 1.3 }
+  discs { swell: 2.2 rays: 12 ray_glow: 0.05 patches: 0.45 }
+  turf {
+    cover: 0.85
+    tall: 0.22
+    patch: 18
+    size { smallest: 0.12 spread: 0.16 }
+    tall_size { smallest: 0.45 spread: 0.4 }
+    width: 0.03
+    lean: 0.35
+    tips: [0x86A052FF, 0xA8A860FF, 0x6E8C4AFF]
+    lowest: 0.6
+    highest: 24
+    shine: 0.6
+    heads { share: 0.05 colors: [0x9A78B8FF, 0xC8B8E0FF] size: 0.04 }
+  }
+  sea {
+    deep: 0x16384CF0
+    shallow: 0x2C6272A0
+    edge: 0xC8DCDCC0
+    height: 0.18
+    wavelength: 9
+    pace: 0.7
+    glint: 0.8
+  }
+  shoals { count: 14 colors: [0x4C5A50FF, 0x6A6048FF] }
+  underfoot { sand: GROUND_STONE grass: GROUND_GRASS rock: GROUND_ROCK snow: GROUND_ROCK }
+  catches { item: 22 weight: 1 level: 1 experience: 35 }
+  # E minor.
+  chord: [329.63, 392, 493.88]
+  weather { weather: WEATHER_CLEAR weight: 6 }
+  weather { weather: WEATHER_CLOUDY weight: 5 }
+  weather { weather: WEATHER_RAIN weight: 5 }
+  weather { weather: WEATHER_STORM weight: 2 }
+  weather { weather: WEATHER_MIST weight: 3 }
+}
+# --8<-- [end:highlands-biome]

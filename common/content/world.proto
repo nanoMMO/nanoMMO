@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package nanommo.world;
 
+import "common/content/castle.proto";
+
 // Lengths are in meters and colors 0xRRGGBBAA, unless a field says otherwise.
 
 // From `smallest` up to `smallest + spread`.
@@ -709,6 +711,8 @@ message Land {
   repeated Pasture pastures = 29;
   repeated Road roads = 40;
   repeated Landmark landmarks = 41;
+  // On a crag of its own, with floors over each other.
+  castle.Castle castle = 30;
 }
 
 // The numbers match the ones in the server's messages.

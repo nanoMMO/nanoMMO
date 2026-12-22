@@ -31,7 +31,7 @@ nanommo::world::Land& Meadows(nanommo::world::World& world) {
 
 TEST(World, ReadsEachLandWithTheDefaultsWhereItIsSilent) {
   const nanommo::world::World world = World();
-  ASSERT_EQ(world.lands_size(), 4);
+  ASSERT_EQ(world.lands_size(), 5);
 
   const nanommo::IslandShape meadows = nanommo::ShapeOf(world, 0);
   EXPECT_FLOAT_EQ(meadows.wading, 0.4f);
@@ -113,7 +113,7 @@ TEST(World, RefusesLandsThatDontAddUp) {
             "file");
   EXPECT_EQ(Refusal([](auto& world) {
               world.mutable_lands(2)->mutable_gates()->Clear();
-              Meadows(world).mutable_gates()->RemoveLast();
+              Meadows(world).mutable_gates()->DeleteSubrange(1, 1);
             }),
             "Crypt is a dungeon without a gate, which is its way out");
 }
@@ -338,12 +338,13 @@ TEST(World, RefusesAFallWiderThanItsPoolOrOverTheMiddleOrTheLake) {
             }),
             "Meadows has a fall at -30, 0, whose hill and pool reach 16.5529 m "
             "from it, into the middle out to 33 m");
-  EXPECT_EQ(Refusal([](auto& world) {
-              Meadows(world).mutable_falls(0)->set_x(60.0f);
-              Meadows(world).mutable_falls(0)->set_z(0.0f);
-            }),
-            "Meadows has a fall at 60, 0, whose hill and pool reach 16.5529 m "
-            "from it, to where its lake can be");
+  EXPECT_EQ(
+      Refusal([](auto& world) {
+        Meadows(world).mutable_falls(0)->set_x(60.0f);
+        Meadows(world).mutable_falls(0)->set_z(-20.0f);
+      }),
+      "Meadows has a fall at 60, -20, whose hill and pool reach 16.5529 m "
+      "from it, to where its lake can be");
 }
 
 TEST(World, IsInTheClientsHash) {

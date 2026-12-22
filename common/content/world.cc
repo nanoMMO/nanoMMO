@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <iterator>
 #include <map>
+#include <memory>
 #include <numbers>
 #include <set>
 #include <string>
@@ -20,6 +21,7 @@
 #include "google/protobuf/repeated_field.h"
 
 #include "common/content/buildings.h"
+#include "common/content/castle.h"
 #include "common/content/plants.h"
 #include "common/content/text.h"
 #include "common/content/trees.h"
@@ -110,7 +112,7 @@ absl::Status NoneBelowZero(const google::protobuf::Message& message,
   for (const FieldDescriptor* field : fields) {
     if (field->name() == "x" || field->name() == "z" ||
         field->name() == "facing" || field->name() == "bed" ||
-        field->name() == "sea_floor") {
+        field->name() == "sea_floor" || field->name() == "castle") {
       continue;
     }
     const std::string name = path.empty()
@@ -188,6 +190,11 @@ absl::Status CheckLand(const world::Land& land) {
   if (absl::Status lilies = CheckLilies(land.lake().lilies(), name);
       !lilies.ok()) {
     return lilies;
+  }
+  if (land.has_castle()) {
+    if (absl::Status castle = CheckCastle(land.castle(), name); !castle.ok()) {
+      return castle;
+    }
   }
   // The terrain divides by a channel's banks and by the length of its legs.
   for (const world::Channel& channel : land.channels()) {
@@ -656,6 +663,11 @@ IslandShape ShapeFrom(const world::Land& land) {
                                   : plain.relief,
       .channels = std::move(channels),
       .falls = std::move(falls),
+      .crag = land.has_castle() ? CragOf(land.castle()) : Crag(),
+      .pads = land.has_castle() ? PadsOf(land.castle()) : std::vector<Pad>(),
+      .storeys = land.has_castle() ? std::make_shared<const Storeys>(
+                                         PlanOf(land.castle()).walk)
+                                   : nullptr,
       .buildings = std::move(buildings),
       .wild = weights(land.wild()),
   };
