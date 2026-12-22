@@ -113,19 +113,20 @@ into the mean of the blocks, which keeps far walls from shimmering.
 ### What it costs
 
 The counts below are for one frame in Candlemere with a hundred characters round the player at the
-highest settings, with the Meadows for comparison. Shadows and the mirror in the lake have draws of
-their own. The castle takes 11 to 19 ms to lay out and about 750 ms to build its meshes when the land
-loads on an M4 Pro, and a frame takes 6 to 8 ms of processor time to draw there, as in the Meadows.
+highest settings, with the Meadows for comparison. A figure counts as one draw, and shadows and the
+mirror in the lake have draws of their own. The castle takes 11 to 19 ms to lay out and about 780 ms to
+build its meshes when the land loads on an M4 Pro. A frame of 2560 by 1440 takes 6 to 8 ms of processor
+time to draw there, as in the Meadows, and 8 to 14 ms of the GPU while other programs draw on it too.
 
 | From | Draws | Shadow draws | Mirrored draws | Triangles |
 |---|---|---|---|---|
-| The Meadows, in the village | 118 | 415 | 35 | 775,000 |
-| The gate to Candlemere, with the whole castle in view | 164 | 265 | 73 | 926,000 |
-| The bridge | 128 | 121 | 64 | 574,000 |
-| The great court | 83 | 129 | 10 | 816,000 |
-| The great hall | 130 | 123 | 26 | 703,000 |
-| The library | 72 | 136 | 9 | 698,000 |
-| The round stair of the great tower | 183 | 132 | 45 | 1,151,000 |
+| The Meadows, in the village | 199 | 415 | 35 | 775,000 |
+| The gate to Candlemere, with the whole castle in view | 264 | 265 | 73 | 926,000 |
+| The bridge | 214 | 121 | 64 | 574,000 |
+| The great court | 160 | 129 | 10 | 816,000 |
+| The great hall | 192 | 123 | 26 | 703,000 |
+| The library | 159 | 136 | 9 | 698,000 |
+| The round stair of the great tower | 283 | 132 | 45 | 1,151,000 |
 
 ## The camera indoors
 
