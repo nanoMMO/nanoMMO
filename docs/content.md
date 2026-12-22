@@ -118,7 +118,8 @@ covers the following.
 - The figures and the rig, which draw characters the same on both.
 - Items without their `weapon`.
 - Monster kinds' ids, names, looks, skills without `damage`, `cooldown_ms` and `range`, and phase
-  start health, with the monsters' bodies and rigs.
+  start health, with the monsters' bodies and rigs. A body's `pieces` and `falls_apart` stay out,
+  since the client alone drops the pieces ([Monsters](monsters.md#pieces-that-come-off)).
 - NPC kinds' ids, names, `talks`, looks, `teaches` and `sells`.
 - Quests, recipes, factions and the campus file in full.
 - Skills and parts without their `effect`, and the skills' `fishing` poses.

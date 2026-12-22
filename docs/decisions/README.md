@@ -123,6 +123,7 @@ The records by what they're about, each group in the order they were written.
 | [0060](0060-on-android-text-fields-type-through-a-bar-the-client-draws-with-the-keyboard-asked-for-over-jni.md) | On Android, text fields type through a bar the client draws, with the keyboard asked for over JNI | Accepted | 113 |
 | [0061](0061-the-iphone-app-is-the-browsers-client-in-a-wkwebview-from-a-scheme-of-the-apps-own.md) | The iPhone app is the browser's client in a WKWebView, from a scheme of the app's own | Accepted | 114 |
 | [0064](0064-the-spider-walks-with-a-policy-trained-by-ppo-in-mujoco-with-hne-and-run-without-libtorch.md) | The spider walks with a policy trained by PPO in MuJoCo, with HNE, and run without LibTorch | Accepted | 117 |
+| [0068](0068-pieces-that-fall-off-monsters-are-rigid-bodies-in-jolt-physics-which-the-client-runs-for-show.md) | Pieces that fall off monsters are rigid bodies in Jolt Physics, which the client runs for show | Accepted | 0.118.63 |
 
 ### Gameplay and content
 

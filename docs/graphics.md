@@ -327,6 +327,46 @@ smoothing of positions still has it where it fell.
   swells into a soft glow as it drifts. `Weather` draws the bursts with the Weather setting on or
   off, dropping a burst once its last flake has gone, 3.4 s after it starts.
 
+#### Pieces that fall off monsters
+
+A monster whose body names pieces ([Monsters](monsters.md#pieces-that-come-off)) loses them as its
+health falls, and a lost piece falls as a rigid body in Jolt Physics (`client/physics/physics.h`,
+[decision 0068](decisions/0068-pieces-that-fall-off-monsters-are-rigid-bodies-in-jolt-physics-which-the-client-runs-for-show.md)).
+The bodies are for show, which keeps them on the client and out of the messages between it and the
+servers. `Limbs` (`client/figures/limbs.h`) keeps track of them, under a name of its own because
+`Pieces` are the low-poly shapes of the skills' art.
+
+- `Characters::Loosen` builds a mesh for a piece from the body's parts on its joints, in meters from
+  the joint it comes off at, and `Limbs::Learn` has Jolt make a convex hull of the corners of that
+  mesh, rounded by 4 mm.
+- `Limbs::Update` runs once a frame after `Reactions::Apply`. It compares the health of the
+  monsters with the shares of their pieces and drops a body at the placing that `Characters::BoneAt`
+  gives the bone in the pose about to be drawn, which starts a piece where it was drawn the frame
+  before.
+- `Characters::Draw` shrinks the bones of a lost piece to a point in the skinning matrices, which
+  leaves the piece out of the body in the main pass, in the sun's shadow map and in the water's
+  reflection, and draws the loose mesh with the world shader where Jolt has it. A weapon in a hand
+  that came off is left out with it.
+- The land is one height field of the terrain's 257 by 257 corners, cut along the same diagonal as
+  `Terrain::Height`, which lays a piece on the ground that the figures stand on. The pieces collide
+  with the ground and with one another, with a friction of 0.7 and a bounce of 0.25, while figures,
+  trees and buildings pass through them.
+- A piece that has lain still for half a second goes to sleep, and `Physics::Update` returns before
+  it steps while all of them sleep. A frame takes one step, or two when it is longer than 1/55 s, of
+  at most 0.05 s together.
+- Jolt runs its jobs on the frame's own thread (`JPH::JobSystemSingleThreaded`), which a browser's
+  page can do with or without threads.
+
+The table has what `Limbs::Update` takes of a frame among a hundred skeletons on an M4 Pro, over
+the 90 frames after the pieces come off together and over the frames once they lie asleep. Making a
+land's height field takes about 2 ms as the land loads.
+
+| Loose pieces | While they fall, median | While they fall, 95th percentile | Once they lie |
+|---|---|---|---|
+| 0 | 0.001 ms | 0.001 ms | 0.001 ms |
+| 10 | 0.012 ms | 0.032 ms | 0.001 ms |
+| 40 | 0.045 ms | 0.105 ms | 0.002 ms |
+
 ## A frame of the client
 
 `client/main.cc` reads the arguments and the content, opens the window and makes an `App`

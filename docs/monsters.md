@@ -27,9 +27,9 @@ in [The world boss](gameplay.md#the-world-boss).
 
 The file also holds `spawns`, monsters with a fixed home `x` metres east and `z` metres south of the
 middle of a land, `camps`, a `count` of a kind in places the land's seed picks, `bodies`, the parts
-of a body that a look names, on the players' rig or on the `rig` it names, and `rigs`, skeletons of
-other shapes with their own legs, gaits, idle and death, of the message in
-[the rig file](characters.md).
+of a body that a look names, on the players' rig or on the `rig` it names, with the `pieces` that
+come off it ([Pieces that come off](#pieces-that-come-off)), and `rigs`, skeletons of other shapes
+with their own legs, gaits, idle and death, of the message in [the rig file](characters.md).
 
 ## An example
 
@@ -158,6 +158,54 @@ its storm and three Ash Skeletons at 30%.
 --8<-- "data/monsters.txtpb:phases"
 ```
 
+## Pieces that come off
+
+A body names its `pieces`, joints of its rig whose parts come off as the monster is hurt and fall to
+the ground as rigid bodies, while the monster fights on without them. A piece takes along the parts
+on its joint and on the joints that hang from it, as far as the next piece, which lets a forearm come
+off before the upper arm it hangs from. The client drops them from the share of its health that a
+monster has left (`client/figures/limbs.h`), while the servers send and decide what they did before,
+with the same damage, reach and blows.
+
+| Field | Holds |
+|---|---|
+| `pieces.bone` | The joint of the body's rig that the piece comes off at |
+| `pieces.health` | A share of the monster's health in percent, from 1 to 99. The piece comes off once the monster is at that share or under |
+| `falls_apart` | Whether the pieces a monster still has come off with the blow that kills it |
+
+The skeleton's body starts with its pieces.
+
+```protobuf
+--8<-- "data/monsters.txtpb:pieces"
+```
+
+| Body | Piece | Comes off at | Falls apart |
+|---|---|---|---|
+| `skeleton` | `LeftForeArm`, with the hand | 70% | yes |
+| | `LeftArm` | 40% | |
+| | `Head` | 15% | |
+| `hound` | `Tail2`, the outer half of the tail | 65% | yes |
+| | `Tail1` | 30% | |
+| `scorpion` | `LeftClaw` | 65% | no |
+| | `RightClaw` | 30% | |
+
+The kinds drawn with a body share its pieces, which gives the skeleton's to the Ash Skeleton, the
+Crypt Skeleton, the Bone Colossus, the Warden of Mars and the Guardian at their own heights. A piece
+stays clear of what the kind fights with, which is why the skeleton keeps its sword arm, the hound
+its jaw and the scorpion its tail.
+
+| When | What the client does |
+|---|---|
+| A monster's health falls to a piece's share or under | The piece leaves the body where its bone is drawn, with the monster's own motion, 1.6 m/s up, a spin of up to 5 rad/s about each axis and 1.8 m/s away from the blow. A piece out to a side of its monster goes outward as well, and one in front of it goes to its own side, where a claw falls beside its scorpion |
+| The piece has been off for 8 s (`Limbs::kLies`) | It crumbles over a second into a quarter of a burst of flakes in its own color, as a dead body does ([Crumbling away](graphics.md#crumbling-away)) |
+| The monster dies | A body that `falls_apart` drops the pieces it still has. What is left of the monster crumbles as before, and its pieces crumble with it, in the air or on the ground |
+| The monster is back at full health, at its home or after its respawn | It has all its pieces again, and those on the ground crumble |
+| A monster heals part of the way | It stays without its pieces until it is back at full health |
+| A monster comes into sight already hurt | It is drawn without the pieces it has lost, which fell where nobody saw them |
+| 48 pieces lie on the ground (`Limbs::kMany`) | A new one has the oldest crumble early, which keeps them under the 64 bodies of `Physics::kMost` |
+
+How the pieces are drawn and how they fall is in [Graphics](graphics.md#pieces-that-fall-off-monsters).
+
 ## Where they live
 
 Three Ash Skeletons keep fixed homes round the middle of the Ashlands, the two bosses have theirs in
@@ -193,9 +241,20 @@ The servers and the client refuse a file whose monsters break these rules
 
 Across files, a body's parts sit on joints of its rig, and the skill a kind swings with turns bones
 its body's rig has (`the <kind> swings with the <skill>, which turns a bone <bone> its rig doesn't
-have`).
+have`). A body's pieces are checked against its rig as well (`CheckPieces`).
+
+| Rule | Error |
+|---|---|
+| A piece is on a joint of the body's rig, other than the one that carries the rest | `the body "<name>"'s piece "<bone>" is on a joint its rig doesn't have`, `is the joint that carries the rest` |
+| A part of the body comes off with the piece, on its joint or on one that hangs from it short of the next piece | `has no part of the body of its own` |
+| A piece comes off before the piece it hangs from, which would take it along | `comes off at <health>%, after "<bone>" has taken it along at <health>%` |
+| A piece comes off at 1% to 99% of the health, and a joint has one piece | `comes off at <health>% of its health, which has to be from 1 to 99`, `the body "<name>" has two pieces on "<bone>"` |
+| The parts of a body with pieces are apart, where a `blend` would put one skin over them | `the body "<name>" has one skin over its parts, which no piece comes off` |
+| A body that falls apart has pieces | `the body "<name>" falls apart without pieces` |
 
 A kind keeps its id for good, as monsters go to clients by kind. The ids, names and looks of kinds,
 their skills without `damage`, `cooldown_ms` and `range`, the health their phases start at, and the
 bodies and rigs go into the content hash, which makes a new look or name a client rebuild while damage, sight and leash
-change with a restart of the world servers ([Content](content.md#client-hash)).
+change with a restart of the world servers ([Content](content.md#client-hash)). A body's `pieces` and
+`falls_apart` stay out of the hash, since the client drops the pieces by its own count and the
+servers read them for their checks alone.

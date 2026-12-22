@@ -85,8 +85,8 @@ sections:
       - page: figures
         title: Figures and fx
         guide: graphics.md
-        intro: The people, monsters and spiders, with their rigs, moves and hair, and what shows over them as they fight.
-        headers: [client/figures/*]
+        intro: The people, monsters and spiders, with their rigs, moves and hair, what shows over them as they fight, and the pieces that fall off them as rigid bodies.
+        headers: [client/figures/*, client/physics/*]
       - page: sound
         title: Sound
         guide: graphics.md
