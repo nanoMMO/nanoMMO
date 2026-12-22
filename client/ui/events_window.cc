@@ -118,6 +118,7 @@ void BuildEvents(const std::deque<protocol::Chat>& lines,
   if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY()) {
     ImGui::SetScrollHereY(1.0f);
   }
+  looks::FadeTopEdge();
   ImGui::EndChild();
   EndPanel();
 }

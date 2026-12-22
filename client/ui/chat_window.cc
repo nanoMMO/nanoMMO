@@ -1199,6 +1199,7 @@ std::optional<std::string> ChatWindow::Build(
     ImGui::SetScrollHereY(1.0f);
   }
   lines_draw->ChannelsMerge();
+  looks::FadeTopEdge();
   ImGui::EndChild();
 
   if (enter || focus_) {

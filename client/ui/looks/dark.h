@@ -76,6 +76,10 @@ void Stir(bool busy, float seconds);
 /// From 0 when it's quiet to 1.
 float Stirred();
 
+/// Fades what a scrolled window has at its top edge out, which would otherwise
+/// be cut across. Call it last, before ImGui's EndChild.
+void FadeTopEdge();
+
 }  // namespace nanommo::looks
 
 #endif  // NANOMMO_CLIENT_UI_LOOKS_DARK_H_

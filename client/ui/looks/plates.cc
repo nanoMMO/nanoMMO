@@ -21,8 +21,8 @@
 #include "client/render/picking.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/dark.h"
-#include "client/ui/looks/grounds.h"
 #include "client/ui/looks/fight.h"
+#include "client/ui/looks/grounds.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/sight.h"
 #include "client/ui/theme.h"
@@ -158,8 +158,9 @@ std::vector<ImVec4> TakenBy(const Layout& layout, bool party) {
   take(layout.buttons);
   if (!layout.touch) {
     take(layout.chat);
+    take(layout.events);
     take({{layout.minimap.min.x, layout.minimap.max.y},
-          {layout.minimap.max.x, layout.minimap.max.y + Ui(150.0f)}});
+          {layout.minimap.max.x, layout.minimap.max.y + Ui(190.0f)}});
     take({{layout.hotbar.x - Ui(372.0f), layout.hotbar.y - Ui(150.0f)},
           {layout.hotbar.x + Ui(372.0f), layout.hotbar.y + Ui(30.0f)}});
     if (party) {

@@ -314,8 +314,9 @@ void GameMenu::DrawHealth(const MenuPage& page) {
   if (shown > 0.0f) {
     const int first = draw->VtxBuffer.Size;
     looks::Stir(true, 0.0f);
-    const Box line{{0.0f, foot - Ui(46.0f)}, {screen.x, foot}};
-    looks::DrawHealth(draw, line, Box{}, {page.min.x, foot - Ui(19.0f)},
+    const Box line{{page.min.x, foot - Ui(46.0f)},
+                   {page.max.x, foot - Ui(10.0f)}};
+    looks::DrawHealth(draw, line, Box{}, {page.min.x, foot - Ui(29.0f)},
                       {.health = health_.health,
                        .most = health_.most,
                        .level = health_.level,
@@ -333,7 +334,7 @@ void GameMenu::DrawHealth(const MenuPage& page) {
   const float size = Ui(page.small ? 34.0f : 54.0f);
   const ImVec2 extent = looks::Extent(GetFonts().number, size, lost);
   looks::WriteOver(draw, GetFonts().number, size,
-                   {(screen.x - extent.x) / 2.0f, foot - extent.y - Ui(12.0f)},
+                   {(screen.x - extent.x) / 2.0f, foot - extent.y - Ui(30.0f)},
                    Faded(looks::kVermilion, std::min(1.0f, 2.5f * struck_)),
                    lost);
 }

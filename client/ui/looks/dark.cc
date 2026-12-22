@@ -259,4 +259,18 @@ void Stir(bool busy, float seconds) {
 
 float Stirred() { return stirred * stirred * (3.0f - 2.0f * stirred); }
 
+void FadeTopEdge() {
+  if (ImGui::GetScrollY() <= 0.0f) {
+    return;
+  }
+  const float top = ImGui::GetWindowPos().y;
+  const float reach = ImGui::GetTextLineHeight() * 1.2f;
+  for (ImDrawVert& vertex : ImGui::GetWindowDrawList()->VtxBuffer) {
+    if (vertex.pos.y < top + reach) {
+      const float share = std::clamp((vertex.pos.y - top) / reach, 0.0f, 1.0f);
+      vertex.col = Faded(vertex.col, share);
+    }
+  }
+}
+
 }  // namespace nanommo::looks
