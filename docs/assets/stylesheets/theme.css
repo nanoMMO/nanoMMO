@@ -1173,9 +1173,6 @@ body {
   background: none;
   box-shadow: none;
 }
-[data-md-color-scheme="default"] .md-typeset .docs-home-title img {
-  filter: brightness(0.8) drop-shadow(0 1px 1px rgb(40 14 4 / 0.7));
-}
 .md-typeset .docs-home-lead {
   max-width: 36rem;
   margin: 1.2rem auto 0;

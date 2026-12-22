@@ -12,10 +12,10 @@ namespace nanommo {
 
 namespace {
 
-// In pixels of the picture that scripts/logo.py cuts it from.
-constexpr ImVec2 kPicture{5322.0f, 1254.0f};
-constexpr ImVec2 kLettersMin{240.0f, 280.0f};
-constexpr ImVec2 kLettersMax{5082.0f, 974.0f};
+// In pixels, as scripts/logo.py prints them.
+constexpr ImVec2 kPicture{2076.0f, 324.0f};
+constexpr ImVec2 kLettersMin{38.0f, 38.0f};
+constexpr ImVec2 kLettersMax{2038.0f, 286.0f};
 constexpr float kLettersWide = kLettersMax.x - kLettersMin.x;
 constexpr float kLettersTall = kLettersMax.y - kLettersMin.y;
 

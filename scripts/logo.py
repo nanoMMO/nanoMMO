@@ -1,187 +1,115 @@
 #!/usr/bin/env python3
-"""The game's logo, drawn from Cinzel: carved gold with a few deep cracks, and embers burning in the last letters.
+"""The game's logo, drawn from Cinzel: white letters with a black edge, whose corners are pointed.
 
-    python3 -m venv /tmp/logo && /tmp/logo/bin/pip install numpy scipy pillow
-    /tmp/logo/bin/python scripts/logo.py            # client/assets/images/logo.png, for the client
-    /tmp/logo/bin/python scripts/logo.py --hd <png> # the whole picture, 6302 pixels wide
+    python3 -m venv /tmp/logo && /tmp/logo/bin/pip install skia-python
+    /tmp/logo/bin/python scripts/logo.py                # client/assets/images/logo.png and docs/assets/logo-letters.svg
+    /tmp/logo/bin/python scripts/logo.py --hd <png>     # 3200 pixels wide, for videos
+    /tmp/logo/bin/python scripts/logo.py --plain <svg>  # white letters alone, for a dark page at a small size
 
-The letters are a height field: a ridge along the middle of each stroke, worn down at the cracks, with the
-chisel's scratches on it, lit from the top left. The cracks are the borders of Voronoi cells about half a letter
-across, bent by noise. The wear grows to the right, where the cracks are wider and the gold has come off the edges,
-and the fire shows through what's gone and lights the gold beside it. Each random number comes from a seed, so the
-picture is the same each time. Lengths are in ems (EM) or in pixels at a scale of 1, times K.
+The edge lies outside the letters, which keep the font's shapes. Lengths are in ems.
 """
 
 import argparse
 import pathlib
 
-import numpy as np
-from PIL import Image, ImageDraw, ImageFont
-from scipy import ndimage as nd
-from scipy.spatial import cKDTree
+import skia
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FONT = str(ROOT / "client/assets/fonts/Cinzel-Bold.ttf")
 WORD = "nanoMMO"
-SEED = 6
-K = 2.0
-POINTS = 420
-EM = POINTS * K
-TALL = 1.12  # the letters, a little taller than the font's
-LEFT, RIGHT, TOP, BOTTOM = (round(v * K) for v in (170, 560, 330, 210))
-# Gold, from in shadow to in full light.
-GOLD = np.array([(70, 32, 10), (150, 88, 28), (220, 160, 66), (250, 218, 140), (255, 252, 238)], float)
-LIGHT = np.array([-0.52, -0.62, 0.59])
-EMBER, FLAME, HOTTEST = np.array([(255, 74, 34), (255, 150, 58), (255, 232, 178)], float)
-# The part of the picture the client keeps. client/ui/logo.cc has where the letters are in it.
-KEPT = (100, 380, 5422, 1634)
+EM = 1000
+APART = 0.035
+EDGE = 0.0425
+# At 125 pixels across, the font's thin strokes need this much more.
+PLAIN = 0.006
+WHITE = "#f7f2e6"
+BLACK = "#0b0909"
+# How wide the letters are in the client's picture, and the room round them, in its pixels.
 CLIENT_LETTERS = 2000
-
-
-def gold(light):
-    """The colour of gold in so much light, from 0 to 1."""
-    at = np.linspace(0, 1, len(GOLD))
-    return np.stack([np.interp(np.clip(light, 0, 1), at, GOLD[:, c]) for c in range(3)], axis=-1)
-
-
-def noise(shape, scale, rng, octaves=4, stretch=1.0):
-    """Smooth noise about 0 with a deviation of 1, scale pixels across and stretch times as long."""
-    out = np.zeros(shape)
-    for octave in range(octaves):
-        s = max(scale / 2**octave, 1.0)
-        small = rng.standard_normal((int(shape[0] / s) + 4, int(shape[1] / (s * stretch)) + 4))
-        layer = nd.zoom(small, (s, s * stretch), order=3)[: shape[0], : shape[1]]
-        out += layer / layer.std() * 0.55**octave
-    return out / out.std()
-
-
-def cells(shape, size, rng, bend):
-    """Voronoi cells about size across: each pixel's cell, how far it is from the border beside it, and how many."""
-    h, w = shape
-    count = int(h * w / size**2)
-    points = np.c_[rng.uniform(0, h, count), rng.uniform(0, w, count)]
-    y, x = np.mgrid[0:h, 0:w].astype(float)
-    far, cell = cKDTree(points).query(np.c_[(y + bend[0]).ravel(), (x + bend[1]).ravel()], k=2, workers=4)
-    return cell[:, 0].reshape(shape), ((far[:, 1] - far[:, 0]) / 2).reshape(shape), count
+CLIENT_ROOM = 24
+HD_WIDTH, HD_LETTERS = 3200, 2923
+COMMANDS = {
+    skia.Path.kMove_Verb: "M",
+    skia.Path.kLine_Verb: "L",
+    skia.Path.kQuad_Verb: "Q",
+    skia.Path.kCubic_Verb: "C",
+    skia.Path.kClose_Verb: "Z",
+}
 
 
 def letters():
-    """How much of each pixel the word covers, with room round it for the glow, and where it starts and ends."""
-    left, top, right, bottom = ImageFont.truetype(FONT, POINTS).getbbox(WORD)
-    w, h = right - left, round((bottom - top) * TALL)
-    font = ImageFont.truetype(FONT, POINTS * 4)
-    left, top, right, bottom = font.getbbox(WORD)
-    word = Image.new("L", (right - left, bottom - top))
-    ImageDraw.Draw(word).text((-left, -top), WORD, 255, font)
-    word = word.resize((round(w * K), round(h * K)), Image.LANCZOS)
-    out = Image.new("L", (word.width + LEFT + RIGHT, word.height + TOP + BOTTOM))
-    out.paste(word, (LEFT, TOP))
-    return np.asarray(out) / 255.0, LEFT, LEFT + word.width
+    """The word's outline, with the top left of its box at 0, 0."""
+    font = skia.Font(skia.Typeface.MakeFromFile(FONT), EM)
+    word, x = skia.Path(), 0
+    for letter in WORD:
+        glyph = font.textToGlyphs(letter)[0]
+        outline = skia.Path(font.getPath(glyph))
+        outline.offset(x, 0)
+        word.addPath(outline)
+        x += font.getWidths([glyph])[0] + APART * EM
+    word = skia.Simplify(word)
+    box = word.computeTightBounds()
+    word.offset(-box.left(), -box.top())
+    return word
 
 
-def normals(height):
-    dy, dx = np.gradient(height)
-    return dx, dy
+def grown(word, by):
+    """The word with so many ems added all round."""
+    pen = skia.Paint(Style=skia.Paint.kStroke_Style, StrokeWidth=2 * by * EM, StrokeJoin=skia.Paint.kMiter_Join, StrokeMiter=6)
+    line = skia.Path()
+    pen.getFillPath(word, line)
+    return skia.Op(line, word, skia.PathOp.kUnion_PathOp)
 
 
-def draw():
-    """The whole picture, on transparent."""
-    rng = np.random.default_rng(SEED)
-    ink, start, end = letters()
-    shape = ink.shape
-    h, w = shape
-    solid = ink > 0.5
-    x = np.clip((np.arange(w)[None, :] - start) / (end - start), 0, 1)
-    # How worn each place is, from 0 to 1, more to the right.
-    wear = 1 / (1 + np.exp(-3.4 * (noise(shape, EM * 0.34, rng, 2) * 0.8 + 2.6 * (x - 0.7796))))
-    bend = [noise(shape, EM * 0.07, rng, 4) * EM * 0.013 for _ in range(2)]
-    rough = noise(shape, EM * 0.02, rng, 4)
-    plate, to_plate, plates = cells(shape, EM * 0.46, rng, bend)
-    # An earlier cut drew these cells. Without the draws the cracks would fall somewhere else.
-    unused = int(h * w / (EM * 0.058) ** 2)
-    rng.uniform(size=2 * unused)
-    inside = nd.distance_transform_edt(solid)
-    uneven = np.clip(1 + 0.5 * noise(shape, EM * 0.09, rng, 2) + 0.15 * rough, 0, None)
-    rng.uniform(size=unused)
-
-    crack = EM * 0.0161 * np.clip(wear * 1.2 + 0.22, 0, 1.2) * uneven
-    keep = solid & (to_plate > crack)
-    keep &= inside > EM * 0.008 * np.clip(rough * 0.8 + wear * 2 - 0.9, 0, None)
-    cover = nd.gaussian_filter(keep.astype(float), 0.6 * K**0.5) * np.where(solid, 1, ink)
-
-    to_crack = nd.distance_transform_edt(keep)
-    height = nd.gaussian_filter(np.minimum(inside, EM * 0.075), 1.6 * K)
-    height += nd.gaussian_filter(np.minimum(to_crack, EM * 0.012), 0.7 * K)
-    height += K * 0.22 * noise(shape, EM * 0.05, rng, 3)
-    close = np.random.default_rng(SEED + 100)
-    height += K * 0.085 * noise(shape, EM * 0.008, close, 3)
-    height += K * 0.10 * np.minimum(noise(shape, EM * 0.011, close, 3), -0.9)
-    height += K * 0.055 * noise(shape, EM * 0.004, close, 2, stretch=11)
-    dy, dx = np.gradient(height)
-    rng.normal(size=(2, unused))
-    slab = rng.normal(0, 0.13, (2, plates))
-    dy += slab[0][plate]
-    dx += slab[1][plate]
-    nz = 1 / np.sqrt(dx**2 + dy**2 + 1)
-    nx, ny = -dx * nz, -dy * nz
-    lit = np.clip(nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2], 0, 1)
-    half = LIGHT + [0, 0, 1]
-    half /= np.linalg.norm(half)
-    shine = np.clip(nx * half[0] + ny * half[1] + nz * half[2], 0, 1) ** 26
-    colour = gold(0.10 + 0.92 * lit**1.15 + 0.62 * shine)
-    colour *= (1 - 0.42 * np.exp(-to_crack / (EM * 0.0055)))[..., None]
-    below = np.clip(ny * 0.85 + nx * 0.25, 0, 1) * (0.35 + 0.9 * wear) * 0.10
-    colour += below[..., None] * (EMBER * 0.55 + FLAME * 0.45)
-
-    hole = solid & ~keep
-    heat = hole * np.clip(wear * 1.5 - 0.12, 0, 1.15) * np.clip(0.75 + 0.4 * noise(shape, EM * 0.12, rng, 3), 0.1, 1.5)
-    heat *= 1.5 * np.clip(1.25 - nd.distance_transform_edt(hole) / (EM * 0.030), 0.12, 1)
-    near, far, wide = (nd.gaussian_filter(heat, EM * reach) for reach in (0.008, 0.04, 0.20))
-    colour += (near * 0.9 * cover)[..., None] * FLAME
-    core = np.clip(heat * 0.9 + near * 0.5, 0, 1.4)[..., None]
-    fire = EMBER * np.clip(core, 0, 1)
-    fire += (FLAME - EMBER) * np.clip(core * 1.3 - 0.45, 0, 1)
-    fire += (HOTTEST - FLAME) * np.clip(core * 1.6 - 1.25, 0, 1)
-    glow = fire * hole[..., None] * 0.9 + (far * 0.75 + wide * 1.15)[..., None] * EMBER
-
-    over = np.clip(colour, 0, 255) / 255 * cover[..., None]
-    seen = 1 - (1 - over) * (1 - np.clip(glow / 255, 0, 1) * (1 - 0.55 * cover[..., None]))
-    alpha = np.clip(np.maximum(cover, seen.max(axis=2)), 0, 1)
-    colour = np.clip(255 * seen / np.maximum(alpha, 1e-3)[..., None], 0, 255)
-    return Image.fromarray(np.dstack([colour, alpha * 255]).astype(np.uint8), "RGBA")
+def draw(layers, width, height, left, top, scale, out):
+    surface = skia.Surface(width, height)
+    canvas = surface.getCanvas()
+    canvas.clear(skia.ColorTRANSPARENT)
+    canvas.translate(left, top)
+    canvas.scale(scale, scale)
+    for path, color in layers:
+        canvas.drawPath(path, skia.Paint(Color=0xFF000000 | int(color[1:], 16), AntiAlias=True))
+    surface.makeImageSnapshot().save(str(out), skia.kPNG)
 
 
-def for_client(whole):
-    """The part the client shows, its glow fading out before the edges."""
-    part = np.asarray(whole.crop(KEPT)).astype(float)
-    h, w = part.shape[:2]
-    y, x = np.mgrid[0:h, 0:w]
-    edge = np.minimum(np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y))
-    part[..., 3] *= np.clip(edge / 200, 0, 1)
-    word = whole.width - LEFT - RIGHT
-    size = (round(w * CLIENT_LETTERS / word), round(h * CLIENT_LETTERS / word))
-    # Resized with its colours times its alpha, or the clear pixels' black would darken the edges.
-    part[..., :3] *= part[..., 3:] / 255
-    small = np.dstack([np.asarray(Image.fromarray(part[..., c].astype(np.float32)).resize(size, Image.LANCZOS)) for c in range(4)])
-    small[..., 3] = np.clip(small[..., 3], 0, 255)
-    small[..., :3] = np.clip(small[..., :3] * 255 / np.maximum(small[..., 3:], 1), 0, 255)
-    # Clear pixels are gold too, as smaller copies mix them in.
-    small[small[..., 3] < 3] = (*gold(0.5), 0)
-    return Image.fromarray(small.round().astype(np.uint8), "RGBA")
+def write_svg(layers, out):
+    box = layers[0][0].computeTightBounds()
+    paths = []
+    for path, color in layers:
+        path = skia.Path(path)
+        path.offset(-box.left(), -box.top())
+        d = "".join(COMMANDS[verb] + " ".join(f"{p.x():.1f} {p.y():.1f}" for p in points[verb != skia.Path.kMove_Verb :])
+                    for verb, points in path if verb != skia.Path.kDone_Verb)
+        rule = ' fill-rule="evenodd"' if path.getFillType() == skia.PathFillType.kEvenOdd else ""
+        paths.append(f'<path fill="{color}"{rule} d="{d}"/>')
+    width, height = round(box.width() + 0.5), round(box.height() + 0.5)
+    out.write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}">{"".join(paths)}</svg>\n')
+    print(f"{out}: {width} by {height}")
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--hd", type=pathlib.Path, help="write the whole picture here instead")
+    parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
+    parser.add_argument("--hd", type=pathlib.Path)
+    parser.add_argument("--plain", type=pathlib.Path)
     args = parser.parse_args()
-    whole = draw()
+    word = letters()
+    box = word.computeTightBounds()
+    whole = [(grown(word, EDGE), BLACK), (word, WHITE)]
     if args.hd:
-        whole.save(args.hd)
+        scale = HD_LETTERS / box.width()
+        room = (HD_WIDTH - HD_LETTERS) // 2
+        draw(whole, HD_WIDTH, round(box.height() * scale) + 2 * room, room, room, scale, args.hd)
+    if args.plain:
+        write_svg([(grown(word, PLAIN), WHITE)], args.plain)
+    if args.hd or args.plain:
         return
+    scale = CLIENT_LETTERS / box.width()
+    room = CLIENT_ROOM + round(EDGE * EM * scale)
+    width, height = CLIENT_LETTERS + 2 * room, round(box.height() * scale) + 2 * room
     out = ROOT / "client/assets/images/logo.png"
-    out.parent.mkdir(exist_ok=True)
-    for_client(whole).save(out, optimize=True)
-    print(f"{out.relative_to(ROOT)}, {out.stat().st_size // 1024} KB")
+    draw(whole, width, height, room, room, scale, out)
+    print(f"{out}: {width} by {height}, its letters from {room}, {room} to {width - room}, {height - room}")
+    write_svg(whole, ROOT / "docs/assets/logo-letters.svg")
 
 
 if __name__ == "__main__":

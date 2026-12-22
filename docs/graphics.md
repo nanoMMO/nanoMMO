@@ -540,19 +540,18 @@ land mid-frame.
 
 ## The logo
 
-`scripts/logo.py` draws the logo from Cinzel Bold, and the client shows the picture it writes,
-`client/assets/images/logo.png`, over the login and on the loading screen (`DrawLogo` in
-`client/ui/logo.h`). The script needs numpy, scipy and pillow, takes about half a minute, and its
-random numbers come from a seed, which makes the picture the same on each run.
+The logo is the name in Cinzel Bold, white with a black edge, which reads over a bright land and a
+dark sky alike. `scripts/logo.py` draws it from the outlines of the font and needs skia-python. It
+writes the picture that the client shows over the login and on the loading screen,
+`client/assets/images/logo.png` (`DrawLogo` in `client/ui/logo.h`), and the one on the docs home,
+`docs/assets/logo-letters.svg`.
 
-- The letters are a height field with a ridge along the middle of each stroke, lit from the top left
-  in shades of gold.
-- The cracks are the borders of Voronoi cells about half a letter across, bent by noise. Wear grows to
-  the right, where the cracks widen and the gold has come off the edges. The fire that shows through
-  is hottest in the thin cracks, and lights the gold beside it and the air around it.
+- The edge lies outside the letters at 4% of their size, with mitered joins that keep its corners
+  pointed. Where two letters stand close, their edges meet.
 - The client's picture has letters 2000 pixels wide, sharp up to a 4K screen, and is drawn from
-  mipmaps with trilinear filtering. `--hd` writes the whole one, 6302 pixels wide, for videos and
-  the website, and the picture on the docs home (`docs/assets/logo-letters.webp`) is cut from it.
+  mipmaps with trilinear filtering. `--hd` writes one 3200 pixels wide for videos, and `--plain` an
+  SVG of the white letters alone, which the bar of the website has, since a black edge doesn't show
+  on a dark page.
 - Over the login the logo is as wide as the room above the form lets it be, up to 780 points. On the
   loading screen its letters take 46% of the width of the screen.
 

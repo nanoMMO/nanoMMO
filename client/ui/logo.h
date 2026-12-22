@@ -7,7 +7,7 @@ namespace nanommo {
 
 float LogoHeight(float width);
 
-/// With its glow past the width. Without the picture, the name as text.
+/// With its edge past the width. Without the picture, the name as text.
 void DrawLogo(ImDrawList* draw, ImVec2 middle, float width, float alpha = 1.0f);
 
 }  // namespace nanommo
