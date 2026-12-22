@@ -4,37 +4,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
-#include <string>
 #include <utility>
 
 #include "absl/container/flat_hash_map.h"
 
-#include "common/protocol/parts.h"
-#include "common/terrain/coordinate.h"
-
 namespace nanommo {
-
-/// A unit's piece for a tick, serialized once and shared by the clients.
-struct Serialized {
-  /// A unit that has its name in it already, such as an NPC.
-  Serialized(Piece::Kind kind, Position at, const std::string& bytes);
-  Serialized(Piece::Kind kind, Position at, std::string bytes,
-             std::string with_name);
-
-  Piece Whole(bool with_name) const;
-
-  Piece::Kind kind = Piece::Kind::kPlayer;
-  Position at;
-  std::string piece;
-  std::size_t hash = 0;
-  /// The piece with what rarely changes, such as its name and looks.
-  std::string named;
-  /// As PackGait has it.
-  int32_t gait = 0;
-  uint32_t after = 0;
-  /// In meters, how far the skill it's using goes out from it, or 0.
-  float reach = 0.0f;
-};
 
 /// What a client was sent in its last worlds, to leave out what it has.
 class Remembered {

@@ -2454,56 +2454,23 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
       if (player.unseen) {
         unseen.insert(id);
       }
-      protocol::Player entry = ToProtocol(id, player);
-      if (const auto member = members_.find(id); member != members_.end()) {
-        entry.set_guild(member->second.name);
-      }
-      std::string named = Unplaced(entry);
-      entry.clear_name();
-      entry.clear_looks();
-      entry.clear_level();
-      entry.clear_max_health();
-      entry.clear_weapon();
-      entry.clear_faction();
-      entry.clear_guild();
-      const int32_t gait = PackGait(entry.yaw(), entry.motion());
-      Serialized& serialized =
-          players
-              .emplace(id,
-                       Serialized(Piece::Kind::kPlayer,
-                                  {.x = player.x, .z = player.z},
-                                  Unplaced(std::move(entry)), std::move(named)))
-              .first->second;
-      serialized.gait = gait;
-      serialized.after = player.target_player;
+      const auto member = members_.find(id);
+      players.emplace(id, SerializedOf(id, player,
+                                       member != members_.end()
+                                           ? member->second.name
+                                           : std::string()));
     }
-    // After is the player it fights, and reach how far its skill goes.
-    const auto serialize = [&monsters](protocol::Monster entry, Position at,
-                                       uint32_t after, float reach) {
-      const uint32_t id = entry.id();
-      std::string named = Unplaced(entry);
-      entry.clear_kind();
-      entry.clear_level();
-      entry.clear_max_health();
-      const int32_t gait = PackGait(entry.yaw(), entry.motion());
-      Serialized& serialized =
-          monsters
-              .emplace(id,
-                       Serialized(Piece::Kind::kMonster, at,
-                                  Unplaced(std::move(entry)), std::move(named)))
-              .first->second;
-      serialized.gait = gait;
-      serialized.after = after;
-      serialized.reach = reach;
-    };
-    const auto serialize_monster = [&serialize](uint32_t id,
+    const auto serialize_monster = [&monsters](uint32_t id,
                                                 const Monster& monster,
                                                 uint32_t faction = 0) {
       protocol::Monster entry = ToProtocol(id, monster);
       entry.set_faction(faction);
-      serialize(
-          std::move(entry), {.x = monster.x, .z = monster.z}, monster.prey,
-          monster.motion == Motion::kSkill ? monster.casting.size() : 0.0f);
+      monsters.emplace(
+          id, SerializedOf(std::move(entry), {.x = monster.x, .z = monster.z},
+                           monster.prey,
+                           monster.motion == Motion::kSkill
+                               ? monster.casting.size()
+                               : 0.0f));
     };
     for (const auto& [id, monster] : land.monsters()) {
       serialize_monster(id, monster);
@@ -2522,7 +2489,10 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
             protocol::Monster entry =
                 ToProtocol(unit.id, tower, units.all_of<Razed>(entity));
             entry.set_faction(side.faction);
-            serialize(std::move(entry), {.x = tower.x, .z = tower.z}, 0, 0.0f);
+            monsters.emplace(unit.id,
+                             SerializedOf(std::move(entry),
+                                          {.x = tower.x, .z = tower.z}, 0,
+                                          0.0f));
             field_cells_[CellOf(tower.x, tower.z)].push_back(unit.id);
           });
     }

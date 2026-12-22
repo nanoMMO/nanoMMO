@@ -33,6 +33,7 @@
 #include "server/net/budget.h"
 #include "server/net/interest.h"
 #include "server/net/remembered.h"
+#include "server/net/serialized.h"
 #include "server/net/session.h"
 #include "server/net/token_bucket.h"
 #include "server/storage/chat_log.h"

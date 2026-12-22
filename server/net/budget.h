@@ -12,6 +12,7 @@
 #include "common/protocol/parts.h"
 #include "server/net/interest.h"
 #include "server/net/remembered.h"
+#include "server/net/serialized.h"
 #include "server/world/world.h"
 
 namespace nanommo {
