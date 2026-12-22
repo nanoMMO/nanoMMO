@@ -41,7 +41,7 @@ struct Floor {
 };
 
 /// A wall or a thing in the way, a box or a ring, from low up to high.
-struct Solid {
+struct Obstacle {
   bool round = false;
   float x = 0.0f;
   float z = 0.0f;
@@ -94,7 +94,7 @@ struct Cover {
 
 struct StoreyPlan {
   std::vector<Floor> floors;
-  std::vector<Solid> solids;
+  std::vector<Obstacle> solids;
   std::vector<Doorway> doorways;
   std::vector<Cover> covers;
   /// On the ground, from the land around it.

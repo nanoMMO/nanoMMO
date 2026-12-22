@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <numbers>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -87,6 +88,9 @@ class Builder {
     for (int k = 0; k < castle_.wings_size(); ++k) {
       Light(k);
       Prop(castle_.wings(k));
+    }
+    for (CastleRing& ring : plan_.rings) {
+      Light(ring);
     }
     for (const castle::Fitting& fitting : castle_.fittings()) {
       Furnish(fitting);
@@ -306,13 +310,13 @@ class Builder {
     plan_.walk.floors.push_back(floor);
     // A side as tall as the flight, for walkers on both floors.
     for (const float side : {-1.0f, 1.0f}) {
-      Solid rail{.x = Middle(X(in.x0()), X(in.x1())),
-                 .z = Middle(Z(in.z0()), Z(in.z1())),
-                 .half_x = (in.x1() - in.x0()) / 2.0f,
-                 .half_z = (in.z1() - in.z0()) / 2.0f,
-                 .low = low,
-                 .high = high + kRailTall,
-                 .open = true};
+      Obstacle rail{.x = Middle(X(in.x0()), X(in.x1())),
+                    .z = Middle(Z(in.z0()), Z(in.z1())),
+                    .half_x = (in.x1() - in.x0()) / 2.0f,
+                    .half_z = (in.z1() - in.z0()) / 2.0f,
+                    .low = low,
+                    .high = high + kRailTall,
+                    .open = true};
       if (along_x) {
         rail.z += side * (rail.half_z - kRail / 2.0f);
         rail.half_z = kRail / 2.0f;
@@ -404,13 +408,13 @@ class Builder {
       // A drum between the stair and the rooms, or a rail round the well.
       const float base = FloorOf(castle_, tower.from());
       const float head = FloorOf(castle_, tower.to());
-      Solid drum{.round = true,
-                 .x = X(tower.x()),
-                 .z = Z(tower.z()),
-                 .inner = std::max(stair - kDrum, 0.0f),
-                 .outer = stair,
-                 .low = base,
-                 .high = head};
+      Obstacle drum{.round = true,
+                    .x = X(tower.x()),
+                    .z = Z(tower.z()),
+                    .inner = std::max(stair - kDrum, 0.0f),
+                    .outer = stair,
+                    .low = base,
+                    .high = head};
       if (tower.rooms()) {
         drum.from = climbs;
         drum.sweep = rest;
@@ -421,7 +425,7 @@ class Builder {
         const bool courts = tower.from() <= 0 && tower.to() > 0;
         drum.low = courts ? plan_.ground + castle_.storey() * 0.4f : base;
         if (courts) {
-          Solid foot = drum;
+          Obstacle foot = drum;
           foot.low = base;
           foot.high = drum.low;
           foot.from = climbs;
@@ -431,7 +435,7 @@ class Builder {
       }
       plan_.walk.solids.push_back(drum);
       // Round the last turn's hole in the top floor.
-      Solid rail = drum;
+      Obstacle rail = drum;
       rail.inner = stair - kRail;
       rail.low = head;
       rail.high = head + kRailTall;
@@ -714,6 +718,61 @@ class Builder {
     }
   }
 
+  /// Slits that climb round a tower with its stair, and windows at its top.
+  void Light(CastleRing& ring) {
+    const castle::Tower& tower = castle_.towers(ring.tower);
+    const float around = 2.0f * std::numbers::pi_v<float> * ring.outer;
+    const auto add = [&](CastleOpening opening) {
+      opening.at -= std::floor(opening.at);
+      const float angle = 2.0f * std::numbers::pi_v<float> * opening.at;
+      const float out = ring.outer + 0.5f;
+      if (Covered(-1, ring.x + out * std::cos(angle),
+                  ring.z + out * std::sin(angle), opening.sill, opening.top)) {
+        return;
+      }
+      for (const CastleOpening& other : ring.openings) {
+        float apart = other.at - opening.at;
+        apart = std::abs(apart - std::round(apart)) * around;
+        if (apart < (other.width + opening.width) / 2.0f + 0.4f &&
+            other.sill < opening.top + 0.4f &&
+            other.top > opening.sill - 0.4f) {
+          return;
+        }
+      }
+      ring.openings.push_back(opening);
+    };
+    const int top = tower.lowest() + tower.floors() - 1;
+    const int slits = tower.slits();
+    for (int storey = std::max(tower.lowest(), 0); storey <= top; ++storey) {
+      const float floor = FloorOf(castle_, storey);
+      if (storey == top && tower.top() == castle::Tower::BATTLEMENTS) {
+        break;
+      }
+      if (storey == top && tower.arches() > 0) {
+        for (int k = 0; k < tower.arches(); ++k) {
+          add({.kind = CastleOpening::Kind::kLancet,
+               .at = static_cast<float>(k) / static_cast<float>(tower.arches()),
+               .width = 1.4f,
+               .sill = floor + 1.2f,
+               .top = floor + 4.5f});
+        }
+        continue;
+      }
+      for (int k = 0; k < slits; ++k) {
+        const float at = (static_cast<float>(k) +
+                          0.31f * static_cast<float>(storey) + 0.17f) /
+                         static_cast<float>(slits);
+        const bool wide = (k + storey) % 2 == 0 && tower.radius() > 5.0f;
+        add({.kind = wide ? CastleOpening::Kind::kLancet
+                          : CastleOpening::Kind::kSlit,
+             .at = at,
+             .width = wide ? 1.1f : 0.55f,
+             .sill = floor + 1.5f,
+             .top = floor + (wide ? 4.0f : 3.4f)});
+      }
+    }
+  }
+
   void Prop(const castle::Wing& wing) {
     if (wing.buttresses() <= 0.0f) {
       return;
@@ -817,7 +876,7 @@ class Builder {
         case castle::Fitting::LAWN:
           return {8.0f, 8.0f, 0.0f};
         case castle::Fitting::TREE:
-          return {1.0f, 1.0f, 7.0f};
+          return {3.0f, 3.0f, 7.0f};
         default:
           return {0.3f, 0.3f, 0.6f};
       }
@@ -891,14 +950,14 @@ class Builder {
     for (const CastleFitting& fitting : plan_.fittings) {
       const bool turned =
           fitting.facing == castle::EAST || fitting.facing == castle::WEST;
-      Solid solid{.x = fitting.x,
-                  .z = fitting.z,
-                  .half_x = (turned ? fitting.depth : fitting.width) / 2.0f,
-                  .half_z = (turned ? fitting.width : fitting.depth) / 2.0f,
-                  .low = fitting.y,
-                  .high = fitting.y + fitting.height,
-                  .whole = true,
-                  .open = true};
+      Obstacle solid{.x = fitting.x,
+                     .z = fitting.z,
+                     .half_x = (turned ? fitting.depth : fitting.width) / 2.0f,
+                     .half_z = (turned ? fitting.width : fitting.depth) / 2.0f,
+                     .low = fitting.y,
+                     .high = fitting.y + fitting.height,
+                     .whole = true,
+                     .open = true};
       switch (fitting.kind) {
         case castle::Fitting::FOUNTAIN:
         case castle::Fitting::PILLAR:

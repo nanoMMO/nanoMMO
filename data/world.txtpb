@@ -1267,13 +1267,13 @@ lands {
 
     wings {
       name: "gatehouse"
-      in { x0: -9 z0: 36 x1: 9 z1: 49 }
+      in { x0: -8.8 z0: 36 x1: 8.8 z1: 49 }
       wall: 1.4 floors: 2 roof: WALK
       windows { kind: LANCET every: 4.4 width: 1.5 height: 3 sill: 1.4 storeys: 1 }
     }
     wings {
       name: "west range"
-      in { x0: -61 z0: -26.2 x1: -43 z1: 38.9 }
+      in { x0: -61 z0: -24.7 x1: -43 z1: 38.6 }
       wall: 1.3 lowest: -1 floors: 5 roof: GABLE_SOUTH rise: 11
       windows { kind: CROSS every: 4.6 width: 1.7 height: 2.4 sill: 1.2 storeys: 0 }
       windows { kind: LANCET every: 4.6 width: 1.9 height: 4 sill: 1 storeys: 1 storeys: 2 }
@@ -1293,7 +1293,7 @@ lands {
       name: "great hall"
       in { x0: -31.2 z0: -44 x1: 20.2 z1: -24 }
       wall: 1.6 hall: 15 roof: GABLE_EAST rise: 13
-      windows { kind: LANCET every: 6 width: 2.8 height: 7.6 sill: 6 }
+      windows { kind: LANCET every: 6 width: 2.8 height: 7.2 sill: 7 }
       buttresses: 6 flying: 6.2
     }
     wings {
@@ -1304,7 +1304,7 @@ lands {
     }
     wings {
       name: "east range"
-      in { x0: 21.5 z0: -28.2 x1: 39.5 z1: 44.5 }
+      in { x0: 21.5 z0: -27.6 x1: 39.5 z1: 44.5 }
       wall: 1.3 floors: 4 roof: GABLE_SOUTH rise: 11 rose: 5
       windows { kind: CROSS every: 4.6 width: 1.7 height: 2.4 sill: 1.2 storeys: 0 storeys: 3 }
       windows { kind: LANCET every: 4.6 width: 1.9 height: 3.8 sill: 1.1 storeys: 1 storeys: 2 }
@@ -1314,20 +1314,20 @@ lands {
 
     towers {
       name: "west gate tower"
-      x: -12.2 z: 46 radius: 4.8 wall: 1.1
+      x: -12.5 z: 46 radius: 4.8 wall: 1.1
       floors: 3
       stair: 0.9 from: 0 to: 2 landing: 90 level: 150
       roof: 9.5 slits: 4 overhang: 0.5
     }
     towers {
       name: "east gate tower"
-      x: 12.2 z: 46 radius: 4.8 wall: 1.1
+      x: 12.5 z: 46 radius: 4.8 wall: 1.1
       floors: 3 roof: 9.5 slits: 4 overhang: 0.5
     }
     # Open at the top, over the court and the lake.
     towers {
       name: "watch tower"
-      x: -54.5 z: 44 radius: 6.6 wall: 1.3
+      x: -54.5 z: 44.1 radius: 6.6 wall: 1.3
       lowest: -1 floors: 6
       stair: 2.2 from: -1 to: 4 landing: 55 level: 140
       top: BATTLEMENTS slits: 5 overhang: 0.7
@@ -1361,10 +1361,10 @@ lands {
       roof: 12 slits: 4 overhang: 0.6
     }
 
-    ramparts { x0: -49.4 z0: 46 x1: -15.9 z1: 46 thickness: 3 storey: 1 outer: SOUTH }
-    ramparts { x0: 15.9 z0: 46 x1: 50.6 z1: 46 thickness: 3 storey: 1 outer: SOUTH }
-    ramparts { x0: 57 z0: -25.6 x1: 57 z1: 39.2 thickness: 3 storey: 1 outer: EAST }
-    ramparts { x0: 36.6 z0: -31 x1: 52.6 z1: -31 thickness: 3 storey: 1 outer: NORTH }
+    ramparts { x0: -49 z0: 46 x1: -16.4 z1: 46 thickness: 3 storey: 1 outer: SOUTH }
+    ramparts { x0: 16.4 z0: 46 x1: 50.3 z1: 46 thickness: 3 storey: 1 outer: SOUTH }
+    ramparts { x0: 57 z0: -25.3 x1: 57 z1: 38.9 thickness: 3 storey: 1 outer: EAST }
+    ramparts { x0: 35.5 z0: -31 x1: 52.3 z1: -31 thickness: 3 storey: 1 outer: NORTH }
 
     cloisters { in { x0: -43 z0: -24 x1: -12 z1: -18.4 } open: SOUTH every: 4.4 height: 4.2 rise: 2 }
     cloisters { in { x0: 2 z0: -24 x1: 21.5 z1: -18.4 } open: SOUTH every: 4.4 height: 4.2 rise: 2 }
@@ -1383,8 +1383,8 @@ lands {
     doors { x: 8.2 z: 45.4 storey: 1 along_x: true width: 1.6 height: 2.7 }
     doors { x: -8.2 z: 45.4 storey: 2 along_x: true width: 1.6 height: 2.7 }
     doors { x: 8.2 z: 45.4 storey: 2 along_x: true width: 1.6 height: 2.7 }
-    doors { x: -16.4 z: 46 storey: 1 along_x: true width: 1.6 height: 2.7 }
-    doors { x: 16.4 z: 46 storey: 1 along_x: true width: 1.6 height: 2.7 }
+    doors { x: -16.7 z: 46 storey: 1 along_x: true width: 1.6 height: 2.7 }
+    doors { x: 16.7 z: 46 storey: 1 along_x: true width: 1.6 height: 2.7 }
     doors { x: -49.4 z: 46 storey: 1 along_x: true width: 1.6 height: 2.7 }
     doors { x: 50.6 z: 46 storey: 1 along_x: true width: 1.6 height: 2.7 }
     doors { x: 57 z: 39.2 storey: 1 width: 1.6 height: 2.7 }
@@ -1393,16 +1393,16 @@ lands {
     doors { x: 30 z: 44.2 storey: 1 width: 1.8 height: 2.7 kind: WOOD }
     # The watch tower.
     doors { x: -49.2 z: 41 along_x: true width: 1.6 height: 2.7 kind: WOOD }
-    doors { x: -54.5 z: 38.4 storey: -1 width: 1.6 height: 2.7 }
-    doors { x: -54.5 z: 38.4 storey: 0 width: 1.6 height: 2.7 kind: WOOD }
-    doors { x: -54.5 z: 38.4 storey: 1 width: 1.6 height: 2.7 kind: WOOD }
-    doors { x: -54.5 z: 38.4 storey: 2 width: 1.6 height: 2.7 kind: WOOD }
-    doors { x: -54.5 z: 38.4 storey: 3 width: 1.6 height: 2.7 kind: WOOD }
+    doors { x: -54.5 z: 38.2 storey: -1 width: 1.6 height: 2.7 }
+    doors { x: -54.5 z: 38.2 storey: 0 width: 1.6 height: 2.7 kind: WOOD }
+    doors { x: -54.5 z: 38.2 storey: 1 width: 1.6 height: 2.7 kind: WOOD }
+    doors { x: -54.5 z: 38.2 storey: 2 width: 1.6 height: 2.7 kind: WOOD }
+    doors { x: -54.5 z: 38.2 storey: 3 width: 1.6 height: 2.7 kind: WOOD }
     # The star tower.
-    doors { x: -52 z: -26.1 storey: 0 width: 1.8 height: 2.8 kind: WOOD }
-    doors { x: -52 z: -26.1 storey: 1 width: 1.8 height: 2.8 kind: WOOD }
-    doors { x: -52 z: -26.1 storey: 2 width: 1.8 height: 2.8 kind: WOOD }
-    doors { x: -52 z: -26.1 storey: 3 width: 1.8 height: 2.8 kind: WOOD }
+    doors { x: -52 z: -24.8 storey: 0 width: 1.8 height: 2.8 kind: WOOD }
+    doors { x: -52 z: -24.8 storey: 1 width: 1.8 height: 2.8 kind: WOOD }
+    doors { x: -52 z: -24.8 storey: 2 width: 1.8 height: 2.8 kind: WOOD }
+    doors { x: -52 z: -24.8 storey: 3 width: 1.8 height: 2.8 kind: WOOD }
     doors { x: -45.9 z: -32 storey: 0 along_x: true width: 1.8 height: 2.8 kind: WOOD }
     doors { x: -45.9 z: -32 storey: 1 along_x: true width: 1.8 height: 2.8 kind: WOOD }
     doors { x: -45.9 z: -32 storey: 2 along_x: true width: 1.8 height: 2.8 kind: WOOD }
@@ -1414,10 +1414,10 @@ lands {
     doors { x: -5 z: -12.2 width: 4.4 height: 6 kind: WOOD }
     doors { x: 19.6 z: -36 along_x: true width: 3 height: 4.6 kind: WOOD }
     # The great tower to the east range.
-    doors { x: 28.4 z: -27.9 storey: 0 width: 1.8 height: 2.8 kind: WOOD }
-    doors { x: 28.4 z: -27.9 storey: 1 width: 1.8 height: 2.8 kind: WOOD }
-    doors { x: 28.4 z: -27.9 storey: 2 width: 1.8 height: 2.8 kind: WOOD }
-    doors { x: 28.4 z: -27.9 storey: 3 width: 1.8 height: 2.8 kind: WOOD }
+    doors { x: 28.4 z: -27.4 storey: 0 width: 1.8 height: 2.8 kind: WOOD }
+    doors { x: 28.4 z: -27.4 storey: 1 width: 1.8 height: 2.8 kind: WOOD }
+    doors { x: 28.4 z: -27.4 storey: 2 width: 1.8 height: 2.8 kind: WOOD }
+    doors { x: 28.4 z: -27.4 storey: 3 width: 1.8 height: 2.8 kind: WOOD }
     # The ranges to the courts.
     doors { x: 22.1 z: 6 along_x: true width: 2.4 height: 3.2 kind: WOOD }
     doors { x: 38.9 z: 6 along_x: true width: 2.4 height: 3.2 kind: WOOD }
@@ -1432,25 +1432,25 @@ lands {
     steps { in { x0: -40.6 z0: -38.3 x1: -37 z1: -28.3 } storey: 1 up: NORTH }
 
     # Under the west range.
-    partitions { x0: -51.8 z0: -24.9 x1: -51.8 z1: 37.6 thickness: 0.6 storey: -1 }
+    partitions { x0: -51.8 z0: -23.4 x1: -51.8 z1: 37.3 thickness: 0.6 storey: -1 }
     partitions { x0: -51.5 z0: -4 x1: -44.3 z1: -4 thickness: 0.6 storey: -1 }
     partitions { x0: -51.5 z0: 17 x1: -44.3 z1: 17 thickness: 0.6 storey: -1 }
     doors { x: -51.8 z: -14 storey: -1 along_x: true width: 1.8 height: 2.7 }
     doors { x: -51.8 z: 6 storey: -1 along_x: true width: 1.8 height: 2.7 }
     doors { x: -51.8 z: 27 storey: -1 along_x: true width: 1.8 height: 2.7 }
     # Its rooms, with the corridors on the court's side.
-    partitions { x0: -48.2 z0: -24.9 x1: -48.2 z1: 37.6 thickness: 0.6 }
-    partitions { x0: -59.7 z0: -5 x1: -48.5 z1: -5 thickness: 0.6 }
-    partitions { x0: -59.7 z0: 17 x1: -48.5 z1: 17 thickness: 0.6 }
-    partitions { x0: -59.7 z0: 12 x1: -44.3 z1: 12 thickness: 0.7 storey: 1 floors: 2 }
-    partitions { x0: -48.2 z0: 12.4 x1: -48.2 z1: 37.6 thickness: 0.6 storey: 1 floors: 2 }
-    partitions { x0: -48.2 z0: -24.9 x1: -48.2 z1: 37.6 thickness: 0.6 storey: 3 }
-    partitions { x0: -59.7 z0: 5 x1: -48.5 z1: 5 thickness: 0.6 storey: 3 }
+    partitions { x0: -48.2 z0: -23.4 x1: -48.2 z1: 37.3 thickness: 0.6 }
+    partitions { x0: -59.7 z0: -6.85 x1: -48.5 z1: -6.85 thickness: 0.6 }
+    partitions { x0: -59.7 z0: 16.15 x1: -48.5 z1: 16.15 thickness: 0.6 }
+    partitions { x0: -59.7 z0: 11.55 x1: -44.3 z1: 11.55 thickness: 0.7 storey: 1 floors: 2 }
+    partitions { x0: -48.2 z0: 11.9 x1: -48.2 z1: 37.3 thickness: 0.6 storey: 1 floors: 2 }
+    partitions { x0: -48.2 z0: -23.4 x1: -48.2 z1: 37.3 thickness: 0.6 storey: 3 }
+    partitions { x0: -59.7 z0: 6.95 x1: -48.5 z1: 6.95 thickness: 0.6 storey: 3 }
     doors { x: -48.2 z: -15 along_x: true width: 1.7 height: 2.6 kind: WOOD }
     doors { x: -48.2 z: 6 along_x: true width: 1.7 height: 2.6 kind: WOOD }
     doors { x: -48.2 z: 27 along_x: true width: 1.7 height: 2.6 kind: WOOD }
-    doors { x: -46.2 z: 12 storey: 1 width: 2 height: 3 kind: WOOD }
-    doors { x: -46.2 z: 12 storey: 2 width: 1.8 height: 2.6 kind: WOOD }
+    doors { x: -46.2 z: 11.55 storey: 1 width: 2 height: 3 kind: WOOD }
+    doors { x: -46.2 z: 11.55 storey: 2 width: 1.8 height: 2.6 kind: WOOD }
     doors { x: -48.2 z: 26 storey: 1 along_x: true width: 1.7 height: 2.6 kind: WOOD }
     doors { x: -48.2 z: 26 storey: 2 along_x: true width: 1.7 height: 2.6 kind: WOOD }
     doors { x: -48.2 z: -12 storey: 3 along_x: true width: 1.7 height: 2.6 kind: WOOD }
@@ -1459,9 +1459,9 @@ lands {
     slabs { in { x0: -57 z0: -21.5 x1: -47.4 z1: 8.6 } storey: 2 hole: true rails: [NORTH, EAST, SOUTH, WEST] }
 
     # The east range's rooms, with the corridors on the court's side.
-    partitions { x0: 26.3 z0: -26.9 x1: 26.3 z1: 43.2 thickness: 0.6 floors: 4 }
-    partitions { x0: 26.6 z0: -4 x1: 38.2 z1: -4 thickness: 0.6 floors: 4 }
-    partitions { x0: 26.6 z0: 20 x1: 38.2 z1: 20 thickness: 0.6 floors: 4 }
+    partitions { x0: 26.3 z0: -26.3 x1: 26.3 z1: 43.2 thickness: 0.6 floors: 4 }
+    partitions { x0: 26.6 z0: -5.35 x1: 38.2 z1: -5.35 thickness: 0.6 floors: 4 }
+    partitions { x0: 26.6 z0: 22.25 x1: 38.2 z1: 22.25 thickness: 0.6 floors: 4 }
     doors { x: 26.3 z: -14 along_x: true width: 1.7 height: 2.6 kind: WOOD }
     doors { x: 26.3 z: 6 along_x: true width: 2 height: 2.8 }
     doors { x: 26.3 z: 32 along_x: true width: 1.7 height: 2.6 kind: WOOD }
@@ -1479,11 +1479,198 @@ lands {
     slabs { in { x0: -31.2 z0: -42.4 x1: -25.4 z1: -25.6 } storey: 1 rails: EAST }
     slabs { in { x0: 8.6 z0: -42.4 x1: 18.6 z1: -25.6 } storey: 2 raised: 0.45 }
 
+    # The great court, with paths to its doors between four lawns.
+    fittings { kind: FOUNTAIN x: -10.7 z: 12 width: 7.6 height: 4.2 }
+    fittings { kind: LAWN x: -24.6 z: -0.5 width: 20 depth: 15 along: 2 every_x: 32.8 down: 2 every_z: 25 }
+    fittings { kind: TREE x: -29 z: -1 height: 8.5 }
+    fittings { kind: TREE x: -28 z: 26 height: 7.5 }
+    fittings { kind: STATUE x: -12.5 z: 5.2 facing: 180 height: 3.6 }
+    fittings { kind: STATUE x: -16 z: 18.8 height: 3.4 }
+    fittings { kind: STATUE x: 4.8 z: 8 facing: 270 height: 3.4 }
+    fittings { kind: STATUE x: 4.8 z: 16 facing: 270 height: 3.4 }
+    fittings { kind: LANTERN x: -13.6 z: -8.6 along: 2 every_x: 17 down: 2 every_z: 42 }
+    fittings { kind: LANTERN x: -34.8 z: 7.4 down: 2 every_z: 9.2 along: 2 every_x: 48.6 }
+    fittings { kind: BENCH x: -18.3 z: 8.2 facing: 90 width: 0.5 depth: 2.2 along: 1 down: 2 every_z: 7.6 }
+    fittings { kind: BENCH x: 9 z: 7.6 facing: 90 width: 0.5 depth: 2.4 down: 2 every_z: 8.8 }
+
+    # The way in, with torches at both arches.
+    fittings { kind: TORCH x: -3.4 z: 49.1 facing: 180 up: 3.4 along: 2 every_x: 6.8 }
+    fittings { kind: TORCH x: -3.4 z: 35.9 up: 3.4 along: 2 every_x: 6.8 }
+    fittings { kind: TORCH x: -2.95 z: 43.6 facing: 90 up: 2.8 }
+    fittings { kind: TORCH x: 2.95 z: 43.6 facing: 270 up: 2.8 }
+    fittings { kind: BANNER x: -4.9 z: 49.05 facing: 180 up: 5.4 width: 1.3 height: 5 along: 2 every_x: 9.8 }
+    fittings { kind: TABLE x: -5.8 z: 41 facing: 180 width: 1 depth: 1.8 }
+    fittings { kind: BARREL x: 6.6 z: 38.6 along: 2 every_x: 0.9 }
+    fittings { kind: TORCH x: -7.3 z: 41 facing: 90 up: 2.4 }
+    fittings { kind: TORCH x: 7.3 z: 41 facing: 270 up: 2.4 }
+    fittings { kind: TORCH x: -4 z: 37.5 facing: 180 storey: 1 up: 2.4 along: 2 every_x: 8 }
+
+    # Torches along the cloisters.
+    fittings { kind: TORCH x: -42.9 z: -6 facing: 90 up: 2.5 down: 4 every_z: 11.4 }
+    fittings { kind: TORCH x: 21.4 z: -6 facing: 270 up: 2.5 down: 4 every_z: 11.4 }
+    fittings { kind: TORCH x: -29 z: -23.9 facing: 180 up: 2.5 along: 2 every_x: 12 }
+    fittings { kind: TORCH x: 8 z: -23.9 facing: 180 up: 2.5 along: 2 every_x: 9 }
+
+    # The porch.
+    fittings { kind: TORCH x: -8.6 z: -11.4 facing: 180 up: 3.2 along: 2 every_x: 7.2 }
+    fittings { kind: STATUE x: -9.3 z: -21.6 facing: 90 height: 3.6 }
+    fittings { kind: STATUE x: -0.7 z: -21.6 facing: 270 height: 3.6 }
+    fittings { kind: TORCH x: -10.5 z: -16 facing: 90 up: 3 }
+    fittings { kind: TORCH x: 0.5 z: -16 facing: 270 up: 3 }
+    fittings { kind: CANDLES x: -5 z: -18.6 up: 7 width: 2.4 depth: 7 }
+    fittings { kind: CARPET x: -5 z: -18.6 width: 2.6 depth: 11 }
+
+    # The great hall's four long tables, and one across the dais.
+    fittings { kind: TABLE x: -15.8 z: -39.5 facing: 90 width: 1.3 depth: 14.5 down: 2 every_z: 11 }
+    fittings { kind: TABLE x: -15.8 z: -36.6 facing: 90 width: 1.3 depth: 14.5 down: 2 every_z: 5.2 }
+    fittings { kind: TABLE x: 1.6 z: -39.5 facing: 90 width: 1.3 depth: 10 down: 2 every_z: 11 }
+    fittings { kind: TABLE x: 1.6 z: -36.6 facing: 90 width: 1.3 depth: 10 down: 2 every_z: 5.2 }
+    fittings { kind: BENCH x: -15.8 z: -40.5 facing: 90 depth: 14 down: 2 every_z: 2 }
+    fittings { kind: BENCH x: -15.8 z: -37.5 facing: 90 depth: 14 down: 2 every_z: 1.8 }
+    fittings { kind: BENCH x: -15.8 z: -32.3 facing: 90 depth: 14 down: 2 every_z: 1.8 }
+    fittings { kind: BENCH x: -15.8 z: -29.4 facing: 90 depth: 14 down: 2 every_z: 1.8 }
+    fittings { kind: BENCH x: 1.6 z: -40.5 facing: 90 depth: 9.6 down: 2 every_z: 2 }
+    fittings { kind: BENCH x: 1.6 z: -37.5 facing: 90 depth: 9.6 down: 2 every_z: 1.8 }
+    fittings { kind: BENCH x: 1.6 z: -32.3 facing: 90 depth: 9.6 down: 2 every_z: 1.8 }
+    fittings { kind: BENCH x: 1.6 z: -29.4 facing: 90 depth: 9.6 down: 2 every_z: 1.8 }
+    fittings { kind: TABLE x: 13 z: -34 storey: 2 facing: 180 width: 1.3 depth: 12 }
+    fittings { kind: THRONE x: 14.7 z: -34 storey: 2 facing: 270 width: 1.6 depth: 1.1 height: 3.4 }
+    fittings { kind: THRONE x: 14.6 z: -39.1 storey: 2 facing: 270 down: 3 every_z: 1.6 }
+    fittings { kind: THRONE x: 14.6 z: -32.1 storey: 2 facing: 270 down: 3 every_z: 1.6 }
+    fittings { kind: CARPET x: -8.6 z: -34 facing: 90 width: 2.6 depth: 33 }
+    fittings { kind: FIREPLACE x: -17.5 z: -41.8 facing: 180 width: 4.4 depth: 1.1 height: 5 along: 2 every_x: 18 }
+    fittings { kind: CANDLES x: -20.5 z: -38 up: 8.6 width: 3 depth: 8 along: 3 every_x: 11 down: 2 every_z: 8 }
+    fittings { kind: CANDLES x: 12.8 z: -34 up: 8.2 width: 3 depth: 8.4 }
+    fittings { kind: TORCH x: -23.5 z: -42.35 facing: 180 up: 3.4 along: 2 every_x: 12 }
+    fittings { kind: TORCH x: -5.5 z: -42.35 facing: 180 up: 3.4 along: 2 every_x: 12 }
+    fittings { kind: TORCH x: 12.5 z: -42.35 facing: 180 up: 3.8 }
+    fittings { kind: TORCH x: -23.5 z: -25.65 up: 3.4 along: 3 every_x: 6 }
+    fittings { kind: TORCH x: 0.5 z: -25.65 up: 3.4 along: 3 every_x: 6 }
+    fittings { kind: BANNER x: -23.5 z: -42.35 facing: 180 up: 7.2 width: 1.5 height: 6 along: 7 every_x: 6 }
+    fittings { kind: BANNER x: -23.5 z: -25.65 up: 7.2 width: 1.5 height: 6 along: 3 every_x: 6 }
+    fittings { kind: BANNER x: 0.5 z: -25.65 up: 7.2 width: 1.5 height: 6 along: 3 every_x: 6 }
+    fittings { kind: BANNER x: 18.55 z: -34 facing: 270 up: 5.6 width: 4 height: 8 }
+    fittings { kind: ARMOR x: -28.9 z: -37.4 facing: 90 down: 2 every_z: 6.8 }
+    fittings { kind: ARMOR x: 9.8 z: -41.6 facing: 180 storey: 2 }
+    fittings { kind: ARMOR x: 9.8 z: -26.4 storey: 2 }
+
+    # The entrance and its stair.
+    fittings { kind: CANDLES x: -34.6 z: -34 up: 4 width: 2 depth: 1.4 }
+    fittings { kind: TORCH x: -44.7 z: -38 facing: 90 up: 2.6 down: 2 every_z: 9 }
+    fittings { kind: TORCH x: -38.8 z: -40.5 facing: 180 up: 2.6 storey: 1 }
+    fittings { kind: TORCH x: -35 z: -40.5 facing: 180 up: 2.6 storey: 2 }
+    fittings { kind: ARMOR x: -36 z: -26.2 along: 2 every_x: 3 }
+    fittings { kind: STATUE x: -43.4 z: -40 facing: 90 height: 3.2 }
+    fittings { kind: CARPET x: -34 z: -33.6 width: 2.2 depth: 11 }
+
+    # The west range's ground floor, a kitchen, a store and a guard room.
+    fittings { kind: FIREPLACE x: -54.4 z: -6 facing: 180 width: 4 depth: 1.1 height: 4.4 }
+    fittings { kind: TABLE x: -54 z: 5 facing: 90 width: 1.6 depth: 6 }
+    fittings { kind: TABLE x: -54 z: 11 facing: 90 width: 1.2 depth: 5 }
+    fittings { kind: BARREL x: -58.9 z: -4.6 down: 5 every_z: 0.9 }
+    fittings { kind: BARREL x: -58.9 z: 14.8 along: 6 every_x: 0.9 }
+    fittings { kind: BARREL x: -58.6 z: -22 along: 8 every_x: 0.95 }
+    fittings { kind: BARREL x: -58.6 z: -21 along: 5 every_x: 0.95 }
+    fittings { kind: SHELF x: -53 z: -7.5 along: 2 every_x: 2.6 }
+    fittings { kind: BED x: -58.2 z: 20 facing: 90 down: 5 every_z: 3 }
+    fittings { kind: TABLE x: -52 z: 27 facing: 180 width: 1.1 depth: 4 }
+    fittings { kind: BENCH x: -53 z: 27 facing: 180 along: 2 every_x: 2 depth: 3.8 }
+    fittings { kind: TORCH x: -59.65 z: -11.45 facing: 90 up: 2.5 down: 3 every_z: 18.4 }
+    fittings { kind: TORCH x: -48.55 z: 0 facing: 270 up: 2.5 down: 2 every_z: 21 }
+    fittings { kind: TORCH x: -48.55 z: -19 facing: 270 up: 2.5 }
+    fittings { kind: TORCH x: -47.85 z: -19 facing: 90 up: 2.5 down: 5 every_z: 11.6 }
+    fittings { kind: ARMOR x: -47.4 z: -10 facing: 90 down: 4 every_z: 11.6 }
+
+    # The cellar, with three cells behind bars.
+    fittings { kind: PILLAR x: -55.8 z: -18 storey: -1 down: 8 every_z: 7 width: 0.9 height: 5.5 }
+    fittings { kind: CELL x: -49 z: -17.5 facing: 180 storey: -1 width: 5.2 height: 5.4 }
+    fittings { kind: BARREL x: -58.9 z: -21 storey: -1 down: 12 every_z: 0.95 }
+    fittings { kind: BARREL x: -45.2 z: -2 storey: -1 down: 7 every_z: 0.95 }
+    fittings { kind: BARREL x: -46.2 z: 14.6 storey: -1 along: 2 every_x: 0.95 }
+    fittings { kind: BENCH x: -45 z: 24 facing: 180 storey: -1 depth: 3 width: 0.7 }
+    fittings { kind: TABLE x: -48 z: 32 storey: -1 facing: 90 width: 1 depth: 2.4 }
+    fittings { kind: TORCH x: -52.15 z: -18 storey: -1 facing: 270 up: 2.5 down: 5 every_z: 12 }
+    fittings { kind: TORCH x: -44.4 z: -9 storey: -1 facing: 270 up: 2.5 down: 3 every_z: 18 }
+
+    # The library.
+    fittings { kind: SHELF x: -57.9 z: -19.6 facing: 180 storey: 1 height: 2.8 down: 6 every_z: 4.6 along: 2 every_x: 2.5 }
+    fittings { kind: SHELF x: -59.35 z: -20.65 storey: 2 facing: 90 width: 2.1 height: 2.8 down: 7 every_z: 4.6 }
+    fittings { kind: SHELF x: -44.65 z: -20.65 storey: 2 facing: 270 width: 2.1 height: 2.8 down: 7 every_z: 4.6 }
+    fittings { kind: DESK x: -49.6 z: -18 storey: 1 facing: 180 width: 1.8 down: 6 every_z: 4 }
+    fittings { kind: BENCH x: -49.6 z: -17 storey: 1 facing: 90 depth: 1.6 down: 6 every_z: 4 }
+    fittings { kind: GLOBE x: -46.6 z: 7 storey: 1 width: 1.3 height: 1.9 }
+    fittings { kind: CARPET x: -46.6 z: -8 storey: 1 width: 2 depth: 24 }
+    fittings { kind: CARPET x: -52.6 z: -8.2 storey: 1 width: 2 depth: 25 }
+    fittings { kind: CANDLES x: -52.2 z: -14 storey: 1 up: 6.4 width: 2.6 depth: 5 down: 2 every_z: 14 }
+    fittings { kind: TORCH x: -44.4 z: -11.45 storey: 1 facing: 270 up: 2.6 down: 3 every_z: 9.2 }
+    fittings { kind: TORCH x: -58 z: 11.1 storey: 1 up: 2.6 along: 2 every_x: 7 }
+    fittings { kind: TORCH x: -58 z: 11.1 storey: 2 up: 2.6 along: 2 every_x: 7 }
+    # The reading room and a study over it.
+    fittings { kind: FIREPLACE x: -59 z: 25.35 storey: 1 facing: 90 width: 3.4 depth: 1.1 height: 4 }
+    fittings { kind: CARPET x: -54 z: 25.35 storey: 1 facing: 90 width: 5 depth: 7 }
+    fittings { kind: THRONE x: -55.4 z: 23 storey: 1 facing: 270 down: 2 every_z: 4.6 width: 1.1 height: 1.9 }
+    fittings { kind: TABLE x: -52 z: 34 storey: 1 facing: 90 width: 1.2 depth: 4 }
+    fittings { kind: SHELF x: -53 z: 12.4 storey: 1 along: 3 every_x: 2.5 facing: 180 height: 3 }
+    fittings { kind: TORCH x: -48.55 z: 20 storey: 1 facing: 270 up: 2.5 down: 2 every_z: 12 }
+    fittings { kind: TORCH x: -47.85 z: 18 storey: 1 facing: 90 up: 2.5 down: 2 every_z: 12 }
+    fittings { kind: DESK x: -54 z: 16 storey: 2 facing: 180 width: 1.6 along: 2 every_x: 3 down: 5 every_z: 3.6 }
+    fittings { kind: BENCH x: -54 z: 17 storey: 2 facing: 90 depth: 1.4 along: 2 every_x: 3 down: 5 every_z: 3.6 }
+    fittings { kind: TORCH x: -48.55 z: 20 storey: 2 facing: 270 up: 2.5 down: 2 every_z: 12 }
+    fittings { kind: TORCH x: -47.85 z: 18 storey: 2 facing: 90 up: 2.5 down: 2 every_z: 12 }
+    # Under the roof, where they sleep.
+    fittings { kind: BED x: -58.3 z: -20.65 storey: 3 facing: 90 down: 6 every_z: 4.6 }
+    fittings { kind: BED x: -58.3 z: 11.55 storey: 3 facing: 90 down: 6 every_z: 4.6 }
+    fittings { kind: CARPET x: -53 z: -8 storey: 3 width: 2.4 depth: 26 down: 2 every_z: 31 }
+    fittings { kind: TORCH x: -48.55 z: -18 storey: 3 facing: 270 up: 2.5 down: 5 every_z: 12 }
+    fittings { kind: TORCH x: -47.85 z: -17 storey: 3 facing: 90 up: 2.5 down: 5 every_z: 12 }
+
+    # The east range, an armory and workshops under classrooms and dormitories.
+    fittings { kind: ARMOR x: 37.4 z: -23.75 facing: 270 down: 4 every_z: 4.6 }
+    fittings { kind: ARMOR x: 28 z: -23.75 facing: 90 down: 2 every_z: 4.6 }
+    fittings { kind: TABLE x: 32.6 z: -15 facing: 180 width: 1.4 depth: 6 }
+    fittings { kind: PILLAR x: 32.4 z: 0.5 down: 3 every_z: 7.6 height: 5.6 }
+    fittings { kind: STATUE x: 29 z: 0.5 facing: 90 down: 3 every_z: 7.6 height: 3 }
+    fittings { kind: FIREPLACE x: 32.4 z: 42.6 width: 3.6 depth: 1.1 height: 4 }
+    fittings { kind: TABLE x: 32.4 z: 33 facing: 180 width: 1.4 depth: 7 }
+    fittings { kind: BARREL x: 37.4 z: 23.4 down: 5 every_z: 0.95 }
+    fittings { kind: DESK x: 29.4 z: -21 storey: 1 facing: 180 along: 4 every_x: 2.2 down: 4 every_z: 3 }
+    fittings { kind: DESK x: 29.4 z: 0 storey: 1 facing: 180 along: 4 every_x: 2.2 down: 5 every_z: 3 }
+    fittings { kind: DESK x: 32.6 z: 18.6 storey: 1 width: 2.6 }
+    fittings { kind: DESK x: 32.6 z: -8 storey: 1 width: 2.6 }
+    fittings { kind: GLOBE x: 36.8 z: 19.6 storey: 1 }
+    fittings { kind: SHELF x: 29 z: 21.6 storey: 1 along: 1 }
+    fittings { kind: TABLE x: 32.4 z: 32 storey: 1 facing: 180 width: 2 depth: 8 }
+    fittings { kind: SHELF x: 37.85 z: 26.85 storey: 1 facing: 270 width: 2.1 down: 4 every_z: 4.6 }
+    fittings { kind: FIREPLACE x: 32.4 z: 42.6 storey: 1 width: 3.4 depth: 1.1 height: 4 }
+    fittings { kind: BED x: 36.8 z: -23.75 storey: 2 facing: 270 down: 4 every_z: 4.6 }
+    fittings { kind: BED x: 36.8 z: -0.75 storey: 2 facing: 270 down: 5 every_z: 4.6 }
+    fittings { kind: BED x: 36.8 z: 26.85 storey: 2 facing: 270 down: 4 every_z: 4.6 }
+    fittings { kind: CARPET x: 31 z: 8.4 storey: 2 width: 2.6 depth: 24 }
+    fittings { kind: FIREPLACE x: 32.4 z: 42.6 storey: 2 width: 3.4 depth: 1.1 height: 4 }
+    fittings { kind: SHELF x: 28 z: -4.7 facing: 180 storey: 3 along: 4 every_x: 2.6 }
+    fittings { kind: BARREL x: 37 z: -20 storey: 3 down: 6 every_z: 1.4 }
+    fittings { kind: BED x: 36.8 z: 26.85 storey: 3 facing: 270 down: 4 every_z: 4.6 }
+    fittings { kind: TORCH x: 26.65 z: -20 facing: 90 up: 2.5 down: 5 every_z: 13 }
+    fittings { kind: TORCH x: 25.95 z: -18 facing: 270 up: 2.5 down: 5 every_z: 13 }
+    fittings { kind: TORCH x: 26.65 z: -20 storey: 1 facing: 90 up: 2.5 down: 5 every_z: 13 }
+    fittings { kind: TORCH x: 25.95 z: -18 storey: 1 facing: 270 up: 2.5 down: 5 every_z: 13 }
+    fittings { kind: TORCH x: 26.65 z: -20 storey: 2 facing: 90 up: 2.5 down: 5 every_z: 13 }
+    fittings { kind: TORCH x: 25.95 z: -18 storey: 2 facing: 270 up: 2.5 down: 5 every_z: 13 }
+    fittings { kind: TORCH x: 26.65 z: -20 storey: 3 facing: 90 up: 2.5 down: 5 every_z: 13 }
+    fittings { kind: TORCH x: 25.95 z: -18 storey: 3 facing: 270 up: 2.5 down: 5 every_z: 13 }
+
+    # At the towers' tops.
+    fittings { kind: CARPET x: 28.4 z: -36 storey: 8 width: 5 depth: 5 }
+    fittings { kind: DESK x: 28.4 z: -36.6 facing: 180 storey: 8 width: 2.6 depth: 1.1 }
+    fittings { kind: THRONE x: 28.4 z: -38 facing: 180 storey: 8 height: 2.8 }
+    fittings { kind: GLOBE x: 31.8 z: -34 storey: 8 width: 1.6 height: 2.2 }
+    fittings { kind: GLOBE x: -52 z: -32 storey: 7 width: 2.6 height: 3 }
+
     look {
-      stone: 0x8D8A84FF warm: 0xA6977EFF cool: 0x70777FFF
-      mortar: 0x5A5751FF trim: 0xA8A294FF
-      slate: 0x47505EFF wood: 0x4E3828FF plaster: 0xB5A88EFF
-      flags: 0x8A857AFF moss: 0x5E7038FF ivy: 0x3F6B33FF
+      stone: 0xA39C8EFF warm: 0xB3A386FF cool: 0x858A8EFF
+      mortar: 0x7A7468FF trim: 0xBDB5A3FF
+      slate: 0x47505EFF wood: 0x553C2AFF plaster: 0xB5A88EFF
+      flags: 0x938D80FF moss: 0x5E6E3AFF ivy: 0x3F6B33FF
       glass: 0xF0B45AFF cloth: 0x7A2230FF gold: 0xC9A24BFF
     }
   }
@@ -2252,6 +2439,8 @@ biomes {
   rock: 0x6E6C70FF
   snow: 0xE8ECF2FF
   trees: 0xC8D8C8FF
+  rock_from: 46
+  snow_from: 90
   glow { rim: 0.35 bloom: 0.3 soft_bloom: 0.2 bloom_reach: 1.2 haze: 0.35 haze_height: 5 }
   flakes { shape: LEAF colors: [0x8AA860C0, 0xC8B060C0] edge: 0xFFE0A0FF count: 40 size: 0.08 }
   grade { lift: [0, 0.005, 0.02] gamma: [1, 1, 1.02] gain: [1, 1, 1.01] }

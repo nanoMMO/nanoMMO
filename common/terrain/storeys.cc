@@ -47,7 +47,7 @@ Box BoxOf(const Floor& floor) {
   return {floor.x0, floor.z0, floor.x1, floor.z1};
 }
 
-Box BoxOf(const Solid& solid) {
+Box BoxOf(const Obstacle& solid) {
   const float half_x = solid.round ? solid.outer : solid.half_x;
   const float half_z = solid.round ? solid.outer : solid.half_z;
   return {solid.x - half_x, solid.z - half_z, solid.x + half_x,
@@ -134,7 +134,7 @@ float Floor::Height(float x, float z) const {
   return low + (high - low) * std::clamp(share, 0.0f, 1.0f);
 }
 
-float Solid::Away(float at_x, float at_z) const {
+float Obstacle::Away(float at_x, float at_z) const {
   const float dx = at_x - x;
   const float dz = at_z - z;
   if (round) {
@@ -212,7 +212,7 @@ Storeys::Storeys(StoreyPlan plan) : plan_(std::move(plan)) {
       storeys.insert(floor.storey);
     }
   }
-  for (const Solid& solid : plan_.solids) {
+  for (const Obstacle& solid : plan_.solids) {
     grow(BoxOf(solid));
   }
   if (plan_.floors.empty() && plan_.solids.empty()) {
@@ -335,7 +335,7 @@ bool Storeys::Blocked(float x, float z, float height) const {
   }
   bool walled = false;
   for (const uint16_t k : solids_in_[cell]) {
-    const Solid& solid = plan_.solids[k];
+    const Obstacle& solid = plan_.solids[k];
     if (solid.low >= height + kHead || solid.high <= height + kKnee ||
         solid.Away(x, z) >= kBody) {
       continue;
@@ -354,7 +354,7 @@ bool Storeys::Inside(float x, float y, float z, float room) const {
     return false;
   }
   const bool walled = std::ranges::any_of(solids_in_[cell], [&](uint16_t k) {
-    const Solid& solid = plan_.solids[k];
+    const Obstacle& solid = plan_.solids[k];
     return !solid.open && solid.low < y + room && solid.high > y - room &&
            solid.Away(x, z) <= room;
   });
