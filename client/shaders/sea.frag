@@ -411,7 +411,7 @@ void main() {
   }
 
   hidden = max(hidden, 0.001);
-  added = StyledWater(added / hidden, world) * hidden;
+  added = StyledWater(added, hidden, world);
   vec3 water = Wired(mix(added / hidden, fogColor, fog), shallow.rgb, corner,
                      Behind(world.xz), fog);
   // Alone, the wires of the bed show through the water's.

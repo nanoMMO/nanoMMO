@@ -112,11 +112,12 @@ float StyledWaterMark(float hidden) {
   return style != kOwn && styleLined > 0.5 ? min(hidden, 0.9) : hidden;
 }
 
-vec3 StyledWater(vec3 water, vec3 at) {
+// `added` is the water's color times how much it hides of what's under it.
+vec3 StyledWater(vec3 added, float hidden, vec3 at) {
   if (style == kFlat) {
-    return FlatWater(water, at);
+    return FlatWater(added / hidden, at) * hidden;
   }
-  return water;
+  return added;
 }
 
 // `clear` is the share of the sky that a ceiling of cloud leaves open.
