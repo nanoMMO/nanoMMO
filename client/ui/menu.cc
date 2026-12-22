@@ -31,10 +31,6 @@ void SliderPercent(const char* label, float& value) {
   }
 }
 
-// By GrassDetail.
-constexpr std::array<const char*, 4> kGrass = {N_("Off"), N_("Low"),
-                                               N_("Medium"), N_("High")};
-
 void BuildGrass(GrassDetail& detail) {
   if (!ImGui::BeginCombo(TrLabel("Grass"),
                          Tr(kGrass[static_cast<std::size_t>(detail)]))) {
@@ -49,25 +45,21 @@ void BuildGrass(GrassDetail& detail) {
   ImGui::EndCombo();
 }
 
-// By UiLook.
-constexpr std::array<const char*, 2> kLooks = {N_("Wine and gold"),
-                                               N_("Woodcut")};
-
 void BuildLook(UiLook& look) {
-  if (!ImGui::BeginCombo(TrLabel("Look"),
-                         Tr(kLooks[static_cast<std::size_t>(look)]))) {
+  const auto now =
+      std::ranges::find(kLooks, look, &std::pair<UiLook, const char*>::first);
+  if (!ImGui::BeginCombo(TrLabel("Look"), Tr(now->second))) {
     return;
   }
-  for (std::size_t k = 0; k < kLooks.size(); ++k) {
-    const auto choice = static_cast<UiLook>(k);
-    if (ImGui::Selectable(TrLabel(kLooks[k]), look == choice)) {
+  for (const auto& [choice, name] : kLooks) {
+    if (ImGui::Selectable(TrLabel(name), look == choice)) {
       look = choice;
     }
   }
   ImGui::EndCombo();
 }
 
-constexpr std::array<std::pair<const char*, const char*>, 26> kKeys = {{
+constexpr std::array<KeyLine, 26> kKeys = {{
     {N_("W A S D, or the arrows"), N_("Walk")},
     {N_("Shift"), N_("Run")},
     {N_("Space"), N_("Swing what you hold")},
@@ -96,7 +88,7 @@ constexpr std::array<std::pair<const char*, const char*>, 26> kKeys = {{
     {N_("Drag an item out of the bag"), N_("Throw it away")},
 }};
 
-constexpr std::array<std::pair<const char*, const char*>, 13> kTouch = {{
+constexpr std::array<KeyLine, 13> kTouch = {{
     {N_("The stick, bottom left"), N_("Walk, and pushed far, run")},
     {N_("Tap the ground"), N_("Walk there")},
     {N_("Tap a monster"), N_("Pick it, to fight")},
@@ -148,7 +140,7 @@ bool DrawnButton(const char* id, bool on, const char* tip) {
 }
 
 bool BarButton(const char* id, const char* icon, bool on, const char* tip) {
-  if (looks::Woodcut()) {
+  if (looks::Drawn()) {
     return DrawnButton(id, on, tip);
   }
   const float radius = Ui(kRound);
@@ -166,9 +158,13 @@ bool BarButton(const char* id, const char* icon, bool on, const char* tip) {
 
 }  // namespace
 
+std::span<const KeyLine> KeyLines() {
+  return TouchScreen() ? std::span<const KeyLine>(kTouch)
+                       : std::span<const KeyLine>(kKeys);
+}
+
 void BuildKeys() {
-  using Keys = std::span<const std::pair<const char*, const char*>>;
-  const Keys keys = TouchScreen() ? Keys(kTouch) : Keys(kKeys);
+  const std::span<const KeyLine> keys = KeyLines();
   if (ImGui::BeginTable("Keys", 2, ImGuiTableFlags_RowBg)) {
     for (const auto& [key, does] : keys) {
       ImGui::TableNextRow();
@@ -397,7 +393,7 @@ void Menu::BuildButtons(const OpenWindows& windows, const Box& place) {
   ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {room, room});
   // The woodcut's seven come closer where there's less room.
   const float gap =
-      looks::Woodcut() && !TouchScreen()
+      looks::Drawn() && !TouchScreen()
           ? (place.max.x - place.min.x - 2.0f * room - 14.0f * Ui(kRound)) /
                 6.0f
           : Ui(10.0f);
@@ -420,7 +416,7 @@ void Menu::BuildButtons(const OpenWindows& windows, const Box& place) {
   if (!touch) {
     button("##quests", ICON_FA_SCROLL, windows.quests, N_("Quests (T)"));
     // In the present look, the portrait opens it.
-    if (looks::Woodcut()) {
+    if (looks::Drawn()) {
       button("##character", ICON_FA_USER, windows.character,
              N_("Character (C)"));
     }
@@ -432,6 +428,28 @@ void Menu::BuildButtons(const OpenWindows& windows, const Box& place) {
     open_ = !open_;
   }
   FadeWhenLeftAlone();
+  ImGui::End();
+  ImGui::PopStyleVar(2);
+}
+
+void Menu::BuildTouchButtons(bool* bag, bool* menu, const Box& place) {
+  ImGui::SetNextWindowPos({place.max.x, place.min.y}, ImGuiCond_Always,
+                          {1.0f, 0.0f});
+  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.0f, 0.0f});
+  ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, {Ui(10.0f), 0.0f});
+  ImGui::Begin("Buttons", nullptr,
+               ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+                   ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoNav |
+                   ImGuiWindowFlags_AlwaysAutoResize |
+                   ImGuiWindowFlags_NoFocusOnAppearing |
+                   ImGuiWindowFlags_NoSavedSettings);
+  if (DrawnButton("##bag", *bag, N_("Bag (I)"))) {
+    *bag = !*bag;
+  }
+  ImGui::SameLine();
+  if (DrawnButton("##menu", *menu, N_("Menu (Escape)"))) {
+    *menu = !*menu;
+  }
   ImGui::End();
   ImGui::PopStyleVar(2);
 }

@@ -19,6 +19,8 @@
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/icons.h"
+#include "client/ui/looks/look.h"
+#include "client/ui/looks/modern_fight.h"
 #include "client/ui/theme.h"
 
 namespace nanommo::looks {
@@ -111,6 +113,10 @@ std::string_view SkillIcon(uint32_t icon) {
 
 void DrawSkillBlock(ImDrawList* draw, ImVec2 min, ImVec2 max,
                     const SkillFace& face, ImU32 edge) {
+  if (Modern()) {
+    modern::DrawSkill(draw, min, max, face, edge);
+    return;
+  }
   const float side = max.x - min.x;
   const uint32_t seed =
       400u + face.icon % 97u + (face.key.empty() ? 0u : face.key.back() * 7u);
@@ -133,6 +139,10 @@ void DrawSkillBlock(ImDrawList* draw, ImVec2 min, ImVec2 max,
 
 void DrawSkillDisc(ImDrawList* draw, ImVec2 centre, float radius,
                    const SkillFace& face, bool held) {
+  if (Modern()) {
+    modern::DrawSkillDisc(draw, centre, radius, face, held);
+    return;
+  }
   if (held) {
     Disc(draw, centre, radius + Ui(4.0f), 409, kOchre);
   }
@@ -144,6 +154,10 @@ void DrawSkillDisc(ImDrawList* draw, ImVec2 centre, float radius,
 
 void DrawHealth(ImDrawList* draw, const Box& health, const Box& experience,
                 ImVec2 number_right, const HealthFace& face) {
+  if (Modern()) {
+    modern::DrawHealth(draw, health, experience, face);
+    return;
+  }
   const ImVec2 min{health.min.x, health.min.y};
   const ImVec2 max{health.max.x, health.max.y};
   const Fonts& fonts = GetFonts();
@@ -167,6 +181,10 @@ void DrawHealth(ImDrawList* draw, const Box& health, const Box& experience,
 
 void DrawTarget(ImDrawList* draw, ImVec2 min, ImVec2 max,
                 const TargetFace& face) {
+  if (Modern()) {
+    modern::DrawTarget(draw, min, max, face);
+    return;
+  }
   const Fonts& fonts = GetFonts();
   const float picture = max.y - min.y;
   if (face.portrait) {
@@ -246,6 +264,10 @@ void DrawTarget(ImDrawList* draw, ImVec2 min, ImVec2 max,
 
 void DrawMember(ImDrawList* draw, ImVec2 at, bool small,
                 const MemberFace& face) {
+  if (Modern()) {
+    modern::DrawMember(draw, at, small, face);
+    return;
+  }
   constexpr float kHurt = 0.4f;
   const bool dead = face.share <= 0.0f;
   float x = at.x;
@@ -284,6 +306,10 @@ void DrawHood(ImDrawList* draw, ImVec2 at, const MemberFace& face) {
 }
 
 void DrawStick(ImDrawList* draw, const StickFace& face) {
+  if (Modern()) {
+    modern::DrawStick(draw, face);
+    return;
+  }
   const float strong = face.knob ? 0.82f : 0.4f;
   const ImU32 ring = Faded(kInk, strong);
   const ImU32 way = Faded(kBone, face.knob ? 1.0f : 0.6f);
@@ -321,6 +347,10 @@ void DrawStick(ImDrawList* draw, const StickFace& face) {
 
 void DrawPageDisc(ImDrawList* draw, ImVec2 centre, float radius,
                   const std::string& page, bool held) {
+  if (Modern()) {
+    modern::DrawPageDisc(draw, centre, radius, page, held);
+    return;
+  }
   if (held) {
     Disc(draw, centre, radius + Ui(4.0f), 409, kOchre);
   }
@@ -348,6 +378,10 @@ void DrawBadge(ImDrawList* draw, ImVec2 corner, const std::string& count) {
 void DrawCornerButton(ImDrawList* draw, ImVec2 min, float side,
                       std::string_view icon, const std::string& key, bool open,
                       bool hovered) {
+  if (Modern()) {
+    modern::DrawCornerButton(draw, min, side, icon, open, hovered);
+    return;
+  }
   const float size = side * (hovered ? 0.9f : 0.82f);
   const ImVec2 middle{min.x + side / 2.0f, min.y + side / 2.0f};
   const ImU32 color = open || hovered ? kOchre : kBone;

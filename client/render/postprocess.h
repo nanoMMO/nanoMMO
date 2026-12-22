@@ -38,6 +38,14 @@ class PostProcess {
   /// For the shimmer over lava, sharing the frame's depth and cleared at Begin.
   unsigned int heat() const { return heat_.id; }
 
+  /// How far the picture goes soft and dark on the screen, from 0 to 1, for a
+  /// menu over it.
+  /// The second is how far from the left it goes, as a share of the width.
+  void set_veil(float veil, float until = 1.0f) {
+    veil_ = veil;
+    veil_until_ = until;
+  }
+
   void Draw();
   /// Onto a render texture, for a film.
   void DrawOnto(const RenderTexture2D& into);
@@ -51,6 +59,7 @@ class PostProcess {
   void Shafts();
   bool shafts_on() const;
   void Combine(float width, float height);
+  void Veil(float width, float height);
 
   Shader bright_;
   Shader spread_;
@@ -73,6 +82,8 @@ class PostProcess {
   float vibrance_ = 0.0f;
   float contrast_ = 0.0f;
   float jolt_ = 0.0f;
+  float veil_ = 0.0f;
+  float veil_until_ = 1.0f;
   RenderTexture2D picture_{};
   /// The way the heat bends the frame, from 0 to 1 each way, and how much.
   RenderTexture2D heat_{};

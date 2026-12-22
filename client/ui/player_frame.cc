@@ -109,6 +109,33 @@ looks::HealthFace HealthOf(const Figure& you, const protocol::World& world) {
                               static_cast<int>(world.next_level()))};
 }
 
+// Its health on a line over the skills, and its experience along the screen's
+// foot.
+bool DrawModernBeside(const Figure& you, const protocol::World& world,
+                      const Box& health) {
+  const ImVec2 screen = ImGui::GetIO().DisplaySize;
+  const float thin = std::max(1.0f, std::round(Ui(2.0f)));
+  const Box experience{{0.0f, screen.y - thin}, {screen.x, screen.y}};
+  BeginFrame("Your health", {health.min.x, health.min.y},
+             {health.max.x, health.max.y + Ui(4.0f)});
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  draw->PushClipRectFullScreen();
+  looks::DrawHealth(draw, health, experience, {}, HealthOf(you, world));
+  draw->PopClipRect();
+  const bool hovered = ImGui::IsWindowHovered();
+  if (hovered) {
+    ImGui::SetTooltip("%s", About(you).c_str());
+  }
+  const bool clicked = hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
+  ImGui::End();
+  BeginFrame("You", {0.0f, screen.y - Ui(6.0f)}, screen);
+  ImGui::SetCursorScreenPos({0.0f, screen.y - Ui(6.0f)});
+  ImGui::InvisibleButton("##experience", {screen.x, Ui(6.0f)});
+  ExperienceTip(world);
+  ImGui::End();
+  return clicked;
+}
+
 // Its health over the skills with its number large, and its experience under
 // them.
 bool DrawCutBeside(const Figure& you, const protocol::World& world,
@@ -123,6 +150,10 @@ bool DrawCutBeside(const Figure& you, const protocol::World& world,
   const float slots =
       bottom - Ui(looks::kSkillSlot) -
       (two_rows ? Ui(looks::kSkillSlot + looks::kSkillGap) : 0.0f);
+  if (looks::Modern()) {
+    return DrawModernBeside(
+        you, world, {{left, slots - Ui(62.0f)}, {right, slots - Ui(16.0f)}});
+  }
   const Box health{{row, slots - Ui(46.0f)}, {right, slots - Ui(16.0f)}};
   const Box experience{{row, bottom + Ui(9.0f)}, {right, bottom + Ui(18.0f)}};
   const float over = two_rows ? health.max.y + Ui(8.0f)
@@ -155,13 +186,16 @@ bool DrawCutBeside(const Figure& you, const protocol::World& world,
 }
 
 bool DrawCutCorner(const Figure& you, const protocol::World& world,
-                   Vector2 corner) {
+                   Vector2 corner, float wide) {
   const ImVec2 size = Ui(looks::kHealthOnTouch);
-  const ImVec2 max{corner.x + size.x, corner.y + size.y};
+  const ImVec2 max{corner.x + std::min(size.x, wide), corner.y + size.y};
   const float left = corner.x + Ui(74.0f);
-  const Box health{{left, corner.y + Ui(9.0f)}, {max.x, corner.y + Ui(37.0f)}};
-  const Box experience{{left, corner.y + Ui(45.0f)},
-                       {max.x, corner.y + Ui(54.0f)}};
+  const bool modern = looks::Modern();
+  const Box health{{modern ? corner.x : left, corner.y + Ui(9.0f)},
+                   {max.x, corner.y + Ui(modern ? 54.0f : 37.0f)}};
+  const Box experience =
+      modern ? Box()
+             : Box{{left, corner.y + Ui(45.0f)}, {max.x, corner.y + Ui(54.0f)}};
   BeginFrame("You", {corner.x, corner.y}, max);
   ImDrawList* draw = ImGui::GetWindowDrawList();
   draw->PushClipRectFullScreen();
@@ -191,6 +225,9 @@ Camera3D PortraitCamera(const Figure& figure) {
 }
 
 void PlayerFrame::Render(const Renderer& renderer) {
+  if (looks::Modern()) {
+    return;
+  }
   const std::vector<Figure>& figures = renderer.figures();
   const auto you = std::ranges::find_if(figures, &Figure::you);
   if (you == figures.end()) {
@@ -202,6 +239,9 @@ void PlayerFrame::Render(const Renderer& renderer) {
 
 void TargetFrame::Render(const Renderer& renderer, uint32_t target,
                          uint32_t target_player) {
+  if (looks::Modern()) {
+    return;
+  }
   const std::vector<Figure>& figures = renderer.figures();
   const auto picked = std::ranges::find_if(figures, [&](const Figure& f) {
     return Picked(f, target, target_player);
@@ -222,7 +262,7 @@ bool PlayerFrame::DrawBeside(const std::vector<Figure>& figures,
   if (you == figures.end() || you->level == 0 || hotbar.max.x <= hotbar.min.x) {
     return false;
   }
-  if (looks::Woodcut()) {
+  if (looks::Drawn()) {
     return DrawCutBeside(*you, world, hotbar);
   }
   const float radius = Ui(33.0f);
@@ -279,14 +319,15 @@ bool PlayerFrame::DrawBeside(const std::vector<Figure>& figures,
 }
 
 bool PlayerFrame::Draw(const std::vector<Figure>& figures,
-                       const protocol::World& world, Vector2 corner) const {
+                       const protocol::World& world, const Box& place) const {
   const auto you = std::ranges::find_if(figures, &Figure::you);
   if (you == figures.end() || you->level == 0) {
     return false;
   }
-  if (looks::Woodcut()) {
-    return DrawCutCorner(*you, world, corner);
+  if (looks::Drawn()) {
+    return DrawCutCorner(*you, world, place.min, place.max.x - place.min.x);
   }
+  const Vector2 corner = place.min;
   const float radius = Ui(kPortrait);
   const ImVec2 centre{corner.x + radius + Ui(4.0f),
                       corner.y + radius + Ui(4.0f)};
@@ -346,13 +387,13 @@ bool TargetFrame::Draw(const std::vector<Figure>& figures, uint32_t target,
     return false;
   }
   const bool rendered = rendered_ == picked->id && monster_ == picked->monster;
-  if (looks::Woodcut()) {
+  if (looks::Drawn()) {
     looks::TargetFace face{.name = picked->name,
                            .level = static_cast<int>(picked->level),
                            .health = static_cast<int>(picked->health),
                            .most = static_cast<int>(picked->max_health),
                            .phase = static_cast<int>(picked->phase)};
-    if (rendered) {
+    if (rendered && looks::Woodcut()) {
       face.portrait = looks::Printed(portrait_.texture(), {.around = 0.045f},
                                      looks::kFacePrint);
     }

@@ -15,9 +15,11 @@
 #include "client/ui/craft_window.h"
 #include "client/ui/design_window.h"
 #include "client/ui/duel_window.h"
+#include "client/ui/game_menu.h"
 #include "client/ui/guild_window.h"
 #include "client/ui/help_window.h"
 #include "client/ui/herald_window.h"
+#include "client/ui/hotbar.h"
 #include "client/ui/layout.h"
 #include "client/ui/map.h"
 #include "client/ui/menu.h"
@@ -52,13 +54,34 @@ struct Windows {
   /// Into textures, before the frame.
   void Render(const Renderer& renderer);
 
+  /// The modern look's menu over the whole screen, or the others' small one.
+  void OpenMenu();
+
   /// Sends what the player asks for on top of sent, which keeps us moving.
   Menu::Choice Build(Link& connection, const protocol::Input& sent,
                      const std::vector<Figure>& figures, const Content& content,
                      const Layout& layout, uint32_t pick_up, Settings& settings,
-                     bool* reset_hotbar);
+                     bool* reset_hotbar, Hotbar& hotbar);
+
+  /// The tab that's in front, with what it sends.
+  Menu::Choice BuildMenu(Link& connection, const protocol::Input& sent,
+                         const std::vector<Figure>& figures,
+                         const protocol::Inventory& shown, Settings& settings,
+                         bool* reset_hotbar, Hotbar& hotbar);
+
+  /// The windows for who's met in the world.
+  void BuildMeetings(Link& connection, const protocol::Input& sent,
+                     const std::vector<Figure>& figures);
+
+  /// Turns what opened a window of the other looks into its tab.
+  void Gather();
+
+  /// The tab they share at the help or at the settings, and closed when it's
+  /// open there.
+  void ToggleSettings(bool helps);
 
   Menu menu;
+  GameMenu game_menu;
   HelpWindow help;
   CharacterScreen character;
   BagWindow bag;

@@ -68,7 +68,7 @@ void BuildEvents(const std::deque<protocol::Chat>& lines,
                  ImGuiWindowFlags_NoSavedSettings,
              hovered ? 0.94f : 0.25f);
   ImGui::BeginChild("Lines");
-  const bool cut = looks::Woodcut();
+  const bool cut = looks::Drawn();
   looks::Strips strips(ImGui::GetWindowDrawList(),
                        cut && !hovered ? looks::Strips::Behind::kAll
                                        : looks::Strips::Behind::kNone);

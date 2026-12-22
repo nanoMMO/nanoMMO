@@ -5,6 +5,7 @@
 #include <optional>
 #include <utility>
 
+#include "client/ui/game_menu.h"
 #include "common/content/content.h"
 #include "common/protocol/nanommo.pb.h"
 
@@ -33,7 +34,15 @@ class CraftWindow {
                                              const protocol::Quests& yours,
                                              const protocol::Crafting& making);
 
+  /// As a tab of the game menu.
+  std::optional<protocol::CraftAction> BuildPage(
+      const MenuPage& page, const protocol::Inventory& bag,
+      const protocol::Quests& yours, const protocol::Crafting& making);
+
  private:
+  std::optional<protocol::CraftAction> BuildPicked(
+      const MenuPage& page, const protocol::Inventory& bag,
+      const protocol::Quests& yours, const protocol::Crafting& making) const;
   void DrawProgress(const protocol::Crafting& making) const;
 
   const Content& content_;

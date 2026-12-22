@@ -25,6 +25,8 @@ namespace nanommo {
 
 namespace {
 
+bool menu_has_keys = false;
+
 // In radians a second.
 constexpr float kTurnSpeed = std::numbers::pi_v<float>;
 
@@ -116,9 +118,13 @@ void ReadWheel() {
 
 float WheelMove() { return wheel; }
 
-bool Typing() {
+bool Writing() {
   return ImGui::GetIO().WantTextInput || PageFields().editing().has_value();
 }
+
+bool Typing() { return menu_has_keys || Writing(); }
+
+void GiveKeysToMenu(bool given) { menu_has_keys = given; }
 
 bool EscapePressed() {
 #ifdef __ANDROID__

@@ -26,6 +26,7 @@
 #include "client/ui/boss_bar.h"
 #include "client/ui/compass.h"
 #include "client/ui/looks/look.h"
+#include "client/ui/looks/modern.h"
 #include "client/ui/looks/plates.h"
 #include "client/ui/map.h"
 #include "client/ui/nerd_window.h"
@@ -80,6 +81,90 @@ void App::Announce(const protocol::Quests& quests, ImVec2 corner) {
   announcements_.Draw(corner, std::ranges::max(sky) < kDark);
 }
 
+bool App::Busy(const protocol::World& world) const {
+  const auto you = std::ranges::find_if(renderer_.figures(), &Figure::you);
+  const ImVec2 mouse = ImGui::GetIO().MousePos;
+  const Box& bar = hotbar_.box();
+  return target_ != 0 || target_player_ != 0 || !world.cooldowns().empty() ||
+         (you != renderer_.figures().end() && you->health < you->max_health) ||
+         ImGui::GetDragDropPayload() != nullptr ||
+         (mouse.x > bar.min.x && mouse.x < bar.max.x && mouse.y > bar.min.y &&
+          mouse.y < bar.max.y);
+}
+
+void App::ShareMark() {
+  const auto you = std::ranges::find_if(renderer_.figures(), &Figure::you);
+  if (you == renderer_.figures().end()) {
+    return;
+  }
+  protocol::Mark here;
+  here.set_land(static_cast<uint32_t>(land_));
+  here.set_x(you->position.x);
+  here.set_z(you->position.z);
+  windows_.chat.Mark(here);
+}
+
+void App::FollowParty(const protocol::Party& party) {
+  std::vector<uint32_t> ids;
+  for (const protocol::PartyMember& member : party.members()) {
+    ids.push_back(member.id());
+  }
+  windows_.land_map.set_party(std::move(ids));
+}
+
+void App::Learn(const protocol::World& world) {
+  const std::vector<uint32_t> fresh = hotbar_.Know(world);
+  if (fresh.empty()) {
+    return;
+  }
+  if (looks::Modern()) {
+    windows_.skills.Learned(fresh);
+  } else {
+    windows_.skills.Open(fresh);
+  }
+  for (const uint32_t id : fresh) {
+    if (const auto skill = content_.skills.by_id.find(id);
+        skill != content_.skills.by_id.end()) {
+      announcements_.Announce(NameOf(skill->second), Tr("New skill"),
+                              Announcements::Tone::kReached);
+    }
+  }
+}
+
+void App::DrawUnderMenu(Link& connection, const Terrain& terrain) {
+  const protocol::World& world = connection.world();
+  if (now_.dead) {
+    windows_.game_menu.Close();
+  }
+  Learn(world);
+  const std::optional<Vector3> pin = Pin();
+  windows_.land_map.set_pin(
+      pin ? std::optional<Place>(Place{.x = pin->x, .z = pin->z})
+          : std::nullopt);
+  FollowParty(connection.party());
+  LandMap& land_map = windows_.land_map;
+  land_map.Mark({.target = target_,
+                 .destination = destination_,
+                 .heading = Heading(renderer_.camera()),
+                 .standards = now_.standards});
+  if (const std::optional<Place> place = land_map.TakeWalk();
+      place && terrain.Walkable(place->x, place->z)) {
+    WalkTo(connection, terrain, place->x, place->z);
+  }
+  // Its line in the chat is under the menu.
+  if (land_map.TakeShare()) {
+    windows_.game_menu.Close();
+    ShareMark();
+  }
+  if (windows_.game_menu.tab() == MenuTab::kSkills && !now_.layout.touch) {
+    hotbar_.Build(renderer_.figures(), world, target_, target_player_,
+                  windows_.game_menu.bar(), true);
+  }
+  if (hotbar_.TakeRearranged()) {
+    settings_.ui.hotbar = hotbar_.Order();
+  }
+}
+
 void App::DrawHud(Link& connection, const Terrain& terrain) {
   const Layout& layout = now_.layout;
   const protocol::World& world = connection.world();
@@ -104,6 +189,13 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   if (nerd_.server_places()) {
     DrawServerPlaces(world, renderer_.figures(), terrain, renderer_.camera());
   }
+  if (looks::Modern()) {
+    looks::Stir(Busy(world), GetFrameTime());
+    if (windows_.game_menu.open()) {
+      DrawUnderMenu(connection, terrain);
+      return;
+    }
+  }
   if (layout.touch) {
     DrawStick(TouchFingers(), layout.controls);
   }
@@ -117,7 +209,7 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
        .land = &terrain,
        .party = &connection.party(),
        .taken =
-           looks::Woodcut()
+           looks::Drawn()
                ? looks::TakenBy(layout, connection.party().members_size() > 0)
                : std::vector<ImVec4>()});
   if (settings_.ui.bubbles) {
@@ -152,7 +244,7 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   Announce(connection.quests(),
            {layout.announcements.x, layout.announcements.y});
   if (layout.touch &&
-      player_frame_.Draw(renderer_.figures(), world, layout.player_frame.min)) {
+      player_frame_.Draw(renderer_.figures(), world, layout.player_frame)) {
     windows_.character.Toggle();
   }
   if (target_frame_.Draw(renderer_.figures(), target_, target_player_,
@@ -167,23 +259,14 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   }
   // The woodcut's target has a boss's phases on it.
   if (const Figure* boss = ShownBoss(renderer_.figures(), target_);
-      boss != nullptr && !(looks::Woodcut() && boss->id == target_)) {
+      boss != nullptr && !(looks::Drawn() && boss->id == target_)) {
     // Which is where it goes until there's one.
-    const bool free = looks::Woodcut() && target_ == 0 && target_player_ == 0;
+    const bool free = looks::Drawn() && target_ == 0 && target_player_ == 0;
     DrawBossBar(*boss, content_.monsters,
                 free ? layout.target_frame : layout.boss_bar,
                 layout.touch || free ? 0.0f : bar);
   }
-  if (const std::vector<uint32_t> fresh = hotbar_.Know(world); !fresh.empty()) {
-    windows_.skills.Open(fresh);
-    for (const uint32_t id : fresh) {
-      if (const auto skill = content_.skills.by_id.find(id);
-          skill != content_.skills.by_id.end()) {
-        announcements_.Announce(NameOf(skill->second), Tr("New skill"),
-                                Announcements::Tone::kReached);
-      }
-    }
-  }
+  Learn(world);
   windows_.skills.Build(hotbar_, world);
   if (const std::optional<uint32_t> skill =
           layout.touch ? hotbar_.BuildArcs(renderer_.figures(), world, target_,
@@ -207,11 +290,7 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
     windows_.character.Toggle();
   }
   LandMap& land_map = windows_.land_map;
-  std::vector<uint32_t> party;
-  for (const protocol::PartyMember& member : connection.party().members()) {
-    party.push_back(member.id());
-  }
-  land_map.set_party(std::move(party));
+  FollowParty(connection.party());
   // A land can keep its map to itself, as Campus Martius does.
   const bool mapped = Lands()[land_].minimap;
   const bool minimap = mapped && settings_.ui.minimap;
@@ -252,15 +331,7 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   // /loc, or a click on where you stand under the map, puts it in the line.
   const bool share = land_map.TakeShare();
   if (windows_.chat.TakeMarkAsked() || share) {
-    if (const auto you =
-            std::ranges::find_if(renderer_.figures(), &Figure::you);
-        you != renderer_.figures().end()) {
-      protocol::Mark here;
-      here.set_land(static_cast<uint32_t>(land_));
-      here.set_x(you->position.x);
-      here.set_z(you->position.z);
-      windows_.chat.Mark(here);
-    }
+    ShareMark();
   }
 }
 

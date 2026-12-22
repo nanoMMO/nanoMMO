@@ -103,6 +103,15 @@ class App {
   void DrawHud(Link& connection, const Terrain& terrain);
   // Where we've come to and what we've reached, at the top left.
   void Announce(const protocol::Quests& quests, ImVec2 corner);
+  // While the menu's over the whole screen.
+  void DrawUnderMenu(Link& connection, const Terrain& terrain);
+  // Puts where you stand in the line you type.
+  void ShareMark();
+  // Announces what the character has newly learned.
+  void Learn(const protocol::World& world);
+  void FollowParty(const protocol::Party& party);
+  // A fight, a wound, or a skill that isn't back yet.
+  bool Busy(const protocol::World& world) const;
   std::optional<Vector3> Pin();
 
   const Args args_;

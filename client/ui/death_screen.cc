@@ -60,7 +60,7 @@ bool DeathScreen::Build(bool dead, uint32_t wait_ms) const {
   }
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
-  if (!looks::Woodcut()) {
+  if (!looks::Drawn()) {
     const float edge = std::min(screen.x, screen.y) * 0.3f;
     const ImU32 red = Faded(colors::kWine, 0.7f);
     const ImU32 clear = Faded(colors::kWine, 0.0f);

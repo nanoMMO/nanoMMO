@@ -25,6 +25,7 @@
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/chart.h"
 #include "client/ui/looks/look.h"
+#include "client/ui/looks/modern.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -236,7 +237,8 @@ looks::ChartView ChartOf(const MapView& view, ImVec2 min, ImVec2 max) {
 
 // A square of the land, turned with the view.
 void DrawSquare(ImDrawList* draw, ImTextureID texture, float half,
-                const MapView& view, ImVec2 min, ImVec2 max) {
+                const MapView& view, ImVec2 min, ImVec2 max,
+                ImU32 tint = IM_COL32_WHITE) {
   const float c = std::cos(view.turn);
   const float s = std::sin(view.turn);
   const auto uv = [&](ImVec2 at) {
@@ -249,7 +251,7 @@ void DrawSquare(ImDrawList* draw, ImTextureID texture, float half,
   const ImVec2 right{max.x, min.y};
   const ImVec2 left{min.x, max.y};
   draw->AddImageQuad(texture, min, right, max, left, uv(min), uv(right),
-                     uv(max), uv(left));
+                     uv(max), uv(left), tint);
 }
 
 void DrawDisc(ImDrawList* draw, ImTextureID texture, float half,
@@ -295,6 +297,11 @@ LandMap::~LandMap() {
 }
 
 const Texture2D& LandMap::Sheet() {
+  if (sheet_.id != 0 && sheet_look_ != looks::Current()) {
+    UnloadRenderTexture(sheet_);
+    sheet_ = {};
+  }
+  sheet_look_ = looks::Current();
   if (sheet_.id == 0 && terrain_ != nullptr) {
     sheet_ = looks::CutLand(*terrain_, LookOf(land_).sea.emission > 0.0f);
   }
@@ -556,7 +563,7 @@ bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
   const float radius = Ui(radius_points);
   const float ring = Ui(kRing);
   const float outer = radius + ring;
-  const bool cut = looks::Woodcut();
+  const bool cut = looks::Drawn();
   const ImVec2 size =
       cut ? ImVec2{2.0f * radius, 2.0f * radius}
           : ImVec2{2.0f * outer + Ui(8.0f), 2.0f * outer + Ui(14.0f)};
@@ -729,6 +736,97 @@ void DrawFrame(ImDrawList* draw, ImVec2 min, ImVec2 max) {
 
 }  // namespace
 
+void LandMap::KeepOnLand() {
+  const float room = half_ - half_ / wide_;
+  middle_ = {.x = std::clamp(middle_.x, -room, room),
+             .z = std::clamp(middle_.z, -room, room)};
+}
+
+void LandMap::Zoom(float by, ImVec2 at, ImVec2 origin, float across) {
+  const float before = across * wide_ / (2.0f * half_);
+  const Place under{.x = middle_.x + (at.x - origin.x) / before,
+                    .z = middle_.z + (at.y - origin.y) / before};
+  wide_ = std::clamp(wide_ * by, 1.0f, kWidest);
+  const float after = across * wide_ / (2.0f * half_);
+  middle_ = {.x = under.x - (at.x - origin.x) / after,
+             .z = under.z - (at.y - origin.y) / after};
+  KeepOnLand();
+}
+
+void LandMap::BuildPage(const MenuPage& page,
+                        const std::vector<Figure>& figures) {
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  const Fonts& fonts = GetFonts();
+  const std::string land(LandName(Lands()[land_].name));
+  if (texture_.id == 0 || !Lands()[land_].minimap) {
+    looks::Say(draw, fonts.title, Ui(page.small ? 36.0f : 60.0f), page.min,
+               looks::kChalk, absl::Substitute(Tr("The $0"), land));
+    looks::Say(draw, fonts.text, Ui(20.0f),
+               {page.min.x, page.min.y + Ui(page.small ? 50.0f : 84.0f)},
+               looks::kAsh, Tr("Nobody has drawn a map of this land."));
+    return;
+  }
+  const ImVec2 screen = ImGui::GetIO().DisplaySize;
+  const ImVec2 max{screen.x, page.max.y + Ui(page.small ? 10.0f : 20.0f)};
+  const float top = page.min.y - Ui(page.small ? 14.0f : 30.0f);
+  const float across = max.y - top;
+  const ImVec2 origin{page.min.x + page.wide() * (page.small ? 0.6f : 0.56f),
+                      (top + max.y) / 2.0f};
+  ImGui::SetCursorScreenPos({0.0f, top});
+  ImGui::PushItemFlag(ImGuiItemFlags_NoTabStop, true);
+  ImGui::SetNextItemAllowOverlap();
+  ImGui::InvisibleButton("##land", {screen.x, across});
+  ImGui::PopItemFlag();
+  const bool hovered = ImGui::IsItemHovered();
+  const ImVec2 mouse = ImGui::GetMousePos();
+  if (const float wheel = WheelMove(); hovered && wheel != 0.0f) {
+    Zoom(std::pow(1.25f, wheel), mouse, origin, across);
+  }
+  const float scale = across * wide_ / (2.0f * half_);
+  if (ImGui::IsItemActivated()) {
+    dragged_ = false;
+  }
+  if (ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left)) {
+    dragged_ = true;
+    const ImVec2 by = ImGui::GetIO().MouseDelta;
+    middle_.x -= by.x / scale;
+    middle_.z -= by.y / scale;
+    KeepOnLand();
+  }
+  if (ImGui::IsItemDeactivated() && hovered && !dragged_) {
+    walk_ = Place{.x = middle_.x + (mouse.x - origin.x) / scale,
+                  .z = middle_.z + (mouse.y - origin.y) / scale};
+  }
+  const MapView view{.centre = middle_, .origin = origin, .scale = scale};
+  DrawSquare(draw, static_cast<ImTextureID>(Sheet().id), half_, view,
+             {0.0f, 0.0f}, screen, Faded(IM_COL32_WHITE, 0.9f));
+  looks::DrawChartMarks(
+      draw, ChartOf(view, {0.0f, top}, max), figures,
+      MarksOf(marked_.target, marked_.destination, marked_.standards, true));
+
+  float y = page.min.y;
+  y += looks::Say(draw, fonts.title, Ui(page.small ? 36.0f : 60.0f),
+                  {page.min.x, y}, looks::kChalk, land);
+  const auto you = std::ranges::find_if(figures, &Figure::you);
+  if (you != figures.end()) {
+    const std::string place =
+        absl::StrCat("x ", static_cast<int>(std::lround(you->position.x)),
+                     "   z ", static_cast<int>(std::lround(you->position.z)));
+    y += looks::Say(draw, fonts.text, Ui(19.0f), {page.min.x, y + Ui(2.0f)},
+                    looks::kAsh, place) +
+         Ui(page.small ? 10.0f : 26.0f);
+    ImGui::SetCursorScreenPos({page.min.x, y});
+    share_ = GameButton("Share where you stand");
+    y += Ui(kButtonHeight) + Ui(page.small ? 8.0f : 34.0f);
+  }
+  if (!page.small) {
+    looks::Say(draw, fonts.text, Ui(17.0f), {page.min.x, y}, looks::kAsh,
+               Tr("Click a place to walk there. Drag the map to move it, and "
+                  "turn the wheel to come closer."),
+               Ui(300.0f));
+  }
+}
+
 std::optional<Place> LandMap::DrawMap(const std::vector<Figure>& figures,
                                       uint32_t target,
                                       std::optional<Vector3> destination,
@@ -763,15 +861,7 @@ std::optional<Place> LandMap::DrawMap(const std::vector<Figure>& figures,
   const ImVec2 mouse = ImGui::GetMousePos();
   const bool hovered = ImGui::IsItemHovered();
   if (const float wheel = WheelMove(); hovered && wheel != 0.0f) {
-    const float before = size * wide_ / (2.0f * half_);
-    const Place under{.x = middle_.x + (mouse.x - origin.x) / before,
-                      .z = middle_.z + (mouse.y - origin.y) / before};
-    wide_ = std::clamp(wide_ * std::pow(1.25f, wheel), 1.0f, kWidest);
-    const float after = size * wide_ / (2.0f * half_);
-    const float room = half_ - half_ / wide_;
-    middle_ = {
-        .x = std::clamp(under.x - (mouse.x - origin.x) / after, -room, room),
-        .z = std::clamp(under.z - (mouse.y - origin.y) / after, -room, room)};
+    Zoom(std::pow(1.25f, wheel), mouse, origin, size);
   }
   const float seen = half_ / wide_;
   const auto part = [&](float metres) {
@@ -779,7 +869,7 @@ std::optional<Place> LandMap::DrawMap(const std::vector<Figure>& figures,
   };
   const ImVec2 first{part(middle_.x - seen), part(middle_.z - seen)};
   const ImVec2 last{part(middle_.x + seen), part(middle_.z + seen)};
-  const bool cut = looks::Woodcut();
+  const bool cut = looks::Drawn();
   draw->AddImage(static_cast<ImTextureID>(cut ? Sheet().id : texture_.id), min,
                  max, first, last);
   const MapView view{

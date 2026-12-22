@@ -101,19 +101,6 @@ std::string GoldLine(const protocol::Inventory& bag) {
   return absl::Substitute(TrN("$0 gold", "$0 gold", bag.gold()), bag.gold());
 }
 
-const char* StatName(items::Stat stat) {
-  switch (stat) {
-    case items::STAT_DAMAGE:
-      return Tr("damage");
-    case items::STAT_HEALTH:
-      return Tr("health");
-    case items::STAT_ARMOUR:
-      return Tr("armour");
-    default:
-      return Tr("nothing");
-  }
-}
-
 std::string Added(const items::Modifier& modifier) {
   return absl::StrCat(modifier.amount() >= 0 ? "+" : "", modifier.amount(), " ",
                       StatName(modifier.stat()));
@@ -169,7 +156,7 @@ std::string_view SlotDrawing(items::Slot slot) {
 
 void DrawEmptyWorn(ImDrawList* draw, ImVec2 min, ImVec2 max, items::Slot slot) {
   if (const std::string_view drawing = SlotDrawing(slot);
-      looks::Woodcut() && !drawing.empty()) {
+      looks::Drawn() && !drawing.empty()) {
     looks::DrawWanting(draw, min, max, drawing);
     return;
   }
@@ -179,7 +166,7 @@ void DrawEmptyWorn(ImDrawList* draw, ImVec2 min, ImVec2 max, items::Slot slot) {
 
 void DrawPreview(ImDrawList* draw, ImVec2 min, ImVec2 max, Texture2D preview,
                  float alpha = 1.0f) {
-  if (looks::Woodcut()) {
+  if (looks::Drawn()) {
     return looks::DrawItem(draw, min, max, preview, alpha);
   }
   const float margin = Ui(kPictureMargin);
@@ -199,15 +186,15 @@ void ItemTooltip(uint32_t item, std::vector<std::string> lines,
   lines.erase(lines.begin());
   ImTextureID picture = 0;
   if (preview) {
-    picture = looks::Woodcut() ? looks::PrintItem(*preview, true)
-                               : static_cast<ImTextureID>(preview->id);
+    picture = looks::Drawn() ? looks::PrintItem(*preview, true)
+                             : static_cast<ImTextureID>(preview->id);
   }
   CentredTooltip(title, lines, picture, Ui(kHoverPreview));
 }
 
 void DrawItemPlace(ImDrawList* draw, ImVec2 min, ImVec2 max, ImU32 edge,
                    bool empty) {
-  if (looks::Woodcut()) {
+  if (looks::Drawn()) {
     looks::DrawPlace(draw, min, max, edge, empty);
   } else {
     DrawSlot(draw, min, max, edge);
@@ -215,7 +202,7 @@ void DrawItemPlace(ImDrawList* draw, ImVec2 min, ImVec2 max, ImU32 edge,
 }
 
 void DrawItemCount(ImDrawList* draw, ImVec2 max, uint32_t count) {
-  if (looks::Woodcut()) {
+  if (looks::Drawn()) {
     return looks::DrawCount(draw, max, count);
   }
   const std::string text = absl::StrCat(count);
@@ -251,6 +238,19 @@ bool Fits(const ItemTable& items, const protocol::Inventory& bag,
 }
 
 }  // namespace
+
+const char* StatName(items::Stat stat) {
+  switch (stat) {
+    case items::STAT_DAMAGE:
+      return Tr("damage");
+    case items::STAT_HEALTH:
+      return Tr("health");
+    case items::STAT_ARMOUR:
+      return Tr("armour");
+    default:
+      return Tr("nothing");
+  }
+}
 
 uint32_t TintOf(const items::Item* item) {
   if (item == nullptr || !item->look().has_tint()) {
@@ -529,7 +529,7 @@ std::optional<protocol::ItemAction> BagWindow::Build(
     return action;
   }
   const ImVec2 display = ImGui::GetIO().DisplaySize;
-  const bool cut = looks::Woodcut();
+  const bool cut = looks::Drawn();
   if (TouchScreen()) {
     ImGui::SetNextWindowPos(
         {display.x - ScreenSafeArea().right - Ui(18.0f), display.y * 0.55f},

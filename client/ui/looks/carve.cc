@@ -16,6 +16,9 @@
 
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/icons.h"
+#include "client/ui/looks/look.h"
+#include "client/ui/looks/modern.h"
+#include "client/ui/looks/woodcut.h"
 #include "client/ui/theme.h"
 
 namespace nanommo::looks {
@@ -42,6 +45,11 @@ float Steps(float share) { return std::round(share * 200.0f) / 200.0f; }
 ImVec2 Plus(ImVec2 a, ImVec2 b) { return {a.x + b.x, a.y + b.y}; }
 
 ImVec2 Whole(ImVec2 at) { return {std::floor(at.x), std::floor(at.y)}; }
+
+// EndPanel gives a window's colors later, and the world has no window.
+ImU32 Lit(ImU32 color) {
+  return GroundNow() == Ground::kInk ? InkFor(color, Ground::kInk) : color;
+}
 
 }  // namespace
 
@@ -109,6 +117,11 @@ void KeepStamp(const ImDrawList* draw, ImVec2 at, uint64_t key,
 
 void Block(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed, ImU32 color,
            float lean) {
+  if (Modern()) {
+    draw->AddRectFilled({std::round(min.x), std::round(min.y)},
+                        {std::round(max.x), std::round(max.y)}, Lit(color));
+    return;
+  }
   const ImVec2 size{max.x - min.x, max.y - min.y};
   Stamped(draw, min, StampKey("block", seed, color, size.x, size.y, lean),
           [&](ImVec2 at) {
@@ -121,6 +134,9 @@ void Block(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed, ImU32 color,
 }
 
 void Chatter(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed) {
+  if (Modern()) {
+    return;
+  }
   const float width = max.x - min.x;
   const float tall = max.y - min.y;
   Stamped(
@@ -142,6 +158,13 @@ void Chatter(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed) {
 
 void Meter(ImDrawList* draw, ImVec2 min, ImVec2 max, float share, uint32_t seed,
            ImU32 color) {
+  if (Modern()) {
+    const float half = std::max(Ui(1.5f), (max.y - min.y) * 0.18f);
+    const float middle = (min.y + max.y) / 2.0f;
+    Level(draw, {min.x, middle - half}, {max.x, middle + half}, share,
+          Lit(color), GroundNow() == Ground::kInk);
+    return;
+  }
   Block(draw, min, max, seed);
   const ImVec2 size{max.x - min.x, max.y - min.y};
   const float full = Steps(std::clamp(share, 0.0f, 1.0f));
@@ -189,6 +212,11 @@ ImVec2 RibbonSize(ImFont* font, float size, const std::string& text) {
 ImVec2 Ribbon(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
               const std::string& text, uint32_t seed, ImU32 color,
               ImU32 block) {
+  if (Modern()) {
+    const ImVec2 to{at.x + Ui(8.0f), at.y + Ui(2.0f)};
+    WriteOver(draw, font, size, to, Lit(color == kInk ? kBone : color), text);
+    return Plus(at, RibbonSize(font, size, text));
+  }
   const ImVec2 max = Plus(at, RibbonSize(font, size, text));
   Block(draw, at, max, seed, block);
   Write(draw, font, size, {at.x + Ui(8.0f), at.y + Ui(2.0f)}, color, text);
@@ -196,6 +224,10 @@ ImVec2 Ribbon(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
 }
 
 void Paper(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed) {
+  if (Modern()) {
+    draw->AddRectFilled(min, max, Faded(kSoot, 0.95f));
+    return;
+  }
   const ImVec2 size{max.x - min.x, max.y - min.y};
   Stamped(draw, min, StampKey("paper", seed, kSheet, size.x, size.y),
           [&](ImVec2 at) {
@@ -219,6 +251,10 @@ void Paper(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed) {
 
 void Rule(ImDrawList* draw, float left, float right, float y, uint32_t seed,
           ImU32 color) {
+  if (Modern()) {
+    Hairline(draw, {left, y}, {right, y}, Faded(kChalk, 0.24f));
+    return;
+  }
   const float wide = right - left;
   if (wide <= 0.0f) {
     return;
@@ -236,6 +272,10 @@ void Rule(ImDrawList* draw, float left, float right, float y, uint32_t seed,
 }
 
 void Plumb(ImDrawList* draw, ImVec2 top, float height, ImU32 color) {
+  if (Modern()) {
+    Hairline(draw, top, {top.x, top.y + height}, Faded(kChalk, 0.24f));
+    return;
+  }
   if (height <= 0.0f) {
     return;
   }
@@ -263,6 +303,10 @@ IconInks OnInk(float hatched) {
 
 void Carved(ImDrawList* draw, std::string_view icon, ImVec2 centre, float size,
             const IconInks& inks, float turn) {
+  if (Modern() && GroundNow() == Ground::kInk) {
+    CutOver(draw, icon, centre, size, Lit(inks.body), Lit(inks.other));
+    return;
+  }
   const uint64_t key =
       absl::HashOf(std::string_view("icon"), icon, size, turn, inks.body,
                    inks.other, inks.cut, inks.hatched);
@@ -273,6 +317,10 @@ void Carved(ImDrawList* draw, std::string_view icon, ImVec2 centre, float size,
 
 void CarvedOver(ImDrawList* draw, std::string_view icon, ImVec2 centre,
                 float size, const IconInks& inks, float reach, float turn) {
+  if (Modern()) {
+    Carved(draw, icon, centre, size, inks, turn);
+    return;
+  }
   const uint64_t key = absl::HashOf(std::string_view("round"), icon, size, turn,
                                     inks.cut, reach);
   Stamped(draw, Whole(centre), key, [&](ImVec2 at) {

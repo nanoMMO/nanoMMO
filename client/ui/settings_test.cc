@@ -67,13 +67,15 @@ TEST(Settings, KeepsTheGrassOff) {
             nanommo::GrassDetail::kOff);
 }
 
-TEST(Settings, StartsInTheLookTheGameHasAndKeepsItForOneItDoesntKnow) {
-  EXPECT_EQ(nanommo::Settings().ui.look, nanommo::UiLook::kWineAndGold);
+TEST(Settings, StartsInTheModernLookAndKeepsItForOneItDoesntKnow) {
+  EXPECT_EQ(nanommo::Settings().ui.look, nanommo::UiLook::kModern);
   const std::string path = TestPath("look.txtpb");
   MakeDirectory(GetDirectoryPath(path.c_str()));
   std::ofstream(path) << "ui { look: LOOK_WOODCUT }";
   EXPECT_EQ(nanommo::LoadSettings(path)->ui.look, nanommo::UiLook::kWoodcut);
   std::ofstream(path) << "ui { look: 7 }";
+  EXPECT_EQ(nanommo::LoadSettings(path)->ui.look, nanommo::UiLook::kModern);
+  std::ofstream(path) << "ui { look: LOOK_WINE_AND_GOLD }";
   EXPECT_EQ(nanommo::LoadSettings(path)->ui.look,
             nanommo::UiLook::kWineAndGold);
 }

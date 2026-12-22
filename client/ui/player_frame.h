@@ -29,7 +29,7 @@ class PlayerFrame {
 
   /// Returns whether the player clicked it.
   bool Draw(const std::vector<Figure>& figures, const protocol::World& world,
-            Vector2 corner) const;
+            const Box& place) const;
 
   bool DrawBeside(const std::vector<Figure>& figures,
                   const protocol::World& world, const Box& hotbar) const;

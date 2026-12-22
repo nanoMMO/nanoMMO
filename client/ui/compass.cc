@@ -286,7 +286,7 @@ std::vector<CompassMark> CompassMarks(const std::vector<Figure>& figures,
 
 void DrawCompass(float heading, const std::vector<CompassMark>& marks,
                  const Box& place) {
-  if (looks::Woodcut()) {
+  if (looks::Drawn()) {
     return DrawCut(heading, marks, place);
   }
   ImDrawList* draw = ImGui::GetBackgroundDrawList();

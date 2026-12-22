@@ -14,6 +14,10 @@
 
 #include <imgui.h>
 
+#include "client/ui/looks/look.h"
+#include "client/ui/looks/modern.h"
+#include "client/ui/looks/woodcut.h"
+
 namespace nanommo::looks {
 
 namespace {
@@ -468,6 +472,14 @@ void Write(ImDrawList* draw, ImFont* font, float size, ImVec2 at, ImU32 color,
 
 void WriteCut(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
               ImU32 color, ImU32 block, float reach, const std::string& text) {
+  if (Modern()) {
+    if (GroundNow() == Ground::kInk) {
+      WriteOver(draw, font, size, at, InkFor(color, Ground::kInk), text);
+    } else {
+      Write(draw, font, size, at, color, text);
+    }
+    return;
+  }
   const int around = reach > 4.0f ? 14 : 8;
   const int rings = reach > 6.0f ? 2 : 1;
   for (int ring = 1; ring <= rings; ++ring) {

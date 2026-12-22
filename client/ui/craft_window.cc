@@ -151,7 +151,7 @@ std::optional<protocol::CraftAction> CraftWindow::Build(
   ImGui::SetNextWindowPos({display.x / 2, display.y * 0.45f},
                           ImGuiCond_Appearing, {0.5f, 0.5f});
   ImGui::SetNextWindowSize(
-      Ui(looks::Woodcut() ? ImVec2{620.0f, 520.0f} : ImVec2{540.0f, 440.0f}),
+      Ui(looks::Drawn() ? ImVec2{620.0f, 520.0f} : ImVec2{540.0f, 440.0f}),
       ImGuiCond_Appearing);
   ImGui::SetNextWindowSizeConstraints(Ui(ImVec2{460.0f, 320.0f}),
                                       Ui(ImVec2{1000.0f, 900.0f}));
@@ -197,7 +197,7 @@ std::optional<protocol::CraftAction> CraftWindow::Build(
       picked != content_.recipes.end()) {
     const recipes::Recipe& recipe = picked->second;
     const int level = LevelIn(yours, recipe.profession()).number;
-    if (looks::Woodcut()) {
+    if (looks::Drawn()) {
       DrawCutRecipe(content_, recipe, bag);
     } else {
       ImGui::PushFont(GetFonts().title, 17.0f);
@@ -251,7 +251,7 @@ void CraftWindow::DrawProgress(const protocol::Crafting& making) const {
   const ImVec2 display = ImGui::GetIO().DisplaySize;
   const float width = Ui(kBarWidth);
   const ImVec2 min{(display.x - width) / 2.0f,
-                   display.y - Ui(looks::Woodcut() ? kCutBarAbove : kBarAbove)};
+                   display.y - Ui(looks::Drawn() ? kCutBarAbove : kBarAbove)};
   const ImVec2 max{min.x + width, min.y + Ui(kBarHeight)};
   const float around = Ui(10.0f);
   DrawPanel(draw, {min.x - around, min.y - around},

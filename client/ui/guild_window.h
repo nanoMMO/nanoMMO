@@ -6,6 +6,7 @@
 #include <optional>
 #include <string>
 
+#include "client/ui/game_menu.h"
 #include "common/protocol/nanommo.pb.h"
 
 namespace nanommo {
@@ -27,6 +28,11 @@ class GuildWindow {
   /// Returns what the player asks for, which the server does or refuses.
   std::optional<protocol::GuildAction> Build(const protocol::Guild& yours,
                                              uint32_t you);
+
+  /// As a part of a tab of the game menu.
+  std::optional<protocol::GuildAction> BuildPage(const MenuPage& page,
+                                                 const protocol::Guild& yours,
+                                                 uint32_t you);
 
  private:
   std::optional<protocol::GuildAction> BuildQuestion();

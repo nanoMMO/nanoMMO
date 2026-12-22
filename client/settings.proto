@@ -49,6 +49,7 @@ message Nameplates {
 enum Look {
   LOOK_WINE_AND_GOLD = 0;
   LOOK_WOODCUT = 1;
+  LOOK_MODERN = 2;
 }
 
 message Interface {

@@ -98,7 +98,7 @@ float DrawBattleBoard(const protocol::Battle& battle, const Content& content,
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   const Fonts& fonts = GetFonts();
   const std::vector<Rank> ranked = Ranked(battle, factions);
-  const bool cut = looks::Woodcut();
+  const bool cut = looks::Drawn();
   const float factions_across =
       static_cast<float>(std::max<std::size_t>(ranked.size(), 2));
   const float faction_width = std::min(

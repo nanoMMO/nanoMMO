@@ -5,6 +5,7 @@
 #include <set>
 #include <vector>
 
+#include "client/ui/game_menu.h"
 #include "client/ui/hotbar.h"
 #include "common/protocol/nanommo.pb.h"
 
@@ -19,11 +20,24 @@ class SkillsWindow {
 
   void Open(const std::vector<uint32_t>& fresh);
 
+  /// Marks them as new until the menu has shown them.
+  void Learned(const std::vector<uint32_t>& fresh) {
+    fresh_.insert(fresh.begin(), fresh.end());
+  }
+
   void Build(Hotbar& hotbar, const protocol::World& world);
+
+  /// As a tab of the game menu, over the hotbar they're dragged to. A number
+  /// key puts the one in front on its slot.
+  void BuildPage(const MenuPage& page, Hotbar& hotbar,
+                 const protocol::World& world);
 
  private:
   bool visible_ = false;
+  void BuildFront(const MenuPage& page, Hotbar& hotbar);
+
   std::set<uint32_t> fresh_;
+  uint32_t front_ = 0;
 };
 
 }  // namespace nanommo

@@ -10,6 +10,7 @@
 #include <raylib.h>
 
 #include "client/figures/animator.h"
+#include "client/ui/game_menu.h"
 #include "common/content/content.h"
 #include "common/protocol/nanommo.pb.h"
 
@@ -49,7 +50,16 @@ class QuestLog {
 
   std::optional<protocol::Input> Build(const protocol::Quests& yours);
 
+  /// As a tab of the game menu.
+  std::optional<protocol::Input> BuildPage(const MenuPage& page,
+                                           const protocol::Quests& yours);
+
  private:
+  void BuildList(const MenuPage& page, float wide,
+                 const protocol::Quests& yours);
+  std::optional<protocol::Input> BuildPicked(const MenuPage& page,
+                                             const protocol::Quests& yours);
+
   const Content& content_;
   bool visible_ = false;
   uint32_t picked_ = 0;

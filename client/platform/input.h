@@ -21,7 +21,11 @@ void ReadWheel();
 float WheelMove();
 
 /// While a text field takes the keys from the game.
+bool Writing();
+
+/// While they go to a text field, or to a menu over the whole screen.
 bool Typing();
+void GiveKeysToMenu(bool given);
 
 /// Since this was last asked. On Android, Back is its Escape.
 bool EscapePressed();

@@ -126,7 +126,8 @@ void PartyWindow::Follow(const protocol::Party& party,
 }
 
 std::optional<protocol::PartyAction> PartyWindow::Build(
-    const protocol::Party& party, uint32_t you, Vector2 corner, bool rows) {
+    const protocol::Party& party, uint32_t you, Vector2 corner, bool rows,
+    bool hoods) {
   std::optional<protocol::PartyAction> action =
       BuildQuestion(party.invited_by());
   std::vector<const protocol::PartyMember*> others;
@@ -139,8 +140,8 @@ std::optional<protocol::PartyAction> PartyWindow::Build(
     visible_ = true;
   }
   members_ = party.members_size();
-  const bool cut = looks::Woodcut();
-  if (cut && !rows) {
+  const bool cut = looks::Drawn();
+  if (cut && !rows && hoods) {
     DrawHoods(others, corner);
   }
   if (!rows || others.empty() || !visible_) {

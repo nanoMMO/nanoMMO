@@ -63,7 +63,7 @@ std::optional<protocol::Learn> TrainerWindow::Build(
     const skills::Skill& skill = skills_.by_id.at(id);
     ImGui::PushID(static_cast<int>(id));
     const float top = ImGui::GetCursorPosY();
-    if (looks::Woodcut()) {
+    if (looks::Drawn()) {
       const float side = Ui(kPicture);
       const ImVec2 at = ImGui::GetCursorScreenPos();
       looks::DrawSkillBlock(ImGui::GetWindowDrawList(), at,
@@ -79,7 +79,7 @@ std::optional<protocol::Learn> TrainerWindow::Build(
       ImGui::Text("%s  %s", Icon(skill.look().icon()).c_str(), NameOf(skill));
     }
     ImGui::SameLine(Ui(kButtons));
-    if (looks::Woodcut()) {
+    if (looks::Drawn()) {
       ImGui::SetCursorPosY(top +
                            (Ui(kPicture) - ImGui::GetFrameHeight()) / 2.0f);
       ImGui::AlignTextToFramePadding();
@@ -94,7 +94,7 @@ std::optional<protocol::Learn> TrainerWindow::Build(
       learn->set_npc(*npc_);
       learn->set_skill(id);
     }
-    if (looks::Woodcut()) {
+    if (looks::Drawn()) {
       ImGui::SetCursorPosY(top + Ui(kPicture) + Ui(8.0f));
       ImGui::Dummy({0.0f, 0.0f});
     }

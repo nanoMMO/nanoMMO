@@ -45,11 +45,12 @@ void UnloadHeat(const RenderTexture2D& heat) {
 }
 
 // OpenGL keeps rows from the bottom up, and a negative height flips them.
-void DrawOver(const Texture2D& texture, float width, float height) {
+void DrawOver(const Texture2D& texture, float width, float height,
+              Color tint = WHITE) {
   DrawTexturePro(texture,
                  {0.0f, 0.0f, static_cast<float>(texture.width),
                   -static_cast<float>(texture.height)},
-                 {0.0f, 0.0f, width, height}, {0.0f, 0.0f}, 0.0f, WHITE);
+                 {0.0f, 0.0f, width, height}, {0.0f, 0.0f}, 0.0f, tint);
 }
 
 void DrawInto(const RenderTexture2D& target, const Texture2D& texture) {
@@ -250,8 +251,9 @@ void PostProcess::Show(const RenderTexture2D* into) {
   if (shafts_on()) {
     Shafts();
   }
+  const bool veiled = into == nullptr && veil_ > 0.0f;
   // FXAA smooths the picture as the screen would show it, bloom and all.
-  if (graphics_.antialias) {
+  if (graphics_.antialias || veiled) {
     BeginTextureMode(picture_);
     Combine(static_cast<float>(picture_.texture.width),
             static_cast<float>(picture_.texture.height));
@@ -279,6 +281,44 @@ void PostProcess::Show(const RenderTexture2D* into) {
   }
   if (into != nullptr) {
     EndTextureMode();
+  }
+  if (veiled) {
+    Veil(width, height);
+  }
+}
+
+// The bloom's halves are done with by now.
+void PostProcess::Veil(float width, float height) {
+  constexpr int kDeepest = 3;
+  constexpr float kDark = 0.7f;
+  DrawInto(halves_[0], picture_.texture);
+  for (int i = 1; i <= kDeepest; ++i) {
+    DrawInto(halves_[i], halves_[i - 1].texture);
+  }
+  BeginShaderMode(spread_);
+  for (int i = kDeepest; i > 1; --i) {
+    const Texture2D& texture = halves_[i].texture;
+    const Vector2 pixel = {1.0f / static_cast<float>(texture.width),
+                           1.0f / static_cast<float>(texture.height)};
+    SetShaderValue(spread_, GetShaderLocation(spread_, "pixel"), &pixel,
+                   SHADER_UNIFORM_VEC2);
+    DrawInto(halves_[i - 1], texture);
+  }
+  EndShaderMode();
+  const auto channel = [](float share) {
+    return static_cast<unsigned char>(
+        std::lround(255.0f * std::clamp(share, 0.0f, 1.0f)));
+  };
+  const unsigned char light = channel(1.0f - kDark * veil_);
+  const bool part = veil_until_ < 1.0f;
+  if (part) {
+    BeginScissorMode(0, 0, static_cast<int>(width * veil_until_),
+                     static_cast<int>(height));
+  }
+  DrawOver(halves_[1].texture, width, height,
+           {light, light, light, channel(1.6f * veil_)});
+  if (part) {
+    EndScissorMode();
   }
 }
 

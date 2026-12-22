@@ -1085,7 +1085,7 @@ std::optional<std::string> ChatWindow::Build(
       ImGui::SetTooltip("%s", Tr("Chat (Enter)"));
     }
     ImDrawList* draw = ImGui::GetWindowDrawList();
-    const bool cut = looks::Woodcut();
+    const bool cut = looks::Drawn();
     if (cut) {
       looks::DrawCornerButton(draw, {centre.x - radius, centre.y - radius},
                               radius * 2.0f, "chat", "", false, hovered);
@@ -1139,7 +1139,7 @@ std::optional<std::string> ChatWindow::Build(
   ImGui::SetNextWindowSizeConstraints(least, {least.x * 2.5f, least.y * 2.5f});
   // The woodcut's shows once its own field is typed in, not another window's.
   const bool using_it =
-      (looks::Woodcut() ? typing_here_ : ImGui::GetIO().WantTextInput) ||
+      (looks::Drawn() ? typing_here_ : ImGui::GetIO().WantTextInput) ||
       ImGui::IsMouseHoveringRect({place.min.x, place.min.y},
                                  {place.max.x, place.max.y}, false);
   // Without NoNavInputs, Space would open the field again after each line.
@@ -1155,7 +1155,7 @@ std::optional<std::string> ChatWindow::Build(
   place = {{at.x, at.y}, {at.x + size.x, at.y + size.y}};
 
   // The woodcut's has its words alone over the world until it's used.
-  const bool cut = looks::Woodcut();
+  const bool cut = looks::Drawn();
   const bool bare = cut && !using_it;
   ImGui::PushStyleVar(ImGuiStyleVar_Alpha,
                       bare ? 0.0f : ImGui::GetStyle().Alpha);

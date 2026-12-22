@@ -116,7 +116,7 @@ void DrawNameplates(const std::vector<Figure>& figures, const Camera3D& camera,
                     const std::map<uint32_t, Telegraph>& telegraphs,
                     std::string_view enemy, uint32_t rival_of,
                     const Noticed& noticed) {
-  if (looks::Woodcut()) {
+  if (looks::Drawn()) {
     looks::DrawPlates(figures, camera, telegraphs, enemy, rival_of, noticed);
     return;
   }

@@ -20,6 +20,8 @@
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/icons.h"
+#include "client/ui/looks/look.h"
+#include "client/ui/looks/modern.h"
 #include "client/ui/theme.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
@@ -35,6 +37,35 @@ constexpr float kPixelsAMeter = 8.0f;
 constexpr int kFull = 40000;
 
 // Shapes in the land's meters, printed on a texture as the list fills up.
+// The modern look's map is light on the dark, as the block itself is.
+ImU32 Tone(ImU32 color) {
+  if (!Modern()) {
+    return color;
+  }
+  switch (color | IM_COL32_A_MASK) {
+    case kInk:
+      return (color & IM_COL32_A_MASK) | (kChalk & ~IM_COL32_A_MASK);
+    case kSheet:
+    case kBone:
+      return (color & IM_COL32_A_MASK) | (kSoot & ~IM_COL32_A_MASK);
+    case kRed:
+      return (color & IM_COL32_A_MASK) | (kVermilion & ~IM_COL32_A_MASK);
+    case kOchre:
+      return (color & IM_COL32_A_MASK) | (kChalk & ~IM_COL32_A_MASK);
+    default:
+      return color;
+  }
+}
+
+// The land's lines are quieter than what's marked on it.
+ImU32 PlateTone(ImU32 color) {
+  constexpr ImU32 kLine = IM_COL32(172, 164, 153, 255);
+  const ImU32 tone = Tone(color);
+  return Modern() && (tone | IM_COL32_A_MASK) == kChalk
+             ? (color & IM_COL32_A_MASK) | (kLine & ~IM_COL32_A_MASK)
+             : tone;
+}
+
 class Plate {
  public:
   Plate(float half, float scale)
@@ -62,7 +93,7 @@ class Plate {
       rlCheckRenderBatchLimit(3);
       for (int k = 0; k < 3; ++k) {
         const ImDrawVert& vertex = list_.VtxBuffer[list_.IdxBuffer[i + k]];
-        const ImU32 color = vertex.col;
+        const ImU32 color = PlateTone(vertex.col);
         rlColor4ub(static_cast<unsigned char>(color >> IM_COL32_R_SHIFT),
                    static_cast<unsigned char>(color >> IM_COL32_G_SHIFT),
                    static_cast<unsigned char>(color >> IM_COL32_B_SHIFT),
@@ -304,16 +335,18 @@ void CutTown(Plate& plate, const Terrain& land) {
 void DrawIconOn(ImDrawList* draw, std::string_view icon, ImVec2 at,
                 float size) {
   Stamped(draw, {std::round(at.x), std::round(at.y)},
-          StampKey(icon, 340, kInk, size), [&](ImVec2 to) {
-            DrawSilhouette(draw, IconNamed(icon), to, size, kSheet, Ui(2.4f));
-            DrawIcon(draw, IconNamed(icon), to, size,
-                     {.body = kInk, .other = kRed, .cut = kSheet});
+          StampKey(icon, 340, Tone(kInk), size), [&](ImVec2 to) {
+            DrawSilhouette(draw, IconNamed(icon), to, size, Tone(kSheet),
+                           Ui(2.4f));
+            DrawIcon(
+                draw, IconNamed(icon), to, size,
+                {.body = Tone(kInk), .other = Tone(kRed), .cut = Tone(kSheet)});
           });
 }
 
 void Dot(ImDrawList* draw, ImVec2 at, float radius, ImU32 color, ImU32 rim) {
-  draw->AddCircleFilled(at, radius + Ui(1.6f), rim, 10);
-  draw->AddCircleFilled(at, radius, color, 10);
+  draw->AddCircleFilled(at, radius + Ui(1.6f), Tone(rim), 10);
+  draw->AddCircleFilled(at, radius, Tone(color), 10);
 }
 
 ImU32 Solid(Color color) { return IM_COL32(color.r, color.g, color.b, 255); }
@@ -326,9 +359,9 @@ void DrawYou(ImDrawList* draw, ImVec2 at, ImVec2 ahead) {
   };
   const Path arrow = Clockwise({point(1.0f, 0.0f), point(-0.7f, 0.6f),
                                 point(-0.3f, 0.0f), point(-0.7f, -0.6f)});
-  Stroke(draw, arrow, Even(Ui(5.0f)), kSheet, true);
-  Fill(draw, arrow, kRed);
-  Stroke(draw, arrow, Even(Ui(1.6f)), kInk, true);
+  Stroke(draw, arrow, Even(Ui(5.0f)), Tone(kSheet), true);
+  Fill(draw, arrow, Tone(kRed));
+  Stroke(draw, arrow, Even(Ui(1.6f)), Modern() ? kSoot : kInk, true);
 }
 
 }  // namespace
@@ -340,7 +373,7 @@ RenderTexture2D CutLand(const Terrain& land, bool lava) {
   const int size = static_cast<int>(2.0f * half * scale);
   RenderTexture2D sheet = LoadRenderTexture(size, size);
   BeginTextureMode(sheet);
-  ClearBackground(GetColor(0xE5D6B5FF));
+  ClearBackground(GetColor(Modern() ? 0x12100FFF : 0xE5D6B5FF));
   rlDisableBackfaceCulling();
   // The ink's soft edges would cut holes in the paper.
   rlColorMask(true, true, true, false);
@@ -363,6 +396,9 @@ RenderTexture2D CutLand(const Terrain& land, bool lava) {
 }
 
 void DrawMapSheet(ImDrawList* draw, ImVec2 min, ImVec2 max) {
+  if (Modern()) {
+    return;
+  }
   Stamped(draw, min,
           StampKey("sheet", 301, kSheet, max.x - min.x, max.y - min.y),
           [&](ImVec2 at) {
@@ -381,6 +417,9 @@ void DrawMapSheet(ImDrawList* draw, ImVec2 min, ImVec2 max) {
 }
 
 void DrawEdge(ImDrawList* draw, ImVec2 min, ImVec2 max) {
+  if (Modern()) {
+    return;
+  }
   Stamped(draw, min, StampKey("edge", 305, kInk, max.x - min.x, max.y - min.y),
           [&](ImVec2 at) {
             const ImVec2 far{at.x + max.x - min.x, at.y + max.y - min.y};
@@ -474,7 +513,7 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
         in(at)) {
       const float arm = Ui(5.0f);
       for (const auto& [color, wide] :
-           {std::pair{kSheet, 6.0f}, std::pair{kRed, 3.4f}}) {
+           {std::pair{Tone(kSheet), 6.0f}, std::pair{Tone(kRed), 3.4f}}) {
         Stroke(draw,
                Between({at.x - arm, at.y - arm}, {at.x + arm, at.y + arm}, 4),
                Swelling(Ui(wide)), color);
@@ -510,17 +549,22 @@ void DrawNorth(ImDrawList* draw, ImVec2 min, ImVec2 max, float bearing) {
   WriteCut(draw, font, Ui(24.0f),
            {middle.x + way.x * out - extent.x / 2.0f,
             middle.y + way.y * out - extent.y / 2.0f},
-           kInk, kSheet, Ui(4.0f), north);
+           Tone(kInk), kSheet, Ui(4.0f), north);
 }
 
 float DrawPlace(ImDrawList* draw, ImVec2 min, ImVec2 max,
                 const std::string& name) {
   ImFont* font = GetFonts().title;
-  float size = Ui(30.0f);
+  float size = Ui(Modern() ? 26.0f : 30.0f);
   if (const float wide = Extent(font, size, name).x; wide > max.x - min.x) {
     size = std::floor(size * (max.x - min.x) / wide);
   }
   const ImVec2 extent = Extent(font, size, name);
+  if (Modern()) {
+    WriteOver(draw, font, size, {max.x - extent.x, max.y + Ui(8.0f)}, kChalk,
+              name);
+    return max.y + extent.y + Ui(8.0f);
+  }
   WriteCut(draw, font, size,
            {max.x - extent.x - Ui(4.0f), max.y - extent.y * 0.45f}, kBone, kInk,
            Ui(4.5f), name);
@@ -530,6 +574,9 @@ float DrawPlace(ImDrawList* draw, ImVec2 min, ImVec2 max,
 float RightRibbon(ImDrawList* draw, ImFont* font, float size, float right,
                   float y, const std::string& text, uint32_t seed,
                   ImU32 color) {
+  if (Modern()) {
+    right -= Ui(8.0f);
+  }
   const float wide = Extent(font, size, text).x + Ui(16.0f);
   return Ribbon(draw, font, size, {right - wide, y}, text, seed, color).y;
 }

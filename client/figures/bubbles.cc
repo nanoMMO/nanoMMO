@@ -56,7 +56,7 @@ float DrawBubble(ImDrawList* draw, const SpeechBubble& bubble, ImVec2 tip,
                    tip.y - static_cast<float>(rows.size()) * size - 3 * pad};
   const ImVec2 max{tip.x + width / 2 + pad, tip.y - pad};
   const float alpha = std::clamp(bubble.life - bubble.age, 0.0f, 1.0f);
-  if (looks::Woodcut()) {
+  if (looks::Drawn()) {
     looks::DrawBubble(draw, min, max, tip, pointed, font, size, rows, alpha);
     return min.y;
   }

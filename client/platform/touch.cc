@@ -221,7 +221,7 @@ void DrawStick(const Fingers& fingers, const TouchControls& controls) {
   const Finger* thumb = fingers.Owned(Owner::kStick);
   const float reach = OnScreen(kStickReach);
   const float line = OnScreen(2.0f);
-  if (looks::Woodcut()) {
+  if (looks::Drawn()) {
     looks::StickFace face{
         .rest = Im(thumb != nullptr ? thumb->landed
                                     : fingers.last_stick().value_or(

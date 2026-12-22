@@ -1,0 +1,183 @@
+#include "client/ui/looks/modern.h"
+
+#include <algorithm>
+#include <array>
+#include <cfloat>
+#include <cmath>
+#include <string>
+#include <string_view>
+#include <utility>
+
+#include <imgui.h>
+
+#include "client/ui/looks/carve.h"
+#include "client/ui/looks/hand.h"
+#include "client/ui/looks/icons.h"
+#include "client/ui/theme.h"
+
+namespace nanommo::looks {
+
+namespace {
+
+// In seconds.
+constexpr float kLingers = 4.0f;
+constexpr float kRises = 0.25f;
+constexpr float kSinks = 1.2f;
+
+float quiet_for = 0.0f;
+float stirred = 1.0f;
+
+ImU32 Shade(ImU32 color, float share) {
+  const float alpha =
+      static_cast<float>((color >> IM_COL32_A_SHIFT) & 0xFFu) / 255.0f;
+  return Faded(kSoot, share * alpha);
+}
+
+}  // namespace
+
+void Hairline(ImDrawList* draw, ImVec2 from, ImVec2 to, ImU32 color,
+              float wide) {
+  const float thick = std::max(1.0f, std::round(Ui(wide)));
+  if (from.y == to.y) {
+    const float y = std::round(from.y);
+    draw->AddRectFilled({from.x, y}, {to.x, y + thick}, color);
+  } else if (from.x == to.x) {
+    const float x = std::round(from.x);
+    draw->AddRectFilled({x, from.y}, {x + thick, to.y}, color);
+  } else {
+    draw->AddLine(from, to, color, thick);
+  }
+}
+
+void Level(ImDrawList* draw, ImVec2 min, ImVec2 max, float share, ImU32 color,
+           bool shaded) {
+  min = {std::round(min.x), std::round(min.y)};
+  max = {std::round(max.x), std::max(std::round(max.y), min.y + 1.0f)};
+  if (shaded) {
+    const float out = std::max(1.0f, std::round(Ui(1.5f)));
+    draw->AddRectFilled({min.x - out, min.y - out}, {max.x + out, max.y + out},
+                        Shade(color, 0.5f));
+  }
+  draw->AddRectFilled(
+      min, max,
+      Faded(kChalk, 0.24f * static_cast<float>((color >> 24) & 0xFFu) / 255.f));
+  const float full =
+      std::round((max.x - min.x) * std::clamp(share, 0.0f, 1.0f));
+  if (full >= 1.0f) {
+    draw->AddRectFilled(min, {min.x + full, max.y}, color);
+  }
+}
+
+void WriteOver(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
+               ImU32 color, const std::string& text) {
+  constexpr std::array<std::pair<float, float>, 2> kRings = {
+      {{1.2f, 0.5f}, {3.0f, 0.17f}}};
+  constexpr int kAround = 8;
+  const float grown = std::clamp(size / Ui(20.0f), 1.0f, 1.8f);
+  for (const auto& [reach, dark] : kRings) {
+    const ImU32 shade = Shade(color, dark);
+    for (int i = 0; i < kAround; ++i) {
+      const float turn = 6.2831853f * (static_cast<float>(i) + 0.5f) /
+                         static_cast<float>(kAround);
+      const float r = Ui(reach) * grown;
+      draw->AddText(font, std::round(size),
+                    {std::floor(at.x) + r * std::cos(turn),
+                     std::floor(at.y) + r * std::sin(turn) + Ui(0.8f)},
+                    shade, text.c_str());
+    }
+  }
+  Write(draw, font, size, at, color, text);
+}
+
+void CutOver(ImDrawList* draw, std::string_view icon, ImVec2 centre, float size,
+             ImU32 color, ImU32 other) {
+  const auto whole = [](float at) { return std::round(at); };
+  centre = {whole(centre.x), whole(centre.y)};
+  for (const auto& [reach, dark] :
+       {std::pair{3.4f, 0.16f}, std::pair{1.6f, 0.42f}}) {
+    const ImU32 shade = Shade(color, dark);
+    Stamped(draw, centre, StampKey(icon, 61, shade, size, reach),
+            [&](ImVec2 at) {
+              DrawSilhouette(draw, IconNamed(icon), at, size, shade, Ui(reach));
+            });
+  }
+  Stamped(draw, centre, StampKey(icon, 62, color, size), [&](ImVec2 at) {
+    DrawIcon(draw, IconNamed(icon), at, size,
+             {.body = color, .other = other, .cut = kSoot});
+  });
+}
+
+float Say(ImDrawList* draw, ImFont* font, float size, ImVec2 at, ImU32 color,
+          const std::string& text, float wrap) {
+  size = std::round(size);
+  draw->AddText(font, size, {std::floor(at.x), std::floor(at.y)}, color,
+                text.c_str(), nullptr, wrap);
+  return font->CalcTextSizeA(size, FLT_MAX, wrap, text.c_str()).y;
+}
+
+void SayRight(ImDrawList* draw, ImFont* font, float size, ImVec2 top_right,
+              ImU32 color, const std::string& text) {
+  const ImVec2 extent = Extent(font, size, text);
+  Say(draw, font, size, {top_right.x - extent.x, top_right.y}, color, text);
+}
+
+PageRow Row(const char* id, ImVec2 at, ImVec2 size, bool picked) {
+  ImGui::SetCursorScreenPos(at);
+  PageRow row;
+  row.clicked = ImGui::InvisibleButton(id, size);
+  row.hovered = ImGui::IsItemHovered();
+  if (row.hovered) {
+    ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+  }
+  if (picked) {
+    DrawNick(ImGui::GetWindowDrawList(),
+             {at.x - Ui(20.0f), at.y + size.y / 2.0f},
+             std::min(size.y * 0.8f, Ui(44.0f)));
+  }
+  return row;
+}
+
+void DrawNick(ImDrawList* draw, ImVec2 left_middle, float tall) {
+  const float half = tall / 2.0f;
+  Stamped(draw, left_middle, StampKey("nick", 830, kVermilion, tall),
+          [&](ImVec2 at) {
+            Fill(draw,
+                 {{at.x + Ui(1.5f), at.y - half},
+                  {at.x + Ui(6.5f), at.y - half * 0.72f},
+                  {at.x + Ui(4.5f), at.y + half * 0.2f},
+                  {at.x + Ui(1.0f), at.y + half}},
+                 kVermilion);
+          });
+}
+
+float Trailing(const char* id, float share) {
+  // In seconds that it waits, and in shares a second from then on.
+  constexpr float kWaits = 0.35f;
+  constexpr float kFalls = 0.9f;
+  ImGuiStorage* kept = ImGui::GetStateStorage();
+  float* behind = kept->GetFloatRef(ImGui::GetID(id), share);
+  ImGui::PushID(id);
+  float* waited = kept->GetFloatRef(ImGui::GetID("waited"), 0.0f);
+  float* last = kept->GetFloatRef(ImGui::GetID("last"), share);
+  ImGui::PopID();
+  const float seconds = std::min(ImGui::GetIO().DeltaTime, 0.1f);
+  *waited = share < *last ? 0.0f : *waited + seconds;
+  *last = share;
+  if (share >= *behind) {
+    *behind = share;
+  } else if (*waited > kWaits) {
+    *behind = std::max(share, *behind - kFalls * seconds);
+  }
+  return *behind;
+}
+
+void Stir(bool busy, float seconds) {
+  quiet_for = busy ? 0.0f : quiet_for + seconds;
+  stirred = std::clamp(
+      stirred + (quiet_for < kLingers ? seconds / kRises : -seconds / kSinks),
+      0.0f, 1.0f);
+}
+
+float Stirred() { return stirred * stirred * (3.0f - 2.0f * stirred); }
+
+}  // namespace nanommo::looks

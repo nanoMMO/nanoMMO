@@ -74,9 +74,11 @@ class Hotbar {
                                 const protocol::World& world, uint32_t target,
                                 uint32_t target_player = 0) const;
 
+  /// Arranged, it has both rows and none of what the fight shows on them.
   std::optional<uint32_t> Build(const std::vector<Figure>& figures,
                                 const protocol::World& world, uint32_t target,
-                                uint32_t target_player, Vector2 bottom_middle);
+                                uint32_t target_player, Vector2 bottom_middle,
+                                bool arranged = false);
 
   std::optional<uint32_t> BuildArcs(const std::vector<Figure>& figures,
                                     const protocol::World& world,

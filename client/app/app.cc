@@ -124,13 +124,13 @@ void App::Frame() {
     UpdateWorld(connection, terrain);
     Click(connection, terrain);
     // Escape closes what's on top, then the target, and then opens the menu.
-    if (now_.escape && !Typing() && !windows_.CloseTop()) {
+    if (now_.escape && !Writing() && !windows_.CloseTop()) {
       if (nerd_.open()) {
         nerd_.Close();
       } else if (target_ != 0 || target_player_ != 0) {
         LetGo();
       } else {
-        windows_.menu.Toggle();
+        windows_.OpenMenu();
       }
     }
     Show(connection, terrain);
@@ -138,7 +138,7 @@ void App::Frame() {
     if (!Typing() && IsKeyPressed(KEY_Z)) {
       photo_ = !photo_;
     }
-    if (!Typing() && IsKeyPressed(KEY_N)) {
+    if (!Writing() && IsKeyPressed(KEY_N)) {
       nerd_.Toggle(settings_.graphics);
     }
     renderer_.wires().Turn(nerd_.look(), {now_.here.x, now_.here.z});
@@ -235,6 +235,8 @@ void App::Draw() {
   BeginDrawing();
   // The last picture of a land we leave stays under the cover as it fades in.
   if (now_.in_world || login_scene_ || (terrain_ && loading_.covering())) {
+    post_.set_veil(now_.in_world ? windows_.game_menu.veil() : 0.0f,
+                   windows_.game_menu.veiled());
     post_.Draw();
   } else {
     renderer_.Clear();
@@ -247,10 +249,11 @@ void App::Draw() {
     DrawHud(connection, *terrain_);
     bool reset_hotbar = false;
     switch (windows_.Build(connection, sent_, renderer_.figures(), content_,
-                           now_.layout, now_.pick_up, settings_,
-                           &reset_hotbar)) {
+                           now_.layout, now_.pick_up, settings_, &reset_hotbar,
+                           hotbar_)) {
       case Menu::Choice::kLogOut:
         session_.LogOut();
+        windows_.game_menu.Close();
         break;
       case Menu::Choice::kQuit:
         window_.Close();

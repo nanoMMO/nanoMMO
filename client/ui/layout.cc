@@ -62,6 +62,17 @@ constexpr float kCutBossTop = 152.0f;
 constexpr float kCutPartyTop = 146.0f;
 constexpr float kCutButtons = 66.0f;
 
+// The modern look's, where it differs.
+constexpr float kModernMargin = 44.0f;
+constexpr float kModernFoot = 44.0f;
+constexpr float kModernHotbar = 34.0f;
+constexpr float kModernOver = 196.0f;
+constexpr float kModernMap = 208.0f;
+// What announcements.cc writes over on a computer, from the top left.
+constexpr float kModernSaid = 336.0f;
+// The share of a phone it writes over.
+constexpr Vector2 kSaid{0.3f, 0.2f};
+
 Box At(Vector2 min, Vector2 size) {
   return {.min = min, .max = {min.x + size.x, min.y + size.y}};
 }
@@ -118,6 +129,40 @@ void PlaceWoodcut(Vector2 display, float scale, Layout& layout) {
   layout.hotbar = {middle, display.y - ui(kCutHotbar)};
 }
 
+// The top left stays free for the announcements.
+void PlaceModern(Vector2 display, float scale, bool mapped, Layout& layout) {
+  const auto ui = [scale](float points) { return points * scale; };
+  const float middle = display.x / 2.0f;
+  const float margin = ui(kModernMargin);
+  const float beside = middle - ui(kCutHotbarHalf + kGap) - margin;
+  const bool raised = beside < ui(kCutBeside);
+  const float foot = display.y - ui(raised ? kModernOver : kModernFoot);
+  const float most = raised ? middle - margin : beside;
+  const float party = std::min(ui(kModernSaid), display.y * 0.42f);
+  layout.player_frame = {{margin, party}, {margin, party}};
+  layout.minimap_radius = kModernMap / 2.0f;
+  layout.minimap = {{display.x - margin - ui(kModernMap), margin * 0.75f},
+                    {display.x - margin, margin * 0.75f + ui(kModernMap)}};
+  const float under = ui(kCutBossTop + kBoard.y + kGap);
+  layout.chat = {{margin, std::max(foot - ui(kChat.y), under)},
+                 {margin + std::min(ui(kChat.x), most), foot}};
+  layout.chat_button = {{margin - ui(kRim), foot - ui(kChatButton.y)},
+                        {margin + ui(kChatButton.x), foot}};
+  layout.events = {{display.x - margin - ui(kEvents.x), foot - ui(kEvents.y)},
+                   {display.x - margin, foot}};
+  const auto centred = [&](Vector2 size, float top) {
+    const float half = std::min(ui(size.x), display.x * 0.38f) / 2.0f;
+    return Box{{middle - half, ui(top)}, {middle + half, ui(top + size.y)}};
+  };
+  layout.compass_shown = !mapped;
+  layout.compass = centred(kCutCompass, kCutCompassTop);
+  layout.target_frame = centred({looks::kTargetSize.x, looks::kTargetSize.y},
+                                mapped ? 26.0f : 44.0f);
+  layout.board = centred(kBoard, kCutBossTop);
+  layout.boss_bar = centred(kBossBar, kCutBossTop);
+  layout.hotbar = {middle, display.y - ui(kModernHotbar)};
+}
+
 }  // namespace
 
 Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
@@ -134,7 +179,8 @@ Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
   layout.controls = TouchControlsIn(screen);
   const float margin = ui(kMargin);
   const float rim = ui(kRim);
-  const bool cut = look == UiLook::kWoodcut;
+  const bool modern = look == UiLook::kModern;
+  const bool cut = look == UiLook::kWoodcut || modern;
   layout.player_frame = At({screen.min.x + margin, screen.min.y + margin},
                            sized(touch && cut ? Vector2{looks::kHealthOnTouch.x,
                                                         looks::kHealthOnTouch.y}
@@ -174,7 +220,9 @@ Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
                          sized(kBossBar));
     layout.hotbar = {display.x / 2.0f, display.y - ui(kHotbarMargin)};
     layout.player_frame.max.y = layout.player_frame.min.y;
-    if (cut) {
+    if (modern) {
+      PlaceModern(display, scale, mapped, layout);
+    } else if (cut) {
       PlaceWoodcut(display, scale, layout);
     }
     layout.party = {layout.player_frame.min.x,
@@ -193,7 +241,7 @@ Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
                    sized(kChatOnTouch));
   layout.quests = layout.chat.min;
 
-  const float left = layout.player_frame.max.x + gap;
+  float left = layout.player_frame.max.x + gap;
   float right = mapped ? layout.minimap.min.x - gap : screen.max.x - margin;
   Vector2 target_size = kTargetFrame;
   if (cut) {
@@ -206,6 +254,32 @@ Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
     layout.compass_shown = !mapped;
     target_size = {std::min(looks::kTargetOnTouch.x, (right - left) / scale),
                    looks::kTargetOnTouch.y};
+  }
+  if (modern) {
+    // The chat's button is with the others, which leaves the top left free.
+    const float wide = ui(kChatButton.x) + rim;
+    layout.chat_button =
+        At({right - wide, layout.buttons.min.y}, sized(kChatButton));
+    right = layout.chat_button.min.x - gap;
+    left = screen.min.x + (screen.max.x - screen.min.x) * kSaid.x;
+    const float under =
+        screen.min.y + (screen.max.y - screen.min.y) * kSaid.y + gap;
+    layout.party = {screen.min.x + margin, under};
+    layout.chat = At(layout.party, sized(kChatOnTouch));
+    layout.quests = {layout.party.x, under + ui(looks::kHood.y + 2.0f * kGap)};
+    target_size.x = std::min(looks::kTargetOnTouch.x, (right - left) / scale);
+    // Between the thumbs.
+    const float from = layout.controls.stick.max.x + gap;
+    float to = screen.max.x;
+    for (const Circle& disc : layout.controls.Buttons()) {
+      to = std::min(to, disc.centre.x - disc.radius - gap);
+    }
+    const float health = std::min(ui(looks::kHealthOnTouch.x), to - from);
+    layout.player_frame =
+        At({(from + to - health) / 2.0f,
+            screen.max.y - margin - ui(looks::kHealthOnTouch.y)},
+           {health, ui(looks::kHealthOnTouch.y)});
+    layout.announcements = {screen.min.x, screen.min.y};
   }
   const float middle = (left + right) / 2.0f;
   const float room = right - left;

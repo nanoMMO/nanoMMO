@@ -119,7 +119,7 @@ void DrawCombatText(const CombatText& text, const std::vector<Figure>& figures,
     }
     const float share = popup.age / CombatText::kLife;
     // The woodcut's rise beside the monster, clear of its frame at the top.
-    const bool beside = looks::Woodcut() && figure->monster;
+    const bool beside = looks::Drawn() && figure->monster;
     const float start = Above(*figure) * (beside ? kBesideFrom : 1.0f) + kStart;
     const Vector3 over{figure->position.x,
                        figure->position.y + start + kRise * share,
@@ -129,7 +129,7 @@ void DrawCombatText(const CombatText& text, const std::vector<Figure>& figures,
       continue;
     }
     Vector2 at = GetWorldToScreen(over, camera);
-    if (looks::Woodcut()) {
+    if (looks::Drawn()) {
       if (beside) {
         const auto seed = static_cast<uint32_t>(absl::HashOf(popup.text));
         at.x += Ui((looks::Chance(seed) - 0.5f) * kBesideWide);

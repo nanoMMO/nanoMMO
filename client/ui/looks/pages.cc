@@ -15,6 +15,8 @@
 #include "client/ui/looks/fight.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/icons.h"
+#include "client/ui/looks/look.h"
+#include "client/ui/looks/modern.h"
 #include "client/ui/looks/press.h"
 #include "client/ui/theme.h"
 
@@ -88,6 +90,14 @@ void CutHeadpiece(ImDrawList* draw, ImVec2 min, ImVec2 max) {
 
 void DrawPlace(ImDrawList* draw, ImVec2 min, ImVec2 max, ImU32 edge,
                bool empty) {
+  if (Modern()) {
+    draw->AddRectFilled(min, max, Faded(kPeat, empty ? 0.5f : 0.8f));
+    if (edge != 0) {
+      Hairline(draw, {min.x, max.y - Ui(3.0f)}, {max.x, max.y - Ui(3.0f)},
+               edge == colors::kHealth ? kVermilion : kChalk, 3.0f);
+    }
+    return;
+  }
   if (edge != 0) {
     const ImU32 color = edge == colors::kGood     ? kGreen
                         : edge == colors::kHealth ? kRed
@@ -106,6 +116,9 @@ void DrawPlace(ImDrawList* draw, ImVec2 min, ImVec2 max, ImU32 edge,
 }
 
 ImTextureID PrintItem(const Texture2D& preview, bool moves) {
+  if (Modern()) {
+    return static_cast<ImTextureID>(preview.id);
+  }
   return Printed(preview,
                  {.tint = 1.0f, .line = 0.016f, .gap = 0.07f, .margin = 0.045f},
                  moves ? 1 : kKeptPrint);
@@ -119,12 +132,27 @@ void DrawItem(ImDrawList* draw, ImVec2 min, ImVec2 max,
 
 void DrawWanting(ImDrawList* draw, ImVec2 min, ImVec2 max,
                  std::string_view icon) {
+  if (Modern()) {
+    constexpr ImU32 kFaintest = IM_COL32(82, 76, 70, 255);
+    Carved(draw, icon, Middle(min, max), (max.x - min.x) * 0.6f,
+           {.body = kFaintest, .other = kFaintest, .cut = kPeat});
+    return;
+  }
   const ImU32 faint = Mixed(kSheet, kInk, 0.2f);
   Carved(draw, icon, Middle(min, max), (max.x - min.x) * 0.66f,
          {.body = faint, .other = faint, .cut = kSheet});
 }
 
 void DrawCount(ImDrawList* draw, ImVec2 max, uint32_t count) {
+  if (Modern()) {
+    ImFont* bold = GetFonts().bold;
+    const std::string many = absl::StrCat(count);
+    const ImVec2 wide = Extent(bold, Ui(14.0f), many);
+    WriteOver(draw, bold, Ui(14.0f),
+              {max.x - wide.x - Ui(4.0f), max.y - wide.y - Ui(2.0f)}, kChalk,
+              many);
+    return;
+  }
   ImFont* font = GetFonts().bold;
   const float size = Ui(16.0f);
   const std::string text = absl::StrCat(count);
@@ -154,6 +182,9 @@ void DrawGold(ImDrawList* draw, ImVec2 at, float wide, float tall,
 }
 
 void DrawHeadpiece(ImDrawList* draw, ImVec2 min, ImVec2 max) {
+  if (Modern()) {
+    return;
+  }
   const ImVec2 size{max.x - min.x, max.y - min.y};
   Stamped(draw, min, StampKey("headpiece", 940, kInk, size.x, size.y),
           [&](ImVec2 at) {
@@ -188,6 +219,9 @@ float DrawTally(ImDrawList* draw, ImVec2 at, uint32_t done, uint32_t wanted) {
 
 float DrawStory(ImDrawList* draw, ImVec2 at, float width,
                 const std::string& text) {
+  if (Modern()) {
+    return Say(draw, GetFonts().read, Ui(19.0f), at, kChalk, text, width);
+  }
   if (text.empty()) {
     return 0.0f;
   }
@@ -231,6 +265,13 @@ float DrawStory(ImDrawList* draw, ImVec2 at, float width,
 }
 
 void DrawRowKey(ImDrawList* draw, ImVec2 right_middle, const std::string& key) {
+  if (Modern()) {
+    ImFont* bold = GetFonts().bold;
+    const ImVec2 wide = Extent(bold, Ui(17.0f), key);
+    Write(draw, bold, Ui(17.0f),
+          {right_middle.x - wide.x, right_middle.y - wide.y / 2.0f}, kAsh, key);
+    return;
+  }
   ImFont* font = GetFonts().bold;
   const float size = Ui(17.0f);
   const ImVec2 extent = Extent(font, size, key);

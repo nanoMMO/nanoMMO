@@ -70,7 +70,7 @@ void DrawBossBar(const Figure& boss, const MonsterTable& monsters,
   const float width = std::min(Ui(kWidth), place.max.x - place.min.x);
   const float left = (place.min.x + place.max.x - width) / 2.0f;
   const float top = from > 0.0f ? from : place.min.y;
-  if (looks::Woodcut()) {
+  if (looks::Drawn()) {
     looks::DrawTarget(draw, {left, top}, {left + width, top + Ui(kCutHeight)},
                       {.name = boss.name,
                        .level = static_cast<int>(boss.level),

@@ -91,7 +91,7 @@ void DrawDisc(ImDrawList* draw, const Circle& disc, const HotbarSlot& slot,
               bool held) {
   const ImVec2 centre{disc.centre.x, disc.centre.y};
   const float radius = disc.radius;
-  if (looks::Woodcut()) {
+  if (looks::Drawn()) {
     looks::DrawSkillDisc(draw, centre, radius, FaceOf(slot, ""), held);
     return;
   }
@@ -359,13 +359,18 @@ std::vector<HotbarSlot> Hotbar::Slots(const std::vector<Figure>& figures,
 std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
                                       const protocol::World& world,
                                       uint32_t target, uint32_t target_player,
-                                      Vector2 bottom_middle) {
-  const std::vector<HotbarSlot> shown =
-      Slots(figures, world, target, target_player);
+                                      Vector2 bottom_middle, bool arranged) {
+  std::vector<HotbarSlot> shown = Slots(figures, world, target, target_player);
+  if (arranged) {
+    for (HotbarSlot& slot : shown) {
+      slot.no_target = false;
+      slot.cooling = 0;
+    }
+  }
   if (shown.empty()) {
     return std::nullopt;
   }
-  const bool cut = looks::Woodcut();
+  const bool cut = looks::Drawn();
   const float slot_size = Ui(cut ? looks::kSkillSlot : kSlot);
   const float gap = Ui(cut ? looks::kSkillGap : kGap);
   const float padding = Ui(kPadding);
@@ -380,7 +385,7 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
   }
   const std::size_t first = swing_ != 0 ? 1 : 0;
   const bool two_rows =
-      dragging ||
+      arranged || dragging ||
       std::any_of(shown.begin() + static_cast<std::ptrdiff_t>(first + kRow),
                   shown.end(),
                   [](const HotbarSlot& slot) { return slot.skill != nullptr; });
@@ -403,6 +408,9 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const ImVec2 corner = ImGui::GetWindowPos();
   box_ = {{corner.x, corner.y}, {corner.x + size.x, corner.y + size.y}};
+  if (looks::Modern()) {
+    draw->PushClipRectFullScreen();
+  }
 
   if (dragging && from.slot >= 0 &&
       ImGui::IsMouseReleased(ImGuiMouseButton_Left) &&
@@ -554,7 +562,7 @@ std::optional<uint32_t> Hotbar::BuildArcs(const std::vector<Figure>& figures,
   }
   if (pages > 1) {
     const ImVec2 centre{controls.page.centre.x, controls.page.centre.y};
-    if (looks::Woodcut()) {
+    if (looks::Drawn()) {
       looks::DrawPageDisc(draw, centre, controls.page.radius,
                           absl::StrCat(page_ + 1, "/", pages),
                           fingers.Held(kPageButton));

@@ -1,6 +1,7 @@
 #ifndef NANOMMO_CLIENT_UI_PARTY_WINDOW_H_
 #define NANOMMO_CLIENT_UI_PARTY_WINDOW_H_
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <map>
@@ -12,6 +13,7 @@
 #include <raylib.h>
 
 #include "client/figures/animator.h"
+#include "client/ui/game_menu.h"
 #include "client/ui/looks/fight.h"
 #include "common/content/items.h"
 #include "common/protocol/nanommo.pb.h"
@@ -27,10 +29,15 @@ class PartyWindow {
   /// In seconds, as a duel's answer does.
   static constexpr double kAnswering = 1.0;
 
-  /// Without rows, the question alone. Returns the answer, once.
+  /// Without rows, the question alone, over the hoods a phone has of them,
+  /// which a menu hides. Returns the answer, once.
   std::optional<protocol::PartyAction> Build(const protocol::Party& party,
                                              uint32_t you, Vector2 corner,
-                                             bool rows);
+                                             bool rows, bool hoods = true);
+
+  /// As a part of a tab of the game menu.
+  std::optional<protocol::PartyAction> BuildPage(const MenuPage& page,
+                                                 const protocol::Party& party);
 
   bool* mutable_visible() { return &visible_; }
   void Toggle() { visible_ = !visible_; }
@@ -50,6 +57,7 @@ class PartyWindow {
   int members_ = 0;
   std::map<uint32_t, ImU32> cloths_;
   bool hovered_ = false;
+  std::array<char, 17> asked_{};
   std::string asked_by_;
   double answered_ = -kAnswering;
 };

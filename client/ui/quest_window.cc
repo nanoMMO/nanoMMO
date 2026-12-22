@@ -174,7 +174,7 @@ std::optional<protocol::Input> QuestWindow::Build(
       continue;
     }
     ImGui::PushID(static_cast<int>(id));
-    if (looks::Woodcut()) {
+    if (looks::Drawn()) {
       DrawCutQuest(
           content_, quest,
           on == yours.on().end() ? std::nullopt : std::optional(on->second),
@@ -242,7 +242,7 @@ std::optional<protocol::Input> QuestLog::Build(const protocol::Quests& yours) {
   ImGui::SetNextWindowPos({display.x / 2.0f, display.y * 0.45f},
                           ImGuiCond_FirstUseEver, {0.5f, 0.5f});
   ImGui::SetNextWindowSize(
-      Ui(looks::Woodcut() ? ImVec2{800.0f, 580.0f} : ImVec2{680.0f, 420.0f}),
+      Ui(looks::Drawn() ? ImVec2{800.0f, 580.0f} : ImVec2{680.0f, 420.0f}),
       ImGuiCond_Appearing);
   ImGui::SetNextWindowSizeConstraints(Ui(ImVec2{520.0f, 300.0f}),
                                       Ui(ImVec2{1100.0f, 900.0f}));
@@ -303,7 +303,7 @@ std::optional<protocol::Input> QuestLog::Build(const protocol::Quests& yours) {
   const char* from = giver != content_.npcs.kinds.end() ? NameOf(giver->second)
                                                         : Tr("someone");
   const auto kills = on.find(picked_);
-  if (looks::Woodcut()) {
+  if (looks::Drawn()) {
     DrawCutQuest(
         content_, quest,
         kills == on.end() ? std::nullopt : std::optional(kills->second), from);
@@ -407,7 +407,7 @@ bool DrawQuestTracker(const Content& content, const protocol::Quests& yours,
   const float top = at.y + Ui(10.0f);
   float y = top;
   float widest = 0.0f;
-  const bool cut = looks::Woodcut();
+  const bool cut = looks::Drawn();
   uint32_t seed = 330;
   const auto line = [&](ImFont* font, float size, ImU32 color,
                         const std::string& text) {

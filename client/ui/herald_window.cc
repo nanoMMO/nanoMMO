@@ -65,8 +65,8 @@ std::optional<protocol::Input> HeraldWindow::Build(
              ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings);
   const Color color = GetColor(theirs->second.color());
   const ImU32 theirs_in = IM_COL32(color.r, color.g, color.b, 255);
-  ImGui::PushFont(GetFonts().title, looks::Woodcut() ? 28.0f : 22.0f);
-  if (looks::Woodcut()) {
+  ImGui::PushFont(GetFonts().title, looks::Drawn() ? 28.0f : 22.0f);
+  if (looks::Drawn()) {
     const ImVec2 at = ImGui::GetCursorScreenPos();
     looks::Block(ImGui::GetWindowDrawList(), {at.x, at.y + Ui(4.0f)},
                  {at.x + Ui(10.0f), at.y + ImGui::GetTextLineHeight()}, 570,

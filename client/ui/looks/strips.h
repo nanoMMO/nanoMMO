@@ -25,6 +25,8 @@ class Strips {
 
  private:
   void Lay();
+  /// Prints those vertices round where they are in the dark, under them.
+  void Shade(int first, int last);
 
   ImDrawList* draw_;
   Behind behind_;

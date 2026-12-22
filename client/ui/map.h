@@ -12,7 +12,9 @@
 
 #include "client/figures/animator.h"
 #include "client/scenery/standards.h"
+#include "client/ui/game_menu.h"
 #include "client/ui/looks/chart.h"
+#include "client/ui/looks/look.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
 
@@ -79,6 +81,20 @@ class LandMap {
   bool TakeShare() { return std::exchange(share_, false); }
   void set_zoom(int zoom);
 
+  /// What the tab of the game menu shows beside the figures.
+  struct Marked {
+    uint32_t target = 0;
+    std::optional<Vector3> destination;
+    float heading = 0.0f;
+    std::vector<Banner> standards;
+  };
+  void Mark(Marked marked) { marked_ = std::move(marked); }
+
+  /// As a tab of the game menu, over the whole screen. A click walks there, a
+  /// drag moves the map and the wheel brings it closer.
+  void BuildPage(const MenuPage& page, const std::vector<Figure>& figures);
+  std::optional<Place> TakeWalk() { return std::exchange(walk_, std::nullopt); }
+
   /// Returns the place clicked, to walk to.
   std::optional<Place> DrawMap(const std::vector<Figure>& figures,
                                uint32_t target,
@@ -87,6 +103,9 @@ class LandMap {
                                const std::vector<Banner>& standards = {});
 
  private:
+  /// Closer by a factor, round a place on the screen that stays where it is.
+  void Zoom(float by, ImVec2 at, ImVec2 origin, float across);
+  void KeepOnLand();
   void DrawRound(ImDrawList* draw, const MapView& view, float radius,
                  float heading, const std::vector<Figure>& figures,
                  uint32_t target, std::optional<Vector3> destination,
@@ -109,6 +128,10 @@ class LandMap {
   Place middle_{};
   std::optional<Place> pin_;
   bool share_ = false;
+  UiLook sheet_look_ = UiLook::kWoodcut;
+  Marked marked_;
+  std::optional<Place> walk_;
+  bool dragged_ = false;
 };
 
 }  // namespace nanommo

@@ -95,11 +95,13 @@ void SkillsWindow::Open(const std::vector<uint32_t>& fresh) {
 
 void SkillsWindow::Build(Hotbar& hotbar, const protocol::World& world) {
   if (!visible_) {
-    fresh_.clear();
+    if (!looks::Modern()) {
+      fresh_.clear();
+    }
     return;
   }
   ImGui::SetNextWindowSize(
-      Ui(looks::Woodcut() ? ImVec2{520.0f, 600.0f} : ImVec2{440.0f, 480.0f}),
+      Ui(looks::Drawn() ? ImVec2{520.0f, 600.0f} : ImVec2{440.0f, 480.0f}),
       ImGuiCond_Appearing);
   ImGui::SetNextWindowSizeConstraints(Ui(ImVec2{360.0f, 260.0f}),
                                       Ui(ImVec2{800.0f, 900.0f}));
@@ -119,7 +121,7 @@ void SkillsWindow::Build(Hotbar& hotbar, const protocol::World& world) {
     std::memcpy(&from, payload->Data, sizeof(from));
   }
   ImDrawList* draw = ImGui::GetWindowDrawList();
-  const bool cut = looks::Woodcut();
+  const bool cut = looks::Drawn();
   const float row = Ui(cut ? kCutRow : kRow);
   const float slot = Ui(cut ? kCutSlot : kSlot);
   const auto row_of = [&](const skills::Skill* skill) {
