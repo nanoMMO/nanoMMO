@@ -16,9 +16,17 @@ msgstr ""
 msgid "The $0"
 msgstr "$0"
 
+#: client/app/hud.cc
+msgid "Quest complete"
+msgstr "Misiune încheiată"
+
 #: client/app/hud.cc client/figures/combat_text.cc client/ui/craft_window.cc client/ui/party_window.cc client/ui/player_frame.cc
 msgid "Level $0"
 msgstr "Nivelul $0"
+
+#: client/app/hud.cc
+msgid "New skill"
+msgstr "Abilitate nouă"
 
 #: client/app/session.cc
 msgid "Traveller"
@@ -3204,6 +3212,12 @@ msgstr "$0 se ridică din nou peste $1."
 msgctxt "land"
 msgid "Meadows"
 msgstr "Pajiștile"
+
+#. A town's name.
+#: data/world.txtpb
+msgctxt "town"
+msgid "Kindlewick"
+msgstr "Kindlewick"
 
 #. A land's name, which "The $0" makes a title.
 #: data/world.txtpb

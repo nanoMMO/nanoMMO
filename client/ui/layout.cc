@@ -82,6 +82,11 @@ Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
   layout.minimap =
       At({screen.max.x - margin - minimap.x, screen.min.y + margin}, minimap);
 
+  // On a phone the player's frame and the buttons have the corner.
+  layout.announcements = {
+      screen.min.x, touch ? layout.player_frame.max.y + ui(kGap + kChatButton.y)
+                          : screen.min.y};
+
   if (!touch) {
     layout.chat_button =
         At({margin - rim, display.y - margin + rim - ui(kChatButton.y)},

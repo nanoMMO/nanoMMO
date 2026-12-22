@@ -399,7 +399,7 @@ def from_content():
 
 
 def from_lands():
-    """The lands' names, from the world file's lands, as their keys too."""
+    """The lands' and their towns' names, from the world file, as keys too."""
     found = []
     for key, land in read_text_format(LANDS):
         if key != "lands":
@@ -408,6 +408,12 @@ def from_lands():
         entry.references = [LANDS]
         entry.extracted = ["A land's name, which \"The $0\" makes a title."]
         found.append(entry)
+        town = field(field(land, "town", []), "name", "")
+        if town:
+            entry = Entry(town, "town")
+            entry.references = [LANDS]
+            entry.extracted = ["A town's name."]
+            found.append(entry)
     return found
 
 

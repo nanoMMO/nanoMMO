@@ -33,32 +33,13 @@ float Clamped(double from, double takes, double since) {
   return static_cast<float>(std::clamp((since - from) / takes, 0.0, 1.0));
 }
 
-struct Colors {
-  ImU32 top;
-  ImU32 bottom;
-  ImU32 glow;
-  ImU32 rule;
-};
+constexpr ImU32 kTop = IM_COL32(255, 120, 100, 255);
+constexpr ImU32 kRule = IM_COL32(196, 60, 56, 255);
 
 int CountLetters(const std::string& text) {
   return static_cast<int>(std::ranges::count_if(text, [](char byte) {
     return (static_cast<unsigned char>(byte) & 0xC0u) != 0x80u;
   }));
-}
-
-Colors ColorsOf(Proclamation::Tone tone) {
-  switch (tone) {
-    case Proclamation::Tone::kLevel:
-      return {IM_COL32(255, 248, 214, 255), IM_COL32(236, 160, 34, 255),
-              IM_COL32(255, 196, 70, 255), colors::kGold};
-    case Proclamation::Tone::kDeath:
-      return {IM_COL32(255, 120, 100, 255), colors::kCrimson, colors::kWine,
-              IM_COL32(196, 60, 56, 255)};
-    case Proclamation::Tone::kPlace:
-      break;
-  }
-  return {colors::kGoldLight, colors::kGoldDark, IM_COL32(226, 120, 36, 255),
-          colors::kGold};
 }
 
 std::vector<std::pair<std::string, float>> LettersOf(ImFont* font, float size,
@@ -102,11 +83,9 @@ void DrawCurl(ImDrawList* draw, ImVec2 end, float way, float size, ImU32 color,
 
 }  // namespace
 
-void Proclamation::Proclaim(std::string title, std::string under, Tone tone,
-                            double now) {
+void Proclamation::Proclaim(std::string title, std::string under, double now) {
   title_ = std::move(title);
   under_ = std::move(under);
-  tone_ = tone;
   started_ = now;
   held_ = false;
   let_go_ = -1e9;
@@ -164,7 +143,6 @@ void Proclamation::DrawAt(double since, float left, float height_share) const {
   const std::vector<std::pair<std::string, float>> letters =
       LettersOf(font, Ui(kTitleSize), title_, Ui(2.0f));
   const int count = static_cast<int>(letters.size());
-  const Colors colors = ColorsOf(tone_);
   const float size = Ui(kTitleSize);
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   const ImVec2 extent =
@@ -202,10 +180,10 @@ void Proclamation::DrawAt(double since, float left, float height_share) const {
     for (const ImVec2 nudge : {ImVec2{-glow, 0.0f}, ImVec2{glow, 0.0f},
                                ImVec2{0.0f, -glow}, ImVec2{0.0f, glow}}) {
       draw->AddText(font, size, {at.x + nudge.x, at.y + nudge.y},
-                    Faded(colors.glow, 0.22f * shown), letter.c_str());
+                    Faded(colors::kWine, 0.22f * shown), letter.c_str());
     }
-    DrawGradientText(draw, font, size, at, Faded(colors.top, shown),
-                     Faded(colors.bottom, shown), letter.c_str());
+    DrawGradientText(draw, font, size, at, Faded(kTop, shown),
+                     Faded(colors::kCrimson, shown), letter.c_str());
   }
   const float gleam =
       Clamped(kStagger * count + kRise * 0.6, kGleamTakes, since);
@@ -226,22 +204,21 @@ void Proclamation::DrawAt(double since, float left, float height_share) const {
   const float rule_y = top + extent.y + Ui(6.0f);
   const float half = (width / 2.0f + size * 0.5f) * drawn;
   const float centre = screen.x / 2.0f;
-  const ImU32 rule = Faded(colors.rule, 0.9f * left);
+  const ImU32 rule = Faded(kRule, 0.9f * left);
   const float thin = std::max(1.0f, Ui(1.6f));
   if (drawn > 0.0f) {
     draw->AddLine({centre - half, rule_y}, {centre + half, rule_y}, rule, thin);
     draw->AddLine({centre - half * 0.6f, rule_y + Ui(4.0f)},
                   {centre + half * 0.6f, rule_y + Ui(4.0f)},
-                  Faded(colors.rule, 0.45f * left), std::max(1.0f, Ui(1.0f)));
+                  Faded(kRule, 0.45f * left), std::max(1.0f, Ui(1.0f)));
     const float d = Ui(7.0f) * std::min(1.0f, drawn * 3.0f);
     draw->AddQuadFilled({centre, rule_y - d}, {centre + d, rule_y},
                         {centre, rule_y + d}, {centre - d, rule_y},
-                        Faded(colors.top, left));
+                        Faded(kTop, left));
     draw->AddQuad({centre, rule_y - d}, {centre + d, rule_y},
                   {centre, rule_y + d}, {centre - d, rule_y}, rule, thin);
     if (drawn > 0.6f) {
-      const ImU32 curl =
-          Faded(colors.rule, 0.9f * left * (drawn - 0.6f) / 0.4f);
+      const ImU32 curl = Faded(kRule, 0.9f * left * (drawn - 0.6f) / 0.4f);
       DrawCurl(draw, {centre + half, rule_y}, 1.0f, size, curl, thin);
       DrawCurl(draw, {centre - half, rule_y}, -1.0f, size, curl, thin);
     }

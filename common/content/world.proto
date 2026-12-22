@@ -364,6 +364,8 @@ message Town {
   }
   repeated Place campfires = 7;
   repeated Building buildings = 9;
+  // Told to those who come in. A town without one is walked into quietly.
+  string name = 10;
 }
 
 message Trees {

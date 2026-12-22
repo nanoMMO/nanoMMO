@@ -7,11 +7,9 @@
 
 namespace nanommo {
 
-/// A title across the screen, for a land, a level or a death.
+/// A title across the screen, for a death.
 class Proclamation {
  public:
-  enum class Tone { kPlace, kLevel, kDeath };
-
   /// In seconds, for each letter, its rise, the hold and the fade.
   static constexpr double kStagger = 0.055;
   static constexpr double kRise = 0.5;
@@ -21,7 +19,7 @@ class Proclamation {
   static constexpr double kGleamTakes = 1.1;
 
   /// The line under it can be empty. now is by ImGui's clock.
-  void Proclaim(std::string title, std::string under, Tone tone, double now);
+  void Proclaim(std::string title, std::string under, double now);
 
   /// Keeps it on the screen while held, and fades it from when it's let go.
   void Hold(bool held, double now);
@@ -42,7 +40,6 @@ class Proclamation {
 
   std::string title_;
   std::string under_;
-  Tone tone_ = Tone::kPlace;
   double started_ = -1e9;
   bool held_ = false;
   double let_go_ = -1e9;

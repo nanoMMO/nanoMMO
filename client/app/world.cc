@@ -61,6 +61,7 @@ void App::Restart() {
   LetGo();
   nearby_ = 0;
   terrain_.reset();
+  announcements_.Clear();
 }
 
 void App::LetGo() {

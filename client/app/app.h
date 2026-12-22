@@ -31,6 +31,7 @@
 #include "client/render/renderer.h"
 #include "client/scenery/lobby.h"
 #include "client/scenery/standards.h"
+#include "client/ui/announcements.h"
 #include "client/ui/death_screen.h"
 #include "client/ui/gui.h"
 #include "client/ui/hotbar.h"
@@ -38,7 +39,6 @@
 #include "client/ui/login_screen.h"
 #include "client/ui/nerd_window.h"
 #include "client/ui/player_frame.h"
-#include "client/ui/proclamation.h"
 #include "client/ui/settings.h"
 #include "common/content/content.h"
 #include "common/protocol/nanommo.pb.h"
@@ -100,8 +100,8 @@ class App {
 
   // hud.cc
   void DrawHud(Link& connection, const Terrain& terrain);
-  // The land we've come to, or a level we've reached, across the screen.
-  void Proclaim();
+  // Where we've come to and what we've reached, at the top left.
+  void Announce(const protocol::Quests& quests, ImVec2 corner);
   std::optional<Vector3> Pin();
 
   const Args args_;
@@ -132,11 +132,10 @@ class App {
   Loading loading_;
   Tips loading_tips_{LoadingTips()};
   DeathScreen death_screen_;
-  Proclamation proclamation_;
+  Announcements announcements_;
+  Milestones milestones_;
+  TownGate town_gate_;
   bool arrival_due_ = false;
-  // Our character's id, and the level last seen, which a higher one proclaims.
-  uint32_t level_of_ = 0;
-  int level_seen_ = 0;
   Session session_;
 
   // On renderer_'s land, which one for the world takes the place of.

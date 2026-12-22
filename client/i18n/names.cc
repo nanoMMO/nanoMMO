@@ -125,4 +125,8 @@ std::string LandName(std::string_view land) {
   return Tr("land", std::string(land).c_str());
 }
 
+std::string TownName(std::string_view town) {
+  return Tr("town", std::string(town).c_str());
+}
+
 }  // namespace nanommo

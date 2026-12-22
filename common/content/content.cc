@@ -507,6 +507,9 @@ uint64_t ClientHash(const Content& content) {
   }
   for (world::Land& land : *seen.mutable_lands()) {
     land.clear_pastures();
+    if (land.has_town()) {
+      land.mutable_town()->clear_name();
+    }
   }
   Add(hash, seen);
   return hash;

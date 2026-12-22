@@ -134,6 +134,7 @@ lands {
   # No tree grows inside the town, which reaches 33 m out where its wall bulges.
   clearing: 33
   town {
+    name: "Kindlewick"
     radius: 28
     bulge: 0.18
     bank_low: 0.5

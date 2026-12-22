@@ -1,9 +1,11 @@
 // What's drawn over the world and under the windows.
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -19,6 +21,7 @@
 #include "client/i18n/translations.h"
 #include "client/platform/input.h"
 #include "client/platform/touch.h"
+#include "client/ui/announcements.h"
 #include "client/ui/battle_board.h"
 #include "client/ui/boss_bar.h"
 #include "client/ui/compass.h"
@@ -31,26 +34,49 @@
 
 namespace nanommo {
 
-void App::Proclaim() {
+void App::Announce(const protocol::Quests& quests, ImVec2 corner) {
+  using Tone = Announcements::Tone;
   const double now = ImGui::GetTime();
-  if (arrival_due_ && !loading_.covering()) {
-    arrival_due_ = false;
-    proclamation_.Proclaim(
-        absl::Substitute(Tr("The $0"), LandName(Lands()[land_].name)),
-        session_.world_name(), Proclamation::Tone::kPlace, now);
-  }
+  const world::Land& land = content_.world.lands(land_);
+  const std::string land_name =
+      absl::Substitute(Tr("The $0"), LandName(land.name()));
+  const std::string town =
+      land.town().name().empty() ? "" : TownName(land.town().name());
   const auto you = std::ranges::find_if(renderer_.figures(), &Figure::you);
-  // A character we've just become starts at the level they have.
-  if (you != renderer_.figures().end() && you->level > 0) {
-    if (you->id != level_of_) {
-      level_of_ = you->id;
-    } else if (you->level > level_seen_) {
-      proclamation_.Proclaim(absl::Substitute(Tr("Level $0"), you->level),
-                             you->name, Proclamation::Tone::kLevel, now);
-    }
-    level_seen_ = you->level;
+  const bool in_town = !town.empty() && terrain_ &&
+                       you != renderer_.figures().end() &&
+                       terrain_->InTown(you->position.x, you->position.z);
+  if (arrival_due_ && !loading_.covering() &&
+      you != renderer_.figures().end()) {
+    arrival_due_ = false;
+    town_gate_.Arrive(in_town);
+    announcements_.Announce(
+        in_town ? town : land_name,
+        in_town ? absl::Substitute("$0, $1", land_name, session_.world_name())
+                : session_.world_name(),
+        Tone::kPlace);
+  } else if (!arrival_due_ && town_gate_.Entered(in_town, now)) {
+    announcements_.Announce(town, land_name, Tone::kPlace);
   }
-  proclamation_.Draw(now);
+  if (you != renderer_.figures().end() && you->level > 0) {
+    const Milestones::News news =
+        milestones_.Update(you->id, you->level, quests);
+    for (const uint32_t id : news.quests) {
+      if (const auto quest = content_.quests.find(id);
+          quest != content_.quests.end()) {
+        announcements_.Announce(NameOf(quest->second), Tr("Quest complete"),
+                                Tone::kReached);
+      }
+    }
+    if (news.level > 0) {
+      announcements_.Announce(absl::Substitute(Tr("Level $0"), news.level),
+                              you->name, Tone::kReached);
+    }
+  }
+  announcements_.Update(now);
+  constexpr float kDark = 0.4f;
+  const std::array<float, 3>& sky = renderer_.atmosphere().sky;
+  announcements_.Draw(corner, std::ranges::max(sky) < kDark);
 }
 
 void App::DrawHud(Link& connection, const Terrain& terrain) {
@@ -115,7 +141,8 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
                              now_.standards, pin),
                 layout.compass);
   }
-  Proclaim();
+  Announce(connection.quests(),
+           {layout.announcements.x, layout.announcements.y});
   if (layout.touch &&
       player_frame_.Draw(renderer_.figures(), world, layout.player_frame.min)) {
     windows_.character.Toggle();
@@ -135,6 +162,13 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   }
   if (const std::vector<uint32_t> fresh = hotbar_.Know(world); !fresh.empty()) {
     windows_.skills.Open(fresh);
+    for (const uint32_t id : fresh) {
+      if (const auto skill = content_.skills.by_id.find(id);
+          skill != content_.skills.by_id.end()) {
+        announcements_.Announce(NameOf(skill->second), Tr("New skill"),
+                                Announcements::Tone::kReached);
+      }
+    }
   }
   windows_.skills.Build(hotbar_, world);
   if (const std::optional<uint32_t> skill =

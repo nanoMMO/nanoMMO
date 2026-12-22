@@ -70,6 +70,7 @@ look at a land.
 | `old_wood.across`, `old_wood.out` | m | none | terrain | a wood across the middle from the lake, the one place tall trees and giants grow |
 | `old_wood.tall`, `old_wood.giants` | share | none | terrain | its shares of tall trees and giants, in place of the land's |
 | `old_wood.wild` | weights | the land's | terrain, client | the species that grow wild in the wood, in place of the land's |
+| `town.name` | text | none | client | told to a player who walks in, and left untold when empty |
 | `town.radius` | m | none | terrain, server, client | the wall's distance from the middle, which monsters keep inside of (`Terrain::InTown`) |
 | `town.bulge` | share of radius | none | terrain | how far the wall bulges out and dips in |
 | `town.bank_low`, `town.bank_rise` | m | none | terrain | the bank under the wall, low where noise is low, rising by about `bank_rise` where it is high |

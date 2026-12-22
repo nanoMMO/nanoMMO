@@ -33,7 +33,7 @@ void DeathScreen::Update(float seconds, bool dead) {
   const float time = std::min(seconds, kLongestFrame);
   clock_ += seconds;
   if (dead && !was_dead_) {
-    words_.Proclaim(Tr("Carpe diem"), "", Proclamation::Tone::kDeath, clock_);
+    words_.Proclaim(Tr("Carpe diem"), "", clock_);
   }
   words_.Hold(dead, clock_);
   tips_.Follow(dead, TouchScreen());

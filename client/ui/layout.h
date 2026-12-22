@@ -28,6 +28,8 @@ struct Layout {
   Box minimap;
   float minimap_radius = 0.0f;
   Vector2 quests{};
+  /// The corner that announcements come from.
+  Vector2 announcements{};
   Vector2 hotbar{};
   TouchControls controls;
 };

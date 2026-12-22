@@ -565,15 +565,27 @@ Alegreya Sans. Letters Cinzel lacks, such as ș, ț and ă, come from Alegreya S
   typed in, brings it back at once, and a window that opens starts whole.
   `FadeWhenLeftAlone` thins the alpha of each vertex the window and the windows inside it drew,
   which covers our own drawing as well as ImGui's, and the login screens stay whole.
+- Announcements (`client/ui/announcements.cc`) are written in pencil on a mist at the top left, which
+  leaves the middle of the screen to the fight. They tell a land or a town on arriving, a town on
+  walking in after at least 20 s outside (`TownGate::kAway`), a level, a finished quest and a new
+  skill. One comes in over 0.9 s (`kComes`), stays for 3.2 s (`kHold`), or 1.3 s with another
+  waiting (`kHoldBusy`), and blows away over 1.4 s (`kGoes`), after which the next one comes.
+  - `client/shaders/pencil.frag` draws both the mist and the words. The mist is noise that drifts and
+    that is bent by more noise, thickest behind the words, with slanted strokes where it thins out.
+    The strokes keep to the screen and are drawn anew seven times a second, as a pencil film is.
+  - A letter is its outline, found where the font's texture falls off beside it, filled with two
+    layers of strokes and thinned by a noise that stands for the tooth of the paper. A line runs
+    across from the left at 620 points a second (`kHand`), behind which first the outlines and then
+    the strokes appear.
+  - ImGui draws the words as usual between two callbacks of its draw list, which turn the shader on
+    and off. By day it is graphite on a pale mist, and chalk on a dark one while the horizon is dark,
+    picked as an announcement comes.
 - A proclamation (`client/ui/proclamation.cc`) is a title across the screen in Cinzel Decorative
-  Black, which shows the land on arriving (with the world's name under it), "Level 5" on reaching a
-  level (with the character's name), and "Carpe diem" on dying, held while the player is dead. Its
-  letters rise in 0.055 s apart (`kStagger`) over 0.5 s each (`kRise`) above a dark band, while a
-  rule with a diamond in the middle and a curl at each end draws itself out under them. Once the
-  letters are in, a gleam whitens them in a slanted band that crosses left to right in 1.1 s, and
-  the whole holds for 2.6 s (`kHold`), then drifts up and fades over 0.9 s (`kFade`). The land is
-  proclaimed once the loading screen starts to lift, and the level when the one sent with our name
-  goes up.
+  Black, "Carpe diem" on dying, held while the player is dead. Its letters rise in 0.055 s apart
+  (`kStagger`) over 0.5 s each (`kRise`) above a dark band, while a rule with a diamond in the middle
+  and a curl at each end draws itself out under them. Once the letters are in, a gleam whitens them
+  in a slanted band that crosses left to right in 1.1 s. It fades over 0.9 s (`kFade`) once the
+  player is back.
 - A tooltip goes 16 points right of the mouse and 10 below, times the interface scale, at 1.5
   times the least (`MouseCursorScale`), which keeps it clear of the pointer. ImGui's
   `ScaleAllSizes` rounds that multiple down, which under a scale of one put tooltips under the
