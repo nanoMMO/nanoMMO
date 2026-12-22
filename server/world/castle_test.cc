@@ -4,11 +4,17 @@
 #include <cstdint>
 #include <memory>
 #include <random>
+#include <set>
 #include <utility>
+#include <vector>
 
 #include "absl/status/status.h"
 #include "gtest/gtest.h"
 
+#include "common/content/content.h"
+#include "common/content/monsters.h"
+#include "common/content/npcs.h"
+#include "common/content/skills.h"
 #include "common/content/world.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/paths.h"
@@ -17,6 +23,7 @@
 #include "server/testing/test_content.h"
 #include "server/world/history.h"
 #include "server/world/monsters.h"
+#include "server/world/npcs.h"
 #include "server/world/walking.h"
 #include "server/world/world.h"
 
@@ -185,6 +192,49 @@ TEST(CastleWorld, StopsABlowAtAFloor) {
   EXPECT_TRUE(wounded(Over(beside), Over(under)));
 }
 
+TEST(CastleWorld, StopsSkillsAtAFloorBothWays) {
+  const Position under = Under(1);
+  monsters::Kind kind = testing::Skeleton();
+  monsters::Skill& slam = *kind.add_skills();
+  slam.set_id(1);
+  slam.set_shape(monsters::CIRCLE);
+  slam.set_size(3.0f);
+  slam.set_telegraph_ms(500);
+  slam.set_damage(30);
+  slam.set_cooldown_ms(100'000);
+  slam.set_range(1.5f);
+  World land(
+      1, Candlemere(),
+      testing::With(
+          testing::Sword(), *ParseSkills(R"pb(
+            skills {
+              id: 1
+              name: "Ring"
+              level: 1
+              effect { cast_ms: 200 hit_ms: 100 reach: 5 damage: 20 all: true }
+            }
+          )pb")),
+      CandlemerePaths());
+  const Position over = Over(under);
+  land.Join(
+      1, {.x = under.x, .z = under.z, .storey = under.storey, .skills = {1}});
+  land.Join(2, {.x = over.x, .z = over.z, .storey = over.storey});
+  Position beside = under;
+  beside.x += 1.0f;
+  const uint32_t near =
+      land.Spawn(MonsterOf(kind, beside.x, beside.z, beside.storey));
+  const uint32_t above = land.Spawn(
+      MonsterOf(testing::Skeleton(), beside.x, beside.z, beside.storey + 1));
+  land.UseSkill(1, 1);
+  for (int tick = 0; tick < 12; ++tick) {
+    land.Step(kTick);
+  }
+  EXPECT_EQ(land.monsters().at(near).health, 50 - 20);
+  EXPECT_EQ(land.monsters().at(above).health, 50);
+  EXPECT_LE(land.players().at(1).health, 100 - 30);
+  EXPECT_GT(land.players().at(2).health, 100 - 30);
+}
+
 TEST(CastleWorld, HidesPlayersOnOneFloorFromMonstersOnAnother) {
   const Position under = Under(1);
   Monster monster =
@@ -233,6 +283,39 @@ TEST(CastleWorld, TalksToAnNpcOnTheirFloorAlone) {
   land.Join(2, {.x = under.x, .z = under.z, .storey = under.storey + 1});
   EXPECT_NE(land.Buy(1, npc, 1).code(), absl::StatusCode::kOutOfRange);
   EXPECT_EQ(land.Buy(2, npc, 1).code(), absl::StatusCode::kOutOfRange);
+}
+
+TEST(CastleWorld, HasItsPeopleAndMonstersWhereAPlayerCanWalkToThem) {
+  const Content content = *ReadContent(NANOMMO_CONTENT);
+  const int land = LandNamed("Candlemere");
+  World castle(1, Candlemere(), std::make_shared<const Content>(content),
+               CandlemerePaths());
+  SpawnNpcs(castle, land, content.npcs);
+  SpawnMonsters(castle, land, content.monsters);
+  std::set<int> storeys;
+  const auto reached = [&](const auto& unit) {
+    const Position at = At(unit);
+    storeys.insert(at.storey);
+    EXPECT_TRUE(Candlemere().Walkable(at)) << at.x << ", " << at.z;
+    const std::vector<Position> way =
+        CandlemerePaths()->Route(Candlemere(), {.x = 0.0f, .z = 10.0f}, at);
+    ASSERT_FALSE(way.empty());
+    EXPECT_EQ(way.back(), at) << at.x << ", " << at.z << " on " << at.storey;
+  };
+  EXPECT_EQ(castle.npcs().size(),
+            std::ranges::count(content.npcs.spawns, land,
+                               [](const npcs::Spawn& spawn) {
+                                 return LandNamed(spawn.land());
+                               }));
+  EXPECT_GE(castle.npcs().size(), 4u);
+  EXPECT_GE(castle.monsters().size(), 10u);
+  for (const auto& [id, npc] : castle.npcs()) {
+    reached(npc);
+  }
+  for (const auto& [id, monster] : castle.monsters()) {
+    reached(monster);
+  }
+  EXPECT_GE(storeys.size(), 5u);
 }
 
 TEST(CastleWorld, SendsAPlayerWithoutAFloorToTheOneUnderThem) {

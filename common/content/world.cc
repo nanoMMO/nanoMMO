@@ -735,7 +735,8 @@ void UseWorld(const world::World& world) {
                      .seed = entry.seed(),
                      .dungeon = entry.dungeon(),
                      .battle = entry.battle(),
-                     .minimap = !entry.has_minimap() || entry.minimap()});
+                     .minimap = !entry.has_minimap() || entry.minimap(),
+                     .proper = entry.proper()});
     for (const world::Gate& gate : entry.gates()) {
       gates.push_back({.land = land,
                        .place = {.x = gate.x(), .z = gate.z()},

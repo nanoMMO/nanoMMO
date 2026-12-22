@@ -6,6 +6,7 @@
 #include <string_view>
 
 #include "common/content/content.h"
+#include "common/terrain/lands.h"
 
 namespace nanommo {
 
@@ -42,6 +43,9 @@ std::string NameOf(const items::Item& item, uint32_t count);
 /// By its English name. A land this client doesn't know stays as it is.
 std::string LandName(std::string_view land);
 std::string TownName(std::string_view town);
+
+/// As over a map, such as "The Meadows".
+std::string LandTitle(const Land& land);
 
 }  // namespace nanommo
 

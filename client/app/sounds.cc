@@ -78,8 +78,10 @@ void Sounds::Hear(Renderer& renderer, const Terrain& terrain, int land,
   }
   for (const uint64_t who : footsteps_.Update(gaits)) {
     const Vector3& at = walking.at(who)->position;
-    soundboard_->Step(GroundAt(terrain, land, at.x, at.z),
-                      nanommo::Hear(at, here, right));
+    soundboard_->Step(
+        GroundAt(terrain, land,
+                 {.x = at.x, .z = at.z, .storey = walking.at(who)->storey}),
+        nanommo::Hear(at, here, right));
   }
   for (const Figure& figure : casts_.Update(renderer.figures())) {
     soundboard_->Skill(figure.to_skill,

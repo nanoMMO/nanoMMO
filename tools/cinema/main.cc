@@ -280,7 +280,10 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
     std::vector<nanommo::Figure> figures =
         animator.Update(stage.At(game), moved);
     for (nanommo::Figure& figure : figures) {
-      figure.position.y = terrain.Height(figure.position.x, figure.position.z);
+      figure.position.y =
+          terrain.Height(nanommo::Position{.x = figure.position.x,
+                                           .z = figure.position.z,
+                                           .storey = figure.storey});
     }
     renderer.set_figures(std::move(figures));
     const Camera3D camera =
@@ -307,7 +310,8 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
       const Vector3 at = where.at(who);
       sounds.push_back(
           {.samples = nanommo::Step(
-               nanommo::GroundAt(terrain, land, at.x, at.z), seed++),
+               nanommo::GroundAt(terrain, land, {.x = at.x, .z = at.z}),
+               seed++),
            .at = now,
            .speed = speed,
            .level = 0.5f,

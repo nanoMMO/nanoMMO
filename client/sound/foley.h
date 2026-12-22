@@ -29,8 +29,8 @@ struct LandSound {
 /// By the land's place in Lands().
 LandSound SoundOf(int land);
 
-/// The water we wade in, or the land's surface.
-Ground GroundAt(const Terrain& terrain, int land, float x, float z);
+/// The water we wade in, the land's surface, or a castle's stone.
+Ground GroundAt(const Terrain& terrain, int land, Position at);
 
 /// Each seed makes a slightly different one.
 Samples Step(Ground ground, uint32_t seed);

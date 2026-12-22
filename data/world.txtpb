@@ -1221,6 +1221,7 @@ lands {
 # --8<-- [start:candlemere]
 lands {
   name: "Candlemere"
+  proper: true
   seed: 4000
   biome: "highlands"
   gates { to: "Meadows" x: 0 z: 10 }

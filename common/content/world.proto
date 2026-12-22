@@ -713,6 +713,8 @@ message Land {
   repeated Landmark landmarks = 41;
   // On a crag of its own, with floors over each other.
   castle.Castle castle = 30;
+  // Called by its name alone, as a town is, where the Meadows have a "the".
+  bool proper = 31;
 }
 
 // The numbers match the ones in the server's messages.

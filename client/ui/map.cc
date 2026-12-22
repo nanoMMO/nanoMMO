@@ -666,9 +666,7 @@ std::optional<Place> LandMap::DrawMap(const std::vector<Figure>& figures,
   const float footer = Ui(30.0f);
   ImGui::SetNextWindowSize({size + 2.0f * edge, size + Ui(40.0f) + footer},
                            ImGuiCond_FirstUseEver);
-  // Translators: $0 is the land's name, which this makes a title.
-  const std::string title = absl::StrCat(
-      absl::Substitute(Tr("The $0"), LandName(Lands()[land_].name)), "###Map");
+  const std::string title = absl::StrCat(LandTitle(Lands()[land_]), "###Map");
   BeginPanel(title.c_str(), open,
              ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoScrollWithMouse |
                  ImGuiWindowFlags_NoSavedSettings);

@@ -145,6 +145,37 @@ kinds {
   }
 }
 
+# --8<-- [start:candlemere]
+kinds {
+  id: 11
+  name: "Librarian"
+  lines {
+    text: "Read what you like in here, and there's more on the gallery, up the stair in the star tower. Please keep your voice down, since the armor in the corridors wakes easily."
+  }
+  look {
+    color: 0x3A4A6BFF
+    skin: 0xE8BE98FF
+    hair_color: 0xC9C6C0FF
+    hair: 1
+    wearing: [8, 9, 10]
+  }
+}
+kinds {
+  id: 12
+  name: "Steward"
+  lines {
+    text: "Sit anywhere but the high table. The library is up the stair by the west door, and the cellar is where the scholars go who never finish their books."
+  }
+  look {
+    color: 0x7A2230FF
+    skin: 0x8A5A3CFF
+    hair_color: 0x231C19FF
+    hair: 4
+    wearing: [8, 9, 11]
+  }
+}
+# --8<-- [end:candlemere]
+
 # --8<-- [start:meadows]
 spawns { kind: 1 land: "Meadows" x: -3.2 z: -5.6 yaw: 0 }
 # At the bookshop.
@@ -173,3 +204,8 @@ spawns { kind: 5 land: "Ashlands" x: -3.2 z: -5.6 yaw: 0 }
 spawns { kind: 2 land: "Ashlands" x: -6 z: -4 yaw: 1.57 }
 spawns { kind: 3 land: "Ashlands" x: 6 z: -4.5 yaw: -1.57 }
 spawns { kind: 6 land: "Ashlands" x: -2.5 z: -3 yaw: 0.69 }
+# Outside the castle's gate, in its hall and in its library.
+spawns { kind: 10 land: "Candlemere" x: -3.9 z: -87.4 yaw: 0 }
+spawns { kind: 10 land: "Candlemere" x: 3.9 z: -87.4 yaw: 0 }
+spawns { kind: 12 land: "Candlemere" x: -26.5 z: -170 yaw: 1.57 }
+spawns { kind: 11 land: "Candlemere" x: -46.6 z: -134.6 storey: 1 yaw: 0 }

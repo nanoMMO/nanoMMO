@@ -129,4 +129,10 @@ std::string TownName(std::string_view town) {
   return Tr("town", std::string(town).c_str());
 }
 
+std::string LandTitle(const Land& land) {
+  const std::string name = LandName(land.name);
+  // Translators: $0 is the land's name, which this makes a title.
+  return land.proper ? name : absl::Substitute(Tr("The $0"), name);
+}
+
 }  // namespace nanommo

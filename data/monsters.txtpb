@@ -873,6 +873,74 @@ kinds {
 }
 # --8<-- [end:plague-rat]
 
+# --8<-- [start:candlemere]
+# Plate that stands in the castle's corridors, over the skeletons' bones.
+kinds {
+  id: 26
+  name: "Living Armor"
+  level: 5
+  max_health: 210
+  experience: 230
+  fight {
+    damage: 15
+    swing_ms: 1500
+    hit_ms: 800
+    reach: 1.8
+    sight: 5
+    leash: 9
+    wander: 3
+  }
+  look {
+    body: "skeleton"
+    height: 2.1
+    tint: 0x77828FFF
+    holds: 29
+    swing: 5
+  }
+  loot { item: 15 chance: 0.25 }
+  loot { item: 3 chance: 0.5 min: 1 max: 3 }
+  loot { item: 7 chance: 0.15 }
+  gold { min: 8 max: 20 }
+  skills {
+    id: 1
+    name: "Halberd Sweep"
+    shape: CONE
+    size: 4.5
+    arc: 110
+    telegraph_ms: 1500
+    damage: 40
+    cooldown_ms: 9000
+    range: 3
+    color: 0xFFC46AFF
+  }
+}
+kinds {
+  id: 27
+  name: "Sleepless Scholar"
+  level: 4
+  max_health: 130
+  experience: 150
+  fight {
+    damage: 12
+    swing_ms: 1000
+    hit_ms: 650
+    reach: 1.2
+    sight: 4
+    leash: 7
+    wander: 3
+  }
+  look {
+    body: "skeleton"
+    height: 1.75
+    tint: 0xA6D8F0FF
+    swing: 5
+  }
+  loot { item: 3 chance: 0.6 min: 1 max: 3 }
+  loot { item: 15 chance: 0.15 }
+  gold { min: 4 max: 12 }
+}
+# --8<-- [end:candlemere]
+
 # --8<-- [start:homes]
 spawns { kind: 2 land: "Ashlands" x: -3.5 z: -3 }
 spawns { kind: 2 land: "Ashlands" x: 3.5 z: -2.5 }
@@ -881,6 +949,22 @@ spawns { kind: 2 land: "Ashlands" x: 3 z: 3.5 }
 spawns { kind: 4 land: "Meadows" x: 8 z: -44 }
 # On open ground, clear of the town, the lake and the Bone Colossus.
 spawns { kind: 9 land: "Meadows" x: -26 z: 86 }
+# In the armory of the castle's east range, and in the corridors over it.
+spawns { kind: 26 land: "Candlemere" x: 32.6 z: -160 }
+spawns { kind: 26 land: "Candlemere" x: 24.2 z: -150 storey: 1 }
+spawns { kind: 26 land: "Candlemere" x: 24.2 z: -118 storey: 1 }
+spawns { kind: 26 land: "Candlemere" x: 24.2 z: -140 storey: 2 }
+spawns { kind: 26 land: "Candlemere" x: 24.2 z: -108 storey: 2 }
+spawns { kind: 26 land: "Candlemere" x: 24.2 z: -150 storey: 3 }
+spawns { kind: 26 land: "Candlemere" x: 24.2 z: -118 storey: 3 }
+spawns { kind: 26 land: "Candlemere" x: -46.2 z: -138 storey: 3 }
+# In the cellar, in the study over the reading room and at a tower's top.
+spawns { kind: 27 land: "Candlemere" x: -54 z: -148 storey: -1 }
+spawns { kind: 27 land: "Candlemere" x: -54 z: -135 storey: -1 }
+spawns { kind: 27 land: "Candlemere" x: -54 z: -112 storey: -1 }
+spawns { kind: 27 land: "Candlemere" x: -48 z: -128 storey: -1 }
+spawns { kind: 27 land: "Candlemere" x: -57.5 z: -113 storey: 2 }
+spawns { kind: 27 land: "Candlemere" x: 28.4 z: -171 storey: 8 }
 
 camps { kind: 1 land: "Meadows" count: 40 }
 camps { kind: 2 land: "Ashlands" count: 40 }

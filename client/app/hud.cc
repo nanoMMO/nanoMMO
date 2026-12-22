@@ -38,8 +38,7 @@ void App::Announce(const protocol::Quests& quests, ImVec2 corner) {
   using Tone = Announcements::Tone;
   const double now = ImGui::GetTime();
   const world::Land& land = content_.world.lands(land_);
-  const std::string land_name =
-      absl::Substitute(Tr("The $0"), LandName(land.name()));
+  const std::string land_name = LandTitle(Lands()[land_]);
   const std::string town =
       land.town().name().empty() ? "" : TownName(land.town().name());
   const auto you = std::ranges::find_if(renderer_.figures(), &Figure::you);

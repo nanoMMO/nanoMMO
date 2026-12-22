@@ -19,6 +19,8 @@ struct Land {
   /// Campus Martius, on a server of its own.
   bool battle = false;
   bool minimap = true;
+  /// Goes without a "the" before its name.
+  bool proper = false;
 };
 
 struct Gate {

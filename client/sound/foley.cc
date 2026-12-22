@@ -9,6 +9,7 @@
 
 #include "client/scenery/ground.h"
 #include "common/content/world.h"
+#include "common/terrain/storeys.h"
 
 namespace nanommo {
 
@@ -120,7 +121,13 @@ LandSound SoundOf(int land) {
   return sound;
 }
 
-Ground GroundAt(const Terrain& terrain, int land, float x, float z) {
+Ground GroundAt(const Terrain& terrain, int land, Position at) {
+  const float x = at.x.metres();
+  const float z = at.z.metres();
+  if (at.storey != 0 || (terrain.storeys() != nullptr &&
+                         terrain.storeys()->Top(x, z).has_value())) {
+    return Ground::kStone;
+  }
   const float height = terrain.Height(x, z);
   if (height < Terrain::kSeaLevel) {
     return Ground::kWater;
