@@ -2123,6 +2123,9 @@ rigs {
 bodies {
   name: "scorpion"
   rig: "scorpion"
+  # It keeps the tail it stings with.
+  pieces { bone: "LeftClaw" health: 65 }
+  pieces { bone: "RightClaw" health: 30 }
   parts { shape: SHAPE_BALL bone: "Spine2" from_offset { y: 0.005 } size { x: 0.1 y: 0.055 z: 0.11 } color: 0x2B1E1AFF }
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: 0.005 } size { x: 0.105 y: 0.05 z: 0.085 } color: 0x2B1E1AFF }
   parts { shape: SHAPE_BALL bone: "Hips" from_offset { y: 0.005 z: -0.01 } size { x: 0.095 y: 0.048 z: 0.1 } color: 0x2B1E1AFF }
@@ -2519,6 +2522,10 @@ rigs {
 bodies {
   name: "hound"
   rig: "hound"
+  # It keeps the jaw it bites with.
+  pieces { bone: "Tail2" health: 65 }
+  pieces { bone: "Tail1" health: 30 }
+  falls_apart: true
   parts { shape: SHAPE_BALL bone: "Hips" from_offset { y: -0.01 } size { x: 0.075 y: 0.05 z: 0.07 } color: 0xDCD3B8FF }
   parts { shape: SHAPE_LIMB bone: "Hips" to: "Spine" start_radius: 0.028 end_radius: 0.026 color: 0xDCD3B8FF }
   parts { shape: SHAPE_LIMB bone: "Spine" to: "Spine2" start_radius: 0.026 end_radius: 0.028 color: 0xDCD3B8FF }
