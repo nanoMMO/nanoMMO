@@ -28,7 +28,7 @@ add_library(nanommo_client_core
   net/interpolation.cc
   ui/character_screen.cc
   ui/chat_window.cc ui/events_window.cc ui/talk_window.cc ui/trainer_window.cc ui/merchant_window.cc ui/design_window.cc ui/quest_window.cc ui/herald_window.cc render/picking.cc
-  figures/animator.cc figures/characters.cc figures/rig.cc figures/moves.cc figures/fx.cc figures/growth.cc figures/pieces.cc figures/strokes.cc figures/vertex_stream.cc figures/reactions.cc figures/telegraphs.cc figures/figures.cc figures/solids.cc figures/skin.cc figures/hair.cc figures/cloaks.cc render/spread.cc render/triangles.cc scenery/ground.cc scenery/trees.cc scenery/rocks.cc figures/swords.cc figures/weapons.cc scenery/chunks.cc
+  figures/animator.cc figures/characters.cc figures/rig.cc figures/moves.cc figures/fx.cc figures/arts.cc figures/showpieces.cc figures/growth.cc figures/pieces.cc figures/strokes.cc figures/vertex_stream.cc figures/reactions.cc figures/telegraphs.cc figures/figures.cc figures/solids.cc figures/skin.cc figures/hair.cc figures/cloaks.cc render/spread.cc render/triangles.cc scenery/ground.cc scenery/trees.cc scenery/rocks.cc figures/swords.cc figures/weapons.cc scenery/chunks.cc
   scenery/sea.cc scenery/wake.cc scenery/falls.cc scenery/fish.cc scenery/lilies.cc scenery/meadow.cc scenery/tread.cc scenery/grass.cc scenery/sky.cc render/shadows.cc render/reflections.cc
   scenery/gate.cc scenery/standards.cc scenery/towers.cc figures/spiders.cc scenery/campfires.cc scenery/palisade.cc scenery/stone_wall.cc
   scenery/buildings.cc scenery/shapes.cc scenery/firs.cc

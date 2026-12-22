@@ -327,7 +327,7 @@ Renderer::Renderer(const Content& content)
       characters_(std::make_unique<Characters>(content.rig, character_shader_,
                                                content.figures)),
       cloaks_(std::make_unique<Cloaks>(content.items, cube_shader_)),
-      fx_(std::make_unique<Fx>(content.skills, cube_shader_, content.items)),
+      fx_(std::make_unique<Fx>(content.skills, content.items)),
       sky_dome_(std::make_unique<Sky>()),
       weather_(std::make_unique<Weather>()),
       shadow_map_(std::make_unique<ShadowMap>()),
@@ -353,7 +353,7 @@ void Renderer::Reload(const Content& content) {
   characters_ = std::make_unique<Characters>(content.rig, character_shader_,
                                              content.figures);
   cloaks_ = std::make_unique<Cloaks>(content.items, cube_shader_);
-  fx_ = std::make_unique<Fx>(content.skills, cube_shader_, content.items);
+  fx_ = std::make_unique<Fx>(content.skills, content.items);
   monsters_.clear();
   pet_looks_.clear();
   mount_looks_.clear();
@@ -708,6 +708,14 @@ void Renderer::Animate(float seconds) {
   reactions_.Update(seconds);
   reactions_.Apply(figures_);
   fx_->Hold(figures_);
+  for (const auto& [at, reach] : fx_->TakeShocks()) {
+    // Over water it rings, and over land it throws up what lies there.
+    if (terrain_ && terrain_->Height(at.x, at.z) < Terrain::kSeaLevel + 0.3f) {
+      wake_.Splash(at.x, at.z, std::min(0.2f * reach, 1.0f), clock_);
+    } else {
+      weather_->Scatter(at, 0.4f * reach, 0.5f);
+    }
+  }
   spiders_.Update(figures_, seconds, terrain_ ? &*terrain_ : nullptr);
   std::map<uint64_t, Pet> pets;
   for (const Figure& figure : figures_) {
@@ -886,6 +894,9 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
     movers_->Draw();
     ++work_.shadow_draws;
   }
+  if (parts_.effects) {
+    fx_->DrawSolid();
+  }
   if (parts_.figures) {
     // Posed as they're about to be drawn, for the shadow to match.
     for (const Figure& figure : figures_) {
@@ -974,7 +985,7 @@ bool Renderer::DrawReflections(const Camera3D& camera,
     DrawPets([&](Vector3 at) { return close(at, kFigureReach); });
   }
   if (parts_.effects) {
-    fx_->DrawSolid(*terrain_);
+    fx_->DrawSolid();
   }
   if (parts_.props && movers_ && movers_->triangles() > 0) {
     movers_->Draw();
@@ -1057,6 +1068,7 @@ std::vector<Foot> Renderer::Feet() const {
                     .weight = 1.0f,
                     .inner = Duels::kFlagReach - 0.5f});
   }
+  fx_->Press(feet);
   return feet;
 }
 
@@ -1079,6 +1091,17 @@ void Renderer::Draw() const {
   const Tally before = DrawnSoFar();
   const Atmosphere atmosphere = Lifted(atmosphere_, clear_);
   const float strength = ShadowStrength(atmosphere);
+  if (terrain_) {
+    fx_->Gather({.terrain = *terrain_,
+                 .characters = *characters_,
+                 .atmosphere = atmosphere,
+                 .look = LookOf(land_),
+                 .wind = {shown_.wind_x(), shown_.wind_z()}},
+                camera_);
+    SetAtmosphere(fx_->shader(), atmosphere);
+    SetShaderValue(fx_->shader(), GetShaderLocation(fx_->shader(), "eye"),
+                   &camera_.position, SHADER_UNIFORM_VEC3);
+  }
   if (strength > 0.0f) {
     DrawShadowMap(atmosphere);
   }
@@ -1154,7 +1177,7 @@ void Renderer::Draw() const {
                           .reach = 12.0f});
       }
     }
-    fx_->Lights(*terrain_, lights);
+    fx_->Lights(camera_, *terrain_, lights);
   }
   for (const Shader& shader : {cube_shader_, character_shader_}) {
     SetLights(shader, lights, camera_.position);
@@ -1241,7 +1264,7 @@ void Renderer::Draw() const {
     DrawPets();
   }
   if (terrain_ && parts_.effects) {
-    fx_->DrawSolid(*terrain_);
+    fx_->DrawSolid();
   }
   if (parts_.water && fish_ && fish_->triangles() > 0) {
     fish_->Draw();
@@ -1313,7 +1336,9 @@ void Renderer::Draw() const {
     fx_->DrawGhosts(*characters_);
   }
   if (terrain_ && parts_.effects) {
-    fx_->DrawLight(camera, *terrain_, atmosphere, *characters_);
+    fx_->DrawLight(atmosphere);
+    fx_->DrawBends(heat_);
+    work_.triangles += fx_->triangles();
   }
   EndMode3D();
   work_.world = DrawnSoFar() - before - work_.shadows - work_.mirror;

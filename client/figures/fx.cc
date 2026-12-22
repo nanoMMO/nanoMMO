@@ -8,134 +8,32 @@
 #include <utility>
 #include <vector>
 
+#include <google/protobuf/repeated_ptr_field.h>
 #include <raymath.h>
 #include <rlgl.h>
 
-#include "client/render/glsl.h"
+#include "client/figures/arts.h"
 #include "client/render/picking.h"
-#include "client/render/triangles.h"
-#include "common/content/glyphs.h"
+#include "client/render/scene.h"
 
 namespace nanommo {
 
 namespace {
 
-// In seconds.
-constexpr float kTrail = 0.16f;
-constexpr float kGravity = 9.8f;
 constexpr Vector3 kUp{0.0f, 1.0f, 0.0f};
-// In meters above the feet.
-constexpr float kMiddle = 0.9f;
 
-// In [0, 1), and the same for the same four.
-float Random(uint32_t seed, uint32_t fx, uint32_t i, uint32_t what) {
-  uint32_t h = seed * 0x9E3779B1u ^ (fx + 1) * 0x85EBCA77u ^
-               (i + 1) * 0xC2B2AE3Du ^ (what + 1) * 0x27D4EB2Fu;
-  h ^= h >> 15;
-  h *= 0x2C1B3C6Du;
-  h ^= h >> 12;
-  h *= 0x297A2D39u;
-  h ^= h >> 15;
-  return static_cast<float>(h >> 8) / 16777216.0f;
-}
+float Seconds(uint32_t ms) { return static_cast<float>(ms) / 1000.0f; }
 
-float EaseOut(float t) { return 1.0f - (1.0f - t) * (1.0f - t) * (1.0f - t); }
-
-float Overshoot(float t) {
-  constexpr float kBack = 1.7f;
-  const float s = t - 1.0f;
-  return 1.0f + s * s * ((kBack + 1.0f) * s + kBack);
-}
-
-Color Hot(Color color, float heat) {
-  return ColorLerp(color, WHITE, std::clamp(heat, 0.0f, 1.0f));
-}
-
-void Vertex(Vector3 at, Color color, float alpha) {
-  rlColor4ub(color.r, color.g, color.b,
-             static_cast<unsigned char>(std::clamp(alpha, 0.0f, 1.0f) *
-                                        static_cast<float>(color.a)));
-  rlVertex3f(at.x, at.y, at.z);
-}
-
-void Quad(Vector3 a, Color a_color, float a_alpha, Vector3 b, Color b_color,
-          float b_alpha, Vector3 c, Color c_color, float c_alpha, Vector3 d,
-          Color d_color, float d_alpha) {
-  Vertex(a, a_color, a_alpha);
-  Vertex(b, b_color, b_alpha);
-  Vertex(d, d_color, d_alpha);
-  Vertex(a, a_color, a_alpha);
-  Vertex(d, d_color, d_alpha);
-  Vertex(c, c_color, c_alpha);
-}
-
-void Streak(Vector3 a, Vector3 b, float width, Color color, float alpha,
-            Vector3 eye) {
-  const Vector3 side =
-      Vector3Scale(Vector3Normalize(Vector3CrossProduct(
-                       Vector3Subtract(b, a), Vector3Subtract(eye, a))),
-                   width / 2.0f);
-  Quad(Vector3Subtract(a, side), color, 0.0f, Vector3Subtract(b, side), color,
-       0.0f, a, color, alpha, b, color, alpha);
-  Quad(a, color, alpha, b, color, alpha, Vector3Add(a, side), color, 0.0f,
-       Vector3Add(b, side), color, 0.0f);
-}
-
-void Blob(Vector3 at, float radius, Color color, float alpha,
-          const Camera3D& camera) {
-  constexpr int kSides = 20;
-  constexpr float kCore = 0.35f;
-  const Vector3 forward =
-      Vector3Normalize(Vector3Subtract(camera.target, camera.position));
-  const Vector3 right = Vector3Normalize(Vector3CrossProduct(forward, kUp));
-  const Vector3 up = Vector3CrossProduct(right, forward);
-  auto edge = [&](int j, float out) {
-    const float turn = 2.0f * PI * static_cast<float>(j) / kSides;
-    return Vector3Add(
-        at, Vector3Add(Vector3Scale(right, out * radius * std::cos(turn)),
-                       Vector3Scale(up, out * radius * std::sin(turn))));
-  };
-  const Color hot = Hot(color, 0.7f);
-  for (int i = 0; i < kSides; ++i) {
-    Vertex(at, hot, 0.85f * alpha);
-    Vertex(edge(i, kCore), color, 0.55f * alpha);
-    Vertex(edge(i + 1, kCore), color, 0.55f * alpha);
-    Quad(edge(i, kCore), color, 0.55f * alpha, edge(i + 1, kCore), color,
-         0.55f * alpha, edge(i, 1.0f), color, 0.0f, edge(i + 1, 1.0f), color,
-         0.0f);
-  }
-}
-
-Vector3 Around(const Terrain& terrain, Vector3 at, float distance, float turn,
-               float above) {
-  const float x = at.x + distance * std::sin(turn);
-  const float z = at.z + distance * std::cos(turn);
-  return {x, terrain.Height(x, z) + above, z};
-}
-
-Mesh Gem() {
-  Triangles gem;
-  constexpr int kSides = 5;
-  const Vector3 top{0.0f, 0.5f, 0.0f};
-  const Vector3 bottom{0.0f, -0.5f, 0.0f};
-  for (int i = 0; i < kSides; ++i) {
-    auto corner = [](int j) {
-      const float turn = 2.0f * PI * static_cast<float>(j) / kSides;
-      return Vector3{0.5f * std::sin(turn), 0.0f, 0.5f * std::cos(turn)};
-    };
-    gem.Add(corner(i), corner(i + 1), top, WHITE);
-    gem.Add(corner(i + 1), corner(i), bottom, WHITE);
-  }
-  return gem.Upload();
+// `fx` is only drawn where a look has no art, as the splash of fishing.
+const google::protobuf::RepeatedPtrField<skills::Fx>& Drawn(
+    const skills::Look& look) {
+  return look.art().empty() ? look.fx() : look.art();
 }
 
 }  // namespace
 
-Fx::Fx(const SkillTable& skills, Shader lit, const ItemTable& items)
-    : skills_(skills.by_id),
-      light_(LoadGlslFiles("fx.vert", "fx.frag")),
-      shard_(LoadModelFromMesh(Gem())) {
-  shard_.materials[0].shader = lit;
+Fx::Fx(const SkillTable& skills, const ItemTable& items)
+    : skills_(skills.by_id) {
   for (const auto& [id, item] : items.by_id) {
     if (item.has_weapon()) {
       weapons_[id] = item.weapon();
@@ -151,10 +49,10 @@ Fx::Fx(const SkillTable& skills, Shader lit, const ItemTable& items)
   biting_ = skills.fishing.bite();
   for (const auto& [id, skill] : skills_) {
     float end = 0.0f;
-    for (const skills::Fx& fx : skill.look().fx()) {
-      end = std::max(
-          end,
-          static_cast<float>(fx.from_ms() + fx.for_ms()) / 1000.0f + kTrail);
+    for (const auto* list : {&skill.look().fx(), &skill.look().art()}) {
+      for (const skills::Fx& fx : *list) {
+        end = std::max(end, Seconds(fx.from_ms() + fx.for_ms() + fx.stay_ms()));
+      }
     }
     if (!skill.look().move().keys().empty()) {
       end = std::max(end, static_cast<float>(
@@ -166,10 +64,7 @@ Fx::Fx(const SkillTable& skills, Shader lit, const ItemTable& items)
   }
 }
 
-Fx::~Fx() {
-  UnloadModel(shard_);
-  UnloadShader(light_);
-}
+Fx::~Fx() = default;
 
 void Fx::Update(const std::vector<Figure>& figures, float seconds) {
   anglers_.clear();
@@ -204,6 +99,18 @@ void Fx::Update(const std::vector<Figure>& figures, float seconds) {
   }
   for (auto& [id, cast] : casts_) {
     const skills::Skill& skill = skills_.at(cast.figure.to_skill);
+    for (const skills::Fx& fx : skill.look().art()) {
+      const float from = Seconds(fx.from_ms());
+      const bool there = fx.at() != skills::Fx::TARGET || cast.target;
+      if (fx.kind() == skills::Fx::SHOCK && there && from > cast.heard &&
+          from <= cast.clock) {
+        shocks_.push_back({.at = fx.at() == skills::Fx::TARGET
+                                     ? *cast.target
+                                     : cast.figure.position,
+                           .reach = fx.size()});
+      }
+    }
+    cast.heard = cast.clock;
     const std::vector<Beat> blows = BlowsOf(skill, cast.figure);
     while (cast.landed.size() < blows.size() &&
            cast.clock >= blows[cast.landed.size()].at) {
@@ -344,478 +251,6 @@ void Fx::Hold(std::vector<Figure>& figures) const {
 
 namespace {
 
-// The tip posed again at moments just gone.
-void DrawRibbon(const Figure& figure, float time, Color color, float strength,
-                const Characters& characters, Vector3 eye) {
-  constexpr int kSteps = 10;
-  // In meters, and in m/s from where it starts to show to in full.
-  constexpr float kWidth = 0.16f;
-  constexpr float kSlow = 2.0f;
-  constexpr float kFast = 6.0f;
-  const float oldest = std::max(time - Fx::kRibbon, 0.0f);
-  if (time - oldest < 0.01f) {
-    return;
-  }
-  Figure posed = figure;
-  posed.blend = 1.0f;
-  std::array<Vector3, kSteps + 1> tips{};
-  for (int i = 0; i <= kSteps; ++i) {
-    posed.to_time = oldest + (time - oldest) * static_cast<float>(i) / kSteps;
-    const auto blade = characters.Blade(posed);
-    if (!blade) {
-      return;
-    }
-    tips[i] = blade->second;
-  }
-  const float step = (time - oldest) / kSteps;
-  for (int i = 0; i < kSteps; ++i) {
-    const Vector3 a = tips[i];
-    const Vector3 b = tips[i + 1];
-    const float speed = Vector3Distance(a, b) / step;
-    const float quick =
-        std::clamp((speed - kSlow) / (kFast - kSlow), 0.0f, 1.0f);
-    if (quick <= 0.0f) {
-      continue;
-    }
-    const float older = static_cast<float>(i) / kSteps;
-    const float newer = static_cast<float>(i + 1) / kSteps;
-    const Vector3 side = Vector3Normalize(
-        Vector3CrossProduct(Vector3Subtract(b, a), Vector3Subtract(eye, a)));
-    const Vector3 side_a = Vector3Scale(side, kWidth * older / 2.0f);
-    const Vector3 side_b = Vector3Scale(side, kWidth * newer / 2.0f);
-    const float alpha_a = strength * quick * older * older;
-    const float alpha_b = strength * quick * newer * newer;
-    const Color hot_a = Hot(color, 0.6f * older);
-    const Color hot_b = Hot(color, 0.6f * newer);
-    Quad(Vector3Subtract(a, side_a), color, 0.0f, Vector3Subtract(b, side_b),
-         color, 0.0f, a, hot_a, alpha_a, b, hot_b, alpha_b);
-    Quad(a, hot_a, alpha_a, b, hot_b, alpha_b, Vector3Add(a, side_a), color,
-         0.0f, Vector3Add(b, side_b), color, 0.0f);
-  }
-}
-
-struct Moment {
-  const skills::Fx& fx;
-  Vector3 at;
-  float yaw;
-  /// In seconds.
-  float age;
-  float span;
-  uint32_t seed;
-  uint32_t index;
-  Color color;
-
-  float done() const { return age / span; }
-  float Random(uint32_t i, uint32_t what) const {
-    return nanommo::Random(seed, index, i, what);
-  }
-};
-
-void DrawTrail(const Figure& figure, float time, float from, float span,
-               Color color, const Characters& characters) {
-  constexpr int kSteps = 16;
-  const float newest = std::min(time, from + span);
-  const float oldest = std::max(from, time - kTrail);
-  if (newest <= oldest) {
-    return;
-  }
-  Figure posed = figure;
-  posed.blend = 1.0f;
-  std::array<std::pair<Vector3, Vector3>, kSteps + 1> blade{};
-  std::array<float, kSteps + 1> fade{};
-  for (int i = 0; i <= kSteps; ++i) {
-    posed.to_time = oldest + (newest - oldest) * static_cast<float>(i) / kSteps;
-    const auto found = characters.Blade(posed);
-    if (!found) {
-      return;
-    }
-    blade[i] = *found;
-    fade[i] = std::pow(1.0f - (time - posed.to_time) / kTrail, 2.0f);
-  }
-  rlBegin(RL_TRIANGLES);
-  for (int i = 0; i < kSteps; ++i) {
-    const auto& [hilt, tip] = blade[i];
-    const auto& [next_hilt, next_tip] = blade[i + 1];
-    const Vector3 middle = Vector3Lerp(hilt, tip, 0.6f);
-    const Vector3 next_middle = Vector3Lerp(next_hilt, next_tip, 0.6f);
-    Quad(hilt, color, 0.0f, next_hilt, color, 0.0f, middle, color,
-         0.5f * fade[i], next_middle, color, 0.5f * fade[i + 1]);
-    Quad(middle, color, 0.5f * fade[i], next_middle, color, 0.5f * fade[i + 1],
-         tip, Hot(color, fade[i]), fade[i], next_tip, Hot(color, fade[i + 1]),
-         fade[i + 1]);
-  }
-  rlEnd();
-}
-
-void DrawRing(const Moment& m, const Terrain& terrain) {
-  constexpr int kSides = 48;
-  constexpr float kRim = 0.1f;
-  const float u = m.done();
-  const float radius = std::max(m.fx.size() * EaseOut(u), 0.2f);
-  const float width = std::min(0.3f + 0.6f * (1.0f - u), radius);
-  const float fade = std::pow(1.0f - u, 1.5f);
-  const float wall = 0.4f * (1.0f - u);
-  const Color hot = Hot(m.color, 0.6f * (1.0f - u));
-  for (int i = 0; i < kSides; ++i) {
-    const float turn = 2.0f * PI * static_cast<float>(i) / kSides;
-    const float next = 2.0f * PI * static_cast<float>(i + 1) / kSides;
-    auto at = [&](float distance, float angle) {
-      return Around(terrain, m.at, distance, angle, 0.05f);
-    };
-    Quad(at(radius - width, turn), m.color, 0.0f, at(radius - width, next),
-         m.color, 0.0f, at(radius - kRim, turn), m.color, 0.35f * fade,
-         at(radius - kRim, next), m.color, 0.35f * fade);
-    Quad(at(radius - kRim, turn), hot, fade, at(radius - kRim, next), hot, fade,
-         at(radius, turn), hot, fade, at(radius, next), hot, fade);
-    Quad(at(radius, turn), hot, 0.7f * fade, at(radius, next), hot, 0.7f * fade,
-         Vector3Add(at(radius, turn), Vector3Scale(kUp, wall)), m.color, 0.0f,
-         Vector3Add(at(radius, next), Vector3Scale(kUp, wall)), m.color, 0.0f);
-  }
-}
-
-void DrawSparks(const Moment& m, const Terrain& terrain, Vector3 eye) {
-  for (uint32_t i = 0; i < m.fx.count(); ++i) {
-    const float life = m.span * (0.45f + 0.55f * m.Random(i, 0));
-    const float t = m.age - 0.1f * m.span * m.Random(i, 1);
-    if (t < 0.0f || t > life) {
-      continue;
-    }
-    const float rise = (15.0f + 60.0f * m.Random(i, 2)) * DEG2RAD;
-    const float turn = 2.0f * PI * m.Random(i, 3);
-    const float speed = m.fx.size() / life * (1.0f + 1.5f * m.Random(i, 4));
-    const Vector3 way{std::cos(rise) * std::sin(turn), std::sin(rise),
-                      std::cos(rise) * std::cos(turn)};
-    auto where = [&](float at) {
-      return Vector3Add(m.at,
-                        Vector3{way.x * speed * at,
-                                way.y * speed * at - 0.5f * kGravity * at * at,
-                                way.z * speed * at});
-    };
-    const Vector3 head = where(t);
-    if (head.y < terrain.Height(head.x, head.z)) {
-      continue;
-    }
-    const float heat = 1.0f - t / life;
-    Streak(where(std::max(t - 0.05f, 0.0f)), head, 0.03f + 0.04f * heat,
-           Hot(m.color, heat), heat, eye);
-  }
-}
-
-void DrawMotes(const Moment& m, const Camera3D& camera) {
-  for (uint32_t i = 0; i < m.fx.count(); ++i) {
-    const float life = 0.5f * m.span;
-    const float t = m.age - 0.5f * m.span * m.Random(i, 0);
-    if (t < 0.0f || t > life) {
-      continue;
-    }
-    const float spin =
-        (m.Random(i, 1) < 0.5f ? -1.0f : 1.0f) * (2.0f + 2.0f * m.Random(i, 2));
-    const float turn = 2.0f * PI * m.Random(i, 3) + spin * t;
-    const float out = (0.3f + 0.6f * m.Random(i, 4)) * (1.0f - 0.4f * t / life);
-    const Vector3 at = Vector3Add(
-        m.at, Vector3{out * std::sin(turn), 0.1f + m.fx.size() * t / life,
-                      out * std::cos(turn)});
-    Blob(at, 0.06f + 0.06f * m.Random(i, 5), m.color, std::sin(PI * t / life),
-         camera);
-  }
-}
-
-void DrawBolt(const Moment& m, Vector3 eye) {
-  constexpr int kSteps = 16;
-  constexpr float kFlicker = 0.07f;
-  const uint32_t strike = static_cast<uint32_t>(m.age / kFlicker);
-  const bool lit = std::fmod(m.age, kFlicker) < 0.65f * kFlicker;
-  const float bright = std::sqrt(1.0f - m.done()) * (lit ? 1.0f : 0.35f);
-  auto jag = [&](uint32_t i, uint32_t what) {
-    return m.Random(strike * 101 + i, what) - 0.5f;
-  };
-  const Vector3 sky =
-      Vector3Add(m.at, Vector3{3.0f * jag(0, 0), 16.0f, 3.0f * jag(0, 1)});
-  std::array<Vector3, kSteps + 1> path{};
-  for (int i = 0; i <= kSteps; ++i) {
-    const float along = static_cast<float>(i) / kSteps;
-    const float wander = 1.1f * std::sqrt(std::sin(PI * along));
-    path[i] = Vector3Add(
-        Vector3Lerp(sky, m.at, along),
-        Vector3{wander * jag(i + 1, 2), 0.0f, wander * jag(i + 1, 3)});
-  }
-  for (int i = 0; i < kSteps; ++i) {
-    Streak(path[i], path[i + 1], 0.45f, m.color, 0.7f * bright, eye);
-    Streak(path[i], path[i + 1], 0.12f, WHITE, bright, eye);
-  }
-  for (uint32_t fork = 0; fork < 3; ++fork) {
-    Vector3 at = path[5 + 3 * fork];
-    for (uint32_t i = 0; i < 4; ++i) {
-      const Vector3 next =
-          Vector3Add(at, Vector3{1.6f * jag(20 + fork * 4 + i, 4), -1.1f,
-                                 1.6f * jag(20 + fork * 4 + i, 5)});
-      Streak(at, next, 0.22f, m.color, 0.5f * bright, eye);
-      Streak(at, next, 0.06f, WHITE, 0.8f * bright, eye);
-      at = next;
-    }
-  }
-}
-
-void DrawWave(const Moment& m) {
-  constexpr int kSteps = 24;
-  constexpr float kHalf = 60.0f * DEG2RAD;
-  const float u = m.done();
-  const float reach = 0.8f + m.fx.size() * u;
-  const float fade = std::min(u / 0.1f, 1.0f) * (1.0f - u * u * u);
-  const Vector3 middle = Vector3Add(m.at, Vector3Scale(kUp, kMiddle));
-  auto at = [&](float turn, float distance, float up) {
-    return Vector3Add(middle, Vector3{distance * std::sin(m.yaw + turn), up,
-                                      distance * std::cos(m.yaw + turn)});
-  };
-  const Color hot = Hot(m.color, 0.7f);
-  for (int i = 0; i < kSteps; ++i) {
-    const float a = -kHalf + 2.0f * kHalf * static_cast<float>(i) / kSteps;
-    const float b = -kHalf + 2.0f * kHalf * static_cast<float>(i + 1) / kSteps;
-    const float thick_a = 0.55f * std::sqrt(std::cos(a / kHalf * PI / 2.0f));
-    const float thick_b = 0.55f * std::sqrt(std::cos(b / kHalf * PI / 2.0f));
-    Quad(at(a, reach - thick_a, 0.0f), m.color, 0.0f,
-         at(b, reach - thick_b, 0.0f), m.color, 0.0f, at(a, reach, 0.0f), hot,
-         fade, at(b, reach, 0.0f), hot, fade);
-    for (const float side : {-1.0f, 1.0f}) {
-      Quad(at(a, reach, 0.0f), hot, fade, at(b, reach, 0.0f), hot, fade,
-           at(a, reach - 0.3f * thick_a, side * 0.6f * thick_a), m.color, 0.0f,
-           at(b, reach - 0.3f * thick_b, side * 0.6f * thick_b), m.color, 0.0f);
-    }
-  }
-}
-
-void DrawGlow(const Moment& m, const Camera3D& camera, bool lifted) {
-  const float u = m.done();
-  const float radius =
-      m.fx.size() * (0.5f + 0.5f * EaseOut(std::min(3.0f * u, 1.0f)));
-  const float alpha =
-      u < 0.15f ? u / 0.15f : std::pow((1.0f - u) / 0.85f, 2.0f);
-  const Vector3 at =
-      lifted ? Vector3Add(m.at, Vector3Scale(kUp, kMiddle)) : m.at;
-  Blob(at, radius, m.color, alpha, camera);
-}
-
-void DrawEdge(const Moment& m, const std::pair<Vector3, Vector3>& blade,
-              const Camera3D& camera) {
-  constexpr float kOn = 0.06f;
-  constexpr float kOff = 0.15f;
-  const float left = m.span - m.age;
-  const float fade = std::min({m.age / kOn, left / kOff, 1.0f});
-  const float flicker = 0.85f + 0.15f * std::sin(m.age * 47.0f);
-  const auto& [hilt, tip] = blade;
-  const Vector3 guard = Vector3Lerp(hilt, tip, 0.18f);
-  const float width = m.fx.size() > 0.0f ? m.fx.size() : 0.08f;
-  Streak(guard, tip, 3.0f * width, m.color, 0.35f * fade * flicker,
-         camera.position);
-  Streak(guard, tip, width, Hot(m.color, 0.8f), fade * flicker,
-         camera.position);
-  Blob(tip, 2.5f * width, m.color, 0.6f * fade, camera);
-}
-
-void DrawSlash(const Moment& m, const Camera3D& camera) {
-  constexpr int kSteps = 16;
-  constexpr float kDraw = 0.07f;
-  constexpr float kStagger = 0.06f;
-  constexpr float kSpread = 50.0f * DEG2RAD;
-  const Vector3 forward =
-      Vector3Normalize(Vector3Subtract(camera.target, camera.position));
-  const Vector3 right = Vector3Normalize(Vector3CrossProduct(forward, kUp));
-  const Vector3 up = Vector3CrossProduct(right, forward);
-  const int count = static_cast<int>(std::max(m.fx.count(), 1u));
-  for (int j = 0; j < count; ++j) {
-    const float age = m.age - kStagger * static_cast<float>(j);
-    const float life = m.span - kStagger * static_cast<float>(count - 1);
-    if (age < 0.0f || age > life) {
-      continue;
-    }
-    const float drawn = std::min(age / kDraw, 1.0f);
-    const float fade = std::pow(1.0f - age / life, 1.5f);
-    const float slant = m.fx.angle() * DEG2RAD +
-                        (j == 0 ? 0.0f
-                                : (j % 2 == 1 ? -1.0f : 1.0f) * kSpread *
-                                      (0.6f + 0.4f * m.Random(j, 0)));
-    const Vector3 along = Vector3Add(Vector3Scale(right, std::cos(slant)),
-                                     Vector3Scale(up, -std::sin(slant)));
-    const Vector3 bow = Vector3CrossProduct(forward, along);
-    const Vector3 middle = Vector3Add(
-        m.at, Vector3Add(Vector3Scale(right, 0.3f * (m.Random(j, 1) - 0.5f)),
-                         Vector3Scale(up, 0.3f * (m.Random(j, 2) - 0.5f))));
-    const float length = m.fx.size();
-    const float thick = 0.07f * length * (0.35f + 0.65f * fade);
-    auto point = [&](float u, float side) {
-      const float width = thick * std::sin(PI * u) * side;
-      const float curve = 0.08f * length * std::sin(PI * u);
-      return Vector3Add(middle,
-                        Vector3Add(Vector3Scale(along, length * (u - 0.5f)),
-                                   Vector3Scale(bow, curve + width)));
-    };
-    const Color hot = Hot(m.color, 0.85f);
-    for (int i = 0; i < kSteps; ++i) {
-      const float a = drawn * static_cast<float>(i) / kSteps;
-      const float b = drawn * static_cast<float>(i + 1) / kSteps;
-      Quad(point(a, -2.2f), m.color, 0.0f, point(b, -2.2f), m.color, 0.0f,
-           point(a, 0.0f), m.color, 0.22f * fade, point(b, 0.0f), m.color,
-           0.22f * fade);
-      Quad(point(a, 0.0f), m.color, 0.22f * fade, point(b, 0.0f), m.color,
-           0.22f * fade, point(a, 2.2f), m.color, 0.0f, point(b, 2.2f), m.color,
-           0.0f);
-      Quad(point(a, -0.8f), hot, 0.3f * fade, point(b, -0.8f), hot, 0.3f * fade,
-           point(a, 0.0f), hot, fade, point(b, 0.0f), hot, fade);
-      Quad(point(a, 0.0f), hot, fade, point(b, 0.0f), hot, fade, point(a, 0.8f),
-           hot, 0.3f * fade, point(b, 0.8f), hot, 0.3f * fade);
-    }
-  }
-}
-
-void DrawGlyph(const Moment& m, const Camera3D& camera) {
-  constexpr float kHang = 0.45f;
-  // In meters.
-  constexpr float kAhead = 1.2f;
-  constexpr float kPiece = 0.05f;
-  const std::vector<GlyphStroke>* glyph = FindGlyph(m.fx.letter());
-  const float size = m.fx.size();
-  if (glyph == nullptr || size <= 0.0f || m.span <= 0.0f) {
-    return;
-  }
-  const float hang = std::min(kHang, 0.4f * m.span);
-  const float cutting = m.span - hang;
-  const Vector3 forward =
-      Vector3Normalize(Vector3Subtract(camera.target, camera.position));
-  const Vector3 right = Vector3Normalize(Vector3CrossProduct(forward, kUp));
-  const Vector3 up = Vector3CrossProduct(right, forward);
-  const Vector3 middle = Vector3Add(
-      m.at, Vector3{kAhead * std::sin(m.yaw), 0.0f, kAhead * std::cos(m.yaw)});
-  auto place = [&](float x, float y) {
-    return Vector3Add(middle, Vector3Add(Vector3Scale(right, x * size),
-                                         Vector3Scale(up, (y - 0.5f) * size)));
-  };
-  float length = 0.0f;
-  for (const GlyphStroke& stroke : *glyph) {
-    for (std::size_t i = 1; i < stroke.size(); ++i) {
-      length += std::hypot(stroke[i].x - stroke[i - 1].x,
-                           stroke[i].y - stroke[i - 1].y);
-    }
-  }
-  if (length <= 0.0f) {
-    return;
-  }
-  const float pen = length * std::min(m.age / cutting, 1.0f);
-  auto bright = [&](float along) {
-    const float since = m.age - cutting * along / length;
-    return std::pow(std::clamp(1.0f - since / hang, 0.0f, 1.0f), 1.5f);
-  };
-  auto piece = [&](Vector3 a, float a_bright, Vector3 b, float b_bright) {
-    const Vector3 side =
-        Vector3Normalize(Vector3CrossProduct(forward, Vector3Subtract(b, a)));
-    auto out = [&](Vector3 at, float lit, float by) {
-      return Vector3Add(
-          at, Vector3Scale(side, by * 0.05f * size * (0.4f + 0.6f * lit)));
-    };
-    const Color a_hot = Hot(m.color, 0.45f + 0.5f * a_bright);
-    const Color b_hot = Hot(m.color, 0.45f + 0.5f * b_bright);
-    Quad(out(a, a_bright, -2.4f), m.color, 0.0f, out(b, b_bright, -2.4f),
-         m.color, 0.0f, a, m.color, 0.3f * a_bright, b, m.color,
-         0.3f * b_bright);
-    Quad(a, m.color, 0.3f * a_bright, b, m.color, 0.3f * b_bright,
-         out(a, a_bright, 2.4f), m.color, 0.0f, out(b, b_bright, 2.4f), m.color,
-         0.0f);
-    Quad(out(a, a_bright, -0.8f), a_hot, 0.3f * a_bright,
-         out(b, b_bright, -0.8f), b_hot, 0.3f * b_bright, a, a_hot, a_bright, b,
-         b_hot, b_bright);
-    Quad(a, a_hot, a_bright, b, b_hot, b_bright, out(a, a_bright, 0.8f), a_hot,
-         0.3f * a_bright, out(b, b_bright, 0.8f), b_hot, 0.3f * b_bright);
-  };
-  float walked = 0.0f;
-  Vector3 tip = place(glyph->front().front().x, glyph->front().front().y);
-  for (const GlyphStroke& stroke : *glyph) {
-    for (std::size_t i = 1; i < stroke.size() && walked < pen; ++i) {
-      const GlyphPoint& a = stroke[i - 1];
-      const GlyphPoint& b = stroke[i];
-      const float line = std::hypot(b.x - a.x, b.y - a.y);
-      if (line <= 0.0f) {
-        continue;
-      }
-      const int pieces =
-          std::max(static_cast<int>(std::ceil(line / kPiece)), 1);
-      for (int j = 0; j < pieces; ++j) {
-        const float from =
-            walked + line * static_cast<float>(j) / static_cast<float>(pieces);
-        if (from >= pen) {
-          break;
-        }
-        const float to = std::min(walked + line * static_cast<float>(j + 1) /
-                                               static_cast<float>(pieces),
-                                  pen);
-        const float u = (from - walked) / line;
-        const float v = (to - walked) / line;
-        const Vector3 start =
-            place(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u);
-        tip = place(a.x + (b.x - a.x) * v, a.y + (b.y - a.y) * v);
-        piece(start, bright(from), tip, bright(to));
-      }
-      walked += line;
-    }
-  }
-  const float lit = std::clamp(1.0f - (m.age - cutting) / 0.1f, 0.0f, 1.0f);
-  if (lit > 0.0f) {
-    Blob(tip, 0.08f * size, m.color, lit, camera);
-  }
-}
-
-void DrawFlash(const Moment& m, const Camera3D& camera) {
-  // The light is three times as bright as its color, and would hide the view.
-  constexpr float kSheet = 1.0f / 6.0f;
-  const float u = m.done();
-  const float alpha = kSheet * std::pow(1.0f - u, 2.0f);
-  const Vector3 forward =
-      Vector3Normalize(Vector3Subtract(camera.target, camera.position));
-  const Vector3 right = Vector3Normalize(Vector3CrossProduct(forward, kUp));
-  const Vector3 up = Vector3CrossProduct(right, forward);
-  const Vector3 middle =
-      Vector3Add(camera.position, Vector3Scale(forward, 0.5f));
-  // Wider than a view of 45 degrees at half a meter.
-  const Vector3 across = Vector3Scale(right, 2.0f);
-  const Vector3 high = Vector3Scale(up, 2.0f);
-  Quad(Vector3Subtract(Vector3Subtract(middle, across), high), m.color, alpha,
-       Vector3Subtract(Vector3Add(middle, across), high), m.color, alpha,
-       Vector3Add(Vector3Subtract(middle, across), high), m.color, alpha,
-       Vector3Add(Vector3Add(middle, across), high), m.color, alpha);
-}
-
-void DrawSplash(const Moment& m, Vector3 eye) {
-  constexpr int kSides = 32;
-  const float u = m.done();
-  const float radius = std::max(m.fx.size() * EaseOut(u), 0.05f);
-  const float fade = std::pow(1.0f - u, 1.5f);
-  auto rim = [&](float distance, int i) {
-    const float turn = 2.0f * PI * static_cast<float>(i) / kSides;
-    return Vector3{m.at.x + distance * std::sin(turn), m.at.y + 0.02f,
-                   m.at.z + distance * std::cos(turn)};
-  };
-  for (int i = 0; i < kSides; ++i) {
-    Quad(rim(0.7f * radius, i), m.color, 0.0f, rim(0.7f * radius, i + 1),
-         m.color, 0.0f, rim(radius, i), m.color, 0.6f * fade,
-         rim(radius, i + 1), m.color, 0.6f * fade);
-  }
-  for (uint32_t i = 0; i < m.fx.count(); ++i) {
-    const float up = 1.5f + 2.5f * m.Random(i, 0);
-    const float out = m.fx.size() * (0.3f + 0.9f * m.Random(i, 1));
-    const float turn = 2.0f * PI * m.Random(i, 2);
-    const float landed = 2.0f * up / kGravity;
-    if (m.age > landed) {
-      continue;
-    }
-    auto where = [&](float t) {
-      return Vector3{m.at.x + out * t * std::sin(turn),
-                     m.at.y + up * t - 0.5f * kGravity * t * t,
-                     m.at.z + out * t * std::cos(turn)};
-    };
-    const float heat = 1.0f - m.age / landed;
-    Streak(where(std::max(m.age - 0.04f, 0.0f)), where(m.age), 0.03f,
-           Hot(m.color, 0.5f * heat), heat, eye);
-  }
-}
-
 bool Using(const Figure& angler, uint32_t skill) {
   return angler.to == protocol::MOTION_SKILL && angler.to_skill == skill;
 }
@@ -831,9 +266,10 @@ Vector3 FloatOf(const Figure& angler, uint32_t bite) {
           line.z};
 }
 
-void DrawFishingLine(const Figure& angler, Vector3 bob,
-                     const Characters& characters) {
+void AddFishingLine(const Figure& angler, Vector3 bob,
+                    const Characters& characters, Canvas& canvas) {
   constexpr int kSteps = 16;
+  constexpr Color kLine{0xDD, 0xE3, 0xE6, 0xD0};
   const auto blade = characters.Blade(angler);
   const Vector3 tip =
       blade ? blade->second
@@ -844,20 +280,19 @@ void DrawFishingLine(const Figure& angler, Vector3 bob,
   const float sag = angler.to == protocol::MOTION_SKILL
                         ? 0.0f
                         : 0.05f * Vector3Distance(tip, end);
-  auto at = [&](int i) {
+  std::array<Strokes::Rib, kSteps + 1> ribs;
+  for (int i = 0; i <= kSteps; ++i) {
     const float t = static_cast<float>(i) / kSteps;
-    return Vector3Subtract(Vector3Lerp(tip, end, t),
-                           {0.0f, sag * 4.0f * t * (1.0f - t), 0.0f});
-  };
-  rlBegin(RL_LINES);
-  rlColor4ub(0xDD, 0xE3, 0xE6, 0xD0);
-  for (int i = 0; i < kSteps; ++i) {
-    const Vector3 from = at(i);
-    const Vector3 to = at(i + 1);
-    rlVertex3f(from.x, from.y, from.z);
-    rlVertex3f(to.x, to.y, to.z);
+    const Vector3 at = Vector3Subtract(
+        Vector3Lerp(tip, end, t), {0.0f, sag * 4.0f * t * (1.0f - t), 0.0f});
+    // As thin as a line is from here, without going out from afar.
+    const float thick = 0.0007f * Vector3Distance(at, canvas.eye);
+    const Vector3 side = Vector3Normalize(Vector3CrossProduct(
+        Vector3Subtract(end, tip), Vector3Subtract(canvas.eye, at)));
+    ribs[i] = {.at = at, .side = Vector3Scale(side, thick), .color = kLine};
   }
-  rlEnd();
+  canvas.strokes.Use({.style = Strokes::Style::kGlow, .bright = 1.0f});
+  canvas.strokes.Strip(ribs);
 }
 
 }  // namespace
@@ -866,9 +301,9 @@ void Fx::DrawGhosts(const Characters& characters) const {
   bool any = false;
   for (const auto& [id, cast] : casts_) {
     const skills::Skill& skill = skills_.at(cast.figure.to_skill);
-    for (const skills::Fx& fx : skill.look().fx()) {
-      const float from = static_cast<float>(fx.from_ms()) / 1000.0f;
-      const float span = static_cast<float>(fx.for_ms()) / 1000.0f;
+    for (const skills::Fx& fx : Drawn(skill.look())) {
+      const float from = Seconds(fx.from_ms());
+      const float span = Seconds(fx.for_ms());
       if (fx.kind() != skills::Fx::GHOSTS || cast.time < from ||
           cast.time > from + span + kGhostGap * fx.count()) {
         continue;
@@ -914,264 +349,299 @@ void Fx::DrawGhosts(const Characters& characters) const {
   }
 }
 
-void Fx::DrawSolid(const Terrain& terrain) const {
-  Model piece = shard_;
-  auto draw = [&](Vector3 at, Vector3 axis, float angle, float turn,
-                  Vector3 size, Color color) {
-    piece.materials[0].maps[MATERIAL_MAP_DIFFUSE].color = color;
-    const Matrix transform = MatrixMultiply(
-        MatrixMultiply(MatrixMultiply(MatrixScale(size.x, size.y, size.z),
-                                      MatrixRotateY(turn)),
-                       MatrixRotate(axis, angle)),
-        MatrixTranslate(at.x, at.y, at.z));
-    DrawMesh(piece.meshes[0], piece.materials[0], transform);
-  };
+void Fx::Follow(Cast& cast, const skills::Look& look,
+                const Characters& characters) {
+  constexpr float kStep = 1.0f / 120.0f;
+  // A stroke is laid out whole as it starts.
+  float until = cast.time;
+  for (const skills::Fx& fx : look.art()) {
+    if (fx.kind() == skills::Fx::BRUSH && Seconds(fx.from_ms()) <= cast.time) {
+      until = std::max(until, Seconds(fx.from_ms() + fx.for_ms()));
+    }
+  }
+  Figure posed = cast.figure;
+  posed.blend = 1.0f;
+  for (float at = cast.blade.empty() ? 0.0f : cast.blade.back().at + kStep;
+       at <= until; at += kStep) {
+    posed.to_time = at;
+    const auto blade = characters.Blade(posed);
+    if (!blade) {
+      return;
+    }
+    cast.blade.push_back({.at = at,
+                          .hilt = blade->first,
+                          .tip = blade->second,
+                          .feet = cast.figure.position});
+  }
+}
+
+std::optional<Vector3> Fx::PlaceOf(const Cast& cast, const skills::Fx& fx,
+                                   const Terrain& terrain) const {
+  Vector3 at = cast.figure.position;
+  switch (fx.at()) {
+    case skills::Fx::TARGET:
+      if (!cast.target) {
+        return std::nullopt;
+      }
+      at = *cast.target;
+      break;
+    case skills::Fx::BLADE:
+      if (cast.blade.empty()) {
+        return std::nullopt;
+      }
+      return std::ranges::find_if(
+                 cast.blade.rbegin(), cast.blade.rend(),
+                 [&](const BladeAt& blade) { return blade.at <= cast.time; })
+          ->tip;
+    case skills::Fx::FLOAT:
+      if (!cast.figure.fishing) {
+        return std::nullopt;
+      }
+      at = *cast.figure.fishing;
+      at.y = std::max(terrain.Height(at.x, at.z), Terrain::kSeaLevel) + fx.up();
+      return at;
+    default:
+      break;
+  }
+  const Vector3 ahead = AheadOf(cast.figure.yaw);
+  at.x += fx.ahead() * ahead.x;
+  at.z += fx.ahead() * ahead.z;
+  at.y = terrain.Height(at.x, at.z) + fx.up();
+  return at;
+}
+
+// A thin thread of wind off the weapon's tip, or of its element.
+void Fx::AddRibbon(const Cast& cast, Canvas& canvas) const {
+  std::vector<Vector3> tips;
+  float fastest = 0.0f;
+  for (const BladeAt& blade : cast.blade) {
+    if (blade.at < cast.time - kRibbon || blade.at > cast.time) {
+      continue;
+    }
+    if (!tips.empty()) {
+      fastest = std::max(fastest, Vector3Distance(tips.back(), blade.tip));
+    }
+    tips.push_back(blade.tip);
+  }
+  if (tips.size() < 3) {
+    return;
+  }
+  // In m/s, from where it starts to show to in full.
+  constexpr float kSlow = 5.0f;
+  constexpr float kFast = 12.0f;
+  const float quick =
+      std::clamp((120.0f * fastest - kSlow) / (kFast - kSlow), 0.0f, 1.0f);
+  const std::optional<Color> element =
+      ElementOf(cast.figure.to_skill, skills_.at(cast.figure.to_skill));
+  PaintLine(
+      canvas, tips,
+      {.style = element ? Strokes::Style::kFlame : Strokes::Style::kWind,
+       .wide = element ? 0.17f : 0.1f,
+       .color = element.value_or(ColorLerp(ColorOf(cast.figure), WHITE, 0.35f)),
+       .bright = element ? 1.2f : 1.0f,
+       .cover = element ? 0.9f : 0.5f,
+       .seed = 0.3f,
+       .swell = 0.75f,
+       .left = (element ? 0.7f : 0.5f) * quick,
+       .flow = -3.0f * cast.time});
+}
+
+void Fx::Gather(const Scene& scene, const Camera3D& camera) {
+  strokes_.Clear();
+  pieces_.Clear();
+  const float daylight = std::clamp(
+      scene.atmosphere.sunlight[1] + 0.5f * scene.atmosphere.ambient[1], 0.0f,
+      1.0f);
+  shine_ = std::lerp(1.6f, 0.7f, daylight);
+  Canvas canvas{.strokes = strokes_,
+                .pieces = pieces_,
+                .terrain = scene.terrain,
+                .eye = camera.position,
+                .right = {},
+                .up = {},
+                .forward = Vector3Normalize(
+                    Vector3Subtract(camera.target, camera.position)),
+                .wind = scene.wind,
+                .daylight = daylight,
+                .look = scene.look};
+  canvas.right =
+      Vector3Normalize(Vector3CrossProduct(canvas.forward, camera.up));
+  canvas.up = Vector3CrossProduct(canvas.right, canvas.forward);
   for (const Figure& angler : anglers_) {
     if (Using(angler, casting_)) {
       continue;
     }
     const Vector3 bob = FloatOf(angler, biting_);
-    draw(bob, kUp, 0.0f, 0.0f, {0.12f, 0.16f, 0.12f}, GetColor(0xD83A2EFF));
-    draw(Vector3Add(bob, {0.0f, 0.085f, 0.0f}), kUp, 0.0f, 0.0f,
-         {0.07f, 0.09f, 0.07f}, RAYWHITE);
+    AddFishingLine(angler, bob, scene.characters, canvas);
+    const auto ball = [&](Vector3 at, Vector3 size, Color color) {
+      pieces_.Add(Pieces::Shape::kGem, Laid(at, {0.0f, 0.0f, 1.0f}, kUp, size),
+                  color, color);
+    };
+    ball(bob, {0.12f, 0.16f, 0.12f}, GetColor(0xD83A2EFF));
+    ball(Vector3Add(bob, {0.0f, 0.085f, 0.0f}), {0.07f, 0.09f, 0.07f},
+         RAYWHITE);
   }
-  for (const auto& [id, cast] : casts_) {
+  // In a crowd our own stands out, while everyone else's is told more briefly.
+  constexpr float kFew = 4.0f;
+  constexpr float kMany = 24.0f;
+  const float busy = std::clamp(
+      (static_cast<float>(casts_.size()) - kFew) / (kMany - kFew), 0.0f, 1.0f);
+  for (auto& [id, cast] : casts_) {
+    // In meters.
+    constexpr float kNear = 18.0f;
+    constexpr float kFar = 60.0f;
+    const float away = Vector3Distance(cast.figure.position, camera.target);
+    if (away > 1.5f * kFar) {
+      continue;
+    }
+    const float off = std::clamp((away - kNear) / (kFar - kNear), 0.0f, 1.0f);
+    const bool you = cast.figure.you;
+    const float many =
+        you ? 1.0f : std::lerp(1.0f, 0.4f, busy) * std::lerp(1.0f, 0.25f, off);
+    const float calm = you ? 1.0f : std::lerp(1.0f, 0.75f, busy);
     const skills::Skill& skill = skills_.at(cast.figure.to_skill);
-    for (int index = 0; index < skill.look().fx_size(); ++index) {
-      const skills::Fx& fx = skill.look().fx(index);
-      const float age = cast.clock - static_cast<float>(fx.from_ms()) / 1000.0f;
-      const float span = static_cast<float>(fx.for_ms()) / 1000.0f;
-      const bool there = fx.at() != skills::Fx::TARGET || cast.target;
-      if (age < 0.0f || age > span || !there ||
-          (fx.kind() != skills::Fx::SHARDS &&
-           fx.kind() != skills::Fx::SPIKES)) {
+    Follow(cast, skill.look(), scene.characters);
+    std::vector<float> blows;
+    for (const Beat& beat : BlowsOf(skill, cast.figure)) {
+      blows.push_back(beat.at);
+    }
+    bool brushed = false;
+    const auto& arts = Drawn(skill.look());
+    for (int index = 0; index < arts.size(); ++index) {
+      const skills::Fx& fx = arts[index];
+      const bool held =
+          fx.kind() == skills::Fx::BRUSH || fx.at() == skills::Fx::BLADE;
+      const float now = held ? cast.time : cast.clock;
+      const float age = now - Seconds(fx.from_ms());
+      if (age < 0.0f || age > Seconds(fx.for_ms() + fx.stay_ms())) {
         continue;
       }
-      const Vector3 at = fx.at() == skills::Fx::TARGET
-                             ? cast.target.value_or(cast.figure.position)
-                             : cast.figure.position;
-      const Moment m{.fx = fx,
-                     .at = {at.x, terrain.Height(at.x, at.z), at.z},
-                     .yaw = cast.figure.yaw,
-                     .age = age,
-                     .span = span,
-                     .seed = cast.seed,
-                     .index = static_cast<uint32_t>(index),
-                     .color = GetColor(fx.color())};
-      for (uint32_t i = 0; i < fx.count(); ++i) {
-        const float turn = 2.0f * PI * m.Random(i, 0);
-        if (fx.kind() == skills::Fx::SHARDS) {
-          const float rise = (45.0f + 35.0f * m.Random(i, 1)) * DEG2RAD;
-          const float speed =
-              std::sqrt(fx.size() * kGravity) * (0.6f + 0.6f * m.Random(i, 2));
-          const float up = speed * std::sin(rise);
-          const float landed = 2.0f * up / kGravity;
-          const float t = std::min(age, landed);
-          const float out = speed * std::cos(rise) * t;
-          const Vector3 here =
-              Vector3Add(m.at, Vector3{out * std::sin(turn),
-                                       0.1f + up * t - 0.5f * kGravity * t * t,
-                                       out * std::cos(turn)});
-          const float size = (0.12f + 0.16f * m.Random(i, 3)) *
-                             std::min((span - age) / (0.3f * span), 1.0f);
-          const Vector3 axis = Vector3Normalize(
-              {m.Random(i, 4) - 0.5f, m.Random(i, 5) - 0.5f, 0.3f});
-          draw({here.x, std::max(here.y, terrain.Height(here.x, here.z)),
-                here.z},
-               axis, (6.0f + 10.0f * m.Random(i, 6)) * t, turn,
-               {size, 1.4f * size, size}, m.color);
-        } else {
-          const float distance =
-              fx.size() * std::sqrt(0.06f + 0.94f * m.Random(i, 1));
-          const float t = age - 0.35f * span * distance / fx.size();
-          if (t < 0.0f) {
-            continue;
-          }
-          const float grow = Overshoot(std::min(t / 0.12f, 1.0f)) *
-                             std::min((span - age) / (0.25f * span), 1.0f);
-          const float height = (0.8f + 1.0f * m.Random(i, 2)) *
-                               (1.0f - 0.4f * distance / fx.size());
-          const float lean = (15.0f + 20.0f * m.Random(i, 3)) * DEG2RAD;
-          const Vector3 axis{std::cos(turn), 0.0f, -std::sin(turn)};
-          const Vector3 up = Vector3RotateByAxisAngle(kUp, axis, lean);
-          const Vector3 base = Around(terrain, m.at, distance, turn, 0.0f);
-          const float width = 0.3f + 0.25f * m.Random(i, 4);
-          draw(Vector3Add(base, Vector3Scale(up, height * (grow - 0.7f))), axis,
-               lean, 2.0f * PI * m.Random(i, 5), {width, 1.4f * height, width},
-               m.color);
-        }
+      const std::optional<Vector3> at = PlaceOf(cast, fx, scene.terrain);
+      if (!at) {
+        continue;
       }
+      brushed = brushed || fx.kind() == skills::Fx::BRUSH;
+      DrawArt({.fx = fx,
+               .at = *at,
+               .feet = OnGround(scene.terrain, cast.figure.position,
+                                {0.0f, 0.0f}, 0.0f),
+               .yaw = cast.figure.yaw,
+               .now = now,
+               .age = age,
+               .span = Seconds(fx.for_ms()),
+               .stay = Seconds(fx.stay_ms()),
+               .seed = cast.seed,
+               .index = static_cast<uint32_t>(index),
+               .own = ColorOf(cast.figure),
+               .arc = skill.effect().arc(),
+               .blows = blows,
+               .blade = cast.blade,
+               .many = many,
+               .calm = calm},
+              canvas);
     }
+    if (!brushed) {
+      AddRibbon(cast, canvas);
+    }
+  }
+  pieces_.Send();
+}
+
+void Fx::DrawSolid() const { pieces_.Draw(); }
+
+void Fx::DrawLight(const Atmosphere& atmosphere) {
+  strokes_.Draw(atmosphere, static_cast<float>(rlGetFramebufferHeight()));
+}
+
+void Fx::DrawBends(unsigned int framebuffer) {
+  if (framebuffer != 0 && strokes_.bends()) {
+    strokes_.DrawBends(framebuffer);
   }
 }
 
-void Fx::Lights(const Terrain& terrain, std::vector<PointLight>& lights) const {
-  constexpr float kReach = 6.0f;
-  constexpr float kBright = 1.6f;
+void Fx::Press(std::vector<Foot>& feet) const {
   for (const auto& [id, cast] : casts_) {
-    const skills::Skill& skill = skills_.at(cast.figure.to_skill);
-    for (const skills::Fx& fx : skill.look().fx()) {
-      if (fx.kind() != skills::Fx::GLOW) {
+    for (const skills::Fx& fx : skills_.at(cast.figure.to_skill).look().art()) {
+      const float age = cast.clock - Seconds(fx.from_ms());
+      const float span = Seconds(fx.for_ms());
+      const float life = span + Seconds(fx.stay_ms());
+      if (age < 0.0f || age > life || life <= 0.0f ||
+          (fx.at() == skills::Fx::TARGET && !cast.target)) {
         continue;
       }
-      const float from = static_cast<float>(fx.from_ms()) / 1000.0f;
-      const float span = static_cast<float>(fx.for_ms()) / 1000.0f;
-      const float age = cast.clock - from;
-      if (age < 0.0f || age > span || span <= 0.0f) {
-        continue;
-      }
-      Vector3 at = cast.figure.position;
-      if (fx.at() == skills::Fx::TARGET) {
-        if (!cast.target) {
-          continue;
-        }
-        at = *cast.target;
-      }
-      at.y = terrain.Height(at.x, at.z) + std::max(fx.up(), 1.0f);
-      const float left = 1.0f - age / span;
-      const Color color = GetColor(fx.color());
-      lights.push_back(
-          {.at = at,
-           .color = {kBright * left * static_cast<float>(color.r) / 255.0f,
-                     kBright * left * static_cast<float>(color.g) / 255.0f,
-                     kBright * left * static_cast<float>(color.b) / 255.0f},
-           .reach = kReach});
-    }
-  }
-}
-
-void Fx::DrawLight(const Camera3D& camera, const Terrain& terrain,
-                   const Atmosphere& atmosphere,
-                   const Characters& characters) const {
-  for (const Figure& angler : anglers_) {
-    if (!Using(angler, casting_)) {
-      DrawFishingLine(angler, FloatOf(angler, biting_), characters);
-    }
-  }
-  if (casts_.empty()) {
-    return;
-  }
-  SetShaderValue(light_, GetShaderLocation(light_, "fogNear"),
-                 &atmosphere.fog_near, SHADER_UNIFORM_FLOAT);
-  SetShaderValue(light_, GetShaderLocation(light_, "fogFar"),
-                 &atmosphere.fog_far, SHADER_UNIFORM_FLOAT);
-  rlDrawRenderBatchActive();
-  rlDisableBackfaceCulling();
-  rlDisableDepthMask();
-  BeginBlendMode(BLEND_ALPHA);
-  BeginShaderMode(light_);
-  for (const auto& [id, cast] : casts_) {
-    const skills::Skill& skill = skills_.at(cast.figure.to_skill);
-    for (int index = 0; index < skill.look().fx_size(); ++index) {
-      const skills::Fx& fx = skill.look().fx(index);
-      const float from = static_cast<float>(fx.from_ms()) / 1000.0f;
-      const float span = static_cast<float>(fx.for_ms()) / 1000.0f;
-      const bool held = fx.kind() == skills::Fx::TRAIL ||
-                        fx.kind() == skills::Fx::EDGE ||
-                        fx.at() == skills::Fx::BLADE;
-      const float age = (held ? cast.time : cast.clock) - from;
-      const Color color = GetColor(fx.color());
-      if (fx.kind() == skills::Fx::TRAIL) {
-        DrawTrail(cast.figure, cast.time, from, span, color, characters);
-        continue;
-      }
-      if (age < 0.0f || age > span) {
-        continue;
-      }
-      Vector3 at = cast.figure.position;
-      if (fx.at() == skills::Fx::TARGET) {
-        if (!cast.target) {
-          continue;
-        }
-        at = *cast.target;
-      } else if (fx.at() == skills::Fx::BLADE) {
-        Figure posed = cast.figure;
-        posed.blend = 1.0f;
-        if (const auto blade = characters.Blade(posed)) {
-          at = blade->second;
-        }
-      } else if (fx.at() == skills::Fx::FLOAT) {
-        if (!cast.figure.fishing) {
-          continue;
-        }
-        at = *cast.figure.fishing;
-      }
-      if (fx.at() == skills::Fx::FLOAT) {
-        at.y =
-            std::max(terrain.Height(at.x, at.z), Terrain::kSeaLevel) + fx.up();
-      } else if (fx.at() != skills::Fx::BLADE) {
-        at.y = terrain.Height(at.x, at.z) + fx.up();
-      }
-      const Moment m{.fx = fx,
-                     .at = at,
-                     .yaw = cast.figure.yaw,
-                     .age = age,
-                     .span = span,
-                     .seed = cast.seed,
-                     .index = static_cast<uint32_t>(index),
-                     .color = color};
-      rlBegin(RL_TRIANGLES);
+      const Vector3 middle =
+          fx.at() == skills::Fx::TARGET ? *cast.target : cast.figure.position;
+      const Vector2 at{middle.x, middle.z};
       switch (fx.kind()) {
-        case skills::Fx::RING:
-          DrawRing(m, terrain);
-          break;
-        case skills::Fx::SPARKS:
-          DrawSparks(m, terrain, camera.position);
-          break;
-        case skills::Fx::MOTES:
-          DrawMotes(m, camera);
-          break;
-        case skills::Fx::BOLT:
-          DrawBolt(m, camera.position);
-          break;
-        case skills::Fx::WAVE:
-          DrawWave(m);
-          break;
-        case skills::Fx::GLOW:
-          DrawGlow(m, camera, fx.at() != skills::Fx::BLADE);
-          break;
-        case skills::Fx::EDGE: {
-          Figure posed = cast.figure;
-          posed.blend = 1.0f;
-          if (const auto blade = characters.Blade(posed)) {
-            DrawEdge(m, *blade, camera);
-          }
+        case skills::Fx::SHOCK: {
+          const float front = fx.size() * EaseOut(std::min(age / span, 1.0f));
+          feet.push_back({.at = at,
+                          .radius = front + 0.2f,
+                          .weight = 1.0f - age / life,
+                          .inner = std::max(front - 1.0f, 0.0f)});
           break;
         }
-        case skills::Fx::SLASH:
-          DrawSlash(m, camera);
+        case skills::Fx::FRACTURE:
+        case skills::Fx::SNOWFLAKE:
+        case skills::Fx::ROOTS:
+          // It's flat for as long as there's a pattern to see on the ground.
+          feet.push_back(
+              {.at = at,
+               .radius = fx.size() * EaseOut(std::min(age / 0.12f, 1.0f)),
+               .weight = std::min(3.0f * (1.0f - age / life), 1.0f)});
           break;
-        case skills::Fx::GLYPH:
-          DrawGlyph(m, camera);
-          break;
-        case skills::Fx::SPLASH:
-          DrawSplash(m, camera.position);
-          break;
-        case skills::Fx::FLASH:
-          if (cast.figure.you) {
-            DrawFlash(m, camera);
-          }
+        case skills::Fx::WHIRL:
+          feet.push_back(
+              {.at = at,
+               .radius = 0.8f * fx.size(),
+               .weight = 0.7f * std::min(3.0f * (1.0f - age / life), 1.0f)});
           break;
         default:
           break;
       }
-      rlEnd();
     }
   }
-  rlDrawRenderBatchActive();
-  BeginBlendMode(BLEND_ADDITIVE);
-  rlBegin(RL_TRIANGLES);
+}
+
+void Fx::Lights(const Camera3D& camera, const Terrain& terrain,
+                std::vector<PointLight>& lights) const {
+  // A fight's worth of them would light the ground like a stage.
+  constexpr std::size_t kMost = 4;
+  std::vector<std::pair<float, PointLight>> found;
   for (const auto& [id, cast] : casts_) {
-    const skills::Skill& skill = skills_.at(cast.figure.to_skill);
-    const std::optional<Color> element = ElementOf(cast.figure.to_skill, skill);
-    DrawRibbon(cast.figure, cast.time, element.value_or(WHITE),
-               element ? 0.9f : 0.22f, characters, camera.position);
+    for (const skills::Fx& fx : skills_.at(cast.figure.to_skill).look().art()) {
+      const float age = cast.clock - Seconds(fx.from_ms());
+      const float span = Seconds(fx.for_ms());
+      const float stay = Seconds(fx.stay_ms());
+      if (fx.kind() != skills::Fx::LIGHT || age < 0.0f || age > span + stay) {
+        continue;
+      }
+      const std::optional<Vector3> at = PlaceOf(cast, fx, terrain);
+      if (!at) {
+        continue;
+      }
+      const float left =
+          age < span ? age / span : std::pow(1.0f - (age - span) / stay, 2.0f);
+      const Color color =
+          fx.color() != 0 ? GetColor(fx.color()) : ColorOf(cast.figure);
+      const float bright = shine_ * left * static_cast<float>(color.a) / 255.0f;
+      const auto channel = [bright](unsigned char c) {
+        return bright * static_cast<float>(c) / 255.0f;
+      };
+      const float away = Vector3Distance(*at, camera.target);
+      found.emplace_back(
+          (cast.figure.you ? 4.0f : 1.0f) * bright / (4.0f + away),
+          PointLight{
+              .at = *at,
+              .color = {channel(color.r), channel(color.g), channel(color.b)},
+              .reach = fx.size()});
+    }
   }
-  rlEnd();
-  EndShaderMode();
-  EndBlendMode();
-  rlEnableDepthMask();
-  rlEnableBackfaceCulling();
+  std::ranges::sort(found, std::ranges::greater{},
+                    [](const auto& light) { return light.first; });
+  for (std::size_t i = 0; i < std::min(found.size(), kMost); ++i) {
+    lights.push_back(found[i].second);
+  }
 }
 
 Vector3 Fx::Shake(Vector3 camera) const {

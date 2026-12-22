@@ -14,12 +14,18 @@
 
 #include "client/figures/animator.h"
 #include "client/figures/characters.h"
+#include "client/figures/pieces.h"
+#include "client/figures/strokes.h"
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/tread.h"
 #include "common/content/items.h"
 #include "common/content/skills.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
+
+struct BladeAt;
+struct Canvas;
 
 /// The skills' fx, which look the same at all frame rates.
 class Fx {
@@ -33,7 +39,7 @@ class Fx {
   static constexpr float kRibbon = 0.14f;
 
   /// A swing lands when the weapon in the hand says, from the items.
-  Fx(const SkillTable& skills, Shader lit, const ItemTable& items = {});
+  explicit Fx(const SkillTable& skills, const ItemTable& items = {});
   ~Fx();
 
   Fx(const Fx&) = delete;
@@ -44,17 +50,36 @@ class Fx {
   /// Holds the players and what they hit still for a moment, for weight.
   void Hold(std::vector<Figure>& figures) const;
 
-  void DrawSolid(const Terrain& terrain) const;
+  /// What the skills are drawn with, and where.
+  struct Scene {
+    const Terrain& terrain;
+    const Characters& characters;
+    const Atmosphere& atmosphere;
+    Look look;
+    /// In m/s, east and south.
+    Vector2 wind{0.0f, 0.0f};
+  };
+
+  /// Builds the frame's pieces and strokes. Call it before the frame's passes.
+  void Gather(const Scene& scene, const Camera3D& camera);
+
+  /// By the names that world.frag gives the light and the fog.
+  Shader shader() const { return pieces_.shader(); }
+
+  void DrawSolid() const;
+
+  /// Into the framebuffer that PostProcess bends the frame by.
+  void DrawBends(unsigned int framebuffer);
 
   /// Draw them after what's solid.
   void DrawGhosts(const Characters& characters) const;
 
   /// Draw it last, as it goes over what's behind it.
-  void DrawLight(const Camera3D& camera, const Terrain& terrain,
-                 const Atmosphere& atmosphere,
-                 const Characters& characters) const;
+  void DrawLight(const Atmosphere& atmosphere);
 
-  void Lights(const Terrain& terrain, std::vector<PointLight>& lights) const;
+  /// The few that matter most to who's looking.
+  void Lights(const Camera3D& camera, const Terrain& terrain,
+              std::vector<PointLight>& lights) const;
 
   /// In meters.
   Vector3 Shake(Vector3 camera) const;
@@ -62,7 +87,21 @@ class Fx {
   /// In meters, for our own camera.
   float Zoom() const;
 
+  /// Presses the grass flat under what lies on the ground.
+  void Press(std::vector<Foot>& feet) const;
+
+  /// A wave that has just set out over the ground.
+  struct Shock {
+    Vector3 at;
+    /// In meters.
+    float reach = 1.0f;
+  };
+  /// Those since the last call.
+  std::vector<Shock> TakeShocks() { return std::exchange(shocks_, {}); }
+
   std::size_t casts() const { return casts_.size(); }
+  /// As of the last Gather.
+  int triangles() const { return pieces_.triangles() + strokes_.triangles(); }
 
  private:
   struct Cast {
@@ -70,11 +109,14 @@ class Fx {
     /// In seconds, with time held back by the blows that land.
     float clock = 0.0f;
     float time = 0.0f;
+    /// The clock as of the last Update.
+    float heard = -1.0f;
     std::optional<Vector3> target;
     uint32_t seed = 0;
     std::vector<bool> landed;
     std::set<uint32_t> struck;
     std::deque<std::pair<float, Vector3>> path;
+    std::vector<BladeAt> blade;
   };
 
   /// In seconds, with weight for how much longer than the skill's stop it is.
@@ -90,6 +132,13 @@ class Fx {
   bool Lands(Cast& cast, const skills::Skill& skill,
              const std::vector<Figure>& figures) const;
   std::optional<Color> ElementOf(uint32_t id, const skills::Skill& skill) const;
+  /// Keeps up with where the cast's blade has been, and is about to go.
+  static void Follow(Cast& cast, const skills::Look& look,
+                     const Characters& characters);
+  /// Where an art is, or nothing while its target or its blade is missing.
+  std::optional<Vector3> PlaceOf(const Cast& cast, const skills::Fx& fx,
+                                 const Terrain& terrain) const;
+  void AddRibbon(const Cast& cast, Canvas& canvas) const;
 
   std::map<uint32_t, skills::Skill> skills_;
   std::map<uint32_t, items::Weapon> weapons_;
@@ -98,11 +147,14 @@ class Fx {
   std::map<uint32_t, Color> elements_;
   std::map<uint32_t, Cast> casts_;
   uint32_t seeds_ = 0;
-  Shader light_;
-  Model shard_;
   uint32_t casting_ = 0;
   uint32_t biting_ = 0;
   std::vector<Figure> anglers_;
+  Strokes strokes_;
+  Pieces pieces_;
+  std::vector<Shock> shocks_;
+  /// How strong the lights are, weaker by day.
+  float shine_ = 1.0f;
 };
 
 }  // namespace nanommo

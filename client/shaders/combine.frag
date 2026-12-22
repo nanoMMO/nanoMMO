@@ -20,6 +20,8 @@ out vec4 finalColor;
 
 // As a share of the frame, the most the heat moves it.
 const float kBend = 0.004;
+// A blow's wave moves it further, and doesn't rise as the heat does.
+const float kBlow = 0.03;
 // As a share of the frame, how far a jolt splits red and blue.
 const float kSplit = 0.014;
 
@@ -27,13 +29,17 @@ void main() {
   // The heat rises a little way up the screen, fading as it goes.
   vec3 bend = vec3(0.0);
   for (int i = 0; i < 4; ++i) {
-    vec3 below = texture(heat, fragTexCoord - vec2(0.0, 0.015 * float(i))).rgb;
-    below.b *= 1.0 - 0.22 * float(i);
+    vec4 below = texture(heat, fragTexCoord - vec2(0.0, 0.015 * float(i)));
+    below.b *= (1.0 - 0.22 * float(i)) * step(0.75, below.a);
     if (below.b > bend.b) {
-      bend = below;
+      bend = below.rgb;
     }
   }
   vec2 at = fragTexCoord + (bend.rg * 2.0 - 1.0) * bend.b * kBend;
+  vec4 blow = texture(heat, fragTexCoord);
+  if (blow.a > 0.25 && blow.a < 0.75) {
+    at = fragTexCoord + (blow.rg * 2.0 - 1.0) * blow.b * kBlow;
+  }
   vec3 color = texture(texture0, at).rgb;
   if (jolt > 0.0) {
     vec2 apart = (fragTexCoord - 0.5) * jolt * kSplit;
