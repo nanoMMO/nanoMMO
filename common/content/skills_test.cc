@@ -38,6 +38,89 @@ TEST(Skills, DesignedSkillAddsItsPartsUpAndMultipliesThem) {
   EXPECT_EQ(designed.cooldown_ms(), 7200u);
 }
 
+TEST(Skills, LaysAnElementsArtOverAllThatAShapeReaches) {
+  const absl::StatusOr<nanommo::SkillTable> skills = nanommo::ParseSkills(R"pb(
+    parts {
+      id: 1
+      kind: SHAPE
+      effect { reach: 10 damage: 30 hit_ms: 500 }
+      look { art { kind: SHOCK from_ms: 500 for_ms: 300 size: 2 } }
+    }
+    parts {
+      id: 2
+      kind: SHAPE
+      effect { reach: 4 damage: 30 hit_ms: 700 all: true }
+    }
+    parts {
+      id: 3
+      kind: SHAPE
+      effect { reach: 6 damage: 30 hit_ms: 700 all: true arc: 90 }
+    }
+    parts {
+      id: 4
+      kind: ELEMENT
+      color: 0x336699FF
+      look {
+        art { kind: FLAMES at: TARGET from_ms: 20 for_ms: 100 size: 1 count: 7 }
+      }
+    }
+    parts {
+      id: 5
+      kind: MODIFIER
+      times { reach: 1.5 }
+    }
+  )pb");
+  ASSERT_TRUE(skills.ok()) << skills.status();
+
+  const nanommo::skills::Look& bolt =
+      skills->designs.at(nanommo::DesignedId(1, 4, 5)).look();
+  ASSERT_EQ(bolt.art_size(), 2);
+  EXPECT_EQ(bolt.art(0).color(), 0x336699FFu);
+  EXPECT_FLOAT_EQ(bolt.art(0).size(), 3.0f);
+  EXPECT_EQ(bolt.art(1).from_ms(), 520u);
+  EXPECT_EQ(bolt.art(1).at(), nanommo::skills::Fx::TARGET);
+  EXPECT_FLOAT_EQ(bolt.art(1).size(), 1.0f);
+
+  const nanommo::skills::Look& nova =
+      skills->designs.at(nanommo::DesignedId(2, 4, 0)).look();
+  ASSERT_EQ(nova.art_size(), 1);
+  EXPECT_EQ(nova.art(0).from_ms(), 720u);
+  EXPECT_EQ(nova.art(0).at(), nanommo::skills::Fx::PLAYER);
+  EXPECT_FLOAT_EQ(nova.art(0).size(), 4.0f);
+  EXPECT_EQ(nova.art(0).count(), 21u);
+  EXPECT_FLOAT_EQ(nova.art(0).ahead(), 0.0f);
+
+  const nanommo::skills::Look& cone =
+      skills->designs.at(nanommo::DesignedId(3, 4, 0)).look();
+  ASSERT_EQ(cone.art_size(), 1);
+  EXPECT_FLOAT_EQ(cone.art(0).size(), 3.0f);
+  EXPECT_FLOAT_EQ(cone.art(0).ahead(), 3.3f);
+}
+
+TEST(Skills, RefusesArtThatIsOverAtOnce) {
+  auto with = [](std::string_view art) {
+    return nanommo::ParseSkills(absl::StrCat(
+        "skills { id: 1 name: \"Nova\" level: 1 effect { cast_ms: 900 } "
+        "look { art { kind: SHOCK ",
+        art, " } } }"));
+  };
+  EXPECT_TRUE(with("for_ms: 300").ok());
+  EXPECT_EQ(with("stay_ms: 300").status().message(),
+            "the Nova has an art that's over at once");
+}
+
+TEST(Skills, RefusesALetterOfArtTheTableHasnt) {
+  auto with = [](std::string_view letter) {
+    return nanommo::ParseSkills(absl::StrCat(
+        "skills { id: 1 name: \"Psi Cut\" level: 1 effect { cast_ms: 900 } "
+        "look { art { kind: LETTER for_ms: 300 letter: \"",
+        letter, "\" } } }"));
+  };
+  EXPECT_TRUE(with("Ψ").ok());
+  EXPECT_EQ(with("Q").status().message(),
+            "the Psi Cut writes a letter \"Q\" that isn't one of the glyphs");
+}
+
 TEST(Skills, RefusesFishingWithASkillTheFileHasnt) {
   constexpr std::string_view kCast =
       "skills { id: 1 name: \"Cast a Line\" level: 1 effect { cast_ms: 900 } } "

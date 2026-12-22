@@ -477,11 +477,15 @@ uint64_t ClientHash(const Content& content) {
     skills::Skill seen = skill;
     seen.clear_effect();
     seen.mutable_look()->clear_element();
+    seen.mutable_look()->clear_art();
     Add(hash, seen);
   }
   for (const auto& [id, part] : content.skills.parts) {
     skills::Part seen = part;
     seen.clear_effect();
+    if (seen.has_look()) {
+      seen.mutable_look()->clear_art();
+    }
     Add(hash, seen);
   }
   Add(hash, content.skills.fishing);

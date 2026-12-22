@@ -141,6 +141,33 @@ TEST(Content, HashesWhatTheClientsRead) {
   EXPECT_NE(nanommo::ClientHash(campus), hash);
 }
 
+TEST(Content, LeavesTheSkillsArtOutOfTheHash) {
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const uint64_t hash = nanommo::ClientHash(content);
+  ASSERT_FALSE(content.skills.by_id.at(5).look().art().empty());
+  ASSERT_FALSE(content.skills.parts.at(1).look().art().empty());
+
+  content.skills.by_id.at(5).mutable_look()->clear_art();
+  content.skills.parts.at(1).mutable_look()->clear_art();
+  EXPECT_EQ(nanommo::ClientHash(content), hash);
+  content.skills.by_id.at(5).mutable_look()->clear_fx();
+  EXPECT_NE(nanommo::ClientHash(content), hash);
+}
+
+TEST(Content, DrawsAnArtForAllThatASkillIsHeardBy) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  for (const auto* skills : {&content.skills.by_id, &content.skills.designs}) {
+    for (const auto& [id, skill] : *skills) {
+      const bool fishes = id == content.skills.fishing.cast() ||
+                          id == content.skills.fishing.bite() ||
+                          id == content.skills.fishing.reel();
+      EXPECT_TRUE(fishes || skill.look().fx().empty() ||
+                  !skill.look().art().empty())
+          << skill.name();
+    }
+  }
+}
+
 TEST(Content, HashesThePosesOfFishing) {
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   const uint64_t hash = nanommo::ClientHash(content);

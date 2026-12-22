@@ -72,7 +72,45 @@ skills::Skill Designed(const skills::Part& shape, const skills::Part& element,
     fx.set_from_ms(fx.from_ms() + effect.hit_ms());
     *skill.mutable_look()->add_fx() = std::move(fx);
   }
+  for (skills::Fx& art : *skill.mutable_look()->mutable_art()) {
+    if (art.shades().empty()) {
+      art.set_color(element.color());
+    }
+    if (art.at() == skills::Fx::PLAYER) {
+      art.set_size(art.size() * reach);
+    }
+  }
+  for (skills::Fx art : element.look().art()) {
+    art.set_from_ms(art.from_ms() + effect.hit_ms());
+    // Told for one target, it's laid over all the ground that a wider shape
+    // reaches.
+    if (effect.all() && art.at() == skills::Fx::TARGET) {
+      const bool ahead = effect.arc() > 0.0f;
+      const float wide = (ahead ? 0.5f : 1.0f) * effect.reach();
+      art.set_at(skills::Fx::PLAYER);
+      art.set_ahead(ahead ? 0.55f * effect.reach() : 0.0f);
+      art.set_size(art.size() * wide);
+      art.set_count(3 * art.count());
+    }
+    *skill.mutable_look()->add_art() = std::move(art);
+  }
   return skill;
+}
+
+absl::Status CheckArt(std::string_view name, const skills::Look& look) {
+  for (const skills::Fx& art : look.art()) {
+    if (art.for_ms() == 0) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", name, " has an art that's over at once"));
+    }
+    if (art.kind() == skills::Fx::LETTER &&
+        FindGlyph(art.letter()) == nullptr) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", name, " writes a letter \"", art.letter(),
+                       "\" that isn't one of the glyphs"));
+    }
+  }
+  return absl::OkStatus();
 }
 
 }  // namespace
@@ -141,6 +179,10 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
                          "\" that isn't one of the glyphs"));
       }
     }
+    if (const absl::Status art = CheckArt(skill.name(), skill.look());
+        !art.ok()) {
+      return art;
+    }
   }
   std::set<uint32_t> starting(file.starting().begin(), file.starting().end());
   for (const uint32_t id : starting) {
@@ -184,6 +226,10 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
     if (id > 0xFF) {
       return absl::InvalidArgumentError(
           absl::StrCat("the ", part.name(), "'s id is past 255"));
+    }
+    if (const absl::Status art = CheckArt(part.name(), part.look());
+        !art.ok()) {
+      return art;
     }
     kinds[part.kind()].push_back(&part);
   }

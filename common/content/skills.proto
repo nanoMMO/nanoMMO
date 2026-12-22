@@ -97,6 +97,8 @@ message Move {
 
 message Fx {
   enum Kind {
+    // Up to GLYPH they're for `fx`. SHAKE and ZOOM move the camera, SPLASH is
+    // drawn, and the others are heard, as what each of them describes.
     // A ribbon of light where the blade has been.
     TRAIL = 0;
     GLOW = 1;
@@ -125,6 +127,68 @@ message Fx {
     SPLASH = 15;
     // A Greek letter cut in the air, stroke by stroke, as tall as the size.
     GLYPH = 16;
+
+    // From here on they're for `art`, and stay for stay_ms after for_ms.
+    // The blade's way through the air as one stroke of a brush.
+    BRUSH = 17;
+    // A stroke across the place, at the angle.
+    CUT = 18;
+    // `count` splinters of light out of a blow, longest along the angle.
+    BURST = 19;
+    // `count` pieces thrown out to the size, which then float or fall.
+    SCATTER = 20;
+    // `count` pieces drawn in from the size away.
+    PULL = 21;
+    // `count` pieces caught up in a wind round the player.
+    WHIRL = 22;
+    // `count` ribbons of wind round the player.
+    WIND = 23;
+    // A wave through the air, the grass and the water, out to the size.
+    SHOCK = 24;
+    // The ground broken along `count` spokes, its slabs `up` meters high.
+    FRACTURE = 25;
+    // One flake of snow that grows over the ground and stands up in ice.
+    SNOWFLAKE = 26;
+    FIREBIRD = 27;
+    // A forked bolt from the sky.
+    LIGHTNING = 28;
+    // What lightning burns into the ground.
+    ROOTS = 29;
+    // A tear in the air, as tall as the size, with the night behind it.
+    RIFT = 30;
+    // A moon that waxes for for_ms, and is then in two along the angle.
+    MOON = 31;
+    // A Greek letter in ink, a part of it per blow.
+    LETTER = 32;
+    VOID = 33;
+    // A packet of waves through the place, gone to one spike after for_ms.
+    PACKET = 34;
+    // A straight thrust, `size` meters long, through `count` rings of air.
+    LANCE = 35;
+    PUFFS = 36;
+    // Flowers round the player's feet, a golden angle apart.
+    BLOOM = 37;
+    // The star {count/3} round the place, an edge per blow.
+    POLYGON = 38;
+    // `count` petals of a rose that opens round the player.
+    ROSE = 39;
+    // Light on what's near, without a shape of its own.
+    LIGHT = 40;
+    // `count` small fires over the ground, in the skill's arc.
+    FLAMES = 41;
+    // Flies from the blade to the place in for_ms.
+    DART = 42;
+  }
+  enum Piece {
+    PETAL = 0;
+    LEAF = 1;
+    FEATHER = 2;
+    SNOW = 3;
+    FOIL = 4;
+    SPLINTER = 5;
+    STONE = 6;
+    EMBER = 7;
+    TWINKLE = 8;
   }
   enum Place {
     // At the player's feet.
@@ -151,6 +215,12 @@ message Fx {
   float angle = 9;
   // One of those in common/content/glyphs.cc, in UTF-8.
   string letter = 10;
+  // More colors, as 0xRRGGBBAA, which the pieces share out between them.
+  repeated uint32 shades = 11;
+  uint32 stay_ms = 12;
+  Piece piece = 13;
+  // In meters in front of the player, or past the target.
+  float ahead = 14;
 }
 
 message Look {
@@ -164,6 +234,9 @@ message Look {
   uint32 stop_ms = 6;
   // The part whose color the weapon's trail takes, or faint white for none.
   uint32 element = 7;
+  // Drawn in place of `fx`, which is still what's heard and what moves the
+  // camera. A color left out is the player's own. The client alone reads it.
+  repeated Fx art = 8;
 }
 
 message Skill {

@@ -80,6 +80,26 @@ skills {
       kind: SLASH at: TARGET from_ms: 520 for_ms: 300
       color: 0xE4ECFFFF size: 1.2 count: 1 up: 1 angle: 10
     }
+    art {
+      kind: LANCE from_ms: 480 for_ms: 120 stay_ms: 520
+      color: 0x7F9CFFFF shades: [0xB9C9FFFF, 0x7F9CFFFF]
+      size: 5 count: 3 up: 1.15
+    }
+    art {
+      kind: SCATTER at: TARGET from_ms: 520 for_ms: 60 stay_ms: 900
+      shades: [0xE8F0FFFF, 0x9DB9F5FF]
+      piece: SPLINTER size: 1.4 count: 12 up: 1 angle: 20
+    }
+    art {
+      kind: BURST at: TARGET from_ms: 520 for_ms: 150
+      color: 0xFFDDA8FF
+      size: 1.9 count: 9 up: 1 angle: 10
+    }
+    art {
+      kind: LIGHT at: TARGET from_ms: 520 for_ms: 30 stay_ms: 170
+      color: 0xB9CCFF90
+      size: 4 up: 1
+    }
   }
 }
 # --8<-- [end:thrust]
@@ -141,6 +161,25 @@ skills {
       kind: SHAKE from_ms: 420 for_ms: 200
       size: 0.06
     }
+    art {
+      kind: PUFFS at: TARGET from_ms: 420 for_ms: 100 stay_ms: 650
+      shades: [0xCDB391FF, 0xB79C7AFF]
+      size: 1.5 count: 9
+    }
+    art {
+      kind: SCATTER at: TARGET from_ms: 420 for_ms: 60 stay_ms: 1300
+      shades: [0x7A6A58FF, 0x94816BFF]
+      piece: STONE size: 0.9 count: 9 angle: 50
+    }
+    art {
+      kind: BURST at: TARGET from_ms: 420 for_ms: 150
+      color: 0xFFF2DCFF
+      size: 1.2 count: 9 up: 0.9
+    }
+    art {
+      kind: SHOCK at: TARGET from_ms: 420 for_ms: 300
+      size: 2.4
+    }
   }
 }
 skills {
@@ -185,6 +224,26 @@ skills {
     fx {
       kind: MOTES from_ms: 100 for_ms: 1600
       color: 0xA8FFB0FF size: 2.4 count: 40
+    }
+    art {
+      kind: BLOOM from_ms: 150 for_ms: 900 stay_ms: 1500
+      shades: [0xF7A8C4FF, 0xFFE3ECFF, 0xF6C75AFF, 0xB98CF0FF, 0xFFFFFFFF]
+      size: 1.7 count: 26
+    }
+    art {
+      kind: WIND from_ms: 150 for_ms: 900 stay_ms: 600
+      shades: [0xF4F0B8FF, 0xC6E89CFF]
+      size: 1.1 count: 2
+    }
+    art {
+      kind: WHIRL from_ms: 250 for_ms: 900 stay_ms: 1200
+      shades: [0xF7A8C4FF, 0xFFE3ECFF, 0xFFFFFFFF]
+      piece: PETAL size: 1.1 count: 14
+    }
+    art {
+      kind: LIGHT from_ms: 100 for_ms: 400 stay_ms: 1000
+      color: 0xFFE9A8A0
+      size: 5 up: 1
     }
   }
 }
@@ -251,6 +310,16 @@ skills {
       kind: EDGE from_ms: 250 for_ms: 950
       color: 0xFF9A48FF
     }
+    art {
+      kind: WIND from_ms: 420 for_ms: 640 stay_ms: 520
+      shades: [0xF3D9A0FF, 0xE8AE62FF]
+      size: 2.5 count: 5
+    }
+    art {
+      kind: WHIRL from_ms: 400 for_ms: 680 stay_ms: 1900
+      shades: [0xC8401FFF, 0xE07B22FF, 0xEDB13AFF, 0x8E2B1EFF]
+      piece: LEAF size: 2.6 count: 34
+    }
   }
 }
 skills {
@@ -316,6 +385,19 @@ skills {
     fx {
       kind: SPARKS at: TARGET from_ms: 495 for_ms: 350
       color: 0xFF9A3AFF size: 0.8 count: 12 up: 0.9
+    }
+    art {
+      kind: BRUSH from_ms: 350 for_ms: 150 stay_ms: 620
+      size: 0.46 angle: 185
+    }
+    art {
+      kind: BURST at: TARGET from_ms: 495 for_ms: 150
+      color: 0xFFDDA8FF
+      size: 1.3 count: 11 up: 1 angle: -35
+    }
+    art {
+      kind: SCATTER at: TARGET from_ms: 495 for_ms: 100 stay_ms: 1500
+      piece: PETAL size: 1.1 count: 9 up: 1 angle: 20
     }
   }
   next: 15
@@ -434,6 +516,40 @@ skills {
       kind: SLASH at: TARGET from_ms: 880 for_ms: 400
       color: 0xFFD8A0FF size: 2 count: 1 up: 1 angle: 85
     }
+    art {
+      kind: BRUSH from_ms: 740 for_ms: 140 stay_ms: 420
+      color: 0xFF9A3AFF
+      size: 0.6 angle: 170
+    }
+    art {
+      kind: FRACTURE from_ms: 880 for_ms: 1000 stay_ms: 1900
+      color: 0xFFB347FF shades: [0x2A1A14FF]
+      size: 3.7 count: 12 up: 0.4
+    }
+    art {
+      kind: SHOCK from_ms: 880 for_ms: 420
+      size: 5
+    }
+    art {
+      kind: SCATTER from_ms: 880 for_ms: 120 stay_ms: 2200
+      shades: [0x7A6A58FF, 0x5E5146FF, 0x94816BFF]
+      piece: STONE size: 2.2 count: 22 angle: 65
+    }
+    art {
+      kind: SCATTER from_ms: 880 for_ms: 200 stay_ms: 1700
+      shades: [0xFFC24AFF, 0xFF7A2EFF, 0xFF4A1EFF]
+      piece: EMBER size: 1.9 count: 26 angle: 70
+    }
+    art {
+      kind: PUFFS from_ms: 880 for_ms: 150 stay_ms: 950
+      shades: [0xD9C3A2FF, 0xB99E7CFF]
+      size: 4.2 count: 26
+    }
+    art {
+      kind: LIGHT from_ms: 880 for_ms: 40 stay_ms: 900
+      color: 0xFF6A24A0
+      size: 6 up: 0.8
+    }
   }
 }
 skills {
@@ -517,6 +633,35 @@ skills {
       kind: SHAKE from_ms: 800 for_ms: 300
       size: 0.12
     }
+    art {
+      kind: PULL from_ms: 300 for_ms: 480
+      color: 0xDDF1FFFF
+      piece: SNOW size: 2.2 count: 22 up: 1.2
+    }
+    art {
+      kind: SNOWFLAKE from_ms: 820 for_ms: 1150 stay_ms: 900
+      color: 0xD9F2FFFF shades: [0x1E4FA8FF]
+      size: 4.1
+    }
+    art {
+      kind: SHOCK from_ms: 820 for_ms: 400
+      size: 4.6
+    }
+    art {
+      kind: SCATTER from_ms: 820 for_ms: 100 stay_ms: 1600
+      color: 0xE8F6FFFF
+      piece: SNOW size: 3.4 count: 26 up: 0.3 angle: 30
+    }
+    art {
+      kind: SCATTER from_ms: 2050 for_ms: 350 stay_ms: 1300
+      color: 0xE8F6FFFF
+      piece: SNOW size: 3.8 count: 34 up: 0.5 angle: 35
+    }
+    art {
+      kind: LIGHT from_ms: 820 for_ms: 60 stay_ms: 900
+      color: 0x4F86FFB0
+      size: 7 up: 1
+    }
   }
 }
 skills {
@@ -588,6 +733,31 @@ skills {
     fx {
       kind: SPARKS at: TARGET from_ms: 760 for_ms: 600
       color: 0xFF8A30FF size: 1.6 count: 36
+    }
+    art {
+      kind: FIREBIRD from_ms: 700 for_ms: 620 stay_ms: 380
+      color: 0xFFC24AFF shades: [0xE0351BFF]
+      size: 7
+    }
+    art {
+      kind: FLAMES from_ms: 760 for_ms: 480 stay_ms: 1100
+      shades: [0xFF8A2AFF, 0xFFB43AFF, 0xFF5A1EFF]
+      size: 6.6 count: 22
+    }
+    art {
+      kind: SCATTER from_ms: 900 for_ms: 300 stay_ms: 1600
+      shades: [0xFFC24AFF, 0xFF7A2EFF]
+      piece: EMBER size: 3 count: 34 up: 1.4 ahead: 4 angle: 40
+    }
+    art {
+      kind: SCATTER from_ms: 1150 for_ms: 200 stay_ms: 1500
+      shades: [0xFF9A3AFF, 0xE0451BFF]
+      piece: FEATHER size: 2.4 count: 16 up: 1.6 ahead: 4.5 angle: 30
+    }
+    art {
+      kind: LIGHT from_ms: 760 for_ms: 200 stay_ms: 500
+      color: 0xFF4A1490
+      size: 8 up: 1.2 ahead: 3
     }
   }
 }
@@ -684,6 +854,44 @@ skills {
       kind: SHAKE from_ms: 1090 for_ms: 400
       size: 0.22
     }
+    art {
+      kind: PULL at: BLADE from_ms: 400 for_ms: 520
+      color: 0xC9BBFFFF
+      piece: TWINKLE size: 1.4 count: 16
+    }
+    art {
+      kind: LIGHTNING at: BLADE from_ms: 760 for_ms: 90 stay_ms: 170
+      color: 0x9A7CFFFF
+      size: 3
+    }
+    art {
+      kind: LIGHTNING at: TARGET from_ms: 1000 for_ms: 600 stay_ms: 700
+      color: 0x9A7CFFFF
+    }
+    art {
+      kind: ROOTS at: TARGET from_ms: 1100 for_ms: 1100 stay_ms: 1500
+      color: 0xA88CFFFF shades: [0x2A1E3AFF]
+      size: 2.6
+    }
+    art {
+      kind: SHOCK at: TARGET from_ms: 1100 for_ms: 350
+      size: 4
+    }
+    art {
+      kind: BURST at: TARGET from_ms: 1100 for_ms: 160
+      color: 0xC9BBFFFF
+      size: 1.9 count: 12 up: 0.6
+    }
+    art {
+      kind: SCATTER at: TARGET from_ms: 1100 for_ms: 100 stay_ms: 900
+      color: 0xC9D2FFFF
+      piece: TWINKLE size: 1.6 count: 18 up: 0.5 angle: 50
+    }
+    art {
+      kind: LIGHT at: TARGET from_ms: 1100 for_ms: 20 stay_ms: 500
+      color: 0x8A5CFFB0
+      size: 8 up: 1.5
+    }
   }
 }
 skills {
@@ -752,6 +960,19 @@ skills {
     fx {
       kind: SPARKS at: TARGET from_ms: 495 for_ms: 350
       color: 0xFF9A3AFF size: 0.8 count: 12 up: 0.9
+    }
+    art {
+      kind: BRUSH from_ms: 350 for_ms: 150 stay_ms: 640
+      size: 0.5 angle: 200
+    }
+    art {
+      kind: BURST at: TARGET from_ms: 495 for_ms: 170
+      color: 0xFFE9C4FF
+      size: 1.5 count: 11 up: 1 angle: 5
+    }
+    art {
+      kind: SCATTER at: TARGET from_ms: 495 for_ms: 100 stay_ms: 1500
+      piece: PETAL size: 1.2 count: 10 up: 1 angle: 20
     }
   }
   next: 16
@@ -834,6 +1055,33 @@ skills {
     fx {
       kind: SHAKE from_ms: 810 for_ms: 220
       size: 0.08
+    }
+    art {
+      kind: BRUSH from_ms: 680 for_ms: 140 stay_ms: 750
+      size: 0.7 angle: 200
+    }
+    art {
+      kind: BURST at: TARGET from_ms: 810 for_ms: 190
+      color: 0xFFE9C4FF
+      size: 2.1 count: 14 up: 1 angle: 85
+    }
+    art {
+      kind: SCATTER at: TARGET from_ms: 810 for_ms: 80 stay_ms: 1500
+      piece: SPLINTER size: 1.7 count: 14 up: 0.8 angle: 35
+    }
+    art {
+      kind: PUFFS at: TARGET from_ms: 810 for_ms: 100 stay_ms: 650
+      shades: [0xCDB391FF, 0xB79C7AFF]
+      size: 1.6 count: 8
+    }
+    art {
+      kind: SHOCK at: TARGET from_ms: 810 for_ms: 300
+      size: 3
+    }
+    art {
+      kind: LIGHT at: TARGET from_ms: 810 for_ms: 30 stay_ms: 250
+      color: 0xFFC98AC0
+      size: 5 up: 1
     }
   }
 }
@@ -959,6 +1207,40 @@ skills {
     fx {
       kind: SHAKE from_ms: 760 for_ms: 260
       size: 0.12
+    }
+    art {
+      kind: LANCE from_ms: 400 for_ms: 60 stay_ms: 900
+      color: 0x5B48D8FF
+      size: 7 up: 1 ahead: -7.3
+    }
+    art {
+      kind: GHOSTS from_ms: 250 for_ms: 300
+      color: 0x9C8CFFFF
+      count: 5
+    }
+    art {
+      kind: CUT at: TARGET from_ms: 760 for_ms: 60 stay_ms: 700
+      color: 0xB9AEFFFF
+      size: 3.4 up: 1 angle: 18
+    }
+    art {
+      kind: CUT at: TARGET from_ms: 800 for_ms: 60 stay_ms: 600
+      color: 0x8C7CFFFF
+      size: 2.4 up: 1 angle: -48
+    }
+    art {
+      kind: SCATTER at: TARGET from_ms: 780 for_ms: 120 stay_ms: 1900
+      shades: [0x2B2350FF, 0x4A3C93FF, 0x8C7CFFFF]
+      piece: FEATHER size: 2 count: 18 up: 1 angle: 25
+    }
+    art {
+      kind: SHOCK at: TARGET from_ms: 760 for_ms: 320
+      size: 3.4
+    }
+    art {
+      kind: LIGHT at: TARGET from_ms: 760 for_ms: 30 stay_ms: 350
+      color: 0x8C7CFFFF
+      size: 6 up: 1
     }
   }
 }
@@ -1127,6 +1409,50 @@ skills {
     fx {
       kind: SHAKE from_ms: 1180 for_ms: 400
       size: 0.3
+    }
+    art {
+      kind: BRUSH from_ms: 320 for_ms: 120 stay_ms: 450
+      color: 0xF2B53AFF
+      size: 0.5 angle: 190
+    }
+    art {
+      kind: RIFT from_ms: 430 for_ms: 900 stay_ms: 500
+      color: 0xFFC04AFF
+      size: 4 up: 1.6 ahead: 1.6 angle: 40
+    }
+    art {
+      kind: BRUSH from_ms: 650 for_ms: 120 stay_ms: 450
+      color: 0xF2B53AFF
+      size: 0.5 angle: 190
+    }
+    art {
+      kind: RIFT from_ms: 760 for_ms: 570 stay_ms: 500
+      color: 0xFFC04AFF
+      size: 4 up: 1.6 ahead: 1.7 angle: -34
+    }
+    art {
+      kind: BRUSH from_ms: 1060 for_ms: 125 stay_ms: 450
+      color: 0xF2B53AFF
+      size: 0.6 angle: 180
+    }
+    art {
+      kind: FRACTURE from_ms: 1180 for_ms: 700 stay_ms: 1700
+      color: 0xFFD36AFF shades: [0xC08A2AFF]
+      size: 3.4 count: 7
+    }
+    art {
+      kind: SHOCK from_ms: 1180 for_ms: 400
+      size: 4.5
+    }
+    art {
+      kind: SCATTER from_ms: 1180 for_ms: 150 stay_ms: 1700
+      shades: [0xFFC94AFF, 0x8E6CFFFF, 0xFFE9B0FF]
+      piece: TWINKLE size: 2.8 count: 44 up: 1.6 ahead: 1.4 angle: 35
+    }
+    art {
+      kind: LIGHT from_ms: 1180 for_ms: 30 stay_ms: 600
+      color: 0xFF9A30A0
+      size: 6 up: 1 ahead: 1.2
     }
   }
 }
@@ -1398,6 +1724,30 @@ skills {
       kind: SHAKE from_ms: 1520 for_ms: 280
       size: 0.15
     }
+    art {
+      kind: POLYGON at: TARGET from_ms: 240 for_ms: 1280 stay_ms: 560
+      color: 0x5F8CFFFF
+      size: 3 count: 8 up: 1.1
+    }
+    art {
+      kind: BURST at: TARGET from_ms: 1520 for_ms: 190
+      color: 0xE4E9FFFF
+      size: 2.6 count: 16 up: 1.1
+    }
+    art {
+      kind: SCATTER at: TARGET from_ms: 1520 for_ms: 100 stay_ms: 1400
+      shades: [0xDCE6FFFF, 0x5F8CFFFF, 0x8C7CFFFF]
+      piece: SPLINTER size: 2.4 count: 24 up: 1.1 angle: 30
+    }
+    art {
+      kind: SHOCK at: TARGET from_ms: 1520 for_ms: 350
+      size: 3.6
+    }
+    art {
+      kind: LIGHT at: TARGET from_ms: 1520 for_ms: 30 stay_ms: 350
+      color: 0x7C9CFFFF
+      size: 7 up: 1.2
+    }
   }
 }
 skills {
@@ -1517,6 +1867,25 @@ skills {
     fx {
       kind: SHAKE from_ms: 1660 for_ms: 260
       size: 0.14
+    }
+    art {
+      kind: ROSE from_ms: 380 for_ms: 1280 stay_ms: 900
+      color: 0xF0405AFF shades: [0x5E0A24FF]
+      size: 2.4 count: 21
+    }
+    art {
+      kind: SCATTER from_ms: 1660 for_ms: 120 stay_ms: 1900
+      shades: [0xF0405AFF, 0xFF8A96FF, 0xA51736FF]
+      piece: PETAL size: 3 count: 24 up: 0.8 angle: 30
+    }
+    art {
+      kind: SHOCK from_ms: 1660 for_ms: 350
+      size: 4
+    }
+    art {
+      kind: LIGHT from_ms: 500 for_ms: 1160 stay_ms: 500
+      color: 0xFF4A5AB0
+      size: 6 up: 1
     }
   }
 }
@@ -1653,6 +2022,25 @@ skills {
       kind: SHAKE from_ms: 1060 for_ms: 420
       size: 0.3
     }
+    art {
+      kind: MOON from_ms: 260 for_ms: 800 stay_ms: 1300
+      color: 0xCBD3F2FF shades: [0x1B2144FF]
+      size: 1.2 up: 3.2 ahead: 2.8 angle: -28
+    }
+    art {
+      kind: SHOCK from_ms: 1060 for_ms: 420
+      size: 5.5
+    }
+    art {
+      kind: SCATTER from_ms: 1300 for_ms: 300 stay_ms: 1700
+      shades: [0xD5DCF7FF, 0x9FB0EEFF, 0x6C7CC8FF]
+      piece: PETAL size: 2.1 count: 46 up: 3.1 ahead: 2.8 angle: 10
+    }
+    art {
+      kind: LIGHT from_ms: 300 for_ms: 760 stay_ms: 900
+      color: 0x7C8CFF90
+      size: 7 up: 2.6 ahead: 2
+    }
   }
 }
 skills {
@@ -1781,6 +2169,26 @@ skills {
     fx {
       kind: SHAKE from_ms: 840 for_ms: 200
       size: 0.06
+    }
+    art {
+      kind: LETTER at: TARGET from_ms: 240 for_ms: 640 stay_ms: 200
+      color: 0xF2B632FF
+      size: 2.3 up: 1.95 letter: "Σ"
+    }
+    art {
+      kind: BURST at: TARGET from_ms: 1070 for_ms: 180
+      color: 0xFFE9B0FF
+      size: 2 count: 13 up: 1
+    }
+    art {
+      kind: SCATTER at: TARGET from_ms: 1070 for_ms: 100 stay_ms: 1600
+      shades: [0xF6C445FF, 0xFFE59AFF, 0xC98A1EFF]
+      piece: FOIL size: 1.6 count: 30 up: 1 angle: 30
+    }
+    art {
+      kind: LIGHT at: TARGET from_ms: 300 for_ms: 580 stay_ms: 500
+      color: 0xFFC050B0
+      size: 5 up: 1.2
     }
   }
 }
@@ -1915,6 +2323,35 @@ skills {
       kind: SHAKE from_ms: 920 for_ms: 260
       size: 0.1
     }
+    art {
+      kind: LETTER from_ms: 240 for_ms: 900 stay_ms: 600
+      color: 0xA77CFFFF
+      size: 2.2 up: 1.7 letter: "Ω"
+    }
+    art {
+      kind: VOID from_ms: 760 for_ms: 200 stay_ms: 520
+      color: 0xB48CFFFF
+      size: 0.8 up: 1.88 ahead: 1.2
+    }
+    art {
+      kind: PULL from_ms: 720 for_ms: 620
+      shades: [0xE8DCFFFF, 0xA77CFFFF]
+      piece: TWINKLE size: 2.2 count: 30 up: 1.88 ahead: 1.2
+    }
+    art {
+      kind: SHOCK from_ms: 920 for_ms: 400
+      size: 4
+    }
+    art {
+      kind: SCATTER from_ms: 1440 for_ms: 100 stay_ms: 900
+      shades: [0xE8DCFFFF, 0xA77CFFFF]
+      piece: TWINKLE size: 1.6 count: 18 up: 1.88 ahead: 1.2 angle: 10
+    }
+    art {
+      kind: LIGHT from_ms: 500 for_ms: 420 stay_ms: 600
+      color: 0xA77CFFC0
+      size: 6 up: 1.6 ahead: 1
+    }
   }
 }
 skills {
@@ -2048,6 +2485,31 @@ skills {
     fx {
       kind: SHAKE from_ms: 820 for_ms: 240
       size: 0.12
+    }
+    art {
+      kind: LETTER at: TARGET from_ms: 200 for_ms: 680 stay_ms: 120
+      color: 0x35B8F2FF
+      size: 2.2 up: 1.7 letter: "Ψ"
+    }
+    art {
+      kind: PACKET at: TARGET from_ms: 420 for_ms: 570 stay_ms: 480
+      color: 0x4FC3FFFF shades: [0xD5F1FFFF]
+      size: 4.4 up: 1.05
+    }
+    art {
+      kind: BURST at: TARGET from_ms: 990 for_ms: 190
+      color: 0xDDF3FFFF
+      size: 2.2 count: 13 up: 1.05 angle: 90
+    }
+    art {
+      kind: SCATTER at: TARGET from_ms: 990 for_ms: 100 stay_ms: 1300
+      shades: [0xDDF3FFFF, 0x35B8F2FF]
+      piece: SPLINTER size: 1.8 count: 18 up: 1.05 angle: 30
+    }
+    art {
+      kind: LIGHT at: TARGET from_ms: 990 for_ms: 30 stay_ms: 350
+      color: 0x4FC3FFFF
+      size: 6 up: 1.2
     }
   }
 }
@@ -2842,6 +3304,22 @@ parts {
       kind: SPARKS at: TARGET from_ms: 520 for_ms: 450
       color: 0xFFFFFFFF size: 1.2 count: 24
     }
+    art {
+      kind: PULL at: BLADE from_ms: 160 for_ms: 330
+      piece: TWINKLE size: 0.9 count: 12
+    }
+    art {
+      kind: DART at: TARGET from_ms: 440 for_ms: 80 stay_ms: 320
+      size: 1 up: 1
+    }
+    art {
+      kind: BURST at: TARGET from_ms: 520 for_ms: 170
+      size: 1.7 count: 12 up: 1
+    }
+    art {
+      kind: LIGHT at: TARGET from_ms: 520 for_ms: 30 stay_ms: 350
+      size: 6 up: 1
+    }
   }
 }
 parts {
@@ -2894,6 +3372,18 @@ parts {
       kind: SHAKE from_ms: 500 for_ms: 250
       size: 0.1
     }
+    art {
+      kind: PULL from_ms: 120 for_ms: 360
+      piece: TWINKLE size: 1.8 count: 18 up: 0.8
+    }
+    art {
+      kind: SHOCK from_ms: 500 for_ms: 380
+      size: 4.6
+    }
+    art {
+      kind: LIGHT from_ms: 500 for_ms: 40 stay_ms: 600
+      size: 7 up: 1
+    }
   }
 }
 parts {
@@ -2942,6 +3432,14 @@ parts {
       kind: WAVE from_ms: 460 for_ms: 550
       color: 0xFFFFFFFF size: 6.5
     }
+    art {
+      kind: BRUSH from_ms: 370 for_ms: 140 stay_ms: 450
+      size: 0.6 angle: 200
+    }
+    art {
+      kind: LIGHT from_ms: 500 for_ms: 60 stay_ms: 450
+      size: 6 up: 1 ahead: 2.5
+    }
   }
 }
 # --8<-- [start:fire]
@@ -2961,6 +3459,16 @@ parts {
       kind: MOTES at: TARGET for_ms: 1500
       color: 0xFF9A3AFF size: 0.8 count: 24
     }
+    art {
+      kind: FLAMES at: TARGET for_ms: 120 stay_ms: 1300
+      shades: [0xFF8A2AFF, 0xFFB43AFF, 0xFF5A1EFF]
+      size: 1 count: 9
+    }
+    art {
+      kind: SCATTER at: TARGET for_ms: 150 stay_ms: 1500
+      shades: [0xFFC24AFF, 0xFF7A2EFF]
+      piece: EMBER size: 0.9 count: 16 up: 0.5 angle: 60
+    }
   }
 }
 # --8<-- [end:fire]
@@ -2977,6 +3485,16 @@ parts {
       kind: SPIKES at: TARGET for_ms: 1400
       color: 0xB8F0FFFF size: 1.2 count: 10
     }
+    art {
+      kind: SNOWFLAKE at: TARGET for_ms: 1000 stay_ms: 600
+      color: 0xD9F2FFFF shades: [0x1E4FA8FF]
+      size: 1.05
+    }
+    art {
+      kind: SCATTER at: TARGET for_ms: 80 stay_ms: 1200
+      color: 0xE8F6FFFF
+      piece: SNOW size: 1 count: 12 up: 0.4 angle: 35
+    }
   }
 }
 parts {
@@ -2990,6 +3508,20 @@ parts {
     fx {
       kind: BOLT at: TARGET for_ms: 380
       color: 0x8FB8FFFF
+    }
+    art {
+      kind: LIGHTNING at: TARGET for_ms: 500 stay_ms: 500
+      color: 0x9A7CFFFF
+    }
+    art {
+      kind: ROOTS at: TARGET from_ms: 100 for_ms: 500 stay_ms: 1500
+      color: 0xA88CFFFF shades: [0x2A1E3AFF]
+      size: 1.05
+    }
+    art {
+      kind: SCATTER at: TARGET from_ms: 100 for_ms: 80 stay_ms: 800
+      color: 0xC9D2FFFF
+      piece: TWINKLE size: 0.9 count: 12 up: 0.5 angle: 50
     }
   }
 }
