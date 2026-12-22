@@ -111,7 +111,7 @@ TEST(CastleWorld,
   land.Join(1, {});
   const Position top = TowerTop();
   ASSERT_GE(top.storey, 6);
-  for (const Position to : {top, Position{.x = 0.0f, .z = 10.0f}}) {
+  for (const Position to : {top, Position{.x = 0.0f, .z = -22.0f}}) {
     land.WalkTo(1, to);
     float height = Candlemere().Height(At(land.players().at(1)));
     for (int tick = 0; tick < 20 * 240 && At(land.players().at(1)) != to;
@@ -298,7 +298,7 @@ TEST(CastleWorld, HasItsPeopleAndMonstersWhereAPlayerCanWalkToThem) {
     storeys.insert(at.storey);
     EXPECT_TRUE(Candlemere().Walkable(at)) << at.x << ", " << at.z;
     const std::vector<Position> way =
-        CandlemerePaths()->Route(Candlemere(), {.x = 0.0f, .z = 10.0f}, at);
+        CandlemerePaths()->Route(Candlemere(), {.x = 0.0f, .z = -22.0f}, at);
     ASSERT_FALSE(way.empty());
     EXPECT_EQ(way.back(), at) << at.x << ", " << at.z << " on " << at.storey;
   };

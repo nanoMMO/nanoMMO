@@ -91,6 +91,11 @@ off, a dark pane stands in each doorway in their place.
   lights of the torches nearest to the player shine on them on top of that. Clouds cast their shadows
   outdoors alone, since finding them is a good part of what a figure costs up close.
 
+The land around it takes its plants, birds and road from the world file as other lands do
+([Undergrowth](graphics.md#undergrowth)). `Survey` in `client/scenery/survey.h` marks the top of the crag, the way
+in, the wings and the towers as taken, which keeps drifts of heather and lantern posts off the courts,
+and counts the lake round the crag as fresh water, for bulrushes and cotton grass to grow along its shore.
+
 `castle.frag` is `world.frag` with `MASONRY` defined, which puts `masonry.glsl` in front of its lighting.
 A corner's alpha says what it's made of, and the shader lays courses of blocks, flagstones, slates or
 boards out from the corner's texture coordinates, with a color per block, mortar in the joints, moss at the

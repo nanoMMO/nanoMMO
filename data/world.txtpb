@@ -88,7 +88,7 @@ lands {
   biome: "meadows"
   gates { to: "Ashlands" x: 0 z: -10 }
   gates { to: "Crypt" x: 12 z: 0 }
-  gates { to: "Candlemere" x: 62 z: 12 }
+  gates { to: "Candlemere" x: 82 z: -3 }
   islet: 80
   coast { warp: 70 skerries: 6 }
   channels {
@@ -1224,7 +1224,8 @@ lands {
   proper: true
   seed: 4000
   biome: "highlands"
-  gates { to: "Meadows" x: 0 z: 10 }
+  # Where the bridge lands, to come out with the castle ahead.
+  gates { to: "Meadows" x: 0 z: -19 }
   coast { warp: 60 skerries: 5 }
   ridges: 5
   relief {
@@ -1248,6 +1249,18 @@ lands {
   }
   wild { species: "fir" weight: 4 }
   wild { species: "broadleaf" weight: 1 }
+  # From where the fallen wake, round the gate and to the bridge.
+  roads {
+    width: 3
+    earth: 0x7E6C54FF
+    lanterns: 14
+    through { x: 0 z: 6 }
+    through { x: 2 z: -4 }
+    through { x: 6.5 z: -12 }
+    through { x: 8 z: -19 }
+    through { x: 5 z: -25.5 }
+    through { x: 0 z: -28.5 }
+  }
   stones {
     color: 0x6E6C70FF
     top: 0x5C6B42FF
@@ -2492,5 +2505,91 @@ biomes {
   weather { weather: WEATHER_RAIN weight: 5 }
   weather { weather: WEATHER_STORM weight: 2 }
   weather { weather: WEATHER_MIST weight: 3 }
+  floor { soil: 0x5C7238FF soil_share: 0.35 woods: 0x5A4C30FF woods_share: 0.7 mud: 0x54483AFF mud_share: 0.7 patches: 0x8E8648FF patches_share: 0.45 patch: 44 }
+  # The moor, in drifts of heather with grass gone to straw between.
+  plants {
+    name: "heather"
+    flower { head: SPIKE petals: 3 across: 0.08 colors: [0xA24E92FF, 0xBC66AEFF, 0x84428AFF] stem: 0x5E6040FF stalks: 9 }
+    size { smallest: 0.28 spread: 0.22 }
+    spacing: 0.72 share: 0.75 drift: 30 drifts: 0.42 lowest: 1.2 highest: 46 nearest: 0.8 blush: 0.45
+  }
+  plants {
+    name: "tussock"
+    reeds { color: 0xB4A464FF blades: 16 }
+    size { smallest: 0.3 spread: 0.3 }
+    spacing: 1 share: 0.5 drift: 19 drifts: 0.4 lowest: 1.4 highest: 46 nearest: 0.6 blush: 0.12
+  }
+  plants {
+    name: "harebell"
+    flower { petals: 5 across: 0.08 colors: [0x7C8CE8FF, 0x98A4F4FF, 0x6A74D4FF] heart: 0xE8ECFFFF stem: 0x6A8448FF stalks: 3 }
+    size { smallest: 0.24 spread: 0.16 }
+    spacing: 0.75 share: 0.5 drift: 15 drifts: 0.18 lowest: 0.9 highest: 24 nearest: 1
+  }
+  plants {
+    name: "thistle"
+    flower { head: TUFT across: 0.11 colors: [0xB45CC0FF, 0x9A4CB4FF] stem: 0x6C8060FF stalks: 3 }
+    size { smallest: 0.6 spread: 0.4 }
+    spacing: 1.2 share: 0.3 drift: 13 drifts: 0.2 lowest: 0.9 highest: 26 nearest: 1.5
+  }
+  plants {
+    name: "gorse"
+    bush { colors: [0x46682EFF, 0x527434FF] berries: 0xF4C62AFF bloom: 0.65 }
+    size { smallest: 0.6 spread: 0.6 }
+    spacing: 3.6 share: 0.35 drift: 28 drifts: 0.2 lowest: 1.4 highest: 30 nearest: 3 seen: 60
+  }
+  plants {
+    name: "scree"
+    litter { colors: [0x6E6C70FF, 0x5A585EFF, 0x807C7CFF] count: 13 across: 1.1 }
+    size { smallest: 0.1 spread: 0.16 }
+    spacing: 1.6 share: 0.55 drift: 13 drifts: 0.28 lowest: 6 highest: 60 seen: 34
+  }
+  # Under the firs.
+  plants {
+    name: "bracken"
+    fern { color: 0x7E8A34FF fronds: 7 }
+    size { smallest: 0.55 spread: 0.4 }
+    spacing: 1.1 share: 0.6 drift: 17 drifts: 0.6 lowest: 0.9 highest: 30 nearest: 0.3 furthest: 7
+  }
+  plants {
+    name: "foxglove"
+    flower { head: SPIKE petals: 6 across: 0.13 colors: [0xC85CA0FF, 0xB0468CFF, 0xE8B4D4FF] stem: 0x567C3CFF stalks: 2 }
+    size { smallest: 0.75 spread: 0.45 }
+    spacing: 1.4 share: 0.2 drift: 12 drifts: 0.35 lowest: 0.9 highest: 24 nearest: 0.6 furthest: 6
+  }
+  plants {
+    name: "needles"
+    litter { colors: [0x7A5A34FF, 0x8C6A3CFF, 0x64502EFF] count: 14 across: 1.6 }
+    size { smallest: 0.09 spread: 0.05 }
+    spacing: 1.4 share: 0.7 lowest: 0.7 highest: 30 nearest: 0.1 furthest: 3.5 seen: 28
+  }
+  plants {
+    name: "wisp cap"
+    mushrooms { caps: [0x9ADCF0FF, 0xB8C8F8FF] stem: 0xD8E4F0FF count: 6 }
+    size { smallest: 0.12 spread: 0.1 }
+    spacing: 1.2 share: 0.3 drift: 20 drifts: 0.35 lowest: 1 highest: 30 furthest: 1.6 glow: 0.5 seen: 40
+  }
+  plants {
+    name: "fallen trunk"
+    log { bark: 0x5E4A3AFF wood: 0xB89870FF moss: 0x5E8234FF }
+    size { smallest: 2 spread: 1.8 }
+    spacing: 8 share: 0.4 lowest: 1 highest: 26 nearest: 1.6 furthest: 8 seen: 60
+  }
+  # By the lakes, the one round the crag too.
+  plants {
+    name: "bulrush"
+    reeds { color: 0x74903EFF blades: 11 heads: 0x64402AFF }
+    size { smallest: 1.1 spread: 0.8 }
+    spacing: 0.75 share: 0.7 drift: 11 drifts: 0.45 lowest: -0.6 highest: 0.8 inland: true seen: 60
+  }
+  plants {
+    name: "cotton grass"
+    flower { head: TUFT across: 0.09 colors: [0xFFFFFFFF, 0xF2EEE4FF] stem: 0x86964CFF stalks: 6 }
+    size { smallest: 0.36 spread: 0.26 }
+    spacing: 0.9 share: 0.55 drift: 12 drifts: 0.45 lowest: 0.5 highest: 2.6 inland: true
+  }
+  flyers { name: "rooks" colors: [0x22222CFF, 0x2C2C38FF] span: 0.9 body: 0.55 groups: 20 count: 6 startle: 9 circle: 14 high: 11 pace: 8 beat: 3 hours: DAY lowest: 1 highest: 14 }
+  flyers { name: "gulls" colors: [0xF0F2F6FF, 0xD8DEE6FF] span: 1.3 body: 0.45 groups: 12 count: 4 circle: 16 high: 12 pace: 7 beat: 1.6 hours: DAY lowest: -2.4 highest: 0.4 }
+  flyers { name: "bats" colors: [0x3A3648FF, 0x2C2A3CFF] span: 0.6 body: 0.32 groups: 26 count: 5 circle: 8 high: 5 pace: 7.5 beat: 5.5 hours: NIGHT lowest: 0.8 highest: 16 }
+  flyers { name: "moths" colors: [0xE8E4D8FF, 0xD8C8E8FF] span: 0.17 groups: 50 count: 3 circle: 1.4 high: 0.8 pace: 1.5 beat: 6 among: ["heather", "thistle", "foxglove"] }
 }
 # --8<-- [end:highlands-biome]
