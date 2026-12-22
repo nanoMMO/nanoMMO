@@ -6,6 +6,7 @@
 #include <string>
 #include <string_view>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 #include <raymath.h>
@@ -587,24 +588,44 @@ Torso Characters::TorsoOf(const Figure& figure) const {
     }
     return character.model.currentPose[i].translation * placed;
   };
+  const auto share = [](float given, float otherwise) {
+    return given > 0.0f ? given : otherwise;
+  };
+  const rig::Build build = character.build.value_or(rig::Build());
+  const float girth = share(build.girth(), 1.0f);
+  const float belly = share(build.belly(), girth);
+  const float thick = share(build.limbs(), 1.0f);
+  const Vector3 hips = at("Hips");
+  const Vector3 neck = at("Neck");
+  const Vector3 waist = Vector3Lerp(hips, neck, 0.3f);
   std::vector<Limb> limbs = {
-      {at("Hips"), Vector3Lerp(at("Hips"), at("Neck"), 0.6f), 0.155f}};
+      {hips, waist, 0.155f * belly},
+      {waist, Vector3Lerp(hips, neck, 0.6f), 0.15f * girth}};
+  const float shoulder = 0.095f * thick;
   for (const std::string side : {"Left", "Right"}) {
-    limbs.push_back({at(side + "UpLeg"), at(side + "Leg"), 0.1f});
-    limbs.push_back({at(side + "Leg"), at(side + "Foot"), 0.08f});
+    const Vector3 knee = at(side + "Leg");
+    const Vector3 ankle = at(side + "Foot");
+    limbs.push_back({at(side + "UpLeg"), knee, 0.09f * thick});
+    limbs.push_back({knee, ankle, 0.105f * thick});
+    limbs.push_back({ankle, ankle, 0.13f * thick});
     const Vector3 elbow = at(side + "ForeArm");
     const Vector3 wrist = at(side + "Hand");
     const Vector3 fist = wrist + Vector3Normalize(wrist - elbow) * 0.09f;
     // From a little below the joint, which leaves the shoulder to the cloak.
     limbs.push_back(
-        {Vector3Lerp(at(side + "Arm"), elbow, 0.2f), elbow, 0.085f});
-    limbs.push_back({elbow, fist, 0.07f});
+        {Vector3Lerp(at(side + "Arm"), elbow, 0.2f), elbow, shoulder});
+    limbs.push_back({elbow, fist, 0.07f * thick});
     if (figure.weapon != 0) {
       limbs.push_back({fist, fist, kGrip});
     }
   }
-  return {at("LeftArm"),     at("RightArm"), at("Neck"), at("Hips"),
-          figure.position.y, limbs,          {}};
+  return {.left = at("LeftArm"),
+          .right = at("RightArm"),
+          .neck = neck,
+          .hips = hips,
+          .floor = figure.position.y,
+          .shoulder = shoulder,
+          .limbs = std::move(limbs)};
 }
 
 void Characters::Draw(const Figure& figure, Color color) const {

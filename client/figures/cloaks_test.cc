@@ -12,13 +12,11 @@ namespace {
 constexpr float kFrame = 1.0f / 60.0f;
 
 nanommo::Torso Standing(std::vector<nanommo::Limb> limbs) {
-  return {{0.16f, 1.42f, 0},
-          {-0.16f, 1.42f, 0},
-          {0, 1.48f, 0},
-          {0, 1, 0},
-          0,
-          std::move(limbs),
-          {}};
+  return {.left = {0.16f, 1.42f, 0},
+          .right = {-0.16f, 1.42f, 0},
+          .neck = {0, 1.48f, 0},
+          .hips = {0, 1, 0},
+          .limbs = std::move(limbs)};
 }
 
 std::vector<Vector3> Hung(const nanommo::Torso& torso, Vector3 wind) {

@@ -143,47 +143,100 @@ bool KeepOut(Vector3& point, const Limb& limb) {
   return true;
 }
 
-// Moves the point along `rear` until it's behind the limb. Out of the nearest
-// side, a fast arm would leave the cloth in front of it.
-bool KeepBehind(Vector3& point, const Limb& limb, float radius, Vector3 rear) {
-  const Vector3 from = limb.from - point;
-  const Vector3 along = limb.to - limb.from;
-  const float depth = Vector3DotProduct(from, rear);
-  const float slope = Vector3DotProduct(along, rear);
-  const Vector3 start = from - rear * depth;
-  const Vector3 across = along - rear * slope;
-  const float length = std::max(Vector3Length(across), 0.0001f);
-  const float foot = -Vector3DotProduct(start, across) / (length * length);
-  const float reach = radius * radius - Vector3LengthSqr(start + across * foot);
-  if (reach <= 0.0f) {
-    return false;
-  }
-  // The place along the limb whose round reaches the farthest back.
-  const float lean = slope / length;
-  const float share =
-      std::clamp(foot + std::sqrt(reach / (1.0f + lean * lean)) * lean / length,
-                 0.0f, 1.0f);
-  const float aside = (share - foot) * length;
-  if (aside * aside >= reach) {
-    return false;
-  }
-  const float push = depth + slope * share + std::sqrt(reach - aside * aside);
-  if (push <= 0.0f) {
-    return false;
-  }
-  point += rear * push;
-  return true;
-}
+// A figure's limbs as seen from behind, for how far back they reach. Pushed out
+// of a limb's nearest side, a fast arm would leave the cloth in front of it.
+class Back {
+ public:
+  explicit Back(const Torso& torso);
 
-// Behind a figure, nearly level when it leans, since the cloth hangs down.
-Vector3 RearOf(const Torso& torso) {
+  /// Nearly level when the figure leans, since the cloth hangs down.
+  Vector3 rear() const { return rear_; }
+
+  /// In meters, how far back a point has to go to be `loose` off the limbs.
+  float Push(Vector3 point, float loose) const;
+
+ private:
+  struct Shade {
+    Vector2 from;
+    Vector2 along;
+    float length;
+    float depth;
+    float slope;
+    float radius;
+    Vector2 low;
+    Vector2 high;
+  };
+
+  Vector3 middle_;
+  Vector3 rear_;
+  Vector3 side_;
+  Vector3 up_;
+  std::vector<Shade> shades_;
+};
+
+Back::Back(const Torso& torso) : middle_(torso.neck) {
   const Vector3 back =
       Vector3CrossProduct(torso.neck - torso.hips, torso.left - torso.right);
-  return Vector3Normalize({back.x, 0.3f * back.y, back.z});
+  rear_ = Vector3Normalize({back.x, 0.3f * back.y, back.z});
+  side_ = Vector3Normalize(torso.left - torso.right);
+  up_ = Vector3Normalize(Vector3CrossProduct(rear_, side_));
+  side_ = Vector3CrossProduct(up_, rear_);
+  for (const Limb& limb : torso.limbs) {
+    const Vector3 from = limb.from - middle_;
+    const Vector3 way = limb.to - limb.from;
+    const Vector2 start{Vector3DotProduct(from, side_),
+                        Vector3DotProduct(from, up_)};
+    const Vector2 across{Vector3DotProduct(way, side_),
+                         Vector3DotProduct(way, up_)};
+    const float length = std::max(Vector2Length(across), 0.0001f);
+    const Vector2 end = Vector2Add(start, across);
+    shades_.push_back({.from = start,
+                       .along = Vector2Scale(across, 1.0f / length),
+                       .length = length,
+                       .depth = Vector3DotProduct(from, rear_),
+                       .slope = Vector3DotProduct(way, rear_) / length,
+                       .radius = limb.radius,
+                       .low = Vector2Min(start, end),
+                       .high = Vector2Max(start, end)});
+  }
+}
+
+float Back::Push(Vector3 point, float loose) const {
+  const Vector3 from = point - middle_;
+  const Vector2 at{Vector3DotProduct(from, side_),
+                   Vector3DotProduct(from, up_)};
+  const float depth = Vector3DotProduct(from, rear_);
+  float farthest = depth;
+  for (const Shade& shade : shades_) {
+    const float radius = shade.radius + loose;
+    if (at.x < shade.low.x - radius || at.x > shade.high.x + radius ||
+        at.y < shade.low.y - radius || at.y > shade.high.y + radius) {
+      continue;
+    }
+    const Vector2 off = Vector2Subtract(at, shade.from);
+    const float foot = Vector2DotProduct(off, shade.along);
+    const float beside = Vector2CrossProduct(off, shade.along);
+    const float reach = radius * radius - beside * beside;
+    if (reach <= 0.0f) {
+      continue;
+    }
+    // The place along the limb whose round reaches the farthest back.
+    const float along = std::clamp(
+        foot +
+            std::sqrt(reach / (1.0f + shade.slope * shade.slope)) * shade.slope,
+        0.0f, shade.length);
+    const float left = reach - (along - foot) * (along - foot);
+    if (left > 0.0f) {
+      farthest = std::max(farthest,
+                          shade.depth + shade.slope * along + std::sqrt(left));
+    }
+  }
+  return farthest - depth;
 }
 
 void Fill(const Mesh& mesh, const std::vector<Vector3>& points,
-          const Torso& torso, const items::Cloak& cloak, const Colors& colors) {
+          const Torso& torso, bool close, const items::Cloak& cloak,
+          const Colors& colors) {
   auto* at = reinterpret_cast<Vector3*>(mesh.vertices);
   auto* out = reinterpret_cast<Vector3*>(mesh.normals);
   auto* color = reinterpret_cast<Color*>(mesh.colors);
@@ -201,25 +254,22 @@ void Fill(const Mesh& mesh, const std::vector<Vector3>& points,
           Along(line.data(), kAcross, 1, Line(column, kColumns, side, true));
     }
   }
-  const Vector3 rear = RearOf(torso);
-  std::array<float, kFace> pushed{};
-  for (int i = kColumns; i < kFace; ++i) {
-    const Vector3 was = at[i];
-    const bool carried = Line(i / kColumns, kRows, hem, false) <= mantle;
-    for (const Limb& limb : torso.limbs) {
-      KeepBehind(at[i], limb, limb.radius + (carried ? 0.0f : kLoose), rear);
+  if (close) {
+    const Back back(torso);
+    std::array<float, kFace> pushed{};
+    for (int i = kColumns; i < kFace; ++i) {
+      const bool carried = Line(i / kColumns, kRows, hem, false) <= mantle;
+      pushed[i] = back.Push(at[i], carried ? 0.0f : kLoose);
     }
-    pushed[i] = Vector3Distance(at[i], was);
-  }
-  // The cloth round an elbow goes along, or its corners would cut through it.
-  for (int i = kColumns; i < kFace; ++i) {
-    float most = 0.0f;
-    for (const int beside :
-         {i % kColumns > 0 ? i - 1 : i, i % kColumns < kColumns - 1 ? i + 1 : i,
-          i - kColumns, i + kColumns < kFace ? i + kColumns : i}) {
-      most = std::max(most, pushed[beside]);
+    // The cloth round an elbow goes along, or its corners would cut through it.
+    for (int i = kColumns; i < kFace; ++i) {
+      const int column = i % kColumns;
+      const float most = std::max(
+          {pushed[column > 0 ? i - 1 : i],
+           pushed[column < kColumns - 1 ? i + 1 : i], pushed[i - kColumns],
+           pushed[i + kColumns < kFace ? i + kColumns : i]});
+      at[i] += back.rear() * std::max(kSpread * most, pushed[i]);
     }
-    at[i] += rear * std::max(kSpread * most - pushed[i], 0.0f);
   }
   const std::vector<Vector3> flat = NormalsOf(at);
   std::array<float, kFace> lit;
@@ -345,9 +395,22 @@ void Cloth::Update(const Torso& torso, Vector3 wind, float seconds, int steps) {
   const Vector3 left = Vector3Normalize(torso.left - torso.right);
   const Vector3 up = Vector3Normalize(torso.neck - torso.hips);
   const Vector3 back = Vector3CrossProduct(up, left);
-  const Vector3 rear = RearOf(torso);
+  const Back behind(torso);
+  const Vector3 rear = behind.rear();
+  // The mantle fits the shoulders, which are wider and thicker on some builds.
+  const float half = Vector3Distance(torso.left, torso.right) / 2.0f;
+  const float joint = Vector3DotProduct(torso.left - torso.neck, up);
   const auto hung = [&](int i) {
-    const Vector3& at = shape_[i];
+    Vector3 at = shape_[i];
+    if (i >= kAcross && i < kCarried) {
+      const Ring& ring = kRings[i / kAcross];
+      const bool edge = i >= 2 * kAcross;
+      const float side = at.x / ring.wide;
+      const float top =
+          joint + torso.shoulder * (edge ? 0.6f : 1.0f) + (edge ? 0.0f : 0.05f);
+      at.x = side * (half + (edge ? torso.shoulder + 0.005f : 0.0f));
+      at.y += (top - ring.high - ring.rise) * side * side;
+    }
     return torso.neck + left * at.x + up * at.y + back * at.z;
   };
   for (int i = static_cast<int>(points_.size()); i < kPoints; ++i) {
@@ -401,10 +464,9 @@ void Cloth::Update(const Torso& torso, Vector3 wind, float seconds, int steps) {
         points_[i] += rear * std::max(ahead, 0.0f);
         rubs = torso.mount && KeepOut(points_[i], *torso.mount);
       }
-      for (const Limb& limb : torso.limbs) {
-        const float radius = limb.radius + (i < kCarried ? 0.0f : kLoose);
-        rubs = KeepBehind(points_[i], limb, radius, rear) || rubs;
-      }
+      const float push = behind.Push(points_[i], i < kCarried ? 0.0f : kLoose);
+      points_[i] += rear * push;
+      rubs = rubs || push > 0.0f;
       points_[i].y = std::max(points_[i].y, torso.floor + 0.02f);
       speeds_[i] = Vector3ClampValue(
           (points_[i] - before[i]) * ((rubs ? kRub : 1.0f) / step), 0.0f,
@@ -424,7 +486,7 @@ Cloaks::Cloaks(const ItemTable& items, Shader shader)
           {0.16f, 1.42f, 0}, {-0.16f, 1.42f, 0}, {0, 1.48f, 0}, {}};
       cloth.Update(torso, {}, 0.0f);
       pictures_[id] = ClothMesh();
-      Fill(*pictures_[id], cloth.points(), torso, item.look().cloak(),
+      Fill(*pictures_[id], cloth.points(), torso, true, item.look().cloak(),
            ColorsOf(item.look().cloak(),
                     item.look().dyed() ? WHITE : GetColor(item.look().tint())));
     }
@@ -471,7 +533,8 @@ void Cloaks::Update(const std::vector<Figure>& figures,
       }
       cloak.cloth.Update(torso, wind, seconds, distance < kClose ? 3 : 1);
       const items::Look& look = looks_[*item];
-      Fill(*cloak.mesh, cloak.cloth.points(), torso, look.cloak(),
+      Fill(*cloak.mesh, cloak.cloth.points(), torso, distance < kClose,
+           look.cloak(),
            ColorsOf(look.cloak(),
                     look.dyed() ? ColorOf(figure) : GetColor(look.tint())));
     }

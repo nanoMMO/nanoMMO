@@ -37,6 +37,8 @@ struct Torso {
   Vector3 neck;
   Vector3 hips;
   float floor = 0.0f;
+  /// In meters, from a shoulder's joint out.
+  float shoulder = 0.095f;
   std::vector<Limb> limbs;
   std::optional<Limb> mount;
 };
