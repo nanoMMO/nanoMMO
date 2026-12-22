@@ -10,10 +10,16 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n==1 ? 0 : (n==0 || (n%100 > 0 && n%100 < 20)) ? 1 : 2);\n"
 
+# The lands' names are titles already, with their articles.
+#: client/app/hud.cc client/ui/map.cc
+msgid "The $0"
+msgstr "$0"
+
 #: client/app/hud.cc
 msgid "Quest complete"
 msgstr "Misiune încheiată"
 
+#: client/app/hud.cc client/figures/combat_text.cc client/ui/character_screen.cc client/ui/craft_page.cc client/ui/looks/fight.cc client/ui/party_window.cc client/ui/social_page.cc
 msgid "Level $0"
 msgstr "Nivelul $0"
 
@@ -99,12 +105,6 @@ msgstr "Pescuit"
 #: client/i18n/names.cc server/world/world.cc
 msgid "Armorsmithing"
 msgstr "Făurirea armurilor"
-
-# The lands' names are titles already, with their articles.
-#. $0 is the land's name, which this makes a title.
-#: client/i18n/names.cc
-msgid "The $0"
-msgstr "$0"
 
 #: client/net/local_connection.cc
 msgid "You're playing offline: the world is yours alone, and nothing is saved."
@@ -202,7 +202,7 @@ msgstr "daune"
 msgid "health"
 msgstr "viață"
 
-#: client/ui/bag_window.cc
+#: client/ui/bag_window.cc client/ui/character_screen.cc
 msgid "armor"
 msgstr "armură"
 
@@ -235,7 +235,7 @@ msgstr "$0 timp de $1 s, câte una la $2 s"
 msgid "$0 for $1 s"
 msgstr "$0 timp de $1 s"
 
-#: client/ui/bag_window.cc
+#: client/ui/bag_window.cc client/ui/character_screen.cc
 msgid "Empty"
 msgstr "Gol"
 
@@ -264,7 +264,7 @@ msgstr "Împărțire"
 msgid "Drop"
 msgstr "Lăsare pe jos"
 
-#: client/ui/bag_window.cc client/ui/menu.cc
+#: client/ui/bag_window.cc
 msgid "Bag"
 msgstr "Rucsac"
 
@@ -283,7 +283,7 @@ msgstr[0] "$1 se lasă pe jos?"
 msgstr[1] "Toate cele $0 $1 se lasă pe jos?"
 msgstr[2] "Toate cele $0 de $1 se lasă pe jos?"
 
-#: client/ui/bag_window.cc client/ui/guild_window.cc client/ui/quest_window.cc
+#: client/ui/bag_window.cc client/ui/guild_window.cc client/ui/quest_page.cc
 msgid "Keep it"
 msgstr "Păstrare"
 
@@ -291,27 +291,59 @@ msgstr "Păstrare"
 msgid "$0 lobbies"
 msgstr "$0, în așteptare"
 
-#: client/ui/boss_bar.cc client/ui/looks/fight.cc
-msgid "Phase $0 of $1"
-msgstr "Faza $0 din $1"
+#: client/ui/character_screen.cc
+msgid "Level $0, of $1"
+msgstr "Nivelul $0, din breasla $1"
 
-#: client/ui/character_screen.cc client/ui/menu.cc
-msgid "Character"
-msgstr "Personaj"
+#: client/ui/character_screen.cc client/ui/settings_page.cc
+msgid "Health"
+msgstr "Viața"
+
+#: client/ui/character_screen.cc client/ui/quest_page.cc
+msgid "Experience"
+msgstr "Experiență"
 
 #: client/ui/character_screen.cc
-msgid "Health $0 / $1"
-msgstr "Viață $0 / $1"
+msgid "Gold"
+msgstr "Galbeni"
 
 #: client/ui/character_screen.cc
-msgid "Experience $0 / $1"
-msgstr "Experiență $0 / $1"
+msgid "damage a swing"
+msgstr "daune la o lovitură"
+
+#: client/ui/character_screen.cc
+msgid "damage a second"
+msgstr "daune pe secundă"
+
+#: client/ui/character_screen.cc
+msgid "meters of reach"
+msgstr "metri rază de lovire"
+
+#: client/ui/character_screen.cc
+msgid "health from gear"
+msgstr "viață din echipament"
+
+#: client/ui/character_screen.cc
+msgid "meters a second, riding"
+msgstr "metri pe secundă, călare"
+
+#: client/ui/character_screen.cc
+msgid "meters a second, running"
+msgstr "metri pe secundă, în fugă"
+
+#: client/ui/character_screen.cc
+msgid "In your bag, to wear"
+msgstr "De purtat, din rucsac"
+
+#: client/ui/character_screen.cc
+msgid "What can be worn shows here."
+msgstr "Aici apare ce se poate purta."
 
 #: client/ui/chat_window.cc
 msgid "All"
 msgstr "Toate"
 
-#: client/ui/chat_window.cc client/ui/guild_window.cc client/ui/menu.cc
+#: client/ui/chat_window.cc client/ui/social_page.cc
 msgid "Guild"
 msgstr "Breaslă"
 
@@ -511,7 +543,7 @@ msgstr "Pentru maeștrii de joc"
 msgid "Enter"
 msgstr "Enter"
 
-#: client/ui/compass.cc client/ui/looks/chart.cc client/ui/map.cc
+#: client/ui/compass.cc client/ui/looks/chart.cc
 msgctxt "compass"
 msgid "N"
 msgstr "N"
@@ -551,32 +583,23 @@ msgctxt "compass"
 msgid "NW"
 msgstr "NV"
 
-#: client/ui/compass.cc client/ui/map.cc
+#: client/ui/compass.cc
 msgid "$0 m"
 msgstr "$0 m"
 
-#: client/ui/craft_window.cc client/ui/player_frame.cc
-msgid "Experience: $0 / $1"
-msgstr "Experiență: $0 / $1"
-
-#: client/ui/craft_window.cc
+#: client/ui/craft_page.cc
 msgid "Makes $0 x$1, in $2 s"
 msgstr "Face $0 x$1, în $2 s"
 
-# To check: or "Făurire"?
-#: client/ui/craft_window.cc client/ui/menu.cc
-msgid "Crafting"
-msgstr "Meșteșug"
-
-#: client/ui/craft_window.cc client/ui/trainer_window.cc
+#: client/ui/craft_page.cc client/ui/trainer_window.cc
 msgid "From level $0"
 msgstr "De la nivelul $0"
 
-#: client/ui/craft_window.cc
+#: client/ui/craft_page.cc
 msgid "Craft"
 msgstr "Făurire"
 
-#: client/ui/craft_window.cc
+#: client/ui/craft_page.cc
 msgid "Stop"
 msgstr "Oprire"
 
@@ -628,7 +651,7 @@ msgstr "Arde cu $0 pe secundă, timp de $1 s."
 msgid "It slows a monster to half speed for $0 s."
 msgstr "Încetinește un monstru la jumătate de viteză timp de $0 s."
 
-#: client/ui/design_window.cc client/ui/guild_window.cc
+#: client/ui/design_window.cc client/ui/social_page.cc
 msgid "Its name"
 msgstr "Numele ei"
 
@@ -664,6 +687,35 @@ msgstr "[Breaslă] $0"
 msgid "Events"
 msgstr "Evenimente"
 
+#: client/ui/game_menu.cc
+msgid "Character"
+msgstr "Personaj"
+
+#: client/ui/game_menu.cc
+msgid "Skills"
+msgstr "Abilități"
+
+#: client/ui/game_menu.cc client/ui/help.h
+msgid "Quests"
+msgstr "Misiuni"
+
+#: client/ui/game_menu.cc
+msgid "Map"
+msgstr "Hartă"
+
+# To check: or "Făurire"?
+#: client/ui/game_menu.cc client/ui/menu.cc
+msgid "Crafting"
+msgstr "Meșteșug"
+
+#: client/ui/game_menu.cc
+msgid "Party and guild"
+msgstr "Grup și breaslă"
+
+#: client/ui/game_menu.cc client/ui/menu.cc
+msgid "Settings"
+msgstr "Setări"
+
 #: client/ui/guild_window.cc
 msgid "Leader"
 msgstr "Lider"
@@ -675,75 +727,6 @@ msgstr "Ofițer"
 #: client/ui/guild_window.cc
 msgid "Member"
 msgstr "Membru"
-
-#: client/ui/guild_window.cc
-msgid "You're in no guild. Found one:"
-msgstr "Fără breaslă deocamdată. Se poate întemeia una:"
-
-#: client/ui/guild_window.cc
-msgid "3 to 24 letters, one space between words."
-msgstr "Între 3 și 24 de litere, cu un spațiu între cuvinte."
-
-#: client/ui/guild_window.cc
-msgid "Found the guild"
-msgstr "Întemeierea breslei"
-
-#: client/ui/guild_window.cc
-msgid "At war with $0"
-msgstr "În război cu $0"
-
-#: client/ui/guild_window.cc
-msgid "Kills: $0 to $1"
-msgstr "Uciși: $0 la $1"
-
-#. $0 is the time the war has left, as 29:59.
-#: client/ui/guild_window.cc
-msgid "$0 left"
-msgstr "Mai sunt $0"
-
-#: client/ui/guild_window.cc
-msgid "Name"
-msgstr "Nume"
-
-#: client/ui/guild_window.cc
-msgid "Rank"
-msgstr "Rang"
-
-#: client/ui/guild_window.cc
-msgid "Level"
-msgstr "Nivel"
-
-#: client/ui/guild_window.cc
-msgid "Make an officer"
-msgstr "Avansare la ofițer"
-
-#: client/ui/guild_window.cc
-msgid "Make a member"
-msgstr "Retrogradare la membru"
-
-#: client/ui/guild_window.cc
-msgid "Remove from the guild"
-msgstr "Excludere din breaslă"
-
-#: client/ui/guild_window.cc
-msgid "$0 of $1 playing now."
-msgstr "$0 din $1 joacă acum."
-
-#: client/ui/guild_window.cc
-msgid "Someone playing here"
-msgstr "Cineva care joacă aici"
-
-#: client/ui/guild_window.cc
-msgid "Ask them in"
-msgstr "Invitare"
-
-#: client/ui/guild_window.cc
-msgid "Leave the guild"
-msgstr "Ieșire din breaslă"
-
-#: client/ui/guild_window.cc
-msgid "Disband the guild"
-msgstr "Desființarea breslei"
 
 #: client/ui/guild_window.cc
 msgid "Disband?"
@@ -769,165 +752,153 @@ msgstr "Invitație de la $0 în breasla $1."
 msgid "Join"
 msgstr "Accept"
 
-#: client/ui/help_window.cc client/ui/menu.cc
-msgid "Help"
-msgstr "Ajutor"
-
-#: client/ui/help_window.cc
-msgid "Moving"
-msgstr "Deplasare"
-
-#: client/ui/help_window.cc
-msgid "Fighting"
-msgstr "Luptă"
-
-#: client/ui/help_window.cc
-msgid "Items"
-msgstr "Obiecte"
-
-#: client/ui/help_window.cc client/ui/menu.cc client/ui/quest_window.cc
-msgid "Quests"
-msgstr "Misiuni"
-
-#: client/ui/help_window.cc
-msgid "Guilds and duels"
-msgstr "Bresle și dueluri"
-
-#: client/ui/help_window.cc client/ui/menu.cc
-msgid "Chat"
-msgstr "Chat"
-
-#: client/ui/help_window.cc client/ui/menu.cc
-msgid "Keys"
-msgstr "Taste"
-
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "The stick in the bottom left walks, and pushed far, it runs."
 msgstr "Joystickul din stânga jos mută personajul, iar împins mult, îl face să alerge."
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "Tap the ground, or a place on the map, and you walk there, round what's in the way."
 msgstr "O atingere pe pământ sau pe un loc de pe hartă duce personajul până acolo, ocolind ce-i stă în cale."
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "Drag across the world to turn the camera, and pinch to zoom in and out."
 msgstr "Un deget tras peste lume rotește camera, iar două degete strânse sau desfăcute apropie și depărtează."
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "A gate takes you to another land."
 msgstr "O poartă duce într-un alt ținut."
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "W A S D, or the arrows, walk, and Shift runs."
 msgstr "Cu W A S D sau cu săgețile se merge, iar cu Shift se aleargă."
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "Double-click the ground, or click a place on the map (M), and you walk there, round what's in the way."
 msgstr "Un dublu clic pe pământ sau un clic pe un loc de pe hartă (M) duce personajul până acolo, ocolind ce-i stă în cale."
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "Q and E, or the right button held down, turn the camera, and the mouse wheel zooms in and out."
 msgstr "Q și E, sau butonul din dreapta ținut apăsat, rotesc camera, iar rotița mouse-ului apropie și depărtează."
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "Tap a monster to pick it. Its name and health show over it, and in the frame at the top, which a tap lets go of."
 msgstr "Un monstru se alege atingându-l. Numele și viața lui apar deasupra lui și în chenarul de sus, iar o atingere pe chenar renunță la el."
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "The big button in the bottom right swings what you hold at the monster you picked. Too far away, you run up to it first."
 msgstr "Butonul mare din dreapta jos lovește monstrul ales cu ce e în mână. Dacă e prea departe, personajul aleargă întâi până la el."
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "The buttons round it use your skills, a page at a time, which the last one turns. Trainers teach you more of them."
 msgstr "Butoanele din jurul lui folosesc abilitățile, câte o pagină, pe care o schimbă ultimul buton. De la antrenori se învață mai multe."
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "A monster stands still and glows before its skill lands. Step out of its reach in time."
 msgstr "Înainte să lovească abilitatea lui, un monstru stă pe loc și strălucește. E de ieșit la timp din raza ei."
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "When you die, wait for the count, then tap Respawn."
 msgstr "După moarte, se așteaptă numărătoarea, apoi se atinge Renaștere."
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "Click a monster to pick it. Its name and health show over it, and in the frame at the top."
 msgstr "Un monstru se alege cu un clic. Numele și viața lui apar deasupra lui și în chenarul de sus."
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "Space swings what you hold at the monster you picked. Too far away, you run up to it first."
 msgstr "Space lovește monstrul ales cu ce e în mână. Dacă e prea departe, personajul aleargă întâi până la el."
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "1 to 9 use the skills on the hotbar, and with Shift, those on its second row. Trainers teach you more of them."
 msgstr "Tastele de la 1 la 9 folosesc abilitățile din bara de abilități, iar cu Shift, pe cele de pe al doilea rând. De la antrenori se învață mai multe."
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "When you die, wait for the count, then click Respawn."
 msgstr "După moarte, se așteaptă numărătoarea, apoi se dă clic pe Renaștere."
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "What a monster drops goes into your bag (I)."
 msgstr "Ce lasă în urmă un monstru ajunge în rucsac (I)."
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "Tap an item twice to use it, wear it, or take it off. Hold it for its menu, where Split moves half a stack."
 msgstr "Cu două atingeri, un obiect se folosește, se îmbracă sau se scoate. Ținut apăsat, își deschide meniul, unde Împărțire mută jumătate din stivă."
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "Double-click an item to use it, wear it, or take it off. Or drag it onto your character (C)."
 msgstr "Cu dublu clic, un obiect se folosește, se îmbracă sau se scoate. Sau se trage pe personaj (C)."
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "Drag an item out of the bag to throw it away."
 msgstr "Un obiect tras afară din rucsac se aruncă."
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "Crafting (K) makes something from what's in your bag, over a few seconds. Moving, or being hit, stops it, and nothing's lost."
 msgstr "Meșteșugul (K) face ceva din ce e în rucsac, în câteva secunde. Mișcarea sau o lovitură îl oprește, și nu se pierde nimic."
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "To trade with someone, type /trade and their name in the chat."
 msgstr "Pentru un schimb cu cineva, se scrie în chat /trade și numele lui."
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "Someone with a ! over them has a quest for you. Click them to take it."
 msgstr "Cine are un ! deasupra are o misiune de oferit, care se ia cu un clic pe el."
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "A ? over them means you've done it: click them again to turn it in, for your prize."
 msgstr "Un ? deasupra înseamnă că misiunea e terminată: se predă cu încă un clic pe el, pentru răsplată."
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "The quests you're on show in the top right, under the minimap."
 msgstr "Misiunile în curs apar în dreapta sus, sub harta mică."
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "T opens your quests: how far you've got with each, what it gives, and a way to give one up, which its giver then gives again."
 msgstr "T deschide misiunile: cât s-a avansat cu fiecare, ce aduce și cum se renunță la una, pe care cel care a dat-o o oferă apoi din nou."
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "G opens your guild: found one, ask people in, and see who's online."
 msgstr "G deschide breasla: de acolo se întemeiază una, se invită oameni și se vede cine e conectat."
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "To ask someone to a duel, type /duel and their name in the chat."
 msgstr "Pentru un duel cu cineva, se scrie în chat /duel și numele lui."
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "A guild's leader can type /war and another guild's name, to ask it to war for 30 minutes. Its players' names are red, and you can fight them anywhere."
 msgstr "Liderul unei bresle poate scrie /war și numele altei bresle, ca s-o provoace la război pentru 30 de minute. Numele jucătorilor ei apar cu roșu și pot fi atacați oriunde."
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "Enter opens the chat, and Enter again sends what you typed."
 msgstr "Enter deschide chatul, iar încă un Enter trimite mesajul."
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "/g and a space first talks to your guild."
 msgstr "Cu /g și un spațiu la început, mesajul ajunge la breaslă."
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "/trade, /duel or /war and a name asks for a trade, a duel or a war."
 msgstr "/trade, /duel sau /war și un nume cer un schimb, un duel sau un război."
+
+#: client/ui/help.h
+msgid "Moving"
+msgstr "Deplasare"
+
+#: client/ui/help.h
+msgid "Fighting"
+msgstr "Luptă"
+
+#: client/ui/help.h
+msgid "Items"
+msgstr "Obiecte"
+
+#: client/ui/help.h
+msgid "Guilds and duels"
+msgstr "Bresle și dueluri"
+
+#: client/ui/help.h client/ui/menu.cc
+msgid "Chat"
+msgstr "Chat"
 
 #: client/ui/herald_window.cc
 msgid "The lobbies of Campus Martius are open for $0 more minute."
@@ -970,7 +941,7 @@ msgid "You're sworn to $0 already."
 msgstr "Personajul a jurat deja credință facțiunii $0."
 
 #: client/ui/herald_window.cc
-msgid "Swear to $0, and its colour goes by your name, for everyone to see."
+msgid "Swear to $0, and its color goes by your name, for everyone to see."
 msgstr "Cu jurământul față de $0, culoarea facțiunii apare lângă numele personajului, la vedere pentru toți."
 
 #: client/ui/herald_window.cc
@@ -985,6 +956,10 @@ msgstr "E pentru totdeauna: fără ieșire din $0 și fără jurământ față d
 #: client/ui/herald_window.cc
 msgid "Swear"
 msgstr "Jurământ"
+
+#: client/ui/hotbar.cc client/ui/menu.cc
+msgid "Shift"
+msgstr "Shift"
 
 #: client/ui/hotbar.cc
 msgid "An emote, which the players nearby see, anywhere."
@@ -1043,14 +1018,6 @@ msgid "Play offline"
 msgstr "Joc offline"
 
 #: client/ui/login_screen.cc
-msgid "Another authority"
-msgstr "Altă autoritate"
-
-#: client/ui/login_screen.cc
-msgid "A new server"
-msgstr "Server nou"
-
-#: client/ui/login_screen.cc
 msgid "The server at $0 sent a certificate from an authority other than the one trusted for it."
 msgstr "Serverul de la $0 a trimis certificatul altei autorități decât cea acceptată pentru el."
 
@@ -1086,18 +1053,6 @@ msgstr "Amprentă SHA-256"
 msgid "Trust it if the fingerprint is the one the server's owner gave you."
 msgstr "Încrederea se acordă doar dacă amprenta este cea primită de la proprietarul serverului."
 
-#: client/ui/login_screen.cc
-msgid "Cancel"
-msgstr "Anulare"
-
-#: client/ui/login_screen.cc
-msgid "Trust"
-msgstr "Încredere"
-
-#: client/ui/login_screen.cc
-msgid "Continue"
-msgstr "Continuare"
-
 #. How many are playing in the world.
 #: client/ui/login_screen.cc
 msgid "$0 playing"
@@ -1126,9 +1081,13 @@ msgstr "Nu e pornită nicio lume."
 msgid "Start nanommo_server, and it shows here."
 msgstr "Odată pornit, nanommo_server apare aici."
 
-#: client/ui/login_screen.cc client/ui/menu.cc
+#: client/ui/login_screen.cc client/ui/settings_page.cc
 msgid "Log out"
 msgstr "Deconectare"
+
+#: client/ui/login_screen.cc
+msgid "Continue"
+msgstr "Continuare"
 
 #: client/ui/login_screen.cc
 msgid "$0 is offline."
@@ -1220,41 +1179,21 @@ msgstr "$0 din $1 aici"
 msgid "of $0"
 msgstr "din $0"
 
+#: client/ui/looks/fight.cc
+msgid "Phase $0 of $1"
+msgstr "Faza $0 din $1"
+
 #: client/ui/map.cc
-msgid "Share where you stand in the chat"
-msgstr "Locul personajului, trimis în chat"
+msgid "Nobody has drawn a map of this land."
+msgstr "Ținutul acesta nu are încă o hartă desenată."
 
-#: client/ui/menu.cc
-msgid "Off"
-msgstr "Oprită"
+#: client/ui/map.cc
+msgid "Share where you stand"
+msgstr "Trimiterea locului în chat"
 
-#: client/ui/menu.cc
-msgid "Low"
-msgstr "Scăzută"
-
-#: client/ui/menu.cc
-msgid "Medium"
-msgstr "Medie"
-
-#: client/ui/menu.cc
-msgid "High"
-msgstr "Ridicată"
-
-#: client/ui/menu.cc client/ui/nerd_window.cc
-msgid "Grass"
-msgstr "Iarbă"
-
-#: client/ui/menu.cc
-msgid "Wine and gold"
-msgstr "Vin și auriu"
-
-#: client/ui/menu.cc
-msgid "Woodcut"
-msgstr "Xilogravură"
-
-#: client/ui/menu.cc
-msgid "Look"
-msgstr "Aspect"
+#: client/ui/map.cc
+msgid "Click a place to walk there. Drag the map to move it, and turn the wheel to come closer."
+msgstr "Un clic pe un loc duce personajul acolo. Harta se mută trăgând de ea și se apropie cu rotița."
 
 #: client/ui/menu.cc
 msgid "W A S D, or the arrows"
@@ -1263,10 +1202,6 @@ msgstr "W A S D sau săgețile"
 #: client/ui/menu.cc
 msgid "Walk"
 msgstr "Mers"
-
-#: client/ui/menu.cc
-msgid "Shift"
-msgstr "Shift"
 
 #: client/ui/menu.cc
 msgid "Run"
@@ -1352,9 +1287,9 @@ msgstr "Abilitățile"
 msgid "Your party"
 msgstr "Grupul"
 
-#: client/ui/menu.cc
-msgid "Settings"
-msgstr "Setări"
+#: client/ui/menu.cc client/ui/settings_page.cc
+msgid "Help"
+msgstr "Ajutor"
 
 #: client/ui/menu.cc
 msgid "Get on your mount, or off it"
@@ -1381,8 +1316,8 @@ msgid "Escape"
 msgstr "Escape"
 
 #: client/ui/menu.cc
-msgid "Close what's open, or this menu"
-msgstr "Închiderea ferestrei deschise sau a meniului"
+msgid "This menu, and closing what's open"
+msgstr "Meniul acesta, și închiderea a ce e deschis"
 
 #: client/ui/menu.cc
 msgid "Drag an item out of the bag"
@@ -1468,216 +1403,21 @@ msgstr "Un obiect ținut apăsat"
 msgid "Its menu, with Split for half a stack"
 msgstr "Meniul lui, cu Împărțire pentru jumătate din stivă"
 
-#: client/ui/menu.cc
-msgid "Esc"
-msgstr "Esc"
+#: client/ui/menu.h
+msgid "Off"
+msgstr "Oprită"
 
-#: client/ui/menu.cc
-msgid "Menu"
-msgstr "Meniu"
+#: client/ui/menu.h
+msgid "Low"
+msgstr "Scăzută"
 
-#: client/ui/menu.cc
-msgid "Back to the game"
-msgstr "Înapoi în joc"
+#: client/ui/menu.h
+msgid "Medium"
+msgstr "Medie"
 
-#: client/ui/menu.cc client/ui/skills_window.cc
-msgid "Skills"
-msgstr "Abilități"
-
-#: client/ui/menu.cc
-msgid "Map"
-msgstr "Hartă"
-
-#: client/ui/menu.cc
-msgid "Quit"
-msgstr "Ieșire din joc"
-
-#: client/ui/menu.cc
-msgid "Interface"
-msgstr "Interfață"
-
-#: client/ui/menu.cc
-msgid "Sound"
-msgstr "Sunet"
-
-#: client/ui/menu.cc
-msgid "Graphics"
-msgstr "Grafică"
-
-#: client/ui/menu.cc
-msgid "Language"
-msgstr "Limbă"
-
-#: client/ui/menu.cc
-msgid "Size"
-msgstr "Mărime"
-
-#: client/ui/menu.cc
-msgid "On top of its size for your screen, which grows with it."
-msgstr "Peste mărimea potrivită ecranului, care crește odată cu el."
-
-# To check: "harta mică" for the minimap, or "minimapa", as players say?
-#: client/ui/menu.cc
-msgid "Show the minimap"
-msgstr "Afișare hartă mică"
-
-#: client/ui/menu.cc
-msgid "Turn the minimap with the camera"
-msgstr "Harta mică se rotește odată cu camera"
-
-#: client/ui/menu.cc
-msgid "Show events in a window of their own"
-msgstr "Evenimentele într-o fereastră separată"
-
-#: client/ui/menu.cc
-msgid "Show speech bubbles over heads"
-msgstr "Afișare baloane de dialog deasupra capului"
-
-#: client/ui/menu.cc
-msgid "Show when chat lines were said"
-msgstr "Afișare oră la rândurile din chat"
-
-#: client/ui/menu.cc
-msgid "Put the hotbar back in order"
-msgstr "Reordonarea barei de abilități"
-
-#: client/ui/menu.cc
-msgid "Drag a skill onto another to swap them."
-msgstr "O abilitate trasă peste alta își schimbă locul cu ea."
-
-#: client/ui/menu.cc
-msgid "Names over heads"
-msgstr "Nume deasupra capului"
-
-#: client/ui/menu.cc
-msgid "Each shows while you point at it, or it's picked."
-msgstr "Fiecare apare cât e cursorul pe el sau când e ales."
-
-#: client/ui/menu.cc
-msgid "The woodcut also names your party and those near you."
-msgstr "Xilogravura arată și numele celor din grup și ale celor din apropiere."
-
-#: client/ui/menu.cc
-msgid "Always show them over:"
-msgstr "Mereu afișate pentru:"
-
-#: client/ui/menu.cc
-msgid "Monsters"
-msgstr "Monștri"
-
-#: client/ui/menu.cc
-msgid "Other players"
-msgstr "Alți jucători"
-
-#: client/ui/menu.cc
-msgid "NPCs"
-msgstr "NPC-uri"
-
-#: client/ui/menu.cc
-msgid "You"
-msgstr "Propriul personaj"
-
-#: client/ui/menu.cc
-msgid "With them:"
-msgstr "Lângă nume:"
-
-#: client/ui/menu.cc
-msgid "Health"
-msgstr "Viața"
-
-#: client/ui/menu.cc
-msgid "Levels"
-msgstr "Nivelul"
-
-#: client/ui/menu.cc
-msgid "Guilds"
-msgstr "Breasla"
-
-#: client/ui/menu.cc
-msgid "Volume"
-msgstr "Volum"
-
-#: client/ui/menu.cc
-msgid "Music"
-msgstr "Muzică"
-
-#: client/ui/menu.cc client/ui/nerd_window.cc
-msgid "Effects"
-msgstr "Efecte"
-
-#: client/ui/menu.cc
-msgid "Mute"
-msgstr "Fără sunet"
-
-# To check: bloom is the glow round what's bright; or keep "Bloom"?
-#: client/ui/menu.cc client/ui/nerd_window.cc
-msgid "Bloom"
-msgstr "Strălucire"
-
-#: client/ui/menu.cc client/ui/nerd_window.cc
-msgid "Shadows"
-msgstr "Umbre"
-
-#: client/ui/menu.cc client/ui/nerd_window.cc
-msgid "Light shafts"
-msgstr "Raze de lumină"
-
-#: client/ui/menu.cc client/ui/nerd_window.cc
-msgid "Soft light"
-msgstr "Lumină blândă"
-
-#: client/ui/menu.cc client/ui/nerd_window.cc
-msgid "Reflections"
-msgstr "Reflexii"
-
-#: client/ui/menu.cc client/ui/nerd_window.cc
-msgid "Anti-aliasing"
-msgstr "Margini netede"
-
-#: client/ui/menu.cc
-msgid "Heavy blows"
-msgstr "Lovituri grele"
-
-#: client/ui/menu.cc client/ui/nerd_window.cc
-msgid "Sky"
-msgstr "Cer"
-
-#: client/ui/menu.cc client/ui/nerd_window.cc
-msgid "Weather"
-msgstr "Vremea"
-
-#: client/ui/menu.cc
-msgid "Day and night"
-msgstr "Zi și noapte"
-
-#: client/ui/menu.cc
-msgid "Bag (I)"
-msgstr "Rucsac (I)"
-
-#: client/ui/menu.cc
-msgid "Quests (T)"
-msgstr "Misiuni (T)"
-
-#: client/ui/menu.cc
-msgid "Character (C)"
-msgstr "Personaj (C)"
-
-#: client/ui/menu.cc
-msgid "Guild (G)"
-msgstr "Breaslă (G)"
-
-#: client/ui/menu.cc
-msgid "Skills (P)"
-msgstr "Abilități (P)"
-
-# To check: or "Făurire"?
-#: client/ui/menu.cc
-msgid "Crafting (K)"
-msgstr "Meșteșug (K)"
-
-#: client/ui/menu.cc
-msgid "Menu (Escape)"
-msgstr "Meniu (Escape)"
+#: client/ui/menu.h
+msgid "High"
+msgstr "Ridicată"
 
 #: client/ui/merchant_window.cc
 msgid "Take your time, and tell me what you like."
@@ -1840,8 +1580,16 @@ msgid "Draw"
 msgstr "Se desenează"
 
 #: client/ui/nerd_window.cc
+msgid "Sky"
+msgstr "Cer"
+
+#: client/ui/nerd_window.cc
 msgid "Land"
 msgstr "Pământ"
+
+#: client/ui/nerd_window.cc client/ui/settings_page.cc
+msgid "Grass"
+msgstr "Iarbă"
 
 #: client/ui/nerd_window.cc
 msgid "Water"
@@ -1855,6 +1603,14 @@ msgstr "Obiecte"
 msgid "Cloaks"
 msgstr "Pelerine"
 
+#: client/ui/nerd_window.cc client/ui/settings_page.cc
+msgid "Effects"
+msgstr "Efecte"
+
+#: client/ui/nerd_window.cc client/ui/settings_page.cc
+msgid "Weather"
+msgstr "Vremea"
+
 #: client/ui/nerd_window.cc
 msgid "With"
 msgstr "Cu"
@@ -1863,7 +1619,32 @@ msgstr "Cu"
 msgid "Fog"
 msgstr "Ceață"
 
-#: client/ui/party_window.cc
+#: client/ui/nerd_window.cc client/ui/settings_page.cc
+msgid "Shadows"
+msgstr "Umbre"
+
+#: client/ui/nerd_window.cc client/ui/settings_page.cc
+msgid "Reflections"
+msgstr "Reflexii"
+
+#: client/ui/nerd_window.cc client/ui/settings_page.cc
+msgid "Soft light"
+msgstr "Lumină blândă"
+
+# To check: bloom is the glow round what's bright; or keep "Bloom"?
+#: client/ui/nerd_window.cc client/ui/settings_page.cc
+msgid "Bloom"
+msgstr "Strălucire"
+
+#: client/ui/nerd_window.cc client/ui/settings_page.cc
+msgid "Light shafts"
+msgstr "Raze de lumină"
+
+#: client/ui/nerd_window.cc client/ui/settings_page.cc
+msgid "Anti-aliasing"
+msgstr "Margini netede"
+
+#: client/ui/party_window.cc client/ui/social_page.cc
 msgid "Party"
 msgstr "Grup"
 
@@ -1883,12 +1664,57 @@ msgstr "$0, nivelul $1"
 msgid "$0 of $1, level $2"
 msgstr "$0 din $1, nivelul $2"
 
-#: client/ui/quest_window.cc
+#: client/ui/player_frame.cc
+msgid "Experience: $0 / $1"
+msgstr "Experiență: $0 / $1"
+
+#: client/ui/quest_page.cc
+msgid "someone"
+msgstr "cineva"
+
+#: client/ui/quest_page.cc client/ui/quest_window.cc
 msgid "$0 monster"
 msgid_plural "$0 monsters"
 msgstr[0] "$0 monstru"
 msgstr[1] "$0 monștri"
 msgstr[2] "$0 de monștri"
+
+#: client/ui/quest_page.cc
+msgid "Take it back to $0"
+msgstr "De predat la $0"
+
+#: client/ui/quest_page.cc
+msgid "None yet."
+msgstr "Niciuna încă."
+
+#: client/ui/quest_page.cc client/ui/quest_window.cc
+msgid "Done"
+msgstr "Gata"
+
+#: client/ui/quest_page.cc
+msgid "From $0"
+msgstr "De la $0"
+
+#: client/ui/quest_page.cc client/ui/quest_window.cc
+msgid "Kill $0"
+msgstr "De ucis: $0"
+
+#. An item's name, and how many of it.
+#: client/ui/quest_page.cc client/ui/quest_window.cc
+msgid "$0 x$1"
+msgstr "$0 x$1"
+
+#: client/ui/quest_page.cc
+msgid "Turned in."
+msgstr "Predată."
+
+#: client/ui/quest_page.cc
+msgid "Give up"
+msgstr "Renunțare"
+
+#: client/ui/quest_page.cc
+msgid "Give up $0? What you've killed for it goes too."
+msgstr "Renunțare la „$0”? Uciderile făcute pentru ea se pierd."
 
 # "Puncte de experiență", as Romanian counts experience in points.
 #: client/ui/quest_window.cc server/world/world.cc
@@ -1897,23 +1723,6 @@ msgid_plural "$0 experience"
 msgstr[0] "$0 punct de experiență"
 msgstr[1] "$0 puncte de experiență"
 msgstr[2] "$0 de puncte de experiență"
-
-#. An item's name, and how many of it.
-#: client/ui/quest_window.cc
-msgid "$0 x$1"
-msgstr "$0 x$1"
-
-#: client/ui/quest_window.cc
-msgid "From $0"
-msgstr "De la $0"
-
-#: client/ui/quest_window.cc
-msgid "Kill $0"
-msgstr "De ucis: $0"
-
-#: client/ui/quest_window.cc
-msgid "Done"
-msgstr "Gata"
 
 # To check: the player's answers are in the first person, as "Sunt gata"; or "Preluare" and "Predare"?
 #: client/ui/quest_window.cc
@@ -1928,38 +1737,129 @@ msgstr "Uciși: $0 din $1"
 msgid "Turn it in"
 msgstr "Predau misiunea"
 
-#: client/ui/quest_window.cc
-msgid "None yet."
-msgstr "Niciuna încă."
-
-#: client/ui/quest_window.cc
-msgid "someone"
-msgstr "cineva"
-
-#: client/ui/quest_window.cc
-msgid "Turned in."
-msgstr "Predată."
-
-#: client/ui/quest_window.cc
-msgid "Done: take it back to $0."
-msgstr "Gata: de predat la $0."
-
-#: client/ui/quest_window.cc
-msgid "Give up"
-msgstr "Renunțare"
-
-#: client/ui/quest_window.cc
-msgid "Give up $0? What you've killed for it goes too."
-msgstr "Renunțare la „$0”? Uciderile făcute pentru ea se pierd."
-
 #. How many they've killed, of so many of a kind of monster, such as 3 Skeletons.
 #: client/ui/quest_window.cc
 msgid "$0 / $1, done"
 msgstr "$0 / $1, gata"
 
-#: client/ui/skills_window.cc
-msgid "New"
-msgstr "Nou"
+#: client/ui/settings_page.cc
+msgctxt "switch"
+msgid "On"
+msgstr "Pornit"
+
+#: client/ui/settings_page.cc
+msgctxt "switch"
+msgid "Off"
+msgstr "Oprit"
+
+#: client/ui/settings_page.cc
+msgid "Language"
+msgstr "Limbă"
+
+#: client/ui/settings_page.cc
+msgid "Size"
+msgstr "Mărime"
+
+# To check: "harta mică" for the minimap, or "minimapa", as players say?
+#: client/ui/settings_page.cc
+msgid "Show the minimap"
+msgstr "Afișare hartă mică"
+
+#: client/ui/settings_page.cc
+msgid "Turn the minimap with the camera"
+msgstr "Harta mică se rotește odată cu camera"
+
+#: client/ui/settings_page.cc
+msgid "Show events in a window of their own"
+msgstr "Evenimentele într-o fereastră separată"
+
+#: client/ui/settings_page.cc
+msgid "Show speech bubbles over heads"
+msgstr "Afișare baloane de dialog deasupra capului"
+
+#: client/ui/settings_page.cc
+msgid "Show when chat lines were said"
+msgstr "Afișare oră la rândurile din chat"
+
+#: client/ui/settings_page.cc
+msgid "Put the hotbar back in order"
+msgstr "Reordonarea barei de abilități"
+
+#: client/ui/settings_page.cc
+msgid "Names over heads"
+msgstr "Nume deasupra capului"
+
+#: client/ui/settings_page.cc
+msgid "Someone's name shows while you point at them or they're picked. These show all the time."
+msgstr "Un nume apare cât e cursorul pe cineva sau cât e ales. Cele de aici apar tot timpul."
+
+#: client/ui/settings_page.cc
+msgid "Monsters"
+msgstr "Monștri"
+
+#: client/ui/settings_page.cc
+msgid "Other players"
+msgstr "Alți jucători"
+
+#: client/ui/settings_page.cc
+msgid "NPCs"
+msgstr "NPC-uri"
+
+#: client/ui/settings_page.cc
+msgid "You"
+msgstr "Propriul personaj"
+
+#: client/ui/settings_page.cc
+msgid "With a name goes"
+msgstr "Lângă nume apare"
+
+#: client/ui/settings_page.cc
+msgid "Levels"
+msgstr "Nivelul"
+
+#: client/ui/settings_page.cc
+msgid "Guilds"
+msgstr "Breasla"
+
+#: client/ui/settings_page.cc
+msgid "Heavy blows"
+msgstr "Lovituri grele"
+
+#: client/ui/settings_page.cc
+msgid "Day and night"
+msgstr "Zi și noapte"
+
+#: client/ui/settings_page.cc
+msgid "Interface"
+msgstr "Interfață"
+
+#: client/ui/settings_page.cc
+msgid "Sound"
+msgstr "Sunet"
+
+#: client/ui/settings_page.cc
+msgid "Graphics"
+msgstr "Grafică"
+
+#: client/ui/settings_page.cc
+msgid "Keys"
+msgstr "Taste"
+
+#: client/ui/settings_page.cc
+msgid "Quit"
+msgstr "Ieșire din joc"
+
+#: client/ui/settings_page.cc
+msgid "Volume"
+msgstr "Volum"
+
+#: client/ui/settings_page.cc
+msgid "Music"
+msgstr "Muzică"
+
+#: client/ui/settings_page.cc
+msgid "Mute"
+msgstr "Fără sunet"
 
 #: client/ui/skills_window.cc
 msgid "Trainers teach skills, and they go here."
@@ -1968,6 +1868,82 @@ msgstr "Abilitățile învățate de la antrenori apar aici."
 #: client/ui/skills_window.cc
 msgid "Emotes"
 msgstr "Gesturi"
+
+#: client/ui/skills_window.cc
+msgid "On $0. Press another number to move it."
+msgstr "Pe $0. Tasta altui număr o mută acolo."
+
+#: client/ui/skills_window.cc
+msgid "Drag it to the bar, or press a number to put it there."
+msgstr "Se trage în bară sau se apasă tasta unui număr, care o pune acolo."
+
+#: client/ui/social_page.cc
+msgid "You're in no party. Asking someone starts one."
+msgstr "Personajul nu e în niciun grup. Prima invitație pornește unul."
+
+#: client/ui/social_page.cc
+msgid "Level $0, leads"
+msgstr "Nivelul $0, conduce"
+
+#: client/ui/social_page.cc
+msgid "Someone playing here"
+msgstr "Cineva care joacă aici"
+
+#: client/ui/social_page.cc
+msgid "Ask them to join"
+msgstr "Invitare"
+
+#: client/ui/social_page.cc
+msgid "Leave the party"
+msgstr "Ieșire din grup"
+
+#: client/ui/social_page.cc
+msgid "You're in no guild. Found one with a name of 3 to 24 letters."
+msgstr "Personajul nu e în nicio breaslă. Se poate întemeia una, cu un nume de 3 până la 24 de litere."
+
+#: client/ui/social_page.cc
+msgid "Found the guild"
+msgstr "Întemeierea breslei"
+
+#: client/ui/social_page.cc
+msgid "$0 of $1 playing now."
+msgstr "$0 din $1 joacă acum."
+
+#: client/ui/social_page.cc
+msgid "At war with $0"
+msgstr "În război cu $0"
+
+#: client/ui/social_page.cc
+msgid "Kills: $0 to $1"
+msgstr "Uciși: $0 la $1"
+
+#: client/ui/social_page.cc
+msgid "$0 left"
+msgstr "Mai sunt $0"
+
+#: client/ui/social_page.cc
+msgid "Make an officer"
+msgstr "Avansare la ofițer"
+
+#: client/ui/social_page.cc
+msgid "Make a member"
+msgstr "Retrogradare la membru"
+
+#: client/ui/social_page.cc
+msgid "Remove from the guild"
+msgstr "Excludere din breaslă"
+
+#: client/ui/social_page.cc
+msgid "Ask them in"
+msgstr "Invitare"
+
+#: client/ui/social_page.cc
+msgid "Leave the guild"
+msgstr "Ieșire din breaslă"
+
+#: client/ui/social_page.cc
+msgid "Disband the guild"
+msgstr "Desființarea breslei"
 
 #: client/ui/talk_window.cc
 msgid "Give me a few words, and I'll tell you a story."
@@ -2035,8 +2011,8 @@ msgid "Type /roll in the chat, and let the dice settle it."
 msgstr "Cu /roll în chat, hotărăsc zarurile."
 
 #: client/ui/tips.cc
-msgid "Drag the skills you learn from the Skills window (P) onto the hotbar."
-msgstr "Abilitățile învățate se trag din fereastra Abilități (P) în bara de abilități."
+msgid "Drag the skills you learn from the Skills page (P) onto the hotbar."
+msgstr "Abilitățile învățate se trag din pagina Abilități (P) în bara de abilități."
 
 #: client/ui/tips.cc
 msgid "Hold Shift and click an item in your bag to show it in the chat."
@@ -3270,12 +3246,6 @@ msgctxt "land"
 msgid "Campus Martius"
 msgstr "Câmpul lui Marte"
 
-#. A land's name, which "The $0" makes a title.
-#: data/world.txtpb
-msgctxt "land"
-msgid "Candlemere"
-msgstr "Candlemere"
-
 #. What the players nearby read as a player strikes an emote, where $0 is the name of the player.
 #: data/emotes.txtpb
 msgid "$0 waves."
@@ -4403,24 +4373,6 @@ msgctxt "monster 24"
 msgid "Plague Rat"
 msgstr "Șobolan al ciumei"
 
-#. A kind of monster's name.
-#: data/monsters.txtpb
-msgctxt "monster 26"
-msgid "Living Armor"
-msgstr "Armură vie"
-
-#. A monster's skill.
-#: data/monsters.txtpb
-msgctxt "monster 26 skill 1"
-msgid "Halberd Sweep"
-msgstr "Secerat de halebardă"
-
-#. A kind of monster's name.
-#: data/monsters.txtpb
-msgctxt "monster 27"
-msgid "Sleepless Scholar"
-msgstr "Învățat fără somn"
-
 #. An NPC's name.
 #: data/npcs.txtpb
 msgctxt "npc 1"
@@ -4499,30 +4451,6 @@ msgstr "Străjer de la poartă"
 msgctxt "npc 10"
 msgid "The road's yours, and the gate stays open for you, though the skeletons out past it don't keep the same hours."
 msgstr "Drumul e liber și poarta stă deschisă, doar că scheleții de dincolo de ea nu țin același program."
-
-#. An NPC's name.
-#: data/npcs.txtpb
-msgctxt "npc 11"
-msgid "Librarian"
-msgstr "Bibliotecar"
-
-#. What an NPC says, over its quests.
-#: data/npcs.txtpb
-msgctxt "npc 11"
-msgid "Read what you like in here, and there's more on the gallery, up the stair in the star tower. Please keep your voice down, since the armor in the corridors wakes easily."
-msgstr "Aici se poate citi orice, iar pe galerie mai sunt cărți, sus pe scara din turnul stelei. Se vorbește în șoaptă, pentru că armurile de pe coridoare se trezesc ușor."
-
-#. An NPC's name.
-#: data/npcs.txtpb
-msgctxt "npc 12"
-msgid "Steward"
-msgstr "Intendent"
-
-#. What an NPC says, over its quests.
-#: data/npcs.txtpb
-msgctxt "npc 12"
-msgid "Sit anywhere but the high table. The library is up the stair by the west door, and the cellar is where the scholars go who never finish their books."
-msgstr "Se stă oriunde, numai la masa înaltă nu. La bibliotecă se ajunge pe scara de lângă ușa de vest, iar în pivniță ajung învățații care nu-și termină niciodată cărțile."
 
 #. A quest's name.
 #: data/quests.txtpb
@@ -4789,6 +4717,99 @@ msgstr "Puternic"
 msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"
+
+# To check: or "Armurărie"?
+#, fuzzy
+#~ msgid "Armoursmithing"
+#~ msgstr "Făurirea armurilor"
+
+#~ msgid "Health $0 / $1"
+#~ msgstr "Viață $0 / $1"
+
+#~ msgid "3 to 24 letters, one space between words."
+#~ msgstr "Între 3 și 24 de litere, cu un spațiu între cuvinte."
+
+#~ msgid "Name"
+#~ msgstr "Nume"
+
+#~ msgid "Rank"
+#~ msgstr "Rang"
+
+#~ msgid "Level"
+#~ msgstr "Nivel"
+
+#~ msgid "Another authority"
+#~ msgstr "Altă autoritate"
+
+#~ msgid "A new server"
+#~ msgstr "Server nou"
+
+#~ msgid "Cancel"
+#~ msgstr "Anulare"
+
+#~ msgid "Trust"
+#~ msgstr "Încredere"
+
+#~ msgid "Wine and gold"
+#~ msgstr "Vin și auriu"
+
+#~ msgid "Woodcut"
+#~ msgstr "Xilogravură"
+
+#~ msgid "Look"
+#~ msgstr "Aspect"
+
+#~ msgid "Close what's open, or this menu"
+#~ msgstr "Închiderea ferestrei deschise sau a meniului"
+
+#~ msgid "Esc"
+#~ msgstr "Esc"
+
+#~ msgid "Menu"
+#~ msgstr "Meniu"
+
+#~ msgid "Back to the game"
+#~ msgstr "Înapoi în joc"
+
+#~ msgid "On top of its size for your screen, which grows with it."
+#~ msgstr "Peste mărimea potrivită ecranului, care crește odată cu el."
+
+#~ msgid "Drag a skill onto another to swap them."
+#~ msgstr "O abilitate trasă peste alta își schimbă locul cu ea."
+
+#~ msgid "The woodcut also names your party and those near you."
+#~ msgstr "Xilogravura arată și numele celor din grup și ale celor din apropiere."
+
+#~ msgid "Always show them over:"
+#~ msgstr "Mereu afișate pentru:"
+
+#~ msgid "With them:"
+#~ msgstr "Lângă nume:"
+
+#~ msgid "Bag (I)"
+#~ msgstr "Rucsac (I)"
+
+#~ msgid "Quests (T)"
+#~ msgstr "Misiuni (T)"
+
+#~ msgid "Character (C)"
+#~ msgstr "Personaj (C)"
+
+#~ msgid "Guild (G)"
+#~ msgstr "Breaslă (G)"
+
+#~ msgid "Skills (P)"
+#~ msgstr "Abilități (P)"
+
+# To check: or "Făurire"?
+#~ msgid "Crafting (K)"
+#~ msgstr "Meșteșug (K)"
+
+#~ msgid "Menu (Escape)"
+#~ msgstr "Meniu (Escape)"
+
+#~ msgid "New"
+#~ msgstr "Nou"
 
 #~ msgid "+$0 more"
 #~ msgstr "+încă $0"

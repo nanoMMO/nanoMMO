@@ -7,10 +7,15 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#: client/app/hud.cc client/ui/map.cc
+msgid "The $0"
+msgstr ""
+
 #: client/app/hud.cc
 msgid "Quest complete"
 msgstr ""
 
+#: client/app/hud.cc client/figures/combat_text.cc client/ui/character_screen.cc client/ui/craft_page.cc client/ui/looks/fight.cc client/ui/party_window.cc client/ui/social_page.cc
 msgid "Level $0"
 msgstr ""
 
@@ -91,12 +96,7 @@ msgid "Fishing"
 msgstr ""
 
 #: client/i18n/names.cc server/world/world.cc
-msgid "Armoursmithing"
-msgstr ""
-
-#. $0 is the land's name, which this makes a title.
-#: client/i18n/names.cc
-msgid "The $0"
+msgid "Armorsmithing"
 msgstr ""
 
 #: client/net/local_connection.cc
@@ -193,8 +193,8 @@ msgstr ""
 msgid "health"
 msgstr ""
 
-#: client/ui/bag_window.cc
-msgid "armour"
+#: client/ui/bag_window.cc client/ui/character_screen.cc
+msgid "armor"
 msgstr ""
 
 #: client/ui/bag_window.cc
@@ -225,7 +225,7 @@ msgstr ""
 msgid "$0 for $1 s"
 msgstr ""
 
-#: client/ui/bag_window.cc
+#: client/ui/bag_window.cc client/ui/character_screen.cc
 msgid "Empty"
 msgstr ""
 
@@ -253,7 +253,7 @@ msgstr ""
 msgid "Drop"
 msgstr ""
 
-#: client/ui/bag_window.cc client/ui/menu.cc
+#: client/ui/bag_window.cc
 msgid "Bag"
 msgstr ""
 
@@ -271,7 +271,7 @@ msgid_plural "Drop all $0 of the $1 on the ground?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: client/ui/bag_window.cc client/ui/guild_window.cc client/ui/quest_window.cc
+#: client/ui/bag_window.cc client/ui/guild_window.cc client/ui/quest_page.cc
 msgid "Keep it"
 msgstr ""
 
@@ -279,27 +279,59 @@ msgstr ""
 msgid "$0 lobbies"
 msgstr ""
 
-#: client/ui/boss_bar.cc client/ui/looks/fight.cc
-msgid "Phase $0 of $1"
+#: client/ui/character_screen.cc
+msgid "Level $0, of $1"
 msgstr ""
 
-#: client/ui/character_screen.cc client/ui/menu.cc
-msgid "Character"
+#: client/ui/character_screen.cc client/ui/settings_page.cc
+msgid "Health"
+msgstr ""
+
+#: client/ui/character_screen.cc client/ui/quest_page.cc
+msgid "Experience"
 msgstr ""
 
 #: client/ui/character_screen.cc
-msgid "Health $0 / $1"
+msgid "Gold"
 msgstr ""
 
 #: client/ui/character_screen.cc
-msgid "Experience $0 / $1"
+msgid "damage a swing"
+msgstr ""
+
+#: client/ui/character_screen.cc
+msgid "damage a second"
+msgstr ""
+
+#: client/ui/character_screen.cc
+msgid "meters of reach"
+msgstr ""
+
+#: client/ui/character_screen.cc
+msgid "health from gear"
+msgstr ""
+
+#: client/ui/character_screen.cc
+msgid "meters a second, riding"
+msgstr ""
+
+#: client/ui/character_screen.cc
+msgid "meters a second, running"
+msgstr ""
+
+#: client/ui/character_screen.cc
+msgid "In your bag, to wear"
+msgstr ""
+
+#: client/ui/character_screen.cc
+msgid "What can be worn shows here."
 msgstr ""
 
 #: client/ui/chat_window.cc
 msgid "All"
 msgstr ""
 
-#: client/ui/chat_window.cc client/ui/guild_window.cc client/ui/menu.cc
+#: client/ui/chat_window.cc client/ui/social_page.cc
 msgid "Guild"
 msgstr ""
 
@@ -499,7 +531,7 @@ msgstr ""
 msgid "Enter"
 msgstr ""
 
-#: client/ui/compass.cc client/ui/looks/chart.cc client/ui/map.cc
+#: client/ui/compass.cc client/ui/looks/chart.cc
 msgctxt "compass"
 msgid "N"
 msgstr ""
@@ -539,31 +571,23 @@ msgctxt "compass"
 msgid "NW"
 msgstr ""
 
-#: client/ui/compass.cc client/ui/map.cc
+#: client/ui/compass.cc
 msgid "$0 m"
 msgstr ""
 
-#: client/ui/craft_window.cc client/ui/player_frame.cc
-msgid "Experience: $0 / $1"
-msgstr ""
-
-#: client/ui/craft_window.cc
+#: client/ui/craft_page.cc
 msgid "Makes $0 x$1, in $2 s"
 msgstr ""
 
-#: client/ui/craft_window.cc client/ui/menu.cc
-msgid "Crafting"
-msgstr ""
-
-#: client/ui/craft_window.cc client/ui/trainer_window.cc
+#: client/ui/craft_page.cc client/ui/trainer_window.cc
 msgid "From level $0"
 msgstr ""
 
-#: client/ui/craft_window.cc
+#: client/ui/craft_page.cc
 msgid "Craft"
 msgstr ""
 
-#: client/ui/craft_window.cc
+#: client/ui/craft_page.cc
 msgid "Stop"
 msgstr ""
 
@@ -615,7 +639,7 @@ msgstr ""
 msgid "It slows a monster to half speed for $0 s."
 msgstr ""
 
-#: client/ui/design_window.cc client/ui/guild_window.cc
+#: client/ui/design_window.cc client/ui/social_page.cc
 msgid "Its name"
 msgstr ""
 
@@ -651,6 +675,34 @@ msgstr ""
 msgid "Events"
 msgstr ""
 
+#: client/ui/game_menu.cc
+msgid "Character"
+msgstr ""
+
+#: client/ui/game_menu.cc
+msgid "Skills"
+msgstr ""
+
+#: client/ui/game_menu.cc client/ui/help.h
+msgid "Quests"
+msgstr ""
+
+#: client/ui/game_menu.cc
+msgid "Map"
+msgstr ""
+
+#: client/ui/game_menu.cc client/ui/menu.cc
+msgid "Crafting"
+msgstr ""
+
+#: client/ui/game_menu.cc
+msgid "Party and guild"
+msgstr ""
+
+#: client/ui/game_menu.cc client/ui/menu.cc
+msgid "Settings"
+msgstr ""
+
 #: client/ui/guild_window.cc
 msgid "Leader"
 msgstr ""
@@ -661,75 +713,6 @@ msgstr ""
 
 #: client/ui/guild_window.cc
 msgid "Member"
-msgstr ""
-
-#: client/ui/guild_window.cc
-msgid "You're in no guild. Found one:"
-msgstr ""
-
-#: client/ui/guild_window.cc
-msgid "3 to 24 letters, one space between words."
-msgstr ""
-
-#: client/ui/guild_window.cc
-msgid "Found the guild"
-msgstr ""
-
-#: client/ui/guild_window.cc
-msgid "At war with $0"
-msgstr ""
-
-#: client/ui/guild_window.cc
-msgid "Kills: $0 to $1"
-msgstr ""
-
-#. $0 is the time the war has left, as 29:59.
-#: client/ui/guild_window.cc
-msgid "$0 left"
-msgstr ""
-
-#: client/ui/guild_window.cc
-msgid "Name"
-msgstr ""
-
-#: client/ui/guild_window.cc
-msgid "Rank"
-msgstr ""
-
-#: client/ui/guild_window.cc
-msgid "Level"
-msgstr ""
-
-#: client/ui/guild_window.cc
-msgid "Make an officer"
-msgstr ""
-
-#: client/ui/guild_window.cc
-msgid "Make a member"
-msgstr ""
-
-#: client/ui/guild_window.cc
-msgid "Remove from the guild"
-msgstr ""
-
-#: client/ui/guild_window.cc
-msgid "$0 of $1 playing now."
-msgstr ""
-
-#: client/ui/guild_window.cc
-msgid "Someone playing here"
-msgstr ""
-
-#: client/ui/guild_window.cc
-msgid "Ask them in"
-msgstr ""
-
-#: client/ui/guild_window.cc
-msgid "Leave the guild"
-msgstr ""
-
-#: client/ui/guild_window.cc
-msgid "Disband the guild"
 msgstr ""
 
 #: client/ui/guild_window.cc
@@ -756,164 +739,152 @@ msgstr ""
 msgid "Join"
 msgstr ""
 
-#: client/ui/help_window.cc client/ui/menu.cc
-msgid "Help"
-msgstr ""
-
-#: client/ui/help_window.cc
-msgid "Moving"
-msgstr ""
-
-#: client/ui/help_window.cc
-msgid "Fighting"
-msgstr ""
-
-#: client/ui/help_window.cc
-msgid "Items"
-msgstr ""
-
-#: client/ui/help_window.cc client/ui/menu.cc client/ui/quest_window.cc
-msgid "Quests"
-msgstr ""
-
-#: client/ui/help_window.cc
-msgid "Guilds and duels"
-msgstr ""
-
-#: client/ui/help_window.cc client/ui/menu.cc
-msgid "Chat"
-msgstr ""
-
-#: client/ui/help_window.cc client/ui/menu.cc
-msgid "Keys"
-msgstr ""
-
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "The stick in the bottom left walks, and pushed far, it runs."
 msgstr ""
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "Tap the ground, or a place on the map, and you walk there, round what's in the way."
 msgstr ""
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "Drag across the world to turn the camera, and pinch to zoom in and out."
 msgstr ""
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "A gate takes you to another land."
 msgstr ""
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "W A S D, or the arrows, walk, and Shift runs."
 msgstr ""
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "Double-click the ground, or click a place on the map (M), and you walk there, round what's in the way."
 msgstr ""
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "Q and E, or the right button held down, turn the camera, and the mouse wheel zooms in and out."
 msgstr ""
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "Tap a monster to pick it. Its name and health show over it, and in the frame at the top, which a tap lets go of."
 msgstr ""
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "The big button in the bottom right swings what you hold at the monster you picked. Too far away, you run up to it first."
 msgstr ""
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "The buttons round it use your skills, a page at a time, which the last one turns. Trainers teach you more of them."
 msgstr ""
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "A monster stands still and glows before its skill lands. Step out of its reach in time."
 msgstr ""
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "When you die, wait for the count, then tap Respawn."
 msgstr ""
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "Click a monster to pick it. Its name and health show over it, and in the frame at the top."
 msgstr ""
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "Space swings what you hold at the monster you picked. Too far away, you run up to it first."
 msgstr ""
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "1 to 9 use the skills on the hotbar, and with Shift, those on its second row. Trainers teach you more of them."
 msgstr ""
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "When you die, wait for the count, then click Respawn."
 msgstr ""
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "What a monster drops goes into your bag (I)."
 msgstr ""
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "Tap an item twice to use it, wear it, or take it off. Hold it for its menu, where Split moves half a stack."
 msgstr ""
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "Double-click an item to use it, wear it, or take it off. Or drag it onto your character (C)."
 msgstr ""
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "Drag an item out of the bag to throw it away."
 msgstr ""
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "Crafting (K) makes something from what's in your bag, over a few seconds. Moving, or being hit, stops it, and nothing's lost."
 msgstr ""
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "To trade with someone, type /trade and their name in the chat."
 msgstr ""
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "Someone with a ! over them has a quest for you. Click them to take it."
 msgstr ""
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "A ? over them means you've done it: click them again to turn it in, for your prize."
 msgstr ""
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "The quests you're on show in the top right, under the minimap."
 msgstr ""
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "T opens your quests: how far you've got with each, what it gives, and a way to give one up, which its giver then gives again."
 msgstr ""
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "G opens your guild: found one, ask people in, and see who's online."
 msgstr ""
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "To ask someone to a duel, type /duel and their name in the chat."
 msgstr ""
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "A guild's leader can type /war and another guild's name, to ask it to war for 30 minutes. Its players' names are red, and you can fight them anywhere."
 msgstr ""
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "Enter opens the chat, and Enter again sends what you typed."
 msgstr ""
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "/g and a space first talks to your guild."
 msgstr ""
 
-#: client/ui/help_window.cc
+#: client/ui/help.cc
 msgid "/trade, /duel or /war and a name asks for a trade, a duel or a war."
+msgstr ""
+
+#: client/ui/help.h
+msgid "Moving"
+msgstr ""
+
+#: client/ui/help.h
+msgid "Fighting"
+msgstr ""
+
+#: client/ui/help.h
+msgid "Items"
+msgstr ""
+
+#: client/ui/help.h
+msgid "Guilds and duels"
+msgstr ""
+
+#: client/ui/help.h client/ui/menu.cc
+msgid "Chat"
 msgstr ""
 
 #: client/ui/herald_window.cc
@@ -954,7 +925,7 @@ msgid "You're sworn to $0 already."
 msgstr ""
 
 #: client/ui/herald_window.cc
-msgid "Swear to $0, and its colour goes by your name, for everyone to see."
+msgid "Swear to $0, and its color goes by your name, for everyone to see."
 msgstr ""
 
 #: client/ui/herald_window.cc
@@ -967,6 +938,10 @@ msgstr ""
 
 #: client/ui/herald_window.cc
 msgid "Swear"
+msgstr ""
+
+#: client/ui/hotbar.cc client/ui/menu.cc
+msgid "Shift"
 msgstr ""
 
 #: client/ui/hotbar.cc
@@ -1026,14 +1001,6 @@ msgid "Play offline"
 msgstr ""
 
 #: client/ui/login_screen.cc
-msgid "Another authority"
-msgstr ""
-
-#: client/ui/login_screen.cc
-msgid "A new server"
-msgstr ""
-
-#: client/ui/login_screen.cc
 msgid "The server at $0 sent a certificate from an authority other than the one trusted for it."
 msgstr ""
 
@@ -1069,18 +1036,6 @@ msgstr ""
 msgid "Trust it if the fingerprint is the one the server's owner gave you."
 msgstr ""
 
-#: client/ui/login_screen.cc
-msgid "Cancel"
-msgstr ""
-
-#: client/ui/login_screen.cc
-msgid "Trust"
-msgstr ""
-
-#: client/ui/login_screen.cc
-msgid "Continue"
-msgstr ""
-
 #. How many are playing in the world.
 #: client/ui/login_screen.cc
 msgid "$0 playing"
@@ -1108,8 +1063,12 @@ msgstr ""
 msgid "Start nanommo_server, and it shows here."
 msgstr ""
 
-#: client/ui/login_screen.cc client/ui/menu.cc
+#: client/ui/login_screen.cc client/ui/settings_page.cc
 msgid "Log out"
+msgstr ""
+
+#: client/ui/login_screen.cc
+msgid "Continue"
 msgstr ""
 
 #: client/ui/login_screen.cc
@@ -1202,40 +1161,20 @@ msgstr ""
 msgid "of $0"
 msgstr ""
 
+#: client/ui/looks/fight.cc
+msgid "Phase $0 of $1"
+msgstr ""
+
 #: client/ui/map.cc
-msgid "Share where you stand in the chat"
+msgid "Nobody has drawn a map of this land."
 msgstr ""
 
-#: client/ui/menu.cc
-msgid "Off"
+#: client/ui/map.cc
+msgid "Share where you stand"
 msgstr ""
 
-#: client/ui/menu.cc
-msgid "Low"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Medium"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "High"
-msgstr ""
-
-#: client/ui/menu.cc client/ui/nerd_window.cc
-msgid "Grass"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Wine and gold"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Woodcut"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Look"
+#: client/ui/map.cc
+msgid "Click a place to walk there. Drag the map to move it, and turn the wheel to come closer."
 msgstr ""
 
 #: client/ui/menu.cc
@@ -1244,10 +1183,6 @@ msgstr ""
 
 #: client/ui/menu.cc
 msgid "Walk"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Shift"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -1334,8 +1269,8 @@ msgstr ""
 msgid "Your party"
 msgstr ""
 
-#: client/ui/menu.cc
-msgid "Settings"
+#: client/ui/menu.cc client/ui/settings_page.cc
+msgid "Help"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -1363,7 +1298,7 @@ msgid "Escape"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "Close what's open, or this menu"
+msgid "This menu, and closing what's open"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -1450,212 +1385,20 @@ msgstr ""
 msgid "Its menu, with Split for half a stack"
 msgstr ""
 
-#: client/ui/menu.cc
-msgid "Esc"
+#: client/ui/menu.h
+msgid "Off"
 msgstr ""
 
-#: client/ui/menu.cc
-msgid "Menu"
+#: client/ui/menu.h
+msgid "Low"
 msgstr ""
 
-#: client/ui/menu.cc
-msgid "Back to the game"
+#: client/ui/menu.h
+msgid "Medium"
 msgstr ""
 
-#: client/ui/menu.cc client/ui/skills_window.cc
-msgid "Skills"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Map"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Quit"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Interface"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Sound"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Graphics"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Language"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Size"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "On top of its size for your screen, which grows with it."
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Show the minimap"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Turn the minimap with the camera"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Show events in a window of their own"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Show speech bubbles over heads"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Show when chat lines were said"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Put the hotbar back in order"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Drag a skill onto another to swap them."
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Names over heads"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Each shows while you point at it, or it's picked."
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "The woodcut also names your party and those near you."
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Always show them over:"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Monsters"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Other players"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "NPCs"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "You"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "With them:"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Health"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Levels"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Guilds"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Volume"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Music"
-msgstr ""
-
-#: client/ui/menu.cc client/ui/nerd_window.cc
-msgid "Effects"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Mute"
-msgstr ""
-
-#: client/ui/menu.cc client/ui/nerd_window.cc
-msgid "Bloom"
-msgstr ""
-
-#: client/ui/menu.cc client/ui/nerd_window.cc
-msgid "Shadows"
-msgstr ""
-
-#: client/ui/menu.cc client/ui/nerd_window.cc
-msgid "Light shafts"
-msgstr ""
-
-#: client/ui/menu.cc client/ui/nerd_window.cc
-msgid "Soft light"
-msgstr ""
-
-#: client/ui/menu.cc client/ui/nerd_window.cc
-msgid "Reflections"
-msgstr ""
-
-#: client/ui/menu.cc client/ui/nerd_window.cc
-msgid "Anti-aliasing"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Heavy blows"
-msgstr ""
-
-#: client/ui/menu.cc client/ui/nerd_window.cc
-msgid "Sky"
-msgstr ""
-
-#: client/ui/menu.cc client/ui/nerd_window.cc
-msgid "Weather"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Day and night"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Bag (I)"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Quests (T)"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Character (C)"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Guild (G)"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Skills (P)"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Crafting (K)"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Menu (Escape)"
+#: client/ui/menu.h
+msgid "High"
 msgstr ""
 
 #: client/ui/merchant_window.cc
@@ -1819,7 +1562,15 @@ msgid "Draw"
 msgstr ""
 
 #: client/ui/nerd_window.cc
+msgid "Sky"
+msgstr ""
+
+#: client/ui/nerd_window.cc
 msgid "Land"
+msgstr ""
+
+#: client/ui/nerd_window.cc client/ui/settings_page.cc
+msgid "Grass"
 msgstr ""
 
 #: client/ui/nerd_window.cc
@@ -1834,6 +1585,14 @@ msgstr ""
 msgid "Cloaks"
 msgstr ""
 
+#: client/ui/nerd_window.cc client/ui/settings_page.cc
+msgid "Effects"
+msgstr ""
+
+#: client/ui/nerd_window.cc client/ui/settings_page.cc
+msgid "Weather"
+msgstr ""
+
 #: client/ui/nerd_window.cc
 msgid "With"
 msgstr ""
@@ -1842,7 +1601,31 @@ msgstr ""
 msgid "Fog"
 msgstr ""
 
-#: client/ui/party_window.cc
+#: client/ui/nerd_window.cc client/ui/settings_page.cc
+msgid "Shadows"
+msgstr ""
+
+#: client/ui/nerd_window.cc client/ui/settings_page.cc
+msgid "Reflections"
+msgstr ""
+
+#: client/ui/nerd_window.cc client/ui/settings_page.cc
+msgid "Soft light"
+msgstr ""
+
+#: client/ui/nerd_window.cc client/ui/settings_page.cc
+msgid "Bloom"
+msgstr ""
+
+#: client/ui/nerd_window.cc client/ui/settings_page.cc
+msgid "Light shafts"
+msgstr ""
+
+#: client/ui/nerd_window.cc client/ui/settings_page.cc
+msgid "Anti-aliasing"
+msgstr ""
+
+#: client/ui/party_window.cc client/ui/social_page.cc
 msgid "Party"
 msgstr ""
 
@@ -1862,34 +1645,62 @@ msgstr ""
 msgid "$0 of $1, level $2"
 msgstr ""
 
-#: client/ui/quest_window.cc
+#: client/ui/player_frame.cc
+msgid "Experience: $0 / $1"
+msgstr ""
+
+#: client/ui/quest_page.cc
+msgid "someone"
+msgstr ""
+
+#: client/ui/quest_page.cc client/ui/quest_window.cc
 msgid "$0 monster"
 msgid_plural "$0 monsters"
 msgstr[0] ""
 msgstr[1] ""
+
+#: client/ui/quest_page.cc
+msgid "Take it back to $0"
+msgstr ""
+
+#: client/ui/quest_page.cc
+msgid "None yet."
+msgstr ""
+
+#: client/ui/quest_page.cc client/ui/quest_window.cc
+msgid "Done"
+msgstr ""
+
+#: client/ui/quest_page.cc
+msgid "From $0"
+msgstr ""
+
+#: client/ui/quest_page.cc client/ui/quest_window.cc
+msgid "Kill $0"
+msgstr ""
+
+#. An item's name, and how many of it.
+#: client/ui/quest_page.cc client/ui/quest_window.cc
+msgid "$0 x$1"
+msgstr ""
+
+#: client/ui/quest_page.cc
+msgid "Turned in."
+msgstr ""
+
+#: client/ui/quest_page.cc
+msgid "Give up"
+msgstr ""
+
+#: client/ui/quest_page.cc
+msgid "Give up $0? What you've killed for it goes too."
+msgstr ""
 
 #: client/ui/quest_window.cc server/world/world.cc
 msgid "$0 experience"
 msgid_plural "$0 experience"
 msgstr[0] ""
 msgstr[1] ""
-
-#. An item's name, and how many of it.
-#: client/ui/quest_window.cc
-msgid "$0 x$1"
-msgstr ""
-
-#: client/ui/quest_window.cc
-msgid "From $0"
-msgstr ""
-
-#: client/ui/quest_window.cc
-msgid "Kill $0"
-msgstr ""
-
-#: client/ui/quest_window.cc
-msgid "Done"
-msgstr ""
 
 #: client/ui/quest_window.cc
 msgid "Take the quest"
@@ -1903,37 +1714,127 @@ msgstr ""
 msgid "Turn it in"
 msgstr ""
 
-#: client/ui/quest_window.cc
-msgid "None yet."
-msgstr ""
-
-#: client/ui/quest_window.cc
-msgid "someone"
-msgstr ""
-
-#: client/ui/quest_window.cc
-msgid "Turned in."
-msgstr ""
-
-#: client/ui/quest_window.cc
-msgid "Done: take it back to $0."
-msgstr ""
-
-#: client/ui/quest_window.cc
-msgid "Give up"
-msgstr ""
-
-#: client/ui/quest_window.cc
-msgid "Give up $0? What you've killed for it goes too."
-msgstr ""
-
 #. How many they've killed, of so many of a kind of monster, such as 3 Skeletons.
 #: client/ui/quest_window.cc
 msgid "$0 / $1, done"
 msgstr ""
 
-#: client/ui/skills_window.cc
-msgid "New"
+#: client/ui/settings_page.cc
+msgctxt "switch"
+msgid "On"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgctxt "switch"
+msgid "Off"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Language"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Size"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Show the minimap"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Turn the minimap with the camera"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Show events in a window of their own"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Show speech bubbles over heads"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Show when chat lines were said"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Put the hotbar back in order"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Names over heads"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Someone's name shows while you point at them or they're picked. These show all the time."
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Monsters"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Other players"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "NPCs"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "You"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "With a name goes"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Levels"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Guilds"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Heavy blows"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Day and night"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Interface"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Sound"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Graphics"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Keys"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Quit"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Volume"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Music"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Mute"
 msgstr ""
 
 #: client/ui/skills_window.cc
@@ -1942,6 +1843,82 @@ msgstr ""
 
 #: client/ui/skills_window.cc
 msgid "Emotes"
+msgstr ""
+
+#: client/ui/skills_window.cc
+msgid "On $0. Press another number to move it."
+msgstr ""
+
+#: client/ui/skills_window.cc
+msgid "Drag it to the bar, or press a number to put it there."
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "You're in no party. Asking someone starts one."
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "Level $0, leads"
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "Someone playing here"
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "Ask them to join"
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "Leave the party"
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "You're in no guild. Found one with a name of 3 to 24 letters."
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "Found the guild"
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "$0 of $1 playing now."
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "At war with $0"
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "Kills: $0 to $1"
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "$0 left"
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "Make an officer"
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "Make a member"
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "Remove from the guild"
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "Ask them in"
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "Leave the guild"
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "Disband the guild"
 msgstr ""
 
 #: client/ui/talk_window.cc
@@ -2009,7 +1986,7 @@ msgid "Type /roll in the chat, and let the dice settle it."
 msgstr ""
 
 #: client/ui/tips.cc
-msgid "Drag the skills you learn from the Skills window (P) onto the hotbar."
+msgid "Drag the skills you learn from the Skills page (P) onto the hotbar."
 msgstr ""
 
 #: client/ui/tips.cc
@@ -2025,7 +2002,7 @@ msgid "Monsters give up when you run far enough from their home."
 msgstr ""
 
 #: client/ui/tips.cc
-msgid "The armour you wear comes off the blows monsters land."
+msgid "The armor you wear comes off the blows monsters land."
 msgstr ""
 
 #: client/ui/tips.cc
@@ -3204,12 +3181,6 @@ msgctxt "land"
 msgid "Campus Martius"
 msgstr ""
 
-#. A land's name, which "The $0" makes a title.
-#: data/world.txtpb
-msgctxt "land"
-msgid "Candlemere"
-msgstr ""
-
 #. What the players nearby read as a player strikes an emote, where $0 is the name of the player.
 #: data/emotes.txtpb
 msgid "$0 waves."
@@ -4287,24 +4258,6 @@ msgctxt "monster 24"
 msgid "Plague Rat"
 msgstr ""
 
-#. A kind of monster's name.
-#: data/monsters.txtpb
-msgctxt "monster 26"
-msgid "Living Armor"
-msgstr ""
-
-#. A monster's skill.
-#: data/monsters.txtpb
-msgctxt "monster 26 skill 1"
-msgid "Halberd Sweep"
-msgstr ""
-
-#. A kind of monster's name.
-#: data/monsters.txtpb
-msgctxt "monster 27"
-msgid "Sleepless Scholar"
-msgstr ""
-
 #. An NPC's name.
 #: data/npcs.txtpb
 msgctxt "npc 1"
@@ -4381,30 +4334,6 @@ msgstr ""
 #: data/npcs.txtpb
 msgctxt "npc 10"
 msgid "The road's yours, and the gate stays open for you, though the skeletons out past it don't keep the same hours."
-msgstr ""
-
-#. An NPC's name.
-#: data/npcs.txtpb
-msgctxt "npc 11"
-msgid "Librarian"
-msgstr ""
-
-#. What an NPC says, over its quests.
-#: data/npcs.txtpb
-msgctxt "npc 11"
-msgid "Read what you like in here, and there's more on the gallery, up the stair in the star tower. Please keep your voice down, since the armor in the corridors wakes easily."
-msgstr ""
-
-#. An NPC's name.
-#: data/npcs.txtpb
-msgctxt "npc 12"
-msgid "Steward"
-msgstr ""
-
-#. What an NPC says, over its quests.
-#: data/npcs.txtpb
-msgctxt "npc 12"
-msgid "Sit anywhere but the high table. The library is up the stair by the west door, and the cellar is where the scholars go who never finish their books."
 msgstr ""
 
 #. A quest's name.

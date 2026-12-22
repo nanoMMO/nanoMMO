@@ -142,7 +142,7 @@ TEST(Crafting, RefusesWhatTheyCantMake) {
   EXPECT_EQ(world.Craft(1, 9).message(), "There's no such recipe.");
 
   EXPECT_EQ(world.Craft(1, kCarveACap).message(),
-            "You can make a Cap from level 2 in Armoursmithing.");
+            "You can make a Cap from level 2 in Armorsmithing.");
   nanommo::Player bob = Crafter("bob");
   bob.professions[nanommo::recipes::ARMOURSMITHING] = 100;
   world.Join(2, bob);
@@ -182,7 +182,7 @@ TEST(Crafting, MakingTakesTheirProfessionToTheNextRecipesLevel) {
   world.Join(1, alice);
 
   ASSERT_TRUE(BindsTheBlade(world, 1));
-  EXPECT_EQ(Lines(world, 1).back(), "You're level 2 in Armoursmithing now.");
+  EXPECT_EQ(Lines(world, 1).back(), "You're level 2 in Armorsmithing now.");
   EXPECT_TRUE(world.Craft(1, kCarveACap).ok());
 }
 

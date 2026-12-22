@@ -202,7 +202,7 @@ Part Of(recipes::Profession profession) {
     case recipes::FISHING:
       return Of(Msg("Fishing"));
     default:
-      return Of(Msg("Armoursmithing"));
+      return Of(Msg("Armorsmithing"));
   }
 }
 

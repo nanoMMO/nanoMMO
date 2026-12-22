@@ -126,7 +126,7 @@ std::optional<protocol::Input> HeraldWindow::Build(
   } else if (!asking_) {
     ImGui::TextWrapped(
         "%s",
-        absl::Substitute(Tr("Swear to $0, and its colour goes by your name, "
+        absl::Substitute(Tr("Swear to $0, and its color goes by your name, "
                             "for everyone to see."),
                          faction)
             .c_str());

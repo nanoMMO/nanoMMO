@@ -207,7 +207,7 @@ void BuildInterface(Rows& rows, Settings& settings, bool* reset_hotbar,
   }
   rows.Switch(N_("Show speech bubbles over heads"), ui.bubbles);
   rows.Switch(N_("Show when chat lines were said"), ui.chat_times);
-  if (rows.Button("Put the hotbar back in order")) {
+  if (rows.Button(N_("Put the hotbar back in order"))) {
     ui.hotbar.clear();
     *reset_hotbar = true;
   }

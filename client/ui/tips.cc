@@ -48,7 +48,7 @@ constexpr std::array<Tip, 15> kLoading = {{
     {N_("The Merchant in town sells pets. Put one in the pet slot, and it "
         "follows you.")},
     {N_("Type /roll in the chat, and let the dice settle it.")},
-    {N_("Drag the skills you learn from the Skills window (P) onto the "
+    {N_("Drag the skills you learn from the Skills page (P) onto the "
         "hotbar."),
      true},
     {N_("Hold Shift and click an item in your bag to show it in the chat."),

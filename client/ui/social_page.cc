@@ -90,8 +90,8 @@ std::optional<protocol::PartyAction> PartyWindow::BuildPage(
   ImGui::Dummy({1.0f, 1.0f});
   ImGui::EndChild();
   y += tall + Ui(12.0f);
-  if (Asks("##asked", Tr("Someone playing here"), asked_, "Ask them to join",
-           {left, y}, std::min(wide, Ui(300.0f)))) {
+  if (Asks("##asked", Tr("Someone playing here"), asked_,
+           N_("Ask them to join"), {left, y}, std::min(wide, Ui(300.0f)))) {
     action.emplace().set_invite(asked_.data());
     asked_.fill('\0');
   }
@@ -121,7 +121,7 @@ std::optional<protocol::GuildAction> GuildWindow::BuildPage(
                                     "of 3 to 24 letters.")),
                     page.wide()) +
          Ui(18.0f);
-    if (Asks("##name", Tr("Its name"), name_, "Found the guild", {left, y},
+    if (Asks("##name", Tr("Its name"), name_, N_("Found the guild"), {left, y},
              field)) {
       action.emplace().set_create(name_.data());
     }
@@ -210,7 +210,7 @@ std::optional<protocol::GuildAction> GuildWindow::BuildPage(
   ImGui::EndChild();
   y = foot + Ui(12.0f);
   if (asks && Asks("##player", Tr("Someone playing here"), player_,
-                   "Ask them in", {left, y}, field)) {
+                   N_("Ask them in"), {left, y}, field)) {
     action.emplace().set_invite(player_.data());
     player_.fill('\0');
   }
