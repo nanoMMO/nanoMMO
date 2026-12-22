@@ -612,11 +612,31 @@ void Weather::DrawSpouts(const Camera3D& camera,
                    running * 0.55f * (1.0f - share) *
                        (1.0f - 0.8f * std::sqrt(share) * gaps));
     };
+    // Half its width across it, which two lengths share where they meet.
+    const auto side = [&](float share) {
+      const float t = kFall * share;
+      const Vector3 down{kOut * spout.direction.x, -kGravity * t,
+                         kOut * spout.direction.z};
+      return Vector3Scale(Vector3Normalize(Vector3CrossProduct(
+                              down, Vector3Subtract(camera.position, at(t)))),
+                          0.03f + 0.06f * share);
+    };
     for (int k = 0; k < kLengths; ++k) {
       const float from = static_cast<float>(k) / kLengths;
       const float to = static_cast<float>(k + 1) / kLengths;
-      Streak(at(kFall * to), at(kFall * from), 0.06f + 0.12f * to,
-             camera.position, water(to), water(from), 1.0f);
+      const Vector3 a = Vector3Add(at(kFall * from), side(from));
+      const Vector3 b = Vector3Subtract(at(kFall * from), side(from));
+      const Vector3 c = Vector3Subtract(at(kFall * to), side(to));
+      const Vector3 d = Vector3Add(at(kFall * to), side(to));
+      const Color high = water(from);
+      const Color low = water(to);
+      // Wound as Streak's are.
+      Corner(d, low, 1.0f);
+      Corner(c, low, 1.0f);
+      Corner(b, high, 1.0f);
+      Corner(d, low, 1.0f);
+      Corner(b, high, 1.0f);
+      Corner(a, high, 1.0f);
     }
   }
 }
