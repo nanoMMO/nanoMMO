@@ -7,6 +7,7 @@ in vec3 how;
 in vec3 world;
 in float depth;
 uniform vec3 sun;
+uniform vec3 lightFrom;
 uniform vec3 sunlight;
 uniform vec3 ambient;
 uniform vec3 skyTint;
@@ -50,7 +51,7 @@ void main() {
   vec3 facing = normalize(gl_FrontFacing ? normal : -normal);
   vec3 toward = normalize(sun);
   vec3 view = normalize(eye - world);
-  float wrapped = clamp((dot(facing, toward) + 0.25) / 1.25, 0.0, 1.0);
+  float wrapped = clamp((dot(facing, lightFrom) + 0.25) / 1.25, 0.0, 1.0);
   float up = facing.y * 0.5 + 0.5;
   vec3 fill = ambient * mix(groundTint, skyTint, up) + bounce * (1.0 - up);
   vec3 lit = color * (fill + sunlight * wrapped);
