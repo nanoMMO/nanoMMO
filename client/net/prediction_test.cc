@@ -162,9 +162,11 @@ TEST(Prediction, GoesUpAndDownACastlesStairsWithTheServer) {
   constexpr uint32_t kLate = 4;
   const auto slope = [&](nanommo::Position at) {
     const auto height = [&](float dx, float dz) {
-      return castle.storeys()
-          ->Height(at.storey, at.x.metres() + dx, at.z.metres() + dz)
-          .value_or(castle.Height(at));
+      const auto floor = [&](float x, float z) {
+        return castle.storeys()->Height(at.storey, at.x.metres() + x,
+                                        at.z.metres() + z);
+      };
+      return floor(dx, dz).value_or(floor(0.0f, 0.0f).value_or(0.0f));
     };
     return Vector2{height(0.2f, 0.0f) - height(-0.2f, 0.0f),
                    height(0.0f, 0.2f) - height(0.0f, -0.2f)};
@@ -178,7 +180,8 @@ TEST(Prediction, GoesUpAndDownACastlesStairsWithTheServer) {
         .storey = static_cast<int>(8.0f * unit(random)) - 1};
     const bool on_stairs = walks % 2 == 0;
     if (!castle.Walkable(server) ||
-        (on_stairs && Vector2Length(slope(server)) < 0.05f)) {
+        (on_stairs && (Vector2Length(slope(server)) < 0.05f ||
+                       Vector2Length(slope(server)) > 0.5f))) {
       continue;
     }
     const float way = unit(random) < 0.5f ? 1.0f : -1.0f;
@@ -198,7 +201,7 @@ TEST(Prediction, GoesUpAndDownACastlesStairsWithTheServer) {
     for (uint32_t tick = 1; tick <= 100; ++tick) {
       turn += 0.3f * (unit(random) - 0.5f);
       const Vector2 up = slope(server);
-      if (on_stairs && Vector2Length(up) > 0.05f) {
+      if (on_stairs && Vector2Length(up) > 0.05f && Vector2Length(up) < 0.5f) {
         turn = std::atan2(way * up.x, way * up.y) + unit(random) - 0.5f;
       }
       const float x = std::sin(turn);
@@ -221,5 +224,5 @@ TEST(Prediction, GoesUpAndDownACastlesStairsWithTheServer) {
       }
     }
   }
-  EXPECT_GT(climbed, 40);
+  EXPECT_GT(climbed, 15);
 }

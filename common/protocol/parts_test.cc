@@ -549,9 +549,9 @@ TEST(Parts, KeepsTheStoreyOfThoseItGetsWholeAndMoved) {
     parts.Add(whole);
     EXPECT_EQ(parts.world().players(0).storey(), storey);
 
-    parts.Add(Moved(2, {{1}}, 120, 200,
-                    nanommo::PackGait(-1.0f, nanommo::protocol::MOTION_WALK,
-                                      storey + 1)));
+    parts.Add(Moved(
+        2, {{1}}, 120, 200,
+        nanommo::PackGait(-1.0f, nanommo::protocol::MOTION_WALK, storey + 1)));
     EXPECT_EQ(parts.world().players(0).storey(), storey + 1);
     EXPECT_EQ(parts.world().players(0).motion(),
               nanommo::protocol::MOTION_WALK);
