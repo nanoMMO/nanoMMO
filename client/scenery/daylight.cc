@@ -53,6 +53,10 @@ Atmosphere Mix(const Atmosphere& a, const Atmosphere& b, float t) {
   m.cloudiness = Mix(a.cloudiness, b.cloudiness, t);
   m.overcast = Mix(a.overcast, b.overcast, t);
   m.stars = Mix(a.stars, b.stars, t);
+  for (std::size_t i = 0; i < m.inks.size(); ++i) {
+    m.inks[i] = Mix(a.inks[i], b.inks[i], t);
+  }
+  m.inked = Mix(a.inked, b.inked, t);
   return m;
 }
 
@@ -270,10 +274,15 @@ Atmosphere AtmosphereUnder(int land, const protocol::Sky& sky,
   const Atmosphere day = AtmosphereOf(biome.day());
   Atmosphere a = day;
   if (biome.has_night() && showing.day_night) {
-    const Times times = {.dawn = AtmosphereOf(biome.dawn()),
-                         .dusk = AtmosphereOf(biome.dusk()),
-                         .night = AtmosphereOf(biome.night())};
+    Times times = {.dawn = AtmosphereOf(biome.dawn()),
+                   .dusk = AtmosphereOf(biome.dusk()),
+                   .night = AtmosphereOf(biome.night())};
+    if (!biome.dawn().has_inks()) {
+      times.dawn.inks = times.dusk.inks;
+      times.dawn.inked = times.dusk.inked;
+    }
     a = Through(day, times, sky.day());
+    a.inks_by_day = day.inks;
     // Hides the change from the sun to the moon.
     const Rgb sun = SunAt(sky.day());
     const Rgb light =

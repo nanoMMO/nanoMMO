@@ -306,6 +306,22 @@ absl::Status CheckSky(const world::Sky& sky, std::string_view biome,
       return checked;
     }
   }
+  if (sky.has_inks()) {
+    const world::Inks& inks = sky.inks();
+    for (const auto& [rgb, field] : {std::pair{&inks.paper(), "paper ink"},
+                                     std::pair{&inks.key(), "key ink"},
+                                     std::pair{&inks.ground(), "ground ink"},
+                                     std::pair{&inks.earth(), "earth ink"},
+                                     std::pair{&inks.foliage(), "foliage ink"},
+                                     std::pair{&inks.shadow(), "shadow ink"},
+                                     std::pair{&inks.accent(), "accent ink"},
+                                     std::pair{&inks.sky(), "sky ink"}}) {
+      if (const absl::Status checked = CheckRgb(*rgb, biome, when, field, true);
+          !checked.ok()) {
+        return checked;
+      }
+    }
+  }
   if (sky.fog_near() < 0.0f || sky.fog_far() <= sky.fog_near()) {
     return absl::InvalidArgumentError(absl::StrCat(
         "the ", biome, " biome's ", when, " sky has fog from ", sky.fog_near(),

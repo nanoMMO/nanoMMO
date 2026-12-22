@@ -131,6 +131,18 @@ TEST(World, RefusesBiomesThatDontAddUp) {
             }),
             "the meadows biome's day sky has 4 numbers for its horizon, where "
             "a colour has three");
+  EXPECT_EQ(
+      Refusal([](auto& world) {
+        world.mutable_biomes(0)->mutable_day()->mutable_inks()->add_paper(1.0f);
+      }),
+      "the meadows biome's day sky has 4 numbers for its paper ink, "
+      "where a colour has three");
+  EXPECT_EQ(
+      Refusal([](auto& world) {
+        world.mutable_biomes(0)->mutable_night()->mutable_inks()->clear_key();
+      }),
+      "the meadows biome's night sky has 0 numbers for its key ink, "
+      "where a colour has three");
   EXPECT_EQ(Refusal([](auto& world) { world.mutable_biomes(0)->clear_dusk(); }),
             "the meadows biome needs a dawn, a dusk and a night for its day to "
             "turn, or none of them");

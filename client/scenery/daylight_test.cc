@@ -220,3 +220,34 @@ TEST(Daylight, HasARainbowAfterTheRainWithTheSunLow) {
   EXPECT_FLOAT_EQ(nanommo::Rainbow(1.0f, 0.0f, 0.8f), 0.0f);
   EXPECT_FLOAT_EQ(nanommo::Rainbow(1.0f, 0.0f, 0.0f), 0.0f);
 }
+
+TEST(Daylight, HandsAPrintTheLandsInksByTheHour) {
+  const nanommo::Atmosphere noon =
+      nanommo::AtmosphereUnder(kMeadowsLand, At(0.5f), {});
+  const nanommo::Atmosphere night =
+      nanommo::AtmosphereUnder(kMeadowsLand, At(0.0f), {});
+  constexpr std::size_t kSky = 7;
+
+  EXPECT_FLOAT_EQ(noon.inked, 1.0f);
+  EXPECT_EQ(noon.inks, noon.inks_by_day);
+  EXPECT_FLOAT_EQ(night.inked, 1.0f);
+  EXPECT_EQ(night.inks_by_day, noon.inks);
+  EXPECT_LT(Brightness(night.inks[kSky]), 0.5f * Brightness(noon.inks[kSky]));
+}
+
+TEST(Daylight, PrintsADawnInTheInksOfTheDusk) {
+  const nanommo::Atmosphere dawn =
+      nanommo::AtmosphereUnder(kMeadowsLand, At(0.25f), {});
+  const nanommo::Atmosphere dusk =
+      nanommo::AtmosphereUnder(kMeadowsLand, At(0.75f), {});
+
+  EXPECT_EQ(dawn.inks, dusk.inks);
+  EXPECT_NE(dawn.inks, dawn.inks_by_day);
+}
+
+TEST(Daylight, LeavesALandWithoutInksUnprinted) {
+  const nanommo::Atmosphere noon =
+      nanommo::AtmosphereUnder(kCryptLand, At(0.5f), {});
+
+  EXPECT_FLOAT_EQ(noon.inked, 0.0f);
+}

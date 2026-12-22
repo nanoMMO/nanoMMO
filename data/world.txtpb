@@ -1719,6 +1719,16 @@ biomes {
     disc_across: 3
     clouds: [1, 1, 1]
     cloudiness: 0.55
+    inks {
+      paper: [0.96, 0.92, 0.81]
+      key: [0.14, 0.18, 0.32]
+      ground: [0.58, 0.7, 0.38]
+      earth: [0.82, 0.68, 0.47]
+      foliage: [0.2, 0.43, 0.37]
+      shadow: [0.29, 0.34, 0.54]
+      accent: [0.86, 0.34, 0.22]
+      sky: [0.2, 0.45, 0.72]
+    }
   }
   dawn {
     horizon: [0.92, 0.68, 0.58]
@@ -1743,6 +1753,16 @@ biomes {
     disc_across: 4.5
     clouds: [1, 0.64, 0.5]
     cloudiness: 0.5
+    inks {
+      paper: [0.98, 0.87, 0.74]
+      key: [0.16, 0.11, 0.25]
+      ground: [0.46, 0.52, 0.43]
+      earth: [0.66, 0.45, 0.42]
+      foliage: [0.17, 0.28, 0.35]
+      shadow: [0.34, 0.28, 0.52]
+      accent: [0.93, 0.4, 0.26]
+      sky: [0.33, 0.29, 0.6]
+    }
   }
   night {
     horizon: [0.12, 0.2, 0.32]
@@ -1756,6 +1776,16 @@ biomes {
     clouds: [0.2, 0.25, 0.36]
     cloudiness: 0.45
     stars: 1
+    inks {
+      paper: [0.6, 0.69, 0.8]
+      key: [0.04, 0.06, 0.15]
+      ground: [0.15, 0.27, 0.38]
+      earth: [0.21, 0.26, 0.41]
+      foliage: [0.08, 0.16, 0.28]
+      shadow: [0.07, 0.1, 0.24]
+      accent: [0.98, 0.78, 0.36]
+      sky: [0.06, 0.11, 0.3]
+    }
   }
   sand: 0xD6C48CFF
   grass: 0x5C9244FF

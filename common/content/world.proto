@@ -760,6 +760,27 @@ enum Ground {
   GROUND_WATER = 6;
 }
 
+// The few colors that a print of the land is made with at an hour, each as
+// red, green and blue from 0 to 1 and as it shows in the light. The client's
+// print style pulls the land's own colors to these.
+message Inks {
+  // What's left bare, which the mist and the foot of the sky are.
+  repeated float paper = 1;
+  // The lines.
+  repeated float key = 2;
+  // Grass and what else is green and light.
+  repeated float ground = 3;
+  // Paths, timber, sand and stone.
+  repeated float earth = 4;
+  repeated float foliage = 5;
+  // The dark side of a form, whatever its color.
+  repeated float shadow = 6;
+  // Roofs, flags, an autumn's leaves and the lit windows at night.
+  repeated float accent = 7;
+  // The top of the sky and deep water.
+  repeated float sky = 8;
+}
+
 // Colors are red, green and blue from 0 to 1, or brighter for the sun's disc.
 message Sky {
   // The fog fades into it.
@@ -780,6 +801,9 @@ message Sky {
   optional float cloudiness = 11;
   // The share that shows, from 0 to 1.
   float stars = 12;
+  // Unset for a land that a print draws in its own colors. A dawn without
+  // them takes the dusk's.
+  Inks inks = 13;
 }
 
 message Sea {

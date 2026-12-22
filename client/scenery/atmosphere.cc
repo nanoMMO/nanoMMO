@@ -37,6 +37,14 @@ Atmosphere AtmosphereOf(const world::Sky& sky) {
   if (sky.has_cloudiness()) {
     a.cloudiness = sky.cloudiness();
   }
+  if (sky.has_inks()) {
+    const world::Inks& inks = sky.inks();
+    a.inks = {Rgb(inks.paper()),  Rgb(inks.key()),     Rgb(inks.ground()),
+              Rgb(inks.earth()),  Rgb(inks.foliage()), Rgb(inks.shadow()),
+              Rgb(inks.accent()), Rgb(inks.sky())};
+    a.inks_by_day = a.inks;
+    a.inked = 1.0f;
+  }
   return a;
 }
 

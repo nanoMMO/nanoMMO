@@ -60,6 +60,11 @@ struct Atmosphere {
   float lamplight = 0.0f;
   /// From dry at 0 to soaked at 1.
   float wetness = 0.0f;
+  /// A print's colors at this hour and by day, in the order of Ink in
+  /// client/render/style.h, with `inked` at 0 for a land without them.
+  std::array<std::array<float, 3>, 8> inks = {};
+  std::array<std::array<float, 3>, 8> inks_by_day = {};
+  float inked = 0.0f;
   std::array<float, 3> sky_tint = {1.0f, 1.0f, 1.0f};
   std::array<float, 3> ground_tint = {1.0f, 1.0f, 1.0f};
   std::array<float, 3> bounce = {};
