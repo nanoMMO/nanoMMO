@@ -123,8 +123,10 @@ covers the following.
 - Quests, recipes, factions and the campus file in full.
 - Skills and parts without their `effect`, and the skills' `fishing` poses.
 - The emotes in full.
-- The world file without its biomes' catches, which the servers alone read, from which the clients
-  build the islands as the servers do.
+- The world file, from which the clients build the islands as the servers do. It leaves out the biomes'
+  catches, which the servers alone read, and what the clients alone read without a change to an
+  island's shape, such as the biomes' `turf`, `plants`, `floor` and `flyers` and the lands' `pastures`,
+  `roads` and `landmarks`.
 
 The world registers the hash with Consul, and the login server lists it with the world. A client
 marks a world whose hash differs from its own and doesn't log in to it. Servers and client print

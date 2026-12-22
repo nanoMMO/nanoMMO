@@ -502,18 +502,25 @@ uint64_t ClientHash(const Content& content) {
     biome.clear_motes();
     biome.clear_discs();
     biome.clear_turf();
+    biome.clear_plants();
+    biome.clear_floor();
+    biome.clear_flyers();
     if (biome.has_sea()) {
       biome.mutable_sea()->clear_crust();
     }
   }
   if (seen.has_defaults()) {
     seen.mutable_defaults()->clear_pastures();
+    seen.mutable_defaults()->clear_roads();
+    seen.mutable_defaults()->clear_landmarks();
   }
   for (world::Land& land : *seen.mutable_lands()) {
     land.clear_pastures();
     if (land.has_town()) {
       land.mutable_town()->clear_name();
     }
+    land.clear_roads();
+    land.clear_landmarks();
   }
   Add(hash, seen);
   return hash;

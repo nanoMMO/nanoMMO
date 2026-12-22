@@ -471,6 +471,64 @@ message Pasture {
   Grass grass = 4;
 }
 
+// Trodden ground between places, which the grass and the plants keep off.
+message Road {
+  float width = 1;
+  // The color of the ground on it.
+  uint32 earth = 2;
+  // It bends through these.
+  repeated Place through = 3;
+  // Meters between the lanterns on posts beside it, on alternate sides, or 0
+  // for none. They light up at night.
+  float lanterns = 4;
+}
+
+// It keeps a light, which goes round at night.
+message Lighthouse {
+  uint32 walls = 1;
+  // Of each second course.
+  uint32 bands = 2;
+  uint32 roof = 3;
+  uint32 light = 4;
+}
+
+// What's left of a giant beast, on its back with its ribs in the air.
+message Carcass {
+  uint32 bones = 1;
+  // Pairs of them, from 3 to 12.
+  uint32 ribs = 2;
+}
+
+// Six-sided columns of cooled lava.
+message Columns {
+  uint32 sides = 1;
+  uint32 tops = 2;
+  float across = 3;
+}
+
+// A hull on its side.
+message Wreck {
+  uint32 planks = 1;
+  uint32 sail = 2;
+}
+
+// What shows from afar, where nobody can walk, such as on a skerry or out in
+// the lava. The servers don't know of it.
+message Landmark {
+  float x = 1;
+  float z = 2;
+  // As a building's.
+  float facing = 3;
+  // How high it stands, or how long it lies.
+  float size = 4;
+  oneof kind {
+    Lighthouse lighthouse = 5;
+    Carcass carcass = 6;
+    Columns columns = 7;
+    Wreck wreck = 8;
+  }
+}
+
 // A part of the island left out comes whole from the defaults.
 message Land {
   // Saves go by the name, and the server and its clients by the order here.
@@ -513,8 +571,10 @@ message Land {
   repeated Fall falls = 27;
   // Broad-leaved trees for none.
   repeated Wild wild = 28;
-  // The client alone reads them, as it does the biome's turf.
+  // The client alone reads these, as it does the biome's turf.
   repeated Pasture pastures = 29;
+  repeated Road roads = 40;
+  repeated Landmark landmarks = 41;
 }
 
 // The numbers match the ones in the server's messages.
@@ -734,6 +794,203 @@ message Turf {
   // How much of the sun shines through a blade, from 0 to 1.
   float shine = 11;
   Heads heads = 12;
+  // How much thinner and lower it grows under trees, from 0 to 1.
+  float shade = 13;
+}
+
+// Heads on stalks. A plant takes one of the colors, for its petals.
+message Flower {
+  enum Head {
+    // Petals round a heart.
+    OPEN = 0;
+    // Florets up a stalk.
+    SPIKE = 1;
+    // A ball of fluff.
+    TUFT = 2;
+  }
+  Head head = 1;
+  // Round an open head from 3, or rings of them up a spike.
+  uint32 petals = 2;
+  // Of a head.
+  float across = 3;
+  repeated uint32 colors = 4;
+  uint32 heart = 5;
+  uint32 stem = 6;
+  // From 1 to 9 in a clump.
+  uint32 stalks = 7;
+}
+
+message Fern {
+  uint32 color = 1;
+  // From 3 to 12.
+  uint32 fronds = 2;
+}
+
+message Reeds {
+  uint32 color = 1;
+  // From 3 to 24.
+  uint32 blades = 2;
+  // Of the seed heads on some of them, or 0 for none.
+  uint32 heads = 3;
+}
+
+message Bush {
+  // Of the leaves, one a bush.
+  repeated uint32 colors = 1;
+  // 0 for none.
+  uint32 berries = 2;
+  // Thorny twigs without leaves, with the berries at their tips.
+  bool bare = 3;
+  // The share of its leaves that are flowers in the color of its berries.
+  float bloom = 4;
+}
+
+message Mushrooms {
+  // One a cluster.
+  repeated uint32 caps = 1;
+  // 0 for none.
+  uint32 spots = 2;
+  uint32 stem = 3;
+  // From 1 to 9.
+  uint32 count = 4;
+}
+
+// A trunk, fallen or cut, whose size is its length or its height.
+message Log {
+  uint32 bark = 1;
+  uint32 wood = 2;
+  // 0 for none.
+  uint32 moss = 3;
+  bool standing = 4;
+}
+
+message Crystals {
+  repeated uint32 colors = 1;
+  // From 1 to 9.
+  uint32 count = 2;
+}
+
+// What lies flat, such as fallen leaves, whose size is one leaf's.
+message Litter {
+  repeated uint32 colors = 1;
+  // From 1 to 40.
+  uint32 count = 2;
+  float across = 3;
+}
+
+message Candles {
+  uint32 wax = 1;
+  uint32 flame = 2;
+  // From 1 to 9.
+  uint32 count = 3;
+}
+
+// A skull with ribs behind it.
+message Bones {
+  uint32 color = 1;
+}
+
+// A seam in the ground, whose size is its length.
+message Crack {
+  uint32 color = 1;
+  uint32 rim = 2;
+}
+
+// What stands or lies on the ground of a biome besides its grass, too small or
+// too soft to be in anyone's way.
+message Plant {
+  string name = 1;
+  oneof shape {
+    Flower flower = 2;
+    Fern fern = 3;
+    Reeds reeds = 4;
+    Bush bush = 5;
+    Mushrooms mushrooms = 6;
+    Log log = 7;
+    Crystals crystals = 8;
+    Litter litter = 9;
+    Candles candles = 10;
+    Bones bones = 11;
+    Crack crack = 12;
+  }
+  // Its height, unless its shape says otherwise.
+  Size size = 20;
+  // Of a square of ground, which has one at most, and the chance of it.
+  float spacing = 21;
+  float share = 22;
+  // It grows in drifts about this wide that cover this share of the land, or
+  // all over for 0.
+  float drift = 23;
+  float drifts = 24;
+  // The heights over the sea that it grows between.
+  float lowest = 25;
+  float highest = 26;
+  // From the bark of the nearest tree, or 0 for however far.
+  float nearest = 27;
+  float furthest = 28;
+  // By a lake or a river alone.
+  bool inland = 29;
+  // Light of its own, which blooms past 1.
+  float glow = 30;
+  // How much of its color the ground of its drifts takes, from 0 to 1.
+  float blush = 31;
+  // How far its light falls on what's round it, or 0 for a glow alone.
+  float light = 33;
+  // How far away it's drawn, 45 when unset.
+  optional float seen = 32;
+}
+
+// What colors the ground beyond its height and slope. The shares go from 0 to
+// 1.
+message Floor {
+  // Under trees.
+  uint32 woods = 1;
+  float woods_share = 2;
+  // By a lake or a river.
+  uint32 mud = 3;
+  float mud_share = 4;
+  // In patches about this wide, such as drifts of pale ash.
+  uint32 patches = 5;
+  float patches_share = 6;
+  float patch = 7;
+  // Of all that has the color of grass, under the ones above.
+  uint32 soil = 8;
+  float soil_share = 9;
+}
+
+// What flies over a land and is no monster, in groups. Each client moves its
+// own.
+message Flyers {
+  enum Hours {
+    ALWAYS = 0;
+    DAY = 1;
+    NIGHT = 2;
+  }
+  string name = 1;
+  // One each.
+  repeated uint32 colors = 2;
+  // From wing tip to wing tip.
+  float span = 3;
+  // As a share of the span, or 0 for a butterfly's.
+  float body = 4;
+  uint32 groups = 5;
+  // In each, from 1 to 12.
+  uint32 count = 6;
+  // They sit on the ground until a player comes this near, or stay on the wing
+  // for 0.
+  float startle = 7;
+  // How far out they circle, how high, and how fast in m/s.
+  float circle = 8;
+  float high = 9;
+  float pace = 10;
+  // Wing beats a second.
+  float beat = 11;
+  Hours hours = 12;
+  // The plants that they gather round, or none for open ground between these
+  // heights over the sea.
+  repeated string among = 13;
+  float lowest = 14;
+  float highest = 15;
 }
 
 message Biome {
@@ -759,6 +1016,9 @@ message Biome {
   Motes motes = 29;
   Discs discs = 30;
   Turf turf = 31;
+  repeated Plant plants = 40;
+  Floor floor = 41;
+  repeated Flyers flyers = 42;
   Underfoot underfoot = 13;
   // In hertz.
   repeated float chord = 14;

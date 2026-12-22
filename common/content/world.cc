@@ -20,6 +20,7 @@
 #include "google/protobuf/repeated_field.h"
 
 #include "common/content/buildings.h"
+#include "common/content/plants.h"
 #include "common/content/text.h"
 #include "common/content/trees.h"
 #include "common/terrain/lands.h"
@@ -429,6 +430,7 @@ absl::Status CheckTurf(const world::Turf& turf, std::string_view biome) {
   for (const auto& [value, field] :
        {std::pair{turf.cover(), "cover"}, std::pair{turf.tall(), "tall"},
         std::pair{turf.lean(), "lean"}, std::pair{turf.shine(), "shine"},
+        std::pair{turf.shade(), "shade"},
         std::pair{turf.heads().share(), "heads.share"}}) {
     if (!(value >= 0.0f && value <= 1.0f)) {
       return refuse("has a ", field, " of ", value, ", which goes from 0 to 1");
@@ -674,6 +676,9 @@ absl::StatusOr<world::World> ParseWorld(std::string_view text) {
         !checked.ok()) {
       return checked;
     }
+  }
+  if (const absl::Status plants = CheckPlants(world); !plants.ok()) {
+    return plants;
   }
   if (const absl::Status grass = CheckGrass(world); !grass.ok()) {
     return grass;

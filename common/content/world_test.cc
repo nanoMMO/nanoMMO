@@ -350,7 +350,12 @@ TEST(World, IsInTheClientsHash) {
   const uint64_t hash = nanommo::ClientHash(content);
   content.world.mutable_biomes(0)->mutable_catches(0)->set_weight(1);
   content.world.mutable_biomes(0)->mutable_turf()->set_tall(0.9f);
+  content.world.mutable_biomes(0)->add_plants()->set_name("clover");
+  content.world.mutable_biomes(0)->mutable_floor()->set_mud(1);
+  content.world.mutable_biomes(0)->add_flyers()->set_name("storks");
   content.world.mutable_lands(0)->add_pastures()->set_across(9.0f);
+  content.world.mutable_lands(0)->add_roads()->set_width(9.0f);
+  content.world.mutable_lands(0)->add_landmarks()->set_size(9.0f);
   EXPECT_EQ(nanommo::ClientHash(content), hash);
   content.world.mutable_biomes(0)->mutable_shoals()->set_count(1);
   EXPECT_NE(nanommo::ClientHash(content), hash);

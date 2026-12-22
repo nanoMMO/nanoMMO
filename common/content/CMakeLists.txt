@@ -3,7 +3,7 @@ add_library(nanommo_content
   skills.proto recipes.proto factions.proto campus.proto world.proto
   text.cc figures.cc glyphs.cc items.cc monsters.cc npcs.cc quests.cc rig.cc
   skills.cc
-  recipes.cc factions.cc campus.cc world.cc buildings.cc trees.cc content.cc weapons.cc
+  recipes.cc factions.cc campus.cc world.cc buildings.cc trees.cc plants.cc content.cc weapons.cc
 )
 protobuf_generate(TARGET nanommo_content
   IMPORT_DIRS ${PROJECT_SOURCE_DIR} PROTOC_OUT_DIR ${PROJECT_BINARY_DIR}
@@ -70,7 +70,7 @@ if(EMSCRIPTEN)
 endif()
 
 add_executable(nanommo_content_tests content_test.cc campus_test.cc world_test.cc
-  skills_test.cc buildings_test.cc trees_test.cc
+  skills_test.cc buildings_test.cc trees_test.cc plants_test.cc
 )
 target_link_libraries(nanommo_content_tests PRIVATE nanommo_content GTest::gtest_main)
 target_compile_definitions(nanommo_content_tests PRIVATE
