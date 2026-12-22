@@ -21,7 +21,7 @@ by the client from this file.
 | `level` | both | The level a trainer teaches it from. It can't be left out, since protobuf reads a missing level as 0 |
 | `cooldown_ms` | both | Counted from the start of the skill |
 | `effect` | server | Timing, reach, damage, healing, pushes, blows and strides, below |
-| `look` | client | `icon` (a Font Awesome code point), `move`, `fx`, `stop_ms` and the `element`, by the id of its part, whose colour the trail of the weapon's tip glows in |
+| `look` | client | `icon` (a Font Awesome code point), `move`, `fx`, `art`, `stop_ms` and the `element`, by the id of its part, whose colour the trail of the weapon's tip glows in |
 | `next`, `window_ms` | both | The skill that a second press within the window chains into, as Strike goes into Return Cut |
 
 The file also lists `starting`, the skills all players know from their first login, `attack`,
@@ -48,11 +48,12 @@ world starts as fishing goes on, and the hotbar leaves them out. A kind of NPC t
 | Field | Meaning |
 |---|---|
 | `move` | Keys of the rig, each at `at_ms` with an `ease` (`SMOOTH`, `SNAP` or `GATHER`), turns of joints in degrees, and the body's `lift` and `ahead` |
-| `fx` | Effects, each of a `kind` (`TRAIL`, `GLOW`, `RING`, `SPARKS`, `MOTES`, `SHAKE`, `SHARDS`, `SPIKES`, `BOLT`, `WAVE`, `GLYPH` and others), at the player or the target, from `from_ms` for `for_ms`, with a colour, size, count, height and angle, and a glyph's `letter` |
+| `fx` | What the skill sounds like and how it moves the camera. Each has a `kind` (`TRAIL`, `GLOW`, `RING`, `SPARKS`, `SHAKE`, `ZOOM`, `GLYPH` and others), at the player or the target, from `from_ms` for `for_ms`, with a color that sets the pitch and tints the hotbar |
+| `art` | What the skill looks like, in the same message as `fx` with kinds of its own (`BRUSH`, `SNOWFLAKE`, `RIFT`, `LETTER` and others). An art also has `stay_ms`, the time it takes to settle and dissolve after `for_ms`, a list of `shades`, the `piece` it throws and how far `ahead` it is. An art without a color takes the player's own. The client hash leaves it out |
 | `stop_ms` | How long the move holds still at the moment of the hit, which gives a blow its weight |
 | `element` | The element of the skill, by the id of its part, such as Fire (4), whose colour the ribbon behind the weapon's tip glows in. A skill without one leaves a faint white ribbon, and a designed skill takes its element's. The client hash leaves it out |
 
-[Graphics](graphics.md#fx) draws the fx kinds and their sounds.
+[Graphics](graphics.md#skill-art) describes how the art is drawn, and [the sounds](graphics.md#sound-effects) come from the fx.
 
 ## An example
 
@@ -80,11 +81,13 @@ The servers and the client refuse a file whose skills break these rules (`common
 | `blows`, `strides` and the move's keys go forward in time and end within `cast_ms` | A swing's are checked against the weapon's own time instead |
 | `starting`, `attack`, each `next` and the `fishing` poses name skills that exist | |
 | A `GLYPH` fx cuts a letter of `common/content/glyphs.cc` | The client couldn't draw another, and would leave it out of the skill |
+| An `art` lasts longer than 0 ms, and a `LETTER` is one of the same glyphs | It would be over before a frame showed it |
 | A part's `id` is from 1 to 255 | A designed skill's id holds its parts' ids, a byte each |
 
-A skill without its `effect` goes into the content hash, which makes a new look or name a client
+A skill without its `effect` and its `art` goes into the content hash, which makes a new move or name a client
 rebuild, while damage, reach and timing change with a restart of the world servers
-([Content](content.md#client-hash)). The parts go into it the same way, and since 0.118.23 the
+([Content](content.md#client-hash)). A server takes a client whose art differs from its own, since the
+art changes the picture alone. The parts go into it the same way, and since 0.118.23 the
 `fishing` poses go in whole, which makes a pose moved to another skill a client rebuild too.
 
 ## Designed skills
@@ -108,8 +111,11 @@ multiply the sums, with the damage's factor on the burn as well.
 
 A Fire Bolt with Reach does 30 × 0.8 = 24 damage, burns for 5 × 0.8 = 4 a second over 4 s, and
 reaches 10 × 1.5 = 15 m, ready again after 6 × 1.2 = 7.2 s. Its level is the highest of its parts'.
-The shape's fx are drawn in the element's colour, those at the player's feet grow with the reach, and
-the element adds fx of its own from the moment the shape lands.
+The shape's fx and art take the element's color, those at the player's feet grow with the reach, and
+the element adds its own from the moment the shape lands. The element's art is written for one target,
+as the small snowflake under a Frost Bolt. For a shape that hits all in its reach, `Designed()` moves
+that art to the player, scales it by the reach (by half of it and further forward for a cone) and
+triples its count, which turns the same line of data into the ice of a Frost Nova.
 
 ```protobuf
 --8<-- "data/skills.txtpb:fire"

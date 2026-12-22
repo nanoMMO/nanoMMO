@@ -210,52 +210,69 @@ recomputed.
 A skill's fx (`Fx` in `skills.proto`) have a `kind`, a place `at` (`PLAYER` feet, `BLADE` tip,
 `TARGET` feet, skipped without a target, or `FLOAT`, where a player fishing has their line in the
 water, skipped while they're not), `from_ms` and `for_ms` into the skill, a `color`, a `size`
-in metres, a `count`, an `up` offset (a cut across a monster's chest is a metre up), and for a
-glyph the `letter` it cuts.
+in metres, a `count` and an `up` offset. They come in two lists. A look's `fx` are what a skill sounds
+like and how it moves the camera, and its `art` is what a skill looks like.
 
-| Kind | What it draws |
+| Kind in `fx` | What it does besides its [sound](#sound-effects) |
 |---|---|
-| `TRAIL` | a ribbon where the blade has just been |
-| `GLOW` | a ball of light |
-| `RING` | a wave along the ground |
-| `SPARKS` | sparks that fly out and fall |
-| `MOTES` | specks that rise and swirl |
 | `SHAKE` | camera shake for players within 15 m, fading out to 40 m |
-| `SHARDS` | pieces thrown up that fall back and shrink away |
-| `SPIKES` | spikes from the ground, nearest first, sinking back |
-| `BOLT` | lightning from the sky |
-| `WAVE` | a crescent flying forward |
-| `EDGE` | the blade lit along its length, a bright core with a glow at the tip |
-| `SLASH` | `count` cuts in the air, flat to the camera, drawn across in a flash and thinning, slanted by `angle`, each a little later and at a slant of its own |
-| `GHOSTS` | `count` see-through copies of the player in the colour, each 1/20 s behind the one before, drawn after solids |
-| `FLASH` | the caster's view tinted towards the colour and back, for the caster alone, since a crowd's would not stop |
 | `ZOOM` | the caster's camera in by `size` metres and back, stopping short of what it looks at |
 | `SPLASH` | a ring spreading `size` metres over the water and `count` drops thrown up that fall back, for a line landing and a fish biting |
-| `GLYPH` | a Greek capital, the `letter`, cut in the air 1.2 m in front of the player, flat to the camera, `size` metres tall with its middle `up` metres high, as a point of light runs along its strokes in order. The point runs over all but the last 0.45 s of `for_ms`, or the first three fifths of a glyph shorter than 1.125 s, and each bit of a stroke is white hot as the point passes it and fades out over as long again after it, which leaves the letter going out behind the point while it's still cutting |
 
-- Fx are computed from the time since the cast began, with pseudo-random numbers seeded per cast,
-  which makes them identical at all frame rates and in captures. A cast is kept until its last fx
-  ends.
-- A trail poses the blade again at 16 moments over the last 0.16 s and joins them into a ribbon,
-  clear at the hilt and brightest at the tip.
-- Swings and skills leave a glowing ribbon behind the tip of the weapon in the hand, whether their fx
-  have a trail or not. `Fx::DrawLight` poses the tip again at 10 moments over the last 0.14 s and
-  joins them into a strip facing the camera, white hot down its middle, widest at the newest end and
-  thinning out towards the oldest. A piece of it shows while the tip moves faster than 2 m/s, in
-  full from 6 m/s, which leaves a weapon at rest without one. It goes on additively, in the colour of
-  the skill's `element` ([Skills](skills.md)), past white into the bloom, while a skill without an
-  element, such as a plain swing, leaves a faint white one. It is held with the body through a blow's
-  hold, and a cast is kept until its ribbon has faded after the move.
-- A glyph's strokes are polylines in a box a unit tall, from `common/content/glyphs.cc`, which has
-  Γ, Δ, Θ, Λ, Ξ, Π, Σ, Φ, Ψ and Ω, with a curve as points about 12° apart round an ellipse. The
-  point of light goes along the strokes at an even speed by their length, jumping from the end of
-  one to the start of the next, and a bit it passed `t` seconds ago is drawn at a brightness of
-  (1 − t / hang)^1.5. `ParseSkills` refuses a glyph whose letter the table hasn't got, which keeps
-  the servers and the client from reading a skill whose glyph would be left out.
-- Shards and spikes are solid (a five-sided gem, scaled and turned), lit by the world shader and
-  drawn with the figures. The other kinds are light, drawn last, double-sided, without hiding what's
-  behind. Their colour goes out three times past white to bloom, and is alpha-blended, since
-  additive light on green grass turns green.
+#### Skill art
+
+Each skill has one idea that a person could draw with a pencil, made of a few kinds of art laid over
+one another in time. Strike is a brush stroke in the own color of the player, Frost Nova is one flake of snow
+that grows to 8 m across, and Skyrend tears the sky open on the stars behind it.
+
+| Kind in `art` | What it draws | File |
+|---|---|---|
+| `BRUSH` | The way of the blade as one stroke of a brush, `angle` degrees round the player, which dries into its bristles | `arts.cc` |
+| `CUT` | A stroke across the place, slanted by `angle` | `arts.cc` |
+| `BURST` | `count` splinters of light out of a blow, full for a frame or two and then drawn out from the middle | `arts.cc` |
+| `SCATTER` | `count` of a `piece` thrown out to `size`, which float like petals and feathers or fall and settle like stones | `arts.cc` |
+| `PULL`, `WHIRL` | `count` of a `piece` drawn in from `size` away, or carried round the player by a wind and let go | `arts.cc` |
+| `WIND`, `LANCE`, `DART` | Ribbons of wind, a needle of light through rings of air, and what flies from the blade to the target | `arts.cc` |
+| `SHOCK` | A wave that bends the picture behind it, lays the grass flat and rings the water | `arts.cc` |
+| `PUFFS`, `FLAMES` | Dust that rolls out over the ground, and small fires spread over the skill's arc | `arts.cc` |
+| `FRACTURE` | The ground in slabs between `count` cracked spokes, tipped `up` meters, or cracks filled with gold where `up` is 0 | `showpieces.cc` |
+| `SNOWFLAKE` | A flake with six equal arms, a different one per cast, whose tips stand up in ice | `showpieces.cc` |
+| `FIREBIRD` | A bird of fire that flies `size` meters with its wings beating | `showpieces.cc` |
+| `LIGHTNING`, `ROOTS` | A forked bolt, and the branched figure that lightning burns into the ground | `showpieces.cc` |
+| `RIFT` | A torn seam in the air with a night sky behind it, `size` meters tall | `showpieces.cc` |
+| `MOON` | A faceted moon that waxes for `for_ms` and is cut in two along `angle` | `showpieces.cc` |
+| `LETTER`, `VOID`, `PACKET` | A Greek capital written a part per blow, the hole that opens inside the omega, and a wave packet that is measured into one spike for the psi | `showpieces.cc` |
+| `BLOOM`, `ROSE` | Flowers and petals placed a golden angle (137.5°) apart | `showpieces.cc` |
+| `POLYGON` | The star {`count`/3}, an edge per blow | `showpieces.cc` |
+| `LIGHT` | A point light on the ground and the people near it, dimmer by day | `fx.cc` |
+
+- An art goes on for `for_ms` and then has `stay_ms` to settle and dissolve. A cast is kept until its
+  last art is over, also when the player has gone on to something else.
+- `Fx::Gather` works out all the art of a frame once, from the time since each cast began and
+  pseudo-random numbers seeded per cast. Two casts of a skill differ, while a cast looks the same at
+  all frame rates and in captures.
+- What is drawn goes into two batches. `Pieces` (`client/figures/pieces.h`) are solid, low-poly shapes
+  with flat faces, such as petals, crystals, slabs and stones, which are lit, cast shadows, show in the
+  water and burn away from their edges like paper. `Strokes` (`client/figures/strokes.h`) are light and
+  ink, drawn last without hiding what's behind them. One shader draws all the styles of a batch, which
+  takes a draw call per pass however many skills go off.
+- Ink covers what's behind it with a dark rim and a narrow bright core, since additive light on green
+  grass turns green.
+- `client/figures/growth.h` has the patterns that grow, as plain functions of a seed. `GrowSnowflake`
+  grows one arm and turns it six times, `GrowLightning` forks a bolt, `GrowRoots` lets twigs creep
+  outwards, `Crack` splits a disc into slabs that share their corners, and `StarPolygon` gives the
+  corners of {n/k} in the order they're drawn.
+- A shock goes to two places. `Fx::DrawBends` writes it into the heat buffer, where `combine.frag` moves
+  the picture along the wave, and `Fx::TakeShocks` hands it over once per art to the water's ripples or
+  to the flakes of the biome. `Fx::Press` lays the grass down under a snowflake or broken ground.
+- In a crowd the casts further from the camera draw fewer pieces and burn less brightly, except for the
+  player's own, and at most four casts light the ground.
+- Swings and skills also leave a thin ribbon of air behind the tip of the weapon while it moves faster
+  than 5 m/s, in full from 12 m/s, in the color of the skill's `element` ([Skills](skills.md)) or a pale
+  shade of the player's own.
+- The strokes of a letter are polylines in a box a unit tall, from `common/content/glyphs.cc`, which has
+  Γ, Δ, Θ, Λ, Ξ, Π, Σ, Φ, Ψ and Ω. A letter turns sharply where the pen is lifted, and a straight stroke
+  bows a little, as a wrist does. `ParseSkills` refuses a letter that the table hasn't got.
 
 #### Hits
 
@@ -263,8 +280,8 @@ glyph the `letter` it cuts.
   again per metre of push, up to 2.5 times.
 - The client decides a blow lands if, in its own view, the target is alive and within the reach plus
   0.5 m, since it sees others a moment late. Clips then run at 1/20 speed for the hold and catch up
-  over 1.5 times its length, which keeps the skill ending on the server's time (`Fx::Hold`). The trail
-  and lit edge are held with the body, while sparks and the rest carry on.
+  over 1.5 times its length, which keeps the skill ending on the server's time (`Fx::Hold`). The strokes
+  that follow the blade are held with the body, while the rest carries on.
 - A hit from the server lights the monster by the shader's emission, fading over 0.15 s, and tips it
   back about its feet, away from the attacker, in 0.03 s, before it slowly comes upright
   (`client/figures/reactions.h`).
@@ -687,9 +704,9 @@ sound files for them out of the repo.
 | Crypt stone | knock with an echo |
 | Sea | splash and bubbles |
 
-- A skill's sound comes from its fx (see [Moves and fx](#moves-and-fx)), a sound per kind at the
+- A skill's sound comes from its `fx` (see [Moves and fx](#moves-and-fx)), a sound per kind at the
   fx's `from_ms`, which gives new skills sound without extra work. `TARGET` fx sound when a monster
-  is picked, as they are drawn. The fx colour sets the pitch, from 110 Hz for red to 440 Hz for
+  is picked. The fx colour sets the pitch, from 110 Hz for red to 440 Hz for
   blue, which rings frost higher than fire.
 
 | Fx | Sound |
