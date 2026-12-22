@@ -120,11 +120,14 @@ std::optional<protocol::CraftAction> CraftWindow::BuildPicked(
   y += looks::Say(draw, fonts.title, Ui(page.small ? 34.0f : 60.0f), {left, y},
                   looks::kChalk, NameOf(recipe),
                   page.wide() - picture - Ui(20.0f));
-  y +=
-      looks::Say(draw, fonts.text, Ui(19.0f), {left, y + Ui(2.0f)}, looks::kAsh,
-                 absl::Substitute(Tr("Makes $0 x$1, in $2 s"),
-                                  name(recipe.output().item()),
-                                  recipe.output().count(), recipe.seconds()));
+  const uint32_t makes = recipe.output().count();
+  const std::string made = name(recipe.output().item());
+  y += looks::Say(
+      draw, fonts.text, Ui(19.0f), {left, y + Ui(2.0f)}, looks::kAsh,
+      absl::Substitute(
+          Tr("Makes $0, in $1 s"),
+          makes > 1 ? absl::Substitute(Tr("$0 x$1"), made, makes) : made,
+          recipe.seconds()));
   y += Ui(page.small ? 12.0f : 40.0f);
   const float side = Ui(page.small ? 40.0f : 64.0f);
   const float wide = Ui(page.small ? 280.0f : 440.0f);

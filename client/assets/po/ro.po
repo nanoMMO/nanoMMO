@@ -592,8 +592,13 @@ msgid "$0 m"
 msgstr "$0 m"
 
 #: client/ui/craft_page.cc
-msgid "Makes $0 x$1, in $2 s"
-msgstr "Face $0 x$1, în $2 s"
+msgid "Makes $0, in $1 s"
+msgstr "Face $0, în $1 s"
+
+#. An item's name, and how many of it.
+#: client/ui/craft_page.cc client/ui/quest_page.cc client/ui/quest_window.cc
+msgid "$0 x$1"
+msgstr "$0 x$1"
 
 #: client/ui/craft_page.cc client/ui/trainer_window.cc
 msgid "From level $0"
@@ -1702,11 +1707,6 @@ msgstr "De la $0"
 #: client/ui/quest_page.cc client/ui/quest_window.cc
 msgid "Kill $0"
 msgstr "De ucis: $0"
-
-#. An item's name, and how many of it.
-#: client/ui/quest_page.cc client/ui/quest_window.cc
-msgid "$0 x$1"
-msgstr "$0 x$1"
 
 #: client/ui/quest_page.cc
 msgid "Turned in."
