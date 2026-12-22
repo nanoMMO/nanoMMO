@@ -645,8 +645,7 @@ void Bot::Stroll() {
       if (walking_up_) {
         if (!was_walking_up || now - walked_ >= kWalkAgain) {
           protocol::Input input;
-          *input.mutable_walk_to() =
-              ToProtocol({.x = them->drawn_x(), .z = them->drawn_z()});
+          *input.mutable_walk_to() = ToProtocol({.x = place.x, .z = place.z});
           walked_ = now;
           Send(input);
         }
