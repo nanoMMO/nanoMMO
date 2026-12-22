@@ -9,10 +9,12 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 #include "absl/strings/str_cat.h"
 
 #include "common/content/checks.h"
+#include "common/content/figures.h"
 #include "common/content/rig.h"
 #include "common/content/text.h"
 
@@ -199,6 +201,75 @@ absl::StatusOr<MonsterTable> ParseMonsters(std::string_view text) {
     }
   }
   return table;
+}
+
+absl::Status CheckPieces(const monsters::Body& body, const rig::Rig& rig) {
+  const std::string name = absl::StrCat("the body \"", body.name(), "\"");
+  if (body.pieces().empty()) {
+    return body.falls_apart() ? absl::InvalidArgumentError(absl::StrCat(
+                                    name, " falls apart without pieces"))
+                              : absl::OkStatus();
+  }
+  // A skin bends with several bones, which leaves a piece no edge to part at.
+  if (body.blend() > 0.0f) {
+    return absl::InvalidArgumentError(absl::StrCat(
+        name, " has one skin over its parts, which no piece comes off"));
+  }
+  std::map<std::string, std::string> parents;
+  for (const rig::Joint& joint : Skeleton(rig, -1)) {
+    parents[joint.name()] = joint.parent();
+  }
+  const auto hangs_from = [&](std::string joint, const std::string& other) {
+    while (!joint.empty() && joint != other) {
+      const auto parent = parents.find(joint);
+      joint = parent != parents.end() ? parent->second : "";
+    }
+    return joint == other;
+  };
+  const std::vector<figures::Part> parts = Unfold(body.parts());
+  std::map<std::string, uint32_t> healths;
+  for (const monsters::Piece& piece : body.pieces()) {
+    const std::string which =
+        absl::StrCat(name, "'s piece \"", piece.bone(), "\"");
+    const auto parent = parents.find(piece.bone());
+    if (parent == parents.end()) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(which, " is on a joint its rig doesn't have"));
+    }
+    if (parent->second.empty()) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(which, " is the joint that carries the rest"));
+    }
+    if (std::ranges::none_of(parts, [&](const figures::Part& part) {
+          return hangs_from(part.bone(), piece.bone());
+        })) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(which, " has no part of the body on it"));
+    }
+    if (piece.health() < 1 || piece.health() > 99) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(which, " comes off at ", piece.health(),
+                       "% of its health, which has to be from 1 to 99"));
+    }
+    if (!healths.emplace(piece.bone(), piece.health()).second) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(name, " has two pieces on \"", piece.bone(), "\""));
+    }
+  }
+  // A piece takes along what hangs from it, which has to be gone by then.
+  for (const auto& [bone, health] : healths) {
+    for (std::string above = parents.at(bone); !above.empty();
+         above = parents.at(above)) {
+      const auto carrier = healths.find(above);
+      if (carrier != healths.end() && carrier->second >= health) {
+        return absl::InvalidArgumentError(
+            absl::StrCat(name, "'s piece \"", bone, "\" comes off at ", health,
+                         "%, after \"", above, "\" has taken it along at ",
+                         carrier->second, "%"));
+      }
+    }
+  }
+  return absl::OkStatus();
 }
 
 bool InShape(const monsters::Skill& skill, Position from, float yaw,

@@ -7,6 +7,7 @@
 #include <set>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "absl/status/statusor.h"
@@ -17,6 +18,23 @@
 #include "common/content/rig.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
+
+namespace {
+nanommo::monsters::Body Skeleton(
+    const nanommo::Content& content,
+    const std::vector<std::pair<std::string, uint32_t>>& pieces) {
+  nanommo::monsters::Body body = content.monsters.bodies.at("skeleton");
+  body.clear_pieces();
+  body.set_falls_apart(false);
+  for (const auto& [bone, health] : pieces) {
+    nanommo::monsters::Piece& piece = *body.add_pieces();
+    piece.set_bone(bone);
+    piece.set_health(health);
+  }
+  return body;
+}
+
+}  // namespace
 
 TEST(Content, ReadsTheGamesContent) {
   const absl::StatusOr<nanommo::Content> content =
@@ -166,6 +184,131 @@ TEST(Content, DrawsAnArtForAllThatASkillIsHeardBy) {
           << skill.name();
     }
   }
+}
+
+TEST(Content, LeavesABodysPiecesOutOfTheHash) {
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  nanommo::monsters::Body& skeleton = content.monsters.bodies.at("skeleton");
+  skeleton = Skeleton(content, {});
+  const uint64_t hash = nanommo::ClientHash(content);
+
+  skeleton = Skeleton(content, {{"Head", 15}, {"LeftForeArm", 70}});
+  skeleton.set_falls_apart(true);
+  EXPECT_EQ(nanommo::ClientHash(content), hash);
+  skeleton.mutable_parts(0)->set_color(0x000000FF);
+  EXPECT_NE(nanommo::ClientHash(content), hash);
+}
+
+TEST(Content, TakesAPieceThatComesOffBeforeTheOneItHangsFrom) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  EXPECT_TRUE(nanommo::CheckPieces(
+                  Skeleton(content,
+                           {{"LeftForeArm", 70}, {"LeftArm", 40}, {"Head", 1}}),
+                  content.rig)
+                  .ok());
+  EXPECT_EQ(nanommo::CheckPieces(
+                Skeleton(content, {{"LeftForeArm", 40}, {"LeftArm", 40}}),
+                content.rig)
+                .message(),
+            "the body \"skeleton\"'s piece \"LeftForeArm\" comes off at 40%, "
+            "after \"LeftArm\" has taken it along at 40%");
+  EXPECT_EQ(
+      nanommo::CheckPieces(
+          Skeleton(content, {{"LeftHand", 30}, {"LeftArm", 60}}), content.rig)
+          .message(),
+      "the body \"skeleton\"'s piece \"LeftHand\" comes off at 30%, after "
+      "\"LeftArm\" has taken it along at 60%");
+}
+
+TEST(Content, RefusesAPieceThatIsntAPartOfTheBodyOnItsRig) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  EXPECT_TRUE(
+      nanommo::CheckPieces(Skeleton(content, {{"Head", 15}}), content.rig)
+          .ok());
+  EXPECT_EQ(
+      nanommo::CheckPieces(Skeleton(content, {{"Tail", 15}}), content.rig)
+          .message(),
+      "the body \"skeleton\"'s piece \"Tail\" is on a joint its rig doesn't "
+      "have");
+  EXPECT_EQ(
+      nanommo::CheckPieces(Skeleton(content, {{"Hips", 15}}), content.rig)
+          .message(),
+      "the body \"skeleton\"'s piece \"Hips\" is the joint that carries the "
+      "rest");
+  nanommo::monsters::Body headless = Skeleton(content, {{"Head", 15}});
+  const auto on_the_head = std::ranges::remove_if(
+      *headless.mutable_parts(),
+      [](const nanommo::figures::Part& part) { return part.bone() == "Head"; });
+  headless.mutable_parts()->erase(on_the_head.begin(), on_the_head.end());
+  EXPECT_EQ(nanommo::CheckPieces(headless, content.rig).message(),
+            "the body \"skeleton\"'s piece \"Head\" has no part of the body on "
+            "it");
+}
+
+TEST(Content, RefusesAPieceThatComesOffAtFullHealthOrAtNone) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  for (const uint32_t health : {1u, 99u}) {
+    EXPECT_TRUE(
+        nanommo::CheckPieces(Skeleton(content, {{"Head", health}}), content.rig)
+            .ok())
+        << health;
+  }
+  for (const uint32_t health : {0u, 100u}) {
+    EXPECT_EQ(
+        nanommo::CheckPieces(Skeleton(content, {{"Head", health}}), content.rig)
+            .message(),
+        absl::StrCat("the body \"skeleton\"'s piece \"Head\" comes off at ",
+                     health, "% of its health, which has to be from 1 to 99"));
+  }
+}
+
+TEST(Content, RefusesTwoPiecesOnOneBone) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  EXPECT_TRUE(
+      nanommo::CheckPieces(Skeleton(content, {{"Head", 15}, {"LeftArm", 40}}),
+                           content.rig)
+          .ok());
+  EXPECT_EQ(nanommo::CheckPieces(
+                Skeleton(content, {{"Head", 15}, {"Head", 40}}), content.rig)
+                .message(),
+            "the body \"skeleton\" has two pieces on \"Head\"");
+}
+
+TEST(Content, RefusesPiecesOffABodyUnderOneSkin) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  nanommo::monsters::Body skinned = Skeleton(content, {{"Head", 15}});
+  ASSERT_TRUE(nanommo::CheckPieces(skinned, content.rig).ok());
+  skinned.set_blend(0.04f);
+  EXPECT_EQ(nanommo::CheckPieces(skinned, content.rig).message(),
+            "the body \"skeleton\" has one skin over its parts, which no piece "
+            "comes off");
+}
+
+TEST(Content, RefusesABodyThatFallsApartWithoutPieces) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  nanommo::monsters::Body whole = Skeleton(content, {});
+  ASSERT_TRUE(nanommo::CheckPieces(whole, content.rig).ok());
+  whole.set_falls_apart(true);
+  EXPECT_EQ(nanommo::CheckPieces(whole, content.rig).message(),
+            "the body \"skeleton\" falls apart without pieces");
+  nanommo::monsters::Body pieced = Skeleton(content, {{"Head", 15}});
+  pieced.set_falls_apart(true);
+  EXPECT_TRUE(nanommo::CheckPieces(pieced, content.rig).ok());
+}
+
+TEST(Content, ChecksThePiecesOfEachBodyAgainstItsOwnRig) {
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  ASSERT_TRUE(nanommo::CheckContent(content).ok());
+  nanommo::monsters::Piece& tail =
+      *content.monsters.bodies.at("cat").add_pieces();
+  tail.set_bone("Tail1");
+  tail.set_health(50);
+  EXPECT_TRUE(nanommo::CheckContent(content).ok())
+      << nanommo::CheckContent(content).message();
+  tail.set_bone("LeftForeArm");
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "the body \"cat\"'s piece \"LeftForeArm\" is on a joint its rig "
+            "doesn't have");
 }
 
 TEST(Content, HashesThePosesOfFishing) {

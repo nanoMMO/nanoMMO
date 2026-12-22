@@ -30,6 +30,9 @@ inline constexpr std::chrono::milliseconds kShortestTelegraph{500};
 /// The lands of spawns and camps are left to CheckContent.
 absl::StatusOr<MonsterTable> ParseMonsters(std::string_view text);
 
+/// Checks a body's pieces against its parts and the rig it's on.
+absl::Status CheckPieces(const monsters::Body& body, const rig::Rig& rig);
+
 /// Whether the place is in the skill's shape, aimed from `from` along `yaw`.
 bool InShape(const monsters::Skill& skill, Position from, float yaw,
              Position place);

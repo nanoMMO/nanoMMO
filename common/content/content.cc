@@ -131,6 +131,14 @@ absl::Status CheckContent(const Content& content) {
           absl::StrCat("there's no land called ", land));
     }
   }
+  for (const auto& [name, body] : content.monsters.bodies) {
+    const auto own = content.monsters.rigs.find(body.rig());
+    const absl::Status checked = CheckPieces(
+        body, own != content.monsters.rigs.end() ? own->second : content.rig);
+    if (!checked.ok()) {
+      return checked;
+    }
+  }
   // The seed places one at a way in, which the server checks as it spawns it.
   for (const npcs::Spawn& spawn : content.npcs.spawns) {
     if (spawn.way() != npcs::Spawn::NONE) {
@@ -430,8 +438,12 @@ uint64_t ClientHash(const Content& content) {
     seen.clear_weapon();
     Add(hash, seen);
   }
+  // The client alone drops a body's pieces, which change no rule.
   for (const auto& [name, body] : content.monsters.bodies) {
-    Add(hash, body);
+    monsters::Body seen = body;
+    seen.clear_pieces();
+    seen.clear_falls_apart();
+    Add(hash, seen);
   }
   for (const auto& [name, rig] : content.monsters.rigs) {
     Add(hash, rig);

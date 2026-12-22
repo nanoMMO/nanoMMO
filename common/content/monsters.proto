@@ -41,12 +41,24 @@ message Look {
   bool spider = 8;
 }
 
+// A part of a body that comes off as the monster is hurt. The client drops it,
+// and the server goes on as before.
+message Piece {
+  // A joint of the body's rig, which takes the joints that hang from it along.
+  string bone = 1;
+  // In percent, from 1 to 99. It comes off at that share of the health or less.
+  uint32 health = 2;
+}
+
 message Body {
   string name = 1;
   repeated figures.Part parts = 2;
   // A name among the file's rigs, or the players' rig without one.
   string rig = 3;
   float blend = 4;
+  repeated Piece pieces = 5;
+  // The pieces it still has come off with the blow that kills it.
+  bool falls_apart = 6;
 }
 
 // An id in the items file, with a chance from 0 to 1.
