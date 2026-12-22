@@ -13,6 +13,8 @@
 
 #include <meshoptimizer.h>
 
+#include "client/render/triangles.h"
+
 namespace nanommo {
 
 namespace {
@@ -44,6 +46,9 @@ Skinned Unwelded(const Skinned& welded) {
     loose.bones.push_back(welded.bones[corner]);
     loose.weights.push_back(welded.weights[corner]);
     loose.nths.push_back(welded.nths[corner]);
+    if (!welded.rounded.empty()) {
+      loose.rounded.push_back(welded.rounded[corner]);
+    }
   }
   return loose;
 }
@@ -76,6 +81,9 @@ Skinned Numbered(const Skinned& welded) {
         numbered.bones.push_back(welded.bones[corners[i]]);
         numbered.weights.push_back(welded.weights[corners[i]]);
         numbered.nths.push_back(way[i]);
+        if (!welded.rounded.empty()) {
+          numbered.rounded.push_back(welded.rounded[corners[i]]);
+        }
       }
       numbered.faces.push_back(*at);
     }
@@ -106,6 +114,9 @@ Mesh Uploaded(const Skinned& welded) {
   mesh.boneIndices = Copied<unsigned char>(skinned.bones);
   mesh.boneWeights = Copied<float>(skinned.weights);
   mesh.tangents = Copied<float>(Tangents(skinned.nths));
+  if (skinned.rounded.size() == skinned.points.size()) {
+    mesh.texcoords2 = Copied<float>(skinned.rounded);
+  }
   if (counted) {
     mesh.indices = Copied<uint16_t>(
         std::vector<uint16_t>(welded.faces.begin(), welded.faces.end()));
@@ -118,15 +129,18 @@ Mesh Uploaded(const Skinned& welded) {
 
 Skinned Weld(const Mesh& mesh) {
   const auto corners = static_cast<std::size_t>(mesh.vertexCount);
-  const std::array<meshopt_Stream, 5> streams = {
+  // The last is left out for a mesh without rounded normals.
+  const std::array<meshopt_Stream, 6> streams = {
       {{mesh.vertices, sizeof(Vector3), sizeof(Vector3)},
        {mesh.normals, sizeof(Vector3), sizeof(Vector3)},
        {mesh.colors, sizeof(Color), sizeof(Color)},
        {mesh.boneIndices, 4, 4},
-       {mesh.boneWeights, sizeof(Vector4), sizeof(Vector4)}}};
+       {mesh.boneWeights, sizeof(Vector4), sizeof(Vector4)},
+       {mesh.texcoords2, sizeof(Vector2), sizeof(Vector2)}}};
   std::vector<unsigned int> kept(corners);
   const std::size_t count = meshopt_generateVertexRemapMulti(
-      kept.data(), nullptr, corners, corners, streams.data(), streams.size());
+      kept.data(), nullptr, corners, corners, streams.data(),
+      mesh.texcoords2 != nullptr ? streams.size() : streams.size() - 1);
   Skinned welded;
   const auto keep = [&](auto& to, const void* from) {
     using T = std::decay_t<decltype(to[0])>;
@@ -138,6 +152,9 @@ Skinned Weld(const Mesh& mesh) {
   keep(welded.colors, mesh.colors);
   keep(welded.bones, mesh.boneIndices);
   keep(welded.weights, mesh.boneWeights);
+  if (mesh.texcoords2 != nullptr) {
+    keep(welded.rounded, mesh.texcoords2);
+  }
   welded.faces.resize(corners);
   meshopt_optimizeVertexCache(welded.faces.data(), kept.data(), corners, count);
   return Numbered(welded);
@@ -165,6 +182,9 @@ const Mesh& Outfits::Of(const std::vector<Part>& parts) {
     outfits_.erase(oldest);
   }
   Skinned joined;
+  const bool rounded = std::ranges::all_of(parts, [](const Part& part) {
+    return part.first->texcoords2 != nullptr;
+  });
   for (const auto& [mesh, color] : parts) {
     Skinned& part = parts_[mesh->vaoId];
     if (part.faces.empty()) {
@@ -182,6 +202,11 @@ const Mesh& Outfits::Of(const std::vector<Part>& parts) {
     Append(joined.bones, part.bones);
     Append(joined.weights, part.weights);
     Append(joined.nths, part.nths);
+    if (rounded) {
+      for (const Vector2& corner : part.rounded) {
+        joined.rounded.push_back({corner.x, TintRounded(corner.y, color)});
+      }
+    }
   }
   return outfits_.emplace(key, Outfit{Uploaded(joined), ++drawn_})
       .first->second.mesh;

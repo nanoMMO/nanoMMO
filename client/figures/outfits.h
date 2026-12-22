@@ -19,6 +19,9 @@ struct Skinned {
   std::vector<Vector4> weights;
   /// Which corner of its faces each is, from 0 to 2.
   std::vector<unsigned char> nths;
+  /// A rounded normal and a color among its neighbors, as PackRounded in
+  /// triangles.h packs them, or empty for a mesh without them.
+  std::vector<Vector2> rounded;
   std::vector<unsigned int> faces;
 };
 
