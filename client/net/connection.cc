@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -14,6 +15,8 @@
 #include "asio/connect.hpp"
 #include "asio/ssl/stream_base.hpp"
 #include "asio/write.hpp"
+
+#include "client/net/datagrams.h"
 
 namespace nanommo {
 
@@ -75,13 +78,26 @@ absl::Status Connection::Start(const std::string& host, uint16_t port,
       return absl::UnavailableError(absl::StrCat(
           "couldn't reach the server over UDP: ", error.message()));
     }
+    udp_socket_.non_blocking(true, error);
     HelloOverUdp();
-    ReceiveOverUdp();
   }
   return absl::OkStatus();
 }
 
-void Connection::Poll() { io_.poll(); }
+void Connection::Poll() {
+  io_.poll();
+  if (!udp_socket_.is_open()) {
+    return;
+  }
+  TakeDatagrams(udp_socket_, datagram_, [this](std::string_view datagram) {
+    protocol::World part;
+    if (part.ParseFromArray(datagram.data(),
+                            static_cast<int>(datagram.size()))) {
+      udp_worlds_ = true;
+      inbox_.Add(part);
+    }
+  });
+}
 
 void Connection::Send(const protocol::Input& input) {
   if (!connected_) {
@@ -130,19 +146,6 @@ void Connection::HelloOverUdp() {
       HelloOverUdp();
     }
   });
-}
-
-void Connection::ReceiveOverUdp() {
-  udp_socket_.async_receive(
-      asio::buffer(datagram_), [this](std::error_code error, std::size_t size) {
-        protocol::World part;
-        if (!error &&
-            part.ParseFromArray(datagram_.data(), static_cast<int>(size))) {
-          udp_worlds_ = true;
-          inbox_.Add(part);
-        }
-        ReceiveOverUdp();
-      });
 }
 
 }  // namespace nanommo

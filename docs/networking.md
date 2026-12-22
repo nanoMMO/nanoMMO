@@ -46,6 +46,18 @@ The client and the bots therefore take their worlds over UDP by default, which w
   reassembles it. Parts end with the player's own data (id, experience, seed, land, cooldowns and
   known skills) and leave room for it with the nine skills a hotbar holds.
 
+### Reading the worlds
+
+The client reads its UDP socket once a frame, and takes all the datagrams that wait there
+(`TakeDatagrams`, `client/net/datagrams.h`), the oldest first, through a socket that doesn't block.
+
+Until 0.118.63 a frame took one datagram. A server tick is 50 ms, so a client under 20 frames a
+second, or one in a crowd whose world comes as several parts, read slower than the server sent. The
+datagrams waited in the socket's buffer of 786,896 bytes, which holds several seconds of worlds, and
+the client drew a world that many seconds old. On a busy computer the round trip read 6,032 ms with
+100 inputs waiting for an answer, and 101 ms with 3 once a frame took all that waited. The numbers
+are in the client's Stats for nerds window ([Stats for nerds](graphics.md#stats-for-nerds)).
+
 ## What each player gets
 
 Each tick, the server sends a player the players and monsters near them (interest management).

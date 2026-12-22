@@ -71,7 +71,6 @@ class Connection final : public Link {
                      const std::string& token, bool udp);
   void Read();
   void HelloOverUdp();
-  void ReceiveOverUdp();
 
   asio::io_context io_;
   TlsStream stream_;

@@ -53,7 +53,7 @@ target_link_libraries(nanommo_client_core PUBLIC
 if(EMSCRIPTEN)
   target_sources(nanommo_client_core PRIVATE net/servers_web.cc net/websocket_link.cc)
 else()
-  target_sources(nanommo_client_core PRIVATE net/authorities.cc net/connection.cc net/servers.cc)
+  target_sources(nanommo_client_core PRIVATE net/authorities.cc net/connection.cc net/datagrams.cc net/servers.cc)
 endif()
 # raylib compiles in the NDK glue, whose header is in the NDK.
 if(ANDROID)
@@ -228,7 +228,7 @@ add_executable(nanommo_client_tests
   render/loading_test.cc ui/death_screen_test.cc scenery/arch_test.cc scenery/basalt_test.cc scenery/gate_test.cc scenery/standards_test.cc scenery/towers_test.cc figures/spiders_test.cc ui/map_test.cc
   ui/theme_test.cc i18n/translations_test.cc ui/compass_test.cc net/predicted_bag_test.cc ui/chat_window_test.cc ui/hotbar_test.cc
   ui/guild_window_test.cc ui/trade_window_test.cc ui/duel_window_test.cc ui/craft_window_test.cc net/inbox_test.cc
-  net/round_trip_test.cc net/prediction_test.cc net/interpolation_test.cc i18n/messages_test.cc
+  net/round_trip_test.cc net/datagrams_test.cc net/prediction_test.cc net/interpolation_test.cc i18n/messages_test.cc
   scenery/daylight_test.cc sound/ambience_test.cc ui/herald_window_test.cc ui/battle_board_test.cc
   platform/touch_test.cc ui/layout_test.cc platform/text_field_test.cc
   platform/args_test.cc platform/files_test.cc platform/text_bar_test.cc platform/main_loop_queue_test.cc
