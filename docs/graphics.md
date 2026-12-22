@@ -804,8 +804,8 @@ footprint, and a test holds the walls to it up to a player's head. The quirks ro
 - `BuiltParts` keeps what a building is made of in three lists. The `solid` ones, such as walls, roofs
   and chimneys, are closed, which a test checks edge by edge, and cast shadows. The `trim`, such as
   the fronts of timbers, shows from afar without a shadow of its own. The `fine` ones, such as tiles,
-  panes, stones, cobbles and the sides of timbers, are drawn in squares of 16 m within 34 m of the
-  camera, or 20 m on a phone and in a browser.
+  panes, stones, cobbles and the sides of timbers, are drawn in squares of 16 m within 46 m of the
+  camera, or 24 m on a phone and in a browser.
 - `Renderer::Draw` goes through the pieces from the nearest on, with what lies on a wall before the wall,
   which lets the GPU skip what they hide.
 - Signs and strings of lights sway on the GPU. `Triangles::Sway` gives a corner how far the wind moves it

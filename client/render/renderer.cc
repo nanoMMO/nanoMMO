@@ -95,9 +95,9 @@ constexpr float kCrystalsDown = 1.8f;
 constexpr float kCrystalsApart = 8.0f;
 // In meters, as far as a town's tiles, stones and panes show.
 #if defined(__ANDROID__) || defined(__EMSCRIPTEN__)
-constexpr float kFineFar = 20.0f;
+constexpr float kFineFar = 24.0f;
 #else
-constexpr float kFineFar = 34.0f;
+constexpr float kFineFar = 46.0f;
 #endif
 
 void DrawShadow(const Terrain& terrain, Vector3 at, float radius,
