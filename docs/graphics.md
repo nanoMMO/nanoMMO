@@ -1337,6 +1337,8 @@ style's key, and a key the client doesn't know loads as Original.
 | `original` | Original | The world as it was, pixel for pixel |
 | `flat` | Flat color | A surface in two tones with a crisp edge between them, as a film drawn by hand has it |
 | `inked` | Flat color with lines | The same, with fine lines along figures, buildings and trees |
+| `print` | Woodblock print | Flat color with lines, pulled to the few inks of the land, with the edge of a shade cut into strokes, a sky wiped down from the top of the picture and mist left as bare paper |
+| `painted` | Painted | A land with wear on its surfaces, stones lit at their edges and crowns in dabs of leaves, under a warm sun with wine in the shade, while figures stay in flat color with a clean line |
 
 ### What a style is
 
@@ -1454,9 +1456,72 @@ which Original leaves unread.
 - The lines come after the frame is whole. A line of something behind a skill's dust or smoke
   therefore shows through it.
 
+### A woodblock print
+
+The print is flat color with lines and four parts of its own, in `print.glsl`. A land that has
+`inks` in its biome (`docs/world.md`) hands them to the atmosphere, which carries them through the
+day as it does the sky, and `PrintInks` pulls a surface's color to the ink whose hue by day is
+nearest, as that ink is at this hour. A color with little hue of its own, such as stone, plaster and
+snow, is printed from the shadow's block, thinned to bare paper for white, and a color much darker
+than its ink has a little of the key ink over it. Figures take less of the pull (`figure_inks`)
+than the land (`inks`), which keeps players, monsters and items readable. What glows, such as a lit
+window or a bulb, stays as the game lights it.
+
+`PrintCut` cuts the edge of a shade into tapered strokes. On a figure the strokes are placed by the
+height of the corner before the bones move it, on a trunk and a crown by the place in the world,
+and on the land they sit on the edge of a cast shadow, which keeps them still on the surface from
+frame to frame. `PrintSky` wipes the sky from its deep ink at the top of the picture down to pale
+at the horizon, with the grain of the block in it, a band of the accent while the sun is low and a
+wide moon by night. `StyledAir` turns the fog's color to the paper's, and the far land lies in four
+steps with mist at the foot of what's far. `PrintWater` lays the water in bands of the sky's ink
+with ripples cut across it, which are fixed to the water. The line is the key ink's and changes
+its width along its way, and the frame takes a trace of paper, which is fixed to the screen as the
+paper is.
+
+A land without inks is drawn as the lined style with the cuts, the paper and the sky's clouds. The
+Meadows have inks by day, at dusk and by night, and the other lands wait for theirs.
+
+### A painted land
+
+The painted style splits the picture in two. The land is painted, in `paint.glsl`, and figures keep
+flat color's own shading with one hard shadow and a clean line round them. The paint is worked out
+from the place in the world, which leaves it still when the camera moves.
+
+| Part | How it's made |
+|---|---|
+| Wear | Two noises over the place in the world change how light a surface is and turn it warm or cool, with the finer one drawn out down a wall |
+| Stones | A wall is in the light or out of it as a whole, by the normal of its face, and the rounded normal of a corner lightens the edge of a stone that leans to the sun and darkens the other |
+| Foot of a wall | The share of the sky that a place is shut in from, which the village bakes at its corners, deepens and warms the color |
+| Crowns | `PaintCrown` lays dabs of leaves across a face of a crown, each in one of three tones by where the light is, with gaps of deep shade among them, more of them where a face turns from the camera |
+| Light | The sun is multiplied by `sun_tint`, and the shade turns to wine (`shade`, `shade_turn`) |
+| Cast shadows | The shadow map's own softness is kept at the edge |
+| Sky | A deeper blue overhead, with the banks of cloud soft at the edge |
+| Lines | A figure leaves 0.98 in the frame's alpha and takes a whole line. The land's line is brown (`line_color`), fine and broken, and is gone by twice `line_reach` |
+
+The castle's shader hands a style the stones as `masonry.glsl` lays and lights them. A crown's
+outline is still the outline of its polygons and it has gaps of shade where a painter would leave
+holes, since `world.frag` is drawn without `discard` and a fragment shader can't draw past the edge
+of a face.
+
 ### What a style costs
 
-COST_TABLE
+Measured on the M4 Pro at 2560x1440 with 100 characters in the village, as the least of 16 rounds
+of GPU time per frame, on a machine that other programs were drawing on at the same time. The
+numbers are therefore upper bounds, and a measurement on a quiet machine is still owed.
+
+| Style | Full settings | Over Original | Low settings | Over Original |
+|---|---|---|---|---|
+| Original | 17.4 ms | | 12.9 ms | |
+| Flat color | 21.3 ms | 3.9 ms | 16.4 ms | 3.6 ms |
+| Flat color with lines | 22.4 ms | 5.0 ms | 16.5 ms | 3.7 ms |
+| Painted | 23.5 ms | 6.1 ms | 18.5 ms | 5.6 ms |
+| Woodblock print | 27.4 ms | 10.0 ms | 22.1 ms | 9.3 ms |
+
+The CPU's share of a frame is the same under each style, within 0.3 ms. With the surfaces of a
+style switched off and its frame pass left on, a frame takes as long as Original's within 0.2 ms,
+which puts the cost in what `world.frag` and `grass.frag` do per pixel. The largest single part is
+the print's match of a color against eight inks, which depends on a corner's color alone and can
+move to the vertex shaders.
 
 ### Checks
 
