@@ -24,6 +24,7 @@
 #include "client/ui/icon.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/look.h"
+#include "client/ui/looks/modern.h"
 #include "client/ui/looks/pages.h"
 #include "client/ui/safe_area.h"
 #include "client/ui/theme.h"
@@ -40,7 +41,7 @@ constexpr float kBagSlot = 52.0f;
 // In points over the screen's foot, clear of the corner's buttons, and of the
 // woodcut's hotbar, which is wider.
 constexpr float kOverButtons = 84.0f;
-constexpr float kOverCut = 184.0f;
+constexpr float kOverCut = 52.0f;
 
 // Down the first column, and then the second.
 constexpr std::size_t kWornRows = 5;
@@ -51,6 +52,8 @@ constexpr std::array<items::Slot, 9> kWornSlots = {
 
 constexpr float kPictureMargin = 5.0f;
 constexpr int kColumns = 6;
+// As wide as both columns of what's worn and the six of the bag.
+constexpr float kSheetWide = 8.0f * kBagSlot + 6.0f * 5.0f + 20.0f;
 constexpr float kHoverPreview = 96.0f;
 // Font Awesome's circle-question.
 constexpr uint32_t kUnknownIcon = 0xF059;
@@ -339,7 +342,8 @@ std::optional<protocol::ItemAction> QuickAction(const ItemTable& items,
 std::optional<protocol::ItemAction> ItemSlot(
     const ItemTable& items, const protocol::Inventory& bag,
     const protocol::Place& place, float size, bool locked,
-    std::optional<items::Stack>* linked) {
+    std::optional<items::Stack>* linked,
+    std::optional<protocol::Place>* front) {
   const items::Stack* stack = StackAt(bag, place);
   const items::Item* item =
       stack != nullptr ? Find(items, stack->item()) : nullptr;
@@ -382,7 +386,8 @@ std::optional<protocol::ItemAction> ItemSlot(
       action = MoveTo(from, place, count);
     }
     ImGui::EndDragDropTarget();
-  } else if (hovered && !held) {
+  } else if ((hovered && !held) || (front != nullptr && *front && !held &&
+                                    SamePlace(**front, place))) {
     edge = colors::kGold;
   }
 
@@ -429,7 +434,9 @@ std::optional<protocol::ItemAction> ItemSlot(
       ImGui::GetIO().KeyShift) {
     *linked = *stack;
   }
-  if (hovered && !held && !ImGui::IsPopupOpen("menu")) {
+  if (hovered && !held && front != nullptr && stack != nullptr) {
+    *front = place;
+  } else if (hovered && !held && !ImGui::IsPopupOpen("menu")) {
     if (stack == nullptr) {
       ImGui::BeginTooltip();
       ImGui::TextDisabled(
@@ -539,9 +546,12 @@ std::optional<protocol::ItemAction> BagWindow::Build(
                              display.y - Ui(cut ? kOverCut : kOverButtons)},
                             ImGuiCond_FirstUseEver, {1.0f, 1.0f});
   }
-  if (BeginPanel("Bag", &visible_,
-                 ImGuiWindowFlags_AlwaysAutoResize |
-                     ImGuiWindowFlags_NoSavedSettings)) {
+  const auto begin = [&](const char* name, ImGuiWindowFlags flags) {
+    return cut ? BeginSheet(name, &visible_, flags)
+               : BeginPanel(name, &visible_, flags);
+  };
+  if (begin("Bag", ImGuiWindowFlags_AlwaysAutoResize |
+                       ImGuiWindowFlags_NoSavedSettings)) {
     const float slot = Ui(kBagSlot);
     if (cut) {
       action = BuildWorn(bag, slot);
@@ -554,19 +564,70 @@ std::optional<protocol::ItemAction> BagWindow::Build(
       }
       if (std::optional<protocol::ItemAction> done =
               ItemSlot(items_, bag, InBag(index), slot,
-                       offered.bag().contains(index), &link_)) {
+                       offered.bag().contains(index), &link_, &front_)) {
         action = std::move(done);
       }
     }
     ImGui::PopStyleVar();
     ImGui::EndGroup();
-    if (!cut) {
+    if (cut) {
+      BuildFront(bag, offered);
+    } else {
       ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(colors::kGold),
                          ICON_FA_COINS " %s", GoldLine(bag).c_str());
     }
   }
   EndPanel();
   return action;
+}
+
+void BagWindow::BuildFront(const protocol::Inventory& bag,
+                           const protocol::TradeSide& offered) {
+  if (!front_ || StackAt(bag, *front_) == nullptr) {
+    front_.reset();
+    for (uint32_t index = 0; index < kBagSlots && !front_; ++index) {
+      if (bag.bag().contains(index)) {
+        front_ = InBag(index);
+      }
+    }
+  }
+  const float tall = Ui(108.0f);
+  const float wide = Ui(kSheetWide);
+  const ImVec2 min = ImGui::GetCursorScreenPos();
+  const ImVec2 max{min.x + wide, min.y + tall};
+  ImGui::Dummy({wide, tall});
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  looks::Block(draw, min, max, 570);
+  const items::Stack* stack = front_ ? StackAt(bag, *front_) : nullptr;
+  if (stack == nullptr) {
+    return;
+  }
+  const float side = tall - Ui(12.0f);
+  const ImVec2 at{min.x + Ui(10.0f), min.y + Ui(6.0f)};
+  if (const std::optional<Texture2D> preview =
+          ItemPreviews::Turning(stack->item())) {
+    looks::Block(draw, at, {at.x + side, at.y + side}, 571, looks::kSheet);
+    draw->AddImage(looks::PrintItem(*preview, true), at,
+                   {at.x + side, at.y + side}, {0.0f, 1.0f}, {1.0f, 0.0f});
+  }
+  std::vector<std::string> lines = ItemLines(items_, *stack);
+  if (const items::Item* item = Find(items_, stack->item());
+      item != nullptr && item->has_equip()) {
+    lines.insert(lines.begin() + 1, NameOf(item->equip().slot()));
+  }
+  if (front_->has_bag() && offered.bag().contains(front_->bag())) {
+    lines.emplace_back(Tr("Offered in the trade"));
+  }
+  const float left = at.x + side + Ui(14.0f);
+  const float room = max.x - left - Ui(12.0f);
+  float y = min.y + Ui(8.0f);
+  y += looks::Say(draw, GetFonts().title, Ui(29.0f), {left, y}, looks::kBone,
+                  lines.front(), room);
+  for (std::size_t i = 1; i < lines.size() && y < max.y - Ui(18.0f); ++i) {
+    y += looks::Say(draw, GetFonts().text, Ui(16.0f), {left, y}, looks::kAsh,
+                    lines[i], room) +
+         Ui(2.0f);
+  }
 }
 
 std::optional<protocol::ItemAction> BagWindow::BuildWorn(
@@ -580,8 +641,8 @@ std::optional<protocol::ItemAction> BagWindow::BuildWorn(
     const auto row = static_cast<float>(i % kWornRows);
     ImGui::SetCursorScreenPos(
         {origin.x + column * (slot + gap), origin.y + row * (slot + gap)});
-    if (std::optional<protocol::ItemAction> done =
-            ItemSlot(items_, bag, Worn(kWornSlots[i]), slot, false, &link_)) {
+    if (std::optional<protocol::ItemAction> done = ItemSlot(
+            items_, bag, Worn(kWornSlots[i]), slot, false, &link_, &front_)) {
       action = std::move(done);
     }
   }

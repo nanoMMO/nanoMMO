@@ -6,9 +6,11 @@
 #include <optional>
 #include <span>
 #include <utility>
+#include <vector>
 
 #include <imgui.h>
 #include <imgui_internal.h>
+#include "absl/base/no_destructor.h"
 
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/modern.h"
@@ -19,6 +21,18 @@ namespace nanommo::looks {
 namespace {
 
 UiLook current = UiLook::kWineAndGold;
+
+struct Range {
+  const ImDrawList* draw;
+  int from;
+  int to;
+};
+
+int kept_at = 0;
+std::vector<Range>& KeptAsDrawn() {
+  static absl::NoDestructor<std::vector<Range>> kept;
+  return *kept;
+}
 
 constexpr ImU32 kFadedInk = IM_COL32(98, 80, 62, 255);
 constexpr ImU32 kFaintInk = IM_COL32(126, 106, 84, 255);
@@ -120,10 +134,10 @@ constexpr auto kInModern = std::to_array<Inks>({
     {colors::kMuted, kAsh},
     {colors::kFaint, kDust},
     {colors::kHealth, kVermilion},
-    {colors::kGood, kChalk},
+    {colors::kGood, kOchre},
     {colors::kPin, kVermilion},
     {kTitle, kChalk},
-    {kEnough, kChalk},
+    {kEnough, kOchre},
     {kShort, kDust},
     {kGivingUp, kVermilion},
     {kEnemy, kVermilion},
@@ -138,20 +152,18 @@ constexpr auto kInModern = std::to_array<Inks>({
     {kRed, kVermilion},
     {kUncut, kDust},
     {kWaiting, IM_COL32(216, 209, 199, 255)},
-    {kGreen, kChalk},
+    {kGreen, kOchre},
 });
 constexpr auto kModernPaper = std::to_array<Inks>({
     {kInk, kChalk},
     {kBone, kSoot},
     {kSheet, kSoot},
-    {kOchre, kChalk},
     {kUnder, kPeat},
 });
 constexpr auto kModernInk = std::to_array<Inks>({
     {kInk, kSoot},
     {kBone, kChalk},
     {kSheet, kChalk},
-    {kOchre, kChalk},
 });
 
 std::span<const Inks> InksOn(Ground ground) {
@@ -218,19 +230,43 @@ ImU32 InkFor(ImU32 color, Ground ground) {
     }
     return std::nullopt;
   };
-  if (Modern()) {
+  if (Modern() && ground != Ground::kPaper) {
     const std::optional<ImU32> own =
-        found(ground == Ground::kPaper ? std::span<const Inks>(kModernPaper)
-                                       : std::span<const Inks>(kModernInk));
+        found(ground == Ground::kSlab ? std::span<const Inks>(kModernPaper)
+                                      : std::span<const Inks>(kModernInk));
     return own ? *own : found(kInModern).value_or(color);
   }
   return found(InksOn(ground)).value_or(color);
 }
 
+AsDrawn::AsDrawn(const ImDrawList* draw)
+    : draw_(draw), first_(draw->VtxBuffer.Size) {}
+
+AsDrawn::~AsDrawn() {
+  if (kept_at != ImGui::GetFrameCount()) {
+    kept_at = ImGui::GetFrameCount();
+    KeptAsDrawn().clear();
+  }
+  KeptAsDrawn().push_back({draw_, first_, draw_->VtxBuffer.Size});
+}
+
 void Reink(ImGuiWindow* window, Ground ground) {
   ImU32 last = 0;
   ImU32 ink = 0;
-  for (ImDrawVert& vertex : window->DrawList->VtxBuffer) {
+  ImVector<ImDrawVert>& vertices = window->DrawList->VtxBuffer;
+  std::vector<std::pair<int, int>> kept;
+  for (const Range& range : KeptAsDrawn()) {
+    if (range.draw == window->DrawList) {
+      kept.emplace_back(range.from, range.to);
+    }
+  }
+  std::size_t next = 0;
+  for (int i = 0; i < vertices.Size; ++i) {
+    if (next < kept.size() && i >= kept[next].first) {
+      i = kept[next++].second - 1;
+      continue;
+    }
+    ImDrawVert& vertex = vertices[i];
     if (vertex.col != last) {
       last = vertex.col;
       ink = InkFor(last, ground);
@@ -245,9 +281,9 @@ void Reink(ImGuiWindow* window, Ground ground) {
 }
 
 void Dress(ImGuiStyle& style, Ground ground) {
-  const Palette& of = Modern()                   ? kModernPalette
-                      : ground == Ground::kPaper ? kPaperPalette
-                                                 : kInkPalette;
+  const Palette& of = ground == Ground::kPaper ? kPaperPalette
+                      : Modern()               ? kModernPalette
+                                               : kInkPalette;
   ImVec4* c = style.Colors;
   c[ImGuiCol_Text] = Of(of.text);
   c[ImGuiCol_TextDisabled] = Of(of.quiet);
@@ -288,9 +324,7 @@ void Dress(ImGuiStyle& style, Ground ground) {
   c[ImGuiCol_TableBorderStrong] = Of(of.line);
   c[ImGuiCol_TableBorderLight] = Of(of.line, 0.4f);
   c[ImGuiCol_TableRowBgAlt] = Of(of.text, 0.06f);
-  c[ImGuiCol_TextLink] = Of(Modern()                   ? kChalk
-                            : ground == Ground::kPaper ? kRust
-                                                       : kOchre);
+  c[ImGuiCol_TextLink] = Of(ground == Ground::kPaper ? kRust : kOchre);
   c[ImGuiCol_TextSelectedBg] = Of(of.picked, 0.6f);
   c[ImGuiCol_TreeLines] = Of(of.line, 0.6f);
   c[ImGuiCol_DragDropTarget] = Of(kRed);

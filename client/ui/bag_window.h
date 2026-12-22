@@ -29,11 +29,13 @@ std::optional<protocol::ItemAction> QuickAction(const ItemTable& items,
                                                 const protocol::Inventory& bag,
                                                 const protocol::Place& place);
 
-/// A click with Shift copies the stack to linked.
+/// A click with Shift copies the stack to linked. With front, that's the one
+/// pointed at last, which is shown there and not in a tooltip.
 std::optional<protocol::ItemAction> ItemSlot(
     const ItemTable& items, const protocol::Inventory& bag,
     const protocol::Place& place, float size, bool locked = false,
-    std::optional<items::Stack>* linked = nullptr);
+    std::optional<items::Stack>* linked = nullptr,
+    std::optional<protocol::Place>* front = nullptr);
 
 /// A slot that doesn't drag. Returns whether it was clicked.
 bool StackSlot(const ItemTable& items, const items::Stack* stack, float size,
@@ -63,6 +65,9 @@ class BagWindow {
   /// What's worn, and the gold, beside the woodcut's bag.
   std::optional<protocol::ItemAction> BuildWorn(const protocol::Inventory& bag,
                                                 float slot);
+  /// What the item picked is, on a block of ink at the sheet's foot.
+  void BuildFront(const protocol::Inventory& bag,
+                  const protocol::TradeSide& offered);
   std::optional<protocol::ItemAction> BuildThrowAway(
       const protocol::Inventory& bag);
 
@@ -70,6 +75,7 @@ class BagWindow {
   bool visible_ = false;
   std::optional<protocol::Place> throwing_;
   std::optional<items::Stack> link_;
+  std::optional<protocol::Place> front_;
 };
 
 }  // namespace nanommo

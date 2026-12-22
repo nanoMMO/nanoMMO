@@ -42,6 +42,8 @@ struct Fonts {
   ImFont* proclamation = nullptr;
   /// For a page of reading.
   ImFont* read = nullptr;
+  /// For what's counted, at a large size.
+  ImFont* number = nullptr;
 };
 /// The current look's.
 const Fonts& GetFonts();
@@ -93,6 +95,8 @@ float CloseSize();
 /// Closing sets open to false. Always call EndPanel after it, as ImGui's End.
 bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags = 0,
                 float alpha = 0.96f);
+/// The same on a sheet of paper.
+bool BeginSheet(const char* name, bool* open, ImGuiWindowFlags flags = 0);
 void EndPanel();
 
 /// The share of their alpha that windows left alone keep.

@@ -85,7 +85,7 @@ const Fonts& GetFonts() {
   static Fonts fallback;
   if (fonts.text == nullptr) {
     fallback.text = fallback.bold = fallback.title = fallback.proclamation =
-        fallback.read = ImGui::GetFont();
+        fallback.read = fallback.number = ImGui::GetFont();
     return fallback;
   }
   return looks::Modern() ? modern : looks::Woodcut() ? woodcut : fonts;
@@ -120,12 +120,15 @@ void LoadFonts(const std::string& folder) {
   woodcut.proclamation = woodcut.title;
   modern.text = cut("Commissioner-Regular.ttf", "AlegreyaSans-Medium.ttf");
   modern.bold = cut("Commissioner-SemiBold.ttf", "AlegreyaSans-Bold.ttf");
-  modern.title = cut("Commissioner-FlairBold.ttf", "AlegreyaSans-Bold.ttf");
+  modern.title = woodcut.title;
+  modern.number = cut("Commissioner-FlairBold.ttf", "AlegreyaSans-Bold.ttf");
   modern.read = modern.text;
   modern.proclamation = modern.title;
+  woodcut.number = woodcut.title;
   // Last, as rlImGui merges Font Awesome's icons into the last font added.
   fonts.text = OrDefault(AddFont(folder, "AlegreyaSans-Medium.ttf"));
   fonts.read = fonts.text;
+  fonts.number = fonts.title;
   ImGui::GetIO().FontDefault = fonts.text;
 }
 
@@ -484,6 +487,17 @@ void KeepInside() {
 
 float CloseSize() { return Ui(20.0f); }
 
+namespace {
+
+looks::Ground next_ground = looks::Ground::kSlab;
+
+}  // namespace
+
+bool BeginSheet(const char* name, bool* open, ImGuiWindowFlags flags) {
+  next_ground = looks::Ground::kPaper;
+  return BeginPanel(name, open, flags);
+}
+
 bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
                 float alpha) {
   const bool movable = (flags & ImGuiWindowFlags_NoMove) == 0;
@@ -512,7 +526,8 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
     // What doesn't take the focus is over the world all the time.
     looks::EnterGround((flags & ImGuiWindowFlags_NoFocusOnAppearing) != 0
                            ? looks::Ground::kInk
-                           : looks::Ground::kPaper);
+                           : next_ground);
+    next_ground = looks::Ground::kSlab;
     looks::DrawGround(draw,
                       {.min = min,
                        .max = max,
@@ -548,8 +563,7 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
     const float button = CloseSize();
     const float inset = ImGui::GetStyle().WindowPadding.x;
     const float down =
-        looks::Modern() && looks::GroundNow() == looks::Ground::kPaper ? 18.0f
-                                                                       : 8.0f;
+        looks::GroundNow() == looks::Ground::kSlab ? 18.0f : 8.0f;
     const ImVec2 corner{max.x - button - inset, min.y + Ui(down)};
     const ImVec2 saved = ImGui::GetCursorPos();
     ImGui::SetCursorScreenPos(corner);
@@ -562,7 +576,7 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
     if (cut) {
       looks::DrawCross(
           draw, middle, arm, hovered,
-          looks::GroundNow() == looks::Ground::kPaper || alpha > 0.5f);
+          looks::GroundNow() != looks::Ground::kInk || alpha > 0.5f);
       ImGui::SetCursorPos(saved);
     } else {
       const ImU32 ink = hovered ? colors::kEmber : colors::kMuted;
@@ -578,8 +592,7 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
     }
   }
   if (!title.empty()) {
-    const bool airy =
-        looks::Modern() && looks::GroundNow() == looks::Ground::kPaper;
+    const bool airy = looks::GroundNow() == looks::Ground::kSlab;
     ImGui::SetCursorPosY(std::max(
         ImGui::GetCursorPosY(), airy ? Ui(64.0f) : TitleHeight() + Ui(10.0f)));
   }
@@ -908,11 +921,22 @@ void CentredTooltip(const std::string& title,
                     float picture_size) {
   const bool cut = looks::Drawn();
   if (cut) {
-    looks::EnterGround(looks::Ground::kInk);
+    looks::EnterGround(looks::Ground::kPaper);
+    ImGui::PushStyleColor(ImGuiCol_PopupBg, IM_COL32_BLACK_TRANS);
+    ImGui::PushStyleVar(ImGuiStyleVar_PopupBorderSize, 0.0f);
   }
-  ImFont* title_font = cut ? GetFonts().bold : GetFonts().title;
-  const float title_size = cut ? 21.0f : 15.0f;
+  ImFont* title_font = GetFonts().title;
+  const float title_size = cut ? 27.0f : 15.0f;
   ImGui::BeginTooltip();
+  if (cut) {
+    // As large as it was the last frame, before which it isn't shown.
+    const ImVec2 min = ImGui::GetWindowPos();
+    const ImVec2 size = ImGui::GetWindowSize();
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    draw->PushClipRectFullScreen();
+    looks::Paper(draw, min, {min.x + size.x, min.y + size.y}, 581);
+    draw->PopClipRect();
+  }
   ImGui::PushFont(title_font, title_size);
   float width = ImGui::CalcTextSize(title.c_str()).x;
   ImGui::PopFont();
@@ -927,11 +951,6 @@ void CentredTooltip(const std::string& title,
     ImGui::SetCursorPosX(start + (width - wide) / 2.0f);
   };
   if (picture != 0) {
-    if (cut) {
-      const ImVec2 at = ImGui::GetCursorScreenPos();
-      looks::Block(ImGui::GetWindowDrawList(), at,
-                   {at.x + width, at.y + picture_size}, 580, looks::kSheet);
-    }
     centre(picture_size);
     ImGui::Image(picture, {picture_size, picture_size}, {0.0f, 1.0f},
                  {1.0f, 0.0f});
@@ -939,7 +958,7 @@ void CentredTooltip(const std::string& title,
   ImGui::PushFont(title_font, title_size);
   centre(ImGui::CalcTextSize(title.c_str()).x);
   ImGui::TextColored(
-      ImGui::ColorConvertU32ToFloat4(cut ? looks::kOchre : colors::kGoldLight),
+      ImGui::ColorConvertU32ToFloat4(cut ? looks::kInk : colors::kGoldLight),
       "%s", title.c_str());
   ImGui::PopFont();
   for (const std::string& line : lines) {
@@ -948,6 +967,8 @@ void CentredTooltip(const std::string& title,
   }
   ImGui::EndTooltip();
   if (cut) {
+    ImGui::PopStyleVar();
+    ImGui::PopStyleColor();
     looks::LeaveGround();
   }
 }

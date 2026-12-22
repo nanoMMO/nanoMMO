@@ -68,7 +68,7 @@ constexpr float kModernPad = 24.0f;
 constexpr float kModernFoot = 44.0f;
 constexpr float kModernHotbar = 34.0f;
 constexpr float kModernOver = 196.0f;
-constexpr float kModernMap = 208.0f;
+constexpr float kModernMap = 220.0f;
 // What announcements.cc writes over on a computer, from the top left.
 constexpr float kModernSaid = 336.0f;
 // The share of a phone it writes over.

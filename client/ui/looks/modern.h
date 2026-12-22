@@ -9,13 +9,14 @@
 
 namespace nanommo::looks {
 
-/// The modern look's colors, with one that calls for the player.
-inline constexpr ImU32 kSoot = IM_COL32(18, 16, 15, 255);
-inline constexpr ImU32 kPeat = IM_COL32(40, 36, 33, 255);
-inline constexpr ImU32 kDust = IM_COL32(122, 114, 106, 255);
-inline constexpr ImU32 kAsh = IM_COL32(178, 170, 160, 255);
-inline constexpr ImU32 kChalk = IM_COL32(244, 239, 231, 255);
-inline constexpr ImU32 kVermilion = IM_COL32(240, 84, 46, 255);
+/// The ink and the bone of what stays as it's drawn, which Reink tells from
+/// carve.h's by their last step of blue.
+inline constexpr ImU32 kSoot = IM_COL32(22, 17, 15, 255);
+inline constexpr ImU32 kPeat = IM_COL32(46, 37, 31, 255);
+inline constexpr ImU32 kDust = IM_COL32(138, 119, 98, 255);
+inline constexpr ImU32 kAsh = IM_COL32(194, 176, 146, 255);
+inline constexpr ImU32 kChalk = IM_COL32(236, 224, 199, 255);
+inline constexpr ImU32 kVermilion = IM_COL32(214, 72, 44, 255);
 
 /// A straight line, sharp at each scale.
 void Hairline(ImDrawList* draw, ImVec2 from, ImVec2 to, ImU32 color,
@@ -62,6 +63,10 @@ PageRow Row(const char* id, ImVec2 at, ImVec2 size, bool picked);
 
 /// A nick a knife leaves, thick where it goes in.
 void DrawNick(ImDrawList* draw, ImVec2 left_middle, float tall);
+
+/// The cut under the tab in front, as far as it has come.
+void DrawTabCut(ImDrawList* draw, ImVec2 left, float wide, float share,
+                uint32_t seed);
 
 /// Follows a share down, some way behind it. Needs a window for its state.
 float Trailing(const char* id, float share);

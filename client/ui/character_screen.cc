@@ -178,7 +178,7 @@ void CharacterScreen::DrawWorth(const MenuPage& page, const Figure& you,
                     top + static_cast<float>(shown / 3) * row};
     ++shown;
     const float tall =
-        looks::Say(draw, fonts.title, Ui(38.0f), at, looks::kChalk, value);
+        looks::Say(draw, fonts.number, Ui(38.0f), at, looks::kChalk, value);
     looks::Say(draw, fonts.text, Ui(16.0f), {at.x, at.y + tall - Ui(2.0f)},
                looks::kAsh, name, column - Ui(14.0f));
   };

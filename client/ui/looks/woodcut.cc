@@ -35,62 +35,53 @@ ImU32 Shown(ImU32 color) { return InkFor(color, GroundNow()); }
 
 bool Clear(ImU32 color) { return (color & IM_COL32_A_MASK) == 0; }
 
-// The name's large, over a dark that's flat to its edges.
-void DrawPane(ImDrawList* draw, const PanelFace& face, Ground ground) {
+// A block of ink, with the name cut large in it.
+void DrawSlab(ImDrawList* draw, const PanelFace& face, Ground ground) {
   if (face.alpha > 0.5f) {
-    draw->AddRectFilled(face.min, face.max,
-                        Faded(kSoot, std::min(1.02f * face.alpha, 1.0f)));
+    Block(draw, face.min, face.max, SeedOf(face.min, face.max),
+          Faded(kSoot, std::min(1.02f * face.alpha, 1.0f)));
   }
   if (!face.title.empty()) {
     const Fonts& fonts = GetFonts();
-    if (ground == Ground::kPaper) {
-      const float inset = ImGui::GetStyle().WindowPadding.x;
-      Write(draw, fonts.title, Ui(32.0f),
-            {face.min.x + inset, face.min.y + Ui(16.0f)}, kChalk, face.title);
+    const float left = face.min.x + ImGui::GetStyle().WindowPadding.x;
+    if (ground == Ground::kSlab) {
+      Write(draw, fonts.title, Ui(38.0f), {left, face.min.y + Ui(12.0f)},
+            kChalk, face.title);
     } else if (face.alpha > 0.5f || face.alpha <= 0.0f) {
-      WriteOver(draw, fonts.bold, Ui(15.0f),
-                {face.min.x + ImGui::GetStyle().WindowPadding.x,
-                 face.min.y + Ui(8.0f)},
+      WriteOver(draw, fonts.bold, Ui(15.0f), {left, face.min.y + Ui(8.0f)},
                 kAsh, face.title);
     }
   }
-  if (face.resizes && face.alpha > 0.5f) {
-    const float reach = Ui(12.0f);
-    const float inset = Ui(5.0f);
-    draw->AddLine({face.max.x - inset - reach, face.max.y - inset},
-                  {face.max.x - inset, face.max.y - inset - reach}, kDust,
-                  std::max(1.0f, Ui(1.4f)));
-  }
 }
 
-ButtonFace DrawPlainButton(ImDrawList* draw, ImVec2 min, ImVec2 max, bool lit,
-                           bool hovered, bool held, bool enabled) {
+// One to press is cut out in bone, and the others have a cut under them.
+ButtonFace DrawSlabButton(ImDrawList* draw, ImVec2 min, ImVec2 max, bool lit,
+                          bool hovered, bool held, bool enabled) {
   const ButtonFace face{.min = min,
                         .max = max,
                         .ink = !enabled ? kDust
                                : lit    ? kSoot
                                         : kChalk};
+  const uint32_t seed = SeedOf(min, max);
   if (lit && enabled) {
-    draw->AddRectFilled(min, max,
-                        held      ? kAsh
-                        : hovered ? IM_COL32(255, 255, 255, 255)
-                                  : kChalk);
+    const AsDrawn drawn(draw);
+    Block(draw, min, max, seed, held || hovered ? kOchre : kBone);
     return face;
   }
   if (enabled && (hovered || held)) {
-    draw->AddRectFilled(min, max, Faded(kDust, held ? 0.6f : 0.35f));
+    Block(draw, min, max, seed, kPeat);
   }
-  Hairline(draw, {min.x, max.y - Ui(1.0f)}, {max.x, max.y - Ui(1.0f)},
-           enabled ? kAsh : Faded(kDust, 0.6f));
+  Rule(draw, min.x, max.x, max.y - Ui(2.0f), seed,
+       enabled ? kAsh : Faded(kDust, 0.6f));
   return face;
 }
 
-void DrawPlainBar(ImDrawList* draw, ImVec2 min, ImVec2 max, float share,
-                  ImU32 color, const char* text) {
+void DrawSlabBar(ImDrawList* draw, ImVec2 min, ImVec2 max, float share,
+                 ImU32 color, const char* text) {
   const bool said = text != nullptr && text[0] != '\0';
   const float thick =
-      said ? std::max(Ui(2.5f), 1.0f) : std::min(max.y - min.y, Ui(4.0f));
-  Level(draw, {min.x, max.y - thick}, max, share, color);
+      said ? std::max(Ui(8.0f), 3.0f) : std::min(max.y - min.y, Ui(12.0f));
+  Meter(draw, {min.x, max.y - thick}, max, share, SeedOf(min, max), color);
   if (said) {
     ImFont* font = GetFonts().bold;
     const float size =
@@ -123,6 +114,23 @@ void DrawName(ImDrawList* draw, ImVec2 corner, const std::string& title) {
         {min.x + Ui(17.0f), (min.y + max.y - extent.y) / 2.0f}, kBone, title);
 }
 
+// Three cuts in the corner of a window whose size changes.
+void DrawGrip(ImDrawList* draw, const PanelFace& face, ImU32 color) {
+  if (!face.resizes || face.alpha <= 0.5f) {
+    return;
+  }
+  Stamped(draw, face.max, StampKey("grip", 812, color), [&](ImVec2 at) {
+    for (int cut = 1; cut <= 3; ++cut) {
+      const float reach = Ui(5.0f) * static_cast<float>(cut) + Ui(2.0f);
+      const float inset = Ui(6.0f);
+      Stroke(draw,
+             Between({at.x - inset - reach, at.y - inset},
+                     {at.x - inset, at.y - inset - reach}),
+             Swelling(Ui(2.4f)), color);
+    }
+  });
+}
+
 }  // namespace
 
 Ground GroundNow() {
@@ -141,9 +149,16 @@ void LeaveGround() {
   Dress(ImGui::GetStyle(), GroundNow());
 }
 
+OnSheet::OnSheet(const ImDrawList* draw) : drawn_(draw) {
+  Grounds().push_back(Ground::kPaper);
+}
+
+OnSheet::~OnSheet() { Grounds().pop_back(); }
+
 void DrawGround(ImDrawList* draw, const PanelFace& face, Ground ground) {
-  if (Modern()) {
-    DrawPane(draw, face, ground);
+  if (Modern() && ground != Ground::kPaper) {
+    DrawSlab(draw, face, ground);
+    DrawGrip(draw, face, kDust);
     return;
   }
   const ImVec2 min = face.min;
@@ -162,41 +177,17 @@ void DrawGround(ImDrawList* draw, const PanelFace& face, Ground ground) {
              {min.x + Ui(6.0f), min.y + Ui(5.0f)}, face.title, 811, kOchre);
     }
   }
-  if (face.resizes && (ground == Ground::kPaper || face.alpha > 0.5f)) {
-    const ImU32 color = ground == Ground::kPaper ? kInk : kWaiting;
-    Stamped(draw, max, StampKey("grip", 812, color), [&](ImVec2 at) {
-      for (int cut = 1; cut <= 3; ++cut) {
-        const float reach = Ui(5.0f) * static_cast<float>(cut) + Ui(2.0f);
-        const float inset = Ui(6.0f);
-        Stroke(draw,
-               Between({at.x - inset - reach, at.y - inset},
-                       {at.x - inset, at.y - inset - reach}),
-               Swelling(Ui(2.4f)), color);
-      }
-    });
-  }
+  DrawGrip(draw, face, ground == Ground::kPaper ? kInk : kWaiting);
 }
 
 void DrawCross(ImDrawList* draw, ImVec2 middle, float arm, bool hovered,
                bool shown) {
-  if (Modern()) {
-    if (shown) {
-      const float out = arm * 1.35f;
-      const ImU32 ink = hovered ? kVermilion : kAsh;
-      const float wide = std::max(1.0f, Ui(1.6f));
-      draw->AddLine({middle.x - out, middle.y - out},
-                    {middle.x + out, middle.y + out}, ink, wide);
-      draw->AddLine({middle.x + out, middle.y - out},
-                    {middle.x - out, middle.y + out}, ink, wide);
-    }
-    return;
-  }
   if (!shown) {
     return;
   }
   const ImU32 color = hovered                         ? kRed
                       : GroundNow() == Ground::kPaper ? kInk
-                                                      : kWaiting;
+                                                      : kAsh;
   const float reach = arm * 1.5f;
   Stamped(draw, middle, StampKey("cross", 813, color, reach), [&](ImVec2 at) {
     Stroke(draw,
@@ -211,8 +202,8 @@ void DrawCross(ImDrawList* draw, ImVec2 middle, float arm, bool hovered,
 
 ButtonFace DrawCutButton(ImDrawList* draw, ImVec2 min, ImVec2 max, bool lit,
                          bool hovered, bool held, bool enabled) {
-  if (Modern()) {
-    return DrawPlainButton(draw, min, max, lit, hovered, held, enabled);
+  if (Dark()) {
+    return DrawSlabButton(draw, min, max, lit, hovered, held, enabled);
   }
   const float depth = Ui(3.0f);
   const float sunk = held ? depth * 0.7f : 0.0f;
@@ -231,8 +222,10 @@ ButtonFace DrawCutButton(ImDrawList* draw, ImVec2 min, ImVec2 max, bool lit,
 
 void DrawCutBar(ImDrawList* draw, ImVec2 min, ImVec2 max, float share,
                 ImU32 color, const char* text) {
-  if (Modern()) {
-    DrawPlainBar(draw, min, max, share, InkFor(color, Ground::kInk), text);
+  if (Dark()) {
+    ImU32 full = InkFor(color, Ground::kInk);
+    full = full == kVermilion || full == color ? kRed : full;
+    DrawSlabBar(draw, min, max, share, full, text);
     return;
   }
   ImU32 full = InkFor(color, Ground::kInk);
@@ -253,13 +246,14 @@ void DrawCutBar(ImDrawList* draw, ImVec2 min, ImVec2 max, float share,
 }
 
 void DrawCutSlot(ImDrawList* draw, ImVec2 min, ImVec2 max, ImU32 edge) {
-  if (Modern()) {
-    const bool lit = !Clear(edge);
-    draw->AddRectFilled(min, max, Faded(kPeat, 0.85f));
-    Hairline(draw, {min.x, max.y - Ui(lit ? 2.0f : 1.0f)},
-             {max.x, max.y - Ui(lit ? 2.0f : 1.0f)},
-             lit ? InkFor(edge, Ground::kInk) : Faded(kChalk, 0.24f),
-             lit ? 2.0f : 1.0f);
+  if (Dark()) {
+    const uint32_t kind = SeedOf(min, max) + SeedAt(min);
+    if (!Clear(edge)) {
+      const float out = Ui(2.5f);
+      Block(draw, {min.x - out, min.y - out}, {max.x + out, max.y + out},
+            kind + 1u, edge == colors::kHealth ? kRed : kOchre);
+    }
+    Block(draw, min, max, kind, kPeat);
     return;
   }
   const uint32_t seed = SeedOf(min, max);
@@ -285,7 +279,7 @@ void DrawCutSlot(ImDrawList* draw, ImVec2 min, ImVec2 max, ImU32 edge) {
 
 void DrawCutGlyph(ImDrawList* draw, ImVec2 min, ImVec2 max, const char* icon,
                   ImU32 color, float alpha) {
-  if (Modern()) {
+  if (Dark()) {
     if (icon[0] != '\0') {
       Glyph(draw, icon, {(min.x + max.x) / 2.0f, (min.y + max.y) / 2.0f},
             (max.y - min.y) * 0.5f, Faded(InkFor(color, Ground::kInk), alpha));
@@ -311,10 +305,8 @@ void DrawCutGlyph(ImDrawList* draw, ImVec2 min, ImVec2 max, const char* icon,
 }
 
 void DrawCutWell(ImDrawList* draw, ImVec2 min, ImVec2 max, float lit) {
-  if (Modern()) {
-    draw->AddRectFilled(min, max, Faded(kPeat, 0.9f));
-    Hairline(draw, {min.x, max.y - Ui(1.5f)}, {max.x, max.y - Ui(1.5f)},
-             Mixed(kDust, kChalk, lit), 1.5f);
+  if (Dark()) {
+    Rule(draw, min.x, max.x, max.y - Ui(2.0f), 820, Mixed(kDust, kOchre, lit));
     return;
   }
   const bool paper = GroundNow() == Ground::kPaper;
@@ -328,7 +320,7 @@ void DrawCutWell(ImDrawList* draw, ImVec2 min, ImVec2 max, float lit) {
 void DrawCutTab(ImDrawList* draw, ImVec2 min, ImVec2 max, const char* icon,
                 const char* text, bool picked, bool hovered, bool carved,
                 ImU32 ink) {
-  if (Modern()) {
+  if (Dark()) {
     const float across = (min.y + max.y) / 2.0f;
     if (picked) {
       DrawNick(draw, {min.x, across}, Ui(18.0f));
@@ -370,16 +362,6 @@ void DrawCutTab(ImDrawList* draw, ImVec2 min, ImVec2 max, const char* icon,
 
 void DrawCutSlider(ImDrawList* draw, ImVec2 from, ImVec2 to, float share,
                    bool held) {
-  if (Modern()) {
-    const float half = Ui(1.5f);
-    Level(draw, {from.x, from.y - half}, {to.x, from.y + half}, share, kChalk);
-    const float x = std::round(from.x + (to.x - from.x) * share);
-    const float tall = Ui(held ? 10.0f : 8.0f);
-    draw->AddRectFilled({x - Ui(2.5f), from.y - tall},
-                        {x + Ui(2.5f), from.y + tall},
-                        held ? kVermilion : kChalk);
-    return;
-  }
   const ImU32 ink = Shown(colors::kPaper);
   Rule(draw, from.x, to.x, from.y, 821, ink);
   const float at = std::round(from.x + (to.x - from.x) * share);
@@ -391,7 +373,7 @@ void DrawCutSlider(ImDrawList* draw, ImVec2 from, ImVec2 to, float share,
 
 void DrawCutIconButton(ImDrawList* draw, ImVec2 centre, float radius,
                        const char* icon, bool hovered, bool on) {
-  if (Modern()) {
+  if (Dark()) {
     if (on || hovered) {
       draw->AddRectFilled({centre.x - radius, centre.y - radius},
                           {centre.x + radius, centre.y + radius},
@@ -408,7 +390,7 @@ void DrawCutIconButton(ImDrawList* draw, ImVec2 centre, float radius,
 
 void DrawCutTitle(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
                   ImU32 color, const char* text) {
-  if (Modern()) {
+  if (Dark()) {
     WriteCut(draw, font, size, at, InkFor(color, Ground::kInk), kInk, 1.0f,
              text);
     return;

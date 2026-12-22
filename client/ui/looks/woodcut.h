@@ -19,6 +19,21 @@ Ground GroundNow();
 void EnterGround(Ground ground);
 void LeaveGround();
 
+/// A sheet of paper on a slab or over the world, while it's there.
+class OnSheet {
+ public:
+  explicit OnSheet(const ImDrawList* draw);
+  OnSheet(const OnSheet&) = delete;
+  OnSheet& operator=(const OnSheet&) = delete;
+  ~OnSheet();
+
+ private:
+  AsDrawn drawn_;
+};
+
+/// Words are light on it.
+inline bool Dark() { return Modern() && GroundNow() != Ground::kPaper; }
+
 struct PanelFace {
   ImVec2 min;
   ImVec2 max;

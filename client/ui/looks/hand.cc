@@ -472,7 +472,8 @@ void Write(ImDrawList* draw, ImFont* font, float size, ImVec2 at, ImU32 color,
 
 void WriteCut(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
               ImU32 color, ImU32 block, float reach, const std::string& text) {
-  if (Modern()) {
+  // A heading over the world stands on its own block.
+  if (Dark() && font != GetFonts().title) {
     if (GroundNow() == Ground::kInk) {
       WriteOver(draw, font, size, at, InkFor(color, Ground::kInk), text);
     } else {

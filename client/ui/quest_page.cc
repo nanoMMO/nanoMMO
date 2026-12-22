@@ -14,12 +14,16 @@
 #include "client/figures/item_previews.h"
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
+#include "client/scenery/atmosphere.h"
 #include "client/ui/game_menu.h"
+#include "client/ui/looks/carve.h"
 #include "client/ui/looks/hand.h"
+#include "client/ui/looks/headpiece.h"
 #include "client/ui/looks/modern.h"
 #include "client/ui/looks/pages.h"
 #include "client/ui/quest_window.h"
 #include "client/ui/theme.h"
+#include "common/terrain/lands.h"
 
 namespace nanommo {
 
@@ -29,6 +33,37 @@ const char* GiverOf(const Content& content, const quests::Quest& quest) {
   const auto giver = content.npcs.kinds.find(quest.giver());
   return giver != content.npcs.kinds.end() ? NameOf(giver->second)
                                            : Tr("someone");
+}
+
+// Where the monster has its home, and what it is.
+looks::Scene SceneOf(const Content& content, uint32_t id,
+                     const quests::Quest& quest) {
+  looks::Scene scene{.seed = id, .count = quest.kill().count()};
+  const uint32_t monster = quest.kill().monster();
+  const auto home = [&](const auto& places) {
+    const auto found = std::ranges::find_if(
+        places,
+        [monster](const auto& place) { return place.kind() == monster; });
+    return found != places.end() ? LandNamed(found->land()) : -1;
+  };
+  int land = home(content.monsters.camps);
+  land = land >= 0 ? land : home(content.monsters.spawns);
+  if (land >= 0) {
+    scene.land = Lands()[land].dungeon  ? looks::Scene::Land::kVault
+                 : Lands()[land].battle ? looks::Scene::Land::kColonnade
+                 : LookOf(land).sea.emission > 0.0f
+                     ? looks::Scene::Land::kVolcano
+                     : looks::Scene::Land::kHills;
+  }
+  if (const auto kind = content.monsters.kinds.find(monster);
+      kind != content.monsters.kinds.end()) {
+    const std::string& body = kind->second.look().body();
+    scene.quarry = body == "skeleton" ? "skull"
+                   : kind->second.look().spider() || body.contains("spider")
+                       ? "spider"
+                       : "claws";
+  }
+  return scene;
 }
 
 std::string Hunted(const Content& content, const quests::Kill& kill) {
@@ -89,7 +124,7 @@ void QuestLog::BuildList(const MenuPage& page, float wide,
     const uint32_t wanted = quest->second.kill().count();
     const bool ready = kills >= wanted;
     looks::Say(draw, fonts.text, Ui(16.0f), {at.x, at.y + Ui(38.0f)},
-               ready ? looks::kVermilion : looks::kDust,
+               ready ? looks::kOchre : looks::kDust,
                ready ? absl::Substitute(Tr("Take it back to $0"),
                                         GiverOf(content_, quest->second))
                      : absl::StrCat(kills, " / ",
@@ -148,15 +183,21 @@ std::optional<protocol::Input> QuestLog::BuildPicked(
   const ImVec2 origin = ImGui::GetCursorScreenPos();
   const float left = origin.x;
   float y = origin.y;
-  y += looks::Say(draw, fonts.title, Ui(page.small ? 36.0f : 60.0f), {left, y},
+  const float read = std::min(Ui(760.0f), page.wide() - Ui(12.0f));
+  if (!page.small) {
+    const float edge = Ui(12.0f);
+    const float tall = Ui(262.0f);
+    looks::DrawScene(draw, {left + edge, y + edge}, {left + read, y + tall},
+                     SceneOf(content_, picked_, quest));
+    y += tall + Ui(28.0f);
+  }
+  y += looks::Say(draw, fonts.title, Ui(page.small ? 38.0f : 60.0f), {left, y},
                   looks::kChalk, NameOf(quest), page.wide());
-  y += looks::Say(draw, fonts.text, Ui(19.0f), {left, y + Ui(2.0f)},
-                  looks::kAsh, absl::Substitute(Tr("From $0"), giver));
-  y += Ui(page.small ? 14.0f : 34.0f);
-  const float read = std::min(Ui(700.0f), page.wide());
-  y += looks::Say(draw, fonts.read, Ui(page.small ? 19.0f : 22.0f), {left, y},
-                  looks::kChalk, TextOf(quest), read);
-  y += Ui(page.small ? 18.0f : 46.0f);
+  y += looks::Say(draw, fonts.text, Ui(18.0f), {left, y}, looks::kAsh,
+                  absl::Substitute(Tr("From $0"), giver));
+  y += Ui(page.small ? 12.0f : 24.0f);
+  y += looks::DrawStory(draw, {left, y}, read, TextOf(quest));
+  y += Ui(page.small ? 18.0f : 32.0f);
 
   const uint32_t wanted = std::max(quest.kill().count(), 1u);
   const float number = Ui(page.small ? 34.0f : 48.0f);
@@ -166,12 +207,12 @@ std::optional<protocol::Input> QuestLog::BuildPicked(
       on ? absl::StrCat(std::min(kills->second, wanted), " / ", wanted)
          : absl::StrCat(wanted);
   const float reward =
-      left + std::max(looks::Extent(fonts.title, number, count).x + Ui(80.0f),
+      left + std::max(looks::Extent(fonts.number, number, count).x + Ui(80.0f),
                       Ui(page.small ? 170.0f : 290.0f));
-  looks::Say(draw, fonts.title, number, {left, y}, looks::kChalk, count);
+  looks::Say(draw, fonts.number, number, {left, y}, looks::kChalk, count);
   looks::Say(draw, fonts.text, label, {left, under}, looks::kAsh,
              absl::Substitute(Tr("Kill $0"), Hunted(content_, quest.kill())));
-  looks::Say(draw, fonts.title, number, {reward, y}, looks::kChalk,
+  looks::Say(draw, fonts.number, number, {reward, y}, looks::kChalk,
              absl::StrCat(quest.experience()));
   looks::Say(draw, fonts.text, label, {reward, under}, looks::kAsh,
              Tr("Experience"));
@@ -193,7 +234,7 @@ std::optional<protocol::Input> QuestLog::BuildPicked(
     looks::Say(draw, fonts.text, label, {x, under}, looks::kAsh, name);
     x += std::max(side, looks::Extent(fonts.text, label, name).x) + Ui(34.0f);
   }
-  y = under + Ui(page.small ? 40.0f : 76.0f);
+  y = under + Ui(page.small ? 40.0f : 56.0f);
 
   std::optional<protocol::Input> ask;
   if (!on) {
@@ -202,7 +243,7 @@ std::optional<protocol::Input> QuestLog::BuildPicked(
     y += Ui(30.0f);
   } else {
     if (kills->second >= quest.kill().count()) {
-      y += looks::Say(draw, fonts.bold, Ui(22.0f), {left, y}, looks::kVermilion,
+      y += looks::Say(draw, fonts.bold, Ui(22.0f), {left, y}, looks::kOchre,
                       absl::Substitute(Tr("Take it back to $0"), giver)) +
            Ui(18.0f);
     }

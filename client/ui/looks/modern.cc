@@ -203,15 +203,30 @@ PageRow Row(const char* id, ImVec2 at, ImVec2 size, bool picked) {
 
 void DrawNick(ImDrawList* draw, ImVec2 left_middle, float tall) {
   const float half = tall / 2.0f;
-  Stamped(draw, left_middle, StampKey("nick", 830, kVermilion, tall),
+  Stamped(draw, left_middle, StampKey("nick", 830, kOchre, tall),
           [&](ImVec2 at) {
             Fill(draw,
                  {{at.x + Ui(1.5f), at.y - half},
                   {at.x + Ui(6.5f), at.y - half * 0.72f},
                   {at.x + Ui(4.5f), at.y + half * 0.2f},
                   {at.x + Ui(1.0f), at.y + half}},
-                 kVermilion);
+                 kOchre);
           });
+}
+
+void DrawTabCut(ImDrawList* draw, ImVec2 left, float wide, float share,
+                uint32_t seed) {
+  Path line;
+  constexpr int kPoints = 12;
+  for (int i = 0; i <= kPoints; ++i) {
+    const float s = static_cast<float>(i) / kPoints;
+    line.push_back({left.x + wide * share * s,
+                    left.y + Ui(1.1f) * Drift(s * 5.0f, seed) - Ui(1.5f) * s});
+  }
+  Stroke(
+      draw, line,
+      [](float s) { return Ui(2.9f) * std::pow(1.0f - s, 0.45f) + Ui(0.4f); },
+      kOchre);
 }
 
 float Trailing(const char* id, float share) {

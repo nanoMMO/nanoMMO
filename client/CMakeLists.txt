@@ -39,6 +39,7 @@ add_library(nanommo_client_core
   scenery/lobby.cc
   render/loading.cc render/login_scene.cc scenery/arch.cc scenery/basalt.cc ui/death_screen.cc ui/logo.cc ui/proclamation.cc ui/announcements.cc ui/tips.cc render/cube.cc render/wires.cc render/tally.cc render/cursor.cc ui/map.cc scenery/eruption.cc scenery/vista.cc
   ui/looks/carve.cc ui/looks/chart.cc ui/looks/fight.cc ui/looks/hand.cc ui/looks/icons.cc ui/looks/look.cc
+  ui/looks/carve.cc ui/looks/chart.cc ui/looks/fight.cc ui/looks/headpiece.cc ui/looks/icons.cc ui/looks/look.cc
   ui/game_menu.cc ui/craft_page.cc ui/quest_page.cc ui/settings_page.cc ui/skills_page.cc ui/social_page.cc ui/worth.cc
   ui/looks/modern.cc ui/looks/modern_fight.cc
   ui/looks/pages.cc ui/looks/plates.cc ui/looks/press.cc ui/looks/sight.cc ui/looks/strips.cc

@@ -51,6 +51,9 @@ void Stamped(ImDrawList* draw, ImVec2 at, uint64_t key, const Cut& cut) {
   KeepStamp(draw, at, key, start);
 }
 
+/// Another for each place in a window, wherever that's dragged or scrolled.
+uint32_t SeedAt(ImVec2 min);
+
 /// A block of ink with a knife's edge, turned by lean radians.
 void Block(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed,
            ImU32 color = kInk, float lean = 0.0f);
@@ -58,9 +61,10 @@ void Block(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed,
 /// Ridges the gouge left standing round a block, which print with it.
 void Chatter(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed);
 
-/// Full color to the share, whose end runs out into the ink in wedges.
+/// Full color to the share, whose end runs out into the ink in wedges. What was
+/// there before it fell is in bone.
 void Meter(ImDrawList* draw, ImVec2 min, ImVec2 max, float share, uint32_t seed,
-           ImU32 color);
+           ImU32 color, float before = 0.0f);
 
 /// A strip of ink no longer than its words. Returns its far corner.
 ImVec2 Ribbon(ImDrawList* draw, ImFont* font, float size, ImVec2 at,

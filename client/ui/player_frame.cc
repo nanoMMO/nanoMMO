@@ -112,15 +112,15 @@ looks::HealthFace HealthOf(const Figure& you, const protocol::World& world) {
 // Its health on a line over the skills, and its experience along the screen's
 // foot.
 bool DrawModernBeside(const Figure& you, const protocol::World& world,
-                      const Box& health) {
+                      const Box& health, ImVec2 number) {
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   const float thin = std::max(1.0f, std::round(Ui(2.0f)));
   const Box experience{{0.0f, screen.y - thin}, {screen.x, screen.y}};
-  BeginFrame("Your health", {health.min.x, health.min.y},
+  BeginFrame("Your health", {number.x, health.min.y},
              {health.max.x, health.max.y + Ui(4.0f)});
   ImDrawList* draw = ImGui::GetWindowDrawList();
   draw->PushClipRectFullScreen();
-  looks::DrawHealth(draw, health, experience, {}, HealthOf(you, world));
+  looks::DrawHealth(draw, health, experience, number, HealthOf(you, world));
   draw->PopClipRect();
   const bool hovered = ImGui::IsWindowHovered();
   if (hovered) {
@@ -148,11 +148,11 @@ bool DrawCutBeside(const Figure& you, const protocol::World& world,
   const bool two_rows = hotbar.max.y - hotbar.min.y - 2.0f * padding >
                         Ui(looks::kFirstSlot + 1.0f);
   const float slots =
-      bottom - Ui(looks::kSkillSlot) -
-      (two_rows ? Ui(looks::kSkillSlot + looks::kSkillGap) : 0.0f);
+      two_rows ? hotbar.min.y + padding : bottom - Ui(looks::kSkillSlot);
   if (looks::Modern()) {
     return DrawModernBeside(
-        you, world, {{left, slots - Ui(62.0f)}, {right, slots - Ui(16.0f)}});
+        you, world, {{row, slots - Ui(62.0f)}, {right, slots - Ui(14.0f)}},
+        {left, bottom - Ui(looks::kFirstSlot + 6.0f)});
   }
   const Box health{{row, slots - Ui(46.0f)}, {right, slots - Ui(16.0f)}};
   const Box experience{{row, bottom + Ui(9.0f)}, {right, bottom + Ui(18.0f)}};
@@ -200,7 +200,8 @@ bool DrawCutCorner(const Figure& you, const protocol::World& world,
   ImDrawList* draw = ImGui::GetWindowDrawList();
   draw->PushClipRectFullScreen();
   looks::DrawHealth(draw, health, experience,
-                    {left - Ui(8.0f), corner.y + Ui(56.0f)},
+                    modern ? ImVec2{health.min.x, health.max.y - Ui(19.0f)}
+                           : ImVec2{left - Ui(8.0f), corner.y + Ui(56.0f)},
                     HealthOf(you, world));
   draw->PopClipRect();
   const bool clicked =

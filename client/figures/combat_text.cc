@@ -56,7 +56,7 @@ void DrawCut(ImDrawList* draw, const Popup& popup, Vector2 at, float share) {
   const float tall =
       std::round(Ui(yours ? 44.0f : 27.0f) * std::max(popup.scale, 1.0f));
   const float shown = std::clamp((1.0f - share) * 8.0f, 0.0f, 1.0f);
-  ImFont* font = GetFonts().title;
+  ImFont* font = GetFonts().number;
   const ImVec2 extent = looks::Extent(font, tall, popup.text);
   looks::WriteCut(draw, font, tall, {at.x - extent.x / 2.0f, at.y - extent.y},
                   Faded(InkOf(popup.color, yours), shown),

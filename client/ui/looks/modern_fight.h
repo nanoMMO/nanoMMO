@@ -11,12 +11,10 @@
 /// What fight.h draws, in the modern look.
 namespace nanommo::looks::modern {
 
-void DrawSkill(ImDrawList* draw, ImVec2 min, ImVec2 max, const SkillFace& face,
-               ImU32 edge);
 void DrawSkillDisc(ImDrawList* draw, ImVec2 centre, float radius,
                    const SkillFace& face, bool held);
 void DrawHealth(ImDrawList* draw, const Box& health, const Box& experience,
-                const HealthFace& face);
+                ImVec2 number_at, const HealthFace& face);
 void DrawTarget(ImDrawList* draw, ImVec2 min, ImVec2 max,
                 const TargetFace& face);
 void DrawMember(ImDrawList* draw, ImVec2 at, bool small,

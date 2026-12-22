@@ -37,7 +37,7 @@ namespace {
 // In points, at a scale of one.
 constexpr float kSlot = 54.0f;
 constexpr float kGap = 6.0f;
-constexpr float kKeysUnder = 26.0f;
+constexpr float kRowGap = 14.0f;
 constexpr float kPadding = 12.0f;
 
 constexpr ImU32 kNoTarget = IM_COL32(242, 77, 64, 255);
@@ -379,8 +379,8 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
   const bool cut = looks::Drawn();
   const float slot_size = Ui(cut ? looks::kSkillSlot : kSlot);
   const float gap = Ui(cut ? looks::kSkillGap : kGap);
-  // The keys are under the slots in the modern look.
-  const float row_gap = looks::Modern() ? Ui(kKeysUnder) : gap;
+  // With room for the keys over the lower one.
+  const float row_gap = looks::Modern() ? Ui(kRowGap) : gap;
   const float padding = Ui(kPadding);
   const float swing_size = cut ? Ui(looks::kFirstSlot) : slot_size;
   const float swing_gap = cut ? Ui(looks::kFirstGap) : gap;

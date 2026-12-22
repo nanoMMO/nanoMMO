@@ -18,6 +18,7 @@
 #include "client/ui/looks/look.h"
 #include "client/ui/looks/modern.h"
 #include "client/ui/looks/press.h"
+#include "client/ui/looks/woodcut.h"
 #include "client/ui/theme.h"
 
 namespace nanommo::looks {
@@ -25,11 +26,6 @@ namespace nanommo::looks {
 namespace {
 
 constexpr uint32_t kMostCuts = 12;
-
-uint32_t SeedAt(ImVec2 min) {
-  return 700u +
-         static_cast<uint32_t>(std::abs(min.x * 7.0f + min.y * 13.0f)) % 41u;
-}
 
 ImVec2 Middle(ImVec2 min, ImVec2 max) {
   return {(min.x + max.x) / 2.0f, (min.y + max.y) / 2.0f};
@@ -90,7 +86,7 @@ void CutHeadpiece(ImDrawList* draw, ImVec2 min, ImVec2 max) {
 
 void DrawPlace(ImDrawList* draw, ImVec2 min, ImVec2 max, ImU32 edge,
                bool empty) {
-  if (Modern()) {
+  if (Dark()) {
     draw->AddRectFilled(min, max, Faded(kPeat, empty ? 0.5f : 0.8f));
     if (edge != 0) {
       Hairline(draw, {min.x, max.y - Ui(3.0f)}, {max.x, max.y - Ui(3.0f)},
@@ -116,7 +112,7 @@ void DrawPlace(ImDrawList* draw, ImVec2 min, ImVec2 max, ImU32 edge,
 }
 
 ImTextureID PrintItem(const Texture2D& preview, bool moves) {
-  if (Modern()) {
+  if (Dark()) {
     return static_cast<ImTextureID>(preview.id);
   }
   return Printed(preview,
@@ -132,7 +128,7 @@ void DrawItem(ImDrawList* draw, ImVec2 min, ImVec2 max,
 
 void DrawWanting(ImDrawList* draw, ImVec2 min, ImVec2 max,
                  std::string_view icon) {
-  if (Modern()) {
+  if (Dark()) {
     constexpr ImU32 kFaintest = IM_COL32(82, 76, 70, 255);
     Carved(draw, icon, Middle(min, max), (max.x - min.x) * 0.6f,
            {.body = kFaintest, .other = kFaintest, .cut = kPeat});
@@ -144,7 +140,7 @@ void DrawWanting(ImDrawList* draw, ImVec2 min, ImVec2 max,
 }
 
 void DrawCount(ImDrawList* draw, ImVec2 max, uint32_t count) {
-  if (Modern()) {
+  if (Dark()) {
     ImFont* bold = GetFonts().bold;
     const std::string many = absl::StrCat(count);
     const ImVec2 wide = Extent(bold, Ui(14.0f), many);
@@ -175,15 +171,15 @@ void DrawGold(ImDrawList* draw, ImVec2 at, float wide, float tall,
   Stamped(draw, centre, StampKey("gold", 942, kOchre, coin), [&](ImVec2 to) {
     DrawSilhouette(draw, IconNamed("coin"), to, coin, kInk, Ui(1.0f));
     DrawIcon(draw, IconNamed("coin"), to, coin,
-             Modern() ? IconInks{.body = kInk, .other = kSheet, .cut = kSheet}
-                      : IconInks{.body = kOchre, .other = kSheet, .cut = kInk});
+             Dark() ? IconInks{.body = kInk, .other = kSheet, .cut = kSheet}
+                    : IconInks{.body = kOchre, .other = kSheet, .cut = kInk});
   });
   Write(draw, font, size, {left + coin + gap, middle - extent.y / 2.0f}, kInk,
         text);
 }
 
 void DrawHeadpiece(ImDrawList* draw, ImVec2 min, ImVec2 max) {
-  if (Modern()) {
+  if (Dark()) {
     return;
   }
   const ImVec2 size{max.x - min.x, max.y - min.y};
@@ -220,9 +216,6 @@ float DrawTally(ImDrawList* draw, ImVec2 at, uint32_t done, uint32_t wanted) {
 
 float DrawStory(ImDrawList* draw, ImVec2 at, float width,
                 const std::string& text) {
-  if (Modern()) {
-    return Say(draw, GetFonts().read, Ui(19.0f), at, kChalk, text, width);
-  }
   if (text.empty()) {
     return 0.0f;
   }
@@ -232,21 +225,29 @@ float DrawStory(ImDrawList* draw, ImVec2 at, float width,
   const char* end = words + text.size();
   words += ImTextCharFromUtf8(&code, words, end);
   const std::string first(text.c_str(), words);
-  const float line = std::round(Ui(25.0f));
+  const float line = std::round(Ui(29.0f));
   // Two lines are beside it.
   const float side = 2.0f * line - Ui(2.0f);
   const ImVec2 far{at.x + side, at.y + side};
-  Stamped(draw, at, StampKey("letter", 910, kInk, side), [&](ImVec2 to) {
-    const Path cut =
-        Knifed(Rect(to, {to.x + side, to.y + side}), 910, Ui(14.0f), Ui(1.6f));
-    Fill(draw, cut, kInk);
-    Hatch(draw, cut, 0.8f, Ui(6.0f), Ui(15.0f), Ui(2.4f), 911, kSheet);
-  });
-  const float tall = Ui(44.0f);
-  const ImVec2 letter = Extent(fonts.title, tall, first);
-  WriteCut(draw, fonts.title, tall,
-           {(at.x + far.x - letter.x) / 2.0f, (at.y + far.y - letter.y) / 2.0f},
-           kBone, kInk, Ui(3.4f), first);
+  const bool dark = Dark();
+  const ImU32 words_ink = dark ? kChalk : kInk;
+  {
+    const OnSheet sheet(draw);
+    const ImU32 block = dark ? kBone : kInk;
+    const ImU32 other = dark ? kInk : kSheet;
+    Stamped(draw, at, StampKey("letter", 910, block, side), [&](ImVec2 to) {
+      const Path cut = Knifed(Rect(to, {to.x + side, to.y + side}), 910,
+                              Ui(14.0f), Ui(1.6f));
+      Fill(draw, cut, block);
+      Hatch(draw, cut, 0.8f, Ui(6.0f), Ui(15.0f), Ui(2.4f), 911, other);
+    });
+    const float tall = Ui(60.0f);
+    const ImVec2 letter = Extent(fonts.title, tall, first);
+    WriteCut(
+        draw, fonts.title, tall,
+        {(at.x + far.x - letter.x) / 2.0f, (at.y + far.y - letter.y) / 2.0f},
+        dark ? kInk : kBone, block, Ui(3.4f), first);
+  }
   ImFont* font = fonts.read;
   const float size = std::round(Ui(20.0f));
   float y = at.y - Ui(1.0f);
@@ -255,7 +256,7 @@ float DrawStory(ImDrawList* draw, ImVec2 at, float width,
     const char* stop =
         font->CalcWordWrapPosition(size, words, end, at.x + width - x);
     stop = std::max(stop, words + 1);
-    Write(draw, font, size, {x, y}, kInk, std::string(words, stop));
+    Write(draw, font, size, {x, y}, words_ink, std::string(words, stop));
     words = stop;
     while (words < end && (*words == ' ' || *words == '\n')) {
       ++words;
@@ -266,7 +267,7 @@ float DrawStory(ImDrawList* draw, ImVec2 at, float width,
 }
 
 void DrawRowKey(ImDrawList* draw, ImVec2 right_middle, const std::string& key) {
-  if (Modern()) {
+  if (Dark()) {
     ImFont* bold = GetFonts().bold;
     const ImVec2 wide = Extent(bold, Ui(17.0f), key);
     Write(draw, bold, Ui(17.0f),

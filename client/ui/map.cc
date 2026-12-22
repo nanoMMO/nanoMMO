@@ -254,57 +254,6 @@ void DrawSquare(ImDrawList* draw, ImTextureID texture, float half,
                      uv(max), uv(left), tint);
 }
 
-// The same, going out toward its edges.
-void DrawSoftSquare(ImDrawList* draw, ImTextureID texture, float half,
-                    const MapView& view, ImVec2 min, ImVec2 max, float edge,
-                    float strength) {
-  constexpr int kAcross = 4;
-  const std::array<float, kAcross> xs{min.x, min.x + edge, max.x - edge, max.x};
-  const std::array<float, kAcross> ys{min.y, min.y + edge, max.y - edge, max.y};
-  const float c = std::cos(view.turn);
-  const float s = std::sin(view.turn);
-  draw->PushTexture(texture);
-  draw->PrimReserve((kAcross - 1) * (kAcross - 1) * 6, kAcross * kAcross);
-  const unsigned int first = draw->_VtxCurrentIdx;
-  for (int row = 0; row < kAcross; ++row) {
-    for (int column = 0; column < kAcross; ++column) {
-      const ImVec2 at{xs[static_cast<std::size_t>(column)],
-                      ys[static_cast<std::size_t>(row)]};
-      const float across = (at.x - view.origin.x) / view.scale;
-      const float down = (at.y - view.origin.y) / view.scale;
-      const float x = view.centre.x + across * c - down * s;
-      const float z = view.centre.z + across * s + down * c;
-      const bool inner =
-          row > 0 && row < kAcross - 1 && column > 0 && column < kAcross - 1;
-      draw->PrimWriteVtx(
-          at, {(x + half) / (2.0f * half), (z + half) / (2.0f * half)},
-          Faded(IM_COL32_WHITE, inner ? strength : 0.0f));
-    }
-  }
-  for (int row = 0; row + 1 < kAcross; ++row) {
-    for (int column = 0; column + 1 < kAcross; ++column) {
-      const auto corner = [&](int below, int right) {
-        return static_cast<ImDrawIdx>(
-            first + static_cast<unsigned int>((row + below) * kAcross + column +
-                                              right));
-      };
-      // Its seam goes to the middle, or a corner would have a crease.
-      const bool falls = (row == 0) == (column == 0);
-      const std::array<ImDrawIdx, 6> ends =
-          falls ? std::array<ImDrawIdx, 6>{corner(0, 0), corner(0, 1),
-                                           corner(1, 1), corner(0, 0),
-                                           corner(1, 1), corner(1, 0)}
-                : std::array<ImDrawIdx, 6>{corner(0, 1), corner(1, 1),
-                                           corner(1, 0), corner(0, 1),
-                                           corner(1, 0), corner(0, 0)};
-      for (const ImDrawIdx index : ends) {
-        draw->PrimWriteIdx(index);
-      }
-    }
-  }
-  draw->PopTexture();
-}
-
 void DrawDisc(ImDrawList* draw, ImTextureID texture, float half,
               const MapView& view, float radius, float around) {
   constexpr int kSegments = 72;
@@ -644,11 +593,7 @@ bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
     draw->PushClipRectFullScreen();
     looks::DrawMapSheet(draw, corner, max);
     const auto sheet = static_cast<ImTextureID>(Sheet().id);
-    if (looks::Modern()) {
-      DrawSoftSquare(draw, sheet, half_, view, corner, max, Ui(44.0f), 0.86f);
-    } else {
-      DrawSquare(draw, sheet, half_, view, corner, max);
-    }
+    DrawSquare(draw, sheet, half_, view, corner, max);
     draw->PushClipRect(corner, max, true);
     looks::DrawChartMarks(draw, ChartOf(view, corner, max), figures,
                           MarksOf(target, destination, standards, false));
@@ -826,17 +771,17 @@ void LandMap::BuildPage(const MenuPage& page,
                looks::kAsh, Tr("Nobody has drawn a map of this land."));
     return;
   }
-  const ImVec2 screen = ImGui::GetIO().DisplaySize;
-  const ImVec2 max{screen.x, page.max.y + Ui(page.small ? 10.0f : 20.0f)};
-  const float top = page.min.y - Ui(page.small ? 14.0f : 30.0f);
-  // The sea round the land runs past the page.
-  const float across = (max.y - top) * 1.3f;
-  const ImVec2 origin{page.min.x + page.wide() * (page.small ? 0.6f : 0.56f),
-                      (top + max.y) / 2.0f};
-  ImGui::SetCursorScreenPos({0.0f, top});
+  const float out = Ui(10.0f);
+  const ImVec2 min{page.min.x + (page.small ? page.wide() * 0.3f : Ui(380.0f)),
+                   page.min.y + out};
+  const ImVec2 max{page.max.x - out,
+                   page.max.y + Ui(page.small ? 40.0f : 56.0f)};
+  // A little of the sea is past the sheet's foot.
+  const float across = (max.y - min.y) * 1.12f;
+  const ImVec2 origin{(min.x + max.x) / 2.0f, (min.y + max.y) / 2.0f};
+  ImGui::SetCursorScreenPos(min);
   ImGui::PushItemFlag(ImGuiItemFlags_NoTabStop, true);
-  ImGui::SetNextItemAllowOverlap();
-  ImGui::InvisibleButton("##land", {screen.x, max.y - top});
+  ImGui::InvisibleButton("##land", {max.x - min.x, max.y - min.y});
   ImGui::PopItemFlag();
   const bool hovered = ImGui::IsItemHovered();
   const ImVec2 mouse = ImGui::GetMousePos();
@@ -859,11 +804,14 @@ void LandMap::BuildPage(const MenuPage& page,
                   .z = middle_.z + (mouse.y - origin.y) / scale};
   }
   const MapView view{.centre = middle_, .origin = origin, .scale = scale};
-  DrawSquare(draw, static_cast<ImTextureID>(Sheet().id), half_, view,
-             {0.0f, 0.0f}, screen, Faded(IM_COL32_WHITE, 0.8f));
+  looks::DrawMapSheet(draw, min, max);
+  DrawSquare(draw, static_cast<ImTextureID>(Sheet().id), half_, view, min, max);
+  draw->PushClipRect(min, max, true);
   looks::DrawChartMarks(
-      draw, ChartOf(view, {0.0f, top}, max), figures,
+      draw, ChartOf(view, min, max), figures,
       MarksOf(marked_.target, marked_.destination, marked_.standards, true));
+  draw->PopClipRect();
+  looks::DrawNorth(draw, min, max, 0.0f);
 
   float y = page.min.y;
   y += looks::Say(draw, fonts.title, Ui(page.small ? 36.0f : 60.0f),

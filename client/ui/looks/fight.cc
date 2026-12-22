@@ -67,7 +67,11 @@ void Disc(ImDrawList* draw, ImVec2 centre, float radius, uint32_t seed,
 void DrawFigure(ImDrawList* draw, uint32_t code, ImVec2 middle, float side,
                 float lean, const IconInks& inks) {
   if (const std::string_view icon = SkillIcon(code); !icon.empty()) {
-    Carved(draw, icon, middle, side * 0.84f, inks, lean);
+    Stamped(draw, {std::round(middle.x), std::round(middle.y)},
+            StampKey(icon, inks.other, inks.body, side, lean, inks.hatched),
+            [&](ImVec2 at) {
+              DrawIcon(draw, IconNamed(icon), at, side * 0.84f, inks, lean);
+            });
   } else {
     Glyph(draw, nanommo::Icon(code).c_str(), middle, side * 0.56f, inks.body);
   }
@@ -117,10 +121,7 @@ std::string_view SkillIcon(uint32_t icon) {
 
 void DrawSkillBlock(ImDrawList* draw, ImVec2 min, ImVec2 max,
                     const SkillFace& face, ImU32 edge) {
-  if (Modern()) {
-    modern::DrawSkill(draw, min, max, face, edge);
-    return;
-  }
+  const int drawn = draw->VtxBuffer.Size;
   const float side = max.x - min.x;
   const uint32_t seed =
       400u + face.icon % 97u + (face.key.empty() ? 0u : face.key.back() * 7u);
@@ -135,10 +136,17 @@ void DrawSkillBlock(ImDrawList* draw, ImVec2 min, ImVec2 max,
     DrawFace(draw, face, {min.x + side / 2.0f, min.y + side / 2.0f}, side,
              lean);
   }
-  if (face.key.empty()) {
-    return;
+  if (!face.key.empty()) {
+    DrawKeyCap(draw, {min.x - Ui(4.0f), min.y - Ui(6.0f)}, face.key, seed + 9u);
   }
-  DrawKeyCap(draw, {min.x - Ui(4.0f), min.y - Ui(6.0f)}, face.key, seed + 9u);
+  const bool cooling = face.cooling > 0.0f && !face.waits;
+  if (!cooling && (edge & IM_COL32_A_MASK) == 0) {
+    constexpr float kQuiet = 0.6f;
+    constexpr float kEmpty = 0.55f;
+    FadeSince(draw, drawn,
+              (face.icon == 0 ? kEmpty : 1.0f) *
+                  (kQuiet + (1.0f - kQuiet) * Stirred()));
+  }
 }
 
 void DrawSkillDisc(ImDrawList* draw, ImVec2 centre, float radius,
@@ -159,7 +167,7 @@ void DrawSkillDisc(ImDrawList* draw, ImVec2 centre, float radius,
 void DrawHealth(ImDrawList* draw, const Box& health, const Box& experience,
                 ImVec2 number_right, const HealthFace& face) {
   if (Modern()) {
-    modern::DrawHealth(draw, health, experience, face);
+    modern::DrawHealth(draw, health, experience, number_right, face);
     return;
   }
   const ImVec2 min{health.min.x, health.min.y};
@@ -405,14 +413,7 @@ void DrawKeyCap(ImDrawList* draw, ImVec2 at, const std::string& key,
                 uint32_t seed) {
   ImFont* font = GetFonts().bold;
   const ImVec2 extent = Extent(font, Ui(15.0f), key);
-  if (Modern()) {
-    WriteOver(draw, font, Ui(15.0f), {at.x + Ui(4.5f), at.y}, kChalk, key);
-    draw->AddRect({std::round(at.x), std::round(at.y - Ui(2.0f))},
-                  {std::round(at.x + extent.x + Ui(9.0f)),
-                   std::round(at.y + extent.y + Ui(2.0f))},
-                  Faded(kChalk, 0.7f), 0.0f, 0, std::max(1.0f, Ui(1.0f)));
-    return;
-  }
+  const AsDrawn drawn(draw);
   Block(draw, at, {at.x + extent.x + Ui(9.0f), at.y + extent.y}, seed, kBone);
   Write(draw, font, Ui(15.0f), {at.x + Ui(4.5f), at.y}, kInk, key);
 }
