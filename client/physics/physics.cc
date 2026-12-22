@@ -50,6 +50,11 @@ constexpr float kFriction = 0.7f;
 constexpr float kBounce = 0.25f;
 constexpr float kDrag = 0.15f;
 constexpr float kSpinDrag = 0.6f;
+// In radians a second. A bone that lands on its end would turn four times as
+// fast, which is further in a step than it is thick.
+constexpr float kFastestSpin = 4.0f * JPH::JPH_PI;
+// In meters under the ground, for the middle of a body that fell through it.
+constexpr float kSunk = 0.01f;
 
 // In seconds, the longest frame and the longest step.
 constexpr float kLongest = 0.05f;
@@ -151,6 +156,7 @@ Physics::~Physics() = default;
 
 void Physics::set_land(const Terrain& terrain) {
   dropped_.clear();
+  land_ = terrain;
   world_->system = std::make_unique<JPH::PhysicsSystem>();
   world_->system->Init(kMost + 1, 0, kPairs, kContacts, world_->phases,
                        *world_->meets, world_->pairs);
@@ -211,6 +217,7 @@ std::optional<Physics::Id> Physics::Drop(const Fall& fall) {
   settings.mRestitution = kBounce;
   settings.mLinearDamping = kDrag;
   settings.mAngularDamping = kSpinDrag;
+  settings.mMaxAngularVelocity = kFastestSpin;
   // A thin bone falls further in a step than it is thick.
   settings.mMotionQuality = JPH::EMotionQuality::LinearCast;
   const JPH::BodyID id = world_->system->GetBodyInterface().CreateAndAddBody(
@@ -262,6 +269,33 @@ void Physics::Update(float seconds) {
   const int steps = static_cast<int>(std::ceil(seconds / kStep));
   world_->system->Update(seconds, steps, &world_->scratch, &world_->jobs);
   steps_ += steps;
+  if (!land_) {
+    return;
+  }
+  // The ground holds what is over it, and a thin body can turn its middle
+  // under it in a step.
+  const Terrain& land = *land_;
+  JPH::BodyInterface& bodies = world_->system->GetBodyInterface();
+  for (const Id id : dropped_) {
+    const JPH::BodyID body(id);
+    if (!bodies.IsActive(body)) {
+      continue;
+    }
+    const JPH::Vec3 middle(bodies.GetCenterOfMassPosition(body));
+    const float ground = land.Height(middle.GetX(), middle.GetZ());
+    if (middle.GetY() > ground - kSunk) {
+      continue;
+    }
+    const JPH::AABox room =
+        bodies.GetTransformedShape(body).GetWorldSpaceBounds();
+    bodies.SetPosition(
+        body,
+        bodies.GetPosition(body) +
+            JPH::Vec3(0.0f, ground + kSlop - room.mMin.GetY(), 0.0f),
+        JPH::EActivation::Activate);
+    bodies.SetLinearAndAngularVelocity(body, JPH::Vec3::sZero(),
+                                       JPH::Vec3::sZero());
+  }
 }
 
 }  // namespace nanommo

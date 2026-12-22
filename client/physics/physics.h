@@ -68,11 +68,13 @@ class Physics {
   /// of them sleep.
   int steps() const { return steps_; }
 
+  /// A body whose middle has got under the ground is put back on it, at rest.
   void Update(float seconds);
 
  private:
   struct World;
   std::unique_ptr<World> world_;
+  std::optional<Terrain> land_;
   /// The oldest first.
   std::vector<Id> dropped_;
   int steps_ = 0;

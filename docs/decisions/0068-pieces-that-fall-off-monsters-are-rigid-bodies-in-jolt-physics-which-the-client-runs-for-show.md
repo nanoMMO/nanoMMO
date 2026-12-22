@@ -39,10 +39,11 @@ oldest of which goes as one more is dropped.
 - `Physics::Update` returns before it steps while all its bodies sleep, which is the common case.
 
 `Limbs::Update` among a hundred skeletons takes 0.001 ms of a frame while all of them are whole,
-0.012 ms while 10 pieces fall and 0.045 ms while 40 fall, and 0.002 ms once the 40 lie asleep,
+0.012 ms while 10 pieces fall and 0.038 ms while 40 fall, and 0.002 ms once the 40 lie asleep,
 on an M4 Pro ([Pieces that fall off monsters](../graphics.md#pieces-that-fall-off-monsters)). The
 numbers are the medians of a run outside the repo, which called `Limbs::Update` with the hulls of
-the skeleton on the ground of the Meadows.
+the skeleton on the ground of the Meadows, and a run beside other work on the same computer took
+about twice as long.
 
 ## Alternatives considered
 
@@ -71,6 +72,10 @@ the skeleton on the ground of the Meadows.
 - The cap is on bodies in a land, for all the monsters in sight together. At 48 loose pieces
   (`Limbs::kMany`) the oldest crumble early, which is how a crowd of dying skeletons stays under
   it.
+- The height field holds a body that is over it. A thin bone that lands on its end can turn its
+  middle under the ground in one step, which one forearm in forty did in the first runs, and
+  `Physics` turns a body at two turns a second at its fastest and puts one whose middle is under
+  the ground back on it.
 - Pieces fall through figures, trees and buildings. Adding those as bodies is a matter of more
   shapes in `Physics`, and of what they would cost in a town.
 - The rigid bodies are there for the next thing that should fall, such as loot, a tower's stones

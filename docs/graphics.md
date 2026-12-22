@@ -351,9 +351,14 @@ servers. `Limbs` (`client/figures/limbs.h`) keeps track of them, under a name of
   `Terrain::Height`, which lays a piece on the ground that the figures stand on. The pieces collide
   with the ground and with one another, with a friction of 0.7 and a bounce of 0.25, while figures,
   trees and buildings pass through them.
+- A body turns at two turns a second at its fastest, since a bone that lands on its end would turn
+  further in a step than it is thick. The height field holds what is over it, which is why
+  `Physics::Update` puts a body whose middle got under the ground back on it, at rest.
 - A piece that has lain still for half a second goes to sleep, and `Physics::Update` returns before
-  it steps while all of them sleep. A frame takes one step, or two when it is longer than 1/55 s, of
-  at most 0.05 s together.
+  it steps while all of them sleep. A frame takes as many steps of 1/55 s or shorter as it needs,
+  which is one at 60 frames a second, and moves the bodies on by 0.05 s at most.
+- A piece within a fifth of its monster's height of the ground presses the grass flat round it
+  (`Renderer::Feet`), over 0.3 m per meter of that height, which shows a bone that lies in a meadow.
 - Jolt runs its jobs on the frame's own thread (`JPH::JobSystemSingleThreaded`), which a browser's
   page can do with or without threads.
 
@@ -361,11 +366,11 @@ The table has what `Limbs::Update` takes of a frame among a hundred skeletons on
 the 90 frames after the pieces come off together and over the frames once they lie asleep. Making a
 land's height field takes about 2 ms as the land loads.
 
-| Loose pieces | While they fall, median | While they fall, 95th percentile | Once they lie |
-|---|---|---|---|
-| 0 | 0.001 ms | 0.001 ms | 0.001 ms |
-| 10 | 0.012 ms | 0.032 ms | 0.001 ms |
-| 40 | 0.045 ms | 0.105 ms | 0.002 ms |
+| Loose pieces | The frame they come off in | While they fall, median | While they fall, 95th percentile | Once they lie |
+|---|---|---|---|---|
+| 0 | 0.001 ms | 0.001 ms | 0.001 ms | 0.001 ms |
+| 10 | 0.036 ms | 0.012 ms | 0.028 ms | 0.001 ms |
+| 40 | 0.124 ms | 0.038 ms | 0.100 ms | 0.002 ms |
 
 ## A frame of the client
 

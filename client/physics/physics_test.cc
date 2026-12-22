@@ -177,6 +177,41 @@ TEST(Physics, LaysABodyOnTheSlopesOfAnIsland) {
   }
 }
 
+TEST(Physics, PutsABodyBackOnTheGroundWhoseMiddleIsUnderIt) {
+  nanommo::Physics physics;
+  physics.set_land(nanommo::Terrain());
+  const int bone = *physics.Shape(Box(0.15f, 0.02f, 0.02f));
+  const nanommo::Physics::Id over =
+      *physics.Drop({.shape = bone, .from = {.at = {0.0f, 0.3f, 0.0f}}});
+  const nanommo::Physics::Id under =
+      *physics.Drop({.shape = bone, .from = {.at = {3.0f, -0.3f, 0.0f}}});
+
+  Pass(physics, 2.0f);
+
+  EXPECT_EQ(physics.awake(), 0);
+  EXPECT_NEAR(physics.At(over)->at.y, 0.02f, 0.006f);
+  EXPECT_NEAR(physics.At(under)->at.y, 0.02f, 0.006f);
+  EXPECT_NEAR(physics.At(under)->at.x, 3.0f, 0.01f);
+}
+
+TEST(Physics, TurnsABodyTwiceASecondAtItsFastest) {
+  nanommo::Physics physics;
+  physics.set_land(nanommo::Terrain());
+  const int bone = *physics.Shape(Box(0.15f, 0.02f, 0.02f));
+  const nanommo::Physics::Id slow = *physics.Drop(
+      {.shape = bone, .from = {.at = {0.0f, 50.0f, 0.0f}}, .spin = {6.0f}});
+  const nanommo::Physics::Id fast = *physics.Drop(
+      {.shape = bone, .from = {.at = {3.0f, 50.0f, 0.0f}}, .spin = {60.0f}});
+
+  physics.Update(kFrame);
+
+  const auto turned = [&](nanommo::Physics::Id id) {
+    return 2.0f * std::acos(std::abs(physics.At(id)->turn.w));
+  };
+  EXPECT_NEAR(turned(slow), 6.0f * kFrame, 0.01f);
+  EXPECT_NEAR(turned(fast), 4.0f * PI * kFrame, 0.01f);
+}
+
 TEST(Physics, MakesNoShapeOfPointsInALineAndDropsNoneWithoutALand) {
   nanommo::Physics physics;
   EXPECT_FALSE(
