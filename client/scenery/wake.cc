@@ -8,7 +8,7 @@ namespace nanommo {
 namespace {
 
 // In meters between rings, about a third of a second of walking.
-constexpr float kStep = 0.45f;
+constexpr float kStep = 0.6f;
 // In seconds between the rings of one who stands.
 constexpr float kStill = 1.5f;
 // In meters of water, for a ring at its strongest and for none.
@@ -56,7 +56,7 @@ void Wake::Settle(float now, float eye_x, float eye_z) {
     return now - wader.second.seen > kForget;
   });
   std::erase_if(ripples_, [&](const Ripple& ripple) {
-    return now - ripple.born > kLife || now < ripple.born ||
+    return now - ripple.born > kLife * ripple.strength || now < ripple.born ||
            std::hypot(ripple.x - eye_x, ripple.z - eye_z) > kSeen;
   });
   if (std::ssize(ripples_) > kMost) {

@@ -793,12 +793,13 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   hash and clock on the CPU (`BubbleIn`, `client/scenery/sea.h`).
 - Whoever wades leaves rings on the water, players, NPCs and monsters alike, which the client works
   out from where it draws each figure, so the server sends nothing for them. `Wake`
-  (`client/scenery/wake.h`) starts a ring where a figure steps in, another each 0.45 m it goes, which
-  line up behind it into a wake, and a faint one each 1.5 s it stands, stronger the deeper the water
-  is up to 0.25 m. The 32 newest rings within 60 m go to the sea's shader, which draws each as a line
-  of foam with a fainter one inside it, spreading at 0.7 m a second and fading over 2.4 s. On lava or
-  ooze it draws them as molten cracks through the crust, though the Ashlands and the Crypt keep all
-  out of theirs, with a `wading` depth of 0.
+  (`client/scenery/wake.h`) starts a ring where a figure steps in, another each 0.6 m it goes, and a
+  faint one each 1.5 s it stands, stronger the deeper the water is up to 0.25 m. A ring spreads at
+  0.7 m a second and lasts up to 7 s, less when it's weaker. The 96 newest within 60 m go to the
+  sea's shader, which draws a line of foam round all of them together and a fainter one inside it,
+  with each ring barely showing between. Whoever walks outruns the rings, and trails the two arms of a
+  wake for about 12 m. On lava or ooze it draws them as molten cracks through the crust, though the
+  Ashlands and the Crypt keep all out of theirs, with a `wading` depth of 0.
 - The stream of a fall ([Falls](island.md#falls)) is a sheet (`Falls`, `client/scenery/falls.h`),
   laid 8 cm over the ground across the hill's top from up to 12 m behind the lip, and falling from
   the lip in the curve of a stream that leaves it at 1.8 m a second, 0.35 m clear of the cliff's

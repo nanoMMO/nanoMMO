@@ -499,7 +499,7 @@ void Renderer::set_figures(std::vector<Figure> figures) {
           1.0f;
       const Vector3 at =
           Vector3Add(plunge.at, Vector3Scale(plunge.across, 0.8f * across));
-      wake_.Splash(at.x, at.z, 0.8f, clock_);
+      wake_.Splash(at.x, at.z, 0.45f, clock_);
     }
   }
   wake_.Settle(clock_, camera_.position.x, camera_.position.z);

@@ -20,9 +20,9 @@ struct Ripple {
 class Wake {
  public:
   /// sea.frag has it too.
-  static constexpr int kMost = 32;
-  /// In seconds.
-  static constexpr float kLife = 2.4f;
+  static constexpr int kMost = 96;
+  /// In seconds, for a ring at its strongest. A weaker one lasts its share.
+  static constexpr float kLife = 7.0f;
 
   /// deep is in meters, and now is on the sea's clock.
   void Stir(uint64_t who, float x, float z, float deep, float now);

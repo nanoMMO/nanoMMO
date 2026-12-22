@@ -33,7 +33,7 @@ uniform float bubbles;
 uniform float bubbleSpacing;
 uniform float haze;
 // Where each started, when, and how strong, as Wake in wake.h keeps them.
-uniform vec4 ripples[32];
+uniform vec4 ripples[96];
 uniform int rippleCount;
 // Above 0, it draws the heat's bend into the heat frame in place of the color.
 uniform float heatPass;
@@ -51,7 +51,7 @@ const float kLengths[3] = float[](1.0, 0.71, 0.53);
 const float kSwelling = 2.0;
 const float kBurst = 0.6;
 // In seconds, as Wake::kLife, and in meters a second.
-const float kRippleLife = 2.4;
+const float kRippleLife = 7.0;
 const float kRippleSpeed = 0.7;
 
 // From 0 to 1, the vertex shader's waves, but smooth across each face.
@@ -266,24 +266,38 @@ void main() {
   added = added * (1.0 - covered) + edge.rgb * light * covered;
   hidden = 1.0 - (1.0 - hidden) * (1.0 - covered);
 
+  // The rings of one who walks lie close, and show as a wake by the line round
+  // them all, with each of them faint inside it.
   float stirred = 0.0;
   float ringSoft = max(footprint, 0.01);
+  vec3 outer = vec3(1000.0, 0.0, 0.0);
+  vec3 inner = outer;
   for (int i = 0; i < rippleCount; ++i) {
     vec4 ripple = ripples[i];
     float age = seconds - ripple.z;
-    if (age < 0.0 || age > kRippleLife) {
-      continue;
-    }
-    float t = age / kRippleLife;
+    float t = age / (kRippleLife * ripple.w);
     float away = distance(world.xz, ripple.xy);
     float radius = 0.15 + kRippleSpeed * age;
-    float band = 0.03 + 0.05 * t;
-    float outer =
-        1.0 - smoothstep(band - ringSoft, band + ringSoft, abs(away - radius));
-    float inner = 1.0 - smoothstep(0.7 * band - ringSoft, 0.7 * band + ringSoft,
-                                   abs(away - 0.6 * radius));
-    float fade = ripple.w * (1.0 - t) * (1.0 - t);
-    stirred = max(stirred, fade * max(outer, 0.6 * inner));
+    if (t < 0.0 || t > 1.0 || away > radius + 0.3) {
+      continue;
+    }
+    float band = 0.03 + 0.07 * t;
+    float fade = ripple.w * pow(1.0 - t, 1.5);
+    if (away - radius < outer.x) {
+      outer = vec3(away - radius, band, fade);
+    }
+    if (away - 0.55 * radius < inner.x) {
+      inner = vec3(away - 0.55 * radius, 0.7 * band, 0.5 * fade);
+    }
+    float ring = 1.0 - smoothstep(band - ringSoft, band + ringSoft,
+                                  abs(away - radius));
+    stirred = max(stirred, 0.16 * fade * ring);
+  }
+  for (int i = 0; i < 2; ++i) {
+    vec3 line = i == 0 ? outer : inner;
+    stirred = max(stirred, line.z * (1.0 - smoothstep(line.y - ringSoft,
+                                                      line.y + ringSoft,
+                                                      abs(line.x))));
   }
   stirred *= smoothstep(0.0, 0.06, under);
   if (plate > 0.0) {
