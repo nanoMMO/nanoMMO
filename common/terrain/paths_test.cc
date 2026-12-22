@@ -2,12 +2,14 @@
 
 #include <cmath>
 #include <optional>
+#include <utility>
 #include <vector>
 
 #include "gtest/gtest.h"
 
 #include "common/content/world.h"
 #include "common/terrain/lands.h"
+#include "common/terrain/storeys.h"
 #include "common/terrain/terrain.h"
 
 namespace {
@@ -124,4 +126,33 @@ TEST(Paths, PutsGroundUnderEveryStep) {
     }
   }
   EXPECT_GT(ways, 50);
+}
+
+TEST(Paths, GoUpACastlesStairsFromTheLandAroundItAndDownAgain) {
+  const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  const int land = nanommo::LandNamed("Candlemere");
+  const nanommo::Terrain castle(1 + nanommo::Lands()[land].seed,
+                                nanommo::ShapeOf(world, land));
+  nanommo::Paths paths(castle);
+  const nanommo::Storeys::Bounds in = castle.storeys()->BoundsOf(3);
+  std::optional<nanommo::Position> up;
+  for (float x = in.x0; x < in.x1 && !up; x += 1.0f) {
+    const nanommo::Position at{
+        .x = x, .z = (in.z0 + in.z1) / 2.0f, .storey = 3};
+    up = castle.Walkable(at) ? std::optional(at) : std::nullopt;
+  }
+  ASSERT_TRUE(up);
+  const nanommo::Position gate{.x = 0.0f, .z = 10.0f};
+  for (const auto& [from, to] : {std::pair{gate, *up}, std::pair{*up, gate}}) {
+    const std::vector<nanommo::Position> way = paths.Route(castle, from, to);
+    ASSERT_FALSE(way.empty());
+    EXPECT_EQ(way.back(), to);
+    nanommo::Position at = from;
+    for (const nanommo::Position next : way) {
+      EXPECT_TRUE(paths.Straight(castle, at, next));
+      at = next;
+    }
+  }
+  const nanommo::Position over{.x = up->x, .z = up->z, .storey = 14};
+  EXPECT_TRUE(paths.Route(castle, gate, over).empty());
 }

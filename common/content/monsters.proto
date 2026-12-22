@@ -130,6 +130,8 @@ message Spawn {
   string land = 2;
   float x = 3;
   float z = 4;
+  // Of a castle, 0 for the ground.
+  sint32 storey = 5;
 }
 
 // The land's seed picks the places.

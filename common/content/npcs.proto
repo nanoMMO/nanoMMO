@@ -59,6 +59,8 @@ message Spawn {
   float yaw = 5;
   // At a way in, x is right and z out from the wall, where a yaw of 0 faces.
   Way way = 6;
+  // Of a castle, 0 for the ground.
+  sint32 storey = 7;
 }
 
 message Npcs {

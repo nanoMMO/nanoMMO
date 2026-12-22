@@ -2,9 +2,12 @@
 #define NANOMMO_COMMON_TERRAIN_PATHS_H_
 
 #include <cstdint>
+#include <memory>
 #include <vector>
 
+#include "common/terrain/coordinate.h"
 #include "common/terrain/lands.h"
+#include "common/terrain/storey_paths.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
@@ -28,6 +31,12 @@ class Paths {
 
   bool Open(Place place) const;
 
+  /// As Find, Clear and Open, on all the storeys of the land.
+  std::vector<Position> Route(const Terrain& terrain, Position from,
+                              Position to);
+  bool Straight(const Terrain& terrain, Position from, Position to) const;
+  bool Stands(const Terrain& terrain, Position at) const;
+
   int searched() const { return searched_; }
 
  private:
@@ -48,6 +57,8 @@ class Paths {
   std::vector<uint32_t> stamp_;
   uint32_t search_ = 0;
   int searched_ = 0;
+  /// None in a land with the ground alone.
+  std::unique_ptr<StoreyPaths> storeys_;
 };
 
 }  // namespace nanommo

@@ -5,6 +5,8 @@
 #include <cmath>
 #include <cstddef>
 #include <functional>
+#include <limits>
+#include <memory>
 #include <numbers>
 #include <queue>
 #include <utility>
@@ -21,6 +23,19 @@ constexpr std::array<float, 3> kOver = {-0.5f, 0.0f, 0.5f};
 constexpr float kLook = 0.25f;
 
 constexpr float kDiagonal = std::numbers::sqrt2_v<float>;
+
+bool Among(const Terrain& terrain, Position at) {
+  return terrain.storeys()->bounds().Has(at.x.metres(), at.z.metres());
+}
+
+std::vector<Position> Positions(const std::vector<Place>& places) {
+  std::vector<Position> positions;
+  positions.reserve(places.size());
+  for (const Place place : places) {
+    positions.push_back(PositionOf(place));
+  }
+  return positions;
+}
 
 }  // namespace
 
@@ -43,6 +58,9 @@ Paths::Paths(const Terrain& terrain)
   cost_.resize(squares);
   came_from_.resize(squares);
   stamp_.assign(squares, 0);
+  if (terrain.storeys() != nullptr) {
+    storeys_ = std::make_unique<StoreyPaths>(terrain);
+  }
 }
 
 int Paths::SquareOf(Place place) const {
@@ -165,6 +183,75 @@ std::vector<Place> Paths::Find(Place from, Place to) {
     squares.push_back(to);
   }
   return Straighten(from, squares);
+}
+
+std::vector<Position> Paths::Route(const Terrain& terrain, Position from,
+                                   Position to) {
+  if (storeys_ == nullptr) {
+    return Positions(Find(PlaceOf(from), PlaceOf(to)));
+  }
+  const bool from_among = Among(terrain, from);
+  const bool to_among = Among(terrain, to);
+  const bool on_ground = from.storey == 0 && to.storey == 0;
+  std::vector<Position> way;
+  if (from_among && to_among) {
+    way = storeys_->Find(terrain, from, to);
+    if (storeys_->arrived() || !on_ground) {
+      return way;
+    }
+  }
+  if (on_ground) {
+    std::vector<Position> ground = Positions(Find(PlaceOf(from), PlaceOf(to)));
+    if (from_among == to_among || (!ground.empty() && ground.back() == to)) {
+      return ground;
+    }
+  }
+  // Over the bridge, or by whichever way in is the shortest.
+  float shortest = std::numeric_limits<float>::max();
+  for (const auto& [x, z] : terrain.storeys()->plan().ways_in) {
+    const Place gate{.x = x, .z = z};
+    const std::vector<Place> outside =
+        from_among ? Find(gate, PlaceOf(to)) : Find(PlaceOf(from), gate);
+    const Place last = from_among ? PlaceOf(to) : gate;
+    if (outside.empty() || outside.back().x != last.x ||
+        outside.back().z != last.z) {
+      continue;
+    }
+    std::vector<Position> inside =
+        from_among ? storeys_->Find(terrain, from, PositionOf(gate))
+                   : storeys_->Find(terrain, PositionOf(gate), to);
+    if (!storeys_->arrived()) {
+      continue;
+    }
+    float length = storeys_->length();
+    Place at = from_among ? gate : PlaceOf(from);
+    for (const Place next : outside) {
+      length += std::hypot(next.x - at.x, next.z - at.z);
+      at = next;
+    }
+    if (length < shortest) {
+      shortest = length;
+      const std::vector<Position> there = Positions(outside);
+      way = from_among ? inside : there;
+      const std::vector<Position>& rest = from_among ? there : inside;
+      way.insert(way.end(), rest.begin(), rest.end());
+    }
+  }
+  return way;
+}
+
+bool Paths::Straight(const Terrain& terrain, Position from, Position to) const {
+  if (storeys_ == nullptr || (!Among(terrain, from) && !Among(terrain, to))) {
+    return Clear(PlaceOf(from), PlaceOf(to));
+  }
+  return StraightWalk(terrain, from, to);
+}
+
+bool Paths::Stands(const Terrain& terrain, Position at) const {
+  if (storeys_ == nullptr || !Among(terrain, at)) {
+    return at.storey == 0 && Open(PlaceOf(at));
+  }
+  return terrain.Walkable(at);
 }
 
 std::vector<Place> Paths::Straighten(Place from,
