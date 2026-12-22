@@ -117,15 +117,37 @@ void Track::SetVolume(float volume) { SetMusicVolume(music_, volume); }
 
 void Track::Update() { UpdateMusicStream(music_); }
 
+std::vector<float> Interleaved(const Samples& left, const Samples& right) {
+  std::vector<float> both(2 * left.size());
+  for (std::size_t i = 0; i < left.size(); ++i) {
+    both[2 * i] = left[i];
+    both[2 * i + 1] = right[i];
+  }
+  return both;
+}
+
 std::unique_ptr<Clip> Clip::Load(const AudioDevice& /*device*/,
                                  const Samples& samples, int voices) {
-  Wave wave = {
-      .frameCount = static_cast<unsigned int>(samples.size()),
-      .sampleRate = kRate,
-      .sampleSize = 32,
-      .channels = 1,
-      .data = const_cast<float*>(samples.data()),
-  };
+  return Voiced({.frameCount = static_cast<unsigned int>(samples.size()),
+                 .sampleRate = kRate,
+                 .sampleSize = 32,
+                 .channels = 1,
+                 .data = const_cast<float*>(samples.data())},
+                voices);
+}
+
+std::unique_ptr<Clip> Clip::Load(const AudioDevice& /*device*/,
+                                 const Stereo& sound, int voices) {
+  std::vector<float> both = Interleaved(sound.left, sound.right);
+  return Voiced({.frameCount = static_cast<unsigned int>(sound.left.size()),
+                 .sampleRate = kRate,
+                 .sampleSize = 32,
+                 .channels = 2,
+                 .data = both.data()},
+                voices);
+}
+
+std::unique_ptr<Clip> Clip::Voiced(const Wave& wave, int voices) {
   auto clip = absl::WrapUnique(new Clip(LoadSoundFromWave(wave)));
   for (int i = 0; i < voices; ++i) {
     clip->voices_.push_back(LoadSoundAlias(clip->sound_));

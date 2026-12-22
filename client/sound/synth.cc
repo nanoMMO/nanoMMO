@@ -4,6 +4,8 @@
 #include <cmath>
 #include <cstddef>
 #include <numbers>
+#include <numeric>
+#include <vector>
 
 namespace nanommo {
 
@@ -28,9 +30,14 @@ float Noise::Between(float low, float high) {
 
 // Andrew Simper's, which stays steady however fast the frequency moves.
 Filter::Out Filter::Run(float in, float hertz, float q) {
-  // Just under half the rate, the highest it can carry.
-  const float limited = std::clamp(hertz, 20.0f, 0.45f * kRate);
-  const float g = std::tan(std::numbers::pi_v<float> * limited / kRate);
+  // std::tan takes longer than the rest, and most sounds stay at one frequency.
+  if (hertz != hertz_) {
+    hertz_ = hertz;
+    // A little under half the rate, the highest it can carry.
+    const float limited = std::clamp(hertz, 20.0f, 0.45f * kRate);
+    g_ = std::tan(std::numbers::pi_v<float> * limited / kRate);
+  }
+  const float g = g_;
   const float k = 1.0f / q;
   const float a1 = 1.0f / (1.0f + g * (g + k));
   const float a2 = g * a1;
@@ -90,6 +97,34 @@ void Normalize(Samples& samples, float peak) {
   for (float& sample : samples) {
     sample *= peak / loudest;
   }
+}
+
+// The measure of ITU-R BS.1770, with a shelf for the head and a high pass.
+float Loudness(const Samples& samples) {
+  // Four decibels, as the root of the amplitude.
+  constexpr float kHead = 1.259f;
+  constexpr int kStep = kRate / 20;
+  constexpr std::size_t kSteps = 8;
+  Filter head;
+  Filter rumble;
+  std::vector<double> steps(samples.size() / kStep + 1, 0.0);
+  for (std::size_t i = 0; i < samples.size(); ++i) {
+    constexpr float kQ = 0.707f;
+    const Filter::Out out = head.Run(samples[i], 1887.0f, kQ);
+    const float lifted = kHead * kHead * samples[i] +
+                         (1.0f - kHead) * kHead / kQ * out.band +
+                         (1.0f - kHead * kHead) * out.low;
+    const float heard = rumble.Run(lifted, 38.0f, 0.5f).high;
+    steps[i / kStep] += static_cast<double>(heard) * heard;
+  }
+  double loudest = 0.0;
+  for (std::size_t from = 0; from < steps.size(); ++from) {
+    const std::size_t to = std::min(from + kSteps, steps.size());
+    loudest = std::max(loudest, std::accumulate(steps.begin() + from,
+                                                steps.begin() + to, 0.0));
+  }
+  const double mean = 2.0 * loudest / (kStep * kSteps);
+  return static_cast<float>(-0.691 + 10.0 * std::log10(mean + 1e-12));
 }
 
 void FadeOut(Samples& samples) {

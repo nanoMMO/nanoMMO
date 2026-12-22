@@ -9,6 +9,7 @@
 #include <optional>
 #include <span>
 #include <utility>
+#include <vector>
 
 #include <raylib.h>
 #include <raymath.h>
@@ -31,9 +32,7 @@ std::unique_ptr<Soundboard> MakeSoundboard(const AudioDevice& audio,
 }  // namespace
 
 Sounds::Sounds(const Content& content) {
-  for (const auto& [id, kind] : content.monsters.kinds) {
-    casts_.Swings(id, kind.look().swing(), kind.fight().swing_ms());
-  }
+  Learn(content);
   absl::StatusOr<std::unique_ptr<AudioDevice>> audio = AudioDevice::Create();
   if (!audio.ok()) {
     std::cerr << "nanommo client: " << audio.status() << "\n";
@@ -55,9 +54,62 @@ void Sounds::Reload(const Content& content) {
   if (audio_) {
     soundboard_ = MakeSoundboard(*audio_, content);
   }
+  Learn(content);
+}
+
+void Sounds::Learn(const Content& content) {
+  arms_.clear();
+  for (const auto& [id, item] : content.items.by_id) {
+    if (item.has_weapon()) {
+      arms_[id] = ArmOf(item.look());
+    }
+  }
+  foes_.clear();
   for (const auto& [id, kind] : content.monsters.kinds) {
     casts_.Swings(id, kind.look().swing(), kind.fight().swing_ms());
+    const auto held = arms_.find(kind.look().holds());
+    foes_[id] = {.substance = SubstanceOf(kind.look()),
+                 .arm = held != arms_.end() ? held->second : Arm::kSword};
   }
+  blows_.clear();
+  for (const auto& [id, skill] : content.skills.by_id) {
+    if (const std::vector<float> blows = BlowsOf(skill); !blows.empty()) {
+      blows_[id] = blows.front();
+    }
+  }
+}
+
+SkillUse Sounds::UseOf(const Figure& figure,
+                       const std::vector<Figure>& figures) const {
+  SkillUse use = {.skill = figure.to_skill,
+                  .target = figure.target != 0 || figure.target_player != 0,
+                  .yours = figure.you};
+  if (figure.monster) {
+    const auto foe = foes_.find(figure.kind);
+    if (foe != foes_.end()) {
+      use.arm = foe->second.arm;
+    }
+    // It swings at its own pace, and lands when its fight says.
+    const auto blow = blows_.find(figure.to_skill);
+    if (blow != blows_.end()) {
+      use.in = std::max(figure.hit - blow->second, 0.0f);
+    }
+    return use;
+  }
+  if (const auto held = arms_.find(figure.weapon); held != arms_.end()) {
+    use.arm = held->second;
+  }
+  if (figure.target_player != 0) {
+    use.substance = Substance::kFlesh;
+  }
+  for (const Figure& other : figures) {
+    if (other.monster && figure.target != 0 && other.id == figure.target) {
+      const auto foe = foes_.find(other.kind);
+      use.substance =
+          foe != foes_.end() ? foe->second.substance : Substance::kFlesh;
+    }
+  }
+  return use;
 }
 
 void Sounds::Hear(Renderer& renderer, const Terrain& terrain, int land,
@@ -84,8 +136,7 @@ void Sounds::Hear(Renderer& renderer, const Terrain& terrain, int land,
         nanommo::Hear(at, here, right));
   }
   for (const Figure& figure : casts_.Update(renderer.figures())) {
-    soundboard_->Skill(figure.to_skill,
-                       figure.target != 0 || figure.target_player != 0,
+    soundboard_->Skill(UseOf(figure, renderer.figures()),
                        nanommo::Hear(figure.position, here, right));
   }
   bool by_water = false;
@@ -187,6 +238,7 @@ void Sounds::Play(float seconds, bool in_world, bool covering, int land,
   }
   if (soundboard_) {
     soundboard_->set_volume(Gain(sound.effects));
+    soundboard_->Update(seconds);
     switch (passage_.Update(covering, in_world)) {
       case Passage::Cue::kDeparture:
         soundboard_->Departure();
