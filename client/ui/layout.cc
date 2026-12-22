@@ -8,6 +8,8 @@
 
 #include "client/i18n/translations.h"
 #include "client/platform/touch.h"
+#include "client/ui/looks/fight.h"
+#include "client/ui/looks/look.h"
 #include "client/ui/safe_area.h"
 #include "client/ui/theme.h"
 
@@ -46,6 +48,20 @@ constexpr float kMinimapOnTouch = 56.0f;
 // hotbar.cc
 constexpr float kHotbarMargin = 14.0f;
 
+// The woodcut's own, on a computer.
+constexpr float kCutMargin = 26.0f;
+constexpr float kCutFoot = 34.0f;
+constexpr float kCutHotbar = 22.0f;
+constexpr float kCutHotbarHalf = 374.0f;
+constexpr float kCutBeside = 350.0f;
+constexpr float kCutOver = 176.0f;
+constexpr Vector2 kCutCompass{460.0f, 26.0f};
+constexpr float kCutCompassTop = 10.0f;
+constexpr float kCutTargetTop = 48.0f;
+constexpr float kCutBossTop = 152.0f;
+constexpr float kCutPartyTop = 146.0f;
+constexpr float kCutButtons = 66.0f;
+
 Box At(Vector2 min, Vector2 size) {
   return {.min = min, .max = {min.x + size.x, min.y + size.y}};
 }
@@ -59,10 +75,53 @@ Vector2 ButtonRow(float count) {
           kRoundButton + 2.0f * kRim};
 }
 
+void PlaceWoodcut(Vector2 display, float scale, Layout& layout) {
+  const auto ui = [scale](float points) { return points * scale; };
+  const float middle = display.x / 2.0f;
+  const float margin = ui(kCutMargin);
+  // The chat and the buttons are beside the hotbar where there's room for
+  // them, narrower if they have to be, and over it where there isn't.
+  const float beside = middle - ui(kCutHotbarHalf + kGap) - margin;
+  const bool raised = beside < ui(kCutBeside);
+  const float foot = display.y - ui(raised ? kCutOver : kCutFoot);
+  const float most = raised ? middle - margin : beside;
+  layout.player_frame = {{margin, ui(kCutPartyTop)},
+                         {margin, ui(kCutPartyTop)}};
+  layout.minimap_radius = looks::kMapSide / 2.0f;
+  layout.minimap = {{display.x - margin - ui(looks::kMapSide), ui(24.0f)},
+                    {display.x - margin, ui(24.0f + looks::kMapSide)}};
+  // Text at twice the size leaves little height under the map and the board.
+  const float under = ui(kCutBossTop + kBoard.y + kGap);
+  layout.chat = {{margin, std::max(foot - ui(kChat.y), under)},
+                 {margin + std::min(ui(kChat.x), most), foot}};
+  layout.chat_button = {{margin - ui(kRim), foot - ui(kChatButton.y)},
+                        {margin + ui(kChatButton.x), foot}};
+  const float row = std::min(ui(ButtonRow(7.0f).x), most);
+  layout.buttons = {{display.x - margin - row, foot - ui(kCutButtons)},
+                    {display.x - margin, foot + ui(kRim)}};
+  layout.events = {{display.x - margin - ui(kEvents.x),
+                    std::max(layout.buttons.min.y - ui(kGap + kEvents.y),
+                             layout.minimap.max.y + ui(kGap))},
+                   {display.x - margin, layout.buttons.min.y - ui(kGap)}};
+  const auto centred = [&](Vector2 size, float top) {
+    const float half = std::min(ui(size.x), display.x * 0.6f) / 2.0f;
+    return Box{{middle - half, ui(top)}, {middle + half, ui(top + size.y)}};
+  };
+  layout.compass = centred(kCutCompass, kCutCompassTop);
+  const float clear =
+      (layout.minimap.min.x - middle) * 2.0f / scale - 2.0f * kGap;
+  layout.target_frame =
+      centred({std::min(looks::kTargetSize.x, clear), looks::kTargetSize.y},
+              kCutTargetTop);
+  layout.board = centred(kBoard, kCutBossTop);
+  layout.boss_bar = centred(kBossBar, kCutBossTop);
+  layout.hotbar = {middle, display.y - ui(kCutHotbar)};
+}
+
 }  // namespace
 
 Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
-              bool battle, bool mapped) {
+              bool battle, bool mapped, UiLook look) {
   const auto ui = [scale](float points) { return points * scale; };
   const auto sized = [scale](Vector2 points) {
     return Vector2{points.x * scale, points.y * scale};
@@ -112,6 +171,9 @@ Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
                          sized(kBossBar));
     layout.hotbar = {display.x / 2.0f, display.y - ui(kHotbarMargin)};
     layout.player_frame.max.y = layout.player_frame.min.y;
+    if (look == UiLook::kWoodcut) {
+      PlaceWoodcut(display, scale, layout);
+    }
     return layout;
   }
 

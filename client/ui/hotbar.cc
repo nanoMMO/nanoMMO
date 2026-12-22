@@ -26,6 +26,8 @@
 #include "client/platform/touch.h"
 #include "client/render/picking.h"
 #include "client/ui/icon.h"
+#include "client/ui/looks/fight.h"
+#include "client/ui/looks/look.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -69,10 +71,30 @@ void DrawCooldown(ImDrawList* draw, ImVec2 min, ImVec2 max, float share,
                    std::ceil(static_cast<float>(milliseconds) / 1000.0f))));
 }
 
+looks::SkillFace FaceOf(const HotbarSlot& slot, std::string key) {
+  looks::SkillFace face{.key = std::move(key)};
+  if (slot.skill == nullptr) {
+    return face;
+  }
+  face.icon = slot.skill->look().icon();
+  face.waits = slot.no_target;
+  if (slot.cooling > 0) {
+    face.cooling = std::min(static_cast<float>(slot.cooling) /
+                                static_cast<float>(slot.skill->cooldown_ms()),
+                            1.0f);
+    face.seconds = static_cast<float>(slot.cooling) / 1000.0f;
+  }
+  return face;
+}
+
 void DrawDisc(ImDrawList* draw, const Circle& disc, const HotbarSlot& slot,
               bool held) {
   const ImVec2 centre{disc.centre.x, disc.centre.y};
   const float radius = disc.radius;
+  if (looks::Woodcut()) {
+    looks::DrawSkillDisc(draw, centre, radius, FaceOf(slot, ""), held);
+    return;
+  }
   draw->AddCircleFilled(centre, radius, Faded(colors::kNight, 0.8f));
   const ImVec2 min{centre.x - radius, centre.y - radius};
   const ImVec2 max{centre.x + radius, centre.y + radius};
@@ -343,9 +365,12 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
   if (shown.empty()) {
     return std::nullopt;
   }
-  const float slot_size = Ui(kSlot);
-  const float gap = Ui(kGap);
+  const bool cut = looks::Woodcut();
+  const float slot_size = Ui(cut ? looks::kSkillSlot : kSlot);
+  const float gap = Ui(cut ? looks::kSkillGap : kGap);
   const float padding = Ui(kPadding);
+  const float swing_size = cut ? Ui(looks::kFirstSlot) : slot_size;
+  const float swing_gap = cut ? Ui(looks::kFirstGap) : gap;
   const ImGuiPayload* payload = ImGui::GetDragDropPayload();
   const bool dragging =
       payload != nullptr && payload->IsDataType(kSkillPayload);
@@ -359,11 +384,12 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
       std::any_of(shown.begin() + static_cast<std::ptrdiff_t>(first + kRow),
                   shown.end(),
                   [](const HotbarSlot& slot) { return slot.skill != nullptr; });
-  const float columns = static_cast<float>(first + kRow);
   const float rows = two_rows ? 2.0f : 1.0f;
+  const float swings = first != 0 ? swing_size + swing_gap : 0.0f;
+  const float tall = rows * slot_size + (rows - 1.0f) * gap;
   const ImVec2 size{
-      columns * slot_size + (columns - 1.0f) * gap + 2.0f * padding,
-      rows * slot_size + (rows - 1.0f) * gap + 2.0f * padding};
+      swings + kRow * slot_size + (kRow - 1) * gap + 2.0f * padding,
+      (first != 0 ? std::max(tall, swing_size) : tall) + 2.0f * padding};
   ImGui::SetNextWindowPos({bottom_middle.x, bottom_middle.y}, ImGuiCond_Always,
                           {0.5f, 1.0f});
   ImGui::SetNextWindowSize(size);
@@ -393,21 +419,21 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
     const bool swing = here.swing;
     const int slot = static_cast<int>(index - first);
     const bool above = !swing && slot >= kRow;
-    const std::size_t column =
-        above ? first + static_cast<std::size_t>(slot - kRow) : index;
-    const float row = above || !two_rows ? 0.0f : 1.0f;
     if (above && !two_rows) {
       continue;
     }
-    const ImVec2 min{
-        corner.x + padding + static_cast<float>(column) * (slot_size + gap),
-        corner.y + padding + row * (slot_size + gap)};
-    const ImVec2 max{min.x + slot_size, min.y + slot_size};
+    const float side = swing ? swing_size : slot_size;
+    const float up = above ? slot_size + gap : 0.0f;
+    const ImVec2 min{corner.x + padding +
+                         (swing ? 0.0f
+                                : swings + static_cast<float>(slot % kRow) *
+                                               (slot_size + gap)),
+                     corner.y + size.y - padding - side - up};
+    const ImVec2 max{min.x + side, min.y + side};
     ImGui::PushID(static_cast<int>(index));
     ImGui::SetCursorScreenPos(min);
     const bool clicked =
-        ImGui::InvisibleButton("##slot", {slot_size, slot_size}) &&
-        skill != nullptr;
+        ImGui::InvisibleButton("##slot", {side, side}) && skill != nullptr;
     const bool hovered = ImGui::IsItemHovered();
     const bool held = ImGui::IsItemActive();
 
@@ -436,22 +462,41 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
       edge = held ? colors::kEmber : colors::kGold;
     }
 
-    DrawSlot(draw, min, max, edge);
+    if (cut) {
+      looks::SkillFace face = FaceOf(
+          here, swing ? Tr("Space") : KeyLabel(static_cast<std::size_t>(slot)));
+      face.waits = face.waits || source;
+      looks::DrawSkillBlock(
+          draw, min, max, face,
+          edge != 0 ? looks::InkFor(edge, looks::Ground::kInk) : 0);
+      if (source) {
+        const ImVec2 mouse = ImGui::GetMousePos();
+        const ImVec2 at{mouse.x - from.grab.x, mouse.y - from.grab.y};
+        looks::DrawSkillBlock(
+            ImGui::GetForegroundDrawList(), at, {at.x + side, at.y + side},
+            FaceOf(here, ""),
+            looks::InkFor(colors::kGold, looks::Ground::kInk));
+      }
+    } else {
+      DrawSlot(draw, min, max, edge);
+    }
     if (skill == nullptr) {
       ImGui::PopID();
       continue;
     }
     const ImU32 color = here.no_target ? kNoTarget : SkillColor(*skill);
-    DrawSlotIcon(draw, min, max, Icon(skill->look().icon()).c_str(), color,
-                 source ? 0.25f : 1.0f);
-    if (source) {
-      DrawDragged(Icon(skill->look().icon()).c_str(), color, slot_size,
-                  from.grab);
+    if (!cut) {
+      DrawSlotIcon(draw, min, max, Icon(skill->look().icon()).c_str(), color,
+                   source ? 0.25f : 1.0f);
+      if (source) {
+        DrawDragged(Icon(skill->look().icon()).c_str(), color, slot_size,
+                    from.grab);
+      }
     }
     if (hovered && !dragging) {
       CentredTooltip(NameOf(*skill), {SkillLine(*skill)});
     }
-    if (here.cooling > 0) {
+    if (here.cooling > 0 && !cut) {
       DrawCooldown(draw, min, max,
                    std::min(static_cast<float>(here.cooling) /
                                 static_cast<float>(skill->cooldown_ms()),

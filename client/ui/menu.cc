@@ -16,6 +16,8 @@
 
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
+#include "client/ui/looks/fight.h"
+#include "client/ui/looks/look.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -113,8 +115,42 @@ constexpr std::array<std::pair<const char*, const char*>, 13> kTouch = {{
 // In points.
 constexpr float kRound = 23.0f;
 constexpr float kRimRoom = 4.0f;
+constexpr float kKeyRoom = 14.0f;
+
+// The drawing for a button in the woodcut, and its key.
+struct CutButton {
+  std::string_view id;
+  std::string_view icon;
+  const char* key;
+};
+constexpr std::array<CutButton, 7> kCutButtons = {{
+    {"##bag", "bag", "I"},
+    {"##quests", "quests", "T"},
+    {"##character", "character", "C"},
+    {"##guild", "guild", "G"},
+    {"##skills", "skills", "P"},
+    {"##crafting", "craft", "K"},
+    {"##menu", "settings", N_("Esc")},
+}};
+
+bool DrawnButton(const char* id, bool on, const char* tip) {
+  const auto drawn = std::ranges::find(kCutButtons, id, &CutButton::id);
+  const float side = Ui(kRound) * 2.0f;
+  const bool clicked = ImGui::InvisibleButton(id, {side, side + Ui(kKeyRoom)});
+  const bool hovered = ImGui::IsItemHovered();
+  looks::DrawCornerButton(ImGui::GetWindowDrawList(), ImGui::GetItemRectMin(),
+                          side, drawn->icon,
+                          TouchScreen() ? "" : Tr(drawn->key), on, hovered);
+  if (hovered) {
+    ImGui::SetTooltip("%s", Tr(tip));
+  }
+  return clicked;
+}
 
 bool BarButton(const char* id, const char* icon, bool on, const char* tip) {
+  if (looks::Woodcut()) {
+    return DrawnButton(id, on, tip);
+  }
   const float radius = Ui(kRound);
   const bool clicked =
       ImGui::InvisibleButton(id, {radius * 2.0f, radius * 2.0f});
@@ -303,6 +339,10 @@ void Menu::BuildSettings(Settings& settings, bool* reset_hotbar) {
       ImGui::SeparatorText(Tr("Names over heads"));
       ImGui::TextDisabled(
           "%s", Tr("Each shows while you point at it, or it's picked."));
+      if (looks::Woodcut()) {
+        ImGui::TextDisabled(
+            "%s", Tr("The woodcut also names your party and those near you."));
+      }
       ImGui::TextDisabled("%s", Tr("Always show them over:"));
       NameplateSettings& plates = settings.ui.nameplates;
       ImGui::Checkbox(TrLabel("Monsters"), &plates.monsters);
@@ -355,7 +395,13 @@ void Menu::BuildButtons(const OpenWindows& windows, const Box& place) {
   ImGui::SetNextWindowPos({place.max.x, place.max.y}, ImGuiCond_Always,
                           {1.0f, 1.0f});
   ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {room, room});
-  ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, Ui(ImVec2{10.0f, 10.0f}));
+  // The woodcut's seven come closer where there's less room.
+  const float gap =
+      looks::Woodcut() && !TouchScreen()
+          ? (place.max.x - place.min.x - 2.0f * room - 14.0f * Ui(kRound)) /
+                6.0f
+          : Ui(10.0f);
+  ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, {gap, Ui(10.0f)});
   ImGui::Begin("Buttons", nullptr,
                ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                    ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoNav |
@@ -373,6 +419,11 @@ void Menu::BuildButtons(const OpenWindows& windows, const Box& place) {
   button("##bag", ICON_FA_BAG_SHOPPING, windows.bag, N_("Bag (I)"));
   if (!touch) {
     button("##quests", ICON_FA_SCROLL, windows.quests, N_("Quests (T)"));
+    // In the present look, the portrait opens it.
+    if (looks::Woodcut()) {
+      button("##character", ICON_FA_USER, windows.character,
+             N_("Character (C)"));
+    }
     button("##guild", ICON_FA_SHIELD_HALVED, windows.guild, N_("Guild (G)"));
     button("##skills", ICON_FA_BOOK_OPEN, windows.skills, N_("Skills (P)"));
     button("##crafting", ICON_FA_HAMMER, windows.crafting, N_("Crafting (K)"));

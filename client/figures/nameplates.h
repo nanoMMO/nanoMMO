@@ -7,11 +7,14 @@
 #include <string_view>
 #include <vector>
 
+#include <imgui.h>
 #include <raylib.h>
 
 #include "client/figures/animator.h"
 #include "client/figures/telegraphs.h"
 #include "client/ui/settings.h"
+#include "common/protocol/nanommo.pb.h"
+#include "common/terrain/terrain.h"
 
 namespace nanommo {
 
@@ -30,6 +33,11 @@ struct Noticed {
   std::optional<uint64_t> pointed;
   uint32_t target = 0;
   uint32_t target_player = 0;
+  /// For the woodcut, which hides a name behind a wall, and keeps the names
+  /// out of these boxes on the screen.
+  const Terrain* land = nullptr;
+  const protocol::Party* party = nullptr;
+  std::vector<ImVec4> taken;
 };
 
 bool ShowsName(const Figure& figure, const Noticed& noticed);

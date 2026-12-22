@@ -487,9 +487,9 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
     const ImVec2 middle{corner.x + button / 2.0f, corner.y + button / 2.0f};
     const float arm = button * 0.22f;
     if (cut) {
-      looks::DrawCross(draw, middle, arm, hovered,
-                       looks::GroundNow() == looks::Ground::kPaper ||
-                           alpha > 0.5f || alpha <= 0.0f);
+      looks::DrawCross(
+          draw, middle, arm, hovered,
+          looks::GroundNow() == looks::Ground::kPaper || alpha > 0.5f);
       ImGui::SetCursorPos(saved);
     } else {
       const ImU32 ink = hovered ? colors::kEmber : colors::kMuted;
@@ -574,7 +574,11 @@ void FadeWhenLeftAlone() {
       (looks::Woodcut() && looks::GroundNow() == looks::Ground::kInk)) {
     return;
   }
-  const float share = Showing(now - found->second, kept);
+  // Paper's hardly seen through.
+  constexpr float kLeastPaper = 0.9f;
+  const float share =
+      Showing(now - found->second,
+              looks::Woodcut() ? std::max(kept, kLeastPaper) : kept);
   if (share < 1.0f) {
     Thin(window, share);
   }

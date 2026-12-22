@@ -8,6 +8,8 @@
 
 #include "client/i18n/messages.h"
 #include "client/i18n/translations.h"
+#include "client/ui/looks/look.h"
+#include "client/ui/looks/strips.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -27,7 +29,7 @@ bool IsEvent(const protocol::Chat& line) {
          line.channel() != protocol::CHANNEL_NEARBY;
 }
 
-void DrawEvent(const protocol::Chat& line, const Content& content) {
+void DrawEvent(const protocol::Chat& line, const Content& content, bool right) {
   std::string text =
       line.has_message() ? Translated(line.message(), content) : line.text();
   const bool land = line.channel() == protocol::CHANNEL_LAND;
@@ -42,6 +44,12 @@ void DrawEvent(const protocol::Chat& line, const Content& content) {
   }
   ImGui::PushFont(land ? GetFonts().bold : nullptr, 0.0f);
   ImGui::PushStyleColor(ImGuiCol_Text, colour);
+  if (right) {
+    const float room = ImGui::GetContentRegionAvail().x;
+    const float wide =
+        ImGui::CalcTextSize(text.c_str(), nullptr, false, room).x;
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + room - wide);
+  }
   ImGui::TextWrapped("%s", text.c_str());
   ImGui::PopStyleColor();
   ImGui::PopFont();
@@ -60,11 +68,17 @@ void BuildEvents(const std::deque<protocol::Chat>& lines,
                  ImGuiWindowFlags_NoSavedSettings,
              hovered ? 0.94f : 0.25f);
   ImGui::BeginChild("Lines");
+  const bool cut = looks::Woodcut();
+  looks::Strips strips(ImGui::GetWindowDrawList(),
+                       cut && !hovered ? looks::Strips::Behind::kAll
+                                       : looks::Strips::Behind::kNone);
   for (const protocol::Chat& line : lines) {
     if (IsEvent(line)) {
-      DrawEvent(line, content);
+      strips.Next();
+      DrawEvent(line, content, cut);
     }
   }
+  strips.End();
   if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY()) {
     ImGui::SetScrollHereY(1.0f);
   }

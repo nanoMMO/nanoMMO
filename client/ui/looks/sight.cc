@@ -1,0 +1,158 @@
+#include "client/ui/looks/sight.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <unordered_map>
+
+#include <raylib.h>
+#include <raymath.h>
+
+#include "common/terrain/terrain.h"
+
+namespace nanommo::looks {
+
+namespace {
+
+// In meters.
+constexpr float kFarthest = 60.0f;
+constexpr float kStep = 0.8f;
+constexpr float kWall = 3.2f;
+constexpr float kTrunk = 5.0f;
+constexpr float kCrownUp = 4.4f;
+constexpr float kCrown = 1.3f;
+
+// In frames, between two looks at one head.
+constexpr int kLooks = 8;
+constexpr int kForgotten = 120;
+
+// A stall is low enough to see a name over, and so are a well and a post.
+float HeightOf(const Footprint& building) {
+  if (building.round) {
+    return building.half_x > 1.4f ? 8.0f : 0.0f;
+  }
+  const float narrow = std::min(building.half_x, building.half_z);
+  return narrow > 1.6f ? 2.6f + 0.8f * narrow : 0.0f;
+}
+
+}  // namespace
+
+Sight::Sight(const Terrain& land, Vector3 eye) : land_(&land), eye_(eye) {
+  for (const Tree& tree : land.trees()) {
+    if (std::hypot(tree.x - eye.x, tree.z - eye.z) < kFarthest) {
+      trees_.push_back(tree);
+    }
+  }
+}
+
+bool Sight::Hides(Vector3 head) const {
+  return BehindTheGround(head) || BehindABuilding(head) || BehindATree(head);
+}
+
+bool Sight::BehindTheGround(Vector3 head) const {
+  const float away = Vector3Distance(eye_, head);
+  for (float along = kStep; along < away - 1.0f; along += kStep) {
+    const Vector3 at = Vector3Lerp(eye_, head, along / away);
+    const float ground = land_->Height(at.x, at.z);
+    if (at.y < ground) {
+      return true;
+    }
+    if (at.y < ground + kWall && land_->InTheWall(at.x, at.z)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool Sight::BehindABuilding(Vector3 head) const {
+  const Vector3 way = Vector3Subtract(head, eye_);
+  for (const Footprint& building : land_->footprints()) {
+    const float tall = HeightOf(building);
+    if (tall <= 0.0f) {
+      continue;
+    }
+    const float reach =
+        std::hypot(building.half_x, building.round ? 0.0f : building.half_z);
+    const float flat = way.x * way.x + way.z * way.z;
+    const float nearest = std::clamp(
+        ((building.x - eye_.x) * way.x + (building.z - eye_.z) * way.z) /
+            std::max(flat, 0.01f),
+        0.0f, 1.0f);
+    if (std::hypot(eye_.x + way.x * nearest - building.x,
+                   eye_.z + way.z * nearest - building.z) > reach) {
+      continue;
+    }
+    const float top = land_->Height(building.x, building.z) + tall;
+    const float c = std::cos(building.yaw);
+    const float s = std::sin(building.yaw);
+    const float length = std::sqrt(flat);
+    for (float along = 0.0f; along < length; along += kStep * 0.5f) {
+      const Vector3 at = Vector3Lerp(eye_, head, along / length);
+      if (at.y > top) {
+        continue;
+      }
+      const float dx = at.x - building.x;
+      const float dz = at.z - building.z;
+      const bool inside = building.round
+                              ? std::hypot(dx, dz) < building.half_x
+                              : std::abs(dx * c + dz * s) < building.half_x &&
+                                    std::abs(dx * s - dz * c) < building.half_z;
+      if (inside) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+bool Sight::BehindATree(Vector3 head) const {
+  const Vector3 way = Vector3Subtract(head, eye_);
+  const float flat = std::max(way.x * way.x + way.z * way.z, 0.01f);
+  for (const Tree& tree : trees_) {
+    const float nearest =
+        ((tree.x - eye_.x) * way.x + (tree.z - eye_.z) * way.z) / flat;
+    if (nearest <= 0.0f || nearest >= 1.0f) {
+      continue;
+    }
+    const Vector3 at = Vector3Lerp(eye_, head, nearest);
+    const float aside = std::hypot(at.x - tree.x, at.z - tree.z);
+    if (aside > kCrown * tree.scale + Terrain::TrunkReach(tree)) {
+      continue;
+    }
+    const float up = at.y - land_->Height(tree.x, tree.z);
+    if (aside < Terrain::TrunkReach(tree) * 0.7f && up < kTrunk * tree.scale) {
+      return true;
+    }
+    if (std::hypot(aside, up - kCrownUp * tree.scale) < kCrown * tree.scale) {
+      return true;
+    }
+  }
+  return false;
+}
+
+float Seen::Of(const Sight& sight, uint64_t who, Vector3 head, int frame,
+               float seconds) {
+  const auto [found, fresh] = heads_.try_emplace(who);
+  Head& one = found->second;
+  if (fresh || frame - one.looked >= kLooks) {
+    one.hidden = sight.Hides(head);
+    // Apart, for a crowd that came in one frame.
+    one.looked = fresh ? frame - static_cast<int>(who % kLooks) : frame;
+    if (fresh) {
+      one.shown = one.hidden ? 0.0f : 1.0f;
+    }
+  }
+  one.asked = frame;
+  constexpr float kFade = 6.0f;
+  one.shown = std::clamp(one.shown + (one.hidden ? -kFade : kFade) * seconds,
+                         0.0f, 1.0f);
+  return one.shown;
+}
+
+void Seen::Forget(int frame) {
+  std::erase_if(heads_, [frame](const auto& head) {
+    return frame - head.second.asked > kForgotten;
+  });
+}
+
+}  // namespace nanommo::looks

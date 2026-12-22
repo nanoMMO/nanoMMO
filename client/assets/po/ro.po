@@ -14,7 +14,6 @@ msgstr ""
 msgid "Quest complete"
 msgstr "Misiune încheiată"
 
-#: client/app/hud.cc client/figures/combat_text.cc client/ui/craft_window.cc client/ui/party_window.cc client/ui/player_frame.cc
 msgid "Level $0"
 msgstr "Nivelul $0"
 
@@ -292,7 +291,7 @@ msgstr "Păstrare"
 msgid "$0 lobbies"
 msgstr "$0, în așteptare"
 
-#: client/ui/boss_bar.cc
+#: client/ui/boss_bar.cc client/ui/looks/fight.cc
 msgid "Phase $0 of $1"
 msgstr "Faza $0 din $1"
 
@@ -508,7 +507,11 @@ msgstr "Mai devreme"
 msgid "For game masters"
 msgstr "Pentru maeștrii de joc"
 
-#: client/ui/compass.cc client/ui/map.cc
+#: client/ui/chat_window.cc client/ui/menu.cc
+msgid "Enter"
+msgstr "Enter"
+
+#: client/ui/compass.cc client/ui/looks/chart.cc client/ui/map.cc
 msgctxt "compass"
 msgid "N"
 msgstr "N"
@@ -999,6 +1002,10 @@ msgstr "Abilitate proprie. Gata din nou după $0 s."
 msgid "From a trainer, at level $0. Ready again after $1 s."
 msgstr "De la un antrenor, la nivelul $0. Gata din nou după $1 s."
 
+#: client/ui/hotbar.cc client/ui/menu.cc
+msgid "Space"
+msgstr "Space"
+
 #: client/ui/layout.cc
 msgid "Turn the phone"
 msgstr "Rotirea telefonului"
@@ -1204,6 +1211,15 @@ msgstr "La întâmplare"
 msgid "Create"
 msgstr "Creare"
 
+#. $0 is a count, and $1 a guild's name.
+#: client/ui/looks/chart.cc
+msgid "$0 of $1 here"
+msgstr "$0 din $1 aici"
+
+#: client/ui/looks/fight.cc
+msgid "of $0"
+msgstr "din $0"
+
 #: client/ui/map.cc
 msgid "Share where you stand in the chat"
 msgstr "Locul personajului, trimis în chat"
@@ -1255,10 +1271,6 @@ msgstr "Shift"
 #: client/ui/menu.cc
 msgid "Run"
 msgstr "Alergare"
-
-#: client/ui/menu.cc
-msgid "Space"
-msgstr "Space"
 
 #: client/ui/menu.cc
 msgid "Swing what you hold"
@@ -1356,11 +1368,6 @@ msgstr "Modul foto, lumea fără interfață"
 msgid "Stats for nerds, and the world as its wires"
 msgstr "Statistici pentru tocilari și lumea ca rețea de sârme"
 
-#: client/ui/menu.cc
-msgid "Enter"
-msgstr "Enter"
-
-#: client/ui/menu.cc
 msgid "Enter, then /g and a space"
 msgstr "Enter, apoi /g și un spațiu"
 
@@ -1461,6 +1468,10 @@ msgid "Its menu, with Split for half a stack"
 msgstr "Meniul lui, cu Împărțire pentru jumătate din stivă"
 
 #: client/ui/menu.cc
+msgid "Esc"
+msgstr "Esc"
+
+#: client/ui/menu.cc
 msgid "Menu"
 msgstr "Meniu"
 
@@ -1540,6 +1551,10 @@ msgstr "Nume deasupra capului"
 #: client/ui/menu.cc
 msgid "Each shows while you point at it, or it's picked."
 msgstr "Fiecare apare cât e cursorul pe el sau când e ales."
+
+#: client/ui/menu.cc
+msgid "The woodcut also names your party and those near you."
+msgstr "Xilogravura arată și numele celor din grup și ale celor din apropiere."
 
 #: client/ui/menu.cc
 msgid "Always show them over:"
@@ -1641,6 +1656,10 @@ msgstr "Rucsac (I)"
 #: client/ui/menu.cc
 msgid "Quests (T)"
 msgstr "Misiuni (T)"
+
+#: client/ui/menu.cc
+msgid "Character (C)"
+msgstr "Personaj (C)"
 
 #: client/ui/menu.cc
 msgid "Guild (G)"
@@ -4837,9 +4856,6 @@ msgstr "Masiv"
 
 #~ msgid "Map (M)"
 #~ msgstr "Hartă (M)"
-
-#~ msgid "Character (C)"
-#~ msgstr "Personaj (C)"
 
 #~ msgid "Help (H)"
 #~ msgstr "Ajutor (H)"

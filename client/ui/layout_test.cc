@@ -134,6 +134,54 @@ TEST(Layout, APhonesBoardTakesTheRoomOfAHiddenMinimap) {
   EXPECT_LE(shown.board.max.x, shown.minimap.min.x);
 }
 
+TEST(Layout, InTheWoodcutNoTwoPiecesOverlapFrom720pToAnUltrawide) {
+  struct Desktop {
+    Vector2 size;
+    float player;
+  };
+  const std::vector<Desktop> desktops = {
+      {{1280.0f, 720.0f}, 1.0f},   {{1920.0f, 1080.0f}, 1.0f},
+      {{1920.0f, 1080.0f}, 1.25f}, {{1920.0f, 1200.0f}, 1.6f},
+      {{2560.0f, 1440.0f}, 1.0f},  {{3440.0f, 1440.0f}, 1.25f},
+      {{3840.0f, 2160.0f}, 1.25f}};
+  for (const Desktop& desktop : desktops) {
+    for (const bool battle : {false, true}) {
+      const float scale =
+          nanommo::InterfaceScale(desktop.size.y, desktop.player, 1.0f);
+      const nanommo::Layout layout =
+          nanommo::LayOut(desktop.size, {}, false, scale, battle, true,
+                          nanommo::UiLook::kWoodcut);
+      const float half = 372.0f * scale;
+      std::vector<std::pair<std::string, nanommo::Box>> pieces = {
+          {"the hotbar",
+           {{layout.hotbar.x - half, layout.hotbar.y - 150.0f * scale},
+            {layout.hotbar.x + half, layout.hotbar.y}}},
+          {"the buttons", layout.buttons},
+          {"the target", layout.target_frame},
+          {"the minimap", layout.minimap},
+          {"the chat", layout.chat},
+          {"the events", layout.events},
+          {"the compass", layout.compass}};
+      if (battle) {
+        pieces.emplace_back("the board", layout.board);
+      }
+      for (std::size_t i = 0; i < pieces.size(); ++i) {
+        const auto& [name, box] = pieces[i];
+        EXPECT_GE(box.min.x, 0.0f) << name << " at " << desktop.size.x;
+        EXPECT_LE(box.max.x, desktop.size.x)
+            << name << " at " << desktop.size.x;
+        EXPECT_LE(box.max.y, desktop.size.y)
+            << name << " at " << desktop.size.x;
+        for (std::size_t j = i + 1; j < pieces.size(); ++j) {
+          EXPECT_FALSE(Overlap(box, pieces[j].second))
+              << name << " and " << pieces[j].first << " at " << desktop.size.x
+              << (battle ? ", in Campus Martius" : "");
+        }
+      }
+    }
+  }
+}
+
 TEST(Layout, TellsAPhoneHeldUprightApart) {
   EXPECT_TRUE(
       nanommo::LayOut({393.0f, 852.0f}, {}, true, kPhoneScale, false).portrait);

@@ -11,7 +11,6 @@ msgstr ""
 msgid "Quest complete"
 msgstr ""
 
-#: client/app/hud.cc client/figures/combat_text.cc client/ui/craft_window.cc client/ui/party_window.cc client/ui/player_frame.cc
 msgid "Level $0"
 msgstr ""
 
@@ -280,7 +279,7 @@ msgstr ""
 msgid "$0 lobbies"
 msgstr ""
 
-#: client/ui/boss_bar.cc
+#: client/ui/boss_bar.cc client/ui/looks/fight.cc
 msgid "Phase $0 of $1"
 msgstr ""
 
@@ -496,7 +495,11 @@ msgstr ""
 msgid "For game masters"
 msgstr ""
 
-#: client/ui/compass.cc client/ui/map.cc
+#: client/ui/chat_window.cc client/ui/menu.cc
+msgid "Enter"
+msgstr ""
+
+#: client/ui/compass.cc client/ui/looks/chart.cc client/ui/map.cc
 msgctxt "compass"
 msgid "N"
 msgstr ""
@@ -982,6 +985,10 @@ msgstr ""
 msgid "From a trainer, at level $0. Ready again after $1 s."
 msgstr ""
 
+#: client/ui/hotbar.cc client/ui/menu.cc
+msgid "Space"
+msgstr ""
+
 #: client/ui/layout.cc
 msgid "Turn the phone"
 msgstr ""
@@ -1186,6 +1193,15 @@ msgstr ""
 msgid "Create"
 msgstr ""
 
+#. $0 is a count, and $1 a guild's name.
+#: client/ui/looks/chart.cc
+msgid "$0 of $1 here"
+msgstr ""
+
+#: client/ui/looks/fight.cc
+msgid "of $0"
+msgstr ""
+
 #: client/ui/map.cc
 msgid "Share where you stand in the chat"
 msgstr ""
@@ -1236,10 +1252,6 @@ msgstr ""
 
 #: client/ui/menu.cc
 msgid "Run"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Space"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -1338,11 +1350,6 @@ msgstr ""
 msgid "Stats for nerds, and the world as its wires"
 msgstr ""
 
-#: client/ui/menu.cc
-msgid "Enter"
-msgstr ""
-
-#: client/ui/menu.cc
 msgid "Enter, then /g and a space"
 msgstr ""
 
@@ -1443,6 +1450,10 @@ msgid "Its menu, with Split for half a stack"
 msgstr ""
 
 #: client/ui/menu.cc
+msgid "Esc"
+msgstr ""
+
+#: client/ui/menu.cc
 msgid "Menu"
 msgstr ""
 
@@ -1520,6 +1531,10 @@ msgstr ""
 
 #: client/ui/menu.cc
 msgid "Each shows while you point at it, or it's picked."
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "The woodcut also names your party and those near you."
 msgstr ""
 
 #: client/ui/menu.cc
@@ -1620,6 +1635,10 @@ msgstr ""
 
 #: client/ui/menu.cc
 msgid "Quests (T)"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Character (C)"
 msgstr ""
 
 #: client/ui/menu.cc

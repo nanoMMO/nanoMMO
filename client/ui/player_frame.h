@@ -2,14 +2,17 @@
 #define NANOMMO_CLIENT_UI_PLAYER_FRAME_H_
 
 #include <cstdint>
+#include <map>
 #include <vector>
 
 #include <raylib.h>
 
 #include "client/figures/animator.h"
+#include "client/figures/telegraphs.h"
 #include "client/platform/touch.h"
 #include "client/render/offscreen.h"
 #include "client/render/renderer.h"
+#include "common/content/monsters.h"
 #include "common/protocol/nanommo.pb.h"
 
 namespace nanommo {
@@ -42,8 +45,11 @@ class TargetFrame {
   void Render(const Renderer& renderer, uint32_t target,
               uint32_t target_player);
 
+  /// The woodcut shows a boss's phases, and the blow a monster winds up.
   bool Draw(const std::vector<Figure>& figures, uint32_t target,
-            uint32_t target_player, Vector2 corner) const;
+            uint32_t target_player, const Box& place,
+            const MonsterTable& monsters,
+            const std::map<uint32_t, Telegraph>& telegraphs) const;
 
  private:
   Offscreen portrait_{PlayerFrame::kPortraitPixels,

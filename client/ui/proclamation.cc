@@ -10,6 +10,8 @@
 #include <imgui.h>
 #include <imgui_internal.h>
 
+#include "client/ui/looks/carve.h"
+#include "client/ui/looks/look.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -158,7 +160,8 @@ void Proclamation::DrawAt(double since, float left, float height_share) const {
   const float x0 = (screen.x - width) / 2.0f;
   ImDrawList* draw = ImGui::GetForegroundDrawList();
 
-  const float band = EaseOut(Clamped(0.0, 0.4, since)) * left;
+  const bool cut = looks::Woodcut();
+  const float band = cut ? 0.0f : EaseOut(Clamped(0.0, 0.4, since)) * left;
   const float reach = size * 1.15f;
   const ImU32 dark = Faded(IM_COL32(8, 3, 5, 255), 0.5f * band);
   const ImU32 clear = Faded(IM_COL32(8, 3, 5, 255), 0.0f);
@@ -206,7 +209,16 @@ void Proclamation::DrawAt(double since, float left, float height_share) const {
   const float centre = screen.x / 2.0f;
   const ImU32 rule = Faded(kRule, 0.9f * left);
   const float thin = std::max(1.0f, Ui(1.6f));
-  if (drawn > 0.0f) {
+  if (cut && drawn > 0.0f) {
+    const float tall = Ui(5.0f);
+    const float edge = Ui(3.0f);
+    looks::Block(draw, {centre - half, rule_y - tall},
+                 {centre + half, rule_y + tall}, 610, Faded(looks::kInk, left));
+    looks::Block(
+        draw, {centre - half + edge, rule_y - tall + edge},
+        {centre + half - edge, rule_y + tall - edge}, 611,
+        Faded(tone_ == Tone::kDeath ? looks::kRed : looks::kOchre, left));
+  } else if (drawn > 0.0f) {
     draw->AddLine({centre - half, rule_y}, {centre + half, rule_y}, rule, thin);
     draw->AddLine({centre - half * 0.6f, rule_y + Ui(4.0f)},
                   {centre + half * 0.6f, rule_y + Ui(4.0f)},

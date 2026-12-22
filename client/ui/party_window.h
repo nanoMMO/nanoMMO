@@ -3,11 +3,16 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <string>
+#include <vector>
 
+#include <imgui.h>
 #include <raylib.h>
 
+#include "client/figures/animator.h"
+#include "common/content/items.h"
 #include "common/protocol/nanommo.pb.h"
 
 namespace nanommo {
@@ -29,11 +34,17 @@ class PartyWindow {
   bool* mutable_visible() { return &visible_; }
   void Toggle() { visible_ = !visible_; }
 
+  /// Takes the colors of the cloaks, which the woodcut puts by the names.
+  void Follow(const protocol::Party& party, const std::vector<Figure>& figures,
+              const ItemTable& items);
+
  private:
   std::optional<protocol::PartyAction> BuildQuestion(const std::string& from);
 
   bool visible_ = true;
   int members_ = 0;
+  std::map<uint32_t, ImU32> cloths_;
+  bool hovered_ = false;
   std::string asked_by_;
   double answered_ = -kAnswering;
 };

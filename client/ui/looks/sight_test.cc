@@ -1,0 +1,74 @@
+#include "client/ui/looks/sight.h"
+
+#include <algorithm>
+
+#include <raylib.h>
+#include "gtest/gtest.h"
+
+#include "common/content/world.h"
+#include "common/terrain/terrain.h"
+
+namespace {
+
+using nanommo::looks::Seen;
+using nanommo::looks::Sight;
+
+constexpr float kHead = 1.8f;
+
+const nanommo::Terrain& Land() {
+  static const nanommo::Terrain land(
+      1, nanommo::ShapeOf(*nanommo::ReadWorld(NANOMMO_CONTENT), 0));
+  return land;
+}
+
+Vector3 Over(float x, float z, float up) {
+  return {x, Land().Height(x, z) + up, z};
+}
+
+}  // namespace
+
+TEST(Sight, HidesAHeadBehindATrunk) {
+  ASSERT_FALSE(Land().trees().empty());
+  const nanommo::Tree& tree = Land().trees().front();
+  const Vector3 eye = Over(tree.x - 3.0f, tree.z, kHead);
+  const Sight sight(Land(), eye);
+  EXPECT_TRUE(sight.Hides(Over(tree.x + 3.0f, tree.z, kHead)));
+  EXPECT_FALSE(sight.Hides(Over(tree.x - 1.5f, tree.z, kHead)));
+}
+
+TEST(Sight, HidesAHeadBehindAHouse) {
+  for (const nanommo::Footprint& building : Land().footprints()) {
+    if (building.round || std::min(building.half_x, building.half_z) < 2.0f) {
+      continue;
+    }
+    const float reach = building.half_x + building.half_z + 1.0f;
+    const Vector3 eye = Over(building.x - reach, building.z, kHead);
+    const Sight sight(Land(), eye);
+    EXPECT_TRUE(sight.Hides(Over(building.x + reach, building.z, kHead)));
+    return;
+  }
+  FAIL() << "the town has no houses";
+}
+
+TEST(Sight, HidesAHeadUnderTheGround) {
+  const Sight sight(Land(), Over(0.0f, 0.0f, 12.0f));
+  EXPECT_TRUE(sight.Hides(Over(1.0f, 0.0f, -8.0f)));
+}
+
+TEST(Sight, FadesANameOutOnceItsHeadIsHidden) {
+  const nanommo::Tree& tree = Land().trees().front();
+  const Sight sight(Land(), Over(tree.x - 3.0f, tree.z, kHead));
+  const Vector3 open = Over(tree.x - 1.5f, tree.z, kHead);
+  const Vector3 behind = Over(tree.x + 3.0f, tree.z, kHead);
+  Seen seen;
+  float shown = 0.0f;
+  int frame = 0;
+  for (; frame < 60; ++frame) {
+    shown = seen.Of(sight, 7, open, frame, 1.0f / 60.0f);
+  }
+  EXPECT_FLOAT_EQ(shown, 1.0f);
+  for (; frame < 120; ++frame) {
+    shown = seen.Of(sight, 7, behind, frame, 1.0f / 60.0f);
+  }
+  EXPECT_FLOAT_EQ(shown, 0.0f);
+}

@@ -18,6 +18,8 @@
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/ui/icon.h"
+#include "client/ui/looks/carve.h"
+#include "client/ui/looks/look.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -310,8 +312,20 @@ bool DrawQuestTracker(const Content& content, const protocol::Quests& yours,
   const float top = at.y + Ui(10.0f);
   float y = top;
   float widest = 0.0f;
+  const bool cut = looks::Woodcut();
+  uint32_t seed = 330;
   const auto line = [&](ImFont* font, float size, ImU32 color,
                         const std::string& text) {
+    if (cut) {
+      size = Ui(1.0f) + size;
+      const ImVec2 extent = looks::RibbonSize(font, size, text);
+      const float left = touch ? at.x : at.x + Ui(14.0f) - extent.x;
+      looks::Ribbon(draw, font, size, {left, y}, text, seed++,
+                    looks::InkFor(color, looks::Ground::kInk));
+      widest = std::max(widest, extent.x);
+      y += extent.y + Ui(2.0f);
+      return;
+    }
     const ImVec2 extent =
         font->CalcTextSizeA(size, FLT_MAX, 0.0f, text.c_str());
     widest = std::max(widest, extent.x);
@@ -319,8 +333,10 @@ bool DrawQuestTracker(const Content& content, const protocol::Quests& yours,
                      color, text.c_str());
     y += extent.y + Ui(2.0f);
   };
-  line(fonts.title, Ui(16.0f), colors::kGold, Tr("Quests"));
-  y += Ui(4.0f);
+  if (!cut) {
+    line(fonts.title, Ui(16.0f), colors::kGold, Tr("Quests"));
+    y += Ui(4.0f);
+  }
   const std::map<uint32_t, uint32_t> on(yours.on().begin(), yours.on().end());
   for (const auto& [id, kills] : on) {
     const auto quest = content.quests.find(id);

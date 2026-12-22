@@ -7,10 +7,12 @@
 #include <utility>
 #include <vector>
 
+#include <imgui.h>
 #include <raylib.h>
 
 #include "client/figures/animator.h"
 #include "client/scenery/standards.h"
+#include "client/ui/looks/chart.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
 
@@ -20,6 +22,25 @@ namespace nanommo {
 Image DrawLand(const Terrain& terrain, int land, const Image& overhead);
 
 enum class MinimapTurn { kNorthUp, kWithCamera };
+
+/// From the land to the screen, with the bearing turn up.
+struct MapView {
+  Place centre;
+  ImVec2 origin;
+  float scale = 1.0f;
+  float turn = 0.0f;
+
+  ImVec2 Way(float x, float z) const {
+    const float c = std::cos(turn);
+    const float s = std::sin(turn);
+    return {x * c + z * s, -x * s + z * c};
+  }
+
+  ImVec2 operator()(float x, float z) const {
+    const ImVec2 way = Way((x - centre.x) * scale, (z - centre.z) * scale);
+    return {origin.x + way.x, origin.y + way.y};
+  }
+};
 
 /// The round minimap, and the map of the whole land on M or held Tab.
 class LandMap {
@@ -35,7 +56,8 @@ class LandMap {
   LandMap(const LandMap&) = delete;
   LandMap& operator=(const LandMap&) = delete;
 
-  /// Takes and unloads the picture, such as Renderer::Overhead draws.
+  /// Takes and unloads the picture, such as Renderer::Overhead draws. The
+  /// terrain is read again for another look, and has to outlast the map.
   void Build(const Terrain& terrain, int land, Image overhead);
 
   /// The radius is in points at a scale of one. True on a double click.
@@ -51,6 +73,9 @@ class LandMap {
 
   void set_pin(std::optional<Place> pin) { pin_ = pin; }
 
+  /// By their ids, which the woodcut's map marks.
+  void set_party(std::vector<uint32_t> party) { party_ = std::move(party); }
+
   bool TakeShare() { return std::exchange(share_, false); }
   void set_zoom(int zoom);
 
@@ -62,7 +87,20 @@ class LandMap {
                                const std::vector<Banner>& standards = {});
 
  private:
+  void DrawRound(ImDrawList* draw, const MapView& view, float radius,
+                 float heading, const std::vector<Figure>& figures,
+                 uint32_t target, std::optional<Vector3> destination,
+                 const std::vector<Banner>& standards) const;
+  /// Cut the first time it's asked for.
+  const Texture2D& Sheet();
+  looks::ChartMarks MarksOf(uint32_t target, std::optional<Vector3> destination,
+                            const std::vector<Banner>& standards,
+                            bool all) const;
+
   Texture2D texture_{};
+  RenderTexture2D sheet_{};
+  const Terrain* terrain_ = nullptr;
+  std::vector<uint32_t> party_;
   float half_ = 0.0f;
   int land_ = 0;
   int zoom_ = 1;

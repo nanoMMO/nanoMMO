@@ -16,6 +16,9 @@
 
 #include "client/i18n/translations.h"
 #include "client/scenery/atmosphere.h"
+#include "client/ui/looks/carve.h"
+#include "client/ui/looks/hand.h"
+#include "client/ui/looks/look.h"
 #include "client/ui/theme.h"
 #include "common/terrain/lands.h"
 
@@ -118,6 +121,102 @@ void DrawMark(ImDrawList* draw, const CompassMark& mark, ImVec2 at,
   }
 }
 
+void DrawCutMark(ImDrawList* draw, const CompassMark& mark, ImVec2 at) {
+  const auto carved = [&](std::string_view icon, float size) {
+    looks::CarvedOver(
+        draw, icon, at, Ui(size),
+        {.body = looks::kBone, .other = looks::kRed, .cut = looks::kInk},
+        Ui(2.6f));
+  };
+  const auto written = [&](ImFont* font, float size, ImU32 color,
+                           const char* text) {
+    const ImVec2 extent = looks::Extent(font, Ui(size), text);
+    looks::WriteCut(draw, font, Ui(size),
+                    {at.x - extent.x / 2.0f, at.y - extent.y / 2.0f}, color,
+                    looks::kInk, Ui(2.6f), text);
+  };
+  switch (mark.kind) {
+    case CompassMark::Kind::kTarget:
+      return carved("skull", 24.0f);
+    case CompassMark::Kind::kQuest:
+      return written(GetFonts().title, 27.0f, looks::kOchre, "!");
+    case CompassMark::Kind::kTurnIn:
+      return written(GetFonts().title, 27.0f, looks::kOchre, "?");
+    case CompassMark::Kind::kGate:
+      return carved("gate", 23.0f);
+    case CompassMark::Kind::kPin:
+      return written(GetFonts().text, 17.0f, looks::kRed, ICON_FA_MAP_PIN);
+    case CompassMark::Kind::kDestination:
+      return written(GetFonts().text, 17.0f, looks::kRed, ICON_FA_XMARK);
+    case CompassMark::Kind::kStandard:
+      return DrawDiamond(draw, at, Ui(6.5f), mark.color, looks::kInk);
+  }
+}
+
+// A strip of ink with the points of the compass cut into its foot.
+void DrawCut(float heading, const std::vector<CompassMark>& marks,
+             const Box& place) {
+  ImDrawList* draw = ImGui::GetBackgroundDrawList();
+  const ImVec2 min{place.min.x, place.min.y};
+  const ImVec2 max{place.max.x, place.max.y};
+  const float middle = (min.x + max.x) / 2.0f;
+  const float half = (max.x - min.x) / 2.0f - Ui(14.0f);
+  const float line = (min.y + max.y) / 2.0f;
+  looks::Block(draw, min, max, 280);
+  ImFont* bold = GetFonts().bold;
+  for (int degrees = 0; degrees < 360; degrees += 15) {
+    const std::optional<float> at =
+        CompassAt(heading, static_cast<float>(degrees) * kPi / 180.0f, kSpan);
+    if (!at) {
+      continue;
+    }
+    const float x = std::round(middle + Drum(*at) * half);
+    if (degrees % 45 == 0) {
+      const bool cardinal = degrees % 90 == 0;
+      looks::WriteMiddle(draw, bold, Ui(cardinal ? 19.0f : 15.0f), {x, line},
+                         cardinal ? looks::kBone : looks::kWaiting,
+                         Tr("compass", kPoints[degrees / 45]));
+    } else {
+      const float wide = Ui(1.2f);
+      draw->AddRectFilled({x - wide, max.y - Ui(9.0f)},
+                          {x + wide, max.y - Ui(3.0f)}, looks::kWaiting);
+    }
+  }
+  const CompassMark* nearest = nullptr;
+  float nearest_at = kNear;
+  for (const CompassMark& mark : marks) {
+    const std::optional<float> at = CompassAt(heading, mark.bearing, kSpan);
+    const bool sought = mark.kind != CompassMark::Kind::kGate &&
+                        mark.kind != CompassMark::Kind::kDestination &&
+                        mark.kind != CompassMark::Kind::kStandard;
+    if (!at && !sought) {
+      continue;
+    }
+    const float side = std::remainder(mark.bearing - heading, 2.0f * kPi) < 0.0f
+                           ? -1.0f
+                           : 1.0f;
+    const float x = middle + (at ? Drum(*at) : side) * half;
+    DrawCutMark(draw, mark, {x, line});
+    if (at && std::abs(*at) < nearest_at) {
+      nearest = &mark;
+      nearest_at = std::abs(*at);
+    }
+  }
+  if (nearest != nullptr) {
+    const std::string distance = absl::Substitute(
+        Tr("$0 m"), static_cast<int>(std::lround(nearest->distance)));
+    const ImVec2 extent = looks::Extent(bold, Ui(15.0f), distance);
+    looks::WriteCut(
+        draw, bold, Ui(15.0f),
+        {middle + Drum(*CompassAt(heading, nearest->bearing, kSpan)) * half -
+             extent.x / 2.0f,
+         max.y + Ui(1.0f)},
+        looks::kBone, looks::kInk, Ui(3.0f), distance);
+  }
+  looks::Wedge(draw, {middle, min.y - Ui(7.0f)}, {middle, min.y + Ui(6.0f)},
+               Ui(6.0f), looks::kRed);
+}
+
 }  // namespace
 
 float Bearing(Vector3 from, Vector3 to) {
@@ -187,6 +286,9 @@ std::vector<CompassMark> CompassMarks(const std::vector<Figure>& figures,
 
 void DrawCompass(float heading, const std::vector<CompassMark>& marks,
                  const Box& place) {
+  if (looks::Woodcut()) {
+    return DrawCut(heading, marks, place);
+  }
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   const Fonts& fonts = GetFonts();
   const float width = place.max.x - place.min.x;

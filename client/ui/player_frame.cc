@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cfloat>
+#include <cstdint>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -13,6 +15,10 @@
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/render/picking.h"
+#include "client/ui/looks/carve.h"
+#include "client/ui/looks/fight.h"
+#include "client/ui/looks/look.h"
+#include "client/ui/looks/press.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -78,6 +84,75 @@ void DrawPortrait(ImDrawList* draw, const Offscreen& portrait, bool rendered,
   DrawRing(draw, centre, radius);
 }
 
+std::string About(const Figure& you) {
+  return you.guild.empty()
+             ? absl::Substitute(Tr("$0, level $1"), you.name, you.level)
+             : absl::Substitute(Tr("$0 of $1, level $2"), you.name, you.guild,
+                                you.level);
+}
+
+void ExperienceTip(const protocol::World& world) {
+  if (ImGui::IsItemHovered()) {
+    ImGui::SetTooltip(
+        "%s", absl::Substitute(Tr("Experience: $0 / $1"), world.experience(),
+                               world.next_level())
+                  .c_str());
+  }
+}
+
+looks::HealthFace HealthOf(const Figure& you, const protocol::World& world) {
+  return {.health = static_cast<int>(you.health),
+          .most = static_cast<int>(you.max_health),
+          .level = static_cast<int>(you.level),
+          .experience = Share(static_cast<int>(world.experience()),
+                              static_cast<int>(world.next_level()))};
+}
+
+// Its health over the skills with its number large, and its experience under
+// them.
+bool DrawCutBeside(const Figure& you, const protocol::World& world,
+                   const Box& hotbar) {
+  const float padding = Ui(kHotbarPadding);
+  const float left = hotbar.min.x + padding;
+  const float right = hotbar.max.x - padding;
+  const float bottom = hotbar.max.y - padding;
+  const float row = left + Ui(looks::kFirstSlot) + Ui(looks::kFirstGap);
+  const bool two_rows = hotbar.max.y - hotbar.min.y - 2.0f * padding >
+                        Ui(looks::kFirstSlot + 1.0f);
+  const float slots =
+      bottom - Ui(looks::kSkillSlot) -
+      (two_rows ? Ui(looks::kSkillSlot + looks::kSkillGap) : 0.0f);
+  const Box health{{row, slots - Ui(46.0f)}, {right, slots - Ui(16.0f)}};
+  const Box experience{{row, bottom + Ui(9.0f)}, {right, bottom + Ui(18.0f)}};
+  const float over = two_rows ? health.max.y + Ui(8.0f)
+                              : bottom - Ui(looks::kFirstSlot + 5.0f);
+  BeginFrame("Your health", {left - Ui(8.0f), health.min.y - Ui(14.0f)},
+             {right + Ui(6.0f), over});
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  draw->PushClipRectFullScreen();
+  looks::DrawHealth(draw, health, experience,
+                    {row - Ui(10.0f), over + Ui(3.0f)}, HealthOf(you, world));
+  draw->PopClipRect();
+  const bool hovered = ImGui::IsWindowHovered();
+  if (hovered) {
+    ImGui::SetTooltip("%s", About(you).c_str());
+  }
+  bool clicked = hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
+  ImGui::End();
+  BeginFrame("You", {left - Ui(8.0f), bottom + Ui(1.0f)},
+             {right, bottom + Ui(26.0f)});
+  draw = ImGui::GetWindowDrawList();
+  looks::Ribbon(draw, GetFonts().bold, Ui(16.0f), {left, bottom + Ui(3.0f)},
+                absl::Substitute(Tr("Level $0"), you.level), 92);
+  ImGui::SetCursorScreenPos({row, bottom + Ui(4.0f)});
+  ImGui::InvisibleButton("##experience", {right - row, Ui(20.0f)});
+  ExperienceTip(world);
+  clicked = clicked || (ImGui::IsWindowHovered() &&
+                        ImGui::IsMouseClicked(ImGuiMouseButton_Left));
+  ImGui::End();
+  return clicked;
+}
+
 }  // namespace
 
 Camera3D PortraitCamera(const Figure& figure) {
@@ -125,6 +200,9 @@ bool PlayerFrame::DrawBeside(const std::vector<Figure>& figures,
   if (you == figures.end() || you->level == 0 || hotbar.max.x <= hotbar.min.x) {
     return false;
   }
+  if (looks::Woodcut()) {
+    return DrawCutBeside(*you, world, hotbar);
+  }
   const float radius = Ui(33.0f);
   const float padding = Ui(kHotbarPadding);
   const ImVec2 centre{hotbar.min.x + padding - Ui(14.0f) - radius,
@@ -147,12 +225,7 @@ bool PlayerFrame::DrawBeside(const std::vector<Figure>& figures,
                 colors::kGoldLight, level.c_str());
   const bool hovered = ImGui::IsWindowHovered();
   if (hovered) {
-    const std::string about =
-        you->guild.empty()
-            ? absl::Substitute(Tr("$0, level $1"), you->name, you->level)
-            : absl::Substitute(Tr("$0 of $1, level $2"), you->name, you->guild,
-                               you->level);
-    ImGui::SetTooltip("%s", about.c_str());
+    ImGui::SetTooltip("%s", About(*you).c_str());
   }
   const bool clicked = hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
   FadeWhenLeftAlone();
@@ -177,12 +250,7 @@ bool PlayerFrame::DrawBeside(const std::vector<Figure>& figures,
   ImGui::SetCursorScreenPos(experience_min);
   ImGui::InvisibleButton("##experience", {experience_max.x - experience_min.x,
                                           experience_max.y - experience_min.y});
-  if (ImGui::IsItemHovered()) {
-    ImGui::SetTooltip(
-        "%s", absl::Substitute(Tr("Experience: $0 / $1"), world.experience(),
-                               world.next_level())
-                  .c_str());
-  }
+  ExperienceTip(world);
   FadeWhenLeftAlone();
   ImGui::End();
   return clicked;
@@ -234,12 +302,7 @@ bool PlayerFrame::Draw(const std::vector<Figure>& figures,
   ImGui::SetCursorScreenPos(experience_min);
   ImGui::InvisibleButton("##experience", {experience_max.x - experience_min.x,
                                           experience_max.y - experience_min.y});
-  if (ImGui::IsItemHovered()) {
-    ImGui::SetTooltip(
-        "%s", absl::Substitute(Tr("Experience: $0 / $1"), world.experience(),
-                               world.next_level())
-                  .c_str());
-  }
+  ExperienceTip(world);
   const bool clicked =
       ImGui::IsWindowHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
   FadeWhenLeftAlone();
@@ -248,13 +311,52 @@ bool PlayerFrame::Draw(const std::vector<Figure>& figures,
 }
 
 bool TargetFrame::Draw(const std::vector<Figure>& figures, uint32_t target,
-                       uint32_t target_player, Vector2 corner) const {
+                       uint32_t target_player, const Box& place,
+                       const MonsterTable& monsters,
+                       const std::map<uint32_t, Telegraph>& telegraphs) const {
   const auto picked = std::ranges::find_if(figures, [&](const Figure& f) {
     return Picked(f, target, target_player);
   });
   if (picked == figures.end() || picked->name.empty()) {
     return false;
   }
+  const bool rendered = rendered_ == picked->id && monster_ == picked->monster;
+  if (looks::Woodcut()) {
+    looks::TargetFace face{.name = picked->name,
+                           .level = static_cast<int>(picked->level),
+                           .health = static_cast<int>(picked->health),
+                           .most = static_cast<int>(picked->max_health),
+                           .phase = static_cast<int>(picked->phase)};
+    if (rendered) {
+      face.portrait =
+          looks::Printed(portrait_.texture(), {.around = 0.045f}, true);
+    }
+    if (const auto kind = monsters.kinds.find(picked->kind);
+        picked->monster && picked->phase != 0 && kind != monsters.kinds.end()) {
+      for (int i = 1; i < kind->second.phases_size(); ++i) {
+        face.phases.push_back(
+            static_cast<float>(kind->second.phases(i).health()) / 100.0f);
+      }
+    }
+    if (const auto cast = telegraphs.find(picked->id);
+        picked->monster && cast != telegraphs.end()) {
+      face.cast = NameOf(picked->kind, cast->second.skill);
+      face.wound = cast->second.Filled();
+    }
+    const ImVec2 min{place.min.x, place.min.y};
+    const ImVec2 max{place.max.x, place.max.y};
+    BeginFrame("Target", min, max);
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    draw->PushClipRectFullScreen();
+    looks::DrawTarget(draw, min, max, face);
+    draw->PopClipRect();
+    ImGui::SetCursorScreenPos(min);
+    const bool clicked =
+        ImGui::InvisibleButton("##frame", {max.x - min.x, max.y - min.y});
+    ImGui::End();
+    return clicked;
+  }
+  const Vector2 corner = place.min;
   const float radius = Ui(26.0f);
   const float middle = corner.y + Ui(4.0f) + Ui(kPlateHeight) / 2.0f - Ui(6.0f);
   const ImVec2 centre{corner.x + Ui(6.0f) + radius, middle};
@@ -265,9 +367,7 @@ bool TargetFrame::Draw(const std::vector<Figure>& figures, uint32_t target,
              {plate_max.x, plate_max.y + Ui(6.0f)});
   ImDrawList* draw = ImGui::GetWindowDrawList();
   DrawPanel(draw, plate_min, plate_max, 0.92f);
-  DrawPortrait(draw, portrait_,
-               rendered_ == picked->id && monster_ == picked->monster, centre,
-               radius, colors::kWine);
+  DrawPortrait(draw, portrait_, rendered, centre, radius, colors::kWine);
 
   const float inner = centre.x + radius + Ui(10.0f);
   const float right = plate_max.x - Ui(16.0f);

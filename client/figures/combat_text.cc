@@ -2,16 +2,23 @@
 
 #include <algorithm>
 #include <cfloat>
+#include <cmath>
+#include <cstdint>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include <imgui.h>
 #include <raymath.h>
+#include "absl/hash/hash.h"
 #include "absl/strings/substitute.h"
 
 #include "client/figures/nameplates.h"
 #include "client/i18n/translations.h"
+#include "client/ui/looks/carve.h"
+#include "client/ui/looks/hand.h"
+#include "client/ui/looks/look.h"
+#include "client/ui/theme.h"
 
 namespace nanommo {
 
@@ -28,6 +35,34 @@ constexpr float kLevelScale = 1.5f;
 // In meters over the figure's nameplate.
 constexpr float kStart = 0.4f;
 constexpr float kRise = 1.2f;
+
+// As a share of its height, and in points across.
+constexpr float kBesideFrom = 0.45f;
+constexpr float kBesideWide = 170.0f;
+
+ImU32 InkOf(const Color& color, bool yours) {
+  if (ColorIsEqual(color, kHurt)) {
+    return looks::kRed;
+  }
+  if (ColorIsEqual(color, kHeal)) {
+    return looks::kGreen;
+  }
+  return yours || ColorIsEqual(color, kLevel) ? looks::kOchre : looks::kBone;
+}
+
+// Your own are large, and all of them go at once, not little by little.
+void DrawCut(ImDrawList* draw, const Popup& popup, Vector2 at, float share) {
+  const bool yours = popup.scale >= 1.0f;
+  const float tall =
+      std::round(Ui(yours ? 44.0f : 27.0f) * std::max(popup.scale, 1.0f));
+  const float shown = std::clamp((1.0f - share) * 8.0f, 0.0f, 1.0f);
+  ImFont* font = GetFonts().title;
+  const ImVec2 extent = looks::Extent(font, tall, popup.text);
+  looks::WriteCut(draw, font, tall, {at.x - extent.x / 2.0f, at.y - extent.y},
+                  Faded(InkOf(popup.color, yours), shown),
+                  Faded(looks::kInk, shown), Ui(yours ? 5.0f : 3.2f),
+                  popup.text);
+}
 
 }  // namespace
 
@@ -83,15 +118,25 @@ void DrawCombatText(const CombatText& text, const std::vector<Figure>& figures,
       continue;
     }
     const float share = popup.age / CombatText::kLife;
-    const Vector3 over{
-        figure->position.x,
-        figure->position.y + Above(*figure) + kStart + kRise * share,
-        figure->position.z};
+    // The woodcut's rise beside the monster, clear of its frame at the top.
+    const bool beside = looks::Woodcut() && figure->monster;
+    const float start = Above(*figure) * (beside ? kBesideFrom : 1.0f) + kStart;
+    const Vector3 over{figure->position.x,
+                       figure->position.y + start + kRise * share,
+                       figure->position.z};
     if (Vector3DotProduct(Vector3Subtract(over, camera.position), forward) <=
         0.0f) {
       continue;
     }
-    const Vector2 at = GetWorldToScreen(over, camera);
+    Vector2 at = GetWorldToScreen(over, camera);
+    if (looks::Woodcut()) {
+      if (beside) {
+        const auto seed = static_cast<uint32_t>(absl::HashOf(popup.text));
+        at.x += Ui((looks::Chance(seed) - 0.5f) * kBesideWide);
+      }
+      DrawCut(draw, popup, at, share);
+      continue;
+    }
     const float alpha = std::clamp(2.0f * (1.0f - share), 0.0f, 1.0f);
     const float size = ImGui::GetFontSize() * 2.4f * popup.scale;
     const ImVec2 extent =

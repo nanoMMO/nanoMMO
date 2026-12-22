@@ -25,6 +25,8 @@
 #include "client/ui/battle_board.h"
 #include "client/ui/boss_bar.h"
 #include "client/ui/compass.h"
+#include "client/ui/looks/look.h"
+#include "client/ui/looks/plates.h"
 #include "client/ui/map.h"
 #include "client/ui/nerd_window.h"
 #include "client/ui/quest_window.h"
@@ -105,12 +107,19 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   if (layout.touch) {
     DrawStick(TouchFingers(), layout.controls);
   }
-  DrawNameplates(renderer_.figures(), renderer_.camera(), telegraphs_.shown(),
-                 connection.guild().war().enemy(), now_.rival_of,
-                 {.settings = settings_.ui.nameplates,
-                  .pointed = now_.pointed,
-                  .target = target_,
-                  .target_player = target_player_});
+  DrawNameplates(
+      renderer_.figures(), renderer_.camera(), telegraphs_.shown(),
+      connection.guild().war().enemy(), now_.rival_of,
+      {.settings = settings_.ui.nameplates,
+       .pointed = now_.pointed,
+       .target = target_,
+       .target_player = target_player_,
+       .land = &terrain,
+       .party = &connection.party(),
+       .taken =
+           looks::Woodcut()
+               ? looks::TakenBy(layout, connection.party().members_size() > 0)
+               : std::vector<ImVec4>()});
   if (settings_.ui.bubbles) {
     DrawBubbles(bubbles_, renderer_.figures(), renderer_.camera());
   }
@@ -147,7 +156,8 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
     windows_.character.Toggle();
   }
   if (target_frame_.Draw(renderer_.figures(), target_, target_player_,
-                         layout.target_frame.min) &&
+                         layout.target_frame, content_.monsters,
+                         telegraphs_.shown()) &&
       layout.touch) {
     LetGo();
   }
@@ -155,7 +165,9 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   if (now_.board) {
     bar = DrawBattleBoard(world.battle(), content_, layout.board);
   }
-  if (const Figure* boss = ShownBoss(renderer_.figures(), target_)) {
+  // The woodcut's target has a boss's phases on it.
+  if (const Figure* boss = ShownBoss(renderer_.figures(), target_);
+      boss != nullptr && !(looks::Woodcut() && boss->id == target_)) {
     DrawBossBar(*boss, content_.monsters, layout.boss_bar,
                 layout.touch ? 0.0f : bar);
   }
@@ -192,6 +204,11 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
     windows_.character.Toggle();
   }
   LandMap& land_map = windows_.land_map;
+  std::vector<uint32_t> party;
+  for (const protocol::PartyMember& member : connection.party().members()) {
+    party.push_back(member.id());
+  }
+  land_map.set_party(std::move(party));
   // A land can keep its map to itself, as Campus Martius does.
   const bool mapped = Lands()[land_].minimap;
   const bool minimap = mapped && settings_.ui.minimap;

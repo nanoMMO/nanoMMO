@@ -17,6 +17,8 @@
 #include "absl/strings/str_split.h"
 
 #include "client/figures/nameplates.h"
+#include "client/ui/looks/look.h"
+#include "client/ui/looks/plates.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -54,6 +56,10 @@ float DrawBubble(ImDrawList* draw, const SpeechBubble& bubble, ImVec2 tip,
                    tip.y - static_cast<float>(rows.size()) * size - 3 * pad};
   const ImVec2 max{tip.x + width / 2 + pad, tip.y - pad};
   const float alpha = std::clamp(bubble.life - bubble.age, 0.0f, 1.0f);
+  if (looks::Woodcut()) {
+    looks::DrawBubble(draw, min, max, tip, pointed, font, size, rows, alpha);
+    return min.y;
+  }
   const ImU32 fill = Faded(colors::kNight, 0.85f * alpha);
   draw->AddRectFilled(min, max, fill);
   std::vector<ImVec2> edge = {min, {max.x, min.y}, max};

@@ -34,6 +34,10 @@
 #include "client/platform/text_field.h"
 #include "client/ui/bag_window.h"
 #include "client/ui/events_window.h"
+#include "client/ui/looks/carve.h"
+#include "client/ui/looks/fight.h"
+#include "client/ui/looks/look.h"
+#include "client/ui/looks/strips.h"
 #include "client/ui/theme.h"
 #include "common/content/items.h"
 #include "common/protocol/positions.h"
@@ -1108,6 +1112,13 @@ std::optional<std::string> ChatWindow::Build(
   }
 
   const ImVec2 least{home.max.x - home.min.x, home.max.y - home.min.y};
+  // One left at its least follows it, as when the look or the scale changes.
+  if (size_.x <= least_.x + 1.0f && size_.y <= least_.y + 1.0f &&
+      (least.x < least_.x || least.y < least_.y)) {
+    size_ = {least.x, least.y};
+    restore_ = true;
+  }
+  least_ = {least.x, least.y};
   size_ = {std::max(size_.x, least.x), std::max(size_.y, least.y)};
   Box place{{home.min.x, home.max.y - size_.y},
             {home.min.x + size_.x, home.max.y}};
@@ -1132,11 +1143,22 @@ std::optional<std::string> ChatWindow::Build(
   size_ = {size.x, size.y};
   place = {{at.x, at.y}, {at.x + size.x, at.y + size.y}};
 
+  // The woodcut's has its words alone over the world until it's used.
+  const bool cut = looks::Woodcut();
+  const bool bare = cut && !using_it;
+  ImGui::PushStyleVar(ImGuiStyleVar_Alpha,
+                      bare ? 0.0f : ImGui::GetStyle().Alpha);
   Tabs(lines);
-  ImGui::BeginChild("Lines", {0.0f, -ImGui::GetFrameHeightWithSpacing()});
+  ImGui::PopStyleVar();
+  ImGui::BeginChild("Lines", {0.0f, -ImGui::GetFrameHeightWithSpacing()},
+                    ImGuiChildFlags_None,
+                    bare ? ImGuiWindowFlags_NoScrollbar : 0);
   ImDrawList* lines_draw = ImGui::GetWindowDrawList();
   lines_draw->ChannelsSplit(2);
   lines_draw->ChannelsSetCurrent(1);
+  looks::Strips strips(lines_draw, bare  ? looks::Strips::Behind::kAll
+                                   : cut ? looks::Strips::Behind::kNamed
+                                         : looks::Strips::Behind::kNone);
   bool earlier = false;
   for (const protocol::Chat& line : lines) {
     if (!InTab(line, tab_, events_)) {
@@ -1150,6 +1172,7 @@ std::optional<std::string> ChatWindow::Build(
       }
       earlier = line.earlier();
     }
+    strips.Next(cut && !IsEvent(line) && Mentions(line, you_));
     if (IsEvent(line)) {
       DrawEvent(line, content);
       continue;
@@ -1159,7 +1182,7 @@ std::optional<std::string> ChatWindow::Build(
                         ImGui::GetStyle().Alpha * (earlier ? 0.55f : 1.0f));
     DrawLine(line, content);
     ImGui::PopStyleVar();
-    if (Mentions(line, you_)) {
+    if (!cut && Mentions(line, you_)) {
       const float bottom =
           ImGui::GetCursorScreenPos().y - ImGui::GetStyle().ItemSpacing.y / 2;
       const float left = ImGui::GetWindowPos().x;
@@ -1173,17 +1196,21 @@ std::optional<std::string> ChatWindow::Build(
   if (help_) {
     ImGui::PushStyleColor(ImGuiCol_Text, kServer);
     for (const char* line : kHelp) {
+      strips.Next();
       ImGui::TextWrapped("%s", Tr(line));
     }
     if (game_master_) {
       ImGui::Spacing();
+      strips.Next();
       ImGui::TextUnformatted(Tr("For game masters"));
       for (const char* line : kGameMasterHelp) {
+        strips.Next();
         ImGui::TextWrapped("%s", Tr(line));
       }
     }
     ImGui::PopStyleColor();
   }
+  strips.End();
   NameMenu();
   if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY()) {
     ImGui::SetScrollHereY(1.0f);
@@ -1195,19 +1222,27 @@ std::optional<std::string> ChatWindow::Build(
     ImGui::SetKeyboardFocusHere();
     focus_ = false;
   }
-  const float cut = Ui(10.0f);
+  const float corner = Ui(10.0f);
   const ImVec2 field{place.min.x, place.max.y - ImGui::GetFrameHeight()};
   ImDrawList* draw = ImGui::GetWindowDrawList();
   draw->PushClipRectFullScreen();
-  draw->PathLineTo(field);
-  draw->PathLineTo({place.max.x, field.y});
-  draw->PathLineTo({place.max.x, place.max.y - cut});
-  draw->PathLineTo({place.max.x - cut, place.max.y});
-  draw->PathLineTo({place.min.x + cut, place.max.y});
-  draw->PathLineTo({place.min.x, place.max.y - cut});
-  draw->PathFillConvex(Faded(IM_COL32_BLACK, using_it ? 0.5f : 0.3f));
-  draw->AddLine(field, {place.max.x, field.y},
-                Faded(colors::kBrass, using_it ? 0.9f : 0.5f), Ui(1.0f));
+  if (bare && typing_[0] == '\0') {
+    looks::DrawKeyCap(draw, {place.min.x + Ui(14.0f), field.y + Ui(4.0f)},
+                      Tr("Enter"), 520);
+  } else if (cut) {
+    looks::Rule(draw, place.min.x + Ui(8.0f), place.max.x - Ui(8.0f), field.y,
+                521, looks::kWaiting);
+  } else {
+    draw->PathLineTo(field);
+    draw->PathLineTo({place.max.x, field.y});
+    draw->PathLineTo({place.max.x, place.max.y - corner});
+    draw->PathLineTo({place.max.x - corner, place.max.y});
+    draw->PathLineTo({place.min.x + corner, place.max.y});
+    draw->PathLineTo({place.min.x, place.max.y - corner});
+    draw->PathFillConvex(Faded(IM_COL32_BLACK, using_it ? 0.5f : 0.3f));
+    draw->AddLine(field, {place.max.x, field.y},
+                  Faded(colors::kBrass, using_it ? 0.9f : 0.5f), Ui(1.0f));
+  }
   draw->PopClipRect();
   ImGui::SetCursorScreenPos(field);
   ImGui::SetNextItemWidth(place.max.x - place.min.x);

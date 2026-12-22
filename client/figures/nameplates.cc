@@ -14,6 +14,8 @@
 
 #include "client/i18n/names.h"
 #include "client/render/picking.h"
+#include "client/ui/looks/look.h"
+#include "client/ui/looks/plates.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -114,6 +116,10 @@ void DrawNameplates(const std::vector<Figure>& figures, const Camera3D& camera,
                     const std::map<uint32_t, Telegraph>& telegraphs,
                     std::string_view enemy, uint32_t rival_of,
                     const Noticed& noticed) {
+  if (looks::Woodcut()) {
+    looks::DrawPlates(figures, camera, telegraphs, enemy, rival_of, noticed);
+    return;
+  }
   const NameplateSettings& with = noticed.settings;
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   ImFont* font = ImGui::GetFont();

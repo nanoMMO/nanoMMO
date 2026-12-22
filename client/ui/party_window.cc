@@ -14,6 +14,9 @@
 #include "extras/IconsFontAwesome6.h"
 
 #include "client/i18n/translations.h"
+#include "client/ui/looks/carve.h"
+#include "client/ui/looks/fight.h"
+#include "client/ui/looks/look.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -28,6 +31,8 @@ constexpr float kBar = 90.0f;
 constexpr float kBarHeight = 10.0f;
 constexpr float kGap = 10.0f;
 constexpr float kText = 15.0f;
+// More than this many get smaller rows in the woodcut.
+constexpr std::size_t kLarge = 5;
 
 constexpr ImU32 kHealth = IM_COL32(90, 200, 90, 255);
 constexpr ImU32 kHealthDark = IM_COL32(30, 80, 30, 255);
@@ -37,6 +42,15 @@ float RowWidth() { return Ui(kName + kLevel + kBar + 2.0f * kGap); }
 float Share(uint32_t value, uint32_t most) {
   return most > 0 ? std::clamp(static_cast<float>(value) / most, 0.0f, 1.0f)
                   : 0.0f;
+}
+
+void MemberTip(const protocol::PartyMember& member) {
+  if (ImGui::IsItemHovered()) {
+    ImGui::SetTooltip(
+        "%s", absl::StrCat(absl::Substitute(Tr("Level $0"), member.level()),
+                           "\n", member.health(), " / ", member.max_health())
+                  .c_str());
+  }
 }
 
 void DrawRow(ImDrawList* draw, const protocol::PartyMember& member,
@@ -71,15 +85,43 @@ void DrawRow(ImDrawList* draw, const protocol::PartyMember& member,
           {at.x + width, middle + Ui(kBarHeight) / 2.0f},
           Share(member.health(), member.max_health()), kHealth, kHealthDark,
           nullptr);
-  if (ImGui::IsItemHovered()) {
-    ImGui::SetTooltip(
-        "%s", absl::StrCat(absl::Substitute(Tr("Level $0"), member.level()),
-                           "\n", member.health(), " / ", member.max_health())
-                  .c_str());
-  }
+  MemberTip(member);
+}
+
+// A dark cloth would be lost on the ink.
+ImU32 OnInk(uint32_t rgba) {
+  const Color color = GetColor(rgba);
+  const float most = static_cast<float>(
+      std::max({int{color.r}, int{color.g}, int{color.b}, 1}));
+  const float up = std::max(1.0f, 150.0f / most);
+  const auto channel = [up](unsigned char value) {
+    return static_cast<int>(std::min(static_cast<float>(value) * up, 255.0f));
+  };
+  return IM_COL32(channel(color.r), channel(color.g), channel(color.b), 255);
 }
 
 }  // namespace
+
+void PartyWindow::Follow(const protocol::Party& party,
+                         const std::vector<Figure>& figures,
+                         const ItemTable& items) {
+  for (const protocol::PartyMember& member : party.members()) {
+    const auto figure = std::ranges::find_if(figures, [&](const Figure& f) {
+      return f.id == member.id() && !f.monster && !f.npc;
+    });
+    if (figure == figures.end()) {
+      continue;
+    }
+    cloths_[member.id()] = looks::kBone;
+    for (const uint32_t id : figure->wearing) {
+      const auto item = items.by_id.find(id);
+      if (item != items.by_id.end() && item->second.look().has_tint() &&
+          item->second.equip().slot() == items::SLOT_BACK) {
+        cloths_[member.id()] = OnInk(item->second.look().tint());
+      }
+    }
+  }
+}
 
 std::optional<protocol::PartyAction> PartyWindow::Build(
     const protocol::Party& party, uint32_t you, Vector2 corner, bool rows) {
@@ -98,6 +140,13 @@ std::optional<protocol::PartyAction> PartyWindow::Build(
   if (!rows || others.empty() || !visible_) {
     return action;
   }
+  const bool cut = looks::Woodcut();
+  const bool small = others.size() > kLarge;
+  if (cut) {
+    // Its rows line up with the chat under it.
+    corner.x -= ImGui::GetStyle().WindowPadding.x;
+    corner.y -= Ui(20.0f);
+  }
   ImGui::SetNextWindowPos({corner.x, corner.y}, ImGuiCond_FirstUseEver);
   // What follows ### is its ID, which the count in its title would change.
   const std::string title =
@@ -107,18 +156,37 @@ std::optional<protocol::PartyAction> PartyWindow::Build(
                  ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoFocusOnAppearing |
                  ImGuiWindowFlags_NoSavedSettings |
                  ImGuiWindowFlags_NoBringToFrontOnFocus,
-             0.92f);
+             cut ? (hovered_ ? 0.94f : 0.0f) : 0.92f);
+  hovered_ =
+      ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows |
+                             ImGuiHoveredFlags_AllowWhenBlockedByActiveItem);
   const ImGuiStyle& style = ImGui::GetStyle();
   const auto rows_shown = static_cast<float>(std::min(others.size(), kShown));
+  const float tall =
+      cut ? (small ? looks::kMemberSmall : looks::kMember) : kRow;
   const float width =
-      RowWidth() +
+      (cut ? Ui(looks::kMemberWide) : RowWidth()) +
       (others.size() > kShown ? style.ScrollbarSize + Ui(kGap) : 0.0f);
   ImGui::BeginChild(
       "Rows",
-      {width, rows_shown * Ui(kRow) + (rows_shown - 1) * style.ItemSpacing.y});
+      {width, rows_shown * Ui(tall) + (rows_shown - 1) * style.ItemSpacing.y});
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const uint32_t leader = party.members(0).id();
   for (const protocol::PartyMember* member : others) {
+    if (cut) {
+      const auto cloth = cloths_.find(member->id());
+      const ImVec2 at = ImGui::GetCursorScreenPos();
+      ImGui::Dummy({Ui(looks::kMemberWide), Ui(tall)});
+      looks::DrawMember(
+          draw, at, small,
+          {.name = member->name(),
+           .share = Share(member->health(), member->max_health()),
+           .leader = member->id() == leader,
+           .cloth = cloth != cloths_.end() ? cloth->second : looks::kBone,
+           .seed = 210u + 13u * member->id() % 97u});
+      MemberTip(*member);
+      continue;
+    }
     DrawRow(draw, *member, member->id() == leader);
   }
   ImGui::EndChild();

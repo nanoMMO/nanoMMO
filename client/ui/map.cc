@@ -22,6 +22,9 @@
 #include "client/platform/input.h"
 #include "client/render/spread.h"
 #include "client/scenery/atmosphere.h"
+#include "client/ui/looks/carve.h"
+#include "client/ui/looks/chart.h"
+#include "client/ui/looks/look.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -32,6 +35,8 @@ constexpr float kPi = std::numbers::pi_v<float>;
 
 // In points at a scale of one.
 constexpr float kRing = 9.0f;
+// A map no larger than this, as on a phone, has no words under it.
+constexpr float kSmall = 70.0f;
 
 constexpr ImU32 kOutline = IM_COL32(0, 0, 0, 210);
 constexpr ImU32 kPlayer = IM_COL32(150, 200, 255, 255);
@@ -44,25 +49,6 @@ ImU32 Sky(int land) {
   const std::array<float, 3> sky = LookOf(land).atmosphere.sky;
   return Opaque(ColorFromNormalized({sky[0], sky[1], sky[2], 1.0f}));
 }
-
-// From the land to the screen, with the bearing turn up.
-struct View {
-  Place centre;
-  ImVec2 origin;
-  float scale = 1.0f;
-  float turn = 0.0f;
-
-  ImVec2 Way(float x, float z) const {
-    const float c = std::cos(turn);
-    const float s = std::sin(turn);
-    return {x * c + z * s, -x * s + z * c};
-  }
-
-  ImVec2 operator()(float x, float z) const {
-    const ImVec2 way = Way((x - centre.x) * scale, (z - centre.z) * scale);
-    return {origin.x + way.x, origin.y + way.y};
-  }
-};
 
 void DrawDot(ImDrawList* draw, ImVec2 at, float radius, ImU32 color) {
   draw->AddCircleFilled(at, radius + Ui(1.2f), kOutline);
@@ -97,7 +83,7 @@ void DrawGlyph(ImDrawList* draw, ImVec2 at, float size, ImU32 color,
 }
 
 // Past a round map's rim, a mark goes to the rim when keep is true.
-std::optional<ImVec2> OnDisc(ImVec2 at, const View& view, float radius,
+std::optional<ImVec2> OnDisc(ImVec2 at, const MapView& view, float radius,
                              bool keep) {
   if (radius <= 0.0f) {
     return at;
@@ -116,7 +102,7 @@ std::optional<ImVec2> OnDisc(ImVec2 at, const View& view, float radius,
 }
 
 // A round map drops monsters, other players and what's past its rim.
-void DrawMarkers(ImDrawList* draw, const View& view, int land,
+void DrawMarkers(ImDrawList* draw, const MapView& view, int land,
                  const std::vector<Figure>& figures, uint32_t target,
                  std::optional<Vector3> destination, std::optional<Place> pin,
                  const std::vector<Banner>& standards, float radius = 0.0f) {
@@ -241,8 +227,33 @@ void DrawMarkers(ImDrawList* draw, const View& view, int land,
   }
 }
 
+looks::ChartView ChartOf(const MapView& view, ImVec2 min, ImVec2 max) {
+  return {.on = view,
+          .way = [view](float x, float z) { return view.Way(x, z); },
+          .min = min,
+          .max = max};
+}
+
+// A square of the land, turned with the view.
+void DrawSquare(ImDrawList* draw, ImTextureID texture, float half,
+                const MapView& view, ImVec2 min, ImVec2 max) {
+  const float c = std::cos(view.turn);
+  const float s = std::sin(view.turn);
+  const auto uv = [&](ImVec2 at) {
+    const float across = (at.x - view.origin.x) / view.scale;
+    const float down = (at.y - view.origin.y) / view.scale;
+    const float x = view.centre.x + across * c - down * s;
+    const float z = view.centre.z + across * s + down * c;
+    return ImVec2{(x + half) / (2.0f * half), (z + half) / (2.0f * half)};
+  };
+  const ImVec2 right{max.x, min.y};
+  const ImVec2 left{min.x, max.y};
+  draw->AddImageQuad(texture, min, right, max, left, uv(min), uv(right),
+                     uv(max), uv(left));
+}
+
 void DrawDisc(ImDrawList* draw, ImTextureID texture, float half,
-              const View& view, float radius, float around) {
+              const MapView& view, float radius, float around) {
   constexpr int kSegments = 72;
   const float size = 2.0f * half;
   const ImVec2 middle{(view.centre.x + half) / size,
@@ -278,6 +289,29 @@ LandMap::~LandMap() {
   if (texture_.id != 0) {
     UnloadTexture(texture_);
   }
+  if (sheet_.id != 0) {
+    UnloadRenderTexture(sheet_);
+  }
+}
+
+const Texture2D& LandMap::Sheet() {
+  if (sheet_.id == 0 && terrain_ != nullptr) {
+    sheet_ = looks::CutLand(*terrain_, LookOf(land_).sea.emission > 0.0f);
+  }
+  return sheet_.texture;
+}
+
+looks::ChartMarks LandMap::MarksOf(uint32_t target,
+                                   std::optional<Vector3> destination,
+                                   const std::vector<Banner>& standards,
+                                   bool all) const {
+  return {.land = land_,
+          .target = target,
+          .destination = destination,
+          .pin = pin_,
+          .standards = &standards,
+          .party = party_,
+          .all = all};
 }
 
 namespace {
@@ -409,6 +443,11 @@ void LandMap::Build(const Terrain& terrain, int land, Image overhead) {
   Image image = DrawLand(terrain, land, overhead);
   UnloadImage(overhead);
   land_ = land;
+  terrain_ = &terrain;
+  if (sheet_.id != 0) {
+    UnloadRenderTexture(sheet_);
+    sheet_ = {};
+  }
   wide_ = 1.0f;
   middle_ = {};
   half_ = terrain.half_size();
@@ -427,40 +466,15 @@ void LandMap::set_zoom(int zoom) {
   zoom_ = std::clamp(zoom, 0, static_cast<int>(kZooms.size()) - 1);
 }
 
-bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
-                          std::optional<Vector3> destination, float heading,
-                          MinimapTurn turn, Vector2 top_left,
-                          float radius_points,
-                          const std::vector<Banner>& standards) {
-  const auto you = std::ranges::find_if(figures, &Figure::you);
-  if (texture_.id == 0 || you == figures.end()) {
-    bottom_ = 0.0f;
-    return false;
-  }
-  const float radius = Ui(radius_points);
+void LandMap::DrawRound(ImDrawList* draw, const MapView& view, float radius,
+                        float heading, const std::vector<Figure>& figures,
+                        uint32_t target, std::optional<Vector3> destination,
+                        const std::vector<Banner>& standards) const {
+  const ImVec2 centre = view.origin;
+  const float around = kZooms[zoom_];
   const float ring = Ui(kRing);
   const float outer = radius + ring;
-  const ImVec2 size{2.0f * outer + Ui(8.0f), 2.0f * outer + Ui(14.0f)};
-  ImGui::SetNextWindowPos({top_left.x, top_left.y}, ImGuiCond_Always);
-  ImGui::SetNextWindowSize(size);
-  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.0f, 0.0f});
-  ImGui::Begin("Minimap", nullptr,
-               ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
-                   ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoNav |
-                   ImGuiWindowFlags_NoFocusOnAppearing |
-                   ImGuiWindowFlags_NoSavedSettings |
-                   ImGuiWindowFlags_NoBringToFrontOnFocus);
-  ImGui::PopStyleVar();
-  ImDrawList* draw = ImGui::GetWindowDrawList();
-  const ImVec2 corner = ImGui::GetWindowPos();
-  const ImVec2 centre{corner.x + size.x / 2.0f, corner.y + Ui(6.0f) + outer};
-  bottom_ = corner.y + size.y;
-
-  const float around = kZooms[zoom_];
-  const View view{.centre = {you->position.x, you->position.z},
-                  .origin = centre,
-                  .scale = radius / around,
-                  .turn = turn == MinimapTurn::kWithCamera ? heading : 0.0f};
+  const auto you = std::ranges::find_if(figures, &Figure::you);
   draw->AddCircleFilled(centre, radius, colors::kNight);
   DrawDisc(draw, static_cast<ImTextureID>(texture_.id), half_, view, radius,
            around);
@@ -527,6 +541,71 @@ bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
                   {centre.x + way.x * outer, centre.y + way.y * outer},
                   colors::kNight, Ui(2.0f));
   }
+}
+
+bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
+                          std::optional<Vector3> destination, float heading,
+                          MinimapTurn turn, Vector2 top_left,
+                          float radius_points,
+                          const std::vector<Banner>& standards) {
+  const auto you = std::ranges::find_if(figures, &Figure::you);
+  if (texture_.id == 0 || you == figures.end()) {
+    bottom_ = 0.0f;
+    return false;
+  }
+  const float radius = Ui(radius_points);
+  const float ring = Ui(kRing);
+  const float outer = radius + ring;
+  const bool cut = looks::Woodcut();
+  const ImVec2 size =
+      cut ? ImVec2{2.0f * radius, 2.0f * radius}
+          : ImVec2{2.0f * outer + Ui(8.0f), 2.0f * outer + Ui(14.0f)};
+  ImGui::SetNextWindowPos({top_left.x, top_left.y}, ImGuiCond_Always);
+  ImGui::SetNextWindowSize(size);
+  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.0f, 0.0f});
+  ImGui::Begin("Minimap", nullptr,
+               ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+                   ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoNav |
+                   ImGuiWindowFlags_NoFocusOnAppearing |
+                   ImGuiWindowFlags_NoSavedSettings |
+                   ImGuiWindowFlags_NoBringToFrontOnFocus);
+  ImGui::PopStyleVar();
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  const ImVec2 corner = ImGui::GetWindowPos();
+  const ImVec2 centre{corner.x + size.x / 2.0f,
+                      cut ? corner.y + radius : corner.y + Ui(6.0f) + outer};
+  bottom_ = corner.y + size.y;
+
+  const float around = kZooms[zoom_];
+  const MapView view{.centre = {you->position.x, you->position.z},
+                     .origin = centre,
+                     .scale = radius / around,
+                     .turn = turn == MinimapTurn::kWithCamera ? heading : 0.0f};
+  if (cut) {
+    const ImVec2 max{corner.x + size.x, corner.y + size.y};
+    draw->PushClipRectFullScreen();
+    looks::DrawMapSheet(draw, corner, max);
+    DrawSquare(draw, static_cast<ImTextureID>(Sheet().id), half_, view, corner,
+               max);
+    draw->PushClipRect(corner, max, true);
+    looks::DrawChartMarks(draw, ChartOf(view, corner, max), figures,
+                          MarksOf(target, destination, standards, false));
+    draw->PopClipRect();
+    looks::DrawNorth(draw, corner, max, -view.turn);
+    if (radius_points > kSmall) {
+      bottom_ = looks::DrawPlace(draw, corner, max,
+                                 std::string(LandName(Lands()[land_].name)));
+      if (const std::string crowd = looks::CrowdLine(figures); !crowd.empty()) {
+        bottom_ = looks::RightRibbon(draw, GetFonts().text, Ui(17.0f),
+                                     max.x + Ui(8.0f), bottom_, crowd, 320,
+                                     looks::kBone);
+      }
+    }
+    draw->PopClipRect();
+  } else {
+    DrawRound(draw, view, radius, heading, figures, target, destination,
+              standards);
+  }
 
   ImGui::SetCursorScreenPos({centre.x - radius, centre.y - radius});
   ImGui::InvisibleButton("##disc", {radius * 2.0f, radius * 2.0f});
@@ -577,7 +656,7 @@ void DrawRose(ImDrawList* draw, ImVec2 centre, float radius, float heading) {
 namespace {
 
 // Four to eight lines. Returns the meters between two.
-float DrawGrid(ImDrawList* draw, ImVec2 min, ImVec2 max, const View& view,
+float DrawGrid(ImDrawList* draw, ImVec2 min, ImVec2 max, const MapView& view,
                float seen, bool labels) {
   float step = 10.0f;
   for (const float each : {10.0f, 25.0f, 50.0f, 100.0f, 200.0f, 250.0f, 500.0f,
@@ -700,11 +779,15 @@ std::optional<Place> LandMap::DrawMap(const std::vector<Figure>& figures,
   };
   const ImVec2 first{part(middle_.x - seen), part(middle_.z - seen)};
   const ImVec2 last{part(middle_.x + seen), part(middle_.z + seen)};
-  draw->AddImage(static_cast<ImTextureID>(texture_.id), min, max, first, last);
-  const View view{
+  const bool cut = looks::Woodcut();
+  draw->AddImage(static_cast<ImTextureID>(cut ? Sheet().id : texture_.id), min,
+                 max, first, last);
+  const MapView view{
       .centre = middle_, .origin = origin, .scale = size / (2.0f * seen)};
   const float step = DrawGrid(draw, min, max, view, seen, false);
-  DrawShade(draw, min, max);
+  if (!cut) {
+    DrawShade(draw, min, max);
+  }
   DrawGrid(draw, min, max, view, seen, true);
   std::optional<Place> clicked;
   if (hovered) {
@@ -715,9 +798,19 @@ std::optional<Place> LandMap::DrawMap(const std::vector<Figure>& figures,
     }
   }
   draw->PushClipRect(min, max, true);
-  DrawMarkers(draw, view, land_, figures, target, destination, pin_, standards);
+  if (cut) {
+    looks::DrawChartMarks(draw, ChartOf(view, min, max), figures,
+                          MarksOf(target, destination, standards, true));
+  } else {
+    DrawMarkers(draw, view, land_, figures, target, destination, pin_,
+                standards);
+  }
   draw->PopClipRect();
-  DrawFrame(draw, min, max);
+  if (cut) {
+    looks::DrawEdge(draw, min, max);
+  } else {
+    DrawFrame(draw, min, max);
+  }
   const float row = max.y + footer / 2.0f;
   ImFont* bold = GetFonts().bold;
   const float text_size = Ui(14.0f);

@@ -80,7 +80,7 @@ void App::Frame() {
       LayOut({static_cast<float>(GetScreenWidth()), height}, ScreenSafeArea(),
              TouchScreen(),
              InterfaceScale(height, settings_.ui.scale, PixelsPerPoint()),
-             now_.board, Lands()[land_].minimap);
+             now_.board, Lands()[land_].minimap, settings_.ui.look);
   ReadTouch(now_.layout.controls);
   const double began = GetTime();
   ReadWheel();
