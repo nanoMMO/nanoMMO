@@ -108,7 +108,7 @@ void DrawPlace(ImDrawList* draw, ImVec2 min, ImVec2 max, ImU32 edge,
 ImTextureID PrintItem(const Texture2D& preview, bool moves) {
   return Printed(preview,
                  {.tint = 1.0f, .line = 0.016f, .gap = 0.07f, .margin = 0.045f},
-                 moves);
+                 moves ? 1 : kKeptPrint);
 }
 
 void DrawItem(ImDrawList* draw, ImVec2 min, ImVec2 max,

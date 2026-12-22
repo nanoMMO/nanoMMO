@@ -20,10 +20,15 @@ struct PressCut {
   float margin = 0.0f;
 };
 
-/// A picture drawn off the screen, as a woodcut, the same way up. One that
-/// moves is cut in each frame, and the others are kept for a few seconds.
+/// In frames, for a picture drawn again under the same id.
+inline constexpr int kKeptPrint = 240;
+/// For a face, whose print costs more than the rest of its frame.
+inline constexpr int kFacePrint = 4;
+
+/// A picture drawn off the screen, as a woodcut, the same way up, which is
+/// printed again after so many frames.
 ImTextureID Printed(const Texture2D& picture, const PressCut& cut,
-                    bool moves = false);
+                    int frames = kKeptPrint);
 
 }  // namespace nanommo::looks
 

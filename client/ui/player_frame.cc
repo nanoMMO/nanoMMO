@@ -353,8 +353,8 @@ bool TargetFrame::Draw(const std::vector<Figure>& figures, uint32_t target,
                            .most = static_cast<int>(picked->max_health),
                            .phase = static_cast<int>(picked->phase)};
     if (rendered) {
-      face.portrait =
-          looks::Printed(portrait_.texture(), {.around = 0.045f}, true);
+      face.portrait = looks::Printed(portrait_.texture(), {.around = 0.045f},
+                                     looks::kFacePrint);
     }
     if (picked->monster && picked->phase != 0) {
       face.phases = PhasesOf(monsters, picked->kind);

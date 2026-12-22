@@ -17,12 +17,10 @@ namespace nanommo::looks {
 namespace {
 
 constexpr int kPixels = 384;
-// In frames, for a picture drawn again under the same id.
-constexpr int kKept = 240;
 
 struct Print {
   RenderTexture2D sheet{};
-  int cut_at = 0;
+  int due = 0;
 };
 
 using Prints = std::map<std::pair<unsigned int, ImU32>, Print>;
@@ -75,13 +73,13 @@ void Press(const Texture2D& picture, const PressCut& cut, Print& print) {
 
 }  // namespace
 
-ImTextureID Printed(const Texture2D& picture, const PressCut& cut, bool moves) {
+ImTextureID Printed(const Texture2D& picture, const PressCut& cut, int frames) {
   Print& print = Kept()[{picture.id, cut.body}];
   const int now = ImGui::GetFrameCount();
-  if (print.sheet.id == 0 || moves || now - print.cut_at > kKept) {
+  if (print.sheet.id == 0 || now >= print.due) {
     Press(picture, cut, print);
     // Apart, for those cut in one frame not to fall due in one frame.
-    print.cut_at = now + static_cast<int>(picture.id % 60);
+    print.due = now + frames + static_cast<int>(picture.id) % (frames / 4 + 1);
   }
   return static_cast<ImTextureID>(print.sheet.texture.id);
 }

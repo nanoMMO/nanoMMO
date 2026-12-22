@@ -93,8 +93,7 @@ std::optional<protocol::ItemAction> CharacterScreen::Build(
     const ImTextureID picture =
         looks::Woodcut()
             ? looks::Printed(preview_.texture(),
-                             {.tint = 1.0f, .line = 0.007f, .gap = 0.026f},
-                             true)
+                             {.tint = 1.0f, .line = 0.007f, .gap = 0.026f}, 1)
             : static_cast<ImTextureID>(preview_.texture().id);
     draw->AddImage(picture, stage_min, stage_max, {0.0f, 1.0f}, {1.0f, 0.0f});
 
