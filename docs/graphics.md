@@ -814,8 +814,9 @@ footprint, and a test holds the walls to it up to a player's head. The quirks ro
 ### Streets
 
 `LayCobbles` (`client/scenery/paving.cc`) lays each lane in rows across its way and each square in rings,
-a stone at a time with a bevelled top, as high as the terrain says players stand. The ground's own mesh
-sinks under them (`SunkFor`), a plain bed shows between them and from afar, and grass keeps off them.
+a stone at a time, as high as the terrain says players stand. The ground's own mesh sinks under them
+(`SunkFor`), a plain bed shows between them and from afar, and grass and plants keep off them. In the
+Meadows a road goes on from the end of the lane at each of the four ways in.
 
 ### Lamplight
 
@@ -828,7 +829,7 @@ holds a tangent in other games. `world.frag` adds the lamplight as `lamplight` r
 sky's light by the rest, at the same cost for one lantern as for forty. Figures have the nearest lanterns
 as point lights instead, where the eight have room for them and soft light is on.
 
-The windows glow in colours a little apart, some with a candle's flicker of difference and some dark.
+The windows glow in colors a little apart, since panes differ from each other, and some rooms are dark.
 
 ### The camera in town
 
