@@ -95,6 +95,7 @@ look at a land.
 | `pastures` | | none | client | round places where the grass grows tall, low or not at all, below |
 | `roads` | | none | client | trodden ground between places, below |
 | `landmarks` | | none | client | what shows from afar where nobody can walk, below |
+| `castle` | | none | terrain, client | a castle on a crag, with its rooms, stairs and furniture ([Castles](castles.md)) |
 | `falls` | | none | terrain, client | waterfalls of the land's sea off the cliffs of hills, below |
 
 A land's `channels` are fjords and rivers ([Channels and fords](island.md#channels-and-fords)). A

@@ -16,6 +16,7 @@ nav:
   - Content:
       - The content folder: content.md
       - The world file: world.md
+      - Castles: castles.md
       - Monsters: monsters.md
       - NPCs: npcs.md
       - Items: items.md

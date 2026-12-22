@@ -145,6 +145,11 @@ coordinate three bytes where a float took five. A coordinate of zero takes none.
 - `Parts` adds a part's origin to its units and keeps them from the land's middle, with `drawn_x` and
   `drawn_z` set to where they are, in metres. Interpolation and prediction move those floats, which
   the renderer, the bots and the tools go by while the server leaves them out.
+- A unit in a [castle](castles.md#storeys) has a `storey` beside its `x_cm` and `z_cm`, a `sint32` that is
+  left out on the ground and takes two or three bytes on a floor. It's in `Position`, 3, `Player`, 24,
+  `Monster`, 19, `Npc`, 12, and `GroundItem`, 7. A unit whose place alone goes has it in its gait, over
+  the 256 steps of the yaw, which adds a byte from storey 1 up and which an older client reads as whole
+  turns.
 - A place a client names, as `walk_to`, `teleport` or a fishing `cast`, is a `Position` in whole
   centimetres from the land's middle, as are a line's place in the water and a duel's flag. The wind
   stays a `Point` of two floats, as it is a speed.
@@ -262,7 +267,8 @@ newest world the client has.
 - A unit whose place alone changed goes as four numbers in `moved_players` or `moved_monsters` (`AddMoved` in
   `common/protocol/parts.h`), about 7 bytes against 35. They are its id as the gap from the one before
   it, an `x_cm` and a `z_cm` from the world's origin, and a gait that packs the yaw to 1.4 degrees with
-  whether the unit stands, walks or runs (`PackGait`). The first id of a list is whole and
+  whether the unit stands, walks or runs, and with its storey in a [castle](castles.md#storeys)
+  (`PackGait`). The first id of a list is whole and
   below zero, because protobuf joins the lists of a datagram into one.
 - Once the client has a world from this copy of the land, worlds are changes alone (`changes`), and it
   keeps the units a world leaves out as it has them. Those that went out of view go by their ids in

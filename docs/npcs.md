@@ -36,7 +36,8 @@ NPCs on in the settings, and the mark of a quest for you either way.
 | `look` | client | Skin, hair colour, hair by its place in the figures file, the item in its main hand (`weapon`), the items it is `wearing`, and the `color` of what is dyed |
 
 The file also holds `spawns`, each NPC by its kind and land, `x` metres east and `z` metres south of
-the middle of the land, facing `yaw` radians.
+the middle of the land, facing `yaw` radians, on a `storey` of the land's
+[castle](castles.md) if it isn't on the ground.
 
 ## An example
 

@@ -166,6 +166,10 @@ spread of places from its seed (`Camps` in `server/world/monsters.cc`), dealt ou
 turn by how many camps each asks for, which keeps one kind to a camp. Campus Martius has its wardens, guardians and
 towers from the [campus file](factions.md#campus-martius).
 
+In [Candlemere](castles.md), Living Armor stands in the armory and the corridors of the east range, and
+Sleepless Scholars in the cellar, a study and the top of the great tower. Both have the skeleton's body in
+other colors and sizes, and a fixed home with a `storey`.
+
 ```protobuf
 --8<-- "data/monsters.txtpb:homes"
 ```

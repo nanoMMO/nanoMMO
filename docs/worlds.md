@@ -85,16 +85,17 @@ other programs can run a world with the same rules, as the client does [offline]
 
 ## Lands
 
-Each world has the lands of the [world file](world.md), four for now, each its own island, with the
+Each world has the lands of the [world file](world.md), five for now, each its own island, with the
 gates between them and the biome each looks like. The server, the client and the bots read them in
 the order of the file, since the server tells a client its land by its place in it.
 [The island](island.md) covers how an island grows from its seed and how the client draws it.
 
 | Land | Seed | Look | Gates |
 |---|---|---|---|
-| Meadows | the world's seed | where players start | 10 metres north of the middle, to the Ashlands; 12 metres east, to the Crypt |
+| Meadows | the world's seed | where players start | 10 metres north of the middle, to the Ashlands; 12 metres east, to the Crypt; 63 metres east, outside the wall, to Candlemere |
 | Ashlands | the world's seed + 1000 | ash and charred trees around lava, red haze | 10 metres north of the middle, to the Meadows |
 | Crypt | the world's seed + 2000 | dungeon of grey stone around a green ooze | 10 metres north of the middle, to the Meadows |
+| Candlemere | the world's seed + 4000 | a [castle](castles.md) on a crag over a lake, among firs under a pale sky | 10 metres south of the middle, to the Meadows |
 | Campus Martius | the world's seed + 3000 | trodden grass and dust, bronze light, where the factions fight | None: players come in at their faction's base, from their herald |
 
 The world server runs its lands as copies in its one tick loop, each a `World` with its own players
