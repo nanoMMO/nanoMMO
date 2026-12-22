@@ -82,10 +82,13 @@ std::string WithIncludes(std::string glsl) {
       break;
     }
     const std::size_t end = glsl.find('\n', quote);
-    const std::optional<std::string> part =
-        Saved(glsl.substr(name, quote - name).c_str());
-    glsl.replace(at, end == std::string::npos ? end : end - at,
-                 part.value_or(""));
+    std::string part =
+        Saved(glsl.substr(name, quote - name).c_str()).value_or("");
+    // A shader that includes a whole other one has a version of its own.
+    if (part.starts_with("#version")) {
+      part.erase(0, part.find('\n'));
+    }
+    glsl.replace(at, end == std::string::npos ? end : end - at, part);
   }
   return glsl;
 }

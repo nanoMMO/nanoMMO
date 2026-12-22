@@ -1,0 +1,42 @@
+#version 330
+in vec3 vertexPosition;
+in vec3 vertexNormal;
+in vec2 vertexTexCoord;
+in vec2 vertexTexCoord2;
+in vec4 vertexColor;
+uniform mat4 mvp;
+uniform float clock;
+out vec3 normal;
+out vec4 color;
+out float depth;
+out vec3 world;
+out vec3 local;
+out vec3 extent;
+out vec2 still;
+// Meters along the wall and up it, and the light baked at the corner.
+out vec2 uv;
+out vec2 baked;
+
+const float kFlame = 12.0;
+
+void main() {
+  vec3 at = vertexPosition;
+  // A flame leans about by its height, which its uv has.
+  if (abs(vertexColor.a * 255.0 - (8.0 * kFlame + 4.0)) < 3.0) {
+    float seed = at.x * 1.7 + at.z * 2.3;
+    at.x += vertexTexCoord.y * vertexTexCoord.y * 0.1 *
+            sin(clock * 7.0 + seed);
+    at.z += vertexTexCoord.y * vertexTexCoord.y * 0.1 *
+            sin(clock * 5.3 + seed * 1.3);
+  }
+  normal = vertexNormal;
+  color = vertexColor;
+  local = at;
+  extent = vec3(0.0);
+  still = vec2(0.0);
+  world = at;
+  uv = vertexTexCoord;
+  baked = vertexTexCoord2;
+  gl_Position = mvp * vec4(at, 1.0);
+  depth = gl_Position.w;
+}

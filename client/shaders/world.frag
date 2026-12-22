@@ -198,6 +198,10 @@ float Shadowed(vec3 face, float towards, vec3 across, vec3 along) {
   return clouded * Blocked(face, towards, across, along);
 }
 
+#ifdef MASONRY
+#include "masonry.glsl"
+#endif
+
 void main() {
   if (mirrored > 0.0 && world.y < -kDip) {
     discard;
@@ -212,10 +216,17 @@ void main() {
     burning = 1.0 - smoothstep(0.0, 0.06, left);
   }
   if (casting > 0.0) {
+#ifdef MASONRY
+    LetLightIn();
+#endif
     pixel = vec4(1.0);
     return;
   }
   vec3 facing = normalize(gl_FrontFacing ? normal : -normal);
+#ifdef MASONRY
+  Stonework work = Lay(facing, world, eye, sun);
+  facing = work.facing;
+#endif
   vec3 toward = normalize(sun);
   float towards = dot(facing, toward);
   // Before a branch, where they'd be unknown.
@@ -232,9 +243,17 @@ void main() {
   float up = facing.y * 0.5 + 0.5;
   vec3 fill = ambient * mix(groundTint, skyTint, up) + bounce * (1.0 - up);
   fill *= 1.0 - 0.62 * still.y;
+#ifdef MASONRY
+  fill = fill * work.sky + work.torchlight;
+  sunlit *= Indoors(work, world, lightSpace, shadowStrength);
+#endif
   vec3 light = fill + sunlight * sunlit + emission + Nearby(facing) +
                kLantern * still.x * lamplight;
   vec3 lit = colDiffuse.rgb * color.rgb * light;
+#ifdef MASONRY
+  lit = work.color * light +
+        work.glow * mix(fill + sunlight, vec3(1.0), work.own);
+#endif
   if (stone > 0.0 && extent.x > 0.0) {
     lit *= mix(1.0, Stone(facing), stone);
   }
@@ -286,6 +305,11 @@ void main() {
     lit += sunlight * gleam * shade * 0.3 * rimmed;
   }
   float wet = wetness * smoothstep(0.55, 0.9, facing.y);
+#ifdef MASONRY
+  wet *= work.outdoors;
+  lit += sunlight * shade * work.gloss *
+         pow(max(dot(reflect(-toward, facing), view), 0.0), 40.0);
+#endif
   vec3 reflected = reflect(-toward, facing);
   float shine = pow(max(dot(reflected, view), 0.0), 60.0);
   lit = lit * (1.0 - 0.38 * wet) + sunlight * shine * shade * 0.45 * wet;
@@ -295,8 +319,15 @@ void main() {
   fog = 1.0 - (1.0 - fog) * (1.0 - hazy);
   float sunward = pow(max(dot(-view, toward), 0.0), 8.0);
   vec3 misted = fogColor + sunlight * 0.45 * sunward;
-  vec3 shown = Wired(mix(lit, misted, fog), colDiffuse.rgb * color.rgb, corner,
-                     Behind(world.xz), fog);
+  vec3 own = colDiffuse.rgb * color.rgb;
+#ifdef MASONRY
+  own = work.color;
+#endif
+  vec3 shown = Wired(mix(lit, misted, fog), own, corner, Behind(world.xz), fog);
+#ifdef MASONRY
+  pixel = vec4(shown, 1.0);
+  return;
+#endif
   pixel = vec4(shown,
                colDiffuse.a * (wood || bark_or_leaves || lamp || bulb || star
                                   ? 1.0
