@@ -1065,6 +1065,38 @@ std::vector<Bulk> BulksOf(const std::vector<Placed>& placed) {
   return bulks;
 }
 
+std::vector<Bulk> WallBulks(const Terrain& terrain) {
+  constexpr float kLength = 1.5f;
+  std::vector<Bulk> bulks;
+  const Town& town = terrain.shape().town;
+  const int count = static_cast<int>(2.0f * kPi * terrain.town() / kLength);
+  const float turn = 2.0f * kPi / static_cast<float>(count);
+  const auto on_wall = [&](float angle) {
+    const float x = std::cos(angle);
+    const float z = std::sin(angle);
+    const float edge = terrain.TownEdge(x, z);
+    return Vector3{edge * x, terrain.Height(edge * x, edge * z), edge * z};
+  };
+  for (int k = 0; k < count; ++k) {
+    const float angle = turn * static_cast<float>(k);
+    const Vector3 at = on_wall(angle);
+    if (!terrain.InTheWall(at.x, at.z)) {
+      continue;
+    }
+    const Vector3 from = on_wall(angle - 0.5f * turn);
+    const Vector3 to = on_wall(angle + 0.5f * turn);
+    const float length = std::hypot(to.x - from.x, to.z - from.z);
+    bulks.push_back(
+        {.at = at,
+         .right = {(to.x - from.x) / length, 0.0f, (to.z - from.z) / length},
+         .half_x = 0.55f * length,
+         .half_z = 0.5f * (town.wall_in + town.wall_out),
+         .low = at.y - 1.0f,
+         .high = at.y + town.wall_height});
+  }
+  return bulks;
+}
+
 std::vector<Vector3> TreeLights(const std::vector<Placed>& placed) {
   std::vector<Vector3> lights;
   for (const Placed& building : placed) {

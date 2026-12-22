@@ -613,11 +613,16 @@ IslandShape ShapeFrom(const world::Land& land) {
   }
   float wall_in = 0.0f;
   float wall_out = 0.0f;
+  float wall_height = 0.0f;
   if (town.has_palisade()) {
     wall_in = kPalisadeIn;
     wall_out = kPalisadeOut;
+    const world::Size& stake = town.palisade().stake();
+    wall_height = stake.smallest() + 0.5f * stake.spread();
   } else if (town.has_stone_wall()) {
-    wall_in = wall_out = Filled(town.stone_wall()).thickness() / 2.0f;
+    const world::StoneWall wall = Filled(town.stone_wall());
+    wall_in = wall_out = wall.thickness() / 2.0f;
+    wall_height = wall.height();
   }
   std::vector<Channel> channels;
   for (const world::Channel& channel : land.channels()) {
@@ -684,7 +689,8 @@ IslandShape ShapeFrom(const world::Land& land) {
                .bank_rise = town.bank_rise(),
                .way_in = town.way_in(),
                .wall_in = wall_in,
-               .wall_out = wall_out},
+               .wall_out = wall_out,
+               .wall_height = wall_height},
       .trees = {.tall = trees.tall(),
                 .giants = trees.giants(),
                 .size = size(trees.size()),

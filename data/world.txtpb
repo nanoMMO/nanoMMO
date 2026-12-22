@@ -141,14 +141,14 @@ lands {
     bank_low: 0.5
     bank_rise: 1.1
     way_in: 6
-    # Low, old and mossy, to see the roofs over.
+    # Tall, old and mossy, with the roofs over it.
     stone_wall {
-      height: 1.9
-      thickness: 0.7
+      height: 5.7
+      thickness: 1.4
       merlon: 0
       piers: 1.1
-      block: 0.7
-      course: 0.36
+      block: 1.1
+      course: 0.54
       stone: 0x8A857BFF
       mortar: 0x5E5A54FF
       moss: 0x5F7442FF

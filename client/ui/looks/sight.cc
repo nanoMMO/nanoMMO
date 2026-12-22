@@ -17,7 +17,6 @@ namespace {
 // In meters.
 constexpr float kFarthest = 60.0f;
 constexpr float kStep = 0.8f;
-constexpr float kWall = 3.2f;
 constexpr float kTrunk = 5.0f;
 constexpr float kCrownUp = 4.4f;
 constexpr float kCrown = 1.3f;
@@ -57,7 +56,7 @@ bool Sight::BehindTheGround(Vector3 head) const {
     if (at.y < ground) {
       return true;
     }
-    if (at.y < ground + kWall && land_->InTheWall(at.x, at.z)) {
+    if (at.y < ground + land_->wall_height() && land_->InTheWall(at.x, at.z)) {
       return true;
     }
   }

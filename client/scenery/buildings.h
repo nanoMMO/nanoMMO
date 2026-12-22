@@ -65,6 +65,9 @@ Townscape RaiseTown(const Terrain& terrain, const std::vector<Placed>& placed,
 /// The boxes that a camera stays out of, two for a house and its roof.
 std::vector<Bulk> BulksOf(const std::vector<Placed>& placed);
 
+/// The same for the wall round the town, open at its ways in.
+std::vector<Bulk> WallBulks(const Terrain& terrain);
+
 /// The middle of each fir that wears a string of lights.
 std::vector<Vector3> TreeLights(const std::vector<Placed>& placed);
 

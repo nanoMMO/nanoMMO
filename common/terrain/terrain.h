@@ -110,6 +110,7 @@ struct Town {
   /// In meters, how far in and out of its line the wall blocks players.
   float wall_in = 0.0f;
   float wall_out = 0.0f;
+  float wall_height = 0.0f;
 };
 
 /// As world.proto's Trees.
@@ -347,6 +348,7 @@ class Terrain {
 
   /// False in its four ways in.
   bool InTheWall(float x, float z) const;
+  float wall_height() const { return shape_.town.wall_height; }
 
   bool InTown(float x, float z) const {
     return town() > 0.0f && std::hypot(x, z) < TownEdge(x, z);

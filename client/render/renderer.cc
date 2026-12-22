@@ -627,6 +627,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   fire_shine_ = 1.0f;
   stones_ = CampfireCubes(campfires_);
   bulks_ = BulksOf(placed);
+  std::ranges::copy(WallBulks(terrain), std::back_inserter(bulks_));
   std::vector<Sight> sights;
   town_lights_.clear();
   for (const StillLight& light : still) {

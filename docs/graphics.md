@@ -1009,7 +1009,8 @@ The windows glow in colors a little apart, since panes differ from each other, a
 
 ### The camera in town
 
-`BulksOf` gives the camera a box for the walls and the roof of each house and tower. `FollowCamera` comes in
+`BulksOf` gives the camera a box for the walls and the roof of each house and tower, and `WallBulks` gives it
+boxes along the wall round the town, open at the four ways in. `FollowCamera` comes in
 front of one that stands between it and the player at once, backs out again at leisure, and looks from
 higher up where the player stands with their back to a wall, 2.4 m away at its nearest (`kCornered`). A sign
 that hangs between the two isn't drawn (`Hides`).

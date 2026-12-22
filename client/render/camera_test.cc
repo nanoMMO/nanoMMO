@@ -97,9 +97,10 @@ TEST(ClearFor, MeetsAHouseTurnedAsItStands) {
 TEST(FollowCamera, SeesThePlayerFromEachPlaceInTheFilesTown) {
   const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
   const nanommo::Terrain terrain(1, nanommo::ShapeOf(world, 0));
-  const std::vector<nanommo::Bulk> bulks = nanommo::BulksOf(
+  std::vector<nanommo::Bulk> bulks = nanommo::BulksOf(
       nanommo::PlaceBuildings(terrain, nanommo::LandOf(world, 0).town()));
   ASSERT_GE(bulks.size(), 40u);
+  std::ranges::copy(nanommo::WallBulks(terrain), std::back_inserter(bulks));
   int hidden = 0;
   int places = 0;
   for (float x = -24.0f; x <= 24.0f; x += 4.0f) {
@@ -122,6 +123,41 @@ TEST(FollowCamera, SeesThePlayerFromEachPlaceInTheFilesTown) {
   }
   EXPECT_GT(places, 60);
   EXPECT_LE(hidden, places / 20);
+}
+
+TEST(FollowCamera, StaysInFrontOfTheTownsWall) {
+  const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  const nanommo::Terrain terrain(1, nanommo::ShapeOf(world, 0));
+  const std::vector<nanommo::Bulk> wall = nanommo::WallBulks(terrain);
+  ASSERT_GE(wall.size(), 80u);
+  EXPECT_FLOAT_EQ(terrain.wall_height(), 5.7f);
+  int places = 0;
+  for (float yaw = 0.3f; yaw < 6.2f; yaw += 0.2f) {
+    const float x = std::sin(yaw);
+    const float z = std::cos(yaw);
+    const float edge = terrain.TownEdge(x, z);
+    if (!terrain.InTheWall(edge * x, edge * z)) {
+      continue;
+    }
+    for (const float in : {2.0f, 4.0f}) {
+      const Vector3 player = {(edge - in) * x,
+                              terrain.Height((edge - in) * x, (edge - in) * z),
+                              (edge - in) * z};
+      nanommo::FollowCamera camera;
+      camera.Update(player, yaw, 0.0f, 0.0f, terrain, wall, 1.0f / 60.0f);
+      for (int step = 0; step < 240; ++step) {
+        camera.Update(player, 0.0f, 0.0f, 0.0f, terrain, wall, 1.0f / 60.0f);
+      }
+      const Vector3 target = camera.camera().target;
+      const float away = Behind(camera);
+      const Vector3 way =
+          Vector3Normalize(Vector3Subtract(camera.camera().position, target));
+      EXPECT_GE(nanommo::ClearFor(target, way, away, wall), away - 0.01f)
+          << yaw << ", " << in << " m in";
+      ++places;
+    }
+  }
+  EXPECT_GT(places, 40);
 }
 
 namespace nanommo {
