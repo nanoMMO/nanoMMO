@@ -164,9 +164,9 @@ class Mason {
       return;
     }
     const Color own = Shade(joint_, 0.95f + 0.1f * Roll(kSeed, i, 20));
-    AddPanel(PatchAt(middle).trim, Over(corners[0], -0.045f),
-             Over(corners[1], -0.045f), Over(corners[2], -0.045f),
-             Over(corners[3], -0.045f), {0.0f, 1.0f, 0.0f}, own);
+    AddPanel(PatchAt(middle).trim, Over(corners[0], -0.055f),
+             Over(corners[1], -0.055f), Over(corners[2], -0.055f),
+             Over(corners[3], -0.055f), {0.0f, 1.0f, 0.0f}, own);
   }
 
   void Rings(std::size_t index) {
@@ -214,7 +214,6 @@ class Mason {
                0.6f, shade);
       }
     }
-    constexpr float kBed = 1.6f;
     const int beds = std::max(1, static_cast<int>(square.radius / kBed));
     for (int ring = 0; ring < beds; ++ring) {
       const float inner =
@@ -306,7 +305,6 @@ class Mason {
         left = right;
       }
     }
-    constexpr float kBed = 1.6f;
     const int beds = std::max(1, static_cast<int>(length / kBed));
     const int lanes = std::max(1, static_cast<int>(2.0f * way.half / kBed));
     for (int row = 0; row < beds; ++row) {
@@ -328,6 +326,9 @@ class Mason {
       }
     }
   }
+
+  // In meters, short enough to follow a bank without rising over the cobbles.
+  static constexpr float kBed = 0.7f;
 
   const Terrain& terrain_;
   const Paved& paved_;

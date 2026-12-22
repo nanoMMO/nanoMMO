@@ -188,7 +188,8 @@ void BuildBench(Carpenter& carpenter, Color wood) {
     carpenter.Box(parts.trim, {-0.88f, y, -0.21f}, {0.88f, y + 0.13f, -0.17f},
                   Shade(wood, 1.05f));
   }
-  carpenter.SnowOn({-0.8f, 0.465f, -0.2f}, {-0.1f, 0.54f, 0.16f});
+  carpenter.SnowOn({-0.86f, 0.9f, -0.22f}, {0.55f, 0.95f, -0.16f});
+  carpenter.SnowOn({-0.85f, 0.465f, -0.2f}, {-0.52f, 0.52f, 0.15f});
 }
 
 void BuildNoticeBoard(Carpenter& carpenter, Color wood, Color tiles) {
