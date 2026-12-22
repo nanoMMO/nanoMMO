@@ -129,18 +129,15 @@ Mesh Uploaded(const Skinned& welded) {
 
 Skinned Weld(const Mesh& mesh) {
   const auto corners = static_cast<std::size_t>(mesh.vertexCount);
-  // The last is left out for a mesh without rounded normals.
-  const std::array<meshopt_Stream, 6> streams = {
+  const std::array<meshopt_Stream, 5> streams = {
       {{mesh.vertices, sizeof(Vector3), sizeof(Vector3)},
        {mesh.normals, sizeof(Vector3), sizeof(Vector3)},
        {mesh.colors, sizeof(Color), sizeof(Color)},
        {mesh.boneIndices, 4, 4},
-       {mesh.boneWeights, sizeof(Vector4), sizeof(Vector4)},
-       {mesh.texcoords2, sizeof(Vector2), sizeof(Vector2)}}};
+       {mesh.boneWeights, sizeof(Vector4), sizeof(Vector4)}}};
   std::vector<unsigned int> kept(corners);
   const std::size_t count = meshopt_generateVertexRemapMulti(
-      kept.data(), nullptr, corners, corners, streams.data(),
-      mesh.texcoords2 != nullptr ? streams.size() : streams.size() - 1);
+      kept.data(), nullptr, corners, corners, streams.data(), streams.size());
   Skinned welded;
   const auto keep = [&](auto& to, const void* from) {
     using T = std::decay_t<decltype(to[0])>;
@@ -152,6 +149,8 @@ Skinned Weld(const Mesh& mesh) {
   keep(welded.colors, mesh.colors);
   keep(welded.bones, mesh.boneIndices);
   keep(welded.weights, mesh.boneWeights);
+  // Corners that are one by the rest have one rounded normal too, and the
+  // weld stays as it is without them.
   if (mesh.texcoords2 != nullptr) {
     keep(welded.rounded, mesh.texcoords2);
   }
