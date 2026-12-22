@@ -53,6 +53,9 @@ class Sea {
             unsigned int heat = 0, std::span<const Ripple> ripples = {},
             unsigned int reflection = 0) const;
 
+  /// The share of its own that lava glows with.
+  void set_glow(float share) { glow_ = share; }
+
   /// Lava and ooze have a crust in place of a mirror.
   bool mirrors() const { return mirrors_; }
 
@@ -68,6 +71,8 @@ class Sea {
  private:
   Shader shader_;
   float haze_ = 0.0f;
+  float seam_glow_ = 0.0f;
+  float glow_ = 1.0f;
   bool mirrors_ = false;
   std::vector<BoundingBox> waters_;
   Model model_;

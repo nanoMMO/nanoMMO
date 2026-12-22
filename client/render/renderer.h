@@ -160,6 +160,14 @@ class Renderer {
   const std::vector<Cube>& ground() const { return ground_; }
   void set_ground(std::vector<Cube> ground) { ground_ = std::move(ground); }
 
+  /// The share of its own that the land's lava glows with, until the next
+  /// set_terrain.
+  void set_lava_glow(float share) {
+    if (sea_) {
+      sea_->set_glow(share);
+    }
+  }
+
   Shader world_shader() const { return cube_shader_; }
   void set_props(std::vector<Prop> props) { props_ = std::move(props); }
   /// On top of the land's own point lights.

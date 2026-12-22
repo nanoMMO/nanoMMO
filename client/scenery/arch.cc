@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <numbers>
 #include <vector>
 
 #include <raylib.h>
@@ -19,6 +20,7 @@ constexpr float kCourse = 0.62f;
 constexpr float kInside = 0.09f;
 
 constexpr int kVoussoirs = 6;
+static_assert(kArchRuneSteps == kVoussoirs + 2);
 
 struct Side {
   float middle;
@@ -161,6 +163,37 @@ std::vector<Vector2> ArchRim(const Arch& arch, int sides) {
   }
   rim.push_back({arch.half, kArchSteps});
   return rim;
+}
+
+std::vector<ArchRune> ArchRunes(const Arch& arch) {
+  // In meters, just off the face of the stones that stand out the most.
+  constexpr float kOff = 0.012f;
+  const float half_deep = arch.deep / 2.0f;
+  const int courses =
+      static_cast<int>(std::round((arch.straight - 0.5f) / kCourse));
+  const float tall = (arch.straight - 0.5f) / static_cast<float>(courses);
+  const Side side = SideOf(arch);
+  std::vector<ArchRune> runes;
+  for (const float mirror : {-1.0f, 1.0f}) {
+    runes.push_back({.at = {mirror * (arch.half + 0.5f * arch.thick),
+                            kArchSteps + arch.straight - 0.5f * tall,
+                            half_deep + 0.12f + kOff},
+                     .step = 0});
+    for (int k = 0; k < kVoussoirs; ++k) {
+      const float into = k + 1 == kVoussoirs ? 0.36f : 0.5f;
+      const float turn =
+          (static_cast<float>(k) + into) * side.last / kVoussoirs;
+      const Vector2 at = On(arch, turn, 0.48f * arch.thick);
+      runes.push_back(
+          {.at = {mirror * at.x, at.y, half_deep + kOff},
+           .lean = mirror * (std::numbers::pi_v<float> / 2.0f - turn),
+           .step = k + 1});
+    }
+  }
+  runes.push_back({.at = {0.0f, arch.top() + 0.5f * arch.thick + 0.08f,
+                          half_deep + 0.12f + kOff},
+                   .step = kArchRuneSteps - 1});
+  return runes;
 }
 
 std::vector<Face> BrazierStones(Color color, uint32_t seed) {

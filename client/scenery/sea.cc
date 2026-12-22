@@ -165,6 +165,7 @@ Vector3 WaterAt(const Terrain& terrain, const Liquid& liquid, float x, float z,
 Sea::Sea(const Terrain& terrain, const Look& look)
     : shader_(LoadGlslFiles("sea.vert", "sea.frag")),
       haze_(look.sea.haze),
+      seam_glow_(look.sea.seam_glow),
       mirrors_(look.sea.glint > 0.0f && look.sea.plate <= 0.0f),
       waters_(Waters(terrain)) {
   // On the ground's cells, which gives each pixel the right depth of water.
@@ -196,7 +197,6 @@ Sea::Sea(const Terrain& terrain, const Look& look)
   SetColor(shader_, "crust", liquid.crust);
   Set(shader_, "plate", &liquid.plate, SHADER_UNIFORM_FLOAT);
   SetColor(shader_, "seam", liquid.seam);
-  Set(shader_, "seamGlow", &liquid.seam_glow, SHADER_UNIFORM_FLOAT);
   Set(shader_, "seamWidth", &liquid.seam_width, SHADER_UNIFORM_FLOAT);
   Set(shader_, "drift", &liquid.drift, SHADER_UNIFORM_FLOAT);
   Set(shader_, "bubbles", &liquid.bubbles, SHADER_UNIFORM_FLOAT);
@@ -238,6 +238,8 @@ void Sea::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
   Set(shader_, "ambient", atmosphere.ambient.data(), SHADER_UNIFORM_VEC3);
   Set(shader_, "fogColor", atmosphere.sky.data(), SHADER_UNIFORM_VEC3);
   Set(shader_, "zenith", atmosphere.zenith.data(), SHADER_UNIFORM_VEC3);
+  const float glow = seam_glow_ * glow_;
+  Set(shader_, "seamGlow", &glow, SHADER_UNIFORM_FLOAT);
   Set(shader_, "fogNear", &atmosphere.fog_near, SHADER_UNIFORM_FLOAT);
   Set(shader_, "fogFar", &atmosphere.fog_far, SHADER_UNIFORM_FLOAT);
   Set(shader_, "eye", &camera.position, SHADER_UNIFORM_VEC3);
