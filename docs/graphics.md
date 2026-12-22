@@ -302,7 +302,8 @@ smoothing of positions still has it where it fell.
   world position, in cells of 1/6 m and 1/19 m, fall under a bar that rises with `dissolve`. A thin
   band along what is left glows in the `edge` colour of the biome's `flakes`
   ([Biomes](world.md#biomes)), at four times its brightness, which blooms. The shader blends the
-  dropped pixels away and leaves its depth, which is why crumbling figures are drawn after the others.
+  dropped pixels away and leaves its depth, which is why crumbling figures are drawn after the others,
+  and with them the monsters that a loose piece crumbles beside.
   In the sun's shadow map the figure sinks into the ground in step with it, while the dark patch at its
   feet fades out.
 - A player who drops out of the world the server sends, on logging out or going out of range, stays
@@ -348,7 +349,8 @@ servers. `Limbs` (`client/figures/limbs.h`) keeps track of them, under a name of
 - `Characters::Draw` shrinks the bones of a lost piece to a point in the skinning matrices, which
   leaves the piece out of the body in the main pass, in the sun's shadow map and in the water's
   reflection, and draws the loose mesh with the world shader where Jolt has it. A weapon in a hand
-  that came off is left out with it.
+  that came off is left out with it. The shadow of a piece that crumbles sinks into the
+  ground, as that of a body does (`Renderer::DrawFigure`).
 - The land is one height field of the terrain's 257 by 257 corners, cut along the same diagonal as
   `Terrain::Height`, which lays a piece on the ground that the figures stand on. The pieces collide
   with the ground and with one another, with a friction of 0.7 and a bounce of 0.25, while figures,

@@ -315,6 +315,14 @@ std::vector<std::pair<Vector3, std::array<float, 3>>> CrystalLights(
   return lights;
 }
 
+// Whether it has holes in it, or a piece that came off it does.
+bool Crumbles(const Figure& figure) {
+  return figure.dissolve > 0.0f ||
+         std::ranges::any_of(figure.loose, [](const Loose& loose) {
+           return loose.dissolve > 0.0f && loose.dissolve < 1.0f;
+         });
+}
+
 // What's drawn while it lives has no blending. The GPU can then skip what
 // something nearer hides.
 class Solid {
@@ -1966,11 +1974,11 @@ void Renderer::DrawProp(const Prop& prop) const {
 }
 
 void Renderer::DrawFigure(const Figure& figure) const {
-  if (figure.dissolve <= 0.0f) {
-    DrawPosed(figure);
+  if (figure.dissolve >= 1.0f) {
     return;
   }
-  if (figure.dissolve >= 1.0f) {
+  if (!Crumbles(figure)) {
+    DrawPosed(figure);
     return;
   }
   // The shadow map has no colors to blend a hole into, and the shadow sinks
@@ -1978,8 +1986,16 @@ void Renderer::DrawFigure(const Figure& figure) const {
   if (casting_) {
     constexpr float kTall = 1.8f;
     const float tall = figure.height > 0.0f ? figure.height : kTall;
+    Figure whole = figure;
+    whole.dissolve = 0.0f;
+    for (Loose& loose : whole.loose) {
+      if (loose.dissolve < 1.0f) {
+        loose.where.at.y -= tall * loose.dissolve;
+        loose.dissolve = 0.0f;
+      }
+    }
     Sink(*casting_, 1.2f * tall * figure.dissolve);
-    DrawPosed(figure);
+    DrawPosed(whole);
     Sink(*casting_, 0.0f);
     return;
   }
@@ -2000,7 +2016,7 @@ int Renderer::DrawFigures(
           continue;
         }
         ++drawn;
-        if (figure.dissolve > 0.0f) {
+        if (Crumbles(figure)) {
           crumbling.push_back(&figure);
         } else {
           DrawFigure(figure);

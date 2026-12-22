@@ -5,11 +5,14 @@
 #include "absl/status/statusor.h"
 #include "gtest/gtest.h"
 
+#include "client/figures/animator.h"
+#include "client/figures/limbs.h"
 #include "client/platform/window.h"
 #include "client/render/offscreen.h"
 #include "client/render/tally.h"
 #include "client/render/wires.h"
 #include "client/scenery/atmosphere.h"
+#include "common/content/content.h"
 #include "common/content/world.h"
 #include "common/terrain/terrain.h"
 
@@ -232,6 +235,98 @@ TEST_F(Wired, APartThatIsTurnedOffIsntDrawn) {
   EXPECT_GT(whole.triangles, 0);
   EXPECT_LT(without.draws, whole.draws);
   EXPECT_LT(without.triangles, whole.triangles);
+}
+
+class Hurt : public testing::Test {
+ protected:
+  static constexpr int kSide = 64;
+
+  Hurt()
+      : window_(nanommo::Window::Create("test", kSide, kSide,
+                                        nanommo::Window::Visibility::kHidden)),
+        target_(kSide, kSide),
+        content_(*nanommo::ReadContent(NANOMMO_CONTENT)),
+        renderer_(content_) {
+    const nanommo::Terrain terrain(1, nanommo::PlainShape(content_.world));
+    renderer_.set_terrain(terrain, 0);
+    renderer_.set_shadows(true);
+    const float ground = terrain.Height(0.0f, 0.0f);
+    skeleton_.id = 1;
+    skeleton_.monster = true;
+    skeleton_.kind = 1;
+    skeleton_.height = 1.8f;
+    skeleton_.max_health = 100;
+    skeleton_.health = 100;
+    skeleton_.position = {0.0f, ground, 0.0f};
+  }
+
+  void LoseAnArm() {
+    Wait(0.1f);
+    skeleton_.health = 60;
+    Wait(0.1f);
+  }
+
+  void Wait(float seconds) {
+    constexpr float kStep = 0.05f;
+    for (float t = 0.0f; t < seconds; t += kStep) {
+      renderer_.set_figures({skeleton_});
+      renderer_.Animate(kStep);
+    }
+  }
+
+  void LookAt(Vector3 at) {
+    renderer_.set_camera({.position = {at.x, at.y + 0.6f, at.z - 0.6f},
+                          .target = at,
+                          .up = {0.0f, 1.0f, 0.0f},
+                          .fovy = 50.0f,
+                          .projection = CAMERA_PERSPECTIVE});
+  }
+
+  // Pixels that a hole left empty, with the land behind them missing.
+  int Empty() {
+    target_.Render(renderer_);
+    int empty = 0;
+    for (int y = 0; y < kSide; ++y) {
+      for (int x = 0; x < kSide; ++x) {
+        empty += target_.ReadPixel(x, y).a == 0 ? 1 : 0;
+      }
+    }
+    return empty;
+  }
+
+  absl::StatusOr<std::unique_ptr<nanommo::Window>> window_;
+  nanommo::Offscreen target_;
+  nanommo::Content content_;
+  nanommo::Renderer renderer_;
+  nanommo::Figure skeleton_;
+};
+
+TEST_F(Hurt, APieceCrumblesOverTheLandWhileItsMonsterFightsOn) {
+  LoseAnArm();
+  Wait(nanommo::Limbs::kLies + 0.6f);
+  const nanommo::Figure& drawn = renderer_.figures()[0];
+  ASSERT_EQ(drawn.dissolve, 0.0f);
+  ASSERT_EQ(drawn.loose.size(), 1u);
+  ASSERT_GT(drawn.loose[0].dissolve, 0.5f);
+  ASSERT_LT(drawn.loose[0].dissolve, 0.9f);
+
+  LookAt(drawn.loose[0].where.at);
+
+  EXPECT_EQ(Empty(), 0);
+}
+
+TEST_F(Hurt, ADeadMonstersPiecesLeaveTheRestWhole) {
+  LoseAnArm();
+  skeleton_.dissolve = 0.5f;
+  Wait(0.1f);
+  const Vector3 beside{1.5f, skeleton_.position.y + 0.5f, 0.0f};
+  renderer_.set_cubes({{.position = beside, .color = Color{255, 0, 0, 255}}});
+  ASSERT_EQ(renderer_.figures()[0].loose.size(), 1u);
+  ASSERT_LT(renderer_.figures()[0].loose[0].dissolve, 1.0f);
+
+  LookAt(beside);
+
+  EXPECT_EQ(Empty(), 0);
 }
 
 }  // namespace
