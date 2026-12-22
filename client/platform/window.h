@@ -4,6 +4,8 @@
 #include <memory>
 #include <string>
 
+#include <raylib.h>
+#include <rlgl.h>
 #include "absl/status/statusor.h"
 
 namespace nanommo {
@@ -26,7 +28,11 @@ class Window {
   void Close();
 
  private:
-  Window() = default;
+  Window();
+
+  /// Has many buffers in turn. With one, each flush in a frame waits for the
+  /// GPU to be done with the last, which took half the time of a frame.
+  rlRenderBatch batch_;
 
   bool closing_ = false;
 };

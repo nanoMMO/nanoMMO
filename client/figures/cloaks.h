@@ -23,7 +23,9 @@ class Cloth {
 
   explicit Cloth(const items::Cloak& cloak);
 
-  void Update(const Torso& torso, Vector3 wind, float seconds, int steps = 3);
+  /// A cloth that isn't `fine` moves in one coarse step.
+  void Update(const Torso& torso, Vector3 wind, float seconds,
+              bool fine = true);
 
   void Drop();
 
@@ -65,11 +67,13 @@ class Cloaks {
     std::shared_ptr<Mesh> mesh;
     Vector3 position;
     float yaw;
+    float waited = 0.0f;
     float left = 0.0f;
   };
 
   std::map<uint32_t, items::Look> looks_;
   std::map<uint64_t, Worn> worn_;
+  int frame_ = 0;
   std::map<uint32_t, std::shared_ptr<Mesh>> pictures_;
   Material material_;
 };

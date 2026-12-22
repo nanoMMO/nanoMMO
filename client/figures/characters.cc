@@ -6,6 +6,7 @@
 #include <string>
 #include <string_view>
 #include <tuple>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -71,6 +72,8 @@ constexpr std::string_view kLeftHand = "LeftHand";
 
 // In meters from the wrist.
 constexpr Vector3 kFist = {-0.06f, -0.01f, 0.0f};
+
+constexpr std::size_t kOutfits = 256;
 
 constexpr float kFlash = 2.5f;
 constexpr float kGhostGlow = 1.5f;
@@ -255,6 +258,9 @@ void Characters::Dress(Character& character, const figures::Figures& figures,
 }
 
 Characters::~Characters() {
+  for (auto& [key, outfit] : outfits_) {
+    UnloadMesh(outfit.mesh);
+  }
   for (Character& character : characters_) {
     Unload(character);
   }
@@ -628,15 +634,61 @@ Torso Characters::TorsoOf(const Figure& figure) const {
           .limbs = std::move(limbs)};
 }
 
+const Mesh& Characters::Joined(
+    const std::vector<std::pair<const Mesh*, Color>>& parts) const {
+  std::vector<std::pair<unsigned int, unsigned int>> key;
+  for (const auto& [mesh, color] : parts) {
+    key.emplace_back(mesh->vaoId, ColorToInt(color));
+  }
+  const auto known = outfits_.find(key);
+  if (known != outfits_.end()) {
+    known->second.drawn = ++drawn_;
+    return known->second.mesh;
+  }
+  if (outfits_.size() >= kOutfits) {
+    const auto oldest = std::ranges::min_element(
+        outfits_, {}, [](const auto& entry) { return entry.second.drawn; });
+    UnloadMesh(oldest->second.mesh);
+    outfits_.erase(oldest);
+  }
+  Mesh joined{};
+  for (const auto& [mesh, color] : parts) {
+    joined.vertexCount += mesh->vertexCount;
+    joined.triangleCount += mesh->triangleCount;
+  }
+  const auto join = [&](auto Mesh::*data, int each) {
+    using Value = std::decay_t<decltype(*(joined.*data))>;
+    joined.*data = static_cast<Value*>(MemAlloc(
+        static_cast<unsigned int>(joined.vertexCount * each * sizeof(Value))));
+    Value* to = joined.*data;
+    for (const auto& [mesh, color] : parts) {
+      to = std::copy_n(mesh->*data, mesh->vertexCount * each, to);
+    }
+  };
+  join(&Mesh::vertices, 3);
+  join(&Mesh::normals, 3);
+  join(&Mesh::colors, 4);
+  join(&Mesh::boneIndices, 4);
+  join(&Mesh::boneWeights, 4);
+  auto* corner = reinterpret_cast<Color*>(joined.colors);
+  for (const auto& [mesh, color] : parts) {
+    for (int i = 0; i < mesh->vertexCount; ++i, ++corner) {
+      *corner = ColorTint(*corner, color);
+    }
+  }
+  UploadMesh(&joined, false);
+  return outfits_.emplace(key, Outfit{joined, ++drawn_}).first->second.mesh;
+}
+
 void Characters::Draw(const Figure& figure, Color color) const {
   const Character& character = For(figure);
   PoseAs(character, figure);
   const Matrix placed = Placed(character, figure);
   const float flash = figure.flash * kFlash;
   SetShaderValue(shader_, emission_, &flash, SHADER_UNIFORM_FLOAT);
-  auto draw = [&](Model model, Color tint) {
-    model.transform = MatrixMultiply(model.transform, placed);
-    DrawModel(model, {0.0f, 0.0f, 0.0f}, 1.0f, tint);
+  std::vector<std::pair<const Mesh*, Color>> parts;
+  auto draw = [&](const Model& model, Color tint) {
+    parts.emplace_back(&model.meshes[0], tint);
   };
   if (figure.body && (!character.dressed || character.tinted)) {
     draw(character.model, color);
@@ -667,6 +719,15 @@ void Characters::Draw(const Figure& figure, Color color) const {
         draw(worn->second.model, worn->second.dyed ? color : WHITE);
       }
     }
+  }
+
+  if (!parts.empty()) {
+    Mesh mesh = parts.size() == 1 ? *parts[0].first : Joined(parts);
+    Model model = character.model;
+    model.meshes = &mesh;
+    model.transform = MatrixMultiply(model.transform, placed);
+    DrawModel(model, {0.0f, 0.0f, 0.0f}, 1.0f,
+              parts.size() == 1 ? parts[0].second : WHITE);
   }
 
   auto hold = [&](const Weapon& item, int hand, const Matrix& grip) {

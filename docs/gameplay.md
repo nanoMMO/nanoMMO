@@ -445,8 +445,12 @@ fight. The Merchant and the website shop sell three.
 - What is drawn is a finer grid of 37 by 23 points through those, 8 mm thick, with folds that deepen
   toward the hem. The inside has the color of the lining, and a band of 3.5 cm along the sides and the
   hem has the color of the trim.
-- A cloak within 18 m of the camera takes three steps a frame and one farther away takes one. Past
-  60 m, or behind the camera, it keeps its shape until it's near or in view again.
+- The cloth is fitted to the build of the player, and stays behind the back, the arms and the legs in
+  each pose.
+- The 14 cloaks nearest to the camera move in each frame, in three steps when they are within 18 m.
+  The next 20 move in each second frame and the rest in each third, in one step, and go along with
+  their players in between. Past 60 m, or behind the camera, a cloak keeps its shape until it's near
+  or in view again.
 
 #### Mounts
 

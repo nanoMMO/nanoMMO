@@ -102,6 +102,13 @@ class Characters {
     items::Slot slot = items::SLOT_NONE;
   };
 
+  /// What a figure wears, all in one mesh with its colors in it, which takes
+  /// one draw call for the lot.
+  struct Outfit {
+    Mesh mesh;
+    int drawn = 0;
+  };
+
   struct Character {
     Model model;
     bool dressed = false;
@@ -137,6 +144,9 @@ class Characters {
                     const std::vector<figures::Part>& hair_body);
 
   static void Unload(Character& character);
+
+  const Mesh& Joined(
+      const std::vector<std::pair<const Mesh*, Color>>& parts) const;
 
   /// How much slower than its clip a gait plays.
   static float Pace(const Character& character, protocol::Motion motion);
@@ -185,6 +195,9 @@ class Characters {
   figures::Figures figures_;
   uint32_t builds_by_id_ = 0;
   std::vector<Character> characters_;
+  mutable std::map<std::vector<std::pair<unsigned int, unsigned int>>, Outfit>
+      outfits_;
+  mutable int drawn_ = 0;
   std::map<uint32_t, Weapon> weapons_;
   uint32_t armed_ = 0;
   std::optional<Swing> swing_;

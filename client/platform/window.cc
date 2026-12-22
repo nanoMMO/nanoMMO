@@ -11,6 +11,17 @@
 
 namespace nanommo {
 
+namespace {
+
+constexpr int kBuffers = 32;
+constexpr int kQuads = 2048;
+
+}  // namespace
+
+Window::Window() : batch_(rlLoadRenderBatch(kBuffers, kQuads)) {
+  rlSetRenderBatchActive(&batch_);
+}
+
 absl::StatusOr<std::unique_ptr<Window>> Window::Create(const std::string& title,
                                                        int width, int height,
                                                        Visibility visibility) {
@@ -43,7 +54,11 @@ absl::StatusOr<std::unique_ptr<Window>> Window::Create(const std::string& title,
   return absl::WrapUnique(new Window());
 }
 
-Window::~Window() { CloseWindow(); }
+Window::~Window() {
+  rlSetRenderBatchActive(nullptr);
+  rlUnloadRenderBatch(batch_);
+  CloseWindow();
+}
 
 bool Window::ShouldClose() const { return closing_ || WindowShouldClose(); }
 

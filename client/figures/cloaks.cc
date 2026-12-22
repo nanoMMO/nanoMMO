@@ -41,7 +41,13 @@ constexpr int kDown = Cloth::kDown;
 constexpr int kPoints = kAcross * kDown;
 constexpr int kCarried = Cloth::kMantle * kAcross;
 
+constexpr int kSteps = 3;
 constexpr int kPasses = 6;
+
+// How many of the nearest cloaks move in each frame, and in each second one.
+// The rest take turns over three, and go along with their figure in between.
+constexpr int kFine = 14;
+constexpr int kOften = 34;
 constexpr float kGravity = 9.8f;
 constexpr float kClose = 18.0f;
 constexpr float kSeen = 60.0f;
@@ -244,21 +250,35 @@ void Fill(const Mesh& mesh, const std::vector<Vector3>& points,
   const float hem = kTrim / cloak.length();
   const float mantle = static_cast<float>(Cloth::kMantle - 1) / (kDown - 1);
   const float folds = std::round(cloak.width() / kFoldWide);
+  std::array<float, kColumns> across;
+  std::array<float, kColumns> waves;
+  for (int column = 0; column < kColumns; ++column) {
+    across[column] = Line(column, kColumns, side, true);
+    // Folds of one width all the way across would look ruled.
+    const float off = across[column] - 0.5f;
+    waves[column] =
+        0.5f + 0.5f * std::cos(2.0f * PI *
+                               (folds * off + 0.22f * std::sin(9.0f * off)));
+  }
+  std::array<float, kRows> down;
+  for (int row = 0; row < kRows; ++row) {
+    down[row] = Line(row, kRows, hem, false);
+  }
   for (int row = 0; row < kRows; ++row) {
     std::array<Vector3, kAcross> line;
     for (int i = 0; i < kAcross; ++i) {
-      line[i] = Along(&points[i], kDown, kAcross, Line(row, kRows, hem, false));
+      line[i] = Along(&points[i], kDown, kAcross, down[row]);
     }
     for (int column = 0; column < kColumns; ++column) {
       at[row * kColumns + column] =
-          Along(line.data(), kAcross, 1, Line(column, kColumns, side, true));
+          Along(line.data(), kAcross, 1, across[column]);
     }
   }
   if (close) {
     const Back back(torso);
     std::array<float, kFace> pushed{};
     for (int i = kColumns; i < kFace; ++i) {
-      const bool carried = Line(i / kColumns, kRows, hem, false) <= mantle;
+      const bool carried = down[i / kColumns] <= mantle;
       pushed[i] = back.Push(at[i], carried ? 0.0f : kLoose);
     }
     // The cloth round an elbow goes along, or its corners would cut through it.
@@ -274,16 +294,9 @@ void Fill(const Mesh& mesh, const std::vector<Vector3>& points,
   const std::vector<Vector3> flat = NormalsOf(at);
   std::array<float, kFace> lit;
   for (int i = 0; i < kFace; ++i) {
-    const float across = Line(i % kColumns, kColumns, side, true) - 0.5f;
-    const float down = Line(i / kColumns, kRows, hem, false);
-    const float fall =
-        std::clamp((down - mantle) / (1.0f - mantle), 0.0f, 1.0f);
-    // Folds of one width all the way across would look ruled.
-    const float wave =
-        0.5f +
-        0.5f * std::cos(2.0f * PI *
-                        (folds * across + 0.22f * std::sin(9.0f * across)));
-    const float deep = std::sqrt(fall);
+    const float wave = waves[i % kColumns];
+    const float deep = std::sqrt(std::clamp(
+        (down[i / kColumns] - mantle) / (1.0f - mantle), 0.0f, 1.0f));
     at[i] = at[i] + flat[i] * (kFoldDeep * deep * wave);
     lit[i] = std::lerp(1.0f, 0.62f + 0.38f * wave, deep);
   }
@@ -390,7 +403,9 @@ void Cloth::Drop() {
   speeds_.assign(kPoints, Vector3Zero());
 }
 
-void Cloth::Update(const Torso& torso, Vector3 wind, float seconds, int steps) {
+void Cloth::Update(const Torso& torso, Vector3 wind, float seconds, bool fine) {
+  const int steps = fine ? kSteps : 1;
+  const int passes = fine ? kPasses : kPasses / 2;
   clock_ += seconds;
   const Vector3 left = Vector3Normalize(torso.left - torso.right);
   const Vector3 up = Vector3Normalize(torso.neck - torso.hips);
@@ -446,7 +461,7 @@ void Cloth::Update(const Torso& torso, Vector3 wind, float seconds, int steps) {
       speeds_[i].y -= kGravity * step;
       points_[i] += speeds_[i] * step;
     }
-    for (int pass = 0; pass < kPasses; ++pass) {
+    for (int pass = 0; pass < passes; ++pass) {
       for (const Link& link : links_) {
         const Vector3 gap = points_[link.b] - points_[link.a];
         const float length = std::max(Vector3Length(gap), 0.001f);
@@ -500,7 +515,13 @@ void Cloaks::Update(const std::vector<Figure>& figures,
                     const std::map<uint64_t, Limb>& mounts,
                     const Camera3D& camera, Vector3 wind, float seconds) {
   const Vector3 ahead = Vector3Normalize(camera.target - camera.position);
+  ++frame_;
   std::map<uint64_t, Worn> worn;
+  struct Seen {
+    float distance;
+    const Figure* figure;
+  };
+  std::vector<Seen> seen;
   for (const Figure& figure : figures) {
     const auto item = std::ranges::find_if(
         figure.wearing, [this](uint32_t id) { return looks_.contains(id); });
@@ -515,30 +536,39 @@ void Cloaks::Update(const std::vector<Figure>& figures,
                     Worn{*item, Cloth(looks_[*item].cloak()), ClothMesh()})
                 .first;
     }
-    Worn& cloak = was->second;
     const Vector3 away = figure.position - camera.position;
     const float distance = Vector3Length(away);
-    const bool seen =
-        distance < kClose / 2 ||
-        (distance < kSeen && Vector3DotProduct(away, ahead) > distance / 2);
-    if (seen || cloak.cloth.points().empty()) {
-      if (Vector3Distance(figure.position, cloak.position) > kJump) {
-        cloak.cloth.Drop();
-      }
-      cloak.position = figure.position;
-      cloak.yaw = figure.yaw;
-      Torso torso = characters.TorsoOf(figure);
-      if (const auto mount = mounts.find(Who(figure)); mount != mounts.end()) {
-        torso.mount = mount->second;
-      }
-      cloak.cloth.Update(torso, wind, seconds, distance < kClose ? 3 : 1);
-      const items::Look& look = looks_[*item];
-      Fill(*cloak.mesh, cloak.cloth.points(), torso, distance < kClose,
-           look.cloak(),
-           ColorsOf(look.cloak(),
-                    look.dyed() ? ColorOf(figure) : GetColor(look.tint())));
+    was->second.waited += seconds;
+    if (distance < kClose / 2 || was->second.cloth.points().empty() ||
+        (distance < kSeen && Vector3DotProduct(away, ahead) > distance / 2)) {
+      seen.push_back({distance, &figure});
     }
     worn.insert(worn_.extract(was));
+  }
+  std::ranges::sort(seen, {}, &Seen::distance);
+  for (int i = 0; i < static_cast<int>(seen.size()); ++i) {
+    const auto& [distance, figure] = seen[i];
+    Worn& cloak = worn.at(Who(*figure));
+    const int turns = i < kFine ? 1 : i < kOften ? 2 : 3;
+    if (!cloak.cloth.points().empty() &&
+        (frame_ + static_cast<int>(figure->id)) % turns != 0) {
+      continue;
+    }
+    if (Vector3Distance(figure->position, cloak.position) > kJump * turns) {
+      cloak.cloth.Drop();
+    }
+    cloak.position = figure->position;
+    cloak.yaw = figure->yaw;
+    Torso torso = characters.TorsoOf(*figure);
+    if (const auto mount = mounts.find(Who(*figure)); mount != mounts.end()) {
+      torso.mount = mount->second;
+    }
+    const bool fine = i < kFine && distance < kClose;
+    cloak.cloth.Update(torso, wind, std::exchange(cloak.waited, 0.0f), fine);
+    const items::Look& look = looks_[cloak.item];
+    Fill(*cloak.mesh, cloak.cloth.points(), torso, fine, look.cloak(),
+         ColorsOf(look.cloak(),
+                  look.dyed() ? ColorOf(*figure) : GetColor(look.tint())));
   }
   for (auto& [who, cloak] : worn_) {
     cloak.left += seconds;
