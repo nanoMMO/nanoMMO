@@ -30,7 +30,7 @@ Quaternius's skeleton in 0.116.8.
 | The interface, its icons and the maps | `client/ui/`, `client/ui/looks/` | Paths cut in code and drawn through ImGui ([The interface](#the-interface)) |
 | Pictures of items | `client/figures/item_previews.cc` | The item's own model ([Its picture](items.md#its-picture)) |
 | The logo | `scripts/logo.py`, into a picture the client ships | Cinzel Bold ([The logo](#the-logo)) |
-| Skill sounds and footsteps | `client/sound/synth.cc`, `foley.cc` | [Sound effects](#sound-effects) |
+| Skill sounds and footsteps | `client/sound/synth.cc`, `layers.cc`, `strikes.cc`, `foley.cc` | [Sound effects](#sound-effects) |
 
 The files that remain from outside the code are the interface's fonts (Grenze Gotisch, Commissioner,
 Alegreya Sans and Cinzel, all under the SIL Open Font License), Font Awesome's icons, which rlImGui
@@ -839,12 +839,16 @@ the client, and a download has it, while the web page and the APK leave it out f
 
 ## Sound effects
 
-Steps, skills and gates have sounds synthesised at startup in about a third of a second, which keeps
-sound files for them out of the repo.
+Steps, skills and gates have sounds synthesized at startup, which keeps sound files for them out of the
+repo. An M-series Mac makes them in about 0.16 seconds over eight threads. On one core of the same Mac, which
+is what a browser has for it, they take about 0.7 seconds.
 
 - `client/sound/synth.h` has the building blocks, which are samples at 44,100 a second from -1 to 1, seeded
   noise, a state variable filter (low, band or high pass, sweepable per sample), a sine with a
-  gliding pitch, and an attack-decay envelope.
+  gliding pitch, an attack-decay envelope, and a loudness meter after ITU-R BS.1770, the standard of
+  broadcasting.
+- `client/sound/layers.h` has what the sounds are layered from, such as hisses, clicks, struck notes, thumps
+  and the reverb.
 - `client/sound/foley.h` has the sounds. A step is the heel, then the rest of the foot 40 to 70 ms later,
   shaped by the ground. `GroundAt` returns the sea, or else the surface the ground colour comes from
   (`SurfaceAt` in `client/scenery/ground.h`), mapped per biome (`underfoot` in the
@@ -861,27 +865,27 @@ sound files for them out of the repo.
 | Crypt stone | knock with an echo |
 | Sea | splash and bubbles |
 
-- A skill's sound comes from its `fx` (see [Moves and fx](#moves-and-fx)), a sound per kind at the
+- A skill's sound comes from its `fx` (see [Moves and fx](#moves-and-fx)), a layer per kind at the
   fx's `from_ms`, which gives new skills sound without extra work. `TARGET` fx sound when a monster
-  is picked. The fx colour sets the pitch, from 110 Hz for red to 440 Hz for
-  blue, which rings frost higher than fire.
+  is picked. The fx color sets the pitch of what rings, two octaves from red up to blue, which makes frost
+  ring higher than fire. [How a fight sounds](#how-a-fight-sounds) has the way the layers fit together.
 
 | Fx | Sound |
 |---|---|
-| `TRAIL` | whoosh |
-| `SPARKS` | metallic ping, with a thud where they fly off a monster |
-| `GLOW` | chord |
-| `RING` | thump and rush |
+| `TRAIL` | a rush of air that rises and falls away as the next blow lands, with the shimmer of the blade |
+| `SLASH` | a blow per cut, with a click, a tear, a clang and a thump |
+| `SPARKS` | a spray of high, short notes, and the blow of a spell where they fly off a monster without a cut |
+| `EDGE` | a note that rises and swells until the blow |
+| `SHAKE` | the main blow, with air drawn in ahead of it, a gap, a boom and the longest reverb |
+| `FLASH` | a crack |
+| `RING` | a rush of air outward, with a thump where there's no blow at the time |
+| `GLOW` | a soft chord |
 | `MOTES` | notes from a scale whose notes don't clash |
-| `SHAKE` | boom |
-| `SHARDS`, `SPIKES` | crack and knock (ice rings like glass, earth knocks) |
-| `BOLT` | buzz and thunder |
-| `WAVE` | roar |
-| `EDGE` | a high, wavering note |
-| `SLASH` | hiss, snap and ring per cut |
-| `GLYPH` | a hiss of air along the letter and a run of quick cuts, each a snap and a ring a little higher than the one before |
+| `SHARDS`, `SPIKES` | cracks and knocks (ice rings like glass, earth rumbles) |
+| `BOLT` | five cracks within a tenth of a second, a buzz, and thunder at the target |
+| `WAVE` | a roar that flutters and crackles for fire, and a hum of air for other colors |
+| `GLYPH` | the hiss of the point along the letter, under a cut per blow |
 | `GHOSTS` | tearing air |
-| `FLASH` | crack and thump |
 | `SPLASH` | plop, hiss and drips, lower for a bigger splash |
 
 - A gate plays a sound rising two octaves as the cover comes down, or a teleport sound effect from
@@ -889,22 +893,57 @@ sound files for them out of the repo.
   entering the world strike the land's chord like glockenspiel bars, C major in the Meadows, A minor
   in the Ashlands, a diminished chord in the Crypt and D minor on Campus Martius's field, whose steps
   sound of grass and sand.
-- `client/sound/soundboard.h` makes eight takes per step and three per skill sound, played on raylib sound
+- `client/sound/soundboard.h` makes eight takes per step and plays the sounds on raylib sound
   aliases sharing the take's samples, which lets a sound restart before it ends. The same take
   doesn't play twice in a row, and pitch and volume vary slightly (`Variety` in
   `client/sound/soundscape.h`).
-- The aliases of a take are made with it, four for a step and two for a skill, and `Clip::Play`
-  (`client/sound/audio.cc`) uses them again in turn, which is the
-  [Object Pool](https://gameprogrammingpatterns.com/object-pool.html) pattern of Game Programming
-  Patterns. While all of them play, the one that started first starts over, where the chapter would
-  replace the quietest.
 - On load the client finds when each foot bone comes down near its lowest in each clip. The shared
   walk and run put the left foot down at the start of the cycle and the right halfway. `Footsteps`
   tracks each figure's clip time and plays a step at each foot's moment.
 - Sounds are full within 4 m (`kNear`) of you, fall linearly to silence at 40 m (`kFar`), and are
   panned relative to the camera.
 - `./build/bin/nanommo_sounds`, from `tools/sounds`, plays the sounds outside the game. Up and down
-  pick one, and Space plays and draws a new take.
+  pick one, and Space plays and draws a new take. With a folder, as in `nanommo_sounds /tmp/sounds`, it
+  writes them there as WAV files without opening a window or the speakers, along with three reels to listen
+  to. `sword.wav` has the skills one after the other, `weapons.wav` the swings of all six weapons, and
+  `fight.wav` a made-up fight of 15 seconds. The times are in `sword-order.txt` and `weapons-order.txt`.
+
+### How a fight sounds
+
+`client/sound/strikes.cc` puts a skill's layers together in the style of sword fights in Korean action
+MMOs, where a swing is a short, bright rush of air, a hit is several sounds at once, and a combo grows
+toward its last blow.
+
+- A hit starts all its layers on the same sample. A click of two milliseconds gives it an edge, noise that
+  sweeps down from 2,900 Hz tears, twelve partials that are out of tune with one another clang, and a sine
+  that falls from about 160 Hz to 50 Hz gives it weight. The sine is driven into a soft limiter, whose
+  overtones carry the weight on small speakers.
+- In a run of cuts the pitch climbs up to five semitones. The last cut is louder, rings for longer and sends
+  more to the reverb. The three swings of a basic attack are a run too, from Strike to Overhead Cut.
+- The blow at a skill's `SHAKE` is its main one, and the size of the shake sets how heavy it is. Up to 0.4
+  seconds of air drawn in lead to it, then all that sounded before it stops 30 ms ahead, and the blow comes
+  out of the silence.
+- The reverb is a feedback delay network of four lines, in stereo, which takes 0.35 to 0.9 seconds to go
+  quiet and gets darker on the way.
+- A skill is brought to -9.7 LUFS over its loudest 0.4 seconds, plus up to one for its shake, and a swing to
+  between -13.3 and -10.8 over its run, since we hear far more of them.
+- A basic swing sounds of the weapon in the hand (`ArmOf`), which the item's look tells.
+
+| Weapon | Swing | Hit |
+|---|---|---|
+| Sword | short and bright, with a shimmer | a tear and a clang |
+| Greatsword | longer and lower | a lower clang and more weight |
+| Spear | the shortest and highest | a thin clang and a knock of wood |
+| Axe | low | a dull clang, a tear and a knock |
+| Hammer, mace | the lowest, a rush without a shimmer | the heaviest thump and a low clank |
+| Staff | soft | a knock of wood and a glassy ring |
+
+- Your own hits add a short sound of what they land on (`SubstanceOf`), which is a rattle for bone, a crack
+  for shell, grit for a tower's stone and a soft thud for the rest.
+- `client/sound/skill_sounds.h` makes two takes of a skill, one of a skill designed from parts, and a duller
+  copy for when others use it. Those play at 0.6 of your volume, and lower as more of them start within
+  about a second (`Crowd`), which keeps a crowd of fighters about as loud as one of them.
+- A monster's swing starts late enough for its rush of air to end as its blow lands.
 
 ## Buildings
 
