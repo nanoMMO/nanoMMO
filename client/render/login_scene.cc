@@ -524,7 +524,7 @@ std::vector<PointLight> LoginScene::FireLights() const {
   const float flicker = 1.0f + 0.05f * std::sin(clock_ * 7.3f) +
                         0.04f * std::sin(clock_ * 12.7f + 1.0f);
   if (along_ > 1.3f) {
-    const float flare = flicker * (1.0f + 0.8f * flare_);
+    const float flare = flicker * (0.6f + 2.0f * flare_);
     // On who's picked and the newcomer, from over the camera's shoulder.
     lamps.push_back(
         {.at = {kStepIn * picked_x_ - 0.9f, kFloor + 2.2f,
@@ -536,9 +536,9 @@ std::vector<PointLight> LoginScene::FireLights() const {
         {.at = {kNewcomer.x - 1.2f, kFloor + 2.4f, kNewcomer.z + 3.0f},
          .color = {1.8f * new_light, 1.40f * new_light, 1.02f * new_light},
          .reach = 6.0f});
-    // The campfire's, further than the renderer's own goes.
+    // The campfire's own comes from the renderer, and this one as it flares.
     lamps.push_back({.at = {kFire.x + 0.2f, kFloor + 1.1f, kFire.z - 0.1f},
-                     .color = {0.68f * flare, 0.40f * flare, 0.20f * flare},
+                     .color = {0.34f * flare, 0.20f * flare, 0.10f * flare},
                      .reach = 10.0f});
     // From the lava behind, along everyone's edges.
     lamps.push_back({.at = {0.6f, kFloor + 3.2f, kLine - 4.2f},

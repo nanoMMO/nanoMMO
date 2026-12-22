@@ -1210,9 +1210,9 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   A light fades out over its reach and wraps a little round the side turned away, the campfires flicker
   out of step with each other, and a glowing sea lights what's low beside it in the colour of its
   shallows.
-- A light shows its own color on what has little of it. The shader mixes the color of a face 60% of the
-  way to its brightness before a lamp lights it, since a green meadow would reflect hardly any of a
-  fire's red.
+- A light shows its own color on land that has little of it. The shader mixes the color of the ground and of
+  what stands on it 60% of the way to its brightness before a lamp lights it, since a green meadow would
+  reflect hardly any of a fire's red, and a figure's 10% of the way, which keeps clothes in their colors.
 - `GroundMap` (`client/scenery/ground_map.h`) is a picture of 512 pixels square of the whole land, worked
   out once as the land loads, that holds how much of the sky the leaves, roofs and walls over a place
   cover, how soon it has puddles, its height, and how far it lies under the ground within about 14 m of
