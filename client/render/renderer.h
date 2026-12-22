@@ -184,6 +184,10 @@ class Renderer {
 
   void set_clear(float clear) { clear_ = clear; }
 
+  /// Who comes in or comes back to life forms out of flakes, as those who leave
+  /// go to them.
+  void set_arrivals(bool on) { arrivals_ = on; }
+
   void set_heat(unsigned int framebuffer) { heat_ = framebuffer; }
 
  private:
@@ -209,6 +213,8 @@ class Renderer {
   void DrawPets(const std::function<bool(Vector3)>& shown = nullptr) const;
   void Ride(Figure& rider);
   void Scatter(const Figure& figure);
+  /// Has those who weren't here a moment ago form.
+  void Arrive(std::vector<Figure>& figures);
   std::unique_ptr<Characters> LooksOf(const Content& content,
                                       const std::string& body,
                                       float height) const;
@@ -243,6 +249,10 @@ class Renderer {
   protocol::Sky shown_;
   std::vector<Figure> figures_;
   std::vector<Figure> leaving_;
+  bool arrivals_ = false;
+  /// By Who, in seconds since they started to form.
+  std::map<uint64_t, float> arriving_;
+  bool new_land_ = true;
   std::vector<std::pair<Telegraph, float>> impacts_;
   uint32_t target_ = 0;
   uint32_t target_player_ = 0;

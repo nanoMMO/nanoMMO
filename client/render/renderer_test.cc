@@ -74,6 +74,58 @@ TEST(Renderer, DrawsTheTerrainBelowTheSky) {
   EXPECT_LT(renderer.work().draws, 64);
 }
 
+TEST(Renderer, HasThoseWhoComeInFormOnceTheLoadingScreenLifts) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  nanommo::Renderer renderer;
+  renderer.set_terrain(nanommo::Terrain(1), 0);
+  renderer.set_arrivals(true);
+  nanommo::Figure you;
+  you.id = 1;
+  you.you = true;
+  nanommo::Figure neighbor;
+  neighbor.id = 2;
+  nanommo::Figure late;
+  late.id = 3;
+  nanommo::Figure far_off;
+  far_off.id = 4;
+  far_off.position = {80.0f, 0.0f, 0.0f};
+  Camera3D camera = nanommo::GameCamera();
+  camera.target = {0.0f, 0.0f, 0.0f};
+  renderer.set_camera(camera);
+
+  renderer.set_clear(0.0f);
+  for (int frame = 0; frame < 5; ++frame) {
+    renderer.set_figures({you, neighbor});
+    renderer.Animate(0.5f);
+  }
+  EXPECT_EQ(renderer.figures()[0].dissolve, 1.0f);
+  EXPECT_EQ(renderer.figures()[1].dissolve, 0.0f);
+
+  renderer.set_clear(1.0f);
+  float before = 1.0f;
+  for (int frame = 0; frame < 40; ++frame) {
+    renderer.set_figures({you, neighbor, late, far_off});
+    renderer.Animate(0.05f);
+    EXPECT_LE(renderer.figures()[0].dissolve, before);
+    before = renderer.figures()[0].dissolve;
+    if (frame == 0) {
+      EXPECT_EQ(renderer.figures()[2].dissolve, 1.0f);
+      EXPECT_EQ(renderer.figures()[3].dissolve, 0.0f);
+    }
+  }
+  EXPECT_EQ(renderer.figures()[0].dissolve, 0.0f);
+  EXPECT_EQ(renderer.figures()[2].dissolve, 0.0f);
+
+  you.dissolve = 1.0f;
+  renderer.set_figures({you});
+  you.dissolve = 0.0f;
+  renderer.set_figures({you});
+  EXPECT_EQ(renderer.figures()[0].dissolve, 1.0f);
+}
+
 TEST(Renderer, RendersAPreviewIntoATexture) {
   const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
       nanommo::Window::Create("test", 64, 64,

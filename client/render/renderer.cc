@@ -68,6 +68,15 @@ constexpr float kMistier = 0.7f;
 // In meters over the ground, above which it's a floor.
 constexpr float kOnTheGround = 0.01f;
 
+// In seconds, how long the flakes fly before the one who comes in shows, and
+// how long they take to form.
+constexpr float kGathering = 0.35f;
+constexpr float kForming = 1.1f;
+// In meters from you.
+constexpr float kNearBy = 40.0f;
+// How far the loading screen's fog has to have cleared.
+constexpr float kSeen = 0.3f;
+
 constexpr float kHalfBody = 0.5f;
 constexpr float kSaddle = 0.24f;
 
@@ -283,6 +292,18 @@ float SlopeUnder(const Figure& figure, const Terrain& terrain) {
       2.0f * kHalfBody);
 }
 
+float HeightOf(const Figure& figure) {
+  return figure.monster && figure.height > 0.0f ? figure.height : 1.8f;
+}
+
+// The color of the flakes it leaves in and comes in.
+Color ThemeOf(const Figure& figure) {
+  return figure.monster || figure.npc ? figure.color
+         : figure.features && figure.features->shirt
+             ? ShirtColor(*figure.features->shirt)
+             : PlayerColor(figure.id);
+}
+
 }  // namespace
 
 Renderer::Renderer(const Content& content)
@@ -441,6 +462,8 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   UnloadTerrain();
   figures_.clear();
   leaving_.clear();
+  arriving_.clear();
+  new_land_ = true;
   terrain_ = terrain;
   land_ = land;
   wake_ = Wake{};
@@ -506,6 +529,7 @@ void Renderer::set_figures(std::vector<Figure> figures) {
       Scatter(*found->second);
     }
   }
+  Arrive(figures);
   for (const Figure& figure : figures) {
     if (!figure.tower) {
       wake_.Stir(Who(figure), figure.position.x, figure.position.z,
@@ -614,13 +638,52 @@ float Renderer::jolt() const {
   return left > 0.0f ? jolt_ * left * left : 0.0f;
 }
 
+void Renderer::Arrive(std::vector<Figure>& figures) {
+  if (!arrivals_ || figures.empty()) {
+    return;
+  }
+  std::map<uint64_t, float> before;
+  for (const Figure& figure : figures_) {
+    before[Who(figure)] = figure.dissolve;
+  }
+  for (Figure& figure : figures) {
+    const uint64_t who = Who(figure);
+    const auto was = before.find(who);
+    const bool alive = figure.dissolve <= 0.0f && !figure.npc;
+    // Further off, one came into sight on their way.
+    const bool came =
+        was == before.end()
+            ? !figure.monster &&
+                  (figure.you ||
+                   (!new_land_ &&
+                    Vector3Distance(figure.position, camera_.target) < kNearBy))
+            : was->second >= 1.0f && !arriving_.contains(who);
+    if (alive && came) {
+      arriving_[who] = 0.0f;
+    }
+    const auto forming = arriving_.find(who);
+    if (forming == arriving_.end()) {
+      continue;
+    }
+    // Behind the loading screen nobody would see it.
+    if (forming->second == 0.0f && clear_ > kSeen) {
+      weather_->Gather(figure.position, 0.17f * HeightOf(figure),
+                       HeightOf(figure), ThemeOf(figure));
+      forming->second = 1e-3f;
+    }
+    figure.dissolve = std::max(
+        figure.dissolve,
+        1.0f - Clamp((forming->second - kGathering) / kForming, 0.0f, 1.0f));
+    if (forming->second >= kGathering + kForming) {
+      arriving_.erase(forming);
+    }
+  }
+  new_land_ = false;
+}
+
 void Renderer::Scatter(const Figure& figure) {
-  const float height =
-      figure.monster && figure.height > 0.0f ? figure.height : 1.8f;
-  const Color theme = figure.monster || figure.npc ? figure.color
-                      : figure.features && figure.features->shirt
-                          ? ShirtColor(*figure.features->shirt)
-                          : PlayerColor(figure.id);
+  const float height = HeightOf(figure);
+  const Color theme = ThemeOf(figure);
   if (figure.to != protocol::MOTION_DEAD) {
     weather_->Scatter(figure.position, 0.17f * height, height, theme);
     return;
@@ -665,6 +728,12 @@ void Renderer::Animate(float seconds) {
   for (Figure& figure : leaving_) {
     figure.dissolve += seconds / Animator::kCrumble;
   }
+  for (auto& [who, age] : arriving_) {
+    age += age > 0.0f ? seconds : 0.0f;
+  }
+  std::erase_if(arriving_, [](const auto& entry) {
+    return entry.second > 2.0f * (kGathering + kForming);
+  });
   std::erase_if(leaving_,
                 [](const Figure& figure) { return figure.dissolve >= 1.0f; });
   clock_ += seconds;

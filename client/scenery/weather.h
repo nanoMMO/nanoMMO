@@ -77,6 +77,9 @@ class Weather {
 
   void Scatter(Vector3 at, float radius, float height,
                std::optional<Color> theme = std::nullopt);
+  /// The same flakes the other way, from the air round it into the body.
+  void Gather(Vector3 at, float radius, float height,
+              std::optional<Color> theme = std::nullopt);
 
   /// Draw it after what's solid and the sea, inside BeginMode3D.
   void Draw(const Camera3D& camera, const Atmosphere& atmosphere) const;
@@ -105,6 +108,7 @@ class Weather {
     float start = 0.0f;
     uint32_t seed = 0;
     std::optional<Color> theme;
+    bool gathers = false;
   };
 
   void DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,

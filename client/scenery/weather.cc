@@ -87,6 +87,9 @@ constexpr Swarm kSparksOffLava = {
 
 constexpr float kRelease = 1.0f;
 constexpr float kFlakeLife = 2.4f;
+// In seconds, how long one that gathers flies, and in meters, from how far.
+constexpr float kFlight = 0.9f;
+constexpr float kFlownIn = 1.6f;
 
 uint32_t Hash(uint32_t x) {
   x ^= x >> 16;
@@ -360,6 +363,12 @@ void Weather::Scatter(Vector3 at, float radius, float height,
                      .start = clock_,
                      .seed = Hash(seed_, ++scattered_),
                      .theme = theme});
+}
+
+void Weather::Gather(Vector3 at, float radius, float height,
+                     std::optional<Color> theme) {
+  Scatter(at, radius, height, theme);
+  bursts_.back().gathers = true;
 }
 
 void Weather::Update(float seconds, const protocol::Sky& sky, bool on,
@@ -937,19 +946,29 @@ void Weather::DrawFlakes(const Camera3D& camera,
     const float age = clock_ - burst.start;
     for (uint32_t i = 0; i < flakes_.count(); ++i) {
       const uint32_t h = Hash(burst.seed, i);
-      const float t = age - kRelease * Unit(Hash(h, 1));
-      const float life = kFlakeLife * (0.6f + 0.4f * Unit(Hash(h, 2)));
+      // One that gathers goes the way back, from the air to the body.
+      const float t = burst.gathers
+                          ? kFlight + 0.9f * kRelease * Unit(Hash(h, 1)) - age
+                          : age - kRelease * Unit(Hash(h, 1));
+      const float life = burst.gathers
+                             ? kFlight
+                             : kFlakeLife * (0.6f + 0.4f * Unit(Hash(h, 2)));
       if (t < 0.0f || t > life) {
         continue;
       }
-      const float turn = 2.0f * PI * Unit(Hash(h, 3));
+      float turn = 2.0f * PI * Unit(Hash(h, 3));
       const float out = burst.radius * std::sqrt(Unit(Hash(h, 4)));
       const Vector3 from = {burst.at.x + out * std::cos(turn),
                             burst.at.y + burst.height * Unit(Hash(h, 5)),
                             burst.at.z + out * std::sin(turn)};
       const Vector2 gust = Gust(wind, clock_, from);
-      const float puff = 0.6f * (1.0f - std::exp(-3.0f * t));
-      const float drift = t * (0.4f + 0.6f * Unit(Hash(h, 6)));
+      const float puff = burst.gathers ? kFlownIn * std::pow(t / kFlight, 1.5f)
+                                       : 0.6f * (1.0f - std::exp(-3.0f * t));
+      const float drift =
+          burst.gathers ? 0.0f : t * (0.4f + 0.6f * Unit(Hash(h, 6)));
+      if (burst.gathers) {
+        turn += 2.6f * t;
+      }
       const float phase = 40.0f * Unit(Hash(h, 7));
       const Vector3 at = {from.x + puff * std::cos(turn) + gust.x * drift +
                               0.12f * std::sin(clock_ * 2.1f + phase),

@@ -244,6 +244,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
       })) {
     target_player_ = 0;
   }
+  renderer_.set_arrivals(true);
   renderer_.set_figures(std::move(figures));
   // The standards of Campus Martius change color as they're taken.
   if (lobby_) {

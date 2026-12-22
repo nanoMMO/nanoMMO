@@ -291,6 +291,12 @@ smoothing of positions still has it where it fell.
   as when they respawn in town out of range, and one caught partway goes on crumbling without a
   second burst. Monsters and NPCs that drop out vanish at once, and a new land clears the players
   still crumbling.
+- A player who logs in, comes through a gate or comes back to life forms the other way round, and so
+  does a monster that comes back at its home (`Renderer::Arrive`). For 0.35 s flakes fly in from
+  1.6 m around in a turning path (`Weather::Gather`), the body then forms over 1.1 s with its edges
+  glowing, and the last flakes glow as they reach it. Your own waits for the loading screen to lift.
+  Others form when they are first seen within 40 m of you, since one further off walked into sight.
+  The client turns this on with `set_arrivals`, which leaves films and previews as they were.
 - As a body starts to crumble, or a living player to leave, `Weather::Scatter` (`client/scenery/weather.h`)
   throws off a burst of the biome's `count` flakes in its shape, up the height of a body as it
   starts to fall or of a player who leaves, in the colours of who they come from, a player's shirt
