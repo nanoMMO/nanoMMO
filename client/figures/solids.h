@@ -34,4 +34,4 @@ float Distance(const Solid& solid, Vector3 p);
 
 }  // namespace nanommo
 
-#endif
+#endif  // NANOMMO_CLIENT_FIGURES_SOLIDS_H_

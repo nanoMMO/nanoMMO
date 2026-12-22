@@ -26,4 +26,4 @@ std::vector<SkinCorner> Skin(const std::vector<Solid>& solids, float blend);
 
 }  // namespace nanommo
 
-#endif
+#endif  // NANOMMO_CLIENT_FIGURES_SKIN_H_

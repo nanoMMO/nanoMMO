@@ -71,4 +71,4 @@ class Cloaks {
 
 }  // namespace nanommo
 
-#endif
+#endif  // NANOMMO_CLIENT_FIGURES_CLOAKS_H_
