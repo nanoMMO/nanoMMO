@@ -2024,7 +2024,7 @@ skills {
     }
     art {
       kind: MOON from_ms: 260 for_ms: 800 stay_ms: 1300
-      color: 0xCBD3F2FF shades: [0x1B2144FF]
+      color: 0xEFE8D8FF shades: [0x1B2144FF]
       size: 1.2 up: 3.2 ahead: 2.8 angle: -28
     }
     art {

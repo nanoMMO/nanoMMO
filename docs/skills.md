@@ -58,8 +58,8 @@ world starts as fishing goes on, and the hotbar leaves them out. A kind of NPC t
 ## An example
 
 Thrust is a starting skill that steps into a stab 2.4 m long, landing 520 ms into a 1.4 s cast for
-35 damage and a 0.4 m push. Its move has three keys and its look five effects, a trail and an edge
-along the blade, and sparks, a glow and a slash where it lands.
+35 damage and a 0.4 m push. Its move has three keys, and its five fx are what it sounds like. Its art is
+a needle of light through three rings of air, with splinters and a short light where it lands.
 
 ```protobuf
 --8<-- "data/skills.txtpb:thrust"

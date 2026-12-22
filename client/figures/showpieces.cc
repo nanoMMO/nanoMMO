@@ -750,8 +750,11 @@ void DrawMoon(const Moment& m, Canvas& canvas) {
           Random(7, 0, static_cast<uint32_t>(&face - Ball().data()), 0);
       const float day =
           std::clamp(2.6f * Vector3DotProduct(normal, sun) + 0.35f, 0.0f, 1.0f);
-      const Color color = ColorLerp(
-          dark, Lit(pale, seas < 0.34f ? 0.7f : 0.88f + 0.12f * seas), day);
+      // Its seas are a deep blue, and the rest about as pale as bone.
+      const Color ground =
+          seas < 0.36f ? ColorLerp(pale, Color{104, 116, 186, 255}, 0.6f)
+                       : Lit(pale, 0.86f + 0.16f * seas);
+      const Color color = ColorLerp(dark, ground, day);
       const auto place = [&](Vector3 corner) {
         const Vector3 tipped = Vector3RotateByAxisAngle(corner, eyeward, tips);
         return Vector3Add(Vector3Add(middle, off),
