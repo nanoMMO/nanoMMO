@@ -1,5 +1,6 @@
 #include "client/figures/cloaks.h"
 
+#include <cmath>
 #include <utility>
 #include <vector>
 
@@ -11,8 +12,13 @@ namespace {
 constexpr float kFrame = 1.0f / 60.0f;
 
 nanommo::Torso Standing(std::vector<nanommo::Limb> limbs) {
-  return {{0.16f, 1.42f, 0}, {-0.16f, 1.42f, 0}, {0, 1.48f, 0}, {0, 1, 0}, 0,
-          std::move(limbs)};
+  return {{0.16f, 1.42f, 0},
+          {-0.16f, 1.42f, 0},
+          {0, 1.48f, 0},
+          {0, 1, 0},
+          0,
+          std::move(limbs),
+          {}};
 }
 
 std::vector<Vector3> Hung(const nanommo::Torso& torso, Vector3 wind) {
@@ -53,9 +59,33 @@ TEST(Cloth, StaysOutsideTheBodyInTheWind) {
   }
 }
 
+TEST(Cloth, StaysBehindAnArmThatSwings) {
+  nanommo::items::Cloak cloak;
+  cloak.set_length(1.0f);
+  cloak.set_width(0.7f);
+  nanommo::Cloth cloth(cloak);
+  for (int frame = 0; frame < 180; ++frame) {
+    const float swing = std::sin(0.3f * static_cast<float>(frame));
+    const nanommo::Limb arm{
+        {0.2f, 1.36f, 0}, {0.24f, 1.15f, -0.3f * swing}, 0.08f};
+    cloth.Update(Standing({arm}), {}, kFrame);
+    for (int i = nanommo::Cloth::kMantle * nanommo::Cloth::kAcross;
+         i < static_cast<int>(cloth.points().size()); ++i) {
+      const Vector3 point = cloth.points()[i];
+      const float share = Clamp((1.36f - point.y) / 0.21f, 0.0f, 1.0f);
+      const Vector3 at = Vector3Lerp(arm.from, arm.to, share);
+      if (std::hypot(point.x - at.x, point.y - at.y) < 0.05f) {
+        EXPECT_LT(point.z, at.z) << i << " in frame " << frame;
+      }
+    }
+  }
+}
+
 TEST(Cloth, LiesOverTheBackOfAMount) {
   const nanommo::Limb back{{0, 0.65f, -0.8f}, {0, 0.65f, 0.4f}, 0.3f};
-  const std::vector<Vector3> points = Hung(Standing({back}), {});
+  nanommo::Torso rider = Standing({});
+  rider.mount = back;
+  const std::vector<Vector3> points = Hung(rider, {});
   const int middle = nanommo::Cloth::kAcross / 2;
   for (size_t i = nanommo::Cloth::kMantle * nanommo::Cloth::kAcross;
        i < points.size(); ++i) {

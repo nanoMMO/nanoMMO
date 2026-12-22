@@ -43,6 +43,7 @@ class Cloth {
   std::vector<Link> links_;
   float drag_;
   float clock_ = 0.0f;
+  Vector3 rear_{};
 };
 
 class Cloaks {

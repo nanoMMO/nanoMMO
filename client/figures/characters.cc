@@ -571,6 +571,9 @@ std::optional<std::pair<Vector3, Vector3>> Characters::Blade(
                    Vector3Transform(held->second.tip, world)};
 }
 
+// In meters round a fist, as far as the grip of a sword sticks out.
+constexpr float kGrip = 0.13f;
+
 Torso Characters::TorsoOf(const Figure& figure) const {
   const Character& character = For(figure);
   PoseAs(character, figure);
@@ -584,15 +587,24 @@ Torso Characters::TorsoOf(const Figure& figure) const {
     }
     return character.model.currentPose[i].translation * placed;
   };
-  std::vector<Limb> limbs = {{at("Hips"), at("Neck"), 0.155f}};
+  std::vector<Limb> limbs = {
+      {at("Hips"), Vector3Lerp(at("Hips"), at("Neck"), 0.6f), 0.155f}};
   for (const std::string side : {"Left", "Right"}) {
     limbs.push_back({at(side + "UpLeg"), at(side + "Leg"), 0.1f});
     limbs.push_back({at(side + "Leg"), at(side + "Foot"), 0.08f});
-    limbs.push_back({at(side + "Arm"), at(side + "ForeArm"), 0.12f});
-    limbs.push_back({at(side + "ForeArm"), at(side + "Hand"), 0.1f});
+    const Vector3 elbow = at(side + "ForeArm");
+    const Vector3 wrist = at(side + "Hand");
+    const Vector3 fist = wrist + Vector3Normalize(wrist - elbow) * 0.09f;
+    // From a little below the joint, which leaves the shoulder to the cloak.
+    limbs.push_back(
+        {Vector3Lerp(at(side + "Arm"), elbow, 0.2f), elbow, 0.085f});
+    limbs.push_back({elbow, fist, 0.07f});
+    if (figure.weapon != 0) {
+      limbs.push_back({fist, fist, kGrip});
+    }
   }
-  return {at("LeftArm"), at("RightArm"),    at("Neck"),
-          at("Hips"),    figure.position.y, limbs};
+  return {at("LeftArm"),     at("RightArm"), at("Neck"), at("Hips"),
+          figure.position.y, limbs,          {}};
 }
 
 void Characters::Draw(const Figure& figure, Color color) const {

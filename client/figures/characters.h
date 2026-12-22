@@ -38,6 +38,7 @@ struct Torso {
   Vector3 hips;
   float floor = 0.0f;
   std::vector<Limb> limbs;
+  std::optional<Limb> mount;
 };
 
 class Characters {
