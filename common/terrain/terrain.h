@@ -84,6 +84,9 @@ struct Lake {
   float dry = 0.0f;
 };
 
+/// Its x and z, at the angle the world's seed picks.
+std::pair<float, float> LakeMiddle(uint32_t seed, const Lake& lake);
+
 /// As world.proto's OldWood.
 struct OldWood {
   float across = 0.0f;

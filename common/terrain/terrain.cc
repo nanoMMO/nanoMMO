@@ -316,9 +316,7 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
     const float dry = 1.0f - Smooth((from_middle - 55.0f) / 10.0f);
     land += std::max(lake.dry - land, 0.0f) * dry;
     // The lake's shore, pushed in and out by noise.
-    const float angle = LakeAngle(seed);
-    const float lake_x = lake.out * std::cos(angle);
-    const float lake_z = lake.out * std::sin(angle);
+    const auto [lake_x, lake_z] = LakeMiddle(seed, lake);
     const float from_lake = std::hypot(x - lake_x, z - lake_z) +
                             6.0f * Fractal(seed + 601, x / 25.0f, z / 25.0f, 2);
     const float shore = lake.across / 2.0f;
@@ -361,6 +359,11 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
 }
 
 }  // namespace
+
+std::pair<float, float> LakeMiddle(uint32_t seed, const Lake& lake) {
+  const float angle = LakeAngle(seed);
+  return {lake.out * std::cos(angle), lake.out * std::sin(angle)};
+}
 
 Terrain::Terrain()
     : cells_(kBoardCells), corners_((kBoardCells + 1) * (kBoardCells + 1)) {}

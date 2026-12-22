@@ -23,6 +23,8 @@ class Wake {
   static constexpr int kMost = 96;
   /// In seconds, for a ring at its strongest. A weaker one lasts its share.
   static constexpr float kLife = 7.0f;
+  /// In meters a second, how fast a ring widens.
+  static constexpr float kSpeed = 0.7f;
 
   /// deep is in meters, and now is on the sea's clock.
   void Stir(uint64_t who, float x, float z, float deep, float now);

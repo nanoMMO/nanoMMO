@@ -48,6 +48,22 @@ message Lake {
   float bed = 4;
   // The height that low ground within about 60 m of the middle is lifted to.
   float dry = 5;
+  Lilies lilies = 6;
+}
+
+// Pads that float in patches where a lake is 0.3 to 1.5 m deep. The client
+// draws them, and players push them aside.
+message Lilies {
+  uint32 count = 1;
+  // 0xRRGGBBAA, where each pad takes one.
+  repeated uint32 colors = 2;
+  // Those of the flowers.
+  repeated uint32 petals = 3;
+  // The share of the pads with a flower, from 0 to 1.
+  float blooming = 4;
+  // In meters across.
+  float smallest = 5;
+  float largest = 6;
 }
 
 // Across the middle from the lake. Outside it, trees grow to a common size.

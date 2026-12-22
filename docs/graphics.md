@@ -814,6 +814,10 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   with each ring barely showing between. Whoever walks outruns the rings, and trails the two arms of a
   wake for about 12 m. On lava or ooze it draws them as molten cracks through the crust, though the
   Ashlands and the Crypt keep all out of theirs, with a `wading` depth of 0.
+- A lake with `lilies` in the world file has lily pads (`client/scenery/lilies.h`), placed from the seed
+  in patches where the water is 0.3 to 1.5 m deep, some of them in bloom. `WaterAt` works out the height
+  and the slope of the water under each as the shader does, which keeps them on the waves. A wader
+  pushes them aside and they drift back, while a passing ring rocks them. The Meadows' lake has them.
 - The stream of a fall ([Falls](island.md#falls)) is a sheet (`Falls`, `client/scenery/falls.h`),
   laid 8 cm over the ground across the hill's top from up to 12 m behind the lip, and falling from
   the lip in the curve of a stream that leaves it at 1.8 m a second, 0.35 m clear of the cliff's

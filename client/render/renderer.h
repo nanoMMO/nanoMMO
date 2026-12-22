@@ -30,6 +30,7 @@
 #include "client/scenery/daylight.h"
 #include "client/scenery/falls.h"
 #include "client/scenery/fish.h"
+#include "client/scenery/lilies.h"
 #include "client/scenery/sea.h"
 #include "client/scenery/sky.h"
 #include "client/scenery/trees.h"
@@ -233,6 +234,7 @@ class Renderer {
   uint32_t splashes_ = 0;
   std::optional<std::array<float, 3>> fall_light_;
   std::unique_ptr<Fish> fish_;
+  std::unique_ptr<Lilies> lilies_;
   std::unique_ptr<Movers> movers_;
   std::optional<Terrain> terrain_;
   std::unique_ptr<Characters> characters_;

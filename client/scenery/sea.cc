@@ -1,6 +1,7 @@
 #include "client/scenery/sea.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <optional>
@@ -50,6 +51,32 @@ uint32_t Hash(uint32_t a, uint32_t b) {
 
 float Unit(uint32_t h) {
   return static_cast<float>(h >> 8) * (1.0f / 16777216.0f);
+}
+
+// At a corner of the ground's cells, where the sea has its corners too.
+float SwellAt(const Terrain& terrain, const Liquid& liquid, int i, int j,
+              float seconds) {
+  struct Way {
+    Vector2 way;
+    float length;
+  };
+  constexpr std::array<Way, 3> kWaves = {
+      {{{1.0f, 0.35f}, 1.0f}, {{-0.45f, 1.0f}, 0.71f}, {{0.6f, -0.8f}, 0.53f}}};
+  const Vector2 at{i * Terrain::kCell - terrain.half_size(),
+                   j * Terrain::kCell - terrain.half_size()};
+  float wave = 0.0f;
+  for (const Way& one : kWaves) {
+    const float k = 2.0f * PI / (liquid.wavelength * one.length);
+    wave += std::sin(Vector2DotProduct(Vector2Normalize(one.way), at) * k +
+                     seconds * liquid.pace * std::sqrt(9.8f * k)) /
+            3.0f;
+  }
+  const float under =
+      Terrain::kSeaLevel - terrain.Corner(std::clamp(i, 0, terrain.cells()),
+                                          std::clamp(j, 0, terrain.cells()));
+  const float deep = std::clamp(under / 2.5f, 0.0f, 1.0f);
+  return liquid.height *
+         std::lerp(0.25f, 1.0f, deep * deep * (3.0f - 2.0f * deep)) * wave;
 }
 
 }  // namespace
@@ -113,6 +140,26 @@ std::vector<BoundingBox> Waters(const Terrain& terrain) {
   add(-out, -half, -half, half);
   add(half, -half, out, half);
   return waters;
+}
+
+Vector3 WaterAt(const Terrain& terrain, const Liquid& liquid, float x, float z,
+                float seconds) {
+  const float across = (x + terrain.half_size()) / Terrain::kCell;
+  const float along = (z + terrain.half_size()) / Terrain::kCell;
+  const int i = static_cast<int>(std::floor(across));
+  const int j = static_cast<int>(std::floor(along));
+  const float u = across - static_cast<float>(i);
+  const float v = along - static_cast<float>(j);
+  const float near = SwellAt(terrain, liquid, i, j, seconds);
+  const float far = SwellAt(terrain, liquid, i + 1, j + 1, seconds);
+  // Over the one of the cell's two triangles that it's in.
+  const bool right = u > v;
+  const float side = right ? SwellAt(terrain, liquid, i + 1, j, seconds)
+                           : SwellAt(terrain, liquid, i, j + 1, seconds);
+  const float by_x = right ? side - near : far - side;
+  const float by_z = right ? far - side : side - near;
+  return {by_x / Terrain::kCell, near + by_x * u + by_z * v,
+          by_z / Terrain::kCell};
 }
 
 Sea::Sea(const Terrain& terrain, const Look& look)

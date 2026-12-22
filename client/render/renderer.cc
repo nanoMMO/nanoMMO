@@ -460,6 +460,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land) {
     fall_light_ = {seam.x * 2.4f, seam.y * 2.4f, seam.z * 2.4f};
   }
   fish_ = std::make_unique<Fish>(terrain, BiomeOf(land).shoals(), cube_shader_);
+  lilies_ = std::make_unique<Lilies>(terrain, own.lake(), look, cube_shader_);
   sky_dome_->Gather(terrain.seed());
   campfires_ = CampfireSpots(terrain, own.town());
   stones_ = CampfireCubes(campfires_);
@@ -656,6 +657,10 @@ void Renderer::Animate(float seconds) {
   if (fish_ && terrain_) {
     fish_->Update(seconds, *terrain_, camera_.position, figures_);
   }
+  if (lilies_ && terrain_) {
+    lilies_->Update(seconds, clock_, *terrain_, camera_.position, figures_,
+                    wake_.ripples());
+  }
   if (sky_) {
     blend_.Update(seconds, *sky_);
   }
@@ -712,6 +717,7 @@ void Renderer::UnloadTerrain() {
   sea_.reset();
   falls_.reset();
   fish_.reset();
+  lilies_.reset();
   movers_.reset();
 }
 
@@ -764,6 +770,10 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
   }
   if (fish_ && fish_->triangles() > 0) {
     fish_->Draw();
+    ++work_.shadow_draws;
+  }
+  if (lilies_ && lilies_->triangles() > 0) {
+    lilies_->Draw();
     ++work_.shadow_draws;
   }
   if (movers_ && movers_->triangles() > 0) {
@@ -1013,6 +1023,11 @@ void Renderer::Draw() const {
     fish_->Draw();
     ++work_.draws;
     work_.triangles += fish_->triangles();
+  }
+  if (lilies_ && lilies_->triangles() > 0) {
+    lilies_->Draw();
+    ++work_.draws;
+    work_.triangles += lilies_->triangles();
   }
   if (movers_ && movers_->triangles() > 0) {
     movers_->Draw();

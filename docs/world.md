@@ -66,6 +66,7 @@ look at a land.
 | `lake.across`, `lake.out` | m | none | terrain | a lake this wide, its middle this far out at an angle from the seed |
 | `lake.beach`, `lake.bed` | m | none | terrain | the heights of its beach and its bed |
 | `lake.dry` | m | none | terrain | the height low ground within about 60 m of the middle is lifted to, as grass |
+| `lake.lilies` | | none | client | up to `count` lily pads from `smallest` to `largest` meters across, in patches where the lake is 0.3 to 1.5 m deep, with one of `colors` each and a flower in one of `petals` on the share `blooming` |
 | `old_wood.across`, `old_wood.out` | m | none | terrain | a wood across the middle from the lake, the one place tall trees and giants grow |
 | `old_wood.tall`, `old_wood.giants` | share | none | terrain | its shares of tall trees and giants, in place of the land's |
 | `old_wood.wild` | weights | the land's | terrain, client | the species that grow wild in the wood, in place of the land's |
@@ -317,6 +318,8 @@ The terrain test pins a fingerprint of the round island's heights and trees.
   dawn, dusk and night, a chord without three notes, or a biome without a weather of a weight above 0.
 - A number below zero, apart from places, the bed of a lake or a channel and the sea floor, a
   `coast.stretch` of 0, and hills or peaks whose noise has a size of 0.
+- Lilies without colors, with a `largest` under their `smallest`, a `blooming` over 1, or in bloom
+  without petals.
 - A channel with `banks` of 0, or with two places in a row at one spot in its `route`, which the
   terrain would divide by.
 - Tall trees and giants that add up to more than all of a land's trees, or of its old wood's.

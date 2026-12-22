@@ -202,6 +202,26 @@ TEST(World, RefusesAChannelRouteWithALegOfNoLength) {
             "");
 }
 
+TEST(World, RefusesLiliesWithoutColorsOrOfTheWrongSize) {
+  const auto lilies = [](auto& world) -> nanommo::world::Lilies& {
+    return *Meadows(world).mutable_lake()->mutable_lilies();
+  };
+  EXPECT_EQ(Refusal([&](auto& world) { lilies(world).clear_colors(); }),
+            "Meadows has lake.lilies without colors, which need at least one");
+  EXPECT_EQ(Refusal([&](auto& world) {
+              lilies(world).set_smallest(0.3f);
+              lilies(world).set_largest(0.1f);
+            }),
+            "Meadows has lake.lilies from 0.3 to 0.1 m across, which needs to "
+            "start above 0 and go up");
+  EXPECT_EQ(Refusal([&](auto& world) { lilies(world).set_blooming(1.5f); }),
+            "Meadows has lake.lilies with a blooming of 1.5, which is a share "
+            "up to 1");
+  EXPECT_EQ(Refusal([&](auto& world) { lilies(world).clear_petals(); }),
+            "Meadows has lake.lilies in bloom without petals, which need a "
+            "color");
+}
+
 TEST(World, RefusesATownOverItsLakeOrAGate) {
   EXPECT_EQ(Refusal([](auto& world) {
               Meadows(world).mutable_lake()->set_out(40.0f);

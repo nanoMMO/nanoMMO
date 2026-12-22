@@ -33,6 +33,11 @@ std::optional<Bubble> BubbleIn(int across, int along, float share,
 /// Where the land's ground is under the sea, and the open sea round it.
 std::vector<BoundingBox> Waters(const Terrain& terrain);
 
+/// How high the waves lift the water over its still height at a place, in y,
+/// and how much it slopes toward x and z. sea.vert has the same waves.
+Vector3 WaterAt(const Terrain& terrain, const Liquid& liquid, float x, float z,
+                float seconds);
+
 /// The sea around a land, in the land's look.
 class Sea {
  public:

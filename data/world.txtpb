@@ -114,7 +114,14 @@ lands {
     route { x: 38 z: 150 }
     route { x: 44 z: 235 }
   }
-  lake { across: 26 out: 52 beach: 0.6 bed: -2.8 dry: 0.7 }
+  lake {
+    across: 26 out: 52 beach: 0.6 bed: -2.8 dry: 0.7
+    lilies {
+      count: 170 blooming: 0.22 smallest: 0.35 largest: 1.0
+      colors: 0x4E8C3AFF colors: 0x63A047FF colors: 0x3F7A3CFF
+      petals: 0xFFF4E6FF petals: 0xF7C6DAFF petals: 0xE98DB4FF
+    }
+  }
   # A stream off the river's west bank, into a pool that runs into the river.
   falls { x: -33 z: -117 facing: 90 height: 10 width: 4 pool: 10 }
   old_wood {

@@ -144,6 +144,30 @@ absl::Status NoneBelowZero(const google::protobuf::Message& message,
   return absl::OkStatus();
 }
 
+absl::Status CheckLilies(const world::Lilies& lilies, std::string_view land) {
+  const std::string where = absl::StrCat(land, " has lake.lilies ");
+  if (lilies.count() > 0 && lilies.colors().empty()) {
+    return absl::InvalidArgumentError(
+        absl::StrCat(where, "without colors, which need at least one"));
+  }
+  if (lilies.count() > 0 &&
+      (lilies.smallest() <= 0.0f || lilies.largest() < lilies.smallest())) {
+    return absl::InvalidArgumentError(absl::StrCat(
+        where, "from ", lilies.smallest(), " to ", lilies.largest(),
+        " m across, which needs to start above 0 and go up"));
+  }
+  if (lilies.blooming() > 1.0f) {
+    return absl::InvalidArgumentError(
+        absl::StrCat(where, "with a blooming of ", lilies.blooming(),
+                     ", which is a share up to 1"));
+  }
+  if (lilies.blooming() > 0.0f && lilies.petals().empty()) {
+    return absl::InvalidArgumentError(
+        absl::StrCat(where, "in bloom without petals, which need a color"));
+  }
+  return absl::OkStatus();
+}
+
 absl::Status CheckLand(const world::Land& land) {
   const std::string_view name = land.name();
   if (const absl::Status sizes = NoneBelowZero(land, name, ""); !sizes.ok()) {
@@ -159,6 +183,10 @@ absl::Status CheckLand(const world::Land& land) {
       land.relief().peak_scale() <= 0.0f) {
     return absl::InvalidArgumentError(
         absl::StrCat(name, "'s hills and peaks need noise scales above 0"));
+  }
+  if (absl::Status lilies = CheckLilies(land.lake().lilies(), name);
+      !lilies.ok()) {
+    return lilies;
   }
   // The terrain divides by a channel's banks and by the length of its legs.
   for (const world::Channel& channel : land.channels()) {
