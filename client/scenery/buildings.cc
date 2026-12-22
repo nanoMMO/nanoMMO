@@ -270,7 +270,7 @@ void AddWell(BuiltParts& parts, const Placed& placed, float snow) {
            {side * post + 0.08f, ridge - 0.08f, 0.08f}, wood);
   }
   // Less lies on so small a roof.
-  Carpenter carpenter(frame, seed, 0.0f, 0.8f * snow, parts);
+  Carpenter carpenter(frame, seed, 0.0f, 0.62f * snow, parts);
   const float under = tall + 0.66f * well.roof();
   AddRoof(carpenter,
           {.along = outer,
