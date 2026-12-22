@@ -34,9 +34,11 @@ vec3 FlatGlow(vec3 lamps) {
   float dark = 1.0 - smoothstep(0.35, 0.8, StyleLuma(styleLight));
   float outer = mix(0.13, 0.2, dark);
   float inner = mix(0.3, 0.62, dark);
+  // A print lets a lamp's own glass burn.
+  float hot = Printed() ? 0.45 : 1.0;
   float kept = outer * smoothstep(0.06, 0.075, much) +
                inner * smoothstep(0.4, 0.43, much) +
-               max(much - 1.0, 0.0) * smoothstep(1.0, 1.3, much);
+               max(much - hot, 0.0) * smoothstep(hot, 1.3 * hot, much);
   return lamps * (kept / max(much, 1e-4));
 }
 
@@ -64,8 +66,8 @@ float FlatPatch(vec2 at) {
          0.085 * (1.0 - smoothstep(0.52, 0.54, broad));
 }
 
-vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 facing,
-                 float sunny, float sheen, float kind) {
+vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
+                 vec3 facing, float sunny, float sheen, float kind) {
   vec3 sun = normalize(styleSun);
   vec3 view = normalize(styleEye - at);
   // The light a shape is drawn by, which leans to the camera on a figure and
@@ -81,6 +83,13 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 facing,
     past = 0.24;
     // Whether it stands in the sun, from past its own limbs and hair.
     sunny = FlatCast(at + sun * 0.7);
+  } else if (kind == kBark && Printed()) {
+    // From the side, for the shade to run down a trunk.
+    key = normalize(vec3(sun.x, 0.0, sun.z) + 0.95 * vec3(view.x, 0.0, view.z) +
+                    vec3(0.0, 0.2, 0.0));
+    turned = normalize(vec3(facing.x, 0.3 * facing.y, facing.z));
+    past = 0.22;
+    sunny = 1.0;
   } else if (kind == kLeaves || kind == kBark) {
     key = normalize(0.6 * sun + 0.35 * view + vec3(0.0, 1.0, 0.0));
     past = 0.1;
@@ -91,16 +100,52 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 facing,
       past += 0.55 * (StyleNoise(at * 0.8) - 0.5);
       own *= vec3(0.9, 1.06, 0.88);
     }
-  } else if (facing.y > 0.75) {
-    own *= FlatPatch(at.xz);
+  } else {
+    if (facing.y > 0.75) {
+      own *= FlatPatch(at.xz);
+    }
+    if (Printed()) {
+      // The ground is in the light for as long as the sun is up.
+      key = normalize(vec3(sun.x, max(sun.y, 0.45), sun.z));
+    }
   }
   float form = dot(turned, key) + past;
+  float away = distance(at, styleEye);
+  vec3 light = own * styleLight;
+  vec3 shade = own * styleShade;
+  if (Printed()) {
+    // Strokes cut across the edge of the shade, which stay where they are on
+    // what stands still, and at their height on what walks.
+    if (kind == kLand) {
+      // The edge of a shadow that's cast, cut along the way the sun shines.
+      float along = dot(at.xz, normalize(vec2(-sun.z, sun.x) + 1e-4)) * 1.5 +
+                    at.y * 0.9;
+      sunny -= 0.5 * PrintCut(along, smoothstep(30.0, 80.0, away));
+    } else if (kind == kFigure) {
+      form -= PrintCut(anchor.y * 13.0, smoothstep(9.0, 26.0, away));
+    } else {
+      form -= PrintCut(kind == kLeaves ? (at.x + at.z) * 1.9 : at.y * 2.6,
+                       smoothstep(30.0, 80.0, away));
+    }
+    if (kind == kLeaves) {
+      // An autumn crown is the accent's, and the rest are the foliage's.
+      float turned_red = smoothstep(0.0, 0.25, own.r - own.g);
+      vec3 red;
+      vec3 red_shade;
+      PrintInk(own, kFoliage, stylePrint.x, light, shade);
+      PrintInk(own, kAccent, stylePrint.x, red, red_shade);
+      light = mix(light, red, turned_red);
+      shade = mix(shade, red_shade, turned_red);
+    } else {
+      PrintInks(own, kind == kFigure ? stylePrint.y : stylePrint.x, light,
+                shade);
+    }
+  }
   float open = smoothstep(0.42, 0.58, sunny);
   float tone = smoothstep(-0.012, 0.012, form) * open;
   // Far off, a hill is one color.
-  float away = distance(at, styleEye);
   tone = mix(tone, 0.8, 0.85 * smoothstep(90.0, 260.0, away));
-  vec3 shown = own * mix(styleShade, styleLight, tone);
+  vec3 shown = mix(shade, light, tone);
   if (kind == kFigure) {
     // A thin edge of light, wider against the sun.
     float edge = 1.0 - max(dot(facing, view), 0.0);
@@ -108,7 +153,7 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 facing,
     float side = smoothstep(
         0.0, 0.3, dot(facing, normalize(sun + vec3(0.0, 0.5, 0.0))));
     float rim = smoothstep(0.0, 0.03, edge - mix(0.8, 0.6, against)) * side;
-    vec3 bright = own * styleLight * 1.3 + 0.1 * styleLight;
+    vec3 bright = light * 1.3 + 0.1 * styleLight;
     shown = mix(shown, bright, rim * open);
     // A band of light round the hair, with a ragged edge.
     if (sheen > 0.5) {
@@ -121,14 +166,28 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 facing,
       shown = mix(shown, bright, 0.8 * band * lit_side * open);
     }
   }
+  if (Printed()) {
+    // What glows of its own, such as a lit window, a bulb or a star, is left
+    // as the game has it, since it's light and none of the inks.
+    shown = mix(shown, own * styleLight,
+                smoothstep(0.03, 0.15, StyleLuma(aglow)));
+  }
   return shown + own * FlatGlow(lamps) + aglow;
 }
 
 // The far land in flat layers, each lighter and bluer than the one before it.
-float FlatFog(float fog) {
-  float nth = fog * 6.0;
-  float stepped = (floor(nth) + smoothstep(0.4, 0.6, fract(nth))) / 6.0;
-  return mix(fog, stepped, smoothstep(0.06, 0.2, fog));
+// A print has fewer of them, with mist lying at the foot of what's far.
+float FlatFog(float fog, float high, float away) {
+  float layers = Printed() ? 4.0 : 6.0;
+  float nth = fog * layers;
+  float stepped = (floor(nth) + smoothstep(0.4, 0.6, fract(nth))) / layers;
+  float layered = mix(fog, stepped, smoothstep(0.06, 0.2, fog));
+  if (Printed()) {
+    float lying = (1.0 - smoothstep(0.5, 6.0, high)) *
+                  smoothstep(70.0, 170.0, away);
+    layered = 1.0 - (1.0 - layered) * (1.0 - 0.5 * lying);
+  }
+  return layered;
 }
 
 // `mass` is the color of the turf that the blade is a part of with how far up
@@ -143,7 +202,14 @@ vec3 FlatGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
   float tone = smoothstep(0.42, 0.58, lightly);
   // A plant among the grass, in its own color.
   if (mass.a > 1.5) {
-    return mass.rgb * (mix(styleShade, styleLight, tone) + FlatGlow(lamps));
+    vec3 light = mass.rgb * styleLight;
+    vec3 shade = mass.rgb * styleShade;
+    if (Printed()) {
+      // Its leaves are the foliage's ink, and its flowers stay their own.
+      float leafy = smoothstep(0.0, 0.12, mass.g - max(mass.r, mass.b));
+      PrintInk(mass.rgb, kFoliage, stylePrint.x * leafy, light, shade);
+    }
+    return mix(shade, light, tone) + mass.rgb * FlatGlow(lamps);
   }
   vec3 turf = mass.rgb * FlatPatch(where);
   // The blade's own, which is the same all the way up it.
@@ -159,13 +225,21 @@ vec3 FlatGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
   // One in seven stands a little darker at its foot.
   own *= 1.0 - 0.07 * (1.0 - smoothstep(0.12, 0.14, dice)) *
                    (1.0 - smoothstep(0.3, 0.5, mass.a));
-  return own * (mix(styleShade, styleLight, tone) + FlatGlow(lamps));
+  vec3 light = own * styleLight;
+  vec3 shade = own * styleShade;
+  if (Printed()) {
+    PrintInk(own, kGround, stylePrint.x, light, shade);
+  }
+  return mix(shade, light, tone) + own * FlatGlow(lamps);
 }
 
 // In flat steps, which turns the light on it into shapes, with glints that
 // each hold for a moment.
 vec3 FlatWater(vec3 water, vec3 at) {
   float full = max(StyleLuma(styleFull), 1e-3);
+  if (Printed()) {
+    return PrintWater(water, at, full);
+  }
   float much = StyleLuma(water) / full;
   float level = 0.11 + 0.13 * smoothstep(0.165, 0.18, much) +
                 0.19 * smoothstep(0.335, 0.35, much) +
@@ -269,8 +343,11 @@ vec3 FlatSky(vec3 sky, vec3 look, vec3 horizon, vec3 zenith, float clear) {
                   0.6 * smoothstep(0.46, 0.5, up);
   // A little paler below and deeper above than the sky's own, for the steps
   // to show.
-  vec3 color = sky + (mix(horizon * 1.03 + 0.02, zenith * 0.9, stepped) -
-                      mix(horizon, zenith, up));
+  vec3 own = mix(horizon, zenith, up);
+  vec3 color = sky + (mix(horizon * 1.03 + 0.02, zenith * 0.9, stepped) - own);
+  if (Printed()) {
+    color = PrintSky(sky, own, look, clear);
+  }
   float level = max(length(look.xz), 0.05);
   float high = look.y / level;
   if (high < -0.03 || high > 0.7 || clear <= 0.0) {
@@ -290,6 +367,12 @@ vec3 FlatSky(vec3 sky, vec3 look, vec3 horizon, vec3 zenith, float clear) {
   // One tone of shade, which is the light's turned to lavender.
   vec3 shade = bright * mix(vec3(0.81, 0.84, 0.99),
                             styleShade / max(styleLight, vec3(1e-3)), 0.3);
+  if (Printed()) {
+    // Bare paper, and the shadow's ink thinned.
+    bright = styleInks[kPaper] *
+             mix(0.5, 1.04, smoothstep(0.2, 0.8, StyleLuma(styleLight)));
+    shade = mix(bright, styleInks[kShadow], 0.36);
+  }
   vec2 moved = at + vec2(0.37, 0.0);
   vec2 near = FlatBank(moved, 0.21 * light, 8.0, 2.0, 1.0, sun_turn + 0.37);
   // A far bank, small and pale, behind the near one.

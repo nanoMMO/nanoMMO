@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include <raymath.h>
+
 #include "client/i18n/translations.h"
 
 namespace nanommo {
@@ -12,7 +14,7 @@ namespace {
 // The game's color by night, which the shade of flat color turns to.
 constexpr std::array<float, 3> kViolet = {0.42f, 0.36f, 0.92f};
 
-constexpr std::array<Style, 3> kStyles = {{
+constexpr std::array<Style, 4> kStyles = {{
     {.key = "original", .name = N_("Original")},
     {.key = "flat",
      .name = N_("Flat color"),
@@ -39,6 +41,25 @@ constexpr std::array<Style, 3> kStyles = {{
      .line_reach = 45.0f,
      .fold = 1.15f,
      .saturation = 1.06f},
+    {.key = "print",
+     .name = N_("Woodblock print"),
+     .surface = Style::Surface::kFlat,
+     .sun = 0.8f,
+     .shade_depth = 0.7f,
+     .shade = kViolet,
+     .shade_turn = 0.42f,
+     .shade_sky = 0.3f,
+     .calm = 0.5f,
+     .lines = 0.95f,
+     .line_width = 1.25f,
+     .line_dark = 0.34f,
+     .line_reach = 55.0f,
+     .fold = 1.15f,
+     .inks = 0.85f,
+     .figure_inks = 0.22f,
+     .cuts = 0.34f,
+     .paper = 1.0f,
+     .line_ink = 0.8f},
 }};
 
 float Luma(const std::array<float, 3>& color) {
@@ -63,7 +84,7 @@ void Set(Shader shader, const char* name, float value) {
 }  // namespace
 
 bool Style::finishes() const {
-  return lines > 0.0f || saturation != 1.0f || contrast != 0.0f;
+  return lines > 0.0f || saturation != 1.0f || contrast != 0.0f || paper > 0.0f;
 }
 
 std::span<const Style> Styles() { return kStyles; }
@@ -118,8 +139,36 @@ StyleLight LightOf(const Style& style, const Atmosphere& atmosphere) {
   return lights;
 }
 
+std::array<float, 3> InkOf(const Atmosphere& atmosphere, Ink ink) {
+  std::array<float, 3> shown = atmosphere.inks[static_cast<std::size_t>(ink)];
+  // Under a ceiling of cloud a print is grayer and a little darker.
+  const float gray = Luma(shown);
+  for (float& part : shown) {
+    part = std::lerp(part, gray, 0.4f * atmosphere.overcast) *
+           (1.0f - 0.12f * atmosphere.overcast);
+  }
+  return shown;
+}
+
+Atmosphere StyledAir(const Style& style, Atmosphere atmosphere) {
+  const float to = style.inks * atmosphere.inked;
+  if (to <= 0.0f) {
+    return atmosphere;
+  }
+  // The mist and the foot of the sky are the paper, as bright as the air
+  // was.
+  const std::array<float, 3> paper = InkOf(atmosphere, Ink::kPaper);
+  const float as_bright = std::min(
+      Luma(atmosphere.sky) / std::max(Luma(paper), 1e-3f) + 0.08f, 1.0f);
+  for (std::size_t i = 0; i < 3; ++i) {
+    atmosphere.sky[i] =
+        std::lerp(atmosphere.sky[i], paper[i] * as_bright, 0.8f * to);
+  }
+  return atmosphere;
+}
+
 void ShadeStyle(Shader shader, const Style& style, const Atmosphere& atmosphere,
-                Vector3 eye, float clock) {
+                const Camera3D& camera, float clock) {
   const int surface = static_cast<int>(style.surface);
   SetShaderValue(shader, GetShaderLocation(shader, "style"), &surface,
                  SHADER_UNIFORM_INT);
@@ -132,9 +181,36 @@ void ShadeStyle(Shader shader, const Style& style, const Atmosphere& atmosphere,
   Set(shader, "styleFull", lights.full);
   Set(shader, "styleSun", atmosphere.sun);
   Set(shader, "styleSky", atmosphere.sky);
+  const Vector3 eye = camera.position;
   Set(shader, "styleEye", {eye.x, eye.y, eye.z});
   Set(shader, "styleLined", style.lines > 0.0f ? 1.0f : 0.0f);
   Set(shader, "styleClock", clock);
+  const std::array<float, 4> print = {style.inks * atmosphere.inked,
+                                      style.figure_inks * atmosphere.inked,
+                                      style.cuts, atmosphere.moon};
+  SetShaderValue(shader, GetShaderLocation(shader, "stylePrint"), print.data(),
+                 SHADER_UNIFORM_VEC4);
+  if (print[0] <= 0.0f) {
+    return;
+  }
+  // Where the top of the picture is, for what a print wipes down from it.
+  const Vector3 ahead = Vector3Normalize(Vector3Subtract(camera.target, eye));
+  const Vector3 up = Vector3Normalize(
+      Vector3CrossProduct(Vector3CrossProduct(ahead, camera.up), ahead));
+  Set(shader, "styleAhead", {ahead.x, ahead.y, ahead.z});
+  const std::array<float, 4> top = {
+      up.x, up.y, up.z, 1.0f / std::tan(camera.fovy * DEG2RAD / 2.0f)};
+  SetShaderValue(shader, GetShaderLocation(shader, "styleTop"), top.data(),
+                 SHADER_UNIFORM_VEC4);
+  std::array<std::array<float, 3>, 8> inks{};
+  for (std::size_t i = 0; i < inks.size(); ++i) {
+    inks[i] = InkOf(atmosphere, static_cast<Ink>(i));
+  }
+  SetShaderValueV(shader, GetShaderLocation(shader, "styleInks"), inks.data(),
+                  SHADER_UNIFORM_VEC3, static_cast<int>(inks.size()));
+  SetShaderValueV(shader, GetShaderLocation(shader, "styleInksByDay"),
+                  atmosphere.inks_by_day.data(), SHADER_UNIFORM_VEC3,
+                  static_cast<int>(atmosphere.inks_by_day.size()));
 }
 
 }  // namespace nanommo

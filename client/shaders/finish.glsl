@@ -20,6 +20,10 @@ uniform vec4 finishLine;
 uniform float finishReach;
 // The colors' strength and the contrast, where 1 and 0 leave them alone.
 uniform vec2 finishGrade;
+// A print's key ink, and how much of it a line takes.
+uniform vec4 finishInk;
+// From 0 to 1, how much of the paper shows in the picture.
+uniform float finishPaper;
 
 #include "wires.glsl"
 
@@ -113,6 +117,9 @@ vec3 Finished(vec3 color, vec2 at, float mark) {
     // Wider up close, and a drawn line swells and thins along its way.
     float wide = finishLine.y * mix(1.7, 1.0, smoothstep(2.0, 16.0, away));
     float taper = 0.6 + 0.7 * FinishNoise(place.xz * 1.3 + place.y * 1.9);
+    // A cut line is wide in one place and fine in the next.
+    wide *= 1.0 + finishInk.a *
+                      (1.5 * FinishNoise(place.xz * 0.7 - place.y * 1.1) - 0.6);
     float thin = mix(1.0, 0.4, smoothstep(0.0, finishReach, away));
     float line = FinishEdge(at, depth, away, wide,
                             smoothstep(0.975, 0.99, mark)) *
@@ -121,7 +128,19 @@ vec3 Finished(vec3 color, vec2 at, float mark) {
     vec3 ink = graded * finishLine.z;
     float inked = dot(ink, vec3(0.299, 0.587, 0.114));
     ink = max(mix(vec3(inked), ink, 1.35), 0.0);
+    ink = mix(ink, finishInk.rgb, finishInk.a);
     graded = mix(graded, ink, line * drawn);
+  }
+  if (finishPaper > 0.0) {
+    // The paper's fibers, its tooth, and how unevenly a block lays its ink,
+    // which are still on the screen as the paper is. In pixels of a frame
+    // 1080 high.
+    vec2 p = at * vec2(finishPixel.y / finishPixel.x, 1.0) * 1080.0;
+    float fiber = FinishNoise(p * vec2(0.035, 0.45) + 7.0) - 0.5;
+    float uneven = FinishNoise(p * 0.011) + 0.5 * FinishNoise(p * 0.037) - 0.75;
+    float tooth = FinishDice(floor(p * 0.75)) - 0.5;
+    graded *= 1.0 + finishPaper *
+                        (0.022 * fiber + 0.045 * uneven + 0.012 * tooth);
   }
   return mix(color, graded, shown);
 }

@@ -46,6 +46,17 @@ struct Style {
   /// How sharp a fold takes a line, as the change in a face's slope.
   float fold = 1.0f;
 
+  /// A print's part, each from 0 to 1. How far the land's colors and a
+  /// figure's are pulled to the land's inks, how long the strokes are that
+  /// are cut across the edge of a shade, and how much of the paper's fiber
+  /// and the block's grain shows.
+  float inks = 0.0f;
+  float figure_inks = 0.0f;
+  float cuts = 0.0f;
+  float paper = 0.0f;
+  /// How much of the key ink a line takes, where 0 leaves it a dark of what
+  /// it borders.
+  float line_ink = 0.0f;
   /// 1 and 0 leave the picture's colors and its contrast alone.
   float saturation = 1.0f;
   float contrast = 0.0f;
@@ -53,6 +64,18 @@ struct Style {
   /// Whether it does something to the whole frame, for which the post
   /// processing keeps the frame's depth.
   bool finishes() const;
+};
+
+/// A land's inks, in the order world.proto has them.
+enum class Ink {
+  kPaper,
+  kKey,
+  kGround,
+  kEarth,
+  kFoliage,
+  kShadow,
+  kAccent,
+  kSky
 };
 
 /// The game's own first.
@@ -73,9 +96,15 @@ struct StyleLight {
 };
 StyleLight LightOf(const Style& style, const Atmosphere& atmosphere);
 
+/// The air as a look draws it, which for a print fades to bare paper.
+Atmosphere StyledAir(const Style& style, Atmosphere atmosphere);
+
+/// A land's ink as it shows under the weather at this hour.
+std::array<float, 3> InkOf(const Atmosphere& atmosphere, Ink ink);
+
 /// For a shader that includes style.glsl.
 void ShadeStyle(Shader shader, const Style& style, const Atmosphere& atmosphere,
-                Vector3 eye, float clock);
+                const Camera3D& camera, float clock);
 
 }  // namespace nanommo
 

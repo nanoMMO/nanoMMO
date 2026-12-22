@@ -180,6 +180,8 @@ void PostProcess::set_sun(const Camera3D& camera,
   lift_ = atmosphere.lift;
   gamma_ = atmosphere.gamma;
   gain_ = atmosphere.gain;
+  const std::array<float, 3> key = InkOf(atmosphere, Ink::kKey);
+  line_ink_ = {key[0], key[1], key[2], atmosphere.inked};
   vibrance_ = atmosphere.vibrance;
   contrast_ = atmosphere.contrast;
   const Vector3 ahead =
@@ -407,6 +409,18 @@ void PostProcess::Finish() {
                  line.data(), SHADER_UNIFORM_VEC4);
   SetShaderValue(combine_, GetShaderLocation(combine_, "finishReach"),
                  &style.line_reach, SHADER_UNIFORM_FLOAT);
+  const std::array<float, 4> ink =
+      style.own_line
+          ? std::array<float, 4>{style.line_color[0], style.line_color[1],
+                                 style.line_color[2], style.line_ink}
+          : std::array<float, 4>{line_ink_[0], line_ink_[1], line_ink_[2],
+                                 style.line_ink * line_ink_[3]};
+  SetShaderValue(combine_, GetShaderLocation(combine_, "finishInk"), ink.data(),
+                 SHADER_UNIFORM_VEC4);
+  SetShaderValue(combine_, GetShaderLocation(combine_, "finishPaper"),
+                 &style.paper, SHADER_UNIFORM_FLOAT);
+  SetShaderValue(combine_, GetShaderLocation(combine_, "finishPaint"),
+                 &style.paint, SHADER_UNIFORM_FLOAT);
   const Vector2 grade = {style.saturation, style.contrast};
   SetShaderValue(combine_, GetShaderLocation(combine_, "finishGrade"), &grade,
                  SHADER_UNIFORM_VEC2);

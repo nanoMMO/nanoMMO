@@ -53,6 +53,7 @@ float StyleNoise(vec3 p) {
       f.z);
 }
 
+#include "print.glsl"
 #include "flat.glsl"
 
 // The normal a look lights by, which is the shape's rounded one for flat color.
@@ -68,29 +69,32 @@ vec3 StyleFacing(vec3 facing, vec3 rounded) {
 // is the light on it that isn't the sun's or the sky's, `aglow` is what it
 // shines with, `facing` is what it was lit by, `sunny` is what the shadows
 // leave of the sun there, and `sheen` is 1 on hair.
-vec3 Styled(vec3 lit, vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 facing,
-            float sunny, float sheen, float kind) {
+vec3 Styled(vec3 lit, vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
+            vec3 facing, float sunny, float sheen, float kind) {
   if (style == kFlat) {
-    return FlatSurface(own, lamps, aglow, at, facing, sunny, sheen, kind);
+    return FlatSurface(own, lamps, aglow, at, anchor, facing, sunny, sheen,
+                       kind);
   }
   return lit;
 }
 
-// How much of the fog's color a place takes, from 0 to 1.
-float StyledFog(float fog) {
+// How much of the fog's color a place takes, from 0 to 1. `high` is how far
+// over the sea the place is and `away` how far from the camera, in meters.
+float StyledFog(float fog, float high, float away) {
   if (style == kFlat) {
-    return FlatFog(fog);
+    return FlatFog(fog, high, away);
   }
   return fog;
 }
 
+
 // A blade's color as the vertex shader lit and fogged it, and its own. The
 // rest is as FlatGrass takes it.
 vec3 StyledGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
-                 vec2 where, float fogged) {
+                 vec2 where, float fogged, vec2 placed) {
   if (style == kFlat) {
     return mix(FlatGrass(shown, blade, mass, lightly, lamps, where), shown,
-               FlatFog(fogged));
+               FlatFog(fogged, placed.x, placed.y));
   }
   return shown;
 }

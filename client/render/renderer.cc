@@ -1364,17 +1364,8 @@ void Renderer::DrawPlants(const Camera3D& camera, const Matrix& view_projection,
   ground_map_->Shade(shader);
   sky_dome_->Shade(shader, atmosphere);
   shadow_map_->Shade(shader, shadow_strength);
-  // As the grass, whose shader these share.
-  const bool lined = StyleAt(style_).lines > 0.0f;
-  if (lined) {
-    rlDrawRenderBatchActive();
-    rlDisableColorBlend();
-  }
   undergrowth_->Draw(camera, view_projection, atmosphere,
                      grass_ ? &grass_->tread() : nullptr, grass_detail_);
-  if (lined) {
-    rlEnableColorBlend();
-  }
   work_.draws += undergrowth_->draws();
   work_.triangles += undergrowth_->triangles();
 }

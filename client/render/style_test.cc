@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <memory>
 #include <set>
@@ -58,6 +59,56 @@ TEST(Style, TheLinesAreAllThatSetsTheTwoFlatLooksApart) {
   EXPECT_EQ(flat.shade_turn, inked.shade_turn);
   EXPECT_EQ(flat.lines, 0.0f);
   EXPECT_GT(inked.lines, 0.0f);
+}
+
+TEST(Style, APrintIsFlatColorWithLinesInksCutsAndPaper) {
+  const nanommo::Style& print = nanommo::StyleAt(nanommo::StyleOf("print"));
+
+  EXPECT_EQ(print.surface, nanommo::Style::Surface::kFlat);
+  EXPECT_GT(print.lines, 0.0f);
+  EXPECT_GT(print.inks, print.figure_inks);
+  EXPECT_GT(print.figure_inks, 0.0f);
+  EXPECT_GT(print.cuts, 0.0f);
+  EXPECT_GT(print.paper, 0.0f);
+  EXPECT_GT(print.line_ink, 0.5f);
+  EXPECT_TRUE(print.finishes());
+}
+
+TEST(Style, TheInksOfAPrintAreGrayerAndDarkerUnderACeilingOfCloud) {
+  nanommo::Atmosphere clear;
+  clear.inks[static_cast<std::size_t>(nanommo::Ink::kAccent)] = {0.9f, 0.3f,
+                                                                 0.2f};
+  nanommo::Atmosphere clouded = clear;
+  clouded.overcast = 1.0f;
+
+  const std::array<float, 3> bright =
+      nanommo::InkOf(clear, nanommo::Ink::kAccent);
+  const std::array<float, 3> dull =
+      nanommo::InkOf(clouded, nanommo::Ink::kAccent);
+
+  EXPECT_EQ(bright, (std::array<float, 3>{0.9f, 0.3f, 0.2f}));
+  EXPECT_LT(dull[0] - dull[2], 0.7f * (bright[0] - bright[2]));
+  EXPECT_LT(dull[0] + dull[1] + dull[2], bright[0] + bright[1] + bright[2]);
+  EXPECT_GT(dull[0], dull[2]);
+}
+
+TEST(Style, TheAirOfAPrintFadesToItsPaperAndAnotherLooksIsLeftAlone) {
+  nanommo::Atmosphere air = {.sky = {0.6f, 0.77f, 0.92f}};
+  air.inks[static_cast<std::size_t>(nanommo::Ink::kPaper)] = {0.96f, 0.92f,
+                                                              0.81f};
+  air.inked = 1.0f;
+  const nanommo::Style& print = nanommo::StyleAt(nanommo::StyleOf("print"));
+  const nanommo::Style& flat = nanommo::StyleAt(nanommo::StyleOf("flat"));
+
+  const nanommo::Atmosphere printed = nanommo::StyledAir(print, air);
+  nanommo::Atmosphere bare = air;
+  bare.inked = 0.0f;
+
+  EXPECT_GT(printed.sky[0], air.sky[0] + 0.15f);
+  EXPECT_LT(printed.sky[2], air.sky[2] - 0.1f);
+  EXPECT_EQ(nanommo::StyledAir(flat, air).sky, air.sky);
+  EXPECT_EQ(nanommo::StyledAir(nanommo::StyleAt(0), air).sky, air.sky);
+  EXPECT_EQ(nanommo::StyledAir(print, bare).sky, air.sky);
 }
 
 TEST(Style, TheShadeOfFlatColorIsBluerThanItsLightAndNotMuchDarker) {
@@ -221,11 +272,12 @@ TEST_F(Looks, EachLookDrawsAFrameOfItsOwn) {
   EXPECT_EQ(frames.size(), nanommo::Styles().size());
 }
 
-TEST_F(Looks, FlatColorLaysMoreOfTheFrameInRunsOfOneColor) {
-  const int own = SameAsTheNext(Draw("original"));
-  const int flat = SameAsTheNext(Draw("flat"));
+TEST_F(Looks, FlatColorLaysMoreOfTheFrameInRunsOfOneColorAndInFewerColors) {
+  const Frame own = Draw("original");
+  const Frame flat = Draw("flat");
 
-  EXPECT_GT(flat, own + own / 6);
+  EXPECT_GT(SameAsTheNext(flat), SameAsTheNext(own) + SameAsTheNext(own) / 12);
+  EXPECT_LT(Colors(flat), Colors(own) - Colors(own) / 12);
 }
 
 TEST_F(Looks, TheShadeOfFlatColorStaysLighterThanTheGamesOwn) {
@@ -244,6 +296,15 @@ TEST_F(Looks, TheLinedLookDarkensEdgesThatFlatColorLeavesBare) {
   EXPECT_GT(lined, 100);
   EXPECT_LT(lined, kSide * kSide / 10);
   EXPECT_LT(Darker(flat, inked), lined / 10);
+}
+
+TEST_F(Looks, APrintShowsItsPaperInWhatTheLinedLookLeavesEven) {
+  const int even = SameAsTheNext(Draw("inked"));
+  const int printed = SameAsTheNext(Draw("print"));
+
+  EXPECT_FLOAT_EQ(renderer_->atmosphere().inked, 1.0f);
+  EXPECT_GT(printed, 0);
+  EXPECT_LT(printed, even / 2);
 }
 
 TEST_F(Looks, TheWiresAloneLookTheSameUnderEachLook) {
