@@ -64,18 +64,11 @@ void DrawExperience(const Level& level) {
   }
 }
 
-void DrawPicture(const Content& content, uint32_t item, float side) {
+void DrawPicture(uint32_t item, float side) {
   const ImVec2 at = ImGui::GetCursorScreenPos();
   ImGui::Dummy({side, side});
-  if (const std::optional<Texture2D> preview = ItemPreviews::Of(item)) {
-    looks::DrawItem(ImGui::GetWindowDrawList(), at, {at.x + side, at.y + side},
-                    *preview);
-  } else if (const auto known = content.items.by_id.find(item);
-             known != content.items.by_id.end()) {
-    DrawSlotIcon(ImGui::GetWindowDrawList(), at, {at.x + side, at.y + side},
-                 Icon(known->second.look().icon()).c_str(),
-                 TintOf(&known->second));
-  }
+  looks::DrawItem(ImGui::GetWindowDrawList(), at, {at.x + side, at.y + side},
+                  item);
 }
 
 // What it makes in large, over what goes in it.
@@ -89,7 +82,7 @@ void DrawCutRecipe(const Content& content, const recipes::Recipe& recipe,
   ImGui::PushFont(GetFonts().title, 30.0f);
   ImGui::TextWrapped("%s", NameOf(recipe));
   ImGui::PopFont();
-  DrawPicture(content, recipe.output().item(), Ui(120.0f));
+  DrawPicture(recipe.output().item(), Ui(120.0f));
   ImGui::PushFont(GetFonts().read, 20.0f);
   ImGui::TextWrapped("%s",
                      absl::Substitute(Tr("Makes $0 x$1, in $2 s"),
@@ -100,7 +93,7 @@ void DrawCutRecipe(const Content& content, const recipes::Recipe& recipe,
   const float side = Ui(44.0f);
   for (const recipes::ItemCount& input : recipe.inputs()) {
     const uint32_t have = HowMany(bag, input.item());
-    DrawPicture(content, input.item(), side);
+    DrawPicture(input.item(), side);
     ImGui::SameLine();
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() +
                          (side - ImGui::GetTextLineHeight()) / 2.0f);

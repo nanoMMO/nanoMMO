@@ -25,13 +25,6 @@ void Offscreen::RenderPreview(const Renderer& renderer, const Figure& figure,
   EndTextureMode();
 }
 
-void Offscreen::RenderPreview(const Renderer& renderer, uint32_t item,
-                              const Camera3D& camera) {
-  BeginTextureMode(target_);
-  renderer.DrawPreview(item, camera);
-  EndTextureMode();
-}
-
 Pixel Offscreen::ReadPixel(int x, int y) const {
   Image image = LoadImageFromTexture(target_.texture);
   // OpenGL stores a texture's rows from the bottom up.

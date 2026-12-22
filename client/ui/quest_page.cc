@@ -11,7 +11,6 @@
 #include "absl/strings/str_cat.h"
 #include "absl/strings/substitute.h"
 
-#include "client/figures/item_previews.h"
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/scenery/atmosphere.h"
@@ -223,10 +222,8 @@ std::optional<protocol::Input> QuestLog::BuildPicked(
     if (item == content_.items.by_id.end()) {
       continue;
     }
-    if (const std::optional<Texture2D> preview =
-            ItemPreviews::Of(prize.item())) {
-      looks::DrawItem(draw, {x, under - side}, {x + side, under}, *preview);
-    }
+    looks::DrawItemTile(draw, {x, under - side}, {x + side, under - Ui(6.0f)},
+                        prize.item());
     const std::string name =
         prize.count() > 1 ? absl::Substitute(Tr("$0 x$1"), NameOf(item->second),
                                              prize.count())

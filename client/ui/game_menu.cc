@@ -239,31 +239,24 @@ void GameMenu::DrawTabs(const MenuPage& page) {
 }
 
 void GameMenu::DrawHealth(const MenuPage& page) {
-  const bool own = tab_ == MenuTab::kCharacter;
-  const float shown =
-      own ? 1.0f : std::clamp((kTells - since_) / kFades, 0.0f, 1.0f);
-  if (shown <= 0.0f) {
-    return;
-  }
   ImDrawList* draw = ImGui::GetWindowDrawList();
-  const int first = draw->VtxBuffer.Size;
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
-  // On the other tabs it's the screen's own edge, under what they show.
-  const float foot = screen.y - ScreenSafeArea().bottom -
-                     (own ? Ui(page.small ? 16.0f : 44.0f) : 0.0f);
-  const float thin = std::max(1.0f, std::round(Ui(2.0f)));
-  looks::Stir(true, 0.0f);
-  Box line{{own ? page.min.x : 0.0f, foot - Ui(46.0f)},
-           {own ? page.max.x : screen.x, foot}};
-  looks::DrawHealth(
-      draw, line,
-      own ? Box{{0.0f, screen.y - thin}, {screen.x, screen.y}} : Box{},
-      {line.min.x, line.max.y - Ui(19.0f)},
-      {.health = health_.health,
-       .most = health_.most,
-       .level = health_.level,
-       .experience = health_.experience});
-  looks::FadeSince(draw, first, shown);
+  const float foot = screen.y - ScreenSafeArea().bottom;
+  // The Character tab has it among its numbers.
+  const float shown = tab_ == MenuTab::kCharacter
+                          ? 0.0f
+                          : std::clamp((kTells - since_) / kFades, 0.0f, 1.0f);
+  if (shown > 0.0f) {
+    const int first = draw->VtxBuffer.Size;
+    looks::Stir(true, 0.0f);
+    const Box line{{0.0f, foot - Ui(46.0f)}, {screen.x, foot}};
+    looks::DrawHealth(draw, line, Box{}, {page.min.x, foot - Ui(19.0f)},
+                      {.health = health_.health,
+                       .most = health_.most,
+                       .level = health_.level,
+                       .experience = health_.experience});
+    looks::FadeSince(draw, first, shown);
+  }
   if (struck_ <= 0.0f) {
     return;
   }

@@ -210,6 +210,16 @@ message Pole {
   optional uint32 cork = 2;
 }
 
+// Colors as 0xRRGGBBAA, and sizes as shares of its length.
+message Fish {
+  optional uint32 color = 1;
+  // As its body without them.
+  optional uint32 fins = 2;
+  optional float depth = 3;
+  // How far it bends from side to side, straight without it.
+  float winds = 4;
+}
+
 // A body from the monsters file, with its height in meters.
 message Pet {
   string body = 1;
@@ -260,6 +270,7 @@ message Look {
   Pole pole = 11;
   Pet pet = 17;
   Cloak cloak = 18;
+  Fish fish = 19;
 }
 
 message Item {

@@ -35,9 +35,6 @@ class Offscreen {
   void RenderPreview(const Renderer& renderer, const Figure& figure,
                      const Camera3D& camera);
 
-  void RenderPreview(const Renderer& renderer, uint32_t item,
-                     const Camera3D& camera);
-
   Texture2D texture() const { return target_.texture; }
 
   Pixel ReadPixel(int x, int y) const;

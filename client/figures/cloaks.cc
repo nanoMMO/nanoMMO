@@ -511,6 +511,23 @@ void Cloth::Update(const Torso& torso, Vector3 wind, float seconds, bool fine) {
   }
 }
 
+namespace {
+
+// Held out by its hem, for its picture.
+std::vector<Vector3> Spread(std::vector<Vector3> points) {
+  const float half = std::abs(points.back().x);
+  for (std::size_t i = 0; i < points.size(); ++i) {
+    const float down = static_cast<float>(i / Cloth::kAcross) /
+                       static_cast<float>(Cloth::kDown - 1);
+    const float out = points[i].x / half;
+    points[i].x *= std::lerp(0.66f, 1.6f, std::pow(down, 0.8f));
+    points[i].y += 0.3f * half * down * out * out;
+  }
+  return points;
+}
+
+}  // namespace
+
 Cloaks::Cloaks(const ItemTable& items, Shader shader)
     : material_(LoadMaterialDefault()) {
   material_.shader = shader;
@@ -522,7 +539,8 @@ Cloaks::Cloaks(const ItemTable& items, Shader shader)
           {0.16f, 1.42f, 0}, {-0.16f, 1.42f, 0}, {0, 1.48f, 0}, {}};
       cloth.Update(torso, {}, 0.0f);
       pictures_[id] = ClothMesh();
-      Fill(*pictures_[id], cloth.points(), torso, true, item.look().cloak(),
+      Fill(*pictures_[id], Spread(cloth.points()), torso, true,
+           item.look().cloak(),
            ColorsOf(item.look().cloak(),
                     item.look().dyed() ? WHITE : GetColor(item.look().tint())));
       Send(*pictures_[id]);

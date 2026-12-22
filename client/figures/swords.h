@@ -25,6 +25,12 @@ std::vector<Face> ForgeBone(const items::Bone& bone);
 /// From y = 0 at its grip to y = 1 at its tip.
 std::vector<Face> ForgePole(const items::Pole& pole);
 
+/// Thicker, with its line and a float hanging from its tip, for its picture.
+std::vector<Face> ForgeRodAndLine(const items::Pole& pole);
+
+/// From y = 0 at its tail to y = 1 at its nose, flat along z.
+std::vector<Face> ForgeFish(const items::Fish& fish);
+
 /// Leaves out what glows, which ForgeGlow makes. Another look gives no faces.
 std::vector<Face> ForgeItem(const items::Look& look);
 bool Forged(const items::Look& look);

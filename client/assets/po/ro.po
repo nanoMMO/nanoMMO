@@ -97,7 +97,7 @@ msgstr "Pescuit"
 
 # To check: or "Armurărie"?
 #: client/i18n/names.cc server/world/world.cc
-msgid "Armoursmithing"
+msgid "Armorsmithing"
 msgstr "Făurirea armurilor"
 
 # The lands' names are titles already, with their articles.
@@ -203,7 +203,7 @@ msgid "health"
 msgstr "viață"
 
 #: client/ui/bag_window.cc
-msgid "armour"
+msgid "armor"
 msgstr "armură"
 
 #: client/ui/bag_window.cc
@@ -2051,7 +2051,7 @@ msgid "Monsters give up when you run far enough from their home."
 msgstr "Monștrii renunță la urmărire destul de departe de locul lor."
 
 #: client/ui/tips.cc
-msgid "The armour you wear comes off the blows monsters land."
+msgid "The armor you wear comes off the blows monsters land."
 msgstr "Armura purtată scade din loviturile monștrilor."
 
 #: client/ui/tips.cc

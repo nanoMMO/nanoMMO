@@ -80,7 +80,11 @@ class Renderer {
 
   void DrawPreview(const Figure& figure, const Camera3D& camera) const;
 
-  void DrawPreview(uint32_t item, const Camera3D& camera) const;
+  /// An item's own colors, with all its sides lit alike.
+  void DrawUnlit(uint32_t item, const Camera3D& camera) const;
+  /// What a figure wears, with what its head would hide left out if it's given.
+  void DrawUnlit(const Figure& figure, const Camera3D& camera,
+                 bool on_head) const;
 
   void Clear() const;
 
@@ -257,7 +261,7 @@ class Renderer {
   void Strike();
   /// Without the shadows, the clouds and the fires that Draw gave the shaders.
   void LightAlone() const;
-  void BeginPreview(const Camera3D& camera) const;
+  void BeginPreview(const Camera3D& camera, bool lit = true) const;
   /// What a chunk is made of.
   void DrawStill(const Model& model) const;
   void DrawCounted(const Mesh& mesh, const Material& material,

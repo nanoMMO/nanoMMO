@@ -6,26 +6,29 @@
 #include <string_view>
 
 #include <imgui.h>
-#include <raylib.h>
+
+#include "common/content/items.pb.h"
 
 namespace nanommo::looks {
 
-/// A place for an item on a sheet. An edge fills it with that color, and an
-/// empty one has a nick to show where it is.
+/// Where an item goes, which is a tile of paper if it's on a dark page. An edge
+/// fills it, or goes round the tile, in that color.
 void DrawPlace(ImDrawList* draw, ImVec2 min, ImVec2 max, ImU32 edge,
                bool empty);
 
-/// An item's preview, printed in its own colors.
-ImTextureID PrintItem(const Texture2D& preview, bool moves = false);
-void DrawItem(ImDrawList* draw, ImVec2 min, ImVec2 max,
-              const Texture2D& preview, float alpha = 1.0f);
+/// A nick in an empty place on paper.
+void DrawNothing(ImDrawList* draw, ImVec2 min, ImVec2 max);
 
-/// What goes in an empty place, by an icon of icons.cc.
-void DrawWanting(ImDrawList* draw, ImVec2 min, ImVec2 max,
-                 std::string_view icon);
+/// An item's print, and how many there are of it beside its foot.
+void DrawItem(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t item,
+              float alpha = 1.0f, uint32_t count = 1);
 
-/// How many of it there are, in the place's corner.
-void DrawCount(ImDrawList* draw, ImVec2 max, uint32_t count);
+/// The same on a place of its own.
+void DrawItemTile(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t item,
+                  uint32_t count = 1);
+
+/// What goes in an empty place, as a faint print of an item that does.
+void DrawWanting(ImDrawList* draw, ImVec2 min, ImVec2 max, items::Slot slot);
 
 /// A coin and how many, in the middle of a space.
 void DrawGold(ImDrawList* draw, ImVec2 at, float wide, float tall,

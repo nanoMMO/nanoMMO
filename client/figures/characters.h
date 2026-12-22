@@ -182,6 +182,8 @@ class Characters {
     Model model;
     /// A staff's gem, with its brightness for the shader's emission.
     std::optional<Model> glow;
+    /// What its picture shows in the model's place.
+    std::optional<Model> picture;
     float light = 0.0f;
     int emission = -1;
     Matrix grip;

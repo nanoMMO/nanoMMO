@@ -15,7 +15,7 @@ namespace nanommo {
 std::vector<std::string> ItemLines(const ItemTable& items,
                                    const items::Stack& stack);
 
-/// In lower case, such as armour.
+/// In lower case, such as armor.
 const char* StatName(items::Stat stat);
 
 void StackTooltip(const ItemTable& items, const items::Stack& stack);

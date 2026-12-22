@@ -1843,16 +1843,30 @@ void Renderer::LightAlone() const {
   }
 }
 
-void Renderer::BeginPreview(const Camera3D& camera) const {
+void Renderer::BeginPreview(const Camera3D& camera, bool lit) const {
   // Clear, which lets the interface's own background show round the figure.
   ClearBackground(
       ColorFromNormalized({kPreviewBackground[0], kPreviewBackground[1],
                            kPreviewBackground[2], 0.0f}));
   Atmosphere preview = LookOf(0).atmosphere;
   preview.sky = kPreviewBackground;
+  if (!lit) {
+    preview = {.sky = kPreviewBackground,
+               .fog_near = preview.fog_near,
+               .fog_far = preview.fog_far,
+               .sun = preview.sun,
+               .ambient = {1.0f, 1.0f, 1.0f}};
+  }
   SetAtmosphere(cube_shader_, preview);
   SetAtmosphere(character_shader_, preview);
   LightAlone();
+  if (!lit) {
+    constexpr int kNoLights = 0;
+    for (const Shader& shader : {cube_shader_, character_shader_}) {
+      SetShaderValue(shader, GetShaderLocation(shader, "lightCount"),
+                     &kNoLights, SHADER_UNIFORM_INT);
+    }
+  }
   BeginMode3D(camera);
 }
 
@@ -1862,8 +1876,33 @@ void Renderer::DrawPreview(const Figure& figure, const Camera3D& camera) const {
   EndMode3D();
 }
 
-void Renderer::DrawPreview(uint32_t item, const Camera3D& camera) const {
-  BeginPreview(camera);
+void Renderer::DrawUnlit(const Figure& figure, const Camera3D& camera,
+                         bool on_head) const {
+  BeginPreview(camera, false);
+  if (on_head) {
+    Figure bare = figure;
+    bare.body = true;
+    bare.wearing.clear();
+    if (bare.features) {
+      bare.features->hair = -1;
+    }
+    rlDrawRenderBatchActive();
+    rlColorMask(false, false, false, false);
+    // A little smaller, for none of it to come through what's worn.
+    rlPushMatrix();
+    rlTranslatef(0.0f, -0.01f, 0.0f);
+    rlScalef(0.99f, 0.985f, 0.99f);
+    DrawFigure(bare);
+    rlPopMatrix();
+    rlDrawRenderBatchActive();
+    rlColorMask(true, true, true, true);
+  }
+  DrawFigure(figure);
+  EndMode3D();
+}
+
+void Renderer::DrawUnlit(uint32_t item, const Camera3D& camera) const {
+  BeginPreview(camera, false);
   const auto pet = pet_looks_.find(item);
   if (pet != pet_looks_.end()) {
     pet->second->Draw(Figure{}, WHITE);

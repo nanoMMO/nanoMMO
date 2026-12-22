@@ -10,13 +10,13 @@
 #include "absl/strings/str_cat.h"
 #include "absl/strings/substitute.h"
 
-#include "client/figures/item_previews.h"
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/ui/craft_window.h"
 #include "client/ui/game_menu.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/modern.h"
+#include "client/ui/looks/pages.h"
 #include "client/ui/theme.h"
 #include "server/world/levels.h"
 
@@ -28,19 +28,6 @@ nanommo::Level LevelIn(const protocol::Quests& yours,
                        recipes::Profession profession) {
   const auto found = yours.professions().find(profession);
   return LevelFor(found != yours.professions().end() ? found->second : 0);
-}
-
-void DrawPicture(ImDrawList* draw, uint32_t item, ImVec2 at, float side,
-                 bool turning) {
-  std::optional<Texture2D> preview =
-      turning ? ItemPreviews::Turning(item) : std::nullopt;
-  if (!preview) {
-    preview = ItemPreviews::Of(item);
-  }
-  if (preview) {
-    draw->AddImage(static_cast<ImTextureID>(preview->id), at,
-                   {at.x + side, at.y + side}, {0.0f, 1.0f}, {1.0f, 0.0f});
-  }
 }
 
 }  // namespace
@@ -124,15 +111,15 @@ std::optional<protocol::CraftAction> CraftWindow::BuildPicked(
     return std::string(item != content_.items.by_id.end() ? NameOf(item->second)
                                                           : "");
   };
-  const float picture = page.small ? Ui(170.0f) : Ui(440.0f);
-  DrawPicture(
-      draw, recipe.output().item(),
-      {page.max.x - picture, page.min.y + Ui(page.small ? 0.0f : 30.0f)},
-      picture, true);
+  const float picture = Ui(page.small ? 150.0f : 340.0f);
+  looks::DrawItemTile(draw, {page.max.x - picture, page.min.y},
+                      {page.max.x, page.min.y + picture},
+                      recipe.output().item());
   const float left = page.min.x;
   float y = page.min.y;
   y += looks::Say(draw, fonts.title, Ui(page.small ? 34.0f : 60.0f), {left, y},
-                  looks::kChalk, NameOf(recipe), page.wide() - picture * 0.8f);
+                  looks::kChalk, NameOf(recipe),
+                  page.wide() - picture - Ui(20.0f));
   y +=
       looks::Say(draw, fonts.text, Ui(19.0f), {left, y + Ui(2.0f)}, looks::kAsh,
                  absl::Substitute(Tr("Makes $0 x$1, in $2 s"),
@@ -144,7 +131,7 @@ std::optional<protocol::CraftAction> CraftWindow::BuildPicked(
   for (const recipes::ItemCount& input : recipe.inputs()) {
     const uint32_t have = HowMany(bag, input.item());
     const bool enough = have >= input.count();
-    DrawPicture(draw, input.item(), {left, y}, side, false);
+    looks::DrawItemTile(draw, {left, y}, {left + side, y + side}, input.item());
     const float middle = y + side / 2.0f;
     looks::Say(draw, fonts.text, Ui(21.0f),
                {left + side + Ui(16.0f), middle - Ui(14.0f)},

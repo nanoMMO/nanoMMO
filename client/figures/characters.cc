@@ -270,6 +270,9 @@ Characters::~Characters() {
     if (weapon.glow) {
       UnloadModel(*weapon.glow);
     }
+    if (weapon.picture) {
+      UnloadModel(*weapon.picture);
+    }
   }
 }
 
@@ -317,6 +320,10 @@ void Characters::Hold(uint32_t id, const items::Look& look, Shader shader) {
     const BoundingBox gem = GetModelBoundingBox(*glow);
     box = {Vector3Min(box.min, gem.min), Vector3Max(box.max, gem.max)};
   }
+  std::optional<Model> picture;
+  if (look.has_pole()) {
+    picture = upload(ForgeRodAndLine(look.pole()));
+  }
   const float height = box.max.y - box.min.y;
   const float scale = look.length() / height;
   const Matrix sized = MatrixMultiply(
@@ -339,17 +346,23 @@ void Characters::Hold(uint32_t id, const items::Look& look, Shader shader) {
     if (old->second.glow) {
       UnloadModel(*old->second.glow);
     }
+    if (old->second.picture) {
+      UnloadModel(*old->second.picture);
+    }
   }
   weapons_[id] = {
       .model = weapon,
       .glow = glow,
+      .picture = picture,
       .light = GlowOf(look),
       .emission = GetShaderLocation(shader, "emission"),
       .grip = MatrixMultiply(sized, in_hand),
       .off_grip = MatrixMultiply(sized, off_hand),
       .hilt = {middle_x, box.min.y + 1.5f * look.grip() * height, middle_z},
       .tip = {middle_x, box.max.y, middle_z},
-      .lean = look.has_flask() ? 0.0f : -45.0f,
+      .lean = look.has_flask()  ? 0.0f
+              : look.has_fish() ? -66.0f
+                                : -45.0f,
       .shown = look.has_polearm() || look.has_staff()
                    ? std::min(1.0f, kShownOfLong / look.length())
                    : 1.0f};
@@ -900,12 +913,23 @@ void Characters::DrawItem(uint32_t item) const {
   const Vector3 middle{(box.min.x + box.max.x) / 2.0f, box.max.y - shown / 2.0f,
                        (box.min.z + box.max.z) / 2.0f};
   const float scale = 1.0f / shown;
-  DrawWeapon(held->second,
-             MatrixMultiply(MatrixMultiply(MatrixTranslate(-middle.x, -middle.y,
-                                                           -middle.z),
-                                           MatrixScale(scale, scale, scale)),
-                            MatrixRotateZ(held->second.lean * DEG2RAD)),
-             WHITE, false);
+  // A long one is a hair's breadth on a tile at its own proportions.
+  constexpr float kSlender = 0.2f;
+  constexpr float kThickest = 2.0f;
+  const float thick = held->second.picture
+                          ? 1.0f
+                          : std::clamp(kSlender * (box.max.y - box.min.y) /
+                                           (box.max.x - box.min.x),
+                                       1.0f, kThickest);
+  Weapon pictured = held->second;
+  pictured.model = held->second.picture.value_or(held->second.model);
+  DrawWeapon(
+      pictured,
+      MatrixMultiply(
+          MatrixMultiply(MatrixTranslate(-middle.x, -middle.y, -middle.z),
+                         MatrixScale(scale * thick, scale, scale * thick)),
+          MatrixRotateZ(held->second.lean * DEG2RAD)),
+      WHITE, false);
 }
 
 void Characters::DrawWeapon(const Weapon& weapon, const Matrix& at, Color color,

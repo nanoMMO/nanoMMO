@@ -50,13 +50,10 @@ constexpr std::array<items::Slot, 9> kWornSlots = {
     items::SLOT_LEGS,     items::SLOT_FEET, items::SLOT_MAIN_HAND,
     items::SLOT_OFF_HAND, items::SLOT_PET,  items::SLOT_MOUNT};
 
-constexpr float kPictureMargin = 5.0f;
 constexpr int kColumns = 6;
 // As wide as both columns of what's worn and the six of the bag.
 constexpr float kSheetWide = 8.0f * kBagSlot + 6.0f * 5.0f + 20.0f;
 constexpr float kHoverPreview = 96.0f;
-// Font Awesome's circle-question.
-constexpr uint32_t kUnknownIcon = 0xF059;
 
 // ImGui copies a payload byte for byte, which rules out the Place message.
 struct Dragged {
@@ -109,112 +106,17 @@ std::string Added(const items::Modifier& modifier) {
                       StatName(modifier.stat()));
 }
 
-uint32_t SlotIcon(items::Slot slot) {
-  switch (slot) {
-    case items::SLOT_MAIN_HAND:
-      return 0xF6DE;  // hand-fist
-    case items::SLOT_OFF_HAND:
-      return 0xF132;  // shield
-    case items::SLOT_HEAD:
-      return 0xF8C0;  // hat-cowboy
-    case items::SLOT_BODY:
-      return 0xF553;  // shirt
-    case items::SLOT_LEGS:
-      return 0xF554;  // person-walking
-    case items::SLOT_FEET:
-      return 0xF696;  // socks
-    case items::SLOT_PET:
-      return 0xF1B0;  // paw
-    case items::SLOT_BACK:
-      return 0xE085;
-    case items::SLOT_MOUNT:
-      return 0xF6F0;
-    default:
-      return kUnknownIcon;
-  }
-}
-
-std::string_view SlotDrawing(items::Slot slot) {
-  switch (slot) {
-    case items::SLOT_MAIN_HAND:
-      return "sword";
-    case items::SLOT_OFF_HAND:
-      return "buckler";
-    case items::SLOT_HEAD:
-      return "cap";
-    case items::SLOT_BODY:
-      return "tunic";
-    case items::SLOT_LEGS:
-      return "trousers";
-    case items::SLOT_FEET:
-      return "boots";
-    case items::SLOT_BACK:
-      return "cloak";
-    case items::SLOT_MOUNT:
-      return "horse";
-    default:
-      return "";
-  }
-}
-
-void DrawEmptyWorn(ImDrawList* draw, ImVec2 min, ImVec2 max, items::Slot slot) {
-  if (const std::string_view drawing = SlotDrawing(slot);
-      looks::Drawn() && !drawing.empty()) {
-    looks::DrawWanting(draw, min, max, drawing);
-    return;
-  }
-  DrawSlotIcon(draw, min, max, Icon(SlotIcon(slot)).c_str(), colors::kMuted,
-               0.3f);
-}
-
-void DrawPreview(ImDrawList* draw, ImVec2 min, ImVec2 max, Texture2D preview,
-                 float alpha = 1.0f) {
-  if (looks::Drawn()) {
-    return looks::DrawItem(draw, min, max, preview, alpha);
-  }
-  const float margin = Ui(kPictureMargin);
-  min = {min.x + margin, min.y + margin};
-  max = {max.x - margin, max.y - margin};
-  draw->AddImage(static_cast<ImTextureID>(preview.id), min, max, {0.0f, 1.0f},
-                 {1.0f, 0.0f}, Faded(IM_COL32_WHITE, alpha));
-}
-
 void ItemTooltip(uint32_t item, std::vector<std::string> lines,
                  const char* last = nullptr) {
-  const std::optional<Texture2D> preview = ItemPreviews::Turning(item);
+  const std::optional<Texture2D> preview = ItemPreviews::Of(item);
   if (last != nullptr) {
     lines.emplace_back(last);
   }
   const std::string title = lines.front();
   lines.erase(lines.begin());
-  ImTextureID picture = 0;
-  if (preview) {
-    picture = looks::Drawn() ? looks::PrintItem(*preview, true)
-                             : static_cast<ImTextureID>(preview->id);
-  }
-  CentredTooltip(title, lines, picture, Ui(kHoverPreview));
-}
-
-void DrawItemPlace(ImDrawList* draw, ImVec2 min, ImVec2 max, ImU32 edge,
-                   bool empty) {
-  if (looks::Drawn()) {
-    looks::DrawPlace(draw, min, max, edge, empty);
-  } else {
-    DrawSlot(draw, min, max, edge);
-  }
-}
-
-void DrawItemCount(ImDrawList* draw, ImVec2 max, uint32_t count) {
-  if (looks::Drawn()) {
-    return looks::DrawCount(draw, max, count);
-  }
-  const std::string text = absl::StrCat(count);
-  ImFont* bold = GetFonts().bold;
-  const float size = Ui(14.0f);
-  const ImVec2 extent = bold->CalcTextSizeA(size, FLT_MAX, 0.0f, text.c_str());
-  DrawShadowedText(draw, bold, size,
-                   {max.x - extent.x - Ui(4.0f), max.y - extent.y - Ui(2.0f)},
-                   colors::kPaper, text.c_str());
+  CentredTooltip(title, lines,
+                 preview ? static_cast<ImTextureID>(preview->id) : 0,
+                 Ui(kHoverPreview));
 }
 
 protocol::ItemAction MoveTo(const protocol::Place& from,
@@ -249,7 +151,7 @@ const char* StatName(items::Stat stat) {
     case items::STAT_HEALTH:
       return Tr("health");
     case items::STAT_ARMOUR:
-      return Tr("armour");
+      return Tr("armor");
     default:
       return Tr("nothing");
   }
@@ -392,7 +294,7 @@ std::optional<protocol::ItemAction> ItemSlot(
   }
 
   ImDrawList* draw = ImGui::GetWindowDrawList();
-  DrawItemPlace(draw, min, max, edge, stack == nullptr && place.has_bag());
+  looks::DrawPlace(draw, min, max, edge, stack == nullptr);
   // Round the held item, which covers the slot under it.
   if (held && !source && edge != 0) {
     const float out = Ui(3.0f);
@@ -400,30 +302,21 @@ std::optional<protocol::ItemAction> ItemSlot(
                   Ui(2.0f), 0, Ui(2.0f));
   }
   if (stack != nullptr) {
-    const ImU32 tint = TintOf(item);
-    const std::optional<Texture2D> preview = ItemPreviews::Of(stack->item());
-    const std::string icon =
-        preview ? ""
-                : Icon(item != nullptr ? item->look().icon() : kUnknownIcon);
-    const float alpha = source ? 0.25f : locked ? 0.45f : 1.0f;
-    DrawSlotIcon(draw, min, max, icon.c_str(), tint, alpha);
-    if (preview) {
-      DrawPreview(draw, min, max, *preview, alpha);
-    }
-    if (stack->count() > 1 && !source) {
-      DrawItemCount(draw, max, stack->count());
-    }
+    looks::DrawItem(draw, min, max, stack->item(),
+                    source   ? 0.25f
+                    : locked ? 0.45f
+                             : 1.0f,
+                    source ? 1 : stack->count());
     if (source) {
-      DrawDragged(icon.c_str(), tint, size, held->grab);
-      if (preview) {
-        const ImVec2 mouse = ImGui::GetMousePos();
-        const ImVec2 corner{mouse.x - held->grab.x, mouse.y - held->grab.y};
-        DrawPreview(ImGui::GetForegroundDrawList(), corner,
-                    {corner.x + size, corner.y + size}, *preview);
-      }
+      const ImVec2 mouse = ImGui::GetMousePos();
+      const ImVec2 corner{mouse.x - held->grab.x, mouse.y - held->grab.y};
+      looks::DrawItem(ImGui::GetForegroundDrawList(), corner,
+                      {corner.x + size, corner.y + size}, stack->item());
     }
   } else if (place.has_worn()) {
-    DrawEmptyWorn(draw, min, max, place.worn());
+    looks::DrawWanting(draw, min, max, place.worn());
+  } else {
+    looks::DrawNothing(draw, min, max);
   }
 
   if (stack != nullptr && !locked && hovered &&
@@ -484,24 +377,11 @@ bool StackSlot(const ItemTable& items, const items::Stack* stack, float size,
   const ImVec2 min = ImGui::GetItemRectMin();
   const ImVec2 max = ImGui::GetItemRectMax();
   ImDrawList* draw = ImGui::GetWindowDrawList();
-  DrawItemPlace(draw, min, max, edge, stack == nullptr);
+  looks::DrawPlace(draw, min, max, edge, stack == nullptr);
   if (stack == nullptr) {
     return false;
   }
-  const items::Item* item = Find(items, stack->item());
-  const std::optional<Texture2D> preview = ItemPreviews::Of(stack->item());
-  DrawSlotIcon(
-      draw, min, max,
-      preview
-          ? ""
-          : Icon(item != nullptr ? item->look().icon() : kUnknownIcon).c_str(),
-      TintOf(item));
-  if (preview) {
-    DrawPreview(draw, min, max, *preview);
-  }
-  if (stack->count() > 1) {
-    DrawItemCount(draw, max, stack->count());
-  }
+  looks::DrawItem(draw, min, max, stack->item(), 1.0f, stack->count());
   if (ImGui::IsItemHovered()) {
     ItemTooltip(stack->item(), ItemLines(items, *stack));
   }
@@ -604,12 +484,7 @@ void BagWindow::BuildFront(const protocol::Inventory& bag,
   }
   const float side = tall - Ui(12.0f);
   const ImVec2 at{min.x + Ui(10.0f), min.y + Ui(6.0f)};
-  if (const std::optional<Texture2D> preview =
-          ItemPreviews::Turning(stack->item())) {
-    looks::Block(draw, at, {at.x + side, at.y + side}, 571, looks::kSheet);
-    draw->AddImage(looks::PrintItem(*preview, true), at,
-                   {at.x + side, at.y + side}, {0.0f, 1.0f}, {1.0f, 0.0f});
-  }
+  looks::DrawItemTile(draw, at, {at.x + side, at.y + side}, stack->item());
   std::vector<std::string> lines = ItemLines(items_, *stack);
   if (const items::Item* item = Find(items_, stack->item());
       item != nullptr && item->has_equip()) {

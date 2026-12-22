@@ -62,7 +62,7 @@ constexpr std::array<Tip, 7> kDeath = {{
         "monster starts to glow."),
      true},
     {N_("Monsters give up when you run far enough from their home.")},
-    {N_("The armour you wear comes off the blows monsters land.")},
+    {N_("The armor you wear comes off the blows monsters land.")},
     {N_("Second Wind heals you in a fight, and a trainer can teach it to "
         "you.")},
     {N_("Potions heal you in the middle of a fight. Keep a few in your bag.")},

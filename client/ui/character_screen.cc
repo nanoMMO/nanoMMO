@@ -190,7 +190,7 @@ void CharacterScreen::DrawWorth(const MenuPage& page, const Figure& you,
     large(tenth(worth.damage_a_second), Tr("damage a second"));
     large(tenth(worth.reach), Tr("meters of reach"));
   }
-  large(absl::StrCat(worth.armour), Tr("armour"));
+  large(absl::StrCat(worth.armour), Tr("armor"));
   large(absl::StrCat("+", worth.health), Tr("health from gear"));
   large(tenth(worth.runs), worth.rides ? Tr("meters a second, riding")
                                        : Tr("meters a second, running"));

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -11,13 +12,13 @@
 #include <raylib.h>
 #include "absl/strings/str_cat.h"
 
+#include "client/figures/item_previews.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/fight.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/icons.h"
 #include "client/ui/looks/look.h"
 #include "client/ui/looks/modern.h"
-#include "client/ui/looks/press.h"
 #include "client/ui/looks/woodcut.h"
 #include "client/ui/theme.h"
 
@@ -86,75 +87,70 @@ void CutHeadpiece(ImDrawList* draw, ImVec2 min, ImVec2 max) {
 
 void DrawPlace(ImDrawList* draw, ImVec2 min, ImVec2 max, ImU32 edge,
                bool empty) {
-  if (Dark()) {
-    draw->AddRectFilled(min, max, Faded(kPeat, empty ? 0.5f : 0.8f));
+  const uint32_t seed = SeedAt(min);
+  const ImU32 color = edge == colors::kGood     ? kGreen
+                      : edge == colors::kHealth ? kRed
+                                                : kOchre;
+  if (!Dark()) {
     if (edge != 0) {
-      Hairline(draw, {min.x, max.y - Ui(3.0f)}, {max.x, max.y - Ui(3.0f)},
-               edge == colors::kHealth ? kVermilion : kChalk, 3.0f);
+      Block(draw, {min.x + Ui(1.0f), min.y + Ui(1.0f)},
+            {max.x - Ui(1.0f), max.y - Ui(1.0f)}, seed,
+            Mixed(kSheet, color, 0.75f));
     }
     return;
   }
+  const OnSheet sheet(draw);
   if (edge != 0) {
-    const ImU32 color = edge == colors::kGood     ? kGreen
-                        : edge == colors::kHealth ? kRed
-                                                  : kOchre;
-    Block(draw, {min.x + Ui(1.0f), min.y + Ui(1.0f)},
-          {max.x - Ui(1.0f), max.y - Ui(1.0f)}, SeedAt(min),
-          Mixed(kSheet, color, 0.75f));
+    const float out = Ui(3.0f);
+    Block(draw, {min.x - out, min.y - out}, {max.x + out, max.y + out},
+          seed + 1u, color);
   }
-  if (empty) {
-    const ImVec2 middle = Middle(min, max);
-    Stroke(draw,
-           Between({middle.x - Ui(5.0f), middle.y + Ui(1.0f)},
-                   {middle.x + Ui(5.0f), middle.y - Ui(1.0f)}, 4),
-           Swelling(Ui(2.4f)), Faded(kInk, 0.45f));
-  }
+  Block(draw, min, max, seed, empty ? kPeat : kSheet);
 }
 
-ImTextureID PrintItem(const Texture2D& preview, bool moves) {
-  if (Dark()) {
-    return static_cast<ImTextureID>(preview.id);
-  }
-  return Printed(preview,
-                 {.tint = 1.0f, .line = 0.016f, .gap = 0.07f, .margin = 0.045f},
-                 moves ? 1 : kKeptPrint);
+void DrawNothing(ImDrawList* draw, ImVec2 min, ImVec2 max) {
+  const ImVec2 middle = Middle(min, max);
+  Stroke(draw,
+         Between({middle.x - Ui(5.0f), middle.y + Ui(1.0f)},
+                 {middle.x + Ui(5.0f), middle.y - Ui(1.0f)}, 4),
+         Swelling(Ui(2.4f)), Faded(kInk, 0.45f));
 }
 
-void DrawItem(ImDrawList* draw, ImVec2 min, ImVec2 max,
-              const Texture2D& preview, float alpha) {
-  draw->AddImage(PrintItem(preview), min, max, {0.0f, 1.0f}, {1.0f, 0.0f},
-                 Faded(IM_COL32_WHITE, alpha));
-}
-
-void DrawWanting(ImDrawList* draw, ImVec2 min, ImVec2 max,
-                 std::string_view icon) {
-  if (Dark()) {
-    constexpr ImU32 kFaintest = IM_COL32(82, 76, 70, 255);
-    Carved(draw, icon, Middle(min, max), (max.x - min.x) * 0.6f,
-           {.body = kFaintest, .other = kFaintest, .cut = kPeat});
+void DrawItem(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t item,
+              float alpha, uint32_t count) {
+  const std::optional<Texture2D> print = ItemPreviews::Of(item);
+  if (!print) {
     return;
   }
-  const ImU32 faint = Mixed(kSheet, kInk, 0.2f);
-  Carved(draw, icon, Middle(min, max), (max.x - min.x) * 0.66f,
-         {.body = faint, .other = faint, .cut = kSheet});
+  // Up and to the left of how many there are.
+  const float share = count > 1 ? 0.84f : 1.0f;
+  const ImVec2 far{min.x + share * (max.x - min.x),
+                   min.y + share * (max.y - min.y)};
+  const OnSheet sheet(draw);
+  draw->AddImage(static_cast<ImTextureID>(print->id), min, far, {0.0f, 1.0f},
+                 {1.0f, 0.0f}, Faded(IM_COL32_WHITE, alpha));
+  if (count > 1) {
+    ImFont* font = GetFonts().bold;
+    const float size = std::max(Ui(15.0f), (max.y - min.y) * 0.24f);
+    const std::string text = absl::StrCat(count);
+    const ImVec2 extent = Extent(font, size, text);
+    WriteCut(draw, font, size,
+             {max.x - extent.x - Ui(3.0f), max.y - extent.y + Ui(1.0f)},
+             Faded(kInk, alpha), Faded(kSheet, alpha), Ui(2.4f), text);
+  }
 }
 
-void DrawCount(ImDrawList* draw, ImVec2 max, uint32_t count) {
-  if (Dark()) {
-    ImFont* bold = GetFonts().bold;
-    const std::string many = absl::StrCat(count);
-    const ImVec2 wide = Extent(bold, Ui(14.0f), many);
-    WriteOver(draw, bold, Ui(14.0f),
-              {max.x - wide.x - Ui(4.0f), max.y - wide.y - Ui(2.0f)}, kChalk,
-              many);
-    return;
+void DrawItemTile(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t item,
+                  uint32_t count) {
+  DrawPlace(draw, min, max, 0, false);
+  DrawItem(draw, min, max, item, 1.0f, count);
+}
+
+void DrawWanting(ImDrawList* draw, ImVec2 min, ImVec2 max, items::Slot slot) {
+  if (const std::optional<Texture2D> print = ItemPreviews::Of(slot)) {
+    draw->AddImage(static_cast<ImTextureID>(print->id), min, max, {0.0f, 1.0f},
+                   {1.0f, 0.0f}, Faded(IM_COL32_WHITE, 0.2f));
   }
-  ImFont* font = GetFonts().bold;
-  const float size = Ui(16.0f);
-  const std::string text = absl::StrCat(count);
-  const ImVec2 extent = Extent(font, size, text);
-  WriteCut(draw, font, size, {max.x - extent.x - Ui(3.0f), max.y - extent.y},
-           kInk, kSheet, Ui(2.4f), text);
 }
 
 void DrawGold(ImDrawList* draw, ImVec2 at, float wide, float tall,

@@ -70,17 +70,12 @@ void DrawPrizes(const Content& content, const quests::Quest& quest) {
     if (item == content.items.by_id.end()) {
       continue;
     }
-    const std::optional<Texture2D> preview = ItemPreviews::Of(prize.item());
-    if (!preview) {
-      ImGui::TextUnformatted(Prize(item->second, prize.count()).c_str());
-      continue;
-    }
     const std::string name = PrizeName(item->second, prize.count());
     const ImVec2 at = ImGui::GetCursorScreenPos();
     const ImVec2 extent = looks::Extent(font, size, name);
     const float gap = Ui(8.0f);
     ImGui::Dummy({side + gap + extent.x, side});
-    looks::DrawItem(draw, at, {at.x + side, at.y + side}, *preview);
+    looks::DrawItem(draw, at, {at.x + side, at.y + side}, prize.item());
     looks::Write(draw, font, size,
                  {at.x + side + gap, at.y + (side - extent.y) / 2.0f},
                  looks::kInk, name);

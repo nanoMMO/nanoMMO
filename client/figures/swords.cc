@@ -353,7 +353,9 @@ std::vector<Face> ForgeBone(const items::Bone& bone) {
   return faces;
 }
 
-std::vector<Face> ForgePole(const items::Pole& pole) {
+namespace {
+
+std::vector<Face> ForgeRod(const items::Pole& pole, float thick) {
   const Color wood = GetColor(pole.has_wood() ? pole.wood() : 0x8A5A2EFF);
   const Color cork = GetColor(pole.has_cork() ? pole.cork() : 0xC8A070FF);
   const Color reel = GetColor(0x50555CFF);
@@ -378,6 +380,123 @@ std::vector<Face> ForgePole(const items::Pole& pole) {
          6, 0.0f, {wood, wood, wood});
   AddBar(faces, {{-0.018f, 0.26f, -0.03f}, {0.018f, 0.26f, -0.03f}},
          {{0.028f, 0.028f}, {0.028f, 0.028f}}, 10, 0.0f, {reel});
+  for (Face& face : faces) {
+    for (Vector3* point : {&face.a, &face.b, &face.c}) {
+      point->x *= thick;
+      point->z *= thick;
+    }
+  }
+  return faces;
+}
+
+// Seen from both of its sides.
+void AddFin(std::vector<Face>& faces, Vector3 a, Vector3 b, Vector3 c,
+            Color color) {
+  faces.push_back({a, b, c, color});
+  faces.push_back({a, c, b, color});
+}
+
+}  // namespace
+
+std::vector<Face> ForgePole(const items::Pole& pole) {
+  return ForgeRod(pole, 1.0f);
+}
+
+std::vector<Face> ForgeRodAndLine(const items::Pole& pole) {
+  constexpr float kThick = 2.4f;
+  constexpr float kLine = 0.006f;
+  const Color line = GetColor(0x50555CFF);
+  const Color red = GetColor(0xD83A2AFF);
+  const Color white = GetColor(0xF4ECDCFF);
+  std::vector<Face> faces = ForgeRod(pole, kThick);
+  AddBar(faces,
+         {{0.0f, 0.995f, 0.0f},
+          {0.1f, 0.86f, 0.0f},
+          {0.22f, 0.76f, 0.0f},
+          {0.33f, 0.67f, 0.0f}},
+         {{kLine, kLine}, {kLine, kLine}, {kLine, kLine}, {kLine, kLine}}, 5,
+         0.0f, {line, line, line});
+  AddBar(faces,
+         {{0.32f, 0.68f, 0.0f},
+          {0.35f, 0.65f, 0.0f},
+          {0.38f, 0.62f, 0.0f},
+          {0.41f, 0.59f, 0.0f},
+          {0.43f, 0.57f, 0.0f}},
+         {{0.012f, 0.012f},
+          {0.044f, 0.044f},
+          {0.052f, 0.052f},
+          {0.04f, 0.04f},
+          {0.01f, 0.01f}},
+         10, 0.0f, {red, red, white, white});
+  return faces;
+}
+
+std::vector<Face> ForgeFish(const items::Fish& fish) {
+  const Color color = GetColor(fish.has_color() ? fish.color() : 0x9CB4A0FF);
+  const Color fins = GetColor(fish.has_fins() ? fish.fins() : fish.color());
+  const float deep = fish.has_depth() ? fish.depth() : 0.3f;
+  const float winds = fish.winds();
+  constexpr float kTail = 0.2f;
+  // Half of how deep it is at each share of the way to its nose.
+  constexpr std::array<std::pair<float, float>, 10> kProfile = {{
+      {0.0f, 0.16f},
+      {0.1f, 0.24f},
+      {0.25f, 0.55f},
+      {0.4f, 0.82f},
+      {0.55f, 0.98f},
+      {0.7f, 1.0f},
+      {0.82f, 0.88f},
+      {0.91f, 0.66f},
+      {0.97f, 0.4f},
+      {1.0f, 0.14f},
+  }};
+  const auto middle = [winds](float y) {
+    return Vector3{winds * 0.5f * std::sin(kTurn * 0.95f * y), y, 0.0f};
+  };
+  std::vector<Vector3> path;
+  std::vector<Vector2> radii;
+  std::vector<Color> colors;
+  for (std::size_t k = 0; k + 1 < kProfile.size(); ++k) {
+    // Closer together, for a long one to wind.
+    constexpr int kBetween = 3;
+    for (int i = 0; i < kBetween; ++i) {
+      const float share = static_cast<float>(i) / kBetween;
+      const auto [at, half] = kProfile[k];
+      const auto [next, next_half] = kProfile[k + 1];
+      const float r = deep * 0.5f * std::lerp(half, next_half, share);
+      path.push_back(
+          middle(kTail + (1.0f - kTail) * std::lerp(at, next, share)));
+      radii.push_back({r, r * 0.6f});
+      colors.push_back(color);
+    }
+  }
+  path.push_back(middle(1.0f));
+  radii.push_back({deep * 0.07f, deep * 0.05f});
+  std::vector<Face> faces;
+  AddBar(faces, path, radii, 10, 0.0f, colors);
+
+  const float spread = std::max(deep * 0.55f, 0.09f);
+  const Vector3 root = middle(kTail + 0.04f);
+  AddFin(faces, root, {root.x - spread, 0.0f, 0.0f},
+         {root.x, kTail * 0.5f, 0.0f}, fins);
+  AddFin(faces, root, {root.x + spread, 0.0f, 0.0f},
+         {root.x, kTail * 0.5f, 0.0f}, fins);
+  const auto along = [&](float y, float out) {
+    const Vector3 at = middle(y);
+    return Vector3{at.x + out * deep, at.y, 0.0f};
+  };
+  AddFin(faces, along(0.74f, -0.4f), along(0.44f, -0.36f), along(0.5f, -0.78f),
+         fins);
+  AddFin(faces, along(0.6f, 0.4f), along(0.4f, 0.3f), along(0.4f, 0.68f), fins);
+
+  const Vector3 eye = middle(0.9f);
+  const float far = deep * 0.24f;
+  const float r = std::max(deep * 0.07f, 0.014f);
+  const Color dark = GetColor(0x16110EFF);
+  AddBar(faces,
+         {{eye.x - deep * 0.12f, eye.y, far},
+          {eye.x - deep * 0.12f, eye.y, far + 0.012f}},
+         {{r, r}, {r, r}}, 8, 0.0f, {dark});
   return faces;
 }
 
@@ -407,6 +526,9 @@ std::vector<Face> ForgeWhole(const items::Look& look) {
   }
   if (look.has_pole()) {
     return ForgePole(look.pole());
+  }
+  if (look.has_fish()) {
+    return ForgeFish(look.fish());
   }
   return {};
 }
@@ -456,7 +578,7 @@ std::vector<Face> ForgeItem(const items::Look& look) {
 bool Forged(const items::Look& look) {
   return look.has_sword() || look.has_polearm() || look.has_axe() ||
          look.has_mace() || look.has_staff() || look.has_flask() ||
-         look.has_bone() || look.has_pole();
+         look.has_bone() || look.has_pole() || look.has_fish();
 }
 
 float RaiseOf(const items::Look& look) {
